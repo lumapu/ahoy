@@ -9,6 +9,7 @@
 #include "../utils/dbg.h"
 #include "../utils/crc.h"
 #include "../config/config.h"
+#include "hmRadio.h"
 #include <Arduino.h>
 
 typedef struct {
@@ -27,18 +28,19 @@ typedef struct {
 } invPayload_t;
 
 
-typedef std::function<void(uint8_t)> payloadListenerType;
+typedef std::function<void(uint8_t, Inverter<> *)> payloadListenerType;
 typedef std::function<void(uint16_t alarmCode, uint32_t start, uint32_t end)> alarmListenerType;
 
 
-template<class HMSYSTEM>
+template<class HMSYSTEM, class HMRADIO>
 class HmPayload {
     public:
         HmPayload() {}
 
-        void setup(IApp *app, HMSYSTEM *sys, statistics_t *stat, uint8_t maxRetransmits, uint32_t *timestamp) {
+        void setup(IApp *app, HMSYSTEM *sys, HMRADIO *radio, statistics_t *stat, uint8_t maxRetransmits, uint32_t *timestamp) {
             mApp        = app;
             mSys        = sys;
+            mRadio      = radio;
             mStat       = stat;
             mMaxRetrans = maxRetransmits;
             mTimestamp  = timestamp;
@@ -93,28 +95,6 @@ class HmPayload {
             notify(0x0b);
         }*/
 
-        void zeroInverterValues(Inverter<> *iv, bool skipYieldDay = true) {
-            DPRINTLN(DBG_DEBUG, F("zeroInverterValues"));
-            record_t<> *rec = iv->getRecordStruct(RealTimeRunData_Debug);
-            for(uint8_t ch = 0; ch <= iv->channels; ch++) {
-                uint8_t pos = 0;
-                for(uint8_t fld = 0; fld < FLD_EVT; fld++) {
-                    switch(fld) {
-                        case FLD_YD:
-                            if(skipYieldDay)
-                                continue;
-                            else
-                                break;
-                        case FLD_YT:
-                            continue;
-                    }
-                    pos = iv->getPosByChFld(ch, fld, rec);
-                    iv->setValue(pos, rec, 0.0f);
-                }
-                iv->doCalculations();
-            }
-        }
-
         void ivSendHighPrio(Inverter<> *iv) {
             mHighPrioIv = iv;
         }
@@ -163,7 +143,7 @@ class HmPayload {
                     DBGPRINT(F(" power limit "));
                     DBGPRINTLN(String(iv->powerLimit[0]));
                 }
-                mSys->Radio.sendControlPacket(iv->radioId.u64, iv->devControlCmd, iv->powerLimit, false);
+                mRadio->sendControlPacket(iv->radioId.u64, iv->devControlCmd, iv->powerLimit, false);
                 mPayload[iv->id].txCmd = iv->devControlCmd;
                 //iv->clearCmdQueue();
                 //iv->enqueCommand<InfoCommand>(SystemConfigPara); // read back power limit
@@ -172,7 +152,7 @@ class HmPayload {
                 DPRINT_IVID(DBG_INFO, iv->id);
                 DBGPRINT(F("prepareDevInformCmd 0x"));
                 DBGHEXLN(cmd);
-                mSys->Radio.prepareDevInformCmd(iv->radioId.u64, cmd, mPayload[iv->id].ts, iv->alarmMesIndex, false);
+                mRadio->prepareDevInformCmd(iv->radioId.u64, cmd, mPayload[iv->id].ts, iv->alarmMesIndex, false);
                 mPayload[iv->id].txCmd = cmd;
             }
         }
@@ -216,7 +196,7 @@ class HmPayload {
                         ok = false;
 
                     DPRINT_IVID(DBG_INFO, iv->id);
-                    DBGPRINT(F("has "));
+                    DBGPRINT(F(" has "));
                     if(!ok) DBGPRINT(F("not "));
                     DBGPRINT(F("accepted power limit set point "));
                     DBGPRINT(String(iv->powerLimit[0]));
@@ -238,7 +218,7 @@ class HmPayload {
                 if (NULL == iv)
                     continue; // skip to next inverter
 
-                if (IV_MI == iv->ivGen) // only process HM inverters
+                if (IV_HM != iv->ivGen) // only process HM inverters
                     continue; // skip to next inverter
 
                 if ((mPayload[iv->id].txId != (TX_REQ_INFO + ALL_FRAMES)) && (0 != mPayload[iv->id].txId)) {
@@ -261,14 +241,14 @@ class HmPayload {
                                 } else if(iv->devControlCmd == ActivePowerContr) {
                                     DPRINT_IVID(DBG_INFO, iv->id);
                                     DPRINTLN(DBG_INFO, F("retransmit power limit"));
-                                    mSys->Radio.sendControlPacket(iv->radioId.u64, iv->devControlCmd, iv->powerLimit, true);
+                                    mRadio->sendControlPacket(iv->radioId.u64, iv->devControlCmd, iv->powerLimit, true);
                                 } else {
                                     if(false == mPayload[iv->id].gotFragment) {
                                         /*
                                         DPRINTLN(DBG_WARN, F("nothing received: Request Complete Retransmit"));
                                         mPayload[iv->id].txCmd = iv->getQueuedCmd();
                                         DPRINTLN(DBG_INFO, F("(#") + String(iv->id) + F(") prepareDevInformCmd 0x") + String(mPayload[iv->id].txCmd, HEX));
-                                        mSys->Radio.prepareDevInformCmd(iv->radioId.u64, mPayload[iv->id].txCmd, mPayload[iv->id].ts, iv->alarmMesIndex, true);
+                                        mRadio->prepareDevInformCmd(iv->radioId.u64, mPayload[iv->id].txCmd, mPayload[iv->id].ts, iv->alarmMesIndex, true);
                                         */
                                         DPRINT_IVID(DBG_INFO, iv->id);
                                         DBGPRINTLN(F("nothing received"));
@@ -280,7 +260,7 @@ class HmPayload {
                                                 DBGPRINT(F("Frame "));
                                                 DBGPRINT(String(i + 1));
                                                 DBGPRINTLN(F(" missing: Request Retransmit"));
-                                                mSys->Radio.sendCmdPacket(iv->radioId.u64, TX_REQ_INFO, (SINGLE_FRAME + i), true);
+                                                mRadio->sendCmdPacket(iv->radioId.u64, TX_REQ_INFO, (SINGLE_FRAME + i), true);
                                                 break;  // only request retransmit one frame per loop
                                             }
                                             yield();
@@ -297,7 +277,7 @@ class HmPayload {
                             DPRINT_IVID(DBG_INFO, iv->id);
                             DBGPRINT(F("prepareDevInformCmd 0x"));
                             DBGHEXLN(mPayload[iv->id].txCmd);
-                            mSys->Radio.prepareDevInformCmd(iv->radioId.u64, mPayload[iv->id].txCmd, mPayload[iv->id].ts, iv->alarmMesIndex, true);
+                            mRadio->prepareDevInformCmd(iv->radioId.u64, mPayload[iv->id].txCmd, mPayload[iv->id].ts, iv->alarmMesIndex, true);
                         }
                     } else {  // payload complete
                         DPRINT(DBG_INFO, F("procPyld: cmd:  0x"));
@@ -325,7 +305,7 @@ class HmPayload {
                             DPRINT(DBG_INFO, F("Payload ("));
                             DBGPRINT(String(payloadLen));
                             DBGPRINT(F("): "));
-                            mSys->Radio.dumpBuf(payload, payloadLen);
+                            ah::dumpBuf(payload, payloadLen);
                         }
 
                         if (NULL == rec) {
@@ -340,7 +320,7 @@ class HmPayload {
                                 yield();
                             }
                             iv->doCalculations();
-                            notify(mPayload[iv->id].txCmd);
+                            notify(mPayload[iv->id].txCmd, iv);
 
                             if(AlarmData == mPayload[iv->id].txCmd) {
                                 uint8_t i = 0;
@@ -370,9 +350,9 @@ class HmPayload {
         }
 
     private:
-        void notify(uint8_t val) {
+        void notify(uint8_t val, Inverter<> *iv) {
             if(NULL != mCbPayload)
-                (mCbPayload)(val);
+                (mCbPayload)(val, iv);
         }
 
         void notify(uint16_t code, uint32_t start, uint32_t endTime) {
@@ -425,6 +405,7 @@ class HmPayload {
 
         IApp *mApp;
         HMSYSTEM *mSys;
+        HMRADIO *mRadio;
         statistics_t *mStat;
         uint8_t mMaxRetrans;
         uint32_t *mTimestamp;
