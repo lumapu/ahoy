@@ -3,8 +3,8 @@
 // Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
 //-----------------------------------------------------------------------------
 
-#ifndef __AHOY_Wifi_ESP32_H__
-#define __AHOY_Wifi_ESP32_H__
+#ifndef __AHOY_WIFI_ESP32_H__
+#define __AHOY_WIFI_ESP32_H__
 
 #if defined(ESP32) && !defined(ETHERNET)
 #include <functional>
@@ -109,4 +109,4 @@ class AhoyWifi : public AhoyNetwork {
 };
 
 #endif /*ESP32 & !ETHERNET*/
-#endif /*__AHOY_Wifi_ESP32_H__*/
+#endif /*__AHOY_WIFI_ESP32_H__*/
