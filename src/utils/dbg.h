@@ -37,7 +37,7 @@
     #define DBGPRINTLN(str)
 #else
     #ifdef ARDUINO
-        #define DBG_CB std::function<void(String)>
+        #define DBG_CB std::function<void(char level, String)>
         extern DBG_CB mCb;
         extern bool mDebugEn;
 
@@ -53,96 +53,55 @@
             mDebugEn = en;
         }
 
-        //template <class T>
-        inline void DBGPRINT(String str, bool ser = true) { if(ser && mDebugEn) DSERIAL.print(str); if(NULL != mCb) mCb(str); }
-        //template <class T>
-        inline void DBGPRINTLN(String str, bool ser = true) { DBGPRINT(str); DBGPRINT(F("\r\n")); }
-        inline void DHEX(uint8_t b, bool ser = true) {
-            if(ser && mDebugEn) {
-                if( b<0x10 ) DSERIAL.print(F("0"));
-                DSERIAL.print(b,HEX);
-            }
-            if(NULL != mCb) {
-                if( b<0x10 ) mCb(F("0"));
-                mCb(String(b, HEX));
-            }
-        }
+        void DBGPRINT(char level, String str);
+        void DBGPRINT(String str);
+        void DBGPRINTLN(char level, String str);
+        void DBGPRINTLN(String str);
+        void DHEX(uint8_t b);
 
-        inline void DBGHEXLN(uint8_t b, bool ser = true) {
-            DHEX(b, ser);
-            DBGPRINT(F("\r\n"), ser);
+        inline void DBGHEXLN(uint8_t b) {
+            DHEX(b);
+            DBGPRINT(0, F("\r\n"));
         }
-        /*inline void DHEX(uint16_t b) {
-            if( b<0x10 ) DSERIAL.print(F("000"));
-            else if( b<0x100 ) DSERIAL.print(F("00"));
-            else if( b<0x1000 ) DSERIAL.print(F("0"));
-            DSERIAL.print(b, HEX);
-            if(NULL != mCb) {
-                if( b<0x10 ) mCb(F("000"));
-                else if( b<0x100 ) mCb(F("00"));
-                else if( b<0x1000 ) mCb(F("0"));
-                mCb(String(b, HEX));
-            }
-        }
-        inline void DHEX(uint32_t b) {
-            if( b<0x10 ) DSERIAL.print(F("0000000"));
-            else if( b<0x100 ) DSERIAL.print(F("000000"));
-            else if( b<0x1000 ) DSERIAL.print(F("00000"));
-            else if( b<0x10000 ) DSERIAL.print(F("0000"));
-            else if( b<0x100000 ) DSERIAL.print(F("000"));
-            else if( b<0x1000000 ) DSERIAL.print(F("00"));
-            else if( b<0x10000000 ) DSERIAL.print(F("0"));
-            DSERIAL.print(b, HEX);
-            if(NULL != mCb) {
-                if( b<0x10 ) mCb(F("0000000"));
-                else if( b<0x100 ) mCb(F("000000"));
-                else if( b<0x1000 ) mCb(F("00000"));
-                else if( b<0x10000 ) mCb(F("0000"));
-                else if( b<0x100000 ) mCb(F("000"));
-                else if( b<0x1000000 ) mCb(F("00"));
-                else if( b<0x10000000 ) mCb(F("0"));
-                mCb(String(b, HEX));
-            }
-        }*/
     #endif
 #endif
 
 
 #if DEBUG_LEVEL >= DBG_ERROR
-    #define PERR(str) DBGPRINT(F("E: ")); DBGPRINT(str);
-    #define PERRLN(str) DBGPRINT(F("E: ")); DBGPRINTLN(str); DSERIAL.flush();
+    #define PERR(str) DBGPRINT('E', str);
+    #define PERRLN(str) DBGPRINTLN('E', str); Serial.flush();
 #else
     #define PERR(str)
     #define PERRLN(str)
 #endif
 
 #if DEBUG_LEVEL >= DBG_WARN
-    #define PWARN(str) DBGPRINT(F("W: ")); DBGPRINT(str);
-    #define PWARNLN(str) DBGPRINT(F("W: ")); DBGPRINTLN(str);
+    #define PWARN(str) DBGPRINT('W', str);
+    #define PWARNLN(str) DBGPRINTLN('W', str);
 #else
     #define PWARN(str)
     #define PWARNLN(str)
 #endif
 
 #if DEBUG_LEVEL >= DBG_INFO
-    #define PINFO(str) DBGPRINT(F("I: ")); DBGPRINT(str);
-    #define PINFOLN(str) DBGPRINT(F("I: ")); DBGPRINTLN(str);
+    #define PINFO(str) DBGPRINT('I', str);
+    #define PINFOLN(str) DBGPRINTLN('I', str);
 #else
     #define PINFO(str)
     #define PINFOLN(str)
 #endif
 
 #if DEBUG_LEVEL >= DBG_DEBUG
-    #define PDBG(str) DBGPRINT(F("D: ")); DBGPRINT(str);
-    #define PDBGLN(str) DBGPRINT(F("D: ")); DBGPRINTLN(str);
+    #define PDBG(str) DBGPRINT('D', str);
+    #define PDBGLN(str) DBGPRINTLN('D', str);
 #else
     #define PDBG(str)
     #define PDBGLN(str)
 #endif
 
 #if DEBUG_LEVEL >= DBG_VERBOSE
-    #define PVERB(str) DBGPRINT(F("V: ")); DBGPRINT(str);
-    #define PVERBLN(str) DBGPRINT(F("V: ")); DBGPRINTLN(str);
+    #define PVERB(str) DBGPRINT('V', str);
+    #define PVERBLN(str) DBGPRINTLN('V', str);
 #else
     #define PVERB(str)
     #define PVERBLN(str)

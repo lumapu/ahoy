@@ -46,7 +46,11 @@ const char* const pinArgNames[] = {
 template <class HMSYSTEM>
 class Web {
    public:
-        Web(void) : mWeb(80), mEvts("/events") {}
+        Web(void)
+            : mWeb(80)
+            , ws {"/ws"}
+            , consoleJson {nullptr}
+        {}
 
         void setup(IApp *app, HMSYSTEM *sys, settings_t *config) {
             mApp     = app;
@@ -93,30 +97,34 @@ class Web {
             mWeb.on("/debug",          HTTP_GET,  std::bind(&Web::onDebug,        this, std::placeholders::_1));
 
 
-            mEvts.onConnect(std::bind(&Web::onConnect, this, std::placeholders::_1));
-            mWeb.addHandler(&mEvts);
+            this->ws.onEvent([this](AsyncWebSocket *server, AsyncWebSocketClient *client, AwsEventType type, void *arg, uint8_t *data, size_t len) {
+                if (type == WS_EVT_CONNECT) {
+                    DPRINTLN(DBG_INFO, F("Console started"));
+                } /*else if (type == WS_EVT_DISCONNECT) {
+                    Serial.println("Client getrennt");
+                } else if (type == WS_EVT_DATA) {
+                    handleWebSocketMessage(arg, data, len);
+                }*/
+            });
 
+            registerDebugCb([this](char level, String msg) { // debugPrint.h
+                if(nullptr == this->consoleJson)
+                    this->consoleJson = new StaticJsonDocument<300>();
+
+                this->consoleJson->clear();
+                (*this->consoleJson)[F("ts")] = mApp->getTimestampMs();
+                (*this->consoleJson)[F("level")] = String(level);
+                (*this->consoleJson)[F("msg")] = msg;
+
+                String json;
+                serializeJson(*this->consoleJson, json);
+                this->ws.textAll(json);
+            });
+
+            mWeb.addHandler(&this->ws);
             mWeb.begin();
 
-            registerDebugCb(std::bind(&Web::serialCb, this, std::placeholders::_1)); // dbg.h
-
             mUploadFail = false;
-        }
-
-        void tickSecond() {
-            if (mSerialClientConnnected) {
-                if(nullptr == mSerialBuf)
-                    return;
-
-                if (mSerialBufFill > 0) {
-                    mEvts.send(mSerialBuf, "serial", millis());
-                    memset(mSerialBuf, 0, WEB_SERIAL_BUF_SIZE);
-                    mSerialBufFill = 0;
-                }
-            } else if(nullptr != mSerialBuf) {
-                delete[] mSerialBuf;
-                mSerialBuf = nullptr;
-            }
         }
 
         AsyncWebServer *getWebSrvPtr(void) {
@@ -176,42 +184,6 @@ class Web {
                 }
                 if (!mUploadFail)
                     DPRINTLN(DBG_INFO, F("upload finished!"));
-            }
-        }
-
-        void serialCb(String msg) {
-            if (!mSerialClientConnnected)
-                return;
-
-            if(nullptr == mSerialBuf)
-                return;
-
-            msg.replace("\r\n", "<rn>");
-            if (mSerialAddTime) {
-                if ((13 + mSerialBufFill) < WEB_SERIAL_BUF_SIZE) {
-                    if (mApp->getTimestamp() > 0) {
-                        strncpy(&mSerialBuf[mSerialBufFill], ah::getTimeStrMs(mApp->getTimestampMs() + mApp->getTimezoneOffset() * 1000).c_str(), 12);
-                        mSerialBuf[mSerialBufFill+12] = ' ';
-                        mSerialBufFill += 13;
-                    }
-                } else {
-                    mSerialBufFill = 0;
-                    mEvts.send("webSerial, buffer overflow!<rn>", "serial", millis());
-                    return;
-                }
-                mSerialAddTime = false;
-            }
-
-            if (msg.endsWith("<rn>"))
-                mSerialAddTime = true;
-
-            uint16_t length = msg.length();
-            if ((length + mSerialBufFill) < WEB_SERIAL_BUF_SIZE) {
-                strncpy(&mSerialBuf[mSerialBufFill], msg.c_str(), length);
-                mSerialBufFill += length;
-            } else {
-                mSerialBufFill = 0;
-                mEvts.send("webSerial, buffer overflow!<rn>", "serial", millis());
             }
         }
 
@@ -302,21 +274,6 @@ class Web {
             response->addHeader("Connection", "close");
             request->send(response);
             mApp->setRebootFlag();
-        }
-
-        void onConnect(AsyncEventSourceClient *client) {
-            DPRINTLN(DBG_VERBOSE, "onConnect");
-
-            if(nullptr == mSerialBuf) {
-                mSerialBuf = new char[WEB_SERIAL_BUF_SIZE];
-                memset(mSerialBuf, 0, WEB_SERIAL_BUF_SIZE);
-            }
-            mSerialClientConnnected = true;
-
-            if (client->lastId())
-                DPRINTLN(DBG_VERBOSE, "Client reconnected! Last message ID that it got is: " + String(client->lastId()));
-
-            client->send("hello!", NULL, millis(), 1000);
         }
 
         void onIndex(AsyncWebServerRequest *request, bool checkAp = true) {
@@ -965,19 +922,16 @@ class Web {
 #endif
     private:
         AsyncWebServer mWeb;
-        AsyncEventSource mEvts;
+        AsyncWebSocket ws;
         IApp *mApp = nullptr;
         HMSYSTEM *mSys = nullptr;
 
         settings_t *mConfig = nullptr;
 
-        bool mSerialAddTime = true;
-        char *mSerialBuf = nullptr;
-        uint16_t mSerialBufFill = 0;
-        bool mSerialClientConnnected = false;
-
         File mUploadFp;
         bool mUploadFail = false;
+
+        StaticJsonDocument<300>* consoleJson;
 };
 
 #endif /*__WEB_H__*/

@@ -179,7 +179,6 @@ void app::onNetwork(bool connected) {
 //-----------------------------------------------------------------------------
 void app::regularTickers(void) {
     DPRINTLN(DBG_DEBUG, F("regularTickers"));
-    everySec([this]() { mWeb.tickSecond(); }, "webSc");
     everySec([this]() { mProtection->tickSecond(); }, "prot");
     everySec([this]() { mNetwork->tickNetworkLoop(); }, "net");
 
