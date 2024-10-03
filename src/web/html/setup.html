@@ -1,348 +1,352 @@
 <!doctype html>
 <html lang="en">
-    <head>
-        <title>{#SETTINGS}</title>
-        {#HTML_HEADER}
-    </head>
+    {#HTML_HEADER}
     <body>
-        {#HTML_NAV}
-        <div id="wrapper">
-            <div id="content">
-                <form method="post" action="/save" id="settings">
-                    <button type="button" class="s_collapsible mt-4">{#SYSTEM_CONFIG}</button>
-                    <div class="s_content">
-                        <fieldset class="mb-2">
-                            <legend class="des">{#SYSTEM_CONFIG}</legend>
-                            <div class="row mb-3">
-                                <div class="col-12 col-sm-3">{#DEVICE_NAME}</div>
-                                <div class="col-12 col-sm-9"><input type="text" name="device"/></div>
-                            </div>
-                            <div class="row mb-3">
-                                <div class="col-8 col-sm-3">{#REBOOT_AT_MIDNIGHT}</div>
-                                <div class="col-4 col-sm-9"><input type="checkbox" name="schedReboot"/></div>
-                            </div>
-                            <div class="row mb-5">
-                                <div class="col-8 col-sm-3">{#DARK_MODE}</div>
-                                <div class="col-4 col-sm-9"><input type="checkbox" name="darkMode"/></div>
-                                <div class="col-12">{#DARK_MODE_NOTE}</div>
-                            </div>
-                            <div class="row mb-3">
-                                <div class="col-8 col-sm-3">{#REGION}</div>
-                                <div class="col-4 col-sm-9" id="region"></div>
-                            </div>
-                            <div class="row mb-5">
-                                <div class="col-8 col-sm-3">{#TIMEZONE}</div>
-                                <div class="col-4 col-sm-9" id="timezone"></div>
-                            </div>
-                            <div class="row mb-3">
-                                <div class="col-8 col-sm-3">{#CUSTOM_LINK}</div>
-                                <div class="col-4 col-sm-9"><input type="text" name="cstLnk"/></div>
-                            </div>
-                            <div class="row mb-3">
-                                <div class="col-8 col-sm-3">{#CUSTOM_LINK_TEXT}</div>
-                                <div class="col-4 col-sm-9"><input type="text" name="cstLnkTxt"/></div>
-                            </div>
-                        </fieldset>
-                        <fieldset class="mb-4" id="serialCb">
-                            <legend class="des">{#SERIAL_CONSOLE}</legend>
-                        </fieldset>
-                    </div>
-
-                    <button type="button" class="s_collapsible">{#NETWORK}</button>
-                    <div class="s_content">
-                        <fieldset class="mb-2">
-                            <legend class="des">WiFi</legend>
-                            <div class="row mb-3">
-                                <div class="col-12 col-sm-3 my-2">{#AP_PWD}</div>
-                                <div class="col-12 col-sm-9"><input type="text" name="ap_pwd" minlength="8" /></div>
-                            </div>
-                            <div class="row mb-2 mb-sm-3">
-                                <div class="col-12 col-sm-3 my-2">SSID</div>
-                                <div class="col-12 col-sm-9">
-                                    <input type="text" name="ssid"/><br/>
-                                    <a href="/wizard">{#SCAN_WIFI}</a>
-                                </div>
-                            </div>
-                            <div class="row mb-2 mb-sm-3">
-                                <div class="col-12 col-sm-3">{#SSID_HIDDEN}</div>
-                                <div class="col-12 col-sm-9"><input type="checkbox" name="hidd"/></div>
-                            </div>
-                            <div class="row mb-2 mb-sm-3">
-                                <div class="col-12 col-sm-3 my-2">{#PASSWORD}</div>
-                                <div class="col-12 col-sm-9"><input type="password" name="pwd" value="{PWD}"/></div>
-                            </div>
-                        </fieldset>
-                        <fieldset class="mb-4">
-                            <legend class="des">{#STATIC_IP}</legend>
-                            <p>
-                                {#NETWORK_HINT_BLANK}
-                            </p>
-                            <div class="row mb-3">
-                                <div class="col-12 col-sm-3 my-2">{#IP_ADDRESS}</div>
-                                <div class="col-12 col-sm-9"><input type="text" name="ipAddr" maxlength="15" /></div>
-                            </div>
-                            <div class="row mb-3">
-                                <div class="col-12 col-sm-3 my-2">{#SUBMASK}</div>
-                                <div class="col-12 col-sm-9"><input type="text" name="ipMask" maxlength="15" /></div>
-                            </div>
-                            <div class="row mb-3">
-                                <div class="col-12 col-sm-3 my-2">DNS 1</div>
-                                <div class="col-12 col-sm-9"><input type="text" name="ipDns1" maxlength="15" /></div>
-                            </div>
-                            <div class="row mb-3">
-                                <div class="col-12 col-sm-3 my-2">DNS 2</div>
-                                <div class="col-12 col-sm-9"><input type="text" name="ipDns2" maxlength="15" /></div>
-                            </div>
-                            <div class="row mb-3">
-                                <div class="col-12 col-sm-3 my-2">Gateway</div>
-                                <div class="col-12 col-sm-9"><input type="text" name="ipGateway" maxlength="15" /></div>
-                            </div>
-                        </fieldset>
-                    </div>
-
-                    <button type="button" class="s_collapsible">{#PROTECTION}</button>
-                    <div class="s_content">
-                        <fieldset class="mb-4">
-                            <legend class="des mx-2">{#PROTECTION}</legend>
-                            <div class="row mb-3">
-                                <div class="col-12 col-sm-3 mb-2 mt-2">{#ADMIN_PASSWORD}</div>
-                                <div class="col-12 col-sm-9"><input type="password" name="adminpwd" value="{PWD}"/></div>
-                            </div>
-                            <p>{#PROTECTION_NOTE}</p>
-                            <div id="prot_mask"></div>
-                        </fieldset>
-                    </div>
-
-                    <button type="button" class="s_collapsible">{#INVERTER}</button>
-                    <div class="s_content">
-                        <fieldset class="mb-4">
-                        <legend class="des">{#INVERTER}</legend>
-                            <div id="inverter"></div>
-                            <div class="row mb-3">
-                                <div class="col-8 my-2">{#INTERVAL} [s]</div>
-                                <div class="col-4"><input type="number" name="invInterval" title="Invalid input"/></div>
-                            </div>
-                            <div class="row mb-3">
-                                <div class="col-8 mb-2">{#INV_RESET_MIDNIGHT}</div>
-                                <div class="col-4"><input type="checkbox" name="invRstMid"/></div>
-                            </div>
-                            <div class="row mb-3">
-                                <div class="col-8 mb-2">{#INV_RESET_SUNRISE}</div>
-                                <div class="col-4"><input type="checkbox" name="invRstComStart"/></div>
-                            </div>
-                            <div class="row mb-3">
-                                <div class="col-8 mb-2">{#INV_RESET_SUNSET}</div>
-                                <div class="col-4"><input type="checkbox" name="invRstComStop"/></div>
-                            </div>
-                            <div class="row mb-3">
-                                <div class="col-8">{#INV_RESET_NOT_AVAIL}</div>
-                                <div class="col-4"><input type="checkbox" name="invRstNotAvail"/></div>
-                            </div>
-                            <div class="row mb-3">
-                                <div class="col-8">{#INV_RESET_MAX_VALUES}</div>
-                                <div class="col-4"><input type="checkbox" name="invRstMaxMid"/></div>
-                            </div>
-                            <div class="row mb-3">
-                                <div class="col-8">{#INV_START_WITHOUT_TIME}</div>
-                                <div class="col-4"><input type="checkbox" name="strtWthtTm"/></div>
-                            </div>
-                            <div class="row mb-3">
-                                <div class="col-8">{#INV_READ_GRID_PROFILE}</div>
-                                <div class="col-4"><input type="checkbox" name="rdGrid"/></div>
-                            </div>
-                        </fieldset>
-                    </div>
-
-                    <button type="button" class="s_collapsible">NTP Server</button>
-                    <div class="s_content">
-                        <fieldset class="mb-4">
-                            <legend class="des">NTP Server</legend>
-                            <div class="row mb-3">
-                                <div class="col-12 col-sm-3 my-2">NTP Server / IP</div>
-                                <div class="col-12 col-sm-9"><input type="text" name="ntpAddr"/></div>
-                            </div>
-                            <div class="row mb-3">
-                                <div class="col-12 col-sm-3 my-2">NTP Port</div>
-                                <div class="col-12 col-sm-9"><input type="number" name="ntpPort"/></div>
-                            </div>
-                            <div class="row mb-3">
-                                <div class="col-12 col-sm-3 my-2">{#NTP_INTERVAL}</div>
-                                <div class="col-12 col-sm-9"><input type="number" name="ntpIntvl"/></div>
-                            </div>
-                            <div class="row mb-3">
-                                <div class="col-12 col-sm-3 my-2">{#NTP_SET_SYS_TIME}</div>
-                                <div class="col-12 col-sm-9">
-                                    <input type="button" name="ntpBtn" id="ntpBtn" class="btn" value="{#BTN_FROM_BROWSER}" onclick="setTime()"/>
-                                    <input type="button" name="ntpSync" id="ntpSync" class="btn" value="{#BTN_SYNC_NTP}" onclick="syncTime()"/><br/>
-                                    <span id="apiResultNtp"></span>
-                                </div>
-                            </div>
-                            <div class="row mb-3">
-                                <div class="col-12 col-sm-3 my-2">{#NTP_SYS_TIME}</div>
-                                <div class="col-12 col-sm-9 my-2"><span id="date"></span></div>
-                            </div>
-                        </fieldset>
-                    </div>
-
-                    <button type="button" class="s_collapsible">{#SUNRISE_SUNSET}</button>
-                    <div class="s_content">
-                        <fieldset class="mb-4">
-                            <legend class="des">{#SUNRISE_SUNSET}</legend>
-                            <div class="row mb-3">
-                                <div class="col-12 col-sm-3 my-2">{#LATITUDE}</div>
-                                <div class="col-12 col-sm-9"><input type="number" name="sunLat" step="any"/></div>
-                            </div>
-                            <div class="row mb-3">
-                                <div class="col-12 col-sm-3 my-2">{#LONGITUDE}</div>
-                                <div class="col-12 col-sm-9"><input type="number" name="sunLon" step="any"/></div>
-                            </div>
-                            <div class="row mb-3">
-                                <div class="col-12 col-sm-3 my-2">{#OFFSET_SUNRISE}</div>
-                                <div class="col-12 col-sm-9"><select name="sunOffsSr"></select></div>
-                            </div>
-                            <div class="row mb-3">
-                                <div class="col-12 col-sm-3 my-2">{#OFFSET_SUNSET}</div>
-                                <div class="col-12 col-sm-9"><select name="sunOffsSs"></select></div>
-                            </div>
-                        </fieldset>
-                    </div>
-
-                    <button type="button" class="s_collapsible">MQTT</button>
-                    <div class="s_content">
-                        <fieldset class="mb-4">
-                            <legend class="des">MQTT</legend>
-                            <div class="row mb-3">
-                                <div class="col-12 col-sm-3 my-2">Broker / Server IP</div>
-                                <div class="col-12 col-sm-9"><input type="text" name="mqttAddr"/></div>
-                            </div>
-                            <div class="row mb-3">
-                                <div class="col-12 col-sm-3 my-2">Port</div>
-                                <div class="col-12 col-sm-9"><input type="number" name="mqttPort"/></div>
-                            </div>
-                            <div class="row mb-3">
-                                <div class="col-12 col-sm-3 my-2">Client Id (optional)</div>
-                                <div class="col-12 col-sm-9"><input type="text" name="mqttClientId"/></div>
-                            </div>
-                            <div class="row mb-3">
-                                <div class="col-12 col-sm-3 my-2">{#MQTT_USER}</div>
-                                <div class="col-12 col-sm-9"><input type="text" name="mqttUser"/></div>
-                            </div>
-                            <div class="row mb-3">
-                                <div class="col-12 col-sm-3 my-2">{#MQTT_PASSWORD}</div>
-                                <div class="col-12 col-sm-9"><input type="password" name="mqttPwd"/></div>
-                            </div>
-                            <div class="row mb-3">
-                                <div class="col-12 col-sm-3 my-2">Topic</div>
-                                <div class="col-12 col-sm-9"><input type="text" name="mqttTopic" pattern="[\-\+A-Za-z0-9\.\/#\$%&=_]+" title="Invalid input" /></div>
-                            </div>
-                            <div class="row mb-3">
-                                <div class="col-12 col-sm-3 my-2">{#MQTT_JSON}</div>
-                                <div class="col-12 col-sm-9"><input type="checkbox" name="mqttJson" /></div>
-                            </div>
-                            <p class="des">{#MQTT_NOTE}</p>
-                            <div class="row mb-3">
-                                <div class="col-12 col-sm-3 my-2">{#INTERVAL}</div>
-                                <div class="col-12 col-sm-9"><input type="number" name="mqttInterval" title="Invalid input" /></div>
-                            </div>
-                            <div class="row mb-3">
-                                <div class="col-12 col-sm-3 my-2">Discovery Config (homeassistant)</div>
-                                <div class="col-12 col-sm-9">
-                                    <input type="button" name="mqttDiscovery" id="mqttDiscovery" class="btn" value="{#BTN_SEND}" onclick="sendDiscoveryConfig()"/>
-                                    <span id="apiResultMqtt"></span>
-                                </div>
-                            </div>
-                            <div class="row mb-3">
-                                <div class="col-8 col-sm-3">{#RETAIN}</div>
-                                <div class="col-4 col-sm-9"><input type="checkbox" name="retain"/></div>
-                            </div>
-                        </fieldset>
-                    </div>
-
-                    <button type="button" class="s_collapsible">{#PINOUT_CONFIG}</button>
-                    <div class="s_content">
-                        <fieldset class="mb-4">
-                            <legend class="des">{#PINOUT_CONFIG}</legend>
-                            <p class="des">Status LEDs</p>
-                            <div id="pinout"></div>
-
-                            <p class="des">{#RADIO} (NRF24L01+)</p>
-                            <div id="rf24"></div>
-                            <!--IF_ESP32-->
-                            <p class="des">{#RADIO} (CMT2300A)</p>
-                            <div id="cmt"></div>
-                            <!--ENDIF_ESP32-->
-                            <!--IF_ETHERNET-->
-                            <p class="des">Ethernet</p>
-                            <div id="eth"></div>
-                            <!--ENDIF_ETHERNET-->
-                        </fieldset>
-                    </div>
-                    <!--IF_PLUGIN_DISPLAY-->
-                    <button type="button" class="s_collapsible">{#DISPLAY_CONFIG}</button>
-                    <div class="s_content">
-                        <fieldset class="mb-4">
-                            <legend class="des">{#DISPLAY_CONFIG}</legend>
-                            <div id="dispType"></div>
-                            <div id="dispRot"></div>
-                            <div class="row mb-3">
-                                <div class="col-8 col-sm-3">{#DISP_OFF_INV}</div>
-                                <div class="col-4 col-sm-9"><input type="checkbox" name="disp_pwr"/></div>
-                            </div>
-                            <div id="screenSaver"></div>
-                            <div class="row mb-3" id="luminanceOption">
-                                <div class="col-12 col-sm-3 my-2">{#DISP_LUMINANCE}</div>
-                                <div class="col-12 col-sm-9"><input type="number" name="disp_cont" min="0" max="255"></div>
-                            </div>
-                            <p class="des">{#DISP_PINOUT}</p>
-                            <div id="dispPins"></div>
-                            <div id="pirPin"></div>
-                            <div id="graphOptions">
-                                <p class="des">{#GRAPH_OPTIONS}</p>
-                                <div class="row mb-3">
-                                    <div class="col-12 col-sm-3 my-2">{#GRAPH_SHOW_RATIO}</div>
-                                    <div class="col-12 col-sm-9"><input type="number" name="disp_graph_ratio" min="0" max="100"></div>
-                                </div>
-                                <div id="graphSize"></div>
-                            </div>
-                        </fieldset>
-                    </div>
-                    <!--ENDIF_PLUGIN_DISPLAY-->
-
-                    <div class="row mb-4 mt-4">
-                        <div class="col-8 col-sm-3">{#BTN_REBOOT_SUCCESSFUL_SAVE}</div>
-                        <div class="col-4 col-sm-9">
-                            <input type="checkbox" name="reboot" checked />
-                            <input type="submit" value="{#BTN_SAVE}" class="btn right"/>
-                        </div>
-                    </div>
-                </form>
-                <div class="hr mb-3 mt-3"></div>
-                <div class="mb-4 mt-4">
-                    <a class="btn" href="/erase">{#BTN_ERASE}</a>
-                    <fieldset class="mb-4">
-                        <legend class="des">{#IM_EXPORT}</legend>
-                        <div class="row mb-4 mt-4">
-                            <div class="col-12 col-sm-3">{#IMPORT}</div>
-                            <div class="col-12 col-sm-9">
-                                <form id="form" method="POST" action="/upload" enctype="multipart/form-data" accept-charset="utf-8">
-                                    <div class="row">
-                                        <div class="col-12 col-sm-8 my-2"><input type="file" id="importFileInput" name="upload"></div>
-                                        <div class="col-12 col-sm-4 my-2"><input type="button" id="importButton" class="btn" value="Import" onclick="hide()"></div>
+        <div id="main">
+            {#HTML_NAV}
+            <div id="container">
+                <div id="nav_list" class="mobile">
+                    <div id="nav_list_inner" ></div>
+                    <div id="version">{#VERSION_GIT}</div>
+                </div>
+                <div id="wrapper">
+                    <div id="content">
+                        <form method="post" action="/save" id="settings">
+                            <button type="button" class="s_collapsible mt-4">{#SYSTEM_CONFIG}</button>
+                            <div class="s_content">
+                                <fieldset class="mb-2">
+                                    <legend class="des">{#SYSTEM_CONFIG}</legend>
+                                    <div class="row mb-3">
+                                        <div class="col-12 col-sm-3">{#DEVICE_NAME}</div>
+                                        <div class="col-12 col-sm-9"><input type="text" name="device"/></div>
                                     </div>
-                                </form>
+                                    <div class="row mb-3">
+                                        <div class="col-8 col-sm-3">{#REBOOT_AT_MIDNIGHT}</div>
+                                        <div class="col-4 col-sm-9"><input type="checkbox" name="schedReboot"/></div>
+                                    </div>
+                                    <div class="row mb-5">
+                                        <div class="col-8 col-sm-3">{#DARK_MODE}</div>
+                                        <div class="col-4 col-sm-9"><input type="checkbox" name="darkMode"/></div>
+                                        <div class="col-12">{#DARK_MODE_NOTE}</div>
+                                    </div>
+                                    <div class="row mb-3">
+                                        <div class="col-8 col-sm-3">{#REGION}</div>
+                                        <div class="col-4 col-sm-9" id="region"></div>
+                                    </div>
+                                    <div class="row mb-5">
+                                        <div class="col-8 col-sm-3">{#TIMEZONE}</div>
+                                        <div class="col-4 col-sm-9" id="timezone"></div>
+                                    </div>
+                                    <div class="row mb-3">
+                                        <div class="col-8 col-sm-3">{#CUSTOM_LINK}</div>
+                                        <div class="col-4 col-sm-9"><input type="text" name="cstLnk"/></div>
+                                    </div>
+                                    <div class="row mb-3">
+                                        <div class="col-8 col-sm-3">{#CUSTOM_LINK_TEXT}</div>
+                                        <div class="col-4 col-sm-9"><input type="text" name="cstLnkTxt"/></div>
+                                    </div>
+                                </fieldset>
+                                <fieldset class="mb-4" id="serialCb">
+                                    <legend class="des">{#SERIAL_CONSOLE}</legend>
+                                </fieldset>
                             </div>
-                        </div>
-                        <div class="row mb-4 mt-4">
-                            <div class="col-12 col-sm-3 my-2">{#EXPORT}</div>
-                            <div class="col-12 col-sm-9">
-                                <a class="btn" href="/get_setup" target="_blank">{#BTN_EXPORT}</a><span> {#EXPORT_NOTE}</span>
+
+                            <button type="button" class="s_collapsible">{#NETWORK}</button>
+                            <div class="s_content">
+                                <fieldset class="mb-2">
+                                    <legend class="des">WiFi</legend>
+                                    <div class="row mb-3">
+                                        <div class="col-12 col-sm-3 my-2">{#AP_PWD}</div>
+                                        <div class="col-12 col-sm-9"><input type="text" name="ap_pwd" minlength="8" /></div>
+                                    </div>
+                                    <div class="row mb-2 mb-sm-3">
+                                        <div class="col-12 col-sm-3 my-2">SSID</div>
+                                        <div class="col-12 col-sm-9">
+                                            <input type="text" name="ssid"/><br/>
+                                            <a href="/wizard">{#SCAN_WIFI}</a>
+                                        </div>
+                                    </div>
+                                    <div class="row mb-2 mb-sm-3">
+                                        <div class="col-12 col-sm-3">{#SSID_HIDDEN}</div>
+                                        <div class="col-12 col-sm-9"><input type="checkbox" name="hidd"/></div>
+                                    </div>
+                                    <div class="row mb-2 mb-sm-3">
+                                        <div class="col-12 col-sm-3 my-2">{#PASSWORD}</div>
+                                        <div class="col-12 col-sm-9"><input type="password" name="pwd" value="{PWD}"/></div>
+                                    </div>
+                                </fieldset>
+                                <fieldset class="mb-4">
+                                    <legend class="des">{#STATIC_IP}</legend>
+                                    <p>
+                                        {#NETWORK_HINT_BLANK}
+                                    </p>
+                                    <div class="row mb-3">
+                                        <div class="col-12 col-sm-3 my-2">{#IP_ADDRESS}</div>
+                                        <div class="col-12 col-sm-9"><input type="text" name="ipAddr" maxlength="15" /></div>
+                                    </div>
+                                    <div class="row mb-3">
+                                        <div class="col-12 col-sm-3 my-2">{#SUBMASK}</div>
+                                        <div class="col-12 col-sm-9"><input type="text" name="ipMask" maxlength="15" /></div>
+                                    </div>
+                                    <div class="row mb-3">
+                                        <div class="col-12 col-sm-3 my-2">DNS 1</div>
+                                        <div class="col-12 col-sm-9"><input type="text" name="ipDns1" maxlength="15" /></div>
+                                    </div>
+                                    <div class="row mb-3">
+                                        <div class="col-12 col-sm-3 my-2">DNS 2</div>
+                                        <div class="col-12 col-sm-9"><input type="text" name="ipDns2" maxlength="15" /></div>
+                                    </div>
+                                    <div class="row mb-3">
+                                        <div class="col-12 col-sm-3 my-2">Gateway</div>
+                                        <div class="col-12 col-sm-9"><input type="text" name="ipGateway" maxlength="15" /></div>
+                                    </div>
+                                </fieldset>
                             </div>
+
+                            <button type="button" class="s_collapsible">{#PROTECTION}</button>
+                            <div class="s_content">
+                                <fieldset class="mb-4">
+                                    <legend class="des mx-2">{#PROTECTION}</legend>
+                                    <div class="row mb-3">
+                                        <div class="col-12 col-sm-3 mb-2 mt-2">{#ADMIN_PASSWORD}</div>
+                                        <div class="col-12 col-sm-9"><input type="password" name="adminpwd" value="{PWD}"/></div>
+                                    </div>
+                                    <p>{#PROTECTION_NOTE}</p>
+                                    <div id="prot_mask"></div>
+                                </fieldset>
+                            </div>
+
+                            <button type="button" class="s_collapsible">{#INVERTER}</button>
+                            <div class="s_content">
+                                <fieldset class="mb-4">
+                                <legend class="des">{#INVERTER}</legend>
+                                    <div id="inverter"></div>
+                                    <div class="row mb-3">
+                                        <div class="col-8 my-2">{#INTERVAL} [s]</div>
+                                        <div class="col-4"><input type="number" name="invInterval" title="Invalid input"/></div>
+                                    </div>
+                                    <div class="row mb-3">
+                                        <div class="col-8 mb-2">{#INV_RESET_MIDNIGHT}</div>
+                                        <div class="col-4"><input type="checkbox" name="invRstMid"/></div>
+                                    </div>
+                                    <div class="row mb-3">
+                                        <div class="col-8 mb-2">{#INV_RESET_SUNRISE}</div>
+                                        <div class="col-4"><input type="checkbox" name="invRstComStart"/></div>
+                                    </div>
+                                    <div class="row mb-3">
+                                        <div class="col-8 mb-2">{#INV_RESET_SUNSET}</div>
+                                        <div class="col-4"><input type="checkbox" name="invRstComStop"/></div>
+                                    </div>
+                                    <div class="row mb-3">
+                                        <div class="col-8">{#INV_RESET_NOT_AVAIL}</div>
+                                        <div class="col-4"><input type="checkbox" name="invRstNotAvail"/></div>
+                                    </div>
+                                    <div class="row mb-3">
+                                        <div class="col-8">{#INV_RESET_MAX_VALUES}</div>
+                                        <div class="col-4"><input type="checkbox" name="invRstMaxMid"/></div>
+                                    </div>
+                                    <div class="row mb-3">
+                                        <div class="col-8">{#INV_START_WITHOUT_TIME}</div>
+                                        <div class="col-4"><input type="checkbox" name="strtWthtTm"/></div>
+                                    </div>
+                                    <div class="row mb-3">
+                                        <div class="col-8">{#INV_READ_GRID_PROFILE}</div>
+                                        <div class="col-4"><input type="checkbox" name="rdGrid"/></div>
+                                    </div>
+                                </fieldset>
+                            </div>
+
+                            <button type="button" class="s_collapsible">NTP Server</button>
+                            <div class="s_content">
+                                <fieldset class="mb-4">
+                                    <legend class="des">NTP Server</legend>
+                                    <div class="row mb-3">
+                                        <div class="col-12 col-sm-3 my-2">NTP Server / IP</div>
+                                        <div class="col-12 col-sm-9"><input type="text" name="ntpAddr"/></div>
+                                    </div>
+                                    <div class="row mb-3">
+                                        <div class="col-12 col-sm-3 my-2">NTP Port</div>
+                                        <div class="col-12 col-sm-9"><input type="number" name="ntpPort"/></div>
+                                    </div>
+                                    <div class="row mb-3">
+                                        <div class="col-12 col-sm-3 my-2">{#NTP_INTERVAL}</div>
+                                        <div class="col-12 col-sm-9"><input type="number" name="ntpIntvl"/></div>
+                                    </div>
+                                    <div class="row mb-3">
+                                        <div class="col-12 col-sm-3 my-2">{#NTP_SET_SYS_TIME}</div>
+                                        <div class="col-12 col-sm-9">
+                                            <input type="button" name="ntpBtn" id="ntpBtn" class="btn" value="{#BTN_FROM_BROWSER}" onclick="setTime()"/>
+                                            <input type="button" name="ntpSync" id="ntpSync" class="btn" value="{#BTN_SYNC_NTP}" onclick="syncTime()"/><br/>
+                                            <span id="apiResultNtp"></span>
+                                        </div>
+                                    </div>
+                                    <div class="row mb-3">
+                                        <div class="col-12 col-sm-3 my-2">{#NTP_SYS_TIME}</div>
+                                        <div class="col-12 col-sm-9 my-2"><span id="date"></span></div>
+                                    </div>
+                                </fieldset>
+                            </div>
+
+                            <button type="button" class="s_collapsible">{#SUNRISE_SUNSET}</button>
+                            <div class="s_content">
+                                <fieldset class="mb-4">
+                                    <legend class="des">{#SUNRISE_SUNSET}</legend>
+                                    <div class="row mb-3">
+                                        <div class="col-12 col-sm-3 my-2">{#LATITUDE}</div>
+                                        <div class="col-12 col-sm-9"><input type="number" name="sunLat" step="any"/></div>
+                                    </div>
+                                    <div class="row mb-3">
+                                        <div class="col-12 col-sm-3 my-2">{#LONGITUDE}</div>
+                                        <div class="col-12 col-sm-9"><input type="number" name="sunLon" step="any"/></div>
+                                    </div>
+                                    <div class="row mb-3">
+                                        <div class="col-12 col-sm-3 my-2">{#OFFSET_SUNRISE}</div>
+                                        <div class="col-12 col-sm-9"><select name="sunOffsSr"></select></div>
+                                    </div>
+                                    <div class="row mb-3">
+                                        <div class="col-12 col-sm-3 my-2">{#OFFSET_SUNSET}</div>
+                                        <div class="col-12 col-sm-9"><select name="sunOffsSs"></select></div>
+                                    </div>
+                                </fieldset>
+                            </div>
+
+                            <button type="button" class="s_collapsible">MQTT</button>
+                            <div class="s_content">
+                                <fieldset class="mb-4">
+                                    <legend class="des">MQTT</legend>
+                                    <div class="row mb-3">
+                                        <div class="col-12 col-sm-3 my-2">Broker / Server IP</div>
+                                        <div class="col-12 col-sm-9"><input type="text" name="mqttAddr"/></div>
+                                    </div>
+                                    <div class="row mb-3">
+                                        <div class="col-12 col-sm-3 my-2">Port</div>
+                                        <div class="col-12 col-sm-9"><input type="number" name="mqttPort"/></div>
+                                    </div>
+                                    <div class="row mb-3">
+                                        <div class="col-12 col-sm-3 my-2">Client Id (optional)</div>
+                                        <div class="col-12 col-sm-9"><input type="text" name="mqttClientId"/></div>
+                                    </div>
+                                    <div class="row mb-3">
+                                        <div class="col-12 col-sm-3 my-2">{#MQTT_USER}</div>
+                                        <div class="col-12 col-sm-9"><input type="text" name="mqttUser"/></div>
+                                    </div>
+                                    <div class="row mb-3">
+                                        <div class="col-12 col-sm-3 my-2">{#MQTT_PASSWORD}</div>
+                                        <div class="col-12 col-sm-9"><input type="password" name="mqttPwd"/></div>
+                                    </div>
+                                    <div class="row mb-3">
+                                        <div class="col-12 col-sm-3 my-2">Topic</div>
+                                        <div class="col-12 col-sm-9"><input type="text" name="mqttTopic" pattern="[\-\+A-Za-z0-9\.\/#\$%&=_]+" title="Invalid input" /></div>
+                                    </div>
+                                    <div class="row mb-3">
+                                        <div class="col-12 col-sm-3 my-2">{#MQTT_JSON}</div>
+                                        <div class="col-12 col-sm-9"><input type="checkbox" name="mqttJson" /></div>
+                                    </div>
+                                    <p class="des">{#MQTT_NOTE}</p>
+                                    <div class="row mb-3">
+                                        <div class="col-12 col-sm-3 my-2">{#INTERVAL}</div>
+                                        <div class="col-12 col-sm-9"><input type="number" name="mqttInterval" title="Invalid input" /></div>
+                                    </div>
+                                    <div class="row mb-3">
+                                        <div class="col-12 col-sm-3 my-2">Discovery Config (homeassistant)</div>
+                                        <div class="col-12 col-sm-9">
+                                            <input type="button" name="mqttDiscovery" id="mqttDiscovery" class="btn" value="{#BTN_SEND}" onclick="sendDiscoveryConfig()"/>
+                                            <span id="apiResultMqtt"></span>
+                                        </div>
+                                    </div>
+                                    <div class="row mb-3">
+                                        <div class="col-8 col-sm-3">{#RETAIN}</div>
+                                        <div class="col-4 col-sm-9"><input type="checkbox" name="retain"/></div>
+                                    </div>
+                                </fieldset>
+                            </div>
+
+                            <button type="button" class="s_collapsible">{#PINOUT_CONFIG}</button>
+                            <div class="s_content">
+                                <fieldset class="mb-4">
+                                    <legend class="des">{#PINOUT_CONFIG}</legend>
+                                    <p class="des">Status LEDs</p>
+                                    <div id="pinout"></div>
+
+                                    <p class="des">{#RADIO} (NRF24L01+)</p>
+                                    <div id="rf24"></div>
+                                    <!--IF_ESP32-->
+                                    <p class="des">{#RADIO} (CMT2300A)</p>
+                                    <div id="cmt"></div>
+                                    <!--ENDIF_ESP32-->
+                                    <!--IF_ETHERNET-->
+                                    <p class="des">Ethernet</p>
+                                    <div id="eth"></div>
+                                    <!--ENDIF_ETHERNET-->
+                                </fieldset>
+                            </div>
+                            <!--IF_PLUGIN_DISPLAY-->
+                            <button type="button" class="s_collapsible">{#DISPLAY_CONFIG}</button>
+                            <div class="s_content">
+                                <fieldset class="mb-4">
+                                    <legend class="des">{#DISPLAY_CONFIG}</legend>
+                                    <div id="dispType"></div>
+                                    <div id="dispRot"></div>
+                                    <div class="row mb-3">
+                                        <div class="col-8 col-sm-3">{#DISP_OFF_INV}</div>
+                                        <div class="col-4 col-sm-9"><input type="checkbox" name="disp_pwr"/></div>
+                                    </div>
+                                    <div id="screenSaver"></div>
+                                    <div class="row mb-3" id="luminanceOption">
+                                        <div class="col-12 col-sm-3 my-2">{#DISP_LUMINANCE}</div>
+                                        <div class="col-12 col-sm-9"><input type="number" name="disp_cont" min="0" max="255"></div>
+                                    </div>
+                                    <p class="des">{#DISP_PINOUT}</p>
+                                    <div id="dispPins"></div>
+                                    <div id="pirPin"></div>
+                                    <div id="graphOptions">
+                                        <p class="des">{#GRAPH_OPTIONS}</p>
+                                        <div class="row mb-3">
+                                            <div class="col-12 col-sm-3 my-2">{#GRAPH_SHOW_RATIO}</div>
+                                            <div class="col-12 col-sm-9"><input type="number" name="disp_graph_ratio" min="0" max="100"></div>
+                                        </div>
+                                        <div id="graphSize"></div>
+                                    </div>
+                                </fieldset>
+                            </div>
+                            <!--ENDIF_PLUGIN_DISPLAY-->
+
+                            <div class="row mb-4 mt-4">
+                                <div class="col-8 col-sm-3">{#BTN_REBOOT_SUCCESSFUL_SAVE}</div>
+                                <div class="col-4 col-sm-9">
+                                    <input type="checkbox" name="reboot" checked />
+                                    <input type="submit" value="{#BTN_SAVE}" class="btn right"/>
+                                </div>
+                            </div>
+                        </form>
+                        <div class="hr mb-3 mt-3"></div>
+                        <div class="mb-4 mt-4">
+                            <a class="btn" href="/erase">{#BTN_ERASE}</a>
+                            <fieldset class="mb-4">
+                                <legend class="des">{#IM_EXPORT}</legend>
+                                <div class="row mb-4 mt-4">
+                                    <div class="col-12 col-sm-3">{#IMPORT}</div>
+                                    <div class="col-12 col-sm-9">
+                                        <form id="form" method="POST" action="/upload" enctype="multipart/form-data" accept-charset="utf-8">
+                                            <div class="row">
+                                                <div class="col-12 col-sm-8 my-2"><input type="file" id="importFileInput" name="upload"></div>
+                                                <div class="col-12 col-sm-4 my-2"><input type="button" id="importButton" class="btn" value="Import" onclick="hide()"></div>
+                                            </div>
+                                        </form>
+                                    </div>
+                                </div>
+                                <div class="row mb-4 mt-4">
+                                    <div class="col-12 col-sm-3 my-2">{#EXPORT}</div>
+                                    <div class="col-12 col-sm-9">
+                                        <a class="btn" href="/get_setup" target="_blank">{#BTN_EXPORT}</a><span> {#EXPORT_NOTE}</span>
+                                    </div>
+                                </div>
+                            </fieldset>
                         </div>
-                    </fieldset>
+                    </div>
                 </div>
             </div>
         </div>
-        {#HTML_FOOTER}
         <script type="text/javascript">
             var maxInv = 0;
             var ts = 0;
@@ -703,8 +707,7 @@
             }
 
             function parseGeneric(obj) {
-                parseNav(obj)
-                parseESP(obj)
+                parseNav(obj, "{#NAV_SETTINGS}")
                 parseRssi(obj)
                 parseTitle(obj)
 

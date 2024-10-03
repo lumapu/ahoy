@@ -1,19 +1,22 @@
 <!doctype html>
-<html>
-    <head>
-        <title>{#NAV_LIVE}</title>
-        {#HTML_HEADER}
-        <meta name="apple-mobile-web-app-capable" content="yes">
-    </head>
+<html lang="en">
+    {#HTML_HEADER}
     <body>
-        {#HTML_NAV}
-        <div id="wrapper">
-            <div id="content">
-                <div id="live"></div>
-                <p>{#EVERY} <span id="refresh"></span> {#UPDATE_SECS}</p>
+        <div id="main">
+            {#HTML_NAV}
+            <div id="container">
+                <div id="nav_list" class="mobile">
+                    <div id="nav_list_inner" ></div>
+                    <div id="version">{#VERSION_GIT}</div>
+                </div>
+                <div id="wrapper">
+                    <div id="content">
+                        <div id="live"></div>
+                        <p>{#EVERY} <span id="refresh"></span> {#UPDATE_SECS}</p>
+                    </div>
+                </div>
             </div>
         </div>
-        {#HTML_FOOTER}
         <script type="text/javascript">
             var exeOnce = true;
             var units, ivEn;
@@ -35,7 +38,6 @@
             function parseGeneric(obj) {
                 if(true == exeOnce){
                     parseNav(obj)
-                    parseESP(obj)
                     parseTitle(obj)
                 }
                 parseRssi(obj)

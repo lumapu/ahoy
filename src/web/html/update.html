@@ -1,37 +1,21 @@
 <!doctype html>
-<html>
-    <head>
-        <title>Update</title>
-        {#HTML_HEADER}
-    </head>
+<html lang="en">
+    {#HTML_HEADER}
     <body>
         <div id="main">
-            <div id="header">
-                <div id="nav">
-                    <a class="burger" href="javascript:void(0)" onclick="nav()">
-                        <span></span>
-                        <span></span>
-                        <span></span>
-                    </a>
-                    <span class="name"><a href="/?v={#VERSION}" class="title">AhoyDTU</a></span>
-                </div>
-                <div id="title">
-                    <div class="row">
-                        <div class="col-9 a-c">FIRMWARE UPDATE</div>
-                        <div class="col-2 a-c">{#VERSION_GIT}</div>
-                        <div class="col-1 right" id="wifiicon" class="info"></div>
-                    </div>
-                </div>
-            </div>
+            {#HTML_NAV}
             <div id="container">
-                <div id="nav_list" class="mobile"></div>
+                <div id="nav_list" class="mobile">
+                    <div id="nav_list_inner" ></div>
+                    <div id="version">{#VERSION_GIT}</div>
+                </div>
                 <div id="wrapper">
                     <div id="content">
                         <h2>{#SELECT_FILE} (*.bin)</h2>
                         <div class="row my-2">
                             <div class="col col-sm-5">{#INSTALLED_VERSION}</div>
                             <div class="col col-sm-7">
-                                <span id="version" style="background-color: var(--input-bg); padding: 7px; display: block; margin: 3px;"></span>
+                                <span id="version_name" style="background-color: var(--input-bg); padding: 7px; display: block; margin: 3px;"></span>
                             </div>
                         </div>
                         <div class="row my-2">
@@ -59,9 +43,9 @@
             function parseGeneric(obj) {
                 parseNav(obj)
                 parseRssi(obj)
-                parseTitle(obj)
+                parseTitle(obj, "Firmware Update")
                 env = obj.env
-                document.getElementById("version").innerHTML = "{#VERSION_FULL}_" + obj.env + ".bin"
+                document.getElementById("version_name").innerHTML = "{#VERSION_FULL}_" + obj.env + ".bin"
             }
 
             fileInput.onchange = () => {

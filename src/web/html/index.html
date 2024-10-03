@@ -1,30 +1,14 @@
 <!doctype html>
-<html>
-    <head>
-        <title>Dashboard</title>
-        {#HTML_HEADER}
-    </head>
+<html lang="en">
+    {#HTML_HEADER}
     <body>
         <div id="main">
-            <div id="header">
-                <div id="nav">
-                    <a class="burger" href="javascript:void(0)" onclick="nav()">
-                        <span></span>
-                        <span></span>
-                        <span></span>
-                    </a>
-                    <span class="name"><a href="/?v={#VERSION}" class="title">AhoyDTU</a></span>
-                </div>
-                <div id="title">
-                    <div class="row">
-                        <div class="col-9 a-c">DASHBOARD</div>
-                        <div class="col-2 a-c">{#VERSION_GIT}</div>
-                        <div class="col-1 right" id="wifiicon" class="info"></div>
-                    </div>
-                </div>
-            </div>
+            {#HTML_NAV}
             <div id="container">
-                <div id="nav_list" class="mobile"></div>
+                <div id="nav_list" class="mobile">
+                    <div id="nav_list_inner" ></div>
+                    <div id="version">{#VERSION_GIT}</div>
+                </div>
                 <div id="wrapper">
                     <div id="content">
                         <p>
@@ -40,7 +24,7 @@
                         </p>
 
                         <div id="note">
-                            <h3>{#SUPPORT}:</h3>
+                            <h2>{#SUPPORT}</h2>
                             <ul>
                                 <li><a href="https://github.com/lumapu/ahoy/blob/main/src/CHANGES.md" target="_blank">{#CHANGELOG}</a></li>
                                 <li>{#DISCUSS} <a href="https://discord.gg/WzhxEY62mB" target="_blank">Discord</a></li>
@@ -79,7 +63,7 @@
 
             function parseGeneric(obj) {
                 if(exeOnce) {
-                    parseTitle(obj)
+                    parseTitle(obj, "DASHBOARD")
                 }
                 parseRssi(obj)
             }

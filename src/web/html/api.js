@@ -114,10 +114,8 @@ function parseNav(obj) {
         ["serial", "{#NAV_WEBSERIAL}"],
         ["-", ""],
         ["https://docs.ahoydtu.de", "{#NAV_DOCUMENTATION}"],
-        ["https://ahoydtu.de", "Website"],
         ["about", "{#NAV_ABOUT}"],
         ["-", ""],
-        ["api", "REST API"],
         ["#", "Custom Link"],
         ["-", ""],
         ["login", "Login"]
@@ -129,7 +127,11 @@ function parseNav(obj) {
         else
             li.push(ml("li", {}, ml("a", {href: "/" + e[0] + "?v={#VERSION}"}, e[1])))
     }
-    document.getElementById("nav_list").replaceChildren(ml("ul", {}, li))
+    document.getElementById("nav_list_inner").replaceChildren(ml("ul", {}, li))
+}
+
+function nav() {
+    toggle("nav_list", "mobile");
 }
 
 function parseNav2(obj) {
@@ -182,8 +184,9 @@ function parseRssi(obj) {
     document.getElementById("wifiicon").replaceChildren(svg(icon, 32, 32, "icon-fg2", obj.wifi_rssi));
 }
 
-function parseTitle(obj) {
-    document.title = obj.host + " - " + document.title
+function parseTitle(obj, title) {
+    document.title = obj.host + " - " + title
+    document.getElementById("page").innerHTML = title
 }
 
 function toIsoDateStr(d) {
