@@ -5,72 +5,113 @@
         {#HTML_HEADER}
     </head>
     <body>
-        {#HTML_NAV}
-        <div id="wrapper">
-            <div id="content">
-                <fieldset>
-                    <legend class="des">{#SELECT_FILE} (*.bin)</legend>
-                    <p>{#INSTALLED_VERSION}:<br/><span id="version" style="background-color: var(--input-bg); padding: 7px; display: block; margin: 3px;"></span></p>
-                    <form id="form" method="POST" action="/update" enctype="multipart/form-data" accept-charset="utf-8">
-                        <input type="file" id="uploadFileInput" name="update">
-                        <input type="button" id="uploadButton" class="btn my-4" value="{#BTN_UPDATE}" onclick="hide()">
-                    </form>
-                </fieldset>
-                <div class="row mt-4">
-                    <a href="https://fw.ahoydtu.de" target="_blank">{#DOWNLOADS}</a>
+        <div id="main">
+            <div id="header">
+                <div id="nav">
+                    <a class="burger" href="javascript:void(0)" onclick="nav()">
+                        <span></span>
+                        <span></span>
+                        <span></span>
+                    </a>
+                    <span class="name"><a href="/?v={#VERSION}" class="title">AhoyDTU</a></span>
+                </div>
+                <div id="title">
+                    <div class="row">
+                        <div class="col-9 a-c">FIRMWARE UPDATE</div>
+                        <div class="col-2 a-c">{#VERSION_GIT}</div>
+                        <div class="col-1 right" id="wifiicon" class="info"></div>
+                    </div>
+                </div>
+            </div>
+            <div id="container">
+                <div id="nav_list" class="mobile"></div>
+                <div id="wrapper">
+                    <div id="content">
+                        <h2>{#SELECT_FILE} (*.bin)</h2>
+                        <div class="row my-2">
+                            <div class="col col-sm-5">{#INSTALLED_VERSION}</div>
+                            <div class="col col-sm-7">
+                                <span id="version" style="background-color: var(--input-bg); padding: 7px; display: block; margin: 3px;"></span>
+                            </div>
+                        </div>
+                        <div class="row my-2">
+                            <form id="form" method="POST" action="/update" enctype="multipart/form-data" accept-charset="utf-8">
+                                <input type="file" id="file" name="firmware">
+                                <input type="submit" class="my-4" value="{#BTN_UPDATE}">
+                            </form>
+                        </div>
+                        <div class="row mt-4">
+                            <a href="https://fw.ahoydtu.de" target="_blank">{#DOWNLOADS}</a>
+                        </div>
+                    </div>
                 </div>
             </div>
         </div>
-        {#HTML_FOOTER}
-        <script type="text/javascript">
-            document.addEventListener('DOMContentLoaded', () => {
-                const fileInput = document.querySelector('#uploadFileInput');
-                const button = document.querySelector('#uploadButton');
-                button.disabled = true;
-                button.title = "Please select a file first";
-                fileInput.addEventListener('change', () => {
-                    if (fileInput.value) {
-                        button.disabled = false;
-                        button.title = "";
-                    } else {
-                        button.disabled = true;
-                        button.title = "Please select a file first";
-                    }
-                });
-            });
 
-            var env;
+        <script type="text/javascript">
+            const form = document.getElementById("form")
+            const fileInput = document.getElementById('file')
+
+            window.onload = () => {
+                getAjax("/api/generic", parseGeneric);
+            }
+
             function parseGeneric(obj) {
                 parseNav(obj)
-                parseESP(obj)
                 parseRssi(obj)
                 parseTitle(obj)
                 env = obj.env
                 document.getElementById("version").innerHTML = "{#VERSION_FULL}_" + obj.env + ".bin"
             }
 
-            function hide() {
-                var bin = document.getElementsByName("update")[0].value.slice(-env.length-4, -4)
-                if (bin !== env) {
-                    var html = ml("div", {class: "row"}, [
-                        ml("div", {class: "row my-3"}, "{#WARN_DIFF_ENV}"),
-                        ml("div", {class: "row"}, [
-                            ml("div", {class: "col-6"}, ml("input", {type: "button", class: "btn", value: "{#CANCEL}", onclick: function() { modalClose(); }}, null)),
-                            ml("div", {class: "col-6"}, ml("input", {type: "button", class: "btn", value: "{#CONTIUE}", onclick: function() { start(); modalClose(); }}, null))
+            fileInput.onchange = () => {
+                console.log("onchange")
+            };
+
+            form.onsubmit = event => {
+                console.log("onsubmit")
+                event.preventDefault()
+                if (!fileInput.files.length) {
+                    console.log('Please select a file!')
+                } else {
+                    document.getElementById("content").append(
+                        ml("div", {class: "col"}, [
+                            ml("div", {class: "row my-3"}, [
+                                ml("div", {class: "col-1"}, ml("div", {class: "spinner"})),
+                                ml("div", {class: "col-11 p-2"}, ml("span", {id: "state"}, "upload firmware update"))
+                            ]),
+                            ml("div", {class: "row my-3"}, progress(0))
                         ])
-                    ])
-                    modal("{#UPDATE_MODAL}", html)
-                } else
-                    start()
-            }
+                    )
 
-            function start() {
-                document.getElementById("form").submit()
-                var e = document.getElementById("content")
-                e.replaceChildren(span("{#UPDATE_STARTED}"))
-            }
+                    let formData = new FormData(form);
+                    let xhr = new XMLHttpRequest();
+                    xhr.open('POST', form.action);
+                    xhr.upload.addEventListener('progress', event => {
+                        var size = file.size
+                        var pct
+                        if(event.loaded < size)
+                            pct = Math.round(event.loaded / size * 100)
+                        else if(event.loaded == event.total)
+                            pct = 100
 
-            getAjax("/api/generic", parseGeneric);
+                        document.getElementById('progress').style.width = pct + "%"
+                    });
+
+                    xhr.onreadystatechange = () => {
+                        if (xhr.readyState == 4 && xhr.status == 200) {
+                            document.getElementById("content").replaceChildren(
+                                ml("div", {class: "col"},
+                                    ml("div", {class: "row my-3"},
+                                        ml("span", {}, "Update " + xhr.responseText)
+                                    )
+                                )
+                            )
+                        }
+                    };
+                    xhr.send(formData);
+                }
+            };
         </script>
     </body>
 </html>

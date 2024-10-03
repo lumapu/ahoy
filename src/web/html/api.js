@@ -101,6 +101,38 @@ function topnav() {
 }
 
 function parseNav(obj) {
+    li = []
+    for(e of [
+        ["live", "{#NAV_LIVE}"],
+        /*IF_ENABLE_HISTORY*/
+        ["history", "{#NAV_HISTORY}"],
+        /*ENDIF_ENABLE_HISTORY*/
+        ["system", "System"],
+        ["-", ""],
+        ["update", "Update"],
+        ["setup", "{#NAV_SETTINGS}"],
+        ["serial", "{#NAV_WEBSERIAL}"],
+        ["-", ""],
+        ["https://docs.ahoydtu.de", "{#NAV_DOCUMENTATION}"],
+        ["https://ahoydtu.de", "Website"],
+        ["about", "{#NAV_ABOUT}"],
+        ["-", ""],
+        ["api", "REST API"],
+        ["#", "Custom Link"],
+        ["-", ""],
+        ["login", "Login"]
+    ]) {
+        if(e[0] === "-")
+            li.push(ml("li", {class: "sep"}))
+        else if(e[0].substr(0, 4) === "http")
+            li.push(ml("li", {}, ml("a", {href: e[0], target: "_blank"}, e[1])))
+        else
+            li.push(ml("li", {}, ml("a", {href: "/" + e[0] + "?v={#VERSION}"}, e[1])))
+    }
+    document.getElementById("nav_list").replaceChildren(ml("ul", {}, li))
+}
+
+function parseNav2(obj) {
     for(i = 0; i < 14; i++) {
         if(i == 2)
             continue;
@@ -138,12 +170,6 @@ function parseNav(obj) {
 function parseVersion(obj) {
     document.getElementById("version").appendChild(
         link("https://github.com/lumapu/ahoy/commits/" + obj["build"], "Git SHA: " + obj["build"] + " :: " + obj["version"], "_blank")
-    );
-}
-
-function parseESP(obj) {
-    document.getElementById("esp_type").replaceChildren(
-        document.createTextNode("Board: " + obj.esp_type)
     );
 }
 
@@ -402,4 +428,34 @@ function modalClose() {
         e.remove();
         document.getElementById("modal-wrapper").remove();
     }
+}
+
+function inputPwd(opt) {
+    return ml("div", {class: "input-group"}, [
+        ml("input", {type: "password", ...opt}),
+        ml("span", {onclick: () => {
+            var x = document.getElementById(opt.id)
+            var y = document.getElementById(opt.id + "-ico")
+            if (x.type === "password") {
+                x.type = "text"
+                y.replaceChildren(...getSvgPathes(iconEyeSlash))
+            } else {
+                x.type = "password"
+                y.replaceChildren(...getSvgPathes(iconEye))
+            }
+        }}, mlNs("svg", {viewBox: "0 0 16 16", width: 16, height: 16, style: "fill: var(--fg);", id: opt.id + "-ico"}, getSvgPathes(iconEye)))
+    ])
+}
+
+function checkbox(id, label, checked=false) {
+    let cb = ml("input", {type: "checkbox", id: id})
+    if(checked)
+        cb.checked = true;
+
+    return ml("label", {class: "checkbox"}, [label, cb, ml("span", {})])
+}
+
+
+function progress(val, id = "progress") {
+    return ml("div", {class: "progress"}, ml("div", {class: "progress-bar", style: "width: " + val + "%", id: id}, null))
 }

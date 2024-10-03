@@ -5,11 +5,29 @@
         {#HTML_HEADER}
     </head>
     <body>
-        {#HTML_NAV}
-        <div id="wrapper">
-            <div id="content" style="max-width: 100% !important;"></div>
+        <div id="main">
+            <div id="header">
+                <div id="nav">
+                    <a class="burger" href="javascript:void(0)" onclick="nav()">
+                        <span></span>
+                        <span></span>
+                        <span></span>
+                    </a>
+                    <span class="name"><a href="/?v={#VERSION}" class="title">AhoyDTU</a></span>
+                </div>
+                <div id="title">
+                    <div class="row">
+                        <div class="col-9 a-c">{#NAV_WEBSERIAL}</div>
+                        <div class="col-2 a-c">{#VERSION_GIT}</div>
+                        <div class="col-1 right" id="wifiicon" class="info"></div>
+                    </div>
+                </div>
+            </div>
+            <div id="container">
+                <div id="nav_list" class="mobile"></div>
+                <div id="console-container"></div>
+            </div>
         </div>
-        {#HTML_FOOTER}
         <script type="text/javascript">
             var websocket
             var autoScroll = true
@@ -19,7 +37,6 @@
             function parseGeneric(obj) {
                 parseNav(obj)
                 parseRssi(obj)
-                parseESP(obj)
                 parseTitle(obj)
                 version = obj.version;
                 build   = obj.build;
@@ -28,7 +45,7 @@
             window.onload = () => {
                 getAjax("/api/generic", parseGeneric)
 
-                document.getElementById("content").append(
+                document.getElementById("console-container").append(
                     ml("div", {id: "wrapper"}, ml("div", {id: "console"})),
                     ml("div", {class: "row", style: "margin: 0 1.2rem 1.2rem"}, [
                         ml("input", {type: "button", value: "{#BTN_CLEAR}", class: "mr-2", onclick: () => {con.innerHTML = ""}}),
@@ -86,10 +103,14 @@
 
                 websocket.onmessage = function(e) {
                     var o = JSON.parse(e.data)
+                    var c = {}
+                    if(o.msg.indexOf("Payload") > 0)
+                        c.style = "color: #0a0"
+
                     con.append(
                         ml("div", {class: "row my-1 level-" + o.level}, [
-                            ml("div", {class: "col-1"}, new Date(o.ts).toLocaleTimeString('de-DE') + millis(o.ts % 1000)),
-                            ml("div", {class: "col-11"}, String(o.msg))
+                            ml("div", {class: "col-1 ts"}, new Date(o.ts).toLocaleTimeString('de-DE') + millis(o.ts % 1000)),
+                            ml("div", {class: "col-11", ...c}, String(o.msg))
                         ])
                     )
                     con.scrollTop = con.scrollHeight

@@ -131,7 +131,7 @@ def htmlParts(file, header, nav, footer, versionPath, lang):
 
     #placeholders
     version = readVersion(versionPath);
-    link = '<a target="_blank" href="https://github.com/lumapu/ahoy/commits/' + get_git_sha() + '">GIT SHA: ' + get_git_sha() + ' :: ' + version + '</a>'
+    link = '<a target="_blank" href="https://github.com/lumapu/ahoy/commits/' + get_git_sha() + '">' + get_git_sha() + ' :: ' + version + '</a>'
     p = ""
     for line in linesMod:
         p += line
@@ -190,7 +190,7 @@ def convert2Header(inFile, versionPath, lang):
         data = f.read()
         f.close()
     else:
-        if fileType == "html":
+        if fileType == "html" or fileType == "js":
             data = htmlParts(inFile, "includes/header.html", "includes/nav.html", "includes/footer.html", versionPath, lang)
         else:
             f = open(inFile, "r")
