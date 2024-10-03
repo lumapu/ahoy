@@ -118,8 +118,8 @@
 
                     con.append(
                         ml("div", {class: "row my-1 level-" + o.level}, [
-                            ml("div", {class: "col-1 ts"}, new Date(o.ts).toLocaleTimeString('de-DE') + millis(o.ts % 1000)),
-                            ml("div", {class: "col-11", ...c}, String(o.msg))
+                            ml("span", {class: "ts"}, new Date(o.ts).toLocaleTimeString('de-DE') + millis(o.ts % 1000)),
+                            ml("span", {...c}, String(o.msg))
                         ])
                     )
                     con.scrollTop = con.scrollHeight

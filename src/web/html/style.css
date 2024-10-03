@@ -374,8 +374,14 @@ label.checkbox span:after {
     font-family: "Consolas";
 }
 
+#console span {
+    word-wrap: break-word;
+    flex: 1;
+}
+
 #console .ts {
     color: #555;
+    flex: 0.1;
 }
 
 @media only screen and (min-width: 992px) {
