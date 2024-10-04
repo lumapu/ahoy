@@ -15,12 +15,6 @@
             </div>
         </div>
         <script type="text/javascript">
-            function parseGeneric(obj) {
-                parseNav(obj)
-                parseRssi(obj)
-                parseTitle(obj, "System")
-            }
-
             function parseUptime(up) {
                 var days = parseInt(up / 86400) % 365
                 var hrs  = parseInt(up / 3600) % 24
@@ -180,8 +174,7 @@
 
             function parse(obj) {
                 if(null != obj) {
-                    parseGeneric(obj.generic);
-
+                    pageSettings(obj.generic, "System")
                     if(null != obj.refresh) {
                         var meta = document.createElement('meta');
                         meta.httpEquiv = "refresh"

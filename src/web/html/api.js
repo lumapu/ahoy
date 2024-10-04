@@ -41,6 +41,58 @@ var iconDel = [
     "M4.646 4.646a.5.5 0 0 1 .708 0L8 7.293l2.646-2.647a.5.5 0 0 1 .708.708L8.707 8l2.647 2.646a.5.5 0 0 1-.708.708L8 8.707l-2.646 2.647a.5.5 0 0 1-.708-.708L7.293 8 4.646 5.354a.5.5 0 0 1 0-.708z"
 ];
 
+var iconEyeSlash = [
+    "m10.79 12.912-1.614-1.615a3.5 3.5 0 0 1-4.474-4.474l-2.06-2.06C.938 6.278 0 8 0 8s3 5.5 8 5.5a7 7 0 0 0 2.79-.588M5.21 3.088A7 7 0 0 1 8 2.5c5 0 8 5.5 8 5.5s-.939 1.721-2.641 3.238l-2.062-2.062a3.5 3.5 0 0 0-4.474-4.474z",
+    "M5.525 7.646a2.5 2.5 0 0 0 2.829 2.829zm4.95.708-2.829-2.83a2.5 2.5 0 0 1 2.829 2.829zm3.171 6-12-12 .708-.708 12 12z"
+];
+
+var iconEye = [
+    "M10.5 8a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0",
+    "M0 8s3-5.5 8-5.5S16 8 16 8s-3 5.5-8 5.5S0 8 0 8m8 3.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7"
+];
+
+var iconLive = [
+    "M1 11a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1v3a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1zm5-4a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1v7a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1zm5-5a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1h-2a1 1 0 0 1-1-1z"
+]
+
+var iconHistory = [
+    "M8.515 1.019A7 7 0 0 0 8 1V0a8 8 0 0 1 .589.022zm2.004.45a7 7 0 0 0-.985-.299l.219-.976q.576.129 1.126.342zm1.37.71a7 7 0 0 0-.439-.27l.493-.87a8 8 0 0 1 .979.654l-.615.789a7 7 0 0 0-.418-.302zm1.834 1.79a7 7 0 0 0-.653-.796l.724-.69q.406.429.747.91zm.744 1.352a7 7 0 0 0-.214-.468l.893-.45a8 8 0 0 1 .45 1.088l-.95.313a7 7 0 0 0-.179-.483m.53 2.507a7 7 0 0 0-.1-1.025l.985-.17q.1.58.116 1.17zm-.131 1.538q.05-.254.081-.51l.993.123a8 8 0 0 1-.23 1.155l-.964-.267q.069-.247.12-.501m-.952 2.379q.276-.436.486-.908l.914.405q-.24.54-.555 1.038zm-.964 1.205q.183-.183.35-.378l.758.653a8 8 0 0 1-.401.432z",
+    "M8 1a7 7 0 1 0 4.95 11.95l.707.707A8.001 8.001 0 1 1 8 0z",
+    "M7.5 3a.5.5 0 0 1 .5.5v5.21l3.248 1.856a.5.5 0 0 1-.496.868l-3.5-2A.5.5 0 0 1 7 9V3.5a.5.5 0 0 1 .5-.5"
+]
+
+var iconSystem = [
+    "M5.854 4.854a.5.5 0 1 0-.708-.708l-3.5 3.5a.5.5 0 0 0 0 .708l3.5 3.5a.5.5 0 0 0 .708-.708L2.707 8zm4.292 0a.5.5 0 0 1 .708-.708l3.5 3.5a.5.5 0 0 1 0 .708l-3.5 3.5a.5.5 0 0 1-.708-.708L13.293 8z"
+]
+
+var iconExternal = [
+    "M8.636 3.5a.5.5 0 0 0-.5-.5H1.5A1.5 1.5 0 0 0 0 4.5v10A1.5 1.5 0 0 0 1.5 16h10a1.5 1.5 0 0 0 1.5-1.5V7.864a.5.5 0 0 0-1 0V14.5a.5.5 0 0 1-.5.5h-10a.5.5 0 0 1-.5-.5v-10a.5.5 0 0 1 .5-.5h6.636a.5.5 0 0 0 .5-.5",
+    "M16 .5a.5.5 0 0 0-.5-.5h-5a.5.5 0 0 0 0 1h3.793L6.146 9.146a.5.5 0 1 0 .708.708L15 1.707V5.5a.5.5 0 0 0 1 0z"
+]
+
+var iconLogin = [
+    "M6 3.5a.5.5 0 0 1 .5-.5h8a.5.5 0 0 1 .5.5v9a.5.5 0 0 1-.5.5h-8a.5.5 0 0 1-.5-.5v-2a.5.5 0 0 0-1 0v2A1.5 1.5 0 0 0 6.5 14h8a1.5 1.5 0 0 0 1.5-1.5v-9A1.5 1.5 0 0 0 14.5 2h-8A1.5 1.5 0 0 0 5 3.5v2a.5.5 0 0 0 1 0z",
+    "M11.854 8.354a.5.5 0 0 0 0-.708l-3-3a.5.5 0 1 0-.708.708L10.293 7.5H1.5a.5.5 0 0 0 0 1h8.793l-2.147 2.146a.5.5 0 0 0 .708.708z"
+]
+
+var iconUpdate = [
+    "M8 3a5 5 0 1 0 4.546 2.914.5.5 0 0 1 .908-.417A6 6 0 1 1 8 2z",
+    "M8 4.466V.534a.25.25 0 0 1 .41-.192l2.36 1.966c.12.1.12.284 0 .384L8.41 4.658A.25.25 0 0 1 8 4.466"
+]
+
+var iconConsole = [
+    "M5 0a.5.5 0 0 1 .5.5V2h1V.5a.5.5 0 0 1 1 0V2h1V.5a.5.5 0 0 1 1 0V2h1V.5a.5.5 0 0 1 1 0V2A2.5 2.5 0 0 1 14 4.5h1.5a.5.5 0 0 1 0 1H14v1h1.5a.5.5 0 0 1 0 1H14v1h1.5a.5.5 0 0 1 0 1H14v1h1.5a.5.5 0 0 1 0 1H14a2.5 2.5 0 0 1-2.5 2.5v1.5a.5.5 0 0 1-1 0V14h-1v1.5a.5.5 0 0 1-1 0V14h-1v1.5a.5.5 0 0 1-1 0V14h-1v1.5a.5.5 0 0 1-1 0V14A2.5 2.5 0 0 1 2 11.5H.5a.5.5 0 0 1 0-1H2v-1H.5a.5.5 0 0 1 0-1H2v-1H.5a.5.5 0 0 1 0-1H2v-1H.5a.5.5 0 0 1 0-1H2A2.5 2.5 0 0 1 4.5 2V.5A.5.5 0 0 1 5 0m-.5 3A1.5 1.5 0 0 0 3 4.5v7A1.5 1.5 0 0 0 4.5 13h7a1.5 1.5 0 0 0 1.5-1.5v-7A1.5 1.5 0 0 0 11.5 3zM5 6.5A1.5 1.5 0 0 1 6.5 5h3A1.5 1.5 0 0 1 11 6.5v3A1.5 1.5 0 0 1 9.5 11h-3A1.5 1.5 0 0 1 5 9.5zM6.5 6a.5.5 0 0 0-.5.5v3a.5.5 0 0 0 .5.5h3a.5.5 0 0 0 .5-.5v-3a.5.5 0 0 0-.5-.5z"
+]
+
+var iconAbout = [
+    "M5.255 5.786a.237.237 0 0 0 .241.247h.825c.138 0 .248-.113.266-.25.09-.656.54-1.134 1.342-1.134.686 0 1.314.343 1.314 1.168 0 .635-.374.927-.965 1.371-.673.489-1.206 1.06-1.168 1.987l.003.217a.25.25 0 0 0 .25.246h.811a.25.25 0 0 0 .25-.25v-.105c0-.718.273-.927 1.01-1.486.609-.463 1.244-.977 1.244-2.056 0-1.511-1.276-2.241-2.673-2.241-1.267 0-2.655.59-2.75 2.286m1.557 5.763c0 .533.425.927 1.01.927.609 0 1.028-.394 1.028-.927 0-.552-.42-.94-1.029-.94-.584 0-1.009.388-1.009.94"
+]
+
+var iconDocu = [
+    "M5.5 7a.5.5 0 0 0 0 1h5a.5.5 0 0 0 0-1zM5 9.5a.5.5 0 0 1 .5-.5h5a.5.5 0 0 1 0 1h-5a.5.5 0 0 1-.5-.5m0 2a.5.5 0 0 1 .5-.5h2a.5.5 0 0 1 0 1h-2a.5.5 0 0 1-.5-.5",
+    "M9.5 0H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2V4.5zm0 1v2A1.5 1.5 0 0 0 11 4.5h2V14a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1z"
+]
+
  /**
  * GENERIC FUNCTIONS
  */
@@ -96,36 +148,55 @@ function nester(el, n) {
     return el;
 }
 
-function topnav() {
-    toggle("topnav", "mobile");
+function pageSettings(obj, title) {
+    parseNav(obj)
+
+    var icon = iconWifi3
+    if(obj["wifi_rssi"] <= -80)
+        icon = iconWifi1
+    else if(obj["wifi_rssi"] <= -70)
+        icon = iconWifi2
+    document.getElementById("wifiicon").replaceChildren(
+        mlNs("svg", {viewBox: "0 0 16 16", width: 32, height: 32, style: "fill: #fff;"}, getSvgPathes(icon))
+    )
+
+    document.title = obj.host + " - " + title
+    document.getElementById("page").innerHTML = title
 }
 
 function parseNav(obj) {
     li = []
     for(e of [
-        ["live", "{#NAV_LIVE}"],
+        ["live", "{#NAV_LIVE}", iconLive],
         /*IF_ENABLE_HISTORY*/
-        ["history", "{#NAV_HISTORY}"],
+        ["history", "{#NAV_HISTORY}", iconHistory],
         /*ENDIF_ENABLE_HISTORY*/
-        ["system", "System"],
+        ["system", "System", iconSystem],
         ["-", ""],
-        ["update", "Update"],
-        ["setup", "{#NAV_SETTINGS}"],
-        ["serial", "{#NAV_WEBSERIAL}"],
+        ["update", "Update", iconUpdate],
+        ["setup", "{#NAV_SETTINGS}", iconGear],
+        ["serial", "{#NAV_WEBSERIAL}", iconConsole],
         ["-", ""],
-        ["https://docs.ahoydtu.de", "{#NAV_DOCUMENTATION}"],
-        ["about", "{#NAV_ABOUT}"],
+        ["https://docs.ahoydtu.de", "{#NAV_DOCUMENTATION}", iconDocu],
+        ["about", "{#NAV_ABOUT}", iconAbout],
         ["-", ""],
-        ["#", "Custom Link"],
+        ["#", "Custom Link", iconExternal],
         ["-", ""],
-        ["login", "Login"]
+        ["login", "Login", iconLogin]
     ]) {
         if(e[0] === "-")
             li.push(ml("li", {class: "sep"}))
         else if(e[0].substr(0, 4) === "http")
-            li.push(ml("li", {}, ml("a", {href: e[0], target: "_blank"}, e[1])))
-        else
-            li.push(ml("li", {}, ml("a", {href: "/" + e[0] + "?v={#VERSION}"}, e[1])))
+            li.push(ml("li", {}, ml("a", {href: e[0], target: "_blank"},[
+                mlNs("svg", {viewBox: "0 0 16 16", width: 20, height: 20, style: "fill: #fff;"}, getSvgPathes(e[2])),
+                ml("span", {}, String(e[1]))
+            ])))
+        else {
+            li.push(ml("li", {}, ml("a", {href: "/" + e[0] + "?v={#VERSION}"}, [
+                mlNs("svg", {viewBox: "0 0 16 16", width: 20, height: 20, style: "fill: #fff;"}, getSvgPathes(e[2])),
+                ml("span", {}, String(e[1]))
+            ])))
+        }
     }
     document.getElementById("nav_list_inner").replaceChildren(ml("ul", {}, li))
 }
@@ -173,20 +244,6 @@ function parseVersion(obj) {
     document.getElementById("version").appendChild(
         link("https://github.com/lumapu/ahoy/commits/" + obj["build"], "Git SHA: " + obj["build"] + " :: " + obj["version"], "_blank")
     );
-}
-
-function parseRssi(obj) {
-    var icon = iconWifi3;
-    if(obj["wifi_rssi"] <= -80)
-        icon = iconWifi1;
-    else if(obj["wifi_rssi"] <= -70)
-        icon = iconWifi2;
-    document.getElementById("wifiicon").replaceChildren(svg(icon, 32, 32, "icon-fg2", obj.wifi_rssi));
-}
-
-function parseTitle(obj, title) {
-    document.title = obj.host + " - " + title
-    document.getElementById("page").innerHTML = title
 }
 
 function toIsoDateStr(d) {
@@ -247,26 +304,11 @@ const getJSON = async url => {
  * CREATE DOM FUNCTIONS
  */
 
-function tr(val1, val2) {
-    if(typeof val2 == "number")
-        val2 = String(val2);
-    return ml("tr", {}, [
-        ml("th", {style: "width: 50%"}, val1),
-        ml("td", {}, val2)
-    ]);
-}
-
-function tr2(cols) {
-    var t = [];
-    for(val of cols) {
-        if(typeof val == "number")
-            val = String(val);
-        if(t.length == 0)
-            t.push(ml("th", {}, val));
-        else
-            t.push(ml("td", {}, val));
-    }
-    return ml("tr", {}, t);
+function getSvgPathes(icon) {
+    p = []
+    for(let e of icon)
+        p.push(mlNs("path", {d: e}))
+    return p
 }
 
 function badge(success, text, second="error") {
@@ -303,108 +345,6 @@ function tabs(items) {
         cl = "";
     }
     return ml("ul", {class: "nav nav-tabs mb-4"}, li);
-}
-
-function des(val) {
-    e = document.createElement('p');
-    e.classList.add("subdes");
-    e.innerHTML = val;
-    return e;
-}
-
-function lbl(htmlfor, val, cl=null, id=null) {
-    e = document.createElement('label');
-    e.htmlFor = htmlfor;
-    e.innerHTML = val;
-    if(null != cl) e.classList.add(...cl);
-    if(null != id) e.id = id;
-    return e;
-}
-
-function inp(name, val, max=32, cl=["text"], id=null, type=null, pattern=null, title=null, checked=null) {
-    e = document.createElement('input');
-    e.classList.add(...cl);
-    e.name = name;
-    if(null != val) e.value = val;
-    if(null != max) e.maxLength = max;
-    if(null != id) e.id = id;
-    if(null != type) e.type = type;
-    if(null != pattern) e.pattern = pattern;
-    if(null != title) e.title = title;
-    if(null != checked) e.checked = checked;
-    return e;
-}
-
-function sel(name, options, selId) {
-    var o = [];
-    for(it of options) {
-        o.push(opt(it[0], it[1], (it[0] == selId)));
-    }
-    return ml("select", {name: name}, o);
-}
-
-function selDelAllOpt(sel) {
-    var i, l = sel.options.length - 1;
-    for(i = l; i >= 0; i--) {
-        sel.remove(i);
-    }
-}
-
-function opt(val, html, sel=false) {
-    var o = ml("option", {value: val}, html);
-    if(sel)
-        o.selected = true;
-    return o;
-}
-
-function div(cl, h=null) {
-    e = document.createElement('div');
-    e.classList.add(...cl);
-    if(null != h) e.innerHTML = h;
-    return e;
-}
-
-function span(val, cl=null, id=null) {
-    e = document.createElement('span');
-    e.innerHTML = val;
-    if(null != cl) e.classList.add(...cl);
-    if(null != id) e.id = id;
-    return e;
-}
-
-function br() {
-    return document.createElement('br');
-}
-
-function link(dst, text, target=null) {
-    var a = document.createElement('a');
-    var t = document.createTextNode(text);
-    a.href = dst;
-    if(null != target)
-        a.target = target;
-    a.appendChild(t);
-    return a;
-}
-
-function svg(data=null, w=24, h=24, cl=null, tooltip=null) {
-    var s = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-    s.setAttribute('width', w);
-    s.setAttribute('height', h);
-    s.setAttribute('viewBox', '0 0 16 16');
-    if(null != cl) s.setAttribute('class', cl);
-    if(null != data) {
-        for(const e of data) {
-            const i = document.createElementNS('http://www.w3.org/2000/svg', 'path');
-            i.setAttribute('d', e);
-            s.appendChild(i);
-        }
-    }
-    if(null != tooltip) {
-        const t = document.createElement("title");
-        t.appendChild(document.createTextNode(tooltip));
-        s.appendChild(t);
-    }
-    return s;
 }
 
 function modal(title, body) {

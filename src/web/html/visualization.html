@@ -35,14 +35,6 @@
                 return "n/a"
             }
 
-            function parseGeneric(obj) {
-                if(true == exeOnce){
-                    parseNav(obj)
-                    parseTitle(obj)
-                }
-                parseRssi(obj)
-            }
-
             function numBig(val, unit, des) {
                 return ml("div", {class: "col-6 col-sm-4 a-c"}, [
                     ml("div", {class: "row"},
@@ -515,7 +507,7 @@
 
             function parse(obj) {
                 if(null != obj) {
-                    parseGeneric(obj["generic"]);
+                    pageSettings(obj.generic, "{#NAV_LIVE}")
                     units = Object.assign({}, obj["fld_units"]);
                     ivEn = Object.values(Object.assign({}, obj["iv"]));
                     mIvHtml = [];

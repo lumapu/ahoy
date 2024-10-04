@@ -33,6 +33,22 @@ h2 {
     border-bottom: 1px solid;
 }
 
+h5 {
+    font-size: 1.25rem;
+    margin-top: 0;
+    margin-bottom: 0.5rem;
+    font-weight: 500;
+}
+
+a:hover {
+    color: #f00;
+}
+
+a {
+    text-decoration: none;
+    color: var(--primary);
+}
+
 #main {
     display: flex;
     flex-direction: column;
@@ -136,6 +152,10 @@ h2 {
     cursor: pointer;
 }
 
+#nav_list a svg {
+    margin-right: 0.75rem;
+}
+
 #nav_list li.sep {
     border-bottom: 1px solid #777;
     margin: 7px 0;
@@ -143,7 +163,8 @@ h2 {
 
 #nav_list a {
     padding: 14px 20px;
-    display: block;
+    display: flex;
+    align-items: center;
 }
 
 #nav_list ul {
@@ -387,17 +408,77 @@ label.checkbox span:after {
 }
 
 #modal {
-    position: fixed;
-    bottom: 50px;
-    z-index: 1000;
-    display: block;
-    border-radius: 7px;
-    width: 50%;
-    left: 25%;
+    max-width: 700px;
+    margin: 1.75rem auto;
 }
 
-#modal .content {
+.modal, #modal-wrapper {
+    position: fixed;
+    top: 0;
+    right: 0;
+    left: 0;
+    z-index: 1072;
+    display: block;
+}
+
+.modal {
+    height: calc(100% - 3.5rem);
+}
+
+#modal-wrapper {
+    background-color: #000;
+    opacity: 0.5;
+    bottom: 0;
+}
+
+.modal-content {
+    border-radius: .3rem;
+    position: relative;
+    display: flex;
+    width: 100%;
+    background-color: var(--modal-bg);
+    background-clip: padding-box;
+    border: 1px solid var(--fg);
+    flex-direction: column;
+    max-height: 100%;
+    overflow: hidden;
+}
+
+.modal-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
     padding: 1rem;
+    border-bottom: 1px solid var(--table-border);
+}
+
+.modal-header .close {
+    padding: 0.7rem;
+    margin: -1rem -1rem -1rem auto;
+}
+
+.modal-body {
+    padding: 1rem;
+    overflow-y: auto;
+}
+
+.close {
+    font-size: 2rem;
+    opacity: 0.5;
+    font-family: inherit;
+    cursor: pointer;
+    padding: 0;
+    color: var(--fg);
+}
+
+.close:hover {
+    background: ;
+    background-color: #f00;
+}
+
+button.close {
+    background-color: transparent;
+    border: 0;
 }
 
 #console-container {
@@ -455,6 +536,25 @@ svg.icon {
 
 .icon-fg2 {
     fill: var(--fg2);
+}
+
+svg polyline {
+    fill-opacity: .5;
+    stroke-width:   1;
+}
+
+svg text {
+    font-size: x-small;
+    fill: var(--chart-text);
+}
+
+div.chartDivContainer {
+    padding: 1px;
+    margin: 1px;
+}
+
+div.chartdivContainer span {
+    color: var(--fg2);
 }
 
 @media only screen and (min-width: 992px) {
@@ -587,4 +687,3 @@ svg.icon {
     .col-md-11 { width: 91.66666667%; }
     .col-md-12 { width: 100%; }
 }
-

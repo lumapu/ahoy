@@ -706,11 +706,7 @@
                 d.append(...el);
             }
 
-            function parseGeneric(obj) {
-                parseNav(obj, "{#NAV_SETTINGS}")
-                parseRssi(obj)
-                parseTitle(obj)
-
+            function parseTimezone(obj) {
                 if(0 != obj.cst_lnk.length) {
                     document.getElementsByName("cstLnk")[0].value = obj.cst_lnk
                     document.getElementsByName("cstLnkTxt")[0].value = obj.cst_lnk_txt
@@ -1344,7 +1340,8 @@
 
             function parse(root) {
                 if(null != root) {
-                    parseGeneric(root.generic);
+                    pageSettings(root.generic, "{#NAV_SETTINGS}")
+                    parseTimezone(root.generic)
                     parseSys(root.system);
                     parseStaticIp(root.static_ip);
                     parseMqtt(root.mqtt);

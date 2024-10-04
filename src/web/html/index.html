@@ -11,29 +11,26 @@
                 </div>
                 <div id="wrapper">
                     <div id="content">
+                        <h2>System Notifications</h2>
+                        <div id="total"></div>
+                        <div id="iv"></div>
+                        <div class="hr"></div>
+                        <div id="warn_info"></div>
+
                         <p>
                             <span class="des">Uptime: </span><span id="uptime"></span><br/>
                             <span class="des">ESP-Time: </span><span id="date"></span>
                         </p>
-                        <p>
-                            <span class="des">System Infos:</span>
-                            <div id="total"></div>
-                            <div id="iv"></div>
-                            <div class="hr"></div>
-                            <div id="warn_info"></div>
-                        </p>
 
-                        <div id="note">
-                            <h2>{#SUPPORT}</h2>
-                            <ul>
-                                <li><a href="https://github.com/lumapu/ahoy/blob/main/src/CHANGES.md" target="_blank">{#CHANGELOG}</a></li>
-                                <li>{#DISCUSS} <a href="https://discord.gg/WzhxEY62mB" target="_blank">Discord</a></li>
-                                <li>{#REPORT} <a href="https://github.com/lumapu/ahoy/issues" target="_blank">{#ISSUES}</a></li>
-                                <li>{#CONTRIBUTE} <a href="https://docs.ahoydtu.de"  target="_blank">{#DOCUMENTATION}</a></li>
-                                <li><a href="https://fw.ahoydtu.de/fw/dev/" target="_blank">Download</a> & Test {#DEV_FIRMWARE}, <a href="https://github.com/lumapu/ahoy/blob/development03/src/CHANGES.md" target="_blank">{#DEV_CHANGELOG}</a></li>
-                                <li>{#DON_MAKE} <a href="https://paypal.me/lupusch"  target="_blank">{#DONATION}</a></li>
-                            </ul>
-                        </div>
+                        <h2>{#SUPPORT}</h2>
+                        <ul>
+                            <li><a href="https://github.com/lumapu/ahoy/blob/main/src/CHANGES.md" target="_blank">{#CHANGELOG}</a></li>
+                            <li>{#DISCUSS} <a href="https://discord.gg/WzhxEY62mB" target="_blank">Discord</a></li>
+                            <li>{#REPORT} <a href="https://github.com/lumapu/ahoy/issues" target="_blank">{#ISSUES}</a></li>
+                            <li>{#CONTRIBUTE} <a href="https://docs.ahoydtu.de"  target="_blank">{#DOCUMENTATION}</a></li>
+                            <li><a href="https://fw.ahoydtu.de/fw/dev/" target="_blank">Download</a> & Test {#DEV_FIRMWARE}, <a href="https://github.com/lumapu/ahoy/blob/development03/src/CHANGES.md" target="_blank">{#DEV_CHANGELOG}</a></li>
+                            <li>{#DON_MAKE} <a href="https://paypal.me/lupusch"  target="_blank">{#DONATION}</a></li>
+                        </ul>
                     </div>
                 </div>
             </div>
@@ -59,13 +56,6 @@
                 var date = new Date()
                 var obj = {cmd: "set_time", token: "*", val: parseInt(date.getTime() / 1000)}
                 getAjax("/api/setup", apiCb, "POST", JSON.stringify(obj))
-            }
-
-            function parseGeneric(obj) {
-                if(exeOnce) {
-                    parseTitle(obj, "DASHBOARD")
-                }
-                parseRssi(obj)
             }
 
             function parseSys(obj) {
@@ -155,10 +145,11 @@
                         else
                             text = "{#INVERTER} #";
                     p.append(
-                            svg(icon, 30, 30, "icon " + cl),
-                            span(text + i["id"] + ": " + i["name"] + " " + avail),
-                            br()
-                        );
+                        ml("div", {class: "row"},
+                            mlNs("svg", {viewBox: "0 0 16 16", width: 30, height: 30, style: "fill: #fff;", class: cl}, getSvgPathes(icon)),
+                            ml("span", {}, text + i["id"] + ": " + i["name"] + " " + avail)
+                        )
+                    );
 
                     if(false == i["is_avail"]) {
                         if(i["ts_last_success"] > 0) {
@@ -209,9 +200,7 @@
 
             function parse(obj) {
                 if(null != obj) {
-                    if(exeOnce)
-                        parseNav(obj.generic);
-                    parseGeneric(obj.generic);
+                    pageSettings(obj.generic, "DASHBOARD")
                     parseSys(obj);
                     parseIv(obj.inverter, obj.ts_now);
                     parseWarn(obj.warnings);

@@ -12,13 +12,11 @@
                 <div id="wrapper">
                     <div id="content">
                         <h2>{#SELECT_FILE} (*.bin)</h2>
-                        <div class="row my-2">
-                            <div class="col col-sm-5">{#INSTALLED_VERSION}</div>
-                            <div class="col col-sm-7">
-                                <span id="version_name" style="background-color: var(--input-bg); padding: 7px; display: block; margin: 3px;"></span>
-                            </div>
+                        <div class="row my-3">
+                            {#INSTALLED_VERSION}:
+                            <span id="version_name"></span>
                         </div>
-                        <div class="row my-2">
+                        <div class="row my-3">
                             <form id="form" method="POST" action="/update" enctype="multipart/form-data" accept-charset="utf-8">
                                 <input type="file" id="file" name="firmware">
                                 <input type="submit" class="my-4" value="{#BTN_UPDATE}">
@@ -34,68 +32,76 @@
 
         <script type="text/javascript">
             const form = document.getElementById("form")
-            const fileInput = document.getElementById('file')
+            var env
 
             window.onload = () => {
                 getAjax("/api/generic", parseGeneric);
             }
 
             function parseGeneric(obj) {
-                parseNav(obj)
-                parseRssi(obj)
-                parseTitle(obj, "Firmware Update")
+                pageSettings(obj, "Firmware Update")
                 env = obj.env
                 document.getElementById("version_name").innerHTML = "{#VERSION_FULL}_" + obj.env + ".bin"
             }
 
-            fileInput.onchange = () => {
-                console.log("onchange")
-            };
+            function checkFile() {
+                var bin = document.getElementById("file").value.slice(-env.length-4, -4)
+                if (bin !== env) {
+                    var html = [
+                        ml("div", {class: "row my-3"}, "{#WARN_DIFF_ENV}"),
+                        ml("div", {class: "row"}, [
+                            ml("input", {type: "button", value: "{#CANCEL}", class:"mr-2", onclick: () => { modalClose(); }}),
+                            ml("input", {type: "button", value: "{#CONTIUE}", onclick: () => { start(); modalClose(); }})
+                        ])
+                    ]
+                    modal("{#UPDATE_MODAL}", html)
+                } else
+                    start()
+            }
 
             form.onsubmit = event => {
-                console.log("onsubmit")
                 event.preventDefault()
-                if (!fileInput.files.length) {
-                    console.log('Please select a file!')
-                } else {
-                    document.getElementById("content").append(
-                        ml("div", {class: "col"}, [
-                            ml("div", {class: "row my-3"}, [
-                                ml("div", {class: "col-1"}, ml("div", {class: "spinner"})),
-                                ml("div", {class: "col-11 p-2"}, ml("span", {id: "state"}, "upload firmware update"))
-                            ]),
-                            ml("div", {class: "row my-3"}, progress(0))
-                        ])
-                    )
+                if (document.getElementById("file").files.length)
+                    checkFile()
+            }
 
-                    let formData = new FormData(form);
-                    let xhr = new XMLHttpRequest();
-                    xhr.open('POST', form.action);
-                    xhr.upload.addEventListener('progress', event => {
-                        var size = file.size
-                        var pct
-                        if(event.loaded < size)
-                            pct = Math.round(event.loaded / size * 100)
-                        else if(event.loaded == event.total)
-                            pct = 100
+            function start() {
+                document.getElementById("content").replaceChildren(
+                    ml("div", {class: "col"}, [
+                        ml("div", {class: "row my-3"}, [
+                            ml("div", {class: "col-1"}, ml("div", {class: "spinner"})),
+                            ml("div", {class: "col-11 p-2"}, ml("span", {id: "state"}, "upload firmware update"))
+                        ]),
+                        ml("div", {class: "row my-3"}, progress(0))
+                    ])
+                )
 
-                        document.getElementById('progress').style.width = pct + "%"
-                    });
+                let formData = new FormData(form);
+                let xhr = new XMLHttpRequest();
+                xhr.open('POST', form.action);
+                xhr.upload.addEventListener('progress', event => {
+                    var pct
+                    if(event.loaded < event.total)
+                        pct = Math.round(event.loaded / event.total * 100)
+                    else
+                        pct = 100
 
-                    xhr.onreadystatechange = () => {
-                        if (xhr.readyState == 4 && xhr.status == 200) {
-                            document.getElementById("content").replaceChildren(
-                                ml("div", {class: "col"},
-                                    ml("div", {class: "row my-3"},
-                                        ml("span", {}, "Update " + xhr.responseText)
-                                    )
+                    document.getElementById('progress').style.width = pct + "%"
+                });
+
+                xhr.onreadystatechange = () => {
+                    if (xhr.readyState == 4 && xhr.status == 200) {
+                        document.getElementById("content").replaceChildren(
+                            ml("div", {class: "col"},
+                                ml("div", {class: "row my-3"},
+                                    ml("span", {}, "Update " + xhr.responseText)
                                 )
                             )
-                        }
-                    };
-                    xhr.send(formData);
-                }
-            };
+                        )
+                    }
+                };
+                xhr.send(formData);
+            }
         </script>
     </body>
 </html>
