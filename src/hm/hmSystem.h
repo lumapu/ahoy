@@ -15,7 +15,7 @@ class HmSystem {
     public:
         HmSystem() {}
 
-        void setup(uint32_t *timestamp, cfgInst_t *config, IApp *app) {
+        void setup(uint32_t *timestamp, SettingDtu *config, IApp *app) {
             INVERTERTYPE::Timestamp = timestamp;
             INVERTERTYPE::GeneralConfig = config;
             INVERTERTYPE::App = app;

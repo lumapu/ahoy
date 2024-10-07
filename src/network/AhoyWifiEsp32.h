@@ -17,7 +17,7 @@ class AhoyWifi : public AhoyNetwork {
         virtual void begin() override {
             mAp.enable();
 
-            if(strlen(mConfig->sys.stationSsid) == 0)
+            if(strlen(mConfig->wifi.stationSsid) == 0)
                 return; // no station wifi defined
 
 
@@ -27,11 +27,11 @@ class AhoyWifi : public AhoyNetwork {
                 WiFi.setScanMethod(WIFI_ALL_CHANNEL_SCAN);
                 WiFi.setSortMethod(WIFI_CONNECT_AP_BY_SIGNAL);
                 setStaticIp();
-                WiFi.begin(mConfig->sys.stationSsid, mConfig->sys.stationPwd, WIFI_ALL_CHANNEL_SCAN);
+                WiFi.begin(mConfig->wifi.stationSsid, mConfig->wifi.stationPwd, WIFI_ALL_CHANNEL_SCAN);
                 mWifiConnecting = true;
 
                 DBGPRINT(F("connect to network '"));
-                DBGPRINT(mConfig->sys.stationSsid);
+                DBGPRINT(mConfig->wifi.stationSsid);
                 DBGPRINTLN(F("'"));
             #endif
         }

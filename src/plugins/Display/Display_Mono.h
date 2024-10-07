@@ -25,7 +25,7 @@
 class DisplayMono {
     public:
         virtual void init(DisplayData *displayData) = 0;
-        virtual void config(display_t *cfg) = 0;
+        virtual void config(SettingDisplay *cfg) = 0;
         virtual void disp(void) = 0;
 
         // Common loop function, manages display on/off functions for powersave and screensaver with motionsensor
@@ -281,7 +281,7 @@ class DisplayMono {
         }
 
     protected:
-        display_t *mCfg;
+        SettingDisplay *mCfg;
         U8G2 *mDisplay;
         DisplayData *mDisplayData;
         DispSwitchState mDispSwitchState = DispSwitchState::TEXT;

@@ -25,7 +25,7 @@ class Display {
             mMono = NULL;
         }
 
-        void setup(IApp *app, display_t *cfg, HMSYSTEM *sys, RADIO *nrfRadio, RADIO *hmsradio, uint32_t *utcTs) {
+        void setup(IApp *app, SettingDisplay *cfg, HMSYSTEM *sys, RADIO *nrfRadio, RADIO *hmsradio, uint32_t *utcTs) {
             mApp = app;
             mNrfRadio  = nrfRadio;
             mHmsRadio = hmsradio;
@@ -248,7 +248,7 @@ class Display {
         bool mNewPayload = false;
         uint8_t mLoopCnt = 0;
         uint32_t *mUtcTs = nullptr;
-        display_t *mCfg = nullptr;
+        SettingDisplay *mCfg = nullptr;
         HMSYSTEM *mSys = nullptr;
         RADIO *mNrfRadio = nullptr;
         RADIO *mHmsRadio = nullptr;

@@ -39,14 +39,14 @@ class HistoryData {
         };
 
     public:
-        void setup(IApp *app, HMSYSTEM *sys, settings_t *config, uint32_t *ts) {
+        void setup(IApp *app, HMSYSTEM *sys, Settings::Config *config, uint32_t *ts) {
             mApp = app;
             mSys = sys;
             mConfig = config;
             mTs = ts;
 
-            mCurPwr.refreshCycle = mConfig->inst.sendInterval;
-            mCurPwrDay.refreshCycle = mConfig->inst.sendInterval;
+            mCurPwr.refreshCycle = mConfig->dtu.sendInterval;
+            mCurPwrDay.refreshCycle = mConfig->dtu.sendInterval;
             #if defined(ENABLE_HISTORY_YIELD_PER_DAY)
             mYieldDay.refreshCycle = 60;
             #endif
@@ -270,8 +270,7 @@ class HistoryData {
     private:
         IApp *mApp = nullptr;
         HMSYSTEM *mSys = nullptr;
-        settings *mSettings = nullptr;
-        settings_t *mConfig = nullptr;
+        Settings::Config *mConfig = nullptr;
         uint32_t *mTs = nullptr;
 
         storage_t mCurPwr;

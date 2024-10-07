@@ -126,7 +126,7 @@ class Inverter {
     public:
         uint8_t       ivGen = IV_UNKNOWN;                   // generation of inverter (HM / MI)
         uint8_t       ivRadioType = INV_RADIO_TYPE_UNKNOWN; // refers to used radio (nRF24 / CMT)
-        cfgIv_t       *config = nullptr;                    // stored settings
+        SettingInverter *config = nullptr;                    // stored settings
         uint8_t       id = 0;                               // unique id
         uint8_t       type = INV_TYPE_1CH;                  // integer which refers to inverter type
         uint16_t      alarmMesIndex = 0;                    // Last recorded Alarm Message Index
@@ -861,7 +861,7 @@ class Inverter {
 
     public:
         static uint32_t  *Timestamp;     // system timestamp
-        static cfgInst_t *GeneralConfig; // general inverter configuration from setup
+        static SettingDtu *GeneralConfig; // general inverter configuration from setup
         static IApp *App;
 
         uint16_t mDtuRxCnt = 0;
@@ -882,7 +882,7 @@ class Inverter {
 template <class REC_TYP>
 uint32_t *Inverter<REC_TYP>::Timestamp {0};
 template <class REC_TYP>
-cfgInst_t *Inverter<REC_TYP>::GeneralConfig {0};
+SettingDtu *Inverter<REC_TYP>::GeneralConfig {0};
 template <class REC_TYP>
 IApp *Inverter<REC_TYP>::App {nullptr};
 

@@ -147,20 +147,16 @@ class app : public IApp, public ah::Scheduler {
             });
         }
 
-        bool readSettings(const char *path) override {
+        bool readSettings(const char* path) override {
             return mSettings.readSettings(path);
         }
 
-        bool eraseSettings(bool eraseWifi = false) {
-            return mSettings.eraseSettings(eraseWifi);
+        bool eraseSettings() {
+            return mSettings.eraseSettings();
         }
 
         bool getSavePending() override {
             return mSavePending;
-        }
-
-        bool getLastSaveSucceed() override {
-            return mSettings.getLastSaveSucceed();
         }
 
         bool getShouldReboot() override {
@@ -402,7 +398,7 @@ class app : public IApp, public ah::Scheduler {
                     mMqtt.payloadEventListener(cmd, iv);
             #endif
             #if defined(PLUGIN_DISPLAY)
-                if(DISP_TYPE_T0_NONE != mConfig->plugin.display.type)
+                if(DISP_TYPE_T0_NONE != mConfig->display.type)
                    mDisplay.payloadEventListener(cmd);
             #endif
            updateLed();
@@ -472,8 +468,8 @@ class app : public IApp, public ah::Scheduler {
 
         char mVersion[12];
         char mVersionModules[12];
-        settings mSettings;
-        settings_t *mConfig = nullptr;
+        Settings mSettings;
+        Settings::Config *mConfig = nullptr;
         bool mSavePending = false;
         bool mSaveReboot = false;
 

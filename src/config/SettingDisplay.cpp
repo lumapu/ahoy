@@ -1,0 +1,67 @@
+//-----------------------------------------------------------------------------
+// 2024 Ahoy, https://ahoydtu.de
+// Creative Commons - http://creativecommons.org/licenses/by-nc-sa/4.0/deed
+//-----------------------------------------------------------------------------
+
+#include "SettingDisplay.h"
+
+SettingDisplay::SettingDisplay()
+    : type {0}
+    , pwrSaveAtIvOffline {false}
+    , screenSaver {1}
+    , graph_ratio {0}
+    , graph_size {2}
+    , rot {0}
+    //, wakeUp {0}
+    //, sleepAt {0}
+    , contrast {140}
+    , disp_data {PinDisabled}
+    , disp_clk {PinDisabled}
+    , disp_cs {PinDisabled}
+    , disp_reset {PinDisabled}
+    , disp_busy {PinDisabled}
+    , disp_dc {PinDisabled}
+    , pirPin {PinDisabled}
+{}
+
+const char* SettingDisplay::getKey() {
+    return this->key;
+}
+
+void SettingDisplay::toJson(JsonObject obj, bool includePassword) {
+    obj[F("type")]     = this->type;
+    obj[F("pwrSafe")]  = (bool) this->pwrSaveAtIvOffline;
+    obj[F("screenSaver")] = this->screenSaver;
+    obj[F("graph_ratio")] = this->graph_ratio;
+    obj[F("graph_size")] = this->graph_size;
+    obj[F("rotation")] = this->rot;
+    // obj[F("wake")] = this->wakeUp;
+    // obj[F("sleep")] = this->sleepAt;
+    obj[F("contrast")] = this->contrast;
+    obj[F("data")] = this->disp_data;
+    obj[F("clock")] = this->disp_clk;
+    obj[F("cs")] = this->disp_cs;
+    obj[F("reset")] = this->disp_reset;
+    obj[F("busy")] = this->disp_busy;
+    obj[F("dc")] = this->disp_dc;
+    obj[F("pirPin")] = this->pirPin;
+}
+
+void SettingDisplay::fromJson(JsonObject obj) {
+    getVal<uint8_t>(obj, F("type"), &this->type);
+    getVal<bool>(obj, F("pwrSafe"), &this->pwrSaveAtIvOffline);
+    getVal<uint8_t>(obj, F("screenSaver"), &this->screenSaver);
+    getVal<uint8_t>(obj, F("graph_ratio"), &this->graph_ratio);
+    getVal<uint8_t>(obj, F("graph_size"), &this->graph_size);
+    getVal<uint8_t>(obj, F("rotation"), &this->rot);
+    // getVal<uint16_t>(obj, F("wake"), &this->wakeUp);
+    // getVal<uint16_t>(obj, F("sleep"), &this->sleepAt);
+    getVal<uint8_t>(obj, F("contrast"), &this->contrast);
+    getVal<uint8_t>(obj, F("data"), &this->disp_data);
+    getVal<uint8_t>(obj, F("clock"), &this->disp_clk);
+    getVal<uint8_t>(obj, F("cs"), &this->disp_cs);
+    getVal<uint8_t>(obj, F("reset"), &this->disp_reset);
+    getVal<uint8_t>(obj, F("busy"), &this->disp_busy);
+    getVal<uint8_t>(obj, F("dc"), &this->disp_dc);
+    getVal<uint8_t>(obj, F("pirPin"), &this->pirPin);
+}

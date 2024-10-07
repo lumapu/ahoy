@@ -15,22 +15,19 @@
 
 #define NTP_PACKET_SIZE 48
 class AhoyNetwork {
-    public:
+    public: /*types*/
         typedef std::function<void(bool)> OnNetworkCB;
         typedef std::function<void(uint32_t utcTimestamp)> OnTimeCB;
 
     public:
-        void setup(settings_t *config, OnNetworkCB onNetworkCB, OnTimeCB onTimeCB) {
+        void setup(Settings::Config *config, OnNetworkCB onNetworkCB, OnTimeCB onTimeCB) {
             mConfig = config;
             mOnNetworkCB = onNetworkCB;
             mOnTimeCB = onTimeCB;
 
             mNtpIp = IPADDR_NONE;
 
-            if('\0' == mConfig->sys.deviceName[0])
-                snprintf(mConfig->sys.deviceName, DEVNAME_LEN, "%s", DEF_DEVICE_NAME);
-
-            mAp.setup(&mConfig->sys);
+            mAp.setup(&mConfig->wifi);
 
             #if defined(ESP32)
             WiFi.onEvent([this](WiFiEvent_t event, arduino_event_info_t info) -> void {
@@ -179,12 +176,12 @@ class AhoyNetwork {
         virtual void setStaticIp() = 0;
 
         void setupIp(std::function<bool(IPAddress ip, IPAddress gateway, IPAddress mask, IPAddress dns1, IPAddress dns2)> cb) {
-            if(mConfig->sys.ip.ip[0] != 0) {
-                IPAddress ip(mConfig->sys.ip.ip);
-                IPAddress mask(mConfig->sys.ip.mask);
-                IPAddress dns1(mConfig->sys.ip.dns1);
-                IPAddress dns2(mConfig->sys.ip.dns2);
-                IPAddress gateway(mConfig->sys.ip.gateway);
+            if(mConfig->ip.ip[0] != 0) {
+                IPAddress ip(mConfig->ip.ip);
+                IPAddress mask(mConfig->ip.mask);
+                IPAddress dns1(mConfig->ip.dns1);
+                IPAddress dns2(mConfig->ip.dns2);
+                IPAddress gateway(mConfig->ip.gateway);
                 if(cb(ip, gateway, mask, dns1, dns2))
                     DPRINTLN(DBG_ERROR, F("failed to set static IP!"));
             }
@@ -276,7 +273,7 @@ class AhoyNetwork {
         bool mDnsCallbackReady = false;
 
     protected:
-        settings_t *mConfig = nullptr;
+        Settings::Config *mConfig = nullptr;
         bool mConnected = false;
         bool mScanActive = false;
         bool mWifiConnecting = false;

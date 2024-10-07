@@ -13,7 +13,7 @@ class DisplayMono128X64 : public DisplayMono {
             mExtra = 0;
         }
 
-        void config(display_t *cfg) override {
+        void config(SettingDisplay *cfg) override {
             mCfg = cfg;
         }
 

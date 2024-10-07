@@ -24,7 +24,7 @@ class PubMqttIvData {
     public:
         PubMqttIvData() : mTotal{}, mSubTopic{}, mVal{} {}
 
-        void setup(IApp *app, HMSYSTEM *sys, cfgMqtt_t *cfg_mqtt, uint32_t *utcTs, std::queue<sendListCmdIv> *sendList) {
+        void setup(IApp *app, HMSYSTEM *sys, SettingMqtt *cfg_mqtt, uint32_t *utcTs, std::queue<sendListCmdIv> *sendList) {
             mApp           = app;
             mSys           = sys;
             mCfg           = cfg_mqtt;
@@ -327,7 +327,7 @@ class PubMqttIvData {
 
     private:
         IApp *mApp = nullptr;
-        cfgMqtt_t *mCfg = nullptr;
+        SettingMqtt *mCfg = nullptr;
 
         HMSYSTEM *mSys = nullptr;
         uint32_t *mUtcTimestamp = nullptr;

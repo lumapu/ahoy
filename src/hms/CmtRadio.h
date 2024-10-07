@@ -15,7 +15,7 @@ template<uint32_t DTU_SN = 0x81001765>
 class CmtRadio : public Radio {
     typedef Cmt2300a CmtType;
     public:
-        void setup(bool *serialDebug, bool *privacyMode, bool *printWholeTrace, cfgCmt_t *cfg, uint8_t region = 0, bool genDtuSn = true) {
+        void setup(bool *serialDebug, bool *privacyMode, bool *printWholeTrace, SettingCmt *cfg, uint8_t region = 0, bool genDtuSn = true) {
             mCfg = cfg;
 
             if(!cfg->enabled)
@@ -228,7 +228,7 @@ class CmtRadio : public Radio {
         }
 
         CmtType mCmt;
-        cfgCmt_t *mCfg = nullptr;
+        SettingCmt *mCfg = nullptr;
         bool mCmtAvail = false;
         bool mRqstGetRx = false;
         uint32_t mMillis = 0;

@@ -68,7 +68,7 @@ class PubMqtt {
             #endif
         }
 
-        void setup(IApp *app, cfgMqtt_t *cfg_mqtt, const char *devName, const char *version, HMSYSTEM *sys, uint32_t *utcTs, uint32_t *uptime) {
+        void setup(IApp *app, SettingMqtt *cfg_mqtt, const char *devName, const char *version, HMSYSTEM *sys, uint32_t *utcTs, uint32_t *uptime) {
             mApp             = app;
             mCfgMqtt         = cfg_mqtt;
             mDevName         = devName;
@@ -244,8 +244,8 @@ class PubMqtt {
         }
 
         void subscribe(const char *subTopic, uint8_t qos = QOS_0) {
-            char topic[MQTT_TOPIC_LEN + 20];
-            snprintf(topic, (MQTT_TOPIC_LEN + 20), "%s/%s", mCfgMqtt->topic, subTopic);
+            char topic[SettingMqtt::MqttMaxTopicLength + 20];
+            snprintf(topic, (SettingMqtt::MqttMaxTopicLength + 20), "%s/%s", mCfgMqtt->topic, subTopic);
             mClient.subscribe(topic, qos);
         }
 
@@ -723,7 +723,7 @@ class PubMqtt {
 
     private:
         espMqttClient mClient;
-        cfgMqtt_t *mCfgMqtt = nullptr;
+        SettingMqtt *mCfgMqtt = nullptr;
         IApp *mApp;
         #if defined(ESP8266)
         WiFiEventHandler mHWifiCon, mHWifiDiscon;
@@ -749,11 +749,11 @@ class PubMqtt {
         std::queue<message_s> mReceiveQueue;
 
         // last will topic and payload must be available through lifetime of 'espMqttClient'
-        std::array<char, (MQTT_TOPIC_LEN + 5)> mLwtTopic;
+        std::array<char, (SettingMqtt::MqttMaxTopicLength + 5)> mLwtTopic;
         const char *mDevName = nullptr, *mVersion = nullptr;
         std::array<char, 24> mClientId; // number of chars is limited to 23 up to v3.1 of MQTT
         // global buffer for mqtt topic. Used when publishing mqtt messages.
-        std::array<char, (MQTT_TOPIC_LEN + 32 + MAX_NAME_LENGTH + 1)> mTopic;
+        std::array<char, (SettingMqtt::MqttMaxTopicLength + 32 + MAX_NAME_LENGTH + 1)> mTopic;
         std::array<char, (32 + MAX_NAME_LENGTH + 1)> mSubTopic;
         std::array<char, 100> mVal;
         discovery_t mDiscovery = {true, 0, 0, 0};

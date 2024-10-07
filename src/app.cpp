@@ -38,7 +38,7 @@ void app::setup() {
     esp_task_wdt_reset();
 
     mSettings.setup(mConfig);
-    ah::Scheduler::setup(mConfig->inst.startWithoutTime);
+    ah::Scheduler::setup(mConfig->dtu.startWithoutTime);
     DPRINT(DBG_INFO, F("Settings valid: "));
     DBGPRINTLN(mConfig->valid ? F("true") : F("false"));
 
@@ -65,7 +65,7 @@ void app::setup() {
     #if defined(ENABLE_MQTT)
         mCommunication.addPowerLimitAckListener([this] (Inverter<> *iv) { mMqtt.setPowerLimitAck(iv); });
     #endif
-    mSys.setup(&mTimestamp, &mConfig->inst, this);
+    mSys.setup(&mTimestamp, &mConfig->dtu, this);
     for (uint8_t i = 0; i < MAX_NUM_INVERTERS; i++) {
         initInverter(i);
     }
@@ -98,13 +98,13 @@ void app::setup() {
     mDbgSyslog.setup(mConfig); // be sure to init after mWeb.setup (webSerial uses also debug callback)
     #endif
     // Plugins
-    mMaxPower.setup(&mTimestamp, mConfig->inst.sendInterval);
+    mMaxPower.setup(&mTimestamp, mConfig->dtu.sendInterval);
     #if defined(PLUGIN_DISPLAY)
-    if (DISP_TYPE_T0_NONE != mConfig->plugin.display.type)
+    if (DISP_TYPE_T0_NONE != mConfig->display.type)
         #if defined(ESP32)
-        mDisplay.setup(this, &mConfig->plugin.display, &mSys, &mNrfRadio, &mCmtRadio, &mTimestamp);
+        mDisplay.setup(this, &mConfig->display, &mSys, &mNrfRadio, &mCmtRadio, &mTimestamp);
         #else
-        mDisplay.setup(this, &mConfig->plugin.display, &mSys, &mNrfRadio, NULL, &mTimestamp);
+        mDisplay.setup(this, &mConfig->display, &mSys, &mNrfRadio, NULL, &mTimestamp);
         #endif
     #endif
 
@@ -114,7 +114,7 @@ void app::setup() {
     mHistory.setup(this, &mSys, mConfig, &mTimestamp);
     #endif /*ENABLE_HISTORY*/
 
-    mPubSerial.setup(mConfig, &mSys, &mTimestamp);
+    mPubSerial.setup(&mConfig->serial, &mSys, &mTimestamp);
 
     //mImprov.setup(this, mConfig->sys.deviceName, mVersion);
 
@@ -165,7 +165,7 @@ void app::onNetwork(bool connected) {
         mNetwork->updateNtpTime();
 
         resetTickerByName("tSend");
-        every([this]() { tickSend(); }, mConfig->inst.sendInterval, "tSend");
+        every([this]() { tickSend(); }, mConfig->dtu.sendInterval, "tSend");
 
         #if defined(ENABLE_MQTT)
         if (mMqttEnabled) {
@@ -182,18 +182,18 @@ void app::regularTickers(void) {
     everySec([this]() { mProtection->tickSecond(); }, "prot");
     everySec([this]() { mNetwork->tickNetworkLoop(); }, "net");
 
-    if(mConfig->inst.startWithoutTime)
-        every([this]() { tickSend(); }, mConfig->inst.sendInterval, "tSend");
+    if(mConfig->dtu.startWithoutTime)
+        every([this]() { tickSend(); }, mConfig->dtu.sendInterval, "tSend");
 
 
     every([this]() { mNetwork->updateNtpTime(); }, mConfig->ntp.interval * 60, "ntp");
 
-    if (mConfig->inst.rstValsNotAvail)
+    if (mConfig->dtu.rstValsNotAvail)
         everyMin([this]() { tickMinute(); }, "tMin");
 
     // Plugins
     #if defined(PLUGIN_DISPLAY)
-    if (DISP_TYPE_T0_NONE != mConfig->plugin.display.type)
+    if (DISP_TYPE_T0_NONE != mConfig->display.type)
         everySec([this]() { mDisplay.tickerSecond(); }, "disp");
     #endif
     every([this]() { mPubSerial.tick(); }, 5, "uart");
@@ -273,7 +273,7 @@ void app::tickIVCommunication(void) {
                 if (mTimestamp >= (mSunset + mConfig->sun.offsetSecEvening)) { // current time is past communication stop, nothing to do. Next update will be done at midnight by tickCalcSunrise
                     nxtTrig = 0;
                 } else { // current time lies within communication start/stop time, set next trigger to communication stop
-                    if((!iv->commEnabled) && mConfig->inst.rstValsCommStart)
+                    if((!iv->commEnabled) && mConfig->dtu.rstValsCommStart)
                         zeroValues = true;
                     iv->commEnabled = true;
                     nxtTrig = mSunset + mConfig->sun.offsetSecEvening;
@@ -283,7 +283,7 @@ void app::tickIVCommunication(void) {
                 restartTick = true;
         }
 
-        if ((!iv->commEnabled) && (mConfig->inst.rstValsCommStop))
+        if ((!iv->commEnabled) && (mConfig->dtu.rstValsCommStop))
             zeroValues = true;
     }
 
@@ -291,7 +291,7 @@ void app::tickIVCommunication(void) {
         onceAt([this]() { tickIVCommunication(); }, nxtTrig, "ivCom");
 
     if (zeroValues) // at least one inverter
-        once([this]() { tickZeroValues(); }, mConfig->inst.sendInterval, "tZero");
+        once([this]() { tickZeroValues(); }, mConfig->dtu.sendInterval, "tZero");
 }
 
 //-----------------------------------------------------------------------------
@@ -350,7 +350,7 @@ void app::tickMidnight(void) {
             iv->resetAlarms();
     }
 
-    if (mConfig->inst.rstValsAtMidNight) {
+    if (mConfig->dtu.rstValsAtMidNight) {
         zeroIvValues(!CHECK_AVAIL, !SKIP_YIELD_DAY);
 
         #if defined(ENABLE_MQTT)
@@ -455,7 +455,7 @@ void app:: zeroIvValues(bool checkAvail, bool skipYieldDay) {
                 iv->setValue(pos, rec, 0.0f);
             }
             // zero max power and max temperature
-            if(mConfig->inst.rstIncludeMaxVals) {
+            if(mConfig->dtu.rstIncludeMaxVals) {
                 pos = iv->getPosByChFld(ch, FLD_MP, rec);
                 iv->setValue(pos, rec, 0.0f);
                 pos = iv->getPosByChFld(ch, FLD_MT, rec);
@@ -534,7 +534,7 @@ void app::mqttSubRxCb(JsonObject obj) {
 
 //-----------------------------------------------------------------------------
 void app::setupLed(void) {
-    uint8_t led_off = (mConfig->led.high_active) ? 0 : 255;
+    uint8_t led_off = (mConfig->led.highActive) ? 0 : 255;
     for(uint8_t i = 0; i < 3; i ++) {
         if (mConfig->led.led[i] != DEF_PIN_OFF) {
             pinMode(mConfig->led.led[i], OUTPUT);
@@ -545,8 +545,8 @@ void app::setupLed(void) {
 
 //-----------------------------------------------------------------------------
 void app::updateLed(void) {
-    uint8_t led_off = (mConfig->led.high_active) ? 0 : 255;
-    uint8_t led_on = (mConfig->led.high_active) ? (mConfig->led.luminance) : (255-mConfig->led.luminance);
+    uint8_t led_off = (mConfig->led.highActive) ? 0 : 255;
+    uint8_t led_on = (mConfig->led.highActive) ? (mConfig->led.luminance) : (255-mConfig->led.luminance);
 
     if (mConfig->led.led[0] != DEF_PIN_OFF) {
         for (uint8_t id = 0; id < mSys.getNumInverters(); id++) {

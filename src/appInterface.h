@@ -17,10 +17,9 @@ class IApp {
         virtual ~IApp() {}
         virtual bool saveSettings(bool reboot) = 0;
         virtual void initInverter(uint8_t id) = 0;
-        virtual bool readSettings(const char *path) = 0;
-        virtual bool eraseSettings(bool eraseWifi) = 0;
+        virtual bool readSettings(const char* path) = 0;
+        virtual bool eraseSettings() = 0;
         virtual bool getSavePending() = 0;
-        virtual bool getLastSaveSucceed() = 0;
         virtual bool getShouldReboot() = 0;
         virtual void setRebootFlag() = 0;
         virtual const char *getVersion() = 0;

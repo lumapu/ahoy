@@ -13,14 +13,14 @@
 template<class HMSYSTEM>
 class PubSerial {
     public:
-        void setup(settings_t *cfg, HMSYSTEM *sys, uint32_t *utcTs) {
+        void setup(SettingSerial *cfg, HMSYSTEM *sys, uint32_t *utcTs) {
             mCfg = cfg;
             mSys = sys;
             mUtcTimestamp = utcTs;
         }
 
         void tick(void) {
-            if (mCfg->serial.showIv) {
+            if (mCfg->showIv) {
                 char topic[32 + MAX_NAME_LENGTH], val[40];
                 for (uint8_t id = 0; id < mSys->getNumInverters(); id++) {
                     Inverter<> *iv = mSys->getInverterByPos(id);
@@ -44,7 +44,7 @@ class PubSerial {
         }
 
     private:
-        settings_t *mCfg = nullptr;
+        SettingSerial *mCfg = nullptr;
         HMSYSTEM *mSys = nullptr;
         uint32_t *mUtcTimestamp = nullptr;
 };

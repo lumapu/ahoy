@@ -43,7 +43,7 @@ class NrfRadio : public Radio {
         }
         ~NrfRadio() {}
 
-        void setup(bool *serialDebug, bool *privacyMode, bool *printWholeTrace, cfgNrf24_t *cfg) {
+        void setup(bool *serialDebug, bool *privacyMode, bool *printWholeTrace, SettingNrf *cfg) {
             DPRINTLN(DBG_VERBOSE, F("NrfRadio::setup"));
 
             mCfg = cfg;
@@ -429,7 +429,7 @@ class NrfRadio : public Radio {
         }
 
         uint64_t mDtuRadioId = 0ULL;
-        cfgNrf24_t *mCfg = nullptr;
+        SettingNrf *mCfg = nullptr;
         const uint8_t mRfChLst[RF_CHANNELS] = {03, 23, 40, 61, 75}; // channel List:2403, 2423, 2440, 2461, 2475MHz
         uint8_t mTxChIdx = 0;
         uint8_t mRxChIdx = 0;

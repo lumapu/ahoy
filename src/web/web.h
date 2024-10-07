@@ -52,7 +52,7 @@ class Web {
             , consoleJson {nullptr}
         {}
 
-        void setup(IApp *app, HMSYSTEM *sys, settings_t *config) {
+        void setup(IApp *app, HMSYSTEM *sys, Settings::Config *config) {
             mApp     = app;
             mSys     = sys;
             mConfig  = config;
@@ -167,17 +167,17 @@ class Web {
             mUploadFp.write(data, len);
             if (final) {
                 mUploadFp.close();
-                char pwd[PWD_LEN];
-                strncpy(pwd, mConfig->sys.stationPwd, PWD_LEN); // backup WiFi PWD
+                char pwd[SettingWifi::MaxPasswordLength];
+                strncpy(pwd, mConfig->wifi.stationPwd, SettingSystem::MaxPasswordLength); // backup WiFi PWD
                 if (!mApp->readSettings("/tmp.json")) {
                     mUploadFail = true;
                     DPRINTLN(DBG_ERROR, F("upload JSON error!"));
                 } else {
                     LittleFS.remove("/tmp.json");
-                    strncpy(mConfig->sys.stationPwd, pwd, PWD_LEN); // restore WiFi PWD
+                    strncpy(mConfig->wifi.stationPwd, pwd, SettingWifi::MaxPasswordLength); // restore WiFi PWD
                     for(uint8_t i = 0; i < MAX_NUM_INVERTERS; i++) {
-                        if((mConfig->inst.iv[i].serial.u64 != 0) && (mConfig->inst.iv[i].serial.u64 < 138999999999)) { // hexadecimal
-                            mConfig->inst.iv[i].serial.u64 = ah::Serial2u64(String(mConfig->inst.iv[i].serial.u64).c_str());
+                        if((mConfig->dtu.iv[i].serial.u64 != 0) && (mConfig->dtu.iv[i].serial.u64 < 138999999999)) { // hexadecimal
+                            mConfig->dtu.iv[i].serial.u64 = ah::Serial2u64(String(mConfig->dtu.iv[i].serial.u64).c_str());
                         }
                     }
                     mApp->saveSettings(true);
@@ -190,19 +190,19 @@ class Web {
     private:
         bool checkProtection(AsyncWebServerRequest *request) {
             if(mApp->isProtected(request->client()->remoteIP().toString().c_str(), "", true)) {
-                if ((mConfig->sys.protectionMask & PROT_MASK_INDEX) != PROT_MASK_INDEX) {
+                if ((mConfig->sys.protectionMask & SettingSystem::ProtectionMaskIndex) != SettingSystem::ProtectionMaskIndex) {
                     request->redirect(F("/index"));
                     return true;
-                } else if ((mConfig->sys.protectionMask & PROT_MASK_LIVE) != PROT_MASK_LIVE) {
+                } else if ((mConfig->sys.protectionMask & SettingSystem::ProtectionMaskLive) != SettingSystem::ProtectionMaskLive) {
                     request->redirect(F("/live"));
                     return true;
-                } else if ((mConfig->sys.protectionMask & PROT_MASK_HISTORY) != PROT_MASK_HISTORY) {
+                } else if ((mConfig->sys.protectionMask & SettingSystem::ProtectionMaskHistory) != SettingSystem::ProtectionMaskHistory) {
                     request->redirect(F("/history"));
                     return true;
-                } else if ((mConfig->sys.protectionMask & PROT_MASK_SERIAL) != PROT_MASK_SERIAL) {
+                } else if ((mConfig->sys.protectionMask & SettingSystem::ProtectionMaskSerial) != SettingSystem::ProtectionMaskSerial) {
                     request->redirect(F("/serial"));
                     return true;
-                } else if ((mConfig->sys.protectionMask & PROT_MASK_SYSTEM) != PROT_MASK_SYSTEM) {
+                } else if ((mConfig->sys.protectionMask & SettingSystem::ProtectionMaskSystem) != SettingSystem::ProtectionMaskSystem) {
                     request->redirect(F("/system"));
                     return true;
                 } else {
@@ -228,7 +228,7 @@ class Web {
         }
 
         void onUpdate(AsyncWebServerRequest *request) {
-            getPage(request, PROT_MASK_UPDATE, update_html, update_html_len);
+            getPage(request, SettingSystem::ProtectionMaskUpdate, update_html, update_html_len);
         }
 
         void showUpdate(AsyncWebServerRequest *request) {
@@ -243,7 +243,7 @@ class Web {
 
             String html = F("<!doctype html><html><head><title>Update</title><meta http-equiv=\"refresh\" content=\"");
             #if defined(ETHERNET)
-                html += (mConfig->sys.eth.enabled) ? F("5") : F("20");
+                html += (mConfig->eth.enabled) ? F("5") : F("20");
             #else
                 html += F("20");
             #endif
@@ -284,12 +284,12 @@ class Web {
             }
             #else
             // show wizard only if ethernet is not configured
-            if(mApp->isApActive() && checkAp && !mConfig->sys.eth.enabled) {
+            if(mApp->isApActive() && checkAp && !mConfig->eth.enabled) {
                 onWizard(request);
                 return;
             }
             #endif
-            getPage(request, PROT_MASK_INDEX, index_html, index_html_len);
+            getPage(request, SettingSystem::ProtectionMaskIndex, index_html, index_html_len);
         }
 
         void onLogin(AsyncWebServerRequest *request) {
@@ -392,13 +392,13 @@ class Web {
         }
 
         void onSetup(AsyncWebServerRequest *request) {
-            getPage(request, PROT_MASK_SETUP, setup_html, setup_html_len);
+            getPage(request, SettingSystem::ProtectionMaskSetup, setup_html, setup_html_len);
         }
 
         void onWizard(AsyncWebServerRequest *request) {
             #if defined(ETHERNET)
-            if(mConfig->sys.eth.enabled) {
-                getPage(request, PROT_MASK_INDEX, index_html, index_html_len);
+            if(mConfig->eth.enabled) {
+                getPage(request, SettingSystem::ProtectionMaskIndex, index_html, index_html_len);
                 return;
             }
             #endif
@@ -421,31 +421,31 @@ class Web {
 
             // general
             if (request->arg("ssid") != "")
-                request->arg("ssid").toCharArray(mConfig->sys.stationSsid, SSID_LEN);
+                request->arg("ssid").toCharArray(mConfig->wifi.stationSsid, SettingWifi::MaxSsidLength);
             if (request->arg("pwd") != "{PWD}")
-                request->arg("pwd").toCharArray(mConfig->sys.stationPwd, PWD_LEN);
-            mConfig->sys.isHidden = (request->arg("hidd") == "on");
+                request->arg("pwd").toCharArray(mConfig->wifi.stationPwd, SettingWifi::MaxPasswordLength);
+            mConfig->wifi.isHidden = (request->arg("hidd") == "on");
 
             if (request->arg("ap_pwd") != "")
-                request->arg("ap_pwd").toCharArray(mConfig->sys.apPwd, PWD_LEN);
+                request->arg("ap_pwd").toCharArray(mConfig->wifi.apPwd, SettingWifi::MaxPasswordLength);
             if (request->arg("device") != "")
-                request->arg("device").toCharArray(mConfig->sys.deviceName, DEVNAME_LEN);
+                mConfig->sys.setDefaultDeviceName(mConfig->sys.deviceName, SettingSystem::MaxDeviceNameLength);
             mConfig->sys.darkMode = (request->arg("darkMode") == "on");
             mConfig->sys.schedReboot = (request->arg("schedReboot") == "on");
             mConfig->sys.region = (request->arg("region")).toInt();
             mConfig->sys.timezone = (request->arg("timezone")).toInt() - 12;
 
             if (request->arg("cstLnk") != "") {
-                request->arg("cstLnk").toCharArray(mConfig->plugin.customLink, MAX_CUSTOM_LINK_LEN);
-                request->arg("cstLnkTxt").toCharArray(mConfig->plugin.customLinkText, MAX_CUSTOM_LINK_TEXT_LEN);
+                request->arg("cstLnk").toCharArray(mConfig->web.customLink, MAX_CUSTOM_LINK_LEN);
+                request->arg("cstLnkTxt").toCharArray(mConfig->web.customLinkText, MAX_CUSTOM_LINK_TEXT_LEN);
             } else {
-                mConfig->plugin.customLink[0] = '\0';
-                mConfig->plugin.customLinkText[0] = '\0';
+                mConfig->web.customLink[0] = '\0';
+                mConfig->web.customLinkText[0] = '\0';
             }
 
             // protection
             if (request->arg("adminpwd") != "{PWD}") {
-                request->arg("adminpwd").toCharArray(mConfig->sys.adminPwd, PWD_LEN);
+                request->arg("adminpwd").toCharArray(mConfig->sys.adminPwd, SettingSystem::MaxPasswordLength);
                 mApp->lock(false);
             }
             mConfig->sys.protectionMask = 0x0000;
@@ -456,25 +456,25 @@ class Web {
 
             // static ip
             request->arg("ipAddr").toCharArray(buf, 20);
-            ah::ip2Arr(mConfig->sys.ip.ip, buf);
+            ah::ip2Arr(mConfig->ip.ip, buf);
             request->arg("ipMask").toCharArray(buf, 20);
-            ah::ip2Arr(mConfig->sys.ip.mask, buf);
+            ah::ip2Arr(mConfig->ip.mask, buf);
             request->arg("ipDns1").toCharArray(buf, 20);
-            ah::ip2Arr(mConfig->sys.ip.dns1, buf);
+            ah::ip2Arr(mConfig->ip.dns1, buf);
             request->arg("ipDns2").toCharArray(buf, 20);
-            ah::ip2Arr(mConfig->sys.ip.dns2, buf);
+            ah::ip2Arr(mConfig->ip.dns2, buf);
             request->arg("ipGateway").toCharArray(buf, 20);
-            ah::ip2Arr(mConfig->sys.ip.gateway, buf);
+            ah::ip2Arr(mConfig->ip.gateway, buf);
 
             if (request->arg("invInterval") != "")
-                mConfig->inst.sendInterval = request->arg("invInterval").toInt();
-            mConfig->inst.rstValsAtMidNight = (request->arg("invRstMid") == "on");
-            mConfig->inst.rstValsCommStop = (request->arg("invRstComStop") == "on");
-            mConfig->inst.rstValsCommStart = (request->arg("invRstComStart") == "on");
-            mConfig->inst.rstValsNotAvail = (request->arg("invRstNotAvail") == "on");
-            mConfig->inst.startWithoutTime = (request->arg("strtWthtTm") == "on");
-            mConfig->inst.readGrid = (request->arg("rdGrid") == "on");
-            mConfig->inst.rstIncludeMaxVals = (request->arg("invRstMaxMid") == "on");
+                mConfig->dtu.sendInterval = request->arg("invInterval").toInt();
+            mConfig->dtu.rstValsAtMidNight = (request->arg("invRstMid") == "on");
+            mConfig->dtu.rstValsCommStop = (request->arg("invRstComStop") == "on");
+            mConfig->dtu.rstValsCommStart = (request->arg("invRstComStart") == "on");
+            mConfig->dtu.rstValsNotAvail = (request->arg("invRstNotAvail") == "on");
+            mConfig->dtu.startWithoutTime = (request->arg("strtWthtTm") == "on");
+            mConfig->dtu.readGrid = (request->arg("rdGrid") == "on");
+            mConfig->dtu.rstIncludeMaxVals = (request->arg("invRstMaxMid") == "on");
 
 
             // pinout
@@ -495,7 +495,7 @@ class Web {
                     case 6:  mConfig->led.led[0]   = pin; break;
                     case 7:  mConfig->led.led[1]   = pin; break;
                     case 8:  mConfig->led.led[2]   = pin; break;
-                    case 9:  mConfig->led.high_active = pin; break;  // this is not really a pin but a polarity, but handling it close to here makes sense
+                    case 9:  mConfig->led.highActive = pin; break;  // this is not really a pin but a polarity, but handling it close to here makes sense
                     case 10:  mConfig->led.luminance = pin; break;  // this is not really a pin but a polarity, but handling it close to here makes sense
                     case 11: mConfig->cmt.pinSclk  = pin; break;
                     case 12: mConfig->cmt.pinSdio  = pin; break;
@@ -504,12 +504,12 @@ class Web {
                     case 15: mConfig->cmt.pinIrq   = pin; break;
 
                     #if defined(ETHERNET)
-                    case 16: mConfig->sys.eth.pinCs   = pin; break;
-                    case 17: mConfig->sys.eth.pinSclk = pin; break;
-                    case 18: mConfig->sys.eth.pinMiso = pin; break;
-                    case 19: mConfig->sys.eth.pinMosi = pin; break;
-                    case 20: mConfig->sys.eth.pinIrq  = pin; break;
-                    case 21: mConfig->sys.eth.pinRst  = pin; break;
+                    case 16: mConfig->eth.pinCs   = pin; break;
+                    case 17: mConfig->eth.pinSclk = pin; break;
+                    case 18: mConfig->eth.pinMiso = pin; break;
+                    case 19: mConfig->eth.pinMosi = pin; break;
+                    case 20: mConfig->eth.pinIrq  = pin; break;
+                    case 21: mConfig->eth.pinRst  = pin; break;
                     #endif
                 }
             }
@@ -517,12 +517,12 @@ class Web {
             mConfig->nrf.enabled = (request->arg("nrfEnable") == "on");
             mConfig->cmt.enabled = (request->arg("cmtEnable") == "on");
             #if defined(ETHERNET)
-            mConfig->sys.eth.enabled = (request->arg("ethEn") == "on");
+            mConfig->eth.enabled = (request->arg("ethEn") == "on");
             #endif
 
             // ntp
             if (request->arg("ntpAddr") != "") {
-                request->arg("ntpAddr").toCharArray(mConfig->ntp.addr, NTP_ADDR_LEN);
+                request->arg("ntpAddr").toCharArray(mConfig->ntp.addr, SettingNtp::MaxAddressLength);
                 mConfig->ntp.port = request->arg("ntpPort").toInt() & 0xffff;
                 mConfig->ntp.interval = request->arg("ntpIntvl").toInt() & 0xffff;
             }
@@ -544,14 +544,14 @@ class Web {
             if (request->arg("mqttAddr") != "") {
                 String addr = request->arg("mqttAddr");
                 addr.trim();
-                addr.toCharArray(mConfig->mqtt.broker, MQTT_ADDR_LEN);
+                addr.toCharArray(mConfig->mqtt.broker, SettingMqtt::MqttMaxAddressLength);
             } else
                 mConfig->mqtt.broker[0] = '\0';
-            request->arg("mqttClientId").toCharArray(mConfig->mqtt.clientId, MQTT_CLIENTID_LEN);
-            request->arg("mqttUser").toCharArray(mConfig->mqtt.user, MQTT_USER_LEN);
+            request->arg("mqttClientId").toCharArray(mConfig->mqtt.clientId, SettingMqtt::MqttMaxClientIdLength);
+            request->arg("mqttUser").toCharArray(mConfig->mqtt.user, SettingMqtt::MqttMaxUserLength);
             if (request->arg("mqttPwd") != "{PWD}")
-                request->arg("mqttPwd").toCharArray(mConfig->mqtt.pwd, MQTT_PWD_LEN);
-            request->arg("mqttTopic").toCharArray(mConfig->mqtt.topic, MQTT_TOPIC_LEN);
+                request->arg("mqttPwd").toCharArray(mConfig->mqtt.pwd, SettingMqtt::MqttMaxPasswordLength);
+            request->arg("mqttTopic").toCharArray(mConfig->mqtt.topic, SettingMqtt::MqttMaxTopicLength);
             mConfig->mqtt.json = (request->arg("mqttJson") == "on");
             mConfig->mqtt.port = request->arg("mqttPort").toInt();
             mConfig->mqtt.interval = request->arg("mqttInterval").toInt();
@@ -565,32 +565,32 @@ class Web {
             mConfig->serial.log2mqtt = (request->arg("log2mqtt") == "on");
 
             // display
-            mConfig->plugin.display.pwrSaveAtIvOffline = (request->arg("disp_pwr") == "on");
-            mConfig->plugin.display.graph_size  = request->arg("disp_graph_size").toInt();
-            mConfig->plugin.display.rot         = request->arg("disp_rot").toInt();
-            mConfig->plugin.display.type        = request->arg("disp_typ").toInt();
-            mConfig->plugin.display.contrast    = (mConfig->plugin.display.type  == DISP_TYPE_T0_NONE) ||   // contrast available only according optionsMap in setup.html, otherwise default value
-                                                  (mConfig->plugin.display.type  == DISP_TYPE_T10_EPAPER) ? 140 : request->arg("disp_cont").toInt();
-            mConfig->plugin.display.screenSaver = ((mConfig->plugin.display.type == DISP_TYPE_T1_SSD1306_128X64) // screensaver available only according optionsMap in setup.html, otherwise default value
-                                                || (mConfig->plugin.display.type == DISP_TYPE_T2_SH1106_128X64)
-                                                || (mConfig->plugin.display.type == DISP_TYPE_T4_SSD1306_128X32)
-                                                || (mConfig->plugin.display.type == DISP_TYPE_T5_SSD1306_64X48)
-                                                || (mConfig->plugin.display.type == DISP_TYPE_T6_SSD1309_128X64)) ? request->arg("disp_screensaver").toInt() : 0;
-            mConfig->plugin.display.graph_ratio = ((mConfig->plugin.display.type == DISP_TYPE_T1_SSD1306_128X64) // display graph available only according optionsMap in setup.html, otherwise has to be 0
-                                                || (mConfig->plugin.display.type == DISP_TYPE_T2_SH1106_128X64)
-                                                || (mConfig->plugin.display.type == DISP_TYPE_T3_PCD8544_84X48)
-                                                || (mConfig->plugin.display.type == DISP_TYPE_T6_SSD1309_128X64)) ? request->arg("disp_graph_ratio").toInt() : 0;
+            mConfig->display.pwrSaveAtIvOffline = (request->arg("disp_pwr") == "on");
+            mConfig->display.graph_size  = request->arg("disp_graph_size").toInt();
+            mConfig->display.rot         = request->arg("disp_rot").toInt();
+            mConfig->display.type        = request->arg("disp_typ").toInt();
+            mConfig->display.contrast    = (mConfig->display.type  == DISP_TYPE_T0_NONE) ||   // contrast available only according optionsMap in setup.html, otherwise default value
+                                                  (mConfig->display.type  == DISP_TYPE_T10_EPAPER) ? 140 : request->arg("disp_cont").toInt();
+            mConfig->display.screenSaver = ((mConfig->display.type == DISP_TYPE_T1_SSD1306_128X64) // screensaver available only according optionsMap in setup.html, otherwise default value
+                                                || (mConfig->display.type == DISP_TYPE_T2_SH1106_128X64)
+                                                || (mConfig->display.type == DISP_TYPE_T4_SSD1306_128X32)
+                                                || (mConfig->display.type == DISP_TYPE_T5_SSD1306_64X48)
+                                                || (mConfig->display.type == DISP_TYPE_T6_SSD1309_128X64)) ? request->arg("disp_screensaver").toInt() : 0;
+            mConfig->display.graph_ratio = ((mConfig->display.type == DISP_TYPE_T1_SSD1306_128X64) // display graph available only according optionsMap in setup.html, otherwise has to be 0
+                                                || (mConfig->display.type == DISP_TYPE_T2_SH1106_128X64)
+                                                || (mConfig->display.type == DISP_TYPE_T3_PCD8544_84X48)
+                                                || (mConfig->display.type == DISP_TYPE_T6_SSD1309_128X64)) ? request->arg("disp_graph_ratio").toInt() : 0;
 
                                                                                            // available pins according pinMap in setup.html, otherwise default value
-            mConfig->plugin.display.disp_data   = (mConfig->plugin.display.type == DISP_TYPE_T0_NONE) ? DEF_PIN_OFF : request->arg("disp_data").toInt();
-            mConfig->plugin.display.disp_clk    = (mConfig->plugin.display.type == DISP_TYPE_T0_NONE) ? DEF_PIN_OFF : request->arg("disp_clk").toInt();
-            mConfig->plugin.display.disp_cs     = (mConfig->plugin.display.type != DISP_TYPE_T3_PCD8544_84X48)
-                                               && (mConfig->plugin.display.type != DISP_TYPE_T10_EPAPER) ? DEF_PIN_OFF : request->arg("disp_cs").toInt();
-            mConfig->plugin.display.disp_dc     = (mConfig->plugin.display.type != DISP_TYPE_T3_PCD8544_84X48)
-                                               && (mConfig->plugin.display.type != DISP_TYPE_T10_EPAPER) ? DEF_PIN_OFF : request->arg("disp_dc").toInt();
-            mConfig->plugin.display.disp_reset  = (mConfig->plugin.display.type != DISP_TYPE_T10_EPAPER) ? DEF_PIN_OFF : request->arg("disp_rst").toInt();
-            mConfig->plugin.display.disp_busy   = (mConfig->plugin.display.type != DISP_TYPE_T10_EPAPER) ? DEF_PIN_OFF : request->arg("disp_bsy").toInt();
-            mConfig->plugin.display.pirPin      = (mConfig->plugin.display.screenSaver != DISP_TYPE_T2_SH1106_128X64) ? DEF_PIN_OFF : request->arg("pir_pin").toInt(); // pir pin only for motion screensaver
+            mConfig->display.disp_data   = (mConfig->display.type == DISP_TYPE_T0_NONE) ? DEF_PIN_OFF : request->arg("disp_data").toInt();
+            mConfig->display.disp_clk    = (mConfig->display.type == DISP_TYPE_T0_NONE) ? DEF_PIN_OFF : request->arg("disp_clk").toInt();
+            mConfig->display.disp_cs     = (mConfig->display.type != DISP_TYPE_T3_PCD8544_84X48)
+                                               && (mConfig->display.type != DISP_TYPE_T10_EPAPER) ? DEF_PIN_OFF : request->arg("disp_cs").toInt();
+            mConfig->display.disp_dc     = (mConfig->display.type != DISP_TYPE_T3_PCD8544_84X48)
+                                               && (mConfig->display.type != DISP_TYPE_T10_EPAPER) ? DEF_PIN_OFF : request->arg("disp_dc").toInt();
+            mConfig->display.disp_reset  = (mConfig->display.type != DISP_TYPE_T10_EPAPER) ? DEF_PIN_OFF : request->arg("disp_rst").toInt();
+            mConfig->display.disp_busy   = (mConfig->display.type != DISP_TYPE_T10_EPAPER) ? DEF_PIN_OFF : request->arg("disp_bsy").toInt();
+            mConfig->display.pirPin      = (mConfig->display.screenSaver != DISP_TYPE_T2_SH1106_128X64) ? DEF_PIN_OFF : request->arg("pir_pin").toInt(); // pir pin only for motion screensaver
                                                                                                                                               // otherweise default value
 
             mApp->saveSettings((request->arg("reboot") == "on"));
@@ -601,11 +601,11 @@ class Web {
         }
 
         void onLive(AsyncWebServerRequest *request) {
-            getPage(request, PROT_MASK_LIVE, visualization_html, visualization_html_len);
+            getPage(request, SettingSystem::ProtectionMaskLive, visualization_html, visualization_html_len);
         }
 
         void onHistory(AsyncWebServerRequest *request) {
-            getPage(request, PROT_MASK_HISTORY, history_html, history_html_len);
+            getPage(request, SettingSystem::ProtectionMaskHistory, history_html, history_html_len);
         }
 
         void onAbout(AsyncWebServerRequest *request) {
@@ -626,11 +626,11 @@ class Web {
         }
 
         void onSerial(AsyncWebServerRequest *request) {
-            getPage(request, PROT_MASK_SERIAL, serial_html, serial_html_len);
+            getPage(request, SettingSystem::ProtectionMaskSerial, serial_html, serial_html_len);
         }
 
         void onSystem(AsyncWebServerRequest *request) {
-            getPage(request, PROT_MASK_SYSTEM, system_html, system_html_len);
+            getPage(request, SettingSystem::ProtectionMaskSystem, system_html, system_html_len);
         }
 
         AsyncWebServerResponse* beginResponse(AsyncWebServerRequest *request, int code, const String& contentType, const uint8_t * content, size_t len, AwsTemplateProcessor callback=nullptr) {
@@ -926,7 +926,7 @@ class Web {
         IApp *mApp = nullptr;
         HMSYSTEM *mSys = nullptr;
 
-        settings_t *mConfig = nullptr;
+        Settings::Config *mConfig = nullptr;
 
         File mUploadFp;
         bool mUploadFail = false;

@@ -1,0 +1,40 @@
+//-----------------------------------------------------------------------------
+// 2024 Ahoy, https://ahoydtu.de
+// Creative Commons - http://creativecommons.org/licenses/by-nc-sa/4.0/deed
+//-----------------------------------------------------------------------------
+
+#include "SettingEthernet.h"
+
+SettingEthernet::SettingEthernet()
+    : enabled {false}
+    , pinCs {PinDisabled}
+    , pinSclk {PinDisabled}
+    , pinMiso {PinDisabled}
+    , pinMosi {PinDisabled}
+    , pinIrq {PinDisabled}
+    , pinRst {PinDisabled}
+{}
+
+const char* SettingEthernet::getKey() {
+    return this->key;
+}
+
+void SettingEthernet::toJson(JsonObject obj, bool includePassword) {
+    obj[F("en")]   = this->enabled;
+    obj[F("cs")]   = this->pinCs;
+    obj[F("sclk")] = this->pinSclk;
+    obj[F("miso")] = this->pinMiso;
+    obj[F("mosi")] = this->pinMosi;
+    obj[F("irq")]  = this->pinIrq;
+    obj[F("rst")]  = this->pinRst;
+}
+
+void SettingEthernet::fromJson(JsonObject obj) {
+    getVal<bool>(obj, F("en"), &this->enabled);
+    getVal<uint8_t>(obj, F("cs"), &this->pinCs);
+    getVal<uint8_t>(obj, F("sclk"), &this->pinSclk);
+    getVal<uint8_t>(obj, F("miso"), &this->pinMiso);
+    getVal<uint8_t>(obj, F("mosi"), &this->pinMosi);
+    getVal<uint8_t>(obj, F("irq"), &this->pinIrq);
+    getVal<uint8_t>(obj, F("rst"), &this->pinRst);
+}

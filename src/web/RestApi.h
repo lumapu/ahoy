@@ -31,7 +31,7 @@ class RestApi {
             mHeapFrag       = 0;
         }
 
-        void setup(IApp *app, HMSYSTEM *sys, AsyncWebServer *srv, settings_t *config) {
+        void setup(IApp *app, HMSYSTEM *sys, AsyncWebServer *srv, Settings::Config *config) {
             mApp      = app;
             mSrv      = srv;
             mSys      = sys;
@@ -395,8 +395,8 @@ class RestApi {
             obj[F("menu_prot")]   = mApp->isProtected(request->client()->remoteIP().toString().c_str(), "", true);
             obj[F("menu_mask")]   = (uint16_t)(mConfig->sys.protectionMask );
             obj[F("menu_protEn")] = (bool) (mConfig->sys.adminPwd[0] != '\0');
-            obj[F("cst_lnk")]     = String(mConfig->plugin.customLink);
-            obj[F("cst_lnk_txt")] = String(mConfig->plugin.customLinkText);
+            obj[F("cst_lnk")]     = String(mConfig->web.customLink);
+            obj[F("cst_lnk_txt")] = String(mConfig->web.customLinkText);
             obj[F("region")]      = mConfig->sys.region;
             obj[F("timezone")]    = mConfig->sys.timezone;
 
@@ -453,7 +453,7 @@ class RestApi {
         void getHtmlReboot(AsyncWebServerRequest *request, JsonObject obj) {
             getGeneric(request, obj.createNestedObject(F("generic")));
             #if defined(ETHERNET)
-            obj[F("refresh")] = (mConfig->sys.eth.enabled) ? 5 : 20;
+            obj[F("refresh")] = (mConfig->eth.enabled) ? 5 : 20;
             #else
             obj[F("refresh")] = 20;
             #endif
@@ -463,11 +463,11 @@ class RestApi {
 
         void getHtmlSave(AsyncWebServerRequest *request, JsonObject obj) {
             getGeneric(request, obj.createNestedObject(F("generic")));
-            obj[F("pending")] = (bool)mApp->getSavePending();
-            obj[F("success")] = (bool)mApp->getLastSaveSucceed();
-            obj[F("reboot")] = (bool)mApp->getShouldReboot();
+            obj[F("pending")] = (bool) mApp->getSavePending();
+            obj[F("success")] = (bool) true;
+            obj[F("reboot")] = (bool) mApp->getShouldReboot();
             #if defined(ETHERNET)
-            obj[F("reload")] = (mConfig->sys.eth.enabled) ? 5 : 20;
+            obj[F("reload")] = (mConfig->eth.enabled) ? 5 : 20;
             #else
             obj[F("reload")] = 20;
             #endif
@@ -480,11 +480,11 @@ class RestApi {
 
         void getHtmlEraseTrue(AsyncWebServerRequest *request, JsonObject obj) {
             getGeneric(request, obj.createNestedObject(F("generic")));
-            mApp->eraseSettings(false);
+            mApp->eraseSettings();
             mApp->setRebootFlag();
             obj[F("html")] = F("Erase settings: success");
             #if defined(ETHERNET) && defined(CONFIG_IDF_TARGET_ESP32S3)
-            obj[F("reload")] = (mConfig->sys.eth.enabled) ? 5 : 20;
+            obj[F("reload")] = (mConfig->eth.enabled) ? 5 : 20;
             #else
             obj[F("reload")] = 20;
             #endif
@@ -499,11 +499,11 @@ class RestApi {
 
         void getHtmlFactoryTrue(AsyncWebServerRequest *request, JsonObject obj) {
             getGeneric(request, obj.createNestedObject(F("generic")));
-            mApp->eraseSettings(true);
+            mApp->eraseSettings();
             mApp->setRebootFlag();
             obj[F("html")] = F("Factory reset: success");
             #if defined(ETHERNET)
-            obj[F("reload")] = (mConfig->sys.eth.enabled) ? 5 : 20;
+            obj[F("reload")] = (mConfig->eth.enabled) ? 5 : 20;
             #else
             obj[F("reload")] = 20;
             #endif
@@ -575,15 +575,15 @@ class RestApi {
                     obj2[F("ch_max_pwr")][j]   = iv->config->chMaxPwr[j];
                 }
             }
-            obj[F("interval")]          = String(mConfig->inst.sendInterval);
+            obj[F("interval")]          = String(mConfig->dtu.sendInterval);
             obj[F("max_num_inverters")] = MAX_NUM_INVERTERS;
-            obj[F("rstMid")]            = (bool)mConfig->inst.rstValsAtMidNight;
-            obj[F("rstNotAvail")]       = (bool)mConfig->inst.rstValsNotAvail;
-            obj[F("rstComStop")]        = (bool)mConfig->inst.rstValsCommStop;
-            obj[F("rstComStart")]       = (bool)mConfig->inst.rstValsCommStart;
-            obj[F("strtWthtTm")]        = (bool)mConfig->inst.startWithoutTime;
-            obj[F("rdGrid")]            = (bool)mConfig->inst.readGrid;
-            obj[F("rstMaxMid")]         = (bool)mConfig->inst.rstIncludeMaxVals;
+            obj[F("rstMid")]            = (bool)mConfig->dtu.rstValsAtMidNight;
+            obj[F("rstNotAvail")]       = (bool)mConfig->dtu.rstValsNotAvail;
+            obj[F("rstComStop")]        = (bool)mConfig->dtu.rstValsCommStop;
+            obj[F("rstComStart")]       = (bool)mConfig->dtu.rstValsCommStart;
+            obj[F("strtWthtTm")]        = (bool)mConfig->dtu.startWithoutTime;
+            obj[F("rdGrid")]            = (bool)mConfig->dtu.readGrid;
+            obj[F("rstMaxMid")]         = (bool)mConfig->dtu.rstIncludeMaxVals;
         }
 
         void getInverter(JsonObject obj, uint8_t id) {
@@ -756,7 +756,7 @@ class RestApi {
             obj[F("led0")] = mConfig->led.led[0];
             obj[F("led1")] = mConfig->led.led[1];
             obj[F("led2")] = mConfig->led.led[2];
-            obj[F("led_high_active")] = mConfig->led.high_active;
+            obj[F("led_high_active")] = mConfig->led.highActive;
             obj[F("led_lum")]         = mConfig->led.luminance;
         }
 
@@ -785,13 +785,13 @@ class RestApi {
 
         #if defined(ETHERNET)
         void getEthernet(JsonObject obj) {
-            obj[F("en")]           = mConfig->sys.eth.enabled;
-            obj[F("cs")]           = mConfig->sys.eth.pinCs;
-            obj[F("sclk")]         = mConfig->sys.eth.pinSclk;
-            obj[F("miso")]         = mConfig->sys.eth.pinMiso;
-            obj[F("mosi")]         = mConfig->sys.eth.pinMosi;
-            obj[F("irq")]          = mConfig->sys.eth.pinIrq;
-            obj[F("reset")]        = mConfig->sys.eth.pinRst;
+            obj[F("en")]           = mConfig->eth.enabled;
+            obj[F("cs")]           = mConfig->eth.pinCs;
+            obj[F("sclk")]         = mConfig->eth.pinSclk;
+            obj[F("miso")]         = mConfig->eth.pinMiso;
+            obj[F("mosi")]         = mConfig->eth.pinMosi;
+            obj[F("irq")]          = mConfig->eth.pinIrq;
+            obj[F("reset")]        = mConfig->eth.pinRst;
         }
         #endif
 
@@ -807,9 +807,9 @@ class RestApi {
                 obj[F("wifi_channel")] = WiFi.channel();
             #endif
 
-            obj[F("ap_pwd")] = mConfig->sys.apPwd;
-            obj[F("ssid")]   = mConfig->sys.stationSsid;
-            obj[F("hidd")]   = mConfig->sys.isHidden;
+            obj[F("ap_pwd")] = mConfig->wifi.apPwd;
+            obj[F("ssid")]   = mConfig->wifi.stationSsid;
+            obj[F("hidd")]   = mConfig->wifi.isHidden;
             obj[F("mac")]    = mApp->getMac();
             obj[F("ip")]     = mApp->getIp();
         }
@@ -915,28 +915,28 @@ class RestApi {
 
         void getStaticIp(JsonObject obj) {
             char buf[16];
-            ah::ip2Char(mConfig->sys.ip.ip, buf);      obj[F("ip")]      = String(buf);
-            ah::ip2Char(mConfig->sys.ip.mask, buf);    obj[F("mask")]    = String(buf);
-            ah::ip2Char(mConfig->sys.ip.dns1, buf);    obj[F("dns1")]    = String(buf);
-            ah::ip2Char(mConfig->sys.ip.dns2, buf);    obj[F("dns2")]    = String(buf);
-            ah::ip2Char(mConfig->sys.ip.gateway, buf); obj[F("gateway")] = String(buf);
+            ah::ip2Char(mConfig->ip.ip, buf);      obj[F("ip")]      = String(buf);
+            ah::ip2Char(mConfig->ip.mask, buf);    obj[F("mask")]    = String(buf);
+            ah::ip2Char(mConfig->ip.dns1, buf);    obj[F("dns1")]    = String(buf);
+            ah::ip2Char(mConfig->ip.dns2, buf);    obj[F("dns2")]    = String(buf);
+            ah::ip2Char(mConfig->ip.gateway, buf); obj[F("gateway")] = String(buf);
         }
 
         void getDisplay(JsonObject obj) {
-            obj[F("disp_typ")]          = (uint8_t)mConfig->plugin.display.type;
-            obj[F("disp_pwr")]          = (bool)mConfig->plugin.display.pwrSaveAtIvOffline;
-            obj[F("disp_screensaver")]  = (uint8_t)mConfig->plugin.display.screenSaver;
-            obj[F("disp_rot")]          = (uint8_t)mConfig->plugin.display.rot;
-            obj[F("disp_cont")]         = (uint8_t)mConfig->plugin.display.contrast;
-            obj[F("disp_graph_ratio")]  = (uint8_t)mConfig->plugin.display.graph_ratio;
-            obj[F("disp_graph_size")]   = (uint8_t)mConfig->plugin.display.graph_size;
-            obj[F("disp_clk")]          = mConfig->plugin.display.disp_clk;
-            obj[F("disp_data")]         = mConfig->plugin.display.disp_data;
-            obj[F("disp_cs")]           = mConfig->plugin.display.disp_cs;
-            obj[F("disp_dc")]           = mConfig->plugin.display.disp_dc;
-            obj[F("disp_rst")]          = mConfig->plugin.display.disp_reset;
-            obj[F("disp_bsy")]          = mConfig->plugin.display.disp_busy;
-            obj[F("pir_pin")]           = mConfig->plugin.display.pirPin;
+            obj[F("disp_typ")]          = (uint8_t)mConfig->display.type;
+            obj[F("disp_pwr")]          = (bool)mConfig->display.pwrSaveAtIvOffline;
+            obj[F("disp_screensaver")]  = (uint8_t)mConfig->display.screenSaver;
+            obj[F("disp_rot")]          = (uint8_t)mConfig->display.rot;
+            obj[F("disp_cont")]         = (uint8_t)mConfig->display.contrast;
+            obj[F("disp_graph_ratio")]  = (uint8_t)mConfig->display.graph_ratio;
+            obj[F("disp_graph_size")]   = (uint8_t)mConfig->display.graph_size;
+            obj[F("disp_clk")]          = mConfig->display.disp_clk;
+            obj[F("disp_data")]         = mConfig->display.disp_data;
+            obj[F("disp_cs")]           = mConfig->display.disp_cs;
+            obj[F("disp_dc")]           = mConfig->display.disp_dc;
+            obj[F("disp_rst")]          = mConfig->display.disp_reset;
+            obj[F("disp_bsy")]          = mConfig->display.disp_busy;
+            obj[F("pir_pin")]           = mConfig->display.pirPin;
         }
 
         void getMqttInfo(JsonObject obj) {
@@ -1019,7 +1019,7 @@ class RestApi {
 
         void getLive(AsyncWebServerRequest *request, JsonObject obj) {
             getGeneric(request, obj.createNestedObject(F("generic")));
-            obj[F("refresh")] = mConfig->inst.sendInterval;
+            obj[F("refresh")] = mConfig->dtu.sendInterval;
             obj[F("max_total_pwr")] = ah::round3(mApp->getTotalMaxPower());
 
             for (uint8_t fld = 0; fld < sizeof(acList); fld++) {
@@ -1162,20 +1162,20 @@ class RestApi {
             else if(F("discovery_cfg") == jsonIn[F("cmd")])
                 mApp->setMqttDiscoveryFlag(); // for homeassistant
             else if(F("save_wifi") == jsonIn[F("cmd")]) {
-                snprintf(mConfig->sys.stationSsid, SSID_LEN, "%s", jsonIn[F("ssid")].as<const char*>());
-                snprintf(mConfig->sys.stationPwd, PWD_LEN, "%s", jsonIn[F("pwd")].as<const char*>());
+                snprintf(mConfig->wifi.stationSsid, SettingWifi::MaxSsidLength, "%s", jsonIn[F("ssid")].as<const char*>());
+                snprintf(mConfig->wifi.stationPwd, SettingWifi::MaxPasswordLength, "%s", jsonIn[F("pwd")].as<const char*>());
                 mApp->saveSettings(false); // without reboot
                 mApp->setupStation();
             }
             #if defined(ETHERNET)
             else if(F("save_eth") == jsonIn[F("cmd")]) {
-                mConfig->sys.eth.enabled = jsonIn[F("en")].as<bool>();
-                mConfig->sys.eth.pinCs = jsonIn[F("cs")].as<uint8_t>();
-                mConfig->sys.eth.pinSclk = jsonIn[F("sclk")].as<uint8_t>();
-                mConfig->sys.eth.pinMiso = jsonIn[F("miso")].as<uint8_t>();
-                mConfig->sys.eth.pinMosi = jsonIn[F("mosi")].as<uint8_t>();
-                mConfig->sys.eth.pinIrq = jsonIn[F("irq")].as<uint8_t>();
-                mConfig->sys.eth.pinRst = jsonIn[F("reset")].as<uint8_t>();
+                mConfig->eth.enabled = jsonIn[F("en")].as<bool>();
+                mConfig->eth.pinCs = jsonIn[F("cs")].as<uint8_t>();
+                mConfig->eth.pinSclk = jsonIn[F("sclk")].as<uint8_t>();
+                mConfig->eth.pinMiso = jsonIn[F("miso")].as<uint8_t>();
+                mConfig->eth.pinMosi = jsonIn[F("mosi")].as<uint8_t>();
+                mConfig->eth.pinIrq = jsonIn[F("irq")].as<uint8_t>();
+                mConfig->eth.pinRst = jsonIn[F("reset")].as<uint8_t>();
                 mApp->saveSettings(true);
             }
             #endif
@@ -1249,7 +1249,7 @@ class RestApi {
         CmtRadio<> *mRadioCmt = nullptr;
         #endif
         AsyncWebServer *mSrv = nullptr;
-        settings_t *mConfig = nullptr;
+        Settings::Config *mConfig = nullptr;
 
         uint32_t mTimezoneOffset = 0;
         uint32_t mHeapFree = 0, mHeapFreeBlk = 0;

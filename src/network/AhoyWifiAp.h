@@ -15,7 +15,7 @@ class AhoyWifiAp {
     public:
         AhoyWifiAp() : mIp(192, 168, 4, 1) {}
 
-        void setup(cfgSys_t *cfg) {
+        void setup(SettingWifi *cfg) {
             mCfg = cfg;
         }
 
@@ -66,7 +66,7 @@ class AhoyWifiAp {
         }
 
     private:
-        cfgSys_t *mCfg = nullptr;
+        SettingWifi *mCfg = nullptr;
         DNSServer mDns;
         IPAddress mIp;
         bool mEnabled = false;

@@ -30,10 +30,10 @@ class AhoyEthernet : public AhoyWifi {
             mAp.enable();
             AhoyWifi::begin();
 
-            if(!mConfig->sys.eth.enabled)
+            if(!mConfig->eth.enabled)
                 return;
 
-            mEthSpi.begin(mConfig->sys.eth.pinMiso, mConfig->sys.eth.pinMosi, mConfig->sys.eth.pinSclk, mConfig->sys.eth.pinCs, mConfig->sys.eth.pinIrq, mConfig->sys.eth.pinRst);
+            mEthSpi.begin(mConfig->eth.pinMiso, mConfig->eth.pinMosi, mConfig->eth.pinSclk, mConfig->eth.pinCs, mConfig->eth.pinIrq, mConfig->eth.pinRst);
             ETH.setHostname(mConfig->sys.deviceName);
         }
 

@@ -1,0 +1,34 @@
+//-----------------------------------------------------------------------------
+// 2024 Ahoy, https://ahoydtu.de
+// Creative Commons - http://creativecommons.org/licenses/by-nc-sa/4.0/deed
+//-----------------------------------------------------------------------------
+
+#include "SettingWifi.h"
+
+SettingWifi::SettingWifi()
+    : isHidden {false}
+{
+    memset(this->stationSsid, 0, MaxSsidLength);
+    memset(this->stationPwd, 0, MaxPasswordLength);
+    memset(this->apPwd, 0, MaxPasswordLength);
+}
+
+const char* SettingWifi::getKey() {
+    return this->key;
+}
+
+void SettingWifi::toJson(JsonObject obj, bool includePassword) {
+    obj[F("ssid")] = this->stationSsid;
+    if(includePassword) {
+        obj[F("pwd")]  = this->stationPwd;
+        obj[F("ap_pwd")] = this->apPwd;
+    }
+    obj[F("hidden")] = this->isHidden;
+}
+
+void SettingWifi::fromJson(JsonObject obj) {
+    getChar(obj, F("ssid"), this->stationSsid, MaxSsidLength);
+    getChar(obj, F("pwd"), this->stationPwd, MaxPasswordLength);
+    getVal<bool>(obj, F("hidden"), &this->isHidden);
+    getChar(obj, F("ap_pwd"), this->apPwd, MaxPasswordLength);
+}

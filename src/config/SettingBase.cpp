@@ -1,0 +1,49 @@
+//-----------------------------------------------------------------------------
+// 2024 Ahoy, https://ahoydtu.de
+// Creative Commons - http://creativecommons.org/licenses/by-nc-sa/4.0/deed
+//-----------------------------------------------------------------------------
+
+#if defined(ESP32)
+#include <WiFi.h>
+#else
+#include <ESP8266WiFi.h> // get MAC address
+#endif
+#include "SettingBase.h"
+#include "config.h"
+
+
+SettingBase::SettingBase() {}
+
+void SettingBase::setDefaultDeviceName(char ptr[], const uint8_t maxLen) {
+    uint8_t mac[6];
+    WiFi.macAddress(mac);
+    snprintf(ptr, maxLen, "%s-%02X%02X%02X", DEF_DEVICE_NAME, mac[3], mac[4], mac[5]);
+}
+
+void SettingBase::ip2Arr(uint8_t ip[], const char *ipStr) {
+    uint8_t p = 1;
+    memset(ip, 0, 4);
+    for(uint8_t i = 0; i < 16; i++) {
+        if(ipStr[i] == 0)
+            return;
+        if(0 == i)
+            ip[0] = atoi(ipStr);
+        else if(ipStr[i] == '.')
+            ip[p++] = atoi(&ipStr[i+1]);
+    }
+}
+
+void SettingBase::ip2Char(uint8_t ip[], char *str) {
+    if(0 == ip[0])
+        str[0] = '\0';
+    else
+        snprintf(str, 16, "%d.%d.%d.%d", ip[0], ip[1], ip[2], ip[3]);
+}
+
+double SettingBase::round1(double value) {
+    return (int)(value * 10 + 0.5) / 10.0;
+}
+
+double SettingBase::round3(double value) {
+    return (int)(value * 1000 + 0.5) / 1000.0;
+}
