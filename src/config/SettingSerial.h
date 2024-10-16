@@ -6,9 +6,10 @@
 #ifndef __SETTING_SERIAL_H__
 #define __SETTING_SERIAL_H__
 
+#pragma once
+
 #include "SettingBase.h"
 
-#pragma once
 
 class SettingSerial : public SettingBase {
     private: /*types*/

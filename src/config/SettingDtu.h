@@ -6,10 +6,10 @@
 #ifndef __SETTING_DTU_H__
 #define __SETTING_DTU_H__
 
+#pragma once
+
 #include "SettingBase.h"
 #include "SettingInverter.h"
-
-#pragma once
 
 class SettingDtu : public SettingBase {
     private: /*types*/

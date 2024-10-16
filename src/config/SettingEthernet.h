@@ -6,9 +6,9 @@
 #ifndef __SETTING_ETHERNET_H__
 #define __SETTING_ETHERNET_H__
 
-#include "SettingBase.h"
-
 #pragma once
+
+#include "SettingBase.h"
 
 class SettingEthernet : public SettingBase {
     private: /*types*/

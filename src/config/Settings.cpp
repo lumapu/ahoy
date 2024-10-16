@@ -7,10 +7,9 @@
 
 Settings::Settings() {
     this->cfg.valid = false;
-    std::fill(reinterpret_cast<char*>(&this->cfg), reinterpret_cast<char*>(&this->cfg) + sizeof(this->cfg), 0);
-    settings.reserve(14);
+    //settings.reserve(14);
 
-    settings.push_back(std::make_shared<SettingSystem>(this->cfg.sys));
+    /*settings.push_back(std::make_shared<SettingSystem>(this->cfg.sys));
     settings.push_back(std::make_shared<SettingWifi>(this->cfg.wifi));
     #if defined(ETHERNET)
     settings.push_back(std::make_shared<SettingEthernet>(this->cfg.eth));
@@ -22,12 +21,12 @@ Settings::Settings() {
     #if defined(ESP32)
     settings.push_back(std::make_shared<SettingCmt>(this->cfg.cmt));
     #endif
-    settings.push_back(std::make_shared<SettingSun>(this->cfg.sun));
-    settings.push_back(std::make_shared<SettingSerial>(this->cfg.serial));
-    settings.push_back(std::make_shared<SettingLed>(this->cfg.led));
-    settings.push_back(std::make_shared<SettingDtu>(this->cfg.dtu));
-    settings.push_back(std::make_shared<SettingDisplay>(this->cfg.display));
-    settings.push_back(std::make_shared<SettingWeb>(this->cfg.web));
+    settings.push_back(std::make_shared<SettingSun>(this->cfg.sun));*/
+    //settings.push_back(std::make_shared<SettingSerial>(this->cfg.serial));
+    //settings.push_back(std::make_shared<SettingLed>(this->cfg.led));
+    //settings.push_back(std::make_shared<SettingDtu>(this->cfg.dtu));
+    //settings.push_back(std::make_shared<SettingDisplay>(this->cfg.display));
+    //settings.push_back(std::make_shared<SettingWeb>(this->cfg.web));
 }
 
 void Settings::setup(Config *&c) {
@@ -44,6 +43,8 @@ void Settings::setup(Config *&c) {
         #define LITTLFS_TRUE true
         #define LITTLFS_FALSE false
     #endif
+
+    DPRINTLN(DBG_INFO, "init LittleFs");
 
     if(!LittleFS.begin(LITTLFS_FALSE)) {
         DPRINTLN(DBG_INFO, F(".. format .."));

@@ -6,9 +6,10 @@
 #ifndef __SETTING_WEB_H__
 #define __SETTING_WEB_H__
 
+#pragma once
+
 #include "SettingBase.h"
 
-#pragma once
 
 class SettingWeb : public SettingBase {
     private: /*types*/

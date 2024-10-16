@@ -6,9 +6,9 @@
 #ifndef __SETTING_CMT_H__
 #define __SETTING_CMT_H__
 
-#include "SettingBase.h"
-
 #pragma once
+
+#include "SettingBase.h"
 
 class SettingCmt : public SettingBase {
     private: /*types*/

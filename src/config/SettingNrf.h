@@ -6,10 +6,9 @@
 #ifndef __SETTING_NRF_H__
 #define __SETTING_NRF_H__
 
-#include "SettingBase.h"
-
 #pragma once
 
+#include "SettingBase.h"
 class SettingNrf : public SettingBase {
     private: /*types*/
         constexpr static uint8_t PinDisabled = 255;

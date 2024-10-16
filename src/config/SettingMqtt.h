@@ -6,9 +6,9 @@
 #ifndef __SETTING_MQTT_H__
 #define __SETTING_MQTT_H__
 
-#include "SettingBase.h"
-
 #pragma once
+
+#include "SettingBase.h"
 
 class SettingMqtt : public SettingBase {
     public: /*types*/

@@ -6,9 +6,9 @@
 #ifndef __SETTING_DISPLAY_H__
 #define __SETTING_DISPLAY_H__
 
-#include "SettingBase.h"
-
 #pragma once
+
+#include "SettingBase.h"
 
 class SettingDisplay : public SettingBase {
     private: /*types*/

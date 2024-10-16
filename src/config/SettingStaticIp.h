@@ -1,9 +1,10 @@
 #ifndef __SETTING_STATIC_IP_H__
 #define __SETTING_STATIC_IP_H__
 
+#pragma once
+
 #include "SettingBase.h"
 
-#pragma once
 
 struct StaticIp {
     uint8_t ip[4];

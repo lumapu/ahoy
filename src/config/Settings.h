@@ -87,8 +87,10 @@ class Settings {
     private:
         //void getConfigVersion(JsonObject obj);
 
-    private:
+    public:
         Config cfg;
+
+    private:
         std::vector<std::shared_ptr<SettingBase>> settings;
 };
 

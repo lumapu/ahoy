@@ -6,10 +6,10 @@
 #ifndef __SETTING_INVERTER_H__
 #define __SETTING_INVERTER_H__
 
+#pragma once
+
 #include "SettingBase.h"
 #include "../defines.h" // serial_u
-
-#pragma once
 
 class SettingInverter : public SettingBase {
     private: /*types*/

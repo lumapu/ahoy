@@ -1,5 +1,8 @@
 #include "dbg.h"
 
+#define SERIAL_DEBUG_ENABLE
+//#define FORCE_FLUSH
+
 DBG_CB mCb = NULL;
 bool mDebugEn = true;
 char mLevel = '0';
