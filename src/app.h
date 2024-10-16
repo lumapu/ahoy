@@ -195,6 +195,14 @@ class app : public IApp, public ah::Scheduler {
             return mNetwork->isConnected();
         }
 
+        void getConfiguration(JsonObject obj) {
+            mSettings.toJson(obj);
+        }
+
+        bool setConfiguration(JsonObject obj) {
+            return mSettings.fromJson(obj);
+        }
+
         void setRebootFlag() override {
             once(std::bind(&app::tickReboot, this), 3, "rboot");
         }

@@ -11,7 +11,7 @@
 #include <Arduino.h>
 #include <ArduinoJson.h>
 #include <algorithm>
-#include <vector>
+#include <array>
 #include <memory> // std::shared_ptr
 #include <LittleFS.h>
 
@@ -90,8 +90,22 @@ class Settings {
     public:
         Config cfg;
 
+
     private:
-        std::vector<std::shared_ptr<SettingBase>> settings;
+        #if defined(ESP32)
+        constexpr static bool IsESP32 = true;
+        #else
+        constexpr static bool IsESP32 = false;
+        #endif
+
+        #if defined(ETHERNET)
+        constexpr static bool HasEthernet = true;
+        #else
+        constexpr static bool HasEthernet = false;
+        #endif
+
+    private:
+        std::array<SettingBase*, 12 + IsESP32 + HasEthernet> settings;
 };
 
 #endif /*__SETTINGS_H__*/

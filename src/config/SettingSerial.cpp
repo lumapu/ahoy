@@ -14,7 +14,8 @@ SettingSerial::SettingSerial()
 {}
 
 const char* SettingSerial::getKey() {
-    return this->key;
+    constexpr static const char* const key = "serial";
+    return key;
 }
 
 void SettingSerial::toJson(JsonObject obj, bool includePassword) {

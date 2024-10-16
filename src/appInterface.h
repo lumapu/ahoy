@@ -35,6 +35,9 @@ class IApp {
         virtual bool isApActive(void) = 0;
         virtual bool isNetworkConnected() = 0;
 
+        virtual void getConfiguration(JsonObject obj) = 0;
+        virtual bool setConfiguration(JsonObject obj) = 0;
+
         virtual uint32_t getUptime() = 0;
         virtual uint32_t getTimestamp() = 0;
         virtual uint64_t getTimestampMs() = 0;

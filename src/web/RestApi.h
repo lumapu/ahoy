@@ -1153,7 +1153,11 @@ class RestApi {
             if(isProtected(jsonIn, jsonOut, clientIP))
                 return false;
 
-            if(F("set_time") == jsonIn[F("cmd")])
+            if(jsonIn[F("cmd")] == F("get_config"))
+                mApp->getConfiguration(jsonOut);
+            else if(jsonIn[F("cmd")] == F("set_config"))
+                mApp->setConfiguration(jsonIn);
+            else if(F("set_time") == jsonIn[F("cmd")])
                 mApp->setTimestamp(jsonIn[F("val")]);
             else if(F("sync_ntp") == jsonIn[F("cmd")])
                 mApp->setTimestamp(0); // 0: update ntp flag

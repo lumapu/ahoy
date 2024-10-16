@@ -5,28 +5,29 @@
 
 #include "settings.h"
 
-Settings::Settings() {
+Settings::Settings()
+    : settings {
+        &this->cfg.sys,
+        &this->cfg.wifi,
+        #if defined(ETHERNET)
+            &this->cfg.eth,
+        #endif
+        &this->cfg.ip,
+        &this->cfg.ntp,
+        &this->cfg.mqtt,
+        &this->cfg.nrf,
+        #if defined(ESP32)
+            &this->cfg.cmt,
+        #endif
+        &this->cfg.sun,
+        &this->cfg.serial,
+        &this->cfg.led,
+        &this->cfg.dtu,
+        &this->cfg.display,
+        &this->cfg.web
+    }
+{
     this->cfg.valid = false;
-    //settings.reserve(14);
-
-    /*settings.push_back(std::make_shared<SettingSystem>(this->cfg.sys));
-    settings.push_back(std::make_shared<SettingWifi>(this->cfg.wifi));
-    #if defined(ETHERNET)
-    settings.push_back(std::make_shared<SettingEthernet>(this->cfg.eth));
-    #endif
-    settings.push_back(std::make_shared<SettingStaticIp>(this->cfg.ip));
-    settings.push_back(std::make_shared<SettingNtp>(this->cfg.ntp));
-    settings.push_back(std::make_shared<SettingMqtt>(this->cfg.mqtt));
-    settings.push_back(std::make_shared<SettingNrf>(this->cfg.nrf));
-    #if defined(ESP32)
-    settings.push_back(std::make_shared<SettingCmt>(this->cfg.cmt));
-    #endif
-    settings.push_back(std::make_shared<SettingSun>(this->cfg.sun));*/
-    //settings.push_back(std::make_shared<SettingSerial>(this->cfg.serial));
-    //settings.push_back(std::make_shared<SettingLed>(this->cfg.led));
-    //settings.push_back(std::make_shared<SettingDtu>(this->cfg.dtu));
-    //settings.push_back(std::make_shared<SettingDisplay>(this->cfg.display));
-    //settings.push_back(std::make_shared<SettingWeb>(this->cfg.web));
 }
 
 void Settings::setup(Config *&c) {

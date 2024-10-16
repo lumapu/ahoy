@@ -32,7 +32,7 @@ class SettingSerial : public SettingBase {
         bool log2mqtt;
 
     private:
-        constexpr static const char* const key = "serial";
+
 };
 
 #endif /*__SETTING_SERIAL_H__*/
