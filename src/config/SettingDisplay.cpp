@@ -25,7 +25,8 @@ SettingDisplay::SettingDisplay()
 {}
 
 const char* SettingDisplay::getKey() {
-    return this->key;
+    constexpr static const char* const key = "disp";
+    return key;
 }
 
 void SettingDisplay::toJson(JsonObject obj, bool includePassword) {

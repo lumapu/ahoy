@@ -13,7 +13,8 @@ SettingSun::SettingSun()
 {}
 
 const char* SettingSun::getKey() {
-    return this->key;
+    constexpr static const char* const key = "sun";
+    return key;
 }
 
 void SettingSun::toJson(JsonObject obj, bool includePassword) {

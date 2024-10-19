@@ -29,9 +29,6 @@ class SettingNrf : public SettingBase {
         uint8_t pinMiso;
         uint8_t pinMosi;
         uint8_t pinIrq;
-
-    private:
-        constexpr static const char* const key = "nrf";
 };
 
 #endif /*__SETTING_NRF_H__*/

@@ -39,9 +39,6 @@ class SettingDisplay : public SettingBase {
         uint8_t disp_busy;
         uint8_t disp_dc;
         uint8_t pirPin;
-
-    private:
-        constexpr static const char* const key = "disp";
 };
 
 #endif /*__SETTING_DISPLAY_H__*/

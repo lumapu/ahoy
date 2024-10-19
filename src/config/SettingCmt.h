@@ -29,9 +29,6 @@ class SettingCmt : public SettingBase {
         uint8_t pinCsb;
         uint8_t pinFcsb;
         uint8_t pinIrq;
-
-    private:
-        constexpr static const char* const key = "cmt";
 };
 
 #endif /*__SETTING_CMT_H__*/

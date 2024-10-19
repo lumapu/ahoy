@@ -16,7 +16,8 @@ SettingEthernet::SettingEthernet()
 {}
 
 const char* SettingEthernet::getKey() {
-    return this->key;
+    constexpr static const char* const key = "eth";
+    return key;
 }
 
 void SettingEthernet::toJson(JsonObject obj, bool includePassword) {

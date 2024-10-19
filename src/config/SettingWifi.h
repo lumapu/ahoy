@@ -28,9 +28,6 @@ class SettingWifi : public SettingBase {
         char stationPwd[MaxPasswordLength];
         bool isHidden;
         char apPwd[MaxPasswordLength];
-
-    private:
-        constexpr static const char* const key = "wifi";
 };
 
 #endif /*__SETTING_WIFI_H__*/

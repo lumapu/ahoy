@@ -15,7 +15,8 @@ SettingCmt::SettingCmt()
 {}
 
 const char* SettingCmt::getKey() {
-    return this->key;
+    constexpr static const char* const key = "cmt";
+    return key;
 }
 
 void SettingCmt::toJson(JsonObject obj, bool includePassword) {

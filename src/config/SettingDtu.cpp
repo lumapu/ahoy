@@ -17,7 +17,8 @@ SettingDtu::SettingDtu()
 {}
 
 const char* SettingDtu::getKey() {
-    return this->key;
+    constexpr static const char* const key = "dtu";
+    return key;
 }
 
 void SettingDtu::toJson(JsonObject obj, bool includePassword) {

@@ -221,7 +221,7 @@ input[type="button"], input[type="submit"] {
 }
 
 
-input[type="text"], input[type="password"], input[type="number"], input[type="file"] {
+input[type="text"], input[type="password"], input[type="number"], input[type="file"], select {
     width: 100%;
     box-sizing: border-box;
     border: 1px solid #ccc;
@@ -282,7 +282,6 @@ label.checkbox span {
     height: 20px;
     width: 20px;
     background-color: #eee;
-    margin-left: 0.5rem;
 }
 
 label.checkbox:hover input ~ span {
@@ -357,7 +356,7 @@ label.checkbox span:after {
     border-radius: 50%;
 }
 
-.indicator input {
+.indicator input, .indicator select {
     width: calc(100% - 18px);
 }
 

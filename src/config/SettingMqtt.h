@@ -36,9 +36,6 @@ class SettingMqtt : public SettingBase {
         bool json;
         uint16_t interval;
         bool enableRetain;
-
-    private:
-        constexpr static const char* const key = "mqtt";
 };
 
 #endif /*__SETTING_MQTT_H__*/

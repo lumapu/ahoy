@@ -28,9 +28,6 @@ class SettingSun : public SettingBase {
         float lon;
         int16_t offsetSecMorning;
         int16_t offsetSecEvening;
-
-    private:
-        constexpr static const char* const key = "sun";
 };
 
 #endif /*__SETTING_SUN_H__*/

@@ -105,7 +105,6 @@ class RestApi {
             else if(path == "reboot")         getReboot(request, root);
             else if(path == "inverter/list")  getInverterList(root);
             else if(path == "index")          getIndex(request, root);
-            else if(path == "setup")          getSetup(request, root);
             else if(path == "setup/networks") getNetworks(root);
             else if(path == "setup/getip")    getIp(root);
             else if(path == "live")           getLive(request,root);
@@ -251,7 +250,7 @@ class RestApi {
 
             DynamicJsonDocument json(1000);
 
-            AsyncJsonResponse* response = new AsyncJsonResponse(false, 200);
+            AsyncJsonResponse* response = new AsyncJsonResponse(false, 2000);
             JsonObject root = response->getRoot();
             DeserializationError err = deserializeJson(json, reinterpret_cast<const char*>(mTmpBuf), mTmpSize);
             if(!json.is<JsonObject>())
@@ -721,58 +720,7 @@ class RestApi {
             obj[F("boot_ver")]   = iv->getChannelFieldValueInt(CH0, FLD_BOOTLOADER_VER, rec);
         }
 
-        void getMqtt(JsonObject obj) {
-            obj[F("broker")]     = String(mConfig->mqtt.broker);
-            obj[F("clientId")]   = String(mConfig->mqtt.clientId);
-            obj[F("port")]       = String(mConfig->mqtt.port);
-            obj[F("user")]       = String(mConfig->mqtt.user);
-            obj[F("pwd")]        = (strlen(mConfig->mqtt.pwd) > 0) ? F("{PWD}") : String("");
-            obj[F("topic")]      = String(mConfig->mqtt.topic);
-            obj[F("json")]       = (bool) mConfig->mqtt.json;
-            obj[F("interval")]   = String(mConfig->mqtt.interval);
-            obj[F("retain")]     = (bool)mConfig->mqtt.enableRetain;
-        }
-
-        void getNtp(JsonObject obj) {
-            obj[F("addr")] = String(mConfig->ntp.addr);
-            obj[F("port")] = String(mConfig->ntp.port);
-            obj[F("interval")] = String(mConfig->ntp.interval);
-        }
-
-        void getSun(JsonObject obj) {
-            obj[F("lat")] = mConfig->sun.lat ? String(mConfig->sun.lat, 5) : "";
-            obj[F("lon")] = mConfig->sun.lat ? String(mConfig->sun.lon, 5) : "";
-            obj[F("offsSr")] = mConfig->sun.offsetSecMorning;
-            obj[F("offsSs")] = mConfig->sun.offsetSecEvening;
-        }
-
-        void getPinout(JsonObject obj) {
-            obj[F("cs")]  = mConfig->nrf.pinCs;
-            obj[F("ce")]  = mConfig->nrf.pinCe;
-            obj[F("irq")] = mConfig->nrf.pinIrq;
-            obj[F("sclk")] = mConfig->nrf.pinSclk;
-            obj[F("mosi")] = mConfig->nrf.pinMosi;
-            obj[F("miso")] = mConfig->nrf.pinMiso;
-            obj[F("led0")] = mConfig->led.led[0];
-            obj[F("led1")] = mConfig->led.led[1];
-            obj[F("led2")] = mConfig->led.led[2];
-            obj[F("led_high_active")] = mConfig->led.highActive;
-            obj[F("led_lum")]         = mConfig->led.luminance;
-        }
-
         #if defined(ESP32)
-        void getRadioCmt(JsonObject obj) {
-            obj[F("sclk")]  = mConfig->cmt.pinSclk;
-            obj[F("sdio")]  = mConfig->cmt.pinSdio;
-            obj[F("csb")]   = mConfig->cmt.pinCsb;
-            obj[F("fcsb")]  = mConfig->cmt.pinFcsb;
-            obj[F("gpio3")] = mConfig->cmt.pinIrq;
-            obj[F("en")]    = (bool) mConfig->cmt.enabled;
-            std::pair<uint16_t, uint16_t> range = mRadioCmt->getFreqRangeMhz();
-            obj[F("freq_min")] = range.first;
-            obj[F("freq_max")] = range.second;
-        }
-
         void getRadioCmtInfo(JsonObject obj) {
             obj[F("en")] = (bool) mConfig->cmt.enabled;
             if(mConfig->cmt.enabled) {
@@ -780,18 +728,6 @@ class RestApi {
                 obj[F("sn")]          = String(mRadioCmt->getDTUSn(), HEX);
                 obj[F("irqOk")]       = mRadioCmt->mIrqOk;
             }
-        }
-        #endif
-
-        #if defined(ETHERNET)
-        void getEthernet(JsonObject obj) {
-            obj[F("en")]           = mConfig->eth.enabled;
-            obj[F("cs")]           = mConfig->eth.pinCs;
-            obj[F("sclk")]         = mConfig->eth.pinSclk;
-            obj[F("miso")]         = mConfig->eth.pinMiso;
-            obj[F("mosi")]         = mConfig->eth.pinMosi;
-            obj[F("irq")]          = mConfig->eth.pinIrq;
-            obj[F("reset")]        = mConfig->eth.pinRst;
         }
         #endif
 
@@ -905,40 +841,6 @@ class RestApi {
             }
         }
 
-        void getSerial(JsonObject obj) {
-            obj[F("show_live_data")] = mConfig->serial.showIv;
-            obj[F("debug")]          = mConfig->serial.debug;
-            obj[F("priv")]           = mConfig->serial.privacyLog;
-            obj[F("wholeTrace")]     = mConfig->serial.printWholeTrace;
-            obj[F("log2mqtt")]       = mConfig->serial.log2mqtt;
-        }
-
-        void getStaticIp(JsonObject obj) {
-            char buf[16];
-            ah::ip2Char(mConfig->ip.ip, buf);      obj[F("ip")]      = String(buf);
-            ah::ip2Char(mConfig->ip.mask, buf);    obj[F("mask")]    = String(buf);
-            ah::ip2Char(mConfig->ip.dns1, buf);    obj[F("dns1")]    = String(buf);
-            ah::ip2Char(mConfig->ip.dns2, buf);    obj[F("dns2")]    = String(buf);
-            ah::ip2Char(mConfig->ip.gateway, buf); obj[F("gateway")] = String(buf);
-        }
-
-        void getDisplay(JsonObject obj) {
-            obj[F("disp_typ")]          = (uint8_t)mConfig->display.type;
-            obj[F("disp_pwr")]          = (bool)mConfig->display.pwrSaveAtIvOffline;
-            obj[F("disp_screensaver")]  = (uint8_t)mConfig->display.screenSaver;
-            obj[F("disp_rot")]          = (uint8_t)mConfig->display.rot;
-            obj[F("disp_cont")]         = (uint8_t)mConfig->display.contrast;
-            obj[F("disp_graph_ratio")]  = (uint8_t)mConfig->display.graph_ratio;
-            obj[F("disp_graph_size")]   = (uint8_t)mConfig->display.graph_size;
-            obj[F("disp_clk")]          = mConfig->display.disp_clk;
-            obj[F("disp_data")]         = mConfig->display.disp_data;
-            obj[F("disp_cs")]           = mConfig->display.disp_cs;
-            obj[F("disp_dc")]           = mConfig->display.disp_dc;
-            obj[F("disp_rst")]          = mConfig->display.disp_reset;
-            obj[F("disp_bsy")]          = mConfig->display.disp_busy;
-            obj[F("pir_pin")]           = mConfig->display.pirPin;
-        }
-
         void getMqttInfo(JsonObject obj) {
             obj[F("enabled")]   = (mConfig->mqtt.broker[0] != '\0');
             obj[F("connected")] = mApp->getMqttIsConnected();
@@ -986,26 +888,6 @@ class RestApi {
             if(mApp->getWasInCh12to14())
                 warn.add(F(WAS_IN_CH_12_TO_14));
             #endif
-        }
-
-        void getSetup(AsyncWebServerRequest *request, JsonObject obj) {
-            getGeneric(request, obj.createNestedObject(F("generic")));
-            getSysInfo(request, obj.createNestedObject(F("system")));
-            //getInverterList(obj.createNestedObject(F("inverter")));
-            getMqtt(obj.createNestedObject(F("mqtt")));
-            getNtp(obj.createNestedObject(F("ntp")));
-            getSun(obj.createNestedObject(F("sun")));
-            getPinout(obj.createNestedObject(F("pinout")));
-            #if defined(ESP32)
-            getRadioCmt(obj.createNestedObject(F("radioCmt")));
-            #endif
-            #if defined(ETHERNET)
-            getEthernet(obj.createNestedObject(F("eth")));
-            #endif
-            getRadioNrf(obj.createNestedObject(F("radioNrf")));
-            getSerial(obj.createNestedObject(F("serial")));
-            getStaticIp(obj.createNestedObject(F("static_ip")));
-            getDisplay(obj.createNestedObject(F("display")));
         }
 
         void getNetworks(JsonObject obj) {

@@ -26,9 +26,6 @@ class SettingLed : public SettingBase {
         uint8_t led[3];
         bool highActive;
         uint8_t luminance;
-
-    private:
-        constexpr static const char* const key = "led";
 };
 
 #endif /*__SETTING_LED_H__*/

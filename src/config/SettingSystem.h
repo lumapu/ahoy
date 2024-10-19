@@ -65,9 +65,6 @@ class SettingSystem : public SettingBase {
         bool schedReboot;
         uint8_t region;
         int8_t timezone;
-
-    private:
-        constexpr static const char* const key = "sys";
 };
 
 #endif /*__SETTING_SYSTEM_H__*/

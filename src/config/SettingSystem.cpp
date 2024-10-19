@@ -18,7 +18,8 @@ SettingSystem::SettingSystem()
 }
 
 const char* SettingSystem::getKey() {
-    return this->key;
+    constexpr static const char* const key = "sys";
+    return key;
 }
 
 void SettingSystem::toJson(JsonObject obj, bool includePassword) {

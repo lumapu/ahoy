@@ -33,9 +33,6 @@ class SettingDtu : public SettingBase {
         bool rstIncludeMaxVals;
         bool startWithoutTime;
         bool readGrid;
-
-    private:
-        constexpr static const char* const key = "dtu";
 };
 
 #endif /*__SETTING_DTU_H__*/

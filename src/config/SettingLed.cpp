@@ -12,21 +12,22 @@ SettingLed::SettingLed()
 {}
 
 const char* SettingLed::getKey() {
-    return this->key;
+    constexpr static const char* const key = "led";
+    return key;
 }
 
 void SettingLed::toJson(JsonObject obj, bool includePassword) {
-    obj[F("0")]        = this->led[0];
-    obj[F("1")]        = this->led[1];
-    obj[F("2")]        = this->led[2];
+    obj[F("d0")]       = this->led[0];
+    obj[F("d1")]       = this->led[1];
+    obj[F("d2")]       = this->led[2];
     obj[F("act_high")] = this->highActive;
     obj[F("lum")]      = this->luminance;
 }
 
 void SettingLed::fromJson(JsonObject obj) {
-    getVal<uint8_t>(obj, F("0"), &this->led[0]);
-    getVal<uint8_t>(obj, F("1"), &this->led[1]);
-    getVal<uint8_t>(obj, F("2"), &this->led[2]);
+    getVal<uint8_t>(obj, F("d0"), &this->led[0]);
+    getVal<uint8_t>(obj, F("d1"), &this->led[1]);
+    getVal<uint8_t>(obj, F("d2"), &this->led[2]);
     getVal<bool>(obj, F("act_high"), &this->highActive);
     getVal<uint8_t>(obj, F("lum"), &this->luminance);
 }

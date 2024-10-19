@@ -26,9 +26,6 @@ class SettingNtp : public SettingBase {
         char addr[MaxAddressLength];
         uint16_t port;
         uint16_t interval; // in minutes
-
-    private:
-        constexpr static const char* const key = "ntp";
 };
 
 #endif /*__SETTING_NTP_H__*/

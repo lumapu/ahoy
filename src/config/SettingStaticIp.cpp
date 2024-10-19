@@ -4,7 +4,8 @@ SettingStaticIp::SettingStaticIp() {}
 
 
 const char* SettingStaticIp::getKey() {
-    return this->key;
+    constexpr static const char* const key = "ip";
+    return key;
 }
 
 void SettingStaticIp::toJson(JsonObject obj, bool includePassword) {

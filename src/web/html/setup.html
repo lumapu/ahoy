@@ -19,6 +19,174 @@
             var settings
             var changeCnt = 0
 
+            /*IF_ESP8266*/
+            var esp8266pins = [
+                [255, "{#PIN_OFF}"],
+                [0, "D3 (GPIO0)"],
+                [1, "TX (GPIO1)"],
+                [2, "D4 (GPIO2)"],
+                [3, "RX (GPIO3)"],
+                [4, "D2 (GPIO4, SDA)"],
+                [5, "D1 (GPIO5, SCL)"],
+                [6, "GPIO6"],
+                [7, "GPIO7"],
+                [8, "GPIO8"],
+                [9, "GPIO9"],
+                [10, "GPIO10"],
+                [11, "GPIO11"],
+                [12, "D6 (GPIO12)"],
+                [13, "D7 (GPIO13)"],
+                [14, "D5 (GPIO14)"],
+                [15, "D8 (GPIO15)"],
+                [16, "D0 (GPIO16 - {#PIN_NO_IRQ})"]
+            ];
+            /*ENDIF_ESP8266*/
+
+            /*IF_ESP32*/
+            var esp32pins = [
+                [255, "{#PIN_OFF}"],
+                [0,  "GPIO0"],
+                [1,  "TX (GPIO1)"],
+                [2,  "GPIO2 (LED)"],
+                [3,  "RX (GPIO3)"],
+                [4,  "GPIO4"],
+                [5,  "GPIO5"],
+                [12, "GPIO12 (HSPI MISO)"],
+                [13, "GPIO13 (HSPI MOSI)"],
+                [14, "GPIO14 (HSPI SCLK)"],
+                [15, "GPIO15"],
+                [16, "GPIO16"],
+                [17, "GPIO17"],
+                [18, "GPIO18 (VSPI SCLK)"],
+                [19, "GPIO19 (VSPI MISO)"],
+                [21, "GPIO21 (SDA)"],
+                [22, "GPIO22 (SCL)"],
+                [23, "GPIO23 (VSPI MOSI)"],
+                [25, "GPIO25"],
+                [26, "GPIO26"],
+                [27, "GPIO27"],
+                [32, "GPIO32"],
+                [33, "GPIO33"],
+                [34, "GPIO34 ({#PIN_INPUT_ONLY})"],
+                [35, "GPIO35 ({#PIN_INPUT_ONLY})"],
+                [36, "VP (GPIO36, {#PIN_INPUT_ONLY})"],
+                [39, "VN (GPIO39, {#PIN_INPUT_ONLY})"]
+            ];
+            /*IF_ESP32-S2*/
+            var esp32sXpins = [
+                [255, "off / default"],
+                [0,  "GPIO0 ({#PIN_DONT_USE} - BOOT)"],
+                [1,  "GPIO1"],
+                [2,  "GPIO2"],
+                [3,  "GPIO3"],
+                [4,  "GPIO4"],
+                [5,  "GPIO5"],
+                [6,  "GPIO6"],
+                [7,  "GPIO7"],
+                [8,  "GPIO8"],
+                [9,  "GPIO9"],
+                [10, "GPIO10"],
+                [11, "GPIO11"],
+                [12, "GPIO12"],
+                [13, "GPIO13"],
+                [14, "GPIO14"],
+                [15, "GPIO15"],
+                [16, "GPIO16"],
+                [17, "GPIO17"],
+                [18, "GPIO18"],
+                [19, "GPIO19 ({#PIN_DONT_USE} - USB-)"],
+                [20, "GPIO20 ({#PIN_DONT_USE} - USB+)"],
+                [21, "GPIO21"],
+                [33, "GPIO33 (not exposed on S3-WROOM modules)"],
+                [34, "GPIO34 (not exposed on S3-WROOM modules)"],
+                [35, "GPIO35"],
+                [36, "GPIO36"],
+                [37, "GPIO37"],
+                [38, "GPIO38"],
+                [39, "GPIO39"],
+                [40, "GPIO40"],
+                [41, "GPIO41"],
+                [42, "GPIO42"],
+                [43, "GPIO43"],
+                [44, "GPIO44"],
+                [45, "GPIO45 ({#PIN_DONT_USE} - STRAPPING PIN)"],
+                [46, "GPIO46 ({#PIN_DONT_USE} - STRAPPING PIN)"],
+                [47, "GPIO47"],
+                [48, "GPIO48"],
+            ];
+            /*ENDIF_ESP32-S2*/
+            /*IF_ESP32-S3*/
+            var esp32sXpins = [
+                [255, "off / default"],
+                [0,  "GPIO0 ({#PIN_DONT_USE} - BOOT)"],
+                [1,  "GPIO1"],
+                [2,  "GPIO2"],
+                [3,  "GPIO3"],
+                [4,  "GPIO4 (CMT - CSB)"],
+                [5,  "GPIO5 (CMT - SDIO)"],
+                [6,  "GPIO6 (CMT - SCLK)"],
+                [7,  "GPIO7"],
+                [8,  "GPIO8 (CMT - GPIO3)"],
+                [9,  "GPIO9 (display - DATA)"],
+                [10, "GPIO10 (display - SCK)"],
+                [11, "GPIO11 (display - CS)"],
+                [12, "GPIO12 (display - DC)"],
+                [13, "GPIO13 (display - RST)"],
+                [14, "GPIO14 (display - BUSY)"],
+                [15, "GPIO15"],
+                [16, "GPIO16"],
+                [17, "GPIO17"],
+                [18, "GPIO18"],
+                [19, "GPIO19 ({#PIN_DONT_USE} - USB-)"],
+                [20, "GPIO20 ({#PIN_DONT_USE} - USB+)"],
+                [21, "GPIO21 (CMT - FCSB)"],
+                [33, "GPIO33 (not exposed on S3-WROOM modules)"],
+                [34, "GPIO34 (not exposed on S3-WROOM modules)"],
+                [35, "GPIO35 (NRF24 - MOSI)"],
+                [36, "GPIO36 (NRF24 - SCK)"],
+                [37, "GPIO37 (NRF24 - CSN)"],
+                [38, "GPIO38 (NRF24 - CE)"],
+                [39, "GPIO39 (ETH - SCK)"],
+                [40, "GPIO40 (ETH - MOSI)"],
+                [41, "GPIO41 (ETH - MISO)"],
+                [42, "GPIO42 (ETH - CS)"],
+                [43, "GPIO43 (ETH - RST)"],
+                [44, "GPIO44 (ETH - INT)"],
+                [45, "GPIO45 ({#PIN_DONT_USE} - STRAPPING PIN)"],
+                [46, "GPIO46 ({#PIN_DONT_USE} - STRAPPING PIN)"],
+                [47, "GPIO47 (NRF24 - IRQ)"],
+                [48, "GPIO48 (NRF24 - MISO)"],
+            ];
+            /*ENDIF_ESP32-S3*/
+            /*IF_ESP32-C3*/
+            var esp32c3pins = [
+                [255, "off / default"],
+                [0,  "GPIO0"],
+                [1,  "GPIO1"],
+                [2,  "GPIO2"],
+                [3,  "GPIO3"],
+                [4,  "GPIO4"],
+                [5,  "GPIO5"],
+                [6,  "GPIO6"],
+                [7,  "GPIO7"],
+                [8,  "GPIO8"],
+                [9,  "GPIO9"],
+                [10, "GPIO10"],
+                [11, "GPIO11"],
+                [12, "GPIO12 (PSRAM/FLASH)"],
+                [13, "GPIO13 (PSRAM/FLASH)"],
+                [14, "GPIO14 (PSRAM/FLASH)"],
+                [15, "GPIO15 (PSRAM/FLASH)"],
+                [16, "GPIO16 (PSRAM/FLASH)"],
+                [17, "GPIO17 (PSRAM/FLASH)"],
+                [18, "GPIO18 ({#PIN_DONT_USE} - USB-)"],
+                [19, "GPIO19 ({#PIN_DONT_USE} - USB+)"],
+                [20, "GPIO20 (RX)"],
+                [21, "GPIO21 (TX)"],
+            ];
+            /*ENDIF_ESP32-C3*/
+            /*ENDIF_ESP32*/
+
             window.onload = () => {
                 getAjax("/api/generic", (o) => {
                     pageSettings(o, "{#NAV_SETTINGS}")
@@ -26,17 +194,132 @@
                 })
             }
 
+            function getProtectionHtml(mask) {
+                var a = ["Index", "{#NAV_LIVE}", "{#NAV_WEBSERIAL}", "{#NAV_SETTINGS}", "Update", "System", "{#NAV_HISTORY}"];
+                var lst = []
+                for(var i = 0; i < 7; i++) {
+                    let chk = ((mask & (1 << i)) == (1 << i))
+                    lst.push(ml("div", {}, checkbox("prot_mask" + i, "", chk)))
+                }
+                return lst
+            }
+
+            function pin(val) {
+                /*IF_ESP32*/
+                var pins = esp32pins;
+                /*IF_ESP32-S2*/
+                pins = esp32sXpins;
+                /*ENDIF_ESP32-S2*/
+                /*IF_ESP32-S3*/
+                pins = esp32sXpins;
+                /*ENDIF_ESP32-S3*/
+                /*IF_ESP32-C3*/
+                pins = esp32c3pins;
+                /*ENDIF_ESP32-C3*/
+                /*ELSE*/
+                var pins = esp8266pins;
+                /*ENDIF_ESP32*/
+
+                var lst = []
+                for(p of pins) {
+                    var opt = {value: p[0]}
+                    if(val == p[0])
+                        opt.selected = "selected"
+                    lst.push(ml("option", opt, p[1]))
+                }
+                return lst
+            }
+
             function build() {
+                var region = [
+                    ml("option", {value: "0"}, "Europe (860 - 870 MHz)"),
+                    ml("option", {value: "1"}, "USA, Indonesia (905 - 925 MHz)"),
+                    ml("option", {value: "2"}, "Brazil (915 - 928 MHz)")
+                ]
+                var timezone = []
+                for(i = 0; i < 24; i += 0.5)
+                    timezone.push(ml("option", {value: i}, ((i-12 > 0) ? "+" : "") + String(i-12)))
+
                 getAjax("/api/setup", (o) => {
+                    settings = {...o}
+                    o.wifi.pwd = ""
+                    o.mqtt.pwd = ""
+
                     main.replaceChildren(
                         grp("System", "sys", [
-                            ["Device name", ml("input", {type: "text", id: "system_name", value: o.sys.name})],
-                            ["Admin password", inputPwd({id: "sys_pwd", placeholder: "unchanged", value: o.sys.pwd})]
+                            ["{#DEVICE_NAME}", ml("input", {type: "text", id: "sys_name", value: o.sys.name})],
+                            ["{#ADMIN_PASSWORD}", inputPwd({id: "sys_pwd", placeholder: "unchanged", value: o.sys.pwd})],
+                            ["{#PROTECTION}", ml("input", {type: "button", value: "configure protected pages"})],
+                            ["{#DARK_MODE}", checkbox("dark", "", o.sys.dark), "col-4 a-c my-3", "col-8 my-3 indicator"],
+                            ["{#REBOOT_AT_MIDNIGHT}", checkbox("reb", "", o.sys.reb), "col-4 a-c my-3", "col-8 my-3 indicator"],
+                            ["{#REGION}", ml("select", {id: "region", value: o.sys.region}, region)],
+                            ["{#TIMEZONE}", ml("select", {id: "timezone", value: o.sys.timezone}, timezone)]
                         ]),
                         grp("WiFi", "wifi", [
+                            ["{#AP_PWD}", inputPwd({id: "wifi_ap_pwd", placeholder: "unchanged", value: o.wifi.ap_pwd})],
                             ["SSID", ml("input", {type: "text", id: "ssid", value: o.wifi.ssid})],
-                            ["Password", inputPwd({id: "wifi_pwd", placeholder: "unchanged", value: o.wifi.pwd})],
-                            ["SSID hidden", checkbox("hidden", "", o.wifi.hidden), "col-4 a-c my-3", "col-8 my-3 indicator"]
+                            ["{#PASSWORD}", inputPwd({id: "wifi_pwd", placeholder: "unchanged", value: o.wifi.pwd})],
+                            ["{#SSID_HIDDEN}", checkbox("hidden", "", o.wifi.hidden), "col-4 a-c my-3", "col-8 my-3 indicator"]
+                        ]),
+                        /*IF_ESP32*/
+                        grp("Ethernet", "eth", [
+                            ["{#ETH_ENABLE}", checkbox("eth_en", "", o.eth.en), "col-4 a-c my-3", "col-8 my-3 indicator"],
+                            ["Chip select (CS)", ml("select", {id: "eth_csb"}, pin(o.eth.cs))],
+                            ["Interrupt (IRQ)", ml("select", {id: "eth_irq"}, pin(o.eth.irq))],
+                            ["SCLK", ml("select", {id: "eth_sclk"}, pin(o.eth.sclk))],
+                            ["MOSI", ml("select", {id: "eth_mosi"}, pin(o.eth.mosi))],
+                            ["MISO", ml("select", {id: "eth_miso"}, pin(o.eth.miso))],
+                            ["Reset", ml("select", {id: "eth_rst"}, pin(o.eth.rst))]
+                        ]),
+                        /*ENDIF_ESP32*/
+                        grp("{#STATIC_IP}", "ip", [
+                            ["{#IP_ADDRESS}", ml("input", {type: "text", id: "ip", value: o.ip.ip})],
+                            ["{#SUBMASK}", ml("input", {type: "text", id: "mask", value: o.ip.mask})],
+                            ["DNS 1", ml("input", {type: "text", id: "dns1", value: o.ip.dns1})],
+                            ["DNS 2", ml("input", {type: "text", id: "dns2", value: o.ip.dns2})],
+                            ["Gateway", ml("input", {type: "text", id: "gtwy", value: o.ip.gtwy})]
+                        ]),
+                        grp("NTP Server", "ntp", [
+                            ["NTP server", ml("input", {type: "text", id: "addr", value: o.ntp.addr})],
+                            ["Port", ml("input", {type: "text", id: "port", value: o.ntp.port})],
+                            ["{#NTP_INTERVAL}", ml("input", {type: "text", id: "ntp_intvl", value: o.ntp.intvl})],
+                            ["{#NTP_SET_SYS_TIME}", [
+                                ml("input", {type: "button", value: "{#BTN_FROM_BROWSER}"}),
+                                ml("input", {type: "button", value: "{#BTN_SYNC_NTP}"})
+                            ]]
+                        ]),
+                        grp("MqTT", "mqtt", [
+                            ["Broker IP address", ml("input", {type: "text", id: "broker", value: o.mqtt.broker})],
+                            ["Port", ml("input", {type: "number", id: "mqtt_port", value: o.mqtt.port})],
+                            ["User (optional)", ml("input", {type: "text", id: "mqtt_user", value: o.mqtt.user})],
+                            ["Password (optional)", inputPwd({id: "mqtt_pwd", placeholder: "unchanged", value: o.mqtt.pwd})],
+                            ["Topic", ml("input", {type: "text", id: "mqtt_topic", value: o.mqtt.topic})]
+                        ]),
+                        grp("{#RADIO} NRF24", "nrf", [
+                            ["{#NRF24_ENABLE}", checkbox("nrf_en", "", o.nrf.en), "col-4 a-c my-3", "col-8 my-3 indicator"],
+                            ["Chip select (CS)", ml("select", {id: "nrf_cs"}, pin(o.nrf.cs))],
+                            ["Chip enable (CE)", ml("select", {id: "nrf_ce"}, pin(o.nrf.ce))],
+                            ["Interrupt (IRQ)", ml("select", {id: "nrf_irq"}, pin(o.nrf.irq))],
+                            ["SCLK", ml("select", {id: "nrf_sclk"}, pin(o.nrf.sclk))],
+                            ["MOSI", ml("select", {id: "nrf_mosi"}, pin(o.nrf.mosi))],
+                            ["MISO", ml("select", {id: "nrf_miso"}, pin(o.nrf.miso))]
+                        ]),
+                        /*IF_ESP32*/
+                        grp("{#RADIO} CMT2300A", "cmt", [
+                            ["{#CMT_ENABLE}", checkbox("cmt_en", "", o.cmt.en), "col-4 a-c my-3", "col-8 my-3 indicator"],
+                            ["Chip select (CSB)", ml("select", {id: "cmt_csb"}, pin(o.cmt.csb))],
+                            ["Chip select (FCSB)", ml("select", {id: "cmt_fcsb"}, pin(o.cmt.fcsb))],
+                            ["SCLK", ml("select", {id: "cmt_clk"}, pin(o.cmt.clk))],
+                            ["SDIO", ml("select", {id: "cmt_dio"}, pin(o.cmt.dio))],
+                            ["Interrupt (GPIO3)", ml("select", {id: "cmt_irq"}, pin(o.cmt.irq))]
+                        ]),
+                        /*ENDIF_ESP32*/
+                        grp("Status LEDs", "led", [
+                            ["{#LED_AT_LEAST_ONE_PRODUCING}", ml("select", {id: "led_d0"}, pin(o.led.d0))],
+                            ["{#LED_MQTT_CONNECTED}", ml("select", {id: "led_d1"}, pin(o.led.d1))],
+                            ["{#LED_NIGHT_TIME}", ml("select", {id: "led_d2"}, pin(o.led.d2))],
+                            ["{#LED_POLARITY} {#PIN_HIGH_ACTIVE}", checkbox("act_high", "", o.led.act_high), "col-4 a-c my-3", "col-8 my-3 indicator"],
+                            ["{#LED_LUMINANCE} (0-255)", ml("input", {id: "led_lum", type: "number", min: 0, max: 255, value: o.led.lum})]
                         ])
                     )
                 }, "POST", JSON.stringify({cmd: "get_config"}))
@@ -48,29 +331,31 @@
                     cl1 = (undefined == e[2]) ? "col-4 a-c" : e[2]
                     cl2 = (undefined == e[3]) ? "col-8 my-2 indicator" : e[3];
                     ['change', 'input'].forEach(function(evt) {
-                        e[1].addEventListener(evt, function() {
-                            var id = this.id
-                            var val = this.value
+                        if(!Array.isArray(e[1])) {
+                            e[1].addEventListener(evt, function() {
+                                var id = this.id
+                                var val = this.value
 
-                            if(this.className == "checkbox") {
-                                id = this.firstElementChild.id
-                                val = this.firstElementChild.checked
-                            } else if(this.className == "input-group") {
-                                id = this.firstElementChild.id
-                                val = this.firstElementChild.value
-                            }
+                                if(this.className == "checkbox") {
+                                    id = this.firstElementChild.id
+                                    val = this.firstElementChild.checked
+                                } else if(this.className == "input-group") {
+                                    id = this.firstElementChild.id
+                                    val = this.firstElementChild.value
+                                }
 
-                            if (id.startsWith(path))
-                                id = id.substring(path.length + 1)
+                                if (id.startsWith(path))
+                                    id = id.substring(path.length + 1)
 
-                            if(settings[path][id] != val) {
-                                changeCnt++
-                                this.parentElement.style.setProperty('--indicator-color', 'yellow');
-                            } else {
-                                changeCnt--
-                                this.parentElement.style.setProperty('--indicator-color', 'var(--nav-bg)');
-                            }
-                        })
+                                if(settings[path][id] != val) {
+                                    changeCnt++
+                                    this.parentElement.style.setProperty('--indicator-color', 'yellow');
+                                } else {
+                                    changeCnt--
+                                    this.parentElement.style.removeProperty('--indicator-color');
+                                }
+                            })
+                        }
                     })
                     html.push(ml("div", {class: cl1}, e[0]), ml("div", {class: cl2}, e[1]))
                 }

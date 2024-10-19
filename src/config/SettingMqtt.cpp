@@ -19,7 +19,8 @@ SettingMqtt::SettingMqtt()
 }
 
 const char* SettingMqtt::getKey() {
-    return this->key;
+    constexpr static const char* const key = "mqtt";
+    return key;
 }
 
 void SettingMqtt::toJson(JsonObject obj, bool includePassword) {

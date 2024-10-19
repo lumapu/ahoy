@@ -33,9 +33,6 @@ class SettingInverter : public SettingBase {
         uint8_t frequency;
         uint8_t powerLevel;
         bool disNightCom;  // disable night communication
-
-    private:
-        constexpr static const char* const key = "iv";
 };
 
 #endif /*__SETTING_INVERTER_H__*/

@@ -30,9 +30,6 @@ class SettingEthernet : public SettingBase {
         uint8_t pinMosi;
         uint8_t pinIrq;
         uint8_t pinRst;
-
-    private:
-        constexpr static const char* const key = "eth";
 };
 
 #endif /*__SETTING_ETHERNET_H__*/

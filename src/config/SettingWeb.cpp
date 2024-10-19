@@ -11,7 +11,8 @@ SettingWeb::SettingWeb() {
 }
 
 const char* SettingWeb::getKey() {
-    return this->key;
+    constexpr static const char* const key = "web";
+    return key;
 }
 
 void SettingWeb::toJson(JsonObject obj, bool includePassword) {

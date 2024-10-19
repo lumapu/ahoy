@@ -22,9 +22,6 @@ class SettingStaticIp : public SettingBase, public StaticIp {
         const char* getKey() override;
         void toJson(JsonObject obj, bool includePassword = false) override;
         void fromJson(JsonObject obj) override;
-
-    private:
-        constexpr static const char* const key = "ip";
 };
 
 #endif /*__SETTING_STATIC_IP_H__*/

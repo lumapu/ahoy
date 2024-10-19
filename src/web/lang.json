@@ -569,11 +569,6 @@
                     "de": "experimentell"
                 },
                 {
-                    "token": "PIN_LOW_ACTIVE",
-                    "en": "low active",
-                    "de": "low aktiv"
-                },
-                {
                     "token": "PIN_HIGH_ACTIVE",
                     "en": "high active",
                     "de": "high aktiv"

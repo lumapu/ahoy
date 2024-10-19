@@ -14,7 +14,8 @@ SettingNtp::SettingNtp()
 }
 
 const char* SettingNtp::getKey() {
-    return this->key;
+    constexpr static const char* const key = "ntp";
+    return key;
 }
 
 void SettingNtp::toJson(JsonObject obj, bool includePassword) {

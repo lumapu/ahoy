@@ -27,9 +27,6 @@ class SettingWeb : public SettingBase {
     public:
         char customLink[MaxLinkLength];
         char customLinkText[MaxLinkNameLength];
-
-    private:
-        constexpr static const char* const key = "web";
 };
 
 #endif /*__SETTING_WEB_H__*/

@@ -30,9 +30,6 @@ class SettingSerial : public SettingBase {
         bool privacyLog;
         bool printWholeTrace;
         bool log2mqtt;
-
-    private:
-
 };
 
 #endif /*__SETTING_SERIAL_H__*/

@@ -14,7 +14,8 @@ SettingWifi::SettingWifi()
 }
 
 const char* SettingWifi::getKey() {
-    return this->key;
+    constexpr static const char* const key = "wifi";
+    return key;
 }
 
 void SettingWifi::toJson(JsonObject obj, bool includePassword) {

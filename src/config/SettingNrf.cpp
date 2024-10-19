@@ -16,7 +16,8 @@ SettingNrf::SettingNrf()
 {}
 
 const char* SettingNrf::getKey() {
-    return this->key;
+    constexpr static const char* const key = "nrf";
+    return key;
 }
 
 void SettingNrf::toJson(JsonObject obj, bool includePassword) {

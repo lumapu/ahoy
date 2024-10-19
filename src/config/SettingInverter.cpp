@@ -21,7 +21,8 @@ SettingInverter::SettingInverter()
 }
 
 const char* SettingInverter::getKey() {
-    return this->key;
+    constexpr static const char* const key = "iv";
+    return key;
 }
 
 void SettingInverter::toJson(JsonObject obj, bool includePassword) {
