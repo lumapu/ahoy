@@ -537,6 +537,10 @@ svg.icon {
     fill: var(--fg2);
 }
 
+.hide {
+    display: none;
+}
+
 svg polyline {
     fill-opacity: .5;
     stroke-width:   1;
