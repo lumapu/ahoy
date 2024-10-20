@@ -250,8 +250,8 @@
                             ["{#DEVICE_NAME}", ml("input", {type: "text", id: "sys_name", value: o.sys.name})],
                             ["{#ADMIN_PASSWORD}", inputPwd({id: "sys_pwd", placeholder: "unchanged", value: o.sys.pwd})],
                             ["{#PROTECTION}", ml("input", {type: "button", value: "configure protected pages"})],
-                            ["{#DARK_MODE}", checkbox("dark", "", o.sys.dark), "col-4 a-c my-3", "col-8 my-3 indicator"],
-                            ["{#REBOOT_AT_MIDNIGHT}", checkbox("reb", "", o.sys.reb), "col-4 a-c my-3", "col-8 my-3 indicator"],
+                            ["{#DARK_MODE}", checkbox("dark", "", o.sys.dark), "col-4 col-sm-6 a-c my-3", "col-8 col-sm-6 my-3 indicator"],
+                            ["{#REBOOT_AT_MIDNIGHT}", checkbox("reb", "", o.sys.reb), "col-4 col-sm-6 a-c my-3", "col-8 col-sm-6 my-3 indicator"],
                             ["{#REGION}", ml("select", {id: "region", value: o.sys.region}, region)],
                             ["{#TIMEZONE}", ml("select", {id: "timezone", value: o.sys.timezone}, timezone)]
                         ]),
@@ -259,11 +259,11 @@
                             ["{#AP_PWD}", inputPwd({id: "wifi_ap_pwd", placeholder: "unchanged", value: o.wifi.ap_pwd})],
                             ["SSID", ml("input", {type: "text", id: "ssid", value: o.wifi.ssid})],
                             ["{#PASSWORD}", inputPwd({id: "wifi_pwd", placeholder: "unchanged", value: o.wifi.pwd})],
-                            ["{#SSID_HIDDEN}", checkbox("hidden", "", o.wifi.hidden), "col-4 a-c my-3", "col-8 my-3 indicator"]
+                            ["{#SSID_HIDDEN}", checkbox("hidden", "", o.wifi.hidden), "col-4 col-sm-6 a-c my-3", "col-8 col-sm-6 my-3 indicator"]
                         ]),
                         /*IF_ESP32*/
                         grp("Ethernet", "eth", [
-                            ["{#ETH_ENABLE}", checkbox("eth_en", "", o.eth.en), "col-4 a-c my-3", "col-8 my-3 indicator"],
+                            ["{#ETH_ENABLE}", checkbox("eth_en", "", o.eth.en), "col-4 col-sm-6 a-c my-3", "col-8 col-sm-6 my-3 indicator"],
                             ["Chip select (CS)", ml("select", {id: "eth_csb"}, pin(o.eth.cs))],
                             ["Interrupt (IRQ)", ml("select", {id: "eth_irq"}, pin(o.eth.irq))],
                             ["SCLK", ml("select", {id: "eth_sclk"}, pin(o.eth.sclk))],
@@ -296,7 +296,7 @@
                             ["Topic", ml("input", {type: "text", id: "mqtt_topic", value: o.mqtt.topic})]
                         ]),
                         grp("{#RADIO} NRF24", "nrf", [
-                            ["{#NRF24_ENABLE}", checkbox("nrf_en", "", o.nrf.en), "col-4 a-c my-3", "col-8 my-3 indicator"],
+                            ["{#NRF24_ENABLE}", checkbox("nrf_en", "", o.nrf.en), "col-4 col-sm-6 a-c my-3", "col-8 col-sm-6 my-3 indicator"],
                             ["Chip select (CS)", ml("select", {id: "nrf_cs"}, pin(o.nrf.cs))],
                             ["Chip enable (CE)", ml("select", {id: "nrf_ce"}, pin(o.nrf.ce))],
                             ["Interrupt (IRQ)", ml("select", {id: "nrf_irq"}, pin(o.nrf.irq))],
@@ -306,7 +306,7 @@
                         ]),
                         /*IF_ESP32*/
                         grp("{#RADIO} CMT2300A", "cmt", [
-                            ["{#CMT_ENABLE}", checkbox("cmt_en", "", o.cmt.en), "col-4 a-c my-3", "col-8 my-3 indicator"],
+                            ["{#CMT_ENABLE}", checkbox("cmt_en", "", o.cmt.en), "col-4 col-sm-6 a-c my-3", "col-8 col-sm-6 my-3 indicator"],
                             ["Chip select (CSB)", ml("select", {id: "cmt_csb"}, pin(o.cmt.csb))],
                             ["Chip select (FCSB)", ml("select", {id: "cmt_fcsb"}, pin(o.cmt.fcsb))],
                             ["SCLK", ml("select", {id: "cmt_clk"}, pin(o.cmt.clk))],
@@ -318,7 +318,7 @@
                             ["{#LED_AT_LEAST_ONE_PRODUCING}", ml("select", {id: "led_d0"}, pin(o.led.d0))],
                             ["{#LED_MQTT_CONNECTED}", ml("select", {id: "led_d1"}, pin(o.led.d1))],
                             ["{#LED_NIGHT_TIME}", ml("select", {id: "led_d2"}, pin(o.led.d2))],
-                            ["{#LED_POLARITY} {#PIN_HIGH_ACTIVE}", checkbox("act_high", "", o.led.act_high), "col-4 a-c my-3", "col-8 my-3 indicator"],
+                            ["{#LED_POLARITY} {#PIN_HIGH_ACTIVE}", checkbox("act_high", "", o.led.act_high), "col-4 col-sm-6 a-c my-3", "col-8 col-sm-6 my-3 indicator"],
                             ["{#LED_LUMINANCE} (0-255)", ml("input", {id: "led_lum", type: "number", min: 0, max: 255, value: o.led.lum})]
                         ])
                     )
@@ -328,8 +328,8 @@
             function grp(title, path, children) {
                 let html = []
                 for(e of children) {
-                    cl1 = (undefined == e[2]) ? "col-4 a-c" : e[2]
-                    cl2 = (undefined == e[3]) ? "col-8 my-2 indicator" : e[3];
+                    cl1 = (undefined == e[2]) ? "col-4 col-sm-12 a-c" : e[2]
+                    cl2 = (undefined == e[3]) ? "col-8 col-sm-12 my-2 indicator" : e[3];
                     ['change', 'input'].forEach(function(evt) {
                         if(!Array.isArray(e[1])) {
                             e[1].addEventListener(evt, function() {

@@ -656,7 +656,7 @@ div.chartdivContainer span {
 }
 
 /* sm */
-@media(min-width: 768px) {
+@media(max-width: 585.98px) {
     .col-sm-1 { width: 8.333333333%; }
     .col-sm-2 { width: 16.66666667%; }
     .col-sm-3 { width: 25%; }
@@ -672,7 +672,7 @@ div.chartdivContainer span {
 }
 
 /* md */
-@media(min-width: 992px) {
+@media(max-width: 767.98px) {
     .col-md-1 { width: 8.333333333%; }
     .col-md-2 { width: 16.66666667%; }
     .col-md-3 { width: 25%; }
