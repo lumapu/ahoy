@@ -366,11 +366,24 @@ function modal(title, body) {
 }
 
 function modalClose() {
-    var e = document.getElementById("modal");
+    var e = document.getElementById("modal")
     if(null != e) {
-        e.remove();
-        document.getElementById("modal-wrapper").remove();
+        e.remove()
+        document.getElementById("modal-wrapper").remove()
     }
+}
+
+function modalStatus(status, color="success", timeout=3000) {
+    if(null == document.getElementById("modal-status")) {
+        document.getElementById("wrapper").append(
+            ml("div", {id: "modal-status", style: "background-color: var(--" + color + ")"},
+                ml("div", {class: "content"}, status)
+            )
+        );
+    }
+    setTimeout(() => {
+        var e = document.getElementById("modal-status").remove()
+    }, timeout)
 }
 
 function inputPwd(opt) {

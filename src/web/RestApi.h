@@ -248,9 +248,9 @@ class RestApi {
             if((len + index) != total)
                 return; // not last frame - nothing to do
 
-            DynamicJsonDocument json(1000);
+            DynamicJsonDocument json(3000);
 
-            AsyncJsonResponse* response = new AsyncJsonResponse(false, 2000);
+            AsyncJsonResponse* response = new AsyncJsonResponse(false, 3000);
             JsonObject root = response->getRoot();
             DeserializationError err = deserializeJson(json, reinterpret_cast<const char*>(mTmpBuf), mTmpSize);
             if(!json.is<JsonObject>())
@@ -1039,6 +1039,8 @@ class RestApi {
                 mApp->getConfiguration(jsonOut);
             else if(jsonIn[F("cmd")] == F("set_config"))
                 mApp->setConfiguration(jsonIn);
+            else if(jsonIn[F("cmd")] == F("clear_config"))
+                mApp->eraseSettings();
             else if(F("set_time") == jsonIn[F("cmd")])
                 mApp->setTimestamp(jsonIn[F("val")]);
             else if(F("sync_ntp") == jsonIn[F("cmd")])

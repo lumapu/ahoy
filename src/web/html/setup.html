@@ -204,7 +204,7 @@
                 return lst
             }
 
-            function select(id, sel, opts) {
+            function select(id, sel, opts, par={id: id}) {
                 var lst = []
                 for(let o of opts) {
                     var opt = {value: o[0]}
@@ -212,7 +212,7 @@
                         opt.selected = "selected"
                     lst.push(ml("option", opt, o[1]))
                 }
-                return ml("select", {id: id}, lst)
+                return ml("select", par, lst)
             }
 
             function getPins() {
@@ -246,7 +246,7 @@
                     timezone.push([i, ((i-12 > 0) ? "+" : "") + String(i-12)])
 
                 var offs = []
-                for(i = 0; i <= 60; i++)
+                for(i = -60; i <= 60; i++)
                     offs.push([i, i + " {#NTP_MINUTES}"])
 
                 var displays = [
@@ -274,9 +274,11 @@
                 getAjax("/api/setup", (o) => {
                     settings = {...o}
                     o.wifi.pwd = ""
+                    o.wifi.ap_pwd = ""
                     o.mqtt.pwd = ""
 
                     main.replaceChildren(
+
                         grp("System", "sys", [
                             ["{#DEVICE_NAME}", ml("input", {type: "text", id: "sys_name", value: o.sys.name})],
                             ["{#ADMIN_PASSWORD}", inputPwd({id: "sys_pwd", placeholder: "unchanged", value: o.sys.pwd})],
@@ -364,7 +366,7 @@
                             ["{#LATITUDE}", ml("input", {id: "lat", type: "number", step: "any", value: o.sun.lat})],
                             ["{#LONGITUDE}", ml("input", {id: "lon", type: "number", step: "any", value: o.sun.lon})],
                             ["{#OFFSET_SUNRISE}", select("offs", o.sun.offs, offs)],
-                            ["{#OFFSET_SUNRISE}", select("offsEve", o.sun.offsEve, offs)]
+                            ["{#OFFSET_SUNSET}", select("offsEve", o.sun.offsEve, offs)]
                         ]),
                         grp("{#SERIAL_CONSOLE}", "serial", [
                             ["{#LOG_PRINT_INVERTER_DATA}", checkbox("serial_show", "", o.serial.show), "col-4 col-sm-6 a-c my-3", "col-8 col-sm-6 my-3 indicator"],
@@ -384,20 +386,24 @@
                             ["{#INV_READ_GRID_PROFILE}", checkbox("rdGrid", "", o.dtu.rdGrid), "col-4 col-sm-6 a-c my-3", "col-8 col-sm-6 my-3 indicator"]
                         ]),
                         grp("{#DISPLAY_CONFIG}", "disp", [
-                            ["{#DISP_TYPE}", select("type", o.disp.type, displays)],
+                            ["{#DISP_TYPE}", select("type", o.disp.type, displays, {id: "type", onchange: function() {hideDispSettings(this)}})],
                             ["{#DISP_ROTATION}", select("rotation", o.disp.rotation, rotation)],
                             ["{#DISP_OFF_INV}", checkbox("pwrSafe", "", o.disp.pwrSafe), "col-4 col-sm-6 a-c my-3", "col-8 col-sm-6 my-3 indicator"],
-                            ["{#DISP_SCREENSAVER}", select("screenSaver", o.disp.screenSaver, screensaver), "hide", "hide"],
-                            ["{#DISP_LUMINANCE} [0-255]", ml("input", {id: "contrast", type: "number", min: 0, max: 255, value: o.disp.contrast}), "hide", "hide"],
-                            ["Clock", select("disp_clock", o.disp.clock, getPins()), "hide", "hide"],
-                            ["Data", select("disp_data", o.disp.clock, getPins()), "hide", "hide"],
-                            ["Chip select (CS)", select("disp_cs", o.disp.cs, getPins()), "hide", "hide"],
-                            ["Reset", select("disp_reset", o.disp.reset, getPins()), "hide", "hide"],
-                            ["Busy", select("busy", o.disp.busy, getPins()), "hide", "hide"],
-                            ["DC", select("dc", o.disp.dc, getPins()), "hide", "hide"],
-                            ["PIR Sensor", select("pirPin", o.disp.pirPin, getPins()), "hide", "hide"],
-                            ["{#GRAPH_SHOW_RATIO}", ml("input", {id: "graph_ratio", type: "number", min: 0, max: 255, value: o.disp.graph_ratio}), "hide", "hide"],
-                            ["{#GRAPH_POSITION}", select("graph_size", o.disp.graph_size, graph), "hide", "hide"]
+                            ["{#DISP_SCREENSAVER}", select("screenSaver", o.disp.screenSaver, screensaver), "col-4 col-sm-12 a-c hide", "col-8 col-sm-12 my-2 indicator hide"],
+                            ["{#DISP_LUMINANCE} [0-255]", ml("input", {id: "contrast", type: "number", min: 0, max: 255, value: o.disp.contrast}), "col-4 col-sm-12 a-c hide", "col-8 col-sm-12 my-2 indicator hide"],
+                            ["Clock", select("disp_clock", o.disp.clock, getPins()), "col-4 col-sm-12 a-c hide", "col-8 col-sm-12 my-2 indicator hide"],
+                            ["Data", select("disp_data", o.disp.clock, getPins()), "col-4 col-sm-12 a-c hide", "col-8 col-sm-12 my-2 indicator hide"],
+                            ["Chip select (CS)", select("disp_cs", o.disp.cs, getPins()), "col-4 col-sm-12 a-c hide", "col-8 col-sm-12 my-2 indicator hide"],
+                            ["Reset", select("disp_reset", o.disp.reset, getPins()), "col-4 col-sm-12 a-c hide", "col-8 col-sm-12 my-2 indicator hide"],
+                            ["Busy", select("busy", o.disp.busy, getPins()), "col-4 col-sm-12 a-c hide", "col-8 col-sm-12 my-2 indicator hide"],
+                            ["DC", select("dc", o.disp.dc, getPins()), "col-4 col-sm-12 a-c hide", "col-8 col-sm-12 my-2 indicator hide"],
+                            ["PIR Sensor", select("pirPin", o.disp.pirPin, getPins()), "col-4 col-sm-12 a-c hide", "col-8 col-sm-12 my-2 indicator hide"],
+                            ["{#GRAPH_SHOW_RATIO}", ml("input", {id: "graph_ratio", type: "number", min: 0, max: 255, value: o.disp.graph_ratio}), "col-4 col-sm-12 a-c hide", "col-8 col-sm-12 my-2 indicator hide"],
+                            ["{#GRAPH_POSITION}", select("graph_size", o.disp.graph_size, graph), "col-4 col-sm-12 a-c hide", "col-8 col-sm-12 my-2 indicator hide"]
+                        ]),
+                        grp("Web", "web", [
+                            ["{#CUSTOM_LINK}", ml("input", {id: "cst_link", type: "text", value: o.web.cst_link})],
+                            ["{#CUSTOM_LINK_TEXT}", ml("input", {id: "cst_link_txt", type: "text", value: o.web.cst_link_txt})]
                         ]),
                         ml("div", {class: "row my-3"},
                             ml("div", {class: "col-12 my-2"}, ml("input", {type: "button", value: "save", class: "right mr-3", onclick: saveConfig}))
@@ -407,6 +413,52 @@
                             ml("div", {class: "col-4 my-2"}, ml("input", {type: "button", value: "factory reset", onclick: factory}))
                         ])
                     )
+
+
+                    function hideDispSettings(e) {
+                        function change(map, p, v) {
+                            for(var i = 0; i < p.length; i++) {
+                                if(map.get(parseInt(v))[i]) {
+                                    document.getElementById(p[i]).parentNode.classList.remove("hide")
+                                    document.getElementById(p[i]).parentNode.previousSibling.classList.remove("hide")
+                                } else {
+                                    document.getElementById(p[i]).parentNode.classList.add("hide")
+                                    document.getElementById(p[i]).parentNode.previousSibling.classList.add("hide")
+                                }
+                            }
+                        }
+
+                        var pins = ["disp_clock", "disp_data", "disp_cs", "dc", "disp_reset"]
+                        /*IF_ESP32*/
+                        pins.push("busy")
+                        /*ENDIF_ESP32*/
+                        // It depends on fix pin array, see var pins: ['clock', 'data', 'cs', 'dc', 'reset', 'busy']
+                        const pinMap = new Map([
+                            [0,  [0,0,0,0,0,0]], //none
+                            [1,  [1,1,0,0,0,0]], //SSD1306_128X64
+                            [2,  [1,1,0,0,0,0]], //SH1106_128X64
+                            [3,  [1,1,1,1,0,0]], //PCD8544_84X48 /nokia5110
+                            [4,  [1,1,0,0,0,0]], //SSD1306_128X32
+                            [5,  [1,1,0,0,0,0]], //SSD1306_64X48
+                            [6,  [1,1,0,0,0,0]], //SSD1309_128x64
+                            [10, [1,1,1,1,1,1]]  //ePaper
+                        ])
+                        change(pinMap, pins, e.value)
+
+                        var opts = ["graph_ratio", "graph_size", "contrast", "screenSaver", "pirPin"]
+                        const optMap = new Map([  // options: [Graph, Luminance, Screensaver]
+                            [0,  [0,0,0]], //none
+                            [1,  [1,1,1]], //SSD1306_128X64
+                            [2,  [1,1,1]], //SH1106_128X64
+                            [3,  [1,1,0]], //PCD8544_84X48 /nokia5110
+                            [4,  [0,1,1]], //SSD1306_128X32
+                            [5,  [0,1,1]], //SSD1306_64X48
+                            [6,  [1,1,1]], //SSD1309_128x64
+                            [10, [0,0,0]]  //ePaper
+                        ])
+                        change(optMap, opts, e.value)
+                    }
+
                 }, "POST", JSON.stringify({cmd: "get_config"}))
             }
 
@@ -418,13 +470,13 @@
                         ml("div", {class: "col-12 col-sm-5"}, [
                             ml("input", {type: "button", value: "cancel", class: "right", onclick: build}),
                             ml("input", {type: "button", value: "reset", class: "right mr-4", onclick: () => {
-                                doAjax("/api/setup", (o) => {
+                                getAjax("/api/setup", (o) => {
                                     if(o.status == "success") {
                                         main.replaceChildren(
                                             ml("div", {class: "row my-2"}, [
                                                 ml("div", {class: "col-12 my-2"}, ml("h2", {}, "Factory reset done")),
                                                 ml("div", {class: "col-12 my-3 ac"}, "Search for an open WiFi access point 'Sonoff-XXXXXX' and connect to it to start configuration"),
-                                                doAjax("/api/ctrl", null, "POST", JSON.stringify({cmd: "reboot"}))
+                                                getAjax("/api/ctrl", null, "POST", JSON.stringify({cmd: "restart_ahoy"}))
                                             ])
                                         )
                                     }
@@ -484,8 +536,8 @@
             }
 
             function saveConfig() {
-                doAjax("/api/setup", (o) => {
-                    if(o.status == "success") {
+                getAjax("/api/setup", (o) => {
+                    if(o.success == true) {
                         modalStatus("successfully saved")
                         build()
                     } else
@@ -605,6 +657,10 @@
                         pirPin: get("pirPin"),
                         graph_ratio: get("graph_ratio"),
                         graph_size: get("graph_size")
+                    },
+                    web: {
+                        cst_link: get("cst_link"),
+                        cst_link_txt: get("cst_link_txt")
                     }
                 }))
             }

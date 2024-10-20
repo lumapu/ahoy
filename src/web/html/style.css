@@ -461,6 +461,20 @@ label.checkbox span:after {
     overflow-y: auto;
 }
 
+#modal-status {
+    position: fixed;
+    bottom: 50px;
+    z-index: 1000;
+    display: block;
+    border-radius: 7px;
+    width: 50%;
+    left: 25%;
+}
+
+#modal-status .content {
+    padding: 1rem;
+}
+
 .close {
     font-size: 2rem;
     opacity: 0.5;

@@ -147,14 +147,6 @@ class app : public IApp, public ah::Scheduler {
             });
         }
 
-        bool readSettings(const char* path) override {
-            return mSettings.readSettings(path);
-        }
-
-        bool eraseSettings() {
-            return mSettings.eraseSettings();
-        }
-
         bool getSavePending() override {
             return mSavePending;
         }
@@ -193,6 +185,14 @@ class app : public IApp, public ah::Scheduler {
 
         bool isNetworkConnected() override {
             return mNetwork->isConnected();
+        }
+
+        bool readSettings(const char* path) override {
+            return mSettings.readSettings(path);
+        }
+
+        bool eraseSettings() {
+            return mSettings.eraseSettings();
         }
 
         void getConfiguration(JsonObject obj) {

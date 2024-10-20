@@ -6,7 +6,8 @@
 
     --info: #00d;
     --warn: #f70;
-    --success: #090;
+    --success: #070;
+    --error: #c40;
 
     --input-bg: #eee;
     --table-border: #ccc;

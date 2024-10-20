@@ -17,8 +17,6 @@ class IApp {
         virtual ~IApp() {}
         virtual bool saveSettings(bool reboot) = 0;
         virtual void initInverter(uint8_t id) = 0;
-        virtual bool readSettings(const char* path) = 0;
-        virtual bool eraseSettings() = 0;
         virtual bool getSavePending() = 0;
         virtual bool getShouldReboot() = 0;
         virtual void setRebootFlag() = 0;
@@ -35,6 +33,8 @@ class IApp {
         virtual bool isApActive(void) = 0;
         virtual bool isNetworkConnected() = 0;
 
+        virtual bool readSettings(const char* path) = 0;
+        virtual bool eraseSettings() = 0;
         virtual void getConfiguration(JsonObject obj) = 0;
         virtual bool setConfiguration(JsonObject obj) = 0;
 
