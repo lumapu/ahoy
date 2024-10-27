@@ -471,11 +471,11 @@
                             ml("input", {type: "button", value: "cancel", class: "right", onclick: build}),
                             ml("input", {type: "button", value: "reset", class: "right mr-4", onclick: () => {
                                 getAjax("/api/setup", (o) => {
-                                    if(o.status == "success") {
+                                    if(o.success == true) {
                                         main.replaceChildren(
                                             ml("div", {class: "row my-2"}, [
                                                 ml("div", {class: "col-12 my-2"}, ml("h2", {}, "Factory reset done")),
-                                                ml("div", {class: "col-12 my-3 ac"}, "Search for an open WiFi access point 'Sonoff-XXXXXX' and connect to it to start configuration"),
+                                                ml("div", {class: "col-12 my-3 ac"}, "Search for an open WiFi access point 'AHOY-DTU-XXXXXX' and connect to it to start configuration"),
                                                 getAjax("/api/ctrl", null, "POST", JSON.stringify({cmd: "restart_ahoy"}))
                                             ])
                                         )

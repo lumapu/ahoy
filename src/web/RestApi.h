@@ -1016,7 +1016,7 @@ class RestApi {
                 return false;
 
             Inverter<> *iv;
-            bool accepted = false;
+            bool accepted = true;
             if(jsonIn.containsKey(F("id"))) {
                 iv = mSys->getInverterByPos(jsonIn[F("id")]);
                 if(NULL == iv) {

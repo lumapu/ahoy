@@ -20,6 +20,19 @@ class AhoyNetwork {
         typedef std::function<void(uint32_t utcTimestamp)> OnTimeCB;
 
     public:
+        AhoyNetwork()
+            : mDnsCallbackReady {false}
+            , mConfig {nullptr}
+            , mConnected {false}
+            , mScanActive {false}
+            , mWifiConnecting {false}
+            , mNtpTimeoutSec {0}
+            , mScanFlag {true}
+            , initialScanDone{false}
+        {}
+
+        virtual ~AhoyNetwork() = default;
+
         void setup(Settings::Config *config, OnNetworkCB onNetworkCB, OnTimeCB onTimeCB) {
             mConfig = config;
             mOnNetworkCB = onNetworkCB;
@@ -52,7 +65,11 @@ class AhoyNetwork {
         virtual void loop() {
             if(mScanFlag) {
                 mScanFlag = false;
-                scan();
+                if(!this->initialScanDone) {
+                    if('\0' == mConfig->wifi.stationSsid[0])
+                        scan();
+                    this->initialScanDone = true;
+                }
             }
 
             if(mAp.isEnabled())
@@ -282,15 +299,16 @@ class AhoyNetwork {
         };
 
     public:
-        bool mDnsCallbackReady = false;
+        bool mDnsCallbackReady;
 
     protected:
-        Settings::Config *mConfig = nullptr;
-        bool mConnected = false;
-        bool mScanActive = false;
-        bool mWifiConnecting = false;
-        uint8_t mNtpTimeoutSec = 0;
-        bool mScanFlag = true;
+        Settings::Config *mConfig;
+        bool mConnected;
+        bool mScanActive;
+        bool mWifiConnecting;
+        uint8_t mNtpTimeoutSec;
+        bool mScanFlag;
+        bool initialScanDone;
 
         OnNetworkCB mOnNetworkCB;
         OnTimeCB mOnTimeCB;

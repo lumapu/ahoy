@@ -19,8 +19,8 @@
 
             function scan() {
                 getAjax("/api/ctrl", (o) => {
-                    if(o.status == "success") {
-                        document.getElementById("btn_scan").value = "scanning..."
+                    if(o.success == true) {
+                        document.getElementById("btn_scan").value = "scanning ..."
                         setTimeout(() => { showNetworks() }, 3000)
                     }
                 }, "POST", JSON.stringify({cmd: "scan_networks"}))
@@ -78,11 +78,11 @@
                                 setTimeout(() => { checkConnection(ssid, cnt + 1) }, 1000)
                             else {
                                 document.getElementById("form").replaceChildren(
-                                    ml("div", {class: "row my-2"}, [
-                                        ml("div", {class: "col-12 p-2"}, ml("span", {}, "connection timeout")),
-                                        ml("div", {class: "col-6"}, ml("input", {type: "button", value: "start again", class: "grow", onclick: showNetworks}))
-                                    ])
+                                    ml("div", {class: "row mt-2"}, ml("span", {}, "connection timeout")),
+                                    ml("div", {class: "row mb-2"}, ml("input", {type: "button", value: "start again", class: "grow", onclick: showNetworks}))
                                 )
+                                // reset settings -> maybe wrong password
+                                getAjax("/api/setup", (o) => {}, "POST", JSON.stringify({cmd: "save_wifi", ssid: "", pwd: ""}))
                             }
                         }
                     }

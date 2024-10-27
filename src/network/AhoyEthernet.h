@@ -57,6 +57,8 @@ class AhoyEthernet : public AhoyWifi {
 
     private:
         virtual void OnEvent(WiFiEvent_t event) override {
+            AhoyWifi::OnEvent(event);
+
             switch(event) {
                 case ARDUINO_EVENT_ETH_CONNECTED:
                     mMode = Mode::WIRED; // needed for static IP

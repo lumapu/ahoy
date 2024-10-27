@@ -44,9 +44,13 @@ class AhoyWifi : public AhoyNetwork {
             return WiFi.macAddress();
         }
 
-    private:
+    protected:
         virtual void OnEvent(WiFiEvent_t event) override {
             switch(event) {
+                case ARDUINO_EVENT_WIFI_SCAN_DONE:
+                    begin();
+                    break;
+
                 case SYSTEM_EVENT_STA_CONNECTED:
                     if(NetworkState::CONNECTED != mStatus) {
                         mStatus = NetworkState::CONNECTED;

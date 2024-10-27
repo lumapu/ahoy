@@ -177,7 +177,7 @@ class app : public IApp, public ah::Scheduler {
         void setWifiCredentials(JsonObject obj) {
             mConfig->wifi.fromJson(obj);
             mSettings.saveSettings();
-            mNetwork->isConnected();
+            mNetwork->begin(); // TODO: asynchronous
         }
 
         bool getWasInCh12to14(void) const override {
