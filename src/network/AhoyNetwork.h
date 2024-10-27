@@ -49,6 +49,16 @@ class AhoyNetwork {
             #endif
         }
 
+        virtual void loop() {
+            if(mScanFlag) {
+                mScanFlag = false;
+                scan();
+            }
+
+            if(mAp.isEnabled())
+                mAp.loop();
+        }
+
         virtual void tickNetworkLoop() {
             if(mDnsCallbackReady) {
                 mDnsCallbackReady = false;
@@ -130,6 +140,10 @@ class AhoyNetwork {
             return false;
         }
 
+        void disableAP(bool force) {
+            mAp.disable(force);
+        }
+
         virtual bool isWiredConnection() {
             return false;
         }
@@ -139,11 +153,6 @@ class AhoyNetwork {
         }
 
         bool getAvailNetworks(JsonObject obj, IApp *app) {
-            if(!mScanActive) {
-                app->addOnce([this]() {scan();}, 1, "scan");
-                return false;
-            }
-
             int n = WiFi.scanComplete();
             if (WIFI_SCAN_RUNNING == n)
                 return false;
@@ -155,20 +164,23 @@ class AhoyNetwork {
                 for (int i = 0; i < n; ++i) {
                     nets[i][F("ssid")] = WiFi.SSID(sort[i]);
                     nets[i][F("rssi")] = WiFi.RSSI(sort[i]);
+                    //DPRINTLN(DBG_INFO, "network: " + String(WiFi.SSID(sort[i])));
                 }
             }
             mScanActive = false;
-            WiFi.scanDelete();
 
             return true;
         }
 
         void scan(void) {
+            if(mScanActive)
+                return;
             mScanActive = true;
             if(mWifiConnecting) {
                 mWifiConnecting = false;
                 WiFi.disconnect();
             }
+            WiFi.scanDelete();
             WiFi.scanNetworks(true, true);
         }
 
@@ -278,6 +290,7 @@ class AhoyNetwork {
         bool mScanActive = false;
         bool mWifiConnecting = false;
         uint8_t mNtpTimeoutSec = 0;
+        bool mScanFlag = true;
 
         OnNetworkCB mOnNetworkCB;
         OnTimeCB mOnTimeCB;

@@ -22,11 +22,8 @@ class AhoyWifi : public AhoyNetwork {
             mBSSIDList.clear();
         }
 
-        void tickNetworkLoop() override {
-            AhoyNetwork::tickNetworkLoop();
-            if(mAp.isEnabled())
-                mAp.tickLoop();
-
+        void loop() override {
+            AhoyNetwork::loop();
             mCnt++;
 
             switch(mStatus) {

@@ -9,6 +9,7 @@
 #include "defines.h"
 #include "ESPAsyncWebServer.h"
 #include "utils/scheduler.h"
+#include <functional>
 
 // abstract interface to App. Make members of App accessible from child class
 // like web or API without forward declaration
@@ -25,13 +26,16 @@ class IApp {
 
         virtual void addOnce(ah::scdCb c, uint32_t timeout, const char *name) = 0;
 
+        virtual void scanNetworks() = 0;
+        virtual void disableAP(uint8_t delaySeconds) = 0;
         virtual bool getAvailNetworks(JsonObject obj) = 0;
-        virtual void setupStation(void) = 0;
+        virtual bool isNetworkConnected(std::function<void(String ip)> cb) = 0;
+        virtual void setWifiCredentials(JsonObject obj) = 0;
+
         virtual bool getWasInCh12to14(void) const = 0;
         virtual String getIp(void) = 0;
         virtual String getMac(void) = 0;
         virtual bool isApActive(void) = 0;
-        virtual bool isNetworkConnected() = 0;
 
         virtual bool readSettings(const char* path) = 0;
         virtual bool eraseSettings() = 0;

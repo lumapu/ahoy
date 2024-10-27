@@ -197,14 +197,15 @@ a {
 
 /* lists */
 .box-li:hover {
-    border-color: var(--primary-hover);
-    background-color: var(--primary-hover);
+    border-color: var(--primary);
+    background-color: var(--primary);
+    color: var(--bg);
 }
+
 .box-li {
     border: 1px solid #555;
     padding: 12px 10px;
     margin: 14px 0;
-    background-color: #555;
     border-radius: 4px;
     cursor: pointer;
 }
@@ -572,6 +573,24 @@ div.chartDivContainer {
 
 div.chartdivContainer span {
     color: var(--fg2);
+}
+
+.wizard {
+    align-items: center;
+    justify-content: center;
+}
+
+.wizard #wrapper {
+    max-width: 400px;
+    max-height: 600px;
+}
+
+.wizard #content {
+    padding: 2rem !important;
+}
+
+.grow {
+    flex-grow: 1;
 }
 
 @media only screen and (min-width: 992px) {

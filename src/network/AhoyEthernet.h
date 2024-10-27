@@ -76,7 +76,7 @@ class AhoyEthernet : public AhoyWifi {
                 case SYSTEM_EVENT_STA_GOT_IP:
                     mStatus = NetworkState::GOT_IP;
                     if(mAp.isEnabled())
-                        mAp.disable();
+                        mAp.disable(false);
 
                     mMode = Mode::WIRELESS;
                     if(!mConnected) {
@@ -91,7 +91,7 @@ class AhoyEthernet : public AhoyWifi {
                     mStatus = NetworkState::GOT_IP;
                     mMode = Mode::WIRED;
                     if(!mConnected) {
-                        mAp.disable();
+                        mAp.disable(false);
                         mConnected = true;
                         ah::welcome(ETH.localIP().toString(), F("Station Ethernet"));
                         MDNS.begin(mConfig->sys.deviceName);

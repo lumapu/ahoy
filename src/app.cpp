@@ -140,6 +140,8 @@ void app::loop(void) {
     ah::Scheduler::loop();
     mCommunication.loop();
 
+    mNetwork->loop();
+
     #if defined(ENABLE_MQTT)
     if (mMqttEnabled && mNetworkConnected)
         mMqtt.loop();

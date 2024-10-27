@@ -62,10 +62,12 @@ class RestApi {
         void ctrlRequest(JsonObject obj) {
             DynamicJsonDocument json(128);
             JsonObject dummy = json.as<JsonObject>();
-            if(obj[F("path")] == "ctrl")
-                setCtrl(obj, dummy, "*");
+            if(obj[F("path")] == "info")
+                apiInfo(obj, dummy, "*");
+            else if(obj[F("path")] == "ctrl")
+                apiCtrl(obj, dummy, "*");
             else if(obj[F("path")] == "setup")
-                setSetup(obj, dummy, "*");
+                apiSetup(obj, dummy, "*");
         }
 
     private:
@@ -261,10 +263,12 @@ class RestApi {
                 root[F("success")] = (err) ? false : true;
                 if(!err) {
                     String path = request->url().substring(5);
-                    if(path == "ctrl")
-                        root[F("success")] = setCtrl(obj, root, request->client()->remoteIP().toString().c_str());
+                    if(path == "info")
+                        root[F("success")] = apiInfo(obj, root, request->client()->remoteIP().toString().c_str());
+                    else if(path == "ctrl")
+                        root[F("success")] = apiCtrl(obj, root, request->client()->remoteIP().toString().c_str());
                     else if(path == "setup")
-                        root[F("success")] = setSetup(obj, root, request->client()->remoteIP().toString().c_str());
+                        root[F("success")] = apiSetup(obj, root, request->client()->remoteIP().toString().c_str());
                     else {
                         root[F("success")] = false;
                         root[F("error")]   = F(PATH_NOT_FOUND) + path;
@@ -968,7 +972,7 @@ class RestApi {
         }
         #endif /*ENABLE_HISTORY_YIELD_PER_DAY*/
 
-        bool setCtrl(JsonObject jsonIn, JsonObject jsonOut, const char *clientIP) {
+        bool apiInfo(JsonObject jsonIn, JsonObject jsonOut, const char *clientIP) {
             if(jsonIn.containsKey(F("auth"))) {
                 if(String(jsonIn[F("auth")]) == String(mConfig->sys.adminPwd)) {
                     jsonOut[F("token")] = mApp->unlock(clientIP, false);
@@ -984,15 +988,52 @@ class RestApi {
             if(isProtected(jsonIn, jsonOut, clientIP))
                 return false;
 
-            Inverter<> *iv = mSys->getInverterByPos(jsonIn[F("id")]);
-            bool accepted = true;
-            if(NULL == iv) {
-                jsonOut[F("error")] = F("ERR_INDEX");
-                return false;
+            if(jsonIn[F("cmd")] == F("get_networks"))
+                jsonOut[F("scan_ready")] = mApp->getAvailNetworks(jsonOut);
+            else if(jsonIn[F("cmd")] == F("get_wifi_state")) {
+                jsonOut[F("connected")] = mApp->isNetworkConnected([jsonOut](String ip) {
+                    jsonOut[F("ip")] = ip;
+                });
             }
-            jsonOut[F("id")] = jsonIn[F("id")];
 
-            if(F("power") == jsonIn[F("cmd")])
+            return true;
+        }
+
+        bool apiCtrl(JsonObject jsonIn, JsonObject jsonOut, const char *clientIP) {
+            if(jsonIn.containsKey(F("auth"))) {
+                if(String(jsonIn[F("auth")]) == String(mConfig->sys.adminPwd)) {
+                    jsonOut[F("token")] = mApp->unlock(clientIP, false);
+                    jsonIn[F("token")] = jsonOut[F("token")];
+                } else {
+                    jsonOut[F("error")] = F("ERR_AUTH");
+                    return false;
+                }
+                if(!jsonIn.containsKey(F("cmd")))
+                    return true;
+            }
+
+            if(isProtected(jsonIn, jsonOut, clientIP))
+                return false;
+
+            Inverter<> *iv;
+            bool accepted = false;
+            if(jsonIn.containsKey(F("id"))) {
+                iv = mSys->getInverterByPos(jsonIn[F("id")]);
+                if(NULL == iv) {
+                    jsonOut[F("error")] = F("ERR_INDEX");
+                    return false;
+                }
+                jsonOut[F("id")] = jsonIn[F("id")];
+            }
+
+            if(jsonIn[F("cmd")] == F("scan_networks"))
+                mApp->scanNetworks();
+            else if(jsonIn[F("cmd")] == F("disable_ap"))
+                mApp->disableAP(jsonIn[F("delay")]);
+            else if(F("restart_ahoy") == jsonIn[F("cmd")])
+                mApp->setRebootFlag();
+
+            else if(F("power") == jsonIn[F("cmd")])
                 accepted = iv->setDevControlRequest((jsonIn[F("val")] == 1) ? TurnOn : TurnOff);
             else if(F("restart") == jsonIn[F("cmd")])
                 accepted = iv->setDevControlRequest(Restart);
@@ -1011,8 +1052,6 @@ class RestApi {
             } else if(F("dev") == jsonIn[F("cmd")]) {
                 DPRINTLN(DBG_INFO, F("dev cmd"));
                 iv->setDevCommand(jsonIn[F("val")].as<int>());
-            } else if(F("restart_ahoy") == jsonIn[F("cmd")]) {
-                mApp->setRebootFlag();
             } else if(F("cmt_search") == jsonIn[F("cmd")]) {
                 if(!mApp->cmtSearch(jsonIn[F("id")], jsonIn[F("to_ch")])) {
                     jsonOut[F("error")] = F("ERR_INVERTER_NOT_FOUND");
@@ -1031,7 +1070,7 @@ class RestApi {
             return true;
         }
 
-        bool setSetup(JsonObject jsonIn, JsonObject jsonOut, const char *clientIP) {
+        bool apiSetup(JsonObject jsonIn, JsonObject jsonOut, const char *clientIP) {
             if(isProtected(jsonIn, jsonOut, clientIP))
                 return false;
 
@@ -1050,10 +1089,7 @@ class RestApi {
             else if(F("discovery_cfg") == jsonIn[F("cmd")])
                 mApp->setMqttDiscoveryFlag(); // for homeassistant
             else if(F("save_wifi") == jsonIn[F("cmd")]) {
-                snprintf(mConfig->wifi.stationSsid, SettingWifi::MaxSsidLength, "%s", jsonIn[F("ssid")].as<const char*>());
-                snprintf(mConfig->wifi.stationPwd, SettingWifi::MaxPasswordLength, "%s", jsonIn[F("pwd")].as<const char*>());
-                mApp->saveSettings(false); // without reboot
-                mApp->setupStation();
+                mApp->setWifiCredentials(jsonIn);
             }
             #if defined(ETHERNET)
             else if(F("save_eth") == jsonIn[F("cmd")]) {

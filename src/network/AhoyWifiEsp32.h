@@ -36,12 +36,6 @@ class AhoyWifi : public AhoyNetwork {
             #endif
         }
 
-        void tickNetworkLoop() override {
-            AhoyNetwork::tickNetworkLoop();
-            if(mAp.isEnabled())
-                mAp.tickLoop();
-        }
-
         virtual String getIp(void) override {
             return WiFi.localIP().toString();
         }
@@ -64,7 +58,7 @@ class AhoyWifi : public AhoyNetwork {
                 case SYSTEM_EVENT_STA_GOT_IP:
                     mStatus = NetworkState::GOT_IP;
                     if(mAp.isEnabled())
-                        mAp.disable();
+                        mAp.disable(false);
 
                     if(!mConnected) {
                         mConnected = true;

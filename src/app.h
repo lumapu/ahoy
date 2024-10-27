@@ -155,12 +155,29 @@ class app : public IApp, public ah::Scheduler {
             return mSaveReboot;
         }
 
+        void scanNetworks() override {
+            this->mNetwork->scan();
+        }
+
+        void disableAP(uint8_t delaySeconds) override {
+            if(0 == delaySeconds)
+                delaySeconds = 1;
+            once([this]() { mNetwork->disableAP(true); }, delaySeconds, "disAp");
+        }
+
         bool getAvailNetworks(JsonObject obj) override {
             return mNetwork->getAvailNetworks(obj, this);
         }
 
-        void setupStation(void) override {
-            mNetwork->begin();
+        bool isNetworkConnected(std::function<void(String ip)> cb) {
+            cb(mNetwork->getIp());
+            return mNetwork->isConnected();
+        }
+
+        void setWifiCredentials(JsonObject obj) {
+            mConfig->wifi.fromJson(obj);
+            mSettings.saveSettings();
+            mNetwork->isConnected();
         }
 
         bool getWasInCh12to14(void) const override {
@@ -181,10 +198,6 @@ class app : public IApp, public ah::Scheduler {
 
         bool isApActive(void) override {
             return mNetwork->isApActive();
-        }
-
-        bool isNetworkConnected() override {
-            return mNetwork->isConnected();
         }
 
         bool readSettings(const char* path) override {

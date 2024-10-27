@@ -19,7 +19,7 @@ class AhoyWifiAp {
             mCfg = cfg;
         }
 
-        void tickLoop() {
+        void loop() {
             if(mEnabled)
                 mDns.processNextRequest();
 
@@ -44,18 +44,23 @@ class AhoyWifiAp {
             mDns.start(53, "*", mIp);
 
             mEnabled = true;
-            tickLoop();
+            loop();
         }
 
-        void disable() {
+        void disable(bool force) {
             if(!mEnabled)
                 return;
 
-            if(WiFi.softAPgetStationNum() > 0)
-                return;
+            DPRINTLN(DBG_INFO, F("disabled AP"));
 
-            mDns.stop();
+            if(!force) {
+                if(WiFi.softAPgetStationNum() > 0)
+                    return;
+            }
+
             WiFi.softAPdisconnect();
+            yield();
+            mDns.stop();
             WiFi.mode(WIFI_STA);
 
             mEnabled = false;
