@@ -40,7 +40,7 @@
             function setPwd(ssid) {
                 document.getElementById("form").replaceChildren(
                     ml("div", {class: "row my-3"}, ml("span", {}, "set password for '" + ssid + "':")),
-                    ml("div", {class: "row my-3"}, inputPwd({id: "pwd", class: "grow"})),
+                    ml("div", {class: "row my-3"}, inputPwd({id: "pwd"})),
                     ml("div", {class: "row my-3"}, [
                         ml("input", {type: "button", value: "back", class: "grow mr-2", onclick: showNetworks}),
                         ml("input", {type: "button", value: "connect", class: "grow", onclick: () => {connect(ssid, document.getElementById("pwd").value)}})
@@ -53,7 +53,7 @@
                     if(o.success == true) {
                         document.getElementById("form").replaceChildren(
                             ml("div", {class: "row my-2"}, [
-                                ml("div", {class: "col-sm-1 col-2"}, ml("div", {class: "spinner"})),
+                                ml("div", {class: "col-2"}, ml("div", {class: "spinner"})),
                                 ml("div", {class: "col p-2"}, ml("span", {}, "connecting to '" + ssid + "'"))
                             ])
                         )
@@ -64,7 +64,7 @@
 
             function checkConnection(ssid, cnt) {
                 getAjax("/api/info", (o) => {
-                    if(o.status == "success") {
+                    if(o.success == true) {
                         if(o.connected) {
                             document.getElementById("form").replaceChildren(
                                 ml("div", {class: "row my-2"}, [
@@ -80,7 +80,7 @@
                                 document.getElementById("form").replaceChildren(
                                     ml("div", {class: "row my-2"}, [
                                         ml("div", {class: "col-12 p-2"}, ml("span", {}, "connection timeout")),
-                                        ml("div", {class: "col-6"}, ml("input", {type: "button", value: "back", onclick: showNetworks}))
+                                        ml("div", {class: "col-6"}, ml("input", {type: "button", value: "start again", class: "grow", onclick: showNetworks}))
                                     ])
                                 )
                             }
@@ -96,9 +96,9 @@
                         for(n of o.networks) {
                             lines.push(
                                 ml("div", {class: "row box-li", "data-ssid": n.ssid, onclick: function() {setPwd(this.dataset.ssid)}}, [
-                                    ml("div", {class: "col-2 col-sm-1"}, mlNs("svg", {viewBox: "0 0 16 16", width: 32, height: 32, style: "fill: var(--fg);"}, getSvgPathes(iconWifi3))),
-                                    ml("div", {class: "col-7 col-sm-9 p-2"}, n.ssid),
-                                    ml("div", {class: "col-3 col-sm-2 p-2"}, n.rssi + "dBm")
+                                    ml("div", {class: "col-2"}, mlNs("svg", {viewBox: "0 0 16 16", width: 32, height: 32, style: "fill: var(--fg);"}, getSvgPathes(iconWifi3))),
+                                    ml("div", {class: "col-7 p-2"}, n.ssid),
+                                    ml("div", {class: "col-3 p-2"}, n.rssi + "dBm")
                                 ])
                             )
                         }

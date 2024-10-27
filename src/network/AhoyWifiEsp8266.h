@@ -15,6 +15,11 @@
 
 class AhoyWifi : public AhoyNetwork {
     public:
+        AhoyWifi()
+            : initialScanDone{false}
+        {}
+        virtual ~AhoyWifi() = default;
+
         void begin() override {
             mAp.enable();
 
@@ -25,6 +30,13 @@ class AhoyWifi : public AhoyNetwork {
         void loop() override {
             AhoyNetwork::loop();
             mCnt++;
+
+            if(!this->initialScanDone) {
+                if('\0' == mNetworkConfig.stationSSID[0])
+                    scan();
+                this->initialScanDone = true;
+            }
+
 
             switch(mStatus) {
                 case NetworkState::DISCONNECTED:
@@ -160,6 +172,7 @@ class AhoyWifi : public AhoyNetwork {
         uint8_t mScanCnt = 0;
         std::list<uint8_t> mBSSIDList;
         bool mWasInCh12to14 = false;
+        bool initialScanDone;
         static constexpr uint8_t TIMEOUT = 20;
         static constexpr uint8_t SCAN_TIMEOUT = 10;
 };
