@@ -233,6 +233,11 @@ input[type="text"], input[type="password"], input[type="number"], input[type="fi
     font-size: 13pt;
 }
 
+input:invalid {
+    border: 2px solid #f00 !important;
+    background-color: var(--invalid-bg) !important;
+}
+
 .input-group {
     display: flex;
 }
@@ -493,6 +498,36 @@ label.checkbox span:after {
 button.close {
     background-color: transparent;
     border: 0;
+}
+
+.nav {
+    display: flex;
+    flex-wrap: wrap;
+    padding-left: 0;
+    list-style: none;
+}
+
+.nav-tabs {
+    border-bottom: 1px solid var(--fg);
+}
+
+.nav-tabs .nav-link {
+    margin-bottom: -1px;
+    border: 1px solid transparent;
+    border-top-left-radius: .25rem;
+    border-top-right-radius: .25rem;
+}
+
+.nav-link {
+    display: block;
+    padding: .5rem 1rem;
+    text-decoration: none;
+    color: var(--fg);
+}
+
+.nav-tabs .nav-link.active {
+    border-color: var(--primary) var(--fg) var(--bg);
+    border-top-width: 4px;
 }
 
 #console-container {

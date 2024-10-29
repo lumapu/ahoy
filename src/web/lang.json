@@ -250,8 +250,8 @@
                 },
                 {
                     "token": "AP_PWD",
-                    "en": "AP Password (min. length: 8)",
-                    "de": "AP Passwort (min. L&auml;nge: 8 Zeichen)"
+                    "en": "Access Point Password (min. length: 8)",
+                    "de": "Access Point Passwort (min. L&auml;nge: 8 Zeichen)"
                 },
                 {
                     "token": "SEARCH_NETWORKS",

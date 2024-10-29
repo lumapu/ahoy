@@ -234,6 +234,192 @@
                 return pins
             }
 
+            function divRow(item0, item1) {
+                return ml("div", {class: "row mb-3"}, [
+                    ml("div", {class: "col-3 mt-2"}, item0),
+                    ml("div", {class: "col-9"}, item1)
+                ])
+            }
+
+            function getInverters() {
+                return ml("div", {class: "row"}, ml("input", {type: "button", value: "{#BTN_INV_ADD}", onclick: () => { ivModal() }}))
+            }
+
+            function ivModal(obj) {
+                if(undefined == obj) {
+                    obj = {
+                        id: settings.dtu.iv.length,
+                        sn: "",
+                        name: "",
+                        en: true,
+                        ch_max_pwr: [400, 400, 400, 400, 400, 400],
+                        ch_name: [],
+                        ch_yield_cor: [],
+                        freq: 12,
+                        pa: 30
+                    }
+                }
+
+                var lines = [];
+                lines.push(ml("tr", {}, [
+                    ml("th", {style: "width: 10%;"}, "{#INV_INPUT}"),
+                    ml("th", {}, "{#INV_MAX_MODULE_POWER} [Wp]"),
+                    ml("th", {}, "Name (optional)"),
+                    ml("th", {}, "{#INV_YIELD_CORR} [kWh] (optional)")
+                ]));
+
+                for(let i = 0; i < 6; i++) {
+                    lines.push(ml("tr", {id: "ch"+i}, [
+                        ml("td", {}, String(i+1)),
+                        ml("td", {}, ml("input", {name: "ch_p"+i, class: "text", type: "number", max: 999, value: obj.ch_max_pwr[i]}, null)),
+                        ml("td", {}, ml("input", {name: "ch_n"+i, class: "text", type: "text", maxlength: 15, value: (undefined === obj.ch_name[i]) ? "" : obj.ch_name[i]}, null)),
+                        ml("td", {}, ml("input", {name: "yld_c"+i, class: "text", type: "number", max: 999999, value: obj.ch_yield_cor[i], step: "0.001"}, null))
+                    ]));
+                }
+
+                var cbEn = ml("input", {name: "enable", type: "checkbox"}, null);
+                var cbDisNightCom = ml("input", {name: "disnightcom", type: "checkbox"}, null);
+                cbEn.checked = (obj.en);
+                cbDisNightCom.checked = (obj.disnightcom);
+
+                /*IF_ESP32*/
+                var nrfPa = [
+                    [0, "MIN ({#PIN_RECOMMENDED})"],
+                    [1, "LOW"],
+                    [2, "HIGH"],
+                    [3, "MAX ({#PIN_EXPERIMENTAL})"]
+                ]
+                var cmtPa = []
+                var cmtFreq = []
+                var freqFmt = new Intl.NumberFormat('en-US', {
+                    minimumIntegerDigits: 3,
+                    minimumFractionDigits: 2
+                })
+
+                for(var i = 0; i < 31; i++) {
+                    cmtPa.push([i, String(i-10) + " dBm"]);
+                }
+
+                var i = 0
+                while(870 >= (860 + i * 0.25)) {
+                    cmtFreq.push([i, freqFmt.format(860 + i * 0.25) + " MHz"])
+                    i++
+                }
+                /*ENDIF_ESP32*/
+
+                var ser = ml("input", {name: "ser", class: "text", type: "text", pattern: "[0-9a-fA-F]{12}", value: obj.sn}, null);
+                var html = ml("div", {}, [
+                    tabs(["{#TAB_GENERAL}", "{#TAB_INPUTS}", "{#TAB_RADIO}", "{#TAB_ADVANCED}"]),
+                    ml("div", {id: "div{#TAB_GENERAL}", class: "tab-content"}, [
+                        divRow("{#INV_ENABLE}", cbEn),
+                        divRow("{#INV_SERIAL}", ser),
+                        divRow("Name", ml("input", {name: "name", class: "text", type: "text", value: obj.name}, null))
+                    ]),
+                    ml("div", {id: "div{#TAB_INPUTS}", class: "tab-content hide"}, [
+                        ml("div", {class: "row mb-3"},
+                            ml("table", {class: "table"}, ml("tbody", {}, lines))
+                        )
+                    ]),
+                    ml("div", {id: "div{#TAB_RADIO}", class: "tab-content hide"}, [
+                        ml("input", {type: "hidden", name: "isnrf"}, null),
+                        /*IF_ESP32*/
+                        ml("div", {id: "setcmt"}, [
+                            divRow("{#INV_FREQUENCY}", select("freq", obj.freq, cmtFreq)),
+                            divRow("{#INV_POWER_LEVEL}", select("cmtpa", obj.pa, cmtPa))
+                        ]),
+                        /*ENDIF_ESP32*/
+                        ml("div", {id: "setnrf"},
+                            divRow("{#INV_POWER_LEVEL}", select("nrfpa", obj.pa, nrfPa))
+                        ),
+                    ]),
+                    ml("div", {id: "div{#TAB_ADVANCED}", class: "tab-content hide"}, [
+                        ml("div", {class: "row mb-3"}, [
+                            ml("div", {class: "col-10"}, "{#INV_PAUSE_DURING_NIGHT}"),
+                            ml("div", {class: "col-2"}, checkbox("dis", "", obj.dis))
+                        ])
+                    ]),
+                    ml("div", {class: "row mt-5"}, [
+                        ml("div", {class: "col-8", id: "res"}, ""),
+                        ml("div", {class: "col-4 a-r"}, ml("input", {type: "button", value: "{#BTN_SAVE}", class: "btn", onclick: function() { ivSave(); }}, null))
+                    ])
+                ]);
+
+                ['keyup', 'change'].forEach(function(evt) {
+                    ser.addEventListener(evt, (e) => {
+                        var sn = parseInt(ser.value, 16);
+                        sn = Math.floor(sn / Math.pow(2, 32));
+
+                        var max = 1;
+                        switch(sn & 0x00f0) {
+                            case 0x0010: max = 1; break;
+                            case 0x0040: max = 2; break;
+                            case 0x0060: max = 4; break;
+                            case 0x0080: max = 6; break;
+                        }
+                        for(var i = 0; i < 6; i++) {
+                            setHide("ch"+i, (i >= max));
+                        }
+
+                        var nrf = true;
+                        switch(sn & 0xff00) {
+                            case 0x1000: nrf = true; break;
+                            case 0x1100:
+                                switch(sn & 0x000f) {
+                                    case 0x0004:
+                                    case 0x0005: nrf = false; break;
+                                    default:     nrf = true; break;
+                                }
+                                break;
+                            case 0x1300: nrf = false; break;
+                        }
+                        setHide("setcmt", nrf);
+                        setHide("setnrf", !nrf);
+                        document.getElementsByName("isnrf")[0].value = nrf;
+                    })
+                });
+
+                modal("{#INV_EDIT_MODAL}: " + obj.name, html);
+                ser.dispatchEvent(new Event('change'));
+
+                function ivSave() {
+
+                }
+
+                function convHerf(sn) {
+                    let sn_int = 0n;
+                    const CHARS = "0123456789ABCDEFGHJKLMNPRSTUVWXY";
+
+                    for (let i = 0; i < 9; ++i) {
+                        const pos = CHARS.indexOf(sn[i])
+                        const shift = 42 - 5 * i - (i <= 2 ? 0 : 2)
+                        sn_int |= BigInt(pos) << BigInt(shift)
+                    }
+
+                    let first4Hex = (sn_int >> 32n) & 0xFFFFn
+
+                    if (first4Hex === 0x2841n)
+                        first4Hex = 0x1121n
+                    else if (first4Hex === 0x2821n)
+                        first4Hex = 0x1141n
+                    else if (first4Hex === 0x2801n)
+                        first4Hex = 0x1161n
+
+                    sn_int = (sn_int & ~(0xFFFFn << 32n)) | (first4Hex << 32n);
+
+                    return sn_int.toString(16)
+                }
+
+                function cb(obj2) {
+                    var e = document.getElementById("res");
+                    if(!obj2.success)
+                        e.innerHTML = "{#ERROR}" + obj2.error;
+                    else {
+                        modalClose();
+                        getAjax("/api/inverter/list", parseIv);
+                    }
+                }
+            }
+
             function build() {
                 var region = [
                     [0, "Europe (860 - 870 MHz)"],
@@ -292,10 +478,10 @@
                             ["{#TIMEZONE}", select("timezone", o.sys.timezone, timezone)]
                         ]),
                         grp("WiFi", "wifi", [
-                            ["{#AP_PWD}", inputPwd({id: "wifi_ap_pwd", placeholder: "unchanged", value: o.wifi.ap_pwd})],
                             ["SSID", ml("input", {type: "text", id: "ssid", value: o.wifi.ssid})],
                             ["{#PASSWORD}", inputPwd({id: "wifi_pwd", placeholder: "unchanged", value: o.wifi.pwd})],
-                            ["{#SSID_HIDDEN}", checkbox("hidden", "", o.wifi.hidden), "col-4 col-sm-6 a-c my-3", "col-8 col-sm-6 my-3 indicator"]
+                            ["{#SSID_HIDDEN}", checkbox("hidden", "", o.wifi.hidden), "col-4 col-sm-6 a-c my-3", "col-8 col-sm-6 my-3 indicator"],
+                            ["{#AP_PWD}", inputPwd({id: "wifi_ap_pwd", placeholder: "unchanged", value: o.wifi.ap_pwd})]
                         ]),
                         /*IF_ESP32*/
                         grp("Ethernet", "eth", [
@@ -319,10 +505,13 @@
                             ["NTP server", ml("input", {type: "text", id: "addr", value: o.ntp.addr})],
                             ["Port", ml("input", {type: "text", id: "port", value: o.ntp.port})],
                             ["{#NTP_INTERVAL}", ml("input", {type: "text", id: "ntp_intvl", value: o.ntp.intvl})],
-                            ["{#NTP_SET_SYS_TIME}", [
-                                ml("input", {type: "button", value: "{#BTN_FROM_BROWSER}"}),
-                                ml("input", {type: "button", value: "{#BTN_SYNC_NTP}"})
-                            ]]
+                            ["{#NTP_SET_SYS_TIME}",
+                                ml("div", {class: "row"}, [
+                                    ml("input", {type: "button", class: "grow mr-2", value: "{#BTN_FROM_BROWSER}"}),
+                                    ml("input", {type: "button", class: "grow", value: "{#BTN_SYNC_NTP}"})
+                                ]),
+                                "col-4 col-sm-12 a-c", "col-8 col-sm-12 my-2"
+                            ]
                         ]),
                         grp("MqTT", "mqtt", [
                             ["Broker IP address", ml("input", {type: "text", id: "broker", value: o.mqtt.broker})],
@@ -376,6 +565,7 @@
                             ["{#LOG_TO_MQTT}", checkbox("serial_mqtt", "", o.serial.mqtt), "col-4 col-sm-6 a-c my-3", "col-8 col-sm-6 my-3 indicator"],
                         ]),
                         grp("DTU", "dtu", [
+                            ["Inverter", getInverters(), "col-12 a-c", "col-12 my-2"],
                             ["{#INTERVAL} [s]", ml("input", {id: "dtu_intvl", type: "number", min: 1, step: 1, value: o.dtu.intvl})],
                             ["{#INV_RESET_MIDNIGHT}", checkbox("rstMidNight", "", o.dtu.rstMidNight), "col-4 col-sm-6 a-c my-3", "col-8 col-sm-6 my-3 indicator"],
                             ["{#INV_RESET_NOT_AVAIL}", checkbox("rstNotAvail", "", o.dtu.rstNotAvail), "col-4 col-sm-6 a-c my-3", "col-8 col-sm-6 my-3 indicator"],
@@ -402,8 +592,8 @@
                             ["{#GRAPH_POSITION}", select("graph_size", o.disp.graph_size, graph), "col-4 col-sm-12 a-c hide", "col-8 col-sm-12 my-2 indicator hide"]
                         ]),
                         grp("Web", "web", [
-                            ["{#CUSTOM_LINK}", ml("input", {id: "cst_link", type: "text", value: o.web.cst_link})],
-                            ["{#CUSTOM_LINK_TEXT}", ml("input", {id: "cst_link_txt", type: "text", value: o.web.cst_link_txt})]
+                            ["{#CUSTOM_LINK}", ml("input", {id: "cst_lnk", type: "text", value: o.web.cst_lnk})],
+                            ["{#CUSTOM_LINK_TEXT}", ml("input", {id: "cst_lnk_txt", type: "text", value: o.web.cst_lnk_txt})]
                         ]),
                         ml("div", {class: "row my-3"},
                             ml("div", {class: "col-12 my-2"}, ml("input", {type: "button", value: "save", class: "right mr-3", onclick: saveConfig}))
