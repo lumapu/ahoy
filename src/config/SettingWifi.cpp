@@ -10,7 +10,7 @@ SettingWifi::SettingWifi()
 {
     memset(this->stationSsid, 0, MaxSsidLength);
     memset(this->stationPwd, 0, MaxPasswordLength);
-    memset(this->apPwd, 0, MaxPasswordLength);
+    snprintf(this->apPwd, MaxPasswordLength, defaultApPwd);
 }
 
 const char* SettingWifi::getKey() {
@@ -32,4 +32,7 @@ void SettingWifi::fromJson(JsonObject obj) {
     getChar(obj, F("pwd"), this->stationPwd, MaxPasswordLength);
     getVal<bool>(obj, F("hidden"), &this->isHidden);
     getChar(obj, F("ap_pwd"), this->apPwd, MaxPasswordLength);
+
+    if(this->apPwd[0] == '\0')
+        snprintf(this->apPwd, MaxPasswordLength, defaultApPwd);
 }

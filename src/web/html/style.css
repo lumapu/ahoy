@@ -324,8 +324,12 @@ label.checkbox span:after {
     transform: rotate(45deg);
 }
 
-.right {
-    float: right;
+.bold {
+    font-weight: bold;
+}
+
+.line {
+    border-top: 1px solid var(--table-border);
 }
 
 .spinner {
@@ -668,6 +672,11 @@ div.chartdivContainer span {
     align-self: center;
 }
 
+.h-c {
+    justify-content: center;
+    display: flex;
+}
+
 .row { display: flex; max-width: 100%; flex-wrap: wrap; }
 .col { flex: 1 0 0%; }
 
@@ -693,6 +702,12 @@ div.chartdivContainer span {
 .p-3 { padding: 1rem; }
 .p-4 { padding: 1.5rem; }
 .p-5 { padding: 3rem; }
+
+.py-1  { padding: 0.25rem 0; }
+.py-2  { padding: 0.5rem 0; }
+.py-3  { padding: 1rem 0 1rem; }
+.py-4  { padding: 1.5rem 0; }
+.py-5  { padding: 3rem 0; }
 
 .my-1  { margin: 0.25rem 0; }
 .my-2  { margin: 0.5rem 0; }
@@ -727,24 +742,9 @@ div.chartdivContainer span {
     box-sizing: border-box;
 }
 
-/* sm */
-@media(max-width: 585.98px) {
-    .col-sm-1 { width: 8.333333333%; }
-    .col-sm-2 { width: 16.66666667%; }
-    .col-sm-3 { width: 25%; }
-    .col-sm-4 { width: 33.33333333%; }
-    .col-sm-5 { width: 41.66666667%; }
-    .col-sm-6 { width: 50%; }
-    .col-sm-7 { width: 58.33333333%; }
-    .col-sm-8 { width: 66.66666667%; }
-    .col-sm-9 { width: 75%; }
-    .col-sm-10 { width: 83.33333333%; }
-    .col-sm-11 { width: 91.66666667%; }
-    .col-sm-12 { width: 100%; }
-}
-
 /* md */
 @media(max-width: 767.98px) {
+    .col-md-0 { display: none; }
     .col-md-1 { width: 8.333333333%; }
     .col-md-2 { width: 16.66666667%; }
     .col-md-3 { width: 25%; }
@@ -757,4 +757,21 @@ div.chartdivContainer span {
     .col-md-10 { width: 83.33333333%; }
     .col-md-11 { width: 91.66666667%; }
     .col-md-12 { width: 100%; }
+}
+
+/* sm */
+@media(max-width: 585.98px) {
+    .col-sm-0 { display: none; }
+    .col-sm-1 { width: 8.333333333%; }
+    .col-sm-2 { width: 16.66666667%; }
+    .col-sm-3 { width: 25%; }
+    .col-sm-4 { width: 33.33333333%; }
+    .col-sm-5 { width: 41.66666667%; }
+    .col-sm-6 { width: 50%; }
+    .col-sm-7 { width: 58.33333333%; }
+    .col-sm-8 { width: 66.66666667%; }
+    .col-sm-9 { width: 75%; }
+    .col-sm-10 { width: 83.33333333%; }
+    .col-sm-11 { width: 91.66666667%; }
+    .col-sm-12 { width: 100%; }
 }

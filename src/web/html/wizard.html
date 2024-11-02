@@ -21,7 +21,7 @@
                 getAjax("/api/ctrl", (o) => {
                     if(o.success == true) {
                         document.getElementById("btn_scan").value = "scanning ..."
-                        setTimeout(() => { showNetworks() }, 3000)
+                        setTimeout(() => { showNetworks() }, 5000)
                     }
                 }, "POST", JSON.stringify({cmd: "scan_networks"}))
             }

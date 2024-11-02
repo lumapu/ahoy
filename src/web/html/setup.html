@@ -242,25 +242,91 @@
             }
 
             function getInverters() {
-                return ml("div", {class: "row"}, ml("input", {type: "button", value: "{#BTN_INV_ADD}", onclick: () => { ivModal() }}))
-            }
+                let ivList = settings.dtu.iv
+                let html = []
 
-            function ivModal(obj) {
-                if(undefined == obj) {
-                    obj = {
-                        id: settings.dtu.iv.length,
-                        sn: "",
-                        name: "",
-                        en: true,
-                        ch_max_pwr: [400, 400, 400, 400, 400, 400],
-                        ch_name: [],
-                        ch_yield_cor: [],
-                        freq: 12,
-                        pa: 30
+                if(ivList.length) {
+                    html.push(
+                        ml("div", {class: "row my-3"}, [
+                            ml("div", {class: "col col-sm-0"}),
+                            ml("div", {class: "col bold"}, "Name"),
+                            ml("div", {class: "col bold"}, "Serial"),
+                            ml("div", {class: "col-1 col-sm-2 bold h-c"}, "{#INV_EDIT}"),
+                            ml("div", {class: "col-1 col-sm-2 bold h-c"}, "{#INV_DELETE}")
+                        ])
+                    )
+
+                    for(iv of ivList) {
+                        html.push(
+                            ml("div", {class: "row my-1 py-2 line"}, [
+                                ml("div", {class: "col col-sm-0"}, badge(iv.en, ((iv.en) ? "{#ENABLED}" : "{#DISABLED}"))),
+                                ml("div", {class: "col"}, iv.name),
+                                ml("div", {class: "col"}, iv.sn.toString(16)),
+                                ml("div", {class: "col-1 col-sm-2 h-c"}, mlNs("svg", {viewBox: "0 0 16 16", width: 20, height: 20, "data-id": iv.id, style: "fill: #000; cursor: pointer", onclick: function() { ivModal(this.dataset.id) }}, getSvgPathes(iconGear))),
+                                ml("div", {class: "col-1 col-sm-2 h-c"}, mlNs("svg", {viewBox: "0 0 16 16", width: 20, height: 20, "data-id": iv.id, style: "fill: #000; cursor: pointer", onclick: function() { ivDel(this.dataset.id) }}, getSvgPathes(iconDel)))
+                            ])
+                        )
                     }
                 }
 
-                var lines = [];
+                html.push(ml("div", {class: "row my-4"}, [
+                    ml("div", {class: "col"}),
+                    ml("div", {class: "col-2 col-sm-4 col-md-3"}, ml("input", {type: "button", value: "{#BTN_INV_ADD}", onclick: () => { ivModal() }})
+                    )
+                ]))
+
+                return ml("div", {id: "iv"}, html)
+            }
+
+            function getIvById(id) {
+                for(iv of settings.dtu.iv) {
+                    if(iv.id == id)
+                        return iv
+                }
+                return undefined
+            }
+
+            function getNextIvId() {
+                let nextId = -1
+                let found
+                do {
+                    found = false
+                    nextId++
+                    for(iv of settings.dtu.iv) {
+                        if(iv.id == nextId) {
+                            found = true;
+                            break;
+                        }
+                    }
+                } while(found);
+
+                return nextId
+            }
+
+            function ivModal(id) {
+                let isNrf = true
+                let channels = 1
+
+                let obj = {}
+
+                if(undefined == id) {
+                    obj = {
+                        id: getNextIvId(),
+                        sn: "",
+                        name: "",
+                        en: true,
+                        pwr: [400, 400, 400, 400, 400, 400],
+                        chName: [],
+                        yield: [],
+                        freq: 12,
+                        pa: 30
+                    }
+                } else {
+                    obj = getIvById(id)
+                    obj.sn = obj.sn.toString(16)
+                }
+
+                let lines = [];
                 lines.push(ml("tr", {}, [
                     ml("th", {style: "width: 10%;"}, "{#INV_INPUT}"),
                     ml("th", {}, "{#INV_MAX_MODULE_POWER} [Wp]"),
@@ -271,16 +337,11 @@
                 for(let i = 0; i < 6; i++) {
                     lines.push(ml("tr", {id: "ch"+i}, [
                         ml("td", {}, String(i+1)),
-                        ml("td", {}, ml("input", {name: "ch_p"+i, class: "text", type: "number", max: 999, value: obj.ch_max_pwr[i]}, null)),
-                        ml("td", {}, ml("input", {name: "ch_n"+i, class: "text", type: "text", maxlength: 15, value: (undefined === obj.ch_name[i]) ? "" : obj.ch_name[i]}, null)),
-                        ml("td", {}, ml("input", {name: "yld_c"+i, class: "text", type: "number", max: 999999, value: obj.ch_yield_cor[i], step: "0.001"}, null))
+                        ml("td", {}, ml("input", {id: "ch_p"+i, class: "text", type: "number", max: 999, value: obj.pwr[i]}, null)),
+                        ml("td", {}, ml("input", {id: "ch_n"+i, class: "text", type: "text", maxlength: 15, value: (undefined === obj.chName[i]) ? "" : obj.chName[i]}, null)),
+                        ml("td", {}, ml("input", {id: "yld_c"+i, class: "text", type: "number", max: 999999, value: obj.yield[i], step: "0.001"}, null))
                     ]));
                 }
-
-                var cbEn = ml("input", {name: "enable", type: "checkbox"}, null);
-                var cbDisNightCom = ml("input", {name: "disnightcom", type: "checkbox"}, null);
-                cbEn.checked = (obj.en);
-                cbDisNightCom.checked = (obj.disnightcom);
 
                 /*IF_ESP32*/
                 var nrfPa = [
@@ -307,13 +368,14 @@
                 }
                 /*ENDIF_ESP32*/
 
-                var ser = ml("input", {name: "ser", class: "text", type: "text", pattern: "[0-9a-fA-F]{12}", value: obj.sn}, null);
+                var ser = ml("input", {id: "sn", class: "text", type: "text", pattern: "[0-9a-fA-F]{12}", value: obj.sn}, null);
+
                 var html = ml("div", {}, [
                     tabs(["{#TAB_GENERAL}", "{#TAB_INPUTS}", "{#TAB_RADIO}", "{#TAB_ADVANCED}"]),
                     ml("div", {id: "div{#TAB_GENERAL}", class: "tab-content"}, [
-                        divRow("{#INV_ENABLE}", cbEn),
+                        divRow("{#INV_ENABLE}", checkbox("ivEn", "", obj.en)),
                         divRow("{#INV_SERIAL}", ser),
-                        divRow("Name", ml("input", {name: "name", class: "text", type: "text", value: obj.name}, null))
+                        divRow("Name", ml("input", {id: "ivName", class: "text", type: "text", value: obj.name}, null))
                     ]),
                     ml("div", {id: "div{#TAB_INPUTS}", class: "tab-content hide"}, [
                         ml("div", {class: "row mb-3"},
@@ -321,15 +383,14 @@
                         )
                     ]),
                     ml("div", {id: "div{#TAB_RADIO}", class: "tab-content hide"}, [
-                        ml("input", {type: "hidden", name: "isnrf"}, null),
                         /*IF_ESP32*/
                         ml("div", {id: "setcmt"}, [
                             divRow("{#INV_FREQUENCY}", select("freq", obj.freq, cmtFreq)),
-                            divRow("{#INV_POWER_LEVEL}", select("cmtpa", obj.pa, cmtPa))
+                            divRow("{#INV_POWER_LEVEL}", select("cmtPa", obj.pa, cmtPa))
                         ]),
                         /*ENDIF_ESP32*/
                         ml("div", {id: "setnrf"},
-                            divRow("{#INV_POWER_LEVEL}", select("nrfpa", obj.pa, nrfPa))
+                            divRow("{#INV_POWER_LEVEL}", select("nrfPa", obj.pa, nrfPa))
                         ),
                     ]),
                     ml("div", {id: "div{#TAB_ADVANCED}", class: "tab-content hide"}, [
@@ -339,8 +400,8 @@
                         ])
                     ]),
                     ml("div", {class: "row mt-5"}, [
-                        ml("div", {class: "col-8", id: "res"}, ""),
-                        ml("div", {class: "col-4 a-r"}, ml("input", {type: "button", value: "{#BTN_SAVE}", class: "btn", onclick: function() { ivSave(); }}, null))
+                        ml("div", {class: "col", id: "res"}, ""),
+                        ml("div", {class: "col-2"}, ml("input", {type: "button", value: "{#BTN_SAVE}", class: "btn", onclick: function() { ivSave(); }}, null))
                     ])
                 ]);
 
@@ -349,32 +410,31 @@
                         var sn = parseInt(ser.value, 16);
                         sn = Math.floor(sn / Math.pow(2, 32));
 
-                        var max = 1;
+                        channels = 1
                         switch(sn & 0x00f0) {
-                            case 0x0010: max = 1; break;
-                            case 0x0040: max = 2; break;
-                            case 0x0060: max = 4; break;
-                            case 0x0080: max = 6; break;
+                            case 0x0010: channels = 1; break;
+                            case 0x0040: channels = 2; break;
+                            case 0x0060: channels = 4; break;
+                            case 0x0080: channels = 6; break;
                         }
                         for(var i = 0; i < 6; i++) {
-                            setHide("ch"+i, (i >= max));
+                            setHide("ch"+i, (i >= channels));
                         }
 
-                        var nrf = true;
+                        isNrf = true
                         switch(sn & 0xff00) {
-                            case 0x1000: nrf = true; break;
+                            case 0x1000: isNrf = true; break;
                             case 0x1100:
                                 switch(sn & 0x000f) {
                                     case 0x0004:
-                                    case 0x0005: nrf = false; break;
-                                    default:     nrf = true; break;
+                                    case 0x0005: isNrf = false; break;
+                                    default:     isNrf = true; break;
                                 }
                                 break;
-                            case 0x1300: nrf = false; break;
+                            case 0x1300: isNrf = false; break;
                         }
-                        setHide("setcmt", nrf);
-                        setHide("setnrf", !nrf);
-                        document.getElementsByName("isnrf")[0].value = nrf;
+                        setHide("setcmt", isNrf);
+                        setHide("setnrf", !isNrf);
                     })
                 });
 
@@ -382,7 +442,32 @@
                 ser.dispatchEvent(new Event('change'));
 
                 function ivSave() {
+                    let sn = get("sn")
+                    if(sn[0] == 'A')
+                        sn = convHerf(sn)
+                    sn = parseInt(sn, 16)
 
+                    iv = {
+                        id: obj.id,
+                        en: get("ivEn"),
+                        name: get("ivName"),
+                        sn: sn,
+                        freq: get("freq"),
+                        pa: ((isNrf) ? get("nrfPa") : get("cmtPa")),
+                        dis: get("dis"),
+                        yield: [],
+                        pwr: [],
+                        chName: []
+                    }
+                    for(let i = 0; i < channels; i++) {
+                        iv.yield[i] = get("yld_c" + i)
+                        iv.pwr[i] = get("ch_p" + i)
+                        iv.chName[i] = get("ch_n" + i)
+                    }
+
+                    settings.dtu.iv.push(iv)
+                    document.getElementById("iv").replaceChildren(getInverters())
+                    modalClose()
                 }
 
                 function convHerf(sn) {
@@ -408,16 +493,11 @@
 
                     return sn_int.toString(16)
                 }
+            }
 
-                function cb(obj2) {
-                    var e = document.getElementById("res");
-                    if(!obj2.success)
-                        e.innerHTML = "{#ERROR}" + obj2.error;
-                    else {
-                        modalClose();
-                        getAjax("/api/inverter/list", parseIv);
-                    }
-                }
+            function ivDel(id) {
+                settings.dtu.iv.splice(id, 1)
+                document.getElementById("iv").replaceChildren(getInverters())
             }
 
             function build() {
@@ -595,9 +675,10 @@
                             ["{#CUSTOM_LINK}", ml("input", {id: "cst_lnk", type: "text", value: o.web.cst_lnk})],
                             ["{#CUSTOM_LINK_TEXT}", ml("input", {id: "cst_lnk_txt", type: "text", value: o.web.cst_lnk_txt})]
                         ]),
-                        ml("div", {class: "row my-3"},
-                            ml("div", {class: "col-12 my-2"}, ml("input", {type: "button", value: "save", class: "right mr-3", onclick: saveConfig}))
-                        ),
+                        ml("div", {class: "row my-4"}, [
+                            ml("div", {class: "col"}),
+                            ml("div", {class: "col-2 col-sm-4 col-md-3"}, ml("input", {type: "button", value: "{#BTN_SAVE}", onclick: saveConfig}))
+                        ]),
                         ml("div", {class: "row mt-5 mb-2"}, [
                             ml("div", {class: "col-4 my-2 a-c"}, "Erase all settings"),
                             ml("div", {class: "col-4 my-2"}, ml("input", {type: "button", value: "factory reset", onclick: factory}))
@@ -830,7 +911,8 @@
                         rstComStart: get("rstComStart"),
                         strtWthtTime: get("strtWthtTime"),
                         rstMaxMidNight: get("rstMaxMidNight"),
-                        rdGrid: get("rstMidNight")
+                        rdGrid: get("rstMidNight"),
+                        iv: settings.dtu.iv
                     },
                     disp: {
                         type: get("type"),
@@ -849,8 +931,8 @@
                         graph_size: get("graph_size")
                     },
                     web: {
-                        cst_link: get("cst_link"),
-                        cst_link_txt: get("cst_link_txt")
+                        cst_link: get("cst_lnk"),
+                        cst_link_txt: get("cst_lnk_txt")
                     }
                 }))
             }

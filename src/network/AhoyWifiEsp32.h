@@ -27,6 +27,9 @@ class AhoyWifi : public AhoyNetwork {
                 WiFi.setScanMethod(WIFI_ALL_CHANNEL_SCAN);
                 WiFi.setSortMethod(WIFI_CONNECT_AP_BY_SIGNAL);
                 setStaticIp();
+
+                if(mConfig->wifi.stationPwd[0] == '\0')
+                    return;
                 WiFi.begin(mConfig->wifi.stationSsid, mConfig->wifi.stationPwd, WIFI_ALL_CHANNEL_SCAN);
                 mWifiConnecting = true;
 

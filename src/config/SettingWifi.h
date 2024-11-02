@@ -28,6 +28,9 @@ class SettingWifi : public SettingBase {
         char stationPwd[MaxPasswordLength];
         bool isHidden;
         char apPwd[MaxPasswordLength];
+
+    private:
+        constexpr static const char* const defaultApPwd = "esp_8266";
 };
 
 #endif /*__SETTING_WIFI_H__*/
