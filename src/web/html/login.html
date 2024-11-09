@@ -15,9 +15,9 @@
             window.onload = () => {
                 document.title = "Login"
                 document.getElementById("form").append(
-                    ml("div", {class: "row"}, ml("h2", {}, "Ahoy DTU")),
-                    ml("div", {class: "row my-2"}, inputPwd({name: "pwd", autofocus: true})),
-                    ml("div", {class: "row my-2"}, ml("input", {type: "submit"}))
+                    ml("div", {class: "row"}, ml("div", {class: "col"}, ml("h2", {}, "Ahoy DTU"))),
+                    ml("div", {class: "row my-2"}, ml("div", {class: "col"}, inputPwd({name: "pwd", autofocus: true}))),
+                    ml("div", {class: "row my-2"}, ml("div", {class: "col"}, ml("input", {type: "submit"})))
                 )
             }
         </script>
