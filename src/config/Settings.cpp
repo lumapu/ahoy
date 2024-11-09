@@ -70,8 +70,10 @@ void Settings::stop() {
 bool Settings::readSettings(const char* path) {
     File fp = LittleFS.open(path, "r");
     if(fp) {
+        //----
         //DPRINTLN(DBG_INFO, fp.readString());
         //fp.seek(0, SeekSet);
+        //----
         DynamicJsonDocument root(MAX_ALLOWED_BUF_SIZE);
         DeserializationError err = deserializeJson(root, fp);
         root.shrinkToFit();

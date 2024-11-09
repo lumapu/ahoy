@@ -24,7 +24,8 @@ const char* SettingSystem::getKey() {
 
 void SettingSystem::toJson(JsonObject obj, bool includePassword) {
     obj[F("name")] = this->deviceName;
-    obj[F("pwd")] = this->adminPwd;
+    if(includePassword)
+        obj[F("pwd")] = this->adminPwd;
     obj[F("prot_mask")] = this->protectionMask;
     obj[F("dark")] = this->darkMode;
     obj[F("reb")] = (bool) this->schedReboot;
@@ -34,7 +35,7 @@ void SettingSystem::toJson(JsonObject obj, bool includePassword) {
 
 void SettingSystem::fromJson(JsonObject obj) {
     getChar(obj, F("dev"), this->deviceName, MaxDeviceNameLength);
-    getChar(obj, F("adm"), this->adminPwd, MaxPasswordLength);
+    getChar(obj, F("pwd"), this->adminPwd, MaxPasswordLength);
     getVal<uint16_t>(obj, F("prot_mask"), &this->protectionMask);
     getVal<bool>(obj, F("dark"), &this->darkMode);
     getVal<bool>(obj, F("reb"), &this->schedReboot);

@@ -165,37 +165,62 @@ function pageSettings(obj, title) {
 }
 
 function parseNav(obj) {
+    let lastSep = false
     li = []
     for(e of [
-        ["live", "{#NAV_LIVE}", iconLive],
+        ["live", "{#NAV_LIVE}", iconLive, 0x02],
         /*IF_ENABLE_HISTORY*/
-        ["history", "{#NAV_HISTORY}", iconHistory],
+        ["history", "{#NAV_HISTORY}", iconHistory, 0x40],
         /*ENDIF_ENABLE_HISTORY*/
-        ["system", "System", iconSystem],
-        ["-", ""],
-        ["update", "Update", iconUpdate],
-        ["setup", "{#NAV_SETTINGS}", iconGear],
-        ["serial", "{#NAV_WEBSERIAL}", iconConsole],
-        ["-", ""],
+        ["system", "System", iconSystem, 0x20],
+        ["-"],
+        ["update", "Update", iconUpdate, 0x10],
+        ["setup", "{#NAV_SETTINGS}", iconGear, 0x08],
+        ["serial", "{#NAV_WEBSERIAL}", iconConsole, 0x04],
+        ["-"],
         ["https://docs.ahoydtu.de", "{#NAV_DOCUMENTATION}", iconDocu],
         ["about", "{#NAV_ABOUT}", iconAbout],
-        ["-", ""],
         ["#", "Custom Link", iconExternal],
-        ["-", ""],
         ["login", "Login", iconLogin]
     ]) {
-        if(e[0] === "-")
-            li.push(ml("li", {class: "sep"}))
-        else if(e[0].substr(0, 4) === "http")
+        if(e[0] === "-") {
+            if(!lastSep)
+                li.push(ml("li", {class: "sep"}))
+            lastSep = true
+        } else if(e[0].substr(0, 4) === "http") {
             li.push(ml("li", {}, ml("a", {href: e[0], target: "_blank"},[
                 mlNs("svg", {viewBox: "0 0 16 16", width: 20, height: 20, style: "fill: #fff;"}, getSvgPathes(e[2])),
                 ml("span", {}, String(e[1]))
             ])))
-        else {
+            lastSep = false
+        } else {
+            if(e[0] === "#") {
+                if(obj.cst_lnk.length == 0)
+                    continue
+                else
+                    li.push(ml("li", {class: "sep"}))
+            } else if(e[0] === "login") {
+                if(!obj.menu_protEn)
+                    continue
+                else {
+                    li.push(ml("li", {class: "sep"}))
+                    if(!obj.menu_prot) {
+                        e[0] = "logout"
+                        e[1] = "Logout"
+                    }
+                }
+            }
+
+            if(obj.menu_prot && e[3] !== undefined) {
+                if((obj.menu_mask & e[3]) === e[3])
+                    continue
+            }
+
             li.push(ml("li", {}, ml("a", {href: "/" + e[0] + "?v={#VERSION}"}, [
                 mlNs("svg", {viewBox: "0 0 16 16", width: 20, height: 20, style: "fill: #fff;"}, getSvgPathes(e[2])),
                 ml("span", {}, String(e[1]))
             ])))
+            lastSep = false
         }
     }
     document.getElementById("nav_list_inner").replaceChildren(ml("ul", {}, li))
@@ -203,47 +228,6 @@ function parseNav(obj) {
 
 function nav() {
     toggle("nav_list", "mobile");
-}
-
-function parseNav2(obj) {
-    for(i = 0; i < 14; i++) {
-        if(i == 2)
-            continue;
-        var l = document.getElementById("nav"+i);
-        if(null == l)
-            continue
-        if(12 == i) {
-            if(obj.cst_lnk.length > 0) {
-                l.href = obj.cst_lnk
-                l.innerHTML = obj.cst_lnk_txt
-                l.classList.remove("hide");
-            }
-            continue;
-        }
-        if(window.location.pathname == "/" + l.href.substring(0, l.href.indexOf("?")).split('/').pop()) {
-            if((i != 8 )&& (i != 9))
-                l.classList.add("active");
-        }
-
-        if(obj["menu_protEn"]) {
-            if(obj["menu_prot"]) {
-                if(0 == i)
-                    l.classList.remove("hide");
-                else if(i > 2) {
-                    if(((obj["menu_mask"] >> (i-2)) & 0x01) == 0x00)
-                        l.classList.remove("hide");
-                }
-            } else if(0 != i)
-                l.classList.remove("hide");
-        } else if(i > 1)
-            l.classList.remove("hide");
-    }
-}
-
-function parseVersion(obj) {
-    document.getElementById("version").appendChild(
-        link("https://github.com/lumapu/ahoy/commits/" + obj["build"], "Git SHA: " + obj["build"] + " :: " + obj["version"], "_blank")
-    );
 }
 
 function toIsoDateStr(d) {

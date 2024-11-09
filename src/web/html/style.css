@@ -143,8 +143,10 @@ a {
 
 #nav_list a {
     color: #fff;
-    text-decoration: none;
     font-size: 13pt;
+    padding: 14px 20px;
+    display: flex;
+    align-items: center;
 }
 
 #nav_list a:hover {
@@ -161,19 +163,8 @@ a {
     margin: 7px 0;
 }
 
-#nav_list a {
-    padding: 14px 20px;
-    display: flex;
-    align-items: center;
-}
-
 #nav_list ul {
     list-style-type: none;
-    margin: 0;
-    padding: 0;
-}
-
-#nav_list ul li {
     margin: 0;
     padding: 0;
 }
@@ -191,7 +182,6 @@ a {
 
 #version a {
     color: #777;
-    flex: 1;
     font-size: 11pt;
 }
 

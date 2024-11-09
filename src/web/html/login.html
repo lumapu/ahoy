@@ -1,23 +1,25 @@
 <!doctype html>
-<html>
-    <head>
-        <title>Login</title>
-        {#HTML_HEADER}
-    </head>
+<html lang="en">
+    {#HTML_HEADER}
     <body>
-        <div id="wrapper">
-            <div id="login">
-                <div class="p-4">
-                    <form action="/login" method="post">
-                        <div class="row"><h2>AhoyDTU</h2></div>
-                        <div class="row">
-                            <div class="col-12 col-sm-8 mb-3"><input type="password" name="pwd" autofocus></div>
-                            <div class="col-12 col-sm-4"><input type="submit" name="login" value="login" class="btn"></div>
-                        </div>
-                    </form>
+        <div id="main">
+            <div id="container" class="wizard">
+                <div id="wrapper">
+                    <div id="content">
+                        <form action="/login" method="post" id="form"></form>
+                    </div>
                 </div>
             </div>
         </div>
-        {#HTML_FOOTER}
+        <script type="text/javascript">
+            window.onload = () => {
+                document.title = "Login"
+                document.getElementById("form").append(
+                    ml("div", {class: "row"}, ml("h2", {}, "Ahoy DTU")),
+                    ml("div", {class: "row my-2"}, inputPwd({name: "pwd", autofocus: true})),
+                    ml("div", {class: "row my-2"}, ml("input", {type: "submit"}))
+                )
+            }
+        </script>
     </body>
 </html>

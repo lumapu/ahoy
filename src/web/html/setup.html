@@ -7,7 +7,10 @@
             <div id="container">
                 <div id="nav_list" class="mobile">
                     <div id="nav_list_inner" ></div>
-                    <div id="version">{#VERSION_GIT}</div>
+                    <div id="version">
+                        <li><a href="https://creativecommons.org/licenses/by-nc-sa/4.0/deed" target="_blank" >CC BY-NC-SA 4.0</a></li>
+                        <li>{#VERSION_GIT}</li>
+                    </div>
                 </div>
                 <div id="wrapper">
                     <div id="content"></div>
@@ -539,6 +542,7 @@
 
                 getAjax("/api/setup", (o) => {
                     settings = {...o}
+                    o.sys.pwd = ""
                     o.wifi.pwd = ""
                     o.wifi.ap_pwd = ""
                     o.mqtt.pwd = ""
@@ -730,7 +734,7 @@
                         change(optMap, opts, e.value)
                     }
 
-                }, "POST", JSON.stringify({cmd: "get_config"}))
+                }, "POST", JSON.stringify({cmd: "get_config", token: "*"}))
             }
 
             function factory() {
@@ -815,7 +819,7 @@
                         modalStatus("save failed", "error")
                 }, "POST", JSON.stringify({
                     cmd: "set_config",
-                    system: {
+                    sys: {
                         name: get("sys_name"),
                         pwd: get("sys_pwd"),
                         prot_mask: get("prot_mask"),
