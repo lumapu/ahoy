@@ -6,6 +6,9 @@
 #ifndef __WEB_H__
 #define __WEB_H__
 
+#include <vector>
+#include <algorithm>
+
 #include "../utils/dbg.h"
 #ifdef ESP32
 #include "Update.h"
@@ -49,7 +52,7 @@ class Web {
         Web(void)
             : mWeb(80)
             , ws {"/ws"}
-            , consoleJson {nullptr}
+            , wsJson {nullptr}
         {}
 
         void setup(IApp *app, HMSYSTEM *sys, Settings::Config *config) {
@@ -77,7 +80,7 @@ class Web {
 
             mWeb.on("/setup",          HTTP_GET,  std::bind(&Web::onSetup,        this, std::placeholders::_1));
             mWeb.on("/wizard",         HTTP_GET,  std::bind(&Web::onWizard,       this, std::placeholders::_1));
-            mWeb.on("/generate_204",   HTTP_GET,  std::bind(&Web::onWizard,       this, std::placeholders::_1));   //Android captive portal
+            mWeb.on("/generate_204",   HTTP_GET,  std::bind(&Web::onWizard,       this, std::placeholders::_1));   // Android captive portal
             mWeb.on("/save",           HTTP_POST, std::bind(&Web::showSave,       this, std::placeholders::_1));
 
             mWeb.on("/live",           HTTP_ANY,  std::bind(&Web::onLive,         this, std::placeholders::_1));
@@ -98,27 +101,43 @@ class Web {
 
 
             this->ws.onEvent([this](AsyncWebSocket *server, AsyncWebSocketClient *client, AwsEventType type, void *arg, uint8_t *data, size_t len) {
-                if (type == WS_EVT_CONNECT) {
-                    DPRINTLN(DBG_INFO, F("Console started"));
-                } /*else if (type == WS_EVT_DISCONNECT) {
-                    Serial.println("Client getrennt");
+                //if (type == WS_EVT_CONNECT) {
+                //} else
+                if (type == WS_EVT_DISCONNECT) {
+                    DPRINTLN(DBG_INFO, F("Client disconnected"));
+                    wsConsole.erase(std::remove(wsConsole.begin(), wsConsole.end(), client), wsConsole.end());
+                    wsLive.erase(std::remove(wsLive.begin(), wsLive.end(), client), wsLive.end());
                 } else if (type == WS_EVT_DATA) {
-                    handleWebSocketMessage(arg, data, len);
-                }*/
+                    DynamicJsonDocument json(50);
+                    DeserializationError error = deserializeJson(json, data, len);
+                    if (!error) {
+                        String wsType = json[F("type")];
+                        if (String("console") == wsType) {
+                            DPRINTLN(DBG_INFO, F("Console started"));
+                            wsConsole.push_back(client);
+                        }
+                        else if (String("live") == wsType) {
+                            DPRINTLN(DBG_INFO, F("Live started"));
+                            wsLive.push_back(client);
+                        }
+                    }
+                }
             });
 
             registerDebugCb([this](char level, String msg) { // debugPrint.h
-                if(nullptr == this->consoleJson)
-                    this->consoleJson = new StaticJsonDocument<300>();
+                if(nullptr == this->wsJson)
+                    this->wsJson = new StaticJsonDocument<300>();
 
-                this->consoleJson->clear();
-                (*this->consoleJson)[F("ts")] = mApp->getTimestampMs();
-                (*this->consoleJson)[F("level")] = String(level);
-                (*this->consoleJson)[F("msg")] = msg;
+                this->wsJson->clear();
+                (*this->wsJson)[F("ts")] = mApp->getTimestampMs();
+                (*this->wsJson)[F("level")] = String(level);
+                (*this->wsJson)[F("msg")] = msg;
 
                 String json;
-                serializeJson(*this->consoleJson, json);
-                this->ws.textAll(json);
+                serializeJson(*this->wsJson, json);
+                for(AsyncWebSocketClient *c : wsConsole) {
+                    this->ws.text(c->id(), json);
+                }
             });
 
             mWeb.addHandler(&this->ws);
@@ -127,8 +146,32 @@ class Web {
             mUploadFail = false;
         }
 
+        void loop() {
+            ws.cleanupClients();
+        }
+
         AsyncWebServer *getWebSrvPtr(void) {
             return &mWeb;
+        }
+
+        void payloadEvent(uint8_t cmd, Inverter<> *iv) {
+            if(wsLive.size() == 0)
+                return;
+
+            if(nullptr == this->wsJson)
+                this->wsJson = new StaticJsonDocument<300>();
+            this->wsJson->clear();
+
+            //record_t<> *rec = iv->getRecordStruct(RealTimeRunData_Debug);
+            (*this->wsJson)[F("id")]      = iv->id;
+            (*this->wsJson)[F("enabled")] = (bool)iv->config->enabled;
+            (*this->wsJson)[F("name")]    = String(iv->config->name);
+
+            String json;
+            serializeJson(*this->wsJson, json);
+            for(AsyncWebSocketClient *c : wsLive) {
+                this->ws.text(c->id(), json);
+            }
         }
 
         void showUpdate2(AsyncWebServerRequest *request, String filename, size_t index, uint8_t *data, size_t len, bool final) {
@@ -925,13 +968,15 @@ class Web {
         AsyncWebSocket ws;
         IApp *mApp = nullptr;
         HMSYSTEM *mSys = nullptr;
+        std::vector<AsyncWebSocketClient*> wsConsole;
+        std::vector<AsyncWebSocketClient*> wsLive;
 
         Settings::Config *mConfig = nullptr;
 
         File mUploadFp;
         bool mUploadFail = false;
 
-        StaticJsonDocument<300>* consoleJson;
+        StaticJsonDocument<300>* wsJson;
 };
 
 #endif /*__WEB_H__*/

@@ -84,9 +84,8 @@
             function initWebSocket() {
                 websocket = new WebSocket("ws://" + window.location.hostname + "/ws")
 
-                websocket.onopen = function(e) {}
-                websocket.onclose = function(e) {
-                    console.log("close")
+                websocket.onopen = function(e) {
+                    websocket.send(JSON.stringify({"type": "console"}))
                 }
 
                 websocket.onmessage = function(e) {

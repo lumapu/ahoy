@@ -226,6 +226,15 @@ function parseNav(obj) {
     document.getElementById("nav_list_inner").replaceChildren(ml("ul", {}, li))
 }
 
+function getErrStr(code) {
+    if("ERR_AUTH") return "{#ERR_AUTH}"
+    if("ERR_INDEX") return "{#ERR_INDEX}"
+    if("ERR_UNKNOWN_CMD") return "{#ERR_UNKNOWN_CMD}"
+    if("ERR_LIMIT_NOT_ACCEPT") return "{#ERR_LIMIT_NOT_ACCEPT}"
+    if("ERR_UNKNOWN_CMD") return "{#ERR_AUTH}"
+    return "n/a"
+}
+
 function nav() {
     toggle("nav_list", "mobile");
 }

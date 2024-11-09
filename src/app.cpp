@@ -141,6 +141,7 @@ void app::loop(void) {
     mCommunication.loop();
 
     mNetwork->loop();
+    mWeb.loop();
 
     #if defined(ENABLE_MQTT)
     if (mMqttEnabled && mNetworkConnected)

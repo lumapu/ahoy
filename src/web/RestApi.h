@@ -1073,65 +1073,23 @@ class RestApi {
         bool apiSetup(JsonObject jsonIn, JsonObject jsonOut, const char *clientIP) {
             if(isProtected(jsonIn, jsonOut, clientIP))
                 return false;
-
-            if(jsonIn[F("cmd")] == F("get_config"))
+            String cmd = jsonIn[F("cmd")];
+            if(String("get_config") == cmd)
                 mApp->getConfiguration(jsonOut);
-            else if(jsonIn[F("cmd")] == F("set_config"))
+            else if(String("set_config") == cmd)
                 mApp->setConfiguration(jsonIn);
-            else if(jsonIn[F("cmd")] == F("clear_config"))
+            else if(String("clear_config") == cmd)
                 mApp->eraseSettings();
-            else if(F("set_time") == jsonIn[F("cmd")])
+            else if(String("set_time") == cmd)
                 mApp->setTimestamp(jsonIn[F("val")]);
-            else if(F("sync_ntp") == jsonIn[F("cmd")])
+            else if(String("sync_ntp") == cmd)
                 mApp->setTimestamp(0); // 0: update ntp flag
-            else if(F("serial_utc_offset") == jsonIn[F("cmd")])
+            else if(String("serial_utc_offset") == cmd)
                 mTimezoneOffset = jsonIn[F("val")];
-            else if(F("discovery_cfg") == jsonIn[F("cmd")])
+            else if(String("discovery_cfg") == cmd)
                 mApp->setMqttDiscoveryFlag(); // for homeassistant
-            else if(F("save_wifi") == jsonIn[F("cmd")]) {
+            else if(String("save_wifi") == cmd) {
                 mApp->setWifiCredentials(jsonIn);
-            }
-            #if defined(ETHERNET)
-            else if(F("save_eth") == jsonIn[F("cmd")]) {
-                mConfig->eth.enabled = jsonIn[F("en")].as<bool>();
-                mConfig->eth.pinCs = jsonIn[F("cs")].as<uint8_t>();
-                mConfig->eth.pinSclk = jsonIn[F("sclk")].as<uint8_t>();
-                mConfig->eth.pinMiso = jsonIn[F("miso")].as<uint8_t>();
-                mConfig->eth.pinMosi = jsonIn[F("mosi")].as<uint8_t>();
-                mConfig->eth.pinIrq = jsonIn[F("irq")].as<uint8_t>();
-                mConfig->eth.pinRst = jsonIn[F("reset")].as<uint8_t>();
-                mApp->saveSettings(true);
-            }
-            #endif
-            else if(F("save_iv") == jsonIn[F("cmd")]) {
-                Inverter<> *iv;
-
-                for(uint8_t i = 0; i < MAX_NUM_INVERTERS; i++) {
-                    iv = mSys->getInverterByPos(i, true);
-                    if(nullptr != iv) {
-                        if((i != jsonIn[F("id")]) && (iv->config->serial.u64 == jsonIn[F("ser")])) {
-                            jsonOut[F("error")] = F("ERR_DUPLICATE_INVERTER");
-                            return false;
-                        }
-                    }
-                }
-
-                iv = mSys->getInverterByPos(jsonIn[F("id")], false);
-                iv->config->enabled = jsonIn[F("en")];
-                iv->config->serial.u64 = jsonIn[F("ser")];
-                snprintf(iv->config->name, MAX_NAME_LENGTH, "%s", jsonIn[F("name")].as<const char*>());
-
-                for(uint8_t i = 0; i < 6; i++) {
-                    iv->config->chMaxPwr[i] = jsonIn[F("ch")][i][F("pwr")];
-                    iv->config->yieldCor[i] = jsonIn[F("ch")][i][F("yld")];
-                    snprintf(iv->config->chName[i], MAX_NAME_LENGTH, "%s", jsonIn[F("ch")][i][F("name")].as<const char*>());
-                }
-
-                mApp->initInverter(jsonIn[F("id")]);
-                iv->config->frequency   = jsonIn[F("freq")];
-                iv->config->powerLevel  = jsonIn[F("pa")];
-                iv->config->disNightCom = jsonIn[F("disnightcom")];
-                mApp->saveSettings(false); // without reboot
             } else {
                 jsonOut[F("error")] = F("ERR_UNKNOWN_CMD");
                 return false;
