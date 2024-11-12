@@ -15,21 +15,100 @@
                     </div>
                 </div>
                 <div id="wrapper">
-                    <div id="content">
-                        <div id="live"></div>
-                        <p>{#EVERY} <span id="refresh"></span> {#UPDATE_SECS}</p>
-                    </div>
+                    <div id="content"></div>
                 </div>
             </div>
         </div>
         <script type="text/javascript">
+            var content
+            var ivList = []
+
             window.onload = () => {
                 getAjax("/api/generic", parseGeneric)
                 initWebSocket()
+                content = document.getElementById("content")
             }
 
-            function parseGeneric(obj) {
-                pageSettings(obj, "{#NAV_LIVE}")
+            function parseGeneric(o) {
+                pageSettings(o, "{#NAV_LIVE}")
+                getAjax("/api/inverter/list", inverterList)
+            }
+
+            function inverterList(o) {
+                ivList = o.inverter
+                for(iv of o.inverter) {
+                    content.append(
+                        ml("div", {class: "my-3", id: "iv" + iv.id}, String(iv.name))
+                    )
+                }
+            }
+
+            function parseIv(o) {
+                if(o.id >= ivList.length)
+                    return
+
+                let iv = ivList[o.id]
+
+                let pwrLimit = "n/a"
+                if(65535 != o.power_limit_read) {
+                    pwrLimit = o.power_limit_read + "&nbsp;%"
+                    if(0 != o.max_pwr)
+                        pwrLimit += ", " + (o.max_pwr * o.power_limit_read / 100).toFixed(1) + "&nbsp;W"
+                }
+
+                document.getElementById("iv" + o.id).replaceChildren(
+                    ml("div", {class: "row"}, [
+                        ml("div", {class: "col"}, iv.name),
+                        ml("div", {class: "col"}, "{#ACTIVE_POWER_CONTROL}: " + pwrLimit),
+                        ml("div", {class: "col"}, "{#ALARMS}: " + o.alarm_cnt)
+                    ]),
+                    ml("div", {class: "row"}, [
+                        numBig(o.ch[0][2], "W", "{#AC_POWER}"),
+                        numBig(o.ch[0][7], "Wh", "{#YIELD_DAY}"),
+                        numBig(o.ch[0][6], "kWh", "{#YIELD_TOTAL}")
+                    ]),
+                    ml("div", {class: "row"}, [
+                        numMid(o.ch[0][11], "W", "{#MAX_AC_POWER}"),
+                        numMid(o.ch[0][8], "W", "{#DC_POWER}"),
+                        numMid(o.ch[0][0], "V", "{#AC_VOLTAGE}"),
+                        numMid(o.ch[0][1], "A", "{#AC_CURRENT}"),
+                        numMid(o.ch[0][3], "Hz", "{#FREQUENCY}"),
+                        numMid(o.ch[0][9], "%", "{#EFFICIENCY}"),
+                        numMid(o.ch[0][10], "var", "{#REACTIVE_POWER}"),
+                        numMid(o.ch[0][4], "", "{#POWER_FACTOR}")
+                    ])
+                )
+            }
+
+            function numBig(val, unit, des) {
+                return ml("div", {class: "col-6 col-sm-4 a-c"}, [
+                    ml("div", {class: "row"},
+                        ml("div", {class: "col"}, [
+                            ml("span", {class: "fs-5 fs-md-4"}, String(Math.round(val * 100) / 100)),
+                            ml("span", {class: "fs-6 fs-md-7 mx-1"}, unit)
+                        ])),
+                    ml("div", {class: "row"},
+                        ml("div", {class: "col"},
+                            ml("span", {class: "fs-9 px-1"}, des)
+                        )
+                    )
+                ]);
+            }
+
+            function numMid(val, unit, des, opt={class: "row"}) {
+                return ml("div", {class: "col-6 col-sm-4 col-md-3 mb-2"}, [
+                    ml("div", opt,
+                        ml("div", {class: "col"}, [
+                            ml("span", {class: "fs-6"}, String(Math.round(val * 100) / 100)),
+                            ml("span", {class: "fs-8 mx-1"}, unit)
+                        ])
+                    ),
+                    ml("div", {class: "row"},
+                        ml("div", {class: "col"},
+                            ml("span", {class: "fs-9"}, des)
+                        )
+                    )
+                ]);
             }
 
             function initWebSocket() {
@@ -41,6 +120,7 @@
                 websocket.onmessage = function(e) {
                     var o = JSON.parse(e.data)
                     console.log(o)
+                    parseIv(o)
                 }
             }
         </script>

@@ -126,7 +126,7 @@ class Web {
 
             registerDebugCb([this](char level, String msg) { // debugPrint.h
                 if(nullptr == this->wsJson)
-                    this->wsJson = new StaticJsonDocument<300>();
+                    this->wsJson = new StaticJsonDocument<2000>();
 
                 this->wsJson->clear();
                 (*this->wsJson)[F("ts")] = mApp->getTimestampMs();
@@ -159,13 +159,41 @@ class Web {
                 return;
 
             if(nullptr == this->wsJson)
-                this->wsJson = new StaticJsonDocument<300>();
+                this->wsJson = new StaticJsonDocument<2000>();
             this->wsJson->clear();
 
-            //record_t<> *rec = iv->getRecordStruct(RealTimeRunData_Debug);
+            record_t<> *rec = iv->getRecordStruct(RealTimeRunData_Debug);
             (*this->wsJson)[F("id")]      = iv->id;
-            (*this->wsJson)[F("enabled")] = (bool)iv->config->enabled;
-            (*this->wsJson)[F("name")]    = String(iv->config->name);
+            (*this->wsJson)[F("power_limit_read")] = ah::round1(iv->getChannelFieldValue(CH0, FLD_ACT_ACTIVE_PWR_LIMIT, iv->getRecordStruct(SystemConfigPara)));
+            (*this->wsJson)[F("power_limit_ack")]  = iv->powerLimitAck;
+            (*this->wsJson)[F("max_pwr")]          = iv->getMaxPower();
+            (*this->wsJson)[F("alarm_cnt")]        = iv->alarmCnt;
+            JsonArray ch = (*this->wsJson).createNestedArray("ch");
+
+            // AC
+            uint8_t pos;
+            JsonArray ch0 = ch.createNestedArray();
+            if(IV_HMT == iv->ivGen) {
+                for (uint8_t fld = 0; fld < sizeof(acListHmt); fld++) {
+                    pos = (iv->getPosByChFld(CH0, acListHmt[fld], rec));
+                    ch0[fld] = (0xff != pos) ? ah::round3(iv->getValue(pos, rec)) : 0.0;
+                }
+            } else  {
+                for (uint8_t fld = 0; fld < sizeof(acList); fld++) {
+                    pos = (iv->getPosByChFld(CH0, acList[fld], rec));
+                    ch0[fld] = (0xff != pos) ? ah::round3(iv->getValue(pos, rec)) : 0.0;
+                }
+            }
+
+            // DC
+            for(uint8_t j = 0; j < iv->channels; j ++) {
+                JsonArray cur = ch.createNestedArray();
+                for (uint8_t fld = 0; fld < sizeof(dcList); fld++) {
+                    pos = (iv->getPosByChFld((j+1), dcList[fld], rec));
+                    cur[fld] = (0xff != pos) ? ah::round3(iv->getValue(pos, rec)) : 0.0;
+                }
+            }
+
 
             String json;
             serializeJson(*this->wsJson, json);
@@ -976,7 +1004,14 @@ class Web {
         File mUploadFp;
         bool mUploadFail = false;
 
-        StaticJsonDocument<300>* wsJson;
+        StaticJsonDocument<2000>* wsJson;
+
+    private:
+        constexpr static uint8_t acList[] = {FLD_UAC, FLD_IAC, FLD_PAC, FLD_F, FLD_PF, FLD_T, FLD_YT,
+            FLD_YD, FLD_PDC, FLD_EFF, FLD_Q, FLD_MP, FLD_MT};
+        constexpr static uint8_t acListHmt[] = {FLD_UAC_1N, FLD_IAC_1, FLD_PAC, FLD_F, FLD_PF, FLD_T,
+            FLD_YT, FLD_YD, FLD_PDC, FLD_EFF, FLD_Q, FLD_MP, FLD_MT};
+        constexpr static uint8_t dcList[] = {FLD_UDC, FLD_IDC, FLD_PDC, FLD_YD, FLD_YT, FLD_IRR, FLD_MP};
 };
 
 #endif /*__WEB_H__*/

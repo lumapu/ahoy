@@ -818,7 +818,7 @@
                         modalStatus("successfully saved")
                         build()
                     } else
-                        modalStatus("save failed", "error")
+                        modalStatus("save failed: " + o.error, "error")
                 }, "POST", JSON.stringify({
                     cmd: "set_config",
                     sys: {

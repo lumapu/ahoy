@@ -250,9 +250,9 @@ class RestApi {
             if((len + index) != total)
                 return; // not last frame - nothing to do
 
-            DynamicJsonDocument json(3000);
+            DynamicJsonDocument json(8000);
 
-            AsyncJsonResponse* response = new AsyncJsonResponse(false, 3000);
+            AsyncJsonResponse* response = new AsyncJsonResponse(false, 8000);
             JsonObject root = response->getRoot();
             DeserializationError err = deserializeJson(json, reinterpret_cast<const char*>(mTmpBuf), mTmpSize);
             if(!json.is<JsonObject>())
@@ -578,15 +578,6 @@ class RestApi {
                     obj2[F("ch_max_pwr")][j]   = iv->config->chMaxPwr[j];
                 }
             }
-            obj[F("interval")]          = String(mConfig->dtu.sendInterval);
-            obj[F("max_num_inverters")] = MAX_NUM_INVERTERS;
-            obj[F("rstMid")]            = (bool)mConfig->dtu.rstValsAtMidNight;
-            obj[F("rstNotAvail")]       = (bool)mConfig->dtu.rstValsNotAvail;
-            obj[F("rstComStop")]        = (bool)mConfig->dtu.rstValsCommStop;
-            obj[F("rstComStart")]       = (bool)mConfig->dtu.rstValsCommStart;
-            obj[F("strtWthtTm")]        = (bool)mConfig->dtu.startWithoutTime;
-            obj[F("rdGrid")]            = (bool)mConfig->dtu.readGrid;
-            obj[F("rstMaxMid")]         = (bool)mConfig->dtu.rstIncludeMaxVals;
         }
 
         void getInverter(JsonObject obj, uint8_t id) {
