@@ -25,7 +25,6 @@
 
             window.onload = () => {
                 getAjax("/api/generic", parseGeneric)
-                initWebSocket()
                 content = document.getElementById("content")
             }
 
@@ -38,9 +37,10 @@
                 ivList = o.inverter
                 for(iv of o.inverter) {
                     content.append(
-                        ml("div", {class: "my-3", id: "iv" + iv.id}, String(iv.name))
+                        ml("div", {class: "my-3", id: "iv" + iv.id})
                     )
                 }
+                initWebSocket()
             }
 
             function parseIv(o) {
@@ -49,6 +49,11 @@
 
                 let iv = ivList[o.id]
 
+                let t = ml("span", {}, "&nbsp;&deg;C")
+                let maxAcPwrDate = toIsoDateStr(new Date(o.ts_max_ac_pwr * 1000))
+                let maxTempDate = toIsoDateStr(new Date(o.ts_max_temp * 1000))
+
+                let dis = (o.status) ? "" : "-dis"
                 let pwrLimit = "n/a"
                 if(65535 != o.power_limit_read) {
                     pwrLimit = o.power_limit_read + "&nbsp;%"
@@ -56,36 +61,86 @@
                         pwrLimit += ", " + (o.max_pwr * o.power_limit_read / 100).toFixed(1) + "&nbsp;W"
                 }
 
+                let chn = []
+                for(let i = 0; i < o.ch.length; i++) {
+                    var name = String(ivList[o.id].ch_name[i]);
+                    if(name.length == 0)
+                        name = "CHANNEL " + i;
+                    if(ivList[o.id].ch_max_pwr[i] > 0)
+                        chn.push(ch(dis, name, o.ch[i]));
+                }
+
                 document.getElementById("iv" + o.id).replaceChildren(
-                    ml("div", {class: "row"}, [
-                        ml("div", {class: "col"}, iv.name),
-                        ml("div", {class: "col"}, "{#ACTIVE_POWER_CONTROL}: " + pwrLimit),
-                        ml("div", {class: "col"}, "{#ALARMS}: " + o.alarm_cnt)
-                    ]),
-                    ml("div", {class: "row"}, [
-                        numBig(o.ch[0][2], "W", "{#AC_POWER}"),
-                        numBig(o.ch[0][7], "Wh", "{#YIELD_DAY}"),
-                        numBig(o.ch[0][6], "kWh", "{#YIELD_TOTAL}")
-                    ]),
-                    ml("div", {class: "row"}, [
-                        numMid(o.ch[0][11], "W", "{#MAX_AC_POWER}"),
-                        numMid(o.ch[0][8], "W", "{#DC_POWER}"),
-                        numMid(o.ch[0][0], "V", "{#AC_VOLTAGE}"),
-                        numMid(o.ch[0][1], "A", "{#AC_CURRENT}"),
-                        numMid(o.ch[0][3], "Hz", "{#FREQUENCY}"),
-                        numMid(o.ch[0][9], "%", "{#EFFICIENCY}"),
-                        numMid(o.ch[0][10], "var", "{#REACTIVE_POWER}"),
-                        numMid(o.ch[0][4], "", "{#POWER_FACTOR}")
-                    ])
+                    ml("div", {class: "row"},
+                        ml("div", {class: "col"}, [
+                            ml("div", {class: "row p-2 iv-h" + dis}, [
+                                ml("div", {class: "col pointer"}, iv.name),
+                                ml("div", {class: "col pointer ah-c"}, "{#ACTIVE_POWER_CONTROL}: " + pwrLimit),
+                                ml("div", {class: "col pointer ah-c"}, "{#ALARMS}: " + o.alarm_cnt),
+                                ml("div", {class: "col a-r mx-2 mx-md-1 tooltip", data: (o.ch[0][12] + t.innerText + "\n" + maxTempDate)}, String(o.ch[0][5].toFixed(1)) + t.innerText)
+                            ]),
+                            ml("div", {class: "p-2 iv-bg" + dis}, [
+                                ml("div", {class: "row"}, [
+                                    numBig(o.ch[0][2], "W", "{#AC_POWER}"),
+                                    numBig(o.ch[0][7], "Wh", "{#YIELD_DAY}"),
+                                    numBig(o.ch[0][6], "kWh", "{#YIELD_TOTAL}")
+                                ]),
+                                ml("div", {class: "row hr"}),
+                                ml("div", {class: "row mt-2"}, [
+                                    numMid(o.ch[0][11], "W", "{#MAX_AC_POWER}"),
+                                    numMid(o.ch[0][8], "W", "{#DC_POWER}"),
+                                    numMid(o.ch[0][0], "V", "{#AC_VOLTAGE}"),
+                                    numMid(o.ch[0][1], "A", "{#AC_CURRENT}"),
+                                    numMid(o.ch[0][3], "Hz", "{#FREQUENCY}"),
+                                    numMid(o.ch[0][9], "%", "{#EFFICIENCY}"),
+                                    numMid(o.ch[0][10], "var", "{#REACTIVE_POWER}"),
+                                    numMid(o.ch[0][4], "", "{#POWER_FACTOR}")
+                                ])
+                            ])
+                        ])
+                    ),
+                    ml("div", {class: "row"}, chn)
                 )
             }
 
-            function numBig(val, unit, des) {
-                return ml("div", {class: "col-6 col-sm-4 a-c"}, [
+            function ch(dis, name, vals) {
+                return ml("div", {class: "col-3 col-md-6 mt-2"}, [
+                    ml("div", {class: "p-2 ah-c ch-h" + dis}, name),
+                    ml("div", {class: "p-2 ch-bg" + dis}, [
+                        ml("div", {class: "row"}, [
+                            numCh(vals[2], "W", "{#DC_POWER}"),
+                            numCh(vals[6], "W", "{#MAX_POWER}"),
+                            numCh(vals[5], "%", "{#IRRADIATION}"),
+                            numCh(vals[3], "Wh", "{#YIELD_DAY}"),
+                            numCh(vals[4], "kWh", "{#YIELD_TOTAL}"),
+                            numCh(vals[0], "V", "{#DC_VOLTAGE}"),
+                            numCh(vals[1], "A", "{#DC_CURRENT}")
+                        ])
+                    ])
+                ]);
+            }
+
+            function numCh(val, unit, des) {
+                return ml("div", {class: "col-12 col-sm-12 col-md-6 mb-2"}, [
                     ml("div", {class: "row"},
                         ml("div", {class: "col"}, [
-                            ml("span", {class: "fs-5 fs-md-4"}, String(Math.round(val * 100) / 100)),
-                            ml("span", {class: "fs-6 fs-md-7 mx-1"}, unit)
+                            ml("span", {class: "fs-7 fs-md-6"}, String(Math.round(val * 100) / 100)),
+                            ml("span", {class: "fs-8 mx-2"}, unit)
+                        ])),
+                    ml("div", {class: "row"},
+                        ml("div", {class: "col"},
+                            ml("span", {class: "fs-9"}, des)
+                        )
+                    )
+                ]);
+            }
+
+            function numBig(val, unit, des) {
+                return ml("div", {class: "col-4 col-sm-6 ah-c"}, [
+                    ml("div", {class: "row"},
+                        ml("div", {class: "col"}, [
+                            ml("span", {class: "fs-4 fs-md-5"}, String(Math.round(val * 100) / 100)),
+                            ml("span", {class: "fs-7 fs-md-6 mx-1"}, unit)
                         ])),
                     ml("div", {class: "row"},
                         ml("div", {class: "col"},
@@ -96,7 +151,7 @@
             }
 
             function numMid(val, unit, des, opt={class: "row"}) {
-                return ml("div", {class: "col-6 col-sm-4 col-md-3 mb-2"}, [
+                return ml("div", {class: "col-3 col-sm-6 col-md-4 mb-2"}, [
                     ml("div", opt,
                         ml("div", {class: "col"}, [
                             ml("span", {class: "fs-6"}, String(Math.round(val * 100) / 100)),
@@ -119,7 +174,6 @@
                 }
                 websocket.onmessage = function(e) {
                     var o = JSON.parse(e.data)
-                    console.log(o)
                     parseIv(o)
                 }
             }

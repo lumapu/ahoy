@@ -119,6 +119,11 @@ class Web {
                         else if (String("live") == wsType) {
                             DPRINTLN(DBG_INFO, F("Live started"));
                             wsLive.push_back(client);
+                            for(uint8_t i = 0; i < MAX_NUM_INVERTERS; i++) {
+                                Inverter<> *iv = mSys->getInverterByPos(i);
+                                if(nullptr != iv)
+                                    payloadEvent(RealTimeRunData_Debug, iv);
+                            }
                         }
                     }
                 }
@@ -166,8 +171,13 @@ class Web {
             (*this->wsJson)[F("id")]      = iv->id;
             (*this->wsJson)[F("power_limit_read")] = ah::round1(iv->getChannelFieldValue(CH0, FLD_ACT_ACTIVE_PWR_LIMIT, iv->getRecordStruct(SystemConfigPara)));
             (*this->wsJson)[F("power_limit_ack")]  = iv->powerLimitAck;
-            (*this->wsJson)[F("max_pwr")]          = iv->getMaxPower();
+            (*this->wsJson)[F("ts_last_success")]  = rec->ts;
+            (*this->wsJson)[F("status")]           = (uint8_t)iv->getStatus();
             (*this->wsJson)[F("alarm_cnt")]        = iv->alarmCnt;
+            (*this->wsJson)[F("rssi")]             = iv->rssi;
+            (*this->wsJson)[F("ts_max_ac_pwr")]    = iv->tsMaxAcPower;
+            (*this->wsJson)[F("ts_max_temp")]      = iv->tsMaxTemperature;
+
             JsonArray ch = (*this->wsJson).createNestedArray("ch");
 
             // AC

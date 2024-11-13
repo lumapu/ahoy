@@ -622,6 +622,86 @@ div.chartdivContainer span {
     flex-grow: 1;
 }
 
+.pointer {
+    cursor: pointer;
+}
+
+.tooltip:hover {
+    position: relative;
+}
+
+.tooltip:hover:after {
+    content: attr(data);
+    background: var(--nav-active);
+    padding: 5px;
+    border-radius: 3px;
+    display: inline-block;
+    position: absolute;
+    transform: translate(-50%,-50%);
+    margin:0 auto;
+    color: var(--fg2);
+    min-width: 100px;
+    top: -5px;
+    left: 50%;
+    text-align:center;
+    font-size: 1rem;
+}
+
+.total-h {
+    background-color: var(--total-head-title);
+    color: var(--fg2);
+}
+
+.total-bg {
+    background-color: var(--total-bg);
+    color: var(--fg2);
+}
+
+.iv-h {
+    background-color: var(--iv-head-title);
+    color: var(--fg2);
+}
+
+.iv-bg {
+    background-color: var(--iv-head-bg);
+    color: var(--fg2);
+}
+
+.iv-h-dis, .ch-h-dis {
+    background-color: var(--iv-dis-title);
+    color: var(--fg2);
+}
+
+.iv-bg-dis, .ch-bg-dis {
+    background-color: var(--iv-dis);
+    color: var(--fg2);
+}
+
+.ch-h {
+    background-color: var(--ch-head-title);
+    color: var(--fg2);
+}
+
+.ch-bg {
+    background-color: var(--ch-head-bg);
+    color: var(--fg2);
+}
+
+.ts-h {
+    background-color: var(--ts-head);
+    color: var(--fg2);
+}
+
+.ts-bg {
+    background-color: var(--ts-bg);
+    color: var(--fg2);
+}
+
+.hr {
+    border-top: 1px solid var(--iv-head-title);
+    margin: 1rem 0 1rem;
+}
+
 @media only screen and (min-width: 992px) {
     #nav_list {
         position: initial;
@@ -660,6 +740,10 @@ div.chartdivContainer span {
 /* flex grid layout */
 .a-c {
     align-self: center;
+}
+
+.ah-c {
+    text-align: center;
 }
 
 .h-c {
@@ -723,6 +807,17 @@ div.chartdivContainer span {
 .mr-4  { margin-right: 1.5rem; }
 .mr-5  { margin-right: 3rem; }
 
+.fs-1 { font-size: 3.5rem; }
+.fs-2 { font-size: 3rem; }
+.fs-3 { font-size: 2.5rem; }
+.fs-4 { font-size: 2rem; }
+.fs-5 { font-size: 1.75rem; }
+.fs-6 { font-size: 1.5rem; }
+.fs-7 { font-size: 1.25rem; }
+.fs-8 { font-size: 1rem; }
+.fs-9 { font-size: 0.75rem; }
+.fs-10 { font-size: 0.5rem; }
+
 .row > * {
     padding-left: 0.5rem;
     padding-right: 0.5rem;
@@ -764,4 +859,13 @@ div.chartdivContainer span {
     .col-sm-10 { width: 83.33333333%; }
     .col-sm-11 { width: 91.66666667%; }
     .col-sm-12 { width: 100%; }
+
+    .fs-sm-1 { font-size: 3.5rem; }
+    .fs-sm-2 { font-size: 3rem; }
+    .fs-sm-3 { font-size: 2.5rem; }
+    .fs-sm-4 { font-size: 2rem; }
+    .fs-sm-5 { font-size: 1.75rem; }
+    .fs-sm-6 { font-size: 1.5rem; }
+    .fs-sm-7 { font-size: 1.25rem; }
+    .fs-sm-8 { font-size: 1rem; }
 }

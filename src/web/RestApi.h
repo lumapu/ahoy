@@ -115,9 +115,7 @@ class RestApi {
             else if (path == "powerHistoryDay")  getPowerHistory(request, root, HistoryStorageType::POWER_DAY);
             #endif /*ENABLE_HISTORY*/
             else {
-                if(path.substring(0, 12) == "inverter/id/")
-                    getInverter(root, request->url().substring(17).toInt());
-                else if(path.substring(0, 15) == "inverter/alarm/")
+                if(path.substring(0, 15) == "inverter/alarm/")
                     getIvAlarms(root, request->url().substring(20).toInt());
                 else if(path.substring(0, 17) == "inverter/version/")
                     getIvVersion(root, request->url().substring(22).toInt());
@@ -557,13 +555,15 @@ class RestApi {
                     continue;
 
                 JsonObject obj2 = invArr.createNestedObject();
-                obj2[F("enabled")]  = (bool)iv->config->enabled;
                 obj2[F("id")]       = i;
+                obj2[F("enabled")]  = (bool)iv->config->enabled;
                 obj2[F("name")]     = String(iv->config->name);
                 obj2[F("serial")]   = String(iv->config->serial.u64, HEX);
+                obj2[F("version")]  = String(iv->getFwVersion());
                 obj2[F("channels")] = iv->channels;
                 obj2[F("freq")]     = iv->config->frequency;
                 obj2[F("disnightcom")] = (bool)iv->config->disNightCom;
+                obj2[F("generation")]  = iv->ivGen;
                 if(0xff == iv->config->powerLevel) {
                     if((IV_HMT == iv->ivGen) || (IV_HMS == iv->ivGen))
                         obj2[F("pa")] = 30; // 20dBm
@@ -576,60 +576,6 @@ class RestApi {
                     obj2[F("ch_yield_cor")][j] = (double)iv->config->yieldCor[j];
                     obj2[F("ch_name")][j]      = iv->config->chName[j];
                     obj2[F("ch_max_pwr")][j]   = iv->config->chMaxPwr[j];
-                }
-            }
-        }
-
-        void getInverter(JsonObject obj, uint8_t id) {
-            Inverter<> *iv = mSys->getInverterByPos(id);
-            if(NULL == iv) {
-                obj[F("error")] = F(INV_NOT_FOUND);
-                return;
-            }
-
-            record_t<> *rec = iv->getRecordStruct(RealTimeRunData_Debug);
-            obj[F("id")]               = id;
-            obj[F("enabled")]          = (bool)iv->config->enabled;
-            obj[F("name")]             = String(iv->config->name);
-            obj[F("serial")]           = String(iv->config->serial.u64, HEX);
-            obj[F("version")]          = String(iv->getFwVersion());
-            obj[F("power_limit_read")] = ah::round1(iv->getChannelFieldValue(CH0, FLD_ACT_ACTIVE_PWR_LIMIT, iv->getRecordStruct(SystemConfigPara)));
-            obj[F("power_limit_ack")]  = iv->powerLimitAck;
-            obj[F("max_pwr")]          = iv->getMaxPower();
-            obj[F("ts_last_success")]  = rec->ts;
-            obj[F("generation")]       = iv->ivGen;
-            obj[F("status")]           = (uint8_t)iv->getStatus();
-            obj[F("alarm_cnt")]        = iv->alarmCnt;
-            obj[F("rssi")]             = iv->rssi;
-            obj[F("ts_max_ac_pwr")]    = iv->tsMaxAcPower;
-            obj[F("ts_max_temp")]      = iv->tsMaxTemperature;
-
-            JsonArray ch = obj.createNestedArray("ch");
-
-            // AC
-            uint8_t pos;
-            obj[F("ch_name")][0] = "AC";
-            JsonArray ch0 = ch.createNestedArray();
-            if(IV_HMT == iv->ivGen) {
-                for (uint8_t fld = 0; fld < sizeof(acListHmt); fld++) {
-                    pos = (iv->getPosByChFld(CH0, acListHmt[fld], rec));
-                    ch0[fld] = (0xff != pos) ? ah::round3(iv->getValue(pos, rec)) : 0.0;
-                }
-            } else  {
-                for (uint8_t fld = 0; fld < sizeof(acList); fld++) {
-                    pos = (iv->getPosByChFld(CH0, acList[fld], rec));
-                    ch0[fld] = (0xff != pos) ? ah::round3(iv->getValue(pos, rec)) : 0.0;
-                }
-            }
-
-            // DC
-            for(uint8_t j = 0; j < iv->channels; j ++) {
-                obj[F("ch_name")][j+1] = iv->config->chName[j];
-                obj[F("ch_max_pwr")][j+1] = iv->config->chMaxPwr[j];
-                JsonArray cur = ch.createNestedArray();
-                for (uint8_t fld = 0; fld < sizeof(dcList); fld++) {
-                    pos = (iv->getPosByChFld((j+1), dcList[fld], rec));
-                    cur[fld] = (0xff != pos) ? ah::round3(iv->getValue(pos, rec)) : 0.0;
                 }
             }
         }
