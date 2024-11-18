@@ -209,17 +209,6 @@
                 return lst
             }
 
-            function select(id, sel, opts, par={id: id}) {
-                var lst = []
-                for(let o of opts) {
-                    var opt = {value: o[0]}
-                    if(sel == o[0])
-                        opt.selected = "selected"
-                    lst.push(ml("option", opt, o[1]))
-                }
-                return ml("select", par, lst)
-            }
-
             function getPins() {
                 /*IF_ESP32*/
                 var pins = esp32pins
@@ -314,7 +303,7 @@
 
                 let obj = {}
 
-                if(undefined == id) {
+                if(undefined === id) {
                     obj = {
                         id: getNextIvId(),
                         sn: "",
@@ -406,7 +395,7 @@
                     ]),
                     ml("div", {class: "row mt-5"}, [
                         ml("div", {class: "col", id: "res"}, ""),
-                        ml("div", {class: "col-2"}, ml("input", {type: "button", value: "{#BTN_SAVE}", class: "btn", onclick: function() { ivSave(); }}, null))
+                        ml("div", {class: "col-2"}, ml("input", {type: "button", value: "{#BTN_DONE}", class: "btn", onclick: function() { ivSave(id); }}, null))
                     ])
                 ]);
 
@@ -446,7 +435,7 @@
                 modal("{#INV_EDIT_MODAL}: " + obj.name, html);
                 ser.dispatchEvent(new Event('change'));
 
-                function ivSave() {
+                function ivSave(id) {
                     let sn = get("sn")
                     if(sn[0] == 'A')
                         sn = convHerf(sn)
@@ -469,6 +458,9 @@
                         iv.pwr[i] = get("ch_p" + i)
                         iv.chName[i] = get("ch_n" + i)
                     }
+
+                    if(undefined !== id)
+                        settings.dtu.iv.splice(id, 1)
 
                     settings.dtu.iv.push(iv)
                     document.getElementById("iv").replaceChildren(getInverters())

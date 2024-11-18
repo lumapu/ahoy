@@ -35,8 +35,12 @@ void SettingDtu::toJson(JsonObject obj, bool includePassword) {
     ivArr = obj.createNestedArray(F("iv"));
 
     for(uint8_t i = 0; i < MAX_NUM_INVERTERS; i++) {
-        if(this->iv[i].serial.u64 != 0ULL)
-            iv[i].toJson(ivArr.createNestedObject(), includePassword);
+        if(this->iv[i].serial.u64 != 0ULL) {
+            JsonObject o = ivArr.createNestedObject();
+            iv[i].toJson(o, includePassword);
+            if(!includePassword) // not stored on littlefs
+                o[F("id")] = i;
+        }
     }
 }
 
@@ -53,5 +57,7 @@ void SettingDtu::fromJson(JsonObject obj) {
     for(uint8_t i = 0; i < MAX_NUM_INVERTERS; i++) {
         if(!obj[F("iv")][i].isNull())
             iv[i].fromJson(obj[F("iv")][i]);
+        else
+            iv[i].serial.u64 = 0ULL;
     }
 }

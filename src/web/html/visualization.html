@@ -22,6 +22,8 @@
         <script type="text/javascript">
             var content
             var ivList = []
+            var total = []
+            var tPwrAck
 
             window.onload = () => {
                 getAjax("/api/generic", parseGeneric)
@@ -74,9 +76,9 @@
                     ml("div", {class: "row"},
                         ml("div", {class: "col"}, [
                             ml("div", {class: "row p-2 iv-h" + dis}, [
-                                ml("div", {class: "col pointer"}, iv.name),
-                                ml("div", {class: "col pointer ah-c"}, "{#ACTIVE_POWER_CONTROL}: " + pwrLimit),
-                                ml("div", {class: "col pointer ah-c"}, "{#ALARMS}: " + o.alarm_cnt),
+                                ml("div", {class: "col pointer", onclick: () => {getAjax("/api/inverter/version/" + o.id, parseIvVersion)}}, iv.name),
+                                ml("div", {class: "col pointer ah-c", onclick: () => {limitModal(o)}}, "{#ACTIVE_POWER_CONTROL}: " + pwrLimit),
+                                ml("div", {class: "col pointer ah-c", onclick: () => {getAjax("/api/inverter/alarm/" + o.id, parseIvAlarm)}}, "{#ALARMS}: " + o.alarm_cnt),
                                 ml("div", {class: "col a-r mx-2 mx-md-1 tooltip", data: (o.ch[0][12] + t.innerText + "\n" + maxTempDate)}, String(o.ch[0][5].toFixed(1)) + t.innerText)
                             ]),
                             ml("div", {class: "p-2 iv-bg" + dis}, [
@@ -85,7 +87,7 @@
                                     numBig(o.ch[0][7], "Wh", "{#YIELD_DAY}"),
                                     numBig(o.ch[0][6], "kWh", "{#YIELD_TOTAL}")
                                 ]),
-                                ml("div", {class: "row hr"}),
+                                ml("div", {class: "row hr" + dis}),
                                 ml("div", {class: "row mt-2"}, [
                                     numMid(o.ch[0][11], "W", "{#MAX_AC_POWER}"),
                                     numMid(o.ch[0][8], "W", "{#DC_POWER}"),
@@ -164,6 +166,253 @@
                         )
                     )
                 ]);
+            }
+
+            function parseIvVersion(o) {
+                var model
+
+                switch(o.generation) {
+                    case 0: model = "MI-"; break;
+                    case 1: model = "HM-"; break;
+                    case 2: model = "HMS-"; break;
+                    case 3: model = "HMT-"; break;
+                    default: model = "???-"; break;
+                }
+                model += String(o.max_pwr) + " ({#SERIAL}: " + o.serial + ")";
+
+                modal("{#INV_INFO}: " + o.name,
+                    ml("div", {}, [
+                        ml("div", {class: "row my-4"}, [
+                            ml("div", {class: "col-4"}, "Model"),
+                            ml("div", {class: "col-8"}, model)
+                        ]),
+                        ml("div", {class: "row my-4"}, [
+                            ml("div", {class: "col-4"}, "Firmware Version / Build"),
+                            ml("div", {class: "col-8"}, String(o.fw_ver) + " (build: " + String(o.fw_date) + " " + String(o.fw_time) + ")")
+                        ]),
+                        ml("div", {class: "row my-4"}, [
+                            ml("div", {class: "col-4"}, "Hardware Version / Build"),
+                            ml("div", {class: "col-8"}, (o.hw_ver/100).toFixed(2) + " (build: " + String(o.prod_cw) + "/" + String(o.prod_year) + ")")
+                        ]),
+                        ml("div", {class: "row my-4"}, [
+                            ml("div", {class: "col-4"}, "{#HW_NUMBER}"),
+                            ml("div", {class: "col-8"}, o.part_num.toString(16))
+                        ]),
+                        ml("div", {class: "row my-4"}, [
+                            ml("div", {class: "col-4"}, "Bootloader Version"),
+                            ml("div", {class: "col-8"}, (o.boot_ver/100).toFixed(2))
+                        ]),
+                        ml("div", {class: "row my-4"}, [
+                            ml("div", {class: "col-4 a-c"}, "Grid Profile"),
+                            ml("div", {class: "col-8"}, ml("input", {type: "button", value: "{#BTN_SHOW}", class: "btn", onclick: function() {
+                                modalClose()
+                                getAjax("/api/inverter/grid/" + o.id, showGridProfile);
+                            }}, null))
+                        ])
+                    ])
+                )
+            }
+
+            function getGridValue(g) {
+                var val = (parseInt(g.grid.substring(g.offs*3, g.offs*3+2), 16) * 256)
+                    + parseInt(g.grid.substring(g.offs*3+3, g.offs*3+5), 16)
+                g.offs += 2
+                return val
+            }
+
+            function getGridIdentifier(g) {
+                return "0x" + getGridValue(g).toString(16).padStart(4, '0')
+            }
+
+            function getGridType(t, id) {
+                for(e of t) {
+                    if(undefined !== e[id])
+                        return e[id]
+                }
+                return null
+            }
+
+            function parseGridGroup(g) {
+                var id = getGridIdentifier(g)
+                var type = getGridType(g.info.grp_codes, id.substring(0, 4))
+                var content = []
+                content.push(ml("div", {class: "row"},
+                    ml("div", {class: "col head p-2 mt-3"},
+                        ml("div", {class: "col a-c"}, type + " (Code " + id + ")")
+                    )
+                ))
+                content.push(ml("div", {class: "row my-2"}, [
+                    ml("div", {class: "col-4"}, ml("b", {}, "Name")),
+                    ml("div", {class: "col-3"}, ml("b", {}, "{#VALUE}")),
+                    ml("div", {class: "col-3"}, ml("b", {}, "{#RANGE}")),
+                    ml("div", {class: "col-2"}, ml("b", {}, "{#DEFAULT}"))
+                ]))
+                for(e of g.info.group) {
+                    if(Array.isArray(e[id])) {
+                        for(e of e[id]) {
+                            var v = String(getGridValue(g) / e.div);
+                            var vt = (v !== String(e.def)) ? "b" : "span";
+                            content.push(ml("div", {class: "row mt-2"}, [
+                                ml("div", {class: "col-4"}, e.name),
+                                ml("div", {class: "col-3"}, ml(vt, {}, v + ((undefined !== e.unit) ? " [" + e.unit + "]" : ""))),
+                                ml("div", {class: "col-3"}, (undefined !== e.min) ? (e.min + " - " + e.max) : "n/a"),
+                                ml("div", {class: "col-2"}, String(e.def))
+                            ]))
+                        }
+                    }
+                }
+
+                return ml("div", {class: "col"}, [...content])
+            }
+
+            function showGridProfile(o) {
+                getJSON("/grid_info.json").then(data => {
+                    var glob = {offs:0, grid:o.grid, info: data}
+                    var content = [];
+                    var g = getGridType(glob.info.type, getGridIdentifier(glob))
+                    var v = getGridValue(glob);
+                    if(null === g) {
+                        if(0 == o.grid.length) {
+                            content.push(ml("div", {class: "row"}, ml("div", {class: "col"}, ml("p", {}, "{#PROFILE_NOT_READ}"))))
+                        } else {
+                            content.push(ml("div", {class: "row"}, ml("div", {class: "col"}, ml("h5", {}, "{#UNKNOWN_PROFILE}"))))
+                            content.push(ml("div", {class: "row"}, ml("div", {class: "col"}, ml("p", {}, "{#OPEN_ISSUE}."))))
+                        }
+                    } else {
+                        content.push(ml("div", {class: "row"},
+                            ml("div", {class: "col my-3"}, ml("h5", {}, g + " (Version " + (Math.round(v / 0x1000)) + "." + (Math.round((v & 0x0ff0) / 0x10)) + "." + (v & 0x0F) + ")"))
+                        ))
+
+                        while((glob.offs*3) < glob.grid.length) {
+                            content.push(parseGridGroup(glob))
+                        }
+                    }
+                    if(0 != o.grid.length)
+                        content.push(ml("div", {class: "row"}, ml("div", {class: "col my-2"}, ml("pre", {}, o.grid))))
+
+                    modal("{#PROFILE_MODAL}: " + o.name, ml("div", {}, ml("div", {class: "col mb-2"}, [...content])))
+                })
+            }("freq", obj.freq, cmtFreq)
+
+            function limitModal(o) {
+                var opt = [["pct", "%"], ["watt", "W"]]
+                modal("{#POWER_LIMIT_MODAL}: " + o.name,
+                    ml("div", {}, [
+                        ml("div", {class: "row mb-3"}, [
+                            ml("div", {class: "col-12 col-sm-5 my-2"}, "{#LIMIT_VALUE}"),
+                            ml("div", {class: "col-8 col-sm-5"}, ml("input", {name: "limit", type: "number", step: "0.1", min: 1}, "")),
+                            ml("div", {class: "col-4 col-sm-2"}, select("type", "pct", opt))
+                        ]),
+                        ml("div", {class: "row mb-3"}, [
+                            ml("div", {class: "col-8 col-sm-5"}, "{#KEEP_LIMIT}"),
+                            ml("div", {class: "col-4 col-sm-7"}, ml("input", {type: "checkbox", name: "keep"}))
+                        ]),
+                        ml("div", {class: "row my-3"},
+                            ml("div", {class: "col a-r"}, ml("input", {type: "button", value: "{#BTN_APPLY}", class: "btn", onclick: () => {
+                                applyLimit(o.id);
+                            }}, null))
+                        ),
+                        ml("div", {class: "row my-4"}, [
+                            ml("div", {class: "col-12 col-sm-5 my-2"}, "{#CONTROL}"),
+                            ml("div", {class: "col col-sm-7 a-r"}, [
+                                ml("input", {type: "button", value: "{#RESTART}", class: "btn", onclick: function() {
+                                    applyCtrl(o.id, "restart");
+                                }}, null),
+                                ml("input", {type: "button", value: "{#TURN_OFF}", class: "btn mx-1", onclick: function() {
+                                    applyCtrl(o.id, "power", 0);
+                                }}, null),
+                                ml("input", {type: "button", value: "{#TURN_ON}", class: "btn", onclick: function() {
+                                    applyCtrl(o.id, "power", 1);
+                                }}, null)
+                            ])
+                        ]),
+                        ml("div", {class: "row mt-1"}, [
+                            ml("div", {class: "col-12 col-sm-5 my-2"}, "{#RESULT}"),
+                            ml("div", {class: "col-sm-7 my-2"}, ml("span", {name: "pwrres"}, "-"))
+                        ])
+                    ])
+                )
+            }
+
+            function applyLimit(id) {
+                var cmd = "limit_";
+                if(!document.getElementsByName("keep")[0].checked)
+                    cmd += "non";
+                cmd += "persistent_";
+                if(document.getElementsByName("type")[0].value == "pct")
+                    cmd += "relative";
+                else
+                    cmd += "absolute";
+
+                var val = document.getElementsByName("limit")[0].value;
+                if(isNaN(val))
+                    val = 100;
+
+                let o = {}
+                o.id = id
+                o.token = "*"
+                o.cmd = cmd
+                o.val = val
+                getAjax("/api/ctrl", (obj) => {
+                    var e = document.getElementsByName("pwrres")[0];
+                    if(obj.success) {
+                        e.innerHTML = "{#CMD_RECEIVED_WAIT_ACK}";
+                        tPwrAck = window.setInterval("getAjax('/api/inverter/pwrack/" + obj.id + "', updatePwrAck)", 1000);
+                    } else
+                        e.innerHTML = "{#ERROR}: " + getErrStr(obj.error);
+                }, "POST", JSON.stringify(o))
+            }
+
+            function applyCtrl(id, cmd, val=0) {
+                let o = {}
+                o.id  = id
+                o.token = "*"
+                o.cmd = cmd
+                o.val = val
+                getAjax("/api/ctrl", (obj) => {
+                    var e = document.getElementsByName("pwrres")[0];
+                    if(obj.success)
+                        e.innerHTML = "{#COMMAND_RECEIVED}";
+                    else
+                        e.innerHTML = "{#ERROR}: " + getErrStr(obj.error);
+                }, "POST", JSON.stringify(o))
+            }
+
+            function updatePwrAck(obj) {
+                if(!obj.ack)
+                    return;
+                var e = document.getElementsByName("pwrres")[0];
+                clearInterval(tPwrAck);
+                if(null == e)
+                    return;
+                e.innerHTML = "{#INV_ACK}";
+            }
+
+            function parseIvAlarm(o) {
+                var html = [];
+                var offs = new Date().getTimezoneOffset() * -60;
+                html.push(
+                    ml("div", {class: "row"}, [
+                        ml("div", {class: "col"}, ml("strong", {}, "{#EVENT}")),
+                        ml("div", {class: "col"}, ml("strong", {}, "ID")),
+                        ml("div", {class: "col"}, ml("strong", {}, "Start")),
+                        ml("div", {class: "col"}, ml("strong", {}, "{#END}"))
+                    ])
+                );
+
+                for(a of o.alarm) {
+                    if(a.code != 0) {
+                        html.push(
+                            ml("div", {class: "row"}, [
+                                ml("div", {class: "col mt-3"}, String(a.str)),
+                                ml("div", {class: "col mt-3"}, String(a.code)),
+                                ml("div", {class: "col mt-3"}, String(toIsoTimeStr(new Date((a.start + offs) * 1000)))),
+                                ml("div", {class: "col mt-3"}, (a.end == 0) ? "-" : String(toIsoTimeStr(new Date((a.end + offs) * 1000))))
+                            ])
+                        );
+                    }
+                }
+                modal("{#ALARMS_MODAL}: " + o.iv_name, ml("div", {}, html));
             }
 
             function initWebSocket() {

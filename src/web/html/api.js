@@ -297,6 +297,17 @@ const getJSON = async url => {
  * CREATE DOM FUNCTIONS
  */
 
+function select(id, sel, opts, par={id: id}) {
+    var lst = []
+    for(let o of opts) {
+        var opt = {value: o[0]}
+        if(sel == o[0])
+            opt.selected = "selected"
+        lst.push(ml("option", opt, o[1]))
+    }
+    return ml("select", par, lst)
+}
+
 function getSvgPathes(icon) {
     p = []
     for(let e of icon)

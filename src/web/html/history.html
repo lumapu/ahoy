@@ -150,7 +150,7 @@
             function parsePowerHistory(obj){
                 if(once) {
                     once = false
-                    pageSettings(obj, "{#NAV_HISTORY}")
+                    pageSettings(obj.generic, "{#NAV_HISTORY}")
                     window.setInterval("getAjax('/api/powerHistory', parsePowerHistory)", obj.refresh * 1000)
                     setTimeout(() => {
                         window.setInterval("getAjax('/api/powerHistoryDay', parsePowerHistoryDay)", obj.refresh * 1000)

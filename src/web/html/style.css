@@ -702,6 +702,10 @@ div.chartdivContainer span {
     margin: 1rem 0 1rem;
 }
 
+.hr-dis {
+    border-top: 1px solid var(--fg2);
+}
+
 @media only screen and (min-width: 992px) {
     #nav_list {
         position: initial;

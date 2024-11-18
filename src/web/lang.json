@@ -709,6 +709,11 @@
                     "de": "speichern"
                 },
                 {
+                    "token": "BTN_DONE",
+                    "en": "done",
+                    "de": "schlie&szlig;en"
+                },
+                {
                     "token": "INV_EDIT_MODAL",
                     "en": "Edit inverter",
                     "de": "Wechselrichter editieren"
