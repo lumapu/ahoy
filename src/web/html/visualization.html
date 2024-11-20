@@ -24,6 +24,8 @@
             var ivList = []
             var total = []
             var tPwrAck
+            var ivCollapse = []
+            var last = []
 
             window.onload = () => {
                 getAjax("/api/generic", parseGeneric)
@@ -39,10 +41,26 @@
                 ivList = o.inverter
                 for(iv of o.inverter) {
                     content.append(
-                        ml("div", {class: "my-3", id: "iv" + iv.id})
+                        ml("div", {class: "mb-4", id: "iv" + iv.id})
                     )
+                    ivCollapse.push(true)
+                    last.push(0)
                 }
                 initWebSocket()
+                window.setInterval("tick()", 1000)
+            }
+
+            function tick() {
+                for(let i = 0; i < last.length; i++) {
+                    let diff = Math.floor(Date.now() / 1000) - last[i]
+                    if(diff < 180)
+                        diff += "s ago"
+                    else if(diff < 1800)
+                        Math.floor(diff/60) += "min ago"
+                    else
+                        diff = "long time ago"
+                    document.getElementById("last" + i).innerText = diff
+                }
             }
 
             function parseIv(o) {
@@ -51,29 +69,16 @@
 
                 let iv = ivList[o.id]
 
-                let t = ml("span", {}, "&nbsp;&deg;C")
+
                 let maxAcPwrDate = toIsoDateStr(new Date(o.ts_max_ac_pwr * 1000))
                 let maxTempDate = toIsoDateStr(new Date(o.ts_max_temp * 1000))
-
                 let dis = (o.status) ? "" : "-dis"
-                let pwrLimit = "n/a"
-                if(65535 != o.power_limit_read) {
-                    pwrLimit = o.power_limit_read + "&nbsp;%"
-                    if(0 != o.max_pwr)
-                        pwrLimit += ", " + (o.max_pwr * o.power_limit_read / 100).toFixed(1) + "&nbsp;W"
-                }
-
-                let chn = []
-                for(let i = 0; i < o.ch.length; i++) {
-                    var name = String(ivList[o.id].ch_name[i]);
-                    if(name.length == 0)
-                        name = "CHANNEL " + i;
-                    if(ivList[o.id].ch_max_pwr[i] > 0)
-                        chn.push(ch(dis, name, o.ch[i]));
-                }
 
                 document.getElementById("iv" + o.id).replaceChildren(
-                    ml("div", {class: "row"},
+                    header(iv, o),
+                    body(o),
+                    channels(o)
+                    /*ml("div", {class: "row"},
                         ml("div", {class: "col"}, [
                             ml("div", {class: "row p-2 iv-h" + dis}, [
                                 ml("div", {class: "col pointer", onclick: () => {getAjax("/api/inverter/version/" + o.id, parseIvVersion)}}, iv.name),
@@ -101,73 +106,139 @@
                             ])
                         ])
                     ),
-                    ml("div", {class: "row"}, chn)
+                    ml("div", {class: "row"}, chn)*/
+                )
+                collapse(o.id)
+            }
+
+            function header(iv, o) {
+                let t = ml("span", {}, "&nbsp;&deg;C")
+                let pwrLimit = "n/a"
+                if(65535 != o.power_limit_read) {
+                    pwrLimit = o.power_limit_read + "&nbsp;%"
+                    if(0 != o.max_pwr)
+                        pwrLimit += "| " + (o.max_pwr * o.power_limit_read / 100).toFixed(1) + "&nbsp;W"
+                }
+
+                last[iv.id] = o.ts_last_success
+
+                return ml("div", {class: "p-2 iv-h mb-1 row", style: "justify-content: space-between; margin-left: 0.5rem; margin-right: 0.5rem;"}, [
+                    ml("div", {class: "a-c"}, iv.name),
+                    ml("div", {class: "row col-sm-0"}, [
+                        ml("div", {class: "a-c col-md-0"}, mlNs("svg", {viewBox: "0 0 16 16", width: 24, height: 24, style: "fill: #fff;"}, getSvgPathes(iconClock))),
+                        ml("div", {class: "a-c", id: "last" + o.id}, String("0s ago"))
+                    ]),
+                    ml("div", {class: "row col-sm-0 col-md-0"}, [
+                        ml("div", {class: "a-c"}, mlNs("svg", {viewBox: "0 0 16 16", width: 24, height: 24, style: "fill: #fff;"}, getSvgPathes(iconTemp))),
+                        ml("div", {class: "a-c"}, String(o.ch[0][12]) + t.innerText)
+                    ]),
+                    ml("div", {class: "flex"}, [
+                        ml("div", {class: "row iv-btn", onclick: () => {limitModal(o)}}, [
+                            ml("div", {class: "a-c"}, mlNs("svg", {viewBox: "0 0 16 16", width: 24, height: 24, style: "fill: #fff;"}, getSvgPathes(iconLimit))),
+                            ml("div", {class: "a-c"}, pwrLimit)
+                        ]),
+                        ml("div", {class: "iv-btn", onclick: () => {getAjax("/api/inverter/alarm/" + o.id, parseIvAlarm)}}, mlNs("svg", {viewBox: "0 0 16 16", width: 24, height: 24, style: "fill: #fff;"}, getSvgPathes(iconBell))),
+                        ml("div", {class: "iv-btn", onclick: () => {getAjax("/api/inverter/version/" + o.id, parseIvVersion)}}, mlNs("svg", {viewBox: "0 0 16 16", width: 24, height: 24, style: "fill: #fff;"}, getSvgPathes(iconStat)))
+                    ])
+                ])
+            }
+
+            function body(o) {
+                return ml("div", {class: "iv-bg p-2", style: "margin-left: 0.5rem; margin-right: 0.5rem;"}, [
+                    ml("div", {class: "row"}, [
+                        numBig(o.ch[0][2], "W", "{#AC_POWER}", 4),
+                        numBig(o.ch[0][7], "Wh", "{#YIELD_DAY}", 3),
+                        numBig(o.ch[0][6], "kWh", "{#YIELD_TOTAL}", 4),
+                        ml("div", {class: "col-1", onclick: () => {collapse(o.id, true)}}, mlNs("svg", {viewBox: "0 0 16 16", width: 24, height: 24, style: "fill: #fff;"}, getSvgPathes(iconExpand)))
+                    ]),
+                    ml("div", {class: "row hr collapsible" + o.id}),
+                    ml("div", {class: "row mt-1 collapsible" + o.id}, [
+                        number(o.ch[0][11], "W", "{#MAX_AC_POWER}"),
+                        number(o.ch[0][8], "W", "{#DC_POWER}"),
+                        number(o.ch[0][0], "V", "{#AC_VOLTAGE}"),
+                        number(o.ch[0][1], "A", "{#AC_CURRENT}"),
+                        number(o.ch[0][3], "Hz", "{#FREQUENCY}"),
+                        number(o.ch[0][9], "%", "{#EFFICIENCY}"),
+                        number(o.ch[0][10], "var", "{#REACTIVE_POWER}"),
+                        number(o.ch[0][4], "", "{#POWER_FACTOR}")
+                    ])
+                ])
+            }
+
+            function channels(o) {
+                ch = []
+                for(let i = 0; i < o.ch.length; i++) {
+                    var name = String(ivList[o.id].ch_name[i]);
+                    if(name.length == 0)
+                        name = "CHANNEL " + (i+1);
+                    if(ivList[o.id].ch_max_pwr[i] > 0)
+                        ch.push(ml("div", {class: "col-3 col-md-6 mt-2"}, [
+                            ml("div", {class: "p-2 ch-bg"}, [
+                                ml("div", {class: "row ah-c ch-h mb-2"}, ml("div", {class: "col"}, name)),
+                                ml("div", {class: "row"}, [
+                                    number(o.ch[i][2], "W", "{#DC_POWER}", false),
+                                    number(o.ch[i][6], "W", "{#MAX_POWER}", false),
+                                    number(o.ch[i][3], "Wh", "{#YIELD_DAY}", false),
+                                    number(o.ch[i][5], "%", "{#IRRADIATION}", false, "collapsible" + o.id),
+                                    number(o.ch[i][4], "kWh", "{#YIELD_TOTAL}", false, "collapsible" + o.id),
+                                    number(o.ch[i][0], "V", "{#DC_VOLTAGE}", false, "collapsible" + o.id),
+                                    number(o.ch[i][1], "A", "{#DC_CURRENT}", false, "collapsible" + o.id)
+                                ])
+                            ])
+                        ]))
+                }
+                return ml("div", {class: "row"}, ch)
+            }
+
+            function numBig(val, unit, des, c) {
+                return ml("div", {class: "ah-c col-" + c}, [
+                    ml("div", {class: "row"},
+                        ml("div", {class: "col"}, [
+                            ml("span", {class: "fs-4 fs-sm-6"}, String(Math.round(val * 100) / 100)),
+                            ml("span", {class: "fs-7 fs-sm-7"}, unit)
+                        ])
+                    ),
+                    numDes(des)
+                ]);
+            }
+
+            function number(val, unit, des, isMid=true, c="") {
+                let cl = (isMid) ? "col-3 col-sm-6 col-md-4 mb-2 " : "col-12 col-sm-12 col-md-6 mb-2 "
+                cl += c
+                return ml("div", {class: cl}, [
+                    ml("div", {class: "row"},
+                        ml("div", {class: "col"}, [
+                            ml("span", {class: "fs-7 fs-sm-6"}, String(Math.round(val * 100) / 100)),
+                            ml("span", {class: "fs-8"}, unit)
+                        ])
+                    ),
+                    numDes(des)
+                ]);
+            }
+
+            function numDes(des) {
+                return ml("div", {class: "row"},
+                    ml("div", {class: "col"},
+                        ml("span", {class: "fs-9"}, des)
+                    )
                 )
             }
 
-            function ch(dis, name, vals) {
-                return ml("div", {class: "col-3 col-md-6 mt-2"}, [
-                    ml("div", {class: "p-2 ah-c ch-h" + dis}, name),
-                    ml("div", {class: "p-2 ch-bg" + dis}, [
-                        ml("div", {class: "row"}, [
-                            numCh(vals[2], "W", "{#DC_POWER}"),
-                            numCh(vals[6], "W", "{#MAX_POWER}"),
-                            numCh(vals[5], "%", "{#IRRADIATION}"),
-                            numCh(vals[3], "Wh", "{#YIELD_DAY}"),
-                            numCh(vals[4], "kWh", "{#YIELD_TOTAL}"),
-                            numCh(vals[0], "V", "{#DC_VOLTAGE}"),
-                            numCh(vals[1], "A", "{#DC_CURRENT}")
-                        ])
-                    ])
-                ]);
+            function collapse(id, change=false) {
+                for(e of document.getElementsByClassName("collapsible"+id)) {
+                    let hide = (change) ? !e.classList.contains('hide') : ivCollapse[id]
+                    if(hide) {
+                        e.classList.add('hide')
+                        ivCollapse[id] = true
+                    }
+                    else {
+                        e.classList.remove('hide')
+                        ivCollapse[id] = false
+                    }
+                }
             }
 
-            function numCh(val, unit, des) {
-                return ml("div", {class: "col-12 col-sm-12 col-md-6 mb-2"}, [
-                    ml("div", {class: "row"},
-                        ml("div", {class: "col"}, [
-                            ml("span", {class: "fs-7 fs-md-6"}, String(Math.round(val * 100) / 100)),
-                            ml("span", {class: "fs-8 mx-2"}, unit)
-                        ])),
-                    ml("div", {class: "row"},
-                        ml("div", {class: "col"},
-                            ml("span", {class: "fs-9"}, des)
-                        )
-                    )
-                ]);
-            }
-
-            function numBig(val, unit, des) {
-                return ml("div", {class: "col-4 col-sm-6 ah-c"}, [
-                    ml("div", {class: "row"},
-                        ml("div", {class: "col"}, [
-                            ml("span", {class: "fs-4 fs-md-5"}, String(Math.round(val * 100) / 100)),
-                            ml("span", {class: "fs-7 fs-md-6 mx-1"}, unit)
-                        ])),
-                    ml("div", {class: "row"},
-                        ml("div", {class: "col"},
-                            ml("span", {class: "fs-9 px-1"}, des)
-                        )
-                    )
-                ]);
-            }
-
-            function numMid(val, unit, des, opt={class: "row"}) {
-                return ml("div", {class: "col-3 col-sm-6 col-md-4 mb-2"}, [
-                    ml("div", opt,
-                        ml("div", {class: "col"}, [
-                            ml("span", {class: "fs-6"}, String(Math.round(val * 100) / 100)),
-                            ml("span", {class: "fs-8 mx-1"}, unit)
-                        ])
-                    ),
-                    ml("div", {class: "row"},
-                        ml("div", {class: "col"},
-                            ml("span", {class: "fs-9"}, des)
-                        )
-                    )
-                ]);
-            }
-
+            /////////////////////////////
             function parseIvVersion(o) {
                 var model
 
@@ -292,7 +363,7 @@
 
                     modal("{#PROFILE_MODAL}: " + o.name, ml("div", {}, ml("div", {class: "col mb-2"}, [...content])))
                 })
-            }("freq", obj.freq, cmtFreq)
+            }
 
             function limitModal(o) {
                 var opt = [["pct", "%"], ["watt", "W"]]

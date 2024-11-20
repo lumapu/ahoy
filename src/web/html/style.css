@@ -582,7 +582,7 @@ svg.icon {
 }
 
 .hide {
-    display: none;
+    display: none !important;
 }
 
 svg polyline {
@@ -593,6 +593,10 @@ svg polyline {
 svg text {
     font-size: x-small;
     fill: var(--chart-text);
+}
+
+svg {
+    vertical-align: middle;
 }
 
 div.chartDivContainer {
@@ -660,11 +664,30 @@ div.chartdivContainer span {
 .iv-h {
     background-color: var(--iv-head-title);
     color: var(--fg2);
+    border-radius: 0.5rem;
+}
+
+.iv-btn {
+    background-color: var(--iv-head-bg);
+    color: var(--fg2);
+    border-radius: 0.5rem;
+    margin-left: 1rem;
+    padding: 0.25rem;
+}
+
+.iv-btn:hover {
+    background-color: var(--nav-bg);
+    cursor: pointer;
+}
+
+.flex {
+    display: flex;
 }
 
 .iv-bg {
     background-color: var(--iv-head-bg);
     color: var(--fg2);
+    border-radius: 0.5rem;
 }
 
 .iv-h-dis, .ch-h-dis {
@@ -678,13 +701,13 @@ div.chartdivContainer span {
 }
 
 .ch-h {
-    background-color: var(--ch-head-title);
-    color: var(--fg2);
+    color: #7e9cbf;
 }
 
 .ch-bg {
-    background-color: var(--ch-head-bg);
+    background-color: var(--ch-head-title);
     color: var(--fg2);
+    border-radius: 0.5rem;
 }
 
 .ts-h {
@@ -706,7 +729,7 @@ div.chartdivContainer span {
     border-top: 1px solid var(--fg2);
 }
 
-@media only screen and (min-width: 992px) {
+@media only screen and (min-width: 1010px) {
     #nav_list {
         position: initial;
     }
