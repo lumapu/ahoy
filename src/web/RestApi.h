@@ -117,10 +117,8 @@ class RestApi {
             else {
                 if(path.substring(0, 15) == "inverter/alarm/")
                     getIvAlarms(root, request->url().substring(20).toInt());
-                else if(path.substring(0, 17) == "inverter/version/")
-                    getIvVersion(root, request->url().substring(22).toInt());
-                else if(path.substring(0, 19) == "inverter/radiostat/")
-                    getIvStatistis(root, request->url().substring(24).toInt());
+                else if(path.substring(0, 14) == "inverter/info/")
+                    getIvInfo(root, request->url().substring(19).toInt());
                 else if(path.substring(0, 16) == "inverter/pwrack/")
                     getIvPowerLimitAck(root, request->url().substring(21).toInt());
                 else if(path.substring(0, 14) == "inverter/grid/")
@@ -517,25 +515,6 @@ class RestApi {
             obj[F("html")] = F("reboot. Autoreload after 10 seconds");
         }
 
-        void getIvStatistis(JsonObject obj, uint8_t id) {
-            Inverter<> *iv = mSys->getInverterByPos(id);
-            if(NULL == iv) {
-                obj[F("error")] = F(INV_NOT_FOUND);
-                return;
-            }
-            obj[F("name")]           = String(iv->config->name);
-            obj[F("rx_success")]     = iv->radioStatistics.rxSuccess;
-            obj[F("rx_fail")]        = iv->radioStatistics.rxFail;
-            obj[F("rx_fail_answer")] = iv->radioStatistics.rxFailNoAnswer;
-            obj[F("frame_cnt")]      = iv->radioStatistics.frmCnt;
-            obj[F("tx_cnt")]         = iv->radioStatistics.txCnt;
-            obj[F("retransmits")]    = iv->radioStatistics.retransmits;
-            obj[F("ivLoss")]         = iv->radioStatistics.ivLoss;
-            obj[F("ivSent")]         = iv->radioStatistics.ivSent;
-            obj[F("dtuLoss")]        = iv->radioStatistics.dtuLoss;
-            obj[F("dtuSent")]        = iv->radioStatistics.dtuSent;
-        }
-
         void getIvPowerLimitAck(JsonObject obj, uint8_t id) {
             Inverter<> *iv = mSys->getInverterByPos(id);
             if(NULL == iv) {
@@ -564,6 +543,7 @@ class RestApi {
                 obj2[F("freq")]     = iv->config->frequency;
                 obj2[F("disnightcom")] = (bool)iv->config->disNightCom;
                 obj2[F("generation")]  = iv->ivGen;
+                obj2[F("max_pwr")] = iv->getMaxPower();
                 if(0xff == iv->config->powerLevel) {
                     if((IV_HMT == iv->ivGen) || (IV_HMS == iv->ivGen))
                         obj2[F("pa")] = 30; // 20dBm
@@ -625,7 +605,7 @@ class RestApi {
             }
         }
 
-        void getIvVersion(JsonObject obj, uint8_t id) {
+        void getIvInfo(JsonObject obj, uint8_t id) {
             Inverter<> *iv = mSys->getInverterByPos(id);
             if(NULL == iv) {
                 obj[F("error")] = F(INV_NOT_FOUND);
@@ -659,6 +639,18 @@ class RestApi {
             snprintf(buf, 10, "%d.%02d.%02d", (val / 10000), ((val % 10000) / 100), (val % 100));
             obj[F("fw_ver")]     = String(buf);
             obj[F("boot_ver")]   = iv->getChannelFieldValueInt(CH0, FLD_BOOTLOADER_VER, rec);
+
+
+            obj[F("rx_success")]     = iv->radioStatistics.rxSuccess;
+            obj[F("rx_fail")]        = iv->radioStatistics.rxFail;
+            obj[F("rx_fail_answer")] = iv->radioStatistics.rxFailNoAnswer;
+            obj[F("frame_cnt")]      = iv->radioStatistics.frmCnt;
+            obj[F("tx_cnt")]         = iv->radioStatistics.txCnt;
+            obj[F("retransmits")]    = iv->radioStatistics.retransmits;
+            obj[F("ivLoss")]         = iv->radioStatistics.ivLoss;
+            obj[F("ivSent")]         = iv->radioStatistics.ivSent;
+            obj[F("dtuLoss")]        = iv->radioStatistics.dtuLoss;
+            obj[F("dtuSent")]        = iv->radioStatistics.dtuSent;
         }
 
         #if defined(ESP32)
