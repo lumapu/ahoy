@@ -46,14 +46,29 @@ const char* const pinArgNames[] = {
     #endif
 };
 
+#if !defined(ESP32)
+    #if !defined(vSemaphoreDelete)
+        #define vSemaphoreDelete(a)
+        #define xSemaphoreTake(a, b) { while(a) { yield(); } a = true; }
+        #define xSemaphoreGive(a) { a = false; }
+    #endif
+#endif
+
 template <class HMSYSTEM>
 class Web {
    public:
         Web(void)
             : mWeb(80)
             , ws {"/ws"}
-            , wsJson {nullptr}
-        {}
+            , wsLogMillis {0}
+        {
+            #if defined(ESP32)
+                this->logMutex = xSemaphoreCreateBinaryStatic(&logMutexBuffer);
+                xSemaphoreGive(this->logMutex);
+            #else
+                this->logMutex = false;
+            #endif
+        }
 
         void setup(IApp *app, HMSYSTEM *sys, Settings::Config *config) {
             mApp     = app;
@@ -104,7 +119,7 @@ class Web {
                 //if (type == WS_EVT_CONNECT) {
                 //} else
                 if (type == WS_EVT_DISCONNECT) {
-                    DPRINTLN(DBG_INFO, F("Client disconnected"));
+                    DPRINTLN(DBG_DEBUG, F("Client disconnected"));
                     wsConsole.erase(std::remove(wsConsole.begin(), wsConsole.end(), client), wsConsole.end());
                     wsLive.erase(std::remove(wsLive.begin(), wsLive.end(), client), wsLive.end());
                 } else if (type == WS_EVT_DATA) {
@@ -113,11 +128,11 @@ class Web {
                     if (!error) {
                         String wsType = json[F("type")];
                         if (String("console") == wsType) {
-                            DPRINTLN(DBG_INFO, F("Console started"));
+                            DPRINTLN(DBG_DEBUG, F("Console started"));
                             wsConsole.push_back(client);
                         }
                         else if (String("live") == wsType) {
-                            DPRINTLN(DBG_INFO, F("Live started"));
+                            DPRINTLN(DBG_DEBUG, F("Live started"));
                             wsLive.push_back(client);
                             for(uint8_t i = 0; i < MAX_NUM_INVERTERS; i++) {
                                 Inverter<> *iv = mSys->getInverterByPos(i);
@@ -130,19 +145,20 @@ class Web {
             });
 
             registerDebugCb([this](char level, String msg) { // debugPrint.h
-                if(nullptr == this->wsJson)
-                    this->wsJson = new StaticJsonDocument<2000>();
+                if(this->wsConsole.size() == 0)
+                    return;
 
-                this->wsJson->clear();
-                (*this->wsJson)[F("ts")] = mApp->getTimestampMs();
-                (*this->wsJson)[F("level")] = String(level);
-                (*this->wsJson)[F("msg")] = msg;
+                this->wsLogMillis = millis();
 
-                String json;
-                serializeJson(*this->wsJson, json);
-                for(AsyncWebSocketClient *c : wsConsole) {
-                    this->ws.text(c->id(), json);
-                }
+                xSemaphoreTake(this->logMutex, portMAX_DELAY);
+                if(this->wsLog.memoryUsage() > 800)
+                    sendLogJson();
+
+                JsonObject it = this->wsLog.createNestedObject();
+                it[F("ts")] = mApp->getTimestampMs();
+                it[F("level")] = String(level);
+                it[F("msg")] = msg;
+                xSemaphoreGive(this->logMutex);
             });
 
             mWeb.addHandler(&this->ws);
@@ -151,8 +167,25 @@ class Web {
             mUploadFail = false;
         }
 
+        void sendLogJson() {
+            this->wsLogMillis = 0;
+            String json;
+            serializeJson(this->wsLog, json);
+            for(AsyncWebSocketClient *c : this->wsConsole) {
+                this->ws.text(c->id(), json);
+            }
+            this->wsLog.clear();
+        }
+
         void loop() {
             ws.cleanupClients();
+            if(!this->wsLog.isNull()) {
+                if((this->wsLogMillis) && ((millis() - this->wsLogMillis) > 200)) {
+                    xSemaphoreTake(this->logMutex, portMAX_DELAY);
+                    sendLogJson();
+                    xSemaphoreGive(this->logMutex);
+                }
+            }
         }
 
         AsyncWebServer *getWebSrvPtr(void) {
@@ -163,22 +196,20 @@ class Web {
             if(wsLive.size() == 0)
                 return;
 
-            if(nullptr == this->wsJson)
-                this->wsJson = new StaticJsonDocument<2000>();
-            this->wsJson->clear();
+            this->wsJson.clear();
 
             record_t<> *rec = iv->getRecordStruct(RealTimeRunData_Debug);
-            (*this->wsJson)[F("id")]      = iv->id;
-            (*this->wsJson)[F("power_limit_read")] = ah::round1(iv->getChannelFieldValue(CH0, FLD_ACT_ACTIVE_PWR_LIMIT, iv->getRecordStruct(SystemConfigPara)));
-            (*this->wsJson)[F("power_limit_ack")]  = iv->powerLimitAck;
-            (*this->wsJson)[F("ts_last_success")]  = rec->ts;
-            (*this->wsJson)[F("status")]           = (uint8_t)iv->getStatus();
-            (*this->wsJson)[F("alarm_cnt")]        = iv->alarmCnt;
-            (*this->wsJson)[F("rssi")]             = iv->rssi;
-            (*this->wsJson)[F("ts_max_ac_pwr")]    = iv->tsMaxAcPower;
-            (*this->wsJson)[F("ts_max_temp")]      = iv->tsMaxTemperature;
+            (this->wsJson)[F("id")]      = iv->id;
+            (this->wsJson)[F("power_limit_read")] = ah::round1(iv->getChannelFieldValue(CH0, FLD_ACT_ACTIVE_PWR_LIMIT, iv->getRecordStruct(SystemConfigPara)));
+            (this->wsJson)[F("power_limit_ack")]  = iv->powerLimitAck;
+            (this->wsJson)[F("ts_last_success")]  = rec->ts;
+            (this->wsJson)[F("status")]           = (uint8_t)iv->getStatus();
+            (this->wsJson)[F("alarm_cnt")]        = iv->alarmCnt;
+            (this->wsJson)[F("rssi")]             = iv->rssi;
+            (this->wsJson)[F("ts_max_ac_pwr")]    = iv->tsMaxAcPower;
+            (this->wsJson)[F("ts_max_temp")]      = iv->tsMaxTemperature;
 
-            JsonArray ch = (*this->wsJson).createNestedArray("ch");
+            JsonArray ch = (this->wsJson).createNestedArray("ch");
 
             // AC
             uint8_t pos;
@@ -206,7 +237,7 @@ class Web {
 
 
             String json;
-            serializeJson(*this->wsJson, json);
+            serializeJson(this->wsJson, json);
             for(AsyncWebSocketClient *c : wsLive) {
                 this->ws.text(c->id(), json);
             }
@@ -704,6 +735,8 @@ class Web {
             mApp->getSchedulerNames();
             AsyncWebServerResponse *response = request->beginResponse(200, F("text/html; charset=UTF-8"), "ok");
             request->send(response);
+            DPRINTLN(DBG_INFO, String(CONFIG_LWIP_MAX_SOCKETS));
+            DPRINTLN(DBG_INFO, String(ws.count()));
         }
 
         void onSerial(AsyncWebServerRequest *request) {
@@ -1014,7 +1047,15 @@ class Web {
         File mUploadFp;
         bool mUploadFail = false;
 
-        StaticJsonDocument<2000>* wsJson;
+        StaticJsonDocument<2000> wsJson;
+        StaticJsonDocument<1000> wsLog;
+        uint32_t wsLogMillis;
+        #if defined(ESP32)
+        SemaphoreHandle_t logMutex;
+        StaticSemaphore_t logMutexBuffer;
+        #else
+        bool logMutex;
+        #endif
 
     private:
         constexpr static uint8_t acList[] = {FLD_UAC, FLD_IAC, FLD_PAC, FLD_F, FLD_PF, FLD_T, FLD_YT,

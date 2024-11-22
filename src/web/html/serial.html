@@ -89,27 +89,29 @@
                 }
 
                 websocket.onmessage = function(e) {
-                    var o = JSON.parse(e.data)
-                    var c = {}
-                    if(o.msg.indexOf("Payload") > 0)
-                        c.style = "color: #0b0"
-                    else if(o.msg.indexOf("timeout") > 0)
-                        c.style = "color: #c00"
-                    else if(o.msg.indexOf("missing") > 0)
-                        c.style = "color: #aa0"
+                    let obj = JSON.parse(e.data)
+                    for(o of obj) {
+                        let c = {}
+                        if(o.msg.indexOf("Payload") > 0)
+                            c.style = "color: #0b0"
+                        else if(o.msg.indexOf("timeout") > 0)
+                            c.style = "color: #c00"
+                        else if(o.msg.indexOf("missing") > 0)
+                            c.style = "color: #aa0"
 
-                    if(o.level == "E")
-                        c.style = "color: #f00"
-                    else if(o.level == "W")
-                        c.style = "color: #f90"
+                        if(o.level == "E")
+                            c.style = "color: #f00"
+                        else if(o.level == "W")
+                            c.style = "color: #f90"
 
-                    con.append(
-                        ml("div", {class: "row my-1 level-" + o.level}, [
-                            ml("span", {class: "ts"}, new Date(o.ts).toLocaleTimeString('de-DE') + millis(o.ts % 1000)),
-                            ml("span", {...c}, String(o.msg))
-                        ])
-                    )
-                    con.scrollTop = con.scrollHeight
+                        con.append(
+                            ml("div", {class: "row my-1 level-" + o.level}, [
+                                ml("span", {class: "ts"}, new Date(o.ts).toLocaleTimeString('de-DE') + millis(o.ts % 1000)),
+                                ml("span", {...c}, String(o.msg))
+                            ])
+                        )
+                        con.scrollTop = con.scrollHeight
+                    }
                 }
             }
         </script>
