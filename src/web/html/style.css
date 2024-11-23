@@ -536,14 +536,14 @@ button.close {
 }
 
 #console-container > div:first-child {
-    background-color: #000 !important;
+    background-color: #222 !important;
     padding: 1rem;
 }
 
 #console {
     flex-grow: 1;
     overflow-y: auto;
-    background-color: #000;
+    background-color: #222;
     color: #fff;
     font-size: 10pt;
     font-family: "Consolas";
@@ -759,8 +759,8 @@ div.chartdivContainer span {
 }
 
 #submenu ul li a.selected {
-    background-color: var(--bg2);
-    color: var(--fg);
+    background-color: var(--primary-disabled);
+    color: #000;
 }
 
 #submenu ul li a:hover {
@@ -773,9 +773,10 @@ div.chartdivContainer span {
 }
 
 .settings_warn {
+    padding: 0.5rem 1.5rem;
     border-radius:4px;
     background-color: #ffbb00;
-    padding: 0.5rem 1.5rem;
+    color: #000;
 }
 
 @media only screen and (min-width: 1010px) {

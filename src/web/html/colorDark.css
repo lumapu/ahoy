@@ -1,5 +1,6 @@
 :root {
     --bg: #222;
+    --bg2: #000;
     --fg: #ccc;
     --fg2: #fff;
 
@@ -12,10 +13,9 @@
     --table-border: #333;
 
     --nav-bg: #333;
-    --primary: #004d87;
+    --primary: #0072c8;
     --primary-disabled: #ccc;
     --primary-hover: #023155;
-    --secondary: #0072c8;
     --nav-active: #555;
     --footer-bg: #282828;
     --modal-bg: #282828;

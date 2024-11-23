@@ -97,11 +97,6 @@ class RestApi {
             if(path == "html/system")         getHtmlSystem(request, root);
             else if(path == "html/logout")    getHtmlLogout(request, root);
             else if(path == "html/reboot")    getHtmlReboot(request, root);
-            else if(path == "html/save")      getHtmlSave(request, root);
-            else if(path == "html/erase")     getHtmlErase(request, root);
-            else if(path == "html/erasetrue") getHtmlEraseTrue(request, root);
-            else if(path == "html/factory")     getHtmlFactory(request, root);
-            else if(path == "html/factorytrue") getHtmlFactoryTrue(request, root);
             else if(path == "system")         getSysInfo(request, root);
             else if(path == "generic")        getGeneric(request, root);
             else if(path == "reboot")         getReboot(request, root);
@@ -109,7 +104,6 @@ class RestApi {
             else if(path == "index")          getIndex(request, root);
             else if(path == "setup/networks") getNetworks(root);
             else if(path == "setup/getip")    getIp(root);
-            else if(path == "live")           getLive(request,root);
             #if defined(ENABLE_HISTORY)
             else if (path == "powerHistory")  getPowerHistory(request, root, HistoryStorageType::POWER);
             else if (path == "powerHistoryDay")  getPowerHistory(request, root, HistoryStorageType::POWER_DAY);
@@ -289,7 +283,6 @@ class RestApi {
         void getNotFound(JsonObject obj, String url) {
             JsonObject ep = obj.createNestedObject("avail_endpoints");
             ep[F("inverter/list")]    = url + F("inverter/list");
-            ep[F("inverter/id/0")]    = url + F("inverter/id/0");
             ep[F("inverter/alarm/0")] = url + F("inverter/alarm/0");
             ep[F("inverter/version/0")] = url + F("inverter/version/0");
             ep[F("generic")]          = url + F("generic");
@@ -458,54 +451,6 @@ class RestApi {
             #endif
             obj[F("refresh_url")] = "/";
             obj[F("html")] = F("rebooting ...");
-        }
-
-        void getHtmlSave(AsyncWebServerRequest *request, JsonObject obj) {
-            getGeneric(request, obj.createNestedObject(F("generic")));
-            obj[F("pending")] = (bool) mApp->getSavePending();
-            obj[F("success")] = (bool) true;
-            obj[F("reboot")] = (bool) mApp->getShouldReboot();
-            #if defined(ETHERNET)
-            obj[F("reload")] = (mConfig->eth.enabled) ? 5 : 20;
-            #else
-            obj[F("reload")] = 20;
-            #endif
-        }
-
-        void getHtmlErase(AsyncWebServerRequest *request, JsonObject obj) {
-            getGeneric(request, obj.createNestedObject(F("generic")));
-            obj[F("html")] = F("Erase settings (not WiFi)? <a class=\"btn\" href=\"/erasetrue\">yes</a> <a class=\"btn\" href=\"/\">no</a>");
-        }
-
-        void getHtmlEraseTrue(AsyncWebServerRequest *request, JsonObject obj) {
-            getGeneric(request, obj.createNestedObject(F("generic")));
-            mApp->eraseSettings();
-            mApp->setRebootFlag();
-            obj[F("html")] = F("Erase settings: success");
-            #if defined(ETHERNET) && defined(CONFIG_IDF_TARGET_ESP32S3)
-            obj[F("reload")] = (mConfig->eth.enabled) ? 5 : 20;
-            #else
-            obj[F("reload")] = 20;
-            #endif
-        }
-
-        void getHtmlFactory(AsyncWebServerRequest *request, JsonObject obj) {
-            getGeneric(request, obj.createNestedObject(F("generic")));
-            char tmp[200];
-            snprintf(tmp, 200, "%s <a class=\"btn\" href=\"/factorytrue\">%s</a> <a class=\"btn\" href=\"/\">%s</a>", FACTORY_RESET, BTN_YES, BTN_NO);
-            obj[F("html")] = tmp;
-        }
-
-        void getHtmlFactoryTrue(AsyncWebServerRequest *request, JsonObject obj) {
-            getGeneric(request, obj.createNestedObject(F("generic")));
-            mApp->eraseSettings();
-            mApp->setRebootFlag();
-            obj[F("html")] = F("Factory reset: success");
-            #if defined(ETHERNET)
-            obj[F("reload")] = (mConfig->eth.enabled) ? 5 : 20;
-            #else
-            obj[F("reload")] = 20;
-            #endif
         }
 
         void getReboot(AsyncWebServerRequest *request, JsonObject obj) {
@@ -830,30 +775,6 @@ class RestApi {
 
         void getIp(JsonObject obj) {
             obj[F("ip")] = mApp->getIp();
-        }
-
-        void getLive(AsyncWebServerRequest *request, JsonObject obj) {
-            getGeneric(request, obj.createNestedObject(F("generic")));
-            obj[F("refresh")] = mConfig->dtu.sendInterval;
-            obj[F("max_total_pwr")] = ah::round3(mApp->getTotalMaxPower());
-
-            for (uint8_t fld = 0; fld < sizeof(acList); fld++) {
-                obj[F("ch0_fld_units")][fld] = String(units[fieldUnits[acList[fld]]]);
-                obj[F("ch0_fld_names")][fld] = String(fields[acList[fld]]);
-            }
-            for (uint8_t fld = 0; fld < sizeof(dcList); fld++) {
-                obj[F("fld_units")][fld] = String(units[fieldUnits[dcList[fld]]]);
-                obj[F("fld_names")][fld] = String(fields[dcList[fld]]);
-            }
-
-            Inverter<> *iv;
-            for(uint8_t i = 0; i < MAX_NUM_INVERTERS; i ++) {
-                iv = mSys->getInverterByPos(i);
-                bool parse = false;
-                if(NULL != iv)
-                    parse = iv->config->enabled;
-                obj[F("iv")][i] = parse;
-            }
         }
 
         #if defined(ENABLE_HISTORY)

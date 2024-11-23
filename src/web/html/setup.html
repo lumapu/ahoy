@@ -201,14 +201,39 @@
                 })
             }
 
-            function getProtectionHtml(mask) {
+            function getProtect() {
                 var a = ["Index", "{#NAV_LIVE}", "{#NAV_WEBSERIAL}", "{#NAV_SETTINGS}", "Update", "System", "{#NAV_HISTORY}"];
                 var lst = []
                 for(var i = 0; i < 7; i++) {
-                    let chk = ((mask & (1 << i)) == (1 << i))
-                    lst.push(ml("div", {}, checkbox("prot_mask" + i, "", chk)))
+                    let chk = ((settings.sys.prot_mask & (1 << i)) == (1 << i))
+                    lst.push(ml("div", {class: "row my-3"}, [
+                        ml("div", {class: "col-4"}, a[i]),
+                        ml("div", {class: "col-8"}, checkbox("prot" + i, "", chk))
+                    ]))
                 }
-                return lst
+
+                var html = ml("div", {}, [
+                    ...lst,
+                    ml("div", {class: "row my-3", style: "justify-content: space-between"}, [
+                        ml("div", {}),
+                        ml("input", {type: "button", value: "save", onclick: () => {
+                            let msk = 0
+
+                            for(var i = 0; i < 7; i++) {
+                                if(document.getElementById("prot" + i).checked)
+                                    msk |= (1 << i)
+                            }
+                            settings.sys.prot_mask = msk
+                            changes.push({path: "sys"})
+                            setHide("save", (changes.length == 0))
+                            setHide("warn", (changes.length == 0))
+                            document.getElementById("prot_mask").value = msk
+                            modalClose()
+                        }})
+                    ])
+                ])
+
+                modal("{#PROTECTION}", html)
             }
 
             function getPins() {
@@ -258,8 +283,8 @@
                                 ml("div", {class: "col col-sm-0"}, badge(iv.en, ((iv.en) ? "{#ENABLED}" : "{#DISABLED}"))),
                                 ml("div", {class: "col"}, iv.name),
                                 ml("div", {class: "col"}, iv.sn.toString(16)),
-                                ml("div", {class: "col-1 col-sm-2 h-c"}, mlNs("svg", {viewBox: "0 0 16 16", width: 20, height: 20, "data-id": iv.id, style: "fill: #000; cursor: pointer", onclick: function() { ivModal(this.dataset.id) }}, getSvgPathes(iconGear))),
-                                ml("div", {class: "col-1 col-sm-2 h-c"}, mlNs("svg", {viewBox: "0 0 16 16", width: 20, height: 20, "data-id": iv.id, style: "fill: #000; cursor: pointer", onclick: function() { ivDel(this.dataset.id) }}, getSvgPathes(iconDel)))
+                                ml("div", {class: "col-1 col-sm-2 h-c"}, mlNs("svg", {viewBox: "0 0 16 16", width: 20, height: 20, "data-id": iv.id, style: "fill: var(--fg); cursor: pointer", onclick: function() { ivModal(this.dataset.id) }}, getSvgPathes(iconGear))),
+                                ml("div", {class: "col-1 col-sm-2 h-c"}, mlNs("svg", {viewBox: "0 0 16 16", width: 20, height: 20, "data-id": iv.id, style: "fill: var(--fg); cursor: pointer", onclick: function() { ivDel(this.dataset.id) }}, getSvgPathes(iconDel)))
                             ])
                         )
                     }
@@ -433,7 +458,7 @@
                     })
                 });
 
-                modal("{#INV_EDIT_MODAL}: " + obj.name, html);
+                modal("{#INV_EDIT_MODAL}: " + obj.name, html)
                 ser.dispatchEvent(new Event('change'));
 
                 function ivSave(id) {
@@ -465,6 +490,9 @@
 
                     settings.dtu.iv.push(iv)
                     document.getElementById("iv").replaceChildren(getInverters())
+                    changes.push({path: "dtu"})
+                    setHide("save", (changes.length == 0))
+                    setHide("warn", (changes.length == 0))
                     modalClose()
                 }
 
@@ -556,7 +584,7 @@
                                     ["{#DEVICE_NAME}", ml("input", {type: "text", id: "sys_name", value: o.sys.name})],
                                     ["{#ADMIN_PASSWORD}", inputPwd({id: "sys_pwd", placeholder: "unchanged", value: o.sys.pwd})],
                                     ["{#PROTECTION}", [
-                                        ml("input", {type: "button", value: "configure protected pages"}),
+                                        ml("input", {type: "button", value: "configure protected pages", onclick: () => {getProtect()}}),
                                         ml("input", {type: "hidden", id: "prot_mask", value: o.sys.prot_mask})
                                     ]],
                                     ["{#DARK_MODE}", checkbox("dark", "", o.sys.dark), "col-4 col-sm-6 a-c my-3", "col-8 col-sm-6 my-3 indicator"],
@@ -692,8 +720,10 @@
                         ]),
                         ml("div", {class: "row my-4 hide", style: "justify-content: space-between", id: "save"}, [
                             ml("div", {}),
-                            ml("div", {}, ml("input", {type: "button", value: "{#BTN_RESET_CHANGES}", class: " mr-2", onclick: build})),
-                            ml("div", {}, ml("input", {type: "button", value: "{#BTN_SAVE}", onclick: saveConfig}))
+                            ml("div", {class: "flex"}, [
+                                ml("div", {}, ml("input", {type: "button", value: "{#BTN_RESET_CHANGES}", class: " mr-2", onclick: build})),
+                                ml("div", {}, ml("input", {type: "button", value: "{#BTN_SAVE}", onclick: saveConfig}))
+                            ])
                         ])
                     )
 
@@ -845,7 +875,6 @@
                                 } else
                                     this.parentElement.style.removeProperty('--indicator-color');
 
-                                console.log(changes)
                                 setHide("save", (changes.length == 0))
                                 setHide("warn", (changes.length == 0))
                             })
