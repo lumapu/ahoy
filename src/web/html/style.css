@@ -244,7 +244,7 @@ input:invalid {
     border-top-left-radius: 0 !important;
     border-bottom-left-radius: 0 !important;
     margin-left: -1px;
-    background-color: #666;
+    background-color: var(--bg2);
     cursor: pointer;
 }
 
@@ -741,7 +741,7 @@ div.chartdivContainer span {
 }
 
 #submenu {
-    margin: 1.5rem 1rem 0;
+    margin: 1.5rem 1rem 0 0;
     padding-right: 1rem;
     min-width: 200px;
     border-right: 1px solid var(--table-border);
@@ -753,6 +753,7 @@ div.chartdivContainer span {
 }
 
 #submenu ul li a {
+    border-radius: 4px;
     display: block;
     padding: 10px 7px;
 }
@@ -760,13 +761,21 @@ div.chartdivContainer span {
 #submenu ul li a.selected {
     background-color: var(--bg2);
     color: var(--fg);
-    border-radius: 4px;
 }
 
 #submenu ul li a:hover {
     background-color: var(--primary);
     color: var(--fg2);
-    border-radius: 4px;
+}
+
+#submenu a.changes {
+    border-left: 4px solid #ffbb00;
+}
+
+.settings_warn {
+    border-radius:4px;
+    background-color: #ffbb00;
+    padding: 0.5rem 1.5rem;
 }
 
 @media only screen and (min-width: 1010px) {

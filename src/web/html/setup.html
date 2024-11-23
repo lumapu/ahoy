@@ -22,7 +22,7 @@
         <script type="text/javascript">
             const main = document.getElementById("content")
             var settings
-            var changeCnt = 0
+            var changes = []
             var submenu = []
             var subSelOpt = []
 
@@ -532,8 +532,12 @@
                 var rotation = [[0, "0&deg;"], [2, "180&deg;"]]
                 /*ENDIF_ESP32*/
 
-                var screensaver = [[0, "{#DISP_SCREENSAVER_OFF}"], [1, "{#DISP_PIXEL_SHIFT}"], [2, "{#DISP_MOTION_SENS}"]];
-                var graph = [[0, "{#GRAPH_LINES_1_2}"], [1, "{#GRAPH_LINES_2_3}"], [2, "{#GRAPH_LINES_1_3}"], [3, "{#GRAPH_LINES_2_4}"], [4, "{#GRAPH_LINES_1_4}"]];
+                var screensaver = [[0, "{#DISP_SCREENSAVER_OFF}"], [1, "{#DISP_PIXEL_SHIFT}"], [2, "{#DISP_MOTION_SENS}"]]
+                var graph = [[0, "{#GRAPH_LINES_1_2}"], [1, "{#GRAPH_LINES_2_3}"], [2, "{#GRAPH_LINES_1_3}"], [3, "{#GRAPH_LINES_2_4}"], [4, "{#GRAPH_LINES_1_4}"]]
+
+                submenu = []
+                subSelOpt = []
+                changes = []
 
                 getAjax("/api/setup", (o) => {
                     settings = {...o}
@@ -543,6 +547,7 @@
                     o.mqtt.pwd = ""
 
                     main.replaceChildren(
+                        ml("div", {class: "row settings_warn hide mb-2", id: "warn"}, "{#UNSAVED}"),
                         ml("div", {class: "row", id: "settings_sel"}),
                         ml("div", {class: "settings"}, [
                             ml("div", {id: "submenu"}),
@@ -658,10 +663,10 @@
                                     ["{#INV_READ_GRID_PROFILE}", checkbox("rdGrid", "", o.dtu.rdGrid), "col-4 col-sm-6 a-c my-3", "col-8 col-sm-6 my-3 indicator"]
                                 ]),
                                 grp("{#DISPLAY_CONFIG}", "disp", [
-                                    ["{#DISP_TYPE}", select("type", o.disp.type, displays, {id: "type", onchange: function() {hideDispSettings(this)}})],
+                                    ["{#DISP_TYPE}", select(null, o.disp.type, displays, {id: "type", onchange: function() {hideDispSettings(this)}})],
                                     ["{#DISP_ROTATION}", select("rotation", o.disp.rotation, rotation)],
                                     ["{#DISP_OFF_INV}", checkbox("pwrSafe", "", o.disp.pwrSafe), "col-4 col-sm-6 a-c my-3", "col-8 col-sm-6 my-3 indicator"],
-                                    ["{#DISP_SCREENSAVER}", select("screenSaver", o.disp.screenSaver, screensaver), "col-4 col-sm-12 a-c hide", "col-8 col-sm-12 my-2 indicator hide"],
+                                    ["{#DISP_SCREENSAVER}", select(null, o.disp.screenSaver, screensaver, {id: "screenSaver", onchange: function() {hideDispSettings(document.getElementById("type"))}}), "col-4 col-sm-12 a-c hide", "col-8 col-sm-12 my-2 indicator hide"],
                                     ["{#DISP_LUMINANCE} [0-255]", ml("input", {id: "contrast", type: "number", min: 0, max: 255, value: o.disp.contrast}), "col-4 col-sm-12 a-c hide", "col-8 col-sm-12 my-2 indicator hide"],
                                     ["Clock", select("disp_clock", o.disp.clock, getPins()), "col-4 col-sm-12 a-c hide", "col-8 col-sm-12 my-2 indicator hide"],
                                     ["Data", select("disp_data", o.disp.clock, getPins()), "col-4 col-sm-12 a-c hide", "col-8 col-sm-12 my-2 indicator hide"],
@@ -678,16 +683,21 @@
                                     ["{#CUSTOM_LINK_TEXT}", ml("input", {id: "cst_lnk_txt", type: "text", value: o.web.cst_lnk_txt})]
                                 ]),
                                 grp("Factory Reset", "reset", [
-                                    ["Erase all settings", ml("input", {type: "button", value: "factory reset", onclick: factory})]
+                                    ["Erase all settings", ml("input", {type: "button", value: "{#BTN_FACTORY}", onclick: factory})]
+                                ]),
+                                grp("Import / Export", "imex", [
+                                    ["{#IM_EXPORT}", ml("input", {type: "button", value: "---"})]
                                 ])
                             ])
                         ]),
-                        ml("div", {class: "row my-4", style: "justify-content: space-between"}, [
+                        ml("div", {class: "row my-4 hide", style: "justify-content: space-between", id: "save"}, [
                             ml("div", {}),
+                            ml("div", {}, ml("input", {type: "button", value: "{#BTN_RESET_CHANGES}", class: " mr-2", onclick: build})),
                             ml("div", {}, ml("input", {type: "button", value: "{#BTN_SAVE}", onclick: saveConfig}))
                         ])
                     )
 
+                    hideDispSettings(document.getElementById("type"))
                     document.getElementById("submenu").append(ml("ul", {}, submenu))
                     subMenu("sys")
                     document.getElementById("settings_sel").append(
@@ -697,13 +707,17 @@
                     function hideDispSettings(e) {
                         function change(map, p, v) {
                             for(var i = 0; i < p.length; i++) {
-                                if(map.get(parseInt(v))[i]) {
-                                    document.getElementById(p[i]).parentNode.classList.remove("hide")
-                                    document.getElementById(p[i]).parentNode.previousSibling.classList.remove("hide")
-                                } else {
-                                    document.getElementById(p[i]).parentNode.classList.add("hide")
-                                    document.getElementById(p[i]).parentNode.previousSibling.classList.add("hide")
-                                }
+                                hideShow(p[i], map.get(parseInt(v))[i])
+                            }
+                        }
+
+                        function hideShow(p, hide) {
+                            if(hide) {
+                                document.getElementById(p).parentNode.classList.remove("hide")
+                                document.getElementById(p).parentNode.previousSibling.classList.remove("hide")
+                            } else {
+                                document.getElementById(p).parentNode.classList.add("hide")
+                                document.getElementById(p).parentNode.previousSibling.classList.add("hide")
                             }
                         }
 
@@ -724,18 +738,19 @@
                         ])
                         change(pinMap, pins, e.value)
 
-                        var opts = ["graph_ratio", "graph_size", "contrast", "screenSaver", "pirPin"]
-                        const optMap = new Map([  // options: [Graph, Luminance, Screensaver]
-                            [0,  [0,0,0]], //none
-                            [1,  [1,1,1]], //SSD1306_128X64
-                            [2,  [1,1,1]], //SH1106_128X64
-                            [3,  [1,1,0]], //PCD8544_84X48 /nokia5110
-                            [4,  [0,1,1]], //SSD1306_128X32
-                            [5,  [0,1,1]], //SSD1306_64X48
-                            [6,  [1,1,1]], //SSD1309_128x64
-                            [10, [0,0,0]]  //ePaper
+                        var opts = ["graph_ratio", "graph_size", "contrast", "screenSaver"]
+                        const optMap = new Map([
+                            [0,  [0,0,0,0]], //none
+                            [1,  [1,1,1,1]], //SSD1306_128X64
+                            [2,  [1,1,1,1]], //SH1106_128X64
+                            [3,  [1,1,1,0]], //PCD8544_84X48 /nokia5110
+                            [4,  [0,1,1,1]], //SSD1306_128X32
+                            [5,  [0,1,1,1]], //SSD1306_64X48
+                            [6,  [1,1,1,1]], //SSD1309_128x64
+                            [10, [0,0,0,0]]  //ePaper
                         ])
                         change(optMap, opts, e.value)
+                        hideShow("pirPin", (optMap.get(parseInt(e.value))[3] && (document.getElementById("screenSaver").value == "2")))
                     }
 
                 }, "POST", JSON.stringify({cmd: "get_config", token: "*"}))
@@ -745,16 +760,16 @@
                 main.replaceChildren(
                     ml("div", {class: "row my-2"}, [
                         ml("div", {class: "col-12"}, ml("h2", {}, "Factory reset")),
-                        ml("div", {class: "col-12 col-sm-7 my-3 ac"}, "are you sure to clear all settings?"),
+                        ml("div", {class: "col-12 col-sm-7 my-3 ac"}, "{#FACTORY_CONFIRM}"),
                         ml("div", {class: "col-12 col-sm-5"}, [
-                            ml("input", {type: "button", value: "cancel", class: "right", onclick: build}),
-                            ml("input", {type: "button", value: "reset", class: "right mr-4", onclick: () => {
+                            ml("input", {type: "button", value: "{#CANCEL}", class: " mr-2", onclick: build}),
+                            ml("input", {type: "button", value: "{#RESET}", onclick: () => {
                                 getAjax("/api/setup", (o) => {
                                     if(o.success == true) {
                                         main.replaceChildren(
                                             ml("div", {class: "row my-2"}, [
-                                                ml("div", {class: "col-12 my-2"}, ml("h2", {}, "Factory reset done")),
-                                                ml("div", {class: "col-12 my-3 ac"}, "Search for an open WiFi access point 'AHOY-DTU-XXXXXX' and connect to it to start configuration"),
+                                                ml("div", {class: "col-12 my-2"}, ml("h2", {}, "{#FACTORY_DONE}")),
+                                                ml("div", {class: "col-12 my-3 ac"}, "{FACTORY_NOTE}"),
                                                 getAjax("/api/ctrl", null, "POST", JSON.stringify({cmd: "restart_ahoy"}))
                                             ])
                                         )
@@ -777,6 +792,14 @@
                     e.classList.remove("selected")
                     if(("lnk_"+sel) == e.id)
                         e.classList.add("selected")
+
+                    e.classList.remove("changes")
+                    for(c of changes) {
+                        if(("lnk_"+c.path) == e.id) {
+                            e.classList.add("changes")
+                            break
+                        }
+                    }
                 }
             }
 
@@ -806,13 +829,25 @@
                                 if (id.startsWith(path))
                                     id = id.substring(path.length + 1)
 
-                                if(settings[path][id] != val) {
-                                    changeCnt++
-                                    this.parentElement.style.setProperty('--indicator-color', 'yellow');
-                                } else {
-                                    changeCnt--
-                                    this.parentElement.style.removeProperty('--indicator-color');
+                                if(evt == "input") {
+                                    i = changes.length
+                                    while(i-- > 0) {
+                                        let o = changes[i]
+                                        if(o.path == path && o.id == id)
+                                            changes.splice(i, 1)
+                                    }
                                 }
+
+                                if(settings[path][id] != val) {
+                                    if(evt == "input")
+                                        changes.push({path: path, id: id, val: val, des: this.parentElement.previousSibling.innerHTML})
+                                    this.parentElement.style.setProperty('--indicator-color', 'var(--primary-hover)');
+                                } else
+                                    this.parentElement.style.removeProperty('--indicator-color');
+
+                                console.log(changes)
+                                setHide("save", (changes.length == 0))
+                                setHide("warn", (changes.length == 0))
                             })
                         }
                     })

@@ -159,6 +159,11 @@
                     "de": "Einstellungen"
                 },
                 {
+                    "token": "UNSAVED",
+                    "en": "You have unsaved changes. Consider saving them before leaving this page.",
+                    "de": "Du hast &Auml;nderungen gemacht, die noch nicht gespeichert wurden."
+                },
+                {
                     "token": "SYSTEM_CONFIG",
                     "en": "System Config",
                     "de": "Systemkonfiguration"
@@ -494,6 +499,11 @@
                     "de": "speichern"
                 },
                 {
+                    "token": "BTN_RESET_CHANGES",
+                    "en": "undo changes",
+                    "de": "&Auml;nderungen zur&uuml;cksetzen"
+                },
+                {
                     "token": "BTN_SEND",
                     "en": "send",
                     "de": "senden"
@@ -504,14 +514,39 @@
                     "de": "Nach erfolgreichem Speichern AhoyDTU neu starten"
                 },
                 {
-                    "token": "BTN_ERASE",
-                    "en": "ERASE SETTINGS (not WiFi)",
-                    "de": "Einstellungen zur&uuml;cksetzen (nicht WiFi)"
+                    "token": "BTN_FACTORY",
+                    "en": "Factory Reset",
+                    "de": "Auf Werkseinstellungen zur&uuml;cksetzen"
+                },
+                {
+                    "token": "RESET",
+                    "en": "yes",
+                    "de": "ja"
+                },
+                {
+                    "token": "CANCEL",
+                    "en": "cancel",
+                    "de": "abbrechen"
+                },
+                {
+                    "token": "FACTORY_CONFIRM",
+                    "en": "are you sure to clear all settings?",
+                    "de": "Willst alle Einstellungen zur&uuml;ckzusetzen?"
+                },
+                {
+                    "token": "FACTORY_DONE",
+                    "en": "Factory reset done",
+                    "de": "Einstellungen erfolgreich zur&uuml;ckgesetzt"
+                },
+                {
+                    "token": "FACTORY_NOTE",
+                    "en": "Search for an open WiFi access point 'AHOY-DTU-XXXXXX' and connect to it to start configuration. This page can be closed now.",
+                    "de": "Suche nach einem offenen WLAN mit dem Namen 'AHOY-DTU-XXXXXX' und verbinde dich mit diesem. Diese Seite kann jetzt geschlossen werden."
                 },
                 {
                     "token": "IM_EXPORT",
-                    "en": "Import / Export JSON Settings",
-                    "de": "Import / Export JSON Einstellungen"
+                    "en": "Import / Export Settings",
+                    "de": "Einstellungen importieren / exportieren "
                 },
                 {
                     "token": "IMPORT",
