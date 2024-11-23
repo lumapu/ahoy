@@ -275,8 +275,8 @@
                 },
                 {
                     "token": "STATIC_IP",
-                    "en": "Static IP (optional)",
-                    "de": "Statische IP (optional)"
+                    "en": "Static IP",
+                    "de": "Statische IP"
                 },
                 {
                     "token": "NETWORK_HINT_BLANK",

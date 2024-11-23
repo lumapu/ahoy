@@ -735,8 +735,6 @@ class Web {
             mApp->getSchedulerNames();
             AsyncWebServerResponse *response = request->beginResponse(200, F("text/html; charset=UTF-8"), "ok");
             request->send(response);
-            DPRINTLN(DBG_INFO, String(CONFIG_LWIP_MAX_SOCKETS));
-            DPRINTLN(DBG_INFO, String(ws.count()));
         }
 
         void onSerial(AsyncWebServerRequest *request) {

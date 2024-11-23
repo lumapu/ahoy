@@ -133,12 +133,17 @@ a {
     display: none;
 }
 
+#settings_sel {
+    display: none;
+}
+
 #nav_list {
     width: 250px;
     flex-shrink: 0;
     position: absolute;
     background-color: var(--nav-bg);
     flex-direction: column;
+    z-index: 999;
 }
 
 #nav_list a {
@@ -730,6 +735,40 @@ div.chartdivContainer span {
     border-top: 1px solid var(--fg2);
 }
 
+.settings {
+    flex-direction: row;
+    display: flex;
+}
+
+#submenu {
+    margin: 1.5rem 1rem 0;
+    padding-right: 1rem;
+    min-width: 200px;
+    border-right: 1px solid var(--table-border);
+}
+
+#submenu ul {
+    list-style-type: none;
+    margin: 0;
+}
+
+#submenu ul li a {
+    display: block;
+    padding: 10px 7px;
+}
+
+#submenu ul li a.selected {
+    background-color: var(--bg2);
+    color: var(--fg);
+    border-radius: 4px;
+}
+
+#submenu ul li a:hover {
+    background-color: var(--primary);
+    color: var(--fg2);
+    border-radius: 4px;
+}
+
 @media only screen and (min-width: 1010px) {
     #nav_list {
         position: initial;
@@ -762,6 +801,25 @@ div.chartdivContainer span {
     span.name a, span.name a:visited {
         color: #fff;
         text-decoration: none;
+    }
+}
+
+
+@media(max-width: 585.98px) {
+    #wrapper {
+        margin: 0;
+    }
+
+    #content {
+        padding: 0.5rem;
+    }
+
+    #submenu {
+        display: none;
+    }
+
+    #settings_sel {
+        display: flex !important;
     }
 }
 
