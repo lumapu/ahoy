@@ -706,7 +706,7 @@
                 {
                     "token": "BTN_INV_ADD",
                     "en": "add Inverter",
-                    "de": "Wechselrichter hinzuf\u00FCgen"
+                    "de": "Wechselrichter hinzuf&uuml;gen"
                 },
                 {
                     "token": "INV_INPUT",
@@ -779,14 +779,14 @@
                     "de": "starten"
                 },
                 {
-                    "token": "BTN_SAVE",
-                    "en": "save",
-                    "de": "speichern"
+                    "token": "BTN_CANCEL",
+                    "en": "cancel",
+                    "de": "abbrechen"
                 },
                 {
                     "token": "BTN_DONE",
-                    "en": "done",
-                    "de": "schlie&szlig;en"
+                    "en": "add",
+                    "de": "hinzuf&uuml;gen"
                 },
                 {
                     "token": "INV_EDIT_MODAL",
@@ -1142,6 +1142,16 @@
                     "token": "SUN",
                     "en": "Sun",
                     "de": "Sonne"
+                },
+                {
+                    "token": "REBOOT",
+                    "en": "reboot",
+                    "de": "Ahoy neu starten"
+                },
+                {
+                    "token": "COREDUMP",
+                    "en": "coredump",
+                    "de": "coredump herunterladen"
                 }
             ]
         },

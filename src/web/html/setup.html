@@ -292,7 +292,7 @@
 
                 html.push(ml("div", {class: "row my-4", style: "justify-content: space-between"}, [
                     ml("div", {}),
-                    ml("div", {}, ml("input", {type: "button", value: "{#BTN_INV_ADD}", onclick: () => { ivModal() }}))
+                    ml("div", {}, ml("input", {type: "button", value: decode("{#BTN_INV_ADD}"), onclick: () => { ivModal() }}))
                 ]))
 
                 return ml("div", {id: "iv"}, html)
@@ -388,14 +388,14 @@
                 }
                 /*ENDIF_ESP32*/
 
-                var ser = ml("input", {id: "sn", class: "text", type: "text", pattern: "[0-9a-fA-F]{12}", value: obj.sn}, null);
+                var ser = ml("input", {id: "sn", class: "text", type: "text", pattern: "[0-9a-fA-F]{12}", value: obj.sn});
 
                 var html = ml("div", {}, [
                     tabs(["{#TAB_GENERAL}", "{#TAB_INPUTS}", "{#TAB_RADIO}", "{#TAB_ADVANCED}"]),
                     ml("div", {id: "div{#TAB_GENERAL}", class: "tab-content"}, [
                         divRow("{#INV_ENABLE}", checkbox("ivEn", "", obj.en)),
                         divRow("{#INV_SERIAL}", ser),
-                        divRow("Name", ml("input", {id: "ivName", class: "text", type: "text", value: obj.name}, null))
+                        divRow("Name", ml("input", {id: "ivName", class: "text", type: "text", value: obj.name}))
                     ]),
                     ml("div", {id: "div{#TAB_INPUTS}", class: "tab-content hide"}, [
                         ml("div", {class: "row mb-3"},
@@ -419,9 +419,12 @@
                             ml("div", {class: "col-2"}, checkbox("dis", "", obj.dis))
                         ])
                     ]),
-                    ml("div", {class: "row mt-5"}, [
-                        ml("div", {class: "col", id: "res"}, ""),
-                        ml("div", {class: "col-2"}, ml("input", {type: "button", value: "{#BTN_DONE}", class: "btn", onclick: function() { ivSave(id); }}, null))
+                    ml("div", {class: "row mt-5", style: "justify-content: space-between"}, [
+                        ml("div", {id: "res"}, ""),
+                        ml("div", {class: "flex"}, [
+                            ml("input", {type: "button", value: "{#BTN_CANCEL}", class: "mr-2", onclick: function() { modalClose() }}),
+                            ml("input", {type: "button", value: decode("{#BTN_DONE}"), onclick: function() { ivSave(id) }})
+                        ])
                     ])
                 ]);
 
@@ -523,8 +526,12 @@
 
             function ivDel(id) {
                 for(let i = 0; i < settings.dtu.iv.length; i++) {
-                    if(settings.dtu.iv.id == id)
+                    if(settings.dtu.iv[i].id == id) {
                         settings.dtu.iv.splice(i, 1)
+                        changes.push({path: "dtu"})
+                        setHide("save", (changes.length == 0))
+                        setHide("warn", (changes.length == 0))
+                    }
                 }
                 document.getElementById("iv").replaceChildren(getInverters())
             }
@@ -689,7 +696,7 @@
                                     ["{#DISP_SCREENSAVER}", select(null, o.disp.screenSaver, screensaver, {id: "screenSaver", onchange: function() {hideDispSettings(document.getElementById("type"))}}), ...dispSelClass],
                                     ["{#DISP_LUMINANCE} [0-255]", ml("input", {id: "contrast", type: "number", min: 0, max: 255, value: o.disp.contrast}), ...dispSelClass],
                                     ["Clock", select("disp_clock", o.disp.clock, getPins()), ...dispSelClass],
-                                    ["Data", select("disp_data", o.disp.clock, getPins()), ...dispSelClass],
+                                    ["Data", select("disp_data", o.disp.data, getPins()), ...dispSelClass],
                                     ["Chip select (CS)", select("disp_cs", o.disp.cs, getPins()), ...dispSelClass],
                                     ["Reset", select("disp_reset", o.disp.reset, getPins()), ...dispSelClass],
                                     ["Busy", select("busy", o.disp.busy, getPins()), ...dispSelClass],

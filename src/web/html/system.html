@@ -49,7 +49,7 @@
 
             function sysRow(e1, e2) {
                 return ml("div", {class: "row my-3"}, [
-                    ml("div", {class: "col-5 col-sm-4"}, e1),
+                    ml("div", {class: "col-5 col-sm-4 a-c"}, e1),
                     ml("div", {class: "col-7 col-sm-6"}, e2)
                 ])
             }
@@ -160,10 +160,10 @@
                     /*ENDIF_ESP32*/
                 ]
 
-                document.getElementById("content").append(
+                return ml("div", {}, [
                     ml("h2", {}, "System Information"),
                     ...lines
-                );
+                ])
             }
 
             function parseIndex(obj) {
@@ -175,12 +175,11 @@
                         sysRow("{#COMMUNICATION_START}", new Date((obj.ts_sunrise + obj.ts_offsSr) * 1000).toLocaleString('de-DE')),
                         sysRow("{#COMMUNICATION_STOP}", new Date((obj.ts_sunset + obj.ts_offsSs) * 1000).toLocaleString('de-DE')),
                         sysRow("{#NIGHT_BEHAVIOR}", badge(obj.disNightComm, ((obj.disNightComm) ? "{#NOT}" : "") + " {#COMMUNICATING}", "warning")),
-                        ml("div", {class: "row my-4"}, [
-                            ml("div", {class: "col mr-2"}, ml("input", {type: "button", value: "reboot", onclick: () => {window.open("/reboot")}}))
-                            /*IF_ESP32*/
-                            ,ml("div", {class: "col mr"}, ml("input", {type: "button", value: "coredump", onclick: () => {window.open("/coredump")}}))
-                            /*ENDIF_ESP32*/
-                        ])
+                        ml("div", {class: "row my-4"}),
+                        sysRow("{#REBOOT}", ml("input", {type: "button", value: "reboot", onclick: () => {window.open("/reboot")}}))
+                        /*IF_ESP32*/
+                        ,sysRow("{#COREDUMP}", ml("input", {type: "button", value: "coredump", onclick: () => {window.open("/coredump")}}))
+                        /*ENDIF_ESP32*/
                     )
                 }
             }
