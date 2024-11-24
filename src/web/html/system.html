@@ -35,26 +35,6 @@
                 return  ml("span", {}, str)
             }
 
-            function parseSysInfo(obj) {
-                lines = [
-                    sysRow("{#DEVICE_NAME}", obj.device_name),
-                    sysRow("{#UPTIME}", parseUptime(obj.generic.ts_uptime)),
-                    sysRow("{#REBOOT_REASON}", obj.chip.reboot_reason),
-                    sysRow("{#ENVIRONMENT}", obj.generic.env + " ({#BUILD_OPTIONS}: " + obj.generic.modules + ")"),
-                    sysRow("Version", obj.generic.version + " - " + obj.generic.build),
-                    sysRow("Chip", "CPU: " + obj.chip.cpu_freq + "MHz, " + obj.chip.cores + " Core(s)"),
-                    sysRow("Chip Model", obj.chip.model)
-                    /*IF_ESP32*/
-                    ,sysRow("Chip temp.", Math.round(obj.chip.temp_sensor_c * 10) / 10 + "&deg;C")
-                    /*ENDIF_ESP32*/
-                ]
-
-                document.getElementById("content").append(
-                    ml("h2", {}, "System Information"),
-                    ...lines
-                );
-            }
-
             function headline(text) {
                 return ml("div", {class: "head p-2 mt-3"}, ml("div", {class: "row"}, ml("div", {class: "col a-c"}, text)))
             }
@@ -87,11 +67,6 @@
                 } else
                     lines = [sysRow("NRF24L01", badge(false, "{#NOT} {#ENABLED}"))]
 
-                document.getElementById("content").append(
-                    ml("h2", {}, "{#RADIO} NRF24"),
-                    ...lines
-                )
-
                 /*IF_ESP32*/
                 if(obj.radioCmt.en) {
                     cmt = [
@@ -102,10 +77,17 @@
                 } else
                     cmt = [sysRow("CMT2300A", badge(false, "{#NOT} {#ENABLED}"))];
 
-                document.getElementById("content").append(
+                return ml("div", {}, [
+                    ml("h2", {}, "{#RADIO} NRF24"),
+                    ...lines,
                     ml("h2", {}, "{#RADIO} CMT"),
                     ...cmt
-                );
+                ])
+                /*ELSE*/
+                return ml("div", {}, [
+                    ml("h2", {}, "{#RADIO} NRF24"),
+                    ...lines
+                ])
                 /*ENDIF_ESP32*/
             }
 
@@ -117,10 +99,10 @@
                     sysRow("MAC {#ADDRESS}", obj.mac)
                 ]
 
-                document.getElementById("content").append(
+                return ml("div", {}, [
                     ml("h2", {}, "{#NETWORK}"),
                     ...lines
-                )
+                ])
             }
 
             function parseMqtt(obj) {
@@ -134,10 +116,10 @@
                 } else
                     lines = [sysRow("{#ENABLED}", badge(false, "{#FALSE}"))]
 
-                document.getElementById("content").append(
+                return ml("div", {}, [
                     ml("h2", {}, "MqTT"),
                     ...lines
-                )
+                ])
             }
 
             function parseMemory(obj) {
@@ -158,10 +140,30 @@
                     sysRow("Heap {#MAX_FREE_BLOCK}", Math.round(obj.heap_max_free_blk / 1024) + "kB (Fragmentation: " + obj.heap_frag + ")")
                 ]
 
-                document.getElementById("content").append(
+                return ml("div", {}, [
                     ml("h2", {}, "{#MEMORY}"),
                     ...lines
-                )
+                ])
+            }
+
+            function parseSysInfo(obj) {
+                lines = [
+                    sysRow("{#DEVICE_NAME}", obj.device_name),
+                    sysRow("{#UPTIME}", parseUptime(obj.generic.ts_uptime)),
+                    sysRow("{#REBOOT_REASON}", obj.chip.reboot_reason),
+                    sysRow("{#ENVIRONMENT}", obj.generic.env + " ({#BUILD_OPTIONS}: " + obj.generic.modules + ")"),
+                    sysRow("Version", obj.generic.version + " - " + obj.generic.build),
+                    sysRow("Chip", "CPU: " + obj.chip.cpu_freq + "MHz, " + obj.chip.cores + " Core(s)"),
+                    sysRow("Chip Model", obj.chip.model)
+                    /*IF_ESP32*/
+                    ,sysRow("Chip temp.", Math.round(obj.chip.temp_sensor_c * 10) / 10 + "&deg;C")
+                    /*ENDIF_ESP32*/
+                ]
+
+                document.getElementById("content").append(
+                    ml("h2", {}, "System Information"),
+                    ...lines
+                );
             }
 
             function parseIndex(obj) {
@@ -172,7 +174,13 @@
                         sysRow("{#SUNSET}", new Date(obj.ts_sunset * 1000).toLocaleString('de-DE')),
                         sysRow("{#COMMUNICATION_START}", new Date((obj.ts_sunrise + obj.ts_offsSr) * 1000).toLocaleString('de-DE')),
                         sysRow("{#COMMUNICATION_STOP}", new Date((obj.ts_sunset + obj.ts_offsSs) * 1000).toLocaleString('de-DE')),
-                        sysRow("{#NIGHT_BEHAVIOR}", badge(obj.disNightComm, ((obj.disNightComm) ? "{#NOT}" : "") + " {#COMMUNICATING}", "warning"))
+                        sysRow("{#NIGHT_BEHAVIOR}", badge(obj.disNightComm, ((obj.disNightComm) ? "{#NOT}" : "") + " {#COMMUNICATING}", "warning")),
+                        ml("div", {class: "row my-4"}, [
+                            ml("div", {class: "col mr-2"}, ml("input", {type: "button", value: "reboot", onclick: () => {window.open("/reboot")}}))
+                            /*IF_ESP32*/
+                            ,ml("div", {class: "col mr"}, ml("input", {type: "button", value: "coredump", onclick: () => {window.open("/coredump")}}))
+                            /*ENDIF_ESP32*/
+                        ])
                     )
                 }
             }
@@ -186,11 +194,14 @@
                         meta.content = obj.refresh + "; URL=" + obj.refresh_url;
                         document.getElementsByTagName('head')[0].appendChild(meta);
                     } else if(null != obj.system) {
-                        parseRadio(obj.system)
-                        parseNetwork(obj.system.network, obj.system.generic)
-                        parseMqtt(obj.system.mqtt)
-                        parseMemory(obj.system.memory)
-                        parseSysInfo(obj.system)
+                        document.getElementById("content").replaceChildren(
+                            parseRadio(obj.system),
+                            parseNetwork(obj.system.network, obj.system.generic),
+                            parseMqtt(obj.system.mqtt),
+                            parseMemory(obj.system.memory),
+                            parseSysInfo(obj.system)
+                        )
+
                         getAjax('/api/index', parseIndex)
                     }
                     //document.getElementById("html").innerHTML = obj.html;

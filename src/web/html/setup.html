@@ -522,7 +522,10 @@
             }
 
             function ivDel(id) {
-                settings.dtu.iv.splice(id, 1)
+                for(let i = 0; i < settings.dtu.iv.length; i++) {
+                    if(settings.dtu.iv.id == id)
+                        settings.dtu.iv.splice(i, 1)
+                }
                 document.getElementById("iv").replaceChildren(getInverters())
             }
 
@@ -740,9 +743,9 @@
 
                     hideDispSettings(document.getElementById("type"))
                     document.getElementById("submenu").append(ml("ul", {}, submenu))
-                    subMenu("sys")
+                    subMenu("dtu")
                     document.getElementById("settings_sel").append(
-                        select(null, "sys", subSelOpt, {id: "mobilesel", onchange: () => {subMenu()}})
+                        select(null, "dtu", subSelOpt, {id: "mobilesel", onchange: () => {subMenu()}})
                     )
 
                     function hideDispSettings(e) {
