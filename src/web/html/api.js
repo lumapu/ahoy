@@ -450,3 +450,7 @@ function checkbox(id, label, checked=false) {
 function progress(val, id = "progress") {
     return ml("div", {class: "progress"}, ml("div", {class: "progress-bar", style: "width: " + val + "%", id: id}, null))
 }
+
+function decode(t) {
+    return new DOMParser().parseFromString(t, 'text/html').body.textContent
+}

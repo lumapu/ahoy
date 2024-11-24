@@ -10,6 +10,7 @@ import subprocess
 import configparser
 Import("env")
 build_flags = []
+total_bytes = 0
 
 import htmlPreprocessorDefines as prepro
 
@@ -172,6 +173,8 @@ def translate(file, data, lang="de"):
 
 
 def convert2Header(inFile, versionPath, lang):
+    global total_bytes
+
     fileType      = inFile.split(".")[1]
     define        = inFile.split(".")[0].upper()
     define2       = inFile.split(".")[1].upper()
@@ -218,6 +221,7 @@ def convert2Header(inFile, versionPath, lang):
             zippedStr += ", "
         if (i + 1) % 16 == 0 and i != 0:
             zippedStr += "\n"
+    total_bytes += len(zipped)
     f.write("#define {}_len {}\n".format(inFileVarName, len(zipped)))
     f.write("const uint8_t {}[] PROGMEM = {{\n{}}};\n".format(inFileVarName, zippedStr))
     f.write("#endif /*__{}_{}_H__*/\n".format(define, define2))
@@ -225,6 +229,8 @@ def convert2Header(inFile, versionPath, lang):
 
 
 def main():
+    global total_bytes
+
     get_build_flags()
 
     # delete all files in the 'h' dir
@@ -259,5 +265,6 @@ def main():
     for val in files_grabbed:
         convert2Header(val, "../../defines.h", lang)
 
+    print("Web total bytes: " + str(total_bytes))
 
 main()

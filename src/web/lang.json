@@ -161,7 +161,12 @@
                 {
                     "token": "UNSAVED",
                     "en": "You have unsaved changes. Consider saving them before leaving this page.",
-                    "de": "Du hast &Auml;nderungen gemacht, die noch nicht gespeichert wurden."
+                    "de": "Es wurden &Auml;nderungen gemacht, die noch nicht gespeichert wurden."
+                },
+                {
+                    "token": "PWD_UNCHANGED",
+                    "en": "unchanged",
+                    "de": "unver&auml;ndert"
                 },
                 {
                     "token": "SYSTEM_CONFIG",
@@ -194,6 +199,21 @@
                     "de": "Region"
                 },
                 {
+                    "token": "EUROPE",
+                    "en": "Europe",
+                    "de": "Europa"
+                },
+                {
+                    "token": "USA_INDONESIA",
+                    "en": "USA, Indonesia",
+                    "de": "USA, Indonesien"
+                },
+                {
+                    "token": "BRAZIL",
+                    "en": "Brazil",
+                    "de": "Brasilien"
+                },
+                {
                     "token": "TIMEZONE",
                     "en": "Timezone",
                     "de": "Zeitzone"
@@ -222,6 +242,11 @@
                     "token": "SERIAL_CONSOLE",
                     "en": "Serial console",
                     "de": "Serielle Konsole"
+                },
+                {
+                    "token": "DTU",
+                    "en": "DTU / Inverter",
+                    "de": "DTU / Wechselrichter"
                 },
                 {
                     "token": "LOG_PRINT_INVERTER_DATA",
@@ -302,6 +327,11 @@
                     "token": "PROTECTION",
                     "en": "Protection",
                     "de": "Zugriffsschutz"
+                },
+                {
+                    "token": "BTN_PROTECTION",
+                    "en": "configure",
+                    "de": "konfigurieren"
                 },
                 {
                     "token": "ADMIN_PASSWORD",
@@ -514,6 +544,16 @@
                     "de": "Nach erfolgreichem Speichern AhoyDTU neu starten"
                 },
                 {
+                    "token": "FACTORY_RESET",
+                    "en": "Factory Reset",
+                    "de": "Werkseinstellungen"
+                },
+                {
+                    "token": "ERASE_ALL_SETTINGS",
+                    "en": "Erase all settings",
+                    "de": "Alle Einstellungen l&ouml;schen"
+                },
+                {
                     "token": "BTN_FACTORY",
                     "en": "Factory Reset",
                     "de": "Auf Werkseinstellungen zur&uuml;cksetzen"
@@ -640,8 +680,8 @@
                 },
                 {
                     "token": "IMPORT_UPLOAD_STARTED",
-                    "en": "upload started",
-                    "de": "Hochladen gestartet"
+                    "en": "upload firmware update",
+                    "de": "lade Firmware hoch"
                 },
                 {
                     "token": "INV_EDIT",

@@ -528,9 +528,9 @@
 
             function build() {
                 var region = [
-                    [0, "Europe (860 - 870 MHz)"],
-                    [1, "USA, Indonesia (905 - 925 MHz)"],
-                    [2, "Brazil (915 - 928 MHz)"]
+                    [0, "{#EUROPE} (860 - 870 MHz)"],
+                    [1, "{#USB_INDONESIA} (905 - 925 MHz)"],
+                    [2, "{#BRAZIL} (915 - 928 MHz)"]
                 ]
 
                 var timezone = []
@@ -574,33 +574,47 @@
                     o.wifi.ap_pwd = ""
                     o.mqtt.pwd = ""
 
+                    let dispSelClass = ["col-4 col-sm-12 a-c hide", "col-8 col-sm-12 my-2 indicator hide"]
+                    let cbClass = ["col-4 col-md-7 a-c my-3", "col-8 col-md-5 my-3 a-c indicator"]
+
                     main.replaceChildren(
                         ml("div", {class: "row settings_warn hide mb-2", id: "warn"}, "{#UNSAVED}"),
                         ml("div", {class: "row", id: "settings_sel"}),
                         ml("div", {class: "settings"}, [
                             ml("div", {id: "submenu"}),
                             ml("div", {class: "subcontent"}, [
+                                grp("{#DTU}", "dtu", [
+                                    ["{#INVERTER}", getInverters(), "col-12 a-c", "col-12 my-2"],
+                                    ["{#INTERVAL} [s]", ml("input", {id: "dtu_intvl", type: "number", min: 1, step: 1, value: o.dtu.intvl})],
+                                    ["{#INV_RESET_MIDNIGHT}", checkbox("rstMidNight", "", o.dtu.rstMidNight), ...cbClass],
+                                    ["{#INV_RESET_NOT_AVAIL}", checkbox("rstNotAvail", "", o.dtu.rstNotAvail), ...cbClass],
+                                    ["{#INV_RESET_SUNRISE}", checkbox("rstComStop", "", o.dtu.rstComStop), ...cbClass],
+                                    ["{#INV_RESET_SUNSET}", checkbox("rstComStart", "", o.dtu.rstComStart), ...cbClass],
+                                    ["{#INV_START_WITHOUT_TIME}", checkbox("strtWthtTime", "", o.dtu.strtWthtTime), ...cbClass],
+                                    ["{#INV_RESET_MAX_VALUES}", checkbox("rstMaxMidNight", "", o.dtu.rstMaxMidNight), ...cbClass],
+                                    ["{#INV_READ_GRID_PROFILE}", checkbox("rdGrid", "", o.dtu.rdGrid), ...cbClass]
+                                ]),
                                 grp("System", "sys", [
                                     ["{#DEVICE_NAME}", ml("input", {type: "text", id: "sys_name", value: o.sys.name})],
-                                    ["{#ADMIN_PASSWORD}", inputPwd({id: "sys_pwd", placeholder: "unchanged", value: o.sys.pwd})],
+                                    ["{#ADMIN_PASSWORD}", inputPwd({id: "sys_pwd", placeholder: decode("{#PWD_UNCHANGED}"), value: o.sys.pwd})],
                                     ["{#PROTECTION}", [
-                                        ml("input", {type: "button", value: "configure protected pages", onclick: () => {getProtect()}}),
+                                        ml("input", {type: "button", value: "{#BTN_PROTECTION}", onclick: () => {getProtect()}}),
                                         ml("input", {type: "hidden", id: "prot_mask", value: o.sys.prot_mask})
                                     ]],
-                                    ["{#DARK_MODE}", checkbox("dark", "", o.sys.dark), "col-4 col-sm-6 a-c my-3", "col-8 col-sm-6 my-3 indicator"],
-                                    ["{#REBOOT_AT_MIDNIGHT}", checkbox("reb", "", o.sys.reb), "col-4 col-sm-6 a-c my-3", "col-8 col-sm-6 my-3 indicator"],
+                                    ["{#DARK_MODE}", checkbox("dark", "", o.sys.dark), ...cbClass],
+                                    ["{#REBOOT_AT_MIDNIGHT}", checkbox("reb", "", o.sys.reb), ...cbClass],
                                     ["{#REGION}", select("region", o.sys.region, region)],
                                     ["{#TIMEZONE}", select("timezone", o.sys.timezone, timezone)]
                                 ]),
                                 grp("WiFi", "wifi", [
                                     ["SSID", ml("input", {type: "text", id: "ssid", value: o.wifi.ssid})],
-                                    ["{#PASSWORD}", inputPwd({id: "wifi_pwd", placeholder: "unchanged", value: o.wifi.pwd})],
-                                    ["{#SSID_HIDDEN}", checkbox("hidden", "", o.wifi.hidden), "col-4 col-sm-6 a-c my-3", "col-8 col-sm-6 my-3 indicator"],
-                                    ["{#AP_PWD}", inputPwd({id: "wifi_ap_pwd", placeholder: "unchanged", value: o.wifi.ap_pwd})]
+                                    ["{#PASSWORD}", inputPwd({id: "wifi_pwd", placeholder: decode("{#PWD_UNCHANGED}"), value: o.wifi.pwd})],
+                                    ["{#SSID_HIDDEN}", checkbox("hidden", "", o.wifi.hidden), ...cbClass],
+                                    ["{#AP_PWD}", inputPwd({id: "wifi_ap_pwd", placeholder: decode("{#PWD_UNCHANGED}"), value: o.wifi.ap_pwd})]
                                 ]),
                                 /*IF_ESP32*/
                                 grp("Ethernet", "eth", [
-                                    ["{#ETH_ENABLE}", checkbox("eth_en", "", o.eth.en), "col-4 col-sm-6 a-c my-3", "col-8 col-sm-6 my-3 indicator"],
+                                    ["{#ETH_ENABLE}", checkbox("eth_en", "", o.eth.en), ...cbClass],
                                     ["Chip select (CS)", select("eth_cs", o.eth.cs, getPins())],
                                     ["Interrupt (IRQ)", select("eth_irq", o.eth.irq, getPins())],
                                     ["SCLK", select("eth_sclk", o.eth.sclk, getPins())],
@@ -622,8 +636,8 @@
                                     ["{#NTP_INTERVAL}", ml("input", {type: "text", id: "ntp_intvl", value: o.ntp.intvl})],
                                     ["{#NTP_SET_SYS_TIME}",
                                         ml("div", {class: "row"}, [
-                                            ml("input", {type: "button", class: "mr-2", value: "{#BTN_FROM_BROWSER}"}),
-                                            ml("input", {type: "button", value: "{#BTN_SYNC_NTP}"})
+                                            ml("input", {type: "button", class: "mr-2", value: decode("{#BTN_FROM_BROWSER}")}),
+                                            ml("input", {type: "button", value: decode("{#BTN_SYNC_NTP}")})
                                         ]),
                                         "col-4 col-sm-12 a-c", "col-8 col-sm-12 my-2"
                                     ]
@@ -633,15 +647,15 @@
                                     ["Port", ml("input", {type: "number", id: "mqtt_port", value: o.mqtt.port})],
                                     ["Client Id (optional)", ml("input", {type: "text", id: "clientId", value: o.mqtt.clientId})],
                                     ["User (optional)", ml("input", {type: "text", id: "mqtt_user", value: o.mqtt.user})],
-                                    ["Password (optional)", inputPwd({id: "mqtt_pwd", placeholder: "unchanged", value: o.mqtt.pwd})],
+                                    ["Password (optional)", inputPwd({id: "mqtt_pwd", placeholder: decode("{#PWD_UNCHANGED}"), value: o.mqtt.pwd})],
                                     ["Topic", ml("input", {type: "text", id: "topic", value: o.mqtt.topic})],
-                                    ["{#MQTT_JSON}", checkbox("json", "", o.mqtt.json), "col-4 col-sm-6 a-c my-3", "col-8 col-sm-6 my-3 indicator"],
+                                    ["{#MQTT_JSON}", checkbox("json", "", o.mqtt.json), ...cbClass],
                                     ["{#INTERVAL}", ml("input", {id: "mqtt_intvl", type: "number", min: 0, value: o.mqtt.intvl})],
                                     ["Discovery Config (homeassistant)", ml("input", {type: "button", value: "{#BTN_SEND}"})],
-                                    ["{#RETAIN}", checkbox("retain", "", o.mqtt.retain), "col-4 col-sm-6 a-c my-3", "col-8 col-sm-6 my-3 indicator"]
+                                    ["{#RETAIN}", checkbox("retain", "", o.mqtt.retain), ...cbClass]
                                 ]),
                                 grp("{#RADIO} NRF24", "nrf", [
-                                    ["{#NRF24_ENABLE}", checkbox("nrf_en", "", o.nrf.en), "col-4 col-sm-6 a-c my-3", "col-8 col-sm-6 my-3 indicator"],
+                                    ["{#NRF24_ENABLE}", checkbox("nrf_en", "", o.nrf.en), ...cbClass],
                                     ["Chip select (CS)", select("nrf_cs", o.nrf.cs, getPins())],
                                     ["Chip enable (CE)", select("nrf_ce", o.nrf.ce, getPins())],
                                     ["Interrupt (IRQ)", select("nrf_irq", o.nrf.irq, getPins())],
@@ -651,7 +665,7 @@
                                 ]),
                                 /*IF_ESP32*/
                                 grp("{#RADIO} CMT2300A", "cmt", [
-                                    ["{#CMT_ENABLE}", checkbox("cmt_en", "", o.cmt.en), "col-4 col-sm-6 a-c my-3", "col-8 col-sm-6 my-3 indicator"],
+                                    ["{#CMT_ENABLE}", checkbox("cmt_en", "", o.cmt.en), ...cbClass],
                                     ["Chip select (CSB)", select("cmt_csb", o.cmt.csb, getPins())],
                                     ["Chip select (FCSB)", select("cmt_fcsb", o.cmt.fcsb, getPins())],
                                     ["SCLK", select("cmt_clk", o.cmt.clk, getPins())],
@@ -659,70 +673,67 @@
                                     ["Interrupt (GPIO3)", select("cmt_irq", o.cmt.irq, getPins())]
                                 ]),
                                 /*ENDIF_ESP32*/
-                                grp("Status LEDs", "led", [
-                                    ["{#LED_AT_LEAST_ONE_PRODUCING}", select("led_d0", o.led.d0, getPins())],
-                                    ["{#LED_MQTT_CONNECTED}", select("led_d1", o.led.d1, getPins())],
-                                    ["{#LED_NIGHT_TIME}", select("led_d2", o.led.d2, getPins())],
-                                    ["{#LED_POLARITY} {#PIN_HIGH_ACTIVE}", checkbox("act_high", "", o.led.act_high), "col-4 col-sm-6 a-c my-3", "col-8 col-sm-6 my-3 indicator"],
-                                    ["{#LED_LUMINANCE} (0-255)", ml("input", {id: "lum", type: "number", min: 0, max: 255, value: o.led.lum})]
-                                ]),
                                 grp("{#SUNRISE_SUNSET}", "sun", [
                                     ["{#LATITUDE}", ml("input", {id: "lat", type: "number", step: "any", value: o.sun.lat})],
                                     ["{#LONGITUDE}", ml("input", {id: "lon", type: "number", step: "any", value: o.sun.lon})],
                                     ["{#OFFSET_SUNRISE}", select("offs", o.sun.offs, offs)],
                                     ["{#OFFSET_SUNSET}", select("offsEve", o.sun.offsEve, offs)]
                                 ]),
-                                grp("{#SERIAL_CONSOLE}", "serial", [
-                                    ["{#LOG_PRINT_INVERTER_DATA}", checkbox("serial_show", "", o.serial.show), "col-4 col-sm-6 a-c my-3", "col-8 col-sm-6 my-3 indicator"],
-                                    ["{#LOG_SERIAL_DEBUG}", checkbox("debug", "", o.serial.debug), "col-4 col-sm-6 a-c my-3", "col-8 col-sm-6 my-3 indicator"],
-                                    ["{#LOG_PRIVACY_MODE}", checkbox("prv", "", o.serial.prv), "col-4 col-sm-6 a-c my-3", "col-8 col-sm-6 my-3 indicator"],
-                                    ["{#LOG_PRINT_TRACES}", checkbox("trc", "", o.serial.trc), "col-4 col-sm-6 a-c my-3", "col-8 col-sm-6 my-3 indicator"],
-                                    ["{#LOG_TO_MQTT}", checkbox("serial_mqtt", "", o.serial.mqtt), "col-4 col-sm-6 a-c my-3", "col-8 col-sm-6 my-3 indicator"],
-                                ]),
-                                grp("DTU", "dtu", [
-                                    ["Inverter", getInverters(), "col-12 a-c", "col-12 my-2"],
-                                    ["{#INTERVAL} [s]", ml("input", {id: "dtu_intvl", type: "number", min: 1, step: 1, value: o.dtu.intvl})],
-                                    ["{#INV_RESET_MIDNIGHT}", checkbox("rstMidNight", "", o.dtu.rstMidNight), "col-4 col-sm-6 a-c my-3", "col-8 col-sm-6 my-3 indicator"],
-                                    ["{#INV_RESET_NOT_AVAIL}", checkbox("rstNotAvail", "", o.dtu.rstNotAvail), "col-4 col-sm-6 a-c my-3", "col-8 col-sm-6 my-3 indicator"],
-                                    ["{#INV_RESET_SUNRISE}", checkbox("rstComStop", "", o.dtu.rstComStop), "col-4 col-sm-6 a-c my-3", "col-8 col-sm-6 my-3 indicator"],
-                                    ["{#INV_RESET_SUNSET}", checkbox("rstComStart", "", o.dtu.rstComStart), "col-4 col-sm-6 a-c my-3", "col-8 col-sm-6 my-3 indicator"],
-                                    ["{#INV_START_WITHOUT_TIME}", checkbox("strtWthtTime", "", o.dtu.strtWthtTime), "col-4 col-sm-6 a-c my-3", "col-8 col-sm-6 my-3 indicator"],
-                                    ["{#INV_RESET_MAX_VALUES}", checkbox("rstMaxMidNight", "", o.dtu.rstMaxMidNight), "col-4 col-sm-6 a-c my-3", "col-8 col-sm-6 my-3 indicator"],
-                                    ["{#INV_READ_GRID_PROFILE}", checkbox("rdGrid", "", o.dtu.rdGrid), "col-4 col-sm-6 a-c my-3", "col-8 col-sm-6 my-3 indicator"]
-                                ]),
                                 grp("{#DISPLAY_CONFIG}", "disp", [
                                     ["{#DISP_TYPE}", select(null, o.disp.type, displays, {id: "type", onchange: function() {hideDispSettings(this)}})],
                                     ["{#DISP_ROTATION}", select("rotation", o.disp.rotation, rotation)],
-                                    ["{#DISP_OFF_INV}", checkbox("pwrSafe", "", o.disp.pwrSafe), "col-4 col-sm-6 a-c my-3", "col-8 col-sm-6 my-3 indicator"],
-                                    ["{#DISP_SCREENSAVER}", select(null, o.disp.screenSaver, screensaver, {id: "screenSaver", onchange: function() {hideDispSettings(document.getElementById("type"))}}), "col-4 col-sm-12 a-c hide", "col-8 col-sm-12 my-2 indicator hide"],
-                                    ["{#DISP_LUMINANCE} [0-255]", ml("input", {id: "contrast", type: "number", min: 0, max: 255, value: o.disp.contrast}), "col-4 col-sm-12 a-c hide", "col-8 col-sm-12 my-2 indicator hide"],
-                                    ["Clock", select("disp_clock", o.disp.clock, getPins()), "col-4 col-sm-12 a-c hide", "col-8 col-sm-12 my-2 indicator hide"],
-                                    ["Data", select("disp_data", o.disp.clock, getPins()), "col-4 col-sm-12 a-c hide", "col-8 col-sm-12 my-2 indicator hide"],
-                                    ["Chip select (CS)", select("disp_cs", o.disp.cs, getPins()), "col-4 col-sm-12 a-c hide", "col-8 col-sm-12 my-2 indicator hide"],
-                                    ["Reset", select("disp_reset", o.disp.reset, getPins()), "col-4 col-sm-12 a-c hide", "col-8 col-sm-12 my-2 indicator hide"],
-                                    ["Busy", select("busy", o.disp.busy, getPins()), "col-4 col-sm-12 a-c hide", "col-8 col-sm-12 my-2 indicator hide"],
-                                    ["DC", select("dc", o.disp.dc, getPins()), "col-4 col-sm-12 a-c hide", "col-8 col-sm-12 my-2 indicator hide"],
-                                    ["PIR Sensor", select("pirPin", o.disp.pirPin, getPins()), "col-4 col-sm-12 a-c hide", "col-8 col-sm-12 my-2 indicator hide"],
-                                    ["{#GRAPH_SHOW_RATIO}", ml("input", {id: "graph_ratio", type: "number", min: 0, max: 255, value: o.disp.graph_ratio}), "col-4 col-sm-12 a-c hide", "col-8 col-sm-12 my-2 indicator hide"],
-                                    ["{#GRAPH_POSITION}", select("graph_size", o.disp.graph_size, graph), "col-4 col-sm-12 a-c hide", "col-8 col-sm-12 my-2 indicator hide"]
+                                    ["{#DISP_OFF_INV}", checkbox("pwrSafe", "", o.disp.pwrSafe), ...cbClass],
+                                    ["{#DISP_SCREENSAVER}", select(null, o.disp.screenSaver, screensaver, {id: "screenSaver", onchange: function() {hideDispSettings(document.getElementById("type"))}}), ...dispSelClass],
+                                    ["{#DISP_LUMINANCE} [0-255]", ml("input", {id: "contrast", type: "number", min: 0, max: 255, value: o.disp.contrast}), ...dispSelClass],
+                                    ["Clock", select("disp_clock", o.disp.clock, getPins()), ...dispSelClass],
+                                    ["Data", select("disp_data", o.disp.clock, getPins()), ...dispSelClass],
+                                    ["Chip select (CS)", select("disp_cs", o.disp.cs, getPins()), ...dispSelClass],
+                                    ["Reset", select("disp_reset", o.disp.reset, getPins()), ...dispSelClass],
+                                    ["Busy", select("busy", o.disp.busy, getPins()), ...dispSelClass],
+                                    ["DC", select("dc", o.disp.dc, getPins()), ...dispSelClass],
+                                    ["PIR Sensor", select("pirPin", o.disp.pirPin, getPins()), ...dispSelClass],
+                                    ["{#GRAPH_SHOW_RATIO}", ml("input", {id: "graph_ratio", type: "number", min: 0, max: 255, value: o.disp.graph_ratio}), ...dispSelClass],
+                                    ["{#GRAPH_POSITION}", select("graph_size", o.disp.graph_size, graph), ...dispSelClass]
+                                ]),
+                                grp("{#SERIAL_CONSOLE}", "serial", [
+                                    ["{#LOG_PRINT_INVERTER_DATA}", checkbox("serial_show", "", o.serial.show), ...cbClass],
+                                    ["{#LOG_SERIAL_DEBUG}", checkbox("debug", "", o.serial.debug), ...cbClass],
+                                    ["{#LOG_PRIVACY_MODE}", checkbox("prv", "", o.serial.prv), ...cbClass],
+                                    ["{#LOG_PRINT_TRACES}", checkbox("trc", "", o.serial.trc), ...cbClass],
+                                    ["{#LOG_TO_MQTT}", checkbox("serial_mqtt", "", o.serial.mqtt), ...cbClass],
+                                ]),
+                                grp("Status LEDs", "led", [
+                                    ["{#LED_AT_LEAST_ONE_PRODUCING}", select("led_d0", o.led.d0, getPins())],
+                                    ["{#LED_MQTT_CONNECTED}", select("led_d1", o.led.d1, getPins())],
+                                    ["{#LED_NIGHT_TIME}", select("led_d2", o.led.d2, getPins())],
+                                    ["{#LED_POLARITY} {#PIN_HIGH_ACTIVE}", checkbox("act_high", "", o.led.act_high), ...cbClass],
+                                    ["{#LED_LUMINANCE} (0-255)", ml("input", {id: "lum", type: "number", min: 0, max: 255, value: o.led.lum})]
                                 ]),
                                 grp("Web", "web", [
                                     ["{#CUSTOM_LINK}", ml("input", {id: "cst_lnk", type: "text", value: o.web.cst_lnk})],
                                     ["{#CUSTOM_LINK_TEXT}", ml("input", {id: "cst_lnk_txt", type: "text", value: o.web.cst_lnk_txt})]
                                 ]),
-                                grp("Factory Reset", "reset", [
-                                    ["Erase all settings", ml("input", {type: "button", value: "{#BTN_FACTORY}", onclick: factory})]
+                                grp("{#FACTORY_RESET}", "reset", [
+                                    ["{#ERASE_ALL_SETTINGS}", ml("input", {type: "button", onclick: factory, value: decode("{#BTN_FACTORY}")})]
                                 ]),
-                                grp("Import / Export", "imex", [
-                                    ["{#IM_EXPORT}", ml("input", {type: "button", value: "---"})]
+                                grp("{#IM_EXPORT}", "imex", [
+                                    ["{#IMPORT}", ml("form", {method: "POST", action: "/upload", enctype: "multipart/form-data", "accept-charset": "utf-8"}, [
+                                        ml("div", {class: "row"}, [
+                                            ml("div", {class: "col-8 col-md-12 my-2"}, ml("input", {type: "file", name: "upload"})),
+                                            ml("div", {class: "col a-c"}, ml("input", {type: "button", value: "Import"}))
+                                        ])
+                                    ])],
+                                    ["{#EXPORT}", ml("div", {class: "col"}, ml("input", {type: "button", value: "{#BTN_EXPORT}", onclick: () => {
+                                        window.open("/get_setup", "_blank")
+                                    }}))]
                                 ])
                             ])
                         ]),
                         ml("div", {class: "row my-4 hide", style: "justify-content: space-between", id: "save"}, [
                             ml("div", {}),
                             ml("div", {class: "flex"}, [
-                                ml("div", {}, ml("input", {type: "button", value: "{#BTN_RESET_CHANGES}", class: " mr-2", onclick: build})),
-                                ml("div", {}, ml("input", {type: "button", value: "{#BTN_SAVE}", onclick: saveConfig}))
+                                ml("div", {}, ml("input", {type: "button", class: "mr-2", onclick: build, value: decode("{#BTN_RESET_CHANGES}")})),
+                                ml("div", {}, ml("input", {type: "button", onclick: saveConfig, value: decode("{#BTN_SAVE}")}))
                             ])
                         ])
                     )
