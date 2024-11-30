@@ -25,6 +25,7 @@
             var changes = []
             var submenu = []
             var subSelOpt = []
+            var curPage = "dtu"
 
             /*IF_ESP8266*/
             var esp8266pins = [
@@ -423,7 +424,7 @@
                         ml("div", {id: "res"}, ""),
                         ml("div", {class: "flex"}, [
                             ml("input", {type: "button", value: "{#BTN_CANCEL}", class: "mr-2", onclick: function() { modalClose() }}),
-                            ml("input", {type: "button", value: decode("{#BTN_DONE}"), onclick: function() { ivSave(id) }})
+                            ml("input", {type: "button", value: decode((undefined === id) ? "{#BTN_DONE}" : "{#BTN_CLOSE}"), onclick: function() { ivSave(id) }})
                         ])
                     ])
                 ]);
@@ -727,10 +728,15 @@
                                     ["{#ERASE_ALL_SETTINGS}", ml("input", {type: "button", onclick: factory, value: decode("{#BTN_FACTORY}")})]
                                 ]),
                                 grp("{#IM_EXPORT}", "imex", [
-                                    ["{#IMPORT}", ml("form", {method: "POST", action: "/upload", enctype: "multipart/form-data", "accept-charset": "utf-8"}, [
+                                    ["{#IMPORT}", ml("form", {id: "form_import", method: "POST", action: "/upload", enctype: "multipart/form-data", "accept-charset": "utf-8"}, [
                                         ml("div", {class: "row"}, [
                                             ml("div", {class: "col-8 col-md-12 my-2"}, ml("input", {type: "file", name: "upload"})),
-                                            ml("div", {class: "col a-c"}, ml("input", {type: "button", value: "Import"}))
+                                            ml("div", {class: "col a-c"}, ml("input", {type: "button", value: "Import", onclick: () => {
+                                                document.getElementById("form_import").submit()
+                                                main.replaceChildren(
+                                                    ml("div", {class: "row"}, "{#IMPORT_UPLOAD_STARTED}")
+                                                )
+                                        }}))
                                         ])
                                     ])],
                                     ["{#EXPORT}", ml("div", {class: "col"}, ml("input", {type: "button", value: "{#BTN_EXPORT}", onclick: () => {
@@ -750,7 +756,7 @@
 
                     hideDispSettings(document.getElementById("type"))
                     document.getElementById("submenu").append(ml("ul", {}, submenu))
-                    subMenu("dtu")
+                    subMenu(curPage)
                     document.getElementById("settings_sel").append(
                         select(null, "dtu", subSelOpt, {id: "mobilesel", onchange: () => {subMenu()}})
                     )
@@ -820,12 +826,12 @@
                                         main.replaceChildren(
                                             ml("div", {class: "row my-2"}, [
                                                 ml("div", {class: "col-12 my-2"}, ml("h2", {}, "{#FACTORY_DONE}")),
-                                                ml("div", {class: "col-12 my-3 ac"}, "{FACTORY_NOTE}"),
-                                                getAjax("/api/ctrl", null, "POST", JSON.stringify({cmd: "restart_ahoy"}))
+                                                ml("div", {class: "col-12 my-3 ac"}, "{#FACTORY_NOTE}"),
+                                                getAjax("/api/ctrl", null, "POST", JSON.stringify({cmd: "restart_ahoy", token: "*"}))
                                             ])
                                         )
                                     }
-                                }, "POST", JSON.stringify({cmd: "clear_config"}))
+                                }, "POST", JSON.stringify({cmd: "clear_config", token: "*"}))
                             }})
                         ])
                     ])
@@ -836,6 +842,7 @@
                 if(undefined === sel) {
                     sel = document.getElementById("mobilesel").value
                 }
+                curPage = sel
                 for(let e of document.getElementsByClassName("cfg")) {
                     setHide(e.id, (("cfg_"+sel) != e.id))
                 }
@@ -920,10 +927,10 @@
             function saveConfig() {
                 getAjax("/api/setup", (o) => {
                     if(o.success == true) {
-                        modalStatus("successfully saved")
+                        modalStatus("{#SUCCESSFUL_SAVED}")
                         build()
                     } else
-                        modalStatus("save failed: " + o.error, "error")
+                        modalStatus("{#SAVE_FAILED}: " + o.error, "error")
                 }, "POST", JSON.stringify({
                     cmd: "set_config",
                     sys: {

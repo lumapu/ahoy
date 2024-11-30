@@ -41,7 +41,7 @@
 
             function irqBadge(state) {
                 switch(state) {
-                    case 0: return badge(false, "unknown", "warning"); break;
+                    case 0: return badge(false, "{#UNKNOWN}", "warning"); break;
                     case 1: return badge(true, "{#TRUE}"); break;
                     default: return badge(false, "{#FALSE}"); break;
                 }

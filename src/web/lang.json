@@ -164,6 +164,16 @@
                     "de": "Es wurden &Auml;nderungen gemacht, die noch nicht gespeichert wurden."
                 },
                 {
+                    "token": "SUCCESSFUL_SAVED",
+                    "en": "successful saved",
+                    "de": "erfolgreich gespeichert"
+                },
+                {
+                    "token": "SAVE_FAILED",
+                    "en": "save failed",
+                    "de": "speichern fehlgeschlagen"
+                },
+                {
                     "token": "PWD_UNCHANGED",
                     "en": "unchanged",
                     "de": "unver&auml;ndert"
@@ -787,6 +797,11 @@
                     "token": "BTN_DONE",
                     "en": "add",
                     "de": "hinzuf&uuml;gen"
+                },
+                {
+                    "token": "BTN_CLOSE",
+                    "en": "close",
+                    "de": "schlie&szlig;en"
                 },
                 {
                     "token": "INV_EDIT_MODAL",

@@ -769,6 +769,10 @@ class RestApi {
             obj[F("ip")] = mApp->getIp();
         }
 
+        void getDashboard(JsonObject obj) {
+
+        }
+
         #if defined(ENABLE_HISTORY)
         void getPowerHistory(AsyncWebServerRequest *request, JsonObject obj, HistoryStorageType type) {
             getGeneric(request, obj.createNestedObject(F("generic")));
@@ -830,13 +834,15 @@ class RestApi {
             if(isProtected(jsonIn, jsonOut, clientIP))
                 return false;
 
-            if(jsonIn[F("cmd")] == F("get_networks"))
+            String cmd = jsonIn[F("cmd")];
+            if(String("get_networks") == cmd)
                 jsonOut[F("scan_ready")] = mApp->getAvailNetworks(jsonOut);
-            else if(jsonIn[F("cmd")] == F("get_wifi_state")) {
+            else if(String("get_wifi_state") == cmd) {
                 jsonOut[F("connected")] = mApp->isNetworkConnected([jsonOut](String ip) {
                     jsonOut[F("ip")] = ip;
                 });
-            }
+            } else if(String("get_dashboard") == cmd)
+                getDashboard(jsonOut);
 
             return true;
         }
@@ -868,33 +874,34 @@ class RestApi {
                 jsonOut[F("id")] = jsonIn[F("id")];
             }
 
-            if(jsonIn[F("cmd")] == F("scan_networks"))
+            String cmd = jsonIn[F("cmd")];
+            if(String("scan_networks") == cmd)
                 mApp->scanNetworks();
-            else if(jsonIn[F("cmd")] == F("disable_ap"))
+            else if(String("disable_ap") == cmd)
                 mApp->disableAP(jsonIn[F("delay")]);
-            else if(F("restart_ahoy") == jsonIn[F("cmd")])
+            else if(String("restart_ahoy") == cmd)
                 mApp->setRebootFlag();
 
-            else if(F("power") == jsonIn[F("cmd")])
+            else if(String("power") == cmd)
                 accepted = iv->setDevControlRequest((jsonIn[F("val")] == 1) ? TurnOn : TurnOff);
-            else if(F("restart") == jsonIn[F("cmd")])
+            else if(String("restart") == cmd)
                 accepted = iv->setDevControlRequest(Restart);
-            else if(0 == strncmp("limit_", jsonIn[F("cmd")].as<const char*>(), 6)) {
+            else if(String("limit_") == cmd.substring(0, 5)) {
                 iv->powerLimit[0] = static_cast<uint16_t>(jsonIn["val"].as<float>() * 10.0);
-                if(F("limit_persistent_relative") == jsonIn[F("cmd")])
+                if(String("limit_persistent_relative") == cmd)
                     iv->powerLimit[1] = RelativPersistent;
-                else if(F("limit_persistent_absolute") == jsonIn[F("cmd")])
+                else if(String("limit_persistent_absolute") == cmd)
                     iv->powerLimit[1] = AbsolutPersistent;
-                else if(F("limit_nonpersistent_relative") == jsonIn[F("cmd")])
+                else if(String("limit_nonpersistent_relative") == cmd)
                     iv->powerLimit[1] = RelativNonPersistent;
-                else if(F("limit_nonpersistent_absolute") == jsonIn[F("cmd")])
+                else if(String("limit_nonpersistent_absolute") == cmd)
                     iv->powerLimit[1] = AbsolutNonPersistent;
 
                 accepted = iv->setDevControlRequest(ActivePowerContr);
-            } else if(F("dev") == jsonIn[F("cmd")]) {
+            } else if(String("dev") == cmd) {
                 DPRINTLN(DBG_INFO, F("dev cmd"));
                 iv->setDevCommand(jsonIn[F("val")].as<int>());
-            } else if(F("cmt_search") == jsonIn[F("cmd")]) {
+            } else if(String("cmt_search") == cmd) {
                 if(!mApp->cmtSearch(jsonIn[F("id")], jsonIn[F("to_ch")])) {
                     jsonOut[F("error")] = F("ERR_INVERTER_NOT_FOUND");
                     return false;

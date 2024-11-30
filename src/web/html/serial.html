@@ -35,12 +35,16 @@
                 document.getElementById("console-container").append(
                     ml("div", {id: "wrapper"}, ml("div", {id: "console"})),
                     ml("div", {class: "row", style: "margin: 0 1.2rem 1.2rem"}, [
-                        ml("input", {type: "button", value: "{#BTN_CLEAR}", class: "mr-2", onclick: () => {con.innerHTML = ""}}),
-                        ml("input", {type: "button", value: "{#BTN_AUTOSCROLL}", class: "mr-2", onclick: () => {con.innerHTML = ""}}),
-                        ml("input", {type: "button", value: "{#BTN_COPY}", onclick: () => {copy()}})
+                        ml("input", {type: "button", value: decode("{#BTN_CLEAR}"), class: "mr-2", onclick: () => {con.innerHTML = ""}}),
+                        ml("input", {type: "button", value: "{#BTN_COPY}", onclick: () => {copy()}}),
+                        ml("div", {class: "mr-2 a-c"}, checkbox("cbAuto", "{#BTN_AUTOSCROLL}", true))
                     ])
                 )
                 con = document.getElementById("console")
+
+                document.getElementById("cbAuto").onclick = () => {
+                    autoScroll = !autoScroll
+                }
 
                 initWebSocket()
             }
@@ -65,11 +69,6 @@
                     }
                 }
             }
-
-            /*document.getElementById("scroll").addEventListener("click", function() {
-                autoScroll = !autoScroll;
-                this.value = (autoScroll) ? "{#BTN_AUTOSCROLL}" : "{#BTN_MANUALSCROLL}";
-            });*/
 
             function millis(ts) {
                 val = "."
@@ -110,7 +109,9 @@
                                 ml("span", {...c}, String(o.msg))
                             ])
                         )
-                        con.scrollTop = con.scrollHeight
+
+                        if(autoScroll)
+                            con.scrollTop = con.scrollHeight
                     }
                 }
             }
