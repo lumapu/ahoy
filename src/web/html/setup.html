@@ -272,8 +272,8 @@
                             ml("div", {class: "col col-sm-0"}),
                             ml("div", {class: "col bold"}, "Name"),
                             ml("div", {class: "col bold"}, "Serial"),
-                            ml("div", {class: "col-1 col-sm-2 bold h-c"}, "{#INV_EDIT}"),
-                            ml("div", {class: "col-1 col-sm-2 bold h-c"}, "{#INV_DELETE}")
+                            ml("div", {class: "col-1 col-sm-2 bold h-c"}),
+                            ml("div", {class: "col-1 col-sm-2 bold h-c"})
                         ])
                     )
 
@@ -284,7 +284,7 @@
                                 ml("div", {class: "col"}, iv.name),
                                 ml("div", {class: "col"}, iv.sn.toString(16)),
                                 ml("div", {class: "col-1 col-sm-2 h-c"}, mlNs("svg", {viewBox: "0 0 16 16", width: 20, height: 20, "data-id": iv.id, style: "fill: var(--fg); cursor: pointer", onclick: function() { ivModal(this.dataset.id) }}, getSvgPathes(iconGear))),
-                                ml("div", {class: "col-1 col-sm-2 h-c"}, mlNs("svg", {viewBox: "0 0 16 16", width: 20, height: 20, "data-id": iv.id, style: "fill: var(--fg); cursor: pointer", onclick: function() { ivDel(this.dataset.id) }}, getSvgPathes(iconDel)))
+                                ml("div", {class: "col-1 col-sm-2 h-c"}, mlNs("svg", {viewBox: "0 0 16 16", width: 20, height: 20, "data-id": iv.id, style: "fill: red; cursor: pointer", onclick: function() { ivDel(this.dataset.id) }}, getSvgPathes(iconDel)))
                             ])
                         )
                     }

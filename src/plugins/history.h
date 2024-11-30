@@ -141,7 +141,7 @@ class HistoryData {
         }
 
         uint32_t getPeriod(HistoryStorageType type) {
-            DPRINTLN(DBG_VERBOSE, F("getPeriode ") + String((uint8_t)type));
+            DPRINTLN(DBG_VERBOSE, F("getPeriod ") + String((uint8_t)type));
             switch (type) {
                 case HistoryStorageType::POWER:
                     return mCurPwr.refreshCycle;
