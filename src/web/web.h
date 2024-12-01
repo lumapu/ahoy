@@ -125,8 +125,7 @@ class Web {
                         if (String("console") == wsType) {
                             DPRINTLN(DBG_DEBUG, F("Console started"));
                             wsConsole.push_back(client);
-                        }
-                        else if (String("live") == wsType) {
+                        } else if (String("live") == wsType) {
                             DPRINTLN(DBG_DEBUG, F("Live started"));
                             wsLive.push_back(client);
                             for(uint8_t i = 0; i < MAX_NUM_INVERTERS; i++) {
@@ -134,6 +133,9 @@ class Web {
                                 if(nullptr != iv)
                                     payloadEvent(RealTimeRunData_Debug, iv);
                             }
+                        } else if(String("reboot") == wsType) {
+                            this->ws.closeAll();
+                            mApp->setRebootFlag();
                         }
                     }
                 }
@@ -158,6 +160,8 @@ class Web {
 
             mWeb.addHandler(&this->ws);
             mWeb.begin();
+
+            this->ws.textAll(F("online"));
 
             mUploadFail = false;
         }
@@ -347,8 +351,13 @@ class Web {
             #endif
 
             bool reboot = (!Update.hasError());
+            String html;
+            if (reboot)
+                html += "success";
+            else
+                html += "failed";
 
-            String html = F("<!doctype html><html><head><title>Update</title><meta http-equiv=\"refresh\" content=\"");
+            /*String html = F("<!doctype html><html><head><title>Update</title><meta http-equiv=\"refresh\" content=\"");
             #if defined(ETHERNET)
                 html += (mConfig->eth.enabled) ? F("5") : F("20");
             #else
@@ -364,7 +373,10 @@ class Web {
             AsyncWebServerResponse *response = request->beginResponse(200, F("text/html; charset=UTF-8"), html);
             response->addHeader("Connection", "close");
             request->send(response);
-            mApp->setRebootFlag();
+            mApp->setRebootFlag();*/
+            AsyncWebServerResponse *response = request->beginResponse(200, F("text/html; charset=UTF-8"), html);
+            response->addHeader("Connection", "close");
+            request->send(response);
         }
 
         void onUpload(AsyncWebServerRequest *request) {

@@ -384,7 +384,7 @@
                 if(!document.getElementsByName("keep")[0].checked)
                     cmd += "non";
                 cmd += "persistent_";
-                if(document.getElementsByName("type")[0].value == "pct")
+                if(document.getElementById("type")[0].value == "pct")
                     cmd += "relative";
                 else
                     cmd += "absolute";
@@ -461,7 +461,7 @@
             }
 
             function initWebSocket() {
-                const websocket = new WebSocket("ws://" + window.location.hostname + "/ws")
+                const websocket = new WebSocket("ws://" + window.location.host + "/ws")
 
                 websocket.onopen = function(e) {
                     websocket.send(JSON.stringify({"type": "live"}))

@@ -608,6 +608,7 @@
                                 grp("System", "sys", [
                                     ["{#DEVICE_NAME}", ml("input", {type: "text", id: "sys_name", value: o.sys.name})],
                                     ["{#ADMIN_PASSWORD}", inputPwd({id: "sys_pwd", placeholder: decode("{#PWD_UNCHANGED}"), value: o.sys.pwd})],
+                                    ["{#DELETE_PASSWORD}", checkbox("del_pwd", "", false)],
                                     ["{#PROTECTION}", [
                                         ml("input", {type: "button", value: "{#BTN_PROTECTION}", onclick: () => {getProtect()}}),
                                         ml("input", {type: "hidden", id: "prot_mask", value: o.sys.prot_mask})
@@ -760,6 +761,9 @@
                     document.getElementById("settings_sel").append(
                         select(null, "dtu", subSelOpt, {id: "mobilesel", onchange: () => {subMenu()}})
                     )
+                    document.getElementById("del_pwd").addEventListener('click', function(e) {
+                        settings.sys.pwd = (e.value) ? "del" : ""
+                    });
 
                     function hideDispSettings(e) {
                         function change(map, p, v) {
@@ -1029,7 +1033,7 @@
                         rstComStart: get("rstComStart"),
                         strtWthtTime: get("strtWthtTime"),
                         rstMaxMidNight: get("rstMaxMidNight"),
-                        rdGrid: get("rstMidNight"),
+                        rdGrid: get("rdGrid"),
                         iv: settings.dtu.iv
                     },
                     disp: {

@@ -291,7 +291,6 @@ class RestApi {
             ep[F("setup/networks")]   = url + F("setup/networks");
             ep[F("setup/getip")]      = url + F("setup/getip");
             ep[F("system")]           = url + F("system");
-            ep[F("live")]             = url + F("live");
             #if defined(ENABLE_HISTORY)
             ep[F("powerHistory")]     = url + F("powerHistory");
             ep[F("powerHistoryDay")]  = url + F("powerHistoryDay");
@@ -886,7 +885,7 @@ class RestApi {
                 accepted = iv->setDevControlRequest((jsonIn[F("val")] == 1) ? TurnOn : TurnOff);
             else if(String("restart") == cmd)
                 accepted = iv->setDevControlRequest(Restart);
-            else if(String("limit_") == cmd.substring(0, 5)) {
+            else if(cmd.startsWith("limit_")) {
                 iv->powerLimit[0] = static_cast<uint16_t>(jsonIn["val"].as<float>() * 10.0);
                 if(String("limit_persistent_relative") == cmd)
                     iv->powerLimit[1] = RelativPersistent;

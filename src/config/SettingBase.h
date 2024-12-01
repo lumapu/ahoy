@@ -46,6 +46,8 @@ class SettingBase {
                 if((F("pwd") == key) || (F("ap_pwd") == key)) {
                     if(obj[key].as<const char*>()[0] == '\0')
                         proceed = false; // empty password
+                    else if(obj[key].as<String>() == String("del"))
+                        obj[key] = ""; // clear / delete password
                 }
 
                 if(proceed) {

@@ -20,6 +20,8 @@
             </div>
         </div>
         <script type="text/javascript">
+            let socket
+
             function parseUptime(up) {
                 var days = parseInt(up / 86400) % 365
                 var hrs  = parseInt(up / 3600) % 24
@@ -176,12 +178,42 @@
                         sysRow("{#COMMUNICATION_STOP}", new Date((obj.ts_sunset + obj.ts_offsSs) * 1000).toLocaleString('de-DE')),
                         sysRow("{#NIGHT_BEHAVIOR}", badge(obj.disNightComm, ((obj.disNightComm) ? "{#NOT}" : "") + " {#COMMUNICATING}", "warning")),
                         ml("div", {class: "row my-4"}),
-                        sysRow("{#REBOOT}", ml("input", {type: "button", value: "reboot", onclick: () => {window.open("/reboot")}}))
+                        sysRow("{#REBOOT}", ml("input", {type: "button", value: "{#BTN_REBOOT}", onclick: reboot}))
                         /*IF_ESP32*/
                         ,sysRow("{#COREDUMP}", ml("input", {type: "button", value: "coredump", onclick: () => {window.open("/coredump")}}))
                         /*ENDIF_ESP32*/
                     )
                 }
+            }
+
+            function connectWebSocket(cbOpen) {
+                socket = new WebSocket("ws://" + window.location.host + "/ws")
+                socket.onopen = function() {
+                    if(undefined !== cbOpen)
+                        cbOpen()
+                    else
+                        window.location = "http://" + window.location.host + "/system"
+                }
+                socket.onclose = function() {
+                    setTimeout(connectWebSocket, 3000)
+                }
+                socket.onerror = function(error) { socket.close() }
+            }
+
+            function reboot() {
+                connectWebSocket(() => {socket.send(JSON.stringify({"type": "reboot"}));})
+                document.getElementById("content").replaceChildren(
+                    ml("div", {}, [
+                        ml("h2", {}, "{#REBOOTING}"),
+                        ml("div", {class: "row", style: "justify-content: space-between"}, [
+                            ml("div", {class: "flex"}, [
+                                ml("div", {class: "spinner"}),
+                                ml("div", {class: "p-2 a-c"}, "{#WAIT_BACK_ONLINE}")
+                            ]),
+                            ml("div", {id: "res"}, "")
+                        ])
+                    ])
+                )
             }
 
             function parse(obj) {

@@ -349,6 +349,11 @@
                     "de": "Administratorpasswort"
                 },
                 {
+                    "token": "DELETE_PASSWORD",
+                    "en": "Delete Admin Password",
+                    "de": "Administratorpasswort l&ouml;schen"
+                },
+                {
                     "token": "PROTECTION_NOTE",
                     "en": "Select pages which should be protected by password",
                     "de": "Ausw&auml;hlen, welche Bereiche passwortgesch&uuml;tzt werden sollen"
@@ -1167,6 +1172,21 @@
                     "token": "COREDUMP",
                     "en": "coredump",
                     "de": "coredump herunterladen"
+                },
+                {
+                    "token": "BTN_REBOOT",
+                    "en": "reboot",
+                    "de": "neustarten"
+                },
+                {
+                    "token": "REBOOTING",
+                    "en": "System rebooting",
+                    "de": "System startet neu"
+                },
+                {
+                    "token": "WAIT_BACK_ONLINE",
+                    "en": "wait until Ahoy is back online",
+                    "de": "Warte, bis Ahoy wieder verbunden ist"
                 }
             ]
         },
@@ -1442,6 +1462,26 @@
                     "token": "CANCEL",
                     "en": "cancel",
                     "de": "abbrechen"
+                },
+                {
+                    "token": "INSTALL_UPDATE",
+                    "en": "Installing Update",
+                    "de": "Update wird installiert"
+                },
+                {
+                    "token": "WAIT_BACK_ONLINE",
+                    "en": "wait until Ahoy is back online",
+                    "de": "Warte, bis Ahoy wieder verbunden ist"
+                },
+                {
+                    "token": "SUCCESS",
+                    "en": "success",
+                    "de": "erfolgreich"
+                },
+                {
+                    "token": "FAIL",
+                    "en": "fail",
+                    "de": "fehlgeschlagen"
                 }
             ]
         },
