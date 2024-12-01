@@ -26,6 +26,7 @@
             var submenu = []
             var subSelOpt = []
             var curPage = "dtu"
+            let socket
 
             /*IF_ESP8266*/
             var esp8266pins = [
@@ -732,12 +733,7 @@
                                     ["{#IMPORT}", ml("form", {id: "form_import", method: "POST", action: "/upload", enctype: "multipart/form-data", "accept-charset": "utf-8"}, [
                                         ml("div", {class: "row"}, [
                                             ml("div", {class: "col-8 col-md-12 my-2"}, ml("input", {type: "file", name: "upload"})),
-                                            ml("div", {class: "col a-c"}, ml("input", {type: "button", value: "Import", onclick: () => {
-                                                document.getElementById("form_import").submit()
-                                                main.replaceChildren(
-                                                    ml("div", {class: "row"}, "{#IMPORT_UPLOAD_STARTED}")
-                                                )
-                                        }}))
+                                            ml("div", {class: "col a-c"}, ml("input", {type: "button", value: "{#BTN_IMPORT}", onclick: () => {startImport()}}))
                                         ])
                                     ])],
                                     ["{#EXPORT}", ml("div", {class: "col"}, ml("input", {type: "button", value: "{#BTN_EXPORT}", onclick: () => {
@@ -763,7 +759,51 @@
                     )
                     document.getElementById("del_pwd").addEventListener('click', function(e) {
                         settings.sys.pwd = (e.value) ? "del" : ""
-                    });
+                    })
+
+                    let form = document.getElementById("form_import")
+                    form.onsubmit = event => {
+                        event.preventDefault()
+                    }
+
+                    function startImport() {
+                        let formData = new FormData(form);
+                        let xhr = new XMLHttpRequest();
+                        xhr.open('POST', form.action);
+                        xhr.onreadystatechange = () => {
+                            if (xhr.readyState == 4 && xhr.status == 200) {
+                                connectWebSocket(() => {socket.send(JSON.stringify({"type": "reboot"}))})
+                                main.replaceChildren(
+                                    ml("div", {}, [
+                                        ml("h2", {}, "{#IMPORT_UPLOAD_STARTED}"),
+                                        ml("div", {class: "row my-3"}, "status: " + (("success" == xhr.responseText) ? "{#SUCCESS}" : "{#FAIL}")),
+                                        ml("div", {class: "row", style: "justify-content: space-between"}, [
+                                            ml("div", {class: "flex"}, [
+                                                ml("div", {class: "spinner"}),
+                                                ml("div", {class: "p-2 a-c"}, "{#WAIT_BACK_ONLINE}")
+                                            ]),
+                                            ml("div", {}, "")
+                                        ])
+                                    ])
+                                )
+                            }
+                        };
+                        xhr.send(formData)
+                    }
+
+                    function connectWebSocket(cbOpen) {
+                        socket = new WebSocket("ws://" + window.location.host + "/ws")
+                        socket.onopen = function() {
+                            if(undefined !== cbOpen)
+                                cbOpen()
+                            else
+                                window.location = "http://" + window.location.host + "/setup"
+                        }
+                        socket.onclose = function() {
+                            setTimeout(connectWebSocket, 3000)
+                        }
+                        socket.onerror = function(error) { socket.close() }
+                    }
 
                     function hideDispSettings(e) {
                         function change(map, p, v) {

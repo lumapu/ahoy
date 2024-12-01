@@ -350,49 +350,27 @@ class Web {
                 onUpdate(request);
             #endif
 
-            bool reboot = (!Update.hasError());
-            String html;
-            if (reboot)
-                html += "success";
+            String txt;
+            if (!Update.hasError())
+                txt = "success";
             else
-                html += "failed";
+                txt = "failed";
 
-            /*String html = F("<!doctype html><html><head><title>Update</title><meta http-equiv=\"refresh\" content=\"");
-            #if defined(ETHERNET)
-                html += (mConfig->eth.enabled) ? F("5") : F("20");
-            #else
-                html += F("20");
-            #endif
-            html += F("; URL=/\"></head><body>Update: ");
-            if (reboot)
-                html += "success";
-            else
-                html += "failed";
-            html += F("<br/><br/>rebooting ...</body></html>");
-
-            AsyncWebServerResponse *response = request->beginResponse(200, F("text/html; charset=UTF-8"), html);
-            response->addHeader("Connection", "close");
-            request->send(response);
-            mApp->setRebootFlag();*/
-            AsyncWebServerResponse *response = request->beginResponse(200, F("text/html; charset=UTF-8"), html);
+            AsyncWebServerResponse *response = request->beginResponse(200, F("text/plain"), txt);
             response->addHeader("Connection", "close");
             request->send(response);
         }
 
         void onUpload(AsyncWebServerRequest *request) {
-            bool reboot = !mUploadFail;
-
-            String html = F("<!doctype html><html><head><title>Upload</title><meta http-equiv=\"refresh\" content=\"20; URL=/\"></head><body>Upload: ");
-            if (reboot)
-                html += "success";
+            String txt;
+            if (!mUploadFail)
+                txt = "success";
             else
-                html += "failed";
-            html += F("<br/><br/>rebooting ... auto reload after 20s</body></html>");
+                txt = "failed";
 
-            AsyncWebServerResponse *response = request->beginResponse(200, F("text/html; charset=UTF-8"), html);
+            AsyncWebServerResponse *response = request->beginResponse(200, F("text/plain"), txt);
             response->addHeader("Connection", "close");
             request->send(response);
-            mApp->setRebootFlag();
         }
 
         void onIndex(AsyncWebServerRequest *request, bool checkAp = true) {

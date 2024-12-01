@@ -609,6 +609,26 @@
                     "de": "Import"
                 },
                 {
+                    "token": "BTN_IMPORT",
+                    "en": "Import and reboot",
+                    "de": "Importieren und neustarten"
+                },
+                {
+                    "token": "WAIT_BACK_ONLINE",
+                    "en": "wait until Ahoy is back online",
+                    "de": "Warte, bis Ahoy wieder verbunden ist"
+                },
+                {
+                    "token": "SUCCESS",
+                    "en": "success",
+                    "de": "erfolgreich"
+                },
+                {
+                    "token": "FAIL",
+                    "en": "fail",
+                    "de": "fehlgeschlagen"
+                },
+                {
                     "token": "EXPORT",
                     "en": "Export",
                     "de": "Export"
@@ -695,8 +715,8 @@
                 },
                 {
                     "token": "IMPORT_UPLOAD_STARTED",
-                    "en": "upload firmware update",
-                    "de": "lade Firmware hoch"
+                    "en": "upload settings",
+                    "de": "lade Einstellungen hoch"
                 },
                 {
                     "token": "INV_EDIT",
