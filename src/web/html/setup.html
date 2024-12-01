@@ -732,13 +732,13 @@
                                 grp("{#IM_EXPORT}", "imex", [
                                     ["{#IMPORT}", ml("form", {id: "form_import", method: "POST", action: "/upload", enctype: "multipart/form-data", "accept-charset": "utf-8"}, [
                                         ml("div", {class: "row"}, [
-                                            ml("div", {class: "col-8 col-md-12 my-2"}, ml("input", {type: "file", name: "upload"})),
+                                            ml("div", {class: "col-12 my-2"}, ml("input", {type: "file", name: "upload"})),
                                             ml("div", {class: "col a-c"}, ml("input", {type: "button", value: "{#BTN_IMPORT}", onclick: () => {startImport()}}))
                                         ])
                                     ])],
-                                    ["{#EXPORT}", ml("div", {class: "col"}, ml("input", {type: "button", value: "{#BTN_EXPORT}", onclick: () => {
+                                    ["{#EXPORT}", ml("div", {class: "row"}, ml("div", {class: "col"}, ml("input", {type: "button", value: "{#BTN_EXPORT}", onclick: () => {
                                         window.open("/get_setup", "_blank")
-                                    }}))]
+                                    }})))]
                                 ])
                             ])
                         ]),
