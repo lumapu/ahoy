@@ -1766,7 +1766,7 @@
                 {
                     "token": "KEEP_LIMIT",
                     "en": "Keep limit over inverter restart",
-                    "de": "Leistungsbegrenzung dauerhaft speichern (im Wechselrichter)"
+                    "de": "Leistungsbegrenzung dauerhaft im Wechselrichter speichern"
                 },
                 {
                     "token": "BTN_APPLY",

@@ -344,36 +344,36 @@
                 modal("{#POWER_LIMIT_MODAL}: " + iv.name,
                     ml("div", {}, [
                         ml("div", {class: "row mb-3"}, [
-                            ml("div", {class: "col-12 col-sm-5 my-2"}, "{#LIMIT_VALUE}"),
-                            ml("div", {class: "col-8 col-sm-5"}, ml("input", {name: "limit", type: "number", step: "0.1", min: 1}, "")),
-                            ml("div", {class: "col-4 col-sm-2"}, select("type", "pct", opt))
+                            ml("div", {class: "col-5"}, "{#KEEP_LIMIT}"),
+                            ml("div", {class: "col a-c"}, checkbox("keep", "", false))
                         ]),
                         ml("div", {class: "row mb-3"}, [
-                            ml("div", {class: "col-8 col-sm-5"}, "{#KEEP_LIMIT}"),
-                            ml("div", {class: "col-4 col-sm-7"}, ml("input", {type: "checkbox", name: "keep"}))
-                        ]),
-                        ml("div", {class: "row my-3"},
-                            ml("div", {class: "col a-r"}, ml("input", {type: "button", value: "{#BTN_APPLY}", class: "btn", onclick: () => {
+                            ml("div", {class: "col-5 col-md-12"}, "{#LIMIT_VALUE}"),
+                            ml("div", {class: "col"}, ml("input", {name: "limit", type: "number", step: "0.1", min: 1}, "")),
+                            ml("div", {class: "col"}, select("type", "pct", opt)),
+                            ml("div", {class: "col a-c"}, ml("input", {type: "button", value: "{#BTN_APPLY}", class: "btn", onclick: () => {
                                 applyLimit(o.id);
                             }}, null))
+                        ]),
+                        ml("div", {class: "row my-3"},
                         ),
-                        ml("div", {class: "row my-4"}, [
-                            ml("div", {class: "col-12 col-sm-5 my-2"}, "{#CONTROL}"),
-                            ml("div", {class: "col col-sm-7 a-r"}, [
-                                ml("input", {type: "button", value: "{#RESTART}", class: "btn", onclick: function() {
-                                    applyCtrl(o.id, "restart");
+                        ml("div", {class: "row my-4", style: "justify-content: space-between"}, [
+                            ml("div", {}),
+                            ml("div", {class: "flex"}, [
+                                ml("input", {type: "button", value: "{#RESTART}", class: "mr-2", onclick: () => {
+                                    applyCtrl(o.id, "restart")
                                 }}, null),
-                                ml("input", {type: "button", value: "{#TURN_OFF}", class: "btn mx-1", onclick: function() {
-                                    applyCtrl(o.id, "power", 0);
+                                ml("input", {type: "button", value: "{#TURN_OFF}", class: "mr-2", onclick: () => {
+                                    applyCtrl(o.id, "power", 0)
                                 }}, null),
-                                ml("input", {type: "button", value: "{#TURN_ON}", class: "btn", onclick: function() {
-                                    applyCtrl(o.id, "power", 1);
+                                ml("input", {type: "button", value: "{#TURN_ON}", onclick: () => {
+                                    applyCtrl(o.id, "power", 1)
                                 }}, null)
                             ])
                         ]),
                         ml("div", {class: "row mt-1"}, [
-                            ml("div", {class: "col-12 col-sm-5 my-2"}, "{#RESULT}"),
-                            ml("div", {class: "col-sm-7 my-2"}, ml("span", {name: "pwrres"}, "-"))
+                            ml("div", {class: "col-5 col-md-12 my-2"}, "{#RESULT}"),
+                            ml("div", {class: "col-7 my-2"}, ml("span", {name: "pwrres"}, "-"))
                         ])
                     ])
                 )
@@ -381,10 +381,10 @@
 
             function applyLimit(id) {
                 var cmd = "limit_";
-                if(!document.getElementsByName("keep")[0].checked)
+                if(!document.getElementById("keep").checked)
                     cmd += "non";
                 cmd += "persistent_";
-                if(document.getElementById("type")[0].value == "pct")
+                if(document.getElementById("type").value == "pct")
                     cmd += "relative";
                 else
                     cmd += "absolute";
