@@ -20,7 +20,7 @@
 #include <memory>
 #include <queue>
 #include <functional>
-#include "../config/settings.h"
+#include "../config/Settings.h"
 
 #include "Radio.h"
 /**

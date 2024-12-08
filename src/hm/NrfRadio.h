@@ -10,7 +10,7 @@
 #include "SPI.h"
 #include "Radio.h"
 #include "../config/config.h"
-#include "../config/settings.h"
+#include "../config/Settings.h"
 #if defined(SPI_HAL)
 #include "nrfHal.h"
 #endif

@@ -8,7 +8,7 @@
 
 #include "../utils/dbg.h"
 #include <Arduino.h>
-#include "../config/settings.h"
+#include "../config/Settings.h"
 #include "AhoyNetworkHelper.h"
 
 class AhoyWifiAp {

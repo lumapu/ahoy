@@ -20,7 +20,7 @@
 #include "Display_data.h"
 #include "../../utils/dbg.h"
 #include "../../utils/timemonitor.h"
-#include "../../config/settings.h"
+#include "../../config/Settings.h"
 
 class DisplayMono {
     public:

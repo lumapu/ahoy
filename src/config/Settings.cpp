@@ -3,7 +3,7 @@
 // Creative Commons - http://creativecommons.org/licenses/by-nc-sa/4.0/deed
 //-----------------------------------------------------------------------------
 
-#include "settings.h"
+#include "Settings.h"
 
 Settings::Settings()
     : settings {

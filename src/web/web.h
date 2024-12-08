@@ -411,7 +411,7 @@ class Web {
             checkProtection(request);
             mApp->lock(true);
 
-            AsyncWebServerResponse *response = beginResponse(request, 200, F("text/html; charset=UTF-8"), system_html, system_html_len);
+            AsyncWebServerResponse *response = beginResponse(request, 200, F("text/html; charset=UTF-8"), visualization_html, visualization_html_len);
             response->addHeader(F("Content-Encoding"), "gzip");
             request->send(response);
         }

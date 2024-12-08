@@ -7,7 +7,7 @@
 #define __PUB_SERIAL_H__
 
 #include "../utils/dbg.h"
-#include "../config/settings.h"
+#include "../config/Settings.h"
 #include "../hm/hmSystem.h"
 
 template<class HMSYSTEM>

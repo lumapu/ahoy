@@ -13,7 +13,7 @@
 #define WDT_TIMEOUT_SECONDS 8   // Watchdog Timeout 8s
 #endif
 
-#include "config/settings.h"
+#include "config/Settings.h"
 #include "defines.h"
 #include "appInterface.h"
 #include "hm/hmSystem.h"

@@ -94,22 +94,21 @@ class RestApi {
             JsonObject root = response->getRoot();
 
             String path = request->url().substring(5);
-            if(path == "html/system")         getHtmlSystem(request, root);
-            else if(path == "html/logout")    getHtmlLogout(request, root);
-            else if(path == "html/reboot")    getHtmlReboot(request, root);
-            else if(path == "system")         getSysInfo(request, root);
+            if(path == "system")              getSysInfo(request, root);
             else if(path == "generic")        getGeneric(request, root);
-            else if(path == "reboot")         getReboot(request, root);
             else if(path == "inverter/list")  getInverterList(root);
             else if(path == "index")          getIndex(request, root);
             else if(path == "setup/networks") getNetworks(root);
             else if(path == "setup/getip")    getIp(root);
+            else if(path == "live")           getLive(request,root);
             #if defined(ENABLE_HISTORY)
             else if (path == "powerHistory")  getPowerHistory(request, root, HistoryStorageType::POWER);
             else if (path == "powerHistoryDay")  getPowerHistory(request, root, HistoryStorageType::POWER_DAY);
             #endif /*ENABLE_HISTORY*/
             else {
-                if(path.substring(0, 15) == "inverter/alarm/")
+                if(path.substring(0, 12) == "inverter/id/")
+                    getInverter(root, request->url().substring(17).toInt());
+                else if(path.substring(0, 15) == "inverter/alarm/")
                     getIvAlarms(root, request->url().substring(20).toInt());
                 else if(path.substring(0, 14) == "inverter/info/")
                     getIvInfo(root, request->url().substring(19).toInt());
@@ -421,36 +420,6 @@ class RestApi {
             obj[F("schMax")] = max;*/
         }
 
-        void getHtmlSystem(AsyncWebServerRequest *request, JsonObject obj) {
-            getSysInfo(request, obj.createNestedObject(F("system")));
-            getGeneric(request, obj.createNestedObject(F("generic")));
-        }
-
-        void getHtmlLogout(AsyncWebServerRequest *request, JsonObject obj) {
-            getGeneric(request, obj.createNestedObject(F("generic")));
-            obj[F("refresh")] = 3;
-            obj[F("refresh_url")] = "/";
-            obj[F("html")] = F("successfully logged out");
-        }
-
-        void getHtmlReboot(AsyncWebServerRequest *request, JsonObject obj) {
-            getGeneric(request, obj.createNestedObject(F("generic")));
-            #if defined(ETHERNET)
-            obj[F("refresh")] = (mConfig->eth.enabled) ? 5 : 20;
-            #else
-            obj[F("refresh")] = 20;
-            #endif
-            obj[F("refresh_url")] = "/";
-            obj[F("html")] = F("rebooting ...");
-        }
-
-        void getReboot(AsyncWebServerRequest *request, JsonObject obj) {
-            getGeneric(request, obj.createNestedObject(F("generic")));
-            obj[F("refresh")] = 10;
-            obj[F("refresh_url")] = "/";
-            obj[F("html")] = F("reboot. Autoreload after 10 seconds");
-        }
-
         void getIvPowerLimitAck(JsonObject obj, uint8_t id) {
             Inverter<> *iv = mSys->getInverterByPos(id);
             if(NULL == iv) {
@@ -492,6 +461,55 @@ class RestApi {
                     obj2[F("ch_yield_cor")][j] = (double)iv->config->yieldCor[j];
                     obj2[F("ch_name")][j]      = iv->config->chName[j];
                     obj2[F("ch_max_pwr")][j]   = iv->config->chMaxPwr[j];
+                }
+            }
+        }
+
+
+        void getInverter(JsonObject obj, uint8_t id) {
+            Inverter<> *iv = mSys->getInverterByPos(id);
+            if(NULL == iv) {
+                obj[F("error")] = F(INV_NOT_FOUND);
+                return;
+            }
+
+            record_t<> *rec = iv->getRecordStruct(RealTimeRunData_Debug);
+            obj[F("id")]               = id;
+            obj[F("power_limit_read")] = ah::round1(iv->getChannelFieldValue(CH0, FLD_ACT_ACTIVE_PWR_LIMIT, iv->getRecordStruct(SystemConfigPara)));
+            obj[F("power_limit_ack")]  = iv->powerLimitAck;
+            obj[F("ts_last_success")]  = rec->ts;
+            obj[F("status")]           = (uint8_t)iv->getStatus();
+            obj[F("alarm_cnt")]        = iv->alarmCnt;
+            obj[F("rssi")]             = iv->rssi;
+            obj[F("ts_max_ac_pwr")]    = iv->tsMaxAcPower;
+            obj[F("ts_max_temp")]      = iv->tsMaxTemperature;
+
+            JsonArray ch = obj.createNestedArray("ch");
+
+            // AC
+            uint8_t pos;
+            obj[F("ch_name")][0] = "AC";
+            JsonArray ch0 = ch.createNestedArray();
+            if(IV_HMT == iv->ivGen) {
+                for (uint8_t fld = 0; fld < sizeof(acListHmt); fld++) {
+                    pos = (iv->getPosByChFld(CH0, acListHmt[fld], rec));
+                    ch0[fld] = (0xff != pos) ? ah::round3(iv->getValue(pos, rec)) : 0.0;
+                }
+            } else  {
+                for (uint8_t fld = 0; fld < sizeof(acList); fld++) {
+                    pos = (iv->getPosByChFld(CH0, acList[fld], rec));
+                    ch0[fld] = (0xff != pos) ? ah::round3(iv->getValue(pos, rec)) : 0.0;
+                }
+            }
+
+            // DC
+            for(uint8_t j = 0; j < iv->channels; j ++) {
+                obj[F("ch_name")][j+1] = iv->config->chName[j];
+                obj[F("ch_max_pwr")][j+1] = iv->config->chMaxPwr[j];
+                JsonArray cur = ch.createNestedArray();
+                for (uint8_t fld = 0; fld < sizeof(dcList); fld++) {
+                    pos = (iv->getPosByChFld((j+1), dcList[fld], rec));
+                    cur[fld] = (0xff != pos) ? ah::round3(iv->getValue(pos, rec)) : 0.0;
                 }
             }
         }
@@ -766,6 +784,30 @@ class RestApi {
 
         void getIp(JsonObject obj) {
             obj[F("ip")] = mApp->getIp();
+        }
+
+        void getLive(AsyncWebServerRequest *request, JsonObject obj) {
+            getGeneric(request, obj.createNestedObject(F("generic")));
+            obj[F("refresh")] = mConfig->dtu.sendInterval;
+            obj[F("max_total_pwr")] = ah::round3(mApp->getTotalMaxPower());
+
+            for (uint8_t fld = 0; fld < sizeof(acList); fld++) {
+                obj[F("ch0_fld_units")][fld] = String(units[fieldUnits[acList[fld]]]);
+                obj[F("ch0_fld_names")][fld] = String(fields[acList[fld]]);
+            }
+            for (uint8_t fld = 0; fld < sizeof(dcList); fld++) {
+                obj[F("fld_units")][fld] = String(units[fieldUnits[dcList[fld]]]);
+                obj[F("fld_names")][fld] = String(fields[dcList[fld]]);
+            }
+
+            Inverter<> *iv;
+            for(uint8_t i = 0; i < MAX_NUM_INVERTERS; i ++) {
+                iv = mSys->getInverterByPos(i);
+                bool parse = false;
+                if(NULL != iv)
+                    parse = iv->config->enabled;
+                obj[F("iv")][i] = parse;
+            }
         }
 
         void getDashboard(JsonObject obj) {

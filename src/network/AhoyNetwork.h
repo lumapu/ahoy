@@ -7,7 +7,7 @@
 #define __AHOY_NETWORK_H__
 
 #include "AhoyNetworkHelper.h"
-#include "../config/settings.h"
+#include "../config/Settings.h"
 #include "../utils/helper.h"
 #include "AhoyWifiAp.h"
 #include "AsyncJson.h"

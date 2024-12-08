@@ -9,7 +9,7 @@
 #endif
 #include <WiFiUdp.h>
 #include "../config/config.h"
-#include "../config/settings.h"
+#include "../config/Settings.h"
 
 #ifdef ENABLE_SYSLOG
 

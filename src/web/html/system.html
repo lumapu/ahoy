@@ -111,8 +111,8 @@
                 if(obj.enabled) {
                     lines = [
                         sysRow("{#CONNECTED}", badge(obj.connected, ((obj.connected) ? "{#TRUE}" : "{#FALSE}"))),
-                        sysRow("#TX", obj.tx_cnt),
-                        sysRow("#RX", obj.rx_cnt)
+                        sysRow("#TX", String(obj.tx_cnt)),
+                        sysRow("#RX", String(obj.rx_cnt))
                     ]
 
                 } else
