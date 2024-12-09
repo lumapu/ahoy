@@ -219,27 +219,19 @@
             function parse(obj) {
                 if(null != obj) {
                     pageSettings(obj.generic, "System")
-                    if(null != obj.refresh) {
-                        var meta = document.createElement('meta');
-                        meta.httpEquiv = "refresh"
-                        meta.content = obj.refresh + "; URL=" + obj.refresh_url;
-                        document.getElementsByTagName('head')[0].appendChild(meta);
-                    } else if(null != obj.system) {
-                        document.getElementById("content").replaceChildren(
-                            parseRadio(obj.system),
-                            parseNetwork(obj.system.network, obj.system.generic),
-                            parseMqtt(obj.system.mqtt),
-                            parseMemory(obj.system.memory),
-                            parseSysInfo(obj.system)
-                        )
+                    document.getElementById("content").replaceChildren(
+                        parseRadio(obj),
+                        parseNetwork(obj.network, obj.generic),
+                        parseMqtt(obj.mqtt),
+                        parseMemory(obj.memory),
+                        parseSysInfo(obj)
+                    )
 
-                        getAjax('/api/index', parseIndex)
-                    }
-                    //document.getElementById("html").innerHTML = obj.html;
+                    getAjax('/api/index', parseIndex)
                 }
             }
 
-            getAjax("/api/html" + window.location.pathname, parse);
+            getAjax("/api/system", parse);
         </script>
     </body>
 </html>
