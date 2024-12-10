@@ -34,11 +34,11 @@ def merge_bins():
     elif env['PIOENV'][:7] == "esp8285":
         app0_offset = 0
 
-    littlefs_offset = 0x290000
-    if flash_size == 0x330000:
-        littlefs_offset = 0x670000
-    elif flash_size == 0x640000:
-        littlefs_offset = 0xc90000
+    littlefs_offset = 0x3d0000 #4MB
+    if flash_size == 0x3e0000: #8MB
+        littlefs_offset = 0x7d0000
+    elif flash_size == 0x7e0000: # 16MB
+        littlefs_offset = 0xfd0000
 
     # save current wd
     start = os.getcwd()
