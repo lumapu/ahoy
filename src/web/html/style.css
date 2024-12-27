@@ -696,24 +696,15 @@ div.chartdivContainer span {
     border-radius: 0.5rem;
 }
 
-.iv-h-dis, .ch-h-dis {
-    background-color: var(--iv-dis-title);
-    color: var(--fg2);
-}
-
-.iv-bg-dis, .ch-bg-dis {
-    background-color: var(--iv-dis);
-    color: var(--fg2);
-}
-
-.ch-h {
-    color: #7e9cbf;
-}
-
 .ch-bg {
     background-color: var(--ch-head-title);
     color: var(--fg2);
     border-radius: 0.5rem;
+}
+
+.iv-dis {
+    background-color: var(--iv-dis) !important ;
+    color: var(--fg2) !important ;
 }
 
 .ts-h {
@@ -733,6 +724,7 @@ div.chartdivContainer span {
 
 .hr-dis {
     border-top: 1px solid var(--fg2);
+    margin: 1rem 0 1rem;
 }
 
 .settings {

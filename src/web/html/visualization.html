@@ -68,8 +68,6 @@
                     return
 
                 let iv = ivList[o.id]
-                let dis = (o.status) ? "" : "-dis"
-
                 document.getElementById("iv" + o.id).replaceChildren(
                     header(iv, o),
                     body(o),
@@ -89,8 +87,9 @@
                 }
 
                 last[iv.id] = o.ts_last_success
+                let dis = (0 == o.status) ? " iv-dis" : ""
 
-                return ml("div", {class: "p-2 iv-h mb-1 row", style: "justify-content: space-between; margin-left: 0.5rem; margin-right: 0.5rem;"}, [
+                return ml("div", {class: "p-2 mb-1 row iv-h" + dis, style: "justify-content: space-between; margin-left: 0.5rem; margin-right: 0.5rem;"}, [
                     ml("div", {class: "a-c"}, iv.name),
                     ml("div", {class: "row col-sm-0"}, [
                         ml("div", {class: "a-c col-md-0"}, mlNs("svg", {viewBox: "0 0 16 16", width: 24, height: 24, style: "fill: #fff;"}, getSvgPathes(iconClock))),
@@ -101,26 +100,29 @@
                         ml("div", {class: "a-c"}, String(o.ch[0][12]) + t.innerText)
                     ]),
                     ml("div", {class: "flex"}, [
-                        ml("div", {class: "row iv-btn", onclick: () => {limitModal(iv, o)}}, [
+                        ml("div", {class: "row iv-btn" + dis, onclick: () => {limitModal(iv, o)}}, [
                             ml("div", {class: "a-c"}, mlNs("svg", {viewBox: "0 0 16 16", width: 24, height: 24, style: "fill: #fff;"}, getSvgPathes(iconLimit))),
                             ml("div", {class: "a-c"}, pwrLimit)
                         ]),
-                        ml("div", {class: "iv-btn", onclick: () => {getAjax("/api/inverter/alarm/" + o.id, parseIvAlarm)}}, mlNs("svg", {viewBox: "0 0 16 16", width: 24, height: 24, style: "fill: #fff;"}, getSvgPathes(iconBell))),
-                        ml("div", {class: "iv-btn", onclick: () => {getAjax("/api/inverter/info/" + o.id, parseIvInfo)}}, mlNs("svg", {viewBox: "0 0 16 16", width: 24, height: 24, style: "fill: #fff;"}, getSvgPathes(iconStat)))
+                        ml("div", {class: "iv-btn" + dis, onclick: () => {getAjax("/api/inverter/alarm/" + o.id, parseIvAlarm)}}, mlNs("svg", {viewBox: "0 0 16 16", width: 24, height: 24, style: "fill: #fff;"}, getSvgPathes(iconBell))),
+                        ml("div", {class: "iv-btn" + dis, onclick: () => {getAjax("/api/inverter/info/" + o.id, parseIvInfo)}}, mlNs("svg", {viewBox: "0 0 16 16", width: 24, height: 24, style: "fill: #fff;"}, getSvgPathes(iconStat)))
                     ])
                 ])
             }
 
             function body(o) {
+                let dis = (0 == o.status) ? " iv-dis" : ""
+                let hr = (0 == o.status) ? "hr-dis" : "hr"
                 let maxAcPwrDate = toIsoDateStr(new Date(o.ts_max_ac_pwr * 1000))
-                return ml("div", {class: "iv-bg p-2", style: "margin-left: 0.5rem; margin-right: 0.5rem;"}, [
+
+                return ml("div", {class: "p-2 iv-bg" + dis, style: "margin-left: 0.5rem; margin-right: 0.5rem;"}, [
                     ml("div", {class: "row"}, [
                         numBig(o.ch[0][2], "W", "{#AC_POWER}", 4),
                         numBig(o.ch[0][7], "Wh", "{#YIELD_DAY}", 3),
                         numBig(o.ch[0][6], "kWh", "{#YIELD_TOTAL}", 4),
                         ml("div", {class: "col-1", onclick: () => {collapse(o.id, true)}}, mlNs("svg", {viewBox: "0 0 16 16", width: 24, height: 24, style: "fill: #fff;"}, getSvgPathes(iconExpand)))
                     ]),
-                    ml("div", {class: "row hr collapsible" + o.id}),
+                    ml("div", {class: hr + " row collapsible" + o.id}),
                     ml("div", {class: "row mt-1 collapsible" + o.id}, [
                         number(o.ch[0][11], "W", "{#MAX_AC_POWER}", true, "tooltip", {data: maxAcPwrDate}),
                         number(o.ch[0][8], "W", "{#DC_POWER}"),
@@ -135,14 +137,15 @@
             }
 
             function channels(o) {
-                ch = []
+                let dis = (0 == o.status) ? " iv-dis" : ""
+                let ch = []
                 for(let i = 0; i < o.ch.length; i++) {
                     var name = String(ivList[o.id].ch_name[i]);
                     if(name.length == 0)
                         name = "CHANNEL " + (i+1);
                     if(ivList[o.id].ch_max_pwr[i] > 0)
                         ch.push(ml("div", {class: "col-3 col-md-6 mt-2"}, [
-                            ml("div", {class: "p-2 ch-bg"}, [
+                            ml("div", {class: "p-2 ch-bg" + dis}, [
                                 ml("div", {class: "row ah-c ch-h mb-2"}, ml("div", {class: "col"}, name)),
                                 ml("div", {class: "row"}, [
                                     number(o.ch[i+1][2], "W", "{#DC_POWER}", false),
