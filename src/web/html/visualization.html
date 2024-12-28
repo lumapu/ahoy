@@ -48,7 +48,7 @@
                     ivCollapse.push(true)
                     last.push(0)
                     while(total.length <= iv.id) {
-                        total.push(Array(6))
+                        total.push(Array(7))
                     }
                 }
                 initWebSocket()
@@ -58,12 +58,15 @@
             function tick() {
                 for(let i = 0; i < last.length; i++) {
                     let diff = Math.floor(Date.now() / 1000) - last[i]
+                    if(diff < 0)
+                        diff = 0
+
                     if(diff < 180)
-                        diff += "s ago"
+                        diff += "s {#AGO}"
                     else if(diff < 1800)
-                        Math.floor(diff/60) += "min ago"
+                        Math.floor(diff/60) += "{#MIN_AGO}"
                     else
-                        diff = "long time ago"
+                        diff = "{#LONG_TIME_AGO}"
                     document.getElementById("last" + i).innerText = diff
                 }
             }
@@ -128,6 +131,7 @@
                 total[o.id][3] = o.ch[0][11]
                 total[o.id][4] = o.ch[0][8]
                 total[o.id][5] = o.ch[0][10]
+                total[o.id][6] = (0 == o.status) ? 0 : 1
 
                 return ml("div", {class: "p-2 iv-bg" + dis, style: "margin-left: 0.5rem; margin-right: 0.5rem;"}, [
                     ml("div", {class: "row"}, [
@@ -197,7 +201,8 @@
                     ml("div", {class: "row mt-1"}, [
                         number(getTotal(3), "W", "{#MAX_AC_POWER}"),
                         number(getTotal(4), "W", "{#DC_POWER}"),
-                        number(getTotal(5), "", "{#REACTIVE_POWER}")
+                        number(getTotal(5), "", "{#REACTIVE_POWER}"),
+                        number(getTotal(6), "", "{#ACTIVE_INVERTERS}")
                     ])
                 ])
                 )
@@ -326,8 +331,8 @@
                 var type = getGridType(g.info.grp_codes, id.substring(0, 4))
                 var content = []
                 content.push(ml("div", {class: "row"},
-                    ml("div", {class: "col head p-2 mt-3"},
-                        ml("div", {class: "col a-c"}, type + " (Code " + id + ")")
+                    ml("div", {class: "col p-2 mt-3"},
+                        ml("div", {class: "h2"}, type + " (Code " + id + ")")
                     )
                 ))
                 content.push(ml("div", {class: "row my-2"}, [
@@ -379,7 +384,7 @@
                     if(0 != o.grid.length)
                         content.push(ml("div", {class: "row"}, ml("div", {class: "col my-2"}, ml("pre", {}, o.grid))))
 
-                    modal("{#PROFILE_MODAL}: " + iv.name, ml("div", {}, ml("div", {class: "col mb-2"}, [...content])))
+                    modal("{#PROFILE_MODAL}: " + o.name, ml("div", {}, ml("div", {class: "col mb-2"}, [...content])))
                 })
             }
 

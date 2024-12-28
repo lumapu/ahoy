@@ -408,7 +408,8 @@
                         /*IF_ESP32*/
                         ml("div", {id: "setcmt"}, [
                             divRow("{#INV_FREQUENCY}", select("freq", obj.freq, cmtFreq)),
-                            divRow("{#INV_POWER_LEVEL}", select("cmtPa", obj.pa, cmtPa))
+                            divRow("{#INV_POWER_LEVEL}", select("cmtPa", obj.pa, cmtPa)),
+                            divRow("{#INV_SEARCH}", ml("input", {type: "button", value: "{#BTN_SEARCH}", class: "btn", onclick: function() { cmtSearch(); }}, null))
                         ]),
                         /*ENDIF_ESP32*/
                         ml("div", {id: "setnrf"},
@@ -523,6 +524,21 @@
                     sn_int = (sn_int & ~(0xFFFFn << 32n)) | (first4Hex << 32n);
 
                     return sn_int.toString(16)
+                }
+
+                function cmtSearch() {
+                    var o = {}
+                    o.cmd = "cmt_search"
+                    o.token = "*"
+                    o.id = obj.id
+                    o.to_ch = document.getElementById("freq").value;
+
+                    getAjax("/api/ctrl", (ob) => {
+                        if(ob.success == true)
+                            modalStatus("{#SUCCESSFUL_EXECUTED}")
+                        else
+                            modalStatus("{#FAILED}: " + ob.error, "error")
+                    }, "POST", JSON.stringify(o));
                 }
             }
 
