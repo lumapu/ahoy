@@ -11,9 +11,6 @@
 #include "SettingBase.h"
 
 class SettingCmt : public SettingBase {
-    private: /*types*/
-        constexpr static uint8_t PinDisabled = 255;
-
     public:
         SettingCmt();
         virtual ~SettingCmt() = default;

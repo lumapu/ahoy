@@ -11,9 +11,6 @@
 #include "SettingBase.h"
 
 class SettingEthernet : public SettingBase {
-    private: /*types*/
-        constexpr static uint8_t PinDisabled = 255;
-
     public:
         SettingEthernet();
         virtual ~SettingEthernet() = default;

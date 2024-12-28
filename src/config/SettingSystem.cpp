@@ -11,7 +11,7 @@ SettingSystem::SettingSystem()
     , darkMode {false}
     , schedReboot {false}
     , region {RegionEurope}
-    , timezone {1}
+    , timezone {Timezone}
 {
     setDefaultDeviceName(this->deviceName, MaxDeviceNameLength);
     memset(this->adminPwd, 0, MaxPasswordLength);

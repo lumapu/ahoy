@@ -10,9 +10,6 @@
 
 #include "SettingBase.h"
 class SettingNrf : public SettingBase {
-    private: /*types*/
-        constexpr static uint8_t PinDisabled = 255;
-
     public:
         SettingNrf();
         virtual ~SettingNrf() = default;

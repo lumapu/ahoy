@@ -7,11 +7,11 @@
 
 SettingCmt::SettingCmt()
     : enabled {false}
-    , pinSclk {PinDisabled}
-    , pinSdio {PinDisabled}
-    , pinCsb {PinDisabled}
-    , pinFcsb {PinDisabled}
-    , pinIrq {PinDisabled}
+    , pinSclk {DEF_CMT_SCLK}
+    , pinSdio {DEF_CMT_SDIO}
+    , pinCsb {DEF_CMT_CSB}
+    , pinFcsb {DEF_CMT_FCSB}
+    , pinIrq {DEF_CMT_IRQ}
 {}
 
 const char* SettingCmt::getKey() {

@@ -7,12 +7,12 @@
 
 SettingNrf::SettingNrf()
     : enabled {false}
-    , pinCs {PinDisabled}
-    , pinCe {PinDisabled}
-    , pinSclk {PinDisabled}
-    , pinMiso {PinDisabled}
-    , pinMosi {PinDisabled}
-    , pinIrq {PinDisabled}
+    , pinCs {DEF_NRF_CS_PIN}
+    , pinCe {DEF_NRF_CE_PIN}
+    , pinSclk {DEF_NRF_SCLK_PIN}
+    , pinMiso {DEF_NRF_MISO_PIN}
+    , pinMosi {DEF_NRF_MOSI_PIN}
+    , pinIrq {DEF_NRF_IRQ_PIN}
 {}
 
 const char* SettingNrf::getKey() {

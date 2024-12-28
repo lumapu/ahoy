@@ -7,12 +7,12 @@
 
 SettingEthernet::SettingEthernet()
     : enabled {false}
-    , pinCs {PinDisabled}
-    , pinSclk {PinDisabled}
-    , pinMiso {PinDisabled}
-    , pinMosi {PinDisabled}
-    , pinIrq {PinDisabled}
-    , pinRst {PinDisabled}
+    , pinCs {DEF_ETH_CS_PIN}
+    , pinSclk {DEF_ETH_SCK_PIN}
+    , pinMiso {DEF_ETH_MISO_PIN}
+    , pinMosi {DEF_ETH_MOSI_PIN}
+    , pinIrq {DEF_ETH_IRQ_PIN}
+    , pinRst {DEF_ETH_RST_PIN}
 {}
 
 const char* SettingEthernet::getKey() {

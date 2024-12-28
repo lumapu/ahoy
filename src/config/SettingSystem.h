@@ -15,6 +15,7 @@ class SettingSystem : public SettingBase {
         constexpr static uint8_t MaxPasswordLength = 65;
         constexpr static uint8_t MaxDeviceNameLength = 65;
         constexpr static uint8_t RegionEurope = 0;
+        constexpr static uint8_t Timezone = 13;
 
         constexpr static uint16_t DefaultProtectionIndex =   0x0001;
         constexpr static uint16_t DefaultProtectionLive =    0x0000;
