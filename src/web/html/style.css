@@ -660,11 +660,13 @@ div.chartdivContainer span {
 .total-h {
     background-color: var(--total-head-title);
     color: var(--fg2);
+    border-radius: 0.5rem;
 }
 
 .total-bg {
     background-color: var(--total-bg);
     color: var(--fg2);
+    border-radius: 0.5rem;
 }
 
 .iv-h {
@@ -718,11 +720,6 @@ div.chartdivContainer span {
 }
 
 .hr {
-    border-top: 1px solid var(--iv-head-title);
-    margin: 1rem 0 1rem;
-}
-
-.hr-dis {
     border-top: 1px solid var(--fg2);
     margin: 1rem 0 1rem;
 }

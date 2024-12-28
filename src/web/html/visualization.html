@@ -38,6 +38,8 @@
             }
 
             function inverterList(o) {
+                content.append(ml("div", {class: "mb-4", id: "total"}))
+
                 ivList = o.inverter
                 for(iv of o.inverter) {
                     content.append(
@@ -45,6 +47,9 @@
                     )
                     ivCollapse.push(true)
                     last.push(0)
+                    while(total.length <= iv.id) {
+                        total.push(Array(6))
+                    }
                 }
                 initWebSocket()
                 window.setInterval("tick()", 1000)
@@ -74,6 +79,9 @@
                     channels(o)
                 )
                 collapse(o.id)
+
+                if(ivList.length > 1)
+                    totals()
             }
 
             function header(iv, o) {
@@ -112,8 +120,14 @@
 
             function body(o) {
                 let dis = (0 == o.status) ? " iv-dis" : ""
-                let hr = (0 == o.status) ? "hr-dis" : "hr"
                 let maxAcPwrDate = toIsoDateStr(new Date(o.ts_max_ac_pwr * 1000))
+
+                total[o.id][0] = o.ch[0][2]
+                total[o.id][1] = o.ch[0][7]
+                total[o.id][2] = o.ch[0][6]
+                total[o.id][3] = o.ch[0][11]
+                total[o.id][4] = o.ch[0][8]
+                total[o.id][5] = o.ch[0][10]
 
                 return ml("div", {class: "p-2 iv-bg" + dis, style: "margin-left: 0.5rem; margin-right: 0.5rem;"}, [
                     ml("div", {class: "row"}, [
@@ -122,7 +136,7 @@
                         numBig(o.ch[0][6], "kWh", "{#YIELD_TOTAL}", 4),
                         ml("div", {class: "col-1", onclick: () => {collapse(o.id, true)}}, mlNs("svg", {viewBox: "0 0 16 16", width: 24, height: 24, style: "fill: #fff;"}, getSvgPathes(iconExpand)))
                     ]),
-                    ml("div", {class: hr + " row collapsible" + o.id}),
+                    ml("div", {class: "hr row collapsible" + o.id}),
                     ml("div", {class: "row mt-1 collapsible" + o.id}, [
                         number(o.ch[0][11], "W", "{#MAX_AC_POWER}", true, "tooltip", {data: maxAcPwrDate}),
                         number(o.ch[0][8], "W", "{#DC_POWER}"),
@@ -160,6 +174,33 @@
                         ]))
                 }
                 return ml("div", {class: "row"}, ch)
+            }
+
+            function totals() {
+                function getTotal(id) {
+                    let val = 0
+                    for(iv of total) {
+                        val += iv[id]
+                    }
+                    return val
+                }
+
+                document.getElementById("total").replaceChildren(
+                    ml("div", {class: "p-2 mb-1 row total-h", style: "margin-left: 0.5rem; margin-right: 0.5rem;"}, ml("div", {class: "a-c"}, "{#TOTAL}")),
+                    ml("div", {class: "p-2 total-bg", style: "margin-left: 0.5rem; margin-right: 0.5rem;"}, [
+                    ml("div", {class: "row"}, [
+                        numBig(getTotal(0), "W", "{#AC_POWER}", 4),
+                        numBig(getTotal(1), "Wh", "{#YIELD_DAY}", 4),
+                        numBig(getTotal(2), "kWh", "{#YIELD_TOTAL}", 4)
+                    ]),
+                    ml("div", {class: "hr row"}),
+                    ml("div", {class: "row mt-1"}, [
+                        number(getTotal(3), "W", "{#MAX_AC_POWER}"),
+                        number(getTotal(4), "W", "{#DC_POWER}"),
+                        number(getTotal(5), "", "{#REACTIVE_POWER}")
+                    ])
+                ])
+                )
             }
 
             function numBig(val, unit, des, c) {
