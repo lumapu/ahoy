@@ -492,9 +492,8 @@
                     }
 
                     if(undefined !== id)
-                        settings.dtu.iv.splice(id, 1)
+                        settings.dtu.iv.splice(id, 1, iv)
 
-                    settings.dtu.iv.push(iv)
                     document.getElementById("iv").replaceChildren(getInverters())
                     changes.push({path: "dtu"})
                     setHide("save", (changes.length == 0))
@@ -993,6 +992,7 @@
                         modalStatus("{#SAVE_FAILED}: " + o.error, "error")
                 }, "POST", JSON.stringify({
                     cmd: "set_config",
+                    token: "*",
                     sys: {
                         name: get("sys_name"),
                         pwd: get("sys_pwd"),
