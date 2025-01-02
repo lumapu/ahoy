@@ -430,6 +430,7 @@ class RestApi {
         }
 
         void getInverterList(JsonObject obj) {
+            obj[F("ts_ref")] = mApp->getTimestamp();
             JsonArray invArr = obj.createNestedArray(F("inverter"));
 
             Inverter<> *iv;

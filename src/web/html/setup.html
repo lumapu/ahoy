@@ -772,9 +772,6 @@
                     document.getElementById("settings_sel").append(
                         select(null, "dtu", subSelOpt, {id: "mobilesel", onchange: () => {subMenu()}})
                     )
-                    document.getElementById("del_pwd").addEventListener('click', function(e) {
-                        settings.sys.pwd = (e.value) ? "del" : ""
-                    })
 
                     let form = document.getElementById("form_import")
                     form.onsubmit = event => {
@@ -984,13 +981,7 @@
             }
 
             function saveConfig() {
-                getAjax("/api/setup", (o) => {
-                    if(o.success == true) {
-                        modalStatus("{#SUCCESSFUL_SAVED}")
-                        build()
-                    } else
-                        modalStatus("{#SAVE_FAILED}: " + o.error, "error")
-                }, "POST", JSON.stringify({
+                json = {
                     cmd: "set_config",
                     token: "*",
                     sys: {
@@ -1112,7 +1103,18 @@
                         cst_link: get("cst_lnk"),
                         cst_link_txt: get("cst_lnk_txt")
                     }
-                }))
+                }
+
+                if(get("del_pwd"))
+                    json.sys.pwd = "del"
+
+                getAjax("/api/setup", (o) => {
+                    if(o.success == true) {
+                        modalStatus("{#SUCCESSFUL_SAVED}")
+                        build()
+                    } else
+                        modalStatus("{#SAVE_FAILED}: " + o.error, "error")
+                }, "POST", JSON.stringify(json))
             }
         </script>
     </body>
