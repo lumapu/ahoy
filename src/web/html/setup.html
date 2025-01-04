@@ -493,6 +493,8 @@
 
                     if(undefined !== id)
                         settings.dtu.iv.splice(id, 1, iv)
+                    else
+                        settings.dtu.iv.push(iv)
 
                     document.getElementById("iv").replaceChildren(getInverters())
                     changes.push({path: "dtu"})
