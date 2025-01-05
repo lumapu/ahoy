@@ -16,7 +16,7 @@ SettingPowermeter::SettingPowermeter()
 {}
 
 const char* SettingPowermeter::getKey() {
-    constexpr static const char* const key = "?";
+    constexpr static const char* const key = "pm";
     return key;
 }
 

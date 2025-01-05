@@ -14,7 +14,7 @@ SettingZeroExport::SettingZeroExport()
 {}
 
 const char* SettingZeroExport::getKey() {
-    constexpr static const char* const key = "?";
+    constexpr static const char* const key = "ze";
     return key;
 }
 

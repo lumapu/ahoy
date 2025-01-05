@@ -237,9 +237,15 @@ class RestApi {
             if((len + index) != total)
                 return; // not last frame - nothing to do
 
+            #if defined(PLUGIN_ZEROEXPORT)
+            uint32_t maxHeap = ESP.getMaxAllocHeap() - 1024;
+            DynamicJsonDocument json(maxHeap / 2);
+            AsyncJsonResponse* response = new AsyncJsonResponse(false, maxHeap / 2);
+            #else
             DynamicJsonDocument json(8000);
-
             AsyncJsonResponse* response = new AsyncJsonResponse(false, 8000);
+            #endif
+
             JsonObject root = response->getRoot();
             DeserializationError err = deserializeJson(json, reinterpret_cast<const char*>(mTmpBuf), mTmpSize);
             if(!json.is<JsonObject>())

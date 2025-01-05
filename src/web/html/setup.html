@@ -746,6 +746,30 @@
                                     ["{#CUSTOM_LINK}", ml("input", {id: "cst_lnk", type: "text", value: o.web.cst_lnk})],
                                     ["{#CUSTOM_LINK_TEXT}", ml("input", {id: "cst_lnk_txt", type: "text", value: o.web.cst_lnk_txt})]
                                 ]),
+                                /*IF_PLUGIN_ZEROEXPORT*/
+                                grp("{#ZE}", "ze", [
+                                    ["{#ZE_ENABLED}", checkbox("ze_enabled", "", o.ze.enabled), ...cbClass],
+                                    ["{#ZE_LOG_OVER_WEBSERIAL}", checkbox("ze_log_over_webserial", "", o.ze.log_over_webserial), ...cbClass],
+                                    ["{#ZE_LOG_OVER_MQTT}", checkbox("ze_log_over_mqtt", "", o.ze.log_over_mqtt), ...cbClass],
+                                    ["{#ZE_DEBUG}", checkbox("ze_debug", "", o.ze.debug), ...cbClass]
+                                ]),
+                                /*ENDIF_PLUGIN_ZEROEXPORT*/
+                                /*IF_PLUGIN_POWERMETER*/
+                                grp("{#PM}", "pm", [
+                                    ["{#PM_ENABLED}", checkbox("pm_enabled", "", o.pm.enabled), ...cbClass],
+                                    ["{#PM_LOG_OVER_WEBSERIAL}", checkbox("pm_log_over_webserial", "", o.pm.log_over_webserial), ...cbClass],
+                                    ["{#PM_LOG_OVER_MQTT}", checkbox("pm_log_over_mqtt", "", o.pm.log_over_mqtt), ...cbClass],
+                                    ["{#PM_DEBUG}", checkbox("pm_debug", "", o.pm.debug), ...cbClass]
+                                ]),
+                                /*ENDIF_PLUGIN_POWERMETER*/
+                                /*IF_PLUGIN_CONSUMER*/
+                                grp("{#CON}", "con", [
+                                    ["{#CON_ENABLED}", checkbox("con_enabled", "", o.con.enabled), ...cbClass],
+                                    ["{#CON_LOG_OVER_WEBSERIAL}", checkbox("con_log_over_webserial", "", o.con.log_over_webserial), ...cbClass],
+                                    ["{#CON_LOG_OVER_MQTT}", checkbox("con_log_over_mqtt", "", o.con.log_over_mqtt), ...cbClass],
+                                    ["{#CON_DEBUG}", checkbox("con_debug", "", o.con.debug), ...cbClass]
+                                ]),
+                                /*ENDIF_PLUGIN_CONSUMER*/
                                 grp("{#FACTORY_RESET}", "reset", [
                                     ["{#ERASE_ALL_SETTINGS}", ml("input", {type: "button", onclick: factory, value: decode("{#BTN_FACTORY}")})]
                                 ]),
@@ -1108,6 +1132,30 @@
                         cst_link: get("cst_lnk"),
                         cst_link_txt: get("cst_lnk_txt")
                     }
+                    /*IF_PLUGIN_ZEROEXPORT*/
+                    ,ze: {
+                        enabled: get("ze_enabled"),
+                        log_over_webserial: get("ze_log_over_webserial"),
+                        log_over_mqtt: get("ze_log_over_mqtt"),
+                        debug: get("ze_debug")
+                    }
+                    /*ENDIF_PLUGIN_ZEROEXPORT*/
+                    /*IF_PLUGIN_POWERMETER*/
+                    ,pm: {
+                        enabled: get("pm_enabled"),
+                        log_over_webserial: get("pm_log_over_webserial"),
+                        log_over_mqtt: get("pm_log_over_mqtt"),
+                        debug: get("pm_debug")
+                    }
+                    /*ENDIF_PLUGIN_POWERMETER*/
+                    /*IF_PLUGIN_CONSUMER*/
+                    ,con: {
+                        enabled: get("con_enabled"),
+                        log_over_webserial: get("con_log_over_webserial"),
+                        log_over_mqtt: get("con_log_over_mqtt"),
+                        debug: get("con_debug")
+                    }
+                    /*ENDIF_PLUGIN_CONSUMER*/
                 }
 
                 if(get("del_pwd"))

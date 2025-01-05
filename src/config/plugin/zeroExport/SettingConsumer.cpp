@@ -16,7 +16,7 @@ SettingConsumer::SettingConsumer()
 {}
 
 const char* SettingConsumer::getKey() {
-    constexpr static const char* const key = "?";
+    constexpr static const char* const key = "con";
     return key;
 }
 
