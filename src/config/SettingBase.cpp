@@ -1,5 +1,5 @@
 //-----------------------------------------------------------------------------
-// 2024 Ahoy, https://ahoydtu.de
+// Ahoy, https://ahoydtu.de
 // Creative Commons - http://creativecommons.org/licenses/by-nc-sa/4.0/deed
 //-----------------------------------------------------------------------------
 
@@ -18,6 +18,10 @@ void SettingBase::setDefaultDeviceName(char ptr[], const uint8_t maxLen) {
     uint8_t mac[6];
     WiFi.macAddress(mac);
     snprintf(ptr, maxLen, "%s-%02X%02X%02X", DEF_DEVICE_NAME, mac[3], mac[4], mac[5]);
+}
+
+void SettingBase::setHmSystem(HmSystem *sys) {
+    this->sys = sys;
 }
 
 void SettingBase::ip2Arr(uint8_t ip[], const char *ipStr) {
@@ -47,3 +51,5 @@ double SettingBase::round1(double value) {
 double SettingBase::round3(double value) {
     return (int)(value * 1000 + 0.5) / 1000.0;
 }
+
+HmSystem* SettingBase::sys = nullptr;

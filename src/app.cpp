@@ -1,5 +1,5 @@
 //-----------------------------------------------------------------------------
-// 2024 Ahoy, https://ahoydtu.de
+// Ahoy, https://ahoydtu.de
 // Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
 //-----------------------------------------------------------------------------
 
@@ -17,6 +17,8 @@ app::app()
     : ah::Scheduler {}
     , mSunrise {0}
     , mSunset  {0}
+    , mSys(this, &this->mTimestamp, [this](Inverter* iv) {onInverterAdded(iv); })
+    , mSettings(&mSys)
 {
     memset(mVersion, 0, sizeof(char) * 12);
     memset(mVersionModules, 0, sizeof(char) * 12);
@@ -44,11 +46,6 @@ void app::setup() {
 
     esp_task_wdt_reset();
 
-    mNrfRadio.setup(&mConfig->serial.debug, &mConfig->serial.privacyLog, &mConfig->serial.printWholeTrace, &mConfig->nrf);
-    #if defined(ESP32)
-    mCmtRadio.setup(&mConfig->serial.debug, &mConfig->serial.privacyLog, &mConfig->serial.printWholeTrace, &mConfig->cmt, mConfig->sys.region);
-    #endif
-
     #ifdef ETHERNET
         delay(1000);
         mNetwork = static_cast<AhoyNetwork*>(new AhoyEthernet());
@@ -61,19 +58,10 @@ void app::setup() {
     esp_task_wdt_reset();
 
     mCommunication.setup(&mTimestamp, &mConfig->serial.debug, &mConfig->serial.privacyLog, &mConfig->serial.printWholeTrace);
-    mCommunication.addPayloadListener([this] (uint8_t cmd, Inverter<> *iv) { payloadEventListener(cmd, iv); });
+    mCommunication.addPayloadListener([this] (uint8_t cmd, Inverter *iv) { payloadEventListener(cmd, iv); });
     #if defined(ENABLE_MQTT)
-        mCommunication.addPowerLimitAckListener([this] (Inverter<> *iv) { mMqtt.setPowerLimitAck(iv); });
+        mCommunication.addPowerLimitAckListener([this] (Inverter *iv) { mMqtt.setPowerLimitAck(iv); });
     #endif
-    mSys.setup(&mTimestamp, &mConfig->dtu, this);
-    for (uint8_t i = 0; i < MAX_NUM_INVERTERS; i++) {
-        initInverter(i);
-    }
-
-    if(mConfig->nrf.enabled) {
-        if (!mNrfRadio.isChipConnected())
-            DPRINTLN(DBG_WARN, F("WARNING! your NRF24 module can't be reached, check the wiring"));
-    }
 
     esp_task_wdt_reset();
 
@@ -83,7 +71,7 @@ void app::setup() {
     if (mMqttEnabled) {
         mMqtt.setup(this, &mConfig->mqtt, mConfig->sys.deviceName, mVersion, &mSys, &mTimestamp, &mUptime);
         mMqtt.setSubscriptionCb([this](JsonObject obj) { mqttSubRxCb(obj); });
-        mCommunication.addAlarmListener([this](Inverter<> *iv) { mMqtt.alarmEvent(iv); });
+        mCommunication.addAlarmListener([this](Inverter *iv) { mMqtt.alarmEvent(iv); });
     }
     #endif
     setupLed();
@@ -98,13 +86,13 @@ void app::setup() {
     mDbgSyslog.setup(mConfig); // be sure to init after mWeb.setup (webSerial uses also debug callback)
     #endif
     // Plugins
-    mMaxPower.setup(&mTimestamp, mConfig->dtu.sendInterval);
+    mMaxPower.setup(&mSys, &mTimestamp, mConfig->dtu.sendInterval);
     #if defined(PLUGIN_DISPLAY)
     if (DISP_TYPE_T0_NONE != mConfig->display.type)
         #if defined(ESP32)
-        mDisplay.setup(this, &mConfig->display, &mSys, &mNrfRadio, &mCmtRadio, &mTimestamp);
+        mDisplay.setup(this, &mConfig->display, &mSys, &mTimestamp);
         #else
-        mDisplay.setup(this, &mConfig->display, &mSys, &mNrfRadio, NULL, &mTimestamp);
+        mDisplay.setup(this, &mConfig->display, &mSys, &mTimestamp);
         #endif
     #endif
 
@@ -131,11 +119,7 @@ void app::setup() {
 void app::loop(void) {
     esp_task_wdt_reset();
 
-    mNrfRadio.loop();
-
-    #if defined(ESP32)
-    mCmtRadio.loop();
-    #endif
+    mSys.loop();
 
     ah::Scheduler::loop();
     mCommunication.loop();
@@ -263,12 +247,8 @@ void app::tickIVCommunication(void) {
     bool zeroValues = false;
     uint32_t nxtTrig = 0;
 
-    for(uint8_t i = 0; i < MAX_NUM_INVERTERS; i ++) {
-        Inverter<> *iv = mSys.getInverterByPos(i);
-        if(NULL == iv)
-            continue;
-
-        iv->commEnabled = !iv->config->disNightCom; // if sun.disNightCom is false, communication is always on
+    mSys.loopThroughInverters([this, &nxtTrig, &zeroValues, &restartTick](Inverter* iv) {
+        iv->commEnabled = !iv->disableNightCommunication; // if sun.disNightCom is false, communication is always on
         if (!iv->commEnabled) {  // inverter communication only during the day
             if (mTimestamp < (mSunrise + mConfig->sun.offsetSecMorning)) { // current time is before communication start, set next trigger to communication start
                 nxtTrig = mSunrise + mConfig->sun.offsetSecMorning;
@@ -288,7 +268,7 @@ void app::tickIVCommunication(void) {
 
         if ((!iv->commEnabled) && (mConfig->dtu.rstValsCommStop))
             zeroValues = true;
-    }
+    });
 
     if(restartTick) // at least one inverter
         onceAt([this]() { tickIVCommunication(); }, nxtTrig, "ivCom");
@@ -342,16 +322,11 @@ void app::tickMidnight(void) {
     resetTickerByName("midNi");
     onceAt([this]() { tickMidnight(); }, nxtTrig, "midNi");
 
-    Inverter<> *iv;
-    for (uint8_t id = 0; id < mSys.getNumInverters(); id++) {
-        iv = mSys.getInverterByPos(id);
-        if (NULL == iv)
-            continue;  // skip to next inverter
-
+    mSys.loopThroughInverters([this](Inverter* iv) {
         // reset alarms
         if(InverterStatus::OFF == iv->getStatus())
             iv->resetAlarms();
-    }
+    });
 
     if (mConfig->dtu.rstValsAtMidNight) {
         zeroIvValues(!CHECK_AVAIL, !SKIP_YIELD_DAY);
@@ -368,7 +343,7 @@ void app::tickSend(void) {
     bool notAvail = true;
     uint8_t fill = mCommunication.getFillState();
     uint8_t max = mCommunication.getMaxFill();
-    if((max-MAX_NUM_INVERTERS) <= fill) {
+    if((max-mSys.getNumInverters()) <= fill) {
         DPRINT(DBG_WARN, F("send queue almost full, consider to increase interval, "));
         DBGPRINT(String(fill));
         DBGPRINT(F(" of "));
@@ -376,11 +351,10 @@ void app::tickSend(void) {
         DBGPRINTLN(F(" entries used"));
     }
 
-    for (uint8_t i = 0; i < MAX_NUM_INVERTERS; i++) {
-        Inverter<> *iv = mSys.getInverterByPos(i);
+    mSys.loopThroughInverters([this, &notAvail](Inverter* iv) {
         if(!sendIv(iv))
             notAvail = false;
-    }
+    });
 
     if(mAllIvNotAvail != notAvail)
         once([this]() { notAvailChanged(); }, 1, "avail");
@@ -390,20 +364,20 @@ void app::tickSend(void) {
 }
 
 //-----------------------------------------------------------------------------
-bool app::sendIv(Inverter<> *iv) {
+bool app::sendIv(Inverter *iv) {
     if(NULL == iv)
         return true;
 
-    if(!iv->config->enabled)
+    if(!iv->enableCommunication)
         return true;
 
     if(!iv->commEnabled) {
-        DPRINT_IVID(DBG_INFO, iv->id);
+        DPRINT_IVID(DBG_INFO, iv->getIndex());
         DBGPRINTLN(F("no communication to the inverter (night time)"));
         return true;
     }
 
-    if(!iv->radio->isChipConnected())
+    if(!iv->getRadio()->isChipConnected())
         return true;
 
     bool notAvail = true;
@@ -422,27 +396,23 @@ bool app::sendIv(Inverter<> *iv) {
 
 //-----------------------------------------------------------------------------
 void app:: zeroIvValues(bool checkAvail, bool skipYieldDay) {
-    Inverter<> *iv;
     bool changed = false;
 
     mMaxPower.reset();
 
     // set values to zero, except yields
-    for (uint8_t id = 0; id < mSys.getNumInverters(); id++) {
-        iv = mSys.getInverterByPos(id);
-        if (NULL == iv)
-            continue;  // skip to next inverter
-        if (!iv->config->enabled)
-            continue;  // skip to next inverter
+    mSys.loopThroughInverters([this, checkAvail, skipYieldDay, &changed](Inverter* iv) {
+        if (!iv->enableCommunication)
+            return;  // skip to next inverter
 
         if (checkAvail) {
             if (iv->isAvailable())
-                continue;
+                return;
         }
 
         changed = true;
-        record_t<> *rec = iv->getRecordStruct(RealTimeRunData_Debug);
-        for(uint8_t ch = 0; ch <= iv->channels; ch++) {
+        record_t *rec = iv->getRecordStruct(RealTimeRunData_Debug);
+        for(uint8_t ch = 0; ch <= iv->info.numCh; ch++) {
             uint8_t pos = 0;
             for(uint8_t fld = 0; fld < FLD_EVT; fld++) {
                 switch(fld) {
@@ -468,7 +438,7 @@ void app:: zeroIvValues(bool checkAvail, bool skipYieldDay) {
                 iv->resetAlarms();
             iv->doCalculations();
         }
-    }
+    });
 
     if(changed)
         payloadEventListener(RealTimeRunData_Debug, nullptr);
@@ -551,19 +521,19 @@ void app::updateLed(void) {
     uint8_t led_off = (mConfig->led.highActive) ? 0 : 255;
     uint8_t led_on = (mConfig->led.highActive) ? (mConfig->led.luminance) : (255-mConfig->led.luminance);
 
+    bool found = false;
     if (mConfig->led.led[0] != DEF_PIN_OFF) {
-        for (uint8_t id = 0; id < mSys.getNumInverters(); id++) {
-            Inverter<> *iv = mSys.getInverterByPos(id);
-            if (NULL != iv) {
-                if (iv->isProducing()) {
-                    // turn on when at least one inverter is producing
-                    analogWrite(mConfig->led.led[0], led_on);
-                    break;
-                }
-                else if(iv->config->enabled)
-                    analogWrite(mConfig->led.led[0], led_off);
-            }
-        }
+        mSys.loopThroughInverters([this, led_on, led_off, &found](Inverter* iv) {
+            if(found)
+                return;
+
+            if (iv->isProducing()) {
+                // turn on when at least one inverter is producing
+                analogWrite(mConfig->led.led[0], led_on);
+                found = true;
+            } else if(iv->enableCommunication)
+                analogWrite(mConfig->led.led[0], led_off);
+        });
     }
 
     if (mConfig->led.led[1] != DEF_PIN_OFF) {

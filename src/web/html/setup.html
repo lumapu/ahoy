@@ -280,6 +280,9 @@
                     )
 
                     for(iv of ivList) {
+                        if(iv.del)
+                            continue
+
                         html.push(
                             ml("div", {class: "row my-1 py-2 line"}, [
                                 ml("div", {class: "col col-sm-0"}, badge(iv.en, ((iv.en) ? "{#ENABLED}" : "{#DISABLED}"))),
@@ -546,7 +549,7 @@
             function ivDel(id) {
                 for(let i = 0; i < settings.dtu.iv.length; i++) {
                     if(settings.dtu.iv[i].id == id) {
-                        settings.dtu.iv.splice(i, 1)
+                        settings.dtu.iv[i].del = true
                         changes.push({path: "dtu"})
                         setHide("save", (changes.length == 0))
                         setHide("warn", (changes.length == 0))

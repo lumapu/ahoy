@@ -1,9 +1,10 @@
 //-----------------------------------------------------------------------------
-// 2024 Ahoy, https://ahoydtu.de
+// Ahoy, https://ahoydtu.de
 // Creative Commons - http://creativecommons.org/licenses/by-nc-sa/4.0/deed
 //-----------------------------------------------------------------------------
 
 #include "SettingNrf.h"
+#include "../hm/NrfRadio.h"
 
 SettingNrf::SettingNrf()
     : enabled {false}
@@ -38,4 +39,9 @@ void SettingNrf::fromJson(JsonObject obj) {
     getVal<uint8_t>(obj, F("mosi"), &this->pinMosi);
     getVal<uint8_t>(obj, F("miso"), &this->pinMiso);
     getVal<uint8_t>(obj, F("irq"), &this->pinIrq);
+
+    if(this->enabled) {
+        std::unique_ptr<Radio> radio {new NrfRadio(this)};
+        this->sys->addRadio(std::move(radio));
+    }
 }

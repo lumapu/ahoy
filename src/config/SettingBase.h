@@ -1,5 +1,5 @@
 //-----------------------------------------------------------------------------
-// 2024 Ahoy, https://ahoydtu.de
+// Ahoy, https://ahoydtu.de
 // Creative Commons - http://creativecommons.org/licenses/by-nc-sa/4.0/deed
 //-----------------------------------------------------------------------------
 
@@ -9,6 +9,7 @@
 #pragma once
 
 #include <ArduinoJson.h>
+#include "../hm/HmSystem.hpp"
 
 #if defined(F) && defined(ESP32)
   #undef F
@@ -26,6 +27,7 @@ class SettingBase {
         virtual void fromJson(JsonObject obj) = 0;
 
         void setDefaultDeviceName(char ptr[], const uint8_t maxLen);
+        void setHmSystem(HmSystem *sys);
 
     protected:
         // note: char *str needs to be at least 16 bytes long
@@ -69,6 +71,8 @@ class SettingBase {
                 *dst = obj[key];
         }
 
+    protected:
+        static HmSystem* sys;
 };
 
 #endif /* __SETTING_INTERFACE_H__ */

@@ -1,5 +1,5 @@
 //-----------------------------------------------------------------------------
-// 2024 Ahoy, https://ahoydtu.de
+// Ahoy, https://ahoydtu.de
 // Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
 //-----------------------------------------------------------------------------
 
@@ -26,7 +26,7 @@
 #include <espMqttClient.h>
 #include <ArduinoJson.h>
 #include "../defines.h"
-#include "../hm/hmSystem.h"
+#include "../hm/HmSystem.hpp"
 
 #include "pubMqttDefs.h"
 #include "pubMqttIvData.h"
@@ -51,15 +51,11 @@ class PubMqtt {
                 mutex = false;
             #endif
 
-            mLastIvState.fill(InverterStatus::OFF);
-            mIvLastRTRpub.fill(0);
-
             mVal.fill(0);
             mTopic.fill(0);
             mSubTopic.fill(0);
             mClientId.fill(0);
             mLwtTopic.fill(0);
-            mSendAlarm.fill(false);
         }
 
         ~PubMqtt() {
@@ -178,14 +174,10 @@ class PubMqtt {
             publish(subtopics[MQTT_COMM_START], String(sunrise + offsM).c_str(), true);
             publish(subtopics[MQTT_COMM_STOP], String(sunset + offsE).c_str(), true);
 
-            for(uint8_t i = 0; i < MAX_NUM_INVERTERS; i++) {
-                Inverter<> *iv = mSys->getInverterByPos(i);
-                if(NULL == iv)
-                    continue;
-
-                snprintf(mSubTopic.data(), mSubTopic.size(), "%s/dis_night_comm", iv->config->name);
+            mSys->loopThroughInverters([this](Inverter* iv) {
+                snprintf(mSubTopic.data(), mSubTopic.size(), "%s/dis_night_comm", iv->name);
                 publish(mSubTopic.data(), ((iv->commEnabled) ? dict[STR_TRUE] : dict[STR_FALSE]), true);
-            }
+            });
 
             snprintf(mSubTopic.data(), mSubTopic.size(), "comm_disabled");
             publish(mSubTopic.data(), (((*mUtcTimestamp > (sunset + offsE)) || (*mUtcTimestamp < (sunrise + offsM))) ? dict[STR_TRUE] : dict[STR_FALSE]), true);
@@ -215,15 +207,15 @@ class PubMqtt {
             publish(mSubTopic.data(), mVal.data(), true);
         }
 
-        void payloadEventListener(uint8_t cmd, Inverter<> *iv) {
+        void payloadEventListener(uint8_t cmd, Inverter *iv) {
             if(mClient.connected()) { // prevent overflow if MQTT broker is not reachable but set
                 if((0 == mCfgMqtt->interval) || (RealTimeRunData_Debug != cmd)) // no interval or no live data
                     mSendList.push(sendListCmdIv(cmd, iv));
             }
         }
 
-        void alarmEvent(Inverter<> *iv) {
-            mSendAlarm[iv->id] = true;
+        void alarmEvent(Inverter *iv) {
+            this->sendAlarm.push(iv);
         }
 
         void publish(const char *subTopic, const char *payload, bool retained = false, bool addTopic = true, uint8_t qos = QOS_0) {
@@ -273,12 +265,22 @@ class PubMqtt {
             mDiscovery.foundIvCnt = 0;
         }
 
-        void setPowerLimitAck(Inverter<> *iv) {
+        void setPowerLimitAck(Inverter *iv) {
             if (NULL != iv) {
-                snprintf(mSubTopic.data(), mSubTopic.size(), "%s/%s", iv->config->name, subtopics[MQTT_ACK_PWR_LMT]);
+                snprintf(mSubTopic.data(), mSubTopic.size(), "%s/%s", iv->name, subtopics[MQTT_ACK_PWR_LMT]);
                 snprintf(mVal.data(), mVal.size(), "%.1f", iv->powerLimit[0]/10.0);
                 publish(mSubTopic.data(), mVal.data(), true, true, QOS_2);
             }
+        }
+
+        void onInveterStateChange(Inverter *iv, InverterStatus oldState, InverterStatus newState) {
+            // if status changed from producing to not producing send last data immediately
+            if (InverterStatus::WAS_PRODUCING == oldState)
+                sendData(iv, RealTimeRunData_Debug);
+
+            snprintf(mSubTopic.data(), mSubTopic.size(), "%s/available", iv->name);
+            snprintf(mVal.data(), mVal.size(), "%d", (uint8_t)newState);
+            publish(mSubTopic.data(), mVal.data(), true);
         }
 
     private:
@@ -294,7 +296,7 @@ class PubMqtt {
             snprintf(mVal.data(), mVal.size(), "ctrl/restart_ahoy");
             subscribe(mVal.data());
 
-            for(uint8_t i = 0; i < MAX_NUM_INVERTERS; i++) {
+            for(uint8_t i = 0; i < mSys->getNumInverters(); i++) {
                 snprintf(mVal.data(), mVal.size(), "ctrl/limit/%d", i);
                 subscribe(mVal.data(), QOS_2);
                 snprintf(mVal.data(), mVal.size(), "ctrl/restart/%d", i);
@@ -409,10 +411,10 @@ class PubMqtt {
             constexpr static uint8_t fldTotal[] = {FLD_PAC, FLD_YT, FLD_YD, FLD_PDC};
 
             String node_id = String(mDevName) + "_TOTAL";
-            bool total = (mDiscovery.lastIvId == MAX_NUM_INVERTERS);
+            bool total = (mDiscovery.lastIvId == mSys->getNumInverters());
 
-            Inverter<> *iv = mSys->getInverterByPos(mDiscovery.lastIvId);
-            record_t<> *rec = nullptr;
+            Inverter *iv = mSys->findInverterById(mDiscovery.lastIvId);
+            record_t *rec = nullptr;
             if (nullptr != iv) {
                 rec = iv->getRecordStruct(RealTimeRunData_Debug);
                 if(0 == mDiscovery.sub)
@@ -421,9 +423,9 @@ class PubMqtt {
 
             if ((nullptr != iv) || total) {
                 if (!total) {
-                    doc[F("name")] = iv->config->name;
-                    doc[F("ids")] = String(iv->config->serial.u64, HEX);
-                    doc[F("mdl")] = iv->config->name;
+                    doc[F("name")] = iv->name;
+                    doc[F("ids")] = String(iv->info.serial.u64, HEX);
+                    doc[F("mdl")] = iv->name;
                 } else {
                     doc[F("name")] = node_id;
                     doc[F("ids")] = node_id;
@@ -477,14 +479,14 @@ class PubMqtt {
                     }
                     else {
                         doc2[F("val_tpl")] = String("{{ value_json.") + iv->getFieldName(mDiscovery.sub, rec) + String(" }}");
-                        doc2[F("stat_t")] = String(mCfgMqtt->topic) + "/" + String(iv->config->name) + String(topic.data());
+                        doc2[F("stat_t")] = String(mCfgMqtt->topic) + "/" + String(iv->name) + String(topic.data());
                     }
                 }
                 else {
-                    doc2[F("stat_t")] = String(mCfgMqtt->topic) + "/" + ((!total) ? String(iv->config->name) : "total" ) + String(topic.data());
+                    doc2[F("stat_t")] = String(mCfgMqtt->topic) + "/" + ((!total) ? String(iv->name) : "total" ) + String(topic.data());
                 }
                 doc2[F("unit_of_meas")] = ((!total) ? (iv->getUnit(mDiscovery.sub, rec)) : (unitTotal[mDiscovery.sub]));
-                doc2[F("uniq_id")] = ((!total) ? (String(iv->config->serial.u64, HEX)) : (node_id)) + "_" + uniq_id.data();
+                doc2[F("uniq_id")] = ((!total) ? (String(iv->info.serial.u64, HEX)) : (node_id)) + "_" + uniq_id.data();
                 doc2[F("dev")] = deviceObj;
 
                 if (!(String(stateCls) == String("total_increasing")))
@@ -495,7 +497,7 @@ class PubMqtt {
                     doc2[F("stat_cla")] = String(stateCls);
 
                 if (!total)
-                    snprintf(topic.data(), topic.size(), "%s/sensor/%s/ch%d_%s/config", MQTT_DISCOVERY_PREFIX, iv->config->name, rec->assign[mDiscovery.sub].ch, iv->getFieldName(mDiscovery.sub, rec));
+                    snprintf(topic.data(), topic.size(), "%s/sensor/%s/ch%d_%s/config", MQTT_DISCOVERY_PREFIX, iv->name, rec->assign[mDiscovery.sub].ch, iv->getFieldName(mDiscovery.sub, rec));
                 else // total values
                     snprintf(topic.data(), topic.size(), "%s/sensor/%s/total_%s/config", MQTT_DISCOVERY_PREFIX, node_id.c_str(), fields[fldTotal[mDiscovery.sub]]);
 
@@ -521,11 +523,11 @@ class PubMqtt {
         }
 
         void checkDiscoveryEnd(void) {
-            if(++mDiscovery.lastIvId == MAX_NUM_INVERTERS) {
+            if(++mDiscovery.lastIvId == mSys->getNumInverters()) {
                 // check if only one inverter was found, then don't create 'total' sensor
                 if(mDiscovery.foundIvCnt == 1)
                     mDiscovery.running = false;
-            } else if(mDiscovery.lastIvId == (MAX_NUM_INVERTERS + 1))
+            } else if(mDiscovery.lastIvId == (mSys->getNumInverters() + 1))
                 mDiscovery.running = false;
         }
 
@@ -552,35 +554,15 @@ class PubMqtt {
             bool allAvail = true;   // shows if all enabled inverters are available
             bool anyAvail = false;  // shows if at least one enabled inverter is available
             bool changed = false;
-            Inverter<> *iv;
 
-            for (uint8_t id = 0; id < mSys->getNumInverters(); id++) {
-                iv = mSys->getInverterByPos(id);
-                if (NULL == iv)
-                    continue; // skip to next inverter
-                if (!iv->config->enabled)
-                    continue; // skip to next inverter
-
-                // inverter status
-                InverterStatus status = iv->getStatus();
-                if (InverterStatus::OFF < status)
-                    anyAvail = true;
-                else // inverter is enabled but not available
-                    allAvail = false;
-
-                if(mLastIvState[id] != status) {
-                    // if status changed from producing to not producing send last data immediately
-                    if (InverterStatus::WAS_PRODUCING == mLastIvState[id])
-                        sendData(iv, RealTimeRunData_Debug);
-
-                    mLastIvState[id] = status;
-                    changed = true;
-
-                    snprintf(mSubTopic.data(), mSubTopic.size(), "%s/available", iv->config->name);
-                    snprintf(mVal.data(), mVal.size(), "%d", (uint8_t)status);
-                    publish(mSubTopic.data(), mVal.data(), true);
+            mSys->loopThroughInverters([this, &allAvail, &anyAvail, &changed](Inverter* iv) {
+                if (iv->enableCommunication) {
+                    if (InverterStatus::OFF < iv->getStatus())
+                        anyAvail = true;
+                    else // inverter is enabled but not available
+                        allAvail = false;
                 }
-            }
+            });
 
             if(changed) {
                 snprintf(mVal.data(), mVal.size(), "%d", ((allAvail) ? MQTT_STATUS_ONLINE : ((anyAvail) ? MQTT_STATUS_PARTIAL : MQTT_STATUS_OFFLINE)));
@@ -591,53 +573,51 @@ class PubMqtt {
         }
 
         void sendAlarmData() {
-            Inverter<> *iv;
+            Inverter *iv;
             uint32_t localTime = gTimezone.toLocal(*mUtcTimestamp);
             uint32_t lastMidnight = gTimezone.toUTC(localTime - (localTime % 86400));  // last midnight local time
-            for(uint8_t i = 0; i < MAX_NUM_INVERTERS; i++) {
-                if(!mSendAlarm[i])
-                    continue;
+            while(!this->sendAlarm.empty()) {
 
-                iv = mSys->getInverterByPos(i, false);
-                if (NULL == iv)
-                    continue;
-                if (!iv->config->enabled)
-                    continue;
+                iv = this->sendAlarm.front();
+                if (iv->enableCommunication) {
+                    snprintf(mSubTopic.data(), mSubTopic.size(), "%s/alarm/cnt", iv->name);
+                    snprintf(mVal.data(), mVal.size(), "%d", iv->alarmCnt);
+                    publish(mSubTopic.data(), mVal.data(), false);
 
-                mSendAlarm[i] = false;
-
-                snprintf(mSubTopic.data(), mSubTopic.size(), "%s/alarm/cnt", iv->config->name);
-                snprintf(mVal.data(), mVal.size(), "%d", iv->alarmCnt);
-                publish(mSubTopic.data(), mVal.data(), false);
-
-                for(uint8_t j = 0; j < 10; j++) {
-                    if(0 != iv->lastAlarm[j].code) {
-                        snprintf(mSubTopic.data(), mSubTopic.size(), "%s/alarm/%d", iv->config->name, j);
-                        snprintf(mVal.data(), mVal.size(), "{\"code\":%d,\"str\":\"%s\",\"start\":%d,\"end\":%d}",
-                            iv->lastAlarm[j].code,
-                            iv->getAlarmStr(iv->lastAlarm[j].code).c_str(),
-                            iv->lastAlarm[j].start + lastMidnight,
-                            iv->lastAlarm[j].end + lastMidnight);
-                        publish(mSubTopic.data(), mVal.data(), false);
-                        yield();
+                    for(uint8_t j = 0; j < 10; j++) {
+                        if(0 != iv->lastAlarm[j].code) {
+                            snprintf(mSubTopic.data(), mSubTopic.size(), "%s/alarm/%d", iv->name, j);
+                            snprintf(mVal.data(), mVal.size(), "{\"code\":%d,\"str\":\"%s\",\"start\":%d,\"end\":%d}",
+                                iv->lastAlarm[j].code,
+                                iv->getAlarmStr(iv->lastAlarm[j].code).c_str(),
+                                iv->lastAlarm[j].start + lastMidnight,
+                                iv->lastAlarm[j].end + lastMidnight);
+                            publish(mSubTopic.data(), mVal.data(), false);
+                            yield();
+                        }
                     }
                 }
+                this->sendAlarm.pop();
             }
         }
 
-        void sendData(Inverter<> *iv, uint8_t curInfoCmd) {
+        void sendData(Inverter *iv, uint8_t curInfoCmd) {
             if (mCfgMqtt->json)
                 return;
 
-            record_t<> *rec = iv->getRecordStruct(curInfoCmd);
+            record_t *rec = iv->getRecordStruct(curInfoCmd);
 
             uint32_t lastTs = iv->getLastTs(rec);
             bool pubData = (lastTs > 0);
+            #if defined(PLEASE_WITH_BLOCK_RTR)
             if (curInfoCmd == RealTimeRunData_Debug)
-                pubData &= (lastTs != mIvLastRTRpub[iv->id]);
+                pubData &= (lastTs != mIvLastRTRpub[iv->getIndex()]);
+            #endif
 
             if (pubData) {
-                mIvLastRTRpub[iv->id] = lastTs;
+                #if defined(PLEASE_WITH_BLOCK_RTR)
+                mIvLastRTRpub[iv->getIndex()] = lastTs;
+                #endif
                 for (uint8_t i = 0; i < rec->length; i++) {
                     bool retained = false;
                     if (curInfoCmd == RealTimeRunData_Debug) {
@@ -651,7 +631,7 @@ class PubMqtt {
                         }
                     }
 
-                    snprintf(mSubTopic.data(), mSubTopic.size(), "%s/ch%d/%s", iv->config->name, rec->assign[i].ch, fields[rec->assign[i].fieldId]);
+                    snprintf(mSubTopic.data(), mSubTopic.size(), "%s/ch%d/%s", iv->name, rec->assign[i].ch, fields[rec->assign[i].fieldId]);
                     snprintf(mVal.data(), mVal.size(), "%g", ah::round3(iv->getValue(i, rec)));
                     publish(mSubTopic.data(), mVal.data(), retained);
 
@@ -754,11 +734,9 @@ class PubMqtt {
         uint32_t *mUtcTimestamp = nullptr, *mUptime = nullptr;
         uint32_t mRxCnt = 0, mTxCnt = 0;
         std::queue<sendListCmdIv> mSendList;
-        std::array<bool, MAX_NUM_INVERTERS> mSendAlarm;
+        std::queue<Inverter*> sendAlarm;
         subscriptionCb mSubscriptionCb = nullptr;
         bool mLastAnyAvail = false;
-        std::array<InverterStatus, MAX_NUM_INVERTERS> mLastIvState;
-        std::array<uint32_t, MAX_NUM_INVERTERS> mIvLastRTRpub;
         uint16_t mIntervalTimeout = 0;
 
         std::queue<message_s> mReceiveQueue;

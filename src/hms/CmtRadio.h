@@ -1,5 +1,5 @@
 //-----------------------------------------------------------------------------
-// 2024 Ahoy, https://github.com/lumpapu/ahoy
+// Ahoy, https://github.com/lumpapu/ahoy
 // Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
 //-----------------------------------------------------------------------------
 
@@ -11,19 +11,24 @@
 
 //#define CMT_SWITCH_CHANNEL_CYCLE    5
 
-template<uint32_t DTU_SN = 0x81001765>
 class CmtRadio : public Radio {
-    typedef Cmt2300a CmtType;
-    public:
-        void setup(bool *serialDebug, bool *privacyMode, bool *printWholeTrace, SettingCmt *cfg, uint8_t region = 0, bool genDtuSn = true) {
-            mCfg = cfg;
+    private: /* types */
+        static constexpr uint64_t DefaultDtuSn = 0x81001765;
 
+    public:
+        CmtRadio(SettingCmt *cfg)
+            : cfg {cfg}
+        {
+
+        }
+
+        void setup(bool serialDebug, bool privacyMode, bool printWholeTrace, uint8_t region = 0, bool genDtuSn = true) {
             if(!cfg->enabled)
                 return;
 
-            mPrivacyMode = privacyMode;
-            mSerialDebug = serialDebug;
-            mPrintWholeTrace = printWholeTrace;
+            this->privacyMode = privacyMode;
+            this->serialDebug = serialDebug;
+            this->printWholeTrace = printWholeTrace;
             mTxBuf.fill(0);
 
             mCmt.setup(cfg->pinSclk, cfg->pinSdio, cfg->pinCsb, cfg->pinFcsb);
@@ -31,7 +36,7 @@ class CmtRadio : public Radio {
         }
 
         void loop() override {
-            if(!mCfg->enabled)
+            if(!this->cfg->enabled)
                 return;
 
             mCmt.loop();
@@ -40,25 +45,33 @@ class CmtRadio : public Radio {
                     catchInverterLoop();
             }
 
-            if((!mIrqRcvd) && (!mRqstGetRx))
+            if((!this->irqRcvd) && (!mRqstGetRx))
                 return;
             getRx();
             if(CmtStatus::SUCCESS == mCmt.goRx()) {
-                mIrqRcvd   = false;
+                this->irqRcvd   = false;
                 mRqstGetRx = false;
             }
             return;
+        }
+
+        Radio::Type getType() const {
+            return Type::CMT;
+        }
+
+        bool isSupported(Generation generation) const {
+            return (generation == Generation::HMS) || (generation == Generation::HMT);
         }
 
         bool isChipConnected(void) const override {
             return mCmtAvail;
         }
 
-        void sendControlPacket(Inverter<> *iv, uint8_t cmd, uint16_t *data, bool isRetransmit) override {
-            if(!mCfg->enabled)
+        void sendControlPacket(Inverter *iv, uint8_t cmd, uint16_t *data, bool isRetransmit) override {
+            if(!this->cfg->enabled)
                 return;
 
-            DPRINT_IVID(DBG_INFO, iv->id);
+            DPRINT_IVID(DBG_INFO, iv->getIndex());
             DBGPRINT(F("sendControlPacket cmd: "));
             DBGHEXLN(cmd);
             initPacket(iv->radioId.u64, TX_REQ_DEVCONTROL, SINGLE_FRAME);
@@ -76,7 +89,7 @@ class CmtRadio : public Radio {
             sendPacket(iv, cnt, isRetransmit);
         }
 
-        bool switchFrequency(Inverter<> *iv, uint32_t fromkHz, uint32_t tokHz) override {
+        bool switchFrequency(Inverter *iv, uint32_t fromkHz, uint32_t tokHz) override {
             if(!isChipConnected())
                 return false;
 
@@ -86,7 +99,7 @@ class CmtRadio : public Radio {
             return switchFrequencyCh(iv, fromCh, toCh);
         }
 
-        bool switchFrequencyCh(Inverter<> *iv, uint8_t fromCh, uint8_t toCh) override {
+        bool switchFrequencyCh(Inverter *iv, uint8_t fromCh, uint8_t toCh) override {
             if((0xff == fromCh) || (0xff == toCh))
                 return false;
             if(!isChipConnected())
@@ -98,7 +111,7 @@ class CmtRadio : public Radio {
             return true;
         }
 
-        void catchInverter(Inverter<> *iv, uint8_t toCh) override {
+        void catchInverter(Inverter *iv, uint8_t toCh) override {
             if(!isChipConnected())
                 return;
 
@@ -134,20 +147,20 @@ class CmtRadio : public Radio {
 
     private:
 
-        void sendPacket(Inverter<> *iv, uint8_t len, bool isRetransmit, bool appendCrc16=true) override {
+        void sendPacket(Inverter *iv, uint8_t len, bool isRetransmit, bool appendCrc16=true) override {
             // inverters have maybe different settings regarding frequency
-            if(mCmt.getCurrentChannel() != iv->config->frequency)
-                mCmt.switchChannel(iv->config->frequency);
+            if(mCmt.getCurrentChannel() != iv->getFrequency())
+                mCmt.switchChannel(iv->getFrequency());
 
             updateCrcs(&len, appendCrc16);
 
-            if(*mSerialDebug) {
-                DPRINT_IVID(DBG_INFO, iv->id);
+            if(this->serialDebug) {
+                DPRINT_IVID(DBG_INFO, iv->getIndex());
                 DBGPRINT(F("TX "));
                 DBGPRINT(String(mCmt.getFreqKhz()/1000.0f));
                 DBGPRINT(F("Mhz | "));
-                if(*mPrintWholeTrace) {
-                    if(*mPrivacyMode)
+                if(this->printWholeTrace) {
+                    if(this->privacyMode)
                         ah::dumpBuf(mTxBuf.data(), len, 1, 4);
                     else
                         ah::dumpBuf(mTxBuf.data(), len);
@@ -166,17 +179,17 @@ class CmtRadio : public Radio {
                 DPRINT(DBG_WARN, F("CMT TX failed, code: "));
                 DBGPRINTLN(String(static_cast<uint8_t>(status)));
                 if(CmtStatus::ERR_RX_IN_FIFO == status)
-                    mIrqRcvd = true;
+                    this->irqRcvd = true;
             }
             iv->mDtuTxCnt++;
         }
 
-        uint64_t getIvId(Inverter<> *iv) const override {
+        uint64_t getIvId(Inverter *iv) const override {
             return iv->radioId.u64;
         }
 
-        uint8_t getIvGen(Inverter<> *iv) const override {
-            return iv->ivGen;
+        Generation getIvGen(Inverter *iv) const override {
+            return iv->info.generation;
         }
 
         inline void reset(bool genDtuSn, RegionCfg region) {
@@ -190,11 +203,11 @@ class CmtRadio : public Radio {
                 mCmt.goRx();
             }
 
-            mIrqRcvd   = false;
+            this->irqRcvd   = false;
             mRqstGetRx = false;
         }
 
-        inline void sendSwitchChCmd(Inverter<> *iv, uint8_t ch) {
+        inline void sendSwitchChCmd(Inverter *iv, uint8_t ch) {
             /** ch:
              * 0x00: 860.00 MHz
              * 0x01: 860.25 MHz
@@ -227,13 +240,14 @@ class CmtRadio : public Radio {
             }
         }
 
-        CmtType mCmt;
-        SettingCmt *mCfg = nullptr;
+        SettingCmt* cfg;
+
+        Cmt2300a mCmt;
         bool mCmtAvail = false;
         bool mRqstGetRx = false;
         uint32_t mMillis = 0;
 
-        Inverter<> *mCatchIv = nullptr;
+        Inverter *mCatchIv = nullptr;
         uint8_t mCatchIvCh = 0;
         uint8_t mCatchIvToCh = 0;
 };

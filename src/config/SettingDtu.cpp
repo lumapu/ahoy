@@ -1,5 +1,5 @@
 //-----------------------------------------------------------------------------
-// 2024 Ahoy, https://ahoydtu.de
+// Ahoy, https://ahoydtu.de
 // Creative Commons - http://creativecommons.org/licenses/by-nc-sa/4.0/deed
 //-----------------------------------------------------------------------------
 
@@ -34,13 +34,25 @@ void SettingDtu::toJson(JsonObject obj, bool includePassword) {
     JsonArray ivArr;
     ivArr = obj.createNestedArray(F("iv"));
 
-    for(uint8_t i = 0; i < MAX_NUM_INVERTERS; i++) {
-        if(this->iv[i].serial.u64 != 0ULL) {
-            JsonObject o = ivArr.createNestedObject();
-            iv[i].toJson(o, includePassword);
-            if(!includePassword) // not stored on littlefs
-                o[F("id")] = i;
-        }
+    if(nullptr != this->sys) {
+        this->sys->loopThroughInverters([this, ivArr, includePassword](Inverter* iv) {
+            if(iv->info.serial.u64 != 0ULL) {
+                JsonObject o = ivArr.createNestedObject();
+                o[F("en")] = iv->enableCommunication;
+                o[F("name")] = iv->name;
+                o[F("sn")]   = iv->info.serial.u64;
+                o[F("freq")] = iv->getFrequency();
+                o[F("pa")]   = iv->getPowerLevel();
+                o[F("dis")]  = iv->disableNightCommunication;
+                for(uint8_t i = 0; i < iv->info.numCh; i++) {
+                    o[F("yield")][i]  = iv->yieldCorrection[i];
+                    o[F("pwr")][i]    = iv->channelMaxPower[i];
+                    o[F("chName")][i] = iv->channelName[i];
+                }
+                if(!includePassword) // not stored on littlefs
+                    o[F("id")] = iv->getIndex();
+            }
+        });
     }
 }
 
@@ -54,10 +66,45 @@ void SettingDtu::fromJson(JsonObject obj) {
     getVal<bool>(obj, F("rstMaxMidNight"), &this->rstIncludeMaxVals);
     getVal<bool>(obj, F("rdGrid"), &this->readGrid);
 
-    for(uint8_t i = 0; i < MAX_NUM_INVERTERS; i++) {
-        if(!obj[F("iv")][i].isNull())
-            iv[i].fromJson(obj[F("iv")][i]);
-        else
-            iv[i].serial.u64 = 0ULL;
+    Inverter::readGrid = this->readGrid;
+
+    for(uint8_t i = 0; i < obj[F("iv")].size(); i++) {
+        AhoyLib::HmSerial serial;
+        getVal<uint64_t>(obj["iv"][i], F("sn"), &serial.u64);
+        Inverter *iv = this->sys->findInverterBySerial(serial);
+        if(nullptr == iv)
+            iv = this->sys->addInverter(serial);
+
+        if(nullptr == iv)
+            continue;
+
+        bool remove = false;
+        getVal<bool>(obj[F("iv")][i], F("del"), &remove);
+
+        if(remove) {
+            Serial.println("remove");
+            this->sys->removeInverter(iv);
+        } else {
+            uint8_t tmp;
+            getVal<bool>(obj["iv"][i], F("en"), &iv->enableCommunication);
+            getChar(obj["iv"][i], F("name"), iv->name, Inverter::MaxNameLength);
+            getVal<uint8_t>(obj["iv"][i], F("freq"), &tmp);
+            iv->setFrequency(tmp);
+            getVal<uint8_t>(obj["iv"][i], F("pa"), &tmp);
+            iv->setPowerLevel(tmp);
+            getVal<bool>(obj["iv"][i], F("dis"), &iv->disableNightCommunication);
+
+            if(obj["iv"][i].containsKey(F("pwr"))) {
+                uint8_t size = obj["iv"][i][F("pwr")].size();
+                for(uint8_t ch = 0; ch < size; ch++) {
+                    if(obj["iv"][i].containsKey(F("yield")))
+                        iv->yieldCorrection[ch] = obj["iv"][i][F("yield")][ch];
+                    if(obj["iv"][i].containsKey(F("pwr")))
+                        iv->channelMaxPower[ch] = obj["iv"][i][F("pwr")][ch];
+                    if(obj["iv"][i].containsKey(F("chName")))
+                        snprintf(iv->channelName[ch], Inverter::MaxNameLength, "%s", obj["iv"][i][F("chName")][ch].as<const char*>());
+                }
+            }
+        }
     }
 }

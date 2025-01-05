@@ -1,5 +1,5 @@
 //-----------------------------------------------------------------------------
-// 2024 Ahoy, https://github.com/lumpapu/ahoy
+// Ahoy, https://github.com/lumpapu/ahoy
 // Creative Commons - http://creativecommons.org/licenses/by-nc-sa/4.0/deed
 //-----------------------------------------------------------------------------
 
@@ -32,7 +32,7 @@ class CommQueue {
 
     protected:
         struct QueueElement {
-            Inverter<> *iv;
+            Inverter *iv;
             uint8_t cmd;
             uint8_t attempts;
             uint8_t attemptsMax;
@@ -48,7 +48,7 @@ class CommQueue {
                 , isDevControl {false}
             {}
 
-            QueueElement(Inverter<> *iv, uint8_t cmd, bool devCtrl)
+            QueueElement(Inverter *iv, uint8_t cmd, bool devCtrl)
                 : iv {iv}
                 , cmd {cmd}
                 , attempts {DefaultAttempts}
@@ -115,7 +115,7 @@ class CommQueue {
             vSemaphoreDelete(this->mutex);
         }
 
-        void addImportant(Inverter<> *iv, uint8_t cmd) {
+        void addImportant(Inverter *iv, uint8_t cmd) {
             QueueElement q(iv, cmd, true);
             xSemaphoreTake(this->mutex, portMAX_DELAY);
             if(!isIncluded(&q)) {
@@ -125,7 +125,7 @@ class CommQueue {
             xSemaphoreGive(this->mutex);
         }
 
-        void add(Inverter<> *iv, uint8_t cmd) {
+        void add(Inverter *iv, uint8_t cmd) {
             QueueElement q(iv, cmd, false);
             xSemaphoreTake(this->mutex, portMAX_DELAY);
             if(!isIncluded(&q)) {
@@ -198,7 +198,7 @@ class CommQueue {
             uint8_t ptr = this->rdPtr;
             while (ptr != this->wrPtr) {
                 if(mQueue[ptr].cmd == q->cmd) {
-                    if(mQueue[ptr].iv->id == q->iv->id) {
+                    if(mQueue[ptr].iv->getIndex() == q->iv->getIndex()) {
                         if(mQueue[ptr].isDevControl == q->isDevControl)
                             return true;
                     }

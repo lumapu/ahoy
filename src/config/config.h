@@ -1,7 +1,8 @@
 //-----------------------------------------------------------------------------
-// 2024 Ahoy, https://www.mikrocontroller.net/topic/525778
+// Ahoy, https://github.com/lumpapu/ahoy
 // Creative Commons - http://creativecommons.org/licenses/by-nc-sa/4.0/deed
 //-----------------------------------------------------------------------------
+
 
 #ifndef __CONFIG_H__
 #define __CONFIG_H__
@@ -191,17 +192,6 @@
 
 // number of packets hold in buffer
 #define PACKET_BUFFER_SIZE      30
-
-// number of configurable inverters
-#if defined(ESP32)
-    #if defined(CONFIG_IDF_TARGET_ESP32S3)
-        #define MAX_NUM_INVERTERS   32
-    #else
-        #define MAX_NUM_INVERTERS   16
-    #endif
-#else
-    #define MAX_NUM_INVERTERS   4
-#endif
 
 // default send interval
 #define SEND_INTERVAL           15

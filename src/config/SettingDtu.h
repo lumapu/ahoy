@@ -1,5 +1,5 @@
 //-----------------------------------------------------------------------------
-// 2024 Ahoy, https://ahoydtu.de
+// Ahoy, https://ahoydtu.de
 // Creative Commons - http://creativecommons.org/licenses/by-nc-sa/4.0/deed
 //-----------------------------------------------------------------------------
 
@@ -9,7 +9,6 @@
 #pragma once
 
 #include "SettingBase.h"
-#include "SettingInverter.h"
 
 class SettingDtu : public SettingBase {
     private: /*types*/
@@ -23,8 +22,6 @@ class SettingDtu : public SettingBase {
         void fromJson(JsonObject obj) override;
 
     public:
-        SettingInverter iv[MAX_NUM_INVERTERS];
-
         uint16_t sendInterval;
         bool rstValsAtMidNight;
         bool rstValsNotAvail;

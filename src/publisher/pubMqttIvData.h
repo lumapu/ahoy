@@ -1,5 +1,5 @@
-    //-----------------------------------------------------------------------------
-// 2024 Ahoy, https://ahoydtu.de
+//-----------------------------------------------------------------------------
+// Ahoy, https://ahoydtu.de
 // Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
 //-----------------------------------------------------------------------------
 
@@ -8,15 +8,15 @@
 
 #include <array>
 #include "../utils/dbg.h"
-#include "../hm/hmSystem.h"
+#include "../hm/HmSystem.hpp"
 #include "pubMqttDefs.h"
 
 typedef std::function<void(const char *subTopic, const char *payload, bool retained, uint8_t qos)> pubMqttPublisherType;
 
 struct sendListCmdIv {
     uint8_t cmd;
-    Inverter<> *iv;
-    sendListCmdIv(uint8_t a, Inverter<> *i) : cmd(a), iv(i) {}
+    Inverter *iv;
+    sendListCmdIv(uint8_t a, Inverter *i) : cmd(a), iv(i) {}
 };
 
 template<class HMSYSTEM>
@@ -96,9 +96,9 @@ class PubMqttIvData {
             bool found = false;
 
             for (; mLastIvId < mSys->getNumInverters(); mLastIvId++) {
-                mIv = mSys->getInverterByPos(mLastIvId);
+                mIv = mSys->findInverterById(mLastIvId);
                 if (NULL != mIv) {
-                    if (mIv->config->enabled) {
+                    if (mIv->enableCommunication) {
                         found = true;
                         break;
                     }
@@ -109,14 +109,14 @@ class PubMqttIvData {
 
             mPos = 0;
             if(found) {
-                record_t<> *rec = mIv->getRecordStruct(mCmd);
+                record_t *rec = mIv->getRecordStruct(mCmd);
                 if(MqttSentStatus::NEW_DATA == rec->mqttSentStatus) {
-                    snprintf(mSubTopic.data(), mSubTopic.size(), "%s/last_success", mIv->config->name);
+                    snprintf(mSubTopic.data(), mSubTopic.size(), "%s/last_success", mIv->name);
                     snprintf(mVal.data(), mVal.size(), "%d", mIv->getLastTs(rec));
                     mPublish(mSubTopic.data(), mVal.data(), true, QOS_0);
 
-                    if((mIv->ivGen == IV_HMS) || (mIv->ivGen == IV_HMT)) {
-                        snprintf(mSubTopic.data(), mSubTopic.size(), "%s/rssi", mIv->config->name);
+                    if((mIv->info.generation == AhoyLib::Generation::HMS) || (mIv->info.generation == AhoyLib::Generation::HMT)) {
+                        snprintf(mSubTopic.data(), mSubTopic.size(), "%s/rssi", mIv->name);
                         snprintf(mVal.data(), mVal.size(), "%d", mIv->rssi);
                         mPublish(mSubTopic.data(), mVal.data(), false, QOS_0);
                     }
@@ -139,7 +139,7 @@ class PubMqttIvData {
         }
 
         void stateSend() {
-            record_t<> *rec = mIv->getRecordStruct(mCmd);
+            record_t *rec = mIv->getRecordStruct(mCmd);
             if(rec == NULL) {
                 if (mCmd != GetLossRate)
                     DPRINT(DBG_WARN, "unknown record to publish!");
@@ -179,7 +179,7 @@ class PubMqttIvData {
                 if (MqttSentStatus::LAST_SUCCESS_SENT == rec->mqttSentStatus) {
                     mAtLeastOneWasntSent = true;
                     if(InverterDevInform_All == mCmd) {
-                        snprintf(mSubTopic.data(), mSubTopic.size(), "%s/firmware", mIv->config->name);
+                        snprintf(mSubTopic.data(), mSubTopic.size(), "%s/firmware", mIv->name);
                         snprintf(mVal.data(), mVal.size(), "{\"version\":%d,\"build_year\":\"%d\",\"build_month_day\":%d,\"build_hour_min\":%d,\"bootloader\":%d}",
                             static_cast<int>(mIv->getChannelFieldValue(CH0, FLD_FW_VERSION, rec)),
                             static_cast<int>(mIv->getChannelFieldValue(CH0, FLD_FW_BUILD_YEAR, rec)),
@@ -187,7 +187,7 @@ class PubMqttIvData {
                             static_cast<int>(mIv->getChannelFieldValue(CH0, FLD_FW_BUILD_HOUR_MINUTE, rec)),
                             static_cast<int>(mIv->getChannelFieldValue(CH0, FLD_BOOTLOADER_VER, rec)));
                     } else if(InverterDevInform_Simple == mCmd) {
-                        snprintf(mSubTopic.data(), mSubTopic.size(), "%s/hardware", mIv->config->name);
+                        snprintf(mSubTopic.data(), mSubTopic.size(), "%s/hardware", mIv->name);
                         snprintf(mVal.data(), mVal.size(), "{\"part\":%d,\"version\":\"%d\",\"grid_profile_code\":%d,\"grid_profile_version\":%d}",
                             static_cast<int>(mIv->getChannelFieldValue(CH0, FLD_PART_NUM, rec)),
                             static_cast<int>(mIv->getChannelFieldValue(CH0, FLD_HW_VERSION, rec)),
@@ -195,12 +195,12 @@ class PubMqttIvData {
                             static_cast<int>(mIv->getChannelFieldValue(CH0, FLD_GRID_PROFILE_VERSION, rec)));
                     } else {
                         if (!mCfg->json) {
-                            snprintf(mSubTopic.data(), mSubTopic.size(), "%s/ch%d/%s", mIv->config->name, rec->assign[mPos].ch, fields[rec->assign[mPos].fieldId]);
+                            snprintf(mSubTopic.data(), mSubTopic.size(), "%s/ch%d/%s", mIv->name, rec->assign[mPos].ch, fields[rec->assign[mPos].fieldId]);
                             snprintf(mVal.data(), mVal.size(), "%g", ah::round3(mIv->getValue(mPos, rec)));
                         } else {
                             if (FLD_ACT_ACTIVE_PWR_LIMIT == rec->assign[mPos].fieldId) {
                                 uint8_t qos = (FLD_ACT_ACTIVE_PWR_LIMIT == rec->assign[mPos].fieldId) ? QOS_2 : QOS_0;
-                                snprintf(mSubTopic.data(), mSubTopic.size(), "%s/%s", mIv->config->name, fields[rec->assign[mPos].fieldId]);
+                                snprintf(mSubTopic.data(), mSubTopic.size(), "%s/%s", mIv->name, fields[rec->assign[mPos].fieldId]);
                                 snprintf(mVal.data(), mVal.size(), "%g", ah::round3(mIv->getValue(mPos, rec)));
                                 mPublish(mSubTopic.data(), mVal.data(), retained, qos);
                             }
@@ -234,7 +234,7 @@ class PubMqttIvData {
                                 doc[F("ts")] = rec->ts;
                                 // if next channel or end->publish
                                 serializeJson(doc, mVal.data(), mVal.size());
-                                snprintf(mSubTopic.data(), mSubTopic.size(), "%s/ch%d", mIv->config->name, rec->assign[mPos].ch);
+                                snprintf(mSubTopic.data(), mSubTopic.size(), "%s/ch%d", mIv->name, rec->assign[mPos].ch);
                                 mPublish(mSubTopic.data(), mVal.data(), false, QOS_0);
                                 doc.clear();
                             }
@@ -249,7 +249,7 @@ class PubMqttIvData {
         }
 
         inline void sendRadioStat(uint8_t start) {
-            snprintf(mSubTopic.data(), mSubTopic.size(), "%s/radio_stat", mIv->config->name);
+            snprintf(mSubTopic.data(), mSubTopic.size(), "%s/radio_stat", mIv->name);
             snprintf(mVal.data(), mVal.size(), "{\"tx\":%d,\"success\":%d,\"fail\":%d,\"no_answer\":%d,\"retransmits\":%d,\"lossIvRx\":%d,\"lossIvTx\":%d,\"lossDtuRx\":%d,\"lossDtuTx\":%d}",
                 mIv->radioStatistics.txCnt,
                 mIv->radioStatistics.rxSuccess,
@@ -341,7 +341,7 @@ class PubMqttIvData {
         bool mSendTotalYd = false, mAtLeastOneWasntSent = false;
         float mTotal[5], mYldTotalStore = 0;
 
-        Inverter<> *mIv = nullptr, *mIvSend = nullptr;
+        Inverter *mIv = nullptr, *mIvSend = nullptr;
         uint8_t mPos = 0;
         bool mRTRDataHasBeenSent = false;
 

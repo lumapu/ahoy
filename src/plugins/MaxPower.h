@@ -1,5 +1,5 @@
 //-----------------------------------------------------------------------------
-// 2024 Ahoy, https://github.com/lumpapu/ahoy
+// Ahoy, https://github.com/lumpapu/ahoy
 // Creative Commons - http://creativecommons.org/licenses/by-nc-sa/4.0/deed
 //-----------------------------------------------------------------------------
 
@@ -7,61 +7,49 @@
 #define __MAX_VALUE__
 #pragma once
 
-#include <array>
 #include <utility>
 #include "../hm/hmDefines.h"
+#include "../hm/HmSystem.hpp"
 
-template<class T=float>
 class MaxPower {
     public:
-        MaxPower() {
-            mTs = nullptr;
-            mMaxDiff = 60;
-            reset();
+        MaxPower()
+            : sys {nullptr}
+            , ts {nullptr}
+            , maxDiff {0}
+            , lastValue {0}
+        {
         }
 
-        void setup(uint32_t *ts, uint16_t interval) {
-            mTs = ts;
-            mMaxDiff = interval * 4;
+        void setup(HmSystem *sys, uint32_t *ts, uint16_t interval) {
+            this->sys = sys;
+            this->ts = ts;
+            this->maxDiff = interval * 4;
         }
 
         void reset(void) {
-            mValues.fill(std::make_pair(0, 0.0));
-            mLast = 0.0;
+            this->lastValue = 0.0;
         }
 
-        void payloadEvent(uint8_t cmd, Inverter<> *iv) {
-            if(RealTimeRunData_Debug != cmd)
-                return;
+        float getTotalMaxPower(void) {
+            float val = 0;
 
-            if(nullptr == iv)
-                return;
+            this->sys->loopThroughInverters([this, &val](Inverter* iv) {
+                record_t *rec = iv->getRecordStruct(RealTimeRunData_Debug);
+                if((rec->ts + this->maxDiff) >= *this->ts)
+                    val += iv->getChannelFieldValue(CH0, FLD_PAC, rec);
+            });
 
-            if(iv->id >= MAX_NUM_INVERTERS)
-                return;
-
-            record_t<> *rec = iv->getRecordStruct(RealTimeRunData_Debug);
-            mValues[iv->id] = std::make_pair(*mTs, iv->getChannelFieldValue(CH0, FLD_PAC, rec));
-        }
-
-        T getTotalMaxPower(void) {
-            T val = 0;
-            for(uint8_t i = 0; i < MAX_NUM_INVERTERS; i ++) {
-                if((mValues[i].first + mMaxDiff) >= *mTs)
-                    val += mValues[i].second;
-                else if(mValues[i].first > 0)
-                    break; // old data
-            }
-            if(val > mLast)
-                mLast = val;
-            return mLast;
+            if(val > this->lastValue)
+                this->lastValue = val;
+            return this->lastValue;
         }
 
     private:
-        uint32_t *mTs;
-        uint32_t mMaxDiff;
-        float mLast;
-        std::array<std::pair<uint32_t, T>, MAX_NUM_INVERTERS> mValues;
+        HmSystem *sys;
+        uint32_t *ts;
+        uint32_t maxDiff;
+        float lastValue;
 };
 
 #endif

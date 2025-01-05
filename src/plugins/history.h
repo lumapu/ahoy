@@ -1,5 +1,5 @@
 //-----------------------------------------------------------------------------
-// 2024 Ahoy, https://ahoydtu.de
+// Ahoy, https://ahoydtu.de
 // Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
 //-----------------------------------------------------------------------------
 
@@ -10,7 +10,7 @@
 
 #include <array>
 #include "../appInterface.h"
-#include "../hm/hmSystem.h"
+#include "../hm/HmSystem.hpp"
 #include "../utils/helper.h"
 
 #define HISTORY_DATA_ARR_LENGTH 256
@@ -61,10 +61,10 @@ class HistoryData {
             uint32_t ts = 0;
 
             for (uint8_t i = 0; i < mSys->getNumInverters(); i++) {
-                Inverter<> *iv = mSys->getInverterByPos(i);
+                Inverter *iv = mSys->findInverterById(i);
                 if (iv == NULL)
                     continue;
-                record_t<> *rec = iv->getRecordStruct(RealTimeRunData_Debug);
+                record_t *rec = iv->getRecordStruct(RealTimeRunData_Debug);
                 curPwr += iv->getChannelFieldValue(CH0, FLD_PAC, rec);
                 yldDay += iv->getChannelFieldValue(CH0, FLD_YD, rec);
                 if (rec->ts > ts)

@@ -1,5 +1,5 @@
 //-----------------------------------------------------------------------------
-// 2024 Ahoy, https://www.mikrocontroller.net/topic/525778
+// Ahoy, https://github.com/lumpapu/ahoy
 // Creative Commons - http://creativecommons.org/licenses/by-nc-sa/4.0/deed
 //-----------------------------------------------------------------------------
 
@@ -14,7 +14,7 @@
 #include "Update.h"
 #endif
 #include "../appInterface.h"
-#include "../hm/hmSystem.h"
+#include "../hm/HmSystem.hpp"
 #include "../utils/helper.h"
 #include "ESPAsyncWebServer.h"
 #include "html/h/api_js.h"
@@ -128,11 +128,9 @@ class Web {
                         } else if (String("live") == wsType) {
                             DPRINTLN(DBG_DEBUG, F("Live started"));
                             wsLive.push_back(client);
-                            for(uint8_t i = 0; i < MAX_NUM_INVERTERS; i++) {
-                                Inverter<> *iv = mSys->getInverterByPos(i);
-                                if(nullptr != iv)
-                                    payloadEvent(RealTimeRunData_Debug, iv);
-                            }
+                            mSys->loopThroughInverters([this](Inverter* iv) {
+                                payloadEvent(RealTimeRunData_Debug, iv);
+                            });
                         } else if(String("reboot") == wsType) {
                             this->ws.closeAll();
                             mApp->setRebootFlag();
@@ -191,14 +189,14 @@ class Web {
             return &mWeb;
         }
 
-        void payloadEvent(uint8_t cmd, Inverter<> *iv) {
+        void payloadEvent(uint8_t cmd, Inverter *iv) {
             if(wsLive.size() == 0)
                 return;
 
             this->wsJson.clear();
 
-            record_t<> *rec = iv->getRecordStruct(RealTimeRunData_Debug);
-            (this->wsJson)[F("id")]      = iv->id;
+            record_t *rec = iv->getRecordStruct(RealTimeRunData_Debug);
+            (this->wsJson)[F("id")]      = iv->getIndex();
             (this->wsJson)[F("power_limit_read")] = ah::round1(iv->getChannelFieldValue(CH0, FLD_ACT_ACTIVE_PWR_LIMIT, iv->getRecordStruct(SystemConfigPara)));
             (this->wsJson)[F("power_limit_ack")]  = iv->powerLimitAck;
             (this->wsJson)[F("ts_last_success")]  = rec->ts;
@@ -213,7 +211,7 @@ class Web {
             // AC
             uint8_t pos;
             JsonArray ch0 = ch.createNestedArray();
-            if(IV_HMT == iv->ivGen) {
+            if(AhoyLib::Generation::HMT == iv->info.generation) {
                 for (uint8_t fld = 0; fld < sizeof(acListHmt); fld++) {
                     pos = (iv->getPosByChFld(CH0, acListHmt[fld], rec));
                     ch0[fld] = (0xff != pos) ? ah::round3(iv->getValue(pos, rec)) : 0.0;
@@ -226,7 +224,7 @@ class Web {
             }
 
             // DC
-            for(uint8_t j = 0; j < iv->channels; j ++) {
+            for(uint8_t j = 0; j < iv->info.numCh; j ++) {
                 JsonArray cur = ch.createNestedArray();
                 for (uint8_t fld = 0; fld < sizeof(dcList); fld++) {
                     pos = (iv->getPosByChFld((j+1), dcList[fld], rec));
@@ -286,11 +284,6 @@ class Web {
                 } else {
                     LittleFS.remove("/tmp.json");
                     strncpy(mConfig->wifi.stationPwd, pwd, SettingWifi::MaxPasswordLength); // restore WiFi PWD
-                    for(uint8_t i = 0; i < MAX_NUM_INVERTERS; i++) {
-                        if((mConfig->dtu.iv[i].serial.u64 != 0) && (mConfig->dtu.iv[i].serial.u64 < 138999999999)) { // hexadecimal
-                            mConfig->dtu.iv[i].serial.u64 = ah::Serial2u64(String(mConfig->dtu.iv[i].serial.u64).c_str());
-                        }
-                    }
                     mApp->saveSettings(true);
                 }
                 if (!mUploadFail)

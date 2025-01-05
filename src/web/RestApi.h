@@ -1,5 +1,5 @@
 //-----------------------------------------------------------------------------
-// 2024 Ahoy, https://ahoydtu.de
+// Ahoy, https://ahoydtu.de
 // Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
 //-----------------------------------------------------------------------------
 
@@ -8,7 +8,7 @@
 
 #include "../utils/dbg.h"
 #include "../appInterface.h"
-#include "../hm/hmSystem.h"
+#include "../hm/HmSystem.hpp"
 #include "../utils/helper.h"
 #include "lang.h"
 #include "AsyncJson.h"
@@ -35,10 +35,6 @@ class RestApi {
             mApp      = app;
             mSrv      = srv;
             mSys      = sys;
-            mRadioNrf = (NrfRadio<>*)mApp->getRadioObj(true);
-            #if defined(ESP32)
-            mRadioCmt = (CmtRadio<>*)mApp->getRadioObj(false);
-            #endif
             mConfig   = config;
             #if defined(ENABLE_HISTORY_LOAD_DATA)
             mSrv->on("/api/addYDHist",
@@ -421,7 +417,7 @@ class RestApi {
         }
 
         void getIvPowerLimitAck(JsonObject obj, uint8_t id) {
-            Inverter<> *iv = mSys->getInverterByPos(id);
+            Inverter *iv = mSys->findInverterById(id);
             if(NULL == iv) {
                 obj[F("error")] = F(INV_NOT_FOUND);
                 return;
@@ -433,48 +429,43 @@ class RestApi {
             obj[F("ts_ref")] = mApp->getTimestamp();
             JsonArray invArr = obj.createNestedArray(F("inverter"));
 
-            Inverter<> *iv;
-            for(uint8_t i = 0; i < MAX_NUM_INVERTERS; i ++) {
-                iv = mSys->getInverterByPos(i);
-                if(NULL == iv)
-                    continue;
-
+            mSys->loopThroughInverters([this, invArr](Inverter* iv) {
                 JsonObject obj2 = invArr.createNestedObject();
-                obj2[F("id")]       = i;
-                obj2[F("enabled")]  = (bool)iv->config->enabled;
-                obj2[F("name")]     = String(iv->config->name);
-                obj2[F("serial")]   = String(iv->config->serial.u64, HEX);
+                obj2[F("id")]       = iv->getIndex();
+                obj2[F("enabled")]  = (bool)iv->enableCommunication;
+                obj2[F("name")]     = String(iv->name);
+                obj2[F("serial")]   = String(iv->info.serial.u64, HEX);
                 obj2[F("version")]  = String(iv->getFwVersion());
-                obj2[F("channels")] = iv->channels;
-                obj2[F("freq")]     = iv->config->frequency;
-                obj2[F("disnightcom")] = (bool)iv->config->disNightCom;
-                obj2[F("generation")]  = iv->ivGen;
+                obj2[F("channels")] = iv->info.numCh;
+                obj2[F("freq")]     = iv->getFrequency();
+                obj2[F("disnightcom")] = (bool)iv->disableNightCommunication;
+                obj2[F("generation")]  = (uint8_t)iv->info.generation;
                 obj2[F("max_pwr")] = iv->getMaxPower();
-                if(0xff == iv->config->powerLevel) {
-                    if((IV_HMT == iv->ivGen) || (IV_HMS == iv->ivGen))
+                if(0xff == iv->getPowerLevel()) {
+                    if((AhoyLib::Generation::HMT == iv->info.generation) || (AhoyLib::Generation::HMS == iv->info.generation))
                         obj2[F("pa")] = 30; // 20dBm
                     else
                         obj2[F("pa")] = 1; // low
                 } else
-                    obj2[F("pa")] = iv->config->powerLevel;
+                    obj2[F("pa")] = iv->getPowerLevel();
 
-                for(uint8_t j = 0; j < iv->channels; j ++) {
-                    obj2[F("ch_yield_cor")][j] = (double)iv->config->yieldCor[j];
-                    obj2[F("ch_name")][j]      = iv->config->chName[j];
-                    obj2[F("ch_max_pwr")][j]   = iv->config->chMaxPwr[j];
+                for(uint8_t j = 0; j < iv->info.numCh; j ++) {
+                    obj2[F("ch_yield_cor")][j] = (double)iv->yieldCorrection[j];
+                    obj2[F("ch_name")][j]      = iv->channelName[j];
+                    obj2[F("ch_max_pwr")][j]   = iv->channelMaxPower[j];
                 }
-            }
+            });
         }
 
 
         void getInverter(JsonObject obj, uint8_t id) {
-            Inverter<> *iv = mSys->getInverterByPos(id);
+            Inverter *iv = mSys->findInverterById(id);
             if(NULL == iv) {
                 obj[F("error")] = F(INV_NOT_FOUND);
                 return;
             }
 
-            record_t<> *rec = iv->getRecordStruct(RealTimeRunData_Debug);
+            record_t *rec = iv->getRecordStruct(RealTimeRunData_Debug);
             obj[F("id")]               = id;
             obj[F("power_limit_read")] = ah::round1(iv->getChannelFieldValue(CH0, FLD_ACT_ACTIVE_PWR_LIMIT, iv->getRecordStruct(SystemConfigPara)));
             obj[F("power_limit_ack")]  = iv->powerLimitAck;
@@ -491,7 +482,7 @@ class RestApi {
             uint8_t pos;
             obj[F("ch_name")][0] = "AC";
             JsonArray ch0 = ch.createNestedArray();
-            if(IV_HMT == iv->ivGen) {
+            if(AhoyLib::Generation::HMT == iv->info.generation) {
                 for (uint8_t fld = 0; fld < sizeof(acListHmt); fld++) {
                     pos = (iv->getPosByChFld(CH0, acListHmt[fld], rec));
                     ch0[fld] = (0xff != pos) ? ah::round3(iv->getValue(pos, rec)) : 0.0;
@@ -504,9 +495,9 @@ class RestApi {
             }
 
             // DC
-            for(uint8_t j = 0; j < iv->channels; j ++) {
-                obj[F("ch_name")][j+1] = iv->config->chName[j];
-                obj[F("ch_max_pwr")][j+1] = iv->config->chMaxPwr[j];
+            for(uint8_t j = 0; j < iv->info.numCh; j ++) {
+                obj[F("ch_name")][j+1] = iv->channelName[j];
+                obj[F("ch_max_pwr")][j+1] = iv->channelMaxPower[j];
                 JsonArray cur = ch.createNestedArray();
                 for (uint8_t fld = 0; fld < sizeof(dcList); fld++) {
                     pos = (iv->getPosByChFld((j+1), dcList[fld], rec));
@@ -516,26 +507,26 @@ class RestApi {
         }
 
         void getGridProfile(JsonObject obj, uint8_t id) {
-            Inverter<> *iv = mSys->getInverterByPos(id);
+            Inverter *iv = mSys->findInverterById(id);
             if(NULL == iv) {
                 return;
             }
 
-            obj[F("name")] = String(iv->config->name);
+            obj[F("name")] = String(iv->name);
             obj[F("grid")] = iv->getGridProfile();
         }
 
         void getIvAlarms(JsonObject obj, uint8_t id) {
-            Inverter<> *iv = mSys->getInverterByPos(id);
+            Inverter *iv = mSys->findInverterById(id);
             if(NULL == iv) {
                 obj[F("error")] = F(INV_NOT_FOUND);
                 return;
             }
 
-            record_t<> *rec = iv->getRecordStruct(RealTimeRunData_Debug);
+            record_t *rec = iv->getRecordStruct(RealTimeRunData_Debug);
 
             obj[F("iv_id")]   = id;
-            obj[F("iv_name")] = String(iv->config->name);
+            obj[F("iv_name")] = String(iv->name);
             obj[F("cnt")]     = iv->alarmCnt;
             obj[F("last_id")] = iv->getChannelFieldValue(CH0, FLD_EVT, rec);
 
@@ -544,15 +535,15 @@ class RestApi {
             // find oldest alarm
             uint8_t offset = 0;
             uint32_t oldestStart = 0xffffffff;
-            for(uint8_t i = 0; i < Inverter<>::MaxAlarmNum; i++) {
+            for(uint8_t i = 0; i < Inverter::MaxAlarmNum; i++) {
                 if((iv->lastAlarm[i].start != 0) && (iv->lastAlarm[i].start < oldestStart)) {
                     offset = i;
                     oldestStart = iv->lastAlarm[i].start;
                 }
             }
 
-            for(uint8_t i = 0; i < Inverter<>::MaxAlarmNum; i++) {
-                uint8_t pos = (i + offset) % Inverter<>::MaxAlarmNum;
+            for(uint8_t i = 0; i < Inverter::MaxAlarmNum; i++) {
+                uint8_t pos = (i + offset) % Inverter::MaxAlarmNum;
                 alarm[pos][F("code")]  = iv->lastAlarm[pos].code;
                 alarm[pos][F("str")]   = iv->getAlarmStr(iv->lastAlarm[pos].code);
                 alarm[pos][F("start")] = iv->lastAlarm[pos].start;
@@ -561,23 +552,23 @@ class RestApi {
         }
 
         void getIvInfo(JsonObject obj, uint8_t id) {
-            Inverter<> *iv = mSys->getInverterByPos(id);
+            Inverter *iv = mSys->findInverterById(id);
             if(NULL == iv) {
                 obj[F("error")] = F(INV_NOT_FOUND);
                 return;
             }
 
-            record_t<> *rec = iv->getRecordStruct(InverterDevInform_Simple);
+            record_t *rec = iv->getRecordStruct(InverterDevInform_Simple);
 
             obj[F("id")]         = id;
-            obj[F("name")]       = String(iv->config->name);
-            obj[F("serial")]     = String(iv->config->serial.u64, HEX);
-            obj[F("generation")] = iv->ivGen;
+            obj[F("name")]       = String(iv->name);
+            obj[F("serial")]     = String(iv->info.serial.u64, HEX);
+            obj[F("generation")] = (uint8_t)iv->info.generation;
             obj[F("max_pwr")]    = iv->getMaxPower();
             obj[F("part_num")]   = iv->getChannelFieldValueInt(CH0, FLD_PART_NUM, rec);
             obj[F("hw_ver")]     = iv->getChannelFieldValueInt(CH0, FLD_HW_VERSION, rec);
-            obj[F("prod_cw")]    = ((iv->config->serial.b[3] & 0x0f) * 10 + (((iv->config->serial.b[2] >> 4) & 0x0f)));
-            obj[F("prod_year")]  = ((iv->config->serial.b[3] >> 4) & 0x0f) + 2014;
+            obj[F("prod_cw")]    = iv->info.prodKw;
+            obj[F("prod_year")]  = iv->info.prodYear;
 
 
             rec = iv->getRecordStruct(InverterDevInform_All);
@@ -612,9 +603,13 @@ class RestApi {
         void getRadioCmtInfo(JsonObject obj) {
             obj[F("en")] = (bool) mConfig->cmt.enabled;
             if(mConfig->cmt.enabled) {
-                obj[F("isconnected")] = mRadioCmt->isChipConnected();
-                obj[F("sn")]          = String(mRadioCmt->getDTUSn(), HEX);
-                obj[F("irqOk")]       = mRadioCmt->mIrqOk;
+                Radio* cmt = mSys->getRadio(Radio::Type::CMT);
+                if(nullptr != cmt) {
+                    obj[F("isconnected")] = cmt->isChipConnected();
+                    obj[F("sn")]          = String(cmt->getDTUSn(), HEX);
+                    obj[F("irqOk")]       = cmt->mIrqOk;
+                } else
+                    obj[F("isconnected")] = false;
             }
         }
         #endif
@@ -722,10 +717,15 @@ class RestApi {
         void getRadioNrf(JsonObject obj) {
             obj[F("en")] = (bool) mConfig->nrf.enabled;
             if(mConfig->nrf.enabled) {
-                obj[F("isconnected")] = mRadioNrf->isChipConnected();
-                obj[F("dataRate")]    = mRadioNrf->getDataRate();
-                obj[F("sn")]          = String(mRadioNrf->getDTUSn(), HEX);
-                obj[F("irqOk")]       = mRadioNrf->mIrqOk;
+                Radio* nrf = mSys->getRadio(Radio::Type::NRF);
+                if(nullptr != nrf) {
+                    obj[F("isconnected")] = nrf->isChipConnected();
+                    obj[F("dataRate")]    = nrf->getDataRate();
+                    obj[F("sn")]          = String(nrf->getDTUSn(), HEX);
+                    obj[F("irqOk")]       = nrf->mIrqOk;
+                } else {
+                    obj[F("isconnected")] = false;
+                }
             }
         }
 
@@ -746,25 +746,21 @@ class RestApi {
             obj[F("ts_offsSs")]  = mConfig->sun.offsetSecEvening;
 
             JsonArray inv = obj.createNestedArray(F("inverter"));
-            Inverter<> *iv;
-            bool disNightCom = false;
-            for(uint8_t i = 0; i < MAX_NUM_INVERTERS; i ++) {
-                iv = mSys->getInverterByPos(i);
-                if(NULL == iv)
-                    continue;
 
-                record_t<> *rec = iv->getRecordStruct(RealTimeRunData_Debug);
+            bool disNightCom = false;
+            mSys->loopThroughInverters([this, inv, &disNightCom](Inverter* iv) {
+                record_t *rec = iv->getRecordStruct(RealTimeRunData_Debug);
                 JsonObject invObj = inv.createNestedObject();
-                invObj[F("enabled")]         = (bool)iv->config->enabled;
-                invObj[F("id")]              = i;
-                invObj[F("name")]            = String(iv->config->name);
+                invObj[F("enabled")]         = (bool)iv->enableCommunication;
+                invObj[F("id")]              = iv->getIndex();
+                invObj[F("name")]            = String(iv->name);
                 invObj[F("cur_pwr")]         = ah::round3(iv->getChannelFieldValue(CH0, FLD_PAC, rec));
                 invObj[F("is_avail")]        = iv->isAvailable();
                 invObj[F("is_producing")]    = iv->isProducing();
                 invObj[F("ts_last_success")] = iv->getLastTs(rec);
-                if(iv->config->disNightCom)
+                if(iv->disableNightCommunication)
                     disNightCom = true;
-            }
+            });
             obj[F("disNightComm")] = disNightCom;
 
             JsonArray warn = obj.createNestedArray(F("warnings"));
@@ -801,14 +797,12 @@ class RestApi {
                 obj[F("fld_names")][fld] = String(fields[dcList[fld]]);
             }
 
-            Inverter<> *iv;
-            for(uint8_t i = 0; i < MAX_NUM_INVERTERS; i ++) {
-                iv = mSys->getInverterByPos(i);
+            mSys->loopThroughInverters([this, obj](Inverter* iv) {
                 bool parse = false;
                 if(NULL != iv)
-                    parse = iv->config->enabled;
-                obj[F("iv")][i] = parse;
-            }
+                    parse = iv->enableCommunication;
+                obj[F("iv")][iv->getIndex()] = parse;
+            });
         }
 
         void getDashboard(JsonObject obj) {
@@ -831,13 +825,10 @@ class RestApi {
 
             if(HistoryStorageType::POWER_DAY == type) {
                 float yldDay = 0;
-                for (uint8_t i = 0; i < mSys->getNumInverters(); i++) {
-                    Inverter<> *iv = mSys->getInverterByPos(i);
-                    if (iv == NULL)
-                        continue;
-                    record_t<> *rec = iv->getRecordStruct(RealTimeRunData_Debug);
+                mSys->loopThroughInverters([this, &yldDay](Inverter* iv) {
+                    record_t *rec = iv->getRecordStruct(RealTimeRunData_Debug);
                     yldDay += iv->getChannelFieldValue(CH0, FLD_YD, rec);
-                }
+                });
                 obj[F("yld")] = ah::round3(yldDay / 1000.0);
             }
 
@@ -905,10 +896,10 @@ class RestApi {
             if(isProtected(jsonIn, jsonOut, clientIP))
                 return false;
 
-            Inverter<> *iv;
+            Inverter *iv;
             bool accepted = true;
             if(jsonIn.containsKey(F("id"))) {
-                iv = mSys->getInverterByPos(jsonIn[F("id")]);
+                iv = mSys->findInverterById(jsonIn[F("id")]);
                 if(NULL == iv) {
                     jsonOut[F("error")] = F("ERR_INDEX");
                     return false;
@@ -1017,10 +1008,6 @@ class RestApi {
     private:
         IApp *mApp = nullptr;
         HMSYSTEM *mSys = nullptr;
-        NrfRadio<> *mRadioNrf = nullptr;
-        #if defined(ESP32)
-        CmtRadio<> *mRadioCmt = nullptr;
-        #endif
         AsyncWebServer *mSrv = nullptr;
         Settings::Config *mConfig = nullptr;
 

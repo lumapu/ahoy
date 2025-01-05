@@ -1,3 +1,8 @@
+//-----------------------------------------------------------------------------
+// Ahoy, https://github.com/lumpapu/ahoy
+// Creative Commons - http://creativecommons.org/licenses/by-nc-sa/4.0/deed
+//-----------------------------------------------------------------------------
+
 #ifndef __DISPLAY__
 #define __DISPLAY__
 
@@ -6,7 +11,7 @@
 #include <Timezone.h>
 #include <U8g2lib.h>
 
-#include "../../hm/hmSystem.h"
+#include "../../hm/HmSystem.hpp"
 #include "../../hm/NrfRadio.h"
 #include "../../utils/helper.h"
 #include "../plugin_lang.h"
@@ -18,17 +23,14 @@
 #include "Display_ePaper.h"
 #include "Display_data.h"
 
-template <class HMSYSTEM, class RADIO>
 class Display {
     public:
         Display() {
             mMono = NULL;
         }
 
-        void setup(IApp *app, SettingDisplay *cfg, HMSYSTEM *sys, RADIO *nrfRadio, RADIO *hmsradio, uint32_t *utcTs) {
+        void setup(IApp *app, SettingDisplay *cfg, HmSystem *sys, uint32_t *utcTs) {
             mApp = app;
-            mNrfRadio  = nrfRadio;
-            mHmsRadio = hmsradio;
             mCfg = cfg;
             mSys = sys;
             mUtcTs = utcTs;
@@ -122,21 +124,15 @@ class Display {
             uint8_t nrsleep = 0;
             int8_t  minQAllInv = 4;
 
-            Inverter<> *iv;
-            record_t<> *rec;
             bool allOff = true;
-            uint8_t nInv = mSys->getNumInverters();
-            for (uint8_t i = 0; i < nInv; i++) {
-                iv = mSys->getInverterByPos(i);
-                if (iv == NULL)
-                    continue;
+            mSys->loopThroughInverters([this, &nrprod, &nrsleep, &totalPower, &totalYieldDay, &totalYieldTotal, &minQAllInv, &allOff](Inverter* iv) {
 
                 if (iv->isProducing())  // also updates inverter state engine
                     nrprod++;
                 else
                     nrsleep++;
 
-                rec = iv->getRecordStruct(RealTimeRunData_Debug);
+                record_t* rec = iv->getRecordStruct(RealTimeRunData_Debug);
 
                 if (iv->isAvailable()) {  // consider only radio quality of inverters still communicating
                     int8_t maxQInv = -6;
@@ -154,7 +150,7 @@ class Display {
 
                 totalYieldDay += iv->getChannelFieldValue(CH0, FLD_YD, rec);
                 totalYieldTotal += iv->getChannelFieldValue(CH0, FLD_YT, rec);
-            }
+            });
 
             if (allOff)
                  minQAllInv = -6;
@@ -166,10 +162,10 @@ class Display {
             mDisplayData.totalYieldDay = totalYieldDay;
             mDisplayData.totalYieldTotal = totalYieldTotal;
             bool nrf_en = mApp->getNrfEnabled();
-            bool nrf_ok = nrf_en && mNrfRadio->isChipConnected();
+            bool nrf_ok = nrf_en && mSys->getRadio(Radio::Type::NRF)->isChipConnected();
             #if defined(ESP32)
             bool cmt_en = mApp->getCmtEnabled();
-            bool cmt_ok = cmt_en && mHmsRadio->isChipConnected();
+            bool cmt_ok = cmt_en && mSys->getRadio(Radio::Type::CMT)->isChipConnected();
             #else
             bool cmt_en = false;
             bool cmt_ok = false;
@@ -249,9 +245,7 @@ class Display {
         uint8_t mLoopCnt = 0;
         uint32_t *mUtcTs = nullptr;
         SettingDisplay *mCfg = nullptr;
-        HMSYSTEM *mSys = nullptr;
-        RADIO *mNrfRadio = nullptr;
-        RADIO *mHmsRadio = nullptr;
+        HmSystem *mSys = nullptr;
         uint16_t mRefreshCycle = 0;
 
     #if defined(ESP32)

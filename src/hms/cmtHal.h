@@ -1,16 +1,17 @@
 //-----------------------------------------------------------------------------
-// 2023 Ahoy, https://www.mikrocontroller.net/topic/525778
-// Creative Commons - http://creativecommons.org/licenses/by-nc-sa/3.0/de/
+// Ahoy, https://github.com/lumpapu/ahoy
+// Creative Commons - http://creativecommons.org/licenses/by-nc-sa/4.0/deed
 //-----------------------------------------------------------------------------
+
 
 #ifndef __CMT_HAL_H__
 #define __CMT_HAL_H__
 
 #pragma once
 
-#include "../utils/spiPatcher.h"
-
+#include "esp_rom_gpio.h"
 #include <driver/gpio.h>
+#include "../utils/spiPatcher.h"
 
 #define CMT_DEFAULT_SPI_SPEED 4000000 // 4 MHz
 

@@ -1,5 +1,5 @@
 //-----------------------------------------------------------------------------
-// 2024 Ahoy, https://github.com/lumpapu/ahoy
+// Ahoy, https://github.com/lumpapu/ahoy
 // Creative Commons - http://creativecommons.org/licenses/by-nc-sa/4.0/deed
 //-----------------------------------------------------------------------------
 
@@ -26,15 +26,15 @@ const char* const rf24AmpPowerNames[] = {"MIN", "LOW", "HIGH", "MAX"};
 #define DRED_AA 0xaa
 #define DRED_55 0x55
 
-//-----------------------------------------------------------------------------
-// HM Radio class
-//-----------------------------------------------------------------------------
-template <uint32_t DTU_SN = 0x81001765>
 class NrfRadio : public Radio {
+    private: /* types */
+        static constexpr uint64_t DefaultDtuSn = 0x81001765;
+
     public:
-        NrfRadio() {
-            mDtuSn   = DTU_SN;
-            mIrqRcvd = false;
+        NrfRadio(SettingNrf *cfg)
+            : cfg {cfg}
+            , dtuRadioId {0LL}
+        {
             #if defined(SPI_HAL)
             //mNrf24.reset(new RF24());
             #else
@@ -43,27 +43,26 @@ class NrfRadio : public Radio {
         }
         ~NrfRadio() {}
 
-        void setup(bool *serialDebug, bool *privacyMode, bool *printWholeTrace, SettingNrf *cfg) {
-            DPRINTLN(DBG_VERBOSE, F("NrfRadio::setup"));
-
-            mCfg = cfg;
+        void setup(bool serialDebug, bool privacyMode, bool printWholeTrace) {
+            DPRINTLN(DBG_INFO, F("NrfRadio::setup"));
             //uint8_t irq = IRQ_PIN, uint8_t ce = CE_PIN, uint8_t cs = CS_PIN, uint8_t sclk = SCLK_PIN, uint8_t mosi = MOSI_PIN, uint8_t miso = MISO_PIN
 
-            if(!mCfg->enabled)
+            if(!this->cfg->enabled)
                 return;
 
-            pinMode(mCfg->pinIrq, INPUT_PULLUP);
+            pinMode(this->cfg->pinIrq, INPUT_PULLUP);
 
-            mSerialDebug     = serialDebug;
-            mPrivacyMode     = privacyMode;
-            mPrintWholeTrace = printWholeTrace;
+            this->serialDebug     = serialDebug;
+            this->privacyMode     = privacyMode;
+            this->printWholeTrace = printWholeTrace;
 
             generateDtuSn();
-            mDtuRadioId = ((uint64_t)(((mDtuSn >> 24) & 0xFF) | ((mDtuSn >> 8) & 0xFF00) | ((mDtuSn << 8) & 0xFF0000) | ((mDtuSn << 24) & 0xFF000000)) << 8) | 0x01;
+            this->dtuRadioId = ((uint64_t)(((this->dtuSn >> 24) & 0xFF) | ((this->dtuSn >> 8) & 0xFF00) | ((this->dtuSn << 8) & 0xFF0000) | ((this->dtuSn << 24) & 0xFF000000)) << 8) | 0x01;
 
             #ifdef ESP32
                 #if defined(SPI_HAL)
-                    mNrfHal.init(mCfg->pinMosi, mCfg->pinMiso, mCfg->pinSclk, mCfg->pinCs, mCfg->pinCe, SPI_SPEED);
+                    if(!mNrfHal.isInitialized())
+                        mNrfHal.init(this->cfg->pinMosi, this->cfg->pinMiso, this->cfg->pinSclk, this->cfg->pinCs, this->cfg->pinCe, SPI_SPEED);
                     mNrf24.reset(new RF24(&mNrfHal));
                 #else
                     #if CONFIG_IDF_TARGET_ESP32C3 || CONFIG_IDF_TARGET_ESP32S2 || CONFIG_IDF_TARGET_ESP32S3
@@ -71,7 +70,7 @@ class NrfRadio : public Radio {
                     #else
                         mSpi.reset(new SPIClass(VSPI));
                     #endif
-                    mSpi->begin(mCfg->pinSclk, mCfg->pinMiso, mCfg->pinMosi, mCfg->pinCs);
+                    mSpi->begin(this->cfg->pinSclk, this->cfg->pinMiso, this->cfg->pinMosi, this->cfg->pinCs);
                 #endif
             #else
                 //the old ESP82xx cannot freely place their SPI pins
@@ -82,7 +81,7 @@ class NrfRadio : public Radio {
             #if defined(SPI_HAL)
                 mNrf24->begin();
             #else
-                mNrf24->begin(mSpi.get(), mCfg->pinCe, mCfg->pinCs);
+                mNrf24->begin(mSpi.get(), this->cfg->pinCe, this->cfg->pinCs);
             #endif
             mNrf24->setRetries(3, 15); // wait 3*250 = 750us, 16 * 250us -> 4000us = 4ms
 
@@ -92,7 +91,7 @@ class NrfRadio : public Radio {
             mNrf24->enableDynamicPayloads();
             mNrf24->setCRCLength(RF24_CRC_16);
             mNrf24->setAddressWidth(5);
-            mNrf24->openReadingPipe(1, reinterpret_cast<uint8_t*>(&mDtuRadioId));
+            mNrf24->openReadingPipe(1, reinterpret_cast<uint8_t*>(&this->dtuRadioId));
             mNrf24->maskIRQ(false, false, false); // enable all receiving interrupts
             mNrf24->setPALevel(1); // low is default
 
@@ -100,23 +99,23 @@ class NrfRadio : public Radio {
                 DPRINTLN(DBG_INFO, F("Radio Config:"));
                 mNrf24->printPrettyDetails();
                 DPRINT(DBG_INFO, F("DTU_SN: "));
-                DBGPRINTLN(String(mDtuSn, HEX));
+                DBGPRINTLN(String(this->dtuSn, HEX));
             } else
                 DPRINTLN(DBG_WARN, F("WARNING! your NRF24 module can't be reached, check the wiring"));
         }
 
         // returns true if communication is active
         void loop(void) {
-            if(!mCfg->enabled)
+            if(!this->cfg->enabled)
                 return;
 
-            if (!mIrqRcvd && !mNRFisInRX)
+            if (!this->irqRcvd && !mNRFisInRX)
                 return; // first quick check => nothing to do at all here
 
             if(NULL == mLastIv) // prevent reading on NULL object!
                 return;
 
-            if(!mIrqRcvd) {     // no news from nRF, check timers
+            if(!this->irqRcvd) {     // no news from nRF, check timers
                 if ((millis() - mTimeslotStart) < innerLoopTimeout)
                     return; // nothing to do, still waiting
 
@@ -145,7 +144,7 @@ class NrfRadio : public Radio {
                 return; // communicating, but changed RX channel
             } else {
                 // here we got news from the nRF
-                mIrqRcvd     = false;
+                this->irqRcvd     = false;
                 mNrf24->whatHappened(tx_ok, tx_fail, rx_ready); // resets the IRQ pin to HIGH
                 mLastIrqTime = millis();
 
@@ -162,7 +161,7 @@ class NrfRadio : public Radio {
                     if(tx_ok)
                         mLastIv->mAckCount++;
 
-                    rxOffset = mLastIv->ivGen == IV_HM ? 3 : 2;          // holds the default channel offset between tx and rx channel (nRF only)
+                    rxOffset = mLastIv->info.generation == AhoyLib::Generation::HM ? 3 : 2;          // holds the default channel offset between tx and rx channel (nRF only)
                     mRxChIdx = (mTxChIdx + rxOffset) % RF_CHANNELS;
                     mNrf24->setChannel(mRfChLst[mRxChIdx]);
                     mNrf24->startListening();
@@ -198,22 +197,31 @@ class NrfRadio : public Radio {
             return;
         }
 
+        Radio::Type getType() const {
+            return Type::NRF;
+        }
+
+        bool isSupported(Generation generation) const {
+            return (generation == Generation::MI) || (generation == Generation::HM);
+        }
+
         bool isChipConnected(void) const override {
-            if(!mCfg->enabled)
+            if(!this->cfg->enabled)
                 return false;
+
             return mNrf24->isChipConnected();
         }
 
-        void sendControlPacket(Inverter<> *iv, uint8_t cmd, uint16_t *data, bool isRetransmit) override {
-            if(!mCfg->enabled)
+        void sendControlPacket(Inverter *iv, uint8_t cmd, uint16_t *data, bool isRetransmit) override {
+            if(!this->cfg->enabled)
                 return;
 
-            DPRINT_IVID(DBG_INFO, iv->id);
+            DPRINT_IVID(DBG_INFO, iv->getIndex());
             DBGPRINT(F("sendControlPacket cmd: "));
             DBGHEXLN(cmd);
             initPacket(iv->radioId.u64, TX_REQ_DEVCONTROL, SINGLE_FRAME);
             uint8_t cnt = 10;
-            if (IV_MI != iv->ivGen) {
+            if (AhoyLib::Generation::MI != iv->info.generation) {
                 mTxBuf[cnt++] = cmd; // cmd -> 0 on, 1 off, 2 restart, 11 active power, 12 reactive power, 13 power factor
                 mTxBuf[cnt++] = 0x00;
                 if(cmd >= ActivePowerContr && cmd <= PFSet) { // ActivePowerContr, ReactivePowerContr, PFSet
@@ -290,10 +298,10 @@ class NrfRadio : public Radio {
                 cnt++;
             }
 
-            sendPacket(iv, cnt, isRetransmit, (IV_MI != iv->ivGen));
+            sendPacket(iv, cnt, isRetransmit, (AhoyLib::Generation::MI != iv->info.generation));
         }
 
-        uint8_t getDataRate(void) const {
+        uint8_t getDataRate(void) const override {
             if(!isChipConnected())
                 return 3; // unknown
             return mNrf24->getDataRate();
@@ -324,7 +332,7 @@ class NrfRadio : public Radio {
                     if (p.packet[0] != 0x00) {
                         if(!checkIvSerial(p.packet, mLastIv)) {
                             DPRINT(DBG_WARN, F("RX other inverter "));
-                            if(!*mPrivacyMode)
+                            if(!this->privacyMode)
                                 ah::dumpBuf(p.packet, p.len);
                             else
                                 DBGPRINTLN(F(""));
@@ -341,7 +349,7 @@ class NrfRadio : public Radio {
                                     setExpectedFrames(p.packet[9] - ALL_FRAMES);
                             }
 
-                            if(IV_MI == mLastIv->ivGen) {
+                            if(AhoyLib::Generation::MI == mLastIv->info.generation) {
                                 if (p.packet[0] == (0x0f + ALL_FRAMES))                  // response from MI get information command
                                     isLastPackage = (p.packet[9] > 0x10);                // > 0x10 indicates last packet received
                                 else if ((p.packet[0] != 0x88) && (p.packet[0] != 0x92)) // ignore MI status messages //#0 was p.packet[0] != 0x00 &&
@@ -358,21 +366,21 @@ class NrfRadio : public Radio {
             return isLastPackage || isRetransmitAnswer;
         }
 
-        void sendPacket(Inverter<> *iv, uint8_t len, bool isRetransmit, bool appendCrc16=true) {
-            mNrf24->setPALevel(iv->config->powerLevel & 0x03);
+        void sendPacket(Inverter *iv, uint8_t len, bool isRetransmit, bool appendCrc16=true) {
+            mNrf24->setPALevel(iv->getPowerLevel() & 0x03);
             updateCrcs(&len, appendCrc16);
 
             // set TX and RX channels
             mTxChIdx = iv->heuristics.txRfChId;
 
-            if(*mSerialDebug) {
+            if(this->serialDebug) {
                 /*if(!isRetransmit) {
                     DPRINT(DBG_INFO, "last tx setup: ");
                     DBGPRINT(String(mTxSetupTime));
                     DBGPRINTLN("ms");
                 }*/
 
-                DPRINT_IVID(DBG_INFO, iv->id);
+                DPRINT_IVID(DBG_INFO, iv->getIndex());
                 DBGPRINT(F("TX "));
                 DBGPRINT(String(len));
                 DBGPRINT(" CH");
@@ -382,8 +390,8 @@ class NrfRadio : public Radio {
                 DBGPRINT(F(", "));
                 DBGPRINT(String(mTxRetriesNext));
                 DBGPRINT(F(" ret. | "));
-                if(*mPrintWholeTrace) {
-                    if(*mPrivacyMode)
+                if(this->printWholeTrace) {
+                    if(this->privacyMode)
                         ah::dumpBuf(mTxBuf.data(), len, 1, 4);
                     else
                         ah::dumpBuf(mTxBuf.data(), len);
@@ -412,15 +420,15 @@ class NrfRadio : public Radio {
             mNRFisInRX = false;
         }
 
-        uint64_t getIvId(Inverter<> *iv) const override {
+        uint64_t getIvId(Inverter *iv) const override {
             return iv->radioId.u64;
         }
 
-        uint8_t getIvGen(Inverter<> *iv) const override {
-            return iv->ivGen;
+        Generation getIvGen(Inverter *iv) const override {
+            return iv->info.generation;
         }
 
-        inline bool checkIvSerial(const uint8_t buf[], Inverter<> *iv) {
+        inline bool checkIvSerial(const uint8_t buf[], Inverter *iv) {
             for(uint8_t i = 1; i < 5; i++) {
                 if(buf[i] != iv->radioId.b[i])
                     return false;
@@ -428,8 +436,10 @@ class NrfRadio : public Radio {
             return true;
         }
 
-        uint64_t mDtuRadioId = 0ULL;
-        SettingNrf *mCfg = nullptr;
+    private:
+        SettingNrf *cfg;
+        uint64_t dtuRadioId;
+
         const uint8_t mRfChLst[RF_CHANNELS] = {03, 23, 40, 61, 75}; // channel List:2403, 2423, 2440, 2461, 2475MHz
         uint8_t mTxChIdx = 0;
         uint8_t mRxChIdx = 0;
@@ -452,7 +462,7 @@ class NrfRadio : public Radio {
         #if defined(SPI_HAL)
         nrfHal mNrfHal;
         #endif
-        Inverter<> *mLastIv = NULL;
+        Inverter *mLastIv = NULL;
 };
 
 #endif /*__HM_RADIO_H__*/

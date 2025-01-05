@@ -1,5 +1,5 @@
 //-----------------------------------------------------------------------------
-// 2024 Ahoy, https://github.com/lumpapu/ahoy
+// Ahoy, https://github.com/lumpapu/ahoy
 // Creative Commons - http://creativecommons.org/licenses/by-nc-sa/4.0/deed
 //-----------------------------------------------------------------------------
 
@@ -13,44 +13,72 @@
 
 #include <array>
 #include <atomic>
+#include <queue>
 #include "../utils/dbg.h"
+#include "../defines.h"
+#include "../config/config.h"
 #include "../utils/crc.h"
+#include "../utils/helper.h"
 #include "../utils/timemonitor.h"
+#include "../hm/hmDefines.h"
 
 enum { IRQ_UNKNOWN = 0, IRQ_OK, IRQ_ERROR };
 
-// forward declaration of class
-template <class REC_TYP=float>
+// forward declaration of inverter class
 class Inverter;
 
 // abstract radio interface
 class Radio {
+    protected:
+        using Generation = AhoyLib::Generation;
+
+    public: /* types */
+        enum class Type
+        {
+            UNKNOWN = -1,
+
+            NRF,
+            CMT
+        };
+
     public:
-        virtual void sendControlPacket(Inverter<> *iv, uint8_t cmd, uint16_t *data, bool isRetransmit) = 0;
-        virtual bool switchFrequency(Inverter<> *iv, uint32_t fromkHz, uint32_t tokHz) { return true; }
-        virtual bool switchFrequencyCh(Inverter<> *iv, uint8_t fromCh, uint8_t toCh) { return true; }
-        virtual void catchInverter(Inverter<> *iv, uint8_t toCh) {}
+        Radio()
+            : serialDebug {false}
+            , privacyMode {true}
+            , printWholeTrace {false}
+            , irqRcvd {false}
+            , dtuSn {0}
+        {
+            mTxBuf.fill(0);
+        }
+        virtual Type getType() const = 0;
+        virtual bool isSupported(Generation generation) const = 0;
+
+        virtual void sendControlPacket(Inverter *iv, uint8_t cmd, uint16_t *data, bool isRetransmit) = 0;
+        virtual bool switchFrequency(Inverter *iv, uint32_t fromkHz, uint32_t tokHz) { return true; }
+        virtual bool switchFrequencyCh(Inverter *iv, uint8_t fromCh, uint8_t toCh) { return true; }
+        virtual void catchInverter(Inverter *iv, uint8_t toCh) {}
         virtual bool isChipConnected(void) const { return false; }
+        virtual uint8_t getDataRate() const { return 0; }
         virtual uint16_t getBaseFreqMhz() { return 0; }
         virtual uint16_t getBootFreqMhz() { return 0; }
         virtual std::pair<uint16_t,uint16_t> getFreqRangeMhz(void) { return std::make_pair(0, 0); }
         virtual void loop(void) = 0;
 
-        Radio() : mTxBuf{} {}
 
-        void handleIntr(void) {
-            mIrqRcvd = true;
+        void handleIntr() {
+            this->irqRcvd = true;
             mIrqOk = IRQ_OK;
         }
 
-        void sendCmdPacket(Inverter<> *iv, uint8_t mid, uint8_t pid, bool isRetransmit, bool appendCrc16=true) {
+        void sendCmdPacket(Inverter *iv, uint8_t mid, uint8_t pid, bool isRetransmit, bool appendCrc16=true) {
             initPacket(getIvId(iv), mid, pid);
             sendPacket(iv, 10, isRetransmit, appendCrc16);
         }
 
-        void prepareDevInformCmd(Inverter<> *iv, uint8_t cmd, uint32_t ts, uint16_t alarmMesId, bool isRetransmit, uint8_t reqfld=TX_REQ_INFO) { // might not be necessary to add additional arg.
-            if(IV_MI == getIvGen(iv)) {
-                if(*mSerialDebug) {
+        void prepareDevInformCmd(Inverter *iv, uint8_t cmd, uint32_t ts, uint16_t alarmMesId, bool isRetransmit, uint8_t reqfld=TX_REQ_INFO) { // might not be necessary to add additional arg.
+            if(AhoyLib::Generation::MI == getIvGen(iv)) {
+                if(this->serialDebug) {
                     DPRINT(DBG_DEBUG, F("legacy cmd 0x"));
                     DPRINTLN(DBG_DEBUG,String(cmd, HEX));
                 }
@@ -58,7 +86,7 @@ class Radio {
                 return;
             }
 
-            if(*mSerialDebug) {
+            if(this->serialDebug) {
                 DPRINT(DBG_DEBUG, F("prepareDevInformCmd 0x"));
                 DPRINTLN(DBG_DEBUG,String(cmd, HEX));
             }
@@ -73,7 +101,7 @@ class Radio {
         }
 
         uint32_t getDTUSn(void) const {
-            return mDtuSn;
+            return this->dtuSn;
         }
 
         void setExpectedFrames(uint8_t framesExpected) {
@@ -88,14 +116,14 @@ class Radio {
         uint8_t mFramesExpected = 0x0c;
 
     protected:
-        virtual void sendPacket(Inverter<> *iv, uint8_t len, bool isRetransmit, bool appendCrc16=true) = 0;
-        virtual uint64_t getIvId(Inverter<> *iv) const = 0;
-        virtual uint8_t getIvGen(Inverter<> *iv) const = 0;
+        virtual void sendPacket(Inverter *iv, uint8_t len, bool isRetransmit, bool appendCrc16=true) = 0;
+        virtual uint64_t getIvId(Inverter *iv) const = 0;
+        virtual Generation getIvGen(Inverter *iv) const = 0;
 
         void initPacket(uint64_t ivId, uint8_t mid, uint8_t pid) {
             mTxBuf[0] = mid;
             CP_U32_BigEndian(&mTxBuf[1], ivId >> 8);
-            CP_U32_LittleEndian(&mTxBuf[5], mDtuSn);
+            CP_U32_LittleEndian(&mTxBuf[5], this->dtuSn);
             mTxBuf[9] = pid;
             memset(&mTxBuf[10], 0x00, (MAX_RF_PAYLOAD_SIZE-10));
             if(IRQ_UNKNOWN == mIrqOk)
@@ -123,20 +151,23 @@ class Radio {
             chipID = ESP.getChipId();
             #endif
 
-            mDtuSn = 0;
+            this->dtuSn = 0;
             for(int i = 0; i < (7 << 2); i += 4) {
                 uint8_t t = (chipID >> i) & 0x0f;
                 if(t > 0x09)
                     t -= 6;
-                mDtuSn |= (t << i);
+                this->dtuSn |= (t << i);
             }
-            mDtuSn |= 0x80000000; // the first digit is an 8 for DTU production year 2022, the rest is filled with the ESP chipID in decimal
+            this->dtuSn |= 0x80000000; // the first digit is an 8 for DTU production year 2022, the rest is filled with the ESP chipID in decimal
         }
 
     protected:
-        uint32_t mDtuSn = 0;
-        std::atomic<bool> mIrqRcvd = false;
-        bool *mSerialDebug = nullptr, *mPrivacyMode = nullptr, *mPrintWholeTrace = nullptr;
+        bool serialDebug;
+        bool privacyMode;
+        bool printWholeTrace;
+        std::atomic<bool> irqRcvd;
+        uint32_t dtuSn;
+
         std::array<uint8_t, MAX_RF_PAYLOAD_SIZE> mTxBuf;
 };
 

@@ -1,5 +1,5 @@
 //-----------------------------------------------------------------------------
-// 2023 Ahoy, https://ahoydtu.de
+// Ahoy, https://ahoydtu.de
 // Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
 //-----------------------------------------------------------------------------
 
@@ -16,11 +16,7 @@
 #include "config/Settings.h"
 #include "defines.h"
 #include "appInterface.h"
-#include "hm/hmSystem.h"
-#include "hm/NrfRadio.h"
-#if defined(ESP32)
-#include "hms/CmtRadio.h"
-#endif
+#include "hm/HmSystem.hpp"
 #if defined(ENABLE_MQTT)
 #include "publisher/pubMqtt.h"
 #endif /*ENABLE_MQTT*/
@@ -61,25 +57,23 @@
 #define ASIN(x) (degrees(asin(x)))
 #define ACOS(x) (degrees(acos(x)))
 
-typedef HmSystem<MAX_NUM_INVERTERS> HmSystemType;
-typedef Web<HmSystemType> WebType;
-typedef RestApi<HmSystemType> RestApiType;
+typedef Web<HmSystem> WebType;
+typedef RestApi<HmSystem> RestApiType;
 #if defined(ENABLE_MQTT)
-typedef PubMqtt<HmSystemType> PubMqttType;
+typedef PubMqtt<HmSystem> PubMqttType;
 #endif /*ENABLE_MQTT*/
-typedef PubSerial<HmSystemType> PubSerialType;
+typedef PubSerial<HmSystem> PubSerialType;
 #if defined(ENABLE_HISTORY)
-typedef HistoryData<HmSystemType> HistoryType;
+typedef HistoryData<HmSystem> HistoryType;
 #endif /*ENABLE_HISTORY*/
 #if defined (ENABLE_SIMULATOR)
-typedef Simulator<HmSystemType> SimulatorType;
+typedef Simulator<HmSystem> SimulatorType;
 #endif /*ENABLE_SIMULATOR*/
 
 // PLUGINS
 #if defined(PLUGIN_DISPLAY)
 #include "plugins/Display/Display.h"
 #include "plugins/Display/Display_data.h"
-typedef Display<HmSystemType, Radio> DisplayType;
 #endif
 
 class app : public IApp, public ah::Scheduler {
@@ -93,14 +87,15 @@ class app : public IApp, public ah::Scheduler {
         void regularTickers(void);
 
         void handleIntr(void) {
-            mNrfRadio.handleIntr();
+            mSys.handleRadioIntr(Radio::Type::NRF);
         }
+
         void* getRadioObj(bool nrf) override {
             if(nrf)
-                return (void*)&mNrfRadio;
+                return (void*)mSys.getRadio(Radio::Type::NRF);
             else {
                 #ifdef ESP32
-                return (void*)&mCmtRadio;
+                return (void*)mSys.getRadio(Radio::Type::CMT);
                 #else
                 return NULL;
                 #endif
@@ -109,7 +104,7 @@ class app : public IApp, public ah::Scheduler {
 
         #ifdef ESP32
         void handleHmsIntr(void) {
-            mCmtRadio.handleIntr();
+            mSys.handleRadioIntr(Radio::Type::CMT);
         }
         #endif
 
@@ -134,17 +129,6 @@ class app : public IApp, public ah::Scheduler {
             }
             once(std::bind(&app::tickSave, this), 3, "save");
             return true;
-        }
-
-        void initInverter(uint8_t id) override {
-            mSys.addInverter(id, [this](Inverter<> *iv) {
-                if((IV_MI == iv->ivGen) || (IV_HM == iv->ivGen))
-                    iv->radio = &mNrfRadio;
-                #if defined(ESP32)
-                else if((IV_HMS == iv->ivGen) || (IV_HMT == iv->ivGen))
-                    iv->radio = &mCmtRadio;
-                #endif
-            });
         }
 
         bool getSavePending() override {
@@ -308,26 +292,19 @@ class app : public IApp, public ah::Scheduler {
             return mConfig->cmt.enabled;
         }
 
-        bool cmtSearch(uint8_t id, uint8_t toCh) override {
+        bool cmtSearch(uint8_t index, uint8_t toCh) override {
+            /* @TODO: fixme
+            bool retval = false;
             #if defined(ESP32)
-            Inverter<> *iv;
-
-            for(uint8_t i = 0; i < MAX_NUM_INVERTERS; i++) {
-                iv = mSys.getInverterByPos(i, true);
-                if(nullptr != iv) {
-                    if(i == id)
-                        break;
-                    else
-                        iv = nullptr;
+            mSys.loopThroughInverters([this, index, toCh, &retval](Inverter* iv) {
+                if(iv->getIndex() == index) {
+                    mCmtRadio.catchInverter(iv, toCh);
+                    retval = true;
                 }
-            }
-
-            if(nullptr != iv) {
-                mCmtRadio.catchInverter(iv, toCh);
-                return true;
-            }
+            });
             #endif
 
+            return retval;*/
             return false;
         }
 
@@ -405,6 +382,12 @@ class app : public IApp, public ah::Scheduler {
         }
         #endif
 
+        void onInverterAdded(Inverter *iv) {
+            iv->setOnStateChangeListener([this](Inverter *iv, InverterStatus oldState, InverterStatus newState) {
+                mMqtt.onInveterStateChange(iv, oldState, newState);
+            });
+        }
+
     private:
         #define CHECK_AVAIL     true
         #define SKIP_YIELD_DAY  true
@@ -412,8 +395,7 @@ class app : public IApp, public ah::Scheduler {
         void resetSystem(void);
         void zeroIvValues(bool checkAvail = false, bool skipYieldDay = true);
 
-        void payloadEventListener(uint8_t cmd, Inverter<> *iv) {
-            mMaxPower.payloadEvent(cmd, iv);
+        void payloadEventListener(uint8_t cmd, Inverter *iv) {
             mWeb.payloadEvent(cmd, iv);
             #if defined(ENABLE_MQTT)
                 if (mMqttEnabled)
@@ -452,7 +434,7 @@ class app : public IApp, public ah::Scheduler {
 
         void triggerTickSend(uint8_t id) override {
             once([this, id]() {
-                sendIv(mSys.getInverterByPos(id));
+                sendIv(mSys.findInverterById(id));
             }, 0, "devct");
         }
 
@@ -462,14 +444,13 @@ class app : public IApp, public ah::Scheduler {
         void tickSunrise(void);
         void tickComm(void);
         void tickSend(void);
-        bool sendIv(Inverter<> *iv);
+        bool sendIv(Inverter *iv);
         void tickMinute(void);
         void tickZeroValues(void);
         void tickMidnight(void);
         void notAvailChanged(void);
 
-        HmSystemType mSys;
-        NrfRadio<> mNrfRadio;
+        HmSystem mSys;
         Communication mCommunication;
 
         bool mShowRebootRequest = false;
@@ -484,9 +465,6 @@ class app : public IApp, public ah::Scheduler {
 
         PubSerialType mPubSerial;
         //Improv mImprov;
-        #ifdef ESP32
-        CmtRadio<> mCmtRadio;
-        #endif
 
         char mVersion[12];
         char mVersionModules[12];
@@ -510,9 +488,9 @@ class app : public IApp, public ah::Scheduler {
         uint32_t mSunrise = 0, mSunset = 0;
 
         // plugins
-        MaxPower<float> mMaxPower;
+        MaxPower mMaxPower;
         #if defined(PLUGIN_DISPLAY)
-        DisplayType mDisplay;
+        Display mDisplay;
         DisplayData mDispData;
         #endif
         #if defined(ENABLE_HISTORY)

@@ -1,5 +1,5 @@
 //-----------------------------------------------------------------------------
-// 2024 Ahoy, https://github.com/lumpapu/ahoy
+// Ahoy, https://github.com/lumpapu/ahoy
 // Creative Commons - http://creativecommons.org/licenses/by-nc-sa/4.0/deed
 //-----------------------------------------------------------------------------
 
@@ -7,6 +7,7 @@
 #define __HEURISTIC_H__
 
 #include "../utils/dbg.h"
+#include "common/AhoyTypes.hpp" // e.g. AhoyLib::Serial
 #include "hmInverter.h"
 #include "HeuristicInv.h"
 
@@ -22,8 +23,8 @@
 
 class Heuristic {
     public:
-        uint8_t getTxCh(Inverter<> *iv) {
-            if(iv->ivRadioType != INV_RADIO_TYPE_NRF)
+        uint8_t getTxCh(Inverter *iv) {
+            if(Radio::Type::NRF != iv->getRadioType())
                 return 0; // not used for other than nRF inverter types
 
             HeuristicInv *ih = &iv->heuristics;
@@ -68,12 +69,12 @@ class Heuristic {
                 ih->testPeriodFailCnt = 0;
             }
 
-            iv->radio->mTxRetriesNext = getIvRetries(iv);
+            iv->getRadio()->mTxRetriesNext = getIvRetries(iv);
 
             return id2Ch(ih->txRfChId);
         }
 
-        void evalTxChQuality(Inverter<> *iv, bool crcPass, uint8_t retransmits, uint8_t rxFragments, bool quotaMissed = false) {
+        void evalTxChQuality(Inverter *iv, bool crcPass, uint8_t retransmits, uint8_t rxFragments, bool quotaMissed = false) {
             HeuristicInv *ih = &iv->heuristics;
 
             #if (DBG_DEBUG == DEBUG_LEVEL)
@@ -136,10 +137,10 @@ class Heuristic {
             ih->lastRxFragments = rxFragments;
         }
 
-        void printStatus(const Inverter<> *iv) {
-            DPRINT_IVID(DBG_INFO, iv->id);
+        void printStatus(Inverter *iv) {
+            DPRINT_IVID(DBG_INFO, iv->getIndex());
             DBGPRINT(F("Radio infos:"));
-            if((IV_HMS != iv->ivGen) && (IV_HMT != iv->ivGen)) {
+            if((AhoyLib::Generation::HMS != iv->info.generation) && (AhoyLib::Generation::HMT != iv->info.generation)) {
                 for(uint8_t i = 0; i < RF_MAX_CHANNEL_ID; i++) {
                     DBGPRINT(F(" "));
                     DBGPRINT(String(iv->heuristics.txRfQuality[i]));
@@ -155,13 +156,13 @@ class Heuristic {
             DBGPRINT(F(", n: "));
             DBGPRINT(String(iv->radioStatistics.rxFailNoAnswer));
             DBGPRINT(F(" | p: "));                                  // better debugging for helpers...
-            if((IV_HMS == iv->ivGen) || (IV_HMT == iv->ivGen))
-                DBGPRINTLN(String(iv->config->powerLevel-10));
+            if((AhoyLib::Generation::HMS == iv->info.generation) || (AhoyLib::Generation::HMT == iv->info.generation))
+                DBGPRINTLN(String(iv->getPowerLevel()-10));
             else
-                DBGPRINTLN(String(iv->config->powerLevel));
+                DBGPRINTLN(String(iv->getPowerLevel()));
         }
 
-        uint8_t getIvRetries(const Inverter<> *iv) const {
+        uint8_t getIvRetries(const Inverter *iv) const {
             if(iv->heuristics.rxSpeeds[0])
                 return RETRIES_VERYFAST_IV;
             if(iv->heuristics.rxSpeeds[1])
@@ -169,8 +170,8 @@ class Heuristic {
             return 15;
         }
 
-        void setIvRetriesGood(Inverter<> *iv, bool veryGood) {
-            if(iv->ivRadioType != INV_RADIO_TYPE_NRF)
+        void setIvRetriesGood(Inverter *iv, bool veryGood) {
+            if(Radio::Type::NRF != iv->getRadioType())
                 return; // not used for other than nRF inverter types
 
             if(iv->heuristics.rxSpeedCnt[veryGood] > 9)
@@ -179,8 +180,8 @@ class Heuristic {
             iv->heuristics.rxSpeeds[veryGood] = true;
         }
 
-        void setIvRetriesBad(Inverter<> *iv) {
-            if(iv->ivRadioType != INV_RADIO_TYPE_NRF)
+        void setIvRetriesBad(Inverter *iv) {
+            if(Radio::Type::NRF != iv->getRadioType())
                 return; // not used for other than nRF inverter types
 
             if(iv->heuristics.rxSpeedCnt[0]) {

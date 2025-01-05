@@ -1,0 +1,71 @@
+//-----------------------------------------------------------------------------
+// Ahoy, https://github.com/lumpapu/ahoy
+// Creative Commons - http://creativecommons.org/licenses/by-nc-sa/4.0/deed
+//-----------------------------------------------------------------------------
+
+#include <cstdint>
+#include <cstring>
+#include <cstdlib>
+#include <stdio.h>
+
+#include "AhoyInverterInfo.hpp"
+
+
+namespace AhoyLib
+{
+
+AhoyInverterInfo::AhoyInverterInfo(const HmSerial &serial)
+    : serial {serial}
+    , generation {Generation::UNKOWN}
+    , numCh {0}
+    , prodYear {0}
+    , prodKw {0}
+{
+    // get generation
+    switch(this->serial.b[5]) {
+        case 0x10:
+            switch(this->serial.b[4] & 0x0f)
+            {
+                case 0x02: this->generation = Generation::HM; break; // special MI (like HM)
+                default:   this->generation = Generation::MI; break;
+            };
+            break;
+        case 0x11:
+            switch(this->serial.b[4] & 0x0f) {
+                default:
+                case 0x01: this->generation = Generation::HM; break;
+                case 0x04: this->generation = Generation::HMS; break;
+            }
+            break;
+        case 0x13: this->generation = Generation::HMT;    break;
+        default:   this->generation = Generation::UNKOWN; break;
+    }
+
+    // get number of channels / inputs
+    switch((this->serial.b[4] >> 4) & 0x0f) {
+        case 0x02:
+            this->numCh = 1;
+            break;
+        case 0x04:
+            this->numCh = 2;
+            break;
+        case 0x06:
+            this->numCh = 4;
+            break;
+        case 0x08:
+            this->numCh = 6;
+            break;
+        default:
+            this->numCh = 0; // ???
+            break;
+    }
+
+    // get production year
+    this->prodYear = ((this->serial.b[3] >> 4) & 0x0f) + 2014;
+
+    // get number of week
+    this->prodKw = ((this->serial.b[3] & 0x0f) * 10) + ((this->serial.b[2] >> 4) & 0x0f);
+}
+
+
+} // namespace

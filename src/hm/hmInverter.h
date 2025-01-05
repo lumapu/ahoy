@@ -1,5 +1,5 @@
 //-----------------------------------------------------------------------------
-// 2024 Ahoy, https://ahoydtu.de
+// Ahoy, https://ahoydtu.de
 // Creative Commons - http://creativecommons.org/licenses/by-nc-sa/4.0/deed
 //-----------------------------------------------------------------------------
 
@@ -14,13 +14,13 @@
 #define MAX_GRID_LENGTH     150
 
 #include "hmDefines.h"
+#include "AhoyInverterInfo.hpp"
 #include "../appInterface.h"
 #include "HeuristicInv.h"
 #include "../hms/hmsDefines.h"
 #include <memory>
 #include <queue>
 #include <functional>
-#include "../config/Settings.h"
 
 #include "Radio.h"
 /**
@@ -32,40 +32,21 @@
 
 
 // prototypes
-template<class T=float>
-T calcYieldTotalCh0(Inverter<> *iv, uint8_t arg0);
+float calcYieldTotalCh0(Inverter *iv, uint8_t arg0);
+float calcYieldDayCh0(Inverter *iv, uint8_t arg0);
+float calcUdcCh(Inverter *iv, uint8_t arg0);
+float calcPowerDcCh0(Inverter *iv, uint8_t arg0);
+float calcEffiencyCh0(Inverter *iv, uint8_t arg0);
+float calcIrradiation(Inverter *iv, uint8_t arg0);
+float calcMaxPowerAcCh0(Inverter *iv, uint8_t arg0);
+float calcMaxPowerDc(Inverter *iv, uint8_t arg0);
+float calcMaxTemperature(Inverter *iv, uint8_t arg0);
 
-template<class T=float>
-T calcYieldDayCh0(Inverter<> *iv, uint8_t arg0);
+using func_t = float (Inverter *, uint8_t);
 
-template<class T=float>
-T calcUdcCh(Inverter<> *iv, uint8_t arg0);
-
-template<class T=float>
-T calcPowerDcCh0(Inverter<> *iv, uint8_t arg0);
-
-template<class T=float>
-T calcEffiencyCh0(Inverter<> *iv, uint8_t arg0);
-
-template<class T=float>
-T calcIrradiation(Inverter<> *iv, uint8_t arg0);
-
-template<class T=float>
-T calcMaxPowerAcCh0(Inverter<> *iv, uint8_t arg0);
-
-template<class T=float>
-T calcMaxPowerDc(Inverter<> *iv, uint8_t arg0);
-
-template<class T=float>
-T calcMaxTemperature(Inverter<> *iv, uint8_t arg0);
-
-template<class T=float>
-using func_t = T (Inverter<> *, uint8_t);
-
-template<class T=float>
 struct calcFunc_t {
     uint8_t funcId; // unique id
-    func_t<T>*  func;   // function pointer
+    func_t*  func;  // function pointer
 };
 
 enum class MqttSentStatus : uint8_t {
@@ -79,14 +60,14 @@ enum class InverterStatus : uint8_t {
     STARTING,
     PRODUCING,
     WAS_PRODUCING,
-    WAS_ON
+    WAS_ON,
+    UNDEFINED
 };
 
-template<class T=float>
 struct record_t {
     byteAssign_t* assign = nullptr; // assignment of bytes in payload
     uint8_t length = 0;             // length of the assignment list
-    T *record = nullptr;            // data pointer
+    float *record = nullptr;            // data pointer
     uint32_t ts = 0;                // Timestamp of last received payload
     uint8_t pyldLen = 0;            // expected payload length for plausibility check
     MqttSentStatus mqttSentStatus = MqttSentStatus:: NEW_DATA; // indicates the current MqTT sent status
@@ -101,8 +82,7 @@ struct alarm_t {
 };
 
 // list of all available functions, mapped in hmDefines.h
-template<class T=float>
-const calcFunc_t<T> calcFunctions[] = {
+const calcFunc_t calcFunctions[] = {
     { CALC_YT_CH0,   &calcYieldTotalCh0  },
     { CALC_YD_CH0,   &calcYieldDayCh0    },
     { CALC_UDC_CH,   &calcUdcCh          },
@@ -114,34 +94,81 @@ const calcFunc_t<T> calcFunctions[] = {
     { CALC_MT_CH0,   &calcMaxTemperature }
 };
 
-template <class REC_TYP>
 class Inverter {
     public: /*types*/
+        constexpr static uint8_t NoIndex = 255;
+        constexpr static uint8_t MaxNameLength = 16;
         #if defined(ESP32)
             constexpr static uint8_t MaxAlarmNum = 50;
         #else
             constexpr static uint8_t MaxAlarmNum = 10;
         #endif
 
+        using OnStateChange = std::function<void(Inverter *iv, InverterStatus oldState, InverterStatus newState)>;
+
+        using HmSerial = AhoyLib::HmSerial;
+        using Generation = AhoyLib::Generation;
+        using AhoyInverterInfo = AhoyLib::AhoyInverterInfo;
+
+
     public:
-        uint8_t       ivGen = IV_UNKNOWN;                   // generation of inverter (HM / MI)
-        uint8_t       ivRadioType = INV_RADIO_TYPE_UNKNOWN; // refers to used radio (nRF24 / CMT)
-        SettingInverter *config = nullptr;                    // stored settings
-        uint8_t       id = 0;                               // unique id
-        uint8_t       type = INV_TYPE_1CH;                  // integer which refers to inverter type
+        Inverter(const HmSerial &serial)
+            : info {serial}
+            , radioId { .b = {0x01, this->info.serial.b[3], this->info.serial.b[2], this->info.serial.b[1], this->info.serial.b[0]}}
+            , enableCommunication {false}
+            , disableNightCommunication {false}
+            , curCmtFreq {0}
+            , commEnabled {true}
+            , status {InverterStatus::OFF}
+            , onStateChange {nullptr}
+            , radio {nullptr}
+            , index {NoIndex}
+        {
+            memset(this->name, 0, MaxNameLength);
+            yieldCorrection.fill(0);
+            channelMaxPower.fill(0);
+            for(uint8_t i = 0; i < 6; i++) {
+                memset(this->channelName[i], 0, MaxNameLength);
+            }
+            memset(&radioStatistics, 0, sizeof(statistics_t));
+            memset(mOffYD, 0, sizeof(float) * 6);
+            memset(mLastYD, 0, sizeof(float) * 6);
+            mGridProfile.fill(0);
+
+
+            initAssignment(&recordMeas, RealTimeRunData_Debug);
+            initAssignment(&recordInfo, InverterDevInform_All);
+            initAssignment(&recordHwInfo, InverterDevInform_Simple);
+            initAssignment(&recordConfig, SystemConfigPara);
+            initAssignment(&recordAlarm, AlarmData);
+            toRadioId();
+            resetAlarms(true);
+        }
+
+
+    public:
+        AhoyInverterInfo info;
+        HmSerial radioId;
+        char name[MaxNameLength];
+        bool enableCommunication;
+        bool disableNightCommunication;
+        std::array<double, 6> yieldCorrection;
+        std::array<uint16_t, 6> channelMaxPower;
+        char channelName[6][MaxNameLength];
+        uint8_t curCmtFreq;
+        bool commEnabled;
+
         uint16_t      alarmMesIndex = 0;                    // Last recorded Alarm Message Index
         uint16_t      powerLimit[2] = {0xffff, AbsolutNonPersistent}; // limit power output (multiplied by 10)
         uint16_t      actPowerLimit = 0xffff;               // actual power limit
         bool          powerLimitAck = false;                // acknowledged power limit
         uint8_t       devControlCmd = InitDataState;        // carries the requested cmd
-        serial_u      radioId;                              // id converted to modbus
-        uint8_t       channels = 1;                         // number of PV channels (1-4)
-        record_t<REC_TYP> recordMeas;                       // structure for measured values
-        record_t<REC_TYP> recordInfo;                       // structure for info values
-        record_t<REC_TYP> recordHwInfo;                     // structure for simple (hardware) info values
-        record_t<REC_TYP> recordConfig;                     // structure for system config values
-        record_t<REC_TYP> recordAlarm;                      // structure for alarm values
-        InverterStatus status = InverterStatus::OFF;        // indicates the current inverter status
+        record_t recordMeas;                       // structure for measured values
+        record_t recordInfo;                       // structure for info values
+        record_t recordHwInfo;                     // structure for simple (hardware) info values
+        record_t recordConfig;                     // structure for system config values
+        record_t recordAlarm;                      // structure for alarm values
+        InverterStatus status;        // indicates the current inverter status
         std::array<alarm_t, MaxAlarmNum> lastAlarm;         // holds last x alarms
         int8_t        rssi = 0;                             // RSSI
         uint16_t      alarmCnt = 0;                         // counts the total number of occurred alarms
@@ -153,23 +180,23 @@ class Inverter {
         uint8_t       curFrmCnt = 0;                        // count received frames in current loop
         bool          mGotLastMsg = false;                  // shows if inverter has already finished transmission cycle
         bool          mIsSingleframeReq = false;            // indicates this is a missing single frame request
-        Radio         *radio = nullptr;                     // pointer to associated radio class
+
         statistics_t  radioStatistics;                      // information about transmitted, failed, ... packets
         HeuristicInv  heuristics;                           // heuristic information / logic
-        uint8_t       curCmtFreq = 0;                       // current used CMT frequency, used to check if freq. was changed during runtime
         uint32_t      tsMaxAcPower = 0;                     // holds the Timestamp when the MaxAC power was seen
         uint32_t      tsMaxTemperature = 0;                 // holds the Timestamp when the max temperature was seen
-        bool          commEnabled = true;                   // 'pause night communication' sets this field to false
+        //bool          commEnabled = true;                   // 'pause night communication' sets this field to false
+
+        static bool readGrid;
+
+    private:
+        OnStateChange onStateChange;
+        Radio* radio;
+        uint8_t index;
+        uint8_t frequency;
+        uint8_t powerLevel;
 
     public:
-
-        Inverter() {
-            memset(&radioStatistics, 0, sizeof(statistics_t));
-            memset(mOffYD, 0, sizeof(float) * 6);
-            memset(mLastYD, 0, sizeof(float) * 6);
-            mGridProfile.fill(0);
-        }
-
         void tickSend(std::function<void(uint8_t cmd, bool isDevControl)> cb) {
             if(mDevControlRequest) {
                 if(InverterStatus::OFF != status) {
@@ -178,9 +205,9 @@ class Inverter {
                 } else
                     DPRINTLN(DBG_WARN, F("Inverter is not avail"));
                 mDevControlRequest = false;
-            } else if (IV_MI != ivGen) { // HM / HMS / HMT
+            } else if (AhoyLib::Generation::MI != info.generation) { // HM / HMS / HMT
                 mGetLossInterval++;
-                if(INV_RADIO_TYPE_NRF == ivRadioType) {
+                if(this->radio->isSupported(this->info.generation)) {
                     // get live data until quality reaches maximum
                     if(!heuristics.isTxAtMax()) {
                         cb(RealTimeRunData_Debug, false);    // get live data
@@ -201,7 +228,7 @@ class Inverter {
                     cb(InverterDevInform_Simple, false); // get hardware version
                 } else if((alarmLastId != alarmMesIndex) && (alarmMesIndex != 0)) {
                     cb(AlarmData, false);                // get last alarms
-                } else if((0 == mGridLen) && GeneralConfig->readGrid) { // read grid profile
+                } else if((0 == mGridLen) && this->readGrid) { // read grid profile
                     cb(GridOnProFilePara, false);
                 } else if (mGetLossInterval > AHOY_GET_LOSS_INTERVAL) { // get loss rate
                     mGetLossInterval = 1;
@@ -212,39 +239,92 @@ class Inverter {
 
                 cb(RealTimeRunData_Debug, false); // get live data
             } else { // MI
-                cb(((type == INV_TYPE_4CH) ? MI_REQ_4CH : MI_REQ_CH1), false);
+                cb(((info.getType() == AhoyInverterInfo::Type::INV_TYPE_4CH) ? MI_REQ_4CH : MI_REQ_CH1), false);
                 mGetLossInterval++;
-                if (type != INV_TYPE_4CH)
+                if (info.getType() != AhoyInverterInfo::Type::INV_TYPE_4CH)
                     mIvRxCnt++;  // statistics workaround...
                 if(isAvailable()) {
                     if(0 == getFwVersion()) {
                         mIvRxCnt +=2;
                         cb(0x0f, false);    // get firmware version; for MI, this makes part of polling the device software and hardware version number
                     } else {
-                        record_t<> *rec = getRecordStruct(InverterDevInform_Simple);
+                        record_t *rec = getRecordStruct(InverterDevInform_Simple);
                         if (getChannelFieldValue(CH0, FLD_PART_NUM, rec) == 0) {
                             cb(0x0f, false); // hard- and firmware version for missing HW part nr, delivered by frame 1
                             mIvRxCnt +=2;
-                        } else if((getChannelFieldValue(CH0, FLD_GRID_PROFILE_CODE, rec) == 0) && GeneralConfig->readGrid) // read grid profile
+                        } else if((getChannelFieldValue(CH0, FLD_GRID_PROFILE_CODE, rec) == 0) && this->readGrid) // read grid profile
                             cb(0x10, false); // legacy GPF command
                     }
                 }
             }
         }
 
-        void init(void) {
-            DPRINTLN(DBG_VERBOSE, F("hmInverter.h:init"));
-            initAssignment(&recordMeas, RealTimeRunData_Debug);
-            initAssignment(&recordInfo, InverterDevInform_All);
-            initAssignment(&recordHwInfo, InverterDevInform_Simple);
-            initAssignment(&recordConfig, SystemConfigPara);
-            initAssignment(&recordAlarm, AlarmData);
-            toRadioId();
-            curCmtFreq = this->config->frequency; // update to frequency read from settings
-            resetAlarms(true);
+        void setOnStateChangeListener(OnStateChange onStateChange) {
+            this->onStateChange = onStateChange;
         }
 
-        uint8_t getPosByChFld(uint8_t channel, uint8_t fieldId, record_t<> *rec) {
+        Generation getGeneration() {
+            return this->info.generation;
+        }
+
+        bool hasRadio() const {
+            return this->radio != nullptr;
+        }
+
+        Radio* getRadio() const {
+            return this->radio;
+        }
+
+        bool setRadio(Radio *radio) {
+            if (radio && radio->isSupported(this->info.generation)) {
+                // ToDo: check for possible pending commands/acks on current radio first
+                this->radio = radio;
+
+                #if defined(ESP32)
+                if(Radio::Type::CMT == getRadioType())
+                    this->curCmtFreq = this->frequency;
+                #endif
+            }
+            return this->radio == radio;
+        }
+
+        Radio::Type getRadioType() const {
+            return this->radio ? this->radio->getType() : Radio::Type::UNKNOWN;
+        }
+
+        const HmSerial &getRadioId() const {
+            return this->radioId;
+        }
+
+        bool hasIndex() const {
+            return this->index == NoIndex;
+        }
+
+        uint8_t getIndex() const {
+            return this->index;
+        }
+
+        void setIndex(uint8_t index) {
+            this->index = index;
+        }
+
+        uint8_t getFrequency() {
+            return this->frequency;
+        }
+
+        void setFrequency(uint8_t frequency) {
+            this->frequency = frequency;
+        }
+
+        uint8_t getPowerLevel() {
+            return this->powerLevel;
+        }
+
+        void setPowerLevel(uint8_t powerLevel) {
+            this->powerLevel = powerLevel;
+        }
+
+        uint8_t getPosByChFld(uint8_t channel, uint8_t fieldId, record_t *rec) {
             DPRINTLN(DBG_VERBOSE, F("hmInverter.h:getPosByChFld"));
             if(nullptr == rec)
                 return 0xff;
@@ -257,23 +337,23 @@ class Inverter {
             return (pos >= rec->length) ? 0xff : pos;
         }
 
-        byteAssign_t *getByteAssign(uint8_t pos, record_t<> *rec) {
+        byteAssign_t *getByteAssign(uint8_t pos, record_t *rec) {
             return &rec->assign[pos];
         }
 
-        const char *getFieldName(uint8_t pos, record_t<> *rec) {
+        const char *getFieldName(uint8_t pos, record_t *rec) {
             if(NULL != rec)
                 return fields[rec->assign[pos].fieldId];
             return notAvail;
         }
 
-        const char *getUnit(uint8_t pos, record_t<> *rec) {
+        const char *getUnit(uint8_t pos, record_t *rec) {
             if(NULL != rec)
                 return units[rec->assign[pos].unitId];
             return notAvail;
         }
 
-        uint8_t getChannel(uint8_t pos, record_t<> *rec) {
+        uint8_t getChannel(uint8_t pos, record_t *rec) {
             if(NULL != rec)
                 return rec->assign[pos].ch;
             return 0;
@@ -284,7 +364,7 @@ class Inverter {
                 mDevControlRequest = true;
                 devControlCmd = cmd;
                 assert(App);
-                App->triggerTickSend(id);
+                App->triggerTickSend(this->index);
                 return true;
             }
             return false;
@@ -297,7 +377,7 @@ class Inverter {
             return retval;
         }
 
-        void addValue(uint8_t pos, const uint8_t buf[], record_t<> *rec) {
+        void addValue(uint8_t pos, const uint8_t buf[], record_t *rec) {
             DPRINTLN(DBG_VERBOSE, F("hmInverter.h:addValue"));
             if(NULL != rec) {
                 uint8_t  ptr = rec->assign[pos].start;
@@ -313,21 +393,21 @@ class Inverter {
 
                     if ((FLD_T == rec->assign[pos].fieldId) || (FLD_Q == rec->assign[pos].fieldId) || (FLD_PF == rec->assign[pos].fieldId)) {
                         // temperature, Qvar, and power factor are a signed values
-                        rec->record[pos] = ((REC_TYP)((int16_t)val)) / (REC_TYP)(div);
+                        rec->record[pos] = ((float)((int16_t)val)) / (float)(div);
                     } else if (FLD_YT == rec->assign[pos].fieldId) {
-                        rec->record[pos] = ((REC_TYP)(val) / (REC_TYP)(div)) + ((REC_TYP)config->yieldCor[rec->assign[pos].ch-1]);
+                        rec->record[pos] = ((float)(val) / (float)(div)) + ((float)this->yieldCorrection[rec->assign[pos].ch-1]);
                     } else if (FLD_YD == rec->assign[pos].fieldId) {
-                        float actYD = (REC_TYP)(val) / (REC_TYP)(div);
+                        float actYD = (float)(val) / (float)(div);
                         uint8_t idx = rec->assign[pos].ch - 1;
                         if (mLastYD[idx] > actYD)
                             mOffYD[idx] += mLastYD[idx];
                         mLastYD[idx] = actYD;
                         rec->record[pos] = mOffYD[idx] + actYD;
                     } else {
-                        if ((REC_TYP)(div) > 1)
-                            rec->record[pos] = (REC_TYP)(val) / (REC_TYP)(div);
+                        if ((float)(div) > 1)
+                            rec->record[pos] = (float)(val) / (float)(div);
                         else
-                            rec->record[pos] = (REC_TYP)(val);
+                            rec->record[pos] = (float)(val);
                     }
                 }
 
@@ -368,7 +448,7 @@ class Inverter {
             isProducing();
         }
 
-        bool setValue(uint8_t pos, record_t<> *rec, REC_TYP val) {
+        bool setValue(uint8_t pos, record_t *rec, float val) {
             DPRINTLN(DBG_VERBOSE, F("hmInverter.h:setValue"));
             if(nullptr == rec)
                 return false;
@@ -378,7 +458,7 @@ class Inverter {
             return true;
         }
 
-        REC_TYP getChannelFieldValue(uint8_t channel, uint8_t fieldId, record_t<> *rec) {
+        float getChannelFieldValue(uint8_t channel, uint8_t fieldId, record_t *rec) {
             if(NULL != rec) {
                 uint8_t pos = 0;
                 for(; pos < rec->length; pos++) {
@@ -394,11 +474,11 @@ class Inverter {
                 return 0;
         }
 
-        uint32_t getChannelFieldValueInt(uint8_t channel, uint8_t fieldId, record_t<> *rec) {
+        uint32_t getChannelFieldValueInt(uint8_t channel, uint8_t fieldId, record_t *rec) {
             return (uint32_t) getChannelFieldValue(channel, fieldId, rec);
         }
 
-        REC_TYP getValue(uint8_t pos, record_t<> *rec) {
+        float getValue(uint8_t pos, record_t *rec) {
             DPRINTLN(DBG_VERBOSE, F("hmInverter.h:getValue"));
             if(NULL == rec)
                 return 0;
@@ -409,10 +489,10 @@ class Inverter {
 
         void doCalculations() {
             DPRINTLN(DBG_VERBOSE, F("hmInverter.h:doCalculations"));
-            record_t<> *rec = getRecordStruct(RealTimeRunData_Debug);
+            record_t *rec = getRecordStruct(RealTimeRunData_Debug);
             for(uint8_t i = 0; i < rec->length; i++) {
                 if(CMD_CALC == rec->assign[i].div) {
-                    rec->record[i] = calcFunctions<REC_TYP>[rec->assign[i].start].func(this, rec->assign[i].num);
+                    rec->record[i] = calcFunctions[rec->assign[i].start].func(this, rec->assign[i].num);
                 }
                 yield();
             }
@@ -420,6 +500,7 @@ class Inverter {
 
         bool isAvailable() {
             bool avail = false;
+            InverterStatus newState = status;
 
             if(recordMeas.ts == 0)
                 return false;
@@ -429,18 +510,24 @@ class Inverter {
 
             if(avail) {
                 if(status < InverterStatus::PRODUCING)
-                    status = InverterStatus::STARTING;
+                    newState = InverterStatus::STARTING;
             } else {
                 if(((*Timestamp) - recordMeas.ts) > INVERTER_OFF_THRES_SEC) {
                     if(status != InverterStatus::OFF) {
-                        status = InverterStatus::OFF;
+                        newState = InverterStatus::OFF;
                         actPowerLimit = 0xffff; // power limit will be read once inverter becomes available
                         alarmMesIndex = 0;
-                        if(INV_RADIO_TYPE_NRF == ivRadioType)
+                        if(this->radio->isSupported(this->info.generation))
                             heuristics.clear();
                     }
                 } else
-                    status = InverterStatus::WAS_ON;
+                    newState = InverterStatus::WAS_ON;
+            }
+
+            if(newState != status) {
+                if(nullptr != this->onStateChange)
+                    this->onStateChange(this, status, newState);
+                status = newState;
             }
 
             return avail;
@@ -467,17 +554,17 @@ class Inverter {
         }
 
         uint16_t getFwVersion() {
-            record_t<> *rec = getRecordStruct(InverterDevInform_All);
+            record_t *rec = getRecordStruct(InverterDevInform_All);
             return getChannelFieldValue(CH0, FLD_FW_VERSION, rec);
         }
 
         uint16_t getHwVersion() {
-            record_t<> *rec = getRecordStruct(InverterDevInform_Simple);
+            record_t *rec = getRecordStruct(InverterDevInform_Simple);
             return getChannelFieldValue(CH0, FLD_HW_VERSION, rec);
         }
 
         uint16_t getMaxPower() {
-            record_t<> *rec = getRecordStruct(InverterDevInform_Simple);
+            record_t *rec = getRecordStruct(InverterDevInform_Simple);
             if(0 == getChannelFieldValue(CH0, FLD_HW_VERSION, rec))
                 return 0;
 
@@ -488,12 +575,12 @@ class Inverter {
             return 0;
         }
 
-        uint32_t getLastTs(record_t<> *rec) {
+        uint32_t getLastTs(record_t *rec) {
             DPRINTLN(DBG_VERBOSE, F("hmInverter.h:getLastTs"));
             return rec->ts;
         }
 
-        record_t<> *getRecordStruct(uint8_t cmd) {
+        record_t *getRecordStruct(uint8_t cmd) {
             switch (cmd) {
                 case RealTimeRunData_Debug:    return &recordMeas;   // 11 = 0x0b
                 case InverterDevInform_Simple: return &recordHwInfo; //  0 = 0x00
@@ -505,64 +592,59 @@ class Inverter {
             return NULL;
         }
 
-        void initAssignment(record_t<> *rec, uint8_t cmd) {
+        void initAssignment(record_t *rec, uint8_t cmd) {
             DPRINTLN(DBG_VERBOSE, F("hmInverter.h:initAssignment"));
             rec->ts     = 0;
             rec->length = 0;
             rec->mqttSentStatus = MqttSentStatus::DATA_SENT; // nothing new to transmit
             switch (cmd) {
                 case RealTimeRunData_Debug:
-                    if (INV_TYPE_1CH == type) {
-                        if((IV_HM == ivGen) || (IV_MI == ivGen)) {
+                    if (AhoyInverterInfo::Type::INV_TYPE_1CH == info.getType()) {
+                        if((AhoyLib::Generation::HM == info.generation) || (AhoyLib::Generation::MI == info.generation)) {
                             rec->length  = (uint8_t)(HM1CH_LIST_LEN);
                             rec->assign  = reinterpret_cast<byteAssign_t*>(const_cast<byteAssign_t*>(hm1chAssignment));
                             rec->pyldLen = HM1CH_PAYLOAD_LEN;
-                        } else if(IV_HMS == ivGen) {
+                        } else if(AhoyLib::Generation::HMS == info.generation) {
                             rec->length  = (uint8_t)(HMS1CH_LIST_LEN);
                             rec->assign  = reinterpret_cast<byteAssign_t*>(const_cast<byteAssign_t*>(hms1chAssignment));
                             rec->pyldLen = HMS1CH_PAYLOAD_LEN;
                         }
-                        channels = 1;
                     }
-                    else if (INV_TYPE_2CH == type) {
-                        if((IV_HM == ivGen) || (IV_MI == ivGen)) {
+                    else if (AhoyInverterInfo::Type::INV_TYPE_2CH == info.getType()) {
+                        if((AhoyLib::Generation::HM == info.generation) || (AhoyLib::Generation::MI == info.generation)) {
                             rec->length  = (uint8_t)(HM2CH_LIST_LEN);
                             rec->assign  = reinterpret_cast<byteAssign_t*>(const_cast<byteAssign_t*>(hm2chAssignment));
                             rec->pyldLen = HM2CH_PAYLOAD_LEN;
-                        } else if(IV_HMS == ivGen) {
+                        } else if(AhoyLib::Generation::HMS == info.generation) {
                             rec->length  = (uint8_t)(HMS2CH_LIST_LEN);
                             rec->assign  = reinterpret_cast<byteAssign_t*>(const_cast<byteAssign_t*>(hms2chAssignment));
                             rec->pyldLen = HMS2CH_PAYLOAD_LEN;
                         }
-                        channels = 2;
                     }
-                    else if (INV_TYPE_4CH == type) {
-                        if((IV_HM == ivGen) || (IV_MI == ivGen)) {
+                    else if (AhoyInverterInfo::Type::INV_TYPE_4CH == info.getType()) {
+                        if((AhoyLib::Generation::HM == info.generation) || (AhoyLib::Generation::MI == info.generation)) {
                             rec->length  = (uint8_t)(HM4CH_LIST_LEN);
                             rec->assign  = reinterpret_cast<byteAssign_t*>(const_cast<byteAssign_t*>(hm4chAssignment));
                             rec->pyldLen = HM4CH_PAYLOAD_LEN;
-                        } else if(IV_HMS == ivGen) {
+                        } else if(AhoyLib::Generation::HMS == info.generation) {
                             rec->length  = (uint8_t)(HMS4CH_LIST_LEN);
                             rec->assign  = reinterpret_cast<byteAssign_t*>(const_cast<byteAssign_t*>(hms4chAssignment));
                             rec->pyldLen = HMS4CH_PAYLOAD_LEN;
-                        } else if(IV_HMT == ivGen){
+                        } else if(AhoyLib::Generation::HMT == info.generation){
                             rec->length  = (uint8_t)(HMT4CH_LIST_LEN);
                             rec->assign  = reinterpret_cast<byteAssign_t*>(const_cast<byteAssign_t*>(hmt4chAssignment));
                             rec->pyldLen = HMT4CH_PAYLOAD_LEN;
                         }
-                        channels = 4;
                     }
-                    else if (INV_TYPE_6CH == type) {
+                    else if (AhoyInverterInfo::Type::INV_TYPE_6CH == info.getType()) {
                         rec->length  = (uint8_t)(HMT6CH_LIST_LEN);
                         rec->assign  = reinterpret_cast<byteAssign_t*>(const_cast<byteAssign_t*>(hmt6chAssignment));
                         rec->pyldLen = HMT6CH_PAYLOAD_LEN;
-                        channels = 6;
                     }
                     else {
                         rec->length  = 0;
                         rec->assign  = NULL;
                         rec->pyldLen = 0;
-                        channels     = 0;
                     }
                     break;
                 case InverterDevInform_All:
@@ -591,8 +673,8 @@ class Inverter {
             }
 
             if(0 != rec->length) {
-                rec->record = new REC_TYP[rec->length];
-                memset(rec->record, 0, sizeof(REC_TYP) * rec->length);
+                rec->record = new float[rec->length];
+                memset(rec->record, 0, sizeof(float) * rec->length);
             }
         }
 
@@ -605,7 +687,7 @@ class Inverter {
             memset(mOffYD, 0, sizeof(float) * 6);
             memset(mLastYD, 0, sizeof(float) * 6);
 
-            if(clearTs) {
+            if((nullptr != Timestamp) && clearTs) {
                 tsMaxAcPower = *Timestamp;
                 tsMaxTemperature = *Timestamp;
             }
@@ -630,7 +712,7 @@ class Inverter {
 
                     radioStatistics.dtuLoss = radioStatistics.dtuSent - mDtuRxCnt;
 
-                    DPRINT_IVID(DBG_INFO, id);
+                    DPRINT_IVID(DBG_INFO, index);
                     DBGPRINT(F("Inv loss: "));
                     DBGPRINT(String(radioStatistics.ivLoss));
                     DBGPRINT(F(" of "));
@@ -852,16 +934,15 @@ class Inverter {
         void toRadioId(void) {
             DPRINTLN(DBG_VERBOSE, F("hmInverter.h:toRadioId"));
             radioId.u64  = 0ULL;
-            radioId.b[4] = config->serial.b[0];
-            radioId.b[3] = config->serial.b[1];
-            radioId.b[2] = config->serial.b[2];
-            radioId.b[1] = config->serial.b[3];
+            radioId.b[4] = this->info.serial.b[0];
+            radioId.b[3] = this->info.serial.b[1];
+            radioId.b[2] = this->info.serial.b[2];
+            radioId.b[1] = this->info.serial.b[3];
             radioId.b[0] = 0x01;
         }
 
     public:
         static uint32_t  *Timestamp;     // system timestamp
-        static SettingDtu *GeneralConfig; // general inverter configuration from setup
         static IApp *App;
 
         uint16_t mDtuRxCnt = 0;
@@ -879,161 +960,5 @@ class Inverter {
         uint8_t mAlarmNxtWrPos = 0; // indicates the position in array (rolling buffer)
 };
 
-template <class REC_TYP>
-uint32_t *Inverter<REC_TYP>::Timestamp {0};
-template <class REC_TYP>
-SettingDtu *Inverter<REC_TYP>::GeneralConfig {0};
-template <class REC_TYP>
-IApp *Inverter<REC_TYP>::App {nullptr};
-
-
-/**
- * To calculate values which are not transmitted by the unit there is a generic
- * list of functions which can be linked to the assignment.
- * The special command 0xff (CMDFF) must be used.
- */
-
-template<class T=float>
-T calcYieldTotalCh0(Inverter<> *iv, uint8_t arg0) {
-    DPRINTLN(DBG_VERBOSE, F("hmInverter.h:calcYieldTotalCh0"));
-    if(NULL != iv) {
-        record_t<> *rec = iv->getRecordStruct(RealTimeRunData_Debug);
-        T yield = 0;
-        for(uint8_t i = 1; i <= iv->channels; i++) {
-            yield += iv->getChannelFieldValue(i, FLD_YT, rec);
-        }
-        return yield;
-    }
-    return 0.0;
-}
-
-template<class T=float>
-T calcYieldDayCh0(Inverter<> *iv, uint8_t arg0) {
-    DPRINTLN(DBG_VERBOSE, F("hmInverter.h:calcYieldDayCh0"));
-    if(NULL != iv) {
-        record_t<> *rec = iv->getRecordStruct(RealTimeRunData_Debug);
-        T yield = 0;
-        for(uint8_t i = 1; i <= iv->channels; i++) {
-            yield += iv->getChannelFieldValue(i, FLD_YD, rec);
-        }
-        return yield;
-    }
-    return 0.0;
-}
-
-template<class T=float>
-T calcUdcCh(Inverter<> *iv, uint8_t arg0) {
-    DPRINTLN(DBG_VERBOSE, F("hmInverter.h:calcUdcCh"));
-    // arg0 = channel of source
-    record_t<> *rec = iv->getRecordStruct(RealTimeRunData_Debug);
-    for(uint8_t i = 0; i < rec->length; i++) {
-        if((FLD_UDC == rec->assign[i].fieldId) && (arg0 == rec->assign[i].ch)) {
-            return iv->getValue(i, rec);
-        }
-    }
-
-    return 0.0;
-}
-
-template<class T=float>
-T calcPowerDcCh0(Inverter<> *iv, uint8_t arg0) {
-    DPRINTLN(DBG_VERBOSE, F("hmInverter.h:calcPowerDcCh0"));
-    if(NULL != iv) {
-        record_t<> *rec = iv->getRecordStruct(RealTimeRunData_Debug);
-        T dcPower = 0;
-        for(uint8_t i = 1; i <= iv->channels; i++) {
-            dcPower += iv->getChannelFieldValue(i, FLD_PDC, rec);
-        }
-        return dcPower;
-    }
-    return 0.0;
-}
-
-template<class T=float>
-T calcEffiencyCh0(Inverter<> *iv, uint8_t arg0) {
-    DPRINTLN(DBG_VERBOSE, F("hmInverter.h:calcEfficiencyCh0"));
-    if(NULL != iv) {
-        record_t<> *rec = iv->getRecordStruct(RealTimeRunData_Debug);
-        T acPower = iv->getChannelFieldValue(CH0, FLD_PAC, rec);
-        T dcPower = 0;
-        for(uint8_t i = 1; i <= iv->channels; i++) {
-            dcPower += iv->getChannelFieldValue(i, FLD_PDC, rec);
-        }
-        if(dcPower > 0)
-            return acPower / dcPower * 100.0f;
-    }
-    return 0.0;
-}
-
-template<class T=float>
-T calcIrradiation(Inverter<> *iv, uint8_t arg0) {
-    DPRINTLN(DBG_VERBOSE, F("hmInverter.h:calcIrradiation"));
-    // arg0 = channel
-    if(NULL != iv) {
-        record_t<> *rec = iv->getRecordStruct(RealTimeRunData_Debug);
-        if(iv->config->chMaxPwr[arg0-1] > 0)
-            return iv->getChannelFieldValue(arg0, FLD_PDC, rec) / iv->config->chMaxPwr[arg0-1] * 100.0f;
-    }
-    return 0.0;
-}
-
-template<class T=float>
-T calcMaxPowerAcCh0(Inverter<> *iv, uint8_t arg0) {
-    DPRINTLN(DBG_VERBOSE, F("hmInverter.h:calcMaxPowerAcCh0"));
-    T acMaxPower = 0.0;
-    if(NULL != iv) {
-        record_t<> *rec = iv->getRecordStruct(RealTimeRunData_Debug);
-        T acPower = iv->getChannelFieldValue(arg0, FLD_PAC, rec);
-
-        for(uint8_t i = 0; i < rec->length; i++) {
-            if((FLD_MP == rec->assign[i].fieldId) && (0 == rec->assign[i].ch)) {
-                acMaxPower = iv->getValue(i, rec);
-            }
-        }
-        if(acPower > acMaxPower) {
-            iv->tsMaxAcPower = *iv->Timestamp;
-            return acPower;
-        }
-    }
-    return acMaxPower;
-}
-
-template<class T=float>
-T calcMaxPowerDc(Inverter<> *iv, uint8_t arg0) {
-    DPRINTLN(DBG_VERBOSE, F("hmInverter.h:calcMaxPowerDc"));
-    // arg0 = channel
-    T dcMaxPower = 0.0;
-    if(NULL != iv) {
-        record_t<> *rec = iv->getRecordStruct(RealTimeRunData_Debug);
-        T dcPower = iv->getChannelFieldValue(arg0, FLD_PDC, rec);
-
-        for(uint8_t i = 0; i < rec->length; i++) {
-            if((FLD_MP == rec->assign[i].fieldId) && (arg0 == rec->assign[i].ch)) {
-                dcMaxPower = iv->getValue(i, rec);
-            }
-        }
-        if(dcPower > dcMaxPower)
-            return dcPower;
-    }
-    return dcMaxPower;
-}
-
-template<class T=float>
-T calcMaxTemperature(Inverter<> *iv, uint8_t arg0) {
-    DPRINTLN(DBG_VERBOSE, F("hmInverter.h:calcMaxTemperature"));
-    // arg0 = channel
-    if(NULL != iv) {
-        record_t<> *rec = iv->getRecordStruct(RealTimeRunData_Debug);
-        T temp = iv->getChannelFieldValue(arg0, FLD_T, rec);
-        T maxTemp = iv->getChannelFieldValue(arg0, FLD_MT, rec);
-
-        if(temp > maxTemp) {
-            iv->tsMaxTemperature = *iv->Timestamp;
-            return temp;
-        }
-        return maxTemp;
-    }
-    return 0;
-}
 
 #endif /*__HM_INVERTER_H__*/

@@ -1,5 +1,5 @@
 //-----------------------------------------------------------------------------
-// 2024 Ahoy, https://ahoydtu.de
+// Ahoy, https://ahoydtu.de
 // Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
 //-----------------------------------------------------------------------------
 
@@ -10,6 +10,7 @@
 #include "ESPAsyncWebServer.h"
 #include "utils/scheduler.h"
 #include <functional>
+#include "AsyncJson.h"
 
 // abstract interface to App. Make members of App accessible from child class
 // like web or API without forward declaration
@@ -17,7 +18,6 @@ class IApp {
     public:
         virtual ~IApp() {}
         virtual bool saveSettings(bool reboot) = 0;
-        virtual void initInverter(uint8_t id) = 0;
         virtual bool getSavePending() = 0;
         virtual bool getShouldReboot() = 0;
         virtual void setRebootFlag() = 0;

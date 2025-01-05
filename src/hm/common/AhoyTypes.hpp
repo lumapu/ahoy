@@ -1,0 +1,53 @@
+//-----------------------------------------------------------------------------
+// Ahoy, https://github.com/lumpapu/ahoy
+// Creative Commons - http://creativecommons.org/licenses/by-nc-sa/4.0/deed
+//-----------------------------------------------------------------------------
+
+#pragma once
+
+#include <Arduino.h>
+
+#include <type_traits>
+#include <cstdint>
+#include <variant>
+#include <array>
+
+namespace AhoyLib
+{
+
+using Timestamp = uint32_t;
+
+union HmSerial
+{
+    uint64_t u64;
+    uint8_t  b[8];
+};
+
+enum class Generation
+{
+    UNKOWN,
+    MI,
+    HM,
+    HMS,
+    HMT
+};
+
+// static constexpr std::array<const __FlashStringHelper*, 5> GenerationNames =
+//     {
+//         F("<unknown>"),
+//         F("MI"),
+//         F("HM"),
+//         F("HMS"),
+//         F("HMT")
+//     };
+
+enum class ActivePowerControlType : uint16_t
+{
+    AbsolutNonPersistent  = 0UL,    // 0x0000
+    RelativNonPersistent  = 1UL,    // 0x0001
+    AbsolutPersistent     = 256UL,  // 0x0100
+    RelativPersistent     = 257UL   // 0x0101
+} ;
+
+
+} // namespace AhoyLib

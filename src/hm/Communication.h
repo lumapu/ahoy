@@ -1,5 +1,5 @@
 //-----------------------------------------------------------------------------
-// 2024 Ahoy, https://github.com/lumpapu/ahoy
+// Ahoy, https://github.com/lumpapu/ahoy
 // Creative Commons - http://creativecommons.org/licenses/by-nc-sa/4.0/deed
 //-----------------------------------------------------------------------------
 
@@ -7,17 +7,22 @@
 #define __COMMUNICATION_H__
 
 #include <array>
+#include "common/AhoyTypes.hpp" // e.g. AhoyLib::Serial
 #include "CommQueue.h"
 #include <Arduino.h>
 #include "../utils/crc.h"
 #include "../utils/timemonitor.h"
 #include "Heuristic.h"
 
+#if defined(ESP32)
+#include "../hms/CmtRadio.h"
+#endif
+
 #define MAX_BUFFER          200
 
-typedef std::function<void(uint8_t, Inverter<> *)> payloadListenerType;
-typedef std::function<void(Inverter<> *)> powerLimitAckListenerType;
-typedef std::function<void(Inverter<> *)> alarmListenerType;
+typedef std::function<void(uint8_t, Inverter*)> payloadListenerType;
+typedef std::function<void(Inverter*)> powerLimitAckListenerType;
+typedef std::function<void(Inverter*)> alarmListenerType;
 
 class Communication : public CommQueue<> {
     public:
@@ -96,37 +101,37 @@ class Communication : public CommQueue<> {
                     q->iv->curFrmCnt    = 0;
                     q->iv->radioStatistics.txCnt++;
                     mIsRetransmit = false;
-                    mFirstTry = (INV_RADIO_TYPE_NRF == q->iv->ivRadioType) && (q->iv->isAvailable());
+                    mFirstTry = (Radio::Type::NRF == q->iv->getRadioType()) && (q->iv->isAvailable());
                     q->iv->mCmd = q->cmd;
                     q->iv->mIsSingleframeReq = false;
                     mFramesExpected = getFramesExpected(q); // function to get expected frame count.
-                    mTimeout = DURATION_TXFRAME + mFramesExpected*DURATION_ONEFRAME + duration_reserve[q->iv->ivRadioType];
-                    if((q->iv->ivGen == IV_MI) && ((q->cmd == MI_REQ_CH1) || (q->cmd == MI_REQ_4CH)))
-                        q->incrAttempt(q->iv->channels); // 2 more attempts for 2ch, 4 more for 4ch
+                    mTimeout = DURATION_TXFRAME + mFramesExpected*DURATION_ONEFRAME + duration_reserve[(int)q->iv->getRadioType()];
+                    if((AhoyLib::Generation::MI == q->iv->info.generation) && ((q->cmd == MI_REQ_CH1) || (q->cmd == MI_REQ_4CH)))
+                        q->incrAttempt(q->iv->info.numCh); // 2 more attempts for 2ch, 4 more for 4ch
 
-                    if(NULL != q->iv->radio)
+                    if(q->iv->hasRadio())
                         mState = States::START;
                     break;
 
                 case States::START:
                     q->setTs(*mTimestamp);
-                    if(INV_RADIO_TYPE_CMT == q->iv->ivRadioType) {
+                    if(Radio::Type::CMT == q->iv->getRadioType()) {
                         // frequency was changed during runtime
-                        if(q->iv->curCmtFreq != q->iv->config->frequency) {
-                            if(q->iv->radio->switchFrequencyCh(q->iv, q->iv->curCmtFreq, q->iv->config->frequency))
-                                q->iv->curCmtFreq = q->iv->config->frequency;
+                        if(q->iv->curCmtFreq != q->iv->getFrequency()) {
+                            if(q->iv->getRadio()->switchFrequencyCh(q->iv, q->iv->curCmtFreq, q->iv->getFrequency()))
+                                q->iv->curCmtFreq = q->iv->getFrequency();
                         }
                     }
 
                     if(q->isDevControl) {
                         if(ActivePowerContr == q->cmd)
                             q->iv->powerLimitAck = false;
-                        q->iv->radio->sendControlPacket(q->iv, q->cmd, q->iv->powerLimit, false);
+                        q->iv->getRadio()->sendControlPacket(q->iv, q->cmd, q->iv->powerLimit, false);
                     } else
-                        q->iv->radio->prepareDevInformCmd(q->iv, q->cmd, q->ts, q->iv->alarmLastId, false);
+                        q->iv->getRadio()->prepareDevInformCmd(q->iv, q->cmd, q->ts, q->iv->alarmLastId, false);
 
                     //q->iv->radioStatistics.txCnt++;
-                    q->iv->radio->mRadioWaitTime.startTimeMonitor(mTimeout);
+                    q->iv->getRadio()->mRadioWaitTime.startTimeMonitor(mTimeout);
                     if((!mIsRetransmit && (q->cmd == AlarmData)) || (q->cmd == GridOnProFilePara))
                         q->incrAttempt((q->cmd == AlarmData)? CommQueue::MoreAttemptsAlarmData : CommQueue::MoreAttemptsGridProfile);
 
@@ -136,32 +141,32 @@ class Communication : public CommQueue<> {
                     break;
 
                 case States::WAIT:
-                    if (!q->iv->radio->mRadioWaitTime.isTimeout())
+                    if (!q->iv->getRadio()->mRadioWaitTime.isTimeout())
                         return;
                     mState = States::CHECK_FRAMES;
                     break;
 
                 case States::CHECK_FRAMES: {
-                    if((q->iv->radio->mBufCtrl.empty() && !mIsRetransmit) ) { // || (0 == q->attempts)) { // radio buffer empty. No more answers will be checked later
+                    if((q->iv->getRadio()->mBufCtrl.empty() && !mIsRetransmit) ) { // || (0 == q->attempts)) { // radio buffer empty. No more answers will be checked later
                         if(*mSerialDebug) {
-                            DPRINT_IVID(DBG_INFO, q->iv->id);
+                            DPRINT_IVID(DBG_INFO, q->iv->getIndex());
                             DBGPRINT(F("request timeout: "));
-                            DBGPRINT(String(q->iv->radio->mRadioWaitTime.getRunTime()));
+                            DBGPRINT(String(q->iv->getRadio()->mRadioWaitTime.getRunTime()));
                             DBGPRINTLN(F("ms"));
                         }
 
                         if(!q->iv->mGotFragment) {
-                            if(INV_RADIO_TYPE_CMT == q->iv->ivRadioType) {
+                            if(Radio::Type::CMT == q->iv->getRadioType()) {
                                 #if defined(ESP32)
-                                if(!q->iv->radio->switchFrequency(q->iv, q->iv->radio->getBootFreqMhz() * 1000, (q->iv->config->frequency*FREQ_STEP_KHZ + q->iv->radio->getBaseFreqMhz() * 1000))) {
-                                    DPRINT_IVID(DBG_INFO, q->iv->id);
+                                if(!q->iv->getRadio()->switchFrequency(q->iv, q->iv->getRadio()->getBootFreqMhz() * 1000, (q->iv->getFrequency()*FREQ_STEP_KHZ + q->iv->getRadio()->getBaseFreqMhz() * 1000))) {
+                                    DPRINT_IVID(DBG_INFO, q->iv->getIndex());
                                     DBGPRINTLN(F("switch frequency failed!"));
                                 }
                                 mWaitTime.startTimeMonitor(1000);
                                 #endif
                             } else {
                                 mHeu.setIvRetriesBad(q->iv);
-                                if(IV_MI == q->iv->ivGen)
+                                if(AhoyLib::Generation::MI == q->iv->info.generation)
                                     q->iv->mIvTxCnt++;
 
                                 if(mFirstTry) {
@@ -170,7 +175,7 @@ class Communication : public CommQueue<> {
                                     mHeu.evalTxChQuality(q->iv, false, 0, 0);
                                     mHeu.getTxCh(q->iv);
                                     q->iv->radioStatistics.retransmits++;
-                                    q->iv->radio->mRadioWaitTime.stopTimeMonitor();
+                                    q->iv->getRadio()->mRadioWaitTime.stopTimeMonitor();
                                     mState = States::START;
                                     return;
                                 }
@@ -180,11 +185,11 @@ class Communication : public CommQueue<> {
                         break;
                     }
                     mFirstTry = false; // for correct reset
-                    if((IV_MI != q->iv->ivGen) || (0 == q->attempts))
+                    if((AhoyLib::Generation::MI != q->iv->info.generation) || (0 == q->attempts))
                         mIsRetransmit = false;
 
-                    while(!q->iv->radio->mBufCtrl.empty()) {
-                        packet_t *p = &q->iv->radio->mBufCtrl.front();
+                    while(!q->iv->getRadio()->mBufCtrl.empty()) {
+                        packet_t *p = &q->iv->getRadio()->mBufCtrl.front();
 
                         if(validateIvSerial(&p->packet[1], q->iv)) {
                             printRxInfo(q, p);
@@ -198,40 +203,40 @@ class Communication : public CommQueue<> {
                                         mHeu.setIvRetriesGood(q->iv,p->millis < LIMIT_VERYFAST_IV);
                                 }
                             } else if (p->packet[0] == (TX_REQ_DEVCONTROL + ALL_FRAMES)) { // response from dev control command
-                                q->iv->radio->mBufCtrl.pop();
+                                q->iv->getRadio()->mBufCtrl.pop();
                                 if(parseDevCtrl(p, q))
                                     closeRequest(q, true);
                                 else
                                     closeRequest(q, false);
                                 return; // don't wait for empty buffer
-                            } else if(IV_MI == q->iv->ivGen) {
+                            } else if(AhoyLib::Generation::MI == q->iv->info.generation) {
                                 parseMiFrame(p, q);
                                 q->iv->curFrmCnt++;
                             }
                         } //else -> serial does not match
 
-                        q->iv->radio->mBufCtrl.pop();
+                        q->iv->getRadio()->mBufCtrl.pop();
                         yield();
                     }
 
-                    if(q->iv->ivGen != IV_MI) {
+                    if(AhoyLib::Generation::MI != q->iv->info.generation) {
                         mState = States::CHECK_PACKAGE;
                     } else {
                         if(q->iv->miMultiParts < 6) {
                             mState = States::WAIT;
-                            if(q->iv->radio->mRadioWaitTime.isTimeout() && q->attempts) {
+                            if(q->iv->getRadio()->mRadioWaitTime.isTimeout() && q->attempts) {
                                 miRepeatRequest(q);
                                 return;
                             }
                         } else {
                             mHeu.evalTxChQuality(q->iv, true, (q->attemptsMax - 1 - q->attempts), q->iv->curFrmCnt);
-                            if(((q->cmd == 0x39) && (q->iv->type == INV_TYPE_4CH))
-                                || ((q->cmd == MI_REQ_CH2) && (q->iv->type == INV_TYPE_2CH))
-                                || ((q->cmd == MI_REQ_CH1) && (q->iv->type == INV_TYPE_1CH))) {
+                            if(((q->cmd == 0x39) && (q->iv->info.getType() == AhoyLib::AhoyInverterInfo::Type::INV_TYPE_4CH))
+                                || ((q->cmd == MI_REQ_CH2) && (q->iv->info.getType() == AhoyLib::AhoyInverterInfo::Type::INV_TYPE_2CH))
+                                || ((q->cmd == MI_REQ_CH1) && (q->iv->info.getType() == AhoyLib::AhoyInverterInfo::Type::INV_TYPE_1CH))) {
                                 miComplete(q->iv);
                             }
                             if(*mSerialDebug) {
-                                DPRINT_IVID(DBG_INFO, q->iv->id);
+                                DPRINT_IVID(DBG_INFO, q->iv->getIndex());
                                 DBGPRINTLN(F("Payload (MI got all)"));
                             }
                             closeRequest(q, true);
@@ -265,21 +270,21 @@ class Communication : public CommQueue<> {
 
                     if(framnr) {
                         if(0 == q->attempts) {
-                            DPRINT_IVID(DBG_INFO, q->iv->id);
+                            DPRINT_IVID(DBG_INFO, q->iv->getIndex());
                             DBGPRINTLN(F("timeout, no attempts left"));
                             closeRequest(q, false);
                             return;
                         }
                         //count missing frames
-                        if(!q->iv->mIsSingleframeReq && (q->iv->ivRadioType == INV_RADIO_TYPE_NRF)) {  // already checked?
+                        if(!q->iv->mIsSingleframeReq && (Radio::Type::NRF == q->iv->getRadioType())) {  // already checked?
                             uint8_t missedFrames = 0;
-                            for(uint8_t i = 0; i < q->iv->radio->mFramesExpected; i++) {
+                            for(uint8_t i = 0; i < q->iv->getRadio()->mFramesExpected; i++) {
                                 if(mLocalBuf[i].len == 0)
                                     missedFrames++;
                             }
                             if(missedFrames > 3 || (q->cmd == RealTimeRunData_Debug && missedFrames > 1) || ((missedFrames > 1) && ((missedFrames + 2) > q->attempts))) {
                                 if(*mSerialDebug) {
-                                    DPRINT_IVID(DBG_INFO, q->iv->id);
+                                    DPRINT_IVID(DBG_INFO, q->iv->getIndex());
                                     DBGPRINT(String(missedFrames));
                                     DBGPRINT(F(" frames missing "));
                                     DBGPRINTLN(F("-> complete retransmit"));
@@ -296,7 +301,7 @@ class Communication : public CommQueue<> {
                         q->setAttempt();
 
                         if(*mSerialDebug) {
-                            DPRINT_IVID(DBG_WARN, q->iv->id);
+                            DPRINT_IVID(DBG_WARN, q->iv->getIndex());
                             DBGPRINT(F("frame "));
                             DBGPRINT(String(framnr));
                             DBGPRINT(F(" missing: request retransmit ("));
@@ -323,14 +328,14 @@ class Communication : public CommQueue<> {
         }
 
         inline void printRxInfo(QueueElement *q, packet_t *p) {
-            DPRINT_IVID(DBG_INFO, q->iv->id);
+            DPRINT_IVID(DBG_INFO, q->iv->getIndex());
             DBGPRINT(F("RX "));
             if(p->millis < 100)
                 DBGPRINT(F(" "));
             DBGPRINT(String(p->millis));
             DBGPRINT(F("ms | "));
             DBGPRINT(String(p->len));
-            if(INV_RADIO_TYPE_NRF == q->iv->ivRadioType) {
+            if(Radio::Type::NRF == q->iv->getRadioType()) {
                 DBGPRINT(F(" CH"));
                 if(3 == p->ch)
                     DBGPRINT(F("0"));
@@ -360,10 +365,10 @@ class Communication : public CommQueue<> {
             if(q->isDevControl)
                 return 1;
 
-            if(q->iv->ivGen != IV_MI) {
+            if(AhoyLib::Generation::MI != q->iv->info.generation) {
                 if (q->cmd == RealTimeRunData_Debug) {
                     uint8_t framecnt[4] = {2, 3, 4, 7};
-                    return framecnt[q->iv->type];
+                    return framecnt[(uint8_t)q->iv->info.getType()];
                 }
 
                 switch (q->cmd) {
@@ -400,7 +405,7 @@ class Communication : public CommQueue<> {
             }
         }
 
-        inline bool validateIvSerial(const uint8_t buf[], Inverter<> *iv) {
+        inline bool validateIvSerial(const uint8_t buf[], Inverter *iv) {
             uint8_t tmp[4];
             CP_U32_BigEndian(tmp, iv->radioId.u64 >> 8);
             for(uint8_t i = 0; i < 4; i++) {
@@ -468,7 +473,7 @@ class Communication : public CommQueue<> {
             }
 
             else if ((p->packet[0] == 0x88) || (p->packet[0] == 0x92)) {
-                record_t<> *rec = q->iv->getRecordStruct(RealTimeRunData_Debug);  // choose the record structure
+                record_t *rec = q->iv->getRecordStruct(RealTimeRunData_Debug);  // choose the record structure
                 rec->ts = q->ts;
                 miStsConsolidate(q, ((p->packet[0] == 0x88) ? 1 : 2), rec, p->packet[10], p->packet[12], p->packet[9], p->packet[11]);
             }
@@ -499,7 +504,7 @@ class Communication : public CommQueue<> {
             else
                 accepted = false;
 
-            DPRINT_IVID(DBG_INFO, q->iv->id);
+            DPRINT_IVID(DBG_INFO, q->iv->getIndex());
             DBGPRINT(F("has "));
             if(!accepted) DBGPRINT(F("not "));
             DBGPRINT(F("accepted power limit set point "));
@@ -524,7 +529,7 @@ class Communication : public CommQueue<> {
             }
 
             if(crc != crcRcv) {
-                DPRINT_IVID(DBG_WARN, q->iv->id);
+                DPRINT_IVID(DBG_WARN, q->iv->getIndex());
                 DBGPRINT(F("CRC Error "));
                 if(q->attempts == 0) {
                     DBGPRINTLN(F("-> Fail"));
@@ -555,7 +560,7 @@ class Communication : public CommQueue<> {
             len -= 2;
 
             if(*mSerialDebug) {
-                DPRINT_IVID(DBG_INFO, q->iv->id);
+                DPRINT_IVID(DBG_INFO, q->iv->getIndex());
                 DBGPRINT(F("Payload ("));
                 DBGPRINT(String(len));
                 if(*mPrintWholeTrace) {
@@ -570,7 +575,7 @@ class Communication : public CommQueue<> {
                 return true;
             }
 
-            record_t<> *rec = q->iv->getRecordStruct(q->cmd);
+            record_t *rec = q->iv->getRecordStruct(q->cmd);
             if(NULL == rec) {
                 if(GetLossRate == q->cmd) {
                     q->iv->parseGetLossRate(mPayload.data(), len);
@@ -614,10 +619,10 @@ class Communication : public CommQueue<> {
 
         void sendRetransmit(QueueElement *q, uint8_t i) {
             mFramesExpected = 1;
-            q->iv->radio->setExpectedFrames(mFramesExpected);
-            q->iv->radio->sendCmdPacket(q->iv, TX_REQ_INFO, (SINGLE_FRAME + i), true);
+            q->iv->getRadio()->setExpectedFrames(mFramesExpected);
+            q->iv->getRadio()->sendCmdPacket(q->iv, TX_REQ_INFO, (SINGLE_FRAME + i), true);
             q->iv->radioStatistics.retransmits++;
-            q->iv->radio->mRadioWaitTime.startTimeMonitor(DURATION_TXFRAME + DURATION_ONEFRAME + duration_reserve[q->iv->ivRadioType]);
+            q->iv->getRadio()->mRadioWaitTime.startTimeMonitor(DURATION_TXFRAME + DURATION_ONEFRAME + duration_reserve[(int)q->iv->getRadioType()]);
 
             mState = States::WAIT;
         }
@@ -651,7 +656,7 @@ class Communication : public CommQueue<> {
         }
 
         inline void miHwDecode(packet_t *p, QueueElement *q) {
-            record_t<> *rec = q->iv->getRecordStruct(InverterDevInform_All);  // choose the record structure
+            record_t *rec = q->iv->getRecordStruct(InverterDevInform_All);  // choose the record structure
             rec->ts = q->ts;
             /*
             Polling the device software and hardware version number command
@@ -693,7 +698,7 @@ class Communication : public CommQueue<> {
                     q->iv->setValue(i, rec, (float) ((p->packet[(12+2*i)] << 8) + p->packet[(13+2*i)])/1);
                 }
                 if(*mSerialDebug) {
-                    DPRINT_IVID(DBG_INFO, q->iv->id);
+                    DPRINT_IVID(DBG_INFO, q->iv->getIndex());
                     DBGPRINT(F("HW_VER is "));
                     DBGPRINTLN(String((p->packet[24] << 8) + p->packet[25]));
                 }
@@ -704,7 +709,7 @@ class Communication : public CommQueue<> {
                 rec->mqttSentStatus = MqttSentStatus::NEW_DATA;
 
             } else if ( p->packet[9] == 0x01 || p->packet[9] == 0x10 ) {//second frame for MI, 3rd gen. answers in 0x10
-                DPRINT_IVID(DBG_INFO, q->iv->id);
+                DPRINT_IVID(DBG_INFO, q->iv->getIndex());
                 if ( p->packet[9] == 0x01 ) {
                     DBGPRINTLN(F("got 2nd frame (hw info)"));
                     /* according to xlsx (different start byte -1!)
@@ -742,7 +747,7 @@ class Communication : public CommQueue<> {
                 }
 
             } else if ( p->packet[9] == 0x12 ) {//3rd frame
-                DPRINT_IVID(DBG_INFO, q->iv->id);
+                DPRINT_IVID(DBG_INFO, q->iv->getIndex());
                 DBGPRINTLN(F("got 3rd frame (hw info)"));
                 /* according to xlsx (different start byte -1!)
                     byte[11]	 byte[12] APPFW_MINVER
@@ -765,7 +770,7 @@ class Communication : public CommQueue<> {
         }
 
         inline void miGPFDecode(packet_t *p, QueueElement *q) {
-            record_t<> *rec = q->iv->getRecordStruct(InverterDevInform_Simple);  // choose the record structure
+            record_t *rec = q->iv->getRecordStruct(InverterDevInform_Simple);  // choose the record structure
             rec->ts = q->ts;
             rec->mqttSentStatus = MqttSentStatus::NEW_DATA;
 
@@ -791,7 +796,7 @@ class Communication : public CommQueue<> {
         }
 
         inline void miDataDecode(packet_t *p, QueueElement *q) {
-            record_t<> *rec = q->iv->getRecordStruct(RealTimeRunData_Debug);  // choose the parser
+            record_t *rec = q->iv->getRecordStruct(RealTimeRunData_Debug);  // choose the parser
             rec->ts = q->ts;
             //mState = States::IDLE;
             if(q->iv->miMultiParts < 6)
@@ -835,7 +840,7 @@ class Communication : public CommQueue<> {
                 } else {
                     q->iv->miMultiParts = 7; // indicate we are ready
                 }
-            } else if((p->packet[0] == (MI_REQ_CH1 + ALL_FRAMES)) && (q->iv->type == INV_TYPE_2CH)) {
+            } else if((p->packet[0] == (MI_REQ_CH1 + ALL_FRAMES)) && (q->iv->info.getType() == AhoyLib::AhoyInverterInfo::Type::INV_TYPE_2CH)) {
                 miNextRequest(MI_REQ_CH2, q);
                 q->iv->mIvRxCnt++;        // statistics workaround...
 
@@ -849,14 +854,14 @@ class Communication : public CommQueue<> {
             q->iv->radioStatistics.ivSent++;
 
             mFramesExpected = getFramesExpected(q);
-            q->iv->radio->setExpectedFrames(mFramesExpected);
-            q->iv->radio->sendCmdPacket(q->iv, cmd, 0x00, true);
+            q->iv->getRadio()->setExpectedFrames(mFramesExpected);
+            q->iv->getRadio()->sendCmdPacket(q->iv, cmd, 0x00, true);
 
-            q->iv->radio->mRadioWaitTime.startTimeMonitor(DURATION_TXFRAME + DURATION_ONEFRAME + duration_reserve[q->iv->ivRadioType]);
+            q->iv->getRadio()->mRadioWaitTime.startTimeMonitor(DURATION_TXFRAME + DURATION_ONEFRAME + duration_reserve[(int)q->iv->getRadioType()]);
             q->iv->miMultiParts = 0;
             q->iv->mGotFragment = 0;
             if(*mSerialDebug) {
-                DPRINT_IVID(DBG_INFO, q->iv->id);
+                DPRINT_IVID(DBG_INFO, q->iv->getIndex());
                 DBGPRINT(F("next: ("));
                 DBGPRINT(String(q->attempts));
                 DBGPRINT(F(" attempts left): 0x"));
@@ -869,11 +874,11 @@ class Communication : public CommQueue<> {
 
         void miRepeatRequest(QueueElement *q) {
             q->setAttempt();    // if function is called, we got something, and we necessarily need more transmissions for MI types...
-            q->iv->radio->sendCmdPacket(q->iv, q->cmd, 0x00, true);
+            q->iv->getRadio()->sendCmdPacket(q->iv, q->cmd, 0x00, true);
             q->iv->radioStatistics.retransmits++;
-            q->iv->radio->mRadioWaitTime.startTimeMonitor(DURATION_TXFRAME + DURATION_ONEFRAME + duration_reserve[q->iv->ivRadioType]);
+            q->iv->getRadio()->mRadioWaitTime.startTimeMonitor(DURATION_TXFRAME + DURATION_ONEFRAME + duration_reserve[(int)q->iv->getRadioType()]);
             if(*mSerialDebug) {
-                DPRINT_IVID(DBG_INFO, q->iv->id);
+                DPRINT_IVID(DBG_INFO, q->iv->getIndex());
                 DBGPRINT(F("resend request ("));
                 DBGPRINT(String(q->attempts));
                 DBGPRINT(F(" attempts left): 0x"));
@@ -882,7 +887,7 @@ class Communication : public CommQueue<> {
             //mIsRetransmit = false;
         }
 
-        void miStsConsolidate(QueueElement *q, uint8_t stschan,  record_t<> *rec, uint8_t uState, uint8_t uEnum, uint8_t lState = 0, uint8_t lEnum = 0) {
+        void miStsConsolidate(QueueElement *q, uint8_t stschan,  record_t *rec, uint8_t uState, uint8_t uEnum, uint8_t lState = 0, uint8_t lEnum = 0) {
             //uint8_t status  = (p->packet[11] << 8) + p->packet[12];
             uint16_t statusMi = 3; // regular status for MI, change to 1 later?
             if ( uState == 2 ) {
@@ -913,7 +918,7 @@ class Communication : public CommQueue<> {
                     q->iv->alarmCnt = 1; // minimum...
                 } else {
                     //sth is or was wrong?
-                    if (q->iv->type == INV_TYPE_1CH) {
+                    if (q->iv->info.getType() == AhoyLib::AhoyInverterInfo::Type::INV_TYPE_1CH) {
                         changedStatus = true;
                         if(q->iv->alarmCnt == 2) // we had sth. other than "producing" in the past
                             q->iv->lastAlarm[1].end = q->ts;
@@ -923,15 +928,15 @@ class Communication : public CommQueue<> {
                         }
                     } else if((prntsts != 1) || (q->iv->alarmCnt > 1) ) { // we had sth. other than "producing" in the past in at least one channel (2 and 4 ch types)
                         if (q->iv->alarmCnt == 1)
-                            q->iv->alarmCnt = (q->iv->type == INV_TYPE_2CH) ? 5 : 9;
+                            q->iv->alarmCnt = (q->iv->info.getType() == AhoyLib::AhoyInverterInfo::Type::INV_TYPE_2CH) ? 5 : 9;
                         if(q->iv->lastAlarm[stschan].code != prntsts) { // changed?
                             changedStatus = true;
                             if(q->iv->lastAlarm[stschan].code) // copy old data and mark as ended (if any)
-                                q->iv->lastAlarm[(stschan + (q->iv->type==INV_TYPE_2CH ? 2 : 4))] = alarm_t(q->iv->lastAlarm[stschan].code, q->iv->lastAlarm[stschan].start,q->ts);
+                                q->iv->lastAlarm[(stschan + ((q->iv->info.getType() == AhoyLib::AhoyInverterInfo::Type::INV_TYPE_2CH) ? 2 : 4))] = alarm_t(q->iv->lastAlarm[stschan].code, q->iv->lastAlarm[stschan].start,q->ts);
                             q->iv->lastAlarm[stschan] = alarm_t(prntsts, q->ts,0);
                         }
                         if(changedStatus) {
-                            for (uint8_t i = 1; i <= q->iv->channels; i++) { //start with 1
+                            for (uint8_t i = 1; i <= q->iv->info.numCh; i++) { //start with 1
                                 if (q->iv->lastAlarm[i].code == 1) {
                                     stsok = true;
                                     break;
@@ -963,7 +968,7 @@ class Communication : public CommQueue<> {
             if (q->iv->alarmMesIndex < rec->record[q->iv->getPosByChFld(0, FLD_EVT, rec)]) {
                 q->iv->alarmMesIndex = rec->record[q->iv->getPosByChFld(0, FLD_EVT, rec)]; // seems there's no status per channel in 3rd gen. models?!?
                 if (*mSerialDebug) {
-                    DPRINT_IVID(DBG_INFO, q->iv->id);
+                    DPRINT_IVID(DBG_INFO, q->iv->getIndex());
                     DBGPRINT(F("alarm ID incremented to "));
                     DBGPRINTLN(String(q->iv->alarmMesIndex));
                 }
@@ -973,7 +978,7 @@ class Communication : public CommQueue<> {
         }
 
 
-        void miComplete(Inverter<> *iv) {
+        void miComplete(Inverter *iv) {
             if (iv->mGetLossInterval >= AHOY_GET_LOSS_INTERVAL) { // initially mIvRxCnt = mIvTxCnt = 0
                 iv->mGetLossInterval = 1;
                 iv->radioStatistics.ivSent  = iv->mIvRxCnt + iv->mDtuTxCnt; // iv->mIvRxCnt is the nr. of additional answer frames, default we expect one frame per request
@@ -981,7 +986,7 @@ class Communication : public CommQueue<> {
                 iv->radioStatistics.dtuLoss = iv->mIvTxCnt; // this is somehow the requests w/o answers in that periode
                 iv->radioStatistics.dtuSent = iv->mDtuTxCnt;
                 if (*mSerialDebug) {
-                    DPRINT_IVID(DBG_INFO, iv->id);
+                    DPRINT_IVID(DBG_INFO, iv->getIndex());
                     DBGPRINT(F("DTU loss: ") +
                         String (iv->radioStatistics.ivLoss) + F("/") +
                         String (iv->radioStatistics.ivSent) + F(" frames for ") +
@@ -999,16 +1004,16 @@ class Communication : public CommQueue<> {
                 iv->mDtuTxCnt = 0;  // start new interval
             }
 
-            record_t<> *rec = iv->getRecordStruct(RealTimeRunData_Debug);
+            record_t *rec = iv->getRecordStruct(RealTimeRunData_Debug);
             iv->setValue(iv->getPosByChFld(0, FLD_YD, rec), rec, calcYieldDayCh0(iv,0));
 
             //preliminary AC calculation...
             float ac_pow = 0;
-            if (iv->type == INV_TYPE_1CH) {
+            if (iv->info.getType() == AhoyLib::AhoyInverterInfo::Type::INV_TYPE_1CH) {
                 if ((!iv->lastAlarm[0].code) || (iv->lastAlarm[0].code == 1))
                     ac_pow += iv->getValue(iv->getPosByChFld(1, FLD_PDC, rec), rec);
             } else {
-                for(uint8_t i = 1; i <= iv->channels; i++) {
+                for(uint8_t i = 1; i <= iv->info.numCh; i++) {
                     if ((!iv->lastAlarm[i].code) || (iv->lastAlarm[i].code == 1))
                         ac_pow += iv->getValue(iv->getPosByChFld(i, FLD_PDC, rec), rec);
                 }

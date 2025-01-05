@@ -1,9 +1,10 @@
 //-----------------------------------------------------------------------------
-// 2024 Ahoy, https://ahoydtu.de
+// Ahoy, https://ahoydtu.de
 // Creative Commons - http://creativecommons.org/licenses/by-nc-sa/4.0/deed
 //-----------------------------------------------------------------------------
 
 #include "SettingCmt.h"
+#include "../hms/CmtRadio.h"
 
 SettingCmt::SettingCmt()
     : enabled {false}
@@ -35,4 +36,9 @@ void SettingCmt::fromJson(JsonObject obj) {
     getVal<uint8_t>(obj, F("csb"), &this->pinCsb);
     getVal<uint8_t>(obj, F("fcsb"), &this->pinFcsb);
     getVal<uint8_t>(obj, F("irq"), &this->pinIrq);
+
+    if(this->enabled) {
+        std::unique_ptr<Radio> radio {new CmtRadio(this)};
+        this->sys->addRadio(std::move(radio));
+    }
 }

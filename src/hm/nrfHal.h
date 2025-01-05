@@ -1,5 +1,5 @@
 //-----------------------------------------------------------------------------
-// 2024 Ahoy, https://github.com/lumpapu/ahoy
+// Ahoy, https://github.com/lumpapu/ahoy
 // Creative Commons - http://creativecommons.org/licenses/by-nc-sa/4.0/deed
 //-----------------------------------------------------------------------------
 
@@ -17,7 +17,9 @@
 
 class nrfHal: public RF24_hal, public SpiPatcherHandle {
     public:
-        nrfHal() {}
+        nrfHal()
+            : initialized {false}
+        {}
 
         void patch() override {
             esp_rom_gpio_connect_out_signal(mPinMosi, spi_periph_signal[mHostDevice].spid_out, false, false);
@@ -29,6 +31,10 @@ class nrfHal: public RF24_hal, public SpiPatcherHandle {
             esp_rom_gpio_connect_out_signal(mPinMosi, SIG_GPIO_OUT_IDX, false, false);
             esp_rom_gpio_connect_in_signal(mPinMiso, GPIO_MATRIX_CONST_ZERO_INPUT, false);
             esp_rom_gpio_connect_out_signal(mPinClk, SIG_GPIO_OUT_IDX, false, false);
+        }
+
+        bool isInitialized() {
+            return this->initialized;
         }
 
         void init(int8_t mosi, int8_t miso, int8_t sclk, int8_t cs, int8_t en, int32_t speed = NRF_DEFAULT_SPI_SPEED) {
@@ -82,6 +88,8 @@ class nrfHal: public RF24_hal, public SpiPatcherHandle {
             gpio_reset_pin(mPinEn);
             gpio_set_direction(mPinEn, GPIO_MODE_OUTPUT);
             gpio_set_level(mPinEn, 0);
+
+            this->initialized = true;
         }
 
         bool begin() override {
@@ -222,6 +230,7 @@ class nrfHal: public RF24_hal, public SpiPatcherHandle {
         spi_host_device_t mHostDevice;
         spi_device_handle_t spi;
         SpiPatcher *mSpiPatcher;
+        bool initialized;
 };
 
 #endif /*__NRF_HAL_H__*/

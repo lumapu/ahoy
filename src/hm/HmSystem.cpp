@@ -1,0 +1,126 @@
+//-----------------------------------------------------------------------------
+// Ahoy, https://github.com/lumpapu/ahoy
+// Creative Commons - http://creativecommons.org/licenses/by-nc-sa/4.0/deed
+//-----------------------------------------------------------------------------
+
+#include "HmSystem.hpp"
+
+
+HmSystem::HmSystem(IApp* app, uint32_t *timestamp, OnIvAddedEvent onIvAddedListener)
+    : radios {}
+    , inverters {}
+    , onIvAddedListener {onIvAddedListener}
+{
+    Inverter::Timestamp = timestamp;
+    Inverter::App = app;
+}
+
+void HmSystem::loop() {
+    for(auto&& radio : this->radios) {
+        radio->loop();
+    }
+}
+
+void HmSystem::handleRadioIntr(Radio::Type type) {
+    if (auto lookup = std::find_if(this->radios.begin(), this->radios.end(), [type](const auto &radio) -> bool { return radio->getType() == type; }); lookup != this->radios.end())
+    {
+        Radio *radio = lookup->get();
+        radio->handleIntr();
+    }
+}
+
+bool HmSystem::addRadio(std::unique_ptr<Radio> radio) {
+    bool retval = false;
+    if ((retval = (radio != nullptr))) {
+        Radio::Type type = radio->getType();
+        if (auto lookup = std::find_if(this->radios.begin(), this->radios.end(), [type](const auto &radio) -> bool { return radio->getType() == type; }); lookup != this->radios.end())
+            retval = false; // radio already exists
+        else
+            this->radios.emplace_back(std::move(radio));
+    }
+    return retval;
+}
+
+Radio* HmSystem::getRadio(Radio::Type type) {
+    Radio* retval = nullptr;
+    if (auto lookup = std::find_if(this->radios.begin(), this->radios.end(), [type](const auto &radio) -> bool { return radio->getType() == type; }); lookup != this->radios.end())
+        retval = lookup->get();
+
+    return retval;
+}
+
+void HmSystem::loopThroughRadios(std::function<void(Radio* radio)> cb) {
+    for(auto&& radio : this->radios) {
+        cb(radio.get());
+    }
+}
+
+Inverter* HmSystem::addInverter(const HmSerial &serial) {
+    Inverter* retval = nullptr;
+
+    std::unique_ptr<Inverter> inverter {new Inverter {serial}};
+    Generation inverterGerneration = inverter->getGeneration();
+    if (inverterGerneration != Generation::UNKOWN)
+    if (auto lookup = std::find_if(this->radios.begin(), this->radios.end(), [inverterGerneration](const auto &radio) -> bool { return radio->isSupported(inverterGerneration); }); lookup != this->radios.end())
+    {
+        Radio *radio = lookup->get();
+        assert(radio);
+
+        if(inverter->setRadio(radio)) {
+            inverter->setIndex((uint8_t)this->inverters.size());
+            if(nullptr != onIvAddedListener)
+                onIvAddedListener(inverter.get());
+            retval = this->inverters.emplace_back(std::move(inverter)).get();
+        }
+    }
+
+    return retval;
+}
+
+bool HmSystem::removeInverter(Inverter *inverter) {
+    bool retval = false;
+
+    uint8_t inverterIndex = inverter->getIndex();
+    if (inverterIndex != Inverter::NoIndex && inverterIndex < (uint8_t)this->inverters.size() && this->inverters[inverterIndex].get() == inverter)
+    {
+        auto it = this->inverters.begin();
+        std::advance(it, inverterIndex);
+        it = this->inverters.erase(it);
+        for (; it != this->inverters.end(); ++it)
+            (*it)->setIndex((*it)->getIndex() - 1);
+    }
+    return retval;
+}
+
+Inverter *HmSystem::findInverterByRadioId(const uint8_t buf[]) {
+    Inverter* retval = nullptr;
+    if (auto lookup = std::find_if(this->inverters.begin(), this->inverters.end(), [&buf](const std::unique_ptr<Inverter> &inverter) { return !memcmp(inverter->getRadioId().b + 1, buf, 4); }); lookup != this->inverters.end())
+        retval = lookup->get();
+    return retval;
+}
+
+Inverter *HmSystem::findInverterBySerial(const HmSerial &serial) {
+    Inverter *retval = nullptr;
+    if (auto lookup = std::find_if(this->inverters.begin(), this->inverters.end(), [&serial](const std::unique_ptr<Inverter> &inverter) { return inverter->info.serial.u64 == serial.u64; }); lookup != this->inverters.end())
+        retval = lookup->get();
+    return retval;
+}
+
+Inverter *HmSystem::findInverterById(uint8_t index) {
+    Inverter *retval = nullptr;
+    if (auto lookup = std::find_if(this->inverters.begin(), this->inverters.end(), [index](const std::unique_ptr<Inverter> &inverter) { return inverter->getIndex() == index; }); lookup != this->inverters.end())
+        retval = lookup->get();
+    return retval;
+}
+
+
+uint8_t HmSystem::getNumInverters(void)  {
+    return static_cast<uint8_t>(this->inverters.size());
+}
+
+
+void HmSystem::loopThroughInverters(std::function<void(Inverter* iv)> cb) {
+    for(auto&& iv : this->inverters) {
+        cb(iv.get());
+    }
+}

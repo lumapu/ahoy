@@ -1,5 +1,5 @@
 //-----------------------------------------------------------------------------
-// 2024 Ahoy, https://ahoydtu.de
+// Ahoy, https://ahoydtu.de
 // Creative Commons - http://creativecommons.org/licenses/by-nc-sa/4.0/deed
 //-----------------------------------------------------------------------------
 
@@ -31,7 +31,6 @@
 #include "SettingSerial.h"
 #include "SettingLed.h"
 #include "SettingDisplay.h"
-#include "SettingInverter.h"
 #include "SettingDtu.h"
 #include "SettingWeb.h"
 
@@ -71,7 +70,7 @@ class Settings {
         };
 
     public:
-        Settings();
+        Settings(HmSystem *sys);
         virtual ~Settings() = default;
 
         void setup(Config *&c);
@@ -105,7 +104,9 @@ class Settings {
         #endif
 
     private:
+        HmSystem *sys;
         std::array<SettingBase*, 12 + IsESP32 + HasEthernet> settings;
+
 };
 
 #endif /*__SETTINGS_H__*/

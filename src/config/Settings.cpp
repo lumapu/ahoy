@@ -1,11 +1,15 @@
 //-----------------------------------------------------------------------------
-// 2024 Ahoy, https://ahoydtu.de
+// Ahoy, https://ahoydtu.de
 // Creative Commons - http://creativecommons.org/licenses/by-nc-sa/4.0/deed
 //-----------------------------------------------------------------------------
 
 #include "Settings.h"
+#include "../hm/NrfRadio.h"
+#if defined(ESP32)
+#include "../hms/CmtRadio.h"
+#endif
 
-Settings::Settings()
+Settings::Settings(HmSystem *sys)
     : settings {
         &this->cfg.sys,
         &this->cfg.wifi,
@@ -26,8 +30,10 @@ Settings::Settings()
         &this->cfg.display,
         &this->cfg.web
     }
+    , sys {sys}
 {
     this->cfg.valid = false;
+    this->cfg.sys.setHmSystem(sys);
 }
 
 void Settings::setup(Config *&c) {
@@ -76,16 +82,9 @@ bool Settings::readSettings(const char* path) {
         //----
         DynamicJsonDocument root(MAX_ALLOWED_BUF_SIZE);
         DeserializationError err = deserializeJson(root, fp);
-        root.shrinkToFit();
         if(!err && (root.size() > 0)) {
             this->cfg.valid = true;
-
-            for (const auto& elm : settings) {
-                if(root.containsKey(elm->getKey()))
-                    elm->fromJson(root[elm->getKey()]);
-            }
-
-            //getConfigVersion(root.as<JsonObject>());
+            fromJson(root.as<JsonObject>());
         }
 
         fp.close();
@@ -153,6 +152,15 @@ bool Settings::fromJson(JsonObject obj) {
         if(obj.containsKey(elm->getKey()))
             elm->fromJson(obj[elm->getKey()]);
     }
+
+    this->sys->loopThroughRadios([this](Radio* radio) {
+        if(Radio::Type::NRF == radio->getType())
+            ((NrfRadio*)radio)->setup(this->cfg.serial.debug, this->cfg.serial.privacyLog, this->cfg.serial.printWholeTrace);
+        #if defined(ESP32)
+        else if(Radio::Type::CMT == radio->getType())
+            ((CmtRadio*)radio)->setup(this->cfg.serial.debug, this->cfg.serial.privacyLog, this->cfg.serial.printWholeTrace, this->cfg.sys.region);
+        #endif
+    });
 
     return this->saveSettings();
 }
