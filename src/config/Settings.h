@@ -34,6 +34,18 @@
 #include "SettingDtu.h"
 #include "SettingWeb.h"
 
+#if defined(PLUGIN_ZEROEXPORT)
+#include "plugin/zeroExport/SettingZeroExport.h"
+#endif
+
+#if defined(PLUGIN_POWERMETER)
+#include "plugin/zeroExport/SettingPowermeter.h"
+#endif
+
+#if defined(PLUGIN_CONSUMER)
+#include "plugin/zeroExport/SettingConsumer.h"
+#endif
+
 #if defined(ESP32)
     #define MAX_ALLOWED_BUF_SIZE   ESP.getMaxAllocHeap() - 1024
 #else
@@ -66,6 +78,15 @@ class Settings {
             SettingDisplay display;
             SettingWeb web;
             bool valid;
+            #if defined(PLUGIN_ZEROEXPORT)
+            SettingZeroExport zeroExport;
+            #endif
+            #if defined(PLUGIN_POWERMETER)
+            SettingPowermeter powermeter;
+            #endif
+            #if defined(PLUGIN_CONSUMER)
+            SettingConsumer consumer;
+            #endif
             //uint16_t configVersion;
         };
 
@@ -103,9 +124,27 @@ class Settings {
         constexpr static bool HasEthernet = false;
         #endif
 
+        #if defined(PLUGIN_ZEROEXPORT)
+        constexpr static bool HasZeroExport = true;
+        #else
+        constexpr static bool HasZeroExport = false;
+        #endif
+
+        #if defined(PLUGIN_POWERMETER)
+        constexpr static bool HasPowermeter = true;
+        #else
+        constexpr static bool HasPowermeter = false;
+        #endif
+
+        #if defined(PLUGIN_CONSUMER)
+        constexpr static bool HasConsumer = true;
+        #else
+        constexpr static bool HasConsumer = false;
+        #endif
+
     private:
         HmSystem *sys;
-        std::array<SettingBase*, 12 + IsESP32 + HasEthernet> settings;
+        std::array<SettingBase*, 12 + IsESP32 + HasEthernet + HasZeroExport + HasPowermeter + HasConsumer> settings;
 
 };
 

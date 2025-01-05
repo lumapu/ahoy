@@ -15,6 +15,7 @@
 #include "ESPAsyncWebServer.h"
 
 #include "plugins/history.h"
+#include <base64.h>
 
 #if defined(F) && defined(ESP32)
 #undef F
@@ -36,6 +37,7 @@ class RestApi {
             mSrv      = srv;
             mSys      = sys;
             mConfig   = config;
+
             #if defined(ENABLE_HISTORY_LOAD_DATA)
             mSrv->on("/api/addYDHist",
                              HTTP_POST, std::bind(&RestApi::onApiPost, this, std::placeholders::_1),
@@ -83,7 +85,7 @@ class RestApi {
             #endif
 
             #if defined(ESP32)
-            AsyncJsonResponse* response = new AsyncJsonResponse(false, 8000);
+            AsyncJsonResponse* response = new AsyncJsonResponse(false, 10000);
             #else
             AsyncJsonResponse* response = new AsyncJsonResponse(false, 6000);
             #endif

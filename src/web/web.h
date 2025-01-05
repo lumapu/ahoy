@@ -33,9 +33,12 @@
 #include "html/h/visualization_html.h"
 #include "html/h/about_html.h"
 #include "html/h/wizard_html.h"
-#include "html/h/history_html.h"
+#if defined(ENABLE_HISTORY)
+    #include "html/h/history_html.h"
+#endif
 
-#define WEB_SERIAL_BUF_SIZE 2048
+//#define WEB_SERIAL_BUF_SIZE 2048
+#define WEB_SERIAL_BUF_SIZE 3072
 
 const char* const pinArgNames[] = {
     "pinCs", "pinCe", "pinIrq", "pinSclk", "pinMosi", "pinMiso", "pinLed0",
@@ -94,8 +97,9 @@ class Web {
             mWeb.on("/generate_204",   HTTP_GET,  std::bind(&Web::onWizard,       this, std::placeholders::_1));   // Android captive portal
 
             mWeb.on("/live",           HTTP_ANY,  std::bind(&Web::onLive,         this, std::placeholders::_1));
+            #if defined(ENABLE_HISTORY)
             mWeb.on("/history",        HTTP_ANY, std::bind(&Web::onHistory,       this, std::placeholders::_1));
-
+            #endif
         #ifdef ENABLE_PROMETHEUS_EP
             mWeb.on("/metrics",        HTTP_ANY,  std::bind(&Web::showMetrics,    this, std::placeholders::_1));
         #endif
@@ -503,9 +507,11 @@ class Web {
             getPage(request, SettingSystem::ProtectionMaskLive, visualization_html, visualization_html_len);
         }
 
+        #if defined(ENABLE_HISTORY)
         void onHistory(AsyncWebServerRequest *request) {
             getPage(request, SettingSystem::ProtectionMaskHistory, history_html, history_html_len);
         }
+        #endif
 
         void onAbout(AsyncWebServerRequest *request) {
             AsyncWebServerResponse *response = beginResponse(request, 200, F("text/html; charset=UTF-8"), about_html, about_html_len);
