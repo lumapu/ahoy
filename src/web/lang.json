@@ -954,6 +954,11 @@
                     "de": "Bedarfsorientierte Leistungsregelung"
                 },
                 {
+                    "token": "ZE_GROUPS",
+                    "en": "Groups",
+                    "de": "Gruppen"
+                },
+                {
                     "token": "ZE_ENABLED",
                     "en": "Enabled",
                     "de": "Aktiviert"
@@ -1149,6 +1154,16 @@
                     "de": "Leistungsmesser"
                 },
                 {
+                    "token": "PM_CFG",
+                    "en": "Powermeter Configurations",
+                    "de": "Leistungsmesser Konfigurationen"
+                },
+                {
+                    "token": "BTN_PM_ADD",
+                    "en": "add powermeter ",
+                    "de": "Leistungsmesser hinzuf&uuml;gen"
+                },
+                {
                     "token": "PM_ENABLED",
                     "en": "Enabled",
                     "de": "Aktiviert"
@@ -1232,6 +1247,16 @@
                     "token": "CON",
                     "en": "Consumer",
                     "de": "Verbraucher"
+                },
+                {
+                    "token": "CON_CFG",
+                    "en": "Consumer Configurations",
+                    "de": "Verbraucher Konfigurationen"
+                },
+                {
+                    "token": "BTN_CON_ADD",
+                    "en": "add consumer ",
+                    "de": "Verbraucher hinzuf&uuml;gen"
                 },
                 {
                     "token": "CON_ENABLED",
