@@ -1213,7 +1213,7 @@
 
                 html.push(ml("div", {class: "row my-4", style: "justify-content: space-between"}, [
                     ml("div", {}),
-                    ml("div", {}, ml("input", {type: "button", value: decode("{#BTN_INV_ADD}"), onclick: () => { zeModal() }}))
+                    ml("div", {}, ml("input", {type: "button", value: decode("{#BTN_ZE_GRP_ADD}"), onclick: () => { zeModal() }}))
                 ]))
 
                 return ml("div", {id: "ze"}, html)
@@ -1353,7 +1353,7 @@
                         ml("div", {id: "res"}, ""),
                         ml("div", {class: "flex"}, [
                             ml("input", {type: "button", value: "{#BTN_CANCEL}", class: "mr-2", onclick: function() { modalClose() }}),
-                            ml("input", {type: "button", value: decode((undefined === id) ? "{#ZE_GROUP_EDIT_BTN_SAVE}" : "{#BTN_CLOSE}"), onclick: function() { ivSave(id) }})
+                            ml("input", {type: "button", value: decode((undefined === id) ? "{#ZE_GROUP_EDIT_BTN_SAVE}" : "{#BTN_CLOSE}"), onclick: function() { save(id) }})
                         ])
                     ])
                 ]);
@@ -1456,6 +1456,7 @@
                         ])
                     )
 
+                    let id = 0
                     for(el of list) {
                         if(el.del)
                             continue
@@ -1463,12 +1464,13 @@
                         html.push(
                             ml("div", {class: "row my-1 py-2 line"}, [
                                 ml("div", {class: "col col-sm-0"}, badge(el.enabled, ((el.enabled) ? "{#ENABLED}" : "{#DISABLED}"))),
-                                ml("div", {class: "col"}, String(el.id)),
+                                ml("div", {class: "col"}, String(id)),
                                 ml("div", {class: "col"}, el.name),
                                 ml("div", {class: "col"}, String(el.power)),
-                                ml("div", {class: "col-1 col-sm-2 h-c"}, mlNs("svg", {viewBox: "0 0 16 16", width: 20, height: 20, "data-id": el.id, style: "fill: var(--fg); cursor: pointer", onclick: function() { pmModal(this.dataset.id) }}, getSvgPathes(iconGear)))
+                                ml("div", {class: "col-1 col-sm-2 h-c"}, mlNs("svg", {viewBox: "0 0 16 16", width: 20, height: 20, "data-id": id, style: "fill: var(--fg); cursor: pointer", onclick: function() { pmModal(this.dataset.id) }}, getSvgPathes(iconGear)))
                             ])
                         )
+                        id++
                     }
                 }
 
@@ -1491,6 +1493,7 @@
                     }
                 } else {
                     obj = settings.pm.cfg[id]
+                    obj.id = id
                 }
 
                 var html = ml("div", {}, [
@@ -1557,6 +1560,7 @@
                         ])
                     )
 
+                    let id = 0
                     for(el of list) {
                         if(el.del)
                             continue
@@ -1564,12 +1568,13 @@
                         html.push(
                             ml("div", {class: "row my-1 py-2 line"}, [
                                 ml("div", {class: "col col-sm-0"}, badge(el.enabled, ((el.enabled) ? "{#ENABLED}" : "{#DISABLED}"))),
-                                ml("div", {class: "col"}, String(el.id)),
+                                ml("div", {class: "col"}, String(id)),
                                 ml("div", {class: "col"}, el.name),
                                 ml("div", {class: "col"}, String(el.power)),
-                                ml("div", {class: "col-1 col-sm-2 h-c"}, mlNs("svg", {viewBox: "0 0 16 16", width: 20, height: 20, "data-id": el.id, style: "fill: var(--fg); cursor: pointer", onclick: function() { conModal(this.dataset.id) }}, getSvgPathes(iconGear)))
+                                ml("div", {class: "col-1 col-sm-2 h-c"}, mlNs("svg", {viewBox: "0 0 16 16", width: 20, height: 20, "data-id": id, style: "fill: var(--fg); cursor: pointer", onclick: function() { conModal(this.dataset.id) }}, getSvgPathes(iconGear)))
                             ])
                         )
+                        id++
                     }
                 }
 
@@ -1579,6 +1584,70 @@
                 ]))
 
                 return ml("div", {id: "con"}, html)
+            }
+
+            function conModal(id) {
+                let obj = {}
+
+                if(undefined === id) {
+                    obj = {
+                        id: 99,
+                        enabled: false,
+                        name: ""
+                    }
+                } else {
+                    obj = settings.con.cfg[id]
+                    obj.id = id
+                }
+
+                var html = ml("div", {}, [
+                    // Create Tabs
+                    tabs(["{#CON_CONSUMER_MODAL_TAB_GENERAL}", "{#CON_CONSUMER_MODAL_TAB_OUTPUT}", "{#CON_CONSUMER_MODAL_TAB_INPUT}", "{#CON_CONSUMER_MODAL_TAB_PROPERTIES}", "{#CON_CONSUMER_MODAL_TAB_ADVAMCED}"]),
+                    // Create Tab General
+                    ml("div", {id: "div{#CON_CONSUMER_MODAL_TAB_GENERAL}", class: "tab-content"}, [
+                        divRow("{#PM_POWERMETER_MODAL_TAB_GENERAL_ID}", String(obj.id)),
+                        divRow("{#PM_POWERMETER_MODAL_TAB_GENERAL_NAME}", ml("input", {name: "name", class: "text", type: "text", value: obj.name}, null)),
+                        divRow("{#PM_POWERMETER_MODAL_TAB_GENERAL_ENABLE}", checkbox("en", "", obj.enabled)),
+                    ]),
+                    // Create Tab Output
+                    ml("div", {id: "div{#CON_CONSUMER_MODAL_TAB_OUTPUT}", class: "tab-content"}, [
+                    ]),
+                    // Create Tab Output
+                    ml("div", {id: "div{#CON_CONSUMER_MODAL_TAB_INPUT}", class: "tab-content"}, [
+                    ]),
+                    // Create Tab Properties
+                    ml("div", {id: "div{#CON_CONSUMER_MODAL_TAB_PROPERTIES}", class: "tab-content"}, [
+                    ]),
+                    // Create Tab Advanced
+                    ml("div", {id: "div{#CON_CONSUMER_MODAL_TAB_ADVAMCED}", class: "tab-content"}, [
+                    ]),
+                    // Global
+                    ml("div", {class: "row mt-5"}, [
+                        ml("div", {class: "col-4 a-l"}, ml("input", {type: "button", value: "{#BTN_DEL}", class: "btn", onclick: function() { del(); }}, null)),
+                        ml("div", {class: "col-4", id: "res"}, ""),
+                        ml("div", {class: "col-4 a-r"}, ml("input", {type: "button", value: "{#BTN_SAVE}", class: "btn", onclick: function() { save(); }}, null)),
+                    ])
+                ]);
+
+                modal("{#ZE_GROUP_EDIT_MODAL}: " + obj.name, html)
+
+                function save(id) {
+                    /*let el = {
+                        id: obj.id,
+                        name: get("name")
+                    }
+
+                    if(undefined !== id)
+                        settings.ze.groups.splice(id, 1, el)
+                    else
+                        settings.ze.groups.push(el)*/
+
+                    document.getElementById("ze").replaceChildren(getPowermeter())
+                    changes.push({path: "ze"})
+                    setHide("save", (changes.length == 0))
+                    setHide("warn", (changes.length == 0))
+                    modalClose()
+                }
             }
             /*ENDIF_PLUGIN_CONSUMER*/
         </script>

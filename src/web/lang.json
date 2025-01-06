@@ -959,6 +959,11 @@
                     "de": "Gruppen"
                 },
                 {
+                    "token": "BTN_ZE_GRP_ADD",
+                    "en": "add group",
+                    "de": "Gruppe hinzuf&uuml;gen"
+                },
+                {
                     "token": "ZE_ENABLED",
                     "en": "Enabled",
                     "de": "Aktiviert"
