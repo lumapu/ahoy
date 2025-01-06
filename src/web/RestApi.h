@@ -238,9 +238,8 @@ class RestApi {
                 return; // not last frame - nothing to do
 
             #if defined(PLUGIN_ZEROEXPORT)
-            uint32_t maxHeap = ESP.getMaxAllocHeap() - 1024;
-            DynamicJsonDocument json(maxHeap / 2);
-            AsyncJsonResponse* response = new AsyncJsonResponse(false, maxHeap / 2);
+            DynamicJsonDocument json(total * 2);
+            AsyncJsonResponse* response = new AsyncJsonResponse(false, 12000);
             #else
             DynamicJsonDocument json(8000);
             AsyncJsonResponse* response = new AsyncJsonResponse(false, 8000);
@@ -248,6 +247,10 @@ class RestApi {
 
             JsonObject root = response->getRoot();
             DeserializationError err = deserializeJson(json, reinterpret_cast<const char*>(mTmpBuf), mTmpSize);
+
+            DPRINTLN(DBG_DEBUG, "total size: " + String(total));
+            DPRINTLN(DBG_DEBUG, "json size:" + String(json.memoryUsage()));
+
             if(!json.is<JsonObject>())
                 root[F("error")] = F(DESER_FAILED);
             else {
