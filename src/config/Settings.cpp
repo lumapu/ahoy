@@ -115,12 +115,14 @@ bool Settings::saveSettings() {
 
     //json[F("version")] = CONFIG_VERSION;
 
+    #if DEBUG_LEVEL >= DBG_DEBUG
     DPRINT(DBG_DEBUG, F("memory usage: "));
     DBGPRINTLN(String(json.memoryUsage()));
     DPRINT(DBG_DEBUG, F("capacity: "));
     DBGPRINTLN(String(json.capacity()));
     DPRINT(DBG_DEBUG, F("max alloc: "));
     DBGPRINTLN(String(MAX_ALLOWED_BUF_SIZE));
+    #endif
 
     if(json.overflowed()) {
         DPRINTLN(DBG_ERROR, F("buffer too small!"));

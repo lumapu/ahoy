@@ -21,9 +21,15 @@ void add_esp_interface_netif(esp_interface_t interface, esp_netif_t* esp_netif);
 class AhoyEthernetSpi {
     public:
 
-        AhoyEthernetSpi() :
-            eth_handle(nullptr),
-            eth_netif(nullptr) {}
+        AhoyEthernetSpi()
+            : eth_handle(nullptr)
+            , eth_netif(nullptr)
+            , initialized {false}
+        {}
+
+        bool isInitialized() {
+            return this->initialized;
+        }
 
         void begin(int8_t pin_miso, int8_t pin_mosi, int8_t pin_sclk, int8_t pin_cs, int8_t pin_int, int8_t pin_rst) {
             if(-1 != pin_rst) {
@@ -113,6 +119,7 @@ class AhoyEthernetSpi {
             add_esp_interface_netif(ESP_IF_ETH, eth_netif);
 
             ESP_ERROR_CHECK(esp_eth_start(eth_handle));
+            this->initialized = true;
         }
 
         String macAddress() {
@@ -134,6 +141,7 @@ class AhoyEthernetSpi {
         spi_host_device_t mHostDevice;
         spi_device_handle_t spi;
         SpiPatcher *mSpiPatcher;
+        bool initialized;
 };
 
 #endif /*__ETH_SPI_H__*/

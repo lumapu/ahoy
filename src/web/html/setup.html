@@ -265,10 +265,10 @@
             }
 
             function getInverters() {
-                let ivList = settings.dtu.iv
+                let list = settings.dtu.iv
                 let html = []
 
-                if(ivList.length) {
+                if(list.length) {
                     html.push(
                         ml("div", {class: "row my-3"}, [
                             ml("div", {class: "col col-sm-0"}),
@@ -279,7 +279,7 @@
                         ])
                     )
 
-                    for(iv of ivList) {
+                    for(iv of list) {
                         if(iv.del)
                             continue
 
@@ -395,12 +395,28 @@
 
                 var ser = ml("input", {id: "sn", class: "text", type: "text", pattern: "[0-9a-fA-F]{12}", value: obj.sn});
 
+                let warn = []
+                let warnings = []
+                if(!settings.nrf.en)
+                    warn.push(ml("div", {class: "mr-2"}, badge(false, "{#NRF_NOT_AVAIL}", "warning")))
+                /*IF_ESP32*/
+                if(!settings.cmt.en)
+                    warn.push(badge(false, "{#CMT_NOT_AVAIL}", "warning"))
+                /*ENDIF_ESP32*/
+                if(warn.length) {
+                    warnings.push(
+                        ml("div", {class: "row my-2"}, warn),
+                        ml("div", {class: "row my-2"}, ml("div", {}, "{#RADIO_WARNING}"))
+                    )
+                }
+
                 var html = ml("div", {}, [
                     tabs(["{#TAB_GENERAL}", "{#TAB_INPUTS}", "{#TAB_RADIO}", "{#TAB_ADVANCED}"]),
                     ml("div", {id: "div{#TAB_GENERAL}", class: "tab-content"}, [
                         divRow("{#INV_ENABLE}", checkbox("ivEn", "", obj.en)),
                         divRow("{#INV_SERIAL}", ser),
-                        divRow("Name", ml("input", {id: "ivName", class: "text", type: "text", value: obj.name}))
+                        divRow("Name", ml("input", {id: "ivName", class: "text", type: "text", value: obj.name})),
+                        ...warnings
                     ]),
                     ml("div", {id: "div{#TAB_INPUTS}", class: "tab-content hide"}, [
                         ml("div", {class: "row mb-3"},
@@ -429,7 +445,7 @@
                         ml("div", {id: "res"}, ""),
                         ml("div", {class: "flex"}, [
                             ml("input", {type: "button", value: "{#BTN_CANCEL}", class: "mr-2", onclick: function() { modalClose() }}),
-                            ml("input", {type: "button", value: decode((undefined === id) ? "{#BTN_DONE}" : "{#BTN_CLOSE}"), onclick: function() { ivSave(id) }})
+                            ml("input", {type: "button", value: decode((undefined === id) ? "{#BTN_DONE}" : "{#BTN_CLOSE}"), onclick: function() { save(id) }})
                         ])
                     ])
                 ]);
@@ -467,10 +483,10 @@
                     })
                 });
 
-                modal("{#INV_EDIT_MODAL}: " + obj.name, html)
+                modal((undefined === id) ? "{#INV_ADD_MODAL} " : "{#INV_EDIT_MODAL}: " + obj.name, html)
                 ser.dispatchEvent(new Event('change'));
 
-                function ivSave(id) {
+                function save(id) {
                     let sn = get("sn")
                     if(sn[0] == 'A')
                         sn = convHerf(sn)

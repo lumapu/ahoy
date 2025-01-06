@@ -3,6 +3,10 @@
 #define SERIAL_DEBUG_ENABLE
 //#define FORCE_FLUSH
 
+#if (ARDUINO_USB_CDC_ON_BOOT == 0) && (CONFIG_IDF_TARGET_ESP32S3 == 1)
+#undef SERIAL_DEBUG_ENABLE
+#endif
+
 DBG_CB mCb = NULL;
 bool mDebugEn = true;
 char mLevel = '0';

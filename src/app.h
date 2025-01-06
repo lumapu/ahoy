@@ -50,6 +50,9 @@
 
 #include <RF24.h> // position is relevant since version 1.4.7 of this library
 
+#if (ARDUINO_USB_CDC_ON_BOOT == 1)
+#warning ESP32-S3 USB debug enabled
+#endif
 
 // convert degrees and radians for sun calculation
 #define SIN(x) (sin(radians(x)))

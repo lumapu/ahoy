@@ -172,7 +172,8 @@ class Cmt2300a {
         Cmt2300a() {}
 
         void setup(uint8_t pinSclk, uint8_t pinSdio, uint8_t pinCsb, uint8_t pinFcsb) {
-            mSpi.init(pinSdio, pinSclk, pinCsb, pinFcsb);
+            if(!mSpi.isInitialized())
+                mSpi.init(pinSdio, pinSclk, pinCsb, pinFcsb);
             init();
         }
 
