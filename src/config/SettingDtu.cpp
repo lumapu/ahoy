@@ -72,6 +72,7 @@ void SettingDtu::fromJson(JsonObject obj) {
         AhoyLib::HmSerial serial;
         getVal<uint64_t>(obj["iv"][i], F("sn"), &serial.u64);
         Inverter *iv = this->sys->findInverterBySerial(serial);
+
         if(nullptr == iv)
             iv = this->sys->addInverter(serial);
 

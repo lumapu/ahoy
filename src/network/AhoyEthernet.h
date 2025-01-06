@@ -33,7 +33,8 @@ class AhoyEthernet : public AhoyWifi {
             if(!mConfig->eth.enabled)
                 return;
 
-            mEthSpi.begin(mConfig->eth.pinMiso, mConfig->eth.pinMosi, mConfig->eth.pinSclk, mConfig->eth.pinCs, mConfig->eth.pinIrq, mConfig->eth.pinRst);
+            if(!mEthSpi.isInitialized())
+                mEthSpi.begin(mConfig->eth.pinMiso, mConfig->eth.pinMosi, mConfig->eth.pinSclk, mConfig->eth.pinCs, mConfig->eth.pinIrq, mConfig->eth.pinRst);
             ETH.setHostname(mConfig->sys.deviceName);
         }
 

@@ -749,9 +749,24 @@
                     "de": "deaktiviert"
                 },
                 {
+                    "token": "NRF_NOT_AVAIL",
+                    "en": "NRF Radio not configured",
+                    "de": "NRF Funkmodul nicht konfiguriert"
+                },
+                {
+                    "token": "CMT_NOT_AVAIL",
+                    "en": "CMT Radio not configured",
+                    "de": "CMT Funkmodul nicht konfiguriert"
+                },
+                {
                     "token": "BTN_INV_ADD",
                     "en": "add Inverter",
                     "de": "Wechselrichter hinzuf&uuml;gen"
+                },
+                {
+                    "token": "RADIO_WARNING",
+                    "en": "consider the required radio is configured prior adding an inverter",
+                    "de": "das erforderliche Funkmodul muss konfiguriert sein, bevor ein Wechselrichter hinzugef&uml;gt werden kann"
                 },
                 {
                     "token": "INV_INPUT",
@@ -810,8 +825,8 @@
                 },
                 {
                     "token": "INV_PAUSE_DURING_NIGHT",
-                    "en": "Pause communication during night (lat. and lon. need to be set)",
-                    "de": "Kommunikation w&auml;hrend der Nacht pausieren (Breiten- und L&auml;ngengrad m&uuml;ssen gesetzt sein"
+                    "en": "Pause communication during night",
+                    "de": "Kommunikation w&auml;hrend der Nacht pausieren"
                 },
                 {
                     "token": "INV_SEARCH",
@@ -837,6 +852,11 @@
                     "token": "BTN_CLOSE",
                     "en": "close",
                     "de": "schlie&szlig;en"
+                },
+                {
+                    "token": "INV_ADD_MODAL",
+                    "en": "Add inverter",
+                    "de": "Wechselrichter hinzuf&uuml;gen"
                 },
                 {
                     "token": "INV_EDIT_MODAL",

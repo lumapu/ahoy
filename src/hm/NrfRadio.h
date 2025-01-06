@@ -44,7 +44,7 @@ class NrfRadio : public Radio {
         ~NrfRadio() {}
 
         void setup(bool serialDebug, bool privacyMode, bool printWholeTrace) {
-            DPRINTLN(DBG_INFO, F("NrfRadio::setup"));
+            DPRINTLN(DBG_DEBUG, F("NrfRadio::setup"));
             //uint8_t irq = IRQ_PIN, uint8_t ce = CE_PIN, uint8_t cs = CS_PIN, uint8_t sclk = SCLK_PIN, uint8_t mosi = MOSI_PIN, uint8_t miso = MISO_PIN
 
             if(!this->cfg->enabled)

@@ -17,7 +17,9 @@
 
 class cmtHal : public SpiPatcherHandle {
     public:
-        cmtHal() {}
+        cmtHal()
+            : initialized {false}
+        {}
 
         void patch() override {
             esp_rom_gpio_connect_out_signal(mPinSdio, spi_periph_signal[mHostDevice].spid_out, false, false);
@@ -29,6 +31,10 @@ class cmtHal : public SpiPatcherHandle {
             esp_rom_gpio_connect_out_signal(mPinSdio, SIG_GPIO_OUT_IDX, false, false);
             esp_rom_gpio_connect_in_signal(mPinSdio, GPIO_MATRIX_CONST_ZERO_INPUT, false);
             esp_rom_gpio_connect_out_signal(mPinClk, SIG_GPIO_OUT_IDX, false, false);
+        }
+
+        bool isInitialized() {
+            return this->initialized;
         }
 
         void init(int8_t sdio, int8_t clk, int8_t cs, int8_t fcs, int32_t speed = CMT_DEFAULT_SPI_SPEED) {
@@ -93,6 +99,8 @@ class cmtHal : public SpiPatcherHandle {
                 .post_cb = nullptr
             };
             ESP_ERROR_CHECK(spi_bus_add_device(mHostDevice, &devcfg_fifo, &spi_fifo));
+
+            this->initialized = true;
         }
 
         uint8_t readReg(uint8_t addr) {
@@ -198,6 +206,7 @@ class cmtHal : public SpiPatcherHandle {
         spi_host_device_t mHostDevice;
         spi_device_handle_t spi_reg, spi_fifo;
         SpiPatcher *mSpiPatcher;
+        bool initialized;
 };
 
 #endif /*__CMT_HAL_H__*/
