@@ -12,9 +12,9 @@
 // VERSION
 //-------------------------------------
 #define VERSION_MAJOR       0
-#define VERSION_MINOR       8
-#define VERSION_PATCH       152
-#define VERSION_ZEROEXPORT  6
+#define VERSION_MINOR       9
+#define VERSION_PATCH       0
+#define VERSION_ZEROEXPORT  0
 //-------------------------------------
 typedef struct {
     uint8_t ch;
