@@ -147,7 +147,7 @@ typedef struct {
 //-------------------------------------
 // HM-Series
 //-------------------------------------
-const byteAssign_t InfoAssignment[] = {
+inline const byteAssign_t InfoAssignment[] = {
     { FLD_FW_VERSION,           UNIT_NONE,   CH0,  0, 2, 1 },
     { FLD_FW_BUILD_YEAR,        UNIT_NONE,   CH0,  2, 2, 1 },
     { FLD_FW_BUILD_MONTH_DAY,   UNIT_NONE,   CH0,  4, 2, 1 },
@@ -157,7 +157,7 @@ const byteAssign_t InfoAssignment[] = {
 #define HMINFO_LIST_LEN     (sizeof(InfoAssignment) / sizeof(byteAssign_t))
 #define HMINFO_PAYLOAD_LEN  14
 
-const byteAssign_t SimpleInfoAssignment[] = {
+inline const byteAssign_t SimpleInfoAssignment[] = {
     { FLD_PART_NUM,             UNIT_NONE,   CH0,  2, 4, 1 },
     { FLD_HW_VERSION,           UNIT_NONE,   CH0,  6, 2, 1 },
     { FLD_GRID_PROFILE_CODE,    UNIT_NONE,   CH0,  8, 2, 1 },
@@ -166,7 +166,7 @@ const byteAssign_t SimpleInfoAssignment[] = {
 #define HMSIMPLE_INFO_LIST_LEN     (sizeof(SimpleInfoAssignment) / sizeof(byteAssign_t))
 #define HMSIMPLE_INFO_PAYLOAD_LEN  14
 
-const byteAssign_t SystemConfigParaAssignment[] = {
+inline const byteAssign_t SystemConfigParaAssignment[] = {
     { FLD_ACT_ACTIVE_PWR_LIMIT,    UNIT_PCT,   CH0,  2, 2, 10   }/*,
     { FLD_ACT_REACTIVE_PWR_LIMIT,  UNIT_PCT,   CH0,  4, 2, 10   },
     { FLD_ACT_PF,                  UNIT_NONE,  CH0,  6, 2, 1000 }*/
@@ -174,7 +174,7 @@ const byteAssign_t SystemConfigParaAssignment[] = {
 #define HMSYSTEM_LIST_LEN     (sizeof(SystemConfigParaAssignment) / sizeof(byteAssign_t))
 #define HMSYSTEM_PAYLOAD_LEN  14
 
-const byteAssign_t AlarmDataAssignment[] = {
+inline const byteAssign_t AlarmDataAssignment[] = {
     { FLD_LAST_ALARM_CODE,           UNIT_NONE,   CH0,  0, 2, 1 }
 };
 #define HMALARMDATA_LIST_LEN     (sizeof(AlarmDataAssignment) / sizeof(byteAssign_t))
@@ -187,7 +187,7 @@ const byteAssign_t AlarmDataAssignment[] = {
 //-------------------------------------
 // HM300, HM350, HM400
 //-------------------------------------
-const byteAssign_t hm1chAssignment[] = {
+inline const byteAssign_t hm1chAssignment[] = {
     { FLD_UDC, UNIT_V,    CH1,  2, 2, 10   },
     { FLD_IDC, UNIT_A,    CH1,  4, 2, 100  },
     { FLD_PDC, UNIT_W,    CH1,  6, 2, 10   },
@@ -218,7 +218,7 @@ const byteAssign_t hm1chAssignment[] = {
 //-------------------------------------
 // HM600, HM700, HM800
 //-------------------------------------
-const byteAssign_t hm2chAssignment[] = {
+inline const byteAssign_t hm2chAssignment[] = {
     { FLD_UDC, UNIT_V,    CH1,  2, 2, 10   },
     { FLD_IDC, UNIT_A,    CH1,  4, 2, 100  },
     { FLD_PDC, UNIT_W,    CH1,  6, 2, 10   },
@@ -258,7 +258,7 @@ const byteAssign_t hm2chAssignment[] = {
 //-------------------------------------
 // HM1200, HM1500
 //-------------------------------------
-const byteAssign_t hm4chAssignment[] = {
+inline const byteAssign_t hm4chAssignment[] = {
     { FLD_UDC, UNIT_V,    CH1,  2, 2, 10   },
     { FLD_IDC, UNIT_A,    CH1,  4, 2, 100  },
     { FLD_PDC, UNIT_W,    CH1,  8, 2, 10   },
