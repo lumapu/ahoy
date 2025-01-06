@@ -1218,8 +1218,31 @@
 
                 return ml("div", {id: "ze"}, html)
             }
-
             function zeModal(id) {
+                let pmType = [
+                    [0, "None"],
+                    [1, "Shelly"],
+                    [2, "Tasmota"],
+                    [3, "Mqtt"],
+                    //[4, "Hichi"],
+                    [5, "Tibber"],
+                    [6, "Shrdzm"]
+                ]
+
+                let pmTarget = [
+                    [0, "Sum"],
+                    [1, "L1"],
+                    [2, "L2"],
+                    [3, "L3"],
+                ]
+
+                let battCfg = [
+                    [0, "None"],
+                    [1, "Inverter U DC"],
+                    [2, "MqTT U"],
+                    [3, "MqTT Soc"],
+                ]
+
                 let obj = {}
 
                 if(undefined === id) {
@@ -1230,6 +1253,244 @@
                     }
                 } else {
                     obj = settings.ze.groups[id]
+                    obj.id = id
+                }
+
+                // Tab_Inverter
+                maxInv = obj.inverters.length
+
+                var lines = []
+                let ivList = [[-1, "---"]]
+                for(iv of settings.dtu.iv) {
+                    ivList.push([iv.id, iv.name])
+                }
+
+                lines.push(ml("tr", {}, [
+                    ml("th", {style: "width: 10%;"}, ml("input", {name: "invMax", id: "invMax", type: "hidden", value: maxInv}, null)),
+                    ml("th", {style: "width: 10%;"}, "{#ZE_GROUP_TAB_INVERTER_ENABLED}"),
+                    ml("th", {}, "{#ZE_GROUP_TAB_INVERTER_NAME}"),
+                    ml("th", {style: "width: 15%;"}, "{#ZE_GROUP_TAB_INVERTER_POWERMIN}"),
+                    ml("th", {style: "width: 15%;"}, "{#ZE_GROUP_TAB_INVERTER_POWERMAX}"),
+                    ml("th", {style: "width: 5%;"}, "{#ZE_GROUP_TAB_INVERTER_TURNOFF}"),
+                ]));
+
+                for(var inv = 0; inv < maxInv; inv++) {
+                    lines.push(ml("tr", {}, [
+                        ml("td", {}, String(inv)),
+                        ml("td", {}, checkbox("invEn"+inv, "", obj.inverters[inv].enabled)),
+                        ml("td", {}, select("invId"+inv, obj.inverters[inv].id, ivList)),
+                        ml("td", {}, ml("input", {id: "invPowerMin"+inv, class: "text", type: "number", min: "0", max: "65535", value: obj.inverters[inv].powerMin}, null)),
+                        ml("td", {}, ml("input", {id: "invPowerMax"+inv, class: "text", type: "number", min: "0", max: "65535", value: obj.inverters[inv].powerMax}, null)),
+                        ml("td", {}, checkbox("invTurnOff"+inv, "", obj.inverters[inv].turnOff))
+                    ]));
+                }
+
+                // Tab_Battery
+
+                // Tab_Advanced
+
+                // Tab
+                var html = ml("div", {}, [
+                    tabs(["{#ZE_GROUP_TAB_GENERAL}", "{#ZE_GROUP_TAB_POWERMETER}", "{#ZE_GROUP_TAB_INVERTER}", "{#ZE_GROUP_TAB_BATTERY}", "{#ZE_GROUP_TAB_ADVANCED}"]),
+                    // General
+                    ml("div", {id: "div{#ZE_GROUP_TAB_GENERAL}", class: "tab-content"}, [
+                        divRow("{#ZE_GROUP_TAB_GENERAL_GRUPPE}", String(obj.id)),
+                        divRow("{#ZE_GROUP_TAB_GENERAL_ENABLE}", checkbox("en", "", obj.enabled)),
+                        divRow("{#ZE_GROUP_TAB_GENERAL_NAME}", ml("input", {id: "name", class: "text", type: "text", value: obj.name}, null)),
+                    ]),
+                    // Powermeter
+                    ml("div", {id: "div{#ZE_GROUP_TAB_POWERMETER}", class: "tab-content hide"}, [
+                        divRow("{#ZE_GROUP_TAB_POWERMETER_TYPE}",
+                            select(null, obj.pm_type, pmType, {id: "pm_type", onchange: function() {hidePmTypeSettings(this)}})
+                        ),
+                        divRow("{#ZE_GROUP_TAB_POWERMETER_REFRESH}",
+                            ml("input", {id: "pm_refresh", class: "text", type: "number", min: "1", max: "30", step: "1", value: obj.pm_refresh}, null),
+                        ),
+                        divRow("{#ZE_GROUP_TAB_POWERMETER_TARGET}",
+                            select("pm_target", obj.pm_target, pmTarget)
+                        ),
+                        divRow("{#ZE_GROUP_TAB_POWERMETER_SRC}", [
+                            ml("input", {id: "pm_src", class: "text", type: "text", value: obj.pm_src, maxlength: "100"}, null),
+                        ]),
+                        divRow("{#ZE_GROUP_TAB_POWERMETER_JSONPATH}", [
+                            ml("input", {id: "pm_jsonPath", class: "text", type: "text", value: obj.pm_jsonPath}, null),
+                        ]),
+                        divRow("{#ZE_GROUP_TAB_POWERMETER_USER}",
+                            ml("input", {id: "pm_user", class: "text", type: "text", value: obj.pm_user }, null),
+                        ),
+                        divRow("{#ZE_GROUP_TAB_POWERMETER_PASS}",
+                            ml("input", {id: "pm_pass", class: "text", type: "password", value: "****"}, null),
+                        ),
+                    ]),
+                    // Inverter
+                    ml("div", {id: "div{#ZE_GROUP_TAB_INVERTER}", class: "tab-content hide"}, [
+                        ml("table", {class: "table"}, ml("tbody", {}, lines)),
+                    ]),
+                    // Battery
+                    ml("div", {id: "div{#ZE_GROUP_TAB_BATTERY}", class: "tab-content hide"}, [
+                        divRow("{#ZE_GROUP_TAB_BATTERY_CFG}", select(null, obj.battCfg, battCfg, {id: "battCfg", onchange: function() {hideBattCfg(this)}})),
+                        divRow("{#ZE_GROUP_TAB_BATTERY_TOPIC}", ml("input", {id: "battTopic", class: "text", type: "text", value: obj.battTopic}, null),),
+                        divRow("{#ZE_GROUP_TAB_BATTERY_LIMITON}", ml("input", {id: "battLimitOn", class: "text", type: "number", min: "0", max: "100", step: "0.1", value: obj.battLimitOn}, null),),
+                        divRow("{#ZE_GROUP_TAB_BATTERY_LIMITOFF}", ml("input", {id: "battLimitOff", class: "text", type: "number", min: "0", max: "100", step: "0.1", value: obj.battLimitOff}, null),),
+                        divRow("{#ZE_GROUP_TAB_BATTERY_ONOFF}", ml("input", {id: "battSwitch", "data-group": String(obj.id), "data-status": String(obj.battSwitch), class: "btn", type: "button",  value: (obj.battSwitch ? "{#BTN_ON}" : "{#BTN_OFF}")}, null)),
+                    ]),
+                    // Advanced
+                    ml("div", {id: "div{#ZE_GROUP_TAB_ADVANCED}", class: "tab-content hide"}, [
+                        divRow("{#ZE_GROUP_TAB_ADVANCED_SETPOINT}", ml("input", {id: "setPoint", class: "text", type: "number", min: "-32768", max: "32767", step: "1", value: obj.setPoint}, null)),
+                        divRow("{#ZE_GROUP_TAB_ADVANCED_MINIMUM}", checkbox("minimum", "", obj.minimum)),
+                        divRow("{#ZE_GROUP_TAB_ADVANCED_POWERTOLERANCE}", ml("input", {id: "powerTolerance", class: "text", type: "number", min: "0", max: "255", value: obj.powerTolerance}, null)),
+                        divRow("{#ZE_GROUP_TAB_ADVANCED_POWERMAX}", ml("input", {id: "powerMax", class: "text", type: "number", min: "0", max: "65535", value: obj.powerMax}, null)),
+                        divRow("{#ZE_GROUP_TAB_ADVANCED_KP}", ml("input", {id: "Kp", class: "text", type: "number", min: "0", max: "100", step: "1", value: obj.Kp}, null)),
+// TODO: Ki, Kd temporarily removed
+//                        divRow("{#ZE_GROUP_TAB_ADVANCED_KI}", ml("input", {id: "Ki", class: "text", type: "number", min: "0", max: "100", step: "1", value: obj.Ki}, null)),
+                        ml("input", {id: "Ki", class: "text", type: "hidden", min: "0", max: "100", step: "1", value: obj.Ki}, null),
+//                        divRow("{#ZE_GROUP_TAB_ADVANCED_KD}", ml("input", {id: "Kd", class: "text", type: "number", min: "0", max: "100", step: "1", value: obj.Kd}, null)),
+                        ml("input", {id: "Kd", class: "text", type: "hidden", min: "0", max: "100", step: "1", value: obj.Kd}, null),
+// End TODO: Ki, Kd temporarily removed
+                    ]),
+                    // Global
+                    ml("div", {class: "row mt-5", style: "justify-content: space-between"}, [
+                        ml("div", {id: "res"}, ""),
+                        ml("div", {class: "flex"}, [
+                            ml("input", {type: "button", value: "{#BTN_CANCEL}", class: "mr-2", onclick: function() { modalClose() }}),
+                            ml("input", {type: "button", value: decode((undefined === id) ? "{#ZE_GROUP_EDIT_BTN_SAVE}" : "{#BTN_CLOSE}"), onclick: function() { ivSave(id) }})
+                        ])
+                    ])
+                ]);
+
+                modal("{#ZE_GROUP_EDIT_MODAL}: " + obj.id, html);
+
+                hidePmTypeSettings(document.getElementById("pm_type"));
+                hideBattCfg(document.getElementById("battCfg"));
+
+                function save(id) {
+                    /*let el = {
+                        id: obj.id,
+                        name: get("name")
+                    }
+
+                    if(undefined !== id)
+                        settings.ze.groups.splice(id, 1, el)
+                    else
+                        settings.ze.groups.push(el)*/
+
+                    document.getElementById("ze").replaceChildren(getZeroExport())
+                    changes.push({path: "ze"})
+                    setHide("save", (changes.length == 0))
+                    setHide("warn", (changes.length == 0))
+                    modalClose()
+                }
+
+                function hidePmTypeSettings(e) {
+                    function change(map, p, v) {
+                        for(var i = 0; i < p.length; i++) {
+                            hideShow(p[i], map.get(parseInt(v))[i])
+                        }
+                    }
+
+                    function hideShow(p, hide) {
+                        if(hide) {
+                            document.getElementById(p).parentNode.classList.remove("hide")
+                            document.getElementById(p).parentNode.previousSibling.classList.remove("hide")
+                        } else {
+                            document.getElementById(p).parentNode.classList.add("hide")
+                            document.getElementById(p).parentNode.previousSibling.classList.add("hide")
+                        }
+                    }
+
+                    var opts = ["pm_refresh", "pm_target", "pm_src", "pm_jsonPath", "pm_user", "pm_pass"]
+                    const optMap = new Map([
+                        [0,  [0,0,0,0,0,0]], // none
+                        [1,  [1,1,1,1,0,0]], // Shelly
+                        [2,  [1,0,1,1,1,1]], // Tasmota
+                        [3,  [0,0,1,1,0,0]], // MqTT
+                      //[4,  [1,1,1,1,1,1]], // Hichi
+                        [5,  [1,1,1,1,1,1]], // Tibber
+                        [6,  [1,0,1,1,1,1]] // Shrdzm
+                    ])
+                    change(optMap, opts, e.value)
+                }
+
+                function hideBattCfg(e) {
+                    function change(map, p, v) {
+                        for(var i = 0; i < p.length; i++) {
+                            hideShow(p[i], map.get(parseInt(v))[i])
+                        }
+                    }
+
+                    function hideShow(p, hide) {
+                        if(hide) {
+                            document.getElementById(p).parentNode.classList.remove("hide")
+                            document.getElementById(p).parentNode.previousSibling.classList.remove("hide")
+                        } else {
+                            document.getElementById(p).parentNode.classList.add("hide")
+                            document.getElementById(p).parentNode.previousSibling.classList.add("hide")
+                        }
+                    }
+
+                    var opts = ["battTopic", "battLimitOn", "battLimitOff", "battSwitch"]
+                    const optMap = new Map([
+                        [0,  [0,0,0,0]], // None
+                        [1,  [0,1,1,1]], // Inverter U DC
+                        [2,  [1,1,1,1]], // MqTT U
+                        [3,  [1,1,1,1]], // MqTT Soc
+                    ])
+                    change(optMap, opts, e.value)
+                }
+            }
+            /*ENDIF_PLUGIN_ZEROEXPORT*/
+
+            /*IF_PLUGIN_POWERMETER*/
+            function getPowermeter() {
+                let list = settings.pm.cfg
+                let html = []
+
+                if(list.length) {
+                    html.push(
+                        ml("div", {class: "row my-3"}, [
+                            ml("div", {class: "col col-sm-0"}),
+                            ml("div", {class: "col bold"}, "{#PM_POWERMETER_ID}"),
+                            ml("div", {class: "col bold"}, "{#PM_POWERMETER_NAME}"),
+                            ml("div", {class: "col bold"}, "{#PM_POWERMETER_POWER}"),
+                            ml("div", {class: "col-1 col-sm-2 bold h-c"})
+                        ])
+                    )
+
+                    for(el of list) {
+                        if(el.del)
+                            continue
+
+                        html.push(
+                            ml("div", {class: "row my-1 py-2 line"}, [
+                                ml("div", {class: "col col-sm-0"}, badge(el.enabled, ((el.enabled) ? "{#ENABLED}" : "{#DISABLED}"))),
+                                ml("div", {class: "col"}, String(el.id)),
+                                ml("div", {class: "col"}, el.name),
+                                ml("div", {class: "col"}, String(el.power)),
+                                ml("div", {class: "col-1 col-sm-2 h-c"}, mlNs("svg", {viewBox: "0 0 16 16", width: 20, height: 20, "data-id": el.id, style: "fill: var(--fg); cursor: pointer", onclick: function() { pmModal(this.dataset.id) }}, getSvgPathes(iconGear)))
+                            ])
+                        )
+                    }
+                }
+
+                html.push(ml("div", {class: "row my-4", style: "justify-content: space-between"}, [
+                    ml("div", {}),
+                    ml("div", {}, ml("input", {type: "button", value: decode("{#BTN_PM_ADD}"), onclick: () => { pmModal() }}))
+                ]))
+
+                return ml("div", {id: "pm"}, html)
+            }
+
+            function pmModal(id) {
+                let obj = {}
+
+                if(undefined === id) {
+                    obj = {
+                        id: 99,
+                        enabled: false,
+                        name: ""
+                    }
+                } else {
+                    obj = settings.pm.cfg[id]
                 }
 
                 var html = ml("div", {}, [
@@ -1271,54 +1532,12 @@
                     else
                         settings.ze.groups.push(el)*/
 
-                    document.getElementById("ze").replaceChildren(getInverters())
+                    document.getElementById("ze").replaceChildren(getPowermeter())
                     changes.push({path: "ze"})
                     setHide("save", (changes.length == 0))
                     setHide("warn", (changes.length == 0))
                     modalClose()
                 }
-            }
-
-            /*ENDIF_PLUGIN_ZEROEXPORT*/
-
-            /*IF_PLUGIN_POWERMETER*/
-            function getPowermeter() {
-                let list = settings.pm.cfg
-                let html = []
-
-                if(list.length) {
-                    html.push(
-                        ml("div", {class: "row my-3"}, [
-                            ml("div", {class: "col col-sm-0"}),
-                            ml("div", {class: "col bold"}, "{#PM_POWERMETER_ID}"),
-                            ml("div", {class: "col bold"}, "{#PM_POWERMETER_NAME}"),
-                            ml("div", {class: "col bold"}, "{#PM_POWERMETER_POWER}"),
-                            ml("div", {class: "col-1 col-sm-2 bold h-c"})
-                        ])
-                    )
-
-                    for(el of list) {
-                        if(el.del)
-                            continue
-
-                        html.push(
-                            ml("div", {class: "row my-1 py-2 line"}, [
-                                ml("div", {class: "col col-sm-0"}, badge(el.enabled, ((el.enabled) ? "{#ENABLED}" : "{#DISABLED}"))),
-                                ml("div", {class: "col"}, String(el.id)),
-                                ml("div", {class: "col"}, el.name),
-                                ml("div", {class: "col"}, String(el.power)),
-                                ml("div", {class: "col-1 col-sm-2 h-c"}, mlNs("svg", {viewBox: "0 0 16 16", width: 20, height: 20, "data-id": el.id, style: "fill: var(--fg); cursor: pointer", onclick: function() { pmModal(this.dataset.id) }}, getSvgPathes(iconGear)))
-                            ])
-                        )
-                    }
-                }
-
-                html.push(ml("div", {class: "row my-4", style: "justify-content: space-between"}, [
-                    ml("div", {}),
-                    ml("div", {}, ml("input", {type: "button", value: decode("{#BTN_PM_ADD}"), onclick: () => { pmModal() }}))
-                ]))
-
-                return ml("div", {id: "pm"}, html)
             }
             /*ENDIF_PLUGIN_POWERMETER*/
 
