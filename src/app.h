@@ -408,7 +408,10 @@ class app : public IApp, public ah::Scheduler {
 
 	void onInverterAdded(Inverter *iv) {
             iv->setOnStateChangeListener([this](Inverter *iv, InverterStatus oldState, InverterStatus newState) {
-                mMqtt.onInveterStateChange(iv, oldState, newState);
+                #if defined(ENABLE_MQTT)
+                if(mMqttEnabled)
+                    mMqtt.onInveterStateChange(iv, oldState, newState);
+                #endif
             });
         }
 

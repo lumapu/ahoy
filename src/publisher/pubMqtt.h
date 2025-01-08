@@ -300,7 +300,7 @@ class PubMqtt {
         void onInveterStateChange(Inverter *iv, InverterStatus oldState, InverterStatus newState) {
             // if status changed from producing to not producing send last data immediately
             if (InverterStatus::WAS_PRODUCING == oldState)
-                sendData(iv, RealTimeRunData_Debug);
+                sendDataWasProducting(iv, RealTimeRunData_Debug);
 
             snprintf(mSubTopic.data(), mSubTopic.size(), "%s/available", iv->name);
             snprintf(mVal.data(), mVal.size(), "%d", (uint8_t)newState);
@@ -580,38 +580,25 @@ class PubMqtt {
             }
         }
 
-        void sendData(Inverter *iv, uint8_t curInfoCmd) {
+        void sendDataWasProducting(Inverter *iv, uint8_t curInfoCmd) {
             if (mCfgMqtt->json)
                 return;
 
             record_t *rec = iv->getRecordStruct(curInfoCmd);
-
-            uint32_t lastTs = iv->getLastTs(rec);
-            bool pubData = (lastTs > 0);
-            #if defined(PLEASE_WITH_BLOCK_RTR)
-            if (curInfoCmd == RealTimeRunData_Debug)
-                pubData &= (lastTs != mIvLastRTRpub[iv->getIndex()]);
-            #endif
-
-            if (pubData) {
-                #if defined(PLEASE_WITH_BLOCK_RTR)
-                mIvLastRTRpub[iv->getIndex()] = lastTs;
-                #endif
+            if (rec->ts > 0) {
                 for (uint8_t i = 0; i < rec->length; i++) {
                     bool retained = false;
                     if (curInfoCmd == RealTimeRunData_Debug) {
                         switch (rec->assign[i].fieldId) {
                             case FLD_YT:
                             case FLD_YD:
-                                if ((rec->assign[i].ch == CH0) && (!iv->isProducing())) // avoids returns to 0 on restart
-                                    continue;
                                 retained = true;
                                 break;
                         }
                     }
 
                     snprintf(mSubTopic.data(), mSubTopic.size(), "%s/ch%d/%s", iv->name, rec->assign[i].ch, fields[rec->assign[i].fieldId]);
-                    snprintf(mVal.data(), mVal.size(), "%g", ah::round3(iv->getValue(i, rec)));
+                    snprintf(mVal.data(), mVal.size(), "%.3f", ah::round3(iv->getValue(i, rec)));
                     publish(mSubTopic.data(), mVal.data(), retained);
 
                     yield();
