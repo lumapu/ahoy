@@ -360,7 +360,7 @@ class Inverter {
         }
 
         bool setDevControlRequest(uint8_t cmd) {
-            if(InverterStatus::OFF != status) {
+            if(InverterStatus::OFF != this->status) {
                 mDevControlRequest = true;
                 devControlCmd = cmd;
                 assert(App);
@@ -371,7 +371,7 @@ class Inverter {
         }
 
         bool setDevCommand(uint8_t cmd) {
-            bool retval = (InverterStatus::OFF != status);
+            bool retval = (InverterStatus::OFF != this->status);
             if(retval)
                 devControlCmd = cmd;
             return retval;
@@ -500,7 +500,7 @@ class Inverter {
 
         bool isAvailable() {
             bool avail = false;
-            InverterStatus newState = status;
+            InverterStatus newState = this->status;
 
             if(recordMeas.ts == 0)
                 return false;
@@ -509,11 +509,11 @@ class Inverter {
                 avail = true;
 
             if(avail) {
-                if(status < InverterStatus::PRODUCING)
+                if(this->status < InverterStatus::PRODUCING)
                     newState = InverterStatus::STARTING;
             } else {
                 if(((*Timestamp) - recordMeas.ts) > INVERTER_OFF_THRES_SEC) {
-                    if(status != InverterStatus::OFF) {
+                    if(this->status != InverterStatus::OFF) {
                         newState = InverterStatus::OFF;
                         actPowerLimit = 0xffff; // power limit will be read once inverter becomes available
                         alarmMesIndex = 0;
@@ -524,10 +524,10 @@ class Inverter {
                     newState = InverterStatus::WAS_ON;
             }
 
-            if(newState != status) {
+            if(newState != this->status) {
                 if(nullptr != this->onStateChange)
-                    this->onStateChange(this, status, newState);
-                status = newState;
+                    this->onStateChange(this, this->status, newState);
+                this->status = newState;
             }
 
             return avail;
@@ -540,9 +540,9 @@ class Inverter {
                 producing = (getChannelFieldValue(CH0, FLD_PAC, &recordMeas) > INACT_PWR_THRESH);
 
                 if(producing)
-                    status = InverterStatus::PRODUCING;
-                else if(InverterStatus::PRODUCING == status)
-                    status = InverterStatus::WAS_PRODUCING;
+                    this->status = InverterStatus::PRODUCING;
+                else if(InverterStatus::PRODUCING == this->status)
+                    this->status = InverterStatus::WAS_PRODUCING;
             }
 
             return producing;
@@ -550,7 +550,7 @@ class Inverter {
 
         InverterStatus getStatus(){
             isProducing(); // recalculate status
-            return status;
+            return this->status;
         }
 
         uint16_t getFwVersion() {
