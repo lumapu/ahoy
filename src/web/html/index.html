@@ -34,7 +34,12 @@
                         lines.push(ml("div", {class: "row my-2", id: "iv" + iv.id}))
                     }
 
-                    let notes = []
+                    let notes = [
+                        ml("div", {class: "row my-2"}, [
+                            ml("div", {class: "col-1"}, mlNs("svg", {viewBox: "0 0 16 16", width: 20, height: 20, style: "fill: #000;"}, getSvgPathes(iconInfo))),
+                            ml("div", {class: "col-11"}, uptime(o.generic.ts_uptime))
+                        ])
+                    ]
                     for(note of o.notification) {
                         notes.push(ml("div", {class: "row my-2"}, note.type))
                     }
@@ -53,6 +58,21 @@
                 }, "POST", JSON.stringify({cmd: "get_dashboard", token: "*"}))
             }
 
+            function uptime(ts) {
+                let days = parseInt(ts / 86400) % 365
+                let hrs  = parseInt(ts / 3600) % 24
+                let min  = parseInt(ts / 60) % 60
+                let sec  = ts % 60;
+                let html = "Uptime: " + days + " {#DAY}";
+                if(1 != days)
+                    html += "{#S}";
+                html += ", " + ("0"+hrs).substr(-2) + ":"
+                   + ("0"+min).substr(-2) + ":"
+                   + ("0"+sec).substr(-2)
+
+                return html
+            }
+
             function parseIv(o) {
                 let e = document.getElementById("iv"+o.id)
                 let icon = iconInfo
@@ -61,6 +81,8 @@
                     icon = iconSuccess
                 else if(st == 2)
                     icon = iconSuccessFull
+                if(!ivList[o.id].enabled)
+                    icon = iconWarn
                 e.replaceChildren(
                     ml("div", {class: "col-1"}, mlNs("svg", {viewBox: "0 0 16 16", width: 20, height: 20, style: "fill: #000;"}, getSvgPathes(icon))),
                     ml("div", {class: "col-11"}, ivList[o.id].name + ", " + String(o.ch[0][2]) + "W")
