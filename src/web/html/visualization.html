@@ -53,7 +53,7 @@
 
                     content.append(ml("div", {class: "mb-4", id: "iv" + iv.id}))
                     while(total.length <= iv.id) {
-                        total.push(Array(7))
+                        total.push(Array(7).fill(0))
                     }
                 }
                 initWebSocket()
@@ -150,9 +150,9 @@
 
                 return ml("div", {class: "p-2 iv-bg" + dis, style: "margin-left: 0.5rem; margin-right: 0.5rem;"}, [
                     ml("div", {class: "row"}, [
-                        numBig(o.ch[0][2], "W", "{#AC_POWER}", 4),
-                        numBig(o.ch[0][7], "Wh", "{#YIELD_DAY}", 3),
-                        numBig(o.ch[0][6], "kWh", "{#YIELD_TOTAL}", 4),
+                        numBig(o.ch[0][2], "W", "{#AC_POWER}", "4 col-sm-6"),
+                        numBig(o.ch[0][7], "Wh", "{#YIELD_DAY}", "3 col-sm-6"),
+                        numBig(o.ch[0][6], "kWh", "{#YIELD_TOTAL}", "4 col-sm-6"),
                         ml("div", {class: "col-1", onclick: () => {collapse(o.id, true)}}, mlNs("svg", {viewBox: "0 0 16 16", width: 24, height: 24, style: "fill: #fff;"}, getSvgPathes(iconExpand)))
                     ]),
                     ml("div", {class: "hr row collapsible" + o.id}),
@@ -208,9 +208,9 @@
                     ml("div", {class: "p-2 mb-1 row total-h", style: "margin-left: 0.5rem; margin-right: 0.5rem;"}, ml("div", {class: "a-c"}, "{#TOTAL}")),
                     ml("div", {class: "p-2 total-bg", style: "margin-left: 0.5rem; margin-right: 0.5rem;"}, [
                     ml("div", {class: "row"}, [
-                        numBig(getTotal(0), "W", "{#AC_POWER}", 4),
-                        numBig(getTotal(1), "Wh", "{#YIELD_DAY}", 4),
-                        numBig(getTotal(2), "kWh", "{#YIELD_TOTAL}", 4)
+                        numBig(getTotal(0), "W", "{#AC_POWER}", "4 col-sm-6"),
+                        numBig(getTotal(1), "Wh", "{#YIELD_DAY}", "4 col-sm-6"),
+                        numBig(getTotal(2), "kWh", "{#YIELD_TOTAL}", "4 col-sm-6")
                     ]),
                     ml("div", {class: "hr row"}),
                     ml("div", {class: "row mt-1"}, [

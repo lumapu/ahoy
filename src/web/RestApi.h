@@ -370,6 +370,11 @@ class RestApi {
 
         void getGeneric(AsyncWebServerRequest *request, JsonObject obj) {
             mApp->resetLockTimeout();
+            #if defined(ETHERNET)
+                obj[F("wired")] = mApp->isWiredConnection();
+            #else
+                obj[F("wired")]        = false;
+            #endif
             obj[F("wifi_rssi")]   = (WiFi.status() != WL_CONNECTED) ? 0 : WiFi.RSSI();
             obj[F("ts_uptime")]   = mApp->getUptime();
             obj[F("ts_now")]      = mApp->getTimestamp();
