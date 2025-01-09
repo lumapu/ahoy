@@ -21,22 +21,61 @@
         </div>
 
         <script type="text/javascript">
+            var ivList = []
+
             window.onload = () => {
-                getAjax("/api/generic", parseGeneric);
-            }
-
-            function parseGeneric(obj) {
-                pageSettings(obj, "Dashboard")
-                build()
-            }
-
-            function build() {
                 getAjax("/api/info", (o) => {
+                    pageSettings(o.generic, "Dashboard")
+
+                    ivList = o.inverter
+
+                    let lines = []
+                    for(iv of o.inverter) {
+                        lines.push(ml("div", {class: "row my-2", id: "iv" + iv.id}))
+                    }
+
+                    let notes = []
+                    for(note of o.notification) {
+                        notes.push(ml("div", {class: "row my-2"}, note.type))
+                    }
+
                     document.getElementById("content").replaceChildren(
-                        ml("div", {class: "row"}, ml("h2", {}, "Status of Inverters")),
-                        ml("div", {class: "row"}, ml("h2", {}, "System notifications"))
+                        ml("div", {class: "col-12"}, [
+                            ml("div", {class: "row"}, ml("h2", {}, "Status of Inverters")),
+                            ...lines
+                        ]),
+                        ml("div", {class: "col-12"}, [
+                            ml("div", {class: "row"}, ml("h2", {}, "System notifications")),
+                            ...notes
+                        ])
                     )
+                    initWebSocket()
                 }, "POST", JSON.stringify({cmd: "get_dashboard", token: "*"}))
+            }
+
+            function parseIv(o) {
+                let e = document.getElementById("iv"+o.id)
+                let icon = iconInfo
+                let st = ivList[o.id].status
+                if(st == 1 || st == 3)
+                    icon = iconSuccess
+                else if(st == 2)
+                    icon = iconSuccessFull
+                e.replaceChildren(
+                    ml("div", {class: "col-1"}, mlNs("svg", {viewBox: "0 0 16 16", width: 20, height: 20, style: "fill: #000;"}, getSvgPathes(icon))),
+                    ml("div", {class: "col-11"}, ivList[o.id].name + ", " + String(o.ch[0][2]) + "W")
+                )
+            }
+
+            function initWebSocket() {
+                const websocket = new WebSocket("ws://" + window.location.host + "/ws")
+
+                websocket.onopen = function(e) {
+                    websocket.send(JSON.stringify({"type": "live"}))
+                }
+                websocket.onmessage = function(e) {
+                    parseIv(JSON.parse(e.data))
+                }
             }
         </script>
     </body>

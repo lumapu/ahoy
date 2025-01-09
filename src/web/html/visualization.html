@@ -30,16 +30,13 @@
             var enCnt = 0
 
             window.onload = () => {
-                getAjax("/api/generic", parseGeneric)
+                getAjax("/api/inverter/list", inverterList)
                 content = document.getElementById("content")
             }
 
-            function parseGeneric(o) {
-                pageSettings(o, "{#NAV_LIVE}")
-                getAjax("/api/inverter/list", inverterList)
-            }
-
             function inverterList(o) {
+                pageSettings(o.generic, "{#NAV_LIVE}")
+
                 tsOffs = Math.floor(Date.now() / 1000) - o.ts_ref
                 content.append(ml("div", {class: "mb-4", id: "total"}))
 
@@ -78,6 +75,7 @@
                     else
                         difftxt = "{#LONG_TIME_AGO}"
                     e.innerText = difftxt
+                    e.data = toIsoDateStr(new Date((lastSuccess[i]) * 1000))
                 }
             }
 
@@ -103,7 +101,7 @@
             }
 
             function header(iv, o) {
-                let maxTempDate = toIsoDateStr(new Date(o.ts_max_temp * 1000))
+                let maxTempDate = (o.ts_max_temp) ? "n/a" : toIsoDateStr(new Date(o.ts_max_temp * 1000))
                 let t = ml("span", {}, "&nbsp;&deg;C")
                 let pwrLimit = "n/a"
                 if(65535 != o.power_limit_read) {
@@ -119,7 +117,7 @@
                     ml("div", {class: "a-c"}, iv.name),
                     ml("div", {class: "row col-sm-0"}, [
                         ml("div", {class: "a-c col-md-0"}, mlNs("svg", {viewBox: "0 0 16 16", width: 24, height: 24, style: "fill: #fff;"}, getSvgPathes(iconClock))),
-                        ml("div", {class: "a-c", id: "last" + o.id})
+                        ml("div", {class: "a-c tooltip", data: "n/a", id: "last" + o.id})
                     ]),
                     ml("div", {class: "row col-sm-0 col-md-0 tooltip", data: (o.ch[0][12] + t.innerText + "\n" + maxTempDate)}, [
                         ml("div", {class: "a-c"}, mlNs("svg", {viewBox: "0 0 16 16", width: 24, height: 24, style: "fill: #fff;"}, getSvgPathes(iconTemp))),
@@ -138,7 +136,7 @@
 
             function body(o) {
                 let dis = (0 == o.status) ? " iv-dis" : ""
-                let maxAcPwrDate = toIsoDateStr(new Date(o.ts_max_ac_pwr * 1000))
+                let maxAcPwrDate = (o.ts_max_ac_pwr) ? "n/a" : toIsoDateStr(new Date(o.ts_max_ac_pwr * 1000))
 
                 total[o.id][0] = o.ch[0][2]
                 total[o.id][1] = o.ch[0][7]
@@ -531,8 +529,7 @@
                     websocket.send(JSON.stringify({"type": "live"}))
                 }
                 websocket.onmessage = function(e) {
-                    var o = JSON.parse(e.data)
-                    parseIv(o)
+                    parseIv(JSON.parse(e.data))
                 }
             }
         </script>
