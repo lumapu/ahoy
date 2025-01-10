@@ -75,7 +75,6 @@
                     else
                         difftxt = "{#LONG_TIME_AGO}"
                     e.innerText = difftxt
-                    e.data = toIsoDateStr(new Date((lastSuccess[i]) * 1000))
                 }
             }
 
@@ -101,7 +100,7 @@
             }
 
             function header(iv, o) {
-                let maxTempDate = (o.ts_max_temp) ? "n/a" : toIsoDateStr(new Date(o.ts_max_temp * 1000))
+                let maxTempDate = (o.ts_max_temp) ? toIsoDateStr(new Date(o.ts_max_temp * 1000)) : "n/a"
                 let t = ml("span", {}, "&nbsp;&deg;C")
                 let pwrLimit = "n/a"
                 if(65535 != o.power_limit_read) {
@@ -118,7 +117,7 @@
                     ml("div", {class: "a-c"}, iv.name),
                     ml("div", {class: "row col-sm-0"}, [
                         ml("div", {class: "a-c col-md-0"}, mlNs("svg", {viewBox: "0 0 16 16", width: 24, height: 24, style: "fill: #fff;"}, getSvgPathes(iconClock))),
-                        ml("div", {class: "a-c tooltip", data: "n/a", id: "last" + o.id})
+                        ml("div", {class: "a-c tooltip", data: toIsoDateStr(new Date((o.ts_last_success)*1000)), id: "last" + o.id})
                     ]),
                     ml("div", {class: "row col-sm-0 col-md-0 tooltip", data: (o.ch[0][12] + t.innerText + "\n" + maxTempDate)}, [
                         ml("div", {class: "a-c"}, mlNs("svg", {viewBox: "0 0 16 16", width: 24, height: 24, style: "fill: #fff;"}, getSvgPathes(iconTemp))),
@@ -140,7 +139,7 @@
 
             function body(o) {
                 let dis = (0 == o.status) ? " iv-dis" : ""
-                let maxAcPwrDate = (o.ts_max_ac_pwr) ? "n/a" : toIsoDateStr(new Date(o.ts_max_ac_pwr * 1000))
+                let maxAcPwrDate = (o.ts_max_ac_pwr) ? toIsoDateStr(new Date(o.ts_max_ac_pwr * 1000)) : "n/a"
 
                 total[o.id][0] = o.ch[0][2]
                 total[o.id][1] = o.ch[0][7]
@@ -150,12 +149,12 @@
                 total[o.id][5] = o.ch[0][10]
                 total[o.id][6] = (0 == o.status) ? 0 : 1
 
-                return ml("div", {class: "p-2 iv-bg" + dis, style: "margin-left: 0.5rem; margin-right: 0.5rem;"}, [
+                return ml("div", {class: "p-2 iv-bg" + dis, style: "margin-left: 0.5rem; margin-right: 0.5rem; position: relative;"}, [
                     ml("div", {class: "row"}, [
                         numBig(o.ch[0][2], "W", "{#AC_POWER}", "4 col-sm-6"),
-                        numBig(o.ch[0][7], "Wh", "{#YIELD_DAY}", "3 col-sm-6"),
+                        numBig(o.ch[0][7], "Wh", "{#YIELD_DAY}", "4 col-sm-6"),
                         numBig(o.ch[0][6], "kWh", "{#YIELD_TOTAL}", "4 col-sm-6"),
-                        ml("div", {class: "col-1", onclick: () => {collapse(o.id, true)}}, mlNs("svg", {viewBox: "0 0 16 16", width: 24, height: 24, style: "fill: #fff;"}, getSvgPathes(iconExpand)))
+                        ml("div", {class: "excol", onclick: () => {collapse(o.id, true)}}, mlNs("svg", {id: "excol"+o.id, viewBox: "0 0 16 16", width: 24, height: 24, style: "fill: #fff;"}, getSvgPathes(iconExpand)))
                     ]),
                     ml("div", {class: "hr row collapsible" + o.id}),
                     ml("div", {class: "row mt-1 collapsible" + o.id}, [
@@ -166,7 +165,8 @@
                         number(o.ch[0][3], "Hz", "{#FREQUENCY}"),
                         number(o.ch[0][9], "%", "{#EFFICIENCY}"),
                         number(o.ch[0][10], "var", "{#REACTIVE_POWER}"),
-                        number(o.ch[0][4], "", "{#POWER_FACTOR}")
+                        number(o.ch[0][4], "", "{#POWER_FACTOR}"),
+                        number(o.rssi, "dBm", "RSSI")
                     ])
                 ])
             }
@@ -261,27 +261,30 @@
 
             function collapse(id, change=false) {
                 for(e of document.getElementsByClassName("collapsible"+id)) {
+                    let arrow = document.getElementById("excol" + id)
                     let hide = (change) ? !e.classList.contains('hide') : ivCollapse[id]
                     if(hide) {
                         e.classList.add('hide')
                         ivCollapse[id] = true
+                        arrow.replaceChildren(...getSvgPathes(iconExpand))
                     }
                     else {
                         e.classList.remove('hide')
                         ivCollapse[id] = false
+                        arrow.replaceChildren(...getSvgPathes(iconColapse))
                     }
                 }
             }
 
             function parseIvInfo(o) {
                 function row2(e1, e2) {
-                    return ml("div", {class: "row my-4"}, [
+                    return ml("div", {class: "row my-3"}, [
                         ml("div", {class: "col-4"}, e1),
                         ml("div", {class: "col-8"}, e2)
                     ])
                 }
                 function row3(e1, e2, e3) {
-                    return ml("div", {class: "row my-4"}, [
+                    return ml("div", {class: "row my-3"}, [
                         ml("div", {class: "col-4"}, e1),
                         ml("div", {class: "col-4"}, String(e2)),
                         ml("div", {class: "col-4"}, String(e3))
@@ -300,7 +303,7 @@
 
                 modal("{#INV_INFO}: " + o.name,
                     ml("div", {}, [
-                        ml("div", {class: "row"}, ml("h2", {}, "Version Info")),
+                        ml("div", {class: "row"}, ml("div", {class: "col"}, ml("h2", {}, "Version Info"))),
                         row2("Model", model),
                         row2("Firmware Version / Build", String(o.fw_ver) + " (build: " + String(o.fw_date) + " " + String(o.fw_time) + ")"),
                         row2("Hardware Version / Build", (o.hw_ver/100).toFixed(2) + " (build: " + String(o.prod_cw) + "/" + String(o.prod_year) + ")"),
@@ -311,7 +314,8 @@
                                 getAjax("/api/inverter/grid/" + o.id, showGridProfile);
                             }}, null)),
 
-                        ml("div", {class: "row mt-3"}, ml("h2", {}, "{#RADIO_STAT_MODAL}")),
+                        ml("div", {class: "row mt-3"}, ml("div", {class: "col"}, ml("h2", {}, "{#RADIO_STAT_MODAL}"))),
+                        row3("RSSI [dBm]", o.rssi, ""),
                         row3("{#TX_COUNT}", o.tx_cnt, ""),
                         row3("{#RX_SUCCESS}", o.rx_success, String(Math.round(o.rx_success / o.tx_cnt * 10000) / 100) + "&nbsp;%"),
                         row3("{#RX_FAIL}", o.rx_fail, String(Math.round(o.rx_fail / o.tx_cnt * 10000) / 100) + "&nbsp;%"),

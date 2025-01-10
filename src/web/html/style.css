@@ -235,6 +235,7 @@ input:invalid {
 
 .input-group {
     display: flex;
+    flex-grow: 1;
 }
 
 .input-group span {
@@ -711,6 +712,13 @@ div.chartdivContainer span {
 
 .cnt.iv-dis {
     background-color: var(--iv-dis-dark) !important ;
+}
+
+.excol {
+    cursor: pointer;
+    position: absolute;
+    bottom: 5px;
+    right: 5px;
 }
 
 .flex {

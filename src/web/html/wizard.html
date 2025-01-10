@@ -14,7 +14,7 @@
         </div>
         <script type="text/javascript">
             function exit() {
-
+                window.location.replace("http://192.168.4.1/index")
             }
 
             function scan() {
@@ -41,24 +41,25 @@
                 document.getElementById("form").replaceChildren(
                     ml("div", {class: "row my-3"}, ml("span", {}, "set password for '" + ssid + "':")),
                     ml("div", {class: "row my-3"}, inputPwd({id: "pwd"})),
-                    ml("div", {class: "row my-3"}, [
+                    ml("div", {class: "row my-3"}, ml("div", {class: "col flex"}, [
                         ml("input", {type: "button", value: "back", class: "grow mr-2", onclick: showNetworks}),
                         ml("input", {type: "button", value: "connect", class: "grow", onclick: () => {connect(ssid, document.getElementById("pwd").value)}})
-                    ])
+                    ]))
                 )
             }
 
             function connect(ssid, pwd) {
+                document.getElementById("form").replaceChildren(
+                    ml("div", {class: "row my-2"}, [
+                        ml("div", {class: "col-2"}, ml("div", {class: "spinner"})),
+                        ml("div", {class: "col p-2"}, ml("span", {}, "connecting to '" + ssid + "'"))
+                    ])
+                )
                 getAjax("/api/setup", (o) => {
-                    if(o.success == true) {
-                        document.getElementById("form").replaceChildren(
-                            ml("div", {class: "row my-2"}, [
-                                ml("div", {class: "col-2"}, ml("div", {class: "spinner"})),
-                                ml("div", {class: "col p-2"}, ml("span", {}, "connecting to '" + ssid + "'"))
-                            ])
-                        )
+                    if(o.success == true)
                         setTimeout(() => { checkConnection(ssid, 3) }, 3000)
-                    }
+                    else
+                        setPwd(ssid)
                 }, "POST", JSON.stringify({cmd: "save_wifi", ssid: ssid, pwd: pwd}))
             }
 

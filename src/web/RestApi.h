@@ -609,6 +609,7 @@ class RestApi {
             obj[F("ivSent")]         = iv->radioStatistics.ivSent;
             obj[F("dtuLoss")]        = iv->radioStatistics.dtuLoss;
             obj[F("dtuSent")]        = iv->radioStatistics.dtuSent;
+            obj[F("rssi")]           = iv->rssi;
         }
 
         #if defined(ESP32)
