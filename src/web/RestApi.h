@@ -451,6 +451,7 @@ class RestApi {
                 obj2[F("disnightcom")] = (bool)iv->disableNightCommunication;
                 obj2[F("generation")]  = (uint8_t)iv->info.generation;
                 obj2[F("max_pwr")] = iv->getMaxPower();
+                obj2[F("alarm_cnt")] = iv->alarmCnt;
                 if(0xff == iv->getPowerLevel()) {
                     if((AhoyLib::Generation::HMT == iv->info.generation) || (AhoyLib::Generation::HMS == iv->info.generation))
                         obj2[F("pa")] = 30; // 20dBm
@@ -823,14 +824,12 @@ class RestApi {
             JsonArray note = obj.createNestedArray(F("notification"));
             JsonArray ivArr = obj.createNestedArray(F("inverter"));
             mSys->loopThroughInverters([this, ivArr, note](Inverter* iv) {
-                JsonObject obj2 = ivArr.createNestedObject();
-                obj2[F("id")]       = iv->getIndex();
-                obj2[F("enabled")]  = (bool)iv->enableCommunication;
-                obj2[F("name")]     = String(iv->name);
-                obj2[F("serial")]   = String(iv->info.serial.u64, HEX);
-                obj2[F("disnightcom")] = (bool)iv->disableNightCommunication;
-
-                uint8_t noteCnt = 0;
+                JsonObject ivObj = ivArr.createNestedObject();
+                ivObj[F("id")] = iv->getIndex();
+                ivObj[F("enabled")] = (bool)iv->enableCommunication;
+                ivObj[F("name")] = String(iv->name);
+                ivObj[F("serial")] = String(iv->info.serial.u64, HEX);
+                ivObj[F("disnightcom")] = (bool)iv->disableNightCommunication;
 
                 // find newest alarm
                 uint8_t offset = 0;
@@ -849,10 +848,11 @@ class RestApi {
                     if(iv->lastAlarm[pos].code == 1) // inverter start
                         continue;
 
-                    note[noteCnt][F("type")] = String("alarm");
-                    note[noteCnt][F("info")] = iv->getAlarmStr(iv->lastAlarm[pos].code);
-                    note[noteCnt][F("cnt")] = iv->alarmCnt;
-                    noteCnt++;
+                    JsonObject noteObj = note.createNestedObject();
+                    noteObj[F("type")] = String("alarm");
+                    noteObj[F("iv_name")] = String(iv->name);
+                    noteObj[F("info")] = iv->getAlarmStr(iv->lastAlarm[pos].code);
+                    noteObj[F("cnt")] = iv->alarmCnt;
                     break;
                 }
             });

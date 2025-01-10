@@ -688,6 +688,27 @@ div.chartdivContainer span {
     cursor: pointer;
 }
 
+.iv-btn {
+    position: relative;
+    display: inline-block;
+}
+
+.cnt {
+    position: absolute;
+    top: -6px;
+    right: -6px;
+    background-color: red;
+    color: white;
+    border-radius: 50%;
+    padding: 1px 6px;
+    font-size: 12px;
+    font-weight: bold;
+    text-align: center;
+    width: 18px;
+    height: 18px;
+    line-height: 18px;
+}
+
 .flex {
     display: flex;
 }

@@ -128,7 +128,10 @@
                             ml("div", {class: "a-c"}, mlNs("svg", {viewBox: "0 0 16 16", width: 24, height: 24, style: "fill: #fff;"}, getSvgPathes(iconLimit))),
                             ml("div", {class: "a-c"}, pwrLimit)
                         ]),
-                        ml("div", {class: "iv-btn" + dis, onclick: () => {getAjax("/api/inverter/alarm/" + o.id, parseIvAlarm)}}, mlNs("svg", {viewBox: "0 0 16 16", width: 24, height: 24, style: "fill: #fff;"}, getSvgPathes(iconBell))),
+                        ml("div", {class: "iv-btn" + dis, onclick: () => {getAjax("/api/inverter/alarm/" + o.id, parseIvAlarm)}}, [
+                            mlNs("svg", {viewBox: "0 0 16 16", width: 24, height: 24, style: "fill: #fff;"}, getSvgPathes(iconBell)),
+                            ml("div", {class: "cnt"}, String(1))
+                        ]),
                         ml("div", {class: "iv-btn" + dis, onclick: () => {getAjax("/api/inverter/info/" + o.id, parseIvInfo)}}, mlNs("svg", {viewBox: "0 0 16 16", width: 24, height: 24, style: "fill: #fff;"}, getSvgPathes(iconStat)))
                     ])
                 ])
