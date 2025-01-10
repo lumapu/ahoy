@@ -21,22 +21,123 @@
         </div>
 
         <script type="text/javascript">
+            var up = 0
+            var ivList = []
+            var total = []
+
             window.onload = () => {
-                getAjax("/api/generic", parseGeneric);
-            }
-
-            function parseGeneric(obj) {
-                pageSettings(obj, "Dashboard")
-                build()
-            }
-
-            function build() {
                 getAjax("/api/info", (o) => {
+                    pageSettings(o.generic, "Dashboard")
+
+                    ivList = o.inverter
+                    up = o.generic.ts_uptime
+
+                    let lines = []
+                    for(iv of o.inverter) {
+                        lines.push(ml("div", {class: "row my-2", style: "justify-content: space-between", id: "iv" + iv.id}))
+                        while(total.length <= iv.id) {
+                            total.push(0)
+                        }
+                    }
+                    lines.push(ml("div", {class: "row my-2", id: "total"}))
+
+                    let notes = [
+                        note(iconInfo, "info", uptime())
+                    ]
+                    for(note of o.notification) {
+                        notes.push(note(iconInfo, "info", note.type))
+                    }
+
                     document.getElementById("content").replaceChildren(
-                        ml("div", {class: "row"}, ml("h2", {}, "Status of Inverters")),
-                        ml("div", {class: "row"}, ml("h2", {}, "System notifications"))
+                        ml("div", {class: "col-12"}, [
+                            ml("div", {class: "row"}, ml("div", {class: "col"}, ml("h2", {}, "Status of Inverters"))),
+                            ...lines
+                        ]),
+                        ml("div", {class: "col-12"}, [
+                            ml("div", {class: "row mt-2"}, ml("div", {class: "col"}, ml("h2", {}, "System notifications"))),
+                            ...notes
+                        ])
                     )
+                    initWebSocket()
                 }, "POST", JSON.stringify({cmd: "get_dashboard", token: "*"}))
+                window.setInterval("tick()", 1000)
+            }
+
+            function tick() {
+                document.getElementById("up").innerHTML = uptime()
+            }
+
+            function uptime() {
+                let days = parseInt(up / 86400) % 365
+                let hrs  = parseInt(up / 3600) % 24
+                let min  = parseInt(up / 60) % 60
+                let sec  = up % 60;
+                let html = "Uptime: " + days + " {#DAY}";
+                if(1 != days)
+                    html += "{#S}";
+                html += ", " + ("0"+hrs).substr(-2) + ":"
+                   + ("0"+min).substr(-2) + ":"
+                   + ("0"+sec).substr(-2)
+                up++
+
+                return html
+            }
+
+            function note(icon, cl, msg) {
+                return ml("div", {class: "row my-2"}, [
+                    ml("div", {class: "flex"}, [
+                        mlNs("svg", {viewBox: "0 0 16 16", width: 20, height: 20, class: "mr-2 icon-" + cl}, getSvgPathes(icon)),
+                        ml("span", {id: "up"}, msg)
+                    ]),
+                    ml("div", {})
+                ])
+            }
+
+            function ivRow(icon, cl, msg) {
+                return ml("div", {class: "flex"}, [
+                        mlNs("svg", {viewBox: "0 0 16 16", width: 20, height: 20, class: "mr-2 icon-" + cl}, getSvgPathes(icon)),
+                        ml("span", {}, msg)
+                    ],
+                    ml("div", {})
+                )
+            }
+
+            function parseIv(o) {
+                let icon = iconInfo
+                let cl = "info"
+                if(o.status == 1 || o.status == 3) {
+                    icon = iconSuccess
+                    cl = "success"
+                } else if(o.status == 2) {
+                    icon = iconSuccessFull
+                    cl = "success"
+                }
+                if(!ivList[o.id].enabled) {
+                    icon = iconWarn
+                    cl = "warn"
+                }
+                document.getElementById("iv"+o.id).replaceChildren(ivRow(icon, cl, ivList[o.id].name + ": " + String(o.ch[0][2]) + "W"))
+
+                total[o.id] = o.ch[0][2]
+
+                if(total.length > 1) {
+                    let sum = 0
+                    for(t of total) {
+                        sum += t
+                    }
+                    document.getElementById("total").replaceChildren(ivRow(iconInfo, "info", "Total: " + sum +"W"))
+                }
+            }
+
+            function initWebSocket() {
+                const websocket = new WebSocket("ws://" + window.location.host + "/ws")
+
+                websocket.onopen = function(e) {
+                    websocket.send(JSON.stringify({"type": "live"}))
+                }
+                websocket.onmessage = function(e) {
+                    parseIv(JSON.parse(e.data))
+                }
             }
         </script>
     </body>

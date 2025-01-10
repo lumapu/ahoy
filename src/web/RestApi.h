@@ -94,7 +94,7 @@ class RestApi {
             String path = request->url().substring(5);
             if(path == "system")              getSysInfo(request, root);
             else if(path == "generic")        getGeneric(request, root);
-            else if(path == "inverter/list")  getInverterList(root);
+            else if(path == "inverter/list")  getInverterList(request, root);
             else if(path == "index")          getIndex(request, root);
             else if(path == "setup/networks") getNetworks(root);
             else if(path == "setup/getip")    getIp(root);
@@ -379,8 +379,13 @@ class RestApi {
         }
         #endif
 
-        void getGeneric(AsyncWebServerRequest *request, JsonObject obj) {
+        void getGeneric(AsyncWebServerRequest *request, JsonObject obj, const char* ip = nullptr) {
             mApp->resetLockTimeout();
+            #if defined(ETHERNET)
+                obj[F("wired")] = mApp->isWiredConnection();
+            #else
+                obj[F("wired")]        = false;
+            #endif
             obj[F("wifi_rssi")]   = (WiFi.status() != WL_CONNECTED) ? 0 : WiFi.RSSI();
             obj[F("ts_uptime")]   = mApp->getUptime();
             obj[F("ts_now")]      = mApp->getTimestamp();
@@ -389,7 +394,10 @@ class RestApi {
             obj[F("build")]       = String(AUTO_GIT_HASH);
             obj[F("env")]         = String(ENV_NAME);
             obj[F("host")]        = mConfig->sys.deviceName;
-            obj[F("menu_prot")]   = mApp->isProtected(request->client()->remoteIP().toString().c_str(), "", true);
+            if(nullptr != request)
+                obj[F("menu_prot")]   = mApp->isProtected(request->client()->remoteIP().toString().c_str(), "", true);
+            else if(nullptr != ip)
+                obj[F("menu_prot")] = mApp->isProtected(ip, "", true);
             obj[F("menu_mask")]   = (uint16_t)(mConfig->sys.protectionMask );
             obj[F("menu_protEn")] = (bool) (mConfig->sys.adminPwd[0] != '\0');
             obj[F("cst_lnk")]     = String(mConfig->web.customLink);
@@ -436,7 +444,9 @@ class RestApi {
             obj["ack"] = (bool)iv->powerLimitAck;
         }
 
-        void getInverterList(JsonObject obj) {
+        void getInverterList(AsyncWebServerRequest *request, JsonObject obj) {
+            getGeneric(request, obj.createNestedObject(F("generic")));
+
             obj[F("ts_ref")] = mApp->getTimestamp();
             JsonArray invArr = obj.createNestedArray(F("inverter"));
 
@@ -534,12 +544,9 @@ class RestApi {
                 return;
             }
 
-            record_t *rec = iv->getRecordStruct(RealTimeRunData_Debug);
-
             obj[F("iv_id")]   = id;
             obj[F("iv_name")] = String(iv->name);
             obj[F("cnt")]     = iv->alarmCnt;
-            obj[F("last_id")] = iv->getChannelFieldValue(CH0, FLD_EVT, rec);
 
             JsonArray alarm = obj.createNestedArray(F("alarm"));
 
@@ -553,12 +560,17 @@ class RestApi {
                 }
             }
 
+            uint8_t arrIdx = 0;
             for(uint8_t i = 0; i < Inverter::MaxAlarmNum; i++) {
                 uint8_t pos = (i + offset) % Inverter::MaxAlarmNum;
-                alarm[pos][F("code")]  = iv->lastAlarm[pos].code;
-                alarm[pos][F("str")]   = iv->getAlarmStr(iv->lastAlarm[pos].code);
-                alarm[pos][F("start")] = iv->lastAlarm[pos].start;
-                alarm[pos][F("end")]   = iv->lastAlarm[pos].end;
+                if((iv->lastAlarm[pos].start == 0) && (iv->lastAlarm[pos].end == 0))
+                    continue;
+
+                alarm[arrIdx][F("code")]  = iv->lastAlarm[pos].code;
+                alarm[arrIdx][F("str")]   = iv->getAlarmStr(iv->lastAlarm[pos].code);
+                alarm[arrIdx][F("start")] = iv->lastAlarm[pos].start;
+                alarm[arrIdx][F("end")]   = iv->lastAlarm[pos].end;
+                arrIdx++;
             }
         }
 
@@ -608,6 +620,7 @@ class RestApi {
             obj[F("ivSent")]         = iv->radioStatistics.ivSent;
             obj[F("dtuLoss")]        = iv->radioStatistics.dtuLoss;
             obj[F("dtuSent")]        = iv->radioStatistics.dtuSent;
+            obj[F("rssi")]           = iv->rssi;
         }
 
         #if defined(ESP32)
@@ -816,8 +829,44 @@ class RestApi {
             });
         }
 
-        void getDashboard(JsonObject obj) {
+        void getDashboard(JsonObject obj, const char *clientIP) {
+            getGeneric(nullptr, obj.createNestedObject(F("generic")), clientIP);
 
+            JsonArray note = obj.createNestedArray(F("notification"));
+            JsonArray ivArr = obj.createNestedArray(F("inverter"));
+            mSys->loopThroughInverters([this, ivArr, note](Inverter* iv) {
+                JsonObject ivObj = ivArr.createNestedObject();
+                ivObj[F("id")] = iv->getIndex();
+                ivObj[F("enabled")] = (bool)iv->enableCommunication;
+                ivObj[F("name")] = String(iv->name);
+                ivObj[F("serial")] = String(iv->info.serial.u64, HEX);
+                ivObj[F("disnightcom")] = (bool)iv->disableNightCommunication;
+
+                // find newest alarm
+                uint8_t offset = 0;
+                uint32_t newestAlarm = 0;
+                for(uint8_t i = 0; i < Inverter::MaxAlarmNum; i++) {
+                    if((iv->lastAlarm[i].start != 0) && (iv->lastAlarm[i].start > newestAlarm)) {
+                        offset = i;
+                        newestAlarm = iv->lastAlarm[i].start;
+                    }
+                }
+
+                for(uint8_t i = 0; i < Inverter::MaxAlarmNum; i++) {
+                    uint8_t pos = (i + offset) % Inverter::MaxAlarmNum;
+                    if((iv->lastAlarm[pos].start == 0) && (iv->lastAlarm[pos].end == 0))
+                        continue;
+                    if(iv->lastAlarm[pos].code == 1) // inverter start
+                        continue;
+
+                    JsonObject noteObj = note.createNestedObject();
+                    noteObj[F("type")] = String("alarm");
+                    noteObj[F("iv_name")] = String(iv->name);
+                    noteObj[F("info")] = iv->getAlarmStr(iv->lastAlarm[pos].code);
+                    noteObj[F("cnt")] = iv->alarmCnt;
+                    break;
+                }
+            });
         }
 
         #if defined(ENABLE_HISTORY)
@@ -886,7 +935,7 @@ class RestApi {
                     jsonOut[F("ip")] = ip;
                 });
             } else if(String("get_dashboard") == cmd)
-                getDashboard(jsonOut);
+                getDashboard(jsonOut, clientIP);
 
             return true;
         }

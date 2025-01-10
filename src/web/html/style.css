@@ -235,6 +235,7 @@ input:invalid {
 
 .input-group {
     display: flex;
+    flex-grow: 1;
 }
 
 .input-group span {
@@ -688,6 +689,38 @@ div.chartdivContainer span {
     cursor: pointer;
 }
 
+.iv-btn {
+    position: relative;
+    display: inline-block;
+}
+
+.cnt {
+    position: absolute;
+    top: -6px;
+    right: -6px;
+    background-color: red;
+    color: white;
+    border-radius: 50%;
+    padding: 1px 6px;
+    font-size: 12px;
+    font-weight: bold;
+    text-align: center;
+    width: 18px;
+    height: 18px;
+    line-height: 18px;
+}
+
+.cnt.iv-dis {
+    background-color: var(--iv-dis-dark) !important ;
+}
+
+.excol {
+    cursor: pointer;
+    position: absolute;
+    bottom: 5px;
+    right: 5px;
+}
+
 .flex {
     display: flex;
 }
@@ -791,15 +824,25 @@ div.chartdivContainer span {
         flex-direction: row;
     }
 
-    span.name {
-        display: block !important;
-        padding: 15px;
-        border-bottom: 1px solid #666;
+    div.name {
+        display:block !important;
+        padding: 14px 0 14px 15px;
+        border-bottom:1px solid #666;
     }
 
-    span.name a, span.name a:visited {
-        color: #fff;
-        text-decoration: none;
+    div.name a, div.name a:visited {
+        color:#fff;
+        text-decoration:none;
+        margin-left: 5px;
+    }
+
+    div.name svg {
+        margin-right: 0.75rem;
+    }
+
+    div.name:hover {
+        background-color:var(--primary-hover) !important;
+        cursor:pointer;
     }
 }
 
