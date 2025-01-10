@@ -42,19 +42,19 @@
                     lines.push(ml("div", {class: "row my-2", id: "total"}))
 
                     let notes = [
-                        note(iconInfo, uptime())
+                        note(iconInfo, "info", uptime())
                     ]
                     for(note of o.notification) {
-                        notes.push(note(iconInfo, note.type))
+                        notes.push(note(iconInfo, "info", note.type))
                     }
 
                     document.getElementById("content").replaceChildren(
                         ml("div", {class: "col-12"}, [
-                            ml("div", {class: "row"}, ml("h2", {}, "Status of Inverters")),
+                            ml("div", {class: "row"}, ml("div", {class: "col"}, ml("h2", {}, "Status of Inverters"))),
                             ...lines
                         ]),
                         ml("div", {class: "col-12"}, [
-                            ml("div", {class: "row"}, ml("h2", {}, "System notifications")),
+                            ml("div", {class: "row"}, ml("div", {class: "col"}, ml("h2", {}, "System notifications"))),
                             ...notes
                         ])
                     )
@@ -83,32 +83,40 @@
                 return html
             }
 
-            function note(icon, msg) {
+            function note(icon, cl, msg) {
                 return ml("div", {class: "row my-2"}, [
                     ml("div", {class: "flex"}, [
-                        mlNs("svg", {viewBox: "0 0 16 16", width: 20, height: 20, class: "mr-2", style: "fill: #000;"}, getSvgPathes(icon)),
+                        mlNs("svg", {viewBox: "0 0 16 16", width: 20, height: 20, class: "mr-2 icon-" + cl}, getSvgPathes(icon)),
                         ml("span", {id: "up"}, msg)
                     ]),
                     ml("div", {})
                 ])
             }
 
-            function parseIv(o) {
-                let e = document.getElementById("iv"+o.id)
-                let icon = iconInfo
-                if(o.status == 1 || o.status == 3)
-                    icon = iconSuccess
-                else if(o.status == 2)
-                    icon = iconSuccessFull
-                if(!ivList[o.id].enabled)
-                    icon = iconWarn
-                e.replaceChildren(
-                    ml("div", {class: "flex"}, [
-                        mlNs("svg", {viewBox: "0 0 16 16", width: 20, height: 20, class: "mr-2", style: "fill: #000;"}, getSvgPathes(icon)),
-                        ml("span", {}, ivList[o.id].name + ": " + String(o.ch[0][2]) + "W")
+            function ivRow(icon, cl, msg) {
+                return ml("div", {class: "flex"}, [
+                        mlNs("svg", {viewBox: "0 0 16 16", width: 20, height: 20, class: "mr-2 icon-" + cl}, getSvgPathes(icon)),
+                        ml("span", {}, msg)
                     ],
                     ml("div", {})
-                ))
+                )
+            }
+
+            function parseIv(o) {
+                let icon = iconInfo
+                let cl = "info"
+                if(o.status == 1 || o.status == 3) {
+                    icon = iconSuccess
+                    cl = "success"
+                } else if(o.status == 2) {
+                    icon = iconSuccessFull
+                    cl = "success"
+                }
+                if(!ivList[o.id].enabled) {
+                    icon = iconWarn
+                    cl = "warn"
+                }
+                document.getElementById("iv"+o.id).replaceChildren(ivRow(icon, cl, ivList[o.id].name + ": " + String(o.ch[0][2]) + "W"))
 
                 total[o.id] = o.ch[0][2]
 
@@ -117,7 +125,7 @@
                     for(t of total) {
                         sum += t
                     }
-                    document.getElementById("total").innerHTML = "Total: " + sum +"W"
+                    document.getElementById("total").replaceChildren(ivRow(iconInfo, "info", "Total: " + sum +"W"))
                 }
             }
 

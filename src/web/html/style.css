@@ -709,6 +709,10 @@ div.chartdivContainer span {
     line-height: 18px;
 }
 
+.cnt.iv-dis {
+    background-color: var(--iv-dis-dark) !important ;
+}
+
 .flex {
     display: flex;
 }
@@ -814,16 +818,18 @@ div.chartdivContainer span {
 
     div.name {
         display:block !important;
-        padding:15px;
+        padding: 14px 0 14px 15px;
         border-bottom:1px solid #666;
     }
+
     div.name a, div.name a:visited {
         color:#fff;
         text-decoration:none;
+        margin-left: 5px;
     }
 
     div.name svg {
-        margin-right:0.75rem;
+        margin-right: 0.75rem;
     }
 
     div.name:hover {

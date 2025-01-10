@@ -107,11 +107,12 @@
                 if(65535 != o.power_limit_read) {
                     pwrLimit = o.power_limit_read + "&nbsp;%"
                     if(0 != o.max_pwr)
-                        pwrLimit += "| " + (iv.max_pwr * o.power_limit_read / 100).toFixed(1) + "&nbsp;W"
+                        pwrLimit += " | " + (iv.max_pwr * o.power_limit_read / 100).toFixed(1) + "&nbsp;W"
                 }
 
                 lastSuccess[iv.id] = o.ts_last_success
                 let dis = (0 == o.status) ? " iv-dis" : ""
+                let alarmCnt = (o.alarm_cnt > 1) ? ml("div", {class: "cnt"+dis}, String(o.alarm_cnt)) : ml("b", {})
 
                 return ml("div", {class: "p-2 mb-1 row iv-h" + dis, style: "justify-content: space-between; margin-left: 0.5rem; margin-right: 0.5rem;"}, [
                     ml("div", {class: "a-c"}, iv.name),
@@ -130,7 +131,7 @@
                         ]),
                         ml("div", {class: "iv-btn" + dis, onclick: () => {getAjax("/api/inverter/alarm/" + o.id, parseIvAlarm)}}, [
                             mlNs("svg", {viewBox: "0 0 16 16", width: 24, height: 24, style: "fill: #fff;"}, getSvgPathes(iconBell)),
-                            ml("div", {class: "cnt"}, String(1))
+                            alarmCnt
                         ]),
                         ml("div", {class: "iv-btn" + dis, onclick: () => {getAjax("/api/inverter/info/" + o.id, parseIvInfo)}}, mlNs("svg", {viewBox: "0 0 16 16", width: 24, height: 24, style: "fill: #fff;"}, getSvgPathes(iconStat)))
                     ])

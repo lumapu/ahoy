@@ -451,7 +451,6 @@ class RestApi {
                 obj2[F("disnightcom")] = (bool)iv->disableNightCommunication;
                 obj2[F("generation")]  = (uint8_t)iv->info.generation;
                 obj2[F("max_pwr")] = iv->getMaxPower();
-                obj2[F("alarm_cnt")] = iv->alarmCnt;
                 if(0xff == iv->getPowerLevel()) {
                     if((AhoyLib::Generation::HMT == iv->info.generation) || (AhoyLib::Generation::HMS == iv->info.generation))
                         obj2[F("pa")] = 30; // 20dBm
