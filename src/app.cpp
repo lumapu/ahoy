@@ -19,6 +19,7 @@ app::app()
     , mSunset  {0}
     , mSys(this, &this->mTimestamp, [this](Inverter* iv) {onInverterAdded(iv); })
     , mSettings(&mSys)
+    , ntp {nullptr}
 {
     memset(mVersion, 0, sizeof(char) * 12);
     memset(mVersionModules, 0, sizeof(char) * 12);
@@ -46,14 +47,37 @@ void app::setup() {
 
     esp_task_wdt_reset();
 
-    #ifdef ETHERNET
-        delay(1000);
-        mNetwork = static_cast<AhoyNetwork*>(new AhoyEthernet());
+    bool ethEnable = false;
+    #if defined(ETHERNET)
+    this->mNetwork = static_cast<Network*>(new EthernetEsp32());
+    this->mConfig->eth.enabled;
+    NetworkConfig::EthPinout ethPinout(
+        this->mConfig->eth.pinCs,
+        this->mConfig->eth.pinSclk,
+        this->mConfig->eth.pinMiso,
+        this->mConfig->eth.pinMosi,
+        this->mConfig->eth.pinIrq,
+        this->mConfig->eth.pinRst
+    );
     #else
-        mNetwork = static_cast<AhoyNetwork*>(new AhoyWifi());
+        #define ethPinout nullptr
+        #if defined(ESP32)
+        this->mNetwork = static_cast<Network*>(new WifiEsp32());
+        #else
+        this->mNetwork = static_cast<Network*>(new WifiEsp8266());
+        #endif
     #endif
-    mNetwork->setup(mConfig, [this](bool gotIp) { this->onNetwork(gotIp); }, [this](uint32_t gotTime) { this->onNtpUpdate(gotTime); });
-    mNetwork->begin();
+    this->mNetwork->setup(NetworkConfig(
+            this->mConfig->sys.deviceName,
+            this->mConfig->wifi.apPwd,
+            this->mConfig->wifi.stationSsid,
+            this->mConfig->wifi.stationPwd,
+            false, &this->mConfig->ip, ethEnable, &ethPinout
+        ), [this](bool gotIp) { this->onNetwork(gotIp); });
+    this->mNetwork->begin();
+
+    this->ntp = new NtpUpdate([this](uint32_t gotTime) { this->onNtpUpdate(gotTime); });
+    this->ntp->setup(mConfig->ntp.addr, mConfig->ntp.port);
 
     esp_task_wdt_reset();
 
@@ -124,7 +148,6 @@ void app::loop(void) {
     ah::Scheduler::loop();
     mCommunication.loop();
 
-    mNetwork->loop();
     mWeb.loop();
 
     #if defined(ENABLE_MQTT)
@@ -149,7 +172,7 @@ void app::onNetwork(bool connected) {
     #endif
 
     if(connected) {
-        mNetwork->updateNtpTime();
+        this->ntp->updateTime();
 
         resetTickerByName("tSend");
         every([this]() { tickSend(); }, mConfig->dtu.sendInterval, "tSend");
@@ -167,13 +190,13 @@ void app::onNetwork(bool connected) {
 void app::regularTickers(void) {
     DPRINTLN(DBG_DEBUG, F("regularTickers"));
     everySec([this]() { mProtection->tickSecond(); }, "prot");
-    everySec([this]() { mNetwork->tickNetworkLoop(); }, "net");
+    everySec([this]() { this->ntp->tickSecond(); }, "net");
 
     if(mConfig->dtu.startWithoutTime)
         every([this]() { tickSend(); }, mConfig->dtu.sendInterval, "tSend");
 
 
-    every([this]() { mNetwork->updateNtpTime(); }, mConfig->ntp.interval * 60, "ntp");
+    every([this]() { this->ntp->updateTime(); }, mConfig->ntp.interval * 60, "ntp");
 
     if (mConfig->dtu.rstValsNotAvail)
         everyMin([this]() { tickMinute(); }, "tMin");
@@ -199,7 +222,7 @@ void app::regularTickers(void) {
 void app::onNtpUpdate(uint32_t utcTimestamp) {
     if(0 == utcTimestamp) {
         // try again in 5s
-        once([this]() { mNetwork->updateNtpTime(); }, 5, "ntp");
+        once([this]() { this->ntp->updateTime(); }, 5, "ntp");
     } else {
         mTimestamp = utcTimestamp;
         DPRINTLN(DBG_INFO, "[NTP]: " + ah::getDateTimeStr(mTimestamp) + " UTC");

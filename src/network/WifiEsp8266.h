@@ -13,12 +13,12 @@
 #include "AhoyNetwork.h"
 #include "ESPAsyncWebServer.h"
 
-class AhoyWifi : public AhoyNetwork {
+class WifiEsp8266 : public AhoyNetwork {
     public:
-        AhoyWifi()
+        WifiEsp8266()
             : initialScanDone{false}
         {}
-        virtual ~AhoyWifi() = default;
+        virtual ~WifiEsp8266() = default;
 
         void begin() override {
             mAp.enable();

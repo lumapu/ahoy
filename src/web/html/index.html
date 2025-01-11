@@ -24,6 +24,7 @@
             var up = 0
             var ivList = []
             var total = []
+            var notes = []
 
             window.onload = () => {
                 getAjax("/api/info", (o) => {
@@ -39,16 +40,17 @@
                             total.push(0)
                         }
                     }
+                    if(lines.length == 0)
+                        lines.push(noteRow(iconInfo, "{#NO_INVERTERS_CONFIGURED}"))
                     lines.push(ml("div", {class: "row my-2", id: "total"}))
 
-                    let notes = []
                     for(note of o.notification) {
                         if("alarm" == note.type) {
                             notes.push(noteRow(iconWarn, "Alarm {#ON_INVERTER} " + note.iv_name + ": \"" + note.info + "\", {#THERE_ARE} " + (note.cnt-1) + " {#ALARMS}"))
                         } else
                             notes.push(noteRow(iconInfo, note.type))
                     }
-                    notes.push(noteRow(iconInfo, uptime()), {id: "up"})
+                    notes.push(noteRow(iconInfo, uptime(), {id: "up"}))
 
                     document.getElementById("content").replaceChildren(
                         ml("div", {class: "col-12"}, [
@@ -57,7 +59,7 @@
                         ]),
                         ml("div", {class: "col-12"}, [
                             ml("div", {class: "row mt-4"}, ml("div", {class: "col"}, ml("h2", {}, "System notifications"))),
-                            ...notes
+                            ml("div", {id: "notes"}, ...notes)
                         ])
                     )
                     initWebSocket()
@@ -112,6 +114,22 @@
                 }
             }
 
+            function parseRelease(o) {
+                let release = o.name.substring(6);
+                if(getVerInt("{#VERSION}") < getVerInt(release))
+                    notes.push(noteRow(iconInfo, "{#UPDATE_AVAIL}: " + release))
+                else if(getVerInt("{#VERSION}") > getVerInt(release))
+                    notes.push(noteRow(iconInfo, "{#USING_DEV_VERSION} {#VERSION}. {#DEV_ISSUE_RELEASE_VERSION}: " + release))
+                else
+                    notes.push(noteRow(iconInfo, "{#RELEASE_INSTALLED}: " + release))
+                document.getElementById("notes").replaceChildren(...notes)
+            }
+
+            function getVerInt(ver) {
+                var a = ver.split('.')
+                return (a[0] << 24) | (a[1] << 16) | a[2]
+            }
+
             function iconColor(icon) {
                 if(iconSuccess == icon)
                     return "success"
@@ -147,6 +165,7 @@
 
                 websocket.onopen = function(e) {
                     websocket.send(JSON.stringify({"type": "live"}))
+                    getAjax("https://api.github.com/repos/lumapu/ahoy/releases/latest", parseRelease);
                 }
                 websocket.onmessage = function(e) {
                     parseIv(JSON.parse(e.data))

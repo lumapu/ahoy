@@ -1,37 +1,33 @@
 //-----------------------------------------------------------------------------
-// 2024 Ahoy, https://ahoydtu.de
+// Ahoy, https://ahoydtu.de
 // Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
 //-----------------------------------------------------------------------------
 
-#if defined(ETHERNET)
 #ifndef __ETH_SPI_H__
 #define __ETH_SPI_H__
-
 #pragma once
 
+#if defined(ETHERNET)
 #include <Arduino.h>
 #include <esp_netif.h>
 #include <WiFiGeneric.h>
-#include "../utils/spiPatcher.h"
+#include "SpiPatcher.h"
 
 // Functions from WiFiGeneric
 void tcpipInit();
 void add_esp_interface_netif(esp_interface_t interface, esp_netif_t* esp_netif);
 
-class AhoyEthernetSpi {
+class EthernetEsp32Spi {
     public:
 
-        AhoyEthernetSpi()
-            : eth_handle(nullptr)
-            , eth_netif(nullptr)
-            , initialized {false}
-        {}
-
-        bool isInitialized() {
-            return this->initialized;
-        }
+        EthernetEsp32Spi() :
+            eth_handle(nullptr),
+            eth_netif(nullptr) {}
 
         void begin(int8_t pin_miso, int8_t pin_mosi, int8_t pin_sclk, int8_t pin_cs, int8_t pin_int, int8_t pin_rst) {
+            if(nullptr != eth_handle)
+                return;
+
             if(-1 != pin_rst) {
                 gpio_reset_pin(static_cast<gpio_num_t>(pin_rst));
                 gpio_set_direction(static_cast<gpio_num_t>(pin_rst), GPIO_MODE_OUTPUT);
@@ -119,7 +115,6 @@ class AhoyEthernetSpi {
             add_esp_interface_netif(ESP_IF_ETH, eth_netif);
 
             ESP_ERROR_CHECK(esp_eth_start(eth_handle));
-            this->initialized = true;
         }
 
         String macAddress() {
@@ -141,8 +136,7 @@ class AhoyEthernetSpi {
         spi_host_device_t mHostDevice;
         spi_device_handle_t spi;
         SpiPatcher *mSpiPatcher;
-        bool initialized;
 };
 
+#endif /*ETHERNET_W5500*/
 #endif /*__ETH_SPI_H__*/
-#endif /*ETHERNET*/
