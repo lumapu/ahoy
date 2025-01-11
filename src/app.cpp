@@ -50,7 +50,7 @@ void app::setup() {
     bool ethEnable = false;
     #if defined(ETHERNET)
     this->mNetwork = static_cast<Network*>(new EthernetEsp32());
-    this->mConfig->eth.enabled;
+    ethEnable = this->mConfig->eth.enabled;
     NetworkConfig::EthPinout ethPinout(
         this->mConfig->eth.pinCs,
         this->mConfig->eth.pinSclk,
@@ -148,6 +148,7 @@ void app::loop(void) {
     ah::Scheduler::loop();
     mCommunication.loop();
 
+    mNetwork->loop();
     mWeb.loop();
 
     #if defined(ENABLE_MQTT)

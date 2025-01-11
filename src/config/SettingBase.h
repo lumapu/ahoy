@@ -29,18 +29,11 @@ class SettingBase {
         void setDefaultDeviceName(char ptr[], const uint8_t maxLen);
         void setHmSystem(HmSystem *sys);
 
-    protected:
-        // note: char *str needs to be at least 16 bytes long
-        void ip2Char(uint8_t ip[], char *str);
-        void ip2Arr(uint8_t ip[], const char *ipStr);
-
-        double round1(double value);
-        double round3(double value);
-
+    public:
         #if defined(ESP32)
-        void getChar(JsonObject obj, const char *key, char *dst, int maxLen)
+        static void getChar(JsonObject obj, const char *key, char *dst, int maxLen)
         #else
-        void getChar(JsonObject obj, const __FlashStringHelper *key, char *dst, int maxLen)
+        static void getChar(JsonObject obj, const __FlashStringHelper *key, char *dst, int maxLen)
         #endif
         {
             if(obj.containsKey(key)) {
@@ -61,15 +54,23 @@ class SettingBase {
 
         #if defined(ESP32)
         template<typename T=uint8_t>
-        void getVal(JsonObject obj, const char *key, T *dst)
+        static void getVal(JsonObject obj, const char *key, T *dst)
         #else
         template<typename T=uint8_t>
-        void getVal(JsonObject obj, const __FlashStringHelper *key, T *dst)
+        static void getVal(JsonObject obj, const __FlashStringHelper *key, T *dst)
         #endif
         {
             if(obj.containsKey(key))
                 *dst = obj[key];
         }
+
+    protected:
+        // note: char *str needs to be at least 16 bytes long
+        void ip2Char(uint8_t ip[], char *str);
+        void ip2Arr(uint8_t ip[], const char *ipStr);
+
+        double round1(double value);
+        double round3(double value);
 
     protected:
         static HmSystem* sys;

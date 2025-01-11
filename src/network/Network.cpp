@@ -42,6 +42,10 @@ void Network::setup(NetworkConfig&& config, OnNetworkCB onNetworkCB) {
     #endif
 }
 
+bool Network::updateWifiCredentials(const char stationSSID[], const char stationPwd[]) {
+    return this->config.updateWifiCredentials(stationSSID, stationPwd);
+}
+
 void Network::loop() {
     if(this->scanFlag) {
         this->scanFlag = false;

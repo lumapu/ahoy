@@ -77,6 +77,8 @@ class NetworkConfig {
 
         ~NetworkConfig();
 
+        bool updateWifiCredentials(const char stationSSID[], const char stationPwd[]);
+
         NetworkConfig  &operator = (const NetworkConfig &) = delete;
         NetworkConfig  &operator = (NetworkConfig &&other) {
             this->swap(other);
