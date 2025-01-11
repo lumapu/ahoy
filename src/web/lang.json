@@ -1457,6 +1457,21 @@
                     "token": "RELEASE_INSTALLED",
                     "en": "You are using the current stable release",
                     "de": "Du verwendest das aktuelle Release"
+                },
+                {
+                    "token": "ON_INVERTER",
+                    "en": "on inverter",
+                    "de": "bei Wechselrichter"
+                },
+                {
+                    "token": "THERE_ARE",
+                    "en": "there are",
+                    "de": "insgesamt"
+                },
+                {
+                    "token": "ALARMS",
+                    "en": "alarm(s) in total",
+                    "de": "Alarm(e)"
                 }
             ]
         },
@@ -1927,6 +1942,16 @@
                     "token": "FAILED_SAVE",
                     "en": "Failed saving settings",
                     "de": "Fehler beim Speichern"
+                }
+            ]
+        },
+        {
+            "name": "login.html",
+            "list": [
+                {
+                    "token": "LOGIN",
+                    "en": "login",
+                    "de": "anmelden"
                 }
             ]
         },

@@ -13,11 +13,11 @@
         </div>
         <script type="text/javascript">
             window.onload = () => {
-                document.title = "Login"
+                document.title = "{#LOGIN}"
                 document.getElementById("form").append(
-                    ml("div", {class: "row"}, ml("div", {class: "col"}, ml("h2", {}, "Ahoy DTU"))),
+                    ml("div", {class: "row"}, ml("div", {class: "col"}, ml("h2", {}, "Ahoy DTU - {#LOGIN}"))),
                     ml("div", {class: "row my-2"}, ml("div", {class: "col"}, inputPwd({name: "pwd", autofocus: true}))),
-                    ml("div", {class: "row my-2"}, ml("div", {class: "col"}, ml("input", {type: "submit"})))
+                    ml("div", {class: "row my-2"}, ml("div", {class: "col flex"}, ml("input", {class: "grow", type: "submit", value: "{#LOGIN}"})))
                 )
             }
         </script>

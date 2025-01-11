@@ -222,12 +222,12 @@ class Inverter {
                     devControlCmd = InitDataState;
                     mGetLossInterval = 1;
                     return;
+                } else if((alarmLastId != alarmMesIndex) && (alarmMesIndex != 0)) {
+                    cb(AlarmData, false);                // get last alarms
                 } else if(0 == getFwVersion()) {
                     cb(InverterDevInform_All, false);    // get firmware version
                 } else if(0 == getHwVersion()) {
                     cb(InverterDevInform_Simple, false); // get hardware version
-                } else if((alarmLastId != alarmMesIndex) && (alarmMesIndex != 0)) {
-                    cb(AlarmData, false);                // get last alarms
                 } else if((0 == mGridLen) && this->readGrid) { // read grid profile
                     cb(GridOnProFilePara, false);
                 } else if (mGetLossInterval > AHOY_GET_LOSS_INTERVAL) { // get loss rate

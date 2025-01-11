@@ -848,10 +848,12 @@ class RestApi {
                     if(iv->lastAlarm[pos].code == 1) // inverter start
                         continue;
 
+                    char info[50];
+                    snprintf(info, 50, "%s (%d)", iv->getAlarmStr(iv->lastAlarm[pos].code).c_str(), iv->lastAlarm[pos].code);
                     JsonObject noteObj = note.createNestedObject();
                     noteObj[F("type")] = String("alarm");
                     noteObj[F("iv_name")] = String(iv->name);
-                    noteObj[F("info")] = iv->getAlarmStr(iv->lastAlarm[pos].code);
+                    noteObj[F("info")] = String(info);
                     noteObj[F("cnt")] = iv->alarmCnt;
                     break;
                 }
