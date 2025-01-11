@@ -11,6 +11,10 @@
 #else
 #include <WiFiUdp.h>
 #endif
+
+#if defined(ETHERNET)
+#include <ETH.h>
+#endif
 class NtpUpdate {
     public: /*types*/
         typedef std::function<void(uint32_t utcTimestamp)> OnTimeCB;
@@ -23,7 +27,7 @@ class NtpUpdate {
         void setup(const char* dnsAddr, uint16_t port);
         void tickSecond();
 
-        void updateTime();
+        void updateTime(bool isWired);
 
         static void dnsCallback(const char *name, const ip_addr_t *ipaddr, void *pClass);
 

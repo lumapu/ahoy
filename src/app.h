@@ -339,7 +339,7 @@ class app : public IApp, public ah::Scheduler {
             DPRINT(DBG_DEBUG, F("setTimestamp: "));
             DBGPRINTLN(String(newTime));
             if(0 == newTime)
-                this->ntp->updateTime();
+                this->ntp->updateTime(this->mNetwork->isWiredConnection());
             else {
                 Scheduler::setTimestamp(newTime);
                 onNtpUpdate(false);

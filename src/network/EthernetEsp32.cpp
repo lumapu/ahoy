@@ -21,6 +21,7 @@ void EthernetEsp32::begin() {
 
     this->ethSpi.begin(this->config.pinout->miso, this->config.pinout->mosi, this->config.pinout->sck, this->config.pinout->cs, this->config.pinout->irq, this->config.pinout->rst);
     ETH.setHostname(this->config.deviceName);
+    setStaticIp();
 }
 
 String EthernetEsp32::getIp(void) {
@@ -119,11 +120,11 @@ void EthernetEsp32::OnEvent(WiFiEvent_t event) {
 
 void EthernetEsp32::setStaticIp() {
     setupIp([this](IPAddress ip, IPAddress gateway, IPAddress mask, IPAddress dns1, IPAddress dns2) -> void {
-        if(Mode::WIRELESS == this->mode)
+        if(!this->config.ethEnabled)
             WiFi.config(ip, gateway, mask, dns1, dns2);
         else
             ETH.config(ip, gateway, mask, dns1, dns2);
     });
 }
 
-#endif /*ETHERNET_W5500*/
+#endif /*ETHERNET*/

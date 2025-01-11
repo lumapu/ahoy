@@ -50,7 +50,7 @@ void NtpUpdate::tickSecond() {
     }
 }
 
-void NtpUpdate::updateTime() {
+void NtpUpdate::updateTime(bool isWired) {
     if(this->ntpIp != IPADDR_NONE) {
         startNtpUpdate();
         return;
@@ -60,6 +60,10 @@ void NtpUpdate::updateTime() {
 
     ip_addr_t ipaddr;
     this->ntpIp = WiFi.gatewayIP();
+    #if defined(ETHERNET)
+    if(isWired)
+        this->ntpIp = ETH.gatewayIP();
+    #endif
 
     if(nullptr == this->dnsAddr)
         return;

@@ -173,7 +173,7 @@ void app::onNetwork(bool connected) {
     #endif
 
     if(connected) {
-        this->ntp->updateTime();
+        this->ntp->updateTime(this->mNetwork->isWiredConnection());
 
         resetTickerByName("tSend");
         every([this]() { tickSend(); }, mConfig->dtu.sendInterval, "tSend");
@@ -197,7 +197,7 @@ void app::regularTickers(void) {
         every([this]() { tickSend(); }, mConfig->dtu.sendInterval, "tSend");
 
 
-    every([this]() { this->ntp->updateTime(); }, mConfig->ntp.interval * 60, "ntp");
+    every([this]() { this->ntp->updateTime(this->mNetwork->isWiredConnection()); }, mConfig->ntp.interval * 60, "ntp");
 
     if (mConfig->dtu.rstValsNotAvail)
         everyMin([this]() { tickMinute(); }, "tMin");
@@ -223,7 +223,7 @@ void app::regularTickers(void) {
 void app::onNtpUpdate(uint32_t utcTimestamp) {
     if(0 == utcTimestamp) {
         // try again in 5s
-        once([this]() { this->ntp->updateTime(); }, 5, "ntp");
+        once([this]() { this->ntp->updateTime(this->mNetwork->isWiredConnection()); }, 5, "ntp");
     } else {
         mTimestamp = utcTimestamp;
         DPRINTLN(DBG_INFO, "[NTP]: " + ah::getDateTimeStr(mTimestamp) + " UTC");
