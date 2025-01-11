@@ -1931,6 +1931,16 @@
             ]
         },
         {
+            "name": "login.html",
+            "list": [
+                {
+                    "token": "LOGIN",
+                    "en": "login",
+                    "de": "anmelden"
+                }
+            ]
+        },
+        {
             "name": "history.html",
             "list": [
                 {

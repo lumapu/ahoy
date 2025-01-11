@@ -834,6 +834,7 @@ div.chartdivContainer span {
         color:#fff;
         text-decoration:none;
         margin-left: 5px;
+        display: block;
     }
 
     div.name svg {
