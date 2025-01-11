@@ -44,11 +44,11 @@
                     let notes = []
                     for(note of o.notification) {
                         if("alarm" == note.type) {
-                            notes.push(noteRow(iconWarn, "info", "Alarm {#ON_INVERTER} " + note.iv_name + ": \"" + note.info + "\", {#THERE_ARE} " + (note.cnt-1) + " {#ALARMS}"))
+                            notes.push(noteRow(iconWarn, "Alarm {#ON_INVERTER} " + note.iv_name + ": \"" + note.info + "\", {#THERE_ARE} " + (note.cnt-1) + " {#ALARMS}"))
                         } else
-                            notes.push(noteRow(iconInfo, "info", note.type))
+                            notes.push(noteRow(iconInfo, note.type))
                     }
-                    notes.push(noteRow(iconInfo, "info", uptime()))
+                    notes.push(noteRow(iconInfo, uptime()), {id: "up"})
 
                     document.getElementById("content").replaceChildren(
                         ml("div", {class: "col-12"}, [
@@ -85,25 +85,6 @@
                 return html
             }
 
-            function noteRow(icon, cl, msg) {
-                return ml("div", {class: "row my-2"}, [
-                    ml("div", {class: "flex"}, [
-                        mlNs("svg", {viewBox: "0 0 16 16", width: 20, height: 20, class: "mr-2 icon-" + cl}, getSvgPathes(icon)),
-                        ml("span", {id: "up"}, msg)
-                    ]),
-                    ml("div", {})
-                ])
-            }
-
-            function ivRow(icon, cl, msg) {
-                return ml("div", {class: "flex"}, [
-                        mlNs("svg", {viewBox: "0 0 16 16", width: 20, height: 20, class: "mr-2 icon-" + cl}, getSvgPathes(icon)),
-                        ml("span", {}, msg)
-                    ],
-                    ml("div", {})
-                )
-            }
-
             function parseIv(o) {
                 let icon = iconInfo
                 let cl = "info"
@@ -118,7 +99,7 @@
                     icon = iconWarn
                     cl = "warn"
                 }
-                document.getElementById("iv"+o.id).replaceChildren(ivRow(icon, cl, ivList[o.id].name + ": " + String(o.ch[0][2]) + "W"))
+                document.getElementById("iv"+o.id).replaceChildren(ivRow(icon, ivList[o.id].name + ": " + String(o.ch[0][2]) + "W"))
 
                 total[o.id] = o.ch[0][2]
 
@@ -127,8 +108,38 @@
                     for(t of total) {
                         sum += t
                     }
-                    document.getElementById("total").replaceChildren(ivRow(iconInfo, "info", "Total: " + (Math.round(sum*10)/10) +"W"))
+                    document.getElementById("total").replaceChildren(ivRow(iconInfo, "Total: " + (Math.round(sum*10)/10) +"W"))
                 }
+            }
+
+            function iconColor(icon) {
+                if(iconSuccess == icon)
+                    return "success"
+                else if(iconSuccessFull == icon)
+                    return "success"
+                else if(iconWarn == icon)
+                    return "warn"
+                else
+                    return "info"
+            }
+
+            function noteRow(icon, msg, obj={}) {
+                return ml("div", {class: "row my-2"}, [
+                    ml("div", {class: "flex"}, [
+                        mlNs("svg", {viewBox: "0 0 16 16", width: 20, height: 20, class: "mr-2 icon-" + iconColor(icon)}, getSvgPathes(icon)),
+                        ml("span", obj, msg)
+                    ]),
+                    ml("div", {})
+                ])
+            }
+
+            function ivRow(icon, msg) {
+                return ml("div", {class: "flex"}, [
+                        mlNs("svg", {viewBox: "0 0 16 16", width: 20, height: 20, class: "mr-2 icon-" + iconColor(icon)}, getSvgPathes(icon)),
+                        ml("span", {}, msg)
+                    ],
+                    ml("div", {})
+                )
             }
 
             function initWebSocket() {
