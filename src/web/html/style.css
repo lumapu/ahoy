@@ -826,7 +826,6 @@ div.chartdivContainer span {
 
     div.name {
         display:block !important;
-        padding: 14px 0 14px 15px;
         border-bottom:1px solid #666;
     }
 
@@ -834,6 +833,7 @@ div.chartdivContainer span {
         color:#fff;
         text-decoration:none;
         margin-left: 5px;
+        padding: 14px 0 14px 15px;
         display: block;
     }
 

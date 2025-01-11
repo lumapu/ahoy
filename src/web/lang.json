@@ -1457,6 +1457,21 @@
                     "token": "RELEASE_INSTALLED",
                     "en": "You are using the current stable release",
                     "de": "Du verwendest das aktuelle Release"
+                },
+                {
+                    "token": "ON_INVERTER",
+                    "en": "on inverter",
+                    "de": "bei Wechselrichter"
+                },
+                {
+                    "token": "THERE_ARE",
+                    "en": "there are",
+                    "de": "insgesamt"
+                },
+                {
+                    "token": "ALARMS",
+                    "en": "alarm(s)",
+                    "de": "Alarm(e)"
                 }
             ]
         },
