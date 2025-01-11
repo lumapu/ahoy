@@ -1470,7 +1470,7 @@
                 },
                 {
                     "token": "ALARMS",
-                    "en": "alarm(s)",
+                    "en": "alarm(s) in total",
                     "de": "Alarm(e)"
                 }
             ]
