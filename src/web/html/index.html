@@ -42,10 +42,10 @@
                     lines.push(ml("div", {class: "row my-2", id: "total"}))
 
                     let notes = [
-                        note(iconInfo, "info", uptime())
+                        noteRow(iconInfo, "info", uptime())
                     ]
                     for(note of o.notification) {
-                        notes.push(note(iconInfo, "info", note.type))
+                        notes.push(noteRow(iconInfo, "info", note.type))
                     }
 
                     document.getElementById("content").replaceChildren(
@@ -83,7 +83,7 @@
                 return html
             }
 
-            function note(icon, cl, msg) {
+            function noteRow(icon, cl, msg) {
                 return ml("div", {class: "row my-2"}, [
                     ml("div", {class: "flex"}, [
                         mlNs("svg", {viewBox: "0 0 16 16", width: 20, height: 20, class: "mr-2 icon-" + cl}, getSvgPathes(icon)),
@@ -125,7 +125,7 @@
                     for(t of total) {
                         sum += t
                     }
-                    document.getElementById("total").replaceChildren(ivRow(iconInfo, "info", "Total: " + sum +"W"))
+                    document.getElementById("total").replaceChildren(ivRow(iconInfo, "info", "Total: " + (Math.round(sum*10)/10) +"W"))
                 }
             }
 
