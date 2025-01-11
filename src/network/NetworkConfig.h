@@ -35,8 +35,7 @@
     };
 #endif
 #include <DNSServer.h>
-
-#include "NetworkDebugSerial.h"
+#include "../utils/dbg.h"
 
 class NetworkConfig {
     public: /* types */

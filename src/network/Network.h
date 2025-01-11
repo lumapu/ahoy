@@ -35,10 +35,11 @@ class Network {
 
         virtual bool getWasInCh12to14();
         virtual bool isWiredConnection();
+        static void welcome(String ip, String info);
 
     protected:
         virtual void setStaticIp() = 0;
-        virtual void OnEvent(WiFiEvent_t event);
+        virtual void OnEvent(WiFiEvent_t event) = 0;
 
         void setupIp(std::function<void(IPAddress ip, IPAddress gateway, IPAddress mask, IPAddress dns1, IPAddress dns2)> cb);
         void sortRSSI(int *sort, int n);

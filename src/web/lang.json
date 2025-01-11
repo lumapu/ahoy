@@ -1294,149 +1294,14 @@
             "name": "index.html",
             "list": [
                 {
-                    "token": "SUPPORT",
-                    "en": "Support this project",
-                    "de": "Dieses Projekt unterst&uuml;tzen"
-                },
-                {
-                    "token": "CHANGELOG",
-                    "en": "Changelog",
-                    "de": "&Auml;nderungshistorie"
-                },
-                {
-                    "token": "DISCUSS",
-                    "en": "Discuss with us on",
-                    "de": "Diskutiere mit uns bei"
-                },
-                {
-                    "token": "REPORT",
-                    "en": "Report",
-                    "de": "Melde "
-                },
-                {
-                    "token": "ISSUES",
-                    "en": "Issues",
-                    "de": "Fehler "
-                },
-                {
-                    "token": "CONTRIBUTE",
-                    "en": "Contribute to",
-                    "de": "Unterst&uuml;tze bei"
-                },
-                {
-                    "token": "DOCUMENTATION",
-                    "en": "documentation",
-                    "de": "der Dokumentation"
+                    "token": "NO_INVERTERS_CONFIGURED",
+                    "en": "no inverters configured",
+                    "de": "noch keine Wechselrichter eingerichtet"
                 },
                 {
                     "token": "DEV_FIRMWARE",
                     "en": "development firmware",
                     "de": "Entwicklerversionen der Firmware"
-                },
-                {
-                    "token": "DEV_CHANGELOG",
-                    "en": "Development Changelog",
-                    "de": "&Auml;nderungshistorie der Entwicklerversionen"
-                },
-                {
-                    "token": "DON_MAKE",
-                    "en": "make a",
-                    "de": "Unterst&uuml;ze mit"
-                },
-                {
-                    "token": "DON_MAKE",
-                    "en": "make a",
-                    "de": "Unterst&uuml;ze z.B. mit"
-                },
-                {
-                    "token": "DONATION",
-                    "en": "donation",
-                    "de": "Paypal"
-                },
-                {
-                    "token": "COMMAND_EXE",
-                    "en": "command executed",
-                    "de": "Befehl ausgef&uuml;hrt"
-                },
-                {
-                    "token": "ERROR",
-                    "en": "Error",
-                    "de": "Fehler"
-                },
-                {
-                    "token": "DAY",
-                    "en": "day",
-                    "de": "Tag"
-                },
-                {
-                    "token": "S",
-                    "en": "s",
-                    "de": "e"
-                },
-                {
-                    "token": "NTP_UNREACH",
-                    "en": "NTP timeserver unreachable",
-                    "de": "NTP Zeitserver nicht erreichbar"
-                },
-                {
-                    "token": "POLLING_STOP",
-                    "en": "Polling inverter(s), will pause at sunset",
-                    "de": "Abfrage der Wechselrichter wird zum Sonnenuntergang stoppen"
-                },
-                {
-                    "token": "NIGHT_TIME",
-                    "en": "Night time, inverter polling disabled",
-                    "de": "Wechselrichterabfrage deaktiviert (Nacht)"
-                },
-                {
-                    "token": "PAUSED_AT",
-                    "en": "paused at",
-                    "de": "pausiert um"
-                },
-                {
-                    "token": "START_AT",
-                    "en": "will start polling at",
-                    "de": "Abfrage startet am"
-                },
-                {
-                    "token": "DISABLED",
-                    "en": "disabled",
-                    "de": "deaktiviert"
-                },
-                {
-                    "token": "NOT_YET_AVAIL",
-                    "en": "not yet available",
-                    "de": "gerade nicht verf&uuml;gbar"
-                },
-                {
-                    "token": "AVAIL",
-                    "en": "available and is",
-                    "de": "verf&uuml;gbar und"
-                },
-                {
-                    "token": "AVAIL_NO_DATA",
-                    "en": "available but no data was received until now",
-                    "de": "verf&uuml;gbar, aber bis jetzt keine Daten empfangen"
-                },
-                {
-                    "token": "NOT_PRODUCING",
-                    "en": "not producing",
-                    "de": "produziert nicht"
-                },
-                {
-                    "token": "PRODUCING",
-                    "en": "is producing",
-                    "de": "produziert"
-                },
-                {
-                    "token": "INVERTER",
-                    "en": "Inverter",
-                    "de": "Wechselrichter"
-                },
-                {
-                    "token": "LAST_SUCCESS",
-                    "en": "last successful transmission",
-                    "de": "letzte erfolgreiche &Uuml;bertragung"
                 },
                 {
                     "token": "UPDATE_AVAIL",
@@ -1472,6 +1337,16 @@
                     "token": "ALARMS",
                     "en": "alarm(s) in total",
                     "de": "Alarm(e)"
+                },
+                {
+                    "token": "DAY",
+                    "en": "day",
+                    "de": "Tag"
+                },
+                {
+                    "token": "S",
+                    "en": "s",
+                    "de": "e"
                 }
             ]
         },

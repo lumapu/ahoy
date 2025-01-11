@@ -4,6 +4,7 @@
 //-----------------------------------------------------------------------------
 
 #include "WifiAp.h"
+#include "Network.h" // welcome(..)
 
 WifiAp::WifiAp()
     : ip (192, 168, 4, 1)
@@ -24,15 +25,17 @@ void WifiAp::loop() {
     if (WiFi.softAPgetStationNum() != this->lastClientCnt) {
         this->lastClientCnt = WiFi.softAPgetStationNum();
         if(this->lastClientCnt > 0) {
-            NETWORK_PRINTLN_INFO(F("AP client connected"));
-        }   
+            DPRINTLN(DBG_INFO, F("AP client connected"));
+        }
     }
 }
 
 void WifiAp::enable() {
-    NETWORK_PRINTLN_INFO(F("enabled AP"));
     if(this->enabled)
         return;
+
+    DPRINTLN(DBG_INFO, F("enabled AP"));
+    Network::welcome(this->ip.toString(), "AP");
 
     WiFi.mode(WIFI_AP_STA);
     WiFi.softAPConfig(this->ip, this->ip, IPAddress(255, 255, 255, 0));
@@ -49,7 +52,7 @@ void WifiAp::disable(bool force) {
     if(!this->enabled)
         return;
 
-    NETWORK_PRINTLN_INFO(F("disabled AP"));
+    DPRINTLN(DBG_INFO, F("disabled AP"));
 
     if(!force) {
         if(WiFi.softAPgetStationNum() > 0)

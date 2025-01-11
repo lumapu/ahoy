@@ -4,17 +4,9 @@
 #pragma once
 
 #include "SettingBase.h"
+#include "../network/NetworkConfig.h"
 
-
-struct StaticIp {
-    uint8_t ip[4];
-    uint8_t mask[4];
-    uint8_t dns1[4];
-    uint8_t dns2[4];
-    uint8_t gateway[4];
-};
-
-class SettingStaticIp : public SettingBase, public StaticIp {
+class SettingStaticIp : public SettingBase, public NetworkConfig::StaticIp {
     public:
         SettingStaticIp();
         virtual ~SettingStaticIp() = default;

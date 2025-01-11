@@ -5,6 +5,6 @@
 
 #if defined(ESP32)
 #include "SpiPatcher.h"
-SpiPatcher *SpiPatcher::InstanceHost2 = nullptr;
-SpiPatcher *SpiPatcher::InstanceHost3 = nullptr;
+inline SpiPatcher *SpiPatcher::InstanceHost2 = nullptr;
+inline SpiPatcher *SpiPatcher::InstanceHost3 = nullptr;
 #endif

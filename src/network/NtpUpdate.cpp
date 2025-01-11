@@ -64,7 +64,7 @@ void NtpUpdate::updateTime() {
     if(nullptr == this->dnsAddr)
         return;
 
-    // dns_gethostbyname runs asynchronous and sets the member mNtpIp which is then checked on
+    // dns_gethostbyname runs asynchronous and sets the member ntpIp which is then checked on
     // next call of updateTime
     err_t err = dns_gethostbyname(this->dnsAddr, &ipaddr, dnsCallback, this);
 
@@ -78,8 +78,8 @@ void NtpUpdate::updateTime() {
     }
 }
 
-static void NtpUpdate::dnsCallback(const char *name, const ip_addr_t *ipaddr, void *pClass) {
-    Network *obj = static_cast<Network*>(pClass);
+void NtpUpdate::dnsCallback(const char *name, const ip_addr_t *ipaddr, void *pClass) {
+    NtpUpdate *obj = static_cast<NtpUpdate*>(pClass);
     if (ipaddr) {
         #if defined(ESP32)
         obj->ntpIp = ipaddr->u_addr.ip4.addr;

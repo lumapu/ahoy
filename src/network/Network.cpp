@@ -108,42 +108,20 @@ bool Network::isWiredConnection() {
     return false;
 }
 
-void Network::OnEvent(WiFiEvent_t event) {
-    switch(event) {
-        case SYSTEM_EVENT_STA_CONNECTED:
-            [[fallthrough]];
-        case ARDUINO_EVENT_ETH_CONNECTED:
-            if(NetworkState::CONNECTED != this->status) {
-                this->status = NetworkState::CONNECTED;
-                NETWORK_PRINTLN_INFO("Network connected");
-            }
-            break;
-
-        case SYSTEM_EVENT_STA_GOT_IP:
-            [[fallthrough]];
-        case ARDUINO_EVENT_ETH_GOT_IP:
-            this->status = NetworkState::GOT_IP;
-            break;
-
-        case ARDUINO_EVENT_WIFI_STA_LOST_IP:
-            [[fallthrough]];
-        case ARDUINO_EVENT_WIFI_STA_STOP:
-            [[fallthrough]];
-        case SYSTEM_EVENT_STA_DISCONNECTED:
-            [[fallthrough]];
-        case ARDUINO_EVENT_ETH_STOP:
-            [[fallthrough]];
-        case ARDUINO_EVENT_ETH_DISCONNECTED:
-            this->status = NetworkState::DISCONNECTED;
-            break;
-
-        default:
-            break;
-    }
+void Network::welcome(String ip, String info) {
+    DBGPRINTLN(F("\n\n-------------------"));
+    DBGPRINTLN(F("Welcome to AHOY!"));
+    DBGPRINT(F("\npoint your browser to http://"));
+    DBGPRINT(ip);
+    DBGPRINT(" (");
+    DBGPRINT(info);
+    DBGPRINTLN(")");
+    DBGPRINTLN(F("to configure your device"));
+    DBGPRINTLN(F("-------------------\n"));
 }
 
 void Network::setupIp(std::function<void(IPAddress ip, IPAddress gateway, IPAddress mask, IPAddress dns1, IPAddress dns2)> cb) {
-    /*if(this->config.staticIp != nullptr) {
+    if(this->config.staticIp != nullptr) {
         if(this->config.staticIp->ip[0] != 0) {
             IPAddress ip(this->config.staticIp->ip);
             IPAddress mask(this->config.staticIp->mask);
@@ -152,7 +130,7 @@ void Network::setupIp(std::function<void(IPAddress ip, IPAddress gateway, IPAddr
             IPAddress gateway(this->config.staticIp->gateway);
             cb(ip, gateway, mask, dns1, dns2);
         }
-    }*/
+    }
 }
 
 void Network::sortRSSI(int *sort, int n) {

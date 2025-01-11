@@ -55,8 +55,6 @@ void EthernetEsp32::OnEvent(WiFiEvent_t event) {
                     WiFi.disconnect();
 
                 this->status = NetworkState::CONNECTED;
-                NETWORK_PRINTLN_INFO("Network connected");
-                setStaticIp();
             }
             break;
 
@@ -68,9 +66,7 @@ void EthernetEsp32::OnEvent(WiFiEvent_t event) {
             this->mode = Mode::WIRELESS;
             if(!this->connected) {
                 this->connected = true;
-                NETWORK_PRINT_INFO(WiFi.localIP().toString());
-                NETWORK_PRINT_INFO(" ");
-                NETWORK_PRINTLN_INFO("(Station WiFi)");
+                welcome(WiFi.localIP().toString(), "WiFi");
                 MDNS.begin(this->config.deviceName);
                 this->onNetworkCB(true);
             }
@@ -82,9 +78,7 @@ void EthernetEsp32::OnEvent(WiFiEvent_t event) {
             if(!this->connected) {
                 this->ap.disable(false);
                 this->connected = true;
-                NETWORK_PRINT_INFO(ETH.localIP().toString());
-                NETWORK_PRINT_INFO(" ");
-                NETWORK_PRINTLN_INFO("(Station Ethernet)");
+                welcome(ETH.localIP().toString(), "Ethernet");
                 MDNS.begin(this->config.deviceName);
                 this->onNetworkCB(true);
                 WiFi.disconnect();

@@ -50,7 +50,7 @@ void app::setup() {
     bool ethEnable = false;
     #if defined(ETHERNET)
     this->mNetwork = static_cast<Network*>(new EthernetEsp32());
-    ethEnable = true; // this->settings.cfg.eth.enabled;
+    this->mConfig->eth.enabled;
     NetworkConfig::EthPinout ethPinout(
         this->mConfig->eth.pinCs,
         this->mConfig->eth.pinSclk,
@@ -72,7 +72,7 @@ void app::setup() {
             this->mConfig->wifi.apPwd,
             this->mConfig->wifi.stationSsid,
             this->mConfig->wifi.stationPwd,
-            false, nullptr, ethEnable, &ethPinout
+            false, &this->mConfig->ip, ethEnable, &ethPinout
         ), [this](bool gotIp) { this->onNetwork(gotIp); });
     this->mNetwork->begin();
 

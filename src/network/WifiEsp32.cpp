@@ -26,8 +26,8 @@ void WifiEsp32::begin() {
         WiFi.begin(this->config.stationSSID, this->config.stationPwd, WIFI_ALL_CHANNEL_SCAN);
         this->wifiConnecting = true;
 
-        NETWORK_PRINT_INFO("connect to network '");
-        NETWORK_PRINTLN_INFO(this->config.stationSSID);
+        DPRINT(DBG_INFO, "connect to network '");
+        DBGPRINTLN(this->config.stationSSID);
     #endif
 }
 
@@ -49,12 +49,12 @@ void WifiEsp32::OnEvent(WiFiEvent_t event) {
             if(NetworkState::CONNECTED != this->status) {
                 this->status = NetworkState::CONNECTED;
                 this->wifiConnecting = false;
-                Serial.println("Network connected");
             }
             break;
 
         case SYSTEM_EVENT_STA_GOT_IP:
             this->status = NetworkState::GOT_IP;
+            welcome(WiFi.localIP().toString(), "WiFi");
             if(this->ap.isEnabled())
                 this->ap.disable(false);
 
