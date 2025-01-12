@@ -17,9 +17,12 @@ app::app()
     : ah::Scheduler {}
     , mSunrise {0}
     , mSunset  {0}
-    , mSys(this, &this->mTimestamp, [this](Inverter* iv) {onInverterAdded(iv); })
+    , mSys(this, &this->mTimestamp, [this](Inverter* iv) { onInverterAdded(iv); })
     , mSettings(&mSys)
     , ntp {nullptr}
+    #if defined(ENABLE_MQTT)
+    , mMqtt {this, &mSys, &this->mTimestamp, &this->mUptime}
+    #endif
 {
     memset(mVersion, 0, sizeof(char) * 12);
     memset(mVersionModules, 0, sizeof(char) * 12);
@@ -93,7 +96,7 @@ void app::setup() {
     #if defined(ENABLE_MQTT)
     mMqttEnabled = (mConfig->mqtt.broker[0] > 0);
     if (mMqttEnabled) {
-        mMqtt.setup(this, &mConfig->mqtt, mConfig->sys.deviceName, mVersion, &mSys, &mTimestamp, &mUptime);
+        mMqtt.setup(&mConfig->mqtt, mConfig->sys.deviceName, mVersion);
         mMqtt.setSubscriptionCb([this](JsonObject obj) { mqttSubRxCb(obj); });
         mCommunication.addAlarmListener([this](Inverter *iv) { mMqtt.alarmEvent(iv); });
     }

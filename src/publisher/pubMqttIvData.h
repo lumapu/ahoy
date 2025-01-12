@@ -21,13 +21,19 @@ struct sendListCmdIv {
 
 class PubMqttIvData {
     public:
-        PubMqttIvData() : mTotal{}, mSubTopic{}, mVal{} {}
+        PubMqttIvData(IApp *app, HmSystem *sys, uint32_t *utcTimestamp)
+            : mApp {app}
+            , mSys {sys}
+            , mCfg {nullptr}
+            , mUtcTimestamp {utcTimestamp}
 
-        void setup(IApp *app, HmSystem *sys, SettingMqtt *cfg_mqtt, uint32_t *utcTs, std::queue<sendListCmdIv> *sendList) {
-            mApp           = app;
-            mSys           = sys;
-            mCfg           = cfg_mqtt;
-            mUtcTimestamp  = utcTs;
+            , mTotal{}
+            , mSubTopic{}
+            , mVal{}
+        {}
+
+        void setup(SettingMqtt *cfg, std::queue<sendListCmdIv> *sendList) {
+            mCfg = cfg;
             mSendList      = sendList;
             mState         = IDLE;
             mYldTotalStore = 0;
@@ -325,11 +331,11 @@ class PubMqttIvData {
         }
 
     private:
-        IApp *mApp = nullptr;
-        SettingMqtt *mCfg = nullptr;
+        IApp *mApp;
+        HmSystem *mSys;
+        SettingMqtt *mCfg;
+        uint32_t *mUtcTimestamp;
 
-        HmSystem *mSys = nullptr;
-        uint32_t *mUtcTimestamp = nullptr;
         pubMqttPublisherType mPublish;
         State mState = IDLE;
         StateFunction mTable[NUM_STATES];

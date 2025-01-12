@@ -5,7 +5,15 @@
 
 #include "PubMqtt.h"
 
-PubMqtt::PubMqtt() : SendIvData() {
+PubMqtt::PubMqtt(IApp* app, HmSystem* sys, uint32_t* utcTimestamp, uint32_t* uptime)
+    : mClient {}
+    , mCfgMqtt {nullptr}
+    , mApp {app}
+    , mSys {sys}
+    , mUtcTimestamp {utcTimestamp}
+    , mUptime {uptime}
+    , SendIvData {app, sys, utcTimestamp}
+{
     #if defined(ESP32)
         mutex = xSemaphoreCreateBinaryStatic(&mutexBuffer);
         xSemaphoreGive(mutex);
@@ -26,17 +34,13 @@ PubMqtt::~PubMqtt() {
     #endif
 }
 
-void PubMqtt::setup(IApp *app, SettingMqtt *cfg_mqtt, const char *devName, const char *version, HmSystem *sys, uint32_t *utcTs, uint32_t *uptime) {
-    mApp             = app;
-    mCfgMqtt         = cfg_mqtt;
+void PubMqtt::setup(SettingMqtt* cfg, const char* devName, const char* version) {
+    mCfgMqtt         = cfg;
     mDevName         = devName;
     mVersion         = version;
-    mSys             = sys;
-    mUtcTimestamp    = utcTs;
-    mUptime          = uptime;
     mIntervalTimeout = 1;
 
-    SendIvData.setup(app, sys, cfg_mqtt, utcTs, &mSendList);
+    SendIvData.setup(cfg, &mSendList);
     SendIvData.setPublishFunc([this](const char *subTopic, const char *payload, bool retained, uint8_t qos) {
         publish(subTopic, payload, retained, true, qos);
     });
@@ -203,7 +207,7 @@ void PubMqtt::subscribe(const char *subTopic, uint8_t qos) {
     mClient.subscribe(topic, qos);
 }
 
-void PubMqtt::setSubscriptionCb(subscriptionCb cb) {
+void PubMqtt::setSubscriptionCb(SubscriptionCb cb) {
     mSubscriptionCb = cb;
 }
 

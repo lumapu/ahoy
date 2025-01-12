@@ -31,21 +31,23 @@
 #include "pubMqttIvData.h"
 #include "PubMqttMessage.h"
 
-typedef std::function<void(JsonObject)> subscriptionCb;
-
-typedef struct {
-    bool running;
-    uint8_t lastIvId;
-    uint8_t sub;
-    uint8_t foundIvCnt;
-} discovery_t;
-
 class PubMqtt {
+    public: /*types*/
+        using SubscriptionCb = std::function<void(JsonObject)>;
+
+    private: /*types*/
+        struct discovery_t {
+            bool running;
+            uint8_t lastIvId;
+            uint8_t sub;
+            uint8_t foundIvCnt;
+        } ;
+
     public:
-        PubMqtt();
+        PubMqtt(IApp* app, HmSystem* sys, uint32_t* utcTimestamp, uint32_t* uptime);
         ~PubMqtt();
 
-        void setup(IApp *app, SettingMqtt *cfg_mqtt, const char *devName, const char *version, HmSystem *sys, uint32_t *utcTs, uint32_t *uptime);
+        void setup(SettingMqtt* cfg, const char* devName, const char* version);
         void loop();
 
         void tickerSecond();
@@ -62,8 +64,15 @@ class PubMqtt {
         void publish(const char *subTopic, const char *payload, bool retained = false, bool addTopic = true, uint8_t qos = QOS_0);
         void subscribe(const char *subTopic, uint8_t qos = QOS_0);
 
-        void setSubscriptionCb(subscriptionCb cb);
+        void setSubscriptionCb(SubscriptionCb cb);
 
+        void sendDiscoveryConfig(void);
+
+        void setPowerLimitAck(Inverter *iv);
+
+        void onInveterStateChange(Inverter *iv, InverterStatus oldState, InverterStatus newState);
+
+    public:
         inline bool isConnected() {
             return mClient.connected();
         }
@@ -76,17 +85,9 @@ class PubMqtt {
             return mRxCnt;
         }
 
-        void sendDiscoveryConfig(void);
-
-        void setPowerLimitAck(Inverter *iv);
-
-        void onInveterStateChange(Inverter *iv, InverterStatus oldState, InverterStatus newState);
-
     private:
         void onConnect(bool sessionPreset);
-
         void onDisconnect(espMqttClientTypes::DisconnectReason reason);
-
         void onMessage(const espMqttClientTypes::MessageProperties& properties, const char* topic, const uint8_t* payload, size_t len, size_t index, size_t total);
         inline void handleMessage(const char* topic, const uint8_t* payload, size_t len, size_t index, size_t total);
 
@@ -97,20 +98,21 @@ class PubMqtt {
         const char *getFieldStateClass(uint8_t fieldId);
 
         bool processIvStatus();
-
         void sendAlarmData();
-
         void sendDataWasProducting(Inverter *iv, uint8_t curInfoCmd);
-
-        void sendIvData() ;
+        void sendIvData();
 
     private:
         enum {MQTT_STATUS_OFFLINE = 0, MQTT_STATUS_PARTIAL, MQTT_STATUS_ONLINE};
 
     private:
         espMqttClient mClient;
-        SettingMqtt *mCfgMqtt = nullptr;
-        IApp *mApp;
+        SettingMqtt* mCfgMqtt;
+        IApp* mApp;
+        HmSystem* mSys;
+        uint32_t* mUtcTimestamp;
+        uint32_t* mUptime;
+
         #if defined(ESP8266)
         WiFiEventHandler mHWifiCon, mHWifiDiscon;
         volatile bool mutex;
@@ -119,14 +121,12 @@ class PubMqtt {
         StaticSemaphore_t mutexBuffer;
         #endif
 
-        HmSystem *mSys = nullptr;
         PubMqttIvData SendIvData;
 
-        uint32_t *mUtcTimestamp = nullptr, *mUptime = nullptr;
         uint32_t mRxCnt = 0, mTxCnt = 0;
         std::queue<sendListCmdIv> mSendList;
         std::queue<Inverter*> sendAlarm;
-        subscriptionCb mSubscriptionCb = nullptr;
+        SubscriptionCb mSubscriptionCb = nullptr;
         bool mLastAnyAvail = false;
         uint16_t mIntervalTimeout = 0;
 
