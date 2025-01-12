@@ -19,12 +19,11 @@ struct sendListCmdIv {
     sendListCmdIv(uint8_t a, Inverter *i) : cmd(a), iv(i) {}
 };
 
-template<class HMSYSTEM>
 class PubMqttIvData {
     public:
         PubMqttIvData() : mTotal{}, mSubTopic{}, mVal{} {}
 
-        void setup(IApp *app, HMSYSTEM *sys, SettingMqtt *cfg_mqtt, uint32_t *utcTs, std::queue<sendListCmdIv> *sendList) {
+        void setup(IApp *app, HmSystem *sys, SettingMqtt *cfg_mqtt, uint32_t *utcTs, std::queue<sendListCmdIv> *sendList) {
             mApp           = app;
             mSys           = sys;
             mCfg           = cfg_mqtt;
@@ -329,7 +328,7 @@ class PubMqttIvData {
         IApp *mApp = nullptr;
         SettingMqtt *mCfg = nullptr;
 
-        HMSYSTEM *mSys = nullptr;
+        HmSystem *mSys = nullptr;
         uint32_t *mUtcTimestamp = nullptr;
         pubMqttPublisherType mPublish;
         State mState = IDLE;

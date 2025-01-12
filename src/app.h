@@ -18,7 +18,7 @@
 #include "appInterface.h"
 #include "hm/HmSystem.hpp"
 #if defined(ENABLE_MQTT)
-#include "publisher/pubMqtt.h"
+#include "publisher/PubMqtt.h"
 #endif /*ENABLE_MQTT*/
 #include "publisher/pubSerial.h"
 #include "utils/crc.h"
@@ -63,9 +63,6 @@
 
 typedef Web<HmSystem> WebType;
 typedef RestApi<HmSystem> RestApiType;
-#if defined(ENABLE_MQTT)
-typedef PubMqtt<HmSystem> PubMqttType;
-#endif /*ENABLE_MQTT*/
 typedef PubSerial<HmSystem> PubSerialType;
 #if defined(ENABLE_HISTORY)
 typedef HistoryData<HmSystem> HistoryType;
@@ -241,7 +238,7 @@ class app : public IApp, public ah::Scheduler {
 
         void setMqttDiscoveryFlag() override {
             #if defined(ENABLE_MQTT)
-            once(std::bind(&PubMqttType::sendDiscoveryConfig, &mMqtt), 1, "disCf");
+            once(std::bind(&PubMqtt::sendDiscoveryConfig, &mMqtt), 1, "disCf");
             #endif
         }
 
@@ -490,7 +487,7 @@ class app : public IApp, public ah::Scheduler {
         bool mNetworkConnected = false;
 
         #if defined(ENABLE_MQTT)
-        PubMqttType mMqtt;
+        PubMqtt mMqtt;
         #endif
         bool mMqttEnabled = false;
 
