@@ -78,9 +78,15 @@ void PubMqtt::setup(SettingMqtt* config, const char* devName, const char* versio
     this->client.setClientId(this->clientId.data());
     this->client.setServer(this->config->broker, this->config->port);
     this->client.setWill(this->lwtTopic.data(), QOS_0, true, mqttStr[MQTT_STR_LWT_NOT_CONN]);
-    this->client.onConnect(std::bind(&PubMqtt::onConnect, this, std::placeholders::_1));
-    this->client.onDisconnect(std::bind(&PubMqtt::onDisconnect, this, std::placeholders::_1));
-    this->client.onMessage(std::bind(&PubMqtt::onMessage, this, std::placeholders::_1, std::placeholders::_2, std::placeholders::_3, std::placeholders::_4, std::placeholders::_5, std::placeholders::_6));
+    this->client.onConnect([this](bool sessionPreset) { onConnect(sessionPreset); });
+    this->client.onDisconnect([this](espMqttClientTypes::DisconnectReason reason) { onDisconnect(reson); });
+    this->client.onMessage([this](const espMqttClientTypes::MessageProperties& properties, const char* topic, const uint8_t* payload, size_t len, size_t index, size_t total) {
+        if(len == 0)
+            return;
+        xSemaphoreTake(mutex, portMAX_DELAY);
+        this->receiveQueue.push(PubMqttMessage(topic, payload, len, index, total));
+        xSemaphoreGive(mutex);
+    });
 }
 
 void PubMqtt::loop() {
@@ -294,16 +300,6 @@ void PubMqtt::onDisconnect(espMqttClientTypes::DisconnectReason reason) {
         default:
             DBGPRINTLN(F("unknown"));
     }
-}
-
-void PubMqtt::onMessage(const espMqttClientTypes::MessageProperties& properties, const char* topic, const uint8_t* payload, size_t len, size_t index, size_t total) {
-    if(len == 0)
-        return;
-
-    xSemaphoreTake(mutex, portMAX_DELAY);
-    this->receiveQueue.push(PubMqttMessage(topic, payload, len, index, total));
-    xSemaphoreGive(mutex);
-
 }
 
 inline void PubMqtt::handleMessage(const char* topic, const uint8_t* payload, size_t len, size_t index, size_t total) {
