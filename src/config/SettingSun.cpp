@@ -18,10 +18,13 @@ const char* SettingSun::getKey() {
 }
 
 void SettingSun::toJson(JsonObject obj, bool includePassword) {
+    int16_t morning = (0 != this->offsetSecMorning) ? this->offsetSecMorning / 60 : this->offsetSecMorning;
+    int16_t evening = (0 != this->offsetSecEvening) ? this->offsetSecEvening / 60 : this->offsetSecEvening;
+
     obj[F("lat")]  = this->lat;
     obj[F("lon")]  = this->lon;
-    obj[F("offs")] = this->offsetSecMorning;
-    obj[F("offsEve")] = this->offsetSecEvening;
+    obj[F("offs")] = morning;
+    obj[F("offsEve")] = evening;
 }
 
 void SettingSun::fromJson(JsonObject obj) {
@@ -29,4 +32,6 @@ void SettingSun::fromJson(JsonObject obj) {
     getVal<float>(obj, F("lon"), &this->lon);
     getVal<int16_t>(obj, F("offs"), &this->offsetSecMorning);
     getVal<int16_t>(obj, F("offsEve"), &this->offsetSecEvening);
+    this->offsetSecMorning *= 60;
+    this->offsetSecEvening *= 60;
 }

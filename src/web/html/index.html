@@ -24,6 +24,7 @@
             var up = 0
             var ivList = []
             var total = []
+            var notes = []
 
             window.onload = () => {
                 getAjax("/api/info", (o) => {
@@ -39,14 +40,17 @@
                             total.push(0)
                         }
                     }
+                    if(lines.length == 0)
+                        lines.push(noteRow(iconInfo, "{#NO_INVERTERS_CONFIGURED}"))
                     lines.push(ml("div", {class: "row my-2", id: "total"}))
 
-                    let notes = [
-                        note(iconInfo, "info", uptime())
-                    ]
                     for(note of o.notification) {
-                        notes.push(note(iconInfo, "info", note.type))
+                        if("alarm" == note.type) {
+                            notes.push(noteRow(iconWarn, "Alarm {#ON_INVERTER} " + note.iv_name + ": \"" + note.info + "\", {#THERE_ARE} " + (note.cnt-1) + " {#ALARMS}"))
+                        } else
+                            notes.push(noteRow(iconInfo, note.type))
                     }
+                    notes.push(noteRow(iconInfo, uptime(), {id: "up"}))
 
                     document.getElementById("content").replaceChildren(
                         ml("div", {class: "col-12"}, [
@@ -54,8 +58,8 @@
                             ...lines
                         ]),
                         ml("div", {class: "col-12"}, [
-                            ml("div", {class: "row mt-2"}, ml("div", {class: "col"}, ml("h2", {}, "System notifications"))),
-                            ...notes
+                            ml("div", {class: "row mt-4"}, ml("div", {class: "col"}, ml("h2", {}, "System notifications"))),
+                            ml("div", {id: "notes"}, ...notes)
                         ])
                     )
                     initWebSocket()
@@ -83,25 +87,6 @@
                 return html
             }
 
-            function note(icon, cl, msg) {
-                return ml("div", {class: "row my-2"}, [
-                    ml("div", {class: "flex"}, [
-                        mlNs("svg", {viewBox: "0 0 16 16", width: 20, height: 20, class: "mr-2 icon-" + cl}, getSvgPathes(icon)),
-                        ml("span", {id: "up"}, msg)
-                    ]),
-                    ml("div", {})
-                ])
-            }
-
-            function ivRow(icon, cl, msg) {
-                return ml("div", {class: "flex"}, [
-                        mlNs("svg", {viewBox: "0 0 16 16", width: 20, height: 20, class: "mr-2 icon-" + cl}, getSvgPathes(icon)),
-                        ml("span", {}, msg)
-                    ],
-                    ml("div", {})
-                )
-            }
-
             function parseIv(o) {
                 let icon = iconInfo
                 let cl = "info"
@@ -116,7 +101,7 @@
                     icon = iconWarn
                     cl = "warn"
                 }
-                document.getElementById("iv"+o.id).replaceChildren(ivRow(icon, cl, ivList[o.id].name + ": " + String(o.ch[0][2]) + "W"))
+                document.getElementById("iv"+o.id).replaceChildren(ivRow(icon, ivList[o.id].name + ": " + String(o.ch[0][2]) + "W"))
 
                 total[o.id] = o.ch[0][2]
 
@@ -125,8 +110,54 @@
                     for(t of total) {
                         sum += t
                     }
-                    document.getElementById("total").replaceChildren(ivRow(iconInfo, "info", "Total: " + sum +"W"))
+                    document.getElementById("total").replaceChildren(ivRow(iconInfo, "Total: " + (Math.round(sum*10)/10) +"W"))
                 }
+            }
+
+            function parseRelease(o) {
+                let release = o.name.substring(6);
+                if(getVerInt("{#VERSION}") < getVerInt(release))
+                    notes.push(noteRow(iconInfo, "{#UPDATE_AVAIL}: " + release))
+                else if(getVerInt("{#VERSION}") > getVerInt(release))
+                    notes.push(noteRow(iconInfo, "{#USING_DEV_VERSION} {#VERSION}. {#DEV_ISSUE_RELEASE_VERSION}: " + release))
+                else
+                    notes.push(noteRow(iconInfo, "{#RELEASE_INSTALLED}: " + release))
+                document.getElementById("notes").replaceChildren(...notes)
+            }
+
+            function getVerInt(ver) {
+                var a = ver.split('.')
+                return (a[0] << 24) | (a[1] << 16) | a[2]
+            }
+
+            function iconColor(icon) {
+                if(iconSuccess == icon)
+                    return "success"
+                else if(iconSuccessFull == icon)
+                    return "success"
+                else if(iconWarn == icon)
+                    return "warn"
+                else
+                    return "info"
+            }
+
+            function noteRow(icon, msg, obj={}) {
+                return ml("div", {class: "row my-2"}, [
+                    ml("div", {class: "flex"}, [
+                        mlNs("svg", {viewBox: "0 0 16 16", width: 20, height: 20, class: "mr-2 icon-" + iconColor(icon)}, getSvgPathes(icon)),
+                        ml("span", obj, msg)
+                    ]),
+                    ml("div", {})
+                ])
+            }
+
+            function ivRow(icon, msg) {
+                return ml("div", {class: "flex"}, [
+                        mlNs("svg", {viewBox: "0 0 16 16", width: 20, height: 20, class: "mr-2 icon-" + iconColor(icon)}, getSvgPathes(icon)),
+                        ml("span", {}, msg)
+                    ],
+                    ml("div", {})
+                )
             }
 
             function initWebSocket() {
@@ -134,6 +165,7 @@
 
                 websocket.onopen = function(e) {
                     websocket.send(JSON.stringify({"type": "live"}))
+                    getAjax("https://api.github.com/repos/lumapu/ahoy/releases/latest", parseRelease);
                 }
                 websocket.onmessage = function(e) {
                     parseIv(JSON.parse(e.data))

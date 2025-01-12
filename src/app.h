@@ -34,14 +34,15 @@
 #include "web/web.h"
 #include "hm/Communication.h"
 #if defined(ETHERNET)
-    #include "network/AhoyEthernet.h"
+    #include "network/EthernetEsp32.h"
 #else /* defined(ETHERNET) */
     #if defined(ESP32)
-        #include "network/AhoyWifiEsp32.h"
+        #include "network/WifiEsp32.h"
     #else
         #include "network/AhoyWifiEsp8266.h"
     #endif
 #endif /* defined(ETHERNET) */
+#include "network/NtpUpdate.h"
 #include "utils/improv.h"
 
 #if defined(ENABLE_SIMULATOR)
@@ -171,7 +172,7 @@ class app : public IApp, public ah::Scheduler {
         }
 
         bool getAvailNetworks(JsonObject obj) override {
-            return mNetwork->getAvailNetworks(obj, this);
+            return mNetwork->getAvailNetworks(obj);
         }
 
         bool isNetworkConnected(std::function<void(String ip)> cb) {
@@ -182,7 +183,10 @@ class app : public IApp, public ah::Scheduler {
         void setWifiCredentials(JsonObject obj) {
             mConfig->wifi.fromJson(obj);
             mSettings.saveSettings();
-            mNetwork->begin(); // TODO: asynchronous
+            this->mNetwork->updateWifiCredentials(this->mConfig->wifi.stationSsid, this->mConfig->wifi.stationPwd);
+            once([this]() {
+                mNetwork->begin();
+            }, 1, "net");
         }
 
         bool getWasInCh12to14(void) const override {
@@ -353,7 +357,7 @@ class app : public IApp, public ah::Scheduler {
             DPRINT(DBG_DEBUG, F("setTimestamp: "));
             DBGPRINTLN(String(newTime));
             if(0 == newTime)
-                mNetwork->updateNtpTime();
+                this->ntp->updateTime(this->mNetwork->isWiredConnection());
             else {
                 Scheduler::setTimestamp(newTime);
                 onNtpUpdate(false);
@@ -483,7 +487,8 @@ class app : public IApp, public ah::Scheduler {
 
         bool mShowRebootRequest = false;
 
-        AhoyNetwork *mNetwork = nullptr;
+        Network *mNetwork = nullptr;
+        NtpUpdate *ntp;
         WebType mWeb;
         RestApiType mApi;
         Protection *mProtection = nullptr;
