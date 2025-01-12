@@ -20,35 +20,46 @@ struct sendListCmdIv {
 };
 
 class PubMqttIvData {
+    public: /*types*/
+        enum class State : uint8_t {
+            Idle,
+            Start,
+            FindNextIv,
+            SendData,
+            SendTotals,
+            N
+        };
+
     public:
-        PubMqttIvData(IApp *app, HmSystem *sys, uint32_t *utcTimestamp)
+        PubMqttIvData(IApp *app, HmSystem *sys, uint32_t *utcTimestamp, std::queue<sendListCmdIv> *sendList)
             : mApp {app}
             , mSys {sys}
             , mCfg {nullptr}
             , mUtcTimestamp {utcTimestamp}
+            , mSendList {sendList}
 
+            , mState {State::Idle}
             , mTotal{}
             , mSubTopic{}
             , mVal{}
         {}
 
-        void setup(SettingMqtt *cfg, std::queue<sendListCmdIv> *sendList) {
+        void setup(SettingMqtt *cfg) {
             mCfg = cfg;
-            mSendList      = sendList;
-            mState         = IDLE;
+            mState = State::Idle;
             mYldTotalStore = 0;
 
             mRTRDataHasBeenSent = false;
 
-            mTable[IDLE]        = &PubMqttIvData::stateIdle;
-            mTable[START]       = &PubMqttIvData::stateStart;
-            mTable[FIND_NXT_IV] = &PubMqttIvData::stateFindNxtIv;
-            mTable[SEND_DATA]   = &PubMqttIvData::stateSend;
-            mTable[SEND_TOTALS] = &PubMqttIvData::stateSendTotals;
+            mTable[(uint8_t)State::Idle]       = &PubMqttIvData::stateIdle;
+            mTable[(uint8_t)State::Start]      = &PubMqttIvData::stateStart;
+            mTable[(uint8_t)State::FindNextIv] = &PubMqttIvData::stateFindNxtIv;
+            mTable[(uint8_t)State::SendData]   = &PubMqttIvData::stateSend;
+            mTable[(uint8_t)State::SendTotals] = &PubMqttIvData::stateSendTotals;
         }
 
         void loop() {
-            (this->*mTable[mState])();
+            (this->*mTable[(uint8_t)mState])();
             yield();
         }
 
@@ -57,11 +68,11 @@ class PubMqttIvData {
         }
 
         bool start() {
-            if(IDLE != mState)
+            if(State::Idle != mState)
                 return false;
 
             mRTRDataHasBeenSent = false;
-            mState = START;
+            mState = State::Start;
             return true;
         }
 
@@ -70,7 +81,6 @@ class PubMqttIvData {
         }
 
     private:
-        enum State {IDLE, START, FIND_NXT_IV, SEND_DATA, SEND_TOTALS, NUM_STATES};
         typedef void (PubMqttIvData::*StateFunction)();
 
         void stateIdle() {
@@ -90,11 +100,11 @@ class PubMqttIvData {
                 if((RealTimeRunData_Debug != mCmd) || !mRTRDataHasBeenSent) { // send RealTimeRunData only once
                     mSendTotals = (RealTimeRunData_Debug == mCmd);
                     memset(mTotal, 0, sizeof(float) * 5);
-                    mState = FIND_NXT_IV;
+                    mState = State::FindNextIv;
                 } else
                     mSendList->pop();
             } else
-                mState = IDLE;
+                mState = State::Idle;
         }
 
         void stateFindNxtIv() {
@@ -129,17 +139,17 @@ class PubMqttIvData {
                 }
 
                 mIv->isProducing(); // recalculate status
-                mState = SEND_DATA;
+                mState = State::SendData;
             } else if(mSendTotals && mTotalFound && mAtLeastOneWasntSent) {
                 if(mYldTotalStore > mTotal[2])
                     mSendTotalYd = false; // don't send yield total if last value was greater
                 else
                     mYldTotalStore = mTotal[2];
 
-                mState = SEND_TOTALS;
+                mState = State::SendTotals;
             } else {
                 mSendList->pop();
-                mState = START;
+                mState = State::Start;
             }
         }
 
@@ -249,7 +259,7 @@ class PubMqttIvData {
                     sendRadioStat(rec->length);
                     rec->mqttSentStatus = MqttSentStatus::DATA_SENT;
                 }
-                mState = FIND_NXT_IV;
+                mState = State::FindNextIv;
             }
         }
 
@@ -326,7 +336,7 @@ class PubMqttIvData {
                 }
                 mSendList->pop();
                 mSendTotals = false;
-                mState = IDLE;
+                mState = State::Idle;
             }
         }
 
@@ -335,10 +345,12 @@ class PubMqttIvData {
         HmSystem *mSys;
         SettingMqtt *mCfg;
         uint32_t *mUtcTimestamp;
+        std::queue<sendListCmdIv>* mSendList;
+
+        State mState;
 
         pubMqttPublisherType mPublish;
-        State mState = IDLE;
-        StateFunction mTable[NUM_STATES];
+        StateFunction mTable[(uint8_t)State::N];
 
         uint8_t mCmd = 0;
         uint8_t mLastIvId = 0;
@@ -353,7 +365,6 @@ class PubMqttIvData {
         std::array<char, (32 + MAX_NAME_LENGTH + 1)> mSubTopic;
         std::array<char, 300> mVal;
 
-        std::queue<sendListCmdIv> *mSendList = nullptr;
 };
 
 #endif /*__PUB_MQTT_IV_DATA_H__*/

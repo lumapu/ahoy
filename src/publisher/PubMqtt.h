@@ -36,12 +36,19 @@ class PubMqtt {
         using SubscriptionCb = std::function<void(JsonObject)>;
 
     private: /*types*/
-        struct discovery_t {
+        struct MqttDiscovery {
             bool running;
             uint8_t lastIvId;
             uint8_t sub;
             uint8_t foundIvCnt;
-        } ;
+
+            MqttDiscovery()
+                : running {false}
+                , lastIvId {0}
+                , sub {0}
+                , foundIvCnt {0}
+            {}
+        };
 
     public:
         PubMqtt(IApp* app, HmSystem* sys, uint32_t* utcTimestamp, uint32_t* uptime);
@@ -113,6 +120,22 @@ class PubMqtt {
         uint32_t* mUtcTimestamp;
         uint32_t* mUptime;
 
+        const char* mDevName;
+        const char* mVersion;
+        PubMqttIvData SendIvData;
+        uint32_t mRxCnt;
+        uint32_t mTxCnt;
+        SubscriptionCb mSubscriptionCb;
+        MqttDiscovery mDiscovery;
+        bool mLastAnyAvail;
+        uint16_t mIntervalTimeout;
+
+        std::array<char, 100> mVal;
+        std::array<char, (SettingMqtt::MqttMaxTopicLength + 32 + MAX_NAME_LENGTH + 1)> mTopic;
+        std::array<char, (32 + MAX_NAME_LENGTH + 1)> mSubTopic;
+        std::array<char, 24> mClientId; // number of chars is limited to 23 up to v3.1 of MQTT
+        std::array<char, (SettingMqtt::MqttMaxTopicLength + 5)> mLwtTopic;
+
         #if defined(ESP8266)
         WiFiEventHandler mHWifiCon, mHWifiDiscon;
         volatile bool mutex;
@@ -121,26 +144,9 @@ class PubMqtt {
         StaticSemaphore_t mutexBuffer;
         #endif
 
-        PubMqttIvData SendIvData;
-
-        uint32_t mRxCnt = 0, mTxCnt = 0;
         std::queue<sendListCmdIv> mSendList;
         std::queue<Inverter*> sendAlarm;
-        SubscriptionCb mSubscriptionCb = nullptr;
-        bool mLastAnyAvail = false;
-        uint16_t mIntervalTimeout = 0;
-
         std::queue<PubMqttMessage> mReceiveQueue;
-
-        // last will topic and payload must be available through lifetime of 'espMqttClient'
-        std::array<char, (SettingMqtt::MqttMaxTopicLength + 5)> mLwtTopic;
-        const char *mDevName = nullptr, *mVersion = nullptr;
-        std::array<char, 24> mClientId; // number of chars is limited to 23 up to v3.1 of MQTT
-        // global buffer for mqtt topic. Used when publishing mqtt messages.
-        std::array<char, (SettingMqtt::MqttMaxTopicLength + 32 + MAX_NAME_LENGTH + 1)> mTopic;
-        std::array<char, (32 + MAX_NAME_LENGTH + 1)> mSubTopic;
-        std::array<char, 100> mVal;
-        discovery_t mDiscovery = {true, 0, 0, 0};
 };
 
 #endif /*ENABLE_MQTT*/

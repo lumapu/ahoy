@@ -12,7 +12,16 @@ PubMqtt::PubMqtt(IApp* app, HmSystem* sys, uint32_t* utcTimestamp, uint32_t* upt
     , mSys {sys}
     , mUtcTimestamp {utcTimestamp}
     , mUptime {uptime}
-    , SendIvData {app, sys, utcTimestamp}
+
+    , mDevName {nullptr}
+    , mVersion {nullptr}
+    , SendIvData {app, sys, utcTimestamp, &this->mSendList}
+    , mRxCnt {0}
+    , mTxCnt {0}
+    , mSubscriptionCb {nullptr}
+    , mDiscovery {}
+    , mLastAnyAvail {false}
+    , mIntervalTimeout {1}
 {
     #if defined(ESP32)
         mutex = xSemaphoreCreateBinaryStatic(&mutexBuffer);
@@ -35,16 +44,14 @@ PubMqtt::~PubMqtt() {
 }
 
 void PubMqtt::setup(SettingMqtt* cfg, const char* devName, const char* version) {
-    mCfgMqtt         = cfg;
-    mDevName         = devName;
-    mVersion         = version;
-    mIntervalTimeout = 1;
+    mCfgMqtt = cfg;
+    mDevName = devName;
+    mVersion = version;
 
-    SendIvData.setup(cfg, &mSendList);
+    SendIvData.setup(cfg);
     SendIvData.setPublishFunc([this](const char *subTopic, const char *payload, bool retained, uint8_t qos) {
         publish(subTopic, payload, retained, true, qos);
     });
-    mDiscovery.running = false;
 
     snprintf(mLwtTopic.data(), mLwtTopic.size(), "%s/mqtt", mCfgMqtt->topic);
 
