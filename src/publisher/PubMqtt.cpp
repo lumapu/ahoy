@@ -6,22 +6,31 @@
 #include "PubMqtt.h"
 
 PubMqtt::PubMqtt(IApp* app, HmSystem* sys, uint32_t* utcTimestamp, uint32_t* uptime)
-    : mClient {}
-    , mCfgMqtt {nullptr}
-    , mApp {app}
-    , mSys {sys}
-    , mUtcTimestamp {utcTimestamp}
-    , mUptime {uptime}
+    : client {}
+    , config {nullptr}
+    , app {app}
+    , sys {sys}
+    , utcTimestamp {utcTimestamp}
+    , uptime {uptime}
 
-    , mDevName {nullptr}
-    , mVersion {nullptr}
-    , SendIvData {app, sys, utcTimestamp, &this->mSendList}
-    , mRxCnt {0}
-    , mTxCnt {0}
-    , mSubscriptionCb {nullptr}
-    , mDiscovery {}
-    , mLastAnyAvail {false}
-    , mIntervalTimeout {1}
+    , devName {nullptr}
+    , version {nullptr}
+    , sendIvData {app, sys, utcTimestamp, &this->sendList}
+    , rxCnt {0}
+    , txCnt {0}
+    , subscriptionCb {nullptr}
+    , discovery {}
+    , lastAnyAvail {false}
+    , intervalTimeout {1}
+    , val {}
+    , topic {}
+    , subTopic {}
+    , clientId {}
+    , lwtTopic {}
+
+    , sendList {}
+    , sendAlarm {}
+    , receiveQueue {}
 {
     #if defined(ESP32)
         mutex = xSemaphoreCreateBinaryStatic(&mutexBuffer);
@@ -29,12 +38,6 @@ PubMqtt::PubMqtt(IApp* app, HmSystem* sys, uint32_t* utcTimestamp, uint32_t* upt
     #else
         mutex = false;
     #endif
-
-    mVal.fill(0);
-    mTopic.fill(0);
-    mSubTopic.fill(0);
-    mClientId.fill(0);
-    mLwtTopic.fill(0);
 }
 
 PubMqtt::~PubMqtt() {
@@ -43,47 +46,47 @@ PubMqtt::~PubMqtt() {
     #endif
 }
 
-void PubMqtt::setup(SettingMqtt* cfg, const char* devName, const char* version) {
-    mCfgMqtt = cfg;
-    mDevName = devName;
-    mVersion = version;
+void PubMqtt::setup(SettingMqtt* config, const char* devName, const char* version) {
+    this->config = config;
+    this->devName = devName;
+    this->version = version;
 
-    SendIvData.setup(cfg);
-    SendIvData.setPublishFunc([this](const char *subTopic, const char *payload, bool retained, uint8_t qos) {
+    this->sendIvData.setup(config);
+    this->sendIvData.setPublishFunc([this](const char *subTopic, const char *payload, bool retained, uint8_t qos) {
         publish(subTopic, payload, retained, true, qos);
     });
 
-    snprintf(mLwtTopic.data(), mLwtTopic.size(), "%s/mqtt", mCfgMqtt->topic);
+    snprintf(this->lwtTopic.data(), this->lwtTopic.size(), "%s/mqtt", this->config->topic);
 
-    if((strlen(mCfgMqtt->user) > 0) && (strlen(mCfgMqtt->pwd) > 0))
-        mClient.setCredentials(mCfgMqtt->user, mCfgMqtt->pwd);
+    if((strlen(this->config->user) > 0) && (strlen(this->config->pwd) > 0))
+        this->client.setCredentials(this->config->user, this->config->pwd);
 
-    if(strlen(mCfgMqtt->clientId) > 0)
-        snprintf(mClientId.data(), mClientId.size(), "%s", mCfgMqtt->clientId);
+    if(strlen(this->config->clientId) > 0)
+        snprintf(this->clientId.data(), this->clientId.size(), "%s", this->config->clientId);
     else {
-        snprintf(mClientId.data(), mClientId.size(), "%s-", mDevName);
-        uint8_t pos = strlen(mClientId.data());
-        mClientId[pos++] = WiFi.macAddress().substring( 9, 10).c_str()[0];
-        mClientId[pos++] = WiFi.macAddress().substring(10, 11).c_str()[0];
-        mClientId[pos++] = WiFi.macAddress().substring(12, 13).c_str()[0];
-        mClientId[pos++] = WiFi.macAddress().substring(13, 14).c_str()[0];
-        mClientId[pos++] = WiFi.macAddress().substring(15, 16).c_str()[0];
-        mClientId[pos++] = WiFi.macAddress().substring(16, 17).c_str()[0];
-        mClientId[pos++] = '\0';
+        snprintf(this->clientId.data(), this->clientId.size(), "%s-", this->devName);
+        uint8_t pos = strlen(this->clientId.data());
+        this->clientId[pos++] = WiFi.macAddress().substring( 9, 10).c_str()[0];
+        this->clientId[pos++] = WiFi.macAddress().substring(10, 11).c_str()[0];
+        this->clientId[pos++] = WiFi.macAddress().substring(12, 13).c_str()[0];
+        this->clientId[pos++] = WiFi.macAddress().substring(13, 14).c_str()[0];
+        this->clientId[pos++] = WiFi.macAddress().substring(15, 16).c_str()[0];
+        this->clientId[pos++] = WiFi.macAddress().substring(16, 17).c_str()[0];
+        this->clientId[pos++] = '\0';
     }
 
-    mClient.setClientId(mClientId.data());
-    mClient.setServer(mCfgMqtt->broker, mCfgMqtt->port);
-    mClient.setWill(mLwtTopic.data(), QOS_0, true, mqttStr[MQTT_STR_LWT_NOT_CONN]);
-    mClient.onConnect(std::bind(&PubMqtt::onConnect, this, std::placeholders::_1));
-    mClient.onDisconnect(std::bind(&PubMqtt::onDisconnect, this, std::placeholders::_1));
-    mClient.onMessage(std::bind(&PubMqtt::onMessage, this, std::placeholders::_1, std::placeholders::_2, std::placeholders::_3, std::placeholders::_4, std::placeholders::_5, std::placeholders::_6));
+    this->client.setClientId(this->clientId.data());
+    this->client.setServer(this->config->broker, this->config->port);
+    this->client.setWill(this->lwtTopic.data(), QOS_0, true, mqttStr[MQTT_STR_LWT_NOT_CONN]);
+    this->client.onConnect(std::bind(&PubMqtt::onConnect, this, std::placeholders::_1));
+    this->client.onDisconnect(std::bind(&PubMqtt::onDisconnect, this, std::placeholders::_1));
+    this->client.onMessage(std::bind(&PubMqtt::onMessage, this, std::placeholders::_1, std::placeholders::_2, std::placeholders::_3, std::placeholders::_4, std::placeholders::_5, std::placeholders::_6));
 }
 
 void PubMqtt::loop() {
     std::queue<PubMqttMessage> queue;
     xSemaphoreTake(mutex, portMAX_DELAY);
-    queue.swap(mReceiveQueue);
+    queue.swap(this->receiveQueue);
     xSemaphoreGive(mutex);
 
     while (!queue.empty()) {
@@ -92,33 +95,33 @@ void PubMqtt::loop() {
         queue.pop();
     }
 
-    SendIvData.loop();
+    this->sendIvData.loop();
 
     #if defined(ESP8266)
-    mClient.loop();
+    this->client.loop();
     yield();
     #endif
 
-    if(mDiscovery.running)
+    if(this->discovery.running)
         discoveryConfigLoop();
 }
 
 void PubMqtt::tickerSecond() {
-    if (mIntervalTimeout > 0)
-        mIntervalTimeout--;
+    if (this->intervalTimeout > 0)
+        this->intervalTimeout--;
 
-    if(mClient.disconnected()) {
-        mClient.connect();
+    if(this->client.disconnected()) {
+        this->client.connect();
         return; // next try in a second
     }
 
-    if(0 == mCfgMqtt->interval) // no fixed interval, publish once new data were received (from inverter)
-        sendIvData();
+    if(0 == this->config->interval) // no fixed interval, publish once new data were received (from inverter)
+        sendInverterData();
     else { // send mqtt data in a fixed interval
-        if(mIntervalTimeout == 0) {
-            mIntervalTimeout = mCfgMqtt->interval;
-            mSendList.push(sendListCmdIv(RealTimeRunData_Debug, NULL));
-            sendIvData();
+        if(this->intervalTimeout == 0) {
+            this->intervalTimeout = this->config->interval;
+            this->sendList.push(sendListCmdIv(RealTimeRunData_Debug, NULL));
+            sendInverterData();
         }
     }
 
@@ -126,20 +129,20 @@ void PubMqtt::tickerSecond() {
 }
 
 void PubMqtt::tickerMinute() {
-    snprintf(mVal.data(), mVal.size(), "%u", (*mUptime));
-    publish(subtopics[MQTT_UPTIME], mVal.data());
+    snprintf(this->val.data(), this->val.size(), "%u", (*this->uptime));
+    publish(subtopics[MQTT_UPTIME], this->val.data());
     publish(subtopics[MQTT_RSSI], String(WiFi.RSSI()).c_str());
     publish(subtopics[MQTT_FREE_HEAP], String(ESP.getFreeHeap()).c_str());
     #if defined(ESP32)
-    snprintf(mVal.data(), mVal.size(), "%.2f", ah::readTemperature());
-    publish(subtopics[MQTT_TEMP_SENS_C], mVal.data());
+    snprintf(this->val.data(), this->val.size(), "%.2f", ah::readTemperature());
+    publish(subtopics[MQTT_TEMP_SENS_C], this->val.data());
     #else
     publish(subtopics[MQTT_HEAP_FRAG], String(ESP.getHeapFragmentation()).c_str());
     #endif
 }
 
 bool PubMqtt::tickerSun(uint32_t sunrise, uint32_t sunset, int16_t offsM, int16_t offsE, bool isSunrise) {
-    if (!mClient.connected())
+    if (!this->client.connected())
         return false;
 
     publish(subtopics[MQTT_SUNRISE], String(sunrise).c_str(), true);
@@ -147,43 +150,43 @@ bool PubMqtt::tickerSun(uint32_t sunrise, uint32_t sunset, int16_t offsM, int16_
     publish(subtopics[MQTT_COMM_START], String(sunrise + offsM).c_str(), true);
     publish(subtopics[MQTT_COMM_STOP], String(sunset + offsE).c_str(), true);
 
-    mSys->loopThroughInverters([this](Inverter* iv) {
-        snprintf(mSubTopic.data(), mSubTopic.size(), "%s/dis_night_comm", iv->name);
-        publish(mSubTopic.data(), ((iv->commEnabled) ? dict[STR_TRUE] : dict[STR_FALSE]), true);
+    this->sys->loopThroughInverters([this](Inverter* iv) {
+        snprintf(this->subTopic.data(), this->subTopic.size(), "%s/dis_night_comm", iv->name);
+        publish(this->subTopic.data(), ((iv->commEnabled) ? dict[STR_TRUE] : dict[STR_FALSE]), true);
     });
 
-    snprintf(mSubTopic.data(), mSubTopic.size(), "comm_disabled");
-    publish(mSubTopic.data(), (((*mUtcTimestamp > (sunset + offsE)) || (*mUtcTimestamp < (sunrise + offsM))) ? dict[STR_TRUE] : dict[STR_FALSE]), true);
+    snprintf(this->subTopic.data(), this->subTopic.size(), "comm_disabled");
+    publish(this->subTopic.data(), (((*this->utcTimestamp > (sunset + offsE)) || (*this->utcTimestamp < (sunrise + offsM))) ? dict[STR_TRUE] : dict[STR_FALSE]), true);
 
     return true;
 }
 
 void PubMqtt::notAvailChanged(bool allNotAvail) {
     if(!allNotAvail)
-        SendIvData.resetYieldDay();
+        this->sendIvData.resetYieldDay();
 }
 
 bool PubMqtt::tickerComm(bool disabled) {
-     if (!mClient.connected())
+     if (!this->client.connected())
         return false;
 
     publish(subtopics[MQTT_COMM_DISABLED], ((disabled) ? dict[STR_TRUE] : dict[STR_FALSE]), true);
-    publish(subtopics[MQTT_COMM_DIS_TS], String(*mUtcTimestamp).c_str(), true);
+    publish(subtopics[MQTT_COMM_DIS_TS], String(*this->utcTimestamp).c_str(), true);
 
     return true;
 }
 
 void PubMqtt::tickerMidnight() {
     // set Total YieldDay to zero
-    snprintf(mSubTopic.data(), mSubTopic.size(), "total/%s", fields[FLD_YD]);
-    snprintf(mVal.data(), mVal.size(), "0");
-    publish(mSubTopic.data(), mVal.data(), true);
+    snprintf(this->subTopic.data(), this->subTopic.size(), "total/%s", fields[FLD_YD]);
+    snprintf(this->val.data(), this->val.size(), "0");
+    publish(this->subTopic.data(), this->val.data(), true);
 }
 
 void PubMqtt::payloadEventListener(uint8_t cmd, Inverter *iv) {
-    if(mClient.connected()) { // prevent overflow if MQTT broker is not reachable but set
-        if((0 == mCfgMqtt->interval) || (RealTimeRunData_Debug != cmd)) // no interval or no live data
-            mSendList.push(sendListCmdIv(cmd, iv));
+    if(this->client.connected()) { // prevent overflow if MQTT broker is not reachable but set
+        if((0 == this->config->interval) || (RealTimeRunData_Debug != cmd)) // no interval or no live data
+            this->sendList.push(sendListCmdIv(cmd, iv));
     }
 }
 
@@ -192,45 +195,45 @@ void PubMqtt::alarmEvent(Inverter *iv) {
 }
 
 void PubMqtt::publish(const char *subTopic, const char *payload, bool retained, bool addTopic, uint8_t qos) {
-    if(!mClient.connected())
+    if(!this->client.connected())
         return;
 
     if(addTopic)
-        snprintf(mTopic.data(), mTopic.size(), "%s/%s", mCfgMqtt->topic, subTopic);
+        snprintf(this->topic.data(), this->topic.size(), "%s/%s", this->config->topic, subTopic);
     else
-        snprintf(mTopic.data(), mTopic.size(), "%s", subTopic);
+        snprintf(this->topic.data(), this->topic.size(), "%s", subTopic);
 
-    if(!mCfgMqtt->enableRetain)
+    if(!this->config->enableRetain)
         retained = false;
 
-    mClient.publish(mTopic.data(), qos, retained, payload);
+    this->client.publish(this->topic.data(), qos, retained, payload);
     yield();
-    mTxCnt++;
+    this->txCnt++;
 }
 
 void PubMqtt::subscribe(const char *subTopic, uint8_t qos) {
     char topic[SettingMqtt::MqttMaxTopicLength + 20];
-    snprintf(topic, (SettingMqtt::MqttMaxTopicLength + 20), "%s/%s", mCfgMqtt->topic, subTopic);
-    mClient.subscribe(topic, qos);
+    snprintf(topic, (SettingMqtt::MqttMaxTopicLength + 20), "%s/%s", this->config->topic, subTopic);
+    this->client.subscribe(topic, qos);
 }
 
 void PubMqtt::setSubscriptionCb(SubscriptionCb cb) {
-    mSubscriptionCb = cb;
+    this->subscriptionCb = cb;
 }
 
 void PubMqtt::sendDiscoveryConfig(void) {
     DPRINTLN(DBG_VERBOSE, F("sendMqttDiscoveryConfig"));
-    mDiscovery.running  = true;
-    mDiscovery.lastIvId = 0;
-    mDiscovery.sub = 0;
-    mDiscovery.foundIvCnt = 0;
+    this->discovery.running  = true;
+    this->discovery.lastIvId = 0;
+    this->discovery.sub = 0;
+    this->discovery.foundIvCnt = 0;
 }
 
 void PubMqtt::setPowerLimitAck(Inverter *iv) {
     if (NULL != iv) {
-        snprintf(mSubTopic.data(), mSubTopic.size(), "%s/%s", iv->name, subtopics[MQTT_ACK_PWR_LMT]);
-        snprintf(mVal.data(), mVal.size(), "%.1f", iv->powerLimit[0]/10.0);
-        publish(mSubTopic.data(), mVal.data(), true, true, QOS_2);
+        snprintf(this->subTopic.data(), this->subTopic.size(), "%s/%s", iv->name, subtopics[MQTT_ACK_PWR_LMT]);
+        snprintf(this->val.data(), this->val.size(), "%.1f", iv->powerLimit[0]/10.0);
+        publish(this->subTopic.data(), this->val.data(), true, true, QOS_2);
     }
 }
 
@@ -239,30 +242,30 @@ void PubMqtt::onInveterStateChange(Inverter *iv, InverterStatus oldState, Invert
     if (InverterStatus::WAS_PRODUCING == oldState)
         sendDataWasProducting(iv, RealTimeRunData_Debug);
 
-    snprintf(mSubTopic.data(), mSubTopic.size(), "%s/available", iv->name);
-    snprintf(mVal.data(), mVal.size(), "%d", (uint8_t)newState);
-    publish(mSubTopic.data(), mVal.data(), true);
+    snprintf(this->subTopic.data(), this->subTopic.size(), "%s/available", iv->name);
+    snprintf(this->val.data(), this->val.size(), "%d", (uint8_t)newState);
+    publish(this->subTopic.data(), this->val.data(), true);
 }
 
 void PubMqtt::onConnect(bool sessionPreset) {
     DPRINTLN(DBG_INFO, F("MQTT connected"));
 
-    publish(subtopics[MQTT_VERSION], mVersion, false);
-    publish(subtopics[MQTT_DEVICE], mDevName, false);
-    publish(subtopics[MQTT_IP_ADDR], mApp->getIp().c_str(), true);
+    publish(subtopics[MQTT_VERSION], this->version, false);
+    publish(subtopics[MQTT_DEVICE], this->devName, false);
+    publish(subtopics[MQTT_IP_ADDR], this->app->getIp().c_str(), true);
     tickerMinute();
-    publish(mLwtTopic.data(), mqttStr[MQTT_STR_LWT_CONN], true, false);
+    publish(this->lwtTopic.data(), mqttStr[MQTT_STR_LWT_CONN], true, false);
 
-    snprintf(mVal.data(), mVal.size(), "ctrl/restart_ahoy");
-    subscribe(mVal.data());
+    snprintf(this->val.data(), this->val.size(), "ctrl/restart_ahoy");
+    subscribe(this->val.data());
 
-    for(uint8_t i = 0; i < mSys->getNumInverters(); i++) {
-        snprintf(mVal.data(), mVal.size(), "ctrl/limit/%d", i);
-        subscribe(mVal.data(), QOS_2);
-        snprintf(mVal.data(), mVal.size(), "ctrl/restart/%d", i);
-        subscribe(mVal.data());
-        snprintf(mVal.data(), mVal.size(), "ctrl/power/%d", i);
-        subscribe(mVal.data());
+    for(uint8_t i = 0; i < this->sys->getNumInverters(); i++) {
+        snprintf(this->val.data(), this->val.size(), "ctrl/limit/%d", i);
+        subscribe(this->val.data(), QOS_2);
+        snprintf(this->val.data(), this->val.size(), "ctrl/restart/%d", i);
+        subscribe(this->val.data());
+        snprintf(this->val.data(), this->val.size(), "ctrl/power/%d", i);
+        subscribe(this->val.data());
     }
     subscribe(subscr[MQTT_SUBS_SET_TIME]);
 }
@@ -298,7 +301,7 @@ void PubMqtt::onMessage(const espMqttClientTypes::MessageProperties& properties,
         return;
 
     xSemaphoreTake(mutex, portMAX_DELAY);
-    mReceiveQueue.push(PubMqttMessage(topic, payload, len, index, total));
+    this->receiveQueue.push(PubMqttMessage(topic, payload, len, index, total));
     xSemaphoreGive(mutex);
 
 }
@@ -306,7 +309,7 @@ void PubMqtt::onMessage(const espMqttClientTypes::MessageProperties& properties,
 inline void PubMqtt::handleMessage(const char* topic, const uint8_t* payload, size_t len, size_t index, size_t total) {
     DPRINT(DBG_INFO, mqttStr[MQTT_STR_GOT_TOPIC]);
     DBGPRINTLN(String(topic));
-    if(NULL == mSubscriptionCb)
+    if(NULL == this->subscriptionCb)
         return;
 
     DynamicJsonDocument json(128);
@@ -327,7 +330,7 @@ inline void PubMqtt::handleMessage(const char* topic, const uint8_t* payload, si
         delete[] pyld;
     }
 
-    const char *p = topic + strlen(mCfgMqtt->topic);
+    const char *p = topic + strlen(this->config->topic);
     uint8_t pos = 0, elm = 0;
     char tmp[30];
 
@@ -360,9 +363,9 @@ inline void PubMqtt::handleMessage(const char* topic, const uint8_t* payload, si
     char out[128];
     serializeJson(root, out, 128);
     DPRINTLN(DBG_INFO, "json: " + String(out));
-    (mSubscriptionCb)(root);
+    (this->subscriptionCb)(root);
 
-    mRxCnt++;
+    this->rxCnt++;
 }
 
 void PubMqtt::discoveryConfigLoop(void) {
@@ -370,15 +373,15 @@ void PubMqtt::discoveryConfigLoop(void) {
 
     constexpr static uint8_t fldTotal[] = {FLD_PAC, FLD_YT, FLD_YD, FLD_PDC};
 
-    String node_id = String(mDevName) + "_TOTAL";
-    bool total = (mDiscovery.lastIvId == mSys->getNumInverters());
+    String node_id = String(this->devName) + "_TOTAL";
+    bool total = (this->discovery.lastIvId == this->sys->getNumInverters());
 
-    Inverter *iv = mSys->findInverterById(mDiscovery.lastIvId);
+    Inverter *iv = this->sys->findInverterById(this->discovery.lastIvId);
     record_t *rec = nullptr;
     if (nullptr != iv) {
         rec = iv->getRecordStruct(RealTimeRunData_Debug);
-        if(0 == mDiscovery.sub)
-            mDiscovery.foundIvCnt++;
+        if(0 == this->discovery.sub)
+            this->discovery.foundIvCnt++;
     }
 
     if ((nullptr != iv) || total) {
@@ -392,7 +395,7 @@ void PubMqtt::discoveryConfigLoop(void) {
             doc[F("mdl")] = node_id;
         }
 
-        doc[F("cu")] = F("http://") +  mApp->getIp();
+        doc[F("cu")] = F("http://") +  this->app->getIp();
         doc[F("mf")] = F("Hoymiles");
         JsonObject deviceObj = doc.as<JsonObject>(); // deviceObj is only pointer!?
 
@@ -407,45 +410,45 @@ void PubMqtt::discoveryConfigLoop(void) {
         const char *devCls, *stateCls;
 
         if (!total) {
-            if (rec->assign[mDiscovery.sub].ch == CH0)
-                snprintf(name.data(), name.size(), "%s", iv->getFieldName(mDiscovery.sub, rec));
+            if (rec->assign[this->discovery.sub].ch == CH0)
+                snprintf(name.data(), name.size(), "%s", iv->getFieldName(this->discovery.sub, rec));
             else
-                snprintf(name.data(), name.size(), "CH%d_%s", rec->assign[mDiscovery.sub].ch, iv->getFieldName(mDiscovery.sub, rec));
-            if (!mCfgMqtt->json)
-                snprintf(topic.data(), name.size(), "/ch%d/%s", rec->assign[mDiscovery.sub].ch, iv->getFieldName(mDiscovery.sub, rec));
+                snprintf(name.data(), name.size(), "CH%d_%s", rec->assign[this->discovery.sub].ch, iv->getFieldName(this->discovery.sub, rec));
+            if (!this->config->json)
+                snprintf(topic.data(), name.size(), "/ch%d/%s", rec->assign[this->discovery.sub].ch, iv->getFieldName(this->discovery.sub, rec));
             else
-                snprintf(topic.data(), name.size(), "/ch%d", rec->assign[mDiscovery.sub].ch);
-            snprintf(uniq_id.data(), uniq_id.size(), "ch%d_%s", rec->assign[mDiscovery.sub].ch, iv->getFieldName(mDiscovery.sub, rec));
+                snprintf(topic.data(), name.size(), "/ch%d", rec->assign[this->discovery.sub].ch);
+            snprintf(uniq_id.data(), uniq_id.size(), "ch%d_%s", rec->assign[this->discovery.sub].ch, iv->getFieldName(this->discovery.sub, rec));
 
-            devCls = getFieldDeviceClass(rec->assign[mDiscovery.sub].fieldId);
-            stateCls = getFieldStateClass(rec->assign[mDiscovery.sub].fieldId);
+            devCls = getFieldDeviceClass(rec->assign[this->discovery.sub].fieldId);
+            stateCls = getFieldStateClass(rec->assign[this->discovery.sub].fieldId);
         }
         else { // total values
-            snprintf(name.data(), name.size(), "Total %s", fields[fldTotal[mDiscovery.sub]]);
-            snprintf(topic.data(), topic.size(), "/%s", fields[fldTotal[mDiscovery.sub]]);
-            snprintf(uniq_id.data(), uniq_id.size(), "total_%s", fields[fldTotal[mDiscovery.sub]]);
-            devCls = getFieldDeviceClass(fldTotal[mDiscovery.sub]);
-            stateCls = getFieldStateClass(fldTotal[mDiscovery.sub]);
+            snprintf(name.data(), name.size(), "Total %s", fields[fldTotal[this->discovery.sub]]);
+            snprintf(topic.data(), topic.size(), "/%s", fields[fldTotal[this->discovery.sub]]);
+            snprintf(uniq_id.data(), uniq_id.size(), "total_%s", fields[fldTotal[this->discovery.sub]]);
+            devCls = getFieldDeviceClass(fldTotal[this->discovery.sub]);
+            stateCls = getFieldStateClass(fldTotal[this->discovery.sub]);
         }
 
         DynamicJsonDocument doc2(512);
         constexpr static const char* unitTotal[] = {"W", "kWh", "Wh", "W"};
         doc2[F("name")] = String(name.data());
 
-        if (mCfgMqtt->json) {
+        if (this->config->json) {
             if (total) {
-                doc2[F("val_tpl")] = String("{{ value_json.") + fields[fldTotal[mDiscovery.sub]] + String(" }}");
-                doc2[F("stat_t")] = String(mCfgMqtt->topic) + "/" + "total";
+                doc2[F("val_tpl")] = String("{{ value_json.") + fields[fldTotal[this->discovery.sub]] + String(" }}");
+                doc2[F("stat_t")] = String(this->config->topic) + "/" + "total";
             }
             else {
-                doc2[F("val_tpl")] = String("{{ value_json.") + iv->getFieldName(mDiscovery.sub, rec) + String(" }}");
-                doc2[F("stat_t")] = String(mCfgMqtt->topic) + "/" + String(iv->name) + String(topic.data());
+                doc2[F("val_tpl")] = String("{{ value_json.") + iv->getFieldName(this->discovery.sub, rec) + String(" }}");
+                doc2[F("stat_t")] = String(this->config->topic) + "/" + String(iv->name) + String(topic.data());
             }
         }
         else {
-            doc2[F("stat_t")] = String(mCfgMqtt->topic) + "/" + ((!total) ? String(iv->name) : "total" ) + String(topic.data());
+            doc2[F("stat_t")] = String(this->config->topic) + "/" + ((!total) ? String(iv->name) : "total" ) + String(topic.data());
         }
-        doc2[F("unit_of_meas")] = ((!total) ? (iv->getUnit(mDiscovery.sub, rec)) : (unitTotal[mDiscovery.sub]));
+        doc2[F("unit_of_meas")] = ((!total) ? (iv->getUnit(this->discovery.sub, rec)) : (unitTotal[this->discovery.sub]));
         doc2[F("uniq_id")] = ((!total) ? (String(iv->info.serial.u64, HEX)) : (node_id)) + "_" + uniq_id.data();
         doc2[F("dev")] = deviceObj;
 
@@ -457,25 +460,25 @@ void PubMqtt::discoveryConfigLoop(void) {
             doc2[F("stat_cla")] = String(stateCls);
 
         if (!total)
-            snprintf(topic.data(), topic.size(), "%s/sensor/%s/ch%d_%s/config", MQTT_DISCOVERY_PREFIX, iv->name, rec->assign[mDiscovery.sub].ch, iv->getFieldName(mDiscovery.sub, rec));
+            snprintf(topic.data(), topic.size(), "%s/sensor/%s/ch%d_%s/config", MQTT_DISCOVERY_PREFIX, iv->name, rec->assign[this->discovery.sub].ch, iv->getFieldName(this->discovery.sub, rec));
         else // total values
-            snprintf(topic.data(), topic.size(), "%s/sensor/%s/total_%s/config", MQTT_DISCOVERY_PREFIX, node_id.c_str(), fields[fldTotal[mDiscovery.sub]]);
+            snprintf(topic.data(), topic.size(), "%s/sensor/%s/total_%s/config", MQTT_DISCOVERY_PREFIX, node_id.c_str(), fields[fldTotal[this->discovery.sub]]);
 
         size_t size = measureJson(doc2) + 1;
         serializeJson(doc2, buf.data(), size);
 
         if(nullptr != rec) {
-            if(FLD_EVT != rec->assign[mDiscovery.sub].fieldId)
+            if(FLD_EVT != rec->assign[this->discovery.sub].fieldId)
                 publish(topic.data(), buf.data(), true, false);
         } else if(total)
             publish(topic.data(), buf.data(), true, false);
 
-        if(++mDiscovery.sub == ((!total) ? (rec->length) : 4)) {
-            mDiscovery.sub = 0;
+        if(++this->discovery.sub == ((!total) ? (rec->length) : 4)) {
+            this->discovery.sub = 0;
             checkDiscoveryEnd();
         }
     } else {
-        mDiscovery.sub = 0;
+        this->discovery.sub = 0;
         checkDiscoveryEnd();
     }
 
@@ -483,12 +486,12 @@ void PubMqtt::discoveryConfigLoop(void) {
 }
 
 void PubMqtt::checkDiscoveryEnd(void) {
-    if(++mDiscovery.lastIvId == mSys->getNumInverters()) {
+    if(++this->discovery.lastIvId == this->sys->getNumInverters()) {
         // check if only one inverter was found, then don't create 'total' sensor
-        if(mDiscovery.foundIvCnt == 1)
-            mDiscovery.running = false;
-    } else if(mDiscovery.lastIvId == (mSys->getNumInverters() + 1))
-        mDiscovery.running = false;
+        if(this->discovery.foundIvCnt == 1)
+            this->discovery.running = false;
+    } else if(this->discovery.lastIvId == (this->sys->getNumInverters() + 1))
+        this->discovery.running = false;
 }
 
 const char *PubMqtt::getFieldDeviceClass(uint8_t fieldId) {
@@ -515,7 +518,7 @@ bool PubMqtt::processIvStatus() {
     bool anyAvail = false;  // shows if at least one enabled inverter is available
     bool changed = false;
 
-    mSys->loopThroughInverters([this, &allAvail, &anyAvail, &changed](Inverter* iv) {
+    this->sys->loopThroughInverters([this, &allAvail, &anyAvail, &changed](Inverter* iv) {
         if (iv->enableCommunication) {
             if (InverterStatus::OFF < iv->getStatus())
                 anyAvail = true;
@@ -525,8 +528,8 @@ bool PubMqtt::processIvStatus() {
     });
 
     if(changed) {
-        snprintf(mVal.data(), mVal.size(), "%d", ((allAvail) ? MQTT_STATUS_ONLINE : ((anyAvail) ? MQTT_STATUS_PARTIAL : MQTT_STATUS_OFFLINE)));
-        publish("status", mVal.data(), true);
+        snprintf(this->val.data(), this->val.size(), "%d", (uint8_t)((allAvail) ? Status::Online : ((anyAvail) ? Status::Partial : Status::Offline)));
+        publish("status", this->val.data(), true);
     }
 
     return anyAvail;
@@ -534,25 +537,25 @@ bool PubMqtt::processIvStatus() {
 
 void PubMqtt::sendAlarmData() {
     Inverter *iv;
-    uint32_t localTime = gTimezone.toLocal(*mUtcTimestamp);
+    uint32_t localTime = gTimezone.toLocal(*this->utcTimestamp);
     uint32_t lastMidnight = gTimezone.toUTC(localTime - (localTime % 86400));  // last midnight local time
     while(!this->sendAlarm.empty()) {
 
         iv = this->sendAlarm.front();
         if (iv->enableCommunication) {
-            snprintf(mSubTopic.data(), mSubTopic.size(), "%s/alarm/cnt", iv->name);
-            snprintf(mVal.data(), mVal.size(), "%d", iv->alarmCnt);
-            publish(mSubTopic.data(), mVal.data(), false);
+            snprintf(this->subTopic.data(), this->subTopic.size(), "%s/alarm/cnt", iv->name);
+            snprintf(this->val.data(), this->val.size(), "%d", iv->alarmCnt);
+            publish(this->subTopic.data(), this->val.data(), false);
 
             for(uint8_t j = 0; j < 10; j++) {
                 if(0 != iv->lastAlarm[j].code) {
-                    snprintf(mSubTopic.data(), mSubTopic.size(), "%s/alarm/%d", iv->name, j);
-                    snprintf(mVal.data(), mVal.size(), "{\"code\":%d,\"str\":\"%s\",\"start\":%d,\"end\":%d}",
+                    snprintf(this->subTopic.data(), this->subTopic.size(), "%s/alarm/%d", iv->name, j);
+                    snprintf(this->val.data(), this->val.size(), "{\"code\":%d,\"str\":\"%s\",\"start\":%d,\"end\":%d}",
                         iv->lastAlarm[j].code,
                         iv->getAlarmStr(iv->lastAlarm[j].code).c_str(),
                         iv->lastAlarm[j].start + lastMidnight,
                         iv->lastAlarm[j].end + lastMidnight);
-                    publish(mSubTopic.data(), mVal.data(), false);
+                    publish(this->subTopic.data(), this->val.data(), false);
                     yield();
                 }
             }
@@ -562,7 +565,7 @@ void PubMqtt::sendAlarmData() {
 }
 
 void PubMqtt::sendDataWasProducting(Inverter *iv, uint8_t curInfoCmd) {
-    if (mCfgMqtt->json)
+    if (this->config->json)
         return;
 
     record_t *rec = iv->getRecordStruct(curInfoCmd);
@@ -578,23 +581,23 @@ void PubMqtt::sendDataWasProducting(Inverter *iv, uint8_t curInfoCmd) {
                 }
             }
 
-            snprintf(mSubTopic.data(), mSubTopic.size(), "%s/ch%d/%s", iv->name, rec->assign[i].ch, fields[rec->assign[i].fieldId]);
-            snprintf(mVal.data(), mVal.size(), "%.3f", ah::round3(iv->getValue(i, rec)));
-            publish(mSubTopic.data(), mVal.data(), retained);
+            snprintf(this->subTopic.data(), this->subTopic.size(), "%s/ch%d/%s", iv->name, rec->assign[i].ch, fields[rec->assign[i].fieldId]);
+            snprintf(this->val.data(), this->val.size(), "%.3f", ah::round3(iv->getValue(i, rec)));
+            publish(this->subTopic.data(), this->val.data(), retained);
 
             yield();
         }
     }
 }
 
-void PubMqtt::sendIvData() {
+void PubMqtt::sendInverterData() {
     bool anyAvail = processIvStatus();
-    if (mLastAnyAvail != anyAvail)
-        mSendList.push(sendListCmdIv(RealTimeRunData_Debug, NULL));  // makes sure that total values are calculated
+    if (this->lastAnyAvail != anyAvail)
+        this->sendList.push(sendListCmdIv(RealTimeRunData_Debug, NULL));  // makes sure that total values are calculated
 
-    if(mSendList.empty())
+    if(this->sendList.empty())
         return;
 
-    SendIvData.start();
-    mLastAnyAvail = anyAvail;
+    this->sendIvData.start();
+    this->lastAnyAvail = anyAvail;
 }

@@ -20,7 +20,7 @@ struct sendListCmdIv {
 };
 
 class PubMqttIvData {
-    public: /*types*/
+    private: /*types*/
         enum class State : uint8_t {
             Idle,
             Start,

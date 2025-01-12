@@ -36,6 +36,12 @@ class PubMqtt {
         using SubscriptionCb = std::function<void(JsonObject)>;
 
     private: /*types*/
+        enum class Status : uint8_t {
+            Offline,
+            Partial,
+            Online
+        };
+
         struct MqttDiscovery {
             bool running;
             uint8_t lastIvId;
@@ -54,7 +60,7 @@ class PubMqtt {
         PubMqtt(IApp* app, HmSystem* sys, uint32_t* utcTimestamp, uint32_t* uptime);
         ~PubMqtt();
 
-        void setup(SettingMqtt* cfg, const char* devName, const char* version);
+        void setup(SettingMqtt* config, const char* devName, const char* version);
         void loop();
 
         void tickerSecond();
@@ -81,15 +87,15 @@ class PubMqtt {
 
     public:
         inline bool isConnected() {
-            return mClient.connected();
-        }
-
-        inline uint32_t getTxCnt(void) {
-            return mTxCnt;
+            return this->client.connected();
         }
 
         inline uint32_t getRxCnt(void) {
-            return mRxCnt;
+            return this->rxCnt;
+        }
+
+        inline uint32_t getTxCnt(void) {
+            return this->txCnt;
         }
 
     private:
@@ -107,34 +113,35 @@ class PubMqtt {
         bool processIvStatus();
         void sendAlarmData();
         void sendDataWasProducting(Inverter *iv, uint8_t curInfoCmd);
-        void sendIvData();
+        void sendInverterData();
 
     private:
-        enum {MQTT_STATUS_OFFLINE = 0, MQTT_STATUS_PARTIAL, MQTT_STATUS_ONLINE};
+        espMqttClient client;
+        SettingMqtt* config;
+        IApp* app;
+        HmSystem* sys;
+        uint32_t* utcTimestamp;
+        uint32_t* uptime;
 
-    private:
-        espMqttClient mClient;
-        SettingMqtt* mCfgMqtt;
-        IApp* mApp;
-        HmSystem* mSys;
-        uint32_t* mUtcTimestamp;
-        uint32_t* mUptime;
+        const char* devName;
+        const char* version;
+        PubMqttIvData sendIvData;
+        uint32_t rxCnt;
+        uint32_t txCnt;
+        SubscriptionCb subscriptionCb;
+        MqttDiscovery discovery;
+        bool lastAnyAvail;
+        uint16_t intervalTimeout;
 
-        const char* mDevName;
-        const char* mVersion;
-        PubMqttIvData SendIvData;
-        uint32_t mRxCnt;
-        uint32_t mTxCnt;
-        SubscriptionCb mSubscriptionCb;
-        MqttDiscovery mDiscovery;
-        bool mLastAnyAvail;
-        uint16_t mIntervalTimeout;
+        std::array<char, 100> val;
+        std::array<char, (SettingMqtt::MqttMaxTopicLength + 32 + MAX_NAME_LENGTH + 1)> topic;
+        std::array<char, (32 + MAX_NAME_LENGTH + 1)> subTopic;
+        std::array<char, 24> clientId; // number of chars is limited to 23 up to v3.1 of MQTT
+        std::array<char, (SettingMqtt::MqttMaxTopicLength + 5)> lwtTopic;
 
-        std::array<char, 100> mVal;
-        std::array<char, (SettingMqtt::MqttMaxTopicLength + 32 + MAX_NAME_LENGTH + 1)> mTopic;
-        std::array<char, (32 + MAX_NAME_LENGTH + 1)> mSubTopic;
-        std::array<char, 24> mClientId; // number of chars is limited to 23 up to v3.1 of MQTT
-        std::array<char, (SettingMqtt::MqttMaxTopicLength + 5)> mLwtTopic;
+        std::queue<sendListCmdIv> sendList;
+        std::queue<Inverter*> sendAlarm;
+        std::queue<PubMqttMessage> receiveQueue;
 
         #if defined(ESP8266)
         WiFiEventHandler mHWifiCon, mHWifiDiscon;
@@ -143,10 +150,6 @@ class PubMqtt {
         SemaphoreHandle_t mutex;
         StaticSemaphore_t mutexBuffer;
         #endif
-
-        std::queue<sendListCmdIv> mSendList;
-        std::queue<Inverter*> sendAlarm;
-        std::queue<PubMqttMessage> mReceiveQueue;
 };
 
 #endif /*ENABLE_MQTT*/
