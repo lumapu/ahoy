@@ -10,8 +10,6 @@ WifiEsp32::WifiEsp32() {
 
 void WifiEsp32::begin() {
     this->ap.enable();
-    DPRINTLN(DBG_INFO, "WifiEsp32::begin");
-
     if(strlen(this->config.stationSSID) == 0)
         return; // no station wifi defined
 
