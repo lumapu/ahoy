@@ -191,7 +191,7 @@ function nester(el, n) {
 }
 
 function pageSettings(obj, title) {
-    document.getElementById("name").append(
+    document.getElementById("name").replaceChildren(
         mlNs("svg", {viewBox: "0 0 16 16", width: 20, height: 20, style: "fill: #fff;"}, getSvgPathes(iconSun)),
         ml("span", {}, "AhoyDTU")
     )
