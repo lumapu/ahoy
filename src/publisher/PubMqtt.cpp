@@ -79,7 +79,7 @@ void PubMqtt::setup(SettingMqtt* config, const char* devName, const char* versio
     this->client.setServer(this->config->broker, this->config->port);
     this->client.setWill(this->lwtTopic.data(), QOS_0, true, mqttStr[MQTT_STR_LWT_NOT_CONN]);
     this->client.onConnect([this](bool sessionPreset) { onConnect(sessionPreset); });
-    this->client.onDisconnect([this](espMqttClientTypes::DisconnectReason reason) { onDisconnect(reson); });
+    this->client.onDisconnect([this](espMqttClientTypes::DisconnectReason reason) { onDisconnect(reason); });
     this->client.onMessage([this](const espMqttClientTypes::MessageProperties& properties, const char* topic, const uint8_t* payload, size_t len, size_t index, size_t total) {
         if(len == 0)
             return;
