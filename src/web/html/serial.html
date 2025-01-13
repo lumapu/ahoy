@@ -19,7 +19,6 @@
         </div>
         <script type="text/javascript">
             var websocket
-            var reconnectTimer
             var autoScroll = true
             var con
             var version, build
@@ -82,11 +81,12 @@
             }
 
             function initWebSocket() {
+                let reconnectTimer
                 websocket = new WebSocket("ws://" + window.location.host + "/ws")
 
                 websocket.onopen = (e) => {
-                    websocket.send(JSON.stringify({"type": "console"}))
                     clearInterval(reconnectTimer)
+                    websocket.send(JSON.stringify({"type": "console"}))
                 }
 
                 websocket.onmessage = (e) => {
@@ -121,7 +121,7 @@
                     if (!reconnectTimer) {
                         reconnectTimer = setInterval(() => {
                             initWebSocket()
-                        }, 2000)
+                        }, 5000)
                     }
                 }
 

@@ -21,7 +21,6 @@
         </div>
         <script type="text/javascript">
             var websocket
-            var reconnectTimer
             var content
             var ivList = []
             var total = []
@@ -533,9 +532,11 @@
             }
 
             function initWebSocket() {
+                let reconnectTimer
                 websocket = new WebSocket("ws://" + window.location.host + "/ws")
 
                 websocket.onopen = (e) => {
+                    clearInterval(reconnectTimer)
                     websocket.send(JSON.stringify({"type": "live"}))
                 }
                 websocket.onmessage = (e) => {
@@ -546,7 +547,7 @@
                     if (!reconnectTimer) {
                         reconnectTimer = setInterval(() => {
                             initWebSocket()
-                        }, 2000)
+                        }, 5000)
                     }
                 }
 

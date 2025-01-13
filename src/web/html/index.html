@@ -22,7 +22,6 @@
 
         <script type="text/javascript">
             var websocket
-            var reconnectTimer
             var exeOnce = true
             var up = 0
             var ivList = []
@@ -164,9 +163,11 @@
             }
 
             function initWebSocket() {
+                let reconnectTimer
                 websocket = new WebSocket("ws://" + window.location.host + "/ws")
 
                 websocket.onopen = (e) => {
+                    clearInterval(reconnectTimer)
                     websocket.send(JSON.stringify({"type": "live"}))
                     if(exeOnce) {
                         getAjax("https://api.github.com/repos/lumapu/ahoy/releases/latest", parseRelease);
@@ -181,7 +182,7 @@
                     if (!reconnectTimer) {
                         reconnectTimer = setInterval(() => {
                             initWebSocket()
-                        }, 2000)
+                        }, 5000)
                     }
                 }
 
