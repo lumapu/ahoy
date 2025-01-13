@@ -810,6 +810,10 @@ div.chartdivContainer span {
         display: none;
     }
 
+    .dashboard {
+        display: none;
+    }
+
     #nav {
         flex-shrink: 0;
         width: 250px;

@@ -131,6 +131,10 @@ var iconColapse = [
     "m7.247 4.86-4.796 5.481c-.566.647-.106 1.659.753 1.659h9.592a1 1 0 0 0 .753-1.659l-4.796-5.48a1 1 0 0 0-1.506 0z"
 ]
 
+var iconSun = [
+    "M12 8a4 4 0 1 1-8 0 4 4 0 0 1 8 0M8 0a.5.5 0 0 1 .5.5v2a.5.5 0 0 1-1 0v-2A.5.5 0 0 1 8 0m0 13a.5.5 0 0 1 .5.5v2a.5.5 0 0 1-1 0v-2A.5.5 0 0 1 8 13m8-5a.5.5 0 0 1-.5.5h-2a.5.5 0 0 1 0-1h2a.5.5 0 0 1 .5.5M3 8a.5.5 0 0 1-.5.5h-2a.5.5 0 0 1 0-1h2A.5.5 0 0 1 3 8m10.657-5.657a.5.5 0 0 1 0 .707l-1.414 1.415a.5.5 0 1 1-.707-.708l1.414-1.414a.5.5 0 0 1 .707 0m-9.193 9.193a.5.5 0 0 1 0 .707L3.05 13.657a.5.5 0 0 1-.707-.707l1.414-1.414a.5.5 0 0 1 .707 0m9.193 2.121a.5.5 0 0 1-.707 0l-1.414-1.414a.5.5 0 0 1 .707-.707l1.414 1.414a.5.5 0 0 1 0 .707M4.464 4.465a.5.5 0 0 1-.707 0L2.343 3.05a.5.5 0 1 1 .707-.707l1.414 1.414a.5.5 0 0 1 0 .708"
+]
+
  /**
  * GENERIC FUNCTIONS
  */
@@ -187,6 +191,11 @@ function nester(el, n) {
 }
 
 function pageSettings(obj, title) {
+    document.getElementById("name").append(
+        mlNs("svg", {viewBox: "0 0 16 16", width: 20, height: 20, style: "fill: #fff;"}, getSvgPathes(iconSun)),
+        ml("span", {}, "AhoyDTU")
+    )
+
     parseNav(obj)
 
     let s = 32
@@ -209,6 +218,7 @@ function parseNav(obj) {
     let lastSep = false
     li = []
     for(e of [
+        ["index", "{#NAV_DASHBOARD}", iconSun, 0x01],
         ["live", "{#NAV_LIVE}", iconLive, 0x02],
         /*IF_ENABLE_HISTORY*/
         ["history", "{#NAV_HISTORY}", iconHistory, 0x40],
@@ -257,7 +267,11 @@ function parseNav(obj) {
                     continue
             }
 
-            li.push(ml("li", {}, ml("a", {href: "/" + e[0] + "?v={#VERSION}"}, [
+            o = {}
+            if(e[3] == 0x01)
+                o.class = "dashboard"
+
+            li.push(ml("li", o, ml("a", {href: "/" + e[0] + "?v={#VERSION}"}, [
                 mlNs("svg", {viewBox: "0 0 16 16", width: 20, height: 20, style: "fill: #fff;"}, getSvgPathes(e[2])),
                 ml("span", {}, String(e[1]))
             ])))

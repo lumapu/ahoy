@@ -9,6 +9,11 @@
                     "de": "Einrichtungsassistent"
                 },
                 {
+                    "token": "NAV_DASHBOARD",
+                    "en": "Dashboard",
+                    "de": "&Umml;bersicht"
+                },
+                {
                     "token": "NAV_LIVE",
                     "en": "Live",
                     "de": "Daten"
