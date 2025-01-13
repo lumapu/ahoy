@@ -20,6 +20,8 @@
             </div>
         </div>
         <script type="text/javascript">
+            var websocket
+            var reconnectTimer
             var content
             var ivList = []
             var total = []
@@ -531,13 +533,25 @@
             }
 
             function initWebSocket() {
-                const websocket = new WebSocket("ws://" + window.location.host + "/ws")
+                websocket = new WebSocket("ws://" + window.location.host + "/ws")
 
-                websocket.onopen = function(e) {
+                websocket.onopen = (e) => {
                     websocket.send(JSON.stringify({"type": "live"}))
                 }
-                websocket.onmessage = function(e) {
+                websocket.onmessage = (e) => {
                     parseIv(JSON.parse(e.data))
+                }
+
+                websocket.onclose = (e) => {
+                    if (!reconnectTimer) {
+                        reconnectTimer = setInterval(() => {
+                            initWebSocket()
+                        }, 2000)
+                    }
+                }
+
+                websocket.onerror = (e) => {
+                    websocket.close()
                 }
             }
         </script>

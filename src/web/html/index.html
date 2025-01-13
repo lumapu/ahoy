@@ -21,6 +21,9 @@
         </div>
 
         <script type="text/javascript">
+            var websocket
+            var reconnectTimer
+            var exeOnce = true
             var up = 0
             var ivList = []
             var total = []
@@ -161,14 +164,29 @@
             }
 
             function initWebSocket() {
-                const websocket = new WebSocket("ws://" + window.location.host + "/ws")
+                websocket = new WebSocket("ws://" + window.location.host + "/ws")
 
-                websocket.onopen = function(e) {
+                websocket.onopen = (e) => {
                     websocket.send(JSON.stringify({"type": "live"}))
-                    getAjax("https://api.github.com/repos/lumapu/ahoy/releases/latest", parseRelease);
+                    if(exeOnce) {
+                        getAjax("https://api.github.com/repos/lumapu/ahoy/releases/latest", parseRelease);
+                        exeOnce = false
+                    }
                 }
-                websocket.onmessage = function(e) {
+                websocket.onmessage = (e) => {
                     parseIv(JSON.parse(e.data))
+                }
+
+                websocket.onclose = (e) => {
+                    if (!reconnectTimer) {
+                        reconnectTimer = setInterval(() => {
+                            initWebSocket()
+                        }, 2000)
+                    }
+                }
+
+                websocket.onerror = (e) => {
+                    websocket.close()
                 }
             }
         </script>

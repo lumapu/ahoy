@@ -565,6 +565,7 @@ svg.icon {
     display: inline-block;
     margin-top:-4x;
     padding: 5px 7px 5px 0;
+    flex-shrink: 0;
 }
 
 .icon-info {
@@ -603,6 +604,7 @@ svg text {
 
 svg {
     vertical-align: middle;
+    flex-shrink: 0;
 }
 
 div.chartDivContainer {
