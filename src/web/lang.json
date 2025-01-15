@@ -1010,13 +1010,13 @@
                 },
                 {
                     "token": "ZE_GROUP_ENABLED",
-                    "en": "State:",
-                    "de": "Status:"
+                    "en": "State",
+                    "de": "Status"
                 },
                 {
                     "token": "ZE_GROUP_MODE",
-                    "en": "Mode:",
-                    "de": "Modus:"
+                    "en": "Mode",
+                    "de": "Modus"
                 },
                 {
                     "token": "ZE_MODE_SLEEP",
@@ -1030,13 +1030,13 @@
                 },
                 {
                     "token": "ZE_GROUP_ID",
-                    "en": "Group:",
-                    "de": "Gruppe:"
+                    "en": "Group",
+                    "de": "Gruppe"
                 },
                 {
                     "token": "ZE_GROUP_NAME",
-                    "en": "Name:",
-                    "de": "Name:"
+                    "en": "Name",
+                    "de": "Name"
                 },
                 {
                     "token": "ZE_GROUP_POWERTOTAL",
@@ -1060,23 +1060,23 @@
                 },
                 {
                     "token": "ZE_GROUP_TAB_GENERAL",
-                    "en": "General:",
-                    "de": "Allgemein:"
+                    "en": "General",
+                    "de": "Allgemein"
                 },
                 {
                     "token": "ZE_GROUP_TAB_GENERAL_GRUPPE",
-                    "en": "Group:",
-                    "de": "Gruppe:"
+                    "en": "Group",
+                    "de": "Gruppe"
                 },
                 {
                     "token": "ZE_GROUP_TAB_GENERAL_ENABLE",
-                    "en": "Enabled:",
-                    "de": "Aktiviert:"
+                    "en": "Enabled",
+                    "de": "Aktiviert"
                 },
                 {
                     "token": "ZE_GROUP_TAB_GENERAL_NAME",
-                    "en": "Name:",
-                    "de": "Name:"
+                    "en": "Name",
+                    "de": "Name"
                 },
                 {
                     "token": "ZE_GROUP_TAB_POWERMETER",
@@ -1085,38 +1085,38 @@
                 },
                 {
                     "token": "ZE_GROUP_TAB_POWERMETER_REFRESH",
-                    "en": "Refresh (s):",
-                    "de": "Zykluszeit (s):"
+                    "en": "Refresh (s)",
+                    "de": "Zykluszeit (s)"
                 },
                 {
                     "token": "ZE_GROUP_TAB_POWERMETER_TYPE",
-                    "en": "Type:",
-                    "de": "Typ:"
+                    "en": "Type",
+                    "de": "Typ"
                 },
                 {
                     "token": "ZE_GROUP_TAB_POWERMETER_SRC",
-                    "en": "IP / Topic:",
-                    "de": "IP / Topic:"
+                    "en": "IP / Topic",
+                    "de": "IP / Topic"
                 },
                 {
                     "token": "ZE_GROUP_TAB_POWERMETER_JSONPATH",
-                    "en": "JSON Path:",
-                    "de": "JSON Pfad:"
+                    "en": "JSON Path",
+                    "de": "JSON Pfad"
                 },
                 {
                     "token": "ZE_GROUP_TAB_POWERMETER_USER",
-                    "en": "Username:",
-                    "de": "Benutzername:"
+                    "en": "Username",
+                    "de": "Benutzername"
                 },
                 {
                     "token": "ZE_GROUP_TAB_POWERMETER_PASS",
-                    "en": "Password:",
-                    "de": "Passwort:"
+                    "en": "Password",
+                    "de": "Passwort"
                 },
                 {
                     "token": "ZE_GROUP_TAB_POWERMETER_TARGET",
-                    "en": "Target:",
-                    "de": "Ziel:"
+                    "en": "Target",
+                    "de": "Ziel"
                 },
                 {
                     "token": "ZE_GROUP_TAB_INVERTER",
@@ -1125,8 +1125,8 @@
                 },
                 {
                     "token": "ZE_GROUP_TAB_INVERTER_ENABLED",
-                    "en": "Enabled:",
-                    "de": "Aktiviert:"
+                    "en": "Enabled",
+                    "de": "Aktiviert"
                 },
                 {
                     "token": "ZE_GROUP_TAB_INVERTER_NAME",
@@ -1155,28 +1155,28 @@
                 },
                 {
                     "token": "ZE_GROUP_TAB_BATTERY_CFG",
-                    "en": "Mode:",
-                    "de": "Modus:"
+                    "en": "Mode",
+                    "de": "Modus"
                 },
                 {
                     "token": "ZE_GROUP_TAB_BATTERY_TOPIC",
-                    "en": "Topic:",
-                    "de": "Topic:"
+                    "en": "Topic",
+                    "de": "Topic"
                 },
                 {
                     "token": "ZE_GROUP_TAB_BATTERY_LIMITON",
-                    "en": "Limit On:",
-                    "de": "Limit Ein:"
+                    "en": "Limit On",
+                    "de": "Limit Ein"
                 },
                 {
                     "token": "ZE_GROUP_TAB_BATTERY_LIMITOFF",
-                    "en": "Limit Off:",
-                    "de": "Limit Aus:"
+                    "en": "Limit Off",
+                    "de": "Limit Aus"
                 },
                 {
                     "token": "ZE_GROUP_TAB_BATTERY_ONOFF",
-                    "en": "Power:",
-                    "de": "Power:"
+                    "en": "Power",
+                    "de": "Power"
                 },
                 {
                     "token": "PM",
@@ -1215,23 +1215,23 @@
                 },
                 {
                     "token": "PM_POWERMETER_ID",
-                    "en": "Id:",
-                    "de": "Id:"
+                    "en": "Id",
+                    "de": "Id"
                 },
                 {
                     "token": "PM_POWERMETER_NAME",
-                    "en": "Name:",
-                    "de": "Name:"
+                    "en": "Name",
+                    "de": "Name"
                 },
                 {
                     "token": "PM_POWERMETER_ENABLED",
-                    "en": "State:",
-                    "de": "Status:"
+                    "en": "State",
+                    "de": "Status"
                 },
                 {
                     "token": "PM_POWERMETER_POWER",
-                    "en": "Power (W):",
-                    "de": "Leistung (W):"
+                    "en": "Power (W)",
+                    "de": "Leistung (W)"
                 },
                 {
                     "token": "PM_POWERMETER_EDIT",
@@ -1240,38 +1240,38 @@
                 },
                 {
                     "token": "PM_POWERMETER_MODAL_TAB_GENERAL",
-                    "en": "General:",
-                    "de": "Allgemein:"
+                    "en": "General",
+                    "de": "Allgemein"
                 },
                 {
                     "token": "PM_POWERMETER_MODAL_TAB_GENERAL_ID",
-                    "en": "Id:",
-                    "de": "Id:"
+                    "en": "Id",
+                    "de": "Id"
                 },
                 {
                     "token": "PM_POWERMETER_MODAL_TAB_GENERAL_NAME",
-                    "en": "Name:",
-                    "de": "Name:"
+                    "en": "Name",
+                    "de": "Name"
                 },
                 {
                     "token": "PM_POWERMETER_MODAL_TAB_GENERAL_ENABLE",
-                    "en": "Enabled:",
-                    "de": "Aktiviert:"
+                    "en": "Enabled",
+                    "de": "Aktiviert"
                 },
                 {
                     "token": "PM_POWERMETER_MODAL_TAB_PROPERTIES",
-                    "en": "Properties:",
-                    "de": "Eigenschaften:"
+                    "en": "Properties",
+                    "de": "Eigenschaften"
                 },
                 {
                     "token": "PM_POWERMETER_MODAL_TAB_OUTPUT",
-                    "en": "Output:",
-                    "de": "Output:"
+                    "en": "Output",
+                    "de": "Output"
                 },
                 {
                     "token": "PM_POWERMETER_MODAL_TAB_ADVANCED",
-                    "en": "Advanced:",
-                    "de": "Erweitert:"
+                    "en": "Advanced",
+                    "de": "Erweitert"
                 },
                 {
                     "token": "CON",
@@ -1310,23 +1310,23 @@
                 },
                 {
                     "token": "CON_CONSUMER_ID",
-                    "en": "Id:",
-                    "de": "Id:"
+                    "en": "Id",
+                    "de": "Id"
                 },
                 {
                     "token": "CON_CONSUMER_NAME",
-                    "en": "Name:",
-                    "de": "Name:"
+                    "en": "Name",
+                    "de": "Name"
                 },
                 {
                     "token": "CON_CONSUMER_ENABLED",
-                    "en": "State:",
-                    "de": "Status:"
+                    "en": "State",
+                    "de": "Status"
                 },
                 {
                     "token": "CON_CONSUMER_POWER",
-                    "en": "Power (W):",
-                    "de": "Leistung (W):"
+                    "en": "Power (W)",
+                    "de": "Leistung (W)"
                 },
                 {
                     "token": "CON_CONSUMER_EDIT",
@@ -1335,43 +1335,43 @@
                 },
                 {
                     "token": "CON_CONSUMER_MODAL_TAB_GENERAL",
-                    "en": "General:",
-                    "de": "Allgemein:"
+                    "en": "General",
+                    "de": "Allgemein"
                 },
                 {
                     "token": "CON_CONSUMER_MODAL_TAB_GENERAL_ID",
-                    "en": "Id:",
-                    "de": "Id:"
+                    "en": "Id",
+                    "de": "Id"
                 },
                 {
                     "token": "CON_CONSUMER_MODAL_TAB_GENERAL_NAME",
-                    "en": "Name:",
-                    "de": "Name:"
+                    "en": "Name",
+                    "de": "Name"
                 },
                 {
                     "token": "CON_CONSUMER_MODAL_TAB_GENERAL_ENABLE",
-                    "en": "Enabled:",
-                    "de": "Aktiviert:"
+                    "en": "Enabled",
+                    "de": "Aktiviert"
                 },
                 {
                     "token": "CON_CONSUMER_MODAL_TAB_OUTPUT",
-                    "en": "Output:",
-                    "de": "Output:"
+                    "en": "Output",
+                    "de": "Output"
                 },
                 {
                     "token": "CON_CONSUMER_MODAL_TAB_INPUT",
-                    "en": "Input:",
-                    "de": "Input:"
+                    "en": "Input",
+                    "de": "Input"
                 },
                 {
                     "token": "CON_CONSUMER_MODAL_TAB_PROPERTIES",
-                    "en": "Properties:",
-                    "de": "Eigenschaften:"
+                    "en": "Properties",
+                    "de": "Eigenschaften"
                 },
                 {
                     "token": "CON_CONSUMER_MODAL_TAB_ADVAMCED",
-                    "en": "Advanced:",
-                    "de": "Erweitert:"
+                    "en": "Advanced",
+                    "de": "Erweitert"
                 },
 
 

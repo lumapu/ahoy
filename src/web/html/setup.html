@@ -621,6 +621,7 @@
                     o.wifi.pwd = ""
                     o.wifi.ap_pwd = ""
                     o.mqtt.pwd = ""
+                    // o.ze.groups.pm_pass = "" // TODO for all valid entries!
 
                     let dispSelClass = ["col-4 col-sm-12 a-c hide", "col-8 col-sm-12 my-2 indicator hide"]
                     let cbClass = ["col-4 col-md-7 a-c my-3", "col-8 col-md-5 my-3 a-c indicator"]
@@ -1156,7 +1157,8 @@
                         enabled: get("ze_enabled"),
                         log_over_webserial: get("ze_log_over_webserial"),
                         log_over_mqtt: get("ze_log_over_mqtt"),
-                        debug: get("ze_debug")
+                        debug: get("ze_debug"),
+                        groups: settings.ze.groups
                     }
                     /*ENDIF_PLUGIN_ZEROEXPORT*/
                     /*IF_PLUGIN_POWERMETER*/
@@ -1198,10 +1200,10 @@
                     html.push(
                         ml("div", {class: "row my-3"}, [
                             ml("div", {class: "col col-sm-0"}),
-                            ml("div", {class: "col bold"}, "{#ZE_GROUP_MODE}"),
+                            //ml("div", {class: "col bold"}, "{#ZE_GROUP_MODE}"),
                             ml("div", {class: "col bold"}, "{#ZE_GROUP_ID}"),
                             ml("div", {class: "col bold"}, "{#ZE_GROUP_NAME}"),
-                            ml("div", {class: "col bold"}, "{#ZE_GROUP_POWERTOTAL}"),
+                            //ml("div", {class: "col bold"}, "{#ZE_GROUP_POWERTOTAL}"),
                             ml("div", {class: "col-1 col-sm-2 bold h-c"}),
                             ml("div", {class: "col-1 col-sm-2 bold h-c"})
                         ])
@@ -1215,10 +1217,10 @@
                         html.push(
                             ml("div", {class: "row my-1 py-2 line"}, [
                                 ml("div", {class: "col col-sm-0"}, badge(el.enabled, ((el.enabled) ? "{#ENABLED}" : "{#DISABLED}"))),
-                                ml("div", {class: "col col-sm-0"}, badge(el.sleep, ((!el.sleep) ? "{#ZE_MODE_SLEEP}" : "{#ZE_MODE_NORMAL}"), "warning")),
+                                //ml("div", {class: "col col-sm-0"}, badge(el.sleep, ((!el.sleep) ? "{#ZE_MODE_SLEEP}" : "{#ZE_MODE_NORMAL}"), "warning")),
                                 ml("div", {class: "col"}, String(id)),
                                 ml("div", {class: "col"}, el.name),
-                                ml("div", {class: "col"}, String(el.power)),
+                                //ml("div", {class: "col"}, String(el.power)),
                                 ml("div", {class: "col-1 col-sm-2 h-c"}, mlNs("svg", {viewBox: "0 0 16 16", width: 20, height: 20, "data-id": id, style: "fill: var(--fg); cursor: pointer", onclick: function() { zeModal(this.dataset.id) }}, getSvgPathes(iconGear))),
                                 ml("div", {class: "col-1 col-sm-2 h-c"}, mlNs("svg", {viewBox: "0 0 16 16", width: 20, height: 20, "data-id": id, style: "fill: red; cursor: pointer", onclick: function() { elDel(this.dataset.id) }}, getSvgPathes(iconDel)))
                             ])
@@ -1311,8 +1313,8 @@
                     // General
                     ml("div", {id: "div{#ZE_GROUP_TAB_GENERAL}", class: "tab-content"}, [
                         divRow("{#ZE_GROUP_TAB_GENERAL_GRUPPE}", String(obj.id)),
-                        divRow("{#ZE_GROUP_TAB_GENERAL_ENABLE}", checkbox("en", "", obj.enabled)),
-                        divRow("{#ZE_GROUP_TAB_GENERAL_NAME}", ml("input", {id: "name", class: "text", type: "text", value: obj.name}, null)),
+                        divRow("{#ZE_GROUP_TAB_GENERAL_ENABLE}", checkbox("enabled", "", obj.enabled)),
+                        divRow("{#ZE_GROUP_TAB_GENERAL_NAME}", ml("input", {id: "grpName", class: "text", type: "text", value: obj.name}, null)),
                     ]),
                     // Powermeter
                     ml("div", {id: "div{#ZE_GROUP_TAB_POWERMETER}", class: "tab-content hide"}, [
@@ -1335,7 +1337,9 @@
                             ml("input", {id: "pm_user", class: "text", type: "text", value: obj.pm_user }, null),
                         ),
                         divRow("{#ZE_GROUP_TAB_POWERMETER_PASS}",
-                            ml("input", {id: "pm_pass", class: "text", type: "password", value: "****"}, null),
+                            ml("div", {id: "pm_pass_hide"},
+                                inputPwd({id: "pm_pass", placeholder: decode("{#PWD_UNCHANGED}")})
+                            )
                         ),
                     ]),
                     // Inverter
@@ -1380,15 +1384,50 @@
                 hideBattCfg(document.getElementById("battCfg"));
 
                 function save(id) {
-                    /*let el = {
-                        id: obj.id,
-                        name: get("name")
+                    let el = {
+                        enabled: get("enabled"),
+                        name: get("grpName"),
+                        pm_refresh: get("pm_refresh"),
+                        pm_type: get("pm_type"),
+                        pm_src: get("pm_src"),
+                        pm_jsonPath: get("pm_jsonPath"),
+                        pm_user: get("pm_user"),
+                        pm_pass: get("pm_pass"),
+                        //pm_cred: get("pm_cred"), // TODO no field?
+                        pm_target: get("pm_target"),
+
+                        inverters: [],
+
+                        battCfg: get("battCfg"),
+                        battTopic: get("battTopic"),
+                        battLimitOn: get("battLimitOn"),
+                        battLimitOff: get("battLimitOff"),
+                        setPoint: get("setPoint"),
+                        minimum: get("minimum"),
+                        powerTolerance: get("powerTolerance"),
+                        powerMax: get("powerMax"),
+                        Kp: get("Kp"),
+                        Ki: get("Ki"),
+                        Kd: get("Kd")
+                    }
+
+                    for(var inv = 0; inv < maxInv; inv++) {
+                        let invId = get("invId" + inv)
+                        if(invId >= 0) {
+                            el.inverters[inv] = {
+                                enabled: get("invEn" + inv),
+                                id: invId,
+                                powerMin: get("invPowerMin" + inv),
+                                powerMax: get("invPowerMax" + inv),
+                                turnOff: get("invTurnOff" + inv)
+                            }
+                        }
                     }
 
                     if(undefined !== id)
                         settings.ze.groups.splice(id, 1, el)
                     else
-                        settings.ze.groups.push(el)*/
+                        settings.ze.groups.push(el)
 
                     document.getElementById("ze").replaceChildren(getZeroExport())
                     changes.push({path: "ze"})
@@ -1414,7 +1453,7 @@
                         }
                     }
 
-                    var opts = ["pm_refresh", "pm_target", "pm_src", "pm_jsonPath", "pm_user", "pm_pass"]
+                    var opts = ["pm_refresh", "pm_target", "pm_src", "pm_jsonPath", "pm_user", "pm_pass_hide"]
                     const optMap = new Map([
                         [0,  [0,0,0,0,0,0]], // none
                         [1,  [1,1,1,1,0,0]], // Shelly
@@ -1467,7 +1506,7 @@
                             ml("div", {class: "col col-sm-0"}),
                             ml("div", {class: "col bold"}, "{#PM_POWERMETER_ID}"),
                             ml("div", {class: "col bold"}, "{#PM_POWERMETER_NAME}"),
-                            ml("div", {class: "col bold"}, "{#PM_POWERMETER_POWER}"),
+                            //ml("div", {class: "col bold"}, "{#PM_POWERMETER_POWER}"),
                             ml("div", {class: "col-1 col-sm-2 bold h-c"})
                         ])
                     )
@@ -1482,7 +1521,7 @@
                                 ml("div", {class: "col col-sm-0"}, badge(el.enabled, ((el.enabled) ? "{#ENABLED}" : "{#DISABLED}"))),
                                 ml("div", {class: "col"}, String(id)),
                                 ml("div", {class: "col"}, el.name),
-                                ml("div", {class: "col"}, String(el.power)),
+                                //ml("div", {class: "col"}, String(el.power)),
                                 ml("div", {class: "col-1 col-sm-2 h-c"}, mlNs("svg", {viewBox: "0 0 16 16", width: 20, height: 20, "data-id": id, style: "fill: var(--fg); cursor: pointer", onclick: function() { pmModal(this.dataset.id) }}, getSvgPathes(iconGear)))
                             ])
                         )
@@ -1571,7 +1610,7 @@
                             ml("div", {class: "col col-sm-0"}),
                             ml("div", {class: "col bold"}, "{#CON_CONSUMER_ID}"),
                             ml("div", {class: "col bold"}, "{#CON_CONSUMER_NAME}"),
-                            ml("div", {class: "col bold"}, "{#CON_CONSUMER_POWER}"),
+                            //ml("div", {class: "col bold"}, "{#CON_CONSUMER_POWER}"),
                             ml("div", {class: "col-1 col-sm-2 bold h-c"})
                         ])
                     )
@@ -1586,7 +1625,7 @@
                                 ml("div", {class: "col col-sm-0"}, badge(el.enabled, ((el.enabled) ? "{#ENABLED}" : "{#DISABLED}"))),
                                 ml("div", {class: "col"}, String(id)),
                                 ml("div", {class: "col"}, el.name),
-                                ml("div", {class: "col"}, String(el.power)),
+                                //ml("div", {class: "col"}, String(el.power)),
                                 ml("div", {class: "col-1 col-sm-2 h-c"}, mlNs("svg", {viewBox: "0 0 16 16", width: 20, height: 20, "data-id": id, style: "fill: var(--fg); cursor: pointer", onclick: function() { conModal(this.dataset.id) }}, getSvgPathes(iconGear)))
                             ])
                         )
