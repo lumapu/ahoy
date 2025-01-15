@@ -49,7 +49,7 @@ class powermeterx {
      * @param *log
      * @returns void
      */
-    bool setup(IApp *app, SettingZeroExport *cfg, const char mqttTopic[], PubMqttType *mqtt, DynamicJsonHandler *log) {
+    bool setup(IApp *app, SettingZeroExport *cfg, const char mqttTopic[], PubMqtt *mqtt, DynamicJsonHandler *log) {
         mApp = app;
         mCfg = cfg;
         snprintf(this->mqttTopic, SettingMqtt::MqttMaxTopicLength, "%s", mqttTopic);
@@ -308,7 +308,7 @@ if (! mApp->isNetworkConnected([](String ip) {})) {
 
     SettingZeroExport *mCfg;
     char mqttTopic[SettingMqtt::MqttMaxTopicLength];
-    PubMqttType *mMqtt = nullptr;
+    PubMqtt *mMqtt = nullptr;
     DynamicJsonHandler *mLog;
     IApp *mApp = nullptr;
 

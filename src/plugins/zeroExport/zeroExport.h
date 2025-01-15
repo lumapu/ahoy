@@ -55,7 +55,7 @@ class ZeroExport {
      * @param *mqtt
      * @returns void
      */
-    void setup(IApp *app, uint32_t *timestamp, SettingZeroExport *cfg, HmSystem *sys, const char mqttTopic[], RestApiType *api, PubMqttType *mqtt) {
+    void setup(IApp *app, uint32_t *timestamp, SettingZeroExport *cfg, HmSystem *sys, const char mqttTopic[], RestApiType *api, PubMqtt *mqtt) {
         mApp = app;
         mTimestamp = timestamp;
         mCfg = cfg;
@@ -951,7 +951,7 @@ class ZeroExport {
 
     powermeterx mPowermeter;
 
-    PubMqttType *mMqtt = nullptr;
+    PubMqtt *mMqtt = nullptr;
     bool mIsSubscribed = false;
 
     DynamicJsonHandler _log;

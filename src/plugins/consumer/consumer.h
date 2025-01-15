@@ -31,7 +31,7 @@ class Consumer {
      * @param *mqtt
      * @returns void
      */
-    void setup(IApp *app, uint32_t *timestamp, SettingConsumer* cfg, HmSystem* sys, const char mqttTopic[], RestApiType *api, PubMqttType *mqtt) {
+    void setup(IApp *app, uint32_t *timestamp, SettingConsumer* cfg, HmSystem* sys, const char mqttTopic[], RestApiType *api, PubMqtt *mqtt) {
     }
 
     /** loop
