@@ -17,9 +17,12 @@ app::app()
     : ah::Scheduler {}
     , mSunrise {0}
     , mSunset  {0}
-    , mSys(this, &this->mTimestamp, [this](Inverter* iv) {onInverterAdded(iv); })
+    , mSys(this, &this->mTimestamp, [this](Inverter* iv) { onInverterAdded(iv); })
     , mSettings(&mSys)
     , ntp {nullptr}
+    #if defined(ENABLE_MQTT)
+    , mMqtt {this, &mSys, &this->mTimestamp, &this->mUptime}
+    #endif
 {
     #if defined(PLUGIN_ZEROEXPORT)
     memset(mVersion, 0, sizeof(char) * 17);
@@ -115,9 +118,11 @@ void app::setup() {
     #if defined(ENABLE_MQTT)
     mMqttEnabled = (mConfig->mqtt.broker[0] > 0);
     if (mMqttEnabled) {
-        mMqtt.setup(this, &mConfig->mqtt, mConfig->sys.deviceName, mVersion, &mSys, &mTimestamp, &mUptime);
-        mMqtt.setConnectionCb(std::bind(&app::mqttConnectCb, this));
-        mMqtt.setSubscriptionCb([this](const char *topic, const uint8_t *payload, size_t len, size_t index, size_t total) { mqttSubRxCb(topic, payload, len, index, total); });
+        mMqtt.setup(&mConfig->mqtt, mConfig->sys.deviceName, mVersion);
+        mMqtt.setConnectionCb([this]() { mqttConnectCb(); });
+        mMqtt.setSubscriptionCb([this](const char *topic, const uint8_t *payload, size_t len, size_t index, size_t total) {
+            mqttSubRxCb(topic, payload, len, index, total);
+        });
         mCommunication.addAlarmListener([this](Inverter *iv) { mMqtt.alarmEvent(iv); });
     }
     #endif

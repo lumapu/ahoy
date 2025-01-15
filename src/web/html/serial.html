@@ -81,13 +81,15 @@
             }
 
             function initWebSocket() {
+                let reconnectTimer
                 websocket = new WebSocket("ws://" + window.location.host + "/ws")
 
-                websocket.onopen = function(e) {
+                websocket.onopen = (e) => {
+                    clearInterval(reconnectTimer)
                     websocket.send(JSON.stringify({"type": "console"}))
                 }
 
-                websocket.onmessage = function(e) {
+                websocket.onmessage = (e) => {
                     let obj = JSON.parse(e.data)
                     for(o of obj) {
                         let c = {}
@@ -113,6 +115,18 @@
                         if(autoScroll)
                             con.scrollTop = con.scrollHeight
                     }
+                }
+
+                websocket.onclose = (e) => {
+                    if (!reconnectTimer) {
+                        reconnectTimer = setInterval(() => {
+                            initWebSocket()
+                        }, 5000)
+                    }
+                }
+
+                websocket.onerror = (e) => {
+                    websocket.close()
                 }
             }
         </script>
