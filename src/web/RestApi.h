@@ -911,22 +911,29 @@ class RestApi {
                     jsonOut[F("error")] = F("ERR_AUTH");
                     return false;
                 }
-                if(!jsonIn.containsKey(F("cmd")))
+            }
+
+            if(!jsonIn.containsKey(F("cmd")))
+                return true;
+
+            String cmd = jsonIn[F("cmd")];
+            if(String("get_dashboard") == cmd) {
+                if((mConfig->sys.protectionMask & SettingSystem::ProtectionMaskIndex) != SettingSystem::ProtectionMaskIndex) {
+                    getDashboard(jsonOut, clientIP);
                     return true;
+                }
             }
 
             if(isProtected(jsonIn, jsonOut, clientIP))
                 return false;
 
-            String cmd = jsonIn[F("cmd")];
             if(String("get_networks") == cmd)
                 jsonOut[F("scan_ready")] = mApp->getAvailNetworks(jsonOut);
             else if(String("get_wifi_state") == cmd) {
                 jsonOut[F("connected")] = mApp->isNetworkConnected([jsonOut](String ip) {
                     jsonOut[F("ip")] = ip;
                 });
-            } else if(String("get_dashboard") == cmd)
-                getDashboard(jsonOut, clientIP);
+            }
 
             return true;
         }

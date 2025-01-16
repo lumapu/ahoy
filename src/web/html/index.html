@@ -68,8 +68,8 @@
                             getAjax("https://api.github.com/repos/lumapu/ahoy/releases/latest", parseRelease)
                         }
                     )
+                    window.setInterval("tick()", 1000)
                 }, "POST", JSON.stringify({cmd: "get_dashboard", token: "*"}))
-                window.setInterval("tick()", 1000)
             }
 
             function tick() {

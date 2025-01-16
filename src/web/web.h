@@ -368,18 +368,10 @@ class Web {
         }
 
         void onIndex(AsyncWebServerRequest *request, bool checkAp = true) {
-            #if !defined(ETHERNET)
             if(mApp->isApActive() && checkAp) {
                 onWizard(request);
                 return;
             }
-            #else
-            // show wizard only if ethernet is not configured
-            if(mApp->isApActive() && checkAp && !mConfig->eth.enabled) {
-                onWizard(request);
-                return;
-            }
-            #endif
             getPage(request, SettingSystem::ProtectionMaskIndex, index_html, index_html_len);
         }
 
