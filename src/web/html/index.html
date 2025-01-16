@@ -21,8 +21,6 @@
         </div>
 
         <script type="text/javascript">
-            var websocket
-            var exeOnce = true
             var up = 0
             var ivList = []
             var total = []
@@ -64,7 +62,12 @@
                             ml("div", {id: "notes"}, ...notes)
                         ])
                     )
-                    initWebSocket()
+                    initWebSocket({"type": "live"},
+                        () => { parseIv(JSON.parse(e.data))},
+                        () => {
+                            getAjax("https://api.github.com/repos/lumapu/ahoy/releases/latest", parseRelease)
+                        }
+                    )
                 }, "POST", JSON.stringify({cmd: "get_dashboard", token: "*"}))
                 window.setInterval("tick()", 1000)
             }
@@ -160,35 +163,6 @@
                     ],
                     ml("div", {})
                 )
-            }
-
-            function initWebSocket() {
-                let reconnectTimer
-                websocket = new WebSocket("ws://" + window.location.host + "/ws")
-
-                websocket.onopen = (e) => {
-                    clearInterval(reconnectTimer)
-                    websocket.send(JSON.stringify({"type": "live"}))
-                    if(exeOnce) {
-                        getAjax("https://api.github.com/repos/lumapu/ahoy/releases/latest", parseRelease);
-                        exeOnce = false
-                    }
-                }
-                websocket.onmessage = (e) => {
-                    parseIv(JSON.parse(e.data))
-                }
-
-                websocket.onclose = (e) => {
-                    if (!reconnectTimer) {
-                        reconnectTimer = setInterval(() => {
-                            initWebSocket()
-                        }, 5000)
-                    }
-                }
-
-                websocket.onerror = (e) => {
-                    websocket.close()
-                }
             }
         </script>
     </body>

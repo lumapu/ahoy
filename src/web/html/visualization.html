@@ -20,7 +20,6 @@
             </div>
         </div>
         <script type="text/javascript">
-            var websocket
             var content
             var ivList = []
             var total = []
@@ -54,7 +53,7 @@
                         total.push(Array(7).fill(0))
                     }
                 }
-                initWebSocket()
+                initWebSocket({"type": "live"}, () => { parseIv(JSON.parse(e.data)) })
                 window.setInterval("tick()", 1000)
             }
 
@@ -529,31 +528,6 @@
                     }
                 }
                 modal("{#ALARMS_MODAL}: " + o.iv_name, ml("div", {}, html));
-            }
-
-            function initWebSocket() {
-                let reconnectTimer
-                websocket = new WebSocket("ws://" + window.location.host + "/ws")
-
-                websocket.onopen = (e) => {
-                    clearInterval(reconnectTimer)
-                    websocket.send(JSON.stringify({"type": "live"}))
-                }
-                websocket.onmessage = (e) => {
-                    parseIv(JSON.parse(e.data))
-                }
-
-                websocket.onclose = (e) => {
-                    if (!reconnectTimer) {
-                        reconnectTimer = setInterval(() => {
-                            initWebSocket()
-                        }, 5000)
-                    }
-                }
-
-                websocket.onerror = (e) => {
-                    websocket.close()
-                }
             }
         </script>
     </body>

@@ -440,9 +440,10 @@ function modalStatus(status, color="success", timeout=3000) {
             )
         );
     }
-    setTimeout(() => {
-        var e = document.getElementById("modal-status").remove()
-    }, timeout)
+    if(timeout > 0)
+        setTimeout(() => {
+            var e = document.getElementById("modal-status").remove()
+        }, timeout)
 }
 
 function inputPwd(opt) {
@@ -477,4 +478,48 @@ function progress(val, id = "progress") {
 
 function decode(t) {
     return new DOMParser().parseFromString(t, 'text/html').body.textContent
+}
+
+function initWebSocket(o, cbMsg, cbOpen) {
+    var socket
+
+    async function chkCon() {
+        try {
+            const response = await fetch("/health-check", {method: "HEAD"})
+            if (response.ok)
+                init()
+            else
+                setTimeout(chkCon, 1000)
+        } catch (error) {
+            setTimeout(chkCon, 1000)
+        }
+    }
+
+    function init() {
+        socket = new WebSocket("ws://" + window.location.host + "/ws")
+
+        socket.onopen = (e) => {
+            let m = document.getElementById("modal-status")
+            socket.send(JSON.stringify(o))
+            if(null == m) {
+                if(undefined !== cbOpen) {
+                    cbOpen(e)
+                    delete cbOpen
+                }
+            } else
+                m.remove()
+        }
+        socket.onmessage = (e) => {
+            if(null != cbMsg)
+                cbMsg(e)
+        }
+        socket.onclose = (e) => {
+            modalStatus("connection lost, tying to reconnect ...", "warn", 0)
+            setTimeout(chkCon, 100)
+        }
+        socket.onerror = (e) => {
+            socket.close()
+        }
+    }
+    chkCon()
 }

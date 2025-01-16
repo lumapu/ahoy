@@ -100,37 +100,24 @@
 
                 xhr.onreadystatechange = () => {
                     if (xhr.readyState == 4 && xhr.status == 200) {
-                        connectWebSocket(() => {socket.send(JSON.stringify({"type": "reboot"}))})
-                        document.getElementById("content").replaceChildren(
-                            ml("div", {}, [
-                                ml("h2", {}, "{#INSTALL_UPDATE}"),
-                                ml("div", {class: "row my-3"}, "status: " + (("success" == xhr.responseText) ? "{#SUCCESS}" : "{#FAIL}")),
-                                ml("div", {class: "row", style: "justify-content: space-between"}, [
-                                    ml("div", {class: "flex"}, [
-                                        ml("div", {class: "spinner"}),
-                                        ml("div", {class: "p-2 a-c"}, "{#WAIT_BACK_ONLINE}")
-                                    ]),
-                                    ml("div", {}, "")
+                        initWebSocket({"type": "reboot"}, () => {
+                            document.getElementById("content").replaceChildren(
+                                ml("div", {}, [
+                                    ml("h2", {}, "{#INSTALL_UPDATE}"),
+                                    ml("div", {class: "row my-3"}, "status: " + (("success" == xhr.responseText) ? "{#SUCCESS}" : "{#FAIL}")),
+                                    ml("div", {class: "row", style: "justify-content: space-between"}, [
+                                        ml("div", {class: "flex"}, [
+                                            ml("div", {class: "spinner"}),
+                                            ml("div", {class: "p-2 a-c"}, "{#WAIT_BACK_ONLINE}")
+                                        ]),
+                                        ml("div", {}, "")
+                                    ])
                                 ])
-                            ])
-                        )
+                            )
+                        })
                     }
-                };
+                }
                 xhr.send(formData)
-            }
-
-            function connectWebSocket(cbOpen) {
-                socket = new WebSocket("ws://" + window.location.host + "/ws")
-                socket.onopen = function() {
-                    if(undefined !== cbOpen)
-                        cbOpen()
-                    else
-                        window.location = "http://" + window.location.host + "/"
-                }
-                socket.onclose = function() {
-                    setTimeout(connectWebSocket, 3000)
-                }
-                socket.onerror = function(error) { socket.close() }
             }
         </script>
     </body>
