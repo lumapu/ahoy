@@ -482,16 +482,24 @@ function decode(t) {
 
 function initWebSocket(o, cbMsg, cbOpen) {
     var socket
+    var msg = false
 
     async function chkCon() {
+        timeout = false
         try {
             const response = await fetch("/health-check", {method: "HEAD"})
             if (response.ok)
                 init()
             else
-                setTimeout(chkCon, 1000)
+                timeout = true
         } catch (error) {
+            timeout = true
+        }
+
+        if(timeout) {
             setTimeout(chkCon, 1000)
+            if(msg)
+                modalStatus("connection lost, tying to reconnect ...", "warn", 0)
         }
     }
 
@@ -499,6 +507,7 @@ function initWebSocket(o, cbMsg, cbOpen) {
         socket = new WebSocket("ws://" + window.location.host + "/ws")
 
         socket.onopen = (e) => {
+            msg = false
             let m = document.getElementById("modal-status")
             socket.send(JSON.stringify(o))
             if(null == m) {
@@ -514,8 +523,8 @@ function initWebSocket(o, cbMsg, cbOpen) {
                 cbMsg(e)
         }
         socket.onclose = (e) => {
-            modalStatus("connection lost, tying to reconnect ...", "warn", 0)
-            setTimeout(chkCon, 100)
+            msg = true
+            setTimeout(chkCon, 500)
         }
         socket.onerror = (e) => {
             socket.close()
