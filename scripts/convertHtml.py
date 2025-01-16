@@ -8,6 +8,8 @@ from datetime import date
 from pathlib import Path
 import subprocess
 import configparser
+import sys
+import hashlib
 Import("env")
 build_flags = []
 total_bytes = 0
@@ -221,8 +223,14 @@ def convert2Header(inFile, versionPath, lang):
             zippedStr += ", "
         if (i + 1) % 16 == 0 and i != 0:
             zippedStr += "\n"
+
+    fraw = open(inFile, "rb")
+    sha1 = hashlib.sha1(fraw.read())
+    fraw.close()
+
     total_bytes += len(zipped)
     f.write("#define {}_len {}\n".format(inFileVarName, len(zipped)))
+    f.write("#define {}_sha1 \"{}\"\n".format(inFileVarName, sha1.hexdigest()))
     f.write("const uint8_t {}[] PROGMEM = {{\n{}}};\n".format(inFileVarName, zippedStr))
     f.write("#endif /*__{}_{}_H__*/\n".format(define, define2))
     f.close()

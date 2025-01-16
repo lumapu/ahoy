@@ -53,7 +53,7 @@
                         total.push(Array(7).fill(0))
                     }
                 }
-                initWebSocket({"type": "live"}, () => { parseIv(JSON.parse(e.data)) })
+                initWebSocket({"type": "live"}, (e) => { parseIv(JSON.parse(e.data)) })
                 window.setInterval("tick()", 1000)
             }
 
