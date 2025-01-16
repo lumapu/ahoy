@@ -916,26 +916,27 @@ class RestApi {
             if(!jsonIn.containsKey(F("cmd")))
                 return true;
 
-            String cmd = jsonIn[F("cmd")];
-            if(String("get_dashboard") == cmd) {
-                if((mConfig->sys.protectionMask & SettingSystem::ProtectionMaskIndex) != SettingSystem::ProtectionMaskIndex) {
-                    getDashboard(jsonOut, clientIP);
-                    return true;
-                }
-            }
-
+            bool prot = false;
             if(isProtected(jsonIn, jsonOut, clientIP))
-                return false;
+                prot = true;
 
+            String cmd = jsonIn[F("cmd")];
             if(String("get_networks") == cmd)
                 jsonOut[F("scan_ready")] = mApp->getAvailNetworks(jsonOut);
             else if(String("get_wifi_state") == cmd) {
                 jsonOut[F("connected")] = mApp->isNetworkConnected([jsonOut](String ip) {
                     jsonOut[F("ip")] = ip;
                 });
+            } else if(String("get_dashboard") == cmd) {
+                if(prot) {
+                    if((mConfig->sys.protectionMask & SettingSystem::ProtectionMaskIndex) == SettingSystem::ProtectionMaskIndex)
+                        return false;
+                }
+                getDashboard(jsonOut, clientIP);
+                return true;
             }
 
-            return true;
+            return !prot;
         }
 
         bool apiCtrl(JsonObject jsonIn, JsonObject jsonOut, const char *clientIP) {

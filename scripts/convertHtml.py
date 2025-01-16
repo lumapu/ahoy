@@ -225,12 +225,12 @@ def convert2Header(inFile, versionPath, lang):
             zippedStr += "\n"
 
     fraw = open(inFile, "rb")
-    sha1 = hashlib.sha1(fraw.read())
+    sha256 = hashlib.sha256(fraw.read())
     fraw.close()
 
     total_bytes += len(zipped)
     f.write("#define {}_len {}\n".format(inFileVarName, len(zipped)))
-    f.write("#define {}_sha1 \"{}\"\n".format(inFileVarName, sha1.hexdigest()))
+    f.write("#define {}_sha256 \"\\\"{}\\\"\"\n".format(inFileVarName, sha256.hexdigest()))
     f.write("const uint8_t {}[] PROGMEM = {{\n{}}};\n".format(inFileVarName, zippedStr))
     f.write("#endif /*__{}_{}_H__*/\n".format(define, define2))
     f.close()

@@ -410,10 +410,20 @@ class Web {
             else
                 response = beginResponse(request, 200, F("text/css"), colorBright_css, colorBright_css_len);
             response->addHeader(F("Content-Encoding"), "gzip");
+            /*response->addHeader(F("Accept-Ranges"), "bytes");
+            response->addHeader(F("Cache-Control"), F("public, max-age=604800"));
+            response->addHeader(F("etag"), (mConfig->sys.darkMode ? colorDark_css_sha256 : colorBright_css_sha256));*/
             if(request->hasParam("v")) {
                 response->addHeader(F("Cache-Control"), F("max-age=604800"));
             }
             request->send(response);
+
+            /*for(int i = 0; i < request->headers(); i++)
+                DPRINTLN(DBG_INFO, request->header(i));
+
+            if(request->hasHeader(F("If-None-Match"))) {
+                //request->getHeader(F("If-None-Match"))
+            }*/
         }
 
         void onCss(AsyncWebServerRequest *request) {
