@@ -93,10 +93,7 @@ class RestApi {
             if(path == "system")              getSysInfo(request, root);
             else if(path == "generic")        getGeneric(request, root);
             else if(path == "inverter/list")  getInverterList(request, root);
-            else if(path == "index")          getIndex(request, root);
-            else if(path == "setup/networks") getNetworks(root);
             else if(path == "setup/getip")    getIp(root);
-            else if(path == "live")           getLive(request,root);
             #if defined(ENABLE_HISTORY)
             else if (path == "powerHistory")  getPowerHistory(request, root, HistoryStorageType::POWER);
             else if (path == "powerHistoryDay")  getPowerHistory(request, root, HistoryStorageType::POWER_DAY);
@@ -403,11 +400,18 @@ class RestApi {
 
         void getSysInfo(AsyncWebServerRequest *request, JsonObject obj) {
             obj[F("device_name")]  = mConfig->sys.deviceName;
-            obj[F("dark_mode")]    = (bool)mConfig->sys.darkMode;
-            obj[F("sched_reboot")] = (bool)mConfig->sys.schedReboot;
+            obj[F("ts_sunrise")] = mApp->getSunrise();
+            obj[F("ts_sunset")]  = mApp->getSunset();
+            obj[F("ts_offsSr")]  = mConfig->sun.offsetSecMorning;
+            obj[F("ts_offsSs")]  = mConfig->sun.offsetSecEvening;
 
-            obj[F("pwd_set")]      = (strlen(mConfig->sys.adminPwd) > 0);
-            obj[F("prot_mask")]    = mConfig->sys.protectionMask;
+            bool disableNightCommunication = true;
+            mSys->loopThroughInverters([this, &disableNightCommunication](Inverter* iv) {
+                if(!iv->disableNightCommunication)
+                    disableNightCommunication = false;
+            });
+
+            obj[F("disNightComm")] = disableNightCommunication;
 
             getGeneric(request, obj.createNestedObject(F("generic")));
             getChipInfo(obj.createNestedObject(F("chip")));
@@ -750,72 +754,8 @@ class RestApi {
             obj[F("interval")]  = mConfig->mqtt.interval;
         }
 
-        void getIndex(AsyncWebServerRequest *request, JsonObject obj) {
-            getGeneric(request, obj.createNestedObject(F("generic")));
-            obj[F("ts_now")]     = mApp->getTimestamp();
-            obj[F("ts_sunrise")] = mApp->getSunrise();
-            obj[F("ts_sunset")]  = mApp->getSunset();
-            obj[F("ts_offsSr")]  = mConfig->sun.offsetSecMorning;
-            obj[F("ts_offsSs")]  = mConfig->sun.offsetSecEvening;
-
-            JsonArray inv = obj.createNestedArray(F("inverter"));
-
-            bool disNightCom = false;
-            mSys->loopThroughInverters([this, inv, &disNightCom](Inverter* iv) {
-                record_t *rec = iv->getRecordStruct(RealTimeRunData_Debug);
-                JsonObject invObj = inv.createNestedObject();
-                invObj[F("enabled")]         = (bool)iv->enableCommunication;
-                invObj[F("id")]              = iv->getIndex();
-                invObj[F("name")]            = String(iv->name);
-                invObj[F("cur_pwr")]         = ah::round3(iv->getChannelFieldValue(CH0, FLD_PAC, rec));
-                invObj[F("is_avail")]        = iv->isAvailable();
-                invObj[F("is_producing")]    = iv->isProducing();
-                invObj[F("ts_last_success")] = iv->getLastTs(rec);
-                if(iv->disableNightCommunication)
-                    disNightCom = true;
-            });
-            obj[F("disNightComm")] = disNightCom;
-
-            JsonArray warn = obj.createNestedArray(F("warnings"));
-            if(mApp->getRebootRequestState())
-                warn.add(F(REBOOT_ESP_APPLY_CHANGES));
-            if(0 == mApp->getTimestamp())
-                warn.add(F(TIME_NOT_SET));
-            #if !defined(ESP32)
-            if(mApp->getWasInCh12to14())
-                warn.add(F(WAS_IN_CH_12_TO_14));
-            #endif
-        }
-
-        void getNetworks(JsonObject obj) {
-            obj[F("success")] = mApp->getAvailNetworks(obj);
-            obj[F("ip")] = mApp->getIp();
-        }
-
         void getIp(JsonObject obj) {
             obj[F("ip")] = mApp->getIp();
-        }
-
-        void getLive(AsyncWebServerRequest *request, JsonObject obj) {
-            getGeneric(request, obj.createNestedObject(F("generic")));
-            obj[F("refresh")] = mConfig->dtu.sendInterval;
-            obj[F("max_total_pwr")] = ah::round3(mApp->getTotalMaxPower());
-
-            for (uint8_t fld = 0; fld < sizeof(acList); fld++) {
-                obj[F("ch0_fld_units")][fld] = String(units[fieldUnits[acList[fld]]]);
-                obj[F("ch0_fld_names")][fld] = String(fields[acList[fld]]);
-            }
-            for (uint8_t fld = 0; fld < sizeof(dcList); fld++) {
-                obj[F("fld_units")][fld] = String(units[fieldUnits[dcList[fld]]]);
-                obj[F("fld_names")][fld] = String(fields[dcList[fld]]);
-            }
-
-            mSys->loopThroughInverters([this, obj](Inverter* iv) {
-                bool parse = false;
-                if(NULL != iv)
-                    parse = iv->enableCommunication;
-                obj[F("iv")][iv->getIndex()] = parse;
-            });
         }
 
         void getDashboard(JsonObject obj, const char *clientIP) {

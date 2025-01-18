@@ -22,6 +22,20 @@
         <script type="text/javascript">
             let socket
 
+            window.onload = () => {
+                getAjax("/api/system", (obj) => {
+                    pageSettings(obj.generic, "System")
+                    document.getElementById("content").replaceChildren(
+                        parseRadio(obj),
+                        parseNetwork(obj.network, obj.generic),
+                        parseMqtt(obj.mqtt),
+                        parseMemory(obj.memory),
+                        parseSysInfo(obj),
+                        parseSun(obj)
+                    )
+                })
+            }
+
             function parseUptime(up) {
                 var days = parseInt(up / 86400) % 365
                 var hrs  = parseInt(up / 3600) % 24
@@ -94,7 +108,7 @@
             }
 
             function parseNetwork(obj, gen) {
-                lines = [
+                let lines = [
                     sysRow("{#CONNECTION}", ((obj.wired) ? "{#WIRED}" : "{#WIFI} (SSID: " + obj.ssid + ", RSSI: " + gen.wifi_rssi + ", CH: " + obj.wifi_channel + ")")),
                     sysRow("Hostname", gen.host),
                     sysRow("IP {#ADDRESS}", obj.ip),
@@ -125,7 +139,7 @@
             }
 
             function parseMemory(obj) {
-                lines = [
+                let lines = [
                     sysRow("{#FLASH_SIZE}", obj.flash_size / 1024 / 1024 + "MB"),
                     sysRow("{#CONFIG_PARTITION}", [
                         ml("div", {class: "row my-1"}, Math.round(obj.par_used_spiffs / 1024) + "kB of " + obj.par_size_spiffs / 1024 + "kB"),
@@ -149,7 +163,7 @@
             }
 
             function parseSysInfo(obj) {
-                lines = [
+                let lines = [
                     sysRow("{#DEVICE_NAME}", obj.device_name),
                     sysRow("{#UPTIME}", parseUptime(obj.generic.ts_uptime)),
                     sysRow("{#REBOOT_REASON}", obj.chip.reboot_reason),
@@ -168,22 +182,28 @@
                 ])
             }
 
-            function parseIndex(obj) {
-                if(obj.ts_sunrise > 0) {
-                    document.getElementById("content").append(
-                        ml("h2", {}, "{#SUN}"),
-                        sysRow("{#SUNRISE}", new Date(obj.ts_sunrise * 1000).toLocaleString('de-DE')),
-                        sysRow("{#SUNSET}", new Date(obj.ts_sunset * 1000).toLocaleString('de-DE')),
-                        sysRow("{#COMMUNICATION_START}", new Date((obj.ts_sunrise + obj.ts_offsSr) * 1000).toLocaleString('de-DE')),
-                        sysRow("{#COMMUNICATION_STOP}", new Date((obj.ts_sunset + obj.ts_offsSs) * 1000).toLocaleString('de-DE')),
-                        sysRow("{#NIGHT_BEHAVIOR}", badge(obj.disNightComm, ((obj.disNightComm) ? "{#NOT}" : "") + " {#COMMUNICATING}", "warning")),
-                        ml("div", {class: "row my-4"}),
-                        sysRow("{#REBOOT}", ml("input", {type: "button", value: "{#BTN_REBOOT}", onclick: reboot}))
-                        /*IF_ESP32*/
-                        ,sysRow("{#COREDUMP}", ml("input", {type: "button", value: "coredump", onclick: () => {window.open("/coredump")}}))
-                        /*ENDIF_ESP32*/
-                    )
-                }
+            function parseSun(obj) {
+                let lines = [
+                    sysRow("{#SUNRISE}", new Date(obj.ts_sunrise * 1000).toLocaleString('de-DE')),
+                    sysRow("{#SUNSET}", new Date(obj.ts_sunset * 1000).toLocaleString('de-DE')),
+                    sysRow("{#COMMUNICATION_START}", new Date((obj.ts_sunrise + obj.ts_offsSr) * 1000).toLocaleString('de-DE')),
+                    sysRow("{#COMMUNICATION_STOP}", new Date((obj.ts_sunset + obj.ts_offsSs) * 1000).toLocaleString('de-DE')),
+                    sysRow("{#NIGHT_BEHAVIOR}", badge(obj.disNightComm, ((obj.disNightComm) ? "{#NOT}" : "") + " {#COMMUNICATING}", "warning")),
+                ]
+
+                let lines2 = [
+                    sysRow("{#REBOOT}", ml("input", {type: "button", value: "{#BTN_REBOOT}", onclick: reboot}))
+                    /*IF_ESP32*/
+                    ,sysRow("{#COREDUMP}", ml("input", {type: "button", value: "coredump", onclick: () => {window.open("/coredump")}}))
+                    /*ENDIF_ESP32*/
+                ]
+
+                return ml("div", {}, [
+                    ml("h2", {}, "{#SUN}"),
+                    ...lines,
+                    ml("h2", {}, "System"),
+                    ...lines2
+                ])
             }
 
             function connectWebSocket(cbOpen) {
@@ -215,23 +235,6 @@
                     ])
                 )
             }
-
-            function parse(obj) {
-                if(null != obj) {
-                    pageSettings(obj.generic, "System")
-                    document.getElementById("content").replaceChildren(
-                        parseRadio(obj),
-                        parseNetwork(obj.network, obj.generic),
-                        parseMqtt(obj.mqtt),
-                        parseMemory(obj.memory),
-                        parseSysInfo(obj)
-                    )
-
-                    getAjax('/api/index', parseIndex)
-                }
-            }
-
-            getAjax("/api/system", parse);
         </script>
     </body>
 </html>
