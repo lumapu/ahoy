@@ -95,7 +95,7 @@ class PubMqttIvData {
             mAtLeastOneWasntSent = false;
             if(!mSendList->empty()) {
                 mCmd = mSendList->front().cmd;
-                mIvSend = mSendList->front().iv;
+                // mSendList->front().iv; -> info was never used here!
 
                 if((RealTimeRunData_Debug != mCmd) || !mRTRDataHasBeenSent) { // send RealTimeRunData only once
                     mSendTotals = (RealTimeRunData_Debug == mCmd);
@@ -358,7 +358,7 @@ class PubMqttIvData {
         bool mSendTotalYd = false, mAtLeastOneWasntSent = false;
         float mTotal[5], mYldTotalStore = 0;
 
-        Inverter *mIv = nullptr, *mIvSend = nullptr;
+        Inverter *mIv = nullptr;
         uint8_t mPos = 0;
         bool mRTRDataHasBeenSent = false;
 
