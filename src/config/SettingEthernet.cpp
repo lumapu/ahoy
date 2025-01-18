@@ -1,8 +1,9 @@
 //-----------------------------------------------------------------------------
-// 2024 Ahoy, https://ahoydtu.de
+// Ahoy, https://ahoydtu.de
 // Creative Commons - http://creativecommons.org/licenses/by-nc-sa/4.0/deed
 //-----------------------------------------------------------------------------
 
+#if defined(ESP32)
 #include "SettingEthernet.h"
 
 SettingEthernet::SettingEthernet()
@@ -39,3 +40,4 @@ void SettingEthernet::fromJson(JsonObject obj) {
     getVal<uint8_t>(obj, F("irq"), &this->pinIrq);
     getVal<uint8_t>(obj, F("rst"), &this->pinRst);
 }
+#endif /*ESP32*/

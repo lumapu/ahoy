@@ -22,7 +22,13 @@ class TimeMonitor {
         /**
          * A constructor for creating a TimeMonitor object
          */
-        TimeMonitor() {}
+        TimeMonitor()
+            : startTime { 0UL }
+            , timeout   { 0UL }
+            , started   { false }
+        {
+
+        }
 
         /**
          * A constructor for initializing a TimeMonitor object
@@ -41,9 +47,9 @@ class TimeMonitor {
          * @param timeout timout in ms
          */
         void startTimeMonitor(uint32_t timeout) {
-            mStartTime = millis();
-            mTimeout = timeout;
-            mStarted = true;
+            this->startTime = millis();
+            this->timeout = timeout;
+            this->started = true;
         }
 
         /**
@@ -52,8 +58,8 @@ class TimeMonitor {
          *       'startTimeMonitor' before
          */
         void reStartTimeMonitor(void) {
-            mStartTime = millis();
-            mStarted = true;
+            this->startTime = millis();
+            this->started = true;
         }
 
         /**
@@ -64,14 +70,14 @@ class TimeMonitor {
          *       If timer is already running and new timeout is shorter that current timeout this can immediately lead to a timeout
          */
         void configureTimeMonitor(uint32_t timeout) {
-            mTimeout = timeout;
+            this->timeout = timeout;
         }
 
         /**
          * Stop the TimeMonitor
          */
         void stopTimeMonitor(void) {
-            mStarted = false;
+            this->started = false;
         }
 
         /**
@@ -81,7 +87,7 @@ class TimeMonitor {
          *         false: TimeMonitor still in time or TimeMonitor was stopped
          */
         bool isTimeout(void) const {
-            if ((mStarted) && ((millis() - mStartTime) >= mTimeout))
+            if ((this->started) && ((millis() - this->startTime) >= this->timeout))
                 return true;
             else
                 return false;
@@ -92,7 +98,7 @@ class TimeMonitor {
          * @return uint32_t timeout value in ms
          */
         uint32_t getTimeout(void) const {
-            return mTimeout;
+            return this->timeout;
         }
 
         /**
@@ -102,8 +108,8 @@ class TimeMonitor {
          *         in case of a timed out TimeMonitor residual time is always 0UL (zero)
          */
         uint32_t getResidualTime(void) const {
-            uint32_t delayed =  millis() - mStartTime;
-            return(mStarted ? (delayed < mTimeout ? (mTimeout - delayed) : 0UL) : 0xFFFFFFFFUL);
+            uint32_t delayed =  millis() - this->startTime;
+            return(this->started ? (delayed < this->timeout ? (this->timeout - delayed) : 0UL) : 0xFFFFFFFFUL);
         }
 
         /**
@@ -113,13 +119,13 @@ class TimeMonitor {
          *         in case of a timed out TimeMonitor residual time is always 0UL (zero)
          */
         uint32_t getRunTime(void) const {
-            return(mStarted ? millis() - mStartTime : 0UL);
+            return(this->started ? millis() - this->startTime : 0UL);
         }
 
     private:
-        uint32_t mStartTime = 0UL;   // start time of the TimeMonitor
-        uint32_t mTimeout   = 0UL;   // timeout configuration of the TimeMonitor
-        bool     mStarted   = false; // start/stop state of the TimeMonitor
+        uint32_t startTime; // start time of the TimeMonitor
+        uint32_t timeout;   // timeout configuration of the TimeMonitor
+        bool     started;   // start/stop state of the TimeMonitor
 };
 
 #endif

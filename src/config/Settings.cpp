@@ -42,8 +42,8 @@ void Settings::setup(Config *&c) {
     this->cfg.valid = false;
     #if !defined(ESP32)
         LittleFSConfig lfscfg;
-        lsfcfg.setAutoFormat(false);
-        LittleFS.setConfig(lsfcfg);
+        lfscfg.setAutoFormat(false);
+        LittleFS.setConfig(lfscfg);
         #define LITTLFS_TRUE
         #define LITTLFS_FALSE
     #else

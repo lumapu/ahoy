@@ -955,15 +955,16 @@ class RestApi {
             if(isProtected(jsonIn, jsonOut, clientIP))
                 return false;
 
-            Inverter *iv;
+            Inverter *iv = nullptr;
             bool accepted = true;
             if(jsonIn.containsKey(F("id"))) {
                 iv = mSys->findInverterById(jsonIn[F("id")]);
-                if(NULL == iv) {
-                    jsonOut[F("error")] = F("ERR_INDEX");
-                    return false;
-                }
                 jsonOut[F("id")] = jsonIn[F("id")];
+            }
+
+            if(nullptr == iv) {
+                jsonOut[F("error")] = F("ERR_INDEX");
+                return false;
             }
 
             String cmd = jsonIn[F("cmd")];

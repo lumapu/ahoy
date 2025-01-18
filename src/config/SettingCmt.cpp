@@ -3,6 +3,7 @@
 // Creative Commons - http://creativecommons.org/licenses/by-nc-sa/4.0/deed
 //-----------------------------------------------------------------------------
 
+#if defined(ESP32)
 #include "SettingCmt.h"
 #include "../hms/CmtRadio.h"
 
@@ -42,3 +43,4 @@ void SettingCmt::fromJson(JsonObject obj) {
         this->sys->addRadio(std::move(radio));
     }
 }
+#endif /*ESP32*/

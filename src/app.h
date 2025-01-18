@@ -39,7 +39,7 @@
     #if defined(ESP32)
         #include "network/WifiEsp32.h"
     #else
-        #include "network/AhoyWifiEsp8266.h"
+        #include "network/WifiEsp8266.h"
     #endif
 #endif /* defined(ETHERNET) */
 #include "network/NtpUpdate.h"
@@ -293,7 +293,11 @@ class app : public IApp, public ah::Scheduler {
         }
 
         bool getCmtEnabled(void) override {
+            #if defined(ESP32)
             return mConfig->cmt.enabled;
+            #else
+            return false;
+            #endif
         }
 
         bool cmtSearch(uint8_t index, uint8_t toCh) override {
@@ -317,7 +321,11 @@ class app : public IApp, public ah::Scheduler {
         }
 
         uint8_t getCmtIrqPin(void) {
+            #if defined(ESP32)
             return mConfig->cmt.pinIrq;
+            #else
+            return 255;
+            #endif
         }
 
         uint32_t getTimezoneOffset() override {
@@ -486,14 +494,15 @@ class app : public IApp, public ah::Scheduler {
 
         bool mNetworkConnected = false;
 
+        // sun
+        int32_t mCalculatedTimezoneOffset = 0;
+        uint32_t mSunrise;
+        uint32_t mSunset;
+
         #if defined(ENABLE_MQTT)
         PubMqtt mMqtt;
         #endif
         bool mMqttEnabled = false;
-
-        // sun
-        int32_t mCalculatedTimezoneOffset = 0;
-        uint32_t mSunrise = 0, mSunset = 0;
 
         // plugins
         MaxPower mMaxPower;

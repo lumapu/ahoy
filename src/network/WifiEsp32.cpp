@@ -3,6 +3,7 @@
 // Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
 //-----------------------------------------------------------------------------
 
+#if defined(ESP32)
 #include "WifiEsp32.h"
 
 WifiEsp32::WifiEsp32() {
@@ -88,3 +89,5 @@ void WifiEsp32::setStaticIp() {
         WiFi.config(ip, gateway, mask, dns1, dns2);
     });
 }
+
+#endif /*ESP32*/

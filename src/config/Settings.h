@@ -104,8 +104,8 @@ class Settings {
         #endif
 
     private:
-        HmSystem *sys;
         std::array<SettingBase*, 12 + IsESP32 + HasEthernet> settings;
+        HmSystem *sys;
 
 };
 
