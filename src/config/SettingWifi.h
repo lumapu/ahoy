@@ -14,6 +14,7 @@ class SettingWifi : public SettingBase {
     public: /*types*/
         constexpr static uint8_t MaxPasswordLength = 65;
         constexpr static uint8_t MaxSsidLength = 33;
+        constexpr static const char* const defaultApPwd = "ahoy-dtu";
 
     public:
         SettingWifi();
@@ -28,9 +29,6 @@ class SettingWifi : public SettingBase {
         char stationPwd[MaxPasswordLength];
         bool isHidden;
         char apPwd[MaxPasswordLength];
-
-    private:
-        constexpr static const char* const defaultApPwd = "esp_8266";
 };
 
 #endif /*__SETTING_WIFI_H__*/
