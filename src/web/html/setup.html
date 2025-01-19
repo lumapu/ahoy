@@ -732,8 +732,8 @@
                                 ]),
                                 /*ENDIF_ESP32*/
                                 grp("{#SUNRISE_SUNSET}", "sun", [
-                                    ["{#LATITUDE}", ml("input", {id: "lat", type: "number", step: "any", value: o.sun.lat})],
-                                    ["{#LONGITUDE}", ml("input", {id: "lon", type: "number", step: "any", value: o.sun.lon})],
+                                    ["{#LATITUDE}", ml("input", {id: "lat", type: "number", step: "any", value: Math.round(o.sun.lat*100000)/100000})],
+                                    ["{#LONGITUDE}", ml("input", {id: "lon", type: "number", step: "any", value: Math.round(o.sun.lon*100000)/100000})],
                                     ["{#OFFSET_SUNRISE}", select("offs", o.sun.offs, offs)],
                                     ["{#OFFSET_SUNSET}", select("offsEve", o.sun.offsEve, offs)]
                                 ]),
