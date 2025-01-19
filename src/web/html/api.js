@@ -135,6 +135,12 @@ var iconSun = [
     "M12 8a4 4 0 1 1-8 0 4 4 0 0 1 8 0M8 0a.5.5 0 0 1 .5.5v2a.5.5 0 0 1-1 0v-2A.5.5 0 0 1 8 0m0 13a.5.5 0 0 1 .5.5v2a.5.5 0 0 1-1 0v-2A.5.5 0 0 1 8 13m8-5a.5.5 0 0 1-.5.5h-2a.5.5 0 0 1 0-1h2a.5.5 0 0 1 .5.5M3 8a.5.5 0 0 1-.5.5h-2a.5.5 0 0 1 0-1h2A.5.5 0 0 1 3 8m10.657-5.657a.5.5 0 0 1 0 .707l-1.414 1.415a.5.5 0 1 1-.707-.708l1.414-1.414a.5.5 0 0 1 .707 0m-9.193 9.193a.5.5 0 0 1 0 .707L3.05 13.657a.5.5 0 0 1-.707-.707l1.414-1.414a.5.5 0 0 1 .707 0m9.193 2.121a.5.5 0 0 1-.707 0l-1.414-1.414a.5.5 0 0 1 .707-.707l1.414 1.414a.5.5 0 0 1 0 .707M4.464 4.465a.5.5 0 0 1-.707 0L2.343 3.05a.5.5 0 1 1 .707-.707l1.414 1.414a.5.5 0 0 1 0 .708"
 ]
 
+var iconSnooze = [
+    "M8 15A7 7 0 1 1 8 1a7 7 0 0 1 0 14m0 1A8 8 0 1 0 8 0a8 8 0 0 0 0 16",
+    "M 2.549 12.099 2.730 11.160 5.727 7.491 H 3.658 L 3.925 6.275 H 7.829 L 7.605 7.320 4.661 10.883 H 6.943 l -0.256 1.216 z",
+    "M 8.129 9.608 8.310 8.670 11.308 5.000 H 9.238 L 9.505 3.784 H 13.409 l -0.224 1.045 -2.944 3.563 h 2.283 l -0.256 1.216 z"
+]
+
  /**
  * GENERIC FUNCTIONS
  */
@@ -440,9 +446,10 @@ function modalStatus(status, color="success", timeout=3000) {
             )
         );
     }
-    setTimeout(() => {
-        var e = document.getElementById("modal-status").remove()
-    }, timeout)
+    if(timeout > 0)
+        setTimeout(() => {
+            var e = document.getElementById("modal-status").remove()
+        }, timeout)
 }
 
 function inputPwd(opt) {
@@ -477,4 +484,57 @@ function progress(val, id = "progress") {
 
 function decode(t) {
     return new DOMParser().parseFromString(t, 'text/html').body.textContent
+}
+
+function initWebSocket(o, cbMsg, cbOpen) {
+    var socket
+    var msg = false
+
+    async function chkCon() {
+        timeout = false
+        try {
+            const response = await fetch("/health-check", {method: "HEAD"})
+            if (response.ok)
+                init()
+            else
+                timeout = true
+        } catch (error) {
+            timeout = true
+        }
+
+        if(timeout) {
+            setTimeout(chkCon, 1000)
+            if(msg)
+                modalStatus("connection lost, tying to reconnect ...", "warn", 0)
+        }
+    }
+
+    function init() {
+        socket = new WebSocket("ws://" + window.location.host + "/ws")
+
+        socket.onopen = (e) => {
+            msg = false
+            let m = document.getElementById("modal-status")
+            socket.send(JSON.stringify(o))
+            if(null == m) {
+                if(undefined !== cbOpen) {
+                    cbOpen(e)
+                    delete cbOpen
+                }
+            } else
+                m.remove()
+        }
+        socket.onmessage = (e) => {
+            if(null != cbMsg)
+                cbMsg(e)
+        }
+        socket.onclose = (e) => {
+            msg = true
+            setTimeout(chkCon, 500)
+        }
+        socket.onerror = (e) => {
+            socket.close()
+        }
+    }
+    chkCon()
 }

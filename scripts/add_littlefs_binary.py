@@ -72,8 +72,9 @@ def merge_bins():
     os.chdir(start)
 
 def main(target, source, env):
-    build_littlefs()
-    merge_bins()
+    if env['PIOENV'][:7] != "esp8266" :
+        build_littlefs()
+        merge_bins()
 
 # ensure that script is called once firmeware was compiled
 env.AddPostAction("$BUILD_DIR/${PROGNAME}.bin", main)

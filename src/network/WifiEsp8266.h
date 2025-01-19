@@ -1,5 +1,5 @@
 //-----------------------------------------------------------------------------
-// 2024 Ahoy, https://ahoydtu.de
+// Ahoy, https://ahoydtu.de
 // Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
 //-----------------------------------------------------------------------------
 
@@ -10,69 +10,75 @@
 #include <functional>
 #include <list>
 #include <WiFiUdp.h>
-#include "AhoyNetwork.h"
+#include "Network.h"
 #include "ESPAsyncWebServer.h"
+#include "../utils/timemonitor.h"
 
-class WifiEsp8266 : public AhoyNetwork {
+class WifiEsp8266 : public Network {
+private: /*types*/
+        constexpr static uint8_t Timeout = 20;
+        constexpr static uint8_t ScanTimeout = 10;
+
     public:
         WifiEsp8266()
-            : initialScanDone{false}
+            : cnt {0}
+            , scanCnt {0}
+            , secTicker {1000, true}
+            , wasInCh12to14 {false}
+            , initialScanDone{false}
         {}
         virtual ~WifiEsp8266() = default;
 
         void begin() override {
-            mAp.enable();
+            this->ap.enable();
 
-            WiFi.setHostname(mConfig->sys.deviceName);
+            WiFi.setHostname(this->config.deviceName);
             mBSSIDList.clear();
         }
 
         void loop() override {
-            AhoyNetwork::loop();
-            mCnt++;
+            Network::loop();
+            this->cnt++;
 
-            if(!this->initialScanDone) {
-                if('\0' == mNetworkConfig.stationSSID[0])
-                    scan();
-                this->initialScanDone = true;
-            }
+            if(!this->secTicker.isTimeout())
+                return;
+            this->secTicker.startTimeMonitor(1000);
 
-
-            switch(mStatus) {
+            switch(this->status) {
                 case NetworkState::DISCONNECTED:
-                    if(mConnected) {
-                        mConnected = false;
-                        mWifiConnecting = false;
-                        mOnNetworkCB(false);
-                        mAp.enable();
+                    if(this->connected) {
+                        this->connected = false;
+                        this->wifiConnecting = false;
+                        this->onNetworkCB(false);
+                        this->ap.enable();
                         MDNS.end();
                     }
 
-                    if (WiFi.softAPgetStationNum() > 0) {
-                        DBGPRINTLN(F("AP client connected"));
-                    }
                     #if !defined(AP_ONLY)
-                    else if (!mScanActive) {
-                        DBGPRINT(F("scanning APs with SSID "));
-                        DBGPRINTLN(String(mConfig->sys.stationSsid));
-                        mScanCnt = 0;
-                        mCnt = 0;
-                        mScanActive = true;
-                        WiFi.scanNetworks(true, true, 0U, ([this]() {
-                            if (mConfig->sys.isHidden)
-                                return (uint8_t*)NULL;
-                            return (uint8_t*)(mConfig->sys.stationSsid);
-                        })());
-                    } else if(getBSSIDs()) {
-                        mStatus = NetworkState::SCAN_READY;
-                        DBGPRINT(F("connect to network '")); Serial.flush();
-                        DBGPRINTLN(mConfig->sys.stationSsid);
+
+                    if(strlen(this->config.stationSSID) != 0) {
+                        if (!this->scanActive) {
+                            DBGPRINT(F("scanning APs with SSID "));
+                            DBGPRINTLN(String(this->config.stationSSID));
+                            this->scanCnt = 0;
+                            this->cnt = 0;
+                            this->scanActive = true;
+                            WiFi.scanNetworks(true, true, 0U, ([this]() {
+                                if (this->config.ssidHidden)
+                                    return (uint8_t*)NULL;
+                                return (uint8_t*)(this->config.stationSSID);
+                            })());
+                        } else if(getBSSIDs()) {
+                            this->status = NetworkState::SCAN_READY;
+                            DBGPRINT(F("connect to network '")); Serial.flush();
+                            DBGPRINTLN(this->config.stationSSID);
+                        }
                     }
                     #endif
                     break;
 
                 case NetworkState::SCAN_READY:
-                    mStatus = NetworkState::CONNECTING;
+                    this->status = NetworkState::CONNECTING;
                     DBGPRINT(F("try to connect to BSSID:"));
                     uint8_t bssid[6];
                     for (int j = 0; j < 6; j++) {
@@ -82,15 +88,15 @@ class WifiEsp8266 : public AhoyNetwork {
                     }
                     DBGPRINTLN("");
                     setStaticIp();
-                    WiFi.begin(mConfig->sys.stationSsid, mConfig->sys.stationPwd, 0, &bssid[0]);
-                    mWifiConnecting = true;
+                    WiFi.begin(this->config.stationSSID, this->config.stationPwd, 0, &bssid[0]);
+                    this->wifiConnecting = true;
                     break;
 
                 case NetworkState::CONNECTING:
-                    if (isTimeout(TIMEOUT)) {
+                    if (isTimeout(Timeout)) {
                         WiFi.disconnect();
-                        mWifiConnecting = false;
-                        mStatus = mBSSIDList.empty() ? NetworkState::DISCONNECTED : NetworkState::SCAN_READY;
+                        this->wifiConnecting = false;
+                        this->status = mBSSIDList.empty() ? NetworkState::DISCONNECTED : NetworkState::SCAN_READY;
                     }
                     break;
 
@@ -98,21 +104,21 @@ class WifiEsp8266 : public AhoyNetwork {
                     break;
 
                 case NetworkState::GOT_IP:
-                    if(!mConnected) {
-                        mAp.disable();
-                        mConnected = true;
-                        ah::welcome(WiFi.localIP().toString(), F("Station"));
-                        MDNS.begin(mConfig->sys.deviceName);
+                    if(!this->connected) {
+                        this->ap.disable(true);
+                        this->connected = true;
+                        welcome(WiFi.localIP().toString(), F("Station"));
+                        MDNS.begin(this->config.deviceName);
                         MDNSResponder::hMDNSService hRes = MDNS.addService(NULL, "http", "tcp", 80);
                         MDNS.addServiceTxt(hRes, "path", "/");
                         MDNS.announce();
-                        mOnNetworkCB(true);
+                        this->onNetworkCB(true);
                     }
 
                     MDNS.update();
 
                     if(WiFi.channel() > 11)
-                        mWasInCh12to14 = true;
+                        this->wasInCh12to14 = true;
                     break;
             }
         }
@@ -125,11 +131,15 @@ class WifiEsp8266 : public AhoyNetwork {
             return WiFi.macAddress();
         }
 
-        bool getWasInCh12to14() override {
-            return mWasInCh12to14;
+        bool getsWasInCh12to14() {
+            return this->wasInCh12to14;
         }
 
     private:
+        void OnEvent(WiFiEvent_t event) {
+            // empty
+        }
+
         void setStaticIp() override {
             setupIp([this](IPAddress ip, IPAddress gateway, IPAddress mask, IPAddress dns1, IPAddress dns2) -> bool {
                 return WiFi.config(ip, gateway, mask, dns1, dns2);
@@ -140,7 +150,7 @@ class WifiEsp8266 : public AhoyNetwork {
             bool result = false;
             int n = WiFi.scanComplete();
             if (n < 0) {
-                if (++mScanCnt < 20)
+                if (++this->scanCnt < 20)
                     return false;
             }
             if(n > 0) {
@@ -158,23 +168,22 @@ class WifiEsp8266 : public AhoyNetwork {
                 }
                 result = true;
             }
-            mScanActive = false;
+            this->scanActive = false;
             WiFi.scanDelete();
             return result;
         }
 
         bool isTimeout(uint8_t timeout) {
-            return ((mCnt % timeout) == 0);
+            return ((this->cnt % timeout) == 0);
         }
 
     private:
-        uint8_t mCnt = 0;
-        uint8_t mScanCnt = 0;
+        uint8_t cnt;
+        uint8_t scanCnt;
+        TimeMonitor secTicker;
         std::list<uint8_t> mBSSIDList;
-        bool mWasInCh12to14 = false;
+        bool wasInCh12to14;
         bool initialScanDone;
-        static constexpr uint8_t TIMEOUT = 20;
-        static constexpr uint8_t SCAN_TIMEOUT = 10;
 };
 
 #endif /*ESP8266*/

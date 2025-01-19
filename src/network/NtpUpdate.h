@@ -9,7 +9,7 @@
 #if defined(ESP32)
 #include <AsyncUDP.h>
 #else
-#include <WiFiUdp.h>
+#include "ESPAsyncUDP.h"
 #endif
 
 #if defined(ETHERNET)

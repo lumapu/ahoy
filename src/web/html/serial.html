@@ -18,7 +18,6 @@
             </div>
         </div>
         <script type="text/javascript">
-            var websocket
             var autoScroll = true
             var con
             var version, build
@@ -46,7 +45,33 @@
                     autoScroll = !autoScroll
                 }
 
-                initWebSocket()
+                initWebSocket({"type": "console"}, (e) => {
+                    let obj = JSON.parse(e.data)
+                    for(o of obj) {
+                        let c = {}
+                        if(o.msg.indexOf("Payload") > 0)
+                            c.style = "color: #0b0"
+                        else if(o.msg.indexOf("timeout") > 0)
+                            c.style = "color: #c00"
+                        else if(o.msg.indexOf("missing") > 0)
+                            c.style = "color: #aa0"
+
+                        if(o.level == "E")
+                            c.style = "color: #f00"
+                        else if(o.level == "W")
+                            c.style = "color: #f90"
+
+                        con.append(
+                            ml("div", {class: "row my-1 level-" + o.level}, [
+                                ml("span", {class: "ts"}, new Date(o.ts).toLocaleTimeString('de-DE') + millis(o.ts % 1000)),
+                                ml("span", {...c}, String(o.msg))
+                            ])
+                        )
+
+                        if(autoScroll)
+                            con.scrollTop = con.scrollHeight
+                    }
+                })
             }
 
             function copy() {
@@ -78,56 +103,6 @@
                     val = val + "0"
 
                 return val + ts
-            }
-
-            function initWebSocket() {
-                let reconnectTimer
-                websocket = new WebSocket("ws://" + window.location.host + "/ws")
-
-                websocket.onopen = (e) => {
-                    clearInterval(reconnectTimer)
-                    websocket.send(JSON.stringify({"type": "console"}))
-                }
-
-                websocket.onmessage = (e) => {
-                    let obj = JSON.parse(e.data)
-                    for(o of obj) {
-                        let c = {}
-                        if(o.msg.indexOf("Payload") > 0)
-                            c.style = "color: #0b0"
-                        else if(o.msg.indexOf("timeout") > 0)
-                            c.style = "color: #c00"
-                        else if(o.msg.indexOf("missing") > 0)
-                            c.style = "color: #aa0"
-
-                        if(o.level == "E")
-                            c.style = "color: #f00"
-                        else if(o.level == "W")
-                            c.style = "color: #f90"
-
-                        con.append(
-                            ml("div", {class: "row my-1 level-" + o.level}, [
-                                ml("span", {class: "ts"}, new Date(o.ts).toLocaleTimeString('de-DE') + millis(o.ts % 1000)),
-                                ml("span", {...c}, String(o.msg))
-                            ])
-                        )
-
-                        if(autoScroll)
-                            con.scrollTop = con.scrollHeight
-                    }
-                }
-
-                websocket.onclose = (e) => {
-                    if (!reconnectTimer) {
-                        reconnectTimer = setInterval(() => {
-                            initWebSocket()
-                        }, 5000)
-                    }
-                }
-
-                websocket.onerror = (e) => {
-                    websocket.close()
-                }
             }
         </script>
     </body>

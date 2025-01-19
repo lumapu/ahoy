@@ -554,7 +554,7 @@ void PubMqtt::sendDataWasProducting(Inverter *iv, uint8_t curInfoCmd) {
 void PubMqtt::sendInverterData() {
     bool anyAvail = processIvStatus();
     if (this->lastAnyAvail != anyAvail)
-        this->sendList.push(sendListCmdIv(RealTimeRunData_Debug, NULL));  // makes sure that total values are calculated
+        this->sendList.push(sendListCmdIv(RealTimeRunData_Debug, nullptr));  // makes sure that total values are calculated
 
     if(this->sendList.empty())
         return;

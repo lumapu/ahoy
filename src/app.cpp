@@ -15,11 +15,11 @@
 //-----------------------------------------------------------------------------
 app::app()
     : ah::Scheduler {}
+    , mSys(this, &this->mTimestamp, [this](Inverter* iv) { onInverterAdded(iv); })
+    , ntp {nullptr}
+    , mSettings(&mSys)
     , mSunrise {0}
     , mSunset  {0}
-    , mSys(this, &this->mTimestamp, [this](Inverter* iv) { onInverterAdded(iv); })
-    , mSettings(&mSys)
-    , ntp {nullptr}
     #if defined(ENABLE_MQTT)
     , mMqtt {this, &mSys, &this->mTimestamp, &this->mUptime}
     #endif
@@ -67,7 +67,6 @@ void app::setup() {
         this->mConfig->eth.pinRst
     );
     #else
-        #define ethPinout nullptr
         #if defined(ESP32)
         this->mNetwork = static_cast<Network*>(new WifiEsp32());
         #else
@@ -79,7 +78,10 @@ void app::setup() {
             this->mConfig->wifi.apPwd,
             this->mConfig->wifi.stationSsid,
             this->mConfig->wifi.stationPwd,
-            false, &this->mConfig->ip, ethEnable, &ethPinout
+            false, &this->mConfig->ip, ethEnable
+            #if defined(ESP32)
+            , &ethPinout
+            #endif
         ), [this](bool gotIp) { this->onNetwork(gotIp); });
     this->mNetwork->begin();
 
@@ -511,12 +513,10 @@ bool app::sendIv(Inverter *iv) {
 
 //-----------------------------------------------------------------------------
 void app:: zeroIvValues(bool checkAvail, bool skipYieldDay) {
-    bool changed = false;
-
     mMaxPower.reset();
 
     // set values to zero, except yields
-    mSys.loopThroughInverters([this, checkAvail, skipYieldDay, &changed](Inverter* iv) {
+    mSys.loopThroughInverters([this, checkAvail, skipYieldDay](Inverter* iv) {
         if (!iv->enableCommunication)
             return;  // skip to next inverter
 
@@ -525,7 +525,6 @@ void app:: zeroIvValues(bool checkAvail, bool skipYieldDay) {
                 return;
         }
 
-        changed = true;
         record_t *rec = iv->getRecordStruct(RealTimeRunData_Debug);
         for(uint8_t ch = 0; ch <= iv->info.numCh; ch++) {
             uint8_t pos = 0;
@@ -553,10 +552,9 @@ void app:: zeroIvValues(bool checkAvail, bool skipYieldDay) {
                 iv->resetAlarms();
             iv->doCalculations();
         }
-    });
 
-    if(changed)
-        payloadEventListener(RealTimeRunData_Debug, nullptr);
+        payloadEventListener(RealTimeRunData_Debug, iv);
+    });
 }
 
 //-----------------------------------------------------------------------------

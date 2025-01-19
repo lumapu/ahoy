@@ -81,6 +81,7 @@ class Web {
             DPRINTLN(DBG_VERBOSE, F("app::setup-on"));
             mWeb.on("/",               HTTP_GET,  std::bind(&Web::onIndex,        this, std::placeholders::_1, true));
             mWeb.on("/index",          HTTP_GET,  std::bind(&Web::onIndex,        this, std::placeholders::_1, false));
+            mWeb.on("/health-check",   HTTP_HEAD, [](AsyncWebServerRequest* request) { request->send(200); });
             mWeb.on("/login",          HTTP_ANY,  std::bind(&Web::onLogin,        this, std::placeholders::_1));
             mWeb.on("/logout",         HTTP_GET,  std::bind(&Web::onLogout,       this, std::placeholders::_1));
             mWeb.on("/colors.css",     HTTP_GET,  std::bind(&Web::onColor,        this, std::placeholders::_1));
@@ -371,18 +372,10 @@ class Web {
         }
 
         void onIndex(AsyncWebServerRequest *request, bool checkAp = true) {
-            #if !defined(ETHERNET)
             if(mApp->isApActive() && checkAp) {
                 onWizard(request);
                 return;
             }
-            #else
-            // show wizard only if ethernet is not configured
-            if(mApp->isApActive() && checkAp && !mConfig->eth.enabled) {
-                onWizard(request);
-                return;
-            }
-            #endif
             getPage(request, SettingSystem::ProtectionMaskIndex, index_html, index_html_len);
         }
 
@@ -421,10 +414,20 @@ class Web {
             else
                 response = beginResponse(request, 200, F("text/css"), colorBright_css, colorBright_css_len);
             response->addHeader(F("Content-Encoding"), "gzip");
+            /*response->addHeader(F("Accept-Ranges"), "bytes");
+            response->addHeader(F("Cache-Control"), F("public, max-age=604800"));
+            response->addHeader(F("etag"), (mConfig->sys.darkMode ? colorDark_css_sha256 : colorBright_css_sha256));*/
             if(request->hasParam("v")) {
                 response->addHeader(F("Cache-Control"), F("max-age=604800"));
             }
             request->send(response);
+
+            /*for(int i = 0; i < request->headers(); i++)
+                DPRINTLN(DBG_INFO, request->header(i));
+
+            if(request->hasHeader(F("If-None-Match"))) {
+                //request->getHeader(F("If-None-Match"))
+            }*/
         }
 
         void onCss(AsyncWebServerRequest *request) {
