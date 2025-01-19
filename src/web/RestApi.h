@@ -235,7 +235,7 @@ class RestApi {
                 return; // not last frame - nothing to do
 
             #if defined(PLUGIN_ZEROEXPORT)
-            DynamicJsonDocument json(total * 2);
+            DynamicJsonDocument json(20000);
             AsyncJsonResponse* response = new AsyncJsonResponse(false, 12000);
             #else
             DynamicJsonDocument json(8000);

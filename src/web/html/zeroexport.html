@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+    {#HTML_HEADER}
+    <body>
+        <div id="main">
+            {#HTML_NAV}
+            <div id="container">
+                <div id="nav_list" class="mobile">
+                    <div id="nav_list_inner" ></div>
+                    <div id="version">
+                        <ul>
+                            <li><a href="https://creativecommons.org/licenses/by-nc-sa/4.0/deed" target="_blank" >CC BY-NC-SA 4.0</a></li>
+                            <li>{#VERSION_GIT}</li>
+                        </ul>
+                    </div>
+                </div>
+                <div id="wrapper">
+                    <div id="content"></div>
+                </div>
+            </div>
+        </div>
+
+        <script type="text/javascript">
+            window.onload = () => {
+                getAjax("/api/system", (o) => {
+                    pageSettings(o.generic, "{#NAV_ZEROEXPORT}")
+
+                    document.getElementById("content").replaceChildren(
+                        ml("div", {class: "col-12"}, [
+                            ml("div", {class: "row"}, ml("div", {class: "col"}, ml("h2", {}, "Zero Export")))
+                        ])
+                    )
+                })
+            }
+        </script>
+    </body>
+</html>

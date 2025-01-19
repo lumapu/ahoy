@@ -36,6 +36,9 @@
 #if defined(ENABLE_HISTORY)
     #include "html/h/history_html.h"
 #endif
+#if defined(PLUGIN_ZEROEXPORT)
+    #include "html/h/zeroexport_html.h"
+#endif
 
 //#define WEB_SERIAL_BUF_SIZE 2048
 #define WEB_SERIAL_BUF_SIZE 3072
@@ -100,6 +103,9 @@ class Web {
             mWeb.on("/live",           HTTP_ANY,  std::bind(&Web::onLive,         this, std::placeholders::_1));
             #if defined(ENABLE_HISTORY)
             mWeb.on("/history",        HTTP_ANY, std::bind(&Web::onHistory,       this, std::placeholders::_1));
+            #endif
+            #if defined(PLUGIN_ZEROEXPORT)
+            mWeb.on("/zeroexport",     HTTP_ANY, std::bind(&Web::onZeroExport,    this, std::placeholders::_1));
             #endif
         #ifdef ENABLE_PROMETHEUS_EP
             mWeb.on("/metrics",        HTTP_ANY,  std::bind(&Web::showMetrics,    this, std::placeholders::_1));
@@ -513,6 +519,12 @@ class Web {
         #if defined(ENABLE_HISTORY)
         void onHistory(AsyncWebServerRequest *request) {
             getPage(request, SettingSystem::ProtectionMaskHistory, history_html, history_html_len);
+        }
+        #endif
+
+        #if defined(PLUGIN_ZEROEXPORT)
+        void onZeroExport(AsyncWebServerRequest *request) {
+            getPage(request, SettingSystem::ProtectionMaskLive, zeroexport_html, zeroexport_html_len);
         }
         #endif
 

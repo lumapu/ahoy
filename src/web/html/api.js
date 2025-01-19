@@ -141,6 +141,11 @@ var iconSnooze = [
     "M 8.129 9.608 8.310 8.670 11.308 5.000 H 9.238 L 9.505 3.784 H 13.409 l -0.224 1.045 -2.944 3.563 h 2.283 l -0.256 1.216 z"
 ]
 
+var iconZe = [
+    "M2 6h5v4H2z",
+    "M2 4a2 2 0 0 0-2 2v4a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2zm10 1a1 1 0 0 1 1 1v4a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1zm4 3a1.5 1.5 0 0 1-1.5 1.5v-3A1.5 1.5 0 0 1 16 8"
+]
+
  /**
  * GENERIC FUNCTIONS
  */
@@ -226,6 +231,9 @@ function parseNav(obj) {
     for(e of [
         ["index", "{#NAV_DASHBOARD}", iconSun, 0x01],
         ["live", "{#NAV_LIVE}", iconLive, 0x02],
+        /*IF_PLUGIN_ZEROEXPORT*/
+        ["zeroexport", "{#NAV_ZEROEXPORT}", iconZe, 0x02],
+        /*ENDIF_PLUGIN_ZEROEXPORT*/
         /*IF_ENABLE_HISTORY*/
         ["history", "{#NAV_HISTORY}", iconHistory, 0x40],
         /*ENDIF_ENABLE_HISTORY*/

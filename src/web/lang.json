@@ -47,6 +47,11 @@
                     "token": "NAV_ABOUT",
                     "en": "About",
                     "de": "&Uuml;ber"
+                },
+                {
+                    "token": "NAV_ZEROEXPORT",
+                    "en": "Zero Export",
+                    "de": "Leistungsregelung"
                 }
             ]
         },
