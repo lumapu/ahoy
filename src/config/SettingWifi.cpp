@@ -10,7 +10,7 @@ SettingWifi::SettingWifi()
 {
     memset(this->stationSsid, 0, MaxSsidLength);
     memset(this->stationPwd, 0, MaxPasswordLength);
-    snprintf(this->apPwd, MaxPasswordLength, defaultApPwd);
+    memset(this->apPwd, 0, MaxPasswordLength);
 }
 
 const char* SettingWifi::getKey() {
@@ -33,6 +33,6 @@ void SettingWifi::fromJson(JsonObject obj) {
     getVal<bool>(obj, F("hidden"), &this->isHidden);
     getChar(obj, F("ap_pwd"), this->apPwd, MaxPasswordLength);
 
-    if(this->apPwd[0] == '\0')
+    if(this->apPwd[0] == '\0') // prevent from having an open AP without password once Ahoy was configured
         snprintf(this->apPwd, MaxPasswordLength, defaultApPwd);
 }

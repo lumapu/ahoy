@@ -221,7 +221,7 @@ function pageSettings(obj, title) {
         mlNs("svg", {viewBox: "0 0 16 16", width: 32, height: 32, style: "fill: #fff;"}, getSvgPathes(icon))
     )
 
-    document.title = obj.host + " - " + title
+    document.title = obj.host + " - " + decode(title)
     document.getElementById("page").innerHTML = title
 }
 
@@ -237,8 +237,8 @@ function parseNav(obj) {
         /*IF_ENABLE_HISTORY*/
         ["history", "{#NAV_HISTORY}", iconHistory, 0x40],
         /*ENDIF_ENABLE_HISTORY*/
-        ["system", "System", iconSystem, 0x20],
         ["-"],
+        ["system", "System", iconSystem, 0x20],
         ["update", "Update", iconUpdate, 0x10],
         ["setup", "{#NAV_SETTINGS}", iconGear, 0x08],
         ["serial", "{#NAV_WEBSERIAL}", iconConsole, 0x04],
