@@ -169,6 +169,11 @@
                     "de": "Es wurden &Auml;nderungen gemacht, die noch nicht gespeichert wurden."
                 },
                 {
+                    "token": "UNSAVED_CHANGES",
+                    "en": "You have unsaved changes. Do you want to leave without saving them?",
+                    "de": "&Auml;nderungen gehen verloren, Seite wirklich verlassen?"
+                },
+                {
                     "token": "SUCCESSFUL_SAVED",
                     "en": "successful saved",
                     "de": "erfolgreich gespeichert"

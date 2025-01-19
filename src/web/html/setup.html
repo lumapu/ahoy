@@ -200,6 +200,15 @@
                 getAjax("/api/generic", (o) => {
                     pageSettings(o, "{#NAV_SETTINGS}")
                     build()
+                    document.querySelectorAll('a').forEach(link => {
+                        link.addEventListener('click', (e) => {
+                            if(changes.length > 0) {
+                                const userConfirmed = confirm(decode('{#UNSAVED_CHANGES}'))
+                                if (!userConfirmed)
+                                    e.preventDefault()
+                            }
+                        })
+                    })
                 })
             }
 
