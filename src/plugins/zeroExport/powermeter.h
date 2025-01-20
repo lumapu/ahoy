@@ -31,6 +31,9 @@ typedef struct {
 #endif
 
 class powermeterx {
+    using PowermeterType = SettingZeroExportGroup::PowermeterType;
+    using PowermeterTarget = SettingZeroExportGroup::PowermeterTarget;
+
    public:
     /** powermeter
      * constructor
@@ -95,17 +98,17 @@ if (! mApp->isNetworkConnected([](String ip) {})) {
 
             switch (mCfg->groups[group].pm_type) {
 #if defined(ZEROEXPORT_POWERMETER_SHELLY)
-                case zeroExportPowermeterType_t::Shelly:
+                case PowermeterType::Shelly:
                     result = getPowermeterWattsShelly(group, &power);
                     break;
 #endif
 #if defined(ZEROEXPORT_POWERMETER_TASMOTA)
-                case zeroExportPowermeterType_t::Tasmota:
+                case PowermeterType::Tasmota:
                     result = getPowermeterWattsTasmota(group, &power);
                     break;
 #endif
 #if defined(ZEROEXPORT_POWERMETER_HICHI)
-                case zeroExportPowermeterType_t::Hichi:
+                case PowermeterType::Hichi:
                     result = getPowermeterWattsHichi(*mLog, group, &power);
                     break;
 #endif
@@ -115,13 +118,13 @@ if (! mApp->isNetworkConnected([](String ip) {})) {
                     863.00 MHz - geht (standard) jedoch hat Tibber dann Probleme... => 4 & 5 Balken
                     863.25 MHz - geht (ohne Tibber Probleme) => 3 & 4 Balken
                 */
-                case zeroExportPowermeterType_t::Tibber:
+                case PowermeterType::Tibber:
                     if (mCfg->groups[group].pm_refresh < 3) mCfg->groups[group].pm_refresh = 3;
                     result = getPowermeterWattsTibber(group, &power);
                     break;
 #endif
 #if defined(ZEROEXPORT_POWERMETER_SHRDZM)
-                case zeroExportPowermeterType_t::Shrdzm:
+                case PowermeterType::Shrdzm:
                     result = getPowermeterWattsShrdzm(group, &power);
                     break;
 #endif
@@ -206,7 +209,7 @@ if (! mApp->isNetworkConnected([](String ip) {})) {
 
             if (!mCfg->groups[group].enabled) continue;
 
-            if (mCfg->groups[group].pm_type == zeroExportPowermeterType_t::Mqtt) {
+            if (mCfg->groups[group].pm_type == PowermeterType::Mqtt) {
                 mMqtt->subscribeExtern(String(mCfg->groups[group].pm_src).c_str(), QOS_2);
             }
         }
@@ -225,7 +228,7 @@ if (! mApp->isNetworkConnected([](String ip) {})) {
             for (uint8_t group = 0; group < SettingZeroExport::MaxGroupCnt; group++)
             {
                 if (!mCfg->groups[group].enabled) continue;
-                if (!mCfg->groups[group].pm_type == zeroExportPowermeterType_t::Mqtt) continue;
+                if (mCfg->groups[group].pm_type != PowermeterType::Mqtt) continue;
                 if (!strcmp(mCfg->groups[group].pm_src, "")) continue;
                 if (strcmp(mCfg->groups[group].pm_src, topic) != 0) continue;    // strcmp liefert 0 wenn gleich
 
@@ -485,7 +488,7 @@ if (! mApp->isNetworkConnected([](String ip) {})) {
                 return false;
             } else {
                 switch (mCfg->groups[group].pm_target) {
-                    case zeroExportPowermeterTarget::L1:
+                    case PowermeterTarget::L1:
                         if (doc.containsKey(F("emeters"))) {
                             // Shelly 3EM
                             *power = doc["emeters"][0]["power"];
@@ -497,7 +500,7 @@ if (! mApp->isNetworkConnected([](String ip) {})) {
                             *power = doc["a_act_power"];
                         }
                         break;
-                    case zeroExportPowermeterTarget::L2:
+                    case PowermeterTarget::L2:
                         if (doc.containsKey(F("emeters"))) {
                             // Shelly 3EM
                             *power = doc["emeters"][1]["power"];
@@ -509,7 +512,7 @@ if (! mApp->isNetworkConnected([](String ip) {})) {
                             *power = doc["b_act_power"];
                         }
                         break;
-                    case zeroExportPowermeterTarget::L3:
+                    case PowermeterTarget::L3:
                         if (doc.containsKey(F("emeters"))) {
                             // Shelly 3EM
                             *power = doc["emeters"][2]["power"];
@@ -521,7 +524,7 @@ if (! mApp->isNetworkConnected([](String ip) {})) {
                             *power = doc["c_act_power"];
                         }
                         break;
-                    case zeroExportPowermeterTarget::Sum:
+                    case PowermeterTarget::Sum:
                     default:
                         if (doc.containsKey(F("total_power"))) {
                             // Shelly 3EM

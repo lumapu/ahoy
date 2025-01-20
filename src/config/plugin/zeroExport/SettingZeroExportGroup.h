@@ -24,7 +24,7 @@ class SettingZeroExportGroup : public SettingBase {
             mqttSoC
         };
 
-    private: /*types*/
+    public: /*types*/
         constexpr static uint8_t MaxLengthName = 25;
         constexpr static uint8_t MaxLengthPmUser = 25;
         constexpr static uint8_t MaxLengthPmPass = 25;
