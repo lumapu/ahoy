@@ -310,7 +310,7 @@ class PubMqttIvData {
                     case 4:
                         fieldId = FLD_MP;
                         retained = false;
-                        mTotal[4] = mApp->getTotalMaxPower();
+                        mTotal[4] = mApp->getTotalMaxPower().second;
                         break;
                 }
                 if (!mCfg->json) {

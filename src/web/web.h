@@ -207,6 +207,11 @@ class Web {
             (this->wsJson)[F("ts_max_ac_pwr")]    = iv->tsMaxAcPower;
             (this->wsJson)[F("ts_max_temp")]      = iv->tsMaxTemperature;
 
+            if(0 == iv->getIndex()) {
+                (this->wsJson)[F("ts_total_max_ac_pwr")] = mApp->getTotalMaxPower().first;
+                (this->wsJson)[F("total_max_ac_pwr")] = mApp->getTotalMaxPower().second;
+            }
+
             JsonArray ch = (this->wsJson).createNestedArray("ch");
 
             // AC

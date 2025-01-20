@@ -460,12 +460,12 @@ function inputPwd(opt) {
             var y = document.getElementById(opt.id + "-ico")
             if (x.type === "password") {
                 x.type = "text"
-                y.replaceChildren(...getSvgPathes(iconEyeSlash))
+                y.replaceChildren(...getSvgPathes(iconEye))
             } else {
                 x.type = "password"
-                y.replaceChildren(...getSvgPathes(iconEye))
+                y.replaceChildren(...getSvgPathes(iconEyeSlash))
             }
-        }}, mlNs("svg", {viewBox: "0 0 16 16", width: 16, height: 16, style: "fill: var(--fg);", id: opt.id + "-ico"}, getSvgPathes(iconEye)))
+        }}, mlNs("svg", {viewBox: "0 0 16 16", width: 16, height: 16, style: "fill: var(--fg);", id: opt.id + "-ico"}, getSvgPathes(iconEyeSlash)))
     ])
 }
 

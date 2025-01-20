@@ -23,6 +23,7 @@
             var content
             var ivList = []
             var total = []
+            var totalMax = [0, 0]
             var tPwrAck
             var ivCollapse = []
             var lastSuccess = []
@@ -94,6 +95,11 @@
                 )
                 tick()
                 collapse(o.id)
+
+                if(o.id == 0) {
+                    totalMax[0] = o.ts_total_max_ac_pwr
+                    totalMax[1] = o.total_max_ac_pwr
+                }
 
                 if(enCnt > 1)
                     totals()
@@ -207,6 +213,7 @@
                     return val
                 }
 
+                let maxAcPwrDate = (totalMax[0]) ? toIsoDateStr(new Date(totalMax[0] * 1000)) : "n/a"
                 document.getElementById("total").replaceChildren(
                     ml("div", {class: "p-2 mb-1 row total-h", style: "margin-left: 0.5rem; margin-right: 0.5rem;"}, ml("div", {class: "a-c"}, "{#TOTAL}")),
                     ml("div", {class: "p-2 total-bg", style: "margin-left: 0.5rem; margin-right: 0.5rem;"}, [
@@ -217,7 +224,7 @@
                     ]),
                     ml("div", {class: "hr row"}),
                     ml("div", {class: "row mt-1"}, [
-                        number(getTotal(3), "W", "{#MAX_AC_POWER}"),
+                        number(totalMax[1], "W", "{#MAX_AC_POWER}", true, "tooltip", {data: maxAcPwrDate}),
                         number(getTotal(4), "W", "{#DC_POWER}"),
                         number(getTotal(5), "", "{#REACTIVE_POWER}"),
                         number(getTotal(6), "", "{#ACTIVE_INVERTERS}")
