@@ -141,9 +141,16 @@ var iconSnooze = [
     "M 8.129 9.608 8.310 8.670 11.308 5.000 H 9.238 L 9.505 3.784 H 13.409 l -0.224 1.045 -2.944 3.563 h 2.283 l -0.256 1.216 z"
 ]
 
+/*IF_ZEROEXPORT*/
 var iconZe = [
     "M2 6h5v4H2z",
     "M2 4a2 2 0 0 0-2 2v4a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2zm10 1a1 1 0 0 1 1 1v4a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1zm4 3a1.5 1.5 0 0 1-1.5 1.5v-3A1.5 1.5 0 0 1 16 8"
+]
+/*ENDIF_ZEROEXPORT*/
+
+var iconSigma = [
+    "M8 15A7 7 0 1 1 8 1a7 7 0 0 1 0 14m0 1A8 8 0 1 0 8 0a8 8 0 0 0 0 16",
+    "M 4.013,12.76 4.333,11.187 7.867,7.893 5.773,4.76 6.093,3.24 h 5.893 L 11.64,4.893 H 8 L 10.07,8.03 6.813,11.093 h 3.88 l -0.347,1.667 z"
 ]
 
  /**
@@ -468,12 +475,12 @@ function inputPwd(opt) {
             var y = document.getElementById(opt.id + "-ico")
             if (x.type === "password") {
                 x.type = "text"
-                y.replaceChildren(...getSvgPathes(iconEyeSlash))
+                y.replaceChildren(...getSvgPathes(iconEye))
             } else {
                 x.type = "password"
-                y.replaceChildren(...getSvgPathes(iconEye))
+                y.replaceChildren(...getSvgPathes(iconEyeSlash))
             }
-        }}, mlNs("svg", {viewBox: "0 0 16 16", width: 16, height: 16, style: "fill: var(--fg);", id: opt.id + "-ico"}, getSvgPathes(iconEye)))
+        }}, mlNs("svg", {viewBox: "0 0 16 16", width: 16, height: 16, style: "fill: var(--fg);", id: opt.id + "-ico"}, getSvgPathes(iconEyeSlash)))
     ])
 }
 

@@ -369,7 +369,7 @@ class app : public IApp, public ah::Scheduler {
             }
         }
 
-        float getTotalMaxPower(void) override {
+        std::pair<uint32_t, float> getTotalMaxPower(void) override {
             return mMaxPower.getTotalMaxPower();
         }
 
