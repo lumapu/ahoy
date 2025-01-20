@@ -51,7 +51,7 @@
 
                     content.append(ml("div", {class: "mb-4", id: "iv" + iv.id}))
                     while(total.length <= iv.id) {
-                        total.push(Array(7).fill(0))
+                        total.push(Array(6).fill(0))
                     }
                 }
                 initWebSocket({"type": "live"}, (e) => { parseIv(JSON.parse(e.data)) })
@@ -151,10 +151,9 @@
                 total[o.id][0] = o.ch[0][2]
                 total[o.id][1] = o.ch[0][7]
                 total[o.id][2] = o.ch[0][6]
-                total[o.id][3] = o.ch[0][11]
-                total[o.id][4] = o.ch[0][8]
-                total[o.id][5] = o.ch[0][10]
-                total[o.id][6] = (0 == o.status) ? 0 : 1
+                total[o.id][3] = o.ch[0][8]
+                total[o.id][4] = o.ch[0][10]
+                total[o.id][5] = (0 == o.status) ? 0 : 1
 
                 return ml("div", {class: "p-2 iv-bg" + dis, style: "margin-left: 0.5rem; margin-right: 0.5rem; position: relative;"}, [
                     ml("div", {class: "row"}, [
@@ -225,9 +224,9 @@
                     ml("div", {class: "hr row"}),
                     ml("div", {class: "row mt-1"}, [
                         number(totalMax[1], "W", "{#MAX_AC_POWER}", true, "tooltip", {data: maxAcPwrDate}),
-                        number(getTotal(4), "W", "{#DC_POWER}"),
-                        number(getTotal(5), "", "{#REACTIVE_POWER}"),
-                        number(getTotal(6), "", "{#ACTIVE_INVERTERS}")
+                        number(getTotal(3), "W", "{#DC_POWER}"),
+                        number(getTotal(4), "", "{#REACTIVE_POWER}"),
+                        number(getTotal(5), "", "{#ACTIVE_INVERTERS}")
                     ])
                 ])
                 )
