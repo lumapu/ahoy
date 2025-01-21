@@ -895,18 +895,6 @@ class RestApi {
             if(isProtected(jsonIn, jsonOut, clientIP))
                 return false;
 
-            Inverter *iv = nullptr;
-            bool accepted = true;
-            if(jsonIn.containsKey(F("id"))) {
-                iv = mSys->findInverterById(jsonIn[F("id")]);
-                jsonOut[F("id")] = jsonIn[F("id")];
-            }
-
-            if(nullptr == iv) {
-                jsonOut[F("error")] = F("ERR_INDEX");
-                return false;
-            }
-
             String cmd = jsonIn[F("cmd")];
             if(String("scan_networks") == cmd)
                 mApp->scanNetworks();
@@ -914,39 +902,52 @@ class RestApi {
                 mApp->disableAP(jsonIn[F("delay")]);
             else if(String("restart_ahoy") == cmd)
                 mApp->setRebootFlag();
-
-            else if(String("power") == cmd)
-                accepted = iv->setDevControlRequest((jsonIn[F("val")] == 1) ? TurnOn : TurnOff);
-            else if(String("restart") == cmd)
-                accepted = iv->setDevControlRequest(Restart);
-            else if(cmd.startsWith("limit_")) {
-                iv->powerLimit[0] = static_cast<uint16_t>(jsonIn["val"].as<float>() * 10.0);
-                if(String("limit_persistent_relative") == cmd)
-                    iv->powerLimit[1] = RelativPersistent;
-                else if(String("limit_persistent_absolute") == cmd)
-                    iv->powerLimit[1] = AbsolutPersistent;
-                else if(String("limit_nonpersistent_relative") == cmd)
-                    iv->powerLimit[1] = RelativNonPersistent;
-                else if(String("limit_nonpersistent_absolute") == cmd)
-                    iv->powerLimit[1] = AbsolutNonPersistent;
-
-                accepted = iv->setDevControlRequest(ActivePowerContr);
-            } else if(String("dev") == cmd) {
-                DPRINTLN(DBG_INFO, F("dev cmd"));
-                iv->setDevCommand(jsonIn[F("val")].as<int>());
-            } else if(String("cmt_search") == cmd) {
+            else if(String("cmt_search") == cmd) {
                 if(!mApp->cmtSearch(jsonIn[F("id")], jsonIn[F("to_ch")])) {
                     jsonOut[F("error")] = F("ERR_INVERTER_NOT_FOUND");
                     return false;
                 }
             } else {
-                jsonOut[F("error")] = F("ERR_UNKNOWN_CMD");
-                return false;
-            }
+                Inverter *iv = nullptr;
+                bool accepted = true;
+                if(jsonIn.containsKey(F("id"))) {
+                    iv = mSys->findInverterById(jsonIn[F("id")]);
+                    jsonOut[F("id")] = jsonIn[F("id")];
+                }
 
-            if(!accepted) {
-                jsonOut[F("error")] = F("ERR_LIMIT_NOT_ACCEPT");
-                return false;
+                if(nullptr == iv) {
+                    jsonOut[F("error")] = F("ERR_INDEX");
+                    return false;
+                }
+
+                if(String("power") == cmd)
+                    accepted = iv->setDevControlRequest((jsonIn[F("val")] == 1) ? TurnOn : TurnOff);
+                else if(String("restart") == cmd)
+                    accepted = iv->setDevControlRequest(Restart);
+                else if(cmd.startsWith("limit_")) {
+                    iv->powerLimit[0] = static_cast<uint16_t>(jsonIn["val"].as<float>() * 10.0);
+                    if(String("limit_persistent_relative") == cmd)
+                        iv->powerLimit[1] = RelativPersistent;
+                    else if(String("limit_persistent_absolute") == cmd)
+                        iv->powerLimit[1] = AbsolutPersistent;
+                    else if(String("limit_nonpersistent_relative") == cmd)
+                        iv->powerLimit[1] = RelativNonPersistent;
+                    else if(String("limit_nonpersistent_absolute") == cmd)
+                        iv->powerLimit[1] = AbsolutNonPersistent;
+
+                    accepted = iv->setDevControlRequest(ActivePowerContr);
+                } else if(String("dev") == cmd) {
+                    DPRINTLN(DBG_INFO, F("dev cmd"));
+                    iv->setDevCommand(jsonIn[F("val")].as<int>());
+                } else {
+                    jsonOut[F("error")] = F("ERR_UNKNOWN_CMD");
+                    return false;
+                }
+
+                if(!accepted) {
+                    jsonOut[F("error")] = F("ERR_LIMIT_NOT_ACCEPT");
+                    return false;
+                }
             }
 
             return true;
