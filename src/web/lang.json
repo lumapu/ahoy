@@ -780,7 +780,7 @@
                 },
                 {
                     "token": "RADIO_WARNING",
-                    "en": "consider the required radio is configured prior adding an inverter",
+                    "en": "the required radio has to be configured prior adding an inverter",
                     "de": "das erforderliche Funkmodul muss konfiguriert sein, bevor ein Wechselrichter hinzugef&uuml;gt werden kann"
                 },
                 {

@@ -73,8 +73,8 @@ var iconSystem = [
 ]
 
 var iconExternal = [
-    "M8.636 3.5a.5.5 0 0 0-.5-.5H1.5A1.5 1.5 0 0 0 0 4.5v10A1.5 1.5 0 0 0 1.5 16h10a1.5 1.5 0 0 0 1.5-1.5V7.864a.5.5 0 0 0-1 0V14.5a.5.5 0 0 1-.5.5h-10a.5.5 0 0 1-.5-.5v-10a.5.5 0 0 1 .5-.5h6.636a.5.5 0 0 0 .5-.5",
-    "M16 .5a.5.5 0 0 0-.5-.5h-5a.5.5 0 0 0 0 1h3.793L6.146 9.146a.5.5 0 1 0 .708.708L15 1.707V5.5a.5.5 0 0 0 1 0z"
+    "M6.354 5.5H4a3 3 0 0 0 0 6h3a3 3 0 0 0 2.83-4H9q-.13 0-.25.031A2 2 0 0 1 7 10.5H4a2 2 0 1 1 0-4h1.535c.218-.376.495-.714.82-1z",
+    "M9 5.5a3 3 0 0 0-2.83 4h1.098A2 2 0 0 1 9 6.5h3a2 2 0 1 1 0 4h-1.535a4 4 0 0 1-.82 1H12a3 3 0 1 0 0-6z"
 ]
 
 var iconLogin = [
@@ -255,6 +255,16 @@ function parseNav(obj) {
         ["#", "Custom Link", iconExternal],
         ["login", "Login", iconLogin]
     ]) {
+        if(e[0] === "#") {
+            if(obj.cst_lnk.length == 0)
+                continue
+            else {
+                li.push(ml("li", {class: "sep"}))
+                e[0] = obj.cst_lnk
+                e[1] = obj.cst_lnk_txt
+            }
+        }
+
         if(e[0] === "-") {
             if(!lastSep)
                 li.push(ml("li", {class: "sep"}))
@@ -266,12 +276,7 @@ function parseNav(obj) {
             ])))
             lastSep = false
         } else {
-            if(e[0] === "#") {
-                if(obj.cst_lnk.length == 0)
-                    continue
-                else
-                    li.push(ml("li", {class: "sep"}))
-            } else if(e[0] === "login") {
+            if(e[0] === "login") {
                 if(!obj.menu_protEn)
                     continue
                 else {

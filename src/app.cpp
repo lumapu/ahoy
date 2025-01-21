@@ -360,8 +360,11 @@ void app::tickIVCommunication(void) {
                 if (mTimestamp >= (mSunset + mConfig->sun.offsetSecEvening)) { // current time is past communication stop, nothing to do. Next update will be done at midnight by tickCalcSunrise
                     nxtTrig = 0;
                 } else { // current time lies within communication start/stop time, set next trigger to communication stop
-                    if((!iv->commEnabled) && mConfig->dtu.rstValsCommStart)
-                        zeroValues = true;
+                    if((!iv->commEnabled) && mConfig->dtu.rstValsCommStart) {
+                        // if the tickIvCommunication triggers in the morning, added a 10s treshold to trigger in every condition
+                        if(mTimestamp < (mSunrise + mConfig->sun.offsetSecMorning + 10))
+                            zeroValues = true;
+                    }
                     iv->commEnabled = true;
                     nxtTrig = mSunset + mConfig->sun.offsetSecEvening;
                 }

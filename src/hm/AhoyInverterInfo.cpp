@@ -56,7 +56,7 @@ AhoyInverterInfo::AhoyInverterInfo(const HmSerial &serial)
             this->numCh = 6;
             break;
         default:
-            this->numCh = 0; // ???
+            this->numCh = 1;
             break;
     }
 
