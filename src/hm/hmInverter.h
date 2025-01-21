@@ -128,6 +128,8 @@ class Inverter {
             yieldCorrection.fill(0);
             channelMaxPower.fill(0);
             this->channelName = new char*[this->info.numCh];
+            this->mOffYD = new float[this->info.numCh];
+            this->mLastYD = new float[this->info.numCh];
             for(uint8_t i = 0; i < this->info.numCh; i++) {
                 this->channelName[i] = new char[MaxNameLength];
                 memset(this->channelName[i], 0, MaxNameLength);
