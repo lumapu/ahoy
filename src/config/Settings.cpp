@@ -75,12 +75,13 @@ void Settings::stop() {
 
 bool Settings::readSettings(const char* path) {
     File fp = LittleFS.open(path, "r");
+    this->cfg.valid = false;
     if(fp) {
         //----
         //DPRINTLN(DBG_INFO, fp.readString());
         //fp.seek(0, SeekSet);
         //----
-        DynamicJsonDocument root(MAX_ALLOWED_BUF_SIZE);
+        DynamicJsonDocument root(20000);
         DeserializationError err = deserializeJson(root, fp);
         if(!err && (root.size() > 0)) {
             this->cfg.valid = true;
