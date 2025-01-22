@@ -141,12 +141,12 @@ var iconSnooze = [
     "M 8.129 9.608 8.310 8.670 11.308 5.000 H 9.238 L 9.505 3.784 H 13.409 l -0.224 1.045 -2.944 3.563 h 2.283 l -0.256 1.216 z"
 ]
 
-/*IF_ZEROEXPORT*/
+/*IF_PLUGIN_ZEROEXPORT*/
 var iconZe = [
     "M2 6h5v4H2z",
     "M2 4a2 2 0 0 0-2 2v4a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2zm10 1a1 1 0 0 1 1 1v4a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1zm4 3a1.5 1.5 0 0 1-1.5 1.5v-3A1.5 1.5 0 0 1 16 8"
 ]
-/*ENDIF_ZEROEXPORT*/
+/*ENDIF_PLUGIN_ZEROEXPORT*/
 
 var iconSigma = [
     "M8 15A7 7 0 1 1 8 1a7 7 0 0 1 0 14m0 1A8 8 0 1 0 8 0a8 8 0 0 0 0 16",
