@@ -34,6 +34,7 @@
                     up = o.generic.ts_uptime
 
                     let lines = []
+                    lines.push(ml("div", {class: "row mb-3", id: "total"}))
                     for(iv of o.inverter) {
                         lines.push(ml("div", {class: "row my-2", style: "justify-content: space-between", id: "iv" + iv.id}))
                         while(total.length <= iv.id) {
@@ -42,7 +43,6 @@
                     }
                     if(lines.length == 0)
                         lines.push(noteRow(iconInfo, "{#NO_INVERTERS_CONFIGURED}"))
-                    lines.push(ml("div", {class: "row my-2", id: "total"}))
 
                     for(note of o.notification) {
                         if("alarm" == note.type) {
@@ -115,7 +115,7 @@
                     for(t of total) {
                         sum += t
                     }
-                    document.getElementById("total").replaceChildren(ivRow(iconInfo, "Total: " + (Math.round(sum*10)/10) +"W"))
+                    document.getElementById("total").replaceChildren(ivRow(iconSigma, "Total: " + (Math.round(sum*10)/10) +"W"))
                 }
             }
 

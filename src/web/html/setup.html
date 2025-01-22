@@ -454,7 +454,7 @@
                         ml("div", {id: "res"}, ""),
                         ml("div", {class: "flex"}, [
                             ml("input", {type: "button", value: "{#BTN_CANCEL}", class: "mr-2", onclick: function() { modalClose() }}),
-                            ml("input", {type: "button", value: decode((undefined === id) ? "{#BTN_DONE}" : "{#BTN_CLOSE}"), onclick: function() { save(id) }})
+                            ml("input", {id: "btnDone", type: "button", value: decode((undefined === id) ? "{#BTN_DONE}" : "{#BTN_CLOSE}"), onclick: function() { save(id) }})
                         ])
                     ])
                 ]);
@@ -487,8 +487,9 @@
                                 break;
                             case 0x1300: isNrf = false; break;
                         }
-                        setHide("setcmt", isNrf);
-                        setHide("setnrf", !isNrf);
+                        setHide("setcmt", isNrf)
+                        setHide("setnrf", !isNrf)
+                        setHide("btnDone", (!settings.nrf.en && isNrf) || (!settings.cmt.en && !isNrf))
                     })
                 });
 
@@ -1158,8 +1159,8 @@
                         graph_size: get("graph_size")
                     },
                     web: {
-                        cst_link: get("cst_lnk"),
-                        cst_link_txt: get("cst_lnk_txt")
+                        cst_lnk: get("cst_lnk"),
+                        cst_lnk_txt: get("cst_lnk_txt")
                     }
                     /*IF_PLUGIN_ZEROEXPORT*/
                     ,ze: {

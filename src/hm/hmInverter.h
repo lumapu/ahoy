@@ -127,12 +127,18 @@ class Inverter {
             memset(this->name, 0, MaxNameLength);
             yieldCorrection.fill(0);
             channelMaxPower.fill(0);
-            for(uint8_t i = 0; i < 6; i++) {
+            this->channelName = new char*[this->info.numCh];
+            this->mOffYD = new float[this->info.numCh];
+            this->mLastYD = new float[this->info.numCh];
+            for(uint8_t i = 0; i < this->info.numCh; i++) {
+                this->channelName[i] = new char[MaxNameLength];
                 memset(this->channelName[i], 0, MaxNameLength);
+
+                mOffYD[i] = 0;
+                mLastYD[i] = 0;
             }
             memset(&radioStatistics, 0, sizeof(statistics_t));
-            memset(mOffYD, 0, sizeof(float) * 6);
-            memset(mLastYD, 0, sizeof(float) * 6);
+
             mGridProfile.fill(0);
 
 
@@ -154,7 +160,7 @@ class Inverter {
         bool disableNightCommunication;
         std::array<double, 6> yieldCorrection;
         std::array<uint16_t, 6> channelMaxPower;
-        char channelName[6][MaxNameLength];
+        char **channelName;
         uint8_t curCmtFreq;
         bool commEnabled;
 
@@ -684,8 +690,10 @@ class Inverter {
             alarmCnt = 0;
             alarmLastId = 0;
 
-            memset(mOffYD, 0, sizeof(float) * 6);
-            memset(mLastYD, 0, sizeof(float) * 6);
+            for(uint8_t i = 0; i < this->info.numCh; i++) {
+                mOffYD[i] = 0;
+                mLastYD[i] = 0;
+            }
 
             if((nullptr != Timestamp) && clearTs) {
                 tsMaxAcPower = *Timestamp;
@@ -953,7 +961,8 @@ class Inverter {
         uint16_t mAckCount = 0;
 
     private:
-        float mOffYD[6], mLastYD[6];
+        float *mOffYD;
+        float *mLastYD;
         bool mDevControlRequest = false; // true if change needed
         uint8_t mGridLen = 0;
         std::array<uint8_t, MAX_GRID_LENGTH> mGridProfile;
