@@ -1359,10 +1359,9 @@
                     // Battery
                     ml("div", {id: "div{#ZE_GROUP_TAB_BATTERY}", class: "tab-content hide"}, [
                         divRow("{#ZE_GROUP_TAB_BATTERY_CFG}", select(null, obj.battCfg, battCfg, {id: "battCfg", onchange: function() {hideBattCfg(this)}})),
-                        divRow("{#ZE_GROUP_TAB_BATTERY_TOPIC}", ml("input", {id: "battTopic", class: "text", type: "text", value: obj.battTopic}, null),),
-                        divRow("{#ZE_GROUP_TAB_BATTERY_LIMITON}", ml("input", {id: "battLimitOn", class: "text", type: "number", min: "0", max: "100", step: "0.1", value: obj.battLimitOn}, null),),
-                        divRow("{#ZE_GROUP_TAB_BATTERY_LIMITOFF}", ml("input", {id: "battLimitOff", class: "text", type: "number", min: "0", max: "100", step: "0.1", value: obj.battLimitOff}, null),),
-                        divRow("{#ZE_GROUP_TAB_BATTERY_ONOFF}", ml("input", {id: "battSwitch", "data-group": String(obj.id), "data-status": String(obj.battSwitch), class: "btn", type: "button",  value: (obj.battSwitch ? "{#BTN_ON}" : "{#BTN_OFF}")}, null)),
+                        divRow("{#ZE_GROUP_TAB_BATTERY_TOPIC}", ml("input", {id: "battTopic", class: "text", type: "text", value: obj.battTopic}, null)),
+                        divRow("{#ZE_GROUP_TAB_BATTERY_LIMITON}", ml("input", {id: "battLimitOn", class: "text", type: "number", min: "0", max: "100", step: "0.1", value: obj.battLimitOn}, null)),
+                        divRow("{#ZE_GROUP_TAB_BATTERY_LIMITOFF}", ml("input", {id: "battLimitOff", class: "text", type: "number", min: "0", max: "100", step: "0.1", value: obj.battLimitOff}, null))
                     ]),
                     // Advanced
                     ml("div", {id: "div{#ZE_GROUP_TAB_ADVANCED}", class: "tab-content hide"}, [
