@@ -472,21 +472,45 @@ if (! mApp->isNetworkConnected([](String ip) {})) {
     bool getPowermeterWattsShelly(uint8_t group, float *power) {
         mLog->addProperty("mod", "getPowermeterWattsShelly");
 
-        setHeader(&http);
-
-        String url = String("http://") + String(mCfg->groups[group].pm_src) + String("/") + String(mCfg->groups[group].pm_jsonPath);
-        mLog->addProperty("HTTP_URL", url);
+        String url = String("http://") + String(mCfg->groups[group].pm_src);
+// + String("/") + String(mCfg->groups[group].pm_jsonPath);
 
         http.begin(url);
+        setHeader(&http);
 
-        if (http.GET() == HTTP_CODE_OK) {
+        if (mCfg->debug) {
+            mLog->addProperty("url", url);
+        }
+
+        int get = http.GET();
+        String payload = http.getString();
+        int size = payload.length();
+
+        if (mCfg->debug) {
+            mLog->addProperty("http.Get", String(get));
+            mLog->addProperty("http.getSize", String(size));
+//            mLog->addProperty("http.getString", String(payload));
+        }
+
+//        setHeader(&http);
+
+//        String url = String("http://") + String(mCfg->groups[group].pm_src) + String("/") + String(mCfg->groups[group].pm_jsonPath);
+//        mLog->addProperty("HTTP_URL", url);
+
+//        http.begin(url);
+
+        if (get == HTTP_CODE_OK) {
             // Parsing
             DynamicJsonDocument doc(2048);
-            DeserializationError error = deserializeJson(doc, http.getString());
+            DeserializationError error = deserializeJson(doc, payload);
             if (error) {
                 mLog->addProperty("err", "deserializeJson: " + String(error.c_str()));
                 return false;
             } else {
+                if (mCfg->debug) {
+                    mLog->addProperty("pm_target", (uint8_t)mCfg->groups[group].pm_target);
+                }
+
                 switch (mCfg->groups[group].pm_target) {
                     case PowermeterTarget::L1:
                         if (doc.containsKey(F("emeters"))) {
@@ -538,6 +562,7 @@ if (! mApp->isNetworkConnected([](String ip) {})) {
                         }
                         break;
                 }
+                if (mCfg->debug) mLog->addProperty("power", String(*power));
             }
         }
         http.end();
