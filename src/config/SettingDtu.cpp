@@ -35,6 +35,7 @@ void SettingDtu::toJson(JsonObject obj, bool includePassword) {
     ivArr = obj.createNestedArray(F("iv"));
 
     if(nullptr != this->sys) {
+        this->sys->sortInverters();
         this->sys->loopThroughInverters([this, ivArr, includePassword](Inverter* iv) {
             if(iv->info.serial.u64 != 0ULL) {
                 JsonObject o = ivArr.createNestedObject();
@@ -86,6 +87,7 @@ void SettingDtu::fromJson(JsonObject obj) {
             Serial.println("remove");
             this->sys->removeInverter(iv);
         } else {
+            iv->setIndex(i); // need to be updated because the inverters can be sorted from web frontend
             uint8_t tmp;
             getVal<bool>(obj["iv"][i], F("en"), &iv->enableCommunication);
             getChar(obj["iv"][i], F("name"), iv->name, Inverter::MaxNameLength);

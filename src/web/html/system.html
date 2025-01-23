@@ -109,7 +109,7 @@
 
             function parseNetwork(obj, gen) {
                 let lines = [
-                    sysRow("{#CONNECTION}", ((obj.wired) ? "{#WIRED}" : "{#WIFI} (SSID: " + obj.ssid + ", RSSI: " + gen.wifi_rssi + ", CH: " + obj.wifi_channel + ")")),
+                    sysRow("{#CONNECTION}", ((obj.wired) ? "{#WIRED}" : "{#WIFI} (SSID: " + obj.ssid + ", RSSI: " + gen.wifi_rssi + ", CH: " + obj.wifi_channel + ", BSSID: " + obj.bssid + ")")),
                     sysRow("Hostname", gen.host),
                     sysRow("IP {#ADDRESS}", obj.ip),
                     sysRow("MAC {#ADDRESS}", obj.mac)
