@@ -1794,6 +1794,16 @@
             "name": "index.html",
             "list": [
                 {
+                    "token": "STATUS_OF_INVERTERS",
+                    "en": "Status of Inverters",
+                    "de": "Status der Wechselrichter"
+                },
+                {
+                    "token": "SYSTEM_NOTIFICATIONS",
+                    "en": "System notifications",
+                    "de": "Systembenachrichtigungen"
+                },
+                {
                     "token": "NO_INVERTERS_CONFIGURED",
                     "en": "no inverters configured",
                     "de": "noch keine Wechselrichter eingerichtet"
@@ -1847,6 +1857,26 @@
                     "token": "S",
                     "en": "s",
                     "de": "e"
+                },
+                {
+                    "token": "TIME",
+                    "en": "time",
+                    "de": "Zeit"
+                },
+                {
+                    "token": "LAST_SUCCESS",
+                    "en": "last successful transmission",
+                    "de": "letzte erfolgreiche &Uuml;bertragung"
+                },
+                {
+                    "token": "NEVER_SEEN",
+                    "en": "no communication so far",
+                    "de": "bisher keine Kommunikation"
+                },
+                {
+                    "token": "NIGHT_DISABLE",
+                    "en": "sleeping",
+                    "de": "Nachtschaltung"
                 }
             ]
         },

@@ -348,7 +348,7 @@ void app::tickCalcSunrise(void) {
 //-----------------------------------------------------------------------------
 void app::tickIVCommunication(void) {
     bool restartTick = false;
-    bool zeroValues = false;
+    uint32_t zeroValues = 0;
     uint32_t nxtTrig = 0;
 
     mSys.loopThroughInverters([this, &nxtTrig, &zeroValues, &restartTick](Inverter* iv) {
@@ -356,15 +356,12 @@ void app::tickIVCommunication(void) {
         if (!iv->commEnabled) {  // inverter communication only during the day
             if (mTimestamp < (mSunrise + mConfig->sun.offsetSecMorning)) { // current time is before communication start, set next trigger to communication start
                 nxtTrig = mSunrise + mConfig->sun.offsetSecMorning;
+                if(mConfig->dtu.rstValsCommStart)
+                    zeroValues = nxtTrig;
             } else {
                 if (mTimestamp >= (mSunset + mConfig->sun.offsetSecEvening)) { // current time is past communication stop, nothing to do. Next update will be done at midnight by tickCalcSunrise
                     nxtTrig = 0;
                 } else { // current time lies within communication start/stop time, set next trigger to communication stop
-                    if((!iv->commEnabled) && mConfig->dtu.rstValsCommStart) {
-                        // if the tickIvCommunication triggers in the morning, added a 10s treshold to trigger in every condition
-                        if(mTimestamp < (mSunrise + mConfig->sun.offsetSecMorning + 10))
-                            zeroValues = true;
-                    }
                     iv->commEnabled = true;
                     nxtTrig = mSunset + mConfig->sun.offsetSecEvening;
                 }
@@ -374,14 +371,14 @@ void app::tickIVCommunication(void) {
         }
 
         if ((!iv->commEnabled) && (mConfig->dtu.rstValsCommStop))
-            zeroValues = true;
+            zeroValues = mTimestamp + mConfig->dtu.sendInterval;
     });
 
     if(restartTick) // at least one inverter
         onceAt([this]() { tickIVCommunication(); }, nxtTrig, "ivCom");
 
-    if (zeroValues) // at least one inverter
-        once([this]() { tickZeroValues(); }, mConfig->dtu.sendInterval, "tZero");
+    if (0 != zeroValues) // at least one inverter
+        onceAt([this]() { tickZeroValues(); }, zeroValues, "tZero");
 }
 
 //-----------------------------------------------------------------------------

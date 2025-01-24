@@ -85,7 +85,7 @@ class RestApi {
             #endif
 
             #if defined(ESP32)
-            AsyncJsonResponse* response = new AsyncJsonResponse(false, 10000);
+            AsyncJsonResponse* response = new AsyncJsonResponse(false, 12000);
             #else
             AsyncJsonResponse* response = new AsyncJsonResponse(false, 6000);
             #endif
@@ -645,8 +645,13 @@ class RestApi {
         void getNetworkInfo(JsonObject obj) {
             #if defined(ETHERNET)
             bool isWired = mApp->isWiredConnection();
-            if(!isWired)
+            if(!isWired) {
                 obj[F("wifi_channel")] = WiFi.channel();
+                uint8_t *bssid = WiFi.BSSID();
+                char bssidStr[18];
+                snprintf(bssidStr, 18, "%02X:%02X:%02X:%02X:%02X:%02X", bssid[0], bssid[1], bssid[2], bssid[3], bssid[4], bssid[5]);
+                obj[F("bssid")] = String(bssidStr);
+            }
 
             obj[F("wired")] = isWired;
             #else

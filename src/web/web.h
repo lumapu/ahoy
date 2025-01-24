@@ -389,7 +389,7 @@ class Web {
         }
 
         void onIndex(AsyncWebServerRequest *request, bool checkAp = true) {
-            if(mApp->isApActive() && checkAp) {
+            if(!mApp->isNetworkConnected([](String ip) {}) && checkAp) {
                 onWizard(request);
                 return;
             }

@@ -118,9 +118,14 @@ uint8_t HmSystem::getNumInverters(void)  {
     return static_cast<uint8_t>(this->inverters.size());
 }
 
-
 void HmSystem::loopThroughInverters(std::function<void(Inverter* iv)> cb) {
     for(auto&& iv : this->inverters) {
         cb(iv.get());
     }
+}
+
+void HmSystem::sortInverters() {
+    std::sort(this->inverters.begin(), this->inverters.end(), [](const std::unique_ptr<Inverter>& a, const std::unique_ptr<Inverter>& b) {
+        return a->getIndex() < b->getIndex();
+    });
 }

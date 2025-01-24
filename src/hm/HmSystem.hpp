@@ -46,6 +46,8 @@ public:
     uint8_t getNumInverters(void);
     void loopThroughInverters(std::function<void(Inverter* iv)> cb);
 
+    void sortInverters();
+
 private:
     std::vector<std::unique_ptr<Radio>> radios;
     std::vector<std::unique_ptr<Inverter>> inverters;
