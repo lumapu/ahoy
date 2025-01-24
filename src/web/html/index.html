@@ -36,7 +36,7 @@
                     dtu_ts = o.generic.ts_now
 
                     let lines = []
-                    lines.push(ml("div", {id: "total"}))
+                    lines.push(ml("div", {id: "total", class: "mb-4"}))
                     for(iv of o.inverter) {
                         lines.push(ml("div", {id: "iv" + iv.id}))
                         while(total.length <= iv.id) {
@@ -57,11 +57,11 @@
 
                     document.getElementById("content").replaceChildren(
                         ml("div", {class: "col-12"}, [
-                            ml("div", {class: "row"}, ml("div", {class: "col"}, ml("h2", {}, "Status of Inverters"))),
+                            ml("div", {class: "row"}, ml("div", {class: "col"}, ml("h2", {}, "{#STATUS_OF_INVERTERS}"))),
                             ...lines
                         ]),
                         ml("div", {class: "col-12"}, [
-                            ml("div", {class: "row mt-4"}, ml("div", {class: "col"}, ml("h2", {}, "System notifications"))),
+                            ml("div", {class: "row mt-4"}, ml("div", {class: "col"}, ml("h2", {}, "{#SYSTEM_NOTIFICATIONS}"))),
                             ml("div", {id: "notes"}, ...notes)
                         ])
                     )
@@ -100,20 +100,29 @@
             function parseIv(o) {
                 let icon = iconInfo
                 let cl = "info"
+                let msg = String(o.ch[0][2]) + "W"
+                if(!o.ts_last_success)
+                    msg = "{#NEVER_SEEN}"
+
                 if(o.status == 1 || o.status == 3) {
                     icon = iconSuccess
                     cl = "success"
                 } else if(o.status == 2) {
                     icon = iconSuccessFull
                     cl = "success"
-                } else if(o.status == 0 && ivList[o.id].disnightcom)
+                } else if(o.status == 0 && ivList[o.id].disnightcom) {
                     icon = iconSnooze
+                    if(o.ts_last_success)
+                        msg = "{#LAST_SUCCESS}: " + toIsoDateStr(new Date((++o.ts_last_success)*1000))
+                    else
+                        msg = "{#NIGHT_DISABLE}"
+                }
 
                 if(!ivList[o.id].enabled) {
                     icon = iconWarn
                     cl = "warn"
                 }
-                document.getElementById("iv"+o.id).replaceChildren(row(icon, ivList[o.id].name + ": " + String(o.ch[0][2]) + "W"))
+                document.getElementById("iv"+o.id).replaceChildren(row(icon, ivList[o.id].name + ": " + msg))
 
                 total[o.id] = o.ch[0][2]
 
