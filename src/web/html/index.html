@@ -22,6 +22,7 @@
 
         <script type="text/javascript">
             var up = 0
+            var dtu_ts = 0
             var ivList = []
             var total = []
             var notes = []
@@ -32,25 +33,27 @@
 
                     ivList = o.inverter
                     up = o.generic.ts_uptime
+                    dtu_ts = o.generic.ts_now
 
                     let lines = []
-                    lines.push(ml("div", {class: "row mb-3", id: "total"}))
+                    lines.push(ml("div", {id: "total"}))
                     for(iv of o.inverter) {
-                        lines.push(ml("div", {class: "row my-2", style: "justify-content: space-between", id: "iv" + iv.id}))
+                        lines.push(ml("div", {id: "iv" + iv.id}))
                         while(total.length <= iv.id) {
                             total.push(0)
                         }
                     }
                     if(lines.length == 0)
-                        lines.push(noteRow(iconInfo, "{#NO_INVERTERS_CONFIGURED}"))
+                        lines.push(row(iconInfo, "{#NO_INVERTERS_CONFIGURED}"))
 
                     for(note of o.notification) {
                         if("alarm" == note.type) {
-                            notes.push(noteRow(iconWarn, "Alarm {#ON_INVERTER} " + note.iv_name + ": \"" + note.info + "\", {#THERE_ARE} " + (note.cnt-1) + " {#ALARMS}"))
+                            notes.push(row(iconWarn, "Alarm {#ON_INVERTER} " + note.iv_name + ": \"" + note.info + "\", {#THERE_ARE} " + (note.cnt-1) + " {#ALARMS}"))
                         } else
-                            notes.push(noteRow(iconInfo, note.type))
+                            notes.push(row(iconInfo, note.type))
                     }
-                    notes.push(noteRow(iconInfo, uptime(), {id: "up"}))
+                    notes.push(row(iconConsole, "", {id: "up"}))
+                    notes.push(row(iconClock, "", {id: "dtu"}))
 
                     document.getElementById("content").replaceChildren(
                         ml("div", {class: "col-12"}, [
@@ -68,12 +71,14 @@
                             getAjax("https://api.github.com/repos/lumapu/ahoy/releases/latest", parseRelease)
                         }
                     )
+
                     window.setInterval("tick()", 1000)
                 }, "POST", JSON.stringify({cmd: "get_dashboard", token: "*"}))
             }
 
             function tick() {
                 document.getElementById("up").innerHTML = uptime()
+                document.getElementById("dtu").innerHTML = "DTU {#TIME}: " + toIsoDateStr(new Date((++dtu_ts)*1000))
             }
 
             function uptime() {
@@ -101,12 +106,14 @@
                 } else if(o.status == 2) {
                     icon = iconSuccessFull
                     cl = "success"
-                }
+                } else if(o.status == 0 && ivList[o.id].disnightcom)
+                    icon = iconSnooze
+
                 if(!ivList[o.id].enabled) {
                     icon = iconWarn
                     cl = "warn"
                 }
-                document.getElementById("iv"+o.id).replaceChildren(ivRow(icon, ivList[o.id].name + ": " + String(o.ch[0][2]) + "W"))
+                document.getElementById("iv"+o.id).replaceChildren(row(icon, ivList[o.id].name + ": " + String(o.ch[0][2]) + "W"))
 
                 total[o.id] = o.ch[0][2]
 
@@ -115,18 +122,18 @@
                     for(t of total) {
                         sum += t
                     }
-                    document.getElementById("total").replaceChildren(ivRow(iconSigma, "Total: " + (Math.round(sum*10)/10) +"W"))
+                    document.getElementById("total").replaceChildren(row(iconSigma, "Total: " + (Math.round(sum*10)/10) +"W"))
                 }
             }
 
             function parseRelease(o) {
                 let release = o.name.substring(6);
                 if(getVerInt("{#VERSION}") < getVerInt(release))
-                    notes.push(noteRow(iconInfo, "{#UPDATE_AVAIL}: " + release))
+                    notes.push(row(iconUpdate, "{#UPDATE_AVAIL}: " + release))
                 else if(getVerInt("{#VERSION}") > getVerInt(release))
-                    notes.push(noteRow(iconInfo, "{#USING_DEV_VERSION} {#VERSION}. {#DEV_ISSUE_RELEASE_VERSION}: " + release))
+                    notes.push(row(iconUpdate, "{#USING_DEV_VERSION} {#VERSION}. {#DEV_ISSUE_RELEASE_VERSION}: " + release))
                 else
-                    notes.push(noteRow(iconInfo, "{#RELEASE_INSTALLED}: " + release))
+                    notes.push(row(iconInfo, "{#RELEASE_INSTALLED}: " + release))
                 document.getElementById("notes").replaceChildren(...notes)
             }
 
@@ -146,23 +153,14 @@
                     return "info"
             }
 
-            function noteRow(icon, msg, obj={}) {
-                return ml("div", {class: "row my-2"}, [
+            function row(icon, msg, obj={}) {
+                return ml("div", {class: "row my-3"}, [
                     ml("div", {class: "flex"}, [
                         mlNs("svg", {viewBox: "0 0 16 16", width: 20, height: 20, class: "mr-2 icon-" + iconColor(icon)}, getSvgPathes(icon)),
                         ml("span", obj, msg)
                     ]),
                     ml("div", {})
                 ])
-            }
-
-            function ivRow(icon, msg) {
-                return ml("div", {class: "flex"}, [
-                        mlNs("svg", {viewBox: "0 0 16 16", width: 20, height: 20, class: "mr-2 icon-" + iconColor(icon)}, getSvgPathes(icon)),
-                        ml("span", {}, msg)
-                    ],
-                    ml("div", {})
-                )
             }
         </script>
     </body>
