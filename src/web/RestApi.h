@@ -636,11 +636,10 @@ class RestApi {
             bool isWired = mApp->isWiredConnection();
             if(!isWired) {
                 obj[F("wifi_channel")] = WiFi.channel();
-                String bssid;
-                for (int i = 0; i < 6; i++) {
-                    bssid += WiFi.BSSIDstr(i) + ":";
-                }
-                obj[F("bssid")] = bssid;
+                uint8_t *bssid = WiFi.BSSID();
+                char bssidStr[18];
+                snprintf(bssidStr, 18, "%02X:%02X:%02X:%02X:%02X:%02X", bssid[0], bssid[1], bssid[2], bssid[3], bssid[4], bssid[5]);
+                obj[F("bssid")] = String(bssidStr);
             }
 
             obj[F("wired")] = isWired;
