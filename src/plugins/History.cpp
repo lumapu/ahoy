@@ -8,7 +8,7 @@
 #include "History.hpp"
 #include <LittleFS.h>
 
-HistoryData::HistoryData(IApp *app, HmSystem *sys, uint32_t *timestamp)
+HistoryData::HistoryData(IApp *app, HmSystem *sys, uint32_t *timestamp, OnUpdateEvent onUpdateEvent)
     : app {app}
     , sys {sys}
     , timestamp {timestamp}
@@ -27,6 +27,8 @@ HistoryData::HistoryData(IApp *app, HmSystem *sys, uint32_t *timestamp)
     , pwrGraphStartTime {0}
     , pwrGraphEndTime {0}
     , pwrGraphPeriod {0}
+
+    , onUpdateEvent {onUpdateEvent}
 {
 }
 
@@ -66,6 +68,8 @@ void HistoryData::tickerSecond() {
             addValue(&this->curPwr, roundf(curPwr));
             if (curPwr > this->maximumDay)
                 this->maximumDay = roundf(curPwr);
+            if(nullptr != onUpdateEvent)
+                onUpdateEvent(StorageType::Power);
         }
     }
 
@@ -74,6 +78,8 @@ void HistoryData::tickerSecond() {
         if (curPwr > 0) {
             this->lastValueTs = ts;
             addValueDay(&this->curPwrDay, roundf(curPwr));
+            if(nullptr != onUpdateEvent)
+                onUpdateEvent(StorageType::PowerDay);
         }
     }
 
@@ -84,6 +90,8 @@ void HistoryData::tickerSecond() {
             if ((!this->dayStored) && (yldDay > 0)) {
                 addValue(&this->yieldDay, roundf(yldDay));
                 this->dayStored = true;
+                if(nullptr != onUpdateEvent)
+                    onUpdateEvent(StorageType::Yield);
             }
         } else if (*this->ts > this->app->getSunrise())
             this->dayStored = false;
@@ -156,46 +164,6 @@ void HistoryData::backupToFile() {
         fp.close();
     }
 }
-
-#if defined(ENABLE_HISTORY_LOAD_DATA)
-void HistoryData::addValue(StorageType historyType, uint8_t valueType, uint32_t value) {
-    if (valueType < 2) {
-        Storage *s = NULL;
-        switch (historyType) {
-            default:
-                [[fallthrough]];
-            case StorageType::Power:
-                s = &this->curPwr;
-                break;
-            case StorageType::PowerDay:
-                s = &this->curPwrDay;
-                break;
-            #if defined(ENABLE_HISTORY_YIELD_PER_DAY)
-            case StorageType::Yield:
-                s = &this->yieldDay;
-                break;
-            #endif
-        }
-        if (s) {
-            if (0 == valueType)
-                addValue(s, value);
-            else {
-                if (historyType == StorageType::Power)
-                    s->refreshCycle = value;
-                if (historyType == StorageType::PowerDay)
-                    this->pwrGraphPeriod = value * DataLength;
-            }
-        }
-        return;
-    }
-    if (2 == valueType) {
-        if (historyType == StorageType::Power)
-            this->lastValueTs = value;
-        if (historyType == StorageType::PowerDay)
-            this->pwrGraphEndTime = value;
-    }
-}
-#endif
 
 void HistoryData::addValue(Storage *s, uint16_t value) {
     s->data[s->listIdx] = value;

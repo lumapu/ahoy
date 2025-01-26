@@ -77,12 +77,15 @@ class IApp {
         virtual bool isProtected(const char *clientIp, const char *token, bool askedFromWeb) const = 0;
 
         virtual std::pair<uint32_t, float> getTotalMaxPower(void) = 0;
+        #if defined(ENABLE_HISTORY)
+        virtual void historyEventListener(uint8_t type) = 0;
         virtual uint16_t getHistoryValue(uint8_t type, uint16_t i) = 0;
         virtual uint32_t getHistoryPeriod(uint8_t type) = 0;
         virtual uint16_t getHistoryMaxDay() = 0;
         virtual uint32_t getHistoryLastValueTs(uint8_t type) = 0;
-        #if defined(ENABLE_HISTORY_LOAD_DATA)
-        virtual void addValueToHistory(uint8_t historyType, uint8_t valueType, uint32_t value) = 0;
+            #if defined(ENABLE_HISTORY_LOAD_DATA)
+            virtual void addValueToHistory(uint8_t historyType, uint8_t valueType, uint32_t value) = 0;
+            #endif
         #endif
         virtual void* getRadioObj(bool nrf) = 0;
 };

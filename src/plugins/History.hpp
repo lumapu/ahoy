@@ -25,6 +25,10 @@ class HistoryData {
             PowerDay,
             Yield
         };
+
+    public: /*types*/
+        typedef std::function<void(StorageType type)> OnUpdateEvent;
+
     private: /*types*/
         enum class GraphState {
             NoTimeSync,
@@ -49,7 +53,7 @@ class HistoryData {
         };
 
     public:
-        HistoryData(IApp *app, HmSystem *sys, uint32_t *timestamp);
+        HistoryData(IApp *app, HmSystem *sys, uint32_t *timestamp, OnUpdateEvent onUpdateEvent);
         virtual ~HistoryData() = default;
 
         void setup(SettingDtu *config);
@@ -64,9 +68,6 @@ class HistoryData {
 
         void backupToFile();
 
-        #if defined(ENABLE_HISTORY_LOAD_DATA)
-        void addValue(HistoryStorageType historyType, uint8_t valueType, uint32_t value) ;
-        #endif
     private:
         void addValue(Storage *s, uint16_t value);
         void addValueDay(Storage *s, uint16_t value);
@@ -90,6 +91,8 @@ class HistoryData {
         uint32_t pwrGraphStartTime;
         uint32_t pwrGraphEndTime;
         uint32_t pwrGraphPeriod;  // seconds
+
+        OnUpdateEvent onUpdateEvent;
 };
 
 #endif /*ENABLE_HISTORY*/

@@ -24,7 +24,7 @@ app::app()
     , mMqtt {this, &mSys, &this->mTimestamp, &this->mUptime}
     #endif
     #if defined(ENABLE_HISTORY)
-    , mHistory {this, &mSys, &this->mTimestamp}
+    , mHistory {this, &mSys, &this->mTimestamp, [this](HistoryData::StorageType type) { historyEventListener((uint8_t)type); }}
     #endif
 {
     memset(mVersion, 0, sizeof(char) * 12);

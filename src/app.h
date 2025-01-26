@@ -355,43 +355,32 @@ class app : public IApp, public ah::Scheduler {
             return mMaxPower.getTotalMaxPower();
         }
 
+        #if defined(ENABLE_HISTORY)
+        void historyEventListener(uint8_t type) override {
+            mWeb.historyEvent((HistoryData::StorageType)type);
+        }
+
         uint16_t getHistoryValue(uint8_t type, uint16_t i) override {
-            #if defined(ENABLE_HISTORY)
-                return mHistory.valueAt((HistoryData::StorageType)type, i);
-            #else
-                return 0;
-            #endif
+            return mHistory.valueAt((HistoryData::StorageType)type, i);
         }
 
         uint32_t getHistoryPeriod(uint8_t type) override {
-            #if defined(ENABLE_HISTORY)
-                return mHistory.getPeriod((HistoryData::StorageType)type);
-            #else
-                return 0;
-            #endif
+            return mHistory.getPeriod((HistoryData::StorageType)type);
         }
 
         uint16_t getHistoryMaxDay() override {
-            #if defined(ENABLE_HISTORY)
-                return mHistory.getMaximumDay();
-            #else
-                return 0;
-            #endif
+            return mHistory.getMaximumDay();
         }
 
         uint32_t getHistoryLastValueTs(uint8_t type) override {
-            #if defined(ENABLE_HISTORY)
-                return mHistory.getLastValueTs((HistoryData::StorageType)type);
-            #else
-                return 0;
-            #endif
+            return mHistory.getLastValueTs((HistoryData::StorageType)type);
         }
+
         #if defined(ENABLE_HISTORY_LOAD_DATA)
         void addValueToHistory(uint8_t historyType, uint8_t valueType, uint32_t value) override {
-            #if defined(ENABLE_HISTORY)
-                return mHistory.addValue((HistoryStorageType)historyType, valueType, value);
-            #endif
+            return mHistory.addValue((HistoryStorageType)historyType, valueType, value);
         }
+        #endif
         #endif
 
         void onInverterAdded(Inverter *iv) {
