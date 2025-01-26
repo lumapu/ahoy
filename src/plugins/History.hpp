@@ -33,7 +33,7 @@ class HistoryData {
         };
 
     private:
-        struct storage_t {
+        struct Storage {
             uint16_t refreshCycle = 0;
             uint16_t loopCnt = 0;
             uint16_t listIdx = 0; // index for next Element to write into WattArr
@@ -55,30 +55,30 @@ class HistoryData {
         void tickerSecond();
 
         uint16_t valueAt(StorageType type, uint16_t i);
+        bool isDataValid(void) ;
 
         uint16_t getMaximumDay() ;
         uint32_t getLastValueTs(StorageType type);
         uint32_t getPeriod(StorageType type);
 
-        bool isDataValid(void) ;
 
         #if defined(ENABLE_HISTORY_LOAD_DATA)
         void addValue(HistoryStorageType historyType, uint8_t valueType, uint32_t value) ;
         #endif
 
     private:
-        void addValue(storage_t *s, uint16_t value);
-        void addValueDay(storage_t *s, uint16_t value);
+        void addValue(Storage *s, uint16_t value);
+        void addValueDay(Storage *s, uint16_t value);
 
     private:
         IApp *app;
         HmSystem *sys;
         uint32_t *timestamp;
 
-        storage_t curPwr;
-        storage_t curPwrDay;
+        Storage curPwr;
+        Storage curPwrDay;
         #if defined(ENABLE_HISTORY_YIELD_PER_DAY)
-        storage_t mYieldDay;
+        Storage mYieldDay;
         #endif
 
         bool dayStored;

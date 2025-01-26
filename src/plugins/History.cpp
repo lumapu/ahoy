@@ -83,7 +83,7 @@ void HistoryData::tickerSecond() {
 }
 
 uint16_t HistoryData::valueAt(StorageType type, uint16_t i) {
-    storage_t *s = nullptr;
+    Storage *s = nullptr;
     uint16_t idx=i;
     DPRINTLN(DBG_VERBOSE, F("valueAt ") + String((uint8_t)type) + " i=" + String(i));
 
@@ -106,6 +106,10 @@ uint16_t HistoryData::valueAt(StorageType type, uint16_t i) {
     }
 
     return (nullptr == s) ? 0 : s->data[idx];
+}
+
+bool HistoryData::isDataValid(void) {
+    return ((0 != this->pwrGraphStartTime) && (0 != this->pwrGraphEndTime));
 }
 
 uint16_t HistoryData::getMaximumDay() {
@@ -135,14 +139,10 @@ uint32_t HistoryData::getPeriod(StorageType type) {
     return 0;
 }
 
-bool HistoryData::isDataValid(void) {
-    return ((0 != this->pwrGraphStartTime) && (0 != this->pwrGraphEndTime));
-}
-
 #if defined(ENABLE_HISTORY_LOAD_DATA)
 void HistoryData::addValue(StorageType historyType, uint8_t valueType, uint32_t value) {
     if (valueType < 2) {
-        storage_t *s = NULL;
+        Storage *s = NULL;
         switch (historyType) {
             default:
                 [[fallthrough]];
@@ -179,12 +179,12 @@ void HistoryData::addValue(StorageType historyType, uint8_t valueType, uint32_t 
 }
 #endif
 
-void HistoryData::addValue(storage_t *s, uint16_t value) {
+void HistoryData::addValue(Storage *s, uint16_t value) {
     s->data[s->listIdx] = value;
     s->listIdx = (s->listIdx + 1) % (DataLength);
 }
 
-void HistoryData::addValueDay(storage_t *s, uint16_t value) {
+void HistoryData::addValueDay(Storage *s, uint16_t value) {
     DPRINTLN(DBG_VERBOSE, F("addValueDay ") + String(value));
     bool storeStartEndTimes = false;
     bool store_entry = false;
