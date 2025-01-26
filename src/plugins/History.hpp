@@ -13,6 +13,7 @@
 #include "../hm/HmSystem.hpp"
 #include "../utils/helper.h"
 #include "../config/SettingDtu.h"
+#include "AsyncJson.h"
 
 
 class HistoryData {
@@ -60,8 +61,10 @@ class HistoryData {
         void tickerSecond();
 
         uint16_t valueAt(StorageType type, uint16_t i);
-        bool isDataValid(void) ;
+        void getValues(StorageType type, JsonArray obj);
+        //String getEncodedValues(StorageType type);
 
+        bool isDataValid(void) ;
         uint16_t getMaximumDay() ;
         uint32_t getLastValueTs(StorageType type);
         uint32_t getPeriod(StorageType type);
@@ -93,6 +96,7 @@ class HistoryData {
         uint32_t pwrGraphEndTime;
         uint32_t pwrGraphPeriod;  // seconds
         bool initialCalcDone;
+        bool periodDay24h;
 
         OnUpdateEvent onUpdateEvent;
 };

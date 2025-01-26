@@ -43,11 +43,13 @@
             }
 
             function parse(o) {
-                o.max = 0
-                for(let e of o.value) {
-                    if(e > o.max)
-                        o.max = e
+                o.max = o.value[0]
+                for(let i = 1; i < o.value.length; i++) {
+                    o.value[i] = o.value[i-1] + o.value[i]
+                    if(o.value[i] > o.max)
+                        o.max = o.value[i]
                 }
+
                 if(o.type == "power") {
                     let svg = setupSvg("ph", o);
                     document.getElementById("pwrChart").replaceChildren(svg);

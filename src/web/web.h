@@ -278,10 +278,11 @@ class Web {
             (this->wsJson)[F("refresh")] = mApp->getHistoryPeriod(static_cast<uint8_t>(type));
 
             JsonArray data = (this->wsJson).createNestedArray("value");
-            for (uint16_t fld = 0; fld < HistoryData::DataLength; fld++) {
-                uint16_t value = mApp->getHistoryValue(static_cast<uint8_t>(type), fld);
-                data[fld] = value;
-            }
+            /*for (uint16_t fld = 0; fld < HistoryData::DataLength; fld++) {
+                data[fld] = mApp->getHistoryValue(static_cast<uint8_t>(type), fld);
+            }*/
+            mApp->getValues(static_cast<uint8_t>(type), data);
+            //(this->wsJson)[F("value")] = mApp->getEncodedValues(static_cast<uint8_t>(type));
             (this->wsJson)[F("lastValueTs")] = mApp->getHistoryLastValueTs(static_cast<uint8_t>(type));
 
             String json;

@@ -65,7 +65,7 @@ def get_build_flags():
 
 def get_git_sha():
     try:
-        return subprocess.check_output(['git', 'rev-parse', '--short', 'HEAD']).decode('ascii').strip()
+        return subprocess.check_output(['git', 'rev-parse', '--short', 'HEAD']).decode('ascii').strip()[:7]
     except:
         return "0000000"
 
@@ -75,7 +75,7 @@ def readVersion(path):
     f.close()
 
     today = date.today()
-    search = ["_MAJOR", "_MINOR", "_PATCH"]
+    search = ["_MAJOR", "_MINOR", "_PATCH", "_DEV"]
     ver = ""
     for line in lines:
         if(line.find("VERSION_") != -1):
@@ -91,7 +91,7 @@ def readVersionFull(path):
     f.close()
 
     today = date.today()
-    search = ["_MAJOR", "_MINOR", "_PATCH"]
+    search = ["_MAJOR", "_MINOR", "_PATCH", "_DEV"]
     version = today.strftime("%y%m%d") + "_ahoy_"
     for line in lines:
         if(line.find("VERSION_") != -1):

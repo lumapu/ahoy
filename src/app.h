@@ -357,12 +357,20 @@ class app : public IApp, public ah::Scheduler {
 
         #if defined(ENABLE_HISTORY)
         void historyEventListener(uint8_t type) override {
-            mWeb.historyEvent((HistoryData::StorageType)type);
+            mWeb.historyEvent((HistoryData::StorageType) type);
         }
 
         uint16_t getHistoryValue(uint8_t type, uint16_t i) override {
-            return mHistory.valueAt((HistoryData::StorageType)type, i);
+            return mHistory.valueAt((HistoryData::StorageType) type, i);
         }
+
+        void getValues(uint8_t type, JsonArray obj) override {
+            mHistory.getValues((HistoryData::StorageType) type, obj);
+        }
+
+        //String getEncodedValues(uint8_t type) override {
+        //    return mHistory.getEncodedValues((HistoryData::StorageType) type);
+        //}
 
         uint32_t getHistoryPeriod(uint8_t type) override {
             return mHistory.getPeriod((HistoryData::StorageType)type);
@@ -471,7 +479,7 @@ class app : public IApp, public ah::Scheduler {
         PubSerialType mPubSerial;
         //Improv mImprov;
 
-        char mVersion[12];
+        char mVersion[20];
         char mVersionModules[12];
         Settings mSettings;
         Settings::Config *mConfig = nullptr;
