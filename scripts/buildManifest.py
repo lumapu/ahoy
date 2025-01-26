@@ -8,7 +8,7 @@ def readVersion(path, infile):
     f.close()
 
     today = date.today()
-    search = ["_MAJOR", "_MINOR", "_PATCH"]
+    search = ["_MAJOR", "_MINOR", "_PATCH", "_DEV"]
     version = today.strftime("%y%m%d") + "_ahoy_"
     versionnumber = ""# "ahoy_v"
     for line in lines:
@@ -54,7 +54,7 @@ def buildManifest(path, infile, outfile):
     esp32s3["parts"].append({"path": "ESP32/bootloader.bin", "offset": 4096})
     esp32s3["parts"].append({"path": "ESP32/partitions.bin", "offset": 32768})
     esp32s3["parts"].append({"path": "ESP32/ota.bin", "offset": 57344})
-    esp32s3["parts"].append({"path": "ESP32-S3/" + version[1] + "_" + sha + "_opendtufusion.bin", "offset": 65536})
+    esp32s3["parts"].append({"path": "ESP32-S3/" + version[1] + "_" + sha + "_fusion.bin", "offset": 65536})
     data["builds"].append(esp32s3)
 
     esp8266 = {}

@@ -17,6 +17,7 @@
 #include "../hm/HmSystem.hpp"
 #include "../utils/helper.h"
 #include "ESPAsyncWebServer.h"
+
 #include "html/h/api_js.h"
 #include "html/h/colorBright_css.h"
 #include "html/h/colorDark_css.h"
@@ -71,8 +72,11 @@ class Web {
             #if defined(ESP32)
                 this->logMutex = xSemaphoreCreateBinaryStatic(&logMutexBuffer);
                 xSemaphoreGive(this->logMutex);
+                this->wsMutex = xSemaphoreCreateBinaryStatic(&wsMutexBuffer);
+                xSemaphoreGive(this->wsMutex);
             #else
                 this->logMutex = false;
+                this->wsMutex = false;
             #endif
         }
 
@@ -135,18 +139,24 @@ class Web {
                     if (!error) {
                         String wsType = json[F("type")];
                         if (String("console") == wsType) {
-                            DPRINTLN(DBG_DEBUG, F("Console started"));
                             wsConsole.push_back(client);
                         } else if (String("live") == wsType) {
-                            DPRINTLN(DBG_DEBUG, F("Live started"));
                             wsLive.push_back(client);
                             mSys->loopThroughInverters([this](Inverter* iv) {
                                 payloadEvent(RealTimeRunData_Debug, iv);
                             });
-                        } else if(String("reboot") == wsType) {
+                        }
+                        else if(String("reboot") == wsType) {
                             this->ws.closeAll();
                             mApp->setRebootFlag();
                         }
+                        #if defined(ENABLE_HISTORY)
+                        else if (String("history") == wsType) {
+                            wsHistory.push_back(client);
+                            historyEvent(HistoryData::StorageType::Power);
+                            historyEvent(HistoryData::StorageType::PowerDay);
+                        }
+                        #endif
                         #if defined(PLUGIN_ZEROEXPORT)
                         else if(String("ze") == wsType) {
                             wsZeroExport.push_back(client);
@@ -210,6 +220,7 @@ class Web {
             if(wsLive.size() == 0)
                 return;
 
+            xSemaphoreTake(this->wsMutex, portMAX_DELAY);
             this->wsJson.clear();
 
             record_t *rec = iv->getRecordStruct(RealTimeRunData_Debug);
@@ -254,13 +265,50 @@ class Web {
                 }
             }
 
-
             String json;
             serializeJson(this->wsJson, json);
             for(AsyncWebSocketClient *c : wsLive) {
                 this->ws.text(c->id(), json);
             }
+            xSemaphoreGive(this->wsMutex);
         }
+
+        #if defined(ENABLE_HISTORY)
+        void historyEvent(HistoryData::StorageType type) {
+            if(wsHistory.size() == 0)
+                return;
+
+            xSemaphoreTake(this->wsMutex, portMAX_DELAY);
+            this->wsJson.clear();
+
+            switch(type) {
+                default:
+                    [[fallthrough]];
+                case HistoryData::StorageType::Power:
+                    (this->wsJson)[F("type")] = "power";
+                    break;
+                case HistoryData::StorageType::PowerDay:
+                    (this->wsJson)[F("type")] = "power_day";
+                    break;
+            }
+            (this->wsJson)[F("refresh")] = mApp->getHistoryPeriod(static_cast<uint8_t>(type));
+
+            JsonArray data = (this->wsJson).createNestedArray("value");
+            /*for (uint16_t fld = 0; fld < HistoryData::DataLength; fld++) {
+                data[fld] = mApp->getHistoryValue(static_cast<uint8_t>(type), fld);
+            }*/
+            mApp->getValues(static_cast<uint8_t>(type), data);
+            //(this->wsJson)[F("value")] = mApp->getEncodedValues(static_cast<uint8_t>(type));
+            (this->wsJson)[F("lastValueTs")] = mApp->getHistoryLastValueTs(static_cast<uint8_t>(type));
+
+            String json;
+            serializeJson(this->wsJson, json);
+            for(AsyncWebSocketClient *c : wsHistory) {
+                this->ws.text(c->id(), json);
+            }
+            xSemaphoreGive(this->wsMutex);
+        }
+        #endif
 
         void showUpdate2(AsyncWebServerRequest *request, String filename, size_t index, uint8_t *data, size_t len, bool final) {
             if (!index) {
@@ -858,6 +906,9 @@ class Web {
         HMSYSTEM *mSys = nullptr;
         std::vector<AsyncWebSocketClient*> wsConsole;
         std::vector<AsyncWebSocketClient*> wsLive;
+        #if defined(ENABLE_HISTORY)
+        std::vector<AsyncWebSocketClient*> wsHistory;
+        #endif
         #if defined(PLUGIN_ZEROEXPORT)
         std::vector<AsyncWebSocketClient*> wsZeroExport;
         #endif
@@ -867,14 +918,17 @@ class Web {
         File mUploadFp;
         bool mUploadFail = false;
 
-        StaticJsonDocument<2000> wsJson;
+        StaticJsonDocument<5000> wsJson; // 2000 prior history websocket
         StaticJsonDocument<1000> wsLog;
         uint32_t wsLogMillis;
         #if defined(ESP32)
         SemaphoreHandle_t logMutex;
         StaticSemaphore_t logMutexBuffer;
+        SemaphoreHandle_t wsMutex;
+        StaticSemaphore_t wsMutexBuffer;
         #else
         bool logMutex;
+        bool wsMutex;
         #endif
 
     private:

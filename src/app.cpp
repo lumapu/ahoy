@@ -23,6 +23,9 @@ app::app()
     #if defined(ENABLE_MQTT)
     , mMqtt {this, &mSys, &this->mTimestamp, &this->mUptime}
     #endif
+    #if defined(ENABLE_HISTORY)
+    , mHistory {this, &mSys, &this->mTimestamp, [this](HistoryData::StorageType type) { historyEventListener((uint8_t)type); }}
+    #endif
 {
     #if defined(PLUGIN_ZEROEXPORT)
     memset(mVersion, 0, sizeof(char) * 17);
@@ -171,7 +174,7 @@ void app::setup() {
     // Plugin Consumer - Ende
 
     #if defined(ENABLE_HISTORY)
-    mHistory.setup(this, &mSys, mConfig, &mTimestamp);
+    mHistory.setup(&mConfig->dtu);
     #endif /*ENABLE_HISTORY*/
 
     mPubSerial.setup(&mConfig->serial, &mSys, &mTimestamp);
@@ -559,13 +562,7 @@ void app:: zeroIvValues(bool checkAvail, bool skipYieldDay) {
 
 //-----------------------------------------------------------------------------
 void app::resetSystem(void) {
-    #if defined(PLUGIN_ZEROEXPORT)
-#warning "VERSION_ZEROEXPORT"
-//    snprintf(mVersion, sizeof(mVersion), "%d.%d.%d-zero", VERSION_MAJOR, VERSION_MINOR, VERSION_PATCH);
-    snprintf(mVersion, sizeof(mVersion), "%d.%d.%d-%d", VERSION_MAJOR, VERSION_MINOR, VERSION_PATCH, VERSION_ZEROEXPORT);
-    #else
-    snprintf(mVersion, sizeof(mVersion), "%d.%d.%d", VERSION_MAJOR, VERSION_MINOR, VERSION_PATCH);
-    #endif
+    snprintf(mVersion, sizeof(mVersion), "%d.%d.%d.%d", VERSION_MAJOR, VERSION_MINOR, VERSION_PATCH, VERSION_DEV);
     snprintf(mVersionModules, sizeof(mVersionModules), "%s",
     #ifdef ENABLE_PROMETHEUS_EP
         "P"

@@ -52,8 +52,8 @@
                         } else
                             notes.push(row(iconInfo, note.type))
                     }
-                    notes.push(row(iconConsole, "", {id: "up"}))
-                    notes.push(row(iconClock, "", {id: "dtu"}))
+                    notes.push(row(iconConsole, uptime(), {id: "up"}))
+                    notes.push(row(iconClock, "DTU {#TIME}: " + toIsoDateStr(new Date((++dtu_ts)*1000)), {id: "dtu"}))
 
                     document.getElementById("content").replaceChildren(
                         ml("div", {class: "col-12"}, [
@@ -112,9 +112,11 @@
                     cl = "success"
                 } else if(o.status == 0 && ivList[o.id].disnightcom) {
                     icon = iconSnooze
-                    if(o.ts_last_success)
+                    if(o.ts_last_success) {
                         msg = "{#LAST_SUCCESS}: " + toIsoDateStr(new Date((++o.ts_last_success)*1000))
-                    else
+                        if(ivList[o.id].disnightcom)
+                            icon = iconWarn
+                    } else
                         msg = "{#NIGHT_DISABLE}"
                 }
 

@@ -24,18 +24,6 @@
                         <h2>{#TOTAL_YIELD_PER_DAY}</h2>
                         <div class="chartDiv" id="ydChart"></div>
                         <!--ENDIF_ENABLE_HISTORY_YIELD_PER_DAY-->
-                        <!--IF_ENABLE_HISTORY_LOAD_DATA-->
-                        <h4 style="margin-bottom:0px;">Insert data into Yield per day history</h4>
-                        <fieldset style="padding: 1px;">
-                            <legend class="des" style="margin-top: 0px;">Insert data (*.json) i.e. from a saved "/api/yieldDayHistory" call
-                            </legend>
-                            <form id="form" method="POST" action="/api/addYDHist" enctype="multipart/form-data"
-                                accept-charset="utf-8">
-                                <input type="button" class="btn my-4" style="padding: 3px;margin: 3px;" value="Insert" onclick="submit()">
-                                <input type="file" name="insert" style="width: 80%;">
-                            </form>
-                        </fieldset>
-                        <!--ENDIF_ENABLE_HISTORY_LOAD_DATA-->
                     </div>
                 </div>
             </div>
@@ -43,6 +31,33 @@
         <script type="text/javascript">
             const height = 250
             var once = true
+
+            window.onload = () => {
+                getAjax("/api/generic", (o) => {
+                    pageSettings(o, "{#NAV_HISTORY}")
+
+                    initWebSocket({"type": "history"},
+                        (e) => { parse(JSON.parse(e.data))}
+                    )
+                })
+            }
+
+            function parse(o) {
+                o.max = o.value[0]
+                for(let i = 1; i < o.value.length; i++) {
+                    o.value[i] = o.value[i-1] + o.value[i]
+                    if(o.value[i] > o.max)
+                        o.max = o.value[i]
+                }
+
+                if(o.type == "power") {
+                    let svg = setupSvg("ph", o);
+                    document.getElementById("pwrChart").replaceChildren(svg);
+                } else if(o.type == "power_day") {
+                    let svg = setupSvg("phDay", o);
+                    document.getElementById("pwrDayChart").replaceChildren(svg);
+                }
+            }
 
             function calcScale(obj) {
                 let s = {}
@@ -145,49 +160,6 @@
 
                 return elm;
             }
-
-
-            function parsePowerHistory(obj){
-                if(once) {
-                    once = false
-                    pageSettings(obj.generic, "{#NAV_HISTORY}")
-                    window.setInterval("getAjax('/api/powerHistory', parsePowerHistory)", obj.refresh * 1000)
-                    setTimeout(() => {
-                        window.setInterval("getAjax('/api/powerHistoryDay', parsePowerHistoryDay)", obj.refresh * 1000)
-                    }, 200)
-                    /*IF_ENABLE_HISTORY_YIELD_PER_DAY*/
-                    setTimeout(() => {
-                        window.setInterval("getAjax('/api/yieldDayHistory', parseYieldDayHistory)", obj.refresh * 1000)
-                    }, 400)
-                    /*ENDIF_ENABLE_HISTORY_YIELD_PER_DAY*/
-                }
-                if (null != obj) {
-                    let svg = setupSvg("ph", obj);
-                    document.getElementById("pwrChart").replaceChildren(svg);
-                    setTimeout(() => { getAjax("/api/powerHistoryDay", parsePowerHistoryDay) }, 50);
-                }
-            }
-
-            function parsePowerHistoryDay(obj) {
-                if (null != obj) {
-                    let svg = setupSvg("phDay", obj);
-                    document.getElementById("pwrDayChart").replaceChildren(svg);
-                    /*IF_ENABLE_HISTORY_YIELD_PER_DAY*/
-                    setTimeout(() => { getAjax("/api/yieldDayHistory", parseYieldDayHistory) }, 50);
-                    /*ENDIF_ENABLE_HISTORY_YIELD_PER_DAY*/
-                }
-            }
-
-            /*IF_ENABLE_HISTORY_YIELD_PER_DAY*/
-            function parseYieldDayHistory(obj) {
-                if (null != obj) {
-                    let svg = setupSvg("phDay", obj);
-                    document.getElementById("pwrDayChart").replaceChildren(svg);
-                }
-            }
-            /*ENDIF_ENABLE_HISTORY_YIELD_PER_DAY*/
-
-            getAjax("/api/powerHistory", parsePowerHistory);
         </script>
     </body>
 </html>

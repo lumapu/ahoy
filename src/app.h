@@ -29,7 +29,7 @@
 #include "web/Protection.h"
 #include "plugins/MaxPower.h"
 #if defined(ENABLE_HISTORY)
-#include "plugins/history.h"
+#include "plugins/History.hpp"
 #endif /*ENABLE_HISTORY*/
 #include "web/web.h"
 #include "hm/Communication.h"
@@ -64,9 +64,6 @@
 typedef Web<HmSystem> WebType;
 typedef RestApi<HmSystem> RestApiType;
 typedef PubSerial<HmSystem> PubSerialType;
-#if defined(ENABLE_HISTORY)
-typedef HistoryData<HmSystem> HistoryType;
-#endif /*ENABLE_HISTORY*/
 #if defined (ENABLE_SIMULATOR)
 typedef Simulator<HmSystem> SimulatorType;
 #endif /*ENABLE_SIMULATOR*/
@@ -223,6 +220,9 @@ class app : public IApp, public ah::Scheduler {
         }
 
         void setRebootFlag() override {
+            #if defined(ENABLE_HISTORY)
+            mHistory.backupToFile();
+            #endif
             once(std::bind(&app::tickReboot, this), 3, "rboot");
         }
 
@@ -373,43 +373,40 @@ class app : public IApp, public ah::Scheduler {
             return mMaxPower.getTotalMaxPower();
         }
 
-        uint16_t getHistoryValue(uint8_t type, uint16_t i) override {
-            #if defined(ENABLE_HISTORY)
-                return mHistory.valueAt((HistoryStorageType)type, i);
-            #else
-                return 0;
-            #endif
+        #if defined(ENABLE_HISTORY)
+        void historyEventListener(uint8_t type) override {
+            mWeb.historyEvent((HistoryData::StorageType) type);
         }
 
+        uint16_t getHistoryValue(uint8_t type, uint16_t i) override {
+            return mHistory.valueAt((HistoryData::StorageType) type, i);
+        }
+
+        void getValues(uint8_t type, JsonArray obj) override {
+            mHistory.getValues((HistoryData::StorageType) type, obj);
+        }
+
+        //String getEncodedValues(uint8_t type) override {
+        //    return mHistory.getEncodedValues((HistoryData::StorageType) type);
+        //}
+
         uint32_t getHistoryPeriod(uint8_t type) override {
-            #if defined(ENABLE_HISTORY)
-                return mHistory.getPeriod((HistoryStorageType)type);
-            #else
-                return 0;
-            #endif
+            return mHistory.getPeriod((HistoryData::StorageType)type);
         }
 
         uint16_t getHistoryMaxDay() override {
-            #if defined(ENABLE_HISTORY)
-                return mHistory.getMaximumDay();
-            #else
-                return 0;
-            #endif
+            return mHistory.getMaximumDay();
         }
 
         uint32_t getHistoryLastValueTs(uint8_t type) override {
-            #if defined(ENABLE_HISTORY)
-                return mHistory.getLastValueTs((HistoryStorageType)type);
-            #else
-                return 0;
-            #endif
+            return mHistory.getLastValueTs((HistoryData::StorageType)type);
         }
+
         #if defined(ENABLE_HISTORY_LOAD_DATA)
         void addValueToHistory(uint8_t historyType, uint8_t valueType, uint32_t value) override {
-            #if defined(ENABLE_HISTORY)
-                return mHistory.addValue((HistoryStorageType)historyType, valueType, value);
-            #endif
+            return mHistory.addValue((HistoryStorageType)historyType, valueType, value);
         }
+        #endif
         #endif
 
         void subscribeExtern(const char *subTopic, uint8_t qos = QOS_0);
@@ -504,11 +501,7 @@ class app : public IApp, public ah::Scheduler {
         PubSerialType mPubSerial;
         //Improv mImprov;
 
-        #if defined(PLUGIN_ZEROEXPORT)
-        char mVersion[17];
-        #else
-        char mVersion[12];
-        #endif
+        char mVersion[20];
         char mVersionModules[12];
         Settings mSettings;
         Settings::Config *mConfig = nullptr;
@@ -537,7 +530,7 @@ class app : public IApp, public ah::Scheduler {
         DisplayData mDispData;
         #endif
         #if defined(ENABLE_HISTORY)
-        HistoryType mHistory;
+        HistoryData mHistory;
         #endif /*ENABLE_HISTORY*/
 
         #if defined(ENABLE_SIMULATOR)
