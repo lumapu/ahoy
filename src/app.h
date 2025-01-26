@@ -202,6 +202,9 @@ class app : public IApp, public ah::Scheduler {
         }
 
         void setRebootFlag() override {
+            #if defined(ENABLE_HISTORY)
+            mHistory.backupToFile();
+            #endif
             once(std::bind(&app::tickReboot, this), 3, "rboot");
         }
 

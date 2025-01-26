@@ -6,6 +6,7 @@
 #if defined(ENABLE_HISTORY)
 
 #include "History.hpp"
+#include <LittleFS.h>
 
 HistoryData::HistoryData(IApp *app, HmSystem *sys, uint32_t *timestamp)
     : app {app}
@@ -35,6 +36,14 @@ void HistoryData::setup(SettingDtu *config) {
     #if defined(ENABLE_HISTORY_YIELD_PER_DAY)
     this->yieldDay.refreshCycle = 60;
     #endif
+
+    File fp = LittleFS.open(StoragePath, "rb");
+    if(fp) {
+        uint8_t* ptr = reinterpret_cast<uint8_t*>(this->curPwrDay.data.data());
+        fp.read(ptr, DataLength * sizeof(uint16_t));
+        fp.close();
+        LittleFS.remove(StoragePath);
+    }
 }
 
 void HistoryData::tickerSecond() {
@@ -137,6 +146,15 @@ uint32_t HistoryData::getPeriod(StorageType type) {
             break;
     }
     return 0;
+}
+
+void HistoryData::backupToFile() {
+    File fp = LittleFS.open(StoragePath, "wb");
+    if(fp) {
+        uint8_t* ptr = reinterpret_cast<uint8_t*>(this->curPwrDay.data.data());
+        fp.write(ptr, DataLength * sizeof(uint16_t));
+        fp.close();
+    }
 }
 
 #if defined(ENABLE_HISTORY_LOAD_DATA)

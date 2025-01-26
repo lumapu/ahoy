@@ -18,6 +18,7 @@
 class HistoryData {
     public: /*types*/
         constexpr static uint16_t DataLength = 256;
+        constexpr static const char* const StoragePath = "/history.bin";
 
         enum class StorageType : uint8_t {
             Power,
@@ -61,11 +62,11 @@ class HistoryData {
         uint32_t getLastValueTs(StorageType type);
         uint32_t getPeriod(StorageType type);
 
+        void backupToFile();
 
         #if defined(ENABLE_HISTORY_LOAD_DATA)
         void addValue(HistoryStorageType historyType, uint8_t valueType, uint32_t value) ;
         #endif
-
     private:
         void addValue(Storage *s, uint16_t value);
         void addValueDay(Storage *s, uint16_t value);
