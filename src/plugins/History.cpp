@@ -143,11 +143,13 @@ uint16_t HistoryData::valueAt(StorageType type, uint16_t i) {
 
 void HistoryData::getValues(StorageType type, JsonArray data) {
     Storage *storage;
+    uint16_t offs = 0;
     switch (type) {
         default:
             [[fallthrough]];
         case StorageType::Power:
             storage = &this->curPwr;
+            offs = storage->listIdx;
             break;
         case StorageType::PowerDay:
             storage = &this->curPwrDay;
@@ -155,13 +157,14 @@ void HistoryData::getValues(StorageType type, JsonArray data) {
         #if defined(ENABLE_HISTORY_YIELD_PER_DAY)
         case StorageType::Yield:
             storage = &this->yieldDay;
+            offs = storage->listIdx;
             break;
         #endif
     }
 
-    data[0] = storage->data[0]; // first value stays absolute
+    data[0] = storage->data[(0 + offs) % DataLength]; // first value stays absolute
     for (uint16_t i = 1; i < DataLength; i++) {
-        data[i] = storage->data[i] - storage->data[i - 1];
+        data[i] = storage->data[(i + offs) % DataLength] - storage->data[(i - 1 + offs) % DataLength];
     }
 }
 
