@@ -23,6 +23,9 @@ app::app()
     #if defined(ENABLE_MQTT)
     , mMqtt {this, &mSys, &this->mTimestamp, &this->mUptime}
     #endif
+    #if defined(ENABLE_HISTORY)
+    , mHistory {this, &mSys, &this->mTimestamp}
+    #endif
 {
     memset(mVersion, 0, sizeof(char) * 12);
     memset(mVersionModules, 0, sizeof(char) * 12);
@@ -128,7 +131,7 @@ void app::setup() {
     esp_task_wdt_reset();
 
     #if defined(ENABLE_HISTORY)
-    mHistory.setup(this, &mSys, mConfig, &mTimestamp);
+    mHistory.setup(&mConfig->dtu);
     #endif /*ENABLE_HISTORY*/
 
     mPubSerial.setup(&mConfig->serial, &mSys, &mTimestamp);

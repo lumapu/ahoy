@@ -14,7 +14,7 @@
 #include "AsyncJson.h"
 #include "ESPAsyncWebServer.h"
 
-#include "plugins/history.h"
+#include "plugins/History.hpp"
 
 #if defined(F) && defined(ESP32)
 #undef F
@@ -95,8 +95,8 @@ class RestApi {
             else if(path == "inverter/list")  getInverterList(request, root);
             else if(path == "setup/getip")    getIp(root);
             #if defined(ENABLE_HISTORY)
-            else if (path == "powerHistory")  getPowerHistory(request, root, HistoryStorageType::POWER);
-            else if (path == "powerHistoryDay")  getPowerHistory(request, root, HistoryStorageType::POWER_DAY);
+            else if (path == "powerHistory")  getPowerHistory(request, root, HistoryData::StorageType::Power);
+            else if (path == "powerHistoryDay")  getPowerHistory(request, root, HistoryData::StorageType::PowerDay);
             #endif /*ENABLE_HISTORY*/
             else {
                 if(path.substring(0, 12) == "inverter/id/")
@@ -806,12 +806,12 @@ class RestApi {
         }
 
         #if defined(ENABLE_HISTORY)
-        void getPowerHistory(AsyncWebServerRequest *request, JsonObject obj, HistoryStorageType type) {
+        void getPowerHistory(AsyncWebServerRequest *request, JsonObject obj, HistoryData::StorageType type) {
             getGeneric(request, obj.createNestedObject(F("generic")));
             obj[F("refresh")] = mApp->getHistoryPeriod(static_cast<uint8_t>(type));
 
             uint16_t max = 0;
-            for (uint16_t fld = 0; fld < HISTORY_DATA_ARR_LENGTH; fld++) {
+            for (uint16_t fld = 0; fld < HistoryData::DataLength; fld++) {
                 uint16_t value = mApp->getHistoryValue(static_cast<uint8_t>(type), fld);
                 obj[F("value")][fld] = value;
                 if (value > max)
@@ -819,7 +819,7 @@ class RestApi {
             }
             obj[F("max")] = max;
 
-            if(HistoryStorageType::POWER_DAY == type) {
+            if(HistoryData::StorageType::PowerDay == type) {
                 float yldDay = 0;
                 mSys->loopThroughInverters([this, &yldDay](Inverter* iv) {
                     record_t *rec = iv->getRecordStruct(RealTimeRunData_Debug);
@@ -830,15 +830,16 @@ class RestApi {
 
             obj[F("lastValueTs")] = mApp->getHistoryLastValueTs(static_cast<uint8_t>(type));
         }
+
         #endif /*ENABLE_HISTORY*/
 
 
         #if defined(ENABLE_HISTORY_YIELD_PER_DAY)
         void getYieldDayHistory(AsyncWebServerRequest *request, JsonObject obj) {
-            obj[F("refresh")] = mApp->getHistoryPeriod((uint8_t)HistoryStorageType::YIELD);
+            obj[F("refresh")] = mApp->getHistoryPeriod((uint8_t)HistoryData::StorageType::Yield);
             uint16_t max = 0;
-            for (uint16_t fld = 0; fld < HISTORY_DATA_ARR_LENGTH; fld++) {
-                uint16_t value = mApp->getHistoryValue((uint8_t)HistoryStorageType::YIELD, fld);
+            for (uint16_t fld = 0; fld < HistoryData::DataLength; fld++) {
+                uint16_t value = mApp->getHistoryValue((uint8_t)HistoryData::StorageType::Yield, fld);
                 obj[F("value")][fld] = value;
                 if (value > max)
                     max = value;

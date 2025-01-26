@@ -29,7 +29,7 @@
 #include "web/Protection.h"
 #include "plugins/MaxPower.h"
 #if defined(ENABLE_HISTORY)
-#include "plugins/history.h"
+#include "plugins/History.hpp"
 #endif /*ENABLE_HISTORY*/
 #include "web/web.h"
 #include "hm/Communication.h"
@@ -64,9 +64,6 @@
 typedef Web<HmSystem> WebType;
 typedef RestApi<HmSystem> RestApiType;
 typedef PubSerial<HmSystem> PubSerialType;
-#if defined(ENABLE_HISTORY)
-typedef HistoryData<HmSystem> HistoryType;
-#endif /*ENABLE_HISTORY*/
 #if defined (ENABLE_SIMULATOR)
 typedef Simulator<HmSystem> SimulatorType;
 #endif /*ENABLE_SIMULATOR*/
@@ -357,7 +354,7 @@ class app : public IApp, public ah::Scheduler {
 
         uint16_t getHistoryValue(uint8_t type, uint16_t i) override {
             #if defined(ENABLE_HISTORY)
-                return mHistory.valueAt((HistoryStorageType)type, i);
+                return mHistory.valueAt((HistoryData::StorageType)type, i);
             #else
                 return 0;
             #endif
@@ -365,7 +362,7 @@ class app : public IApp, public ah::Scheduler {
 
         uint32_t getHistoryPeriod(uint8_t type) override {
             #if defined(ENABLE_HISTORY)
-                return mHistory.getPeriod((HistoryStorageType)type);
+                return mHistory.getPeriod((HistoryData::StorageType)type);
             #else
                 return 0;
             #endif
@@ -381,7 +378,7 @@ class app : public IApp, public ah::Scheduler {
 
         uint32_t getHistoryLastValueTs(uint8_t type) override {
             #if defined(ENABLE_HISTORY)
-                return mHistory.getLastValueTs((HistoryStorageType)type);
+                return mHistory.getLastValueTs((HistoryData::StorageType)type);
             #else
                 return 0;
             #endif
@@ -511,7 +508,7 @@ class app : public IApp, public ah::Scheduler {
         DisplayData mDispData;
         #endif
         #if defined(ENABLE_HISTORY)
-        HistoryType mHistory;
+        HistoryData mHistory;
         #endif /*ENABLE_HISTORY*/
 
         #if defined(ENABLE_SIMULATOR)
