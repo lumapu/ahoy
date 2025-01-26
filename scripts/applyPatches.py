@@ -28,8 +28,6 @@ def applyPatch(libName, patchFile):
 applyPatch("espMqttClient", "../patches/espMqttClientSemaphore.patch")
 
 # list of patches to apply (relative to /src)
-if (env['PIOENV'][:5] == "esp32") or (env['PIOENV'][:13] == "opendtufusion"):
+if (env['PIOENV'][:5] == "esp32") or (env['PIOENV'][:6] == "fusion"):
     applyPatch("GxEPD2", "../patches/GxEPD2_HAL.patch")
-
-if (env['PIOENV'][:13] == "opendtufusion") or (env['PIOENV'][:5] == "esp32"):
     applyPatch("RF24", "../patches/RF24_Hal.patch")
