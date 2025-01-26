@@ -277,15 +277,11 @@ class Web {
             }
             (this->wsJson)[F("refresh")] = mApp->getHistoryPeriod(static_cast<uint8_t>(type));
 
-            uint16_t max = 0;
             JsonArray data = (this->wsJson).createNestedArray("value");
             for (uint16_t fld = 0; fld < HistoryData::DataLength; fld++) {
                 uint16_t value = mApp->getHistoryValue(static_cast<uint8_t>(type), fld);
                 data[fld] = value;
-                if (value > max)
-                    max = value;
             }
-            (this->wsJson)[F("max")] = max;
             (this->wsJson)[F("lastValueTs")] = mApp->getHistoryLastValueTs(static_cast<uint8_t>(type));
 
             String json;

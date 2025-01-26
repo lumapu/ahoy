@@ -71,6 +71,7 @@ class HistoryData {
     private:
         void addValue(Storage *s, uint16_t value);
         void addValueDay(Storage *s, uint16_t value);
+        void calcPeriodDay();
 
     private:
         IApp *app;
@@ -91,6 +92,7 @@ class HistoryData {
         uint32_t pwrGraphStartTime;
         uint32_t pwrGraphEndTime;
         uint32_t pwrGraphPeriod;  // seconds
+        bool initialCalcDone;
 
         OnUpdateEvent onUpdateEvent;
 };

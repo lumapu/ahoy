@@ -27,6 +27,7 @@ HistoryData::HistoryData(IApp *app, HmSystem *sys, uint32_t *timestamp, OnUpdate
     , pwrGraphStartTime {0}
     , pwrGraphEndTime {0}
     , pwrGraphPeriod {0}
+    , initialCalcDone {false}
 
     , onUpdateEvent {onUpdateEvent}
 {
@@ -53,6 +54,9 @@ void HistoryData::tickerSecond() {
     float yldDay = -0.1;
     uint32_t ts = 0;
 
+    if(!this->initialCalcDone)
+        calcPeriodDay();
+
     this->sys->loopThroughInverters([&curPwr, &yldDay, &ts] (Inverter *iv) {
         record_t *rec = iv->getRecordStruct(RealTimeRunData_Debug);
         curPwr += iv->getChannelFieldValue(CH0, FLD_PAC, rec);
@@ -61,7 +65,7 @@ void HistoryData::tickerSecond() {
             ts = rec->ts;
     });
 
-    if ((++this->curPwr.loopCnt % this->curPwr.refreshCycle) == 0) {
+    if (((++(this->curPwr.loopCnt)) % this->curPwr.refreshCycle) == 0) {
         this->curPwr.loopCnt = 0;
         if (curPwr > 0) {
             this->lastValueTs = ts;
@@ -73,7 +77,7 @@ void HistoryData::tickerSecond() {
         }
     }
 
-    if ((++this->curPwrDay.loopCnt % this->curPwrDay.refreshCycle) == 0) {
+    if (((++(this->curPwrDay.loopCnt)) % this->curPwrDay.refreshCycle) == 0) {
         this->curPwrDay.loopCnt = 0;
         if (curPwr > 0) {
             this->lastValueTs = ts;
@@ -84,7 +88,7 @@ void HistoryData::tickerSecond() {
     }
 
     #if defined(ENABLE_HISTORY_YIELD_PER_DAY)
-    if((++this->yieldDay.loopCnt % this->yieldDay.refreshCycle) == 0) {
+    if(((++(this->yieldDay.loopCnt)) % this->yieldDay.refreshCycle) == 0) {
         this->yieldDay.loopCnt = 0;
         if (*this->ts > this->app->getSunset()) {
             if ((!this->dayStored) && (yldDay > 0)) {
@@ -171,18 +175,16 @@ void HistoryData::addValue(Storage *s, uint16_t value) {
 }
 
 void HistoryData::addValueDay(Storage *s, uint16_t value) {
-    DPRINTLN(DBG_VERBOSE, F("addValueDay ") + String(value));
     bool storeStartEndTimes = false;
     bool store_entry = false;
     uint32_t pGraphStartTime = this->app->getSunrise();
     uint32_t pGraphEndTime = this->app->getSunset();
-    uint32_t utcTs = this->app->getTimestamp();
     switch (this->powerGraphState) {
         case GraphState::NoTimeSync:
             if ((pGraphStartTime > 0)
                 && (pGraphEndTime > 0)      // wait until period data is available ...
-                && (utcTs >= pGraphStartTime)
-                && (utcTs < pGraphEndTime)) // and current time is in period
+                && (*timestamp >= pGraphStartTime)
+                && (*timestamp < pGraphEndTime)) // and current time is in period
             {
                 storeStartEndTimes = true;  // period was received -> store
                 store_entry = true;
@@ -190,7 +192,7 @@ void HistoryData::addValueDay(Storage *s, uint16_t value) {
             }
             break;
         case GraphState::InPeriod:
-            if (utcTs > this->pwrGraphEndTime)                             // check if end of day is reached ...
+            if (*timestamp > this->pwrGraphEndTime)                             // check if end of day is reached ...
                 this->powerGraphState = GraphState::Wait4NewPeriod;  // then wait for new period setting
             else
                 store_entry = true;
@@ -202,7 +204,7 @@ void HistoryData::addValueDay(Storage *s, uint16_t value) {
             }
             break;
         case GraphState::Wait4Restart:
-            if ((utcTs >= this->pwrGraphStartTime) && (utcTs < this->pwrGraphEndTime)) { // wait until current time is in period again ...
+            if ((*timestamp >= this->pwrGraphStartTime) && (*timestamp < this->pwrGraphEndTime)) { // wait until current time is in period again ...
                 this->curPwrDay.reset();                                // then reset power graph data
                 store_entry = true;
                 this->powerGraphState = GraphState::InPeriod;
@@ -213,22 +215,27 @@ void HistoryData::addValueDay(Storage *s, uint16_t value) {
     }
 
     // store start and end times of current time period and calculate period length
-    if (storeStartEndTimes) {
-        this->pwrGraphStartTime = pGraphStartTime;
-        this->pwrGraphEndTime = pGraphEndTime;
-        this->pwrGraphPeriod = pGraphEndTime - pGraphStartTime;  // time period of power graph in sec for scaling of x-axis
-    }
+    if (storeStartEndTimes)
+        calcPeriodDay();
 
     if (store_entry) {
         DPRINTLN(DBG_VERBOSE, F("addValueDay store_entry") + String(value));
         if (this->pwrGraphPeriod) {
-            uint16_t pgPos = (utcTs - this->pwrGraphStartTime) * (DataLength - 1) / this->pwrGraphPeriod;
+            uint16_t pgPos = (*timestamp - this->pwrGraphStartTime) * (DataLength - 1) / this->pwrGraphPeriod;
             s->listIdx = std::min(pgPos, (uint16_t)(DataLength - 1));
         } else
             s->listIdx = 0;
         DPRINTLN(DBG_VERBOSE, F("addValueDay store_entry idx=") + String(s->listIdx));
         s->data[s->listIdx] = std::max(s->data[s->listIdx], value);  // update current datapoint to maximum of all seen values
     }
+}
+
+void HistoryData::calcPeriodDay() {
+    if(this->app->getSunrise() > 0)
+        this->initialCalcDone = true;
+    this->pwrGraphStartTime = this->app->getSunrise();
+    this->pwrGraphEndTime = this->app->getSunset();
+    this->pwrGraphPeriod = this->pwrGraphEndTime - this->pwrGraphStartTime;
 }
 
 #endif
