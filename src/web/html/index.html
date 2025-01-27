@@ -84,9 +84,9 @@
 
             function nightCom(o, now) {
                 if((o.ts_now > o.ts_sunrise) && (now < o.ts_sunset))
-                    return "communication will stop at " + toIsoDateStr(new Date(o.ts_sunrise*1000))
+                    return "communication will stop at " + toIsoDateStr(new Date(o.ts_sunset*1000))
                 else
-                    return "communication will start at " + toIsoDateStr(new Date(o.ts_sunset*1000))
+                    return "communication will start at " + toIsoDateStr(new Date(o.ts_sunrise*1000))
             }
 
             function tick() {
