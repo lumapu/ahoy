@@ -13,52 +13,67 @@ ZeroExport::ZeroExport(IApp *app, HmSystem *sys, uint32_t *timestamp)
     , cfg {nullptr}
 
     , isInitialized {false}
+    , mqttTopic {}
+
+    , queue {}
+    , queueIdxWrite {0}
+    , queueIdxRead {0}
+
+    , lastRun {0}
+    , powerMeter {}
+
+    , mqtt {nullptr}
+
+    , _log {}
 {}
 
 void ZeroExport::setup(SettingZeroExport *cfg, const char mqttTopic[], PubMqtt *mqtt) {
     this->cfg = cfg;
     snprintf(this->mqttTopic, SettingMqtt::MqttMaxTopicLength, "%s", mqttTopic);
-    mMqtt = mqtt;
+    this->mqtt = mqtt;
 
-    this->isInitialized = mPowermeter.setup(this->app, this->cfg, mqttTopic, mMqtt, &_log);
+    this->isInitialized = this->powerMeter.setup(this->app, this->cfg, mqttTopic, this->mqtt, &_log);
 }
 
 void ZeroExport::loop() {
     if ((!this->isInitialized) || (!this->cfg->enabled)) return;
 
-    mPowermeter.loop();
-    //        sendLog();
+    this->powerMeter.loop();
+    // sendLog();
     clearLog();
 
     // Takt
-    unsigned long Tsp = millis();
-    if (mLastRun > (Tsp - 1000)) return;
-    mLastRun = Tsp;
+    uint32_t Tsp = millis();
+    if (this->lastRun > (Tsp - 1000))
+        return;
+
+    this->lastRun = Tsp;
 
     #ifdef ZEROEXPORT_DEBUG
         if (this->cfg->debug) DBGPRINTLN(F("Takt:"));
     #endif /*ZEROEXPORT_DEBUG*/
 
     // Exit if Queue is empty
-    zeroExportQueue_t Queue;
-    if (!getQueue(&Queue)) return;
+    ExportQueue Queue;
+    if (!getQueue(&Queue))
+        return;
 
     #ifdef ZEROEXPORT_DEBUG
         if (this->cfg->debug) DBGPRINTLN(F("Queue:"));
     #endif /*ZEROEXPORT_DEBUG*/
 
     // Load Data from Queue
-    uint8_t group = Queue.group;
-    uint8_t inv = Queue.inv;
-    SettingZeroExportGroup *CfgGroup = &this->cfg->groups[group];
-    SettingZeroExportGroupInverter *CfgGroupInv = &CfgGroup->inverters[inv];
+    SettingZeroExportGroup *CfgGroup = &this->cfg->groups[Queue.group];
+    SettingZeroExportGroupInverter *CfgGroupInv = &CfgGroup->inverters[Queue.inv];
     Inverter *iv = this->sys->findInverterById(Queue.id);
-    if (NULL == iv) return;
+    if (NULL == iv)
+        return;
 
     if (!CfgGroup->battSwitch && !CfgGroup->battSwitchInit) {
-        if (!iv->alarmCnt) return;
-        bool stb_flag = false;
+        if (!iv->alarmCnt)
+            return;
 
+        bool stb_flag = false;
         for (int16_t i = 0; i < iv->alarmCnt; i++) {
             if (iv->lastAlarm[i].code == 124) {
                 stb_flag = true;
@@ -74,12 +89,14 @@ void ZeroExport::loop() {
                 clearLog();
             }
         }
-        if (!stb_flag) CfgGroup->battSwitch = true;
+
         CfgGroup->battSwitchInit = true;
+        if (!stb_flag)
+            CfgGroup->battSwitch = true;
     }
 
-    _log.addProperty("g", group);
-    _log.addProperty("i", inv);
+    _log.addProperty("g", Queue.group);
+    _log.addProperty("i", Queue.inv);
 
     // Check Data->iv
     if (!iv->isAvailable()) {
@@ -105,8 +122,8 @@ void ZeroExport::loop() {
     uint16_t groupPower = 0;
     uint16_t groupLimit = 0;
     for (uint8_t inv = 0; inv < SettingZeroExportGroup::GroupMaxInverters; inv++) {
-        groupPower += this->cfg->groups[group].inverters[inv].power;  // Calc Data->groupPower
-        groupLimit += this->cfg->groups[group].inverters[inv].limit;  // Calc Data->groupLimit
+        groupPower += this->cfg->groups[Queue.group].inverters[inv].power;  // Calc Data->groupPower
+        groupLimit += this->cfg->groups[Queue.group].inverters[inv].limit;  // Calc Data->groupLimit
     }
 
     _log.addProperty("gP", groupPower);
@@ -162,9 +179,9 @@ void ZeroExport::loop() {
     // Regelgröße x in Watt
     int16_t x = 0.0;
     if (CfgGroup->minimum) {
-        x = mPowermeter.getDataMIN(group);
+        x = this->powerMeter.getDataMIN(Queue.group);
     } else {
-        x = mPowermeter.getDataAVG(group);
+        x = this->powerMeter.getDataAVG(Queue.group);
     }
     _log.addProperty("x", x);
 
@@ -344,8 +361,8 @@ void ZeroExport::loop() {
     }
 
     // MQTT - Inverter
-    if (mMqtt->isConnected()) {
-        mqttPublish(String("zero/state/groups/" + String(group) + "/inverter/" + String(inv)).c_str(), _log.toString().c_str());
+    if (this->mqtt->isConnected()) {
+        mqttPublish(String("zero/state/groups/" + String(Queue.group) + "/inverter/" + String(Queue.inv)).c_str(), _log.toString().c_str());
     }
 
     sendLog();
@@ -549,7 +566,7 @@ void ZeroExport::eventNewDataAvailable(Inverter *iv) {
                 }
             }
 
-            zeroExportQueue_t Entry;
+            ExportQueue Entry;
             Entry.group = group;
             Entry.inv = inv;
             Entry.id = iv->getIndex();
@@ -564,11 +581,11 @@ void ZeroExport::eventNewDataAvailable(Inverter *iv) {
 }
 
 void ZeroExport::onMqttConnect(void) {
-    mMqtt->subscribe("zero/ctrl/#", QOS_2);
+    this->mqtt->subscribe("zero/ctrl/#", QOS_2);
 
     if (!this->cfg->enabled) return;
 
-    mPowermeter.onMqttConnect();
+    this->powerMeter.onMqttConnect();
 
     // "topic":"userdefined battSoCTopic" oder "userdefinedUTopic"
     for (uint8_t group = 0; group < SettingZeroExport::MaxGroupCnt; group++) {
@@ -578,7 +595,7 @@ void ZeroExport::onMqttConnect(void) {
 
         if (!strcmp(this->cfg->groups[group].battTopic, "")) continue;
 
-        mMqtt->subscribeExtern(String(this->cfg->groups[group].battTopic).c_str(), QOS_2);
+        this->mqtt->subscribeExtern(String(this->cfg->groups[group].battTopic).c_str(), QOS_2);
     }
 }
 
@@ -590,7 +607,7 @@ bool ZeroExport::onMqttMessage(const char* topic, const uint8_t* payload, size_t
     bool result = true;
 
     // FremdTopic "topic":"userdefined power" ist für ZeroExport->Powermeter
-    if (!mPowermeter.onMqttMessage(topic, payload, len))
+    if (!this->powerMeter.onMqttMessage(topic, payload, len))
     {
         // FremdTopic "topic":"userdefined battSoCTopic" oder "userdefinedUTopic" ist für ZeroExport(Batterie)
         if (!onMqttMessageBattery(topic, payload, len))
@@ -609,27 +626,32 @@ bool ZeroExport::onMqttMessage(const char* topic, const uint8_t* payload, size_t
     return result;
 }
 
-bool ZeroExport::putQueue(zeroExportQueue_t item) {
-    if ((mQueueIdxWrite + 1) % MaxQueueEntries == mQueueIdxRead) return false;
-    mQueue[mQueueIdxWrite] = item;
-    mQueueIdxWrite = (mQueueIdxWrite + 1) % MaxQueueEntries;
+bool ZeroExport::putQueue(ExportQueue item) {
+    if ((this->queueIdxWrite + 1) % MaxQueueEntries == this->queueIdxRead) return false;
+    this->queue[this->queueIdxWrite] = item;
+    this->queueIdxWrite = (this->queueIdxWrite + 1) % MaxQueueEntries;
     return true;
 }
 
-bool ZeroExport::getQueue(zeroExportQueue_t *value) {
-    if (mQueueIdxRead == mQueueIdxWrite) return false;
-    *value = mQueue[mQueueIdxRead];
-    mQueueIdxRead = (mQueueIdxRead + 1) % MaxQueueEntries;
-    return true;
+bool ZeroExport::getQueue(ExportQueue *value) {
+    bool retval = true;
+
+    *value = this->queue[this->queueIdxRead];
+    if (this->queueIdxRead == this->queueIdxWrite)
+        retval = false; // queue is empty
+    else
+        this->queueIdxRead = (this->queueIdxRead + 1) % MaxQueueEntries;
+
+    return retval;
 }
 
 void ZeroExport::mqttSubscribe(String gr, String payload) {
     mqttPublish(gr, payload);
-    mMqtt->subscribe(gr.c_str(), QOS_2);
+    this->mqtt->subscribe(gr.c_str(), QOS_2);
 }
 
 void ZeroExport::mqttPublish(String gr, String payload, bool retain) {
-    mMqtt->publish(gr.c_str(), payload.c_str(), retain);
+    this->mqtt->publish(gr.c_str(), payload.c_str(), retain);
 }
 
 bool ZeroExport::onMqttMessageBattery(const char* topic, const uint8_t* payload, size_t len) {
@@ -783,7 +805,7 @@ void ZeroExport::sendLog(void) {
 
     // Log over MQTT
     if (this->cfg->log_over_mqtt) {
-        mMqtt->publish("zero/log", _log.toString().c_str(), false);
+        this->mqtt->publish("zero/log", _log.toString().c_str(), false);
     }
 }
 

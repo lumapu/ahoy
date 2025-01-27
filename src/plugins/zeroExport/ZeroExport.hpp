@@ -26,11 +26,11 @@ class ZeroExport {
         constexpr static uint8_t GroupWrLimitMinDiff = 2;
         constexpr static uint8_t MaxQueueEntries = 64;
 
-        typedef struct {
+        struct ExportQueue {
             uint8_t group;
             uint8_t inv;
             uint8_t id;
-        } zeroExportQueue_t;
+        };
 
     public:
         ZeroExport(IApp *app, HmSystem *sys, uint32_t *timestamp);
@@ -51,8 +51,8 @@ class ZeroExport {
         bool onMqttMessage(const char* topic, const uint8_t* payload, size_t len);
 
     private:
-        bool putQueue(zeroExportQueue_t item);
-        bool getQueue(zeroExportQueue_t *value);
+        bool putQueue(ExportQueue item);
+        bool getQueue(ExportQueue *value);
 
         void mqttSubscribe(String gr, String payload);
         void mqttPublish(String gr, String payload, bool retain = false);
@@ -70,22 +70,17 @@ class ZeroExport {
 
         bool isInitialized;
 
-
-        static const size_t max_size = 5000;
-
         char mqttTopic[SettingMqtt::MqttMaxTopicLength];
 
+        ExportQueue queue[MaxQueueEntries];
+        uint8_t queueIdxWrite;
+        uint8_t queueIdxRead;
 
-        zeroExportQueue_t mQueue[MaxQueueEntries];
-        uint8_t mQueueIdxWrite = 0;
-        uint8_t mQueueIdxRead = 0;
+        uint32_t lastRun;
 
-        unsigned long mLastRun = 0;
+        powermeterx powerMeter;
 
-        powermeterx mPowermeter;
-
-        PubMqtt *mMqtt = nullptr;
-        bool mIsSubscribed = false;
+        PubMqtt *mqtt;
 
         DynamicJsonHandler _log;
 };
