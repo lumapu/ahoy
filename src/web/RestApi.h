@@ -657,6 +657,8 @@ class RestApi {
 
         void getDashboard(JsonObject obj, const char *clientIP) {
             getGeneric(nullptr, obj.createNestedObject(F("generic")), clientIP);
+            obj[F("ts_sunrise")] = mApp->getSunrise() + mConfig->sun.offsetSecMorning;
+            obj[F("ts_sunset")] = mApp->getSunset() + mConfig->sun.offsetSecEvening;
 
             JsonArray note = obj.createNestedArray(F("notification"));
             JsonArray ivArr = obj.createNestedArray(F("inverter"));
@@ -667,8 +669,6 @@ class RestApi {
                 ivObj[F("name")] = String(iv->name);
                 ivObj[F("serial")] = String(iv->info.serial.u64, HEX);
                 ivObj[F("disnightcom")] = (bool)iv->disableNightCommunication;
-                ivObj[F("ts_sunrise")] = mApp->getSunrise() + mConfig->sun.offsetSecMorning;
-                ivObj[F("ts_sunset")] = mApp->getSunset() + mConfig->sun.offsetSecEvening;
 
                 // find newest alarm
                 uint8_t offset = 0;
