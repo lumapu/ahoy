@@ -36,15 +36,21 @@
                     dtu_ts = o.generic.ts_now
 
                     let lines = []
+                    let disnightcomTotal = false
                     lines.push(ml("div", {id: "total", class: "mb-4"}))
                     for(iv of o.inverter) {
                         lines.push(ml("div", {id: "iv" + iv.id}))
                         while(total.length <= iv.id) {
                             total.push(0)
                         }
+                        if(iv.disnightcom)
+                            disnightcomTotal = true
                     }
                     if(lines.length == 1)
                         lines.push(row(iconInfo, "{#NO_INVERTERS_CONFIGURED}"))
+
+                    if(disnightcomTotal)
+                        notes.push(row(iconInfo, nightCom(o)))
 
                     for(note of o.notification) {
                         if("alarm" == note.type) {
@@ -74,6 +80,13 @@
 
                     window.setInterval("tick()", 1000)
                 }, "POST", JSON.stringify({cmd: "get_dashboard", token: "*"}))
+            }
+
+            function nightCom(o) {
+                if((o.ts_now > o.ts_sunrise) && (o.ts_now < o.ts_sunset))
+                    return "communication will stop at " + toIsoDateStr(new Date(o.ts_sunrise*1000))
+                else
+                    return "communication will start at " + toIsoDateStr(new Date(o.ts_sunset*1000))
             }
 
             function tick() {
@@ -114,7 +127,7 @@
                     icon = iconSnooze
                     if(o.ts_last_success) {
                         msg = "{#LAST_SUCCESS}: " + toIsoDateStr(new Date((++o.ts_last_success)*1000))
-                        if(ivList[o.id].disnightcom)
+                        if(!ivList[o.id].disnightcom || o.ts_sunset > o.ts_now)
                             icon = iconWarn
                     } else
                         msg = "{#NIGHT_DISABLE}"

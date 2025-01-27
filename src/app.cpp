@@ -27,7 +27,7 @@ app::app()
     , mHistory {this, &mSys, &this->mTimestamp, [this](HistoryData::StorageType type) { historyEventListener((uint8_t)type); }}
     #endif
 {
-    memset(mVersion, 0, sizeof(char) * 12);
+    memset(mVersion, 0, sizeof(char) * 20);
     memset(mVersionModules, 0, sizeof(char) * 12);
 }
 

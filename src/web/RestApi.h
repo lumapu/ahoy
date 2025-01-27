@@ -288,12 +288,6 @@ class RestApi {
             obj[F("cst_lnk_txt")] = String(mConfig->web.customLinkText);
             obj[F("region")]      = mConfig->sys.region;
             obj[F("timezone")]    = mConfig->sys.timezone;
-
-        #if defined(ESP32)
-            obj[F("esp_type")]    = F("ESP32");
-        #else
-            obj[F("esp_type")]    = F("ESP8266");
-        #endif
         }
 
         void getSysInfo(AsyncWebServerRequest *request, JsonObject obj) {
@@ -673,6 +667,8 @@ class RestApi {
                 ivObj[F("name")] = String(iv->name);
                 ivObj[F("serial")] = String(iv->info.serial.u64, HEX);
                 ivObj[F("disnightcom")] = (bool)iv->disableNightCommunication;
+                ivObj[F("ts_sunrise")] = mApp->getSunrise() + mConfig->sun.offsetSecMorning;
+                ivObj[F("ts_sunset")] = mApp->getSunset() + mConfig->sun.offsetSecEvening;
 
                 // find newest alarm
                 uint8_t offset = 0;
