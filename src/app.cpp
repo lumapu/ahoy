@@ -26,6 +26,9 @@ app::app()
     #if defined(ENABLE_HISTORY)
     , mHistory {this, &mSys, &this->mTimestamp, [this](HistoryData::StorageType type) { historyEventListener((uint8_t)type); }}
     #endif
+    #if defined(PLUGIN_ZEROEXPORT)
+    , zeroExport {this, &mSys, &this->mTimestamp}
+    #endif
 {
     memset(mVersion, 0, sizeof(char) * 20);
     memset(mVersionModules, 0, sizeof(char) * 12);
@@ -94,7 +97,7 @@ void app::setup() {
     #if defined(PLUGIN_ZEROEXPORT) || defined(ENABLE_MQTT)
     mCommunication.addPowerLimitAckListener([this] (Inverter *iv) {
         #if defined(PLUGIN_ZEROEXPORT)
-            mZeroExport.eventAckSetLimit(iv);
+            zeroExport.eventAckSetLimit(iv);
         #endif /*PLUGIN_ZEROEXPORT*/
         #if defined(ENABLE_MQTT)
                 mMqtt.setPowerLimitAck(iv);
@@ -103,13 +106,13 @@ void app::setup() {
     #endif /*defined(PLUGIN_ZEROEXPORT) || defined(ENABLE_MQTT)*/
     #if defined(PLUGIN_ZEROEXPORT)
     mCommunication.addPowerPowerAckListener([this] (Inverter *iv) {
-        mZeroExport.eventAckSetPower(iv);
+        zeroExport.eventAckSetPower(iv);
     });
     mCommunication.addPowerRebootAckListener([this] (Inverter *iv) {
-        mZeroExport.eventAckSetReboot(iv);
+        zeroExport.eventAckSetReboot(iv);
     });
     mCommunication.addNewDataListener([this] (Inverter *iv) {
-        mZeroExport.eventNewDataAvailable(iv);
+        zeroExport.eventNewDataAvailable(iv);
     });
     #endif /*PLUGIN_ZEROEXPORT*/
 
@@ -153,7 +156,7 @@ void app::setup() {
 
     // Plugin ZeroExport
     #if defined(PLUGIN_ZEROEXPORT)
-    mZeroExport.setup(this, &mTimestamp, &mConfig->zeroExport, &mSys, mConfig->mqtt.topic, &mApi, &mMqtt);
+    zeroExport.setup(&mConfig->zeroExport, mConfig->mqtt.topic, &mMqtt);
     #endif /*PLUGIN_ZEROEXPORT*/
     // Plugin ZeroExport - Ende
 
@@ -210,7 +213,7 @@ void app::loop(void) {
     // Plugin ZeroExport
     #if defined(PLUGIN_ZEROEXPORT)
     if(mConfig->nrf.enabled || mConfig->cmt.enabled) {
-        mZeroExport.loop();
+        zeroExport.loop();
     }
     #endif
     // Plugin ZeroExport - Ende
@@ -282,7 +285,7 @@ void app::regularTickers(void) {
 
     // Plugin ZeroExport
     #if defined(PLUGIN_ZEROEXPORT)
-    everySec(std::bind(&ZeroExport::tickSecond, &mZeroExport), "ZeroExport");
+    everySec(std::bind(&ZeroExport::tickSecond, &zeroExport), "ZeroExport");
     #endif
     // Plugin ZeroExport - Ende
 
@@ -441,7 +444,7 @@ void app::tickMidnight(void) {
     }
 
     #if defined(PLUGIN_ZEROEXPORT)
-        mZeroExport.tickMidnight();
+        zeroExport.tickMidnight();
     #endif /*defined(PLUGIN_ZEROEXPORT)*/
 }
 
@@ -465,7 +468,7 @@ void app::tickSend(void) {
 //            #if defined(PLUGIN_ZEROEXPORT)
 // TODO: aufr�umen
 //            if(mConfig->nrf.enabled || mConfig->cmt.enabled) {
-//                mZeroExport.loop();
+//                zeroExport.loop();
 //                zeroexport();
 //            }
 //            #endif
@@ -615,7 +618,7 @@ void app::resetSystem(void) {
 //-----------------------------------------------------------------------------
 void app::mqttConnectCb(void) {
 #if defined(PLUGIN_ZEROEXPORT)
-    mZeroExport.onMqttConnect();
+    zeroExport.onMqttConnect();
 #endif
 }
 
@@ -631,7 +634,7 @@ void app::mqttSubRxCb(const char* topic, const uint8_t* payload, size_t len, siz
     #if defined(PLUGIN_ZEROEXPORT)
         // FremdTopic ist für ZeroExport->Powermeter
         // AhoyTopic ist für ZeroExport
-        if (mZeroExport.onMqttMessage(topic, payload, len)) return;
+        if (zeroExport.onMqttMessage(topic, payload, len)) return;
     #endif
 
     // AhoyTopic ist für Ahoy

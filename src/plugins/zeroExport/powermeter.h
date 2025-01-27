@@ -14,6 +14,7 @@
 #include "../../config/Settings.h"
 #include "../../config/plugin/zeroExport/SettingZeroExport.h"
 #include "../../utils/DynamicJsonHandler.h"
+#include "../../publisher/PubMqtt.h"
 
 #if defined(ZEROEXPORT_POWERMETER_TIBBER)
 #include <string.h>

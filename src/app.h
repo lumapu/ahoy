@@ -76,7 +76,7 @@ typedef Simulator<HmSystem> SimulatorType;
 
 // Plugin ZeroExport
 #if defined(PLUGIN_ZEROEXPORT)
-#include "plugins/zeroExport/zeroExport.h"
+#include "plugins/zeroExport/ZeroExport.hpp"
 #endif
 // Plugin ZeroExport - Ende
 
@@ -539,7 +539,7 @@ class app : public IApp, public ah::Scheduler {
 
         // Plugin ZeroExport
         #if defined(PLUGIN_ZEROEXPORT)
-        ZeroExport mZeroExport;
+        ZeroExport zeroExport;
         #endif
         // Plugin ZeroExport - Ende
 
