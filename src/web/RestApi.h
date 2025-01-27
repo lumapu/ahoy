@@ -299,12 +299,6 @@ class RestApi {
             obj[F("cst_lnk_txt")] = String(mConfig->web.customLinkText);
             obj[F("region")]      = mConfig->sys.region;
             obj[F("timezone")]    = mConfig->sys.timezone;
-
-        #if defined(ESP32)
-            obj[F("esp_type")]    = F("ESP32");
-        #else
-            obj[F("esp_type")]    = F("ESP8266");
-        #endif
         }
 
         void getSysInfo(AsyncWebServerRequest *request, JsonObject obj) {
@@ -674,6 +668,8 @@ class RestApi {
 
         void getDashboard(JsonObject obj, const char *clientIP) {
             getGeneric(nullptr, obj.createNestedObject(F("generic")), clientIP);
+            obj[F("ts_sunrise")] = mApp->getSunrise() + mConfig->sun.offsetSecMorning;
+            obj[F("ts_sunset")] = mApp->getSunset() + mConfig->sun.offsetSecEvening;
 
             JsonArray note = obj.createNestedArray(F("notification"));
             JsonArray ivArr = obj.createNestedArray(F("inverter"));
