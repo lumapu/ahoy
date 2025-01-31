@@ -9,12 +9,9 @@
 #pragma once
 
 #include "../../SettingBase.h"
-#include "SettingZeroExportGroup.h"
+
 
 class SettingZeroExport : public SettingBase {
-    public: /*types*/
-        constexpr static uint8_t MaxGroupCnt = 8;
-
     public:
         SettingZeroExport();
         virtual ~SettingZeroExport() = default;
@@ -29,7 +26,6 @@ class SettingZeroExport : public SettingBase {
         bool log_over_webserial;
         bool log_over_mqtt;
         bool debug;
-        SettingZeroExportGroup groups[MaxGroupCnt];
 };
 
 #endif /*__SETTING_ZERO_EXPORT_H__*/

@@ -1,5 +1,5 @@
 //-----------------------------------------------------------------------------
-// 2024 Ahoy, https://ahoydtu.de
+// Ahoy, https://ahoydtu.de
 // Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
 //-----------------------------------------------------------------------------
 
@@ -8,11 +8,16 @@
 #ifndef __ZEROEXPORT__
 #define __ZEROEXPORT__
 
+#include <vector>
+#include <memory>
+
 #include <HTTPClient.h>
 #include <string.h>
 
 #include "AsyncJson.h"
-#include "powermeter.h"
+
+#include "ZeroExportGroup.hpp"
+
 #include "utils/DynamicJsonHandler.h"
 #include "utils/mqttHelper.h"
 #include "../../config/plugin/zeroExport/SettingZeroExport.h"
@@ -37,7 +42,11 @@ class ZeroExport {
         virtual ~ZeroExport() = default;
 
         void setup(SettingZeroExport *cfg, const char mqttTopic[], PubMqtt *mqtt);
-        void loop();
+        void loop(std::function<float(uint8_t group)> powerMeterMin, std::function<float(uint8_t group)> powerMeterAvg);
+
+        ZeroExportGroup* addGroup(uint8_t id);
+        ZeroExportGroup* findGroupById(uint8_t id);
+        void loopThroughGroups(std::function<bool(ZeroExportGroup* grp)> cb);
 
         void tickSecond();
         void tickMidnight();
@@ -49,6 +58,8 @@ class ZeroExport {
 
         void onMqttConnect();
         bool onMqttMessage(const char* topic, const uint8_t* payload, size_t len);
+
+        DynamicJsonHandler* getLog();
 
     private:
         bool putQueue(ExportQueue item);
@@ -78,11 +89,12 @@ class ZeroExport {
 
         uint32_t lastRun;
 
-        powermeterx powerMeter;
-
         PubMqtt *mqtt;
 
         DynamicJsonHandler _log;
+
+    private:
+        std::vector<std::unique_ptr<ZeroExportGroup>> groups;
 };
 
 #endif /*__ZEROEXPORT__*/

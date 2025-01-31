@@ -11,7 +11,7 @@
 #include <AsyncJson.h>
 #include <HTTPClient.h>
 
-#include "../../config/Settings.h"
+#include "ZeroExport.hpp"
 #include "../../config/plugin/zeroExport/SettingZeroExport.h"
 #include "../../utils/DynamicJsonHandler.h"
 #include "../../publisher/PubMqtt.h"
@@ -32,14 +32,17 @@ typedef struct {
 #endif
 
 class powermeterx {
-    using PowermeterType = SettingZeroExportGroup::PowermeterType;
-    using PowermeterTarget = SettingZeroExportGroup::PowermeterTarget;
+    using PowermeterType = ZeroExportGroup::PowermeterType;
+    using PowermeterTarget = ZeroExportGroup::PowermeterTarget;
 
    public:
     /** powermeter
      * constructor
      */
-    powermeterx() {}
+    powermeterx(IApp *app, ZeroExport* zeroExport)
+        : zeroExport {zeroExport}
+        , mApp {app}
+    {}
 
     /** ~powermeter
      * destructor
@@ -53,8 +56,7 @@ class powermeterx {
      * @param *log
      * @returns void
      */
-    bool setup(IApp *app, SettingZeroExport *cfg, const char mqttTopic[], PubMqtt *mqtt, DynamicJsonHandler *log) {
-        mApp = app;
+    bool setup(SettingZeroExport *cfg, const char mqttTopic[], PubMqtt *mqtt, DynamicJsonHandler *log) {
         mCfg = cfg;
         snprintf(this->mqttTopic, SettingMqtt::MqttMaxTopicLength, "%s", mqttTopic);
         mMqtt = mqtt;
@@ -80,11 +82,13 @@ class powermeterx {
         bool result = false;
         float power = 0.0;
 
-        for (u_short group = 0; group < SettingZeroExport::MaxGroupCnt; group++) {
-            if ((!mCfg->groups[group].enabled) || (mCfg->groups[group].sleep)) continue;
+        this->zeroExport->loopThroughGroups([this, &result, &power](ZeroExportGroup* grp) {
+            if ((!grp->enabled) || (grp->sleep))
+                return true; // skip group
 
-            if ((millis() - mCfg->groups[group].pm_peviousTsp) < ((uint16_t)mCfg->groups[group].pm_refresh * 1000)) continue;
-            mCfg->groups[group].pm_peviousTsp = millis();
+            if ((millis() - grp->pm_peviousTsp) < ((uint16_t)grp->pm_refresh * 1000))
+                return true;
+            grp->pm_peviousTsp = millis();
 
             #ifdef ZEROEXPORT_DEBUG
                 if (mCfg->debug) DBGPRINTLN(F("pm Do:"));
@@ -93,19 +97,19 @@ class powermeterx {
             result = false;
             power = 0.0;
 
-if (! mApp->isNetworkConnected([](String ip) {})) {
-    return;
-}
+            if (! mApp->isNetworkConnected([](String ip) {})) {
+                return true;
+            }
 
-            switch (mCfg->groups[group].pm_type) {
+            switch (grp->pm_type) {
 #if defined(ZEROEXPORT_POWERMETER_SHELLY)
                 case PowermeterType::Shelly:
-                    result = getPowermeterWattsShelly(group, &power);
+                    result = getPowermeterWattsShelly(grp->id, &power);
                     break;
 #endif
 #if defined(ZEROEXPORT_POWERMETER_TASMOTA)
                 case PowermeterType::Tasmota:
-                    result = getPowermeterWattsTasmota(group, &power);
+                    result = getPowermeterWattsTasmota(grp->id, &power);
                     break;
 #endif
 #if defined(ZEROEXPORT_POWERMETER_HICHI)
@@ -120,13 +124,13 @@ if (! mApp->isNetworkConnected([](String ip) {})) {
                     863.25 MHz - geht (ohne Tibber Probleme) => 3 & 4 Balken
                 */
                 case PowermeterType::Tibber:
-                    if (mCfg->groups[group].pm_refresh < 3) mCfg->groups[group].pm_refresh = 3;
-                    result = getPowermeterWattsTibber(group, &power);
+                    if (grp->pm_refresh < 3) grp->pm_refresh = 3;
+                    result = getPowermeterWattsTibber(grp->id, &power);
                     break;
 #endif
 #if defined(ZEROEXPORT_POWERMETER_SHRDZM)
                 case PowermeterType::Shrdzm:
-                    result = getPowermeterWattsShrdzm(group, &power);
+                    result = getPowermeterWattsShrdzm(grp->id, &power);
                     break;
 #endif
             }
@@ -136,15 +140,17 @@ if (! mApp->isNetworkConnected([](String ip) {})) {
             }
 
             if (result) {
-                bufferWrite(power, group);
-                mCfg->groups[group].power = power;
+                bufferWrite(power, grp->id);
+                grp->power = power;
 
                 // MQTT - Powermeter
                 if (mCfg->log_over_mqtt) {
-                    mMqtt->publish(String("zero/state/groups/" + String(group) + "/powermeter/P").c_str(), String(ah::round1(power)).c_str(), false);
+                    mMqtt->publish(String("zero/state/groups/" + String(grp->id) + "/powermeter/P").c_str(), String(ah::round1(power)).c_str(), false);
                 }
             }
-        }
+
+            return true;
+        });
     }
 
     /** getDataAVG
@@ -156,7 +162,7 @@ if (! mApp->isNetworkConnected([](String ip) {})) {
         float avg = 0.0;
 
         for (int i = 0; i < 5; i++) {
-            avg += mPowermeterBuffer[group][i];
+            avg += zeroExport->findGroupById(group)->powerMeterBuffer[i];
         }
         avg = avg / 5.0;
 
@@ -170,12 +176,13 @@ if (! mApp->isNetworkConnected([](String ip) {})) {
      */
     float getDataMIN(uint8_t group) {
         float min = 0.0;
+        ZeroExportGroup *grp = zeroExport->findGroupById(group);
 
         for (int i = 0; i < 5; i++) {
             if (i == 0)
-                min = mPowermeterBuffer[group][i];
-            if (min > mPowermeterBuffer[group][i])
-                min = mPowermeterBuffer[group][i];
+                min = grp->powerMeterBuffer[i];
+            if (min > grp->powerMeterBuffer[i])
+                min = grp->powerMeterBuffer[i];
         }
 
         return min;
@@ -188,12 +195,13 @@ if (! mApp->isNetworkConnected([](String ip) {})) {
      */
     float getDataMAX(uint8_t group) {
         float max = 0.0;
+        ZeroExportGroup *grp = zeroExport->findGroupById(group);
 
         for (int i = 0; i < 5; i++) {
             if (i == 0)
-                max = mPowermeterBuffer[group][i];
-            if (max < mPowermeterBuffer[group][i])
-                max = mPowermeterBuffer[group][i];
+                max = grp->powerMeterBuffer[i];
+            if (max < grp->powerMeterBuffer[i])
+                max = grp->powerMeterBuffer[i];
         }
 
         return max;
@@ -203,19 +211,20 @@ if (! mApp->isNetworkConnected([](String ip) {})) {
      *
      */
     void onMqttConnect(void) {
-#if defined(ZEROEXPORT_POWERMETER_MQTT)
+        #if defined(ZEROEXPORT_POWERMETER_MQTT)
+        this->zeroExport->loopThroughGroups([this](ZeroExportGroup* grp) {
+            if (!strcmp(grp->pm_src, ""))
+                return true;
 
-        for (uint8_t group = 0; group < SettingZeroExport::MaxGroupCnt; group++) {
-            if (!strcmp(mCfg->groups[group].pm_src, "")) continue;
+            if (!grp->enabled)
+                return true;
 
-            if (!mCfg->groups[group].enabled) continue;
+            if (grp->pm_type == PowermeterType::Mqtt)
+                mMqtt->subscribeExtern(String(grp->pm_src).c_str(), QOS_2);
 
-            if (mCfg->groups[group].pm_type == PowermeterType::Mqtt) {
-                mMqtt->subscribeExtern(String(mCfg->groups[group].pm_src).c_str(), QOS_2);
-            }
-        }
-
-#endif /*defined(ZEROEXPORT_POWERMETER_MQTT)*/
+            return true;
+        });
+        #endif /*ZEROEXPORT_POWERMETER_MQTT*/
     }
 
     /** onMqttMessage
@@ -226,12 +235,15 @@ if (! mApp->isNetworkConnected([](String ip) {})) {
         bool result = false;
 
         #if defined(ZEROEXPORT_POWERMETER_MQTT)
-            for (uint8_t group = 0; group < SettingZeroExport::MaxGroupCnt; group++)
-            {
-                if (!mCfg->groups[group].enabled) continue;
-                if (mCfg->groups[group].pm_type != PowermeterType::Mqtt) continue;
-                if (!strcmp(mCfg->groups[group].pm_src, "")) continue;
-                if (strcmp(mCfg->groups[group].pm_src, topic) != 0) continue;    // strcmp liefert 0 wenn gleich
+            this->zeroExport->loopThroughGroups([this, topic, payload, len, &result](ZeroExportGroup* grp) {
+                if (!grp->enabled)
+                    return true;
+                if (grp->pm_type != PowermeterType::Mqtt)
+                    return true;
+                if (!strcmp(grp->pm_src, ""))
+                    return true;
+                if (strcmp(grp->pm_src, topic) != 0)
+                    return true; // strcmp liefert 0 wenn gleich
 
                 float power = 0.0;
                 String sPayload = String((const char*)payload).substring(0, len);
@@ -249,33 +261,33 @@ if (! mApp->isNetworkConnected([](String ip) {})) {
                             DPRINTLN(DBG_INFO, String("ze: mqtt powermeter deserialize ok"));
                             DPRINTLN(DBG_INFO, String(datajson.as<String>()));
                         #endif /*ZEROEXPORT_DEBUG*/
-                        power = extractJsonKey(datajson, mCfg->groups[group].pm_jsonPath);
+                        power = extractJsonKey(datajson, grp->pm_jsonPath);
                     }
 
-                }
-                else
-                {
+                } else {
                     #ifdef ZEROEXPORT_DEBUG
                         DPRINTLN(DBG_INFO, String("ze: mqtt powermeter kein json"));
                     #endif /*ZEROEXPORT_DEBUG*/
                     power = sPayload.toFloat();
                 }
 
-                bufferWrite(power, group);
-                mCfg->groups[group].power = power;
+                bufferWrite(power, grp->id);
+                grp->power = power;
 
                 // MQTT - Powermeter
                 DPRINTLN(DBG_INFO, String("ze: mqtt powermeter ") + String(power));
                 if (mCfg->debug) {
                     if (mMqtt->isConnected()) {
-                        mMqtt->publish(String("zero/state/groups/" + String(group) + "/powermeter/P").c_str(), String(ah::round1(power)).c_str(), false);
+                        mMqtt->publish(String("zero/state/groups/" + String(grp->id) + "/powermeter/P").c_str(), String(ah::round1(power)).c_str(), false);
                     }
                 }
 
                 result = true;
-            }
 
-        #endif /*defined(ZEROEXPORT_POWERMETER_MQTT)*/
+                return true;
+            });
+
+        #endif /*ZEROEXPORT_POWERMETER_MQTT*/
 
         return result;
     }
@@ -307,22 +319,6 @@ if (! mApp->isNetworkConnected([](String ip) {})) {
     void mqttPublish(String gr, String payload, bool retain = false) {
         mMqtt->publish(gr.c_str(), payload.c_str(), retain);
     }
-
-    HTTPClient http;
-
-    SettingZeroExport *mCfg;
-    char mqttTopic[SettingMqtt::MqttMaxTopicLength];
-    PubMqtt *mMqtt = nullptr;
-    DynamicJsonHandler *mLog;
-    IApp *mApp = nullptr;
-
-    unsigned long mPreviousTsp = millis();
-
-    float mPowermeterBuffer[SettingZeroExport::MaxGroupCnt][5] = {0};
-    short mPowermeterBufferPos[SettingZeroExport::MaxGroupCnt] = {0};
-
-    StaticJsonDocument<512> mqttDoc;  // DynamicJsonDocument mqttDoc(512);
-    JsonObject mqttObj = mqttDoc.to<JsonObject>();
 
     /** setHeader
      *
@@ -473,8 +469,8 @@ if (! mApp->isNetworkConnected([](String ip) {})) {
     bool getPowermeterWattsShelly(uint8_t group, float *power) {
         mLog->addProperty("mod", "getPowermeterWattsShelly");
 
-        String url = String("http://") + String(mCfg->groups[group].pm_src);
-// + String("/") + String(mCfg->groups[group].pm_jsonPath);
+        String url = String("http://") + String(zeroExport->findGroupById(group)->pm_src);
+// + String("/") + String(zeroExport->findGroupById(group)->pm_jsonPath);
 
         http.begin(url);
         setHeader(&http);
@@ -495,7 +491,7 @@ if (! mApp->isNetworkConnected([](String ip) {})) {
 
 //        setHeader(&http);
 
-//        String url = String("http://") + String(mCfg->groups[group].pm_src) + String("/") + String(mCfg->groups[group].pm_jsonPath);
+//        String url = String("http://") + String(zeroExport->findGroupById(group)->pm_src) + String("/") + String(zeroExport->findGroupById(group)->pm_jsonPath);
 //        mLog->addProperty("HTTP_URL", url);
 
 //        http.begin(url);
@@ -509,10 +505,10 @@ if (! mApp->isNetworkConnected([](String ip) {})) {
                 return false;
             } else {
                 if (mCfg->debug) {
-                    mLog->addProperty("pm_target", (uint8_t)mCfg->groups[group].pm_target);
+                    mLog->addProperty("pm_target", (uint8_t)zeroExport->findGroupById(group)->pm_target);
                 }
 
-                switch (mCfg->groups[group].pm_target) {
+                switch (zeroExport->findGroupById(group)->pm_target) {
                     case PowermeterTarget::L1:
                         if (doc.containsKey(F("emeters"))) {
                             // Shelly 3EM
@@ -581,14 +577,14 @@ if (! mApp->isNetworkConnected([](String ip) {})) {
     bool getPowermeterWattsTasmota(uint8_t group, float *power) {
         mLog->addProperty("mod", "getPowermeterWattsTasmota");
 
-        String url = String("http://") + String(mCfg->groups[group].pm_src);
+        String url = String("http://") + String(zeroExport->findGroupById(group)->pm_src);
 
         http.begin(url);
-        setHeader(&http, String(mCfg->groups[group].pm_cred));
+        setHeader(&http, String(zeroExport->findGroupById(group)->pm_cred));
 
         if (mCfg->debug) {
             mLog->addProperty("url", url);
-            mLog->addProperty("cred", String(mCfg->groups[group].pm_cred));
+            mLog->addProperty("cred", String(zeroExport->findGroupById(group)->pm_cred));
         }
 
         int get = http.GET();
@@ -610,8 +606,8 @@ if (! mApp->isNetworkConnected([](String ip) {})) {
                 mLog->addProperty("err", "deserializeJson: " + String(error.c_str()));
                 return false;
             } else {
-//                *power = extractJsonKey(doc, mCfg->groups[group].pm_jsonPath);
-                *power = parseJson(doc, mCfg->groups[group].pm_jsonPath);
+//                *power = extractJsonKey(doc, zeroExport->findGroupById(group)->pm_jsonPath);
+                *power = parseJson(doc, zeroExport->findGroupById(group)->pm_jsonPath);
                 if (mCfg->debug) mLog->addProperty("power", String(*power));
             }
         }
@@ -689,15 +685,15 @@ if (! mApp->isNetworkConnected([](String ip) {})) {
         mLog->addProperty("mod", "getPowermeterWattsTibber");
 
         String url = String("http://");
-//        url +=  String(mCfg->groups[group].pm_user) + ":" + String(mCfg->groups[group].pm_pass) + "@";
-        url +=  String(mCfg->groups[group].pm_src) +  "/" + String(mCfg->groups[group].pm_jsonPath);
+//        url +=  String(zeroExport->findGroupById(group)->pm_user) + ":" + String(zeroExport->findGroupById(group)->pm_pass) + "@";
+        url +=  String(zeroExport->findGroupById(group)->pm_src) +  "/" + String(zeroExport->findGroupById(group)->pm_jsonPath);
 
         http.begin(url);
-        setHeader(&http, String(mCfg->groups[group].pm_cred));
+        setHeader(&http, String(zeroExport->findGroupById(group)->pm_cred));
 
         if (mCfg->debug) {
             mLog->addProperty("url", url);
-            mLog->addProperty("cred", String(mCfg->groups[group].pm_cred));
+            mLog->addProperty("cred", String(zeroExport->findGroupById(group)->pm_cred));
         }
 
         int get = http.GET();
@@ -755,14 +751,14 @@ if (! mApp->isNetworkConnected([](String ip) {})) {
     bool getPowermeterWattsShrdzm(uint8_t group, float *power) {
         mLog->addProperty("mod", "getPowermeterWattsShrdzm");
 
-        String url = String("http://") + String(mCfg->groups[group].pm_src);
+        String url = String("http://") + String(zeroExport->findGroupById(group)->pm_src);
 
         http.begin(url);
-        setHeader(&http, String(mCfg->groups[group].pm_cred));
+        setHeader(&http, String(zeroExport->findGroupById(group)->pm_cred));
 
         if (mCfg->debug) {
             mLog->addProperty("url", url);
-            mLog->addProperty("cred", String(mCfg->groups[group].pm_cred));
+            mLog->addProperty("cred", String(zeroExport->findGroupById(group)->pm_cred));
         }
 
         int get = http.GET();
@@ -786,7 +782,7 @@ if (! mApp->isNetworkConnected([](String ip) {})) {
                 mLog->addProperty("err", "deserializeJson: " + String(error.c_str()));
                 return false;
             } else {
-                *power = extractJsonKey(doc, mCfg->groups[group].pm_jsonPath);
+                *power = extractJsonKey(doc, zeroExport->findGroupById(group)->pm_jsonPath);
                 if (mCfg->debug) mLog->addProperty("power", String(*power));
             }
         }
@@ -799,10 +795,27 @@ if (! mApp->isNetworkConnected([](String ip) {})) {
     /** bufferWrite
      *
      */
-    void bufferWrite(float raw, short group) {
-        mPowermeterBuffer[group][mPowermeterBufferPos[group]] = raw;
-        mPowermeterBufferPos[group] = (mPowermeterBufferPos[group] + 1) % 5;
+    void bufferWrite(float raw, uint8_t group) {
+        ZeroExportGroup* grp = zeroExport->findGroupById(group);
+        grp->powerMeterBuffer[grp->powerMeterBufferPos] = raw;
+        (++grp->powerMeterBufferPos) % ZeroExportGroup::PowerMeterBufferLength;
     }
+
+    private:
+        ZeroExport* zeroExport;
+
+        HTTPClient http;
+
+        SettingZeroExport *mCfg;
+        char mqttTopic[SettingMqtt::MqttMaxTopicLength];
+        PubMqtt *mMqtt = nullptr;
+        DynamicJsonHandler *mLog;
+        IApp *mApp = nullptr;
+
+        uint32_t mPreviousTsp = millis();
+
+        StaticJsonDocument<512> mqttDoc;  // DynamicJsonDocument mqttDoc(512);
+        JsonObject mqttObj = mqttDoc.to<JsonObject>();
 };
 
 #endif /*__POWERMETERx_H__*/

@@ -1,16 +1,18 @@
 //-----------------------------------------------------------------------------
 // Ahoy, https://ahoydtu.de
-// Creative Commons - http://creativecommons.org/licenses/by-nc-sa/4.0/deed
+// Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
 //-----------------------------------------------------------------------------
 
-#ifndef __SETTING_ZE_GROUP_INVERTER_H__
-#define __SETTING_ZE_GROUP_INVERTER_H__
+#if defined(PLUGIN_ZEROEXPORT)
 
-#pragma once
+#ifndef __ZEROEXPORT_GROUP_INVERTER_H__
+#define __ZEROEXPORT_GROUP_INVERTER_H__
 
-#include "../../SettingBase.h"
+#include <cstdint>
+#include <vector>
+#include <memory>
 
-class SettingZeroExportGroupInverter : public SettingBase {
+class ZeroExportGroupInverter {
     public: /* types */
         enum class Action : uint8_t {
             doNone = 0,
@@ -21,20 +23,20 @@ class SettingZeroExportGroupInverter : public SettingBase {
         };
 
     public:
-        SettingZeroExportGroupInverter();
-        virtual ~SettingZeroExportGroupInverter() = default;
+        ZeroExportGroupInverter(uint8_t id);
+        virtual ~ZeroExportGroupInverter() = default;
 
-        const char* getKey() override;
-        void toJson(JsonObject obj, bool includePassword = false) override;
-        void fromJson(JsonObject obj) override;
+        uint8_t getId();
 
     public:
+        // json stored settings
+        uint8_t id;
         bool enabled;
-        int8_t id;
         uint16_t powerMin;
         uint16_t powerMax;
         bool turnOff;
 
+        // runtime members
         Action action;
         int8_t actionTimer;
         uint32_t actionTimestamp;
@@ -45,6 +47,10 @@ class SettingZeroExportGroupInverter : public SettingBase {
         uint8_t waitAck;
 
         float dcVoltage;
+
+
 };
 
-#endif /*__SETTING_ZE_GROUP_INVERTER_H__*/
+#endif /*__ZEROEXPORT_GROUP_INVERTER_H__*/
+
+#endif /*PLUGIN_ZEROEXPORT*/

@@ -23,6 +23,11 @@ void SettingBase::setDefaultDeviceName(char ptr[], const uint8_t maxLen) {
 void SettingBase::setHmSystem(HmSystem *sys) {
     this->sys = sys;
 }
+#if defined(PLUGIN_ZEROEXPORT)
+void SettingBase::setZeroExport(ZeroExport *ze) {
+    this->ze = ze;
+}
+#endif
 
 void SettingBase::ip2Arr(uint8_t ip[], const char *ipStr) {
     uint8_t p = 1;
@@ -53,3 +58,7 @@ double SettingBase::round3(double value) {
 }
 
 HmSystem* SettingBase::sys = nullptr;
+
+#if defined(PLUGIN_ZEROEXPORT)
+ZeroExport* SettingBase::ze = nullptr;
+#endif

@@ -77,6 +77,7 @@ typedef Simulator<HmSystem> SimulatorType;
 // Plugin ZeroExport
 #if defined(PLUGIN_ZEROEXPORT)
 #include "plugins/zeroExport/ZeroExport.hpp"
+#include "plugins/zeroExport/powermeterx.h"
 #endif
 // Plugin ZeroExport - Ende
 
@@ -540,6 +541,7 @@ class app : public IApp, public ah::Scheduler {
         // Plugin ZeroExport
         #if defined(PLUGIN_ZEROEXPORT)
         ZeroExport zeroExport;
+        powermeterx powerMeter;
         #endif
         // Plugin ZeroExport - Ende
 

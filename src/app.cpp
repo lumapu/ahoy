@@ -28,10 +28,15 @@ app::app()
     #endif
     #if defined(PLUGIN_ZEROEXPORT)
     , zeroExport {this, &mSys, &this->mTimestamp}
+    , powerMeter {this, &zeroExport}
     #endif
 {
     memset(mVersion, 0, sizeof(char) * 20);
     memset(mVersionModules, 0, sizeof(char) * 12);
+
+    #if defined(PLUGIN_ZEROEXPORT)
+    mSettings.cfg.zeroExport.setZeroExport(&zeroExport);
+    #endif
 }
 
 
@@ -157,6 +162,7 @@ void app::setup() {
     // Plugin ZeroExport
     #if defined(PLUGIN_ZEROEXPORT)
     zeroExport.setup(&mConfig->zeroExport, mConfig->mqtt.topic, &mMqtt);
+    powerMeter.setup(&mConfig->zeroExport, mConfig->mqtt.topic, &mMqtt, this->zeroExport.getLog());
     #endif /*PLUGIN_ZEROEXPORT*/
     // Plugin ZeroExport - Ende
 
@@ -213,7 +219,11 @@ void app::loop(void) {
     // Plugin ZeroExport
     #if defined(PLUGIN_ZEROEXPORT)
     if(mConfig->nrf.enabled || mConfig->cmt.enabled) {
-        zeroExport.loop();
+        this->zeroExport.loop(
+            [this](uint8_t group) { return this->powerMeter.getDataMIN(group); },
+            [this](uint8_t group) { return this->powerMeter.getDataAVG(group); }
+        );
+        this->powerMeter.loop();
     }
     #endif
     // Plugin ZeroExport - Ende
@@ -618,7 +628,8 @@ void app::resetSystem(void) {
 //-----------------------------------------------------------------------------
 void app::mqttConnectCb(void) {
 #if defined(PLUGIN_ZEROEXPORT)
-    zeroExport.onMqttConnect();
+    this->zeroExport.onMqttConnect();
+    this->powerMeter.onMqttConnect();
 #endif
 }
 
@@ -634,7 +645,10 @@ void app::mqttSubRxCb(const char* topic, const uint8_t* payload, size_t len, siz
     #if defined(PLUGIN_ZEROEXPORT)
         // FremdTopic ist für ZeroExport->Powermeter
         // AhoyTopic ist für ZeroExport
-        if (zeroExport.onMqttMessage(topic, payload, len)) return;
+        if (zeroExport.onMqttMessage(topic, payload, len))
+            return;
+        if(this->powerMeter.onMqttMessage(topic, payload, len))
+            return;
     #endif
 
     // AhoyTopic ist für Ahoy

@@ -11,6 +11,10 @@
 #include <ArduinoJson.h>
 #include "../hm/HmSystem.hpp"
 
+#if defined(PLUGIN_ZEROEXPORT)
+class ZeroExport;
+#endif
+
 #if defined(F) && defined(ESP32)
   #undef F
   #define F(sl) (sl)
@@ -28,6 +32,10 @@ class SettingBase {
 
         void setDefaultDeviceName(char ptr[], const uint8_t maxLen);
         void setHmSystem(HmSystem *sys);
+
+        #if defined(PLUGIN_ZEROEXPORT)
+        void setZeroExport(ZeroExport *ze);
+        #endif
 
     public:
         #if defined(ESP32)
@@ -64,6 +72,18 @@ class SettingBase {
                 *dst = obj[key];
         }
 
+        #if defined(ESP32)
+        template<typename T=uint8_t>
+        static void getVal(JsonObject obj, const char *key, std::function<void(T val)> cb)
+        #else
+        template<typename T=uint8_t>
+        static void getVal(JsonObject obj, const __FlashStringHelper *key, T *dst)
+        #endif
+        {
+            if(obj.containsKey(key))
+                cb(obj[key]);
+        }
+
     protected:
         // note: char *str needs to be at least 16 bytes long
         void ip2Char(uint8_t ip[], char *str);
@@ -74,6 +94,10 @@ class SettingBase {
 
     protected:
         static HmSystem* sys;
+
+        #if defined(PLUGIN_ZEROEXPORT)
+        static ZeroExport* ze;
+        #endif
 };
 
 #endif /* __SETTING_INTERFACE_H__ */

@@ -132,7 +132,9 @@ class Web {
                     DPRINTLN(DBG_DEBUG, F("Client disconnected"));
                     wsConsole.erase(std::remove(wsConsole.begin(), wsConsole.end(), client), wsConsole.end());
                     wsLive.erase(std::remove(wsLive.begin(), wsLive.end(), client), wsLive.end());
+                    #if defined(PLUGIN_ZEROEXPORT)
                     wsZeroExport.erase(std::remove(wsZeroExport.begin(), wsZeroExport.end(), client), wsZeroExport.end());
+                    #endif
                 } else if (type == WS_EVT_DATA) {
                     DynamicJsonDocument json(50);
                     DeserializationError error = deserializeJson(json, data, len);

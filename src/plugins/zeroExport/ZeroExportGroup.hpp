@@ -1,19 +1,22 @@
 //-----------------------------------------------------------------------------
 // Ahoy, https://ahoydtu.de
-// Creative Commons - http://creativecommons.org/licenses/by-nc-sa/4.0/deed
+// Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
 //-----------------------------------------------------------------------------
 
-#ifndef __SETTING_ZE_GROUP_H__
-#define __SETTING_ZE_GROUP_H__
+#if defined(PLUGIN_ZEROEXPORT)
 
-#pragma once
+#ifndef __ZEROEXPORT_GROUP_H__
+#define __ZEROEXPORT_GROUP_H__
 
-#include "../../SettingBase.h"
-#include "SettingZeroExportGroupInverter.h"
+#include <cstdint>
+#include <vector>
+#include <memory>
+#include <functional>
 
-class SettingZeroExportGroup : public SettingBase {
+#include "ZeroExportGroupInverter.hpp"
+
+class ZeroExportGroup {
     public: /*types*/
-        constexpr static uint8_t GroupMaxInverters = 3;
         constexpr static uint8_t MaxLengthPmSrc = 100;
         constexpr static uint8_t MaxLengthPmJsonPath = 100;
 
@@ -30,6 +33,8 @@ class SettingZeroExportGroup : public SettingBase {
         constexpr static uint8_t MaxLengthPmPass = 25;
         constexpr static uint8_t MaxLengthPmCred = 68;
         constexpr static uint8_t MaxLengthBattTopic = 100;
+
+        constexpr static uint8_t PowerMeterBufferLength = 5;
 
         enum class PowermeterType : uint8_t {
             None,
@@ -49,22 +54,24 @@ class SettingZeroExportGroup : public SettingBase {
         };
 
     public:
-        SettingZeroExportGroup();
-        virtual ~SettingZeroExportGroup() = default;
+        ZeroExportGroup(uint8_t id);
+        virtual ~ZeroExportGroup() = default;
 
-        const char* getKey() override;
-        void toJson(JsonObject obj, bool includePassword = false) override;
-        void fromJson(JsonObject obj) override;
+        ZeroExportGroupInverter* addInverter(uint8_t id);
+
+        ZeroExportGroupInverter* findInverterById(uint8_t id);
+
+        void loopThroughInverters(std::function<bool(ZeroExportGroupInverter* iv)> cb);
 
     public:
+        // json stored settings
         // General
+        uint8_t id;
         bool enabled;
-        bool sleep;
         char name[MaxLengthName];
 
         // Powermeter
         uint8_t pm_refresh;
-        unsigned long pm_peviousTsp;
         PowermeterType pm_type;
         char pm_src[MaxLengthPmSrc];
         char pm_jsonPath[MaxLengthPmJsonPath];
@@ -73,37 +80,49 @@ class SettingZeroExportGroup : public SettingBase {
         char pm_cred[MaxLengthPmCred];
         PowermeterTarget pm_target;
 
-        // Inverters
-        SettingZeroExportGroupInverter inverters[GroupMaxInverters];
-
         // Battery
         BatteryCfg battCfg;
         char battTopic[MaxLengthBattTopic];
-        float battValue;
         float battLimitOn;
         float battLimitOff;
 
         // Advanced
         int16_t setPoint;
         bool minimum;
-        float power;
         uint8_t powerTolerance;
         uint16_t powerMax;
 
-        unsigned long lastRun;
-        unsigned long lastRefresh;
-        uint16_t wait;
-
-        bool battSwitchInit;
-        bool battSwitch;
-
         // PID controller
-        float eSum;
-        float eOld;
         uint8_t Kp;
         uint8_t Ki;
         uint8_t Kd;
+
+    public:
+        // runtime members
+        bool sleep;
+        uint32_t pm_peviousTsp;
+        float power;
+        uint32_t lastRun;
+        uint32_t lastRefresh;
+        uint16_t wait;
+
+        float battValue;
+        bool battSwitchInit;
+        bool battSwitch;
+
+        float eSum;
+        float eOld;
         float y;
+
+
+        float powerMeterBuffer[PowerMeterBufferLength];
+        uint8_t powerMeterBufferPos;
+
+    private:
+        std::vector<std::unique_ptr<ZeroExportGroupInverter>> inverters;
+
 };
 
-#endif /*__SETTING_ZE_GROUP_H__*/
+#endif /*__ZEROEXPORT_GROUP_H__*/
+
+#endif /*PLUGIN_ZEROEXPORT*/
