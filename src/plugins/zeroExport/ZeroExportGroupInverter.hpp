@@ -9,8 +9,6 @@
 #define __ZEROEXPORT_GROUP_INVERTER_H__
 
 #include <cstdint>
-#include <vector>
-#include <memory>
 
 class ZeroExportGroupInverter {
     public: /* types */

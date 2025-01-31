@@ -32,126 +32,108 @@ typedef struct {
 #endif
 
 class powermeterx {
-    using PowermeterType = ZeroExportGroup::PowermeterType;
-    using PowermeterTarget = ZeroExportGroup::PowermeterTarget;
+    private: /*types*/
+        using PowermeterType = ZeroExportGroup::PowermeterType;
+        using PowermeterTarget = ZeroExportGroup::PowermeterTarget;
 
-   public:
-    /** powermeter
-     * constructor
-     */
-    powermeterx(IApp *app, ZeroExport* zeroExport)
-        : zeroExport {zeroExport}
-        , mApp {app}
-    {}
+    public:
+        powermeterx(IApp *app, ZeroExport* zeroExport)
+            : zeroExport {zeroExport}
+            , mApp {app}
+        {}
 
-    /** ~powermeter
-     * destructor
-     */
-    ~powermeterx() {}
+        virtual ~powermeterx() = default;
 
-    /** setup
-     * Initialisierung
-     * @param *cfg
-     * @param *mqtt
-     * @param *log
-     * @returns void
-     */
-    bool setup(SettingZeroExport *cfg, const char mqttTopic[], PubMqtt *mqtt, DynamicJsonHandler *log) {
-        mCfg = cfg;
-        snprintf(this->mqttTopic, SettingMqtt::MqttMaxTopicLength, "%s", mqttTopic);
-        mMqtt = mqtt;
-        mLog = log;
-
-        return true;
-    }
-
-    /** loop
-     * Arbeitsschleife
-     * @param void
-     * @returns void
-     * @todo emergency
-     */
-    void loop(void) {
-        if (millis() - mPreviousTsp <= 1000) return;  // skip when it is to fast
-        mPreviousTsp = millis();
-
-        #ifdef ZEROEXPORT_DEBUG
-            if (mCfg->debug) DBGPRINTLN(F("pm Takt:"));
-        #endif /*ZEROEXPORT_DEBUG*/
-
-        bool result = false;
-        float power = 0.0;
-
-        this->zeroExport->loopThroughGroups([this, &result, &power](ZeroExportGroup* grp) {
-            if ((!grp->enabled) || (grp->sleep))
-                return true; // skip group
-
-            if ((millis() - grp->pm_peviousTsp) < ((uint16_t)grp->pm_refresh * 1000))
-                return true;
-            grp->pm_peviousTsp = millis();
-
-            #ifdef ZEROEXPORT_DEBUG
-                if (mCfg->debug) DBGPRINTLN(F("pm Do:"));
-            #endif /*ZEROEXPORT_DEBUG*/
-
-            result = false;
-            power = 0.0;
-
-            if (! mApp->isNetworkConnected([](String ip) {})) {
-                return true;
-            }
-
-            switch (grp->pm_type) {
-#if defined(ZEROEXPORT_POWERMETER_SHELLY)
-                case PowermeterType::Shelly:
-                    result = getPowermeterWattsShelly(grp->id, &power);
-                    break;
-#endif
-#if defined(ZEROEXPORT_POWERMETER_TASMOTA)
-                case PowermeterType::Tasmota:
-                    result = getPowermeterWattsTasmota(grp->id, &power);
-                    break;
-#endif
-#if defined(ZEROEXPORT_POWERMETER_HICHI)
-                case PowermeterType::Hichi:
-                    result = getPowermeterWattsHichi(*mLog, group, &power);
-                    break;
-#endif
-#if defined(ZEROEXPORT_POWERMETER_TIBBER)
-                /*  Anscheinend nutzt bei mir Tibber auch diese Freq.
-                    862.75 MHz - keine Verbindung
-                    863.00 MHz - geht (standard) jedoch hat Tibber dann Probleme... => 4 & 5 Balken
-                    863.25 MHz - geht (ohne Tibber Probleme) => 3 & 4 Balken
-                */
-                case PowermeterType::Tibber:
-                    if (grp->pm_refresh < 3) grp->pm_refresh = 3;
-                    result = getPowermeterWattsTibber(grp->id, &power);
-                    break;
-#endif
-#if defined(ZEROEXPORT_POWERMETER_SHRDZM)
-                case PowermeterType::Shrdzm:
-                    result = getPowermeterWattsShrdzm(grp->id, &power);
-                    break;
-#endif
-            }
-
-            if (mCfg->debug) {
-                DPRINTLN(DBG_INFO, String("ze: ") + mLog->toString());
-            }
-
-            if (result) {
-                bufferWrite(power, grp->id);
-                grp->power = power;
-
-                // MQTT - Powermeter
-                if (mCfg->log_over_mqtt) {
-                    mMqtt->publish(String("zero/state/groups/" + String(grp->id) + "/powermeter/P").c_str(), String(ah::round1(power)).c_str(), false);
-                }
-            }
+        bool setup(SettingZeroExport *cfg, const char mqttTopic[], PubMqtt *mqtt, DynamicJsonHandler *log) {
+            mCfg = cfg;
+            snprintf(this->mqttTopic, SettingMqtt::MqttMaxTopicLength, "%s", mqttTopic);
+            mMqtt = mqtt;
+            mLog = log;
 
             return true;
-        });
-    }
+        }
+
+        void loop(void) {
+            if (millis() - mPreviousTsp <= 1000) return;  // skip when it is to fast
+            mPreviousTsp = millis();
+
+            #ifdef ZEROEXPORT_DEBUG
+                if (mCfg->debug) DBGPRINTLN(F("pm Takt:"));
+            #endif /*ZEROEXPORT_DEBUG*/
+
+            bool result = false;
+            float power = 0.0;
+
+            this->zeroExport->loopThroughGroups([this, &result, &power](ZeroExportGroup* grp) {
+                if ((!grp->enabled) || (grp->sleep))
+                    return true; // skip group
+
+                if ((millis() - grp->pm_peviousTsp) < ((uint16_t)grp->pm_refresh * 1000))
+                    return true;
+                grp->pm_peviousTsp = millis();
+
+                #ifdef ZEROEXPORT_DEBUG
+                    if (mCfg->debug) DBGPRINTLN(F("pm Do:"));
+                #endif /*ZEROEXPORT_DEBUG*/
+
+                result = false;
+                power = 0.0;
+
+                if (! mApp->isNetworkConnected([](String ip) {})) {
+                    return true;
+                }
+
+                switch (grp->pm_type) {
+    #if defined(ZEROEXPORT_POWERMETER_SHELLY)
+                    case PowermeterType::Shelly:
+                        result = getPowermeterWattsShelly(grp->id, &power);
+                        break;
+    #endif
+    #if defined(ZEROEXPORT_POWERMETER_TASMOTA)
+                    case PowermeterType::Tasmota:
+                        result = getPowermeterWattsTasmota(grp->id, &power);
+                        break;
+    #endif
+    #if defined(ZEROEXPORT_POWERMETER_HICHI)
+                    case PowermeterType::Hichi:
+                        result = getPowermeterWattsHichi(*mLog, group, &power);
+                        break;
+    #endif
+    #if defined(ZEROEXPORT_POWERMETER_TIBBER)
+                    /*  Anscheinend nutzt bei mir Tibber auch diese Freq.
+                        862.75 MHz - keine Verbindung
+                        863.00 MHz - geht (standard) jedoch hat Tibber dann Probleme... => 4 & 5 Balken
+                        863.25 MHz - geht (ohne Tibber Probleme) => 3 & 4 Balken
+                    */
+                    case PowermeterType::Tibber:
+                        if (grp->pm_refresh < 3) grp->pm_refresh = 3;
+                        result = getPowermeterWattsTibber(grp->id, &power);
+                        break;
+    #endif
+    #if defined(ZEROEXPORT_POWERMETER_SHRDZM)
+                    case PowermeterType::Shrdzm:
+                        result = getPowermeterWattsShrdzm(grp->id, &power);
+                        break;
+    #endif
+                }
+
+                if (mCfg->debug) {
+                    DPRINTLN(DBG_INFO, String("ze: ") + mLog->toString());
+                }
+
+                if (result) {
+                    bufferWrite(power, grp->id);
+                    grp->power = power;
+
+                    // MQTT - Powermeter
+                    if (mCfg->log_over_mqtt) {
+                        mMqtt->publish(String("zero/state/groups/" + String(grp->id) + "/powermeter/P").c_str(), String(ah::round1(power)).c_str(), false);
+                    }
+                }
+
+                return true;
+            });
+        }
 
     /** getDataAVG
      * Holt die Daten vom Powermeter
@@ -161,6 +143,7 @@ class powermeterx {
     float getDataAVG(uint8_t group) {
         float avg = 0.0;
 
+        #warning warum nur 6 powermeter?
         for (int i = 0; i < 5; i++) {
             avg += zeroExport->findGroupById(group)->powerMeterBuffer[i];
         }
@@ -178,6 +161,7 @@ class powermeterx {
         float min = 0.0;
         ZeroExportGroup *grp = zeroExport->findGroupById(group);
 
+        #warning warum nur 6 powermeter?
         for (int i = 0; i < 5; i++) {
             if (i == 0)
                 min = grp->powerMeterBuffer[i];
@@ -197,6 +181,7 @@ class powermeterx {
         float max = 0.0;
         ZeroExportGroup *grp = zeroExport->findGroupById(group);
 
+        #warning warum nur 6 powermeter?
         for (int i = 0; i < 5; i++) {
             if (i == 0)
                 max = grp->powerMeterBuffer[i];
@@ -227,11 +212,7 @@ class powermeterx {
         #endif /*ZEROEXPORT_POWERMETER_MQTT*/
     }
 
-    /** onMqttMessage
-     * This function is needed for all mqtt connections between ahoy and other devices.
-     */
-    bool onMqttMessage(const char* topic, const uint8_t* payload, size_t len)
-    {
+    bool onMqttMessage(const char* topic, const uint8_t* payload, size_t len) {
         bool result = false;
 
         #if defined(ZEROEXPORT_POWERMETER_MQTT)
@@ -292,33 +273,20 @@ class powermeterx {
         return result;
     }
 
-   private:
-    /** mqttSubscribe
-     * when a MQTT Msg is needed to subscribe, then a publish is leading
-     * @param gr
-     * @param payload
-     * @returns void
-     */
-    void mqttSubscribe(String gr, String payload) {
-        //        mqttPublish(gr, payload);
-        mMqtt->subscribe(gr.c_str(), QOS_2);
-    }
+    private:
+        void mqttSubscribe(String gr, String payload) {
+            // mqttPublish(gr, payload);
+            mMqtt->subscribe(gr.c_str(), QOS_2);
+        }
 
-    /*uint16_t mqttUnsubscribe(const char *subTopic,)
-    { TODO: hier weiter?
-        return mMqtt->unsubscribe(topic);  // add as many topics as you like
-    }*/
+        /*uint16_t mqttUnsubscribe(const char *subTopic,)
+        { TODO: hier weiter?
+            return mMqtt->unsubscribe(topic);  // add as many topics as you like
+        }*/
 
-    /** mqttPublish
-     * when a MQTT Msg is needed to Publish, but not to subscribe.
-     * @param gr
-     * @param payload
-     * @param retain
-     * @returns void
-     */
-    void mqttPublish(String gr, String payload, bool retain = false) {
-        mMqtt->publish(gr.c_str(), payload.c_str(), retain);
-    }
+        void mqttPublish(String gr, String payload, bool retain = false) {
+            mMqtt->publish(gr.c_str(), payload.c_str(), retain);
+        }
 
     /** setHeader
      *
