@@ -1234,7 +1234,7 @@
                         ml("div", {class: "row my-3"}, [
                             ml("div", {class: "col col-sm-0"}),
                             //ml("div", {class: "col bold"}, "{#ZE_GROUP_MODE}"),
-                            ml("div", {class: "col bold"}, "{#ZE_GROUP_ID}"),
+                            //ml("div", {class: "col bold"}, "{#ZE_GROUP_ID}"),
                             ml("div", {class: "col bold"}, "{#ZE_GROUP_NAME}"),
                             //ml("div", {class: "col bold"}, "{#ZE_GROUP_POWERTOTAL}"),
                             ml("div", {class: "col-1 col-sm-2 bold h-c"}),
@@ -1251,11 +1251,11 @@
                             ml("div", {class: "row my-1 py-2 line"}, [
                                 ml("div", {class: "col col-sm-0"}, badge(el.enabled, ((el.enabled) ? "{#ENABLED}" : "{#DISABLED}"))),
                                 //ml("div", {class: "col col-sm-0"}, badge(el.sleep, ((!el.sleep) ? "{#ZE_MODE_SLEEP}" : "{#ZE_MODE_NORMAL}"), "warning")),
-                                ml("div", {class: "col"}, String(id)),
+                                //ml("div", {class: "col"}, String(id)),
                                 ml("div", {class: "col"}, el.name),
                                 //ml("div", {class: "col"}, String(el.power)),
                                 ml("div", {class: "col-1 col-sm-2 h-c"}, mlNs("svg", {viewBox: "0 0 16 16", width: 20, height: 20, "data-id": id, style: "fill: var(--fg); cursor: pointer", onclick: function() { zeModal(this.dataset.id) }}, getSvgPathes(iconGear))),
-                                ml("div", {class: "col-1 col-sm-2 h-c"}, mlNs("svg", {viewBox: "0 0 16 16", width: 20, height: 20, "data-id": id, style: "fill: red; cursor: pointer", onclick: function() { elDel(this.dataset.id) }}, getSvgPathes(iconDel)))
+                                ml("div", {class: "col-1 col-sm-2 h-c"}, mlNs("svg", {viewBox: "0 0 16 16", width: 20, height: 20, "data-id": id, style: "fill: red; cursor: pointer", onclick: function() { zeDel(this.dataset.id) }}, getSvgPathes(iconDel)))
                             ])
                         )
                         id++
@@ -1268,7 +1268,22 @@
                 ]))
 
                 return ml("div", {id: "ze"}, html)
+
+
+
+                function zeDel(id) {
+                    for(let i = 0; i < settings.ze.groups.length; i++) {
+                        if(settings.ze.groups[i].id == id) {
+                            settings.ze.groups[i].del = true
+                            changes.push({path: "ze"})
+                            setHide("save", (changes.length == 0))
+                            setHide("warn", (changes.length == 0))
+                        }
+                    }
+                    document.getElementById("ze").replaceChildren(getZeroExport())
+                }
             }
+
             function zeModal(id) {
                 let pmType = [
                     [0, "None"],
@@ -1298,7 +1313,7 @@
 
                 if(undefined === id) {
                     obj = {
-                        id: 99,
+                        id: settings.ze.groups.length,
                         enabled: false,
                         name: ""
                     }
@@ -1308,7 +1323,9 @@
                 }
 
                 // Tab_Inverter
-                maxInv = obj.inverters.length
+                let maxInv = 0
+                if(undefined !== obj.inverters)
+                    maxInv = obj.inverters.length
 
                 var lines = []
                 let ivList = [[-1, "---"]]
@@ -1405,7 +1422,7 @@
                         ml("div", {id: "res"}, ""),
                         ml("div", {class: "flex"}, [
                             ml("input", {type: "button", value: "{#BTN_CANCEL}", class: "mr-2", onclick: function() { modalClose() }}),
-                            ml("input", {type: "button", value: decode((undefined === id) ? "{#ZE_GROUP_EDIT_BTN_SAVE}" : "{#BTN_CLOSE}"), onclick: function() { save(id) }})
+                            ml("input", {type: "button", value: decode((undefined === id) ? "{#ZE_GROUP_EDIT_BTN_SAVE}" : "{#BTN_CLOSE}"), onclick: function() { save(obj.id) }})
                         ])
                     ])
                 ]);
@@ -1417,6 +1434,7 @@
 
                 function save(id) {
                     let el = {
+                        id: id,
                         enabled: get("enabled"),
                         name: get("grpName"),
                         pm_refresh: get("pm_refresh"),
@@ -1515,12 +1533,12 @@
                         }
                     }
 
-                    var opts = ["battTopic", "battLimitOn", "battLimitOff", "battSwitch"]
+                    var opts = ["battTopic", "battLimitOn", "battLimitOff"]
                     const optMap = new Map([
-                        [0,  [0,0,0,0]], // None
-                        [1,  [0,1,1,1]], // Inverter U DC
-                        [2,  [1,1,1,1]], // MqTT U
-                        [3,  [1,1,1,1]], // MqTT Soc
+                        [0,  [0,0,0]], // None
+                        [1,  [0,1,1]], // Inverter U DC
+                        [2,  [1,1,1]], // MqTT U
+                        [3,  [1,1,1]], // MqTT Soc
                     ])
                     change(optMap, opts, e.value)
                 }

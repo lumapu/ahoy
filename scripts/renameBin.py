@@ -2,6 +2,7 @@ import os
 from datetime import date
 import json
 import subprocess
+import shutil
 Import("env")
 
 def readVersion(defines):
@@ -38,8 +39,8 @@ def rename(defines):
         os.remove(newName)
     except OSError:
         pass
-
-    os.rename(".pio/build/" + env['PIOENV'] + "/firmware.bin", newName)
+    shutil.copy(".pio/build/" + env['PIOENV'] + "/firmware.bin", newName)
+    #os.rename(".pio/build/" + env['PIOENV'] + "/firmware.bin", newName)
 
 
 

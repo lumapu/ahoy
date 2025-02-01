@@ -45,6 +45,7 @@ class ZeroExport {
         void loop(std::function<float(uint8_t group)> powerMeterMin, std::function<float(uint8_t group)> powerMeterAvg);
 
         ZeroExportGroup* addGroup(uint8_t id);
+        bool removeGroup(ZeroExportGroup* grp);
         ZeroExportGroup* findGroupById(uint8_t id);
         void loopThroughGroups(std::function<bool(ZeroExportGroup* grp)> cb);
 

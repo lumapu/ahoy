@@ -72,38 +72,35 @@ void SettingDtu::fromJson(JsonObject obj) {
 
     for(uint8_t i = 0; i < obj[F("iv")].size(); i++) {
         AhoyLib::HmSerial serial;
-        getVal<uint64_t>(obj["iv"][i], F("sn"), &serial.u64);
+        JsonObject ivObj = obj[F("iv")][i];
+        getVal<uint64_t>(ivObj, F("sn"), &serial.u64);
         Inverter *iv = this->sys->findInverterBySerial(serial);
 
         if(nullptr == iv)
             iv = this->sys->addInverter(serial);
 
-        if(nullptr == iv)
-            continue;
-
         bool remove = false;
-        getVal<bool>(obj[F("iv")][i], F("del"), &remove);
+        getVal<bool>(ivObj, F("del"), &remove);
 
-        if(remove) {
-            Serial.println("remove");
+        if(remove)
             this->sys->removeInverter(iv);
-        } else {
+        else {
             iv->setIndex(i); // need to be updated because the inverters can be sorted from web frontend
-            getVal<bool>(obj["iv"][i], F("en"), &iv->enableCommunication);
-            getChar(obj["iv"][i], F("name"), iv->name, Inverter::MaxNameLength);
-            getVal<uint8_t>(obj["iv"][i], F("freq"), [&iv](uint8_t val) { iv->setFrequency(val); });
-            getVal<uint8_t>(obj["iv"][i], F("pa"), [&iv](uint8_t val) { iv->setPowerLevel(val); });
-            getVal<bool>(obj["iv"][i], F("dis"), &iv->disableNightCommunication);
+            getVal<bool>(ivObj, F("en"), &iv->enableCommunication);
+            getChar(ivObj, F("name"), iv->name, Inverter::MaxNameLength);
+            getVal<uint8_t>(ivObj, F("freq"), [&iv](uint8_t val) { iv->setFrequency(val); });
+            getVal<uint8_t>(ivObj, F("pa"), [&iv](uint8_t val) { iv->setPowerLevel(val); });
+            getVal<bool>(ivObj, F("dis"), &iv->disableNightCommunication);
 
-            if(obj["iv"][i].containsKey(F("pwr"))) {
-                uint8_t size = obj["iv"][i][F("pwr")].size();
+            if(ivObj.containsKey(F("pwr"))) {
+                uint8_t size = ivObj[F("pwr")].size();
                 for(uint8_t ch = 0; ch < size; ch++) {
-                    if(obj["iv"][i].containsKey(F("yield")))
-                        iv->yieldCorrection[ch] = obj["iv"][i][F("yield")][ch];
-                    if(obj["iv"][i].containsKey(F("pwr")))
-                        iv->channelMaxPower[ch] = obj["iv"][i][F("pwr")][ch];
-                    if(obj["iv"][i].containsKey(F("chName")))
-                        snprintf(iv->channelName[ch], Inverter::MaxNameLength, "%s", obj["iv"][i][F("chName")][ch].as<const char*>());
+                    if(ivObj.containsKey(F("yield")))
+                        iv->yieldCorrection[ch] = ivObj[F("yield")][ch];
+                    if(ivObj.containsKey(F("pwr")))
+                        iv->channelMaxPower[ch] = ivObj[F("pwr")][ch];
+                    if(ivObj.containsKey(F("chName")))
+                        snprintf(iv->channelName[ch], Inverter::MaxNameLength, "%s", ivObj[F("chName")][ch].as<const char*>());
                 }
             }
         }

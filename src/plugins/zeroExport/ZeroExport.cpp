@@ -379,6 +379,21 @@ ZeroExportGroup* ZeroExport::addGroup(uint8_t id) {
     return retval;
 }
 
+bool ZeroExport::removeGroup(ZeroExportGroup* group) {
+    bool retval = false;
+
+    uint8_t index = group->id;
+    if (index < (uint8_t)this->groups.size() && this->groups[index].get() == group) {
+        auto it = this->groups.begin();
+        std::advance(it, index);
+        it = this->groups.erase(it);
+        for (; it != this->groups.end(); ++it)
+            (*it)->id = (*it)->id - 1;
+    }
+
+    return retval;
+}
+
 ZeroExportGroup* ZeroExport::findGroupById(uint8_t id) {
     ZeroExportGroup* retval = nullptr;
     if (auto lookup = std::find_if(this->groups.begin(), this->groups.end(), [id](const std::unique_ptr<ZeroExportGroup> &grp) { return grp->id == id; }); lookup != this->groups.end())

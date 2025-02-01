@@ -71,6 +71,20 @@ ZeroExportGroupInverter* ZeroExportGroup::addInverter(uint8_t id) {
     return retval;
 }
 
+bool ZeroExportGroup::removeInverter(ZeroExportGroupInverter* inv) {
+    bool retval = false;
+
+    uint8_t index = inv->id;
+    if (index < (uint8_t)this->inverters.size() && this->inverters[index].get() == inv) {
+        auto it = this->inverters.begin();
+        std::advance(it, index);
+        it = this->inverters.erase(it);
+        for (; it != this->inverters.end(); ++it)
+            (*it)->id = (*it)->id - 1;
+    }
+
+    return retval;
+}
 
 ZeroExportGroupInverter* ZeroExportGroup::findInverterById(uint8_t id) {
     ZeroExportGroupInverter* retval = nullptr;
