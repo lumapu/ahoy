@@ -59,6 +59,7 @@ class ZeroExportGroup {
 
         ZeroExportGroupInverter* addInverter(uint8_t id);
         bool removeInverter(ZeroExportGroupInverter* inv);
+        void clearInverters();
         ZeroExportGroupInverter* findInverterById(uint8_t id);
         void loopThroughInverters(std::function<bool(ZeroExportGroupInverter* iv)> cb);
 

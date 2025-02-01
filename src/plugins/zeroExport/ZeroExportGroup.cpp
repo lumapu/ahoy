@@ -84,6 +84,10 @@ bool ZeroExportGroup::removeInverter(ZeroExportGroupInverter* inv) {
     return retval;
 }
 
+void ZeroExportGroup::clearInverters() {
+    this->inverters.clear();
+}
+
 ZeroExportGroupInverter* ZeroExportGroup::findInverterById(uint8_t id) {
     ZeroExportGroupInverter* retval = nullptr;
     if (auto lookup = std::find_if(this->inverters.begin(), this->inverters.end(), [id](const std::unique_ptr<ZeroExportGroupInverter> &inverter) { return inverter->getId() == id; }); lookup != this->inverters.end())
