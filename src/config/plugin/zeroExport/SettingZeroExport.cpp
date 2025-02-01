@@ -110,8 +110,8 @@ void SettingZeroExport::fromJson(JsonObject obj) {
                 getVal<uint8_t>(grpObj, F("pm_target"), (uint8_t*)(&grp->pm_target));
                 // Inverters
                 if (grpObj.containsKey(F("inverters"))) {
-                    for(uint8_t i = 0; i < grpObj[F("inverters")].size(); i++) {
-                        JsonObject ivObj = grpObj[F("inverters")][i];
+                    for(uint8_t j = 0; j < grpObj[F("inverters")].size(); j++) {
+                        JsonObject ivObj = grpObj[F("inverters")][j];
                         ZeroExportGroupInverter* iv = grp->findInverterById(ivObj[F("id")]);
                         if(nullptr == iv)
                             iv = grp->addInverter(ivObj[F("id")]);

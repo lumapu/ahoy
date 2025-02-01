@@ -1057,6 +1057,8 @@
 
             function get(id) {
                 let e = document.getElementById(id)
+                if(null == e)
+                    return undefined;
                 if(e.type === "checkbox")
                     return e.checked
                 return e.value
@@ -1322,7 +1324,8 @@
                     obj = {
                         id: nextId,
                         enabled: false,
-                        name: ""
+                        name: "",
+                        inverters: []
                     }
                 } else {
                     obj = settings.ze.groups[id]
@@ -1369,9 +1372,9 @@
                     ]),
                     // Inverter
                     ml("div", {id: "div{#ZE_GROUP_TAB_INVERTER}", class: "tab-content hide"}, [
-                        ml("table", {class: "table"}, ml("tbody", {id: "ivLines"}, zeGetIvList(id))),
-                        ml("div", {class: "row my-3"}, ml("div", {class: "col"}, ml("input", {type: "button", value: "add inverter", "data-id": id, onclick: function() {
-                            if((settings.dtu.iv.length > 0) && (settings.dtu.iv.length > settings.ze.groups[this.dataset.id].inverters.length))
+                        ml("table", {class: "table"}, ml("tbody", {id: "ivLines"}, zeGetIvList(obj.id))),
+                        ml("div", {class: "row my-3"}, ml("div", {class: "col"}, ml("input", {type: "button", value: "add inverter", "data-id": obj.id, onclick: function() {
+                            if(settings.dtu.iv.length > 0) // && (settings.dtu.iv.length > settings.ze.groups[this.dataset.id].inverters.length)
                                 document.getElementById("ivLines").replaceChildren(...zeGetIvList(this.dataset.id, true))
                         }})))
                     ]),
@@ -1440,7 +1443,12 @@
                         Kd: get("Kd")
                     }
 
-                    for(var inv = 0; inv < maxInv; inv++) {
+                    if(undefined !== id)
+                        settings.ze.groups.splice(id, 1, el)
+                    else
+                        settings.ze.groups.push(el)
+
+                    for(var inv = 0; inv < settings.dtu.iv.length; inv++) {
                         let invId = get("invId" + inv)
                         if(invId >= 0) {
                             el.inverters[inv] = {
@@ -1452,11 +1460,6 @@
                             }
                         }
                     }
-
-                    if(undefined !== id)
-                        settings.ze.groups.splice(id, 1, el)
-                    else
-                        settings.ze.groups.push(el)
 
                     document.getElementById("ze").replaceChildren(getZeroExport())
                     changes.push({path: "ze"})
@@ -1524,7 +1527,7 @@
             }
 
             function zeGetIvList(grpId, add = false) {
-                let o
+                let o = {inverters: []}
                 for(let g of settings.ze.groups) {
                     if(g.id == grpId) {
                         o = settings.ze.groups[g.id]
