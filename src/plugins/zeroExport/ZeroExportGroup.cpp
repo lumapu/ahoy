@@ -79,8 +79,6 @@ bool ZeroExportGroup::removeInverter(ZeroExportGroupInverter* inv) {
         auto it = this->inverters.begin();
         std::advance(it, index);
         it = this->inverters.erase(it);
-        for (; it != this->inverters.end(); ++it)
-            (*it)->id = (*it)->id - 1;
     }
 
     return retval;

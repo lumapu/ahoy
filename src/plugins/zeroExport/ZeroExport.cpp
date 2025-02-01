@@ -387,8 +387,6 @@ bool ZeroExport::removeGroup(ZeroExportGroup* group) {
         auto it = this->groups.begin();
         std::advance(it, index);
         it = this->groups.erase(it);
-        for (; it != this->groups.end(); ++it)
-            (*it)->id = (*it)->id - 1;
     }
 
     return retval;

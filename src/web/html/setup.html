@@ -1311,46 +1311,22 @@
 
                 let obj = {}
 
+
                 if(undefined === id) {
+                    let nextId = 0
+                    for(g of settings.ze.groups) {
+                        if(g.id >= nextId)
+                            nextId = g.id + 1
+                    }
+
                     obj = {
-                        id: settings.ze.groups.length,
+                        id: nextId,
                         enabled: false,
                         name: ""
                     }
                 } else {
                     obj = settings.ze.groups[id]
                     obj.id = id
-                }
-
-                // Tab_Inverter
-                let maxInv = 0
-                if(undefined !== obj.inverters)
-                    maxInv = obj.inverters.length
-
-                var lines = []
-                let ivList = [[-1, "---"]]
-                for(iv of settings.dtu.iv) {
-                    ivList.push([iv.id, iv.name])
-                }
-
-                lines.push(ml("tr", {}, [
-                    ml("th", {style: "width: 10%;"}, ml("input", {name: "invMax", id: "invMax", type: "hidden", value: maxInv}, null)),
-                    ml("th", {style: "width: 10%;"}, "{#ZE_GROUP_TAB_INVERTER_ENABLED}"),
-                    ml("th", {}, "{#ZE_GROUP_TAB_INVERTER_NAME}"),
-                    ml("th", {style: "width: 15%;"}, "{#ZE_GROUP_TAB_INVERTER_POWERMIN}"),
-                    ml("th", {style: "width: 15%;"}, "{#ZE_GROUP_TAB_INVERTER_POWERMAX}"),
-                    ml("th", {style: "width: 5%;"}, "{#ZE_GROUP_TAB_INVERTER_TURNOFF}"),
-                ]));
-
-                for(var inv = 0; inv < maxInv; inv++) {
-                    lines.push(ml("tr", {}, [
-                        ml("td", {}, String(inv)),
-                        ml("td", {}, checkbox("invEn"+inv, "", obj.inverters[inv].enabled)),
-                        ml("td", {}, select("invId"+inv, obj.inverters[inv].id, ivList)),
-                        ml("td", {}, ml("input", {id: "invPowerMin"+inv, class: "text", type: "number", min: "0", max: "65535", value: obj.inverters[inv].powerMin}, null)),
-                        ml("td", {}, ml("input", {id: "invPowerMax"+inv, class: "text", type: "number", min: "0", max: "65535", value: obj.inverters[inv].powerMax}, null)),
-                        ml("td", {}, checkbox("invTurnOff"+inv, "", obj.inverters[inv].turnOff))
-                    ]));
                 }
 
                 // Tab_Battery
@@ -1362,7 +1338,6 @@
                     tabs(["{#ZE_GROUP_TAB_GENERAL}", "{#ZE_GROUP_TAB_POWERMETER}", "{#ZE_GROUP_TAB_INVERTER}", "{#ZE_GROUP_TAB_BATTERY}", "{#ZE_GROUP_TAB_ADVANCED}"]),
                     // General
                     ml("div", {id: "div{#ZE_GROUP_TAB_GENERAL}", class: "tab-content"}, [
-                        divRow("{#ZE_GROUP_TAB_GENERAL_GRUPPE}", String(obj.id)),
                         divRow("{#ZE_GROUP_TAB_GENERAL_ENABLE}", checkbox("enabled", "", obj.enabled)),
                         divRow("{#ZE_GROUP_TAB_GENERAL_NAME}", ml("input", {id: "grpName", class: "text", type: "text", value: obj.name}, null)),
                     ]),
@@ -1394,7 +1369,11 @@
                     ]),
                     // Inverter
                     ml("div", {id: "div{#ZE_GROUP_TAB_INVERTER}", class: "tab-content hide"}, [
-                        ml("table", {class: "table"}, ml("tbody", {}, lines)),
+                        ml("table", {class: "table"}, ml("tbody", {id: "ivLines"}, zeGetIvList(id))),
+                        ml("div", {class: "row my-3"}, ml("div", {class: "col"}, ml("input", {type: "button", value: "add inverter", "data-id": id, onclick: function() {
+                            if((settings.dtu.iv.length > 0) && (settings.dtu.iv.length > settings.ze.groups[this.dataset.id].inverters.length))
+                                document.getElementById("ivLines").replaceChildren(...zeGetIvList(this.dataset.id, true))
+                        }})))
                     ]),
                     // Battery
                     ml("div", {id: "div{#ZE_GROUP_TAB_BATTERY}", class: "tab-content hide"}, [
@@ -1427,7 +1406,7 @@
                     ])
                 ]);
 
-                modal("{#ZE_GROUP_EDIT_MODAL}: " + obj.id, html);
+                modal("{#ZE_GROUP_EDIT_MODAL}: " + obj.name, html);
 
                 hidePmTypeSettings(document.getElementById("pm_type"));
                 hideBattCfg(document.getElementById("battCfg"));
@@ -1542,6 +1521,61 @@
                     ])
                     change(optMap, opts, e.value)
                 }
+            }
+
+            function zeGetIvList(grpId, add = false) {
+                let o
+                for(let g of settings.ze.groups) {
+                    if(g.id == grpId) {
+                        o = settings.ze.groups[g.id]
+                        break
+                    }
+                }
+
+                let nextId = 0
+                for(let i of o.inverters) {
+                    if(i.id >= nextId)
+                        nextId = i.id + 1
+                }
+
+                if(add) {
+                    o.inverters.push({
+                        id: nextId,
+                        enabled: false,
+                        powerMin: 10,
+                        powerMax: 600,
+                        turnOff: false
+                    })
+                }
+
+                let invNum = o.inverters.length
+                let lines = []
+                let ivList = []
+                for(iv of settings.dtu.iv) {
+                    ivList.push([iv.id, iv.name])
+                }
+
+                lines.push(ml("tr", {}, [
+                    ml("th", {style: "width: 10%;"}),
+                    ml("th", {style: "width: 10%;"}, "{#ZE_GROUP_TAB_INVERTER_ENABLED}"),
+                    ml("th", {}, "{#ZE_GROUP_TAB_INVERTER_NAME}"),
+                    ml("th", {style: "width: 15%;"}, "{#ZE_GROUP_TAB_INVERTER_POWERMIN}"),
+                    ml("th", {style: "width: 15%;"}, "{#ZE_GROUP_TAB_INVERTER_POWERMAX}"),
+                    ml("th", {style: "width: 5%;"}, "{#ZE_GROUP_TAB_INVERTER_TURNOFF}"),
+                ]));
+
+                for(let inv = 0; inv < invNum; inv++) {
+                    lines.push(ml("tr", {}, [
+                        ml("td", {}, String(inv)),
+                        ml("td", {}, checkbox("invEn"+inv, "", o.inverters[inv].enabled)),
+                        ml("td", {}, select("invId"+inv, o.inverters[inv].id, ivList)),
+                        ml("td", {}, ml("input", {id: "invPowerMin"+inv, class: "text", type: "number", min: "0", max: "65535", value: o.inverters[inv].powerMin}, null)),
+                        ml("td", {}, ml("input", {id: "invPowerMax"+inv, class: "text", type: "number", min: "0", max: "65535", value: o.inverters[inv].powerMax}, null)),
+                        ml("td", {}, checkbox("invTurnOff"+inv, "", o.inverters[inv].turnOff))
+                    ]));
+                }
+
+                return lines
             }
             /*ENDIF_PLUGIN_ZEROEXPORT*/
 
