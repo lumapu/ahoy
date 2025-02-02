@@ -14,28 +14,42 @@
 #include "AsyncJson.h"
 #include "ESPAsyncWebServer.h"
 
-#include <base64.h>
+
+#if defined(PLUGIN_ZEROEXPORT)
+#include "../plugins/zeroExport/ZeroExport.hpp"
+#endif
 
 #if defined(F) && defined(ESP32)
 #undef F
 #define F(sl) (sl)
 #endif
 
-template<class HMSYSTEM>
 class RestApi {
     public:
-        RestApi() {
+        RestApi(IApp *app, HmSystem *sys, AsyncWebServer *srv)
+            : mApp {app}
+            , mSys {sys}
+            , mSrv {srv}
+            #if defined(PLUGIN_ZEROEXPORT)
+            , ze {nullptr}
+            #endif
+        {
             mTimezoneOffset = 0;
             mHeapFree       = 0;
             mHeapFreeBlk    = 0;
             mHeapFrag       = 0;
         }
 
-        void setup(IApp *app, HMSYSTEM *sys, AsyncWebServer *srv, Settings::Config *config) {
-            mApp      = app;
-            mSrv      = srv;
-            mSys      = sys;
+        #if !defined(PLUGIN_ZEROEXPORT)
+        void setup(Settings::Config *config)
+        #else
+        void setup(Settings::Config *config, ZeroExport* ze)
+        #endif
+        {
             mConfig   = config;
+            #if defined(PLUGIN_ZEROEXPORT)
+            this->ze = ze;
+            #endif
             mSrv->on("/api", HTTP_POST, std::bind(&RestApi::onApiPost,     this, std::placeholders::_1)).onBody(
                                         std::bind(&RestApi::onApiPostBody, this, std::placeholders::_1, std::placeholders::_2, std::placeholders::_3, std::placeholders::_4, std::placeholders::_5));
             mSrv->on("/api", HTTP_GET,  std::bind(&RestApi::onApi,         this, std::placeholders::_1));
@@ -88,6 +102,9 @@ class RestApi {
             if(path == "system")              getSysInfo(request, root);
             else if(path == "generic")        getGeneric(request, root);
             else if(path == "inverter/list")  getInverterList(request, root);
+            #if defined(PLUGIN_ZEROEXPORT)
+            else if(path == "zeroexport") getZeroExport(request, root);
+            #endif
             else if(path == "setup/getip")    getIp(root);
             else {
                 if(path.substring(0, 12) == "inverter/id/")
@@ -519,6 +536,31 @@ class RestApi {
             obj[F("rssi")]           = iv->rssi;
         }
 
+        #if defined(PLUGIN_ZEROEXPORT)
+        void getZeroExport(AsyncWebServerRequest *request, JsonObject obj) {
+            getGeneric(request, obj.createNestedObject(F("generic")));
+
+            obj[F("ts")] = mApp->getTimestamp();
+            JsonArray grpArr = obj.createNestedArray(F("groups"));
+
+            this->ze->loopThroughGroups([grpArr](ZeroExportGroup* grp) {
+                JsonObject grpObj = grpArr.createNestedObject();
+                grpObj[F("enabled")] = grp->enabled;
+                grpObj[F("name")] = grp->name;
+
+                JsonArray ivArr = grpObj.createNestedArray(F("inverters"));
+                grp->loopThroughInverters([ivArr](ZeroExportGroupInverter *iv) {
+                    JsonObject ivObj = ivArr.createNestedObject();
+                    ivObj[F("enabled")] = iv->enabled;
+
+                    return true;
+                });
+
+                return true;
+            });
+        }
+        #endif
+
         #if defined(ESP32)
         void getRadioCmtInfo(JsonObject obj) {
             obj[F("en")] = (bool) mConfig->cmt.enabled;
@@ -876,7 +918,7 @@ class RestApi {
 
     private:
         IApp *mApp = nullptr;
-        HMSYSTEM *mSys = nullptr;
+        HmSystem *mSys = nullptr;
         AsyncWebServer *mSrv = nullptr;
         Settings::Config *mConfig = nullptr;
 
@@ -885,6 +927,10 @@ class RestApi {
         uint8_t mHeapFrag = 0;
         uint8_t *mTmpBuf = nullptr;
         uint32_t mTmpSize = 0;
+
+        #if defined(PLUGIN_ZEROEXPORT)
+        ZeroExport *ze;
+        #endif
 };
 
 #endif /*__WEB_API_H__*/

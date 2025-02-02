@@ -24,7 +24,6 @@ typedef std::function<void(uint8_t, Inverter*)> payloadListenerType;
 typedef std::function<void(Inverter*)> powerLimitAckListenerType;
 typedef std::function<void(Inverter *)> powerPowerAckListenerType;
 typedef std::function<void(Inverter *)> powerRebootAckListenerType;
-typedef std::function<void(Inverter *)> newDataListenerType;
 typedef std::function<void(Inverter*)> alarmListenerType;
 
 class Communication : public CommQueue<> {
@@ -56,10 +55,6 @@ class Communication : public CommQueue<> {
 
         void addPowerRebootAckListener(powerRebootAckListenerType cb) {
             mCbPwrRebootAck = cb;
-        }
-
-        void addNewDataListener(newDataListenerType cb) {
-            mCbNewData = cb;
         }
 
         void addAlarmListener(alarmListenerType cb) {
@@ -630,10 +625,6 @@ class Communication : public CommQueue<> {
             q->iv->rssi = rssi;
             q->iv->doCalculations();
 
-            if (NULL != mCbNewData) {
-                (mCbNewData)(q->iv);
-            }
-
             if(AlarmData == q->cmd) {
                 uint8_t i = 0;
                 while(1) {
@@ -1085,12 +1076,11 @@ class Communication : public CommQueue<> {
         uint8_t mFramesExpected = 12; // 0x8c was highest last frame for alarm data
         uint16_t mTimeout = 0;       // calculating that once should be ok
         std::array<uint8_t, MAX_BUFFER> mPayload;
-        payloadListenerType mCbPayload = NULL;
-        powerLimitAckListenerType mCbPwrAck = NULL;
-        powerPowerAckListenerType mCbPwrPowerAck = NULL;
-        powerRebootAckListenerType mCbPwrRebootAck = NULL;
-        newDataListenerType mCbNewData = NULL;
-        alarmListenerType mCbAlarm = NULL;
+        payloadListenerType mCbPayload = nullptr;
+        powerLimitAckListenerType mCbPwrAck = nullptr;
+        powerPowerAckListenerType mCbPwrPowerAck = nullptr;
+        powerRebootAckListenerType mCbPwrRebootAck = nullptr;
+        alarmListenerType mCbAlarm = nullptr;
         Heuristic mHeu;
         uint32_t mLastEmptyQueueMillis = 0;
         bool mPrintSequenceDuration = false;

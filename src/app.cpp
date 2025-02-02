@@ -20,6 +20,8 @@ app::app()
     , mSettings(&mSys)
     , mSunrise {0}
     , mSunset  {0}
+    , web {this, &mSys}
+    , api {this, &mSys, this->web.getWebSrvPtr()}
     #if defined(ENABLE_MQTT)
     , mMqtt {this, &mSys, &this->mTimestamp, &this->mUptime}
     #endif
@@ -116,9 +118,6 @@ void app::setup() {
     mCommunication.addPowerRebootAckListener([this] (Inverter *iv) {
         zeroExport.eventAckSetReboot(iv);
     });
-    mCommunication.addNewDataListener([this] (Inverter *iv) {
-        zeroExport.eventNewDataAvailable(iv);
-    });
     #endif /*PLUGIN_ZEROEXPORT*/
 
     esp_task_wdt_reset();
@@ -139,12 +138,17 @@ void app::setup() {
 
     esp_task_wdt_reset();
 
-    mWeb.setup(this, &mSys, mConfig);
-    mApi.setup(this, &mSys, mWeb.getWebSrvPtr(), mConfig);
+    #if !defined(PLUGIN_ZEROEXPORT)
+    this->web.setup(mConfig);
+    this->api.setup(mConfig);
+    #else
+    this->web.setup(mConfig, &this->zeroExport);
+    this->api.setup(mConfig, &this->zeroExport);
+    #endif
     mProtection = Protection::getInstance(mConfig->sys.adminPwd);
 
     #ifdef ENABLE_SYSLOG
-    mDbgSyslog.setup(mConfig); // be sure to init after mWeb.setup (webSerial uses also debug callback)
+    mDbgSyslog.setup(mConfig); // be sure to init after this->web.setup (webSerial uses also debug callback)
     #endif
     // Plugins
     mMaxPower.setup(&mSys, &mTimestamp, mConfig->dtu.sendInterval);
@@ -168,13 +172,13 @@ void app::setup() {
 
     // Plugin Powermeter
     #if defined(PLUGIN_POWERMETER)
-    mPowermeter.setup(this, &mTimestamp, &mConfig->powermeter, &mSys, mConfig->mqtt.topic, &mApi, &mMqtt);
+    mPowermeter.setup(this, &mTimestamp, &mConfig->powermeter, &mSys, mConfig->mqtt.topic, &this->api, &mMqtt);
     #endif /*PLUGIN_POWERMETER*/
     // Plugin Powermeter - Ende
 
     // Plugin Consumer
     #if defined(PLUGIN_CONSUMER)
-    mConsumer.setup(this, &mTimestamp, &mConfig->consumer, &mSys, mConfig->mqtt.topic, &mApi, &mMqtt);
+    mConsumer.setup(this, &mTimestamp, &mConfig->consumer, &mSys, mConfig->mqtt.topic, &this->api, &mMqtt);
     #endif /*PLUGIN_CONSUMER*/
     // Plugin Consumer - Ende
 
@@ -205,7 +209,7 @@ void app::loop(void) {
     mCommunication.loop();
 
     mNetwork->loop();
-    mWeb.loop();
+    this->web.loop();
 
     #if defined(ENABLE_MQTT)
     if (mMqttEnabled && mNetworkConnected)

@@ -39,6 +39,7 @@
 #endif
 #if defined(PLUGIN_ZEROEXPORT)
     #include "html/h/zeroexport_html.h"
+    #include "../plugins/zeroExport/ZeroExport.hpp"
 #endif
 
 //#define WEB_SERIAL_BUF_SIZE 2048
@@ -61,13 +62,17 @@ const char* const pinArgNames[] = {
     #endif
 #endif
 
-template <class HMSYSTEM>
 class Web {
    public:
-        Web(void)
-            : mWeb(80)
+        Web(IApp *app, HmSystem *sys)
+            : mApp {app}
+            , mSys {sys}
+            , mWeb(80)
             , ws {"/ws"}
             , wsLogMillis {0}
+            #if defined(PLUGIN_ZEROEXPORT)
+            , ze {nullptr}
+            #endif
         {
             #if defined(ESP32)
                 this->logMutex = xSemaphoreCreateBinaryStatic(&logMutexBuffer);
@@ -80,10 +85,16 @@ class Web {
             #endif
         }
 
-        void setup(IApp *app, HMSYSTEM *sys, Settings::Config *config) {
-            mApp     = app;
-            mSys     = sys;
-            mConfig  = config;
+        #if !defined(PLUGIN_ZEROEXPORT)
+        void setup(Settings::Config *config)
+        #else
+        void setup(Settings::Config *config, ZeroExport* ze)
+        #endif
+        {
+            mConfig   = config;
+            #if defined(PLUGIN_ZEROEXPORT)
+            this->ze = ze;
+            #endif
 
             DPRINTLN(DBG_VERBOSE, F("app::setup-on"));
             mWeb.on("/",               HTTP_GET,  std::bind(&Web::onIndex,        this, std::placeholders::_1, true));
@@ -162,6 +173,7 @@ class Web {
                         #if defined(PLUGIN_ZEROEXPORT)
                         else if(String("ze") == wsType) {
                             wsZeroExport.push_back(client);
+                            payloadEvent(RealTimeRunData_Debug, mSys->findInverterById(0));
                         }
                         #endif
                     }
@@ -219,9 +231,51 @@ class Web {
         }
 
         void payloadEvent(uint8_t cmd, Inverter *iv) {
-            if(wsLive.size() == 0)
+            if(nullptr == iv)
                 return;
 
+            if(wsLive.size() > 0)
+                payloadEventLive(cmd, iv);
+
+            #if defined(PLUGIN_ZEROEXPORT)
+            if(wsZeroExport.size() > 0)
+                payloadEventZeroExport();
+            #endif
+        }
+
+        #if defined(PLUGIN_ZEROEXPORT)
+        void payloadEventZeroExport() {
+            xSemaphoreTake(this->wsMutex, portMAX_DELAY);
+            this->wsJson.clear();
+
+            JsonArray grpArr = (this->wsJson).createNestedArray(F("groups"));
+
+            this->ze->loopThroughGroups([grpArr](ZeroExportGroup* grp) {
+                JsonObject grpObj = grpArr.createNestedObject();
+                grpObj[F("sleep")] = grp->sleep;
+                grpObj[F("power")] = grp->power;
+
+                JsonArray ivArr = grpObj.createNestedArray(F("inverters"));
+                grp->loopThroughInverters([ivArr](ZeroExportGroupInverter *iv) {
+                    JsonObject ivObj = ivArr.createNestedObject();
+                    ivObj[F("limit")] = iv->limit;
+
+                    return true;
+                });
+
+                return true;
+            });
+
+            String json;
+            serializeJson(this->wsJson, json);
+            for(AsyncWebSocketClient *c : wsZeroExport) {
+                this->ws.text(c->id(), json);
+            }
+            xSemaphoreGive(this->wsMutex);
+        }
+        #endif
+
+        void payloadEventLive(uint8_t cmd, Inverter *iv) {
             xSemaphoreTake(this->wsMutex, portMAX_DELAY);
             this->wsJson.clear();
 
@@ -905,7 +959,7 @@ class Web {
         AsyncWebServer mWeb;
         AsyncWebSocket ws;
         IApp *mApp = nullptr;
-        HMSYSTEM *mSys = nullptr;
+        HmSystem *mSys = nullptr;
         std::vector<AsyncWebSocketClient*> wsConsole;
         std::vector<AsyncWebSocketClient*> wsLive;
         #if defined(ENABLE_HISTORY)
@@ -913,6 +967,7 @@ class Web {
         #endif
         #if defined(PLUGIN_ZEROEXPORT)
         std::vector<AsyncWebSocketClient*> wsZeroExport;
+        ZeroExport *ze;
         #endif
 
         Settings::Config *mConfig = nullptr;

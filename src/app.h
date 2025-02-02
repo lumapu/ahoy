@@ -61,8 +61,6 @@
 #define ASIN(x) (degrees(asin(x)))
 #define ACOS(x) (degrees(acos(x)))
 
-typedef Web<HmSystem> WebType;
-typedef RestApi<HmSystem> RestApiType;
 typedef PubSerial<HmSystem> PubSerialType;
 #if defined (ENABLE_SIMULATOR)
 typedef Simulator<HmSystem> SimulatorType;
@@ -348,7 +346,7 @@ class app : public IApp, public ah::Scheduler {
         }
 
         uint32_t getTimezoneOffset() override {
-            return mApi.getTimezoneOffset();
+            return this->api.getTimezoneOffset();
         }
 
         void getSchedulerInfo(uint8_t *max) override {
@@ -430,7 +428,11 @@ class app : public IApp, public ah::Scheduler {
         void zeroIvValues(bool checkAvail = false, bool skipYieldDay = true);
 
         void payloadEventListener(uint8_t cmd, Inverter *iv) {
-            mWeb.payloadEvent(cmd, iv);
+            #if defined(PLUGIN_ZEROEXPORT)
+            if(AlarmData != cmd)
+                zeroExport.eventNewDataAvailable(iv);
+            #endif
+            this->web.payloadEvent(cmd, iv);
             #if defined(ENABLE_MQTT)
                 if (mMqttEnabled)
                     mMqtt.payloadEventListener(cmd, iv);
@@ -492,8 +494,8 @@ class app : public IApp, public ah::Scheduler {
 
         Network *mNetwork = nullptr;
         NtpUpdate *ntp;
-        WebType mWeb;
-        RestApiType mApi;
+        Web web;
+        RestApi api;
         Protection *mProtection = nullptr;
         #ifdef ENABLE_SYSLOG
         DbgSyslog mDbgSyslog;

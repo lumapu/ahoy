@@ -21,16 +21,51 @@
         </div>
 
         <script type="text/javascript">
+            var content
+            var static
+
             window.onload = () => {
-                getAjax("/api/system", (o) => {
+                getAjax("/api/zeroexport", (o) => {
                     pageSettings(o.generic, "{#NAV_ZEROEXPORT}")
 
-                    document.getElementById("content").replaceChildren(
-                        ml("div", {class: "col-12"}, [
-                            ml("div", {class: "row"}, ml("div", {class: "col"}, ml("h2", {}, "Zero Export")))
+                    content = document.getElementById("content")
+
+                    static = o.groups
+
+                    initWebSocket({"type": "ze"}, (e) => { build(JSON.parse(e.data)) })
+                })
+            }
+
+            function build(o) {
+                let lines = []
+                lines.push(
+                    ml("div", {class: "row my-4"}, [
+                        ml("div", {class: "col-1 bold"}, "enabled"),
+                        ml("div", {class: "col-2 bold"}, "group name"),
+                        ml("div", {class: "col-1 bold"}, "mode"),
+                        ml("div", {class: "col-1 bold"}, "power")
+                    ])
+                )
+
+                let i = 0
+                for(let grp of o.groups) {
+                    lines.push(
+                        ml("div", {class: "row my-3"}, [
+                            ml("div", {class: "col-1"}, badge(static[i].enabled, static[i].enabled ? "enabled" : "disabled")),
+                            ml("div", {class: "col-2"}, static[i].name),
+                            ml("div", {class: "col-1"}, badge(!grp.sleep, ((grp.sleep) ? "sleep" : "normal"), "warning")),
+                            ml("div", {class: "col-1"}, String(grp.power) + "W")
                         ])
                     )
-                })
+                    i++
+                }
+
+                content.replaceChildren(
+                    ml("div", {class: "col-12"}, [
+                        ml("div", {class: "row mb-3"}, ml("div", {class: "col"}, ml("h2", {}, "Zero Export"))),
+                        ...lines
+                    ])
+                )
             }
         </script>
     </body>
