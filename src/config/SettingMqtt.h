@@ -34,7 +34,6 @@ class SettingMqtt : public SettingBase {
         char pwd[MqttMaxPasswordLength];
         char topic[MqttMaxTopicLength];
         bool json;
-        uint16_t interval;
         bool enableRetain;
 };
 

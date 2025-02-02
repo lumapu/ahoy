@@ -8,7 +8,6 @@
 SettingMqtt::SettingMqtt()
     : port {1883}
     , json {false}
-    , interval {0}
     , enableRetain {true}
 {
     memset(this->broker, 0, MqttMaxAddressLength);
@@ -32,7 +31,6 @@ void SettingMqtt::toJson(JsonObject obj, bool includePassword) {
         obj[F("pwd")] = pwd;
     obj[F("topic")] = topic;
     obj[F("json")] = json;
-    obj[F("intvl")] = interval;
     obj[F("retain")] = enableRetain;
 }
 
@@ -44,6 +42,5 @@ void SettingMqtt::fromJson(JsonObject obj) {
     getChar(obj, F("pwd"), this->pwd, MqttMaxPasswordLength);
     getChar(obj, F("topic"), this->topic, MqttMaxTopicLength);
     getVal<bool>(obj, F("json"), &this->json);
-    getVal<uint16_t>(obj, F("intvl"), &this->interval);
     getVal<bool>(obj, F("retain"), &this->enableRetain);
 }
