@@ -370,6 +370,10 @@ void ZeroExport::loop(std::function<float(uint8_t group)> powerMeterMin, std::fu
     return;
 }
 
+uint8_t ZeroExport::getNumberOfGroups() {
+    return this->groups.size();
+}
+
 ZeroExportGroup* ZeroExport::addGroup(uint8_t id) {
     ZeroExportGroup* retval = nullptr;
 

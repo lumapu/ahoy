@@ -62,6 +62,10 @@ ZeroExportGroup::ZeroExportGroup(uint8_t id)
     memset(battTopic, 0, MaxLengthBattTopic);
 }
 
+uint8_t ZeroExportGroup::getNumberOfInverters() {
+    return this->inverters.size();
+}
+
 ZeroExportGroupInverter* ZeroExportGroup::addInverter(uint8_t id) {
     ZeroExportGroupInverter* retval = nullptr;
 

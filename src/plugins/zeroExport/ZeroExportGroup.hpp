@@ -57,6 +57,7 @@ class ZeroExportGroup {
         ZeroExportGroup(uint8_t id);
         virtual ~ZeroExportGroup() = default;
 
+        uint8_t getNumberOfInverters();
         ZeroExportGroupInverter* addInverter(uint8_t id);
         bool removeInverter(ZeroExportGroupInverter* inv);
         void clearInverters();

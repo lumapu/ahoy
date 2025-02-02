@@ -92,7 +92,11 @@ class RestApi {
             #endif
 
             #if defined(ESP32)
-            AsyncJsonResponse* response = new AsyncJsonResponse(false, 12000);
+                #if defined(CONFIG_IDF_TARGET_ESP32S3)
+                AsyncJsonResponse* response = new AsyncJsonResponse(false, 20000);
+                #else
+                AsyncJsonResponse* response = new AsyncJsonResponse(false, 12000);
+                #endif
             #else
             AsyncJsonResponse* response = new AsyncJsonResponse(false, 6000);
             #endif
@@ -154,8 +158,13 @@ class RestApi {
                 return; // not last frame - nothing to do
 
             #if defined(PLUGIN_ZEROEXPORT)
-            DynamicJsonDocument json(20000);
-            AsyncJsonResponse* response = new AsyncJsonResponse(false, 12000);
+                #if defined(CONFIG_IDF_TARGET_ESP32S3)
+                    DynamicJsonDocument json(30000);
+                    AsyncJsonResponse* response = new AsyncJsonResponse(false, 20000);
+                #else
+                    DynamicJsonDocument json(20000);
+                    AsyncJsonResponse* response = new AsyncJsonResponse(false, 12000);
+                #endif
             #else
             DynamicJsonDocument json(8000);
             AsyncJsonResponse* response = new AsyncJsonResponse(false, 8000);

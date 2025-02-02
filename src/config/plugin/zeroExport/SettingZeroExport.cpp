@@ -86,9 +86,13 @@ void SettingZeroExport::fromJson(JsonObject obj) {
     if (obj.containsKey(F("groups"))) {
         for(uint8_t i = 0; i < obj[F("groups")].size(); i++) {
             JsonObject grpObj = obj[F("groups")][i];
-            ZeroExportGroup* grp = this->ze->findGroupById(grpObj[F("id")]);
+            uint8_t id = this->ze->getNumberOfGroups();
+            if(grpObj.containsKey(F("id")))
+                getVal<uint8_t>(grpObj, F("id"), &id);
+
+            ZeroExportGroup* grp = this->ze->findGroupById(id);
             if(nullptr == grp)
-                grp = this->ze->addGroup(grpObj[F("id")]);
+                grp = this->ze->addGroup(id);
             else
                 grp->id = i;
 
@@ -115,7 +119,10 @@ void SettingZeroExport::fromJson(JsonObject obj) {
                 if (grpObj.containsKey(F("inverters"))) {
                     for(uint8_t j = 0; j < grpObj[F("inverters")].size(); j++) {
                         JsonObject ivObj = grpObj[F("inverters")][j];
-                        ZeroExportGroupInverter* iv = grp->addInverter(ivObj[F("id")]);
+                        uint8_t idIv = grp->getNumberOfInverters();
+                        if(ivObj.containsKey(F("id")))
+                            getVal<uint8_t>(ivObj, F("id"), &idIv);
+                        ZeroExportGroupInverter* iv = grp->addInverter(idIv);
 
                         bool removeInverter = false;
                         getVal<bool>(grpObj, F("del"), &removeInverter);

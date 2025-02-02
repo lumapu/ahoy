@@ -44,6 +44,7 @@ class ZeroExport {
         void setup(SettingZeroExport *cfg, const char mqttTopic[], PubMqtt *mqtt);
         void loop(std::function<float(uint8_t group)> powerMeterMin, std::function<float(uint8_t group)> powerMeterAvg);
 
+        uint8_t getNumberOfGroups();
         ZeroExportGroup* addGroup(uint8_t id);
         bool removeGroup(ZeroExportGroup* grp);
         ZeroExportGroup* findGroupById(uint8_t id);
