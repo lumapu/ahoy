@@ -29,7 +29,6 @@
                     pageSettings(o.generic, "{#NAV_ZEROEXPORT}")
 
                     content = document.getElementById("content")
-
                     static = o.groups
 
                     initWebSocket({"type": "ze"}, (e) => { build(JSON.parse(e.data)) })
