@@ -695,6 +695,8 @@ class Inverter {
                 mLastYD[i] = 0;
             }
 
+            setValue(FLD_MT, getRecordStruct(RealTimeRunData_Debug), -255.0);
+
             if((nullptr != Timestamp) && clearTs) {
                 tsMaxAcPower = *Timestamp;
                 tsMaxTemperature = *Timestamp;

@@ -252,8 +252,10 @@ class Web {
 
             this->ze->loopThroughGroups([grpArr](ZeroExportGroup* grp) {
                 JsonObject grpObj = grpArr.createNestedObject();
+                grpObj[F("id")] = grp->id;
                 grpObj[F("sleep")] = grp->sleep;
                 grpObj[F("power")] = grp->power;
+                grpObj[F("battSwitch")] = grp->battSwitch;
 
                 JsonArray ivArr = grpObj.createNestedArray(F("inverters"));
                 grp->loopThroughInverters([ivArr](ZeroExportGroupInverter *iv) {

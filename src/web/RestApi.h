@@ -817,6 +817,15 @@ class RestApi {
                     jsonOut[F("error")] = F("ERR_INVERTER_NOT_FOUND");
                     return false;
                 }
+            #if defined(PLUGIN_ZEROEXPORT)
+            } else if(String("ze_batt_toggle") == cmd) {
+                jsonOut[F("id")] = jsonIn[F("id")];
+                ZeroExportGroup* grp = this->ze->findGroupById((uint8_t)jsonIn[F("id")]);
+                if(nullptr != grp) {
+                    grp->battSwitch = (bool)jsonIn[F("val")];
+                    jsonOut[F("val")] = grp->battSwitch;
+                }
+            #endif
             } else {
                 Inverter *iv = nullptr;
                 bool accepted = true;

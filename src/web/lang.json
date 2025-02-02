@@ -1024,21 +1024,6 @@
                     "de": "Status"
                 },
                 {
-                    "token": "ZE_GROUP_MODE",
-                    "en": "Mode",
-                    "de": "Modus"
-                },
-                {
-                    "token": "ZE_MODE_SLEEP",
-                    "en": "sleep",
-                    "de": "Standby"
-                },
-                {
-                    "token": "ZE_MODE_NORMAL",
-                    "en": "normal",
-                    "de": "Normal"
-                },
-                {
                     "token": "ZE_GROUP_ID",
                     "en": "Group",
                     "de": "Gruppe"
@@ -1047,11 +1032,6 @@
                     "token": "ZE_GROUP_NAME",
                     "en": "Name",
                     "de": "Name"
-                },
-                {
-                    "token": "ZE_GROUP_POWERTOTAL",
-                    "en": "PowerTotal (W):",
-                    "de": "Leistung (W):"
                 },
                 {
                     "token": "ZE_GROUP_EDIT",
@@ -1386,18 +1366,6 @@
 
 
 
-
-
-                {
-                    "token": "BTN_ON",
-                    "en": "On",
-                    "de": "Ein"
-                },
-                {
-                    "token": "BTN_OFF",
-                    "en": "Off",
-                    "de": "Aus"
-                },
                 {
                     "token": "BTN_SAVE",
                     "en": "Save",
@@ -2392,6 +2360,51 @@
                     "token": "YIELD_DAY",
                     "en": "Yield day",
                     "de": "Tagesertrag"
+                }
+            ]
+        },
+        {
+            "name": "zeroexport.html",
+            "list": [
+                {
+                    "token": "BTN_ON",
+                    "en": "On",
+                    "de": "Ein"
+                },
+                {
+                    "token": "BTN_OFF",
+                    "en": "Off",
+                    "de": "Aus"
+                },
+                {
+                    "token": "ZE_MODE_SLEEP",
+                    "en": "sleep",
+                    "de": "Standby"
+                },
+                {
+                    "token": "ZE_MODE_NORMAL",
+                    "en": "normal",
+                    "de": "Normal"
+                },
+                {
+                    "token": "ZE_GROUP_MODE",
+                    "en": "Mode",
+                    "de": "Modus"
+                },
+                {
+                    "token": "ZE_GROUP_NAME",
+                    "en": "Name",
+                    "de": "Name"
+                },
+                {
+                    "token": "ZE_GROUP_ENABLED",
+                    "en": "State",
+                    "de": "Status"
+                },
+                {
+                    "token": "ZE_GROUP_POWERTOTAL",
+                    "en": "PowerTotal",
+                    "de": "Leistung"
                 }
             ]
         }

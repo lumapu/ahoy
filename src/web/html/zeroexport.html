@@ -39,10 +39,11 @@
                 let lines = []
                 lines.push(
                     ml("div", {class: "row my-4"}, [
-                        ml("div", {class: "col-1 bold"}, "enabled"),
-                        ml("div", {class: "col-2 bold"}, "group name"),
-                        ml("div", {class: "col-1 bold"}, "mode"),
-                        ml("div", {class: "col-1 bold"}, "power")
+                        ml("div", {class: "col-2 bold"}, "{#ZE_GROUP_NAME}"),
+                        ml("div", {class: "col-1 bold"}, "{#ZE_GROUP_ENABLED}"),
+                        ml("div", {class: "col-1 bold"}, "{#ZE_GROUP_MODE}"),
+                        ml("div", {class: "col-1 bold"}, "{#ZE_GROUP_POWERTOTAL}"),
+                        ml("div", {class: "col-1"})
                     ])
                 )
 
@@ -50,10 +51,25 @@
                 for(let grp of o.groups) {
                     lines.push(
                         ml("div", {class: "row my-3"}, [
-                            ml("div", {class: "col-1"}, badge(static[i].enabled, static[i].enabled ? "enabled" : "disabled")),
-                            ml("div", {class: "col-2"}, static[i].name),
-                            ml("div", {class: "col-1"}, badge(!grp.sleep, ((grp.sleep) ? "sleep" : "normal"), "warning")),
-                            ml("div", {class: "col-1"}, String(grp.power) + "W")
+                            ml("div", {class: "col-2 a-c"}, static[i].name),
+                            ml("div", {class: "col-1 a-c"}, badge(static[i].enabled, static[i].enabled ? "enabled" : "disabled")),
+                            ml("div", {class: "col-1 a-c"}, badge(!grp.sleep, ((grp.sleep) ? "{#ZE_MODE_SLEEP}" : "{#ZE_MODE_NORMAL}"), "warning")),
+                            ml("div", {class: "col-1 a-c"}, String(grp.power) + "W"),
+                            ml("div", {class: "col-1"}, ml("input", {id: "battSwitch"+grp.id, "data-grpid": String(grp.id), "data-status": String(grp.battSwitch), type: "button",  value: (grp.battSwitch ? "{#BTN_ON}" : "{#BTN_OFF}"), onclick: function() {
+                                    getAjax("/api/ctrl", (o) => {
+                                        if(o.success) {
+                                            let e = document.getElementById("battSwitch"+o.id)
+                                            e.value = o.val ? "{#BTN_ON}" : "{#BTN_OFF}"
+                                            e.dataset.status = String(o.val)
+                                        }
+                                    }, "POST", JSON.stringify({
+                                        cmd: "ze_batt_toggle",
+                                        token: "*",
+                                        id: parseInt(this.dataset.grpid),
+                                        val: (this.dataset.status === "true") ? false : true
+                                    }));
+                                }
+                            }))
                         ])
                     )
                     i++
