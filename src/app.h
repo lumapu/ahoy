@@ -374,7 +374,7 @@ class app : public IApp, public ah::Scheduler {
 
         #if defined(ENABLE_HISTORY)
         void historyEventListener(uint8_t type) override {
-            mWeb.historyEvent((HistoryData::StorageType) type);
+            this->web.historyEvent((HistoryData::StorageType) type);
         }
 
         uint16_t getHistoryValue(uint8_t type, uint16_t i) override {
