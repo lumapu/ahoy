@@ -3,6 +3,8 @@
 // Creative Commons - http://creativecommons.org/licenses/by-nc-sa/4.0/deed
 //-----------------------------------------------------------------------------
 
+#if defined(PLUGIN_ZEROEXPORT)
+
 #include "SettingZeroExport.h"
 #include "../../../plugins/zeroExport/ZeroExport.hpp"
 #include "../../../plugins/zeroExport/ZeroExportGroup.hpp"
@@ -147,3 +149,5 @@ void SettingZeroExport::fromJson(JsonObject obj) {
         }
     }
 }
+
+#endif
