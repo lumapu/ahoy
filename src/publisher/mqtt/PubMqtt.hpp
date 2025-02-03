@@ -19,6 +19,7 @@
 #include "../../hm/HmSystem.hpp"
 
 #include "PubMqttInverterData.hpp"
+#include "PubMqttDiscovery.hpp"
 #include "PubMqttMessage.hpp"
 
 class PubMqtt {
@@ -39,7 +40,7 @@ class PubMqtt {
         };
 
     public:
-        PubMqtt(IApp* app, HmSystem* sys, uint32_t* utcTimestamp, uint32_t* uptime);
+        PubMqtt(IApp* app, HmSystem* sys, uint32_t* utcTimestamp, uint32_t* uptime, SubscriptionCb subscriptionCb, ConnectionCb connectionCb);
         ~PubMqtt();
 
         void setup(SettingMqtt* config, const char* devName, const char* version);
@@ -60,9 +61,7 @@ class PubMqtt {
         void subscribe(const char *subTopic, uint8_t qos = QOS_0);
         void subscribeExtern(const char *subTopic, uint8_t qos = QOS_0);
         void unsubscribeExtern(const char *subTopic);
-
-        void setConnectionCb(ConnectionCb cb);
-        void setSubscriptionCb(SubscriptionCb cb);
+        void sendDiscoveryConfig();
 
         void payloadEventListener(uint8_t cmd, Inverter *iv);
         void alarmEvent(Inverter *iv);
@@ -82,13 +81,13 @@ class PubMqtt {
         uint32_t* utcTimestamp;
         uint32_t* uptime;
 
+        ConnectionCb connectionCb;
+        SubscriptionCb subscriptionCb;
+
         espMqttClient client;
         SettingMqtt* config;
         String deviceName;
         String ahoyVersion;
-
-        ConnectionCb connectionCb;
-        SubscriptionCb subscriptionCb;
 
         char *lwtTopic;
         DisconnectReason disconnectReason;
@@ -103,6 +102,7 @@ class PubMqtt {
         StaticSemaphore_t mutexBuffer;
 
         PubMqttInverter inverterData;
+        PubMqttDiscovery discovery;
 };
 
 #endif /*ENABLE_MQTT*/

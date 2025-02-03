@@ -6,8 +6,6 @@
 #include "PubMqttInverterData.hpp"
 
 
-#warning send alarm data missing
-
 PubMqttInverter::PubMqttInverter(PublishFunc publish)
     : publish {publish}
 

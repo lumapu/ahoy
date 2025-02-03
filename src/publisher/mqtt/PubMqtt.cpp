@@ -5,19 +5,19 @@
 
 #include "PubMqtt.hpp"
 
-PubMqtt::PubMqtt(IApp* app, HmSystem* sys, uint32_t* utcTimestamp, uint32_t* uptime)
+PubMqtt::PubMqtt(IApp* app, HmSystem* sys, uint32_t* utcTimestamp, uint32_t* uptime, SubscriptionCb subscriptionCb, ConnectionCb connectionCb)
     : app {app}
     , sys {sys}
     , utcTimestamp {utcTimestamp}
     , uptime {uptime}
 
+    , subscriptionCb {subscriptionCb}
+    , connectionCb {connectionCb}
+
     , client {}
     , config {nullptr}
     , deviceName {}
     , ahoyVersion {}
-
-    , connectionCb {nullptr}
-    , subscriptionCb {nullptr}
 
     , lwtTopic {nullptr}
     , disconnectReason {DisconnectReason::USER_OK}
@@ -32,6 +32,9 @@ PubMqtt::PubMqtt(IApp* app, HmSystem* sys, uint32_t* utcTimestamp, uint32_t* upt
     , mutexBuffer {}
 
     , inverterData {[this](const char *subTopic, const char *payload, bool retained, uint8_t qos) {
+        publish(subTopic, payload, retained, true, qos);
+    }}
+    , discovery {app, sys, [this](const char *subTopic, const char *payload, bool retained, uint8_t qos) {
         publish(subTopic, payload, retained, true, qos);
     }}
 {
@@ -186,12 +189,8 @@ void PubMqtt::unsubscribeExtern(const char *subTopic) {
     this->client.unsubscribe(subTopic);  // add as many topics as you like
 }
 
-void PubMqtt::setConnectionCb(ConnectionCb cb) {
-    this->connectionCb = cb;
-}
-
-void PubMqtt::setSubscriptionCb(SubscriptionCb cb) {
-    this->subscriptionCb = cb;
+void PubMqtt::sendDiscoveryConfig() {
+    this->discovery.sendConfig(this->deviceName, this->config->topic, this->config->json);
 }
 
 void PubMqtt::payloadEventListener(uint8_t cmd, Inverter *iv) {
