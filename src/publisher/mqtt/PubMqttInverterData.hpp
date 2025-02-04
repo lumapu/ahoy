@@ -10,8 +10,10 @@
 
 #include <queue>
 #include <array>
+#include <map>
 
 #include "../../hm/hmInverter.h"
+#include "../../hm/HmSystem.hpp"
 
 class PubMqttInverter {
     public: /*types*/
@@ -21,9 +23,10 @@ class PubMqttInverter {
         enum { QOS_0 = 0, QOS_1, QOS_2 };
 
     public:
-        PubMqttInverter(PublishFunc publish);
+        PubMqttInverter(IApp *app, HmSystem *sys, uint32_t* utcTimestamp, PublishFunc publish);
         ~PubMqttInverter();
 
+        void setup(bool sendJson, uint8_t communicationInterval);
         void loop();
 
         void payloadEventListener(uint8_t cmd, Inverter *iv);
@@ -35,17 +38,25 @@ class PubMqttInverter {
 
     private:
         void publishPayload();
+        void publishTotal();
+        void publishRadioStatistics(Inverter* iv);
         void publishAlarm();
 
     private:
+        IApp *app;
+        HmSystem *sys;
+        uint32_t* utcTimestamp;
+        bool sendJson;
         PublishFunc publish;
+        uint8_t communicationInterval;
 
-        std::queue<std::tuple<uint8_t, Inverter*>> payloadQueue;
+        std::queue<std::pair<uint8_t, Inverter*>> payloadQueue;
         std::queue<Inverter*> alarmQueue;
         float yieldTotalStore;
 
         std::array<char, 100> val;
         std::array<char, (32 + MAX_NAME_LENGTH + 1)> subTopic;
+        std::map<uint8_t, uint32_t> totalTimestamp; // inverter id, timestamp
 
         SemaphoreHandle_t mutex;
         StaticSemaphore_t mutexBuffer;

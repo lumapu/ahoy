@@ -32,6 +32,7 @@ class PubMqttDiscovery {
     private:
         IApp *app;
         HmSystem *sys;
+        uint32_t* utcTimestamp;
         PublishFunc publish;
 };
 

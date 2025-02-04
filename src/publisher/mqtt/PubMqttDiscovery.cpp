@@ -91,6 +91,8 @@ void PubMqttDiscovery::sendConfig(String devName, String mqttTopic, bool sendJso
 
 void PubMqttDiscovery::sendTotalConfig(String devName) {
     String node_id = devName + "_TOTAL";
+
+    #warning Total config is missing ...
 }
 
 const char* PubMqttDiscovery::getFieldDeviceClass(uint8_t fieldId) {

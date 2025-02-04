@@ -31,7 +31,7 @@ PubMqtt::PubMqtt(IApp* app, HmSystem* sys, uint32_t* utcTimestamp, uint32_t* upt
     , mutex {nullptr}
     , mutexBuffer {}
 
-    , inverterData {[this](const char *subTopic, const char *payload, bool retained, uint8_t qos) {
+    , inverterData {app, sys, utcTimestamp, [this](const char *subTopic, const char *payload, bool retained, uint8_t qos) {
         publish(subTopic, payload, retained, true, qos);
     }}
     , discovery {app, sys, [this](const char *subTopic, const char *payload, bool retained, uint8_t qos) {
@@ -47,10 +47,12 @@ PubMqtt::~PubMqtt() {
     vSemaphoreDelete(mutex);
 }
 
-void PubMqtt::setup(SettingMqtt* config, const char* devName, const char* version) {
+void PubMqtt::setup(SettingMqtt* config, const char* devName, const char* version, uint8_t communicationInterval) {
     this->config = config;
     this->deviceName = String(devName);
     this->ahoyVersion = String(version);
+
+    this->inverterData.setup(config->json, communicationInterval);
 
     setLastWill();
     setClientId(devName);

@@ -43,7 +43,7 @@ class PubMqtt {
         PubMqtt(IApp* app, HmSystem* sys, uint32_t* utcTimestamp, uint32_t* uptime, SubscriptionCb subscriptionCb, ConnectionCb connectionCb);
         ~PubMqtt();
 
-        void setup(SettingMqtt* config, const char* devName, const char* version);
+        void setup(SettingMqtt* config, const char* devName, const char* version, uint8_t communicationInterval);
         void loop();
         void tickerSecond();
         void tickerMinute();
