@@ -23,7 +23,11 @@ app::app()
     , web {this, &mSys}
     , api {this, &mSys, this->web.getWebSrvPtr()}
     #if defined(ENABLE_MQTT)
-    , mMqtt {this, &mSys, &this->mTimestamp, &this->mUptime}
+    , mMqtt {this, &mSys, &this->mTimestamp, &this->mUptime, [this](const char* topic, const uint8_t* payload, size_t len, size_t index, size_t total) {
+        mqttSubRxCb(topic, payload, len, index, total);
+    }, [this]() {
+        mqttConnectCb();
+    }}
     #endif
     #if defined(ENABLE_HISTORY)
     , mHistory {this, &mSys, &this->mTimestamp, [this](HistoryData::StorageType type) { historyEventListener((uint8_t)type); }}
@@ -126,11 +130,7 @@ void app::setup() {
     #if defined(ENABLE_MQTT)
     mMqttEnabled = (mConfig->mqtt.broker[0] > 0);
     if (mMqttEnabled) {
-        mMqtt.setup(&mConfig->mqtt, mConfig->sys.deviceName, mVersion);
-        mMqtt.setConnectionCb([this]() { mqttConnectCb(); });
-        mMqtt.setSubscriptionCb([this](const char *topic, const uint8_t *payload, size_t len, size_t index, size_t total) {
-            mqttSubRxCb(topic, payload, len, index, total);
-        });
+        mMqtt.setup(&mConfig->mqtt, mConfig->sys.deviceName, mVersion, mConfig->dtu.sendInterval);
         mCommunication.addAlarmListener([this](Inverter *iv) { mMqtt.alarmEvent(iv); });
     }
     #endif
@@ -401,8 +401,7 @@ void app::tickIVCommunication(void) {
 void app::tickSun(void) {
     // only used and enabled by MQTT (see setup())
     #if defined(ENABLE_MQTT)
-    if (!mMqtt.tickerSun(mSunrise, mSunset, mConfig->sun.offsetSecMorning, mConfig->sun.offsetSecEvening))
-        once([this]() { tickSun(); }, 1, "mqSun");  // MQTT not connected, retry
+    mMqtt.tickerSun(mSunrise, mSunset, mConfig->sun.offsetSecMorning, mConfig->sun.offsetSecEvening);
     #endif
 }
 
@@ -410,8 +409,7 @@ void app::tickSun(void) {
 void app::tickSunrise(void) {
     // only used and enabled by MQTT (see setup())
     #if defined(ENABLE_MQTT)
-    if (!mMqtt.tickerSun(mSunrise, mSunset, mConfig->sun.offsetSecMorning, mConfig->sun.offsetSecEvening, true))
-        once([this]() { tickSun(); }, 1, "mqSun");  // MQTT not connected, retry
+    mMqtt.tickerSun(mSunrise, mSunset, mConfig->sun.offsetSecMorning, mConfig->sun.offsetSecEvening, true);
     #endif
 }
 
@@ -419,7 +417,7 @@ void app::tickSunrise(void) {
 void app::notAvailChanged(void) {
     #if defined(ENABLE_MQTT)
     if (mMqttEnabled)
-        mMqtt.notAvailChanged(mAllIvNotAvail);
+        mMqtt.resetYieldDayStore();
     #endif
 }
 
@@ -642,7 +640,7 @@ void app::mqttSubRxCb(const char* topic, const uint8_t* payload, size_t len, siz
 {
     if (mConfig->serial.debug)
     {
-        DPRINT(DBG_INFO, mqttStr[MQTT_STR_GOT_TOPIC]);
+        DPRINT(DBG_INFO, F("got topic: "));
         DBGPRINTLN(String(topic));
     }
 
@@ -664,7 +662,7 @@ void app::mqttSubRxCb(const char* topic, const uint8_t* payload, size_t len, siz
 
     if (strncmp(topic, baseTopic, strlen(baseTopic)) == 0)
     {
-        DPRINT(DBG_INFO, mqttStr[MQTT_STR_GOT_TOPIC]);
+        DPRINT(DBG_INFO, F("got topic: "));
         DBGPRINT("alles super");
         DBGPRINTLN(String(topic));
 
@@ -737,7 +735,7 @@ void app::mqttSubRxCb(const char* topic, const uint8_t* payload, size_t len, siz
                     if (iv->setDevControlRequest(Restart)) {
                         triggerTickSend(iv->getIndex());
                     }
-                    mMqtt.publish(topic, "successful", false, QOS_2);
+                    mMqtt.publish(topic, "successful", false, PubMqtt::QOS_2);
                 }
 
             }
@@ -748,7 +746,7 @@ void app::mqttSubRxCb(const char* topic, const uint8_t* payload, size_t len, siz
                 DBGPRINTLN(String("restart Ahoy"));
                 if (sPayload.equals("1") || sPayload.equals("true"))
                 {
-                    mMqtt.publish(topic, "successful", false, QOS_2);
+                    mMqtt.publish(topic, "successful", false, PubMqtt::QOS_2);
                     yield();
                     delay(1000);
                     yield();

@@ -25,14 +25,13 @@ class PubMqttDiscovery {
         void sendConfig(String devName, String mqttTopic, bool sendJson);
 
     private:
-        void sendTotalConfig(String devName);
+        void sendTotalConfig(String devName, String mqttTopic, bool sendJson);
         const char* getFieldDeviceClass(uint8_t fieldId);
         const char* getFieldStateClass(uint8_t fieldId);
 
     private:
         IApp *app;
         HmSystem *sys;
-        uint32_t* utcTimestamp;
         PublishFunc publish;
 };
 

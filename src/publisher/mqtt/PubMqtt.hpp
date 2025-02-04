@@ -29,10 +29,11 @@ class PubMqtt {
 
         using DisconnectReason = espMqttClientTypes::DisconnectReason;
 
+        enum { QOS_0 = 0, QOS_1, QOS_2 };
+
     private: /*types*/
         constexpr static const char* const subscriptionSetTime = "setup/set_time";
 
-        enum { QOS_0 = 0, QOS_1, QOS_2 };
         enum class Status : uint8_t {
             Offline,
             Partial,

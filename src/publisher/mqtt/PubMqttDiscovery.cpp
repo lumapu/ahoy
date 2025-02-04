@@ -11,7 +11,6 @@ PubMqttDiscovery::PubMqttDiscovery(IApp* app, HmSystem* sys, PublishFunc publish
     , sys {sys}
     , publish {publish}
 {
-
 }
 
 void PubMqttDiscovery::sendConfig(String devName, String mqttTopic, bool sendJson) {
@@ -31,7 +30,7 @@ void PubMqttDiscovery::sendConfig(String devName, String mqttTopic, bool sendJso
         doc[F("ids")] = String(iv->info.serial.u64, HEX);
         doc[F("mdl")] = iv->name;
 
-        doc[F("cu")] = F("http://") +  this->app->getIp();
+        doc[F("cu")] = F("http://") + this->app->getIp();
         doc[F("mf")] = F("Hoymiles");
 
         JsonObject deviceObj = doc.as<JsonObject>();
@@ -83,16 +82,63 @@ void PubMqttDiscovery::sendConfig(String devName, String mqttTopic, bool sendJso
 
             yield();
         }
-
     });
 
-    sendTotalConfig(devName);
+    sendTotalConfig(devName, mqttTopic, sendJson);
 }
 
-void PubMqttDiscovery::sendTotalConfig(String devName) {
-    String node_id = devName + "_TOTAL";
+void PubMqttDiscovery::sendTotalConfig(String devName, String mqttTopic, bool sendJson) {
+    constexpr static uint8_t fldTotal[4] = {FLD_PAC, FLD_YT, FLD_YD, FLD_PDC};
 
-    #warning Total config is missing ...
+    String node_id = devName + "_TOTAL";
+    DynamicJsonDocument doc(256);
+    std::array<char, 64> topic;
+    std::array<char, 32> name;
+    std::array<char, 32> uniq_id;
+    std::array<char, 350> buf;
+    const char *devCls, *stateCls;
+
+    doc[F("name")] = node_id;
+    doc[F("ids")] = node_id;
+    doc[F("mdl")] = node_id;
+    doc[F("cu")] = F("http://") + this->app->getIp();
+    doc[F("mf")] = F("Hoymiles");
+    JsonObject deviceObj = doc.as<JsonObject>();
+
+    for(uint8_t i = 0; i < 4; i++) {
+        snprintf(name.data(), name.size(), "Total %s", fields[fldTotal[i]]);
+        snprintf(topic.data(), topic.size(), "/%s", fields[fldTotal[i]]);
+        snprintf(uniq_id.data(), uniq_id.size(), "total_%s", fields[fldTotal[i]]);
+        devCls = getFieldDeviceClass(fldTotal[i]);
+        stateCls = getFieldStateClass(fldTotal[i]);
+
+        DynamicJsonDocument doc2(512);
+        constexpr static const char* unitTotal[] = {"W", "kWh", "Wh", "W"};
+        doc2[F("name")] = String(name.data());
+
+        if (sendJson) {
+            doc2[F("val_tpl")] = String("{{ value_json.") + fields[fldTotal[i]] + String(" }}");
+            doc2[F("stat_t")] = String(mqttTopic) + "/total";
+        } else
+            doc2[F("stat_t")] = String(mqttTopic) + "/total" + String(topic.data());
+
+        doc2[F("unit_of_meas")] = unitTotal[i];
+        doc2[F("uniq_id")] = node_id + "_" + uniq_id.data();
+        doc2[F("dev")] = deviceObj;
+
+        if (!(String(stateCls) == String("total_increasing")))
+            doc2[F("exp_aft")] = MQTT_INTERVAL + 5;  // add 5 sec if connection is bad or ESP too slow @TODO: stimmt das wirklich als expire!?
+        if (devCls != nullptr)
+            doc2[F("dev_cla")] = String(devCls);
+        if (stateCls != nullptr)
+            doc2[F("stat_cla")] = String(stateCls);
+
+        snprintf(topic.data(), topic.size(), "%s/sensor/%s/total_%s/config", MQTT_DISCOVERY_PREFIX, node_id.c_str(), fields[fldTotal[i]]);
+
+        size_t size = measureJson(doc2) + 1;
+        serializeJson(doc2, buf.data(), size);
+        publish(topic.data(), buf.data(), true, false);
+    }
 }
 
 const char* PubMqttDiscovery::getFieldDeviceClass(uint8_t fieldId) {
