@@ -15,6 +15,7 @@ PubMqtt::PubMqtt(IApp* app, HmSystem* sys, uint32_t* utcTimestamp, uint32_t* upt
     , connectionCb {connectionCb}
 
     , client {}
+    , clientId {}
     , config {nullptr}
     , deviceName {}
     , ahoyVersion {}
@@ -234,20 +235,19 @@ void PubMqtt::setLastWill() {
 }
 
 void PubMqtt::setClientId(const char* devName) {
-    char clientId[24]; // number of chars is limited to 23 up to v3.1 of MQTT
     if(strlen(this->config->clientId) > 0)
-        snprintf(clientId, 24, "%s", this->config->clientId);
+        snprintf(this->clientId, 24, "%s", this->config->clientId);
     else {
-        snprintf(clientId, 24, "%s-", devName);
-        uint8_t pos = strlen(clientId);
+        snprintf(this->clientId, 24, "%s-", devName);
+        uint8_t pos = strlen(this->clientId);
         uint8_t i = 9;
         while(pos < 24 && i < 16) {
             clientId[pos++] = WiFi.macAddress().substring(i, i+1).c_str()[0];
             i++;
         }
-        clientId[pos] = '\0';
+        this->clientId[pos] = '\0';
     }
-    this->client.setClientId(clientId);
+    this->client.setClientId(this->clientId);
 }
 
 void PubMqtt::onConnect(bool sessionPreset) {

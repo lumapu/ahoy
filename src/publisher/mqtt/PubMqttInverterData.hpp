@@ -54,7 +54,7 @@ class PubMqttInverter {
         std::queue<Inverter*> alarmQueue;
         float yieldTotalStore;
 
-        std::array<char, 100> val;
+        std::array<char, 200> val;
         std::array<char, (32 + MAX_NAME_LENGTH + 1)> subTopic;
         std::map<uint8_t, uint32_t> totalTimestamp; // inverter id, timestamp
 

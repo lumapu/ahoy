@@ -86,6 +86,7 @@ class PubMqtt {
         SubscriptionCb subscriptionCb;
 
         espMqttClient client;
+        char clientId[24]; // number of chars is limited to 23 up to v3.1 of MQTT
         SettingMqtt* config;
         String deviceName;
         String ahoyVersion;
