@@ -18,7 +18,7 @@
 #include "appInterface.h"
 #include "hm/HmSystem.hpp"
 #if defined(ENABLE_MQTT)
-#include "publisher/PubMqtt.h"
+#include "publisher/mqtt/PubMqtt.hpp"
 #endif /*ENABLE_MQTT*/
 #include "publisher/pubSerial.h"
 #include "utils/crc.h"
@@ -408,7 +408,7 @@ class app : public IApp, public ah::Scheduler {
         #endif
         #endif
 
-        void subscribeExtern(const char *subTopic, uint8_t qos = QOS_0);
+        void subscribeExtern(const char *subTopic, uint8_t qos = PubMqtt::QOS_0);
         void unsubscribeExtern(const char *subTopic);
 
 	void onInverterAdded(Inverter *iv) {

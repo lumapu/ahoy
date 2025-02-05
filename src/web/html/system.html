@@ -28,7 +28,7 @@
                     document.getElementById("content").replaceChildren(
                         parseRadio(obj),
                         parseNetwork(obj.network, obj.generic),
-                        parseMqtt(obj.mqtt),
+                        parseMqtt(obj.mqtt, obj.generic.ts_uptime),
                         parseMemory(obj.memory),
                         parseSysInfo(obj),
                         parseSun(obj)
@@ -121,12 +121,12 @@
                 ])
             }
 
-            function parseMqtt(obj) {
+            function parseMqtt(obj, up) {
                 if(obj.enabled) {
                     lines = [
                         sysRow("{#CONNECTED}", badge(obj.connected, ((obj.connected) ? "{#TRUE}" : "{#FALSE}"))),
-                        sysRow("#TX", String(obj.tx_cnt)),
-                        sysRow("#RX", String(obj.rx_cnt))
+                        sysRow("#TX", String(obj.tx_cnt) + " (" + Math.round(obj.tx_cnt / up * 10) / 10 + " [1/s])"),
+                        sysRow("#RX", String(obj.rx_cnt) + " (" + Math.round(obj.rx_cnt / up * 10) / 10 + " [1/s])")
                     ]
 
                 } else

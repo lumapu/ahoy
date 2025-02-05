@@ -710,7 +710,6 @@ class RestApi {
             obj[F("connected")] = mApp->getMqttIsConnected();
             obj[F("tx_cnt")]    = mApp->getMqttTxCnt();
             obj[F("rx_cnt")]    = mApp->getMqttRxCnt();
-            obj[F("interval")]  = mConfig->mqtt.interval;
         }
 
         void getIp(JsonObject obj) {

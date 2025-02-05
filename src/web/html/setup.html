@@ -733,8 +733,9 @@
                                     ["Password (optional)", inputPwd({id: "mqtt_pwd", placeholder: decode("{#PWD_UNCHANGED}"), value: o.mqtt.pwd})],
                                     ["Topic", ml("input", {type: "text", id: "topic", value: o.mqtt.topic})],
                                     ["{#MQTT_JSON}", checkbox("json", "", o.mqtt.json), ...cbClass],
-                                    ["{#INTERVAL}", ml("input", {id: "mqtt_intvl", type: "number", min: 0, value: o.mqtt.intvl})],
-                                    ["Discovery Config (homeassistant)", ml("input", {type: "button", value: "{#BTN_SEND}"})],
+                                    ["Discovery Config (homeassistant)", ml("input", {type: "button", value: "{#BTN_SEND}", onclick: function() {
+                                        getAjax("/api/setup", () => {}, "POST", JSON.stringify({cmd: "discovery_cfg", token: "*"}))
+                                    }})],
                                     ["{#RETAIN}", checkbox("retain", "", o.mqtt.retain), ...cbClass]
                                 ]),
                                 grp("{#RADIO} NRF24", "nrf", [
@@ -1114,7 +1115,6 @@
                         pwd: get("mqtt_pwd"),
                         topic: get("topic"),
                         json: get("json"),
-                        intvl: get("mqtt_intvl"),
                         retain: get("retain")
                     },
                     nrf: {

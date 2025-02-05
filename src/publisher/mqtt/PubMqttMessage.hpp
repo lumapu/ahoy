@@ -6,6 +6,10 @@
 #ifndef __PUB_MQTT_MESSAGE_H__
 #define __PUB_MQTT_MESSAGE_H__
 
+#include <cstdint>
+#include <cstring>
+#include <vector>
+
 class PubMqttMessage {
     public:
         PubMqttMessage()
