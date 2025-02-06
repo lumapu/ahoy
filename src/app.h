@@ -318,19 +318,18 @@ class app : public IApp, public ah::Scheduler {
         }
 
         bool cmtSearch(uint8_t index, uint8_t toCh) override {
-            /* @TODO: fixme
             bool retval = false;
             #if defined(ESP32)
             mSys.loopThroughInverters([this, index, toCh, &retval](Inverter* iv) {
                 if(iv->getIndex() == index) {
-                    mCmtRadio.catchInverter(iv, toCh);
+                    Radio* radio = mSys.getRadio(Radio::Type::CMT);
+                    radio->catchInverter(iv, toCh);
                     retval = true;
                 }
             });
             #endif
 
-            return retval;*/
-            return false;
+            return retval;
         }
 
         uint8_t getNrfIrqPin(void) {

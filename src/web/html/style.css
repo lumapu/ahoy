@@ -186,7 +186,7 @@ a {
 }
 
 #version a {
-    color: #777;
+    color: #aaa;
     font-size: 11pt;
 }
 
@@ -556,7 +556,7 @@ button.close {
 }
 
 #console .ts {
-    color: #888;
+    color: #aaa;
     flex: 0.1;
 }
 
