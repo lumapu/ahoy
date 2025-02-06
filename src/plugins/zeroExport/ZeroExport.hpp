@@ -22,7 +22,7 @@
 #include "utils/mqttHelper.h"
 #include "../../config/plugin/zeroExport/SettingZeroExport.h"
 #include "../../config/SettingMqtt.h"
-#include "../../publisher/PubMqtt.h"
+#include "../../publisher/mqtt/PubMqtt.hpp"
 
 using namespace mqttHelper;
 

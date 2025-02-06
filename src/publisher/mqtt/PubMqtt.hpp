@@ -96,7 +96,7 @@ class PubMqtt {
         std::queue<PubMqttMessage> receiveQueue;
         uint32_t rxCnt;
         uint32_t txCnt;
-        std::array<char, 100> val;
+        std::array<char, 200> val;
         std::array<char, (SettingMqtt::MqttMaxTopicLength + 32 + MAX_NAME_LENGTH + 1)> topic;
         std::array<char, (32 + MAX_NAME_LENGTH + 1)> subTopic;
 

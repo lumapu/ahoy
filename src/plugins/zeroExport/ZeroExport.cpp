@@ -657,7 +657,7 @@ void ZeroExport::eventNewDataAvailable(Inverter *iv) {
 }
 
 void ZeroExport::onMqttConnect(void) {
-    this->mqtt->subscribe("zero/ctrl/#", QOS_2);
+    this->mqtt->subscribe("zero/ctrl/#", PubMqtt::QOS_2);
 
     if (!this->cfg->enabled)
         return;
@@ -673,7 +673,7 @@ void ZeroExport::onMqttConnect(void) {
         if (!strcmp(grp->battTopic, ""))
             return true;
 
-        this->mqtt->subscribeExtern(String(grp->battTopic).c_str(), QOS_2);
+        this->mqtt->subscribeExtern(String(grp->battTopic).c_str(), PubMqtt::QOS_2);
 
         return true;
     });
@@ -725,7 +725,7 @@ bool ZeroExport::getQueue(ExportQueue *value) {
 
 void ZeroExport::mqttSubscribe(String gr, String payload) {
     mqttPublish(gr, payload);
-    this->mqtt->subscribe(gr.c_str(), QOS_2);
+    this->mqtt->subscribe(gr.c_str(), PubMqtt::QOS_2);
 }
 
 void ZeroExport::mqttPublish(String gr, String payload, bool retain) {

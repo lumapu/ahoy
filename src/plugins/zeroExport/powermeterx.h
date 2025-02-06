@@ -14,7 +14,7 @@
 #include "ZeroExport.hpp"
 #include "../../config/plugin/zeroExport/SettingZeroExport.h"
 #include "../../utils/DynamicJsonHandler.h"
-#include "../../publisher/PubMqtt.h"
+#include "../../publisher/mqtt/PubMqtt.hpp"
 
 #if defined(ZEROEXPORT_POWERMETER_TIBBER)
 #include <string.h>
@@ -205,7 +205,7 @@ class powermeterx {
                 return true;
 
             if (grp->pm_type == PowermeterType::Mqtt)
-                mMqtt->subscribeExtern(String(grp->pm_src).c_str(), QOS_2);
+                mMqtt->subscribeExtern(String(grp->pm_src).c_str(), PubMqtt::QOS_2);
 
             return true;
         });
@@ -276,7 +276,7 @@ class powermeterx {
     private:
         void mqttSubscribe(String gr, String payload) {
             // mqttPublish(gr, payload);
-            mMqtt->subscribe(gr.c_str(), QOS_2);
+            mMqtt->subscribe(gr.c_str(), PubMqtt::QOS_2);
         }
 
         /*uint16_t mqttUnsubscribe(const char *subTopic,)
