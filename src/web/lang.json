@@ -1845,6 +1845,16 @@
                     "token": "NIGHT_DISABLE",
                     "en": "sleeping",
                     "de": "Nachtschaltung"
+                },
+                {
+                    "token": "COMM_STOP",
+                    "en": "communication will stop at",
+                    "de": "Kommunikation wird unterbrochen um"
+                },
+                {
+                    "token": "COMM_START",
+                    "en": "communication will start at",
+                    "de": "Kommunikation wird beginnen um"
                 }
             ]
         },

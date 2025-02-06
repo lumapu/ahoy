@@ -128,7 +128,7 @@
                     ]),
                     ml("div", {class: "row col-sm-0 col-md-0 tooltip", data: (o.ch[0][12] + t.innerText + "\n" + maxTempDate)}, [
                         ml("div", {class: "a-c"}, mlNs("svg", {viewBox: "0 0 16 16", width: 24, height: 24, style: "fill: #fff;"}, getSvgPathes(iconTemp))),
-                        ml("div", {class: "a-c"}, String(o.ch[0][5]) + t.innerText)
+                        ml("div", {class: "a-c"}, String(Math.round(o.ch[0][5]*10)/10) + t.innerText)
                     ]),
                     ml("div", {class: "flex"}, [
                         ml("div", {class: "row iv-btn" + dis, onclick: () => {limitModal(iv, o)}}, [
