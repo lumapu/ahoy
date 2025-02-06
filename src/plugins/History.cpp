@@ -75,7 +75,6 @@ void HistoryData::tickerSecond() {
         this->periodDay24h = true;
 
     if (((++(this->curPwr.loopCnt)) % this->curPwr.refreshCycle) == 0) {
-        DPRINTLN(DBG_INFO, "curPwr.loopCnt: " + String(this->curPwr.loopCnt));
         this->curPwr.loopCnt = 0;
         if (pwrSum > 0) {
             this->lastValueTs = ts;
@@ -88,8 +87,6 @@ void HistoryData::tickerSecond() {
     }
 
     if (((++(this->curPwrDay.loopCnt)) % this->curPwrDay.refreshCycle) == 0) {
-        DPRINTLN(DBG_INFO, "curPwrDay.loopCnt: " + String(this->curPwrDay.loopCnt));
-        DPRINTLN(DBG_INFO, "curPwrDay.refreshCycle: " + String(this->curPwrDay.refreshCycle));
         this->curPwrDay.loopCnt = 0;
         if (pwrSum > 0) {
             this->lastValueTs = ts;

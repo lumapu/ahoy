@@ -80,7 +80,9 @@ void PubMqttInverter::publishPayload() {
     queue.swap(this->payloadQueue);
     xSemaphoreGive(mutex);
 
+    bool sendTotal = false;
     while (!queue.empty()) {
+        sendTotal = true;
         uint8_t cmd = queue.front().first;
         Inverter *iv = queue.front().second;
 
@@ -112,17 +114,15 @@ void PubMqttInverter::publishPayload() {
                 static_cast<int>(iv->getChannelFieldValue(CH0, FLD_GRID_PROFILE_VERSION, rec)));
         } else {
             DynamicJsonDocument doc(300);
+
+            if(InverterStatus::OFF != iv->getStatus())
+                totalTimestamp[iv->getIndex()] = rec->ts;
+
             for(uint8_t i = 0; i < rec->length; i++) {
                 bool retained = false;
                 if (RealTimeRunData_Debug == cmd) {
                     if((FLD_YT == rec->assign[i].fieldId) || (FLD_YD == rec->assign[i].fieldId))
                         retained = true;
-
-                    // calculate total values for RealTimeRunData_Debug
-                    if (CH0 == rec->assign[i].ch) {
-                        if(InverterStatus::OFF != iv->getStatus())
-                            totalTimestamp[iv->getIndex()] = rec->ts;
-                    }
                 }
 
                 if (!this->sendJson) {
@@ -167,6 +167,9 @@ void PubMqttInverter::publishPayload() {
 
         queue.pop();
     }
+
+    if(sendTotal)
+        publishTotal();
 }
 
 void PubMqttInverter::publishTotal() {
