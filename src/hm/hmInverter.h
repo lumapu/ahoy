@@ -694,8 +694,8 @@ class Inverter {
                 mOffYD[i] = 0;
                 mLastYD[i] = 0;
             }
-
-            setValue(FLD_MT, getRecordStruct(RealTimeRunData_Debug), -255.0);
+            record_t *rec = getRecordStruct(RealTimeRunData_Debug);
+            setValue(getPosByChFld(CH0, FLD_MT, rec), rec, -255.0);
 
             if((nullptr != Timestamp) && clearTs) {
                 tsMaxAcPower = *Timestamp;
