@@ -8,8 +8,8 @@
 SettingSun::SettingSun()
     : lat {LatMidGermany}
     , lon {LongMidGermany}
-    , offsetSecMorning {0}
-    , offsetSecEvening {0}
+    , offsetSecMorning {-20}
+    , offsetSecEvening {20}
 {}
 
 const char* SettingSun::getKey() {
