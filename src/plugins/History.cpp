@@ -301,6 +301,9 @@ void HistoryData::addValueDay(Storage *s, uint16_t value) {
             s->listIdx = 0;
         DPRINTLN(DBG_VERBOSE, F("addValueDay store_entry idx=") + String(s->listIdx));
         s->data[s->listIdx] = std::max(s->data[s->listIdx], value);  // update current datapoint to maximum of all seen values
+        for(uint16_t i = ((s->listIdx + 1) % DataLength); i < (DataLength - 1); i++) {
+            s->data[i] = 0; // clear all future values beginning from the most recent one
+        }
     }
 }
 
