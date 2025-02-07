@@ -111,6 +111,7 @@ void app::setup() {
             zeroExport.eventAckSetLimit(iv);
         #endif /*PLUGIN_ZEROEXPORT*/
         #if defined(ENABLE_MQTT)
+            if(mMqttEnabled)
                 mMqtt.setPowerLimitAck(iv);
         #endif
     });
