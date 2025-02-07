@@ -26,6 +26,7 @@
             var ivList = []
             var total = []
             var notes = []
+            var checkRelease = true
 
             window.onload = () => {
                 getAjax("/api/info", (o) => {
@@ -74,7 +75,8 @@
                     initWebSocket({"type": "live"},
                         (e) => { parseIv(JSON.parse(e.data))},
                         () => {
-                            getAjax("https://api.github.com/repos/lumapu/ahoy/releases/latest", parseRelease)
+                            if(checkRelease)
+                                getAjax("https://api.github.com/repos/lumapu/ahoy/releases/latest", parseRelease)
                         }
                     )
 
@@ -159,6 +161,7 @@
                 else
                     notes.push(row(iconInfo, "{#RELEASE_INSTALLED}: " + release))
                 document.getElementById("notes").replaceChildren(...notes)
+                checkRelease = false
             }
 
             function getVerInt(ver) {
