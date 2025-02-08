@@ -48,7 +48,6 @@ class powermeterx {
             mCfg = cfg;
             snprintf(this->mqttTopic, SettingMqtt::MqttMaxTopicLength, "%s", mqttTopic);
             mMqtt = mqtt;
-            mLog = log;
 
             return true;
         }
@@ -115,10 +114,6 @@ class powermeterx {
                         result = getPowermeterWattsShrdzm(grp->id, &power);
                         break;
     #endif
-                }
-
-                if (mCfg->debug) {
-                    DPRINTLN(DBG_INFO, String("ze: ") + mLog->toString());
                 }
 
                 if (result) {
@@ -435,45 +430,40 @@ class powermeterx {
      * @returns true/false
      */
     bool getPowermeterWattsShelly(uint8_t group, float *power) {
-        mLog->addProperty("mod", "getPowermeterWattsShelly");
+        DPRINTLN(DBG_INFO, "mod: getPowermeterWattsShelly");
 
         String url = String("http://") + String(zeroExport->findGroupById(group)->pm_src);
-// + String("/") + String(zeroExport->findGroupById(group)->pm_jsonPath);
 
         http.begin(url);
         setHeader(&http);
 
         if (mCfg->debug) {
-            mLog->addProperty("url", url);
+            DPRINT(DBG_INFO, "url: ");
+            DBGPRINTLN(String(url));
         }
 
         int get = http.GET();
-        String payload = http.getString();
-        int size = payload.length();
+        int size = http.getString().length();
 
         if (mCfg->debug) {
-            mLog->addProperty("http.Get", String(get));
-            mLog->addProperty("http.getSize", String(size));
-//            mLog->addProperty("http.getString", String(payload));
+            DPRINT(DBG_INFO, "get: ");
+            DBGPRINT(String(get));
+            DBGPRINT(", size: ");
+            DBGPRINTLN(String(size));
         }
-
-//        setHeader(&http);
-
-//        String url = String("http://") + String(zeroExport->findGroupById(group)->pm_src) + String("/") + String(zeroExport->findGroupById(group)->pm_jsonPath);
-//        mLog->addProperty("HTTP_URL", url);
-
-//        http.begin(url);
 
         if (get == HTTP_CODE_OK) {
             // Parsing
             DynamicJsonDocument doc(2048);
-            DeserializationError error = deserializeJson(doc, payload);
+            DeserializationError error = deserializeJson(doc, http.getString());
             if (error) {
-                mLog->addProperty("err", "deserializeJson: " + String(error.c_str()));
+                DPRINT(DBG_ERROR, "deserJson: ");
+                DBGPRINTLN(String(error.c_str()));
                 return false;
             } else {
                 if (mCfg->debug) {
-                    mLog->addProperty("pm_target", (uint8_t)zeroExport->findGroupById(group)->pm_target);
+                    DPRINT(DBG_INFO, "pm_target: ");
+                    DBGPRINTLN(String((uint8_t)zeroExport->findGroupById(group)->pm_target));
                 }
 
                 switch (zeroExport->findGroupById(group)->pm_target) {
@@ -527,7 +517,10 @@ class powermeterx {
                         }
                         break;
                 }
-                if (mCfg->debug) mLog->addProperty("power", String(*power));
+                if (mCfg->debug) {
+                    DPRINT(DBG_INFO, "power: ");
+                    DBGPRINTLN(String(*power));
+                }
             }
         }
         http.end();
@@ -543,7 +536,7 @@ class powermeterx {
      * @returns true/false
      */
     bool getPowermeterWattsTasmota(uint8_t group, float *power) {
-        mLog->addProperty("mod", "getPowermeterWattsTasmota");
+        DPRINTLN(DBG_INFO, "mod: getPowermeterWattsTasmota");
 
         String url = String("http://") + String(zeroExport->findGroupById(group)->pm_src);
 
@@ -551,32 +544,40 @@ class powermeterx {
         setHeader(&http, String(zeroExport->findGroupById(group)->pm_cred));
 
         if (mCfg->debug) {
-            mLog->addProperty("url", url);
-            mLog->addProperty("cred", String(zeroExport->findGroupById(group)->pm_cred));
+            DPRINT(DBG_INFO, "url: ");
+            DBGPRINT(url);
+            DBGPRINT(", cred: ");
+            DBGPRINTLN(String(zeroExport->findGroupById(group)->pm_cred));
         }
 
         int get = http.GET();
-        String payload = http.getString();
-        int size = payload.length();
+        int size = http.getString().length();
 
         if (mCfg->debug) {
-            mLog->addProperty("http.Get", String(get));
-            mLog->addProperty("http.getSize", String(size));
-            mLog->addProperty("http.getString", String(payload));
+            DPRINT(DBG_INFO, "http.Get: ");
+            DBGPRINT(String(get));
+            DBGPRINT(String(", http.getSize: "));
+            DBGPRINT(String(size));
+            DBGPRINT(String(", http.getString: "));
+            DBGPRINTLN(http.getString());
         }
 
         if (get == HTTP_CODE_OK && size > 0) {
             // Parsing
             DynamicJsonDocument doc(size + 256);
-            DeserializationError error = deserializeJson(doc, payload);
+            DeserializationError error = deserializeJson(doc, http.getString());
 
             if (error) {
-                mLog->addProperty("err", "deserializeJson: " + String(error.c_str()));
+                DPRINT(DBG_ERROR, "deserJSON: ");
+                DBGPRINTLN(String(error.c_str()));
                 return false;
             } else {
 //                *power = extractJsonKey(doc, zeroExport->findGroupById(group)->pm_jsonPath);
                 *power = parseJson(doc, zeroExport->findGroupById(group)->pm_jsonPath);
-                if (mCfg->debug) mLog->addProperty("power", String(*power));
+                if (mCfg->debug) {
+                    DPRINT(DBG_INFO, "power: ");
+                    DBGPRINTLN(String(*power));
+                }
             }
         }
         http.end();
@@ -650,7 +651,7 @@ class powermeterx {
     */
     bool getPowermeterWattsTibber(uint8_t group, float *power) {
         bool result = false;
-        mLog->addProperty("mod", "getPowermeterWattsTibber");
+        DPRINTLN(DBG_INFO, "mod: getPowermeterWattsTibber");
 
         String url = String("http://");
 //        url +=  String(zeroExport->findGroupById(group)->pm_user) + ":" + String(zeroExport->findGroupById(group)->pm_pass) + "@";
@@ -660,18 +661,22 @@ class powermeterx {
         setHeader(&http, String(zeroExport->findGroupById(group)->pm_cred));
 
         if (mCfg->debug) {
-            mLog->addProperty("url", url);
-            mLog->addProperty("cred", String(zeroExport->findGroupById(group)->pm_cred));
+            DPRINT(DBG_INFO, "url: ");
+            DBGPRINT(url);
+            DBGPRINT(", cred: ");
+            DBGPRINTLN(String(zeroExport->findGroupById(group)->pm_cred));
         }
 
         int get = http.GET();
         int size = http.getSize();
-        String payload = http.getString();
 
         if (mCfg->debug) {
-            mLog->addProperty("http.Get", String(get));
-            mLog->addProperty("http.getSize", String(size));
-            mLog->addProperty("http.getString", payload);
+            DPRINT(DBG_INFO, "http.Get: ");
+            DBGPRINT(String(get));
+            DBGPRINT(", http.getSize: ");
+            DBGPRINT(String(size));
+            DBGPRINT(", http.getString: ");
+            DBGPRINTLN(http.getString());
         }
 
         if (get == HTTP_CODE_OK && size > 0) {
@@ -679,14 +684,17 @@ class powermeterx {
             unsigned char c;
 
             for (int i = 0; i < size; ++i) {
-                c = payload[i];
+                c = http.getString()[i];
                 sml_states_t smlCurrentState = smlState(c);
 
                 switch (smlCurrentState) {
                     case SML_FINAL:
                         *power = _powerMeterTotal;
 // TODO: pm_taget auswerten und damit eine Regelung auf Sum, L1, L2, L3 ermöglichen (setup.html nicht vergessen)
-                        if (mCfg->debug) mLog->addProperty("power", String(*power));
+                        if (mCfg->debug) {
+                            DPRINT(DBG_INFO, "power: ");
+                            DBGPRINTLN(String(*power));
+                        }
                         result = true;
                         break;
                     case SML_LISTEND:
@@ -717,7 +725,7 @@ class powermeterx {
      * @TODO: Abfrage Interval einbauen. Info: Datei-Size kann auch mal 0-bytes sein?
      */
     bool getPowermeterWattsShrdzm(uint8_t group, float *power) {
-        mLog->addProperty("mod", "getPowermeterWattsShrdzm");
+        DPRINTLN(DBG_INFO, "mod: getPowermeterWattsShrdzm");
 
         String url = String("http://") + String(zeroExport->findGroupById(group)->pm_src);
 
@@ -725,33 +733,37 @@ class powermeterx {
         setHeader(&http, String(zeroExport->findGroupById(group)->pm_cred));
 
         if (mCfg->debug) {
-            mLog->addProperty("url", url);
-            mLog->addProperty("cred", String(zeroExport->findGroupById(group)->pm_cred));
+            DPRINT(DBG_INFO, "url: ");
+            DBGPRINT(url);
+            DBGPRINT(", cred: ");
+            DBGPRINTLN(String(zeroExport->findGroupById(group)->pm_cred));
         }
 
         int get = http.GET();
         int size = http.getSize();
-        String payload = http.getString();
 
         if (mCfg->debug) {
-            mLog->addProperty("http.Get", String(get));
-            mLog->addProperty("http.getSize", String(size));
+            DPRINT(DBG_INFO, "http.Get: ");
+            DBGPRINT(String(get));
+            DBGPRINT(", http.getSize: ");
+            DBGPRINTLN(String(size));
         }
 
         if (get == HTTP_CODE_OK && size > 0) {
             // Parsing
             DynamicJsonDocument doc(size + 256);
-            DeserializationError error = deserializeJson(doc, payload);
+            DeserializationError error = deserializeJson(doc, http.getString());
 
             if (error) {
-                if (mCfg->debug) {
-                    mLog->addProperty("http.getString", "payload: " + payload);
-                }
-                mLog->addProperty("err", "deserializeJson: " + String(error.c_str()));
+                DPRINT(DBG_ERROR, "deserJSON: ");
+                DBGPRINT(String(error.c_str()));
                 return false;
             } else {
                 *power = extractJsonKey(doc, zeroExport->findGroupById(group)->pm_jsonPath);
-                if (mCfg->debug) mLog->addProperty("power", String(*power));
+                if (mCfg->debug) {
+                    DPRINT(DBG_INFO, "power: ");
+                    DBGPRINT(String(*power));
+                }
             }
         }
         http.end();
@@ -777,7 +789,6 @@ class powermeterx {
         SettingZeroExport *mCfg;
         char mqttTopic[SettingMqtt::MqttMaxTopicLength];
         PubMqtt *mMqtt = nullptr;
-        DynamicJsonHandler *mLog;
         IApp *mApp = nullptr;
 
         uint32_t mPreviousTsp = millis();

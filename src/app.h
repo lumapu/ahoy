@@ -512,6 +512,8 @@ class app : public IApp, public ah::Scheduler {
 
         uint8_t mSendLastIvId = 0;
         bool mAllIvNotAvail = false;
+        SemaphoreHandle_t mutexSendIv;
+        StaticSemaphore_t mutexSendIvBuffer;
 
         bool mNetworkConnected = false;
 

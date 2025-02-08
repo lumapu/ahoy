@@ -43,6 +43,10 @@ app::app()
     #if defined(PLUGIN_ZEROEXPORT)
     mSettings.cfg.zeroExport.setZeroExport(&zeroExport);
     #endif
+
+
+    mutexSendIv = xSemaphoreCreateBinaryStatic(&mutexSendIvBuffer);
+    xSemaphoreGive(mutexSendIv);
 }
 
 
@@ -477,15 +481,6 @@ void app::tickSend(void) {
     mSys.loopThroughInverters([this, &notAvail](Inverter* iv) {
         if(!sendIv(iv))
             notAvail = false;
-            // Plugin ZeroExport
-//            #if defined(PLUGIN_ZEROEXPORT)
-// TODO: aufr�umen
-//            if(mConfig->nrf.enabled || mConfig->cmt.enabled) {
-//                zeroExport.loop();
-//                zeroexport();
-//            }
-//            #endif
-            // Plugin ZeroExport - Ende
     });
 
     if(mAllIvNotAvail != notAvail)
@@ -497,32 +492,27 @@ void app::tickSend(void) {
 
 //-----------------------------------------------------------------------------
 bool app::sendIv(Inverter *iv) {
-    if(NULL == iv)
-        return true;
+    xSemaphoreTake(mutexSendIv, portMAX_DELAY);
+    bool notAvail = true;
+    if(iv->enableCommunication) {
+        if(!iv->commEnabled) {
+            DPRINT_IVID(DBG_INFO, iv->getIndex());
+            DBGPRINTLN(F("no communication to the inverter (night time)"));
+        } else {
 
-    if(!iv->enableCommunication)
-        return true;
+            if(InverterStatus::OFF != iv->status)
+                notAvail = false;
 
-    if(!iv->commEnabled) {
-        DPRINT_IVID(DBG_INFO, iv->getIndex());
-        DBGPRINTLN(F("no communication to the inverter (night time)"));
-        return true;
+            iv->tickSend([this, iv](uint8_t cmd, bool isDevControl) {
+                if(isDevControl)
+                    mCommunication.addImportant(iv, cmd);
+                else
+                    mCommunication.add(iv, cmd);
+            });
+        }
     }
 
-    if(!iv->getRadio()->isChipConnected())
-        return true;
-
-    bool notAvail = true;
-    if(InverterStatus::OFF != iv->status)
-        notAvail = false;
-
-    iv->tickSend([this, iv](uint8_t cmd, bool isDevControl) {
-        if(isDevControl)
-            mCommunication.addImportant(iv, cmd);
-        else
-            mCommunication.add(iv, cmd);
-    });
-
+    xSemaphoreGive(mutexSendIv);
     return notAvail;
 }
 
@@ -664,7 +654,6 @@ void app::mqttSubRxCb(const char* topic, const uint8_t* payload, size_t len, siz
     if (strncmp(topic, baseTopic, strlen(baseTopic)) == 0)
     {
         DPRINT(DBG_INFO, F("got topic: "));
-        DBGPRINT("alles super");
         DBGPRINTLN(String(topic));
 
         const char* p = topic + strlen(baseTopic);
