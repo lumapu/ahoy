@@ -621,8 +621,10 @@ void app::resetSystem(void) {
 //-----------------------------------------------------------------------------
 void app::mqttConnectCb(void) {
 #if defined(PLUGIN_ZEROEXPORT)
-    this->zeroExport.onMqttConnect();
-    this->powerMeter.onMqttConnect();
+    if(this->mConfig->zeroExport.enabled) {
+        this->zeroExport.onMqttConnect();
+        this->powerMeter.onMqttConnect();
+    }
 #endif
 }
 

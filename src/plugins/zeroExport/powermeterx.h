@@ -24,6 +24,8 @@
 #include "utils/dbg.h"
 #include "plugins/zeroExport/lib/sml.h"
 
+#include "../HttpClientHelper.hpp"
+
 typedef struct {
     const unsigned char OBIS[6];
     void (*Fn)(double &);
@@ -40,6 +42,7 @@ class powermeterx {
         powermeterx(IApp *app, ZeroExport* zeroExport)
             : zeroExport {zeroExport}
             , mApp {app}
+            , httpHelper {}
         {}
 
         virtual ~powermeterx() = default;
@@ -48,6 +51,9 @@ class powermeterx {
             mCfg = cfg;
             snprintf(this->mqttTopic, SettingMqtt::MqttMaxTopicLength, "%s", mqttTopic);
             mMqtt = mqtt;
+
+            if(mqtt->isConnected())
+                onMqttConnect();
 
             return true;
         }
@@ -138,7 +144,6 @@ class powermeterx {
     float getDataAVG(uint8_t group) {
         float avg = 0.0;
 
-        #warning warum nur 6 powermeter?
         for (int i = 0; i < 5; i++) {
             avg += zeroExport->findGroupById(group)->powerMeterBuffer[i];
         }
@@ -156,7 +161,6 @@ class powermeterx {
         float min = 0.0;
         ZeroExportGroup *grp = zeroExport->findGroupById(group);
 
-        #warning warum nur 6 powermeter?
         for (int i = 0; i < 5; i++) {
             if (i == 0)
                 min = grp->powerMeterBuffer[i];
@@ -176,7 +180,6 @@ class powermeterx {
         float max = 0.0;
         ZeroExportGroup *grp = zeroExport->findGroupById(group);
 
-        #warning warum nur 6 powermeter?
         for (int i = 0; i < 5; i++) {
             if (i == 0)
                 max = grp->powerMeterBuffer[i];
@@ -432,99 +435,89 @@ class powermeterx {
     bool getPowermeterWattsShelly(uint8_t group, float *power) {
         DPRINTLN(DBG_INFO, "mod: getPowermeterWattsShelly");
 
-        String url = String("http://") + String(zeroExport->findGroupById(group)->pm_src);
+        bool retval = true;
 
-        http.begin(url);
-        setHeader(&http);
+        httpHelper.add(String("http://") + String(zeroExport->findGroupById(group)->pm_src), "",
+            [this, group, &power, &retval](int returnCode, String payload)
+        {
+            if (returnCode == HTTP_CODE_OK) {
+                // Parsing
+                DynamicJsonDocument doc(2048);
+                DeserializationError error = deserializeJson(doc, payload);
+                if (error) {
+                    DPRINT(DBG_ERROR, "deserJson: ");
+                    DBGPRINTLN(String(error.c_str()));
+                    retval = false;
+                    return;
+                } else {
+                    if (mCfg->debug) {
+                        DPRINT(DBG_INFO, "pm_target: ");
+                        DBGPRINTLN(String((uint8_t)zeroExport->findGroupById(group)->pm_target));
+                    }
 
-        if (mCfg->debug) {
-            DPRINT(DBG_INFO, "url: ");
-            DBGPRINTLN(String(url));
-        }
-
-        int get = http.GET();
-        int size = http.getString().length();
-
-        if (mCfg->debug) {
-            DPRINT(DBG_INFO, "get: ");
-            DBGPRINT(String(get));
-            DBGPRINT(", size: ");
-            DBGPRINTLN(String(size));
-        }
-
-        if (get == HTTP_CODE_OK) {
-            // Parsing
-            DynamicJsonDocument doc(2048);
-            DeserializationError error = deserializeJson(doc, http.getString());
-            if (error) {
-                DPRINT(DBG_ERROR, "deserJson: ");
-                DBGPRINTLN(String(error.c_str()));
-                return false;
-            } else {
-                if (mCfg->debug) {
-                    DPRINT(DBG_INFO, "pm_target: ");
-                    DBGPRINTLN(String((uint8_t)zeroExport->findGroupById(group)->pm_target));
-                }
-
-                switch (zeroExport->findGroupById(group)->pm_target) {
-                    case PowermeterTarget::L1:
-                        if (doc.containsKey(F("emeters"))) {
-                            // Shelly 3EM
-                            *power = doc["emeters"][0]["power"];
-                        } else if (doc.containsKey(F("em:0"))) {
-                            // Shelly pro 3EM
-                            *power = doc["em:0"]["a_act_power"];
-                        } else if (doc.containsKey(F("a_act_power"))) {
-                            // Shelly pro 3EM
-                            *power = doc["a_act_power"];
-                        }
-                        break;
-                    case PowermeterTarget::L2:
-                        if (doc.containsKey(F("emeters"))) {
-                            // Shelly 3EM
-                            *power = doc["emeters"][1]["power"];
-                        } else if (doc.containsKey(F("em:0"))) {
-                            // Shelly pro 3EM
-                            *power = doc["em:0"]["b_act_power"];
-                        } else if (doc.containsKey(F("b_act_power"))) {
-                            // Shelly pro 3EM
-                            *power = doc["b_act_power"];
-                        }
-                        break;
-                    case PowermeterTarget::L3:
-                        if (doc.containsKey(F("emeters"))) {
-                            // Shelly 3EM
-                            *power = doc["emeters"][2]["power"];
-                        } else if (doc.containsKey(F("em:0"))) {
-                            // Shelly pro 3EM
-                            *power = doc["em:0"]["c_act_power"];
-                        } else if (doc.containsKey(F("c_act_power"))) {
-                            // Shelly pro 3EM
-                            *power = doc["c_act_power"];
-                        }
-                        break;
-                    case PowermeterTarget::Sum:
-                    default:
-                        if (doc.containsKey(F("total_power"))) {
-                            // Shelly 3EM
-                            *power = doc["total_power"];
-                        } else if (doc.containsKey(F("em:0"))) {
-                            // Shelly pro 3EM
-                            *power = doc["em:0"]["total_act_power"];
-                        } else if (doc.containsKey(F("total_act_power"))) {
-                            // Shelly pro 3EM
-                            *power = doc["total_act_power"];
-                        }
-                        break;
-                }
-                if (mCfg->debug) {
-                    DPRINT(DBG_INFO, "power: ");
-                    DBGPRINTLN(String(*power));
+                    switch (zeroExport->findGroupById(group)->pm_target) {
+                        case PowermeterTarget::L1:
+                            if (doc.containsKey(F("emeters"))) {
+                                // Shelly 3EM
+                                *power = doc["emeters"][0]["power"];
+                            } else if (doc.containsKey(F("em:0"))) {
+                                // Shelly pro 3EM
+                                *power = doc["em:0"]["a_act_power"];
+                            } else if (doc.containsKey(F("a_act_power"))) {
+                                // Shelly pro 3EM
+                                *power = doc["a_act_power"];
+                            }
+                            break;
+                        case PowermeterTarget::L2:
+                            if (doc.containsKey(F("emeters"))) {
+                                // Shelly 3EM
+                                *power = doc["emeters"][1]["power"];
+                            } else if (doc.containsKey(F("em:0"))) {
+                                // Shelly pro 3EM
+                                *power = doc["em:0"]["b_act_power"];
+                            } else if (doc.containsKey(F("b_act_power"))) {
+                                // Shelly pro 3EM
+                                *power = doc["b_act_power"];
+                            }
+                            break;
+                        case PowermeterTarget::L3:
+                            if (doc.containsKey(F("emeters"))) {
+                                // Shelly 3EM
+                                *power = doc["emeters"][2]["power"];
+                            } else if (doc.containsKey(F("em:0"))) {
+                                // Shelly pro 3EM
+                                *power = doc["em:0"]["c_act_power"];
+                            } else if (doc.containsKey(F("c_act_power"))) {
+                                // Shelly pro 3EM
+                                *power = doc["c_act_power"];
+                            }
+                            break;
+                        case PowermeterTarget::Sum:
+                        default:
+                            if (doc.containsKey(F("total_power"))) {
+                                // Shelly 3EM
+                                *power = doc["total_power"];
+                            } else if (doc.containsKey(F("em:0"))) {
+                                // Shelly pro 3EM
+                                *power = doc["em:0"]["total_act_power"];
+                            } else if (doc.containsKey(F("total_act_power"))) {
+                                // Shelly pro 3EM
+                                *power = doc["total_act_power"];
+                            }
+                            break;
+                    }
+                    if (mCfg->debug) {
+                        DPRINT(DBG_INFO, "power: ");
+                        DBGPRINTLN(String(*power));
+                    }
                 }
             }
-        }
-        http.end();
-        return true;
+
+            retval = true;
+            return;
+        });
+
+        return retval;
     }
 #endif
 
@@ -785,6 +778,7 @@ class powermeterx {
         ZeroExport* zeroExport;
 
         HTTPClient http;
+        HttpClientHelper httpHelper;
 
         SettingZeroExport *mCfg;
         char mqttTopic[SettingMqtt::MqttMaxTopicLength];

@@ -31,6 +31,9 @@ void ZeroExport::setup(SettingZeroExport *cfg, const char mqttTopic[], PubMqtt *
     this->cfg = cfg;
     snprintf(this->mqttTopic, SettingMqtt::MqttMaxTopicLength, "%s", mqttTopic);
     this->mqtt = mqtt;
+
+    if(mqtt->isConnected())
+        onMqttConnect();
 }
 
 void ZeroExport::loop(std::function<float(uint8_t group)> powerMeterMin, std::function<float(uint8_t group)> powerMeterAvg) {
