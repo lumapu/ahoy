@@ -11,6 +11,8 @@
 
 #include <HTTPClient.h>
 
+//#define HTTP_CLIENT_USE_WATCHDOG
+
 class HttpClientRequest {
     public: /*types*/
         using HttpClientCallback = std::function<void(int returnCode, String payload)>;
@@ -33,8 +35,8 @@ class HttpClientRequest {
 
 class HttpClientHelper {
     public: /*types*/
-        static constexpr uint8_t TaskPriority = 1;
-        static constexpr uint8_t TaskCoreNumber = 1;
+        static constexpr uint8_t TaskPriority = 1; // 1 = low prio
+        static constexpr int TaskCoreNumber = tskNO_AFFINITY; // any core
         using HttpClientCallback = HttpClientRequest::HttpClientCallback;
 
     public:
@@ -47,9 +49,9 @@ class HttpClientHelper {
             xSemaphoreGive(mutex);
 
             xTaskCreatePinnedToCore(
-                (TaskFunction_t)loop,
+                (TaskFunction_t)loopStart,
                 "httpclient",
-                5120,
+                2048,
                 this,
                 TaskPriority,
                 &this->taskHandle,
@@ -68,11 +70,20 @@ class HttpClientHelper {
             xSemaphoreGive(mutex);
         }
 
-        static void loop(HttpClientHelper* c) {
-            c->internalLoop();
+        static void loopStart(HttpClientHelper* c) {
+            #if defined(HTTP_CLIENT_USE_WATCHDOG)
+            esp_task_wdt_add(NULL);
+            #endif
+
+            for (;;) {
+                c->loop();
+                #if defined(HTTP_CLIENT_USE_WATCHDOG)
+                esp_task_wdt_reset();
+                #endif
+            }
         }
 
-        void internalLoop() {
+        void loop() {
             std::queue<HttpClientRequest> queue;
             xSemaphoreTake(this->mutex, portMAX_DELAY);
             queue.swap(this->queue);
@@ -93,6 +104,7 @@ class HttpClientHelper {
 
                 queue.pop();
             }
+            vTaskDelay(1);
         }
 
     private:

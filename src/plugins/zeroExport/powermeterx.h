@@ -55,6 +55,8 @@ class powermeterx {
             if(mqtt->isConnected())
                 onMqttConnect();
 
+            this->httpHelper.setup(cfg->debug);
+
             return true;
         }
 
@@ -67,9 +69,8 @@ class powermeterx {
             #endif /*ZEROEXPORT_DEBUG*/
 
             bool result = false;
-            float power = 0.0;
 
-            this->zeroExport->loopThroughGroups([this, &result, &power](ZeroExportGroup* grp) {
+            this->zeroExport->loopThroughGroups([this, &result](ZeroExportGroup* grp) {
                 if ((!grp->enabled) || (grp->sleep))
                     return true; // skip group
 
@@ -82,29 +83,29 @@ class powermeterx {
                 #endif /*ZEROEXPORT_DEBUG*/
 
                 result = false;
-                power = 0.0;
+                float power = 0.0;
 
                 if (! mApp->isNetworkConnected([](String ip) {})) {
                     return true;
                 }
 
                 switch (grp->pm_type) {
-    #if defined(ZEROEXPORT_POWERMETER_SHELLY)
+                    #if defined(ZEROEXPORT_POWERMETER_SHELLY)
                     case PowermeterType::Shelly:
-                        result = getPowermeterWattsShelly(grp->id, &power);
+                        getPowermeterWattsShelly(grp);
                         break;
-    #endif
-    #if defined(ZEROEXPORT_POWERMETER_TASMOTA)
+                    #endif
+                    #if defined(ZEROEXPORT_POWERMETER_TASMOTA)
                     case PowermeterType::Tasmota:
-                        result = getPowermeterWattsTasmota(grp->id, &power);
+                        getPowermeterWattsTasmota(grp);
                         break;
-    #endif
-    #if defined(ZEROEXPORT_POWERMETER_HICHI)
+                    #endif
+                    #if defined(ZEROEXPORT_POWERMETER_HICHI)
                     case PowermeterType::Hichi:
                         result = getPowermeterWattsHichi(*mLog, group, &power);
                         break;
-    #endif
-    #if defined(ZEROEXPORT_POWERMETER_TIBBER)
+                    #endif
+                    #if defined(ZEROEXPORT_POWERMETER_TIBBER)
                     /*  Anscheinend nutzt bei mir Tibber auch diese Freq.
                         862.75 MHz - keine Verbindung
                         863.00 MHz - geht (standard) jedoch hat Tibber dann Probleme... => 4 & 5 Balken
@@ -112,24 +113,14 @@ class powermeterx {
                     */
                     case PowermeterType::Tibber:
                         if (grp->pm_refresh < 3) grp->pm_refresh = 3;
-                        result = getPowermeterWattsTibber(grp->id, &power);
+                        getPowermeterWattsTibber(grp);
                         break;
-    #endif
-    #if defined(ZEROEXPORT_POWERMETER_SHRDZM)
+                    #endif
+                    #if defined(ZEROEXPORT_POWERMETER_SHRDZM)
                     case PowermeterType::Shrdzm:
-                        result = getPowermeterWattsShrdzm(grp->id, &power);
+                        getPowermeterWattsShrdzm(grp);
                         break;
-    #endif
-                }
-
-                if (result) {
-                    bufferWrite(power, grp->id);
-                    grp->power = power;
-
-                    // MQTT - Powermeter
-                    if (mCfg->log_over_mqtt) {
-                        mMqtt->publish(String("zero/state/groups/" + String(grp->id) + "/powermeter/P").c_str(), String(ah::round1(power)).c_str(), false);
-                    }
+                    #endif
                 }
 
                 return true;
@@ -250,7 +241,7 @@ class powermeterx {
                     power = sPayload.toFloat();
                 }
 
-                bufferWrite(power, grp->id);
+                bufferWrite(grp, power);
                 grp->power = power;
 
                 // MQTT - Powermeter
@@ -285,56 +276,6 @@ class powermeterx {
         void mqttPublish(String gr, String payload, bool retain = false) {
             mMqtt->publish(gr.c_str(), payload.c_str(), retain);
         }
-
-    /** setHeader
-     *
-     */
-    void setHeader(HTTPClient *h, String auth = "", u8_t realm = 0) {
-        h->setFollowRedirects(HTTPC_STRICT_FOLLOW_REDIRECTS);
-        // TODO: Ahoy-0.8.152-2ze
-        h->setUserAgent(String("Ahoy-") + mApp->getVersion());
-//        h->setConnectTimeout(500);
-        h->setTimeout(2000);
-        h->addHeader("Content-Type", "application/json");
-        h->addHeader("Accept", "application/json");
-
-        if (auth != NULL && realm) {
-            // h->addHeader("WWW-Authenticate", "Digest qop=\"auth\", realm=\"" + "shellypro4pm-f008d1d8b8b8" + "\\", nonce=\"60dc59c6\", algorithm=SHA-256");
-        } else if (!auth.isEmpty()) {
-            h->addHeader("Authorization", "Basic " + auth);
-        }
-
-        /*
-        Shelly PM Mini Gen3
-        Shelly Plus 1PM
-        Shelly Plus 2PM
-        Shelly Pro 3EM - 120A
-        Shelly Pro 4PM
-        Shelly Pro Dual Cover / Shutter PM
-        Shelly Pro 1PM
-        Shelly Pro 2PM
-        Shelly Pro EM - 50
-        Shelly Qubino Wave 1PM Mini
-        Shelly Qubino Wave PM Mini
-        Shelly Qubino Wave Shutter
-        Shelly Qubino Wave 1PM
-        Shelly Qubino Wave 2PM
-        Shelly Qubino Wave Pro 1PM
-        Shelly Qubino Wave Pro 2PM
-        Shelly 3EM
-        Shelly EM + 120A Clamp
-
-            All Required:
-            realm: string, device_id of the Shelly device.
-            username: string, must be set to admin.
-            nonce: number, random or pseudo-random number to prevent replay attacks, taken from the error message.
-            cnonce: number, client nonce, random number generated by the client.
-            response: string, encoding of the string <ha1> + ":" + <nonce> + ":" + <nc> + ":" + <cnonce> + ":" + "auth" + ":" + <ha2> in SHA256.
-                ha1: string, <user>:<realm>:<password> encoded in SHA256
-                ha2: string, "dummy_method:dummy_uri" encoded in SHA256
-            algorithm: string, SHA-256.
-        */
-    }
 
     /** findKeyInJson
      *
@@ -426,156 +367,137 @@ class powermeterx {
     }
 
 #if defined(ZEROEXPORT_POWERMETER_SHELLY)
-    /** getPowermeterWattsShelly
-     * ...
-     * @param logObj
-     * @param group
-     * @returns true/false
-     */
-    bool getPowermeterWattsShelly(uint8_t group, float *power) {
+    void getPowermeterWattsShelly(ZeroExportGroup* grp) {
         DPRINTLN(DBG_INFO, "mod: getPowermeterWattsShelly");
 
-        bool retval = true;
-
-        httpHelper.add(String("http://") + String(zeroExport->findGroupById(group)->pm_src), "",
-            [this, group, &power, &retval](int returnCode, String payload)
+        httpHelper.add(String("http://") + String(grp->pm_src), "",
+            [this, grp](int returnCode, String payload)
         {
             if (returnCode == HTTP_CODE_OK) {
-                // Parsing
+                bool retval = true;
+                float power = 0.0;
+
                 DynamicJsonDocument doc(2048);
                 DeserializationError error = deserializeJson(doc, payload);
                 if (error) {
                     DPRINT(DBG_ERROR, "deserJson: ");
                     DBGPRINTLN(String(error.c_str()));
                     retval = false;
-                    return;
                 } else {
                     if (mCfg->debug) {
                         DPRINT(DBG_INFO, "pm_target: ");
-                        DBGPRINTLN(String((uint8_t)zeroExport->findGroupById(group)->pm_target));
+                        DBGPRINTLN(String((uint8_t)grp->pm_target));
                     }
 
-                    switch (zeroExport->findGroupById(group)->pm_target) {
+                    switch (grp->pm_target) {
                         case PowermeterTarget::L1:
                             if (doc.containsKey(F("emeters"))) {
                                 // Shelly 3EM
-                                *power = doc["emeters"][0]["power"];
+                                power = doc["emeters"][0]["power"];
                             } else if (doc.containsKey(F("em:0"))) {
                                 // Shelly pro 3EM
-                                *power = doc["em:0"]["a_act_power"];
+                                power = doc["em:0"]["a_act_power"];
                             } else if (doc.containsKey(F("a_act_power"))) {
                                 // Shelly pro 3EM
-                                *power = doc["a_act_power"];
+                                power = doc["a_act_power"];
                             }
                             break;
                         case PowermeterTarget::L2:
                             if (doc.containsKey(F("emeters"))) {
                                 // Shelly 3EM
-                                *power = doc["emeters"][1]["power"];
+                                power = doc["emeters"][1]["power"];
                             } else if (doc.containsKey(F("em:0"))) {
                                 // Shelly pro 3EM
-                                *power = doc["em:0"]["b_act_power"];
+                                power = doc["em:0"]["b_act_power"];
                             } else if (doc.containsKey(F("b_act_power"))) {
                                 // Shelly pro 3EM
-                                *power = doc["b_act_power"];
+                                power = doc["b_act_power"];
                             }
                             break;
                         case PowermeterTarget::L3:
                             if (doc.containsKey(F("emeters"))) {
                                 // Shelly 3EM
-                                *power = doc["emeters"][2]["power"];
+                                power = doc["emeters"][2]["power"];
                             } else if (doc.containsKey(F("em:0"))) {
                                 // Shelly pro 3EM
-                                *power = doc["em:0"]["c_act_power"];
+                                power = doc["em:0"]["c_act_power"];
                             } else if (doc.containsKey(F("c_act_power"))) {
                                 // Shelly pro 3EM
-                                *power = doc["c_act_power"];
+                                power = doc["c_act_power"];
                             }
                             break;
                         case PowermeterTarget::Sum:
                         default:
                             if (doc.containsKey(F("total_power"))) {
                                 // Shelly 3EM
-                                *power = doc["total_power"];
+                                power = doc["total_power"];
                             } else if (doc.containsKey(F("em:0"))) {
                                 // Shelly pro 3EM
-                                *power = doc["em:0"]["total_act_power"];
+                                power = doc["em:0"]["total_act_power"];
                             } else if (doc.containsKey(F("total_act_power"))) {
                                 // Shelly pro 3EM
-                                *power = doc["total_act_power"];
+                                power = doc["total_act_power"];
                             }
                             break;
                     }
+                }
+
+                if(retval) {
+                    bufferWrite(grp, power);
+                    grp->power = power;
+
                     if (mCfg->debug) {
                         DPRINT(DBG_INFO, "power: ");
-                        DBGPRINTLN(String(*power));
+                        DBGPRINTLN(String(power));
+                    }
+
+                    if (mCfg->log_over_mqtt) {
+                        mMqtt->publish(String("zero/state/groups/" + String(grp->id) + "/powermeter/P").c_str(), String(ah::round1(power)).c_str(), false);
                     }
                 }
             }
-
-            retval = true;
-            return;
         });
-
-        return retval;
     }
 #endif
 
 #if defined(ZEROEXPORT_POWERMETER_TASMOTA)
-    /** getPowermeterWattsTasmota
-     * ...
-     * @param group
-     * @param *power
-     * @returns true/false
-     */
-    bool getPowermeterWattsTasmota(uint8_t group, float *power) {
+    void getPowermeterWattsTasmota(ZeroExportGroup* grp) {
         DPRINTLN(DBG_INFO, "mod: getPowermeterWattsTasmota");
 
-        String url = String("http://") + String(zeroExport->findGroupById(group)->pm_src);
+        httpHelper.add(String("http://") + String(grp->pm_src), String(grp->pm_cred),
+            [this, grp](int returnCode, String payload)
+        {
+            if (returnCode == HTTP_CODE_OK && payload.length() > 0) {
+                bool result = true;
+                float power = 0.0;
 
-        http.begin(url);
-        setHeader(&http, String(zeroExport->findGroupById(group)->pm_cred));
+                DynamicJsonDocument doc(payload.length() + 256);
+                DeserializationError error = deserializeJson(doc, payload);
 
-        if (mCfg->debug) {
-            DPRINT(DBG_INFO, "url: ");
-            DBGPRINT(url);
-            DBGPRINT(", cred: ");
-            DBGPRINTLN(String(zeroExport->findGroupById(group)->pm_cred));
-        }
+                if (error) {
+                    DPRINT(DBG_ERROR, "deserJSON: ");
+                    DBGPRINTLN(String(error.c_str()));
+                    result = false;
+                } else
+                    power = parseJson(doc, grp->pm_jsonPath);
 
-        int get = http.GET();
-        int size = http.getString().length();
+                if(result) {
+                    bufferWrite(grp, power);
+                    grp->power = power;
 
-        if (mCfg->debug) {
-            DPRINT(DBG_INFO, "http.Get: ");
-            DBGPRINT(String(get));
-            DBGPRINT(String(", http.getSize: "));
-            DBGPRINT(String(size));
-            DBGPRINT(String(", http.getString: "));
-            DBGPRINTLN(http.getString());
-        }
+                    if (mCfg->debug) {
+                        DPRINT(DBG_INFO, "power: ");
+                        DBGPRINTLN(String(power));
+                    }
 
-        if (get == HTTP_CODE_OK && size > 0) {
-            // Parsing
-            DynamicJsonDocument doc(size + 256);
-            DeserializationError error = deserializeJson(doc, http.getString());
-
-            if (error) {
-                DPRINT(DBG_ERROR, "deserJSON: ");
-                DBGPRINTLN(String(error.c_str()));
-                return false;
-            } else {
-//                *power = extractJsonKey(doc, zeroExport->findGroupById(group)->pm_jsonPath);
-                *power = parseJson(doc, zeroExport->findGroupById(group)->pm_jsonPath);
-                if (mCfg->debug) {
-                    DPRINT(DBG_INFO, "power: ");
-                    DBGPRINTLN(String(*power));
+                    if (mCfg->log_over_mqtt) {
+                        mMqtt->publish(String("zero/state/groups/" + String(grp->id) + "/powermeter/P").c_str(), String(ah::round1(power)).c_str(), false);
+                    }
                 }
             }
-        }
-        http.end();
+        });
 
-        return true;
+
     }
 #endif
 
@@ -642,142 +564,121 @@ class powermeterx {
     Hab ich mal ausgelesen... hintendran die PLZ eingeben
     energy/todayHours/<aktuelleStunde>/priceIncludingVat
     */
-    bool getPowermeterWattsTibber(uint8_t group, float *power) {
-        bool result = false;
+    void getPowermeterWattsTibber(ZeroExportGroup* grp) {
         DPRINTLN(DBG_INFO, "mod: getPowermeterWattsTibber");
 
-        String url = String("http://");
-//        url +=  String(zeroExport->findGroupById(group)->pm_user) + ":" + String(zeroExport->findGroupById(group)->pm_pass) + "@";
-        url +=  String(zeroExport->findGroupById(group)->pm_src) +  "/" + String(zeroExport->findGroupById(group)->pm_jsonPath);
+        httpHelper.add(String("http://") + String(grp->pm_src) + "/" + String(grp->pm_jsonPath), String(grp->pm_cred),
+            [this, grp](int returnCode, String payload)
+        {
+            if (returnCode == HTTP_CODE_OK && payload.length() > 0) {
+                bool result = false;
+                float power = 0.0;
+                double readVal = 0;
+                unsigned char c;
 
-        http.begin(url);
-        setHeader(&http, String(zeroExport->findGroupById(group)->pm_cred));
+                for (int i = 0; i < payload.length(); ++i) {
+                    c = payload[i];
+                    sml_states_t smlCurrentState = smlState(c);
 
-        if (mCfg->debug) {
-            DPRINT(DBG_INFO, "url: ");
-            DBGPRINT(url);
-            DBGPRINT(", cred: ");
-            DBGPRINTLN(String(zeroExport->findGroupById(group)->pm_cred));
-        }
-
-        int get = http.GET();
-        int size = http.getSize();
-
-        if (mCfg->debug) {
-            DPRINT(DBG_INFO, "http.Get: ");
-            DBGPRINT(String(get));
-            DBGPRINT(", http.getSize: ");
-            DBGPRINT(String(size));
-            DBGPRINT(", http.getString: ");
-            DBGPRINTLN(http.getString());
-        }
-
-        if (get == HTTP_CODE_OK && size > 0) {
-            double readVal = 0;
-            unsigned char c;
-
-            for (int i = 0; i < size; ++i) {
-                c = http.getString()[i];
-                sml_states_t smlCurrentState = smlState(c);
-
-                switch (smlCurrentState) {
-                    case SML_FINAL:
-                        *power = _powerMeterTotal;
-// TODO: pm_taget auswerten und damit eine Regelung auf Sum, L1, L2, L3 ermöglichen (setup.html nicht vergessen)
-                        if (mCfg->debug) {
-                            DPRINT(DBG_INFO, "power: ");
-                            DBGPRINTLN(String(*power));
-                        }
-                        result = true;
-                        break;
-                    case SML_LISTEND:
-                        // check handlers on last received list
-                        for (auto &handler : smlHandlerList) {
-                            if (smlOBISCheck(handler.OBIS)) {
-                                handler.Fn(readVal);
-                                *handler.Arg = readVal;
+                    switch (smlCurrentState) {
+                        case SML_FINAL:
+                            power = _powerMeterTotal;
+                            // TODO: pm_taget auswerten und damit eine Regelung auf Sum, L1, L2, L3
+                            // ermöglichen (setup.html nicht vergessen)
+                            result = true;
+                            break;
+                        case SML_LISTEND:
+                            // check handlers on last received list
+                            for (auto &handler : smlHandlerList) {
+                                if (smlOBISCheck(handler.OBIS)) {
+                                    handler.Fn(readVal);
+                                    *handler.Arg = readVal;
+                                }
                             }
-                        }
-                        break;
+                            break;
+                    }
+                }
+
+                if(result) {
+                    bufferWrite(grp, power);
+                    grp->power = power;
+
+                    if (mCfg->debug) {
+                        DPRINT(DBG_INFO, "power: ");
+                        DBGPRINTLN(String(power));
+                    }
+
+                    if (mCfg->log_over_mqtt) {
+                        mMqtt->publish(String("zero/state/groups/" + String(grp->id) + "/powermeter/P").c_str(), String(ah::round1(power)).c_str(), false);
+                    }
                 }
             }
-        }
-
-        http.end();
-        return result;
+        });
     }
 #endif
 
 #if defined(ZEROEXPORT_POWERMETER_SHRDZM)
-    /** getPowermeterWattsShrdzm
-     * Danke an Obmar für die Bereitstellung eines SHRDZM über Internet.
-     * @param logObj
-     * @param group
-     * @returns true/false
+    /**
      * @TODO: Username & Passwort wird mittels base64 verschlüsselt. Dies wird für die Authentizierung benötigt. Wichtig diese im WebUI unkenntlich zu machen und base64 im eeprom zu speichern, statt klartext.
      * @TODO: Abfrage Interval einbauen. Info: Datei-Size kann auch mal 0-bytes sein?
      */
-    bool getPowermeterWattsShrdzm(uint8_t group, float *power) {
+    void getPowermeterWattsShrdzm(ZeroExportGroup* grp) {
         DPRINTLN(DBG_INFO, "mod: getPowermeterWattsShrdzm");
 
-        String url = String("http://") + String(zeroExport->findGroupById(group)->pm_src);
+        httpHelper.add(String("http://") + String(grp->pm_src), String(grp->pm_cred),
+            [this, grp](int returnCode, String payload)
+        {
+            if (returnCode == HTTP_CODE_OK && payload.length() > 0) {
+                bool result = false;
+                float power = 0.0;
 
-        http.begin(url);
-        setHeader(&http, String(zeroExport->findGroupById(group)->pm_cred));
+                DynamicJsonDocument doc(payload.length() + 256);
+                DeserializationError error = deserializeJson(doc, payload);
 
-        if (mCfg->debug) {
-            DPRINT(DBG_INFO, "url: ");
-            DBGPRINT(url);
-            DBGPRINT(", cred: ");
-            DBGPRINTLN(String(zeroExport->findGroupById(group)->pm_cred));
-        }
+                if (error) {
+                    DPRINT(DBG_ERROR, "deserJSON: ");
+                    DBGPRINT(String(error.c_str()));
+                    return;
+                } else {
+                    power = extractJsonKey(doc, grp->pm_jsonPath);
+                    result = true;
+                }
 
-        int get = http.GET();
-        int size = http.getSize();
+                if(result) {
+                    bufferWrite(grp, power);
+                    grp->power = power;
 
-        if (mCfg->debug) {
-            DPRINT(DBG_INFO, "http.Get: ");
-            DBGPRINT(String(get));
-            DBGPRINT(", http.getSize: ");
-            DBGPRINTLN(String(size));
-        }
+                    if (mCfg->debug) {
+                        DPRINT(DBG_INFO, "power: ");
+                        DBGPRINTLN(String(power));
+                    }
 
-        if (get == HTTP_CODE_OK && size > 0) {
-            // Parsing
-            DynamicJsonDocument doc(size + 256);
-            DeserializationError error = deserializeJson(doc, http.getString());
-
-            if (error) {
-                DPRINT(DBG_ERROR, "deserJSON: ");
-                DBGPRINT(String(error.c_str()));
-                return false;
-            } else {
-                *power = extractJsonKey(doc, zeroExport->findGroupById(group)->pm_jsonPath);
-                if (mCfg->debug) {
-                    DPRINT(DBG_INFO, "power: ");
-                    DBGPRINT(String(*power));
+                    if (mCfg->log_over_mqtt) {
+                        mMqtt->publish(String("zero/state/groups/" + String(grp->id) + "/powermeter/P").c_str(), String(ah::round1(power)).c_str(), false);
+                    }
                 }
             }
-        }
-        http.end();
-
-        return true;
+        });
     }
 #endif
 
     /** bufferWrite
      *
      */
-    void bufferWrite(float raw, uint8_t group) {
-        ZeroExportGroup* grp = zeroExport->findGroupById(group);
+    void bufferWrite(ZeroExportGroup* grp, float raw) {
         grp->powerMeterBuffer[grp->powerMeterBufferPos] = raw;
-        (++grp->powerMeterBufferPos) % ZeroExportGroup::PowerMeterBufferLength;
+        grp->powerMeterBufferPos = (grp->powerMeterBufferPos + 1) % ZeroExportGroup::PowerMeterBufferLength;
+    }
+
+    template<typename T=uint8_t>
+    void getVal(JsonObject obj, const char *key, T *dst) {
+        if(obj.containsKey(key))
+            *dst = obj[key];
     }
 
     private:
         ZeroExport* zeroExport;
 
-        HTTPClient http;
         HttpClientHelper httpHelper;
 
         SettingZeroExport *mCfg;

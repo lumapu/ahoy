@@ -24,6 +24,8 @@
 #define F(sl) (sl)
 #endif
 
+//#define ENABLE_OTA_READBACK
+
 class RestApi {
     public:
         RestApi(IApp *app, HmSystem *sys, AsyncWebServer *srv)
@@ -56,7 +58,11 @@ class RestApi {
 
             mSrv->on("/get_setup", HTTP_GET,  std::bind(&RestApi::onDwnldSetup, this, std::placeholders::_1));
             #if defined(ESP32)
-            mSrv->on("/coredump", HTTP_GET,  std::bind(&RestApi::getCoreDump, this, std::placeholders::_1));
+            mSrv->on("/coredump", HTTP_GET, [this](AsyncWebServerRequest *request) { getCoreDump(request); });
+            #endif
+            #if defined(ENABLE_OTA_READBACK)
+            mSrv->on("/app0", HTTP_GET, [this](AsyncWebServerRequest *request) { getOtaPartion(request, 0); });
+            mSrv->on("/app1", HTTP_GET, [this](AsyncWebServerRequest *request) { getOtaPartion(request, 1); });
             #endif
         }
 
@@ -292,6 +298,34 @@ class RestApi {
 
                 response->addHeader("Content-Description", "File Transfer");
                 response->addHeader("Content-Disposition", "attachment; filename=" + filename + "_coredump.bin");
+                request->send(response);
+            } else {
+                AsyncWebServerResponse *response = request->beginResponse(200, F("application/json; charset=utf-8"), "{}");
+                request->send(response);
+            }
+        }
+        #endif
+
+        #if defined(ENABLE_OTA_READBACK)
+        void getOtaPartion(AsyncWebServerRequest *request, uint8_t parNum) {
+            esp_partition_subtype_t type = (parNum == 0) ? ESP_PARTITION_SUBTYPE_APP_OTA_0 : ESP_PARTITION_SUBTYPE_APP_OTA_1;
+            String label = (parNum == 0) ? "app0" : "app1";
+            const esp_partition_t *partition = esp_partition_find_first(ESP_PARTITION_TYPE_APP, type, label.c_str());
+            if (partition != NULL) {
+                size_t size = partition->size;
+
+                AsyncWebServerResponse *response = request->beginResponse("application/octet-stream", size, [size, partition](uint8_t *buffer, size_t maxLen, size_t index) -> size_t {
+                    if((index + maxLen) > size)
+                        maxLen = size - index;
+
+                    if (ESP_OK != esp_partition_read(partition, index, buffer, maxLen))
+                        DPRINTLN(DBG_ERROR, F("can't read partition"));
+
+                    return maxLen;
+                });
+
+                response->addHeader("Content-Description", "File Transfer");
+                response->addHeader("Content-Disposition", "attachment; filename=" + label + ".bin");
                 request->send(response);
             } else {
                 AsyncWebServerResponse *response = request->beginResponse(200, F("application/json; charset=utf-8"), "{}");
