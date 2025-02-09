@@ -8,7 +8,8 @@
 
 #include <functional>
 #include <array>
-#include "dbg.h"
+
+#include "DebugPrint.hpp"
 
 namespace ah {
     typedef std::function<void()> scdCb;
@@ -115,13 +116,8 @@ namespace ah {
 
             void printSchedulers() {
                 for (uint8_t i = 0; i < MAX_NUM_TICKER; i++) {
-                    if (mTickerInUse[i]) {
-                        DPRINT(DBG_INFO, String(mTicker[i].name));
-                        DBGPRINT(", tmt: ");
-                        DBGPRINT(String(mTicker[i].timeout));
-                        DBGPRINT(", rel: ");
-                        DBGPRINTLN(String(mTicker[i].reload));
-                    }
+                    if (mTickerInUse[i])
+                        Log.info("%s, tmt: %d, rel: %d", mTicker[i].name, mTicker[i].timeout, mTicker[i].reload);
                 }
             }
 

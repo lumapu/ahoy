@@ -205,12 +205,12 @@ class Inverter {
     public:
         void tickSend(std::function<void(uint8_t cmd, bool isDevControl)> cb) {
             if(mDevControlRequest) {
+                mDevControlRequest = false;
                 if(InverterStatus::OFF != status) {
                     cb(devControlCmd, true);
                     devControlCmd = InitDataState;
                 } else
-                    DPRINTLN(DBG_WARN, F("Inverter is not avail"));
-                mDevControlRequest = false;
+                    Log.warn("Inverter is not avail");
             } else if (AhoyLib::Generation::MI != info.generation) { // HM / HMS / HMT
                 mGetLossInterval++;
                 if(this->radio->isSupported(this->info.generation)) {
@@ -331,7 +331,7 @@ class Inverter {
         }
 
         uint8_t getPosByChFld(uint8_t channel, uint8_t fieldId, record_t *rec) {
-            DPRINTLN(DBG_VERBOSE, F("hmInverter.h:getPosByChFld"));
+            Log.verbose("hmInverter.h:getPosByChFld");
             if(nullptr == rec)
                 return 0xff;
 
@@ -384,7 +384,8 @@ class Inverter {
         }
 
         void addValue(uint8_t pos, const uint8_t buf[], record_t *rec) {
-            DPRINTLN(DBG_VERBOSE, F("hmInverter.h:addValue"));
+            Log.verbose("hmInverter.h:addValue");
+
             if(NULL != rec) {
                 uint8_t  ptr = rec->assign[pos].start;
                 uint8_t  end = ptr + rec->assign[pos].num;
@@ -418,7 +419,7 @@ class Inverter {
                 }
 
                 if(rec == &recordMeas) {
-                    DPRINTLN(DBG_VERBOSE, "add real time");
+                    Log.verbose("add real time");
                     // get last alarm message index and save it in the inverter object
                     if (getPosByChFld(0, FLD_EVT, rec) == pos) {
                         if (alarmMesIndex < rec->record[pos]) {

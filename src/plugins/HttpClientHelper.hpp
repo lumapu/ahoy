@@ -66,7 +66,7 @@ class HttpClientHelper {
 
         void add(String url, String auth, HttpClientCallback callback) {
             xSemaphoreTake(mutex, portMAX_DELAY);
-            this->queue.push(HttpClientRequest(url, auth, callback));
+            this->queue.push(HttpClientRequest(String("http://") + url, auth, callback));
             xSemaphoreGive(mutex);
         }
 

@@ -370,7 +370,7 @@ class powermeterx {
     void getPowermeterWattsShelly(ZeroExportGroup* grp) {
         DPRINTLN(DBG_INFO, "mod: getPowermeterWattsShelly");
 
-        httpHelper.add(String("http://") + String(grp->pm_src), "",
+        httpHelper.add(String(grp->pm_src), "",
             [this, grp](int returnCode, String payload)
         {
             if (returnCode == HTTP_CODE_OK) {
@@ -464,7 +464,7 @@ class powermeterx {
     void getPowermeterWattsTasmota(ZeroExportGroup* grp) {
         DPRINTLN(DBG_INFO, "mod: getPowermeterWattsTasmota");
 
-        httpHelper.add(String("http://") + String(grp->pm_src), String(grp->pm_cred),
+        httpHelper.add(String(grp->pm_src), String(grp->pm_cred),
             [this, grp](int returnCode, String payload)
         {
             if (returnCode == HTTP_CODE_OK && payload.length() > 0) {
@@ -567,7 +567,7 @@ class powermeterx {
     void getPowermeterWattsTibber(ZeroExportGroup* grp) {
         DPRINTLN(DBG_INFO, "mod: getPowermeterWattsTibber");
 
-        httpHelper.add(String("http://") + String(grp->pm_src) + "/" + String(grp->pm_jsonPath), String(grp->pm_cred),
+        httpHelper.add(String(grp->pm_src) + "/" + String(grp->pm_jsonPath), String(grp->pm_cred),
             [this, grp](int returnCode, String payload)
         {
             if (returnCode == HTTP_CODE_OK && payload.length() > 0) {
@@ -625,7 +625,7 @@ class powermeterx {
     void getPowermeterWattsShrdzm(ZeroExportGroup* grp) {
         DPRINTLN(DBG_INFO, "mod: getPowermeterWattsShrdzm");
 
-        httpHelper.add(String("http://") + String(grp->pm_src), String(grp->pm_cred),
+        httpHelper.add(String(grp->pm_src), String(grp->pm_cred),
             [this, grp](int returnCode, String payload)
         {
             if (returnCode == HTTP_CODE_OK && payload.length() > 0) {

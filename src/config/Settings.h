@@ -16,7 +16,6 @@
 #include <LittleFS.h>
 
 #include "../defines.h"
-#include "../utils/dbg.h"
 #include "../utils/helper.h"
 
 #include "SettingNtp.h"

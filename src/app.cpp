@@ -37,6 +37,8 @@ app::app()
     , powerMeter {this, &zeroExport}
     #endif
 {
+    Log.setup(&this->mTimestamp, [](Log::Level level, uint32_t timestamp, const char* msg) {});
+
     memset(mVersion, 0, sizeof(char) * 20);
     memset(mVersionModules, 0, sizeof(char) * 12);
 
@@ -52,10 +54,6 @@ app::app()
 
 //-----------------------------------------------------------------------------
 void app::setup() {
-    Serial.begin(115200);
-    while (!Serial)
-        yield();
-
     #if defined(ESP32)
         esp_task_wdt_init(WDT_TIMEOUT_SECONDS, true);
         esp_task_wdt_add(NULL);

@@ -14,7 +14,7 @@
 #include <array>
 #include <atomic>
 #include <queue>
-#include "../utils/dbg.h"
+#include "../utils/DebugPrint.hpp"
 #include "../defines.h"
 #include "../config/config.h"
 #include "../utils/crc.h"
@@ -78,18 +78,16 @@ class Radio {
 
         void prepareDevInformCmd(Inverter *iv, uint8_t cmd, uint32_t ts, uint16_t alarmMesId, bool isRetransmit, uint8_t reqfld=TX_REQ_INFO) { // might not be necessary to add additional arg.
             if(AhoyLib::Generation::MI == getIvGen(iv)) {
-                if(this->serialDebug) {
-                    DPRINT(DBG_DEBUG, F("legacy cmd 0x"));
-                    DPRINTLN(DBG_DEBUG,String(cmd, HEX));
-                }
+                if(this->serialDebug)
+                    Log.debug("legacy cmd 0x%02X", cmd);
+
                 sendCmdPacket(iv, cmd, cmd, false, false);
                 return;
             }
 
-            if(this->serialDebug) {
-                DPRINT(DBG_DEBUG, F("prepareDevInformCmd 0x"));
-                DPRINTLN(DBG_DEBUG,String(cmd, HEX));
-            }
+            if(this->serialDebug)
+                Log.debug("prepareDevInformCmd 0x%02X", cmd);
+
             initPacket(getIvId(iv), reqfld, ALL_FRAMES);
             mTxBuf[10] = cmd;
             CP_U32_LittleEndian(&mTxBuf[12], ts);
