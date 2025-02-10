@@ -22,7 +22,7 @@
 #endif /*ENABLE_MQTT*/
 #include "publisher/pubSerial.h"
 #include "utils/crc.h"
-#include "utils/dbg.h"
+#include "utils/DebugPrint.hpp"
 #include "utils/scheduler.h"
 #include "utils/syslog.h"
 #include "web/RestApi.h"
@@ -357,8 +357,7 @@ class app : public IApp, public ah::Scheduler {
         }
 
         void setTimestamp(uint32_t newTime) override {
-            DPRINT(DBG_DEBUG, F("setTimestamp: "));
-            DBGPRINTLN(String(newTime));
+            Log.debug("setTimestamp: %s", newTime);
             if(0 == newTime)
                 this->ntp->updateTime(this->mNetwork->isWiredConnection());
             else {
@@ -450,7 +449,7 @@ class app : public IApp, public ah::Scheduler {
         void updateLed();
 
         void tickReboot(void) {
-            DPRINTLN(DBG_INFO, F("Rebooting..."));
+            Log.info("Rebooting...");
             ah::Scheduler::resetTicker();
             WiFi.disconnect();
             delay(200);

@@ -6,7 +6,7 @@
 #ifndef __HEURISTIC_H__
 #define __HEURISTIC_H__
 
-#include "../utils/dbg.h"
+#include "../utils/DebugPrint.hpp"
 #include "common/AhoyTypes.hpp" // e.g. AhoyLib::Serial
 #include "hmInverter.h"
 #include "HeuristicInv.h"
@@ -57,7 +57,7 @@ class Heuristic {
                     ih->txRfQuality[ih->testChId] = ih->txRfQuality[ih->txRfChId];
                     ih->txRfChId = ih->testChId;
                     ih->testChId = RF_TX_TEST_CHAN_1ST_USE; // mark the chan as a test and as 1st use during new test period
-                    DPRINTLN(DBG_INFO, F("Test CH ") + String(id2Ch(ih->txRfChId)));
+                    Log.info("Test CH %d"), id2Ch(ih->txRfChId);
                 }
 
                 // start new test period
@@ -77,16 +77,7 @@ class Heuristic {
         void evalTxChQuality(Inverter *iv, bool crcPass, uint8_t retransmits, uint8_t rxFragments, bool quotaMissed = false) {
             HeuristicInv *ih = &iv->heuristics;
 
-            #if (DBG_DEBUG == DEBUG_LEVEL)
-            DPRINT(DBG_DEBUG, "eval ");
-            DBGPRINT(String(crcPass));
-            DBGPRINT(", ");
-            DBGPRINT(String(retransmits));
-            DBGPRINT(", ");
-            DBGPRINT(String(rxFragments));
-            DBGPRINT(", ");
-            DBGPRINTLN(String(ih->lastRxFragments));
-            #endif
+            Log.debug("eval %d, %d, %d, %d", crcPass, retransmits, rxFragments, ih->lastRxFragments);
             if(quotaMissed)                             // we got not enough frames on this attempt, but iv was answering
                 updateQuality(ih, (rxFragments > 3 ? RF_TX_CHAN_QUALITY_GOOD : (rxFragments > 1 ?  RF_TX_CHAN_QUALITY_OK : RF_TX_CHAN_QUALITY_LOW)));
 
@@ -96,7 +87,7 @@ class Heuristic {
                 else if(!retransmits || isNewTxCh(ih)) { // nothing received: send probably lost
                     if(RF_TX_TEST_CHAN_1ST_USE == ih->testChId) {
                         // switch back to original quality
-                        DPRINTLN(DBG_INFO, F("Test failed (-2)"));
+                        Log.info("Test failed (-2)");
                         ih->txRfQuality[ih->txRfChId] = ih->saveOldTestQuality;
                     }
                     updateQuality(ih, RF_TX_CHAN_QUALITY_BAD);
@@ -124,7 +115,7 @@ class Heuristic {
                 } else if((rxFragments - ih->lastRxFragments) < 2) {
                     if(RF_TX_TEST_CHAN_1ST_USE == ih->testChId) {
                         // switch back to original quality
-                        DPRINTLN(DBG_INFO, F("Test failed (-1)"));
+                        Log.info("Test failed (-1)");
                         ih->txRfQuality[ih->txRfChId] = ih->saveOldTestQuality;
                     }
                     updateQuality(ih, RF_TX_CHAN_QUALITY_LOW);
@@ -138,28 +129,15 @@ class Heuristic {
         }
 
         void printStatus(Inverter *iv) {
-            DPRINT_IVID(DBG_INFO, iv->getIndex());
-            DBGPRINT(F("Radio infos:"));
             if((AhoyLib::Generation::HMS != iv->info.generation) && (AhoyLib::Generation::HMT != iv->info.generation)) {
-                for(uint8_t i = 0; i < RF_MAX_CHANNEL_ID; i++) {
-                    DBGPRINT(F(" "));
-                    DBGPRINT(String(iv->heuristics.txRfQuality[i]));
-                }
-                DBGPRINT(F(" |"));
+                Log.info("(#%d) Radio infos: %d %d %d %d %d", iv->getIndex(), iv->heuristics.txRfQuality[0], iv->heuristics.txRfQuality[1], iv->heuristics.txRfQuality[2], iv->heuristics.txRfQuality[3], iv->heuristics.txRfQuality[4]);
             }
-            DBGPRINT(F(" t: "));
-            DBGPRINT(String(iv->radioStatistics.txCnt));
-            DBGPRINT(F(", s: "));
-            DBGPRINT(String(iv->radioStatistics.rxSuccess));
-            DBGPRINT(F(", f: "));
-            DBGPRINT(String(iv->radioStatistics.rxFail));
-            DBGPRINT(F(", n: "));
-            DBGPRINT(String(iv->radioStatistics.rxFailNoAnswer));
-            DBGPRINT(F(" | p: "));                                  // better debugging for helpers...
+
+            uint8_t powerLevel = iv->getPowerLevel();
             if((AhoyLib::Generation::HMS == iv->info.generation) || (AhoyLib::Generation::HMT == iv->info.generation))
-                DBGPRINTLN(String(iv->getPowerLevel()-10));
-            else
-                DBGPRINTLN(String(iv->getPowerLevel()));
+                powerLevel -= 10;
+
+            Log.info("(#%d) Radio infos: t: %d, s: %d, f: %d, n: %d | p: %d", iv->getIndex(), iv->radioStatistics.txCnt, iv->radioStatistics.rxSuccess, iv->radioStatistics.rxFail, iv->radioStatistics.rxFailNoAnswer, powerLevel);
         }
 
         uint8_t getIvRetries(const Inverter *iv) const {

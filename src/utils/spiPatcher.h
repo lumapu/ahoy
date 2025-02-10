@@ -9,7 +9,7 @@
 
 #if defined(ESP32)
 
-#include "dbg.h"
+#include "DebugPrint.hpp"
 #include "spiPatcherHandle.h"
 
 #include <driver/spi_master.h>
@@ -86,7 +86,7 @@ class SpiPatcher {
             #endif
 
             if((mHost2Cnt > 3) || (mHost3Cnt > 3))
-                DPRINTLN(DBG_ERROR, F("maximum number of SPI devices reached (3)"));
+                Log.error("maximum number of SPI devices reached (3)");
 
             ESP_ERROR_CHECK(spi_bus_add_device(host_id, dev_config, handle));
         }

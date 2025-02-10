@@ -424,39 +424,36 @@ class Inverter {
                     if (getPosByChFld(0, FLD_EVT, rec) == pos) {
                         if (alarmMesIndex < rec->record[pos]) {
                             alarmMesIndex = rec->record[pos];
-
-                            DPRINT(DBG_INFO, "alarm ID incremented to ");
-                            DBGPRINTLN(String(alarmMesIndex));
+                            Log.info("alarm ID incremented to %d", alarmMesIndex);
                         }
                     }
                 } else {
                     if (rec->assign == InfoAssignment) {
-                        DPRINTLN(DBG_DEBUG, "add info");
+                        Log.debug("add info");
                         // eg. fw version ...
                     } else if (rec->assign == SimpleInfoAssignment) {
-                        DPRINTLN(DBG_DEBUG, "add simple info");
+                        Log.debug("add simple info");
                         // eg. hw version ...
                     } else if (rec->assign == SystemConfigParaAssignment) {
-                        DPRINTLN(DBG_DEBUG, "add config");
+                        Log.debug("add config");
                         if (getPosByChFld(0, FLD_ACT_ACTIVE_PWR_LIMIT, rec) == pos) {
                             actPowerLimit = rec->record[pos];
-                            DPRINT(DBG_DEBUG, F("Inverter actual power limit: "));
-                            DPRINTLN(DBG_DEBUG, String(actPowerLimit, 1));
+                            Log.info("Inverter actual power limit: %d", actPowerLimit);
                         }
                     } else if (rec->assign == AlarmDataAssignment) {
-                        DPRINTLN(DBG_DEBUG, "add alarm");
+                        Log.debug("add alarm");
                     } else
-                        DPRINTLN(DBG_WARN, F("add with unknown assignment"));
+                        Log.warn("add with unknown assignment");
                 }
             } else
-                DPRINTLN(DBG_ERROR, F("addValue: assignment not found with cmd 0x"));
+                Log.error("addValue: assignment not found with cmd 0x");
 
             // update status state-machine
             isProducing();
         }
 
         bool setValue(uint8_t pos, record_t *rec, float val) {
-            DPRINTLN(DBG_VERBOSE, F("hmInverter.h:setValue"));
+            Log.verbose("hmInverter.h:setValue");
             if(nullptr == rec)
                 return false;
             if(pos > rec->length)
@@ -486,7 +483,7 @@ class Inverter {
         }
 
         float getValue(uint8_t pos, record_t *rec) {
-            DPRINTLN(DBG_VERBOSE, F("hmInverter.h:getValue"));
+            Log.verbose("hmInverter.h:getValue");
             if(NULL == rec)
                 return 0;
             if(pos > rec->length)
@@ -495,7 +492,7 @@ class Inverter {
         }
 
         void doCalculations() {
-            DPRINTLN(DBG_VERBOSE, F("hmInverter.h:doCalculations"));
+            Log.verbose("hmInverter.h:doCalculations");
             record_t *rec = getRecordStruct(RealTimeRunData_Debug);
             for(uint8_t i = 0; i < rec->length; i++) {
                 if(CMD_CALC == rec->assign[i].div) {
@@ -542,7 +539,7 @@ class Inverter {
 
         bool isProducing() {
             bool producing = false;
-            DPRINTLN(DBG_VERBOSE, F("hmInverter.h:isProducing"));
+            Log.verbose("hmInverter.h:isProducing");
             if(isAvailable()) {
                 producing = (getChannelFieldValue(CH0, FLD_PAC, &recordMeas) > INACT_PWR_THRESH);
 
@@ -583,7 +580,7 @@ class Inverter {
         }
 
         uint32_t getLastTs(record_t *rec) {
-            DPRINTLN(DBG_VERBOSE, F("hmInverter.h:getLastTs"));
+            Log.verbose("hmInverter.h:getLastTs");
             return rec->ts;
         }
 
@@ -600,7 +597,7 @@ class Inverter {
         }
 
         void initAssignment(record_t *rec, uint8_t cmd) {
-            DPRINTLN(DBG_VERBOSE, F("hmInverter.h:initAssignment"));
+            Log.verbose("hmInverter.h:initAssignment");
             rec->ts     = 0;
             rec->length = 0;
             rec->mqttSentStatus = MqttSentStatus::DATA_SENT; // nothing new to transmit
@@ -675,7 +672,7 @@ class Inverter {
                     rec->pyldLen = HMALARMDATA_PAYLOAD_LEN;
                     break;
                 default:
-                    DPRINTLN(DBG_INFO, F("initAssignment: Parser not implemented"));
+                    Log.info("initAssignment: Parser not implemented");
                     break;
             }
 
@@ -723,21 +720,11 @@ class Inverter {
 
                     radioStatistics.dtuLoss = radioStatistics.dtuSent - mDtuRxCnt;
 
-                    DPRINT_IVID(DBG_INFO, index);
-                    DBGPRINT(F("Inv loss: "));
-                    DBGPRINT(String(radioStatistics.ivLoss));
-                    DBGPRINT(F(" of "));
-                    DBGPRINT(String(radioStatistics.ivSent));
-                    DBGPRINT(F(", DTU loss: "));
-                    DBGPRINT(String(radioStatistics.dtuLoss));
-                    DBGPRINT(F(" of "));
+                    Log.info("(#%d) Inv loss: %d of %d, DTU loss: %d", radioStatistics.ivLoss, radioStatistics.ivSent, radioStatistics.dtuLoss, radioStatistics.dtuSent);
                     if(mAckCount) {
-                        DBGPRINT(String(radioStatistics.dtuSent));
-                        DBGPRINT(F(". ACKs: "));
-                        DBGPRINTLN(String(mAckCount));
+                        Log.info("Acks: %d", mAckCount);
                         mAckCount = 0;
-                    } else
-                        DBGPRINTLN(String(radioStatistics.dtuSent));
+                    }
                 }
 
                 mIvRxCnt  = rxCnt;
@@ -767,7 +754,7 @@ class Inverter {
             start     = (((uint16_t)pyld[startOff + 4] << 8) | ((uint16_t)pyld[startOff + 5])) + startTimeOffset;
             endTime   = (((uint16_t)pyld[startOff + 6] << 8) | ((uint16_t)pyld[startOff + 7])) + endTimeOffset;
 
-            DPRINTLN(DBG_DEBUG, "Alarm #" + String(pyld[startOff+1]) + " '" + String(getAlarmStr(pyld[startOff+1])) + "' start: " + ah::getTimeStr(start) + ", end: " + ah::getTimeStr(endTime));
+            Log.debug("Alarm #%d '%s ' start: %s, end: %s", pyld[startOff+1], getAlarmStr(pyld[startOff+1]).c_str(), ah::getTimeStr(start).c_str(), ah::getTimeStr(endTime).c_str());
             addAlarm(pyld[startOff+1], start, endTime);
 
             alarmLastId = alarmMesIndex;
@@ -943,7 +930,7 @@ class Inverter {
         }
 
         void toRadioId(void) {
-            DPRINTLN(DBG_VERBOSE, F("hmInverter.h:toRadioId"));
+            Log.verbose("hmInverter.h:toRadioId");
             radioId.u64  = 0ULL;
             radioId.b[4] = this->info.serial.b[0];
             radioId.b[3] = this->info.serial.b[1];

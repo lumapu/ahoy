@@ -21,7 +21,7 @@
 
 #include <list>
 
-#include "utils/dbg.h"
+#include "utils/DebugPrint.hpp"
 #include "plugins/zeroExport/lib/sml.h"
 
 #include "../HttpClientHelper.hpp"
@@ -245,7 +245,7 @@ class powermeterx {
                 grp->power = power;
 
                 // MQTT - Powermeter
-                DPRINTLN(DBG_INFO, String("ze: mqtt powermeter ") + String(power));
+                Log.info("ze: mqtt powermeter %.1f", power);
                 if (mCfg->debug) {
                     if (mMqtt->isConnected()) {
                         mMqtt->publish(String("zero/state/groups/" + String(grp->id) + "/powermeter/P").c_str(), String(ah::round1(power)).c_str(), false);
@@ -323,7 +323,7 @@ class powermeterx {
         if (findKeyInJson(data, key, value)) {
             return value;
         } else {
-            DPRINTLN(DBG_INFO, String("ze: mqtt powermeter deserialize no key ") + String(key));
+            Log.info("ze: mqtt powermeter deserialize no key '%s'", key);
             return 0.0F;
         }
     }
@@ -368,7 +368,7 @@ class powermeterx {
 
 #if defined(ZEROEXPORT_POWERMETER_SHELLY)
     void getPowermeterWattsShelly(ZeroExportGroup* grp) {
-        DPRINTLN(DBG_INFO, "mod: getPowermeterWattsShelly");
+        Log.info("mod: getPowermeterWattsShelly");
 
         httpHelper.add(String(grp->pm_src), "",
             [this, grp](int returnCode, String payload)
@@ -380,13 +380,11 @@ class powermeterx {
                 DynamicJsonDocument doc(2048);
                 DeserializationError error = deserializeJson(doc, payload);
                 if (error) {
-                    DPRINT(DBG_ERROR, "deserJson: ");
-                    DBGPRINTLN(String(error.c_str()));
+                    Log.error("deserJson: %s", error.c_str());
                     retval = false;
                 } else {
                     if (mCfg->debug) {
-                        DPRINT(DBG_INFO, "pm_target: ");
-                        DBGPRINTLN(String((uint8_t)grp->pm_target));
+                        Log.info("pm_target: %d", (uint8_t)grp->pm_target);
                     }
 
                     switch (grp->pm_target) {
@@ -447,8 +445,7 @@ class powermeterx {
                     grp->power = power;
 
                     if (mCfg->debug) {
-                        DPRINT(DBG_INFO, "power: ");
-                        DBGPRINTLN(String(power));
+                        Log.info("power: %.1f", power);
                     }
 
                     if (mCfg->log_over_mqtt) {
@@ -462,7 +459,7 @@ class powermeterx {
 
 #if defined(ZEROEXPORT_POWERMETER_TASMOTA)
     void getPowermeterWattsTasmota(ZeroExportGroup* grp) {
-        DPRINTLN(DBG_INFO, "mod: getPowermeterWattsTasmota");
+        Log.info("mod: getPowermeterWattsTasmota");
 
         httpHelper.add(String(grp->pm_src), String(grp->pm_cred),
             [this, grp](int returnCode, String payload)
@@ -475,8 +472,7 @@ class powermeterx {
                 DeserializationError error = deserializeJson(doc, payload);
 
                 if (error) {
-                    DPRINT(DBG_ERROR, "deserJSON: ");
-                    DBGPRINTLN(String(error.c_str()));
+                    Log.error("deserJson: %s", error.c_str());
                     result = false;
                 } else
                     power = parseJson(doc, grp->pm_jsonPath);
@@ -486,8 +482,7 @@ class powermeterx {
                     grp->power = power;
 
                     if (mCfg->debug) {
-                        DPRINT(DBG_INFO, "power: ");
-                        DBGPRINTLN(String(power));
+                        Log.info("power: %.1f", power);
                     }
 
                     if (mCfg->log_over_mqtt) {
@@ -565,7 +560,7 @@ class powermeterx {
     energy/todayHours/<aktuelleStunde>/priceIncludingVat
     */
     void getPowermeterWattsTibber(ZeroExportGroup* grp) {
-        DPRINTLN(DBG_INFO, "mod: getPowermeterWattsTibber");
+        Log.info("mod: getPowermeterWattsTibber");
 
         httpHelper.add(String(grp->pm_src) + "/" + String(grp->pm_jsonPath), String(grp->pm_cred),
             [this, grp](int returnCode, String payload)
@@ -604,8 +599,7 @@ class powermeterx {
                     grp->power = power;
 
                     if (mCfg->debug) {
-                        DPRINT(DBG_INFO, "power: ");
-                        DBGPRINTLN(String(power));
+                        Log.info("power: %.1f", power);
                     }
 
                     if (mCfg->log_over_mqtt) {
@@ -623,7 +617,7 @@ class powermeterx {
      * @TODO: Abfrage Interval einbauen. Info: Datei-Size kann auch mal 0-bytes sein?
      */
     void getPowermeterWattsShrdzm(ZeroExportGroup* grp) {
-        DPRINTLN(DBG_INFO, "mod: getPowermeterWattsShrdzm");
+        Log.info("mod: getPowermeterWattsShrdzm");
 
         httpHelper.add(String(grp->pm_src), String(grp->pm_cred),
             [this, grp](int returnCode, String payload)
@@ -636,8 +630,7 @@ class powermeterx {
                 DeserializationError error = deserializeJson(doc, payload);
 
                 if (error) {
-                    DPRINT(DBG_ERROR, "deserJSON: ");
-                    DBGPRINT(String(error.c_str()));
+                    Log.error("deserJson: %s", error.c_str());
                     return;
                 } else {
                     power = extractJsonKey(doc, grp->pm_jsonPath);
@@ -649,8 +642,7 @@ class powermeterx {
                     grp->power = power;
 
                     if (mCfg->debug) {
-                        DPRINT(DBG_INFO, "power: ");
-                        DBGPRINTLN(String(power));
+                        Log.info("power: %.1f", power);
                     }
 
                     if (mCfg->log_over_mqtt) {

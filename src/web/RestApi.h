@@ -6,7 +6,7 @@
 #ifndef __WEB_API_H__
 #define __WEB_API_H__
 
-#include "../utils/dbg.h"
+#include "../utils/DebugPrint.hpp"
 #include "../appInterface.h"
 #include "../hm/HmSystem.hpp"
 #include "../utils/helper.h"
@@ -83,7 +83,7 @@ class RestApi {
 
     private:
         void onApi(AsyncWebServerRequest *request) {
-            DPRINTLN(DBG_VERBOSE, String("onApi: ") + String((uint16_t)request->method())); // 1 == Get, 3 == POST
+            Log.verbose("onApi: %d", (uint16_t)request->method()); // 1 == Get, 3 == POST
 
             mHeapFree = ESP.getFreeHeap();
             #ifndef ESP32
@@ -139,7 +139,7 @@ class RestApi {
         }
 
         void onApiPost(AsyncWebServerRequest *request) {
-            DPRINTLN(DBG_VERBOSE, "onApiPost");
+            Log.verbose("onApiPost");
             #if defined(ETHERNET)
             // workaround for AsyncWebServer_ESP32_W5500, because it can't distinguish
             // between HTTP_GET and HTTP_POST if both are registered
@@ -149,7 +149,7 @@ class RestApi {
         }
 
         void onApiPostBody(AsyncWebServerRequest *request, uint8_t *data, size_t len, size_t index, size_t total) {
-            DPRINTLN(DBG_VERBOSE, "onApiPostBody");
+            Log.verbose("onApiPostBody");
 
             if(0 == index) {
                 if(nullptr != mTmpBuf)
@@ -179,8 +179,8 @@ class RestApi {
             JsonObject root = response->getRoot();
             DeserializationError err = deserializeJson(json, reinterpret_cast<const char*>(mTmpBuf), mTmpSize);
 
-            DPRINTLN(DBG_DEBUG, "total size: " + String(total));
-            DPRINTLN(DBG_DEBUG, "json size:" + String(json.memoryUsage()));
+            Log.debug("total size: %d", total);
+            Log.debug("json size:", json.memoryUsage());
 
             if(!json.is<JsonObject>())
                 root[F("error")] = F(DESER_FAILED);
@@ -239,7 +239,7 @@ class RestApi {
 
             File fp = LittleFS.open("/settings.json", "r");
             if(!fp) {
-                DPRINTLN(DBG_ERROR, F("failed to load settings"));
+                Log.error("failed to load settings");
                 response = request->beginResponse(200, F("application/json; charset=utf-8"), "{}");
             }
             else {
@@ -287,7 +287,7 @@ class RestApi {
                         maxLen = size - index;
 
                     if (ESP_OK != esp_partition_read(partition, index, buffer, maxLen))
-                        DPRINTLN(DBG_ERROR, F("can't read partition"));
+                        Log.error("can't read partition");
 
                     return maxLen;
                 });
@@ -319,7 +319,7 @@ class RestApi {
                         maxLen = size - index;
 
                     if (ESP_OK != esp_partition_read(partition, index, buffer, maxLen))
-                        DPRINTLN(DBG_ERROR, F("can't read partition"));
+                        Log.error("can't read partition");
 
                     return maxLen;
                 });
@@ -898,7 +898,7 @@ class RestApi {
 
                     accepted = iv->setDevControlRequest(ActivePowerContr);
                 } else if(String("dev") == cmd) {
-                    DPRINTLN(DBG_INFO, F("dev cmd"));
+                    Log.info("dev cmd");
                     iv->setDevCommand(jsonIn[F("val")].as<int>());
                 } else {
                     jsonOut[F("error")] = F("ERR_UNKNOWN_CMD");

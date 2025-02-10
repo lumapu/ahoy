@@ -753,8 +753,8 @@ bool ZeroExport::onMqttMessageBattery(const char* topic, const uint8_t* payload,
             if (checkIntegerProperty(topic, grp->battTopic, payload, len, &grp->battValue, &_log))
             {
                 String sPayload = String((const char*)payload).substring(0, len);
-                DPRINTLN(DBG_INFO, String("ze: mqtt payload ") + sPayload);
-                DPRINTLN(DBG_INFO, String("ze: mqtt battvalue ") + String(grp->battValue));
+                Log.info("ze: mqtt payload %s", sPayload.c_str());
+                Log.info("ze: mqtt battvalue %.2f", grp->battValue);
                 return false; // break loopThrougGroups
             }
 
@@ -886,7 +886,7 @@ bool ZeroExport::onMqttMessageZeroExport(const char* topic, const uint8_t* paylo
 void ZeroExport::sendLog(void) {
     // Log over Webserial
     if (this->cfg->log_over_webserial) {
-        DPRINTLN(DBG_INFO, String("ze: ") + _log.toString());
+        Log.info("ze: %s", _log.toString().c_str());
     }
 
     // Log over MQTT

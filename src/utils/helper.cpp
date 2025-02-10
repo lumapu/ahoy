@@ -4,7 +4,7 @@
 //-----------------------------------------------------------------------------
 #include <Arduino.h>
 #include "helper.h"
-#include "dbg.h"
+#include "DebugPrint.hpp"
 #include "../plugins/plugin_lang.h"
 
 #define dt_SHORT_STR_LEN_i18n  3 // the length of short strings

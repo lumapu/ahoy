@@ -15,7 +15,7 @@ DebugPrint::DebugPrint()
 
 }
 
-void DebugPrint::setup(uint32_t *timestamp, Callback callback = nullptr, uint32_t baud = 115200) {
+void DebugPrint::setup(uint32_t *timestamp, Callback callback, uint32_t baud) {
     Serial.begin(baud);
     while (!Serial)
         yield();
@@ -49,39 +49,47 @@ void DebugPrint::error(const char* format, ...) {
 }
 
 void DebugPrint::warn(const char* format, ...) {
+    #if (COMP_LOG_LEVEL >= LOG_WARN)
     if(static_cast<uint8_t>(this->logLevel) >= static_cast<uint8_t>(Level::Warning)) {
         va_list args;
         va_start(args, format);
         addLogMessage(Level::Warning, format, args);
         va_end(args);
     }
+    #endif
 }
 
 void DebugPrint::info(const char* format, ...) {
+    #if (COMP_LOG_LEVEL >= LOG_INFO)
     if(static_cast<uint8_t>(this->logLevel) >= static_cast<uint8_t>(Level::Info)) {
         va_list args;
         va_start(args, format);
         addLogMessage(Level::Info, format, args);
         va_end(args);
     }
+    #endif
 }
 
 void DebugPrint::debug(const char* format, ...) {
+    #if (COMP_LOG_LEVEL >= LOG_DEBUG)
     if(static_cast<uint8_t>(this->logLevel) >= static_cast<uint8_t>(Level::Debug)) {
         va_list args;
         va_start(args, format);
         addLogMessage(Level::Debug, format, args);
         va_end(args);
     }
+    #endif
 }
 
 void DebugPrint::verbose(const char* format, ...) {
+    #if (COMP_LOG_LEVEL >= LOG_VERBOSE)
     if(static_cast<uint8_t>(this->logLevel) >= static_cast<uint8_t>(Level::Verbose)) {
         va_list args;
         va_start(args, format);
         addLogMessage(Level::Verbose, format, args);
         va_end(args);
     }
+    #endif
 }
 
 void DebugPrint::error(String msg) {
@@ -90,31 +98,39 @@ void DebugPrint::error(String msg) {
 }
 
 void DebugPrint::warn(String msg) {
+    #if (COMP_LOG_LEVEL >= LOG_WARN)
     if(static_cast<uint8_t>(this->logLevel) >= static_cast<uint8_t>(Level::Warning)) {
         va_list args;
         addLogMessage(Level::Warning, msg.substring(0, MaxLogMsgLength-1).c_str(), args);
     }
+    #endif
 }
 
 void DebugPrint::info(String msg) {
+    #if (COMP_LOG_LEVEL >= LOG_INFO)
     if(static_cast<uint8_t>(this->logLevel) >= static_cast<uint8_t>(Level::Info)) {
         va_list args;
         addLogMessage(Level::Info, msg.substring(0, MaxLogMsgLength-1).c_str(), args);
     }
+    #endif
 }
 
 void DebugPrint::debug(String msg) {
+    #if (COMP_LOG_LEVEL >= LOG_DEBUG)
     if(static_cast<uint8_t>(this->logLevel) >= static_cast<uint8_t>(Level::Debug)) {
         va_list args;
         addLogMessage(Level::Debug, msg.substring(0, MaxLogMsgLength-1).c_str(), args);
     }
+    #endif
 }
 
 void DebugPrint::verbose(String msg) {
+    #if (COMP_LOG_LEVEL >= LOG_VERBOSE)
     if(static_cast<uint8_t>(this->logLevel) >= static_cast<uint8_t>(Level::Verbose)) {
         va_list args;
         addLogMessage(Level::Verbose, msg.substring(0, MaxLogMsgLength-1).c_str(), args);
     }
+    #endif
 }
 
 void DebugPrint::addLogMessage(Level level, const char* format, va_list args) {

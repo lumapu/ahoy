@@ -12,8 +12,19 @@
 
 #include <functional>
 
+// compile time log level
+enum {
+    LOG_ERROR = 0,
+    LOG_WARN = 1,
+    LOG_INFO = 2,
+    LOG_DEBUG = 3,
+    LOG_VERBOSE = 4
+};
+
+#define COMP_LOG_LEVEL      LOG_INFO
+
 class DebugPrint {
-    private: /*types*/
+    public: /*types*/
         enum class Level : uint8_t {
             Error,
             Warning,
@@ -21,8 +32,6 @@ class DebugPrint {
             Debug,
             Verbose
         };
-
-    public: /*types*/
         using Callback = std::function<void(Level, uint32_t, const char*)>;
 
     private: /*types*/

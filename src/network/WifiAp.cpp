@@ -25,7 +25,7 @@ void WifiAp::loop() {
     if (WiFi.softAPgetStationNum() != this->lastClientCnt) {
         this->lastClientCnt = WiFi.softAPgetStationNum();
         if(this->lastClientCnt > 0) {
-            DPRINTLN(DBG_INFO, F("AP client connected"));
+            Log.info("AP client connected");
         }
     }
 }
@@ -34,7 +34,7 @@ void WifiAp::enable() {
     if(this->enabled)
         return;
 
-    DPRINTLN(DBG_INFO, F("enabled AP"));
+    Log.info("enabled AP");
     Network::welcome(this->ip.toString(), "AP");
 
     WiFi.mode(WIFI_AP_STA);
@@ -55,7 +55,7 @@ void WifiAp::disable(bool force) {
     if(!this->enabled)
         return;
 
-    DPRINTLN(DBG_INFO, F("disabled AP"));
+    Log.info("disabled AP");
 
     if(!force) {
         if(WiFi.softAPgetStationNum() > 0)

@@ -44,7 +44,7 @@ class NrfRadio : public Radio {
         ~NrfRadio() {}
 
         void setup(bool serialDebug, bool privacyMode, bool printWholeTrace) {
-            DPRINTLN(DBG_DEBUG, F("NrfRadio::setup"));
+            Log.debug("NrfRadio::setup");
             //uint8_t irq = IRQ_PIN, uint8_t ce = CE_PIN, uint8_t cs = CS_PIN, uint8_t sclk = SCLK_PIN, uint8_t mosi = MOSI_PIN, uint8_t miso = MISO_PIN
 
             if(!this->cfg->enabled)
@@ -96,12 +96,11 @@ class NrfRadio : public Radio {
             mNrf24->setPALevel(1); // low is default
 
             if(mNrf24->isChipConnected()) {
-                DPRINTLN(DBG_INFO, F("Radio Config:"));
+                Log.info("Radio Config:");
                 mNrf24->printPrettyDetails();
-                DPRINT(DBG_INFO, F("DTU_SN: "));
-                DBGPRINTLN(String(this->dtuSn, HEX));
+                Log.info("DTU_SN: 0x%08X", this->dtuSn);
             } else
-                DPRINTLN(DBG_WARN, F("WARNING! your NRF24 module can't be reached, check the wiring"));
+                Log.warn("WARNING! your NRF24 module can't be reached, check the wiring");
         }
 
         // returns true if communication is active
@@ -153,7 +152,7 @@ class NrfRadio : public Radio {
                     //mTxSetupTime = millis() - mMillis;
 
                     if(mNRFisInRX) {
-                        DPRINTLN(DBG_WARN, F("unexpected tx irq!"));
+                        Log.warn("unexpected tx irq!");
                         return;
                     }
 
@@ -216,9 +215,7 @@ class NrfRadio : public Radio {
             if(!this->cfg->enabled)
                 return;
 
-            DPRINT_IVID(DBG_INFO, iv->getIndex());
-            DBGPRINT(F("sendControlPacket cmd: "));
-            DBGHEXLN(cmd);
+            Log.info("(#%d) sendControlPacket cmd: 0x%02X", iv->getIndex(), cmd);
             initPacket(iv->radioId.u64, TX_REQ_DEVCONTROL, SINGLE_FRAME);
             uint8_t cnt = 10;
             if (AhoyLib::Generation::MI != iv->info.generation) {
@@ -331,11 +328,9 @@ class NrfRadio : public Radio {
 
                     if (p.packet[0] != 0x00) {
                         if(!checkIvSerial(p.packet, mLastIv)) {
-                            DPRINT(DBG_WARN, F("RX other inverter "));
+                            Log.warn("RX other inverter ");
                             if(!this->privacyMode)
                                 ah::dumpBuf(p.packet, p.len);
-                            else
-                                DBGPRINTLN(F(""));
                         } else {
                             mLastIv->mGotFragment = true;
                             mBufCtrl.push(p);
@@ -380,27 +375,14 @@ class NrfRadio : public Radio {
                     DBGPRINTLN("ms");
                 }*/
 
-                DPRINT_IVID(DBG_INFO, iv->getIndex());
-                DBGPRINT(F("TX "));
-                DBGPRINT(String(len));
-                DBGPRINT(" CH");
-                if(mTxChIdx == 0)
-                    DBGPRINT("0");
-                DBGPRINT(String(mRfChLst[mTxChIdx]));
-                DBGPRINT(F(", "));
-                DBGPRINT(String(mTxRetriesNext));
-                DBGPRINT(F(" ret. | "));
                 if(this->printWholeTrace) {
+                    Log.info("(#%d) TX %d CH %2d, %d ret. | ", iv->getIndex(), len, mRfChLst[mTxChIdx], mTxRetriesNext);
                     if(this->privacyMode)
                         ah::dumpBuf(mTxBuf.data(), len, 1, 4);
                     else
                         ah::dumpBuf(mTxBuf.data(), len);
                 } else {
-                    DHEX(mTxBuf[0]);
-                    DBGPRINT(F(" "));
-                    DHEX(mTxBuf[10]);
-                    DBGPRINT(F(" "));
-                    DBGHEXLN(mTxBuf[9]);
+                    Log.info("(#%d) TX %d CH %2d, %d ret. | %02X %02X %02X", iv->getIndex(), len, mRfChLst[mTxChIdx], mTxRetriesNext, mTxBuf[0], mTxBuf[10], mTxBuf[9]);
                 }
             }
 

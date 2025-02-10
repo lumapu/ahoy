@@ -37,7 +37,7 @@ app::app()
     , powerMeter {this, &zeroExport}
     #endif
 {
-    Log.setup(&this->mTimestamp, [](Log::Level level, uint32_t timestamp, const char* msg) {});
+    Log.setup(&this->mTimestamp, [](DebugPrint::Level level, uint32_t timestamp, const char* msg) {});
 
     memset(mVersion, 0, sizeof(char) * 20);
     memset(mVersionModules, 0, sizeof(char) * 12);
@@ -64,8 +64,7 @@ void app::setup() {
 
     mSettings.setup(mConfig);
     ah::Scheduler::setup(mConfig->dtu.startWithoutTime);
-    DPRINT(DBG_INFO, F("Settings valid: "));
-    DBGPRINTLN(mConfig->valid ? F("true") : F("false"));
+    Log.info("Settings valid: %s", (mConfig->valid ? "true" : "false"));
 
     esp_task_wdt_reset();
 
@@ -281,7 +280,7 @@ void app::onNetwork(bool connected) {
 
 //-----------------------------------------------------------------------------
 void app::regularTickers(void) {
-    DPRINTLN(DBG_DEBUG, F("regularTickers"));
+    Log.debug("regularTickers");
     everySec([this]() { mProtection->tickSecond(); }, "prot");
     everySec([this]() { this->ntp->tickSecond(); }, "net");
 
@@ -325,7 +324,7 @@ void app::onNtpUpdate(uint32_t utcTimestamp) {
         once([this]() { this->ntp->updateTime(this->mNetwork->isWiredConnection()); }, 5, "ntp");
     } else {
         mTimestamp = utcTimestamp;
-        DPRINTLN(DBG_INFO, "[NTP]: " + ah::getDateTimeStr(mTimestamp) + " UTC");
+        Log.info("[NTP]: %s UTC", ah::getDateTimeStr(mTimestamp));
 
         uint32_t localTime = gTimezone.toLocal(mTimestamp);
         uint32_t midTrig = gTimezone.toUTC(localTime - (localTime % 86400) + 86400);  // next midnight local time
@@ -469,11 +468,7 @@ void app::tickSend(void) {
     uint8_t fill = mCommunication.getFillState();
     uint8_t max = mCommunication.getMaxFill();
     if((max-mSys.getNumInverters()) <= fill) {
-        DPRINT(DBG_WARN, F("send queue almost full, consider to increase interval, "));
-        DBGPRINT(String(fill));
-        DBGPRINT(F(" of "));
-        DBGPRINT(String(max));
-        DBGPRINTLN(F(" entries used"));
+        Log.warn("send queue almost full, consider to increase interval, %d of %d entries used", fill, max);
     }
 
     mSys.loopThroughInverters([this, &notAvail](Inverter* iv) {
@@ -494,8 +489,7 @@ bool app::sendIv(Inverter *iv) {
     bool notAvail = true;
     if(iv->enableCommunication) {
         if(!iv->commEnabled) {
-            DPRINT_IVID(DBG_INFO, iv->getIndex());
-            DBGPRINTLN(F("no communication to the inverter (night time)"));
+            Log.info("(#%d) no communication to the inverter (night time)", iv->getIndex());
         } else {
 
             if(InverterStatus::OFF != iv->status)
@@ -629,10 +623,8 @@ void app::mqttConnectCb(void) {
 //-----------------------------------------------------------------------------
 void app::mqttSubRxCb(const char* topic, const uint8_t* payload, size_t len, size_t index, size_t total)
 {
-    if (mConfig->serial.debug)
-    {
-        DPRINT(DBG_INFO, F("got topic: "));
-        DBGPRINTLN(String(topic));
+    if (mConfig->serial.debug) {
+        Log.info("got topic: %s", topic);
     }
 
     #if defined(PLUGIN_ZEROEXPORT)
@@ -651,11 +643,8 @@ void app::mqttSubRxCb(const char* topic, const uint8_t* payload, size_t len, siz
     strcpy(baseTopic, mConfig->mqtt.topic);  // copy mqtt.topic
     strcat(baseTopic, "/ctrl"); // '/ctrl' concat
 
-    if (strncmp(topic, baseTopic, strlen(baseTopic)) == 0)
-    {
-        DPRINT(DBG_INFO, F("got topic: "));
-        DBGPRINTLN(String(topic));
-
+    if (strncmp(topic, baseTopic, strlen(baseTopic)) == 0) {
+        Log.info("got topic: %s", topic);
         const char* p = topic + strlen(baseTopic);
 
         // extract number from topic
@@ -677,8 +666,7 @@ void app::mqttSubRxCb(const char* topic, const uint8_t* payload, size_t len, siz
         // ???/ctrl/limit/+             100 % oder 400 W
         if (strncmp(p, "/limit", strlen("/limit")) == 0) {
             // immer
-            DBGPRINT(String("limit "));
-            DBGPRINTLN(String(IvID));
+            Log.info("limit #%d", IvID);
 
             iv->powerLimit[0] = static_cast<uint16_t>(sPayload.toInt() * 10.0);
 
@@ -696,8 +684,7 @@ void app::mqttSubRxCb(const char* topic, const uint8_t* payload, size_t len, siz
         // ???/ctrl/power/+             0/1
         if (strncmp(p, "/power", strlen("/power")) == 0) {
             // immer
-            DBGPRINT(String("power "));
-            DBGPRINTLN(String(IvID));
+            Log.info("power #%d", IvID);
 
             if (sPayload.equals("1") || sPayload.equals("true"))
             {
@@ -715,13 +702,10 @@ void app::mqttSubRxCb(const char* topic, const uint8_t* payload, size_t len, siz
         // ???/ctrl/restart/+           0/1
         if (strncmp(p, "/restart", strlen("/restart")) == 0) {
             // mit NR = WR
-            if (IvID != -1)
-            {
-                DBGPRINT(String("restart Iv "));
-                DBGPRINTLN(String(IvID));
+            if (IvID != -1) {
+                Log.info("restart #%d", IvID);
 
-                if (sPayload.equals("1") || sPayload.equals("true"))
-                {
+                if (sPayload.equals("1") || sPayload.equals("true")) {
                     if (iv->setDevControlRequest(Restart)) {
                         triggerTickSend(iv->getIndex());
                     }
@@ -730,10 +714,9 @@ void app::mqttSubRxCb(const char* topic, const uint8_t* payload, size_t len, siz
 
             }
             // ohne NR = Ahoy
-            else
-            {
+            else {
                 //TODO: set mqtt-topic back to false (=>successful)? wait a moment
-                DBGPRINTLN(String("restart Ahoy"));
+                Log.info("restart Ahoy");
                 if (sPayload.equals("1") || sPayload.equals("true"))
                 {
                     mMqtt.publish(topic, "successful", false, PubMqtt::QOS_2);

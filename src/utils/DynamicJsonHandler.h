@@ -16,7 +16,7 @@
 #include <Arduino.h>
 #include <ArduinoJson.h>
 #include <string>
-#include "utils/dbg.h"
+#include "utils/DebugPrint.hpp"
 #include "../config/Settings.h"
 
 class DynamicJsonHandler {

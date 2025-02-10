@@ -13,7 +13,7 @@
 
 #include <driver/spi_master.h>
 #include <freertos/semphr.h>
-#include "../utils/dbg.h"
+#include "../utils/DebugPrint.hpp"
 
 #if (SOC_SPI_PERIPH_NUM > 2)
     #define SPI_HOST_OTHER SPI3_HOST
@@ -86,7 +86,7 @@ class SpiPatcher {
             #endif
 
             if((mHost2Cnt > 3) || (mHost3Cnt > 3)) {
-                DPRINTLN(DBG_ERROR, "maximum number of SPI devices reached (3)");
+                Log.error("maximum number of SPI devices reached (3)");
             }
 
             ESP_ERROR_CHECK(spi_bus_add_device(host_id, dev_config, handle));

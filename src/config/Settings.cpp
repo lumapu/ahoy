@@ -60,20 +60,20 @@ void Settings::setup(Config *&c) {
         #define LITTLFS_FALSE false
     #endif
 
-    DPRINTLN(DBG_INFO, "init LittleFs");
+    Log.info("init LittleFs");
 
     if(!LittleFS.begin(LITTLFS_FALSE)) {
-        DPRINTLN(DBG_INFO, F(".. format .."));
+        Log.info(".. format ..");
         LittleFS.format();
         if(LittleFS.begin(LITTLFS_TRUE)) {
-            DPRINTLN(DBG_INFO, F(".. success"));
+            Log.info(".. success");
         } else {
-            DPRINTLN(DBG_INFO, F(".. failed"));
+            Log.info(".. failed");
         }
 
     }
     else
-        DPRINTLN(DBG_INFO, F(" .. done"));
+        Log.info(" .. done");
 
     readSettings("/settings.json");
 }
@@ -105,7 +105,7 @@ bool Settings::readSettings(const char* path) {
 
 bool Settings::saveSettings() {
     bool retval = true;
-    DPRINTLN(DBG_DEBUG, F("save settings"));
+    Log.debug("save settings");
 
     DynamicJsonDocument json(MAX_ALLOWED_BUF_SIZE);
     JsonObject root = json.to<JsonObject>();
@@ -117,33 +117,30 @@ bool Settings::saveSettings() {
     //json[F("version")] = CONFIG_VERSION;
 
     #if DEBUG_LEVEL >= DBG_DEBUG
-    DPRINT(DBG_DEBUG, F("memory usage: "));
-    DBGPRINTLN(String(json.memoryUsage()));
-    DPRINT(DBG_DEBUG, F("capacity: "));
-    DBGPRINTLN(String(json.capacity()));
-    DPRINT(DBG_DEBUG, F("max alloc: "));
-    DBGPRINTLN(String(MAX_ALLOWED_BUF_SIZE));
+    Log.debug("memory usage: %d", json.memoryUsage());
+    Log.debug("capacity: %d", json.capacity());
+    Log.debug("max alloc: %d", MAX_ALLOWED_BUF_SIZE);
     #endif
 
     if(json.overflowed()) {
-        DPRINTLN(DBG_ERROR, F("buffer too small!"));
+        Log.error("buffer too small!");
         retval = false;
     }
 
     File fp = LittleFS.open("/settings.json", "w");
     if(!fp) {
-        DPRINTLN(DBG_ERROR, F("can't open settings file!"));
+        Log.error("can't open settings file!");
         retval = false;
     }
 
     if(0 == serializeJson(root, fp)) {
-        DPRINTLN(DBG_ERROR, F("can't write settings file!"));
+        Log.error("can't write settings file!");
         retval = false;
     }
 
     fp.close();
 
-    DPRINTLN(DBG_INFO, F("settings saved"));
+    Log.info("settings saved");
 
     return retval;
 }

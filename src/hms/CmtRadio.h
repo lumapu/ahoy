@@ -71,9 +71,7 @@ class CmtRadio : public Radio {
             if(!this->cfg->enabled)
                 return;
 
-            DPRINT_IVID(DBG_INFO, iv->getIndex());
-            DBGPRINT(F("sendControlPacket cmd: "));
-            DBGHEXLN(cmd);
+            Log.info("(#%d) sendControlPacket cmd: 0x%02X", iv->getIndex(), cmd);
             initPacket(iv->radioId.u64, TX_REQ_DEVCONTROL, SINGLE_FRAME);
             uint8_t cnt = 10;
 
@@ -155,29 +153,21 @@ class CmtRadio : public Radio {
             updateCrcs(&len, appendCrc16);
 
             if(this->serialDebug) {
-                DPRINT_IVID(DBG_INFO, iv->getIndex());
-                DBGPRINT(F("TX "));
-                DBGPRINT(String(mCmt.getFreqKhz()/1000.0f));
-                DBGPRINT(F("Mhz | "));
                 if(this->printWholeTrace) {
+                    Log.info("(#%d) TX %.1fMhz | ", iv->getIndex(), mCmt.getFreqKhz()/1000.0f);
                     if(this->privacyMode)
                         ah::dumpBuf(mTxBuf.data(), len, 1, 4);
                     else
                         ah::dumpBuf(mTxBuf.data(), len);
                 } else {
-                    DHEX(mTxBuf[0]);
-                    DBGPRINT(F(" "));
-                    DHEX(mTxBuf[10]);
-                    DBGPRINT(F(" "));
-                    DBGHEXLN(mTxBuf[9]);
+                    Log.info("(#%d) TX %.1fMhz | %02X %02X %02X", iv->getIndex(), mCmt.getFreqKhz()/1000.0f, mTxBuf[0], mTxBuf[10], mTxBuf[9]);
                 }
             }
 
             CmtStatus status = mCmt.tx(mTxBuf.data(), len);
             mMillis = millis();
             if(CmtStatus::SUCCESS != status) {
-                DPRINT(DBG_WARN, F("CMT TX failed, code: "));
-                DBGPRINTLN(String(static_cast<uint8_t>(status)));
+                Log.warn("CMT TX failed, code: %d", static_cast<uint8_t>(status));
                 if(CmtStatus::ERR_RX_IN_FIFO == status)
                     this->irqRcvd = true;
             }
@@ -197,7 +187,7 @@ class CmtRadio : public Radio {
                 generateDtuSn();
             if(!mCmt.reset(region)) {
                 mCmtAvail = false;
-                DPRINTLN(DBG_WARN, F("Initializing CMT2300A failed!"));
+                Log.warn("Initializing CMT2300A failed!");
             } else {
                 mCmtAvail = true;
                 mCmt.goRx();
