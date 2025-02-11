@@ -4,7 +4,7 @@
 //-----------------------------------------------------------------------------
 #include <Arduino.h>
 #include "helper.h"
-#include "dbg.h"
+#include "DebugPrint.hpp"
 #include "../plugins/plugin_lang.h"
 
 #define dt_SHORT_STR_LEN_i18n  3 // the length of short strings
@@ -137,14 +137,15 @@ namespace ah {
     }
 
     void dumpBuf(uint8_t buf[], uint8_t len, uint8_t firstRepl, uint8_t lastRepl) {
+        char msg[DebugPrint::MaxLogMsgLength];
+        uint8_t pos = 0;
         for(uint8_t i = 0; i < len; i++) {
             if((i < firstRepl) || (i > lastRepl) || (0 == firstRepl))
-                DHEX(buf[i]);
+                pos+= snprintf(&msg[pos], DebugPrint::MaxLogMsgLength - pos, "%02X ", buf[i]);
             else
-                DBGPRINT(F(" *"));
-            DBGPRINT(" ");
+                pos+= snprintf(&msg[pos], DebugPrint::MaxLogMsgLength - pos, " * ");
         }
-        DBGPRINTLN("");
+        Log.info(msg);
     }
 
     float readTemperature() {

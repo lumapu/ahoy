@@ -6,7 +6,7 @@
 #ifndef __HM_DEFINES_H__
 #define __HM_DEFINES_H__
 
-#include "../utils/dbg.h"
+#include "../utils/DebugPrint.hpp"
 #include <cstdint>
 
 typedef enum {

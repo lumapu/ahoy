@@ -4,7 +4,7 @@
 //-----------------------------------------------------------------------------
 
 #include "PubMqttInverterData.hpp"
-#include "../../utils/dbg.h"
+#include "../../utils/DebugPrint.hpp"
 
 PubMqttInverter::PubMqttInverter(IApp *app, HmSystem *sys, uint32_t* utcTimestamp, PublishFunc publish)
     : app {app}

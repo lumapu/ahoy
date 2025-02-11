@@ -18,7 +18,7 @@
 #endif
 #include "../../utils/helper.h"
 #include "Display_data.h"
-#include "../../utils/dbg.h"
+#include "../../utils/DebugPrint.hpp"
 #include "../../utils/timemonitor.h"
 #include "../../config/Settings.h"
 
@@ -101,7 +101,7 @@ class DisplayMono {
 
         // initialize power graph and allocate data buffer based on pixel width
         void initPowerGraph(uint8_t width, uint8_t height) {
-            DBGPRINTLN(F("---- Init Power Graph ----"));
+            Log.debug("---- Init Power Graph ----");
             mPgWidth = width;
             mPgHeight = height;
             mPgData = new float[mPgWidth];

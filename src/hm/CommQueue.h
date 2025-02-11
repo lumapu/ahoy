@@ -9,7 +9,7 @@
 #include <array>
 #include <functional>
 #include "hmInverter.h"
-#include "../utils/dbg.h"
+#include "../utils/DebugPrint.hpp"
 
 #if !defined(ESP32)
     #if !defined(vSemaphoreDelete)

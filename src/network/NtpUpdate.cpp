@@ -7,7 +7,7 @@
 #include <lwip/dns.h>
 #include "NtpUpdate.h"
 
-#include "../utils/dbg.h"
+#include "../utils/DebugPrint.hpp"
 #include "Network.h"
 
 NtpUpdate::NtpUpdate(OnTimeCB onTimeCB)
@@ -95,7 +95,7 @@ void NtpUpdate::dnsCallback(const char *name, const ip_addr_t *ipaddr, void *pCl
 }
 
 void NtpUpdate::startNtpUpdate() {
-    DPRINTLN(DBG_INFO, F("get time from: ") + this->ntpIp.toString());
+    Log.info("get time from: %s", this->ntpIp.toString().c_str());
     if (!this->udp.connected()) {
         if (!this->udp.connect(this->ntpIp, this->port)) {
             this->onTimeCB(0);

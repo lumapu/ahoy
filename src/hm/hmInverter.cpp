@@ -18,7 +18,7 @@ IApp* Inverter::App {nullptr};
  */
 
 float calcYieldTotalCh0(Inverter *iv, uint8_t arg0) {
-    DPRINTLN(DBG_VERBOSE, F("hmInverter.h:calcYieldTotalCh0"));
+    Log.verbose("hmInverter.h:calcYieldTotalCh0");
     if(NULL != iv) {
         record_t *rec = iv->getRecordStruct(RealTimeRunData_Debug);
         float yield = 0;
@@ -31,7 +31,7 @@ float calcYieldTotalCh0(Inverter *iv, uint8_t arg0) {
 }
 
 float calcYieldDayCh0(Inverter *iv, uint8_t arg0) {
-    DPRINTLN(DBG_VERBOSE, F("hmInverter.h:calcYieldDayCh0"));
+    Log.verbose("hmInverter.h:calcYieldDayCh0");
     if(NULL != iv) {
         record_t *rec = iv->getRecordStruct(RealTimeRunData_Debug);
         float yield = 0;
@@ -44,7 +44,7 @@ float calcYieldDayCh0(Inverter *iv, uint8_t arg0) {
 }
 
 float calcUdcCh(Inverter *iv, uint8_t arg0) {
-    DPRINTLN(DBG_VERBOSE, F("hmInverter.h:calcUdcCh"));
+    Log.verbose("hmInverter.h:calcUdcCh");
     // arg0 = channel of source
     record_t *rec = iv->getRecordStruct(RealTimeRunData_Debug);
     for(uint8_t i = 0; i < rec->length; i++) {
@@ -57,7 +57,7 @@ float calcUdcCh(Inverter *iv, uint8_t arg0) {
 }
 
 float calcPowerDcCh0(Inverter *iv, uint8_t arg0) {
-    DPRINTLN(DBG_VERBOSE, F("hmInverter.h:calcPowerDcCh0"));
+    Log.verbose("hmInverter.h:calcPowerDcCh0");
     if(NULL != iv) {
         record_t *rec = iv->getRecordStruct(RealTimeRunData_Debug);
         float dcPower = 0;
@@ -70,7 +70,7 @@ float calcPowerDcCh0(Inverter *iv, uint8_t arg0) {
 }
 
 float calcEffiencyCh0(Inverter *iv, uint8_t arg0) {
-    DPRINTLN(DBG_VERBOSE, F("hmInverter.h:calcEfficiencyCh0"));
+    Log.verbose("hmInverter.h:calcEfficiencyCh0");
     if(NULL != iv) {
         record_t *rec = iv->getRecordStruct(RealTimeRunData_Debug);
         float acPower = iv->getChannelFieldValue(CH0, FLD_PAC, rec);
@@ -85,7 +85,7 @@ float calcEffiencyCh0(Inverter *iv, uint8_t arg0) {
 }
 
 float calcIrradiation(Inverter *iv, uint8_t arg0) {
-    DPRINTLN(DBG_VERBOSE, F("hmInverter.h:calcIrradiation"));
+    Log.verbose("hmInverter.h:calcIrradiation");
     // arg0 = channel
     if(NULL != iv) {
         record_t *rec = iv->getRecordStruct(RealTimeRunData_Debug);
@@ -96,7 +96,7 @@ float calcIrradiation(Inverter *iv, uint8_t arg0) {
 }
 
 float calcMaxPowerAcCh0(Inverter *iv, uint8_t arg0) {
-    DPRINTLN(DBG_VERBOSE, F("hmInverter.h:calcMaxPowerAcCh0"));
+    Log.verbose("hmInverter.h:calcMaxPowerAcCh0");
     float acMaxPower = 0.0;
     if(NULL != iv) {
         record_t *rec = iv->getRecordStruct(RealTimeRunData_Debug);
@@ -116,7 +116,7 @@ float calcMaxPowerAcCh0(Inverter *iv, uint8_t arg0) {
 }
 
 float calcMaxPowerDc(Inverter *iv, uint8_t arg0) {
-    DPRINTLN(DBG_VERBOSE, F("hmInverter.h:calcMaxPowerDc"));
+    Log.verbose("hmInverter.h:calcMaxPowerDc");
     // arg0 = channel
     float dcMaxPower = 0.0;
     if(NULL != iv) {
@@ -135,7 +135,7 @@ float calcMaxPowerDc(Inverter *iv, uint8_t arg0) {
 }
 
 float calcMaxTemperature(Inverter *iv, uint8_t arg0) {
-    DPRINTLN(DBG_VERBOSE, F("hmInverter.h:calcMaxTemperature"));
+    Log.verbose("hmInverter.h:calcMaxTemperature");
     // arg0 = channel
     if(NULL != iv) {
         record_t *rec = iv->getRecordStruct(RealTimeRunData_Debug);

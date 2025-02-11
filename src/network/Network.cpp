@@ -113,15 +113,11 @@ bool Network::isWiredConnection() {
 }
 
 void Network::welcome(String ip, String info) {
-    DBGPRINTLN(F("\n\n-------------------"));
-    DBGPRINTLN(F("Welcome to AHOY!"));
-    DBGPRINT(F("\npoint your browser to http://"));
-    DBGPRINT(ip);
-    DBGPRINT(" (");
-    DBGPRINT(info);
-    DBGPRINTLN(")");
-    DBGPRINTLN(F("to configure your device"));
-    DBGPRINTLN(F("-------------------\n"));
+    Log.info("\n\n-------------------");
+    Log.info("Welcome to AHOY!");
+    Log.info("\npoint your browser to http://%s (%s)", ip.c_str(), info.c_str());
+    Log.info("to configure your device");
+    Log.info("-------------------\n");
 }
 
 void Network::setupIp(std::function<void(IPAddress ip, IPAddress gateway, IPAddress mask, IPAddress dns1, IPAddress dns2)> cb) {

@@ -9,7 +9,7 @@
 #include <vector>
 #include <algorithm>
 
-#include "../utils/dbg.h"
+#include "../utils/DebugPrint.hpp"
 #ifdef ESP32
 #include "Update.h"
 #endif
@@ -96,7 +96,7 @@ class Web {
             this->ze = ze;
             #endif
 
-            DPRINTLN(DBG_VERBOSE, F("app::setup-on"));
+            Log.verbose("app::setup-on");
             mWeb.on("/",               HTTP_GET,  std::bind(&Web::onIndex,        this, std::placeholders::_1, true));
             mWeb.on("/index",          HTTP_GET,  std::bind(&Web::onIndex,        this, std::placeholders::_1, false));
             mWeb.on("/health-check",   HTTP_HEAD, [](AsyncWebServerRequest* request) { request->send(200); });
@@ -140,7 +140,7 @@ class Web {
                 //if (type == WS_EVT_CONNECT) {
                 //} else
                 if (type == WS_EVT_DISCONNECT) {
-                    DPRINTLN(DBG_DEBUG, F("Client disconnected"));
+                    Log.debug("Client disconnected");
                     wsConsole.erase(std::remove(wsConsole.begin(), wsConsole.end(), client), wsConsole.end());
                     wsLive.erase(std::remove(wsLive.begin(), wsLive.end(), client), wsLive.end());
                     #if defined(PLUGIN_ZEROEXPORT)
@@ -180,29 +180,29 @@ class Web {
                 }
             });
 
-            registerDebugCb([this](char level, String msg) { // debugPrint.h
-                if(this->wsConsole.size() == 0)
-                    return;
-
-                this->wsLogMillis = millis();
-
-                xSemaphoreTake(this->logMutex, portMAX_DELAY);
-                if(this->wsLog.memoryUsage() > 800)
-                    sendLogJson();
-
-                JsonObject it = this->wsLog.createNestedObject();
-                it[F("ts")] = mApp->getTimestampMs();
-                it[F("level")] = String(level);
-                it[F("msg")] = msg;
-                xSemaphoreGive(this->logMutex);
-            });
-
             mWeb.addHandler(&this->ws);
             mWeb.begin();
 
             this->ws.textAll(F("online"));
 
             mUploadFail = false;
+        }
+
+        void debugLogCallback(DebugPrint::Level level, uint32_t timestamp, const char* msg) {
+            if(this->wsConsole.size() == 0)
+                return;
+
+            this->wsLogMillis = millis();
+
+            xSemaphoreTake(this->logMutex, portMAX_DELAY);
+            if(this->wsLog.memoryUsage() > 800)
+                sendLogJson();
+
+            JsonObject it = this->wsLog.createNestedObject();
+            it[F("ts")] = timestamp;
+            it[F("level")] = Log.levelToString(level);
+            it[F("msg")] = msg;
+            xSemaphoreGive(this->logMutex);
         }
 
         void sendLogJson() {
@@ -395,7 +395,7 @@ class Web {
                 mUploadFail = false;
                 mUploadFp = LittleFS.open("/tmp.json", "w");
                 if (!mUploadFp) {
-                    DPRINTLN(DBG_ERROR, F("can't open file!"));
+                    Log.error("can't open file!");
                     mUploadFail = true;
                     mUploadFp.close();
                     return;
@@ -408,14 +408,14 @@ class Web {
                 strncpy(pwd, mConfig->wifi.stationPwd, SettingSystem::MaxPasswordLength); // backup WiFi PWD
                 if (!mApp->readSettings("/tmp.json")) {
                     mUploadFail = true;
-                    DPRINTLN(DBG_ERROR, F("upload JSON error!"));
+                    Log.error("upload JSON error!");
                 } else {
                     LittleFS.remove("/tmp.json");
                     strncpy(mConfig->wifi.stationPwd, pwd, SettingWifi::MaxPasswordLength); // restore WiFi PWD
                     mApp->saveSettings(true);
                 }
                 if (!mUploadFail)
-                    DPRINTLN(DBG_INFO, F("upload finished!"));
+                    Log.info("upload finished!");
             }
         }
 
@@ -503,7 +503,7 @@ class Web {
         }
 
         void onLogin(AsyncWebServerRequest *request) {
-            DPRINTLN(DBG_VERBOSE, F("onLogin"));
+            Log.verbose("onLogin");
 
             if (request->args() > 0) {
                 if (String(request->arg("pwd")) == String(mConfig->sys.adminPwd)) {
@@ -519,7 +519,7 @@ class Web {
         }
 
         void onLogout(AsyncWebServerRequest *request) {
-            DPRINTLN(DBG_VERBOSE, F("onLogout"));
+            Log.verbose("onLogout");
 
             checkProtection(request);
             mApp->lock(true);
@@ -530,7 +530,7 @@ class Web {
         }
 
         void onColor(AsyncWebServerRequest *request) {
-            DPRINTLN(DBG_VERBOSE, F("onColor"));
+            Log.verbose("onColor");
             AsyncWebServerResponse *response;
             if (mConfig->sys.darkMode)
                 response = beginResponse(request, 200, F("text/css"), colorDark_css, colorDark_css_len);
@@ -554,7 +554,7 @@ class Web {
         }
 
         void onCss(AsyncWebServerRequest *request) {
-            DPRINTLN(DBG_VERBOSE, F("onCss"));
+            Log.verbose("onCss");
             AsyncWebServerResponse *response = beginResponse(request, 200, F("text/css"), style_css, style_css_len);
             response->addHeader(F("Content-Encoding"), "gzip");
             if(request->hasParam("v")) {
@@ -564,7 +564,7 @@ class Web {
         }
 
         void onApiJs(AsyncWebServerRequest *request) {
-            DPRINTLN(DBG_VERBOSE, F("onApiJs"));
+            Log.verbose("onApiJs");
 
             AsyncWebServerResponse *response = beginResponse(request, 200, F("text/javascript"), api_js, api_js_len);
             response->addHeader(F("Content-Encoding"), "gzip");
@@ -574,7 +574,7 @@ class Web {
         }
 
         void onGridInfoJson(AsyncWebServerRequest *request) {
-            DPRINTLN(DBG_VERBOSE, F("onGridInfoJson"));
+            Log.verbose("onGridInfoJson");
 
             AsyncWebServerResponse *response = beginResponse(request, 200, F("application/json; charset=utf-8"), grid_info_json, grid_info_json_len);
             response->addHeader(F("Content-Encoding"), "gzip");

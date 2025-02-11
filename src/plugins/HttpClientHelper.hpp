@@ -7,7 +7,7 @@
 #define __HTTP_CLIENT_HELPER_HPP__
 
 #include <queue>
-#include "../utils/dbg.h"
+#include "../utils/DebugPrint.hpp"
 
 #include <HTTPClient.h>
 
@@ -66,7 +66,7 @@ class HttpClientHelper {
 
         void add(String url, String auth, HttpClientCallback callback) {
             xSemaphoreTake(mutex, portMAX_DELAY);
-            this->queue.push(HttpClientRequest(url, auth, callback));
+            this->queue.push(HttpClientRequest(String("http://") + url, auth, callback));
             xSemaphoreGive(mutex);
         }
 
@@ -93,10 +93,8 @@ class HttpClientHelper {
                 this->http.begin(queue.front().url);
                 setHeader(&this->http, queue.front().auth);
 
-                if (this->debug) {
-                    DPRINT(DBG_INFO, "url: ");
-                    DBGPRINTLN(queue.front().url);
-                }
+                if (this->debug)
+                    Log.info("url: %s", queue.front().url.c_str());
 
                 int returnCode = this->http.GET();
                 (queue.front().callback)(returnCode, this->http.getString());

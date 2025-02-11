@@ -1,5 +1,5 @@
 //-----------------------------------------------------------------------------
-// 2024 Ahoy, https://github.com/lumpapu/ahoy
+// Ahoy, https://github.com/lumpapu/ahoy
 // Creative Commons - http://creativecommons.org/licenses/by-nc-sa/4.0/deed
 //-----------------------------------------------------------------------------
 
@@ -8,7 +8,7 @@
 
 #include <cstring>
 #include <functional>
-#include "dbg.h"
+#include "DebugPrint.hpp"
 #include "AsyncJson.h"
 #include "../appInterface.h"
 
@@ -40,7 +40,7 @@ class Improv {
             if(!checkPaket(&buf[0], len, [this](uint8_t type, uint8_t buf[], uint8_t len) {
                 parsePayload(type, buf, len);
             })) {
-                DBGPRINTLN(F("check packet failed"));
+                Log.warn("check packet failed");
             }
             dumpBuf(buf, len);
         }

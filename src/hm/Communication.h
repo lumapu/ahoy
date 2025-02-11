@@ -67,10 +67,7 @@ class Communication : public CommQueue<> {
                     if(!valid) {
                         if(mPrintSequenceDuration) {
                             mPrintSequenceDuration = false;
-                            DPRINT(DBG_INFO, F("com loop duration: "));
-                            DBGPRINT(String(millis() - mLastEmptyQueueMillis));
-                            DBGPRINTLN(F("ms"));
-                            DBGPRINTLN(F("-----"));
+                            Log.info("com loop duration: %dms", millis() - mLastEmptyQueueMillis);
                         }
                         return; // empty
                     }
@@ -159,18 +156,14 @@ class Communication : public CommQueue<> {
                 case States::CHECK_FRAMES: {
                     if((q->iv->getRadio()->mBufCtrl.empty() && !mIsRetransmit) ) { // || (0 == q->attempts)) { // radio buffer empty. No more answers will be checked later
                         if(*mSerialDebug) {
-                            DPRINT_IVID(DBG_INFO, q->iv->getIndex());
-                            DBGPRINT(F("request timeout: "));
-                            DBGPRINT(String(q->iv->getRadio()->mRadioWaitTime.getRunTime()));
-                            DBGPRINTLN(F("ms"));
+                            Log.warn("(#%d) request timeout: %dms", q->iv->getIndex(), q->iv->getRadio()->mRadioWaitTime.getRunTime());
                         }
 
                         if(!q->iv->mGotFragment) {
                             if(Radio::Type::CMT == q->iv->getRadioType()) {
                                 #if defined(ESP32)
                                 if(!q->iv->getRadio()->switchFrequency(q->iv, q->iv->getRadio()->getBootFreqMhz() * 1000, (q->iv->getFrequency()*FREQ_STEP_KHZ + q->iv->getRadio()->getBaseFreqMhz() * 1000))) {
-                                    DPRINT_IVID(DBG_INFO, q->iv->getIndex());
-                                    DBGPRINTLN(F("switch frequency failed!"));
+                                    Log.error("(#%d) switch frequency failed!", q->iv->getIndex());
                                 }
                                 mWaitTime.startTimeMonitor(1000);
                                 #endif
@@ -246,8 +239,7 @@ class Communication : public CommQueue<> {
                                 miComplete(q->iv);
                             }
                             if(*mSerialDebug) {
-                                DPRINT_IVID(DBG_INFO, q->iv->getIndex());
-                                DBGPRINTLN(F("Payload (MI got all)"));
+                                Log.info("(#%d) Payload (MI got all)", q->iv->getIndex());
                             }
                             closeRequest(q, true);
                         }
@@ -280,8 +272,7 @@ class Communication : public CommQueue<> {
 
                     if(framnr) {
                         if(0 == q->attempts) {
-                            DPRINT_IVID(DBG_INFO, q->iv->getIndex());
-                            DBGPRINTLN(F("timeout, no attempts left"));
+                            Log.info("(#%d) timeout, no attempts left", q->iv->getIndex());
                             closeRequest(q, false);
                             return;
                         }
@@ -294,10 +285,7 @@ class Communication : public CommQueue<> {
                             }
                             if(missedFrames > 3 || (q->cmd == RealTimeRunData_Debug && missedFrames > 1) || ((missedFrames > 1) && ((missedFrames + 2) > q->attempts))) {
                                 if(*mSerialDebug) {
-                                    DPRINT_IVID(DBG_INFO, q->iv->getIndex());
-                                    DBGPRINT(String(missedFrames));
-                                    DBGPRINT(F(" frames missing "));
-                                    DBGPRINTLN(F("-> complete retransmit"));
+                                    Log.info("(#%d) %d frames missing -> complete retransmit", q->iv->getIndex(), missedFrames);
                                 }
                                 mHeu.evalTxChQuality(q->iv, false, (q->attemptsMax - 1 - q->attempts), q->iv->curFrmCnt, true);
                                 q->iv->radioStatistics.txCnt--;
@@ -311,12 +299,7 @@ class Communication : public CommQueue<> {
                         q->setAttempt();
 
                         if(*mSerialDebug) {
-                            DPRINT_IVID(DBG_WARN, q->iv->getIndex());
-                            DBGPRINT(F("frame "));
-                            DBGPRINT(String(framnr));
-                            DBGPRINT(F(" missing: request retransmit ("));
-                            DBGPRINT(String(q->attempts));
-                            DBGPRINTLN(F(" attempts left)"));
+                            Log.warn("(#%d) frame %d missing: request retransmit (%d attempts left)", q->iv->getIndex(), framnr, q->attempts);
                         }
                         if (!mIsRetransmit)
                             q->iv->mIsSingleframeReq = true;
@@ -338,36 +321,22 @@ class Communication : public CommQueue<> {
         }
 
         inline void printRxInfo(QueueElement *q, packet_t *p) {
-            DPRINT_IVID(DBG_INFO, q->iv->getIndex());
-            DBGPRINT(F("RX "));
-            if(p->millis < 100)
-                DBGPRINT(F(" "));
-            DBGPRINT(String(p->millis));
-            DBGPRINT(F("ms | "));
-            DBGPRINT(String(p->len));
-            if(Radio::Type::NRF == q->iv->getRadioType()) {
-                DBGPRINT(F(" CH"));
-                if(3 == p->ch)
-                    DBGPRINT(F("0"));
-                DBGPRINT(String(p->ch));
-                DBGPRINT(F(" "));
-            } else {
-                DBGPRINT(F(" "));
-                DBGPRINT(String(p->rssi));
-                DBGPRINT(F("dBm "));
-            }
+            char msg[DebugPrint::MaxLogMsgLength];
+            uint8_t pos = 0;
+
+            pos = snprintf(msg, DebugPrint::MaxLogMsgLength, "(#%d) RX %s %dms | %d",  q->iv->getIndex(), ((p->millis < 100) ? " " : ""), p->millis, p->len);
+            if(Radio::Type::NRF == q->iv->getRadioType())
+                pos += snprintf(&msg[pos], DebugPrint::MaxLogMsgLength - pos, " CH %02d | ", p->ch);
+            else
+                pos += snprintf(&msg[pos], DebugPrint::MaxLogMsgLength - pos, " %ddBm | ", p->rssi);
+
             if(*mPrintWholeTrace) {
-                DBGPRINT(F("| "));
                 if(*mPrivacyMode)
                     ah::dumpBuf(p->packet, p->len, 1, 8);
                 else
                     ah::dumpBuf(p->packet, p->len);
-            } else {
-                DBGPRINT(F("| "));
-                DHEX(p->packet[0]);
-                DBGPRINT(F(" "));
-                DBGHEXLN(p->packet[9]);
-            }
+            } else
+                pos += snprintf(&msg[pos], DebugPrint::MaxLogMsgLength - pos, "%02X %02x", p->packet[0], p->packet[9]);
         }
 
 
@@ -438,16 +407,16 @@ class Communication : public CommQueue<> {
         inline bool parseFrame(QueueElement *q, packet_t *p) {
             uint8_t *frameId = &p->packet[9];
             if(0x00 == *frameId) {
-                DPRINTLN(DBG_WARN, F("invalid frameId 0x00"));
+                Log.warn("invalid frameId 0x00");
                 return false; // skip current packet
             }
             if((*frameId & 0x7f) > MAX_PAYLOAD_ENTRIES) {
-                DPRINTLN(DBG_WARN, F("local buffer to small for payload fragments"));
+                Log.warn("local buffer to small for payload fragments");
                 return false; // local storage is to small for id
             }
 
             if(!checkFrameCrc(p->packet, p->len)) {
-                DPRINTLN(DBG_WARN, F("frame CRC is wrong"));
+                Log.warn("frame CRC is wrong");
                 return false; // CRC8 is wrong, frame invalid
             }
 
@@ -512,8 +481,7 @@ class Communication : public CommQueue<> {
                     break;
 
                 default:
-                    DPRINT(DBG_WARN, F("unknown dev ctrl: "));
-                    DBGHEXLN(p->packet[12]);
+                    Log.warn("unknown dev ctrl: 0x%02X", p->packet[12]);
                     break;
             }
 
@@ -523,17 +491,10 @@ class Communication : public CommQueue<> {
             else
                 accepted = false;
 
-            DPRINT_IVID(DBG_INFO, q->iv->getIndex());
-            DBGPRINT(F("has "));
-            if(!accepted) DBGPRINT(F("not "));
-            DBGPRINT(F("accepted power limit set point "));
-            DBGPRINT(String((float)q->iv->powerLimit[0]/10.0));
-            DBGPRINT(F(" with PowerLimitControl "));
-            DBGPRINTLN(String(q->iv->powerLimit[1]));
+            Log.info("(#%d) has %s accepted power limit set point %.1f with Active Power Control ", q->iv->getIndex(), ((!accepted) ? "not" : ""), (float)q->iv->powerLimit[0]/10.0, q->iv->powerLimit[1]);
             q->iv->actPowerLimit = 0xffff; // unknown, readback current value
-            if (NULL != mCbPwrAck) {
+            if (NULL != mCbPwrAck)
                 (mCbPwrAck)(q->iv);
-            }
 
             return accepted;
         }
@@ -550,13 +511,7 @@ class Communication : public CommQueue<> {
             }
 
             if(crc != crcRcv) {
-                DPRINT_IVID(DBG_WARN, q->iv->getIndex());
-                DBGPRINT(F("CRC Error "));
-                if(q->attempts == 0) {
-                    DBGPRINTLN(F("-> Fail"));
-
-                } else
-                    DBGPRINTLN(F("-> complete retransmit"));
+                Log.warn("(#%d) CRC Error %s", q->iv->getIndex(), ((q->attempts == 0) ? "-> Fail" : "-> complete retransmit"));
                 mCompleteRetry = true;
                 mState = States::IDLE;
                 return false;
@@ -568,7 +523,7 @@ class Communication : public CommQueue<> {
 
             for(uint8_t i = 0; i < mMaxFrameId; i++) {
                 if(mLocalBuf[i].len + len > MAX_BUFFER) {
-                    DPRINTLN(DBG_ERROR, F("payload buffer to small!"));
+                    Log.error("payload buffer to small!");
                     return true;
                 }
                 memcpy(&mPayload[len], mLocalBuf[i].buf, mLocalBuf[i].len);
@@ -581,14 +536,10 @@ class Communication : public CommQueue<> {
             len -= 2;
 
             if(*mSerialDebug) {
-                DPRINT_IVID(DBG_INFO, q->iv->getIndex());
-                DBGPRINT(F("Payload ("));
-                DBGPRINT(String(len));
+                Log.info("(#%d) Payload, len: %d", q->iv->getIndex(), len);
                 if(*mPrintWholeTrace) {
-                    DBGPRINT(F("): "));
                     ah::dumpBuf(mPayload.data(), len);
-                } else
-                    DBGPRINTLN(F(")"));
+                }
             }
 
             if(GridOnProFilePara == q->cmd) {
@@ -602,15 +553,13 @@ class Communication : public CommQueue<> {
                     q->iv->parseGetLossRate(mPayload.data(), len);
                     return true;
                 } else
-                    DPRINTLN(DBG_ERROR, F("record is NULL!"));
+                    Log.error("record is NULL!");
 
                 return false;
             }
             if((rec->pyldLen != len) && (0 != rec->pyldLen)) {
                 if(*mSerialDebug) {
-                    DPRINT(DBG_ERROR, F("plausibility check failed, expected "));
-                    DBGPRINT(String(rec->pyldLen));
-                    DBGPRINTLN(F(" bytes"));
+                    Log.error("plausibility check failed, expected %d bytes", rec->pyldLen);
                 }
 
                 return false;
@@ -673,7 +622,7 @@ class Communication : public CommQueue<> {
             mIsRetransmit       = false;
             mCompleteRetry      = false;
             mState              = States::IDLE;
-            DBGPRINTLN(F("-----"));
+            Log.info("-----");
         }
 
         inline void miHwDecode(packet_t *p, QueueElement *q) {
@@ -719,9 +668,8 @@ class Communication : public CommQueue<> {
                     q->iv->setValue(i, rec, (float) ((p->packet[(12+2*i)] << 8) + p->packet[(13+2*i)])/1);
                 }
                 if(*mSerialDebug) {
-                    DPRINT_IVID(DBG_INFO, q->iv->getIndex());
-                    DBGPRINT(F("HW_VER is "));
-                    DBGPRINTLN(String((p->packet[24] << 8) + p->packet[25]));
+                    Log.info("(#%d)", q->iv->getIndex());
+                    Log.info("HW_VER is %d", (p->packet[24] << 8) + p->packet[25]);
                 }
                 rec = q->iv->getRecordStruct(InverterDevInform_Simple);  // choose the record structure
                 rec->ts = q->ts;
@@ -730,9 +678,9 @@ class Communication : public CommQueue<> {
                 rec->mqttSentStatus = MqttSentStatus::NEW_DATA;
 
             } else if ( p->packet[9] == 0x01 || p->packet[9] == 0x10 ) {//second frame for MI, 3rd gen. answers in 0x10
-                DPRINT_IVID(DBG_INFO, q->iv->getIndex());
+                Log.info("(#%d)", q->iv->getIndex());
                 if ( p->packet[9] == 0x01 ) {
-                    DBGPRINTLN(F("got 2nd frame (hw info)"));
+                    Log.info("got 2nd frame (hw info)");
                     /* according to xlsx (different start byte -1!)
                     byte[11] to	 byte[14] HW_PN
                     byte[15]	 byte[16] HW_FB_TLmValue
@@ -740,36 +688,29 @@ class Communication : public CommQueue<> {
                     byte[19]	 byte[20] HW_GridSamp_ResValule
                     byte[21]	 byte[22] HW_ECapValue
                     byte[23] to	 byte[26] Matching_APPFW_PN*/
-                    DPRINT(DBG_INFO,F("HW_PartNo "));
-                    DBGPRINTLN(String((uint32_t) (((p->packet[10] << 8) | p->packet[11]) << 8 | p->packet[12]) << 8 | p->packet[13]));
+                    Log.info("HW_PartNo 0x%08X", (uint32_t) (((p->packet[10] << 8) | p->packet[11]) << 8 | p->packet[12]) << 8 | p->packet[13]);
                     rec = q->iv->getRecordStruct(InverterDevInform_Simple);  // choose the record structure
                     rec->ts = q->ts;
                     q->iv->setValue(0, rec, (uint32_t) ((((p->packet[10] << 8) | p->packet[11]) << 8 | p->packet[12]) << 8 | p->packet[13])/1);
                     rec->mqttSentStatus = MqttSentStatus::NEW_DATA;
 
                     if(*mSerialDebug) {
-                        DPRINT(DBG_INFO,F("HW_FB_TLmValue "));
-                        DBGPRINTLN(String((p->packet[14] << 8) + p->packet[15]));
-                        DBGPRINT(F("HW_FB_ReSPRT "));
-                        DBGPRINTLN(String((p->packet[16] << 8) + p->packet[17]));
-                        DBGPRINT(F("HW_GridSamp_ResValule "));
-                        DBGPRINTLN(String((p->packet[18] << 8) + p->packet[19]));
-                        DBGPRINT(F("HW_ECapValue "));
-                        DBGPRINTLN(String((p->packet[20] << 8) + p->packet[21]));
-                        DBGPRINT(F("Matching_APPFW_PN "));
-                        DBGPRINTLN(String((uint32_t) (((p->packet[22] << 8) | p->packet[23]) << 8 | p->packet[24]) << 8 | p->packet[25]));
+                        Log.info("HW_FB_TLmValue %d", (p->packet[14] << 8) + p->packet[15]);
+                        Log.info("HW_FB_ReSPRT %d", (p->packet[16] << 8) + p->packet[17]);
+                        Log.info("HW_GridSamp_ResValule %d", (p->packet[18] << 8) + p->packet[19]);
+                        Log.info("HW_ECapValue %d", (p->packet[20] << 8) + p->packet[21]);
+                        Log.info("Matching_APPFW_PN %d", ((uint32_t) (((p->packet[22] << 8) | p->packet[23]) << 8 | p->packet[24]) << 8 | p->packet[25]));
                     }
                     if(NULL != mCbPayload)
                         (mCbPayload)(InverterDevInform_All, q->iv);
                     q->iv->miMultiParts +=2;
 
                 } else {
-                    DBGPRINTLN(F("3rd gen. inverter!"));
+                    Log.info("3rd gen. inverter!");
                 }
 
             } else if ( p->packet[9] == 0x12 ) {//3rd frame
-                DPRINT_IVID(DBG_INFO, q->iv->getIndex());
-                DBGPRINTLN(F("got 3rd frame (hw info)"));
+                Log.info("(#%d) got 3rd frame (hw info)", q->iv->getIndex());
                 /* according to xlsx (different start byte -1!)
                     byte[11]	 byte[12] APPFW_MINVER
                     byte[13]	 byte[14] HWInfoAddr
@@ -777,12 +718,9 @@ class Communication : public CommQueue<> {
                     byte[15]	 byte[16] PNInfoCRC_gusv (this really is double mentionned in xlsx...)
                 */
                 if(*mSerialDebug) {
-                    DPRINT(DBG_INFO,F("APPFW_MINVER "));
-                    DBGPRINTLN(String((p->packet[10] << 8) + p->packet[11]));
-                    DBGPRINT(F("HWInfoAddr "));
-                    DBGPRINTLN(String((p->packet[12] << 8) + p->packet[13]));
-                    DBGPRINT(F("PNInfoCRC_gusv "));
-                    DBGPRINTLN(String((p->packet[14] << 8) + p->packet[15]));
+                    Log.info("APPFW_MINVER %d", (p->packet[10] << 8) + p->packet[11]);
+                    Log.info("HWInfoAddr %d", (p->packet[12] << 8) + p->packet[13]);
+                    Log.info("PNInfoCRC_gusv %d", (p->packet[14] << 8) + p->packet[15]);
                 }
                 if(NULL != mCbPayload)
                     (mCbPayload)(InverterDevInform_Simple, q->iv);
@@ -882,11 +820,7 @@ class Communication : public CommQueue<> {
             q->iv->miMultiParts = 0;
             q->iv->mGotFragment = 0;
             if(*mSerialDebug) {
-                DPRINT_IVID(DBG_INFO, q->iv->getIndex());
-                DBGPRINT(F("next: ("));
-                DBGPRINT(String(q->attempts));
-                DBGPRINT(F(" attempts left): 0x"));
-                DBGHEXLN(cmd);
+                Log.info("(#%d) next: (%d attempts left): 0x%02X", q->iv->getIndex(), q->attempts, cmd);
             }
             mIsRetransmit = true;
             q->changeCmd(cmd);
@@ -899,11 +833,7 @@ class Communication : public CommQueue<> {
             q->iv->radioStatistics.retransmits++;
             q->iv->getRadio()->mRadioWaitTime.startTimeMonitor(DURATION_TXFRAME + DURATION_ONEFRAME + duration_reserve[(int)q->iv->getRadioType()]);
             if(*mSerialDebug) {
-                DPRINT_IVID(DBG_INFO, q->iv->getIndex());
-                DBGPRINT(F("resend request ("));
-                DBGPRINT(String(q->attempts));
-                DBGPRINT(F(" attempts left): 0x"));
-                DBGHEXLN(q->cmd);
+                Log.info("(#%d) resend request (%d attempts left): 0x%02X", q->iv->getIndex(), q->attempts, q->cmd);
             }
             //mIsRetransmit = false;
         }
@@ -979,19 +909,14 @@ class Communication : public CommQueue<> {
                 if (NULL != mCbAlarm)
                     (mCbAlarm)(q->iv);
                 if(*mSerialDebug) {
-                    DPRINT(DBG_WARN, F("New state on CH"));
-                    DBGPRINT(String(stschan)); DBGPRINT(F(" ("));
-                    DBGPRINT(String(prntsts)); DBGPRINT(F("): "));
-                    DBGPRINTLN(q->iv->getAlarmStr(prntsts));
+                    Log.warn("New state on CH%d (%d); %d", stschan, prntsts, q->iv->getAlarmStr(prntsts));
                 }
             }
 
             if (q->iv->alarmMesIndex < rec->record[q->iv->getPosByChFld(0, FLD_EVT, rec)]) {
                 q->iv->alarmMesIndex = rec->record[q->iv->getPosByChFld(0, FLD_EVT, rec)]; // seems there's no status per channel in 3rd gen. models?!?
                 if (*mSerialDebug) {
-                    DPRINT_IVID(DBG_INFO, q->iv->getIndex());
-                    DBGPRINT(F("alarm ID incremented to "));
-                    DBGPRINTLN(String(q->iv->alarmMesIndex));
+                    Log.info("(#%d) alarm ID incremented to %d", q->iv->getIndex(), q->iv->alarmMesIndex);
                 }
             }
             if(!q->iv->miMultiParts)
@@ -1007,17 +932,11 @@ class Communication : public CommQueue<> {
                 iv->radioStatistics.dtuLoss = iv->mIvTxCnt; // this is somehow the requests w/o answers in that periode
                 iv->radioStatistics.dtuSent = iv->mDtuTxCnt;
                 if (*mSerialDebug) {
-                    DPRINT_IVID(DBG_INFO, iv->getIndex());
-                    DBGPRINT(F("DTU loss: ") +
-                        String (iv->radioStatistics.ivLoss) + F("/") +
-                        String (iv->radioStatistics.ivSent) + F(" frames for ") +
-                        String (iv->radioStatistics.dtuSent) + F(" requests"));
-                     if(iv->mAckCount) {
-                        DBGPRINT(F(". ACKs: "));
-                        DBGPRINTLN(String(iv->mAckCount));
+                    Log.info("(#%d) DTU loss: %d/%d frames for %d requests", iv->getIndex(), iv->radioStatistics.ivLoss, iv->radioStatistics.ivSent, iv->radioStatistics.dtuSent);
+                    if(iv->mAckCount) {
+                        Log.info("ACKs: %d", iv->mAckCount);
                         iv->mAckCount = 0;
-                    } else
-                        DBGPRINTLN(F(""));
+                    }
                 }
                 iv->mIvRxCnt  = 0;  // start new interval, iVRxCnt is abused to collect additional possible frames
                 iv->mIvTxCnt  = 0;  // start new interval, iVTxCnt is abused to collect nr. of unanswered requests

@@ -26,8 +26,7 @@ void WifiEsp32::begin() {
         WiFi.begin(this->config.stationSSID, this->config.stationPwd, WIFI_ALL_CHANNEL_SCAN);
         this->wifiConnecting = true;
 
-        DPRINT(DBG_INFO, "connect to network '");
-        DBGPRINTLN(this->config.stationSSID);
+        Log.info("connect to network '%s'", this->config.stationSSID);
     #endif
 }
 

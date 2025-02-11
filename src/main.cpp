@@ -3,7 +3,7 @@
 // Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
 //-----------------------------------------------------------------------------
 
-#include "utils/dbg.h"
+#include "utils/DebugPrint.hpp"
 #include "app.h"
 
 app myApp;
