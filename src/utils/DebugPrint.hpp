@@ -12,6 +12,8 @@
 
 #include <functional>
 
+class IApp;
+
 // compile time log level
 enum {
     LOG_ERROR = 0,
@@ -34,7 +36,7 @@ class DebugPrint {
             Debug,
             Verbose
         };
-        using Callback = std::function<void(Level, uint32_t, const char*)>;
+        using Callback = std::function<void(Level, uint64_t, const char*)>;
 
     private: /*types*/
         static constexpr uint8_t QueueLength = 50;
@@ -43,7 +45,7 @@ class DebugPrint {
 
         struct LogMessage {
             Level level;
-            uint32_t timestamp;
+            uint64_t timestamp;
             char text[MaxLogMsgLength];
         };
 
@@ -52,7 +54,7 @@ class DebugPrint {
         DebugPrint();
         virtual ~DebugPrint() = default;
 
-        void setup(uint32_t *timestamp, Callback callback = nullptr, uint32_t baud = 115200);
+        void setup(IApp *app, Callback callback = nullptr, uint32_t baud = 115200);
         void setLogLevel(Level level);
         void setForceFlush(bool flush);
         String levelToString(Level level);
@@ -76,7 +78,7 @@ class DebugPrint {
         void loop();
 
     private:
-        uint32_t *timestamp;
+        IApp *app;
         QueueHandle_t logQueue;
         Level logLevel;
         Callback callback;

@@ -4,9 +4,10 @@
 //-----------------------------------------------------------------------------
 
 #include "DebugPrint.hpp"
+#include "../appInterface.h"
 
 DebugPrint::DebugPrint()
-    : timestamp {nullptr}
+    : app {nullptr}
     , logQueue {nullptr}
     , logLevel {Level::Info}
     , callback {nullptr}
@@ -15,12 +16,12 @@ DebugPrint::DebugPrint()
 
 }
 
-void DebugPrint::setup(uint32_t *timestamp, Callback callback, uint32_t baud) {
+void DebugPrint::setup(IApp *app, Callback callback, uint32_t baud) {
     Serial.begin(baud);
     while (!Serial)
         yield();
 
-    this->timestamp = timestamp;
+    this->app = app;
     this->callback = callback;
 
     logQueue = xQueueCreate(QueueLength, sizeof(LogMessage));
@@ -149,12 +150,10 @@ void DebugPrint::verbose(String msg) {
 }
 
 void DebugPrint::addLogMessage(Level level, const char* format, va_list args) {
-    if(nullptr == this->timestamp)
-        return;
     LogMessage msg;
 
     msg.level = level;
-    msg.timestamp = *this->timestamp;
+    msg.timestamp = this->app->getTimestampMs();
     vsnprintf(msg.text, MaxLogMsgLength, format, args);
 
     // add to queue, blocks once queue is full

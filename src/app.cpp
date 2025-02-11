@@ -37,7 +37,7 @@ app::app()
     , powerMeter {this, &zeroExport}
     #endif
 {
-    Log.setup(&this->mTimestamp, [this](DebugPrint::Level level, uint32_t timestamp, const char* msg) {
+    Log.setup(this, [this](DebugPrint::Level level, uint64_t timestamp, const char* msg) {
         this->web.debugLogCallback(level, timestamp, msg);
     });
 
