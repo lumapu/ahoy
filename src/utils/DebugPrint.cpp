@@ -8,12 +8,14 @@
 
 DebugPrint::DebugPrint()
     : app {nullptr}
-    , logQueue {nullptr}
+    , queue {}
+    , msg {}
     , logLevel {Level::Info}
     , callback {nullptr}
     , forceFlush {false}
 {
-
+    mutex = xSemaphoreCreateBinaryStatic(&mutexBuffer);
+    xSemaphoreGive(mutex);
 }
 
 void DebugPrint::setup(IApp *app, Callback callback, uint32_t baud) {
@@ -23,8 +25,6 @@ void DebugPrint::setup(IApp *app, Callback callback, uint32_t baud) {
 
     this->app = app;
     this->callback = callback;
-
-    logQueue = xQueueCreate(QueueLength, sizeof(LogMessage));
 
     xTaskCreatePinnedToCore(
         (TaskFunction_t)startLoop,
@@ -150,14 +150,13 @@ void DebugPrint::verbose(String msg) {
 }
 
 void DebugPrint::addLogMessage(Level level, const char* format, va_list args) {
-    LogMessage msg;
+    xSemaphoreTake(this->mutex, portMAX_DELAY);
+    this->msg.level = level;
+    this->msg.timestamp = this->app->getTimestampMs();
+    vsnprintf(this->msg.text, MaxLogMsgLength, format, args);
 
-    msg.level = level;
-    msg.timestamp = this->app->getTimestampMs();
-    vsnprintf(msg.text, MaxLogMsgLength, format, args);
-
-    // add to queue, blocks once queue is full
-    xQueueSend(this->logQueue, &msg, portMAX_DELAY);
+    this->queue.push(this->msg);
+    xSemaphoreGive(this->mutex);
 }
 
 void DebugPrint::startLoop(DebugPrint* c) {
@@ -165,17 +164,24 @@ void DebugPrint::startLoop(DebugPrint* c) {
 }
 
 void DebugPrint::loop() {
-    LogMessage msg;
     for (;;) {
-        // block wait until queue has an entry
-        if (xQueueReceive(this->logQueue, &msg, portMAX_DELAY) == pdTRUE) {
-            Serial.println(msg.text);
-            if(this->forceFlush)
-                Serial.flush();
+        if(!this->queue.empty()) {
+            std::queue<LogMessage> local;
+            xSemaphoreTake(this->mutex, portMAX_DELAY);
+            local.swap(this->queue);
+            xSemaphoreGive(this->mutex);
 
-            if(nullptr != this->callback)
-                (callback)(msg.level, msg.timestamp, msg.text);
+            while (local.size() != 0) {
+                Serial.println(local.front().text);
+                if(this->forceFlush)
+                    Serial.flush();
+
+                if(nullptr != this->callback)
+                    (callback)(local.front().level, local.front().timestamp, local.front().text);
+                local.pop();
+            }
         }
+        vTaskDelay(1);
     }
 }
 

@@ -195,13 +195,13 @@ class Web {
             this->wsLogMillis = millis();
 
             xSemaphoreTake(this->logMutex, portMAX_DELAY);
-            if(this->wsLog.memoryUsage() > 800)
+            if(this->wsLog.memoryUsage() > 1700)
                 sendLogJson();
 
             JsonObject it = this->wsLog.createNestedObject();
             it[F("ts")] = timestamp;
             it[F("level")] = Log.levelToString(level);
-            it[F("msg")] = msg;
+            it[F("msg")] = String(msg);
             xSemaphoreGive(this->logMutex);
         }
 
