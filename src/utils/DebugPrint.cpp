@@ -41,6 +41,18 @@ void DebugPrint::setForceFlush(bool flush) {
     this->forceFlush = flush;
 }
 
+String DebugPrint::levelToString(Level level) {
+    switch(level) {
+        default:
+            [[fallthrough]];
+        case Level::Error: return "E";
+        case Level::Warning: return "w";
+        case Level::Info: return "I";
+        case Level::Debug: return "D";
+        case Level::Verbose: return "V";
+    }
+}
+
 void DebugPrint::error(const char* format, ...) {
     va_list args;
     va_start(args, format);

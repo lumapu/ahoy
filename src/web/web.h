@@ -180,30 +180,29 @@ class Web {
                 }
             });
 
-            #warning debug callback is not registered
-            /*registerDebugCb([this](char level, String msg) { // debugPrint.h
-                if(this->wsConsole.size() == 0)
-                    return;
-
-                this->wsLogMillis = millis();
-
-                xSemaphoreTake(this->logMutex, portMAX_DELAY);
-                if(this->wsLog.memoryUsage() > 800)
-                    sendLogJson();
-
-                JsonObject it = this->wsLog.createNestedObject();
-                it[F("ts")] = mApp->getTimestampMs();
-                it[F("level")] = String(level);
-                it[F("msg")] = msg;
-                xSemaphoreGive(this->logMutex);
-            });*/
-
             mWeb.addHandler(&this->ws);
             mWeb.begin();
 
             this->ws.textAll(F("online"));
 
             mUploadFail = false;
+        }
+
+        void debugLogCallback(DebugPrint::Level level, uint32_t timestamp, const char* msg) {
+            if(this->wsConsole.size() == 0)
+                return;
+
+            this->wsLogMillis = millis();
+
+            xSemaphoreTake(this->logMutex, portMAX_DELAY);
+            if(this->wsLog.memoryUsage() > 800)
+                sendLogJson();
+
+            JsonObject it = this->wsLog.createNestedObject();
+            it[F("ts")] = timestamp;
+            it[F("level")] = Log.levelToString(level);
+            it[F("msg")] = msg;
+            xSemaphoreGive(this->logMutex);
         }
 
         void sendLogJson() {

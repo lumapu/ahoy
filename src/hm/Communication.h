@@ -321,30 +321,22 @@ class Communication : public CommQueue<> {
         }
 
         inline void printRxInfo(QueueElement *q, packet_t *p) {
-            Log.info("(#%d) RX %s %dms | %d", q->iv->getIndex(), ((p->millis < 100) ? " " : ""), p->millis, p->len);
-            if(Radio::Type::NRF == q->iv->getRadioType()) {
-                DBGPRINT(F(" CH"));
-                if(3 == p->ch)
-                    DBGPRINT(F("0"));
-                DBGPRINT(String(p->ch));
-                DBGPRINT(F(" "));
-            } else {
-                DBGPRINT(F(" "));
-                DBGPRINT(String(p->rssi));
-                DBGPRINT(F("dBm "));
-            }
+            char msg[DebugPrint::MaxLogMsgLength];
+            uint8_t pos = 0;
+
+            pos = snprintf(msg, DebugPrint::MaxLogMsgLength, "(#%d) RX %s %dms | %d",  q->iv->getIndex(), ((p->millis < 100) ? " " : ""), p->millis, p->len);
+            if(Radio::Type::NRF == q->iv->getRadioType())
+                pos += snprintf(&msg[pos], DebugPrint::MaxLogMsgLength - pos, " CH %02d | ", p->ch);
+            else
+                pos += snprintf(&msg[pos], DebugPrint::MaxLogMsgLength - pos, " %ddBm | ", p->rssi);
+
             if(*mPrintWholeTrace) {
-                DBGPRINT(F("| "));
                 if(*mPrivacyMode)
                     ah::dumpBuf(p->packet, p->len, 1, 8);
                 else
                     ah::dumpBuf(p->packet, p->len);
-            } else {
-                DBGPRINT(F("| "));
-                DHEX(p->packet[0]);
-                DBGPRINT(F(" "));
-                DBGHEXLN(p->packet[9]);
-            }
+            } else
+                pos += snprintf(&msg[pos], DebugPrint::MaxLogMsgLength - pos, "%02X %02x", p->packet[0], p->packet[9]);
         }
 
 
@@ -499,17 +491,10 @@ class Communication : public CommQueue<> {
             else
                 accepted = false;
 
-            Log.info("(#%d)", q->iv->getIndex());
-            DBGPRINT(F("has "));
-            if(!accepted) DBGPRINT(F("not "));
-            DBGPRINT(F("accepted power limit set point "));
-            DBGPRINT(String((float)q->iv->powerLimit[0]/10.0));
-            DBGPRINT(F(" with PowerLimitControl "));
-            DBGPRINTLN(String(q->iv->powerLimit[1]));
+            Log.info("(#%d) has %s accepted power limit set point %.1f with Active Power Control ", q->iv->getIndex(), ((!accepted) ? "not" : ""), (float)q->iv->powerLimit[0]/10.0, q->iv->powerLimit[1]);
             q->iv->actPowerLimit = 0xffff; // unknown, readback current value
-            if (NULL != mCbPwrAck) {
+            if (NULL != mCbPwrAck)
                 (mCbPwrAck)(q->iv);
-            }
 
             return accepted;
         }
@@ -551,14 +536,10 @@ class Communication : public CommQueue<> {
             len -= 2;
 
             if(*mSerialDebug) {
-                Log.info("(#%d)", q->iv->getIndex());
-                DBGPRINT(F("Payload ("));
-                DBGPRINT(String(len));
+                Log.info("(#%d) Payload, len: %d", q->iv->getIndex(), len);
                 if(*mPrintWholeTrace) {
-                    DBGPRINT(F("): "));
                     ah::dumpBuf(mPayload.data(), len);
-                } else
-                    DBGPRINTLN(F(")"));
+                }
             }
 
             if(GridOnProFilePara == q->cmd) {
@@ -688,7 +669,7 @@ class Communication : public CommQueue<> {
                 }
                 if(*mSerialDebug) {
                     Log.info("(#%d)", q->iv->getIndex());
-                    Log.info(F("HW_VER is %d", (p->packet[24] << 8) + p->packet[25]));
+                    Log.info("HW_VER is %d", (p->packet[24] << 8) + p->packet[25]);
                 }
                 rec = q->iv->getRecordStruct(InverterDevInform_Simple);  // choose the record structure
                 rec->ts = q->ts;
@@ -699,7 +680,7 @@ class Communication : public CommQueue<> {
             } else if ( p->packet[9] == 0x01 || p->packet[9] == 0x10 ) {//second frame for MI, 3rd gen. answers in 0x10
                 Log.info("(#%d)", q->iv->getIndex());
                 if ( p->packet[9] == 0x01 ) {
-                    DBGPRINTLN(F("got 2nd frame (hw info)"));
+                    Log.info("got 2nd frame (hw info)");
                     /* according to xlsx (different start byte -1!)
                     byte[11] to	 byte[14] HW_PN
                     byte[15]	 byte[16] HW_FB_TLmValue
@@ -707,36 +688,29 @@ class Communication : public CommQueue<> {
                     byte[19]	 byte[20] HW_GridSamp_ResValule
                     byte[21]	 byte[22] HW_ECapValue
                     byte[23] to	 byte[26] Matching_APPFW_PN*/
-                    DPRINT(DBG_INFO,F("HW_PartNo "));
-                    DBGPRINTLN(String((uint32_t) (((p->packet[10] << 8) | p->packet[11]) << 8 | p->packet[12]) << 8 | p->packet[13]));
+                    Log.info("HW_PartNo 0x%08X", (uint32_t) (((p->packet[10] << 8) | p->packet[11]) << 8 | p->packet[12]) << 8 | p->packet[13]);
                     rec = q->iv->getRecordStruct(InverterDevInform_Simple);  // choose the record structure
                     rec->ts = q->ts;
                     q->iv->setValue(0, rec, (uint32_t) ((((p->packet[10] << 8) | p->packet[11]) << 8 | p->packet[12]) << 8 | p->packet[13])/1);
                     rec->mqttSentStatus = MqttSentStatus::NEW_DATA;
 
                     if(*mSerialDebug) {
-                        DPRINT(DBG_INFO,F("HW_FB_TLmValue "));
-                        DBGPRINTLN(String((p->packet[14] << 8) + p->packet[15]));
-                        DBGPRINT(F("HW_FB_ReSPRT "));
-                        DBGPRINTLN(String((p->packet[16] << 8) + p->packet[17]));
-                        DBGPRINT(F("HW_GridSamp_ResValule "));
-                        DBGPRINTLN(String((p->packet[18] << 8) + p->packet[19]));
-                        DBGPRINT(F("HW_ECapValue "));
-                        DBGPRINTLN(String((p->packet[20] << 8) + p->packet[21]));
-                        DBGPRINT(F("Matching_APPFW_PN "));
-                        DBGPRINTLN(String((uint32_t) (((p->packet[22] << 8) | p->packet[23]) << 8 | p->packet[24]) << 8 | p->packet[25]));
+                        Log.info("HW_FB_TLmValue %d", (p->packet[14] << 8) + p->packet[15]);
+                        Log.info("HW_FB_ReSPRT %d", (p->packet[16] << 8) + p->packet[17]);
+                        Log.info("HW_GridSamp_ResValule %d", (p->packet[18] << 8) + p->packet[19]);
+                        Log.info("HW_ECapValue %d", (p->packet[20] << 8) + p->packet[21]);
+                        Log.info("Matching_APPFW_PN %d", ((uint32_t) (((p->packet[22] << 8) | p->packet[23]) << 8 | p->packet[24]) << 8 | p->packet[25]));
                     }
                     if(NULL != mCbPayload)
                         (mCbPayload)(InverterDevInform_All, q->iv);
                     q->iv->miMultiParts +=2;
 
                 } else {
-                    DBGPRINTLN(F("3rd gen. inverter!"));
+                    Log.info("3rd gen. inverter!");
                 }
 
             } else if ( p->packet[9] == 0x12 ) {//3rd frame
-                Log.info("(#%d)", q->iv->getIndex());
-                DBGPRINTLN(F("got 3rd frame (hw info)"));
+                Log.info("(#%d) got 3rd frame (hw info)", q->iv->getIndex());
                 /* according to xlsx (different start byte -1!)
                     byte[11]	 byte[12] APPFW_MINVER
                     byte[13]	 byte[14] HWInfoAddr
@@ -744,12 +718,9 @@ class Communication : public CommQueue<> {
                     byte[15]	 byte[16] PNInfoCRC_gusv (this really is double mentionned in xlsx...)
                 */
                 if(*mSerialDebug) {
-                    DPRINT(DBG_INFO,F("APPFW_MINVER "));
-                    DBGPRINTLN(String((p->packet[10] << 8) + p->packet[11]));
-                    DBGPRINT(F("HWInfoAddr "));
-                    DBGPRINTLN(String((p->packet[12] << 8) + p->packet[13]));
-                    DBGPRINT(F("PNInfoCRC_gusv "));
-                    DBGPRINTLN(String((p->packet[14] << 8) + p->packet[15]));
+                    Log.info("APPFW_MINVER %d", (p->packet[10] << 8) + p->packet[11]);
+                    Log.info("HWInfoAddr %d", (p->packet[12] << 8) + p->packet[13]);
+                    Log.info("PNInfoCRC_gusv %d", (p->packet[14] << 8) + p->packet[15]);
                 }
                 if(NULL != mCbPayload)
                     (mCbPayload)(InverterDevInform_Simple, q->iv);

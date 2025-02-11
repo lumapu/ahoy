@@ -25,6 +25,8 @@ enum {
 
 class DebugPrint {
     public: /*types*/
+    static constexpr uint16_t MaxLogMsgLength = 100;
+
         enum class Level : uint8_t {
             Error,
             Warning,
@@ -35,7 +37,6 @@ class DebugPrint {
         using Callback = std::function<void(Level, uint32_t, const char*)>;
 
     private: /*types*/
-        static constexpr uint16_t MaxLogMsgLength = 100;
         static constexpr uint8_t QueueLength = 50;
         static constexpr uint8_t TaskPriority = 1; // 1 = low prio
         static constexpr int TaskCoreNumber = tskNO_AFFINITY; // any core
@@ -54,6 +55,7 @@ class DebugPrint {
         void setup(uint32_t *timestamp, Callback callback = nullptr, uint32_t baud = 115200);
         void setLogLevel(Level level);
         void setForceFlush(bool flush);
+        String levelToString(Level level);
 
         void error(const char* format, ...);
         void warn(const char* format, ...);
