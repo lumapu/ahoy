@@ -67,7 +67,7 @@ class Communication : public CommQueue<> {
                     if(!valid) {
                         if(mPrintSequenceDuration) {
                             mPrintSequenceDuration = false;
-                            Log.info("com loop duration: %dms\n-----", millis() - mLastEmptyQueueMillis);
+                            Log.info("com loop duration: %dms", millis() - mLastEmptyQueueMillis);
                         }
                         return; // empty
                     }

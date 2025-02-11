@@ -20,13 +20,16 @@ void DebugPrint::setup(uint32_t *timestamp, Callback callback, uint32_t baud) {
     while (!Serial)
         yield();
 
+    this->timestamp = timestamp;
+    this->callback = callback;
+
     logQueue = xQueueCreate(QueueLength, sizeof(LogMessage));
 
     xTaskCreatePinnedToCore(
         (TaskFunction_t)startLoop,
         "log",
         2048,
-        NULL,
+        this,
         TaskPriority,
         NULL,
         TaskCoreNumber

@@ -326,7 +326,7 @@ void app::onNtpUpdate(uint32_t utcTimestamp) {
         once([this]() { this->ntp->updateTime(this->mNetwork->isWiredConnection()); }, 5, "ntp");
     } else {
         mTimestamp = utcTimestamp;
-        Log.info("[NTP]: %s UTC", ah::getDateTimeStr(mTimestamp));
+        Log.info("[NTP]: %s UTC", ah::getDateTimeStr(mTimestamp).c_str());
 
         uint32_t localTime = gTimezone.toLocal(mTimestamp);
         uint32_t midTrig = gTimezone.toUTC(localTime - (localTime % 86400) + 86400);  // next midnight local time

@@ -69,9 +69,10 @@ class DebugPrint {
         void debug(String msg);
         void verbose(String msg);
 
+        static void startLoop(DebugPrint* c);
+
     private:
         void addLogMessage(Level level, const char* format, va_list args);
-        static void startLoop(DebugPrint* c);
         void loop();
 
     private:
