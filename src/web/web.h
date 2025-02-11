@@ -978,7 +978,7 @@ class Web {
         bool mUploadFail = false;
 
         StaticJsonDocument<5000> wsJson; // 2000 prior history websocket
-        StaticJsonDocument<3000> wsLog;
+        StaticJsonDocument<2000> wsLog;
         uint32_t wsLogMillis;
         #if defined(ESP32)
         SemaphoreHandle_t logMutex;

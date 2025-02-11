@@ -14,7 +14,7 @@
 #define VERSION_MAJOR       0
 #define VERSION_MINOR       9
 #define VERSION_PATCH       0
-#define VERSION_DEV         17
+#define VERSION_DEV         18
 //-------------------------------------
 typedef struct {
     uint8_t ch;
@@ -30,10 +30,10 @@ typedef struct {
 static constexpr uint16_t PDL = 0x0002;
 
 typedef enum {
-    AbsolutNonPersistent  = 0x0000 | PDL,
-    RelativNonPersistent  = 0x0001 | PDL,
-    AbsolutPersistent     = 0x0100 | PDL,
-    RelativPersistent     = 0x0101 | PDL
+    AbsolutNonPersistent  = 0x0000, // | PDL,
+    RelativNonPersistent  = 0x0001, // | PDL,
+    AbsolutPersistent     = 0x0100, // | PDL,
+    RelativPersistent     = 0x0101  // | PDL
 } PowerLimitControlType;
 
 union serial_u {
