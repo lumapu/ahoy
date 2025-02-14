@@ -33,16 +33,16 @@
 #include "SettingDtu.h"
 #include "SettingWeb.h"
 
-#if defined(PLUGIN_ZEROEXPORT)
-#include "plugin/zeroExport/SettingZeroExport.h"
-#endif
-
 #if defined(PLUGIN_POWERMETER)
 #include "plugin/zeroExport/SettingPowermeter.h"
 #endif
 
 #if defined(PLUGIN_CONSUMER)
 #include "plugin/zeroExport/SettingConsumer.h"
+#endif
+
+#if defined(PLUGIN_ZEROEXPORT)
+#include "plugin/zeroExport/SettingZeroExport.h"
 #endif
 
 #if defined(ESP32)
@@ -77,14 +77,14 @@ class Settings {
             SettingDisplay display;
             SettingWeb web;
             bool valid;
-            #if defined(PLUGIN_ZEROEXPORT)
-            SettingZeroExport zeroExport;
-            #endif
             #if defined(PLUGIN_POWERMETER)
             SettingPowermeter powermeter;
             #endif
             #if defined(PLUGIN_CONSUMER)
             SettingConsumer consumer;
+            #endif
+            #if defined(PLUGIN_ZEROEXPORT)
+            SettingZeroExport zeroExport;
             #endif
             //uint16_t configVersion;
         };
@@ -123,12 +123,6 @@ class Settings {
         constexpr static bool HasEthernet = false;
         #endif
 
-        #if defined(PLUGIN_ZEROEXPORT)
-        constexpr static bool HasZeroExport = true;
-        #else
-        constexpr static bool HasZeroExport = false;
-        #endif
-
         #if defined(PLUGIN_POWERMETER)
         constexpr static bool HasPowermeter = true;
         #else
@@ -141,8 +135,14 @@ class Settings {
         constexpr static bool HasConsumer = false;
         #endif
 
+        #if defined(PLUGIN_ZEROEXPORT)
+        constexpr static bool HasZeroExport = true;
+        #else
+        constexpr static bool HasZeroExport = false;
+        #endif
+
     private:
-        std::array<SettingBase*, 12 + IsESP32 + HasEthernet + HasZeroExport + HasPowermeter + HasConsumer> settings;
+        std::array<SettingBase*, 12 + IsESP32 + HasEthernet + HasPowermeter + HasConsumer + HasZeroExport> settings;
         HmSystem *sys;
 
 };

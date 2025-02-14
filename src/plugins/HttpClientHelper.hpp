@@ -94,8 +94,8 @@ class HttpClientHelper {
                     this->http.begin(local.front().url);
                     setHeader(&this->http, local.front().auth);
 
-                    if (this->debug)
-                        Log.info("url: %s", local.front().url.c_str());
+//                    if (this->debug)
+//                        Log.info("url: %s", local.front().url.c_str());
 
                     int returnCode = this->http.GET();
                     (local.front().callback)(returnCode, this->http.getString());

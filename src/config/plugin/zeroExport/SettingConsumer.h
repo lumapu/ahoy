@@ -3,17 +3,19 @@
 // Creative Commons - http://creativecommons.org/licenses/by-nc-sa/4.0/deed
 //-----------------------------------------------------------------------------
 
-#ifndef __SETTING_CONSUMER_H__
-#define __SETTING_CONSUMER_H__
+#if defined(PLUGIN_CONSUMER)
+
+#ifndef __SETTING_PLUGIN_CONSUMER_H__
+#define __SETTING_PLUGIN_CONSUMER_H__
 
 #pragma once
 
 #include "../../SettingBase.h"
-#include "SettingConsumerCfg.h"
+//#include "SettingConsumerCfg.h"
 
 class SettingConsumer : public SettingBase {
-    public: /*types*/
-        constexpr static uint8_t MaxCfg = 8;
+//    public: /*types*/
+//        constexpr static uint8_t MaxCfg = 8;
 
     public:
         SettingConsumer();
@@ -25,11 +27,13 @@ class SettingConsumer : public SettingBase {
 
     public:
         bool enabled;
-        bool sleep;
+//        bool sleep;
         bool log_over_webserial;
         bool log_over_mqtt;
         bool debug;
-        SettingConsumerCfg cfg[MaxCfg];
+//        SettingConsumerCfg cfg[MaxCfg];
 };
 
-#endif /*__SETTING_CONSUMER_H__*/
+#endif /*__SETTING_PLUGIN_CONSUMER_H__*/
+
+#endif /*#if defined(PLUGIN_CONSUMER)*/

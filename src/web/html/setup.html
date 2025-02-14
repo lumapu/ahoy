@@ -797,18 +797,9 @@
                                     ["{#CUSTOM_LINK}", ml("input", {id: "cst_lnk", type: "text", value: o.web.cst_lnk})],
                                     ["{#CUSTOM_LINK_TEXT}", ml("input", {id: "cst_lnk_txt", type: "text", value: o.web.cst_lnk_txt})]
                                 ]),
-                                /*IF_PLUGIN_ZEROEXPORT*/
-                                grp("{#ZE}", "ze", [
-                                    ["{#ZE_GROUPS}", getZeroExport(), "col-12 a-c", "col-12 my-2"],
-                                    ["{#ZE_ENABLED}", checkbox("ze_enabled", "", o.ze.enabled), ...cbClass],
-                                    ["{#ZE_LOG_OVER_WEBSERIAL}", checkbox("ze_log_over_webserial", "", o.ze.log_over_webserial), ...cbClass],
-                                    ["{#ZE_LOG_OVER_MQTT}", checkbox("ze_log_over_mqtt", "", o.ze.log_over_mqtt), ...cbClass],
-                                    ["{#ZE_DEBUG}", checkbox("ze_debug", "", o.ze.debug), ...cbClass]
-                                ]),
-                                /*ENDIF_PLUGIN_ZEROEXPORT*/
                                 /*IF_PLUGIN_POWERMETER*/
                                 grp("{#PM}", "pm", [
-                                    ["{#PM_CFG}", getPowermeter(), "col-12 a-c", "col-12 my-2"],
+                                    ["{#PM_CFG}", getPowermeterCfgs(), "col-12 a-c", "col-12 my-2"],
                                     ["{#PM_ENABLED}", checkbox("pm_enabled", "", o.pm.enabled), ...cbClass],
                                     ["{#PM_LOG_OVER_WEBSERIAL}", checkbox("pm_log_over_webserial", "", o.pm.log_over_webserial), ...cbClass],
                                     ["{#PM_LOG_OVER_MQTT}", checkbox("pm_log_over_mqtt", "", o.pm.log_over_mqtt), ...cbClass],
@@ -817,13 +808,22 @@
                                 /*ENDIF_PLUGIN_POWERMETER*/
                                 /*IF_PLUGIN_CONSUMER*/
                                 grp("{#CON}", "con", [
-                                    ["{#CON_CFG}", getConsumer(), "col-12 a-c", "col-12 my-2"],
+                                    ["{#CON_CFG}", getConsumerCfgs(), "col-12 a-c", "col-12 my-2"],
                                     ["{#CON_ENABLED}", checkbox("con_enabled", "", o.con.enabled), ...cbClass],
                                     ["{#CON_LOG_OVER_WEBSERIAL}", checkbox("con_log_over_webserial", "", o.con.log_over_webserial), ...cbClass],
                                     ["{#CON_LOG_OVER_MQTT}", checkbox("con_log_over_mqtt", "", o.con.log_over_mqtt), ...cbClass],
                                     ["{#CON_DEBUG}", checkbox("con_debug", "", o.con.debug), ...cbClass]
                                 ]),
                                 /*ENDIF_PLUGIN_CONSUMER*/
+                                /*IF_PLUGIN_ZEROEXPORT*/
+                                grp("{#ZE}", "ze", [
+                                    ["{#ZE_GROUPS}", getZeroexportGroups(), "col-12 a-c", "col-12 my-2"],
+                                    ["{#ZE_ENABLED}", checkbox("ze_enabled", "", o.ze.enabled), ...cbClass],
+                                    ["{#ZE_LOG_OVER_WEBSERIAL}", checkbox("ze_log_over_webserial", "", o.ze.log_over_webserial), ...cbClass],
+                                    ["{#ZE_LOG_OVER_MQTT}", checkbox("ze_log_over_mqtt", "", o.ze.log_over_mqtt), ...cbClass],
+                                    ["{#ZE_DEBUG}", checkbox("ze_debug", "", o.ze.debug), ...cbClass]
+                                ]),
+                                /*ENDIF_PLUGIN_ZEROEXPORT*/
                                 grp("{#FACTORY_RESET}", "reset", [
                                     ["{#ERASE_ALL_SETTINGS}", ml("input", {type: "button", onclick: factory, value: decode("{#BTN_FACTORY}")})]
                                 ]),
@@ -1187,6 +1187,24 @@
                         cst_lnk: get("cst_lnk"),
                         cst_lnk_txt: get("cst_lnk_txt")
                     }
+                    /*IF_PLUGIN_POWERMETER*/
+                    ,pm: {
+                        enabled: get("pm_enabled"),
+                        log_over_webserial: get("pm_log_over_webserial"),
+                        log_over_mqtt: get("pm_log_over_mqtt"),
+                        debug: get("pm_debug"),
+                        cfgs: settings.pm.cfgs
+                    }
+                    /*ENDIF_PLUGIN_POWERMETER*/
+                    /*IF_PLUGIN_CONSUMER*/
+                    ,con: {
+                        enabled: get("con_enabled"),
+                        log_over_webserial: get("con_log_over_webserial"),
+                        log_over_mqtt: get("con_log_over_mqtt"),
+                        debug: get("con_debug"),
+                        cfgs: settings.con.cfgs
+                    }
+                    /*ENDIF_PLUGIN_CONSUMER*/
                     /*IF_PLUGIN_ZEROEXPORT*/
                     ,ze: {
                         enabled: get("ze_enabled"),
@@ -1196,22 +1214,6 @@
                         groups: settings.ze.groups
                     }
                     /*ENDIF_PLUGIN_ZEROEXPORT*/
-                    /*IF_PLUGIN_POWERMETER*/
-                    ,pm: {
-                        enabled: get("pm_enabled"),
-                        log_over_webserial: get("pm_log_over_webserial"),
-                        log_over_mqtt: get("pm_log_over_mqtt"),
-                        debug: get("pm_debug")
-                    }
-                    /*ENDIF_PLUGIN_POWERMETER*/
-                    /*IF_PLUGIN_CONSUMER*/
-                    ,con: {
-                        enabled: get("con_enabled"),
-                        log_over_webserial: get("con_log_over_webserial"),
-                        log_over_mqtt: get("con_log_over_mqtt"),
-                        debug: get("con_debug")
-                    }
-                    /*ENDIF_PLUGIN_CONSUMER*/
                 }
 
                 if(get("del_pwd"))
@@ -1226,41 +1228,353 @@
                 }, "POST", JSON.stringify(json))
             }
 
+            /*IF_PLUGIN_POWERMETER*/
+            function getPowermeterCfgs() {
+                let list = settings.pm.cfgs
+                let html = []
+
+                html.push(
+                    ml("div", {class: "row my-3"}, [
+                        ml("div", {class: "col bold"}, "{#PM_CFG_ID}"),
+                        ml("div", {class: "col bold"}, "{#PM_CFG_NAME}"),
+                        ml("div", {class: "col col-sm-0 bold"}, "{#PM_CFG_ENABLED}"),
+                        ml("div", {class: "col-1 col-sm-2 bold h-c"})
+                    ])
+                )
+
+                if(undefined !== list) {
+                    if(list.length) {
+                        let id = 0
+                        for(el of list) {
+                            if(el.del)
+                                continue
+
+                            html.push(
+                                ml("div", {class: "row my-1 py-2 line"}, [
+                                    ml("div", {class: "col"}, String(id)),
+                                    ml("div", {class: "col"}, el.name),
+                                    ml("div", {class: "col col-sm-0"}, badge(el.enabled, ((el.enabled) ? "{#ENABLED}" : "{#DISABLED}"))),
+                                    ml("div", {class: "col-1 col-sm-2 h-c"}, mlNs("svg", {viewBox: "0 0 16 16", width: 20, height: 20, "data-id": id, style: "fill: var(--fg); cursor: pointer", onclick: function() { pmModal(this.dataset.id) }}, getSvgPathes(iconGear)))
+                                ])
+                            )
+                            id++
+                        }
+                    }
+                }
+
+                html.push(ml("div", {class: "row my-4", style: "justify-content: space-between"}, [
+                    ml("div", {}),
+                    ml("div", {}, ml("input", {type: "button", value: decode("{#PM_BTN_CFG_ADD}"), onclick: () => { pmModal() }}))
+                ]))
+
+                return ml("div", {id: "pm"}, html)
+            }
+
+            function pmModal(id) {
+                let pmTypes = [
+                    [0, "None"]
+                    /*IF_ZEROEXPORT_POWERMETER_SHELLY*/
+                    , [1, "Shelly"]
+                    /*ENDIF_ZEROEXPORT_POWERMETER_SHELLY*/
+                    /*IF_ZEROEXPORT_POWERMETER_TASMOTA*/
+                    , [2, "Tasmota"]
+                    /*ENDIF_ZEROEXPORT_POWERMETER_TASMOTA*/
+                    /*IF_ZEROEXPORT_POWERMETER_MQTT*/
+                    , [3, "Mqtt"]
+                    /*ENDIF_ZEROEXPORT_POWERMETER_MQTT*/
+                    /*IF_ZEROEXPORT_POWERMETER_HICHI*/
+                    , [4, "Hichi"]
+                    /*ENDIF_ZEROEXPORT_POWERMETER_HICHI*/
+                    /*IF_ZEROEXPORT_POWERMETER_TIBBER*/
+                    , [5, "Tibber"]
+                    /*ENDIF_ZEROEXPORT_POWERMETER_TIBBER*/
+                    /*IF_ZEROEXPORT_POWERMETER_SHRDZM*/
+                    , [6, "Shrdzm"]
+                    /*ENDIF_ZEROEXPORT_POWERMETER_SHRDZM*/
+                ]
+
+                let obj = {
+                    //id: 0,
+                    enabled: false,
+                    name: "",
+                    type: 0,
+                    refresh: 5,
+                    url: "",
+                    jsonpath: "",
+                    user: "",
+                    pass: ""
+                }
+
+                if(undefined === id) {
+                    let nextId = 0
+                    for(cfg of settings.pm.cfgs) {
+                        if(cfg.id >= nextId)
+                            nextId = cfg.id + 1
+                    }
+
+                    obj.id = nextId
+//                    obj = {
+//                        id: nextId,
+//                        enabled: false,
+//                        name: ""
+//                    }
+                } else {
+                    obj = settings.pm.cfgs[id]
+                    obj.id = id
+                }
+
+                var html = ml("div", {}, [
+                    tabs(["{#PM_CFG_TAB_GENERAL}", "{#PM_CFG_TAB_PROPERTIES}"]),
+                    // General
+                    ml("div", {id: "div{#PM_CFG_TAB_GENERAL}", class: "tab-content"}, [
+                        // enabled
+                        divRow("{#PM_CFG_ENABLED}:",
+                            checkbox("pmCfg_enabled", "", obj.enabled)
+                        ),
+                        // name
+                        divRow("{#PM_CFG_NAME}:",
+                            ml("input", {id: "pmCfg_name", class: "text", type: "text", value: obj.name}, null)
+                        ),
+                    ]),
+                    // Properties
+                    ml("div", {id: "div{#PM_CFG_TAB_PROPERTIES}", class: "tab-content"}, [
+                        // type
+                        divRow("{#PM_CFG_TYPE}:",
+                            select(null, obj.type, pmTypes, {id: "pmCfg_type"})
+//                            select(null, obj.type, pmTypes, {id: "pmCfg_type", onchange: function() {hidePmTypeSettings(this)}})
+// TODO: überflüssige Elemente ausblenden wenn nicht benötigt ... warten bis alle Elemente vorhanden sind
+                        ),
+                        // refresh
+                        divRow("{#PM_CFG_REFRESH}:",
+                            ml("input", {id: "pmCfg_refresh", class: "text", type: "number", min: "1", max: "30", step: "1", value: obj.refresh}, null)
+                        ),
+                        // url
+                        divRow("{#PM_CFG_URL}:",
+                            ml("input", {id: "pmCfg_url", class: "text", type: "text", value: obj.url, maxlength: "100"}, null)
+                        ),
+                        // jsonpath
+                        divRow("{#PM_CFG_JSONPATH}:",
+                            ml("input", {id: "pmCfg_jsonpath", class: "text", type: "text", value: obj.jsonpath}, null)
+                        ),
+//                        // target
+//                        divRow("{#PM_POWERMETER_MODAL_TAB_PROPERTIES_TARGET}", select("pmCfg_target", obj.target, pmTarget)),
+// TODO: remove?
+                        // user
+                        divRow("{#PM_CFG_USER}:",
+                            ml("input", {id: "pmCfg_user", class: "text", type: "text", value: obj.user }, null)
+                        ),
+                        // pass
+                        divRow("{#PM_CFG_PASS}:",
+//                            ml("div", {id: "pmCfg_pass_hide"},
+//                                inputPwd({id: "pmCfg_pass", placeholder: decode("{#PWD_UNCHANGED}")})
+//                            )
+// TODO: speicherung mit cred prüfen / korrigieren
+                        ),
+                    ]),
+                    // Global
+                    ml("div", {class: "row mt-5", style: "justify-content: space-between"}, [
+                        ml("div", {id: "res"}, ""),
+                        ml("div", {class: "flex"}, [
+                            ml("input", {type: "button", value: "{#BTN_CANCEL}", class: "mr-2", onclick: function() { modalClose() }}),
+                            ml("input", {type: "button", value: decode((undefined === id) ? "{#BTN_SAVE}" : "{#BTN_CLOSE}"), onclick: function() { save(obj.id) }})
+                        ])
+                    ])
+                ]);
+
+                modal("{#PM_BTN_CFG_EDIT}: " + obj.name, html)
+
+                function save(id) {
+                    let el = {
+                        // General
+                        id: id,
+                        enabled: get("pmCfg_enabled"),
+                        name: get("pmCfg_name"),
+                        // Properties
+                        type: get("pmCfg_type"),
+                        refresh: get("pmCfg_refresh"),
+                        url: get("pmCfg_url"),
+                        jsonpath: get("pmCfg_jsonPath"),
+//                        target: get("pmCfg_target"),
+// TODO: remove?
+                        user: get("pmCfg_user")
+//                        pass: get("pmCfg_pass"),
+//                        cred: get("pmCfg_cred"), // TODO no field?
+// TODO: speicherung mit cred prüfen / korrigieren
+                    }
+
+                    if(undefined !== id)
+                        settings.pm.cfgs.splice(id, 1, el)
+                    else
+                        settings.pm.cfgs.push(el)
+
+                    document.getElementById("pm").replaceChildren(getPowermeterCfgs())
+                    changes.push({path: "pm"})
+                    setHide("save", (changes.length == 0))
+                    setHide("warn", (changes.length == 0))
+                    modalClose()
+                }
+            }
+            /*ENDIF_PLUGIN_POWERMETER*/
+
+            /*IF_PLUGIN_CONSUMER*/
+            function getConsumerCfgs() {
+                let list = settings.con.cfgs
+                let html = []
+
+                html.push(
+                    ml("div", {class: "row my-3"}, [
+                        ml("div", {class: "col bold"}, "{#CON_CFG_ID}"),
+                        ml("div", {class: "col bold"}, "{#CON_CFG_NAME}"),
+                        ml("div", {class: "col col-sm-0 bold"}, "{#CON_CFG_ENABLED}"),
+                        ml("div", {class: "col-1 col-sm-2 bold h-c"})
+                    ])
+                )
+
+                if(undefined !== list) {
+                    if(list.length) {
+                        let id = 0
+                        for(el of list) {
+                            if(el.del)
+                                continue
+
+                            html.push(
+                                ml("div", {class: "row my-1 py-2 line"}, [
+                                    ml("div", {class: "col"}, String(id)),
+                                    ml("div", {class: "col"}, el.name),
+                                    ml("div", {class: "col col-sm-0"}, badge(el.enabled, ((el.enabled) ? "{#ENABLED}" : "{#DISABLED}"))),
+                                    ml("div", {class: "col-1 col-sm-2 h-c"}, mlNs("svg", {viewBox: "0 0 16 16", width: 20, height: 20, "data-id": id, style: "fill: var(--fg); cursor: pointer", onclick: function() { conModal(this.dataset.id) }}, getSvgPathes(iconGear)))
+                                ])
+                            )
+                            id++
+                        }
+                    }
+                }
+
+                html.push(ml("div", {class: "row my-4", style: "justify-content: space-between"}, [
+                    ml("div", {}),
+                    ml("div", {}, ml("input", {type: "button", value: decode("{#BTN_CON_ADD}"), onclick: () => { conModal() }}))
+                ]))
+
+                return ml("div", {id: "con"}, html)
+            }
+
+            function conModal(id) {
+                let obj = {
+                    //id: 0,
+                    enabled: false,
+                    name: ""
+                }
+
+                if(undefined === id) {
+                	let nextId = 0
+                	for(cfg of settings.con.cfgs) {
+                		if(cfg.id >= nextId)
+                			nextId = cfg.id + 1
+                	}
+
+					obj.id = nextId
+                } else {
+                    obj = settings.con.cfgs[id]
+                    obj.id = id
+                }
+
+                var html = ml("div", {}, [
+                    tabs(["{#CON_CFG_TAB_GENERAL}", "{#CON_CFG_TAB_PROPERTIES}", "{#CON_CFG_TAB_OUTPUT}", "{#CON_CFG_TAB_INPUT}", "{#CON_CFG_TAB_ADVAMCED}"]),
+                    // General
+                    ml("div", {id: "div{#CON_CFG_TAB_GENERAL}", class: "tab-content"}, [
+                        // enabled
+                        divRow("{#CON_CFG_ENABLED}:",
+                            checkbox("conCfg_enabled", "", obj.enabled)
+                        ),
+                        // name
+                        divRow("{#CON_CFG_NAME}:",
+                            ml("input", {id: "conCfg_name", class: "text", type: "text", value: obj.name}, null)
+                        ),
+                    ]),
+                    // Properties
+                    ml("div", {id: "div{#CON_CFG_TAB_PROPERTIES}", class: "tab-content"}, [
+                    ]),
+                    // Output
+                    ml("div", {id: "div{#CON_CFG_TAB_OUTPUT}", class: "tab-content"}, [
+                    ]),
+                    // Input
+                    ml("div", {id: "div{#CON_CFG_TAB_INPUT}", class: "tab-content"}, [
+                    ]),
+                    // Advanced
+                    ml("div", {id: "div{#CON_CFG_TAB_ADVAMCED}", class: "tab-content"}, [
+                    ]),
+                    // Global
+                    ml("div", {class: "row mt-5", style: "justify-content: space-between"}, [
+                        ml("div", {id: "res"}, ""),
+                        ml("div", {class: "flex"}, [
+                            ml("input", {type: "button", value: "{#BTN_CANCEL}", class: "mr-2", onclick: function() { modalClose() }}),
+                            ml("input", {type: "button", value: decode((undefined === id) ? "{#BTN_SAVE}" : "{#BTN_CLOSE}"), onclick: function() { save(obj.id) }})
+                        ])
+                    ])
+                ]);
+
+                modal("{#CON_BTN_CFG_EDIT}: " + obj.name, html)
+
+                function save(id) {
+                   let el = {
+                        // General
+                        id: id,
+                        enabled: get("conCfg_enabled"),
+                        name: get("conCfg_name")
+                        // Properties
+                    }
+
+                    if(undefined !== id)
+                        settings.con.groups.splice(id, 1, el)
+                    else
+                        settings.con.groups.push(el)
+
+                    document.getElementById("con").replaceChildren(getPowermeterCfgs())
+                    changes.push({path: "con"})
+                    setHide("save", (changes.length == 0))
+                    setHide("warn", (changes.length == 0))
+                    modalClose()
+                }
+            }
+            /*ENDIF_PLUGIN_CONSUMER*/
+
             /*IF_PLUGIN_ZEROEXPORT*/
-            function getZeroExport() {
+            function getZeroexportGroups() {
                 let list = settings.ze.groups
                 let html = []
 
-                if(list.length) {
-                    html.push(
-                        ml("div", {class: "row my-3"}, [
-                            ml("div", {class: "col col-sm-0"}),
-                            //ml("div", {class: "col bold"}, "{#ZE_GROUP_MODE}"),
-                            //ml("div", {class: "col bold"}, "{#ZE_GROUP_ID}"),
-                            ml("div", {class: "col bold"}, "{#ZE_GROUP_NAME}"),
-                            //ml("div", {class: "col bold"}, "{#ZE_GROUP_POWERTOTAL}"),
-                            ml("div", {class: "col-1 col-sm-2 bold h-c"}),
-                            ml("div", {class: "col-1 col-sm-2 bold h-c"})
-                        ])
-                    )
+                html.push(
+                    ml("div", {class: "row my-3"}, [
+                        ml("div", {class: "col bold"}, "{#ZE_GROUP_ID}"),
+                        ml("div", {class: "col bold"}, "{#ZE_GROUP_NAME}"),
+                        ml("div", {class: "col col-sm-0"}),
+                        //ml("div", {class: "col bold"}, "{#ZE_GROUP_MODE}"),
+                        //ml("div", {class: "col bold"}, "{#ZE_GROUP_POWERTOTAL}"),
+                        ml("div", {class: "col-1 col-sm-2 bold h-c"}),
+                        ml("div", {class: "col-1 col-sm-2 bold h-c"})
+                    ])
+                )
 
-                    let id = 0
-                    for(el of list) {
-                        if(el.del)
-                            continue
+                if(undefined !== list) {
+                    if(list.length) {
+                        let id = 0
+                        for(el of list) {
+                            if(el.del)
+                                continue
 
-                        html.push(
-                            ml("div", {class: "row my-1 py-2 line"}, [
-                                ml("div", {class: "col col-sm-0"}, badge(el.enabled, ((el.enabled) ? "{#ENABLED}" : "{#DISABLED}"))),
-                                //ml("div", {class: "col col-sm-0"}, badge(el.sleep, ((!el.sleep) ? "{#ZE_MODE_SLEEP}" : "{#ZE_MODE_NORMAL}"), "warning")),
-                                //ml("div", {class: "col"}, String(id)),
-                                ml("div", {class: "col"}, el.name),
-                                //ml("div", {class: "col"}, String(el.power)),
-                                ml("div", {class: "col-1 col-sm-2 h-c"}, mlNs("svg", {viewBox: "0 0 16 16", width: 20, height: 20, "data-id": id, style: "fill: var(--fg); cursor: pointer", onclick: function() { zeModal(this.dataset.id) }}, getSvgPathes(iconGear))),
-                                ml("div", {class: "col-1 col-sm-2 h-c"}, mlNs("svg", {viewBox: "0 0 16 16", width: 20, height: 20, "data-id": id, style: "fill: red; cursor: pointer", onclick: function() { zeDel(this.dataset.id) }}, getSvgPathes(iconDel)))
-                            ])
-                        )
-                        id++
+                            html.push(
+                                ml("div", {class: "row my-1 py-2 line"}, [
+                                    ml("div", {class: "col"}, String(id)),
+                                    ml("div", {class: "col"}, el.name),
+                                    ml("div", {class: "col col-sm-0"}, badge(el.enabled, ((el.enabled) ? "{#ENABLED}" : "{#DISABLED}"))),
+                                    //ml("div", {class: "col col-sm-0"}, badge(el.sleep, ((!el.sleep) ? "{#ZE_MODE_SLEEP}" : "{#ZE_MODE_NORMAL}"), "warning")),
+                                    //ml("div", {class: "col"}, String(el.power)),
+                                    ml("div", {class: "col-1 col-sm-2 h-c"}, mlNs("svg", {viewBox: "0 0 16 16", width: 20, height: 20, "data-id": id, style: "fill: var(--fg); cursor: pointer", onclick: function() { zeModal(this.dataset.id) }}, getSvgPathes(iconGear))),
+                                    ml("div", {class: "col-1 col-sm-2 h-c"}, mlNs("svg", {viewBox: "0 0 16 16", width: 20, height: 20, "data-id": id, style: "fill: red; cursor: pointer", onclick: function() { zeDel(this.dataset.id) }}, getSvgPathes(iconDel)))
+                                ])
+                            )
+                            id++
+                        }
                     }
                 }
 
@@ -1282,7 +1596,7 @@
                             setHide("warn", (changes.length == 0))
                         }
                     }
-                    document.getElementById("ze").replaceChildren(getZeroExport())
+                    document.getElementById("ze").replaceChildren(getZeroexportGroups())
                 }
             }
 
@@ -1340,9 +1654,13 @@
                 var html = ml("div", {}, [
                     tabs(["{#ZE_GROUP_TAB_GENERAL}", "{#ZE_GROUP_TAB_POWERMETER}", "{#ZE_GROUP_TAB_INVERTER}", "{#ZE_GROUP_TAB_BATTERY}", "{#ZE_GROUP_TAB_ADVANCED}"]),
                     // General
-                    ml("div", {id: "div{#ZE_GROUP_TAB_GENERAL}", class: "tab-content"}, [
-                        divRow("{#ZE_GROUP_TAB_GENERAL_ENABLE}", checkbox("enabled", "", obj.enabled)),
-                        divRow("{#ZE_GROUP_TAB_GENERAL_NAME}", ml("input", {id: "grpName", class: "text", type: "text", value: obj.name}, null)),
+                    ml("div", {id: "div{#ZE_GROUP_TAB_GENERAL}",class: "tab-content"}, [
+                        divRow("{#ZE_GROUP_TAB_GENERAL_ENABLE}",
+                            checkbox("enabled", "", obj.enabled)
+                        ),
+                        divRow("{#ZE_GROUP_TAB_GENERAL_NAME}",
+                            ml("input", {id: "grpName", class: "text", type: "text", value: obj.name}, null)
+                        ),
                     ]),
                     // Powermeter
                     ml("div", {id: "div{#ZE_GROUP_TAB_POWERMETER}", class: "tab-content hide"}, [
@@ -1461,7 +1779,7 @@
                         }
                     }
 
-                    document.getElementById("ze").replaceChildren(getZeroExport())
+                    document.getElementById("ze").replaceChildren(getZeroexportGroups())
                     changes.push({path: "ze"})
                     setHide("save", (changes.length == 0))
                     setHide("warn", (changes.length == 0))
@@ -1607,216 +1925,6 @@
             }
             /*ENDIF_PLUGIN_ZEROEXPORT*/
 
-            /*IF_PLUGIN_POWERMETER*/
-            function getPowermeter() {
-                let list = settings.pm.cfg
-                let html = []
-
-                if(list.length) {
-                    html.push(
-                        ml("div", {class: "row my-3"}, [
-                            ml("div", {class: "col col-sm-0"}),
-                            ml("div", {class: "col bold"}, "{#PM_POWERMETER_ID}"),
-                            ml("div", {class: "col bold"}, "{#PM_POWERMETER_NAME}"),
-                            //ml("div", {class: "col bold"}, "{#PM_POWERMETER_POWER}"),
-                            ml("div", {class: "col-1 col-sm-2 bold h-c"})
-                        ])
-                    )
-
-                    let id = 0
-                    for(el of list) {
-                        if(el.del)
-                            continue
-
-                        html.push(
-                            ml("div", {class: "row my-1 py-2 line"}, [
-                                ml("div", {class: "col col-sm-0"}, badge(el.enabled, ((el.enabled) ? "{#ENABLED}" : "{#DISABLED}"))),
-                                ml("div", {class: "col"}, String(id)),
-                                ml("div", {class: "col"}, el.name),
-                                //ml("div", {class: "col"}, String(el.power)),
-                                ml("div", {class: "col-1 col-sm-2 h-c"}, mlNs("svg", {viewBox: "0 0 16 16", width: 20, height: 20, "data-id": id, style: "fill: var(--fg); cursor: pointer", onclick: function() { pmModal(this.dataset.id) }}, getSvgPathes(iconGear)))
-                            ])
-                        )
-                        id++
-                    }
-                }
-
-                html.push(ml("div", {class: "row my-4", style: "justify-content: space-between"}, [
-                    ml("div", {}),
-                    ml("div", {}, ml("input", {type: "button", value: decode("{#BTN_PM_ADD}"), onclick: () => { pmModal() }}))
-                ]))
-
-                return ml("div", {id: "pm"}, html)
-            }
-
-            function pmModal(id) {
-                let obj = {}
-
-                if(undefined === id) {
-                    obj = {
-                        id: 99,
-                        enabled: false,
-                        name: ""
-                    }
-                } else {
-                    obj = settings.pm.cfg[id]
-                    obj.id = id
-                }
-
-                var html = ml("div", {}, [
-                    // Create Tabs
-                    tabs(["{#PM_POWERMETER_MODAL_TAB_GENERAL}", "{#PM_POWERMETER_MODAL_TAB_PROPERTIES}", "{#PM_POWERMETER_MODAL_TAB_OUTPUT}", "{#PM_POWERMETER_MODAL_TAB_ADVANCED}"]),
-                    // Create Tab General
-                    ml("div", {id: "div{#PM_POWERMETER_MODAL_TAB_GENERAL}", class: "tab-content"}, [
-                        divRow("{#PM_POWERMETER_MODAL_TAB_GENERAL_ID}", String(obj.id)),
-                        divRow("{#PM_POWERMETER_MODAL_TAB_GENERAL_NAME}", ml("input", {name: "name", class: "text", type: "text", value: obj.name}, null)),
-                        divRow("{#PM_POWERMETER_MODAL_TAB_GENERAL_ENABLE}", checkbox("en", "", obj.enabled)),
-                    ]),
-                    // Create Tab Properties
-                    ml("div", {id: "div{#PM_POWERMETER_MODAL_TAB_PROPERTIES}", class: "tab-content"}, [
-                    ]),
-                    // Create Tab Output
-                    ml("div", {id: "div{#PM_POWERMETER_MODAL_TAB_OUTPUT}", class: "tab-content"}, [
-                    ]),
-                    // Create Tab Advanced
-                    ml("div", {id: "div{#PM_POWERMETER_MODAL_TAB_ADVANCED}", class: "tab-content"}, [
-                    ]),
-                    // Global
-                    ml("div", {class: "row mt-5"}, [
-                        ml("div", {class: "col-4 a-l"}, ml("input", {type: "button", value: "{#BTN_DEL}", class: "btn", onclick: function() { del(); }}, null)),
-                        ml("div", {class: "col-4", id: "res"}, ""),
-                        ml("div", {class: "col-4 a-r"}, ml("input", {type: "button", value: "{#BTN_SAVE}", class: "btn", onclick: function() { save(); }}, null)),
-                    ])
-                ]);
-
-                modal("{#ZE_GROUP_EDIT_MODAL}: " + obj.name, html)
-
-                function save(id) {
-                    /*let el = {
-                        id: obj.id,
-                        name: get("name")
-                    }
-
-                    if(undefined !== id)
-                        settings.ze.groups.splice(id, 1, el)
-                    else
-                        settings.ze.groups.push(el)*/
-
-                    document.getElementById("ze").replaceChildren(getPowermeter())
-                    changes.push({path: "ze"})
-                    setHide("save", (changes.length == 0))
-                    setHide("warn", (changes.length == 0))
-                    modalClose()
-                }
-            }
-            /*ENDIF_PLUGIN_POWERMETER*/
-
-            /*IF_PLUGIN_CONSUMER*/
-            function getConsumer() {
-                let list = settings.con.cfg
-                let html = []
-
-                if(list.length) {
-                    html.push(
-                        ml("div", {class: "row my-3"}, [
-                            ml("div", {class: "col col-sm-0"}),
-                            ml("div", {class: "col bold"}, "{#CON_CONSUMER_ID}"),
-                            ml("div", {class: "col bold"}, "{#CON_CONSUMER_NAME}"),
-                            //ml("div", {class: "col bold"}, "{#CON_CONSUMER_POWER}"),
-                            ml("div", {class: "col-1 col-sm-2 bold h-c"})
-                        ])
-                    )
-
-                    let id = 0
-                    for(el of list) {
-                        if(el.del)
-                            continue
-
-                        html.push(
-                            ml("div", {class: "row my-1 py-2 line"}, [
-                                ml("div", {class: "col col-sm-0"}, badge(el.enabled, ((el.enabled) ? "{#ENABLED}" : "{#DISABLED}"))),
-                                ml("div", {class: "col"}, String(id)),
-                                ml("div", {class: "col"}, el.name),
-                                //ml("div", {class: "col"}, String(el.power)),
-                                ml("div", {class: "col-1 col-sm-2 h-c"}, mlNs("svg", {viewBox: "0 0 16 16", width: 20, height: 20, "data-id": id, style: "fill: var(--fg); cursor: pointer", onclick: function() { conModal(this.dataset.id) }}, getSvgPathes(iconGear)))
-                            ])
-                        )
-                        id++
-                    }
-                }
-
-                html.push(ml("div", {class: "row my-4", style: "justify-content: space-between"}, [
-                    ml("div", {}),
-                    ml("div", {}, ml("input", {type: "button", value: decode("{#BTN_CON_ADD}"), onclick: () => { conModal() }}))
-                ]))
-
-                return ml("div", {id: "con"}, html)
-            }
-
-            function conModal(id) {
-                let obj = {}
-
-                if(undefined === id) {
-                    obj = {
-                        id: 99,
-                        enabled: false,
-                        name: ""
-                    }
-                } else {
-                    obj = settings.con.cfg[id]
-                    obj.id = id
-                }
-
-                var html = ml("div", {}, [
-                    // Create Tabs
-                    tabs(["{#CON_CONSUMER_MODAL_TAB_GENERAL}", "{#CON_CONSUMER_MODAL_TAB_OUTPUT}", "{#CON_CONSUMER_MODAL_TAB_INPUT}", "{#CON_CONSUMER_MODAL_TAB_PROPERTIES}", "{#CON_CONSUMER_MODAL_TAB_ADVAMCED}"]),
-                    // Create Tab General
-                    ml("div", {id: "div{#CON_CONSUMER_MODAL_TAB_GENERAL}", class: "tab-content"}, [
-                        divRow("{#PM_POWERMETER_MODAL_TAB_GENERAL_ID}", String(obj.id)),
-                        divRow("{#PM_POWERMETER_MODAL_TAB_GENERAL_NAME}", ml("input", {name: "name", class: "text", type: "text", value: obj.name}, null)),
-                        divRow("{#PM_POWERMETER_MODAL_TAB_GENERAL_ENABLE}", checkbox("en", "", obj.enabled)),
-                    ]),
-                    // Create Tab Output
-                    ml("div", {id: "div{#CON_CONSUMER_MODAL_TAB_OUTPUT}", class: "tab-content"}, [
-                    ]),
-                    // Create Tab Output
-                    ml("div", {id: "div{#CON_CONSUMER_MODAL_TAB_INPUT}", class: "tab-content"}, [
-                    ]),
-                    // Create Tab Properties
-                    ml("div", {id: "div{#CON_CONSUMER_MODAL_TAB_PROPERTIES}", class: "tab-content"}, [
-                    ]),
-                    // Create Tab Advanced
-                    ml("div", {id: "div{#CON_CONSUMER_MODAL_TAB_ADVAMCED}", class: "tab-content"}, [
-                    ]),
-                    // Global
-                    ml("div", {class: "row mt-5"}, [
-                        ml("div", {class: "col-4 a-l"}, ml("input", {type: "button", value: "{#BTN_DEL}", class: "btn", onclick: function() { del(); }}, null)),
-                        ml("div", {class: "col-4", id: "res"}, ""),
-                        ml("div", {class: "col-4 a-r"}, ml("input", {type: "button", value: "{#BTN_SAVE}", class: "btn", onclick: function() { save(); }}, null)),
-                    ])
-                ]);
-
-                modal("{#ZE_GROUP_EDIT_MODAL}: " + obj.name, html)
-
-                function save(id) {
-                    /*let el = {
-                        id: obj.id,
-                        name: get("name")
-                    }
-
-                    if(undefined !== id)
-                        settings.ze.groups.splice(id, 1, el)
-                    else
-                        settings.ze.groups.push(el)*/
-
-                    document.getElementById("ze").replaceChildren(getPowermeter())
-                    changes.push({path: "ze"})
-                    setHide("save", (changes.length == 0))
-                    setHide("warn", (changes.length == 0))
-                    modalClose()
-                }
-            }
-            /*ENDIF_PLUGIN_CONSUMER*/
         </script>
     </body>
 </html>

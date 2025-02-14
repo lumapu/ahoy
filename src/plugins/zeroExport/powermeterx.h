@@ -16,6 +16,8 @@
 #include "../../utils/DynamicJsonHandler.h"
 #include "../../publisher/mqtt/PubMqtt.hpp"
 
+#include "../HttpClientHelper.hpp"
+
 #if defined(ZEROEXPORT_POWERMETER_TIBBER)
 #include <string.h>
 
@@ -23,8 +25,6 @@
 
 #include "utils/DebugPrint.hpp"
 #include "plugins/zeroExport/lib/sml.h"
-
-#include "../HttpClientHelper.hpp"
 
 typedef struct {
     const unsigned char OBIS[6];
@@ -49,11 +49,11 @@ class powermeterx {
 
         bool setup(SettingZeroExport *cfg, const char mqttTopic[], PubMqtt *mqtt, DynamicJsonHandler *log) {
             mCfg = cfg;
-            snprintf(this->mqttTopic, SettingMqtt::MqttMaxTopicLength, "%s", mqttTopic);
-            mMqtt = mqtt;
+//            snprintf(this->mqttTopic, SettingMqtt::MqttMaxTopicLength, "%s", mqttTopic);
+//            mMqtt = mqtt;
 
-            if(mqtt->isConnected())
-                onMqttConnect();
+//            if(mqtt->isConnected())
+//                onMqttConnect();
 
             this->httpHelper.setup(cfg->debug);
 
@@ -61,12 +61,12 @@ class powermeterx {
         }
 
         void loop(void) {
-            if (millis() - mPreviousTsp <= 1000) return;  // skip when it is to fast
+            if ((millis() - mPreviousTsp) <= 1000) return;  // skip when it is to fast
             mPreviousTsp = millis();
 
-            #ifdef ZEROEXPORT_DEBUG
-                if (mCfg->debug) DBGPRINTLN(F("pm Takt:"));
-            #endif /*ZEROEXPORT_DEBUG*/
+//            #ifdef ZEROEXPORT_DEBUG
+//                if (mCfg->debug) DBGPRINTLN(F("pm Takt:"));
+//            #endif /*ZEROEXPORT_DEBUG*/
 
             bool result = false;
 
@@ -78,16 +78,16 @@ class powermeterx {
                     return true;
                 grp->pm_peviousTsp = millis();
 
-                #ifdef ZEROEXPORT_DEBUG
-                    if (mCfg->debug) DBGPRINTLN(F("pm Do:"));
-                #endif /*ZEROEXPORT_DEBUG*/
+//                #ifdef ZEROEXPORT_DEBUG
+//                    if (mCfg->debug) DBGPRINTLN(F("pm Do:"));
+//                #endif /*ZEROEXPORT_DEBUG*/
 
                 result = false;
                 float power = 0.0;
 
-                if (! mApp->isNetworkConnected([](String ip) {})) {
-                    return true;
-                }
+//                if (! mApp->isNetworkConnected([](String ip) {})) {
+//                    return true;
+//                }
 
                 switch (grp->pm_type) {
                     #if defined(ZEROEXPORT_POWERMETER_SHELLY)
@@ -380,12 +380,12 @@ class powermeterx {
                 DynamicJsonDocument doc(2048);
                 DeserializationError error = deserializeJson(doc, payload);
                 if (error) {
-                    Log.error("deserJson: %s", error.c_str());
+//                    Log.error("deserJson: %s", error.c_str());
                     retval = false;
                 } else {
-                    if (mCfg->debug) {
-                        Log.info("pm_target: %d", (uint8_t)grp->pm_target);
-                    }
+//                    if (mCfg->debug) {
+//                        Log.info("pm_target: %d", (uint8_t)grp->pm_target);
+//                    }
 
                     switch (grp->pm_target) {
                         case PowermeterTarget::L1:
@@ -444,13 +444,13 @@ class powermeterx {
                     bufferWrite(grp, power);
                     grp->power = power;
 
-                    if (mCfg->debug) {
-                        Log.info("power: %.1f", power);
-                    }
+//                    if (mCfg->debug) {
+//                        Log.info("power: %.1f", power);
+//                    }
 
-                    if (mCfg->log_over_mqtt) {
-                        mMqtt->publish(String("zero/state/groups/" + String(grp->id) + "/powermeter/P").c_str(), String(ah::round1(power)).c_str(), false);
-                    }
+//                    if (mCfg->log_over_mqtt) {
+//                        mMqtt->publish(String("zero/state/groups/" + String(grp->id) + "/powermeter/P").c_str(), String(ah::round1(power)).c_str(), false);
+//                    }
                 }
             }
         });

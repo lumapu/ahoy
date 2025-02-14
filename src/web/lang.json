@@ -984,7 +984,7 @@
                     "de": "kein Netzwerk gefunden"
                 },
                 {
-                "token": "ZE",
+                    "token": "ZE",
                     "en": "Demand-optimized power control",
                     "de": "Bedarfsorientierte Leistungsregelung"
                 },
@@ -1025,13 +1025,13 @@
                 },
                 {
                     "token": "ZE_GROUP_ID",
-                    "en": "Group",
-                    "de": "Gruppe"
+                    "en": "Id:",
+                    "de": "Id:"
                 },
                 {
                     "token": "ZE_GROUP_NAME",
-                    "en": "Name",
-                    "de": "Name"
+                    "en": "Name:",
+                    "de": "Name:"
                 },
                 {
                     "token": "ZE_GROUP_EDIT",
@@ -1168,20 +1168,85 @@
                     "en": "Power",
                     "de": "Power"
                 },
+
+
+
+
+
                 {
                     "token": "PM",
-                    "en": "Power Meter",
+                    "en": "Power meter",
                     "de": "Leistungsmesser"
                 },
                 {
                     "token": "PM_CFG",
-                    "en": "Powermeter Configurations",
+                    "en": "Power meter configurations",
                     "de": "Leistungsmesser Konfigurationen"
                 },
                 {
-                    "token": "BTN_PM_ADD",
-                    "en": "add powermeter ",
+                    "token": "PM_CFG_TAB_GENERAL",
+                    "en": "General",
+                    "de": "Allgemein"
+                },
+                {
+                    "token": "PM_CFG_TAB_PROPERTIES",
+                    "en": "Properties",
+                    "de": "Eigenschaften"
+                },
+                {
+                    "token": "PM_CFG_ID",
+                    "en": "Id",
+                    "de": "Id"
+                },
+                {
+                    "token": "PM_CFG_NAME",
+                    "en": "Name",
+                    "de": "Name"
+                },
+                {
+                    "token": "PM_CFG_ENABLED",
+                    "en": "Enabled",
+                    "de": "Aktiviert"
+                },
+                {
+                    "token": "PM_CFG_TYPE",
+                    "en": "Type",
+                    "de": "Typ"
+                },
+                {
+                    "token": "PM_CFG_REFRESH",
+                    "en": "Refresh (s)",
+                    "de": "Zykluszeit (s)"
+                },
+                {
+                    "token": "PM_CFG_URL",
+                    "en": "IP / Topic",
+                    "de": "IP / Topic"
+                },
+                {
+                    "token": "PM_CFG_JSONPATH",
+                    "en": "JSON Path",
+                    "de": "JSON Pfad"
+                },
+                {
+                    "token": "PM_CFG_USER",
+                    "en": "Username (optional)",
+                    "de": "Benutzername (optional)"
+                },
+                {
+                    "token": "PM_CFG_PASS",
+                    "en": "Password (optional)",
+                    "de": "Passwort (optional)"
+                },
+                {
+                    "token": "PM_BTN_CFG_ADD",
+                    "en": "add power meter ",
                     "de": "Leistungsmesser hinzuf&uuml;gen"
+                },
+                {
+                    "token": "PM_BTN_CFG_EDIT",
+                    "en": "Edit",
+                    "de": "Bearbeiten"
                 },
                 {
                     "token": "PM_ENABLED",
@@ -1203,66 +1268,116 @@
                     "en": "Debug",
                     "de": "Debug"
                 },
+
+
+
+
+
                 {
-                    "token": "PM_POWERMETER_ID",
-                    "en": "Id",
-                    "de": "Id"
+                    "token": "xCON",
+                    "en": "Consumer",
+                    "de": "Verbraucher"
                 },
                 {
-                    "token": "PM_POWERMETER_NAME",
-                    "en": "Name",
-                    "de": "Name"
+                    "token": "xCON_CFG",
+                    "en": "Consumer Configurations",
+                    "de": "Verbraucher Konfigurationen"
                 },
                 {
-                    "token": "PM_POWERMETER_ENABLED",
-                    "en": "State",
-                    "de": "Status"
+                    "token": "xBTN_CON_ADD",
+                    "en": "add consumer ",
+                    "de": "Verbraucher hinzuf&uuml;gen"
                 },
                 {
-                    "token": "PM_POWERMETER_POWER",
-                    "en": "Power (W)",
-                    "de": "Leistung (W)"
-                },
-                {
-                    "token": "PM_POWERMETER_EDIT",
-                    "en": "Edit",
-                    "de": "Bearbeiten"
-                },
-                {
-                    "token": "PM_POWERMETER_MODAL_TAB_GENERAL",
-                    "en": "General",
-                    "de": "Allgemein"
-                },
-                {
-                    "token": "PM_POWERMETER_MODAL_TAB_GENERAL_ID",
-                    "en": "Id",
-                    "de": "Id"
-                },
-                {
-                    "token": "PM_POWERMETER_MODAL_TAB_GENERAL_NAME",
-                    "en": "Name",
-                    "de": "Name"
-                },
-                {
-                    "token": "PM_POWERMETER_MODAL_TAB_GENERAL_ENABLE",
+                    "token": "xCON_ENABLED",
                     "en": "Enabled",
                     "de": "Aktiviert"
                 },
                 {
-                    "token": "PM_POWERMETER_MODAL_TAB_PROPERTIES",
-                    "en": "Properties",
-                    "de": "Eigenschaften"
+                    "token": "xCON_LOG_OVER_WEBSERIAL",
+                    "en": "Log over Webserial",
+                    "de": "Log in Webserial"
                 },
                 {
-                    "token": "PM_POWERMETER_MODAL_TAB_OUTPUT",
+                    "token": "xCON_LOG_OVER_MQTT",
+                    "en": "Log over MQTT",
+                    "de": "Log in MQTT"
+                },
+                {
+                    "token": "xCON_DEBUG",
+                    "en": "Debug",
+                    "de": "Debug"
+                },
+                {
+                    "token": "xCON_CONSUMER_ID",
+                    "en": "Id:",
+                    "de": "Id:"
+                },
+                {
+                    "token": "xCON_CONSUMER_NAME",
+                    "en": "Name:",
+                    "de": "Name:"
+                },
+                {
+                    "token": "xCON_CONSUMER_ENABLED",
+                    "en": "State",
+                    "de": "Status"
+                },
+                {
+                    "token": "xCON_CONSUMER_POWER",
+                    "en": "Power (W)",
+                    "de": "Leistung (W)"
+                },
+                {
+                    "token": "xCON_CONSUMER_EDIT",
+                    "en": "Edit",
+                    "de": "Bearbeiten"
+                },
+                {
+                    "token": "xCON_CONSUMER_MODAL_TAB_GENERAL",
+                    "en": "General",
+                    "de": "Allgemein"
+                },
+                {
+                    "token": "xCON_CONSUMER_MODAL_TAB_GENERAL_ID",
+                    "en": "Id",
+                    "de": "Id"
+                },
+                {
+                    "token": "xCON_CONSUMER_MODAL_TAB_GENERAL_NAME",
+                    "en": "Name",
+                    "de": "Name"
+                },
+                {
+                    "token": "xCON_CONSUMER_MODAL_TAB_GENERAL_ENABLE",
+                    "en": "Enabled",
+                    "de": "Aktiviert"
+                },
+                {
+                    "token": "xCON_CONSUMER_MODAL_TAB_OUTPUT",
                     "en": "Output",
                     "de": "Output"
                 },
                 {
-                    "token": "PM_POWERMETER_MODAL_TAB_ADVANCED",
+                    "token": "xCON_CONSUMER_MODAL_TAB_INPUT",
+                    "en": "Input",
+                    "de": "Input"
+                },
+                {
+                    "token": "xCON_CONSUMER_MODAL_TAB_PROPERTIES",
+                    "en": "Properties",
+                    "de": "Eigenschaften"
+                },
+                {
+                    "token": "xCON_CONSUMER_MODAL_TAB_ADVAMCED",
                     "en": "Advanced",
                     "de": "Erweitert"
                 },
+
+
+
+
+
                 {
                     "token": "CON",
                     "en": "Consumer",
@@ -1270,13 +1385,73 @@
                 },
                 {
                     "token": "CON_CFG",
-                    "en": "Consumer Configurations",
+                    "en": "Consumer configurations",
                     "de": "Verbraucher Konfigurationen"
                 },
                 {
-                    "token": "BTN_CON_ADD",
+                    "token": "CON_CFG_TAB_GENERAL",
+                    "en": "General",
+                    "de": "Allgemein"
+                },
+                {
+                    "token": "CON_CFG_TAB_PROPERTIES",
+                    "en": "Properties",
+                    "de": "Eigenschaften"
+                },
+                {
+                    "token": "CON_CFG_ID",
+                    "en": "Id",
+                    "de": "Id"
+                },
+                {
+                    "token": "CON_CFG_NAME",
+                    "en": "Name",
+                    "de": "Name"
+                },
+                {
+                    "token": "CON_CFG_ENABLED",
+                    "en": "Enabled",
+                    "de": "Aktiviert"
+                },
+                {
+                    "token": "xCON_CFG_TYPE",
+                    "en": "Type",
+                    "de": "Typ"
+                },
+                {
+                    "token": "xCON_CFG_REFRESH",
+                    "en": "Refresh (s)",
+                    "de": "Zykluszeit (s)"
+                },
+                {
+                    "token": "xCON_CFG_URL",
+                    "en": "IP / Topic",
+                    "de": "IP / Topic"
+                },
+                {
+                    "token": "xCON_CFG_JSONPATH",
+                    "en": "JSON Path",
+                    "de": "JSON Pfad"
+                },
+                {
+                    "token": "xCON_CFG_USER",
+                    "en": "Username (optional)",
+                    "de": "Benutzername (optional)"
+                },
+                {
+                    "token": "xCON_CFG_PASS",
+                    "en": "Password (optional)",
+                    "de": "Passwort (optional)"
+                },
+                {
+                    "token": "CON_BTN_CFG_ADD",
                     "en": "add consumer ",
                     "de": "Verbraucher hinzuf&uuml;gen"
+                },
+                {
+                    "token": "CON_BTN_CFG_EDIT",
+                    "en": "Edit",
+                    "de": "Bearbeiten"
                 },
                 {
                     "token": "CON_ENABLED",
@@ -1298,71 +1473,8 @@
                     "en": "Debug",
                     "de": "Debug"
                 },
-                {
-                    "token": "CON_CONSUMER_ID",
-                    "en": "Id",
-                    "de": "Id"
-                },
-                {
-                    "token": "CON_CONSUMER_NAME",
-                    "en": "Name",
-                    "de": "Name"
-                },
-                {
-                    "token": "CON_CONSUMER_ENABLED",
-                    "en": "State",
-                    "de": "Status"
-                },
-                {
-                    "token": "CON_CONSUMER_POWER",
-                    "en": "Power (W)",
-                    "de": "Leistung (W)"
-                },
-                {
-                    "token": "CON_CONSUMER_EDIT",
-                    "en": "Edit",
-                    "de": "Bearbeiten"
-                },
-                {
-                    "token": "CON_CONSUMER_MODAL_TAB_GENERAL",
-                    "en": "General",
-                    "de": "Allgemein"
-                },
-                {
-                    "token": "CON_CONSUMER_MODAL_TAB_GENERAL_ID",
-                    "en": "Id",
-                    "de": "Id"
-                },
-                {
-                    "token": "CON_CONSUMER_MODAL_TAB_GENERAL_NAME",
-                    "en": "Name",
-                    "de": "Name"
-                },
-                {
-                    "token": "CON_CONSUMER_MODAL_TAB_GENERAL_ENABLE",
-                    "en": "Enabled",
-                    "de": "Aktiviert"
-                },
-                {
-                    "token": "CON_CONSUMER_MODAL_TAB_OUTPUT",
-                    "en": "Output",
-                    "de": "Output"
-                },
-                {
-                    "token": "CON_CONSUMER_MODAL_TAB_INPUT",
-                    "en": "Input",
-                    "de": "Input"
-                },
-                {
-                    "token": "CON_CONSUMER_MODAL_TAB_PROPERTIES",
-                    "en": "Properties",
-                    "de": "Eigenschaften"
-                },
-                {
-                    "token": "CON_CONSUMER_MODAL_TAB_ADVAMCED",
-                    "en": "Advanced",
-                    "de": "Erweitert"
-                },
+
+
 
 
 

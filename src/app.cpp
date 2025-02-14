@@ -32,6 +32,12 @@ app::app()
     #if defined(ENABLE_HISTORY)
     , mHistory {this, &mSys, &this->mTimestamp, [this](HistoryData::StorageType type) { historyEventListener((uint8_t)type); }}
     #endif
+    #if defined(PLUGIN_POWERMETER)
+    , mPowermeter {this, &mSys, &this->mTimestamp}
+    #endif
+    #if defined(PLUGIN_CONSUMER)
+//    , mConsumer {this, &mSys, &this->mTimestamp}
+    #endif
     #if defined(PLUGIN_ZEROEXPORT)
     , zeroExport {this, &mSys, &this->mTimestamp}
     , powerMeter {this, &zeroExport}
@@ -176,7 +182,7 @@ void app::setup() {
 
     // Plugin Powermeter
     #if defined(PLUGIN_POWERMETER)
-    mPowermeter.setup(this, &mTimestamp, &mConfig->powermeter, &mSys, mConfig->mqtt.topic, &this->api, &mMqtt);
+    mPowermeter.setup(&mConfig->powermeter, mConfig->mqtt.topic, &mMqtt);
     #endif /*PLUGIN_POWERMETER*/
     // Plugin Powermeter - Ende
 

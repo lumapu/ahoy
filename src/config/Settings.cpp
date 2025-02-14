@@ -29,14 +29,14 @@ Settings::Settings(HmSystem *sys)
         &this->cfg.dtu,
         &this->cfg.display,
         &this->cfg.web
-        #if defined(PLUGIN_ZEROEXPORT)
-            , &this->cfg.zeroExport
-        #endif
         #if defined(PLUGIN_POWERMETER)
             , &this->cfg.powermeter
         #endif
         #if defined(PLUGIN_CONSUMER)
             , &this->cfg.consumer
+        #endif
+        #if defined(PLUGIN_ZEROEXPORT)
+            , &this->cfg.zeroExport
         #endif
     }
     , sys {sys}

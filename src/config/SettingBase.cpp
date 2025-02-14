@@ -11,7 +11,6 @@
 #include "SettingBase.h"
 #include "config.h"
 
-
 SettingBase::SettingBase() {}
 
 void SettingBase::setDefaultDeviceName(char ptr[], const uint8_t maxLen) {
@@ -23,6 +22,19 @@ void SettingBase::setDefaultDeviceName(char ptr[], const uint8_t maxLen) {
 void SettingBase::setHmSystem(HmSystem *sys) {
     this->sys = sys;
 }
+
+#if defined(PLUGIN_POWERMETER)
+void SettingBase::setPowermeter(powermeter *pm) {
+    this->pm = pm;
+}
+#endif
+
+#if defined(PLUGIN_CONSUMER)
+void SettingBase::setConsumer(consumer *con) {
+    this->con = con;
+}
+#endif
+
 #if defined(PLUGIN_ZEROEXPORT)
 void SettingBase::setZeroExport(ZeroExport *ze) {
     this->ze = ze;
@@ -58,6 +70,14 @@ double SettingBase::round3(double value) {
 }
 
 HmSystem* SettingBase::sys = nullptr;
+
+#if defined(PLUGIN_POWERMETER)
+powermeter* SettingBase::pm = nullptr;
+#endif
+
+#if defined(PLUGIN_CONSUMER)
+consumer* SettingBase::con = nullptr;
+#endif
 
 #if defined(PLUGIN_ZEROEXPORT)
 ZeroExport* SettingBase::ze = nullptr;

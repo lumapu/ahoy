@@ -81,7 +81,7 @@ typedef Simulator<HmSystem> SimulatorType;
 
 // Plugin Powermeter
 #if defined(PLUGIN_POWERMETER)
-#include "plugins/powermeter/powermeter.h"
+#include "plugins/powermeter/powermeter.hpp"
 #endif
 // Plugin Powermeter - Ende
 
@@ -549,7 +549,7 @@ class app : public IApp, public ah::Scheduler {
 
         // Plugin Powermeter
         #if defined(PLUGIN_POWERMETER)
-        Powermeter mPowermeter;
+        powermeter mPowermeter;
         #endif
         // Plugin Powermeter - Ende
 

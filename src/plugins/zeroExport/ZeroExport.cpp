@@ -37,6 +37,7 @@ void ZeroExport::setup(SettingZeroExport *cfg, const char mqttTopic[], PubMqtt *
 }
 
 void ZeroExport::loop(std::function<float(uint8_t group)> powerMeterMin, std::function<float(uint8_t group)> powerMeterAvg) {
+return;
     if ((!this->isInitialized) || (!this->cfg->enabled))
         return;
 
@@ -50,18 +51,18 @@ void ZeroExport::loop(std::function<float(uint8_t group)> powerMeterMin, std::fu
 
     this->lastRun = Tsp;
 
-    #ifdef ZEROEXPORT_DEBUG
-        if (this->cfg->debug) DBGPRINTLN(F("Takt:"));
-    #endif /*ZEROEXPORT_DEBUG*/
+//    #ifdef ZEROEXPORT_DEBUG
+//        if (this->cfg->debug) DBGPRINTLN(F("Takt:"));
+//    #endif /*ZEROEXPORT_DEBUG*/
 
     // Exit if Queue is empty
     ExportQueue Queue;
     if (!getQueue(&Queue))
         return;
 
-    #ifdef ZEROEXPORT_DEBUG
-        if (this->cfg->debug) DBGPRINTLN(F("Queue:"));
-    #endif /*ZEROEXPORT_DEBUG*/
+//    #ifdef ZEROEXPORT_DEBUG
+//        if (this->cfg->debug) DBGPRINTLN(F("Queue:"));
+//    #endif /*ZEROEXPORT_DEBUG*/
 
     // Load Data from Queue
     ZeroExportGroup *CfgGroup = findGroupById(Queue.group);
@@ -414,7 +415,8 @@ void ZeroExport::loopThroughGroups(std::function<bool(ZeroExportGroup* grp)> cb)
 }
 
 void ZeroExport::tickSecond() {
-    if ((!this->isInitialized) || (!this->cfg->enabled)) return;
+    if ((!this->isInitialized) || (!this->cfg->enabled))
+        return;
 
     // Reduce WaitAck every second
     loopThroughGroups([](ZeroExportGroup* grp) {
@@ -660,7 +662,10 @@ void ZeroExport::eventNewDataAvailable(Inverter *iv) {
 }
 
 void ZeroExport::onMqttConnect(void) {
-    this->mqtt->subscribe("zero/ctrl/#", PubMqtt::QOS_2);
+    if (!this->isInitialized)
+        return;
+
+        this->mqtt->subscribe("zero/ctrl/#", PubMqtt::QOS_2);
 
     if (!this->cfg->enabled)
         return;
@@ -683,8 +688,8 @@ void ZeroExport::onMqttConnect(void) {
 }
 
 bool ZeroExport::onMqttMessage(const char* topic, const uint8_t* payload, size_t len) {
-    // Check if ZE is init, when not, directly out of here!
-    if (!this->isInitialized) return false;
+    if (!this->isInitialized)
+        return false;
 
     bool result = true;
 
