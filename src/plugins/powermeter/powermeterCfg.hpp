@@ -3,10 +3,10 @@
 // Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
 //-----------------------------------------------------------------------------
 
-#if defined(PLUGIN_ZEROEXPORT)
+#if defined(PLUGIN_POWERMETER)
 
-#ifndef __PLUGIN_ZEROEXPORT_CFG_HPP__
-#define __PLUGIN_ZEROEXPORT_CFG_HPP__
+#ifndef __PLUGIN_POWERMETER_CFG_HPP__
+#define __PLUGIN_POWERMETER_CFG_HPP__
 
 #include <cstdint>
 #include <vector>
@@ -30,7 +30,7 @@ class powermeterCfg {
             #if defined(ZEROEXPORT_POWERMETER_TASMOTA)
             , Tasmota = 2U
             #endif
-            #if defined(ZEROEXPORT_POWERMETER_HICHI)
+            #if defined(ZEROEXPORT_POWERMETER_MQTT)
             , Mqtt = 3U
             #endif
             #if defined(ZEROEXPORT_POWERMETER_HICHI)
@@ -67,6 +67,6 @@ class powermeterCfg {
 
 };
 
-#endif /*__PLUGIN_ZEROEXPORT_CFG_HPP__*/
+#endif /*__PLUGIN_POWERMETER_CFG_HPP__*/
 
-#endif /*PLUGIN_ZEROEXPORT*/
+#endif /*PLUGIN_POWERMETER*/

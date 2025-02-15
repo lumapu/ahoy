@@ -87,7 +87,7 @@ typedef Simulator<HmSystem> SimulatorType;
 
 // Plugin Consumer
 #if defined(PLUGIN_CONSUMER)
-#include "plugins/consumer/consumer.h"
+#include "plugins/consumer/consumer.hpp"
 #endif
 // Plugin Consumer - Ende
 
@@ -555,7 +555,7 @@ class app : public IApp, public ah::Scheduler {
 
         // Plugin Consumer
         #if defined(PLUGIN_CONSUMER)
-        Consumer mConsumer;
+        consumer mConsumer;
         #endif
         // Plugin Consumer - Ende
 };

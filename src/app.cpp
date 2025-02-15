@@ -36,7 +36,7 @@ app::app()
     , mPowermeter {this, &mSys, &this->mTimestamp}
     #endif
     #if defined(PLUGIN_CONSUMER)
-//    , mConsumer {this, &mSys, &this->mTimestamp}
+    , mConsumer {this, &mSys, &this->mTimestamp}
     #endif
     #if defined(PLUGIN_ZEROEXPORT)
     , zeroExport {this, &mSys, &this->mTimestamp}
@@ -188,7 +188,7 @@ void app::setup() {
 
     // Plugin Consumer
     #if defined(PLUGIN_CONSUMER)
-    mConsumer.setup(this, &mTimestamp, &mConfig->consumer, &mSys, mConfig->mqtt.topic, &this->api, &mMqtt);
+    mConsumer.setup(&mConfig->consumer, mConfig->mqtt.topic, &mMqtt);
     #endif /*PLUGIN_CONSUMER*/
     // Plugin Consumer - Ende
 

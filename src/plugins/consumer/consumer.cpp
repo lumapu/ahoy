@@ -7,4 +7,106 @@
 
 #include "consumer.hpp"
 
-#endif /* #if defined(PLUGIN_CONSUMER) */
+consumer::consumer(IApp *app, HmSystem *sys, uint32_t *timestamp)
+    : app {app}
+    , sys {sys}
+    , timestamp {timestamp}
+
+    , cfg {nullptr}
+
+    , isInitialized {false}
+    , previousTsp {millis()}
+
+//    , mqttTopic {}
+
+//    , queue {}
+//    , queueIdxWrite {0}
+//    , queueIdxRead {0}
+
+//    , lastRun {0}
+
+//    , mqtt {nullptr}
+
+//    , _log {}
+{}
+
+void consumer::setup(SettingConsumer *cfg, const char mqttTopic[], PubMqtt *mqtt) {
+    this->cfg = cfg;
+
+//    snprintf(this->mqttTopic, SettingMqtt::MqttMaxTopicLength, "%s", mqttTopic);
+//    mMqtt = mqtt;
+
+//    if(mqtt->isConnected())
+//        onMqttConnect();
+
+//    this->httpHelper.setup(cfg->debug);
+
+    this->isInitialized = true;
+}
+
+void consumer::loop() {
+    if ((!this->isInitialized) || (!this->cfg->enabled))
+        return;
+
+    if ((millis() - this->previousTsp) <= 1000)
+        return;  // skip when it is to fast
+    this->previousTsp = millis();
+
+    if (this->cfg->debug)
+        Log.info("con: %s", F("loop:"));
+
+    loopThroughCfgs([this](consumerCfg* cfg) {
+
+        if (this->cfg->debug)
+            Log.info("con: %s %d", F("loop: "), cfg->id);
+
+
+
+//        return true;
+    });
+
+
+}
+
+uint8_t consumer::getNumberOfCfgs() {
+    return this->cfgs.size();
+}
+
+consumerCfg* consumer::addCfg(uint8_t id) {
+    consumerCfg* retval = nullptr;
+
+    std::unique_ptr<consumerCfg> cfg {new consumerCfg(id)};
+    retval = this->cfgs.emplace_back(std::move(cfg)).get();
+
+    return retval;
+}
+
+bool consumer::removeCfg(consumerCfg* cfg) {
+    bool retval = false;
+
+    uint8_t index = cfg->id;
+    if (index < (uint8_t)this->cfgs.size() && this->cfgs[index].get() == cfg) {
+        auto it = this->cfgs.begin();
+        std::advance(it, index);
+        it = this->cfgs.erase(it);
+    }
+
+    return retval;
+}
+
+consumerCfg* consumer::findCfgById(uint8_t id) {
+    consumerCfg* retval = nullptr;
+    if (auto lookup = std::find_if(this->cfgs.begin(), this->cfgs.end(), [id](const std::unique_ptr<consumerCfg> &cfg) { return cfg->id == id; }); lookup != this->cfgs.end())
+        retval = lookup->get();
+    return retval;
+}
+
+void consumer::loopThroughCfgs(std::function<void(consumerCfg* cfg)> cb) {
+    for(auto&& cfg : this->cfgs) {
+//        if(!cb(cfg.get()))
+//            break;
+        cb(cfg.get());
+}
+}
+
+#endif /*#if defined(PLUGIN_CONSUMER)*/
