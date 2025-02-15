@@ -1414,7 +1414,7 @@
                     "de": "Aktiviert"
                 },
                 {
-                    "token": "xCON_CFG_TYPE",
+                    "token": "CON_CFG_TYPE",
                     "en": "Type",
                     "de": "Typ"
                 },

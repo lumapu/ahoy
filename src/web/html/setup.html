@@ -1452,17 +1452,25 @@
 
                 html.push(ml("div", {class: "row my-4", style: "justify-content: space-between"}, [
                     ml("div", {}),
-                    ml("div", {}, ml("input", {type: "button", value: decode("{#BTN_CON_ADD}"), onclick: () => { conModal() }}))
+                    ml("div", {}, ml("input", {type: "button", value: decode("{#CON_BTN_CFG_ADD}"), onclick: () => { conModal() }}))
                 ]))
 
                 return ml("div", {id: "con"}, html)
             }
 
             function conModal(id) {
+                let conTypes = [
+                    [0, "None"]
+                    , [1, "Shelly"]
+                    /*IF_CON_POWERMETER_SHELLY*/
+                    /*ENDIF_CON_POWERMETER_SHELLY*/
+                ]
+
                 let obj = {
                     //id: 0,
                     enabled: false,
-                    name: ""
+                    name: "",
+                    type: 0
                 }
 
                 if(undefined === id) {
@@ -1493,6 +1501,12 @@
                     ]),
                     // Properties
                     ml("div", {id: "div{#CON_CFG_TAB_PROPERTIES}", class: "tab-content"}, [
+                        // type
+                        divRow("{#CON_CFG_TYPE}:",
+                            select(null, obj.type, conTypes, {id: "conCfg_type"})
+//                            select(null, obj.type, pmTypes, {id: "pmCfg_type", onchange: function() {hidePmTypeSettings(this)}})
+// TODO: überflüssige Elemente ausblenden wenn nicht benötigt ... warten bis alle Elemente vorhanden sind
+                        ),
                     ]),
                     // Output
                     ml("div", {id: "div{#CON_CFG_TAB_OUTPUT}", class: "tab-content"}, [
@@ -1520,16 +1534,17 @@
                         // General
                         id: id,
                         enabled: get("conCfg_enabled"),
-                        name: get("conCfg_name")
+                        name: get("conCfg_name"),
                         // Properties
+                        type: get("conCfg_type")
                     }
 
                     if(undefined !== id)
-                        settings.con.groups.splice(id, 1, el)
+                        settings.con.cfgs.splice(id, 1, el)
                     else
-                        settings.con.groups.push(el)
+                        settings.con.cfgs.push(el)
 
-                    document.getElementById("con").replaceChildren(getPowermeterCfgs())
+                    document.getElementById("con").replaceChildren(getConsumerCfgs())
                     changes.push({path: "con"})
                     setHide("save", (changes.length == 0))
                     setHide("warn", (changes.length == 0))

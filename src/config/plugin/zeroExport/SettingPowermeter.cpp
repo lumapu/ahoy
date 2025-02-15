@@ -59,4 +59,4 @@ void SettingPowermeter::fromJson(JsonObject obj) {
 //    }
 }
 
-#endif /* #if defined(PLUGIN_POWERMETER) */
+#endif /*#if defined(PLUGIN_POWERMETER)*/

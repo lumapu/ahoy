@@ -3,6 +3,8 @@
 // Creative Commons - http://creativecommons.org/licenses/by-nc-sa/4.0/deed
 //-----------------------------------------------------------------------------
 
+#if defined(PLUGIN_CONSUMER)
+
 #include "SettingConsumer.h"
 
 SettingConsumer::SettingConsumer()
@@ -42,3 +44,5 @@ void SettingConsumer::fromJson(JsonObject obj) {
 //        }
 //    }
 }
+
+#endif /*#if defined(PLUGIN_CONSUMER)*/
