@@ -62,6 +62,30 @@ void consumer::loop() {
 
 
 
+// TODO: http
+// Überwachung Consumer
+// -> Notprogramm wenn wichtig (Consumer aufgeteilt in 3 Prioritätsstufen)
+// -> Verbraucher schaltet automatisch ab, wenn kein neuer Befehl gesendet wird
+// Überwachung Sollwert/Istwert
+// -> Sollwert senden (Fehlerzähler) -> Notprogramm (Consumer aufgeteilt in 3 Prioritätsstufen)
+// -> Verbraucher schaltet automatisch ab, wenn kein neuer Befehl gesendet wird
+
+// TODO: mqtt
+// Überwachung Broker
+// -> Notprogramm
+// Überwachung Consumer
+// -> Notprogramm wenn wichtig (Consumer aufgeteilt in 3 Prioritätsstufen)
+// -> Verbraucher schaltet automatisch ab, wenn kein neuer Befehl gesendet wird
+// Überwachung Sollwert/Istwert
+// -> Sollwert senden (Fehlerzähler) -> Notprogramm (Consumer aufgeteilt in 3 Prioritätsstufen)
+// -> Verbraucher schaltet automatisch ab, wenn kein neuer Befehl gesendet wird
+
+// TODO: Notprogramm
+// -> Übergabe an Zeroexport
+// -> Je nach Prioritätsstufe ... Reboot, Notlauf, Shutdown
+
+
+
 //        return true;
     });
 

@@ -7,6 +7,9 @@
 
 #include "SettingPowermeter.h"
 
+#include "../../../plugins/powermeter/powermeter.hpp"
+#include "../../../plugins/powermeter/powermeterCfg.hpp"
+
 SettingPowermeter::SettingPowermeter()
     : enabled {false}
     , log_over_webserial {false}
@@ -19,7 +22,6 @@ const char* SettingPowermeter::getKey() {
     return key;
 }
 
-// save
 void SettingPowermeter::toJson(JsonObject obj, bool includePassword) {
     obj[F("enabled")] = this->enabled;
     obj[F("log_over_webserial")] = this->log_over_webserial;
@@ -27,36 +29,61 @@ void SettingPowermeter::toJson(JsonObject obj, bool includePassword) {
     obj[F("debug")] = this->debug;
     JsonArray cfgArr = obj.createNestedArray(F("cfgs"));
     if(nullptr != this->pm) {
-
-
-
-
-
-//    for(uint8_t i = 0; i < MaxCfg; i++) {
-//        cfg[i].toJson(cfgArr.createNestedObject(), includePassword);
-//    }
+        pm->loopThroughCfgs([cfgArr](powermeterCfg* cfg) {
+            JsonObject objCfg = cfgArr.createNestedObject();
+            // General
+            objCfg[F("id")] = cfg->id;
+            objCfg[F("enabled")] = cfg->enabled;
+            objCfg[F("name")] = cfg->name;
+            // Properties
+            objCfg[F("type")] = (uint8_t)cfg->type;
+            objCfg[F("url")] = cfg->url;
+            objCfg[F("user")] = cfg->user;
+            objCfg[F("pass")] = cfg->pass;
+            objCfg[F("cred")] = cfg->cred;
+            objCfg[F("jsonpath")] = cfg->jsonpath;
+            return true; // continue loopThroughCfgs
+        });
     }
 }
 
-// load
 void SettingPowermeter::fromJson(JsonObject obj) {
     getVal<bool>(obj, F("enabled"), &this->enabled);
     getVal<bool>(obj, F("log_over_webserial"), &this->log_over_webserial);
     getVal<bool>(obj, F("log_over_mqtt"), &this->log_over_mqtt);
     getVal<bool>(obj, F("debug"), &this->debug);
-//    if (obj.containsKey(F("cfgs"))) {
-//        for(uint8_t i = 0; i < MaxCfg; i++) {
-//            cfg[i].fromJson(obj[F("cfg")][i]);
-//        }
+    if (obj.containsKey(F("cfgs"))) {
+        for(uint8_t i = 0; i < obj[F("cfgs")].size(); i++) {
+            JsonObject objCfg = obj[F("cfgs")][i];
+            uint8_t id = this->pm->getNumberOfCfgs();
+            if(objCfg.containsKey(F("id")))
+                getVal<uint8_t>(objCfg, F("id"), &id);
 
-//        for(uint8_t i = 0; i < obj[F("cfgs")].size(); i++) {
-//            JsonObject cfgObj = obj[F("cfgs")][i];
-//            uint8_t id = this->pm->getNumberOfGroups();
-//        }
+            powermeterCfg* cfg = this->pm->findCfgById(id);
+            if(nullptr == cfg)
+                cfg = this->pm->addCfg(id);
+            else
+                cfg->id = i;
 
+            bool removeCfg = false;
+            getVal<bool>(objCfg, F("del"), &removeCfg);
 
-
-//    }
+            if(removeCfg)
+                this->pm->removeCfg(cfg);
+            else {
+                // General
+                getVal<bool>(objCfg, F("enabled"), &cfg->enabled);
+                getChar(objCfg, F("name"), cfg->name, powermeterCfg::MaxLengthName);
+                // Properties
+                getVal<uint8_t>(objCfg, F("type"), (uint8_t*)(&cfg->type));
+                getChar(objCfg, F("url"), cfg->url, powermeterCfg::MaxLengthUrl);
+                getChar(objCfg, F("user"), cfg->user, powermeterCfg::MaxLengthUser);
+                getChar(objCfg, F("pass"), cfg->pass, powermeterCfg::MaxLengthPass);
+                getChar(objCfg, F("cred"), cfg->cred, powermeterCfg::MaxLengthCred);
+                getChar(objCfg, F("jsonpath"), cfg->jsonpath, powermeterCfg::MaxLengthJsonpath);
+            }
+        }
+    }
 }
 
 #endif /*#if defined(PLUGIN_POWERMETER)*/

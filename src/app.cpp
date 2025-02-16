@@ -50,10 +50,17 @@ app::app()
     memset(mVersion, 0, sizeof(char) * 20);
     memset(mVersionModules, 0, sizeof(char) * 12);
 
+    #if defined(PLUGIN_POWERMETER)
+    mSettings.cfg.powermeter.setPowermeter(&mPowermeter);
+    #endif
+
+    #if defined(PLUGIN_CONSUMER)
+    mSettings.cfg.consumer.setConsumer(&mConsumer);
+    #endif
+
     #if defined(PLUGIN_ZEROEXPORT)
     mSettings.cfg.zeroExport.setZeroExport(&zeroExport);
     #endif
-
 
     mutexSendIv = xSemaphoreCreateBinaryStatic(&mutexSendIvBuffer);
     xSemaphoreGive(mutexSendIv);

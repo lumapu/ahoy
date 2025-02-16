@@ -22,7 +22,7 @@ class powermeterCfg {
         constexpr static uint8_t MaxLengthCred = 64;
         constexpr static uint8_t MaxLengthJsonpath = 100;
 
-        enum class PowermeterType : uint8_t {
+        enum class powermeterType : uint8_t {
             None = 0U
             #if defined(ZEROEXPORT_POWERMETER_SHELLY)
             , Shelly = 1U
@@ -54,7 +54,7 @@ class powermeterCfg {
         bool enabled;
         char name[MaxLengthName];
 
-        PowermeterType type;
+        powermeterType type;
         uint8_t refresh;
         char url[MaxLengthUrl];
         char user[MaxLengthUser];

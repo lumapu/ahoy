@@ -21,7 +21,7 @@
 //#include "utils/DynamicJsonHandler.h"
 //#include "utils/mqttHelper.h"
 #include "../../config/plugin/zeroExport/SettingPowermeter.h"
-#include "../../config/plugin/zeroExport/SettingPowermeterCfg.h"
+//#include "../../config/plugin/zeroExport/SettingPowermeterCfg.h"
 //#include "../../config/SettingMqtt.h"
 #include "../../publisher/mqtt/PubMqtt.hpp"
 
@@ -43,8 +43,7 @@ class powermeter {
         powermeterCfg* addCfg(uint8_t id);
         bool removeCfg(powermeterCfg* cfg);
         powermeterCfg* findCfgById(uint8_t id);
-//        void loopThroughCfgs(std::function<bool(powermeterCfg* cfg)> cb);
-        void loopThroughCfgs(std::function<void(powermeterCfg* cfg)> cb);
+        void loopThroughCfgs(std::function<bool(powermeterCfg* cfg)> cb);
 
 
 
@@ -71,4 +70,4 @@ class powermeter {
 
 #endif /*__PLUGIN_POWERMETER_HPP__*/
 
-#endif /* #if defined(PLUGIN_POWERMETER) */
+#endif /*#if defined(PLUGIN_POWERMETER)*/

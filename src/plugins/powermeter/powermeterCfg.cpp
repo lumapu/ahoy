@@ -14,7 +14,7 @@ powermeterCfg::powermeterCfg(uint8_t id)
     : id {id}
 
     , enabled {false}
-    , type {PowermeterType::None}
+    , type {powermeterType::None}
     , refresh {5}
 
 //    , pm_peviousTsp {0}

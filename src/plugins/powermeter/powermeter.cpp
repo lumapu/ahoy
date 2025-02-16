@@ -62,8 +62,9 @@ void powermeter::loop() {
 
 
 
-//        return true;
+        return true;
     });
+
 
 
 }
@@ -101,12 +102,12 @@ powermeterCfg* powermeter::findCfgById(uint8_t id) {
     return retval;
 }
 
-void powermeter::loopThroughCfgs(std::function<void(powermeterCfg* cfg)> cb) {
+void powermeter::loopThroughCfgs(std::function<bool(powermeterCfg* cfg)> cb) {
     for(auto&& cfg : this->cfgs) {
-//        if(!cb(cfg.get()))
-//            break;
+        if(!cb(cfg.get()))
+            break;
         cb(cfg.get());
-}
+    }
 }
 
 #endif /* #if defined(PLUGIN_POWERMETER) */

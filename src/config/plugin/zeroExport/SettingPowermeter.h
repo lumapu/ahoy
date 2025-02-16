@@ -11,6 +11,7 @@
 #pragma once
 
 #include "../../SettingBase.h"
+
 class SettingPowermeter : public SettingBase {
     public:
         SettingPowermeter();

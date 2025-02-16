@@ -24,13 +24,13 @@ class consumerCfg {
 
         enum class consumerType : uint8_t {
             None = 0U
-//            #if defined(ZEROEXPORT_POWERMETER_SHELLY)
+//            #if defined(CON_POWERMETER_SHELLY)
             , Shelly = 1U
 //            #endif
-//            #if defined(ZEROEXPORT_POWERMETER_TASMOTA)
+//            #if defined(CON_POWERMETER_TASMOTA)
             , Tasmota = 2U
 //            #endif
-//            #if defined(ZEROEXPORT_POWERMETER_MQTT)
+//            #if defined(CON_POWERMETER_MQTT)
             , Mqtt = 3U
 //            #endif
 //            #if defined(ZEROEXPORT_POWERMETER_HICHI)

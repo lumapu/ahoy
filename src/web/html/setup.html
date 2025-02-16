@@ -1254,7 +1254,8 @@
                                     ml("div", {class: "col"}, String(id)),
                                     ml("div", {class: "col"}, el.name),
                                     ml("div", {class: "col col-sm-0"}, badge(el.enabled, ((el.enabled) ? "{#ENABLED}" : "{#DISABLED}"))),
-                                    ml("div", {class: "col-1 col-sm-2 h-c"}, mlNs("svg", {viewBox: "0 0 16 16", width: 20, height: 20, "data-id": id, style: "fill: var(--fg); cursor: pointer", onclick: function() { pmModal(this.dataset.id) }}, getSvgPathes(iconGear)))
+                                    ml("div", {class: "col-1 col-sm-2 h-c"}, mlNs("svg", {viewBox: "0 0 16 16", width: 20, height: 20, "data-id": id, style: "fill: var(--fg); cursor: pointer", onclick: function() { pmModal(this.dataset.id) }}, getSvgPathes(iconGear))),
+                                    ml("div", {class: "col-1 col-sm-2 h-c"}, mlNs("svg", {viewBox: "0 0 16 16", width: 20, height: 20, "data-id": id, style: "fill: red; cursor: pointer", onclick: function() { pmDel(this.dataset.id) }}, getSvgPathes(iconDel)))
                                 ])
                             )
                             id++
@@ -1268,6 +1269,18 @@
                 ]))
 
                 return ml("div", {id: "pm"}, html)
+
+                function pmDel(id) {
+                    for(let i = 0; i < settings.pm.cfgs.length; i++) {
+                        if(settings.pm.cfgs[i].id == id) {
+                            settings.pm.cfgs[i].del = true
+                            changes.push({path: "pm"})
+                            setHide("save", (changes.length == 0))
+                            setHide("warn", (changes.length == 0))
+                        }
+                    }
+                    document.getElementById("pm").replaceChildren(getPowermeterCfgs())
+                }
             }
 
             function pmModal(id) {
@@ -1442,8 +1455,9 @@
                                     ml("div", {class: "col"}, String(id)),
                                     ml("div", {class: "col"}, el.name),
                                     ml("div", {class: "col col-sm-0"}, badge(el.enabled, ((el.enabled) ? "{#ENABLED}" : "{#DISABLED}"))),
-                                    ml("div", {class: "col-1 col-sm-2 h-c"}, mlNs("svg", {viewBox: "0 0 16 16", width: 20, height: 20, "data-id": id, style: "fill: var(--fg); cursor: pointer", onclick: function() { conModal(this.dataset.id) }}, getSvgPathes(iconGear)))
-                                ])
+                                    ml("div", {class: "col-1 col-sm-2 h-c"}, mlNs("svg", {viewBox: "0 0 16 16", width: 20, height: 20, "data-id": id, style: "fill: var(--fg); cursor: pointer", onclick: function() { conModal(this.dataset.id) }}, getSvgPathes(iconGear))),
+                                    ml("div", {class: "col-1 col-sm-2 h-c"}, mlNs("svg", {viewBox: "0 0 16 16", width: 20, height: 20, "data-id": id, style: "fill: red; cursor: pointer", onclick: function() { conDel(this.dataset.id) }}, getSvgPathes(iconDel)))
+                               ])
                             )
                             id++
                         }
@@ -1456,6 +1470,18 @@
                 ]))
 
                 return ml("div", {id: "con"}, html)
+
+                function conDel(id) {
+                    for(let i = 0; i < settings.con.cfgs.length; i++) {
+                        if(settings.con.cfgs[i].id == id) {
+                            settings.con.cfgs[i].del = true
+                            changes.push({path: "con"})
+                            setHide("save", (changes.length == 0))
+                            setHide("warn", (changes.length == 0))
+                        }
+                    }
+                    document.getElementById("con").replaceChildren(getConsumerCfgs())
+                }
             }
 
             function conModal(id) {
@@ -1609,8 +1635,6 @@
                 ]))
 
                 return ml("div", {id: "ze"}, html)
-
-
 
                 function zeDel(id) {
                     for(let i = 0; i < settings.ze.groups.length; i++) {
