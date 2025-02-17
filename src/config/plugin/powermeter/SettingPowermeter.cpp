@@ -48,7 +48,6 @@ void SettingPowermeter::toJson(JsonObject obj, bool includePassword) {
 }
 
 void SettingPowermeter::fromJson(JsonObject obj) {
-    Log.info("pm - fromJson");
     getVal<bool>(obj, F("enabled"), &this->enabled);
     getVal<bool>(obj, F("log_over_webserial"), &this->log_over_webserial);
     getVal<bool>(obj, F("log_over_mqtt"), &this->log_over_mqtt);
@@ -57,7 +56,6 @@ void SettingPowermeter::fromJson(JsonObject obj) {
         for(uint8_t i = 0; i < obj[F("cfgs")].size(); i++) {
             JsonObject objCfg = obj[F("cfgs")][i];
             uint8_t id = this->pm->getNumberOfCfgs();
-            Log.info("id: %d", id);
             if(objCfg.containsKey(F("id")))
                 getVal<uint8_t>(objCfg, F("id"), &id);
 
