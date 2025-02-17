@@ -171,7 +171,6 @@ void powermeter::loopThroughCfgs(std::function<bool(powermeterCfg* cfg)> cb) {
     for(auto&& cfg : this->cfgs) {
         if(!cb(cfg.get()))
             break;
-        cb(cfg.get());
     }
 }
 

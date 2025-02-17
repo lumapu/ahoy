@@ -129,8 +129,7 @@ void consumer::loopThroughCfgs(std::function<bool(consumerCfg* cfg)> cb) {
     for(auto&& cfg : this->cfgs) {
         if(!cb(cfg.get()))
             break;
-        cb(cfg.get());
-}
+    }
 }
 
 #endif /*#if defined(PLUGIN_CONSUMER)*/
