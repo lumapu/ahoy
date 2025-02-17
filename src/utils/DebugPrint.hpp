@@ -15,13 +15,11 @@
 class IApp;
 
 // compile time log level
-enum {
-    LOG_ERROR = 0,
-    LOG_WARN = 1,
-    LOG_INFO = 2,
-    LOG_DEBUG = 3,
-    LOG_VERBOSE = 4
-};
+#define LOG_ERROR   0
+#define LOG_WARN    1
+#define LOG_INFO    2
+#define LOG_DEBUG   3
+#define LOG_VERBOSE 4
 
 #define COMP_LOG_LEVEL      LOG_INFO
 

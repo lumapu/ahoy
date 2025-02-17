@@ -65,14 +65,11 @@ void Settings::setup(Config *&c) {
     if(!LittleFS.begin(LITTLFS_FALSE)) {
         Log.info(".. format ..");
         LittleFS.format();
-        if(LittleFS.begin(LITTLFS_TRUE)) {
+        if(LittleFS.begin(LITTLFS_TRUE))
             Log.info(".. success");
-        } else {
+        else
             Log.info(".. failed");
-        }
-
-    }
-    else
+    } else
         Log.info(" .. done");
 
     readSettings("/settings.json");
