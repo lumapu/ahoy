@@ -14,10 +14,10 @@ powermeterCfg::powermeterCfg(uint8_t id)
     : id {id}
 
     , enabled {false}
-    , type {PowermeterType::None}
+    , type {powermeterType::None}
     , refresh {5}
+    , previousTsp {0}
 
-//    , pm_peviousTsp {0}
 //    , power {0}
 //    , lastRun {0}
 //    , lastRefresh {0}

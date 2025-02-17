@@ -3,20 +3,19 @@
 // Creative Commons - http://creativecommons.org/licenses/by-nc-sa/4.0/deed
 //-----------------------------------------------------------------------------
 
-#ifndef __SETTING_CONSUMER_CFG_H__
-#define __SETTING_CONSUMER_CFG_H__
+#if defined(PLUGIN_POWERMETER)
+
+#ifndef __SETTING_PLUGIN_POWERMETER_H__
+#define __SETTING_PLUGIN_POWERMETER_H__
 
 #pragma once
 
 #include "../../SettingBase.h"
 
-class SettingConsumerCfg : public SettingBase {
-    public: /*types*/
-        constexpr static uint8_t MaxLengthName = 8;
-
+class SettingPowermeter : public SettingBase {
     public:
-        SettingConsumerCfg();
-        virtual ~SettingConsumerCfg() = default;
+        SettingPowermeter();
+        virtual ~SettingPowermeter() = default;
 
         const char* getKey() override;
         void toJson(JsonObject obj, bool includePassword = false) override;
@@ -24,7 +23,11 @@ class SettingConsumerCfg : public SettingBase {
 
     public:
         bool enabled;
-        char name[MaxLengthName];
+        bool log_over_webserial;
+        bool log_over_mqtt;
+        bool debug;
 };
 
-#endif /*__SETTING_CONSUMER_CFG_H__*/
+#endif /*__SETTING_PLUGIN_POWERMETER_H__*/
+
+#endif /*#if defined(PLUGIN_POWERMETER)*/

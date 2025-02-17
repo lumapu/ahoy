@@ -62,7 +62,31 @@ void consumer::loop() {
 
 
 
-//        return true;
+// TODO: http
+// Überwachung Consumer
+// -> Notprogramm wenn wichtig (Consumer aufgeteilt in 3 Prioritätsstufen)
+// -> Verbraucher schaltet automatisch ab, wenn kein neuer Befehl gesendet wird
+// Überwachung Sollwert/Istwert
+// -> Sollwert senden (Fehlerzähler) -> Notprogramm (Consumer aufgeteilt in 3 Prioritätsstufen)
+// -> Verbraucher schaltet automatisch ab, wenn kein neuer Befehl gesendet wird
+
+// TODO: mqtt
+// Überwachung Broker
+// -> Notprogramm
+// Überwachung Consumer
+// -> Notprogramm wenn wichtig (Consumer aufgeteilt in 3 Prioritätsstufen)
+// -> Verbraucher schaltet automatisch ab, wenn kein neuer Befehl gesendet wird
+// Überwachung Sollwert/Istwert
+// -> Sollwert senden (Fehlerzähler) -> Notprogramm (Consumer aufgeteilt in 3 Prioritätsstufen)
+// -> Verbraucher schaltet automatisch ab, wenn kein neuer Befehl gesendet wird
+
+// TODO: Notprogramm
+// -> Übergabe an Zeroexport
+// -> Je nach Prioritätsstufe ... Reboot, Notlauf, Shutdown
+
+
+
+        return true;
     });
 
 
@@ -101,10 +125,10 @@ consumerCfg* consumer::findCfgById(uint8_t id) {
     return retval;
 }
 
-void consumer::loopThroughCfgs(std::function<void(consumerCfg* cfg)> cb) {
+void consumer::loopThroughCfgs(std::function<bool(consumerCfg* cfg)> cb) {
     for(auto&& cfg : this->cfgs) {
-//        if(!cb(cfg.get()))
-//            break;
+        if(!cb(cfg.get()))
+            break;
         cb(cfg.get());
 }
 }

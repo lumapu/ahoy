@@ -14,8 +14,7 @@
 
 #include "consumerCfg.hpp"
 
-#include "../../config/plugin/zeroExport/SettingConsumer.h"
-#include "../../config/plugin/zeroExport/SettingConsumerCfg.h"
+#include "../../config/plugin/consumer/SettingConsumer.h"
 
 #include "../../publisher/mqtt/PubMqtt.hpp"
 
@@ -33,12 +32,9 @@ class consumer {
         consumerCfg* addCfg(uint8_t id);
         bool removeCfg(consumerCfg* cfg);
         consumerCfg* findCfgById(uint8_t id);
-//        void loopThroughCfgs(std::function<bool(consumerCfg* cfg)> cb);
-        void loopThroughCfgs(std::function<void(consumerCfg* cfg)> cb);
+        void loopThroughCfgs(std::function<bool(consumerCfg* cfg)> cb);
 
     private:
-
-
 
     private:
         IApp *app;
@@ -49,8 +45,6 @@ class consumer {
 
         bool isInitialized;
         uint32_t previousTsp;
-
-
 
     private:
         std::vector<std::unique_ptr<consumerCfg>> cfgs;
