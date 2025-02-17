@@ -34,11 +34,11 @@
 #include "SettingWeb.h"
 
 #if defined(PLUGIN_POWERMETER)
-#include "plugin/zeroExport/SettingPowermeter.h"
+#include "plugin/powermeter/SettingPowermeter.h"
 #endif
 
 #if defined(PLUGIN_CONSUMER)
-#include "plugin/zeroExport/SettingConsumer.h"
+#include "plugin/consumer/SettingConsumer.h"
 #endif
 
 #if defined(PLUGIN_ZEROEXPORT)

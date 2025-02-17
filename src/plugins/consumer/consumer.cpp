@@ -86,7 +86,7 @@ void consumer::loop() {
 
 
 
-//        return true;
+        return true;
     });
 
 
@@ -125,10 +125,10 @@ consumerCfg* consumer::findCfgById(uint8_t id) {
     return retval;
 }
 
-void consumer::loopThroughCfgs(std::function<void(consumerCfg* cfg)> cb) {
+void consumer::loopThroughCfgs(std::function<bool(consumerCfg* cfg)> cb) {
     for(auto&& cfg : this->cfgs) {
-//        if(!cb(cfg.get()))
-//            break;
+        if(!cb(cfg.get()))
+            break;
         cb(cfg.get());
 }
 }

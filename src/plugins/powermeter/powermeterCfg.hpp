@@ -24,22 +24,22 @@ class powermeterCfg {
 
         enum class powermeterType : uint8_t {
             None = 0U
-            #if defined(ZEROEXPORT_POWERMETER_SHELLY)
+            #if defined(PM_TYPE_SHELLY)
             , Shelly = 1U
             #endif
-            #if defined(ZEROEXPORT_POWERMETER_TASMOTA)
+            #if defined(PM_TYPE_TASMOTA)
             , Tasmota = 2U
             #endif
-            #if defined(ZEROEXPORT_POWERMETER_MQTT)
+            #if defined(PM_TYPE_MQTT)
             , Mqtt = 3U
             #endif
-            #if defined(ZEROEXPORT_POWERMETER_HICHI)
+            #if defined(PM_TYPE_HICHI)
             , Hichi = 4U
             #endif
-            #if defined(ZEROEXPORT_POWERMETER_TIBBER)
+            #if defined(PM_TYPE_TIBBER)
             , Tibber = 5U
             #endif
-            #if defined(ZEROEXPORT_POWERMETER_SHRDZM)
+            #if defined(PM_TYPE_SHRDZM)
             , Shrdzm = 6U
             #endif
         };
@@ -56,6 +56,7 @@ class powermeterCfg {
 
         powermeterType type;
         uint8_t refresh;
+        uint32_t previousTsp;
         char url[MaxLengthUrl];
         char user[MaxLengthUser];
         char pass[MaxLengthPass];

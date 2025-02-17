@@ -18,19 +18,19 @@
 
 #include "powermeterCfg.hpp"
 
+#include "../../config/plugin/powermeter/SettingPowermeter.h"
+
 //#include "utils/DynamicJsonHandler.h"
 //#include "utils/mqttHelper.h"
-#include "../../config/plugin/zeroExport/SettingPowermeter.h"
-//#include "../../config/plugin/zeroExport/SettingPowermeterCfg.h"
 //#include "../../config/SettingMqtt.h"
 #include "../../publisher/mqtt/PubMqtt.hpp"
+
+#include "../HttpClientHelper.hpp"
 
 //using namespace mqttHelper;
 
 class powermeter {
     private: /* types */
-
-
 
     public:
         powermeter(IApp *app, HmSystem *sys, uint32_t *timestamp);
@@ -45,11 +45,7 @@ class powermeter {
         powermeterCfg* findCfgById(uint8_t id);
         void loopThroughCfgs(std::function<bool(powermeterCfg* cfg)> cb);
 
-
-
     private:
-
-
 
     private:
         IApp *app;
@@ -61,7 +57,7 @@ class powermeter {
         bool isInitialized;
         uint32_t previousTsp;
 
-
+        HttpClientHelper httpHelper;
 
     private:
         std::vector<std::unique_ptr<powermeterCfg>> cfgs;
