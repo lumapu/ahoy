@@ -1349,7 +1349,7 @@
                         ),
                     ]),
                     // Properties
-                    ml("div", {id: "div{#PM_CFG_TAB_PROPERTIES}", class: "tab-content"}, [
+                    ml("div", {id: "div{#PM_CFG_TAB_PROPERTIES}", class: "tab-content hide"}, [
                         // type
                         divRow("{#PM_CFG_TYPE}:",
                             select(null, obj.type, pmTypes, {id: "pmCfg_type"})
@@ -1540,7 +1540,7 @@
                         ),
                     ]),
                     // Properties
-                    ml("div", {id: "div{#CON_CFG_TAB_PROPERTIES}", class: "tab-content"}, [
+                    ml("div", {id: "div{#CON_CFG_TAB_PROPERTIES}", class: "tab-content hide"}, [
                         // type
                         divRow("{#CON_CFG_TYPE}:",
                             select(null, obj.type, conTypes, {id: "conCfg_type"})
@@ -1559,13 +1559,13 @@
                         // http://172.16.18.165/light/0?turn=on&brightness=30
                     ]),
                     // Output
-                    ml("div", {id: "div{#CON_CFG_TAB_OUTPUT}", class: "tab-content"}, [
+                    ml("div", {id: "div{#CON_CFG_TAB_OUTPUT}", class: "tab-content hide"}, [
                     ]),
                     // Input
-                    ml("div", {id: "div{#CON_CFG_TAB_INPUT}", class: "tab-content"}, [
+                    ml("div", {id: "div{#CON_CFG_TAB_INPUT}", class: "tab-content hide"}, [
                     ]),
                     // Advanced
-                    ml("div", {id: "div{#CON_CFG_TAB_ADVAMCED}", class: "tab-content"}, [
+                    ml("div", {id: "div{#CON_CFG_TAB_ADVAMCED}", class: "tab-content hide"}, [
                     ]),
                     // Global
                     ml("div", {class: "row mt-5", style: "justify-content: space-between"}, [
