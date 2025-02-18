@@ -146,21 +146,23 @@ class CmtRadio : public Radio {
     private:
 
         void sendPacket(Inverter *iv, uint8_t len, bool isRetransmit, bool appendCrc16=true) override {
-            // inverters have maybe different settings regarding frequency
-            if(mCmt.getCurrentChannel() != iv->getFrequency())
-                mCmt.switchChannel(iv->getFrequency());
+            // inverters have maybe different settings regarding frequency, only while not searching for inverter
+            if(nullptr == mCatchIv) {
+                if(mCmt.getCurrentChannel() != iv->getFrequency())
+                    mCmt.switchChannel(iv->getFrequency());
+            }
 
             updateCrcs(&len, appendCrc16);
 
             if(this->serialDebug) {
                 if(this->printWholeTrace) {
-                    Log.info("(#%d) TX %.1fMhz | ", iv->getIndex(), mCmt.getFreqKhz()/1000.0f);
+                    Log.info("(#%d) TX %.2fMhz | ", iv->getIndex(), mCmt.getFreqKhz()/1000.0f);
                     if(this->privacyMode)
                         ah::dumpBuf(mTxBuf.data(), len, 1, 4);
                     else
                         ah::dumpBuf(mTxBuf.data(), len);
                 } else {
-                    Log.info("(#%d) TX %.1fMhz | %02X %02X %02X", iv->getIndex(), mCmt.getFreqKhz()/1000.0f, mTxBuf[0], mTxBuf[10], mTxBuf[9]);
+                    Log.info("(#%d) TX %.2fMhz | %02X %02X %02X", iv->getIndex(), mCmt.getFreqKhz()/1000.0f, mTxBuf[0], mTxBuf[10], mTxBuf[9]);
                 }
             }
 

@@ -337,6 +337,7 @@ class Communication : public CommQueue<> {
                     ah::dumpBuf(p->packet, p->len);
             } else
                 pos += snprintf(&msg[pos], DebugPrint::MaxLogMsgLength - pos, "%02X %02x", p->packet[0], p->packet[9]);
+            Log.info(msg);
         }
 
 
