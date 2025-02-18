@@ -63,6 +63,7 @@ class powermeterCfg {
         char cred[MaxLengthCred];
         char jsonpath[MaxLengthJsonpath];
 //        PowermeterTarget pm_target;
+        float power;
 
 
 

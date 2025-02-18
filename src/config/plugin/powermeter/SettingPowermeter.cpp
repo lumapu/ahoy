@@ -37,6 +37,7 @@ void SettingPowermeter::toJson(JsonObject obj, bool includePassword) {
             objCfg[F("name")] = cfg->name;
             // Properties
             objCfg[F("type")] = (uint8_t)cfg->type;
+            objCfg[F("refresh")] = cfg->refresh;
             objCfg[F("url")] = cfg->url;
             objCfg[F("user")] = cfg->user;
             objCfg[F("pass")] = cfg->pass;
@@ -76,6 +77,7 @@ void SettingPowermeter::fromJson(JsonObject obj) {
                 getChar(objCfg, F("name"), cfg->name, powermeterCfg::MaxLengthName);
                 // Properties
                 getVal<uint8_t>(objCfg, F("type"), (uint8_t*)(&cfg->type));
+                getVal<uint8_t>(objCfg, F("refresh"), (uint8_t*)(&cfg->refresh));
                 getChar(objCfg, F("url"), cfg->url, powermeterCfg::MaxLengthUrl);
                 getChar(objCfg, F("user"), cfg->user, powermeterCfg::MaxLengthUser);
                 getChar(objCfg, F("pass"), cfg->pass, powermeterCfg::MaxLengthPass);

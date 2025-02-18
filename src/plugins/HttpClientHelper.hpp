@@ -7,7 +7,7 @@
 #define __HTTP_CLIENT_HELPER_HPP__
 
 #include <queue>
-#include "../utils/DebugPrint.hpp"
+//#include "../utils/DebugPrint.hpp"
 
 #include <HTTPClient.h>
 
@@ -98,7 +98,9 @@ class HttpClientHelper {
 //                        Log.info("url: %s", local.front().url.c_str());
 
                     int returnCode = this->http.GET();
-                    (local.front().callback)(returnCode, this->http.getString());
+                    String payload = this->http.getString();
+                    (local.front().callback)(returnCode, payload);
+//                    (local.front().callback)(returnCode, this->http.getString());
                     this->http.end();
 
                     local.pop();

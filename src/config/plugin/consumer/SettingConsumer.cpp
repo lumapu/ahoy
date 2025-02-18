@@ -59,7 +59,7 @@ void SettingConsumer::fromJson(JsonObject obj) {
             if(objCfg.containsKey(F("id")))
                 getVal<uint8_t>(objCfg, F("id"), &id);
 
-                consumerCfg* cfg = this->con->findCfgById(id);
+            consumerCfg* cfg = this->con->findCfgById(id);
             if(nullptr == cfg)
                 cfg = this->con->addCfg(id);
             else

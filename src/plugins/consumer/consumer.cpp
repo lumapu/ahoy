@@ -46,7 +46,7 @@ void consumer::setup(SettingConsumer *cfg, const char mqttTopic[], PubMqtt *mqtt
 
 void consumer::loop() {
     if ((!this->isInitialized) || (!this->cfg->enabled))
-        return;
+        return; // skip when not initialized and not enabled
 
     if ((millis() - this->previousTsp) <= 1000)
         return;  // skip when it is to fast
@@ -56,9 +56,63 @@ void consumer::loop() {
         Log.info("con: %s", F("loop:"));
 
     loopThroughCfgs([this](consumerCfg* cfg) {
+        if (!cfg->enabled)
+            return true; // skip cfg
+
+        if ((millis() - cfg->previousTsp) < ((uint32_t)cfg->refresh * 1000))
+            return true; // skip cfg
+        cfg->previousTsp = millis();
 
         if (this->cfg->debug)
             Log.info("con: %s %d", F("loop: "), cfg->id);
+
+        switch(cfg->type) {
+            #if defined(CON_TYPE_SHELLY)
+            case consumerCfg::consumerType::Shelly:
+                httpHelper.add(String(cfg->url), "", [this, cfg](int returnCode, String payload) {
+                    if (returnCode == HTTP_CODE_OK) {
+//                        bool retval = true;
+//                        float power = 0.0;
+
+//                        DynamicJsonDocument doc(2048);
+//                        DeserializationError error = deserializeJson(doc, payload);
+//                        if (error) {
+        //                    Log.error("deserJson: %s", error.c_str());
+//                            retval = false;
+//                        } else {
+
+
+
+//                        }
+
+//                        if(retval) {
+//                            bufferWrite(grp, power);
+//                            cfg->power = power;
+//                            cfg->bezug = 0.0;
+//                            cfg->deliver = 0.0;
+//                        }
+                    }
+                });
+                break;
+            #endif
+            #if defined(CON_TYPE_TASMOTA)
+            case consumerCfg::consumerType::Tasmota:
+
+
+
+                break;
+            #endif
+            #if defined(CON_TYPE_MQTT)
+            case consumerCfg::consumerType::Mqtt:
+
+
+
+                break;
+            #endif
+        }
+
+//        if (this->cfg->debug)
+//            Log.info("con: %s %d power %f", F("loop: "), cfg->id, cfg->power);
 
 
 
@@ -88,7 +142,6 @@ void consumer::loop() {
 
         return true;
     });
-
 
 }
 

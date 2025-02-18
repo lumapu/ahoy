@@ -18,7 +18,7 @@ powermeterCfg::powermeterCfg(uint8_t id)
     , refresh {5}
     , previousTsp {0}
 
-//    , power {0}
+    , power {0}
 //    , lastRun {0}
 //    , lastRefresh {0}
 //    , wait {60000}

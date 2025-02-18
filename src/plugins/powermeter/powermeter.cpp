@@ -46,14 +46,14 @@ void powermeter::setup(SettingPowermeter *cfg, const char mqttTopic[], PubMqtt *
 
 void powermeter::loop() {
     if ((!this->isInitialized) || (!this->cfg->enabled))
-        return;
+        return; // skip when not initialized and not enabled
 
     if ((millis() - this->previousTsp) <= 1000)
         return;  // skip when it is to fast
     this->previousTsp = millis();
 
     if (this->cfg->debug)
-        Log.info("pm: %s", F("loop:"));
+        Log.info("pm: loop");
 
     loopThroughCfgs([this](powermeterCfg* cfg) {
         if (!cfg->enabled)
@@ -64,46 +64,44 @@ void powermeter::loop() {
         cfg->previousTsp = millis();
 
         if (this->cfg->debug)
-            Log.info("pm: %s %d", F("loop: "), cfg->id);
+          Log.info("pm: loop: cfg: %d", cfg->id);
 
         switch(cfg->type) {
             #if defined(PM_TYPE_SHELLY)
-            case powermeterType::Shelly:
-//                getPowermeterWattsShelly(grp);
+            case powermeterCfg::powermeterType::Shelly:
                 httpHelper.add(String(cfg->url), "", [this, cfg](int returnCode, String payload) {
                     if (returnCode == HTTP_CODE_OK) {
                         bool retval = true;
-                        float power = 0.0;
-
+                        float power = -1.0;
+// TODO: deserializeJson liefert NoMemory
+//                        DynamicJsonDocument doc(payload.length() + 256);
                         DynamicJsonDocument doc(2048);
                         DeserializationError error = deserializeJson(doc, payload);
+
                         if (error) {
-        //                    Log.error("deserJson: %s", error.c_str());
+                            Log.error("pm: loop: cfg: %d error: deserializeJson: %s", cfg->id, error.c_str());
                             retval = false;
-                        } else {
-
-
-
-                        }
+                        } else
+                            power = parseJson(doc, cfg->jsonpath);
 
                         if(retval) {
 //                            bufferWrite(grp, power);
-//                            cfg->power = power;
+                            cfg->power = power;
 //                            cfg->bezug = 0.0;
 //                            cfg->deliver = 0.0;
                         }
+                    } else {
+                        Log.error("pm: loop: cfg: %d error: HTTPrequest: %d", cfg->id, returnCode);
                     }
                 });
                 break;
             #endif
             #if defined(PM_TYPE_TASMOTA)
-            case powermeterType::Tasmota:
-//                getPowermeterWattsTasmota(grp);
+            case powermeterCfg::powermeterType::Tasmota:
                 break;
             #endif
             #if defined(PM_TYPE_HICHI)
-            case powermeterType::Hichi:
-//                result = getPowermeterWattsHichi(*mLog, group, &power);
+            case powermeterCfg::powermeterType::Hichi:
                 break;
             #endif
             #if defined(PM_TYPE_TIBBER)
@@ -112,25 +110,23 @@ void powermeter::loop() {
                 863.00 MHz - geht (standard) jedoch hat Tibber dann Probleme... => 4 & 5 Balken
                 863.25 MHz - geht (ohne Tibber Probleme) => 3 & 4 Balken
             */
-            case powermeterType::Tibber:
-//                if (grp->pm_refresh < 3) grp->pm_refresh = 3;
-//                getPowermeterWattsTibber(grp);
+            case powermeterCfg::powermeterType::Tibber:
+                if (cfg->refresh < 3) cfg->refresh = 3;
+//
                 break;
             #endif
             #if defined(PM_TYPE_SHRDZM)
-            case powermeterType::Shrdzm:
-//                getPowermeterWattsShrdzm(grp);
+            case powermeterCfg::powermeterType::Shrdzm:
+//
                 break;
             #endif
         }
 
-
-
+        if (this->cfg->debug)
+            Log.info("pm: loop: cfg: %d power: %f", cfg->id, cfg->power);
 
         return true;
     });
-
-
 
 }
 
@@ -172,6 +168,41 @@ void powermeter::loopThroughCfgs(std::function<bool(powermeterCfg* cfg)> cb) {
         if(!cb(cfg.get()))
             break;
     }
+}
+
+float powermeter::parseJson(DynamicJsonDocument& jsonDoc, const char* jsonPath) {
+    JsonVariant value = jsonDoc.as<JsonVariant>();
+
+    // JSON-Pfad aufteilen (mit "." als Trennzeichen)
+    char pathCopy[strlen(jsonPath) + 1];
+    strcpy(pathCopy, jsonPath); // Kopie des Pfads erstellen, da strtok den Originalstring verändert
+
+    char* token = strtok(pathCopy, "."); // Pfad in Abschnitte splitten
+    while (token != nullptr) {
+        // Prüfen, ob der aktuelle Token auf ein Array hinweist (z. B. "data[0]")
+        char* arrayStart = strchr(token, '[');
+        if (arrayStart != nullptr) {
+            *arrayStart = '\0'; // Schlüssel vom Array-Index trennen
+            int index = atoi(arrayStart + 1); // Array-Index extrahieren
+
+            value = value[token]; // Zum Schlüssel navigieren
+            if (!value.is<JsonArray>() || value.isNull()) return NAN;
+
+            value = value[index]; // Zum Array-Index navigieren
+        } else {
+            value = value[token]; // Zum nächsten Schlüssel navigieren
+        }
+
+        if (value.isNull()) return NAN; // Fehler, wenn Schlüssel/Index nicht existiert
+        token = strtok(nullptr, ".");  // Nächster Abschnitt des Pfads
+    }
+
+    // Wert als Float zurückgeben, egal ob es ursprünglich ein `int` oder `float` ist
+    if (value.is<int>() || value.is<float>()) {
+        return value.as<float>();
+    }
+
+    return NAN; // Fehler, falls der Typ nicht passt
 }
 
 #endif /* #if defined(PLUGIN_POWERMETER) */

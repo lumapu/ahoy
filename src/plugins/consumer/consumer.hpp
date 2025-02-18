@@ -18,6 +18,8 @@
 
 #include "../../publisher/mqtt/PubMqtt.hpp"
 
+#include "../HttpClientHelper.hpp"
+
 class consumer {
     private: /* types */
 
@@ -45,6 +47,8 @@ class consumer {
 
         bool isInitialized;
         uint32_t previousTsp;
+
+        HttpClientHelper httpHelper;
 
     private:
         std::vector<std::unique_ptr<consumerCfg>> cfgs;

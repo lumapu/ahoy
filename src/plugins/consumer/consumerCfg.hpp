@@ -56,6 +56,7 @@ class consumerCfg {
 
         consumerType type;
         uint8_t refresh;
+        uint32_t previousTsp;
         char url[MaxLengthUrl];
         char user[MaxLengthUser];
         char pass[MaxLengthPass];
