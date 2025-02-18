@@ -36,6 +36,8 @@ class Consumer {
         ConsumerCfg* findCfgById(uint8_t id);
         void loopThroughCfgs(std::function<bool(ConsumerCfg* cfg)> cb);
 
+        float parseJson(DynamicJsonDocument& jsonDoc, const char* jsonPath);
+
     private:
 
     private:
@@ -51,7 +53,7 @@ class Consumer {
         HttpClientHelper httpHelper;
 
     private:
-        std::vector<std::unique_ptr<consumerCfg>> cfgs;
+        std::vector<std::unique_ptr<ConsumerCfg>> cfgs;
 };
 
 #endif /*__PLUGIN_CONSUMER_HPP__*/

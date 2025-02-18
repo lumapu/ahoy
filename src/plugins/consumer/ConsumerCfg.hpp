@@ -54,10 +54,17 @@ class ConsumerCfg {
         bool enabled;
         char name[MaxLengthName];
 
-        consumerType type;
+uint32_t istwertTsp;
+uint8_t istwertValue;
+
+consumerType type;
+
+char url[MaxLengthUrl];
+char jsonPathState[MaxLengthUser];
+char jsonPathPercent[MaxLengthUser];
+
         uint8_t refresh;
         uint32_t previousTsp;
-        char url[MaxLengthUrl];
         char user[MaxLengthUser];
         char pass[MaxLengthPass];
         char cred[MaxLengthCred];

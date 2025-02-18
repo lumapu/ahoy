@@ -315,7 +315,7 @@ class Web {
         #endif
 
         #if defined(PLUGIN_POWERMETER)
-        void payloadEventZeroExport() {
+        void payloadEventPowermeter() {
             xSemaphoreTake(this->wsMutex, portMAX_DELAY);
             this->wsJson.clear();
 
@@ -338,13 +338,13 @@ class Web {
         #endif
 
         #if defined(PLUGIN_CONSUMER)
-        void payloadEventZeroExport() {
+        void payloadEventConsumer() {
             xSemaphoreTake(this->wsMutex, portMAX_DELAY);
             this->wsJson.clear();
 
             JsonArray cfgArr = (this->wsJson).createNestedArray(F("cfgs"));
 
-            this->pm->loopThroughCfgs([cfgArr](ConsumerCfg* cfg) {
+            this->con->loopThroughCfgs([cfgArr](ConsumerCfg* cfg) {
                 JsonObject cfgObj = cfgArr.createNestedObject();
                 cfgObj[F("id")] = cfg->id;
 

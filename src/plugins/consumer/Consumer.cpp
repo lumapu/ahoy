@@ -59,18 +59,95 @@ void Consumer::loop() {
         if (!cfg->enabled)
             return true; // skip cfg
 
-        if ((millis() - cfg->previousTsp) < ((uint32_t)cfg->refresh * 1000))
-            return true; // skip cfg
-        cfg->previousTsp = millis();
+//        if ((millis() - cfg->previousTsp) < ((uint32_t)cfg->refresh * 1000))
+//            return true; // skip cfg
+//        cfg->previousTsp = millis();
 
         if (this->cfg->debug)
-            Log.info("con: %s %d", F("loop: "), cfg->id);
+        Log.info("con: loop: cfg: %d", cfg->id);
 
-        switch(cfg->type) {
-            #if defined(CON_TYPE_SHELLY)
-            case ConsumerCfg::ConsumerType::Shelly:
-                httpHelper.add(String(cfg->url), "", [this, cfg](int returnCode, String payload) {
-                    if (returnCode == HTTP_CODE_OK) {
+String text;
+cfg->refresh = 5;
+text = "172.16.18.65/status";
+strcpy(cfg->url, text.c_str());
+cfg->type = ConsumerCfg::consumerType::Shelly;
+text = "lights[0].ison";
+strcpy(cfg->jsonPathState, text.c_str());
+text = "lights[0].brightness";
+strcpy(cfg->jsonPathPercent, text.c_str());
+
+        // Aktualisiere Istwert
+        if((millis() - cfg->istwertTsp) >= ((uint32_t)cfg->refresh * 1000)) {
+            switch(cfg->type) {
+                #if defined(CON_TYPE_SHELLY)
+                case ConsumerCfg::consumerType::Shelly:
+                    httpHelper.add(String(cfg->url), "", [this, cfg](int returnCode, String payload) {
+                        if (returnCode == HTTP_CODE_OK) {
+                            DynamicJsonDocument doc(2048);
+                            DeserializationError error = deserializeJson(doc, payload);
+
+                            if (error) {
+                                Log.error("pm: loop: cfg: %d error: deserializeJson: %s", cfg->id, error.c_str());
+                                //retval = false;
+                            } else {
+                                bool ison = parseJson(doc, cfg->jsonPathState);
+                                uint8_t brightness = parseJson(doc, cfg->jsonPathPercent);
+                                if(ison == true) {
+                                    cfg->istwertValue = brightness;
+                                } else {
+                                    cfg->istwertValue = 0;
+                                }
+                                cfg->istwertTsp = millis();
+                            }
+
+                            Log.info("con: loop: cfg: %d istwert: %d ", cfg->id, cfg->istwertValue);
+
+                        }
+                    });
+                    break;
+                #endif /*CON_TYPE_SHELLY*/
+            }
+        }
+
+
+
+
+//        if(cfg->istwertTsp > cfg->sollwertTsp) {
+//            cfg->error++;
+//            switch(cfg->type) {
+//                #if defined(CON_TYPE_SHELLY)
+//                case consumerCfg::consumerType::Shelly:
+// TODO: get istwert
+//                    cfg->istwertValue = 0-100%;
+//                    cfg->istwertTsp = millis();
+
+
+//                    break;
+//                #endif /*CON_TYPE_SHELLY*/
+//            }
+
+//        }
+
+//        if(cfg->istwertValue != cfg->sollwertValue) {
+//            cfg->error++;
+//            if(cfg->error > MAX_ERRORS) {
+//                // send Error
+// TODO:
+//                return true;
+//            }
+//            // send sollwert to consumer
+// TODO:
+//        } else {
+//            cfg->error = -1;
+//        }
+
+
+
+//        switch(cfg->type) {
+//            #if defined(CON_TYPE_SHELLY)
+//            case consumerCfg::consumerType::Shelly:
+//                httpHelper.add(String(cfg->url), "", [this, cfg](int returnCode, String payload) {
+//                    if (returnCode == HTTP_CODE_OK) {
 //                        bool retval = true;
 //                        float power = 0.0;
 
@@ -91,25 +168,25 @@ void Consumer::loop() {
 //                            cfg->bezug = 0.0;
 //                            cfg->deliver = 0.0;
 //                        }
-                    }
-                });
-                break;
-            #endif
-            #if defined(CON_TYPE_TASMOTA)
-            case ConsumerCfg::ConsumerType::Tasmota:
+//                    }
+//                });
+//                break;
+//            #endif
+//            #if defined(CON_TYPE_TASMOTA)
+//            case consumerCfg::consumerType::Tasmota:
 
 
 
-                break;
-            #endif
-            #if defined(CON_TYPE_MQTT)
-            case ConsumerCfg::ConsumerType::Mqtt:
+//                break;
+//            #endif
+//            #if defined(CON_TYPE_MQTT)
+//            case consumerCfg::consumerType::Mqtt:
 
 
 
-                break;
-            #endif
-        }
+//                break;
+//            #endif
+//        }
 
 //        if (this->cfg->debug)
 //            Log.info("con: %s %d power %f", F("loop: "), cfg->id, cfg->power);
@@ -137,8 +214,6 @@ void Consumer::loop() {
 // TODO: Notprogramm
 // -> Übergabe an Zeroexport
 // -> Je nach Prioritätsstufe ... Reboot, Notlauf, Shutdown
-
-
 
         return true;
     });
@@ -183,6 +258,41 @@ void Consumer::loopThroughCfgs(std::function<bool(ConsumerCfg* cfg)> cb) {
         if(!cb(cfg.get()))
             break;
     }
+}
+
+float Consumer::parseJson(DynamicJsonDocument& jsonDoc, const char* jsonPath) {
+    JsonVariant value = jsonDoc.as<JsonVariant>();
+
+    // JSON-Pfad aufteilen (mit "." als Trennzeichen)
+    char pathCopy[strlen(jsonPath) + 1];
+    strcpy(pathCopy, jsonPath); // Kopie des Pfads erstellen, da strtok den Originalstring verändert
+
+    char* token = strtok(pathCopy, "."); // Pfad in Abschnitte splitten
+    while (token != nullptr) {
+        // Prüfen, ob der aktuelle Token auf ein Array hinweist (z. B. "data[0]")
+        char* arrayStart = strchr(token, '[');
+        if (arrayStart != nullptr) {
+            *arrayStart = '\0'; // Schlüssel vom Array-Index trennen
+            int index = atoi(arrayStart + 1); // Array-Index extrahieren
+
+            value = value[token]; // Zum Schlüssel navigieren
+            if (!value.is<JsonArray>() || value.isNull()) return NAN;
+
+            value = value[index]; // Zum Array-Index navigieren
+        } else {
+            value = value[token]; // Zum nächsten Schlüssel navigieren
+        }
+
+        if (value.isNull()) return NAN; // Fehler, wenn Schlüssel/Index nicht existiert
+        token = strtok(nullptr, ".");  // Nächster Abschnitt des Pfads
+    }
+
+    // Wert als Float zurückgeben, egal ob es ursprünglich ein `int` oder `float` ist
+    if (value.is<int>() || value.is<float>()) {
+        return value.as<float>();
+    }
+
+    return NAN; // Fehler, falls der Typ nicht passt
 }
 
 #endif /*#if defined(PLUGIN_CONSUMER)*/

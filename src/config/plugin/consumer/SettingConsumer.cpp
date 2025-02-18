@@ -29,7 +29,7 @@ void SettingConsumer::toJson(JsonObject obj, bool includePassword) {
     obj[F("debug")] = this->debug;
     JsonArray cfgArr = obj.createNestedArray(F("cfgs"));
     if(nullptr != this->con) {
-        con->loopThroughCfgs([cfgArr](consumerCfg* cfg) {
+        con->loopThroughCfgs([cfgArr](ConsumerCfg* cfg) {
             JsonObject objCfg = cfgArr.createNestedObject();
             // General
             objCfg[F("id")] = cfg->id;
@@ -59,7 +59,7 @@ void SettingConsumer::fromJson(JsonObject obj) {
             if(objCfg.containsKey(F("id")))
                 getVal<uint8_t>(objCfg, F("id"), &id);
 
-            consumerCfg* cfg = this->con->findCfgById(id);
+            ConsumerCfg* cfg = this->con->findCfgById(id);
             if(nullptr == cfg)
                 cfg = this->con->addCfg(id);
             else
@@ -73,7 +73,7 @@ void SettingConsumer::fromJson(JsonObject obj) {
             else {
                 // General
                 getVal<bool>(objCfg, F("enabled"), &cfg->enabled);
-                getChar(objCfg, F("name"), cfg->name, consumerCfg::MaxLengthName);
+                getChar(objCfg, F("name"), cfg->name, ConsumerCfg::MaxLengthName);
                 // Properties
 //                getVal<uint8_t>(objCfg, F("type"), (uint8_t*)(&cfg->type));
 //                getChar(objCfg, F("url"), cfg->url, powermeterCfg::MaxLengthUrl);

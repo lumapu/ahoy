@@ -18,11 +18,11 @@ x    jsonPathDeliver         emeters[0].total_returned + emeters[1].total_return
 
 
 Shelly pro 3EM
-x    url                     192.168.1.1/???
-x    jsonPathPowerSum        em:0.total_act_power
-x    jsonPathPowerL1         em:0.a_act_power
-x    jsonPathPowerL2         em:0.b_act_power
-x    jsonPathPowerL3         em:0.c_act_power
+    url                     192.168.1.1/rpc/EM.GetStatus?id=0
+    jsonPathPowerSum        total_act_power
+    jsonPathPowerL1         a_act_power
+    jsonPathPowerL2         b_act_power
+    jsonPathPowerL3         c_act_power
 x    jsonPathConsum          ???
 x    jsonPathDeliver         ???
 

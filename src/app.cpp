@@ -36,7 +36,7 @@ app::app()
     , powermeter {this, &mSys, &this->mTimestamp}
     #endif
     #if defined(PLUGIN_CONSUMER)
-    , mConsumer {this, &mSys, &this->mTimestamp}
+    , consumer {this, &mSys, &this->mTimestamp}
     #endif
     #if defined(PLUGIN_ZEROEXPORT)
     , zeroExport {this, &mSys, &this->mTimestamp}
@@ -277,7 +277,7 @@ void app::loop(void) {
 
     // Plugin Consumer
     #if defined(PLUGIN_CONSUMER)
-    mConsumer.loop();
+    this->consumer.loop();
     #endif
     // Plugin Consumer - Ende
 

@@ -84,12 +84,12 @@ void Powermeter::loop() {
                         if (error) {
                             Log.error("pm: loop: cfg: %d error: deserializeJson: %s", cfg->id, error.c_str());
                             retval = false;
-                        } else
+                        } else {
                             powerSum = parseJson(doc, cfg->jsonPathPowerSum);
                             powerL1 = parseJson(doc, cfg->jsonPathPowerL1);
                             powerL2 = parseJson(doc, cfg->jsonPathPowerL2);
                             powerL3 = parseJson(doc, cfg->jsonPathPowerL3);
-
+                        }
                         if(retval) {
 // TODO: write into table
 //                            bufferWrite(grp, power);
