@@ -20,7 +20,7 @@ class powermeterCfg {
         constexpr static uint8_t MaxLengthUser = 25;
         constexpr static uint8_t MaxLengthPass = 25;
         constexpr static uint8_t MaxLengthCred = 64;
-        constexpr static uint8_t MaxLengthJsonpath = 100;
+        constexpr static uint8_t MaxLengthJsonPath = 100;
 
         enum class powermeterType : uint8_t {
             None = 0U
@@ -61,11 +61,17 @@ class powermeterCfg {
         char user[MaxLengthUser];
         char pass[MaxLengthPass];
         char cred[MaxLengthCred];
-        char jsonpath[MaxLengthJsonpath];
+        char jsonPathPowerSum[MaxLengthJsonPath];
+        char jsonPathPowerL1[MaxLengthJsonPath];
+        char jsonPathPowerL2[MaxLengthJsonPath];
+        char jsonPathPowerL3[MaxLengthJsonPath];
 //        PowermeterTarget pm_target;
-        float power;
-
-
+        float powerSum;
+        float powerL1;
+        float powerL2;
+        float powerL3;
+        float consum;
+        float deliver;
 
 };
 

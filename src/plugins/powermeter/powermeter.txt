@@ -1,0 +1,44 @@
+################################################################
+#                                                              #
+#   Konfigurationsbeispiele                                    #
+#                                                              #
+################################################################
+
+
+
+Shelly 3EM
+    url                     192.168.1.1/status
+    jsonPathPowerSum        total_power
+    jsonPathPowerL1         emeters[0].power
+    jsonPathPowerL2         emeters[1].power
+    jsonPathPowerL3         emeters[2].power
+x    jsonPathConsum          emeters[0].total + emeters[1].total + emeters[2].total
+x    jsonPathDeliver         emeters[0].total_returned + emeters[1].total_returned + emeters[2].total_returned
+
+
+
+Shelly pro 3EM
+x    url                     192.168.1.1/???
+x    jsonPathPowerSum        em:0.total_act_power
+x    jsonPathPowerL1         em:0.a_act_power
+x    jsonPathPowerL2         em:0.b_act_power
+x    jsonPathPowerL3         em:0.c_act_power
+x    jsonPathConsum          ???
+x    jsonPathDeliver         ???
+
+
+
+Tasmota
+x    url                     192.168.1.1/???
+x    jsonPathPowerSum        ???
+x    jsonPathPowerL1         ???
+x    jsonPathPowerL2         ???
+x    jsonPathPowerL3         ???
+x    jsonPathConsum          ???
+x    jsonPathDeliver         ???
+
+
+
+Tibber
+x    url                     192.168.1.1/???
+x    ???                     ???

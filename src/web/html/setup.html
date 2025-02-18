@@ -1314,7 +1314,10 @@
                     type: 0,
                     refresh: 5,
                     url: "",
-                    jsonpath: "",
+                    jsonPathPowerSum: "",
+                    jsonPathPowerL1: "",
+                    jsonPathPowerL2: "",
+                    jsonPathPowerL3: "",
                     user: "",
                     pass: ""
                 }
@@ -1327,11 +1330,6 @@
                     }
 
                     obj.id = nextId
-//                    obj = {
-//                        id: nextId,
-//                        enabled: false,
-//                        name: ""
-//                    }
                 } else {
                     obj = settings.pm.cfgs[id]
                     obj.id = id
@@ -1366,9 +1364,21 @@
                         divRow("{#PM_CFG_URL}:",
                             ml("input", {id: "pmCfg_url", class: "text", type: "text", value: obj.url, maxlength: "100"}, null)
                         ),
-                        // jsonpath
-                        divRow("{#PM_CFG_JSONPATH}:",
-                            ml("input", {id: "pmCfg_jsonpath", class: "text", type: "text", value: obj.jsonpath}, null)
+                        // jsonPathPowerSum
+                        divRow("{#PM_CFG_JSONPATHPOWERSUM}:",
+                            ml("input", {id: "pmCfg_jsonPathPowerSum", class: "text", type: "text", value: obj.jsonPathPowerSum}, null)
+                        ),
+                        // jsonPathPowerL1
+                        divRow("{#PM_CFG_JSONPATHPOWERL1}:",
+                            ml("input", {id: "pmCfg_jsonPathPowerL1", class: "text", type: "text", value: obj.jsonPathPowerL1}, null)
+                        ),
+                        // jsonPathPowerL2
+                        divRow("{#PM_CFG_JSONPATHPOWERL2}:",
+                            ml("input", {id: "pmCfg_jsonPathPowerL2", class: "text", type: "text", value: obj.jsonPathPowerL2}, null)
+                        ),
+                        // jsonPathPowerL3
+                        divRow("{#PM_CFG_JSONPATHPOWERL3}:",
+                            ml("input", {id: "pmCfg_jsonPathPowerL3", class: "text", type: "text", value: obj.jsonPathPowerL3}, null)
                         ),
 //                        // target
 //                        divRow("{#PM_POWERMETER_MODAL_TAB_PROPERTIES_TARGET}", select("pmCfg_target", obj.target, pmTarget)),
@@ -1407,7 +1417,10 @@
                         type: get("pmCfg_type"),
                         refresh: get("pmCfg_refresh"),
                         url: get("pmCfg_url"),
-                        jsonpath: get("pmCfg_jsonpath"),
+                        jsonPathPowerSum: get("pmCfg_jsonPathPowerSum"),
+                        jsonPathPowerL1: get("pmCfg_jsonPathPowerL1"),
+                        jsonPathPowerL2: get("pmCfg_jsonPathPowerL2"),
+                        jsonPathPowerL3: get("pmCfg_jsonPathPowerL3"),
 //                        target: get("pmCfg_target"),
 // TODO: remove?
                         user: get("pmCfg_user")
@@ -1535,7 +1548,7 @@
 // TODO: überflüssige Elemente ausblenden wenn nicht benötigt ... warten bis alle Elemente vorhanden sind
                         ),
                         // url
-                        // jsonpath
+                        // jsonPath
                         // switch On
                         // http://172.16.18.63/relay/0?turn=on
                         // switch Off

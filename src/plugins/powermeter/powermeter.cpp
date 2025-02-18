@@ -72,7 +72,10 @@ void powermeter::loop() {
                 httpHelper.add(String(cfg->url), "", [this, cfg](int returnCode, String payload) {
                     if (returnCode == HTTP_CODE_OK) {
                         bool retval = true;
-                        float power = -1.0;
+                        float powerSum = 0.0;
+                        float powerL1 = 0.0;
+                        float powerL2 = 0.0;
+                        float powerL3 = 0.0;
 // TODO: deserializeJson liefert NoMemory
 //                        DynamicJsonDocument doc(payload.length() + 256);
                         DynamicJsonDocument doc(2048);
@@ -82,13 +85,22 @@ void powermeter::loop() {
                             Log.error("pm: loop: cfg: %d error: deserializeJson: %s", cfg->id, error.c_str());
                             retval = false;
                         } else
-                            power = parseJson(doc, cfg->jsonpath);
+                            powerSum = parseJson(doc, cfg->jsonPathPowerSum);
+                            powerL1 = parseJson(doc, cfg->jsonPathPowerL1);
+                            powerL2 = parseJson(doc, cfg->jsonPathPowerL2);
+                            powerL3 = parseJson(doc, cfg->jsonPathPowerL3);
 
                         if(retval) {
+// TODO: write into table
 //                            bufferWrite(grp, power);
-                            cfg->power = power;
+// TODO: write into values
+                            cfg->powerSum = powerSum;
+                            cfg->powerL1 = powerL1;
+                            cfg->powerL2 = powerL2;
+                            cfg->powerL3 = powerL3;
 //                            cfg->bezug = 0.0;
 //                            cfg->deliver = 0.0;
+// TODO: send over MQTT
                         }
                     } else {
                         Log.error("pm: loop: cfg: %d error: HTTPrequest: %d", cfg->id, returnCode);
@@ -123,7 +135,7 @@ void powermeter::loop() {
         }
 
         if (this->cfg->debug)
-            Log.info("pm: loop: cfg: %d power: %f", cfg->id, cfg->power);
+            Log.info("pm: loop: cfg: %d power: %f = %f + %f + %f", cfg->id, cfg->powerSum, cfg->powerL1, cfg->powerL2, cfg->powerL3);
 
         return true;
     });

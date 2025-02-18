@@ -18,7 +18,10 @@ powermeterCfg::powermeterCfg(uint8_t id)
     , refresh {5}
     , previousTsp {0}
 
-    , power {0}
+    , powerSum {0}
+    , powerL1 {0}
+    , powerL2 {0}
+    , powerL3 {0}
 //    , lastRun {0}
 //    , lastRefresh {0}
 //    , wait {60000}
@@ -26,7 +29,10 @@ powermeterCfg::powermeterCfg(uint8_t id)
 {
     memset(name, 0, MaxLengthName);
     memset(url, 0, MaxLengthUrl);
-    memset(jsonpath, 0, MaxLengthJsonpath);
+    memset(jsonPathPowerSum, 0, MaxLengthJsonPath);
+    memset(jsonPathPowerL1, 0, MaxLengthJsonPath);
+    memset(jsonPathPowerL2, 0, MaxLengthJsonPath);
+    memset(jsonPathPowerL3, 0, MaxLengthJsonPath);
     memset(user, 0, MaxLengthUser);
     memset(pass, 0, MaxLengthPass);
     memset(cred, 0, MaxLengthCred);

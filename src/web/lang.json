@@ -1224,9 +1224,24 @@
                     "de": "IP / Topic"
                 },
                 {
-                    "token": "PM_CFG_JSONPATH",
-                    "en": "JSON Path",
-                    "de": "JSON Pfad"
+                    "token": "PM_CFG_JSONPATHPOWERSUM",
+                    "en": "JSON Path power sumary",
+                    "de": "JSON Pfad Leistung Gesamt"
+                },
+                {
+                    "token": "PM_CFG_JSONPATHPOWERL1",
+                    "en": "JSON Path power phase 1",
+                    "de": "JSON Pfad Leistung L1"
+                },
+                {
+                    "token": "PM_CFG_JSONPATHPOWERL2",
+                    "en": "JSON Path power phase 2",
+                    "de": "JSON Pfad Leistung L2"
+                },
+                {
+                    "token": "PM_CFG_JSONPATHPOWERL3",
+                    "en": "JSON Path Power Phase 3",
+                    "de": "JSON Pfad Leistung L3"
                 },
                 {
                     "token": "PM_CFG_USER",
