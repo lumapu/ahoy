@@ -33,7 +33,7 @@ app::app()
     , mHistory {this, &mSys, &this->mTimestamp, [this](HistoryData::StorageType type) { historyEventListener((uint8_t)type); }}
     #endif
     #if defined(PLUGIN_POWERMETER)
-    , mPowermeter {this, &mSys, &this->mTimestamp}
+    , powermeter {this, &mSys, &this->mTimestamp}
     #endif
     #if defined(PLUGIN_CONSUMER)
     , mConsumer {this, &mSys, &this->mTimestamp}
@@ -51,15 +51,15 @@ app::app()
     memset(mVersionModules, 0, sizeof(char) * 12);
 
     #if defined(PLUGIN_POWERMETER)
-    mSettings.cfg.powermeter.setPowermeter(&mPowermeter);
+    mSettings.cfg.powermeter.setPowermeter(&this->powermeter);
     #endif
 
     #if defined(PLUGIN_CONSUMER)
-    mSettings.cfg.consumer.setConsumer(&mConsumer);
+    mSettings.cfg.consumer.setConsumer(&this->consumer);
     #endif
 
     #if defined(PLUGIN_ZEROEXPORT)
-    mSettings.cfg.zeroExport.setZeroExport(&zeroExport);
+    mSettings.cfg.zeroExport.setZeroExport(&this->zeroExport);
     #endif
 
     mutexSendIv = xSemaphoreCreateBinaryStatic(&mutexSendIvBuffer);
@@ -155,13 +155,29 @@ void app::setup() {
 
     esp_task_wdt_reset();
 
-    #if !defined(PLUGIN_ZEROEXPORT)
-    this->web.setup(mConfig);
-    this->api.setup(mConfig);
-    #else
-    this->web.setup(mConfig, &this->zeroExport);
-    this->api.setup(mConfig, &this->zeroExport);
-    #endif
+    this->web.setup(mConfig
+        #if defined(PLUGIN_ZEROEXPORT)
+        , &this->zeroExport
+        #endif
+        #if defined(PLUGIN_POWERMETER)
+        , &this->powermeter
+        #endif
+        #if defined(PLUGIN_CONSUMER)
+        , &this->consumer
+        #endif
+    );
+    this->api.setup(mConfig
+        #if defined(PLUGIN_ZEROEXPORT)
+        , &this->zeroExport
+        #endif
+        #if defined(PLUGIN_POWERMETER)
+        , &this->powermeter
+        #endif
+        #if defined(PLUGIN_CONSUMER)
+        , &this->consumer
+        #endif
+    );
+
     mProtection = Protection::getInstance(mConfig->sys.adminPwd);
 
     #ifdef ENABLE_SYSLOG
@@ -189,13 +205,13 @@ void app::setup() {
 
     // Plugin Powermeter
     #if defined(PLUGIN_POWERMETER)
-    mPowermeter.setup(&mConfig->powermeter, mConfig->mqtt.topic, &mMqtt);
+    this->powermeter.setup(&mConfig->powermeter, mConfig->mqtt.topic, &mMqtt);
     #endif /*PLUGIN_POWERMETER*/
     // Plugin Powermeter - Ende
 
     // Plugin Consumer
     #if defined(PLUGIN_CONSUMER)
-    mConsumer.setup(&mConfig->consumer, mConfig->mqtt.topic, &mMqtt);
+    this->consumer.setup(&mConfig->consumer, mConfig->mqtt.topic, &mMqtt);
     #endif /*PLUGIN_CONSUMER*/
     // Plugin Consumer - Ende
 
@@ -253,7 +269,7 @@ void app::loop(void) {
 
     // Plugin Powermeter
     #if defined(PLUGIN_POWERMETER)
-    mPowermeter.loop();
+    this->powermeter.loop();
     #endif
     // Plugin Powermeter - Ende
 

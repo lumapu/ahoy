@@ -13,7 +13,7 @@
 #include <memory>
 #include <functional>
 
-class consumerCfg {
+class ConsumerCfg {
     public: /*types*/
         constexpr static uint8_t MaxLengthName = 25;
         constexpr static uint8_t MaxLengthUrl = 100;
@@ -45,8 +45,8 @@ class consumerCfg {
         };
 
     public:
-    consumerCfg(uint8_t id);
-        virtual ~consumerCfg() = default;
+    ConsumerCfg(uint8_t id);
+        virtual ~ConsumerCfg() = default;
 
     public:
         uint8_t id;

@@ -5,9 +5,9 @@
 
 #if defined(PLUGIN_CONSUMER)
 
-#include "consumer.hpp"
+#include "Consumer.hpp"
 
-consumer::consumer(IApp *app, HmSystem *sys, uint32_t *timestamp)
+Consumer::Consumer(IApp *app, HmSystem *sys, uint32_t *timestamp)
     : app {app}
     , sys {sys}
     , timestamp {timestamp}
@@ -30,7 +30,7 @@ consumer::consumer(IApp *app, HmSystem *sys, uint32_t *timestamp)
 //    , _log {}
 {}
 
-void consumer::setup(SettingConsumer *cfg, const char mqttTopic[], PubMqtt *mqtt) {
+void Consumer::setup(SettingConsumer *cfg, const char mqttTopic[], PubMqtt *mqtt) {
     this->cfg = cfg;
 
 //    snprintf(this->mqttTopic, SettingMqtt::MqttMaxTopicLength, "%s", mqttTopic);
@@ -44,7 +44,7 @@ void consumer::setup(SettingConsumer *cfg, const char mqttTopic[], PubMqtt *mqtt
     this->isInitialized = true;
 }
 
-void consumer::loop() {
+void Consumer::loop() {
     if ((!this->isInitialized) || (!this->cfg->enabled))
         return; // skip when not initialized and not enabled
 
@@ -55,7 +55,7 @@ void consumer::loop() {
     if (this->cfg->debug)
         Log.info("con: %s", F("loop:"));
 
-    loopThroughCfgs([this](consumerCfg* cfg) {
+    loopThroughCfgs([this](ConsumerCfg* cfg) {
         if (!cfg->enabled)
             return true; // skip cfg
 
@@ -68,7 +68,7 @@ void consumer::loop() {
 
         switch(cfg->type) {
             #if defined(CON_TYPE_SHELLY)
-            case consumerCfg::consumerType::Shelly:
+            case ConsumerCfg::ConsumerType::Shelly:
                 httpHelper.add(String(cfg->url), "", [this, cfg](int returnCode, String payload) {
                     if (returnCode == HTTP_CODE_OK) {
 //                        bool retval = true;
@@ -96,14 +96,14 @@ void consumer::loop() {
                 break;
             #endif
             #if defined(CON_TYPE_TASMOTA)
-            case consumerCfg::consumerType::Tasmota:
+            case ConsumerCfg::ConsumerType::Tasmota:
 
 
 
                 break;
             #endif
             #if defined(CON_TYPE_MQTT)
-            case consumerCfg::consumerType::Mqtt:
+            case ConsumerCfg::ConsumerType::Mqtt:
 
 
 
@@ -145,20 +145,20 @@ void consumer::loop() {
 
 }
 
-uint8_t consumer::getNumberOfCfgs() {
+uint8_t Consumer::getNumberOfCfgs() {
     return this->cfgs.size();
 }
 
-consumerCfg* consumer::addCfg(uint8_t id) {
-    consumerCfg* retval = nullptr;
+ConsumerCfg* Consumer::addCfg(uint8_t id) {
+    ConsumerCfg* retval = nullptr;
 
-    std::unique_ptr<consumerCfg> cfg {new consumerCfg(id)};
+    std::unique_ptr<ConsumerCfg> cfg {new ConsumerCfg(id)};
     retval = this->cfgs.emplace_back(std::move(cfg)).get();
 
     return retval;
 }
 
-bool consumer::removeCfg(consumerCfg* cfg) {
+bool Consumer::removeCfg(ConsumerCfg* cfg) {
     bool retval = false;
 
     uint8_t index = cfg->id;
@@ -171,14 +171,14 @@ bool consumer::removeCfg(consumerCfg* cfg) {
     return retval;
 }
 
-consumerCfg* consumer::findCfgById(uint8_t id) {
-    consumerCfg* retval = nullptr;
-    if (auto lookup = std::find_if(this->cfgs.begin(), this->cfgs.end(), [id](const std::unique_ptr<consumerCfg> &cfg) { return cfg->id == id; }); lookup != this->cfgs.end())
+ConsumerCfg* Consumer::findCfgById(uint8_t id) {
+    ConsumerCfg* retval = nullptr;
+    if (auto lookup = std::find_if(this->cfgs.begin(), this->cfgs.end(), [id](const std::unique_ptr<ConsumerCfg> &cfg) { return cfg->id == id; }); lookup != this->cfgs.end())
         retval = lookup->get();
     return retval;
 }
 
-void consumer::loopThroughCfgs(std::function<bool(consumerCfg* cfg)> cb) {
+void Consumer::loopThroughCfgs(std::function<bool(ConsumerCfg* cfg)> cb) {
     for(auto&& cfg : this->cfgs) {
         if(!cb(cfg.get()))
             break;

@@ -41,6 +41,14 @@
     #include "html/h/zeroexport_html.h"
     #include "../plugins/zeroExport/ZeroExport.hpp"
 #endif
+#if defined(PLUGIN_POWERMETER)
+    #include "html/h/powermeter_html.h"
+    #include "../plugins/powermeter/Powermeter.hpp"
+#endif
+#if defined(PLUGIN_CONSUMER)
+    #include "html/h/consumer_html.h"
+    #include "../plugins/consumer/Consumer.hpp"
+#endif
 
 //#define WEB_SERIAL_BUF_SIZE 2048
 #define WEB_SERIAL_BUF_SIZE 3072
@@ -85,15 +93,26 @@ class Web {
             #endif
         }
 
-        #if !defined(PLUGIN_ZEROEXPORT)
-        void setup(Settings::Config *config)
-        #else
-        void setup(Settings::Config *config, ZeroExport* ze)
-        #endif
-        {
+        void setup(Settings::Config *config
+            #if defined(PLUGIN_ZEROEXPORT)
+            , ZeroExport* ze
+            #endif
+            #if defined(PLUGIN_POWERMETER)
+            , Powermeter* pm
+            #endif
+            #if defined(PLUGIN_CONSUMER)
+            , Consumer* con
+            #endif
+        ) {
             mConfig   = config;
             #if defined(PLUGIN_ZEROEXPORT)
             this->ze = ze;
+            #endif
+            #if defined(PLUGIN_POWERMETER)
+            this->pm = pm;
+            #endif
+            #if defined(PLUGIN_CONSUMER)
+            this->con = con;
             #endif
 
             Log.verbose("app::setup-on");
@@ -121,6 +140,12 @@ class Web {
             #endif
             #if defined(PLUGIN_ZEROEXPORT)
             mWeb.on("/zeroexport",     HTTP_ANY, std::bind(&Web::onZeroExport,    this, std::placeholders::_1));
+            #endif
+            #if defined(PLUGIN_POWERMETER)
+            mWeb.on("/powermeter",     HTTP_ANY, std::bind(&Web::onPowermeter,    this, std::placeholders::_1));
+            #endif
+            #if defined(PLUGIN_CONSUMER)
+            mWeb.on("/consumer",     HTTP_ANY, std::bind(&Web::onConsumer,    this, std::placeholders::_1));
             #endif
         #ifdef ENABLE_PROMETHEUS_EP
             mWeb.on("/metrics",        HTTP_ANY,  std::bind(&Web::showMetrics,    this, std::placeholders::_1));
@@ -173,6 +198,18 @@ class Web {
                         #if defined(PLUGIN_ZEROEXPORT)
                         else if(String("ze") == wsType) {
                             wsZeroExport.push_back(client);
+                            payloadEvent(RealTimeRunData_Debug, mSys->findInverterById(0));
+                        }
+                        #endif
+                        #if defined(PLUGIN_POWERMETER)
+                        else if(String("pm") == wsType) {
+                            wsPowermeter.push_back(client);
+                            payloadEvent(RealTimeRunData_Debug, mSys->findInverterById(0));
+                        }
+                        #endif
+                        #if defined(PLUGIN_CONSUMER)
+                        else if(String("con") == wsType) {
+                            wsConsumer.push_back(client);
                             payloadEvent(RealTimeRunData_Debug, mSys->findInverterById(0));
                         }
                         #endif
@@ -271,6 +308,52 @@ class Web {
             String json;
             serializeJson(this->wsJson, json);
             for(AsyncWebSocketClient *c : wsZeroExport) {
+                this->ws.text(c->id(), json);
+            }
+            xSemaphoreGive(this->wsMutex);
+        }
+        #endif
+
+        #if defined(PLUGIN_POWERMETER)
+        void payloadEventZeroExport() {
+            xSemaphoreTake(this->wsMutex, portMAX_DELAY);
+            this->wsJson.clear();
+
+            JsonArray cfgArr = (this->wsJson).createNestedArray(F("cfgs"));
+
+            this->pm->loopThroughCfgs([cfgArr](PowermeterCfg* cfg) {
+                JsonObject cfgObj = cfgArr.createNestedObject();
+                cfgObj[F("id")] = cfg->id;
+
+                return true;
+            });
+
+            String json;
+            serializeJson(this->wsJson, json);
+            for(AsyncWebSocketClient *c : wsPowermeter) {
+                this->ws.text(c->id(), json);
+            }
+            xSemaphoreGive(this->wsMutex);
+        }
+        #endif
+
+        #if defined(PLUGIN_CONSUMER)
+        void payloadEventZeroExport() {
+            xSemaphoreTake(this->wsMutex, portMAX_DELAY);
+            this->wsJson.clear();
+
+            JsonArray cfgArr = (this->wsJson).createNestedArray(F("cfgs"));
+
+            this->pm->loopThroughCfgs([cfgArr](ConsumerCfg* cfg) {
+                JsonObject cfgObj = cfgArr.createNestedObject();
+                cfgObj[F("id")] = cfg->id;
+
+                return true;
+            });
+
+            String json;
+            serializeJson(this->wsJson, json);
+            for(AsyncWebSocketClient *c : wsConsumer) {
                 this->ws.text(c->id(), json);
             }
             xSemaphoreGive(this->wsMutex);
@@ -645,6 +728,18 @@ class Web {
         }
         #endif
 
+        #if defined(PLUGIN_POWERMETER)
+        void onPowermeter(AsyncWebServerRequest *request) {
+            getPage(request, SettingSystem::ProtectionMaskLive, powermeter_html, powermeter_html_len);
+        }
+        #endif
+
+        #if defined(PLUGIN_CONSUMER)
+        void onConsumer(AsyncWebServerRequest *request) {
+            getPage(request, SettingSystem::ProtectionMaskLive, consumer_html, consumer_html_len);
+        }
+        #endif
+
         void onAbout(AsyncWebServerRequest *request) {
             AsyncWebServerResponse *response = beginResponse(request, 200, F("text/html; charset=UTF-8"), about_html, about_html_len);
             response->addHeader(F("Content-Encoding"), "gzip");
@@ -970,6 +1065,14 @@ class Web {
         #if defined(PLUGIN_ZEROEXPORT)
         std::vector<AsyncWebSocketClient*> wsZeroExport;
         ZeroExport *ze;
+        #endif
+        #if defined(PLUGIN_POWERMETER)
+        std::vector<AsyncWebSocketClient*> wsPowermeter;
+        Powermeter *pm;
+        #endif
+        #if defined(PLUGIN_CONSUMER)
+        std::vector<AsyncWebSocketClient*> wsConsumer;
+        Consumer *con;
         #endif
 
         Settings::Config *mConfig = nullptr;

@@ -11,16 +11,16 @@
 #include <ArduinoJson.h>
 #include "../hm/HmSystem.hpp"
 
+#if defined(PLUGIN_ZEROEXPORT)
+class ZeroExport;
+#endif
+
 #if defined(PLUGIN_POWERMETER)
-class powermeter;
+class Powermeter;
 #endif
 
 #if defined(PLUGIN_CONSUMER)
-class consumer;
-#endif
-
-#if defined(PLUGIN_ZEROEXPORT)
-class ZeroExport;
+class Consumer;
 #endif
 
 #if defined(F) && defined(ESP32)
@@ -42,11 +42,11 @@ class SettingBase {
         void setHmSystem(HmSystem *sys);
 
         #if defined(PLUGIN_POWERMETER)
-        void setPowermeter(powermeter *pm);
+        void setPowermeter(Powermeter *pm);
         #endif
 
         #if defined(PLUGIN_CONSUMER)
-        void setConsumer(consumer *con);
+        void setConsumer(Consumer *con);
         #endif
 
         #if defined(PLUGIN_ZEROEXPORT)
@@ -112,11 +112,11 @@ class SettingBase {
         static HmSystem* sys;
 
         #if defined(PLUGIN_POWERMETER)
-        static powermeter* pm;
+        static Powermeter* pm;
         #endif
 
         #if defined(PLUGIN_CONSUMER)
-        static consumer* con;
+        static Consumer* con;
         #endif
 
         #if defined(PLUGIN_ZEROEXPORT)

@@ -5,9 +5,9 @@
 
 #if defined(PLUGIN_POWERMETER)
 
-#include "powermeter.hpp"
+#include "Powermeter.hpp"
 
-powermeter::powermeter(IApp *app, HmSystem *sys, uint32_t *timestamp)
+Powermeter::Powermeter(IApp *app, HmSystem *sys, uint32_t *timestamp)
     : app {app}
     , sys {sys}
     , timestamp {timestamp}
@@ -30,7 +30,7 @@ powermeter::powermeter(IApp *app, HmSystem *sys, uint32_t *timestamp)
 //    , _log {}
 {}
 
-void powermeter::setup(SettingPowermeter *cfg, const char mqttTopic[], PubMqtt *mqtt) {
+void Powermeter::setup(SettingPowermeter *cfg, const char mqttTopic[], PubMqtt *mqtt) {
     this->cfg = cfg;
 
 //    snprintf(this->mqttTopic, SettingMqtt::MqttMaxTopicLength, "%s", mqttTopic);
@@ -44,7 +44,7 @@ void powermeter::setup(SettingPowermeter *cfg, const char mqttTopic[], PubMqtt *
     this->isInitialized = true;
 }
 
-void powermeter::loop() {
+void Powermeter::loop() {
     if ((!this->isInitialized) || (!this->cfg->enabled))
         return; // skip when not initialized and not enabled
 
@@ -55,7 +55,7 @@ void powermeter::loop() {
     if (this->cfg->debug)
         Log.info("pm: loop");
 
-    loopThroughCfgs([this](powermeterCfg* cfg) {
+    loopThroughCfgs([this](PowermeterCfg* cfg) {
         if (!cfg->enabled)
             return true; // skip cfg
 
@@ -68,7 +68,7 @@ void powermeter::loop() {
 
         switch(cfg->type) {
             #if defined(PM_TYPE_SHELLY)
-            case powermeterCfg::powermeterType::Shelly:
+            case PowermeterCfg::PowermeterType::Shelly:
                 httpHelper.add(String(cfg->url), "", [this, cfg](int returnCode, String payload) {
                     if (returnCode == HTTP_CODE_OK) {
                         bool retval = true;
@@ -142,20 +142,20 @@ void powermeter::loop() {
 
 }
 
-uint8_t powermeter::getNumberOfCfgs() {
+uint8_t Powermeter::getNumberOfCfgs() {
     return this->cfgs.size();
 }
 
-powermeterCfg* powermeter::addCfg(uint8_t id) {
-    powermeterCfg* retval = nullptr;
+PowermeterCfg* Powermeter::addCfg(uint8_t id) {
+    PowermeterCfg* retval = nullptr;
 
-    std::unique_ptr<powermeterCfg> cfg {new powermeterCfg(id)};
+    std::unique_ptr<PowermeterCfg> cfg {new PowermeterCfg(id)};
     retval = this->cfgs.emplace_back(std::move(cfg)).get();
 
     return retval;
 }
 
-bool powermeter::removeCfg(powermeterCfg* cfg) {
+bool Powermeter::removeCfg(PowermeterCfg* cfg) {
     bool retval = false;
 
     uint8_t index = cfg->id;
@@ -168,21 +168,21 @@ bool powermeter::removeCfg(powermeterCfg* cfg) {
     return retval;
 }
 
-powermeterCfg* powermeter::findCfgById(uint8_t id) {
-    powermeterCfg* retval = nullptr;
-    if (auto lookup = std::find_if(this->cfgs.begin(), this->cfgs.end(), [id](const std::unique_ptr<powermeterCfg> &cfg) { return cfg->id == id; }); lookup != this->cfgs.end())
+PowermeterCfg* Powermeter::findCfgById(uint8_t id) {
+    PowermeterCfg* retval = nullptr;
+    if (auto lookup = std::find_if(this->cfgs.begin(), this->cfgs.end(), [id](const std::unique_ptr<PowermeterCfg> &cfg) { return cfg->id == id; }); lookup != this->cfgs.end())
         retval = lookup->get();
     return retval;
 }
 
-void powermeter::loopThroughCfgs(std::function<bool(powermeterCfg* cfg)> cb) {
+void Powermeter::loopThroughCfgs(std::function<bool(PowermeterCfg* cfg)> cb) {
     for(auto&& cfg : this->cfgs) {
         if(!cb(cfg.get()))
             break;
     }
 }
 
-float powermeter::parseJson(DynamicJsonDocument& jsonDoc, const char* jsonPath) {
+float Powermeter::parseJson(DynamicJsonDocument& jsonDoc, const char* jsonPath) {
     JsonVariant value = jsonDoc.as<JsonVariant>();
 
     // JSON-Pfad aufteilen (mit "." als Trennzeichen)

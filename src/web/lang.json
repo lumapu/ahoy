@@ -52,6 +52,16 @@
                     "token": "NAV_ZEROEXPORT",
                     "en": "Zero Export",
                     "de": "Leistungsregelung"
+                },
+                {
+                    "token": "NAV_POWERMETER",
+                    "en": "Powermeter",
+                    "de": "Leistungsmessung"
+                },
+                {
+                    "token": "NAV_CONSUMER",
+                    "en": "Consumer",
+                    "de": "Verbraucher"
                 }
             ]
         },

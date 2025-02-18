@@ -18,6 +18,12 @@
 #if defined(PLUGIN_ZEROEXPORT)
 #include "../plugins/zeroExport/ZeroExport.hpp"
 #endif
+#if defined(PLUGIN_POWERMETER)
+#include "../plugins/powermeter/Powermeter.hpp"
+#endif
+#if defined(PLUGIN_CONSUMER)
+#include "../plugins/consumer/Consumer.hpp"
+#endif
 
 #if defined(F) && defined(ESP32)
 #undef F
@@ -35,6 +41,12 @@ class RestApi {
             #if defined(PLUGIN_ZEROEXPORT)
             , ze {nullptr}
             #endif
+            #if defined(PLUGIN_POWERMETER)
+            , pm {nullptr}
+            #endif
+            #if defined(PLUGIN_CONSUMER)
+            , con {nullptr}
+            #endif
         {
             mTimezoneOffset = 0;
             mHeapFree       = 0;
@@ -42,15 +54,26 @@ class RestApi {
             mHeapFrag       = 0;
         }
 
-        #if !defined(PLUGIN_ZEROEXPORT)
-        void setup(Settings::Config *config)
-        #else
-        void setup(Settings::Config *config, ZeroExport* ze)
-        #endif
-        {
+        void setup(Settings::Config *config
+            #if defined(PLUGIN_ZEROEXPORT)
+            , ZeroExport* ze
+            #endif
+            #if defined(PLUGIN_POWERMETER)
+            , Powermeter* pm
+            #endif
+            #if defined(PLUGIN_CONSUMER)
+            , Consumer* con
+            #endif
+        ) {
             mConfig   = config;
             #if defined(PLUGIN_ZEROEXPORT)
             this->ze = ze;
+            #endif
+            #if defined(PLUGIN_POWERMETER)
+            this->pm = pm;
+            #endif
+            #if defined(PLUGIN_CONSUMER)
+            this->con = con;
             #endif
             mSrv->on("/api", HTTP_POST, std::bind(&RestApi::onApiPost,     this, std::placeholders::_1)).onBody(
                                         std::bind(&RestApi::onApiPostBody, this, std::placeholders::_1, std::placeholders::_2, std::placeholders::_3, std::placeholders::_4, std::placeholders::_5));
@@ -115,6 +138,12 @@ class RestApi {
             #if defined(PLUGIN_ZEROEXPORT)
             else if(path == "zeroexport") getZeroExport(request, root);
             #endif
+            #if defined(PLUGIN_POWERMETER)
+            else if(path == "powermeter") getPowermeter(request, root);
+            #endif
+            #if defined(PLUGIN_CONSUMER)
+            else if(path == "consumer") getConsumer(request, root);
+            #endif
             else if(path == "setup/getip")    getIp(root);
             else {
                 if(path.substring(0, 12) == "inverter/id/")
@@ -163,7 +192,7 @@ class RestApi {
             if((len + index) != total)
                 return; // not last frame - nothing to do
 
-            #if defined(PLUGIN_ZEROEXPORT)
+            #if (defined(PLUGIN_ZEROEXPORT) || defined(PLUGIN_POWERMETER) || defined(PLUGIN_CONSUMER))
                 #if defined(CONFIG_IDF_TARGET_ESP32S3)
                     DynamicJsonDocument json(30000);
                     AsyncJsonResponse* response = new AsyncJsonResponse(false, 20000);
@@ -604,6 +633,40 @@ class RestApi {
         }
         #endif
 
+        #if defined(PLUGIN_POWERMETER)
+        void getPowermeter(AsyncWebServerRequest *request, JsonObject obj) {
+            getGeneric(request, obj.createNestedObject(F("generic")));
+
+            obj[F("ts")] = mApp->getTimestamp();
+            JsonArray cfgArr = obj.createNestedArray(F("cfgs"));
+
+            this->pm->loopThroughCfgs([cfgArr](PowermeterCfg* cfg) {
+                JsonObject cfgObj = cfgArr.createNestedObject();
+                cfgObj[F("enabled")] = cfg->enabled;
+                cfgObj[F("name")] = cfg->name;
+
+                return true;
+            });
+        }
+        #endif
+
+        #if defined(PLUGIN_CONSUMER)
+        void getConsumer(AsyncWebServerRequest *request, JsonObject obj) {
+            getGeneric(request, obj.createNestedObject(F("generic")));
+
+            obj[F("ts")] = mApp->getTimestamp();
+            JsonArray cfgArr = obj.createNestedArray(F("cfgs"));
+
+            this->con->loopThroughCfgs([cfgArr](ConsumerCfg* cfg) {
+                JsonObject cfgObj = cfgArr.createNestedObject();
+                cfgObj[F("enabled")] = cfg->enabled;
+                cfgObj[F("name")] = cfg->name;
+
+                return true;
+            });
+        }
+        #endif
+
         #if defined(ESP32)
         void getRadioCmtInfo(JsonObject obj) {
             obj[F("en")] = (bool) mConfig->cmt.enabled;
@@ -981,6 +1044,14 @@ class RestApi {
 
         #if defined(PLUGIN_ZEROEXPORT)
         ZeroExport *ze;
+        #endif
+
+        #if defined(PLUGIN_POWERMETER)
+        Powermeter *pm;
+        #endif
+
+        #if defined(PLUGIN_CONSUMER)
+        Consumer *con;
         #endif
 };
 

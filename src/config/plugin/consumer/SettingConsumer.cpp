@@ -7,8 +7,8 @@
 
 #include "SettingConsumer.h"
 
-#include "../../../plugins/consumer/consumer.hpp"
-#include "../../../plugins/consumer/consumerCfg.hpp"
+#include "../../../plugins/consumer/Consumer.hpp"
+#include "../../../plugins/consumer/ConsumerCfg.hpp"
 
 SettingConsumer::SettingConsumer()
     : enabled {false}

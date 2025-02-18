@@ -16,7 +16,7 @@
 
 //#include "AsyncJson.h"
 
-#include "powermeterCfg.hpp"
+#include "PowermeterCfg.hpp"
 
 #include "../../config/plugin/powermeter/SettingPowermeter.h"
 
@@ -29,21 +29,21 @@
 
 //using namespace mqttHelper;
 
-class powermeter {
+class Powermeter {
     private: /* types */
 
     public:
-        powermeter(IApp *app, HmSystem *sys, uint32_t *timestamp);
-        virtual ~powermeter() = default;
+        Powermeter(IApp *app, HmSystem *sys, uint32_t *timestamp);
+        virtual ~Powermeter() = default;
 
         void setup(SettingPowermeter *cfg, const char mqttTopic[], PubMqtt *mqtt);
         void loop();
 
         uint8_t getNumberOfCfgs();
-        powermeterCfg* addCfg(uint8_t id);
-        bool removeCfg(powermeterCfg* cfg);
-        powermeterCfg* findCfgById(uint8_t id);
-        void loopThroughCfgs(std::function<bool(powermeterCfg* cfg)> cb);
+        PowermeterCfg* addCfg(uint8_t id);
+        bool removeCfg(PowermeterCfg* cfg);
+        PowermeterCfg* findCfgById(uint8_t id);
+        void loopThroughCfgs(std::function<bool(PowermeterCfg* cfg)> cb);
 
         float parseJson(DynamicJsonDocument& jsonDoc, const char* jsonPath);
 
@@ -62,7 +62,7 @@ class powermeter {
         HttpClientHelper httpHelper;
 
     private:
-        std::vector<std::unique_ptr<powermeterCfg>> cfgs;
+        std::vector<std::unique_ptr<PowermeterCfg>> cfgs;
 
 };
 

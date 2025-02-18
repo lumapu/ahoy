@@ -8,9 +8,9 @@
 #include <algorithm>
 #include <cstring>
 
-#include "consumerCfg.hpp"
+#include "ConsumerCfg.hpp"
 
-consumerCfg::consumerCfg(uint8_t id)
+ConsumerCfg::ConsumerCfg(uint8_t id)
     : id {id}
 
     , enabled {false}

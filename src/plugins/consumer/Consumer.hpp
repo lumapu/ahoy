@@ -12,7 +12,7 @@
 #include <memory>
 #include <functional>
 
-#include "consumerCfg.hpp"
+#include "ConsumerCfg.hpp"
 
 #include "../../config/plugin/consumer/SettingConsumer.h"
 
@@ -20,21 +20,21 @@
 
 #include "../HttpClientHelper.hpp"
 
-class consumer {
+class Consumer {
     private: /* types */
 
     public:
-        consumer(IApp *app, HmSystem *sys, uint32_t *timestamp);
-        virtual ~consumer() = default;
+        Consumer(IApp *app, HmSystem *sys, uint32_t *timestamp);
+        virtual ~Consumer() = default;
 
         void setup(SettingConsumer *cfg, const char mqttTopic[], PubMqtt *mqtt);
         void loop();
 
         uint8_t getNumberOfCfgs();
-        consumerCfg* addCfg(uint8_t id);
-        bool removeCfg(consumerCfg* cfg);
-        consumerCfg* findCfgById(uint8_t id);
-        void loopThroughCfgs(std::function<bool(consumerCfg* cfg)> cb);
+        ConsumerCfg* addCfg(uint8_t id);
+        bool removeCfg(ConsumerCfg* cfg);
+        ConsumerCfg* findCfgById(uint8_t id);
+        void loopThroughCfgs(std::function<bool(ConsumerCfg* cfg)> cb);
 
     private:
 

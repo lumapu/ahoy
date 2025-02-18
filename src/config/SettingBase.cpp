@@ -23,21 +23,21 @@ void SettingBase::setHmSystem(HmSystem *sys) {
     this->sys = sys;
 }
 
+#if defined(PLUGIN_ZEROEXPORT)
+void SettingBase::setZeroExport(ZeroExport *ze) {
+    this->ze = ze;
+}
+#endif
+
 #if defined(PLUGIN_POWERMETER)
-void SettingBase::setPowermeter(powermeter *pm) {
+void SettingBase::setPowermeter(Powermeter *pm) {
     this->pm = pm;
 }
 #endif
 
 #if defined(PLUGIN_CONSUMER)
-void SettingBase::setConsumer(consumer *con) {
+void SettingBase::setConsumer(Consumer *con) {
     this->con = con;
-}
-#endif
-
-#if defined(PLUGIN_ZEROEXPORT)
-void SettingBase::setZeroExport(ZeroExport *ze) {
-    this->ze = ze;
 }
 #endif
 
@@ -71,14 +71,14 @@ double SettingBase::round3(double value) {
 
 HmSystem* SettingBase::sys = nullptr;
 
+#if defined(PLUGIN_ZEROEXPORT)
+ZeroExport* SettingBase::ze = nullptr;
+#endif
+
 #if defined(PLUGIN_POWERMETER)
-powermeter* SettingBase::pm = nullptr;
+Powermeter* SettingBase::pm = nullptr;
 #endif
 
 #if defined(PLUGIN_CONSUMER)
-consumer* SettingBase::con = nullptr;
-#endif
-
-#if defined(PLUGIN_ZEROEXPORT)
-ZeroExport* SettingBase::ze = nullptr;
+Consumer* SettingBase::con = nullptr;
 #endif

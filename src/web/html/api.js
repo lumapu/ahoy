@@ -241,6 +241,12 @@ function parseNav(obj) {
         /*IF_PLUGIN_ZEROEXPORT*/
         ["zeroexport", "{#NAV_ZEROEXPORT}", iconZe, 0x02],
         /*ENDIF_PLUGIN_ZEROEXPORT*/
+        /*IF_PLUGIN_POWERMETER*/
+        ["powermeter", "{#NAV_POWERMETER}", iconClock, 0x02],
+        /*ENDIF_PLUGIN_POWERMETER*/
+        /*IF_PLUGIN_CONSUMER*/
+        ["consumer", "{#NAV_CONSUMER}", iconLimit, 0x02],
+        /*ENDIF_PLUGIN_CONSUMER*/
         /*IF_ENABLE_HISTORY*/
         ["history", "{#NAV_HISTORY}", iconHistory, 0x40],
         /*ENDIF_ENABLE_HISTORY*/

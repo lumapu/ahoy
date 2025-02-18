@@ -8,13 +8,13 @@
 #include <algorithm>
 #include <cstring>
 
-#include "powermeterCfg.hpp"
+#include "PowermeterCfg.hpp"
 
-powermeterCfg::powermeterCfg(uint8_t id)
+PowermeterCfg::PowermeterCfg(uint8_t id)
     : id {id}
 
     , enabled {false}
-    , type {powermeterType::None}
+    , type {PowermeterType::None}
     , refresh {5}
     , previousTsp {0}
 

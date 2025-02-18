@@ -13,7 +13,7 @@
 #include <memory>
 #include <functional>
 
-class powermeterCfg {
+class PowermeterCfg {
     public: /*types*/
         constexpr static uint8_t MaxLengthName = 25;
         constexpr static uint8_t MaxLengthUrl = 100;
@@ -22,7 +22,7 @@ class powermeterCfg {
         constexpr static uint8_t MaxLengthCred = 64;
         constexpr static uint8_t MaxLengthJsonPath = 100;
 
-        enum class powermeterType : uint8_t {
+        enum class PowermeterType : uint8_t {
             None = 0U
             #if defined(PM_TYPE_SHELLY)
             , Shelly = 1U
@@ -45,8 +45,8 @@ class powermeterCfg {
         };
 
     public:
-        powermeterCfg(uint8_t id);
-        virtual ~powermeterCfg() = default;
+        PowermeterCfg(uint8_t id);
+        virtual ~PowermeterCfg() = default;
 
     public:
         uint8_t id;
@@ -54,7 +54,7 @@ class powermeterCfg {
         bool enabled;
         char name[MaxLengthName];
 
-        powermeterType type;
+        PowermeterType type;
         uint8_t refresh;
         uint32_t previousTsp;
         char url[MaxLengthUrl];
