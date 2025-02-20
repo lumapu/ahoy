@@ -21,6 +21,7 @@ class PubMqttInverter {
 
     private: /*types*/
         enum { QOS_0 = 0, QOS_1, QOS_2 };
+        enum { MQTT_STATUS_OFFLINE = 0, MQTT_STATUS_PARTIAL, MQTT_STATUS_ONLINE };
 
     public:
         PubMqttInverter(IApp *app, HmSystem *sys, uint32_t* utcTimestamp, PublishFunc publish);

@@ -57,11 +57,28 @@ void PubMqttInverter::alarmEvent(Inverter *iv) {
 }
 
 void PubMqttInverter::onInveterStateChange(Inverter *iv, InverterStatus oldState, InverterStatus newState) {
+    snprintf(this->subTopic.data(), this->subTopic.size(), "%s/available", iv->name);
+    snprintf(this->val.data(), this->val.size(), "%d", (uint8_t)newState);
+    publish(this->subTopic.data(), this->val.data(), true, QOS_0);
 
+    bool anyAvail = false;
+    bool allAvail = true;
+    this->sys->loopThroughInverters([this, &anyAvail, &allAvail](Inverter* iv) {
+        if(iv->enableCommunication) {
+            if((InverterStatus::OFF != iv->status) && (InverterStatus::WAS_ON != iv->status))
+                anyAvail = true;
+            else
+                allAvail = false;
+        }
+        return true;
+    });
+
+    snprintf(this->val.data(), this->val.size(), "%d", ((allAvail) ? MQTT_STATUS_ONLINE : ((anyAvail) ? MQTT_STATUS_PARTIAL : MQTT_STATUS_OFFLINE)));
+    publish("status", this->val.data(), true, QOS_0);
 }
 
 void PubMqttInverter::setPowerLimitAck(Inverter *iv) {
-    snprintf(this->subTopic.data(), this->subTopic.size(), "%s/%s", iv->name, "ack_pwr_limit");
+    snprintf(this->subTopic.data(), this->subTopic.size(), "%s/ack_pwr_limit", iv->name);
     snprintf(this->val.data(), this->val.size(), "%.1f", iv->powerLimit[0]/10.0);
     publish(this->subTopic.data(), this->val.data(), true, QOS_2);
 }
