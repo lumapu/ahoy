@@ -70,11 +70,11 @@ void PubMqttInverter::onInveterStateChange(Inverter *iv, InverterStatus oldState
             else
                 allAvail = false;
         }
-        return true;
     });
 
-    snprintf(this->val.data(), this->val.size(), "%d", ((allAvail) ? MQTT_STATUS_ONLINE : ((anyAvail) ? MQTT_STATUS_PARTIAL : MQTT_STATUS_OFFLINE)));
-    publish("status", this->val.data(), true, QOS_0);
+    snprintf(this->subTopic.data(), this->subTopic.size(), "status");
+    snprintf(this->val.data(), this->val.size(), "%d", ((allAvail && anyAvail) ? MQTT_STATUS_ONLINE : ((anyAvail) ? MQTT_STATUS_PARTIAL : MQTT_STATUS_OFFLINE)));
+    publish(this->subTopic.data(), this->val.data(), true, QOS_0);
 }
 
 void PubMqttInverter::setPowerLimitAck(Inverter *iv) {
@@ -88,7 +88,7 @@ void PubMqttInverter::resetYieldDayStore() {
 }
 
 void PubMqttInverter::wasProducing(Inverter *iv) {
-
+    payloadEventListener(RealTimeRunData_Debug, iv);
 }
 
 void PubMqttInverter::publishPayload() {

@@ -146,6 +146,10 @@ a {
     z-index: 999;
 }
 
+#nav_list_inner {
+    overflow: auto;
+}
+
 #nav_list a {
     color: #fff;
     font-size: 13pt;

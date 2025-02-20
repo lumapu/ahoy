@@ -61,7 +61,7 @@ enum class InverterStatus : uint8_t {
     PRODUCING,
     WAS_PRODUCING,
     WAS_ON,
-    UNDEFINED
+    STANDBY
 };
 
 struct record_t {
