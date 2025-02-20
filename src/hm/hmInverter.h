@@ -538,15 +538,22 @@ class Inverter {
         }
 
         bool isProducing() {
+            InverterStatus newState = this->status;
             bool producing = false;
             Log.verbose("hmInverter.h:isProducing");
             if(isAvailable()) {
                 producing = (getChannelFieldValue(CH0, FLD_PAC, &recordMeas) > INACT_PWR_THRESH);
 
                 if(producing)
-                    this->status = InverterStatus::PRODUCING;
+                    newState = InverterStatus::PRODUCING;
                 else if(InverterStatus::PRODUCING == this->status)
-                    this->status = InverterStatus::WAS_PRODUCING;
+                    newState = InverterStatus::WAS_PRODUCING;
+            }
+
+            if(newState != this->status) {
+                if(nullptr != this->onStateChange)
+                    this->onStateChange(this, this->status, newState);
+                this->status = newState;
             }
 
             return producing;
