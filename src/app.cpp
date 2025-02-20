@@ -41,6 +41,7 @@ app::app()
     #if defined(PLUGIN_ZEROEXPORT)
     , zeroExport {this, &mSys, &this->mTimestamp}
     , powerMeter {this, &zeroExport}
+    , zeroExportLoopEnable {false}
     #endif
 {
     Log.setup(this, [this](DebugPrint::Level level, uint64_t timestamp, const char* msg) {
@@ -200,6 +201,7 @@ void app::setup() {
     #if defined(PLUGIN_ZEROEXPORT)
     zeroExport.setup(&mConfig->zeroExport, mConfig->mqtt.topic, &mMqtt);
     powerMeter.setup(&mConfig->zeroExport, mConfig->mqtt.topic, &mMqtt, this->zeroExport.getLog());
+    once([this]() { zeroExportLoopEnable = true; }, 10000, "staZE");
     #endif /*PLUGIN_ZEROEXPORT*/
     // Plugin ZeroExport - Ende
 
@@ -255,7 +257,7 @@ void app::loop(void) {
 
     // Plugin ZeroExport
     #if defined(PLUGIN_ZEROEXPORT)
-    if(mConfig->nrf.enabled || mConfig->cmt.enabled) {
+    if(zeroExportLoopEnable && (mConfig->nrf.enabled || mConfig->cmt.enabled)) {
         this->zeroExport.loop(
             [this](uint8_t group) { return this->powerMeter.getDataMIN(group); },
             [this](uint8_t group) { return this->powerMeter.getDataAVG(group); }
