@@ -278,6 +278,16 @@ class Web {
             if(wsZeroExport.size() > 0)
                 payloadEventZeroExport();
             #endif
+
+            #if defined(PLUGIN_POWERMETER)
+            if(wsPowermeter.size() > 0)
+                payloadEventPowermeter();
+            #endif
+
+            #if defined(PLUGIN_CONSUMER)
+            if(wsConsumer.size() > 0)
+                payloadEventConsumer();
+            #endif
         }
 
         #if defined(PLUGIN_ZEROEXPORT)
