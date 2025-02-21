@@ -1539,7 +1539,7 @@
                 }
 
                 var html = ml("div", {}, [
-                    tabs(["{#CON_CFG_TAB_GENERAL}", "{#CON_CFG_TAB_PROPERTIES}", "{#CON_CFG_TAB_OUTPUT}", "{#CON_CFG_TAB_INPUT}", "{#CON_CFG_TAB_ADVAMCED}"]),
+                    tabs(["{#CON_CFG_TAB_GENERAL}", "{#CON_CFG_TAB_PROPERTIES}", "{#CON_CFG_TAB_PROPERTIESSTATE}", "{#CON_CFG_TAB_PROPERTIESSET}", "{#CON_CFG_TAB_ADVAMCED}"]),
                     // General
                     ml("div", {id: "div{#CON_CFG_TAB_GENERAL}", class: "tab-content"}, [
                         // enabled
@@ -1560,7 +1560,7 @@
 // TODO: überflüssige Elemente ausblenden wenn nicht benötigt ... warten bis alle Elemente vorhanden sind
                         ),
                         // refresh
-                        divRow("{#PM_CFG_REFRESH}:",
+                        divRow("{#CON_CFG_REFRESH}:",
                             ml("input", {id: "conCfg_refresh", class: "text", type: "number", min: "1", max: "30", step: "1", value: obj.refresh}, null)
                         ),
                         // url
@@ -1575,7 +1575,7 @@
                         // http://172.16.18.165/light/0?turn=on&brightness=30
                     ]),
                     // Properties State
-                    ml("div", {id: "div{#CON_CFG_TAB_OUTPUT}", class: "tab-content hide"}, [
+                    ml("div", {id: "div{#CON_CFG_TAB_PROPERTIESSTATE}", class: "tab-content hide"}, [
                         // urlState
                         divRow("{#CON_CFG_URLSTATE}:",
                             ml("input", {id: "conCfg_urlState", class: "text", type: "text", value: obj.urlState}, null)
@@ -1594,7 +1594,7 @@
                         ),
                     ]),
                     // Properties Set
-                    ml("div", {id: "div{#CON_CFG_TAB_INPUT}", class: "tab-content hide"}, [
+                    ml("div", {id: "div{#CON_CFG_TAB_PROPERTIESSET}", class: "tab-content hide"}, [
                         // urlSet
                         divRow("{#CON_CFG_URLSET}:",
                             ml("input", {id: "conCfg_urlSet", class: "text", type: "text", value: obj.urlSet}, null)

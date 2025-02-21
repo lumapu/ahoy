@@ -1299,111 +1299,6 @@
 
 
                 {
-                    "token": "xCON",
-                    "en": "Consumer",
-                    "de": "Verbraucher"
-                },
-                {
-                    "token": "xCON_CFG",
-                    "en": "Consumer Configurations",
-                    "de": "Verbraucher Konfigurationen"
-                },
-                {
-                    "token": "xBTN_CON_ADD",
-                    "en": "add consumer ",
-                    "de": "Verbraucher hinzuf&uuml;gen"
-                },
-                {
-                    "token": "xCON_ENABLED",
-                    "en": "Enabled",
-                    "de": "Aktiviert"
-                },
-                {
-                    "token": "xCON_LOG_OVER_WEBSERIAL",
-                    "en": "Log over Webserial",
-                    "de": "Log in Webserial"
-                },
-                {
-                    "token": "xCON_LOG_OVER_MQTT",
-                    "en": "Log over MQTT",
-                    "de": "Log in MQTT"
-                },
-                {
-                    "token": "xCON_DEBUG",
-                    "en": "Debug",
-                    "de": "Debug"
-                },
-                {
-                    "token": "xCON_CONSUMER_ID",
-                    "en": "Id:",
-                    "de": "Id:"
-                },
-                {
-                    "token": "xCON_CONSUMER_NAME",
-                    "en": "Name:",
-                    "de": "Name:"
-                },
-                {
-                    "token": "xCON_CONSUMER_ENABLED",
-                    "en": "State",
-                    "de": "Status"
-                },
-                {
-                    "token": "xCON_CONSUMER_POWER",
-                    "en": "Power (W)",
-                    "de": "Leistung (W)"
-                },
-                {
-                    "token": "xCON_CONSUMER_EDIT",
-                    "en": "Edit",
-                    "de": "Bearbeiten"
-                },
-                {
-                    "token": "xCON_CONSUMER_MODAL_TAB_GENERAL",
-                    "en": "General",
-                    "de": "Allgemein"
-                },
-                {
-                    "token": "xCON_CONSUMER_MODAL_TAB_GENERAL_ID",
-                    "en": "Id",
-                    "de": "Id"
-                },
-                {
-                    "token": "xCON_CONSUMER_MODAL_TAB_GENERAL_NAME",
-                    "en": "Name",
-                    "de": "Name"
-                },
-                {
-                    "token": "xCON_CONSUMER_MODAL_TAB_GENERAL_ENABLE",
-                    "en": "Enabled",
-                    "de": "Aktiviert"
-                },
-                {
-                    "token": "xCON_CONSUMER_MODAL_TAB_OUTPUT",
-                    "en": "Output",
-                    "de": "Output"
-                },
-                {
-                    "token": "xCON_CONSUMER_MODAL_TAB_INPUT",
-                    "en": "Input",
-                    "de": "Input"
-                },
-                {
-                    "token": "xCON_CONSUMER_MODAL_TAB_PROPERTIES",
-                    "en": "Properties",
-                    "de": "Eigenschaften"
-                },
-                {
-                    "token": "xCON_CONSUMER_MODAL_TAB_ADVAMCED",
-                    "en": "Advanced",
-                    "de": "Erweitert"
-                },
-
-
-
-
-
-                {
                     "token": "CON",
                     "en": "Consumer",
                     "de": "Verbraucher"
@@ -1422,6 +1317,16 @@
                     "token": "CON_CFG_TAB_PROPERTIES",
                     "en": "Properties",
                     "de": "Eigenschaften"
+                },
+                {
+                    "token": "CON_CFG_TAB_PROPERTIESSTATE",
+                    "en": "Properties state",
+                    "de": "Eigenschaften Status"
+                },
+                {
+                    "token": "CON_CFG_TAB_PROPERTIESSET",
+                    "en": "Properties set",
+                    "de": "Eigenschaften Steuern"
                 },
                 {
                     "token": "CON_CFG_ID",
@@ -1444,20 +1349,52 @@
                     "de": "Typ"
                 },
                 {
-                    "token": "xCON_CFG_REFRESH",
+                    "token": "CON_CFG_REFRESH",
                     "en": "Refresh (s)",
                     "de": "Zykluszeit (s)"
                 },
                 {
-                    "token": "xCON_CFG_URL",
-                    "en": "IP / Topic",
-                    "de": "IP / Topic"
+                    "token": "CON_CFG_URLSTATE",
+                    "en": "Url",
+                    "de": "Url"
                 },
                 {
-                    "token": "xCON_CFG_JSONPATH",
-                    "en": "JSON Path",
-                    "de": "JSON Pfad"
+                    "token": "CON_CFG_JSONPATHSTATE",
+                    "en": "JSON Path state",
+                    "de": "JSON Pfad Status"
                 },
+                {
+                    "token": "CON_CFG_JSONPATHPERCENT",
+                    "en": "JSON Path percent",
+                    "de": "JSON Pfad Prozent"
+                },
+                {
+                    "token": "CON_CFG_JSONPATHPOWER",
+                    "en": "JSON Path power",
+                    "de": "JSON Pfad Leistung"
+                },
+                {
+                    "token": "CON_CFG_URLSET",
+                    "en": "Url set",
+                    "de": "Url steuern"
+                },
+                {
+                    "token": "CON_CFG_VARSTATE",
+                    "en": "Variable state",
+                    "de": "Variable Status"
+                },
+                {
+                    "token": "CON_CFG_VARPERCENT",
+                    "en": "Variable percent",
+                    "de": "Variable Prozent"
+                },
+
+
+
+
+
+
+
                 {
                     "token": "xCON_CFG_USER",
                     "en": "Username (optional)",
