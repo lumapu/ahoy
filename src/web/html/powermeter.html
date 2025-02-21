@@ -54,9 +54,9 @@
                         ml("div", {class: "row my-3"}, [
                             ml("div", {class: "col-2 a-c"}, static[i].name),
                             ml("div", {class: "col-1 a-c"}, badge(static[i].enabled, static[i].enabled ? "enabled" : "disabled")),
-                            ml("div", {class: "col-1 a-c"}, String(cfg.power) + "W" + "<br />" + String(cfg.powerL1) + "W" + "<br />" + String(cfg.powerL2) + "W" + "<br />" + String(cfg.powerL3) + "W" + "<br />"),
-                            ml("div", {class: "col-1 a-c"}, String(cfg.consum) + "kWh"),
-                            ml("div", {class: "col-1 a-c"}, String(cfg.deliver) + "kWh"),
+                            ml("div", {class: "col-1 a-r"}, "Sum: " + String(cfg.powerSum) + "W" + "<br />" + "L1: " + String(cfg.powerL1) + "W" + "<br />" + "L2: " + String(cfg.powerL2) + "W" + "<br />" + "L3: " + String(cfg.powerL3) + "W" + "<br />"),
+//                            ml("div", {class: "col-1 a-c"}, String(cfg.consum) + "kWh"),
+//                            ml("div", {class: "col-1 a-c"}, String(cfg.deliver) + "kWh"),
                         ])
                     )
                     i++

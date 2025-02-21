@@ -29,7 +29,7 @@
                     pageSettings(o.generic, "{#NAV_CONSUMER}")
 
                     content = document.getElementById("content")
-                    static = o.groups
+                    static = o.cfgs
 
                     initWebSocket({"type": "con"}, (e) => { build(JSON.parse(e.data)) })
                 })
@@ -41,20 +41,43 @@
                     ml("div", {class: "row my-4"}, [
                         ml("div", {class: "col-2 bold"}, "{#CON_CFG_NAME}"),
                         ml("div", {class: "col-1 bold"}, "{#CON_CFG_ENABLED}"),
-                        ml("div", {class: "col-1 bold"}, "{#CON_CFG_STATE}"),
-                        ml("div", {class: "col-1 bold"}, "{#CON_CFG_STATE2}"),
+                        ml("div", {class: "col-1 bold"}, "{#CON_CFG_SOLLWERTVALUE}"),
+                        ml("div", {class: "col-1 bold"}, "{#CON_CFG_ISTWERTVALUE}"),
+                        ml("div", {class: "col-1 bold"}, "{#CON_CFG_POWER}"),
+                        ml("div", {class: "col-1 bold"}, "{#CON_CFG_ACTION}"),
                         ml("div", {class: "col-1"})
                     ])
                 )
 
                 let i = 0
-                for(let cfg of o.cfgs) {
+                for(let cfg of static) {
                     lines.push(
                         ml("div", {class: "row my-3"}, [
                             ml("div", {class: "col-2 a-c"}, static[i].name),
                             ml("div", {class: "col-1 a-c"}, badge(static[i].enabled, static[i].enabled ? "enabled" : "disabled")),
-                            ml("div", {class: "col-1 a-c"}, badge(!grp.sleep, ((cfg.sleep) ? "{#ZE_MODE_SLEEP}" : "{#ZE_MODE_NORMAL}"), "warning")),
-                            ml("div", {class: "col-1 a-c"}, String(cfg.power) + "W"),
+                            ml("div", {class: "col-1 a-r"}, String(cfg.sollwertValue) + " %"),
+                            ml("div", {class: "col-1 a-r"}, String(cfg.istwertValue) + " %"),
+                            ml("div", {class: "col-1 a-r"}, String(cfg.power) + " W"),
+                            ml("div", {class: "col-1"},
+                                //ml("input", {id: "battSwitch"+grp.id, "data-grpid": String(grp.id), "data-status": String(grp.battSwitch), type: "button",  value: (grp.battSwitch ? "{#BTN_ON}" : "{#BTN_OFF}"), onclick: function() {
+                                //     getAjax("/api/ctrl", (o) => {
+                                //         if(o.success) {
+                                //             let e = document.getElementById("battSwitch"+o.id)
+                                //             e.value = o.val ? "{#BTN_ON}" : "{#BTN_OFF}"
+                                //             e.dataset.status = String(o.val)
+                                //         }
+                                //     }, "POST", JSON.stringify({
+                                //         cmd: "ze_batt_toggle",
+                                //         token: "*",
+                                //         id: parseInt(this.dataset.grpid),
+                                //         val: (this.dataset.status === "true") ? false : true
+                                //     }));
+                                // }
+                                // })
+                            )
+
+//                            ml("div", {class: "col-1 a-c"}, badge(!cfg.sleep, ((cfg.sleep) ? "{#ZE_MODE_SLEEP}" : "{#ZE_MODE_NORMAL}"), "warning")),
+//                            ml("div", {class: "col-1 a-c"}, String(cfg.power) + "W"),
                         ])
                     )
                     i++

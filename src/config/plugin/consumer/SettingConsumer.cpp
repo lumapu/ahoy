@@ -36,12 +36,20 @@ void SettingConsumer::toJson(JsonObject obj, bool includePassword) {
             objCfg[F("enabled")] = cfg->enabled;
             objCfg[F("name")] = cfg->name;
             // Properties
-//            objCfg[F("type")] = (uint8_t)cfg->type;
-//            objCfg[F("url")] = cfg->url;
+            objCfg[F("type")] = (uint8_t)cfg->type;
+            objCfg[F("refresh")] = cfg->refresh;
+            // Properties State
+            objCfg[F("urlState")] = cfg->urlState;
+            objCfg[F("jsonPathState")] = cfg->jsonPathState;
+            objCfg[F("jsonPathPercent")] = cfg->jsonPathPercent;
+            objCfg[F("jsonPathPower")] = cfg->jsonPathPower;
+            // Properties Set
+            objCfg[F("urlSet")] = cfg->urlSet;
+            objCfg[F("varState")] = cfg->varState;
+            objCfg[F("varPercent")] = cfg->varPercent;
 //            objCfg[F("user")] = cfg->user;
 //            objCfg[F("pass")] = cfg->pass;
 //            objCfg[F("cred")] = cfg->cred;
-//            objCfg[F("jsonpath")] = cfg->jsonpath;
             return true; // continue loopThroughCfgs
         });
     }
@@ -75,12 +83,20 @@ void SettingConsumer::fromJson(JsonObject obj) {
                 getVal<bool>(objCfg, F("enabled"), &cfg->enabled);
                 getChar(objCfg, F("name"), cfg->name, ConsumerCfg::MaxLengthName);
                 // Properties
-//                getVal<uint8_t>(objCfg, F("type"), (uint8_t*)(&cfg->type));
-//                getChar(objCfg, F("url"), cfg->url, powermeterCfg::MaxLengthUrl);
+                getVal<uint8_t>(objCfg, F("type"), (uint8_t*)(&cfg->type));
+                getVal<uint8_t>(objCfg, F("refresh"), (uint8_t*)(&cfg->refresh));
+                // Properties State
+                getChar(objCfg, F("urlState"), cfg->urlState, ConsumerCfg::MaxLengthUrl);
+                getChar(objCfg, F("jsonPathState"), cfg->jsonPathState, ConsumerCfg::MaxLengthJsonpath);
+                getChar(objCfg, F("jsonPathPercent"), cfg->jsonPathPercent, ConsumerCfg::MaxLengthJsonpath);
+                getChar(objCfg, F("jsonPathPower"), cfg->jsonPathPower, ConsumerCfg::MaxLengthJsonpath);
+                // Properties Set
+                getChar(objCfg, F("urlSet"), cfg->urlSet, ConsumerCfg::MaxLengthJsonpath);
+                getChar(objCfg, F("varState"), cfg->varState, ConsumerCfg::MaxLengthJsonpath);
+                getChar(objCfg, F("varPercent"), cfg->varPercent, ConsumerCfg::MaxLengthJsonpath);
 //                getChar(objCfg, F("user"), cfg->user, powermeterCfg::MaxLengthUser);
 //                getChar(objCfg, F("pass"), cfg->pass, powermeterCfg::MaxLengthPass);
 //                getChar(objCfg, F("cred"), cfg->cred, powermeterCfg::MaxLengthCred);
-//                getChar(objCfg, F("jsonpath"), cfg->jsonpath, powermeterCfg::MaxLengthJsonpath);
             }
         }
     }

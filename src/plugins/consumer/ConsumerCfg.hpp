@@ -50,29 +50,48 @@ class ConsumerCfg {
 
     public:
         uint8_t id;
-
+        // General
         bool enabled;
         char name[MaxLengthName];
+        // Properties
+        consumerType type;
+        uint8_t refresh;
+        // Properties State
+        char urlState[MaxLengthUrl];
+        char jsonPathState[MaxLengthUser];
+        char jsonPathPercent[MaxLengthUser];
+        char jsonPathPower[MaxLengthUser];
+        // Properties Get
+        char urlSet[MaxLengthUrl];
+        char varState[MaxLengthUrl];
+        char varPercent[MaxLengthUrl];
+        // var General
+        uint8_t error;
+        // var Properties
+        // var Properties State
+        float power;
+        // var Properties Set
+
+
 
 uint32_t istwertTsp;
 uint8_t istwertValue;
 
-consumerType type;
 
-char url[MaxLengthUrl];
-char jsonPathState[MaxLengthUser];
-char jsonPathPercent[MaxLengthUser];
+//char url[MaxLengthUrl];
 
-        uint8_t refresh;
+uint32_t sollwertTsp;
+uint8_t sollwertValue;
+
+//char sollwertUrl[MaxLengthUrl];
+
+
         uint32_t previousTsp;
-        char user[MaxLengthUser];
-        char pass[MaxLengthPass];
-        char cred[MaxLengthCred];
-        char jsonpath[MaxLengthJsonpath];
+//        char user[MaxLengthUser];
+//        char pass[MaxLengthPass];
+//        char cred[MaxLengthCred];
+//        char jsonpath[MaxLengthJsonpath];
 //        consumerTarget con_target;
-
-
-
 };
 
 #endif /*__PLUGIN_CONSUMER_CFG_HPP__*/

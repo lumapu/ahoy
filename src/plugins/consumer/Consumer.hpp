@@ -36,7 +36,10 @@ class Consumer {
         ConsumerCfg* findCfgById(uint8_t id);
         void loopThroughCfgs(std::function<bool(ConsumerCfg* cfg)> cb);
 
-        float parseJson(DynamicJsonDocument& jsonDoc, const char* jsonPath);
+        bool parseJsonBool(DynamicJsonDocument& jsonDoc, const char* jsonPath);
+        int parseJsonInt(DynamicJsonDocument& jsonDoc, const char* jsonPath);
+        float parseJsonFloat(DynamicJsonDocument& jsonDoc, const char* jsonPath);
+        std::string parseJsonString(DynamicJsonDocument& jsonDoc, const char* jsonPath);
 
     private:
 

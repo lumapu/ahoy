@@ -85,10 +85,10 @@ void Powermeter::loop() {
                             Log.error("pm: loop: cfg: %d error: deserializeJson: %s", cfg->id, error.c_str());
                             retval = false;
                         } else {
-                            powerSum = parseJson(doc, cfg->jsonPathPowerSum);
-                            powerL1 = parseJson(doc, cfg->jsonPathPowerL1);
-                            powerL2 = parseJson(doc, cfg->jsonPathPowerL2);
-                            powerL3 = parseJson(doc, cfg->jsonPathPowerL3);
+                            powerSum = ah::round1(parseJson(doc, cfg->jsonPathPowerSum));
+                            powerL1 = ah::round1(parseJson(doc, cfg->jsonPathPowerL1));
+                            powerL2 = ah::round1(parseJson(doc, cfg->jsonPathPowerL2));
+                            powerL3 = ah::round1(parseJson(doc, cfg->jsonPathPowerL3));
                         }
                         if(retval) {
 // TODO: write into table
@@ -135,7 +135,7 @@ void Powermeter::loop() {
         }
 
         if (this->cfg->debug)
-            Log.info("pm: loop: cfg: %d power: %f = %f + %f + %f", cfg->id, cfg->powerSum, cfg->powerL1, cfg->powerL2, cfg->powerL3);
+            Log.info("pm: loop: cfg: %d power: P: %f W, P1: %f W, P2: %f W, P3: %f W", cfg->id, cfg->powerSum, cfg->powerL1, cfg->powerL2, cfg->powerL3);
 
         return true;
     });

@@ -135,14 +135,14 @@ class RestApi {
             if(path == "system")              getSysInfo(request, root);
             else if(path == "generic")        getGeneric(request, root);
             else if(path == "inverter/list")  getInverterList(request, root);
-            #if defined(PLUGIN_ZEROEXPORT)
-            else if(path == "zeroexport") getZeroExport(request, root);
-            #endif
             #if defined(PLUGIN_POWERMETER)
             else if(path == "powermeter") getPowermeter(request, root);
             #endif
             #if defined(PLUGIN_CONSUMER)
             else if(path == "consumer") getConsumer(request, root);
+            #endif
+            #if defined(PLUGIN_ZEROEXPORT)
+            else if(path == "zeroexport") getZeroExport(request, root);
             #endif
             else if(path == "setup/getip")    getIp(root);
             else {
@@ -608,6 +608,47 @@ class RestApi {
             obj[F("rssi")]           = iv->rssi;
         }
 
+        #if defined(PLUGIN_POWERMETER)
+        void getPowermeter(AsyncWebServerRequest *request, JsonObject obj) {
+            getGeneric(request, obj.createNestedObject(F("generic")));
+
+            obj[F("ts")] = mApp->getTimestamp();
+            JsonArray cfgArr = obj.createNestedArray(F("cfgs"));
+
+            this->pm->loopThroughCfgs([cfgArr](PowermeterCfg* cfg) {
+                JsonObject cfgObj = cfgArr.createNestedObject();
+                cfgObj[F("enabled")] = cfg->enabled;
+                cfgObj[F("name")] = cfg->name;
+                cfgObj[F("powerSum")] = cfg->powerSum;
+                cfgObj[F("powerL1")] = cfg->powerL1;
+                cfgObj[F("powerL2")] = cfg->powerL2;
+                cfgObj[F("powerL3")] = cfg->powerL3;
+// TODO: Powermeter erweitern
+                return true;
+            });
+        }
+        #endif
+
+        #if defined(PLUGIN_CONSUMER)
+        void getConsumer(AsyncWebServerRequest *request, JsonObject obj) {
+            getGeneric(request, obj.createNestedObject(F("generic")));
+
+            obj[F("ts")] = mApp->getTimestamp();
+            JsonArray cfgArr = obj.createNestedArray(F("cfgs"));
+
+            this->con->loopThroughCfgs([cfgArr](ConsumerCfg* cfg) {
+                JsonObject cfgObj = cfgArr.createNestedObject();
+                cfgObj[F("enabled")] = cfg->enabled;
+                cfgObj[F("name")] = cfg->name;
+                cfgObj[F("sollwertValue")] = cfg->sollwertValue;
+                cfgObj[F("istwertValue")] = cfg->istwertValue;
+                cfgObj[F("power")] = cfg->power;
+// TODO: Consumer erweitern
+                return true;
+            });
+        }
+        #endif
+
         #if defined(PLUGIN_ZEROEXPORT)
         void getZeroExport(AsyncWebServerRequest *request, JsonObject obj) {
             getGeneric(request, obj.createNestedObject(F("generic")));
@@ -627,40 +668,6 @@ class RestApi {
 
                     return true;
                 });
-
-                return true;
-            });
-        }
-        #endif
-
-        #if defined(PLUGIN_POWERMETER)
-        void getPowermeter(AsyncWebServerRequest *request, JsonObject obj) {
-            getGeneric(request, obj.createNestedObject(F("generic")));
-
-            obj[F("ts")] = mApp->getTimestamp();
-            JsonArray cfgArr = obj.createNestedArray(F("cfgs"));
-
-            this->pm->loopThroughCfgs([cfgArr](PowermeterCfg* cfg) {
-                JsonObject cfgObj = cfgArr.createNestedObject();
-                cfgObj[F("enabled")] = cfg->enabled;
-                cfgObj[F("name")] = cfg->name;
-
-                return true;
-            });
-        }
-        #endif
-
-        #if defined(PLUGIN_CONSUMER)
-        void getConsumer(AsyncWebServerRequest *request, JsonObject obj) {
-            getGeneric(request, obj.createNestedObject(F("generic")));
-
-            obj[F("ts")] = mApp->getTimestamp();
-            JsonArray cfgArr = obj.createNestedArray(F("cfgs"));
-
-            this->con->loopThroughCfgs([cfgArr](ConsumerCfg* cfg) {
-                JsonObject cfgObj = cfgArr.createNestedObject();
-                cfgObj[F("enabled")] = cfg->enabled;
-                cfgObj[F("name")] = cfg->name;
 
                 return true;
             });

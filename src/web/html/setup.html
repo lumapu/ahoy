@@ -1501,16 +1501,28 @@
             function conModal(id) {
                 let conTypes = [
                     [0, "None"]
+                    /*IF_CON_TYPE_SHELLY*/
                     , [1, "Shelly"]
-                    /*IF_CON_POWERMETER_SHELLY*/
-                    /*ENDIF_CON_POWERMETER_SHELLY*/
+                    /*ENDIF_CON_TYPE_SHELLY*/
                 ]
 
                 let obj = {
                     //id: 0,
+                    // General
                     enabled: false,
                     name: "",
-                    type: 0
+                    // Properties
+                    type: 0,
+                    refresh: 5,
+                    // Properties State
+                    urlState: "",
+                    jsonPathState: "",
+                    jsonPathPercent: "",
+                    jsonPathPower: "",
+                    // Properties Set
+                    urlSet: "",
+                    varState: 0,
+                    varPercent: 0
                 }
 
                 if(undefined === id) {
@@ -1547,6 +1559,10 @@
 //                            select(null, obj.type, pmTypes, {id: "pmCfg_type", onchange: function() {hidePmTypeSettings(this)}})
 // TODO: überflüssige Elemente ausblenden wenn nicht benötigt ... warten bis alle Elemente vorhanden sind
                         ),
+                        // refresh
+                        divRow("{#PM_CFG_REFRESH}:",
+                            ml("input", {id: "conCfg_refresh", class: "text", type: "number", min: "1", max: "30", step: "1", value: obj.refresh}, null)
+                        ),
                         // url
                         // jsonPath
                         // switch On
@@ -1558,11 +1574,39 @@
                         // dimmer %
                         // http://172.16.18.165/light/0?turn=on&brightness=30
                     ]),
-                    // Output
+                    // Properties State
                     ml("div", {id: "div{#CON_CFG_TAB_OUTPUT}", class: "tab-content hide"}, [
+                        // urlState
+                        divRow("{#CON_CFG_URLSTATE}:",
+                            ml("input", {id: "conCfg_urlState", class: "text", type: "text", value: obj.urlState}, null)
+                        ),
+                        // jsonPathOnOff
+                        divRow("{#CON_CFG_JSONPATHSTATE}:",
+                            ml("input", {id: "conCfg_jsonPathState", class: "text", type: "text", value: obj.jsonPathState}, null)
+                        ),
+                        // jsonPathPercent
+                        divRow("{#CON_CFG_JSONPATHPERCENT}:",
+                            ml("input", {id: "conCfg_jsonPathPercent", class: "text", type: "text", value: obj.jsonPathPercent}, null)
+                        ),
+                        // jsonPathPower
+                        divRow("{#CON_CFG_JSONPATHPOWER}:",
+                            ml("input", {id: "conCfg_jsonPathPower", class: "text", type: "text", value: obj.jsonPathPower}, null)
+                        ),
                     ]),
-                    // Input
+                    // Properties Set
                     ml("div", {id: "div{#CON_CFG_TAB_INPUT}", class: "tab-content hide"}, [
+                        // urlSet
+                        divRow("{#CON_CFG_URLSET}:",
+                            ml("input", {id: "conCfg_urlSet", class: "text", type: "text", value: obj.urlSet}, null)
+                        ),
+                        // varState
+                        divRow("{#CON_CFG_VARSTATE}:",
+                            ml("input", {id: "conCfg_varState", class: "text", type: "text", value: obj.varState}, null)
+                        ),
+                        // varPercent
+                        divRow("{#CON_CFG_VARPERCENT}:",
+                            ml("input", {id: "conCfg_varPercent", class: "text", type: "text", value: obj.varPercent}, null)
+                        ),
                     ]),
                     // Advanced
                     ml("div", {id: "div{#CON_CFG_TAB_ADVAMCED}", class: "tab-content hide"}, [
@@ -1586,7 +1630,17 @@
                         enabled: get("conCfg_enabled"),
                         name: get("conCfg_name"),
                         // Properties
-                        type: get("conCfg_type")
+                        type: get("conCfg_type"),
+                        refresh: get("conCfg_refresh"),
+                        // Properties State
+                        urlState: get("conCfg_urlState"),
+                        jsonPathState: get("conCfg_jsonPathState"),
+                        jsonPathPercent: get("conCfg_jsonPathPercent"),
+                        jsonPathPower: get("conCfg_jsonPathPower"),
+                        // Properties Set
+                        urlSet: get("conCfg_urlSet"),
+                        varState: get("conCfg_varState"),
+                        varPercent: get("conCfg_varPercent")
                     }
 
                     if(undefined !== id)
