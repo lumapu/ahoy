@@ -555,6 +555,7 @@ function initWebSocket(o, cbMsg, cbOpen) {
                     }
                 } else
                     m.remove()
+
                 resolve(socket)
             }
             socket.onmessage = (e) => {
