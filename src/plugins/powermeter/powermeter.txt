@@ -34,8 +34,8 @@ Tasmota
 x    jsonPathPowerL1         nicht vorhanden
 x    jsonPathPowerL2         nicht vorhanden
 x    jsonPathPowerL3         nicht vorhanden
-x    jsonPathConsum          StatusSNS.ENERGY.Total
-x    jsonPathDeliver         StatusSNS.ENERGY.Supply
+    jsonPathConsum          StatusSNS.ENERGY.Total
+    jsonPathDeliver         StatusSNS.ENERGY.Supply
 ACHTUNG: Die jsonPath bitte ermitteln, indem man die url in einen Browser eingibt und dort nachschaut.
 
 
