@@ -7,7 +7,7 @@
 
 #include "Powermeter.hpp"
 
-Powermeter::Powermeter(IApp *app, HmSystem *sys, uint32_t *timestamp)
+Powermeter::Powermeter(IApp *app, HmSystem *sys, uint32_t *timestamp, HttpClientHelper* httpHelper)
     : app {app}
     , sys {sys}
     , timestamp {timestamp}
@@ -16,6 +16,7 @@ Powermeter::Powermeter(IApp *app, HmSystem *sys, uint32_t *timestamp)
 
     , isInitialized {false}
     , previousTsp {millis()}
+    , httpHelper {httpHelper}
 
 //    , mqttTopic {}
 
@@ -69,7 +70,7 @@ void Powermeter::loop() {
         switch(cfg->type) {
             #if defined(PM_TYPE_SHELLY)
             case PowermeterCfg::PowermeterType::Shelly:
-                httpHelper.add(String(cfg->url), "", [this, cfg](int returnCode, String payload) {
+                httpHelper->add(String(cfg->url), "", [this, cfg](int returnCode, String payload) {
                     if (returnCode == HTTP_CODE_OK) {
                         bool retval = true;
                         float powerSum = 0.0;

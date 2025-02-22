@@ -33,14 +33,14 @@ app::app()
     , mHistory {this, &mSys, &this->mTimestamp, [this](HistoryData::StorageType type) { historyEventListener((uint8_t)type); }}
     #endif
     #if defined(PLUGIN_POWERMETER)
-    , powermeter {this, &mSys, &this->mTimestamp}
+    , powermeter {this, &mSys, &this->mTimestamp, &this->httpHelper}
     #endif
     #if defined(PLUGIN_CONSUMER)
-    , consumer {this, &mSys, &this->mTimestamp}
+    , consumer {this, &mSys, &this->mTimestamp, &this->httpHelper}
     #endif
     #if defined(PLUGIN_ZEROEXPORT)
     , zeroExport {this, &mSys, &this->mTimestamp}
-    , powerMeter {this, &zeroExport}
+    , powerMeter {this, &this->zeroExport, &this->httpHelper}
     #endif
 {
     Log.setup(this, [this](DebugPrint::Level level, uint64_t timestamp, const char* msg) {

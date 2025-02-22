@@ -33,7 +33,7 @@ class Powermeter {
     private: /* types */
 
     public:
-        Powermeter(IApp *app, HmSystem *sys, uint32_t *timestamp);
+        Powermeter(IApp *app, HmSystem *sys, uint32_t *timestamp, HttpClientHelper* httpHelper);
         virtual ~Powermeter() = default;
 
         void setup(SettingPowermeter *cfg, const char mqttTopic[], PubMqtt *mqtt);
@@ -59,7 +59,7 @@ class Powermeter {
         bool isInitialized;
         uint32_t previousTsp;
 
-        HttpClientHelper httpHelper;
+        HttpClientHelper* httpHelper;
 
     private:
         std::vector<std::unique_ptr<PowermeterCfg>> cfgs;

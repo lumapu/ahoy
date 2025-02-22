@@ -39,10 +39,10 @@ class powermeterx {
         using PowermeterTarget = ZeroExportGroup::PowermeterTarget;
 
     public:
-        powermeterx(IApp *app, ZeroExport* zeroExport)
+        powermeterx(IApp *app, ZeroExport* zeroExport, HttpClientHelper* httpHelper)
             : zeroExport {zeroExport}
             , mApp {app}
-            , httpHelper {}
+            , httpHelper {httpHelper}
         {}
 
         virtual ~powermeterx() = default;
@@ -54,8 +54,6 @@ class powermeterx {
 
 //            if(mqtt->isConnected())
 //                onMqttConnect();
-
-            this->httpHelper.setup(cfg->debug);
 
             return true;
         }
@@ -370,7 +368,7 @@ class powermeterx {
     void getPowermeterWattsShelly(ZeroExportGroup* grp) {
         Log.info("mod: getPowermeterWattsShelly");
 
-        httpHelper.add(String(grp->pm_src), "",
+        httpHelper->add(String(grp->pm_src), "",
             [this, grp](int returnCode, String payload)
         {
             if (returnCode == HTTP_CODE_OK) {
@@ -461,7 +459,7 @@ class powermeterx {
     void getPowermeterWattsTasmota(ZeroExportGroup* grp) {
         Log.info("mod: getPowermeterWattsTasmota");
 
-        httpHelper.add(String(grp->pm_src), String(grp->pm_cred),
+        httpHelper->add(String(grp->pm_src), String(grp->pm_cred),
             [this, grp](int returnCode, String payload)
         {
             if (returnCode == HTTP_CODE_OK && payload.length() > 0) {
@@ -562,7 +560,7 @@ class powermeterx {
     void getPowermeterWattsTibber(ZeroExportGroup* grp) {
         Log.info("mod: getPowermeterWattsTibber");
 
-        httpHelper.add(String(grp->pm_src) + "/" + String(grp->pm_jsonPath), String(grp->pm_cred),
+        httpHelper->add(String(grp->pm_src) + "/" + String(grp->pm_jsonPath), String(grp->pm_cred),
             [this, grp](int returnCode, String payload)
         {
             if (returnCode == HTTP_CODE_OK && payload.length() > 0) {
@@ -619,7 +617,7 @@ class powermeterx {
     void getPowermeterWattsShrdzm(ZeroExportGroup* grp) {
         Log.info("mod: getPowermeterWattsShrdzm");
 
-        httpHelper.add(String(grp->pm_src), String(grp->pm_cred),
+        httpHelper->add(String(grp->pm_src), String(grp->pm_cred),
             [this, grp](int returnCode, String payload)
         {
             if (returnCode == HTTP_CODE_OK && payload.length() > 0) {
@@ -671,7 +669,7 @@ class powermeterx {
     private:
         ZeroExport* zeroExport;
 
-        HttpClientHelper httpHelper;
+        HttpClientHelper* httpHelper;
 
         SettingZeroExport *mCfg;
         char mqttTopic[SettingMqtt::MqttMaxTopicLength];

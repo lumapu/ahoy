@@ -42,7 +42,7 @@
                                 ml("div", {class: "col-1"})
                             ])
                         ]),
-                        ml("div", {class: "col-12", id: "table"})
+                        ml("div", {class: "col-12", id: "table"}, ml("div", {class: "row my-5", style:"justify-content: center"}, ml("div", {class: "circles"})))
                     )
                     content = document.getElementById("table")
 
@@ -60,13 +60,13 @@
                             ml("div", {class: "col-1 a-c"}, badge(static[i].enabled, static[i].enabled ? "{#ENABLED}" : "{#DISABLED}")),
                             ml("div", {class: "col-2 a-c"}, static[i].name),
                             ml("div", {class: "col-2 a-r my-3"}, [
-                                ml("div", {class: "row"}, ml("div", {class: "col-12"}, "L1: " + String(cfg.powerL1) + "W")),
-                                ml("div", {class: "row"}, ml("div", {class: "col-12"}, "L2: " + String(cfg.powerL2) + "W")),
-                                ml("div", {class: "row"}, ml("div", {class: "col-12"}, "L3: " + String(cfg.powerL3) + "W")),
-                                ml("div", {class: "row"}, ml("div", {class: "col-12"}, "Sum: " + String(cfg.powerSum) + "W"))
+                                ml("div", {class: "row"}, ml("div", {class: "col-12"}, "L1: " + String(Math.round(cfg.powerL1*10)/10) + " W")),
+                                ml("div", {class: "row"}, ml("div", {class: "col-12"}, "L2: " + String(Math.round(cfg.powerL2*10)/10) + " W")),
+                                ml("div", {class: "row"}, ml("div", {class: "col-12"}, "L3: " + String(Math.round(cfg.powerL3*10)/10) + " W")),
+                                ml("div", {class: "row"}, ml("div", {class: "col-12"}, "Sum: " + String(Math.round(cfg.powerSum*10)/10) + " W"))
                             ]),
-                            ml("div", {class: "col-2 a-c"}, String(cfg.consum) + "kWh"),
-                            ml("div", {class: "col-2 a-c"}, String(cfg.deliver) + "kWh")
+                            ml("div", {class: "col-2 a-c"}, String(Math.round(cfg.consum * 10) / 10) + " kWh"),
+                            ml("div", {class: "col-2 a-c"}, String(Math.round(cfg.deliver * 10) / 10) + " kWh")
                         ])
                     )
                     i++

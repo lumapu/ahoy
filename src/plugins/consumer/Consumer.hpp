@@ -24,7 +24,7 @@ class Consumer {
     private: /* types */
 
     public:
-        Consumer(IApp *app, HmSystem *sys, uint32_t *timestamp);
+        Consumer(IApp *app, HmSystem *sys, uint32_t *timestamp, HttpClientHelper* httpHelper);
         virtual ~Consumer() = default;
 
         void setup(SettingConsumer *cfg, const char mqttTopic[], PubMqtt *mqtt);
@@ -53,9 +53,8 @@ class Consumer {
         bool isInitialized;
         uint32_t previousTsp;
 
-        HttpClientHelper httpHelper;
+        HttpClientHelper* httpHelper;
 
-    private:
         std::vector<std::unique_ptr<ConsumerCfg>> cfgs;
 };
 

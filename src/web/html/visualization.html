@@ -49,7 +49,11 @@
                         continue
                     enCnt++
 
-                    content.append(ml("div", {class: "mb-4", id: "iv" + iv.id}))
+                    if(iv.id == 0)
+                        content.append(ml("div", {class: "mb-4", id: "iv" + iv.id}, ml("div", {class: "row my-5", style:"justify-content: center"}, ml("div", {class: "circles"}))))
+                    else
+                        content.append(ml("div", {class: "mb-4", id: "iv" + iv.id}))
+
                     while(total.length <= iv.id) {
                         total.push(Array(6).fill(0))
                     }

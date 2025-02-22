@@ -727,7 +727,7 @@ class Inverter {
 
                     radioStatistics.dtuLoss = radioStatistics.dtuSent - mDtuRxCnt;
 
-                    Log.info("(#%d) Inv loss: %d of %d, DTU loss: %d", radioStatistics.ivLoss, radioStatistics.ivSent, radioStatistics.dtuLoss, radioStatistics.dtuSent);
+                    Log.info("(#%d) Inv loss: %d of %d, DTU loss: %d", this->index, radioStatistics.ivLoss, radioStatistics.ivSent, radioStatistics.dtuLoss, radioStatistics.dtuSent);
                     if(mAckCount) {
                         Log.info("Acks: %d", mAckCount);
                         mAckCount = 0;

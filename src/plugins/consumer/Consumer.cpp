@@ -7,7 +7,7 @@
 
 #include "Consumer.hpp"
 
-Consumer::Consumer(IApp *app, HmSystem *sys, uint32_t *timestamp)
+Consumer::Consumer(IApp *app, HmSystem *sys, uint32_t *timestamp, HttpClientHelper* httpHelper)
     : app {app}
     , sys {sys}
     , timestamp {timestamp}
@@ -16,6 +16,7 @@ Consumer::Consumer(IApp *app, HmSystem *sys, uint32_t *timestamp)
 
     , isInitialized {false}
     , previousTsp {millis()}
+    , httpHelper {httpHelper}
 
 //    , mqttTopic {}
 
@@ -73,7 +74,7 @@ void Consumer::loop() {
                 case ConsumerCfg::consumerType::Shelly:
 if (this->cfg->debug)
 Log.info("http request");
-                    httpHelper.add(String(cfg->urlState), "", [this, cfg](int returnCode, String payload) {
+                    httpHelper->add(String(cfg->urlState), "", [this, cfg](int returnCode, String payload) {
 if (this->cfg->debug)
 Log.info("http result %d", returnCode);
                         if (returnCode == HTTP_CODE_OK) {
@@ -136,7 +137,7 @@ Log.info("brightness %s %i", parseJsonString(doc, cfg->jsonPathPercent), parseJs
                         }
 if (this->cfg->debug)
 Log.info("http request");
-                        httpHelper.add(String(url), "", [this, cfg](int returnCode, String payload) {
+                        httpHelper->add(String(url), "", [this, cfg](int returnCode, String payload) {
 if (this->cfg->debug)
 Log.info("http result %d", returnCode);
                             if (returnCode == HTTP_CODE_OK) {

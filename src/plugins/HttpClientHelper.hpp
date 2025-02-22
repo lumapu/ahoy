@@ -42,7 +42,6 @@ class HttpClientHelper {
     public:
         HttpClientHelper()
             : http {}
-            , debug {false}
             , taskHandle {nullptr}
         {
             mutex = xSemaphoreCreateBinaryStatic(&mutexBuffer);
@@ -59,10 +58,6 @@ class HttpClientHelper {
             );
         }
         virtual ~HttpClientHelper() = default;
-
-        void setup(bool debugEnable) {
-            this->debug = debugEnable;
-        }
 
         void add(String url, String auth, HttpClientCallback callback) {
             xSemaphoreTake(mutex, portMAX_DELAY);
@@ -96,8 +91,7 @@ class HttpClientHelper {
                     this->http.begin(local.front().url);
                     setHeader(&this->http, local.front().auth);
 
-//                    if (this->debug)
-//                        Log.info("url: %s", local.front().url.c_str());
+                    Log.info("url: %s", local.front().url.c_str());
 
                     int returnCode = this->http.GET();
                     String payload = this->http.getString();
@@ -166,7 +160,6 @@ class HttpClientHelper {
         StaticSemaphore_t mutexBuffer;
 
         HTTPClient http;
-        bool debug;
         TaskHandle_t taskHandle;
 };
 

@@ -544,6 +544,8 @@ class app : public IApp, public ah::Scheduler {
         #if defined(PLUGIN_ZEROEXPORT)
         ZeroExport zeroExport;
         powermeterx powerMeter;
+
+        HttpClientHelper httpHelper;
         #endif
         // Plugin ZeroExport - Ende
 
