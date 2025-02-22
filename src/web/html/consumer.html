@@ -31,34 +31,40 @@
                     content = document.getElementById("content")
                     static = o.cfgs
 
+                    document.getElementById("content").replaceChildren(
+                        ml("div", {class: "col-12"}, [
+                            ml("div", {class: "row mb-3"}, ml("div", {class: "col"}, ml("h2", {}, "{#NAV_CONSUMER}"))),
+                            ml("div", {class: "row my-4"}, [
+                                ml("div", {class: "col-1 bold"}),
+                                ml("div", {class: "col-2 bold"}, "{#CON_CFG_NAME}"),
+                                ml("div", {class: "col-1 bold"}, "{#CON_CFG_SOLLWERTVALUE}"),
+                                ml("div", {class: "col-1 bold"}, "{#CON_CFG_ISTWERTVALUE}"),
+                                ml("div", {class: "col-1 bold"}, "{#CON_CFG_POWER}"),
+                                ml("div", {class: "col-2 bold"}, "{#CON_CFG_ACTION}"),
+                                ml("div", {class: "col-1"})
+                            ])
+                        ]),
+                        ml("div", {class: "col-12", id: "table"})
+                    )
+                    content = document.getElementById("table")
+
                     initWebSocket({"type": "con"}, (e) => { build(JSON.parse(e.data)) })
                 })
             }
 
             function build(o) {
                 let lines = []
-                lines.push(
-                    ml("div", {class: "row my-4"}, [
-                        ml("div", {class: "col-2 bold"}, "{#CON_CFG_NAME}"),
-                        ml("div", {class: "col-1 bold"}, "{#CON_CFG_ENABLED}"),
-                        ml("div", {class: "col-1 bold"}, "{#CON_CFG_SOLLWERTVALUE}"),
-                        ml("div", {class: "col-1 bold"}, "{#CON_CFG_ISTWERTVALUE}"),
-                        ml("div", {class: "col-1 bold"}, "{#CON_CFG_POWER}"),
-                        ml("div", {class: "col-1 bold"}, "{#CON_CFG_ACTION}"),
-                        ml("div", {class: "col-1"})
-                    ])
-                )
-
                 let i = 0
-                for(let cfg of static) {
+
+                for(let cfg of o.cfgs) {
                     lines.push(
-                        ml("div", {class: "row my-3"}, [
+                        ml("div", {class: "row my-3 line"}, [
                             ml("div", {class: "col-2 a-c"}, static[i].name),
-                            ml("div", {class: "col-1 a-c"}, badge(static[i].enabled, static[i].enabled ? "enabled" : "disabled")),
+                            ml("div", {class: "col-1 a-c"}, badge(static[i].enabled, static[i].enabled ? "{#ENABLED}" : "{#DISABLED}")),
                             ml("div", {class: "col-1 a-r"}, String(cfg.sollwertValue) + " %"),
                             ml("div", {class: "col-1 a-r"}, String(cfg.istwertValue) + " %"),
                             ml("div", {class: "col-1 a-r"}, String(cfg.power) + " W"),
-                            ml("div", {class: "col-1"},
+                            ml("div", {class: "col-2"}
                                 //ml("input", {id: "battSwitch"+grp.id, "data-grpid": String(grp.id), "data-status": String(grp.battSwitch), type: "button",  value: (grp.battSwitch ? "{#BTN_ON}" : "{#BTN_OFF}"), onclick: function() {
                                 //     getAjax("/api/ctrl", (o) => {
                                 //         if(o.success) {
@@ -83,12 +89,7 @@
                     i++
                 }
 
-                content.replaceChildren(
-                    ml("div", {class: "col-12"}, [
-                        ml("div", {class: "row mb-3"}, ml("div", {class: "col"}, ml("h2", {}, "Consumer"))),
-                        ...lines
-                    ])
-                )
+                content.replaceChildren(...lines)
             }
         </script>
     </body>

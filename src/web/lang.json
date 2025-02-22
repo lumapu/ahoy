@@ -2491,6 +2491,86 @@
                     "de": "Leistung"
                 }
             ]
+        },
+        {
+            "name": "powermeter.html",
+            "list": [
+                {
+                    "token": "PM_CFG_NAME",
+                    "en": "Name",
+                    "de": "Name"
+                },
+                {
+                    "token": "PM_CFG_ENABLED",
+                    "en": "Enabled",
+                    "de": "Aktiviert"
+                },
+                {
+                    "token": "PM_CFG_POWER",
+                    "en": "Power",
+                    "de": "Leistung"
+                },
+                {
+                    "token": "PM_CFG_CONSUM",
+                    "en": "Import",
+                    "de": "Verbrauch"
+                },
+                {
+                    "token": "PM_CFG_DELIVER",
+                    "en": "Export",
+                    "de": "&Uml;berschuss"
+                },
+                {
+                    "token": "ENABLED",
+                    "en": "enabled",
+                    "de": "aktiviert"
+                },
+                {
+                    "token": "DISABLED",
+                    "en": "disabled",
+                    "de": "deaktiviert"
+                }
+            ]
+        },
+        {
+            "name": "consumer.html",
+            "list": [
+                {
+                    "token": "CON_CFG_NAME",
+                    "en": "Name",
+                    "de": "Name"
+                },
+                {
+                    "token": "CON_CFG_SOLLWERTVALUE",
+                    "en": "target value",
+                    "de": "Soll-Wert"
+                },
+                {
+                    "token": "CON_CFG_ISTWERTVALUE",
+                    "en": "current value",
+                    "de": "Ist-Wert"
+                },
+                {
+                    "token": "CON_CFG_POWER",
+                    "en": "Power",
+                    "de": "Leistung"
+                },
+                {
+                    "token": "CON_CFG_ACTION",
+                    "en": "Action",
+                    "de": "Aktion"
+                },
+                {
+                    "token": "ENABLED",
+                    "en": "enabled",
+                    "de": "aktiviert"
+                },
+                {
+                    "token": "DISABLED",
+                    "en": "disabled",
+                    "de": "deaktiviert"
+                }
+            ]
         }
     ]
 }

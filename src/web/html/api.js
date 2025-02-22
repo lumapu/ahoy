@@ -143,10 +143,15 @@ var iconSnooze = [
 
 /*IF_PLUGIN_ZEROEXPORT*/
 var iconZe = [
-    "M2 6h5v4H2z",
-    "M2 4a2 2 0 0 0-2 2v4a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2zm10 1a1 1 0 0 1 1 1v4a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1zm4 3a1.5 1.5 0 0 1-1.5 1.5v-3A1.5 1.5 0 0 1 16 8"
+    "M1 8a.5.5 0 0 1 .5-.5h13a.5.5 0 0 1 0 1h-13A.5.5 0 0 1 1 8m7-8a.5.5 0 0 1 .5.5v3.793l1.146-1.147a.5.5 0 0 1 .708.708l-2 2a.5.5 0 0 1-.708 0l-2-2a.5.5 0 1 1 .708-.708L7.5 4.293V.5A.5.5 0 0 1 8 0m-.5 11.707-1.146 1.147a.5.5 0 0 1-.708-.708l2-2a.5.5 0 0 1 .708 0l2 2a.5.5 0 0 1-.708.708L8.5 11.707V15.5a.5.5 0 0 1-1 0z"
 ]
 /*ENDIF_PLUGIN_ZEROEXPORT*/
+
+/*IF_PLUGIN_CONSUMER*/
+var iconCon = [
+    "M6 0a.5.5 0 0 1 .5.5V3h3V.5a.5.5 0 0 1 1 0V3h1a.5.5 0 0 1 .5.5v3A3.5 3.5 0 0 1 8.5 10c-.002.434-.01.845-.04 1.22-.041.514-.126 1.003-.317 1.424a2.08 2.08 0 0 1-.97 1.028C6.725 13.9 6.169 14 5.5 14c-.998 0-1.61.33-1.974.718A1.92 1.92 0 0 0 3 16H2c0-.616.232-1.367.797-1.968C3.374 13.42 4.261 13 5.5 13c.581 0 .962-.088 1.218-.219.241-.123.4-.3.514-.55.121-.266.193-.621.23-1.09.027-.34.035-.718.037-1.141A3.5 3.5 0 0 1 4 6.5v-3a.5.5 0 0 1 .5-.5h1V.5A.5.5 0 0 1 6 0"
+]
+/*IF_PLUGIN_CONSUMER*/
 
 var iconSigma = [
     "M8 15A7 7 0 1 1 8 1a7 7 0 0 1 0 14m0 1A8 8 0 1 0 8 0a8 8 0 0 0 0 16",
@@ -242,10 +247,10 @@ function parseNav(obj) {
         ["zeroexport", "{#NAV_ZEROEXPORT}", iconZe, 0x02],
         /*ENDIF_PLUGIN_ZEROEXPORT*/
         /*IF_PLUGIN_POWERMETER*/
-        ["powermeter", "{#NAV_POWERMETER}", iconClock, 0x02],
+        ["powermeter", "{#NAV_POWERMETER}", iconLimit, 0x02],
         /*ENDIF_PLUGIN_POWERMETER*/
         /*IF_PLUGIN_CONSUMER*/
-        ["consumer", "{#NAV_CONSUMER}", iconLimit, 0x02],
+        ["consumer", "{#NAV_CONSUMER}", iconCon, 0x02],
         /*ENDIF_PLUGIN_CONSUMER*/
         /*IF_ENABLE_HISTORY*/
         ["history", "{#NAV_HISTORY}", iconHistory, 0x40],

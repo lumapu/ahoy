@@ -334,6 +334,12 @@ class Web {
             this->pm->loopThroughCfgs([cfgArr](PowermeterCfg* cfg) {
                 JsonObject cfgObj = cfgArr.createNestedObject();
                 cfgObj[F("id")] = cfg->id;
+                cfgObj[F("powerSum")] = cfg->powerSum;
+                cfgObj[F("powerL1")] = cfg->powerL1;
+                cfgObj[F("powerL2")] = cfg->powerL2;
+                cfgObj[F("powerL3")] = cfg->powerL3;
+                cfgObj[F("consum")] = cfg->consum;
+                cfgObj[F("deliver")] = cfg->deliver;
 
                 return true;
             });
@@ -357,6 +363,9 @@ class Web {
             this->con->loopThroughCfgs([cfgArr](ConsumerCfg* cfg) {
                 JsonObject cfgObj = cfgArr.createNestedObject();
                 cfgObj[F("id")] = cfg->id;
+                cfgObj[F("sollwertValue")] = cfg->sollwertValue;
+                cfgObj[F("istwertValue")] = cfg->istwertValue;
+                cfgObj[F("power")] = cfg->power;
 
                 return true;
             });

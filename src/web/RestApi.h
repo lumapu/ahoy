@@ -619,11 +619,6 @@ class RestApi {
                 JsonObject cfgObj = cfgArr.createNestedObject();
                 cfgObj[F("enabled")] = cfg->enabled;
                 cfgObj[F("name")] = cfg->name;
-                cfgObj[F("powerSum")] = cfg->powerSum;
-                cfgObj[F("powerL1")] = cfg->powerL1;
-                cfgObj[F("powerL2")] = cfg->powerL2;
-                cfgObj[F("powerL3")] = cfg->powerL3;
-// TODO: Powermeter erweitern
                 return true;
             });
         }
@@ -640,10 +635,6 @@ class RestApi {
                 JsonObject cfgObj = cfgArr.createNestedObject();
                 cfgObj[F("enabled")] = cfg->enabled;
                 cfgObj[F("name")] = cfg->name;
-                cfgObj[F("sollwertValue")] = cfg->sollwertValue;
-                cfgObj[F("istwertValue")] = cfg->istwertValue;
-                cfgObj[F("power")] = cfg->power;
-// TODO: Consumer erweitern
                 return true;
             });
         }
