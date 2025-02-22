@@ -1254,6 +1254,16 @@
                     "de": "JSON Pfad Leistung L3"
                 },
                 {
+                    "token": "PM_CFG_JSONPATHCONSUM",
+                    "en": "JSON Path energy consum",
+                    "de": "JSON Pfad Energie bezogen"
+                },
+                {
+                    "token": "PM_CFG_JSONPATHDELIVER",
+                    "en": "JSON Path energy deliver",
+                    "de": "JSON Pfad Energie geliefert"
+                },
+                {
                     "token": "PM_CFG_USER",
                     "en": "Username (optional)",
                     "de": "Benutzername (optional)"
