@@ -521,51 +521,56 @@ function initWebSocket(o, cbMsg, cbOpen) {
     var socket
     var msg = false
 
-    async function chkCon() {
-        timeout = false
-        try {
-            const response = await fetch("/health-check", {method: "HEAD"})
-            if (response.ok)
-                init()
-            else
+    return new Promise((resolve) => {
+        async function chkCon() {
+            timeout = false
+            try {
+                const response = await fetch("/health-check", {method: "HEAD"})
+                if (response.ok)
+                    init()
+                else
+                    timeout = true
+            } catch (error) {
                 timeout = true
-        } catch (error) {
-            timeout = true
+            }
+
+            if(timeout) {
+                setTimeout(chkCon, 1000)
+                if(msg)
+                    modalStatus("connection lost, tying to reconnect ...", "warn", 0)
+            }
         }
 
-        if(timeout) {
-            setTimeout(chkCon, 1000)
-            if(msg)
-                modalStatus("connection lost, tying to reconnect ...", "warn", 0)
-        }
-    }
+        function init() {
+            socket = new WebSocket("ws://" + window.location.host + "/ws")
 
-    function init() {
-        socket = new WebSocket("ws://" + window.location.host + "/ws")
+            socket.onopen = (e) => {
+                msg = false
+                let m = document.getElementById("modal-status")
+                socket.send(JSON.stringify(o))
+                if(null == m) {
+                    if(undefined !== cbOpen) {
+                        cbOpen(e)
+                        delete cbOpen
+                    }
+                } else
+                    m.remove()
+                resolve(socket)
+            }
+            socket.onmessage = (e) => {
+                if(null != cbMsg)
+                    cbMsg(e)
+            }
+            socket.onclose = (e) => {
+                msg = true
+                setTimeout(chkCon, 500)
+            }
+            socket.onerror = (e) => {
+                socket.close()
+            }
+        }
+        chkCon()
+    })
 
-        socket.onopen = (e) => {
-            msg = false
-            let m = document.getElementById("modal-status")
-            socket.send(JSON.stringify(o))
-            if(null == m) {
-                if(undefined !== cbOpen) {
-                    cbOpen(e)
-                    delete cbOpen
-                }
-            } else
-                m.remove()
-        }
-        socket.onmessage = (e) => {
-            if(null != cbMsg)
-                cbMsg(e)
-        }
-        socket.onclose = (e) => {
-            msg = true
-            setTimeout(chkCon, 500)
-        }
-        socket.onerror = (e) => {
-            socket.close()
-        }
-    }
-    chkCon()
+    return socket
 }

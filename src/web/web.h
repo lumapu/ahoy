@@ -211,6 +211,12 @@ class Web {
                         else if(String("con") == wsType) {
                             wsConsumer.push_back(client);
                             payloadEvent(RealTimeRunData_Debug, mSys->findInverterById(0));
+                        } else if(String("con_act") == wsType) {
+                            ConsumerCfg* cfg = this->con->findCfgById(json[F("id")].as<uint8_t>());
+                            if(nullptr != cfg) {
+                                cfg->sollwertTsp = millis();
+                                cfg->sollwertValue = json[F("val")].as<uint8_t>();
+                            }
                         }
                         #endif
                     }

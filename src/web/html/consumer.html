@@ -23,6 +23,7 @@
         <script type="text/javascript">
             var content
             var static
+            var glSocket
 
             window.onload = () => {
                 getAjax("/api/consumer", (o) => {
@@ -37,18 +38,19 @@
                             ml("div", {class: "row my-4"}, [
                                 ml("div", {class: "col-1 bold"}),
                                 ml("div", {class: "col-2 bold"}, "{#CON_CFG_NAME}"),
-                                ml("div", {class: "col-1 bold"}, "{#CON_CFG_SOLLWERTVALUE}"),
-                                ml("div", {class: "col-1 bold"}, "{#CON_CFG_ISTWERTVALUE}"),
+                                ml("div", {class: "col-2 bold"}, "{#CON_CFG_SOLLWERTVALUE}"),
+                                ml("div", {class: "col-2 bold"}, "{#CON_CFG_ISTWERTVALUE}"),
                                 ml("div", {class: "col-1 bold"}, "{#CON_CFG_POWER}"),
-                                ml("div", {class: "col-2 bold"}, "{#CON_CFG_ACTION}"),
-                                ml("div", {class: "col-1"})
+                                ml("div", {class: "col-4 bold"}, "{#CON_CFG_ACTION}")
                             ])
                         ]),
                         ml("div", {class: "col-12", id: "table"})
                     )
                     content = document.getElementById("table")
 
-                    initWebSocket({"type": "con"}, (e) => { build(JSON.parse(e.data)) })
+                    initWebSocket({"type": "con"}, (e) => { build(JSON.parse(e.data)) }).then(socket => {
+                        glSocket = socket
+                    })
                 })
             }
 
@@ -59,31 +61,17 @@
                 for(let cfg of o.cfgs) {
                     lines.push(
                         ml("div", {class: "row my-3 line"}, [
-                            ml("div", {class: "col-2 a-c"}, static[i].name),
                             ml("div", {class: "col-1 a-c"}, badge(static[i].enabled, static[i].enabled ? "{#ENABLED}" : "{#DISABLED}")),
-                            ml("div", {class: "col-1 a-r"}, String(cfg.sollwertValue) + " %"),
-                            ml("div", {class: "col-1 a-r"}, String(cfg.istwertValue) + " %"),
-                            ml("div", {class: "col-1 a-r"}, String(cfg.power) + " W"),
-                            ml("div", {class: "col-2"}
-                                //ml("input", {id: "battSwitch"+grp.id, "data-grpid": String(grp.id), "data-status": String(grp.battSwitch), type: "button",  value: (grp.battSwitch ? "{#BTN_ON}" : "{#BTN_OFF}"), onclick: function() {
-                                //     getAjax("/api/ctrl", (o) => {
-                                //         if(o.success) {
-                                //             let e = document.getElementById("battSwitch"+o.id)
-                                //             e.value = o.val ? "{#BTN_ON}" : "{#BTN_OFF}"
-                                //             e.dataset.status = String(o.val)
-                                //         }
-                                //     }, "POST", JSON.stringify({
-                                //         cmd: "ze_batt_toggle",
-                                //         token: "*",
-                                //         id: parseInt(this.dataset.grpid),
-                                //         val: (this.dataset.status === "true") ? false : true
-                                //     }));
-                                // }
-                                // })
+                            ml("div", {class: "col-2 a-c my-3"}, static[i].name),
+                            ml("div", {class: "col-2 a-c"}, String(cfg.sollwertValue) + " %"),
+                            ml("div", {class: "col-2 a-c"}, String(cfg.istwertValue) + " %"),
+                            ml("div", {class: "col-1 a-c"}, String(cfg.power) + " W"),
+                            ml("div", {class: "col-4 a-c"},
+                                ml("input", {type: "range", class: "slider", min: 0, max: 100, step: 1, value: cfg.sollwertValue, onchange: function(e) {
+                                        glSocket.send(JSON.stringify({type: "con_act", val: e.srcElement.value, id: cfg.id}))
+                                    }
+                                })
                             )
-
-//                            ml("div", {class: "col-1 a-c"}, badge(!cfg.sleep, ((cfg.sleep) ? "{#ZE_MODE_SLEEP}" : "{#ZE_MODE_NORMAL}"), "warning")),
-//                            ml("div", {class: "col-1 a-c"}, String(cfg.power) + "W"),
                         ])
                     )
                     i++

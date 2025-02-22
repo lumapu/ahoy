@@ -416,6 +416,26 @@ label.checkbox span:after {
     background-color: var(--primary);
 }
 
+.slider {
+    width: 100%;
+}
+
+.slider::-moz-range-track {
+    width: 100%;
+    border-radius: 0.25rem;
+    background-color: var(--bg2);
+    height: 1rem;
+}
+
+.slider::-moz-range-thumb {
+    width: 1.3rem;
+    height: 1.3rem;
+    background-color: var(--primary);
+    border: 0;
+    border-radius: 50%;
+    cursor: pointer;
+}
+
 #modal {
     max-width: 700px;
     margin: 1.75rem auto;
