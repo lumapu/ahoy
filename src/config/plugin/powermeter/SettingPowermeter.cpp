@@ -46,6 +46,8 @@ void SettingPowermeter::toJson(JsonObject obj, bool includePassword) {
             objCfg[F("jsonPathPowerL1")] = cfg->jsonPathPowerL1;
             objCfg[F("jsonPathPowerL2")] = cfg->jsonPathPowerL2;
             objCfg[F("jsonPathPowerL3")] = cfg->jsonPathPowerL3;
+            objCfg[F("jsonPathConsum")] = cfg->jsonPathConsum;
+            objCfg[F("jsonPathDeliver")] = cfg->jsonPathDeliver;
             return true; // continue loopThroughCfgs
         });
     }
@@ -89,6 +91,8 @@ void SettingPowermeter::fromJson(JsonObject obj) {
                 getChar(objCfg, F("jsonPathPowerL1"), cfg->jsonPathPowerL1, PowermeterCfg::MaxLengthJsonPath);
                 getChar(objCfg, F("jsonPathPowerL2"), cfg->jsonPathPowerL2, PowermeterCfg::MaxLengthJsonPath);
                 getChar(objCfg, F("jsonPathPowerL3"), cfg->jsonPathPowerL3, PowermeterCfg::MaxLengthJsonPath);
+                getChar(objCfg, F("jsonPathConsum"), cfg->jsonPathConsum, PowermeterCfg::MaxLengthJsonPath);
+                getChar(objCfg, F("jsonPathDeliver"), cfg->jsonPathDeliver, PowermeterCfg::MaxLengthJsonPath);
             }
         }
     }

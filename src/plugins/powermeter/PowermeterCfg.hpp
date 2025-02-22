@@ -65,6 +65,8 @@ class PowermeterCfg {
         char jsonPathPowerL1[MaxLengthJsonPath];
         char jsonPathPowerL2[MaxLengthJsonPath];
         char jsonPathPowerL3[MaxLengthJsonPath];
+        char jsonPathConsum[MaxLengthJsonPath];
+        char jsonPathDeliver[MaxLengthJsonPath];
 //        PowermeterTarget pm_target;
         float powerSum;
         float powerL1;

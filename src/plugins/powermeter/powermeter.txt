@@ -29,13 +29,14 @@ x    jsonPathDeliver         ???
 
 
 Tasmota
-x    url                     192.168.1.1/???
-x    jsonPathPowerSum        ???
-x    jsonPathPowerL1         ???
-x    jsonPathPowerL2         ???
-x    jsonPathPowerL3         ???
-x    jsonPathConsum          ???
-x    jsonPathDeliver         ???
+    url                     192.168.1.1/cm?cmnd=status%2010
+    jsonPathPowerSum        StatusSNS.ENERGY.Power
+x    jsonPathPowerL1         nicht vorhanden
+x    jsonPathPowerL2         nicht vorhanden
+x    jsonPathPowerL3         nicht vorhanden
+x    jsonPathConsum          StatusSNS.ENERGY.Total
+x    jsonPathDeliver         StatusSNS.ENERGY.Supply
+ACHTUNG: Die jsonPath bitte ermitteln, indem man die url in einen Browser eingibt und dort nachschaut.
 
 
 

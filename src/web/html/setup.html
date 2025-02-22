@@ -1318,6 +1318,8 @@
                     jsonPathPowerL1: "",
                     jsonPathPowerL2: "",
                     jsonPathPowerL3: "",
+                    jsonPathConsum: "",
+                    jsonPathDeliver: "",
                     user: "",
                     pass: ""
                 }
@@ -1380,6 +1382,14 @@
                         divRow("{#PM_CFG_JSONPATHPOWERL3}:",
                             ml("input", {id: "pmCfg_jsonPathPowerL3", class: "text", type: "text", value: obj.jsonPathPowerL3}, null)
                         ),
+                        // jsonPathConsum
+                        divRow("{#PM_CFG_JSONPATHCONSUM}:",
+                            ml("input", {id: "pmCfg_jsonPathConsum", class: "text", type: "text", value: obj.jsonPathConsum}, null)
+                        ),
+                        // jsonPathDeliver
+                        divRow("{#PM_CFG_JSONPATHDELIVER}:",
+                            ml("input", {id: "pmCfg_jsonPathDeliver", class: "text", type: "text", value: obj.jsonPathDeliver}, null)
+                        ),
 //                        // target
 //                        divRow("{#PM_POWERMETER_MODAL_TAB_PROPERTIES_TARGET}", select("pmCfg_target", obj.target, pmTarget)),
 // TODO: remove?
@@ -1421,6 +1431,8 @@
                         jsonPathPowerL1: get("pmCfg_jsonPathPowerL1"),
                         jsonPathPowerL2: get("pmCfg_jsonPathPowerL2"),
                         jsonPathPowerL3: get("pmCfg_jsonPathPowerL3"),
+                        jsonPathConsum: get("pmCfg_jsonPathConsum"),
+                        jsonPathDeliver: get("pmCfg_jsonPathDeliver"),
 //                        target: get("pmCfg_target"),
 // TODO: remove?
                         user: get("pmCfg_user")

@@ -231,6 +231,8 @@ void Consumer::loopThroughCfgs(std::function<bool(ConsumerCfg* cfg)> cb) {
 }
 
 bool Consumer::parseJsonBool(DynamicJsonDocument& jsonDoc, const char* jsonPath) {
+    if (strlen(jsonPath) == 0) return false;
+
     JsonVariantConst value = jsonDoc;
 
     // Speicherfreundliche Kopie des JSON-Pfads
@@ -273,6 +275,8 @@ bool Consumer::parseJsonBool(DynamicJsonDocument& jsonDoc, const char* jsonPath)
 }
 
 int Consumer::parseJsonInt(DynamicJsonDocument& jsonDoc, const char* jsonPath) {
+    if (strlen(jsonPath) == 0) return 0;
+
     JsonVariantConst value = jsonDoc;
 
     char pathCopy[strlen(jsonPath) + 1];
@@ -306,6 +310,8 @@ int Consumer::parseJsonInt(DynamicJsonDocument& jsonDoc, const char* jsonPath) {
 }
 
 float Consumer::parseJsonFloat(DynamicJsonDocument& jsonDoc, const char* jsonPath) {
+    if (strlen(jsonPath) == 0) return 0.0;
+
     JsonVariantConst value = jsonDoc;
 
     char pathCopy[strlen(jsonPath) + 1];
@@ -339,22 +345,27 @@ float Consumer::parseJsonFloat(DynamicJsonDocument& jsonDoc, const char* jsonPat
 }
 
 std::string Consumer::parseJsonString(DynamicJsonDocument& jsonDoc, const char* jsonPath) {
-    JsonVariantConst value = jsonDoc.as<JsonVariantConst>();
+    if (strlen(jsonPath) == 0) return "";
 
-    std::string pathCopy(jsonPath);
+    JsonVariantConst value = jsonDoc;
+
+    // Speicherfreundliche Kopie des JSON-Pfads
+    char pathCopy[strlen(jsonPath) + 1];
+    strcpy(pathCopy, jsonPath);
+
     char* savePtr = nullptr;
-    char* token = strtok_r(pathCopy.data(), ".", &savePtr);
+    char* token = strtok_r(pathCopy, ".", &savePtr);
 
     while (token != nullptr) {
         char* arrayStart = strchr(token, '[');
-        if (arrayStart != nullptr) {
-            *arrayStart = '\0';
-            int index = atoi(arrayStart + 1);
+        if (arrayStart) {
+            *arrayStart = '\0';  // Trennt Schlüssel vom Index
+            int index = strtol(arrayStart + 1, nullptr, 10);
 
-            value = value[token];
-            if (!value.is<JsonArray>() || value.isNull()) return "";
+            JsonVariantConst nextValue = value[token];
+            if (nextValue.isNull() || !nextValue.is<JsonArrayConst>()) return "";
 
-            JsonArrayConst array = value.as<JsonArrayConst>();
+            JsonArrayConst array = nextValue.as<JsonArrayConst>();
             if (index < 0 || index >= array.size()) return "";
 
             value = array[index];
@@ -366,7 +377,7 @@ std::string Consumer::parseJsonString(DynamicJsonDocument& jsonDoc, const char* 
         token = strtok_r(nullptr, ".", &savePtr);
     }
 
-    return value.is<const char*>() ? std::string(value.as<const char*>()) : "";
+    return value.is<const char*>() ? value.as<const char*>() : "";
 }
 
 #endif /*#if defined(PLUGIN_CONSUMER)*/

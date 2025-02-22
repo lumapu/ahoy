@@ -1,0 +1,27 @@
+################################################################
+#                                                              #
+#   Konfigurationsbeispiele                                    #
+#                                                              #
+################################################################
+
+
+
+Shelly Dimmer 2
+    urlState                    192.168.1.1/status
+    jsonPathState               lights[0].ison
+    jsonPathPercent             lights[0].brightness
+    jsonPathPower               meters[0].power
+    urlSet                      192.168.1.1/light/0
+    varState                    turn
+    varPercent                  brightness
+
+
+
+Shelly plus 1PM
+#    urlState                    192.168.1.1/rpc/
+#    jsonPathState               lights[0].ison
+#    jsonPathPercent             lights[0].brightness
+#    jsonPathPower               meters[0].power
+    urlSet                      192.168.1.1/relay/0
+    varState                    turn
+    varPercent                  nicht vorhanden

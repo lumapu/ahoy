@@ -89,7 +89,9 @@ void Powermeter::loop() {
                             powerL1 = ah::round1(parseJson(doc, cfg->jsonPathPowerL1));
                             powerL2 = ah::round1(parseJson(doc, cfg->jsonPathPowerL2));
                             powerL3 = ah::round1(parseJson(doc, cfg->jsonPathPowerL3));
-                        }
+                            cfg->consum = parseJson(doc, cfg->jsonPathConsum);
+                            cfg->deliver = parseJson(doc, cfg->jsonPathDeliver);
+}
                         if(retval) {
 // TODO: write into table
 //                            bufferWrite(grp, power);
@@ -183,6 +185,8 @@ void Powermeter::loopThroughCfgs(std::function<bool(PowermeterCfg* cfg)> cb) {
 }
 
 float Powermeter::parseJson(DynamicJsonDocument& jsonDoc, const char* jsonPath) {
+    if (strlen(jsonPath) == 0) return 0.0;
+
     JsonVariant value = jsonDoc.as<JsonVariant>();
 
     // JSON-Pfad aufteilen (mit "." als Trennzeichen)
