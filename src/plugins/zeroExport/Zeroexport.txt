@@ -4,12 +4,12 @@ Konfiguration
 
 
 
-
+Verbraucher
 - delay         - wenn Verbraucher geschaltet wurde dann Sperrzeit für nächsten Schaltvorgang
 - mode          - Verbraucher aufteilen in "Einschalten wenn Überschuss" und "Ausschalten wenn Mangel"
 - priority      - Verbraucher aufteilen in Prioritäten
 - minCost       - Minimaler Preis
-- maxPost       - Maximaler Preis
+- maxCost       - Maximaler Preis
 - minPowerDiff  - Minimale Leistungsdifferenz
 - maxPowerDiff  - Maximale Leistungsdifferenz
 
