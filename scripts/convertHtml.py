@@ -12,7 +12,7 @@ import sys
 import hashlib
 Import("env")
 build_flags = []
-total_bytes = 0
+#total_bytes = 0
 
 import htmlPreprocessorDefines as prepro
 
@@ -175,7 +175,7 @@ def translate(file, data, lang="de"):
 
 
 def convert2Header(inFile, versionPath, lang):
-    global total_bytes
+    #global total_bytes
 
     fileType      = inFile.split(".")[1]
     define        = inFile.split(".")[0].upper()
@@ -248,7 +248,7 @@ def convert2Header(inFile, versionPath, lang):
             zippedStr += "\n"
 
 
-    total_bytes += len(zipped)
+    #total_bytes += len(zipped)
     f.write("#define {}_len {}\n".format(inFileVarName, len(zipped)))
     f.write("#define {}_sha256 \"\\\"{}\\\"\"\n".format(inFileVarName, sha256.hexdigest()))
     f.write("const uint8_t {}[] PROGMEM = {{\n{}}};\n".format(inFileVarName, zippedStr))
@@ -257,7 +257,7 @@ def convert2Header(inFile, versionPath, lang):
 
 
 def main():
-    global total_bytes
+    #global total_bytes
 
     get_build_flags()
 
@@ -293,6 +293,6 @@ def main():
     for val in files_grabbed:
         convert2Header(val, "../../defines.h", lang)
 
-    print("Web total bytes: " + str(total_bytes))
+    #print("Web total bytes: " + str(total_bytes))
 
 main()
