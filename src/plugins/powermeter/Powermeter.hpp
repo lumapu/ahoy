@@ -26,8 +26,10 @@
 #include "../../publisher/mqtt/PubMqtt.hpp"
 
 #include "../HttpClientHelper.hpp"
+#include "../JsonHelper.hpp"
 
 //using namespace mqttHelper;
+using namespace jsonHelper;
 
 class Powermeter {
     private: /* types */

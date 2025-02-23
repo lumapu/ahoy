@@ -4,6 +4,8 @@
 #                                                              #
 ################################################################
 
+ACHTUNG: Die jsonPath bitte ermitteln, indem man die url in einen Browser eingibt und dort nachschaut.
+
 
 
 Shelly 3EM
@@ -12,8 +14,8 @@ Shelly 3EM
     jsonPathPowerL1         emeters[0].power
     jsonPathPowerL2         emeters[1].power
     jsonPathPowerL3         emeters[2].power
-x    jsonPathConsum          emeters[0].total + emeters[1].total + emeters[2].total
-x    jsonPathDeliver         emeters[0].total_returned + emeters[1].total_returned + emeters[2].total_returned
+    jsonPathConsum          (emeters[0].total+emeters[1].total+emeters[2].total)/1000
+    jsonPathDeliver         (emeters[0].total_returned+emeters[1].total_returned+emeters[2].total_returned)/1000
 
 
 
@@ -36,7 +38,6 @@ x    jsonPathPowerL2         nicht vorhanden
 x    jsonPathPowerL3         nicht vorhanden
     jsonPathConsum          StatusSNS.ENERGY.Total
     jsonPathDeliver         StatusSNS.ENERGY.Supply
-ACHTUNG: Die jsonPath bitte ermitteln, indem man die url in einen Browser eingibt und dort nachschaut.
 
 
 

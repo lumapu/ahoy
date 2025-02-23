@@ -78,21 +78,22 @@ void Powermeter::loop() {
                         float powerL2 = 0.0;
                         float powerL3 = 0.0;
 // TODO: deserializeJson liefert NoMemory
+// TODO: 2048 vergrößert auf 3072 weil beim Shelly ab und an NoMemory kam
 //                        DynamicJsonDocument doc(payload.length() + 256);
-                        DynamicJsonDocument doc(2048);
+                        DynamicJsonDocument doc(3072);
                         DeserializationError error = deserializeJson(doc, payload);
 
                         if (error) {
                             Log.error("pm: loop: cfg: %d error: deserializeJson: %s", cfg->id, error.c_str());
                             retval = false;
                         } else {
-                            powerSum = ah::round1(parseJson(doc, cfg->jsonPathPowerSum));
-                            powerL1 = ah::round1(parseJson(doc, cfg->jsonPathPowerL1));
-                            powerL2 = ah::round1(parseJson(doc, cfg->jsonPathPowerL2));
-                            powerL3 = ah::round1(parseJson(doc, cfg->jsonPathPowerL3));
-                            cfg->consum = parseJson(doc, cfg->jsonPathConsum);
-                            cfg->deliver = parseJson(doc, cfg->jsonPathDeliver);
-}
+                                powerSum = parseJson(doc, cfg->jsonPathPowerSum);
+                                powerL1 = parseJson(doc, cfg->jsonPathPowerL1);
+                                powerL2 = parseJson(doc, cfg->jsonPathPowerL2);
+                                powerL3 = parseJson(doc, cfg->jsonPathPowerL3);
+                                cfg->consum = evaluateJsonExpression(doc, cfg->jsonPathConsum);
+                                cfg->deliver = evaluateJsonExpression(doc, cfg->jsonPathDeliver);
+                        }
                         if(retval) {
 // TODO: write into table
 //                            bufferWrite(grp, power);
