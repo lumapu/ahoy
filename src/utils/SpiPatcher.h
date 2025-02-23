@@ -1,5 +1,5 @@
 //-----------------------------------------------------------------------------
-// 2024 Ahoy, https://github.com/lumpapu/ahoy
+// Ahoy, https://ahoydtu.de
 // Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
 //-----------------------------------------------------------------------------
 
@@ -9,11 +9,11 @@
 
 #if defined(ESP32)
 
-#include "DebugPrint.hpp"
-#include "spiPatcherHandle.h"
+#include "SpiPatcherHandle.h"
 
 #include <driver/spi_master.h>
 #include <freertos/semphr.h>
+#include "../utils/DebugPrint.hpp"
 
 #if (SOC_SPI_PERIPH_NUM > 2)
     #define SPI_HOST_OTHER SPI3_HOST
@@ -85,8 +85,9 @@ class SpiPatcher {
                 mHost3Cnt++;
             #endif
 
-            if((mHost2Cnt > 3) || (mHost3Cnt > 3))
+            if((mHost2Cnt > 3) || (mHost3Cnt > 3)) {
                 Log.error("maximum number of SPI devices reached (3)");
+            }
 
             ESP_ERROR_CHECK(spi_bus_add_device(host_id, dev_config, handle));
         }
@@ -112,8 +113,8 @@ class SpiPatcher {
         }
 
     protected:
-        static SpiPatcher *InstanceHost2;
-        static SpiPatcher *InstanceHost3;
+        inline static SpiPatcher *InstanceHost2 = nullptr;
+        inline static SpiPatcher *InstanceHost3 = nullptr;
 
     private:
         SpiPatcherHandle* mCurHandle;

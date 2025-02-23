@@ -7,7 +7,7 @@
 #define __EPD_HAL_H__
 
 #pragma once
-#include "../../utils/spiPatcher.h"
+#include "../../utils/SpiPatcher.h"
 #include <esp_rom_gpio.h>
 #include <GxEPD2_BW.h>
 

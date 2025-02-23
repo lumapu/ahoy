@@ -11,7 +11,7 @@
 #include <Arduino.h>
 #include <esp_netif.h>
 #include <WiFiGeneric.h>
-#include "SpiPatcher.h"
+#include "../utils/SpiPatcher.h"
 
 // Functions from WiFiGeneric
 void tcpipInit();

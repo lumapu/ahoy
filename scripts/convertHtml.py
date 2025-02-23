@@ -229,7 +229,8 @@ def convert2Header(inFile, versionPath, lang):
         return
     else:
         print(f'updating {outName}')
-        os.remove(outName)
+        if os.path.exists(outName):
+            os.remove(outName)
 
     f = open(outName, "w")
     f.write("#ifndef __{}_{}_H__\n".format(define, define2))
@@ -261,11 +262,19 @@ def main():
 
     get_build_flags()
 
-    # delete all files in the 'h' dir
-    #wd = 'web/html/h'
-    #if os.path.exists(wd):
-    #    for f in os.listdir(wd):
-    #        os.remove(os.path.join(wd, f))
+    envStoreFileName = "web/html/h/env.txt"
+    if os.path.exists(envStoreFileName):
+        with open(envStoreFileName, 'r') as file:
+            content = file.read()
+        if content != env['PIOENV']:
+            # delete all files in the 'h' dir
+            wd = 'web/html/h'
+            if os.path.exists(wd):
+                for f in os.listdir(wd):
+                    os.remove(os.path.join(wd, f))
+
+    with open(envStoreFileName, 'w') as file:
+        file.write(env['PIOENV'])
 
     wd = "web/html/h/tmp"
     if os.path.exists(wd):

@@ -11,7 +11,7 @@
 
 #include "esp_rom_gpio.h"
 #include <driver/gpio.h>
-#include "../utils/spiPatcher.h"
+#include "../utils/SpiPatcher.h"
 
 #define CMT_DEFAULT_SPI_SPEED 4000000 // 4 MHz
 

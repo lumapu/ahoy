@@ -8,7 +8,7 @@
 
 #pragma once
 
-#include "../utils/spiPatcher.h"
+#include "../utils/SpiPatcher.h"
 #include <esp_rom_gpio.h>
 #include <RF24.h>
 
