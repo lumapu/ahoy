@@ -44,3 +44,15 @@ x    jsonPathPowerL3         nicht vorhanden
 Tibber
 x    url                     192.168.1.1/???
 x    ???                     ???
+
+
+
+Shelly PM1 Mini
+    url                     192.168.1.1/rpc/shelly.getstatus
+    jsonPathPowerSum        pm1:0.apower
+    jsonPathPowerL1         pm1:0.apower
+    jsonPathPowerL2         nicht vorhanden
+    jsonPathPowerL3         nicht vorhanden
+    jsonPathConsum          pm1:0.aenergy.total
+    jsonPathDeliver         pm1:0.ret_aenergy.total
+    Je nachdem an welchem Aussenleiter der Shelly angeschlossen ist wir jsonPathPowerL? ausgefüllt oder leer gelassen

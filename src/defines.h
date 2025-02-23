@@ -14,7 +14,7 @@
 #define VERSION_MAJOR       0
 #define VERSION_MINOR       9
 #define VERSION_PATCH       0
-#define VERSION_DEV         47
+#define VERSION_DEV         48
 //-------------------------------------
 typedef struct {
     uint8_t ch;
