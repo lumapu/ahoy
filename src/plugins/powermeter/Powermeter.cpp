@@ -87,10 +87,10 @@ void Powermeter::loop() {
                             Log.error("pm: loop: cfg: %d error: deserializeJson: %s", cfg->id, error.c_str());
                             retval = false;
                         } else {
-                                powerSum = parseJson(doc, cfg->jsonPathPowerSum);
-                                powerL1 = parseJson(doc, cfg->jsonPathPowerL1);
-                                powerL2 = parseJson(doc, cfg->jsonPathPowerL2);
-                                powerL3 = parseJson(doc, cfg->jsonPathPowerL3);
+                                powerSum = evaluateJsonExpression(doc, cfg->jsonPathPowerSum);
+                                powerL1 = evaluateJsonExpression(doc, cfg->jsonPathPowerL1);
+                                powerL2 = evaluateJsonExpression(doc, cfg->jsonPathPowerL2);
+                                powerL3 = evaluateJsonExpression(doc, cfg->jsonPathPowerL3);
                                 cfg->consum = evaluateJsonExpression(doc, cfg->jsonPathConsum);
                                 cfg->deliver = evaluateJsonExpression(doc, cfg->jsonPathDeliver);
                         }
@@ -184,43 +184,6 @@ void Powermeter::loopThroughCfgs(std::function<bool(PowermeterCfg* cfg)> cb) {
         if(!cb(cfg.get()))
             break;
     }
-}
-
-float Powermeter::parseJson(DynamicJsonDocument& jsonDoc, const char* jsonPath) {
-    if (strlen(jsonPath) == 0) return 0.0;
-
-    JsonVariant value = jsonDoc.as<JsonVariant>();
-
-    // JSON-Pfad aufteilen (mit "." als Trennzeichen)
-    char pathCopy[strlen(jsonPath) + 1];
-    strcpy(pathCopy, jsonPath); // Kopie des Pfads erstellen, da strtok den Originalstring verändert
-
-    char* token = strtok(pathCopy, "."); // Pfad in Abschnitte splitten
-    while (token != nullptr) {
-        // Prüfen, ob der aktuelle Token auf ein Array hinweist (z. B. "data[0]")
-        char* arrayStart = strchr(token, '[');
-        if (arrayStart != nullptr) {
-            *arrayStart = '\0'; // Schlüssel vom Array-Index trennen
-            int index = atoi(arrayStart + 1); // Array-Index extrahieren
-
-            value = value[token]; // Zum Schlüssel navigieren
-            if (!value.is<JsonArray>() || value.isNull()) return NAN;
-
-            value = value[index]; // Zum Array-Index navigieren
-        } else {
-            value = value[token]; // Zum nächsten Schlüssel navigieren
-        }
-
-        if (value.isNull()) return NAN; // Fehler, wenn Schlüssel/Index nicht existiert
-        token = strtok(nullptr, ".");  // Nächster Abschnitt des Pfads
-    }
-
-    // Wert als Float zurückgeben, egal ob es ursprünglich ein `int` oder `float` ist
-    if (value.is<int>() || value.is<float>()) {
-        return value.as<float>();
-    }
-
-    return NAN; // Fehler, falls der Typ nicht passt
 }
 
 #endif /* #if defined(PLUGIN_POWERMETER) */

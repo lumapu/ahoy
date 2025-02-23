@@ -4,6 +4,38 @@
 
 namespace jsonHelper {
 
+    // float getValueFromJson(DynamicJsonDocument& jsonDoc, const String& path) {
+    //     String trimmedPath = path;
+    //     trimmedPath.trim();
+    //     JsonVariant var = jsonDoc;
+    //     int pos;
+
+    //     while ((pos = trimmedPath.indexOf('.')) != -1) {
+    //         String key = trimmedPath.substring(0, pos);
+    //         trimmedPath = trimmedPath.substring(pos + 1);
+
+    //         if (key.endsWith("]")) { // Falls es ein Array ist (z. B. emeters[0])
+    //             int bracketPos = key.indexOf('[');
+    //             String arrayKey = key.substring(0, bracketPos);
+    //             int index = key.substring(bracketPos + 1, key.length() - 1).toInt();
+
+    //             var = var[arrayKey][index]; // Hole den Index-Wert aus dem Array
+    //         } else {
+    //             var = var[key];
+    //         }
+    //     }
+
+    //     var = var[trimmedPath]; // Letztes Element im Pfad
+
+    //     if (var.is<float>()) {
+    //         return var.as<float>();
+    //     } else if (var.is<int>()) {
+    //         return var.as<int>();
+    //     }
+
+    //     return 0.0; // Falls kein gültiger Wert gefunden wurde
+    // }
+
     float getValueFromJson(DynamicJsonDocument& jsonDoc, const String& path) {
         String trimmedPath = path;
         trimmedPath.trim();
@@ -14,7 +46,9 @@ namespace jsonHelper {
             String key = trimmedPath.substring(0, pos);
             trimmedPath = trimmedPath.substring(pos + 1);
 
-            if (key.endsWith("]")) { // Falls es ein Array ist (z. B. emeters[0])
+            if (key.indexOf(':') != -1) { // **Fix:** Nur wenn `:` ein Key-Teil ist, wird es behandelt
+                var = var[key];
+            } else if (key.endsWith("]")) { // Falls es ein Array ist (z. B. em:0)
                 int bracketPos = key.indexOf('[');
                 String arrayKey = key.substring(0, bracketPos);
                 int index = key.substring(bracketPos + 1, key.length() - 1).toInt();
@@ -36,50 +70,95 @@ namespace jsonHelper {
         return 0.0; // Falls kein gültiger Wert gefunden wurde
     }
 
+
     // Parse Faktoren: Einzelwerte oder geklammerte Ausdrücke
+    // float parseFactor(DynamicJsonDocument& jsonDoc, const String& expr, int& index) {
+    //     while (index < expr.length() && isspace(expr[index])) index++; // Leerzeichen überspringen
+
+    //     if (expr[index] == '(') { // Falls der Ausdruck eine Klammer enthält
+    //         index++;
+    //         float result = parseExpression(jsonDoc, expr, index);
+    //         index++; // ')' überspringen
+    //         return result;
+    //     }
+
+    //     // Prüfen, ob es sich um eine Zahl handelt (Zahlen direkt erkennen)
+    //     if (isdigit(expr[index]) || expr[index] == '.') {
+    //         int start = index;
+    //         while (index < expr.length() && (isdigit(expr[index]) || expr[index] == '.')) {
+    //             index++;
+    //         }
+    //         return expr.substring(start, index).toFloat(); // Zahl extrahieren und zurückgeben
+    //     }
+
+    //     // Falls keine Zahl: JSON-Pfad auswerten
+    //     int start = index;
+    //     while (index < expr.length() && (isalnum(expr[index]) || expr[index] == '.' || expr[index] == '_' || expr[index] == '[' || expr[index] == ']')) {
+    //         index++;
+    //     }
+
+    //     String path = expr.substring(start, index);
+    //     return getValueFromJson(jsonDoc, path);
+    // }
+
     float parseFactor(DynamicJsonDocument& jsonDoc, const String& expr, int& index) {
         while (index < expr.length() && isspace(expr[index])) index++; // Leerzeichen überspringen
 
-        if (expr[index] == '(') { // Falls der Ausdruck eine Klammer enthält
-            index++;
-            float result = parseExpression(jsonDoc, expr, index);
-            index++; // ')' überspringen
+        if (expr[index] == '(') {  // Falls Klammer beginnt
+            index++; // '(' überspringen
+            float result = parseExpression(jsonDoc, expr, index); // Klammer-Inhalt berechnen
+            while (index < expr.length() && isspace(expr[index])) index++; // Leerzeichen nach Klammer überspringen
+            if (expr[index] == ')') index++; // ')' überspringen
             return result;
         }
 
-        // Prüfen, ob es sich um eine Zahl handelt (Zahlen direkt erkennen)
-        if (isdigit(expr[index]) || expr[index] == '.') {
-            int start = index;
-            while (index < expr.length() && (isdigit(expr[index]) || expr[index] == '.')) {
-                index++;
-            }
-            return expr.substring(start, index).toFloat(); // Zahl extrahieren und zurückgeben
-        }
-
-        // Falls keine Zahl: JSON-Pfad auswerten
         int start = index;
-        while (index < expr.length() && (isalnum(expr[index]) || expr[index] == '.' || expr[index] == '_' || expr[index] == '[' || expr[index] == ']')) {
+        // **Hier `:` als erlaubtes Zeichen hinzufügen!**
+        while (index < expr.length() && (isalnum(expr[index]) || expr[index] == '.' || expr[index] == '_' || expr[index] == '[' || expr[index] == ']' || expr[index] == ':')) {
             index++;
         }
 
         String path = expr.substring(start, index);
+        if (path.length() > 0 && isdigit(path[0])) {  // Falls Zahl statt JSON-Pfad
+            return path.toFloat();
+        }
+
         return getValueFromJson(jsonDoc, path);
     }
 
 
-    // Parse Terme: Multiplikation und Division
+    // // Parse Terme: Multiplikation und Division
+    // float parseTerm(DynamicJsonDocument& jsonDoc, const String& expr, int& index) {
+    //     float value = parseFactor(jsonDoc, expr, index);
+
+    //     while (index < expr.length()) {
+    //         while (index < expr.length() && isspace(expr[index])) index++; // Leerzeichen überspringen
+
+    //         char op = expr[index];
+    //         if (op != '*' && op != '/') break;
+
+    //         index++; // Operator überspringen
+
+    //         float nextValue = parseFactor(jsonDoc, expr, index);
+    //         if (op == '*') value *= nextValue;
+    //         else if (op == '/' && nextValue != 0) value /= nextValue; // Division durch 0 vermeiden
+    //     }
+
+    //     return value;
+    // }
+
     float parseTerm(DynamicJsonDocument& jsonDoc, const String& expr, int& index) {
-        float value = parseFactor(jsonDoc, expr, index);
+        float value = parseFactor(jsonDoc, expr, index);  // Erster Wert oder Klammerausdruck holen
 
         while (index < expr.length()) {
             while (index < expr.length() && isspace(expr[index])) index++; // Leerzeichen überspringen
 
             char op = expr[index];
-            if (op != '*' && op != '/') break;
+            if (op != '*' && op != '/') break;  // Falls kein * oder / kommt, Abbruch
 
             index++; // Operator überspringen
 
-            float nextValue = parseFactor(jsonDoc, expr, index);
+            float nextValue = parseFactor(jsonDoc, expr, index);  // Nächsten Wert oder Klammerausdruck holen
             if (op == '*') value *= nextValue;
             else if (op == '/' && nextValue != 0) value /= nextValue; // Division durch 0 vermeiden
         }
@@ -112,6 +191,5 @@ namespace jsonHelper {
         int index = 0;
         return parseExpression(jsonDoc, expr, index);
     }
-
 
 }

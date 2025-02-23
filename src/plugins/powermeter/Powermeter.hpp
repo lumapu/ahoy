@@ -47,8 +47,6 @@ class Powermeter {
         PowermeterCfg* findCfgById(uint8_t id);
         void loopThroughCfgs(std::function<bool(PowermeterCfg* cfg)> cb);
 
-        float parseJson(DynamicJsonDocument& jsonDoc, const char* jsonPath);
-
     private:
 
     private:
