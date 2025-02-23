@@ -208,6 +208,29 @@ def convert2Header(inFile, versionPath, lang):
 
     length = len(data)
 
+    fraw = open(inFile, "rb")
+    sha256 = hashlib.sha256(fraw.read())
+    fraw.close()
+
+    readSha = "abcdef"
+    if os.path.exists(outName):
+        with open(outName, 'r') as file:
+            content = file.read()
+
+        sha256_pattern = r'_sha256 "\\"([a-fA-F0-9]{64})\\""'
+        match = re.search(sha256_pattern, content)
+
+        if match:
+            readSha = match.group(1)
+            #print(f'found sha: {readSha}, new sha: {sha256.hexdigest()}')
+
+    if sha256.hexdigest() == readSha:
+        print(f'skipping {outName} (no change since last compilation)')
+        return
+    else:
+        print(f'updating {outName}')
+        os.remove(outName)
+
     f = open(outName, "w")
     f.write("#ifndef __{}_{}_H__\n".format(define, define2))
     f.write("#define __{}_{}_H__\n".format(define, define2))
@@ -224,9 +247,6 @@ def convert2Header(inFile, versionPath, lang):
         if (i + 1) % 16 == 0 and i != 0:
             zippedStr += "\n"
 
-    fraw = open(inFile, "rb")
-    sha256 = hashlib.sha256(fraw.read())
-    fraw.close()
 
     total_bytes += len(zipped)
     f.write("#define {}_len {}\n".format(inFileVarName, len(zipped)))
@@ -242,12 +262,12 @@ def main():
     get_build_flags()
 
     # delete all files in the 'h' dir
-    wd = 'web/html/h'
+    #wd = 'web/html/h'
+    #if os.path.exists(wd):
+    #    for f in os.listdir(wd):
+    #        os.remove(os.path.join(wd, f))
 
-    if os.path.exists(wd):
-        for f in os.listdir(wd):
-            os.remove(os.path.join(wd, f))
-    wd += "/tmp"
+    wd = "web/html/h/tmp"
     if os.path.exists(wd):
         for f in os.listdir(wd):
             os.remove(os.path.join(wd, f))
