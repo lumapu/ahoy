@@ -15,20 +15,22 @@
                     </div>
                 </div>
                 <div id="wrapper">
-                    <div id="content">
-                        <h2>{#SELECT_FILE} (*.bin)</h2>
-                        <div class="row my-3">
-                            {#INSTALLED_VERSION}:
-                            <span id="version_name"></span>
-                        </div>
-                        <div class="row my-3">
-                            <form id="form" method="POST" action="/update" enctype="multipart/form-data" accept-charset="utf-8">
-                                <input type="file" id="file" name="firmware">
-                                <input type="submit" class="my-4" value="{#BTN_UPDATE}">
-                            </form>
-                        </div>
-                        <div class="row mt-4">
-                            <a href="https://fw.ahoydtu.de" target="_blank">{#DOWNLOADS}</a>
+                    <div id="content_wrapper">
+                        <div id="content">
+                            <h2>{#SELECT_FILE} (*.bin)</h2>
+                            <div class="row my-3">
+                                {#INSTALLED_VERSION}:
+                                <span id="version_name"></span>
+                            </div>
+                            <div class="row my-3">
+                                <form id="form" method="POST" action="/update" enctype="multipart/form-data" accept-charset="utf-8">
+                                    <input type="file" id="file" name="firmware">
+                                    <input type="submit" class="my-4" value="{#BTN_UPDATE}">
+                                </form>
+                            </div>
+                            <div class="row mt-4">
+                                <a href="https://fw.ahoydtu.de" target="_blank">{#DOWNLOADS}</a>
+                            </div>
                         </div>
                     </div>
                 </div>

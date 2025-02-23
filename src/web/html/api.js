@@ -308,7 +308,11 @@ function parseNav(obj) {
             if(e[3] == 0x01)
                 o.class = "dashboard"
 
-            li.push(ml("li", o, ml("a", {href: "/" + e[0] + "?v={#VERSION}"}, [
+            let st = ""
+            if(window.location.pathname == "/" + e[0])
+                st = "active"
+
+            li.push(ml("li", o, ml("a", {href: "/" + e[0] + "?v={#VERSION}", class: st}, [
                 mlNs("svg", {viewBox: "0 0 16 16", width: 20, height: 20, style: "fill: #fff;"}, getSvgPathes(e[2])),
                 ml("span", {}, String(e[1]))
             ])))
