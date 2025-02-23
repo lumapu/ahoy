@@ -113,7 +113,8 @@ namespace jsonHelper {
         }
 
         int start = index;
-        while (index < expr.length() && (isalnum(expr[index]) || expr[index] == '.' || expr[index] == '_' || expr[index] == '[' || expr[index] == ']')) {
+        // **Hier `:` als erlaubtes Zeichen hinzufügen!**
+        while (index < expr.length() && (isalnum(expr[index]) || expr[index] == '.' || expr[index] == '_' || expr[index] == '[' || expr[index] == ']' || expr[index] == ':')) {
             index++;
         }
 
@@ -124,6 +125,7 @@ namespace jsonHelper {
 
         return getValueFromJson(jsonDoc, path);
     }
+
 
     // // Parse Terme: Multiplikation und Division
     // float parseTerm(DynamicJsonDocument& jsonDoc, const String& expr, int& index) {
