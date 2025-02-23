@@ -50,7 +50,7 @@ class HttpClientHelper {
             xTaskCreatePinnedToCore(
                 (TaskFunction_t)loopStart,
                 "httpclient",
-                2048,
+                4096,   // TODO: von 2048 auf 4096 erhöht, wegen crash im httpClient
                 this,
                 TaskPriority,
                 &this->taskHandle,
