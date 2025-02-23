@@ -60,14 +60,14 @@ void ZeroExport::loop(std::function<float(uint8_t group)> powerMeterMin, std::fu
     if (this->cfg->debug)
         Log.info("ze: Loop: %s", F("Queue"));
 
-
-
-//    // Load Data from Queue
-//    ZeroExportGroup *CfgGroup = findGroupById(Queue.group);
-//    ZeroExportGroupInverter *CfgGroupInv = CfgGroup->findInverterById(Queue.inv);
-//    Inverter *iv = this->sys->findInverterById(Queue.id);
-//    if (NULL == iv)
-//        return;
+    // Load Data from Queue
+    ZeroExportGroup *CfgGroup = findGroupById(Queue.group);
+    ZeroExportGroupInverter *CfgGroupInv = CfgGroup->findInverterById(Queue.inv);
+    if (this->cfg->debug)
+        Log.info("pm: loop: group: %d iv: %d", CfgGroupInv->id);
+    Inverter *iv = this->sys->findInverterById(Queue.id);
+    if (NULL == iv)
+        return;
 
 //    if (!CfgGroup->battSwitch && !CfgGroup->battSwitchInit) {
 //        if (!iv->alarmCnt)
