@@ -32,10 +32,11 @@
 using namespace jsonHelper;
 
 class Powermeter {
-    private: /* types */
+    public: /* types */
+        using NewDataCb = std::function<void(void)>;
 
     public:
-        Powermeter(IApp *app, HmSystem *sys, uint32_t *timestamp, HttpClientHelper* httpHelper);
+        Powermeter(IApp *app, HmSystem *sys, uint32_t *timestamp, HttpClientHelper* httpHelper, NewDataCb newDataCb = nullptr);
         virtual ~Powermeter() = default;
 
         void setup(SettingPowermeter *cfg, const char mqttTopic[], PubMqtt *mqtt);
@@ -60,6 +61,8 @@ class Powermeter {
         uint32_t previousTsp;
 
         HttpClientHelper* httpHelper;
+        bool newData;
+        NewDataCb newDataCb;
 
     private:
         std::vector<std::unique_ptr<PowermeterCfg>> cfgs;

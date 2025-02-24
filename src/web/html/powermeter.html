@@ -36,12 +36,10 @@
                         ml("div", {class: "col-12"}, [
                             ml("div", {class: "row mb-3"}, ml("div", {class: "col"}, ml("h2", {}, "{#NAV_POWERMETER}"))),
                             ml("div", {class: "row my-4"}, [
-                                ml("div", {class: "col-1 bold"}),
-                                ml("div", {class: "col-2 bold"}, "{#PM_CFG_NAME}"),
-                                ml("div", {class: "col-2 bold"}, "{#PM_CFG_POWER}"),
-                                ml("div", {class: "col-2 bold"}, "{#PM_CFG_CONSUM}"),
-                                ml("div", {class: "col-2 bold"}, "{#PM_CFG_DELIVER}"),
-                                ml("div", {class: "col-1"})
+                                ml("div", {class: "col-3 bold"}, "{#PM_CFG_NAME}"),
+                                ml("div", {class: "col-3 bold"}, "{#PM_CFG_POWER}"),
+                                ml("div", {class: "col-3 bold"}, "{#PM_CFG_CONSUM}"),
+                                ml("div", {class: "col-3 bold"}, "{#PM_CFG_DELIVER}")
                             ])
                         ]),
                         ml("div", {class: "col-12", id: "table"}, ml("div", {class: "row my-5", style:"justify-content: center"}, ml("div", {class: "circles"})))
@@ -59,16 +57,15 @@
                 for(let cfg of o.cfgs) {
                     lines.push(
                         ml("div", {class: "row my-3 line"}, [
-                            ml("div", {class: "col-1 a-c"}, badge(static[i].enabled, static[i].enabled ? "{#ENABLED}" : "{#DISABLED}")),
-                            ml("div", {class: "col-2 a-c"}, static[i].name),
-                            ml("div", {class: "col-2 a-r my-3"}, [
+                            ml("div", {class: "col-3 a-c"}, [badge(static[i].enabled, "&nbsp;"), String(" " + static[i].name)]),
+                            ml("div", {class: "col-3 a-r my-3"}, [
                                 ml("div", {class: "row"}, ml("div", {class: "col-12"}, "L1: " + String(Math.round(cfg.powerL1*10)/10) + " W")),
                                 ml("div", {class: "row"}, ml("div", {class: "col-12"}, "L2: " + String(Math.round(cfg.powerL2*10)/10) + " W")),
                                 ml("div", {class: "row"}, ml("div", {class: "col-12"}, "L3: " + String(Math.round(cfg.powerL3*10)/10) + " W")),
                                 ml("div", {class: "row"}, ml("div", {class: "col-12"}, "Sum: " + String(Math.round(cfg.powerSum*10)/10) + " W"))
                             ]),
-                            ml("div", {class: "col-2 a-c"}, String(Math.round(cfg.consum * 10) / 10) + " kWh"),
-                            ml("div", {class: "col-2 a-c"}, String(Math.round(cfg.deliver * 10) / 10) + " kWh")
+                            ml("div", {class: "col-3 a-c"}, String(Math.round(cfg.consum * 10) / 10) + " kWh"),
+                            ml("div", {class: "col-3 a-c"}, String(Math.round(cfg.deliver * 10) / 10) + " kWh")
                         ])
                     )
                     i++

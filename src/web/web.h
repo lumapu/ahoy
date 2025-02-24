@@ -203,13 +203,13 @@ class Web {
                         #if defined(PLUGIN_POWERMETER)
                         else if(String("pm") == wsType) {
                             wsPowermeter.push_back(client);
-                            payloadEvent(RealTimeRunData_Debug, mSys->findInverterById(0));
+                            payloadEventPowermeter();
                         }
                         #endif
                         #if defined(PLUGIN_CONSUMER)
                         else if(String("con") == wsType) {
                             wsConsumer.push_back(client);
-                            payloadEvent(RealTimeRunData_Debug, mSys->findInverterById(0));
+                            payloadEventConsumer();
                         } else if(String("con_act") == wsType) {
                             ConsumerCfg* cfg = this->con->findCfgById(json[F("id")].as<uint8_t>());
                             if(nullptr != cfg) {
@@ -283,16 +283,6 @@ class Web {
             if(wsZeroExport.size() > 0)
                 payloadEventZeroExport();
             #endif
-
-            #if defined(PLUGIN_POWERMETER)
-            if(wsPowermeter.size() > 0)
-                payloadEventPowermeter();
-            #endif
-
-            #if defined(PLUGIN_CONSUMER)
-            if(wsConsumer.size() > 0)
-                payloadEventConsumer();
-            #endif
         }
 
         #if defined(PLUGIN_ZEROEXPORT)
@@ -331,6 +321,9 @@ class Web {
 
         #if defined(PLUGIN_POWERMETER)
         void payloadEventPowermeter() {
+            if(this->wsPowermeter.size() == 0)
+                return;
+
             xSemaphoreTake(this->wsMutex, portMAX_DELAY);
             this->wsJson.clear();
 
@@ -360,6 +353,9 @@ class Web {
 
         #if defined(PLUGIN_CONSUMER)
         void payloadEventConsumer() {
+            if(this->wsConsumer.size() == 0)
+                return;
+
             xSemaphoreTake(this->wsMutex, portMAX_DELAY);
             this->wsJson.clear();
 

@@ -36,10 +36,10 @@ app::app()
     , display {this, &mSys, &this->mTimestamp}
     #endif
     #if defined(PLUGIN_POWERMETER)
-    , powermeter {this, &mSys, &this->mTimestamp, &this->httpHelper}
+    , powermeter {this, &mSys, &this->mTimestamp, &this->httpHelper, [this]() { this->web.payloadEventPowermeter(); }}
     #endif
     #if defined(PLUGIN_CONSUMER)
-    , consumer {this, &mSys, &this->mTimestamp, &this->httpHelper}
+    , consumer {this, &mSys, &this->mTimestamp, &this->httpHelper, [this]() { this->web.payloadEventConsumer(); }}
     #endif
     #if defined(PLUGIN_ZEROEXPORT)
     , zeroExport {this, &mSys, &this->mTimestamp}

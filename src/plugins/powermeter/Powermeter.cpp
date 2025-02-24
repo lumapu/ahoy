@@ -7,7 +7,7 @@
 
 #include "Powermeter.hpp"
 
-Powermeter::Powermeter(IApp *app, HmSystem *sys, uint32_t *timestamp, HttpClientHelper* httpHelper)
+Powermeter::Powermeter(IApp *app, HmSystem *sys, uint32_t *timestamp, HttpClientHelper* httpHelper, NewDataCb newDataCb)
     : app {app}
     , sys {sys}
     , timestamp {timestamp}
@@ -17,6 +17,8 @@ Powermeter::Powermeter(IApp *app, HmSystem *sys, uint32_t *timestamp, HttpClient
     , isInitialized {false}
     , previousTsp {millis()}
     , httpHelper {httpHelper}
+    , newData {false}
+    , newDataCb {newDataCb}
 
 //    , mqttTopic {}
 
@@ -102,6 +104,7 @@ void Powermeter::loop() {
                             cfg->powerL1 = powerL1;
                             cfg->powerL2 = powerL2;
                             cfg->powerL3 = powerL3;
+                            this->newData = true;
 //                            cfg->bezug = 0.0;
 //                            cfg->deliver = 0.0;
 // TODO: send over MQTT
@@ -144,6 +147,10 @@ void Powermeter::loop() {
         return true;
     });
 
+    if(this->newData && this->newDataCb) {
+        this->newData = false;
+        (this->newDataCb)();
+    }
 }
 
 uint8_t Powermeter::getNumberOfCfgs() {

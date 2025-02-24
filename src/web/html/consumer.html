@@ -38,8 +38,7 @@
                         ml("div", {class: "col-12"}, [
                             ml("div", {class: "row mb-3"}, ml("div", {class: "col"}, ml("h2", {}, "{#NAV_CONSUMER}"))),
                             ml("div", {class: "row my-4"}, [
-                                ml("div", {class: "col-1 bold"}),
-                                ml("div", {class: "col-2 bold"}, "{#CON_CFG_NAME}"),
+                                ml("div", {class: "col-3 bold"}, "{#CON_CFG_NAME}"),
                                 ml("div", {class: "col-2 bold"}, "{#CON_CFG_SOLLWERTVALUE}"),
                                 ml("div", {class: "col-2 bold"}, "{#CON_CFG_ISTWERTVALUE}"),
                                 ml("div", {class: "col-1 bold"}, "{#CON_CFG_POWER}"),
@@ -63,8 +62,7 @@
                 for(let cfg of o.cfgs) {
                     lines.push(
                         ml("div", {class: "row my-3 line"}, [
-                            ml("div", {class: "col-1 a-c"}, badge(static[i].enabled, static[i].enabled ? "{#ENABLED}" : "{#DISABLED}")),
-                            ml("div", {class: "col-2 a-c my-3"}, static[i].name),
+                            ml("div", {class: "col-3 a-c my-3"}, [badge(static[i].enabled, "&nbsp;"), String(" " + static[i].name)]),
                             ml("div", {class: "col-2 a-c"}, String(cfg.sollwertValue) + " %"),
                             ml("div", {class: "col-2 a-c"}, String(cfg.istwertValue) + " %"),
                             ml("div", {class: "col-1 a-c"}, String(cfg.power) + " W"),

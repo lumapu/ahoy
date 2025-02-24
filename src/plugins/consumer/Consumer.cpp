@@ -7,7 +7,7 @@
 
 #include "Consumer.hpp"
 
-Consumer::Consumer(IApp *app, HmSystem *sys, uint32_t *timestamp, HttpClientHelper* httpHelper)
+Consumer::Consumer(IApp *app, HmSystem *sys, uint32_t *timestamp, HttpClientHelper* httpHelper, NewDataCb newDataCb)
     : app {app}
     , sys {sys}
     , timestamp {timestamp}
@@ -17,6 +17,8 @@ Consumer::Consumer(IApp *app, HmSystem *sys, uint32_t *timestamp, HttpClientHelp
     , isInitialized {false}
     , previousTsp {millis()}
     , httpHelper {httpHelper}
+    , newData {false}
+    , newDataCb {newDataCb}
 
 //    , mqttTopic {}
 
@@ -72,14 +74,17 @@ void Consumer::loop() {
             switch(cfg->type) {
                 #if defined(CON_TYPE_SHELLY)
                 case ConsumerCfg::consumerType::Shelly:
-if (this->cfg->debug)
-Log.info("http request");
+                    if (this->cfg->debug)
+                        Log.info("http request");
+
                     httpHelper->add(String(cfg->urlState), "", [this, cfg](int returnCode, String payload) {
-if (this->cfg->debug)
-Log.info("http result %d", returnCode);
+                        if (this->cfg->debug)
+                            Log.info("http result %d", returnCode);
+
                         if (returnCode == HTTP_CODE_OK) {
-if (this->cfg->debug)
-Log.info("http ok");
+                            if (this->cfg->debug)
+                                Log.info("http ok");
+
                             DynamicJsonDocument doc(2048);
                             DeserializationError error = deserializeJson(doc, payload);
 
@@ -87,18 +92,19 @@ Log.info("http ok");
                                 Log.error("pm: loop: cfg: %d error: deserializeJson: %s", cfg->id, error.c_str());
                                 //retval = false;
                             } else {
-if (this->cfg->debug) {
-Log.info("ison: %s %d", parseJsonString(doc, cfg->jsonPathState), parseJsonBool(doc, cfg->jsonPathState));
-Log.info("brightness %s %i", parseJsonString(doc, cfg->jsonPathPercent), parseJsonInt(doc, cfg->jsonPathPercent));
-}
-                                if(parseJsonBool(doc, cfg->jsonPathState) == false)
-                                {
-                                    cfg->istwertValue = 0;
-                                } else {
-                                    cfg->istwertValue = parseJsonInt(doc, cfg->jsonPathPercent);
+                                if (this->cfg->debug) {
+                                    Log.info("ison: %s %d", parseJsonString(doc, cfg->jsonPathState), parseJsonBool(doc, cfg->jsonPathState));
+                                    Log.info("brightness %s %i", parseJsonString(doc, cfg->jsonPathPercent), parseJsonInt(doc, cfg->jsonPathPercent));
                                 }
+
+                                if(parseJsonBool(doc, cfg->jsonPathState) == false)
+                                    cfg->istwertValue = 0;
+                                else
+                                    cfg->istwertValue = parseJsonInt(doc, cfg->jsonPathPercent);
+
                                 cfg->power = parseJsonFloat(doc, cfg->jsonPathPower);
                                 cfg->istwertTsp = millis();
+                                this->newData = true;
                             }
 
                             Log.info("con: loop: cfg: %d istwert: %d ", cfg->id, cfg->istwertValue);
@@ -130,19 +136,22 @@ Log.info("brightness %s %i", parseJsonString(doc, cfg->jsonPathPercent), parseJs
                     #if defined(CON_TYPE_SHELLY)
                     case ConsumerCfg::consumerType::Shelly:
                         String url = "";
-                        if(cfg->sollwertValue == 0) {
+                        if(cfg->sollwertValue == 0)
                             url = String(cfg->urlSet) + "?" + String(cfg->varState) + "=off";
-                        } else {
+                        else
                             url = String(cfg->urlSet) + "?" + String(cfg->varState) + "=on&" + String(cfg->varPercent) + "=" + String(cfg->sollwertValue);
-                        }
-if (this->cfg->debug)
-Log.info("http request");
+
+                        if (this->cfg->debug)
+                            Log.info("http request");
+
                         httpHelper->add(String(url), "", [this, cfg](int returnCode, String payload) {
-if (this->cfg->debug)
-Log.info("http result %d", returnCode);
+                            if (this->cfg->debug)
+                                Log.info("http result %d", returnCode);
+
                             if (returnCode == HTTP_CODE_OK) {
-if (this->cfg->debug)
-Log.info("http ok");
+                                if (this->cfg->debug)
+                                    Log.info("http ok");
+                                this->newData = true;
                             } else {
                                 cfg->error++;
                                 if(cfg->error >= 10) {
@@ -189,6 +198,10 @@ Log.info("http ok");
         return true;
     });
 
+    if(this->newData && this->newDataCb) {
+        this->newData = false;
+        (this->newDataCb)();
+    }
 }
 
 uint8_t Consumer::getNumberOfCfgs() {

@@ -15,16 +15,15 @@
 #include "ConsumerCfg.hpp"
 
 #include "../../config/plugin/consumer/SettingConsumer.h"
-
 #include "../../publisher/mqtt/PubMqtt.hpp"
-
 #include "../HttpClientHelper.hpp"
 
 class Consumer {
-    private: /* types */
+    public: /* types */
+        using NewDataCb = std::function<void(void)>;
 
     public:
-        Consumer(IApp *app, HmSystem *sys, uint32_t *timestamp, HttpClientHelper* httpHelper);
+        Consumer(IApp *app, HmSystem *sys, uint32_t *timestamp, HttpClientHelper* httpHelper, NewDataCb newDataCb = nullptr);
         virtual ~Consumer() = default;
 
         void setup(SettingConsumer *cfg, const char mqttTopic[], PubMqtt *mqtt);
@@ -54,6 +53,8 @@ class Consumer {
         uint32_t previousTsp;
 
         HttpClientHelper* httpHelper;
+        bool newData;
+        NewDataCb newDataCb;
 
         std::vector<std::unique_ptr<ConsumerCfg>> cfgs;
 };
