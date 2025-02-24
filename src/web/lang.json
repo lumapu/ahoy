@@ -1931,6 +1931,11 @@
                     "de": "Nachtschaltung"
                 },
                 {
+                    "token": "NOT_ENABLED",
+                    "en": "not enabled",
+                    "de": "nicht aktiviert"
+                },
+                {
                     "token": "COMM_STOP",
                     "en": "communication will stop at",
                     "de": "Kommunikation wird unterbrochen um"

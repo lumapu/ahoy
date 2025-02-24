@@ -35,7 +35,6 @@ class PubMqttInverter {
         void onInveterStateChange(Inverter *iv, InverterStatus oldState, InverterStatus newState);
         void setPowerLimitAck(Inverter *iv);
         void resetYieldDayStore();
-        void wasProducing(Inverter *iv);
 
     private:
         void publishPayload();

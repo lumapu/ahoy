@@ -140,6 +140,7 @@
                 if(!ivList[o.id].enabled) {
                     icon = iconWarn
                     cl = "warn"
+                    msg = "{#NOT_ENABLED}"
                 }
                 document.getElementById("iv"+o.id).replaceChildren(row(icon, ivList[o.id].name + ": " + msg))
 

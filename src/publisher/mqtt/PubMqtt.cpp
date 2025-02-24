@@ -205,12 +205,7 @@ void PubMqtt::alarmEvent(Inverter *iv) {
 }
 
 void PubMqtt::onInveterStateChange(Inverter *iv, InverterStatus oldState, InverterStatus newState) {
-    if (InverterStatus::WAS_PRODUCING == oldState)
-        this->inverterData.wasProducing(iv);
-
-    snprintf(this->subTopic.data(), this->subTopic.size(), "%s/available", iv->name);
-    snprintf(this->val.data(), this->val.size(), "%d", (uint8_t)newState);
-    publish(this->subTopic.data(), this->val.data(), true);
+    this->inverterData.onInveterStateChange(iv, oldState, newState);
 }
 
 void PubMqtt::setPowerLimitAck(Inverter *iv) {

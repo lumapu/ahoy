@@ -87,10 +87,6 @@ void PubMqttInverter::resetYieldDayStore() {
     this->yieldTotalStore = 0;
 }
 
-void PubMqttInverter::wasProducing(Inverter *iv) {
-    payloadEventListener(RealTimeRunData_Debug, iv);
-}
-
 void PubMqttInverter::publishPayload() {
     std::queue<std::pair<uint8_t, Inverter*>> queue;
     xSemaphoreTake(mutex, portMAX_DELAY);
