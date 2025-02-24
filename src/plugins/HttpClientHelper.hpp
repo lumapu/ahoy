@@ -7,7 +7,7 @@
 #define __HTTP_CLIENT_HELPER_HPP__
 
 #include <queue>
-//#include "../utils/DebugPrint.hpp"
+#include "../utils/DebugPrint.hpp"
 
 #include <HTTPClient.h>
 

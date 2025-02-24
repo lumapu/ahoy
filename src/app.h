@@ -68,7 +68,7 @@ typedef Simulator<HmSystem> SimulatorType;
 
 // PLUGINS
 #if defined(PLUGIN_DISPLAY)
-#include "plugins/Display/Display.h"
+#include "plugins/Display/Display.hpp"
 #include "plugins/Display/Display_data.h"
 #endif
 
@@ -437,7 +437,7 @@ class app : public IApp, public ah::Scheduler {
             #endif
             #if defined(PLUGIN_DISPLAY)
                 if(DISP_TYPE_T0_NONE != mConfig->display.type)
-                   mDisplay.payloadEventListener(cmd);
+                   this->display.payloadEventListener(cmd);
             #endif
            updateLed();
         }
@@ -529,7 +529,7 @@ class app : public IApp, public ah::Scheduler {
         // plugins
         MaxPower mMaxPower;
         #if defined(PLUGIN_DISPLAY)
-        Display mDisplay;
+        Display display;
         DisplayData mDispData;
         #endif
         #if defined(ENABLE_HISTORY)

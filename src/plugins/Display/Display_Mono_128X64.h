@@ -4,8 +4,8 @@
 //-----------------------------------------------------------------------------
 
 #pragma once
-#include "Display.h"
 #include "Display_Mono.h"
+#include "../plugin_lang.h"
 
 class DisplayMono128X64 : public DisplayMono {
     public:

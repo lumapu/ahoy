@@ -32,6 +32,9 @@ app::app()
     #if defined(ENABLE_HISTORY)
     , mHistory {this, &mSys, &this->mTimestamp, [this](HistoryData::StorageType type) { historyEventListener((uint8_t)type); }}
     #endif
+    #if defined(PLUGIN_DISPLAY)
+    , display {this, &mSys, &this->mTimestamp}
+    #endif
     #if defined(PLUGIN_POWERMETER)
     , powermeter {this, &mSys, &this->mTimestamp, &this->httpHelper}
     #endif
@@ -188,9 +191,9 @@ void app::setup() {
     #if defined(PLUGIN_DISPLAY)
     if (DISP_TYPE_T0_NONE != mConfig->display.type)
         #if defined(ESP32)
-        mDisplay.setup(this, &mConfig->display, &mSys, &mTimestamp);
+        this->display.setup(&mConfig->display);
         #else
-        mDisplay.setup(this, &mConfig->display, &mSys, &mTimestamp);
+        this->display.setup(this, &mConfig->display, &mSys, &mTimestamp);
         #endif
     #endif
 
@@ -250,7 +253,7 @@ void app::loop(void) {
     #endif
 
     #if defined(PLUGIN_DISPLAY)
-    mDisplay.loop();
+    this->display.loop();
     #endif
 
     // Plugin ZeroExport
@@ -327,7 +330,7 @@ void app::regularTickers(void) {
     // Plugins
     #if defined(PLUGIN_DISPLAY)
     if (DISP_TYPE_T0_NONE != mConfig->display.type)
-        everySec([this]() { mDisplay.tickerSecond(); }, "disp");
+        everySec([this]() { this->display.tickerSecond(); }, "disp");
     #endif
 
     // Plugin ZeroExport

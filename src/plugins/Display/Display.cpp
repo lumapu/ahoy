@@ -1,0 +1,233 @@
+//-----------------------------------------------------------------------------
+// Ahoy, https://github.com/lumpapu/ahoy
+// Creative Commons - http://creativecommons.org/licenses/by-nc-sa/4.0/deed
+//-----------------------------------------------------------------------------
+
+#if defined(PLUGIN_DISPLAY)
+
+#include "Display.hpp"
+
+Display::Display(IApp *app, HmSystem *sys, uint32_t* timestamp)
+    : app {app}
+    , sys {sys}
+    , utcTs {timestamp}
+
+    , displayData {}
+    , newPayload {false}
+    , loopCnt {0}
+    , cfg {nullptr}
+    , refreshCycle {0}
+
+    , mono {nullptr}
+    #if defined(ESP32)
+    , epaper {}
+    #endif
+{
+}
+
+void Display::setup(SettingDisplay *cfg) {
+    this->cfg = cfg;
+    this->newPayload = false;
+    this->loopCnt = 0;
+
+    this->displayData.version = app->getVersion();  // version never changes, so only set once
+
+    switch (this->cfg->type) {
+        case DISP_TYPE_T0_NONE:             this->mono = nullptr; break;                    // None
+        case DISP_TYPE_T1_SSD1306_128X64:   this->mono = new DisplayMono128X64(); break; // SSD1306_128X64 (0.96", 1.54")
+        case DISP_TYPE_T2_SH1106_128X64:    this->mono = new DisplayMono128X64(); break; // SH1106_128X64 (1.3")
+        case DISP_TYPE_T3_PCD8544_84X48:    this->mono = new DisplayMono84X48();  break; // PCD8544_84X48 (1.6" - Nokia 5110)
+        case DISP_TYPE_T4_SSD1306_128X32:   this->mono = new DisplayMono128X32(); break; // SSD1306_128X32 (0.91")
+        case DISP_TYPE_T5_SSD1306_64X48:    this->mono = new DisplayMono64X48();  break; // SSD1306_64X48 (0.66" - Wemos OLED Shield)
+        case DISP_TYPE_T6_SSD1309_128X64:   this->mono = new DisplayMono128X64(); break; // SSD1309_128X64 (2.42")
+        #if defined(ESP32)
+        case DISP_TYPE_T10_EPAPER:
+            this->mono = NULL;   // ePaper does not use this
+            this->refreshCycle = 0;
+            this->epaper.config(this->cfg->rot, this->cfg->pwrSaveAtIvOffline);
+            this->epaper.init(this->cfg->type, this->cfg->disp_cs, this->cfg->disp_dc, this->cfg->disp_reset, this->cfg->disp_busy, this->cfg->disp_clk, this->cfg->disp_data, this->utcTs, this->displayData.version);
+            break;
+        #endif
+        default: this->mono = NULL; break;
+    }
+
+    if(this->mono) {
+        this->mono->config(this->cfg);
+        this->mono->init(&this->displayData);
+    }
+
+    // setup PIR pin for motion sensor
+    #ifdef ESP32
+    if ((this->cfg->screenSaver == 2) && (this->cfg->pirPin != DEF_PIN_OFF))
+        pinMode(this->cfg->pirPin, INPUT);
+    #else
+    if ((this->cfg->screenSaver == 2) && (this->cfg->pirPin != DEF_PIN_OFF) && (this->cfg->pirPin != A0))
+        pinMode(this->cfg->pirPin, INPUT);
+    #endif
+
+}
+
+void Display::loop() {
+    #if defined(ESP32)
+    if ((nullptr != this->cfg) && (DISP_TYPE_T10_EPAPER == this->cfg->type)) {
+        this->epaper.refreshLoop();
+    }
+    #endif
+}
+
+void Display::payloadEventListener(uint8_t cmd) {
+    this->newPayload = true;
+}
+
+void Display::tickerSecond() {
+    bool request_refresh = false;
+
+    if (this->mono != NULL) {
+        // maintain LCD and OLED displays with pixel shift screensavers, at least every 5 seconds
+        request_refresh = this->mono->loop(motionSensorActive());
+        if (this->newPayload || (((++this->loopCnt) % 5) == 0) || request_refresh) {
+            DataScreen();
+            this->newPayload = false;
+            this->loopCnt = 0;
+        }
+    }
+    #if defined(ESP32)
+    else if (DISP_TYPE_T10_EPAPER == this->cfg->type) {
+        // maintain ePaper at least every 15 seconds
+        if (this->newPayload || (((++this->loopCnt) % 15) == 0)) {
+            DataScreen();
+            this->newPayload = false;
+            this->loopCnt = 0;
+        }
+        this->epaper.tickerSecond();
+    }
+    #endif
+}
+
+void Display::DataScreen() {
+    if (DISP_TYPE_T0_NONE == this->cfg->type)
+        return;
+
+    float totalPower = 0.0;
+    float totalYieldDay = 0.0;
+    float totalYieldTotal = 0.0;
+
+    uint8_t nrprod = 0;
+    uint8_t nrsleep = 0;
+    int8_t  minQAllInv = 4;
+
+    bool allOff = true;
+    this->sys->loopThroughInverters([this, &nrprod, &nrsleep, &totalPower, &totalYieldDay, &totalYieldTotal, &minQAllInv, &allOff](Inverter* iv) {
+
+        if (iv->isProducing())  // also updates inverter state engine
+            nrprod++;
+        else
+            nrsleep++;
+
+        record_t* rec = iv->getRecordStruct(RealTimeRunData_Debug);
+
+        if (iv->isAvailable()) {  // consider only radio quality of inverters still communicating
+            int8_t maxQInv = -6;
+            for(uint8_t ch = 0; ch < RF_MAX_CHANNEL_ID; ch++) {
+                int8_t q = iv->heuristics.txRfQuality[ch];
+                if (q > maxQInv)
+                    maxQInv = q;
+            }
+            if (maxQInv < minQAllInv)
+                minQAllInv = maxQInv;
+
+            totalPower += iv->getChannelFieldValue(CH0, FLD_PAC, rec); // add only FLD_PAC from inverters still communicating
+            allOff = false;
+        }
+
+        totalYieldDay += iv->getChannelFieldValue(CH0, FLD_YD, rec);
+        totalYieldTotal += iv->getChannelFieldValue(CH0, FLD_YT, rec);
+    });
+
+    if (allOff)
+            minQAllInv = -6;
+
+    // prepare display data
+    this->displayData.nrProducing = nrprod;
+    this->displayData.nrSleeping = nrsleep;
+    this->displayData.totalPower = totalPower;
+    this->displayData.totalYieldDay = totalYieldDay;
+    this->displayData.totalYieldTotal = totalYieldTotal;
+    bool nrf_en = this->app->getNrfEnabled();
+    bool nrf_ok = nrf_en && this->sys->getRadio(Radio::Type::NRF)->isChipConnected();
+    #if defined(ESP32)
+    bool cmt_en = this->app->getCmtEnabled();
+    bool cmt_ok = cmt_en && this->sys->getRadio(Radio::Type::CMT)->isChipConnected();
+    #else
+    bool cmt_en = false;
+    bool cmt_ok = false;
+    #endif
+    this->displayData.RadioSymbol = (nrf_ok && !cmt_en) || (cmt_ok && !nrf_en) || (nrf_ok && cmt_ok);
+    this->displayData.WifiSymbol = (WiFi.status() == WL_CONNECTED);
+    this->displayData.MQTTSymbol = this->app->getMqttIsConnected();
+    this->displayData.RadioRSSI = ivQuality2RadioRSSI(minQAllInv); // Workaround as NRF24 has no RSSI. Approximation by quality levels from heuristic function
+    this->displayData.WifiRSSI = (WiFi.status() == WL_CONNECTED) ? WiFi.RSSI() : SCHAR_MIN;
+    this->displayData.ipAddress = WiFi.localIP();
+
+    // provide localized times to display classes
+    time_t utc= this->app->getTimestamp();
+    if (year(utc) > 2020)
+        this->displayData.utcTs = gTimezone.toLocal(utc);
+    else
+        this->displayData.utcTs = 0;
+    this->displayData.pGraphStartTime = gTimezone.toLocal(this->app->getSunrise());
+    this->displayData.pGraphEndTime = gTimezone.toLocal(this->app->getSunset());
+
+    if (this->mono ) {
+        this->mono->disp();
+    }
+#if defined(ESP32)
+    else if (DISP_TYPE_T10_EPAPER == this->cfg->type) {
+        this->epaper.loop((totalPower), totalYieldDay, totalYieldTotal, nrprod, this->app->getIp(), this->app->isNetworkConnected([](String ip) {}));
+        this->refreshCycle++;
+
+        if (this->refreshCycle > 2880) { // 15 * 2280 = 44300s = 12h
+            this->epaper.fullRefresh();
+            this->refreshCycle = 0;
+        }
+
+    }
+
+#endif
+}
+
+bool Display::motionSensorActive() {
+    if ((this->cfg->screenSaver == 2) && (this->cfg->pirPin != DEF_PIN_OFF)) {
+#if defined(ESP8266)
+        if (this->cfg->pirPin == A0)
+            return (analogRead(A0) >= 512);
+        else
+            return digitalRead(this->cfg->pirPin);
+#elif defined(ESP32)
+        return digitalRead(this->cfg->pirPin);
+#endif
+    } else
+        return false;
+}
+
+// approximate RSSI in dB by invQuality levels from heuristic function (very unscientific but better than nothing :-) )
+int8_t Display::ivQuality2RadioRSSI(int8_t invQuality) {
+    int8_t pseudoRSSIdB;
+    switch(invQuality) {
+        case  4: pseudoRSSIdB = -55; break;
+        case  3:
+        case  2:
+        case  1: pseudoRSSIdB = -65; break;
+        case  0:
+        case -1:
+        case -2: pseudoRSSIdB = -75; break;
+        case -3:
+        case -4:
+        case -5: pseudoRSSIdB = -85; break;
+        case -6:
+        default:  pseudoRSSIdB = -95; break;
+    }
+    return (pseudoRSSIdB);
+}
+
+#endif /*PLUGIN_DISPLAY*/
