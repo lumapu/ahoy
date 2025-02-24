@@ -12,6 +12,8 @@ Display::Display(IApp *app, HmSystem *sys, uint32_t* timestamp)
     , sys {sys}
     , utcTs {timestamp}
 
+    , taskHandle {nullptr}
+    , tickSec {false}
     , displayData {}
     , newPayload {false}
     , loopCnt {0}
@@ -65,6 +67,36 @@ void Display::setup(SettingDisplay *cfg) {
         pinMode(this->cfg->pirPin, INPUT);
     #endif
 
+    xTaskCreatePinnedToCore(
+        (TaskFunction_t)loopStart,
+        "display",
+        2048,
+        this,
+        TaskPriority,
+        &this->taskHandle,
+        TaskCoreNumber
+    );
+}
+
+void Display::payloadEventListener(uint8_t cmd) {
+    this->newPayload = true;
+}
+
+void Display::tickerSecond() {
+    tickSec = true;
+}
+
+void Display::loopStart(Display* c) {
+    #if defined(DISPLAY_CLIENT_USE_WATCHDOG)
+    esp_task_wdt_add(NULL);
+    #endif
+
+    for (;;) {
+        c->loop();
+        #if defined(DISPLAY_CLIENT_USE_WATCHDOG)
+        esp_task_wdt_reset();
+        #endif
+    }
 }
 
 void Display::loop() {
@@ -73,35 +105,35 @@ void Display::loop() {
         this->epaper.refreshLoop();
     }
     #endif
-}
 
-void Display::payloadEventListener(uint8_t cmd) {
-    this->newPayload = true;
-}
+    if(tickSec) {
+        tickSec = false;
 
-void Display::tickerSecond() {
-    bool request_refresh = false;
+        bool requestRefresh = false;
 
-    if (this->mono != NULL) {
-        // maintain LCD and OLED displays with pixel shift screensavers, at least every 5 seconds
-        request_refresh = this->mono->loop(motionSensorActive());
-        if (this->newPayload || (((++this->loopCnt) % 5) == 0) || request_refresh) {
-            DataScreen();
-            this->newPayload = false;
-            this->loopCnt = 0;
+        if (this->mono != NULL) {
+            // maintain LCD and OLED displays with pixel shift screensavers, at least every 5 seconds
+            requestRefresh = this->mono->loop(motionSensorActive());
+            if (this->newPayload || (((++this->loopCnt) % 5) == 0) || requestRefresh) {
+                DataScreen();
+                this->newPayload = false;
+                this->loopCnt = 0;
+            }
         }
-    }
-    #if defined(ESP32)
-    else if (DISP_TYPE_T10_EPAPER == this->cfg->type) {
-        // maintain ePaper at least every 15 seconds
-        if (this->newPayload || (((++this->loopCnt) % 15) == 0)) {
-            DataScreen();
-            this->newPayload = false;
-            this->loopCnt = 0;
+        #if defined(ESP32)
+        else if (DISP_TYPE_T10_EPAPER == this->cfg->type) {
+            // maintain ePaper at least every 15 seconds
+            if (this->newPayload || (((++this->loopCnt) % 15) == 0)) {
+                DataScreen();
+                this->newPayload = false;
+                this->loopCnt = 0;
+            }
+            this->epaper.tickerSecond();
         }
-        this->epaper.tickerSecond();
+        #endif
     }
-    #endif
+
+    vTaskDelay(10);
 }
 
 void Display::DataScreen() {

@@ -67,6 +67,7 @@ class HttpClientHelper {
             xSemaphoreGive(mutex);
         }
 
+    private:
         static void loopStart(HttpClientHelper* c) {
             #if defined(HTTP_CLIENT_USE_WATCHDOG)
             esp_task_wdt_add(NULL);
@@ -105,7 +106,6 @@ class HttpClientHelper {
             vTaskDelay(10);
         }
 
-    private:
         void setHeader(HTTPClient *h, String auth = "", u8_t realm = 0) {
             h->setFollowRedirects(HTTPC_STRICT_FOLLOW_REDIRECTS);
             // TODO: Ahoy-0.8.152-2ze

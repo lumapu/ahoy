@@ -8,6 +8,7 @@
 
 #if defined(PLUGIN_DISPLAY)
 
+#include <atomic>
 #include <Timezone.h>
 #include <U8g2lib.h>
 
@@ -23,17 +24,25 @@
 #include "Display_ePaper.h"
 #include "Display_data.h"
 
+// #define DISPLAY_CLIENT_USE_WATCHDOG
+
 class Display {
+    public: /*types*/
+        static constexpr uint8_t TaskPriority = 1; // 1 = low prio
+        static constexpr int TaskCoreNumber = tskNO_AFFINITY; // any core
+
     public:
         Display(IApp *app, HmSystem *sys, uint32_t* timestamp);
         virtual ~Display() = default;
 
         void setup(SettingDisplay *cfg);
-        void loop();
-        void payloadEventListener(uint8_t cmd) ;
+        void payloadEventListener(uint8_t cmd);
         void tickerSecond();
 
     private:
+        static void loopStart(Display* c);
+        void loop();
+
         void DataScreen();
         bool motionSensorActive();
 
@@ -45,6 +54,8 @@ class Display {
         HmSystem *sys;
         uint32_t *utcTs;
 
+        TaskHandle_t taskHandle;
+        std::atomic<bool> tickSec;
         DisplayData displayData;
         bool newPayload;
         uint8_t loopCnt;

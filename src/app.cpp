@@ -252,10 +252,6 @@ void app::loop(void) {
         mMqtt.loop();
     #endif
 
-    #if defined(PLUGIN_DISPLAY)
-    this->display.loop();
-    #endif
-
     // Plugin ZeroExport
     #if defined(PLUGIN_ZEROEXPORT)
     if(mConfig->nrf.enabled || mConfig->cmt.enabled) {
