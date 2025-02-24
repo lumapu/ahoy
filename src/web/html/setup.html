@@ -275,6 +275,23 @@
                 ])
             }
 
+            function move(e, id, dir, path, cb) {
+                if("up" === dir && id > 0) {
+                    e[id].id--
+                    e[id-1].id++
+                    [e[id - 1], e[id]] = [e[id], e[id - 1]]
+                } else if("down" === dir && id < (e.length - 1)) {
+                    e[id].id++
+                    e[id+1].id--
+                    [e[id + 1], e[id]] = [e[id], e[id + 1]];
+                }
+                changes.push({path: path})
+                setHide("save", (changes.length == 0))
+                setHide("warn", (changes.length == 0))
+
+                document.getElementById(path).replaceChildren(cb)
+            }
+
             function getInverters() {
                 let list = settings.dtu.iv
                 let html = []
@@ -302,8 +319,8 @@
                                     ml("div", {}),
                                     ml("div", {class: "flex"}, [
                                         mlNs("svg", {viewBox: "0 0 16 16", class: "mr-4", width: 20, height: 20, "data-id": iv.id, style: "fill: var(--fg); cursor: pointer", onclick: function() { ivModal(this.dataset.id) }}, getSvgPathes(iconGear)),
-                                        mlNs("svg", {viewBox: "0 0 16 16", class: "mr-2", width: 20, height: 20, "data-id": iv.id, style: "fill: var(--fg); cursor: pointer", onclick: function() { move(parseInt(this.dataset.id), "down") }}, getSvgPathes(iconExpand)),
-                                        mlNs("svg", {viewBox: "0 0 16 16", class: "mr-4", width: 20, height: 20, "data-id": iv.id, style: "fill: var(--fg); cursor: pointer", onclick: function() { move(parseInt(this.dataset.id), "up") }}, getSvgPathes(iconColapse)),
+                                        mlNs("svg", {viewBox: "0 0 16 16", class: "mr-2", width: 20, height: 20, "data-id": iv.id, style: "fill: var(--fg); cursor: pointer", onclick: function() { move(settings.dtu.iv, parseInt(this.dataset.id), "down", "dtu", getInverters()) }}, getSvgPathes(iconExpand)),
+                                        mlNs("svg", {viewBox: "0 0 16 16", class: "mr-4", width: 20, height: 20, "data-id": iv.id, style: "fill: var(--fg); cursor: pointer", onclick: function() { move(settings.dtu.iv, parseInt(this.dataset.id), "up", "dtu", getInverters()) }}, getSvgPathes(iconColapse)),
                                         mlNs("svg", {viewBox: "0 0 16 16", width: 20, height: 20, "data-id": iv.id, style: "fill: red; cursor: pointer", onclick: function() { ivDel(this.dataset.id) }}, getSvgPathes(iconDel)),
                                     ])
                                 ]))
@@ -317,24 +334,7 @@
                     ml("div", {}, ml("input", {type: "button", value: decode("{#BTN_INV_ADD}"), onclick: () => { ivModal() }}))
                 ]))
 
-                return ml("div", {id: "iv"}, html)
-
-                function move(id, dir) {
-                    if("up" === dir && id > 0) {
-                        settings.dtu.iv[id].id--
-                        settings.dtu.iv[id-1].id++
-                        [settings.dtu.iv[id - 1], settings.dtu.iv[id]] = [settings.dtu.iv[id], settings.dtu.iv[id - 1]]
-                    } else if("down" === dir && id < (settings.dtu.iv.length - 1)) {
-                        settings.dtu.iv[id].id++
-                        settings.dtu.iv[id+1].id--
-                        [settings.dtu.iv[id + 1], settings.dtu.iv[id]] = [settings.dtu.iv[id], settings.dtu.iv[id + 1]];
-                    }
-                    changes.push({path: "dtu"})
-                    setHide("save", (changes.length == 0))
-                    setHide("warn", (changes.length == 0))
-
-                    document.getElementById("iv").replaceChildren(getInverters())
-                }
+                return ml("div", {id: "dtu"}, html)
             }
 
             function getIvById(id) {
@@ -1237,7 +1237,6 @@
 
                 html.push(
                     ml("div", {class: "row my-3"}, [
-                        ml("div", {class: "col bold"}, "{#PM_CFG_ID}"),
                         ml("div", {class: "col bold"}, "{#PM_CFG_NAME}"),
                         ml("div", {class: "col col-sm-0 bold"}, "{#PM_CFG_ENABLED}"),
                         ml("div", {class: "col-1 col-sm-2 bold h-c"}),
@@ -1254,11 +1253,17 @@
 
                             html.push(
                                 ml("div", {class: "row my-1 py-2 line"}, [
-                                    ml("div", {class: "col"}, String(id)),
                                     ml("div", {class: "col"}, el.name),
                                     ml("div", {class: "col col-sm-0"}, badge(el.enabled, ((el.enabled) ? "{#ENABLED}" : "{#DISABLED}"))),
-                                    ml("div", {class: "col-1 col-sm-2 h-c"}, mlNs("svg", {viewBox: "0 0 16 16", width: 20, height: 20, "data-id": id, style: "fill: var(--fg); cursor: pointer", onclick: function() { pmModal(this.dataset.id) }}, getSvgPathes(iconGear))),
-                                    ml("div", {class: "col-1 col-sm-2 h-c"}, mlNs("svg", {viewBox: "0 0 16 16", width: 20, height: 20, "data-id": id, style: "fill: red; cursor: pointer", onclick: function() { pmDel(this.dataset.id) }}, getSvgPathes(iconDel)))
+                                    ml("div", {class: "col-3"}, ml("div", {class: "row", style: "justify-content: space-between"}, [
+                                        ml("div", {}),
+                                        ml("div", {class: "flex"}, [
+                                            mlNs("svg", {viewBox: "0 0 16 16", class: "mr-4", width: 20, height: 20, "data-id": iv.id, style: "fill: var(--fg); cursor: pointer", onclick: function() { pmModal(this.dataset.id) }}, getSvgPathes(iconGear)),
+                                            mlNs("svg", {viewBox: "0 0 16 16", class: "mr-2", width: 20, height: 20, "data-id": iv.id, style: "fill: var(--fg); cursor: pointer", onclick: function() { move(settings.pm.cfgs, parseInt(this.dataset.id), "down", "pm", getPowermeterCfgs()) }}, getSvgPathes(iconExpand)),
+                                            mlNs("svg", {viewBox: "0 0 16 16", class: "mr-4", width: 20, height: 20, "data-id": iv.id, style: "fill: var(--fg); cursor: pointer", onclick: function() { move(settings.pm.cfgs, parseInt(this.dataset.id), "up", "pm", getPowermeterCfgs()) }}, getSvgPathes(iconColapse)),
+                                            mlNs("svg", {viewBox: "0 0 16 16", width: 20, height: 20, "data-id": iv.id, style: "fill: red; cursor: pointer", onclick: function() { pmDel(this.dataset.id) }}, getSvgPathes(iconDel)),
+                                        ])
+                                    ]))
                                 ])
                             )
                             id++
@@ -1464,7 +1469,6 @@
 
                 html.push(
                     ml("div", {class: "row my-3"}, [
-                        ml("div", {class: "col bold"}, "{#CON_CFG_ID}"),
                         ml("div", {class: "col bold"}, "{#CON_CFG_NAME}"),
                         ml("div", {class: "col col-sm-0 bold"}, "{#CON_CFG_ENABLED}"),
                         ml("div", {class: "col-1 col-sm-2 bold h-c"})
@@ -1480,11 +1484,18 @@
 
                             html.push(
                                 ml("div", {class: "row my-1 py-2 line"}, [
-                                    ml("div", {class: "col"}, String(id)),
                                     ml("div", {class: "col"}, el.name),
                                     ml("div", {class: "col col-sm-0"}, badge(el.enabled, ((el.enabled) ? "{#ENABLED}" : "{#DISABLED}"))),
-                                    ml("div", {class: "col-1 col-sm-2 h-c"}, mlNs("svg", {viewBox: "0 0 16 16", width: 20, height: 20, "data-id": id, style: "fill: var(--fg); cursor: pointer", onclick: function() { conModal(this.dataset.id) }}, getSvgPathes(iconGear))),
-                                    ml("div", {class: "col-1 col-sm-2 h-c"}, mlNs("svg", {viewBox: "0 0 16 16", width: 20, height: 20, "data-id": id, style: "fill: red; cursor: pointer", onclick: function() { conDel(this.dataset.id) }}, getSvgPathes(iconDel)))
+
+                                    ml("div", {class: "col-3"}, ml("div", {class: "row", style: "justify-content: space-between"}, [
+                                        ml("div", {}),
+                                        ml("div", {class: "flex"}, [
+                                            mlNs("svg", {viewBox: "0 0 16 16", class: "mr-4", width: 20, height: 20, "data-id": iv.id, style: "fill: var(--fg); cursor: pointer", onclick: function() { conModal(this.dataset.id) }}, getSvgPathes(iconGear)),
+                                            mlNs("svg", {viewBox: "0 0 16 16", class: "mr-2", width: 20, height: 20, "data-id": iv.id, style: "fill: var(--fg); cursor: pointer", onclick: function() { move(settings.con.cfgs, parseInt(this.dataset.id), "down", "con", getConsumerCfgs()) }}, getSvgPathes(iconExpand)),
+                                            mlNs("svg", {viewBox: "0 0 16 16", class: "mr-4", width: 20, height: 20, "data-id": iv.id, style: "fill: var(--fg); cursor: pointer", onclick: function() { move(settings.con.cfgs, parseInt(this.dataset.id), "up", "con", getConsumerCfgs()) }}, getSvgPathes(iconColapse)),
+                                            mlNs("svg", {viewBox: "0 0 16 16", width: 20, height: 20, "data-id": iv.id, style: "fill: red; cursor: pointer", onclick: function() { conDel(this.dataset.id) }}, getSvgPathes(iconDel)),
+                                        ])
+                                    ]))
                                ])
                             )
                             id++

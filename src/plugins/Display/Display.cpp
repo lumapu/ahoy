@@ -70,7 +70,7 @@ void Display::setup(SettingDisplay *cfg) {
     xTaskCreatePinnedToCore(
         (TaskFunction_t)loopStart,
         "display",
-        2048,
+        4096,
         this,
         TaskPriority,
         &this->taskHandle,
