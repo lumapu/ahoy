@@ -158,7 +158,7 @@ void Display::DataScreen() {
 
         record_t* rec = iv->getRecordStruct(RealTimeRunData_Debug);
 
-        if (iv->isAvailable()) {  // consider only radio quality of inverters still communicating
+        if ((iv->status != InverterStatus::OFF) && (iv->status != InverterStatus::WAS_PRODUCING)) {  // consider only radio quality of inverters still communicating
             int8_t maxQInv = -6;
             for(uint8_t ch = 0; ch < RF_MAX_CHANNEL_ID; ch++) {
                 int8_t q = iv->heuristics.txRfQuality[ch];

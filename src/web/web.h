@@ -385,11 +385,11 @@ class Web {
             this->wsJson.clear();
 
             record_t *rec = iv->getRecordStruct(RealTimeRunData_Debug);
-            (this->wsJson)[F("id")]      = iv->getIndex();
+            (this->wsJson)[F("id")]               = iv->getIndex();
+            (this->wsJson)[F("status")]           = (uint8_t)iv->getStatus();
             (this->wsJson)[F("power_limit_read")] = ah::round1(iv->getChannelFieldValue(CH0, FLD_ACT_ACTIVE_PWR_LIMIT, iv->getRecordStruct(SystemConfigPara)));
             (this->wsJson)[F("power_limit_ack")]  = iv->powerLimitAck;
             (this->wsJson)[F("ts_last_success")]  = rec->ts;
-            (this->wsJson)[F("status")]           = (uint8_t)iv->getStatus();
             (this->wsJson)[F("alarm_cnt")]        = iv->alarmCnt;
             (this->wsJson)[F("rssi")]             = iv->rssi;
             (this->wsJson)[F("ts_max_ac_pwr")]    = iv->tsMaxAcPower;

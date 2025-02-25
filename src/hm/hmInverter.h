@@ -221,6 +221,8 @@ class Inverter {
                     }
                 }
 
+                isProducing();
+
                 if(actPowerLimit == 0xffff) {
                     cb(SystemConfigPara, false);         // power limit info
                 } else if(InitDataState != devControlCmd) {
