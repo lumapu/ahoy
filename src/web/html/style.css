@@ -357,10 +357,10 @@ label.checkbox span:after {
 @keyframes l3 {to{transform: rotate(1turn)}}
 
 
-.circles {
+.dots {
     width: 60px;
     aspect-ratio: 4;
-    --_g: no-repeat radial-gradient(circle closest-side,#000 90%,#0000);
+    --_g: no-repeat radial-gradient(circle closest-side,var(--fg) 90%,#0000);
     background:
     var(--_g) 0%   50%,
     var(--_g) 50%  50%,
