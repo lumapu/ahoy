@@ -62,9 +62,6 @@
 #define ACOS(x) (degrees(acos(x)))
 
 typedef PubSerial<HmSystem> PubSerialType;
-#if defined (ENABLE_SIMULATOR)
-typedef Simulator<HmSystem> SimulatorType;
-#endif /*ENABLE_SIMULATOR*/
 
 // PLUGINS
 #if defined(PLUGIN_DISPLAY)
@@ -537,7 +534,7 @@ class app : public IApp, public ah::Scheduler {
         #endif /*ENABLE_HISTORY*/
 
         #if defined(ENABLE_SIMULATOR)
-        SimulatorType mSimulator;
+        Simulator simulator;
         #endif /*ENABLE_SIMULATOR*/
 
         // Plugin ZeroExport

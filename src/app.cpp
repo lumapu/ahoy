@@ -45,6 +45,9 @@ app::app()
     , zeroExport {this, &mSys, &this->mTimestamp}
     , powerMeter {this, &this->zeroExport, &this->httpHelper}
     #endif
+    #if defined(ENABLE_SIMULATOR)
+    , simulator {&mSys, &this->mTimestamp}
+    #endif
 {
     Log.setup(this, [this](DebugPrint::Level level, uint64_t timestamp, const char* msg) {
         this->web.debugLogCallback(level, timestamp, msg);
@@ -227,8 +230,8 @@ void app::setup() {
     //mImprov.setup(this, mConfig->sys.deviceName, mVersion);
 
     #if defined(ENABLE_SIMULATOR)
-    mSimulator.setup(&mSys, &mTimestamp, 0);
-    mSimulator.addPayloadListener([this](uint8_t cmd, Inverter<> *iv) { payloadEventListener(cmd, iv); });
+    this->simulator.setup(0);
+    this->simulator.addPayloadListener([this](uint8_t cmd, Inverter *iv) { payloadEventListener(cmd, iv); });
     #endif /*ENABLE_SIMULATOR*/
 
     esp_task_wdt_reset();
@@ -343,7 +346,7 @@ void app::regularTickers(void) {
     #endif /*ENABLE_HISTORY*/
 
     #if defined(ENABLE_SIMULATOR)
-    every([this]() {mSimulator->tick(); }, 5, "sim");
+    every([this]() {this->simulator.tick(); }, 5, "sim");
     #endif /*ENABLE_SIMULATOR*/
 }
 

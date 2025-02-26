@@ -140,10 +140,7 @@ void PubMqttInverter::publishPayload() {
                         retained = true;
                 }
 
-                if (!this->sendJson) {
-                    snprintf(this->subTopic.data(), this->subTopic.size(), "%s/ch%d/%s", iv->name, rec->assign[i].ch, fields[rec->assign[i].fieldId]);
-                    snprintf(this->val.data(), this->val.size(), "%g", ah::round3(iv->getValue(i, rec)));
-                } else {
+                if (this->sendJson) {
                     if (FLD_ACT_ACTIVE_PWR_LIMIT == rec->assign[i].fieldId) {
                         uint8_t qos = (FLD_ACT_ACTIVE_PWR_LIMIT == rec->assign[i].fieldId) ? QOS_2 : QOS_0;
                         snprintf(this->subTopic.data(), this->subTopic.size(), "%s/%s", iv->name, fields[rec->assign[i].fieldId]);
@@ -171,6 +168,8 @@ void PubMqttInverter::publishPayload() {
                 }
 
                 if ((InverterDevInform_All == cmd) || (InverterDevInform_Simple == cmd) || !this->sendJson) {
+                    snprintf(this->subTopic.data(), this->subTopic.size(), "%s/ch%d/%s", iv->name, rec->assign[i].ch, fields[rec->assign[i].fieldId]);
+                    snprintf(this->val.data(), this->val.size(), "%g", ah::round3(iv->getValue(i, rec)));
                     uint8_t qos = (FLD_ACT_ACTIVE_PWR_LIMIT == rec->assign[i].fieldId) ? QOS_2 : QOS_0;
                     if((FLD_EVT != rec->assign[i].fieldId) && (FLD_LAST_ALARM_CODE != rec->assign[i].fieldId))
                         publish(this->subTopic.data(), this->val.data(), retained, qos);

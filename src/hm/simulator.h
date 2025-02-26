@@ -1,5 +1,5 @@
 //-----------------------------------------------------------------------------
-// 2024 Ahoy, https://github.com/lumpapu/ahoy
+// Ahoy, https://github.com/lumpapu/ahoy
 // Creative Commons - http://creativecommons.org/licenses/by-nc-sa/4.0/deed
 //-----------------------------------------------------------------------------
 
@@ -9,18 +9,20 @@
 #if defined(ENABLE_SIMULATOR)
 
 #include "../defines.h"
-#include "../utils/dbg.h"
+#include "../utils/DebugPrint.hpp"
 #include "../utils/helper.h"
-#include "hmSystem.h"
+#include "HmSystem.hpp"
 #include "hmInverter.h"
 #include "Communication.h"
 
-template<class HMSYSTEM>
 class Simulator {
     public:
-        void setup(HMSYSTEM *sys, uint32_t *ts, uint8_t ivId = 0) {
-            mTimestamp = ts;
-            mSys       = sys;
+        Simulator(HmSystem *sys, uint32_t *ts)
+            : mSys {sys}
+            , mTimestamp {ts}
+        {}
+
+        void setup(uint8_t ivId = 0) {
             mIvId      = ivId;
         }
 
@@ -33,19 +35,18 @@ class Simulator {
             uint8_t *payload;
             getPayload(&cmd, &payload, &len);
 
-            Inverter<> *iv = mSys->getInverterByPos(mIvId);
-            if (NULL == iv)
+            Inverter *iv = mSys->findInverterById(mIvId);
+            if (nullptr == iv)
                 return;
 
-            DPRINT(DBG_INFO, F("add payload with cmd: 0x"));
-            DBGHEXLN(cmd);
+            Log.info("add payload with cmd: 0x%02X", cmd);
 
             if(GridOnProFilePara == cmd) {
                 iv->addGridProfile(payload, len);
                 return;
             }
 
-            record_t<> *rec = iv->getRecordStruct(cmd);
+            record_t *rec = iv->getRecordStruct(cmd);
             rec->ts = *mTimestamp;
             for (uint8_t i = 0; i < rec->length; i++) {
                 iv->addValue(i, payload, rec);
@@ -118,7 +119,7 @@ class Simulator {
         }
 
     private:
-        HMSYSTEM *mSys = nullptr;
+        HmSystem *mSys = nullptr;
         uint8_t mIvId = 0;
         uint32_t *mTimestamp = nullptr;
         payloadListenerType mCbPayload = nullptr;

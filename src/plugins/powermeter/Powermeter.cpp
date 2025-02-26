@@ -56,7 +56,7 @@ void Powermeter::loop() {
     this->previousTsp = millis();
 
     if (this->cfg->debug)
-        Log.info("pm: loop");
+        Log.debug("pm: loop");
 
     loopThroughCfgs([this](PowermeterCfg* cfg) {
         if (!cfg->enabled)
