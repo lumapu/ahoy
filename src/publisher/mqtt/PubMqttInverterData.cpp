@@ -16,7 +16,6 @@ PubMqttInverter::PubMqttInverter(IApp *app, HmSystem *sys, uint32_t* utcTimestam
 
     , payloadQueue {}
     , alarmQueue {}
-    , yieldTotalStore {0}
 
     , val {}
     , subTopic {}
@@ -83,10 +82,6 @@ void PubMqttInverter::setPowerLimitAck(Inverter *iv) {
     snprintf(this->subTopic.data(), this->subTopic.size(), "%s/ack_pwr_limit", iv->name);
     snprintf(this->val.data(), this->val.size(), "%.1f", iv->powerLimit[0]/10.0);
     publish(this->subTopic.data(), this->val.data(), true, QOS_2);
-}
-
-void PubMqttInverter::resetYieldDayStore() {
-    this->yieldTotalStore = 0;
 }
 
 void PubMqttInverter::publishPayload() {

@@ -215,10 +215,6 @@ void PubMqtt::setPowerLimitAck(Inverter *iv) {
     publish(this->subTopic.data(), this->val.data(), true, true, QOS_2);
 }
 
-void PubMqtt::resetYieldDayStore() {
-    this->inverterData.resetYieldDayStore();
-}
-
 void PubMqtt::setLastWill() {
     size_t len = strlen(this->config->topic) + 6;
     if(nullptr != this->lwtTopic)

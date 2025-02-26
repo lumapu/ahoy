@@ -77,9 +77,8 @@ a {
 }
 
 #content_wrapper {
-    padding: 1.2rem 0;
+    padding: 1.2rem 1rem;
     overflow-y: auto;
-    padding: 1rem;
     flex-grow: 1;
 }
 
@@ -908,7 +907,7 @@ div.chartdivContainer span {
         margin: 0;
     }
 
-    #content {
+    #content_wrapper {
         padding: 0.5rem;
     }
 

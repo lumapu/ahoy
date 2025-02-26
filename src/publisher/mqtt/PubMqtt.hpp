@@ -68,7 +68,6 @@ class PubMqtt {
         void alarmEvent(Inverter *iv);
         void onInveterStateChange(Inverter *iv, InverterStatus oldState, InverterStatus newState);
         void setPowerLimitAck(Inverter *iv);
-        void resetYieldDayStore();
 
     private:
         void setLastWill();

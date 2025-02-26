@@ -476,11 +476,10 @@ class app : public IApp, public ah::Scheduler {
         void tickSunrise(void);
         void tickComm(void);
         void tickSend(void);
-        bool sendIv(Inverter *iv);
+        void sendIv(Inverter *iv);
         void tickMinute(void);
         void tickZeroValues(void);
         void tickMidnight(void);
-        void notAvailChanged(void);
 
         HmSystem mSys;
         Communication mCommunication;
@@ -507,7 +506,6 @@ class app : public IApp, public ah::Scheduler {
         bool mSaveReboot = false;
 
         uint8_t mSendLastIvId = 0;
-        bool mAllIvNotAvail = false;
         SemaphoreHandle_t mutexSendIv;
         StaticSemaphore_t mutexSendIvBuffer;
 

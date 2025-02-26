@@ -449,14 +449,6 @@ void app::tickSunrise(void) {
 }
 
 //-----------------------------------------------------------------------------
-void app::notAvailChanged(void) {
-    #if defined(ENABLE_MQTT)
-    if (mMqttEnabled)
-        mMqtt.resetYieldDayStore();
-    #endif
-}
-
-//-----------------------------------------------------------------------------
 void app::tickZeroValues(void) {
     zeroIvValues(!CHECK_AVAIL, SKIP_YIELD_DAY);
 }
@@ -497,37 +489,26 @@ void app::tickMidnight(void) {
 
 //-----------------------------------------------------------------------------
 void app::tickSend(void) {
-    bool notAvail = true;
     uint8_t fill = mCommunication.getFillState();
     uint8_t max = mCommunication.getMaxFill();
     if((max-mSys.getNumInverters()) <= fill) {
         Log.warn("send queue almost full, consider to increase interval, %d of %d entries used", fill, max);
     }
 
-    mSys.loopThroughInverters([this, &notAvail](Inverter* iv) {
-        if(!sendIv(iv))
-            notAvail = false;
-    });
-
-    if(mAllIvNotAvail != notAvail)
-        once([this]() { notAvailChanged(); }, 1, "avail");
-    mAllIvNotAvail = notAvail;
-
+    mSys.loopThroughInverters([this](Inverter* iv) { sendIv(iv); });
     updateLed();
 }
 
 //-----------------------------------------------------------------------------
-bool app::sendIv(Inverter *iv) {
+void app::sendIv(Inverter *iv) {
     xSemaphoreTake(mutexSendIv, portMAX_DELAY);
-    bool notAvail = true;
+
     if(iv->enableCommunication) {
         if(!iv->commEnabled) {
             Log.info("(#%d) no communication to the inverter (night time)", iv->getIndex());
-        } else {
-
             if(InverterStatus::OFF != iv->status)
-                notAvail = false;
-
+                iv->isProducing(); // update status
+        } else {
             iv->tickSend([this, iv](uint8_t cmd, bool isDevControl) {
                 if(isDevControl)
                     mCommunication.addImportant(iv, cmd);
@@ -538,7 +519,6 @@ bool app::sendIv(Inverter *iv) {
     }
 
     xSemaphoreGive(mutexSendIv);
-    return notAvail;
 }
 
 //-----------------------------------------------------------------------------
@@ -630,9 +610,6 @@ void app::resetSystem(void) {
 #ifdef AP_ONLY
     mTimestamp = 1;
 #endif
-
-    mAllIvNotAvail = true;
-
     mMqttEnabled = false;
 
     mSendLastIvId = 0;

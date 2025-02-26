@@ -34,7 +34,6 @@ class PubMqttInverter {
         void alarmEvent(Inverter *iv);
         void onInveterStateChange(Inverter *iv, InverterStatus oldState, InverterStatus newState);
         void setPowerLimitAck(Inverter *iv);
-        void resetYieldDayStore();
 
     private:
         void publishPayload();
@@ -52,7 +51,6 @@ class PubMqttInverter {
 
         std::queue<std::pair<uint8_t, Inverter*>> payloadQueue;
         std::queue<Inverter*> alarmQueue;
-        float yieldTotalStore;
 
         std::array<char, 200> val;
         std::array<char, (32 + MAX_NAME_LENGTH + 1)> subTopic;
