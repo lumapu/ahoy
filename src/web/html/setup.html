@@ -550,7 +550,7 @@
                     else
                         settings.dtu.iv.push(iv)
 
-                    document.getElementById("iv").replaceChildren(getInverters())
+                    document.getElementById("dtu").replaceChildren(getInverters())
                     changes.push({path: "dtu"})
                     setHide("save", (changes.length == 0))
                     setHide("warn", (changes.length == 0))
