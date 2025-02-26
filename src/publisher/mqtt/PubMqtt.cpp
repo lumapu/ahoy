@@ -191,7 +191,8 @@ void PubMqtt::unsubscribeExtern(const char *subTopic) {
 }
 
 void PubMqtt::sendDiscoveryConfig() {
-    this->discovery.sendConfig(this->deviceName, this->config->topic, this->config->json);
+    if(this->config->broker[0] != '\0') // broker configured
+        this->discovery.sendConfig(this->deviceName, this->config->topic, this->config->json);
 }
 
 void PubMqtt::payloadEventListener(uint8_t cmd, Inverter *iv) {
