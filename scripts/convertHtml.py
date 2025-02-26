@@ -273,8 +273,8 @@ def main():
                 for f in os.listdir(wd):
                     os.remove(os.path.join(wd, f))
 
-    with open(envStoreFileName, 'w') as file:
-        file.write(env['PIOENV'])
+        with open(envStoreFileName, 'w') as file:
+            file.write(env['PIOENV'])
 
     wd = "web/html/h/tmp"
     if os.path.exists(wd):
