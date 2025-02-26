@@ -177,16 +177,18 @@ class Inverter {
         void toRadioId(void);
 
     public:
-        AhoyInverterInfo info;
-        HmSerial radioId;
-        char name[MaxNameLength];
+        /*stored JSON settings*/
         bool enableCommunication;
+        char name[MaxNameLength];
+        AhoyInverterInfo info;
         bool disableNightCommunication;
         std::array<double, 6> yieldCorrection;
         std::array<uint16_t, 6> channelMaxPower;
         char **channelName;
+
         uint8_t curCmtFreq;
         bool commEnabled;
+        HmSerial radioId;
 
         uint16_t      alarmMesIndex = 0;                    // Last recorded Alarm Message Index
         uint16_t      powerLimit[2] = {0xffff, AbsolutNonPersistent}; // limit power output (multiplied by 10)
@@ -229,11 +231,13 @@ class Inverter {
         uint16_t mAckCount = 0;
 
     private:
-        OnStateChange onStateChange;
-        Radio* radio;
+        /*stored JSON settings*/
         uint8_t index;
         uint8_t frequency;
         uint8_t powerLevel;
+
+        OnStateChange onStateChange;
+        Radio* radio;
 
         float *mOffYD;
         float *mLastYD;

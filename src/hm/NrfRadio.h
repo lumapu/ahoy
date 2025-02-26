@@ -227,7 +227,9 @@ class NrfRadio : public Radio {
                     mTxBuf[cnt++] = (data[1] >> 8) & 0xff; // setting for persistens handlings
                     mTxBuf[cnt++] = (data[1]     ) & 0xff; // setting for persistens handling
                 }
-            } else { //MI 2nd gen. specific
+            }
+            #if defined(GENERATION_MI_SUPPORT)
+            else { //MI 2nd gen. specific
                 uint16_t powerMax = ((iv->powerLimit[1] == RelativNonPersistent) ? 0 : iv->getMaxPower());
                 switch (cmd) {
                     case Restart:
@@ -294,6 +296,7 @@ class NrfRadio : public Radio {
                 }
                 cnt++;
             }
+            #endif
 
             sendPacket(iv, cnt, isRetransmit, (AhoyLib::Generation::MI != iv->info.generation));
         }
@@ -344,12 +347,14 @@ class NrfRadio : public Radio {
                                     setExpectedFrames(p.packet[9] - ALL_FRAMES);
                             }
 
+                            #if defined(GENERATION_MI_SUPPORT)
                             if(AhoyLib::Generation::MI == mLastIv->info.generation) {
                                 if (p.packet[0] == (0x0f + ALL_FRAMES))                  // response from MI get information command
                                     isLastPackage = (p.packet[9] > 0x10);                // > 0x10 indicates last packet received
                                 else if ((p.packet[0] != 0x88) && (p.packet[0] != 0x92)) // ignore MI status messages //#0 was p.packet[0] != 0x00 &&
                                     isLastPackage = true;                                // response from dev control command
                             }
+                            #endif
                             rx_ready = true; //reset in case we first read messages from other inverter or ACK zero payloads
                         }
                     }

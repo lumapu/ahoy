@@ -212,10 +212,13 @@ class Communication : public CommQueue<> {
                                 else
                                     closeRequest(q, false);
                                 return; // don't wait for empty buffer
-                            } else if(AhoyLib::Generation::MI == q->iv->info.generation) {
+                            }
+                            #if defined(GENERATION_MI_SUPPORT)
+                            else if(AhoyLib::Generation::MI == q->iv->info.generation) {
                                 parseMiFrame(p, q);
                                 q->iv->curFrmCnt++;
                             }
+                            #endif
                         } //else -> serial does not match
 
                         q->iv->getRadio()->mBufCtrl.pop();
@@ -224,7 +227,9 @@ class Communication : public CommQueue<> {
 
                     if(AhoyLib::Generation::MI != q->iv->info.generation) {
                         mState = States::CHECK_PACKAGE;
-                    } else {
+                    }
+                    #if defined(GENERATION_MI_SUPPORT)
+                    else {
                         if(q->iv->miMultiParts < 6) {
                             mState = States::WAIT;
                             if(q->iv->getRadio()->mRadioWaitTime.isTimeout() && q->attempts) {
@@ -244,6 +249,7 @@ class Communication : public CommQueue<> {
                             closeRequest(q, true);
                         }
                     }
+                    #endif
 
                     }
                     break;
@@ -435,6 +441,7 @@ class Communication : public CommQueue<> {
             return true;
         }
 
+        #if defined(GENERATION_MI_SUPPORT)
         inline void parseMiFrame(packet_t *p, QueueElement *q) {
             if((!mIsRetransmit && p->packet[9] == 0x00) && (p->millis < LIMIT_FAST_IV_MI)) //first frame is fast?
                 mHeu.setIvRetriesGood(q->iv,p->millis < LIMIT_VERYFAST_IV_MI);
@@ -458,6 +465,7 @@ class Communication : public CommQueue<> {
                 miStsConsolidate(q, ((p->packet[0] == 0x88) ? 1 : 2), rec, p->packet[10], p->packet[12], p->packet[9], p->packet[11]);
             }
         }
+        #endif
 
         inline bool parseDevCtrl(const packet_t *p, QueueElement *q) {
             switch(p->packet[12]) {
@@ -626,6 +634,7 @@ class Communication : public CommQueue<> {
             Log.info("-----");
         }
 
+        #if defined(GENERATION_MI_SUPPORT)
         inline void miHwDecode(packet_t *p, QueueElement *q) {
             record_t *rec = q->iv->getRecordStruct(InverterDevInform_All);  // choose the record structure
             rec->ts = q->ts;
@@ -924,7 +933,6 @@ class Communication : public CommQueue<> {
                 q->iv->miMultiParts = 1; // indicate we got status info (1+2 ch types)
         }
 
-
         void miComplete(Inverter *iv) {
             if (iv->mGetLossInterval >= AHOY_GET_LOSS_INTERVAL) { // initially mIvRxCnt = mIvTxCnt = 0
                 iv->mGetLossInterval = 1;
@@ -970,6 +978,7 @@ class Communication : public CommQueue<> {
             if(NULL != mCbPayload)
                 (mCbPayload)(RealTimeRunData_Debug, iv);
         }
+        #endif /* defined(GENERATION_MI_SUPPORT)*/
 
     private:
         enum class States : uint8_t {
