@@ -12,7 +12,7 @@
 #include <array>
 #include <map>
 
-#include "../../hm/hmInverter.h"
+#include "../../hm/HmInverter.hpp"
 #include "../../hm/HmSystem.hpp"
 
 class PubMqttInverter {

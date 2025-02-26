@@ -14,7 +14,7 @@
 #include "AhoyInverterInfo.hpp"
 
 #include "Radio.h"
-#include "hmInverter.h"
+#include "HmInverter.hpp"
 
 
 class HmSystem

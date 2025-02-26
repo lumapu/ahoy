@@ -8,7 +8,7 @@
 
 #include <array>
 #include <functional>
-#include "hmInverter.h"
+#include "HmInverter.hpp"
 #include "../utils/DebugPrint.hpp"
 
 #if !defined(ESP32)

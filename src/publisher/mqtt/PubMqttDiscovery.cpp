@@ -4,7 +4,7 @@
 //-----------------------------------------------------------------------------
 
 #include "PubMqttDiscovery.hpp"
-#include "../../hm/hmInverter.h"
+#include "../../hm/HmInverter.hpp"
 
 PubMqttDiscovery::PubMqttDiscovery(IApp* app, HmSystem* sys, PublishFunc publish)
     : app {app}

@@ -4,7 +4,7 @@
 //-----------------------------------------------------------------------------
 
 #include "SettingDtu.h"
-#include "../hm/hmInverter.h"
+#include "../hm/HmInverter.hpp"
 
 SettingDtu::SettingDtu()
     : sendInterval {5}

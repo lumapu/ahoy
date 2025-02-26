@@ -8,7 +8,7 @@
 
 #include "../utils/DebugPrint.hpp"
 #include "common/AhoyTypes.hpp" // e.g. AhoyLib::Serial
-#include "hmInverter.h"
+#include "HmInverter.hpp"
 #include "HeuristicInv.h"
 
 #define RF_TEST_PERIOD_MAX_SEND_CNT     50

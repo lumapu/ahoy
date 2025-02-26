@@ -474,7 +474,6 @@ class app : public IApp, public ah::Scheduler {
         void tickIVCommunication(void);
         void tickSun(void);
         void tickSunrise(void);
-        void tickComm(void);
         void tickSend(void);
         void sendIv(Inverter *iv);
         void tickMinute(void);
