@@ -75,7 +75,7 @@ void PubMqttInverter::onInveterStateChange(Inverter *iv, InverterStatus oldState
     snprintf(this->val.data(), this->val.size(), "%d", ((allAvail && anyAvail) ? MQTT_STATUS_ONLINE : ((anyAvail) ? MQTT_STATUS_PARTIAL : MQTT_STATUS_OFFLINE)));
     publish(this->subTopic.data(), this->val.data(), true, QOS_0);
 
-    payloadEventListener(RealTimeRunData_Debug, iv);
+    //payloadEventListener(RealTimeRunData_Debug, iv);
 }
 
 void PubMqttInverter::setPowerLimitAck(Inverter *iv) {
