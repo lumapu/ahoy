@@ -412,6 +412,8 @@ class app : public IApp, public ah::Scheduler {
                 if(mMqttEnabled)
                     mMqtt.onInveterStateChange(iv, oldState, newState);
                 #endif
+                if(InverterStatus::OFF == newState)
+                    payloadEventListener(RealTimeRunData_Debug, iv);
             });
         }
 
