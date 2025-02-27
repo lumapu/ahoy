@@ -503,7 +503,7 @@ void app::tickSend(void) {
 void app::sendIv(Inverter *iv) {
     xSemaphoreTake(mutexSendIv, portMAX_DELAY);
 
-    if(iv->enableCommunication) {
+    if(iv->enable) {
         if(!iv->commEnabled) {
             Log.info("(#%d) no communication to the inverter (night time)", iv->getIndex());
             if(InverterStatus::OFF != iv->status)
@@ -527,7 +527,7 @@ void app:: zeroIvValues(bool checkAvail, bool skipYieldDay) {
 
     // set values to zero, except yields
     mSys.loopThroughInverters([this, checkAvail, skipYieldDay](Inverter* iv) {
-        if (!iv->enableCommunication)
+        if (!iv->enable)
             return;  // skip to next inverter
 
         if (checkAvail) {
@@ -819,7 +819,7 @@ void app::updateLed(void) {
                 // turn on when at least one inverter is producing
                 analogWrite(mConfig->led.led[0], led_on);
                 found = true;
-            } else if(iv->enableCommunication)
+            } else if(iv->enable)
                 analogWrite(mConfig->led.led[0], led_off);
         });
     }

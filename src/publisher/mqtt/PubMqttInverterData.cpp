@@ -63,7 +63,7 @@ void PubMqttInverter::onInveterStateChange(Inverter *iv, InverterStatus oldState
     bool anyAvail = false;
     bool allAvail = true;
     this->sys->loopThroughInverters([this, &anyAvail, &allAvail](Inverter* iv) {
-        if(iv->enableCommunication) {
+        if(iv->enable) {
             if((InverterStatus::OFF != iv->status) && (InverterStatus::WAS_ON != iv->status))
                 anyAvail = true;
             else
@@ -74,8 +74,6 @@ void PubMqttInverter::onInveterStateChange(Inverter *iv, InverterStatus oldState
     snprintf(this->subTopic.data(), this->subTopic.size(), "status");
     snprintf(this->val.data(), this->val.size(), "%d", ((allAvail && anyAvail) ? MQTT_STATUS_ONLINE : ((anyAvail) ? MQTT_STATUS_PARTIAL : MQTT_STATUS_OFFLINE)));
     publish(this->subTopic.data(), this->val.data(), true, QOS_0);
-
-    //payloadEventListener(RealTimeRunData_Debug, iv);
 }
 
 void PubMqttInverter::setPowerLimitAck(Inverter *iv) {
@@ -185,7 +183,7 @@ void PubMqttInverter::publishTotal() {
     uint8_t num = 0;
     this->sys->loopThroughInverters([&num](Inverter* iv) {
         if(iv->status == InverterStatus::PRODUCING) {
-            if(iv->enableCommunication)
+            if(iv->enable)
                 num++;
         }
     });

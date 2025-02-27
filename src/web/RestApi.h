@@ -438,7 +438,7 @@ class RestApi {
             mSys->loopThroughInverters([this, invArr](Inverter* iv) {
                 JsonObject obj2 = invArr.createNestedObject();
                 obj2[F("id")]       = iv->getIndex();
-                obj2[F("enabled")]  = (bool)iv->enableCommunication;
+                obj2[F("enabled")]  = (bool)iv->enable;
                 obj2[F("name")]     = String(iv->name);
                 obj2[F("serial")]   = String(iv->info.serial.u64, HEX);
                 obj2[F("version")]  = String(iv->getFwVersion());
@@ -820,7 +820,7 @@ class RestApi {
             mSys->loopThroughInverters([this, ivArr, note](Inverter* iv) {
                 JsonObject ivObj = ivArr.createNestedObject();
                 ivObj[F("id")] = iv->getIndex();
-                ivObj[F("enabled")] = (bool)iv->enableCommunication;
+                ivObj[F("enabled")] = (bool)iv->enable;
                 ivObj[F("name")] = String(iv->name);
                 ivObj[F("serial")] = String(iv->info.serial.u64, HEX);
                 ivObj[F("disnightcom")] = (bool)iv->disableNightCommunication;

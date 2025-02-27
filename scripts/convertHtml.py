@@ -12,7 +12,7 @@ import sys
 import hashlib
 Import("env")
 build_flags = []
-#total_bytes = 0
+versionStr = "0.0.0.0"
 
 import htmlPreprocessorDefines as prepro
 
@@ -103,6 +103,8 @@ def readVersionFull(path):
     return version
 
 def htmlParts(file, header, nav, footer, versionPath, lang):
+    global versionStr
+
     f = open(file, "r")
     lines = f.readlines()
     f.close();
@@ -133,13 +135,12 @@ def htmlParts(file, header, nav, footer, versionPath, lang):
     linesMod = prepro.conv(linesExt, build_flags)
 
     #placeholders
-    version = readVersion(versionPath);
-    link = '<a target="_blank" href="https://github.com/lumapu/ahoy/commits/' + get_git_sha() + '">' + get_git_sha() + ' :: ' + version + '</a>'
+    link = '<a target="_blank" href="https://github.com/lumapu/ahoy/commits/' + get_git_sha() + '">' + get_git_sha() + ' :: ' + versionStr + '</a>'
     p = ""
     for line in linesMod:
         p += line
 
-    p = p.replace("{#VERSION}", version)
+    p = p.replace("{#VERSION}", versionStr)
     p = p.replace("{#VERSION_FULL}", readVersionFull(versionPath))
     p = p.replace("{#VERSION_GIT}", link)
 
@@ -169,14 +170,11 @@ def translate(file, data, lang="de"):
         for x in matches:
             for e in json["list"]:
                 if x == e["token"]:
-                    #print("replace " + "{#" + x + "}" + " with " + e[lang])
                     data = data.replace("{#" + x + "}", e[lang])
     return data
 
 
 def convert2Header(inFile, versionPath, lang):
-    #global total_bytes
-
     fileType      = inFile.split(".")[1]
     define        = inFile.split(".")[0].upper()
     define2       = inFile.split(".")[1].upper()
@@ -258,7 +256,7 @@ def convert2Header(inFile, versionPath, lang):
 
 
 def main():
-    #global total_bytes
+    global versionStr
 
     get_build_flags()
 
@@ -272,9 +270,6 @@ def main():
             if os.path.exists(wd):
                 for f in os.listdir(wd):
                     os.remove(os.path.join(wd, f))
-
-        with open(envStoreFileName, 'w') as file:
-            file.write(env['PIOENV'])
 
     wd = "web/html/h/tmp"
     if os.path.exists(wd):
@@ -292,6 +287,20 @@ def main():
     Path("tmp").mkdir(exist_ok=True) # created to check if webpages are valid with all replacements
     shutil.copyfile("style.css", "tmp/style.css")
 
+    versionStr = readVersion("../../defines.h")
+    if os.path.exists("h/version.txt"):
+        with open("h/version.txt", "r") as file:
+            if content != versionStr:
+                for f in os.listdir("h"):
+                    os.remove(os.path.join("h", f))
+
+
+
+    with open("h/version.txt", 'w') as file:
+        file.write(versionStr)
+    with open("h/env.txt", 'w') as file:
+        file.write(env['PIOENV'])
+
     # get language from environment
     lang = "en"
     if env['PIOENV'][-3:] == "-de":
@@ -301,7 +310,5 @@ def main():
     # go throw the array
     for val in files_grabbed:
         convert2Header(val, "../../defines.h", lang)
-
-    #print("Web total bytes: " + str(total_bytes))
 
 main()

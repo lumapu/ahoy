@@ -40,7 +40,7 @@ void SettingDtu::toJson(JsonObject obj, bool includePassword) {
         this->sys->loopThroughInverters([ivArr, includePassword](Inverter* iv) {
             if(iv->info.serial.u64 != 0ULL) {
                 JsonObject o = ivArr.createNestedObject();
-                o[F("en")] = iv->enableCommunication;
+                o[F("en")] = iv->enable;
                 o[F("name")] = iv->name;
                 o[F("sn")]   = iv->info.serial.u64;
                 o[F("freq")] = iv->getFrequency();
@@ -86,7 +86,7 @@ void SettingDtu::fromJson(JsonObject obj) {
             this->sys->removeInverter(iv);
         else {
             iv->setIndex(i); // need to be updated because the inverters can be sorted from web frontend
-            getVal<bool>(ivObj, F("en"), &iv->enableCommunication);
+            getVal<bool>(ivObj, F("en"), &iv->enable);
             getChar(ivObj, F("name"), iv->name, Inverter::MaxNameLength);
             getVal<uint8_t>(ivObj, F("freq"), [&iv](uint8_t val) { iv->setFrequency(val); });
             getVal<uint8_t>(ivObj, F("pa"), [&iv](uint8_t val) { iv->setPowerLevel(val); });

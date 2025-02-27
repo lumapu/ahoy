@@ -9,7 +9,7 @@
 Inverter::Inverter(const HmSerial &serial)
     : info {serial}
     , radioId { .b = {0x01, this->info.serial.b[3], this->info.serial.b[2], this->info.serial.b[1], this->info.serial.b[0]}}
-    , enableCommunication {false}
+    , enable {false}
     , disableNightCommunication {false}
     , curCmtFreq {0}
     , commEnabled {true}
@@ -380,10 +380,12 @@ bool Inverter::isAvailable() {
 }
 
 bool Inverter::isProducing() {
-    InverterStatus newState = this->status;
-    bool producing = false;
     Log.verbose("hmInverter.h:isProducing");
-    if(isAvailable()) {
+    bool producing = false;
+    bool avail = isAvailable();
+    InverterStatus newState = this->status; // needs to be behind "isAvailable()"
+
+    if(avail) {
         producing = (getChannelFieldValue(CH0, FLD_PAC, &recordMeas) > INACT_PWR_THRESH);
 
         if(producing)

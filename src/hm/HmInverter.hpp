@@ -178,7 +178,7 @@ class Inverter {
 
     public:
         /*stored JSON settings*/
-        bool enableCommunication;
+        bool enable;
         char name[MaxNameLength];
         AhoyInverterInfo info;
         bool disableNightCommunication;
