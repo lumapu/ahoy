@@ -27,14 +27,7 @@ Inverter::Inverter(const HmSerial &serial)
     for(uint8_t i = 0; i < this->info.numCh; i++) {
         this->channelName[i] = new char[MaxNameLength];
         memset(this->channelName[i], 0, MaxNameLength);
-
-        mOffYD[i] = 0;
-        mLastYD[i] = 0;
     }
-    memset(&radioStatistics, 0, sizeof(statistics_t));
-
-    mGridProfile.fill(0);
-
 
     initAssignment(&recordMeas, RealTimeRunData_Debug);
     initAssignment(&recordInfo, InverterDevInform_All);
@@ -42,7 +35,47 @@ Inverter::Inverter(const HmSerial &serial)
     initAssignment(&recordConfig, SystemConfigPara);
     initAssignment(&recordAlarm, AlarmData);
     toRadioId();
-    resetAlarms(true);
+    reset(true);
+}
+
+Inverter::~Inverter() {
+    delete[] this->mOffYD;
+    delete[] this->mLastYD;
+    for(uint8_t i = 0; i < this->info.numCh; i++) {
+        delete[] this->channelName[i];
+    }
+    delete[] this->channelName;
+}
+
+void Inverter::reset(bool clearTs) {
+    memset(&radioStatistics, 0, sizeof(statistics_t));
+
+    lastAlarm.fill({0, 0, 0});
+    mAlarmNxtWrPos = 0;
+    alarmCnt = 0;
+    alarmLastId = 0;
+
+    for(uint8_t i = 0; i < this->info.numCh; i++) {
+        mOffYD[i] = 0;
+        mLastYD[i] = 0;
+    }
+    record_t *rec = getRecordStruct(RealTimeRunData_Debug);
+    setValue(getPosByChFld(CH0, FLD_MT, rec), rec, -50.0);
+    setValue(getPosByChFld(CH0, FLD_T, rec), rec, -50.0);
+
+    powerLimit[0] = 0xffff;
+    powerLimit[1] = AbsolutNonPersistent;
+    actPowerLimit = 0xffff;
+    powerLimitAck = false;
+
+    if((nullptr != Timestamp) && clearTs) {
+        tsMaxAcPower = *Timestamp;
+        tsMaxTemperature = *Timestamp;
+    }
+
+    mGridProfile.fill(0);
+
+    this->status = InverterStatus::OFF;
 }
 
 void Inverter::tickSend(std::function<void(uint8_t cmd, bool isDevControl)> cb) {
@@ -51,9 +84,12 @@ void Inverter::tickSend(std::function<void(uint8_t cmd, bool isDevControl)> cb) 
         if(InverterStatus::OFF != status) {
             cb(devControlCmd, true);
             devControlCmd = InitDataState;
-        } else
+        } else if(InverterStatus::STANDBY != status)
             Log.warn("Inverter is not avail");
     } else if (AhoyLib::Generation::MI != info.generation) { // HM / HMS / HMT
+        if(InverterStatus::STANDBY == status)
+            return;
+
         mGetLossInterval++;
         if(this->radio->isSupported(this->info.generation)) {
             // get live data until quality reaches maximum
@@ -86,7 +122,9 @@ void Inverter::tickSend(std::function<void(uint8_t cmd, bool isDevControl)> cb) 
         }
 
         cb(RealTimeRunData_Debug, false); // get live data
-    } else { // MI
+    }
+    #if defined(GENERATION_MI_SUPPORT)
+    else { // MI
         cb(((info.getType() == AhoyInverterInfo::Type::INV_TYPE_4CH) ? MI_REQ_4CH : MI_REQ_CH1), false);
         mGetLossInterval++;
         if (info.getType() != AhoyInverterInfo::Type::INV_TYPE_4CH)
@@ -105,6 +143,7 @@ void Inverter::tickSend(std::function<void(uint8_t cmd, bool isDevControl)> cb) 
             }
         }
     }
+    #endif
 }
 
 void Inverter::setOnStateChangeListener(OnStateChange onStateChange) {
@@ -213,6 +252,17 @@ bool Inverter::setDevControlRequest(uint8_t cmd) {
         devControlCmd = cmd;
         assert(App);
         App->triggerTickSend(this->index);
+        if(Restart == cmd)
+            reset(true);
+        else if(TurnOff == cmd) {
+            InverterStatus last = this->status;
+            this->status = InverterStatus::STANDBY;
+            onStateChange(this, last, this->status);
+        } else if((TurnOn == cmd) && (InverterStatus::STANDBY == this->status)) {
+            this->status = InverterStatus::OFF;
+            onStateChange(this, InverterStatus::STANDBY, this->status);
+        }
+
         return true;
     }
     return false;
@@ -346,10 +396,14 @@ void Inverter::doCalculations() {
 
 bool Inverter::isAvailable() {
     bool avail = false;
+
+    if(InverterStatus::STANDBY == this->status)
+        return avail;
+
     InverterStatus newState = this->status;
 
     if(recordMeas.ts == 0)
-        return false;
+        return avail;
 
     if(((*Timestamp) - recordMeas.ts) < INVERTER_INACT_THRES_SEC)
         avail = true;
@@ -382,6 +436,10 @@ bool Inverter::isAvailable() {
 bool Inverter::isProducing() {
     Log.verbose("hmInverter.h:isProducing");
     bool producing = false;
+
+    if(InverterStatus::STANDBY == this->status)
+        return producing;
+
     bool avail = isAvailable();
     InverterStatus newState = this->status; // needs to be behind "isAvailable()"
 
@@ -530,25 +588,6 @@ void Inverter::initAssignment(record_t *rec, uint8_t cmd) {
     if(0 != rec->length) {
         rec->record = new float[rec->length];
         memset(rec->record, 0, sizeof(float) * rec->length);
-    }
-}
-
-void Inverter::resetAlarms(bool clearTs) {
-    lastAlarm.fill({0, 0, 0});
-    mAlarmNxtWrPos = 0;
-    alarmCnt = 0;
-    alarmLastId = 0;
-
-    for(uint8_t i = 0; i < this->info.numCh; i++) {
-        mOffYD[i] = 0;
-        mLastYD[i] = 0;
-    }
-    record_t *rec = getRecordStruct(RealTimeRunData_Debug);
-    setValue(getPosByChFld(CH0, FLD_MT, rec), rec, -255.0);
-
-    if((nullptr != Timestamp) && clearTs) {
-        tsMaxAcPower = *Timestamp;
-        tsMaxTemperature = *Timestamp;
     }
 }
 

@@ -38,6 +38,9 @@
                     up = o.generic.ts_uptime
                     dtu_ts = o.generic.ts_now
 
+                    if(dtu_ts == 0)
+                        window.setTimeout(getAjax("/api/info", (o) => { dtu_ts = o.generic.ts_now }, "POST", JSON.stringify({cmd: "get_dashboard", token: "*"})), 1000)
+
                     let lines = []
                     let disnightcomTotal = false
                     lines.push(ml("div", {id: "total", class: "mb-4"}))

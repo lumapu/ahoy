@@ -112,7 +112,9 @@ class Inverter {
 
     public:
         Inverter(const HmSerial &serial);
-        virtual ~Inverter() = default;
+        ~Inverter();
+
+        void reset(bool clearTs = false);
 
         void tickSend(std::function<void(uint8_t cmd, bool isDevControl)> cb);
 
@@ -163,7 +165,6 @@ class Inverter {
 
         record_t *getRecordStruct(uint8_t cmd);
         void initAssignment(record_t *rec, uint8_t cmd);
-        void resetAlarms(bool clearTs = false);
 
         bool parseGetLossRate(const uint8_t pyld[], uint8_t len);
         uint16_t parseAlarmLog(uint8_t id, uint8_t pyld[], uint8_t len);

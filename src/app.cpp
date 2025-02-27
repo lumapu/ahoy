@@ -470,7 +470,7 @@ void app::tickMidnight(void) {
     mSys.loopThroughInverters([this](Inverter* iv) {
         // reset alarms
         if(InverterStatus::OFF == iv->getStatus())
-            iv->resetAlarms();
+            iv->reset();
     });
 
     if (mConfig->dtu.rstValsAtMidNight) {
@@ -557,9 +557,9 @@ void app:: zeroIvValues(bool checkAvail, bool skipYieldDay) {
                 iv->setValue(pos, rec, 0.0f);
                 pos = iv->getPosByChFld(ch, FLD_MT, rec);
                 iv->setValue(pos, rec, 0.0f);
-                iv->resetAlarms(true);
+                iv->reset(true);
             } else
-                iv->resetAlarms();
+                iv->reset();
             iv->doCalculations();
         }
 
