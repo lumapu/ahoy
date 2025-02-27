@@ -214,7 +214,7 @@
 #define INVERTER_INACT_THRES_SEC    5*60
 
 // number of seconds since last successful response, before inverter is marked offline
-#define INVERTER_OFF_THRES_SEC      15*60
+#define INVERTER_OFF_THRES_SEC      10*60
 
 // threshold of minimum power on which the inverter is marked as inactive
 #define INACT_PWR_THRESH        0
