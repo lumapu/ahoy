@@ -36,31 +36,31 @@ void PubMqttDiscovery::sendConfig(String devName, String mqttTopic, bool sendJso
         JsonObject deviceObj = doc.as<JsonObject>();
         const char *devCls, *stateCls;
 
-        for(uint8_t ch = 0; ch < iv->info.numCh; ch++) {
-            if (rec->assign[ch].ch == CH0)
-                snprintf(name.data(), name.size(), "%s", iv->getFieldName(ch, rec));
+        for(uint8_t i = 0; i < rec->length; i++) {
+            if (rec->assign[i].ch == CH0)
+                snprintf(name.data(), name.size(), "%s", iv->getFieldName(i, rec));
             else
-                snprintf(name.data(), name.size(), "CH%d_%s", rec->assign[ch].ch, iv->getFieldName(ch, rec));
+                snprintf(name.data(), name.size(), "CH%d_%s", rec->assign[i].ch, iv->getFieldName(i, rec));
 
             if (sendJson)
-                snprintf(topic.data(), name.size(), "/ch%d", rec->assign[ch].ch);
+                snprintf(topic.data(), name.size(), "/ch%d", rec->assign[i].ch);
             else
-                snprintf(topic.data(), name.size(), "/ch%d/%s", rec->assign[ch].ch, iv->getFieldName(ch, rec));
-            snprintf(uniq_id.data(), uniq_id.size(), "ch%d_%s", rec->assign[ch].ch, iv->getFieldName(ch, rec));
+                snprintf(topic.data(), name.size(), "/ch%d/%s", rec->assign[i].ch, iv->getFieldName(i, rec));
+            snprintf(uniq_id.data(), uniq_id.size(), "ch%d_%s", rec->assign[i].ch, iv->getFieldName(i, rec));
 
-            devCls = getFieldDeviceClass(rec->assign[ch].fieldId);
-            stateCls = getFieldStateClass(rec->assign[ch].fieldId);
+            devCls = getFieldDeviceClass(rec->assign[i].fieldId);
+            stateCls = getFieldStateClass(rec->assign[i].fieldId);
 
             DynamicJsonDocument doc2(512);
             doc2[F("name")] = String(name.data());
 
             if (sendJson) {
-                doc2[F("val_tpl")] = String("{{ value_json.") + iv->getFieldName(ch, rec) + String(" }}");
+                doc2[F("val_tpl")] = String("{{ value_json.") + iv->getFieldName(i, rec) + String(" }}");
                 doc2[F("stat_t")] = mqttTopic + "/" + String(iv->name) + String(topic.data());
             } else
                 doc2[F("stat_t")] = mqttTopic + "/" + String(iv->name) + String(topic.data());
 
-            doc2[F("unit_of_meas")] = iv->getUnit(ch, rec);
+            doc2[F("unit_of_meas")] = iv->getUnit(i, rec);
             doc2[F("uniq_id")] = String(iv->info.serial.u64, HEX) + "_" + uniq_id.data();
             doc2[F("dev")] = deviceObj;
 
@@ -71,13 +71,13 @@ void PubMqttDiscovery::sendConfig(String devName, String mqttTopic, bool sendJso
             if (stateCls != nullptr)
                 doc2[F("stat_cla")] = String(stateCls);
 
-            snprintf(topic.data(), topic.size(), "%s/sensor/%s/ch%d_%s/config", MQTT_DISCOVERY_PREFIX, iv->name, rec->assign[ch].ch, iv->getFieldName(ch, rec));
+            snprintf(topic.data(), topic.size(), "%s/sensor/%s/ch%d_%s/config", MQTT_DISCOVERY_PREFIX, iv->name, rec->assign[i].ch, iv->getFieldName(i, rec));
 
             size_t size = measureJson(doc2) + 1;
             serializeJson(doc2, buf.data(), size);
 
 
-            if(FLD_EVT != rec->assign[ch].fieldId)
+            if(FLD_EVT != rec->assign[i].fieldId)
                 publish(topic.data(), buf.data(), true, false);
 
             yield();

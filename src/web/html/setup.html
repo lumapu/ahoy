@@ -736,7 +736,7 @@
                                     ["Topic", ml("input", {type: "text", id: "topic", value: o.mqtt.topic})],
                                     ["{#MQTT_JSON}", checkbox("json", "", o.mqtt.json), ...cbClass],
                                     ["Discovery Config (homeassistant)", ml("input", {type: "button", value: "{#BTN_SEND}", onclick: function() {
-                                        getAjax("/api/setup", () => {}, "POST", JSON.stringify({cmd: "discovery_cfg", token: "*"}))
+                                        getAjax("/api/setup", (o) => { if(o.success) modalStatus("{#SUCCESSFUL_EXECUTED}") }, "POST", JSON.stringify({cmd: "discovery_cfg", token: "*"}))
                                     }})],
                                     ["{#RETAIN}", checkbox("retain", "", o.mqtt.retain), ...cbClass]
                                 ]),
