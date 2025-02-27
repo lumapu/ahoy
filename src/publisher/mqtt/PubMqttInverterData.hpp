@@ -18,6 +18,7 @@
 class PubMqttInverter {
     public: /*types*/
         using PublishFunc = std::function<void(const char *subTopic, const char *payload, bool retained, uint8_t qos)>;
+        using InverterStatus = Inverter::InverterStatus;
 
     private: /*types*/
         enum { QOS_0 = 0, QOS_1, QOS_2 };

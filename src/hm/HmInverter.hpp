@@ -46,28 +46,12 @@ struct calcFunc_t {
     func_t*  func;  // function pointer
 };
 
-enum class MqttSentStatus : uint8_t {
-    NEW_DATA,
-    LAST_SUCCESS_SENT,
-    DATA_SENT
-};
-
-enum class InverterStatus : uint8_t {
-    OFF,
-    STARTING,
-    PRODUCING,
-    WAS_PRODUCING,
-    WAS_ON,
-    STANDBY
-};
-
 struct record_t {
     byteAssign_t* assign = nullptr; // assignment of bytes in payload
     uint8_t length = 0;             // length of the assignment list
     float *record = nullptr;        // data pointer
     uint32_t ts = 0;                // Timestamp of last received payload
     uint8_t pyldLen = 0;            // expected payload length for plausibility check
-    MqttSentStatus mqttSentStatus = MqttSentStatus:: NEW_DATA; // indicates the current MqTT sent status
 };
 
 struct alarm_t {
@@ -100,6 +84,19 @@ class Inverter {
         #else
             static constexpr uint8_t MaxAlarmNum = 10;
         #endif
+        static constexpr uint16_t InactiveThresholdSeconds = 5*60;
+        static constexpr uint16_t StatusOffThresholdSeconds = 10*60;
+        static constexpr uint16_t InactivePowerthresholdWatt = 0;
+        static constexpr uint16_t GetLossRateInterval = 10;
+
+        enum class InverterStatus : uint8_t {
+            OFF,
+            STARTING,
+            PRODUCING,
+            WAS_PRODUCING,
+            WAS_ON,
+            STANDBY
+        };
 
         using OnStateChange = std::function<void(Inverter *iv, InverterStatus oldState, InverterStatus newState)>;
 

@@ -182,7 +182,6 @@ inline const byteAssign_t AlarmDataAssignment[] = {
 #define ALARM_LOG_ENTRY_SIZE    12
 
 #define HMGETLOSSRATE_PAYLOAD_LEN 4
-#define AHOY_GET_LOSS_INTERVAL 10
 
 //-------------------------------------
 // HM300, HM350, HM400

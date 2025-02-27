@@ -29,6 +29,8 @@ class PubMqtt {
 
         using DisconnectReason = espMqttClientTypes::DisconnectReason;
 
+        using InverterStatus = Inverter::InverterStatus;
+
         enum { QOS_0 = 0, QOS_1, QOS_2 };
 
     private: /*types*/

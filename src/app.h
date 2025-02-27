@@ -89,7 +89,10 @@ typedef PubSerial<HmSystem> PubSerialType;
 // Plugin Consumer - Ende
 
 class app : public IApp, public ah::Scheduler {
-   public:
+    public: /* types */
+        using InverterStatus = Inverter::InverterStatus;
+
+    public:
         app();
         ~app() {}
 

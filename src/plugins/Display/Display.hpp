@@ -31,6 +31,8 @@ class Display {
         static constexpr uint8_t TaskPriority = 1; // 1 = low prio
         static constexpr int TaskCoreNumber = tskNO_AFFINITY; // any core
 
+        using InverterStatus = Inverter::InverterStatus;
+
     public:
         Display(IApp *app, HmSystem *sys, uint32_t* timestamp);
         virtual ~Display() = default;

@@ -114,7 +114,7 @@ void Inverter::tickSend(std::function<void(uint8_t cmd, bool isDevControl)> cb) 
             cb(InverterDevInform_Simple, false); // get hardware version
         } else if((0 == mGridLen) && this->readGrid) { // read grid profile
             cb(GridOnProFilePara, false);
-        } else if (mGetLossInterval > AHOY_GET_LOSS_INTERVAL) { // get loss rate
+        } else if (mGetLossInterval > GetLossRateInterval) { // get loss rate
             mGetLossInterval = 1;
             cb(RealTimeRunData_Debug, false); // get live data
             cb(GetLossRate, false);
@@ -405,14 +405,14 @@ bool Inverter::isAvailable() {
     if(recordMeas.ts == 0)
         return avail;
 
-    if(((*Timestamp) - recordMeas.ts) < INVERTER_INACT_THRES_SEC)
+    if(((*Timestamp) - recordMeas.ts) < InactiveThresholdSeconds)
         avail = true;
 
     if(avail) {
         if(this->status < InverterStatus::PRODUCING)
             newState = InverterStatus::STARTING;
     } else {
-        if(((*Timestamp) - recordMeas.ts) > INVERTER_OFF_THRES_SEC) {
+        if(((*Timestamp) - recordMeas.ts) > StatusOffThresholdSeconds) {
             if(this->status != InverterStatus::OFF) {
                 newState = InverterStatus::OFF;
                 actPowerLimit = 0xffff; // power limit will be read once inverter becomes available
@@ -444,7 +444,7 @@ bool Inverter::isProducing() {
     InverterStatus newState = this->status; // needs to be behind "isAvailable()"
 
     if(avail) {
-        producing = (getChannelFieldValue(CH0, FLD_PAC, &recordMeas) > INACT_PWR_THRESH);
+        producing = (getChannelFieldValue(CH0, FLD_PAC, &recordMeas) > InactivePowerthresholdWatt);
 
         if(producing)
             newState = InverterStatus::PRODUCING;
@@ -461,7 +461,7 @@ bool Inverter::isProducing() {
     return producing;
 }
 
-InverterStatus Inverter::getStatus(){
+Inverter::InverterStatus Inverter::getStatus(){
     isProducing(); // recalculate status
     return this->status;
 }
@@ -509,7 +509,6 @@ void Inverter::initAssignment(record_t *rec, uint8_t cmd) {
     Log.verbose("hmInverter.h:initAssignment");
     rec->ts     = 0;
     rec->length = 0;
-    rec->mqttSentStatus = MqttSentStatus::DATA_SENT; // nothing new to transmit
     switch (cmd) {
         case RealTimeRunData_Debug:
             if (AhoyInverterInfo::Type::INV_TYPE_1CH == info.getType()) {
