@@ -509,6 +509,9 @@ void app::sendIv(Inverter *iv) {
             if(InverterStatus::OFF != iv->getStatus())
                 iv->checkProducing(); // update status
         } else {
+            if(InverterStatus::PRODUCING != iv->getStatus())
+                iv->checkProducing(); // update status
+
             iv->tickSend([this, iv](uint8_t cmd, bool isDevControl) {
                 if(isDevControl)
                     mCommunication.addImportant(iv, cmd);

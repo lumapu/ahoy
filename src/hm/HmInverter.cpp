@@ -62,6 +62,8 @@ void Inverter::reset(bool clearTs) {
     record_t *rec = getRecordStruct(RealTimeRunData_Debug);
     setValue(getPosByChFld(CH0, FLD_MT, rec), rec, -50.0);
     setValue(getPosByChFld(CH0, FLD_T, rec), rec, -50.0);
+    rec = getRecordStruct(SystemConfigPara);
+    setValue(getPosByChFld(CH0, FLD_ACT_ACTIVE_PWR_LIMIT, rec), rec, -1.0);
 
     powerLimit[0] = 0xffff;
     powerLimit[1] = AbsolutNonPersistent;
