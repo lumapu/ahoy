@@ -37,7 +37,8 @@ void SettingDtu::toJson(JsonObject obj, bool includePassword) {
 
     if(nullptr != this->sys) {
         this->sys->sortInverters();
-        this->sys->loopThroughInverters([ivArr, includePassword](Inverter* iv) {
+        uint8_t nextIndex = 0;
+        this->sys->loopThroughInverters([ivArr, includePassword, &nextIndex](Inverter* iv) {
             if(iv->info.serial.u64 != 0ULL) {
                 JsonObject o = ivArr.createNestedObject();
                 o[F("en")] = iv->enable;
@@ -52,7 +53,7 @@ void SettingDtu::toJson(JsonObject obj, bool includePassword) {
                     o[F("chName")][i] = iv->channelName[i];
                 }
                 if(!includePassword) // not stored on littlefs
-                    o[F("id")] = iv->getIndex();
+                    o[F("id")] = nextIndex++;
             }
         });
     }
@@ -70,6 +71,7 @@ void SettingDtu::fromJson(JsonObject obj) {
 
     Inverter::readGrid = this->readGrid;
 
+    uint8_t nextIndex = 0;
     for(uint8_t i = 0; i < obj[F("iv")].size(); i++) {
         AhoyLib::HmSerial serial;
         JsonObject ivObj = obj[F("iv")][i];
@@ -79,13 +81,16 @@ void SettingDtu::fromJson(JsonObject obj) {
         if(nullptr == iv)
             iv = this->sys->addInverter(serial);
 
+        if(nullptr == iv)
+            continue;
+
         bool remove = false;
         getVal<bool>(ivObj, F("del"), &remove);
 
         if(remove)
             this->sys->removeInverter(iv);
         else {
-            iv->setIndex(i); // need to be updated because the inverters can be sorted from web frontend
+            iv->setIndex(nextIndex++); // need to be updated because the inverters can be sorted from web frontend
             getVal<bool>(ivObj, F("en"), &iv->enable);
             getChar(ivObj, F("name"), iv->name, Inverter::MaxNameLength);
             getVal<uint8_t>(ivObj, F("freq"), [&iv](uint8_t val) { iv->setFrequency(val); });

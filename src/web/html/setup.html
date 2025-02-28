@@ -486,8 +486,8 @@
 
                 ['keyup', 'change'].forEach(function(evt) {
                     ser.addEventListener(evt, (e) => {
-                        var sn = parseInt(ser.value, 16);
-                        sn = Math.floor(sn / Math.pow(2, 32));
+                        var sn = parseInt(ser.value, 16)
+                        sn = Math.floor(sn / Math.pow(2, 32))
 
                         channels = 1
                         switch(sn & 0x00f0) {
@@ -545,9 +545,15 @@
                         iv.chName[i] = get("ch_n" + i)
                     }
 
-                    if(undefined !== id)
-                        settings.dtu.iv.splice(id, 1, iv)
-                    else
+                    if(undefined !== id) {
+                        if(settings.dtu.iv[id].sn == iv.sn) // edit
+                            settings.dtu.iv.splice(id, 1, iv)
+                        else { // change sn
+                            settings.dtu.iv[id].sn = parseInt(settings.dtu.iv[id].sn, 16)
+                            settings.dtu.iv[id].del = true
+                            settings.dtu.iv.push(iv)
+                        }
+                    } else
                         settings.dtu.iv.push(iv)
 
                     document.getElementById("dtu").replaceChildren(getInverters())

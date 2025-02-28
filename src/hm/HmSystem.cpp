@@ -79,16 +79,17 @@ Inverter* HmSystem::addInverter(const HmSerial &serial) {
 
 bool HmSystem::removeInverter(Inverter *inverter) {
     bool retval = false;
-
-    uint8_t inverterIndex = inverter->getIndex();
-    if (inverterIndex != Inverter::NoIndex && inverterIndex < (uint8_t)this->inverters.size() && this->inverters[inverterIndex].get() == inverter)
-    {
-        auto it = this->inverters.begin();
-        std::advance(it, inverterIndex);
-        it = this->inverters.erase(it);
-        for (; it != this->inverters.end(); ++it)
-            (*it)->setIndex((*it)->getIndex() - 1);
+    uint8_t newIndex = 0;
+    for (auto it = this->inverters.begin(); it != this->inverters.end();) {
+        if((*it)->info.serial.u64 == inverter->info.serial.u64) {
+            it = this->inverters.erase(it);
+            retval = true;
+        } else {
+            (*it)->setIndex(newIndex++);
+            ++it;
+        }
     }
+
     return retval;
 }
 
