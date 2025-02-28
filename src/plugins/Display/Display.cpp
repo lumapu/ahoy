@@ -151,14 +151,14 @@ void Display::DataScreen() {
     bool allOff = true;
     this->sys->loopThroughInverters([this, &nrprod, &nrsleep, &totalPower, &totalYieldDay, &totalYieldTotal, &minQAllInv, &allOff](Inverter* iv) {
 
-        if (iv->isProducing())  // also updates inverter state engine
+        if (InverterStatus::PRODUCING == iv->getStatus())  // also updates inverter state engine
             nrprod++;
         else
             nrsleep++;
 
         record_t* rec = iv->getRecordStruct(RealTimeRunData_Debug);
 
-        if ((iv->status != InverterStatus::OFF) && (iv->status != InverterStatus::WAS_PRODUCING)) {  // consider only radio quality of inverters still communicating
+        if ((iv->getStatus() != InverterStatus::OFF) && (iv->getStatus() != InverterStatus::WAS_PRODUCING)) {  // consider only radio quality of inverters still communicating
             int8_t maxQInv = -6;
             for(uint8_t ch = 0; ch < RF_MAX_CHANNEL_ID; ch++) {
                 int8_t q = iv->heuristics.txRfQuality[ch];

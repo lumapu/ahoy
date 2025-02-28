@@ -64,7 +64,7 @@ void PubMqttInverter::onInveterStateChange(Inverter *iv, InverterStatus oldState
     bool allAvail = true;
     this->sys->loopThroughInverters([this, &anyAvail, &allAvail](Inverter* iv) {
         if(iv->enable) {
-            if((InverterStatus::OFF != iv->status) && (InverterStatus::WAS_ON != iv->status))
+            if((InverterStatus::OFF != iv->getStatus()) && (InverterStatus::WAS_ON != iv->getStatus()))
                 anyAvail = true;
             else
                 allAvail = false;
@@ -182,7 +182,7 @@ void PubMqttInverter::publishPayload() {
 void PubMqttInverter::publishTotal() {
     uint8_t num = 0;
     this->sys->loopThroughInverters([&num](Inverter* iv) {
-        if(iv->status == InverterStatus::PRODUCING) {
+        if(iv->getStatus() == InverterStatus::PRODUCING) {
             if(iv->enable)
                 num++;
         }

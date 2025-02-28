@@ -341,7 +341,7 @@ void Inverter::addValue(uint8_t pos, const uint8_t buf[], record_t *rec) {
         Log.error("addValue: assignment not found with cmd 0x");
 
     // update status state-machine
-    isProducing();
+    checkProducing();
 }
 
 bool Inverter::setValue(uint8_t pos, record_t *rec, float val) {
@@ -394,7 +394,7 @@ void Inverter::doCalculations() {
     }
 }
 
-bool Inverter::isAvailable() {
+bool Inverter::checkAvailable() {
     bool avail = false;
 
     if(InverterStatus::STANDBY == this->status)
@@ -433,14 +433,14 @@ bool Inverter::isAvailable() {
     return avail;
 }
 
-bool Inverter::isProducing() {
+bool Inverter::checkProducing() {
     Log.verbose("hmInverter.h:isProducing");
     bool producing = false;
 
     if(InverterStatus::STANDBY == this->status)
         return producing;
 
-    bool avail = isAvailable();
+    bool avail = checkAvailable();
     InverterStatus newState = this->status; // needs to be behind "isAvailable()"
 
     if(avail) {
@@ -461,8 +461,7 @@ bool Inverter::isProducing() {
     return producing;
 }
 
-Inverter::InverterStatus Inverter::getStatus(){
-    isProducing(); // recalculate status
+Inverter::InverterStatus Inverter::getStatus() {
     return this->status;
 }
 

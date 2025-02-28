@@ -151,8 +151,8 @@ class Inverter {
 
         void doCalculations();
 
-        bool isAvailable();
-        bool isProducing();
+        bool checkAvailable();
+        bool checkProducing();
         InverterStatus getStatus();
 
         uint16_t getFwVersion();
@@ -198,7 +198,6 @@ class Inverter {
         record_t recordHwInfo;                     // structure for simple (hardware) info values
         record_t recordConfig;                     // structure for system config values
         record_t recordAlarm;                      // structure for alarm values
-        InverterStatus status;        // indicates the current inverter status
         std::array<alarm_t, MaxAlarmNum> lastAlarm;         // holds last x alarms
         int8_t        rssi = 0;                             // RSSI
         uint16_t      alarmCnt = 0;                         // counts the total number of occurred alarms
@@ -234,6 +233,8 @@ class Inverter {
         uint8_t frequency;
         uint8_t powerLevel;
 
+
+        InverterStatus status;
         OnStateChange onStateChange;
         Radio* radio;
 

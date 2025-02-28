@@ -12,6 +12,9 @@
 
 template<class HMSYSTEM>
 class PubSerial {
+    public: /* types */
+        using InverterStatus = Inverter::InverterStatus;
+
     public:
         void setup(SettingSerial *cfg, HMSYSTEM *sys, uint32_t *utcTs) {
             mCfg = cfg;
@@ -24,7 +27,7 @@ class PubSerial {
                 mSys->loopThroughInverters([this](Inverter* iv) {
                     char topic[32 + MAX_NAME_LENGTH], val[40];
                     record_t *rec = iv->getRecordStruct(RealTimeRunData_Debug);
-                    if (iv->isAvailable()) {
+                    if (InverterStatus::OFF != iv->getStatus()) {
                         Log.info("Inverter #%d:", iv->getIndex());
                         for (uint8_t i = 0; i < rec->length; i++) {
                             if (0.0f != iv->getValue(i, rec)) {

@@ -506,8 +506,8 @@ void app::sendIv(Inverter *iv) {
     if(iv->enable) {
         if(!iv->commEnabled) {
             Log.info("(#%d) no communication to the inverter (night time)", iv->getIndex());
-            if(InverterStatus::OFF != iv->status)
-                iv->isProducing(); // update status
+            if(InverterStatus::OFF != iv->getStatus())
+                iv->checkProducing(); // update status
         } else {
             iv->tickSend([this, iv](uint8_t cmd, bool isDevControl) {
                 if(isDevControl)
@@ -531,7 +531,7 @@ void app:: zeroIvValues(bool checkAvail, bool skipYieldDay) {
             return;  // skip to next inverter
 
         if (checkAvail) {
-            if (iv->isAvailable())
+            if (InverterStatus::OFF != iv->getStatus())
                 return;
         }
 
@@ -815,7 +815,7 @@ void app::updateLed(void) {
             if(found)
                 return;
 
-            if (iv->isProducing()) {
+            if (InverterStatus::PRODUCING == iv->getStatus()) {
                 // turn on when at least one inverter is producing
                 analogWrite(mConfig->led.led[0], led_on);
                 found = true;

@@ -290,11 +290,10 @@ def main():
     versionStr = readVersion("../../defines.h")
     if os.path.exists("h/version.txt"):
         with open("h/version.txt", "r") as file:
-            if content != versionStr:
-                for f in os.listdir("h"):
-                    os.remove(os.path.join("h", f))
-
-
+            content = file.read()
+        if content != versionStr:
+            for f in os.listdir("h"):
+                os.remove(os.path.join("h", f))
 
     with open("h/version.txt", 'w') as file:
         file.write(versionStr)

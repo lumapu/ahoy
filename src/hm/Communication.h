@@ -27,6 +27,9 @@ typedef std::function<void(Inverter *)> powerRebootAckListenerType;
 typedef std::function<void(Inverter*)> alarmListenerType;
 
 class Communication : public CommQueue<> {
+    public: /* types */
+        using InverterStatus = Inverter::InverterStatus;
+
     public:
         Communication()
             : CommQueue()
@@ -108,7 +111,7 @@ class Communication : public CommQueue<> {
                     q->iv->curFrmCnt    = 0;
                     q->iv->radioStatistics.txCnt++;
                     mIsRetransmit = false;
-                    mFirstTry = (Radio::Type::NRF == q->iv->getRadioType()) && (q->iv->isAvailable());
+                    mFirstTry = (Radio::Type::NRF == q->iv->getRadioType()) && (InverterStatus::OFF != q->iv->getStatus());
                     q->iv->mCmd = q->cmd;
                     q->iv->mIsSingleframeReq = false;
                     mFramesExpected = getFramesExpected(q); // function to get expected frame count.
@@ -173,7 +176,7 @@ class Communication : public CommQueue<> {
                                     q->iv->mIvTxCnt++;
 
                                 if(mFirstTry) {
-                                    if(q->attempts < 3 || !q->iv->isProducing())
+                                    if(q->attempts < 3 || !(InverterStatus::PRODUCING != q->iv->getStatus()))
                                         mFirstTry = false;
                                     mHeu.evalTxChQuality(q->iv, false, 0, 0);
                                     mHeu.getTxCh(q->iv);
