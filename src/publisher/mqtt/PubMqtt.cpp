@@ -36,7 +36,7 @@ PubMqtt::PubMqtt(IApp* app, HmSystem* sys, uint32_t* utcTimestamp, uint32_t* upt
         publish(subTopic, payload, retained, true, qos);
     }}
     , discovery {app, sys, [this](const char *subTopic, const char *payload, bool retained, uint8_t qos) {
-        publish(subTopic, payload, retained, true, qos);
+        publish(subTopic, payload, retained, false, qos);
     }}
 {
     mutex = xSemaphoreCreateBinaryStatic(&mutexBuffer);

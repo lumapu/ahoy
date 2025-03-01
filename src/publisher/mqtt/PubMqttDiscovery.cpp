@@ -95,7 +95,6 @@ void PubMqttDiscovery::sendTotalConfig(String devName, String mqttTopic, bool se
     std::array<char, 64> topic;
     std::array<char, 32> name;
     std::array<char, 32> uniq_id;
-    std::array<char, 350> buf;
     const char *devCls, *stateCls;
 
     doc[F("name")] = node_id;
@@ -136,8 +135,9 @@ void PubMqttDiscovery::sendTotalConfig(String devName, String mqttTopic, bool se
         snprintf(topic.data(), topic.size(), "%s/sensor/%s/total_%s/config", MQTT_DISCOVERY_PREFIX, node_id.c_str(), fields[fldTotal[i]]);
 
         size_t size = measureJson(doc2) + 1;
-        serializeJson(doc2, buf.data(), size);
-        publish(topic.data(), buf.data(), true, false);
+        char buf[size];
+        serializeJson(doc2, buf, size);
+        publish(topic.data(), buf, true, false);
     }
 }
 
