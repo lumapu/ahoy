@@ -289,7 +289,7 @@
                 setHide("save", (changes.length == 0))
                 setHide("warn", (changes.length == 0))
 
-                document.getElementById(path).replaceChildren(cb)
+                document.getElementById(path).replaceChildren(cb())
             }
 
             function getInverters() {
@@ -319,8 +319,8 @@
                                     ml("div", {}),
                                     ml("div", {class: "flex"}, [
                                         mlNs("svg", {viewBox: "0 0 16 16", class: "mr-4", width: 20, height: 20, "data-id": iv.id, style: "fill: var(--fg); cursor: pointer", onclick: function() { ivModal(this.dataset.id) }}, getSvgPathes(iconGear)),
-                                        mlNs("svg", {viewBox: "0 0 16 16", class: "mr-2", width: 20, height: 20, "data-id": iv.id, style: "fill: var(--fg); cursor: pointer", onclick: function() { move(settings.dtu.iv, parseInt(this.dataset.id), "down", "dtu", getInverters()) }}, getSvgPathes(iconExpand)),
-                                        mlNs("svg", {viewBox: "0 0 16 16", class: "mr-4", width: 20, height: 20, "data-id": iv.id, style: "fill: var(--fg); cursor: pointer", onclick: function() { move(settings.dtu.iv, parseInt(this.dataset.id), "up", "dtu", getInverters()) }}, getSvgPathes(iconColapse)),
+                                        mlNs("svg", {viewBox: "0 0 16 16", class: "mr-2", width: 20, height: 20, "data-id": iv.id, style: "fill: var(--fg); cursor: pointer", onclick: function() { move(settings.dtu.iv, parseInt(this.dataset.id), "down", "dtu", getInverters)}}, getSvgPathes(iconExpand)),
+                                        mlNs("svg", {viewBox: "0 0 16 16", class: "mr-4", width: 20, height: 20, "data-id": iv.id, style: "fill: var(--fg); cursor: pointer", onclick: function() { move(settings.dtu.iv, parseInt(this.dataset.id), "up", "dtu", getInverters)}}, getSvgPathes(iconColapse)),
                                         mlNs("svg", {viewBox: "0 0 16 16", width: 20, height: 20, "data-id": iv.id, style: "fill: red; cursor: pointer", onclick: function() { ivDel(this.dataset.id) }}, getSvgPathes(iconDel)),
                                     ])
                                 ]))
@@ -1265,8 +1265,8 @@
                                         ml("div", {}),
                                         ml("div", {class: "flex"}, [
                                             mlNs("svg", {viewBox: "0 0 16 16", class: "mr-4", width: 20, height: 20, "data-id": el.id, style: "fill: var(--fg); cursor: pointer", onclick: function() { pmModal(this.dataset.id) }}, getSvgPathes(iconGear)),
-                                            mlNs("svg", {viewBox: "0 0 16 16", class: "mr-2", width: 20, height: 20, "data-id": el.id, style: "fill: var(--fg); cursor: pointer", onclick: function() { move(settings.pm.cfgs, parseInt(this.dataset.id), "down", "pm", getPowermeterCfgs()) }}, getSvgPathes(iconExpand)),
-                                            mlNs("svg", {viewBox: "0 0 16 16", class: "mr-4", width: 20, height: 20, "data-id": el.id, style: "fill: var(--fg); cursor: pointer", onclick: function() { move(settings.pm.cfgs, parseInt(this.dataset.id), "up", "pm", getPowermeterCfgs()) }}, getSvgPathes(iconColapse)),
+                                            mlNs("svg", {viewBox: "0 0 16 16", class: "mr-2", width: 20, height: 20, "data-id": el.id, style: "fill: var(--fg); cursor: pointer", onclick: function() { move(settings.pm.cfgs, parseInt(this.dataset.id), "down", "pm", getPowermeterCfgs)}}, getSvgPathes(iconExpand)),
+                                            mlNs("svg", {viewBox: "0 0 16 16", class: "mr-4", width: 20, height: 20, "data-id": el.id, style: "fill: var(--fg); cursor: pointer", onclick: function() { move(settings.pm.cfgs, parseInt(this.dataset.id), "up", "pm", getPowermeterCfgs)}}, getSvgPathes(iconColapse)),
                                             mlNs("svg", {viewBox: "0 0 16 16", width: 20, height: 20, "data-id": el.id, style: "fill: red; cursor: pointer", onclick: function() { pmDel(this.dataset.id) }}, getSvgPathes(iconDel)),
                                         ])
                                     ]))
@@ -1497,8 +1497,8 @@
                                         ml("div", {}),
                                         ml("div", {class: "flex"}, [
                                             mlNs("svg", {viewBox: "0 0 16 16", class: "mr-4", width: 20, height: 20, "data-id": el.id, style: "fill: var(--fg); cursor: pointer", onclick: function() { conModal(this.dataset.id) }}, getSvgPathes(iconGear)),
-                                            mlNs("svg", {viewBox: "0 0 16 16", class: "mr-2", width: 20, height: 20, "data-id": el.id, style: "fill: var(--fg); cursor: pointer", onclick: function() { move(settings.con.cfgs, parseInt(this.dataset.id), "down", "con", getConsumerCfgs()) }}, getSvgPathes(iconExpand)),
-                                            mlNs("svg", {viewBox: "0 0 16 16", class: "mr-4", width: 20, height: 20, "data-id": el.id, style: "fill: var(--fg); cursor: pointer", onclick: function() { move(settings.con.cfgs, parseInt(this.dataset.id), "up", "con", getConsumerCfgs()) }}, getSvgPathes(iconColapse)),
+                                            mlNs("svg", {viewBox: "0 0 16 16", class: "mr-2", width: 20, height: 20, "data-id": el.id, style: "fill: var(--fg); cursor: pointer", onclick: function() { move(settings.con.cfgs, parseInt(this.dataset.id), "down", "con", getConsumerCfgs)}}, getSvgPathes(iconExpand)),
+                                            mlNs("svg", {viewBox: "0 0 16 16", class: "mr-4", width: 20, height: 20, "data-id": el.id, style: "fill: var(--fg); cursor: pointer", onclick: function() { move(settings.con.cfgs, parseInt(this.dataset.id), "up", "con", getConsumerCfgs)}}, getSvgPathes(iconColapse)),
                                             mlNs("svg", {viewBox: "0 0 16 16", width: 20, height: 20, "data-id": el.id, style: "fill: red; cursor: pointer", onclick: function() { conDel(this.dataset.id) }}, getSvgPathes(iconDel)),
                                         ])
                                     ]))
