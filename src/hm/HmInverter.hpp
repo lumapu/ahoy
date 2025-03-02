@@ -20,7 +20,7 @@
 #include <queue>
 #include <functional>
 
-#include "Radio.h"
+#include "Radio.hpp"
 
 /**
  * For values which are of interest and not transmitted by the inverter can be

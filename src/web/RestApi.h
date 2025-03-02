@@ -667,15 +667,14 @@ class RestApi {
         #if defined(ESP32)
         void getRadioCmtInfo(JsonObject obj) {
             obj[F("en")] = (bool) mConfig->cmt.enabled;
-            if(mConfig->cmt.enabled) {
-                Radio* cmt = mSys->getRadio(Radio::Type::CMT);
-                if(nullptr != cmt) {
-                    obj[F("isconnected")] = cmt->isChipConnected();
-                    obj[F("sn")]          = String(cmt->getDTUSn(), HEX);
-                    obj[F("irqOk")]       = cmt->mIrqOk;
-                } else
-                    obj[F("isconnected")] = false;
-            }
+            Radio* cmt = mSys->getRadio(Radio::Type::CMT);
+            if(nullptr != cmt) {
+                obj[F("isconnected")] = cmt->isChipConnected();
+                obj[F("sn")]          = String(cmt->getDTUSn(), HEX);
+                obj[F("irqOk")]       = cmt->mIrqOk;
+            } else
+                obj[F("isconnected")] = false;
+
         }
         #endif
 
@@ -786,16 +785,14 @@ class RestApi {
 
         void getRadioNrf(JsonObject obj) {
             obj[F("en")] = (bool) mConfig->nrf.enabled;
-            if(mConfig->nrf.enabled) {
-                Radio* nrf = mSys->getRadio(Radio::Type::NRF);
-                if(nullptr != nrf) {
-                    obj[F("isconnected")] = nrf->isChipConnected();
-                    obj[F("dataRate")]    = nrf->getDataRate();
-                    obj[F("sn")]          = String(nrf->getDTUSn(), HEX);
-                    obj[F("irqOk")]       = nrf->mIrqOk;
-                } else {
-                    obj[F("isconnected")] = false;
-                }
+            Radio* nrf = mSys->getRadio(Radio::Type::NRF);
+            if(nullptr != nrf) {
+                obj[F("isconnected")] = nrf->isChipConnected();
+                obj[F("dataRate")]    = nrf->getDataRate();
+                obj[F("sn")]          = String(nrf->getDTUSn(), HEX);
+                obj[F("irqOk")]       = nrf->mIrqOk;
+            } else {
+                obj[F("isconnected")] = false;
             }
         }
 

@@ -8,12 +8,12 @@
 
 #include <RF24.h>
 #include "SPI.h"
-#include "Radio.h"
-#include "../config/config.h"
-#include "../config/Settings.h"
+#include "HmInverter.hpp"
+#include "Radio.hpp"
 #if defined(SPI_HAL)
-#include "nrfHal.h"
+#include "NrfHal.hpp"
 #endif
+#include <memory>
 
 class NrfRadio : public Radio {
     public: /* types */
@@ -34,11 +34,16 @@ class NrfRadio : public Radio {
         #endif
 
     public:
-        NrfRadio(SettingNrf *cfg);
+        NrfRadio();
         virtual ~NrfRadio() = default;
 
-        void setup(bool serialDebug, bool privacyMode, bool printWholeTrace);
-        void loop(void);
+        #if defined(SPI_HAL)
+        void setup(uint8_t pinMosi, uint8_t pinMiso, uint8_t pinSclk, uint8_t pinCe, uint8_t pinCs, uint8_t pinIrq);
+        #else
+        void setup(SPIClass *spi, uint8_t pinCe, uint8_t pinCs, uint8_t pinIrq);
+        #endif
+
+        void loop(void) override;
 
         Radio::Type getType() const;
 
@@ -57,7 +62,6 @@ class NrfRadio : public Radio {
         inline bool checkIvSerial(const uint8_t buf[], Inverter *iv);
 
     private:
-        SettingNrf *cfg;
         uint64_t dtuRadioId;
 
         uint8_t txChannelIndex;

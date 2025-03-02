@@ -1,0 +1,105 @@
+//-----------------------------------------------------------------------------
+// Ahoy, https://github.com/lumpapu/ahoy
+// Creative Commons - http://creativecommons.org/licenses/by-nc-sa/4.0/deed
+//-----------------------------------------------------------------------------
+
+#include "Radio.hpp"
+
+Radio::Radio()
+    : serialDebug {false}
+    , privacyMode {true}
+    , printWholeTrace {false}
+    , irqRcvd {false}
+    , dtuSn {generateDtuSn()}
+{
+    mTxBuf.fill(0);
+}
+
+void Radio::setDebugOptions(bool serialDebug, bool privacyMode, bool printWholeTrace) {
+    this->serialDebug     = serialDebug;
+    this->privacyMode     = privacyMode;
+    this->printWholeTrace = printWholeTrace;
+}
+
+void Radio::handleIntr() {
+    this->irqRcvd = true;
+    mIrqOk = IRQ_OK;
+}
+
+void Radio::sendCmdPacket(Inverter *iv, uint8_t mid, uint8_t pid, bool isRetransmit, bool appendCrc16) {
+    initPacket(getIvId(iv), mid, pid);
+    sendPacket(iv, 10, isRetransmit, appendCrc16);
+}
+
+void Radio::prepareDevInformCmd(Inverter *iv, uint8_t cmd, uint32_t ts, uint16_t alarmMesId, bool isRetransmit, uint8_t reqfld) { // might not be necessary to add additional arg.
+    if(AhoyLib::Generation::MI == getIvGen(iv)) {
+        if(this->serialDebug)
+            Log.debug("legacy cmd 0x%02X", cmd);
+
+        sendCmdPacket(iv, cmd, cmd, false, false);
+        return;
+    }
+
+    if(this->serialDebug)
+        Log.debug("prepareDevInformCmd 0x%02X", cmd);
+
+    initPacket(getIvId(iv), reqfld, ALL_FRAMES);
+    mTxBuf[10] = cmd;
+    CP_U32_LittleEndian(&mTxBuf[12], ts);
+    if (cmd == AlarmData ) { //cmd == RealTimeRunData_Debug ||
+        mTxBuf[18] = (alarmMesId >> 8) & 0xff;
+        mTxBuf[19] = (alarmMesId     ) & 0xff;
+    }
+    sendPacket(iv, 24, isRetransmit);
+}
+
+uint32_t Radio::getDTUSn(void) const {
+    return this->dtuSn;
+}
+
+void Radio::setExpectedFrames(uint8_t framesExpected) {
+    mFramesExpected = framesExpected;
+}
+
+void Radio::initPacket(uint64_t ivId, uint8_t mid, uint8_t pid) {
+    mTxBuf[0] = mid;
+    CP_U32_BigEndian(&mTxBuf[1], ivId >> 8);
+    CP_U32_LittleEndian(&mTxBuf[5], this->dtuSn);
+    mTxBuf[9] = pid;
+    memset(&mTxBuf[10], 0x00, (MAX_RF_PAYLOAD_SIZE-10));
+    if(IRQ_UNKNOWN == mIrqOk)
+        mIrqOk = IRQ_ERROR;
+}
+
+void Radio::updateCrcs(uint8_t *len, bool appendCrc16) {
+    // append crc's
+    if (appendCrc16 && ((*len) > 10)) {
+        // crc control data
+        uint16_t crc = ah::crc16(&mTxBuf[10], (*len) - 10);
+        mTxBuf[(*len)++] = (crc >> 8) & 0xff;
+        mTxBuf[(*len)++] = (crc     ) & 0xff;
+    }
+    // crc over all
+    mTxBuf[*len] = ah::crc8(mTxBuf.data(), *len);
+    (*len)++;
+}
+
+uint32_t Radio::generateDtuSn() {
+    uint32_t chipID = 0;
+    #ifdef ESP32
+    chipID = (ESP.getEfuseMac() & 0xffffffff);
+    #else
+    chipID = ESP.getChipId();
+    #endif
+
+    uint32_t retval = 0;
+    for(int i = 0; i < (7 << 2); i += 4) {
+        uint8_t t = (chipID >> i) & 0x0f;
+        if(t > 0x09)
+            t -= 6;
+        retval |= (t << i);
+    }
+    retval |= 0x80000000; // the first digit is an 8 for DTU production year 2022, the rest is filled with the ESP chipID in decimal
+
+    return retval;
+}

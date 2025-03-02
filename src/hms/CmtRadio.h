@@ -7,7 +7,7 @@
 #define __HMS_RADIO_H__
 
 #include "cmt2300a.h"
-#include "../hm/Radio.h"
+#include "../hm/Radio.hpp"
 
 //#define CMT_SWITCH_CHANNEL_CYCLE    5
 
@@ -17,12 +17,13 @@ class CmtRadio : public Radio {
 
     public:
         CmtRadio(SettingCmt *cfg)
-            : cfg {cfg}
+            : Radio { }
+            , cfg {cfg}
         {
 
         }
 
-        void setup(bool serialDebug, bool privacyMode, bool printWholeTrace, uint8_t region = 0, bool genDtuSn = true) {
+        void setup(bool serialDebug, bool privacyMode, bool printWholeTrace, uint8_t region = 0) {
             if(!cfg->enabled)
                 return;
 
@@ -32,7 +33,7 @@ class CmtRadio : public Radio {
             mTxBuf.fill(0);
 
             mCmt.setup(cfg->pinSclk, cfg->pinSdio, cfg->pinCsb, cfg->pinFcsb);
-            reset(genDtuSn, static_cast<RegionCfg>(region));
+            reset(static_cast<RegionCfg>(region));
         }
 
         void loop() override {
@@ -184,9 +185,7 @@ class CmtRadio : public Radio {
             return iv->info.generation;
         }
 
-        inline void reset(bool genDtuSn, RegionCfg region) {
-            if(genDtuSn)
-                generateDtuSn();
+        inline void reset(RegionCfg region) {
             if(!mCmt.reset(region)) {
                 mCmtAvail = false;
                 Log.warn("Initializing CMT2300A failed!");

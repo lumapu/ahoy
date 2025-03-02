@@ -41,7 +41,9 @@ void SettingNrf::fromJson(JsonObject obj) {
     getVal<uint8_t>(obj, F("irq"), &this->pinIrq);
 
     if(this->enabled) {
-        std::unique_ptr<Radio> radio {new NrfRadio(this)};
+        std::unique_ptr<Radio> radio {new NrfRadio()};
         this->sys->addRadio(std::move(radio));
+    } else {
+        this->sys->removeRadio(Radio::Type::NRF);
     }
 }

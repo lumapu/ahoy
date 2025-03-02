@@ -41,6 +41,8 @@ void SettingCmt::fromJson(JsonObject obj) {
     if(this->enabled) {
         std::unique_ptr<Radio> radio {new CmtRadio(this)};
         this->sys->addRadio(std::move(radio));
+    } else {
+        this->sys->removeRadio(Radio::Type::CMT);
     }
 }
 #endif /*ESP32*/

@@ -13,7 +13,7 @@
 
 #include "AhoyInverterInfo.hpp"
 
-#include "Radio.h"
+#include "Radio.hpp"
 #include "HmInverter.hpp"
 
 
@@ -33,6 +33,7 @@ public:
     void handleRadioIntr(Radio::Type type);
 
     bool addRadio(std::unique_ptr<Radio> radio);
+    bool removeRadio(Radio::Type type);
     Radio* getRadio(Radio::Type type);
     void loopThroughRadios(std::function<void(Radio* radio)> cb);
 

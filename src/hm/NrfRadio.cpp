@@ -5,8 +5,8 @@
 
 #include "NrfRadio.hpp"
 
-NrfRadio::NrfRadio(SettingNrf *cfg)
-    : cfg {cfg}
+NrfRadio::NrfRadio()
+    : Radio { }
     , dtuRadioId {0LL}
 
     , txChannelIndex {0}
@@ -35,55 +35,28 @@ NrfRadio::NrfRadio(SettingNrf *cfg)
     #endif
     , lastIv {nullptr}
 {
-    #if defined(SPI_HAL)
-    //this->nrf24.reset(new RF24());
-    #else
-    this->nrf24.reset(new RF24(DEF_NRF_CE_PIN, DEF_NRF_CS_PIN, SPI_SPEED));
-    #endif
-}
-
-void NrfRadio::setup(bool serialDebug, bool privacyMode, bool printWholeTrace) {
-    Log.verbose("NrfRadio::setup");
-    //uint8_t irq = IRQ_PIN, uint8_t ce = CE_PIN, uint8_t cs = CS_PIN, uint8_t sclk = SCLK_PIN, uint8_t mosi = MOSI_PIN, uint8_t miso = MISO_PIN
-
-    if(!this->cfg->enabled)
-        return;
-
-    pinMode(this->cfg->pinIrq, INPUT_PULLUP);
-
-    this->serialDebug     = serialDebug;
-    this->privacyMode     = privacyMode;
-    this->printWholeTrace = printWholeTrace;
-
-    generateDtuSn();
     this->dtuRadioId = ((uint64_t)(((this->dtuSn >> 24) & 0xFF) | ((this->dtuSn >> 8) & 0xFF00) | ((this->dtuSn << 8) & 0xFF0000) | ((this->dtuSn << 24) & 0xFF000000)) << 8) | 0x01;
+}
+#if defined(SPI_HAL)
+void NrfRadio::setup(uint8_t pinMosi, uint8_t pinMiso, uint8_t pinSclk, uint8_t pinCe, uint8_t pinCs, uint8_t pinIrq)
+#else
+void NrfRadio::setup(SPIClass *spi, uint8_t pinCe, uint8_t pinCs, uint8_t pinIrq)
+#endif
+{
+    Log.verbose("NrfRadio::setup");
 
-    #ifdef ESP32
-        #if defined(SPI_HAL)
-            if(!this->nrfHal.isInitialized())
-                this->nrfHal.init(this->cfg->pinMosi, this->cfg->pinMiso, this->cfg->pinSclk, this->cfg->pinCs, this->cfg->pinCe, SpiSpeed);
-            this->nrf24.reset(new RF24(&this->nrfHal));
-        #else
-            #if CONFIG_IDF_TARGET_ESP32C3 || CONFIG_IDF_TARGET_ESP32S2 || CONFIG_IDF_TARGET_ESP32S3
-                mSpi.reset(new SPIClass(HSPI));
-            #else
-                mSpi.reset(new SPIClass(VSPI));
-            #endif
-            mSpi->begin(this->cfg->pinSclk, this->cfg->pinMiso, this->cfg->pinMosi, this->cfg->pinCs);
-        #endif
-    #else
-        //the old ESP82xx cannot freely place their SPI pins
-        mSpi.reset(new SPIClass());
-        mSpi->begin();
-    #endif
+    pinMode(pinIrq, INPUT_PULLUP);
 
     #if defined(SPI_HAL)
+        if(!this->nrfHal.isInitialized())
+            this->nrfHal.init(pinMosi, pinMiso, pinSclk, pinCs, pinCe, SpiSpeed);
+        this->nrf24.reset(new RF24(&this->nrfHal));
         this->nrf24->begin();
     #else
-        this->nrf24->begin(mSpi.get(), this->cfg->pinCe, this->cfg->pinCs);
+        this->mNrf24.reset(new RF24());
+        this->nrf24->begin(spi, pinCe, pinCs);
     #endif
     this->nrf24->setRetries(3, 15); // wait 3*250 = 750us, 16 * 250us -> 4000us = 4ms
-
     this->nrf24->setDataRate(RF24_250KBPS);
     this->nrf24->enableDynamicPayloads();
     this->nrf24->setCRCLength(RF24_CRC_16);
@@ -102,9 +75,6 @@ void NrfRadio::setup(bool serialDebug, bool privacyMode, bool printWholeTrace) {
 
 // returns true if communication is active
 void NrfRadio::loop(void) {
-    if(!this->cfg->enabled)
-        return;
-
     if (!this->irqRcvd && !this->nrfIsInRxMode)
         return; // first quick check => nothing to do at all here
 
@@ -147,8 +117,7 @@ void NrfRadio::loop(void) {
         this->lastIrqTime = millis();
 
         if(tx_ok || tx_fail) { // tx related interrupt, basically we should start listening
-            this->nrf24->flush_tx();                         // empty TX FIFO
-            //mTxSetupTime = millis() - this->txMillis;
+            this->nrf24->flush_tx(); // empty TX FIFO
 
             if(this->nrfIsInRxMode) {
                 Log.warn("unexpected tx irq!");
@@ -159,7 +128,7 @@ void NrfRadio::loop(void) {
             if(tx_ok)
                 this->lastIv->mAckCount++;
 
-            this->rxOffset = this->lastIv->info.generation == AhoyLib::Generation::HM ? 3 : 2;          // holds the default channel offset between tx and rx channel (nRF only)
+            this->rxOffset = this->lastIv->info.generation == AhoyLib::Generation::HM ? 3 : 2; // holds the default channel offset between tx and rx channel (nRF only)
             this->rxChannelIndex = (this->txChannelIndex + this->rxOffset) % RfChannels;
             this->nrf24->setChannel(mRfChLst[this->rxChannelIndex]);
             this->nrf24->startListening();
@@ -204,16 +173,10 @@ bool NrfRadio::isSupported(Generation generation) const {
 }
 
 bool NrfRadio::isChipConnected(void) const {
-    if(!this->cfg->enabled)
-        return false;
-
     return this->nrf24->isChipConnected();
 }
 
 void NrfRadio::sendControlPacket(Inverter *iv, uint8_t cmd, uint16_t *data, bool isRetransmit) {
-    if(!this->cfg->enabled)
-        return;
-
     Log.info("(#%d) sendControlPacket cmd: 0x%02X", iv->getIndex(), cmd);
     initPacket(iv->radioId.u64, TX_REQ_DEVCONTROL, SINGLE_FRAME);
     uint8_t cnt = 10;

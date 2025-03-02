@@ -41,6 +41,21 @@ bool HmSystem::addRadio(std::unique_ptr<Radio> radio) {
     return retval;
 }
 
+bool HmSystem::removeRadio(Radio::Type type) {
+    bool retval = false;
+
+    for (auto it = this->radios.begin(); it != this->radios.end();) {
+        if((*it)->getType() == type) {
+            it = this->radios.erase(it);
+            retval = true;
+        } else {
+            ++it;
+        }
+    }
+
+    return retval;
+}
+
 Radio* HmSystem::getRadio(Radio::Type type) {
     Radio* retval = nullptr;
     if (auto lookup = std::find_if(this->radios.begin(), this->radios.end(), [type](const auto &radio) -> bool { return radio->getType() == type; }); lookup != this->radios.end())
