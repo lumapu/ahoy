@@ -4,7 +4,7 @@
 //-----------------------------------------------------------------------------
 
 #include "SettingNrf.h"
-#include "../hm/NrfRadio.h"
+#include "../hm/NrfRadio.hpp"
 
 SettingNrf::SettingNrf()
     : enabled {false}

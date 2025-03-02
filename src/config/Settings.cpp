@@ -4,7 +4,7 @@
 //-----------------------------------------------------------------------------
 
 #include "Settings.h"
-#include "../hm/NrfRadio.h"
+#include "../hm/NrfRadio.hpp"
 #if defined(ESP32)
 #include "../hms/CmtRadio.h"
 #endif

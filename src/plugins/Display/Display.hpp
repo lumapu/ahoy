@@ -13,7 +13,7 @@
 #include <U8g2lib.h>
 
 #include "../../hm/HmSystem.hpp"
-#include "../../hm/NrfRadio.h"
+#include "../../hm/NrfRadio.hpp"
 #include "../../utils/helper.h"
 #include "../plugin_lang.h"
 #include "Display_Mono.h"

@@ -22,6 +22,8 @@
 #include "../utils/timemonitor.h"
 #include "../hm/hmDefines.h"
 
+#include "common/AhoyTypes.hpp"
+
 enum { IRQ_UNKNOWN = 0, IRQ_OK, IRQ_ERROR };
 
 // forward declaration of inverter class
