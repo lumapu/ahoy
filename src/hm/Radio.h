@@ -112,7 +112,7 @@ class Radio {
         std::queue<packet_t> mBufCtrl;
         uint8_t mIrqOk = IRQ_UNKNOWN;
         TimeMonitor mRadioWaitTime = TimeMonitor(0, true);  // start as expired (due to code in RESET state)
-        uint8_t mTxRetriesNext = 15;                        // let heuristics tell us the next reties count (for nRF type radios only)
+        uint8_t txRetriesNext = 15;                        // let heuristics tell us the next reties count (for nRF type radios only)
         uint8_t mFramesExpected = 0x0c;
 
     protected:

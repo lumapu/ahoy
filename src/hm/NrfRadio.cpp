@@ -8,16 +8,42 @@
 NrfRadio::NrfRadio(SettingNrf *cfg)
     : cfg {cfg}
     , dtuRadioId {0LL}
+
+    , txChannelIndex {0}
+    , rxChannelIndex {0}
+    , tempRxChannelIndex {0}
+
+    , isRxInit {true}
+    , rxPendular {false}
+    , txRetries {15}
+    , rxOffset {3}
+
+    , txMillis {0}
+    , rxReady {0}
+    , timeslotStart {0}
+    , lastIrqTime {0}
+
+    , nrfLoopChannels {false}
+    , nrfIsInRxMode {false}
+
+    , innerLoopTimeout {DURATION_LISTEN_MIN}
+
+    , spi {}
+    , nrf24 {}
+    #if defined(SPI_HAL)
+    , nrfHal {}
+    #endif
+    , lastIv {nullptr}
 {
     #if defined(SPI_HAL)
-    //mNrf24.reset(new RF24());
+    //this->nrf24.reset(new RF24());
     #else
-    mNrf24.reset(new RF24(DEF_NRF_CE_PIN, DEF_NRF_CS_PIN, SPI_SPEED));
+    this->nrf24.reset(new RF24(DEF_NRF_CE_PIN, DEF_NRF_CS_PIN, SPI_SPEED));
     #endif
 }
 
 void NrfRadio::setup(bool serialDebug, bool privacyMode, bool printWholeTrace) {
-    Log.debug("NrfRadio::setup");
+    Log.verbose("NrfRadio::setup");
     //uint8_t irq = IRQ_PIN, uint8_t ce = CE_PIN, uint8_t cs = CS_PIN, uint8_t sclk = SCLK_PIN, uint8_t mosi = MOSI_PIN, uint8_t miso = MISO_PIN
 
     if(!this->cfg->enabled)
@@ -34,9 +60,9 @@ void NrfRadio::setup(bool serialDebug, bool privacyMode, bool printWholeTrace) {
 
     #ifdef ESP32
         #if defined(SPI_HAL)
-            if(!mNrfHal.isInitialized())
-                mNrfHal.init(this->cfg->pinMosi, this->cfg->pinMiso, this->cfg->pinSclk, this->cfg->pinCs, this->cfg->pinCe, SpiSpeed);
-            mNrf24.reset(new RF24(&mNrfHal));
+            if(!this->nrfHal.isInitialized())
+                this->nrfHal.init(this->cfg->pinMosi, this->cfg->pinMiso, this->cfg->pinSclk, this->cfg->pinCs, this->cfg->pinCe, SpiSpeed);
+            this->nrf24.reset(new RF24(&this->nrfHal));
         #else
             #if CONFIG_IDF_TARGET_ESP32C3 || CONFIG_IDF_TARGET_ESP32S2 || CONFIG_IDF_TARGET_ESP32S3
                 mSpi.reset(new SPIClass(HSPI));
@@ -52,25 +78,23 @@ void NrfRadio::setup(bool serialDebug, bool privacyMode, bool printWholeTrace) {
     #endif
 
     #if defined(SPI_HAL)
-        mNrf24->begin();
+        this->nrf24->begin();
     #else
-        mNrf24->begin(mSpi.get(), this->cfg->pinCe, this->cfg->pinCs);
+        this->nrf24->begin(mSpi.get(), this->cfg->pinCe, this->cfg->pinCs);
     #endif
-    mNrf24->setRetries(3, 15); // wait 3*250 = 750us, 16 * 250us -> 4000us = 4ms
+    this->nrf24->setRetries(3, 15); // wait 3*250 = 750us, 16 * 250us -> 4000us = 4ms
 
-    mNrf24->setDataRate(RF24_250KBPS);
-    //mNrf24->setAutoAck(true); // enabled by default
-    //mNrf24->enableDynamicAck();
-    mNrf24->enableDynamicPayloads();
-    mNrf24->setCRCLength(RF24_CRC_16);
-    mNrf24->setAddressWidth(5);
-    mNrf24->openReadingPipe(1, reinterpret_cast<uint8_t*>(&this->dtuRadioId));
-    mNrf24->maskIRQ(false, false, false); // enable all receiving interrupts
-    mNrf24->setPALevel(1); // low is default
+    this->nrf24->setDataRate(RF24_250KBPS);
+    this->nrf24->enableDynamicPayloads();
+    this->nrf24->setCRCLength(RF24_CRC_16);
+    this->nrf24->setAddressWidth(5);
+    this->nrf24->openReadingPipe(1, reinterpret_cast<uint8_t*>(&this->dtuRadioId));
+    this->nrf24->maskIRQ(false, false, false); // enable all receiving interrupts
+    this->nrf24->setPALevel(1); // low is default
 
-    if(mNrf24->isChipConnected()) {
+    if(this->nrf24->isChipConnected()) {
         Log.info("Radio Config:");
-        mNrf24->printPrettyDetails();
+        this->nrf24->printPrettyDetails();
         Log.info("DTU_SN: 0x%08X", this->dtuSn);
     } else
         Log.warn("WARNING! your NRF24 module can't be reached, check the wiring");
@@ -81,87 +105,89 @@ void NrfRadio::loop(void) {
     if(!this->cfg->enabled)
         return;
 
-    if (!this->irqRcvd && !mNRFisInRX)
+    if (!this->irqRcvd && !this->nrfIsInRxMode)
         return; // first quick check => nothing to do at all here
 
-    if(NULL == mLastIv) // prevent reading on NULL object!
+    if(NULL == this->lastIv) // prevent reading on NULL object!
         return;
 
     if(!this->irqRcvd) {     // no news from nRF, check timers
-        if ((millis() - mTimeslotStart) < innerLoopTimeout)
+        if ((millis() - this->timeslotStart) < this->innerLoopTimeout)
             return; // nothing to do, still waiting
 
         if (mRadioWaitTime.isTimeout()) { // timeout reached!
-            mNRFisInRX = false;
-            rx_ready = false;
+            this->nrfIsInRxMode = false;
+            this->rxReady = false;
             return;
         }
 
         // otherwise switch to next RX channel
-        mTimeslotStart = millis();
-        if(!mNRFloopChannels && ((mTimeslotStart - mLastIrqTime) > (DURATION_TXFRAME))) //(DURATION_TXFRAME+DURATION_ONEFRAME)))
-            mNRFloopChannels = true;
+        this->timeslotStart = millis();
+        if(!this->nrfLoopChannels && ((this->timeslotStart - this->lastIrqTime) > (DURATION_TXFRAME))) //(DURATION_TXFRAME+DURATION_ONEFRAME)))
+            this->nrfLoopChannels = true;
 
-        mRxPendular = !mRxPendular;
-        innerLoopTimeout = DURATION_LISTEN_MIN;
+        this->rxPendular = !this->rxPendular;
+        this->innerLoopTimeout = DURATION_LISTEN_MIN;
 
-        if(mNRFloopChannels)
-            tempRxChIdx = (tempRxChIdx + 4) % RfChannels;
+        if(this->nrfLoopChannels)
+            this->tempRxChannelIndex = (this->tempRxChannelIndex + 4) % RfChannels;
         else
-            tempRxChIdx = (mRxChIdx + mRxPendular*4) % RfChannels;
+            this->tempRxChannelIndex = (this->rxChannelIndex + this->rxPendular*4) % RfChannels;
 
-        mNrf24->setChannel(mRfChLst[tempRxChIdx]);
-        isRxInit = false;
+        this->nrf24->setChannel(mRfChLst[this->tempRxChannelIndex]);
+        this->isRxInit = false;
 
         return; // communicating, but changed RX channel
     } else {
         // here we got news from the nRF
-        this->irqRcvd     = false;
-        mNrf24->whatHappened(tx_ok, tx_fail, rx_ready); // resets the IRQ pin to HIGH
-        mLastIrqTime = millis();
+        this->irqRcvd = false;
+        bool tx_ok = false;
+        bool tx_fail = false;
+        this->nrf24->whatHappened(tx_ok, tx_fail, this->rxReady); // resets the IRQ pin to HIGH
+        this->lastIrqTime = millis();
 
         if(tx_ok || tx_fail) { // tx related interrupt, basically we should start listening
-            mNrf24->flush_tx();                         // empty TX FIFO
-            //mTxSetupTime = millis() - mMillis;
+            this->nrf24->flush_tx();                         // empty TX FIFO
+            //mTxSetupTime = millis() - this->txMillis;
 
-            if(mNRFisInRX) {
+            if(this->nrfIsInRxMode) {
                 Log.warn("unexpected tx irq!");
                 return;
             }
 
-            mNRFisInRX = true;
+            this->nrfIsInRxMode = true;
             if(tx_ok)
-                mLastIv->mAckCount++;
+                this->lastIv->mAckCount++;
 
-            rxOffset = mLastIv->info.generation == AhoyLib::Generation::HM ? 3 : 2;          // holds the default channel offset between tx and rx channel (nRF only)
-            mRxChIdx = (mTxChIdx + rxOffset) % RfChannels;
-            mNrf24->setChannel(mRfChLst[mRxChIdx]);
-            mNrf24->startListening();
-            mTimeslotStart = millis();
-            tempRxChIdx = mRxChIdx;  // might be better to start off with one channel less?
-            mRxPendular = false;
-            mNRFloopChannels = (mLastIv->mCmd == MI_REQ_CH1 || mLastIv->mCmd == MI_REQ_CH2);
-            innerLoopTimeout = DURATION_LISTEN_MIN;
+            this->rxOffset = this->lastIv->info.generation == AhoyLib::Generation::HM ? 3 : 2;          // holds the default channel offset between tx and rx channel (nRF only)
+            this->rxChannelIndex = (this->txChannelIndex + this->rxOffset) % RfChannels;
+            this->nrf24->setChannel(mRfChLst[this->rxChannelIndex]);
+            this->nrf24->startListening();
+            this->timeslotStart = millis();
+            this->tempRxChannelIndex = this->rxChannelIndex;  // might be better to start off with one channel less?
+            this->rxPendular = false;
+            this->nrfLoopChannels = (this->lastIv->mCmd == MI_REQ_CH1 || this->lastIv->mCmd == MI_REQ_CH2);
+            this->innerLoopTimeout = DURATION_LISTEN_MIN;
         }
 
-        if(rx_ready) {
+        if(this->rxReady) {
             if (getReceived()) { // check what we got, returns true for last package or success for single frame request
-                mNRFisInRX = false;
+                this->nrfIsInRxMode = false;
                 mRadioWaitTime.startTimeMonitor(DURATION_PAUSE_LASTFR); // let the inverter first end his transmissions
-                mNrf24->stopListening();
+                this->nrf24->stopListening();
             } else {
-                innerLoopTimeout = DURATION_LISTEN_MIN;
-                mTimeslotStart = millis();
-                if (!mNRFloopChannels) {
-                    if (isRxInit) {
-                        isRxInit = false;
-                        tempRxChIdx = (mRxChIdx + 4) % RfChannels;
-                        mNrf24->setChannel(mRfChLst[tempRxChIdx]);
+                this->innerLoopTimeout = DURATION_LISTEN_MIN;
+                this->timeslotStart = millis();
+                if (!this->nrfLoopChannels) {
+                    if (this->isRxInit) {
+                        this->isRxInit = false;
+                        this->tempRxChannelIndex = (this->rxChannelIndex + 4) % RfChannels;
+                        this->nrf24->setChannel(mRfChLst[this->tempRxChannelIndex]);
                     } else
-                        mRxChIdx = tempRxChIdx;
+                        this->rxChannelIndex = this->tempRxChannelIndex;
                 }
             }
-            rx_ready = false; // reset
+            this->rxReady = false; // reset
             return;
         }
     }
@@ -181,7 +207,7 @@ bool NrfRadio::isChipConnected(void) const {
     if(!this->cfg->enabled)
         return false;
 
-    return mNrf24->isChipConnected();
+    return this->nrf24->isChipConnected();
 }
 
 void NrfRadio::sendControlPacket(Inverter *iv, uint8_t cmd, uint16_t *data, bool isRetransmit) {
@@ -277,43 +303,43 @@ void NrfRadio::sendControlPacket(Inverter *iv, uint8_t cmd, uint16_t *data, bool
 uint8_t NrfRadio::getDataRate(void) const {
     if(!isChipConnected())
         return 3; // unknown
-    return mNrf24->getDataRate();
+    return this->nrf24->getDataRate();
 }
 
 bool NrfRadio::isPVariant(void) const {
     if(!isChipConnected())
-        return mNrf24->isPVariant();
+        return this->nrf24->isPVariant();
     return false;
 }
 
 inline bool NrfRadio::getReceived(void) {
     bool isLastPackage = false;
     bool isRetransmitAnswer = false;
-    rx_ready = false; // reset for ACK case
+    this->rxReady = false; // reset for ACK case
 
-    while(mNrf24->available()) {
-        uint8_t len = mNrf24->getDynamicPayloadSize(); // payload size > 32 -> corrupt payload
+    while(this->nrf24->available()) {
+        uint8_t len = this->nrf24->getDynamicPayloadSize(); // payload size > 32 -> corrupt payload
 
         if (len > 0) {
             packet_t p;
-            p.ch   = mRfChLst[tempRxChIdx];
+            p.ch   = mRfChLst[this->tempRxChannelIndex];
             p.len  = (len > MAX_RF_PAYLOAD_SIZE) ? MAX_RF_PAYLOAD_SIZE : len;
-            p.rssi = mNrf24->testRPD() ? -64 : -75;
-            p.millis = millis() - mMillis;
-            mNrf24->read(p.packet, p.len);
+            p.rssi = this->nrf24->testRPD() ? -64 : -75;
+            p.millis = millis() - this->txMillis;
+            this->nrf24->read(p.packet, p.len);
 
             if (p.packet[0] != 0x00) {
-                if(!checkIvSerial(p.packet, mLastIv)) {
+                if(!checkIvSerial(p.packet, this->lastIv)) {
                     Log.warn("RX other inverter ");
                     if(!this->privacyMode)
                         ah::dumpBuf(p.packet, p.len);
                 } else {
-                    mLastIv->mGotFragment = true;
+                    this->lastIv->mGotFragment = true;
                     mBufCtrl.push(p);
 
                     if (p.packet[0] == (TX_REQ_INFO + ALL_FRAMES)) {  // response from get information command
                         isLastPackage = (p.packet[9] > ALL_FRAMES); // > ALL_FRAMES indicates last packet received
-                        if(mLastIv->mIsSingleframeReq)                  // we only expect one frame here...
+                        if(this->lastIv->mIsSingleframeReq)                  // we only expect one frame here...
                             isRetransmitAnswer = true;
 
                         if(isLastPackage)
@@ -321,30 +347,30 @@ inline bool NrfRadio::getReceived(void) {
                     }
 
                     #if defined(GENERATION_MI_SUPPORT)
-                    if(AhoyLib::Generation::MI == mLastIv->info.generation) {
+                    if(AhoyLib::Generation::MI == this->lastIv->info.generation) {
                         if (p.packet[0] == (0x0f + ALL_FRAMES))                  // response from MI get information command
                             isLastPackage = (p.packet[9] > 0x10);                // > 0x10 indicates last packet received
                         else if ((p.packet[0] != 0x88) && (p.packet[0] != 0x92)) // ignore MI status messages //#0 was p.packet[0] != 0x00 &&
                             isLastPackage = true;                                // response from dev control command
                     }
                     #endif
-                    rx_ready = true; //reset in case we first read messages from other inverter or ACK zero payloads
+                    this->rxReady = true; //reset in case we first read messages from other inverter or ACK zero payloads
                 }
             }
         }
         yield();
     }
     if(isLastPackage)
-        mLastIv->mGotLastMsg = true;
+        this->lastIv->mGotLastMsg = true;
     return isLastPackage || isRetransmitAnswer;
 }
 
 void NrfRadio::sendPacket(Inverter *iv, uint8_t len, bool isRetransmit, bool appendCrc16) {
-    mNrf24->setPALevel(iv->getPowerLevel() & 0x03);
+    this->nrf24->setPALevel(iv->getPowerLevel() & 0x03);
     updateCrcs(&len, appendCrc16);
 
     // set TX and RX channels
-    mTxChIdx = iv->heuristics.txRfChId;
+    this->txChannelIndex = iv->heuristics.txRfChId;
 
     if(this->serialDebug) {
         /*if(!isRetransmit) {
@@ -354,30 +380,30 @@ void NrfRadio::sendPacket(Inverter *iv, uint8_t len, bool isRetransmit, bool app
         }*/
 
         if(this->printWholeTrace) {
-            Log.info("(#%d) TX %d CH %2d, %d ret. | ", iv->getIndex(), len, mRfChLst[mTxChIdx], mTxRetriesNext);
+            Log.info("(#%d) TX %d CH %2d, %d ret. | ", iv->getIndex(), len, mRfChLst[this->txChannelIndex], this->txRetriesNext);
             if(this->privacyMode)
                 ah::dumpBuf(mTxBuf.data(), len, 1, 4);
             else
                 ah::dumpBuf(mTxBuf.data(), len);
         } else {
-            Log.info("(#%d) TX %d CH %2d, %d ret. | %02X %02X %02X", iv->getIndex(), len, mRfChLst[mTxChIdx], mTxRetriesNext, mTxBuf[0], mTxBuf[10], mTxBuf[9]);
+            Log.info("(#%d) TX %d CH %2d, %d ret. | %02X %02X %02X", iv->getIndex(), len, mRfChLst[this->txChannelIndex], this->txRetriesNext, mTxBuf[0], mTxBuf[10], mTxBuf[9]);
         }
     }
 
-    mNrf24->stopListening();
-    mNrf24->flush_rx();
-    if(!isRetransmit && (mTxRetries != mTxRetriesNext)) {
-        mNrf24->setRetries(3, mTxRetriesNext);
-        mTxRetries = mTxRetriesNext;
+    this->nrf24->stopListening();
+    this->nrf24->flush_rx();
+    if(!isRetransmit && (this->txRetries != this->txRetriesNext)) {
+        this->nrf24->setRetries(3, this->txRetriesNext);
+        this->txRetries = this->txRetriesNext;
     }
-    mNrf24->setChannel(mRfChLst[mTxChIdx]);
-    mNrf24->openWritingPipe(reinterpret_cast<uint8_t*>(&iv->radioId.u64));
-    mNrf24->startFastWrite(mTxBuf.data(), len, false, true); // false (3) = request ACK response; true (4) reset CE to high after transmission
-    mMillis = millis();
+    this->nrf24->setChannel(mRfChLst[this->txChannelIndex]);
+    this->nrf24->openWritingPipe(reinterpret_cast<uint8_t*>(&iv->radioId.u64));
+    this->nrf24->startFastWrite(mTxBuf.data(), len, false, true); // false (3) = request ACK response; true (4) reset CE to high after transmission
+    this->txMillis = millis();
 
-    mLastIv = iv;
+    this->lastIv = iv;
     iv->mDtuTxCnt++;
-    mNRFisInRX = false;
+    this->nrfIsInRxMode = false;
 }
 
 uint64_t NrfRadio::getIvId(Inverter *iv) const {

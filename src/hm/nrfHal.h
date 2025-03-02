@@ -15,9 +15,9 @@
 #define NRF_MAX_TRANSFER_SZ 64
 #define NRF_DEFAULT_SPI_SPEED 10000000 // 10 MHz
 
-class nrfHal: public RF24_hal, public SpiPatcherHandle {
+class NrfHal: public RF24_hal, public SpiPatcherHandle {
     public:
-        nrfHal()
+        NrfHal()
             : initialized {false}
         {}
 

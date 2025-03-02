@@ -69,7 +69,7 @@ class Heuristic {
                 ih->testPeriodFailCnt = 0;
             }
 
-            iv->getRadio()->mTxRetriesNext = getIvRetries(iv);
+            iv->getRadio()->txRetriesNext = getIvRetries(iv);
 
             return id2Ch(ih->txRfChId);
         }
