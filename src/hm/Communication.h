@@ -293,14 +293,15 @@ class Communication : public CommQueue<> {
                                     missedFrames++;
                             }
                             if(missedFrames > 3 || (q->cmd == RealTimeRunData_Debug && missedFrames > 1) || ((missedFrames > 1) && ((missedFrames + 2) > q->attempts))) {
-                                if(*mSerialDebug) {
+                                if(*mSerialDebug)
                                     Log.info("(#%d) %d frames missing -> complete retransmit", q->iv->getIndex(), missedFrames);
-                                }
+
                                 mHeu.evalTxChQuality(q->iv, false, (q->attemptsMax - 1 - q->attempts), q->iv->curFrmCnt, true);
                                 q->iv->radioStatistics.txCnt--;
                                 q->iv->radioStatistics.retransmits++;
                                 mCompleteRetry = true;
                                 mState = States::IDLE;
+                                Log.info("-----");
                                 return;
                             }
                         }
@@ -333,7 +334,7 @@ class Communication : public CommQueue<> {
             char msg[DebugPrint::MaxLogMsgLength];
             uint8_t pos = 0;
 
-            pos = snprintf(msg, DebugPrint::MaxLogMsgLength, "(#%d) RX %s %dms | %d",  q->iv->getIndex(), ((p->millis < 100) ? " " : ""), p->millis, p->len);
+            pos = snprintf(msg, DebugPrint::MaxLogMsgLength, "(#%d) RX %3dms | %d",  q->iv->getIndex(), p->millis, p->len);
             if(Radio::Type::NRF == q->iv->getRadioType())
                 pos += snprintf(&msg[pos], DebugPrint::MaxLogMsgLength - pos, " CH %02d | ", p->ch);
             else

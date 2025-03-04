@@ -259,14 +259,12 @@ class Cmt2300a {
             if(mTxPending) {
                 if(CmtTimeoutMs < (millis() - lastMillis))
                     Log.error("CMT, last TX timeout: %dms", (millis() - lastMillis));
-                else {
-                    Log.info("CMT, pending: %dms", (millis() - lastMillis));
-                    while(mTxPending && (CmtTimeoutMs > (millis() - lastMillis))) {
-                        vTaskDelay(10);
-                    }
-                    mTxPending = false;
-                    goRx();
+
+                while(mTxPending && (CmtTimeoutMs > (millis() - lastMillis))) {
+                    vTaskDelay(10);
                 }
+                mTxPending = false;
+                goRx();
             }
 
             if(mInRxMode) {
