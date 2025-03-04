@@ -46,6 +46,10 @@ bool HmSystem::removeRadio(Radio::Type type) {
 
     for (auto it = this->radios.begin(); it != this->radios.end();) {
         if((*it)->getType() == type) {
+            for(auto&& iv : this->inverters) {
+                if((*it)->isSupported(iv->getGeneration()))
+                    iv->setRadio(nullptr);
+            }
             it = this->radios.erase(it);
             retval = true;
         } else {

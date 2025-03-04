@@ -170,7 +170,7 @@ class CmtRadio : public Radio {
             CmtStatus status = mCmt.tx(mTxBuf.data(), len);
             mMillis = millis();
             if(CmtStatus::SUCCESS != status) {
-                Log.warn("CMT TX failed, code: %d", static_cast<uint8_t>(status));
+                Log.error("CMT TX failed, code: %d", static_cast<uint8_t>(status));
                 if(CmtStatus::ERR_RX_IN_FIFO == status)
                     this->irqRcvd = true;
             }
