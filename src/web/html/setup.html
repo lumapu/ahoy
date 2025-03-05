@@ -1297,29 +1297,8 @@
                 }
             }
 
-            function pmModal(id) {
-                let pmTypes = [
-                    [0, "None"]
-                    /*IF_PM_TYPE_SHELLY*/
-                    , [1, "Shelly"]
-                    /*ENDIF_PM_TYPE_SHELLY*/
-                    /*IF_PM_TYPE_TASMOTA*/
-//                    , [2, "Tasmota"]
-                    /*ENDIF_PM_TYPE_TASMOTA*/
-                    /*IF_PM_TYPE_MQTT*/
-//                    , [3, "Mqtt"]
-                    /*ENDIF_PM_TYPE_MQTT*/
-                    /*IF_PM_TYPE_HICHI*/
-//                    , [4, "Hichi"]
-                    /*ENDIF_PM_TYPE_HICHI*/
-                    /*IF_PM_TYPE_TIBBER*/
-//                    , [5, "Tibber"]
-                    /*ENDIF_PM_TYPE_TIBBER*/
-                    /*IF_PM_TYPE_SHRDZM*/
-//                    , [6, "Shrdzm"]
-                    /*ENDIF_PM_TYPE_SHRDZM*/
-                ]
 
+            function pmModal(id) {
                 let obj = {
                     //id: 0,
                     enabled: false,
@@ -1334,7 +1313,8 @@
                     jsonPathConsum: "",
                     jsonPathDeliver: "",
                     user: "",
-                    pass: ""
+                    pass: "",
+                    cred: ""
                 }
 
                 if(undefined === id) {
@@ -1349,6 +1329,9 @@
                     obj = settings.pm.cfgs[id]
                     obj.id = id
                 }
+
+                // Generate from enum the list
+                devices = Object.entries(Devices).map(([name, key]) => ([ key, name ]));
 
                 var html = ml("div", {}, [
                     tabs(["{#PM_CFG_TAB_GENERAL}", "{#PM_CFG_TAB_PROPERTIES}"]),
@@ -1367,7 +1350,7 @@
                     ml("div", {id: "div{#PM_CFG_TAB_PROPERTIES}", class: "tab-content hide"}, [
                         // type
                         divRow("{#PM_CFG_TYPE}:",
-                            select(null, obj.type, pmTypes, {id: "pmCfg_type"})
+                            select(null, obj.type, devices, {id: "pmCfg_type"})
 //                            select(null, obj.type, pmTypes, {id: "pmCfg_type", onchange: function() {hidePmTypeSettings(this)}})
 // TODO: überflüssige Elemente ausblenden wenn nicht benötigt ... warten bis alle Elemente vorhanden sind
                         ),
@@ -1412,10 +1395,14 @@
                         ),
                         // pass
                         divRow("{#PM_CFG_PASS}:",
-//                            ml("div", {id: "pmCfg_pass_hide"},
-//                                inputPwd({id: "pmCfg_pass", placeholder: decode("{#PWD_UNCHANGED}")})
-//                            )
-// TODO: speicherung mit cred prüfen / korrigieren
+                            ml("div", {id: "pmCfg_pass_hide"},
+                                inputPwd({id: "pmCfg_pass", placeholder: decode("{#PWD_UNCHANGED}")})
+                            )
+                        ),
+                        divRow("Shelly ID:",
+                            ml("div", {id: "pmCfg_pass_hide"},
+                                inputPwd({id: "pmCfg_cred", placeholder: decode("{#PWD_UNCHANGED}")})
+                            )
                         ),
                     ]),
                     // Global
@@ -1440,18 +1427,17 @@
                         type: get("pmCfg_type"),
                         refresh: get("pmCfg_refresh"),
                         url: get("pmCfg_url"),
+
+                        user: get("pmCfg_user"),
+                        pass: get("pmCfg_pass"),
+                        cred: get("pmCfg_cred"),
+
                         jsonPathPowerSum: get("pmCfg_jsonPathPowerSum"),
                         jsonPathPowerL1: get("pmCfg_jsonPathPowerL1"),
                         jsonPathPowerL2: get("pmCfg_jsonPathPowerL2"),
                         jsonPathPowerL3: get("pmCfg_jsonPathPowerL3"),
                         jsonPathConsum: get("pmCfg_jsonPathConsum"),
-                        jsonPathDeliver: get("pmCfg_jsonPathDeliver"),
-//                        target: get("pmCfg_target"),
-// TODO: remove?
-                        user: get("pmCfg_user")
-//                        pass: get("pmCfg_pass"),
-//                        cred: get("pmCfg_cred"), // TODO no field?
-// TODO: speicherung mit cred prüfen / korrigieren
+                        jsonPathDeliver: get("pmCfg_jsonPathDeliver")
                     }
 
                     if(undefined !== id)
@@ -1530,12 +1516,7 @@
             }
 
             function conModal(id) {
-                let conTypes = [
-                    [0, "None"]
-                    /*IF_CON_TYPE_SHELLY*/
-                    , [1, "Shelly"]
-                    /*ENDIF_CON_TYPE_SHELLY*/
-                ]
+                conTypes = Object.entries(Devices).map(([name, key]) => ([ key, name ]));
 
                 let obj = {
                     //id: 0,
@@ -1748,16 +1729,19 @@
                 }
             }
 
+            const Devices = Object.freeze({
+                none: 0,
+                Shelly: 1,
+                Tasmota: 2,
+                Mqtt: 3,
+                Hichi: 4,
+                Tibber: 5,
+                Shrdzm: 6
+            });
+
+
             function zeModal(id) {
-                let pmType = [
-                    [0, "None"],
-                    [1, "Shelly"],
-                    [2, "Tasmota"],
-                    [3, "Mqtt"],
-                    //[4, "Hichi"],
-                    [5, "Tibber"],
-                    [6, "Shrdzm"]
-                ]
+                pmType = Object.entries(Devices).map(([name, key]) => ([ key, name ]));
 
                 let pmTarget = [
                     [0, "Sum"],
@@ -1891,7 +1875,8 @@
                         pm_jsonPath: get("pm_jsonPath"),
                         pm_user: get("pm_user"),
                         pm_pass: get("pm_pass"),
-                        //pm_cred: get("pm_cred"), // TODO no field?
+                        pm_cred: get("pm_cred"), // TODO no field?
+
                         pm_target: get("pm_target"),
 
                         inverters: [],

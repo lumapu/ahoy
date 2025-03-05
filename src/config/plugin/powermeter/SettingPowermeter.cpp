@@ -6,6 +6,7 @@
 #if defined(PLUGIN_POWERMETER)
 
 #include "SettingPowermeter.h"
+#include <mbedtls/sha256.h>
 
 #include "../../../plugins/powermeter/Powermeter.hpp"
 #include "../../../plugins/powermeter/PowermeterCfg.hpp"
@@ -22,7 +23,28 @@ const char* SettingPowermeter::getKey() {
     return key;
 }
 
+// Funktion zum Berechnen des SHA-256 Hashes
+String calculateSHA256(String input) {
+    uint8_t hash[32];  // SHA-256 produziert einen 256-bit Hash (32 Bytes)
+    mbedtls_sha256_context ctx;
+    mbedtls_sha256_init(&ctx);
+    mbedtls_sha256_starts(&ctx, 0);  // 0 für SHA-256 (1 für SHA-224)
+    mbedtls_sha256_update(&ctx, (const unsigned char*)input.c_str(), input.length());
+    mbedtls_sha256_finish(&ctx, hash);
+    mbedtls_sha256_free(&ctx);
+
+    // Umwandlung des Hashes in einen hexadezimalen String
+    char hexHash[65];  // 64 Zeichen + Nullterminierung
+    for (int i = 0; i < 32; i++) {
+        sprintf(hexHash + (i * 2), "%02x", hash[i]);  // Führende Nullen erhalten
+    }
+
+    return String(hexHash);
+}
+
 void SettingPowermeter::toJson(JsonObject obj, bool includePassword) {
+    Log.info("toJson enter");
+
     obj[F("enabled")] = this->enabled;
     obj[F("log_over_webserial")] = this->log_over_webserial;
     obj[F("log_over_mqtt")] = this->log_over_mqtt;
@@ -39,9 +61,11 @@ void SettingPowermeter::toJson(JsonObject obj, bool includePassword) {
             objCfg[F("type")] = (uint8_t)cfg->type;
             objCfg[F("refresh")] = cfg->refresh;
             objCfg[F("url")] = cfg->url;
+
             objCfg[F("user")] = cfg->user;
-            objCfg[F("pass")] = cfg->pass;
-            objCfg[F("cred")] = cfg->cred;
+            objCfg[F("pass")] = cfg->pass; // do not include password
+            objCfg[F("cred")] = cfg->cred; // do not include cred
+
             objCfg[F("jsonPathPowerSum")] = cfg->jsonPathPowerSum;
             objCfg[F("jsonPathPowerL1")] = cfg->jsonPathPowerL1;
             objCfg[F("jsonPathPowerL2")] = cfg->jsonPathPowerL2;
@@ -54,6 +78,8 @@ void SettingPowermeter::toJson(JsonObject obj, bool includePassword) {
 }
 
 void SettingPowermeter::fromJson(JsonObject obj) {
+    Log.info("fromJson enter");
+
     getVal<bool>(obj, F("enabled"), &this->enabled);
     getVal<bool>(obj, F("log_over_webserial"), &this->log_over_webserial);
     getVal<bool>(obj, F("log_over_mqtt"), &this->log_over_mqtt);
@@ -77,22 +103,36 @@ void SettingPowermeter::fromJson(JsonObject obj) {
             if(removeCfg)
                 this->pm->removeCfg(cfg);
             else {
-                // General
-                getVal<bool>(objCfg, F("enabled"), &cfg->enabled);
-                getChar(objCfg, F("name"), cfg->name, PowermeterCfg::MaxLengthName);
-                // Properties
-                getVal<uint8_t>(objCfg, F("type"), (uint8_t*)(&cfg->type));
-                getVal<uint8_t>(objCfg, F("refresh"), (uint8_t*)(&cfg->refresh));
-                getChar(objCfg, F("url"), cfg->url, PowermeterCfg::MaxLengthUrl);
-                getChar(objCfg, F("user"), cfg->user, PowermeterCfg::MaxLengthUser);
-                getChar(objCfg, F("pass"), cfg->pass, PowermeterCfg::MaxLengthPass);
-                getChar(objCfg, F("cred"), cfg->cred, PowermeterCfg::MaxLengthCred);
                 getChar(objCfg, F("jsonPathPowerSum"), cfg->jsonPathPowerSum, PowermeterCfg::MaxLengthJsonPath);
                 getChar(objCfg, F("jsonPathPowerL1"), cfg->jsonPathPowerL1, PowermeterCfg::MaxLengthJsonPath);
                 getChar(objCfg, F("jsonPathPowerL2"), cfg->jsonPathPowerL2, PowermeterCfg::MaxLengthJsonPath);
                 getChar(objCfg, F("jsonPathPowerL3"), cfg->jsonPathPowerL3, PowermeterCfg::MaxLengthJsonPath);
                 getChar(objCfg, F("jsonPathConsum"), cfg->jsonPathConsum, PowermeterCfg::MaxLengthJsonPath);
                 getChar(objCfg, F("jsonPathDeliver"), cfg->jsonPathDeliver, PowermeterCfg::MaxLengthJsonPath);
+
+                // General
+                getVal<bool>(objCfg, F("enabled"), &cfg->enabled);
+                getChar(objCfg, F("name"), cfg->name, PowermeterCfg::MaxLengthName);
+
+                // Properties
+                getVal<uint8_t>(objCfg, F("type"), (uint8_t*)(&cfg->type));
+                getVal<uint8_t>(objCfg, F("refresh"), (uint8_t*)(&cfg->refresh));
+                getChar(objCfg, F("url"), cfg->url, PowermeterCfg::MaxLengthUrl);
+
+                getChar(objCfg, F("user"), cfg->user, PowermeterCfg::MaxLengthUser);
+                getChar(objCfg, F("pass"), cfg->pass, PowermeterCfg::MaxLengthPass);
+                getChar(objCfg, F("cred"), cfg->cred, PowermeterCfg::MaxLengthCred);
+
+                if (cfg->type == PowermeterCfg::PowermeterType::Shelly) {
+                    if (cfg->pass[0] == '\0') return; // Falls pass leer ist, nichts tun
+
+                    char authParts[PowermeterCfg::MaxLengthUser + PowermeterCfg::MaxLengthPass + PowermeterCfg::MaxLengthCred + 3];  // +3 für zwei Doppelpunkte und das Nullterminierungszeichen
+                    snprintf(authParts, sizeof(authParts), "%s:%s:%s", cfg->user, cfg->cred, cfg->pass);
+                    String ha1 = calculateSHA256(authParts);
+
+                    strncpy(cfg->cred, ha1.c_str(), PowermeterCfg::MaxLengthCred);  // Der Hash wird als Cred gespeichert
+                    strncpy(cfg->pass, "", PowermeterCfg::MaxLengthPass);  // Passwort wird nicht mehr benötigt und wird daher gelöscht
+                }
             }
         }
     }
