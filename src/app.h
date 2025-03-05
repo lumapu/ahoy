@@ -32,7 +32,7 @@
 #include "plugins/History.hpp"
 #endif /*ENABLE_HISTORY*/
 #include "web/web.h"
-#include "hm/Communication.h"
+#include "hm/Communication.hpp"
 #if defined(ETHERNET)
     #include "network/EthernetEsp32.h"
 #else /* defined(ETHERNET) */

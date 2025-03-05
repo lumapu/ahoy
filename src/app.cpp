@@ -16,6 +16,7 @@
 app::app()
     : ah::Scheduler {}
     , mSys(this, &this->mTimestamp, [this](Inverter* iv) { onInverterAdded(iv); })
+    , mCommunication {&this->mTimestamp}
     , ntp {nullptr}
     , mSettings(&mSys)
     , mSunrise {0}
@@ -125,7 +126,7 @@ void app::setup() {
 
     esp_task_wdt_reset();
 
-    mCommunication.setup(&mTimestamp, &mConfig->serial.debug, &mConfig->serial.privacyLog, &mConfig->serial.printWholeTrace);
+    mCommunication.setup(&mConfig->serial.debug, &mConfig->serial.privacyLog, &mConfig->serial.printWholeTrace);
     mCommunication.addPayloadListener([this] (uint8_t cmd, Inverter *iv) { payloadEventListener(cmd, iv); });
     #if defined(PLUGIN_ZEROEXPORT) || defined(ENABLE_MQTT)
     mCommunication.addPowerLimitAckListener([this] (Inverter *iv) {
