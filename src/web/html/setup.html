@@ -546,7 +546,7 @@
                     }
 
                     if(undefined !== id) {
-                        if(settings.dtu.iv[id].sn == iv.sn) // edit
+                        if(settings.dtu.iv[id].sn == iv.sn.toString(16)) // edit
                             settings.dtu.iv.splice(id, 1, iv)
                         else { // change sn
                             settings.dtu.iv[id].sn = parseInt(settings.dtu.iv[id].sn, 16)
