@@ -19,7 +19,7 @@ class PowermeterCfg {
         constexpr static uint8_t MaxLengthUrl = 100;
         constexpr static uint8_t MaxLengthUser = 25;
         constexpr static uint8_t MaxLengthPass = 25;
-        constexpr static uint8_t MaxLengthCred = 64;
+        constexpr static uint8_t MaxLengthCred = 64 + 1;    // Ein vollständiger SHA256-Hash ist 64 Zeichen lang, also muss MaxLengthCred mindestens 65 Zeichen sein (inkl. \0).
         constexpr static uint8_t MaxLengthJsonPath = 100;
 
         enum class PowermeterType : uint8_t {
@@ -57,10 +57,13 @@ class PowermeterCfg {
         PowermeterType type;
         uint8_t refresh;
         uint32_t previousTsp;
+
         char url[MaxLengthUrl];
+
         char user[MaxLengthUser];
         char pass[MaxLengthPass];
         char cred[MaxLengthCred];
+
         char jsonPathPowerSum[MaxLengthJsonPath];
         char jsonPathPowerL1[MaxLengthJsonPath];
         char jsonPathPowerL2[MaxLengthJsonPath];

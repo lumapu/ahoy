@@ -67,7 +67,10 @@ void Powermeter::loop() {
         cfg->previousTsp = millis();
 
         if (this->cfg->debug)
-          Log.info("pm: loop: cfg: %d", cfg->id);
+        {
+            Log.info("pm: loop: cfg: %d", cfg->id);
+            Log.info("pm: %s", cfg->cred);
+        }
 
         switch(cfg->type) {
             #if defined(PM_TYPE_SHELLY)
