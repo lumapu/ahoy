@@ -70,7 +70,6 @@ void SettingDtu::fromJson(JsonObject obj) {
     getVal<bool>(obj, F("rdGrid"), &this->readGrid);
 
     Inverter::readGrid = this->readGrid;
-
     uint8_t nextIndex = 0;
     for(uint8_t i = 0; i < obj[F("iv")].size(); i++) {
         AhoyLib::HmSerial serial;
