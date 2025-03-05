@@ -5,7 +5,7 @@
 
 #if defined(ESP32)
 #include "SettingCmt.h"
-#include "../hms/CmtRadio.h"
+#include "../hms/CmtRadio.hpp"
 
 SettingCmt::SettingCmt()
     : enabled {false}
