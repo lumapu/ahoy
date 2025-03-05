@@ -207,9 +207,6 @@
 // maximum buffer length of packet received / sent to RF24 module
 #define MAX_RF_PAYLOAD_SIZE     32
 
-// maximum total payload buffers (must be greater than the number of received frame fragments)
-#define MAX_PAYLOAD_ENTRIES     20
-
 // Timezone
 #define TIMEZONE                1
 

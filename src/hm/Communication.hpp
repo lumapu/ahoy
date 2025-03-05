@@ -18,17 +18,33 @@
 #include "../hms/CmtRadio.hpp"
 #endif
 
-#define MAX_BUFFER          200
-
-typedef std::function<void(uint8_t, Inverter*)> payloadListenerType;
-typedef std::function<void(Inverter*)> powerLimitAckListenerType;
-typedef std::function<void(Inverter *)> powerPowerAckListenerType;
-typedef std::function<void(Inverter *)> powerRebootAckListenerType;
-typedef std::function<void(Inverter*)> alarmListenerType;
-
 class Communication : public CommQueue {
     public: /* types */
+        using PayloadListener = std::function<void(uint8_t, Inverter*)>;
+        using Listener = std::function<void(Inverter*)>;
+
+    private: /* types */
         using InverterStatus = Inverter::InverterStatus;
+        static constexpr uint8_t BufferSize = 200;
+        static constexpr uint8_t MaxPayloadEntries = 20;
+
+        enum class States : uint8_t {
+            IDLE, INIT, START, WAIT, CHECK_FRAMES, CHECK_PACKAGE
+        };
+
+        struct frame {
+            uint8_t buf[MAX_RF_PAYLOAD_SIZE];
+            uint8_t len;
+            int8_t rssi;
+            frame()
+                : len {0}
+                , rssi {0}
+            {}
+            void clear() {
+                len = 0;
+                rssi = 0;
+            }
+        };
 
     public:
         Communication(uint32_t *timestamp);
@@ -36,11 +52,11 @@ class Communication : public CommQueue {
 
         void setup(bool *serialDebug, bool *privacyMode, bool *printWholeTrace);
 
-        void addPayloadListener(payloadListenerType cb);
-        void addPowerLimitAckListener(powerLimitAckListenerType cb);
-        void addPowerPowerAckListener(powerPowerAckListenerType cb);
-        void addPowerRebootAckListener(powerRebootAckListenerType cb);
-        void addAlarmListener(alarmListenerType cb);
+        void addPayloadListener(PayloadListener cb);
+        void addPowerLimitAckListener(Listener cb);
+        void addPowerPowerAckListener(Listener cb);
+        void addPowerRebootAckListener(Listener cb);
+        void addAlarmListener(Listener cb);
 
         void loop();
 
@@ -68,40 +84,31 @@ class Communication : public CommQueue {
         #endif /* defined(GENERATION_MI_SUPPORT)*/
 
     private:
-        enum class States : uint8_t {
-            IDLE, INIT, START, WAIT, CHECK_FRAMES, CHECK_PACKAGE
-        };
-
-        typedef struct {
-            uint8_t buf[MAX_RF_PAYLOAD_SIZE];
-            uint8_t len;
-            int8_t rssi;
-        } frame_t;
-
-    private:
-        uint32_t *mTimestamp;
-        States mState;
+        uint32_t *timestamp;
+        States state;
         QueueElement el;
+
         bool *mPrivacyMode;
         bool *mSerialDebug;
         bool *mPrintWholeTrace;
-        TimeMonitor mWaitTime = TimeMonitor(0, true);  // start as expired (due to code in RESET state)
-        std::array<frame_t, MAX_PAYLOAD_ENTRIES> mLocalBuf;
-        bool mFirstTry = false;      // see, if we should do a second try
-        bool mCompleteRetry = false; // remember if we did request a complete retransmission
-        bool mIsRetransmit = false;  // we already had waited one complete cycle
-        uint8_t mMaxFrameId = 0;
-        uint8_t mFramesExpected = 12; // 0x8c was highest last frame for alarm data
-        uint16_t mTimeout = 0;       // calculating that once should be ok
-        std::array<uint8_t, MAX_BUFFER> mPayload;
-        payloadListenerType mCbPayload = nullptr;
-        powerLimitAckListenerType mCbPwrAck = nullptr;
-        powerPowerAckListenerType mCbPwrPowerAck = nullptr;
-        powerRebootAckListenerType mCbPwrRebootAck = nullptr;
-        alarmListenerType mCbAlarm = nullptr;
+        TimeMonitor waitTime;
+        std::array<frame, MaxPayloadEntries> localPayloadBuffer;
+        bool mFirstTry;      // see, if we should do a second try
+        bool mCompleteRetry; // remember if we did request a complete retransmission
+        bool mIsRetransmit;  // we already had waited one complete cycle
+        uint8_t mMaxFrameId;
+        uint8_t mFramesExpected; // 0x8c was highest last frame for alarm data
+        uint16_t mTimeout;       // calculating that once should be ok
+        std::array<uint8_t, BufferSize> mPayload;
+        PayloadListener mCbPayload;
+        Listener mCbPwrAck;
+        Listener mCbPwrPowerAck;
+        Listener mCbPwrRebootAck;
+        Listener mCbAlarm;
         Heuristic mHeu;
-        uint32_t mLastEmptyQueueMillis = 0;
-        bool mPrintSequenceDuration = false;
+        uint32_t lastEmptyQueueMillis;
+
+        bool printSequenceDuration;
 };
 
 #endif /*__COMMUNICATION_H__*/

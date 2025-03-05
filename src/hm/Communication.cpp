@@ -7,12 +7,32 @@
 
 Communication::Communication(uint32_t *timestamp)
     : CommQueue()
-    , mTimestamp {timestamp}
-    , mState {States::IDLE}
+
+    , timestamp {timestamp}
+    , state {States::IDLE}
     , el {}
+
     , mPrivacyMode {nullptr}
     , mSerialDebug {nullptr}
     , mPrintWholeTrace {nullptr}
+
+    , waitTime {TimeMonitor(0, true)} // start as expired (due to code in RESET state)
+    , localPayloadBuffer {}
+    , mFirstTry {false}
+    , mCompleteRetry {false}
+    , mIsRetransmit {false}
+    , mMaxFrameId {0}
+    , mFramesExpected {12}
+    , mTimeout {0}
+    , mPayload {}
+    , mCbPayload {nullptr}
+    , mCbPwrAck {nullptr}
+    , mCbPwrPowerAck {nullptr}
+    , mCbPwrRebootAck {nullptr}
+    , mCbAlarm {nullptr}
+    , mHeu {}
+    , lastEmptyQueueMillis {0}
+    , printSequenceDuration {false}
 {}
 
 void Communication::setup(bool *serialDebug, bool *privacyMode, bool *printWholeTrace) {
@@ -21,42 +41,42 @@ void Communication::setup(bool *serialDebug, bool *privacyMode, bool *printWhole
     mPrintWholeTrace = printWholeTrace;
 }
 
-void Communication::addPayloadListener(payloadListenerType cb) {
+void Communication::addPayloadListener(PayloadListener cb) {
     mCbPayload = cb;
 }
 
-void Communication::addPowerLimitAckListener(powerLimitAckListenerType cb) {
+void Communication::addPowerLimitAckListener(Listener cb) {
     mCbPwrAck = cb;
 }
 
-void Communication::addPowerPowerAckListener(powerPowerAckListenerType cb) {
+void Communication::addPowerPowerAckListener(Listener cb) {
     mCbPwrPowerAck = cb;
 }
 
-void Communication::addPowerRebootAckListener(powerRebootAckListenerType cb) {
+void Communication::addPowerRebootAckListener(Listener cb) {
     mCbPwrRebootAck = cb;
 }
 
-void Communication::addAlarmListener(alarmListenerType cb) {
+void Communication::addAlarmListener(Listener cb) {
     mCbAlarm = cb;
 }
 
 void Communication::loop() {
-    if(States::IDLE == mState) {
+    if(States::IDLE == this->state) {
         get([this](bool valid, QueueElement *q) {
             if(!valid) {
-                if(mPrintSequenceDuration) {
-                    mPrintSequenceDuration = false;
-                    Log.info("com loop duration: %dms", millis() - mLastEmptyQueueMillis);
+                if(this->printSequenceDuration) {
+                    this->printSequenceDuration = false;
+                    Log.info("com loop duration: %dms", millis() - this->lastEmptyQueueMillis);
                 }
                 return; // empty
             }
 
             el = std::move(*q);
-            mState = States::INIT;
-            if(!mPrintSequenceDuration) // entry was added to the queue
-                mLastEmptyQueueMillis = millis();
-            mPrintSequenceDuration = true;
+            this->state = States::INIT;
+            if(!this->printSequenceDuration) // entry was added to the queue
+                this->lastEmptyQueueMillis = millis();
+            this->printSequenceDuration = true;
         });
     }
 
@@ -65,18 +85,18 @@ void Communication::loop() {
 }
 
 inline void Communication::innerLoop(QueueElement *q) {
-    switch(mState) {
+    switch(this->state) {
         default:
         case States::IDLE:
             break;
 
         case States::INIT:
-            if (!mWaitTime.isTimeout())
+            if (!this->waitTime.isTimeout())
                 return;
 
             mMaxFrameId = 0;
-            for(uint8_t i = 0; i < MAX_PAYLOAD_ENTRIES; i++) {
-                mLocalBuf[i].len = 0;
+            for(uint8_t i = 0; i < MaxPayloadEntries; i++) {
+                this->localPayloadBuffer[i].clear();
             }
 
             if(*mSerialDebug)
@@ -96,11 +116,11 @@ inline void Communication::innerLoop(QueueElement *q) {
                 q->incrAttempt(q->iv->info.numCh); // 2 more attempts for 2ch, 4 more for 4ch
 
             if(q->iv->hasRadio())
-                mState = States::START;
+                this->state = States::START;
             break;
 
         case States::START:
-            q->setTs(*mTimestamp);
+            q->setTs(*this->timestamp);
             if(Radio::Type::CMT == q->iv->getRadioType()) {
                 // frequency was changed during runtime
                 if(q->iv->curCmtFreq != q->iv->getFrequency()) {
@@ -123,13 +143,13 @@ inline void Communication::innerLoop(QueueElement *q) {
 
             mIsRetransmit    = false;
             q->setAttempt();
-            mState = States::WAIT;
+            this->state = States::WAIT;
             break;
 
         case States::WAIT:
             if (!q->iv->getRadio()->mRadioWaitTime.isTimeout())
                 return;
-            mState = States::CHECK_FRAMES;
+            this->state = States::CHECK_FRAMES;
             break;
 
         case States::CHECK_FRAMES: {
@@ -144,7 +164,7 @@ inline void Communication::innerLoop(QueueElement *q) {
                         if(!q->iv->getRadio()->switchFrequency(q->iv, q->iv->getRadio()->getBootFreqMhz() * 1000, (q->iv->getFrequency()*FREQ_STEP_KHZ + q->iv->getRadio()->getBaseFreqMhz() * 1000))) {
                             Log.error("(#%d) switch frequency failed!", q->iv->getIndex());
                         }
-                        mWaitTime.startTimeMonitor(1000);
+                        this->waitTime.startTimeMonitor(1000);
                         #endif
                     } else {
                         mHeu.setIvRetriesBad(q->iv);
@@ -158,7 +178,7 @@ inline void Communication::innerLoop(QueueElement *q) {
                             mHeu.getTxCh(q->iv);
                             q->iv->radioStatistics.retransmits++;
                             q->iv->getRadio()->mRadioWaitTime.stopTimeMonitor();
-                            mState = States::START;
+                            this->state = States::START;
                             return;
                         }
                     }
@@ -205,12 +225,12 @@ inline void Communication::innerLoop(QueueElement *q) {
             }
 
             if(AhoyLib::Generation::MI != q->iv->info.generation) {
-                mState = States::CHECK_PACKAGE;
+                this->state = States::CHECK_PACKAGE;
             }
             #if defined(GENERATION_MI_SUPPORT)
             else {
                 if(q->iv->miMultiParts < 6) {
-                    mState = States::WAIT;
+                    this->state = States::WAIT;
                     if(q->iv->getRadio()->mRadioWaitTime.isTimeout() && q->attempts) {
                         miRepeatRequest(q);
                         return;
@@ -237,8 +257,8 @@ inline void Communication::innerLoop(QueueElement *q) {
             uint8_t framnr = 0;
             if(0 == mMaxFrameId) {
                 uint8_t i = 0;
-                while(i < MAX_PAYLOAD_ENTRIES) {
-                    if(mLocalBuf[i].len == 0) {
+                while(i < MaxPayloadEntries) {
+                    if(this->localPayloadBuffer[i].len == 0) {
                         framnr = i+1;
                         break;
                     }
@@ -248,7 +268,7 @@ inline void Communication::innerLoop(QueueElement *q) {
 
             if(!framnr) {
                 for(uint8_t i = 0; i < mMaxFrameId; i++) {
-                    if(mLocalBuf[i].len == 0) {
+                    if(this->localPayloadBuffer[i].len == 0) {
                         framnr = i+1;
                         break;
                     }
@@ -265,7 +285,7 @@ inline void Communication::innerLoop(QueueElement *q) {
                 if(!q->iv->mIsSingleframeReq && (Radio::Type::NRF == q->iv->getRadioType())) {  // already checked?
                     uint8_t missedFrames = 0;
                     for(uint8_t i = 0; i < q->iv->getRadio()->mFramesExpected; i++) {
-                        if(mLocalBuf[i].len == 0)
+                        if(this->localPayloadBuffer[i].len == 0)
                             missedFrames++;
                     }
                     if(missedFrames > 3 || (q->cmd == RealTimeRunData_Debug && missedFrames > 1) || ((missedFrames > 1) && ((missedFrames + 2) > q->attempts))) {
@@ -276,7 +296,7 @@ inline void Communication::innerLoop(QueueElement *q) {
                         q->iv->radioStatistics.txCnt--;
                         q->iv->radioStatistics.retransmits++;
                         mCompleteRetry = true;
-                        mState = States::IDLE;
+                        this->state = States::IDLE;
                         Log.info("-----");
                         return;
                     }
@@ -397,7 +417,7 @@ inline bool Communication::parseFrame(QueueElement *q, packet_t *p) {
         Log.warn("invalid frameId 0x00");
         return false; // skip current packet
     }
-    if((*frameId & 0x7f) > MAX_PAYLOAD_ENTRIES) {
+    if((*frameId & 0x7f) > MaxPayloadEntries) {
         Log.warn("local buffer to small for payload fragments");
         return false; // local storage is to small for id
     }
@@ -413,7 +433,7 @@ inline bool Communication::parseFrame(QueueElement *q, packet_t *p) {
             q->incrAttempt(mMaxFrameId - 6);
     }
 
-    frame_t *f = &mLocalBuf[(*frameId & 0x7f) - 1];
+    frame *f = &this->localPayloadBuffer[(*frameId & 0x7f) - 1];
     memcpy(f->buf, &p->packet[10], p->len-11);
     f->len  = p->len - 11;
     f->rssi = p->rssi;
@@ -492,17 +512,17 @@ inline bool Communication::compilePayload(QueueElement *q) {
     uint16_t crc = 0xffff, crcRcv = 0x0000;
     for(uint8_t i = 0; i < mMaxFrameId; i++) {
         if(i == (mMaxFrameId - 1)) {
-            crc = ah::crc16(mLocalBuf[i].buf, mLocalBuf[i].len - 2, crc);
-            crcRcv = (mLocalBuf[i].buf[mLocalBuf[i].len-2] << 8);
-            crcRcv |= mLocalBuf[i].buf[mLocalBuf[i].len-1];
+            crc = ah::crc16(this->localPayloadBuffer[i].buf, this->localPayloadBuffer[i].len - 2, crc);
+            crcRcv = (this->localPayloadBuffer[i].buf[this->localPayloadBuffer[i].len-2] << 8);
+            crcRcv |= this->localPayloadBuffer[i].buf[this->localPayloadBuffer[i].len-1];
         } else
-            crc = ah::crc16(mLocalBuf[i].buf, mLocalBuf[i].len, crc);
+            crc = ah::crc16(this->localPayloadBuffer[i].buf, this->localPayloadBuffer[i].len, crc);
     }
 
     if(crc != crcRcv) {
         Log.warn("(#%d) CRC Error %s", q->iv->getIndex(), ((q->attempts == 0) ? "-> Fail" : "-> complete retransmit"));
         mCompleteRetry = true;
-        mState = States::IDLE;
+        this->state = States::IDLE;
         return false;
     }
 
@@ -511,15 +531,15 @@ inline bool Communication::compilePayload(QueueElement *q) {
     uint8_t len = 0;
 
     for(uint8_t i = 0; i < mMaxFrameId; i++) {
-        if(mLocalBuf[i].len + len > MAX_BUFFER) {
+        if(this->localPayloadBuffer[i].len + len > BufferSize) {
             Log.error("payload buffer to small!");
             return true;
         }
-        memcpy(&mPayload[len], mLocalBuf[i].buf, mLocalBuf[i].len);
-        len += mLocalBuf[i].len;
+        memcpy(&mPayload[len], this->localPayloadBuffer[i].buf, this->localPayloadBuffer[i].len);
+        len += this->localPayloadBuffer[i].len;
         // get worst RSSI (high value is better)
-        if(mLocalBuf[i].rssi > rssi)
-            rssi = mLocalBuf[i].rssi;
+        if(this->localPayloadBuffer[i].rssi > rssi)
+            rssi = this->localPayloadBuffer[i].rssi;
     }
 
     len -= 2;
@@ -582,7 +602,7 @@ void Communication::sendRetransmit(QueueElement *q, uint8_t i) {
     q->iv->radioStatistics.retransmits++;
     q->iv->getRadio()->mRadioWaitTime.startTimeMonitor(DURATION_TXFRAME + DURATION_ONEFRAME + duration_reserve[(int)q->iv->getRadioType()]);
 
-    mState = States::WAIT;
+    this->state = States::WAIT;
 }
 
 void Communication::closeRequest(QueueElement *q, bool crcPass) {
@@ -593,7 +613,7 @@ void Communication::closeRequest(QueueElement *q, bool crcPass) {
         q->iv->radioStatistics.rxFail++; // got no complete payload
     else
         q->iv->radioStatistics.rxFailNoAnswer++; // got nothing
-    mWaitTime.startTimeMonitor(1); // maybe remove, side effects unknown
+    this->waitTime.startTimeMonitor(1); // maybe remove, side effects unknown
 
     bool keep = false;
     if(q->isDevControl)
@@ -608,7 +628,7 @@ void Communication::closeRequest(QueueElement *q, bool crcPass) {
 
     mIsRetransmit       = false;
     mCompleteRetry      = false;
-    mState              = States::IDLE;
+    this->state              = States::IDLE;
     Log.info("-----");
 }
 
@@ -745,7 +765,7 @@ inline void Communication::miGPFDecode(packet_t *p, QueueElement *q) {
 inline void Communication::miDataDecode(packet_t *p, QueueElement *q) {
     record_t *rec = q->iv->getRecordStruct(RealTimeRunData_Debug);  // choose the parser
     rec->ts = q->ts;
-    //mState = States::IDLE;
+    //this->state = States::IDLE;
     if(q->iv->miMultiParts < 6)
         q->iv->miMultiParts += 6;
 
@@ -812,7 +832,7 @@ void Communication::miNextRequest(uint8_t cmd, QueueElement *q) {
     }
     mIsRetransmit = true;
     q->changeCmd(cmd);
-    //mState = States::WAIT;
+    //this->state = States::WAIT;
 }
 
 void Communication::miRepeatRequest(QueueElement *q) {
