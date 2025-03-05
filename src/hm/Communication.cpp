@@ -18,19 +18,19 @@ Communication::Communication(uint32_t *timestamp)
 
     , waitTime {TimeMonitor(0, true)} // start as expired (due to code in RESET state)
     , localPayloadBuffer {}
-    , mFirstTry {false}
-    , mCompleteRetry {false}
-    , mIsRetransmit {false}
-    , mMaxFrameId {0}
-    , mFramesExpected {12}
-    , mTimeout {0}
-    , mPayload {}
-    , mCbPayload {nullptr}
-    , mCbPwrAck {nullptr}
-    , mCbPwrPowerAck {nullptr}
-    , mCbPwrRebootAck {nullptr}
-    , mCbAlarm {nullptr}
-    , mHeu {}
+    , firstTry {false}
+    , completeRetry {false}
+    , isRetransmit {false}
+    , maxFrameId {0}
+    , framesExpected {12}
+    , timeout {0}
+    , payload {}
+    , cbPayload {nullptr}
+    , cbPwrAck {nullptr}
+    , cbPwrPowerAck {nullptr}
+    , cbPwrRebootAck {nullptr}
+    , cbAlarm {nullptr}
+    , heuristic {}
     , lastEmptyQueueMillis {0}
     , printSequenceDuration {false}
 {}
@@ -42,23 +42,23 @@ void Communication::setup(bool *serialDebug, bool *privacyMode, bool *printWhole
 }
 
 void Communication::addPayloadListener(PayloadListener cb) {
-    mCbPayload = cb;
+    this->cbPayload = cb;
 }
 
 void Communication::addPowerLimitAckListener(Listener cb) {
-    mCbPwrAck = cb;
+    this->cbPwrAck = cb;
 }
 
 void Communication::addPowerPowerAckListener(Listener cb) {
-    mCbPwrPowerAck = cb;
+    this->cbPwrPowerAck = cb;
 }
 
 void Communication::addPowerRebootAckListener(Listener cb) {
-    mCbPwrRebootAck = cb;
+    this->cbPwrRebootAck = cb;
 }
 
 void Communication::addAlarmListener(Listener cb) {
-    mCbAlarm = cb;
+    this->cbAlarm = cb;
 }
 
 void Communication::loop() {
@@ -94,24 +94,24 @@ inline void Communication::innerLoop(QueueElement *q) {
             if (!this->waitTime.isTimeout())
                 return;
 
-            mMaxFrameId = 0;
+            this->maxFrameId = 0;
             for(uint8_t i = 0; i < MaxPayloadEntries; i++) {
                 this->localPayloadBuffer[i].clear();
             }
 
             if(*mSerialDebug)
-                mHeu.printStatus(q->iv);
-            mHeu.getTxCh(q->iv);
+                this->heuristic.printStatus(q->iv);
+            this->heuristic.getTxCh(q->iv);
             q->iv->mGotFragment = false;
             q->iv->mGotLastMsg  = false;
             q->iv->curFrmCnt    = 0;
             q->iv->radioStatistics.txCnt++;
-            mIsRetransmit = false;
-            mFirstTry = (Radio::Type::NRF == q->iv->getRadioType()) && (InverterStatus::OFF != q->iv->getStatus());
+            this->isRetransmit = false;
+            this->firstTry = (Radio::Type::NRF == q->iv->getRadioType()) && (InverterStatus::OFF != q->iv->getStatus());
             q->iv->mCmd = q->cmd;
             q->iv->mIsSingleframeReq = false;
-            mFramesExpected = getFramesExpected(q); // function to get expected frame count.
-            mTimeout = DURATION_TXFRAME + mFramesExpected*DURATION_ONEFRAME + duration_reserve[(int)q->iv->getRadioType()];
+            this->framesExpected = getFramesExpected(q); // function to get expected frame count.
+            this->timeout = DURATION_TXFRAME + this->framesExpected*DURATION_ONEFRAME + duration_reserve[(int)q->iv->getRadioType()];
             if((AhoyLib::Generation::MI == q->iv->info.generation) && ((q->cmd == MI_REQ_CH1) || (q->cmd == MI_REQ_4CH)))
                 q->incrAttempt(q->iv->info.numCh); // 2 more attempts for 2ch, 4 more for 4ch
 
@@ -137,11 +137,11 @@ inline void Communication::innerLoop(QueueElement *q) {
                 q->iv->getRadio()->prepareDevInformCmd(q->iv, q->cmd, q->ts, q->iv->alarmLastId, false);
 
             //q->iv->radioStatistics.txCnt++;
-            q->iv->getRadio()->mRadioWaitTime.startTimeMonitor(mTimeout);
-            if((!mIsRetransmit && (q->cmd == AlarmData)) || (q->cmd == GridOnProFilePara))
+            q->iv->getRadio()->mRadioWaitTime.startTimeMonitor(this->timeout);
+            if((!this->isRetransmit && (q->cmd == AlarmData)) || (q->cmd == GridOnProFilePara))
                 q->incrAttempt((q->cmd == AlarmData)? CommQueue::MoreAttemptsAlarmData : CommQueue::MoreAttemptsGridProfile);
 
-            mIsRetransmit    = false;
+            this->isRetransmit    = false;
             q->setAttempt();
             this->state = States::WAIT;
             break;
@@ -153,7 +153,7 @@ inline void Communication::innerLoop(QueueElement *q) {
             break;
 
         case States::CHECK_FRAMES: {
-            if((q->iv->getRadio()->mBufCtrl.empty() && !mIsRetransmit) ) { // || (0 == q->attempts)) { // radio buffer empty. No more answers will be checked later
+            if((q->iv->getRadio()->mBufCtrl.empty() && !this->isRetransmit) ) { // || (0 == q->attempts)) { // radio buffer empty. No more answers will be checked later
                 if(*mSerialDebug) {
                     Log.warn("(#%d) request timeout: %dms", q->iv->getIndex(), q->iv->getRadio()->mRadioWaitTime.getRunTime());
                 }
@@ -167,15 +167,15 @@ inline void Communication::innerLoop(QueueElement *q) {
                         this->waitTime.startTimeMonitor(1000);
                         #endif
                     } else {
-                        mHeu.setIvRetriesBad(q->iv);
+                        this->heuristic.setIvRetriesBad(q->iv);
                         if(AhoyLib::Generation::MI == q->iv->info.generation)
                             q->iv->mIvTxCnt++;
 
-                        if(mFirstTry) {
+                        if(this->firstTry) {
                             if(q->attempts < 3 || !(InverterStatus::PRODUCING != q->iv->getStatus()))
-                                mFirstTry = false;
-                            mHeu.evalTxChQuality(q->iv, false, 0, 0);
-                            mHeu.getTxCh(q->iv);
+                                this->firstTry = false;
+                            this->heuristic.evalTxChQuality(q->iv, false, 0, 0);
+                            this->heuristic.getTxCh(q->iv);
                             q->iv->radioStatistics.retransmits++;
                             q->iv->getRadio()->mRadioWaitTime.stopTimeMonitor();
                             this->state = States::START;
@@ -186,9 +186,9 @@ inline void Communication::innerLoop(QueueElement *q) {
                 closeRequest(q, false);
                 break;
             }
-            mFirstTry = false; // for correct reset
+            this->firstTry = false; // for correct reset
             if((AhoyLib::Generation::MI != q->iv->info.generation) || (0 == q->attempts))
-                mIsRetransmit = false;
+                this->isRetransmit = false;
 
             while(!q->iv->getRadio()->mBufCtrl.empty()) {
                 packet_t *p = &q->iv->getRadio()->mBufCtrl.front();
@@ -201,8 +201,8 @@ inline void Communication::innerLoop(QueueElement *q) {
                     if (p->packet[0] == (TX_REQ_INFO + ALL_FRAMES)) {  // response from get information command
                         if(parseFrame(q, p)) {
                             q->iv->curFrmCnt++;
-                            if(!mIsRetransmit && ((p->packet[9] == 0x02) || (p->packet[9] == 0x82)) && (p->millis < LIMIT_FAST_IV))
-                                mHeu.setIvRetriesGood(q->iv,p->millis < LIMIT_VERYFAST_IV);
+                            if(!this->isRetransmit && ((p->packet[9] == 0x02) || (p->packet[9] == 0x82)) && (p->millis < LIMIT_FAST_IV))
+                                this->heuristic.setIvRetriesGood(q->iv,p->millis < LIMIT_VERYFAST_IV);
                         }
                     } else if (p->packet[0] == (TX_REQ_DEVCONTROL + ALL_FRAMES)) { // response from dev control command
                         q->iv->getRadio()->mBufCtrl.pop();
@@ -236,7 +236,7 @@ inline void Communication::innerLoop(QueueElement *q) {
                         return;
                     }
                 } else {
-                    mHeu.evalTxChQuality(q->iv, true, (q->attemptsMax - 1 - q->attempts), q->iv->curFrmCnt);
+                    this->heuristic.evalTxChQuality(q->iv, true, (q->attemptsMax - 1 - q->attempts), q->iv->curFrmCnt);
                     if(((q->cmd == 0x39) && (q->iv->info.getType() == AhoyLib::AhoyInverterInfo::Type::INV_TYPE_4CH))
                         || ((q->cmd == MI_REQ_CH2) && (q->iv->info.getType() == AhoyLib::AhoyInverterInfo::Type::INV_TYPE_2CH))
                         || ((q->cmd == MI_REQ_CH1) && (q->iv->info.getType() == AhoyLib::AhoyInverterInfo::Type::INV_TYPE_1CH))) {
@@ -255,7 +255,7 @@ inline void Communication::innerLoop(QueueElement *q) {
 
         case States::CHECK_PACKAGE:
             uint8_t framnr = 0;
-            if(0 == mMaxFrameId) {
+            if(0 == this->maxFrameId) {
                 uint8_t i = 0;
                 while(i < MaxPayloadEntries) {
                     if(this->localPayloadBuffer[i].len == 0) {
@@ -267,7 +267,7 @@ inline void Communication::innerLoop(QueueElement *q) {
             }
 
             if(!framnr) {
-                for(uint8_t i = 0; i < mMaxFrameId; i++) {
+                for(uint8_t i = 0; i < this->maxFrameId; i++) {
                     if(this->localPayloadBuffer[i].len == 0) {
                         framnr = i+1;
                         break;
@@ -292,10 +292,10 @@ inline void Communication::innerLoop(QueueElement *q) {
                         if(*mSerialDebug)
                             Log.info("(#%d) %d frames missing -> complete retransmit", q->iv->getIndex(), missedFrames);
 
-                        mHeu.evalTxChQuality(q->iv, false, (q->attemptsMax - 1 - q->attempts), q->iv->curFrmCnt, true);
+                        this->heuristic.evalTxChQuality(q->iv, false, (q->attemptsMax - 1 - q->attempts), q->iv->curFrmCnt, true);
                         q->iv->radioStatistics.txCnt--;
                         q->iv->radioStatistics.retransmits++;
-                        mCompleteRetry = true;
+                        this->completeRetry = true;
                         this->state = States::IDLE;
                         Log.info("-----");
                         return;
@@ -307,16 +307,16 @@ inline void Communication::innerLoop(QueueElement *q) {
                 if(*mSerialDebug) {
                     Log.warn("(#%d) frame %d missing: request retransmit (%d attempts left)", q->iv->getIndex(), framnr, q->attempts);
                 }
-                if (!mIsRetransmit)
+                if (!this->isRetransmit)
                     q->iv->mIsSingleframeReq = true;
                 sendRetransmit(q, (framnr-1));
-                mIsRetransmit = true;
+                this->isRetransmit = true;
                 return;
             }
 
             if(compilePayload(q)) {
-                if((NULL != mCbPayload) && (GridOnProFilePara != q->cmd) && (GetLossRate != q->cmd))
-                    (mCbPayload)(q->cmd, q->iv);
+                if((NULL != this->cbPayload) && (GridOnProFilePara != q->cmd) && (GetLossRate != q->cmd))
+                    (this->cbPayload)(q->cmd, q->iv);
 
                 closeRequest(q, true);
             } else
@@ -428,9 +428,9 @@ inline bool Communication::parseFrame(QueueElement *q, packet_t *p) {
     }
 
     if((*frameId & ALL_FRAMES) == ALL_FRAMES) {
-        mMaxFrameId = (*frameId & 0x7f);
-        if(mMaxFrameId > 8) // large payloads, e.g. AlarmData
-            q->incrAttempt(mMaxFrameId - 6);
+        this->maxFrameId = (*frameId & 0x7f);
+        if(this->maxFrameId > 8) // large payloads, e.g. AlarmData
+            q->incrAttempt(this->maxFrameId - 6);
     }
 
     frame *f = &this->localPayloadBuffer[(*frameId & 0x7f) - 1];
@@ -441,10 +441,175 @@ inline bool Communication::parseFrame(QueueElement *q, packet_t *p) {
     return true;
 }
 
+inline bool Communication::parseDevCtrl(const packet_t *p, QueueElement *q) {
+    switch(p->packet[12]) {
+        case ActivePowerContr:
+            if(p->packet[13] != 0x00)
+                return false;
+            break;
+
+        case TurnOn: [[fallthrough]];
+        case TurnOff: //[[fallthrough]];
+            if (NULL != this->cbPwrPowerAck) {
+                (this->cbPwrPowerAck)(q->iv);
+            }
+            return true;
+            break;
+
+        case Restart:
+            if (NULL != this->cbPwrRebootAck) {
+                (this->cbPwrRebootAck)(q->iv);
+            }
+            return true;
+            break;
+
+        default:
+            Log.warn("unknown dev ctrl: 0x%02X", p->packet[12]);
+            break;
+    }
+
+    bool accepted = true;
+    if((p->packet[10] == 0x00) && (p->packet[11] == 0x00))
+        q->iv->powerLimitAck = true;
+    else
+        accepted = false;
+
+    Log.info("(#%d) has %s accepted power limit set point %.1f with Active Power Control ", q->iv->getIndex(), ((!accepted) ? "not" : ""), (float)q->iv->powerLimit[0]/10.0, q->iv->powerLimit[1]);
+    q->iv->actPowerLimit = 0xffff; // unknown, readback current value
+    if (NULL != this->cbPwrAck)
+        (this->cbPwrAck)(q->iv);
+
+    return accepted;
+}
+
+inline bool Communication::compilePayload(QueueElement *q) {
+    uint16_t crc = 0xffff, crcRcv = 0x0000;
+    for(uint8_t i = 0; i < this->maxFrameId; i++) {
+        if(i == (this->maxFrameId - 1)) {
+            crc = ah::crc16(this->localPayloadBuffer[i].buf, this->localPayloadBuffer[i].len - 2, crc);
+            crcRcv = (this->localPayloadBuffer[i].buf[this->localPayloadBuffer[i].len-2] << 8);
+            crcRcv |= this->localPayloadBuffer[i].buf[this->localPayloadBuffer[i].len-1];
+        } else
+            crc = ah::crc16(this->localPayloadBuffer[i].buf, this->localPayloadBuffer[i].len, crc);
+    }
+
+    if(crc != crcRcv) {
+        Log.warn("(#%d) CRC Error %s", q->iv->getIndex(), ((q->attempts == 0) ? "-> Fail" : "-> complete retransmit"));
+        this->completeRetry = true;
+        this->state = States::IDLE;
+        return false;
+    }
+
+    this->payload.fill(0);
+    int8_t rssi = -127;
+    uint8_t len = 0;
+
+    for(uint8_t i = 0; i < this->maxFrameId; i++) {
+        if(this->localPayloadBuffer[i].len + len > BufferSize) {
+            Log.error("payload buffer to small!");
+            return true;
+        }
+        memcpy(&this->payload[len], this->localPayloadBuffer[i].buf, this->localPayloadBuffer[i].len);
+        len += this->localPayloadBuffer[i].len;
+        // get worst RSSI (high value is better)
+        if(this->localPayloadBuffer[i].rssi > rssi)
+            rssi = this->localPayloadBuffer[i].rssi;
+    }
+
+    len -= 2;
+
+    if(*mSerialDebug) {
+        Log.info("(#%d) Payload, len: %d", q->iv->getIndex(), len);
+        if(*mPrintWholeTrace) {
+            ah::dumpBuf(this->payload.data(), len);
+        }
+    }
+
+    if(GridOnProFilePara == q->cmd) {
+        q->iv->addGridProfile(this->payload.data(), len);
+        return true;
+    }
+
+    record_t *rec = q->iv->getRecordStruct(q->cmd);
+    if(NULL == rec) {
+        if(GetLossRate == q->cmd) {
+            q->iv->parseGetLossRate(this->payload.data(), len);
+            return true;
+        } else
+            Log.error("record is NULL!");
+
+        return false;
+    }
+    if((rec->pyldLen != len) && (0 != rec->pyldLen)) {
+        if(*mSerialDebug) {
+            Log.error("plausibility check failed, expected %d bytes", rec->pyldLen);
+        }
+
+        return false;
+    }
+
+    rec->ts = q->ts;
+    for (uint8_t i = 0; i < rec->length; i++) {
+        q->iv->addValue(i, this->payload.data(), rec);
+    }
+
+    q->iv->rssi = rssi;
+    q->iv->doCalculations();
+
+    if(AlarmData == q->cmd) {
+        uint8_t i = 0;
+        while(1) {
+            if(0 == q->iv->parseAlarmLog(i++, this->payload.data(), len))
+                break;
+            if (NULL != this->cbAlarm)
+                (this->cbAlarm)(q->iv);
+            yield();
+        }
+    }
+    return true;
+}
+
+void Communication::sendRetransmit(QueueElement *q, uint8_t i) {
+    this->framesExpected = 1;
+    q->iv->getRadio()->setExpectedFrames(this->framesExpected);
+    q->iv->getRadio()->sendCmdPacket(q->iv, TX_REQ_INFO, (SINGLE_FRAME + i), true);
+    q->iv->radioStatistics.retransmits++;
+    q->iv->getRadio()->mRadioWaitTime.startTimeMonitor(DURATION_TXFRAME + DURATION_ONEFRAME + duration_reserve[(int)q->iv->getRadioType()]);
+
+    this->state = States::WAIT;
+}
+
+void Communication::closeRequest(QueueElement *q, bool crcPass) {
+    this->heuristic.evalTxChQuality(q->iv, crcPass, (q->attemptsMax - 1 - q->attempts), q->iv->curFrmCnt);
+    if(crcPass)
+        q->iv->radioStatistics.rxSuccess++;
+    else if(q->iv->mGotFragment || this->completeRetry)
+        q->iv->radioStatistics.rxFail++; // got no complete payload
+    else
+        q->iv->radioStatistics.rxFailNoAnswer++; // got nothing
+    this->waitTime.startTimeMonitor(1); // maybe remove, side effects unknown
+
+    bool keep = false;
+    if(q->isDevControl)
+        keep = !crcPass;
+
+    q->iv->mGotFragment = false;
+    q->iv->mGotLastMsg  = false;
+    q->iv->miMultiParts = 0;
+
+    if(keep)
+        cmdReset(q); // q will be zero'ed after that command
+
+    this->isRetransmit       = false;
+    this->completeRetry      = false;
+    this->state              = States::IDLE;
+    Log.info("-----");
+}
+
 #if defined(GENERATION_MI_SUPPORT)
 inline void Communication::parseMiFrame(packet_t *p, QueueElement *q) {
-    if((!mIsRetransmit && p->packet[9] == 0x00) && (p->millis < LIMIT_FAST_IV_MI)) //first frame is fast?
-        mHeu.setIvRetriesGood(q->iv,p->millis < LIMIT_VERYFAST_IV_MI);
+    if((!this->isRetransmit && p->packet[9] == 0x00) && (p->millis < LIMIT_FAST_IV_MI)) //first frame is fast?
+        this->heuristic.setIvRetriesGood(q->iv,p->millis < LIMIT_VERYFAST_IV_MI);
     if ((p->packet[0] == MI_REQ_CH1 + ALL_FRAMES)
         || (p->packet[0] == MI_REQ_CH2 + ALL_FRAMES)
         || ((p->packet[0] >= (MI_REQ_4CH + ALL_FRAMES))
@@ -465,174 +630,7 @@ inline void Communication::parseMiFrame(packet_t *p, QueueElement *q) {
         miStsConsolidate(q, ((p->packet[0] == 0x88) ? 1 : 2), rec, p->packet[10], p->packet[12], p->packet[9], p->packet[11]);
     }
 }
-#endif
 
-inline bool Communication::parseDevCtrl(const packet_t *p, QueueElement *q) {
-    switch(p->packet[12]) {
-        case ActivePowerContr:
-            if(p->packet[13] != 0x00)
-                return false;
-            break;
-
-        case TurnOn: [[fallthrough]];
-        case TurnOff: //[[fallthrough]];
-            if (NULL != mCbPwrPowerAck) {
-                (mCbPwrPowerAck)(q->iv);
-            }
-            return true;
-            break;
-
-        case Restart:
-            if (NULL != mCbPwrRebootAck) {
-                (mCbPwrRebootAck)(q->iv);
-            }
-            return true;
-            break;
-
-        default:
-            Log.warn("unknown dev ctrl: 0x%02X", p->packet[12]);
-            break;
-    }
-
-    bool accepted = true;
-    if((p->packet[10] == 0x00) && (p->packet[11] == 0x00))
-        q->iv->powerLimitAck = true;
-    else
-        accepted = false;
-
-    Log.info("(#%d) has %s accepted power limit set point %.1f with Active Power Control ", q->iv->getIndex(), ((!accepted) ? "not" : ""), (float)q->iv->powerLimit[0]/10.0, q->iv->powerLimit[1]);
-    q->iv->actPowerLimit = 0xffff; // unknown, readback current value
-    if (NULL != mCbPwrAck)
-        (mCbPwrAck)(q->iv);
-
-    return accepted;
-}
-
-inline bool Communication::compilePayload(QueueElement *q) {
-    uint16_t crc = 0xffff, crcRcv = 0x0000;
-    for(uint8_t i = 0; i < mMaxFrameId; i++) {
-        if(i == (mMaxFrameId - 1)) {
-            crc = ah::crc16(this->localPayloadBuffer[i].buf, this->localPayloadBuffer[i].len - 2, crc);
-            crcRcv = (this->localPayloadBuffer[i].buf[this->localPayloadBuffer[i].len-2] << 8);
-            crcRcv |= this->localPayloadBuffer[i].buf[this->localPayloadBuffer[i].len-1];
-        } else
-            crc = ah::crc16(this->localPayloadBuffer[i].buf, this->localPayloadBuffer[i].len, crc);
-    }
-
-    if(crc != crcRcv) {
-        Log.warn("(#%d) CRC Error %s", q->iv->getIndex(), ((q->attempts == 0) ? "-> Fail" : "-> complete retransmit"));
-        mCompleteRetry = true;
-        this->state = States::IDLE;
-        return false;
-    }
-
-    mPayload.fill(0);
-    int8_t rssi = -127;
-    uint8_t len = 0;
-
-    for(uint8_t i = 0; i < mMaxFrameId; i++) {
-        if(this->localPayloadBuffer[i].len + len > BufferSize) {
-            Log.error("payload buffer to small!");
-            return true;
-        }
-        memcpy(&mPayload[len], this->localPayloadBuffer[i].buf, this->localPayloadBuffer[i].len);
-        len += this->localPayloadBuffer[i].len;
-        // get worst RSSI (high value is better)
-        if(this->localPayloadBuffer[i].rssi > rssi)
-            rssi = this->localPayloadBuffer[i].rssi;
-    }
-
-    len -= 2;
-
-    if(*mSerialDebug) {
-        Log.info("(#%d) Payload, len: %d", q->iv->getIndex(), len);
-        if(*mPrintWholeTrace) {
-            ah::dumpBuf(mPayload.data(), len);
-        }
-    }
-
-    if(GridOnProFilePara == q->cmd) {
-        q->iv->addGridProfile(mPayload.data(), len);
-        return true;
-    }
-
-    record_t *rec = q->iv->getRecordStruct(q->cmd);
-    if(NULL == rec) {
-        if(GetLossRate == q->cmd) {
-            q->iv->parseGetLossRate(mPayload.data(), len);
-            return true;
-        } else
-            Log.error("record is NULL!");
-
-        return false;
-    }
-    if((rec->pyldLen != len) && (0 != rec->pyldLen)) {
-        if(*mSerialDebug) {
-            Log.error("plausibility check failed, expected %d bytes", rec->pyldLen);
-        }
-
-        return false;
-    }
-
-    rec->ts = q->ts;
-    for (uint8_t i = 0; i < rec->length; i++) {
-        q->iv->addValue(i, mPayload.data(), rec);
-    }
-
-    q->iv->rssi = rssi;
-    q->iv->doCalculations();
-
-    if(AlarmData == q->cmd) {
-        uint8_t i = 0;
-        while(1) {
-            if(0 == q->iv->parseAlarmLog(i++, mPayload.data(), len))
-                break;
-            if (NULL != mCbAlarm)
-                (mCbAlarm)(q->iv);
-            yield();
-        }
-    }
-    return true;
-}
-
-void Communication::sendRetransmit(QueueElement *q, uint8_t i) {
-    mFramesExpected = 1;
-    q->iv->getRadio()->setExpectedFrames(mFramesExpected);
-    q->iv->getRadio()->sendCmdPacket(q->iv, TX_REQ_INFO, (SINGLE_FRAME + i), true);
-    q->iv->radioStatistics.retransmits++;
-    q->iv->getRadio()->mRadioWaitTime.startTimeMonitor(DURATION_TXFRAME + DURATION_ONEFRAME + duration_reserve[(int)q->iv->getRadioType()]);
-
-    this->state = States::WAIT;
-}
-
-void Communication::closeRequest(QueueElement *q, bool crcPass) {
-    mHeu.evalTxChQuality(q->iv, crcPass, (q->attemptsMax - 1 - q->attempts), q->iv->curFrmCnt);
-    if(crcPass)
-        q->iv->radioStatistics.rxSuccess++;
-    else if(q->iv->mGotFragment || mCompleteRetry)
-        q->iv->radioStatistics.rxFail++; // got no complete payload
-    else
-        q->iv->radioStatistics.rxFailNoAnswer++; // got nothing
-    this->waitTime.startTimeMonitor(1); // maybe remove, side effects unknown
-
-    bool keep = false;
-    if(q->isDevControl)
-        keep = !crcPass;
-
-    q->iv->mGotFragment = false;
-    q->iv->mGotLastMsg  = false;
-    q->iv->miMultiParts = 0;
-
-    if(keep)
-        cmdReset(q); // q will be zero'ed after that command
-
-    mIsRetransmit       = false;
-    mCompleteRetry      = false;
-    this->state              = States::IDLE;
-    Log.info("-----");
-}
-
-#if defined(GENERATION_MI_SUPPORT)
 inline void Communication::miHwDecode(packet_t *p, QueueElement *q) {
     record_t *rec = q->iv->getRecordStruct(InverterDevInform_All);  // choose the record structure
     rec->ts = q->ts;
@@ -709,8 +707,8 @@ inline void Communication::miHwDecode(packet_t *p, QueueElement *q) {
                 Log.info("HW_ECapValue %d", (p->packet[20] << 8) + p->packet[21]);
                 Log.info("Matching_APPFW_PN %d", ((uint32_t) (((p->packet[22] << 8) | p->packet[23]) << 8 | p->packet[24]) << 8 | p->packet[25]));
             }
-            if(NULL != mCbPayload)
-                (mCbPayload)(InverterDevInform_All, q->iv);
+            if(NULL != this->cbPayload)
+                (this->cbPayload)(InverterDevInform_All, q->iv);
             q->iv->miMultiParts +=2;
 
         } else {
@@ -730,8 +728,8 @@ inline void Communication::miHwDecode(packet_t *p, QueueElement *q) {
             Log.info("HWInfoAddr %d", (p->packet[12] << 8) + p->packet[13]);
             Log.info("PNInfoCRC_gusv %d", (p->packet[14] << 8) + p->packet[15]);
         }
-        if(NULL != mCbPayload)
-            (mCbPayload)(InverterDevInform_Simple, q->iv);
+        if(NULL != this->cbPayload)
+            (this->cbPayload)(InverterDevInform_Simple, q->iv);
         q->iv->miMultiParts++;
     }
 }
@@ -816,12 +814,12 @@ inline void Communication::miDataDecode(packet_t *p, QueueElement *q) {
 }
 
 void Communication::miNextRequest(uint8_t cmd, QueueElement *q) {
-    mHeu.evalTxChQuality(q->iv, true, (q->attemptsMax - 1 - q->attempts), q->iv->curFrmCnt);
-    mHeu.getTxCh(q->iv);
+    this->heuristic.evalTxChQuality(q->iv, true, (q->attemptsMax - 1 - q->attempts), q->iv->curFrmCnt);
+    this->heuristic.getTxCh(q->iv);
     q->iv->radioStatistics.ivSent++;
 
-    mFramesExpected = getFramesExpected(q);
-    q->iv->getRadio()->setExpectedFrames(mFramesExpected);
+    this->framesExpected = getFramesExpected(q);
+    q->iv->getRadio()->setExpectedFrames(this->framesExpected);
     q->iv->getRadio()->sendCmdPacket(q->iv, cmd, 0x00, true);
 
     q->iv->getRadio()->mRadioWaitTime.startTimeMonitor(DURATION_TXFRAME + DURATION_ONEFRAME + duration_reserve[(int)q->iv->getRadioType()]);
@@ -830,7 +828,7 @@ void Communication::miNextRequest(uint8_t cmd, QueueElement *q) {
     if(*mSerialDebug) {
         Log.info("(#%d) next: (%d attempts left): 0x%02X", q->iv->getIndex(), q->attempts, cmd);
     }
-    mIsRetransmit = true;
+    this->isRetransmit = true;
     q->changeCmd(cmd);
     //this->state = States::WAIT;
 }
@@ -843,7 +841,7 @@ void Communication::miRepeatRequest(QueueElement *q) {
     if(*mSerialDebug) {
         Log.info("(#%d) resend request (%d attempts left): 0x%02X", q->iv->getIndex(), q->attempts, q->cmd);
     }
-    //mIsRetransmit = false;
+    //this->isRetransmit = false;
 }
 
 void Communication::miStsConsolidate(QueueElement *q, uint8_t stschan,  record_t *rec, uint8_t uState, uint8_t uEnum, uint8_t lState = 0, uint8_t lEnum = 0) {
@@ -914,8 +912,8 @@ void Communication::miStsConsolidate(QueueElement *q, uint8_t stschan,  record_t
         rec->ts = q->ts;
         rec->mqttSentStatus = MqttSentStatus::NEW_DATA;
         q->iv->alarmLastId = prntsts; //iv->alarmMesIndex;
-        if (NULL != mCbAlarm)
-            (mCbAlarm)(q->iv);
+        if (NULL != this->cbAlarm)
+            (this->cbAlarm)(q->iv);
         if(*mSerialDebug) {
             Log.warn("New state on CH%d (%d); %d", stschan, prntsts, q->iv->getAlarmStr(prntsts));
         }
@@ -973,7 +971,7 @@ void Communication::miComplete(Inverter *iv) {
     // update status state-machine,
     if (ac_pow)
         iv->isProducing();
-    if(NULL != mCbPayload)
-        (mCbPayload)(RealTimeRunData_Debug, iv);
+    if(NULL != this->cbPayload)
+        (this->cbPayload)(RealTimeRunData_Debug, iv);
 }
 #endif /* defined(GENERATION_MI_SUPPORT)*/

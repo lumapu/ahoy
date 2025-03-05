@@ -91,21 +91,22 @@ class Communication : public CommQueue {
         bool *mPrivacyMode;
         bool *mSerialDebug;
         bool *mPrintWholeTrace;
+
         TimeMonitor waitTime;
         std::array<frame, MaxPayloadEntries> localPayloadBuffer;
-        bool mFirstTry;      // see, if we should do a second try
-        bool mCompleteRetry; // remember if we did request a complete retransmission
-        bool mIsRetransmit;  // we already had waited one complete cycle
-        uint8_t mMaxFrameId;
-        uint8_t mFramesExpected; // 0x8c was highest last frame for alarm data
-        uint16_t mTimeout;       // calculating that once should be ok
-        std::array<uint8_t, BufferSize> mPayload;
-        PayloadListener mCbPayload;
-        Listener mCbPwrAck;
-        Listener mCbPwrPowerAck;
-        Listener mCbPwrRebootAck;
-        Listener mCbAlarm;
-        Heuristic mHeu;
+        bool firstTry;      // see, if we should do a second try
+        bool completeRetry; // remember if we did request a complete retransmission
+        bool isRetransmit;  // we already had waited one complete cycle
+        uint8_t maxFrameId;
+        uint8_t framesExpected; // 0x8c was highest last frame for alarm data
+        uint16_t timeout;       // calculating that once should be ok
+        std::array<uint8_t, BufferSize> payload;
+        PayloadListener cbPayload;
+        Listener cbPwrAck;
+        Listener cbPwrPowerAck;
+        Listener cbPwrRebootAck;
+        Listener cbAlarm;
+        Heuristic heuristic;
         uint32_t lastEmptyQueueMillis;
 
         bool printSequenceDuration;
