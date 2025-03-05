@@ -8,7 +8,7 @@
 
 #include <array>
 #include "common/AhoyTypes.hpp" // e.g. AhoyLib::Serial
-#include "CommQueue.h"
+#include "CommQueue.hpp"
 #include <Arduino.h>
 #include "../utils/crc.h"
 #include "../utils/timemonitor.h"
@@ -26,7 +26,7 @@ typedef std::function<void(Inverter *)> powerPowerAckListenerType;
 typedef std::function<void(Inverter *)> powerRebootAckListenerType;
 typedef std::function<void(Inverter*)> alarmListenerType;
 
-class Communication : public CommQueue<> {
+class Communication : public CommQueue {
     public: /* types */
         using InverterStatus = Inverter::InverterStatus;
 
