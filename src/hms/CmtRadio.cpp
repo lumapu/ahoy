@@ -1,0 +1,227 @@
+//-----------------------------------------------------------------------------
+// Ahoy, https://github.com/lumpapu/ahoy
+// Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
+//-----------------------------------------------------------------------------
+
+#include "CmtRadio.hpp"
+
+CmtRadio::CmtRadio(SettingCmt *cfg)
+    : Radio { }
+    , cfg {cfg}
+    , cmt {}
+    , cmtAvail {false}
+    , rqstGetRx {false}
+    , lastMillis {0}
+    , catchIv {nullptr}
+    , catchIvCh {0}
+    , catchIvToCh {0}
+{
+
+}
+
+void CmtRadio::setup(bool serialDebug, bool privacyMode, bool printWholeTrace, uint8_t region) {
+    if(!cfg->enabled)
+        return;
+
+    this->privacyMode = privacyMode;
+    this->serialDebug = serialDebug;
+    this->printWholeTrace = printWholeTrace;
+    mTxBuf.fill(0);
+
+    this->cmt.setup(cfg->pinSclk, cfg->pinSdio, cfg->pinCsb, cfg->pinFcsb);
+    reset(static_cast<RegionCfg>(region));
+}
+
+void CmtRadio::loop() {
+    if(!this->cfg->enabled)
+        return;
+
+    this->cmt.loop();
+    if(nullptr != this->catchIv) {
+        if(this->cmt.isTxReady())
+            catchInverterLoop();
+    }
+
+    if((!this->irqRcvd) && (!this->rqstGetRx))
+        return;
+    getRx();
+    if(CmtStatus::SUCCESS == this->cmt.goRx()) {
+        this->irqRcvd   = false;
+        this->rqstGetRx = false;
+    }
+    return;
+}
+
+Radio::Type CmtRadio::getType() const {
+    return Type::CMT;
+}
+
+bool CmtRadio::isSupported(Generation generation) const {
+    return (generation == Generation::HMS) || (generation == Generation::HMT);
+}
+
+bool CmtRadio::isChipConnected(void) const {
+    return this->cmtAvail;
+}
+
+void CmtRadio::sendControlPacket(Inverter *iv, uint8_t cmd, uint16_t *data, bool isRetransmit) {
+    if(!this->cfg->enabled)
+        return;
+
+    Log.info("(#%d) sendControlPacket cmd: 0x%02X", iv->getIndex(), cmd);
+    initPacket(iv->radioId.u64, TX_REQ_DEVCONTROL, SINGLE_FRAME);
+    uint8_t cnt = 10;
+
+    mTxBuf[cnt++] = cmd; // cmd -> 0 on, 1 off, 2 restart, 11 active power, 12 reactive power, 13 power factor
+    mTxBuf[cnt++] = 0x00;
+    if(cmd >= ActivePowerContr && cmd <= PFSet) { // ActivePowerContr, ReactivePowerContr, PFSet
+        mTxBuf[cnt++] = (data[0] >> 8) & 0xff; // power limit, multiplied by 10 (because of fraction)
+        mTxBuf[cnt++] = (data[0]     ) & 0xff; // power limit
+        mTxBuf[cnt++] = (data[1] >> 8) & 0xff; // setting for persistens handlings
+        mTxBuf[cnt++] = (data[1]     ) & 0xff; // setting for persistens handling
+    }
+
+    sendPacket(iv, cnt, isRetransmit);
+}
+
+bool CmtRadio::switchFrequency(Inverter *iv, uint32_t fromkHz, uint32_t tokHz) {
+    if(!isChipConnected())
+        return false;
+
+    uint8_t fromCh = this->cmt.freq2Chan(fromkHz);
+    uint8_t toCh = this->cmt.freq2Chan(tokHz);
+
+    return switchFrequencyCh(iv, fromCh, toCh);
+}
+
+bool CmtRadio::switchFrequencyCh(Inverter *iv, uint8_t fromCh, uint8_t toCh) {
+    if((0xff == fromCh) || (0xff == toCh))
+        return false;
+    if(!isChipConnected())
+        return false;
+
+    this->cmt.switchChannel(fromCh);
+    sendSwitchChCmd(iv, toCh);
+    this->cmt.switchChannel(toCh);
+    return true;
+}
+
+void CmtRadio::catchInverter(Inverter *iv, uint8_t toCh) {
+    if(!isChipConnected())
+        return;
+
+    this->catchIv = iv;
+    this->catchIvCh = 1;
+    this->catchIvToCh = toCh;
+
+    this->cmt.switchChannel(0);
+    sendSwitchChCmd(iv, toCh);
+}
+
+void CmtRadio::catchInverterLoop() {
+    this->cmt.switchChannel(this->catchIvCh);
+    sendSwitchChCmd(this->catchIv, this->catchIvToCh);
+
+    if(++this->catchIvCh == 0x29) {
+        this->cmt.switchChannel(this->catchIvToCh);
+        this->catchIv = nullptr;
+    }
+}
+
+uint16_t CmtRadio::getBaseFreqMhz(void) {
+    return this->cmt.getBaseFreqMhz();
+}
+
+uint16_t CmtRadio::getBootFreqMhz(void) {
+    return this->cmt.getBootFreqMhz();
+}
+
+std::pair<uint16_t,uint16_t> CmtRadio::getFreqRangeMhz(void) {
+    return this->cmt.getFreqRangeMhz();
+}
+
+
+void CmtRadio::sendPacket(Inverter *iv, uint8_t len, bool isRetransmit, bool appendCrc16) {
+    // inverters have maybe different settings regarding frequency, only while not searching for inverter
+    if(nullptr == this->catchIv) {
+        if(this->cmt.getCurrentChannel() != iv->getFrequency())
+            this->cmt.switchChannel(iv->getFrequency());
+    }
+
+    updateCrcs(&len, appendCrc16);
+
+    if(this->serialDebug) {
+        if(this->printWholeTrace) {
+            Log.info("(#%d) TX %.2fMhz | ", iv->getIndex(), this->cmt.getFreqKhz()/1000.0f);
+            if(this->privacyMode)
+                ah::dumpBuf(mTxBuf.data(), len, 1, 4);
+            else
+                ah::dumpBuf(mTxBuf.data(), len);
+        } else {
+            Log.info("(#%d) TX %.2fMhz | %02X %02X %02X", iv->getIndex(), this->cmt.getFreqKhz()/1000.0f, mTxBuf[0], mTxBuf[10], mTxBuf[9]);
+        }
+    }
+
+    CmtStatus status = this->cmt.tx(mTxBuf.data(), len);
+    this->lastMillis = millis();
+    if(CmtStatus::SUCCESS != status) {
+        Log.error("CMT TX failed, code: %d", static_cast<uint8_t>(status));
+        if(CmtStatus::ERR_RX_IN_FIFO == status)
+            this->irqRcvd = true;
+    }
+    iv->mDtuTxCnt++;
+}
+
+uint64_t CmtRadio::getIvId(Inverter *iv) const {
+    return iv->radioId.u64;
+}
+
+AhoyLib::Generation CmtRadio::getIvGen(Inverter *iv) const {
+    return iv->info.generation;
+}
+
+void CmtRadio::reset(RegionCfg region) {
+    if(!this->cmt.reset(region)) {
+        this->cmtAvail = false;
+        Log.warn("Initializing CMT2300A failed!");
+    } else {
+        this->cmtAvail = true;
+        this->cmt.goRx();
+    }
+
+    this->irqRcvd   = false;
+    this->rqstGetRx = false;
+}
+
+void CmtRadio::sendSwitchChCmd(Inverter *iv, uint8_t ch) {
+    /** ch:
+     * 0x00: 860.00 MHz
+     * 0x01: 860.25 MHz
+     * 0x02: 860.50 MHz
+     * ...
+     * 0x14: 865.00 MHz
+     * ...
+     * 0x28: 870.00 MHz
+     * */
+    initPacket(iv->radioId.u64, 0x56, 0x02);
+    mTxBuf[10] = 0x15;
+    mTxBuf[11] = 0x21;
+    mTxBuf[12] = ch;
+    mTxBuf[13] = 0x14;
+    sendPacket(iv, 14, false);
+    this->rqstGetRx = true;
+}
+
+void CmtRadio::getRx(void) {
+    packet_t p;
+    p.millis = millis() - this->lastMillis;
+    if(CmtStatus::SUCCESS == this->cmt.getRx(p.packet, &p.len, 28, &p.rssi)) {
+        p.ch = 0; // not used for CMT inverters
+        mBufCtrl.push(p);
+    }
+
+    if(p.packet[9] > ALL_FRAMES) { // indicates last frame
+        setExpectedFrames(p.packet[9] - ALL_FRAMES);
+        mRadioWaitTime.startTimeMonitor(2); // let the inverter first get back to rx mode?
+    }
+}
