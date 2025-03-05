@@ -13,9 +13,9 @@
 
 #include "hmDefines.h"
 #include "AhoyInverterInfo.hpp"
-#include "../appInterface.h"
-#include "HeuristicInv.h"
+#include "HeuristicInverter.hpp"
 #include "../hms/hmsDefines.h"
+#include "../appInterface.h"
 #include <memory>
 #include <queue>
 #include <functional>
@@ -211,7 +211,7 @@ class Inverter {
         bool          mIsSingleframeReq = false;            // indicates this is a missing single frame request
 
         statistics_t  radioStatistics;                      // information about transmitted, failed, ... packets
-        HeuristicInv  heuristics;                           // heuristic information / logic
+        HeuristicInverter heuristics;                           // heuristic information / logic
         uint32_t      tsMaxAcPower = 0;                     // holds the Timestamp when the MaxAC power was seen
         uint32_t      tsMaxTemperature = 0;                 // holds the Timestamp when the max temperature was seen
 

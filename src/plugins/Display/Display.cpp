@@ -6,6 +6,7 @@
 #if defined(PLUGIN_DISPLAY)
 
 #include "Display.hpp"
+#include "../../hm/HeuristicInverter.hpp"
 
 Display::Display(IApp *app, HmSystem *sys, uint32_t* timestamp)
     : app {app}
@@ -160,7 +161,7 @@ void Display::DataScreen() {
 
         if ((iv->getStatus() != InverterStatus::OFF) && (iv->getStatus() != InverterStatus::WAS_PRODUCING)) {  // consider only radio quality of inverters still communicating
             int8_t maxQInv = -6;
-            for(uint8_t ch = 0; ch < RF_MAX_CHANNEL_ID; ch++) {
+            for(uint8_t ch = 0; ch < HeuristicInverter::RfMaxChannelId; ch++) {
                 int8_t q = iv->heuristics.txRfQuality[ch];
                 if (q > maxQInv)
                     maxQInv = q;
