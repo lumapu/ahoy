@@ -669,6 +669,11 @@
                     "de": "Export"
                 },
                 {
+                    "token": "INCLUDE_PASSWORDS",
+                    "en": "Include Passwords",
+                    "de": "Passw&ouml;rter mit exportierens"
+                },
+                {
                     "token": "BTN_EXPORT",
                     "en": "Export settings (JSON file)",
                     "de": "Einstellungen exportieren (JSON Datei)"

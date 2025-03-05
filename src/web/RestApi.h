@@ -259,9 +259,14 @@ class RestApi {
             ep[F("system")]           = url + F("system");
         }
 
-
         void onDwnldSetup(AsyncWebServerRequest *request) {
             AsyncWebServerResponse *response;
+
+            bool includePasswords = false;
+            if(request->hasParam("passwords", false)) {
+                if(String("true") == request->getParam("passwords")->value())
+                includePasswords = true;
+            }
 
             // save settings to have latest firmware changes in export
             mApp->saveSettings(false);
@@ -274,15 +279,18 @@ class RestApi {
             else {
                 String tmp = fp.readString();
                 int i = 0;
-                // remove all passwords
-                while (i != -1) {
-                    i = tmp.indexOf("\"pwd\":", i);
-                    if(-1 != i) {
-                        i+=7;
-                        tmp.remove(i, tmp.indexOf("\"", i)-i);
+
+                if(!includePasswords) { // remove all passwords
+                    while (i != -1) {
+                        i = tmp.indexOf("\"pwd\":", i);
+                        if(-1 != i) {
+                            i+=7;
+                            tmp.remove(i, tmp.indexOf("\"", i)-i);
+                        }
                     }
+                    i = 0;
                 }
-                i = 0;
+
                 // convert all serial numbers to hexadecimal
                 while (i != -1) {
                     i = tmp.indexOf("\"sn\":", i);

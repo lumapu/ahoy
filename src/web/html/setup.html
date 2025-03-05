@@ -663,6 +663,8 @@
                     o.wifi.ap_pwd = ""
                     o.mqtt.pwd = ""
                     // o.ze.groups.pm_pass = "" // TODO for all valid entries!
+                    settings.imex = {}
+                    settings.imex.inclPasswords = 0
 
                     let dispSelClass = ["col-4 col-sm-12 a-c hide", "col-8 col-sm-12 my-2 indicator hide"]
                     let cbClass = ["col-4 col-md-7 a-c my-3", "col-8 col-md-5 my-3 a-c indicator"]
@@ -843,8 +845,10 @@
                                         ])
                                     ])],
                                     ["{#EXPORT}", ml("div", {class: "row"}, ml("div", {class: "col"}, ml("input", {type: "button", value: "{#BTN_EXPORT}", onclick: () => {
-                                        window.open("/get_setup", "_blank")
-                                    }})))]
+                                        let cb = document.getElementById("inclPasswords").checked
+                                        window.open("/get_setup?passwords="+cb, "_blank")
+                                    }})))],
+                                    ["{#INCLUDE_PASSWORDS}", checkbox("inclPasswords", "", false), ...cbClass]
                                 ])
                             ])
                         ]),
