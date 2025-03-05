@@ -333,7 +333,7 @@ void NrfRadio::sendPacket(Inverter *iv, uint8_t len, bool isRetransmit, bool app
     updateCrcs(&len, appendCrc16);
 
     // set TX and RX channels
-    this->txChannelIndex = iv->heuristics.txRfChId;
+    this->txChannelIndex = iv->heuristics.getRfTxChannelId();
 
     if(this->serialDebug) {
         /*if(!isRetransmit) {

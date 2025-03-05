@@ -124,6 +124,7 @@ class Inverter {
         bool setRadio(Radio *radio);
         Radio::Type getRadioType();
         const AhoyLib::HmSerial& getRadioId() const;
+        void printHeuristicsStatus() const;
 
         bool hasIndex() const;
         uint8_t getIndex() const;

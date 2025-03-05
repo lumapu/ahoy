@@ -12,7 +12,6 @@
 #include <Arduino.h>
 #include "../utils/crc.h"
 #include "../utils/timemonitor.h"
-#include "Heuristic.h"
 
 #if defined(ESP32)
 #include "../hms/CmtRadio.hpp"
@@ -106,7 +105,6 @@ class Communication : public CommQueue {
         Listener cbPwrPowerAck;
         Listener cbPwrRebootAck;
         Listener cbAlarm;
-        Heuristic heuristic;
         uint32_t lastEmptyQueueMillis;
 
         bool printSequenceDuration;

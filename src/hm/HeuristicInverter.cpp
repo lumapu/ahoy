@@ -8,8 +8,20 @@
 #include "../utils/DebugPrint.hpp"
 #include "hmDefines.h"
 
-HeuristicInverter::HeuristicInverter() {
-    clear();
+HeuristicInverter::HeuristicInverter(bool enabled)
+    : enabled {enabled}
+    , txRfQuality {RfMinQuality, RfMinQuality, RfMinQuality, RfMinQuality, RfMinQuality}
+    , txRfChId {0}
+    , lastBestTxChId {0}
+
+    , testPeriodSendCnt {0}
+    , testPeriodFailCnt {0}
+    , testChId {0}
+    , saveOldTestQuality {RfMinQuality}
+    , lastRxFragments {0}
+    , rxSpeeds {false, false}
+    ,rxSpeedCnt {0, 0}
+{
 }
 
 void HeuristicInverter::clear() {
@@ -28,11 +40,18 @@ void HeuristicInverter::clear() {
     rxSpeedCnt[1] = 0;
 }
 
+void HeuristicInverter::setEnabled(bool enabled) {
+    this->enabled = enabled;
+}
+
 bool HeuristicInverter::isTxAtMax(void) const {
     return (RfMaxQuality == txRfQuality[txRfChId]);
 }
 
 uint8_t HeuristicInverter::getTxChannel(Radio* radio) {
+    if(!this->enabled)
+        return 3;
+
     // start with the next index: round robbin in case of same 'best' quality
     uint8_t curId = (this->txRfChId + 1) % RfMaxChannelId;
     this->lastBestTxChId = this->txRfChId;
@@ -78,7 +97,25 @@ uint8_t HeuristicInverter::getTxChannel(Radio* radio) {
     return id2Ch(this->txRfChId);
 }
 
+uint8_t HeuristicInverter::getMaxRfQuality() {
+    int8_t maxQuality = txRfQuality[0];
+    for(uint8_t ch = 1; ch < RfMaxChannelId; ch++) {
+        int8_t quality = txRfQuality[ch];
+        if (quality > maxQuality)
+            maxQuality = quality;
+    }
+
+    return maxQuality;
+}
+
+uint8_t HeuristicInverter::getRfTxChannelId() {
+    return this->txRfChId;
+}
+
 void HeuristicInverter::evalTxChQuality(bool crcPass, uint8_t retransmits, uint8_t rxFragments, bool quotaMissed) {
+    if(!this->enabled)
+        return;
+
     Log.debug("eval %d, %d, %d, %d", crcPass, retransmits, rxFragments, this->lastRxFragments);
     if(quotaMissed)                             // we got not enough frames on this attempt, but iv was answering
         updateQuality((rxFragments > 3 ? RfTxChannelQualityGood : (rxFragments > 1 ?  RfTxChannelQualityOk : RfTxChannelQualityLow)));
@@ -131,6 +168,9 @@ void HeuristicInverter::evalTxChQuality(bool crcPass, uint8_t retransmits, uint8
 }
 
 void HeuristicInverter::setRetriesGood(bool veryGood) {
+    if(!this->enabled)
+        return;
+
     if(this->rxSpeedCnt[veryGood] > 9)
         return;
     this->rxSpeedCnt[veryGood]++;
@@ -138,6 +178,9 @@ void HeuristicInverter::setRetriesGood(bool veryGood) {
 }
 
 void HeuristicInverter::setRetriesBad() {
+    if(!this->enabled)
+        return;
+
     if(this->rxSpeedCnt[0]) {
         this->rxSpeedCnt[0]--;
         return;
@@ -155,6 +198,11 @@ void HeuristicInverter::setRetriesBad() {
         this->rxSpeeds[1] = false;
         return;
     }
+}
+
+void HeuristicInverter::printStatus(uint8_t inverterId) const {
+    if(this->enabled)
+        Log.info("(#%d) Radio infos: %d %d %d %d %d", inverterId, this->txRfQuality[0], this->txRfQuality[1], this->txRfQuality[2], this->txRfQuality[3], this->txRfQuality[4]);
 }
 
 inline uint8_t HeuristicInverter::id2Ch(uint8_t id) {

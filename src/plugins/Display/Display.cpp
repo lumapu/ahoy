@@ -160,12 +160,7 @@ void Display::DataScreen() {
         record_t* rec = iv->getRecordStruct(RealTimeRunData_Debug);
 
         if ((iv->getStatus() != InverterStatus::OFF) && (iv->getStatus() != InverterStatus::WAS_PRODUCING)) {  // consider only radio quality of inverters still communicating
-            int8_t maxQInv = -6;
-            for(uint8_t ch = 0; ch < HeuristicInverter::RfMaxChannelId; ch++) {
-                int8_t q = iv->heuristics.txRfQuality[ch];
-                if (q > maxQInv)
-                    maxQInv = q;
-            }
+            int8_t maxQInv = iv->heuristics.getMaxRfQuality();
             if (maxQInv < minQAllInv)
                 minQAllInv = maxQInv;
 

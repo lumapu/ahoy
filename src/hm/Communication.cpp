@@ -30,7 +30,6 @@ Communication::Communication(uint32_t *timestamp)
     , cbPwrPowerAck {nullptr}
     , cbPwrRebootAck {nullptr}
     , cbAlarm {nullptr}
-    , heuristic {}
     , lastEmptyQueueMillis {0}
     , printSequenceDuration {false}
 {}
@@ -100,8 +99,8 @@ inline void Communication::innerLoop(QueueElement *q) {
             }
 
             if(*mSerialDebug)
-                this->heuristic.printStatus(q->iv);
-            this->heuristic.getTxCh(q->iv);
+                q->iv->printHeuristicsStatus();
+            q->iv->heuristics.getTxChannel(q->iv->getRadio());
             q->iv->mGotFragment = false;
             q->iv->mGotLastMsg  = false;
             q->iv->curFrmCnt    = 0;
@@ -167,15 +166,15 @@ inline void Communication::innerLoop(QueueElement *q) {
                         this->waitTime.startTimeMonitor(1000);
                         #endif
                     } else {
-                        this->heuristic.setIvRetriesBad(q->iv);
+                        q->iv->heuristics.setRetriesBad();
                         if(AhoyLib::Generation::MI == q->iv->info.generation)
                             q->iv->mIvTxCnt++;
 
                         if(this->firstTry) {
                             if(q->attempts < 3 || !(InverterStatus::PRODUCING != q->iv->getStatus()))
                                 this->firstTry = false;
-                            this->heuristic.evalTxChQuality(q->iv, false, 0, 0);
-                            this->heuristic.getTxCh(q->iv);
+                            q->iv->heuristics.evalTxChQuality(false, 0, 0);
+                            q->iv->heuristics.getTxChannel(q->iv->getRadio());
                             q->iv->radioStatistics.retransmits++;
                             q->iv->getRadio()->mRadioWaitTime.stopTimeMonitor();
                             this->state = States::START;
@@ -202,7 +201,7 @@ inline void Communication::innerLoop(QueueElement *q) {
                         if(parseFrame(q, p)) {
                             q->iv->curFrmCnt++;
                             if(!this->isRetransmit && ((p->packet[9] == 0x02) || (p->packet[9] == 0x82)) && (p->millis < LIMIT_FAST_IV))
-                                this->heuristic.setIvRetriesGood(q->iv,p->millis < LIMIT_VERYFAST_IV);
+                                q->iv->heuristics.setRetriesGood(p->millis < LIMIT_VERYFAST_IV);
                         }
                     } else if (p->packet[0] == (TX_REQ_DEVCONTROL + ALL_FRAMES)) { // response from dev control command
                         q->iv->getRadio()->mBufCtrl.pop();
@@ -292,7 +291,7 @@ inline void Communication::innerLoop(QueueElement *q) {
                         if(*mSerialDebug)
                             Log.info("(#%d) %d frames missing -> complete retransmit", q->iv->getIndex(), missedFrames);
 
-                        this->heuristic.evalTxChQuality(q->iv, false, (q->attemptsMax - 1 - q->attempts), q->iv->curFrmCnt, true);
+                        q->iv->heuristics.evalTxChQuality(false, (q->attemptsMax - 1 - q->attempts), q->iv->curFrmCnt, true);
                         q->iv->radioStatistics.txCnt--;
                         q->iv->radioStatistics.retransmits++;
                         this->completeRetry = true;
@@ -580,7 +579,7 @@ void Communication::sendRetransmit(QueueElement *q, uint8_t i) {
 }
 
 void Communication::closeRequest(QueueElement *q, bool crcPass) {
-    this->heuristic.evalTxChQuality(q->iv, crcPass, (q->attemptsMax - 1 - q->attempts), q->iv->curFrmCnt);
+    q->iv->heuristics.evalTxChQuality(crcPass, (q->attemptsMax - 1 - q->attempts), q->iv->curFrmCnt);
     if(crcPass)
         q->iv->radioStatistics.rxSuccess++;
     else if(q->iv->mGotFragment || this->completeRetry)

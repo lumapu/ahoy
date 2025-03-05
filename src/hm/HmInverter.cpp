@@ -17,6 +17,7 @@ Inverter::Inverter(const HmSerial &serial)
     , onStateChange {nullptr}
     , radio {nullptr}
     , index {NoIndex}
+    , heuristics {(this->info.generation == Generation::HM || this->info.generation == Generation::MI)}
 {
     memset(this->name, 0, MaxNameLength);
     yieldCorrection.fill(0);
@@ -183,6 +184,16 @@ Radio::Type Inverter::getRadioType() {
 
 const AhoyLib::HmSerial& Inverter::getRadioId() const {
     return this->radioId;
+}
+
+void Inverter::printHeuristicsStatus() const {
+    this->heuristics.printStatus(this->index);
+
+    uint8_t powerLevel = this->powerLevel;
+    if(this->radio->isSupported(Generation::HMS))
+        powerLevel -= 10;
+
+    Log.info("(#%d) Radio infos: t: %d, s: %d, f: %d, n: %d | p: %d", this->index, this->radioStatistics.txCnt, this->radioStatistics.rxSuccess, this->radioStatistics.rxFail, this->radioStatistics.rxFailNoAnswer, powerLevel);
 }
 
 bool Inverter::hasIndex() const {
