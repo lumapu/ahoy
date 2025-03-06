@@ -180,62 +180,50 @@ void PubMqttInverter::publishPayload() {
 }
 
 void PubMqttInverter::publishTotal() {
-    uint8_t num = 0;
-    this->sys->loopThroughInverters([&num](Inverter* iv) {
-        if(iv->getStatus() == InverterStatus::PRODUCING) {
-            if(iv->enable)
-                num++;
+    // check if timestamps are not too old
+    bool dataValid = true;
+    for(auto&& el : this->totalTimestamp) {
+        if((el.second + this->communicationInterval) < *this->utcTimestamp) {
+            dataValid = false;
+            break;
         }
-    });
+    }
 
-    // number of entries matches
-    if(this->totalTimestamp.size() == num) {
-        // check if timestamps are not too old
-        bool dataValid = true;
+    if(dataValid) {
+        float total[5] = {0, 0, 0, 0, this->app->getTotalMaxPower().second};
+        uint8_t fld[5] = {FLD_PAC, FLD_YT, FLD_YD, FLD_PDC, FLD_MP};
         for(auto&& el : this->totalTimestamp) {
-            if((el.second + this->communicationInterval) < *this->utcTimestamp) {
-                dataValid = false;
-                break;
-            }
-        }
-
-        if(dataValid) {
-            float total[5] = {0, 0, 0, 0, this->app->getTotalMaxPower().second};
-            uint8_t fld[5] = {FLD_PAC, FLD_YT, FLD_YD, FLD_PDC, FLD_MP};
-            for(auto&& el : this->totalTimestamp) {
-                Inverter* iv = this->sys->findInverterById(el.first);
-                if(nullptr != iv) {
-                    record_t *rec = iv->getRecordStruct(RealTimeRunData_Debug);
-                    for(uint8_t i = 0; i < 4; i++) { // 4 is intentionally here!
-                        total[i] += iv->getChannelFieldValue(CH0, fld[i], rec);
-                    }
+            Inverter* iv = this->sys->findInverterById(el.first);
+            if(nullptr != iv) {
+                record_t *rec = iv->getRecordStruct(RealTimeRunData_Debug);
+                for(uint8_t i = 0; i < 4; i++) { // 4 is intentionally here!
+                    total[i] += iv->getChannelFieldValue(CH0, fld[i], rec);
                 }
-
-                if (this->sendJson)
-                    snprintf(this->val.data(), this->val.size(), "{");
-
-                for(uint8_t i = 0; i < 5; i++) {
-                    if (!this->sendJson) {
-                        snprintf(this->subTopic.data(), this->subTopic.size(), "total/%s", fields[fld[i]]);
-                        snprintf(this->val.data(), this->val.size(), "%g", ah::round3(total[i]));
-                        publish(this->subTopic.data(), this->val.data(), ((FLD_YD == fld[i]) || (FLD_YT == fld[i])), QOS_0);
-                    } else {
-                        snprintf(this->subTopic.data(), this->subTopic.size(), "\"%s\":%g", fields[fld[i]], ah::round3(total[i]));
-                        strcat(this->val.data(), this->subTopic.data());
-                        if (i < 4)
-                            strcat(this->val.data(), ",");
-                        else
-                            strcat(this->val.data(), "}");
-                    }
-                }
-
-                if (this->sendJson)
-                    publish("total", this->val.data(), true, QOS_0);
-
             }
+
+            if (this->sendJson)
+                snprintf(this->val.data(), this->val.size(), "{");
+
+            for(uint8_t i = 0; i < 5; i++) {
+                if (!this->sendJson) {
+                    snprintf(this->subTopic.data(), this->subTopic.size(), "total/%s", fields[fld[i]]);
+                    snprintf(this->val.data(), this->val.size(), "%g", ah::round3(total[i]));
+                    publish(this->subTopic.data(), this->val.data(), ((FLD_YD == fld[i]) || (FLD_YT == fld[i])), QOS_0);
+                } else {
+                    snprintf(this->subTopic.data(), this->subTopic.size(), "\"%s\":%g", fields[fld[i]], ah::round3(total[i]));
+                    strcat(this->val.data(), this->subTopic.data());
+                    if (i < 4)
+                        strcat(this->val.data(), ",");
+                    else
+                        strcat(this->val.data(), "}");
+                }
+            }
+
+            if (this->sendJson)
+                publish("total", this->val.data(), true, QOS_0);
+
         }
-    } else if(this->totalTimestamp.size() > num)
-        totalTimestamp.clear();
+    }
 }
 
 void PubMqttInverter::publishRadioStatistics(Inverter* iv) {

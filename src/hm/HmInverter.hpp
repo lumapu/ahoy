@@ -123,6 +123,7 @@ class Inverter {
         Radio* getRadio() const;
         bool setRadio(Radio *radio);
         Radio::Type getRadioType();
+        const bool isRadioType(Radio::Type type) const;
         const AhoyLib::HmSerial& getRadioId() const;
         void printHeuristicsStatus() const;
 

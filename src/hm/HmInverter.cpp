@@ -182,6 +182,10 @@ Radio::Type Inverter::getRadioType() {
     return this->radio ? this->radio->getType() : Radio::Type::UNKNOWN;
 }
 
+const bool Inverter::isRadioType(Radio::Type type) const {
+    return (this->radio->getType() == type);
+}
+
 const AhoyLib::HmSerial& Inverter::getRadioId() const {
     return this->radioId;
 }

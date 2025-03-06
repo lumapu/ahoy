@@ -105,14 +105,16 @@ inline void Communication::innerLoop(QueueElement *q) {
             q->iv->mGotLastMsg  = false;
             q->iv->curFrmCnt    = 0;
             q->iv->radioStatistics.txCnt++;
-            this->isRetransmit = false;
-            this->firstTry = (Radio::Type::NRF == q->iv->getRadioType()) && (InverterStatus::OFF != q->iv->getStatus());
             q->iv->mCmd = q->cmd;
             q->iv->mIsSingleframeReq = false;
+            this->isRetransmit = false;
+            this->firstTry = (q->iv->isRadioType(Radio::Type::NRF)) && (InverterStatus::OFF != q->iv->getStatus());
             this->framesExpected = getFramesExpected(q); // function to get expected frame count.
             this->timeout = DURATION_TXFRAME + this->framesExpected*DURATION_ONEFRAME + duration_reserve[(int)q->iv->getRadioType()];
+            #if defined(GENERATION_MI_SUPPORT)
             if((AhoyLib::Generation::MI == q->iv->info.generation) && ((q->cmd == MI_REQ_CH1) || (q->cmd == MI_REQ_4CH)))
                 q->incrAttempt(q->iv->info.numCh); // 2 more attempts for 2ch, 4 more for 4ch
+            #endif
 
             if(q->iv->hasRadio())
                 this->state = States::START;
@@ -120,7 +122,7 @@ inline void Communication::innerLoop(QueueElement *q) {
 
         case States::START:
             q->setTs(*this->timestamp);
-            if(Radio::Type::CMT == q->iv->getRadioType()) {
+            if(q->iv->isRadioType(Radio::Type::CMT)) {
                 // frequency was changed during runtime
                 if(q->iv->curCmtFreq != q->iv->getFrequency()) {
                     if(q->iv->getRadio()->switchFrequencyCh(q->iv, q->iv->curCmtFreq, q->iv->getFrequency()))
@@ -135,12 +137,11 @@ inline void Communication::innerLoop(QueueElement *q) {
             } else
                 q->iv->getRadio()->prepareDevInformCmd(q->iv, q->cmd, q->ts, q->iv->alarmLastId, false);
 
-            //q->iv->radioStatistics.txCnt++;
             q->iv->getRadio()->mRadioWaitTime.startTimeMonitor(this->timeout);
             if((!this->isRetransmit && (q->cmd == AlarmData)) || (q->cmd == GridOnProFilePara))
                 q->incrAttempt((q->cmd == AlarmData)? CommQueue::MoreAttemptsAlarmData : CommQueue::MoreAttemptsGridProfile);
 
-            this->isRetransmit    = false;
+            this->isRetransmit = false;
             q->setAttempt();
             this->state = States::WAIT;
             break;
@@ -380,7 +381,9 @@ inline uint8_t Communication::getFramesExpected(QueueElement *q) {
             default:   return 8; // for the moment, this should result in sth. like a default timeout of 500ms
         }
 
-    } else {  //MI
+    }
+    #if defined(GENERATION_MI_SUPPORT)
+    else {  //MI
         switch (q->cmd) {
             case MI_REQ_CH1:
             case MI_REQ_CH2:
@@ -389,6 +392,7 @@ inline uint8_t Communication::getFramesExpected(QueueElement *q) {
             default:   return 1;
         }
     }
+    #endif
 }
 
 inline bool Communication::validateIvSerial(const uint8_t buf[], Inverter *iv) {
