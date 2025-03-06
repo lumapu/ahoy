@@ -392,6 +392,8 @@ inline uint8_t Communication::getFramesExpected(QueueElement *q) {
             default:   return 1;
         }
     }
+    #else
+    return 1;
     #endif
 }
 
