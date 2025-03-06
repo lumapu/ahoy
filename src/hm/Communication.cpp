@@ -296,6 +296,7 @@ inline void Communication::innerLoop(QueueElement *q) {
                         q->iv->radioStatistics.retransmits++;
                         this->completeRetry = true;
                         this->state = States::IDLE;
+                        cmdReset(q);
                         Log.info("-----");
                         return;
                     }

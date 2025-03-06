@@ -94,7 +94,7 @@ void Inverter::tickSend(std::function<void(uint8_t cmd, bool isDevControl)> cb) 
             return;
 
         mGetLossInterval++;
-        if(this->radio->isSupported(this->info.generation)) {
+        if(this->radio->isSupported(AhoyLib::Generation::HM)) {
             // get live data until quality reaches maximum
             if(!heuristics.isTxAtMax()) {
                 cb(RealTimeRunData_Debug, false);    // get live data
