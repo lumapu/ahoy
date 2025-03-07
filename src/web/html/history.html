@@ -80,7 +80,21 @@
             function setupSvg(id, obj) {
                 let scale = calcScale(obj)
                 let n = obj.value.length
-                return mlNs("svg", {class: "container", id: id+"_svg", viewBox: "0 0 "+String(n*2+50)+" "+String(height+20), width: "100%", height: "100%"}, [
+                return mlNs("svg", {class: "container", id: id+"_svg", viewBox: "0 0 "+String(n*2+50)+" "+String(height+20), width: "100%", height: "100%", "data-id": id, onmousemove: function(e) {
+                        const pt = this.createSVGPoint()
+                        pt.x = e.clientX
+                        pt.y = e.clientY
+                        const cursorPt = pt.matrixTransform(this.getScreenCTM().inverse())
+                        const ptr = document.getElementById(this.dataset.id+"_ptr")
+                        ptr.setAttribute('cx', cursorPt.x)
+                        ptr.setAttribute('cy', cursorPt.y)
+
+                        let div = height / scale.y_max
+                        let xd = scale.ts_start + ((cursorPt.x-50) / n*2) * scale.ts_dur
+                        let d = new Date((xd.toFixed()) * 1000)
+                        let y = (height-cursorPt.y) * scale.y_max/(height)
+                        document.getElementById(id+"_val").textContent = `${("0"+d.getHours()).slice(-2)}:${("0"+d.getMinutes()).slice(-2)} / ${y.toFixed()}`
+                    }}, [
                     mlNs("defs", {}, [
                         mlNs("linearGradient", {id: "gLine", x1: 0, y1: 0, x2: 0, y2: "100%"}, [
                             mlNs("stop", {offset: 0, "stop-color": "#006ec0"}),
@@ -97,7 +111,9 @@
                     mlNs("g", {transform: "translate(30, 5)"}, [
                         ...grid(n*2, scale),
                         ...poly(n*2, obj, scale)
-                    ])
+                    ]),
+                    mlNs("circle", {id: id+"_ptr", cx: 0, cy: 0, r: 5, fill: "red"}),
+                    mlNs("text", {id: id+"_val", x: 50, y: 20, fill: "black"})
                 ])
             }
 
