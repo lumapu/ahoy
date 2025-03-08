@@ -85,15 +85,21 @@
                         pt.x = e.clientX
                         pt.y = e.clientY
                         const cursorPt = pt.matrixTransform(this.getScreenCTM().inverse())
-                        const ptr = document.getElementById(this.dataset.id+"_ptr")
-                        ptr.setAttribute('cx', cursorPt.x)
-                        ptr.setAttribute('cy', cursorPt.y)
+                        if(cursorPt.x < 30)
+                            cursorPt.x = 30
+                        else if(cursorPt.x >= (n*2 + 29))
+                            cursorPt.x = (n*2 + 28)
 
-                        let div = height / scale.y_max
-                        let xd = scale.ts_start + ((cursorPt.x-30)) * scale.ts_dur / (n*2)
-                        let d = new Date((xd.toFixed()) * 1000)
-                        let y = (height-cursorPt.y+5) * scale.y_max/(height)
-                        document.getElementById(id+"_val").textContent = `${("0"+d.getHours()).slice(-2)}:${("0"+d.getMinutes()).slice(-2)} / ${y.toFixed()}`
+                        const value = obj.value[Math.round((cursorPt.x-30)/2)]
+                        const ptr = document.getElementById(this.dataset.id+"_ptr")
+                        const val = document.getElementById(id+"_val")
+                        ptr.setAttribute('cx', cursorPt.x)
+                        ptr.setAttribute('cy', height+5-Math.round(value/scale.y_max*height))
+
+                        let d = new Date(((scale.ts_start + ((cursorPt.x-30)) * scale.ts_dur / (n*2)).toFixed()) * 1000)
+                        val.textContent = `${("0"+d.getHours()).slice(-2)}:${("0"+d.getMinutes()).slice(-2)} / ${value}`
+                        val.setAttribute('x', cursorPt.x - 25)
+                        val.setAttribute('y', height-Math.round(value/scale.y_max*height))
                     }}, [
                     mlNs("defs", {}, [
                         mlNs("linearGradient", {id: "gLine", x1: 0, y1: 0, x2: 0, y2: "100%"}, [
@@ -112,7 +118,7 @@
                         ...grid(n*2, scale),
                         ...poly(n*2, obj, scale)
                     ]),
-                    mlNs("circle", {id: id+"_ptr", cx: 0, cy: 0, r: 1, fill: "red"}),
+                    mlNs("circle", {id: id+"_ptr", cx: 0, cy: 0, r: 3, fill: "red"}),
                     mlNs("text", {id: id+"_val", x: 50, y: 20, fill: "black"})
                 ])
             }
