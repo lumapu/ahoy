@@ -90,9 +90,9 @@
                         ptr.setAttribute('cy', cursorPt.y)
 
                         let div = height / scale.y_max
-                        let xd = scale.ts_start + ((cursorPt.x-50) / n*2) * scale.ts_dur
+                        let xd = scale.ts_start + ((cursorPt.x-30)) * scale.ts_dur / (n*2)
                         let d = new Date((xd.toFixed()) * 1000)
-                        let y = (height-cursorPt.y) * scale.y_max/(height)
+                        let y = (height-cursorPt.y+5) * scale.y_max/(height)
                         document.getElementById(id+"_val").textContent = `${("0"+d.getHours()).slice(-2)}:${("0"+d.getMinutes()).slice(-2)} / ${y.toFixed()}`
                     }}, [
                     mlNs("defs", {}, [
@@ -112,7 +112,7 @@
                         ...grid(n*2, scale),
                         ...poly(n*2, obj, scale)
                     ]),
-                    mlNs("circle", {id: id+"_ptr", cx: 0, cy: 0, r: 5, fill: "red"}),
+                    mlNs("circle", {id: id+"_ptr", cx: 0, cy: 0, r: 1, fill: "red"}),
                     mlNs("text", {id: id+"_val", x: 50, y: 20, fill: "black"})
                 ])
             }
