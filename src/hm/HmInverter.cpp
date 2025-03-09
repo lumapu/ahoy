@@ -4,14 +4,13 @@
 //-----------------------------------------------------------------------------
 
 #include "HmInverter.hpp"
-
+#include "../hms/CmtRadio.hpp"
 
 Inverter::Inverter(const HmSerial &serial)
     : info {serial}
     , radioId { .b = {0x01, this->info.serial.b[3], this->info.serial.b[2], this->info.serial.b[1], this->info.serial.b[0]}}
     , enable {false}
     , disableNightCommunication {false}
-    , curCmtFreq {0}
     , commEnabled {true}
     , status {InverterStatus::OFF}
     , onStateChange {nullptr}
@@ -166,15 +165,8 @@ Radio* Inverter::getRadio() const {
 }
 
 bool Inverter::setRadio(Radio *radio) {
-    if (radio && radio->isSupported(this->info.generation)) {
-        // ToDo: check for possible pending commands/acks on current radio first
+    if (radio && radio->isSupported(this->info.generation))
         this->radio = radio;
-
-        #if defined(ESP32)
-        if(Radio::Type::CMT == getRadioType())
-            this->curCmtFreq = this->frequency;
-        #endif
-    }
     return this->radio == radio;
 }
 
@@ -212,12 +204,16 @@ void Inverter::setIndex(uint8_t index) {
     this->index = index;
 }
 
-uint8_t Inverter::getFrequency() {
-    return this->frequency;
+uint8_t Inverter::getRadioFrequencyIndex() {
+    if(this->isRadioType(Radio::Type::CMT))
+        return ((CmtRadio*)(this->radio))->getFrequencyIndex();
+    else
+        return 0;
 }
 
-void Inverter::setFrequency(uint8_t frequency) {
-    this->frequency = frequency;
+void Inverter::setRadioFrequencyIndex(uint8_t frequency) {
+    if(this->isRadioType(Radio::Type::CMT))
+        ((CmtRadio*)(this->radio))->setFrequencyIndex(frequency);
 }
 
 uint8_t Inverter::getPowerLevel() {

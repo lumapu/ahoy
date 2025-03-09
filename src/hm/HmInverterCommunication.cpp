@@ -3,6 +3,8 @@
 HmInverterCommunication::HmInverterCommunication()
     : rssi {0}
     , fragmentCnt {0}
+    , singleFragmentMissingRequest {false}
+    , cmtFrequencyIndex {0}
 {
 
 }
@@ -21,6 +23,7 @@ int8_t HmInverterCommunication::getRssi() {
 
 void HmInverterCommunication::resetCommunicationRegisters() {
     this->fragmentCnt = 0;
+    this->singleFragmentMissingRequest = false;
 }
 
 void HmInverterCommunication::registerFragment() {
@@ -33,4 +36,20 @@ bool HmInverterCommunication::hasFragment() {
 
 uint8_t HmInverterCommunication::getFragmentCnt() {
     return this->fragmentCnt;
+}
+
+void HmInverterCommunication::registerSingleFragmentMissingRequest() {
+    this->singleFragmentMissingRequest = true;
+}
+
+bool HmInverterCommunication::hasSingleFragmentMissingRequest() {
+    return this->singleFragmentMissingRequest;
+}
+
+void HmInverterCommunication::setCmtFrequencyIndex(uint8_t index) {
+    this->cmtFrequencyIndex = index;
+}
+
+uint8_t HmInverterCommunication::getCmtFrequencyIndex() {
+    return this->cmtFrequencyIndex;
 }

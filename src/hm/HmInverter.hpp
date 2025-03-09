@@ -132,8 +132,8 @@ class Inverter : public HmInverterCommunication {
         uint8_t getIndex() const;
         void setIndex(uint8_t index);
 
-        uint8_t getFrequency();
-        void setFrequency(uint8_t frequency);
+        uint8_t getRadioFrequencyIndex();
+        void setRadioFrequencyIndex(uint8_t frequency);
 
         uint8_t getPowerLevel();
         void setPowerLevel(uint8_t powerLevel);
@@ -187,7 +187,6 @@ class Inverter : public HmInverterCommunication {
         std::array<uint16_t, 6> channelMaxPower;
         char **channelName;
 
-        uint8_t curCmtFreq;
         bool commEnabled;
         HmSerial radioId;
 
@@ -205,9 +204,7 @@ class Inverter : public HmInverterCommunication {
 
         uint16_t      alarmCnt = 0;                         // counts the total number of occurred alarms
         uint16_t      alarmLastId = 0;                      // lastId which was received
-        uint8_t       mCmd = InitDataState;                 // holds the command to send
-        bool          mGotLastMsg = false;                  // shows if inverter has already finished transmission cycle
-        bool          mIsSingleframeReq = false;            // indicates this is a missing single frame request
+
 
         statistics_t  radioStatistics;                      // information about transmitted, failed, ... packets
         HeuristicInverter heuristics;                           // heuristic information / logic
@@ -215,6 +212,7 @@ class Inverter : public HmInverterCommunication {
         uint32_t      tsMaxTemperature = 0;                 // holds the Timestamp when the max temperature was seen
 
         #if defined(GENERATION_MI_SUPPORT)
+        uint8_t       mCmd = InitDataState;                 // holds the command to send
         uint8_t       miMultiParts = 0;                     // helper info for MI multiframe msgs
         #endif
 
@@ -232,9 +230,7 @@ class Inverter : public HmInverterCommunication {
     private:
         /*stored JSON settings*/
         uint8_t index;
-        uint8_t frequency;
         uint8_t powerLevel;
-
 
         InverterStatus status;
         OnStateChange onStateChange;

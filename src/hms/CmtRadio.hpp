@@ -36,8 +36,10 @@ class CmtRadio : public Radio {
         uint16_t getBootFreqMhz(void) override;
         std::pair<uint16_t,uint16_t> getFreqRangeMhz(void) override;
 
-    private:
+        void setFrequencyIndex(uint8_t index);
+        uint8_t getFrequencyIndex();
 
+    private:
         void sendPacket(Inverter *iv, uint8_t len, bool isRetransmit, bool appendCrc16=true) override;
         uint64_t getIvId(Inverter *iv) const override;
         Generation getIvGen(Inverter *iv) const override;
@@ -50,6 +52,7 @@ class CmtRadio : public Radio {
         SettingCmt* cfg;
 
         Cmt2300a cmt;
+        uint8_t frequencyIndex;
         bool cmtAvail;
         bool rqstGetRx;
         uint32_t lastMillis;

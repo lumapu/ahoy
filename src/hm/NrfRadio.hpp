@@ -78,7 +78,9 @@ class NrfRadio : public Radio {
         uint32_t timeslotStart;
         uint32_t lastIrqTime;
 
+        #if defined(GENERATION_MI_SUPPORT)
         bool nrfLoopChannels;
+        #endif
         bool nrfIsInRxMode;
 
         uint32_t innerLoopTimeout;

@@ -451,7 +451,7 @@ class RestApi {
                 obj2[F("serial")]   = String(iv->info.serial.u64, HEX);
                 obj2[F("version")]  = String(iv->getFwVersion());
                 obj2[F("channels")] = iv->info.numCh;
-                obj2[F("freq")]     = iv->getFrequency();
+                obj2[F("freq")]     = iv->getCmtFrequencyIndex();
                 obj2[F("disnightcom")] = (bool)iv->disableNightCommunication;
                 obj2[F("generation")]  = (uint8_t)iv->info.generation;
                 obj2[F("max_pwr")] = iv->getMaxPower();

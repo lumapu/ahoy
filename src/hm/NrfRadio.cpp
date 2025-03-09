@@ -23,7 +23,9 @@ NrfRadio::NrfRadio()
     , timeslotStart {0}
     , lastIrqTime {0}
 
+    #if defined(GENERATION_MI_SUPPORT)
     , nrfLoopChannels {false}
+    #endif
     , nrfIsInRxMode {false}
 
     , innerLoopTimeout {DURATION_LISTEN_MIN}
@@ -90,19 +92,24 @@ void NrfRadio::loop(void) {
             this->rxReady = false;
             return;
         }
-
         // otherwise switch to next RX channel
         this->timeslotStart = millis();
+        #if defined(GENERATION_MI_SUPPORT)
         if(!this->nrfLoopChannels && ((this->timeslotStart - this->lastIrqTime) > (DURATION_TXFRAME))) //(DURATION_TXFRAME+DURATION_ONEFRAME)))
             this->nrfLoopChannels = true;
+        #endif
 
         this->rxPendular = !this->rxPendular;
         this->innerLoopTimeout = DURATION_LISTEN_MIN;
 
+        #if defined(GENERATION_MI_SUPPORT)
         if(this->nrfLoopChannels)
             this->tempRxChannelIndex = (this->tempRxChannelIndex + 4) % RfChannels;
         else
+        #endif
+        {
             this->tempRxChannelIndex = (this->rxChannelIndex + this->rxPendular*4) % RfChannels;
+        }
 
         this->nrf24->setChannel(mRfChLst[this->tempRxChannelIndex]);
         this->isRxInit = false;
@@ -135,7 +142,9 @@ void NrfRadio::loop(void) {
             this->timeslotStart = millis();
             this->tempRxChannelIndex = this->rxChannelIndex;  // might be better to start off with one channel less?
             this->rxPendular = false;
+            #if defined(GENERATION_MI_SUPPORT)
             this->nrfLoopChannels = (this->lastIv->mCmd == MI_REQ_CH1 || this->lastIv->mCmd == MI_REQ_CH2);
+            #endif
             this->innerLoopTimeout = DURATION_LISTEN_MIN;
         }
 
@@ -147,7 +156,11 @@ void NrfRadio::loop(void) {
             } else {
                 this->innerLoopTimeout = DURATION_LISTEN_MIN;
                 this->timeslotStart = millis();
-                if (!this->nrfLoopChannels) {
+
+                #if defined(GENERATION_MI_SUPPORT)
+                if (!this->nrfLoopChannels)
+                #endif
+                {
                     if (this->isRxInit) {
                         this->isRxInit = false;
                         this->tempRxChannelIndex = (this->rxChannelIndex + 4) % RfChannels;
@@ -302,7 +315,7 @@ inline bool NrfRadio::getReceived(void) {
 
                     if (p.packet[0] == (TX_REQ_INFO + ALL_FRAMES)) {  // response from get information command
                         isLastPackage = (p.packet[9] > ALL_FRAMES); // > ALL_FRAMES indicates last packet received
-                        if(this->lastIv->mIsSingleframeReq)                  // we only expect one frame here...
+                        if(this->lastIv->hasSingleFragmentMissingRequest()) // we only expect one frame here...
                             isRetransmitAnswer = true;
 
                         if(isLastPackage)
@@ -323,8 +336,7 @@ inline bool NrfRadio::getReceived(void) {
         }
         yield();
     }
-    if(isLastPackage)
-        this->lastIv->mGotLastMsg = true;
+
     return isLastPackage || isRetransmitAnswer;
 }
 

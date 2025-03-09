@@ -9,6 +9,7 @@ CmtRadio::CmtRadio(SettingCmt *cfg)
     : Radio { }
     , cfg {cfg}
     , cmt {}
+    , frequencyIndex {0}
     , cmtAvail {false}
     , rqstGetRx {false}
     , lastMillis {0}
@@ -140,12 +141,19 @@ std::pair<uint16_t,uint16_t> CmtRadio::getFreqRangeMhz(void) {
     return this->cmt.getFreqRangeMhz();
 }
 
+void CmtRadio::setFrequencyIndex(uint8_t index) {
+    this->frequencyIndex = index;
+}
+
+uint8_t CmtRadio::getFrequencyIndex() {
+    return this->frequencyIndex;
+}
 
 void CmtRadio::sendPacket(Inverter *iv, uint8_t len, bool isRetransmit, bool appendCrc16) {
     // inverters have maybe different settings regarding frequency, only while not searching for inverter
     if(nullptr == this->catchIv) {
-        if(this->cmt.getCurrentChannel() != iv->getFrequency())
-            this->cmt.switchChannel(iv->getFrequency());
+        if(this->cmt.getCurrentChannel() != iv->getCmtFrequencyIndex())
+            this->cmt.switchChannel(iv->getCmtFrequencyIndex());
     }
 
     updateCrcs(&len, appendCrc16);

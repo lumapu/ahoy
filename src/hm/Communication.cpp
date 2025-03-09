@@ -102,15 +102,13 @@ inline void Communication::innerLoop(QueueElement *q) {
                 q->iv->printHeuristicsStatus();
             q->iv->heuristics.getTxChannel(q->iv->getRadio());
             q->iv->resetCommunicationRegisters();
-            q->iv->mGotLastMsg  = false;
             q->iv->radioStatistics.txCnt++;
-            q->iv->mCmd = q->cmd;
-            q->iv->mIsSingleframeReq = false;
             this->isRetransmit = false;
             this->firstTry = (q->iv->isRadioType(Radio::Type::NRF)) && (InverterStatus::OFF != q->iv->getStatus());
             this->framesExpected = getFramesExpected(q); // function to get expected frame count.
             this->timeout = DURATION_TXFRAME + this->framesExpected*DURATION_ONEFRAME + duration_reserve[(int)q->iv->getRadioType()];
             #if defined(GENERATION_MI_SUPPORT)
+            q->iv->mCmd = q->cmd;
             if((AhoyLib::Generation::MI == q->iv->info.generation) && ((q->cmd == MI_REQ_CH1) || (q->cmd == MI_REQ_4CH)))
                 q->incrAttempt(q->iv->info.numCh); // 2 more attempts for 2ch, 4 more for 4ch
             #endif
@@ -123,9 +121,9 @@ inline void Communication::innerLoop(QueueElement *q) {
             q->setTs(*this->timestamp);
             if(q->iv->isRadioType(Radio::Type::CMT)) {
                 // frequency was changed during runtime
-                if(q->iv->curCmtFreq != q->iv->getFrequency()) {
-                    if(q->iv->getRadio()->switchFrequencyCh(q->iv, q->iv->curCmtFreq, q->iv->getFrequency()))
-                        q->iv->curCmtFreq = q->iv->getFrequency();
+                if(q->iv->getCmtFrequencyIndex() != q->iv->getRadioFrequencyIndex()) {
+                    if(q->iv->getRadio()->switchFrequencyCh(q->iv, q->iv->getCmtFrequencyIndex(), q->iv->getRadioFrequencyIndex()))
+                        q->iv->setCmtFrequencyIndex(q->iv->getRadioFrequencyIndex());
                 }
             }
 
@@ -160,7 +158,7 @@ inline void Communication::innerLoop(QueueElement *q) {
                 if(!q->iv->hasFragment()) {
                     if(Radio::Type::CMT == q->iv->getRadioType()) {
                         #if defined(ESP32)
-                        if(!q->iv->getRadio()->switchFrequency(q->iv, q->iv->getRadio()->getBootFreqMhz() * 1000, (q->iv->getFrequency()*FREQ_STEP_KHZ + q->iv->getRadio()->getBaseFreqMhz() * 1000))) {
+                        if(!q->iv->getRadio()->switchFrequency(q->iv, q->iv->getRadio()->getBootFreqMhz() * 1000, (q->iv->getCmtFrequencyIndex()*FREQ_STEP_KHZ + q->iv->getRadio()->getBaseFreqMhz() * 1000))) {
                             Log.error("(#%d) switch frequency failed!", q->iv->getIndex());
                         }
                         this->waitTime.startTimeMonitor(1000);
@@ -279,7 +277,7 @@ inline void Communication::innerLoop(QueueElement *q) {
                     return;
                 }
                 //count missing frames
-                if(!q->iv->mIsSingleframeReq && (Radio::Type::NRF == q->iv->getRadioType())) {  // already checked?
+                if(!q->iv->hasSingleFragmentMissingRequest() && (Radio::Type::NRF == q->iv->getRadioType())) {  // already checked?
                     uint8_t missedFrames = 0;
                     for(uint8_t i = 0; i < q->iv->getRadio()->mFramesExpected; i++) {
                         if(this->localPayloadBuffer[i].len == 0)
@@ -306,7 +304,7 @@ inline void Communication::innerLoop(QueueElement *q) {
                     Log.warn("(#%d) frame %d missing: request retransmit (%d attempts left)", q->iv->getIndex(), framnr, q->attempts);
                 }
                 if (!this->isRetransmit)
-                    q->iv->mIsSingleframeReq = true;
+                    q->iv->registerSingleFragmentMissingRequest();
                 sendRetransmit(q, (framnr-1));
                 this->isRetransmit = true;
                 return;
@@ -597,7 +595,6 @@ void Communication::closeRequest(QueueElement *q, bool crcPass) {
         keep = !crcPass;
 
     q->iv->resetCommunicationRegisters();
-    q->iv->mGotLastMsg  = false;
     #if defined(GENERATION_MI_SUPPORT)
     q->iv->miMultiParts = 0;
     #endif
