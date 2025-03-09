@@ -21,7 +21,7 @@ Communication::Communication(uint32_t *timestamp)
     , firstTry {false}
     , completeRetry {false}
     , isRetransmit {false}
-    , maxFrameId {0}
+    , maxFragmentId {0}
     , framesExpected {12}
     , timeout {0}
     , payload {}
@@ -93,28 +93,21 @@ inline void Communication::innerLoop(QueueElement *q) {
             if (!this->waitTime.isTimeout())
                 return;
 
-            this->maxFrameId = 0;
-            for(uint8_t i = 0; i < MaxPayloadEntries; i++) {
-                this->localPayloadBuffer[i].clear();
-            }
-
             if(*mSerialDebug)
                 q->iv->printHeuristicsStatus();
             q->iv->heuristics.getTxChannel(q->iv->getRadio());
             q->iv->resetCommunicationRegisters();
             q->iv->radioStatistics.txCnt++;
-            this->isRetransmit = false;
-            this->firstTry = (q->iv->isRadioType(Radio::Type::NRF)) && (InverterStatus::OFF != q->iv->getStatus());
+            reset();
+
             this->framesExpected = getFramesExpected(q); // function to get expected frame count.
+            this->firstTry = (q->iv->isRadioType(Radio::Type::NRF)) && (InverterStatus::OFF != q->iv->getStatus());
             this->timeout = DURATION_TXFRAME + this->framesExpected*DURATION_ONEFRAME + duration_reserve[(int)q->iv->getRadioType()];
             #if defined(GENERATION_MI_SUPPORT)
             q->iv->mCmd = q->cmd;
             if((AhoyLib::Generation::MI == q->iv->info.generation) && ((q->cmd == MI_REQ_CH1) || (q->cmd == MI_REQ_4CH)))
                 q->incrAttempt(q->iv->info.numCh); // 2 more attempts for 2ch, 4 more for 4ch
             #endif
-
-            if(q->iv->hasRadio())
-                this->state = States::START;
             break;
 
         case States::START:
@@ -136,7 +129,7 @@ inline void Communication::innerLoop(QueueElement *q) {
 
             q->iv->getRadio()->mRadioWaitTime.startTimeMonitor(this->timeout);
             if((!this->isRetransmit && (q->cmd == AlarmData)) || (q->cmd == GridOnProFilePara))
-                q->incrAttempt((q->cmd == AlarmData)? CommQueue::MoreAttemptsAlarmData : CommQueue::MoreAttemptsGridProfile);
+                q->incrAttempt((q->cmd == AlarmData) ? CommQueue::MoreAttemptsAlarmData : CommQueue::MoreAttemptsGridProfile);
 
             this->isRetransmit = false;
             q->setAttempt();
@@ -250,7 +243,7 @@ inline void Communication::innerLoop(QueueElement *q) {
 
         case States::CHECK_PACKAGE:
             uint8_t framnr = 0;
-            if(0 == this->maxFrameId) {
+            if(0 == this->maxFragmentId) {
                 uint8_t i = 0;
                 while(i < MaxPayloadEntries) {
                     if(this->localPayloadBuffer[i].len == 0) {
@@ -262,7 +255,7 @@ inline void Communication::innerLoop(QueueElement *q) {
             }
 
             if(!framnr) {
-                for(uint8_t i = 0; i < this->maxFrameId; i++) {
+                for(uint8_t i = 0; i < this->maxFragmentId; i++) {
                     if(this->localPayloadBuffer[i].len == 0) {
                         framnr = i+1;
                         break;
@@ -322,6 +315,15 @@ inline void Communication::innerLoop(QueueElement *q) {
     }
 }
 
+void Communication::reset() {
+    this->waitTime.stopTimeMonitor();
+    this->maxFragmentId = 0;
+    this->isRetransmit = false;
+    for(uint8_t i = 0; i < MaxPayloadEntries; i++) {
+        this->localPayloadBuffer[i].clear();
+    }
+}
+
 inline void Communication::printRxInfo(QueueElement *q, packet_t *p) {
     char msg[DebugPrint::MaxLogMsgLength];
     uint8_t pos = 0;
@@ -353,13 +355,18 @@ inline uint8_t Communication::getFramesExpected(QueueElement *q) {
             return framecnt[(uint8_t)q->iv->info.getType()];
         }
 
+        uint8_t retval = 8;
         switch (q->cmd) {
             case InverterDevInform_All:
+                [[fallthrough]];
             case GetLossRate:
+                [[fallthrough]];
             case SystemConfigPara:
-                return 1;
-            case AlarmData:          return 0x0c;
-            case GridOnProFilePara:  return 6;
+                retval = 1;
+            case AlarmData:
+                retval = 0x0c;
+            case GridOnProFilePara:
+                retval = 6;
 
             /*HardWareConfig           = 3,  // 0x03
             SimpleCalibrationPara    = 4,  // 0x04
@@ -373,9 +380,9 @@ inline uint8_t Communication::getFramesExpected(QueueElement *q) {
             GetSelfCheckState        = 30, // 0x1e
             */
 
-            default:   return 8; // for the moment, this should result in sth. like a default timeout of 500ms
+            default: break; // for the moment, this should result in sth. like a default timeout of 500ms
         }
-
+        return retval;
     }
     #if defined(GENERATION_MI_SUPPORT)
     else {  //MI
@@ -429,9 +436,9 @@ inline bool Communication::parseFrame(QueueElement *q, packet_t *p) {
     }
 
     if((*frameId & ALL_FRAMES) == ALL_FRAMES) {
-        this->maxFrameId = (*frameId & 0x7f);
-        if(this->maxFrameId > 8) // large payloads, e.g. AlarmData
-            q->incrAttempt(this->maxFrameId - 6);
+        this->maxFragmentId = (*frameId & 0x7f);
+        if(this->maxFragmentId > 8) // large payloads, e.g. AlarmData
+            q->incrAttempt(this->maxFragmentId - 6);
     }
 
     frame *f = &this->localPayloadBuffer[(*frameId & 0x7f) - 1];
@@ -485,8 +492,8 @@ inline bool Communication::parseDevCtrl(const packet_t *p, QueueElement *q) {
 
 inline bool Communication::compilePayload(QueueElement *q) {
     uint16_t crc = 0xffff, crcRcv = 0x0000;
-    for(uint8_t i = 0; i < this->maxFrameId; i++) {
-        if(i == (this->maxFrameId - 1)) {
+    for(uint8_t i = 0; i < this->maxFragmentId; i++) {
+        if(i == (this->maxFragmentId - 1)) {
             crc = ah::crc16(this->localPayloadBuffer[i].buf, this->localPayloadBuffer[i].len - 2, crc);
             crcRcv = (this->localPayloadBuffer[i].buf[this->localPayloadBuffer[i].len-2] << 8);
             crcRcv |= this->localPayloadBuffer[i].buf[this->localPayloadBuffer[i].len-1];
@@ -505,7 +512,7 @@ inline bool Communication::compilePayload(QueueElement *q) {
     int8_t rssi = -127;
     uint8_t len = 0;
 
-    for(uint8_t i = 0; i < this->maxFrameId; i++) {
+    for(uint8_t i = 0; i < this->maxFragmentId; i++) {
         if(this->localPayloadBuffer[i].len + len > BufferSize) {
             Log.error("payload buffer to small!");
             return true;
@@ -602,9 +609,8 @@ void Communication::closeRequest(QueueElement *q, bool crcPass) {
     if(keep)
         cmdReset(q); // q will be zero'ed after that command
 
-    this->isRetransmit       = false;
-    this->completeRetry      = false;
-    this->state              = States::IDLE;
+    this->completeRetry = false;
+    this->state = States::IDLE;
     Log.info("-----");
 }
 

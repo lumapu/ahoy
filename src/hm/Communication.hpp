@@ -61,6 +61,9 @@ class Communication : public CommQueue {
 
     private:
         inline void innerLoop(QueueElement *q);
+
+        void reset();
+
         inline void printRxInfo(QueueElement *q, packet_t *p);
         inline uint8_t getFramesExpected(QueueElement *q);
         inline bool validateIvSerial(const uint8_t buf[], Inverter *iv);
@@ -96,7 +99,7 @@ class Communication : public CommQueue {
         bool firstTry;      // see, if we should do a second try
         bool completeRetry; // remember if we did request a complete retransmission
         bool isRetransmit;  // we already had waited one complete cycle
-        uint8_t maxFrameId;
+        uint8_t maxFragmentId;
         uint8_t framesExpected; // 0x8c was highest last frame for alarm data
         uint16_t timeout;       // calculating that once should be ok
         std::array<uint8_t, BufferSize> payload;
