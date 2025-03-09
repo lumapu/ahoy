@@ -196,7 +196,7 @@
                 for(let i = 0; i < o.ch.length; i++) {
                     var name = String(ivList[o.id].ch_name[i]);
                     if(name.length == 0)
-                        name = "CHANNEL " + (i+1);
+                        name = "DC CHANNEL " + (i+1);
                     if(ivList[o.id].ch_max_pwr[i] > 0)
                         ch.push(ml("div", {class: "col-3 col-md-6 mt-2"}, [
                             ml("div", {class: "p-2 ch-bg" + dis}, [

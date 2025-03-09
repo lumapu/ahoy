@@ -93,13 +93,14 @@
                         const value = obj.value[Math.round((cursorPt.x-30)/2)]
                         const ptr = document.getElementById(this.dataset.id+"_ptr")
                         const val = document.getElementById(id+"_val")
+                        let y = height+5-Math.round(value/scale.y_max*height)
                         ptr.setAttribute('cx', cursorPt.x)
-                        ptr.setAttribute('cy', height+5-Math.round(value/scale.y_max*height))
+                        ptr.setAttribute('cy', y)
 
                         let d = new Date(((scale.ts_start + ((cursorPt.x-30)) * scale.ts_dur / (n*2)).toFixed()) * 1000)
                         val.textContent = `${("0"+d.getHours()).slice(-2)}:${("0"+d.getMinutes()).slice(-2)} / ${value}`
                         val.setAttribute('x', cursorPt.x - 25)
-                        val.setAttribute('y', height-Math.round(value/scale.y_max*height))
+                        val.setAttribute('y', (y < 16 ? y + 11 : y-5))
                     }}, [
                     mlNs("defs", {}, [
                         mlNs("linearGradient", {id: "gLine", x1: 0, y1: 0, x2: 0, y2: "100%"}, [
