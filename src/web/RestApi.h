@@ -485,7 +485,7 @@ class RestApi {
             obj[F("power_limit_ack")]  = iv->powerLimitAck;
             obj[F("ts_last_success")]  = rec->ts;
             obj[F("alarm_cnt")]        = iv->alarmCnt;
-            obj[F("rssi")]             = iv->rssi;
+            obj[F("rssi")]             = iv->getRssi();
             obj[F("ts_max_ac_pwr")]    = iv->tsMaxAcPower;
             obj[F("ts_max_temp")]      = iv->tsMaxTemperature;
 
@@ -612,7 +612,7 @@ class RestApi {
             obj[F("ivSent")]         = iv->radioStatistics.ivSent;
             obj[F("dtuLoss")]        = iv->radioStatistics.dtuLoss;
             obj[F("dtuSent")]        = iv->radioStatistics.dtuSent;
-            obj[F("rssi")]           = iv->rssi;
+            obj[F("rssi")]           = iv->getRssi();
         }
 
         #if defined(PLUGIN_POWERMETER)

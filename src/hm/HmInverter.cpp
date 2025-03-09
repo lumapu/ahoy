@@ -17,7 +17,7 @@ Inverter::Inverter(const HmSerial &serial)
     , onStateChange {nullptr}
     , radio {nullptr}
     , index {NoIndex}
-    , heuristics {(this->info.generation == Generation::HM || this->info.generation == Generation::MI)}
+    , heuristics {*this, (this->info.generation == Generation::HM || this->info.generation == Generation::MI)}
 {
     memset(this->name, 0, MaxNameLength);
     yieldCorrection.fill(0);

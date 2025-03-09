@@ -9,6 +9,8 @@
 #include <cstdint>
 #include "Radio.hpp"
 
+class Inverter;
+
 class HeuristicInverter {
     private: /* types */
         static constexpr int8_t RfMaxChannelId = 5;
@@ -28,7 +30,7 @@ class HeuristicInverter {
         static constexpr uint8_t channelList[RfMaxChannelId] = {03, 23, 40, 61, 75};
 
     public:
-        HeuristicInverter(bool enabled);
+        HeuristicInverter(Inverter& iv, bool enabled);
 
         void clear();
         void setEnabled(bool enabled);
@@ -38,7 +40,7 @@ class HeuristicInverter {
         uint8_t getTxChannel(Radio* radio);
         uint8_t getMaxRfQuality();
         uint8_t getRfTxChannelId();
-        void evalTxChQuality(bool crcPass, uint8_t retransmits, uint8_t rxFragments, bool quotaMissed = false);
+        void evalTxChQuality(bool crcPass, uint8_t retransmits, bool quotaMissed = false);
         void setRetriesGood(bool veryGood);
         void setRetriesBad();
 
@@ -51,6 +53,7 @@ class HeuristicInverter {
         void updateQuality(uint8_t quality);
 
     private:
+        Inverter& iv;
         bool enabled;
         int8_t  txRfQuality[RfMaxChannelId]; // heuristics tx quality (check 'Heuristics.h')
         uint8_t txRfChId; // RF TX channel id

@@ -101,7 +101,7 @@ void PubMqttInverter::publishPayload() {
 
         if((iv->info.generation == AhoyLib::Generation::HMS) || (iv->info.generation == AhoyLib::Generation::HMT)) {
             snprintf(this->subTopic.data(), this->subTopic.size(), "%s/rssi", iv->name);
-            snprintf(this->val.data(), this->val.size(), "%d", iv->rssi);
+            snprintf(this->val.data(), this->val.size(), "%d", iv->getRssi());
             publish(this->subTopic.data(), this->val.data(), false, QOS_0);
         }
 

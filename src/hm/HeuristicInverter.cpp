@@ -5,11 +5,13 @@
 
 #include <cstring>
 #include "HeuristicInverter.hpp"
+#include "HmInverter.hpp"
 #include "../utils/DebugPrint.hpp"
 #include "hmDefines.h"
 
-HeuristicInverter::HeuristicInverter(bool enabled)
-    : enabled {enabled}
+HeuristicInverter::HeuristicInverter(Inverter& iv, bool enabled)
+    : iv {iv}
+    , enabled {enabled}
     , txRfQuality {RfMinQuality, RfMinQuality, RfMinQuality, RfMinQuality, RfMinQuality}
     , txRfChId {0}
     , lastBestTxChId {0}
@@ -20,7 +22,7 @@ HeuristicInverter::HeuristicInverter(bool enabled)
     , saveOldTestQuality {RfMinQuality}
     , lastRxFragments {0}
     , rxSpeeds {false, false}
-    ,rxSpeedCnt {0, 0}
+    , rxSpeedCnt {0, 0}
 {
 }
 
@@ -112,15 +114,15 @@ uint8_t HeuristicInverter::getRfTxChannelId() {
     return this->txRfChId;
 }
 
-void HeuristicInverter::evalTxChQuality(bool crcPass, uint8_t retransmits, uint8_t rxFragments, bool quotaMissed) {
+void HeuristicInverter::evalTxChQuality(bool crcPass, uint8_t retransmits, bool quotaMissed) {
     if(!this->enabled)
         return;
 
-    Log.debug("eval %d, %d, %d, %d", crcPass, retransmits, rxFragments, this->lastRxFragments);
+    Log.debug("eval %d, %d, %d, %d", crcPass, retransmits, this->iv.getFragmentCnt(), this->lastRxFragments);
     if(quotaMissed)                             // we got not enough frames on this attempt, but iv was answering
-        updateQuality((rxFragments > 3 ? RfTxChannelQualityGood : (rxFragments > 1 ?  RfTxChannelQualityOk : RfTxChannelQualityLow)));
+        updateQuality((this->iv.getFragmentCnt() > 3 ? RfTxChannelQualityGood : (this->iv.getFragmentCnt() > 1 ?  RfTxChannelQualityOk : RfTxChannelQualityLow)));
 
-    else if(this->lastRxFragments == rxFragments) {
+    else if(this->lastRxFragments == this->iv.getFragmentCnt()) {
         if(crcPass)
             updateQuality(RfTxChannelQualityGood);
         else if(!retransmits || isNewTxCh()) { // nothing received: send probably lost
@@ -148,10 +150,10 @@ void HeuristicInverter::evalTxChQuality(bool crcPass, uint8_t retransmits, uint8
         }
     } else if(!retransmits || isNewTxCh()) {
         // no complete receive for this send channel
-        if((rxFragments - this->lastRxFragments) > 2) {
+        if((this->iv.getFragmentCnt() - this->lastRxFragments) > 2) {
             // graceful evaluation for big inverters that have to send 4 answer packets
             updateQuality(RfTxChannelQualityOk);
-        } else if((rxFragments - this->lastRxFragments) < 2) {
+        } else if((this->iv.getFragmentCnt() - this->lastRxFragments) < 2) {
             if(TxTestChannel1stUse == this->testChId) {
                 // switch back to original quality
                 Log.info("Test failed (-1)");
@@ -164,7 +166,7 @@ void HeuristicInverter::evalTxChQuality(bool crcPass, uint8_t retransmits, uint8
     } // else: dont overestimate burst distortion
 
     this->testChId = this->txRfChId; // reset to best
-    this->lastRxFragments = rxFragments;
+    this->lastRxFragments = this->iv.getFragmentCnt();
 }
 
 void HeuristicInverter::setRetriesGood(bool veryGood) {

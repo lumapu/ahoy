@@ -101,9 +101,8 @@ inline void Communication::innerLoop(QueueElement *q) {
             if(*mSerialDebug)
                 q->iv->printHeuristicsStatus();
             q->iv->heuristics.getTxChannel(q->iv->getRadio());
-            q->iv->mGotFragment = false;
+            q->iv->resetCommunicationRegisters();
             q->iv->mGotLastMsg  = false;
-            q->iv->curFrmCnt    = 0;
             q->iv->radioStatistics.txCnt++;
             q->iv->mCmd = q->cmd;
             q->iv->mIsSingleframeReq = false;
@@ -158,7 +157,7 @@ inline void Communication::innerLoop(QueueElement *q) {
                     Log.warn("(#%d) request timeout: %dms", q->iv->getIndex(), q->iv->getRadio()->mRadioWaitTime.getRunTime());
                 }
 
-                if(!q->iv->mGotFragment) {
+                if(!q->iv->hasFragment()) {
                     if(Radio::Type::CMT == q->iv->getRadioType()) {
                         #if defined(ESP32)
                         if(!q->iv->getRadio()->switchFrequency(q->iv, q->iv->getRadio()->getBootFreqMhz() * 1000, (q->iv->getFrequency()*FREQ_STEP_KHZ + q->iv->getRadio()->getBaseFreqMhz() * 1000))) {
@@ -174,7 +173,7 @@ inline void Communication::innerLoop(QueueElement *q) {
                         if(this->firstTry) {
                             if(q->attempts < 3 || !(InverterStatus::PRODUCING != q->iv->getStatus()))
                                 this->firstTry = false;
-                            q->iv->heuristics.evalTxChQuality(false, 0, 0);
+                            q->iv->heuristics.evalTxChQuality(false, 0);
                             q->iv->heuristics.getTxChannel(q->iv->getRadio());
                             q->iv->radioStatistics.retransmits++;
                             q->iv->getRadio()->mRadioWaitTime.stopTimeMonitor();
@@ -200,7 +199,6 @@ inline void Communication::innerLoop(QueueElement *q) {
 
                     if (p->packet[0] == (TX_REQ_INFO + ALL_FRAMES)) {  // response from get information command
                         if(parseFrame(q, p)) {
-                            q->iv->curFrmCnt++;
                             if(!this->isRetransmit && ((p->packet[9] == 0x02) || (p->packet[9] == 0x82)) && (p->millis < LIMIT_FAST_IV))
                                 q->iv->heuristics.setRetriesGood(p->millis < LIMIT_VERYFAST_IV);
                         }
@@ -215,7 +213,6 @@ inline void Communication::innerLoop(QueueElement *q) {
                     #if defined(GENERATION_MI_SUPPORT)
                     else if(AhoyLib::Generation::MI == q->iv->info.generation) {
                         parseMiFrame(p, q);
-                        q->iv->curFrmCnt++;
                     }
                     #endif
                 } //else -> serial does not match
@@ -236,7 +233,7 @@ inline void Communication::innerLoop(QueueElement *q) {
                         return;
                     }
                 } else {
-                    this->heuristic.evalTxChQuality(q->iv, true, (q->attemptsMax - 1 - q->attempts), q->iv->curFrmCnt);
+                    this->heuristic.evalTxChQuality(q->iv, true, (q->attemptsMax - 1 - q->attempts));
                     if(((q->cmd == 0x39) && (q->iv->info.getType() == AhoyLib::AhoyInverterInfo::Type::INV_TYPE_4CH))
                         || ((q->cmd == MI_REQ_CH2) && (q->iv->info.getType() == AhoyLib::AhoyInverterInfo::Type::INV_TYPE_2CH))
                         || ((q->cmd == MI_REQ_CH1) && (q->iv->info.getType() == AhoyLib::AhoyInverterInfo::Type::INV_TYPE_1CH))) {
@@ -292,7 +289,7 @@ inline void Communication::innerLoop(QueueElement *q) {
                         if(*mSerialDebug)
                             Log.info("(#%d) %d frames missing -> complete retransmit", q->iv->getIndex(), missedFrames);
 
-                        q->iv->heuristics.evalTxChQuality(false, (q->attemptsMax - 1 - q->attempts), q->iv->curFrmCnt, true);
+                        q->iv->heuristics.evalTxChQuality(false, (q->attemptsMax - 1 - q->attempts), true);
                         q->iv->radioStatistics.txCnt--;
                         q->iv->radioStatistics.retransmits++;
                         this->completeRetry = true;
@@ -559,7 +556,7 @@ inline bool Communication::compilePayload(QueueElement *q) {
         q->iv->addValue(i, this->payload.data(), rec);
     }
 
-    q->iv->rssi = rssi;
+    q->iv->setRssi(rssi);
     q->iv->doCalculations();
 
     if(AlarmData == q->cmd) {
@@ -586,10 +583,10 @@ void Communication::sendRetransmit(QueueElement *q, uint8_t i) {
 }
 
 void Communication::closeRequest(QueueElement *q, bool crcPass) {
-    q->iv->heuristics.evalTxChQuality(crcPass, (q->attemptsMax - 1 - q->attempts), q->iv->curFrmCnt);
+    q->iv->heuristics.evalTxChQuality(crcPass, (q->attemptsMax - 1 - q->attempts));
     if(crcPass)
         q->iv->radioStatistics.rxSuccess++;
-    else if(q->iv->mGotFragment || this->completeRetry)
+    else if(q->iv->hasFragment() || this->completeRetry)
         q->iv->radioStatistics.rxFail++; // got no complete payload
     else
         q->iv->radioStatistics.rxFailNoAnswer++; // got nothing
@@ -599,9 +596,11 @@ void Communication::closeRequest(QueueElement *q, bool crcPass) {
     if(q->isDevControl)
         keep = !crcPass;
 
-    q->iv->mGotFragment = false;
+    q->iv->resetCommunicationRegisters();
     q->iv->mGotLastMsg  = false;
+    #if defined(GENERATION_MI_SUPPORT)
     q->iv->miMultiParts = 0;
+    #endif
 
     if(keep)
         cmdReset(q); // q will be zero'ed after that command
@@ -820,7 +819,7 @@ inline void Communication::miDataDecode(packet_t *p, QueueElement *q) {
 }
 
 void Communication::miNextRequest(uint8_t cmd, QueueElement *q) {
-    this->heuristic.evalTxChQuality(q->iv, true, (q->attemptsMax - 1 - q->attempts), q->iv->curFrmCnt);
+    this->heuristic.evalTxChQuality(q->iv, true, (q->attemptsMax - 1 - q->attempts));
     this->heuristic.getTxCh(q->iv);
     q->iv->radioStatistics.ivSent++;
 

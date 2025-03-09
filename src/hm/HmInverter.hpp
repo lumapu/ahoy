@@ -11,9 +11,10 @@
   #define F(sl) (sl)
 #endif
 
+#include "HeuristicInverter.hpp"
+#include "HmInverterCommunication.hpp"
 #include "hmDefines.h"
 #include "AhoyInverterInfo.hpp"
-#include "HeuristicInverter.hpp"
 #include "../hms/hmsDefines.h"
 #include "../appInterface.h"
 #include <memory>
@@ -75,7 +76,7 @@ const calcFunc_t calcFunctions[] = {
     { CALC_MT_CH0,   &calcMaxTemperature }
 };
 
-class Inverter {
+class Inverter : public HmInverterCommunication {
     public: /*types*/
         static constexpr uint8_t NoIndex = 255;
         static constexpr uint8_t MaxNameLength = 16;
@@ -201,14 +202,10 @@ class Inverter {
         record_t recordConfig;                     // structure for system config values
         record_t recordAlarm;                      // structure for alarm values
         std::array<alarm_t, MaxAlarmNum> lastAlarm;         // holds last x alarms
-        int8_t        rssi = 0;                             // RSSI
+
         uint16_t      alarmCnt = 0;                         // counts the total number of occurred alarms
         uint16_t      alarmLastId = 0;                      // lastId which was received
         uint8_t       mCmd = InitDataState;                 // holds the command to send
-        bool          mGotFragment = false;                 // shows if inverter has sent at least one fragment
-        uint8_t       miMultiParts = 0;                     // helper info for MI multiframe msgs
-        uint8_t       outstandingFrames = 0;                // helper info to count difference between expected and received frames
-        uint8_t       curFrmCnt = 0;                        // count received frames in current loop
         bool          mGotLastMsg = false;                  // shows if inverter has already finished transmission cycle
         bool          mIsSingleframeReq = false;            // indicates this is a missing single frame request
 
@@ -217,6 +214,9 @@ class Inverter {
         uint32_t      tsMaxAcPower = 0;                     // holds the Timestamp when the MaxAC power was seen
         uint32_t      tsMaxTemperature = 0;                 // holds the Timestamp when the max temperature was seen
 
+        #if defined(GENERATION_MI_SUPPORT)
+        uint8_t       miMultiParts = 0;                     // helper info for MI multiframe msgs
+        #endif
 
         static uint32_t *Timestamp; // system timestamp
         static IApp *App;
@@ -247,6 +247,5 @@ class Inverter {
         std::array<uint8_t, MaxGridArrayLength> mGridProfile;
         uint8_t mAlarmNxtWrPos = 0; // indicates the position in array (rolling buffer)
 };
-
 
 #endif /*__HM_INVERTER_H__*/

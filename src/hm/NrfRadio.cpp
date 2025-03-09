@@ -297,7 +297,7 @@ inline bool NrfRadio::getReceived(void) {
                     if(!this->privacyMode)
                         ah::dumpBuf(p.packet, p.len);
                 } else {
-                    this->lastIv->mGotFragment = true;
+                    this->lastIv->registerFragment();
                     mBufCtrl.push(p);
 
                     if (p.packet[0] == (TX_REQ_INFO + ALL_FRAMES)) {  // response from get information command
