@@ -13,7 +13,6 @@ SettingDtu::SettingDtu()
     , rstValsCommStop {false}
     , rstValsCommStart {false}
     , rstIncludeMaxVals {false}
-    , startWithoutTime {false}
     , readGrid {true}
 {}
 
@@ -28,7 +27,6 @@ void SettingDtu::toJson(JsonObject obj, bool includePassword) {
     obj[F("rstNotAvail")]    = (bool) this->rstValsNotAvail;
     obj[F("rstComStop")]     = (bool) this->rstValsCommStop;
     obj[F("rstComStart")]    = (bool) this->rstValsCommStart;
-    obj[F("strtWthtTime")]   = (bool) this->startWithoutTime;
     obj[F("rstMaxMidNight")] = (bool) this->rstIncludeMaxVals;
     obj[F("rdGrid")]         = (bool) this->readGrid;
 
@@ -65,7 +63,6 @@ void SettingDtu::fromJson(JsonObject obj) {
     getVal<bool>(obj, F("rstNotAvail"), &this->rstValsNotAvail);
     getVal<bool>(obj, F("rstComStop"), &this->rstValsCommStop);
     getVal<bool>(obj, F("rstComStart"), &this->rstValsCommStart);
-    getVal<bool>(obj, F("strtWthtTime"), &this->startWithoutTime);
     getVal<bool>(obj, F("rstMaxMidNight"), &this->rstIncludeMaxVals);
     getVal<bool>(obj, F("rdGrid"), &this->readGrid);
 
@@ -92,7 +89,7 @@ void SettingDtu::fromJson(JsonObject obj) {
             iv->setIndex(nextIndex++); // need to be updated because the inverters can be sorted from web frontend
             getVal<bool>(ivObj, F("en"), &iv->enable);
             getChar(ivObj, F("name"), iv->name, Inverter::MaxNameLength);
-            getVal<uint8_t>(ivObj, F("freq"), [&iv](uint8_t val) { iv->setCmtFrequencyIndex(val); });
+            getVal<uint8_t>(ivObj, F("freq"), [&iv](uint8_t val) { iv->setCmtFrequencyIndex(val); iv->setRadioFrequencyIndex(val); });
             getVal<uint8_t>(ivObj, F("pa"), [&iv](uint8_t val) { iv->setPowerLevel(val); });
             getVal<bool>(ivObj, F("dis"), &iv->disableNightCommunication);
 

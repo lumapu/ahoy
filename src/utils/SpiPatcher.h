@@ -23,8 +23,16 @@
 
 class SpiPatcher {
     protected:
-        explicit SpiPatcher(spi_host_device_t dev) :
-            mCurHandle(nullptr) {
+        explicit SpiPatcher(spi_host_device_t dev)
+            : mCurHandle(nullptr)
+            , mutex {}
+            , mutex_buffer {}
+            , mHost2Cnt {0}
+            , mHost3Cnt {0}
+            , mDev {SPI2_HOST}
+            , mBusState {ESP_FAIL}
+            , mBusConfig {}
+        {
             // Use binary semaphore instead of mutex for performance reasons
             mutex = xSemaphoreCreateBinaryStatic(&mutex_buffer);
             xSemaphoreGive(mutex);
@@ -120,9 +128,10 @@ class SpiPatcher {
         SpiPatcherHandle* mCurHandle;
         SemaphoreHandle_t mutex;
         StaticSemaphore_t mutex_buffer;
-        uint8_t mHost2Cnt = 0, mHost3Cnt = 0;
-        spi_host_device_t mDev = SPI2_HOST;
-        esp_err_t mBusState = ESP_FAIL;
+        uint8_t mHost2Cnt;
+        uint8_t mHost3Cnt;
+        spi_host_device_t mDev;
+        esp_err_t mBusState;
         spi_bus_config_t mBusConfig;
 };
 

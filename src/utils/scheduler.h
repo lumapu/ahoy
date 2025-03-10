@@ -30,13 +30,24 @@ namespace ah {
 
     class Scheduler {
         public:
-            void setup(bool directStart) {
-                mUptime     = 0;
-                mTimestamp  = (directStart) ? 1 : 0;
-                mMax        = 0;
+            Scheduler()
+                : mTimestamp {0}
+                , mUptime {0}
+                , mTsMillis {0}
+
+                , mTicker {}
+                , mTickerInUse {}
+                , mMillis {0}
+                , mPrevMillis {0}
+                , mDiff {0}
+                , mDiffSeconds {0}
+                , mMax {0}
+                , mFastTicker {false}
+            {}
+
+            void setup() {
                 mPrevMillis = millis();
                 mTsMillis   = mPrevMillis % 1000;
-                mFastTicker = false;
                 resetTicker();
             }
 
@@ -66,10 +77,8 @@ namespace ah {
                 }
 
                 mUptime += mDiffSeconds;
-                if(0 != mTimestamp) {
-                    mTimestamp += mDiffSeconds;
-                    mTsMillis  = mPrevMillis % 1000;
-                }
+                mTimestamp += mDiffSeconds;
+                mTsMillis  = mPrevMillis % 1000;
                 checkTicker();
 
             }
@@ -121,11 +130,6 @@ namespace ah {
                 }
             }
 
-        protected:
-            uint32_t mTimestamp;
-            uint32_t mUptime;
-            uint16_t mTsMillis;
-
         private:
             uint8_t addTicker(scdCb c, uint32_t timeout, uint32_t reload, bool isTimestamp, const char *name) {
                 for (uint8_t i = 0; i < MAX_NUM_TICKER; i++) {
@@ -169,11 +173,19 @@ namespace ah {
                 }
             }
 
+        protected:
+            uint32_t mTimestamp;
+            uint32_t mUptime;
+            uint16_t mTsMillis;
+
+        private:
             std::array<sP, MAX_NUM_TICKER> mTicker;
             std::array<bool, MAX_NUM_TICKER> mTickerInUse;
-            uint32_t mMillis = 0, mPrevMillis = 0, mDiff = 0;
-            uint8_t mDiffSeconds = 0;
-            uint8_t mMax = 0;
+            uint32_t mMillis;
+            uint32_t mPrevMillis;
+            uint32_t mDiff;
+            uint8_t mDiffSeconds;
+            uint8_t mMax;
             bool mFastTicker;
     };
 }

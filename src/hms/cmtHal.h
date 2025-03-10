@@ -18,7 +18,17 @@
 class cmtHal : public SpiPatcherHandle {
     public:
         cmtHal()
-            : initialized {false}
+            : mPinSdio {GPIO_NUM_NC}
+            , mPinClk {GPIO_NUM_NC}
+            , mPinCs {GPIO_NUM_NC}
+            , mPinFcs {GPIO_NUM_NC}
+            , mSpiSpeed {CMT_DEFAULT_SPI_SPEED}
+
+            , mHostDevice {}
+            , spi_reg {}
+            , spi_fifo {}
+            , mSpiPatcher {nullptr}
+            , initialized {false}
         {}
 
         void patch() override {
@@ -197,14 +207,15 @@ class cmtHal : public SpiPatcherHandle {
         }
 
     private:
-        gpio_num_t mPinSdio = GPIO_NUM_NC;
-        gpio_num_t mPinClk  = GPIO_NUM_NC;
-        gpio_num_t mPinCs   = GPIO_NUM_NC;
-        gpio_num_t mPinFcs  = GPIO_NUM_NC;
-        int32_t mSpiSpeed   = CMT_DEFAULT_SPI_SPEED;
+        gpio_num_t mPinSdio;
+        gpio_num_t mPinClk;
+        gpio_num_t mPinCs;
+        gpio_num_t mPinFcs;
+        int32_t mSpiSpeed;
 
         spi_host_device_t mHostDevice;
-        spi_device_handle_t spi_reg, spi_fifo;
+        spi_device_handle_t spi_reg;
+        spi_device_handle_t spi_fifo;
         SpiPatcher *mSpiPatcher;
         bool initialized;
 };

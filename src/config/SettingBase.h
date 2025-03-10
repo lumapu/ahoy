@@ -62,7 +62,7 @@ class SettingBase {
         {
             if(obj.containsKey(key)) {
                 bool proceed = true;
-                if((F("pwd") == key) || (F("ap_pwd") == key)) {
+                if(strcmp("pwd", key) || strcmp("ap_pwd", key)) {
                     if(obj[key].as<const char*>()[0] == '\0')
                         proceed = false; // empty password
                     else if(obj[key].as<String>() == String("del"))

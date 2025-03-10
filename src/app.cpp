@@ -85,7 +85,7 @@ void app::setup() {
     esp_task_wdt_reset();
 
     mSettings.setup(mConfig);
-    ah::Scheduler::setup(mConfig->dtu.startWithoutTime);
+    ah::Scheduler::setup();
     Log.info("Settings valid: %s", (mConfig->valid ? "true" : "false"));
 
     esp_task_wdt_reset();
@@ -318,10 +318,7 @@ void app::regularTickers(void) {
     everySec([this]() { mProtection->tickSecond(); }, "prot");
     everySec([this]() { this->ntp->tickSecond(); }, "net");
 
-    if(mConfig->dtu.startWithoutTime)
-        every([this]() { tickSend(); }, mConfig->dtu.sendInterval, "tSend");
-
-
+    every([this]() { tickSend(); }, mConfig->dtu.sendInterval, "tSend");
     every([this]() { this->ntp->updateTime(this->mNetwork->isWiredConnection()); }, mConfig->ntp.interval * 60, "ntp");
 
     if (mConfig->dtu.rstValsNotAvail)

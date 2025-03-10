@@ -28,7 +28,6 @@ class SettingDtu : public SettingBase {
         bool rstValsCommStop;
         bool rstValsCommStart;
         bool rstIncludeMaxVals;
-        bool startWithoutTime;
         bool readGrid;
 };
 

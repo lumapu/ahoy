@@ -36,7 +36,8 @@ class Communication : public CommQueue {
             uint8_t len;
             int8_t rssi;
             frame()
-                : len {0}
+                : buf {}
+                , len {0}
                 , rssi {0}
             {}
             void clear() {

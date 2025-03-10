@@ -108,6 +108,7 @@ inline void Communication::innerLoop(QueueElement *q) {
             if((AhoyLib::Generation::MI == q->iv->info.generation) && ((q->cmd == MI_REQ_CH1) || (q->cmd == MI_REQ_4CH)))
                 q->incrAttempt(q->iv->info.numCh); // 2 more attempts for 2ch, 4 more for 4ch
             #endif
+            this->state = States::START;
             break;
 
         case States::START:
@@ -316,7 +317,7 @@ inline void Communication::innerLoop(QueueElement *q) {
 }
 
 void Communication::reset() {
-    this->waitTime.stopTimeMonitor();
+    //this->waitTime.stopTimeMonitor();
     this->maxFragmentId = 0;
     this->isRetransmit = false;
     for(uint8_t i = 0; i < MaxPayloadEntries; i++) {
@@ -363,10 +364,13 @@ inline uint8_t Communication::getFramesExpected(QueueElement *q) {
                 [[fallthrough]];
             case SystemConfigPara:
                 retval = 1;
+                break;
             case AlarmData:
                 retval = 0x0c;
+                break;
             case GridOnProFilePara:
                 retval = 6;
+                break;
 
             /*HardWareConfig           = 3,  // 0x03
             SimpleCalibrationPara    = 4,  // 0x04
