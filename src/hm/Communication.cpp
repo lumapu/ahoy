@@ -243,28 +243,23 @@ inline void Communication::innerLoop(QueueElement *q) {
             break;
 
         case States::CHECK_PACKAGE:
-            uint8_t framnr = 0;
-            if(0 == this->maxFragmentId) {
+            uint8_t fragmentNr = 0;
+            if(0 != this->maxFragmentId) {
                 uint8_t i = 0;
                 while(i < MaxPayloadEntries) {
                     if(this->localPayloadBuffer[i].len == 0) {
-                        framnr = i+1;
+                        fragmentNr = i+1;
                         break;
                     }
                     i++;
                 }
             }
 
-            if(!framnr) {
-                for(uint8_t i = 0; i < this->maxFragmentId; i++) {
-                    if(this->localPayloadBuffer[i].len == 0) {
-                        framnr = i+1;
-                        break;
-                    }
-                }
-            }
+            // no gaps in received fragments
+            if(this->maxFragmentId == (fragmentNr - 1))
+                fragmentNr = 0;
 
-            if(framnr) {
+            if(fragmentNr) {
                 if(0 == q->attempts) {
                     Log.info("(#%d) timeout, no attempts left", q->iv->getIndex());
                     closeRequest(q, false);
@@ -295,22 +290,27 @@ inline void Communication::innerLoop(QueueElement *q) {
                 q->setAttempt();
 
                 if(*mSerialDebug) {
-                    Log.warn("(#%d) frame %d missing: request retransmit (%d attempts left)", q->iv->getIndex(), framnr, q->attempts);
+                    Log.warn("(#%d) frame %d missing: request retransmit (%d attempts left)", q->iv->getIndex(), fragmentNr, q->attempts);
                 }
                 if (!this->isRetransmit)
                     q->iv->registerSingleFragmentMissingRequest();
-                sendRetransmit(q, (framnr-1));
+                sendRetransmit(q, (fragmentNr-1));
                 this->isRetransmit = true;
                 return;
             }
 
-            if(compilePayload(q)) {
-                if((NULL != this->cbPayload) && (GridOnProFilePara != q->cmd) && (GetLossRate != q->cmd))
-                    (this->cbPayload)(q->cmd, q->iv);
+            if(0 != this->maxFragmentId) {
+                if(compilePayload(q)) {
+                    if((NULL != this->cbPayload) && (GridOnProFilePara != q->cmd) && (GetLossRate != q->cmd))
+                        (this->cbPayload)(q->cmd, q->iv);
 
-                closeRequest(q, true);
-            } else
+                    closeRequest(q, true);
+                } else
+                    closeRequest(q, false);
+            } else {
+                Log.info("(#%d) timeout, nothing received", q->iv->getIndex());
                 closeRequest(q, false);
+            }
 
             break;
     }
@@ -506,7 +506,7 @@ inline bool Communication::compilePayload(QueueElement *q) {
     }
 
     if(crc != crcRcv) {
-        Log.warn("(#%d) CRC Error %s", q->iv->getIndex(), ((q->attempts == 0) ? "-> Fail" : "-> complete retransmit"));
+        Log.error("(#%d) CRC Error %s", q->iv->getIndex(), ((q->attempts == 0) ? "-> Fail" : "-> complete retransmit"));
         this->completeRetry = true;
         this->state = States::IDLE;
         return false;
