@@ -381,7 +381,8 @@ class Cmt2300a {
         }
 
         inline void switchChannel(uint8_t ch) {
-            mRqstCh = ch;
+            if(mRqstCh != ch)
+                mRqstCh = ch;
         }
 
         inline uint32_t getFreqKhz(void) {
@@ -416,32 +417,48 @@ class Cmt2300a {
         }
 
     public:
-        uint16_t getBaseFreqMhz(void) {
+        uint8_t getBaseFreqMhz(void) {
+            uint16_t retval = 860;
+
             switch(mRegionCfg) {
                 default:
                     [[fallthrough]];
+
                 case RegionCfg::EUROPE:
                     break;
+
                 case RegionCfg::USA:
-                    return 905;
+                    retval = 905;
+                    break;
+
                 case RegionCfg::BRAZIL:
-                    return 915;
+                    retval = 915;
+                    break;
             }
-            return 860;
+
+            return retval;
         }
 
-        uint16_t getBootFreqMhz(void) {
+        uint8_t getBootCh(void) {
+            uint16_t retval = 868;
+
             switch(mRegionCfg) {
                 default:
                     [[fallthrough]];
+
                 case RegionCfg::EUROPE:
                     break;
+
                 case RegionCfg::USA:
-                    return 915;
+                    retval = 915;
+                    break;
+
                 case RegionCfg::BRAZIL:
-                    return 915;
+                    retval = 915;
+                    break;
             }
-            return 868;
+
+            return freq2Chan(retval * 1000);
         }
 
         std::pair<uint16_t,uint16_t> getFreqRangeMhz(void) {

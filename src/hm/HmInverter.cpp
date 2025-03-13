@@ -192,6 +192,16 @@ void Inverter::printHeuristicsStatus() const {
     Log.info("(#%d) Radio infos: t: %d, s: %d, f: %d, n: %d | p: %d", this->index, this->radioStatistics.txCnt, this->radioStatistics.rxSuccess, this->radioStatistics.rxFail, this->radioStatistics.rxFailNoAnswer, powerLevel);
 }
 
+void Inverter::sendControlPacket(uint8_t cmd, bool isRetransmit) {
+    if(this->radio)
+        this->radio->sendControlPacket(this, cmd, this->powerLimit, isRetransmit);
+}
+
+void Inverter::prepareDevInformCmd(uint8_t cmd, uint32_t ts, bool isRetransmit, uint8_t reqfld) {
+    if(this->radio)
+        this->radio->prepareDevInformCmd(this, cmd, ts, this->alarmLastId, isRetransmit, reqfld);
+}
+
 bool Inverter::hasIndex() const {
     return this->index == NoIndex;
 }
@@ -202,18 +212,6 @@ uint8_t Inverter::getIndex() const {
 
 void Inverter::setIndex(uint8_t index) {
     this->index = index;
-}
-
-uint8_t Inverter::getRadioFrequencyIndex() {
-    if(this->isRadioType(Radio::Type::CMT))
-        return ((CmtRadio*)(this->radio))->getFrequencyIndex();
-    else
-        return 0;
-}
-
-void Inverter::setRadioFrequencyIndex(uint8_t frequency) {
-    if(this->isRadioType(Radio::Type::CMT))
-        ((CmtRadio*)(this->radio))->setFrequencyIndex(frequency);
 }
 
 uint8_t Inverter::getPowerLevel() {
@@ -476,6 +474,10 @@ bool Inverter::checkProducing() {
 
 Inverter::InverterStatus Inverter::getStatus() {
     return this->status;
+}
+
+bool Inverter::isNotOff() {
+    return InverterStatus::OFF != this->status;
 }
 
 uint16_t Inverter::getFwVersion() {

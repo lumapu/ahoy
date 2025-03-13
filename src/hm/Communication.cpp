@@ -95,38 +95,32 @@ inline void Communication::innerLoop(QueueElement *q) {
 
             if(*mSerialDebug)
                 q->iv->printHeuristicsStatus();
-            q->iv->heuristics.getTxChannel(q->iv->getRadio());
+            q->iv->heuristics.setNextTxChannel();
             q->iv->resetCommunicationRegisters();
             q->iv->radioStatistics.txCnt++;
             reset();
 
             this->framesExpected = getFramesExpected(q); // function to get expected frame count.
-            this->firstTry = (q->iv->isRadioType(Radio::Type::NRF)) && (InverterStatus::OFF != q->iv->getStatus());
+            this->firstTry = (q->iv->isRadioType(Radio::Type::NRF) && q->iv->isNotOff());
             this->timeout = DURATION_TXFRAME + this->framesExpected*DURATION_ONEFRAME + duration_reserve[(int)q->iv->getRadioType()];
             #if defined(GENERATION_MI_SUPPORT)
             q->iv->mCmd = q->cmd;
             if((AhoyLib::Generation::MI == q->iv->info.generation) && ((q->cmd == MI_REQ_CH1) || (q->cmd == MI_REQ_4CH)))
                 q->incrAttempt(q->iv->info.numCh); // 2 more attempts for 2ch, 4 more for 4ch
             #endif
+
             this->state = States::START;
             break;
 
         case States::START:
             q->setTs(*this->timestamp);
-            if(q->iv->isRadioType(Radio::Type::CMT)) {
-                // frequency was changed during runtime
-                if(q->iv->getCmtFrequencyIndex() != q->iv->getRadioFrequencyIndex()) {
-                    if(q->iv->getRadio()->switchFrequencyCh(q->iv, q->iv->getCmtFrequencyIndex(), q->iv->getRadioFrequencyIndex()))
-                        q->iv->setCmtFrequencyIndex(q->iv->getRadioFrequencyIndex());
-                }
-            }
 
             if(q->isDevControl) {
                 if(ActivePowerContr == q->cmd)
                     q->iv->powerLimitAck = false;
-                q->iv->getRadio()->sendControlPacket(q->iv, q->cmd, q->iv->powerLimit, false);
+                q->iv->sendControlPacket(q->cmd, false);
             } else
-                q->iv->getRadio()->prepareDevInformCmd(q->iv, q->cmd, q->ts, q->iv->alarmLastId, false);
+                q->iv->prepareDevInformCmd(q->cmd, q->ts, false);
 
             q->iv->getRadio()->mRadioWaitTime.startTimeMonitor(this->timeout);
             if((!this->isRetransmit && (q->cmd == AlarmData)) || (q->cmd == GridOnProFilePara))
@@ -150,11 +144,11 @@ inline void Communication::innerLoop(QueueElement *q) {
                 }
 
                 if(!q->iv->hasFragment()) {
-                    if(Radio::Type::CMT == q->iv->getRadioType()) {
+                    if(q->iv->isRadioType(Radio::Type::CMT)) {
                         #if defined(ESP32)
-                        if(!q->iv->getRadio()->switchFrequency(q->iv, q->iv->getRadio()->getBootFreqMhz() * 1000, (q->iv->getCmtFrequencyIndex()*FREQ_STEP_KHZ + q->iv->getRadio()->getBaseFreqMhz() * 1000))) {
+                        if(!q->iv->getRadio()->switchFrequencyFromBootCh(q->iv, q->iv->getCmtFrequencyIndex()))
                             Log.error("(#%d) switch frequency failed!", q->iv->getIndex());
-                        }
+
                         this->waitTime.startTimeMonitor(1000);
                         #endif
                     } else {
@@ -166,7 +160,7 @@ inline void Communication::innerLoop(QueueElement *q) {
                             if(q->attempts < 3 || !(InverterStatus::PRODUCING != q->iv->getStatus()))
                                 this->firstTry = false;
                             q->iv->heuristics.evalTxChQuality(false, 0);
-                            q->iv->heuristics.getTxChannel(q->iv->getRadio());
+                            q->iv->heuristics.setNextTxChannel();
                             q->iv->radioStatistics.retransmits++;
                             q->iv->getRadio()->mRadioWaitTime.stopTimeMonitor();
                             this->state = States::START;

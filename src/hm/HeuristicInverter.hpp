@@ -37,7 +37,7 @@ class HeuristicInverter {
 
         bool isTxAtMax(void) const;
 
-        uint8_t getTxChannel(Radio* radio);
+        void setNextTxChannel();
         uint8_t getMaxRfQuality();
         uint8_t getRfTxChannelId();
         void evalTxChQuality(bool crcPass, uint8_t retransmits, bool quotaMissed = false);

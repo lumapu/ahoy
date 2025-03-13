@@ -85,14 +85,14 @@ void CmtRadio::sendControlPacket(Inverter *iv, uint8_t cmd, uint16_t *data, bool
     sendPacket(iv, cnt, isRetransmit);
 }
 
-bool CmtRadio::switchFrequency(Inverter *iv, uint32_t fromkHz, uint32_t tokHz) {
+bool CmtRadio::switchFrequencyFromBootCh(Inverter *iv, uint8_t toCh) {
     if(!isChipConnected())
         return false;
 
-    uint8_t fromCh = this->cmt.freq2Chan(fromkHz);
-    uint8_t toCh = this->cmt.freq2Chan(tokHz);
-
-    return switchFrequencyCh(iv, fromCh, toCh);
+    this->cmt.switchChannel(this->cmt.getBootCh());
+    sendSwitchChCmd(iv, toCh);
+    this->cmt.switchChannel(toCh);
+    return true;
 }
 
 bool CmtRadio::switchFrequencyCh(Inverter *iv, uint8_t fromCh, uint8_t toCh) {
@@ -100,10 +100,12 @@ bool CmtRadio::switchFrequencyCh(Inverter *iv, uint8_t fromCh, uint8_t toCh) {
         return false;
     if(!isChipConnected())
         return false;
+    if(fromCh == toCh)
+        return true;
 
     this->cmt.switchChannel(fromCh);
     sendSwitchChCmd(iv, toCh);
-    this->cmt.switchChannel(toCh);
+    this->cmt.switchChannel(toCh); // TODO: check if this is necessary
     return true;
 }
 
@@ -129,32 +131,18 @@ void CmtRadio::catchInverterLoop() {
     }
 }
 
-uint16_t CmtRadio::getBaseFreqMhz(void) {
-    return this->cmt.getBaseFreqMhz();
-}
-
-uint16_t CmtRadio::getBootFreqMhz(void) {
-    return this->cmt.getBootFreqMhz();
+uint8_t CmtRadio::getBootCh(void) {
+    return this->cmt.getBootCh();
 }
 
 std::pair<uint16_t,uint16_t> CmtRadio::getFreqRangeMhz(void) {
     return this->cmt.getFreqRangeMhz();
 }
 
-void CmtRadio::setFrequencyIndex(uint8_t index) {
-    this->frequencyIndex = index;
-}
-
-uint8_t CmtRadio::getFrequencyIndex() {
-    return this->frequencyIndex;
-}
-
 void CmtRadio::sendPacket(Inverter *iv, uint8_t len, bool isRetransmit, bool appendCrc16) {
     // inverters have maybe different settings regarding frequency, only while not searching for inverter
-    if(nullptr == this->catchIv) {
-        if(this->cmt.getCurrentChannel() != iv->getCmtFrequencyIndex())
-            this->cmt.switchChannel(iv->getCmtFrequencyIndex());
-    }
+    if(nullptr == this->catchIv)
+        this->cmt.switchChannel(iv->getCmtFrequencyIndex());
 
     updateCrcs(&len, appendCrc16);
 

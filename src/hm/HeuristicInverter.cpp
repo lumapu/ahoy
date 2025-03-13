@@ -50,9 +50,9 @@ bool HeuristicInverter::isTxAtMax(void) const {
     return (RfMaxQuality == txRfQuality[txRfChId]);
 }
 
-uint8_t HeuristicInverter::getTxChannel(Radio* radio) {
+void HeuristicInverter::setNextTxChannel() {
     if(!this->enabled)
-        return 3;
+        return;
 
     // start with the next index: round robbin in case of same 'best' quality
     uint8_t curId = (this->txRfChId + 1) % RfMaxChannelId;
@@ -94,9 +94,7 @@ uint8_t HeuristicInverter::getTxChannel(Radio* radio) {
         this->testPeriodFailCnt = 0;
     }
 
-    radio->txRetriesNext = getRetries();
-
-    return id2Ch(this->txRfChId);
+    this->iv.getRadio()->txRetriesNext = getRetries();
 }
 
 uint8_t HeuristicInverter::getMaxRfQuality() {

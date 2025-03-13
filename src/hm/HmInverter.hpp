@@ -127,13 +127,12 @@ class Inverter : public HmInverterCommunication {
         const bool isRadioType(Radio::Type type) const;
         const AhoyLib::HmSerial& getRadioId() const;
         void printHeuristicsStatus() const;
+        void sendControlPacket(uint8_t cmd, bool isRetransmit);
+        void prepareDevInformCmd(uint8_t cmd, uint32_t ts, bool isRetransmit, uint8_t reqfld=TX_REQ_INFO);
 
         bool hasIndex() const;
         uint8_t getIndex() const;
         void setIndex(uint8_t index);
-
-        uint8_t getRadioFrequencyIndex();
-        void setRadioFrequencyIndex(uint8_t frequency);
 
         uint8_t getPowerLevel();
         void setPowerLevel(uint8_t powerLevel);
@@ -157,6 +156,7 @@ class Inverter : public HmInverterCommunication {
         bool checkAvailable();
         bool checkProducing();
         InverterStatus getStatus();
+        bool isNotOff();
 
         uint16_t getFwVersion();
         uint16_t getHwVersion();
@@ -203,7 +203,6 @@ class Inverter : public HmInverterCommunication {
         std::array<alarm_t, MaxAlarmNum> lastAlarm;         // holds last x alarms
 
         uint16_t      alarmCnt = 0;                         // counts the total number of occurred alarms
-        uint16_t      alarmLastId = 0;                      // lastId which was received
 
 
         statistics_t  radioStatistics;                      // information about transmitted, failed, ... packets
@@ -226,6 +225,9 @@ class Inverter : public HmInverterCommunication {
         uint16_t mIvRxCnt  = 0;
         uint16_t mIvTxCnt  = 0;
         uint16_t mAckCount = 0;
+
+    private:
+        uint16_t alarmLastId = 0; // lastId which was received
 
     private:
         /*stored JSON settings*/

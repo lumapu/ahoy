@@ -26,18 +26,14 @@ class CmtRadio : public Radio {
         bool isChipConnected(void) const override;
 
         void sendControlPacket(Inverter *iv, uint8_t cmd, uint16_t *data, bool isRetransmit) override;
-        bool switchFrequency(Inverter *iv, uint32_t fromkHz, uint32_t tokHz) override;
+        bool switchFrequencyFromBootCh(Inverter *iv, uint8_t toCh) override;
         bool switchFrequencyCh(Inverter *iv, uint8_t fromCh, uint8_t toCh) override;
 
         void catchInverter(Inverter *iv, uint8_t toCh) override;
         void catchInverterLoop();
 
-        uint16_t getBaseFreqMhz(void) override;
-        uint16_t getBootFreqMhz(void) override;
+        uint8_t getBootCh(void) override;
         std::pair<uint16_t,uint16_t> getFreqRangeMhz(void) override;
-
-        void setFrequencyIndex(uint8_t index);
-        uint8_t getFrequencyIndex();
 
     private:
         void sendPacket(Inverter *iv, uint8_t len, bool isRetransmit, bool appendCrc16=true) override;
