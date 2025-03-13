@@ -138,10 +138,9 @@ inline void Communication::innerLoop(QueueElement *q) {
             break;
 
         case States::CHECK_FRAMES: {
-            if((q->iv->getRadio()->mBufCtrl.empty() && !this->isRetransmit) ) { // || (0 == q->attempts)) { // radio buffer empty. No more answers will be checked later
-                if(*mSerialDebug) {
+            if((q->iv->getRadio()->mBufCtrl.empty() && !this->isRetransmit) ) {
+                if(*mSerialDebug)
                     Log.warn("(#%d) request timeout: %dms", q->iv->getIndex(), q->iv->getRadio()->mRadioWaitTime.getRunTime());
-                }
 
                 if(!q->iv->hasFragment()) {
                     if(q->iv->isRadioType(Radio::Type::CMT)) {

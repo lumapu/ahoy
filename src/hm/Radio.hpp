@@ -56,7 +56,6 @@ class Radio {
         virtual void catchInverter(Inverter *iv, uint8_t toCh) {}
         virtual bool isChipConnected(void) const { return false; }
         virtual uint8_t getDataRate() const { return 0; }
-        virtual uint8_t getBootCh() { return 0; }
         virtual std::pair<uint16_t,uint16_t> getFreqRangeMhz(void) { return std::make_pair(0, 0); }
         virtual void loop(void) = 0;
 

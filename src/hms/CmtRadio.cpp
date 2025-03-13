@@ -131,12 +131,12 @@ void CmtRadio::catchInverterLoop() {
     }
 }
 
-uint8_t CmtRadio::getBootCh(void) {
-    return this->cmt.getBootCh();
-}
-
 std::pair<uint16_t,uint16_t> CmtRadio::getFreqRangeMhz(void) {
     return this->cmt.getFreqRangeMhz();
+}
+
+uint8_t CmtRadio::getBootCh(void) {
+    return this->cmt.getBootCh();
 }
 
 void CmtRadio::sendPacket(Inverter *iv, uint8_t len, bool isRetransmit, bool appendCrc16) {

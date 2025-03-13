@@ -31,11 +31,10 @@ class CmtRadio : public Radio {
 
         void catchInverter(Inverter *iv, uint8_t toCh) override;
         void catchInverterLoop();
-
-        uint8_t getBootCh(void) override;
         std::pair<uint16_t,uint16_t> getFreqRangeMhz(void) override;
 
     private:
+        uint8_t getBootCh(void);
         void sendPacket(Inverter *iv, uint8_t len, bool isRetransmit, bool appendCrc16=true) override;
         uint64_t getIvId(Inverter *iv) const override;
         Generation getIvGen(Inverter *iv) const override;
