@@ -6,11 +6,14 @@
 #include "Radio.hpp"
 
 Radio::Radio()
-    : serialDebug {false}
+    : irqOk {IrqStatus::Unknown}
+    , serialDebug {false}
     , privacyMode {true}
     , printWholeTrace {false}
     , irqRcvd {false}
     , dtuSn {generateDtuSn()}
+
+    , framesExpected {0x0c}
 {
     mTxBuf.fill(0);
 }
@@ -23,15 +26,21 @@ void Radio::setDebugOptions(bool serialDebug, bool privacyMode, bool printWholeT
 
 void Radio::handleIntr() {
     this->irqRcvd = true;
-    mIrqOk = IRQ_OK;
+    this->irqOk = IrqStatus::Ok;
 }
 
-void Radio::sendCmdPacket(Inverter *iv, uint8_t mid, uint8_t pid, bool isRetransmit, bool appendCrc16) {
+Radio::IrqStatus Radio::getIrqStatus() const {
+    return this->irqOk;
+}
+
+void Radio::sendCmdPacket(Inverter *iv, uint8_t mid, uint8_t pid, bool isRetransmit, uint16_t timeout, bool appendCrc16) {
     initPacket(getIvId(iv), mid, pid);
     sendPacket(iv, 10, isRetransmit, appendCrc16);
 }
 
-void Radio::prepareDevInformCmd(Inverter *iv, uint8_t cmd, uint32_t ts, uint16_t alarmMesId, bool isRetransmit, uint8_t reqfld) { // might not be necessary to add additional arg.
+void Radio::prepareDevInformCmd(Inverter *iv, uint8_t cmd, uint32_t ts, uint16_t alarmMesId, bool isRetransmit, uint16_t timeout, uint8_t reqfld) { // might not be necessary to add additional arg.
+    mRadioWaitTime.startTimeMonitor(timeout);
+    #if defined(GENERATION_MI_SUPPORT)
     if(AhoyLib::Generation::MI == getIvGen(iv)) {
         if(this->serialDebug)
             Log.debug("legacy cmd 0x%02X", cmd);
@@ -39,6 +48,7 @@ void Radio::prepareDevInformCmd(Inverter *iv, uint8_t cmd, uint32_t ts, uint16_t
         sendCmdPacket(iv, cmd, cmd, false, false);
         return;
     }
+    #endif
 
     if(this->serialDebug)
         Log.debug("prepareDevInformCmd 0x%02X", cmd);
@@ -58,7 +68,11 @@ uint32_t Radio::getDTUSn(void) const {
 }
 
 void Radio::setExpectedFrames(uint8_t framesExpected) {
-    mFramesExpected = framesExpected;
+    this->framesExpected = framesExpected;
+}
+
+uint8_t Radio::getExpectedFrames(void) const {
+    return this->framesExpected;
 }
 
 void Radio::initPacket(uint64_t ivId, uint8_t mid, uint8_t pid) {
@@ -67,8 +81,8 @@ void Radio::initPacket(uint64_t ivId, uint8_t mid, uint8_t pid) {
     CP_U32_LittleEndian(&mTxBuf[5], this->dtuSn);
     mTxBuf[9] = pid;
     memset(&mTxBuf[10], 0x00, (MAX_RF_PAYLOAD_SIZE-10));
-    if(IRQ_UNKNOWN == mIrqOk)
-        mIrqOk = IRQ_ERROR;
+    if(IrqStatus::Unknown == this->irqOk)
+        this->irqOk = IrqStatus::Error;
 }
 
 void Radio::updateCrcs(uint8_t *len, bool appendCrc16) {

@@ -24,7 +24,6 @@
 
 #include "common/AhoyTypes.hpp"
 
-enum { IRQ_UNKNOWN = 0, IRQ_OK, IRQ_ERROR };
 
 // forward declaration of inverter class
 class Inverter;
@@ -35,13 +34,8 @@ class Radio {
         using Generation = AhoyLib::Generation;
 
     public: /* types */
-        enum class Type
-        {
-            UNKNOWN = -1,
-
-            NRF,
-            CMT
-        };
+        enum class Type : int8_t { UNKNOWN = -1, NRF, CMT };
+        enum class IrqStatus : uint8_t { Unknown = 0, Ok, Error };
 
     public:
         Radio();
@@ -50,7 +44,7 @@ class Radio {
         virtual Type getType() const = 0;
         virtual bool isSupported(Generation generation) const = 0;
 
-        virtual void sendControlPacket(Inverter *iv, uint8_t cmd, uint16_t *data, bool isRetransmit) = 0;
+        virtual void sendControlPacket(Inverter *iv, uint8_t cmd, uint16_t *data, bool isRetransmit, uint16_t timeout) = 0;
         virtual bool switchFrequencyFromBootCh(Inverter *iv, uint8_t toCh) { return true; }
         virtual bool switchFrequencyCh(Inverter *iv, uint8_t fromCh, uint8_t toCh) { return true; }
         virtual void catchInverter(Inverter *iv, uint8_t toCh) {}
@@ -62,14 +56,16 @@ class Radio {
         void setDebugOptions(bool serialDebug, bool privacyMode, bool printWholeTrace);
 
         void handleIntr();
+        IrqStatus getIrqStatus() const;
 
-        void sendCmdPacket(Inverter *iv, uint8_t mid, uint8_t pid, bool isRetransmit, bool appendCrc16=true);
+        void sendCmdPacket(Inverter *iv, uint8_t mid, uint8_t pid, bool isRetransmit, uint16_t timeout, bool appendCrc16=true);
 
-        void prepareDevInformCmd(Inverter *iv, uint8_t cmd, uint32_t ts, uint16_t alarmMesId, bool isRetransmit, uint8_t reqfld=TX_REQ_INFO);
+        void prepareDevInformCmd(Inverter *iv, uint8_t cmd, uint32_t ts, uint16_t alarmMesId, bool isRetransmit, uint16_t timeout, uint8_t reqfld=TX_REQ_INFO);
 
         uint32_t getDTUSn(void) const;
 
         void setExpectedFrames(uint8_t framesExpected);
+        uint8_t getExpectedFrames(void) const;
 
     protected:
         virtual void sendPacket(Inverter *iv, uint8_t len, bool isRetransmit, bool appendCrc16=true) = 0;
@@ -84,17 +80,19 @@ class Radio {
 
     public:
         std::queue<packet_t> mBufCtrl;
-        uint8_t mIrqOk = IRQ_UNKNOWN;
         TimeMonitor mRadioWaitTime = TimeMonitor(0, true);  // start as expired (due to code in RESET state)
         uint8_t txRetriesNext = 15;                        // let heuristics tell us the next reties count (for nRF type radios only)
-        uint8_t mFramesExpected = 0x0c;
+
 
     protected:
+        IrqStatus irqOk;
         bool serialDebug;
         bool privacyMode;
         bool printWholeTrace;
         std::atomic<bool> irqRcvd;
         uint32_t dtuSn;
+
+        uint8_t framesExpected;
 
         std::array<uint8_t, MAX_RF_PAYLOAD_SIZE> mTxBuf;
 };

@@ -63,7 +63,7 @@ class Communication : public CommQueue {
     private:
         inline void innerLoop(QueueElement *q);
 
-        void reset();
+        void reset(Inverter* iv);
 
         inline void printRxInfo(QueueElement *q, packet_t *p);
         inline uint8_t getFramesExpected(QueueElement *q);
@@ -101,8 +101,6 @@ class Communication : public CommQueue {
         bool completeRetry; // remember if we did request a complete retransmission
         bool isRetransmit;  // we already had waited one complete cycle
         uint8_t maxFragmentId;
-        uint8_t framesExpected; // 0x8c was highest last frame for alarm data
-        uint16_t timeout;       // calculating that once should be ok
         std::array<uint8_t, BufferSize> payload;
         PayloadListener cbPayload;
         Listener cbPwrAck;

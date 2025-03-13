@@ -189,7 +189,8 @@ bool NrfRadio::isChipConnected(void) const {
     return this->nrf24->isChipConnected();
 }
 
-void NrfRadio::sendControlPacket(Inverter *iv, uint8_t cmd, uint16_t *data, bool isRetransmit) {
+void NrfRadio::sendControlPacket(Inverter *iv, uint8_t cmd, uint16_t *data, bool isRetransmit, uint16_t timeout) {
+    mRadioWaitTime.startTimeMonitor(timeout);
     Log.info("(#%d) sendControlPacket cmd: 0x%02X", iv->getIndex(), cmd);
     initPacket(iv->radioId.u64, TX_REQ_DEVCONTROL, SINGLE_FRAME);
     uint8_t cnt = 10;

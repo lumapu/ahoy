@@ -679,7 +679,7 @@ class RestApi {
             if(nullptr != cmt) {
                 obj[F("isconnected")] = cmt->isChipConnected();
                 obj[F("sn")]          = String(cmt->getDTUSn(), HEX);
-                obj[F("irqOk")]       = cmt->mIrqOk;
+                obj[F("irqOk")]       = (uint8_t)cmt->getIrqStatus();
             } else
                 obj[F("isconnected")] = false;
 
@@ -798,7 +798,7 @@ class RestApi {
                 obj[F("isconnected")] = nrf->isChipConnected();
                 obj[F("dataRate")]    = nrf->getDataRate();
                 obj[F("sn")]          = String(nrf->getDTUSn(), HEX);
-                obj[F("irqOk")]       = nrf->mIrqOk;
+                obj[F("irqOk")]       = (uint8_t)nrf->getIrqStatus();
             } else {
                 obj[F("isconnected")] = false;
             }

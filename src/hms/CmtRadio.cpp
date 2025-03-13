@@ -65,10 +65,11 @@ bool CmtRadio::isChipConnected(void) const {
     return this->cmtAvail;
 }
 
-void CmtRadio::sendControlPacket(Inverter *iv, uint8_t cmd, uint16_t *data, bool isRetransmit) {
+void CmtRadio::sendControlPacket(Inverter *iv, uint8_t cmd, uint16_t *data, bool isRetransmit, uint16_t timeout) {
     if(!this->cfg->enabled)
         return;
 
+    mRadioWaitTime.startTimeMonitor(timeout);
     Log.info("(#%d) sendControlPacket cmd: 0x%02X", iv->getIndex(), cmd);
     initPacket(iv->radioId.u64, TX_REQ_DEVCONTROL, SINGLE_FRAME);
     uint8_t cnt = 10;

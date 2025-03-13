@@ -22,8 +22,6 @@ Communication::Communication(uint32_t *timestamp)
     , completeRetry {false}
     , isRetransmit {false}
     , maxFragmentId {0}
-    , framesExpected {12}
-    , timeout {0}
     , payload {}
     , cbPayload {nullptr}
     , cbPwrAck {nullptr}
@@ -98,11 +96,9 @@ inline void Communication::innerLoop(QueueElement *q) {
             q->iv->heuristics.setNextTxChannel();
             q->iv->resetCommunicationRegisters();
             q->iv->radioStatistics.txCnt++;
-            reset();
+            reset(q->iv);
 
-            this->framesExpected = getFramesExpected(q); // function to get expected frame count.
             this->firstTry = (q->iv->isRadioType(Radio::Type::NRF) && q->iv->isNotOff());
-            this->timeout = DURATION_TXFRAME + this->framesExpected*DURATION_ONEFRAME + duration_reserve[(int)q->iv->getRadioType()];
             #if defined(GENERATION_MI_SUPPORT)
             q->iv->mCmd = q->cmd;
             if((AhoyLib::Generation::MI == q->iv->info.generation) && ((q->cmd == MI_REQ_CH1) || (q->cmd == MI_REQ_4CH)))
@@ -112,23 +108,25 @@ inline void Communication::innerLoop(QueueElement *q) {
             this->state = States::START;
             break;
 
-        case States::START:
+        case States::START: {
             q->setTs(*this->timestamp);
 
+            uint8_t framesExpected = getFramesExpected(q); // function to get expected frame count.
+            uint16_t timeout = DURATION_TXFRAME + framesExpected*DURATION_ONEFRAME + duration_reserve[(int)q->iv->getRadioType()];
             if(q->isDevControl) {
                 if(ActivePowerContr == q->cmd)
                     q->iv->powerLimitAck = false;
-                q->iv->sendControlPacket(q->cmd, false);
+                q->iv->sendControlPacket(q->cmd, false, timeout);
             } else
-                q->iv->prepareDevInformCmd(q->cmd, q->ts, false);
+                q->iv->prepareDevInformCmd(q->cmd, q->ts, false, timeout);
 
-            q->iv->getRadio()->mRadioWaitTime.startTimeMonitor(this->timeout);
             if((!this->isRetransmit && (q->cmd == AlarmData)) || (q->cmd == GridOnProFilePara))
                 q->incrAttempt((q->cmd == AlarmData) ? CommQueue::MoreAttemptsAlarmData : CommQueue::MoreAttemptsGridProfile);
 
             this->isRetransmit = false;
             q->setAttempt();
             this->state = States::WAIT;
+            }
             break;
 
         case States::WAIT:
@@ -138,7 +136,10 @@ inline void Communication::innerLoop(QueueElement *q) {
             break;
 
         case States::CHECK_FRAMES: {
-            if((q->iv->getRadio()->mBufCtrl.empty() && !this->isRetransmit) ) {
+            std::queue<packet_t> buffer;
+            std::swap(q->iv->getRadio()->mBufCtrl, buffer);
+
+            if((buffer.empty() && !this->isRetransmit) ) {
                 if(*mSerialDebug)
                     Log.warn("(#%d) request timeout: %dms", q->iv->getIndex(), q->iv->getRadio()->mRadioWaitTime.getRunTime());
 
@@ -174,8 +175,8 @@ inline void Communication::innerLoop(QueueElement *q) {
             if((AhoyLib::Generation::MI != q->iv->info.generation) || (0 == q->attempts))
                 this->isRetransmit = false;
 
-            while(!q->iv->getRadio()->mBufCtrl.empty()) {
-                packet_t *p = &q->iv->getRadio()->mBufCtrl.front();
+            while(!buffer.empty()) {
+                packet_t *p = &buffer.front();
 
                 if(validateIvSerial(&p->packet[1], q->iv)) {
                     printRxInfo(q, p);
@@ -188,7 +189,7 @@ inline void Communication::innerLoop(QueueElement *q) {
                                 q->iv->heuristics.setRetriesGood(p->millis < LIMIT_VERYFAST_IV);
                         }
                     } else if (p->packet[0] == (TX_REQ_DEVCONTROL + ALL_FRAMES)) { // response from dev control command
-                        q->iv->getRadio()->mBufCtrl.pop();
+                        buffer.pop();
                         if(parseDevCtrl(p, q))
                             closeRequest(q, true);
                         else
@@ -202,7 +203,7 @@ inline void Communication::innerLoop(QueueElement *q) {
                     #endif
                 } //else -> serial does not match
 
-                q->iv->getRadio()->mBufCtrl.pop();
+                buffer.pop();
                 yield();
             }
 
@@ -261,7 +262,7 @@ inline void Communication::innerLoop(QueueElement *q) {
                 //count missing frames
                 if(!q->iv->hasSingleFragmentMissingRequest() && (Radio::Type::NRF == q->iv->getRadioType())) {  // already checked?
                     uint8_t missedFrames = 0;
-                    for(uint8_t i = 0; i < q->iv->getRadio()->mFramesExpected; i++) {
+                    for(uint8_t i = 0; i < q->iv->getRadio()->getExpectedFrames(); i++) {
                         if(this->localPayloadBuffer[i].len == 0)
                             missedFrames++;
                     }
@@ -282,9 +283,9 @@ inline void Communication::innerLoop(QueueElement *q) {
 
                 q->setAttempt();
 
-                if(*mSerialDebug) {
+                if(*mSerialDebug)
                     Log.warn("(#%d) frame %d missing: request retransmit (%d attempts left)", q->iv->getIndex(), fragmentNr, q->attempts);
-                }
+
                 if (!this->isRetransmit)
                     q->iv->registerSingleFragmentMissingRequest();
                 sendRetransmit(q, (fragmentNr-1));
@@ -309,8 +310,10 @@ inline void Communication::innerLoop(QueueElement *q) {
     }
 }
 
-void Communication::reset() {
-    //this->waitTime.stopTimeMonitor();
+void Communication::reset(Inverter* iv) {
+    std::queue<packet_t> empty;
+    std::swap(iv->getRadio()->mBufCtrl, empty);
+
     this->maxFragmentId = 0;
     this->isRetransmit = false;
     for(uint8_t i = 0; i < MaxPayloadEntries; i++) {
@@ -575,11 +578,10 @@ inline bool Communication::compilePayload(QueueElement *q) {
 }
 
 void Communication::sendRetransmit(QueueElement *q, uint8_t i) {
-    this->framesExpected = 1;
-    q->iv->getRadio()->setExpectedFrames(this->framesExpected);
-    q->iv->getRadio()->sendCmdPacket(q->iv, TX_REQ_INFO, (SINGLE_FRAME + i), true);
+    uint16_t  timeout = DURATION_TXFRAME + DURATION_ONEFRAME + duration_reserve[(int)q->iv->getRadioType()];
+    q->iv->getRadio()->setExpectedFrames(1);
+    q->iv->getRadio()->sendCmdPacket(q->iv, TX_REQ_INFO, (SINGLE_FRAME + i), true, timeout);
     q->iv->radioStatistics.retransmits++;
-    q->iv->getRadio()->mRadioWaitTime.startTimeMonitor(DURATION_TXFRAME + DURATION_ONEFRAME + duration_reserve[(int)q->iv->getRadioType()]);
 
     this->state = States::WAIT;
 }
@@ -823,8 +825,7 @@ void Communication::miNextRequest(uint8_t cmd, QueueElement *q) {
     this->heuristic.getTxCh(q->iv);
     q->iv->radioStatistics.ivSent++;
 
-    this->framesExpected = getFramesExpected(q);
-    q->iv->getRadio()->setExpectedFrames(this->framesExpected);
+    q->iv->getRadio()->setExpectedFrames(getFramesExpected(q));
     q->iv->getRadio()->sendCmdPacket(q->iv, cmd, 0x00, true);
 
     q->iv->getRadio()->mRadioWaitTime.startTimeMonitor(DURATION_TXFRAME + DURATION_ONEFRAME + duration_reserve[(int)q->iv->getRadioType()]);

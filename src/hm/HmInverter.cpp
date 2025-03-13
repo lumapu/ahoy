@@ -192,14 +192,14 @@ void Inverter::printHeuristicsStatus() const {
     Log.info("(#%d) Radio infos: t: %d, s: %d, f: %d, n: %d | p: %d", this->index, this->radioStatistics.txCnt, this->radioStatistics.rxSuccess, this->radioStatistics.rxFail, this->radioStatistics.rxFailNoAnswer, powerLevel);
 }
 
-void Inverter::sendControlPacket(uint8_t cmd, bool isRetransmit) {
+void Inverter::sendControlPacket(uint8_t cmd, bool isRetransmit, uint16_t timeout) {
     if(this->radio)
-        this->radio->sendControlPacket(this, cmd, this->powerLimit, isRetransmit);
+        this->radio->sendControlPacket(this, cmd, this->powerLimit, isRetransmit, timeout);
 }
 
-void Inverter::prepareDevInformCmd(uint8_t cmd, uint32_t ts, bool isRetransmit, uint8_t reqfld) {
+void Inverter::prepareDevInformCmd(uint8_t cmd, uint32_t ts, bool isRetransmit, uint16_t timeout, uint8_t reqfld) {
     if(this->radio)
-        this->radio->prepareDevInformCmd(this, cmd, ts, this->alarmLastId, isRetransmit, reqfld);
+        this->radio->prepareDevInformCmd(this, cmd, ts, this->alarmLastId, isRetransmit, timeout, reqfld);
 }
 
 bool Inverter::hasIndex() const {

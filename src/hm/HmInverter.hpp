@@ -127,8 +127,8 @@ class Inverter : public HmInverterCommunication {
         const bool isRadioType(Radio::Type type) const;
         const AhoyLib::HmSerial& getRadioId() const;
         void printHeuristicsStatus() const;
-        void sendControlPacket(uint8_t cmd, bool isRetransmit);
-        void prepareDevInformCmd(uint8_t cmd, uint32_t ts, bool isRetransmit, uint8_t reqfld=TX_REQ_INFO);
+        void sendControlPacket(uint8_t cmd, bool isRetransmit, uint16_t timeout);
+        void prepareDevInformCmd(uint8_t cmd, uint32_t ts, bool isRetransmit, uint16_t timeout, uint8_t reqfld=TX_REQ_INFO);
 
         bool hasIndex() const;
         uint8_t getIndex() const;
