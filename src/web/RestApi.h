@@ -620,6 +620,9 @@ class RestApi {
             getGeneric(request, obj.createNestedObject(F("generic")));
 
             obj[F("ts")] = mApp->getTimestamp();
+
+            obj[F("enabled")] = this->mConfig->powermeter.enabled;
+
             JsonArray cfgArr = obj.createNestedArray(F("cfgs"));
 
             this->pm->loopThroughCfgs([cfgArr](PowermeterCfg* cfg) {
@@ -636,6 +639,9 @@ class RestApi {
             getGeneric(request, obj.createNestedObject(F("generic")));
 
             obj[F("ts")] = mApp->getTimestamp();
+
+            obj[F("enabled")] = this->mConfig->consumer.enabled;
+
             JsonArray cfgArr = obj.createNestedArray(F("cfgs"));
 
             this->con->loopThroughCfgs([cfgArr](ConsumerCfg* cfg) {
@@ -652,6 +658,9 @@ class RestApi {
             getGeneric(request, obj.createNestedObject(F("generic")));
 
             obj[F("ts")] = mApp->getTimestamp();
+
+            obj[F("enabled")] = this->mConfig->zeroExport.enabled;
+
             JsonArray grpArr = obj.createNestedArray(F("groups"));
 
             this->ze->loopThroughGroups([grpArr](ZeroExportGroup* grp) {
