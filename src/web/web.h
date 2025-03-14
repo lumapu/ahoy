@@ -391,7 +391,7 @@ class Web {
             (this->wsJson)[F("power_limit_ack")]  = iv->powerLimitAck;
             (this->wsJson)[F("ts_last_success")]  = rec->ts;
             (this->wsJson)[F("alarm_cnt")]        = iv->alarmCnt;
-            //(this->wsJson)[F("rssi")]             = iv->getRssi();
+            (this->wsJson)[F("rssi")]             = iv->getRssi();
             (this->wsJson)[F("ts_max_ac_pwr")]    = iv->tsMaxAcPower;
             (this->wsJson)[F("ts_max_temp")]      = iv->tsMaxTemperature;
 
