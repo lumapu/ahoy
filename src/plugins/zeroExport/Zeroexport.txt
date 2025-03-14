@@ -1,10 +1,16 @@
 Konfiguration
 - enabled       - Konfiguration aktiv
+- refresh
 
+
+
+Powermeter
+- id
 
 
 
 Verbraucher
+- id
 - delay         - wenn Verbraucher geschaltet wurde dann Sperrzeit für nächsten Schaltvorgang
 - mode          - Verbraucher aufteilen in "Einschalten wenn Überschuss" und "Ausschalten wenn Mangel"
 - priority      - Verbraucher aufteilen in Prioritäten
@@ -12,7 +18,8 @@ Verbraucher
 - maxCost       - Maximaler Preis
 - minPowerDiff  - Minimale Leistungsdifferenz
 - maxPowerDiff  - Maximale Leistungsdifferenz
-
+- powerSoll
+- powerIst
 
 
 
@@ -21,8 +28,12 @@ Stromkosten
 - cost          - Strompreis aktuell
 - costMin       - Strompreis min
 - costMax       - Strompreis max
+- costOpt       - Strompreis im optimalen Bereich
 
 
+
+Inverter
+- id
 
 
 
@@ -31,7 +42,10 @@ Regelung
 - Ki            -
 - Kd            -
 - Setpoint      -
+- PowerTolerance    -
+- min           -
 - GroupMax      -
+
 
 
 Batterie

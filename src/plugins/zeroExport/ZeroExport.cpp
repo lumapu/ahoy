@@ -25,10 +25,14 @@ ZeroExport::ZeroExport(IApp *app, HmSystem *sys, uint32_t *timestamp)
     , mqtt {nullptr}
 
     , _log {}
-{}
+{
+    this->mutex = xSemaphoreCreateBinaryStatic(&this->mutex_buffer);
+    xSemaphoreGive(this->mutex);
+}
 
-void ZeroExport::setup(SettingZeroExport *cfg, const char mqttTopic[], PubMqtt *mqtt) {
+void ZeroExport::setup(SettingZeroExport *cfg, Powermeter *pm, const char mqttTopic[], PubMqtt *mqtt) {
     this->cfg = cfg;
+    this->pm = pm;
     snprintf(this->mqttTopic, SettingMqtt::MqttMaxTopicLength, "%s", mqttTopic);
     this->mqtt = mqtt;
 
@@ -65,10 +69,11 @@ void ZeroExport::loop(std::function<float(uint8_t group)> powerMeterMin, std::fu
     ZeroExportGroupInverter *CfgGroupInv = CfgGroup->findInverterById(Queue.inv);
     if (this->cfg->debug)
         Log.info("pm: loop: group: %d iv: %d", CfgGroupInv->id);
+
     Inverter *iv = this->sys->findInverterById(Queue.id);
     if (NULL == iv)
         return;
-
+// Bis hier OK
 //    if (!CfgGroup->battSwitch && !CfgGroup->battSwitchInit) {
 //        if (!iv->alarmCnt)
 //            return;
@@ -173,31 +178,45 @@ void ZeroExport::loop(std::function<float(uint8_t group)> powerMeterMin, std::fu
 
 //    // Controller
 
-//    // Führungsgröße w in Watt
-//    int16_t w = CfgGroup->setPoint;
-//    _log.addProperty("w", w);
+    // Powermeter
+    PowermeterCfg *pmCfg = this->pm->findCfgById(CfgGroup->pmId);
+    if(pmCfg->enabled != true) {
+        // TODO: Errorhandling
+        Log.error("ze: loop: iv: %d pm: %d disabled ", CfgGroupInv->id, pmCfg->id);
+        return;
+    }
+    Log.info("ze: loop: iv: %d pm: %f ", CfgGroupInv->id, pmCfg->powerSum);
 
-//    // Regelgröße x in Watt
-//    int16_t x = 0.0;
+    // Führungsgröße w in Watt
+    int16_t w = CfgGroup->setPoint;
+//    _log.addProperty("w", w);
+    Log.info("ze: loop: iv: %d Führungsgröße w in W: %d ", CfgGroupInv->id, w);
+
+    // Regelgröße x in Watt
+    int16_t x = 0;
 //    if (CfgGroup->minimum) {
+        x = pmCfg->getPowerMax(0);
 //        x = powerMeterMin(Queue.group);
 //    } else {
 //        x = powerMeterAvg(Queue.group);
 //    }
 //    _log.addProperty("x", x);
+    Log.info("ze: loop: iv: %d Regelgröße x in W: %d ", CfgGroupInv->id, x);
 
-//    // Regelabweichung e in Watt
-//    int16_t e = w - x;
+    // Regelabweichung e in Watt
+    int16_t e = w - x;
 //    _log.addProperty("e", e);
+    Log.info("ze: loop: iv: %d Regelabweichung e in W: %d ", CfgGroupInv->id, e);
 
-//    // Keine Regelung innerhalb der Toleranzgrenzen
-//    if ((e < CfgGroup->powerTolerance) && (e > -CfgGroup->powerTolerance)) {
-//        e = 0;
+    // Keine Regelung innerhalb der Toleranzgrenzen
+    if ((e < CfgGroup->powerTolerance) && (e > -CfgGroup->powerTolerance)) {
+        e = 0;
 //        _log.addProperty("eK", e);
 //        sendLog();
 //        clearLog();
-//        return;
-//    }
+        Log.info("ze: loop: iv: %d Regelabweichung e < Tolerance exit", CfgGroupInv->id);
+        return;
+    }
 
 //    // Regler
 //    float Kp = CfgGroup->Kp * -0.01;
@@ -442,7 +461,7 @@ void ZeroExport::tickSecond() {
 void ZeroExport::tickMidnight(void) {
     if ((!this->isInitialized) || (!this->cfg->enabled))
         return;
-
+return;
     loopThroughGroups([](ZeroExportGroup* grp) {
         if (!grp->enabled)
             return true; // skip group
@@ -462,7 +481,7 @@ void ZeroExport::tickMidnight(void) {
 void ZeroExport::eventAckSetLimit(Inverter *iv) {
     if ((!this->isInitialized) || (!this->cfg->enabled))
         return;
-
+return;
     loopThroughGroups([this, iv](ZeroExportGroup* grp) {
         if (!grp->enabled)
             return true; // skip group
@@ -503,7 +522,7 @@ void ZeroExport::eventAckSetLimit(Inverter *iv) {
 void ZeroExport::eventAckSetPower(Inverter *iv) {
     if ((!this->isInitialized) || (!this->cfg->enabled))
         return;
-
+return;
     loopThroughGroups([this, iv](ZeroExportGroup* grp) {
         if (!grp->enabled)
             return true; // skip group
@@ -533,7 +552,7 @@ void ZeroExport::eventAckSetPower(Inverter *iv) {
 void ZeroExport::eventAckSetReboot(Inverter *iv) {
     if ((!this->isInitialized) || (!this->cfg->enabled))
         return;
-
+return;
     loopThroughGroups([this, iv](ZeroExportGroup* grp) {
         if (!grp->enabled)
             return true; // skip group
@@ -574,6 +593,7 @@ void ZeroExport::eventAckSetReboot(Inverter *iv) {
 void ZeroExport::eventNewDataAvailable(Inverter *iv) {
     if ((!this->isInitialized) || (!this->cfg->enabled))
         return;
+Log.info("ze: eventNewDataAvailable: iv: %d", iv->getIndex());
 
     loopThroughGroups([this, iv](ZeroExportGroup* grp) {
         if (!grp->enabled)
@@ -586,8 +606,9 @@ void ZeroExport::eventNewDataAvailable(Inverter *iv) {
             if (inv->id != iv->getIndex())
                 return true;
 
-            _log.addProperty("g", grp->id);
-            _log.addProperty("i", inv->id);
+//            _log.addProperty("g", grp->id);
+//            _log.addProperty("i", inv->id);
+Log.info("ze: eventNewDataAvailable: iv: %d grp %d id %d", iv->getIndex(), grp->id, inv->id);
 
             // TODO: Ist nach eventAckSetLimit verschoben
             // if (iv->actPowerLimit != 0xffff) {
@@ -600,7 +621,8 @@ void ZeroExport::eventNewDataAvailable(Inverter *iv) {
             if (iv->getMaxPower() > 0) {
                 inv->MaxPower = iv->getMaxPower();
 
-                _log.addProperty("pM", inv->MaxPower);
+//                _log.addProperty("pM", inv->MaxPower);
+Log.info("ze: eventNewDataAvailable: iv: %d grp %d id %d getMaxPower %d", iv->getIndex(), grp->id, inv->id, inv->MaxPower);
             }
 
             record_t *rec;
@@ -608,10 +630,11 @@ void ZeroExport::eventNewDataAvailable(Inverter *iv) {
             if (iv->getLastTs(rec) > (millis() - 15000)) {
                 inv->power = iv->getChannelFieldValue(CH0, FLD_PAC, rec);
 
-                _log.addProperty("pM", inv->MaxPower);
+//                _log.addProperty("pM", inv->MaxPower);
 
                 inv->dcVoltage = iv->getChannelFieldValue(CH1, FLD_UDC, rec);
-                _log.addProperty("bU", ah::round1(inv->dcVoltage));
+//                _log.addProperty("bU", ah::round1(inv->dcVoltage));
+Log.info("ze: eventNewDataAvailable: iv: %d grp %d id %d Udc %f", iv->getIndex(), grp->id, inv->id, inv->dcVoltage);
 
                 // Batterieüberwachung - Überwachung über die DC-Spannung am PV-Eingang 1 des Inverters
                 if (grp->battCfg == ZeroExportGroup::BatteryCfg::invUdc) {
@@ -629,16 +652,20 @@ void ZeroExport::eventNewDataAvailable(Inverter *iv) {
                     uint16_t powerPercent = 100 / inv->MaxPower * inv->power;
                     uint16_t delta = abs(limitPercent - powerPercent);
                     if ((delta > 10) && (inv->power > 0)) {
-                        _log.addProperty("delta", delta);
+//                        _log.addProperty("delta", delta);
+Log.info("ze: eventNewDataAvailable: iv: %d grp %d id %d delta %d", iv->getIndex(), grp->id, inv->id, delta);
                         unsigned long delay = iv->getLastTs(rec) - inv->actionTimestamp;
-                        _log.addProperty("delay", delay);
+//                        _log.addProperty("delay", delay);
+Log.info("ze: eventNewDataAvailable: iv: %d grp %d id %d delay %d", iv->getIndex(), grp->id, inv->id, delay);
                         if (delay > 30000) {
                             inv->action = ZeroExportGroupInverter::Action::doActivePowerContr;
-                            _log.addProperty("do", "doActivePowerContr");
+//                            _log.addProperty("do", "doActivePowerContr");
+Log.info("ze: eventNewDataAvailable: iv: %d grp %d id %d do doActivePowerContr", iv->getIndex(), grp->id, inv->id);
                         }
                         if (delay > 60000) {
                             inv->action = ZeroExportGroupInverter::Action::doRestart;
-                            _log.addProperty("do", "doRestart");
+//                            _log.addProperty("do", "doRestart");
+Log.info("ze: eventNewDataAvailable: iv: %d grp %d id %d do doRestart", iv->getIndex(), grp->id, inv->id);
                         }
                     }
                 }
@@ -650,8 +677,8 @@ void ZeroExport::eventNewDataAvailable(Inverter *iv) {
             Entry.id = iv->getIndex();
             putQueue(Entry);
 
-            sendLog();
-            clearLog();
+//            sendLog();
+//            clearLog();
             return false; // break loopThroughInveters
         });
 
@@ -709,23 +736,27 @@ DynamicJsonHandler* ZeroExport::getLog() {
 }
 
 bool ZeroExport::putQueue(ExportQueue item) {
+    xSemaphoreTake(this->mutex, portMAX_DELAY);
     if ((this->queueIdxWrite + 1) % MaxQueueEntries == this->queueIdxRead)
         return false;
 
     this->queue[this->queueIdxWrite] = item;
     this->queueIdxWrite = (this->queueIdxWrite + 1) % MaxQueueEntries;
+    xSemaphoreGive(this->mutex);
     return true;
 }
 
 bool ZeroExport::getQueue(ExportQueue *value) {
     bool retval = true;
 
+    xSemaphoreTake(this->mutex, portMAX_DELAY);
     *value = this->queue[this->queueIdxRead];
     if (this->queueIdxRead == this->queueIdxWrite)
         retval = false; // queue is empty
     else
         this->queueIdxRead = (this->queueIdxRead + 1) % MaxQueueEntries;
 
+    xSemaphoreGive(this->mutex);
     return retval;
 }
 
@@ -819,11 +850,11 @@ bool ZeroExport::onMqttMessageZeroExport(const char* topic, const uint8_t* paylo
             if (checkBoolProperty(p, "/sleep", payload, len, &findGroupById(topicGroup)->sleep, &_log)) return true;
 
             // "topic":"???/zero/ctrl/groups/+/pm_ip"
-            if (checkCharProperty(p, "/pm_ip", payload, len, findGroupById(topicGroup)->pm_src, ZeroExportGroup::MaxLengthPmSrc, &_log)) return true;
+//            if (checkCharProperty(p, "/pm_ip", payload, len, findGroupById(topicGroup)->pm_src, ZeroExportGroup::MaxLengthPmSrc, &_log)) return true;
 // Reconnect
 
             // "topic":"???/zero/ctrl/groups/+/pm_jsonPath"
-            if (checkCharProperty(p, "/pm_jsonPath", payload, len, findGroupById(topicGroup)->pm_jsonPath, ZeroExportGroup::MaxLengthPmJsonPath, &_log)) return true;
+//            if (checkCharProperty(p, "/pm_jsonPath", payload, len, findGroupById(topicGroup)->pm_jsonPath, ZeroExportGroup::MaxLengthPmJsonPath, &_log)) return true;
 // Reconnect
 
             // "topic":"???/zero/ctrl/groups/+/battery/switch"

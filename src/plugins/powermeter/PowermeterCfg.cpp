@@ -42,8 +42,50 @@ PowermeterCfg::PowermeterCfg(uint8_t id)
     memset(cred, 0, MaxLengthCred);
 }
 
+void PowermeterCfg::setPower(int16_t power, uint8_t target) {
+    powerBuffer[target][powerBufferPos[target]] = power;
+    powerBufferPos[target] = (powerBufferPos[target] + 1) % powerBufferMax;
+}
 
+int16_t PowermeterCfg::getPower(uint8_t target) {
+    return 0;
+}
 
+int16_t PowermeterCfg::getPowerMin(uint8_t target) {
+    int16_t min = 0;
 
+    for (uint8_t i = 0; i < powerBufferMax; i++) {
+        if (i == 0)
+            min = powerBuffer[target][i];
+        if (min > powerBuffer[target][i])
+            min = powerBuffer[target][i];
+    }
+
+    return min;
+}
+
+int16_t PowermeterCfg::getPowerAvg(uint8_t target) {
+    int32_t avg = 0;
+
+    for (uint8_t i = 0; i < powerBufferMax; i++) {
+        avg += powerBuffer[target][i];
+    }
+    avg = avg / powerBufferMax;
+
+    return (int16_t)avg;
+}
+
+int16_t PowermeterCfg::getPowerMax(uint8_t target) {
+    int16_t max = 0;
+
+    for (uint8_t i = 0; i < powerBufferMax; i++) {
+        if (i == 0)
+            max = powerBuffer[target][i];
+        if (max < powerBuffer[target][i])
+            max = powerBuffer[target][i];
+    }
+
+    return max;
+}
 
 #endif /* #if defined(PLUGIN_POWERMETER) */

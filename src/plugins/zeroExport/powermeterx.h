@@ -35,7 +35,7 @@ typedef struct {
 
 class powermeterx {
     private: /*types*/
-        using PowermeterType = ZeroExportGroup::PowermeterType;
+//        using PowermeterType = ZeroExportGroup::PowermeterType;
         using PowermeterTarget = ZeroExportGroup::PowermeterTarget;
 
     public:
@@ -72,9 +72,9 @@ class powermeterx {
                 if ((!grp->enabled) || (grp->sleep))
                     return true; // skip group
 
-                if ((millis() - grp->pm_peviousTsp) < ((uint16_t)grp->pm_refresh * 1000))
-                    return true;
-                grp->pm_peviousTsp = millis();
+//                if ((millis() - grp->pm_peviousTsp) < ((uint16_t)grp->pm_refresh * 1000))
+//                    return true;
+//                grp->pm_peviousTsp = millis();
 
 //                #ifdef ZEROEXPORT_DEBUG
 //                    if (mCfg->debug) DBGPRINTLN(F("pm Do:"));
@@ -87,39 +87,39 @@ class powermeterx {
 //                    return true;
 //                }
 
-                switch (grp->pm_type) {
-                    #if defined(ZEROEXPORT_POWERMETER_SHELLY)
-                    case PowermeterType::Shelly:
-                        getPowermeterWattsShelly(grp);
-                        break;
-                    #endif
-                    #if defined(ZEROEXPORT_POWERMETER_TASMOTA)
-                    case PowermeterType::Tasmota:
-                        getPowermeterWattsTasmota(grp);
-                        break;
-                    #endif
-                    #if defined(ZEROEXPORT_POWERMETER_HICHI)
-                    case PowermeterType::Hichi:
-                        result = getPowermeterWattsHichi(*mLog, group, &power);
-                        break;
-                    #endif
-                    #if defined(ZEROEXPORT_POWERMETER_TIBBER)
-                    /*  Anscheinend nutzt bei mir Tibber auch diese Freq.
-                        862.75 MHz - keine Verbindung
-                        863.00 MHz - geht (standard) jedoch hat Tibber dann Probleme... => 4 & 5 Balken
-                        863.25 MHz - geht (ohne Tibber Probleme) => 3 & 4 Balken
-                    */
-                    case PowermeterType::Tibber:
-                        if (grp->pm_refresh < 3) grp->pm_refresh = 3;
-                        getPowermeterWattsTibber(grp);
-                        break;
-                    #endif
-                    #if defined(ZEROEXPORT_POWERMETER_SHRDZM)
-                    case PowermeterType::Shrdzm:
-                        getPowermeterWattsShrdzm(grp);
-                        break;
-                    #endif
-                }
+//                switch (grp->pm_type) {
+//                    #if defined(ZEROEXPORT_POWERMETER_SHELLY)
+//                    case PowermeterType::Shelly:
+//                        getPowermeterWattsShelly(grp);
+//                        break;
+//                    #endif
+//                    #if defined(ZEROEXPORT_POWERMETER_TASMOTA)
+//                    case PowermeterType::Tasmota:
+//                        getPowermeterWattsTasmota(grp);
+//                        break;
+//                    #endif
+//                    #if defined(ZEROEXPORT_POWERMETER_HICHI)
+//                    case PowermeterType::Hichi:
+//                        result = getPowermeterWattsHichi(*mLog, group, &power);
+//                        break;
+//                    #endif
+//                    #if defined(ZEROEXPORT_POWERMETER_TIBBER)
+//                    /*  Anscheinend nutzt bei mir Tibber auch diese Freq.
+//                        862.75 MHz - keine Verbindung
+//                        863.00 MHz - geht (standard) jedoch hat Tibber dann Probleme... => 4 & 5 Balken
+//                        863.25 MHz - geht (ohne Tibber Probleme) => 3 & 4 Balken
+//                    */
+//                    case PowermeterType::Tibber:
+//                        if (grp->pm_refresh < 3) grp->pm_refresh = 3;
+//                        getPowermeterWattsTibber(grp);
+//                        break;
+//                    #endif
+//                    #if defined(ZEROEXPORT_POWERMETER_SHRDZM)
+//                    case PowermeterType::Shrdzm:
+//                        getPowermeterWattsShrdzm(grp);
+//                        break;
+//                    #endif
+//                }
 
                 return true;
             });

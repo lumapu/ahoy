@@ -28,13 +28,15 @@ Consumer::Consumer(IApp *app, HmSystem *sys, uint32_t *timestamp, HttpClientHelp
 
 //    , lastRun {0}
 
+    , pm {nullptr}
 //    , mqtt {nullptr}
 
 //    , _log {}
 {}
 
-void Consumer::setup(SettingConsumer *cfg, const char mqttTopic[], PubMqtt *mqtt) {
+void Consumer::setup(SettingConsumer *cfg, Powermeter *pm, const char mqttTopic[], PubMqtt *mqtt) {
     this->cfg = cfg;
+    this->pm = pm;
 
 //    snprintf(this->mqttTopic, SettingMqtt::MqttMaxTopicLength, "%s", mqttTopic);
 //    mMqtt = mqtt;
@@ -51,26 +53,109 @@ void Consumer::loop() {
     if ((!this->isInitialized) || (!this->cfg->enabled))
         return; // skip when not initialized and not enabled
 
-    if ((millis() - this->previousTsp) <= 1000)
+    uint32_t Tsp = millis();
+
+    if ((Tsp - this->previousTsp) <= 1000)
         return;  // skip when it is to fast
-    this->previousTsp = millis();
+    this->previousTsp = Tsp;
 
     if (this->cfg->debug)
         Log.info("con: %s", F("loop:"));
 
-    loopThroughCfgs([this](ConsumerCfg* cfg) {
+    loopThroughCfgs([this, Tsp](ConsumerCfg* cfg) {
         if (!cfg->enabled)
             return true; // skip cfg
-
-//        if ((millis() - cfg->previousTsp) < ((uint32_t)cfg->refresh * 1000))
-//            return true; // skip cfg
-//        cfg->previousTsp = millis();
 
         if (this->cfg->debug)
             Log.info("con: loop: cfg: %d", cfg->id);
 
-        // Aktualisiere Istwert
-        if((millis() - cfg->istwertTsp) >= ((uint32_t)cfg->refresh * 1000)) {
+        // get PowermeterCfg (Zugriff auf Daten)
+cfg->powermeterId = 2;
+        PowermeterCfg *pmCfg = this->pm->findCfgById(cfg->powermeterId);
+
+        Log.info("con: loop: cfg: %d pm: %f ", cfg->id, pmCfg->powerSum);
+
+        // get Price
+cfg->costEnabled = false;
+cfg->costMin = 0.00;
+cfg->costMax = 0.20;
+        float costPrice = 0.00;
+        bool costOpt = false;
+
+        // get Forecast
+        uint16_t powerSolar, powerForecast, powerValid = 0;
+
+
+
+        // Calculate target value
+        if (cfg->costEnabled == true) {
+            // switch on
+            if ((costOpt == true) && (costPrice > cfg->costMin) && (costPrice < cfg->costMax)) {
+                cfg->sollwertValue = 100;
+                cfg->sollwertTsp = Tsp;
+// TODO: Action
+            }
+            // switch off
+            if ((costOpt == true) && ((costPrice < cfg->costMin) || (costPrice > cfg->costMax))) {
+                cfg->sollwertValue = 0;
+                cfg->sollwertTsp = Tsp;
+// TODO: Action
+            }
+        } else {
+//            switch (cfg->powerTarget) {
+//                case powerTargetType::Sum:
+                    if (pmCfg->powerSum) {
+
+                    }
+//                    break;
+//                case powerTargetType::L1:
+//                    if (pmCfg->powerL1) {
+//
+//                    }
+//                    break;
+//                case powerTargetType::L2:
+//                    if (pmCfg->powerL2) {
+//
+//                    }
+//                    break;
+//                case powerTargetType::L3:
+//                    if (pmCfg->powerL3) {
+//
+//                    }
+//                    break;
+//                default:
+//                    cfg->sollwertValue = 0;
+//                    cfg->sollwertTsp = Tsp;
+// TODO: Action
+//                    break;
+//            }
+        }
+
+            // powerConsumption
+            // powerYield
+            // powerReserve
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+                // Aktualisiere Istwert
+        if((Tsp - cfg->istwertTsp) >= ((uint32_t)cfg->refresh * 1000)) {
             switch(cfg->type) {
                 #if defined(CON_TYPE_SHELLY)
                 case ConsumerCfg::consumerType::Shelly:

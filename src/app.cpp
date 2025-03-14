@@ -205,7 +205,7 @@ void app::setup() {
 
     // Plugin ZeroExport
     #if defined(PLUGIN_ZEROEXPORT)
-    zeroExport.setup(&mConfig->zeroExport, mConfig->mqtt.topic, &mMqtt);
+    zeroExport.setup(&mConfig->zeroExport, &this->powermeter, mConfig->mqtt.topic, &mMqtt);
     powerMeter.setup(&mConfig->zeroExport, mConfig->mqtt.topic, &mMqtt, this->zeroExport.getLog());
     #endif /*PLUGIN_ZEROEXPORT*/
     // Plugin ZeroExport - Ende
@@ -218,7 +218,7 @@ void app::setup() {
 
     // Plugin Consumer
     #if defined(PLUGIN_CONSUMER)
-    this->consumer.setup(&mConfig->consumer, mConfig->mqtt.topic, &mMqtt);
+    this->consumer.setup(&mConfig->consumer, &this->powermeter, mConfig->mqtt.topic, &mMqtt);
     #endif /*PLUGIN_CONSUMER*/
     // Plugin Consumer - Ende
 

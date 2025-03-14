@@ -67,21 +67,20 @@ void Powermeter::loop() {
         cfg->previousTsp = millis();
 
         if (this->cfg->debug)
-        {
             Log.info("pm: loop: cfg: %d", cfg->id);
-            Log.info("pm: %s", cfg->cred);
-        }
+//        {
+//            Log.info("pm: %s", cfg->cred);
+//        }
 
         switch(cfg->type) {
             #if defined(PM_TYPE_SHELLY)
             case PowermeterCfg::PowermeterType::Shelly:
                 httpHelper->add(String(cfg->url), "", [this, cfg](int returnCode, String payload) {
                     if (returnCode == HTTP_CODE_OK) {
-                        bool retval = true;
-                        float powerSum = 0.0;
-                        float powerL1 = 0.0;
-                        float powerL2 = 0.0;
-                        float powerL3 = 0.0;
+                        int16_t powerSum = 0;
+                        int16_t powerL1 = 0;
+                        int16_t powerL2 = 0;
+                        int16_t powerL3 = 0;
 // TODO: deserializeJson liefert NoMemory
 // TODO: 2048 vergrößert auf 3072 weil beim Shelly ab und an NoMemory kam
 //                        DynamicJsonDocument doc(payload.length() + 256);
@@ -89,17 +88,18 @@ void Powermeter::loop() {
                         DeserializationError error = deserializeJson(doc, payload);
 
                         if (error) {
+                            (cfg->error <= 250) ? cfg->error += 2 : cfg->error = 250;
+// TODO: Errorhandling
                             Log.error("pm: loop: cfg: %d error: deserializeJson: %s", cfg->id, error.c_str());
-                            retval = false;
                         } else {
-                                powerSum = evaluateJsonExpression(doc, cfg->jsonPathPowerSum);
-                                powerL1 = evaluateJsonExpression(doc, cfg->jsonPathPowerL1);
-                                powerL2 = evaluateJsonExpression(doc, cfg->jsonPathPowerL2);
-                                powerL3 = evaluateJsonExpression(doc, cfg->jsonPathPowerL3);
-                                cfg->consum = evaluateJsonExpression(doc, cfg->jsonPathConsum);
-                                cfg->deliver = evaluateJsonExpression(doc, cfg->jsonPathDeliver);
-                        }
-                        if(retval) {
+                            (cfg->error > 0) ? cfg->error-- : cfg->error = 0;
+// TODO: Errorhandling
+                            powerSum = evaluateJsonExpression(doc, cfg->jsonPathPowerSum);
+                            powerL1 = evaluateJsonExpression(doc, cfg->jsonPathPowerL1);
+                            powerL2 = evaluateJsonExpression(doc, cfg->jsonPathPowerL2);
+                            powerL3 = evaluateJsonExpression(doc, cfg->jsonPathPowerL3);
+                            cfg->consum = evaluateJsonExpression(doc, cfg->jsonPathConsum);
+                            cfg->deliver = evaluateJsonExpression(doc, cfg->jsonPathDeliver);
 // TODO: write into table
 //                            bufferWrite(grp, power);
 // TODO: write into values
@@ -107,12 +107,16 @@ void Powermeter::loop() {
                             cfg->powerL1 = powerL1;
                             cfg->powerL2 = powerL2;
                             cfg->powerL3 = powerL3;
+                            cfg->setPower(powerSum, 0);
+                            cfg->setPower(powerL1, 1);
+                            cfg->setPower(powerL2, 2);
+                            cfg->setPower(powerL3, 3);
                             this->newData = true;
-//                            cfg->bezug = 0.0;
-//                            cfg->deliver = 0.0;
 // TODO: send over MQTT
                         }
                     } else {
+                        (cfg->error <= 250) ? cfg->error += 2 : cfg->error = 250;
+// TODO: Errorhandling
                         Log.error("pm: loop: cfg: %d error: HTTPrequest: %d", cfg->id, returnCode);
                     }
                 });

@@ -29,22 +29,22 @@ class ZeroExportGroup {
 
     public: /*types*/
         constexpr static uint8_t MaxLengthName = 25;
-        constexpr static uint8_t MaxLengthPmUser = 25;
-        constexpr static uint8_t MaxLengthPmPass = 25;
-        constexpr static uint8_t MaxLengthPmCred = 68;
+//        constexpr static uint8_t MaxLengthPmUser = 25;
+//        constexpr static uint8_t MaxLengthPmPass = 25;
+//        constexpr static uint8_t MaxLengthPmCred = 68;
         constexpr static uint8_t MaxLengthBattTopic = 100;
 
         constexpr static uint8_t PowerMeterBufferLength = 5;
 
-        enum class PowermeterType : uint8_t {
-            None,
-            Shelly,
-            Tasmota,
-            Mqtt,
-            Hichi,
-            Tibber,
-            Shrdzm
-        };
+//        enum class PowermeterType : uint8_t {
+//            None,
+//            Shelly,
+//            Tasmota,
+//            Mqtt,
+//            Hichi,
+//            Tibber,
+//            Shrdzm
+//        };
 
         enum class PowermeterTarget : uint8_t {
             Sum,
@@ -72,14 +72,15 @@ class ZeroExportGroup {
         char name[MaxLengthName];
 
         // Powermeter
-        uint8_t pm_refresh;
-        PowermeterType pm_type;
-        char pm_src[MaxLengthPmSrc];
-        char pm_jsonPath[MaxLengthPmJsonPath];
-        char pm_user[MaxLengthPmUser];
-        char pm_pass[MaxLengthPmPass];
-        char pm_cred[MaxLengthPmCred];
-        PowermeterTarget pm_target;
+        uint8_t pmId;
+//        uint8_t pm_refresh;
+//        PowermeterType pm_type;
+//        char pm_src[MaxLengthPmSrc];
+//        char pm_jsonPath[MaxLengthPmJsonPath];
+//        char pm_user[MaxLengthPmUser];
+//        char pm_pass[MaxLengthPmPass];
+//        char pm_cred[MaxLengthPmCred];
+        PowermeterTarget pmTarget;
 
         // Battery
         BatteryCfg battCfg;

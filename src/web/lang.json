@@ -1089,34 +1089,9 @@
                     "de": "Leistungsmessung"
                 },
                 {
-                    "token": "ZE_GROUP_TAB_POWERMETER_REFRESH",
-                    "en": "Refresh (s)",
-                    "de": "Zykluszeit (s)"
-                },
-                {
-                    "token": "ZE_GROUP_TAB_POWERMETER_TYPE",
-                    "en": "Type",
-                    "de": "Typ"
-                },
-                {
-                    "token": "ZE_GROUP_TAB_POWERMETER_SRC",
-                    "en": "IP / Topic",
-                    "de": "IP / Topic"
-                },
-                {
-                    "token": "ZE_GROUP_TAB_POWERMETER_JSONPATH",
-                    "en": "JSON Path",
-                    "de": "JSON Pfad"
-                },
-                {
-                    "token": "ZE_GROUP_TAB_POWERMETER_USER",
-                    "en": "Username",
-                    "de": "Benutzername"
-                },
-                {
-                    "token": "ZE_GROUP_TAB_POWERMETER_PASS",
-                    "en": "Password",
-                    "de": "Passwort"
+                    "token": "ZE_GROUP_TAB_POWERMETER_ID",
+                    "en": "Id - Name",
+                    "de": "Id - Name"
                 },
                 {
                     "token": "ZE_GROUP_TAB_POWERMETER_TARGET",
@@ -1334,12 +1309,22 @@
                     "de": "Eigenschaften"
                 },
                 {
-                    "token": "CON_CFG_TAB_PROPERTIESSTATE",
+                    "token": "CON_CFG_TAB_PROPERTIES_POWER",
+                    "en": "Properties cost",
+                    "de": "Eigenschaften Kosten"
+                },
+                {
+                    "token": "CON_CFG_TAB_PROPERTIES_POWER",
+                    "en": "Properties power",
+                    "de": "Eigenschaften Leistung"
+                },
+                {
+                    "token": "CON_CFG_TAB_PROPERTIES_STATE",
                     "en": "Properties state",
                     "de": "Eigenschaften Status"
                 },
                 {
-                    "token": "CON_CFG_TAB_PROPERTIESSET",
+                    "token": "CON_CFG_TAB_PROPERTIES_SET",
                     "en": "Properties set",
                     "de": "Eigenschaften Steuern"
                 },
@@ -1367,6 +1352,41 @@
                     "token": "CON_CFG_REFRESH",
                     "en": "Refresh (s)",
                     "de": "Zykluszeit (s)"
+                },
+                {
+                    "token": "CON_CFG_COST_ENABLED",
+                    "en": "enabled",
+                    "de": "Aktiviert"
+                },
+                {
+                    "token": "CON_CFG_COST_OPT",
+                    "en": "cost opt",
+                    "de": "Kosten optimal"
+                },
+                {
+                    "token": "CON_CFG_COST_MIN",
+                    "en": "cost min",
+                    "de": "Kosten minimal"
+                },
+                {
+                    "token": "CON_CFG_COST_MAX",
+                    "en": "cost max",
+                    "de": "Kosten maximal"
+                },
+                {
+                    "token": "CON_CFG_POWER_ENABLED",
+                    "en": "enabled",
+                    "de": "Aktiviert"
+                },
+                {
+                    "token": "CON_CFG_POWER_MIN",
+                    "en": "Leistung min",
+                    "de": "Kosten minimal"
+                },
+                {
+                    "token": "CON_CFG_POWER_MAX",
+                    "en": "power max",
+                    "de": "Leistung maximal"
                 },
                 {
                     "token": "CON_CFG_URLSTATE",

@@ -15,6 +15,8 @@
 #include "ConsumerCfg.hpp"
 
 #include "../../config/plugin/consumer/SettingConsumer.h"
+#include "../powermeter/Powermeter.hpp"
+#include "../powermeter/PowermeterCfg.hpp"
 #include "../../publisher/mqtt/PubMqtt.hpp"
 #include "../HttpClientHelper.hpp"
 
@@ -26,7 +28,7 @@ class Consumer {
         Consumer(IApp *app, HmSystem *sys, uint32_t *timestamp, HttpClientHelper* httpHelper, NewDataCb newDataCb = nullptr);
         virtual ~Consumer() = default;
 
-        void setup(SettingConsumer *cfg, const char mqttTopic[], PubMqtt *mqtt);
+        void setup(SettingConsumer *cfg, Powermeter *pm, const char mqttTopic[], PubMqtt *mqtt);
         void loop();
 
         uint8_t getNumberOfCfgs();
@@ -57,6 +59,9 @@ class Consumer {
         NewDataCb newDataCb;
 
         std::vector<std::unique_ptr<ConsumerCfg>> cfgs;
+        Powermeter* pm;
+//        Powermeter pm;
+//        PowermeterCfg* pmCfg;
 };
 
 #endif /*__PLUGIN_CONSUMER_HPP__*/

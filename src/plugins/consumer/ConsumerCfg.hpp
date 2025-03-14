@@ -72,6 +72,11 @@ class ConsumerCfg {
         float power;
         // var Properties Set
 
+uint8_t powermeterId;
+
+bool costEnabled;
+float costMin;
+float costMax;
 
 
 uint32_t istwertTsp;

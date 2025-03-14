@@ -14,9 +14,10 @@ ZeroExportGroup::ZeroExportGroup(uint8_t id)
     , enabled {false}
 
     // Powermeter
-    , pm_refresh {5}
-    , pm_type {PowermeterType::None}
-    , pm_target {PowermeterTarget::Sum}
+//    , pm_refresh {5}
+//    , pm_type {PowermeterType::None}
+    , pmId {0}
+    , pmTarget {PowermeterTarget::Sum}
 
     // Battery
     , battCfg {BatteryCfg::none}
@@ -54,11 +55,11 @@ ZeroExportGroup::ZeroExportGroup(uint8_t id)
     , inverters {}
 {
     memset(name, 0, MaxLengthName);
-    memset(pm_src, 0, MaxLengthPmSrc);
-    memset(pm_jsonPath, 0, MaxLengthPmJsonPath);
-    memset(pm_user, 0, MaxLengthPmUser);
-    memset(pm_pass, 0, MaxLengthPmPass);
-    memset(pm_cred, 0, MaxLengthPmCred);
+//    memset(pm_src, 0, MaxLengthPmSrc);
+//    memset(pm_jsonPath, 0, MaxLengthPmJsonPath);
+//    memset(pm_user, 0, MaxLengthPmUser);
+//    memset(pm_pass, 0, MaxLengthPmPass);
+//    memset(pm_cred, 0, MaxLengthPmCred);
     memset(battTopic, 0, MaxLengthBattTopic);
 }
 

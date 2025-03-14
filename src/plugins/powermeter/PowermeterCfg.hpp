@@ -21,6 +21,7 @@ class PowermeterCfg {
         constexpr static uint8_t MaxLengthPass = 25;
         constexpr static uint8_t MaxLengthCred = 64 + 1;    // Ein vollständiger SHA256-Hash ist 64 Zeichen lang, also muss MaxLengthCred mindestens 65 Zeichen sein (inkl. \0).
         constexpr static uint8_t MaxLengthJsonPath = 100;
+        constexpr static uint8_t powerBufferMax = 5;
 
         enum class PowermeterType : uint8_t {
             None = 0U
@@ -47,6 +48,12 @@ class PowermeterCfg {
     public:
         PowermeterCfg(uint8_t id);
         virtual ~PowermeterCfg() = default;
+
+        void setPower(int16_t power = 0, uint8_t target = 0);
+        int16_t getPower(uint8_t target = 0);
+        int16_t getPowerMin(uint8_t target = 0);
+        int16_t getPowerAvg(uint8_t target = 0);
+        int16_t getPowerMax(uint8_t target = 0);
 
     public:
         uint8_t id;
@@ -78,6 +85,10 @@ class PowermeterCfg {
         float consum;
         float deliver;
 
+        int16_t powerBuffer[4][powerBufferMax];
+        uint8_t powerBufferPos[4];
+
+        uint8_t error;
 };
 
 #endif /*__PLUGIN_POWERMETER_CFG_HPP__*/

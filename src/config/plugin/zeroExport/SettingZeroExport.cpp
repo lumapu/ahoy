@@ -36,14 +36,15 @@ void SettingZeroExport::toJson(JsonObject obj, bool includePassword) {
             o[F("enabled")] = grp->enabled;
             o[F("name")] = grp->name;
             // Powermeter
-            o[F("pm_refresh")] = grp->pm_refresh;
-            o[F("pm_type")] = (uint8_t)grp->pm_type;
-            o[F("pm_src")] = grp->pm_src;
-            o[F("pm_jsonPath")] = grp->pm_jsonPath;
-            o[F("pm_user")] = grp->pm_user;
-            o[F("pm_pass")] = grp->pm_pass;
-            o[F("pm_cred")] = grp->pm_cred;
-            o[F("pm_target")] = (uint8_t)grp->pm_target;
+//            o[F("pm_refresh")] = grp->pm_refresh;
+//            o[F("pm_type")] = (uint8_t)grp->pm_type;
+//            o[F("pm_src")] = grp->pm_src;
+//            o[F("pm_jsonPath")] = grp->pm_jsonPath;
+//            o[F("pm_user")] = grp->pm_user;
+//            o[F("pm_pass")] = grp->pm_pass;
+//            o[F("pm_cred")] = grp->pm_cred;
+            o[F("pmId")] = grp->pmId;
+            o[F("pmTarget")] = (uint8_t)grp->pmTarget;
 
             // Inverters
             JsonArray ivArr = o.createNestedArray(F("inverters"));
@@ -106,14 +107,15 @@ void SettingZeroExport::fromJson(JsonObject obj) {
                 getVal<bool>(grpObj, F("enabled"), &grp->enabled);
                 getChar(grpObj, F("name"), grp->name, ZeroExportGroup::MaxLengthName);
                 // Powermeter
-                getVal<uint8_t>(grpObj, F("pm_refresh"), &grp->pm_refresh);
-                getVal<uint8_t>(grpObj, F("pm_type"), (uint8_t*)(&grp->pm_type));
-                getChar(grpObj, F("pm_src"), grp->pm_src, ZeroExportGroup::MaxLengthPmSrc);
-                getChar(grpObj, F("pm_jsonPath"), grp->pm_jsonPath, ZeroExportGroup::MaxLengthPmJsonPath);
-                getChar(grpObj, F("pm_user"), grp->pm_user, ZeroExportGroup::MaxLengthPmUser);
-                getChar(grpObj, F("pm_pass"), grp->pm_pass, ZeroExportGroup::MaxLengthPmPass);
-                getChar(grpObj, F("pm_cred"), grp->pm_cred, ZeroExportGroup::MaxLengthPmCred);
-                getVal<uint8_t>(grpObj, F("pm_target"), (uint8_t*)(&grp->pm_target));
+//                getVal<uint8_t>(grpObj, F("pm_refresh"), &grp->pm_refresh);
+//                getVal<uint8_t>(grpObj, F("pm_type"), (uint8_t*)(&grp->pm_type));
+//                getChar(grpObj, F("pm_src"), grp->pm_src, ZeroExportGroup::MaxLengthPmSrc);
+//                getChar(grpObj, F("pm_jsonPath"), grp->pm_jsonPath, ZeroExportGroup::MaxLengthPmJsonPath);
+//                getChar(grpObj, F("pm_user"), grp->pm_user, ZeroExportGroup::MaxLengthPmUser);
+//                getChar(grpObj, F("pm_pass"), grp->pm_pass, ZeroExportGroup::MaxLengthPmPass);
+//                getChar(grpObj, F("pm_cred"), grp->pm_cred, ZeroExportGroup::MaxLengthPmCred);
+                getVal<uint8_t>(grpObj, F("pmId"), &grp->pmId);
+                getVal<uint8_t>(grpObj, F("pmTarget"), (uint8_t*)(&grp->pmTarget));
                 // Inverters
                 grp->clearInverters(); // hard but effective ;-)
                 if (grpObj.containsKey(F("inverters"))) {
