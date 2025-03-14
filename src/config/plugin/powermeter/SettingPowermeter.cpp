@@ -84,7 +84,7 @@ void SettingPowermeter::fromJson(JsonObject obj) {
     if (obj.containsKey(F("cfgs"))) {
         for(uint8_t i = 0; i < obj[F("cfgs")].size(); i++) {
             JsonObject objCfg = obj[F("cfgs")][i];
-            uint8_t id = this->pm->getNumberOfCfgs();
+            uint8_t id = this->pm->getNumberOfCfgs() -1;
             if(objCfg.containsKey(F("id")))
                 getVal<uint8_t>(objCfg, F("id"), &id);
 
@@ -117,12 +117,13 @@ void SettingPowermeter::fromJson(JsonObject obj) {
                 getChar(objCfg, F("pass"), cfg->pass, PowermeterCfg::MaxLengthPass);
                 getChar(objCfg, F("cred"), cfg->cred, PowermeterCfg::MaxLengthCred);
                 if (cfg->type == PowermeterCfg::PowermeterType::Shelly) {
-                    if (cfg->pass[0] == '\0') return; // Falls pass leer ist, nichts tun
-                    char authParts[PowermeterCfg::MaxLengthUser + PowermeterCfg::MaxLengthPass + PowermeterCfg::MaxLengthCred + 3];  // +3 für zwei Doppelpunkte und das Nullterminierungszeichen
-                    snprintf(authParts, sizeof(authParts), "%s:%s:%s", cfg->user, cfg->cred, cfg->pass);
-                    String ha1 = calculateSHA256(authParts);
-                    strncpy(cfg->cred, ha1.c_str(), PowermeterCfg::MaxLengthCred);  // Der Hash wird als Cred gespeichert
-                    strncpy(cfg->pass, "", PowermeterCfg::MaxLengthPass);  // Passwort wird nicht mehr benötigt und wird daher gelöscht
+                    if (cfg->pass[0] != '\0') {
+                        char authParts[PowermeterCfg::MaxLengthUser + PowermeterCfg::MaxLengthPass + PowermeterCfg::MaxLengthCred + 3];  // +3 für zwei Doppelpunkte und das Nullterminierungszeichen
+                        snprintf(authParts, sizeof(authParts), "%s:%s:%s", cfg->user, cfg->cred, cfg->pass);
+                        String ha1 = calculateSHA256(authParts);
+                        strncpy(cfg->cred, ha1.c_str(), PowermeterCfg::MaxLengthCred);  // Der Hash wird als Cred gespeichert
+                        strncpy(cfg->pass, "", PowermeterCfg::MaxLengthPass);  // Passwort wird nicht mehr benötigt und wird daher gelöscht
+                    }
                 }
             }
         }
