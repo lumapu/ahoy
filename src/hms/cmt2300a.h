@@ -381,7 +381,7 @@ class Cmt2300a {
         }
 
         inline void switchChannel(uint8_t ch) {
-            if(mRqstCh != ch)
+            if(mCurCh != ch)
                 mRqstCh = ch;
         }
 
@@ -417,7 +417,7 @@ class Cmt2300a {
         }
 
     public:
-        uint8_t getBaseFreqMhz(void) {
+        uint16_t getBaseFreqMhz(void) {
             uint16_t retval = 860;
 
             switch(mRegionCfg) {
