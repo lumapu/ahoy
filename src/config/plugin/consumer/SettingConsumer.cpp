@@ -35,6 +35,9 @@ void SettingConsumer::toJson(JsonObject obj, bool includePassword) {
             objCfg[F("id")] = cfg->id;
             objCfg[F("enabled")] = cfg->enabled;
             objCfg[F("name")] = cfg->name;
+            // Powermeter
+            objCfg[F("pmId")] = cfg->pmId;
+            objCfg[F("pmTarget")] = (uint8_t)cfg->pmTarget;
             // Properties
             objCfg[F("type")] = (uint8_t)cfg->type;
             objCfg[F("refresh")] = cfg->refresh;
@@ -47,9 +50,6 @@ void SettingConsumer::toJson(JsonObject obj, bool includePassword) {
             objCfg[F("urlSet")] = cfg->urlSet;
             objCfg[F("varState")] = cfg->varState;
             objCfg[F("varPercent")] = cfg->varPercent;
-//            objCfg[F("user")] = cfg->user;
-//            objCfg[F("pass")] = cfg->pass;
-//            objCfg[F("cred")] = cfg->cred;
             return true; // continue loopThroughCfgs
         });
     }
@@ -82,6 +82,9 @@ void SettingConsumer::fromJson(JsonObject obj) {
                 // General
                 getVal<bool>(objCfg, F("enabled"), &cfg->enabled);
                 getChar(objCfg, F("name"), cfg->name, ConsumerCfg::MaxLengthName);
+                // Powermeter
+                getVal<uint8_t>(objCfg, F("pmId"), (uint8_t*)(&cfg->pmId));
+                getVal<uint8_t>(objCfg, F("pmTarget"), (uint8_t*)(&cfg->pmTarget));
                 // Properties
                 getVal<uint8_t>(objCfg, F("type"), (uint8_t*)(&cfg->type));
                 getVal<uint8_t>(objCfg, F("refresh"), (uint8_t*)(&cfg->refresh));
@@ -94,9 +97,6 @@ void SettingConsumer::fromJson(JsonObject obj) {
                 getChar(objCfg, F("urlSet"), cfg->urlSet, ConsumerCfg::MaxLengthJsonpath);
                 getChar(objCfg, F("varState"), cfg->varState, ConsumerCfg::MaxLengthJsonpath);
                 getChar(objCfg, F("varPercent"), cfg->varPercent, ConsumerCfg::MaxLengthJsonpath);
-//                getChar(objCfg, F("user"), cfg->user, powermeterCfg::MaxLengthUser);
-//                getChar(objCfg, F("pass"), cfg->pass, powermeterCfg::MaxLengthPass);
-//                getChar(objCfg, F("cred"), cfg->cred, powermeterCfg::MaxLengthCred);
             }
         }
     }

@@ -22,6 +22,13 @@ class ConsumerCfg {
         constexpr static uint8_t MaxLengthCred = 64;
         constexpr static uint8_t MaxLengthJsonpath = 100;
 
+        enum class targetType : uint8_t {
+            Sum = 0U,
+            L1 = 1U,
+            L2 = 2U,
+            L3 = 3U
+        };
+
         enum class consumerType : uint8_t {
             None = 0U
 //            #if defined(CON_TYPE_SHELLY)
@@ -53,6 +60,9 @@ class ConsumerCfg {
         // General
         bool enabled;
         char name[MaxLengthName];
+        // Powermeter
+        uint8_t pmId;
+        targetType pmTarget;
         // Properties
         consumerType type;
         uint8_t refresh;
@@ -72,7 +82,7 @@ class ConsumerCfg {
         float power;
         // var Properties Set
 
-uint8_t powermeterId;
+//uint8_t powermeterId;
 
 bool costEnabled;
 float costMin;

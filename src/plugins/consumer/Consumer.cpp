@@ -51,10 +51,9 @@ void Consumer::setup(SettingConsumer *cfg, Powermeter *pm, const char mqttTopic[
 
 void Consumer::loop() {
     if ((!this->isInitialized) || (!this->cfg->enabled))
-        return; // skip when not initialized and not enabled
+        return; // skip when not initialized or not enabled
 
     uint32_t Tsp = millis();
-
     if ((Tsp - this->previousTsp) <= 1000)
         return;  // skip when it is to fast
     this->previousTsp = Tsp;
@@ -70,9 +69,12 @@ void Consumer::loop() {
             Log.info("con: loop: cfg: %d", cfg->id);
 
         // get PowermeterCfg (Zugriff auf Daten)
-cfg->powermeterId = 2;
-        PowermeterCfg *pmCfg = this->pm->findCfgById(cfg->powermeterId);
-
+        PowermeterCfg *pmCfg = this->pm->findCfgById(cfg->pmId);
+        if(pmCfg->enabled != true) {
+            // TODO: Errorhandling
+            Log.error("con: loop: cfg: %d pm: %d disabled ", cfg->id, pmCfg->id);
+            return true; // skip cfg
+        }
         Log.info("con: loop: cfg: %d pm: %f ", cfg->id, pmCfg->powerSum);
 
         // get Price

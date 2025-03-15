@@ -1304,6 +1304,21 @@
                     "de": "Allgemein"
                 },
                 {
+                    "token": "CON_GROUP_TAB_POWERMETER",
+                    "en": "Powermeter",
+                    "de": "Leistungsmessung"
+                },
+                {
+                    "token": "CON_GROUP_TAB_POWERMETER_ID",
+                    "en": "Id - Name",
+                    "de": "Id - Name"
+                },
+                {
+                    "token": "CON_GROUP_TAB_POWERMETER_TARGET",
+                    "en": "Target",
+                    "de": "Ziel"
+                },
+                {
                     "token": "CON_CFG_TAB_PROPERTIES",
                     "en": "Properties",
                     "de": "Eigenschaften"
