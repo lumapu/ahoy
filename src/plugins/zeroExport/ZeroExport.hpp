@@ -69,6 +69,7 @@ class ZeroExport {
     private:
         bool putQueue(ExportQueue item);
         bool getQueue(ExportQueue *value);
+        uint8_t getQueueItems();
 
         void mqttSubscribe(String gr, String payload);
         void mqttPublish(String gr, String payload, bool retain = false);
