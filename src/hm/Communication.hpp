@@ -101,6 +101,7 @@ class Communication : public CommQueue {
         bool completeRetry; // remember if we did request a complete retransmission
         bool isRetransmit;  // we already had waited one complete cycle
         uint8_t maxFragmentId;
+        bool lastFragmentReceived;
         std::array<uint8_t, BufferSize> payload;
         PayloadListener cbPayload;
         Listener cbPwrAck;

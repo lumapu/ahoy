@@ -8,6 +8,7 @@
 NrfRadio::NrfRadio()
     : Radio { }
     , dtuRadioId {0LL}
+    , taskHandle {nullptr}
 
     , txChannelIndex {0}
     , rxChannelIndex {0}
@@ -73,10 +74,22 @@ void NrfRadio::setup(SPIClass *spi, uint8_t pinCe, uint8_t pinCs, uint8_t pinIrq
         Log.info("DTU_SN: 0x%08X", this->dtuSn);
     } else
         Log.warn("WARNING! your NRF24 module can't be reached, check the wiring");
+
+
+    xTaskCreatePinnedToCore(
+        (TaskFunction_t)startLoop,
+        "nrf",
+        2048,
+        this,
+        TaskPriority,
+        &this->taskHandle,
+        TaskCoreNumber
+    );
 }
 
-// returns true if communication is active
-void NrfRadio::loop(void) {
+void NrfRadio::loop(void) {}
+
+void NrfRadio::innerLoop() {
     if (!this->irqRcvd && !this->nrfIsInRxMode)
         return; // first quick check => nothing to do at all here
 
@@ -173,8 +186,6 @@ void NrfRadio::loop(void) {
             return;
         }
     }
-
-    return;
 }
 
 Radio::Type NrfRadio::getType() const {
@@ -287,6 +298,13 @@ bool NrfRadio::isPVariant(void) const {
     if(!isChipConnected())
         return this->nrf24->isPVariant();
     return false;
+}
+
+void NrfRadio::startLoop(NrfRadio* c) {
+    for(;;) {
+        c->innerLoop();
+        vTaskDelay(1);
+    }
 }
 
 inline bool NrfRadio::getReceived(void) {

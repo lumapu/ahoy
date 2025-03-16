@@ -22,6 +22,7 @@ Communication::Communication(uint32_t *timestamp)
     , completeRetry {false}
     , isRetransmit {false}
     , maxFragmentId {0}
+    , lastFragmentReceived {false}
     , payload {}
     , cbPayload {nullptr}
     , cbPwrAck {nullptr}
@@ -253,6 +254,16 @@ inline void Communication::innerLoop(QueueElement *q) {
             if(this->maxFragmentId == (fragmentNr - 1))
                 fragmentNr = 0;
 
+            // check last fragment
+            if(!this->lastFragmentReceived && (fragmentNr == 0)) {
+                if(*mSerialDebug)
+                    Log.warn("(#%d) last fragment not received, request retransmit", q->iv->getIndex());
+
+                fragmentNr = this->maxFragmentId + 1;
+            }
+
+            //Log.info("maxFragmentId: %d, fragmentNr: %d", this->maxFragmentId, fragmentNr);
+
             if(fragmentNr) {
                 if(0 == q->attempts) {
                     Log.info("(#%d) timeout, no attempts left", q->iv->getIndex());
@@ -288,12 +299,13 @@ inline void Communication::innerLoop(QueueElement *q) {
 
                 if (!this->isRetransmit)
                     q->iv->registerSingleFragmentMissingRequest();
+
                 sendRetransmit(q, (fragmentNr-1));
                 this->isRetransmit = true;
                 return;
             }
 
-            if(0 != this->maxFragmentId) {
+            if(this->maxFragmentId) {
                 if(compilePayload(q)) {
                     if((NULL != this->cbPayload) && (GridOnProFilePara != q->cmd) && (GetLossRate != q->cmd))
                         (this->cbPayload)(q->cmd, q->iv);
@@ -315,6 +327,7 @@ void Communication::reset(Inverter* iv) {
     std::swap(iv->getRadio()->mBufCtrl, empty);
 
     this->maxFragmentId = 0;
+    this->lastFragmentReceived = false;
     this->isRetransmit = false;
     for(uint8_t i = 0; i < MaxPayloadEntries; i++) {
         this->localPayloadBuffer[i].clear();
@@ -435,11 +448,12 @@ inline bool Communication::parseFrame(QueueElement *q, packet_t *p) {
         return false; // CRC8 is wrong, frame invalid
     }
 
-    if((*frameId & ALL_FRAMES) == ALL_FRAMES) {
-        this->maxFragmentId = (*frameId & 0x7f);
-        if(this->maxFragmentId > 8) // large payloads, e.g. AlarmData
-            q->incrAttempt(this->maxFragmentId - 6);
-    }
+    if((*frameId & ALL_FRAMES) == ALL_FRAMES)
+        lastFragmentReceived = true;
+
+    this->maxFragmentId = (*frameId & 0x7f);
+    if(this->maxFragmentId > 8) // large payloads, e.g. AlarmData
+        q->incrAttempt(this->maxFragmentId - 6);
 
     frame *f = &this->localPayloadBuffer[(*frameId & 0x7f) - 1];
     memcpy(f->buf, &p->packet[10], p->len-11);

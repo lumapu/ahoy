@@ -14,12 +14,16 @@
 #include "NrfHal.hpp"
 #endif
 #include <memory>
+#include <freertos/task.h>
 
 class NrfRadio : public Radio {
     public: /* types */
         const char* const rf24AmpPowerNames[4] = {"MIN", "LOW", "HIGH", "MAX"};
 
-    private: /* types */
+    private: /*types*/
+        static constexpr uint8_t TaskPriority = 1; // 1 = low prio
+        static constexpr int TaskCoreNumber = tskNO_AFFINITY; // any core
+
         static constexpr uint64_t DefaultDtuSn = 0x81001765;
         static constexpr uint32_t SpiSpeed = 1000000;
         static constexpr uint8_t RfChannels = 5;
@@ -55,6 +59,9 @@ class NrfRadio : public Radio {
         bool isPVariant(void) const;
 
     private:
+        static void startLoop(NrfRadio* c);
+        void innerLoop();
+
         inline bool getReceived(void);
         void sendPacket(Inverter *iv, uint8_t len, bool isRetransmit, bool appendCrc16=true);
         uint64_t getIvId(Inverter *iv) const override;
@@ -63,6 +70,7 @@ class NrfRadio : public Radio {
 
     private:
         uint64_t dtuRadioId;
+        TaskHandle_t taskHandle;
 
         uint8_t txChannelIndex;
         uint8_t rxChannelIndex;

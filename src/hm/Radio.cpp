@@ -34,6 +34,7 @@ Radio::IrqStatus Radio::getIrqStatus() const {
 }
 
 void Radio::sendCmdPacket(Inverter *iv, uint8_t mid, uint8_t pid, bool isRetransmit, uint16_t timeout, bool appendCrc16) {
+    mRadioWaitTime.startTimeMonitor(timeout);
     initPacket(getIvId(iv), mid, pid);
     sendPacket(iv, 10, isRetransmit, appendCrc16);
 }
