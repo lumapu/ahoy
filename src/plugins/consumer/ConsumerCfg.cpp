@@ -15,6 +15,9 @@ ConsumerCfg::ConsumerCfg(uint8_t id)
 
     , enabled {false}
 
+    , pmId {0}
+    , pmTarget {targetType::Sum}
+
     , type {consumerType::None}
     , refresh {5}
 

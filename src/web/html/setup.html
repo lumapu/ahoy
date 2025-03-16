@@ -1534,6 +1534,24 @@
             }
 
             function conModal(id) {
+                let pmId = []
+                for (var i = 0; i < settings.pm.cfgs.length; i++) {
+                    if (settings.pm.cfgs[i].enabled != true) continue;
+                    if (settings.pm.cfgs[i].id !== undefined && settings.pm.cfgs[i].name) {
+                        pmId.push([
+                            settings.pm.cfgs[i].id,
+                            `${settings.pm.cfgs[i].id} - ${settings.pm.cfgs[i].name}`
+                        ]);
+                    }
+                }
+
+                let pmTarget = [
+                    [0, "Sum"],
+                    [1, "L1"],
+                    [2, "L2"],
+                    [3, "L3"],
+                ]
+
                 let conTypes = [
                     [0, "None"]
                     /*IF_CON_TYPE_SHELLY*/
@@ -1546,6 +1564,9 @@
                     // General
                     enabled: false,
                     name: "",
+                    // Powermeter
+                    pmId: 0,
+                    pmTarget: 0,
                     // Properties
                     type: 0,
                     refresh: 5,
@@ -1574,7 +1595,7 @@
                 }
 
                 var html = ml("div", {}, [
-                    tabs(["{#CON_CFG_TAB_GENERAL}", "{#CON_CFG_TAB_PROPERTIES}", "{#CON_CFG_TAB_PROPERTIES_COST}", "{#CON_CFG_TAB_PROPERTIES_POWER}", "{#CON_CFG_TAB_PROPERTIES_STATE}", "{#CON_CFG_TAB_PROPERTIES_SET}", "{#CON_CFG_TAB_ADVAMCED}"]),
+                    tabs(["{#CON_CFG_TAB_GENERAL}", "{#CON_GROUP_TAB_POWERMETER}", "{#CON_CFG_TAB_PROPERTIES}", "{#CON_CFG_TAB_PROPERTIES_COST}", "{#CON_CFG_TAB_PROPERTIES_POWER}", "{#CON_CFG_TAB_PROPERTIES_STATE}", "{#CON_CFG_TAB_PROPERTIES_SET}", "{#CON_CFG_TAB_ADVAMCED}"]),
                     // General
                     ml("div", {id: "div{#CON_CFG_TAB_GENERAL}", class: "tab-content"}, [
                         // enabled
@@ -1584,6 +1605,17 @@
                         // name
                         divRow("{#CON_CFG_NAME}:",
                             ml("input", {id: "conCfg_name", class: "text", type: "text", value: obj.name}, null)
+                        ),
+                    ]),
+                    // Powermeter
+                    ml("div", {id: "div{#CON_GROUP_TAB_POWERMETER}", class: "tab-content hide"}, [
+                        // pmId
+                        divRow("{#CON_GROUP_TAB_POWERMETER_ID}",
+                            select(null, obj.pmId, pmId, {id: "conCfg_pmId"})
+                        ),
+                        // pmTarget
+                        divRow("{#CON_GROUP_TAB_POWERMETER_TARGET}",
+                            select(null, obj.pmTarget, pmTarget, {id: "conCfg_pmTarget"})
                         ),
                     ]),
                     // Properties
@@ -1688,6 +1720,9 @@
                         id: id,
                         enabled: get("conCfg_enabled"),
                         name: get("conCfg_name"),
+                        // Powermeter
+                        pmId: get("conCfg_pmId"),
+                        pmTarget: get("conCfg_pmTarget"),
                         // Properties
                         type: get("conCfg_type"),
                         refresh: get("conCfg_refresh"),
