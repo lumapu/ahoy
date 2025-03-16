@@ -112,16 +112,13 @@ inline void Communication::innerLoop(QueueElement *q) {
         case States::START: {
             q->setTs(*this->timestamp);
 
-            uint8_t framesExpected = getFramesExpected(q); // function to get expected frame count.
-            uint16_t timeout = DURATION_TXFRAME + framesExpected*DURATION_ONEFRAME + duration_reserve[(int)q->iv->getRadioType()];
+            uint16_t timeout = DURATION_TXFRAME + getFramesExpected(q) * DURATION_ONEFRAME + DurationReserve[(int)q->iv->getRadioType()];
             if(q->isDevControl) {
-                if(ActivePowerContr == q->cmd)
-                    q->iv->powerLimitAck = false;
                 q->iv->sendControlPacket(q->cmd, false, timeout);
             } else
                 q->iv->prepareDevInformCmd(q->cmd, q->ts, false, timeout);
 
-            if((!this->isRetransmit && (q->cmd == AlarmData)) || (q->cmd == GridOnProFilePara))
+            if((!this->isRetransmit) && ((q->cmd == AlarmData) || (q->cmd == GridOnProFilePara)))
                 q->incrAttempt((q->cmd == AlarmData) ? CommQueue::MoreAttemptsAlarmData : CommQueue::MoreAttemptsGridProfile);
 
             this->isRetransmit = false;
@@ -261,8 +258,6 @@ inline void Communication::innerLoop(QueueElement *q) {
 
                 fragmentNr = this->maxFragmentId + 1;
             }
-
-            //Log.info("maxFragmentId: %d, fragmentNr: %d", this->maxFragmentId, fragmentNr);
 
             if(fragmentNr) {
                 if(0 == q->attempts) {
@@ -592,7 +587,7 @@ inline bool Communication::compilePayload(QueueElement *q) {
 }
 
 void Communication::sendRetransmit(QueueElement *q, uint8_t i) {
-    uint16_t  timeout = DURATION_TXFRAME + DURATION_ONEFRAME + duration_reserve[(int)q->iv->getRadioType()];
+    uint16_t timeout = DURATION_TXFRAME + DURATION_ONEFRAME + DurationReserve[(int)q->iv->getRadioType()];
     q->iv->getRadio()->setExpectedFrames(1);
     q->iv->getRadio()->sendCmdPacket(q->iv, TX_REQ_INFO, (SINGLE_FRAME + i), true, timeout);
     q->iv->radioStatistics.retransmits++;
@@ -842,7 +837,7 @@ void Communication::miNextRequest(uint8_t cmd, QueueElement *q) {
     q->iv->getRadio()->setExpectedFrames(getFramesExpected(q));
     q->iv->getRadio()->sendCmdPacket(q->iv, cmd, 0x00, true);
 
-    q->iv->getRadio()->mRadioWaitTime.startTimeMonitor(DURATION_TXFRAME + DURATION_ONEFRAME + duration_reserve[(int)q->iv->getRadioType()]);
+    q->iv->getRadio()->mRadioWaitTime.startTimeMonitor(DURATION_TXFRAME + DURATION_ONEFRAME + DurationReserve[(int)q->iv->getRadioType()]);
     q->iv->miMultiParts = 0;
     q->iv->mGotFragment = 0;
     if(*mSerialDebug) {
@@ -857,7 +852,7 @@ void Communication::miRepeatRequest(QueueElement *q) {
     q->setAttempt();    // if function is called, we got something, and we necessarily need more transmissions for MI types...
     q->iv->getRadio()->sendCmdPacket(q->iv, q->cmd, 0x00, true);
     q->iv->radioStatistics.retransmits++;
-    q->iv->getRadio()->mRadioWaitTime.startTimeMonitor(DURATION_TXFRAME + DURATION_ONEFRAME + duration_reserve[(int)q->iv->getRadioType()]);
+    q->iv->getRadio()->mRadioWaitTime.startTimeMonitor(DURATION_TXFRAME + DURATION_ONEFRAME + DurationReserve[(int)q->iv->getRadioType()]);
     if(*mSerialDebug) {
         Log.info("(#%d) resend request (%d attempts left): 0x%02X", q->iv->getIndex(), q->attempts, q->cmd);
     }

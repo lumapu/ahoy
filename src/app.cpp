@@ -173,7 +173,7 @@ void app::setup() {
         , &this->consumer
         #endif
     );
-    this->api.setup(mConfig
+    this->api.setup(&mSettings
         #if defined(PLUGIN_ZEROEXPORT)
         , &this->zeroExport
         #endif

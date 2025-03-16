@@ -338,6 +338,11 @@ label.checkbox span:after {
     border-top: 1px solid var(--table-border);
 }
 
+.num {
+    text-transform: full-width;
+    letter-spacing: -.35em;
+}
+
 .spinner {
     width: 40px;
     padding: 3px;

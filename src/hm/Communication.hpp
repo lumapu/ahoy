@@ -46,6 +46,8 @@ class Communication : public CommQueue {
             }
         };
 
+        static constexpr uint8_t DurationReserve[2] = {65, 115}; // NRF, CMT
+
     public:
         Communication(uint32_t *timestamp);
         virtual ~Communication() = default;

@@ -40,6 +40,7 @@ Settings::Settings(HmSystem *sys)
         #endif
     }
     , sys {sys}
+    , jsonSize {0}
 {
     this->cfg.valid = false;
     this->cfg.sys.setHmSystem(sys);
@@ -87,7 +88,8 @@ bool Settings::readSettings(const char* path) {
         //DPRINTLN(DBG_INFO, fp.readString());
         //fp.seek(0, SeekSet);
         //----
-        DynamicJsonDocument root(20000);
+        this->jsonSize = fp.size();
+        DynamicJsonDocument root(this->jsonSize * 3);
         DeserializationError err = deserializeJson(root, fp);
         if(!err && (root.size() > 0)) {
             this->cfg.valid = true;
@@ -98,6 +100,10 @@ bool Settings::readSettings(const char* path) {
     }
 
     return this->cfg.valid;
+}
+
+uint32_t Settings::getJsonSize() {
+    return this->jsonSize;
 }
 
 bool Settings::saveSettings() {

@@ -102,6 +102,7 @@ class Settings {
         void toJson(JsonObject obj);
         bool fromJson(JsonObject obj);
         bool readSettings(const char* path);
+        uint32_t getJsonSize();
 
     private:
         //void getConfigVersion(JsonObject obj);
@@ -144,6 +145,7 @@ class Settings {
     private:
         std::array<SettingBase*, 12 + IsESP32 + HasEthernet + HasPowermeter + HasConsumer + HasZeroExport> settings;
         HmSystem *sys;
+        uint32_t jsonSize;
 
 };
 

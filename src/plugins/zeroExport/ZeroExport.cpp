@@ -126,8 +126,12 @@ void ZeroExport::loop(std::function<float(uint8_t group)> powerMeterMin, std::fu
     uint16_t groupPower = 0;
     uint16_t groupLimit = 0;
     loopThroughGroups([iv, &groupPower, &groupLimit](ZeroExportGroup* grp) {
-        groupPower += grp->findInverterById(iv->getIndex())->power;  // Calc Data->groupPower
-        groupLimit += grp->findInverterById(iv->getIndex())->limit;  // Calc Data->groupLimit
+        ZeroExportGroupInverter *giv = grp->findInverterById(iv->getIndex());
+        if(nullptr != giv) {
+            groupPower += giv->power;  // Calc Data->groupPower
+            groupLimit += giv->limit;  // Calc Data->groupLimit
+        } else
+            Log.info("ze: iv-id: %d not found in group-id: %d", iv->getIndex(), grp->id);
         return true;
     });
 

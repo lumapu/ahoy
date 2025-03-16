@@ -193,6 +193,9 @@ void Inverter::printHeuristicsStatus() const {
 }
 
 void Inverter::sendControlPacket(uint8_t cmd, bool isRetransmit, uint16_t timeout) {
+    if(ActivePowerContr == cmd)
+        this->powerLimitAck = false;
+
     if(this->radio)
         this->radio->sendControlPacket(this, cmd, this->powerLimit, isRetransmit, timeout);
 }

@@ -54,7 +54,7 @@ class RestApi {
             mHeapFrag       = 0;
         }
 
-        void setup(Settings::Config *config
+        void setup(Settings *settings
             #if defined(PLUGIN_ZEROEXPORT)
             , ZeroExport* ze
             #endif
@@ -65,7 +65,8 @@ class RestApi {
             , Consumer* con
             #endif
         ) {
-            mConfig   = config;
+            this->settings = settings;
+            mConfig   = &settings->cfg;
             #if defined(PLUGIN_ZEROEXPORT)
             this->ze = ze;
             #endif
@@ -179,6 +180,7 @@ class RestApi {
 
         void onApiPostBody(AsyncWebServerRequest *request, uint8_t *data, size_t len, size_t index, size_t total) {
             Log.verbose("onApiPostBody");
+            String path = request->url().substring(5);
 
             if(0 == index) {
                 if(nullptr != mTmpBuf)
@@ -192,18 +194,21 @@ class RestApi {
             if((len + index) != total)
                 return; // not last frame - nothing to do
 
-            #if (defined(PLUGIN_ZEROEXPORT) || defined(PLUGIN_POWERMETER) || defined(PLUGIN_CONSUMER))
-                #if defined(CONFIG_IDF_TARGET_ESP32S3)
-                    DynamicJsonDocument json(30000);
-                    AsyncJsonResponse* response = new AsyncJsonResponse(false, 20000);
-                #else
-                    DynamicJsonDocument json(20000);
-                    AsyncJsonResponse* response = new AsyncJsonResponse(false, 12000);
-                #endif
+            #if defined(CONFIG_IDF_TARGET_ESP32S3)
+            size_t receiveSize = 30000;
+            size_t sendSize = 30000;
             #else
-            DynamicJsonDocument json(8000);
-            AsyncJsonResponse* response = new AsyncJsonResponse(false, 8000);
+            size_t receiveSize = 12000;
+            size_t sendSize = 12000;
             #endif
+
+            if(path == "setup") {
+                receiveSize = total * 4;
+                sendSize = this->settings->getJsonSize() * 4;
+            }
+
+            DynamicJsonDocument json(receiveSize);
+            AsyncJsonResponse* response = new AsyncJsonResponse(false, sendSize);
 
             JsonObject root = response->getRoot();
             DeserializationError err = deserializeJson(json, reinterpret_cast<const char*>(mTmpBuf), mTmpSize);
@@ -211,14 +216,10 @@ class RestApi {
             Log.debug("total size: %d", total);
             Log.debug("json size:", json.memoryUsage());
 
-            if(!json.is<JsonObject>())
-                root[F("error")] = F(DESER_FAILED);
-            else {
+            if(json.is<JsonObject>()) {
                 JsonObject obj = json.as<JsonObject>();
 
-                root[F("success")] = (err) ? false : true;
                 if(!err) {
-                    String path = request->url().substring(5);
                     if(path == "info")
                         root[F("success")] = apiInfo(obj, root, request->client()->remoteIP().toString().c_str());
                     else if(path == "ctrl")
@@ -238,6 +239,9 @@ class RestApi {
                         default:                                    root[F("error")] = F(DESER_FAILED);     break;
                     }
                 }
+                root[F("success")] = (err) ? false : true;
+            } else {
+                root[F("error")] = F(DESER_FAILED);
             }
 
             response->setLength();
@@ -1045,6 +1049,7 @@ class RestApi {
         IApp *mApp = nullptr;
         HmSystem *mSys = nullptr;
         AsyncWebServer *mSrv = nullptr;
+        Settings *settings = nullptr;
         Settings::Config *mConfig = nullptr;
 
         uint32_t mTimezoneOffset = 0;

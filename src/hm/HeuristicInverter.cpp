@@ -8,6 +8,7 @@
 #include "HmInverter.hpp"
 #include "../utils/DebugPrint.hpp"
 #include "hmDefines.h"
+#include "NrfRadio.hpp"
 
 HeuristicInverter::HeuristicInverter(Inverter& iv, bool enabled)
     : iv {iv}
@@ -94,7 +95,7 @@ void HeuristicInverter::setNextTxChannel() {
         this->testPeriodFailCnt = 0;
     }
 
-    this->iv.getRadio()->txRetriesNext = getRetries();
+    ((NrfRadio*)(this->iv.getRadio()))->setRetriesNext(getRetries());
 }
 
 uint8_t HeuristicInverter::getMaxRfQuality() {

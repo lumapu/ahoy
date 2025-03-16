@@ -80,8 +80,7 @@ class Radio {
 
     public:
         std::queue<packet_t> mBufCtrl;
-        TimeMonitor mRadioWaitTime = TimeMonitor(0, true);  // start as expired (due to code in RESET state)
-        uint8_t txRetriesNext = 15;                        // let heuristics tell us the next reties count (for nRF type radios only)
+        TimeMonitor mRadioWaitTime = TimeMonitor(0, true);  // start as expired
 
 
     protected:
@@ -92,6 +91,7 @@ class Radio {
         std::atomic<bool> irqRcvd;
         uint32_t dtuSn;
 
+        uint8_t txRetriesNext; // let heuristics tell us the next reties count (for nRF type radios only)
         uint8_t framesExpected;
 
         std::array<uint8_t, MAX_RF_PAYLOAD_SIZE> mTxBuf;

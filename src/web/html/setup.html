@@ -314,7 +314,7 @@
                             ml("div", {class: "row my-1 py-2 line"}, [
                                 ml("div", {class: "col col-sm-0"}, badge(iv.en, ((iv.en) ? "{#ENABLED}" : "{#DISABLED}"))),
                                 ml("div", {class: "col"}, iv.name),
-                                ml("div", {class: "col"}, iv.sn.toString(16)),
+                                ml("div", {class: "col num"}, iv.sn.toString(16).toUpperCase()),
                                 ml("div", {class: "col-3"}, ml("div", {class: "row", style: "justify-content: space-between"}, [
                                     ml("div", {}),
                                     ml("div", {class: "flex"}, [

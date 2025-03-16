@@ -300,6 +300,10 @@ bool NrfRadio::isPVariant(void) const {
     return false;
 }
 
+void NrfRadio::setRetriesNext(uint8_t retries) {
+    this->txRetriesNext = retries;
+}
+
 void NrfRadio::startLoop(NrfRadio* c) {
     for(;;) {
         c->innerLoop();

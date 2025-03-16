@@ -13,6 +13,7 @@ Radio::Radio()
     , irqRcvd {false}
     , dtuSn {generateDtuSn()}
 
+    , txRetriesNext {15}
     , framesExpected {0x0c}
 {
     mTxBuf.fill(0);

@@ -58,6 +58,8 @@ class NrfRadio : public Radio {
         uint8_t getDataRate(void) const override;
         bool isPVariant(void) const;
 
+        void setRetriesNext(uint8_t retries);
+
     private:
         static void startLoop(NrfRadio* c);
         void innerLoop();
