@@ -88,13 +88,17 @@ bool Settings::readSettings(const char* path) {
         //DPRINTLN(DBG_INFO, fp.readString());
         //fp.seek(0, SeekSet);
         //----
-        this->jsonSize = fp.size();
-        DynamicJsonDocument root(this->jsonSize * 3);
+
+        DynamicJsonDocument root(MAX_ALLOWED_BUF_SIZE);
         DeserializationError err = deserializeJson(root, fp);
         if(!err && (root.size() > 0)) {
             this->cfg.valid = true;
             fromJson(root.as<JsonObject>());
         }
+
+        this->jsonSize = root.memoryUsage();
+        if(this->jsonSize < 5000)
+            this->jsonSize = 5000;
 
         fp.close();
     }
@@ -140,6 +144,8 @@ bool Settings::saveSettings() {
         Log.error("can't write settings file!");
         retval = false;
     }
+
+    this->jsonSize = json.memoryUsage();
 
     fp.close();
 

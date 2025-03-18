@@ -203,8 +203,8 @@ class RestApi {
             #endif
 
             if(path == "setup") {
-                receiveSize = total * 4;
-                sendSize = this->settings->getJsonSize() * 4;
+                receiveSize = total * 2;
+                sendSize = this->settings->getJsonSize() * 2;
             }
 
             DynamicJsonDocument json(receiveSize);
@@ -242,6 +242,11 @@ class RestApi {
                 root[F("success")] = (err) ? false : true;
             } else {
                 root[F("error")] = F(DESER_FAILED);
+            }
+
+            if(path == "setup") {
+                Log.debug("rec: %d, send: %d", receiveSize, sendSize);
+                Log.debug("used rec: %d, used send: %d", json.memoryUsage(), root.memoryUsage());
             }
 
             response->setLength();
