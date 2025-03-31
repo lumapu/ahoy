@@ -66,6 +66,7 @@ class Radio {
 
         void setExpectedFrames(uint8_t framesExpected);
         uint8_t getExpectedFrames(void) const;
+        bool isTimeout() const;
 
     protected:
         virtual void sendPacket(Inverter *iv, uint8_t len, bool isRetransmit, bool appendCrc16=true) = 0;
@@ -80,7 +81,6 @@ class Radio {
 
     public:
         std::queue<packet_t> mBufCtrl;
-        TimeMonitor mRadioWaitTime = TimeMonitor(0, true);  // start as expired
 
 
     protected:
@@ -93,6 +93,7 @@ class Radio {
 
         uint8_t txRetriesNext; // let heuristics tell us the next reties count (for nRF type radios only)
         uint8_t framesExpected;
+        TimeMonitor radioWaitTime;  // start as expired
 
         std::array<uint8_t, MAX_RF_PAYLOAD_SIZE> mTxBuf;
 };

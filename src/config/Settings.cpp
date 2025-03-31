@@ -92,6 +92,7 @@ bool Settings::readSettings(const char* path) {
         DynamicJsonDocument root(MAX_ALLOWED_BUF_SIZE);
         DeserializationError err = deserializeJson(root, fp);
         if(!err && (root.size() > 0)) {
+            root.shrinkToFit();
             this->cfg.valid = true;
             fromJson(root.as<JsonObject>());
         }
@@ -167,42 +168,15 @@ void Settings::toJson(JsonObject obj) {
 
 bool Settings::fromJson(JsonObject obj) {
     for (const auto& elm : settings) {
-        if(obj.containsKey(elm->getKey()))
+        if(obj.containsKey(elm->getKey())) {
             elm->fromJson(obj[elm->getKey()]);
+            elm->setup();
+        }
     }
 
     this->sys->loopThroughRadios([this](Radio* radio) {
-        if(Radio::Type::NRF == radio->getType()) {
-            #if defined(SPI_HAL)
-            ((NrfRadio*)radio)->setup(
-                this->cfg.nrf.pinMosi,
-                this->cfg.nrf.pinMiso,
-                this->cfg.nrf.pinSclk,
-                this->cfg.nrf.pinCe,
-                this->cfg.nrf.pinCs,
-                this->cfg.nrf.pinIrq
-            );
-            #else
-                #if defined(ESP32)
-                    #if CONFIG_IDF_TARGET_ESP32C3 || CONFIG_IDF_TARGET_ESP32S2 || CONFIG_IDF_TARGET_ESP32S3
-                        #define SPI_CLASS SPIClass(HSPI)
-                    #else
-                        #define SPI_CLASS SPIClass(VSPI)
-                    #endif
-                    ((NrfRadio*)radio)->setup(new SPI_CLASS,
-                    this->cfg.nrf.pinCe,
-                    this->cfg.nrf.pinCs,
-                    this->cfg.nrf.pinIrq);
-                #endif
-            #endif
-        }
-        #if defined(ESP32)
-        else if(Radio::Type::CMT == radio->getType()) {
-            ((CmtRadio*)radio)->setup(this->cfg.serial.debug, this->cfg.serial.privacyLog, this->cfg.serial.printWholeTrace, this->cfg.sys.region);
-        #endif
-        }
         radio->setDebugOptions(this->cfg.serial.debug, this->cfg.serial.privacyLog, this->cfg.serial.printWholeTrace);
     });
 
-    return this->saveSettings();
+    return true;
 }

@@ -21,6 +21,13 @@ const char* SettingCmt::getKey() {
     return key;
 }
 
+void SettingCmt::setup() {
+    if(this->enabled) {
+        CmtRadio* radio = (CmtRadio*)this->sys->getRadio(Radio::Type::CMT);
+        radio->setup();
+    }
+}
+
 void SettingCmt::toJson(JsonObject obj, bool includePassword) {
     obj[F("en")]   = (bool) this->enabled;
     obj[F("clk")]  = this->pinSclk;

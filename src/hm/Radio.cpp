@@ -15,6 +15,7 @@ Radio::Radio()
 
     , txRetriesNext {15}
     , framesExpected {0x0c}
+    , radioWaitTime {TimeMonitor(0, true)}
 {
     mTxBuf.fill(0);
 }
@@ -35,13 +36,13 @@ Radio::IrqStatus Radio::getIrqStatus() const {
 }
 
 void Radio::sendCmdPacket(Inverter *iv, uint8_t mid, uint8_t pid, bool isRetransmit, uint16_t timeout, bool appendCrc16) {
-    mRadioWaitTime.startTimeMonitor(timeout);
+    this->radioWaitTime.startTimeMonitor(timeout);
     initPacket(getIvId(iv), mid, pid);
     sendPacket(iv, 10, isRetransmit, appendCrc16);
 }
 
 void Radio::prepareDevInformCmd(Inverter *iv, uint8_t cmd, uint32_t ts, uint16_t alarmMesId, bool isRetransmit, uint16_t timeout, uint8_t reqfld) { // might not be necessary to add additional arg.
-    mRadioWaitTime.startTimeMonitor(timeout);
+    this->radioWaitTime.startTimeMonitor(timeout);
     #if defined(GENERATION_MI_SUPPORT)
     if(AhoyLib::Generation::MI == getIvGen(iv)) {
         if(this->serialDebug)
@@ -75,6 +76,10 @@ void Radio::setExpectedFrames(uint8_t framesExpected) {
 
 uint8_t Radio::getExpectedFrames(void) const {
     return this->framesExpected;
+}
+
+bool Radio::isTimeout() const {
+    return this->radioWaitTime.isTimeout();
 }
 
 void Radio::initPacket(uint64_t ivId, uint8_t mid, uint8_t pid) {

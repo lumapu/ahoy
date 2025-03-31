@@ -16,6 +16,7 @@ class SettingCmt : public SettingBase {
         virtual ~SettingCmt() = default;
 
         const char* getKey() override;
+        void setup() override;
         void toJson(JsonObject obj, bool includePassword = false) override;
         void fromJson(JsonObject obj) override;
 

@@ -13,6 +13,9 @@ HmSystem::HmSystem(IApp* app, uint32_t *timestamp, OnIvAddedEvent onIvAddedListe
 {
     Inverter::Timestamp = timestamp;
     Inverter::App = app;
+
+    this->mutex = xSemaphoreCreateBinaryStatic(&this->mutex_buffer);
+    xSemaphoreGive(this->mutex);
 }
 
 void HmSystem::loop() {
@@ -77,6 +80,7 @@ void HmSystem::loopThroughRadios(std::function<void(Radio* radio)> cb) {
 Inverter* HmSystem::addInverter(const HmSerial &serial) {
     Inverter* retval = nullptr;
 
+    xSemaphoreTake(this->mutex, portMAX_DELAY);
     std::unique_ptr<Inverter> inverter {new Inverter {serial}};
     Generation inverterGerneration = inverter->getGeneration();
     if (inverterGerneration != Generation::UNKOWN)
@@ -87,11 +91,12 @@ Inverter* HmSystem::addInverter(const HmSerial &serial) {
 
         if(inverter->setRadio(radio)) {
             inverter->setIndex((uint8_t)this->inverters.size());
-            if(nullptr != onIvAddedListener)
-                onIvAddedListener(inverter.get());
             retval = this->inverters.emplace_back(std::move(inverter)).get();
+            if(nullptr != onIvAddedListener)
+                onIvAddedListener(retval);
         }
     }
+    xSemaphoreGive(this->mutex);
 
     return retval;
 }
@@ -99,6 +104,8 @@ Inverter* HmSystem::addInverter(const HmSerial &serial) {
 bool HmSystem::removeInverter(Inverter *inverter) {
     bool retval = false;
     uint8_t newIndex = 0;
+
+    xSemaphoreTake(this->mutex, portMAX_DELAY);
     for (auto it = this->inverters.begin(); it != this->inverters.end();) {
         if((*it)->info.serial.u64 == inverter->info.serial.u64) {
             it = this->inverters.erase(it);
@@ -108,28 +115,41 @@ bool HmSystem::removeInverter(Inverter *inverter) {
             ++it;
         }
     }
+    xSemaphoreGive(this->mutex);
 
     return retval;
 }
 
 Inverter *HmSystem::findInverterByRadioId(const uint8_t buf[]) {
     Inverter* retval = nullptr;
+
+    xSemaphoreTake(this->mutex, portMAX_DELAY);
     if (auto lookup = std::find_if(this->inverters.begin(), this->inverters.end(), [&buf](const std::unique_ptr<Inverter> &inverter) { return !memcmp(inverter->getRadioId().b + 1, buf, 4); }); lookup != this->inverters.end())
         retval = lookup->get();
+    xSemaphoreGive(this->mutex);
+
     return retval;
 }
 
 Inverter *HmSystem::findInverterBySerial(const HmSerial &serial) {
     Inverter *retval = nullptr;
+
+    xSemaphoreTake(this->mutex, portMAX_DELAY);
     if (auto lookup = std::find_if(this->inverters.begin(), this->inverters.end(), [&serial](const std::unique_ptr<Inverter> &inverter) { return inverter->info.serial.u64 == serial.u64; }); lookup != this->inverters.end())
         retval = lookup->get();
+    xSemaphoreGive(this->mutex);
+
     return retval;
 }
 
 Inverter *HmSystem::findInverterById(uint8_t index) {
     Inverter *retval = nullptr;
+
+    xSemaphoreTake(this->mutex, portMAX_DELAY);
     if (auto lookup = std::find_if(this->inverters.begin(), this->inverters.end(), [index](const std::unique_ptr<Inverter> &inverter) { return inverter->getIndex() == index; }); lookup != this->inverters.end())
         retval = lookup->get();
+    xSemaphoreGive(this->mutex);
+
     return retval;
 }
 
@@ -139,13 +159,17 @@ uint8_t HmSystem::getNumInverters(void)  {
 }
 
 void HmSystem::loopThroughInverters(std::function<void(Inverter* iv)> cb) {
+    xSemaphoreTake(this->mutex, portMAX_DELAY);
     for(auto&& iv : this->inverters) {
         cb(iv.get());
     }
+    xSemaphoreGive(this->mutex);
 }
 
 void HmSystem::sortInverters() {
+    xSemaphoreTake(this->mutex, portMAX_DELAY);
     std::sort(this->inverters.begin(), this->inverters.end(), [](const std::unique_ptr<Inverter>& a, const std::unique_ptr<Inverter>& b) {
         return a->getIndex() < b->getIndex();
     });
+    xSemaphoreGive(this->mutex);
 }

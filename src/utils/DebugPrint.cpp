@@ -151,11 +151,13 @@ void DebugPrint::verbose(String msg) {
 
 void DebugPrint::addLogMessage(Level level, const char* format, va_list args) {
     xSemaphoreTake(this->mutex, portMAX_DELAY);
-    this->msg.level = level;
-    this->msg.timestamp = this->app->getTimestampMs();
-    vsnprintf(this->msg.text, MaxLogMsgLength, format, args);
+    if(nullptr != this->app) {
+        this->msg.level = level;
+        this->msg.timestamp = this->app->getTimestampMs();
+        vsnprintf(this->msg.text, MaxLogMsgLength, format, args);
 
-    this->queue.push(this->msg);
+        this->queue.push(this->msg);
+    }
     xSemaphoreGive(this->mutex);
 }
 

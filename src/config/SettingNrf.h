@@ -16,6 +16,7 @@ class SettingNrf : public SettingBase {
         virtual ~SettingNrf() = default;
 
         const char* getKey() override;
+        void setup() override;
         void toJson(JsonObject obj, bool includePassword = false) override;
         void fromJson(JsonObject obj) override;
 

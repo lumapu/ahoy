@@ -100,7 +100,7 @@ void NrfRadio::innerLoop() {
         if ((millis() - this->timeslotStart) < this->innerLoopTimeout)
             return; // nothing to do, still waiting
 
-        if (mRadioWaitTime.isTimeout()) { // timeout reached!
+        if (this->radioWaitTime.isTimeout()) { // timeout reached!
             this->nrfIsInRxMode = false;
             this->rxReady = false;
             return;
@@ -164,7 +164,7 @@ void NrfRadio::innerLoop() {
         if(this->rxReady) {
             if (getReceived()) { // check what we got, returns true for last package or success for single frame request
                 this->nrfIsInRxMode = false;
-                mRadioWaitTime.startTimeMonitor(DURATION_PAUSE_LASTFR); // let the inverter first end his transmissions
+                this->radioWaitTime.startTimeMonitor(DURATION_PAUSE_LASTFR); // let the inverter first end his transmissions
                 this->nrf24->stopListening();
             } else {
                 this->innerLoopTimeout = DURATION_LISTEN_MIN;
@@ -201,7 +201,7 @@ bool NrfRadio::isChipConnected(void) const {
 }
 
 void NrfRadio::sendControlPacket(Inverter *iv, uint8_t cmd, uint16_t *data, bool isRetransmit, uint16_t timeout) {
-    mRadioWaitTime.startTimeMonitor(timeout);
+    this->radioWaitTime.startTimeMonitor(timeout);
     Log.info("(#%d) sendControlPacket cmd: 0x%02X", iv->getIndex(), cmd);
     initPacket(iv->radioId.u64, TX_REQ_DEVCONTROL, SINGLE_FRAME);
     uint8_t cnt = 10;

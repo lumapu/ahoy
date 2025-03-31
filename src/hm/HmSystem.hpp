@@ -53,6 +53,9 @@ private:
     std::vector<std::unique_ptr<Radio>> radios;
     std::vector<std::unique_ptr<Inverter>> inverters;
     OnIvAddedEvent onIvAddedListener;
+
+    SemaphoreHandle_t mutex;
+    StaticSemaphore_t mutex_buffer;
 };
 
 #endif /*__HMSYSTEM_HPP__ */

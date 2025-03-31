@@ -13,6 +13,10 @@
 
 SettingBase::SettingBase() {}
 
+void SettingBase::setup() {
+    // nothing to do
+}
+
 void SettingBase::setDefaultDeviceName(char ptr[], const uint8_t maxLen) {
     uint8_t mac[6];
     WiFi.macAddress(mac);

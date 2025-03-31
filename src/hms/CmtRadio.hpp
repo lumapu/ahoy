@@ -18,8 +18,10 @@ class CmtRadio : public Radio {
         CmtRadio(SettingCmt *cfg);
         virtual ~CmtRadio() = default;
 
-        void setup(bool serialDebug, bool privacyMode, bool printWholeTrace, uint8_t region = 0);
+        void setup();
         void loop() override;
+
+        void setRegion(uint8_t region = 0);
 
         Radio::Type getType() const;
         bool isSupported(Generation generation) const;

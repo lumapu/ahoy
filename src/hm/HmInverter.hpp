@@ -126,6 +126,7 @@ class Inverter : public HmInverterCommunication {
         Radio::Type getRadioType();
         const bool isRadioType(Radio::Type type) const;
         const AhoyLib::HmSerial& getRadioId() const;
+        bool isRadioTimeout() const;
         void printHeuristicsStatus() const;
         void sendControlPacket(uint8_t cmd, bool isRetransmit, uint16_t timeout);
         void prepareDevInformCmd(uint8_t cmd, uint32_t ts, bool isRetransmit, uint16_t timeout, uint8_t reqfld=TX_REQ_INFO);

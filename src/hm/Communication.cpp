@@ -128,7 +128,7 @@ inline void Communication::innerLoop(QueueElement *q) {
             break;
 
         case States::WAIT:
-            if (!q->iv->getRadio()->mRadioWaitTime.isTimeout())
+            if (!q->iv->isRadioTimeout())
                 return;
             this->state = States::CHECK_FRAMES;
             break;
@@ -139,7 +139,7 @@ inline void Communication::innerLoop(QueueElement *q) {
 
             if((buffer.empty() && !this->isRetransmit) ) {
                 if(*mSerialDebug)
-                    Log.warn("(#%d) request timeout: %dms", q->iv->getIndex(), q->iv->getRadio()->mRadioWaitTime.getRunTime());
+                    Log.warn("(#%d) request timeout", q->iv->getIndex());
 
                 if(!q->iv->hasFragment()) {
                     if(q->iv->isRadioType(Radio::Type::CMT)) {
@@ -160,7 +160,7 @@ inline void Communication::innerLoop(QueueElement *q) {
                             q->iv->heuristics.evalTxChQuality(false, 0);
                             q->iv->heuristics.setNextTxChannel();
                             q->iv->radioStatistics.retransmits++;
-                            q->iv->getRadio()->mRadioWaitTime.stopTimeMonitor();
+                            //q->iv->getRadio()->mRadioWaitTime.stopTimeMonitor();
                             this->state = States::START;
                             return;
                         }
@@ -212,7 +212,7 @@ inline void Communication::innerLoop(QueueElement *q) {
             else {
                 if(q->iv->miMultiParts < 6) {
                     this->state = States::WAIT;
-                    if(q->iv->getRadio()->mRadioWaitTime.isTimeout() && q->attempts) {
+                    if(q->iv->isRadioTimeout() && q->attempts) {
                         miRepeatRequest(q);
                         return;
                     }

@@ -20,17 +20,13 @@ CmtRadio::CmtRadio(SettingCmt *cfg)
 
 }
 
-void CmtRadio::setup(bool serialDebug, bool privacyMode, bool printWholeTrace, uint8_t region) {
+void CmtRadio::setup() {
     if(!cfg->enabled)
         return;
-
-    this->privacyMode = privacyMode;
-    this->serialDebug = serialDebug;
-    this->printWholeTrace = printWholeTrace;
     mTxBuf.fill(0);
 
     this->cmt.setup(cfg->pinSclk, cfg->pinSdio, cfg->pinCsb, cfg->pinFcsb);
-    reset(static_cast<RegionCfg>(region));
+    reset(static_cast<RegionCfg>(0));
 }
 
 void CmtRadio::loop() {
@@ -53,6 +49,10 @@ void CmtRadio::loop() {
     return;
 }
 
+void CmtRadio::setRegion(uint8_t region) {
+    reset(static_cast<RegionCfg>(region));
+}
+
 Radio::Type CmtRadio::getType() const {
     return Type::CMT;
 }
@@ -69,7 +69,7 @@ void CmtRadio::sendControlPacket(Inverter *iv, uint8_t cmd, uint16_t *data, bool
     if(!this->cfg->enabled)
         return;
 
-    mRadioWaitTime.startTimeMonitor(timeout);
+    this->radioWaitTime.startTimeMonitor(timeout);
     Log.info("(#%d) sendControlPacket cmd: 0x%02X", iv->getIndex(), cmd);
     initPacket(iv->radioId.u64, TX_REQ_DEVCONTROL, SINGLE_FRAME);
     uint8_t cnt = 10;
@@ -219,6 +219,6 @@ void CmtRadio::getRx(void) {
 
     if(p.packet[9] > ALL_FRAMES) { // indicates last frame
         setExpectedFrames(p.packet[9] - ALL_FRAMES);
-        mRadioWaitTime.startTimeMonitor(2); // let the inverter first get back to rx mode?
+        this->radioWaitTime.startTimeMonitor(2); // let the inverter first get back to rx mode?
     }
 }

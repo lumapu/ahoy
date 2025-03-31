@@ -35,6 +35,7 @@ class SettingBase {
         virtual ~SettingBase() = default;
 
         virtual const char* getKey() = 0;
+        virtual void setup();
         virtual void toJson(JsonObject obj, bool includePassword = false) = 0;
         virtual void fromJson(JsonObject obj) = 0;
 

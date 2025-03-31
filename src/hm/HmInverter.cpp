@@ -17,10 +17,15 @@ Inverter::Inverter(const HmSerial &serial)
     , radio {nullptr}
     , index {NoIndex}
     , heuristics {*this, (this->info.generation == Generation::HM || this->info.generation == Generation::MI)}
+
+    , channelName {nullptr}
+    , mOffYD {nullptr}
+    , mLastYD {nullptr}
 {
     memset(this->name, 0, MaxNameLength);
     yieldCorrection.fill(0);
     channelMaxPower.fill(0);
+
     this->channelName = new char*[this->info.numCh];
     this->mOffYD = new float[this->info.numCh];
     this->mLastYD = new float[this->info.numCh];
@@ -180,6 +185,10 @@ const bool Inverter::isRadioType(Radio::Type type) const {
 
 const AhoyLib::HmSerial& Inverter::getRadioId() const {
     return this->radioId;
+}
+
+bool Inverter::isRadioTimeout() const {
+    return this->radio->isTimeout();
 }
 
 void Inverter::printHeuristicsStatus() const {
@@ -602,6 +611,9 @@ void Inverter::initAssignment(record_t *rec, uint8_t cmd) {
     }
 
     if(0 != rec->length) {
+        if(nullptr != rec->record)
+            delete[] rec->record;
+
         rec->record = new float[rec->length];
         memset(rec->record, 0, sizeof(float) * rec->length);
     }
