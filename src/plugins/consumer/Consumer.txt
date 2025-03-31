@@ -18,10 +18,32 @@ Shelly Dimmer 2
 
 
 Shelly plus 1PM
-#    urlState                    192.168.1.1/rpc/
-#    jsonPathState               lights[0].ison
-#    jsonPathPercent             lights[0].brightness
-#    jsonPathPower               meters[0].power
+    urlState                    192.168.1.1/rpc/Switch.GetStatus?id=0
+    jsonPathState               output
+    jsonPathPercent
+    jsonPathPower               apower
     urlSet                      192.168.1.1/relay/0
     varState                    turn
-    varPercent                  nicht vorhanden
+    varPercent
+
+
+
+Shelly plus 4PM (je Ausgang einmal anlegen)
+    urlState                    192.168.1.1/rpc/Switch.GetStatus?id=0
+    jsonPathState               output
+    jsonPathPercent
+    jsonPathPower               apower
+    urlSet                      192.168.1.1/relay/0
+    varState                    turn
+    varPercent
+
+
+
+Shelly plug S
+    urlState                    192.168.1.1/rpc/Switch.GetStatus?id=0
+    jsonPathState               output
+    jsonPathPercent
+    jsonPathPower               apower
+    urlSet                      192.168.1.1/relay/0
+    varState                    turn
+    varPercent
