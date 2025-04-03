@@ -215,7 +215,11 @@ class app : public IApp, public ah::Scheduler {
         }
 
         bool setConfiguration(JsonObject obj) {
-            return mSettings.fromJson(obj);
+            bool retval = mSettings.fromJson(obj);
+            if(retval)
+                mSettings.saveSettings();
+
+            return retval;
         }
 
         void setRebootFlag() override {
