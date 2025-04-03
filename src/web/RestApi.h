@@ -204,7 +204,7 @@ class RestApi {
 
             if(path == "setup") {
                 receiveSize = total * 2;
-                sendSize = this->settings->getJsonSize() * 2;
+                sendSize = this->settings->getJsonSize() * 3;
             }
 
             DynamicJsonDocument json(receiveSize);
@@ -969,7 +969,7 @@ class RestApi {
                 else if(String("restart") == cmd)
                     accepted = iv->setDevControlRequest(Restart);
                 else if(cmd.startsWith("limit_")) {
-                    iv->powerLimit[0] = static_cast<uint16_t>(jsonIn["val"].as<float>() * 10.0);
+                    iv->powerLimit[0] = static_cast<uint16_t>(std::round(jsonIn["val"].as<float>() * 10.0));
                     if(String("limit_persistent_relative") == cmd)
                         iv->powerLimit[1] = RelativPersistent;
                     else if(String("limit_persistent_absolute") == cmd)
