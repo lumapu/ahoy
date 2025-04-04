@@ -94,9 +94,6 @@ void Inverter::tickSend(std::function<void(uint8_t cmd, bool isDevControl)> cb) 
         } else if(InverterStatus::STANDBY != status)
             Log.warn("Inverter is not avail");
     } else if (AhoyLib::Generation::MI != info.generation) { // HM / HMS / HMT
-        if(InverterStatus::STANDBY == status)
-            return;
-
         mGetLossInterval++;
         if(this->radio->isSupported(AhoyLib::Generation::HM)) {
             // get live data until quality reaches maximum

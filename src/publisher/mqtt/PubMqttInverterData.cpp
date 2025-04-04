@@ -190,29 +190,28 @@ void PubMqttInverter::publishTotal() {
                 total[i] += iv->getChannelFieldValue(CH0, fld[i], rec);
             }
         }
-
-        if (this->sendJson)
-            snprintf(this->val.data(), this->val.size(), "{");
-
-        for(uint8_t i = 0; i < 5; i++) {
-            if (!this->sendJson) {
-                snprintf(this->subTopic.data(), this->subTopic.size(), "total/%s", fields[fld[i]]);
-                snprintf(this->val.data(), this->val.size(), "%g", ah::round3(total[i]));
-                publish(this->subTopic.data(), this->val.data(), ((FLD_YD == fld[i]) || (FLD_YT == fld[i])), QOS_0);
-            } else {
-                snprintf(this->subTopic.data(), this->subTopic.size(), "\"%s\":%g", fields[fld[i]], ah::round3(total[i]));
-                strcat(this->val.data(), this->subTopic.data());
-                if (i < 4)
-                    strcat(this->val.data(), ",");
-                else
-                    strcat(this->val.data(), "}");
-            }
-        }
-
-        if (this->sendJson)
-            publish("total", this->val.data(), true, QOS_0);
-
     }
+
+    if (this->sendJson)
+        snprintf(this->val.data(), this->val.size(), "{");
+
+    for(uint8_t i = 0; i < 5; i++) {
+        if (!this->sendJson) {
+            snprintf(this->subTopic.data(), this->subTopic.size(), "total/%s", fields[fld[i]]);
+            snprintf(this->val.data(), this->val.size(), "%g", ah::round3(total[i]));
+            publish(this->subTopic.data(), this->val.data(), ((FLD_YD == fld[i]) || (FLD_YT == fld[i])), QOS_0);
+        } else {
+            snprintf(this->subTopic.data(), this->subTopic.size(), "\"%s\":%g", fields[fld[i]], ah::round3(total[i]));
+            strcat(this->val.data(), this->subTopic.data());
+            if (i < 4)
+                strcat(this->val.data(), ",");
+            else
+                strcat(this->val.data(), "}");
+        }
+    }
+
+    if (this->sendJson)
+        publish("total", this->val.data(), true, QOS_0);
 
 
     uint8_t cnt = 0;
