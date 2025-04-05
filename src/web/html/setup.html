@@ -1986,6 +1986,10 @@
                                 powerMin: get("invPowerMin" + inv),
                                 powerMax: get("invPowerMax" + inv),
                                 turnOff: get("invTurnOff" + inv)
+// Save
+// TODO: pmTarget Sum, L1, L2, L3
+// TODO: pmNewValues 1-5
+// TODO: pmFunction getPower, getPowerMin, getPowerMax, getPowerAvg, ...
                             }
                         }
                     }
@@ -2060,6 +2064,10 @@
                 for(let g of settings.ze.groups) {
                     if(g.id == grpId) {
                         o = settings.ze.groups[g.id]
+// Save
+// TODO: pmTarget Sum, L1, L2, L3
+// TODO: pmNewValues 1-5
+// TODO: pmFunction getPower, getPowerMin, getPowerMax, getPowerAvg, ...
                         break
                     }
                 }
@@ -2076,15 +2084,37 @@
                         enabled: false,
                         powerMin: 10,
                         powerMax: 600,
-                        turnOff: false
-                    })
+                        turnOff: false,
+// default
+invPmTarget: 0,
+invPmNewValue: 1,
+invPmGetPower: 1
+// TODO: pmTarget Sum, L1, L2, L3
+// TODO: pmNewValues 1-5
+// TODO: pmFunction getPower, getPowerMin, getPowerMax, getPowerAvg, ...
+})
                 }
 
                 let lines = []
+
                 let ivList = []
                 for(iv of settings.dtu.iv) {
                     ivList.push([iv.id, iv.name])
                 }
+
+                let invPmTargetList = [
+                    [0, "Sum"],
+                    [1, "L1"],
+                    [2, "L2"],
+                    [3, "L3"],
+                ]
+
+                let invPmGetPowerList = [
+                    [0, "getPower"],
+                    [1, "getPowerMin"],
+                    [2, "getPowerMax"],
+                    [3, "getPowerAvg"],
+                ]
 
                 lines.push(
                     ml("div", {class: "row my-3"}, [
@@ -2093,6 +2123,13 @@
                         ml("div", {class: "col-2 bold"}, "{#ZE_GROUP_TAB_INVERTER_POWERMIN}"),
                         ml("div", {class: "col-2 bold"}, "{#ZE_GROUP_TAB_INVERTER_POWERMAX}"),
                         ml("div", {class: "col-2 bold"}, "{#ZE_GROUP_TAB_INVERTER_TURNOFF}"),
+// Überschriften
+// TODO: pmTarget Sum, L1, L2, L3
+                        ml("div", {class: "col-2 bold"}, "{#ZE_GROUP_TAB_INVERTER_PMTARGET}"),
+// TODO: pmNewValues 1-5
+                        ml("div", {class: "col-2 bold"}, "{#ZE_GROUP_TAB_INVERTER_NEWVALUES}"),
+// TODO: pmFunction getPower, getPowerMin, getPowerMax, getPowerAvg, ...
+                        ml("div", {class: "col-2 bold"}, "{#ZE_GROUP_TAB_INVERTER_PMFUNCTION}"),
                         ml("div", {class: "col-1"})
                     ])
                 )
@@ -2109,8 +2146,14 @@
                             ml("div", {class: "col-2"}, ml("input", {id: "invPowerMin"+inv, class: "text", type: "number", min: "0", max: "65535", value: el.powerMin}, null)),
                             ml("div", {class: "col-2"}, ml("input", {id: "invPowerMax"+inv, class: "text", type: "number", min: "0", max: "65535", value: el.powerMax}, null)),
                             ml("div", {class: "col-2 a-c"}, checkbox("invTurnOff"+inv, "", el.turnOff)),
-                            ml("div", {class: "col-1 a-c"}, mlNs("svg", {viewBox: "0 0 16 16", class: "mr-4", width: 20, height: 20, "data-id": el.id, "data-grp": grpId, style: "fill: red; cursor: pointer", onclick: function() { zeIvDel(this.dataset.grp, this.dataset.id) }}, getSvgPathes(iconDel))
-                            )
+// Daten
+// TODO: pmTarget Sum, L1, L2, L3
+                            ml("div", {class: "col-3"}, select("invPmTarget"+inv, el.invPmTarget, invPmTargetList)),
+// TODO: pmNewValues 1-5
+                            ml("div", {class: "col-2"}, ml("input", {id: "invPmNewValue"+inv, class: "text", type: "number", min: "1", max: "5", step: "1", value: el.invPmNewValue}, null)),
+// TODO: pmFunction getPower, getPowerMin, getPowerMax, getPowerAvg, ...
+                            ml("div", {class: "col-3"}, select("invPmGetPower"+inv, el.invPmGetPower, invPmGetPowerList)),
+                            ml("div", {class: "col-1 a-c"}, mlNs("svg", {viewBox: "0 0 16 16", class: "mr-4", width: 20, height: 20, "data-id": el.id, "data-grp": grpId, style: "fill: red; cursor: pointer", onclick: function() { zeIvDel(this.dataset.grp, this.dataset.id) }}, getSvgPathes(iconDel)))
                         ])
                     )
                     inv++

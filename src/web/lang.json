@@ -1129,6 +1129,21 @@
                     "de": "Schalte Ein/Aus"
                 },
                 {
+                    "token": "ZE_GROUP_TAB_INVERTER_PMTARGET",
+                    "en": "Target",
+                    "de": "Ziel"
+                },
+                {
+                    "token": "ZE_GROUP_TAB_INVERTER_NEWVALUES",
+                    "en": "New Values",
+                    "de": "Neue Messwerte"
+                },
+                {
+                    "token": "ZE_GROUP_TAB_INVERTER_PMFUNCTION",
+                    "en": "Function",
+                    "de": "Funktion"
+                },
+                {
                     "token": "ZE_GROUP_TAB_BATTERY",
                     "en": "Battery",
                     "de": "Batterie"
