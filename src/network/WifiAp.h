@@ -26,6 +26,7 @@ class WifiAp {
         IPAddress ip;
         bool enabled;
         uint8_t lastClientCnt;
+        bool shouldDisable;
 };
 
 #endif /*__WIFI_AP_H__*/

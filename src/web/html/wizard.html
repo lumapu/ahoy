@@ -72,7 +72,7 @@
                             document.getElementById("form").replaceChildren(
                                 ml("div", {class: "row my-2"}, [
                                     ml("div", {class: "col-12 p-2"}, ml("span", {}, "connected to '" + ssid + "', IP address: " + o.ip)),
-                                    ml("div", {class: "col-12 mt-3 p-2"}, ml("span", {}, "AP will be disabled in 10s"))
+                                    ml("div", {class: "col-12 mt-3 p-2"}, ml("span", {}, "AP will be disabled in 10 seconds"))
                                 ])
                             )
                             getAjax("/api/ctrl", null, "POST", JSON.stringify({cmd: "disable_ap", delay: 10}))
@@ -88,7 +88,8 @@
                                 getAjax("/api/setup", (o) => {}, "POST", JSON.stringify({cmd: "save_wifi", ssid: "", pwd: ""}))
                             }
                         }
-                    }
+                    } else if(cnt < 30)
+                        setTimeout(() => { checkConnection(ssid, cnt + 1) }, 1000)
                 }, "POST", JSON.stringify({cmd: "get_wifi_state"}))
             }
 

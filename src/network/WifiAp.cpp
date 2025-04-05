@@ -10,6 +10,7 @@ WifiAp::WifiAp()
     : ip (192, 168, 4, 1)
     , enabled { false }
     , lastClientCnt { 0 }
+    , shouldDisable { false }
 {
 
 }
@@ -24,8 +25,13 @@ void WifiAp::loop() {
 
     if (WiFi.softAPgetStationNum() != this->lastClientCnt) {
         this->lastClientCnt = WiFi.softAPgetStationNum();
-        if(this->lastClientCnt > 0) {
+        if(this->lastClientCnt > 0)
             Log.info("AP client connected");
+
+        if(this->shouldDisable && this->lastClientCnt == 0) {
+            Log.info("all AP clients disconnected");
+            this->shouldDisable = false;
+            disable(false);
         }
     }
 }
@@ -55,12 +61,14 @@ void WifiAp::disable(bool force) {
     if(!this->enabled)
         return;
 
-    Log.info("disabled AP");
-
     if(!force) {
-        if(WiFi.softAPgetStationNum() > 0)
+        if(WiFi.softAPgetStationNum() > 0) {
+            this->shouldDisable = true;
             return;
+        }
     }
+
+    Log.info("disabled AP");
 
     WiFi.softAPdisconnect();
     yield();
