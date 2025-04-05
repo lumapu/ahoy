@@ -22,6 +22,7 @@ PowermeterCfg::PowermeterCfg(uint8_t id)
     , powerL1 {0}
     , powerL2 {0}
     , powerL3 {0}
+    , powerNew {0}
     , consum {0}
     , deliver {0}
 //    , lastRun {0}
@@ -45,9 +46,24 @@ PowermeterCfg::PowermeterCfg(uint8_t id)
 void PowermeterCfg::setPower(int16_t power, uint8_t target) {
     powerBuffer[target][powerBufferPos[target]] = power;
     powerBufferPos[target] = (powerBufferPos[target] + 1) % powerBufferMax;
+    powerNew++;
 }
 
 int16_t PowermeterCfg::getPower(uint8_t target) {
+    switch (target) {
+        case 0:
+            powerNew = 0;
+            return powerSum;
+        case 1:
+            powerNew = 0;
+            return powerL1;
+        case 2:
+            powerNew = 0;
+            return powerL2;
+        case 3:
+            powerNew = 0;
+            return powerL3;
+    }
     return 0;
 }
 
@@ -61,6 +77,7 @@ int16_t PowermeterCfg::getPowerMin(uint8_t target) {
             min = powerBuffer[target][i];
     }
 
+    powerNew = 0;
     return min;
 }
 
@@ -72,6 +89,7 @@ int16_t PowermeterCfg::getPowerAvg(uint8_t target) {
     }
     avg = avg / powerBufferMax;
 
+    powerNew = 0;
     return (int16_t)avg;
 }
 
@@ -85,6 +103,7 @@ int16_t PowermeterCfg::getPowerMax(uint8_t target) {
             max = powerBuffer[target][i];
     }
 
+    powerNew = 0;
     return max;
 }
 

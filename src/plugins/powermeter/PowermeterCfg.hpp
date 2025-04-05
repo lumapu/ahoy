@@ -82,6 +82,7 @@ class PowermeterCfg {
         float powerL1;
         float powerL2;
         float powerL3;
+        uint8_t powerNew;
         float consum;
         float deliver;
 
