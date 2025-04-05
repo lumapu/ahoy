@@ -51,7 +51,7 @@ o[F("pmTarget")] = (uint8_t)grp->pmTarget;
                 oi[F("powerMax")] = iv->powerMax;
                 oi[F("turnOff")] = iv->turnOff;
                 oi[F("invPmTarget")] = iv->invPmTarget;
-                oi[F("invPmNewValue")] = iv->invPmNewValue;
+                oi[F("invPmNewValue")] = iv->invPmNewValues;
                 oi[F("invPmGetPower")] = iv->invPmGetPower;
                 return true; // continue loopThroughInverters
             });
@@ -133,7 +133,7 @@ getVal<uint8_t>(grpObj, F("pmTarget"), (uint8_t*)(&grp->pmTarget));
                             getVal<uint16_t>(ivObj, F("powerMax"), &iv->powerMax);
                             getVal<bool>(ivObj, F("turnOff"), &iv->turnOff);
                             getVal<uint8_t>(ivObj, F("invPmTarget"), &iv->invPmTarget);
-                            getVal<uint8_t>(ivObj, F("invPmNewValue"), &iv->invPmNewValue);
+                            getVal<uint8_t>(ivObj, F("invPmNewValue"), &iv->invPmNewValues);
                             getVal<uint8_t>(ivObj, F("invPmGetPower"), &iv->invPmGetPower);
                         }
                     }

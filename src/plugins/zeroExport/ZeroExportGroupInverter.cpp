@@ -14,7 +14,7 @@ ZeroExportGroupInverter::ZeroExportGroupInverter(uint8_t id)
     , powerMax {600}
     , turnOff {false}
     , invPmTarget {0}
-    , invPmNewValue {1}
+    , invPmNewValues {1}
     , invPmGetPower {0}
 
     , action {Action::doNone}

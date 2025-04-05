@@ -1874,29 +1874,9 @@
                         divRow("{#ZE_GROUP_TAB_POWERMETER_ID}",
                             select(null, obj.pmId, pmId, {id: "zeCfg_pmId"})
                         ),
-//                        divRow("{#ZE_GROUP_TAB_POWERMETER_TYPE}",
-//                            select(null, obj.pm_type, pmType, {id: "pm_type", onchange: function() {hidePmTypeSettings(this)}})
-//                        ),
-//                        divRow("{#ZE_GROUP_TAB_POWERMETER_REFRESH}",
-//                            ml("input", {id: "pm_refresh", class: "text", type: "number", min: "1", max: "30", step: "1", value: obj.pm_refresh}, null),
-//                        ),
                         divRow("{#ZE_GROUP_TAB_POWERMETER_TARGET}",
                             select("zeCfg_pmTarget", obj.pmTarget, pmTarget)
                         ),
-//                        divRow("{#ZE_GROUP_TAB_POWERMETER_SRC}", [
-//                            ml("input", {id: "pm_src", class: "text", type: "text", value: obj.pm_src, maxlength: "100"}, null),
-//                        ]),
-//                        divRow("{#ZE_GROUP_TAB_POWERMETER_JSONPATH}", [
-//                            ml("input", {id: "pm_jsonPath", class: "text", type: "text", value: obj.pm_jsonPath}, null),
-//                        ]),
-//                        divRow("{#ZE_GROUP_TAB_POWERMETER_USER}",
-//                            ml("input", {id: "pm_user", class: "text", type: "text", value: obj.pm_user }, null),
-//                        ),
-//                        divRow("{#ZE_GROUP_TAB_POWERMETER_PASS}",
-//                            ml("div", {id: "pm_pass_hide"},
-//                                inputPwd({id: "pm_pass", placeholder: decode("{#PWD_UNCHANGED}")})
-//                            )
-//                        ),
                     ]),
                     // Inverter
                     ml("div", {id: "div{#ZE_GROUP_TAB_INVERTER}", class: "tab-content hide"}, [
@@ -1947,14 +1927,8 @@
                         id: id,
                         enabled: get("enabled"),
                         name: get("grpName"),
+
                         pmId: get("zeCfg_pmId"),
-//                        pm_refresh: get("pm_refresh"),
-//                        pm_type: get("pm_type"),
-//                        pm_src: get("pm_src"),
-//                        pm_jsonPath: get("pm_jsonPath"),
-                        pm_user: get("pm_user"),
-                        pm_pass: get("pm_pass"),
-                        pm_cred: get("pm_cred"), // TODO no field?
                         pmTarget: get("zeCfg_pmTarget"),
 
                         inverters: [],
@@ -1963,6 +1937,7 @@
                         battTopic: get("battTopic"),
                         battLimitOn: get("battLimitOn"),
                         battLimitOff: get("battLimitOff"),
+
                         setPoint: get("setPoint"),
                         minimum: get("minimum"),
                         powerTolerance: get("powerTolerance"),
@@ -1985,11 +1960,14 @@
                                 id: invId,
                                 powerMin: get("invPowerMin" + inv),
                                 powerMax: get("invPowerMax" + inv),
-                                turnOff: get("invTurnOff" + inv)
+                                turnOff: get("invTurnOff" + inv),
 // Save
 // TODO: pmTarget Sum, L1, L2, L3
+                                invPmTarget: get("invPmTarget" + inv),
 // TODO: pmNewValues 1-5
+                                invPmNewValues: get("invPmNewValues" + inv),
 // TODO: pmFunction getPower, getPowerMin, getPowerMax, getPowerAvg, ...
+                                invPmFunction: get("invPmFunction" + inv)
                             }
                         }
                     }
@@ -2150,7 +2128,7 @@ invPmGetPower: 1
 // TODO: pmTarget Sum, L1, L2, L3
                             ml("div", {class: "col-3"}, select("invPmTarget"+inv, el.invPmTarget, invPmTargetList)),
 // TODO: pmNewValues 1-5
-                            ml("div", {class: "col-2"}, ml("input", {id: "invPmNewValue"+inv, class: "text", type: "number", min: "1", max: "5", step: "1", value: el.invPmNewValue}, null)),
+                            ml("div", {class: "col-2"}, ml("input", {id: "invPmNewValues"+inv, class: "text", type: "number", min: "1", max: "5", step: "1", value: el.invPmNewValues}, null)),
 // TODO: pmFunction getPower, getPowerMin, getPowerMax, getPowerAvg, ...
                             ml("div", {class: "col-3"}, select("invPmGetPower"+inv, el.invPmGetPower, invPmGetPowerList)),
                             ml("div", {class: "col-1 a-c"}, mlNs("svg", {viewBox: "0 0 16 16", class: "mr-4", width: 20, height: 20, "data-id": el.id, "data-grp": grpId, style: "fill: red; cursor: pointer", onclick: function() { zeIvDel(this.dataset.grp, this.dataset.id) }}, getSvgPathes(iconDel)))
