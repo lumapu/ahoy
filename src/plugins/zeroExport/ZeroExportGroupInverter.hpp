@@ -33,6 +33,9 @@ class ZeroExportGroupInverter {
         uint16_t powerMin;
         uint16_t powerMax;
         bool turnOff;
+        uint8_t invPmTarget;
+        uint8_t invPmNewValue;
+        uint8_t invPmGetPower;
 
         // runtime members
         Action action;
