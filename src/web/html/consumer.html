@@ -37,8 +37,9 @@
                     document.getElementById("content").replaceChildren(
                         ml("div", {class: "col-12"}, [
                             ml("div", {class: "row mb-3"}, ml("div", {class: "col"}, ml("h2", {}, [
-                                ml("span", {}, "{#NAV_CONSUMER} "),
-                                badge(o.enabled, ((o.enabled) ? "{#ENABLED}" : "{#DISABLED}"))
+                                badge(o.enabled, "&nbsp;"),
+                                String(" "),
+                                String("{#NAV_CONSUMER}")
                             ]))),
                             ml("div", {class: "row my-4"}, [
                                 ml("div", {class: "col-3 bold"}, "{#CON_CFG_NAME}"),
