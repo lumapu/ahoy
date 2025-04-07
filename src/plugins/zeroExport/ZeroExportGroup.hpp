@@ -103,7 +103,14 @@ class ZeroExportGroup {
         // runtime members
         bool sleep;
         uint32_t pm_peviousTsp;
-        float power;
+        int16_t RegelabweichungSum;
+        int16_t RegelabweichungL1;
+        int16_t RegelabweichungL2;
+        int16_t RegelabweichungL3;
+        float powerSum;
+        float powerL1;
+        float powerL2;
+        float powerL3;
         uint32_t lastRun;
         uint32_t lastRefresh;
         uint16_t wait;

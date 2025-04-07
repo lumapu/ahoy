@@ -2551,13 +2551,13 @@
                     "de": "Name"
                 },
                 {
-                    "token": "ZE_GROUP_ENABLED",
-                    "en": "State",
-                    "de": "Status"
+                    "token": "ZE_GROUP_DIVPOWER",
+                    "en": "DivPower",
+                    "de": "DivLeistung"
                 },
                 {
-                    "token": "ZE_GROUP_POWERTOTAL",
-                    "en": "PowerTotal",
+                    "token": "ZE_GROUP_POWER",
+                    "en": "Power",
                     "de": "Leistung"
                 }
             ]

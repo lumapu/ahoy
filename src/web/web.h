@@ -296,7 +296,14 @@ class Web {
                 JsonObject grpObj = grpArr.createNestedObject();
                 grpObj[F("id")] = grp->id;
                 grpObj[F("sleep")] = grp->sleep;
-                grpObj[F("power")] = grp->power;
+                grpObj[F("RegelabweichungSum")] = grp->RegelabweichungSum;
+                grpObj[F("RegelabweichungL1")] = grp->RegelabweichungL1;
+                grpObj[F("RegelabweichungL2")] = grp->RegelabweichungL2;
+                grpObj[F("RegelabweichungL3")] = grp->RegelabweichungL3;
+                grpObj[F("powerSum")] = grp->powerSum;
+                grpObj[F("powerL1")] = grp->powerL1;
+                grpObj[F("powerL2")] = grp->powerL2;
+                grpObj[F("powerL3")] = grp->powerL3;
                 grpObj[F("battSwitch")] = grp->battSwitch;
 
                 JsonArray ivArr = grpObj.createNestedArray(F("inverters"));
