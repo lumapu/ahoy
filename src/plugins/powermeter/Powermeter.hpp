@@ -28,6 +28,21 @@
 #include "../HttpClientHelper.hpp"
 #include "../JsonHelper.hpp"
 
+#if defined(PM_TYPE_TIBBER)
+#include <string.h>
+#include <list>
+
+//#include "utils/DebugPrint.hpp"
+#include "plugins/powermeter/lib/sml.h"
+
+typedef struct {
+    const unsigned char OBIS[6];
+    void (*Fn)(double &);
+    float *Arg;
+} OBISHandler;
+#endif /*#if defined(PM_TYPE_TIBBER)*/
+
+
 //using namespace mqttHelper;
 using namespace jsonHelper;
 

@@ -118,14 +118,15 @@ void Powermeter::loop() {
                         Log.error("pm: loop: cfg: %d error: HTTPrequest: %d", cfg->id, returnCode);
                     }
                 });
+
                 break;
             #endif
             #if defined(PM_TYPE_TASMOTA)
-            case powermeterCfg::powermeterType::Tasmota:
+            case PowermeterCfg::PowermeterType::Tasmota:
                 break;
             #endif
             #if defined(PM_TYPE_HICHI)
-            case powermeterCfg::powermeterType::Hichi:
+            case PowermeterCfg::PowermeterType::Hichi:
                 break;
             #endif
             #if defined(PM_TYPE_TIBBER)
@@ -134,13 +135,91 @@ void Powermeter::loop() {
                 863.00 MHz - geht (standard) jedoch hat Tibber dann Probleme... => 4 & 5 Balken
                 863.25 MHz - geht (ohne Tibber Probleme) => 3 & 4 Balken
             */
-            case powermeterCfg::powermeterType::Tibber:
+            case PowermeterCfg::PowermeterType::Tibber:
                 if (cfg->refresh < 3) cfg->refresh = 3;
-//
+
+                httpHelper->add(String(cfg->url), "", [this, cfg](int returnCode, String payload) {
+                    if (returnCode == HTTP_CODE_OK) {
+                        int16_t powerSum = 0;
+                        int16_t powerL1 = 0;
+                        int16_t powerL2 = 0;
+                        int16_t powerL3 = 0;
+
+
+
+                        sml_states_t currentState;
+
+                        float _powerMeterTotal = 0.0;
+
+                        float _powerMeter1Power = 0.0;
+                        float _powerMeter2Power = 0.0;
+                        float _powerMeter3Power = 0.0;
+
+                        float _powerMeterImport = 0.0;
+                        float _powerMeterExport = 0.0;
+
+                        const std::list<OBISHandler> smlHandlerList{
+                            {{0x01, 0x00, 0x10, 0x07, 0x00, 0xff}, &smlOBISW, &_powerMeterTotal},   // total - OBIS-Kennzahl für momentane Gesamtwirkleistung
+                            {{0x01, 0x00, 0x24, 0x07, 0x00, 0xff}, &smlOBISW, &_powerMeter1Power},  // OBIS-Kennzahl für momentane Wirkleistung in Phase L1
+                            {{0x01, 0x00, 0x38, 0x07, 0x00, 0xff}, &smlOBISW, &_powerMeter2Power},  // OBIS-Kennzahl für momentane Wirkleistung in Phase L2
+                            {{0x01, 0x00, 0x4c, 0x07, 0x00, 0xff}, &smlOBISW, &_powerMeter3Power},  // OBIS-Kennzahl für momentane Wirkleistung in Phase L3
+                            {{0x01, 0x00, 0x01, 0x08, 0x00, 0xff}, &smlOBISWh, &_powerMeterImport},
+                            {{0x01, 0x00, 0x02, 0x08, 0x00, 0xff}, &smlOBISWh, &_powerMeterExport}};
+
+                        float power = 0.0;
+                        double readVal = 0;
+                        unsigned char c;
+
+                        for (int i = 0; i < payload.length(); ++i) {
+                            c = payload[i];
+                            sml_states_t smlCurrentState = smlState(c);
+
+                            switch (smlCurrentState) {
+                                case SML_FINAL:
+                                    powerSum = _powerMeterTotal;
+                                    powerL1 = _powerMeter1Power;
+                                    powerL2 = _powerMeter2Power;
+                                    powerL3 = _powerMeter3Power;
+                                    cfg->powerSum = powerSum;
+                                    cfg->powerL1 = powerL1;
+                                    cfg->powerL2 = powerL2;
+                                    cfg->powerL3 = powerL3;
+                                    cfg->setPower(powerSum, PowermeterCfg::TargetType::Sum);
+                                    cfg->setPower(powerL1, PowermeterCfg::TargetType::L1);
+                                    cfg->setPower(powerL2, PowermeterCfg::TargetType::L2);
+                                    cfg->setPower(powerL3, PowermeterCfg::TargetType::L3);
+                                    this->newData = true;
+
+//                            if (mCfg->debug) {
+//                                Log.info("power: %.1f", power);
+//                            }
+
+//                            if (mCfg->log_over_mqtt) {
+//                                mMqtt->publish(String("zero/state/groups/" + String(grp->id) + "/powermeter/P").c_str(), String(ah::round1(power)).c_str(), false);
+//                            }
+                                    break;
+                                case SML_LISTEND:
+                                    // check handlers on last received list
+                                    for (auto &handler : smlHandlerList) {
+                                        if (smlOBISCheck(handler.OBIS)) {
+                                            handler.Fn(readVal);
+                                            *handler.Arg = readVal;
+                                        }
+                                    }
+                                    break;
+                            }
+                        }
+                    } else {
+                        (cfg->error <= 250) ? cfg->error += 2 : cfg->error = 250;
+// TODO: Errorhandling
+                        Log.error("pm: loop: cfg: %d error: HTTPrequest: %d", cfg->id, returnCode);
+                    }
+                });
+
                 break;
             #endif
             #if defined(PM_TYPE_SHRDZM)
-            case powermeterCfg::powermeterType::Shrdzm:
+            case PowermeterCfg::PowermeterType::Shrdzm:
 //
                 break;
             #endif
