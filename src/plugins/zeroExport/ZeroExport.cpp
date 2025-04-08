@@ -41,8 +41,8 @@ void ZeroExport::setup(SettingZeroExport *cfg, Powermeter *pm, const char mqttTo
     snprintf(this->mqttTopic, SettingMqtt::MqttMaxTopicLength, "%s", mqttTopic);
     this->mqtt = mqtt;
 
-    if(mqtt->isConnected())
-        onMqttConnect();
+    if(this->mqtt->isConnected())
+        this->onMqttConnect();
 
     this->isInitialized = true;
 }

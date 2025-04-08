@@ -44,10 +44,8 @@ void Consumer::setup(SettingConsumer *cfg, Powermeter *pm, const char mqttTopic[
     snprintf(this->mqttTopic, SettingMqtt::MqttMaxTopicLength, "%s", mqttTopic);
     this->mqtt = mqtt;
 
-    if(mqtt->isConnected())
-        onMqttConnect();
-
-//    this->httpHelper.setup(cfg->debug);
+    if(this->mqtt->isConnected())
+        this->onMqttConnect();
 
     this->isInitialized = true;
 }
