@@ -14,13 +14,17 @@ Consumer::Consumer(IApp *app, HmSystem *sys, uint32_t *timestamp, HttpClientHelp
 
     , cfg {nullptr}
 
+    , pm {nullptr}
+
+    , mqttTopic {}
+    , mqtt {nullptr}
+
     , isInitialized {false}
+
     , previousTsp {millis()}
     , httpHelper {httpHelper}
     , newData {false}
     , newDataCb {newDataCb}
-
-//    , mqttTopic {}
 
 //    , queue {}
 //    , queueIdxWrite {0}
@@ -28,21 +32,20 @@ Consumer::Consumer(IApp *app, HmSystem *sys, uint32_t *timestamp, HttpClientHelp
 
 //    , lastRun {0}
 
-    , pm {nullptr}
-//    , mqtt {nullptr}
 
 //    , _log {}
 {}
 
 void Consumer::setup(SettingConsumer *cfg, Powermeter *pm, const char mqttTopic[], PubMqtt *mqtt) {
     this->cfg = cfg;
+
     this->pm = pm;
 
-//    snprintf(this->mqttTopic, SettingMqtt::MqttMaxTopicLength, "%s", mqttTopic);
-//    mMqtt = mqtt;
+    snprintf(this->mqttTopic, SettingMqtt::MqttMaxTopicLength, "%s", mqttTopic);
+    this->mqtt = mqtt;
 
-//    if(mqtt->isConnected())
-//        onMqttConnect();
+    if(mqtt->isConnected())
+        onMqttConnect();
 
 //    this->httpHelper.setup(cfg->debug);
 
@@ -479,6 +482,53 @@ std::string Consumer::parseJsonString(DynamicJsonDocument& jsonDoc, const char* 
     }
 
     return value.is<const char*>() ? value.as<const char*>() : "";
+}
+
+void Consumer::onMqttConnect(void) {
+    if (!this->isInitialized)
+        return;
+
+    this->mqtt->subscribe("con/ctrl/#", PubMqtt::QOS_2);
+
+    if (!this->cfg->enabled)
+        return;
+
+//    // "topic":"userdefined battSoCTopic" oder "userdefinedUTopic"
+    loopThroughCfgs([this](ConsumerCfg* cfg) {
+        if (!cfg->enabled)
+            return true;
+
+//        if ((grp->battCfg != ZeroExportGroup::BatteryCfg::mqttU) && (grp->battCfg != ZeroExportGroup::BatteryCfg::mqttSoC))
+//            return true;
+
+//        if (!strcmp(grp->battTopic, ""))
+//            return true;
+
+//        this->mqtt->subscribeExtern(String(grp->battTopic).c_str(), PubMqtt::QOS_2);
+
+        return true;
+    });
+
+    return;
+}
+
+bool Consumer::onMqttMessage(const char* topic, const uint8_t* payload, size_t len) {
+    if (!this->isInitialized)
+        return false;
+
+    bool result = true;
+result = false;
+//    // FremdTopic "topic":"userdefined battSoCTopic" oder "userdefinedUTopic" ist für ZeroExport(Batterie)
+//    if (!onMqttMessageBattery(topic, payload, len)) {
+//        // LokalerTopic "topic": ???/zero ist für ZeroExport
+//        if (!onMqttMessageZeroExport(topic, payload, len))
+//            result = false;
+//    }
+
+//    sendLog();
+//    clearLog();
+
+    return result;
 }
 
 #endif /*#if defined(PLUGIN_CONSUMER)*/

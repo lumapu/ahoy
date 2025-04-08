@@ -14,13 +14,15 @@ Powermeter::Powermeter(IApp *app, HmSystem *sys, uint32_t *timestamp, HttpClient
 
     , cfg {nullptr}
 
+    , mqttTopic {}
+    , mqtt {nullptr}
+
     , isInitialized {false}
+
     , previousTsp {millis()}
     , httpHelper {httpHelper}
     , newData {false}
     , newDataCb {newDataCb}
-
-//    , mqttTopic {}
 
 //    , queue {}
 //    , queueIdxWrite {0}
@@ -28,19 +30,17 @@ Powermeter::Powermeter(IApp *app, HmSystem *sys, uint32_t *timestamp, HttpClient
 
 //    , lastRun {0}
 
-//    , mqtt {nullptr}
-
 //    , _log {}
 {}
 
 void Powermeter::setup(SettingPowermeter *cfg, const char mqttTopic[], PubMqtt *mqtt) {
     this->cfg = cfg;
 
-//    snprintf(this->mqttTopic, SettingMqtt::MqttMaxTopicLength, "%s", mqttTopic);
-//    mMqtt = mqtt;
+    snprintf(this->mqttTopic, SettingMqtt::MqttMaxTopicLength, "%s", mqttTopic);
+    this->mqtt = mqtt;
 
-//    if(mqtt->isConnected())
-//        onMqttConnect();
+    if(mqtt->isConnected())
+        onMqttConnect();
 
 //    this->httpHelper.setup(cfg->debug);
 
@@ -198,6 +198,53 @@ void Powermeter::loopThroughCfgs(std::function<bool(PowermeterCfg* cfg)> cb) {
         if(!cb(cfg.get()))
             break;
     }
+}
+
+void Powermeter::onMqttConnect(void) {
+    if (!this->isInitialized)
+        return;
+
+    this->mqtt->subscribe("pm/ctrl/#", PubMqtt::QOS_2);
+
+    if (!this->cfg->enabled)
+        return;
+
+//    // "topic":"userdefined battSoCTopic" oder "userdefinedUTopic"
+    loopThroughCfgs([this](PowermeterCfg* cfg) {
+        if (!cfg->enabled)
+            return true;
+
+//        if ((grp->battCfg != ZeroExportGroup::BatteryCfg::mqttU) && (grp->battCfg != ZeroExportGroup::BatteryCfg::mqttSoC))
+//            return true;
+
+//        if (!strcmp(grp->battTopic, ""))
+//            return true;
+
+//        this->mqtt->subscribeExtern(String(grp->battTopic).c_str(), PubMqtt::QOS_2);
+
+        return true;
+    });
+
+    return;
+}
+
+bool Powermeter::onMqttMessage(const char* topic, const uint8_t* payload, size_t len) {
+    if (!this->isInitialized)
+        return false;
+
+    bool result = true;
+result = false;
+//    // FremdTopic "topic":"userdefined battSoCTopic" oder "userdefinedUTopic" ist für ZeroExport(Batterie)
+//    if (!onMqttMessageBattery(topic, payload, len)) {
+//        // LokalerTopic "topic": ???/zero ist für ZeroExport
+//        if (!onMqttMessageZeroExport(topic, payload, len))
+//            result = false;
+//    }
+
+//    sendLog();
+//    clearLog();
+
+    return result;
 }
 
 #endif /* #if defined(PLUGIN_POWERMETER) */

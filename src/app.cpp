@@ -617,13 +617,17 @@ void app::resetSystem(void) {
 
 //-----------------------------------------------------------------------------
 void app::mqttConnectCb(void) {
-#if defined(PLUGIN_ZEROEXPORT)
-    if(this->mConfig->zeroExport.enabled) {
+    #if defined(PLUGIN_POWERMETER)
+        this->powermeter.onMqttConnect();
+    #endif
+
+    #if defined(PLUGIN_ZEROEXPORT)
         this->zeroExport.onMqttConnect();
-//        this->powerMeter.onMqttConnect();
-#warning("TODO: mqtt pm")
-    }
-#endif
+    #endif
+
+    #if defined(PLUGIN_CONSUMER)
+        this->consumer.onMqttConnect();
+    #endif
 }
 
 //-----------------------------------------------------------------------------
@@ -633,14 +637,19 @@ void app::mqttSubRxCb(const char* topic, const uint8_t* payload, size_t len, siz
         Log.info("got topic: %s", topic);
     }
 
+    #if defined(PLUGIN_POWERMETER)
+        if( this->powermeter.onMqttMessage(topic, payload, len))
+            return;
+    #endif
+
     #if defined(PLUGIN_ZEROEXPORT)
-        // FremdTopic ist für ZeroExport->Powermeter
-        // AhoyTopic ist für ZeroExport
         if (zeroExport.onMqttMessage(topic, payload, len))
             return;
-//        if(this->powerMeter.onMqttMessage(topic, payload, len))
-//            return;
-#warning("TODO: mqtt pm")
+    #endif
+
+    #if defined(PLUGIN_CONSUMER)
+        if (this->consumer.onMqttMessage(topic, payload, len))
+            return;
     #endif
 
     // AhoyTopic ist für Ahoy

@@ -48,6 +48,9 @@ class Powermeter {
         PowermeterCfg* findCfgById(uint8_t id);
         void loopThroughCfgs(std::function<bool(PowermeterCfg* cfg)> cb);
 
+        void onMqttConnect();
+        bool onMqttMessage(const char* topic, const uint8_t* payload, size_t len);
+
     private:
 
     private:
@@ -56,6 +59,9 @@ class Powermeter {
         uint32_t *timestamp;
 
         SettingPowermeter *cfg;
+
+        char mqttTopic[SettingMqtt::MqttMaxTopicLength];
+        PubMqtt *mqtt;
 
         bool isInitialized;
         uint32_t previousTsp;

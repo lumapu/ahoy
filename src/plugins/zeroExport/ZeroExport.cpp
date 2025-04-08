@@ -11,18 +11,21 @@ ZeroExport::ZeroExport(IApp *app, HmSystem *sys, uint32_t *timestamp)
     : app {app}
     , sys {sys}
     , timestamp {timestamp}
+
     , cfg {nullptr}
 
-    , isInitialized {false}
+    , pm {nullptr}
+
     , mqttTopic {}
+    , mqtt {nullptr}
+
+    , isInitialized {false}
 
     , queue {}
     , queueIdxWrite {0}
     , queueIdxRead {0}
 
     , lastRun {0}
-
-    , mqtt {nullptr}
 
     , _log {}
 {
@@ -32,7 +35,9 @@ ZeroExport::ZeroExport(IApp *app, HmSystem *sys, uint32_t *timestamp)
 
 void ZeroExport::setup(SettingZeroExport *cfg, Powermeter *pm, const char mqttTopic[], PubMqtt *mqtt) {
     this->cfg = cfg;
+
     this->pm = pm;
+
     snprintf(this->mqttTopic, SettingMqtt::MqttMaxTopicLength, "%s", mqttTopic);
     this->mqtt = mqtt;
 
@@ -751,7 +756,7 @@ void ZeroExport::onMqttConnect(void) {
     if (!this->isInitialized)
         return;
 
-    this->mqtt->subscribe("zero/ctrl/#", PubMqtt::QOS_2);
+    this->mqtt->subscribe("ze/ctrl/#", PubMqtt::QOS_2);
 
     if (!this->cfg->enabled)
         return;
@@ -771,6 +776,8 @@ void ZeroExport::onMqttConnect(void) {
 
         return true;
     });
+
+    return;
 }
 
 bool ZeroExport::onMqttMessage(const char* topic, const uint8_t* payload, size_t len) {
@@ -781,7 +788,7 @@ bool ZeroExport::onMqttMessage(const char* topic, const uint8_t* payload, size_t
 
     // FremdTopic "topic":"userdefined battSoCTopic" oder "userdefinedUTopic" ist für ZeroExport(Batterie)
     if (!onMqttMessageBattery(topic, payload, len)) {
-        // LokalerTopic "topic": ???/zero ist für ZeroExport
+        // LokalerTopic "topic": ???/ze ist für ZeroExport
         if (!onMqttMessageZeroExport(topic, payload, len))
             result = false;
     }

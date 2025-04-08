@@ -42,6 +42,9 @@ class Consumer {
         float parseJsonFloat(DynamicJsonDocument& jsonDoc, const char* jsonPath);
         std::string parseJsonString(DynamicJsonDocument& jsonDoc, const char* jsonPath);
 
+        void onMqttConnect();
+        bool onMqttMessage(const char* topic, const uint8_t* payload, size_t len);
+
     private:
 
     private:
@@ -50,6 +53,9 @@ class Consumer {
         uint32_t *timestamp;
 
         SettingConsumer *cfg;
+
+        char mqttTopic[SettingMqtt::MqttMaxTopicLength];
+        PubMqtt *mqtt;
 
         bool isInitialized;
         uint32_t previousTsp;
