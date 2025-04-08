@@ -54,56 +54,75 @@ void ZeroExport::loop(std::function<float(uint8_t group)> powerMeterMin, std::fu
     if (this->cfg->debug)
         Log.info("ze: loop");
 
-    clearLog();
+//    clearLog();
 
     ExportQueue Queue;
     if (!getQueue(&Queue))
-        return; // Exit if Queue is empty
+        return; // skip if queue is empty
 
     if (this->cfg->debug)
         Log.info("ze: loop: Queue: %d items", this->getQueueItems());
 
-    // Load Data from Queue
+    // Load Data group
     ZeroExportGroup *CfgGroup = findGroupById(Queue.group);
+    if (NULL == CfgGroup) {
+        if (this->cfg->debug)
+            Log.error("ze: group %d not found", Queue.group);
+        return; // skip wenn group not found
+    }
+
+    // Load Data group iv
     ZeroExportGroupInverter *CfgGroupInv = CfgGroup->findInverterById(Queue.inv);
+    if (NULL == CfgGroupInv) {
+        if (this->cfg->debug)
+            Log.error("ze: group %d, iv %d not found", Queue.group, Queue.inv);
+        return; // skip wenn groupInv not found
+    }
+
     if (this->cfg->debug)
         Log.info("pm: loop: group: %d iv: %d", CfgGroupInv->id);
 
+    // Load Data inverter
     Inverter *iv = this->sys->findInverterById(Queue.id);
-    if (NULL == iv)
-        return;
+    if (NULL == iv) {
+        if (this->cfg->debug)
+            Log.error("ze: group %d, iv %d, iv cfg %d not found", Queue.group, Queue.inv, Queue.id);
+        return; // skip wenn inverter config not found
+    }
 
-//    if (!CfgGroup->battSwitch && !CfgGroup->battSwitchInit) {
-//        if (!iv->alarmCnt)
-//            return;
+    // Init battSwitch
+    if (!CfgGroup->battSwitch && !CfgGroup->battSwitchInit) {
+        if (!iv->alarmCnt)
+            return;
 
-//        bool stb_flag = false;
-//        for (int16_t i = 0; i < iv->alarmCnt; i++) {
-//            if (iv->lastAlarm[i].code == 124) {
-//                stb_flag = true;
-//                _log.addProperty("alarm1", stb_flag);
-//                _log.addProperty("start", iv->lastAlarm[i].start);
-//                _log.addProperty("end", iv->lastAlarm[i].end);
+        bool stb_flag = false;
 
-//                if (iv->lastAlarm[i].end > iv->lastAlarm[i].start) {
-//                    stb_flag = false;
-//                    _log.addProperty("alarm2", stb_flag);
-//                }
-//                sendLog();
-//                clearLog();
-//            }
-//        }
+        for (int16_t i = 0; i < iv->alarmCnt; i++) {
+            if (iv->lastAlarm[i].code == 124) {
+                stb_flag = true;
+                _log.addProperty("alarm1", stb_flag);
+                _log.addProperty("start", iv->lastAlarm[i].start);
+                _log.addProperty("end", iv->lastAlarm[i].end);
 
-//        CfgGroup->battSwitchInit = true;
-//        if (!stb_flag)
-//            CfgGroup->battSwitch = true;
-//    }
+                if (iv->lastAlarm[i].end > iv->lastAlarm[i].start) {
+                    stb_flag = false;
+                    _log.addProperty("alarm2", stb_flag);
+                }
+                sendLog();
+                clearLog();
+            }
+        }
+
+        if (!stb_flag)
+            CfgGroup->battSwitch = true;
+
+        CfgGroup->battSwitchInit = true;
+    }
 
     _log.addProperty("g", Queue.group);
     _log.addProperty("i", Queue.inv);
 
     // Check Data->iv
-//    if (!iv->isAvailable()) {
     if (!iv->checkAvailable()) {
         if (this->cfg->debug) {
             _log.addProperty("nA", "!isAvailable");
@@ -123,12 +142,31 @@ void ZeroExport::loop(std::function<float(uint8_t group)> powerMeterMin, std::fu
         return;
     }
 
+CfgGroup->powerL1 = 0;
+CfgGroup->powerL2 = 0;
+CfgGroup->powerL3 = 0;
+CfgGroup->powerSum = 0;
+
     uint16_t groupPower = 0;
     uint16_t groupLimit = 0;
-    loopThroughGroups([iv, &groupPower, &groupLimit](ZeroExportGroup* grp) {
+    loopThroughGroups([iv, &groupPower, &groupLimit, &CfgGroup, &CfgGroupInv](ZeroExportGroup* grp) {
         ZeroExportGroupInverter *giv = grp->findInverterById(iv->getIndex());
         if(nullptr != giv) {
             groupPower += giv->power;  // Calc Data->groupPower
+switch(CfgGroupInv->invPmTarget) {
+    case PowermeterCfg::TargetType::L1:
+        CfgGroup->powerL1 += giv->power;
+        break;
+    case PowermeterCfg::TargetType::L2:
+        CfgGroup->powerL2 += giv->power;
+        break;
+    case PowermeterCfg::TargetType::L3:
+        CfgGroup->powerL3 += giv->power;
+        break;
+    default:
+        CfgGroup->powerSum += giv->power;
+        break;
+}
             groupLimit += giv->limit;  // Calc Data->groupLimit
         } else
             Log.info("ze: iv-id: %d not found in group-id: %d", iv->getIndex(), grp->id);
@@ -148,26 +186,26 @@ void ZeroExport::loop(std::function<float(uint8_t group)> powerMeterMin, std::fu
                 _log.addProperty("bA", "turn on");
             }
             break;
-//        case ZeroExportGroup::BatteryCfg::invUdc:
-//        case ZeroExportGroup::BatteryCfg::mqttU:
-//        case ZeroExportGroup::BatteryCfg::mqttSoC:
-//            if (CfgGroup->battSwitch != true) {
-//                if (CfgGroup->battValue > CfgGroup->battLimitOn) {
-//                    CfgGroup->battSwitch = true;
-//                    _log.addProperty("bA", "turn on");
-//                }
-//                // if ((CfgGroup->battValue > CfgGroup->battLimitOff) && (CfgGroupInv->power > 0)) {
-//                //     CfgGroup->battSwitch = true;
-//                //     _log.addProperty("bA", "turn on");
-//                // }
-//            } else {
-//                if (CfgGroup->battValue < CfgGroup->battLimitOff) {
-//                    CfgGroup->battSwitch = false;
-//                    _log.addProperty("bA", "turn off");
-//                }
-//            }
-//            _log.addProperty("bU", ah::round1(CfgGroup->battValue));
-//            break;
+        case ZeroExportGroup::BatteryCfg::invUdc:
+        case ZeroExportGroup::BatteryCfg::mqttU:
+        case ZeroExportGroup::BatteryCfg::mqttSoC:
+            if (CfgGroup->battSwitch != true) {
+                if (CfgGroup->battValue > CfgGroup->battLimitOn) {
+                    CfgGroup->battSwitch = true;
+                    _log.addProperty("bA", "turn on");
+                }
+                // if ((CfgGroup->battValue > CfgGroup->battLimitOff) && (CfgGroupInv->power > 0)) {
+                //     CfgGroup->battSwitch = true;
+                //     _log.addProperty("bA", "turn on");
+                // }
+            } else {
+                if (CfgGroup->battValue < CfgGroup->battLimitOff) {
+                    CfgGroup->battSwitch = false;
+                    _log.addProperty("bA", "turn off");
+                }
+            }
+            _log.addProperty("bU", ah::round1(CfgGroup->battValue));
+            break;
         default:
             if (CfgGroup->battSwitch == true) {
                 CfgGroup->battSwitch = false;
@@ -181,29 +219,63 @@ void ZeroExport::loop(std::function<float(uint8_t group)> powerMeterMin, std::fu
 
     // Powermeter
     PowermeterCfg *pmCfg = this->pm->findCfgById(CfgGroup->pmId);
-    if(pmCfg->enabled != true) {
-        // TODO: Errorhandling
-        Log.error("ze: loop: iv: %d pm: %d disabled ", CfgGroupInv->id, pmCfg->id);
+    if(pmCfg == nullptr) {
+        // TODO: Switch WR off. Alarm.
+        CfgGroup->enabled = false;
+        Log.error("ze: loop: iv: %d pm: %d not found.", CfgGroupInv->id, pmCfg->id);
         return;
     }
-    Log.info("ze: loop: iv: %d pm: %f ", CfgGroupInv->id, pmCfg->powerSum);
+    if(pmCfg->enabled != true) {
+        // TODO: Errorhandling
+        Log.error("ze: loop: iv: %d pm: %d disabled.", CfgGroupInv->id, pmCfg->id);
+        return;
+    }
+    Log.info("ze: loop: iv: %d pm: %f", CfgGroupInv->id, pmCfg->powerSum);
 
     // Führungsgröße w in Watt
     int16_t w = CfgGroup->setPoint;
     _log.addProperty("w", w);
 
-    // Regelgröße x in Watt
+    // Powermeter
+//    if (pmCfg->powerNew < pmCfg->powerBufferMax)
+    if (pmCfg->powerNew < CfgGroupInv->invPmNewValues)
+// TODO: WR wieder zur Queue hinzufügen weil er ja nicht bearbeitet wurde? Aber dann müsste der WR aktualisiert werden wenn er sich wieder meldet.
+        return;
+
+    // Get Regelgröße x in Watt
     int16_t x = 0;
-//    if (CfgGroup->minimum) {
-        x = pmCfg->getPowerMax(0);
-//        x = powerMeterMin(Queue.group);
-//    } else {
-//        x = powerMeterAvg(Queue.group);
-//    }
+    switch (CfgGroupInv->invPmGetPower) {
+        case PowermeterCfg::GetPowerType::GetPowerMin:
+            x = pmCfg->getPowerMin(CfgGroupInv->invPmTarget);
+            break;
+        case PowermeterCfg::GetPowerType::GetPowerMax:
+            x = pmCfg->getPowerMax(CfgGroupInv->invPmTarget);
+            break;
+        case PowermeterCfg::GetPowerType::GetPowerAvg:
+            x = pmCfg->getPowerAvg(CfgGroupInv->invPmTarget);
+            break;
+        default:
+            x = pmCfg->getPower(CfgGroupInv->invPmTarget);
+            break;
+    }
     _log.addProperty("x", x);
 
-    // Regelabweichung e in Watt
+    // Berechne Regelabweichung e in Watt
     int16_t e = w - x;
+    switch (CfgGroupInv->invPmTarget) {
+        case PowermeterCfg::TargetType::L1:
+            CfgGroup->RegelabweichungL1 = e;
+            break;
+        case PowermeterCfg::TargetType::L2:
+            CfgGroup->RegelabweichungL2 = e;
+            break;
+        case PowermeterCfg::TargetType::L3:
+            CfgGroup->RegelabweichungL3 = e;
+            break;
+        default:
+            CfgGroup->RegelabweichungSum = e;
+            break;
+    }
     _log.addProperty("e", e);
 
     // Keine Regelung innerhalb der Toleranzgrenzen
@@ -337,41 +409,41 @@ void ZeroExport::loop(std::function<float(uint8_t group)> powerMeterMin, std::fu
     switch (CfgGroupInv->action) {
         case ZeroExportGroupInverter::Action::doRestart:
             if (iv->setDevControlRequest(Restart)) {
-//                this->app->triggerTickSend(iv->getIndex());
-//                CfgGroupInv->waitAck = 120;
-//                CfgGroupInv->action = ZeroExportGroupInverter::Action::doNone;
-//                CfgGroupInv->actionTimer = 0;
-//                CfgGroupInv->actionTimestamp = Tsp;
+                this->app->triggerTickSend(iv->getIndex());
+                CfgGroupInv->waitAck = 120;
+                CfgGroupInv->action = ZeroExportGroupInverter::Action::doNone;
+                CfgGroupInv->actionTimer = 0;
+                CfgGroupInv->actionTimestamp = Tsp;
             }
             break;
         case ZeroExportGroupInverter::Action::doTurnOn:
             if (iv->setDevControlRequest(TurnOn)) {
-//                this->app->triggerTickSend(iv->getIndex());
-//                CfgGroupInv->waitAck = 120;
-//                CfgGroupInv->action = ZeroExportGroupInverter::Action::doNone;
-//                CfgGroupInv->actionTimer = 0;
-//                CfgGroupInv->actionTimestamp = Tsp;
+                this->app->triggerTickSend(iv->getIndex());
+                CfgGroupInv->waitAck = 120;
+                CfgGroupInv->action = ZeroExportGroupInverter::Action::doNone;
+                CfgGroupInv->actionTimer = 0;
+                CfgGroupInv->actionTimestamp = Tsp;
             }
             break;
         case ZeroExportGroupInverter::Action::doTurnOff:
             if (iv->setDevControlRequest(TurnOff)) {
-//                this->app->triggerTickSend(iv->getIndex());
-//                CfgGroupInv->waitAck = 120;
-//                CfgGroupInv->action = ZeroExportGroupInverter::Action::doNone;
-//                CfgGroupInv->actionTimer = 0;
-//                CfgGroupInv->actionTimestamp = Tsp;
+                this->app->triggerTickSend(iv->getIndex());
+                CfgGroupInv->waitAck = 120;
+                CfgGroupInv->action = ZeroExportGroupInverter::Action::doNone;
+                CfgGroupInv->actionTimer = 0;
+                CfgGroupInv->actionTimestamp = Tsp;
             }
             break;
         case ZeroExportGroupInverter::Action::doActivePowerContr:
-//            iv->powerLimit[0] = static_cast<uint16_t>(CfgGroupInv->limit * 10.0);
-//            iv->powerLimit[1] = AbsolutNonPersistent;
-//            if (iv->setDevControlRequest(ActivePowerContr)) {
-//                this->app->triggerTickSend(iv->getIndex());
-//                CfgGroupInv->waitAck = 60;
-//                CfgGroupInv->action = ZeroExportGroupInverter::Action::doNone;
-//                CfgGroupInv->actionTimer = 0;
-//                CfgGroupInv->actionTimestamp = Tsp;
-//            }
+            iv->powerLimit[0] = static_cast<uint16_t>(std::round(CfgGroupInv->limit * 10.0));
+            iv->powerLimit[1] = AbsolutNonPersistent;
+            if (iv->setDevControlRequest(ActivePowerContr)) {
+                this->app->triggerTickSend(iv->getIndex());
+                CfgGroupInv->waitAck = 60;
+                CfgGroupInv->action = ZeroExportGroupInverter::Action::doNone;
+                CfgGroupInv->actionTimer = 0;
+                CfgGroupInv->actionTimestamp = Tsp;
+            }
             break;
         default:
             break;
@@ -488,23 +560,23 @@ void ZeroExport::eventAckSetLimit(Inverter *iv) {
                 return true; // skip inverter
 
             if (iv->getIndex() == (uint8_t)inv->id) {
-                _log.addProperty("g", grp->id);
-                _log.addProperty("i", inv->id);
+//                _log.addProperty("g", grp->id);
+//                _log.addProperty("i", inv->id);
 
                 inv->waitAck = 0;
 
-                _log.addProperty("wA", inv->waitAck);
+//                _log.addProperty("wA", inv->waitAck);
 
                 // Wenn ein neuer LimitWert da ist. Soll es in group schreiben.
                 if (iv->actPowerLimit != 0xffff) {
-                    _log.addProperty("l", inv->limit);
+//                    _log.addProperty("l", inv->limit);
 
                     inv->limit = iv->actPowerLimit;
 
-                    _log.addProperty("lF", inv->limit);
+//                    _log.addProperty("lF", inv->limit);
                 }
-                sendLog();
-                clearLog();
+//                sendLog();
+//                clearLog();
 
                 return true;
             }
@@ -529,14 +601,14 @@ void ZeroExport::eventAckSetPower(Inverter *iv) {
                 return true;
 
             if (iv->getIndex() == inv->id) {
-                _log.addProperty("g", grp->id);
-                _log.addProperty("i", inv->id);
+//                _log.addProperty("g", grp->id);
+//                _log.addProperty("i", inv->id);
 
                 inv->waitAck = 0;
 
-                _log.addProperty("wA", inv->waitAck);
-                sendLog();
-                clearLog();
+//                _log.addProperty("wA", inv->waitAck);
+//                sendLog();
+//                clearLog();
             }
 
             return true;
@@ -559,12 +631,12 @@ void ZeroExport::eventAckSetReboot(Inverter *iv) {
                 return true;
 
             if (iv->getIndex() == inv->id) {
-                _log.addProperty("g", grp->id);
-                _log.addProperty("i", inv->id);
+//                _log.addProperty("g", grp->id);
+//                _log.addProperty("i", inv->id);
 
                 inv->waitAck = 0;
 
-                _log.addProperty("wA", inv->waitAck);
+//                _log.addProperty("wA", inv->waitAck);
 
                 inv->limit = inv->powerMin;
                 iv->powerLimit[0] = static_cast<uint16_t>(inv->limit * 10.0);
@@ -576,8 +648,8 @@ void ZeroExport::eventAckSetReboot(Inverter *iv) {
                     inv->actionTimer = 0;
                     inv->actionTimestamp = millis();
                 }
-                sendLog();
-                clearLog();
+//                sendLog();
+//                clearLog();
             }
 
             return true;
@@ -602,8 +674,8 @@ void ZeroExport::eventNewDataAvailable(Inverter *iv) {
             if (inv->id != iv->getIndex())
                 return true;
 
-            _log.addProperty("g", grp->id);
-            _log.addProperty("i", inv->id);
+//            _log.addProperty("g", grp->id);
+//            _log.addProperty("i", inv->id);
 
             // TODO: Ist nach eventAckSetLimit verschoben
             // if (iv->actPowerLimit != 0xffff) {
@@ -616,7 +688,7 @@ void ZeroExport::eventNewDataAvailable(Inverter *iv) {
             if (iv->getMaxPower() > 0) {
                 inv->MaxPower = iv->getMaxPower();
 
-                _log.addProperty("pM", inv->MaxPower);
+//                _log.addProperty("pM", inv->MaxPower);
             }
 
             record_t *rec;
@@ -624,10 +696,10 @@ void ZeroExport::eventNewDataAvailable(Inverter *iv) {
             if (iv->getLastTs(rec) > (millis() - 15000)) {
                 inv->power = iv->getChannelFieldValue(CH0, FLD_PAC, rec);
 
-                _log.addProperty("pM", inv->MaxPower);
+//                _log.addProperty("pM", inv->MaxPower);
 
                 inv->dcVoltage = iv->getChannelFieldValue(CH1, FLD_UDC, rec);
-                _log.addProperty("bU", ah::round1(inv->dcVoltage));
+//                _log.addProperty("bU", ah::round1(inv->dcVoltage));
 
                 // Batterieüberwachung - Überwachung über die DC-Spannung am PV-Eingang 1 des Inverters
                 if (grp->battCfg == ZeroExportGroup::BatteryCfg::invUdc) {
@@ -645,16 +717,16 @@ void ZeroExport::eventNewDataAvailable(Inverter *iv) {
                     uint16_t powerPercent = 100 / inv->MaxPower * inv->power;
                     uint16_t delta = abs(limitPercent - powerPercent);
                     if ((delta > 10) && (inv->power > 0)) {
-                        _log.addProperty("delta", delta);
+//                        _log.addProperty("delta", delta);
                         unsigned long delay = iv->getLastTs(rec) - inv->actionTimestamp;
-                        _log.addProperty("delay", delay);
+//                        _log.addProperty("delay", delay);
                         if (delay > 30000) {
                             inv->action = ZeroExportGroupInverter::Action::doActivePowerContr;
-                            _log.addProperty("do", "doActivePowerContr");
+//                            _log.addProperty("do", "doActivePowerContr");
                         }
                         if (delay > 60000) {
                             inv->action = ZeroExportGroupInverter::Action::doRestart;
-                            _log.addProperty("do", "doRestart");
+//                            _log.addProperty("do", "doRestart");
                         }
                     }
                 }
@@ -666,8 +738,8 @@ void ZeroExport::eventNewDataAvailable(Inverter *iv) {
             Entry.id = iv->getIndex();
             putQueue(Entry);
 
-            sendLog();
-            clearLog();
+//            sendLog();
+//            clearLog();
             return false; // break loopThroughInveters
         });
 
@@ -679,7 +751,7 @@ void ZeroExport::onMqttConnect(void) {
     if (!this->isInitialized)
         return;
 
-        this->mqtt->subscribe("zero/ctrl/#", PubMqtt::QOS_2);
+    this->mqtt->subscribe("zero/ctrl/#", PubMqtt::QOS_2);
 
     if (!this->cfg->enabled)
         return;
@@ -928,14 +1000,76 @@ bool ZeroExport::onMqttMessageZeroExport(const char* topic, const uint8_t* paylo
 }
 
 void ZeroExport::sendLog(void) {
+    const char* jsonCStr = _log.toString().c_str();
+
     // Log over Webserial
     if (this->cfg->log_over_webserial) {
-        Log.info("ze: %s", _log.toString().c_str());
+        const int chunkSize = 80;
+        char chunk[chunkSize + 1] = {0};
+        int chunkIndex = 0;
+        int indentLevel = 0;
+
+        for (int i = 0; i < strlen(jsonCStr); i++) {
+            char c = jsonCStr[i];
+
+            if (c == '}' || c == ']') {
+                if (chunkIndex > 0) {
+                    chunk[chunkIndex] = '\0';
+                    Log.info("ze: %s", chunk);
+                    chunkIndex = 0;
+                }
+                indentLevel--;
+            }
+
+            if (chunkIndex == 0) {
+                for (int j = 0; j < indentLevel; j++) {
+//                    chunk[chunkIndex++] = '\t';
+                    chunk[chunkIndex++] = '&';
+                    chunk[chunkIndex++] = 'n';
+                    chunk[chunkIndex++] = 'b';
+                    chunk[chunkIndex++] = 's';
+                    chunk[chunkIndex++] = 'p';
+                    chunk[chunkIndex++] = ';';
+}
+            }
+
+            chunk[chunkIndex++] = c;
+
+            if (c == '{' || c == '[') {
+                chunk[chunkIndex] = '\0';
+                Log.info("ze: %s", chunk);
+                chunkIndex = 0;
+                indentLevel++;
+            }
+
+            if (c == '}' || c == ']') {
+                chunk[chunkIndex] = '\0';
+                Log.info("ze: %s", chunk);
+                chunkIndex = 0;
+            }
+
+            if (c == ',') {
+                chunk[chunkIndex] = '\0';
+                Log.info("ze: %s", chunk);
+                chunkIndex = 0;
+            }
+
+            if (chunkIndex >= chunkSize) {
+                chunk[chunkIndex] = '\0';
+                Log.info("ze: %s", chunk);
+                chunkIndex = 0;
+            }
+        }
+
+        if (chunkIndex > 0) {
+            chunk[chunkIndex] = '\0';
+            Log.info("ze: %s", chunk);
+        }
     }
 
     // Log over MQTT
     if (this->cfg->log_over_mqtt) {
-        this->mqtt->publish("zero/log", _log.toString().c_str(), false);
+        this->mqtt->publish("zero/log", jsonCStr, false);
     }
 }
 
