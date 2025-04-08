@@ -45,7 +45,7 @@ class ZeroExport {
         virtual ~ZeroExport() = default;
 
         void setup(SettingZeroExport *cfg, Powermeter *pm, const char mqttTopic[], PubMqtt *mqtt);
-        void loop(std::function<float(uint8_t group)> powerMeterMin, std::function<float(uint8_t group)> powerMeterAvg);
+        void loop();
 
         uint8_t getNumberOfGroups();
         ZeroExportGroup* addGroup(uint8_t id);

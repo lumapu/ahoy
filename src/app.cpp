@@ -44,7 +44,6 @@ app::app()
     #endif
     #if defined(PLUGIN_ZEROEXPORT)
     , zeroExport {this, &mSys, &this->mTimestamp}
-    , powerMeter {this, &this->zeroExport, &this->httpHelper}
     #endif
     #if defined(ENABLE_SIMULATOR)
     , simulator {&mSys, &this->mTimestamp}
@@ -206,7 +205,6 @@ void app::setup() {
     // Plugin ZeroExport
     #if defined(PLUGIN_ZEROEXPORT)
     zeroExport.setup(&mConfig->zeroExport, &this->powermeter, mConfig->mqtt.topic, &mMqtt);
-    powerMeter.setup(&mConfig->zeroExport, mConfig->mqtt.topic, &mMqtt, this->zeroExport.getLog());
     #endif /*PLUGIN_ZEROEXPORT*/
     // Plugin ZeroExport - Ende
 
@@ -259,11 +257,7 @@ void app::loop(void) {
     // Plugin ZeroExport
     #if defined(PLUGIN_ZEROEXPORT)
     if(mConfig->nrf.enabled || mConfig->cmt.enabled) {
-        this->zeroExport.loop(
-            [this](uint8_t group) { return this->powerMeter.getDataMIN(group); },
-            [this](uint8_t group) { return this->powerMeter.getDataAVG(group); }
-        );
-        this->powerMeter.loop();
+        this->zeroExport.loop();
     }
     #endif
     // Plugin ZeroExport - Ende
@@ -626,7 +620,8 @@ void app::mqttConnectCb(void) {
 #if defined(PLUGIN_ZEROEXPORT)
     if(this->mConfig->zeroExport.enabled) {
         this->zeroExport.onMqttConnect();
-        this->powerMeter.onMqttConnect();
+//        this->powerMeter.onMqttConnect();
+#warning("TODO: mqtt pm")
     }
 #endif
 }
@@ -643,8 +638,9 @@ void app::mqttSubRxCb(const char* topic, const uint8_t* payload, size_t len, siz
         // AhoyTopic ist für ZeroExport
         if (zeroExport.onMqttMessage(topic, payload, len))
             return;
-        if(this->powerMeter.onMqttMessage(topic, payload, len))
-            return;
+//        if(this->powerMeter.onMqttMessage(topic, payload, len))
+//            return;
+#warning("TODO: mqtt pm")
     #endif
 
     // AhoyTopic ist für Ahoy

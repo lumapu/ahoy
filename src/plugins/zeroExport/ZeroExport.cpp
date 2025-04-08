@@ -42,7 +42,7 @@ void ZeroExport::setup(SettingZeroExport *cfg, Powermeter *pm, const char mqttTo
     this->isInitialized = true;
 }
 
-void ZeroExport::loop(std::function<float(uint8_t group)> powerMeterMin, std::function<float(uint8_t group)> powerMeterAvg) {
+void ZeroExport::loop() {
     if ((!this->isInitialized) || (!this->cfg->enabled))
         return; // skip when not initialized or not enabled
 

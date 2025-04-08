@@ -72,7 +72,6 @@ typedef PubSerial<HmSystem> PubSerialType;
 // Plugin ZeroExport
 #if defined(PLUGIN_ZEROEXPORT)
 #include "plugins/zeroExport/ZeroExport.hpp"
-#include "plugins/zeroExport/powermeterx.h"
 #endif
 // Plugin ZeroExport - Ende
 
@@ -546,9 +545,6 @@ class app : public IApp, public ah::Scheduler {
         // Plugin ZeroExport
         #if defined(PLUGIN_ZEROEXPORT)
         ZeroExport zeroExport;
-        powermeterx powerMeter;
-
-        HttpClientHelper httpHelper;
         #endif
         // Plugin ZeroExport - Ende
 
@@ -563,6 +559,12 @@ class app : public IApp, public ah::Scheduler {
         Consumer consumer;
         #endif
         // Plugin Consumer - Ende
-};
+
+        // Plugin Powermeter || Consumer || ZeroExport
+        #if defined(PLUGIN_POWERMETER) || defined(PLUGIN_CONSUMER) || defined(PLUGIN_ZEROEXPORT)
+        HttpClientHelper httpHelper;
+        #endif
+        // Plugin Powermeter || Consumer || ZeroExport - Ende
+    };
 
 #endif /*__APP_H__*/
