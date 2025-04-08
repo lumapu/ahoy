@@ -45,15 +45,29 @@ class PowermeterCfg {
             #endif
         };
 
+        enum class TargetType : uint8_t {
+            Sum = 0U,
+            L1 = 1U,
+            L2 = 2U,
+            L3 = 3U
+         };
+
+         enum class GetPowerType : uint8_t {
+            GetPower = 0U,
+            GetPowerMin = 1U,
+            GetPowerMax = 2U,
+            GetPowerAvg = 3U
+         };
+
     public:
         PowermeterCfg(uint8_t id);
         virtual ~PowermeterCfg() = default;
 
-        void setPower(int16_t power = 0, uint8_t target = 0);
-        int16_t getPower(uint8_t target = 0);
-        int16_t getPowerMin(uint8_t target = 0);
-        int16_t getPowerAvg(uint8_t target = 0);
-        int16_t getPowerMax(uint8_t target = 0);
+        void setPower(int16_t power = 0, TargetType target = TargetType::Sum);
+        int16_t getPower(TargetType target = TargetType::Sum);
+        int16_t getPowerMin(TargetType target = TargetType::Sum);
+        int16_t getPowerAvg(TargetType target = TargetType::Sum);
+        int16_t getPowerMax(TargetType target = TargetType::Sum);
 
     public:
         uint8_t id;

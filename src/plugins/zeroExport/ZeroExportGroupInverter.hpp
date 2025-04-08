@@ -10,6 +10,8 @@
 
 #include <cstdint>
 
+#include "../powermeter/PowermeterCfg.hpp"
+
 class ZeroExportGroupInverter {
     public: /* types */
         enum class Action : uint8_t {
@@ -33,9 +35,9 @@ class ZeroExportGroupInverter {
         uint16_t powerMin;
         uint16_t powerMax;
         bool turnOff;
-        uint8_t invPmTarget;
+        PowermeterCfg::TargetType invPmTarget;
         uint8_t invPmNewValues;
-        uint8_t invPmGetPower;
+        PowermeterCfg::GetPowerType invPmGetPower;
 
         // runtime members
         Action action;

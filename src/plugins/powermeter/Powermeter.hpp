@@ -35,7 +35,7 @@ class Powermeter {
     public: /* types */
         using NewDataCb = std::function<void(void)>;
 
-    public:
+      public:
         Powermeter(IApp *app, HmSystem *sys, uint32_t *timestamp, HttpClientHelper* httpHelper, NewDataCb newDataCb = nullptr);
         virtual ~Powermeter() = default;
 

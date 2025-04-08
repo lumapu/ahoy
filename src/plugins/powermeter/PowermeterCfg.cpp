@@ -43,49 +43,49 @@ PowermeterCfg::PowermeterCfg(uint8_t id)
     memset(cred, 0, MaxLengthCred);
 }
 
-void PowermeterCfg::setPower(int16_t power, uint8_t target) {
-    powerBuffer[target][powerBufferPos[target]] = power;
-    powerBufferPos[target] = (powerBufferPos[target] + 1) % powerBufferMax;
+void PowermeterCfg::setPower(int16_t power, TargetType target) {
+    powerBuffer[(uint8_t)target][powerBufferPos[(uint8_t)target]] = power;
+    powerBufferPos[(uint8_t)target] = (powerBufferPos[(uint8_t)target] + 1) % powerBufferMax;
     powerNew++;
 }
 
-int16_t PowermeterCfg::getPower(uint8_t target) {
+int16_t PowermeterCfg::getPower(TargetType target) {
     switch (target) {
-        case 0:
-            powerNew = 0;
-            return powerSum;
-        case 1:
+        case TargetType::L1:
             powerNew = 0;
             return powerL1;
-        case 2:
+        case TargetType::L2:
             powerNew = 0;
             return powerL2;
-        case 3:
+        case TargetType::L3:
             powerNew = 0;
             return powerL3;
+        default:
+        powerNew = 0;
+        return powerSum;
     }
     return 0;
 }
 
-int16_t PowermeterCfg::getPowerMin(uint8_t target) {
+int16_t PowermeterCfg::getPowerMin(TargetType target) {
     int16_t min = 0;
 
     for (uint8_t i = 0; i < powerBufferMax; i++) {
         if (i == 0)
-            min = powerBuffer[target][i];
-        if (min > powerBuffer[target][i])
-            min = powerBuffer[target][i];
+            min = powerBuffer[(uint8_t)target][i];
+        if (min > powerBuffer[(uint8_t)target][i])
+            min = powerBuffer[(uint8_t)target][i];
     }
 
     powerNew = 0;
     return min;
 }
 
-int16_t PowermeterCfg::getPowerAvg(uint8_t target) {
+int16_t PowermeterCfg::getPowerAvg(TargetType target) {
     int32_t avg = 0;
 
     for (uint8_t i = 0; i < powerBufferMax; i++) {
-        avg += powerBuffer[target][i];
+        avg += powerBuffer[(uint8_t)target][i];
     }
     avg = avg / powerBufferMax;
 
@@ -93,14 +93,14 @@ int16_t PowermeterCfg::getPowerAvg(uint8_t target) {
     return (int16_t)avg;
 }
 
-int16_t PowermeterCfg::getPowerMax(uint8_t target) {
+int16_t PowermeterCfg::getPowerMax(TargetType target) {
     int16_t max = 0;
 
     for (uint8_t i = 0; i < powerBufferMax; i++) {
         if (i == 0)
-            max = powerBuffer[target][i];
-        if (max < powerBuffer[target][i])
-            max = powerBuffer[target][i];
+            max = powerBuffer[(uint8_t)target][i];
+        if (max < powerBuffer[(uint8_t)target][i])
+            max = powerBuffer[(uint8_t)target][i];
     }
 
     powerNew = 0;

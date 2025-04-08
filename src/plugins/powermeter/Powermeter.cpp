@@ -107,10 +107,10 @@ void Powermeter::loop() {
                             cfg->powerL1 = powerL1;
                             cfg->powerL2 = powerL2;
                             cfg->powerL3 = powerL3;
-                            cfg->setPower(powerSum, 0);
-                            cfg->setPower(powerL1, 1);
-                            cfg->setPower(powerL2, 2);
-                            cfg->setPower(powerL3, 3);
+                            cfg->setPower(powerSum, PowermeterCfg::TargetType::Sum);
+                            cfg->setPower(powerL1, PowermeterCfg::TargetType::L1);
+                            cfg->setPower(powerL2, PowermeterCfg::TargetType::L2);
+                            cfg->setPower(powerL3, PowermeterCfg::TargetType::L3);
                             this->newData = true;
 // TODO: send over MQTT
                         }
