@@ -108,8 +108,8 @@ bool Settings::readSettings(const char* path) {
 }
 
 uint32_t Settings::getJsonSize() {
-    if(this->jsonSize == 0)
-        this->jsonSize = 5000;
+//    if(this->jsonSize == 0)
+//        this->jsonSize = 5000;
 
     return this->jsonSize;
 }
