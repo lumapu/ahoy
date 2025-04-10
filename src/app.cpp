@@ -638,7 +638,7 @@ void app::mqttSubRxCb(const char* topic, const uint8_t* payload, size_t len, siz
     }
 
     #if defined(PLUGIN_POWERMETER)
-        if( this->powermeter.onMqttMessage(topic, payload, len))
+        if (this->powermeter.onMqttMessage(topic, payload, len))
             return;
     #endif
 

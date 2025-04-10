@@ -8,6 +8,9 @@ ACHTUNG: Die jsonPath bitte ermitteln, indem man die url in einen Browser eingib
 
 
 
+Shelly
+
+
 Shelly 3EM
     url                     192.168.1.1/status
     jsonPathPowerSum        total_power
@@ -56,3 +59,19 @@ Shelly PM1 Mini
     jsonPathConsum          pm1:0.aenergy.total
     jsonPathDeliver         pm1:0.ret_aenergy.total
     Je nachdem an welchem Aussenleiter der Shelly angeschlossen ist wir jsonPathPowerL? ausgefüllt oder leer gelassen
+
+
+
+MQTT
+
+Shelly EM3 (gen1)
+    url                     shellies/shellyem3-ID/emeter/#
+    jsonPathPowerSum
+    jsonPathPowerL1         shellies/shellyem3-ID/emeter/0/power
+    jsonPathPowerL2         shellies/shellyem3-ID/emeter/1/power
+    jsonPathPowerL3         shellies/shellyem3-ID/emeter/2/power
+    jsonPathConsum          shellies/shellyem3-ID/emeter/+/total
+    jsonPathDeliver         shellies/shellyem3-ID/emeter/+/total_returned
+
+
+Shelly gen2

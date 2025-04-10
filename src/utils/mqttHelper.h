@@ -82,6 +82,8 @@ sscanf(sPayload.c_str(), "%f", &value);
 */
     bool checkCharProperty(const char *tmpTopic, const char *subTopic, const uint8_t *payload, size_t len, char *cfg, int cfgSize, DynamicJsonHandler *log);
     bool checkBoolProperty(const char *tmpTopic, const char *subTopic, const uint8_t *payload, size_t len, bool *cfg, DynamicJsonHandler *log);
+    bool matchTopic(const char* filter, const char* topic);
+    String extractPlusPart(const char* filter, const char* topic);
 }
 
 #endif /*__MQTT_HELPER_H__*/

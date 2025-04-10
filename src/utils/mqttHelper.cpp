@@ -51,6 +51,68 @@ namespace mqttHelper {
         return false;
     }
 
+    bool matchTopic(const char* filter, const char* topic) {
+        String fStr = String(filter);
+        String tStr = String(topic);
+
+        int fIndex = 0, tIndex = 0;
+        while (true) {
+            int fEnd = fStr.indexOf('/', fIndex);
+            int tEnd = tStr.indexOf('/', tIndex);
+
+            if (fEnd == -1) fEnd = fStr.length();
+            if (tEnd == -1) tEnd = tStr.length();
+
+            String fToken = fStr.substring(fIndex, fEnd);
+            String tToken = tStr.substring(tIndex, tEnd);
+
+            // Ende erreicht
+            if (fToken.length() == 0 && tToken.length() == 0) break;
+
+            if (fToken == "#") return true; // '#' matched alles danach
+            if (fToken != "+" && fToken != tToken) return false;
+
+            // Weiter zum nächsten Level
+            if (fEnd == fStr.length() && tEnd == tStr.length()) return true;
+            if (fEnd == fStr.length() || tEnd == tStr.length()) return false;
+
+            fIndex = fEnd + 1;
+            tIndex = tEnd + 1;
+        }
+
+        return true;
+    }
+
+    String extractPlusPart(const char* filter, const char* topic) {
+        String fStr = String(filter);
+        String tStr = String(topic);
+
+        int fIndex = 0, tIndex = 0;
+        while (true) {
+            int fEnd = fStr.indexOf('/', fIndex);
+            int tEnd = tStr.indexOf('/', tIndex);
+
+            if (fEnd == -1) fEnd = fStr.length();
+            if (tEnd == -1) tEnd = tStr.length();
+
+            String fToken = fStr.substring(fIndex, fEnd);
+            String tToken = tStr.substring(tIndex, tEnd);
+
+            if (fToken == "+") {
+                return tToken;
+            }
+
+            if (fEnd == fStr.length() || tEnd == tStr.length()) {
+                break;
+            }
+
+            fIndex = fEnd + 1;
+            tIndex = tEnd + 1;
+        }
+
+        return "";
+    }
+
 }
 // --- END Namespace ---
 

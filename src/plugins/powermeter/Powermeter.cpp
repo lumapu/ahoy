@@ -286,21 +286,23 @@ void Powermeter::onMqttConnect(void) {
     if (!this->cfg->enabled)
         return;
 
-//    // "topic":"userdefined battSoCTopic" oder "userdefinedUTopic"
-    loopThroughCfgs([this](PowermeterCfg* cfg) {
-        if (!cfg->enabled)
+    // "topic":"userdefined url"
+    #if defined(PM_TYPE_MQTT)
+        loopThroughCfgs([this](PowermeterCfg* cfg) {
+            if (!cfg->enabled)
+                return true;
+
+            if (cfg->type != PowermeterCfg::PowermeterType::Mqtt)
+                return true;
+
+            if (!strcmp(cfg->url, ""))
+                return true;
+
+            this->mqtt->subscribeExtern(String(cfg->url).c_str(), PubMqtt::QOS_2);
+
             return true;
-
-//        if ((grp->battCfg != ZeroExportGroup::BatteryCfg::mqttU) && (grp->battCfg != ZeroExportGroup::BatteryCfg::mqttSoC))
-//            return true;
-
-//        if (!strcmp(grp->battTopic, ""))
-//            return true;
-
-//        this->mqtt->subscribeExtern(String(grp->battTopic).c_str(), PubMqtt::QOS_2);
-
-        return true;
-    });
+        });
+    #endif /*PM_TYPE_MQTT*/
 
     return;
 }
@@ -310,16 +312,122 @@ bool Powermeter::onMqttMessage(const char* topic, const uint8_t* payload, size_t
         return false;
 
     bool result = true;
-result = false;
-//    // FremdTopic "topic":"userdefined battSoCTopic" oder "userdefinedUTopic" ist für ZeroExport(Batterie)
-//    if (!onMqttMessageBattery(topic, payload, len)) {
-//        // LokalerTopic "topic": ???/zero ist für ZeroExport
-//        if (!onMqttMessageZeroExport(topic, payload, len))
-//            result = false;
-//    }
 
-//    sendLog();
-//    clearLog();
+    #if defined(PM_TYPE_MQTT)
+        loopThroughCfgs([this, topic, payload, len, &result](PowermeterCfg* cfg) {
+
+            if (!cfg->enabled)
+                return true;
+
+            if (cfg->type != PowermeterCfg::PowermeterType::Mqtt)
+                return true;
+
+            if (!strcmp(cfg->url, ""))
+                return true;
+
+            if(!mqttHelper::matchTopic(cfg->url, topic))
+                return true;
+
+            String sPayload = String((const char*)payload).substring(0, len);
+
+//                #ifdef ZEROEXPORT_DEBUG
+//                    DPRINTLN(DBG_INFO, String("ze: mqtt powermeter val: ") + sPayload);
+Log.info(String("ze: mqtt powermeter val: ") + sPayload);
+//                #endif /*ZEROEXPORT_DEBUG*/
+
+            if (sPayload.startsWith("{") && sPayload.endsWith("}") || sPayload.startsWith("[") && sPayload.endsWith("]"))
+            {
+// TODO: deserializeJson liefert NoMemory
+// TODO: 2048 vergrößert auf 3072 weil beim Shelly ab und an NoMemory kam
+//                        DynamicJsonDocument doc(payload.length() + 256);
+                DynamicJsonDocument doc(3072);
+                DeserializationError error = deserializeJson(doc, payload);
+
+                if (error) {
+                    (cfg->error <= 250) ? cfg->error += 2 : cfg->error = 250;
+// TODO: Errorhandling
+                    Log.error("pm: loop: cfg: %d error: deserializeJson: %s", cfg->id, error.c_str());
+                } else {
+                    (cfg->error > 0) ? cfg->error-- : cfg->error = 0;
+// TODO: Errorhandling
+                    cfg->powerSum = evaluateJsonExpression(doc, cfg->jsonPathPowerSum);
+                    cfg->setPower(cfg->powerSum, PowermeterCfg::TargetType::Sum);
+                    cfg->powerL1 = evaluateJsonExpression(doc, cfg->jsonPathPowerL1);
+                    cfg->setPower(cfg->powerL1, PowermeterCfg::TargetType::L1);
+                    cfg->powerL2 = evaluateJsonExpression(doc, cfg->jsonPathPowerL2);
+                    cfg->setPower(cfg->powerL2, PowermeterCfg::TargetType::L2);
+                    cfg->powerL3 = evaluateJsonExpression(doc, cfg->jsonPathPowerL3);
+                    cfg->setPower(cfg->powerL3, PowermeterCfg::TargetType::L3);
+                    cfg->consum = evaluateJsonExpression(doc, cfg->jsonPathConsum);
+                    cfg->deliver = evaluateJsonExpression(doc, cfg->jsonPathDeliver);
+                    this->newData = true;
+                }
+            } else {
+                if (strcmp(topic, cfg->jsonPathPowerSum) == 0) {
+                    cfg->powerSum = sPayload.toFloat();
+                    cfg->setPower(cfg->powerSum, PowermeterCfg::TargetType::Sum);
+                    this->newData = true;
+                }
+                if (strcmp(topic, cfg->jsonPathPowerL1) == 0) {
+                    cfg->powerL1 = sPayload.toFloat();
+                    cfg->setPower(cfg->powerL1, PowermeterCfg::TargetType::L1);
+                    if (!strcmp(cfg->jsonPathPowerSum, "")) {
+                        cfg->powerSum = cfg->powerL1 + cfg->powerL2 + cfg->powerL3;
+                        cfg->setPower(cfg->powerSum, PowermeterCfg::TargetType::Sum);
+                    }
+                    this->newData = true;
+                }
+                if (strcmp(topic, cfg->jsonPathPowerL2) == 0) {
+                    cfg->powerL2 = sPayload.toFloat();
+                    cfg->setPower(cfg->powerL2, PowermeterCfg::TargetType::L2);
+                    if (!strcmp(cfg->jsonPathPowerSum, "")) {
+                        cfg->powerSum = cfg->powerL1 + cfg->powerL2 + cfg->powerL3;
+                        cfg->setPower(cfg->powerSum, PowermeterCfg::TargetType::Sum);
+                    }
+                    this->newData = true;
+                }
+                if (strcmp(topic, cfg->jsonPathPowerL3) == 0) {
+                    cfg->powerL3 = sPayload.toFloat();
+                    cfg->setPower(cfg->powerL3, PowermeterCfg::TargetType::L3);
+                    if (!strcmp(cfg->jsonPathPowerSum, "")) {
+                        cfg->powerSum = cfg->powerL1 + cfg->powerL2 + cfg->powerL3;
+                        cfg->setPower(cfg->powerSum, PowermeterCfg::TargetType::Sum);
+                    }
+                    this->newData = true;
+                }
+                if(mqttHelper::matchTopic(cfg->jsonPathConsum, topic)) {
+                    String key = mqttHelper::extractPlusPart(cfg->jsonPathConsum, topic);
+                    this->sumConsum[key] = sPayload.toFloat();
+                    cfg->consum = 0;
+                    for (auto& pair : this->sumConsum) {
+                        cfg->consum += (pair.second / 1000);
+                    }
+                    this->newData = true;
+                }
+                if(mqttHelper::matchTopic(cfg->jsonPathDeliver, topic)) {
+                    String key = mqttHelper::extractPlusPart(cfg->jsonPathConsum, topic);
+                    this->sumDeliver[key] = sPayload.toFloat();
+                    cfg->deliver = 0;
+                    for (auto& pair : this->sumDeliver) {
+                        cfg->deliver += (pair.second / 1000);
+                    }
+                    this->newData = true;
+                }
+            }
+
+//            // MQTT - Powermeter
+//            Log.info("ze: mqtt powermeter %.1f", power);
+//            if (mCfg->debug) {
+//                if (mMqtt->isConnected()) {
+//                    mMqtt->publish(String("zero/state/groups/" + String(grp->id) + "/powermeter/P").c_str(), String(ah::round1(power)).c_str(), false);
+//                }
+//            }
+
+            result = true;
+
+            return true;
+        });
+    #endif /*PM_TYPE_MQTT*/
 
     return result;
 }

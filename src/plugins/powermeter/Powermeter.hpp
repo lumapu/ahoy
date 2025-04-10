@@ -21,7 +21,7 @@
 #include "../../config/plugin/powermeter/SettingPowermeter.h"
 
 //#include "utils/DynamicJsonHandler.h"
-//#include "utils/mqttHelper.h"
+#include "utils/mqttHelper.h"
 //#include "../../config/SettingMqtt.h"
 #include "../../publisher/mqtt/PubMqtt.hpp"
 
@@ -87,6 +87,8 @@ class Powermeter {
 
     private:
         std::vector<std::unique_ptr<PowermeterCfg>> cfgs;
+        std::map<String, float> sumConsum;
+        std::map<String, float> sumDeliver;
 
 };
 
