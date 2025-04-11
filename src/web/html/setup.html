@@ -1305,6 +1305,24 @@
             }
 
             function pmModal(id) {
+                function getPmById(id) {
+                    for(pm of settings.pm.cfgs) {
+                        if(pm.id == id)
+                            return pm
+                    }
+                    return undefined
+                }
+
+                function getPmPosById(id) {
+                    let i = 0
+                    for(pm of settings.pm.cfgs) {
+                        if(pm.id == id)
+                            return i
+                        i++
+                    }
+                    return undefined
+                }
+
                 let pmTypes = [
                     [0, "None"]
                     /*IF_PM_TYPE_SHELLY*/
@@ -1354,8 +1372,7 @@
 
                     obj.id = nextId
                 } else {
-                    obj = settings.pm.cfgs[id]
-                    obj.id = id
+                    obj = getPmById(id)
                 }
 
                 var html = ml("div", {}, [
@@ -1464,7 +1481,7 @@
                     }
 
                     if(undefined !== id)
-                        settings.pm.cfgs.splice(id, 1, el)
+                        settings.pm.cfgs.splice(getPmPosById(id), 1, el)
                     else
                         settings.pm.cfgs.push(el)
 
