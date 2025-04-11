@@ -228,13 +228,13 @@ class RestApi {
                 jsonOut[F("error")] = F(DESER_FAILED);
             }
 
-            Log.info("api post, length: %d", doc->memoryUsage());
-
+            doc->shrinkToFit();
             AsyncResponseStream* response = request->beginResponseStream(F("application/json; charset=utf-8"));
             JsonObject jsonOut = doc->as<JsonObject>();
+            response->setContentLength(measureJson(*doc));
             serializeJson(jsonOut, *response);
-            request->send(response);
             delete doc;
+            request->send(response);
         }
 
         void getNotFound(JsonObject obj, String url) {

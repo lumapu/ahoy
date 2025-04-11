@@ -616,6 +616,8 @@
             }
 
             function build() {
+                main.replaceChildren(ml("div", {class: "row my-5", style:"justify-content: center"}, ml("div", {class: "dots"})))
+
                 var region = [
                     [0, "{#EUROPE} (860 - 870 MHz)"],
                     [1, "{#USB_INDONESIA} (905 - 925 MHz)"],
