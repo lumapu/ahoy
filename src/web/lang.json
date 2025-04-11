@@ -189,6 +189,11 @@
                     "de": "&Auml;nderungen gehen verloren, Seite wirklich verlassen?"
                 },
                 {
+                    "token": "SAVING",
+                    "en": "saving ...",
+                    "de": "speichern ..."
+                },
+                {
                     "token": "SUCCESSFUL_SAVED",
                     "en": "successful saved",
                     "de": "erfolgreich gespeichert"

@@ -3,6 +3,7 @@
 // Creative Commons - http://creativecommons.org/licenses/by-nc-sa/4.0/deed
 //-----------------------------------------------------------------------------
 
+#include <LittleFS.h>
 #include "Settings.h"
 #include "../hm/NrfRadio.hpp"
 #if defined(ESP32)
@@ -42,14 +43,12 @@ Settings::Settings(HmSystem *sys)
     , sys {sys}
     , jsonSize {0}
 {
-    this->cfg.valid = false;
     this->cfg.sys.setHmSystem(sys);
 }
 
 void Settings::setup(Config *&c) {
     c = &this->cfg;
 
-    this->cfg.valid = false;
     #if !defined(ESP32)
         LittleFSConfig lfscfg;
         lfscfg.setAutoFormat(false);
@@ -81,20 +80,20 @@ void Settings::stop() {
 }
 
 bool Settings::readSettings(const char* path) {
+    bool retval = false;
     File fp = LittleFS.open(path, "r");
-    this->cfg.valid = false;
     if(fp) {
         //----
-        //DPRINTLN(DBG_INFO, fp.readString());
-        //fp.seek(0, SeekSet);
+        // Log.info("%s", fp.readString());
+        // fp.seek(0, SeekSet);
         //----
 
         DynamicJsonDocument root(MAX_ALLOWED_BUF_SIZE);
         DeserializationError err = deserializeJson(root, fp);
         if(!err && (root.size() > 0)) {
             root.shrinkToFit();
-            this->cfg.valid = true;
             fromJson(root.as<JsonObject>());
+            retval = true;
         }
 
         this->jsonSize = root.memoryUsage();
@@ -104,13 +103,10 @@ bool Settings::readSettings(const char* path) {
         fp.close();
     }
 
-    return this->cfg.valid;
+    return retval;
 }
 
 uint32_t Settings::getJsonSize() {
-//    if(this->jsonSize == 0)
-//        this->jsonSize = 5000;
-
     return this->jsonSize;
 }
 
@@ -123,9 +119,12 @@ bool Settings::saveSettings() {
 
     for (const auto& elm : settings) {
         elm->toJson(root[elm->getKey()].to<JsonObject>(), true);
+        if(json.overflowed()) {
+            Log.error("buffer too small!");
+            retval = false;
+            break;
+        }
     }
-
-    //json[F("version")] = CONFIG_VERSION;
 
     #if DEBUG_LEVEL >= DBG_DEBUG
     Log.debug("memory usage: %d", json.memoryUsage());
@@ -133,27 +132,24 @@ bool Settings::saveSettings() {
     Log.debug("max alloc: %d", MAX_ALLOWED_BUF_SIZE);
     #endif
 
-    if(json.overflowed()) {
-        Log.error("buffer too small!");
-        retval = false;
+    if(retval) {
+        File fp = LittleFS.open("/settings.json", "w");
+        if(!fp) {
+            Log.error("can't open settings file!");
+            retval = false;
+        }
+
+        if(0 == serializeJson(root, fp)) {
+            Log.error("can't write settings file!");
+            retval = false;
+        }
+
+        this->jsonSize = json.memoryUsage();
+        fp.close();
     }
 
-    File fp = LittleFS.open("/settings.json", "w");
-    if(!fp) {
-        Log.error("can't open settings file!");
-        retval = false;
-    }
-
-    if(0 == serializeJson(root, fp)) {
-        Log.error("can't write settings file!");
-        retval = false;
-    }
-
-    this->jsonSize = json.memoryUsage();
-
-    fp.close();
-
-    Log.info("settings saved");
+    if(retval)
+        Log.info("settings saved");
 
     return retval;
 }

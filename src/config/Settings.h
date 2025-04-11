@@ -13,7 +13,6 @@
 #include <algorithm>
 #include <array>
 #include <memory> // std::shared_ptr
-#include <LittleFS.h>
 
 #include "../defines.h"
 #include "../utils/helper.h"
@@ -76,7 +75,6 @@ class Settings {
             SettingDtu dtu;
             SettingDisplay display;
             SettingWeb web;
-            bool valid;
             #if defined(PLUGIN_POWERMETER)
             SettingPowermeter powermeter;
             #endif
@@ -103,9 +101,6 @@ class Settings {
         bool fromJson(JsonObject obj);
         bool readSettings(const char* path);
         uint32_t getJsonSize();
-
-    private:
-        //void getConfigVersion(JsonObject obj);
 
     public:
         Config cfg;

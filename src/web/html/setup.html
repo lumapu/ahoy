@@ -1229,12 +1229,15 @@
                 if(get("del_pwd"))
                     json.sys.pwd = "del"
 
+                modalStatus("{#SAVING}", "success", 0)
+
                 getAjax("/api/setup", (o) => {
+                    modalClose()
                     if(o.success == true) {
                         modalStatus("{#SUCCESSFUL_SAVED}")
                         build()
                     } else
-                        modalStatus("{#SAVE_FAILED}: " + o.error, "error")
+                        modalStatus("{#SAVE_FAILED}: " + o.error, "error", 5000)
                 }, "POST", JSON.stringify(json))
             }
 
