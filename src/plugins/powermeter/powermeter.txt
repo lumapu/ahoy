@@ -44,12 +44,6 @@ x    jsonPathPowerL3         nicht vorhanden
 
 
 
-Tibber
-x    url                     192.168.1.1/???
-x    ???                     ???
-
-
-
 Shelly PM1 Mini
     url                     192.168.1.1/rpc/shelly.getstatus
     jsonPathPowerSum        pm1:0.apower
@@ -66,7 +60,7 @@ MQTT
 
 Shelly EM3 (gen1)
     url                     shellies/shellyem3-ID/emeter/#
-    jsonPathPowerSum
+    jsonPathPowerSum        nicht vorhanden
     jsonPathPowerL1         shellies/shellyem3-ID/emeter/0/power
     jsonPathPowerL2         shellies/shellyem3-ID/emeter/1/power
     jsonPathPowerL3         shellies/shellyem3-ID/emeter/2/power
@@ -75,3 +69,9 @@ Shelly EM3 (gen1)
 
 
 Shelly gen2
+
+
+
+Tibber
+x    url                     192.168.1.1/???
+x    ???                     ???
