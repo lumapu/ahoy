@@ -229,12 +229,11 @@ class RestApi {
             }
 
             doc->shrinkToFit();
-            AsyncResponseStream* response = request->beginResponseStream(F("application/json; charset=utf-8"));
-            JsonObject jsonOut = doc->as<JsonObject>();
-            response->setContentLength(measureJson(*doc));
-            serializeJson(jsonOut, *response);
+
+            String jsonStr;
+            serializeJson(*doc, jsonStr);
             delete doc;
-            request->send(response);
+            request->send(200, "application/json", jsonStr);
         }
 
         void getNotFound(JsonObject obj, String url) {
