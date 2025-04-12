@@ -58,7 +58,8 @@ class Powermeter {
         void loop();
 
         uint8_t getNumberOfCfgs();
-        PowermeterCfg* addCfg(uint8_t id);
+        PowermeterCfg* replaceCfg(std::unique_ptr<PowermeterCfg> newCfg);
+        PowermeterCfg* addCfg(std::unique_ptr<PowermeterCfg> newCfg);
         bool removeCfg(PowermeterCfg* cfg);
         PowermeterCfg* findCfgById(uint8_t id);
         void loopThroughCfgs(std::function<bool(PowermeterCfg* cfg)> cb);

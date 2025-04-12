@@ -241,11 +241,29 @@ uint8_t Powermeter::getNumberOfCfgs() {
     return this->cfgs.size();
 }
 
-PowermeterCfg* Powermeter::addCfg(uint8_t id) {
+PowermeterCfg* Powermeter::addCfg(std::unique_ptr<PowermeterCfg> newCfg) {
     PowermeterCfg* retval = nullptr;
 
-    std::unique_ptr<PowermeterCfg> cfg {new PowermeterCfg(id)};
-    retval = this->cfgs.emplace_back(std::move(cfg)).get();
+    Log.debug("pm: addCfg: id: %d", newCfg->id);
+
+    if (newCfg->id >= (uint8_t)this->cfgs.size()) {
+        this->cfgs.push_back(std::move(newCfg));
+        retval = this->cfgs.back().get();
+    }
+
+    return retval;
+}
+
+PowermeterCfg* Powermeter::replaceCfg(std::unique_ptr<PowermeterCfg> newCfg) {
+    PowermeterCfg* retval = nullptr;
+
+    uint8_t id = newCfg->id;
+    if (id < (uint8_t)this->cfgs.size() && this->cfgs[id]) {
+        auto it = this->cfgs.begin();
+        std::advance(it, id);
+        std::swap(*it, newCfg);
+        retval = this->cfgs[id].get();
+    }
 
     return retval;
 }

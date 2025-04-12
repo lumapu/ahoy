@@ -82,49 +82,56 @@ void SettingPowermeter::fromJson(JsonObject obj) {
     getVal<bool>(obj, F("log_over_mqtt"), &this->log_over_mqtt);
     getVal<bool>(obj, F("debug"), &this->debug);
     if (obj.containsKey(F("cfgs"))) {
-        for(uint8_t i = 0; i < obj[F("cfgs")].size(); i++) {
+        for (uint8_t i = 0; i < obj[F("cfgs")].size(); i++) {
             JsonObject objCfg = obj[F("cfgs")][i];
-            uint8_t id = this->pm->getNumberOfCfgs() -1;
-            if(objCfg.containsKey(F("id")))
+            uint8_t id = this->pm->getNumberOfCfgs() - 1;
+            if (objCfg.containsKey(F("id")))
                 getVal<uint8_t>(objCfg, F("id"), &id);
 
-            PowermeterCfg* cfg = this->pm->findCfgById(id);
-            if(nullptr == cfg)
-                cfg = this->pm->addCfg(id);
-            else
-                cfg->id = i;
+            PowermeterCfg* oldCfg = this->pm->findCfgById(id);
 
             bool removeCfg = false;
             getVal<bool>(objCfg, F("del"), &removeCfg);
 
-            if(removeCfg)
-                this->pm->removeCfg(cfg);
-            else {
+            if (removeCfg) {
+                if (oldCfg != nullptr)
+                    this->pm->removeCfg(oldCfg);
+            } else {
+                // Create a new temporary configuration
+                PowermeterCfg newCfg(id);
+
                 // General
-                getVal<bool>(objCfg, F("enabled"), &cfg->enabled);
-                getChar(objCfg, F("name"), cfg->name, PowermeterCfg::MaxLengthName);
+                getVal<bool>(objCfg, F("enabled"), &newCfg.enabled);
+                getChar(objCfg, F("name"), newCfg.name, PowermeterCfg::MaxLengthName);
                 // Properties
-                getVal<uint8_t>(objCfg, F("type"), (uint8_t*)(&cfg->type));
-                getVal<uint8_t>(objCfg, F("refresh"), (uint8_t*)(&cfg->refresh));
-                getChar(objCfg, F("url"), cfg->url, PowermeterCfg::MaxLengthUrl);
-                getChar(objCfg, F("jsonPathPowerSum"), cfg->jsonPathPowerSum, PowermeterCfg::MaxLengthJsonPath);
-                getChar(objCfg, F("jsonPathPowerL1"), cfg->jsonPathPowerL1, PowermeterCfg::MaxLengthJsonPath);
-                getChar(objCfg, F("jsonPathPowerL2"), cfg->jsonPathPowerL2, PowermeterCfg::MaxLengthJsonPath);
-                getChar(objCfg, F("jsonPathPowerL3"), cfg->jsonPathPowerL3, PowermeterCfg::MaxLengthJsonPath);
-                getChar(objCfg, F("jsonPathConsum"), cfg->jsonPathConsum, PowermeterCfg::MaxLengthJsonPath);
-                getChar(objCfg, F("jsonPathDeliver"), cfg->jsonPathDeliver, PowermeterCfg::MaxLengthJsonPath);
-                getChar(objCfg, F("user"), cfg->user, PowermeterCfg::MaxLengthUser);
-                getChar(objCfg, F("pass"), cfg->pass, PowermeterCfg::MaxLengthPass);
-                getChar(objCfg, F("cred"), cfg->cred, PowermeterCfg::MaxLengthCred);
-                if (cfg->type == PowermeterCfg::PowermeterType::Shelly) {
-                    if (cfg->pass[0] != '\0') {
-                        char authParts[PowermeterCfg::MaxLengthUser + PowermeterCfg::MaxLengthPass + PowermeterCfg::MaxLengthCred + 3];  // +3 für zwei Doppelpunkte und das Nullterminierungszeichen
-                        snprintf(authParts, sizeof(authParts), "%s:%s:%s", cfg->user, cfg->cred, cfg->pass);
+                getVal<uint8_t>(objCfg, F("type"), (uint8_t*)(&newCfg.type));
+                getVal<uint8_t>(objCfg, F("refresh"), (uint8_t*)(&newCfg.refresh));
+                getChar(objCfg, F("url"), newCfg.url, PowermeterCfg::MaxLengthUrl);
+                getChar(objCfg, F("jsonPathPowerSum"), newCfg.jsonPathPowerSum, PowermeterCfg::MaxLengthJsonPath);
+                getChar(objCfg, F("jsonPathPowerL1"), newCfg.jsonPathPowerL1, PowermeterCfg::MaxLengthJsonPath);
+                getChar(objCfg, F("jsonPathPowerL2"), newCfg.jsonPathPowerL2, PowermeterCfg::MaxLengthJsonPath);
+                getChar(objCfg, F("jsonPathPowerL3"), newCfg.jsonPathPowerL3, PowermeterCfg::MaxLengthJsonPath);
+                getChar(objCfg, F("jsonPathConsum"), newCfg.jsonPathConsum, PowermeterCfg::MaxLengthJsonPath);
+                getChar(objCfg, F("jsonPathDeliver"), newCfg.jsonPathDeliver, PowermeterCfg::MaxLengthJsonPath);
+                getChar(objCfg, F("user"), newCfg.user, PowermeterCfg::MaxLengthUser);
+                getChar(objCfg, F("pass"), newCfg.pass, PowermeterCfg::MaxLengthPass);
+                getChar(objCfg, F("cred"), newCfg.cred, PowermeterCfg::MaxLengthCred);
+
+                if (newCfg.type == PowermeterCfg::PowermeterType::Shelly) {
+                    if (newCfg.pass[0] != '\0') {
+                        char authParts[PowermeterCfg::MaxLengthUser + PowermeterCfg::MaxLengthPass + PowermeterCfg::MaxLengthCred + 3];  // +3 for two colons and null terminator
+                        snprintf(authParts, sizeof(authParts), "%s:%s:%s", newCfg.user, newCfg.cred, newCfg.pass);
                         String ha1 = calculateSHA256(authParts);
-                        strncpy(cfg->cred, ha1.c_str(), PowermeterCfg::MaxLengthCred);  // Der Hash wird als Cred gespeichert
-                        strncpy(cfg->pass, "", PowermeterCfg::MaxLengthPass);  // Passwort wird nicht mehr benötigt und wird daher gelöscht
+                        strncpy(newCfg.cred, ha1.c_str(), PowermeterCfg::MaxLengthCred);  // Store the hash as cred
+                        strncpy(newCfg.pass, "", PowermeterCfg::MaxLengthPass);  // Clear the password
                     }
                 }
+
+                // Replace the old configuration with the new one
+                if (oldCfg != nullptr)
+                    this->pm->replaceCfg(std::make_unique<PowermeterCfg>(std::move(newCfg)));
+                else
+                    this->pm->addCfg(std::make_unique<PowermeterCfg>(std::move(newCfg)));
             }
         }
     }

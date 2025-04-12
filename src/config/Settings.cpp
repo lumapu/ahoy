@@ -115,10 +115,10 @@ bool Settings::saveSettings() {
     Log.debug("save settings");
 
     DynamicJsonDocument json(MAX_ALLOWED_BUF_SIZE);
-    JsonObject root = json.to<JsonObject>();
+    JsonObject obj = json.to<JsonObject>();
 
     for (const auto& elm : settings) {
-        elm->toJson(root[elm->getKey()].to<JsonObject>(), true);
+        elm->toJson(obj[elm->getKey()].to<JsonObject>(), true);
         if(json.overflowed()) {
             Log.error("buffer too small!");
             retval = false;
@@ -139,7 +139,7 @@ bool Settings::saveSettings() {
             retval = false;
         }
 
-        if(0 == serializeJson(root, fp)) {
+        if(0 == serializeJson(obj, fp)) {
             Log.error("can't write settings file!");
             retval = false;
         }
