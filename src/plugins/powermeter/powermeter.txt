@@ -11,7 +11,7 @@ ACHTUNG: Die jsonPath bitte ermitteln, indem man die url in einen Browser eingib
 Shelly
 
 
-Shelly 3EM
+Shelly 3EM (gen1)
     url                     192.168.1.1/status
     jsonPathPowerSum        total_power
     jsonPathPowerL1         emeters[0].power
@@ -28,8 +28,8 @@ Shelly pro 3EM
     jsonPathPowerL1         a_act_power
     jsonPathPowerL2         b_act_power
     jsonPathPowerL3         c_act_power
-x    jsonPathConsum          ???
-x    jsonPathDeliver         ???
+    jsonPathConsum          total_act/1000
+    jsonPathDeliver         total_act_ret/1000
 
 
 
@@ -44,6 +44,30 @@ x    jsonPathPowerL3         nicht vorhanden
 
 
 
+Shelly plus 1PM
+    url                     192.168.1.1/rpc/switch.getstatus?id=0
+    jsonPathPowerSum        apower
+    jsonPathPowerL1         apower
+    jsonPathPowerL2         nicht vorhanden
+    jsonPathPowerL3         nicht vorhanden
+    jsonPathConsum          aenergy.total/1000
+    jsonPathDeliver         ret_aenergy.total/1000
+    Je nachdem an welchem Aussenleiter der Shelly angeschlossen ist wir jsonPathPowerL? ausgefüllt oder leer gelassen
+
+
+
+Shelly Mini PMG3
+    url                     192.168.1.1/rpc/pm1.getstatus?id=0
+    jsonPathPowerSum        apower
+    jsonPathPowerL1         apower
+    jsonPathPowerL2         nicht vorhanden
+    jsonPathPowerL3         nicht vorhanden
+    jsonPathConsum          aenergy.total/1000
+    jsonPathDeliver         ret_aenergy.total/1000
+    Je nachdem an welchem Aussenleiter der Shelly angeschlossen ist wir jsonPathPowerL? ausgefüllt oder leer gelassen
+
+
+
 Shelly PM1 Mini
     url                     192.168.1.1/rpc/shelly.getstatus
     jsonPathPowerSum        pm1:0.apower
@@ -53,6 +77,19 @@ Shelly PM1 Mini
     jsonPathConsum          pm1:0.aenergy.total
     jsonPathDeliver         pm1:0.ret_aenergy.total
     Je nachdem an welchem Aussenleiter der Shelly angeschlossen ist wir jsonPathPowerL? ausgefüllt oder leer gelassen
+
+
+
+Shelly All
+    url                     192.168.1.1/rpc/shelly.getstatus
+    jsonPathPowerSum        em:0.total_act_power
+    jsonPathPowerL1         em:0.a_act_power
+    jsonPathPowerL2         em:0.b_act_power
+    jsonPathPowerL3         em:0.c_act_power
+    jsonPathConsum          em:0.total_act/1000
+    jsonPathDeliver         em:0.total_act_ret/1000
+
+
 
 
 
@@ -69,6 +106,8 @@ Shelly EM3 (gen1)
 
 
 Shelly gen2
+
+
 
 
 
