@@ -1849,6 +1849,36 @@
                     "token": "WAIT_BACK_ONLINE",
                     "en": "wait until Ahoy is back online",
                     "de": "Warte, bis Ahoy wieder verbunden ist"
+                },
+                {
+                    "token": "BTN_FACTORY",
+                    "en": "Factory Reset",
+                    "de": "Auf Werkseinstellungen zur&uuml;cksetzen"
+                },
+                {
+                    "token": "RESET",
+                    "en": "yes",
+                    "de": "ja"
+                },
+                {
+                    "token": "CANCEL",
+                    "en": "cancel",
+                    "de": "abbrechen"
+                },
+                {
+                    "token": "FACTORY_CONFIRM",
+                    "en": "are you sure to clear all settings?",
+                    "de": "Willst alle Einstellungen zur&uuml;ckzusetzen?"
+                },
+                {
+                    "token": "FACTORY_DONE",
+                    "en": "Factory reset done",
+                    "de": "Einstellungen erfolgreich zur&uuml;ckgesetzt"
+                },
+                {
+                    "token": "FACTORY_NOTE",
+                    "en": "Search for an open WiFi access point 'AHOY-DTU-XXXXXX' and connect to it to start configuration. This page can be closed now.",
+                    "de": "Suche nach einem offenen WLAN mit dem Namen 'AHOY-DTU-XXXXXX' und verbinde dich mit diesem. Diese Seite kann jetzt geschlossen werden."
                 }
             ]
         },

@@ -23,11 +23,15 @@
         </div>
         <script type="text/javascript">
             let socket
+            var main
 
-            window.onload = () => {
+            window.onload = () => { build() }
+
+            function build() {
+                main = document.getElementById("content")
                 getAjax("/api/system", (obj) => {
                     pageSettings(obj.generic, "System")
-                    document.getElementById("content").replaceChildren(
+                    main.replaceChildren(
                         parseRadio(obj),
                         parseNetwork(obj.network, obj.generic),
                         parseMqtt(obj.mqtt, obj.generic.ts_uptime),
@@ -194,10 +198,10 @@
                 ]
 
                 let lines2 = [
-                    sysRow("{#REBOOT}", ml("input", {type: "button", value: "{#BTN_REBOOT}", onclick: reboot}))
-                    /*IF_ESP32*/
-                    ,sysRow("{#COREDUMP}", ml("input", {type: "button", value: "coredump", onclick: () => {window.open("/coredump")}}))
-                    /*ENDIF_ESP32*/
+                    sysRow("{#REBOOT}", ml("input", {type: "button", value: "{#BTN_REBOOT}", onclick: reboot})),
+                    sysRow("{#BTN_FACTORY}", ml("input", {type: "button", onclick: factory, value: decode("{#BTN_FACTORY}")})),
+                    sysRow("{#COREDUMP}", ml("input", {type: "button", value: "coredump", onclick: () => {window.open("/coredump")}}))
+
                 ]
 
                 return ml("div", {}, [
@@ -224,7 +228,7 @@
 
             function reboot() {
                 connectWebSocket(() => {socket.send(JSON.stringify({"type": "reboot"}));})
-                document.getElementById("content").replaceChildren(
+                main.replaceChildren(
                     ml("div", {}, [
                         ml("h2", {}, "{#REBOOTING}"),
                         ml("div", {class: "row", style: "justify-content: space-between"}, [
@@ -233,6 +237,31 @@
                                 ml("div", {class: "p-2 a-c"}, "{#WAIT_BACK_ONLINE}")
                             ]),
                             ml("div", {id: "res"}, "")
+                        ])
+                    ])
+                )
+            }
+
+            function factory() {
+                main.replaceChildren(
+                    ml("div", {class: "row my-2"}, [
+                        ml("div", {class: "col-12"}, ml("h2", {}, "Factory reset")),
+                        ml("div", {class: "col-12 col-sm-7 my-3 ac"}, "{#FACTORY_CONFIRM}"),
+                        ml("div", {class: "col-12 col-sm-5"}, [
+                            ml("input", {type: "button", value: "{#CANCEL}", class: " mr-2", onclick: build}),
+                            ml("input", {type: "button", value: "{#RESET}", onclick: () => {
+                                getAjax("/api/setup", (o) => {
+                                    if(o.success == true) {
+                                        main.replaceChildren(
+                                            ml("div", {class: "row my-2"}, [
+                                                ml("div", {class: "col-12 my-2"}, ml("h2", {}, "{#FACTORY_DONE}")),
+                                                ml("div", {class: "col-12 my-3 ac"}, "{#FACTORY_NOTE}"),
+                                                getAjax("/api/ctrl", null, "POST", JSON.stringify({cmd: "restart_ahoy", token: "*"}))
+                                            ])
+                                        )
+                                    }
+                                }, "POST", JSON.stringify({cmd: "clear_config", token: "*"}))
+                            }})
                         ])
                     ])
                 )
