@@ -417,9 +417,6 @@ void Inverter::doCalculations() {
 bool Inverter::checkAvailable() {
     bool avail = false;
 
-    if(InverterStatus::STANDBY == this->status)
-        return avail;
-
     InverterStatus newState = this->status;
 
     if(recordMeas.ts == 0)
