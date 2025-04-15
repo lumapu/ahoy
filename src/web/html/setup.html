@@ -1259,7 +1259,6 @@
 
                 if(undefined !== list) {
                     if(list.length) {
-                        let id = 0
                         for(el of list) {
                             if(el.del)
                                 continue
@@ -1279,7 +1278,6 @@
                                     ]))
                                 ])
                             )
-                            id++
                         }
                     }
                 }
@@ -1360,7 +1358,8 @@
                     jsonPathDeliver: "",
                     user: "",
                     pass: "",
-                    cred: ""
+                    cred: "",
+                    isNew: (undefined === id)
                 }
 
                 if(undefined === id) {
@@ -1452,14 +1451,14 @@
                         ml("div", {id: "res"}, ""),
                         ml("div", {class: "flex"}, [
                             ml("input", {type: "button", value: "{#BTN_CANCEL}", class: "mr-2", onclick: function() { modalClose() }}),
-                            ml("input", {type: "button", value: decode((undefined === id) ? "{#BTN_SAVE}" : "{#BTN_CLOSE}"), onclick: function() { save(obj.id) }})
+                            ml("input", {type: "button", value: decode((undefined === id) ? "{#BTN_SAVE}" : "{#BTN_CLOSE}"), onclick: function() { save(obj.id, obj.isNew) }})
                         ])
                     ])
                 ]);
 
                 modal("{#PM_BTN_CFG_EDIT}: " + obj.name, html)
 
-                function save(id) {
+                function save(id, isNew) {
                     let el = {
                         // General
                         id: id,
@@ -1480,7 +1479,7 @@
                         cred: get("pmCfg_cred")
                     }
 
-                    if(undefined !== id)
+                    if(!isNew)
                         settings.pm.cfgs.splice(getPmPosById(id), 1, el)
                     else
                         settings.pm.cfgs.push(el)

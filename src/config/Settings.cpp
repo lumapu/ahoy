@@ -88,7 +88,7 @@ bool Settings::readSettings(const char* path) {
         // fp.seek(0, SeekSet);
         //----
 
-        DynamicJsonDocument root(MAX_ALLOWED_BUF_SIZE);
+        DynamicJsonDocument root(ah::getMaxAllocHeap());
         DeserializationError err = deserializeJson(root, fp);
         if(!err && (root.size() > 0)) {
             root.shrinkToFit();
@@ -114,7 +114,7 @@ bool Settings::saveSettings() {
     bool retval = true;
     Log.debug("save settings");
 
-    DynamicJsonDocument json(MAX_ALLOWED_BUF_SIZE);
+    DynamicJsonDocument json(ah::getMaxAllocHeap());
     JsonObject obj = json.to<JsonObject>();
 
     for (const auto& elm : settings) {
@@ -129,7 +129,6 @@ bool Settings::saveSettings() {
     #if DEBUG_LEVEL >= DBG_DEBUG
     Log.debug("memory usage: %d", json.memoryUsage());
     Log.debug("capacity: %d", json.capacity());
-    Log.debug("max alloc: %d", MAX_ALLOWED_BUF_SIZE);
     #endif
 
     if(retval) {

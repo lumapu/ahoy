@@ -185,7 +185,7 @@ class RestApi {
                 return; // not last frame - wait for remaining data before processing
 
 
-            DynamicJsonDocument json(ESP.getMaxAllocHeap() - 1024);
+            DynamicJsonDocument json(ah::getMaxAllocHeap());
             DeserializationError err = deserializeJson(json, reinterpret_cast<const char*>(mTmpBuf), total);
             delete[] mTmpBuf;
             mTmpBuf = nullptr;
@@ -1003,7 +1003,7 @@ class RestApi {
                 if(String("get_config") == cmd) {
                     jsonIn.clear();
                     delete doc;
-                    doc = new DynamicJsonDocument(ESP.getMaxAllocHeap() - 1024);
+                    doc = new DynamicJsonDocument(ah::getMaxAllocHeap());
                     jsonOut = doc->to<JsonObject>();
                     mApp->getConfiguration(jsonOut);
                 } else if(String("set_config") == cmd)

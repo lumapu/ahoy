@@ -84,7 +84,7 @@ void SettingPowermeter::fromJson(JsonObject obj) {
     if (obj.containsKey(F("cfgs"))) {
         for (uint8_t i = 0; i < obj[F("cfgs")].size(); i++) {
             JsonObject objCfg = obj[F("cfgs")][i];
-            uint8_t id = this->pm->getNumberOfCfgs() - 1;
+            uint8_t id = this->pm->getNextId();
             if (objCfg.containsKey(F("id")))
                 getVal<uint8_t>(objCfg, F("id"), &id);
 
@@ -129,9 +129,9 @@ void SettingPowermeter::fromJson(JsonObject obj) {
 
                 // Replace the old configuration with the new one
                 if (oldCfg != nullptr)
-                    this->pm->replaceCfg(std::make_unique<PowermeterCfg>(std::move(newCfg)));
+                    this->pm->replaceCfg(std::make_unique<PowermeterCfg>(newCfg));
                 else
-                    this->pm->addCfg(std::make_unique<PowermeterCfg>(std::move(newCfg)));
+                    this->pm->addCfg(std::make_unique<PowermeterCfg>(newCfg));
             }
         }
     }

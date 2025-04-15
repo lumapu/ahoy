@@ -58,8 +58,9 @@ class Powermeter {
         void loop();
 
         uint8_t getNumberOfCfgs();
-        PowermeterCfg* replaceCfg(std::unique_ptr<PowermeterCfg> newCfg);
-        PowermeterCfg* addCfg(std::unique_ptr<PowermeterCfg> newCfg);
+        uint8_t getNextId();
+        bool replaceCfg(std::shared_ptr<PowermeterCfg> newCfg);
+        PowermeterCfg* addCfg(std::shared_ptr<PowermeterCfg> newCfg);
         bool removeCfg(PowermeterCfg* cfg);
         PowermeterCfg* findCfgById(uint8_t id);
         void loopThroughCfgs(std::function<bool(PowermeterCfg* cfg)> cb);
@@ -87,7 +88,7 @@ class Powermeter {
         NewDataCb newDataCb;
 
     private:
-        std::vector<std::unique_ptr<PowermeterCfg>> cfgs;
+        std::vector<std::shared_ptr<PowermeterCfg>> cfgs;
         std::map<String, float> sumConsum;
         std::map<String, float> sumDeliver;
 

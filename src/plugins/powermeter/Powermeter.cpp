@@ -241,28 +241,40 @@ uint8_t Powermeter::getNumberOfCfgs() {
     return this->cfgs.size();
 }
 
-PowermeterCfg* Powermeter::addCfg(std::unique_ptr<PowermeterCfg> newCfg) {
+uint8_t Powermeter::getNextId() {
+    uint8_t id = 0;
+
+    // check for gaps
+    for(;id < this->cfgs.size(); id++) {
+        if(nullptr == findCfgById(id))
+            return id;
+    }
+
+    return id + 1; // next id must be size of cfgs + 1
+}
+
+PowermeterCfg* Powermeter::addCfg(std::shared_ptr<PowermeterCfg> newCfg) {
     PowermeterCfg* retval = nullptr;
+
+    // safety that id is unique
+    if ((nullptr != findCfgById(newCfg->id)) || (newCfg->id > this->cfgs.size()))
+        newCfg->id = getNextId();
 
     Log.debug("pm: addCfg: id: %d", newCfg->id);
 
-    if (newCfg->id >= (uint8_t)this->cfgs.size()) {
-        this->cfgs.push_back(std::move(newCfg));
-        retval = this->cfgs.back().get();
-    }
+    this->cfgs.push_back(std::move(newCfg));
+    retval = this->cfgs.back().get();
 
     return retval;
 }
 
-PowermeterCfg* Powermeter::replaceCfg(std::unique_ptr<PowermeterCfg> newCfg) {
-    PowermeterCfg* retval = nullptr;
+bool Powermeter::replaceCfg(std::shared_ptr<PowermeterCfg> newCfg) {
+    bool retval = false;
+    auto it = std::find_if(cfgs.begin(), cfgs.end(), [&newCfg](const auto& cit) { return cit->id == newCfg->id; });
 
-    uint8_t id = newCfg->id;
-    if (id < (uint8_t)this->cfgs.size() && this->cfgs[id]) {
-        auto it = this->cfgs.begin();
-        std::advance(it, id);
+    if(it != cfgs.end()) {
         std::swap(*it, newCfg);
-        retval = this->cfgs[id].get();
+        retval = true;
     }
 
     return retval;
@@ -270,22 +282,19 @@ PowermeterCfg* Powermeter::replaceCfg(std::unique_ptr<PowermeterCfg> newCfg) {
 
 bool Powermeter::removeCfg(PowermeterCfg* cfg) {
     bool retval = false;
+    auto it = std::find_if(cfgs.begin(), cfgs.end(), [cfg](const auto& cit) { return cit->id == cfg->id; });
 
-    uint8_t index = cfg->id;
-    if (index < (uint8_t)this->cfgs.size() && this->cfgs[index].get() == cfg) {
-        auto it = this->cfgs.begin();
-        std::advance(it, index);
+    if(it != cfgs.end()) {
         it = this->cfgs.erase(it);
+        retval = true;
     }
 
     return retval;
 }
 
 PowermeterCfg* Powermeter::findCfgById(uint8_t id) {
-    PowermeterCfg* retval = nullptr;
-    if (auto lookup = std::find_if(this->cfgs.begin(), this->cfgs.end(), [id](const std::unique_ptr<PowermeterCfg> &cfg) { return cfg->id == id; }); lookup != this->cfgs.end())
-        retval = lookup->get();
-    return retval;
+    auto it = std::find_if(cfgs.begin(), cfgs.end(), [id](const auto& cit) { return cit->id == id; });
+    return (it != cfgs.end()) ? it->get() : nullptr;
 }
 
 void Powermeter::loopThroughCfgs(std::function<bool(PowermeterCfg* cfg)> cb) {
