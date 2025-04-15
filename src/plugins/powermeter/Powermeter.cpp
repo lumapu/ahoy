@@ -70,10 +70,22 @@ void Powermeter::loop() {
 //            Log.info("pm: %s", cfg->cred);
 //        }
 
+        uint8_t cfgId = cfg->id;
+        uint8_t cfgGeneration = cfg->generation;
         switch(cfg->type) {
             #if defined(PM_TYPE_SHELLY)
             case PowermeterCfg::PowermeterType::Shelly:
-                httpHelper->add(String(cfg->url), "", [this, cfg](int returnCode, String payload) {
+                httpHelper->add(String(cfg->url), "", [this, cfgId, cfgGeneration](int returnCode, String payload) {
+                    PowermeterCfg* cfg = findCfgById(cfgId);
+                    if (cfg == nullptr) {
+                        Log.error("pm: loop: cfg: %d error: cfg not found", cfgId);
+                        return;
+                    }
+                    if (cfg->generation != cfgGeneration) {
+                        Log.error("pm: loop: cfg: %d error: cfg generation mismatch", cfgId);
+                        return;
+                    }
+
                     if (returnCode == HTTP_CODE_OK) {
                         int16_t powerSum = 0;
                         int16_t powerL1 = 0;
@@ -138,7 +150,17 @@ void Powermeter::loop() {
             case PowermeterCfg::PowermeterType::Tibber:
                 if (cfg->refresh < 3) cfg->refresh = 3;
 
-                httpHelper->add(String(cfg->url), "", [this, cfg](int returnCode, String payload) {
+                httpHelper->add(String(cfg->url), "", [this, cfgId, cfgGeneration](int returnCode, String payload) {
+                    PowermeterCfg* cfg = findCfgById(cfgId);
+                    if (cfg == nullptr) {
+                        Log.error("pm: loop: cfg: %d error: cfg not found", cfgId);
+                        return;
+                    }
+                    if (cfg->generation != cfgGeneration) {
+                        Log.error("pm: loop: cfg: %d error: cfg generation mismatch", cfgId);
+                        return;
+                    }
+
                     if (returnCode == HTTP_CODE_OK) {
                         int16_t powerSum = 0;
                         int16_t powerL1 = 0;
@@ -253,27 +275,24 @@ uint8_t Powermeter::getNextId() {
     return id + 1; // next id must be size of cfgs + 1
 }
 
-PowermeterCfg* Powermeter::addCfg(std::shared_ptr<PowermeterCfg> newCfg) {
+PowermeterCfg* Powermeter::addCfg(std::unique_ptr<PowermeterCfg> cfg) {
     PowermeterCfg* retval = nullptr;
 
-    // safety that id is unique
-    if ((nullptr != findCfgById(newCfg->id)) || (newCfg->id > this->cfgs.size()))
-        newCfg->id = getNextId();
+    Log.debug("pm: addCfg: id: %d", cfg->id);
 
-    Log.debug("pm: addCfg: id: %d", newCfg->id);
-
-    this->cfgs.push_back(std::move(newCfg));
+    this->cfgs.push_back(std::move(cfg));
     retval = this->cfgs.back().get();
 
     return retval;
 }
 
-bool Powermeter::replaceCfg(std::shared_ptr<PowermeterCfg> newCfg) {
+bool Powermeter::replaceCfg(std::unique_ptr<PowermeterCfg> newCfg) {
     bool retval = false;
     auto it = std::find_if(cfgs.begin(), cfgs.end(), [&newCfg](const auto& cit) { return cit->id == newCfg->id; });
 
     if(it != cfgs.end()) {
-        std::swap(*it, newCfg);
+        newCfg->generation = it->get()->generation + 1;
+        *it = std::move(newCfg);
         retval = true;
     }
 

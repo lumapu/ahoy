@@ -61,6 +61,10 @@ class PowermeterCfg {
 
     public:
         PowermeterCfg(uint8_t id);
+        PowermeterCfg(const PowermeterCfg&) = delete; // copy constructor
+        PowermeterCfg(PowermeterCfg&&) = default; // move constructor
+        PowermeterCfg& operator=(const PowermeterCfg&) = delete; // copy assignment operator
+        PowermeterCfg& operator=(PowermeterCfg&&) = default; // move assignment operator
         virtual ~PowermeterCfg() = default;
 
         void setPower(int16_t power = 0, TargetType target = TargetType::Sum);
@@ -71,6 +75,7 @@ class PowermeterCfg {
 
     public:
         uint8_t id;
+        uint8_t generation; // used to identify the version of the configuration
 
         bool enabled;
         char name[MaxLengthName];
