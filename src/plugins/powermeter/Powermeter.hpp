@@ -49,6 +49,7 @@ using namespace jsonHelper;
 class Powermeter {
     public: /* types */
         using NewDataCb = std::function<void(void)>;
+        static constexpr uint32_t DeferedDeleteTimeout = 10 * 1000; // milliseconds
 
       public:
         Powermeter(IApp *app, HmSystem *sys, uint32_t *timestamp, HttpClientHelper* httpHelper, NewDataCb newDataCb = nullptr);
@@ -57,10 +58,11 @@ class Powermeter {
         void setup(SettingPowermeter *cfg, const char mqttTopic[], PubMqtt *mqtt);
         void loop();
 
+        void cleanDeferredCfgDeletes();
         uint8_t getNumberOfCfgs();
         uint8_t getNextId();
-        bool replaceCfg(std::unique_ptr<PowermeterCfg> newCfg);
         PowermeterCfg* addCfg(std::unique_ptr<PowermeterCfg> cfg);
+        bool replaceCfg(std::unique_ptr<PowermeterCfg> newCfg);
         bool removeCfg(PowermeterCfg* cfg);
         PowermeterCfg* findCfgById(uint8_t id);
         void loopThroughCfgs(std::function<bool(PowermeterCfg* cfg)> cb);
@@ -89,6 +91,7 @@ class Powermeter {
 
     private:
         std::vector<std::unique_ptr<PowermeterCfg>> cfgs;
+        std::queue<std::pair<PowermeterCfg*, uint32_t>> deferredCfgDeletes;
         std::map<String, float> sumConsum;
         std::map<String, float> sumDeliver;
 

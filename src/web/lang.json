@@ -584,6 +584,11 @@
                     "de": "speichern"
                 },
                 {
+                    "token": "BTN_ADD",
+                    "en": "add",
+                    "de": "hinzuf&uuml;gen"
+                },
+                {
                     "token": "BTN_RESET_CHANGES",
                     "en": "undo changes",
                     "de": "&Auml;nderungen zur&uuml;cksetzen"

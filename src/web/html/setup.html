@@ -1262,6 +1262,8 @@
                         for(el of list) {
                             if(el.del)
                                 continue
+                            if(undefined === el.modified)
+                                el.modified = false;
 
                             html.push(
                                 ml("div", {class: "row my-1 py-2 line"}, [
@@ -1451,7 +1453,7 @@
                         ml("div", {id: "res"}, ""),
                         ml("div", {class: "flex"}, [
                             ml("input", {type: "button", value: "{#BTN_CANCEL}", class: "mr-2", onclick: function() { modalClose() }}),
-                            ml("input", {type: "button", value: decode((undefined === id) ? "{#BTN_SAVE}" : "{#BTN_CLOSE}"), onclick: function() { save(obj.id, obj.isNew) }})
+                            ml("input", {type: "button", value: decode((undefined === id) ? "{#BTN_ADD}" : "{#BTN_CLOSE}"), onclick: function() { save(obj.id, obj.isNew) }})
                         ])
                     ])
                 ]);
@@ -1462,6 +1464,7 @@
                     let el = {
                         // General
                         id: id,
+                        modified: true,
                         enabled: get("pmCfg_enabled"),
                         name: get("pmCfg_name"),
                         // Properties
