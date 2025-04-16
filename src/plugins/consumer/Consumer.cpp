@@ -23,17 +23,9 @@ Consumer::Consumer(IApp *app, HmSystem *sys, uint32_t *timestamp, HttpClientHelp
 
     , previousTsp {millis()}
     , httpHelper {httpHelper}
+
     , newData {false}
     , newDataCb {newDataCb}
-
-//    , queue {}
-//    , queueIdxWrite {0}
-//    , queueIdxRead {0}
-
-//    , lastRun {0}
-
-
-//    , _log {}
 {}
 
 void Consumer::setup(SettingConsumer *cfg, Powermeter *pm, const char mqttTopic[], PubMqtt *mqtt) {
@@ -62,7 +54,7 @@ void Consumer::loop() {
     if (this->cfg->debug)
         Log.info("con: %s", F("loop:"));
 
-    loopThroughCfgs([this, Tsp](ConsumerCfg* cfg) {
+    this->loopThroughCfgs([this, Tsp](ConsumerCfg* cfg) {
         if (!cfg->enabled)
             return true; // skip cfg
 

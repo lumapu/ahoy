@@ -12,17 +12,11 @@
 #include <memory>
 #include <functional>
 
-//#include <HTTPClient.h>
-
-//#include "AsyncJson.h"
-
 #include "PowermeterCfg.hpp"
 
 #include "../../config/plugin/powermeter/SettingPowermeter.h"
 
-//#include "utils/DynamicJsonHandler.h"
 #include "utils/mqttHelper.h"
-//#include "../../config/SettingMqtt.h"
 #include "../../publisher/mqtt/PubMqtt.hpp"
 
 #include "../HttpClientHelper.hpp"
@@ -32,7 +26,6 @@
 #include <string.h>
 #include <list>
 
-//#include "utils/DebugPrint.hpp"
 #include "plugins/powermeter/lib/sml.h"
 
 typedef struct {
@@ -42,8 +35,6 @@ typedef struct {
 } OBISHandler;
 #endif /*#if defined(PM_TYPE_TIBBER)*/
 
-
-//using namespace mqttHelper;
 using namespace jsonHelper;
 
 class Powermeter {
