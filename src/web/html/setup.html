@@ -1925,10 +1925,10 @@
                         divRow("{#ZE_GROUP_TAB_ADVANCED_POWERMAX}", ml("input", {id: "powerMax", class: "text", type: "number", min: "0", max: "65535", value: obj.powerMax}, null)),
                         divRow("{#ZE_GROUP_TAB_ADVANCED_KP}", ml("input", {id: "Kp", class: "text", type: "number", min: "0", max: "100", step: "1", value: obj.Kp}, null)),
 // TODO: Ki, Kd temporarily removed
-//                        divRow("{#ZE_GROUP_TAB_ADVANCED_KI}", ml("input", {id: "Ki", class: "text", type: "number", min: "0", max: "100", step: "1", value: obj.Ki}, null)),
-                        ml("input", {id: "Ki", class: "text", type: "hidden", min: "0", max: "100", step: "1", value: obj.Ki}, null),
-//                        divRow("{#ZE_GROUP_TAB_ADVANCED_KD}", ml("input", {id: "Kd", class: "text", type: "number", min: "0", max: "100", step: "1", value: obj.Kd}, null)),
-                        ml("input", {id: "Kd", class: "text", type: "hidden", min: "0", max: "100", step: "1", value: obj.Kd}, null),
+                        divRow("{#ZE_GROUP_TAB_ADVANCED_KI}", ml("input", {id: "Ki", class: "text", type: "number", min: "0", max: "100", step: "1", value: obj.Ki}, null)),
+//                        ml("input", {id: "Ki", class: "text", type: "hidden", min: "0", max: "100", step: "1", value: obj.Ki}, null),
+                        divRow("{#ZE_GROUP_TAB_ADVANCED_KD}", ml("input", {id: "Kd", class: "text", type: "number", min: "0", max: "100", step: "1", value: obj.Kd}, null)),
+//                        ml("input", {id: "Kd", class: "text", type: "hidden", min: "0", max: "100", step: "1", value: obj.Kd}, null),
 // End TODO: Ki, Kd temporarily removed
                     ]),
                     // Global
@@ -1991,7 +1991,7 @@
 // TODO: pmNewValues 1-5
                                 invPmNewValues: get("invPmNewValues" + inv),
 // TODO: pmFunction getPower, getPowerMin, getPowerMax, getPowerAvg, ...
-                                invPmFunction: get("invPmFunction" + inv)
+                                invPmGetPower: get("invPmGetPower" + inv)
                             }
                         }
                     }
