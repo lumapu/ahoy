@@ -85,7 +85,6 @@ void app::setup() {
 
     mSettings.setup(mConfig);
     ah::Scheduler::setup();
-    Log.info("Settings valid: %s", (mConfig->valid ? "true" : "false"));
 
     esp_task_wdt_reset();
 

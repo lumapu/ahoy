@@ -299,6 +299,8 @@ uint8_t Consumer::getNumberOfCfgs() {
 ConsumerCfg* Consumer::addCfg(uint8_t id) {
     ConsumerCfg* retval = nullptr;
 
+    Log.debug("con: addCfg: id: %d", id);
+
     std::unique_ptr<ConsumerCfg> cfg {new ConsumerCfg(id)};
     retval = this->cfgs.emplace_back(std::move(cfg)).get();
 

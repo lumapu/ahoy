@@ -13,7 +13,6 @@
 #include <algorithm>
 #include <array>
 #include <memory> // std::shared_ptr
-#include <LittleFS.h>
 
 #include "../defines.h"
 #include "../utils/helper.h"
@@ -45,14 +44,6 @@
 #include "plugin/zeroExport/SettingZeroExport.h"
 #endif
 
-#if defined(ESP32)
-    #define MAX_ALLOWED_BUF_SIZE   ESP.getMaxAllocHeap() - 1024
-#else
-    #define MAX_ALLOWED_BUF_SIZE   ESP.getMaxFreeBlockSize() - 1024
-#endif
-
-//#define CONFIG_VERSION      11
-
 class Settings {
     public: /* types */
         constexpr static bool IncludePassword = true;
@@ -76,7 +67,6 @@ class Settings {
             SettingDtu dtu;
             SettingDisplay display;
             SettingWeb web;
-            bool valid;
             #if defined(PLUGIN_POWERMETER)
             SettingPowermeter powermeter;
             #endif
@@ -103,9 +93,6 @@ class Settings {
         bool fromJson(JsonObject obj);
         bool readSettings(const char* path);
         uint32_t getJsonSize();
-
-    private:
-        //void getConfigVersion(JsonObject obj);
 
     public:
         Config cfg;

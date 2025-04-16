@@ -616,6 +616,8 @@
             }
 
             function build() {
+                main.replaceChildren(ml("div", {class: "row my-5", style:"justify-content: center"}, ml("div", {class: "dots"})))
+
                 var region = [
                     [0, "{#EUROPE} (860 - 870 MHz)"],
                     [1, "{#USB_INDONESIA} (905 - 925 MHz)"],
@@ -1229,12 +1231,15 @@
                 if(get("del_pwd"))
                     json.sys.pwd = "del"
 
+                modalStatus("{#SAVING}", "success", 0)
+
                 getAjax("/api/setup", (o) => {
+                    modalClose()
                     if(o.success == true) {
                         modalStatus("{#SUCCESSFUL_SAVED}")
                         build()
                     } else
-                        modalStatus("{#SAVE_FAILED}: " + o.error, "error")
+                        modalStatus("{#SAVE_FAILED}: " + o.error, "error", 5000)
                 }, "POST", JSON.stringify(json))
             }
 
@@ -1254,10 +1259,11 @@
 
                 if(undefined !== list) {
                     if(list.length) {
-                        let id = 0
                         for(el of list) {
                             if(el.del)
                                 continue
+                            if(undefined === el.modified)
+                                el.modified = false;
 
                             html.push(
                                 ml("div", {class: "row my-1 py-2 line"}, [
@@ -1274,7 +1280,6 @@
                                     ]))
                                 ])
                             )
-                            id++
                         }
                     }
                 }
@@ -1300,6 +1305,24 @@
             }
 
             function pmModal(id) {
+                function getPmById(id) {
+                    for(pm of settings.pm.cfgs) {
+                        if(pm.id == id)
+                            return pm
+                    }
+                    return undefined
+                }
+
+                function getPmPosById(id) {
+                    let i = 0
+                    for(pm of settings.pm.cfgs) {
+                        if(pm.id == id)
+                            return i
+                        i++
+                    }
+                    return undefined
+                }
+
                 let pmTypes = [
                     [0, "None"]
                     /*IF_PM_TYPE_SHELLY*/
@@ -1337,7 +1360,8 @@
                     jsonPathDeliver: "",
                     user: "",
                     pass: "",
-                    cred: ""
+                    cred: "",
+                    isNew: (undefined === id)
                 }
 
                 if(undefined === id) {
@@ -1349,8 +1373,7 @@
 
                     obj.id = nextId
                 } else {
-                    obj = settings.pm.cfgs[id]
-                    obj.id = id
+                    obj = getPmById(id)
                 }
 
                 var html = ml("div", {}, [
@@ -1430,17 +1453,18 @@
                         ml("div", {id: "res"}, ""),
                         ml("div", {class: "flex"}, [
                             ml("input", {type: "button", value: "{#BTN_CANCEL}", class: "mr-2", onclick: function() { modalClose() }}),
-                            ml("input", {type: "button", value: decode((undefined === id) ? "{#BTN_SAVE}" : "{#BTN_CLOSE}"), onclick: function() { save(obj.id) }})
+                            ml("input", {type: "button", value: decode((undefined === id) ? "{#BTN_ADD}" : "{#BTN_CLOSE}"), onclick: function() { save(obj.id, obj.isNew) }})
                         ])
                     ])
                 ]);
 
                 modal("{#PM_BTN_CFG_EDIT}: " + obj.name, html)
 
-                function save(id) {
+                function save(id, isNew) {
                     let el = {
                         // General
                         id: id,
+                        modified: true,
                         enabled: get("pmCfg_enabled"),
                         name: get("pmCfg_name"),
                         // Properties
@@ -1458,8 +1482,8 @@
                         cred: get("pmCfg_cred")
                     }
 
-                    if(undefined !== id)
-                        settings.pm.cfgs.splice(id, 1, el)
+                    if(!isNew)
+                        settings.pm.cfgs.splice(getPmPosById(id), 1, el)
                     else
                         settings.pm.cfgs.push(el)
 

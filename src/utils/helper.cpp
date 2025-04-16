@@ -157,6 +157,18 @@ namespace ah {
         Log.info(msg);
     }
 
+    uint32_t getMaxAllocHeap() {
+        uint32_t maxAllocHeap = 0;
+        #if defined(ESP32)
+            maxAllocHeap = ESP.getMaxAllocHeap();
+            if(maxAllocHeap > 1024)
+                maxAllocHeap -= 1024; // reserve 1k
+            else
+                maxAllocHeap = 0;
+        #endif
+        return maxAllocHeap;
+    }
+
     float readTemperature() {
         /*// ADC1 channel 0 is GPIO36
         adc1_config_width(ADC_WIDTH_BIT_12);

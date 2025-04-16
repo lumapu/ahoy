@@ -6,6 +6,7 @@
 #ifndef __WEB_API_H__
 #define __WEB_API_H__
 
+#include <LittleFS.h>
 #include "../utils/DebugPrint.hpp"
 #include "../appInterface.h"
 #include "../hm/HmSystem.hpp"
@@ -95,14 +96,12 @@ class RestApi {
         }
 
         void ctrlRequest(JsonObject obj) {
-            DynamicJsonDocument json(128);
-            JsonObject dummy = json.as<JsonObject>();
             if(obj[F("path")] == "info")
-                apiInfo(obj, dummy, "*");
+                apiInfo(obj, "*");
             else if(obj[F("path")] == "ctrl")
-                apiCtrl(obj, dummy, "*");
+                apiCtrl(obj, "*");
             else if(obj[F("path")] == "setup")
-                apiSetup(obj, dummy, "*");
+                apiSetup(obj, "*");
         }
 
     private:
@@ -110,25 +109,16 @@ class RestApi {
             Log.verbose("onApi: %d", (uint16_t)request->method()); // 1 == Get, 3 == POST
 
             mHeapFree = ESP.getFreeHeap();
-            #ifndef ESP32
-            mHeapFreeBlk = ESP.getMaxFreeBlockSize();
-            mHeapFrag = ESP.getHeapFragmentation();
-            #else
             mHeapFreeBlk = heap_caps_get_largest_free_block(MALLOC_CAP_DEFAULT);
             if(mHeapFree > 0)
                 mHeapFrag = 100 - ((mHeapFreeBlk * 100) / mHeapFree);
             else
                 mHeapFrag = 0;
-            #endif
 
-            #if defined(ESP32)
-                #if defined(CONFIG_IDF_TARGET_ESP32S3)
-                AsyncJsonResponse* response = new AsyncJsonResponse(false, 20000);
-                #else
-                AsyncJsonResponse* response = new AsyncJsonResponse(false, 12000);
-                #endif
+            #if defined(CONFIG_IDF_TARGET_ESP32S3)
+            AsyncJsonResponse* response = new AsyncJsonResponse(false, 20000);
             #else
-            AsyncJsonResponse* response = new AsyncJsonResponse(false, 6000);
+            AsyncJsonResponse* response = new AsyncJsonResponse(false, 12000);
             #endif
             JsonObject root = response->getRoot();
 
@@ -192,67 +182,58 @@ class RestApi {
                 memcpy(&mTmpBuf[index], data, len);
 
             if((len + index) != total)
-                return; // not last frame - nothing to do
+                return; // not last frame - wait for remaining data before processing
 
-            #if defined(CONFIG_IDF_TARGET_ESP32S3)
-            size_t receiveSize = 30000;
-            size_t sendSize = 30000;
-            #else
-            size_t receiveSize = 12000;
-            size_t sendSize = 12000;
-            #endif
 
-            if(path == "setup") {
-                receiveSize = total * 2;
-                sendSize = this->settings->getJsonSize() * 3;
-            }
-
-            DynamicJsonDocument json(receiveSize);
-            AsyncJsonResponse* response = new AsyncJsonResponse(false, sendSize);
-
-            JsonObject root = response->getRoot();
-            DeserializationError err = deserializeJson(json, reinterpret_cast<const char*>(mTmpBuf), mTmpSize);
-
+            DynamicJsonDocument json(ah::getMaxAllocHeap());
+            DeserializationError err = deserializeJson(json, reinterpret_cast<const char*>(mTmpBuf), total);
+            delete[] mTmpBuf;
+            mTmpBuf = nullptr;
+            json.shrinkToFit();
             Log.debug("total size: %d", total);
             Log.debug("json size:", json.memoryUsage());
 
+            DynamicJsonDocument* doc;
             if(json.is<JsonObject>()) {
-                JsonObject obj = json.as<JsonObject>();
-
                 if(!err) {
+                    JsonObject obj = json.as<JsonObject>();
                     if(path == "info")
-                        root[F("success")] = apiInfo(obj, root, request->client()->remoteIP().toString().c_str());
+                        doc = apiInfo(obj, request->client()->remoteIP().toString().c_str());
                     else if(path == "ctrl")
-                        root[F("success")] = apiCtrl(obj, root, request->client()->remoteIP().toString().c_str());
+                        doc = apiCtrl(obj, request->client()->remoteIP().toString().c_str());
                     else if(path == "setup")
-                        root[F("success")] = apiSetup(obj, root, request->client()->remoteIP().toString().c_str());
+                        doc = apiSetup(obj, request->client()->remoteIP().toString().c_str());
                     else {
-                        root[F("success")] = false;
-                        root[F("error")]   = F(PATH_NOT_FOUND) + path;
+                        doc = new DynamicJsonDocument(1000);
+                        JsonObject jsonOut = doc->to<JsonObject>();
+                        jsonOut[F("success")] = false;
+                        jsonOut[F("error")]   = F(PATH_NOT_FOUND) + path;
                     }
+                    JsonObject jsonOut = doc->as<JsonObject>();
                 } else {
+                    doc = new DynamicJsonDocument(1000);
+                    JsonObject jsonOut = doc->as<JsonObject>();
                     switch (err.code()) {
                         case DeserializationError::Ok: break;
-                        case DeserializationError::IncompleteInput: root[F("error")] = F(INCOMPLETE_INPUT); break;
-                        case DeserializationError::InvalidInput:    root[F("error")] = F(INVALID_INPUT);    break;
-                        case DeserializationError::NoMemory:        root[F("error")] = F(NOT_ENOUGH_MEM);   break;
-                        default:                                    root[F("error")] = F(DESER_FAILED);     break;
+                        case DeserializationError::IncompleteInput: jsonOut[F("error")] = F(INCOMPLETE_INPUT); break;
+                        case DeserializationError::InvalidInput:    jsonOut[F("error")] = F(INVALID_INPUT);    break;
+                        case DeserializationError::NoMemory:        jsonOut[F("error")] = F(NOT_ENOUGH_MEM);   break;
+                        default:                                    jsonOut[F("error")] = F(DESER_FAILED);     break;
                     }
+                    jsonOut[F("success")] = false;
                 }
-                root[F("success")] = (err) ? false : true;
             } else {
-                root[F("error")] = F(DESER_FAILED);
+                doc = new DynamicJsonDocument(1000);
+                JsonObject jsonOut = doc->to<JsonObject>();
+                jsonOut[F("error")] = F(DESER_FAILED);
             }
 
-            if(path == "setup") {
-                Log.debug("rec: %d, send: %d", receiveSize, sendSize);
-                Log.debug("used rec: %d, used send: %d", json.memoryUsage(), root.memoryUsage());
-            }
+            doc->shrinkToFit();
 
-            response->setLength();
-            request->send(response);
-            delete[] mTmpBuf;
-            mTmpBuf = nullptr;
+            String jsonStr;
+            serializeJson(*doc, jsonStr);
+            delete doc;
+            request->send(200, "application/json", jsonStr);
         }
 
         void getNotFound(JsonObject obj, String url) {
@@ -877,152 +858,177 @@ class RestApi {
             });
         }
 
-        bool apiInfo(JsonObject jsonIn, JsonObject jsonOut, const char *clientIP) {
+        DynamicJsonDocument* apiInfo(JsonObject jsonIn, const char *clientIP) {
+            DynamicJsonDocument* doc = new DynamicJsonDocument(5000);
+            JsonObject jsonOut = doc->to<JsonObject>();
+
+            bool retval = true;
+
             if(jsonIn.containsKey(F("auth"))) {
                 if(String(jsonIn[F("auth")]) == String(mConfig->sys.adminPwd)) {
                     jsonOut[F("token")] = mApp->unlock(clientIP, false);
                     jsonIn[F("token")] = jsonOut[F("token")];
                 } else {
                     jsonOut[F("error")] = F("ERR_AUTH");
-                    return false;
+                    retval = false;
                 }
             }
 
-            if(!jsonIn.containsKey(F("cmd")))
-                return true;
+            if(jsonIn.containsKey(F("cmd"))) {
+                bool prot = false;
+                if(isProtected(jsonIn, jsonOut, clientIP))
+                    prot = true;
 
-            bool prot = false;
-            if(isProtected(jsonIn, jsonOut, clientIP))
-                prot = true;
+                retval = !prot;
 
-            String cmd = jsonIn[F("cmd")];
-            if(String("get_networks") == cmd)
-                jsonOut[F("scan_ready")] = mApp->getAvailNetworks(jsonOut);
-            else if(String("get_wifi_state") == cmd) {
-                jsonOut[F("connected")] = mApp->isNetworkConnected([jsonOut](String ip) {
-                    jsonOut[F("ip")] = ip;
-                });
-            } else if(String("get_dashboard") == cmd) {
-                if(prot) {
-                    if((mConfig->sys.protectionMask & SettingSystem::ProtectionMaskIndex) == SettingSystem::ProtectionMaskIndex)
-                        return false;
+                String cmd = jsonIn[F("cmd")];
+                if(String("get_networks") == cmd)
+                    jsonOut[F("scan_ready")] = mApp->getAvailNetworks(jsonOut);
+                else if(String("get_wifi_state") == cmd) {
+                    jsonOut[F("connected")] = mApp->isNetworkConnected([jsonOut](String ip) {
+                        jsonOut[F("ip")] = ip;
+                    });
+                } else if(String("get_dashboard") == cmd) {
+                    if(prot) {
+                        if((mConfig->sys.protectionMask & SettingSystem::ProtectionMaskIndex) == SettingSystem::ProtectionMaskIndex)
+                            retval = false;
+                    }
+                    getDashboard(jsonOut, clientIP);
                 }
-                getDashboard(jsonOut, clientIP);
-                return true;
             }
 
-            return !prot;
+            jsonOut["success"] = retval;
+
+            return doc;
         }
 
-        bool apiCtrl(JsonObject jsonIn, JsonObject jsonOut, const char *clientIP) {
+        DynamicJsonDocument* apiCtrl(JsonObject jsonIn, const char *clientIP) {
+            DynamicJsonDocument* doc = new DynamicJsonDocument(1000);
+            JsonObject jsonOut = doc->to<JsonObject>();
+
+            bool retval = true;
+
             if(jsonIn.containsKey(F("auth"))) {
                 if(String(jsonIn[F("auth")]) == String(mConfig->sys.adminPwd)) {
                     jsonOut[F("token")] = mApp->unlock(clientIP, false);
                     jsonIn[F("token")] = jsonOut[F("token")];
                 } else {
                     jsonOut[F("error")] = F("ERR_AUTH");
-                    return false;
+                    retval = false;
                 }
-                if(!jsonIn.containsKey(F("cmd")))
-                    return true;
             }
 
-            if(isProtected(jsonIn, jsonOut, clientIP))
-                return false;
-
-            String cmd = jsonIn[F("cmd")];
-            if(String("scan_networks") == cmd)
-                mApp->scanNetworks();
-            else if(String("disable_ap") == cmd)
-                mApp->disableAP(jsonIn[F("delay")]);
-            else if(String("restart_ahoy") == cmd)
-                mApp->setRebootFlag();
-            else if(String("cmt_search") == cmd) {
-                if(!mApp->cmtSearch(jsonIn[F("id")], jsonIn[F("to_ch")])) {
-                    jsonOut[F("error")] = F("ERR_INVERTER_NOT_FOUND");
-                    return false;
-                }
-            #if defined(PLUGIN_ZEROEXPORT)
-            } else if(String("ze_batt_toggle") == cmd) {
-                jsonOut[F("id")] = jsonIn[F("id")];
-                ZeroExportGroup* grp = this->ze->findGroupById((uint8_t)jsonIn[F("id")]);
-                if(nullptr != grp) {
-                    grp->battSwitch = (bool)jsonIn[F("val")];
-                    jsonOut[F("val")] = grp->battSwitch;
-                }
-            #endif
-            } else {
-                Inverter *iv = nullptr;
-                bool accepted = true;
-                if(jsonIn.containsKey(F("id"))) {
-                    iv = mSys->findInverterById(jsonIn[F("id")]);
+            if(retval && jsonIn.containsKey(F("cmd")) && !isProtected(jsonIn, jsonOut, clientIP)) {
+                String cmd = jsonIn[F("cmd")];
+                if(String("scan_networks") == cmd)
+                    mApp->scanNetworks();
+                else if(String("disable_ap") == cmd)
+                    mApp->disableAP(jsonIn[F("delay")]);
+                else if(String("restart_ahoy") == cmd)
+                    mApp->setRebootFlag();
+                else if(String("cmt_search") == cmd) {
+                    if(!mApp->cmtSearch(jsonIn[F("id")], jsonIn[F("to_ch")])) {
+                        jsonOut[F("error")] = F("ERR_INVERTER_NOT_FOUND");
+                        retval = false;
+                    }
+                #if defined(PLUGIN_ZEROEXPORT)
+                } else if(String("ze_batt_toggle") == cmd) {
                     jsonOut[F("id")] = jsonIn[F("id")];
+                    ZeroExportGroup* grp = this->ze->findGroupById((uint8_t)jsonIn[F("id")]);
+                    if(nullptr != grp) {
+                        grp->battSwitch = (bool)jsonIn[F("val")];
+                        jsonOut[F("val")] = grp->battSwitch;
+                    }
+                #endif
+                } else {
+                    Inverter *iv = nullptr;
+                    bool accepted = true;
+                    if(jsonIn.containsKey(F("id"))) {
+                        iv = mSys->findInverterById(jsonIn[F("id")]);
+                        jsonOut[F("id")] = jsonIn[F("id")];
+                    }
+
+                    if(nullptr == iv) {
+                        jsonOut[F("error")] = F("ERR_INDEX");
+                        retval = false;
+                    } else {
+
+                        if(String("power") == cmd)
+                            accepted = iv->setDevControlRequest((jsonIn[F("val")] == 1) ? TurnOn : TurnOff);
+                        else if(String("restart") == cmd)
+                            accepted = iv->setDevControlRequest(Restart);
+                        else if(cmd.startsWith("limit_")) {
+                            iv->powerLimit[0] = static_cast<uint16_t>(std::round(jsonIn["val"].as<float>() * 10.0));
+                            if(String("limit_persistent_relative") == cmd)
+                                iv->powerLimit[1] = RelativPersistent;
+                            else if(String("limit_persistent_absolute") == cmd)
+                                iv->powerLimit[1] = AbsolutPersistent;
+                            else if(String("limit_nonpersistent_relative") == cmd)
+                                iv->powerLimit[1] = RelativNonPersistent;
+                            else if(String("limit_nonpersistent_absolute") == cmd)
+                                iv->powerLimit[1] = AbsolutNonPersistent;
+
+                            accepted = iv->setDevControlRequest(ActivePowerContr);
+                        } else if(String("dev") == cmd) {
+                            Log.info("dev cmd");
+                            iv->setDevCommand(jsonIn[F("val")].as<int>());
+                        } else {
+                            jsonOut[F("error")] = F("ERR_UNKNOWN_CMD");
+                            retval = false;
+                        }
+
+                        if(!accepted) {
+                            jsonOut[F("error")] = F("ERR_LIMIT_NOT_ACCEPT");
+                            retval = false;
+                        }
+                    }
                 }
+            } else
+                retval = false;
 
-                if(nullptr == iv) {
-                    jsonOut[F("error")] = F("ERR_INDEX");
-                    return false;
-                }
+            jsonOut["success"] = retval;
 
-                if(String("power") == cmd)
-                    accepted = iv->setDevControlRequest((jsonIn[F("val")] == 1) ? TurnOn : TurnOff);
-                else if(String("restart") == cmd)
-                    accepted = iv->setDevControlRequest(Restart);
-                else if(cmd.startsWith("limit_")) {
-                    iv->powerLimit[0] = static_cast<uint16_t>(std::round(jsonIn["val"].as<float>() * 10.0));
-                    if(String("limit_persistent_relative") == cmd)
-                        iv->powerLimit[1] = RelativPersistent;
-                    else if(String("limit_persistent_absolute") == cmd)
-                        iv->powerLimit[1] = AbsolutPersistent;
-                    else if(String("limit_nonpersistent_relative") == cmd)
-                        iv->powerLimit[1] = RelativNonPersistent;
-                    else if(String("limit_nonpersistent_absolute") == cmd)
-                        iv->powerLimit[1] = AbsolutNonPersistent;
+            return doc;
+        }
 
-                    accepted = iv->setDevControlRequest(ActivePowerContr);
-                } else if(String("dev") == cmd) {
-                    Log.info("dev cmd");
-                    iv->setDevCommand(jsonIn[F("val")].as<int>());
+        DynamicJsonDocument* apiSetup(JsonObject jsonIn, const char *clientIP) {
+            DynamicJsonDocument* doc = new DynamicJsonDocument(1000);
+            JsonObject jsonOut = doc->to<JsonObject>();
+            bool retval = true;
+
+            if(isProtected(jsonIn, jsonOut, clientIP))
+                retval = false;
+            else {
+                String cmd = jsonIn[F("cmd")];
+                if(String("get_config") == cmd) {
+                    jsonIn.clear();
+                    delete doc;
+                    doc = new DynamicJsonDocument(ah::getMaxAllocHeap());
+                    jsonOut = doc->to<JsonObject>();
+                    mApp->getConfiguration(jsonOut);
+                } else if(String("set_config") == cmd)
+                    retval = mApp->setConfiguration(jsonIn);
+                else if(String("clear_config") == cmd)
+                    mApp->eraseSettings();
+                else if(String("set_time") == cmd)
+                    mApp->setTimestamp(jsonIn[F("val")]);
+                else if(String("sync_ntp") == cmd)
+                    mApp->setTimestamp(0); // 0: update ntp flag
+                else if(String("serial_utc_offset") == cmd)
+                    mTimezoneOffset = jsonIn[F("val")];
+                else if(String("discovery_cfg") == cmd)
+                    mApp->setMqttDiscoveryFlag(); // for homeassistant
+                else if(String("save_wifi") == cmd) {
+                    retval = mApp->setWifiCredentials(jsonIn);
                 } else {
                     jsonOut[F("error")] = F("ERR_UNKNOWN_CMD");
-                    return false;
-                }
-
-                if(!accepted) {
-                    jsonOut[F("error")] = F("ERR_LIMIT_NOT_ACCEPT");
-                    return false;
+                    retval = false;
                 }
             }
 
-            return true;
-        }
+            jsonOut["success"] = retval;
 
-        bool apiSetup(JsonObject jsonIn, JsonObject jsonOut, const char *clientIP) {
-            if(isProtected(jsonIn, jsonOut, clientIP))
-                return false;
-            String cmd = jsonIn[F("cmd")];
-            if(String("get_config") == cmd)
-                mApp->getConfiguration(jsonOut);
-            else if(String("set_config") == cmd)
-                mApp->setConfiguration(jsonIn);
-            else if(String("clear_config") == cmd)
-                mApp->eraseSettings();
-            else if(String("set_time") == cmd)
-                mApp->setTimestamp(jsonIn[F("val")]);
-            else if(String("sync_ntp") == cmd)
-                mApp->setTimestamp(0); // 0: update ntp flag
-            else if(String("serial_utc_offset") == cmd)
-                mTimezoneOffset = jsonIn[F("val")];
-            else if(String("discovery_cfg") == cmd)
-                mApp->setMqttDiscoveryFlag(); // for homeassistant
-            else if(String("save_wifi") == cmd) {
-                mApp->setWifiCredentials(jsonIn);
-            } else {
-                jsonOut[F("error")] = F("ERR_UNKNOWN_CMD");
-                return false;
-            }
-
-            return true;
+            return doc;
         }
 
         bool isProtected(JsonObject jsonIn, JsonObject jsonOut, const char *clientIP) {

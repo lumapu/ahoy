@@ -12,6 +12,7 @@
 
 PowermeterCfg::PowermeterCfg(uint8_t id)
     : id {id}
+    , generation {0}
 
     , enabled {false}
     , type {PowermeterType::None}

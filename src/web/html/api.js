@@ -471,6 +471,10 @@ function modalClose() {
         e.remove()
         document.getElementById("modal-wrapper").remove()
     }
+
+    e = document.getElementById("modal-status")
+    if(null != e)
+        e.remove()
 }
 
 function modalStatus(status, color="success", timeout=3000) {

@@ -30,7 +30,7 @@ class IApp {
         virtual void disableAP(uint8_t delaySeconds) = 0;
         virtual bool getAvailNetworks(JsonObject obj) = 0;
         virtual bool isNetworkConnected(std::function<void(String ip)> cb) = 0;
-        virtual void setWifiCredentials(JsonObject obj) = 0;
+        virtual bool setWifiCredentials(JsonObject obj) = 0;
 
         virtual bool getWasInCh12to14(void) const = 0;
         virtual String getIp(void) = 0;
@@ -55,7 +55,6 @@ class IApp {
         virtual void triggerTickSend(uint8_t id) = 0;
 
         virtual bool getRebootRequestState() = 0;
-        virtual bool getSettingsValid() = 0;
         virtual void setMqttDiscoveryFlag() = 0;
         virtual bool getMqttIsConnected() = 0;
 

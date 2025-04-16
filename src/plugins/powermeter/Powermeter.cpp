@@ -46,6 +46,8 @@ void Powermeter::setup(SettingPowermeter *cfg, const char mqttTopic[], PubMqtt *
 }
 
 void Powermeter::loop() {
+    cleanDeferredCfgDeletes();
+
     if ((!this->isInitialized) || (!this->cfg->enabled))
         return; // skip when not initialized and not enabled
 
@@ -70,10 +72,18 @@ void Powermeter::loop() {
 //            Log.info("pm: %s", cfg->cred);
 //        }
 
+        uint8_t cfgId = cfg->id;
+        uint8_t cfgGeneration = cfg->generation;
         switch(cfg->type) {
             #if defined(PM_TYPE_SHELLY)
             case PowermeterCfg::PowermeterType::Shelly:
-                httpHelper->add(String(cfg->url), "", [this, cfg](int returnCode, String payload) {
+                httpHelper->add(String(cfg->url), "", [this, cfgId, cfgGeneration](int returnCode, String payload) {
+                    PowermeterCfg* cfg = findCfgById(cfgId);
+                    if (!cfg || (cfg->generation != cfgGeneration)) {
+                        Log.warn("pm: cfg not found", cfgId);
+                        return;
+                    }
+
                     if (returnCode == HTTP_CODE_OK) {
                         int16_t powerSum = 0;
                         int16_t powerL1 = 0;
@@ -138,14 +148,18 @@ void Powermeter::loop() {
             case PowermeterCfg::PowermeterType::Tibber:
                 if (cfg->refresh < 3) cfg->refresh = 3;
 
-                httpHelper->add(String(cfg->url), "", [this, cfg](int returnCode, String payload) {
+                httpHelper->add(String(cfg->url), "", [this, cfgId, cfgGeneration](int returnCode, String payload) {
+                    PowermeterCfg* cfg = findCfgById(cfgId);
+                    if (!cfg || (cfg->generation != cfgGeneration)) {
+                        Log.warn("pm: cfg not found", cfgId);
+                        return;
+                    }
+
                     if (returnCode == HTTP_CODE_OK) {
                         int16_t powerSum = 0;
                         int16_t powerL1 = 0;
                         int16_t powerL2 = 0;
                         int16_t powerL3 = 0;
-
-
 
                         sml_states_t currentState;
 
@@ -237,37 +251,84 @@ void Powermeter::loop() {
     }
 }
 
+void Powermeter::cleanDeferredCfgDeletes() {
+    uint32_t now = millis();
+
+    while (!deferredCfgDeletes.empty()) {
+        auto& front = deferredCfgDeletes.front();
+
+        if ((int32_t)(now - front.second) >= 0) {  // correct even with millis() overflow
+            Log.debug("pm: cleanDeferredCfgDeletes: delete cfg: %d, gen: %d", front.first->id, front.first->generation);
+            deferredCfgDeletes.pop();
+        } else
+            break;
+    }
+}
+
 uint8_t Powermeter::getNumberOfCfgs() {
     return this->cfgs.size();
 }
 
-PowermeterCfg* Powermeter::addCfg(uint8_t id) {
+uint8_t Powermeter::getNextId() {
+    uint8_t id = 0;
+
+    // check for gaps
+    for(;id < this->cfgs.size(); id++) {
+        if(nullptr == findCfgById(id))
+            return id;
+    }
+
+    return id + 1; // next id must be size of cfgs + 1
+}
+
+PowermeterCfg* Powermeter::addCfg(std::unique_ptr<PowermeterCfg> cfg) {
     PowermeterCfg* retval = nullptr;
 
-    std::unique_ptr<PowermeterCfg> cfg {new PowermeterCfg(id)};
-    retval = this->cfgs.emplace_back(std::move(cfg)).get();
+    Log.debug("pm: addCfg: id: %d", cfg->id);
+
+    this->cfgs.push_back(std::move(cfg));
+    retval = this->cfgs.back().get();
+
+    return retval;
+}
+
+bool Powermeter::replaceCfg(std::unique_ptr<PowermeterCfg> newCfg) {
+    bool retval = false;
+    auto it = std::find_if(cfgs.begin(), cfgs.end(), [&newCfg](const auto& cit) { return cit->id == newCfg->id; });
+
+    if(it != cfgs.end()) {
+        newCfg->generation = it->get()->generation + 1;
+
+        PowermeterCfg* old = it->release();
+
+        *it = std::move(newCfg);
+        retval = true;
+
+        this->deferredCfgDeletes.emplace(std::move(old), millis() + DeferedDeleteTimeout);
+    }
 
     return retval;
 }
 
 bool Powermeter::removeCfg(PowermeterCfg* cfg) {
     bool retval = false;
+    auto it = std::find_if(cfgs.begin(), cfgs.end(), [cfg](const auto& cit) { return cit->id == cfg->id; });
 
-    uint8_t index = cfg->id;
-    if (index < (uint8_t)this->cfgs.size() && this->cfgs[index].get() == cfg) {
-        auto it = this->cfgs.begin();
-        std::advance(it, index);
+    if(it != cfgs.end()) {
+        PowermeterCfg* old = it->release();
+
         it = this->cfgs.erase(it);
+        retval = true;
+
+        this->deferredCfgDeletes.emplace(std::move(old), millis() + DeferedDeleteTimeout);
     }
 
     return retval;
 }
 
 PowermeterCfg* Powermeter::findCfgById(uint8_t id) {
-    PowermeterCfg* retval = nullptr;
-    if (auto lookup = std::find_if(this->cfgs.begin(), this->cfgs.end(), [id](const std::unique_ptr<PowermeterCfg> &cfg) { return cfg->id == id; }); lookup != this->cfgs.end())
-        retval = lookup->get();
-    return retval;
+    auto it = std::find_if(cfgs.begin(), cfgs.end(), [id](const auto& cit) { return cit->id == id; });
+    return (it != cfgs.end()) ? it->get() : nullptr;
 }
 
 void Powermeter::loopThroughCfgs(std::function<bool(PowermeterCfg* cfg)> cb) {

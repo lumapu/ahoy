@@ -77,6 +77,8 @@ void HmSystem::loopThroughRadios(std::function<void(Radio* radio)> cb) {
 Inverter* HmSystem::addInverter(const HmSerial &serial) {
     Inverter* retval = nullptr;
 
+    Log.debug("hmSystem.h:addInverter: serial: %012llX", serial.u64);
+
     std::unique_ptr<Inverter> inverter {new Inverter {serial}};
     Generation inverterGerneration = inverter->getGeneration();
     if (inverterGerneration != Generation::UNKOWN)
