@@ -1178,6 +1178,11 @@
                     "en": "Name",
                     "de": "Name"
                 },
+                {
+                    "token": "BAT_CFG_TYPE",
+                    "en": "Type",
+                    "de": "Typ"
+                },
 
 
 
@@ -1187,7 +1192,7 @@
                     "de": "Batterie hinzuf&uuml;gen"
                 },
                 {
-                    "token": "PM_BTN_CFG_EDIT",
+                    "token": "BAT_BTN_CFG_EDIT",
                     "en": "edit battery",
                     "de": "Batterie bearbeiten"
                 },
@@ -2693,6 +2698,21 @@
                     "token": "BAT_CFG_ENABLED",
                     "en": "Enabled",
                     "de": "Aktiviert"
+                },
+                {
+                    "token": "BAT_CFG_STATE",
+                    "en": "State",
+                    "de": "Status"
+                },
+                {
+                    "token": "BAT_STATE_ALARM",
+                    "en": "alarm",
+                    "de": "Alarm"
+                },
+                {
+                    "token": "BAT_STATE_NORMAL",
+                    "en": "normal",
+                    "de": "Normal"
                 },
                 {
                     "token": "ENABLED",

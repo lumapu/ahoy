@@ -42,7 +42,7 @@
                             ]))),
                             ml("div", {class: "row my-4"}, [
                                 ml("div", {class: "col-3 bold"}, "{#BAT_CFG_NAME}"),
-//                                ml("div", {class: "col-3 bold"}, "{#BAT_CFG_POWER}"),
+                                ml("div", {class: "col-3 bold"}, "{#BAT_CFG_STATE}"),
 //                                ml("div", {class: "col-3 bold"}, "{#BAT_CFG_CONSUM}"),
 //                                ml("div", {class: "col-3 bold"}, "{#BAT_CFG_DELIVER}")
                             ])
@@ -63,6 +63,7 @@
                     lines.push(
                         ml("div", {class: "row my-3 line"}, [
                             ml("div", {class: "col-3 a-c my-3"}, [badge(static[i].enabled, "&nbsp;"), String(" " + static[i].name)]),
+                            ml("div", {class: "col-1 a-c"}, badge(!cfg.state, ((cfg.state) ? "{#BAT_STATE_ALARM}" : "{#BAT_STATE_NORMAL}"), "warning")),
 //                            ml("div", {class: "col-3 a-r my-3"}, [
 // TODO: nur anzeigen, wenn der Wert konfiguriert ist. cfg.jsonPathPowerL1 1= ""
 //                                ml("div", {class: "row"}, ml("div", {class: "col-12"}, "L1: " + String(Math.round(cfg.powerL1*10)/10) + " W")),

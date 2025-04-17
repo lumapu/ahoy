@@ -27,19 +27,16 @@ void SettingBattery::toJson(JsonObject obj, bool includePassword) {
     obj[F("log_over_webserial")] = this->log_over_webserial;
     obj[F("log_over_mqtt")] = this->log_over_mqtt;
     obj[F("debug")] = this->debug;
-//    JsonArray cfgArr = obj.createNestedArray(F("cfgs"));
-//    if(nullptr != this->con) {
-//        con->loopThroughCfgs([cfgArr](ConsumerCfg* cfg) {
-//            JsonObject objCfg = cfgArr.createNestedObject();
-//            // General
-//            objCfg[F("id")] = cfg->id;
-//            objCfg[F("enabled")] = cfg->enabled;
-//            objCfg[F("name")] = cfg->name;
-//            // Powermeter
-//            objCfg[F("pmId")] = cfg->pmId;
-//            objCfg[F("pmTarget")] = (uint8_t)cfg->pmTarget;
-//            // Properties
-//            objCfg[F("type")] = (uint8_t)cfg->type;
+    JsonArray cfgArr = obj.createNestedArray(F("cfgs"));
+    if(nullptr != this->bat) {
+        bat->loopThroughCfgs([cfgArr](BatteryCfg* cfg) {
+            JsonObject objCfg = cfgArr.createNestedObject();
+            // General
+            objCfg[F("id")] = cfg->id;
+            objCfg[F("enabled")] = cfg->enabled;
+            objCfg[F("name")] = cfg->name;
+            // Properties
+            objCfg[F("type")] = (uint8_t)cfg->type;
 //            objCfg[F("refresh")] = cfg->refresh;
 //            // Properties State
 //            objCfg[F("urlState")] = cfg->urlState;
@@ -50,9 +47,9 @@ void SettingBattery::toJson(JsonObject obj, bool includePassword) {
 //            objCfg[F("urlSet")] = cfg->urlSet;
 //            objCfg[F("varState")] = cfg->varState;
 //            objCfg[F("varPercent")] = cfg->varPercent;
-//            return true; // continue loopThroughCfgs
-//        });
-//    }
+            return true; // continue loopThroughCfgs
+        });
+    }
 }
 
 void SettingBattery::fromJson(JsonObject obj) {
@@ -60,33 +57,30 @@ void SettingBattery::fromJson(JsonObject obj) {
     getVal<bool>(obj, F("log_over_webserial"), &this->log_over_webserial);
     getVal<bool>(obj, F("log_over_mqtt"), &this->log_over_mqtt);
     getVal<bool>(obj, F("debug"), &this->debug);
-//    if (obj.containsKey(F("cfgs"))) {
-//        for(uint8_t i = 0; i < obj[F("cfgs")].size(); i++) {
-//            JsonObject objCfg = obj[F("cfgs")][i];
-//            uint8_t id = this->con->getNumberOfCfgs();
-//            if(objCfg.containsKey(F("id")))
-//                getVal<uint8_t>(objCfg, F("id"), &id);
+    if (obj.containsKey(F("cfgs"))) {
+        for(uint8_t i = 0; i < obj[F("cfgs")].size(); i++) {
+            JsonObject objCfg = obj[F("cfgs")][i];
+            uint8_t id = this->bat->getNumberOfCfgs();
+            if(objCfg.containsKey(F("id")))
+                getVal<uint8_t>(objCfg, F("id"), &id);
 
-//            ConsumerCfg* cfg = this->con->findCfgById(id);
-//            if(nullptr == cfg)
-//                cfg = this->con->addCfg(id);
-//            else
-//                cfg->id = i;
+            BatteryCfg* cfg = this->bat->findCfgById(id);
+            if(nullptr == cfg)
+                cfg = this->bat->addCfg(id);
+            else
+                cfg->id = i;
 
-//            bool removeCfg = false;
-//            getVal<bool>(objCfg, F("del"), &removeCfg);
+            bool removeCfg = false;
+            getVal<bool>(objCfg, F("del"), &removeCfg);
 
-//            if(removeCfg)
-//                this->con->removeCfg(cfg);
-//            else {
-//                // General
-//                getVal<bool>(objCfg, F("enabled"), &cfg->enabled);
-//                getChar(objCfg, F("name"), cfg->name, ConsumerCfg::MaxLengthName);
-//                // Powermeter
-//                getVal<uint8_t>(objCfg, F("pmId"), (uint8_t*)(&cfg->pmId));
-//                getVal<uint8_t>(objCfg, F("pmTarget"), (uint8_t*)(&cfg->pmTarget));
-//                // Properties
-//                getVal<uint8_t>(objCfg, F("type"), (uint8_t*)(&cfg->type));
+            if(removeCfg)
+                this->bat->removeCfg(cfg);
+            else {
+                // General
+                getVal<bool>(objCfg, F("enabled"), &cfg->enabled);
+                getChar(objCfg, F("name"), cfg->name, BatteryCfg::MaxLengthName);
+                // Properties
+                getVal<uint8_t>(objCfg, F("type"), (uint8_t*)(&cfg->type));
 //                getVal<uint8_t>(objCfg, F("refresh"), (uint8_t*)(&cfg->refresh));
 //                // Properties State
 //                getChar(objCfg, F("urlState"), cfg->urlState, ConsumerCfg::MaxLengthUrl);
@@ -97,9 +91,9 @@ void SettingBattery::fromJson(JsonObject obj) {
 //                getChar(objCfg, F("urlSet"), cfg->urlSet, ConsumerCfg::MaxLengthJsonpath);
 //                getChar(objCfg, F("varState"), cfg->varState, ConsumerCfg::MaxLengthJsonpath);
 //                getChar(objCfg, F("varPercent"), cfg->varPercent, ConsumerCfg::MaxLengthJsonpath);
-//            }
-//        }
-//    }
+            }
+        }
+    }
 }
 
 #endif /*#if defined(PLUGIN_BATTERY)*/

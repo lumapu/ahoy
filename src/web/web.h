@@ -408,30 +408,31 @@ class Web {
 
         #if defined(PLUGIN_BATTERY)
         void payloadEventBattery() {
-//            if(this->wsConsumer.size() == 0)
-//                return;
+            if(this->wsBattery.size() == 0)
+                return;
 
-//            xSemaphoreTake(this->wsMutex, portMAX_DELAY);
-//            this->wsJson.clear();
+            xSemaphoreTake(this->wsMutex, portMAX_DELAY);
+            this->wsJson.clear();
 
-//            JsonArray cfgArr = (this->wsJson).createNestedArray(F("cfgs"));
+            JsonArray cfgArr = (this->wsJson).createNestedArray(F("cfgs"));
 
-//            this->con->loopThroughCfgs([cfgArr](ConsumerCfg* cfg) {
-//                JsonObject cfgObj = cfgArr.createNestedObject();
-//                cfgObj[F("id")] = cfg->id;
+            this->bat->loopThroughCfgs([cfgArr](BatteryCfg* cfg) {
+                JsonObject cfgObj = cfgArr.createNestedObject();
+                cfgObj[F("id")] = cfg->id;
+                cfgObj[F("state")] = false;
 //                cfgObj[F("sollwertValue")] = cfg->sollwertValue;
 //                cfgObj[F("istwertValue")] = cfg->istwertValue;
 //                cfgObj[F("power")] = cfg->power;
 
-//                return true;
-//            });
+                return true;
+            });
 
-//            String json;
-//            serializeJson(this->wsJson, json);
-//            for(AsyncWebSocketClient *c : wsConsumer) {
-//                this->ws.text(c->id(), json);
-//            }
-//            xSemaphoreGive(this->wsMutex);
+            String json;
+            serializeJson(this->wsJson, json);
+            for(AsyncWebSocketClient *c : wsBattery) {
+                this->ws.text(c->id(), json);
+            }
+            xSemaphoreGive(this->wsMutex);
         }
         #endif
 

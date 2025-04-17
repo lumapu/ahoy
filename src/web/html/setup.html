@@ -2257,6 +2257,7 @@ invPmGetPower: 1
             }
 
             function batModal(id) {
+
                 function getBatById(id) {
                     for(bat of settings.bat.cfgs) {
                         if(bat.id == id)
@@ -2265,18 +2266,18 @@ invPmGetPower: 1
                     return undefined
                 }
 
-//                 function getPmPosById(id) {
-//                     let i = 0
-//                     for(pm of settings.pm.cfgs) {
-//                         if(pm.id == id)
-//                             return i
-//                         i++
-//                     }
-//                     return undefined
-//                 }
+                function getBatPosById(id) {
+                    let i = 0
+                    for(bat of settings.bat.cfgs) {
+                        if(bat.id == id)
+                            return i
+                        i++
+                    }
+                    return undefined
+                }
 
-//                 let pmTypes = [
-//                     [0, "None"]
+                let batTypes = [
+                    [0, "None"]
 //                     /*IF_PM_TYPE_SHELLY*/
 //                     , [1, "Shelly"]
 //                     /*ENDIF_PM_TYPE_SHELLY*/
@@ -2295,13 +2296,13 @@ invPmGetPower: 1
 //                     /*IF_PM_TYPE_SHRDZM*/
 // //                    , [6, "Shrdzm"]
 //                     /*ENDIF_PM_TYPE_SHRDZM*/
-//                 ]
+                ]
 
                 let obj = {
                     //id: 0,
                     enabled: false,
                     name: "",
-//                     type: 0,
+                    type: 0,
 //                     refresh: 5,
 //                     url: "",
 //                     jsonPathPowerSum: "",
@@ -2343,12 +2344,12 @@ invPmGetPower: 1
                     ]),
                     // Properties
                     ml("div", {id: "div{#BAT_CFG_TAB_PROPERTIES}", class: "tab-content hide"}, [
-//                         // type
-//                         divRow("{#PM_CFG_TYPE}:",
-//                             select(null, obj.type, pmTypes, {id: "pmCfg_type"})
-// //                            select(null, obj.type, pmTypes, {id: "pmCfg_type", onchange: function() {hidePmTypeSettings(this)}})
-// // TODO: überflüssige Elemente ausblenden wenn nicht benötigt ... warten bis alle Elemente vorhanden sind
-//                         ),
+                        // type
+                        divRow("{#BAT_CFG_TYPE}:",
+                            select(null, obj.type, batTypes, {id: "batCfg_type"})
+//                            select(null, obj.type, pmTypes, {id: "pmCfg_type", onchange: function() {hidePmTypeSettings(this)}})
+// TODO: überflüssige Elemente ausblenden wenn nicht benötigt ... warten bis alle Elemente vorhanden sind
+                        ),
 //                         // refresh
 //                         divRow("{#PM_CFG_REFRESH}:",
 //                             ml("input", {id: "pmCfg_refresh", class: "text", type: "number", min: "1", max: "30", step: "1", value: obj.refresh}, null)
@@ -2402,25 +2403,25 @@ invPmGetPower: 1
                     ]),
                     // Global
                     ml("div", {class: "row mt-5", style: "justify-content: space-between"}, [
-//                         ml("div", {id: "res"}, ""),
-//                         ml("div", {class: "flex"}, [
-//                             ml("input", {type: "button", value: "{#BTN_CANCEL}", class: "mr-2", onclick: function() { modalClose() }}),
-//                             ml("input", {type: "button", value: decode((undefined === id) ? "{#BTN_ADD}" : "{#BTN_CLOSE}"), onclick: function() { save(obj.id, obj.isNew) }})
-//                         ])
+                         ml("div", {id: "res"}, ""),
+                         ml("div", {class: "flex"}, [
+                             ml("input", {type: "button", value: "{#BTN_CANCEL}", class: "mr-2", onclick: function() { modalClose() }}),
+                             ml("input", {type: "button", value: decode((undefined === id) ? "{#BTN_ADD}" : "{#BTN_CLOSE}"), onclick: function() { save(obj.id, obj.isNew) }})
+                         ])
                     ])
                 ]);
 
                 modal("{#BAT_BTN_CFG_EDIT}: " + obj.name, html)
 
-                 function save(id, isNew) {
-                     let el = {
+                function save(id, isNew) {
+                    let el = {
                         modified: true,
                         // General
                         id: id,
                         enabled: get("batCfg_enabled"),
                         name: get("batCfg_name"),
                         // Properties
-//                         type: get("pmCfg_type"),
+                        type: get("batCfg_type"),
 //                         refresh: get("pmCfg_refresh"),
 //                         url: get("pmCfg_url"),
 //                         jsonPathPowerSum: get("pmCfg_jsonPathPowerSum"),
@@ -2432,19 +2433,19 @@ invPmGetPower: 1
 //                         user: get("pmCfg_user"),
 //                         pass: get("pmCfg_pass"),
 //                         cred: get("pmCfg_cred")
-                     }
+                    }
 
-                     if(!isNew)
-                         settings.bat.cfgs.splice(getBatPosById(id), 1, el)
-                     else
-                         settings.bat.cfgs.push(el)
+                    if(!isNew)
+                        settings.bat.cfgs.splice(getBatPosById(id), 1, el)
+                    else
+                        settings.bat.cfgs.push(el)
 
-                     document.getElementById("bat").replaceChildren(getBatteryCfgs())
-                     changes.push({path: "bat"})
-                     setHide("save", (changes.length == 0))
-                     setHide("warn", (changes.length == 0))
-                     modalClose()
-                 }
+                    document.getElementById("bat").replaceChildren(getBatteryCfgs())
+                    changes.push({path: "bat"})
+                    setHide("save", (changes.length == 0))
+                    setHide("warn", (changes.length == 0))
+                    modalClose()
+                }
             }
             /*ENDIF_PLUGIN_BATTERY*/
 

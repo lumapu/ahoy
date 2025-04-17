@@ -23,8 +23,8 @@ class BatteryCfg {
 //        constexpr static uint8_t MaxLengthJsonPath = 100;
 //        constexpr static uint8_t powerBufferMax = 5;
 
-//        enum class PowermeterType : uint8_t {
-//            None = 0U
+        enum class BatteryType : uint8_t {
+            None = 0U
 //            #if defined(PM_TYPE_SHELLY)
 //            , Shelly = 1U
 //            #endif
@@ -43,7 +43,7 @@ class BatteryCfg {
 //            #if defined(PM_TYPE_SHRDZM)
 //            , Shrdzm = 6U
 //            #endif
-//        };
+        };
 
 //        enum class TargetType : uint8_t {
 //            Sum = 0U,
@@ -80,7 +80,7 @@ class BatteryCfg {
         bool enabled;
         char name[MaxLengthName];
 
-//        PowermeterType type;
+        BatteryType type;
 //        uint8_t refresh;
 //        uint32_t previousTsp;
 
