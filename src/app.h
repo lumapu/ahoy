@@ -87,6 +87,12 @@ typedef PubSerial<HmSystem> PubSerialType;
 #endif
 // Plugin Consumer - Ende
 
+// Plugin Battery
+#if defined(PLUGIN_BATTERY)
+#include "plugins/battery/Battery.hpp"
+#endif
+// Plugin Battery - Ende
+
 class app : public IApp, public ah::Scheduler {
     public: /* types */
         using InverterStatus = Inverter::InverterStatus;
@@ -560,11 +566,17 @@ class app : public IApp, public ah::Scheduler {
         #endif
         // Plugin Consumer - Ende
 
-        // Plugin Powermeter || Consumer || ZeroExport
-        #if defined(PLUGIN_POWERMETER) || defined(PLUGIN_CONSUMER) || defined(PLUGIN_ZEROEXPORT)
+        // Plugin Battery
+        #if defined(PLUGIN_BATTERY)
+        Battery battery;
+        #endif
+        // Plugin Battery - Ende
+
+        // Plugin Powermeter || Consumer || ZeroExport || Battery
+        #if defined(PLUGIN_POWERMETER) || defined(PLUGIN_CONSUMER) || defined(PLUGIN_ZEROEXPORT) || defined(PLUGIN_BATTERY)
         HttpClientHelper httpHelper;
         #endif
-        // Plugin Powermeter || Consumer || ZeroExport - Ende
+        // Plugin Powermeter || Consumer || ZeroExport || Battery - Ende
     };
 
 #endif /*__APP_H__*/

@@ -25,6 +25,9 @@
 #if defined(PLUGIN_CONSUMER)
 #include "../plugins/consumer/Consumer.hpp"
 #endif
+#if defined(PLUGIN_BATTERY)
+#include "../plugins/battery/Battery.hpp"
+#endif
 
 #if defined(F) && defined(ESP32)
 #undef F
@@ -48,6 +51,9 @@ class RestApi {
             #if defined(PLUGIN_CONSUMER)
             , con {nullptr}
             #endif
+            #if defined(PLUGIN_BATTERY)
+            , bat {nullptr}
+            #endif
         {
             mTimezoneOffset = 0;
             mHeapFree       = 0;
@@ -65,6 +71,9 @@ class RestApi {
             #if defined(PLUGIN_CONSUMER)
             , Consumer* con
             #endif
+            #if defined(PLUGIN_BATTERY)
+            , Battery* bat
+            #endif
         ) {
             this->settings = settings;
             mConfig   = &settings->cfg;
@@ -76,6 +85,9 @@ class RestApi {
             #endif
             #if defined(PLUGIN_CONSUMER)
             this->con = con;
+            #endif
+            #if defined(PLUGIN_BATTERY)
+            this->bat = bat;
             #endif
             mSrv->on("/api", HTTP_POST, std::bind(&RestApi::onApiPost,     this, std::placeholders::_1)).onBody(
                                         std::bind(&RestApi::onApiPostBody, this, std::placeholders::_1, std::placeholders::_2, std::placeholders::_3, std::placeholders::_4, std::placeholders::_5));
@@ -131,6 +143,9 @@ class RestApi {
             #endif
             #if defined(PLUGIN_CONSUMER)
             else if(path == "consumer") getConsumer(request, root);
+            #endif
+            #if defined(PLUGIN_BATTERY)
+            else if(path == "battery") getBattery(request, root);
             #endif
             #if defined(PLUGIN_ZEROEXPORT)
             else if(path == "zeroexport") getZeroExport(request, root);
@@ -671,6 +686,25 @@ class RestApi {
         }
         #endif
 
+        #if defined(PLUGIN_BATTERY)
+        void getBattery(AsyncWebServerRequest *request, JsonObject obj) {
+            getGeneric(request, obj.createNestedObject(F("generic")));
+
+            obj[F("ts")] = mApp->getTimestamp();
+
+            obj[F("enabled")] = this->mConfig->battery.enabled;
+
+            JsonArray cfgArr = obj.createNestedArray(F("cfgs"));
+
+            this->bat->loopThroughCfgs([cfgArr](BatteryCfg* cfg) {
+                JsonObject cfgObj = cfgArr.createNestedObject();
+                cfgObj[F("enabled")] = cfg->enabled;
+                cfgObj[F("name")] = cfg->name;
+                return true;
+            });
+        }
+        #endif
+
         #if defined(ESP32)
         void getRadioCmtInfo(JsonObject obj) {
             obj[F("en")] = (bool) mConfig->cmt.enabled;
@@ -1080,6 +1114,10 @@ class RestApi {
         #if defined(PLUGIN_CONSUMER)
         Consumer *con;
         #endif
-};
+
+        #if defined(PLUGIN_BATTERY)
+        Battery *bat;
+        #endif
+   };
 
 #endif /*__WEB_API_H__*/

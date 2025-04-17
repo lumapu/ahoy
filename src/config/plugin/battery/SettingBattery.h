@@ -1,0 +1,33 @@
+//-----------------------------------------------------------------------------
+// Ahoy, https://ahoydtu.de
+// Creative Commons - http://creativecommons.org/licenses/by-nc-sa/4.0/deed
+//-----------------------------------------------------------------------------
+
+#if defined(PLUGIN_BATTERY)
+
+#ifndef __SETTING_PLUGIN_BATTERY_H__
+#define __SETTING_PLUGIN_BATTERY_H__
+
+#pragma once
+
+#include "../../SettingBase.h"
+
+class SettingBattery : public SettingBase {
+    public:
+        SettingBattery();
+        virtual ~SettingBattery() = default;
+
+        const char* getKey() override;
+        void toJson(JsonObject obj, bool includePassword = false) override;
+        void fromJson(JsonObject obj) override;
+
+    public:
+        bool enabled;
+        bool log_over_webserial;
+        bool log_over_mqtt;
+        bool debug;
+};
+
+#endif /*__SETTING_PLUGIN_BATTERY_H__*/
+
+#endif /*#if defined(PLUGIN_BATTERY)*/

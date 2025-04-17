@@ -48,6 +48,10 @@
     #include "html/h/consumer_html.h"
     #include "../plugins/consumer/Consumer.hpp"
 #endif
+#if defined(PLUGIN_BATTERY)
+    #include "html/h/battery_html.h"
+    #include "../plugins/battery/Battery.hpp"
+#endif
 
 //#define WEB_SERIAL_BUF_SIZE 2048
 #define WEB_SERIAL_BUF_SIZE 3072
@@ -102,6 +106,9 @@ class Web {
             #if defined(PLUGIN_CONSUMER)
             , Consumer* con
             #endif
+            #if defined(PLUGIN_BATTERY)
+            , Battery* bat
+            #endif
         ) {
             mConfig   = config;
             #if defined(PLUGIN_ZEROEXPORT)
@@ -112,6 +119,9 @@ class Web {
             #endif
             #if defined(PLUGIN_CONSUMER)
             this->con = con;
+            #endif
+            #if defined(PLUGIN_BATTERY)
+            this->bat = bat;
             #endif
 
             Log.verbose("app::setup-on");
@@ -144,7 +154,10 @@ class Web {
             mWeb.on("/powermeter",     HTTP_ANY, std::bind(&Web::onPowermeter,    this, std::placeholders::_1));
             #endif
             #if defined(PLUGIN_CONSUMER)
-            mWeb.on("/consumer",     HTTP_ANY, std::bind(&Web::onConsumer,    this, std::placeholders::_1));
+            mWeb.on("/consumer",       HTTP_ANY, std::bind(&Web::onConsumer,    this, std::placeholders::_1));
+            #endif
+            #if defined(PLUGIN_BATTERY)
+            mWeb.on("/battery",        HTTP_ANY, std::bind(&Web::onBattery,    this, std::placeholders::_1));
             #endif
         #ifdef ENABLE_PROMETHEUS_EP
             mWeb.on("/metrics",        HTTP_ANY,  std::bind(&Web::showMetrics,    this, std::placeholders::_1));
@@ -216,6 +229,12 @@ class Web {
                                 cfg->sollwertTsp = millis();
                                 cfg->sollwertValue = json[F("val")].as<uint8_t>();
                             }
+                        }
+                        #endif
+                        #if defined(PLUGIN_BATTERY)
+                        else if(String("bat") == wsType) {
+                            wsBattery.push_back(client);
+                            payloadEventBattery();
                         }
                         #endif
                     }
@@ -384,6 +403,35 @@ class Web {
                 this->ws.text(c->id(), json);
             }
             xSemaphoreGive(this->wsMutex);
+        }
+        #endif
+
+        #if defined(PLUGIN_BATTERY)
+        void payloadEventBattery() {
+//            if(this->wsConsumer.size() == 0)
+//                return;
+
+//            xSemaphoreTake(this->wsMutex, portMAX_DELAY);
+//            this->wsJson.clear();
+
+//            JsonArray cfgArr = (this->wsJson).createNestedArray(F("cfgs"));
+
+//            this->con->loopThroughCfgs([cfgArr](ConsumerCfg* cfg) {
+//                JsonObject cfgObj = cfgArr.createNestedObject();
+//                cfgObj[F("id")] = cfg->id;
+//                cfgObj[F("sollwertValue")] = cfg->sollwertValue;
+//                cfgObj[F("istwertValue")] = cfg->istwertValue;
+//                cfgObj[F("power")] = cfg->power;
+
+//                return true;
+//            });
+
+//            String json;
+//            serializeJson(this->wsJson, json);
+//            for(AsyncWebSocketClient *c : wsConsumer) {
+//                this->ws.text(c->id(), json);
+//            }
+//            xSemaphoreGive(this->wsMutex);
         }
         #endif
 
@@ -770,6 +818,12 @@ class Web {
         }
         #endif
 
+        #if defined(PLUGIN_BATTERY)
+        void onBattery(AsyncWebServerRequest *request) {
+            getPage(request, SettingSystem::ProtectionMaskLive, battery_html, battery_html_len);
+        }
+        #endif
+
         void onAbout(AsyncWebServerRequest *request) {
             AsyncWebServerResponse *response = beginResponse(request, 200, F("text/html; charset=UTF-8"), about_html, about_html_len);
             response->addHeader(F("Content-Encoding"), "gzip");
@@ -1103,6 +1157,10 @@ class Web {
         #if defined(PLUGIN_CONSUMER)
         std::vector<AsyncWebSocketClient*> wsConsumer;
         Consumer *con;
+        #endif
+        #if defined(PLUGIN_BATTERY)
+        std::vector<AsyncWebSocketClient*> wsBattery;
+        Battery *bat;
         #endif
 
         Settings::Config *mConfig = nullptr;

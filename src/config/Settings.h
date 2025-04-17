@@ -44,6 +44,10 @@
 #include "plugin/zeroExport/SettingZeroExport.h"
 #endif
 
+#if defined(PLUGIN_BATTERY)
+#include "plugin/battery/SettingBattery.h"
+#endif
+
 class Settings {
     public: /* types */
         constexpr static bool IncludePassword = true;
@@ -75,6 +79,9 @@ class Settings {
             #endif
             #if defined(PLUGIN_ZEROEXPORT)
             SettingZeroExport zeroExport;
+            #endif
+            #if defined(PLUGIN_BATTERY)
+            SettingBattery battery;
             #endif
             //uint16_t configVersion;
         };
@@ -129,8 +136,14 @@ class Settings {
         constexpr static bool HasZeroExport = false;
         #endif
 
+        #if defined(PLUGIN_BATTERY)
+        constexpr static bool HasBattery = true;
+        #else
+        constexpr static bool HasBattery = false;
+        #endif
+
     private:
-        std::array<SettingBase*, 12 + IsESP32 + HasEthernet + HasPowermeter + HasConsumer + HasZeroExport> settings;
+        std::array<SettingBase*, 12 + IsESP32 + HasEthernet + HasPowermeter + HasConsumer + HasZeroExport + HasBattery> settings;
         HmSystem *sys;
         uint32_t jsonSize;
 

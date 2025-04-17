@@ -45,6 +45,12 @@ void SettingBase::setConsumer(Consumer *con) {
 }
 #endif
 
+#if defined(PLUGIN_BATTERY)
+void SettingBase::setBattery(Battery *bat) {
+    this->bat = bat;
+}
+#endif
+
 void SettingBase::ip2Arr(uint8_t ip[], const char *ipStr) {
     uint8_t p = 1;
     memset(ip, 0, 4);
@@ -85,4 +91,8 @@ Powermeter* SettingBase::pm = nullptr;
 
 #if defined(PLUGIN_CONSUMER)
 Consumer* SettingBase::con = nullptr;
+#endif
+
+#if defined(PLUGIN_BATTERY)
+Battery* SettingBase::bat = nullptr;
 #endif

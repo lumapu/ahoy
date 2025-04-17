@@ -39,6 +39,9 @@ Settings::Settings(HmSystem *sys)
         #if defined(PLUGIN_ZEROEXPORT)
             , &this->cfg.zeroExport
         #endif
+        #if defined(PLUGIN_BATTERY)
+            , &this->cfg.battery
+        #endif
     }
     , sys {sys}
     , jsonSize {0}

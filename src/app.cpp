@@ -45,6 +45,9 @@ app::app()
     #if defined(PLUGIN_ZEROEXPORT)
     , zeroExport {this, &mSys, &this->mTimestamp}
     #endif
+    #if defined(PLUGIN_BATTERY)
+    , battery {this, &mSys, &this->mTimestamp, &this->httpHelper, [this]() { this->web.payloadEventBattery(); }}
+    #endif
     #if defined(ENABLE_SIMULATOR)
     , simulator {&mSys, &this->mTimestamp}
     #endif
@@ -66,6 +69,10 @@ app::app()
 
     #if defined(PLUGIN_ZEROEXPORT)
     mSettings.cfg.zeroExport.setZeroExport(&this->zeroExport);
+    #endif
+
+    #if defined(PLUGIN_BATTERY)
+    mSettings.cfg.battery.setBattery(&this->battery);
     #endif
 
     mutexSendIv = xSemaphoreCreateBinaryStatic(&mutexSendIvBuffer);
@@ -170,6 +177,9 @@ void app::setup() {
         #if defined(PLUGIN_CONSUMER)
         , &this->consumer
         #endif
+        #if defined(PLUGIN_BATTERY)
+        , &this->battery
+        #endif
     );
     this->api.setup(&mSettings
         #if defined(PLUGIN_ZEROEXPORT)
@@ -180,6 +190,9 @@ void app::setup() {
         #endif
         #if defined(PLUGIN_CONSUMER)
         , &this->consumer
+        #endif
+        #if defined(PLUGIN_BATTERY)
+        , &this->battery
         #endif
     );
 
@@ -219,6 +232,12 @@ void app::setup() {
     #endif /*PLUGIN_CONSUMER*/
     // Plugin Consumer - Ende
 
+    // Plugin Battery
+    #if defined(PLUGIN_BATTERY)
+    this->battery.setup(&mConfig->battery, mConfig->mqtt.topic, &mMqtt);
+    #endif /*PLUGIN_BATTERY*/
+    // Plugin Battery - Ende
+
     #if defined(ENABLE_HISTORY)
     mHistory.setup(&mConfig->dtu);
     #endif /*ENABLE_HISTORY*/
@@ -253,6 +272,8 @@ void app::loop(void) {
         mMqtt.loop();
     #endif
 
+    yield();
+
     // Plugin ZeroExport
     #if defined(PLUGIN_ZEROEXPORT)
     if(mConfig->nrf.enabled || mConfig->cmt.enabled) {
@@ -276,6 +297,14 @@ void app::loop(void) {
     this->consumer.loop();
     #endif
     // Plugin Consumer - Ende
+
+    yield();
+
+    // Plugin Battery
+    #if defined(PLUGIN_BATTERY)
+    this->battery.loop();
+    #endif
+    // Plugin Battery - Ende
 
     yield();
 }
@@ -627,6 +656,10 @@ void app::mqttConnectCb(void) {
     #if defined(PLUGIN_CONSUMER)
         this->consumer.onMqttConnect();
     #endif
+
+    #if defined(PLUGIN_BATTERY)
+        this->battery.onMqttConnect();
+    #endif
 }
 
 //-----------------------------------------------------------------------------
@@ -648,6 +681,11 @@ void app::mqttSubRxCb(const char* topic, const uint8_t* payload, size_t len, siz
 
     #if defined(PLUGIN_CONSUMER)
         if (this->consumer.onMqttMessage(topic, payload, len))
+            return;
+    #endif
+
+    #if defined(PLUGIN_BATTERY)
+        if (this->battery.onMqttMessage(topic, payload, len))
             return;
     #endif
 

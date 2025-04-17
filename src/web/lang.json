@@ -49,14 +49,19 @@
                     "de": "&Uuml;ber"
                 },
                 {
-                    "token": "NAV_ZEROEXPORT",
-                    "en": "Zero Export",
-                    "de": "Leistungsregelung"
-                },
-                {
                     "token": "NAV_POWERMETER",
                     "en": "Powermeter",
                     "de": "Leistungsmessung"
+                },
+                {
+                    "token": "NAV_BATTERY",
+                    "en": "Battery",
+                    "de": "Batterie"
+                },
+                {
+                    "token": "NAV_ZEROEXPORT",
+                    "en": "Zero Export",
+                    "de": "Leistungsregelung"
                 },
                 {
                     "token": "NAV_CONSUMER",
@@ -1008,6 +1013,212 @@
                     "en": "no network found",
                     "de": "kein Netzwerk gefunden"
                 },
+
+
+
+
+
+                {
+                    "token": "PM",
+                    "en": "Power meter",
+                    "de": "Leistungsmesser"
+                },
+                {
+                    "token": "PM_CFGS",
+                    "en": "Power meter configurations",
+                    "de": "Leistungsmesser Konfigurationen"
+                },
+                {
+                    "token": "PM_CFG_TAB_GENERAL",
+                    "en": "General",
+                    "de": "Allgemein"
+                },
+                {
+                    "token": "PM_CFG_TAB_PROPERTIES",
+                    "en": "Properties",
+                    "de": "Eigenschaften"
+                },
+                {
+                    "token": "PM_CFG_ID",
+                    "en": "Id",
+                    "de": "Id"
+                },
+                {
+                    "token": "PM_CFG_NAME",
+                    "en": "Name",
+                    "de": "Name"
+                },
+                {
+                    "token": "PM_CFG_ENABLED",
+                    "en": "Enabled",
+                    "de": "Aktiviert"
+                },
+                {
+                    "token": "PM_CFG_TYPE",
+                    "en": "Type",
+                    "de": "Typ"
+                },
+                {
+                    "token": "PM_CFG_REFRESH",
+                    "en": "Refresh (s)",
+                    "de": "Zykluszeit (s)"
+                },
+                {
+                    "token": "PM_CFG_URL",
+                    "en": "IP / Topic",
+                    "de": "IP / Topic"
+                },
+                {
+                    "token": "PM_CFG_JSONPATHPOWERSUM",
+                    "en": "JSON Path power sumary",
+                    "de": "JSON Pfad Leistung Gesamt"
+                },
+                {
+                    "token": "PM_CFG_JSONPATHPOWERL1",
+                    "en": "JSON Path power phase 1",
+                    "de": "JSON Pfad Leistung L1"
+                },
+                {
+                    "token": "PM_CFG_JSONPATHPOWERL2",
+                    "en": "JSON Path power phase 2",
+                    "de": "JSON Pfad Leistung L2"
+                },
+                {
+                    "token": "PM_CFG_JSONPATHPOWERL3",
+                    "en": "JSON Path Power Phase 3",
+                    "de": "JSON Pfad Leistung L3"
+                },
+                {
+                    "token": "PM_CFG_JSONPATHCONSUM",
+                    "en": "JSON Path energy consum",
+                    "de": "JSON Pfad Energie bezogen"
+                },
+                {
+                    "token": "PM_CFG_JSONPATHDELIVER",
+                    "en": "JSON Path energy deliver",
+                    "de": "JSON Pfad Energie geliefert"
+                },
+                {
+                    "token": "PM_CFG_USER",
+                    "en": "Username (optional)",
+                    "de": "Benutzername (optional)"
+                },
+                {
+                    "token": "PM_CFG_PASS",
+                    "en": "Password (optional)",
+                    "de": "Passwort (optional)"
+                },
+                {
+                    "token": "PM_BTN_CFG_ADD",
+                    "en": "add power meter ",
+                    "de": "Leistungsmesser hinzuf&uuml;gen"
+                },
+                {
+                    "token": "PM_BTN_CFG_EDIT",
+                    "en": "Edit",
+                    "de": "Bearbeiten"
+                },
+                {
+                    "token": "PM_ENABLED",
+                    "en": "Enabled",
+                    "de": "Aktiviert"
+                },
+                {
+                    "token": "PM_LOG_OVER_WEBSERIAL",
+                    "en": "Log over Webserial",
+                    "de": "Log in Webserial"
+                },
+                {
+                    "token": "PM_LOG_OVER_MQTT",
+                    "en": "Log over MQTT",
+                    "de": "Log in MQTT"
+                },
+                {
+                    "token": "PM_DEBUG",
+                    "en": "Debug",
+                    "de": "Debug"
+                },
+
+
+
+
+
+                {
+                    "token": "BAT",
+                    "en": "Battery",
+                    "de": "Batterie"
+                },
+                {
+                    "token": "BAT_CFGS",
+                    "en": "Battery configurations",
+                    "de": "Batterie Konfigurationen"
+                },
+                {
+                    "token": "BAT_CFG_TAB_GENERAL",
+                    "en": "General",
+                    "de": "Allgemein"
+                },
+                {
+                    "token": "BAT_CFG_TAB_PROPERTIES",
+                    "en": "Properties",
+                    "de": "Eigenschaften"
+                },
+                {
+                    "token": "BAT_CFG_ID",
+                    "en": "Id",
+                    "de": "Id"
+                },
+                {
+                    "token": "BAT_CFG_ENABLED",
+                    "en": "Enabled",
+                    "de": "Aktiviert"
+                },
+                {
+                    "token": "BAT_CFG_NAME",
+                    "en": "Name",
+                    "de": "Name"
+                },
+
+
+
+                {
+                    "token": "BAT_BTN_CFG_ADD",
+                    "en": "add battery ",
+                    "de": "Batterie hinzuf&uuml;gen"
+                },
+                {
+                    "token": "PM_BTN_CFG_EDIT",
+                    "en": "edit battery",
+                    "de": "Batterie bearbeiten"
+                },
+
+
+
+                {
+                    "token": "BAT_ENABLED",
+                    "en": "Enabled",
+                    "de": "Aktiviert"
+                },
+                {
+                    "token": "BAT_LOG_OVER_WEBSERIAL",
+                    "en": "Log over Webserial",
+                    "de": "Log in Webserial"
+                },
+                {
+                    "token": "BAT_LOG_OVER_MQTT",
+                    "en": "Log over MQTT",
+                    "de": "Log in MQTT"
+                },
+                {
+                    "token": "BAT_DEBUG",
+                    "en": "Debug",
+                    "de": "Debug"
+                },
+
+
+
+
+
                 {
                     "token": "ZE",
                     "en": "Demand-optimized power control",
@@ -1189,124 +1400,74 @@
 
 
                 {
-                    "token": "PM",
-                    "en": "Power meter",
-                    "de": "Leistungsmesser"
+                    "token": "BTN_SAVE",
+                    "en": "Save",
+                    "de": "Speichern"
                 },
                 {
-                    "token": "PM_CFG",
-                    "en": "Power meter configurations",
-                    "de": "Leistungsmesser Konfigurationen"
+                    "token": "BTN_DEL",
+                    "en": "Delete",
+                    "de": "Löschen"
                 },
                 {
-                    "token": "PM_CFG_TAB_GENERAL",
-                    "en": "General",
-                    "de": "Allgemein"
+                    "token": "ZE_GROUP_TAB_ADVANCED",
+                    "en": "Advanced",
+                    "de": "Erweitert"
                 },
                 {
-                    "token": "PM_CFG_TAB_PROPERTIES",
-                    "en": "Properties",
-                    "de": "Eigenschaften"
+                    "token": "ZE_GROUP_TAB_ADVANCED_SETPOINT",
+                    "en": "SetPoint (Watt):",
+                    "de": "Zielpunkt (Watt):"
                 },
                 {
-                    "token": "PM_CFG_ID",
-                    "en": "Id",
-                    "de": "Id"
+                    "token": "ZE_GROUP_TAB_ADVANCED_MINIMUM",
+                    "en": "Minimum:",
+                    "de": "Minimum (Grundlast):"
                 },
                 {
-                    "token": "PM_CFG_NAME",
-                    "en": "Name",
-                    "de": "Name"
+                    "token": "ZE_GROUP_TAB_ADVANCED_POWERTOLERANCE",
+                    "en": "Power tolerances (Watt):",
+                    "de": "Leistung Toleranz (Watt)"
                 },
                 {
-                    "token": "PM_CFG_ENABLED",
-                    "en": "Enabled",
-                    "de": "Aktiviert"
+                    "token": "ZE_GROUP_TAB_ADVANCED_POWERMAX",
+                    "en": "Group Power max (Watt):",
+                    "de": "Gruppe Leistung Max (Watt):"
                 },
                 {
-                    "token": "PM_CFG_TYPE",
-                    "en": "Type",
-                    "de": "Typ"
+                    "token": "ZE_GROUP_TAB_ADVANCED_KP",
+                    "en": "Kp:",
+                    "de": "Kp:"
                 },
                 {
-                    "token": "PM_CFG_REFRESH",
-                    "en": "Refresh (s)",
-                    "de": "Zykluszeit (s)"
+                    "token": "ZE_GROUP_TAB_ADVANCED_KI",
+                    "en": "Ki:",
+                    "de": "Ki:"
                 },
                 {
-                    "token": "PM_CFG_URL",
-                    "en": "IP / Topic",
-                    "de": "IP / Topic"
+                    "token": "ZE_GROUP_TAB_ADVANCED_KD",
+                    "en": "Kd:",
+                    "de": "Kd:"
                 },
                 {
-                    "token": "PM_CFG_JSONPATHPOWERSUM",
-                    "en": "JSON Path power sumary",
-                    "de": "JSON Pfad Leistung Gesamt"
+                    "token": "ZE_GROUP_EDIT_BTN_SAVE",
+                    "en": "save",
+                    "de": "speichern"
                 },
                 {
-                    "token": "PM_CFG_JSONPATHPOWERL1",
-                    "en": "JSON Path power phase 1",
-                    "de": "JSON Pfad Leistung L1"
+                    "token": "ZE_GROUP_DELETE_MODAL",
+                    "en": "Delete group",
+                    "de": "Gruppe l&ouml;schen "
                 },
                 {
-                    "token": "PM_CFG_JSONPATHPOWERL2",
-                    "en": "JSON Path power phase 2",
-                    "de": "JSON Pfad Leistung L2"
+                    "token": "ZE_GROUP_DELETE_SURE",
+                    "en": "do you really want to delete group?",
+                    "de": "Willst du die Gruppe wirklich l&ouml;schen?"
                 },
                 {
-                    "token": "PM_CFG_JSONPATHPOWERL3",
-                    "en": "JSON Path Power Phase 3",
-                    "de": "JSON Pfad Leistung L3"
-                },
-                {
-                    "token": "PM_CFG_JSONPATHCONSUM",
-                    "en": "JSON Path energy consum",
-                    "de": "JSON Pfad Energie bezogen"
-                },
-                {
-                    "token": "PM_CFG_JSONPATHDELIVER",
-                    "en": "JSON Path energy deliver",
-                    "de": "JSON Pfad Energie geliefert"
-                },
-                {
-                    "token": "PM_CFG_USER",
-                    "en": "Username (optional)",
-                    "de": "Benutzername (optional)"
-                },
-                {
-                    "token": "PM_CFG_PASS",
-                    "en": "Password (optional)",
-                    "de": "Passwort (optional)"
-                },
-                {
-                    "token": "PM_BTN_CFG_ADD",
-                    "en": "add power meter ",
-                    "de": "Leistungsmesser hinzuf&uuml;gen"
-                },
-                {
-                    "token": "PM_BTN_CFG_EDIT",
-                    "en": "Edit",
-                    "de": "Bearbeiten"
-                },
-                {
-                    "token": "PM_ENABLED",
-                    "en": "Enabled",
-                    "de": "Aktiviert"
-                },
-                {
-                    "token": "PM_LOG_OVER_WEBSERIAL",
-                    "en": "Log over Webserial",
-                    "de": "Log in Webserial"
-                },
-                {
-                    "token": "PM_LOG_OVER_MQTT",
-                    "en": "Log over MQTT",
-                    "de": "Log in MQTT"
-                },
-                {
-                    "token": "PM_DEBUG",
-                    "en": "Debug",
-                    "de": "Debug"
+                    "token": "ZE_GROUP_DELETE_BTN_YES",
+                    "en": "yes",
+                    "de": "ja"
                 },
 
 
@@ -1319,7 +1480,7 @@
                     "de": "Verbraucher"
                 },
                 {
-                    "token": "CON_CFG",
+                    "token": "CON_CFGS",
                     "en": "Consumer configurations",
                     "de": "Verbraucher Konfigurationen"
                 },
@@ -1468,8 +1629,6 @@
 
 
 
-
-
                 {
                     "token": "xCON_CFG_USER",
                     "en": "Username (optional)",
@@ -1509,81 +1668,6 @@
                     "token": "CON_DEBUG",
                     "en": "Debug",
                     "de": "Debug"
-                },
-
-
-
-
-
-                {
-                    "token": "BTN_SAVE",
-                    "en": "Save",
-                    "de": "Speichern"
-                },
-                {
-                    "token": "BTN_DEL",
-                    "en": "Delete",
-                    "de": "Löschen"
-                },
-                {
-                    "token": "ZE_GROUP_TAB_ADVANCED",
-                    "en": "Advanced",
-                    "de": "Erweitert"
-                },
-                {
-                    "token": "ZE_GROUP_TAB_ADVANCED_SETPOINT",
-                    "en": "SetPoint (Watt):",
-                    "de": "Zielpunkt (Watt):"
-                },
-                {
-                    "token": "ZE_GROUP_TAB_ADVANCED_MINIMUM",
-                    "en": "Minimum:",
-                    "de": "Minimum (Grundlast):"
-                },
-                {
-                    "token": "ZE_GROUP_TAB_ADVANCED_POWERTOLERANCE",
-                    "en": "Power tolerances (Watt):",
-                    "de": "Leistung Toleranz (Watt)"
-                },
-                {
-                    "token": "ZE_GROUP_TAB_ADVANCED_POWERMAX",
-                    "en": "Group Power max (Watt):",
-                    "de": "Gruppe Leistung Max (Watt):"
-                },
-                {
-                    "token": "ZE_GROUP_TAB_ADVANCED_KP",
-                    "en": "Kp:",
-                    "de": "Kp:"
-                },
-                {
-                    "token": "ZE_GROUP_TAB_ADVANCED_KI",
-                    "en": "Ki:",
-                    "de": "Ki:"
-                },
-                {
-                    "token": "ZE_GROUP_TAB_ADVANCED_KD",
-                    "en": "Kd:",
-                    "de": "Kd:"
-                },
-                {
-                    "token": "ZE_GROUP_EDIT_BTN_SAVE",
-                    "en": "save",
-                    "de": "speichern"
-                },
-                {
-                    "token": "ZE_GROUP_DELETE_MODAL",
-                    "en": "Delete group",
-                    "de": "Gruppe l&ouml;schen "
-                },
-                {
-                    "token": "ZE_GROUP_DELETE_SURE",
-                    "en": "do you really want to delete group?",
-                    "de": "Willst du die Gruppe wirklich l&ouml;schen?"
-                },
-                {
-                    "token": "ZE_GROUP_DELETE_BTN_YES",
-                    "en": "yes",
-                    "de": "ja"
                 }
             ]
         },
@@ -2558,6 +2642,71 @@
             ]
         },
         {
+            "name": "powermeter.html",
+            "list": [
+                {
+                    "token": "PM_CFG_NAME",
+                    "en": "Name",
+                    "de": "Name"
+                },
+                {
+                    "token": "PM_CFG_ENABLED",
+                    "en": "Enabled",
+                    "de": "Aktiviert"
+                },
+                {
+                    "token": "PM_CFG_POWER",
+                    "en": "Power",
+                    "de": "Leistung"
+                },
+                {
+                    "token": "PM_CFG_CONSUM",
+                    "en": "Import",
+                    "de": "Verbrauch"
+                },
+                {
+                    "token": "PM_CFG_DELIVER",
+                    "en": "Export",
+                    "de": "&Uuml;berschuss"
+                },
+                {
+                    "token": "ENABLED",
+                    "en": "enabled",
+                    "de": "aktiviert"
+                },
+                {
+                    "token": "DISABLED",
+                    "en": "disabled",
+                    "de": "deaktiviert"
+                }
+            ]
+        },
+        {
+            "name": "battery.html",
+            "list": [
+                {
+                    "token": "BAT_CFG_NAME",
+                    "en": "Name",
+                    "de": "Name"
+                },
+                {
+                    "token": "BAT_CFG_ENABLED",
+                    "en": "Enabled",
+                    "de": "Aktiviert"
+                },
+                {
+                    "token": "ENABLED",
+                    "en": "enabled",
+                    "de": "aktiviert"
+                },
+                {
+                    "token": "DISABLED",
+                    "en": "disabled",
+                    "de": "deaktiviert"
+                }
+            ]
+        },
+        {
             "name": "zeroexport.html",
             "list": [
                 {
@@ -2599,46 +2748,6 @@
                     "token": "ZE_GROUP_POWER",
                     "en": "Power",
                     "de": "Leistung"
-                }
-            ]
-        },
-        {
-            "name": "powermeter.html",
-            "list": [
-                {
-                    "token": "PM_CFG_NAME",
-                    "en": "Name",
-                    "de": "Name"
-                },
-                {
-                    "token": "PM_CFG_ENABLED",
-                    "en": "Enabled",
-                    "de": "Aktiviert"
-                },
-                {
-                    "token": "PM_CFG_POWER",
-                    "en": "Power",
-                    "de": "Leistung"
-                },
-                {
-                    "token": "PM_CFG_CONSUM",
-                    "en": "Import",
-                    "de": "Verbrauch"
-                },
-                {
-                    "token": "PM_CFG_DELIVER",
-                    "en": "Export",
-                    "de": "&Uuml;berschuss"
-                },
-                {
-                    "token": "ENABLED",
-                    "en": "enabled",
-                    "de": "aktiviert"
-                },
-                {
-                    "token": "DISABLED",
-                    "en": "disabled",
-                    "de": "deaktiviert"
                 }
             ]
         },

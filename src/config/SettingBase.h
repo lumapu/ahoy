@@ -23,6 +23,10 @@ class Powermeter;
 class Consumer;
 #endif
 
+#if defined(PLUGIN_BATTERY)
+class Battery;
+#endif
+
 #if defined(F) && defined(ESP32)
   #undef F
   #define F(sl) (sl)
@@ -52,6 +56,10 @@ class SettingBase {
 
         #if defined(PLUGIN_ZEROEXPORT)
         void setZeroExport(ZeroExport *ze);
+        #endif
+
+        #if defined(PLUGIN_BATTERY)
+        void setBattery(Battery *bat);
         #endif
 
     public:
@@ -123,6 +131,10 @@ class SettingBase {
         #if defined(PLUGIN_ZEROEXPORT)
         static ZeroExport* ze;
         #endif
-};
+
+        #if defined(PLUGIN_BATTERY)
+        static Battery* bat;
+        #endif
+   };
 
 #endif /* __SETTING_INTERFACE_H__ */

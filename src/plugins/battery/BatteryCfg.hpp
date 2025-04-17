@@ -1,0 +1,116 @@
+//-----------------------------------------------------------------------------
+// Ahoy, https://ahoydtu.de
+// Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
+//-----------------------------------------------------------------------------
+
+#if defined(PLUGIN_BATTERY)
+
+#ifndef __PLUGIN_BATTERY_CFG_HPP__
+#define __PLUGIN_BATTERY_CFG_HPP__
+
+#include <cstdint>
+#include <vector>
+#include <memory>
+#include <functional>
+
+class BatteryCfg {
+    public: /*types*/
+        constexpr static uint8_t MaxLengthName = 25;
+//        constexpr static uint8_t MaxLengthUrl = 100;
+//        constexpr static uint8_t MaxLengthUser = 25;
+//        constexpr static uint8_t MaxLengthPass = 25;
+//        constexpr static uint8_t MaxLengthCred = 64 + 1;    // Ein vollständiger SHA256-Hash ist 64 Zeichen lang, also muss MaxLengthCred mindestens 65 Zeichen sein (inkl. \0).
+//        constexpr static uint8_t MaxLengthJsonPath = 100;
+//        constexpr static uint8_t powerBufferMax = 5;
+
+//        enum class PowermeterType : uint8_t {
+//            None = 0U
+//            #if defined(PM_TYPE_SHELLY)
+//            , Shelly = 1U
+//            #endif
+//            #if defined(PM_TYPE_TASMOTA)
+//            , Tasmota = 2U
+//            #endif
+//            #if defined(PM_TYPE_MQTT)
+//            , Mqtt = 3U
+//            #endif
+//            #if defined(PM_TYPE_HICHI)
+//            , Hichi = 4U
+//            #endif
+//            #if defined(PM_TYPE_TIBBER)
+//            , Tibber = 5U
+//            #endif
+//            #if defined(PM_TYPE_SHRDZM)
+//            , Shrdzm = 6U
+//            #endif
+//        };
+
+//        enum class TargetType : uint8_t {
+//            Sum = 0U,
+//            L1 = 1U,
+//            L2 = 2U,
+//            L3 = 3U
+//         };
+
+//         enum class GetPowerType : uint8_t {
+//            GetPower = 0U,
+//            GetPowerMin = 1U,
+//            GetPowerMax = 2U,
+//            GetPowerAvg = 3U
+//         };
+
+    public:
+        BatteryCfg(uint8_t id);
+        BatteryCfg(const BatteryCfg&) = delete; // copy constructor
+        BatteryCfg(BatteryCfg&&) = default; // move constructor
+        BatteryCfg& operator=(const BatteryCfg&) = delete; // copy assignment operator
+        BatteryCfg& operator=(BatteryCfg&&) = default; // move assignment operator
+        virtual ~BatteryCfg() = default;
+
+//        void setPower(int16_t power = 0, TargetType target = TargetType::Sum);
+//        int16_t getPower(TargetType target = TargetType::Sum);
+//        int16_t getPowerMin(TargetType target = TargetType::Sum);
+//        int16_t getPowerAvg(TargetType target = TargetType::Sum);
+//        int16_t getPowerMax(TargetType target = TargetType::Sum);
+
+    public:
+        uint8_t id;
+        uint8_t generation; // used to identify the version of the configuration
+
+        bool enabled;
+        char name[MaxLengthName];
+
+//        PowermeterType type;
+//        uint8_t refresh;
+//        uint32_t previousTsp;
+
+//        char url[MaxLengthUrl];
+
+//        char user[MaxLengthUser];
+//        char pass[MaxLengthPass];
+//        char cred[MaxLengthCred];
+
+//        char jsonPathPowerSum[MaxLengthJsonPath];
+//        char jsonPathPowerL1[MaxLengthJsonPath];
+//        char jsonPathPowerL2[MaxLengthJsonPath];
+//        char jsonPathPowerL3[MaxLengthJsonPath];
+//        char jsonPathConsum[MaxLengthJsonPath];
+//        char jsonPathDeliver[MaxLengthJsonPath];
+//        PowermeterTarget pm_target;
+//        float powerSum;
+//        float powerL1;
+//        float powerL2;
+//        float powerL3;
+//        uint8_t powerNew;
+//        float consum;
+//        float deliver;
+
+//        int16_t powerBuffer[4][powerBufferMax];
+//        uint8_t powerBufferPos[4];
+
+//        uint8_t error;
+};
+
+#endif /*__PLUGIN_BATTERY_CFG_HPP__*/
+
+#endif /*PLUGIN_BATTERY*/
