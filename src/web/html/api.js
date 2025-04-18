@@ -256,7 +256,7 @@ function parseNav(obj) {
         /*ENDIF_PLUGIN_POWERMETER*/
         /*IF_PLUGIN_BATTERY*/
         ["battery", "{#NAV_BATTERY}", iconBattery, 0x02],
-        /*IF_PLUGIN_BATTERY*/
+        /*ENDIF_PLUGIN_BATTERY*/
         /*IF_PLUGIN_ZEROEXPORT*/
         ["zeroexport", "{#NAV_ZEROEXPORT}", iconZe, 0x02],
         /*ENDIF_PLUGIN_ZEROEXPORT*/
