@@ -54,11 +54,39 @@ void Battery::loop() {
         if (!cfg->enabled)
             return true; // skip cfg
 
+//        Log.info("bat: loop: cfg: %d switch: %d", cfg->id, (uint8_t)cfg->batterySwitch);
+
+        switch (cfg->type) {
+
+            case BatteryCfg::BatteryType::Hoymiles:
+//                Inverter *iv = this->sys->findInverterById(cfg->ivId);
+//                if (NULL == iv) {
+//                    if (this->cfg->debug)
+//                        Log.error("ze: group %d, iv %d, iv cfg %d not found", Queue.group, Queue.inv, Queue.id);
+//                    return; // skip wenn inverter config not found
+//                }
+
+//                record_t *rec;
+//                rec = iv->getRecordStruct(RealTimeRunData_Debug);
+
+//                float U_DC = iv->getChannelFieldValue(CH1, FLD_UDC, rec);
+//                if ((cfg->batterySwitch == BatteryCfg::BatterySwitchType::ChargeOff) && (U_DC > cfg->U_DC_ON))
+//                    cfg->batterySwitch = BatteryCfg::BatterySwitchType::DischargeOn;
+//                if ((cfg->batterySwitch == BatteryCfg::BatterySwitchType::DischargeOn) && (U_DC < cfg->U_DC_OFF))
+//                    cfg->batterySwitch = BatteryCfg::BatterySwitchType::ChargeOff;
 
 
 
 
+                break;
+            case BatteryCfg::BatteryType::Mqtt:
+                break;
+            case BatteryCfg::BatteryType::None:
+            default:
+                break;
+        }
 
+//        Log.info("bat: loop: cfg: %d switch: %d", cfg->id, (uint8_t)cfg->batterySwitch);;
 
         return true;
     });

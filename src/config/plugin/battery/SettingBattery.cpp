@@ -37,16 +37,9 @@ void SettingBattery::toJson(JsonObject obj, bool includePassword) {
             objCfg[F("name")] = cfg->name;
             // Properties
             objCfg[F("type")] = (uint8_t)cfg->type;
-//            objCfg[F("refresh")] = cfg->refresh;
-//            // Properties State
-//            objCfg[F("urlState")] = cfg->urlState;
-//            objCfg[F("jsonPathState")] = cfg->jsonPathState;
-//            objCfg[F("jsonPathPercent")] = cfg->jsonPathPercent;
-//            objCfg[F("jsonPathPower")] = cfg->jsonPathPower;
-//            // Properties Set
-//            objCfg[F("urlSet")] = cfg->urlSet;
-//            objCfg[F("varState")] = cfg->varState;
-//            objCfg[F("varPercent")] = cfg->varPercent;
+            objCfg[F("topic")] = cfg->topic;
+            objCfg[F("limitOn")] = cfg->limitOn;
+            objCfg[F("limitOff")] = cfg->limitOff;
             return true; // continue loopThroughCfgs
         });
     }
@@ -81,16 +74,9 @@ void SettingBattery::fromJson(JsonObject obj) {
                 getChar(objCfg, F("name"), cfg->name, BatteryCfg::MaxLengthName);
                 // Properties
                 getVal<uint8_t>(objCfg, F("type"), (uint8_t*)(&cfg->type));
-//                getVal<uint8_t>(objCfg, F("refresh"), (uint8_t*)(&cfg->refresh));
-//                // Properties State
-//                getChar(objCfg, F("urlState"), cfg->urlState, ConsumerCfg::MaxLengthUrl);
-//                getChar(objCfg, F("jsonPathState"), cfg->jsonPathState, ConsumerCfg::MaxLengthJsonpath);
-//                getChar(objCfg, F("jsonPathPercent"), cfg->jsonPathPercent, ConsumerCfg::MaxLengthJsonpath);
-//                getChar(objCfg, F("jsonPathPower"), cfg->jsonPathPower, ConsumerCfg::MaxLengthJsonpath);
-//                // Properties Set
-//                getChar(objCfg, F("urlSet"), cfg->urlSet, ConsumerCfg::MaxLengthJsonpath);
-//                getChar(objCfg, F("varState"), cfg->varState, ConsumerCfg::MaxLengthJsonpath);
-//                getChar(objCfg, F("varPercent"), cfg->varPercent, ConsumerCfg::MaxLengthJsonpath);
+                getChar(objCfg, F("topic"), cfg->topic, BatteryCfg::MaxLengthTopic);
+                getVal<float>(objCfg, F("limitOn"), (float*)(&cfg->limitOn));
+                getVal<float>(objCfg, F("limitOff"), (float*)(&cfg->limitOff));
             }
         }
     }

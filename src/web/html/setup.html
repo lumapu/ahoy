@@ -2278,24 +2278,12 @@ invPmGetPower: 1
 
                 let batTypes = [
                     [0, "None"]
-//                     /*IF_PM_TYPE_SHELLY*/
-//                     , [1, "Shelly"]
-//                     /*ENDIF_PM_TYPE_SHELLY*/
-//                     /*IF_PM_TYPE_TASMOTA*/
-// //                    , [2, "Tasmota"]
-//                     /*ENDIF_PM_TYPE_TASMOTA*/
-//                     /*IF_PM_TYPE_MQTT*/
-//                     , [3, "Mqtt"]
-//                     /*ENDIF_PM_TYPE_MQTT*/
-//                     /*IF_PM_TYPE_HICHI*/
-// //                    , [4, "Hichi"]
-//                     /*ENDIF_PM_TYPE_HICHI*/
-//                     /*IF_PM_TYPE_TIBBER*/
-//                     , [5, "Tibber"]
-//                     /*ENDIF_PM_TYPE_TIBBER*/
-//                     /*IF_PM_TYPE_SHRDZM*/
-// //                    , [6, "Shrdzm"]
-//                     /*ENDIF_PM_TYPE_SHRDZM*/
+                    /*IF_BAT_TYPE_HOYMILES*/
+                    , [1, "Hoymiles PV Input"]
+                    /*ENDIF_BAT_TYPE_HOYMILES*/
+                    /*IF_BAT_TYPE_MQTT*/
+                    , [2, "MQTT"]
+                    /*ENDIF_BAT_TYPE_MQTT*/
                 ]
 
                 let obj = {
@@ -2303,17 +2291,9 @@ invPmGetPower: 1
                     enabled: false,
                     name: "",
                     type: 0,
-//                     refresh: 5,
-//                     url: "",
-//                     jsonPathPowerSum: "",
-//                     jsonPathPowerL1: "",
-//                     jsonPathPowerL2: "",
-//                     jsonPathPowerL3: "",
-//                     jsonPathConsum: "",
-//                     jsonPathDeliver: "",
-//                     user: "",
-//                     pass: "",
-//                     cred: "",
+                    topic: "",
+                    limitOn: 0,
+                    limitOff: 100,
                     isNew: (undefined === id)
                 }
 
@@ -2350,56 +2330,15 @@ invPmGetPower: 1
 //                            select(null, obj.type, pmTypes, {id: "pmCfg_type", onchange: function() {hidePmTypeSettings(this)}})
 // TODO: überflüssige Elemente ausblenden wenn nicht benötigt ... warten bis alle Elemente vorhanden sind
                         ),
-//                         // refresh
-//                         divRow("{#PM_CFG_REFRESH}:",
-//                             ml("input", {id: "pmCfg_refresh", class: "text", type: "number", min: "1", max: "30", step: "1", value: obj.refresh}, null)
-//                         ),
-//                         // url
-//                         divRow("{#PM_CFG_URL}:",
-//                             ml("input", {id: "pmCfg_url", class: "text", type: "text", value: obj.url, maxlength: "100"}, null)
-//                         ),
-//                         // jsonPathPowerSum
-//                         divRow("{#PM_CFG_JSONPATHPOWERSUM}:",
-//                             ml("input", {id: "pmCfg_jsonPathPowerSum", class: "text", type: "text", value: obj.jsonPathPowerSum}, null)
-//                         ),
-//                         // jsonPathPowerL1
-//                         divRow("{#PM_CFG_JSONPATHPOWERL1}:",
-//                             ml("input", {id: "pmCfg_jsonPathPowerL1", class: "text", type: "text", value: obj.jsonPathPowerL1}, null)
-//                         ),
-//                         // jsonPathPowerL2
-//                         divRow("{#PM_CFG_JSONPATHPOWERL2}:",
-//                             ml("input", {id: "pmCfg_jsonPathPowerL2", class: "text", type: "text", value: obj.jsonPathPowerL2}, null)
-//                         ),
-//                         // jsonPathPowerL3
-//                         divRow("{#PM_CFG_JSONPATHPOWERL3}:",
-//                             ml("input", {id: "pmCfg_jsonPathPowerL3", class: "text", type: "text", value: obj.jsonPathPowerL3}, null)
-//                         ),
-//                         // jsonPathConsum
-//                         divRow("{#PM_CFG_JSONPATHCONSUM}:",
-//                             ml("input", {id: "pmCfg_jsonPathConsum", class: "text", type: "text", value: obj.jsonPathConsum}, null)
-//                         ),
-//                         // jsonPathDeliver
-//                         divRow("{#PM_CFG_JSONPATHDELIVER}:",
-//                             ml("input", {id: "pmCfg_jsonPathDeliver", class: "text", type: "text", value: obj.jsonPathDeliver}, null)
-//                         ),
-// //                        // target
-// //                        divRow("{#PM_POWERMETER_MODAL_TAB_PROPERTIES_TARGET}", select("pmCfg_target", obj.target, pmTarget)),
-// // TODO: remove?
-//                         // user
-//                         divRow("{#PM_CFG_USER}:",
-//                             ml("input", {id: "pmCfg_user", class: "text", type: "text", value: obj.user }, null)
-//                         ),
-//                         // pass
-//                         divRow("{#PM_CFG_PASS}:",
-//                             ml("div", {id: "pmCfg_pass_hide"},
-//                                 inputPwd({id: "pmCfg_pass", placeholder: decode("{#PWD_UNCHANGED}")})
-//                             )
-//                         ),
-//                         divRow("Shelly ID:",
-//                             ml("div", {id: "pmCfg_pass_hide"},
-//                                 inputPwd({id: "pmCfg_cred", placeholder: decode("{#PWD_UNCHANGED}")})
-//                             )
-//                         ),
+                        divRow("{#BAT_CFG_TOPIC}",
+                            ml("input", {id: "batCfg_Topic", class: "text", type: "text", value: obj.topic}, null)
+                        ),
+                        divRow("{#BAT_CFG_LIMITON}",
+                            ml("input", {id: "batCfg_LimitOn", class: "text", type: "number", min: "0", max: "100", step: "0.01", value: obj.limitOn}, null)
+                        ),
+                        divRow("{#BAT_CFG_LIMITOFF}",
+                            ml("input", {id: "batCfg_LimitOff", class: "text", type: "number", min: "0", max: "100", step: "0.01", value: obj.limitOff}, null)
+                        )
                     ]),
                     // Global
                     ml("div", {class: "row mt-5", style: "justify-content: space-between"}, [
@@ -2422,17 +2361,9 @@ invPmGetPower: 1
                         name: get("batCfg_name"),
                         // Properties
                         type: get("batCfg_type"),
-//                         refresh: get("pmCfg_refresh"),
-//                         url: get("pmCfg_url"),
-//                         jsonPathPowerSum: get("pmCfg_jsonPathPowerSum"),
-//                         jsonPathPowerL1: get("pmCfg_jsonPathPowerL1"),
-//                         jsonPathPowerL2: get("pmCfg_jsonPathPowerL2"),
-//                         jsonPathPowerL3: get("pmCfg_jsonPathPowerL3"),
-//                         jsonPathConsum: get("pmCfg_jsonPathConsum"),
-//                         jsonPathDeliver: get("pmCfg_jsonPathDeliver"),
-//                         user: get("pmCfg_user"),
-//                         pass: get("pmCfg_pass"),
-//                         cred: get("pmCfg_cred")
+                        topic: get("batCfg_Topic"),
+                        limitOn: get("batCfg_LimitOn"),
+                        limitOff: get("batCfg_LimitOff")
                     }
 
                     if(!isNew)
