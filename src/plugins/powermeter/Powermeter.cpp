@@ -342,27 +342,27 @@ bool Powermeter::onMqttMessage(const char* topic, const uint8_t* payload, size_t
     if (!this->isInitialized)
         return false;
 
-    bool result = true;
+    bool topicHasTargetReached = false;
 
     #if defined(PM_TYPE_MQTT)
-        this->loopThroughCfgs([this, topic, payload, len, &result](PowermeterCfg* cfg) {
+        this->loopThroughCfgs([this, topic, payload, len, &topicHasTargetReached](PowermeterCfg* cfg) {
 
             if (!cfg->enabled)
-                return true;
+                return true; // continue loopThroughCfgs
 
             if (cfg->type != PowermeterCfg::PowermeterType::Mqtt)
-                return true;
+                return true; // continue loopThroughCfgs
 
             if (!strcmp(cfg->url, ""))
-                return true;
+                return true; // continue loopThroughCfgs
 
             if(!mqttHelper::matchTopic(cfg->url, topic))
-                return true;
+                return true; // continue loopThroughCfgs
 
             String sPayload = String((const char*)payload).substring(0, len);
 
             if (this->cfg->debug)
-                Log.info(String("ze: mqtt powermeter val: ") + sPayload);
+                Log.info(String("pm: mqtt powermeter val: ") + sPayload);
 
             if (sPayload.startsWith("{") && sPayload.endsWith("}") || sPayload.startsWith("[") && sPayload.endsWith("]"))
             {
@@ -454,13 +454,13 @@ bool Powermeter::onMqttMessage(const char* topic, const uint8_t* payload, size_t
 //                }
 //            }
 
-            result = true;
+            topicHasTargetReached = true;
 
             return true;
         });
     #endif /*PM_TYPE_MQTT*/
 
-    return result;
+    return topicHasTargetReached;
 }
 
 #endif /* #if defined(PLUGIN_POWERMETER) */
