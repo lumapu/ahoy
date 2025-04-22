@@ -891,7 +891,7 @@ bool ZeroExport::onMqttMessageBattery(const char* topic, const uint8_t* payload,
 bool ZeroExport::onMqttMessageZeroExport(const char* topic, const uint8_t* payload, size_t len)
 {
     // check if topic is for zeroExport
-    String baseTopic = String(mqttTopic) + String("/zero/ctrl");
+    String baseTopic = String(mqttTopic) + String("/ze/ctrl");
 
     if (strncmp(topic, baseTopic.c_str(), baseTopic.length()) == 0)
     {
