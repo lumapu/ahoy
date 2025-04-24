@@ -55,16 +55,20 @@ class IApp {
         virtual void triggerTickSend(uint8_t id) = 0;
 
         virtual bool getRebootRequestState() = 0;
-        virtual void setMqttDiscoveryFlag() = 0;
-        virtual bool getMqttIsConnected() = 0;
 
         virtual bool getNrfEnabled() = 0;
         virtual bool getCmtEnabled() = 0;
 
         virtual bool cmtSearch(uint8_t id, uint8_t toCh) = 0;
 
+        #if defined(ENABLE_MQTT)
+        virtual void setMqttDiscoveryFlag() = 0;
+        virtual bool getMqttIsConnected() = 0;
         virtual uint32_t getMqttRxCnt() = 0;
         virtual uint32_t getMqttTxCnt() = 0;
+        virtual uint32_t getMqttNotConnectedCnt() = 0;
+        virtual uint8_t getMqttDisconnectReason() = 0;
+        #endif
 
         #if defined(ETHERNET)
         virtual bool isWiredConnection() = 0;

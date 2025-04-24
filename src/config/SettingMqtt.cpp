@@ -7,6 +7,7 @@
 
 SettingMqtt::SettingMqtt()
     : port {1883}
+    , enabled {false}
     , json {false}
     , enableRetain {true}
 {
@@ -23,6 +24,7 @@ const char* SettingMqtt::getKey() {
 }
 
 void SettingMqtt::toJson(JsonObject obj, bool includePassword) {
+    obj[F("en")] = enabled;
     obj[F("broker")] = broker;
     obj[F("port")] = port;
     obj[F("clientId")] = clientId;
@@ -35,6 +37,7 @@ void SettingMqtt::toJson(JsonObject obj, bool includePassword) {
 }
 
 void SettingMqtt::fromJson(JsonObject obj) {
+    getVal<bool>(obj, F("en"), &this->enabled);
     getChar(obj, F("broker"), this->broker, MqttMaxAddressLength);
     getVal<uint16_t>(obj, F("port"), &this->port);
     getChar(obj, F("clientId"), this->clientId, MqttMaxClientIdLength);

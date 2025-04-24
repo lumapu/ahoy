@@ -25,6 +25,7 @@ PubMqtt::PubMqtt(IApp* app, HmSystem* sys, uint32_t* utcTimestamp, uint32_t* upt
     , receiveQueue {}
     , rxCnt {0}
     , txCnt {0}
+    , notConnectedCnt {0}
     , val {}
     , topic {}
     , subTopic {}
@@ -97,7 +98,7 @@ void PubMqtt::loop() {
 }
 
 void PubMqtt::tickerSecond() {
-    if(this->client.disconnected()) {
+    if(this->client.disconnected() && this->config->enabled) {
         this->client.connect();
         return; // next try in a second
     }
@@ -151,25 +152,34 @@ uint32_t PubMqtt::getTxCnt(void) {
     return this->txCnt;
 }
 
+uint32_t PubMqtt::getNotConnectedCnt(void) {
+    return this->notConnectedCnt;
+}
+
 PubMqtt::DisconnectReason PubMqtt::getDisconnectReason() {
     return this->disconnectReason;
 }
 
 void PubMqtt::publish(const char *subTopic, const char *payload, bool retained, bool addTopic, uint8_t qos) {
     xSemaphoreTake(mutex, portMAX_DELAY);
-    if(!this->client.connected())
+
+    if(!this->client.connected() && this->config->enabled)
         this->client.connect();
 
-    if(addTopic)
-        snprintf(this->topic.data(), this->topic.size(), "%s/%s", this->config->topic, subTopic);
-    else
-        snprintf(this->topic.data(), this->topic.size(), "%s", subTopic);
+    if(this->client.connected()) {
+        if(addTopic)
+            snprintf(this->topic.data(), this->topic.size(), "%s/%s", this->config->topic, subTopic);
+        else
+            snprintf(this->topic.data(), this->topic.size(), "%s", subTopic);
 
-    if(!this->config->enableRetain)
-        retained = false;
+        if(!this->config->enableRetain)
+            retained = false;
 
-    this->client.publish(this->topic.data(), qos, retained, payload);
-    this->txCnt++;
+        this->client.publish(this->topic.data(), qos, retained, payload);
+        this->txCnt++;
+    } else
+        this->notConnectedCnt++;
+
     xSemaphoreGive(mutex);
     yield();
 }
@@ -196,7 +206,7 @@ void PubMqtt::sendDiscoveryConfig() {
 }
 
 void PubMqtt::payloadEventListener(uint8_t cmd, Inverter *iv) {
-    if(this->client.connected()) { // prevent overflow if MQTT broker is not reachable
+    if(this->client.connected() && this->config->enabled) { // prevent overflow if MQTT broker is not reachable
         this->inverterData.payloadEventListener(cmd, iv);
     }
 }

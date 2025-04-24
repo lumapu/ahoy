@@ -58,6 +58,7 @@ class PubMqtt {
         bool isConnected();
         uint32_t getRxCnt(void);
         uint32_t getTxCnt(void);
+        uint32_t getNotConnectedCnt(void);
         DisconnectReason getDisconnectReason();
 
         void publish(const char *subTopic, const char *payload, bool retained = false, bool addTopic = true, uint8_t qos = QOS_0);
@@ -97,6 +98,7 @@ class PubMqtt {
         std::queue<PubMqttMessage> receiveQueue;
         uint32_t rxCnt;
         uint32_t txCnt;
+        uint32_t notConnectedCnt;
         std::array<char, 100> val;
         std::array<char, (SettingMqtt::MqttMaxTopicLength + 32 + MAX_NAME_LENGTH + 1)> topic;
         std::array<char, (32 + MAX_NAME_LENGTH + 1)> subTopic;

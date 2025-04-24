@@ -499,6 +499,11 @@
                     "de": "Zeitversatz (Sonnenuntergang)"
                 },
                 {
+                    "token": "MQTT_ENABLE",
+                    "en": "enable",
+                    "de": "aktivieren"
+                },
+                {
                     "token": "MQTT_USER",
                     "en": "Username (optional)",
                     "de": "Benutzername (optional)"
@@ -1630,10 +1635,6 @@
                     "de": "Variable Prozent"
                 },
 
-
-
-
-
                 {
                     "token": "xCON_CFG_USER",
                     "en": "Username (optional)",
@@ -1688,6 +1689,11 @@
                     "token": "CONNECTED",
                     "en": "connected",
                     "de": "verbunden"
+                },
+                {
+                    "token": "FAIL",
+                    "en": "fail",
+                    "de": "fehlgeschlagen"
                 },
                 {
                     "token": "NOT",
@@ -1860,11 +1866,6 @@
                     "de": "nicht"
                 },
                 {
-                    "token": "CONNECTED",
-                    "en": "connected",
-                    "de": "verbunden"
-                },
-                {
                     "token": "ENABLED",
                     "en": "enabled",
                     "de": "aktiviert"
@@ -1973,6 +1974,51 @@
                     "token": "FACTORY_NOTE",
                     "en": "Search for an open WiFi access point 'AHOY-DTU-XXXXXX' and connect to it to start configuration. This page can be closed now.",
                     "de": "Suche nach einem offenen WLAN mit dem Namen 'AHOY-DTU-XXXXXX' und verbinde dich mit diesem. Diese Seite kann jetzt geschlossen werden."
+                },
+                {
+                    "token": "MQTT_INFO",
+                    "en": "info",
+                    "de": "Info"
+                },
+                {
+                    "token": "MQTT_OK",
+                    "en": "ok",
+                    "de": "ok"
+                },
+                {
+                    "token": "MQTT_UNACCEPTABLE_PROTOCOL_VERSION",
+                    "en": "unacceptable protocol version",
+                    "de": "Protokollversion nicht aktzeptiert"
+                },
+                {
+                    "token": "MQTT_IDENTIFIER_REJECTED",
+                    "en": "identifier rejected",
+                    "de": "Identifizierung zur&uuml;ckgewiesen"
+                },
+                {
+                    "token": "MQTT_SERVER_UNAVAILABLE",
+                    "en": "server unavailable",
+                    "de": "Server nicht erreichbar"
+                },
+                {
+                    "token": "MQTT_MALFORMED_CREDENTIALS",
+                    "en": "malformed credentials",
+                    "de": "Benutzerdaten ung&uuml;ltig"
+                },
+                {
+                    "token": "MQTT_NOT_AUTHORIZED",
+                    "en": "not authorized",
+                    "de": "nicht angemeldet"
+                },
+                {
+                    "token": "TLS_BAD_FINGERPRINT",
+                    "en": "TLS bad fingerprint",
+                    "de": "TLS flascher Fingerabdruck"
+                },
+                {
+                    "token": "TCP_DISCONNECTED",
+                    "en": "TCP disconnected",
+                    "de": "TCP nicht verbunden"
                 }
             ]
         },

@@ -262,35 +262,30 @@ class app : public IApp, public ah::Scheduler {
             return mShowRebootRequest;
         }
 
+        #if defined(ENABLE_MQTT)
         void setMqttDiscoveryFlag() override {
-            #if defined(ENABLE_MQTT)
             once(std::bind(&PubMqtt::sendDiscoveryConfig, &mMqtt), 1, "disCf");
-            #endif
         }
-
         bool getMqttIsConnected() override {
-            #if defined(ENABLE_MQTT)
-                return mMqtt.isConnected();
-            #else
-                return false;
-            #endif
+            return mMqtt.isConnected();
         }
 
         uint32_t getMqttTxCnt() override {
-            #if defined(ENABLE_MQTT)
-                return mMqtt.getTxCnt();
-            #else
-                return 0;
-            #endif
+            return mMqtt.getTxCnt();
         }
 
         uint32_t getMqttRxCnt() override {
-            #if defined(ENABLE_MQTT)
-                return mMqtt.getRxCnt();
-            #else
-                return 0;
-            #endif
+            return mMqtt.getRxCnt();
         }
+
+        uint32_t getMqttNotConnectedCnt() override {
+            return mMqtt.getNotConnectedCnt();
+        }
+
+        uint8_t getMqttDisconnectReason() override {
+            return static_cast<uint8_t>(mMqtt.getDisconnectReason());
+        }
+        #endif
 
         #if defined(ETHERNET)
         bool isWiredConnection() override {

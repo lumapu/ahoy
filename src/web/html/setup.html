@@ -737,6 +737,7 @@
                                     ]
                                 ]),
                                 grp("MqTT", "mqtt", [
+                                    ["{#MQTT_ENABLE}", checkbox("mqtt_en", "", o.mqtt.en), ...cbClass],
                                     ["Broker IP address", ml("input", {type: "text", id: "broker", value: o.mqtt.broker})],
                                     ["Port", ml("input", {type: "number", id: "mqtt_port", value: o.mqtt.port})],
                                     ["Client Id (optional)", ml("input", {type: "text", id: "clientId", value: o.mqtt.clientId})],
@@ -1130,6 +1131,7 @@
                         intvl: get("ntp_intvl")
                     },
                     mqtt: {
+                        en: get("mqtt_en"),
                         broker: get("broker"),
                         port: get("mqtt_port"),
                         clientId: get("clientId"),

@@ -27,6 +27,7 @@ class SettingMqtt : public SettingBase {
         void fromJson(JsonObject obj) override;
 
     public:
+        bool enabled;
         char broker[MqttMaxAddressLength];
         uint16_t port;
         char clientId[MqttMaxClientIdLength];
