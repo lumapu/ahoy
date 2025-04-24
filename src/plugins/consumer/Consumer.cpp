@@ -43,6 +43,8 @@ void Consumer::setup(SettingConsumer *cfg, Powermeter *pm, const char mqttTopic[
 }
 
 void Consumer::loop() {
+    cleanDeferredCfgDeletes();
+
     if ((!this->isInitialized) || (!this->cfg->enabled))
         return; // skip when not initialized or not enabled
 
@@ -284,39 +286,84 @@ cfg->costMax = 0.20;
     }
 }
 
+void Consumer::cleanDeferredCfgDeletes() {
+    uint32_t now = millis();
+
+    while (!deferredCfgDeletes.empty()) {
+        auto& front = deferredCfgDeletes.front();
+
+        if ((int32_t)(now - front.second) >= 0) {  // correct even with millis() overflow
+            Log.debug("pm: cleanDeferredCfgDeletes: delete cfg: %d, gen: %d", front.first->id, front.first->generation);
+            deferredCfgDeletes.pop();
+        } else
+            break;
+    }
+}
+
 uint8_t Consumer::getNumberOfCfgs() {
     return this->cfgs.size();
 }
 
-ConsumerCfg* Consumer::addCfg(uint8_t id) {
+uint8_t Consumer::getNextId() {
+    uint8_t id = 0;
+
+    // check for gaps
+    for(;id < this->cfgs.size(); id++) {
+        if(nullptr == findCfgById(id))
+            return id;
+    }
+
+    return id + 1; // next id must be size of cfgs + 1
+}
+
+ConsumerCfg* Consumer::addCfg(std::unique_ptr<ConsumerCfg> cfg) {
     ConsumerCfg* retval = nullptr;
 
-    Log.debug("con: addCfg: id: %d", id);
+    Log.debug("con: addCfg: id: %d", cfg->id);
 
-    std::unique_ptr<ConsumerCfg> cfg {new ConsumerCfg(id)};
-    retval = this->cfgs.emplace_back(std::move(cfg)).get();
+    this->cfgs.push_back(std::move(cfg));
+    retval = this->cfgs.back().get();
+
+    return retval;
+}
+
+bool Consumer::replaceCfg(std::unique_ptr<ConsumerCfg> newCfg) {
+    bool retval = false;
+    auto it = std::find_if(cfgs.begin(), cfgs.end(), [&newCfg](const auto& cit) { return cit->id == newCfg->id; });
+
+    if(it != cfgs.end()) {
+        newCfg->generation = it->get()->generation + 1;
+
+        ConsumerCfg* old = it->release();
+
+        *it = std::move(newCfg);
+        retval = true;
+
+        this->deferredCfgDeletes.emplace(std::move(old), millis() + DeferedDeleteTimeout);
+    }
 
     return retval;
 }
 
 bool Consumer::removeCfg(ConsumerCfg* cfg) {
     bool retval = false;
+    auto it = std::find_if(cfgs.begin(), cfgs.end(), [cfg](const auto& cit) { return cit->id == cfg->id; });
 
-    uint8_t index = cfg->id;
-    if (index < (uint8_t)this->cfgs.size() && this->cfgs[index].get() == cfg) {
-        auto it = this->cfgs.begin();
-        std::advance(it, index);
+    if(it != cfgs.end()) {
+        ConsumerCfg* old = it->release();
+
         it = this->cfgs.erase(it);
+        retval = true;
+
+        this->deferredCfgDeletes.emplace(std::move(old), millis() + DeferedDeleteTimeout);
     }
 
     return retval;
 }
 
 ConsumerCfg* Consumer::findCfgById(uint8_t id) {
-    ConsumerCfg* retval = nullptr;
-    if (auto lookup = std::find_if(this->cfgs.begin(), this->cfgs.end(), [id](const std::unique_ptr<ConsumerCfg> &cfg) { return cfg->id == id; }); lookup != this->cfgs.end())
-        retval = lookup->get();
-    return retval;
+    auto it = std::find_if(cfgs.begin(), cfgs.end(), [id](const auto& cit) { return cit->id == id; });
+    return (it != cfgs.end()) ? it->get() : nullptr;
 }
 
 void Consumer::loopThroughCfgs(std::function<bool(ConsumerCfg* cfg)> cb) {

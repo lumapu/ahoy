@@ -314,7 +314,7 @@
                             ml("div", {class: "row my-1 py-2 line"}, [
                                 ml("div", {class: "col col-sm-0"}, badge(iv.en, ((iv.en) ? "{#ENABLED}" : "{#DISABLED}"))),
                                 ml("div", {class: "col"}, iv.name),
-                                ml("div", {class: "col num"}, iv.sn.toString(16).toUpperCase()),
+                                ml("div", {class: "col num"}, toFullWidth(iv.sn.toString(16).toUpperCase())),
                                 ml("div", {class: "col-3"}, ml("div", {class: "row", style: "justify-content: space-between"}, [
                                     ml("div", {}),
                                     ml("div", {class: "flex"}, [
@@ -326,6 +326,12 @@
                                 ]))
                             ])
                         )
+                    }
+
+                    function toFullWidth(str) {
+                        return str.replace(/[!-~]/g, function(ch) {
+                            return String.fromCharCode(ch.charCodeAt(0) + 0xFEE0);
+                        });
                     }
                 }
 
@@ -1366,7 +1372,6 @@
                 ]
 
                 let obj = {
-                    //id: 0,
                     enabled: false,
                     name: "",
                     type: 0,
@@ -1381,6 +1386,7 @@
                     user: "",
                     pass: "",
                     cred: "",
+
                     isNew: (undefined === id)
                 }
 
@@ -1531,10 +1537,11 @@
 
                 if(undefined !== list) {
                     if(list.length) {
-                        let id = 0
                         for(el of list) {
                             if(el.del)
                                 continue
+                            if(undefined === el.modified)
+                                el.modified = false;
 
                             html.push(
                                 ml("div", {class: "row my-1 py-2 line"}, [
@@ -1552,7 +1559,6 @@
                                     ]))
                                ])
                             )
-                            id++
                         }
                     }
                 }
@@ -1578,6 +1584,24 @@
             }
 
             function conModal(id) {
+                function getConById(id) {
+                    for(con of settings.con.cfgs) {
+                        if(con.id == id)
+                            return con
+                    }
+                    return undefined
+                }
+
+                function getConPosById(id) {
+                    let i = 0
+                    for(con of settings.con.cfgs) {
+                        if(con.id == id)
+                            return i
+                        i++
+                    }
+                    return undefined
+                }
+
                 let pmId = []
                 for (var i = 0; i < settings.pm.cfgs.length; i++) {
                     if (settings.pm.cfgs[i].enabled != true) continue;
@@ -1604,7 +1628,6 @@
                 ]
 
                 let obj = {
-                    //id: 0,
                     // General
                     enabled: false,
                     name: "",
@@ -1622,7 +1645,9 @@
                     // Properties Set
                     urlSet: "",
                     varState: 0,
-                    varPercent: 0
+                    varPercent: 0,
+
+                    isNew: (undefined === id)
                 }
 
                 if(undefined === id) {
@@ -1634,8 +1659,7 @@
 
 					obj.id = nextId
                 } else {
-                    obj = settings.con.cfgs[id]
-                    obj.id = id
+                    obj = getConById(id)
                 }
 
                 var html = ml("div", {}, [
@@ -1751,17 +1775,18 @@
                         ml("div", {id: "res"}, ""),
                         ml("div", {class: "flex"}, [
                             ml("input", {type: "button", value: "{#BTN_CANCEL}", class: "mr-2", onclick: function() { modalClose() }}),
-                            ml("input", {type: "button", value: decode((undefined === id) ? "{#BTN_SAVE}" : "{#BTN_CLOSE}"), onclick: function() { save(obj.id) }})
+                            ml("input", {type: "button", value: decode((undefined === id) ? "{#BTN_SAVE}" : "{#BTN_CLOSE}"), onclick: function() { save(obj.id, obj.isNew) }})
                         ])
                     ])
                 ]);
 
                 modal("{#CON_BTN_CFG_EDIT}: " + obj.name, html)
 
-                function save(id) {
+                function save(id, isNew) {
                    let el = {
                         // General
                         id: id,
+                        modified: true,
                         enabled: get("conCfg_enabled"),
                         name: get("conCfg_name"),
                         // Powermeter
@@ -1781,8 +1806,8 @@
                         varPercent: get("conCfg_varPercent")
                     }
 
-                    if(undefined !== id)
-                        settings.con.cfgs.splice(id, 1, el)
+                    if(!isNew)
+                        settings.con.cfgs.splice(getConPosById(id), 1, el)
                     else
                         settings.con.cfgs.push(el)
 

@@ -23,6 +23,7 @@
 class Consumer {
     public: /* types */
         using NewDataCb = std::function<void(void)>;
+        static constexpr uint32_t DeferedDeleteTimeout = 10 * 1000; // milliseconds
 
     public:
         Consumer(IApp *app, HmSystem *sys, uint32_t *timestamp, HttpClientHelper* httpHelper, NewDataCb newDataCb = nullptr);
@@ -31,8 +32,11 @@ class Consumer {
         void setup(SettingConsumer *cfg, Powermeter *pm, const char mqttTopic[], PubMqtt *mqtt);
         void loop();
 
+        void cleanDeferredCfgDeletes();
         uint8_t getNumberOfCfgs();
-        ConsumerCfg* addCfg(uint8_t id);
+        uint8_t getNextId();
+        ConsumerCfg* addCfg(std::unique_ptr<ConsumerCfg> cfg);
+        bool replaceCfg(std::unique_ptr<ConsumerCfg> newCfg);
         bool removeCfg(ConsumerCfg* cfg);
         ConsumerCfg* findCfgById(uint8_t id);
         void loopThroughCfgs(std::function<bool(ConsumerCfg* cfg)> cb);
@@ -44,8 +48,6 @@ class Consumer {
 
         void onMqttConnect();
         bool onMqttMessage(const char* topic, const uint8_t* payload, size_t len);
-
-    private:
 
     private:
         IApp *app;
@@ -65,6 +67,7 @@ class Consumer {
         NewDataCb newDataCb;
 
         std::vector<std::unique_ptr<ConsumerCfg>> cfgs;
+        std::queue<std::pair<ConsumerCfg*, uint32_t>> deferredCfgDeletes;
         Powermeter* pm;
 //        Powermeter pm;
 //        PowermeterCfg* pmCfg;

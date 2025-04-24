@@ -57,6 +57,8 @@ class ConsumerCfg {
 
     public:
         uint8_t id;
+        uint8_t generation; // used to identify the version of the configuration
+
         // General
         bool enabled;
         char name[MaxLengthName];

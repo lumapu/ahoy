@@ -67,36 +67,49 @@ void SettingConsumer::fromJson(JsonObject obj) {
             if(objCfg.containsKey(F("id")))
                 getVal<uint8_t>(objCfg, F("id"), &id);
 
-            ConsumerCfg* cfg = this->con->findCfgById(id);
-            if(nullptr == cfg)
-                cfg = this->con->addCfg(id);
-            else
-                cfg->id = i;
+            ConsumerCfg* oldCfg = this->con->findCfgById(id);
 
             bool removeCfg = false;
             getVal<bool>(objCfg, F("del"), &removeCfg);
 
-            if(removeCfg)
-                this->con->removeCfg(cfg);
-            else {
-                // General
-                getVal<bool>(objCfg, F("enabled"), &cfg->enabled);
-                getChar(objCfg, F("name"), cfg->name, ConsumerCfg::MaxLengthName);
-                // Powermeter
-                getVal<uint8_t>(objCfg, F("pmId"), (uint8_t*)(&cfg->pmId));
-                getVal<uint8_t>(objCfg, F("pmTarget"), (uint8_t*)(&cfg->pmTarget));
-                // Properties
-                getVal<uint8_t>(objCfg, F("type"), (uint8_t*)(&cfg->type));
-                getVal<uint8_t>(objCfg, F("refresh"), (uint8_t*)(&cfg->refresh));
-                // Properties State
-                getChar(objCfg, F("urlState"), cfg->urlState, ConsumerCfg::MaxLengthUrl);
-                getChar(objCfg, F("jsonPathState"), cfg->jsonPathState, ConsumerCfg::MaxLengthJsonpath);
-                getChar(objCfg, F("jsonPathPercent"), cfg->jsonPathPercent, ConsumerCfg::MaxLengthJsonpath);
-                getChar(objCfg, F("jsonPathPower"), cfg->jsonPathPower, ConsumerCfg::MaxLengthJsonpath);
-                // Properties Set
-                getChar(objCfg, F("urlSet"), cfg->urlSet, ConsumerCfg::MaxLengthJsonpath);
-                getChar(objCfg, F("varState"), cfg->varState, ConsumerCfg::MaxLengthJsonpath);
-                getChar(objCfg, F("varPercent"), cfg->varPercent, ConsumerCfg::MaxLengthJsonpath);
+            if(removeCfg) {
+                if (oldCfg != nullptr)
+                    this->con->removeCfg(oldCfg);
+            } else {
+                bool modified = true; // needed if config is read from LittleFS
+                if (objCfg.containsKey(F("id")))
+                    getVal<bool>(objCfg, F("modified"), &modified);
+
+                if(modified) {
+                    // Create a new temporary configuration
+                    auto cfg = std::make_unique<ConsumerCfg>(id);
+
+                    // General
+                    getVal<bool>(objCfg, F("enabled"), &cfg->enabled);
+                    getChar(objCfg, F("name"), cfg->name, ConsumerCfg::MaxLengthName);
+                    // Powermeter
+                    getVal<uint8_t>(objCfg, F("pmId"), (uint8_t*)(&cfg->pmId));
+                    getVal<uint8_t>(objCfg, F("pmTarget"), (uint8_t*)(&cfg->pmTarget));
+                    // Properties
+                    getVal<uint8_t>(objCfg, F("type"), (uint8_t*)(&cfg->type));
+                    getVal<uint8_t>(objCfg, F("refresh"), (uint8_t*)(&cfg->refresh));
+                    // Properties State
+                    getChar(objCfg, F("urlState"), cfg->urlState, ConsumerCfg::MaxLengthUrl);
+                    getChar(objCfg, F("jsonPathState"), cfg->jsonPathState, ConsumerCfg::MaxLengthJsonpath);
+                    getChar(objCfg, F("jsonPathPercent"), cfg->jsonPathPercent, ConsumerCfg::MaxLengthJsonpath);
+                    getChar(objCfg, F("jsonPathPower"), cfg->jsonPathPower, ConsumerCfg::MaxLengthJsonpath);
+                    // Properties Set
+                    getChar(objCfg, F("urlSet"), cfg->urlSet, ConsumerCfg::MaxLengthJsonpath);
+                    getChar(objCfg, F("varState"), cfg->varState, ConsumerCfg::MaxLengthJsonpath);
+                    getChar(objCfg, F("varPercent"), cfg->varPercent, ConsumerCfg::MaxLengthJsonpath);
+
+
+                    // Replace the old configuration with the new one
+                    if (oldCfg != nullptr)
+                        this->con->replaceCfg(std::move(cfg));
+                    else
+                        this->con->addCfg(std::move(cfg));
+                }
             }
         }
     }

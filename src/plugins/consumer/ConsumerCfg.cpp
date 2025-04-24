@@ -12,6 +12,7 @@
 
 ConsumerCfg::ConsumerCfg(uint8_t id)
     : id {id}
+    , generation {0}
 
     , enabled {false}
 

@@ -339,7 +339,6 @@ label.checkbox span:after {
 }
 
 .num {
-    text-transform: full-width;
     letter-spacing: -.35em;
 }
 
