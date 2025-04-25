@@ -419,10 +419,11 @@ class Web {
             this->bat->loopThroughCfgs([cfgArr](BatteryCfg* cfg) {
                 JsonObject cfgObj = cfgArr.createNestedObject();
                 cfgObj[F("id")] = cfg->id;
-                cfgObj[F("state")] = false;
-//                cfgObj[F("sollwertValue")] = cfg->sollwertValue;
-//                cfgObj[F("istwertValue")] = cfg->istwertValue;
-//                cfgObj[F("power")] = cfg->power;
+                cfgObj[F("state")] = cfg->state;
+                cfgObj[F("mainSwitch")] = cfg->mainSwitch;
+                cfgObj[F("SoC")] = cfg->SoC;
+                cfgObj[F("U")] = cfg->U;
+                cfgObj[F("P")] = cfg->P;
 
                 return true;
             });

@@ -43,7 +43,7 @@ void Battery::loop() {
     if ((!this->isInitialized) || (!this->cfg->enabled))
         return; // skip when not initialized and not enabled
 
-    if ((millis() - this->previousTsp) <= 1000)
+    if ((millis() - this->previousTsp) <= 15000)
         return;  // skip when it is to fast
     this->previousTsp = millis();
 
@@ -54,39 +54,86 @@ void Battery::loop() {
         if (!cfg->enabled)
             return true; // skip cfg
 
-//        Log.info("bat: loop: cfg: %d switch: %d", cfg->id, (uint8_t)cfg->batterySwitch);
-
-        switch (cfg->type) {
-
-            case BatteryCfg::BatteryType::Hoymiles:
-//                Inverter *iv = this->sys->findInverterById(cfg->ivId);
-//                if (NULL == iv) {
-//                    if (this->cfg->debug)
-//                        Log.error("ze: group %d, iv %d, iv cfg %d not found", Queue.group, Queue.inv, Queue.id);
-//                    return; // skip wenn inverter config not found
-//                }
-
-//                record_t *rec;
-//                rec = iv->getRecordStruct(RealTimeRunData_Debug);
-
-//                float U_DC = iv->getChannelFieldValue(CH1, FLD_UDC, rec);
-//                if ((cfg->batterySwitch == BatteryCfg::BatterySwitchType::ChargeOff) && (U_DC > cfg->U_DC_ON))
-//                    cfg->batterySwitch = BatteryCfg::BatterySwitchType::DischargeOn;
-//                if ((cfg->batterySwitch == BatteryCfg::BatterySwitchType::DischargeOn) && (U_DC < cfg->U_DC_OFF))
-//                    cfg->batterySwitch = BatteryCfg::BatterySwitchType::ChargeOff;
-
-
-
-
-                break;
-            case BatteryCfg::BatteryType::Mqtt:
-                break;
-            case BatteryCfg::BatteryType::None:
-            default:
-                break;
+        uint8_t bit = cfg->id;
+        uint8_t addr = 0;
+        while (bit >= 8) {
+            bit -= 8;
+            addr++;
         }
 
-//        Log.info("bat: loop: cfg: %d switch: %d", cfg->id, (uint8_t)cfg->batterySwitch);;
+        // if (!cfg->mainSwitchInitialized) {
+        //     if (((1 << bit) && store_read<uint8_t>(STORE_PLUGIN_BATTERY_MAiNSWITCH + addr)) > 0) {
+        //         cfg->mainSwitch = true;
+        //         this->newData = true;
+        //     } else {
+        //         cfg->mainSwitch = false;
+        //         this->newData = true;
+        //     }
+        //     cfg->mainSwitchInitialized = true;
+        // }
+
+        Log.info("bat: loop: cfg: %d switch: %d", cfg->id, (uint8_t)cfg->mainSwitch);
+
+        switch (cfg->type) {
+            //case BatteryCfg::BatteryType_t::None:
+            //    break;
+            case BatteryCfg::BatteryType_t::Hoymiles:
+//                Inverter *iv = this->sys->findInverterById(cfg->ivId);
+                Inverter *iv = this->sys->findInverterById(1);
+                if (NULL == iv) {
+//                    if (this->cfg->debug)
+//                        Log.error("bat: loop: cfg %d switch: %d, iv cfg %d not found", cfg->id, (uint8_t)cfg->mainSwitch, cfg->ivId);
+                        Log.error("bat: loop: cfg %d switch: %d, iv cfg %d not found", cfg->id, (uint8_t)cfg->mainSwitch, 1);
+                    return true; // skip cfg when inverter not found
+                }
+
+                record_t *rec;
+                rec = iv->getRecordStruct(RealTimeRunData_Debug);
+                if (NULL == rec) {
+                    Log.error("bat: loop: cfg %d switch: %d, iv cfg %d iv rec RealTimeData_Debug not found", cfg->id, (uint8_t)cfg->mainSwitch, 1);
+                    return true;
+                }
+                cfg->SoC = 0.0;
+                cfg->U = iv->getChannelFieldValue(CH1, FLD_UDC, rec);
+                cfg->P = iv->getChannelFieldValue(CH1, FLD_PDC, rec);
+                cfg->value = cfg->U;
+                break;
+            //case BatteryCfg::BatteryType_t::MqttU:
+            //    break;
+            //case BatteryCfg::BatteryType_t::MqttSoC:
+            //    break;
+            //default:
+            //    break;
+        }
+
+        // if ((cfg->mainSwitch == false) && (cfg->value > cfg->limitOn)) {
+        //     uint8_t eeValue = store_read<uint8_t>(0 + addr);
+        //     eeValue |= (1 << bit);
+        //     store_write<uint8_t>(0 + addr, eeValue);
+
+        //     cfg->mainSwitch = true;
+
+        //     this->newData = true;
+
+        //     Log.info("switch on");
+        //     Log.info("bat: loop: cfg: %d value: %.2f eeValue %d on %.2f off %.2f", cfg->id, cfg->value, eeValue, cfg->limitOn, cfg->limitOff);
+        //     return true;
+        // }
+        // if ((cfg->mainSwitch == true) && (cfg->value < cfg->limitOff)) {
+        //     uint8_t eeValue = store_read<uint8_t>(STORE_PLUGIN_BATTERY_MAiNSWITCH + addr);
+        //     eeValue &= ~(1 << bit);
+        //     store_write<uint8_t>(STORE_PLUGIN_BATTERY_MAiNSWITCH + addr, eeValue);
+
+        //     cfg->mainSwitch = false;
+
+        //     this->newData = true;
+
+        //     Log.info("switch off");
+        //     Log.info("bat: loop: cfg: %d value: %.2f eeValue %d on %.2f off %.2f", cfg->id, cfg->value, eeValue, cfg->limitOn, cfg->limitOff);
+        //     return true;
+        // }
+
+//        Log.info("bat: loop: cfg: %d switch: %d", cfg->id, (uint8_t)cfg->mainSwitch);;
 
         return true;
     });
@@ -152,10 +199,97 @@ void Battery::loopThroughCfgs(std::function<bool(BatteryCfg* cfg)> cb) {
 }
 
 void Battery::onMqttConnect(void) {
+    if (!this->isInitialized)
+        return;
+
+    this->mqtt->subscribe("bat/ctrl/#", PubMqtt::QOS_2);
+
+    if (!this->cfg->enabled)
+        return;
+
+    this->loopThroughCfgs([this](BatteryCfg* cfg) {
+        if (!cfg->enabled)
+            return true;
+
+        if ((cfg->type != BatteryCfg::BatteryType_t::MqttU) && (cfg->type != BatteryCfg::BatteryType_t::MqttSoC))
+            return true;
+
+        if (strcmp(cfg->topicSoC, "") != 0) {
+            this->mqtt->subscribeExtern(String(cfg->topicSoC).c_str(), PubMqtt::QOS_2);
+        }
+
+        if (strcmp(cfg->topicU, "") != 0) {
+            this->mqtt->subscribeExtern(String(cfg->topicU).c_str(), PubMqtt::QOS_2);
+        }
+
+        if (strcmp(cfg->topicP, "") != 0) {
+            this->mqtt->subscribeExtern(String(cfg->topicP).c_str(), PubMqtt::QOS_2);
+        }
+
+        return true;
+    });
+
+    return;
 }
 
 bool Battery::onMqttMessage(const char* topic, const uint8_t* payload, size_t len) {
-    return false;
+    if (!this->isInitialized)
+        return false;
+
+    bool topicHasTargetReached = false;
+
+    String baseTopic = String(this->mqttTopic);
+    if (strncmp(topic, baseTopic.c_str(), baseTopic.length()) != 0) {
+        this->loopThroughCfgs([this, topic, payload, len, &topicHasTargetReached](BatteryCfg* cfg) {
+
+            if (!cfg->enabled)
+                return true; // continue loopThroughCfgs
+
+            if ((cfg->type != BatteryCfg::BatteryType_t::MqttU) && (cfg->type != BatteryCfg::BatteryType_t::MqttSoC))
+                return true; // continue loopThroughCfgs
+
+            // topicSoC
+            if (mqttHelper::matchTopic(cfg->topicSoC, topic)) {
+                if (checkIntegerProperty(topic, cfg->topicSoC, payload, len, &cfg->SoC, &this->log)) {
+                    String sPayload = String((const char*)payload).substring(0, len);
+                    Log.info("bat: mqtt SoC %.2f %", cfg->SoC);
+                }
+            }
+
+            // topicU
+            if (mqttHelper::matchTopic(cfg->topicU, topic)) {
+                if (checkIntegerProperty(topic, cfg->topicU, payload, len, &cfg->U, &this->log)) {
+                    String sPayload = String((const char*)payload).substring(0, len);
+                    Log.info("bat: mqtt U %.2f V", cfg->U);
+                }
+            }
+
+            // topicP
+            if (mqttHelper::matchTopic(cfg->topicP, topic)) {
+                if (checkIntegerProperty(topic, cfg->topicP, payload, len, &cfg->P, &this->log)) {
+                    String sPayload = String((const char*)payload).substring(0, len);
+                    Log.info("bat: mqtt P %.2f W", cfg->P);
+                }
+            }
+
+            switch(cfg->type) {
+                case BatteryCfg::BatteryType_t::MqttSoC:
+                    cfg->value = cfg->SoC;
+                    return false;
+                    break;
+                case BatteryCfg::BatteryType_t::MqttU:
+                    cfg->value = cfg->U;
+                    return false;
+                    break;
+                //default:
+                //    break;
+            }
+
+            return true; // continue loopThroughCfgs
+        });
+    }
+
+    return topicHasTargetReached;
 }
 
-#endif
+#endif /*PLUGIN_BATTERY*/

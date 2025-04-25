@@ -70,8 +70,8 @@
                 [17, "GPIO17"],
                 [18, "GPIO18 (VSPI SCLK)"],
                 [19, "GPIO19 (VSPI MISO)"],
-                [21, "GPIO21 (SDA)"],
-                [22, "GPIO22 (SCL)"],
+                [21, "GPIO21 (I2C - SDA)"],
+                [22, "GPIO22 (I2C - SCL)"],
                 [23, "GPIO23 (VSPI MOSI)"],
                 [25, "GPIO25"],
                 [26, "GPIO26"],
@@ -130,8 +130,8 @@
             var esp32sXpins = [
                 [255, "off / default"],
                 [0,  "GPIO0 ({#PIN_DONT_USE} - BOOT)"],
-                [1,  "GPIO1"],
-                [2,  "GPIO2"],
+                [1,  "GPIO1 (I2C - SCL)"],
+                [2,  "GPIO2 (I2C - SDA)"],
                 [3,  "GPIO3"],
                 [4,  "GPIO4 (CMT - CSB)"],
                 [5,  "GPIO5 (CMT - SDIO)"],
@@ -2309,16 +2309,31 @@ invPmGetPower: 1
                     , [1, "Hoymiles PV Input"]
                     /*ENDIF_BAT_TYPE_HOYMILES*/
                     /*IF_BAT_TYPE_MQTT*/
-                    , [2, "MQTT"]
+                    , [2, "MQTT U"]
+                    , [3, "MQTT SoC"]
                     /*ENDIF_BAT_TYPE_MQTT*/
                 ]
+
+                let ivIds = []
+                for (var i = 0; i < settings.dtu.iv.length; i++) {
+                    if (settings.dtu.iv[i].en != true) continue;
+                    if (settings.dtu.iv[i].id !== undefined && settings.dtu.iv[i].name) {
+                        ivIds.push([
+                            settings.dtu.iv[i].id,
+                            `${settings.dtu.iv[i].id} - ${settings.dtu.iv[i].name}`
+                        ]);
+                    }
+                }
 
                 let obj = {
                     //id: 0,
                     enabled: false,
                     name: "",
                     type: 0,
-                    topic: "",
+                    ivId: 0,
+                    topicSoC: "",
+                    topicU: "",
+                    topicP: "",
                     limitOn: 0,
                     limitOff: 100,
                     isNew: (undefined === id)
@@ -2357,8 +2372,17 @@ invPmGetPower: 1
 //                            select(null, obj.type, pmTypes, {id: "pmCfg_type", onchange: function() {hidePmTypeSettings(this)}})
 // TODO: überflüssige Elemente ausblenden wenn nicht benötigt ... warten bis alle Elemente vorhanden sind
                         ),
-                        divRow("{#BAT_CFG_TOPIC}",
-                            ml("input", {id: "batCfg_Topic", class: "text", type: "text", value: obj.topic}, null)
+                        divRow("{#BAT_CFG_IV_ID}",
+                            select(null, obj.ivId, ivIds, {id: "batCfg_ivId"})
+                        ),
+                        divRow("{#BAT_CFG_TOPIC_SOC}",
+                            ml("input", {id: "batCfg_TopicSoC", class: "text", type: "text", value: obj.topicSoC}, null)
+                        ),
+                        divRow("{#BAT_CFG_TOPIC_U}",
+                            ml("input", {id: "batCfg_TopicU", class: "text", type: "text", value: obj.topicU}, null)
+                        ),
+                        divRow("{#BAT_CFG_TOPIC_P}",
+                            ml("input", {id: "batCfg_TopicP", class: "text", type: "text", value: obj.topicP}, null)
                         ),
                         divRow("{#BAT_CFG_LIMITON}",
                             ml("input", {id: "batCfg_LimitOn", class: "text", type: "number", min: "0", max: "100", step: "0.01", value: obj.limitOn}, null)
@@ -2388,7 +2412,10 @@ invPmGetPower: 1
                         name: get("batCfg_name"),
                         // Properties
                         type: get("batCfg_type"),
-                        topic: get("batCfg_Topic"),
+                        ivId: get("batCfg_ivId"),
+                        topicSoC: get("batCfg_TopicSoC"),
+                        topicU: get("batCfg_TopicU"),
+                        topicP: get("batCfg_TopicP"),
                         limitOn: get("batCfg_LimitOn"),
                         limitOff: get("batCfg_LimitOff")
                     }

@@ -2,17 +2,6 @@
 
 namespace mqttHelper {
 
-    /** checkBoolProperty
-     * TODO: modify header
-     * @param tmpTopic
-     * @param subTopic
-     * @param payload
-     * @param len
-     * @param cfg
-     * @param log
-     * @returns bool
-     */
-
     bool checkCharProperty(const char *tmpTopic, const char *subTopic, const uint8_t *payload, size_t len, char *cfg, int cfgSize, DynamicJsonHandler *log) {
         // Check if tmpTopic starts with subTopic
         if (strncmp(tmpTopic, subTopic, strlen(subTopic)) == 0) {

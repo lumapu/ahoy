@@ -1188,9 +1188,36 @@
                     "en": "Type",
                     "de": "Typ"
                 },
-
-
-
+                {
+                    "token": "BAT_CFG_IV_ID",
+                    "en": "Inverter Id",
+                    "de": "Wechselrichter Id"
+                },
+                {
+                    "token": "BAT_CFG_TOPIC_SOC",
+                    "en": "Topic SoC",
+                    "de": "Topic SoC"
+                },
+                {
+                    "token": "BAT_CFG_TOPIC_U",
+                    "en": "Topic U",
+                    "de": "Topic U"
+                },
+                {
+                    "token": "BAT_CFG_TOPIC_P",
+                    "en": "Topic P",
+                    "de": "Topic P"
+                },
+                {
+                    "token": "BAT_CFG_LIMITON",
+                    "en": "Turn on >",
+                    "de": "Einschalten >"
+                },
+                {
+                    "token": "BAT_CFG_LIMITOFF",
+                    "en": "Turn off <",
+                    "de": "Ausschalten <"
+                },
                 {
                     "token": "BAT_BTN_CFG_ADD",
                     "en": "add battery ",
@@ -1201,9 +1228,6 @@
                     "en": "edit battery",
                     "de": "Batterie bearbeiten"
                 },
-
-
-
                 {
                     "token": "BAT_ENABLED",
                     "en": "Enabled",
@@ -2746,19 +2770,29 @@
                     "de": "Aktiviert"
                 },
                 {
+                    "token": "BAT_CFG_DATA",
+                    "en": "Data",
+                    "de": "Daten"
+                },
+                {
                     "token": "BAT_CFG_STATE",
                     "en": "State",
                     "de": "Status"
                 },
                 {
                     "token": "BAT_STATE_ALARM",
-                    "en": "alarm",
-                    "de": "Alarm"
+                    "en": "normal",
+                    "de": "Normal"
                 },
                 {
                     "token": "BAT_STATE_NORMAL",
                     "en": "normal",
                     "de": "Normal"
+                },
+                {
+                    "token": "BAT_CFG_SWITCH",
+                    "en": "Main Switch",
+                    "de": "Hauptschalter"
                 },
                 {
                     "token": "ENABLED",
@@ -2769,6 +2803,16 @@
                     "token": "DISABLED",
                     "en": "disabled",
                     "de": "deaktiviert"
+                },
+                {
+                    "token": "BTN_ON",
+                    "en": "On",
+                    "de": "Ein"
+                },
+                {
+                    "token": "BTN_OFF",
+                    "en": "Off",
+                    "de": "Aus"
                 }
             ]
         },

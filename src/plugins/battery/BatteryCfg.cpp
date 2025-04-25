@@ -15,12 +15,19 @@ BatteryCfg::BatteryCfg(uint8_t id)
     , generation {0}
 
     , enabled {false}
-    , type {BatteryType::None}
+    , type {BatteryType_t::None}
+    , ivId {0}
     , limitOn {0}
     , limitOff {100}
+
+    , value {0}
+    , mainSwitch {false}
+    , mainSwitchInitialized {false}
 {
     memset(name, 0, MaxLengthName);
-    memset(topic, 0, MaxLengthTopic);
+    memset(topicSoC, 0, MaxLengthTopic);
+    memset(topicU, 0, MaxLengthTopic);
+    memset(topicP, 0, MaxLengthTopic);
 }
 
 #endif /* #if defined(PLUGIN_POWERMETER) */

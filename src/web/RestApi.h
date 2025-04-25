@@ -967,15 +967,15 @@ class RestApi {
                         jsonOut[F("error")] = F("ERR_INVERTER_NOT_FOUND");
                         retval = false;
                     }
-                #if defined(PLUGIN_ZEROEXPORT)
-                } else if(String("ze_batt_toggle") == cmd) {
+                #if defined(PLUGIN_BATTERY)
+                } else if(String("bat_mainSwitch_toggle") == cmd) {
                     jsonOut[F("id")] = jsonIn[F("id")];
-                    ZeroExportGroup* grp = this->ze->findGroupById((uint8_t)jsonIn[F("id")]);
-                    if(nullptr != grp) {
-                        grp->battSwitch = (bool)jsonIn[F("val")];
-                        jsonOut[F("val")] = grp->battSwitch;
+                    BatteryCfg* cfg = this->bat->findCfgById((uint8_t)jsonIn[F("id")]);
+                    if(nullptr != cfg) {
+                        cfg->mainSwitch = (bool)jsonIn[F("val")];
+                        jsonOut[F("val")] = cfg->mainSwitch;
                     }
-                #endif
+                #endif /*PLUGIN_BATTERY*/
                 } else {
                     Inverter *iv = nullptr;
                     bool accepted = true;

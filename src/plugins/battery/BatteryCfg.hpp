@@ -19,13 +19,14 @@ class BatteryCfg {
         constexpr static uint8_t MaxLengthName = 25;
         constexpr static uint8_t MaxLengthTopic = 100;
 
-        enum class BatteryType : uint8_t {
+        enum class BatteryType_t : uint8_t {
             None = 0U
             #if defined(BAT_TYPE_HOYMILES)
             , Hoymiles = 1U
             #endif
             #if defined(BAT_TYPE_MQTT)
-            , Mqtt = 2U
+            , MqttU = 2U
+            , MqttSoC = 3U
             #endif
         };
 
@@ -34,7 +35,7 @@ class BatteryCfg {
 //            Alarm = 1U
 //         };
 
-        enum class BatterySwitchType : uint8_t {
+        enum class BatterySwitch_t : uint8_t {
             Off = 0U,
             Charge = 1U,
             Discharge = 2U,
@@ -55,12 +56,23 @@ class BatteryCfg {
         bool enabled;
         char name[MaxLengthName];
 
-        BatteryType type;
-        char topic[MaxLengthTopic];
+        BatteryType_t type;
+        uint8_t ivId;
+        char topicSoC[MaxLengthTopic];
+        char topicU[MaxLengthTopic];
+        char topicP[MaxLengthTopic];
         float limitOn;
         float limitOff;
 
-//        BatterySwitchType batterySwitch;
+        bool state;
+
+        float value;
+        bool mainSwitch;
+        bool mainSwitchInitialized;
+
+        float SoC;
+        float U;
+        float P;
 };
 
 #endif /*__PLUGIN_BATTERY_CFG_HPP__*/

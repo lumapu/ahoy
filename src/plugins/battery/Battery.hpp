@@ -14,6 +14,8 @@
 
 #include "BatteryCfg.hpp"
 
+//#include "utils/store.hpp"
+
 #include "utils/mqttHelper.h"
 #include "../../config/plugin/battery/SettingBattery.h"
 
@@ -65,6 +67,8 @@ class Battery {
 
         bool newData;
         NewDataCb newDataCb;
+
+        DynamicJsonHandler log;
 
     private:
         std::vector<std::unique_ptr<BatteryCfg>> cfgs;

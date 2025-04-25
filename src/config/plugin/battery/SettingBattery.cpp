@@ -37,7 +37,10 @@ void SettingBattery::toJson(JsonObject obj, bool includePassword) {
             objCfg[F("name")] = cfg->name;
             // Properties
             objCfg[F("type")] = (uint8_t)cfg->type;
-            objCfg[F("topic")] = cfg->topic;
+            objCfg[F("ivId")] = cfg->ivId;
+            objCfg[F("topicSoC")] = cfg->topicSoC;
+            objCfg[F("topicU")] = cfg->topicU;
+            objCfg[F("topicP")] = cfg->topicP;
             objCfg[F("limitOn")] = cfg->limitOn;
             objCfg[F("limitOff")] = cfg->limitOff;
             return true; // continue loopThroughCfgs
@@ -74,7 +77,10 @@ void SettingBattery::fromJson(JsonObject obj) {
                 getChar(objCfg, F("name"), cfg->name, BatteryCfg::MaxLengthName);
                 // Properties
                 getVal<uint8_t>(objCfg, F("type"), (uint8_t*)(&cfg->type));
-                getChar(objCfg, F("topic"), cfg->topic, BatteryCfg::MaxLengthTopic);
+                getVal<uint8_t>(objCfg, F("ivId"), &cfg->ivId);
+                getChar(objCfg, F("topicSoC"), cfg->topicSoC, BatteryCfg::MaxLengthTopic);
+                getChar(objCfg, F("topicU"), cfg->topicU, BatteryCfg::MaxLengthTopic);
+                getChar(objCfg, F("topicP"), cfg->topicP, BatteryCfg::MaxLengthTopic);
                 getVal<float>(objCfg, F("limitOn"), (float*)(&cfg->limitOn));
                 getVal<float>(objCfg, F("limitOff"), (float*)(&cfg->limitOff));
             }

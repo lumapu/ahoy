@@ -42,9 +42,9 @@
                             ]))),
                             ml("div", {class: "row my-4"}, [
                                 ml("div", {class: "col-3 bold"}, "{#BAT_CFG_NAME}"),
+                                ml("div", {class: "col-3 bold"}, "{#BAT_CFG_DATA}"),
                                 ml("div", {class: "col-3 bold"}, "{#BAT_CFG_STATE}"),
-//                                ml("div", {class: "col-3 bold"}, "{#BAT_CFG_CONSUM}"),
-//                                ml("div", {class: "col-3 bold"}, "{#BAT_CFG_DELIVER}")
+                                ml("div", {class: "col-3 bold"}, "{#BAT_CFG_SWITCH}")
                             ])
                         ]),
                         ml("div", {class: "col-12", id: "table"}, ml("div", {class: "row my-5", style:"justify-content: center"}, ml("div", {class: "dots"})))
@@ -62,20 +62,36 @@
                 for(let cfg of o.cfgs) {
                     lines.push(
                         ml("div", {class: "row my-3 line"}, [
-                            ml("div", {class: "col-3 a-c my-3"}, [badge(static[i].enabled, "&nbsp;"), String(" " + static[i].name)]),
-                            ml("div", {class: "col-1 a-c"}, badge(!cfg.state, ((cfg.state) ? "{#BAT_STATE_ALARM}" : "{#BAT_STATE_NORMAL}"), "warning")),
-//                            ml("div", {class: "col-3 a-r my-3"}, [
-// TODO: nur anzeigen, wenn der Wert konfiguriert ist. cfg.jsonPathPowerL1 1= ""
-//                                ml("div", {class: "row"}, ml("div", {class: "col-12"}, "L1: " + String(Math.round(cfg.powerL1*10)/10) + " W")),
-// TODO: nur anzeigen, wenn der Wert konfiguriert ist. cfg.jsonPathPowerL2 1= ""
-//                                ml("div", {class: "row"}, ml("div", {class: "col-12"}, "L2: " + String(Math.round(cfg.powerL2*10)/10) + " W")),
-// TODO: nur anzeigen, wenn der Wert konfiguriert ist. cfg.jsonPathPowerL3 1= ""
-//                                ml("div", {class: "row"}, ml("div", {class: "col-12"}, "L3: " + String(Math.round(cfg.powerL3*10)/10) + " W")),
-// TODO: nur anzeigen, wenn der Wert konfiguriert ist. cfg.jsonPathPowerSum 1= ""
-//                                ml("div", {class: "row"}, ml("div", {class: "col-12"}, "Sum: " + String(Math.round(cfg.powerSum*10)/10) + " W"))
-//                            ]),
-//                            ml("div", {class: "col-3 a-c"}, String(Math.round(cfg.consum * 10) / 10) + " kWh"),
-//                            ml("div", {class: "col-3 a-c"}, String(Math.round(cfg.deliver * 10) / 10) + " kWh")
+                            ml("div", {class: "col-3 a-c my-3"}, [
+                                badge(static[i].enabled, "&nbsp;"), String(" " + static[i].name)
+                            ]),
+                            ml("div", {class: "col-3 a-r my-3"}, [
+// TODO: nur anzeigen, wenn der Wert konfiguriert ist. cfg.SoC
+                                ml("div", {class: "row"}, ml("div", {class: "col-12"}, "SoC: " + String(Math.round(cfg.SoC*10)/10) + " %")),
+// TODO: nur anzeigen, wenn der Wert konfiguriert ist. cfg.U
+                                ml("div", {class: "row"}, ml("div", {class: "col-12"}, "U: " + String(Math.round(cfg.U*10)/10) + " V")),
+// TODO: nur anzeigen, wenn der Wert konfiguriert ist. cfg.P
+                                ml("div", {class: "row"}, ml("div", {class: "col-12"}, "P: " + String(Math.round(cfg.P*10)/10) + " W")),
+                            ]),
+                            ml("div", {class: "col-3 a-c"},
+                                badge(!cfg.state, ((cfg.state) ? "{#BAT_STATE_ALARM}" : "{#BAT_STATE_NORMAL}"), "warning")
+                            ),
+                            ml("div", {class: "col-3 a-c"}, [
+                                ml("div", {class: "col-1"}, ml("input", {id: "mainSwitch"+cfg.id, "data-grpid": String(cfg.id), "data-status": String(cfg.mainSwitch), type: "button",  value: (cfg.mainSwitch ? "{#BTN_ON}" : "{#BTN_OFF}"), onclick: function() {
+                                    getAjax("/api/ctrl", (o) => {
+                                        if(o.success) {
+                                            let e = document.getElementById("mainSwitch"+o.id)
+                                            e.value = o.val ? "{#BTN_ON}" : "{#BTN_OFF}"
+                                            e.dataset.status = String(o.val)
+                                        }
+                                    }, "POST", JSON.stringify({
+                                        cmd: "bat_mainSwitch_toggle",
+                                        token: "*",
+                                        id: parseInt(this.dataset.grpid),
+                                        val: (this.dataset.status === "true") ? false : true
+                                    }));
+                                }}))
+                            ]),
                         ])
                     )
                     i++
