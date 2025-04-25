@@ -105,7 +105,7 @@ void Inverter::tickSend(std::function<void(uint8_t cmd, bool isDevControl)> cb) 
 
         if(0 == getFwVersion()) {
             cb(InverterDevInform_All, false);    // get firmware version
-        } else if(actPowerLimit == 0xffff) {
+        } else if(actPowerLimit == 0xffff) {     // firmware version has to be read first to determine the payload length
             cb(SystemConfigPara, false);         // power limit info
         } else if(InitDataState != devControlCmd) {
             cb(devControlCmd, false);            // custom command which was received by API
@@ -343,6 +343,8 @@ void Inverter::addValue(uint8_t pos, const uint8_t buf[], record_t *rec) {
             if (rec->assign == InfoAssignment) {
                 Log.debug("add info");
                 // eg. fw version ...
+                if(getFwVersion() >= 20000) // new inverters require a different payload length
+                    getRecordStruct(SystemConfigPara)->pyldLen = HMSYSTEM_NEW_PAYLOAD_LEN;
             } else if (rec->assign == SimpleInfoAssignment) {
                 Log.debug("add simple info");
                 // eg. hw version ...
@@ -592,7 +594,7 @@ void Inverter::initAssignment(record_t *rec, uint8_t cmd) {
         case SystemConfigPara:
             rec->length  = (uint8_t)(HMSYSTEM_LIST_LEN);
             rec->assign  = reinterpret_cast<byteAssign_t*>(const_cast<byteAssign_t*>(SystemConfigParaAssignment));
-            rec->pyldLen = (getFwVersion() > 20000) ? HMSYSTEM_NEW_PAYLOAD_LEN : HMSYSTEM_PAYLOAD_LEN;
+            rec->pyldLen = HMSYSTEM_PAYLOAD_LEN;
             break;
         case AlarmData:
             rec->length  = (uint8_t)(HMALARMDATA_LIST_LEN);
