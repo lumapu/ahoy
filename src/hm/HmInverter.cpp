@@ -103,7 +103,9 @@ void Inverter::tickSend(std::function<void(uint8_t cmd, bool isDevControl)> cb) 
             }
         }
 
-        if(actPowerLimit == 0xffff) {
+        if(0 == getFwVersion()) {
+            cb(InverterDevInform_All, false);    // get firmware version
+        } else if(actPowerLimit == 0xffff) {     // firmware version has to be read first to determine the payload length
             cb(SystemConfigPara, false);         // power limit info
         } else if(InitDataState != devControlCmd) {
             cb(devControlCmd, false);            // custom command which was received by API
@@ -112,9 +114,7 @@ void Inverter::tickSend(std::function<void(uint8_t cmd, bool isDevControl)> cb) 
             return;
         } else if((alarmLastId != alarmMesIndex) && (alarmMesIndex != 0)) {
             cb(AlarmData, false);                // get last alarms
-        } else if(0 == getFwVersion()) {
-            cb(InverterDevInform_All, false);    // get firmware version
-        } else if(0 == getHwVersion()) {
+        }  else if(0 == getHwVersion()) {
             cb(InverterDevInform_Simple, false); // get hardware version
         } else if((0 == mGridLen) && this->readGrid) { // read grid profile
             cb(GridOnProFilePara, false);
@@ -343,6 +343,8 @@ void Inverter::addValue(uint8_t pos, const uint8_t buf[], record_t *rec) {
             if (rec->assign == InfoAssignment) {
                 Log.debug("add info");
                 // eg. fw version ...
+                if(getFwVersion() >= 20000) // new inverters require a different payload length
+                    getRecordStruct(SystemConfigPara)->pyldLen = HMSYSTEM_NEW_PAYLOAD_LEN;
             } else if (rec->assign == SimpleInfoAssignment) {
                 Log.debug("add simple info");
                 // eg. hw version ...
