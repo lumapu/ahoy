@@ -12,6 +12,10 @@
 #include <Timezone.h>
 #include <U8g2lib.h>
 
+#if defined(UTIL_I2C)
+#include "utils/i2c.h"
+#endif /*UTIL_I2C*/
+
 #include "../../hm/HmSystem.hpp"
 #include "../../hm/NrfRadio.hpp"
 #include "../../utils/helper.h"

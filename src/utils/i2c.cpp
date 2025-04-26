@@ -1,0 +1,37 @@
+//-----------------------------------------------------------------------------
+// Ahoy, https://ahoydtu.de
+// Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
+//-----------------------------------------------------------------------------
+
+#if defined(UTIL_I2C)
+
+#include "i2c.h"
+
+#include <Wire.h>
+#include "utils/DebugPrint.hpp"
+
+I2C& I2C::instance() {
+    static I2C instance;
+    return instance;
+}
+
+I2C::I2C() {
+    _mutex = xSemaphoreCreateMutex();
+}
+
+void I2C::init(uint8_t pinSCL, uint8_t pinSDA) {
+    Log.info("I2C begin");
+    Wire.begin(pinSCL, pinSDA);
+    Log.info("... done.");
+    delay(10);
+}
+
+bool I2C::lock(TickType_t timeout) {
+    return xSemaphoreTake(_mutex, timeout) == pdTRUE;
+}
+
+void I2C::unlock() {
+    xSemaphoreGive(_mutex);
+}
+
+#endif /*UTIL_I2C*/

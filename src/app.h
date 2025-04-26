@@ -15,6 +15,9 @@
 
 #include "config/Settings.h"
 #include "defines.h"
+#if defined(UTIL_I2C)
+    #include "utils/i2c.h"
+#endif /*UTIL_I2C*/
 #include "appInterface.h"
 #include "hm/HmSystem.hpp"
 #if defined(ENABLE_MQTT)

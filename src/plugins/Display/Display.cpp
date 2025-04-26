@@ -207,8 +207,16 @@ void Display::DataScreen() {
     this->displayData.pGraphEndTime = gTimezone.toLocal(this->app->getSunset());
 
     if (this->mono ) {
-        this->mono->disp();
+        #if defined(UTIL_I2C)
+            if (I2C::instance().lock(pdMS_TO_TICKS(100))) {
+        #endif /*UTIL_I2C*/
+                this->mono->disp();
+        #if defined(UTIL_I2C)
+            }
+            I2C::instance().unlock();
+        #endif /*UTIL_I2C*/
     }
+
 #if defined(ESP32)
     else if (DISP_TYPE_T10_EPAPER == this->cfg->type) {
         this->epaper.loop((totalPower), totalYieldDay, totalYieldTotal, nrprod, this->app->getIp(), this->app->isNetworkConnected([](String ip) {}));
