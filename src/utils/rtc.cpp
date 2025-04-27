@@ -22,6 +22,7 @@ bool RTC::init() {
         uint8_t result = this->_rtc.begin();
         I2C::instance().unlock();
         Log.error("RTC.init: %s.", (result == true) ? "ok" : "failed");
+        if (result == true) this->useRtc = true;
         return result;
     }
     Log.error("RTC.init: I2C lock timeout.");
@@ -29,6 +30,8 @@ bool RTC::init() {
 }
 
 uint32_t RTC::getTimestamp() {
+    if (!this->useRtc == true)
+        return 0;
     if (I2C::instance().lock(portMAX_DELAY)) {
         bool lostPower = this->_rtc.lostPower();
         if (lostPower) {
@@ -47,6 +50,8 @@ uint32_t RTC::getTimestamp() {
 }
 
 bool RTC::setTimestamp(const uint32_t timestamp) {
+    if (!this->useRtc == true)
+        return false;
     if (I2C::instance().lock(portMAX_DELAY)) {
         this->_rtc.adjust(DateTime(timestamp));
         I2C::instance().unlock();
@@ -59,6 +64,8 @@ bool RTC::setTimestamp(const uint32_t timestamp) {
 
 tm RTC::getTime() {
     struct tm timeinfo;
+    if (!this->useRtc == true)
+        return timeinfo;
     if (I2C::instance().lock(portMAX_DELAY)) {
         bool lostPower = this->_rtc.lostPower();
         if (lostPower) {
@@ -82,6 +89,8 @@ tm RTC::getTime() {
 }
 
 bool RTC::setTime(const struct tm *timeinfo) {
+    if (!this->useRtc == true)
+        return false;
     DateTime dt(
         timeinfo->tm_year + 1900,
         timeinfo->tm_mon + 1,
@@ -101,6 +110,8 @@ bool RTC::setTime(const struct tm *timeinfo) {
 }
 
 float RTC::getTemperature() {
+    if (!this->useRtc == true)
+        return -273.15;
     if (I2C::instance().lock(portMAX_DELAY)) {
         float temperature = this->_rtc.getTemperature();
         I2C::instance().unlock();

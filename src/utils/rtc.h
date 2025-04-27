@@ -24,6 +24,7 @@ class RTC {
         float getTemperature();
     private:
         RTC_DS3231 _rtc;
+        bool useRtc = false;
 };
 
 #endif /*RTC_H*/
