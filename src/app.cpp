@@ -121,19 +121,10 @@ void app::setup() {
         // #if defined(UTIL_STORE)
         //     STORE::instance().setConfigI2C(256, 0x57);
         //     STORE::instance().setConfigFILE(256, "/store.bin");
-        //     STORE::instance().setMode(store_mode_t::STORE_MODE_I2C);
+        //     STORE::instance().setMode(STORE::store_mode_t::STORE_MODE_I2C);
         //     STORE::instance().init();
         // #endif /*UTIL_STORE*/
 
-    }
-    #endif /*UTIL_I2C*/
-
-    esp_task_wdt_reset();
-
-    #if defined(UTIL_I2C)
-#warning("Im nächsten Schritt muss die I2C Konfiguration mit den Erweiterungen auf eine eigene Seite gelegt werden.");
-    if ((this->mConfig->display.type > 0) && (this->mConfig->display.type < 10)) {
-        I2C::instance().init(this->mConfig->display.disp_clk, this->mConfig->display.disp_data);
     }
     #endif /*UTIL_I2C*/
 
