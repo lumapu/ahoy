@@ -19,9 +19,9 @@ I2C::I2C() {
     _mutex = xSemaphoreCreateMutex();
 }
 
-void I2C::init(uint8_t pinSCL, uint8_t pinSDA) {
+void I2C::init(uint8_t pinSDA, uint8_t pinSCL) {
     Log.info("I2C begin");
-    Wire.begin(pinSCL, pinSDA);
+    Wire.begin(pinSDA, pinSCL);
     Log.info("... done.");
     delay(10);
 }

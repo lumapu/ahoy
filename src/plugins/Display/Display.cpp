@@ -55,8 +55,15 @@ void Display::setup(SettingDisplay *cfg) {
     }
 
     if(this->mono) {
-        this->mono->config(this->cfg);
-        this->mono->init(&this->displayData);
+        #if defined(UTIL_I2C)
+            if (I2C::instance().lock(portMAX_DELAY)) {
+        #endif /*UTIL_I2C*/
+                this->mono->config(this->cfg);
+                this->mono->init(&this->displayData);
+        #if defined(UTIL_I2C)
+            }
+            I2C::instance().unlock();
+        #endif /*UTIL_I2C*/
     }
 
     // setup PIR pin for motion sensor

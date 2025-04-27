@@ -15,9 +15,20 @@
 
 #include "config/Settings.h"
 #include "defines.h"
+
+#if defined(UTIL_PSRAM)
+    #include "utils/psram.h"
+#endif /*UTIL_PSRAM*/
 #if defined(UTIL_I2C)
     #include "utils/i2c.h"
 #endif /*UTIL_I2C*/
+#if defined(UTIL_RTC)
+    #include "utils/rtc.h"
+#endif /*UTIL_RTC*/
+#if defined(UTIL_STORE)
+    #include "utils/store.h"
+#endif /*UTIL_STORE*/
+
 #include "appInterface.h"
 #include "hm/HmSystem.hpp"
 #if defined(ENABLE_MQTT)

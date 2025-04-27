@@ -93,6 +93,41 @@ void app::setup() {
     mSettings.setup(mConfig);
     ah::Scheduler::setup();
 
+
+    esp_task_wdt_reset();
+
+    // #if defined(UTIL_PSRAM)
+    //     PSRAM::instance().init();
+    //     size_t sizeTotal = PSRAM::instance().getTotalPSRAM();
+    //     size_t sizeUsed = PSRAM::instance().getUsedPSRAM();
+    //     if (sizeTotal > 0) {
+    //         Log.info("✅ Es sind %d von %d Bytes PSRAM verfügbar.", (sizeTotal - sizeUsed), sizeTotal);
+    //     } else {
+    //         Log.info("❌ Es wurde Kein PSRAM gefunden.");
+    //     }
+    // #endif /*UTIL_PSRAM*/
+
+    #if defined(UTIL_I2C)
+#warning("Im nächsten Schritt muss die I2C Konfiguration mit den Erweiterungen auf eine eigene Seite gelegt werden.");
+    if ((this->mConfig->display.type > 0) && (this->mConfig->display.type < 10)) {
+        I2C::instance().init(this->mConfig->display.disp_data, this->mConfig->display.disp_clk);
+
+        #if defined(UTIL_RTC)
+            RTC::instance().init();
+            if (this->mTimestamp == 0)
+            this->mTimestamp = RTC::instance().getTimestamp();
+        #endif /*UTIL_RTC*/
+
+        // #if defined(UTIL_STORE)
+        //     STORE::instance().setConfigI2C(256, 0x57);
+        //     STORE::instance().setConfigFILE(256, "/store.bin");
+        //     STORE::instance().setMode(store_mode_t::STORE_MODE_I2C);
+        //     STORE::instance().init();
+        // #endif /*UTIL_STORE*/
+
+    }
+    #endif /*UTIL_I2C*/
+
     esp_task_wdt_reset();
 
     #if defined(UTIL_I2C)
@@ -387,6 +422,10 @@ void app::onNtpUpdate(uint32_t utcTimestamp) {
     } else {
         mTimestamp = utcTimestamp;
         Log.info("[NTP]: %s UTC", ah::getDateTimeStr(mTimestamp).c_str());
+
+        #if defined(UTIL_RTC)
+            RTC::instance().setTimestamp(mTimestamp);
+        #endif /*UTIL_RTC*/
 
         uint32_t localTime = gTimezone.toLocal(mTimestamp);
         uint32_t midTrig = gTimezone.toUTC(localTime - (localTime % 86400) + 86400);  // next midnight local time
@@ -683,6 +722,11 @@ void app::mqttSubRxCb(const char* topic, const uint8_t* payload, size_t len, siz
             return;
     #endif
 
+    #if defined(PLUGIN_BATTERY)
+        if (this->battery.onMqttMessage(topic, payload, len))
+            return;
+    #endif
+
     #if defined(PLUGIN_ZEROEXPORT)
         if (zeroExport.onMqttMessage(topic, payload, len))
             return;
@@ -690,11 +734,6 @@ void app::mqttSubRxCb(const char* topic, const uint8_t* payload, size_t len, siz
 
     #if defined(PLUGIN_CONSUMER)
         if (this->consumer.onMqttMessage(topic, payload, len))
-            return;
-    #endif
-
-    #if defined(PLUGIN_BATTERY)
-        if (this->battery.onMqttMessage(topic, payload, len))
             return;
     #endif
 

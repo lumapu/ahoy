@@ -13,7 +13,7 @@
 #include <U8g2lib.h>
 
 #if defined(UTIL_I2C)
-#include "utils/i2c.h"
+    #include "utils/i2c.h"
 #endif /*UTIL_I2C*/
 
 #include "../../hm/HmSystem.hpp"
