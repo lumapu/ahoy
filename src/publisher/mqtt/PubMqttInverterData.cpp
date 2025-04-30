@@ -13,6 +13,7 @@ PubMqttInverter::PubMqttInverter(IApp *app, HmSystem *sys, uint32_t* utcTimestam
     , sendJson {false}
     , publish {publish}
     , communicationInterval {15}
+    , sendTotalTs {0}
 
     , payloadQueue {}
     , alarmQueue {}
@@ -38,6 +39,12 @@ void PubMqttInverter::setup(bool sendJson, uint8_t communicationInterval) {
 }
 
 void PubMqttInverter::loop() {
+    // publish total data only once per communication interval
+    if(this->sendTotalTs < millis()) {
+        publishTotal();
+        this->sendTotalTs = 0;
+    }
+
     // handle publish asynchronously
     publishPayload();
     publishAlarm();
@@ -88,9 +95,11 @@ void PubMqttInverter::publishPayload() {
     queue.swap(this->payloadQueue);
     xSemaphoreGive(mutex);
 
-    bool sendTotal = false;
     while (!queue.empty()) {
-        sendTotal = true;
+        if(this->sendTotalTs == 0) {
+            this->sendTotalTs = millis();
+            this->sendTotalTs += (this->communicationInterval * 1000);
+        }
         uint8_t cmd = queue.front().first;
         Inverter *iv = queue.front().second;
 
@@ -174,14 +183,11 @@ void PubMqttInverter::publishPayload() {
 
         queue.pop();
     }
-
-    if(sendTotal)
-        publishTotal();
 }
 
 void PubMqttInverter::publishTotal() {
-    float total[5] = {0, 0, 0, 0, this->app->getTotalMaxPower().second};
-    uint8_t fld[5] = {FLD_PAC, FLD_YT, FLD_YD, FLD_PDC, FLD_MP};
+    float total[6] = {0, 0, 0, 0, this->app->getTotalMaxPower().second, 0};
+    uint8_t fld[6] = {FLD_PAC, FLD_YT, FLD_YD, FLD_PDC, FLD_MP, FLD_NUM_ONLINE};
     for(auto&& el : this->totalTimestamp) {
         Inverter* iv = this->sys->findInverterById(el.first);
         if(nullptr != iv) {
@@ -192,10 +198,17 @@ void PubMqttInverter::publishTotal() {
         }
     }
 
+    uint8_t cnt = 0;
+    for(auto&& el : this->totalTimestamp) {
+        if((el.second + (this->communicationInterval * 2)) > *this->utcTimestamp) {
+            cnt++;
+        }
+    }
+
     if (this->sendJson)
         snprintf(this->val.data(), this->val.size(), "{");
 
-    for(uint8_t i = 0; i < 5; i++) {
+    for(uint8_t i = 0; i < 6; i++) {
         if (!this->sendJson) {
             snprintf(this->subTopic.data(), this->subTopic.size(), "total/%s", fields[fld[i]]);
             snprintf(this->val.data(), this->val.size(), "%g", ah::round3(total[i]));
@@ -203,7 +216,7 @@ void PubMqttInverter::publishTotal() {
         } else {
             snprintf(this->subTopic.data(), this->subTopic.size(), "\"%s\":%g", fields[fld[i]], ah::round3(total[i]));
             strcat(this->val.data(), this->subTopic.data());
-            if (i < 4)
+            if (i < 5)
                 strcat(this->val.data(), ",");
             else
                 strcat(this->val.data(), "}");
@@ -212,18 +225,6 @@ void PubMqttInverter::publishTotal() {
 
     if (this->sendJson)
         publish("total", this->val.data(), true, QOS_0);
-
-
-    uint8_t cnt = 0;
-    for(auto&& el : this->totalTimestamp) {
-        if((el.second + (this->communicationInterval * 2)) > *this->utcTimestamp) {
-            cnt++;
-        }
-    }
-
-    snprintf(this->subTopic.data(), this->subTopic.size(), "total/num_inv_online");
-    snprintf(this->val.data(), this->val.size(), "%d", cnt);
-    publish(this->subTopic.data(), this->val.data(), true, QOS_0);
 }
 
 void PubMqttInverter::publishRadioStatistics(Inverter* iv) {

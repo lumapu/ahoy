@@ -401,6 +401,22 @@ class RestApi {
             obj[F("cst_lnk_txt")] = String(mConfig->web.customLinkText);
             obj[F("region")]      = mConfig->sys.region;
             obj[F("timezone")]    = mConfig->sys.timezone;
+
+            #if defined(PLUGIN_POWERMETER)
+            obj[F("pm")] = (bool)mConfig->powermeter.enabled;
+            #endif
+            #if defined(PLUGIN_BATTERY)
+            obj[F("bat")] = (bool)mConfig->battery.enabled;
+            #endif
+            #if defined(PLUGIN_ZEROEXPORT)
+            obj[F("ze")]  = (bool)mConfig->zeroExport.enabled;
+            #endif
+            #if defined(PLUGIN_CONSUMER)
+            obj[F("con")]  = (bool)mConfig->consumer.enabled;
+            #endif
+            #if defined(ENABLE_HISTORY)
+            obj[F("hist")] = true;
+            #endif
         }
 
         void getSysInfo(AsyncWebServerRequest *request, JsonObject obj) {

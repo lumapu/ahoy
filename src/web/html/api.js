@@ -143,8 +143,8 @@ var iconSnooze = [
 
 /*IF_PLUGIN_BATTERY*/
 var iconBattery = [
-    "M8 2a.5.5 0 0 1 .5.5V4a.5.5 0 0 1-1 0V2.5A.5.5 0 0 1 8 2M3.732 3.732a.5.5 0 0 1 .707 0l.915.914a.5.5 0 1 1-.708.708l-.914-.915a.5.5 0 0 1 0-.707M2 8a.5.5 0 0 1 .5-.5h1.586a.5.5 0 0 1 0 1H2.5A.5.5 0 0 1 2 8m9.5 0a.5.5 0 0 1 .5-.5h1.5a.5.5 0 0 1 0 1H12a.5.5 0 0 1-.5-.5m.754-4.246a.39.39 0 0 0-.527-.02L7.547 7.31A.91.91 0 1 0 8.85 8.569l3.434-4.297a.39.39 0 0 0-.029-.518z",
-    "M6.664 15.889A8 8 0 1 1 9.336.11a8 8 0 0 1-2.672 15.78zm-4.665-4.283A11.95 11.95 0 0 1 8 10c2.186 0 4.236.585 6.001 1.606a7 7 0 1 0-12.002 0"
+    "M2 6h10v4H2z",
+    "M2 4a2 2 0 0 0-2 2v4a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2zm10 1a1 1 0 0 1 1 1v4a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1zm4 3a1.5 1.5 0 0 1-1.5 1.5v-3A1.5 1.5 0 0 1 16 8"
 ]
 /*ENDIF_PLUGIN_BATTERY*/
 
@@ -252,19 +252,19 @@ function parseNav(obj) {
         ["index", "{#NAV_DASHBOARD}", iconSun, 0x01],
         ["live", "{#NAV_LIVE}", iconLive, 0x02],
         /*IF_PLUGIN_POWERMETER*/
-        ["powermeter", "{#NAV_POWERMETER}", iconLimit, 0x02],
+        ["powermeter", "{#NAV_POWERMETER}", iconLimit, 0x02, obj.pm],
         /*ENDIF_PLUGIN_POWERMETER*/
         /*IF_PLUGIN_BATTERY*/
-        ["battery", "{#NAV_BATTERY}", iconBattery, 0x02],
+        ["battery", "{#NAV_BATTERY}", iconBattery, 0x02, obj.bat],
         /*ENDIF_PLUGIN_BATTERY*/
         /*IF_PLUGIN_ZEROEXPORT*/
-        ["zeroexport", "{#NAV_ZEROEXPORT}", iconZe, 0x02],
+        ["zeroexport", "{#NAV_ZEROEXPORT}", iconZe, 0x02, obj.ze],
         /*ENDIF_PLUGIN_ZEROEXPORT*/
         /*IF_PLUGIN_CONSUMER*/
-        ["consumer", "{#NAV_CONSUMER}", iconCon, 0x02],
+        ["consumer", "{#NAV_CONSUMER}", iconCon, 0x02, obj.con],
         /*ENDIF_PLUGIN_CONSUMER*/
         /*IF_ENABLE_HISTORY*/
-        ["history", "{#NAV_HISTORY}", iconHistory, 0x40],
+        ["history", "{#NAV_HISTORY}", iconHistory, 0x40, obj.hist],
         /*ENDIF_ENABLE_HISTORY*/
         ["-"],
         ["system", "System", iconSystem, 0x20],
@@ -323,11 +323,17 @@ function parseNav(obj) {
             if(window.location.pathname == "/" + e[0])
                 st = "active"
 
-            li.push(ml("li", o, ml("a", {href: "/" + e[0] + "?v={#VERSION}", class: st}, [
-                mlNs("svg", {viewBox: "0 0 16 16", width: 20, height: 20, style: "fill: #fff;"}, getSvgPathes(e[2])),
-                ml("span", {}, String(e[1]))
-            ])))
-            lastSep = false
+            let active = true
+            if(undefined !== e[4])
+                active = e[4]
+
+            if(active) {
+                li.push(ml("li", o, ml("a", {href: "/" + e[0] + "?v={#VERSION}", class: st}, [
+                    mlNs("svg", {viewBox: "0 0 16 16", width: 20, height: 20, style: "fill: #fff;"}, getSvgPathes(e[2])),
+                    ml("span", {}, String(e[1]))
+                ])))
+                lastSep = false
+            }
         }
     }
     document.getElementById("nav_list_inner").replaceChildren(ml("ul", {}, li))

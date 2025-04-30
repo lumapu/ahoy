@@ -49,6 +49,7 @@ class PubMqttInverter {
         bool sendJson;
         PublishFunc publish;
         uint8_t communicationInterval;
+        uint32_t sendTotalTs;
 
         std::queue<std::pair<uint8_t, Inverter*>> payloadQueue;
         std::queue<Inverter*> alarmQueue;
