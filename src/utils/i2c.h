@@ -14,7 +14,7 @@
 class I2C {
     public:
         static I2C& instance();
-        void init(uint8_t pinSDA, uint8_t pinSCL);
+        void init(uint8_t pinSDA, uint8_t pinSCL, uint32_t freq = 0U);
         bool lock(TickType_t timeout = portMAX_DELAY);
         void unlock();
     private:
