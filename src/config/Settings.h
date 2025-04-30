@@ -17,6 +17,10 @@
 #include "../defines.h"
 #include "../utils/helper.h"
 
+#if defined(UTIL_I2C)
+#include "SettingI2C.h"
+#endif
+
 #include "SettingNtp.h"
 #include "SettingMqtt.h"
 #include "SettingSystem.h"
@@ -54,6 +58,9 @@ class Settings {
 
         struct Config {
             SettingSystem sys;
+            #if defined(UTIL_I2C)
+            SettingI2C i2c;
+            #endif /*UTIL_I2C*/
             SettingWifi wifi;
             #if defined(ETHERNET)
             SettingEthernet eth;
@@ -106,6 +113,12 @@ class Settings {
 
 
     private:
+        #if defined(UTIL_I2C)
+        constexpr static bool HasUtilI2C = true;
+        #else
+        constexpr static bool HasUtilI2C = false;
+        #endif
+
         #if defined(ESP32)
         constexpr static bool IsESP32 = true;
         #else
@@ -143,7 +156,7 @@ class Settings {
         #endif
 
     private:
-        std::array<SettingBase*, 12 + IsESP32 + HasEthernet + HasPowermeter + HasConsumer + HasZeroExport + HasBattery> settings;
+        std::array<SettingBase*, 12 + HasUtilI2C + IsESP32 + HasEthernet + HasPowermeter + HasConsumer + HasZeroExport + HasBattery> settings;
         HmSystem *sys;
         uint32_t jsonSize;
 

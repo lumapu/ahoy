@@ -1024,6 +1024,36 @@
 
 
                 {
+                    "token": "I2C",
+                    "en": "I2C",
+                    "de": "I2C"
+                },
+                {
+                    "token": "I2C_ENABLE",
+                    "en": "Enable",
+                    "de": "Aktiv"
+                },
+                {
+                    "token": "I2C_PIN_SDA",
+                    "en": "Pin SDA",
+                    "de": "Pin SDA"
+                },
+                {
+                    "token": "I2C_PIN_SCL",
+                    "en": "Pin SCL",
+                    "de": "Pin SCL"
+                },
+                {
+                    "token": "I2C_FREQ",
+                    "en": "Frequency",
+                    "de": "Frequenz"
+                },
+
+
+
+
+
+                {
                     "token": "PM",
                     "en": "Power meter",
                     "de": "Leistungsmesser"

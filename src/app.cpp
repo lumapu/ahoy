@@ -93,7 +93,6 @@ void app::setup() {
     mSettings.setup(mConfig);
     ah::Scheduler::setup();
 
-
     esp_task_wdt_reset();
 
     // #if defined(UTIL_PSRAM)
@@ -107,26 +106,35 @@ void app::setup() {
     //     }
     // #endif /*UTIL_PSRAM*/
 
+    esp_task_wdt_reset();
+
+//    #if defined(UTIL_LFS)
+//        LFS::instance().init();
+//    #endif /*UTIL_LFS*/
+
+//    TwoWire& i2c = Wire;
+//    if (this->mConfig->i2c.enabled == true) {
+//        i2c.begin(this->mConfig->i2c.pinSDA, this->mConfig->i2c.pinSCL);
+//    }
+
     #if defined(UTIL_I2C)
-#warning("Im nächsten Schritt muss die I2C Konfiguration mit den Erweiterungen auf eine eigene Seite gelegt werden.");
-    if ((this->mConfig->display.type > 0) && (this->mConfig->display.type < 10)) {
-        I2C::instance().init(this->mConfig->display.disp_data, this->mConfig->display.disp_clk);
+        if (this->mConfig->i2c.enabled == true) {
+            I2C::instance().init(this->mConfig->i2c.pinSDA, this->mConfig->i2c.pinSCL, this->mConfig->i2c.freq);
 
         #if defined(UTIL_RTC)
             RTC::instance().init();
             if (this->mTimestamp == 0)
             this->mTimestamp = RTC::instance().getTimestamp();
         #endif /*UTIL_RTC*/
-
-        // #if defined(UTIL_STORE)
-        //     STORE::instance().setConfigI2C(256, 0x57);
-        //     STORE::instance().setConfigFILE(256, "/store.bin");
-        //     STORE::instance().setMode(STORE::store_mode_t::STORE_MODE_I2C);
-        //     STORE::instance().init();
-        // #endif /*UTIL_STORE*/
-
-    }
+        }
     #endif /*UTIL_I2C*/
+
+//    #if defined(UTIL_LFS) || defined(UTIL_I2C)
+//        #if defined(UTIL_STORE)
+//#warning("Im nächsten Schritt muss die STORE Konfiguration aus den Settings geladen werden.");
+//            STORE::instance().init(STORE::store_mode_t::STORE_MODE_FILE, 256);
+//        #endif /*UTIL_STORE*/
+//    #endif /*UTIL_LFS || UTIL_I2C*/
 
     esp_task_wdt_reset();
 

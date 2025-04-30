@@ -13,6 +13,9 @@
 Settings::Settings(HmSystem *sys)
     : settings {
         &this->cfg.sys,
+        #if defined(UTIL_I2C)
+            &this->cfg.i2c,
+        #endif
         &this->cfg.wifi,
         #if defined(ETHERNET)
             &this->cfg.eth,
