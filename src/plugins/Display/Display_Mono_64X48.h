@@ -19,7 +19,11 @@ class DisplayMono64X48 : public DisplayMono {
         void init(DisplayData *displayData) override {
             u8g2_cb_t *rot = (u8g2_cb_t *)((mCfg->rot != 0x00) ? U8G2_R2 : U8G2_R0);
             // Wemos OLed Shield is not defined in u8 lib -> use nearest compatible
-            monoInit(new U8G2_SSD1306_64X48_ER_F_HW_I2C(rot, 0xff, mCfg->disp_clk, mCfg->disp_data), displayData);
+            #if defined(UTIL_I2C)
+                monoInit(new U8G2_SSD1306_64X48_ER_F_HW_I2C(rot, 0xff), displayData);
+            #else /*UTIL_I2C*/
+                monoInit(new U8G2_SSD1306_64X48_ER_F_HW_I2C(rot, 0xff, mCfg->disp_clk, mCfg->disp_data), displayData);
+            #endif /*UTIL_I2C*/
 
             calcLinePositions();
             printText("Ahoy!", 0);

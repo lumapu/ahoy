@@ -61,8 +61,8 @@ void Display::setup(SettingDisplay *cfg) {
                 this->mono->config(this->cfg);
                 this->mono->init(&this->displayData);
         #if defined(UTIL_I2C)
+                I2C::instance().unlock();
             }
-            I2C::instance().unlock();
         #endif /*UTIL_I2C*/
     }
 
@@ -219,8 +219,8 @@ void Display::DataScreen() {
         #endif /*UTIL_I2C*/
                 this->mono->disp();
         #if defined(UTIL_I2C)
+                I2C::instance().unlock();
             }
-            I2C::instance().unlock();
         #endif /*UTIL_I2C*/
     }
 
