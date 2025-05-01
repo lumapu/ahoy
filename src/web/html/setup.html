@@ -1933,12 +1933,16 @@
                     [3, "L3"],
                 ]
 
-                let battCfg = [
-                    [0, "None"],
-                    [1, "Inverter U DC"],
-                    [2, "MqTT U"],
-                    [3, "MqTT Soc"],
-                ]
+                let battIds = []
+                for (var i = 0; i < settings.bat.cfgs.length; i++) {
+                    if (settings.bat.cfgs[i].enabled != true) continue;
+                    if (settings.bat.cfgs[i] !== undefined && settings.bat.cfgs[i].name) {
+                        battIds.push([
+                            settings.bat.cfgs[i].id,
+                            `${settings.bat.cfgs[i].id} - ${settings.bat.cfgs[i].name}`
+                        ]);
+                    }
+                }
 
                 let obj = {}
 
@@ -1991,10 +1995,12 @@
                     ]),
                     // Battery
                     ml("div", {id: "div{#ZE_GROUP_TAB_BATTERY}", class: "tab-content hide"}, [
-                        divRow("{#ZE_GROUP_TAB_BATTERY_CFG}", select(null, obj.battCfg, battCfg, {id: "battCfg", onchange: function() {hideBattCfg(this)}})),
-                        divRow("{#ZE_GROUP_TAB_BATTERY_TOPIC}", ml("input", {id: "battTopic", class: "text", type: "text", value: obj.battTopic}, null)),
-                        divRow("{#ZE_GROUP_TAB_BATTERY_LIMITON}", ml("input", {id: "battLimitOn", class: "text", type: "number", min: "0", max: "100", step: "0.01", value: obj.battLimitOn}, null)),
-                        divRow("{#ZE_GROUP_TAB_BATTERY_LIMITOFF}", ml("input", {id: "battLimitOff", class: "text", type: "number", min: "0", max: "100", step: "0.01", value: obj.battLimitOff}, null))
+                        divRow("{#ZE_GROUP_TAB_BATTERY_ENABLED}",
+                            checkbox("zeCfg_battEnabled", "", obj.battEnabled)
+                        ),
+                        divRow("{#ZE_GROUP_TAB_BATTERY_ID}",
+                            select(null, obj.battId, battIds, {id: "zeCfg_battId"})
+                        ),
                     ]),
                     // Advanced
                     ml("div", {id: "div{#ZE_GROUP_TAB_ADVANCED}", class: "tab-content hide"}, [
@@ -2036,10 +2042,8 @@
 
                         inverters: [],
 
-                        battCfg: get("battCfg"),
-                        battTopic: get("battTopic"),
-                        battLimitOn: get("battLimitOn"),
-                        battLimitOff: get("battLimitOff"),
+                        battEnabled: get("zeCfg_battEnabled"),
+                        battId: get("zeCfg_battId"),
 
                         setPoint: get("setPoint"),
                         minimum: get("minimum"),
@@ -2304,17 +2308,17 @@ invPmGetPower: 1
 
                 return ml("div", {id: "bat"}, html)
 
-                // function pmDel(id) {
-                //     for(let i = 0; i < settings.pm.cfgs.length; i++) {
-                //         if(settings.pm.cfgs[i].id == id) {
-                //             settings.pm.cfgs[i].del = true
-                //             changes.push({path: "pm"})
-                //             setHide("save", (changes.length == 0))
-                //             setHide("warn", (changes.length == 0))
-                //         }
-                //     }
-                //     document.getElementById("pm").replaceChildren(getPowermeterCfgs())
-                // }
+                function batDel(id) {
+                    for(let i = 0; i < settings.bat.cfgs.length; i++) {
+                        if(settings.bat.cfgs[i].id == id) {
+                            settings.bat.cfgs[i].del = true
+                            changes.push({path: "bat"})
+                            setHide("save", (changes.length == 0))
+                            setHide("warn", (changes.length == 0))
+                        }
+                    }
+                    document.getElementById("bat").replaceChildren(getBatteryCfgs())
+                }
             }
 
             function batModal(id) {
@@ -2368,14 +2372,14 @@ invPmGetPower: 1
                     topicSoC: "",
                     topicU: "",
                     topicP: "",
-                    limitOn: 0,
-                    limitOff: 100,
+                    limitOn: 100,
+                    limitOff: 0,
                     isNew: (undefined === id)
                 }
 
                 if(undefined === id) {
                     let nextId = 0
-                    for(cfg of settings.pm.cfgs) {
+                    for(cfg of settings.bat.cfgs) {
                         if(cfg.id >= nextId)
                             nextId = cfg.id + 1
                     }

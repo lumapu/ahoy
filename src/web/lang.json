@@ -1434,29 +1434,14 @@
                     "de": "Batterie"
                 },
                 {
-                    "token": "ZE_GROUP_TAB_BATTERY_CFG",
-                    "en": "Mode",
-                    "de": "Modus"
+                    "token": "ZE_GROUP_TAB_BATTERY_ENABLED",
+                    "en": "Enabled",
+                    "de": "Aktiviert"
                 },
                 {
-                    "token": "ZE_GROUP_TAB_BATTERY_TOPIC",
-                    "en": "Topic",
-                    "de": "Topic"
-                },
-                {
-                    "token": "ZE_GROUP_TAB_BATTERY_LIMITON",
-                    "en": "Limit On",
-                    "de": "Limit Ein"
-                },
-                {
-                    "token": "ZE_GROUP_TAB_BATTERY_LIMITOFF",
-                    "en": "Limit Off",
-                    "de": "Limit Aus"
-                },
-                {
-                    "token": "ZE_GROUP_TAB_BATTERY_ONOFF",
-                    "en": "Power",
-                    "de": "Power"
+                    "token": "ZE_GROUP_TAB_BATTERY_ID",
+                    "en": "Id - Name",
+                    "de": "Id - Name"
                 },
 
 

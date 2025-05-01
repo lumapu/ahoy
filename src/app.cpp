@@ -90,6 +90,10 @@ void app::setup() {
     resetSystem();
     esp_task_wdt_reset();
 
+//    #if defined(UTIL_LFS)
+//        LFS::instance().init();
+//    #endif /*UTIL_LFS*/
+
     mSettings.setup(mConfig);
     ah::Scheduler::setup();
 
@@ -108,15 +112,6 @@ void app::setup() {
 
     esp_task_wdt_reset();
 
-//    #if defined(UTIL_LFS)
-//        LFS::instance().init();
-//    #endif /*UTIL_LFS*/
-
-//    TwoWire& i2c = Wire;
-//    if (this->mConfig->i2c.enabled == true) {
-//        i2c.begin(this->mConfig->i2c.pinSDA, this->mConfig->i2c.pinSCL);
-//    }
-
     #if defined(UTIL_I2C)
         if (this->mConfig->i2c.enabled == true) {
             I2C::instance().init(this->mConfig->i2c.pinSDA, this->mConfig->i2c.pinSCL, this->mConfig->i2c.freq);
@@ -128,6 +123,8 @@ void app::setup() {
         #endif /*UTIL_RTC*/
         }
     #endif /*UTIL_I2C*/
+
+    esp_task_wdt_reset();
 
 //    #if defined(UTIL_LFS) || defined(UTIL_I2C)
 //        #if defined(UTIL_STORE)
@@ -257,29 +254,29 @@ void app::setup() {
 
     esp_task_wdt_reset();
 
-    // Plugin ZeroExport
-    #if defined(PLUGIN_ZEROEXPORT)
-    zeroExport.setup(&mConfig->zeroExport, &this->powermeter, mConfig->mqtt.topic, &mMqtt);
-    #endif /*PLUGIN_ZEROEXPORT*/
-    // Plugin ZeroExport - Ende
-
     // Plugin Powermeter
     #if defined(PLUGIN_POWERMETER)
     this->powermeter.setup(&mConfig->powermeter, mConfig->mqtt.topic, &mMqtt);
     #endif /*PLUGIN_POWERMETER*/
     // Plugin Powermeter - Ende
 
-    // Plugin Consumer
-    #if defined(PLUGIN_CONSUMER)
-    this->consumer.setup(&mConfig->consumer, &this->powermeter, mConfig->mqtt.topic, &mMqtt);
-    #endif /*PLUGIN_CONSUMER*/
-    // Plugin Consumer - Ende
-
     // Plugin Battery
     #if defined(PLUGIN_BATTERY)
     this->battery.setup(&mConfig->battery, mConfig->mqtt.topic, &mMqtt);
     #endif /*PLUGIN_BATTERY*/
     // Plugin Battery - Ende
+
+    // Plugin ZeroExport
+    #if defined(PLUGIN_ZEROEXPORT)
+    zeroExport.setup(&mConfig->zeroExport, &this->powermeter, &this->battery, mConfig->mqtt.topic, &mMqtt);
+    #endif /*PLUGIN_ZEROEXPORT*/
+    // Plugin ZeroExport - Ende
+
+    // Plugin Consumer
+    #if defined(PLUGIN_CONSUMER)
+    this->consumer.setup(&mConfig->consumer, &this->powermeter, mConfig->mqtt.topic, &mMqtt);
+    #endif /*PLUGIN_CONSUMER*/
+    // Plugin Consumer - Ende
 
     #if defined(ENABLE_HISTORY)
     mHistory.setup(&mConfig->dtu);

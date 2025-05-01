@@ -323,7 +323,7 @@ class Web {
                 grpObj[F("powerL1")] = grp->powerL1;
                 grpObj[F("powerL2")] = grp->powerL2;
                 grpObj[F("powerL3")] = grp->powerL3;
-                grpObj[F("battSwitch")] = grp->battSwitch;
+//                grpObj[F("battSwitch")] = grp->battSwitch;
 
                 JsonArray ivArr = grpObj.createNestedArray(F("inverters"));
                 grp->loopThroughInverters([ivArr](ZeroExportGroupInverter *iv) {

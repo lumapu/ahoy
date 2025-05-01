@@ -73,7 +73,7 @@ void Powermeter::loop() {
                 httpHelper->add(String(cfg->url), "", [this, cfgId, cfgGeneration](int returnCode, String payload) {
                     PowermeterCfg* cfg = findCfgById(cfgId);
                     if (!cfg || (cfg->generation != cfgGeneration)) {
-                        Log.warn("pm: cfg not found", cfgId);
+                        Log.warn("pm: cfg %d not found", cfgId);
                         return;
                     }
 

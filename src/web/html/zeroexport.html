@@ -67,21 +67,21 @@
                             ml("div", {class: "col-1 a-c"}, badge(!grp.sleep, ((grp.sleep) ? "{#ZE_MODE_SLEEP}" : "{#ZE_MODE_NORMAL}"), "warning")),
                             ml("div", {class: "col-1 a-c"}, "L1: " + String(grp.RegelabweichungL1) + "W" + "<br/>" + "L2: " + String(grp.RegelabweichungL2) + "W" + "<br/>" + "L3: " + String(grp.RegelabweichungL3) + "W" + "<br/>" + "Sum: " + String(grp.RegelabweichungSum) + "W"),
                             ml("div", {class: "col-1 a-c"}, "L1: " + String(grp.powerL1) + "W" + "<br/>" + "L2: " + String(grp.powerL2) + "W" + "<br/>" + "L3: " + String(grp.powerL3) + "W" + "<br/>" + "Sum: " + String(grp.powerSum) + "W"),
-                            ml("div", {class: "col-1"}, ml("input", {id: "battSwitch"+grp.id, "data-grpid": String(grp.id), "data-status": String(grp.battSwitch), type: "button",  value: (grp.battSwitch ? "{#BTN_ON}" : "{#BTN_OFF}"), onclick: function() {
-                                    getAjax("/api/ctrl", (o) => {
-                                        if(o.success) {
-                                            let e = document.getElementById("battSwitch"+o.id)
-                                            e.value = o.val ? "{#BTN_ON}" : "{#BTN_OFF}"
-                                            e.dataset.status = String(o.val)
-                                        }
-                                    }, "POST", JSON.stringify({
-                                        cmd: "ze_batt_toggle",
-                                        token: "*",
-                                        id: parseInt(this.dataset.grpid),
-                                        val: (this.dataset.status === "true") ? false : true
-                                    }));
-                                }
-                            }))
+                            // ml("div", {class: "col-1"}, ml("input", {id: "battSwitch"+grp.id, "data-grpid": String(grp.id), "data-status": String(grp.battSwitch), type: "button",  value: (grp.battSwitch ? "{#BTN_ON}" : "{#BTN_OFF}"), onclick: function() {
+                            //         getAjax("/api/ctrl", (o) => {
+                            //             if(o.success) {
+                            //                 let e = document.getElementById("battSwitch"+o.id)
+                            //                 e.value = o.val ? "{#BTN_ON}" : "{#BTN_OFF}"
+                            //                 e.dataset.status = String(o.val)
+                            //             }
+                            //         }, "POST", JSON.stringify({
+                            //             cmd: "ze_batt_toggle",
+                            //             token: "*",
+                            //             id: parseInt(this.dataset.grpid),
+                            //             val: (this.dataset.status === "true") ? false : true
+                            //         }));
+                            //     }
+                            // }))
                         ])
                     )
                     i++

@@ -20,9 +20,11 @@ ZeroExportGroup::ZeroExportGroup(uint8_t id)
     , pmTarget {PowermeterTarget::Sum}
 
     // Battery
-    , battCfg {BatteryCfg::none}
-    , battLimitOn {0}
-    , battLimitOff {0}
+    , battEnabled {false}
+    , battId {0}
+//    , battCfg {BatteryCfg::none}
+//    , battLimitOn {0}
+//    , battLimitOff {0}
 
     // Advanced
     , setPoint {0}
@@ -48,9 +50,9 @@ ZeroExportGroup::ZeroExportGroup(uint8_t id)
     , lastRefresh {0}
     , wait {60000}
 
-    , battValue {0}
-    , battSwitchInit {false}
-    , battSwitch {false}
+//    , battValue {0}
+//    , battSwitchInit {false}
+    , mainSwitch {false}
 
     , eSum {0}
     , eOld {0}
@@ -67,7 +69,7 @@ ZeroExportGroup::ZeroExportGroup(uint8_t id)
 //    memset(pm_user, 0, MaxLengthPmUser);
 //    memset(pm_pass, 0, MaxLengthPmPass);
 //    memset(pm_cred, 0, MaxLengthPmCred);
-    memset(battTopic, 0, MaxLengthBattTopic);
+//    memset(battTopic, 0, MaxLengthBattTopic);
 }
 
 uint8_t ZeroExportGroup::getNumberOfInverters() {

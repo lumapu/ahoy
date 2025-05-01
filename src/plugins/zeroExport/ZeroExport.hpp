@@ -23,6 +23,8 @@
 #include "../../config/plugin/zeroExport/SettingZeroExport.h"
 #include "../powermeter/Powermeter.hpp"
 #include "../powermeter/PowermeterCfg.hpp"
+#include "../battery/Battery.hpp"
+#include "../battery/BatteryCfg.hpp"
 
 #include "../../config/SettingMqtt.h"
 #include "../../publisher/mqtt/PubMqtt.hpp"
@@ -44,7 +46,7 @@ class ZeroExport {
         ZeroExport(IApp *app, HmSystem *sys, uint32_t *timestamp);
         virtual ~ZeroExport() = default;
 
-        void setup(SettingZeroExport *cfg, Powermeter *pm, const char mqttTopic[], PubMqtt *mqtt);
+        void setup(SettingZeroExport *cfg, Powermeter *pm, Battery *bat, const char mqttTopic[], PubMqtt *mqtt);
         void loop();
 
         uint8_t getNumberOfGroups();
@@ -88,6 +90,7 @@ class ZeroExport {
         bool isInitialized;
 
         char mqttTopic[SettingMqtt::MqttMaxTopicLength];
+        PubMqtt *mqtt;
 
         ExportQueue queue[MaxQueueEntries];
         uint8_t queueIdxWrite;
@@ -95,13 +98,12 @@ class ZeroExport {
 
         uint32_t lastRun;
 
-        PubMqtt *mqtt;
-
         DynamicJsonHandler _log;
 
     private:
         std::vector<std::unique_ptr<ZeroExportGroup>> groups;
         Powermeter* pm;
+        Battery* batt;
         SemaphoreHandle_t mutex;
         StaticSemaphore_t mutex_buffer;
 

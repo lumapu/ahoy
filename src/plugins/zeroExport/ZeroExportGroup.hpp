@@ -20,19 +20,19 @@ class ZeroExportGroup {
         constexpr static uint8_t MaxLengthPmSrc = 100;
         constexpr static uint8_t MaxLengthPmJsonPath = 100;
 
-        enum class BatteryCfg : uint8_t {
-            none,
-            invUdc,
-            mqttU,
-            mqttSoC
-        };
+//        enum class BatteryCfg : uint8_t {
+//            none,
+//            invUdc,
+//            mqttU,
+//            mqttSoC
+//        };
 
     public: /*types*/
         constexpr static uint8_t MaxLengthName = 25;
 //        constexpr static uint8_t MaxLengthPmUser = 25;
 //        constexpr static uint8_t MaxLengthPmPass = 25;
 //        constexpr static uint8_t MaxLengthPmCred = 68;
-        constexpr static uint8_t MaxLengthBattTopic = 100;
+//        constexpr static uint8_t MaxLengthBattTopic = 100;
 
         constexpr static uint8_t PowerMeterBufferLength = 5;
 
@@ -83,10 +83,12 @@ class ZeroExportGroup {
         PowermeterTarget pmTarget;
 
         // Battery
-        BatteryCfg battCfg;
-        char battTopic[MaxLengthBattTopic];
-        float battLimitOn;
-        float battLimitOff;
+        bool battEnabled;
+        uint8_t battId;
+//        BatteryCfg battCfg;
+//        char battTopic[MaxLengthBattTopic];
+//        float battLimitOn;
+//        float battLimitOff;
 
         // Advanced
         int16_t setPoint;
@@ -115,9 +117,9 @@ class ZeroExportGroup {
         uint32_t lastRefresh;
         uint16_t wait;
 
-        float battValue;
-        bool battSwitchInit;
-        bool battSwitch;
+//        float battValue;
+//        bool battSwitchInit;
+        bool mainSwitch;
 
         float eSum;
         float eOld;

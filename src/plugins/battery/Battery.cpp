@@ -23,6 +23,8 @@ Battery::Battery(IApp *app, HmSystem *sys, uint32_t *timestamp, HttpClientHelper
 
 , newData {false}
 , newDataCb {newDataCb}
+
+, log {}
 {}
 
 void Battery::setup(SettingBattery *cfg, const char mqttTopic[], PubMqtt *mqtt) {
@@ -51,6 +53,10 @@ void Battery::loop() {
         Log.debug("bat: loop");
 
     this->loopThroughCfgs([this](BatteryCfg* cfg) {
+        if (cfg == nullptr) {
+// TODO: Log
+            return true; // skip, continue loopThroughCfgs
+        }
         if (!cfg->enabled)
             return true; // skip cfg
 
@@ -61,16 +67,16 @@ void Battery::loop() {
             addr++;
         }
 
-        // if (!cfg->mainSwitchInitialized) {
+        if (!cfg->mainSwitchInitialized) {
         //     if (((1 << bit) && store_read<uint8_t>(STORE_PLUGIN_BATTERY_MAiNSWITCH + addr)) > 0) {
         //         cfg->mainSwitch = true;
         //         this->newData = true;
         //     } else {
-        //         cfg->mainSwitch = false;
-        //         this->newData = true;
+                cfg->mainSwitch = false;
+                this->newData = true;
         //     }
-        //     cfg->mainSwitchInitialized = true;
-        // }
+            cfg->mainSwitchInitialized = true;
+        }
 
         Log.info("bat: loop: cfg: %d switch: %d", cfg->id, (uint8_t)cfg->mainSwitch);
 
@@ -78,9 +84,8 @@ void Battery::loop() {
             //case BatteryCfg::BatteryType_t::None:
             //    break;
             case BatteryCfg::BatteryType_t::Hoymiles:
-//                Inverter *iv = this->sys->findInverterById(cfg->ivId);
-                Inverter *iv = this->sys->findInverterById(1);
-                if (NULL == iv) {
+                Inverter *iv = this->sys->findInverterById(cfg->ivId);
+                if (iv == nullptr) {
 //                    if (this->cfg->debug)
 //                        Log.error("bat: loop: cfg %d switch: %d, iv cfg %d not found", cfg->id, (uint8_t)cfg->mainSwitch, cfg->ivId);
                         Log.error("bat: loop: cfg %d switch: %d, iv cfg %d not found", cfg->id, (uint8_t)cfg->mainSwitch, 1);
@@ -89,7 +94,7 @@ void Battery::loop() {
 
                 record_t *rec;
                 rec = iv->getRecordStruct(RealTimeRunData_Debug);
-                if (NULL == rec) {
+                if (rec == nullptr) {
                     Log.error("bat: loop: cfg %d switch: %d, iv cfg %d iv rec RealTimeData_Debug not found", cfg->id, (uint8_t)cfg->mainSwitch, 1);
                     return true;
                 }
@@ -106,34 +111,34 @@ void Battery::loop() {
             //    break;
         }
 
-        // if ((cfg->mainSwitch == false) && (cfg->value > cfg->limitOn)) {
+        if ((cfg->mainSwitch == false) && (cfg->value > cfg->limitOn)) {
         //     uint8_t eeValue = store_read<uint8_t>(0 + addr);
         //     eeValue |= (1 << bit);
         //     store_write<uint8_t>(0 + addr, eeValue);
 
-        //     cfg->mainSwitch = true;
+            cfg->mainSwitch = true;
 
-        //     this->newData = true;
+            this->newData = true;
 
-        //     Log.info("switch on");
-        //     Log.info("bat: loop: cfg: %d value: %.2f eeValue %d on %.2f off %.2f", cfg->id, cfg->value, eeValue, cfg->limitOn, cfg->limitOff);
-        //     return true;
-        // }
-        // if ((cfg->mainSwitch == true) && (cfg->value < cfg->limitOff)) {
+            Log.info("switch on");
+        //    Log.info("bat: loop: cfg: %d value: %.2f eeValue %d on %.2f off %.2f", cfg->id, cfg->value, eeValue, cfg->limitOn, cfg->limitOff);
+            return true;
+        }
+        if ((cfg->mainSwitch == true) && (cfg->value < cfg->limitOff)) {
         //     uint8_t eeValue = store_read<uint8_t>(STORE_PLUGIN_BATTERY_MAiNSWITCH + addr);
         //     eeValue &= ~(1 << bit);
         //     store_write<uint8_t>(STORE_PLUGIN_BATTERY_MAiNSWITCH + addr, eeValue);
 
-        //     cfg->mainSwitch = false;
+            cfg->mainSwitch = false;
 
-        //     this->newData = true;
+            this->newData = true;
 
-        //     Log.info("switch off");
-        //     Log.info("bat: loop: cfg: %d value: %.2f eeValue %d on %.2f off %.2f", cfg->id, cfg->value, eeValue, cfg->limitOn, cfg->limitOff);
-        //     return true;
-        // }
+            Log.info("switch off");
+        //    Log.info("bat: loop: cfg: %d value: %.2f eeValue %d on %.2f off %.2f", cfg->id, cfg->value, eeValue, cfg->limitOn, cfg->limitOff);
+            return true;
+        }
 
-//        Log.info("bat: loop: cfg: %d switch: %d", cfg->id, (uint8_t)cfg->mainSwitch);;
+        Log.info("bat: loop: cfg: %d switch: %d", cfg->id, (uint8_t)cfg->mainSwitch);;
 
         return true;
     });
@@ -208,11 +213,16 @@ void Battery::onMqttConnect(void) {
         return;
 
     this->loopThroughCfgs([this](BatteryCfg* cfg) {
+        if (cfg == nullptr) {
+// TODO: Log
+            return true; // skip, continue loopThroughCfgs
+        }
+
         if (!cfg->enabled)
-            return true;
+            return true; // continue loopThroughCfgs
 
         if ((cfg->type != BatteryCfg::BatteryType_t::MqttU) && (cfg->type != BatteryCfg::BatteryType_t::MqttSoC))
-            return true;
+            return true; // continue loopThroughCfgs
 
         if (strcmp(cfg->topicSoC, "") != 0) {
             this->mqtt->subscribeExtern(String(cfg->topicSoC).c_str(), PubMqtt::QOS_2);
@@ -226,7 +236,7 @@ void Battery::onMqttConnect(void) {
             this->mqtt->subscribeExtern(String(cfg->topicP).c_str(), PubMqtt::QOS_2);
         }
 
-        return true;
+        return true; // continue loopThroughCfgs
     });
 
     return;
@@ -241,6 +251,11 @@ bool Battery::onMqttMessage(const char* topic, const uint8_t* payload, size_t le
     String baseTopic = String(this->mqttTopic);
     if (strncmp(topic, baseTopic.c_str(), baseTopic.length()) != 0) {
         this->loopThroughCfgs([this, topic, payload, len, &topicHasTargetReached](BatteryCfg* cfg) {
+
+            if (cfg == nullptr) {
+// TODO: Log
+                return true; // skip, continue loopThroughCfgs
+            }
 
             if (!cfg->enabled)
                 return true; // continue loopThroughCfgs
