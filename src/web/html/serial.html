@@ -54,7 +54,10 @@
                         else if(o.msg.indexOf("timeout") > 0)
                             c.style = "color: #c00"
                         else if(o.msg.indexOf("missing") > 0)
-                            c.style = "color: #aa0"
+                        c.style = "color: #ab0"
+                        else if(o.msg.indexOf("RX") > 0)
+                            c.style = "color: #ff0"
+                        else if(o.msg.indexOf("power") > 0)
 
                         if(o.level == "E")
                             c.style = "color: #f00"
