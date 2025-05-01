@@ -158,7 +158,7 @@ void ZeroExport::loop() {
     _log.addProperty("gL", groupLimit);
 
     // Batteryprotection
-    if (CfgGroup->enabled == true) {
+    if (CfgGroup->batEnabled == true) {
         BatteryCfg *batCfg = this->bat->findCfgById(CfgGroup->batId);
         if(batCfg == nullptr) {
             // TODO: Switch WR off. Alarm.
