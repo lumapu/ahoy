@@ -40,7 +40,7 @@ void PubMqttInverter::setup(bool sendJson, uint8_t communicationInterval) {
 
 void PubMqttInverter::loop() {
     // publish total data only once per communication interval
-    if(this->sendTotalTs < millis()) {
+    if(this->sendTotalTs && (this->sendTotalTs < millis())) {
         publishTotal();
         this->sendTotalTs = 0;
     }
