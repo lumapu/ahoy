@@ -85,25 +85,27 @@ class ZeroExport {
         IApp *app;
         HmSystem *sys;
         uint32_t *timestamp;
-        SettingZeroExport *cfg;
 
-        bool isInitialized;
+        SettingZeroExport *cfg;
 
         char mqttTopic[SettingMqtt::MqttMaxTopicLength];
         PubMqtt *mqtt;
+
+        bool isInitialized;
+
+        uint32_t lastRun;
 
         ExportQueue queue[MaxQueueEntries];
         uint8_t queueIdxWrite;
         uint8_t queueIdxRead;
 
-        uint32_t lastRun;
+        Powermeter* pm;
+        Battery* bat;
 
         DynamicJsonHandler _log;
 
     private:
         std::vector<std::unique_ptr<ZeroExportGroup>> groups;
-        Powermeter* pm;
-        Battery* batt;
         SemaphoreHandle_t mutex;
         StaticSemaphore_t mutex_buffer;
 

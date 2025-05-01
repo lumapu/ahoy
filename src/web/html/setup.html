@@ -1933,11 +1933,11 @@
                     [3, "L3"],
                 ]
 
-                let battIds = []
+                let batIds = []
                 for (var i = 0; i < settings.bat.cfgs.length; i++) {
                     if (settings.bat.cfgs[i].enabled != true) continue;
                     if (settings.bat.cfgs[i] !== undefined && settings.bat.cfgs[i].name) {
-                        battIds.push([
+                        batIds.push([
                             settings.bat.cfgs[i].id,
                             `${settings.bat.cfgs[i].id} - ${settings.bat.cfgs[i].name}`
                         ]);
@@ -1996,10 +1996,10 @@
                     // Battery
                     ml("div", {id: "div{#ZE_GROUP_TAB_BATTERY}", class: "tab-content hide"}, [
                         divRow("{#ZE_GROUP_TAB_BATTERY_ENABLED}",
-                            checkbox("zeCfg_battEnabled", "", obj.battEnabled)
+                            checkbox("zeCfg_batEnabled", "", obj.batEnabled)
                         ),
                         divRow("{#ZE_GROUP_TAB_BATTERY_ID}",
-                            select(null, obj.battId, battIds, {id: "zeCfg_battId"})
+                            select(null, obj.batId, batIds, {id: "zeCfg_batId"})
                         ),
                     ]),
                     // Advanced
@@ -2029,7 +2029,7 @@
                 modal("{#ZE_GROUP_EDIT_MODAL}: " + obj.name, html);
 
 //                hidePmTypeSettings(document.getElementById("pm_type"));
-                hideBattCfg(document.getElementById("battCfg"));
+                hideBattCfg(document.getElementById("batCfg"));
 
                 function save(id) {
                     let el = {
@@ -2042,8 +2042,8 @@
 
                         inverters: [],
 
-                        battEnabled: get("zeCfg_battEnabled"),
-                        battId: get("zeCfg_battId"),
+                        batEnabled: get("zeCfg_batEnabled"),
+                        batId: get("zeCfg_batId"),
 
                         setPoint: get("setPoint"),
                         minimum: get("minimum"),
@@ -2129,7 +2129,7 @@
                         }
                     }
 
-                    var opts = ["battTopic", "battLimitOn", "battLimitOff"]
+                    var opts = ["batTopic", "batLimitOn", "batLimitOff"]
                     const optMap = new Map([
                         [0,  [0,0,0]], // None
                         [1,  [0,1,1]], // Inverter U DC

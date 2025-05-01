@@ -14,18 +14,19 @@ Consumer::Consumer(IApp *app, HmSystem *sys, uint32_t *timestamp, HttpClientHelp
 
     , cfg {nullptr}
 
-    , pm {nullptr}
+    , isInitialized {false}
 
     , mqttTopic {}
     , mqtt {nullptr}
 
-    , isInitialized {false}
-
     , previousTsp {millis()}
+
     , httpHelper {httpHelper}
 
     , newData {false}
     , newDataCb {newDataCb}
+
+    , pm {nullptr}
 {}
 
 void Consumer::setup(SettingConsumer *cfg, Powermeter *pm, const char mqttTopic[], PubMqtt *mqtt) {
@@ -43,7 +44,7 @@ void Consumer::setup(SettingConsumer *cfg, Powermeter *pm, const char mqttTopic[
 }
 
 void Consumer::loop() {
-    cleanDeferredCfgDeletes();
+    this->cleanDeferredCfgDeletes();
 
     if ((!this->isInitialized) || (!this->cfg->enabled))
         return; // skip when not initialized or not enabled

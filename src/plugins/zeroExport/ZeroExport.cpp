@@ -19,16 +19,16 @@ ZeroExport::ZeroExport(IApp *app, HmSystem *sys, uint32_t *timestamp)
     , mqttTopic {}
     , mqtt {nullptr}
 
+    , lastRun {0}
+
     , queue {}
     , queueIdxWrite {0}
     , queueIdxRead {0}
 
-    , lastRun {0}
+    , pm {nullptr}
+    , bat {nullptr}
 
     , _log {}
-
-    , pm {nullptr}
-    , batt {nullptr}
 {
     this->mutex = xSemaphoreCreateBinaryStatic(&this->mutex_buffer);
     xSemaphoreGive(this->mutex);
@@ -38,7 +38,7 @@ void ZeroExport::setup(SettingZeroExport *cfg, Powermeter *pm, Battery *bat, con
     this->cfg = cfg;
 
     this->pm = pm;
-    this->batt = bat;
+    this->bat = bat;
 
     snprintf(this->mqttTopic, SettingMqtt::MqttMaxTopicLength, "%s", mqttTopic);
     this->mqtt = mqtt;
@@ -118,10 +118,10 @@ void ZeroExport::loop() {
         return;
     }
 
-CfgGroup->powerL1 = 0;
-CfgGroup->powerL2 = 0;
-CfgGroup->powerL3 = 0;
-CfgGroup->powerSum = 0;
+    CfgGroup->powerL1 = 0;
+    CfgGroup->powerL2 = 0;
+    CfgGroup->powerL3 = 0;
+    CfgGroup->powerSum = 0;
 
     uint16_t groupPower = 0;
     uint16_t groupLimit = 0;
@@ -158,25 +158,25 @@ CfgGroup->powerSum = 0;
     _log.addProperty("gL", groupLimit);
 
     // Batteryprotection
-    BatteryCfg *battCfg = this->batt->findCfgById(CfgGroup->battId);
-    if(battCfg == nullptr) {
+    BatteryCfg *batCfg = this->bat->findCfgById(CfgGroup->batId);
+    if(batCfg == nullptr) {
         // TODO: Switch WR off. Alarm.
         CfgGroup->enabled = false;
-        Log.error("ze: loop: iv: %d batt: %d not found.", CfgGroupInv->id, battCfg->id);
+        Log.error("ze: loop: iv: %d bat: %d not found.", CfgGroupInv->id, batCfg->id);
         return;
     }
-    if(battCfg->enabled != true) {
+    if(batCfg->enabled != true) {
         // TODO: Errorhandling
-        Log.error("ze: loop: iv: %d batt: %d disabled.", CfgGroupInv->id, battCfg->id);
+        Log.error("ze: loop: iv: %d bat: %d disabled.", CfgGroupInv->id, batCfg->id);
         return;
     }
     if (CfgGroup->enabled == true) {
-        CfgGroup->mainSwitch = battCfg->mainSwitch;
+        CfgGroup->mainSwitch = batCfg->mainSwitch;
     } else {
         CfgGroup->mainSwitch = true;
     }
 
-    Log.info("ze: loop: iv: %d batt: %d", CfgGroupInv->id, (uint8_t)CfgGroup->mainSwitch);
+    Log.info("ze: loop: iv: %d bat: %d", CfgGroupInv->id, (uint8_t)CfgGroup->mainSwitch);
 
     // Controller
 
@@ -836,7 +836,7 @@ void ZeroExport::mqttPublish(String gr, String payload, bool retain) {
 
 bool ZeroExport::onMqttMessageZeroExport(const char* topic, const uint8_t* payload, size_t len)
 {
-return true;
+
     // check if topic is for zeroExport
     String baseTopic = String(mqttTopic) + String("/ze/ctrl");
 
@@ -879,20 +879,26 @@ return true;
             baseTopic += String("/") + String(topicGroup); // add '/+'
             p = topic + strlen(baseTopic.c_str());
 
+            ZeroExportGroup *grp = this->findGroupById(topicGroup);
+            if (grp == nullptr) {
+// TODO: log
+                return false;
+            }
+
             // "topic":"???/zero/ctrl/groups/+/enabled"
-            if (checkBoolProperty(p, "/enabled", payload, len, &findGroupById(topicGroup)->enabled, &_log)) return true;
+            if (checkBoolProperty(p, "/enabled", payload, len, &grp->enabled, &_log)) return true;
 // Reconnect
             // "topic":"???/zero/ctrl/groups/+/sleep"
-            if (checkBoolProperty(p, "/sleep", payload, len, &findGroupById(topicGroup)->sleep, &_log)) return true;
+            if (checkBoolProperty(p, "/sleep", payload, len, &grp->sleep, &_log)) return true;
 
             // "topic":"???/zero/ctrl/groups/+/advanced/setPoint"
-            if (checkIntegerProperty(p, "/advanced/setPoint", payload, len, &findGroupById(topicGroup)->setPoint, &_log)) return true;
+            if (checkIntegerProperty(p, "/advanced/setPoint", payload, len, &grp->setPoint, &_log)) return true;
 
             // "topic":"???/zero/ctrl/groups/+/advanced/powerTolerance"
-            if (checkIntegerProperty(p, "/advanced/powerTolerance", payload, len, &findGroupById(topicGroup)->powerTolerance, &_log)) return true;
+            if (checkIntegerProperty(p, "/advanced/powerTolerance", payload, len, &grp->powerTolerance, &_log)) return true;
 
             // "topic":"???/zero/ctrl/groups/+/advanced/powerMax"
-            if (checkIntegerProperty(p, "/advanced/powerMax", payload, len, &findGroupById(topicGroup)->powerMax, &_log)) return true;
+            if (checkIntegerProperty(p, "/advanced/powerMax", payload, len, &grp->powerMax, &_log)) return true;
 
             // "topic":"???/zero/ctrl/groups/+/inverter"
             if (strncmp(p, "/inverter", strlen("/inverter")) == 0) {
@@ -921,16 +927,22 @@ return true;
                 baseTopic += String("/") + String(topicInverter); // add '/+'
                 p = topic + strlen(baseTopic.c_str());
 
+                ZeroExportGroupInverter *iv = grp->findInverterById(topicInverter);
+                if (iv == nullptr) {
+// TODO: Log
+                    return false;
+                }
+
                 // "topic":"???/zero/ctrl/groups/+/inverter/+/enabled"
-                if (checkBoolProperty(p, "/enabled", payload, len, &findGroupById(topicGroup)->findInverterById(topicInverter)->enabled, &_log))
+                if (checkBoolProperty(p, "/enabled", payload, len, &iv->enabled, &_log))
                     return true;
 
                 // "topic":"???/zero/ctrl/groups/+/inverter/+/powerMin"
-                if (checkIntegerProperty(p, "/powerMin", payload, len, &findGroupById(topicGroup)->findInverterById(topicInverter)->powerMin, &_log))
+                if (checkIntegerProperty(p, "/powerMin", payload, len, &iv->powerMin, &_log))
                     return true;
 
                 // "topic":"???/zero/ctrl/groups/+/inverter/+/powerMax"
-                if (checkIntegerProperty(p, "/powerMax", payload, len, &findGroupById(topicGroup)->findInverterById(topicInverter)->powerMax, &_log))
+                if (checkIntegerProperty(p, "/powerMax", payload, len, &iv->powerMax, &_log))
                     return true;
 
             }

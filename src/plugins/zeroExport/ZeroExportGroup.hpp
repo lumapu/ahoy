@@ -16,35 +16,13 @@
 #include "ZeroExportGroupInverter.hpp"
 
 class ZeroExportGroup {
-    public: /*types*/
-        constexpr static uint8_t MaxLengthPmSrc = 100;
-        constexpr static uint8_t MaxLengthPmJsonPath = 100;
-
-//        enum class BatteryCfg : uint8_t {
-//            none,
-//            invUdc,
-//            mqttU,
-//            mqttSoC
-//        };
+//    public: /*types*/
+//        constexpr static uint8_t MaxLengthPmSrc = 100;
+//        constexpr static uint8_t MaxLengthPmJsonPath = 100;
 
     public: /*types*/
         constexpr static uint8_t MaxLengthName = 25;
-//        constexpr static uint8_t MaxLengthPmUser = 25;
-//        constexpr static uint8_t MaxLengthPmPass = 25;
-//        constexpr static uint8_t MaxLengthPmCred = 68;
-//        constexpr static uint8_t MaxLengthBattTopic = 100;
-
         constexpr static uint8_t PowerMeterBufferLength = 5;
-
-//        enum class PowermeterType : uint8_t {
-//            None,
-//            Shelly,
-//            Tasmota,
-//            Mqtt,
-//            Hichi,
-//            Tibber,
-//            Shrdzm
-//        };
 
         enum class PowermeterTarget : uint8_t {
             Sum,
@@ -73,22 +51,11 @@ class ZeroExportGroup {
 
         // Powermeter
         uint8_t pmId;
-//        uint8_t pm_refresh;
-//        PowermeterType pm_type;
-//        char pm_src[MaxLengthPmSrc];
-//        char pm_jsonPath[MaxLengthPmJsonPath];
-//        char pm_user[MaxLengthPmUser];
-//        char pm_pass[MaxLengthPmPass];
-//        char pm_cred[MaxLengthPmCred];
         PowermeterTarget pmTarget;
 
         // Battery
-        bool battEnabled;
-        uint8_t battId;
-//        BatteryCfg battCfg;
-//        char battTopic[MaxLengthBattTopic];
-//        float battLimitOn;
-//        float battLimitOff;
+        bool batEnabled;
+        uint8_t batId;
 
         // Advanced
         int16_t setPoint;
@@ -117,8 +84,6 @@ class ZeroExportGroup {
         uint32_t lastRefresh;
         uint16_t wait;
 
-//        float battValue;
-//        bool battSwitchInit;
         bool mainSwitch;
 
         float eSum;

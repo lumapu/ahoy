@@ -8,23 +8,23 @@
 #include "Battery.hpp"
 
 Battery::Battery(IApp *app, HmSystem *sys, uint32_t *timestamp, HttpClientHelper* httpHelper, NewDataCb newDataCb)
-: app {app}
-, sys {sys}
-, timestamp {timestamp}
+    : app {app}
+    , sys {sys}
+    , timestamp {timestamp}
 
-, cfg {nullptr}
+    , cfg {nullptr}
 
-, mqttTopic {}
-, mqtt {nullptr}
+    , isInitialized {false}
 
-, isInitialized {false}
+    , mqttTopic {}
+    , mqtt {nullptr}
 
-, previousTsp {millis()}
+    , previousTsp {millis()}
 
-, newData {false}
-, newDataCb {newDataCb}
+    , newData {false}
+    , newDataCb {newDataCb}
 
-, log {}
+    , log {}
 {}
 
 void Battery::setup(SettingBattery *cfg, const char mqttTopic[], PubMqtt *mqtt) {

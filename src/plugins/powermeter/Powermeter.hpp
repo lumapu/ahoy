@@ -62,8 +62,6 @@ class Powermeter {
         bool onMqttMessage(const char* topic, const uint8_t* payload, size_t len);
 
     private:
-
-    private:
         IApp *app;
         HmSystem *sys;
         uint32_t *timestamp;
@@ -74,9 +72,11 @@ class Powermeter {
         PubMqtt *mqtt;
 
         bool isInitialized;
+
         uint32_t previousTsp;
 
         HttpClientHelper* httpHelper;
+
         bool newData;
         NewDataCb newDataCb;
 

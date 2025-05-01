@@ -49,9 +49,6 @@ class Battery {
         void onMqttConnect();
         bool onMqttMessage(const char* topic, const uint8_t* payload, size_t len);
 
-
-
-
     private:
         IApp *app;
         HmSystem *sys;
@@ -63,6 +60,7 @@ class Battery {
         PubMqtt *mqtt;
 
         bool isInitialized;
+
         uint32_t previousTsp;
 
         bool newData;
@@ -70,7 +68,6 @@ class Battery {
 
         DynamicJsonHandler log;
 
-    private:
         std::vector<std::unique_ptr<BatteryCfg>> cfgs;
         std::queue<std::pair<BatteryCfg*, uint32_t>> deferredCfgDeletes;
 //        SemaphoreHandle_t mutex;

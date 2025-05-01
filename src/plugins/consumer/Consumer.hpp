@@ -60,17 +60,18 @@ class Consumer {
         PubMqtt *mqtt;
 
         bool isInitialized;
+
         uint32_t previousTsp;
 
         HttpClientHelper* httpHelper;
+
         bool newData;
         NewDataCb newDataCb;
 
+        Powermeter* pm;
+
         std::vector<std::unique_ptr<ConsumerCfg>> cfgs;
         std::queue<std::pair<ConsumerCfg*, uint32_t>> deferredCfgDeletes;
-        Powermeter* pm;
-//        Powermeter pm;
-//        PowermeterCfg* pmCfg;
 };
 
 #endif /*__PLUGIN_CONSUMER_HPP__*/

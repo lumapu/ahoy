@@ -14,17 +14,12 @@ ZeroExportGroup::ZeroExportGroup(uint8_t id)
     , enabled {false}
 
     // Powermeter
-//    , pm_refresh {5}
-//    , pm_type {PowermeterType::None}
     , pmId {0}
     , pmTarget {PowermeterTarget::Sum}
 
     // Battery
-    , battEnabled {false}
-    , battId {0}
-//    , battCfg {BatteryCfg::none}
-//    , battLimitOn {0}
-//    , battLimitOff {0}
+    , batEnabled {false}
+    , batId {0}
 
     // Advanced
     , setPoint {0}
@@ -50,8 +45,6 @@ ZeroExportGroup::ZeroExportGroup(uint8_t id)
     , lastRefresh {0}
     , wait {60000}
 
-//    , battValue {0}
-//    , battSwitchInit {false}
     , mainSwitch {false}
 
     , eSum {0}
@@ -64,12 +57,6 @@ ZeroExportGroup::ZeroExportGroup(uint8_t id)
     , inverters {}
 {
     memset(name, 0, MaxLengthName);
-//    memset(pm_src, 0, MaxLengthPmSrc);
-//    memset(pm_jsonPath, 0, MaxLengthPmJsonPath);
-//    memset(pm_user, 0, MaxLengthPmUser);
-//    memset(pm_pass, 0, MaxLengthPmPass);
-//    memset(pm_cred, 0, MaxLengthPmCred);
-//    memset(battTopic, 0, MaxLengthBattTopic);
 }
 
 uint8_t ZeroExportGroup::getNumberOfInverters() {

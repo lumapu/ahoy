@@ -57,12 +57,8 @@ o[F("pmTarget")] = (uint8_t)grp->pmTarget;
             });
 
             // Battery
-            o[F("battEnabled")] = grp->battEnabled;
-            o[F("battId")] = (uint8_t)grp->battId;
-//            o[F("battCfg")] = (uint8_t)grp->battCfg;
-//            o[F("battTopic")] = grp->battTopic;
-//            o[F("battLimitOn")] = grp->battLimitOn;
-//            o[F("battLimitOff")] = grp->battLimitOff;
+            o[F("batEnabled")] = grp->batEnabled;
+            o[F("batId")] = (uint8_t)grp->batId;
 
             // Advanced
             o[F("setPoint")] = grp->setPoint;
@@ -142,12 +138,8 @@ getVal<uint8_t>(grpObj, F("pmTarget"), (uint8_t*)(&grp->pmTarget));
                 }
 
                 // Battery
-                getVal<bool>(grpObj, F("battEnabled"), &grp->battEnabled);
-                getVal<uint8_t>(grpObj, F("battId"), &grp->battId);
-//                getVal<uint8_t>(grpObj, F("battCfg"), (uint8_t*)(&grp->battCfg));
-//                getChar(grpObj, F("battTopic"), grp->battTopic, ZeroExportGroup::MaxLengthBattTopic);
-//                getVal<float>(grpObj, F("battLimitOn"), &grp->battLimitOn);
-//                getVal<float>(grpObj, F("battLimitOff"), &grp->battLimitOff);
+                getVal<bool>(grpObj, F("batEnabled"), &grp->batEnabled);
+                getVal<uint8_t>(grpObj, F("batId"), &grp->batId);
 
                 // Advanced
                 getVal<int16_t>(grpObj, F("setPoint"), &grp->setPoint);

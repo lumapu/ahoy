@@ -14,12 +14,13 @@ Powermeter::Powermeter(IApp *app, HmSystem *sys, uint32_t *timestamp, HttpClient
 
     , cfg {nullptr}
 
+    , isInitialized {false}
+
     , mqttTopic {}
     , mqtt {nullptr}
 
-    , isInitialized {false}
-
     , previousTsp {millis()}
+
     , httpHelper {httpHelper}
 
     , newData {false}
@@ -39,7 +40,7 @@ void Powermeter::setup(SettingPowermeter *cfg, const char mqttTopic[], PubMqtt *
 }
 
 void Powermeter::loop() {
-    cleanDeferredCfgDeletes();
+    this->cleanDeferredCfgDeletes();
 
     if ((!this->isInitialized) || (!this->cfg->enabled))
         return; // skip when not initialized and not enabled
