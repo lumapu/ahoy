@@ -158,19 +158,21 @@ void ZeroExport::loop() {
     _log.addProperty("gL", groupLimit);
 
     // Batteryprotection
-    BatteryCfg *batCfg = this->bat->findCfgById(CfgGroup->batId);
-    if(batCfg == nullptr) {
-        // TODO: Switch WR off. Alarm.
-        CfgGroup->enabled = false;
-        Log.error("ze: loop: iv: %d bat: %d not found.", CfgGroupInv->id, batCfg->id);
-        return;
-    }
-    if(batCfg->enabled != true) {
-        // TODO: Errorhandling
-        Log.error("ze: loop: iv: %d bat: %d disabled.", CfgGroupInv->id, batCfg->id);
-        return;
-    }
     if (CfgGroup->enabled == true) {
+        BatteryCfg *batCfg = this->bat->findCfgById(CfgGroup->batId);
+        if(batCfg == nullptr) {
+            // TODO: Switch WR off. Alarm.
+//            CfgGroup->enabled = false;
+            CfgGroup->mainSwitch = false;
+            Log.error("ze: loop: iv: %d bat: %d not found.", CfgGroupInv->id, batCfg->id);
+            return;
+        }
+        if(batCfg->enabled != true) {
+            // TODO: Errorhandling
+            CfgGroup->mainSwitch = false;
+            Log.error("ze: loop: iv: %d bat: %d disabled.", CfgGroupInv->id, batCfg->id);
+            return;
+        }
         CfgGroup->mainSwitch = batCfg->mainSwitch;
     } else {
         CfgGroup->mainSwitch = true;
@@ -185,7 +187,7 @@ void ZeroExport::loop() {
     if(pmCfg == nullptr) {
         // TODO: Switch WR off. Alarm.
         CfgGroup->enabled = false;
-        Log.error("ze: loop: iv: %d pm: %d not found.", CfgGroupInv->id, pmCfg->id);
+        Log.error("ze: loop: iv: %d pm: %d not found.", CfgGroupInv->id, CfgGroup->pmId);
         return;
     }
     if(pmCfg->enabled != true) {
@@ -255,16 +257,16 @@ void ZeroExport::loop() {
     float Ki = CfgGroup->Ki * -0.001;
     float Kd = CfgGroup->Kd * -0.001;
     unsigned long Ta = Tsp - CfgGroup->lastRefresh;
+    if (Ta == 0) {
+        _log.addProperty("Error", "Ta = 0 -> Ta = 1");
+        Ta = 1;
+    }
     CfgGroup->lastRefresh = Tsp;
     int16_t yP = Kp * e;
     CfgGroup->eSum += e;
+// TODO: if (eSum > ?) eSum = ??;
+// TODO: if (eSum < ?) eSum = ??;
     int16_t yI = Ki * Ta * CfgGroup->eSum;
-    if (Ta == 0) {
-        _log.addProperty("Error", "Ta = 0");
-        sendLog();
-        clearLog();
-        return;
-    }
     int16_t yD = Kd * (e - CfgGroup->eOld) / Ta;
 
     if (this->cfg->debug) {
