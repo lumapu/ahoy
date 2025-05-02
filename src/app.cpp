@@ -90,9 +90,9 @@ void app::setup() {
     resetSystem();
     esp_task_wdt_reset();
 
-//    #if defined(UTIL_LFS)
-//        LFS::instance().init();
-//    #endif /*UTIL_LFS*/
+    #if defined(UTIL_LFS)
+        LFS::instance().init();
+    #endif /*UTIL_LFS*/
 
     mSettings.setup(mConfig);
     ah::Scheduler::setup();

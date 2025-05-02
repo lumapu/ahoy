@@ -20,9 +20,9 @@
 //    #include "utils/psram.h"
 //#endif /*UTIL_PSRAM*/
 
-//#if defined(UTIL_LFS)
-//    #include "utils/lfs.h"
-//#endif /*UTIL_LFS*/
+#if defined(UTIL_LFS)
+    #include "utils/lfs.h"
+#endif /*UTIL_LFS*/
 
 #if defined(UTIL_I2C)
     #include "utils/i2c.h"
@@ -238,7 +238,8 @@ class app : public IApp, public ah::Scheduler {
         }
 
         bool eraseSettings() {
-            return mSettings.eraseSettings();
+//            return mSettings.eraseSettings();
+            return LFS::instance().format();
         }
 
         void getConfiguration(JsonObject obj) {

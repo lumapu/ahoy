@@ -7,6 +7,7 @@
 
 #include "History.hpp"
 #include <LittleFS.h>
+#include "utils/lfs.h"
 //#include "mbedtls/base64.h"
 
 HistoryData::HistoryData(IApp *app, HmSystem *sys, uint32_t *timestamp, OnUpdateEvent onUpdateEvent)
@@ -42,12 +43,20 @@ void HistoryData::setup(SettingDtu *config) {
     this->yieldDay.refreshCycle = 60;
     #endif
 
-    File fp = LittleFS.open(StoragePath, "rb");
-    if(fp) {
-        uint8_t* ptr = reinterpret_cast<uint8_t*>(this->curPwrDay.data.data());
-        fp.read(ptr, DataLength * sizeof(uint16_t));
-        fp.close();
-        LittleFS.remove(StoragePath);
+    if (LFS::instance().lock(portMAX_DELAY))
+    {
+        File fp = LittleFS.open(StoragePath, "rb");
+        if(fp) {
+            uint8_t* ptr = reinterpret_cast<uint8_t*>(this->curPwrDay.data.data());
+            fp.read(ptr, DataLength * sizeof(uint16_t));
+            fp.close();
+            LittleFS.remove(StoragePath);
+        }
+        LFS::instance().unlock();
+    }
+    else
+    {
+        Log.error("LFS lock timeout.");
     }
 }
 
@@ -235,11 +244,19 @@ uint32_t HistoryData::getPeriod(StorageType type) {
 }
 
 void HistoryData::backupToFile() {
-    File fp = LittleFS.open(StoragePath, "wb");
-    if(fp) {
-        uint8_t* ptr = reinterpret_cast<uint8_t*>(this->curPwrDay.data.data());
-        fp.write(ptr, DataLength * sizeof(uint16_t));
-        fp.close();
+    if (LFS::instance().lock(portMAX_DELAY))
+    {
+        File fp = LittleFS.open(StoragePath, "wb");
+        if(fp) {
+            uint8_t* ptr = reinterpret_cast<uint8_t*>(this->curPwrDay.data.data());
+            fp.write(ptr, DataLength * sizeof(uint16_t));
+            fp.close();
+        }
+        LFS::instance().unlock();
+    }
+    else
+    {
+        Log.error("LFS lock timeout.");
     }
 }
 

@@ -5,9 +5,11 @@
 
 #include <LittleFS.h>
 #include "Settings.h"
+#include "utils/lfs.h"
+
 #include "../hm/NrfRadio.hpp"
 #if defined(ESP32)
-#include "../hms/CmtRadio.hpp"
+    #include "../hms/CmtRadio.hpp"
 #endif
 
 Settings::Settings(HmSystem *sys)
@@ -55,60 +57,67 @@ Settings::Settings(HmSystem *sys)
 void Settings::setup(Config *&c) {
     c = &this->cfg;
 
-    #if !defined(ESP32)
-        LittleFSConfig lfscfg;
-        lfscfg.setAutoFormat(false);
-        LittleFS.setConfig(lfscfg);
-        #define LITTLFS_TRUE
-        #define LITTLFS_FALSE
-    #else
-        #define LITTLFS_TRUE true
-        #define LITTLFS_FALSE false
-    #endif
+    // #if !defined(ESP32)
+    //     LittleFSConfig lfscfg;
+    //     lfscfg.setAutoFormat(false);
+    //     LittleFS.setConfig(lfscfg);
+    //     #define LITTLFS_TRUE
+    //     #define LITTLFS_FALSE
+    // #else
+    //     #define LITTLFS_TRUE true
+    //     #define LITTLFS_FALSE false
+    // #endif
 
-    Log.info("init LittleFs");
+    // Log.info("init LittleFs");
 
-    if(!LittleFS.begin(LITTLFS_FALSE)) {
-        Log.info(".. format ..");
-        LittleFS.format();
-        if(LittleFS.begin(LITTLFS_TRUE))
-            Log.info(".. success");
-        else
-            Log.info(".. failed");
-    } else
-        Log.info(" .. done");
+    // if(!LittleFS.begin(LITTLFS_FALSE)) {
+    //     Log.info(".. format ..");
+    //     LittleFS.format();
+    //     if(LittleFS.begin(LITTLFS_TRUE))
+    //         Log.info(".. success");
+    //     else
+    //         Log.info(".. failed");
+    // } else
+    //     Log.info(" .. done");
 
     readSettings("/settings.json");
 }
 
-void Settings::stop() {
-    LittleFS.end();
-}
+//void Settings::stop() {
+    // LittleFS.end();
+//}
 
 bool Settings::readSettings(const char* path) {
     bool retval = false;
-    File fp = LittleFS.open(path, "r");
-    if(fp) {
-        //----
-        // Log.info("%s", fp.readString());
-        // fp.seek(0, SeekSet);
-        //----
+    if (LFS::instance().lock(portMAX_DELAY))
+    {
+        File fp = LittleFS.open(path, "r");
+        if(fp) {
+            //----
+            // Log.info("%s", fp.readString());
+            // fp.seek(0, SeekSet);
+            //----
 
-        DynamicJsonDocument root(ah::getMaxAllocHeap());
-        DeserializationError err = deserializeJson(root, fp);
-        if(!err && (root.size() > 0)) {
-            root.shrinkToFit();
-            fromJson(root.as<JsonObject>());
-            retval = true;
+            DynamicJsonDocument root(ah::getMaxAllocHeap());
+            DeserializationError err = deserializeJson(root, fp);
+            if(!err && (root.size() > 0)) {
+                root.shrinkToFit();
+                fromJson(root.as<JsonObject>());
+                retval = true;
+            }
+
+            this->jsonSize = root.memoryUsage();
+            if(this->jsonSize < 5000)
+                this->jsonSize = 5000;
+
+            fp.close();
         }
-
-        this->jsonSize = root.memoryUsage();
-        if(this->jsonSize < 5000)
-            this->jsonSize = 5000;
-
-        fp.close();
+        LFS::instance().unlock();
     }
-
+    else
+    {
+        Log.error("LFS lock timeout.");
+    }
     return retval;
 }
 
@@ -138,19 +147,27 @@ bool Settings::saveSettings() {
     #endif
 
     if(retval) {
-        File fp = LittleFS.open("/settings.json", "w");
-        if(!fp) {
-            Log.error("can't open settings file!");
-            retval = false;
-        }
+        if (LFS::instance().lock(portMAX_DELAY))
+        {
+            File fp = LittleFS.open("/settings.json", "w");
+            if(!fp) {
+                Log.error("can't open settings file!");
+                retval = false;
+            }
 
-        if(0 == serializeJson(obj, fp)) {
-            Log.error("can't write settings file!");
-            retval = false;
-        }
+            if(0 == serializeJson(obj, fp)) {
+                Log.error("can't write settings file!");
+                retval = false;
+            }
 
-        this->jsonSize = json.memoryUsage();
-        fp.close();
+            this->jsonSize = json.memoryUsage();
+            fp.close();
+            LFS::instance().unlock();
+        }
+        else
+        {
+            Log.error("LFS lock timeout.");
+        }
     }
 
     if(retval)
@@ -160,9 +177,9 @@ bool Settings::saveSettings() {
 }
 
 
-bool Settings::eraseSettings() {
-    return LittleFS.format();
-}
+//bool Settings::eraseSettings() {
+    // return LittleFS.format();
+//}
 
 void Settings::toJson(JsonObject obj) {
     for (const auto& elm : settings) {
