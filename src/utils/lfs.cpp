@@ -53,11 +53,19 @@ void LFS::init() {
 }
 
 void LFS::stop() {
-    LittleFS.end();
+    if (this->lock()) {
+        LittleFS.end();
+        this->unlock();
+    }
 }
 
 bool LFS::format() {
-    return LittleFS.format();
+    bool result = false;
+    if (this->lock()) {
+        result = LittleFS.format();
+        this->unlock();
+    }
+    return result;
 }
 
 bool LFS::lock(TickType_t timeout) {
