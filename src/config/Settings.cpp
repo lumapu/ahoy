@@ -18,6 +18,9 @@ Settings::Settings(HmSystem *sys)
         #if defined(UTIL_I2C)
             &this->cfg.i2c,
         #endif
+        #if defined(UTIL_STORE)
+            &this->cfg.store,
+        #endif
         &this->cfg.wifi,
         #if defined(ETHERNET)
             &this->cfg.eth,

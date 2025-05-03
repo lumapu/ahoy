@@ -116,22 +116,21 @@ void app::setup() {
         if (this->mConfig->i2c.enabled == true) {
             I2C::instance().init(this->mConfig->i2c.pinSDA, this->mConfig->i2c.pinSCL, this->mConfig->i2c.freq);
 
-        #if defined(UTIL_RTC)
-            RTC::instance().init();
-            if (this->mTimestamp == 0)
-            this->mTimestamp = RTC::instance().getTimestamp();
-        #endif /*UTIL_RTC*/
+            #if defined(UTIL_RTC)
+                RTC::instance().init();
+                if (this->mTimestamp == 0)
+                this->mTimestamp = RTC::instance().getTimestamp();
+            #endif /*UTIL_RTC*/
         }
     #endif /*UTIL_I2C*/
 
     esp_task_wdt_reset();
 
-//    #if defined(UTIL_LFS) || defined(UTIL_I2C)
-//        #if defined(UTIL_STORE)
-//#warning("Im nächsten Schritt muss die STORE Konfiguration aus den Settings geladen werden.");
-//            STORE::instance().init(STORE::store_mode_t::STORE_MODE_FILE, 256);
-//        #endif /*UTIL_STORE*/
-//    #endif /*UTIL_LFS || UTIL_I2C*/
+    #if defined(UTIL_LFS) || defined(UTIL_I2C)
+        if (this->mConfig->store.enabled == true) {
+            STORE::instance().init(this->mConfig->store.mode, this->mConfig->store.size, this->mConfig->store.i2cAddress);
+        }
+    #endif /*UTIL_LFS || UTIL_I2C*/
 
     esp_task_wdt_reset();
 

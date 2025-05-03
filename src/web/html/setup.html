@@ -646,6 +646,22 @@
                 ]
                 /*ENDIF_UTIL_I2C*/
 
+                /*IF_UTIL_STORE*/
+                var store_modes = [
+                    [0, "-"],
+                    [1, "EEPROM"],
+                    [2, "File"]
+                ]
+
+                var store_sizes = [
+                    [4096, "4 kByte"]
+                ]
+
+                var store_i2cAddresss = [
+                    [0x57, "0x57 - AT24C32 - 256 kBit = 4 kByte"]
+                ]
+                /*IF_UTIL_STORE*/
+
                 var displays = [
                     [0, "{#DISP_NONE}"],
                     [2, "SH1106 128x64 (1.3\")"],
@@ -717,20 +733,28 @@
                                 /*IF_UTIL_I2C*/
                                 grp("{#I2C}", "i2c", [
                                     ["{#I2C_ENABLE}", checkbox("i2c_en", "", o.i2c.en), ...cbClass],
-                                    ["{#I2C_PIN_SDA}", select("i2c_pinSDA", o.i2c.pinSDA, getPins())],
                                     ["{#I2C_PIN_SCL}", select("i2c_pinSCL", o.i2c.pinSCL, getPins())],
+                                    ["{#I2C_PIN_SDA}", select("i2c_pinSDA", o.i2c.pinSDA, getPins())],
                                     ["{#I2C_FREQ}", select("i2c_freq", o.i2c.freq, i2c_freqs)],
-                                //     /*IF_UTIL_RTC*/
-                                //     ["{#I2C_RTC_ENABLE}", checkbox("i2c_rtc_en", "", o.i2c_rtc.en), ...cbClass],
-                                //     /*ENDIF_UTIL_RTC*/
-                                //     /*IF_UTIL_STORE*/
-                                //     ["{#I2C_STORE_ENABLE}", checkbox("i2c_store_en", "", o.i2c_store.en), ...cbClass],
-                                //     ["{#I2C_STORE_MODE}", select("i2c_store_mode", o.i2c_store.mode, getMode())],
-                                //     ["{#I2C_STORE_SIZE}", select("i2c_store_size", o.i2c_store.size, getSize())],
-                                //     ["{#I2C_STORE_ADDRESS}", select("i2c_store_address", o.i2c_store.size, getAddr())],
-                                //     ["{#I2C_STORE_FILENAME}", ml("input", {type: "text", id: "i2c_store_filename", value: o.i2c_store.file_name})],
-                                //     /*ENDIF_UTIL_STORE*/
+                                    // /*IF_UTIL_RTC*/
+                                    // ["{#I2C_RTC_ENABLE}", checkbox("i2c_rtc_en", "", o.i2c_rtc.en), ...cbClass],
+                                    // /*ENDIF_UTIL_RTC*/
+                                    // /*IF_UTIL_STORE*/
+                                    // ["{#I2C_STORE_ENABLE}", checkbox("i2c_store_en", "", o.i2c_store.en), ...cbClass],
+                                    // ["{#I2C_STORE_MODE}", select("i2c_store_mode", o.i2c_store.mode, getMode())],
+                                    // ["{#I2C_STORE_SIZE}", select("i2c_store_size", o.i2c_store.size, getSize())],
+                                    // ["{#I2C_STORE_ADDRESS}", select("i2c_store_address", o.i2c_store.size, getAddr())],
+                                    // ["{#I2C_STORE_FILENAME}", ml("input", {type: "text", id: "i2c_store_filename", value: o.i2c_store.file_name})],
+                                    // /*ENDIF_UTIL_STORE*/
                                 ]),
+                                /*ENDIF_UTIL_I2C*/
+                                /*IF_UTIL_I2C*/
+                                grp("{#STORE}", "store", [
+                                    ["{#STORE_ENABLE}", checkbox("store_en", "", o.store.en), ...cbClass],
+                                    ["{#STORE_MODE}", select("store_mode", o.store.mode, store_modes)],
+                                    ["{#STORE_SIZE}", select("store_size", o.store.size, store_sizes)],
+                                    ["{#STORE_I2C_ADDRESS}", select("store_i2cAddress", o.store.i2cAddress, store_i2cAddresss)],
+                                    ]),
                                 /*ENDIF_UTIL_I2C*/
                                 grp("WiFi", "wifi", [
                                     ["SSID", ml("input", {type: "text", id: "ssid", value: o.wifi.ssid})],
@@ -1136,11 +1160,19 @@
                     /*IF_UTIL_I2C*/
                     i2c: {
                         en: get("i2c_en"),
-                        pinSDA: get("i2c_pinSDA"),
                         pinSCL: get("i2c_pinSCL"),
+                        pinSDA: get("i2c_pinSDA"),
                         freq: get("i2c_freq"),
                     },
                     /*ENDIF_UTIL_I2C*/
+                    /*IF_UTIL_STORE*/
+                    store: {
+                        en: get("store_en"),
+                        mode: get("store_mode"),
+                        size: get("store_size"),
+                        i2cAddress: get("store_i2cAddress")
+                    },
+                    /*IF_UTIL_STORE*/
                     wifi: {
                         ap_pwd: get("wifi_ap_pwd"),
                         ssid: get("ssid"),

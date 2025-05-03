@@ -1054,6 +1054,36 @@
 
 
                 {
+                    "token": "STORE",
+                    "en": "Store",
+                    "de": "Speicher"
+                },
+                {
+                    "token": "STORE_ENABLE",
+                    "en": "Enable",
+                    "de": "Aktiv"
+                },
+                {
+                    "token": "STORE_MODE",
+                    "en": "Mode",
+                    "de": "Modus"
+                },
+                {
+                    "token": "STORE_SIZE",
+                    "en": "Size",
+                    "de": "Größe"
+                },
+                {
+                    "token": "STORE_I2C_ADDRESS",
+                    "en": "i2c address",
+                    "de": "i2c Adresse"
+                },
+
+
+
+
+
+                {
                     "token": "PM",
                     "en": "Power meter",
                     "de": "Leistungsmesser"

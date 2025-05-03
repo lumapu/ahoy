@@ -18,7 +18,11 @@
 #include "../utils/helper.h"
 
 #if defined(UTIL_I2C)
-#include "SettingI2C.h"
+    #include "SettingI2C.h"
+#endif
+
+#if defined(UTIL_STORE)
+    #include "SettingStore.h"
 #endif
 
 #include "SettingNtp.h"
@@ -37,19 +41,19 @@
 #include "SettingWeb.h"
 
 #if defined(PLUGIN_POWERMETER)
-#include "plugin/powermeter/SettingPowermeter.h"
+    #include "plugin/powermeter/SettingPowermeter.h"
 #endif
 
 #if defined(PLUGIN_CONSUMER)
-#include "plugin/consumer/SettingConsumer.h"
+    #include "plugin/consumer/SettingConsumer.h"
 #endif
 
 #if defined(PLUGIN_ZEROEXPORT)
-#include "plugin/zeroExport/SettingZeroExport.h"
+    #include "plugin/zeroExport/SettingZeroExport.h"
 #endif
 
 #if defined(PLUGIN_BATTERY)
-#include "plugin/battery/SettingBattery.h"
+    #include "plugin/battery/SettingBattery.h"
 #endif
 
 class Settings {
@@ -61,6 +65,9 @@ class Settings {
             #if defined(UTIL_I2C)
             SettingI2C i2c;
             #endif /*UTIL_I2C*/
+            #if defined(UTIL_STORE)
+            SettingStore store;
+            #endif /*UTIL_STORE*/
             SettingWifi wifi;
             #if defined(ETHERNET)
             SettingEthernet eth;
@@ -119,6 +126,12 @@ class Settings {
         constexpr static bool HasUtilI2C = false;
         #endif
 
+        #if defined(UTIL_STORE)
+        constexpr static bool HasUtilStore = true;
+        #else
+        constexpr static bool HasUtilStore = false;
+        #endif
+
         #if defined(ESP32)
         constexpr static bool IsESP32 = true;
         #else
@@ -156,7 +169,7 @@ class Settings {
         #endif
 
     private:
-        std::array<SettingBase*, 12 + HasUtilI2C + IsESP32 + HasEthernet + HasPowermeter + HasConsumer + HasZeroExport + HasBattery> settings;
+        std::array<SettingBase*, 12 + HasUtilI2C + HasUtilStore + IsESP32 + HasEthernet + HasPowermeter + HasConsumer + HasZeroExport + HasBattery> settings;
         HmSystem *sys;
         uint32_t jsonSize;
 
