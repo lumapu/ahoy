@@ -108,9 +108,9 @@ void app::setup() {
     //     } else {
     //         Log.info("❌ Es wurde Kein PSRAM gefunden.");
     //     }
+    //
+    //     esp_task_wdt_reset();
     // #endif /*UTIL_PSRAM*/
-
-    esp_task_wdt_reset();
 
     #if defined(UTIL_I2C)
         if (this->mConfig->i2c.enabled == true) {
@@ -121,18 +121,20 @@ void app::setup() {
                 if (this->mTimestamp == 0)
                 this->mTimestamp = RTC::instance().getTimestamp();
             #endif /*UTIL_RTC*/
+
+            esp_task_wdt_reset();
         }
     #endif /*UTIL_I2C*/
 
-    esp_task_wdt_reset();
+    #if defined(UTIL_STORE)
+        #if defined(UTIL_LFS) || defined(UTIL_I2C)
+            if (this->mConfig->store.enabled == true) {
+                STORE::instance().init(this->mConfig->store.mode, this->mConfig->store.size, this->mConfig->store.i2cAddress);
 
-    #if defined(UTIL_LFS) || defined(UTIL_I2C)
-        if (this->mConfig->store.enabled == true) {
-            STORE::instance().init(this->mConfig->store.mode, this->mConfig->store.size, this->mConfig->store.i2cAddress);
-        }
-    #endif /*UTIL_LFS || UTIL_I2C*/
-
-    esp_task_wdt_reset();
+                esp_task_wdt_reset();
+            }
+        #endif /*UTIL_LFS || UTIL_I2C*/
+    #endif /*UTIL_STORE*/
 
     bool ethEnable = false;
     #if defined(ETHERNET)
