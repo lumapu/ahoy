@@ -99,18 +99,18 @@ void app::setup() {
 
     esp_task_wdt_reset();
 
-    // #if defined(UTIL_PSRAM)
-    //     PSRAM::instance().init();
-    //     size_t sizeTotal = PSRAM::instance().getTotalPSRAM();
-    //     size_t sizeUsed = PSRAM::instance().getUsedPSRAM();
-    //     if (sizeTotal > 0) {
-    //         Log.info("✅ Es sind %d von %d Bytes PSRAM verfügbar.", (sizeTotal - sizeUsed), sizeTotal);
-    //     } else {
-    //         Log.info("❌ Es wurde Kein PSRAM gefunden.");
-    //     }
-    //
-    //     esp_task_wdt_reset();
-    // #endif /*UTIL_PSRAM*/
+    #if defined(UTIL_PSRAM)
+        PSRAM::instance().init();
+        size_t sizeTotal = PSRAM::instance().getTotalPSRAM();
+        size_t sizeUsed = PSRAM::instance().getUsedPSRAM();
+        if (sizeTotal > 0) {
+            Log.info("PSRAM: Es sind %u von %u Bytes PSRAM verfügbar.", (sizeTotal - sizeUsed), sizeTotal);
+        } else {
+            Log.info("PSRAM: Es wurde Kein PSRAM gefunden.");
+        }
+
+        esp_task_wdt_reset();
+    #endif /*UTIL_PSRAM*/
 
     #if defined(UTIL_I2C)
         if (this->mConfig->i2c.enabled == true) {

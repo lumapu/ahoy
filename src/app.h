@@ -16,9 +16,9 @@
 #include "config/Settings.h"
 #include "defines.h"
 
-//#if defined(UTIL_PSRAM)
-//    #include "utils/psram.h"
-//#endif /*UTIL_PSRAM*/
+#if defined(UTIL_PSRAM)
+    #include "utils/psram.h"
+#endif /*UTIL_PSRAM*/
 
 #if defined(UTIL_LFS)
     #include "utils/lfs.h"
