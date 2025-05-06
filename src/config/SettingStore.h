@@ -3,6 +3,8 @@
 // Creative Commons - http://creativecommons.org/licenses/by-nc-sa/4.0/deed
 //-----------------------------------------------------------------------------
 
+#if defined(UTIL_STORE)
+
 #ifndef __SETTING_STORE_H__
 #define __SETTING_STORE_H__
 
@@ -31,3 +33,5 @@ class SettingStore : public SettingBase {
 };
 
 #endif /*__SETTING_STORE_H__*/
+
+#endif /*UTIL_STORE*/

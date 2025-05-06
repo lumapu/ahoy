@@ -3,6 +3,8 @@
 // Creative Commons - http://creativecommons.org/licenses/by-nc-sa/4.0/deed
 //-----------------------------------------------------------------------------
 
+#if defined(UTIL_STORE)
+
 #include "SettingStore.h"
 
 SettingStore::SettingStore()
@@ -30,3 +32,5 @@ void SettingStore::fromJson(JsonObject obj) {
     getVal<uint16_t>(obj, F("size"), &this->size);
     getVal<uint8_t>(obj, F("i2cAddress"), &this->i2cAddress);
 }
+
+#endif /*UTIL_STORE*/
