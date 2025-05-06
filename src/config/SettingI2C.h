@@ -3,6 +3,8 @@
 // Creative Commons - http://creativecommons.org/licenses/by-nc-sa/4.0/deed
 //-----------------------------------------------------------------------------
 
+#if defined(UTIL_I2C)
+
 #ifndef __SETTING_I2C_H__
 #define __SETTING_I2C_H__
 
@@ -33,3 +35,5 @@ class SettingI2C : public SettingBase {
 };
 
 #endif /*__SETTING_I2C_H__*/
+
+#endif /*UTIL_I2C*/
