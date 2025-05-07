@@ -183,8 +183,8 @@
                     sysRow("PSRAM {#MAX_FREE_BLOCK}", Math.round(obj.psram_max_free_blk / 1024) + "kB (Fragmentation: " + obj.psram_frag + ")"),
                     /*ENDIF_UTIL_PSRAM*/
                     sysRow("Heap", [
-                        ml("div", {class: "row my-1"}, Math.round(obj.heap_free / 1024) + "kB of " + Math.round(obj.heap_total / 1024) + "kB"),
-                        ml("div", {class: "row my-1"}, progress(obj.heap_free / obj.heap_total * 100))
+                        ml("div", {class: "row my-1"}, Math.round((obj.heap_total - obj.heap_free) / 1024) + "kB of " + Math.round(obj.heap_total / 1024) + "kB"),
+                        ml("div", {class: "row my-1"}, progress((obj.heap_total - obj.heap_free) / obj.heap_total * 100))
                     ]),
                     sysRow("Heap {#MAX_FREE_BLOCK}", Math.round(obj.heap_max_free_blk / 1024) + "kB (Fragmentation: " + obj.heap_frag + ")")
                 ]
