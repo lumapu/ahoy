@@ -54,7 +54,7 @@ class PubMqttInverter {
         std::queue<std::pair<uint8_t, Inverter*>> payloadQueue;
         std::queue<Inverter*> alarmQueue;
 
-        std::array<char, 200> val;
+        std::array<char, 250> val; // 200 was too small for some payloads
         std::array<char, (32 + MAX_NAME_LENGTH + 1)> subTopic;
         std::map<uint8_t, uint32_t> totalTimestamp; // inverter id, timestamp
 
