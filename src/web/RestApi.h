@@ -990,16 +990,20 @@ class RestApi {
                         jsonOut[F("error")] = F("ERR_INVERTER_NOT_FOUND");
                         retval = false;
                     }
+                } else if(String("catch_from_ch") == cmd) {
+                    this->mApp->cmtCatchFromCh(jsonIn[F("id")], jsonIn[F("from_channel")]);
+                }
                 #if defined(PLUGIN_BATTERY)
-                } else if(String("bat_mainSwitch_toggle") == cmd) {
+                else if(String("bat_mainSwitch_toggle") == cmd) {
                     jsonOut[F("id")] = jsonIn[F("id")];
                     BatteryCfg* cfg = this->bat->findCfgById((uint8_t)jsonIn[F("id")]);
                     if(nullptr != cfg) {
                         cfg->mainSwitch = (bool)jsonIn[F("val")];
                         jsonOut[F("val")] = cfg->mainSwitch;
                     }
+                }
                 #endif /*PLUGIN_BATTERY*/
-                } else {
+                else {
                     Inverter *iv = nullptr;
                     bool accepted = true;
                     if(jsonIn.containsKey(F("id"))) {

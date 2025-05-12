@@ -48,6 +48,7 @@ class Radio {
         virtual bool switchFrequencyFromBootCh(Inverter *iv, uint8_t toCh) { return true; }
         virtual bool switchFrequencyCh(Inverter *iv, uint8_t fromCh, uint8_t toCh) { return true; }
         virtual void catchInverter(Inverter *iv, uint8_t toCh) {}
+        virtual void catchInverterFromCh(Inverter *iv, uint8_t fromCh, uint8_t toCh) {}
         virtual bool isChipConnected(void) const { return false; }
         virtual uint8_t getDataRate() const { return 0; }
         virtual std::pair<uint16_t,uint16_t> getFreqRangeMhz(void) { return std::make_pair(0, 0); }

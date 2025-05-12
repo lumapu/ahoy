@@ -16,6 +16,7 @@ CmtRadio::CmtRadio(SettingCmt *cfg)
     , catchIv {nullptr}
     , catchIvCh {0}
     , catchIvToCh {0}
+    , catchForceChannel {false}
 {
 
 }
@@ -106,8 +107,17 @@ bool CmtRadio::switchFrequencyCh(Inverter *iv, uint8_t fromCh, uint8_t toCh) {
 
     this->cmt.switchChannel(fromCh);
     sendSwitchChCmd(iv, toCh);
-    this->cmt.switchChannel(toCh); // TODO: check if this is necessary
     return true;
+}
+
+void CmtRadio::catchInverterFromCh(Inverter *iv, uint8_t fromCh, uint8_t toCh) {
+    if(!isChipConnected())
+        return;
+
+    Log.info("from ch: %d, to ch: %d", fromCh, toCh);
+    this->catchForceChannel = true; // prevent switching automatically during send
+    this->cmt.switchChannel(fromCh);
+    sendSwitchChCmd(iv, toCh);
 }
 
 void CmtRadio::catchInverter(Inverter *iv, uint8_t toCh) {
@@ -142,8 +152,10 @@ uint8_t CmtRadio::getBootCh(void) {
 
 void CmtRadio::sendPacket(Inverter *iv, uint8_t len, bool isRetransmit, bool appendCrc16) {
     // inverters have maybe different settings regarding frequency, only while not searching for inverter
-    if(nullptr == this->catchIv)
+    if((nullptr == this->catchIv) && !this->catchForceChannel)
         this->cmt.switchChannel(iv->getCmtFrequencyIndex());
+
+    this->catchForceChannel = false;
 
     updateCrcs(&len, appendCrc16);
 

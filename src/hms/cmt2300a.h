@@ -293,6 +293,7 @@ class Cmt2300a {
                 mRqstCh = 0xff;
                 mSpi.writeReg(CMT2300A_CUS_FREQ_CHNL, mCurCh);
             }
+            Log.info("cmt cur ch: %d", mCurCh);
 
             if(!cmtSwitchStatus(CMT2300A_GO_TX, CMT2300A_STA_TX))
                 return CmtStatus::ERR_SWITCH_STATE;

@@ -195,11 +195,11 @@ class Web {
                             mSys->loopThroughInverters([this](Inverter* iv) {
                                 payloadEvent(RealTimeRunData_Debug, iv);
                             });
-                        }
-                        else if(String("reboot") == wsType) {
+                        } else if(String("reboot") == wsType) {
                             this->ws.closeAll();
                             mApp->setRebootFlag();
                         }
+
                         #if defined(ENABLE_HISTORY)
                         else if (String("history") == wsType) {
                             wsHistory.push_back(client);

@@ -60,6 +60,7 @@ class IApp {
         virtual bool getCmtEnabled() = 0;
 
         virtual bool cmtSearch(uint8_t id, uint8_t toCh) = 0;
+        virtual void cmtCatchFromCh(uint8_t index, uint8_t fromCh) = 0;
 
         #if defined(ENABLE_MQTT)
         virtual void setMqttDiscoveryFlag() = 0;

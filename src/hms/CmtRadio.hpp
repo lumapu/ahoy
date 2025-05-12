@@ -31,6 +31,7 @@ class CmtRadio : public Radio {
         bool switchFrequencyFromBootCh(Inverter *iv, uint8_t toCh) override;
         bool switchFrequencyCh(Inverter *iv, uint8_t fromCh, uint8_t toCh) override;
 
+        void catchInverterFromCh(Inverter *iv, uint8_t fromCh, uint8_t toCh) override;
         void catchInverter(Inverter *iv, uint8_t toCh) override;
         void catchInverterLoop();
         std::pair<uint16_t,uint16_t> getFreqRangeMhz(void) override;
@@ -57,6 +58,7 @@ class CmtRadio : public Radio {
         Inverter *catchIv;
         uint8_t catchIvCh;
         uint8_t catchIvToCh;
+        bool catchForceChannel;
 };
 
 #endif /*__HMS_RADIO_H__*/
