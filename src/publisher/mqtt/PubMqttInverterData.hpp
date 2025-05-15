@@ -41,6 +41,8 @@ class PubMqttInverter {
         void publishTotal();
         void publishRadioStatistics(Inverter* iv);
         void publishAlarm();
+        void publishInveterStateChange();
+        void publishPowerLimitAck();
 
     private:
         IApp *app;
@@ -53,6 +55,8 @@ class PubMqttInverter {
 
         std::queue<std::pair<uint8_t, Inverter*>> payloadQueue;
         std::queue<Inverter*> alarmQueue;
+        std::queue<std::pair<Inverter*, InverterStatus>> stateChangeQueue;
+        std::queue<Inverter*> powerLimitAckQueue;
 
         std::array<char, 250> val; // 200 was too small for some payloads
         std::array<char, (32 + MAX_NAME_LENGTH + 1)> subTopic;

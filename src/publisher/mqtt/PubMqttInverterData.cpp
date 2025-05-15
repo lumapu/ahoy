@@ -39,15 +39,17 @@ void PubMqttInverter::setup(bool sendJson, uint8_t communicationInterval) {
 }
 
 void PubMqttInverter::loop() {
+    // handle publish asynchronously
+    publishPowerLimitAck();
+    publishInveterStateChange();
+    publishPayload();
+    publishAlarm();
+
     // publish total data only once per communication interval
     if(this->sendTotalTs && (this->sendTotalTs < millis())) {
         publishTotal();
         this->sendTotalTs = 0;
     }
-
-    // handle publish asynchronously
-    publishPayload();
-    publishAlarm();
 }
 
 void PubMqttInverter::payloadEventListener(uint8_t cmd, Inverter *iv) {
@@ -63,30 +65,15 @@ void PubMqttInverter::alarmEvent(Inverter *iv) {
 }
 
 void PubMqttInverter::onInveterStateChange(Inverter *iv, InverterStatus oldState, InverterStatus newState) {
-    snprintf(this->subTopic.data(), this->subTopic.size(), "%s/available", iv->name);
-    snprintf(this->val.data(), this->val.size(), "%d", (uint8_t)newState);
-    publish(this->subTopic.data(), this->val.data(), true, QOS_0);
-
-    bool anyAvail = false;
-    bool allAvail = true;
-    this->sys->loopThroughInverters([this, &anyAvail, &allAvail](Inverter* iv) {
-        if(iv->enable) {
-            if((InverterStatus::OFF != iv->getStatus()) && (InverterStatus::WAS_ON != iv->getStatus()))
-                anyAvail = true;
-            else
-                allAvail = false;
-        }
-    });
-
-    snprintf(this->subTopic.data(), this->subTopic.size(), "status");
-    snprintf(this->val.data(), this->val.size(), "%d", ((allAvail && anyAvail) ? MQTT_STATUS_ONLINE : ((anyAvail) ? MQTT_STATUS_PARTIAL : MQTT_STATUS_OFFLINE)));
-    publish(this->subTopic.data(), this->val.data(), true, QOS_0);
+    xSemaphoreTake(mutex, portMAX_DELAY);
+    this->stateChangeQueue.push(std::make_pair(iv, newState));
+    xSemaphoreGive(mutex);
 }
 
 void PubMqttInverter::setPowerLimitAck(Inverter *iv) {
-    snprintf(this->subTopic.data(), this->subTopic.size(), "%s/ack_pwr_limit", iv->name);
-    snprintf(this->val.data(), this->val.size(), "%.1f", iv->powerLimit[0]/10.0);
-    publish(this->subTopic.data(), this->val.data(), true, QOS_2);
+    xSemaphoreTake(mutex, portMAX_DELAY);
+    this->powerLimitAckQueue.push(iv);
+    xSemaphoreGive(mutex);
 }
 
 void PubMqttInverter::publishPayload() {
@@ -270,6 +257,53 @@ void PubMqttInverter::publishAlarm() {
                 yield();
             }
         }
+
+        queue.pop();
+    }
+}
+
+void PubMqttInverter::publishInveterStateChange() {
+    std::queue<std::pair<Inverter*, InverterStatus>> queue;
+    xSemaphoreTake(mutex, portMAX_DELAY);
+    queue.swap(this->stateChangeQueue);
+    xSemaphoreGive(mutex);
+
+    while (!queue.empty()) {
+        Inverter* iv = queue.front().first;
+        snprintf(this->subTopic.data(), this->subTopic.size(), "%s/available", iv->name);
+        snprintf(this->val.data(), this->val.size(), "%d", (uint8_t)queue.front().second);
+        publish(this->subTopic.data(), this->val.data(), true, QOS_0);
+
+        queue.pop();
+    }
+
+    bool anyAvail = false;
+    bool allAvail = true;
+    this->sys->loopThroughInverters([this, &anyAvail, &allAvail](Inverter* iv) {
+        if(iv->enable) {
+            if((InverterStatus::OFF != iv->getStatus()) && (InverterStatus::WAS_ON != iv->getStatus()))
+                anyAvail = true;
+            else
+                allAvail = false;
+        }
+    });
+
+    snprintf(this->subTopic.data(), this->subTopic.size(), "status");
+    snprintf(this->val.data(), this->val.size(), "%d", ((allAvail && anyAvail) ? MQTT_STATUS_ONLINE : ((anyAvail) ? MQTT_STATUS_PARTIAL : MQTT_STATUS_OFFLINE)));
+    publish(this->subTopic.data(), this->val.data(), true, QOS_0);
+}
+
+void PubMqttInverter::publishPowerLimitAck() {
+    std::queue<Inverter*> queue;
+    xSemaphoreTake(mutex, portMAX_DELAY);
+    queue.swap(this->powerLimitAckQueue);
+    xSemaphoreGive(mutex);
+
+    while (!queue.empty()) {
+        Inverter* iv = queue.front();
+        snprintf(this->subTopic.data(), this->subTopic.size(), "%s/ack_pwr_limit", queue.front()->name);
+        snprintf(this->val.data(), this->val.size(), "%.1f", iv->powerLimit[0]/10.0);
+        publish(this->subTopic.data(), this->val.data(), true, QOS_2);
 
         queue.pop();
     }

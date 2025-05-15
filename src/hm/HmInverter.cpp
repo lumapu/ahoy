@@ -460,7 +460,7 @@ bool Inverter::checkProducing() {
         return producing;
 
     bool avail = checkAvailable();
-    InverterStatus newState = this->status; // needs to be behind "isAvailable()"
+    InverterStatus newState = this->status; // needs to be behind "checkAvailable()"
 
     if(avail) {
         producing = (getChannelFieldValue(CH0, FLD_PAC, &recordMeas) > InactivePowerthresholdWatt);
