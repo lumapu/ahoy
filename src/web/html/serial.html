@@ -59,6 +59,14 @@
                             c.style = "color: #ff0"
                         else if(o.msg.indexOf("power") > 0)
                             c.style = "color: #0b0"
+                        else if(o.msg.indexOf("TX") > 0)
+                            c.style = "color: #ff0"
+                        else if(o.msg.indexOf("0x0B") > 0)
+                            c.style = "color: #0ff"
+                        else if(o.msg.indexOf("loss") > 0)
+                            c.style = "color: #f60"
+
+
 
                         if(o.level == "E")
                             c.style = "color: #f00"

@@ -58,7 +58,7 @@ class PubMqttInverter {
         std::queue<std::pair<Inverter*, InverterStatus>> stateChangeQueue;
         std::queue<Inverter*> powerLimitAckQueue;
 
-        std::array<char, 250> val; // 200 was too small for some payloads
+        std::array<char, 300> val; // 200 was too small for some payloads
         std::array<char, (32 + MAX_NAME_LENGTH + 1)> subTopic;
         std::map<uint8_t, uint32_t> totalTimestamp; // inverter id, timestamp
 

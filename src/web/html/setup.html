@@ -748,14 +748,14 @@
                                     // /*ENDIF_UTIL_STORE*/
                                 ]),
                                 /*ENDIF_UTIL_I2C*/
-                                /*IF_UTIL_I2C*/
+                                /*IF_UTIL_STORE*/
                                 grp("{#STORE}", "store", [
                                     ["{#STORE_ENABLE}", checkbox("store_en", "", o.store.en), ...cbClass],
                                     ["{#STORE_MODE}", select("store_mode", o.store.mode, store_modes)],
                                     ["{#STORE_SIZE}", select("store_size", o.store.size, store_sizes)],
                                     ["{#STORE_I2C_ADDRESS}", select("store_i2cAddress", o.store.i2cAddress, store_i2cAddresss)],
                                     ]),
-                                /*ENDIF_UTIL_I2C*/
+                                /*ENDIF_UTIL_STORE*/
                                 grp("WiFi", "wifi", [
                                     ["SSID", ml("input", {type: "text", id: "ssid", value: o.wifi.ssid})],
                                     ["{#PASSWORD}", inputPwd({id: "wifi_pwd", placeholder: decode("{#PWD_UNCHANGED}"), value: o.wifi.pwd})],

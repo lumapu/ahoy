@@ -1071,7 +1071,7 @@
                 {
                     "token": "STORE_SIZE",
                     "en": "Size",
-                    "de": "Größe"
+                    "de": "Gr&ouml;&szlig;e"
                 },
                 {
                     "token": "STORE_I2C_ADDRESS",
