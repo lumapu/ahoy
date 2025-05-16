@@ -8,9 +8,9 @@
 
 #if defined(ENABLE_MQTT)
 
-#include <queue>
 #include <array>
 #include <map>
+#include <atomic>
 
 #include "../../hm/HmInverter.hpp"
 #include "../../hm/HmSystem.hpp"
@@ -26,7 +26,7 @@ class PubMqttInverter {
 
     public:
         PubMqttInverter(IApp *app, HmSystem *sys, uint32_t* utcTimestamp, PublishFunc publish);
-        ~PubMqttInverter();
+        virtual ~PubMqttInverter() = default;
 
         void setup(bool sendJson, uint8_t communicationInterval);
         void loop();
@@ -52,18 +52,16 @@ class PubMqttInverter {
         PublishFunc publish;
         uint8_t communicationInterval;
         uint32_t sendTotalTs;
+        std::atomic<bool> overflow;
 
-        std::queue<std::pair<uint8_t, Inverter*>> payloadQueue;
-        std::queue<Inverter*> alarmQueue;
-        std::queue<std::pair<Inverter*, InverterStatus>> stateChangeQueue;
-        std::queue<Inverter*> powerLimitAckQueue;
+        QueueHandle_t powerLimitAckQueue;
+        QueueHandle_t alarmQueue;
+        QueueHandle_t payloadQueue;
+        QueueHandle_t stateChangeQueue;
 
         std::array<char, 300> val; // 200 was too small for some payloads
         std::array<char, (32 + MAX_NAME_LENGTH + 1)> subTopic;
         std::map<uint8_t, uint32_t> totalTimestamp; // inverter id, timestamp
-
-        SemaphoreHandle_t mutex;
-        StaticSemaphore_t mutexBuffer;
 };
 
 #endif /*ENABLE_MQTT*/

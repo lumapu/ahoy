@@ -22,15 +22,12 @@ PubMqttInverter::PubMqttInverter(IApp *app, HmSystem *sys, uint32_t* utcTimestam
     , subTopic {}
     , totalTimestamp {}
 
-    , mutex {nullptr}
-    , mutexBuffer {}
+    , overflow {false}
 {
-    mutex = xSemaphoreCreateBinaryStatic(&mutexBuffer);
-    xSemaphoreGive(mutex);
-}
-
-PubMqttInverter::~PubMqttInverter() {
-    vSemaphoreDelete(mutex);
+    this->powerLimitAckQueue = xQueueCreate(10, sizeof(Inverter*));
+    this->alarmQueue = xQueueCreate(40, sizeof(Inverter*));
+    this->payloadQueue = xQueueCreate(40, sizeof(std::pair<Inverter*, uint8_t>));
+    this->stateChangeQueue = xQueueCreate(40, sizeof(std::pair<Inverter*, InverterStatus>));
 }
 
 void PubMqttInverter::setup(bool sendJson, uint8_t communicationInterval) {
@@ -50,45 +47,47 @@ void PubMqttInverter::loop() {
         publishTotal();
         this->sendTotalTs = 0;
     }
+
+    // @todo check if this is needed -> more a debug purpose
+    if(overflow) {
+        this->overflow = false;
+        snprintf(this->subTopic.data(), this->subTopic.size(), "%s/mqttQueueOverflow");
+        snprintf(this->val.data(), this->val.size(), "true");
+        publish(this->subTopic.data(), this->val.data(), false, QOS_0);
+    }
 }
 
 void PubMqttInverter::payloadEventListener(uint8_t cmd, Inverter *iv) {
-    xSemaphoreTake(mutex, portMAX_DELAY);
-    this->payloadQueue.push(std::make_pair(cmd, iv));
-    xSemaphoreGive(mutex);
+    std::pair<Inverter*, uint8_t> pair(iv, cmd);
+    if(pdTRUE != xQueueSendFromISR(payloadQueue, &pair, nullptr))
+        this->overflow = true;
 }
 
 void PubMqttInverter::alarmEvent(Inverter *iv) {
-    xSemaphoreTake(mutex, portMAX_DELAY);
-    this->alarmQueue.push(iv);
-    xSemaphoreGive(mutex);
+    if(pdTRUE != xQueueSendFromISR(alarmQueue, &iv, nullptr))
+        this->overflow = true;
 }
 
 void PubMqttInverter::onInveterStateChange(Inverter *iv, InverterStatus oldState, InverterStatus newState) {
-    xSemaphoreTake(mutex, portMAX_DELAY);
-    this->stateChangeQueue.push(std::make_pair(iv, newState));
-    xSemaphoreGive(mutex);
+    std::pair<Inverter*, InverterStatus> pair(iv, newState);
+    if(pdTRUE != xQueueSendFromISR(stateChangeQueue, &pair, nullptr))
+        this->overflow = true;
 }
 
 void PubMqttInverter::setPowerLimitAck(Inverter *iv) {
-    xSemaphoreTake(mutex, portMAX_DELAY);
-    this->powerLimitAckQueue.push(iv);
-    xSemaphoreGive(mutex);
+    if(pdTRUE != xQueueSendFromISR(powerLimitAckQueue, &iv, nullptr))
+        this->overflow = true;
 }
 
 void PubMqttInverter::publishPayload() {
-    std::queue<std::pair<uint8_t, Inverter*>> queue;
-    xSemaphoreTake(mutex, portMAX_DELAY);
-    queue.swap(this->payloadQueue);
-    xSemaphoreGive(mutex);
-
-    while (!queue.empty()) {
+    std::pair<Inverter*, uint8_t> pair;
+    if (xQueueReceive(this->payloadQueue, &pair, 0)) {
         if(this->sendTotalTs == 0) {
             this->sendTotalTs = millis();
             this->sendTotalTs += (this->communicationInterval * 1000);
         }
-        uint8_t cmd = queue.front().first;
-        Inverter *iv = queue.front().second;
+        uint8_t cmd = pair.second;
+        Inverter *iv = pair.first;
 
         record_t *rec = iv->getRecordStruct(cmd);
         snprintf(this->subTopic.data(), this->subTopic.size(), "%s/last_success", iv->name);
@@ -167,8 +166,6 @@ void PubMqttInverter::publishPayload() {
         }
 
         publishRadioStatistics(iv);
-
-        queue.pop();
     }
 }
 
@@ -230,14 +227,9 @@ void PubMqttInverter::publishRadioStatistics(Inverter* iv) {
 }
 
 void PubMqttInverter::publishAlarm() {
-    std::queue<Inverter*> queue;
-    xSemaphoreTake(mutex, portMAX_DELAY);
-    queue.swap(this->alarmQueue);
-    xSemaphoreGive(mutex);
+    Inverter* iv = nullptr;
 
-    while (!queue.empty()) {
-        Inverter* iv = queue.front();
-
+    if (xQueueReceive(this->alarmQueue, &iv, 0)) {
         uint32_t localTime = gTimezone.toLocal(*this->utcTimestamp);
         uint32_t lastMidnight = gTimezone.toUTC(localTime - (localTime % 86400));  // last midnight local time
 
@@ -257,25 +249,17 @@ void PubMqttInverter::publishAlarm() {
                 yield();
             }
         }
-
-        queue.pop();
     }
 }
 
 void PubMqttInverter::publishInveterStateChange() {
-    std::queue<std::pair<Inverter*, InverterStatus>> queue;
-    xSemaphoreTake(mutex, portMAX_DELAY);
-    queue.swap(this->stateChangeQueue);
-    xSemaphoreGive(mutex);
-
+    std::pair<Inverter*, InverterStatus> pair;
     bool checkAll = false;
-    while (!queue.empty()) {
-        Inverter* iv = queue.front().first;
+    if (xQueueReceive(this->stateChangeQueue, &pair, 0)) {
+        Inverter* iv = pair.first;
         snprintf(this->subTopic.data(), this->subTopic.size(), "%s/available", iv->name);
-        snprintf(this->val.data(), this->val.size(), "%d", (uint8_t)queue.front().second);
+        snprintf(this->val.data(), this->val.size(), "%d", (uint8_t)pair.second);
         publish(this->subTopic.data(), this->val.data(), true, QOS_0);
-
-        queue.pop();
 
         checkAll = true;
     }
@@ -299,17 +283,11 @@ void PubMqttInverter::publishInveterStateChange() {
 }
 
 void PubMqttInverter::publishPowerLimitAck() {
-    std::queue<Inverter*> queue;
-    xSemaphoreTake(mutex, portMAX_DELAY);
-    queue.swap(this->powerLimitAckQueue);
-    xSemaphoreGive(mutex);
+    Inverter* iv = nullptr;
 
-    while (!queue.empty()) {
-        Inverter* iv = queue.front();
-        snprintf(this->subTopic.data(), this->subTopic.size(), "%s/ack_pwr_limit", queue.front()->name);
+    if (pdTRUE == xQueueReceive(this->powerLimitAckQueue, &iv, 0)) {
+        snprintf(this->subTopic.data(), this->subTopic.size(), "%s/ack_pwr_limit", iv->name);
         snprintf(this->val.data(), this->val.size(), "%.1f", iv->powerLimit[0]/10.0);
         publish(this->subTopic.data(), this->val.data(), true, QOS_2);
-
-        queue.pop();
     }
 }
