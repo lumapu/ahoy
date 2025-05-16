@@ -268,6 +268,7 @@ void PubMqttInverter::publishInveterStateChange() {
     queue.swap(this->stateChangeQueue);
     xSemaphoreGive(mutex);
 
+    bool checkAll = false;
     while (!queue.empty()) {
         Inverter* iv = queue.front().first;
         snprintf(this->subTopic.data(), this->subTopic.size(), "%s/available", iv->name);
@@ -275,22 +276,26 @@ void PubMqttInverter::publishInveterStateChange() {
         publish(this->subTopic.data(), this->val.data(), true, QOS_0);
 
         queue.pop();
+
+        checkAll = true;
     }
 
-    bool anyAvail = false;
-    bool allAvail = true;
-    this->sys->loopThroughInverters([this, &anyAvail, &allAvail](Inverter* iv) {
-        if(iv->enable) {
-            if((InverterStatus::OFF != iv->getStatus()) && (InverterStatus::WAS_ON != iv->getStatus()))
-                anyAvail = true;
-            else
-                allAvail = false;
-        }
-    });
+    if(checkAll) {
+        bool anyAvail = false;
+        bool allAvail = true;
+        this->sys->loopThroughInverters([this, &anyAvail, &allAvail](Inverter* iv) {
+            if(iv->enable) {
+                if((InverterStatus::OFF != iv->getStatus()) && (InverterStatus::WAS_ON != iv->getStatus()))
+                    anyAvail = true;
+                else
+                    allAvail = false;
+            }
+        });
 
-    snprintf(this->subTopic.data(), this->subTopic.size(), "status");
-    snprintf(this->val.data(), this->val.size(), "%d", ((allAvail && anyAvail) ? MQTT_STATUS_ONLINE : ((anyAvail) ? MQTT_STATUS_PARTIAL : MQTT_STATUS_OFFLINE)));
-    publish(this->subTopic.data(), this->val.data(), true, QOS_0);
+        snprintf(this->subTopic.data(), this->subTopic.size(), "status");
+        snprintf(this->val.data(), this->val.size(), "%d", ((allAvail && anyAvail) ? MQTT_STATUS_ONLINE : ((anyAvail) ? MQTT_STATUS_PARTIAL : MQTT_STATUS_OFFLINE)));
+        publish(this->subTopic.data(), this->val.data(), true, QOS_0);
+    }
 }
 
 void PubMqttInverter::publishPowerLimitAck() {
