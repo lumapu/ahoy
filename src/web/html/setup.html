@@ -660,7 +660,7 @@
                 var store_i2cAddresss = [
                     [0x57, "0x57 - AT24C32 - 256 kBit = 4 kByte"]
                 ]
-                /*IF_UTIL_STORE*/
+                /*ENDIF_UTIL_STORE*/
 
                 var displays = [
                     [0, "{#DISP_NONE}"],
@@ -1172,7 +1172,7 @@
                         size: get("store_size"),
                         i2cAddress: get("store_i2cAddress")
                     },
-                    /*IF_UTIL_STORE*/
+                    /*ENDIF_UTIL_STORE*/
                     wifi: {
                         ap_pwd: get("wifi_ap_pwd"),
                         ssid: get("ssid"),
