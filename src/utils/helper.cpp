@@ -145,16 +145,15 @@ namespace ah {
         return ret;
     }
 
-    void dumpBuf(uint8_t buf[], uint8_t len, uint8_t firstRepl, uint8_t lastRepl) {
-        char msg[DebugPrint::MaxLogMsgLength];
+    uint8_t dumpBuf(char msgBuf[], uint8_t maxLength, uint8_t buf[], uint8_t len, uint8_t firstRepl, uint8_t lastRepl) {
         uint8_t pos = 0;
         for(uint8_t i = 0; i < len; i++) {
             if((i < firstRepl) || (i > lastRepl) || (0 == firstRepl))
-                pos+= snprintf(&msg[pos], DebugPrint::MaxLogMsgLength - pos, "%02X ", buf[i]);
+                pos+= snprintf(&msgBuf[pos], maxLength - pos, "%02X ", buf[i]);
             else
-                pos+= snprintf(&msg[pos], DebugPrint::MaxLogMsgLength - pos, " * ");
+                pos+= snprintf(&msgBuf[pos], maxLength - pos, " * ");
         }
-        Log.info(msg);
+        return maxLength-pos;
     }
 
     uint32_t getMaxAllocHeap() {

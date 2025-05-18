@@ -1,7 +1,5 @@
-//-----------------------------------------------------------------------------
 // Ahoy, https://ahoydtu.de
 // Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
-//-----------------------------------------------------------------------------
 
 #include <ArduinoJson.h>
 #include "app.h"
@@ -11,8 +9,6 @@
     void esp_task_wdt_reset() {}
 #endif
 
-
-//-----------------------------------------------------------------------------
 app::app()
     : ah::Scheduler {}
     , mSys(this, &this->mTimestamp, [this](Inverter* iv) { onInverterAdded(iv); })
@@ -77,10 +73,10 @@ app::app()
 
     mutexSendIv = xSemaphoreCreateBinaryStatic(&mutexSendIvBuffer);
     xSemaphoreGive(mutexSendIv);
+
+    this->payloadQueue = xQueueCreate(25, sizeof(std::pair<Inverter*, uint8_t>));
 }
 
-
-//-----------------------------------------------------------------------------
 void app::setup() {
     #if defined(ESP32)
         esp_task_wdt_init(WDT_TIMEOUT_SECONDS, true);
@@ -173,7 +169,10 @@ void app::setup() {
     esp_task_wdt_reset();
 
     mCommunication.setup(&mConfig->serial.debug, &mConfig->serial.privacyLog, &mConfig->serial.printWholeTrace);
-    mCommunication.addPayloadListener([this] (uint8_t cmd, Inverter *iv) { payloadEventListener(cmd, iv); });
+    mCommunication.addPayloadListener([this] (uint8_t cmd, Inverter *iv) {
+        std::pair<Inverter*, uint8_t> pair(iv, cmd);
+        xQueueSendFromISR(this->payloadQueue, &pair, nullptr); // todo: maybe check return value for pdTRUE
+    });
     #if defined(PLUGIN_ZEROEXPORT) || defined(ENABLE_MQTT)
     mCommunication.addPowerLimitAckListener([this] (Inverter *iv) {
         #if defined(PLUGIN_ZEROEXPORT)
@@ -296,7 +295,6 @@ void app::setup() {
     regularTickers();
 }
 
-//-----------------------------------------------------------------------------
 void app::loop(void) {
     esp_task_wdt_reset();
 
@@ -304,6 +302,8 @@ void app::loop(void) {
 
     ah::Scheduler::loop();
     mCommunication.loop();
+
+    payloadLoop();
 
     mNetwork->loop();
     this->web.loop();
@@ -350,7 +350,7 @@ void app::loop(void) {
     yield();
 }
 
-//-----------------------------------------------------------------------------
+
 void app::onNetwork(bool connected) {
     mNetworkConnected = connected;
     #if defined(ENABLE_MQTT)
@@ -375,7 +375,6 @@ void app::onNetwork(bool connected) {
     }
 }
 
-//-----------------------------------------------------------------------------
 void app::regularTickers(void) {
     Log.debug("regularTickers");
     everySec([this]() { mProtection->tickSecond(); }, "prot");
@@ -411,7 +410,6 @@ void app::regularTickers(void) {
     #endif /*ENABLE_SIMULATOR*/
 }
 
-//-----------------------------------------------------------------------------
 void app::onNtpUpdate(uint32_t utcTimestamp) {
     if(0 == utcTimestamp) {
         // try again in 5s
@@ -442,7 +440,6 @@ void app::onNtpUpdate(uint32_t utcTimestamp) {
     }
 }
 
-//-----------------------------------------------------------------------------
 void app::tickCalcSunrise(void) {
     if (mSunrise == 0)                                          // on boot/reboot calc sun values for current time
         ah::calculateSunriseSunset(mTimestamp, mCalculatedTimezoneOffset, mConfig->sun.lat, mConfig->sun.lon, &mSunrise, &mSunset);
@@ -461,7 +458,6 @@ void app::tickCalcSunrise(void) {
     }
 }
 
-//-----------------------------------------------------------------------------
 void app::tickIVCommunication(void) {
     bool restartTick = false;
     uint32_t zeroValues = 0;
@@ -497,7 +493,6 @@ void app::tickIVCommunication(void) {
         onceAt([this]() { tickZeroValues(); }, zeroValues, "tZero");
 }
 
-//-----------------------------------------------------------------------------
 void app::tickSun(void) {
     // only used and enabled by MQTT (see setup())
     #if defined(ENABLE_MQTT)
@@ -505,7 +500,6 @@ void app::tickSun(void) {
     #endif
 }
 
-//-----------------------------------------------------------------------------
 void app::tickSunrise(void) {
     // only used and enabled by MQTT (see setup())
     #if defined(ENABLE_MQTT)
@@ -513,19 +507,16 @@ void app::tickSunrise(void) {
     #endif
 }
 
-//-----------------------------------------------------------------------------
 void app::tickZeroValues(void) {
     zeroIvValues(!CHECK_AVAIL, SKIP_YIELD_DAY);
 }
 
-//-----------------------------------------------------------------------------
 void app::tickMinute(void) {
     // only triggered if 'reset values on no avail is enabled'
 
     zeroIvValues(CHECK_AVAIL, SKIP_YIELD_DAY);
 }
 
-//-----------------------------------------------------------------------------
 void app::tickMidnight(void) {
     uint32_t localTime = gTimezone.toLocal(mTimestamp);
     uint32_t nxtTrig = gTimezone.toUTC(localTime - (localTime % 86400) + 86400);  // next midnight local time
@@ -552,7 +543,6 @@ void app::tickMidnight(void) {
     #endif /*defined(PLUGIN_ZEROEXPORT)*/
 }
 
-//-----------------------------------------------------------------------------
 void app::tickSend(void) {
     uint8_t fill = mCommunication.getFillState();
     uint8_t max = mCommunication.getMaxFill();
@@ -564,7 +554,6 @@ void app::tickSend(void) {
     updateLed();
 }
 
-//-----------------------------------------------------------------------------
 void app::sendIv(Inverter *iv) {
     xSemaphoreTake(mutexSendIv, portMAX_DELAY);
 
@@ -589,7 +578,6 @@ void app::sendIv(Inverter *iv) {
     xSemaphoreGive(mutexSendIv);
 }
 
-//-----------------------------------------------------------------------------
 void app:: zeroIvValues(bool checkAvail, bool skipYieldDay) {
     mMaxPower.reset();
 
@@ -631,11 +619,34 @@ void app:: zeroIvValues(bool checkAvail, bool skipYieldDay) {
             iv->doCalculations();
         }
 
-        payloadEventListener(RealTimeRunData_Debug, iv);
+        std::pair<Inverter*, uint8_t> pair(iv, RealTimeRunData_Debug);
+        xQueueSendFromISR(this->payloadQueue, &pair, nullptr);
     });
 }
 
-//-----------------------------------------------------------------------------
+void app::payloadLoop() {
+    std::pair<Inverter*, uint8_t> pair;
+    if (xQueueReceive(this->payloadQueue, &pair, 0)) {
+        Inverter *iv = pair.first;
+        uint8_t cmd = pair.second;
+
+        #if defined(PLUGIN_ZEROEXPORT)
+        if(AlarmData != cmd)
+            zeroExport.eventNewDataAvailable(iv);
+        #endif
+        this->web.payloadEvent(cmd, iv);
+        #if defined(ENABLE_MQTT)
+            if (mMqttEnabled)
+                mMqtt.payloadEventListener(cmd, iv);
+        #endif
+        #if defined(PLUGIN_DISPLAY)
+            if(DISP_TYPE_T0_NONE != mConfig->display.type)
+            this->display.payloadEventListener(cmd);
+        #endif
+        updateLed();
+    }
+}
+
 void app::resetSystem(void) {
     snprintf(mVersion, sizeof(mVersion), "%d.%d.%d.%d", VERSION_MAJOR, VERSION_MINOR, VERSION_PATCH, VERSION_DEV);
     snprintf(mVersionModules, sizeof(mVersionModules), "%s",
@@ -688,7 +699,6 @@ void app::resetSystem(void) {
     mNetworkConnected = false;
 }
 
-//-----------------------------------------------------------------------------
 void app::mqttConnectCb(void) {
     #if defined(PLUGIN_POWERMETER)
         this->powermeter.onMqttConnect();
@@ -707,7 +717,6 @@ void app::mqttConnectCb(void) {
     #endif
 }
 
-//-----------------------------------------------------------------------------
 void app::mqttSubRxCb(const char* topic, const uint8_t* payload, size_t len, size_t index, size_t total)
 {
     if (mConfig->serial.debug) {
@@ -881,7 +890,7 @@ void app::mqttSubRxCb(const char* topic, const uint8_t* payload, size_t len, siz
                 pos++;
             }
 */
-//-----------------------------------------------------------------------------
+
 void app::setupLed(void) {
     uint8_t led_off = (mConfig->led.highActive) ? 0 : 255;
     for(uint8_t i = 0; i < 3; i ++) {
@@ -892,7 +901,7 @@ void app::setupLed(void) {
     }
 }
 
-//-----------------------------------------------------------------------------
+
 void app::updateLed(void) {
     uint8_t led_off = (mConfig->led.highActive) ? 0 : 255;
     uint8_t led_on = (mConfig->led.highActive) ? (mConfig->led.luminance) : (255-mConfig->led.luminance);
@@ -927,9 +936,6 @@ void app::updateLed(void) {
             analogWrite(mConfig->led.led[2], led_off);
     }
 }
-
-
-
 
 void app::subscribeExtern(const char *subTopic, uint8_t qos) {
     mMqtt.subscribeExtern(subTopic, qos);

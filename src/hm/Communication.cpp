@@ -144,8 +144,10 @@ inline void Communication::innerLoop(QueueElement *q) {
                 if(!q->iv->hasFragment()) {
                     if(q->iv->isRadioType(Radio::Type::CMT)) {
                         #if defined(ESP32)
-                        if(!q->iv->getRadio()->switchFrequencyFromBootCh(q->iv, q->iv->getCmtFrequencyIndex()))
-                            Log.error("(#%d) switch frequency failed!", q->iv->getIndex());
+                        if(q->attempts == 0) {
+                            if(!q->iv->getRadio()->switchFrequencyFromBootCh(q->iv, q->iv->getCmtFrequencyIndex()))
+                                Log.error("(#%d) switch frequency failed!", q->iv->getIndex());
+                        }
 
                         this->waitTime.startTimeMonitor(1000);
                         #endif
@@ -341,9 +343,9 @@ inline void Communication::printRxInfo(QueueElement *q, packet_t *p) {
 
     if(*mPrintWholeTrace) {
         if(*mPrivacyMode)
-            ah::dumpBuf(p->packet, p->len, 1, 8);
+            ah::dumpBuf(&msg[pos], DebugPrint::MaxLogMsgLength - pos, p->packet, p->len, 1, 8);
         else
-            ah::dumpBuf(p->packet, p->len);
+            ah::dumpBuf(&msg[pos], DebugPrint::MaxLogMsgLength - pos, p->packet, p->len);
     } else
         pos += snprintf(&msg[pos], DebugPrint::MaxLogMsgLength - pos, "%02X %02x", p->packet[0], p->packet[9]);
     Log.info(msg);
@@ -536,10 +538,12 @@ inline bool Communication::compilePayload(QueueElement *q) {
     len -= 2;
 
     if(*mSerialDebug) {
-        Log.info("(#%d) Payload, len: %d", q->iv->getIndex(), len);
+        char msg[DebugPrint::MaxLogMsgLength];
+        uint8_t pos = snprintf(msg, DebugPrint::MaxLogMsgLength, "(#%d) Payload, len: %d | ", q->iv->getIndex(), len);
         if(*mPrintWholeTrace) {
-            ah::dumpBuf(this->payload.data(), len);
+            ah::dumpBuf(&msg[pos], (DebugPrint::MaxLogMsgLength - pos), this->payload.data(), len);
         }
+        Log.info(msg);
     }
 
     if(GridOnProFilePara == q->cmd) {

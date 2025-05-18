@@ -454,8 +454,10 @@ class app : public IApp, public ah::Scheduler {
                 if(mMqttEnabled)
                     mMqtt.onInveterStateChange(iv, oldState, newState);
                 #endif
-                if(InverterStatus::OFF == newState)
-                    payloadEventListener(RealTimeRunData_Debug, iv);
+                if(InverterStatus::OFF == newState) {
+                    std::pair<Inverter*, uint8_t> pair(iv, RealTimeRunData_Debug);
+                    xQueueSendFromISR(this->payloadQueue, &pair, nullptr);
+                }
             });
         }
 
@@ -466,22 +468,7 @@ class app : public IApp, public ah::Scheduler {
         void resetSystem(void);
         void zeroIvValues(bool checkAvail = false, bool skipYieldDay = true);
 
-        void payloadEventListener(uint8_t cmd, Inverter *iv) {
-            #if defined(PLUGIN_ZEROEXPORT)
-            if(AlarmData != cmd)
-                zeroExport.eventNewDataAvailable(iv);
-            #endif
-            this->web.payloadEvent(cmd, iv);
-            #if defined(ENABLE_MQTT)
-                if (mMqttEnabled)
-                    mMqtt.payloadEventListener(cmd, iv);
-            #endif
-            #if defined(PLUGIN_DISPLAY)
-                if(DISP_TYPE_T0_NONE != mConfig->display.type)
-                   this->display.payloadEventListener(cmd);
-            #endif
-           updateLed();
-        }
+        void payloadLoop();
 
         void mqttConnectCb(void);
         void mqttSubRxCb(const char* topic, const uint8_t* payload, size_t len, size_t index, size_t total);
@@ -524,8 +511,10 @@ class app : public IApp, public ah::Scheduler {
         void tickZeroValues(void);
         void tickMidnight(void);
 
+    private:
         HmSystem mSys;
         Communication mCommunication;
+        QueueHandle_t payloadQueue;
 
         bool mShowRebootRequest = false;
 

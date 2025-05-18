@@ -330,8 +330,11 @@ inline bool NrfRadio::getReceived(void) {
             if (p.packet[0] != 0x00) {
                 if(!checkIvSerial(p.packet, this->lastIv)) {
                     Log.warn("RX other inverter ");
-                    if(!this->privacyMode)
-                        ah::dumpBuf(p.packet, p.len);
+                    if(!this->privacyMode) {
+                        char msg[DebugPrint::MaxLogMsgLength];
+                        ah::dumpBuf(msg, DebugPrint::MaxLogMsgLength, p.packet, p.len);
+                        Log.warn(msg);
+                    }
                 } else {
                     this->lastIv->registerFragment();
                     mBufCtrl.push(p);
@@ -376,16 +379,19 @@ void NrfRadio::sendPacket(Inverter *iv, uint8_t len, bool isRetransmit, bool app
             DBGPRINT(String(mTxSetupTime));
             DBGPRINTLN("ms");
         }*/
+        char msg[DebugPrint::MaxLogMsgLength];
+        uint8_t pos = snprintf(msg, DebugPrint::MaxLogMsgLength, "(#%d) TX %d CH %2d, %d ret. | ", iv->getIndex(), len, mRfChLst[this->txChannelIndex], this->txRetriesNext);
+
 
         if(this->printWholeTrace) {
-            Log.info("(#%d) TX %d CH %2d, %d ret. | ", iv->getIndex(), len, mRfChLst[this->txChannelIndex], this->txRetriesNext);
             if(this->privacyMode)
-                ah::dumpBuf(mTxBuf.data(), len, 1, 4);
+                ah::dumpBuf(&msg[pos], DebugPrint::MaxLogMsgLength - pos, mTxBuf.data(), len, 1, 4);
             else
-                ah::dumpBuf(mTxBuf.data(), len);
-        } else {
-            Log.info("(#%d) TX %d CH %2d, %d ret. | %02X %02X %02X", iv->getIndex(), len, mRfChLst[this->txChannelIndex], this->txRetriesNext, mTxBuf[0], mTxBuf[10], mTxBuf[9]);
-        }
+                ah::dumpBuf(&msg[pos], DebugPrint::MaxLogMsgLength - pos, mTxBuf.data(), len);
+        } else
+            snprintf(&msg[pos], DebugPrint::MaxLogMsgLength - pos, "%02X %02X %02X", mTxBuf[0], mTxBuf[10], mTxBuf[9]);
+
+        Log.info(msg);
     }
 
     this->nrf24->stopListening();

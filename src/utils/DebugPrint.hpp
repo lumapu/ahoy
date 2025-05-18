@@ -25,7 +25,7 @@ class IApp;
 
 class DebugPrint {
     public: /*types*/
-    static constexpr uint16_t MaxLogMsgLength = 100;
+    static constexpr uint16_t MaxLogMsgLength = 150;
 
         enum class Level : uint8_t {
             Error,
