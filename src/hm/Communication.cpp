@@ -144,10 +144,8 @@ inline void Communication::innerLoop(QueueElement *q) {
                 if(!q->iv->hasFragment()) {
                     if(q->iv->isRadioType(Radio::Type::CMT)) {
                         #if defined(ESP32)
-                        if(q->attempts == 0) {
-                            if(!q->iv->getRadio()->switchFrequencyFromBootCh(q->iv, q->iv->getCmtFrequencyIndex()))
-                                Log.error("(#%d) switch frequency failed!", q->iv->getIndex());
-                        }
+                        if(!q->iv->getRadio()->switchFrequencyFromBootCh(q->iv, q->iv->getCmtFrequencyIndex()))
+                            Log.error("(#%d) switch frequency failed!", q->iv->getIndex());
 
                         this->waitTime.startTimeMonitor(1000);
                         #endif
