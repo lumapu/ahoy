@@ -43,7 +43,7 @@ class Powermeter {
         static constexpr uint32_t DeferedDeleteTimeout = 10 * 1000; // milliseconds
 
       public:
-        Powermeter(IApp *app, HmSystem *sys, uint32_t *timestamp, HttpClientHelper* httpHelper, NewDataCb newDataCb = nullptr);
+        Powermeter(IApp *app, HmSystem *sys, HttpClientHelper* httpHelper, NewDataCb newDataCb = nullptr);
         virtual ~Powermeter() = default;
 
         void setup(SettingPowermeter *cfg, const char mqttTopic[], PubMqtt *mqtt);
@@ -64,7 +64,6 @@ class Powermeter {
     private:
         IApp *app;
         HmSystem *sys;
-        uint32_t *timestamp;
 
         SettingPowermeter *cfg;
 

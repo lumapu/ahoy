@@ -4,12 +4,11 @@
 //-----------------------------------------------------------------------------
 
 #include "PubMqtt.hpp"
+#include "../../utils/Scheduler.hpp"
 
-PubMqtt::PubMqtt(IApp* app, HmSystem* sys, uint32_t* utcTimestamp, uint32_t* uptime, SubscriptionCb subscriptionCb, ConnectionCb connectionCb)
+PubMqtt::PubMqtt(IApp* app, HmSystem* sys, SubscriptionCb subscriptionCb, ConnectionCb connectionCb)
     : app {app}
     , sys {sys}
-    , utcTimestamp {utcTimestamp}
-    , uptime {uptime}
 
     , subscriptionCb {subscriptionCb}
     , connectionCb {connectionCb}
@@ -33,7 +32,7 @@ PubMqtt::PubMqtt(IApp* app, HmSystem* sys, uint32_t* utcTimestamp, uint32_t* upt
     , mutex {nullptr}
     , mutexBuffer {}
 
-    , inverterData {app, sys, utcTimestamp, [this](const char *subTopic, const char *payload, bool retained, uint8_t qos) {
+    , inverterData {app, sys, [this](const char *subTopic, const char *payload, bool retained, uint8_t qos) {
         publish(subTopic, payload, retained, true, qos);
     }}
     , discovery {app, sys, [this](const char *subTopic, const char *payload, bool retained, uint8_t qos) {
@@ -105,7 +104,7 @@ void PubMqtt::tickerSecond() {
 }
 
 void PubMqtt::tickerMinute() {
-    snprintf(this->val.data(), this->val.size(), "%u", (*this->uptime));
+    snprintf(this->val.data(), this->val.size(), "%u", Timer.getUptime());
     publish("uptime", this->val.data());
     publish("wifi_rssi", String(WiFi.RSSI()).c_str());
     publish("free_heap", String(ESP.getFreeHeap()).c_str());
@@ -124,13 +123,14 @@ void PubMqtt::tickerSun(uint32_t sunrise, uint32_t sunset, int16_t offsM, int16_
         publish(this->subTopic.data(), ((iv->commEnabled) ? "true" : "false"), true);
     });
 
+    uint32_t timestamp = Timer.getTimestamp();
     snprintf(this->subTopic.data(), this->subTopic.size(), "comm_disabled");
-    publish(this->subTopic.data(), (((*this->utcTimestamp > (sunset + offsE)) || (*this->utcTimestamp < (sunrise + offsM))) ? "true" : "false"), true);
+    publish(this->subTopic.data(), (((timestamp > (sunset + offsE)) || (timestamp < (sunrise + offsM))) ? "true" : "false"), true);
 }
 
 void PubMqtt::tickerComm(bool disabled) {
     publish("comm_disabled", ((disabled) ? "true" : "false"), true);
-    publish("comm_dis_ts", String(*this->utcTimestamp).c_str(), true);
+    publish("comm_dis_ts", String(Timer.getTimestamp()).c_str(), true);
 }
 
 void PubMqtt::tickerMidnight() {

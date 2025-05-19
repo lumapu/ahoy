@@ -16,10 +16,9 @@ class PubSerial {
         using InverterStatus = Inverter::InverterStatus;
 
     public:
-        void setup(SettingSerial *cfg, HMSYSTEM *sys, uint32_t *utcTs) {
+        void setup(SettingSerial *cfg, HMSYSTEM *sys) {
             mCfg = cfg;
             mSys = sys;
-            mUtcTimestamp = utcTs;
         }
 
         void tick(void) {
@@ -46,7 +45,6 @@ class PubSerial {
     private:
         SettingSerial *mCfg = nullptr;
         HMSYSTEM *mSys = nullptr;
-        uint32_t *mUtcTimestamp = nullptr;
 };
 
 

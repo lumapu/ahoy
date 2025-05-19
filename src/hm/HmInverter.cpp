@@ -5,6 +5,7 @@
 
 #include "HmInverter.hpp"
 #include "../hms/CmtRadio.hpp"
+#include "../utils/Scheduler.hpp"
 
 Inverter::Inverter(const HmSerial &serial)
     : info {serial}
@@ -75,9 +76,10 @@ void Inverter::reset(bool clearTs) {
     actPowerLimit = 0xffff;
     powerLimitAck = false;
 
-    if((nullptr != Timestamp) && clearTs) {
-        tsMaxAcPower = *Timestamp;
-        tsMaxTemperature = *Timestamp;
+    if(clearTs) {
+        uint32_t timestamp = Timer.getTimestamp();
+        tsMaxAcPower = timestamp;
+        tsMaxTemperature = timestamp;
     }
 
     mGridProfile.fill(0);
@@ -418,20 +420,21 @@ void Inverter::doCalculations() {
 
 bool Inverter::checkAvailable() {
     bool avail = false;
+    uint32_t timestamp = Timer.getTimestamp();
 
     InverterStatus newState = this->status;
 
     if(recordMeas.ts == 0)
         return avail;
 
-    if(((*Timestamp) - recordMeas.ts) < InactiveThresholdSeconds)
+    if(((timestamp) - recordMeas.ts) < InactiveThresholdSeconds)
         avail = true;
 
     if(avail) {
         if(this->status < InverterStatus::PRODUCING)
             newState = InverterStatus::STARTING;
     } else {
-        if(((*Timestamp) - recordMeas.ts) > StatusOffThresholdSeconds) {
+        if(((timestamp) - recordMeas.ts) > StatusOffThresholdSeconds) {
             if(this->status != InverterStatus::OFF) {
                 newState = InverterStatus::OFF;
                 actPowerLimit = 0xffff; // power limit will be read once inverter becomes available
@@ -862,7 +865,6 @@ void Inverter::toRadioId(void) {
 
 
 bool Inverter::readGrid {0};
-uint32_t* Inverter::Timestamp {nullptr};
 IApp* Inverter::App {nullptr};
 
 
@@ -963,7 +965,7 @@ float calcMaxPowerAcCh0(Inverter *iv, uint8_t arg0) {
             }
         }
         if(acPower > acMaxPower) {
-            iv->tsMaxAcPower = *iv->Timestamp;
+            iv->tsMaxAcPower = Timer.getTimestamp();
             return acPower;
         }
     }
@@ -998,7 +1000,7 @@ float calcMaxTemperature(Inverter *iv, uint8_t arg0) {
         float maxTemp = iv->getChannelFieldValue(arg0, FLD_MT, rec);
 
         if(temp > maxTemp) {
-            iv->tsMaxTemperature = *iv->Timestamp;
+            iv->tsMaxTemperature = Timer.getTimestamp();
             return temp;
         }
         return maxTemp;

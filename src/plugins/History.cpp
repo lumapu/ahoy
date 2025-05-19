@@ -8,12 +8,12 @@
 #include "History.hpp"
 #include <LittleFS.h>
 #include "utils/lfs.h"
+#include "utils/Scheduler.hpp"
 //#include "mbedtls/base64.h"
 
-HistoryData::HistoryData(IApp *app, HmSystem *sys, uint32_t *timestamp, OnUpdateEvent onUpdateEvent)
+HistoryData::HistoryData(IApp *app, HmSystem *sys, OnUpdateEvent onUpdateEvent)
     : app {app}
     , sys {sys}
-    , timestamp {timestamp}
 
     , curPwr {}
     , curPwrDay {}
@@ -268,14 +268,15 @@ void HistoryData::addValue(Storage *s, uint16_t value) {
 void HistoryData::addValueDay(Storage *s, uint16_t value) {
     bool storeStartEndTimes = false;
     bool store_entry = false;
-    uint32_t pGraphStartTime = (this->periodDay24h) ? (*this->timestamp - (*this->timestamp % 86400)) : this->app->getSunrise();
+    uint32_t timestamp = Timer.getTimestamp();
+    uint32_t pGraphStartTime = (this->periodDay24h) ? (timestamp - (timestamp % 86400)) : this->app->getSunrise();
     uint32_t pGraphEndTime = (this->periodDay24h) ? (this->pwrGraphStartTime + 86400) : this->app->getSunset();
     switch (this->powerGraphState) {
         case GraphState::NoTimeSync:
             if ((pGraphStartTime > 0)
                 && (pGraphEndTime > 0)      // wait until period data is available ...
-                && (*this->timestamp >= pGraphStartTime)
-                && (*this->timestamp < pGraphEndTime)) // and current time is in period
+                && (timestamp >= pGraphStartTime)
+                && (timestamp < pGraphEndTime)) // and current time is in period
             {
                 storeStartEndTimes = true;  // period was received -> store
                 store_entry = true;
@@ -283,7 +284,7 @@ void HistoryData::addValueDay(Storage *s, uint16_t value) {
             }
             break;
         case GraphState::InPeriod:
-            if (*this->timestamp > this->pwrGraphEndTime)                             // check if end of day is reached ...
+            if (timestamp > this->pwrGraphEndTime)                             // check if end of day is reached ...
                 this->powerGraphState = GraphState::Wait4NewPeriod;  // then wait for new period setting
             else
                 store_entry = true;
@@ -295,7 +296,7 @@ void HistoryData::addValueDay(Storage *s, uint16_t value) {
             }
             break;
         case GraphState::Wait4Restart:
-            if ((*this->timestamp >= this->pwrGraphStartTime) && (*this->timestamp < this->pwrGraphEndTime)) { // wait until current time is in period again ...
+            if ((timestamp >= this->pwrGraphStartTime) && (timestamp < this->pwrGraphEndTime)) { // wait until current time is in period again ...
                 this->curPwrDay.reset();                                // then reset power graph data
                 store_entry = true;
                 this->powerGraphState = GraphState::InPeriod;
@@ -312,7 +313,7 @@ void HistoryData::addValueDay(Storage *s, uint16_t value) {
     if (store_entry) {
         Log.verbose("addValueDay store_entry %d", value);
         if (this->pwrGraphPeriod) {
-            uint16_t pgPos = (*this->timestamp - this->pwrGraphStartTime) * (DataLength - 1) / this->pwrGraphPeriod;
+            uint16_t pgPos = (timestamp - this->pwrGraphStartTime) * (DataLength - 1) / this->pwrGraphPeriod;
             s->listIdx = std::min(pgPos, (uint16_t)(DataLength - 1));
         } else
             s->listIdx = 0;
@@ -325,11 +326,13 @@ void HistoryData::addValueDay(Storage *s, uint16_t value) {
 }
 
 void HistoryData::calcPeriodDay() {
+    uint32_t timestamp = Timer.getTimestamp();
+
     if(this->app->getSunrise() > 0)
         this->initialCalcDone = true;
 
     if(this->periodDay24h) {
-        this->pwrGraphStartTime = *this->timestamp - (*this->timestamp % 86400);
+        this->pwrGraphStartTime = timestamp - (timestamp % 86400);
         this->pwrGraphEndTime = this->pwrGraphStartTime + 86400;
     } else {
         this->pwrGraphStartTime = this->app->getSunrise();

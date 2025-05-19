@@ -7,10 +7,9 @@
 
 #include "Powermeter.hpp"
 
-Powermeter::Powermeter(IApp *app, HmSystem *sys, uint32_t *timestamp, HttpClientHelper* httpHelper, NewDataCb newDataCb)
+Powermeter::Powermeter(IApp *app, HmSystem *sys, HttpClientHelper* httpHelper, NewDataCb newDataCb)
     : app {app}
     , sys {sys}
-    , timestamp {timestamp}
 
     , cfg {nullptr}
 

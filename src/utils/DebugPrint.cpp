@@ -5,6 +5,7 @@
 
 #include "DebugPrint.hpp"
 #include "../appInterface.h"
+#include "Scheduler.hpp"
 
 DebugPrint::DebugPrint()
     : app {nullptr}
@@ -153,7 +154,7 @@ void DebugPrint::addLogMessage(Level level, const char* format, va_list args) {
     xSemaphoreTake(this->mutex, portMAX_DELAY);
     if(nullptr != this->app) {
         this->msg.level = level;
-        this->msg.timestamp = this->app->getTimestampMs();
+        this->msg.timestamp = Timer.getTimestampMs();
         vsnprintf(this->msg.text, MaxLogMsgLength, format, args);
 
         this->queue.push(this->msg);

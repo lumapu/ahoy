@@ -5,11 +5,11 @@
 
 #include "PubMqttInverterData.hpp"
 #include "../../utils/DebugPrint.hpp"
+#include "../../utils/Scheduler.hpp"
 
-PubMqttInverter::PubMqttInverter(IApp *app, HmSystem *sys, uint32_t* utcTimestamp, PublishFunc publish)
+PubMqttInverter::PubMqttInverter(IApp *app, HmSystem *sys, PublishFunc publish)
     : app {app}
     , sys {sys}
-    , utcTimestamp {utcTimestamp}
     , sendJson {false}
     , publish {publish}
     , communicationInterval {15}
@@ -184,7 +184,7 @@ void PubMqttInverter::publishTotal() {
 
     uint8_t cnt = 0;
     for(auto&& el : this->totalTimestamp) {
-        if((el.second + (this->communicationInterval * 2)) > *this->utcTimestamp) {
+        if((el.second + (this->communicationInterval * 2)) > Timer.getTimestamp()) {
             cnt++;
         }
     }
@@ -230,7 +230,7 @@ void PubMqttInverter::publishAlarm() {
     Inverter* iv = nullptr;
 
     if (xQueueReceive(this->alarmQueue, &iv, 0)) {
-        uint32_t localTime = gTimezone.toLocal(*this->utcTimestamp);
+        uint32_t localTime = gTimezone.toLocal(Timer.getTimestamp());
         uint32_t lastMidnight = gTimezone.toUTC(localTime - (localTime % 86400));  // last midnight local time
 
         snprintf(this->subTopic.data(), this->subTopic.size(), "%s/alarm/cnt", iv->name);

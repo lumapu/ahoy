@@ -54,7 +54,7 @@ class HistoryData {
         };
 
     public:
-        HistoryData(IApp *app, HmSystem *sys, uint32_t *timestamp, OnUpdateEvent onUpdateEvent);
+        HistoryData(IApp *app, HmSystem *sys, OnUpdateEvent onUpdateEvent);
         virtual ~HistoryData() = default;
 
         void setup(SettingDtu *config);
@@ -79,7 +79,6 @@ class HistoryData {
     private:
         IApp *app;
         HmSystem *sys;
-        uint32_t *timestamp;
 
         Storage curPwr;
         Storage curPwrDay;

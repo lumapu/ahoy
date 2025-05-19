@@ -11,6 +11,7 @@
 #include "../appInterface.h"
 #include "../hm/HmSystem.hpp"
 #include "../utils/helper.h"
+#include "../utils/Scheduler.hpp"
 #include "lang.h"
 #include "AsyncJson.h"
 #include "ESPAsyncWebServer.h"
@@ -308,7 +309,7 @@ class RestApi {
                 response = request->beginResponse(200, F("application/json; charset=utf-8"), tmp);
             }
 
-            String filename = ah::getDateTimeStrFile(gTimezone.toLocal(mApp->getTimestamp()));
+            String filename = ah::getDateTimeStrFile(gTimezone.toLocal(Timer.getTimestamp()));
             filename += "_v" + String(mApp->getVersion());
 
             response->addHeader("Content-Type", "application/octet-stream");
@@ -334,7 +335,7 @@ class RestApi {
                     return maxLen;
                 });
 
-                String filename = ah::getDateTimeStrFile(gTimezone.toLocal(mApp->getTimestamp()));
+                String filename = ah::getDateTimeStrFile(gTimezone.toLocal(Timer.getTimestamp()));
                 filename += "_v" + String(mApp->getVersion());
                 filename += "_" + String(ENV_NAME);
 
@@ -384,8 +385,8 @@ class RestApi {
                 obj[F("wired")]        = false;
             #endif
             obj[F("wifi_rssi")]   = (WiFi.status() != WL_CONNECTED) ? 0 : WiFi.RSSI();
-            obj[F("ts_uptime")]   = mApp->getUptime();
-            obj[F("ts_now")]      = mApp->getTimestamp();
+            obj[F("ts_uptime")]   = Timer.getUptime();
+            obj[F("ts_now")]      = Timer.getTimestamp();
             obj[F("version")]     = String(mApp->getVersion());
             obj[F("modules")]     = String(mApp->getVersionModules());
             obj[F("build")]       = String(AUTO_GIT_HASH);
@@ -461,7 +462,7 @@ class RestApi {
         void getInverterList(AsyncWebServerRequest *request, JsonObject obj) {
             getGeneric(request, obj.createNestedObject(F("generic")));
 
-            obj[F("ts_ref")] = mApp->getTimestamp();
+            obj[F("ts_ref")] = Timer.getTimestamp();
             JsonArray invArr = obj.createNestedArray(F("inverter"));
 
             mSys->loopThroughInverters([this, invArr](Inverter* iv) {
@@ -640,7 +641,7 @@ class RestApi {
         void getPowermeter(AsyncWebServerRequest *request, JsonObject obj) {
             getGeneric(request, obj.createNestedObject(F("generic")));
 
-            obj[F("ts")] = mApp->getTimestamp();
+            obj[F("ts")] = Timer.getTimestamp();
 
             obj[F("enabled")] = this->mConfig->powermeter.enabled;
 
@@ -659,7 +660,7 @@ class RestApi {
         void getConsumer(AsyncWebServerRequest *request, JsonObject obj) {
             getGeneric(request, obj.createNestedObject(F("generic")));
 
-            obj[F("ts")] = mApp->getTimestamp();
+            obj[F("ts")] = Timer.getTimestamp();
 
             obj[F("enabled")] = this->mConfig->consumer.enabled;
 
@@ -678,7 +679,7 @@ class RestApi {
         void getZeroExport(AsyncWebServerRequest *request, JsonObject obj) {
             getGeneric(request, obj.createNestedObject(F("generic")));
 
-            obj[F("ts")] = mApp->getTimestamp();
+            obj[F("ts")] = Timer.getTimestamp();
 
             obj[F("enabled")] = this->mConfig->zeroExport.enabled;
 
@@ -706,7 +707,7 @@ class RestApi {
         void getBattery(AsyncWebServerRequest *request, JsonObject obj) {
             getGeneric(request, obj.createNestedObject(F("generic")));
 
-            obj[F("ts")] = mApp->getTimestamp();
+            obj[F("ts")] = Timer.getTimestamp();
 
             obj[F("enabled")] = this->mConfig->battery.enabled;
 

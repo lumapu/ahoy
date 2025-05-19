@@ -216,7 +216,6 @@ class Inverter : public HmInverterCommunication {
         uint8_t       miMultiParts = 0;                     // helper info for MI multiframe msgs
         #endif
 
-        static uint32_t *Timestamp; // system timestamp
         static IApp *App;
         static bool readGrid;
 

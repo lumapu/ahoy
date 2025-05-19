@@ -49,7 +49,7 @@ class Communication : public CommQueue {
         static constexpr uint8_t DurationReserve[2] = {65, 115}; // NRF, CMT
 
     public:
-        Communication(uint32_t *timestamp);
+        Communication();
         virtual ~Communication() = default;
 
         void setup(bool *serialDebug, bool *privacyMode, bool *printWholeTrace);
@@ -89,7 +89,6 @@ class Communication : public CommQueue {
         #endif /* defined(GENERATION_MI_SUPPORT)*/
 
     private:
-        uint32_t *timestamp;
         States state;
         QueueElement el;
 

@@ -43,7 +43,7 @@ class PubMqtt {
         };
 
     public:
-        PubMqtt(IApp* app, HmSystem* sys, uint32_t* utcTimestamp, uint32_t* uptime, SubscriptionCb subscriptionCb, ConnectionCb connectionCb);
+        PubMqtt(IApp* app, HmSystem* sys, SubscriptionCb subscriptionCb, ConnectionCb connectionCb);
         ~PubMqtt();
 
         void setup(SettingMqtt* config, const char* devName, const char* version, uint8_t communicationInterval);
@@ -81,8 +81,6 @@ class PubMqtt {
     protected:
         IApp* app;
         HmSystem* sys;
-        uint32_t* utcTimestamp;
-        uint32_t* uptime;
 
         ConnectionCb connectionCb;
         SubscriptionCb subscriptionCb;

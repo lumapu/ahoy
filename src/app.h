@@ -39,6 +39,7 @@
 #endif /*UTIL_LFS || UTIL_I2C*/
 
 #include "appInterface.h"
+#include "utils/Scheduler.hpp"
 #include "hm/HmSystem.hpp"
 #if defined(ENABLE_MQTT)
 #include "publisher/mqtt/PubMqtt.hpp"
@@ -46,7 +47,6 @@
 #include "publisher/pubSerial.h"
 #include "utils/crc.h"
 #include "utils/DebugPrint.hpp"
-#include "utils/scheduler.h"
 #include "utils/syslog.h"
 #include "web/RestApi.h"
 #include "web/Protection.h"
@@ -116,7 +116,7 @@ typedef PubSerial<HmSystem> PubSerialType;
 #endif
 // Plugin Battery - Ende
 
-class app : public IApp, public ah::Scheduler {
+class app : public IApp {
     public: /* types */
         using InverterStatus = Inverter::InverterStatus;
 
@@ -125,7 +125,7 @@ class app : public IApp, public ah::Scheduler {
         ~app() {}
 
         void setup(void);
-        void loop(void) override;
+        void loop(void);
         void onNetwork(bool connected);
         void regularTickers(void);
 
@@ -151,26 +151,14 @@ class app : public IApp, public ah::Scheduler {
         }
         #endif
 
-        uint32_t getUptime() override {
-            return Scheduler::getUptime();
-        }
-
-        uint32_t getTimestamp() override {
-            return Scheduler::mTimestamp;
-        }
-
-        uint64_t getTimestampMs() override {
-            return ((uint64_t)Scheduler::mTimestamp * 1000) + ((uint64_t)millis() - (uint64_t)Scheduler::mTsMillis) % 1000;
-        }
-
         bool saveSettings(bool reboot) override {
             mShowRebootRequest = true; // only message on index, no reboot
             mSavePending = true;
             mSaveReboot = reboot;
             if(reboot) {
-                ah::Scheduler::resetTicker();
+                Timer.resetTicker();
             }
-            once(std::bind(&app::tickSave, this), 3, "save");
+            Timer.once(std::bind(&app::tickSave, this), 3, "save");
             return true;
         }
 
@@ -189,7 +177,7 @@ class app : public IApp, public ah::Scheduler {
         void disableAP(uint8_t delaySeconds) override {
             if(0 == delaySeconds)
                 delaySeconds = 1;
-            once([this]() { mNetwork->disableAP(true); }, delaySeconds, "disAp");
+            Timer.once([this]() { mNetwork->disableAP(true); }, delaySeconds, "disAp");
         }
 
         bool getAvailNetworks(JsonObject obj) override {
@@ -207,7 +195,7 @@ class app : public IApp, public ah::Scheduler {
 
             if((retval = mSettings.saveSettings())) {
                 this->mNetwork->updateWifiCredentials(this->mConfig->wifi.stationSsid, this->mConfig->wifi.stationPwd);
-                once([this]() {
+                Timer.once([this]() {
                     mNetwork->begin();
                 }, 1, "net");
             }
@@ -259,7 +247,7 @@ class app : public IApp, public ah::Scheduler {
             #if defined(ENABLE_HISTORY)
             mHistory.backupToFile();
             #endif
-            once(std::bind(&app::tickReboot, this), 3, "rboot");
+            Timer.once(std::bind(&app::tickReboot, this), 3, "rboot");
         }
 
         const char *getVersion() override {
@@ -268,10 +256,6 @@ class app : public IApp, public ah::Scheduler {
 
         const char *getVersionModules() override {
             return mVersionModules;
-        }
-
-        void addOnce(ah::scdCb c, uint32_t timeout, const char *name) override {
-            once(c, timeout, name);
         }
 
         uint32_t getSunrise() override {
@@ -288,7 +272,7 @@ class app : public IApp, public ah::Scheduler {
 
         #if defined(ENABLE_MQTT)
         void setMqttDiscoveryFlag() override {
-            once(std::bind(&PubMqtt::sendDiscoveryConfig, &mMqtt), 1, "disCf");
+            Timer.once(std::bind(&PubMqtt::sendDiscoveryConfig, &mMqtt), 1, "disCf");
         }
         bool getMqttIsConnected() override {
             return mMqtt.isConnected();
@@ -387,20 +371,12 @@ class app : public IApp, public ah::Scheduler {
             return this->api.getTimezoneOffset();
         }
 
-        void getSchedulerInfo(uint8_t *max) override {
-            getStat(max);
-        }
-
-        void getSchedulerNames(void) override {
-            printSchedulers();
-        }
-
         void setTimestamp(uint32_t newTime) override {
             Log.debug("setTimestamp: %s", newTime);
             if(0 == newTime)
                 this->ntp->updateTime(this->mNetwork->isWiredConnection());
             else {
-                Scheduler::setTimestamp(newTime);
+                Timer.setTimestamp(newTime);
                 onNtpUpdate(false);
             }
         }
@@ -478,7 +454,7 @@ class app : public IApp, public ah::Scheduler {
 
         void tickReboot(void) {
             Log.info("Rebooting...");
-            ah::Scheduler::resetTicker();
+            Timer.resetTicker();
             WiFi.disconnect();
             delay(200);
             ESP.restart();
@@ -496,7 +472,7 @@ class app : public IApp, public ah::Scheduler {
         void onNtpUpdate(uint32_t utcTimestamp);
 
         void triggerTickSend(uint8_t id) override {
-            once([this, id]() {
+            Timer.once([this, id]() {
                 sendIv(mSys.findInverterById(id));
             }, 0, "devct");
         }

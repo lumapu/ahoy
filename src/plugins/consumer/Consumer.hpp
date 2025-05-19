@@ -26,7 +26,7 @@ class Consumer {
         static constexpr uint32_t DeferedDeleteTimeout = 10 * 1000; // milliseconds
 
     public:
-        Consumer(IApp *app, HmSystem *sys, uint32_t *timestamp, HttpClientHelper* httpHelper, NewDataCb newDataCb = nullptr);
+        Consumer(IApp *app, HmSystem *sys, HttpClientHelper* httpHelper, NewDataCb newDataCb = nullptr);
         virtual ~Consumer() = default;
 
         void setup(SettingConsumer *cfg, Powermeter *pm, const char mqttTopic[], PubMqtt *mqtt);
@@ -52,7 +52,6 @@ class Consumer {
     private:
         IApp *app;
         HmSystem *sys;
-        uint32_t *timestamp;
 
         SettingConsumer *cfg;
 

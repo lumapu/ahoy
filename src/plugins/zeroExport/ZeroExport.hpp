@@ -43,7 +43,7 @@ class ZeroExport {
         };
 
     public:
-        ZeroExport(IApp *app, HmSystem *sys, uint32_t *timestamp);
+        ZeroExport(IApp *app, HmSystem *sys);
         virtual ~ZeroExport() = default;
 
         void setup(SettingZeroExport *cfg, Powermeter *pm, Battery *bat, const char mqttTopic[], PubMqtt *mqtt);
@@ -84,7 +84,6 @@ class ZeroExport {
     private:
         IApp *app;
         HmSystem *sys;
-        uint32_t *timestamp;
 
         SettingZeroExport *cfg;
 

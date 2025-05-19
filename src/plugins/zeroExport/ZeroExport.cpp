@@ -7,10 +7,9 @@
 #include "ZeroExport.hpp"
 
 
-ZeroExport::ZeroExport(IApp *app, HmSystem *sys, uint32_t *timestamp)
+ZeroExport::ZeroExport(IApp *app, HmSystem *sys)
     : app {app}
     , sys {sys}
-    , timestamp {timestamp}
 
     , cfg {nullptr}
 

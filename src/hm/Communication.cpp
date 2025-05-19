@@ -4,11 +4,11 @@
 //-----------------------------------------------------------------------------
 
 #include "Communication.hpp"
+#include "utils/Scheduler.hpp"
 
-Communication::Communication(uint32_t *timestamp)
+Communication::Communication()
     : CommQueue()
 
-    , timestamp {timestamp}
     , state {States::IDLE}
     , el {}
 
@@ -110,7 +110,7 @@ inline void Communication::innerLoop(QueueElement *q) {
             break;
 
         case States::START: {
-            q->setTs(*this->timestamp);
+            q->setTs(Timer.getTimestamp());
 
             uint16_t timeout = DURATION_TXFRAME + getFramesExpected(q) * DURATION_ONEFRAME + DurationReserve[(int)q->iv->getRadioType()];
             if(q->isDevControl) {

@@ -7,11 +7,11 @@
 
 #include "Display.hpp"
 #include "../../hm/HeuristicInverter.hpp"
+#include "../../utils/Scheduler.hpp"
 
-Display::Display(IApp *app, HmSystem *sys, uint32_t* timestamp)
+Display::Display(IApp *app, HmSystem *sys)
     : app {app}
     , sys {sys}
-    , utcTs {timestamp}
 
     , taskHandle {nullptr}
     , tickSec {false}
@@ -48,7 +48,7 @@ void Display::setup(SettingDisplay *cfg) {
             this->mono = NULL;   // ePaper does not use this
             this->refreshCycle = 0;
             this->epaper.config(this->cfg->rot, this->cfg->pwrSaveAtIvOffline);
-            this->epaper.init(this->cfg->type, this->cfg->disp_cs, this->cfg->disp_dc, this->cfg->disp_reset, this->cfg->disp_busy, this->cfg->disp_clk, this->cfg->disp_data, this->utcTs, this->displayData.version);
+            this->epaper.init(this->cfg->type, this->cfg->disp_cs, this->cfg->disp_dc, this->cfg->disp_reset, this->cfg->disp_busy, this->cfg->disp_clk, this->cfg->disp_data, this->displayData.version);
             break;
         #endif
         default: this->mono = NULL; break;
@@ -205,7 +205,7 @@ void Display::DataScreen() {
     this->displayData.ipAddress = WiFi.localIP();
 
     // provide localized times to display classes
-    time_t utc= this->app->getTimestamp();
+    uint32_t utc = Timer.getTimestamp();
     if (year(utc) > 2020)
         this->displayData.utcTs = gTimezone.toLocal(utc);
     else

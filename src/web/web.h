@@ -838,7 +838,7 @@ class Web {
         }
 
         void onDebug(AsyncWebServerRequest *request) {
-            mApp->getSchedulerNames();
+            Timer.printSchedulers();
             AsyncWebServerResponse *response = request->beginResponse(200, F("text/html; charset=UTF-8"), "ok");
             request->send(response);
         }

@@ -6,12 +6,11 @@
 #include "HmSystem.hpp"
 
 
-HmSystem::HmSystem(IApp* app, uint32_t *timestamp, OnIvAddedEvent onIvAddedListener)
+HmSystem::HmSystem(IApp* app, OnIvAddedEvent onIvAddedListener)
     : radios {}
     , inverters {}
     , onIvAddedListener {onIvAddedListener}
 {
-    Inverter::Timestamp = timestamp;
     Inverter::App = app;
 }
 

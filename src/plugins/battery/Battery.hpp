@@ -33,7 +33,7 @@ class Battery {
         static constexpr uint32_t DeferedDeleteTimeout = 10 * 1000; // milliseconds
 
     public:
-        Battery(IApp *app, HmSystem *sys, uint32_t *timestamp, HttpClientHelper* httpHelper, NewDataCb newDataCb = nullptr);
+        Battery(IApp *app, HmSystem *sys, HttpClientHelper* httpHelper, NewDataCb newDataCb = nullptr);
         virtual ~Battery() = default;
 
         void setup(SettingBattery *cfg, const char mqttTopic[], PubMqtt *mqtt);
@@ -52,7 +52,6 @@ class Battery {
     private:
         IApp *app;
         HmSystem *sys;
-        uint32_t *timestamp;
 
         SettingBattery *cfg;
 

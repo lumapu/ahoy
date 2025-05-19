@@ -2,6 +2,7 @@
 
 #if defined(ESP32)
 #include "../../utils/helper.h"
+#include "../../utils/Scheduler.hpp"
 #include "imagedata.h"
 #include "defines.h"
 #include "../plugin_lang.h"
@@ -22,9 +23,7 @@ DisplayEPaper::DisplayEPaper()
 
 
 //***************************************************************************
-void DisplayEPaper::init(uint8_t type, uint8_t _CS, uint8_t _DC, uint8_t _RST, uint8_t _BUSY, uint8_t _SCK, uint8_t _MOSI, uint32_t *utcTs, const char *version) {
-    mUtcTs = utcTs;
-
+void DisplayEPaper::init(uint8_t type, uint8_t _CS, uint8_t _DC, uint8_t _RST, uint8_t _BUSY, uint8_t _SCK, uint8_t _MOSI, const char *version) {
     mRefreshState = RefreshStatus::LOGO;
     mSecondCnt = 0;
     mLogoDisplayed = false;
@@ -146,15 +145,13 @@ void DisplayEPaper::lastUpdatePaged() {
     _display->setPartialWindow(0, _display->height() - mHeadFootPadding, _display->width(), mHeadFootPadding);
     _display->fillScreen(GxEPD_BLACK);
     do {
-        if (NULL != mUtcTs) {
-            snprintf(_fmtText, EPAPER_MAX_TEXT_LEN, ah::getDateTimeStr(gTimezone.toLocal(*mUtcTs)).c_str());
+        snprintf(_fmtText, EPAPER_MAX_TEXT_LEN, ah::getDateTimeStr(gTimezone.toLocal(Timer.getTimestamp())).c_str());
 
-            _display->getTextBounds(_fmtText, 0, 0, &tbx, &tby, &tbw, &tbh);
-            uint16_t x = ((_display->width() - tbw) / 2) - tbx;
+        _display->getTextBounds(_fmtText, 0, 0, &tbx, &tby, &tbw, &tbh);
+        uint16_t x = ((_display->width() - tbw) / 2) - tbx;
 
-            _display->setCursor(x, (_display->height() - 3));
-            _display->println(_fmtText);
-        }
+        _display->setCursor(x, (_display->height() - 3));
+        _display->println(_fmtText);
     } while (_display->nextPage());
 }
 //***************************************************************************
@@ -188,15 +185,13 @@ void DisplayEPaper::offlineFooter() {
     _display->setPartialWindow(0, _display->height() - mHeadFootPadding, _display->width(), mHeadFootPadding);
     _display->fillScreen(GxEPD_BLACK);
     do {
-        if (NULL != mUtcTs) {
-            snprintf(_fmtText, EPAPER_MAX_TEXT_LEN, STR_OFFLINE);
+        snprintf(_fmtText, EPAPER_MAX_TEXT_LEN, STR_OFFLINE);
 
-            _display->getTextBounds(_fmtText, 0, 0, &tbx, &tby, &tbw, &tbh);
-            uint16_t x = ((_display->width() - tbw) / 2) - tbx;
+        _display->getTextBounds(_fmtText, 0, 0, &tbx, &tby, &tbw, &tbh);
+        uint16_t x = ((_display->width() - tbw) / 2) - tbx;
 
-            _display->setCursor(x, (_display->height() - 3));
-            _display->println(_fmtText);
-        }
+        _display->setCursor(x, (_display->height() - 3));
+        _display->println(_fmtText);
     } while (_display->nextPage());
 }
 //***************************************************************************

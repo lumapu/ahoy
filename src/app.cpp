@@ -10,9 +10,8 @@
 #endif
 
 app::app()
-    : ah::Scheduler {}
-    , mSys(this, &this->mTimestamp, [this](Inverter* iv) { onInverterAdded(iv); })
-    , mCommunication {&this->mTimestamp}
+    : mSys(this, [this](Inverter* iv) { onInverterAdded(iv); })
+    , mCommunication {}
     , ntp {nullptr}
     , mSettings(&mSys)
     , mSunrise {0}
@@ -20,32 +19,32 @@ app::app()
     , web {this, &mSys}
     , api {this, &mSys, this->web.getWebSrvPtr()}
     #if defined(ENABLE_MQTT)
-    , mMqtt {this, &mSys, &this->mTimestamp, &this->mUptime, [this](const char* topic, const uint8_t* payload, size_t len, size_t index, size_t total) {
+    , mMqtt {this, &mSys, [this](const char* topic, const uint8_t* payload, size_t len, size_t index, size_t total) {
         mqttSubRxCb(topic, payload, len, index, total);
     }, [this]() {
         mqttConnectCb();
     }}
     #endif
     #if defined(ENABLE_HISTORY)
-    , mHistory {this, &mSys, &this->mTimestamp, [this](HistoryData::StorageType type) { historyEventListener((uint8_t)type); }}
+    , mHistory {this, &mSys, [this](HistoryData::StorageType type) { historyEventListener((uint8_t)type); }}
     #endif
     #if defined(PLUGIN_DISPLAY)
-    , display {this, &mSys, &this->mTimestamp}
+    , display {this, &mSys}
     #endif
     #if defined(PLUGIN_POWERMETER)
-    , powermeter {this, &mSys, &this->mTimestamp, &this->httpHelper, [this]() { this->web.payloadEventPowermeter(); }}
+    , powermeter {this, &mSys, &this->httpHelper, [this]() { this->web.payloadEventPowermeter(); }}
     #endif
     #if defined(PLUGIN_CONSUMER)
-    , consumer {this, &mSys, &this->mTimestamp, &this->httpHelper, [this]() { this->web.payloadEventConsumer(); }}
+    , consumer {this, &mSys, &this->httpHelper, [this]() { this->web.payloadEventConsumer(); }}
     #endif
     #if defined(PLUGIN_ZEROEXPORT)
-    , zeroExport {this, &mSys, &this->mTimestamp}
+    , zeroExport {this, &mSys}
     #endif
     #if defined(PLUGIN_BATTERY)
-    , battery {this, &mSys, &this->mTimestamp, &this->httpHelper, [this]() { this->web.payloadEventBattery(); }}
+    , battery {this, &mSys, &this->httpHelper, [this]() { this->web.payloadEventBattery(); }}
     #endif
     #if defined(ENABLE_SIMULATOR)
-    , simulator {&mSys, &this->mTimestamp}
+    , simulator {&mSys}
     #endif
 {
     Log.setup(this, [this](DebugPrint::Level level, uint64_t timestamp, const char* msg) {
@@ -91,7 +90,7 @@ void app::setup() {
     #endif /*UTIL_LFS*/
 
     mSettings.setup(mConfig);
-    ah::Scheduler::setup();
+    Timer.setup();
 
     esp_task_wdt_reset();
 
@@ -114,8 +113,8 @@ void app::setup() {
 
             #if defined(UTIL_RTC)
                 RTC::instance().init();
-                if (this->mTimestamp == 0)
-                this->mTimestamp = RTC::instance().getTimestamp();
+                if (Timer.getTimestamp() == 0)
+                    Timer.setTimestamp(RTC::instance().getTimestamp());
             #endif /*UTIL_RTC*/
 
             esp_task_wdt_reset();
@@ -242,7 +241,7 @@ void app::setup() {
     mDbgSyslog.setup(mConfig); // be sure to init after this->web.setup (webSerial uses also debug callback)
     #endif
     // Plugins
-    mMaxPower.setup(&mSys, &mTimestamp, mConfig->dtu.sendInterval);
+    mMaxPower.setup(&mSys, mConfig->dtu.sendInterval);
     #if defined(PLUGIN_DISPLAY)
     if (DISP_TYPE_T0_NONE != mConfig->display.type)
         #if defined(ESP32)
@@ -282,7 +281,7 @@ void app::setup() {
     mHistory.setup(&mConfig->dtu);
     #endif /*ENABLE_HISTORY*/
 
-    mPubSerial.setup(&mConfig->serial, &mSys, &mTimestamp);
+    mPubSerial.setup(&mConfig->serial, &mSys);
 
     //mImprov.setup(this, mConfig->sys.deviceName, mVersion);
 
@@ -300,7 +299,7 @@ void app::loop(void) {
 
     mSys.loop();
 
-    ah::Scheduler::loop();
+    Timer.loop();
     mCommunication.loop();
 
     payloadLoop();
@@ -355,21 +354,21 @@ void app::onNetwork(bool connected) {
     mNetworkConnected = connected;
     #if defined(ENABLE_MQTT)
     if (mMqttEnabled) {
-        resetTickerByName("mqttS");
-        resetTickerByName("mqttM");
+        Timer.resetTickerByName("mqttS");
+        Timer.resetTickerByName("mqttM");
     }
     #endif
 
     if(connected) {
         this->ntp->updateTime(this->mNetwork->isWiredConnection());
 
-        resetTickerByName("tSend");
-        every([this]() { tickSend(); }, mConfig->dtu.sendInterval, "tSend");
+        Timer.resetTickerByName("tSend");
+        Timer.every([this]() { tickSend(); }, mConfig->dtu.sendInterval, "tSend");
 
         #if defined(ENABLE_MQTT)
         if (mMqttEnabled) {
-            everySec([this]() { mMqtt.tickerSecond(); }, "mqttS");
-            everyMin([this]() { mMqtt.tickerMinute(); }, "mqttM");
+            Timer.everySec([this]() { mMqtt.tickerSecond(); }, "mqttS");
+            Timer.everyMin([this]() { mMqtt.tickerMinute(); }, "mqttM");
         }
         #endif /*ENABLE_MQTT*/
     }
@@ -377,32 +376,32 @@ void app::onNetwork(bool connected) {
 
 void app::regularTickers(void) {
     Log.debug("regularTickers");
-    everySec([this]() { mProtection->tickSecond(); }, "prot");
-    everySec([this]() { this->ntp->tickSecond(); }, "net");
+    Timer.everySec([this]() { mProtection->tickSecond(); }, "prot");
+    Timer.everySec([this]() { this->ntp->tickSecond(); }, "net");
 
-    every([this]() { tickSend(); }, mConfig->dtu.sendInterval, "tSend");
-    every([this]() { this->ntp->updateTime(this->mNetwork->isWiredConnection()); }, mConfig->ntp.interval * 60, "ntp");
+    Timer.every([this]() { tickSend(); }, mConfig->dtu.sendInterval, "tSend");
+    Timer.every([this]() { this->ntp->updateTime(this->mNetwork->isWiredConnection()); }, mConfig->ntp.interval * 60, "ntp");
 
     if (mConfig->dtu.rstValsNotAvail)
-        everyMin([this]() { tickMinute(); }, "tMin");
+        Timer.everyMin([this]() { tickMinute(); }, "tMin");
 
     // Plugins
     #if defined(PLUGIN_DISPLAY)
     if (DISP_TYPE_T0_NONE != mConfig->display.type)
-        everySec([this]() { this->display.tickerSecond(); }, "disp");
+        Timer.everySec([this]() { this->display.tickerSecond(); }, "disp");
     #endif
 
     // Plugin ZeroExport
     #if defined(PLUGIN_ZEROEXPORT)
-    everySec(std::bind(&ZeroExport::tickSecond, &zeroExport), "ZeroExport");
+    Timer.everySec(std::bind(&ZeroExport::tickSecond, &zeroExport), "ZeroExport");
     #endif
     // Plugin ZeroExport - Ende
 
-    every([this]() { mPubSerial.tick(); }, 5, "uart");
+    Timer.every([this]() { mPubSerial.tick(); }, 5, "uart");
     //everySec([this]() { mImprov.tickSerial(); }, "impro");
 
     #if defined(ENABLE_HISTORY)
-    everySec([this]() { mHistory.tickerSecond(); }, "hist");
+    Timer.everySec([this]() { mHistory.tickerSecond(); }, "hist");
     #endif /*ENABLE_HISTORY*/
 
     #if defined(ENABLE_SIMULATOR)
@@ -413,24 +412,24 @@ void app::regularTickers(void) {
 void app::onNtpUpdate(uint32_t utcTimestamp) {
     if(0 == utcTimestamp) {
         // try again in 5s
-        once([this]() { this->ntp->updateTime(this->mNetwork->isWiredConnection()); }, 5, "ntp");
+        Timer.once([this]() { this->ntp->updateTime(this->mNetwork->isWiredConnection()); }, 5, "ntp");
     } else {
-        mTimestamp = utcTimestamp;
-        Log.info("[NTP]: %s UTC", ah::getDateTimeStr(mTimestamp).c_str());
+        Timer.setTimestamp(utcTimestamp);
+        Log.info("[NTP]: %s UTC", ah::getDateTimeStr(utcTimestamp).c_str());
 
         #if defined(UTIL_RTC)
-            RTC::instance().setTimestamp(mTimestamp);
+            RTC::instance().setTimestamp(utcTimestamp);
         #endif /*UTIL_RTC*/
 
-        uint32_t localTime = gTimezone.toLocal(mTimestamp);
+        uint32_t localTime = gTimezone.toLocal(utcTimestamp);
         uint32_t midTrig = gTimezone.toUTC(localTime - (localTime % 86400) + 86400);  // next midnight local time
-        resetTickerByName("midNi");
-        onceAt([this]() { tickMidnight(); }, midTrig, "midNi");
+        Timer.resetTickerByName("midNi");
+        Timer.onceAt([this]() { tickMidnight(); }, midTrig, "midNi");
 
         if (mConfig->sys.schedReboot) {
             uint32_t rebootTrig = gTimezone.toUTC(localTime - (localTime % 86400) + 86410);  // reboot 10 secs after midnght
-            resetTickerByName("midRe");
-            onceAt([this]() { tickReboot(); }, rebootTrig, "midRe");
+            Timer.resetTickerByName("midRe");
+            Timer.onceAt([this]() { tickReboot(); }, rebootTrig, "midRe");
         }
 
         if ((0 == mSunrise) && (0.0 != mConfig->sun.lat) && (0.0 != mConfig->sun.lon)) {
@@ -441,20 +440,21 @@ void app::onNtpUpdate(uint32_t utcTimestamp) {
 }
 
 void app::tickCalcSunrise(void) {
+    uint32_t timestamp = Timer.getTimestamp();
     if (mSunrise == 0)                                          // on boot/reboot calc sun values for current time
-        ah::calculateSunriseSunset(mTimestamp, mCalculatedTimezoneOffset, mConfig->sun.lat, mConfig->sun.lon, &mSunrise, &mSunset);
+        ah::calculateSunriseSunset(timestamp, mCalculatedTimezoneOffset, mConfig->sun.lat, mConfig->sun.lon, &mSunrise, &mSunset);
 
-    if (mTimestamp > (mSunset + mConfig->sun.offsetSecEvening))        // current time is past communication stop, calc sun values for next day
-        ah::calculateSunriseSunset(mTimestamp + 86400, mCalculatedTimezoneOffset, mConfig->sun.lat, mConfig->sun.lon, &mSunrise, &mSunset);
+    if (timestamp > (mSunset + mConfig->sun.offsetSecEvening))        // current time is past communication stop, calc sun values for next day
+        ah::calculateSunriseSunset(timestamp + 86400, mCalculatedTimezoneOffset, mConfig->sun.lat, mConfig->sun.lon, &mSunrise, &mSunset);
 
     tickIVCommunication();
 
     uint32_t nxtTrig = mSunset + mConfig->sun.offsetSecEvening + 60;    // set next trigger to communication stop, +60 for safety that it is certain past communication stop
-    onceAt([this]() { tickCalcSunrise(); }, nxtTrig, "Sunri");
+    Timer.onceAt([this]() { tickCalcSunrise(); }, nxtTrig, "Sunri");
     if (mMqttEnabled) {
         tickSun();
         nxtTrig = mSunrise + mConfig->sun.offsetSecMorning + 1;         // one second safety to trigger correctly
-        onceAt([this]() { tickSunrise(); }, nxtTrig, "mqSr");    // trigger on sunrise to update 'dis_night_comm'
+        Timer.onceAt([this]() { tickSunrise(); }, nxtTrig, "mqSr");    // trigger on sunrise to update 'dis_night_comm'
     }
 }
 
@@ -464,14 +464,16 @@ void app::tickIVCommunication(void) {
     uint32_t nxtTrig = 0;
 
     mSys.loopThroughInverters([this, &nxtTrig, &zeroValues, &restartTick](Inverter* iv) {
+        uint32_t timestamp = Timer.getTimestamp();
+
         iv->commEnabled = !iv->disableNightCommunication; // if sun.disNightCom is false, communication is always on
         if (!iv->commEnabled) {  // inverter communication only during the day
-            if (mTimestamp < (mSunrise + mConfig->sun.offsetSecMorning)) { // current time is before communication start, set next trigger to communication start
+            if (timestamp < (mSunrise + mConfig->sun.offsetSecMorning)) { // current time is before communication start, set next trigger to communication start
                 nxtTrig = mSunrise + mConfig->sun.offsetSecMorning;
                 if(mConfig->dtu.rstValsCommStart)
                     zeroValues = nxtTrig;
             } else {
-                if (mTimestamp >= (mSunset + mConfig->sun.offsetSecEvening)) { // current time is past communication stop, nothing to do. Next update will be done at midnight by tickCalcSunrise
+                if (timestamp >= (mSunset + mConfig->sun.offsetSecEvening)) { // current time is past communication stop, nothing to do. Next update will be done at midnight by tickCalcSunrise
                     nxtTrig = 0;
                 } else { // current time lies within communication start/stop time, set next trigger to communication stop
                     iv->commEnabled = true;
@@ -483,14 +485,14 @@ void app::tickIVCommunication(void) {
         }
 
         if ((!iv->commEnabled) && (mConfig->dtu.rstValsCommStop))
-            zeroValues = mTimestamp + mConfig->dtu.sendInterval;
+            zeroValues = timestamp + mConfig->dtu.sendInterval;
     });
 
     if(restartTick) // at least one inverter
-        onceAt([this]() { tickIVCommunication(); }, nxtTrig, "ivCom");
+        Timer.onceAt([this]() { tickIVCommunication(); }, nxtTrig, "ivCom");
 
     if (0 != zeroValues) // at least one inverter
-        onceAt([this]() { tickZeroValues(); }, zeroValues, "tZero");
+        Timer.onceAt([this]() { tickZeroValues(); }, zeroValues, "tZero");
 }
 
 void app::tickSun(void) {
@@ -518,10 +520,10 @@ void app::tickMinute(void) {
 }
 
 void app::tickMidnight(void) {
-    uint32_t localTime = gTimezone.toLocal(mTimestamp);
+    uint32_t localTime = gTimezone.toLocal(Timer.getTimestamp());
     uint32_t nxtTrig = gTimezone.toUTC(localTime - (localTime % 86400) + 86400);  // next midnight local time
-    resetTickerByName("midNi");
-    onceAt([this]() { tickMidnight(); }, nxtTrig, "midNi");
+    Timer.resetTickerByName("midNi");
+    Timer.onceAt([this]() { tickMidnight(); }, nxtTrig, "midNi");
 
     mSys.loopThroughInverters([this](Inverter* iv) {
         // reset alarms
@@ -929,8 +931,9 @@ void app::updateLed(void) {
         }
     }
 
+    uint32_t timestamp = Timer.getTimestamp();
     if (mConfig->led.led[2] != DEF_PIN_OFF) {
-        if((mTimestamp > (mSunset + mConfig->sun.offsetSecEvening)) || (mTimestamp < (mSunrise + mConfig->sun.offsetSecMorning)))
+        if((timestamp > (mSunset + mConfig->sun.offsetSecEvening)) || (timestamp < (mSunrise + mConfig->sun.offsetSecMorning)))
             analogWrite(mConfig->led.led[2], led_on);
         else
             analogWrite(mConfig->led.led[2], led_off);

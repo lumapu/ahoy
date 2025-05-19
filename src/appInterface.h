@@ -8,7 +8,6 @@
 
 #include "defines.h"
 #include "ESPAsyncWebServer.h"
-#include "utils/scheduler.h"
 #include <functional>
 #include "AsyncJson.h"
 
@@ -23,8 +22,6 @@ class IApp {
         virtual void setRebootFlag() = 0;
         virtual const char *getVersion() = 0;
         virtual const char *getVersionModules() = 0;
-
-        virtual void addOnce(ah::scdCb c, uint32_t timeout, const char *name) = 0;
 
         virtual void scanNetworks() = 0;
         virtual void disableAP(uint8_t delaySeconds) = 0;
@@ -42,15 +39,10 @@ class IApp {
         virtual void getConfiguration(JsonObject obj) = 0;
         virtual bool setConfiguration(JsonObject obj) = 0;
 
-        virtual uint32_t getUptime() = 0;
-        virtual uint32_t getTimestamp() = 0;
-        virtual uint64_t getTimestampMs() = 0;
         virtual uint32_t getSunrise() = 0;
         virtual uint32_t getSunset() = 0;
         virtual void setTimestamp(uint32_t newTime) = 0;
         virtual uint32_t getTimezoneOffset() = 0;
-        virtual void getSchedulerInfo(uint8_t *max) = 0;
-        virtual void getSchedulerNames() = 0;
 
         virtual void triggerTickSend(uint8_t id) = 0;
 

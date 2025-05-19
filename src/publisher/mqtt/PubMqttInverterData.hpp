@@ -25,7 +25,7 @@ class PubMqttInverter {
         enum { MQTT_STATUS_OFFLINE = 0, MQTT_STATUS_PARTIAL, MQTT_STATUS_ONLINE };
 
     public:
-        PubMqttInverter(IApp *app, HmSystem *sys, uint32_t* utcTimestamp, PublishFunc publish);
+        PubMqttInverter(IApp *app, HmSystem *sys, PublishFunc publish);
         virtual ~PubMqttInverter() = default;
 
         void setup(bool sendJson, uint8_t communicationInterval);
@@ -47,7 +47,6 @@ class PubMqttInverter {
     private:
         IApp *app;
         HmSystem *sys;
-        uint32_t* utcTimestamp;
         bool sendJson;
         PublishFunc publish;
         uint8_t communicationInterval;

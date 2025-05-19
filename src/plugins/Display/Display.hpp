@@ -38,7 +38,7 @@ class Display {
         using InverterStatus = Inverter::InverterStatus;
 
     public:
-        Display(IApp *app, HmSystem *sys, uint32_t* timestamp);
+        Display(IApp *app, HmSystem *sys);
         virtual ~Display() = default;
 
         void setup(SettingDisplay *cfg);
@@ -58,7 +58,6 @@ class Display {
     private:
         IApp *app;
         HmSystem *sys;
-        uint32_t *utcTs;
 
         TaskHandle_t taskHandle;
         std::atomic<bool> tickSec;
