@@ -34,7 +34,7 @@
 #if defined(UTIL_LFS) || defined(UTIL_I2C)
     #if defined(UTIL_STORE)
         #include "utils/store_defines.h"
-        #include "utils/store.h"
+        #include "utils/Nvs.hpp"
     #endif /*UTIL_STORE*/
 #endif /*UTIL_LFS || UTIL_I2C*/
 

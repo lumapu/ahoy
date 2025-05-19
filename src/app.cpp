@@ -109,7 +109,7 @@ void app::setup() {
     #endif /*UTIL_PSRAM*/
 
     #if defined(UTIL_I2C)
-        if (this->mConfig->i2c.enabled == true) {
+        if (this->mConfig->i2c.enabled) {
             I2C::instance().init(this->mConfig->i2c.pinSDA, this->mConfig->i2c.pinSCL, this->mConfig->i2c.freq);
 
             #if defined(UTIL_RTC)
@@ -124,8 +124,8 @@ void app::setup() {
 
     #if defined(UTIL_STORE)
         #if defined(UTIL_LFS) || defined(UTIL_I2C)
-            if (this->mConfig->store.enabled == true) {
-                STORE::instance().init(this->mConfig->store.mode, this->mConfig->store.size, this->mConfig->store.i2cAddress);
+            if (this->mConfig->nvs.enabled) {
+                Nvs::instance().init(this->mConfig->nvs.mode, this->mConfig->nvs.size, this->mConfig->nvs.i2cAddress);
 
                 esp_task_wdt_reset();
             }

@@ -22,7 +22,7 @@
 #endif
 
 #if defined(UTIL_STORE)
-    #include "SettingStore.h"
+    #include "SettingNvs.hpp"
 #endif
 
 #include "SettingNtp.h"
@@ -66,7 +66,7 @@ class Settings {
             SettingI2C i2c;
             #endif /*UTIL_I2C*/
             #if defined(UTIL_STORE)
-            SettingStore store;
+            SettingNvs nvs;
             #endif /*UTIL_STORE*/
             SettingWifi wifi;
             #if defined(ETHERNET)
