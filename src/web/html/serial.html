@@ -19,7 +19,7 @@
         </div>
         <script type="text/javascript">
             var autoScroll = true
-            var con
+            var log
             var version, build
 
             function parseGeneric(obj) {
@@ -32,14 +32,16 @@
                 getAjax("/api/generic", parseGeneric)
 
                 document.getElementById("console-container").append(
-                    ml("div", {id: "wrapper"}, ml("div", {id: "console"})),
+                    ml("div", {id: "wrapper"}, ml("div", {id: "console"}, ml("div", {id: "console-content"}))),
                     ml("div", {class: "row", style: "margin: 0 1.2rem 1.2rem"}, [
                         ml("input", {type: "button", value: decode("{#BTN_CLEAR}"), class: "mr-2", onclick: () => {con.innerHTML = ""}}),
                         ml("input", {type: "button", value: "{#BTN_COPY}", onclick: () => {copy()}}),
                         ml("div", {class: "mr-2 a-c"}, checkbox("cbAuto", "{#BTN_AUTOSCROLL}", true))
                     ])
                 )
-                con = document.getElementById("console")
+
+                log = document.getElementById("console-content")
+                let con = document.getElementById("console")
 
                 document.getElementById("cbAuto").onclick = () => {
                     autoScroll = !autoScroll
@@ -48,36 +50,44 @@
                 initWebSocket({"type": "console"}, (e) => {
                     let obj = JSON.parse(e.data)
                     for(o of obj) {
-                        let c = {}
+                        let c = {class: "mono"}
                         if(o.msg.indexOf("Payload") > 0)
-                            c.style = "color: #0b0"
+                            c.style = "color: #0d0"
                         else if(o.msg.indexOf("timeout") > 0)
                             c.style = "color: #c00"
                         else if(o.msg.indexOf("missing") > 0)
-                            c.style = "color: #ab0"
+                            c.style = "color: #f90"
                         else if(o.msg.indexOf("RX") > 0)
-                            c.style = "color: #ff0"
+                            c.style = "color: #060"
                         else if(o.msg.indexOf("power") > 0)
                             c.style = "color: #0b0"
                         else if(o.msg.indexOf("TX") > 0)
-                            c.style = "color: #ff0"
+                            c.style = "color: #570"
                         else if(o.msg.indexOf("0x0B") > 0)
                             c.style = "color: #0ff"
                         else if(o.msg.indexOf("loss") > 0)
                             c.style = "color: #f60"
 
 
-
                         if(o.level == "E")
                             c.style = "color: #f00"
                         else if(o.level == "W")
-                            c.style = "color: #f90"
+                            c.style = "color: #ff0"
 
-                        con.append(
-                            ml("div", {class: "row my-1 level-" + o.level}, [
-                                ml("span", {class: "ts"}, new Date(o.ts).toLocaleTimeString('de-DE') + millis(o.ts % 1000)),
-                                ml("span", {...c}, String(o.msg))
-                            ])
+                        let level = "error "
+                        switch(o.level) {
+                            case "W": level = "warning "; break;
+                            case "I": level = "info "; break;
+                            case "D": level = "debug "; break;
+                            case "V": level = "verbose "; break;
+                        }
+
+                        o.msg = o.msg.replaceAll(/ (?= )/g, '&nbsp;')
+
+                        log.append(
+                            ml("span", {class: "ts"}, new Date(o.ts).toLocaleTimeString('de-DE') + millis(o.ts % 1000)),
+                            ml("span", {class: "lvl"}, level),
+                            ml("span", {...c}, String(o.msg))
                         )
 
                         if(autoScroll)
@@ -92,7 +102,7 @@
                 } else if (document.queryCommandSupported && document.queryCommandSupported("copy")) {
                     var ta = document.createElement("textarea");
                     const re = /([0-9]{2}:[0-9]{2}:[0-9]{2}.[0-9]{3})/g
-                    ta.textContent = version + " - " + build + "\n---------------\n" + con.textContent.replace(re, "\r\n$1 ")
+                    ta.textContent = version + " - " + build + "\n---------------\n" + log.textContent.replace(re, "\r\n$1 ")
                     ta.style.position = "fixed"
                     document.body.appendChild(ta)
                     ta.select();

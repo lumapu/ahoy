@@ -602,14 +602,19 @@ button.close {
     font-family: "Consolas";
 }
 
-#console span {
-    word-wrap: break-word;
-    flex: 1;
+#console-content {
+    display: grid;
+    grid-template-columns: auto auto 1fr;
+    gap: 3px 20px;
+    align-items: baseline;
 }
 
-#console .ts {
+.ts, .lvl {
     color: #aaa;
-    flex: 0.1;
+}
+
+.mono {
+    font-family: monospace;
 }
 
 svg.icon {

@@ -65,7 +65,7 @@ void Communication::loop() {
             if(!valid) {
                 if(this->printSequenceDuration) {
                     this->printSequenceDuration = false;
-                    Log.info("com loop duration: %dms", millis() - this->lastEmptyQueueMillis);
+                    Log.info("communication loop duration: %dms", millis() - this->lastEmptyQueueMillis);
                 }
                 return; // empty
             }
