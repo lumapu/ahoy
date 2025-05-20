@@ -15,14 +15,12 @@ HistoryData::HistoryData(IApp *app, HmSystem *sys, OnUpdateEvent onUpdateEvent)
     : app {app}
     , sys {sys}
 
-    , curPwr {}
     , curPwrDay {}
     #if defined(ENABLE_HISTORY_YIELD_PER_DAY)
     , yieldDay {}
     #endif
 
     , dayStored {false}
-    , maximumDay {0}
     , lastValueTs {0}
 
     , powerGraphState {GraphState::NoTimeSync}
@@ -37,7 +35,6 @@ HistoryData::HistoryData(IApp *app, HmSystem *sys, OnUpdateEvent onUpdateEvent)
 }
 
 void HistoryData::setup(SettingDtu *config) {
-    this->curPwr.refreshCycle = config->sendInterval;
     this->curPwrDay.refreshCycle = config->sendInterval;
     #if defined(ENABLE_HISTORY_YIELD_PER_DAY)
     this->yieldDay.refreshCycle = 60;
@@ -83,18 +80,6 @@ void HistoryData::tickerSecond() {
     if(ivWithNightCommEnabled)
         this->periodDay24h = true;
 
-    if (((++(this->curPwr.loopCnt)) % this->curPwr.refreshCycle) == 0) {
-        this->curPwr.loopCnt = 0;
-        if (pwrSum > 0) {
-            this->lastValueTs = ts;
-            addValue(&this->curPwr, roundf(pwrSum));
-            if (pwrSum > this->maximumDay)
-                this->maximumDay = roundf(pwrSum);
-            if(nullptr != onUpdateEvent)
-                onUpdateEvent(StorageType::Power);
-        }
-    }
-
     if (((++(this->curPwrDay.loopCnt)) % this->curPwrDay.refreshCycle) == 0) {
         this->curPwrDay.loopCnt = 0;
         if (pwrSum > 0) {
@@ -129,10 +114,6 @@ uint16_t HistoryData::valueAt(StorageType type, uint16_t i) {
     switch (type) {
         default:
             [[fallthrough]];
-        case StorageType::Power:
-            s = &this->curPwr;
-            idx = (s->listIdx + i) % DataLength;
-            break;
         case StorageType::PowerDay:
             s = &this->curPwrDay;
             break;
@@ -153,10 +134,6 @@ void HistoryData::getValues(StorageType type, JsonArray data) {
     switch (type) {
         default:
             [[fallthrough]];
-        case StorageType::Power:
-            storage = &this->curPwr;
-            offs = storage->listIdx;
-            break;
         case StorageType::PowerDay:
             storage = &this->curPwrDay;
             break;
@@ -174,50 +151,8 @@ void HistoryData::getValues(StorageType type, JsonArray data) {
     }
 }
 
-/*String HistoryData::getEncodedValues(StorageType type) {
-    Storage *storage = nullptr;
-    switch (type) {
-        default:
-            [[fallthrough]];
-        case StorageType::Power:
-            storage = &this->curPwr;
-            break;
-        case StorageType::PowerDay:
-            storage = &this->curPwrDay;
-            break;
-        #if defined(ENABLE_HISTORY_YIELD_PER_DAY)
-        case StorageType::Yield:
-            storage = &this->yieldDay;
-            break;
-        #endif
-    }
-
-    int16_t diffs[DataLength];
-
-    diffs[0] = storage->data[0]; // first value stays absolute
-    for (uint16_t i = 1; i < DataLength; i++) {
-        diffs[i] = storage->data[i] - storage->data[i - 1];
-    }
-
-    uint16_t cnt = DataLength * sizeof(int16_t);
-    uint8_t *byteArray = (uint8_t *)diffs;
-
-    int outputLen = 4 * ((cnt + 2) / 3); // Base64 output size
-    uint8_t encoded[outputLen + 1];
-
-    size_t actualOutputLen = 0;
-    int ret = mbedtls_base64_encode(encoded, sizeof(encoded), &actualOutputLen, byteArray, cnt);
-    encoded[actualOutputLen] = '\0';
-
-    return String((char*)encoded);
-}*/
-
 bool HistoryData::isDataValid(void) {
     return ((0 != this->pwrGraphStartTime) && (0 != this->pwrGraphEndTime));
-}
-
-uint16_t HistoryData::getMaximumDay() {
-    return this->maximumDay;
 }
 
 uint32_t HistoryData::getLastValueTs(StorageType type) {
@@ -230,9 +165,6 @@ uint32_t HistoryData::getLastValueTs(StorageType type) {
 uint32_t HistoryData::getPeriod(StorageType type) {
     Log.verbose("getPeriod ", (uint8_t)type);
     switch (type) {
-        case StorageType::Power:
-            return this->curPwr.refreshCycle;
-            break;
         case StorageType::PowerDay:
             return this->curPwrDay.refreshCycle;
             break;
@@ -258,11 +190,6 @@ void HistoryData::backupToFile() {
     {
         Log.error("LFS lock timeout.");
     }
-}
-
-void HistoryData::addValue(Storage *s, uint16_t value) {
-    s->data[s->listIdx] = value;
-    s->listIdx = (s->listIdx + 1) % (DataLength);
 }
 
 void HistoryData::addValueDay(Storage *s, uint16_t value) {
@@ -300,8 +227,6 @@ void HistoryData::addValueDay(Storage *s, uint16_t value) {
                 this->curPwrDay.reset();                                // then reset power graph data
                 store_entry = true;
                 this->powerGraphState = GraphState::InPeriod;
-                this->curPwr.reset(); // also reset "last values" graph
-                this->maximumDay = 0; // and the maximum of the (last) day
             }
             break;
     }

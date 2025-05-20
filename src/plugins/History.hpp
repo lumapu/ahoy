@@ -22,7 +22,6 @@ class HistoryData {
         constexpr static const char* const StoragePath = "/history.bin";
 
         enum class StorageType : uint8_t {
-            Power,
             PowerDay,
             Yield
         };
@@ -72,7 +71,6 @@ class HistoryData {
         void backupToFile();
 
     private:
-        void addValue(Storage *s, uint16_t value);
         void addValueDay(Storage *s, uint16_t value);
         void calcPeriodDay();
 
@@ -80,14 +78,12 @@ class HistoryData {
         IApp *app;
         HmSystem *sys;
 
-        Storage curPwr;
         Storage curPwrDay;
         #if defined(ENABLE_HISTORY_YIELD_PER_DAY)
         Storage mYieldDay;
         #endif
 
         bool dayStored;
-        uint16_t maximumDay;
         uint32_t lastValueTs;
 
         GraphState powerGraphState;

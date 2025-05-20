@@ -398,16 +398,8 @@ class app : public IApp {
             mHistory.getValues((HistoryData::StorageType) type, obj);
         }
 
-        //String getEncodedValues(uint8_t type) override {
-        //    return mHistory.getEncodedValues((HistoryData::StorageType) type);
-        //}
-
         uint32_t getHistoryPeriod(uint8_t type) override {
             return mHistory.getPeriod((HistoryData::StorageType)type);
-        }
-
-        uint16_t getHistoryMaxDay() override {
-            return mHistory.getMaximumDay();
         }
 
         uint32_t getHistoryLastValueTs(uint8_t type) override {

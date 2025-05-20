@@ -203,7 +203,6 @@ class Web {
                         #if defined(ENABLE_HISTORY)
                         else if (String("history") == wsType) {
                             wsHistory.push_back(client);
-                            historyEvent(HistoryData::StorageType::Power);
                             historyEvent(HistoryData::StorageType::PowerDay);
                         }
                         #endif
@@ -502,9 +501,6 @@ class Web {
             switch(type) {
                 default:
                     [[fallthrough]];
-                case HistoryData::StorageType::Power:
-                    (this->wsJson)[F("type")] = "power";
-                    break;
                 case HistoryData::StorageType::PowerDay:
                     (this->wsJson)[F("type")] = "power_day";
                     break;
