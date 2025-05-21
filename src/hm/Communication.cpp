@@ -561,7 +561,7 @@ inline bool Communication::compilePayload(QueueElement *q) {
     }
     if((rec->pyldLen != len) && (0 != rec->pyldLen)) {
         if(*mSerialDebug) {
-            Log.error("plausibility check failed, expected %d bytes", rec->pyldLen);
+            Log.error("(#%d) plausibility check failed, expected %d bytes", q->iv->getIndex(), rec->pyldLen);
         }
 
         return false;
