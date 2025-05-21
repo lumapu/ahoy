@@ -51,7 +51,7 @@ String DebugPrint::levelToString(Level level) {
         default:
             [[fallthrough]];
         case Level::Error: return "E";
-        case Level::Warning: return "w";
+        case Level::Warning: return "W";
         case Level::Info: return "I";
         case Level::Debug: return "D";
         case Level::Verbose: return "V";

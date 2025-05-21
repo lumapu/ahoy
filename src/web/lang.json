@@ -1055,13 +1055,13 @@
 
                 {
                     "token": "STORE",
-                    "en": "Store",
+                    "en": "Storage",
                     "de": "Speicher"
                 },
                 {
                     "token": "STORE_ENABLE",
-                    "en": "Enable",
-                    "de": "Aktiv"
+                    "en": "Enable additonal storage",
+                    "de": "Erweiterten Speicher aktivieren"
                 },
                 {
                     "token": "STORE_MODE",

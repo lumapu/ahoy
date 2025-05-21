@@ -40,8 +40,8 @@ void HistoryData::setup(SettingDtu *config) {
     this->yieldDay.refreshCycle = 60;
     #endif
 
-    if (LFS::instance().lock(portMAX_DELAY))
-    {
+    LFS lfs = LFS::instance();
+    if (lfs.lock(2000)) {
         File fp = LittleFS.open(StoragePath, "rb");
         if(fp) {
             uint8_t* ptr = reinterpret_cast<uint8_t*>(this->curPwrDay.data.data());
@@ -49,12 +49,9 @@ void HistoryData::setup(SettingDtu *config) {
             fp.close();
             LittleFS.remove(StoragePath);
         }
-        LFS::instance().unlock();
-    }
-    else
-    {
+        lfs.unlock();
+    } else
         Log.error("LFS lock timeout.");
-    }
 }
 
 void HistoryData::tickerSecond() {
@@ -176,20 +173,17 @@ uint32_t HistoryData::getPeriod(StorageType type) {
 }
 
 void HistoryData::backupToFile() {
-    if (LFS::instance().lock(portMAX_DELAY))
-    {
+    LFS lfs = LFS::instance();
+    if (lfs.lock(2000)) {
         File fp = LittleFS.open(StoragePath, "wb");
         if(fp) {
             uint8_t* ptr = reinterpret_cast<uint8_t*>(this->curPwrDay.data.data());
             fp.write(ptr, DataLength * sizeof(uint16_t));
             fp.close();
         }
-        LFS::instance().unlock();
-    }
-    else
-    {
+        lfs.unlock();
+    } else
         Log.error("LFS lock timeout.");
-    }
 }
 
 void HistoryData::addValueDay(Storage *s, uint16_t value) {

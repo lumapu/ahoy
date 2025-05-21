@@ -1,5 +1,5 @@
 //-----------------------------------------------------------------------------
-// 2024 Ahoy, https://ahoydtu.de
+// Ahoy, https://ahoydtu.de
 // Creative Commons - http://creativecommons.org/licenses/by-nc-sa/4.0/deed
 //-----------------------------------------------------------------------------
 
@@ -23,7 +23,7 @@ class SettingNvs : public SettingBase { // NVS = non volatile storage
         void fromJson(JsonObject obj) override;
 
     public:
-        bool enabled;
+        bool enabled; // enable additional store in external EEprom or internal flash
         Nvs::Mode mode;
         uint16_t size;
         uint8_t i2cAddress;

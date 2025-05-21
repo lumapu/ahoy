@@ -447,6 +447,8 @@ class app : public IApp {
         void tickReboot(void) {
             Log.info("Rebooting...");
             Timer.resetTicker();
+            LittleFS.end();
+            LFS::instance().stop();
             WiFi.disconnect();
             delay(200);
             ESP.restart();

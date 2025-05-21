@@ -8,8 +8,8 @@
 #include "SettingNvs.hpp"
 
 SettingNvs::SettingNvs()
-    : enabled {false}
-    , mode {Nvs::Mode::None}
+    : /*enabled {false}
+    ,*/ mode {Nvs::Mode::None}
     , size {0}
     , i2cAddress {0}
 {}
