@@ -330,6 +330,11 @@ label.checkbox span:after {
     transform: rotate(45deg);
 }
 
+label.checkbox.console {
+    margin-bottom: 0 !important;
+    align-self: center;
+}
+
 .bold {
     font-weight: bold;
 }
@@ -348,9 +353,7 @@ label.checkbox span:after {
     aspect-ratio: 1;
     border-radius: 50%;
     background: var(--fg);
-    --_m:
-        conic-gradient(#0000 10%,#000),
-        linear-gradient(#000 0 0) content-box;
+    --_m: conic-gradient(#0000 10%,#000), linear-gradient(#000 0 0) content-box;
     -webkit-mask: var(--_m);
     mask: var(--_m);
     -webkit-mask-composite: source-out;
@@ -604,17 +607,50 @@ button.close {
 
 #console-content {
     display: grid;
-    grid-template-columns: auto auto 1fr;
+    grid-template-columns: auto 1fr;
     gap: 3px 20px;
     align-items: baseline;
 }
 
-.ts, .lvl {
+.console-ctrl {
+    margin: 0 1.2rem 1.0rem
+}
+
+.ts {
     color: #aaa;
+}
+
+.lvl, #console .id {
+    color: #aaa;
+    display: none;
 }
 
 .mono {
     font-family: monospace;
+}
+
+.con-btns {
+    position: absolute;
+    right: 50px;
+    top: 85px;
+    display: grid;
+    gap: 13px;
+}
+
+.con-btn {
+    color: var(--fg2);
+    border-radius: 0.5rem;
+    border: 1px solid #555;
+    padding: 0.5rem;
+}
+
+.con-btn:hover {
+    background-color: var(--primary);
+    cursor: pointer;
+}
+
+.con-btn.active {
+    -webkit-box-shadow: 0px 0px 7px 3px rgba(0,199,23,0.78);
 }
 
 svg.icon {
@@ -741,16 +777,13 @@ div.chartdivContainer span {
     border-radius: 0.5rem;
     margin-left: 1rem;
     padding: 0.25rem;
+    position: relative;
+    display: inline-block;
 }
 
 .iv-btn:hover {
     background-color: var(--nav-bg);
     cursor: pointer;
-}
-
-.iv-btn {
-    position: relative;
-    display: inline-block;
 }
 
 .cnt {
@@ -873,6 +906,14 @@ div.chartdivContainer span {
         display: none;
     }
 
+    .lvl, #console .id {
+        display: initial;
+    }
+
+    #console-content {
+        grid-template-columns: auto auto auto 1fr !important;
+    }
+
     #nav {
         flex-shrink: 0;
         width: 250px;
@@ -912,8 +953,19 @@ div.chartdivContainer span {
 
 
 @media(max-width: 585.98px) {
+    .con-btns {
+        right: 10px;
+        top: 60px;
+    }
+
+    .console-ctrl {
+        margin: 0.5rem
+    }
+
+
     #wrapper {
         margin: 0;
+        border-radius: 0;
     }
 
     #content_wrapper {

@@ -141,6 +141,18 @@ var iconSnooze = [
     "M 8.129 9.608 8.310 8.670 11.308 5.000 H 9.238 L 9.505 3.784 H 13.409 l -0.224 1.045 -2.944 3.563 h 2.283 l -0.256 1.216 z"
 ]
 
+var iconTrash = [
+    "M6.5 1h3a.5.5 0 0 1 .5.5v1H6v-1a.5.5 0 0 1 .5-.5M11 2.5v-1A1.5 1.5 0 0 0 9.5 0h-3A1.5 1.5 0 0 0 5 1.5v1H1.5a.5.5 0 0 0 0 1h.538l.853 10.66A2 2 0 0 0 4.885 16h6.23a2 2 0 0 0 1.994-1.84l.853-10.66h.538a.5.5 0 0 0 0-1zm1.958 1-.846 10.58a1 1 0 0 1-.997.92h-6.23a1 1 0 0 1-.997-.92L3.042 3.5zm-7.487 1a.5.5 0 0 1 .528.47l.5 8.5a.5.5 0 0 1-.998.06L5 5.03a.5.5 0 0 1 .47-.53Zm5.058 0a.5.5 0 0 1 .47.53l-.5 8.5a.5.5 0 1 1-.998-.06l.5-8.5a.5.5 0 0 1 .528-.47M8 4.5a.5.5 0 0 1 .5.5v8.5a.5.5 0 0 1-1 0V5a.5.5 0 0 1 .5-.5"
+]
+
+var iconCopy = [
+    "M4 2a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2zm2-1a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1V2a1 1 0 0 0-1-1zM2 5a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1v-1h1v1a2 2 0 0 1-2 2H2a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h1v1z"
+]
+
+var iconAutoscroll = [
+    "M1 3.5a.5.5 0 0 1 .5-.5h13a.5.5 0 0 1 0 1h-13a.5.5 0 0 1-.5-.5M8 6a.5.5 0 0 1 .5.5v5.793l2.146-2.147a.5.5 0 0 1 .708.708l-3 3a.5.5 0 0 1-.708 0l-3-3a.5.5 0 0 1 .708-.708L7.5 12.293V6.5A.5.5 0 0 1 8 6"
+]
+
 /*IF_PLUGIN_BATTERY*/
 var iconBattery = [
     "M2 6h10v4H2z",
@@ -525,12 +537,12 @@ function inputPwd(opt) {
     ])
 }
 
-function checkbox(id, label, checked=false) {
+function checkbox(id, label, checked=false, c="") {
     let cb = ml("input", {type: "checkbox", id: id})
     if(checked)
         cb.checked = true;
 
-    return ml("label", {class: "checkbox"}, [label, cb, ml("span", {})])
+    return ml("label", {class: "checkbox " + c}, [label, cb, ml("span", {})])
 }
 
 
