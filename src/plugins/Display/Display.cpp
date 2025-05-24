@@ -86,7 +86,7 @@ void Display::setup(SettingDisplay *cfg) {
     );
 }
 
-void Display::payloadEventListener(uint8_t cmd) {
+void Display::onPayloadEvent(uint8_t cmd) {
     this->newPayload = true;
 }
 

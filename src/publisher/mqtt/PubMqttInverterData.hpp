@@ -31,7 +31,7 @@ class PubMqttInverter {
         void setup(bool sendJson, uint8_t communicationInterval);
         void loop();
 
-        void payloadEventListener(uint8_t cmd, Inverter *iv);
+        void onPayloadEvent(uint8_t cmd, Inverter *iv);
         void alarmEvent(Inverter *iv);
         void onInveterStateChange(Inverter *iv, InverterStatus oldState, InverterStatus newState);
         void setPowerLimitAck(Inverter *iv);

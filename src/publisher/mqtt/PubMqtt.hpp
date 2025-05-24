@@ -67,7 +67,8 @@ class PubMqtt {
         void unsubscribeExtern(const char *subTopic);
         void sendDiscoveryConfig();
 
-        void payloadEventListener(uint8_t cmd, Inverter *iv);
+        void onNetworkConnectionChanged(bool connected);
+        void onPayloadEvent(uint8_t cmd, Inverter *iv);
         void alarmEvent(Inverter *iv);
         void onInveterStateChange(Inverter *iv, InverterStatus oldState, InverterStatus newState);
         void setPowerLimitAck(Inverter *iv);
@@ -84,6 +85,8 @@ class PubMqtt {
 
         ConnectionCb connectionCb;
         SubscriptionCb subscriptionCb;
+
+        bool networkConnected;
 
         espMqttClient client;
         char clientId[24]; // number of chars is limited to 23 up to v3.1 of MQTT

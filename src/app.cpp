@@ -354,6 +354,7 @@ void app::onNetwork(bool connected) {
     mNetworkConnected = connected;
     #if defined(ENABLE_MQTT)
     if (mMqttEnabled) {
+        mMqtt.onNetworkConnectionChanged(connected);
         Timer.resetTickerByName("mqttS");
         Timer.resetTickerByName("mqttM");
     }
@@ -639,11 +640,11 @@ void app::payloadLoop() {
         this->web.payloadEvent(cmd, iv);
         #if defined(ENABLE_MQTT)
             if (mMqttEnabled)
-                mMqtt.payloadEventListener(cmd, iv);
+                mMqtt.onPayloadEvent(cmd, iv);
         #endif
         #if defined(PLUGIN_DISPLAY)
             if(DISP_TYPE_T0_NONE != mConfig->display.type)
-            this->display.payloadEventListener(cmd);
+            this->display.onPayloadEvent(cmd);
         #endif
         updateLed();
     }

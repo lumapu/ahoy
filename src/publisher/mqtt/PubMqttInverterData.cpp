@@ -57,7 +57,7 @@ void PubMqttInverter::loop() {
     }
 }
 
-void PubMqttInverter::payloadEventListener(uint8_t cmd, Inverter *iv) {
+void PubMqttInverter::onPayloadEvent(uint8_t cmd, Inverter *iv) {
     std::pair<Inverter*, uint8_t> pair(iv, cmd);
     if(pdTRUE != xQueueSendFromISR(payloadQueue, &pair, nullptr))
         this->overflow = true;

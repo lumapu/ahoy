@@ -13,6 +13,8 @@ PubMqtt::PubMqtt(IApp* app, HmSystem* sys, SubscriptionCb subscriptionCb, Connec
     , subscriptionCb {subscriptionCb}
     , connectionCb {connectionCb}
 
+    , networkConnected {false}
+
     , client {}
     , clientId {}
     , config {nullptr}
@@ -161,9 +163,12 @@ PubMqtt::DisconnectReason PubMqtt::getDisconnectReason() {
 }
 
 void PubMqtt::publish(const char *subTopic, const char *payload, bool retained, bool addTopic, uint8_t qos) {
+    if(!this->networkConnected || !this->config->enabled)
+        return;
+
     xSemaphoreTake(mutex, portMAX_DELAY);
 
-    if(!this->client.connected() && this->config->enabled)
+    if(!this->client.connected())
         this->client.connect();
 
     if(this->client.connected()) {
@@ -205,9 +210,17 @@ void PubMqtt::sendDiscoveryConfig() {
         this->discovery.sendConfig(this->deviceName, this->config->topic, this->config->json);
 }
 
-void PubMqtt::payloadEventListener(uint8_t cmd, Inverter *iv) {
+void PubMqtt::onNetworkConnectionChanged(bool connected) {
+    this->networkConnected = connected;
+    if(connected)
+        this->client.connect();
+    else
+        this->client.disconnect();
+}
+
+void PubMqtt::onPayloadEvent(uint8_t cmd, Inverter *iv) {
     if(this->client.connected() && this->config->enabled) { // prevent overflow if MQTT broker is not reachable
-        this->inverterData.payloadEventListener(cmd, iv);
+        this->inverterData.onPayloadEvent(cmd, iv);
     }
 }
 

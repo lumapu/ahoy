@@ -42,7 +42,7 @@ class Display {
         virtual ~Display() = default;
 
         void setup(SettingDisplay *cfg);
-        void payloadEventListener(uint8_t cmd);
+        void onPayloadEvent(uint8_t cmd);
         void tickerSecond();
 
     private:
