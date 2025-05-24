@@ -18,7 +18,7 @@
             </div>
         </div>
         <script type="text/javascript">
-            var autoScroll = true
+            let autoScroll = true
             var limit = true
             var log, con
             var version, build
@@ -26,6 +26,7 @@
             var buffer = []
             const MAX_LINES = 10000
             var linesRemoved = 0
+            var lastPos = 0
 
             function parseGeneric(obj) {
                 pageSettings(obj, "{#NAV_WEBSERIAL}")
@@ -42,12 +43,17 @@
                         ml("div", {class: "con-btns"}, [
                             ml("div", {class: "con-btn", onclick: () => {buffer = []; linesRemoved = 0; render()}}, mlNs("svg", {viewBox: "0 0 16 16", width: 32, height: 32, style: "fill: #fff;"}, getSvgPathes(iconTrash))),
                             ml("div", {class: "con-btn", onclick: () => {copy()}}, mlNs("svg", {viewBox: "0 0 16 16", width: 32, height: 32, style: "fill: #fff;"}, getSvgPathes(iconCopy))),
-                            ml("div", {class: "con-btn active", id: "auto", onclick: function(e) {autoScroll = !autoScroll; toggle(e.target.parentNode.id, "active"); render()}}, mlNs("svg", {viewBox: "0 0 16 16", width: 32, height: 32, style: "fill: #fff;"}, getSvgPathes(iconAutoscroll)))
+                            ml("div", {class: "con-btn active", id: "auto", onclick: function(e) {
+                                autoScroll = !autoScroll;
+                                toggle("auto", "active");
+                                render()
+                            }}, mlNs("svg", {viewBox: "0 0 16 16", width: 32, height: 32, style: "fill: #fff;"}, getSvgPathes(iconAutoscroll)))
                         ])
                     ])),
                     ml("div", {class: "row console-ctrl"}, [
                         ml("div", {class: "col"}, ml("input", {type: "text", id: "rgx", placeholder: "{#SEARCH}", oninput: function() {
                             regex = (this.value.length > 0) ? new RegExp(this.value, "i") : null;
+                            lastPos = 0
                             render()
                         }})),
                         ml("div", {class: "flex"},

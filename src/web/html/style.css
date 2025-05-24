@@ -650,7 +650,7 @@ button.close {
 }
 
 .con-btn.active {
-    -webkit-box-shadow: 0px 0px 7px 3px rgba(0,199,23,0.78);
+    border-color: #0d2;
 }
 
 svg.icon {
