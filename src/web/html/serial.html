@@ -24,9 +24,9 @@
             var version, build
             var regex = null
             var buffer = []
-            const MAX_LINES = 10000
+            const MAX_LINES = 5000
             var linesRemoved = 0
-            var lastPos = 0
+            var lastRenderIdx = 0
 
             function parseGeneric(obj) {
                 pageSettings(obj, "{#NAV_WEBSERIAL}")
@@ -53,7 +53,6 @@
                     ml("div", {class: "row console-ctrl"}, [
                         ml("div", {class: "col"}, ml("input", {type: "text", id: "rgx", placeholder: "{#SEARCH}", oninput: function() {
                             regex = (this.value.length > 0) ? new RegExp(this.value, "i") : null;
-                            lastPos = 0
                             render()
                         }})),
                         ml("div", {class: "flex"},
@@ -77,6 +76,7 @@
                         if(limit && (buffer.length > MAX_LINES)) {
                             buffer.shift()
                             linesRemoved++
+                            lastRenderIdx = 0
                         }
                     }
 
@@ -87,6 +87,7 @@
             function render() {
                 if (regex) {
                     const filtered = buffer.filter(entry => regex.test(entry.msg));
+                    lastRenderIdx = 0
                     createLog(filtered);
                 } else
                     createLog(buffer);
@@ -96,9 +97,13 @@
             }
 
             function createLog(buf) {
-                log.innerHTML = ""
+                if(0 == lastRenderIdx)
+                    log.innerHTML = ""
 
-                for (const o of buf) {
+                for (const [idx, o] of buffer.entries()) {
+                    if (idx <= lastRenderIdx)
+                        continue;
+
                     let c = {class: "mono"}
                     if(o.msg.indexOf("Payload") > 0)
                         c.style = "color: #0d0"
@@ -138,6 +143,8 @@
                         ml("span", {class: "lvl"}, level),
                         ml("span", {...c}, String(o.msg) + "\r\n")
                     )
+
+                    lastRenderIdx = idx
                 }
             }
 
