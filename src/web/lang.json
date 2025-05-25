@@ -2105,6 +2105,21 @@
                     "de": "Suche / regular expression"
                 },
                 {
+                    "token": "CLEAR",
+                    "en": "clear log",
+                    "de": "Log leeren"
+                },
+                {
+                    "token": "CLIPBOARD",
+                    "en": "copy to clipboard",
+                    "de": "in Zwischenablage kopieren"
+                },
+                {
+                    "token": "AUTOSCROLL",
+                    "en": "auto scroll",
+                    "de": "automatisch scrollen"
+                },
+                {
                     "token": "COPIED_TO_CLIPBOARD",
                     "en": "Copied to clipboard",
                     "de": "in die Zwischenablage kopiert"

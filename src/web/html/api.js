@@ -544,7 +544,7 @@ function checkbox(id, label, checked=false, c="") {
     if(checked)
         cb.checked = true;
 
-    return ml("label", {class: "checkbox " + c}, [label, cb, ml("span", {})])
+    return ml("label", {class: "checkbox" + c}, [label, cb, ml("span", {})])
 }
 
 

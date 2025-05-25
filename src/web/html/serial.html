@@ -24,9 +24,8 @@
             var version, build
             var regex = null
             var buffer = []
-            const MAX_LINES = 5000
+            const MAX_LINES = 10000
             var linesRemoved = 0
-            var lastRenderIdx = 0
 
             function parseGeneric(obj) {
                 pageSettings(obj, "{#NAV_WEBSERIAL}")
@@ -41,9 +40,9 @@
                     ml("div", {id: "wrapper"}, ml("div", {id: "console"}, [
                         ml("div", {id: "console-content"}),
                         ml("div", {class: "con-btns"}, [
-                            ml("div", {class: "con-btn", onclick: () => {buffer = []; linesRemoved = 0; render()}}, mlNs("svg", {viewBox: "0 0 16 16", width: 32, height: 32, style: "fill: #fff;"}, getSvgPathes(iconTrash))),
-                            ml("div", {class: "con-btn", onclick: () => {copy()}}, mlNs("svg", {viewBox: "0 0 16 16", width: 32, height: 32, style: "fill: #fff;"}, getSvgPathes(iconCopy))),
-                            ml("div", {class: "con-btn active", id: "auto", onclick: function(e) {
+                            ml("div", {class: "con-btn tooltip", data: "{#CLEAR}", onclick: () => {buffer = []; linesRemoved = 0; render()}}, mlNs("svg", {viewBox: "0 0 16 16", width: 32, height: 32, style: "fill: #fff;"}, getSvgPathes(iconTrash))),
+                            ml("div", {class: "con-btn tooltip", data: "{#CLIPBOARD}", onclick: () => {copy()}}, mlNs("svg", {viewBox: "0 0 16 16", width: 32, height: 32, style: "fill: #fff;"}, getSvgPathes(iconCopy))),
+                            ml("div", {class: "con-btn active tooltip", data: "{#AUTOSCROLL}", id: "auto", onclick: function(e) {
                                 autoScroll = !autoScroll;
                                 toggle("auto", "active");
                                 render()
@@ -56,7 +55,7 @@
                             render()
                         }})),
                         ml("div", {class: "flex"},
-                            checkbox("cbLimit", "{#BTN_LIMIT}", true, "console")
+                            checkbox("cbLimit", "{#BTN_LIMIT}", true, " console")
                         )
                     ])
                 )
@@ -76,7 +75,6 @@
                         if(limit && (buffer.length > MAX_LINES)) {
                             buffer.shift()
                             linesRemoved++
-                            lastRenderIdx = 0
                         }
                     }
 
@@ -86,8 +84,7 @@
 
             function render() {
                 if (regex) {
-                    const filtered = buffer.filter(entry => regex.test(entry.msg));
-                    lastRenderIdx = 0
+                    const filtered = buffer.filter(entry => regex.test(entry.msg))
                     createLog(filtered);
                 } else
                     createLog(buffer);
@@ -97,13 +94,9 @@
             }
 
             function createLog(buf) {
-                if(0 == lastRenderIdx)
-                    log.innerHTML = ""
+                log.innerHTML = ""
 
-                for (const [idx, o] of buffer.entries()) {
-                    if (idx <= lastRenderIdx)
-                        continue;
-
+                for (const o of buf) {
                     let c = {class: "mono"}
                     if(o.msg.indexOf("Payload") > 0)
                         c.style = "color: #0d0"
@@ -143,8 +136,6 @@
                         ml("span", {class: "lvl"}, level),
                         ml("span", {...c}, String(o.msg) + "\r\n")
                     )
-
-                    lastRenderIdx = idx
                 }
             }
 
