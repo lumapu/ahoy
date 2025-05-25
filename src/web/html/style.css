@@ -344,7 +344,8 @@ label.checkbox.console {
 }
 
 .num {
-    letter-spacing: -.35em;
+    font-family: monospace;
+    font-size: 12pt;
 }
 
 .spinner {
