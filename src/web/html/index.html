@@ -60,12 +60,12 @@
 
                     for(note of o.notification) {
                         if("alarm" == note.type) {
-                            notes.push(row(iconWarn, "Alarm {#ON_INVERTER} " + note.iv_name + ": \"" + note.info + "\", {#THERE_ARE} " + (note.cnt-1) + " {#ALARMS}"))
+                            notes.push(row(iconWarn, "Alarm {#ON_INVERTER} " + note.iv_name + ": \"" + note.info + "\", {#THERE_ARE} " + (note.cnt-1) + " {#ALARMS}"), "warn")
                         } else
                             notes.push(row(iconInfo, note.type))
                     }
-                    notes.push(row(iconConsole, uptime(), {id: "up"}))
-                    notes.push(row(iconClock, "DTU {#TIME}: " + toIsoDateStr(new Date((++dtu_ts)*1000)), {id: "dtu"}))
+                    notes.push(row(iconConsole, uptime(), "info", {id: "up"}))
+                    notes.push(row(iconClock, "DTU {#TIME}: " + toIsoDateStr(new Date((++dtu_ts)*1000)), "info", {id: "dtu"}))
 
                     document.getElementById("content").replaceChildren(
                         ml("div", {class: "col-12"}, [
@@ -130,14 +130,21 @@
                 } else if(o.status == 2) {
                     icon = iconSuccessFull
                     cl = "success"
-                } else if((o.status == 0 && ivList[o.id].disnightcom) || (o.status == 5)) {
+                } else if((o.status == 0 && ivList[o.id].disnightcom) || (5 == o.status)) {
                     icon = iconSnooze
                     if(o.ts_last_success) {
                         msg = "{#LAST_SUCCESS}: " + toIsoDateStr(new Date((++o.ts_last_success)*1000))
-                        if((!ivList[o.id].disnightcom || (o.ts_sunset > o.ts_now)) && (o.status != 5))
+                        if((!ivList[o.id].disnightcom || (o.ts_sunset > o.ts_now)) && (o.status != 5)) {
                             icon = iconWarn
+                            cl = "warn"
+                        }
                     } else
                         msg = "{#NIGHT_DISABLE}"
+
+                    if(5 == o.status) {
+                        cl = "success"
+                        msg = "standby"
+                    }
                 }
 
                 if(!ivList[o.id].enabled) {
@@ -145,7 +152,7 @@
                     cl = "warn"
                     msg = "{#NOT_ENABLED}"
                 }
-                document.getElementById("iv"+o.id).replaceChildren(row(icon, ivList[o.id].name + ": " + msg))
+                document.getElementById("iv"+o.id).replaceChildren(row(icon, ivList[o.id].name + ": " + msg, cl))
 
                 total[o.id] = o.ch[0][2]
 
@@ -175,21 +182,10 @@
                 return (a[0] << 24) | (a[1] << 16) | a[2]
             }
 
-            function iconColor(icon) {
-                if(iconSuccess == icon)
-                    return "success"
-                else if(iconSuccessFull == icon)
-                    return "success"
-                else if(iconWarn == icon)
-                    return "warn"
-                else
-                    return "info"
-            }
-
-            function row(icon, msg, obj={}) {
+            function row(icon, msg, color="info", obj={}) {
                 return ml("div", {class: "row my-3"}, [
                     ml("div", {class: "flex"}, [
-                        mlNs("svg", {viewBox: "0 0 16 16", width: 20, height: 20, class: "mr-2 icon-" + iconColor(icon)}, getSvgPathes(icon)),
+                        mlNs("svg", {viewBox: "0 0 16 16", width: 20, height: 20, class: "mr-2 icon-" + color}, getSvgPathes(icon)),
                         ml("span", obj, msg)
                     ]),
                     ml("div", {})
