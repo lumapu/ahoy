@@ -136,7 +136,7 @@
                 return ml("div", {class: "p-2 mb-1 row iv-h" + dis, style: "justify-content: space-between; margin-left: 0.5rem; margin-right: 0.5rem;"}, [
                     ml("div", {class: "a-c"}, iv.name),
                     ml("div", {class: "row col-sm-0"}, [
-                        ml("div", {class: "a-c col-md-0"}, mlNs("svg", {viewBox: "0 0 16 16", width: 24, height: 24, style: "fill: #fff;"}, getSvgPathes(iconClock))),
+                        ml("div", {class: "a-c col-md-0"}, mlNs("svg", {viewBox: "0 0 16 16", width: 24, height: 24, style: "fill: #fff;"}, getSvgPathes((o.status == 5) ? iconSnooze : iconClock))),
                         ml("div", {class: "a-c tooltip", data: lastSuccessStr, id: "last" + o.id})
                     ]),
                     ml("div", {class: "row col-sm-0 col-md-0 tooltip", data: (String(maxTemp) + t.innerText + "\n" + maxTempDate)}, [

@@ -130,11 +130,11 @@
                 } else if(o.status == 2) {
                     icon = iconSuccessFull
                     cl = "success"
-                } else if(o.status == 0 && ivList[o.id].disnightcom) {
+                } else if((o.status == 0 && ivList[o.id].disnightcom) || (o.status == 5)) {
                     icon = iconSnooze
                     if(o.ts_last_success) {
                         msg = "{#LAST_SUCCESS}: " + toIsoDateStr(new Date((++o.ts_last_success)*1000))
-                        if(!ivList[o.id].disnightcom || o.ts_sunset > o.ts_now)
+                        if((!ivList[o.id].disnightcom || (o.ts_sunset > o.ts_now)) && (o.status != 5))
                             icon = iconWarn
                     } else
                         msg = "{#NIGHT_DISABLE}"
