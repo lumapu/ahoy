@@ -69,14 +69,25 @@ void PubMqtt::setup(SettingMqtt* config, const char* devName, const char* versio
         this->disconnectReason = reason;
     });
     this->client.onMessage([this](const espMqttClientTypes::MessageProperties& properties, const char* topic, const uint8_t* payload, size_t len, size_t index, size_t total) {
+        #if (COMP_LOG_LEVEL >= LOG_DEBUG)
         if (len == 0) {
             Log.debug("MQTT-topic: %s is empty", topic);
             return;
         }
+        #endif
         xSemaphoreTake(mutex, portMAX_DELAY);
         this->receiveQueue.push(PubMqttMessage(topic, payload, len, index, total));
         xSemaphoreGive(mutex);
     });
+
+    Timer.everyMin([this]() {
+        snprintf(this->val.data(), this->val.size(), "%u", Timer.getUptime());
+        publish("uptime", this->val.data());
+        publish("wifi_rssi", String(WiFi.RSSI()).c_str());
+        publish("free_heap", String(ESP.getFreeHeap()).c_str());
+        snprintf(this->val.data(), this->val.size(), "%.2f", ah::readTemperature());
+        publish("cpu_temp", this->val.data());
+    }, TimerMinute);
 }
 
 void PubMqtt::loop() {
@@ -96,22 +107,6 @@ void PubMqtt::loop() {
     }
 
     this->inverterData.loop();
-}
-
-void PubMqtt::tickerSecond() {
-    if(this->client.disconnected() && this->config->enabled) {
-        this->client.connect();
-        return; // next try in a second
-    }
-}
-
-void PubMqtt::tickerMinute() {
-    snprintf(this->val.data(), this->val.size(), "%u", Timer.getUptime());
-    publish("uptime", this->val.data());
-    publish("wifi_rssi", String(WiFi.RSSI()).c_str());
-    publish("free_heap", String(ESP.getFreeHeap()).c_str());
-    snprintf(this->val.data(), this->val.size(), "%.2f", ah::readTemperature());
-    publish("cpu_temp", this->val.data());
 }
 
 void PubMqtt::tickerSun(uint32_t sunrise, uint32_t sunset, int16_t offsM, int16_t offsE, bool isSunrise) {
@@ -270,7 +265,6 @@ void PubMqtt::onConnect(bool sessionPreset) {
     publish("version", this->ahoyVersion.c_str(), false);
     publish("device", this->deviceName.c_str(), false);
     publish("ip_addr", this->app->getIp().c_str(), true);
-    tickerMinute();
 
     snprintf(this->val.data(), this->val.size(), "ctrl/restart_ahoy");
     subscribe(this->val.data());
@@ -285,7 +279,7 @@ void PubMqtt::onConnect(bool sessionPreset) {
     }
     snprintf(this->val.data(), this->val.size(), "ctrl/#");
     subscribe(this->val.data(), QOS_2);
-    subscribe(subscriptionSetTime);
+    subscribe(SubscriptionSetTime);
 
     if(nullptr != this->connectionCb)
         (this->connectionCb)();

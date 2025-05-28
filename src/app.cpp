@@ -353,11 +353,8 @@ void app::loop(void) {
 void app::onNetwork(bool connected) {
     mNetworkConnected = connected;
     #if defined(ENABLE_MQTT)
-    if (mMqttEnabled) {
+    if (mMqttEnabled)
         mMqtt.onNetworkConnectionChanged(connected);
-        Timer.resetTickerByName("mqttS");
-        Timer.resetTickerByName("mqttM");
-    }
     #endif
 
     if(connected) {
@@ -365,13 +362,6 @@ void app::onNetwork(bool connected) {
 
         Timer.resetTickerByName("tSend");
         Timer.every([this]() { tickSend(); }, mConfig->dtu.sendInterval, "tSend");
-
-        #if defined(ENABLE_MQTT)
-        if (mMqttEnabled) {
-            Timer.everySec([this]() { mMqtt.tickerSecond(); }, "mqttS");
-            Timer.everyMin([this]() { mMqtt.tickerMinute(); }, "mqttM");
-        }
-        #endif /*ENABLE_MQTT*/
     }
 }
 

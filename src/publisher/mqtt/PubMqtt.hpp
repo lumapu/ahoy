@@ -34,7 +34,8 @@ class PubMqtt {
         enum { QOS_0 = 0, QOS_1, QOS_2 };
 
     private: /*types*/
-        constexpr static const char* const subscriptionSetTime = "setup/set_time";
+        constexpr static const char* const SubscriptionSetTime = "setup/set_time";
+        constexpr static const char* const TimerMinute = "mqttM";
 
         enum class Status : uint8_t {
             Offline,
@@ -48,8 +49,6 @@ class PubMqtt {
 
         void setup(SettingMqtt* config, const char* devName, const char* version, uint8_t communicationInterval);
         void loop();
-        void tickerSecond();
-        void tickerMinute();
         void tickerSun(uint32_t sunrise, uint32_t sunset, int16_t offsM, int16_t offsE, bool isSunrise = false);
         void tickerComm(bool disabled);
         void tickerMidnight();
