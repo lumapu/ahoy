@@ -60,7 +60,7 @@
 
                     for(note of o.notification) {
                         if("alarm" == note.type) {
-                            notes.push(row(iconWarn, "Alarm {#ON_INVERTER} " + note.iv_name + ": \"" + note.info + "\", {#THERE_ARE} " + (note.cnt-1) + " {#ALARMS}"), "warn")
+                            notes.push(row(iconWarn, "Alarm {#ON_INVERTER} " + note.iv_name + ": \"" + note.info + "\", {#THERE_ARE} " + (note.cnt-1) + " {#ALARMS}", "warn"))
                         } else
                             notes.push(row(iconInfo, note.type))
                     }
