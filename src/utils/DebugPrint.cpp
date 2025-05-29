@@ -15,8 +15,13 @@ DebugPrint::DebugPrint()
     , forceFlush {false}
     , overflow {false}
     , functionFilter {Function::Default}
+
+    , mutex {nullptr}
+    , mutexBuffer {}
 {
     this->queue = xQueueCreate(50, sizeof(LogMessage));
+    mutex = xSemaphoreCreateBinaryStatic(&mutexBuffer);
+    xSemaphoreGive(mutex);
 }
 
 void DebugPrint::setup(IApp *app, Callback callback, uint32_t baud) {
@@ -30,7 +35,7 @@ void DebugPrint::setup(IApp *app, Callback callback, uint32_t baud) {
     xTaskCreatePinnedToCore(
         (TaskFunction_t)startLoop,
         "log",
-        2048,
+        4096,
         this,
         TaskPriority,
         NULL,
@@ -156,6 +161,7 @@ void DebugPrint::verbose(Function filter, String msg) {
 
 void DebugPrint::addLogMessage(Level level, Function filter, const char* format, va_list args) {
     if(nullptr != this->app) {
+        xSemaphoreTake(mutex, portMAX_DELAY);
         Function currentFilter = this->functionFilter.load();
 
         if((Level::Error == level) || (Level::Warning == level) || (Level::Info == level)
@@ -163,11 +169,17 @@ void DebugPrint::addLogMessage(Level level, Function filter, const char* format,
             LogMessage msg;
             msg.level = level;
             msg.timestamp = Timer.getTimestampMs();
-            vsnprintf(msg.text, MaxLogMsgLength, format, args);
+            if(MaxLogMsgLength <= vsnprintf(msg.text, MaxLogMsgLength, format, args)) {
+                msg.text[MaxLogMsgLength - 2] = '.';
+                msg.text[MaxLogMsgLength - 3] = '.';
+                msg.text[MaxLogMsgLength - 4] = '.';
+            }
 
-            if(pdTRUE != xQueueSendToBack(queue, &msg, 10))
+            if(pdTRUE != xQueueSendToBack(queue, &msg, 1))
                 this->overflow.store(true);
+
         }
+        xSemaphoreGive(mutex);
     }
 }
 
@@ -180,29 +192,22 @@ void DebugPrint::loop() {
     UBaseType_t itemsInQueue;
     LogMessage out;
 
-    for (;;) {
-        itemsInQueue = uxQueueMessagesWaiting(this->queue);
+    while(1) {
+        if (pdTRUE == xQueueReceive(this->queue, &out, portMAX_DELAY)) {
+            Serial.println(out.text);
+            if(this->forceFlush)
+                Serial.flush();
 
-        while(itemsInQueue > 0) {
-            if (pdTRUE == xQueueReceive(this->queue, &out, 0)) {
+            if(nullptr != this->callback)
+                (callback)(out.level, out.timestamp, out.text);
+
+            if(this->overflow.exchange(false)) {
+                snprintf(out.text, MaxLogMsgLength, "queue overflow");
                 Serial.println(out.text);
-                if(this->forceFlush)
-                    Serial.flush();
-
-                if(nullptr != this->callback)
-                    (callback)(out.level, out.timestamp, out.text);
-
-                if(this->overflow.exchange(false)) {
-                    snprintf(out.text, MaxLogMsgLength, "queue overflow");
-                    Serial.println(out.text);
-                    if(nullptr != this->app && nullptr != this->callback)
-                        (callback)(Level::Warning, out.timestamp, out.text);
-                }
-                itemsInQueue--;
+                if(nullptr != this->app && nullptr != this->callback)
+                    (callback)(Level::Warning, out.timestamp, out.text);
             }
         }
-
-        vTaskDelay(3);
     }
 }
 

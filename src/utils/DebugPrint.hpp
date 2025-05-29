@@ -25,7 +25,7 @@ class IApp;
 
 class DebugPrint {
     public: /*types*/
-    static constexpr uint16_t MaxLogMsgLength = 150;
+    static constexpr uint16_t MaxLogMsgLength = 100;
 
         enum class Level : uint8_t {
             Error,
@@ -97,6 +97,9 @@ class DebugPrint {
         bool forceFlush;
         std::atomic<bool> overflow;
         std::atomic<Function> functionFilter;
+
+        SemaphoreHandle_t mutex;
+        StaticSemaphore_t mutexBuffer;
 };
 
 extern DebugPrint Log;
