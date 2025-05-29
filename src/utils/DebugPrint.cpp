@@ -158,7 +158,8 @@ void DebugPrint::addLogMessage(Level level, Function filter, const char* format,
     if(nullptr != this->app) {
         Function currentFilter = this->functionFilter.load();
 
-        if((Level::Error == level) && (Level::Warning == level) && (static_cast<uint16_t>(currentFilter) & static_cast<uint16_t>(filter))) {
+        if((Level::Error == level) || (Level::Warning == level) || (Level::Info == level)
+            || (static_cast<uint16_t>(currentFilter) & static_cast<uint16_t>(filter))) {
             LogMessage msg;
             msg.level = level;
             msg.timestamp = Timer.getTimestampMs();
