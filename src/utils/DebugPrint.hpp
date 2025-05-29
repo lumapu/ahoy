@@ -44,7 +44,9 @@ class DebugPrint {
             Consumer    = 0x0010,
             Battery     = 0x0020,
             Display     = 0x0040,
-            History     = 0x0080
+            History     = 0x0080,
+            Mqtt        = 0x0100,
+            Default     = 0x0001 | 0x0002
         };
         using Callback = std::function<void(Level, uint64_t, const char*)>;
 

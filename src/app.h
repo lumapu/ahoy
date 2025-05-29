@@ -408,21 +408,11 @@ class app : public IApp {
         #endif
         #endif
 
-        void subscribeExtern(const char *subTopic, uint8_t qos = PubMqtt::QOS_0);
-        void unsubscribeExtern(const char *subTopic);
+        void subscribeExtern(const char *subTopic, uint8_t qos = PubMqtt::QOS_0) override;
+        void unsubscribeExtern(const char *subTopic) override;
 
-	void onInverterAdded(Inverter *iv) {
-            iv->setOnStateChangeListener([this](Inverter *iv, InverterStatus oldState, InverterStatus newState) {
-                #if defined(ENABLE_MQTT)
-                if(mMqttEnabled)
-                    mMqtt.onInveterStateChange(iv, oldState, newState);
-                #endif
-                if(InverterStatus::OFF == newState) {
-                    std::pair<Inverter*, uint8_t> pair(iv, RealTimeRunData_Debug);
-                    xQueueSendFromISR(this->payloadQueue, &pair, nullptr);
-                }
-            });
-        }
+	    void onInverterAdded(Inverter *iv);
+        void onSettingsChanged(const Settings::Config *config);
 
     private:
         #define CHECK_AVAIL     true

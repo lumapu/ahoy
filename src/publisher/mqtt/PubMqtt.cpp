@@ -67,12 +67,10 @@ void PubMqtt::setup(SettingMqtt* config, const char* devName, uint8_t communicat
         this->disconnectReason = reason;
     });
     this->client.onMessage([this](const espMqttClientTypes::MessageProperties& properties, const char* topic, const uint8_t* payload, size_t len, size_t index, size_t total) {
-        #if (COMP_LOG_LEVEL >= LOG_DEBUG)
         if (len == 0) {
-            Log.debug("MQTT-topic: %s is empty", topic);
+            Log.debug(DebugPrint::Function::Mqtt, "MQTT-topic: %s is empty", topic);
             return;
         }
-        #endif
         xSemaphoreTake(mutex, portMAX_DELAY);
         this->receiveQueue.push(PubMqttMessage(topic, payload, len, index, total));
         xSemaphoreGive(mutex);

@@ -14,7 +14,7 @@ DebugPrint::DebugPrint()
     , callback {nullptr}
     , forceFlush {false}
     , overflow {false}
-    , functionFilter {Function::None}
+    , functionFilter {Function::Default}
 {
     this->queue = xQueueCreate(100, sizeof(LogMessage));
 }

@@ -13,7 +13,7 @@ app::app()
     : mSys(this, [this](Inverter* iv) { onInverterAdded(iv); })
     , mCommunication {}
     , ntp {nullptr}
-    , mSettings(&mSys, [this](const Settings::Config* cfg) { })
+    , mSettings(&mSys, [this](const Settings::Config* cfg) { onSettingsChanged(cfg); })
     , mSunrise {0}
     , mSunset  {0}
     , web {this, &mSys}
@@ -932,4 +932,22 @@ void app::subscribeExtern(const char *subTopic, uint8_t qos) {
 
 void app::unsubscribeExtern(const char *subTopic) {
     mMqtt.unsubscribeExtern(subTopic);
+}
+
+
+void app::onInverterAdded(Inverter *iv) {
+    iv->setOnStateChangeListener([this](Inverter *iv, InverterStatus oldState, InverterStatus newState) {
+        #if defined(ENABLE_MQTT)
+        if(mMqttEnabled)
+            mMqtt.onInveterStateChange(iv, oldState, newState);
+        #endif
+        if(InverterStatus::OFF == newState) {
+            std::pair<Inverter*, uint8_t> pair(iv, RealTimeRunData_Debug);
+            xQueueSendFromISR(this->payloadQueue, &pair, nullptr);
+        }
+    });
+}
+
+void app::onSettingsChanged(const Settings::Config *config) {
+
 }
