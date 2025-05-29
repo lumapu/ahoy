@@ -165,8 +165,8 @@ void DebugPrint::addLogMessage(Level level, Function filter, const char* format,
             msg.timestamp = Timer.getTimestampMs();
             vsnprintf(msg.text, MaxLogMsgLength, format, args);
 
-            if(pdTRUE != xQueueSendFromISR(queue, &msg, nullptr))
-                this->overflow = true;
+            if(pdTRUE != xQueueSendToBack(queue, &msg, 10))
+                this->overflow.store(true);
         }
     }
 }
@@ -174,6 +174,7 @@ void DebugPrint::addLogMessage(Level level, Function filter, const char* format,
 void DebugPrint::startLoop(DebugPrint* c) {
     c->loop();
 }
+
 
 void DebugPrint::loop() {
     UBaseType_t itemsInQueue;
@@ -191,11 +192,10 @@ void DebugPrint::loop() {
                 if(nullptr != this->callback)
                     (callback)(out.level, out.timestamp, out.text);
 
-                if(this->overflow) {
-                    this->overflow = false;
+                if(this->overflow.exchange(false)) {
                     snprintf(out.text, MaxLogMsgLength, "queue overflow");
                     Serial.println(out.text);
-                    if(nullptr != this->app)
+                    if(nullptr != this->app && nullptr != this->callback)
                         (callback)(Level::Warning, out.timestamp, out.text);
                 }
                 itemsInQueue--;
