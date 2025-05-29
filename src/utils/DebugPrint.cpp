@@ -16,7 +16,7 @@ DebugPrint::DebugPrint()
     , overflow {false}
     , functionFilter {Function::Default}
 {
-    this->queue = xQueueCreate(100, sizeof(LogMessage));
+    this->queue = xQueueCreate(50, sizeof(LogMessage));
 }
 
 void DebugPrint::setup(IApp *app, Callback callback, uint32_t baud) {
@@ -176,26 +176,33 @@ void DebugPrint::startLoop(DebugPrint* c) {
 }
 
 void DebugPrint::loop() {
+    UBaseType_t itemsInQueue;
+    LogMessage out;
+
     for (;;) {
-        LogMessage out;
-        if (pdTRUE == xQueueReceive(this->queue, &out, 0)) {
-            Serial.println(out.text);
-            if(this->forceFlush)
-                Serial.flush();
+        itemsInQueue = uxQueueMessagesWaiting(this->queue);
 
-            if(nullptr != this->callback)
-                (callback)(out.level, out.timestamp, out.text);
-
-            if(this->overflow) {
-                this->overflow = false;
-                snprintf(out.text, MaxLogMsgLength, "queue overflow");
+        while(itemsInQueue > 0) {
+            if (pdTRUE == xQueueReceive(this->queue, &out, 0)) {
                 Serial.println(out.text);
-                if(nullptr != this->app)
-                    (callback)(Level::Warning, out.timestamp, out.text);
+                if(this->forceFlush)
+                    Serial.flush();
+
+                if(nullptr != this->callback)
+                    (callback)(out.level, out.timestamp, out.text);
+
+                if(this->overflow) {
+                    this->overflow = false;
+                    snprintf(out.text, MaxLogMsgLength, "queue overflow");
+                    Serial.println(out.text);
+                    if(nullptr != this->app)
+                        (callback)(Level::Warning, out.timestamp, out.text);
+                }
+                itemsInQueue--;
             }
-            vTaskDelay(1);
-        } else
-            vTaskDelay(3);
+        }
+
+        vTaskDelay(3);
     }
 }
 
