@@ -249,10 +249,6 @@ class app : public IApp {
             Timer.once(std::bind(&app::tickReboot, this), 3, "rboot");
         }
 
-        const char *getVersionModules() override {
-            return mVersionModules;
-        }
-
         uint32_t getSunrise() override {
             return mSunrise;
         }
@@ -485,7 +481,6 @@ class app : public IApp {
         PubSerialType mPubSerial;
         //Improv mImprov;
 
-        char mVersionModules[12];
         Settings mSettings;
         Settings::Config *mConfig = nullptr;
         bool mSavePending = false;

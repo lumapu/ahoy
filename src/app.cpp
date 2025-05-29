@@ -51,8 +51,6 @@ app::app()
         this->web.debugLogCallback(level, timestamp, msg);
     });
 
-    memset(mVersionModules, 0, sizeof(char) * 12);
-
     #if defined(PLUGIN_POWERMETER)
     mSettings.cfg.powermeter.setPowermeter(&this->powermeter);
     #endif
@@ -640,43 +638,6 @@ void app::payloadLoop() {
 }
 
 void app::resetSystem(void) {
-    snprintf(mVersionModules, sizeof(mVersionModules), "%s",
-    #ifdef ENABLE_PROMETHEUS_EP
-        "P"
-    #endif
-
-    #ifdef ENABLE_MQTT
-        "M"
-    #endif
-
-    #ifdef PLUGIN_DISPLAY
-        "D"
-    #endif
-
-    #ifdef ENABLE_HISTORY
-        "H"
-    #endif
-
-    #ifdef AP_ONLY
-        "A"
-    #endif
-
-    #ifdef ENABLE_SYSLOG
-        "Y"
-    #endif
-
-    #ifdef ENABLE_SIMULATOR
-        "S"
-    #endif
-
-        "-"
-    #ifdef LANG_DE
-        "de"
-    #else
-        "en"
-    #endif
-    );
-
     mMqttEnabled = false;
 
     mSendLastIvId = 0;

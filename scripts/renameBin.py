@@ -15,7 +15,7 @@ def readVersion(defines):
     version = today.strftime("%y%m%d") + "_ahoy_"
     versionnumber = ""# "ahoy_v"
     for line in lines:
-        if(line.find("VERSION_") != -1):
+        if(line.find("#define VERSION_") != -1):
             for s in search:
                 p = line.find(s)
                 if(p != -1):

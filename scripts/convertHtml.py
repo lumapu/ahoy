@@ -78,7 +78,7 @@ def readVersion(path):
     search = ["_MAJOR", "_MINOR", "_PATCH", "_DEV"]
     ver = ""
     for line in lines:
-        if(line.find("VERSION_") != -1):
+        if(line.find("#define VERSION_") != -1):
             for s in search:
                 p = line.find(s)
                 if(p != -1):

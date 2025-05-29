@@ -389,7 +389,7 @@ class RestApi {
             obj[F("ts_uptime")]   = Timer.getUptime();
             obj[F("ts_now")]      = Timer.getTimestamp();
             obj[F("version")]     = String(VERSION_STRING);
-            obj[F("modules")]     = String(mApp->getVersionModules());
+            obj[F("modules")]     = String(MODULE_VERSION_STRING);
             obj[F("build")]       = String(AUTO_GIT_HASH);
             obj[F("env")]         = String(ENV_NAME);
             obj[F("host")]        = mConfig->sys.deviceName;
