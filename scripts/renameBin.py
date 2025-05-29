@@ -45,7 +45,7 @@ def rename(defines):
 
 
 def main(target, source, env):
-    rename("defines.h")
+    rename("version.h")
 
 # ensure that script is called once firmeware was compiled
 env.AddPostAction("$BUILD_DIR/${PROGNAME}.bin", main)

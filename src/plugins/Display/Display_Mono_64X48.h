@@ -28,7 +28,7 @@ class DisplayMono64X48 : public DisplayMono {
             calcLinePositions();
             printText("Ahoy!", 0);
             printText("ahoydtu.de", 1);
-            printText(mDisplayData->version, 2);
+            printText(VERSION_STRING, 2);
             mDisplay->sendBuffer();
         }
 

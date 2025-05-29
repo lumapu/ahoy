@@ -87,7 +87,7 @@ def renameFw(path_define, env):
         gzip_bin(dst + fname, dst + fname[:-4] + ".gz")
 
 if len(sys.argv) == 1:
-    print("name=" + getVersion("src/defines.h")[1][:-1])
+    print("name=" + getVersion("src/version.h")[1][:-1])
 else:
     # arg1: environment
-    renameFw("src/defines.h", sys.argv[1])
+    renameFw("src/version.h", sys.argv[1])

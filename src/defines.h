@@ -9,14 +9,6 @@
 #include <cstdint>
 #include "config/config.h"
 
-//-------------------------------------
-// VERSION
-//-------------------------------------
-#define VERSION_MAJOR       0
-#define VERSION_MINOR       9
-#define VERSION_PATCH       0
-#define VERSION_DEV         174
-//-------------------------------------
 typedef struct {
     uint8_t ch;
     uint8_t len;

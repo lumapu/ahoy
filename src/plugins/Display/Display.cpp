@@ -33,8 +33,6 @@ void Display::setup(SettingDisplay *cfg) {
     this->newPayload = false;
     this->loopCnt = 0;
 
-    this->displayData.version = app->getVersion();  // version never changes, so only set once
-
     switch (this->cfg->type) {
         case DISP_TYPE_T0_NONE:             this->mono = nullptr; break;                    // None
         case DISP_TYPE_T1_SSD1306_128X64:   this->mono = new DisplayMono128X64(); break; // SSD1306_128X64 (0.96", 1.54")
@@ -48,7 +46,7 @@ void Display::setup(SettingDisplay *cfg) {
             this->mono = NULL;   // ePaper does not use this
             this->refreshCycle = 0;
             this->epaper.config(this->cfg->rot, this->cfg->pwrSaveAtIvOffline);
-            this->epaper.init(this->cfg->type, this->cfg->disp_cs, this->cfg->disp_dc, this->cfg->disp_reset, this->cfg->disp_busy, this->cfg->disp_clk, this->cfg->disp_data, this->displayData.version);
+            this->epaper.init(this->cfg->type, this->cfg->disp_cs, this->cfg->disp_dc, this->cfg->disp_reset, this->cfg->disp_busy, this->cfg->disp_clk, this->cfg->disp_data);
             break;
         #endif
         default: this->mono = NULL; break;

@@ -35,7 +35,7 @@ class PubMqtt {
 
     private: /*types*/
         constexpr static const char* const SubscriptionSetTime = "setup/set_time";
-        constexpr static const char* const TimerMinute = "mqttM";
+        constexpr static const char* const TimerMinuteName = "mqttM";
 
         enum class Status : uint8_t {
             Offline,
@@ -47,7 +47,7 @@ class PubMqtt {
         PubMqtt(IApp* app, HmSystem* sys, SubscriptionCb subscriptionCb, ConnectionCb connectionCb);
         ~PubMqtt();
 
-        void setup(SettingMqtt* config, const char* devName, const char* version, uint8_t communicationInterval);
+        void setup(SettingMqtt* config, const char* devName, uint8_t communicationInterval);
         void loop();
         void tickerSun(uint32_t sunrise, uint32_t sunset, int16_t offsM, int16_t offsE, bool isSunrise = false);
         void tickerComm(bool disabled);
@@ -91,7 +91,6 @@ class PubMqtt {
         char clientId[24]; // number of chars is limited to 23 up to v3.1 of MQTT
         SettingMqtt* config;
         String deviceName;
-        String ahoyVersion;
 
         char *lwtTopic;
         DisconnectReason disconnectReason;

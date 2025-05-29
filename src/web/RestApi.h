@@ -15,6 +15,7 @@
 #include "lang.h"
 #include "AsyncJson.h"
 #include "ESPAsyncWebServer.h"
+#include "../version.h"
 
 
 #if defined(PLUGIN_ZEROEXPORT)
@@ -310,7 +311,7 @@ class RestApi {
             }
 
             String filename = ah::getDateTimeStrFile(gTimezone.toLocal(Timer.getTimestamp()));
-            filename += "_v" + String(mApp->getVersion());
+            filename += "_v" + String(VERSION_STRING);
 
             response->addHeader("Content-Type", "application/octet-stream");
             response->addHeader("Content-Description", "File Transfer");
@@ -336,7 +337,7 @@ class RestApi {
                 });
 
                 String filename = ah::getDateTimeStrFile(gTimezone.toLocal(Timer.getTimestamp()));
-                filename += "_v" + String(mApp->getVersion());
+                filename += "_v" + String(VERSION_STRING);
                 filename += "_" + String(ENV_NAME);
 
                 response->addHeader("Content-Description", "File Transfer");
@@ -387,7 +388,7 @@ class RestApi {
             obj[F("wifi_rssi")]   = (WiFi.status() != WL_CONNECTED) ? 0 : WiFi.RSSI();
             obj[F("ts_uptime")]   = Timer.getUptime();
             obj[F("ts_now")]      = Timer.getTimestamp();
-            obj[F("version")]     = String(mApp->getVersion());
+            obj[F("version")]     = String(VERSION_STRING);
             obj[F("modules")]     = String(mApp->getVersionModules());
             obj[F("build")]       = String(AUTO_GIT_HASH);
             obj[F("env")]         = String(ENV_NAME);

@@ -26,7 +26,7 @@ class DisplayMono128X32 : public DisplayMono {
             calcLinePositions();
             printText("Ahoy!", 0);
             printText("ahoydtu.de", 2);
-            printText(mDisplayData->version, 3);
+            printText(VERSION_STRING, 3);
             mDisplay->sendBuffer();
         }
 

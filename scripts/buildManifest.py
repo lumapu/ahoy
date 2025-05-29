@@ -70,4 +70,4 @@ def buildManifest(path, infile, outfile):
     fp.close()
 
     
-buildManifest("", "defines.h", "manifest.json")
+buildManifest("", "version.h", "manifest.json")

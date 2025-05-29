@@ -13,7 +13,7 @@ app::app()
     : mSys(this, [this](Inverter* iv) { onInverterAdded(iv); })
     , mCommunication {}
     , ntp {nullptr}
-    , mSettings(&mSys)
+    , mSettings(&mSys, [this](const Settings::Config* cfg) { })
     , mSunrise {0}
     , mSunset  {0}
     , web {this, &mSys}
@@ -51,7 +51,6 @@ app::app()
         this->web.debugLogCallback(level, timestamp, msg);
     });
 
-    memset(mVersion, 0, sizeof(char) * 20);
     memset(mVersionModules, 0, sizeof(char) * 12);
 
     #if defined(PLUGIN_POWERMETER)
@@ -198,7 +197,7 @@ void app::setup() {
     #if defined(ENABLE_MQTT)
     mMqttEnabled = (mConfig->mqtt.broker[0] > 0);
     if (mMqttEnabled) {
-        mMqtt.setup(&mConfig->mqtt, mConfig->sys.deviceName, mVersion, mConfig->dtu.sendInterval);
+        mMqtt.setup(&mConfig->mqtt, mConfig->sys.deviceName, mConfig->dtu.sendInterval);
         mCommunication.addAlarmListener([this](Inverter *iv) { mMqtt.alarmEvent(iv); });
     }
     #endif
@@ -641,7 +640,6 @@ void app::payloadLoop() {
 }
 
 void app::resetSystem(void) {
-    snprintf(mVersion, sizeof(mVersion), "%d.%d.%d.%d", VERSION_MAJOR, VERSION_MINOR, VERSION_PATCH, VERSION_DEV);
     snprintf(mVersionModules, sizeof(mVersionModules), "%s",
     #ifdef ENABLE_PROMETHEUS_EP
         "P"

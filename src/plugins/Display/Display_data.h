@@ -4,7 +4,6 @@
 #define __DISPLAY_DATA__
 
 struct DisplayData {
-    const char *version=nullptr;
     float totalPower=0.0f;      // indicate current power (W)
     float totalYieldDay=0.0f;   // indicate day yield (Wh)
     float totalYieldTotal=0.0f; // indicate total yield (kWh)

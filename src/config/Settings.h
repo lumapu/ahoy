@@ -100,8 +100,10 @@ class Settings {
             //uint16_t configVersion;
         };
 
+        using SettingsUpdatedNotifier = std::function<void(const Settings::Config*)>;
+
     public:
-        Settings(HmSystem *sys);
+        Settings(HmSystem *sys, SettingsUpdatedNotifier notifier);
         virtual ~Settings() = default;
 
         void setup(Config *&c);
@@ -113,7 +115,6 @@ class Settings {
         void toJson(JsonObject obj);
         bool fromJson(JsonObject obj);
         bool readSettings(const char* path);
-        uint32_t getJsonSize();
 
     public:
         Config cfg;
@@ -171,7 +172,7 @@ class Settings {
     private:
         std::array<SettingBase*, 12 + HasUtilI2C + HasUtilStore + IsESP32 + HasEthernet + HasPowermeter + HasConsumer + HasZeroExport + HasBattery> settings;
         HmSystem *sys;
-        uint32_t jsonSize;
+        SettingsUpdatedNotifier settingsUpdatedNotifier;
 
 };
 

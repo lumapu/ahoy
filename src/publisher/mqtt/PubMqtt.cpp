@@ -4,6 +4,7 @@
 //-----------------------------------------------------------------------------
 
 #include "PubMqtt.hpp"
+#include "../../version.h"
 #include "../../utils/Scheduler.hpp"
 
 PubMqtt::PubMqtt(IApp* app, HmSystem* sys, SubscriptionCb subscriptionCb, ConnectionCb connectionCb)
@@ -19,7 +20,6 @@ PubMqtt::PubMqtt(IApp* app, HmSystem* sys, SubscriptionCb subscriptionCb, Connec
     , clientId {}
     , config {nullptr}
     , deviceName {}
-    , ahoyVersion {}
 
     , lwtTopic {nullptr}
     , disconnectReason {DisconnectReason::USER_OK}
@@ -50,11 +50,9 @@ PubMqtt::~PubMqtt() {
     vSemaphoreDelete(mutex);
 }
 
-void PubMqtt::setup(SettingMqtt* config, const char* devName, const char* version, uint8_t communicationInterval) {
+void PubMqtt::setup(SettingMqtt* config, const char* devName, uint8_t communicationInterval) {
     this->config = config;
     this->deviceName = String(devName);
-    this->ahoyVersion = String(version);
-
     this->inverterData.setup(config->json, communicationInterval);
 
     setLastWill();
@@ -87,7 +85,7 @@ void PubMqtt::setup(SettingMqtt* config, const char* devName, const char* versio
         publish("free_heap", String(ESP.getFreeHeap()).c_str());
         snprintf(this->val.data(), this->val.size(), "%.2f", ah::readTemperature());
         publish("cpu_temp", this->val.data());
-    }, TimerMinute);
+    }, TimerMinuteName);
 }
 
 void PubMqtt::loop() {
@@ -262,7 +260,7 @@ void PubMqtt::onConnect(bool sessionPreset) {
     this->disconnectReason = DisconnectReason::USER_OK;
 
     publish(this->lwtTopic, "connected", true, false);
-    publish("version", this->ahoyVersion.c_str(), false);
+    publish("version", VERSION_STRING, false);
     publish("device", this->deviceName.c_str(), false);
     publish("ip_addr", this->app->getIp().c_str(), true);
 

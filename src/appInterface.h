@@ -20,7 +20,6 @@ class IApp {
         virtual bool getSavePending() = 0;
         virtual bool getShouldReboot() = 0;
         virtual void setRebootFlag() = 0;
-        virtual const char *getVersion() = 0;
         virtual const char *getVersionModules() = 0;
 
         virtual void scanNetworks() = 0;

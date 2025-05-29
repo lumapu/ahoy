@@ -287,7 +287,7 @@ def main():
     Path("tmp").mkdir(exist_ok=True) # created to check if webpages are valid with all replacements
     shutil.copyfile("style.css", "tmp/style.css")
 
-    versionStr = readVersion("../../defines.h")
+    versionStr = readVersion("../../version.h")
     if os.path.exists("h/version.txt"):
         with open("h/version.txt", "r") as file:
             content = file.read()
@@ -308,6 +308,6 @@ def main():
 
     # go throw the array
     for val in files_grabbed:
-        convert2Header(val, "../../defines.h", lang)
+        convert2Header(val, "../../version.h", lang)
 
 main()

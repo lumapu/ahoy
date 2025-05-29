@@ -12,7 +12,7 @@
     #include "../hms/CmtRadio.hpp"
 #endif
 
-Settings::Settings(HmSystem *sys)
+Settings::Settings(HmSystem *sys, SettingsUpdatedNotifier notifier)
     : settings {
         &this->cfg.sys,
         #if defined(UTIL_I2C)
@@ -52,7 +52,7 @@ Settings::Settings(HmSystem *sys)
         #endif
     }
     , sys {sys}
-    , jsonSize {0}
+    , settingsUpdatedNotifier {notifier}
 {
     this->cfg.sys.setHmSystem(sys);
 }
@@ -60,35 +60,8 @@ Settings::Settings(HmSystem *sys)
 void Settings::setup(Config *&c) {
     c = &this->cfg;
 
-    // #if !defined(ESP32)
-    //     LittleFSConfig lfscfg;
-    //     lfscfg.setAutoFormat(false);
-    //     LittleFS.setConfig(lfscfg);
-    //     #define LITTLFS_TRUE
-    //     #define LITTLFS_FALSE
-    // #else
-    //     #define LITTLFS_TRUE true
-    //     #define LITTLFS_FALSE false
-    // #endif
-
-    // Log.info("init LittleFs");
-
-    // if(!LittleFS.begin(LITTLFS_FALSE)) {
-    //     Log.info(".. format ..");
-    //     LittleFS.format();
-    //     if(LittleFS.begin(LITTLFS_TRUE))
-    //         Log.info(".. success");
-    //     else
-    //         Log.info(".. failed");
-    // } else
-    //     Log.info(" .. done");
-
     readSettings("/settings.json");
 }
-
-//void Settings::stop() {
-    // LittleFS.end();
-//}
 
 bool Settings::readSettings(const char* path) {
     bool retval = false;
@@ -109,10 +82,6 @@ bool Settings::readSettings(const char* path) {
                 retval = true;
             }
 
-            this->jsonSize = root.memoryUsage();
-            if(this->jsonSize < 5000)
-                this->jsonSize = 5000;
-
             fp.close();
         }
         LFS::instance().unlock();
@@ -122,10 +91,6 @@ bool Settings::readSettings(const char* path) {
         Log.error("LFS lock timeout.");
     }
     return retval;
-}
-
-uint32_t Settings::getJsonSize() {
-    return this->jsonSize;
 }
 
 bool Settings::saveSettings() {
@@ -163,7 +128,6 @@ bool Settings::saveSettings() {
                 retval = false;
             }
 
-            this->jsonSize = json.memoryUsage();
             fp.close();
             LFS::instance().unlock();
         }
@@ -179,11 +143,6 @@ bool Settings::saveSettings() {
     return retval;
 }
 
-
-//bool Settings::eraseSettings() {
-    // return LittleFS.format();
-//}
-
 void Settings::toJson(JsonObject obj) {
     for (const auto& elm : settings) {
         elm->toJson(obj.createNestedObject(elm->getKey()));
@@ -194,9 +153,11 @@ bool Settings::fromJson(JsonObject obj) {
     for (const auto& elm : settings) {
         if(obj.containsKey(elm->getKey())) {
             elm->fromJson(obj[elm->getKey()]);
-            elm->setup();
+            elm->setup(); // call settings setup method
         }
     }
+
+    this->settingsUpdatedNotifier(&this->cfg);
 
     this->sys->loopThroughRadios([this](Radio* radio) {
         radio->setDebugOptions(this->cfg.serial.debug, this->cfg.serial.privacyLog, this->cfg.serial.printWholeTrace);

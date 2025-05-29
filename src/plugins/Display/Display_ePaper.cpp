@@ -4,7 +4,8 @@
 #include "../../utils/helper.h"
 #include "../../utils/Scheduler.hpp"
 #include "imagedata.h"
-#include "defines.h"
+#include "../../defines.h"
+#include "../../version.h"
 #include "../plugin_lang.h"
 
 static const uint32_t spiClk = 4000000;  // 4 MHz
@@ -23,7 +24,7 @@ DisplayEPaper::DisplayEPaper()
 
 
 //***************************************************************************
-void DisplayEPaper::init(uint8_t type, uint8_t _CS, uint8_t _DC, uint8_t _RST, uint8_t _BUSY, uint8_t _SCK, uint8_t _MOSI, const char *version) {
+void DisplayEPaper::init(uint8_t type, uint8_t _CS, uint8_t _DC, uint8_t _RST, uint8_t _BUSY, uint8_t _SCK, uint8_t _MOSI) {
     mRefreshState = RefreshStatus::LOGO;
     mSecondCnt = 0;
     mLogoDisplayed = false;
@@ -46,7 +47,6 @@ void DisplayEPaper::init(uint8_t type, uint8_t _CS, uint8_t _DC, uint8_t _RST, u
         _display->setFullWindow();
         _display->setTextColor(GxEPD_BLACK);
         _display->firstPage();
-        _version = version;
     }
 }
 
@@ -165,7 +165,7 @@ void DisplayEPaper::versionFooter() {
     _display->setPartialWindow(0, _display->height() - mHeadFootPadding, _display->width(), mHeadFootPadding);
     _display->fillScreen(GxEPD_BLACK);
     do {
-        snprintf(_fmtText, EPAPER_MAX_TEXT_LEN, "%s: %s", STR_VERSION, _version);
+        snprintf(_fmtText, EPAPER_MAX_TEXT_LEN, "%s: %s", STR_VERSION, VERSION_STRING);
 
         _display->getTextBounds(_fmtText, 0, 0, &tbx, &tby, &tbw, &tbh);
         uint16_t x = ((_display->width() - tbw) / 2) - tbx;

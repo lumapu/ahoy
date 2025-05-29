@@ -9,7 +9,7 @@
 #define DISP_FMT_TEXT_LEN 32
 #define BOTTOM_MARGIN 5
 
-#include "defines.h"
+#include "../../version.h"
 
 #ifdef ESP8266
 #include <ESP8266WiFi.h>

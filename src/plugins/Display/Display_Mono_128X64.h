@@ -77,7 +77,7 @@ class DisplayMono128X64 : public DisplayMono {
 
             printText("Ahoy!", l_Ahoy, 0xff);
             printText("ahoydtu.de", l_Website, 0xff);
-            printText(mDisplayData->version, l_Version, 0xff);
+            printText(VERSION_STRING, l_Version, 0xff);
             mDisplay->sendBuffer();
         }
 

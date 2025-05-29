@@ -250,10 +250,6 @@ class app : public IApp {
             Timer.once(std::bind(&app::tickReboot, this), 3, "rboot");
         }
 
-        const char *getVersion() override {
-            return mVersion;
-        }
-
         const char *getVersionModules() override {
             return mVersionModules;
         }
@@ -500,7 +496,6 @@ class app : public IApp {
         PubSerialType mPubSerial;
         //Improv mImprov;
 
-        char mVersion[20];
         char mVersionModules[12];
         Settings mSettings;
         Settings::Config *mConfig = nullptr;
