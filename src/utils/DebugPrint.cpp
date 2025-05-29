@@ -10,13 +10,12 @@
 DebugPrint::DebugPrint()
     : app {nullptr}
     , queue {}
-    , msg {}
     , logLevel {Level::Info}
     , callback {nullptr}
     , forceFlush {false}
+    , overflow {false}
 {
-    mutex = xSemaphoreCreateBinaryStatic(&mutexBuffer);
-    xSemaphoreGive(mutex);
+    this->queue = xQueueCreate(100, sizeof(LogMessage));
 }
 
 void DebugPrint::setup(IApp *app, Callback callback, uint32_t baud) {
@@ -151,15 +150,15 @@ void DebugPrint::verbose(String msg) {
 }
 
 void DebugPrint::addLogMessage(Level level, const char* format, va_list args) {
-    xSemaphoreTake(this->mutex, portMAX_DELAY);
     if(nullptr != this->app) {
-        this->msg.level = level;
-        this->msg.timestamp = Timer.getTimestampMs();
-        vsnprintf(this->msg.text, MaxLogMsgLength, format, args);
+        LogMessage msg;
+        msg.level = level;
+        msg.timestamp = Timer.getTimestampMs();
+        vsnprintf(msg.text, MaxLogMsgLength, format, args);
 
-        this->queue.push(this->msg);
+        if(pdTRUE != xQueueSendFromISR(queue, &msg, nullptr))
+            this->overflow = true;
     }
-    xSemaphoreGive(this->mutex);
 }
 
 void DebugPrint::startLoop(DebugPrint* c) {
@@ -168,23 +167,25 @@ void DebugPrint::startLoop(DebugPrint* c) {
 
 void DebugPrint::loop() {
     for (;;) {
-        if(!this->queue.empty()) {
-            std::queue<LogMessage> local;
-            xSemaphoreTake(this->mutex, portMAX_DELAY);
-            local.swap(this->queue);
-            xSemaphoreGive(this->mutex);
+        LogMessage out;
+        if (pdTRUE == xQueueReceive(this->queue, &out, 0)) {
+            Serial.println(out.text);
+            if(this->forceFlush)
+                Serial.flush();
 
-            while (local.size() != 0) {
-                Serial.println(local.front().text);
-                if(this->forceFlush)
-                    Serial.flush();
+            if(nullptr != this->callback)
+                (callback)(out.level, out.timestamp, out.text);
 
-                if(nullptr != this->callback)
-                    (callback)(local.front().level, local.front().timestamp, local.front().text);
-                local.pop();
+            if(this->overflow) {
+                this->overflow = false;
+                snprintf(out.text, MaxLogMsgLength, "queue overflow");
+                Serial.println(out.text);
+                if(nullptr != this->app)
+                    (callback)(Level::Warning, out.timestamp, out.text);
             }
-        }
-        vTaskDelay(1);
+            vTaskDelay(1);
+        } else
+            vTaskDelay(3);
     }
 }
 

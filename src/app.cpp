@@ -677,9 +677,6 @@ void app::resetSystem(void) {
     #endif
     );
 
-#ifdef AP_ONLY
-    mTimestamp = 1;
-#endif
     mMqttEnabled = false;
 
     mSendLastIvId = 0;

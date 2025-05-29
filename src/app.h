@@ -227,7 +227,6 @@ class app : public IApp {
         }
 
         bool eraseSettings() {
-//            return mSettings.eraseSettings();
             return LFS::instance().format();
         }
 

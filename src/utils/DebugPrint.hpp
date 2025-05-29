@@ -9,7 +9,7 @@
 #include <Arduino.h>
 #include <freertos/task.h>
 
-#include <queue>
+#include <atomic>
 #include <functional>
 
 class IApp;
@@ -76,14 +76,11 @@ class DebugPrint {
 
     private:
         IApp *app;
-        std::queue<LogMessage> queue;
-        LogMessage msg;
+        QueueHandle_t queue;
         Level logLevel;
         Callback callback;
         bool forceFlush;
-
-        SemaphoreHandle_t mutex;
-        StaticSemaphore_t mutexBuffer;
+        std::atomic<bool> overflow;
 };
 
 extern DebugPrint Log;
