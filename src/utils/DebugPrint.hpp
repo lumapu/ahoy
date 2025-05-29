@@ -34,6 +34,18 @@ class DebugPrint {
             Debug,
             Verbose
         };
+        enum class Function : uint16_t {
+            None        = 0x0000,
+            Unfiltered  = 0xFFFF,
+            System      = 0x0001,
+            Inverter    = 0x0002,
+            Web         = 0x0004,
+            Powermeter  = 0x0008,
+            Consumer    = 0x0010,
+            Battery     = 0x0020,
+            Display     = 0x0040,
+            History     = 0x0080
+        };
         using Callback = std::function<void(Level, uint64_t, const char*)>;
 
     private: /*types*/
@@ -54,24 +66,25 @@ class DebugPrint {
         void setup(IApp *app, Callback callback = nullptr, uint32_t baud = 115200);
         void setLogLevel(Level level);
         void setForceFlush(bool flush);
+        void setFunctionFilter(Function filter);
         String levelToString(Level level);
 
         void error(const char* format, ...);
         void warn(const char* format, ...);
         void info(const char* format, ...);
-        void debug(const char* format, ...);
-        void verbose(const char* format, ...);
+        void debug(Function filter, const char* format, ...);
+        void verbose(Function filter, const char* format, ...);
 
         void error(String msg);
         void warn(String msg);
         void info(String msg);
-        void debug(String msg);
-        void verbose(String msg);
+        void debug(Function filter, String msg);
+        void verbose(Function filter, String msg);
 
         static void startLoop(DebugPrint* c);
 
     private:
-        void addLogMessage(Level level, const char* format, va_list args);
+        void addLogMessage(Level level, Function filter, const char* format, va_list args);
         void loop();
 
     private:
@@ -81,6 +94,7 @@ class DebugPrint {
         Callback callback;
         bool forceFlush;
         std::atomic<bool> overflow;
+        std::atomic<Function> functionFilter;
 };
 
 extern DebugPrint Log;

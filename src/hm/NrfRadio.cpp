@@ -46,7 +46,7 @@ void NrfRadio::setup(uint8_t pinMosi, uint8_t pinMiso, uint8_t pinSclk, uint8_t 
 void NrfRadio::setup(SPIClass *spi, uint8_t pinCe, uint8_t pinCs, uint8_t pinIrq)
 #endif
 {
-    Log.verbose("NrfRadio::setup");
+    Log.verbose(DebugPrint::Function::Inverter, "NrfRadio::setup");
 
     pinMode(pinIrq, INPUT_PULLUP);
 

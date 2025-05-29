@@ -124,7 +124,7 @@ class Web {
             this->bat = bat;
             #endif
 
-            Log.verbose("app::setup-on");
+            Log.verbose(DebugPrint::Function::Web, "app::setup-on");
             mWeb.on("/",               HTTP_GET,  std::bind(&Web::onIndex,        this, std::placeholders::_1, true));
             mWeb.on("/index",          HTTP_GET,  std::bind(&Web::onIndex,        this, std::placeholders::_1, false));
             mWeb.on("/health-check",   HTTP_HEAD, [](AsyncWebServerRequest* request) { request->send(200); });
@@ -177,7 +177,7 @@ class Web {
                 //if (type == WS_EVT_CONNECT) {
                 //} else
                 if (type == WS_EVT_DISCONNECT) {
-                    Log.debug("Client disconnected");
+                    Log.debug(DebugPrint::Function::Web, "Client disconnected");
                     wsConsole.erase(std::remove(wsConsole.begin(), wsConsole.end(), client), wsConsole.end());
                     wsLive.erase(std::remove(wsLive.begin(), wsLive.end(), client), wsLive.end());
                     #if defined(PLUGIN_ZEROEXPORT)
@@ -662,7 +662,7 @@ class Web {
         }
 
         void onLogin(AsyncWebServerRequest *request) {
-            Log.verbose("onLogin");
+            Log.verbose(DebugPrint::Function::Web, "onLogin");
 
             if (request->args() > 0) {
                 if (String(request->arg("pwd")) == String(mConfig->sys.adminPwd)) {
@@ -678,7 +678,7 @@ class Web {
         }
 
         void onLogout(AsyncWebServerRequest *request) {
-            Log.verbose("onLogout");
+            Log.verbose(DebugPrint::Function::Web, "onLogout");
 
             checkProtection(request);
             mApp->lock(true);
@@ -689,7 +689,7 @@ class Web {
         }
 
         void onColor(AsyncWebServerRequest *request) {
-            Log.verbose("onColor");
+            Log.verbose(DebugPrint::Function::Web, "onColor");
             AsyncWebServerResponse *response;
             if (mConfig->sys.darkMode)
                 response = beginResponse(request, 200, F("text/css"), colorDark_css, colorDark_css_len);
@@ -713,7 +713,7 @@ class Web {
         }
 
         void onCss(AsyncWebServerRequest *request) {
-            Log.verbose("onCss");
+            Log.verbose(DebugPrint::Function::Web, "onCss");
             AsyncWebServerResponse *response = beginResponse(request, 200, F("text/css"), style_css, style_css_len);
             response->addHeader(F("Content-Encoding"), "gzip");
             if(request->hasParam("v")) {
@@ -723,7 +723,7 @@ class Web {
         }
 
         void onApiJs(AsyncWebServerRequest *request) {
-            Log.verbose("onApiJs");
+            Log.verbose(DebugPrint::Function::Web, "onApiJs");
 
             AsyncWebServerResponse *response = beginResponse(request, 200, F("text/javascript"), api_js, api_js_len);
             response->addHeader(F("Content-Encoding"), "gzip");
@@ -733,7 +733,7 @@ class Web {
         }
 
         void onGridInfoJson(AsyncWebServerRequest *request) {
-            Log.verbose("onGridInfoJson");
+            Log.verbose(DebugPrint::Function::Web, "onGridInfoJson");
 
             AsyncWebServerResponse *response = beginResponse(request, 200, F("application/json; charset=utf-8"), grid_info_json, grid_info_json_len);
             response->addHeader(F("Content-Encoding"), "gzip");

@@ -101,7 +101,7 @@ class DisplayMono {
 
         // initialize power graph and allocate data buffer based on pixel width
         void initPowerGraph(uint8_t width, uint8_t height) {
-            Log.debug("---- Init Power Graph ----");
+            Log.debug(DebugPrint::Function::Display, "---- Init Power Graph ----");
             mPgWidth = width;
             mPgHeight = height;
             mPgData = new float[mPgWidth];

@@ -106,7 +106,7 @@ void HistoryData::tickerSecond() {
 uint16_t HistoryData::valueAt(StorageType type, uint16_t i) {
     Storage *s = nullptr;
     uint16_t idx=i;
-    Log.verbose("valueAt %d i=%d", (uint8_t)type, i);
+    Log.verbose(DebugPrint::Function::History, "valueAt %d i=%d", (uint8_t)type, i);
 
     switch (type) {
         default:
@@ -153,14 +153,14 @@ bool HistoryData::isDataValid(void) {
 }
 
 uint32_t HistoryData::getLastValueTs(StorageType type) {
-    Log.verbose("getLastValueTs %d", (uint8_t)type);
+    Log.verbose(DebugPrint::Function::History, "getLastValueTs %d", (uint8_t)type);
     if (type == StorageType::PowerDay)
         return this->pwrGraphEndTime;
     return this->lastValueTs;
 }
 
 uint32_t HistoryData::getPeriod(StorageType type) {
-    Log.verbose("getPeriod ", (uint8_t)type);
+    Log.verbose(DebugPrint::Function::History, "getPeriod ", (uint8_t)type);
     switch (type) {
         case StorageType::PowerDay:
             return this->curPwrDay.refreshCycle;
@@ -230,13 +230,13 @@ void HistoryData::addValueDay(Storage *s, uint16_t value) {
         calcPeriodDay();
 
     if (store_entry) {
-        Log.verbose("addValueDay store_entry %d", value);
+        Log.verbose(DebugPrint::Function::History, "addValueDay store_entry %d", value);
         if (this->pwrGraphPeriod) {
             uint16_t pgPos = (timestamp - this->pwrGraphStartTime) * (DataLength - 1) / this->pwrGraphPeriod;
             s->listIdx = std::min(pgPos, (uint16_t)(DataLength - 1));
         } else
             s->listIdx = 0;
-        Log.verbose("addValueDay store_entry idx=%d", s->listIdx);
+        Log.verbose(DebugPrint::Function::History, "addValueDay store_entry idx=%d", s->listIdx);
         s->data[s->listIdx] = std::max(s->data[s->listIdx], value);  // update current datapoint to maximum of all seen values
         for(uint16_t i = ((s->listIdx + 1) % DataLength); i < (DataLength - 1); i++) {
             s->data[i] = 0; // clear all future values beginning from the most recent one

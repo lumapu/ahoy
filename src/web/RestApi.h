@@ -120,7 +120,7 @@ class RestApi {
 
     private:
         void onApi(AsyncWebServerRequest *request) {
-            Log.verbose("onApi: %d", (uint16_t)request->method()); // 1 == Get, 3 == POST
+            Log.verbose(DebugPrint::Function::Web, "onApi: %d", (uint16_t)request->method()); // 1 == Get, 3 == POST
 
             mHeapFree = ESP.getFreeHeap();
             mHeapFreeBlk = heap_caps_get_largest_free_block(MALLOC_CAP_DEFAULT);
@@ -176,7 +176,7 @@ class RestApi {
         }
 
         void onApiPost(AsyncWebServerRequest *request) {
-            Log.verbose("onApiPost");
+            Log.verbose(DebugPrint::Function::Web, "onApiPost");
             #if defined(ETHERNET)
             // workaround for AsyncWebServer_ESP32_W5500, because it can't distinguish
             // between HTTP_GET and HTTP_POST if both are registered
@@ -186,7 +186,7 @@ class RestApi {
         }
 
         void onApiPostBody(AsyncWebServerRequest *request, uint8_t *data, size_t len, size_t index, size_t total) {
-            Log.verbose("onApiPostBody");
+            Log.verbose(DebugPrint::Function::Web, "onApiPostBody");
             String path = request->url().substring(5);
 
             if(0 == index) {
@@ -207,8 +207,8 @@ class RestApi {
             delete[] mTmpBuf;
             mTmpBuf = nullptr;
             json.shrinkToFit();
-            Log.debug("total size: %d", total);
-            Log.debug("json size:", json.memoryUsage());
+            Log.debug(DebugPrint::Function::Web, "total size: %d", total);
+            Log.debug(DebugPrint::Function::Web, "json size:", json.memoryUsage());
 
             DynamicJsonDocument* doc;
             if(json.is<JsonObject>()) {

@@ -117,7 +117,7 @@ void HeuristicInverter::evalTxChQuality(bool crcPass, uint8_t retransmits, bool 
     if(!this->enabled)
         return;
 
-    Log.debug("eval %d, %d, %d, %d", crcPass, retransmits, this->iv.getFragmentCnt(), this->lastRxFragments);
+    Log.debug(DebugPrint::Function::Inverter, "eval %d, %d, %d, %d", crcPass, retransmits, this->iv.getFragmentCnt(), this->lastRxFragments);
     if(quotaMissed)                             // we got not enough frames on this attempt, but iv was answering
         updateQuality((this->iv.getFragmentCnt() > 3 ? RfTxChannelQualityGood : (this->iv.getFragmentCnt() > 1 ?  RfTxChannelQualityOk : RfTxChannelQualityLow)));
 

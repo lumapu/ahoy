@@ -49,7 +49,7 @@ void Powermeter::loop() {
     this->previousTsp = millis();
 
     if (this->cfg->debug)
-        Log.debug("pm: loop");
+        Log.debug(DebugPrint::Function::Powermeter, "pm: loop");
 
     this->loopThroughCfgs([this](PowermeterCfg* cfg) {
         if (!cfg->enabled)
@@ -229,7 +229,7 @@ void Powermeter::cleanDeferredCfgDeletes() {
         auto& front = deferredCfgDeletes.front();
 
         if ((int32_t)(now - front.second) >= 0) {  // correct even with millis() overflow
-            Log.debug("pm: cleanDeferredCfgDeletes: delete cfg: %d, gen: %d", front.first->id, front.first->generation);
+            Log.debug(DebugPrint::Function::Powermeter, "pm: cleanDeferredCfgDeletes: delete cfg: %d, gen: %d", front.first->id, front.first->generation);
             deferredCfgDeletes.pop();
         } else
             break;
@@ -255,7 +255,7 @@ uint8_t Powermeter::getNextId() {
 PowermeterCfg* Powermeter::addCfg(std::unique_ptr<PowermeterCfg> cfg) {
     PowermeterCfg* retval = nullptr;
 
-    Log.debug("pm: addCfg: id: %d", cfg->id);
+    Log.debug(DebugPrint::Function::Powermeter, "pm: addCfg: id: %d", cfg->id);
 
     this->cfgs.push_back(std::move(cfg));
     retval = this->cfgs.back().get();

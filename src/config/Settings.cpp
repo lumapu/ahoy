@@ -95,7 +95,7 @@ bool Settings::readSettings(const char* path) {
 
 bool Settings::saveSettings() {
     bool retval = true;
-    Log.debug("save settings");
+    Log.debug(DebugPrint::Function::Unfiltered, "save settings");
 
     DynamicJsonDocument json(ah::getMaxAllocHeap());
     JsonObject obj = json.to<JsonObject>();
@@ -110,8 +110,8 @@ bool Settings::saveSettings() {
     }
 
     #if DEBUG_LEVEL >= DBG_DEBUG
-    Log.debug("memory usage: %d", json.memoryUsage());
-    Log.debug("capacity: %d", json.capacity());
+    Log.debug(DebugPrint::Function::System, "memory usage: %d", json.memoryUsage());
+    Log.debug(DebugPrint::Function::System, "capacity: %d", json.capacity());
     #endif
 
     if(retval) {

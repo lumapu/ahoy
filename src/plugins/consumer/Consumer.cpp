@@ -293,7 +293,7 @@ void Consumer::cleanDeferredCfgDeletes() {
         auto& front = deferredCfgDeletes.front();
 
         if ((int32_t)(now - front.second) >= 0) {  // correct even with millis() overflow
-            Log.debug("pm: cleanDeferredCfgDeletes: delete cfg: %d, gen: %d", front.first->id, front.first->generation);
+            Log.debug(DebugPrint::Function::Consumer, "pm: cleanDeferredCfgDeletes: delete cfg: %d, gen: %d", front.first->id, front.first->generation);
             deferredCfgDeletes.pop();
         } else
             break;
@@ -319,7 +319,7 @@ uint8_t Consumer::getNextId() {
 ConsumerCfg* Consumer::addCfg(std::unique_ptr<ConsumerCfg> cfg) {
     ConsumerCfg* retval = nullptr;
 
-    Log.debug("con: addCfg: id: %d", cfg->id);
+    Log.debug(DebugPrint::Function::Consumer, "con: addCfg: id: %d", cfg->id);
 
     this->cfgs.push_back(std::move(cfg));
     retval = this->cfgs.back().get();

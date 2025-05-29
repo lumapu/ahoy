@@ -14,6 +14,7 @@ DebugPrint::DebugPrint()
     , callback {nullptr}
     , forceFlush {false}
     , overflow {false}
+    , functionFilter {Function::None}
 {
     this->queue = xQueueCreate(100, sizeof(LogMessage));
 }
@@ -45,6 +46,10 @@ void DebugPrint::setForceFlush(bool flush) {
     this->forceFlush = flush;
 }
 
+void DebugPrint::setFunctionFilter(Function filter) {
+    this->functionFilter.store(filter);
+}
+
 String DebugPrint::levelToString(Level level) {
     switch(level) {
         default:
@@ -60,7 +65,7 @@ String DebugPrint::levelToString(Level level) {
 void DebugPrint::error(const char* format, ...) {
     va_list args;
     va_start(args, format);
-    addLogMessage(Level::Error, format, args);
+    addLogMessage(Level::Error, Function::Unfiltered, format, args);
     va_end(args);
 }
 
@@ -69,7 +74,7 @@ void DebugPrint::warn(const char* format, ...) {
     if(static_cast<uint8_t>(this->logLevel) >= static_cast<uint8_t>(Level::Warning)) {
         va_list args;
         va_start(args, format);
-        addLogMessage(Level::Warning, format, args);
+        addLogMessage(Level::Warning, Function::Unfiltered, format, args);
         va_end(args);
     }
     #endif
@@ -80,29 +85,29 @@ void DebugPrint::info(const char* format, ...) {
     if(static_cast<uint8_t>(this->logLevel) >= static_cast<uint8_t>(Level::Info)) {
         va_list args;
         va_start(args, format);
-        addLogMessage(Level::Info, format, args);
+        addLogMessage(Level::Info, Function::Unfiltered, format, args);
         va_end(args);
     }
     #endif
 }
 
-void DebugPrint::debug(const char* format, ...) {
+void DebugPrint::debug(Function filter, const char* format, ...) {
     #if (COMP_LOG_LEVEL >= LOG_DEBUG)
     if(static_cast<uint8_t>(this->logLevel) >= static_cast<uint8_t>(Level::Debug)) {
         va_list args;
         va_start(args, format);
-        addLogMessage(Level::Debug, format, args);
+        addLogMessage(Level::Debug, filter, format, args);
         va_end(args);
     }
     #endif
 }
 
-void DebugPrint::verbose(const char* format, ...) {
+void DebugPrint::verbose(Function filter, const char* format, ...) {
     #if (COMP_LOG_LEVEL >= LOG_VERBOSE)
     if(static_cast<uint8_t>(this->logLevel) >= static_cast<uint8_t>(Level::Verbose)) {
         va_list args;
         va_start(args, format);
-        addLogMessage(Level::Verbose, format, args);
+        addLogMessage(Level::Verbose, filter, format, args);
         va_end(args);
     }
     #endif
@@ -110,14 +115,14 @@ void DebugPrint::verbose(const char* format, ...) {
 
 void DebugPrint::error(String msg) {
     va_list args;
-    addLogMessage(Level::Error, msg.substring(0, MaxLogMsgLength-1).c_str(), args);
+    addLogMessage(Level::Error, Function::Unfiltered, msg.substring(0, MaxLogMsgLength-1).c_str(), args);
 }
 
 void DebugPrint::warn(String msg) {
     #if (COMP_LOG_LEVEL >= LOG_WARN)
     if(static_cast<uint8_t>(this->logLevel) >= static_cast<uint8_t>(Level::Warning)) {
         va_list args;
-        addLogMessage(Level::Warning, msg.substring(0, MaxLogMsgLength-1).c_str(), args);
+        addLogMessage(Level::Warning, Function::Unfiltered, msg.substring(0, MaxLogMsgLength-1).c_str(), args);
     }
     #endif
 }
@@ -126,38 +131,42 @@ void DebugPrint::info(String msg) {
     #if (COMP_LOG_LEVEL >= LOG_INFO)
     if(static_cast<uint8_t>(this->logLevel) >= static_cast<uint8_t>(Level::Info)) {
         va_list args;
-        addLogMessage(Level::Info, msg.substring(0, MaxLogMsgLength-1).c_str(), args);
+        addLogMessage(Level::Info, Function::Unfiltered, msg.substring(0, MaxLogMsgLength-1).c_str(), args);
     }
     #endif
 }
 
-void DebugPrint::debug(String msg) {
+void DebugPrint::debug(Function filter, String msg) {
     #if (COMP_LOG_LEVEL >= LOG_DEBUG)
     if(static_cast<uint8_t>(this->logLevel) >= static_cast<uint8_t>(Level::Debug)) {
         va_list args;
-        addLogMessage(Level::Debug, msg.substring(0, MaxLogMsgLength-1).c_str(), args);
+        addLogMessage(Level::Debug, filter, msg.substring(0, MaxLogMsgLength-1).c_str(), args);
     }
     #endif
 }
 
-void DebugPrint::verbose(String msg) {
+void DebugPrint::verbose(Function filter, String msg) {
     #if (COMP_LOG_LEVEL >= LOG_VERBOSE)
     if(static_cast<uint8_t>(this->logLevel) >= static_cast<uint8_t>(Level::Verbose)) {
         va_list args;
-        addLogMessage(Level::Verbose, msg.substring(0, MaxLogMsgLength-1).c_str(), args);
+        addLogMessage(Level::Verbose, filter, msg.substring(0, MaxLogMsgLength-1).c_str(), args);
     }
     #endif
 }
 
-void DebugPrint::addLogMessage(Level level, const char* format, va_list args) {
+void DebugPrint::addLogMessage(Level level, Function filter, const char* format, va_list args) {
     if(nullptr != this->app) {
-        LogMessage msg;
-        msg.level = level;
-        msg.timestamp = Timer.getTimestampMs();
-        vsnprintf(msg.text, MaxLogMsgLength, format, args);
+        Function currentFilter = this->functionFilter.load();
 
-        if(pdTRUE != xQueueSendFromISR(queue, &msg, nullptr))
-            this->overflow = true;
+        if(static_cast<uint16_t>(currentFilter) & static_cast<uint16_t>(filter)) {
+            LogMessage msg;
+            msg.level = level;
+            msg.timestamp = Timer.getTimestampMs();
+            vsnprintf(msg.text, MaxLogMsgLength, format, args);
+
+            if(pdTRUE != xQueueSendFromISR(queue, &msg, nullptr))
+                this->overflow = true;
+        }
     }
 }
 

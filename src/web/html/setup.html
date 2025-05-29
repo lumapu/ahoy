@@ -249,6 +249,42 @@
                 modal("{#PROTECTION}", html)
             }
 
+            function getFuncFilter() {
+                var a = ["System", "{#INVERTER}", "Web", "{#PM}", "{#CON}", "{#BAT}", "Display", "{#NAV_HISTORY}"];
+                var lst = []
+                for(var i = 0; i < a.length; i++) {
+                    let chk = ((settings.serial.filter & (1 << i)) == (1 << i))
+                    lst.push(ml("div", {class: "row my-3"}, [
+                        ml("div", {class: "col-4"}, a[i]),
+                        ml("div", {class: "col-8"}, checkbox("filter" + i, "", chk))
+                    ]))
+                }
+
+                var html = ml("div", {}, [
+                    ml("div", {class: "row my-5"}, decode("{#SERIAL_FILTER_NOTE}")),
+                    ...lst,
+                    ml("div", {class: "row my-3", style: "justify-content: space-between"}, [
+                        ml("div", {}),
+                        ml("input", {type: "button", value: "save", onclick: () => {
+                            let filter = 0
+
+                            for(var i = 0; i < 7; i++) {
+                                if(document.getElementById("filter" + i).checked)
+                                    filter |= (1 << i)
+                            }
+                            settings.serial.filter = filter
+                            changes.push({path: "sys"})
+                            setHide("save", (changes.length == 0))
+                            setHide("warn", (changes.length == 0))
+                            document.getElementById("serial_filter").value = filter
+                            modalClose()
+                        }})
+                    ])
+                ])
+
+                modal("{#FUNCTION_FILTER}", html)
+            }
+
             function getPins() {
                 /*IF_ESP32*/
                 var pins = esp32pins
@@ -847,6 +883,10 @@
                                     ["{#LOG_PRIVACY_MODE}", checkbox("prv", "", o.serial.prv), ...cbClass],
                                     ["{#LOG_PRINT_TRACES}", checkbox("trc", "", o.serial.trc), ...cbClass],
                                     ["{#LOG_TO_MQTT}", checkbox("serial_mqtt", "", o.serial.mqtt), ...cbClass],
+                                    ["{#FUNCTION_FILTER}", [
+                                        ml("input", {type: "button", value: "{#BTN_FILTER}", onclick: () => {getFuncFilter()}}),
+                                        ml("input", {type: "hidden", id: "serial_filter", value: o.serial.filter})
+                                    ]],
                                 ]),
                                 grp("Status LEDs", "led", [
                                     ["{#LED_AT_LEAST_ONE_PRODUCING}", select("led_d0", o.led.d0, getPins())],
@@ -1244,7 +1284,8 @@
                         debug: get("debug"),
                         prv: get("prv"),
                         trc: get("trc"),
-                        mqtt: get("serial_mqtt")
+                        mqtt: get("serial_mqtt"),
+                        filter: get("serial_filter")
                     },
                     dtu: {
                         intvl: get("dtu_intvl"),

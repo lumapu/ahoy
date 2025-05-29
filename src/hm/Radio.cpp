@@ -54,7 +54,7 @@ void Radio::prepareDevInformCmd(Inverter *iv, uint8_t cmd, uint32_t ts, uint16_t
     #endif
 
     if(this->serialDebug)
-        Log.debug("prepareDevInformCmd 0x%02X", cmd);
+        Log.debug(DebugPrint::Function::Inverter, "prepareDevInformCmd 0x%02X", cmd);
 
     initPacket(getIvId(iv), reqfld, ALL_FRAMES);
     mTxBuf[10] = cmd;

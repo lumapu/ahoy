@@ -365,7 +365,7 @@ void app::onNetwork(bool connected) {
 }
 
 void app::regularTickers(void) {
-    Log.debug("regularTickers");
+    Log.debug(DebugPrint::Function::System, "regularTickers");
     Timer.everySec([this]() { mProtection->tickSecond(); }, "prot");
     Timer.everySec([this]() { this->ntp->tickSecond(); }, "net");
 

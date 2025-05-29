@@ -329,6 +329,21 @@
                     "de": "sende serielles Log &uuml;ber MqTT"
                 },
                 {
+                    "token": "FUNCTION_FILTER",
+                    "en": "Filter by Function",
+                    "de": "nach Funktion filtern"
+                },
+                {
+                    "token": "BTN_FILTER",
+                    "en": "configure",
+                    "de": "konfigurieren"
+                },
+                {
+                    "token": "SERIAL_FILTER_NOTE",
+                    "en": "check which function should be logged in the level 'info', 'debug' and 'verbose'",
+                    "de": "ausw&auml;hlen, welche Funktion in den Stufen 'info', 'debug' und 'verbose' loggen soll"
+                },
+                {
                     "token": "NETWORK",
                     "en": "Network",
                     "de": "Netzwerk"

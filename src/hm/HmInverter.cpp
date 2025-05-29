@@ -234,7 +234,7 @@ void Inverter::setPowerLevel(uint8_t powerLevel) {
 }
 
 uint8_t Inverter::getPosByChFld(uint8_t channel, uint8_t fieldId, record_t *rec) {
-    Log.verbose("hmInverter.h:getPosByChFld");
+    Log.verbose(DebugPrint::Function::Inverter, "hmInverter.h:getPosByChFld");
     if(nullptr == rec)
         return 0xff;
 
@@ -298,7 +298,7 @@ bool Inverter::setDevCommand(uint8_t cmd) {
 }
 
 void Inverter::addValue(uint8_t pos, const uint8_t buf[], record_t *rec) {
-    Log.verbose("hmInverter.h:addValue");
+    Log.verbose(DebugPrint::Function::Inverter, "hmInverter.h:addValue");
 
     if(NULL != rec) {
         uint8_t  ptr = rec->assign[pos].start;
@@ -333,7 +333,7 @@ void Inverter::addValue(uint8_t pos, const uint8_t buf[], record_t *rec) {
         }
 
         if(rec == &recordMeas) {
-            Log.verbose("add real time");
+            Log.verbose(DebugPrint::Function::Inverter, "add real time");
             // get last alarm message index and save it in the inverter object
             if (getPosByChFld(0, FLD_EVT, rec) == pos) {
                 if (alarmMesIndex < rec->record[pos]) {
@@ -343,21 +343,21 @@ void Inverter::addValue(uint8_t pos, const uint8_t buf[], record_t *rec) {
             }
         } else {
             if (rec->assign == InfoAssignment) {
-                Log.debug("add info");
+                Log.debug(DebugPrint::Function::Inverter, "add info");
                 // eg. fw version ...
                 if(getFwVersion() >= 20000) // new inverters require a different payload length
                     getRecordStruct(SystemConfigPara)->pyldLen = HMSYSTEM_NEW_PAYLOAD_LEN;
             } else if (rec->assign == SimpleInfoAssignment) {
-                Log.debug("add simple info");
+                Log.debug(DebugPrint::Function::Inverter, "add simple info");
                 // eg. hw version ...
             } else if (rec->assign == SystemConfigParaAssignment) {
-                Log.debug("add config");
+                Log.debug(DebugPrint::Function::Inverter, "add config");
                 if (getPosByChFld(0, FLD_ACT_ACTIVE_PWR_LIMIT, rec) == pos) {
                     actPowerLimit = rec->record[pos];
                     Log.info("Inverter actual power limit: %d", actPowerLimit);
                 }
             } else if (rec->assign == AlarmDataAssignment) {
-                Log.debug("add alarm");
+                Log.debug(DebugPrint::Function::Inverter, "add alarm");
             } else
                 Log.warn("add with unknown assignment");
         }
@@ -369,7 +369,7 @@ void Inverter::addValue(uint8_t pos, const uint8_t buf[], record_t *rec) {
 }
 
 bool Inverter::setValue(uint8_t pos, record_t *rec, float val) {
-    Log.verbose("hmInverter.h:setValue");
+    Log.verbose(DebugPrint::Function::Inverter, "hmInverter.h:setValue");
     if(nullptr == rec)
         return false;
     if(pos > rec->length)
@@ -399,7 +399,7 @@ uint32_t Inverter::getChannelFieldValueInt(uint8_t channel, uint8_t fieldId, rec
 }
 
 float Inverter::getValue(uint8_t pos, record_t *rec) {
-    Log.verbose("hmInverter.h:getValue");
+    Log.verbose(DebugPrint::Function::Inverter, "hmInverter.h:getValue");
     if(NULL == rec)
         return 0;
     if(pos > rec->length)
@@ -408,7 +408,7 @@ float Inverter::getValue(uint8_t pos, record_t *rec) {
 }
 
 void Inverter::doCalculations() {
-    Log.verbose("hmInverter.h:doCalculations");
+    Log.verbose(DebugPrint::Function::Inverter, "hmInverter.h:doCalculations");
     record_t *rec = getRecordStruct(RealTimeRunData_Debug);
     for(uint8_t i = 0; i < rec->length; i++) {
         if(CMD_CALC == rec->assign[i].div) {
@@ -456,7 +456,7 @@ bool Inverter::checkAvailable() {
 }
 
 bool Inverter::checkProducing() {
-    Log.verbose("hmInverter.h:isProducing");
+    Log.verbose(DebugPrint::Function::Inverter, "hmInverter.h:isProducing");
     bool producing = false;
 
     if(InverterStatus::STANDBY == this->status)
@@ -514,7 +514,7 @@ uint16_t Inverter::getMaxPower() {
 }
 
 uint32_t Inverter::getLastTs(record_t *rec) {
-    Log.verbose("hmInverter.h:getLastTs");
+    Log.verbose(DebugPrint::Function::Inverter, "hmInverter.h:getLastTs");
     return rec->ts;
 }
 
@@ -531,7 +531,7 @@ record_t* Inverter::getRecordStruct(uint8_t cmd) {
 }
 
 void Inverter::initAssignment(record_t *rec, uint8_t cmd) {
-    Log.verbose("hmInverter.h:initAssignment");
+    Log.verbose(DebugPrint::Function::Inverter, "hmInverter.h:initAssignment");
     rec->ts     = 0;
     rec->length = 0;
     switch (cmd) {
@@ -671,7 +671,7 @@ uint16_t Inverter::parseAlarmLog(uint8_t id, uint8_t pyld[], uint8_t len) {
     start     = (((uint16_t)pyld[startOff + 4] << 8) | ((uint16_t)pyld[startOff + 5])) + startTimeOffset;
     endTime   = (((uint16_t)pyld[startOff + 6] << 8) | ((uint16_t)pyld[startOff + 7])) + endTimeOffset;
 
-    Log.debug("Alarm #%d '%s ' start: %s, end: %s", pyld[startOff+1], getAlarmStr(pyld[startOff+1]).c_str(), ah::getTimeStr(start).c_str(), ah::getTimeStr(endTime).c_str());
+    Log.debug(DebugPrint::Function::Inverter, "Alarm #%d '%s ' start: %s, end: %s", pyld[startOff+1], getAlarmStr(pyld[startOff+1]).c_str(), ah::getTimeStr(start).c_str(), ah::getTimeStr(endTime).c_str());
     addAlarm(pyld[startOff+1], start, endTime);
 
     alarmLastId = alarmMesIndex;
@@ -846,7 +846,7 @@ void Inverter::addAlarm(uint16_t code, uint32_t start, uint32_t end) {
 }
 
 void Inverter::toRadioId(void) {
-    Log.verbose("hmInverter.h:toRadioId");
+    Log.verbose(DebugPrint::Function::Inverter, "hmInverter.h:toRadioId");
     radioId.u64  = 0ULL;
     radioId.b[4] = this->info.serial.b[0];
     radioId.b[3] = this->info.serial.b[1];
@@ -875,7 +875,7 @@ IApp* Inverter::App {nullptr};
  */
 
 float calcYieldTotalCh0(Inverter *iv, uint8_t arg0) {
-    Log.verbose("hmInverter.h:calcYieldTotalCh0");
+    Log.verbose(DebugPrint::Function::Inverter, "hmInverter.h:calcYieldTotalCh0");
     if(NULL != iv) {
         record_t *rec = iv->getRecordStruct(RealTimeRunData_Debug);
         float yield = 0;
@@ -888,7 +888,7 @@ float calcYieldTotalCh0(Inverter *iv, uint8_t arg0) {
 }
 
 float calcYieldDayCh0(Inverter *iv, uint8_t arg0) {
-    Log.verbose("hmInverter.h:calcYieldDayCh0");
+    Log.verbose(DebugPrint::Function::Inverter, "hmInverter.h:calcYieldDayCh0");
     if(NULL != iv) {
         record_t *rec = iv->getRecordStruct(RealTimeRunData_Debug);
         float yield = 0;
@@ -901,7 +901,7 @@ float calcYieldDayCh0(Inverter *iv, uint8_t arg0) {
 }
 
 float calcUdcCh(Inverter *iv, uint8_t arg0) {
-    Log.verbose("hmInverter.h:calcUdcCh");
+    Log.verbose(DebugPrint::Function::Inverter, "hmInverter.h:calcUdcCh");
     // arg0 = channel of source
     record_t *rec = iv->getRecordStruct(RealTimeRunData_Debug);
     for(uint8_t i = 0; i < rec->length; i++) {
@@ -914,7 +914,7 @@ float calcUdcCh(Inverter *iv, uint8_t arg0) {
 }
 
 float calcPowerDcCh0(Inverter *iv, uint8_t arg0) {
-    Log.verbose("hmInverter.h:calcPowerDcCh0");
+    Log.verbose(DebugPrint::Function::Inverter, "hmInverter.h:calcPowerDcCh0");
     if(NULL != iv) {
         record_t *rec = iv->getRecordStruct(RealTimeRunData_Debug);
         float dcPower = 0;
@@ -927,7 +927,7 @@ float calcPowerDcCh0(Inverter *iv, uint8_t arg0) {
 }
 
 float calcEffiencyCh0(Inverter *iv, uint8_t arg0) {
-    Log.verbose("hmInverter.h:calcEfficiencyCh0");
+    Log.verbose(DebugPrint::Function::Inverter, "hmInverter.h:calcEfficiencyCh0");
     if(NULL != iv) {
         record_t *rec = iv->getRecordStruct(RealTimeRunData_Debug);
         float acPower = iv->getChannelFieldValue(CH0, FLD_PAC, rec);
@@ -942,7 +942,7 @@ float calcEffiencyCh0(Inverter *iv, uint8_t arg0) {
 }
 
 float calcIrradiation(Inverter *iv, uint8_t arg0) {
-    Log.verbose("hmInverter.h:calcIrradiation");
+    Log.verbose(DebugPrint::Function::Inverter, "hmInverter.h:calcIrradiation");
     // arg0 = channel
     if(NULL != iv) {
         record_t *rec = iv->getRecordStruct(RealTimeRunData_Debug);
@@ -953,7 +953,7 @@ float calcIrradiation(Inverter *iv, uint8_t arg0) {
 }
 
 float calcMaxPowerAcCh0(Inverter *iv, uint8_t arg0) {
-    Log.verbose("hmInverter.h:calcMaxPowerAcCh0");
+    Log.verbose(DebugPrint::Function::Inverter, "hmInverter.h:calcMaxPowerAcCh0");
     float acMaxPower = 0.0;
     if(NULL != iv) {
         record_t *rec = iv->getRecordStruct(RealTimeRunData_Debug);
@@ -973,7 +973,7 @@ float calcMaxPowerAcCh0(Inverter *iv, uint8_t arg0) {
 }
 
 float calcMaxPowerDc(Inverter *iv, uint8_t arg0) {
-    Log.verbose("hmInverter.h:calcMaxPowerDc");
+    Log.verbose(DebugPrint::Function::Inverter, "hmInverter.h:calcMaxPowerDc");
     // arg0 = channel
     float dcMaxPower = 0.0;
     if(NULL != iv) {
@@ -992,7 +992,7 @@ float calcMaxPowerDc(Inverter *iv, uint8_t arg0) {
 }
 
 float calcMaxTemperature(Inverter *iv, uint8_t arg0) {
-    Log.verbose("hmInverter.h:calcMaxTemperature");
+    Log.verbose(DebugPrint::Function::Inverter, "hmInverter.h:calcMaxTemperature");
     // arg0 = channel
     if(NULL != iv) {
         record_t *rec = iv->getRecordStruct(RealTimeRunData_Debug);

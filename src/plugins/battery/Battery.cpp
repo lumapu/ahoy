@@ -49,7 +49,7 @@ void Battery::loop() {
     this->previousTsp = millis();
 
     if (this->cfg->debug)
-        Log.debug("bat: loop");
+        Log.debug(DebugPrint::Function::Battery, "bat: loop");
 
     this->loopThroughCfgs([this](BatteryCfg* cfg) {
         if (cfg == nullptr) {
@@ -155,7 +155,7 @@ void Battery::cleanDeferredCfgDeletes() {
         auto& front = deferredCfgDeletes.front();
 
         if ((int32_t)(now - front.second) >= 0) {  // correct even with millis() overflow
-            Log.debug("bat: cleanDeferredCfgDeletes: delete cfg: %d, gen: %d", front.first->id, front.first->generation);
+            Log.debug(DebugPrint::Function::Battery, "bat: cleanDeferredCfgDeletes: delete cfg: %d, gen: %d", front.first->id, front.first->generation);
             deferredCfgDeletes.pop();
         } else
             break;

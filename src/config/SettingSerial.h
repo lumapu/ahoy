@@ -9,7 +9,7 @@
 #pragma once
 
 #include "SettingBase.h"
-
+#include "../utils/DebugPrint.hpp"
 
 class SettingSerial : public SettingBase {
     private: /*types*/
@@ -30,6 +30,7 @@ class SettingSerial : public SettingBase {
         bool privacyLog;
         bool printWholeTrace;
         bool log2mqtt;
+        DebugPrint::Function functionFilter;
 };
 
 #endif /*__SETTING_SERIAL_H__*/
