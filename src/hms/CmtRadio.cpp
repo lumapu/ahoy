@@ -102,8 +102,6 @@ bool CmtRadio::switchFrequencyCh(Inverter *iv, uint8_t fromCh, uint8_t toCh) {
         return false;
     if(!isChipConnected())
         return false;
-    if(fromCh == toCh)
-        return true;
 
     this->cmt.switchChannel(fromCh);
     sendSwitchChCmd(iv, toCh);

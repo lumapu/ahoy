@@ -146,6 +146,8 @@ inline void Communication::innerLoop(QueueElement *q) {
                         #if defined(ESP32)
                         if(!q->iv->getRadio()->switchFrequencyFromBootCh(q->iv, q->iv->getCmtFrequencyIndex()))
                             Log.error("(#%d) switch frequency failed!", q->iv->getIndex());
+                        // send the command on the current channel, too
+                        q->iv->getRadio()->switchFrequencyCh(q->iv, q->iv->getCmtFrequencyIndex(), q->iv->getCmtFrequencyIndex());
 
                         this->waitTime.startTimeMonitor(1000);
                         #endif
