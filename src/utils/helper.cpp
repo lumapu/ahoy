@@ -145,7 +145,7 @@ namespace ah {
         return ret;
     }
 
-    uint8_t dumpBuf(char msgBuf[], uint8_t maxLength, uint8_t buf[], uint8_t len, uint8_t firstRepl, uint8_t lastRepl) {
+    uint8_t dumpBuf(char msgBuf[], uint16_t maxLength, uint8_t buf[], uint8_t len, uint8_t firstRepl, uint8_t lastRepl) {
         uint8_t pos = 0;
         for(uint8_t i = 0; i < len; i++) {
             if((i < firstRepl) || (i > lastRepl) || (0 == firstRepl))

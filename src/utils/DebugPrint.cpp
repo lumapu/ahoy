@@ -64,6 +64,7 @@ String DebugPrint::levelToString(Level level) {
         case Level::Info: return "I";
         case Level::Debug: return "D";
         case Level::Verbose: return "V";
+        case Level::Splitted: return "S";
     }
 }
 
@@ -166,17 +167,27 @@ void DebugPrint::addLogMessage(Level level, Function filter, const char* format,
 
         if((Level::Error == level) || (Level::Warning == level) || (Level::Info == level)
             || (static_cast<uint16_t>(currentFilter) & static_cast<uint16_t>(filter))) {
-            LogMessage msg;
-            msg.level = level;
-            msg.timestamp = Timer.getTimestampMs();
-            if(MaxLogMsgLength <= vsnprintf(msg.text, MaxLogMsgLength, format, args)) {
-                msg.text[MaxLogMsgLength - 2] = '.';
-                msg.text[MaxLogMsgLength - 3] = '.';
-                msg.text[MaxLogMsgLength - 4] = '.';
-            }
+            this->msg.level = level;
+            this->msg.timestamp = Timer.getTimestampMs();
+            int16_t len = vsnprintf(tempBuffer, MaxLogMsgLength, format, args);
 
-            if(pdTRUE != xQueueSendToBack(queue, &msg, 1))
-                this->overflow.store(true);
+            if(len >= 0) {
+                int16_t offset = 0;
+
+                while(offset < len) {
+                    uint16_t copyLen = std::min(LogMsgLength - 1, len - offset);
+                    memcpy(this->msg.text, tempBuffer + offset, copyLen);
+                    offset += copyLen;
+                    msg.text[copyLen] = '\0';
+
+                    if(pdTRUE != xQueueSendToBack(queue, &this->msg, 1)) {
+                        this->overflow.store(true);
+                        break;
+                    }
+                    this->msg.level = Level::Splitted;
+                }
+
+            }
 
         }
         xSemaphoreGive(mutex);

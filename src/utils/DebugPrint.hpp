@@ -25,14 +25,15 @@ class IApp;
 
 class DebugPrint {
     public: /*types*/
-    static constexpr uint16_t MaxLogMsgLength = 100;
+        static constexpr uint16_t MaxLogMsgLength = 300;
 
         enum class Level : uint8_t {
             Error,
             Warning,
             Info,
             Debug,
-            Verbose
+            Verbose,
+            Splitted
         };
         enum class Function : uint16_t {
             None        = 0x0000,
@@ -51,13 +52,14 @@ class DebugPrint {
         using Callback = std::function<void(Level, uint64_t, const char*)>;
 
     private: /*types*/
+        static constexpr uint16_t LogMsgLength = 109;
         static constexpr uint8_t TaskPriority = 1; // 1 = low prio
         static constexpr int TaskCoreNumber = tskNO_AFFINITY; // any core
 
         struct LogMessage {
             Level level;
             uint64_t timestamp;
-            char text[MaxLogMsgLength];
+            char text[LogMsgLength];
         };
 
 
@@ -95,6 +97,8 @@ class DebugPrint {
         Level logLevel;
         Callback callback;
         bool forceFlush;
+        LogMessage msg;
+        char tempBuffer[MaxLogMsgLength];
         std::atomic<bool> overflow;
         std::atomic<Function> functionFilter;
 

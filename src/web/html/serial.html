@@ -96,7 +96,8 @@
             function createLog(buf) {
                 log.innerHTML = ""
 
-                for (const o of buf) {
+                for (let i = 0; i < buf.length - 1; i++) {
+                    const o = buf[i]
                     let c = {class: "mono"}
                     if(o.msg.indexOf("Payload") > 0)
                         c.style = "color: #0d0"
@@ -126,6 +127,11 @@
                         case "I": level = "info "; break;
                         case "D": level = "debug "; break;
                         case "V": level = "verbose "; break;
+                    }
+
+                    while(buf[i+1].level == "S") {
+                        o.msg += buf[i+1].msg
+                        i++
                     }
 
                     o.msg = o.msg.replaceAll(/ (?= )/g, '&nbsp;')
