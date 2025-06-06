@@ -54,7 +54,7 @@ class DebugPrint {
     private: /*types*/
         static constexpr uint16_t LogMsgLength = 109;
         static constexpr uint8_t TaskPriority = 1; // 1 = low prio
-        static constexpr int TaskCoreNumber = tskNO_AFFINITY; // any core
+        static constexpr int TaskCoreNumber = 1; // core 1
 
         struct LogMessage {
             Level level;
