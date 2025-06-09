@@ -1,0 +1,65 @@
+//-----------------------------------------------------------------------------
+// Ahoy, https://github.com/lumpapu/ahoy
+// Creative Commons - http://creativecommons.org/licenses/by-nc-sa/4.0/deed
+//-----------------------------------------------------------------------------
+
+#ifndef __SYSLOG_H__
+#define __SYSLOG_H__
+
+#pragma once
+
+#include <WiFi.h>
+#include <WiFiUdp.h>
+#include "DebugPrint.hpp"
+
+#ifdef ENABLE_SYSLOG
+
+#define SYSLOG_BUF_SIZE 255
+
+#define PRI_EMERGENCY 0
+#define PRI_ALERT     1
+#define PRI_CRITICAL  2
+#define PRI_ERROR     3
+#define PRI_WARNING   4
+#define PRI_NOTICE    5
+#define PRI_INFO      6
+#define PRI_DEBUG     7
+
+#define FAC_USER   1
+#define FAC_LOCAL0 16
+#define FAC_LOCAL1 17
+#define FAC_LOCAL2 18
+#define FAC_LOCAL3 19
+#define FAC_LOCAL4 20
+#define FAC_LOCAL5 21
+#define FAC_LOCAL6 22
+#define FAC_LOCAL7 23
+
+class DbgSyslog {
+    public: /*types*/
+        using Level = DebugPrint::Level;
+
+    public:
+        DbgSyslog();
+        virtual ~DbgSyslog() = default;
+
+        void setup (const char* devName);
+        void setNetworkState(bool connected);
+
+        void callback(Level level, uint64_t timestampMs, const char* msg);
+
+    private:
+        void log(uint8_t facility, uint8_t severity, const char* msg);
+
+    private:
+        String deviceName;
+        IPAddress syslogServerIP;
+        uint16_t syslogPort;
+        bool connected;
+
+        WiFiUDP udp;
+};
+
+#endif /*ENABLE_SYSLOG*/
+
+#endif /*__SYSLOG_H__*/

@@ -49,6 +49,9 @@ app::app()
 {
     Log.setup(this, [this](DebugPrint::Level level, uint64_t timestamp, const char* msg) {
         this->web.debugLogCallback(level, timestamp, msg);
+        #if defined(ENABLE_SYSLOG)
+        mDbgSyslog.callback(level, timestamp, msg);
+        #endif
     });
 
     #if defined(PLUGIN_POWERMETER)
@@ -235,7 +238,7 @@ void app::setup() {
     mProtection = Protection::getInstance(mConfig->sys.adminPwd);
 
     #ifdef ENABLE_SYSLOG
-    mDbgSyslog.setup(mConfig); // be sure to init after this->web.setup (webSerial uses also debug callback)
+    mDbgSyslog.setup(mConfig->sys.deviceName);
     #endif
     // Plugins
     mMaxPower.setup(&mSys, mConfig->dtu.sendInterval);
@@ -360,6 +363,10 @@ void app::onNetwork(bool connected) {
         Timer.resetTickerByName("tSend");
         Timer.every([this]() { tickSend(); }, mConfig->dtu.sendInterval, "tSend");
     }
+
+    #if defined(ENABLE_SYSLOG)
+    mDbgSyslog.setNetworkState(connected);
+    #endif
 }
 
 void app::regularTickers(void) {

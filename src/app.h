@@ -47,7 +47,7 @@
 #include "publisher/pubSerial.h"
 #include "utils/crc.h"
 #include "utils/DebugPrint.hpp"
-#include "utils/syslog.h"
+#include "utils/Syslog.hpp"
 #include "web/RestApi.h"
 #include "web/Protection.h"
 #include "plugins/MaxPower.h"
