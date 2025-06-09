@@ -79,12 +79,6 @@ class DebugPrint {
         void debug(Function filter, const char* format, ...);
         void verbose(Function filter, const char* format, ...);
 
-        void error(String msg);
-        void warn(String msg);
-        void info(String msg);
-        void debug(Function filter, String msg);
-        void verbose(Function filter, String msg);
-
         static void startLoop(DebugPrint* c);
 
     private:

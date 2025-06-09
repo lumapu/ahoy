@@ -129,18 +129,19 @@
                         case "V": level = "verbose "; break;
                     }
 
-                    while(buf[i+1].level == "S") {
-                        o.msg += buf[i+1].msg
+                    let out = o.msg
+                    while(buf[i+1] && buf[i+1].level == "S") {
+                        out += buf[i+1].msg
                         i++
                     }
 
-                    o.msg = o.msg.replaceAll(/ (?= )/g, '&nbsp;')
+                    out = out.replaceAll(/ (?= )/g, '&nbsp;')
 
                     log.append(
                         ml("span", {class: "id"}, String(o.id) + " "),
                         ml("span", {class: "ts"}, new Date(o.ts).toLocaleTimeString('de-DE') + millis(o.ts % 1000) + " "),
                         ml("span", {class: "lvl"}, level),
-                        ml("span", {...c}, String(o.msg) + "\r\n")
+                        ml("span", {...c}, String(out) + "\r\n")
                     )
                 }
             }

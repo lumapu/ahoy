@@ -7,6 +7,7 @@
 #define __COMMUNICATION_H__
 
 #include <array>
+#include "../core/Component.hpp"
 #include "common/AhoyTypes.hpp" // e.g. AhoyLib::Serial
 #include "CommQueue.hpp"
 #include <Arduino.h>
@@ -17,7 +18,7 @@
 #include "../hms/CmtRadio.hpp"
 #endif
 
-class Communication : public CommQueue {
+class Communication : public CommQueue, public Component {
     public: /* types */
         using PayloadListener = std::function<void(uint8_t, Inverter*)>;
         using Listener = std::function<void(Inverter*)>;

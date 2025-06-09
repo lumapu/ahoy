@@ -8,7 +8,8 @@
 
 
 ZeroExport::ZeroExport(IApp *app, HmSystem *sys)
-    : app {app}
+    : Component("ZeroExport")
+    , app {app}
     , sys {sys}
 
     , cfg {nullptr}

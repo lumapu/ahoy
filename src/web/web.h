@@ -9,6 +9,8 @@
 #include <vector>
 #include <algorithm>
 
+#include "../core/Component.hpp"
+
 #include "../utils/DebugPrint.hpp"
 #ifdef ESP32
 #include "Update.h"
@@ -73,10 +75,11 @@ const char* const pinArgNames[] = {
     #endif
 #endif
 
-class Web {
+class Web : public Component {
    public:
         Web(IApp *app, HmSystem *sys)
-            : mApp {app}
+            : Component("Web")
+            , mApp {app}
             , mSys {sys}
             , mWeb(80)
             , ws {"/ws"}

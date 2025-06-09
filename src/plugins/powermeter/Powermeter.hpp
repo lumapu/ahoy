@@ -12,6 +12,8 @@
 #include <memory>
 #include <functional>
 
+#include "../../core/Component.hpp"
+
 #include "PowermeterCfg.hpp"
 
 #include "../../config/plugin/powermeter/SettingPowermeter.h"
@@ -37,7 +39,7 @@ typedef struct {
 
 using namespace jsonHelper;
 
-class Powermeter {
+class Powermeter : public Component {
     public: /* types */
         using NewDataCb = std::function<void(void)>;
         static constexpr uint32_t DeferedDeleteTimeout = 10 * 1000; // milliseconds

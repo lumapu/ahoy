@@ -9,6 +9,7 @@
 #include <memory>
 #include <functional>
 
+#include "../core/Component.hpp"
 #include "common/AhoyTypes.hpp"
 
 #include "AhoyInverterInfo.hpp"
@@ -17,7 +18,7 @@
 #include "HmInverter.hpp"
 
 
-class HmSystem {
+class HmSystem : public Component {
     public: /* types */
         using HmSerial = AhoyLib::HmSerial;
         using Generation = AhoyLib::Generation;

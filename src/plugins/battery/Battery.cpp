@@ -8,7 +8,8 @@
 #include "Battery.hpp"
 
 Battery::Battery(IApp *app, HmSystem *sys, HttpClientHelper* httpHelper, NewDataCb newDataCb)
-    : app {app}
+    : Component("Battery")
+    , app {app}
     , sys {sys}
 
     , cfg {nullptr}

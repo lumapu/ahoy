@@ -73,10 +73,11 @@ app::app()
     mutexSendIv = xSemaphoreCreateBinaryStatic(&mutexSendIvBuffer);
     xSemaphoreGive(mutexSendIv);
 
-    this->payloadQueue = xQueueCreate(25, sizeof(std::pair<Inverter*, uint8_t>));
 }
 
 void app::setup() {
+    registerComponent(&Timer);
+
     #if defined(ESP32)
         esp_task_wdt_init(WDT_TIMEOUT_SECONDS, true);
         esp_task_wdt_add(NULL);
@@ -161,6 +162,7 @@ void app::setup() {
             #endif
         ), [this](bool gotIp) { this->onNetwork(gotIp); });
     this->mNetwork->begin();
+    registerComponent(this->mNetwork);
 
     this->ntp = new NtpUpdate([this](uint32_t gotTime) { this->onNtpUpdate(gotTime); });
     this->ntp->setup(mConfig->ntp.addr, mConfig->ntp.port);
@@ -169,8 +171,7 @@ void app::setup() {
 
     mCommunication.setup(&mConfig->serial.debug, &mConfig->serial.privacyLog, &mConfig->serial.printWholeTrace);
     mCommunication.addPayloadListener([this] (uint8_t cmd, Inverter *iv) {
-        std::pair<Inverter*, uint8_t> pair(iv, cmd);
-        xQueueSendFromISR(this->payloadQueue, &pair, nullptr); // todo: maybe check return value for pdTRUE
+        this->payloadLoop.queue(iv, cmd);
     });
     #if defined(PLUGIN_ZEROEXPORT) || defined(ENABLE_MQTT)
     mCommunication.addPowerLimitAckListener([this] (Inverter *iv) {
@@ -183,6 +184,7 @@ void app::setup() {
         #endif
     });
     #endif /*defined(PLUGIN_ZEROEXPORT) || defined(ENABLE_MQTT)*/
+    registerComponent(&mCommunication);
     #if defined(PLUGIN_ZEROEXPORT)
     mCommunication.addPowerPowerAckListener([this] (Inverter *iv) {
         zeroExport.eventAckSetPower(iv);
@@ -200,6 +202,10 @@ void app::setup() {
     if (mMqttEnabled) {
         mMqtt.setup(&mConfig->mqtt, mConfig->sys.deviceName, mConfig->dtu.sendInterval);
         mCommunication.addAlarmListener([this](Inverter *iv) { mMqtt.alarmEvent(iv); });
+        registerComponent(&this->mMqtt);
+        this->payloadLoop.addListener([this](uint8_t cmd, Inverter *iv) {
+            this->mMqtt.onPayloadEvent(cmd, iv);
+        });
     }
     #endif
     setupLed();
@@ -234,6 +240,10 @@ void app::setup() {
         , &this->battery
         #endif
     );
+    registerComponent(&this->web);
+    this->payloadLoop.addListener([this](uint8_t cmd, Inverter *iv) {
+        this->web.payloadEvent(cmd, iv);
+    });
 
     mProtection = Protection::getInstance(mConfig->sys.adminPwd);
 
@@ -244,11 +254,10 @@ void app::setup() {
     mMaxPower.setup(&mSys, mConfig->dtu.sendInterval);
     #if defined(PLUGIN_DISPLAY)
     if (DISP_TYPE_T0_NONE != mConfig->display.type)
-        #if defined(ESP32)
         this->display.setup(&mConfig->display);
-        #else
-        this->display.setup(this, &mConfig->display, &mSys, &mTimestamp);
-        #endif
+        this->payloadLoop.addListener([this](uint8_t cmd, Inverter *iv) {
+            this->display.onPayloadEvent(cmd);
+        });
     #endif
 
     esp_task_wdt_reset();
@@ -256,24 +265,34 @@ void app::setup() {
     // Plugin Powermeter
     #if defined(PLUGIN_POWERMETER)
     this->powermeter.setup(&mConfig->powermeter, mConfig->mqtt.topic, &mMqtt);
+    registerComponent(&this->powermeter);
     #endif /*PLUGIN_POWERMETER*/
     // Plugin Powermeter - Ende
 
     // Plugin Battery
     #if defined(PLUGIN_BATTERY)
     this->battery.setup(&mConfig->battery, mConfig->mqtt.topic, &mMqtt);
+    registerComponent(&this->battery);
     #endif /*PLUGIN_BATTERY*/
     // Plugin Battery - Ende
 
     // Plugin ZeroExport
     #if defined(PLUGIN_ZEROEXPORT)
     zeroExport.setup(&mConfig->zeroExport, &this->powermeter, &this->battery, mConfig->mqtt.topic, &mMqtt);
+    if(mConfig->nrf.enabled || mConfig->cmt.enabled) {
+        registerComponent(&this->zeroExport);
+        this->payloadLoop.addListener([this](uint8_t cmd, Inverter *iv) {
+            if(AlarmData != cmd)
+                this->zeroExport.eventNewDataAvailable(iv);
+        });
+    }
     #endif /*PLUGIN_ZEROEXPORT*/
     // Plugin ZeroExport - Ende
 
     // Plugin Consumer
     #if defined(PLUGIN_CONSUMER)
     this->consumer.setup(&mConfig->consumer, &this->powermeter, mConfig->mqtt.topic, &mMqtt);
+    registerComponent(&this->consumer);
     #endif /*PLUGIN_CONSUMER*/
     // Plugin Consumer - Ende
 
@@ -292,63 +311,18 @@ void app::setup() {
 
     esp_task_wdt_reset();
     regularTickers();
+
+    this->payloadLoop.addListener([this](uint8_t cmd, Inverter *iv) {
+        updateLed();
+    });
+
+    registerComponent(&mSys);
+    registerComponent(&this->payloadLoop);
 }
 
 void app::loop(void) {
-    esp_task_wdt_reset();
-
-    mSys.loop();
-
-    Timer.loop();
-    mCommunication.loop();
-
-    payloadLoop();
-
-    mNetwork->loop();
-    this->web.loop();
-
-    #if defined(ENABLE_MQTT)
-    if (mMqttEnabled && mNetworkConnected)
-        mMqtt.loop();
-    #endif
-
-    yield();
-
-    // Plugin ZeroExport
-    #if defined(PLUGIN_ZEROEXPORT)
-    if(mConfig->nrf.enabled || mConfig->cmt.enabled) {
-        this->zeroExport.loop();
-    }
-    #endif
-    // Plugin ZeroExport - Ende
-
-    yield();
-
-    // Plugin Powermeter
-    #if defined(PLUGIN_POWERMETER)
-    this->powermeter.loop();
-    #endif
-    // Plugin Powermeter - Ende
-
-    yield();
-
-    // Plugin Consumer
-    #if defined(PLUGIN_CONSUMER)
-    this->consumer.loop();
-    #endif
-    // Plugin Consumer - Ende
-
-    yield();
-
-    // Plugin Battery
-    #if defined(PLUGIN_BATTERY)
-    this->battery.loop();
-    #endif
-    // Plugin Battery - Ende
-
-    yield();
+    componentLoop();
 }
-
 
 void app::onNetwork(bool connected) {
     mNetworkConnected = connected;
@@ -616,32 +590,8 @@ void app:: zeroIvValues(bool checkAvail, bool skipYieldDay) {
             iv->doCalculations();
         }
 
-        std::pair<Inverter*, uint8_t> pair(iv, RealTimeRunData_Debug);
-        xQueueSendFromISR(this->payloadQueue, &pair, nullptr);
+        this->payloadLoop.queue(iv, RealTimeRunData_Debug);
     });
-}
-
-void app::payloadLoop() {
-    std::pair<Inverter*, uint8_t> pair;
-    if (xQueueReceive(this->payloadQueue, &pair, 0)) {
-        Inverter *iv = pair.first;
-        uint8_t cmd = pair.second;
-
-        #if defined(PLUGIN_ZEROEXPORT)
-        if(AlarmData != cmd)
-            zeroExport.eventNewDataAvailable(iv);
-        #endif
-        this->web.payloadEvent(cmd, iv);
-        #if defined(ENABLE_MQTT)
-            if (mMqttEnabled)
-                mMqtt.onPayloadEvent(cmd, iv);
-        #endif
-        #if defined(PLUGIN_DISPLAY)
-            if(DISP_TYPE_T0_NONE != mConfig->display.type)
-            this->display.onPayloadEvent(cmd);
-        #endif
-        updateLed();
-    }
 }
 
 void app::resetSystem(void) {
@@ -910,8 +860,7 @@ void app::onInverterAdded(Inverter *iv) {
             mMqtt.onInveterStateChange(iv, oldState, newState);
         #endif
         if(InverterStatus::OFF == newState) {
-            std::pair<Inverter*, uint8_t> pair(iv, RealTimeRunData_Debug);
-            xQueueSendFromISR(this->payloadQueue, &pair, nullptr);
+            this->payloadLoop.queue(iv, RealTimeRunData_Debug);
         }
     });
 }

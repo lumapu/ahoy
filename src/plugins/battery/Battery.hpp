@@ -12,6 +12,8 @@
 #include <memory>
 #include <functional>
 
+#include "../../core/Component.hpp"
+
 #include "BatteryCfg.hpp"
 
 //#include "utils/store.hpp"
@@ -27,7 +29,7 @@
 
 using namespace mqttHelper;
 
-class Battery {
+class Battery : public Component {
     public: /* types */
         using NewDataCb = std::function<void(void)>;
         static constexpr uint32_t DeferedDeleteTimeout = 10 * 1000; // milliseconds

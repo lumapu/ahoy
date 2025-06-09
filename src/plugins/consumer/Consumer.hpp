@@ -12,6 +12,8 @@
 #include <memory>
 #include <functional>
 
+#include "../../core/Component.hpp"
+
 #include "ConsumerCfg.hpp"
 
 #include "../../config/plugin/consumer/SettingConsumer.h"
@@ -20,7 +22,7 @@
 #include "../../publisher/mqtt/PubMqtt.hpp"
 #include "../HttpClientHelper.hpp"
 
-class Consumer {
+class Consumer : public Component {
     public: /* types */
         using NewDataCb = std::function<void(void)>;
         static constexpr uint32_t DeferedDeleteTimeout = 10 * 1000; // milliseconds

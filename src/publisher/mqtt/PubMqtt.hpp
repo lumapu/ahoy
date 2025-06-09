@@ -14,6 +14,8 @@
 #include <espMqttClient.h>
 #include <ArduinoJson.h>
 
+#include "../../core/Component.hpp"
+
 #include "../../utils/DebugPrint.hpp"
 #include "../../config/SettingMqtt.h"
 #include "../../hm/HmSystem.hpp"
@@ -22,7 +24,7 @@
 #include "PubMqttDiscovery.hpp"
 #include "PubMqttMessage.hpp"
 
-class PubMqtt {
+class PubMqtt : public Component {
     public: /*types*/
         using SubscriptionCb = std::function<void(const char*, const uint8_t*, size_t, size_t, size_t)>;
         using ConnectionCb = std::function<void(void)>;

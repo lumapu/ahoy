@@ -8,7 +8,8 @@
 #include "../../utils/Scheduler.hpp"
 
 PubMqtt::PubMqtt(IApp* app, HmSystem* sys, SubscriptionCb subscriptionCb, ConnectionCb connectionCb)
-    : app {app}
+    : Component("MqTT")
+    , app {app}
     , sys {sys}
 
     , subscriptionCb {subscriptionCb}

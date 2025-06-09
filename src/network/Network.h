@@ -6,11 +6,12 @@
 #ifndef __NETWORK_H__
 #define __NETWORK_H__
 
+#include "../core/Component.hpp"
 #include "NetworkConfig.h"
 #include "WifiAp.h"
 #include "AsyncJson.h"
 
-class Network {
+class Network : public Component {
     public: /*types*/
         typedef std::function<void(bool)> OnNetworkCB;
 

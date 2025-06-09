@@ -8,7 +8,8 @@
 #include "Consumer.hpp"
 
 Consumer::Consumer(IApp *app, HmSystem *sys, HttpClientHelper* httpHelper, NewDataCb newDataCb)
-    : app {app}
+    : Component("Consumer")
+    , app {app}
     , sys {sys}
 
     , cfg {nullptr}

@@ -9,8 +9,9 @@
 #include <functional>
 #include <array>
 
+#include "../core/Component.hpp"
 
-class Scheduler {
+class Scheduler : public Component {
     private: /* types */
         constexpr static uint8_t MaxNumberOfTickers = 50;
 

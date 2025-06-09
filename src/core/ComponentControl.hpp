@@ -1,0 +1,76 @@
+#ifndef __COMPONENT_CONTROL_HPP__
+#define __COMPONENT_CONTROL_HPP__
+
+#pragma once
+
+#include <vector>
+
+#include "Component.hpp"
+#include "../utils/DebugPrint.hpp"
+
+class ComponentControl {
+    private: /* types */
+        static constexpr uint8_t WdtFeedThreshold = 100; // [ms]
+        static constexpr uint32_t PrintInterval = 60000; // [ms]
+
+    public:
+        ComponentControl()
+            : lastPrint {millis()}
+        {}
+
+        virtual ~ComponentControl() = default;
+
+        //void setup();
+        void componentLoop() {
+            esp_task_wdt_reset();
+            uint32_t lastFeed = millis();
+            for (auto& component : components) {
+                if (component) {
+                    uint32_t startTime = millis();
+                    component->loop();
+                    uint32_t loopTime = millis() - startTime;
+                    component->updateTimeInfo(loopTime);
+                    yield();
+                }
+
+                if(millis() - lastFeed > WdtFeedThreshold)
+                    esp_task_wdt_reset();
+            }
+
+            if(millis() - this->lastPrint > PrintInterval) {
+                printComponentTimings();
+                this->lastPrint = millis();
+            }
+        }
+
+        void registerComponent(Component* component) {
+            if (component) {
+                for(auto& comp : components) {
+                    if (comp == component) {
+                        Log.warn("Component already registered: %s", component->getName().c_str());
+                        return;
+                    }
+                }
+                components.push_back(component);
+            }
+        }
+
+        void printComponentTimings() {
+            Log.info("-----");
+            Log.info("Component Timings");
+            for(auto& comp : components) {
+                Log.info("-> last: %4dms, max: %4dms :: %s", comp->getLastLoopTime(), comp->getMaxLoopTime(), comp->getName());
+            }
+            Log.info("-----");
+        }
+
+        /*void reboot() {
+
+        }*/
+
+    private:
+        std::vector<Component*> components;
+        uint32_t lastPrint;
+};
+
+#endif /* __COMPONENT_CONTROL_HPP__ */

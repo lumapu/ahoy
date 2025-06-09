@@ -7,7 +7,8 @@
 
 
 HmSystem::HmSystem(IApp* app, OnIvAddedEvent onIvAddedListener)
-    : radios {}
+    : Component("HmSystem")
+    , radios {}
     , inverters {}
     , onIvAddedListener {onIvAddedListener}
 {

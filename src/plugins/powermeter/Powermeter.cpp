@@ -8,7 +8,8 @@
 #include "Powermeter.hpp"
 
 Powermeter::Powermeter(IApp *app, HmSystem *sys, HttpClientHelper* httpHelper, NewDataCb newDataCb)
-    : app {app}
+    : Component("Powermeter")
+    , app {app}
     , sys {sys}
 
     , cfg {nullptr}
@@ -362,7 +363,7 @@ bool Powermeter::onMqttMessage(const char* topic, const uint8_t* payload, size_t
             String sPayload = String((const char*)payload).substring(0, len);
 
             if (this->cfg->debug)
-                Log.info(String("pm: mqtt powermeter val: ") + sPayload);
+                Log.info("pm: mqtt powermeter val: %s", sPayload.c_str());
 
             if (sPayload.startsWith("{") && sPayload.endsWith("}") || sPayload.startsWith("[") && sPayload.endsWith("]"))
             {

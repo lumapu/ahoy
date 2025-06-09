@@ -8,6 +8,7 @@
 
 Communication::Communication()
     : CommQueue()
+    , Component("Communication")
 
     , state {States::IDLE}
     , el {}

@@ -16,6 +16,8 @@
 
 #include "AsyncJson.h"
 
+#include "../../core/Component.hpp"
+
 #include "ZeroExportGroup.hpp"
 
 #include "utils/DynamicJsonHandler.h"
@@ -31,7 +33,7 @@
 
 using namespace mqttHelper;
 
-class ZeroExport {
+class ZeroExport : public Component {
     private: /* types */
         constexpr static uint8_t GroupWrLimitMinDiff = 2;
         constexpr static uint8_t MaxQueueEntries = 64;

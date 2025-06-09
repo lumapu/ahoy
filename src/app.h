@@ -13,6 +13,7 @@
 #define WDT_TIMEOUT_SECONDS 8   // Watchdog Timeout 8s
 #endif
 
+#include "core/ComponentControl.hpp"
 #include "config/Settings.h"
 #include "defines.h"
 
@@ -56,6 +57,7 @@
 #endif /*ENABLE_HISTORY*/
 #include "web/web.h"
 #include "hm/Communication.hpp"
+#include "hm/PayloadLoop.hpp"
 #if defined(ETHERNET)
     #include "network/EthernetEsp32.h"
 #else /* defined(ETHERNET) */
@@ -116,7 +118,7 @@ typedef PubSerial<HmSystem> PubSerialType;
 #endif
 // Plugin Battery - Ende
 
-class app : public IApp {
+class app : public IApp, ComponentControl {
     public: /* types */
         using InverterStatus = Inverter::InverterStatus;
 
@@ -417,8 +419,6 @@ class app : public IApp {
         void resetSystem(void);
         void zeroIvValues(bool checkAvail = false, bool skipYieldDay = true);
 
-        void payloadLoop();
-
         void mqttConnectCb(void);
         void mqttSubRxCb(const char* topic, const uint8_t* payload, size_t len, size_t index, size_t total);
 
@@ -465,7 +465,7 @@ class app : public IApp {
     private:
         HmSystem mSys;
         Communication mCommunication;
-        QueueHandle_t payloadQueue;
+        PayloadLoop payloadLoop;
 
         bool mShowRebootRequest = false;
 

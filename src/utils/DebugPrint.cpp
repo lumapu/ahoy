@@ -119,47 +119,6 @@ void DebugPrint::verbose(Function filter, const char* format, ...) {
     #endif
 }
 
-void DebugPrint::error(String msg) {
-    va_list args;
-    addLogMessage(Level::Error, Function::Unfiltered, msg.substring(0, MaxLogMsgLength-1).c_str(), args);
-}
-
-void DebugPrint::warn(String msg) {
-    #if (COMP_LOG_LEVEL >= LOG_WARN)
-    if(static_cast<uint8_t>(this->logLevel) >= static_cast<uint8_t>(Level::Warning)) {
-        va_list args;
-        addLogMessage(Level::Warning, Function::Unfiltered, msg.substring(0, MaxLogMsgLength-1).c_str(), args);
-    }
-    #endif
-}
-
-void DebugPrint::info(String msg) {
-    #if (COMP_LOG_LEVEL >= LOG_INFO)
-    if(static_cast<uint8_t>(this->logLevel) >= static_cast<uint8_t>(Level::Info)) {
-        va_list args;
-        addLogMessage(Level::Info, Function::Unfiltered, msg.substring(0, MaxLogMsgLength-1).c_str(), args);
-    }
-    #endif
-}
-
-void DebugPrint::debug(Function filter, String msg) {
-    #if (COMP_LOG_LEVEL >= LOG_DEBUG)
-    if(static_cast<uint8_t>(this->logLevel) >= static_cast<uint8_t>(Level::Debug)) {
-        va_list args;
-        addLogMessage(Level::Debug, filter, msg.substring(0, MaxLogMsgLength-1).c_str(), args);
-    }
-    #endif
-}
-
-void DebugPrint::verbose(Function filter, String msg) {
-    #if (COMP_LOG_LEVEL >= LOG_VERBOSE)
-    if(static_cast<uint8_t>(this->logLevel) >= static_cast<uint8_t>(Level::Verbose)) {
-        va_list args;
-        addLogMessage(Level::Verbose, filter, msg.substring(0, MaxLogMsgLength-1).c_str(), args);
-    }
-    #endif
-}
-
 void DebugPrint::addLogMessage(Level level, Function filter, const char* format, va_list args) {
     if(nullptr != this->app) {
         xSemaphoreTake(mutex, portMAX_DELAY);
