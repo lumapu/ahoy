@@ -532,7 +532,7 @@ class Web : public Component {
 
         void showUpdate2(AsyncWebServerRequest *request, String filename, size_t index, uint8_t *data, size_t len, bool final) {
             if (!index) {
-                Serial.printf("Update Start: %s\n", filename.c_str());
+                Log.info("Update Start: %s", filename.c_str());
                 #ifndef ESP32
                 Update.runAsync(true);
                 #endif
@@ -546,7 +546,7 @@ class Web : public Component {
             }
             if (final) {
                 if (Update.end(true))
-                    Serial.printf("Update Success: %uB\n", index + len);
+                    Log.info("Update Success: %uB\n", index + len);
                 else
                     Update.printError(Serial);
             }

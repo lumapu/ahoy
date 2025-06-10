@@ -12,6 +12,7 @@
 #include <vector>
 #include <memory>
 #include <functional>
+#include <atomic>
 
 class PowermeterCfg {
     public: /*types*/
@@ -75,7 +76,7 @@ class PowermeterCfg {
 
     public:
         uint8_t id;
-        uint8_t generation; // used to identify the version of the configuration
+        std::atomic<uint8_t> generation; // used to identify the version of the configuration
 
         bool enabled;
         char name[MaxLengthName];

@@ -12,6 +12,7 @@
 #include <vector>
 #include <memory>
 #include <functional>
+#include <atomic>
 
 class ConsumerCfg {
     public: /*types*/
@@ -57,7 +58,7 @@ class ConsumerCfg {
 
     public:
         uint8_t id;
-        uint8_t generation; // used to identify the version of the configuration
+        std::atomic<uint8_t> generation; // used to identify the version of the configuration
 
         // General
         bool enabled;

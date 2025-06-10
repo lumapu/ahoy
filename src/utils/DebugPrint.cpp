@@ -165,6 +165,7 @@ void DebugPrint::loop() {
     while(1) {
         if (pdTRUE == xQueueReceive(this->queue, &out, portMAX_DELAY)) {
             Serial.println(out.text);
+            yield();
             if(this->forceFlush)
                 Serial.flush();
 

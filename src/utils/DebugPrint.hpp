@@ -12,6 +12,10 @@
 #include <atomic>
 #include <functional>
 
+#ifndef AHOY_SERIAL_BAUD
+#define AHOY_SERIAL_BAUD 115200
+#endif
+
 class IApp;
 
 // compile time log level
@@ -67,7 +71,7 @@ class DebugPrint {
         DebugPrint();
         virtual ~DebugPrint() = default;
 
-        void setup(IApp *app, Callback callback = nullptr, uint32_t baud = 115200);
+        void setup(IApp *app, Callback callback = nullptr, uint32_t baud = AHOY_SERIAL_BAUD);
         void setLogLevel(Level level);
         void setForceFlush(bool flush);
         void setFunctionFilter(Function filter);

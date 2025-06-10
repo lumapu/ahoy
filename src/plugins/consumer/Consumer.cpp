@@ -294,7 +294,7 @@ void Consumer::cleanDeferredCfgDeletes() {
         auto& front = deferredCfgDeletes.front();
 
         if ((int32_t)(now - front.second) >= 0) {  // correct even with millis() overflow
-            Log.debug(DebugPrint::Function::Consumer, "pm: cleanDeferredCfgDeletes: delete cfg: %d, gen: %d", front.first->id, front.first->generation);
+            Log.debug(DebugPrint::Function::Consumer, "pm: cleanDeferredCfgDeletes: delete cfg: %d, gen: %d", front.first->id, static_cast<uint8_t>(front.first->generation));
             deferredCfgDeletes.pop();
         } else
             break;
