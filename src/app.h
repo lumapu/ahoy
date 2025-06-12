@@ -13,7 +13,6 @@
 #define WDT_TIMEOUT_SECONDS 8   // Watchdog Timeout 8s
 #endif
 
-#include "core/ComponentControl.hpp"
 #include "config/Settings.h"
 #include "defines.h"
 
@@ -152,6 +151,14 @@ class app : public IApp, ComponentControl {
             mSys.handleRadioIntr(Radio::Type::CMT);
         }
         #endif
+
+        void registerComponent(Component *comp) {
+            this->ComponentControl::registerComponent(comp);
+        }
+
+        void unregisterComponent(String name) {
+            this->ComponentControl::unregisterComponent(name);
+        }
 
         bool saveSettings(bool reboot) override {
             mShowRebootRequest = true; // only message on index, no reboot

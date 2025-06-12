@@ -50,6 +50,7 @@ class HmSystem : public Component {
         void sortInverters();
 
     private:
+        IApp* app;
         std::vector<std::unique_ptr<Radio>> radios;
         std::vector<std::unique_ptr<Inverter>> inverters;
         OnIvAddedEvent onIvAddedListener;

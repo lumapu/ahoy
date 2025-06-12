@@ -14,6 +14,8 @@
 #include <array>
 #include <atomic>
 #include <queue>
+
+#include "../core/Component.hpp"
 #include "../utils/DebugPrint.hpp"
 #include "../defines.h"
 #include "../config/config.h"
@@ -29,7 +31,7 @@
 class Inverter;
 
 // abstract radio interface
-class Radio {
+class Radio : public Component {
     protected:
         using Generation = AhoyLib::Generation;
 

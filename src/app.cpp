@@ -297,6 +297,10 @@ void app::setup() {
     #endif /*PLUGIN_CONSUMER*/
     // Plugin Consumer - Ende
 
+    #if defined(PLUGIN_POWERMETER) || defined(PLUGIN_CONSUMER) || defined(PLUGIN_ZEROEXPORT) || defined(PLUGIN_BATTERY)
+    registerComponent(&this->httpHelper);
+    #endif
+
     #if defined(ENABLE_HISTORY)
     mHistory.setup(&mConfig->dtu);
     #endif /*ENABLE_HISTORY*/

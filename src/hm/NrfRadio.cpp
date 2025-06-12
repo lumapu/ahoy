@@ -6,8 +6,7 @@
 #include "NrfRadio.hpp"
 
 NrfRadio::NrfRadio()
-    : Radio { }
-    , Component {"NrfRadio"}
+    : Radio {}
     , dtuRadioId {0LL}
     , taskHandle {nullptr}
 
@@ -39,7 +38,7 @@ NrfRadio::NrfRadio()
     #endif
     , lastIv {nullptr}
 {
-    this->preventLoopCall = true; // prevent loop call from component control
+    this->name = "NrfRadio";
     this->dtuRadioId = ((uint64_t)(((this->dtuSn >> 24) & 0xFF) | ((this->dtuSn >> 8) & 0xFF00) | ((this->dtuSn << 8) & 0xFF0000) | ((this->dtuSn << 24) & 0xFF000000)) << 8) | 0x01;
 }
 #if defined(SPI_HAL)

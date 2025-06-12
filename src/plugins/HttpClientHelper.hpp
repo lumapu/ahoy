@@ -7,6 +7,7 @@
 #define __HTTP_CLIENT_HELPER_HPP__
 
 #include <queue>
+#include "../core/Component.hpp"
 #include "../utils/DebugPrint.hpp"
 
 #include <HTTPClient.h>
@@ -33,7 +34,7 @@ class HttpClientRequest {
         HttpClientCallback callback;
 };
 
-class HttpClientHelper {
+class HttpClientHelper : public Component {
     public: /*types*/
         static constexpr uint8_t TaskPriority = 1; // 1 = low prio
         static constexpr int TaskCoreNumber = 1; // core 1
@@ -41,9 +42,11 @@ class HttpClientHelper {
 
     public:
         HttpClientHelper()
-            : http {}
+            : Component {"HttpClient"}
+            , http {}
             , taskHandle {nullptr}
         {
+            this->preventLoopCall = true; // prevent loop execution from component control
             mutex = xSemaphoreCreateBinaryStatic(&mutexBuffer);
             xSemaphoreGive(mutex);
 
@@ -74,10 +77,12 @@ class HttpClientHelper {
             #endif
 
             for (;;) {
+                uint32_t start = millis();
                 c->loop();
                 #if defined(HTTP_CLIENT_USE_WATCHDOG)
                 esp_task_wdt_reset();
                 #endif
+                c->updateTimeInfo(millis() - start);
             }
         }
 

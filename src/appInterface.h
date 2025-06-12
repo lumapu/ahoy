@@ -11,11 +11,16 @@
 #include <functional>
 #include "AsyncJson.h"
 
+#include "core/ComponentControl.hpp"
+
 // abstract interface to App. Make members of App accessible from child class
 // like web or API without forward declaration
 class IApp {
     public:
         virtual ~IApp() {}
+        virtual void registerComponent(Component *comp) = 0;
+        virtual void unregisterComponent(String name) = 0;
+
         virtual bool saveSettings(bool reboot) = 0;
         virtual bool getSavePending() = 0;
         virtual bool getShouldReboot() = 0;

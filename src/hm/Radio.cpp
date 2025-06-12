@@ -6,7 +6,8 @@
 #include "Radio.hpp"
 
 Radio::Radio()
-    : irqOk {IrqStatus::Unknown}
+    : Component {"Radio"}
+    , irqOk {IrqStatus::Unknown}
     , serialDebug {false}
     , privacyMode {true}
     , printWholeTrace {false}
@@ -17,6 +18,7 @@ Radio::Radio()
     , framesExpected {0x0c}
     , radioWaitTime {TimeMonitor(0, true)}
 {
+    this->preventLoopCall = true; // prevent loop call from component control
     mTxBuf.fill(0);
 }
 

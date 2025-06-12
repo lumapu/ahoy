@@ -5,6 +5,8 @@
 
 #include <vector>
 
+#include <esp_task_wdt.h>
+
 #include "Component.hpp"
 #include "../utils/DebugPrint.hpp"
 
@@ -51,6 +53,16 @@ class ComponentControl {
                     }
                 }
                 components.push_back(component);
+            }
+        }
+
+        void unregisterComponent(String name) {
+            for(auto it = components.begin(); it != components.end(); ++it) {
+                if ((*it)->getName() == name) {
+                    Log.info("Unregistering component: %s", name.c_str());
+                    components.erase(it);
+                    return;
+                }
             }
         }
 

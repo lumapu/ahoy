@@ -10,6 +10,7 @@ HmSystem::HmSystem(IApp* app, OnIvAddedEvent onIvAddedListener)
     : Component("HmSystem")
     , radios {}
     , inverters {}
+    , app {app}
     , onIvAddedListener {onIvAddedListener}
 {
     Inverter::App = app;
@@ -35,8 +36,10 @@ bool HmSystem::addRadio(std::unique_ptr<Radio> radio) {
         Radio::Type type = radio->getType();
         if (auto lookup = std::find_if(this->radios.begin(), this->radios.end(), [type](const auto &radio) -> bool { return radio->getType() == type; }); lookup != this->radios.end())
             retval = false; // radio already exists
-        else
+        else {
+            this->app->registerComponent(radio.get());
             this->radios.emplace_back(std::move(radio));
+        }
     }
     return retval;
 }
@@ -50,6 +53,7 @@ bool HmSystem::removeRadio(Radio::Type type) {
                 if((*it)->isSupported(iv->getGeneration()))
                     iv->setRadio(nullptr);
             }
+            this->app->unregisterComponent((*it).get()->getName());
             it = this->radios.erase(it);
             retval = true;
         } else {

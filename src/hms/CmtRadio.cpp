@@ -18,7 +18,7 @@ CmtRadio::CmtRadio(SettingCmt *cfg)
     , catchIvToCh {0}
     , catchForceChannel {false}
 {
-
+    this->name = "CmtRadio";
 }
 
 void CmtRadio::setup() {
