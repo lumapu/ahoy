@@ -8,7 +8,8 @@
 #include "Scheduler.hpp"
 
 DebugPrint::DebugPrint()
-    : app {nullptr}
+    : Component ("DebugPrint")
+    , app {nullptr}
     , queue {}
     , logLevel {Level::Info}
     , callback {nullptr}
@@ -19,6 +20,7 @@ DebugPrint::DebugPrint()
     , mutex {nullptr}
     , mutexBuffer {}
 {
+    this->preventLoopCall = true; // prevent loop execution from component control
     this->queue = xQueueCreate(50, sizeof(LogMessage));
     mutex = xSemaphoreCreateBinaryStatic(&mutexBuffer);
     xSemaphoreGive(mutex);
@@ -145,7 +147,6 @@ void DebugPrint::addLogMessage(Level level, Function filter, const char* format,
                     }
                     this->msg.level = Level::Splitted;
                 }
-
             }
 
         }
@@ -157,13 +158,13 @@ void DebugPrint::startLoop(DebugPrint* c) {
     c->loop();
 }
 
-
 void DebugPrint::loop() {
     UBaseType_t itemsInQueue;
     LogMessage out;
 
     while(1) {
         if (pdTRUE == xQueueReceive(this->queue, &out, portMAX_DELAY)) {
+            uint32_t start = millis();
             Serial.println(out.text);
             yield();
             if(this->forceFlush)
@@ -178,6 +179,7 @@ void DebugPrint::loop() {
                 if(nullptr != this->app && nullptr != this->callback)
                     (callback)(Level::Warning, out.timestamp, out.text);
             }
+            this->updateTimeInfo(millis() - start);
         }
     }
 }

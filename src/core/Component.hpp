@@ -9,9 +9,10 @@
 class Component {
     public:
         Component(String name)
-            : name(std::move(name))
-            , lastLoopTime(0)
-            , maxLoopTime(0)
+            : preventLoopCall {false}
+            , name {std::move(name)}
+            , totalLoopTime {0}
+            , maxLoopTime {0}
         {
         }
 
@@ -20,28 +21,33 @@ class Component {
         //virtual void setup() = 0;
         virtual void loop() = 0;
 
+        bool getPreventLoop() const {
+            return this->preventLoopCall;
+        }
+
         String getName() const {
             return name;
         }
 
         void updateTimeInfo(uint32_t loopTime) {
-            this->lastLoopTime = loopTime;
+            this->totalLoopTime += loopTime;
             if (loopTime > this->maxLoopTime) {
                 this->maxLoopTime = loopTime;
             }
         }
 
-        uint32_t getLastLoopTime() const {
-            return lastLoopTime;
+        uint32_t getTotalLoopTime() const {
+            return this->totalLoopTime;
         }
 
         uint32_t getMaxLoopTime() const {
-            return maxLoopTime;
+            return this->maxLoopTime;
         }
 
-    private:
-        uint32_t lastLoopTime = 0;
-        uint32_t maxLoopTime = 0;
+    protected:
+        bool preventLoopCall;
+        uint32_t totalLoopTime;
+        uint32_t maxLoopTime;
         String name;
 };
 

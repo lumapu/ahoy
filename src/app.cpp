@@ -258,6 +258,7 @@ void app::setup() {
         this->payloadLoop.addListener([this](uint8_t cmd, Inverter *iv) {
             this->display.onPayloadEvent(cmd);
         });
+        registerComponent(&this->display);
     #endif
 
     esp_task_wdt_reset();
@@ -318,6 +319,7 @@ void app::setup() {
 
     registerComponent(&mSys);
     registerComponent(&this->payloadLoop);
+    registerComponent(&Log);
 }
 
 void app::loop(void) {

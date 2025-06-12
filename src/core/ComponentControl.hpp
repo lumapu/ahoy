@@ -25,11 +25,10 @@ class ComponentControl {
             esp_task_wdt_reset();
             uint32_t lastFeed = millis();
             for (auto& component : components) {
-                if (component) {
+                if (component && !component->getPreventLoop()) {
                     uint32_t startTime = millis();
                     component->loop();
-                    uint32_t loopTime = millis() - startTime;
-                    component->updateTimeInfo(loopTime);
+                    component->updateTimeInfo(millis() - startTime);
                     yield();
                 }
 
@@ -56,10 +55,11 @@ class ComponentControl {
         }
 
         void printComponentTimings() {
+            uint32_t millisNow = millis();
             Log.info("-----");
             Log.info("Component Timings");
             for(auto& comp : components) {
-                Log.info("-> last: %4dms, max: %4dms :: %s", comp->getLastLoopTime(), comp->getMaxLoopTime(), comp->getName());
+                Log.info("-> total: %.2f%%, max: %4dms :: %s", (double)comp->getTotalLoopTime() / millisNow, comp->getMaxLoopTime(), comp->getName());
             }
             Log.info("-----");
         }

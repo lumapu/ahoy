@@ -7,6 +7,7 @@
 
 NrfRadio::NrfRadio()
     : Radio { }
+    , Component {"NrfRadio"}
     , dtuRadioId {0LL}
     , taskHandle {nullptr}
 
@@ -38,6 +39,7 @@ NrfRadio::NrfRadio()
     #endif
     , lastIv {nullptr}
 {
+    this->preventLoopCall = true; // prevent loop call from component control
     this->dtuRadioId = ((uint64_t)(((this->dtuSn >> 24) & 0xFF) | ((this->dtuSn >> 8) & 0xFF00) | ((this->dtuSn << 8) & 0xFF0000) | ((this->dtuSn << 24) & 0xFF000000)) << 8) | 0x01;
 }
 #if defined(SPI_HAL)
@@ -90,6 +92,7 @@ void NrfRadio::setup(SPIClass *spi, uint8_t pinCe, uint8_t pinCs, uint8_t pinIrq
 void NrfRadio::loop(void) {}
 
 void NrfRadio::innerLoop() {
+    uint32_t start = millis();
     if (!this->irqRcvd && !this->nrfIsInRxMode)
         return; // first quick check => nothing to do at all here
 
@@ -186,6 +189,7 @@ void NrfRadio::innerLoop() {
             return;
         }
     }
+    this->updateTimeInfo(millis() - start);
 }
 
 Radio::Type NrfRadio::getType() const {

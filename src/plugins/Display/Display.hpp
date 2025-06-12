@@ -9,8 +9,11 @@
 #if defined(PLUGIN_DISPLAY)
 
 #include <atomic>
+
 #include <Timezone.h>
 #include <U8g2lib.h>
+
+#include "../../core/Component.hpp"
 
 #if defined(UTIL_I2C)
     #include "utils/i2c.h"
@@ -30,7 +33,7 @@
 
 // #define DISPLAY_CLIENT_USE_WATCHDOG
 
-class Display {
+class Display : public Component {
     public: /*types*/
         static constexpr uint8_t TaskPriority = 1; // 1 = low prio
         static constexpr int TaskCoreNumber = 1; // core 1

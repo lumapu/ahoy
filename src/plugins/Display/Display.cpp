@@ -10,7 +10,8 @@
 #include "../../utils/Scheduler.hpp"
 
 Display::Display(IApp *app, HmSystem *sys)
-    : app {app}
+    : Component("Display")
+    , app {app}
     , sys {sys}
 
     , taskHandle {nullptr}
@@ -26,6 +27,7 @@ Display::Display(IApp *app, HmSystem *sys)
     , epaper {}
     #endif
 {
+    this->preventLoopCall = true; // prevent loop call from component control
 }
 
 void Display::setup(SettingDisplay *cfg) {
@@ -98,10 +100,12 @@ void Display::loopStart(Display* c) {
     #endif
 
     for (;;) {
+        uint32_t start = millis();
         c->loop();
         #if defined(DISPLAY_CLIENT_USE_WATCHDOG)
         esp_task_wdt_reset();
         #endif
+        c->updateTimeInfo(millis() - start);
     }
 }
 

@@ -12,6 +12,8 @@
 #include <atomic>
 #include <functional>
 
+#include "../core/Component.hpp"
+
 #ifndef AHOY_SERIAL_BAUD
 #define AHOY_SERIAL_BAUD 115200
 #endif
@@ -27,7 +29,7 @@ class IApp;
 
 #define COMP_LOG_LEVEL      LOG_INFO
 
-class DebugPrint {
+class DebugPrint : public Component {
     public: /*types*/
         static constexpr uint16_t MaxLogMsgLength = 300;
 

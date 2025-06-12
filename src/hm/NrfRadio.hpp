@@ -8,6 +8,9 @@
 
 #include <RF24.h>
 #include "SPI.h"
+
+#include "../core/Component.hpp"
+
 #include "HmInverter.hpp"
 #include "Radio.hpp"
 #if defined(SPI_HAL)
@@ -16,7 +19,7 @@
 #include <memory>
 #include <freertos/task.h>
 
-class NrfRadio : public Radio {
+class NrfRadio : public Radio, public Component {
     public: /* types */
         const char* const rf24AmpPowerNames[4] = {"MIN", "LOW", "HIGH", "MAX"};
 

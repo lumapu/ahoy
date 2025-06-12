@@ -365,7 +365,7 @@ class app : public IApp, ComponentControl {
         }
 
         void setTimestamp(uint32_t newTime) override {
-            Log.debug(DebugPrint::Function::System, "setTimestamp: %s", newTime);
+            Log.debug(DebugPrint::Function::System, "setTimestamp: %d", newTime);
             if(0 == newTime)
                 this->ntp->updateTime(this->mNetwork->isWiredConnection());
             else {
