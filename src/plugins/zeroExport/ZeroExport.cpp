@@ -784,8 +784,10 @@ DynamicJsonHandler* ZeroExport::getLog() {
 bool ZeroExport::putQueue(ExportQueue item) {
     xSemaphoreTake(this->mutex, portMAX_DELAY);
 
-    if ((this->queueIdxWrite + 1) % MaxQueueEntries == this->queueIdxRead)
+    if ((this->queueIdxWrite + 1) % MaxQueueEntries == this->queueIdxRead) {
+        xSemaphoreGive(this->mutex);
         return false;
+    }
 
     this->queue[this->queueIdxWrite] = item;
     this->queueIdxWrite = (this->queueIdxWrite + 1) % MaxQueueEntries;
@@ -796,31 +798,29 @@ bool ZeroExport::putQueue(ExportQueue item) {
 }
 
 bool ZeroExport::getQueue(ExportQueue *value) {
+    if (value == nullptr) {
+        return false;
+    }
+
     bool retval = true;
 
     xSemaphoreTake(this->mutex, portMAX_DELAY);
 
-    *value = this->queue[this->queueIdxRead];
-    if (this->queueIdxRead == this->queueIdxWrite)
+    if (this->queueIdxRead == this->queueIdxWrite) {
         retval = false; // queue is empty
-    else
+    } else {
+        *value = this->queue[this->queueIdxRead];
         this->queueIdxRead = (this->queueIdxRead + 1) % MaxQueueEntries;
+    }
 
     xSemaphoreGive(this->mutex);
-
     return retval;
 }
 
 uint8_t ZeroExport::getQueueItems() {
-    uint8_t items;
-
     xSemaphoreTake(this->mutex, portMAX_DELAY);
 
-    if (this->queueIdxRead <= this->queueIdxWrite) {
-        items = this->queueIdxWrite - this->queueIdxRead;
-    } else {
-        items = (this->MaxQueueEntries + this->queueIdxWrite) - this->queueIdxRead;
-    }
+    uint8_t items = (this->queueIdxWrite + MaxQueueEntries - this->queueIdxRead) % MaxQueueEntries;
 
     xSemaphoreGive(this->mutex);
 
