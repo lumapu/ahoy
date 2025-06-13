@@ -72,43 +72,44 @@ class HttpClientHelper : public Component {
 
     private:
         static void loopStart(HttpClientHelper* c) {
-            #if defined(HTTP_CLIENT_USE_WATCHDOG)
-            esp_task_wdt_add(NULL);
-            #endif
-
-            for (;;) {
-                uint32_t start = millis();
-                c->loop();
-                #if defined(HTTP_CLIENT_USE_WATCHDOG)
-                esp_task_wdt_reset();
-                #endif
-                c->updateTimeInfo(millis() - start);
-            }
+            c->loop();
         }
 
         void loop() {
-            if(!this->queue.empty()) {
-                std::queue<HttpClientRequest> local;
-                xSemaphoreTake(this->mutex, portMAX_DELAY);
-                local.swap(this->queue);
-                xSemaphoreGive(this->mutex);
+            for (;;) {
+                #if defined(HTTP_CLIENT_USE_WATCHDOG)
+                esp_task_wdt_add(NULL);
+                #endif
+                if(!this->queue.empty()) {
+                    uint32_t start = millis();
+                    std::queue<HttpClientRequest> local;
+                    xSemaphoreTake(this->mutex, portMAX_DELAY);
+                    local.swap(this->queue);
+                    xSemaphoreGive(this->mutex);
 
-                while (!local.empty()) {
-                    this->http.begin(local.front().url);
-                    setHeader(&this->http, local.front().auth);
+                    while (!local.empty()) {
+                        this->http.begin(local.front().url);
+                        setHeader(&this->http, local.front().auth);
 
-                    Log.info("url: %s", local.front().url.c_str());
+                        Log.info("url: %s", local.front().url.c_str());
 
-                    int returnCode = this->http.GET();
-                    String payload = this->http.getString();
-                    (local.front().callback)(returnCode, payload);
-//                    (local.front().callback)(returnCode, this->http.getString());
-                    this->http.end();
+                        int returnCode = this->http.GET();
+                        String payload = this->http.getString();
+                        (local.front().callback)(returnCode, payload);
+                        // (local.front().callback)(returnCode, this->http.getString());
+                        this->http.end();
 
-                    local.pop();
+                        local.pop();
+                        yield();
+                    }
+                    updateTimeInfo(millis() - start);
                 }
+                yield();
+                vTaskDelay(1);
+                #if defined(HTTP_CLIENT_USE_WATCHDOG)
+                esp_task_wdt_reset();
+                #endif
             }
-            vTaskDelay(10);
         }
 
         void setHeader(HTTPClient *h, String auth = "", u8_t realm = 0) {

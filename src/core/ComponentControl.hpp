@@ -71,7 +71,7 @@ class ComponentControl {
             Log.info("-----");
             Log.info("Component Timings");
             for(auto& comp : components) {
-                Log.info("-> total: %.2f%%, max: %4dms :: %s", (double)comp->getTotalLoopTime() / millisNow, comp->getMaxLoopTime(), comp->getName());
+                Log.info("-> total: %4.1f%%, max: %4dms :: %s", (double)comp->getTotalLoopTime() / millisNow * 100.0f, comp->getMaxLoopTime(), comp->getName());
             }
             Log.info("-----");
         }

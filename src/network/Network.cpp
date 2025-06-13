@@ -6,7 +6,7 @@
 #include "Network.h"
 
 Network::Network()
-    : Component("Web")
+    : Component("Network")
     , connected { false }
     , scanActive { false }
     , wifiConnecting { false }

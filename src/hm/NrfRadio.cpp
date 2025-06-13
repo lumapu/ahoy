@@ -91,13 +91,13 @@ void NrfRadio::setup(SPIClass *spi, uint8_t pinCe, uint8_t pinCs, uint8_t pinIrq
 void NrfRadio::loop(void) {}
 
 void NrfRadio::innerLoop() {
-    uint32_t start = millis();
     if (!this->irqRcvd && !this->nrfIsInRxMode)
         return; // first quick check => nothing to do at all here
 
     if(NULL == this->lastIv) // prevent reading on NULL object!
         return;
 
+    uint32_t start = millis();
     if(!this->irqRcvd) {     // no news from nRF, check timers
         if ((millis() - this->timeslotStart) < this->innerLoopTimeout)
             return; // nothing to do, still waiting
@@ -105,6 +105,7 @@ void NrfRadio::innerLoop() {
         if (this->radioWaitTime.isTimeout()) { // timeout reached!
             this->nrfIsInRxMode = false;
             this->rxReady = false;
+            this->updateTimeInfo(millis() - start);
             return;
         }
         // otherwise switch to next RX channel
@@ -129,7 +130,7 @@ void NrfRadio::innerLoop() {
         this->nrf24->setChannel(mRfChLst[this->tempRxChannelIndex]);
         this->isRxInit = false;
 
-        return; // communicating, but changed RX channel
+        // communicating, but changed RX channel
     } else {
         // here we got news from the nRF
         this->irqRcvd = false;
@@ -143,6 +144,7 @@ void NrfRadio::innerLoop() {
 
             if(this->nrfIsInRxMode) {
                 Log.warn("unexpected tx irq!");
+                this->updateTimeInfo(millis() - start);
                 return;
             }
 
@@ -185,7 +187,6 @@ void NrfRadio::innerLoop() {
                 }
             }
             this->rxReady = false; // reset
-            return;
         }
     }
     this->updateTimeInfo(millis() - start);

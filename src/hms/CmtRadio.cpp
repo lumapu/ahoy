@@ -34,20 +34,25 @@ void CmtRadio::loop() {
     if(!this->cfg->enabled)
         return;
 
+    uint32_t start = millis();
     this->cmt.loop();
     if(nullptr != this->catchIv) {
         if(this->cmt.isTxReady())
             catchInverterLoop();
     }
 
-    if((!this->irqRcvd) && (!this->rqstGetRx))
+    if((!this->irqRcvd) && (!this->rqstGetRx)) {
+        this->updateTimeInfo(millis() - start);
         return;
+    }
+
     getRx();
+
     if(CmtStatus::SUCCESS == this->cmt.goRx()) {
         this->irqRcvd   = false;
         this->rqstGetRx = false;
     }
-    return;
+    this->updateTimeInfo(millis() - start);
 }
 
 void CmtRadio::setRegion(uint8_t region) {
