@@ -8,6 +8,7 @@
 #include <algorithm>
 #include <cstring>
 #include "ZeroExportGroup.hpp"
+#include "<esp_task_wdt.h>"
 
 ZeroExportGroup::ZeroExportGroup(uint8_t id)
     : id {id}
@@ -98,6 +99,7 @@ ZeroExportGroupInverter* ZeroExportGroup::findInverterById(uint8_t id) {
 
 void ZeroExportGroup::loopThroughInverters(std::function<bool(ZeroExportGroupInverter* iv)> cb) {
     for(auto&& iv : this->inverters) {
+        esp_task_wdt_reset();
         if(!cb(iv.get()))
             break;
     }
