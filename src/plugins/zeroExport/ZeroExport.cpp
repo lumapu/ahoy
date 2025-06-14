@@ -5,7 +5,7 @@
 
 #if defined(PLUGIN_ZEROEXPORT)
 #include "ZeroExport.hpp"
-
+#include "esp_task_wdt.h>"
 
 ZeroExport::ZeroExport(IApp *app, HmSystem *sys)
     : Component("ZeroExport")
