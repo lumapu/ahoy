@@ -248,13 +248,13 @@
                         ml("span", {}, it.name),
                         ml("span", {}, Math.round(it.total*10)/10 + "%"),
                         ml("span", {}, String(it.max) + "ms"),
-                        ml("span", {}, String(it.setup) + "ms")
+                        ml("span", {}, it.setup)
                     )
                 })
 
                 return ml("div", {}, [
                     ml("h2", {}, "{#COMPONENTS}"),
-                    ml("div", {class: "grid-4"}, [
+                    ml("div", {class: "grid-4 mb-4"}, [
                         ml("span", {class: "grid-head"}, "Name"),
                         ml("span", {class: "grid-head"}, "Total"),
                         ml("span", {class: "grid-head"}, "Max"),

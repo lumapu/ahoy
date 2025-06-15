@@ -102,11 +102,12 @@ class ComponentControl {
             JsonArray arr = obj.createNestedArray("components");
             uint32_t millisNow = millis();
             for(auto& comp : components) {
+                String setupStr = (comp->setupCallback == nullptr) ? "n/a" : String(comp->getSetupTime()) + "ms";
                 JsonObject compObj = arr.createNestedObject();
                 compObj["name"] = comp->getName();
                 compObj["total"] = (double)comp->getTotalLoopTime() / millisNow * 100.0f;
                 compObj["max"] = comp->getMaxLoopTime();
-                compObj["setup"] = comp->getSetupTime();
+                compObj["setup"] = setupStr;
             }
         }
 
