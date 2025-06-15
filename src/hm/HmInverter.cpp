@@ -22,6 +22,8 @@ Inverter::Inverter(const HmSerial &serial)
     , channelName {nullptr}
     , mOffYD {nullptr}
     , mLastYD {nullptr}
+
+    , gridLen {0}
 {
     memset(this->name, 0, MaxNameLength);
     yieldCorrection.fill(0);
@@ -82,7 +84,8 @@ void Inverter::reset(bool clearTs) {
         tsMaxTemperature = timestamp;
     }
 
-    mGridProfile.fill(0);
+    this->gridProfile.fill(0);
+    this->gridLen = 0;
 
     this->status = InverterStatus::OFF;
 }
@@ -118,7 +121,7 @@ void Inverter::tickSend(std::function<void(uint8_t cmd, bool isDevControl)> cb) 
             cb(AlarmData, false);                // get last alarms
         }  else if(0 == getHwVersion()) {
             cb(InverterDevInform_Simple, false); // get hardware version
-        } else if((0 == mGridLen) && this->readGrid) { // read grid profile
+        } else if((0 == this->gridLen) && this->readGrid) { // read grid profile
             cb(GridOnProFilePara, false);
         } else if (mGetLossInterval > GetLossRateInterval) { // get loss rate
             mGetLossInterval = 1;
@@ -805,17 +808,17 @@ String Inverter::getAlarmStr(uint16_t alarmCode) {
 }
 
 void Inverter::addGridProfile(uint8_t buf[], uint8_t length) {
-    mGridLen = (length > MaxGridArrayLength) ? MaxGridArrayLength : length;
-    std::copy(buf, &buf[mGridLen], mGridProfile.data());
+    this->gridLen = (length > MaxGridArrayLength) ? MaxGridArrayLength : length;
+    std::copy(buf, &buf[this->gridLen], this->gridProfile.data());
 }
 
 String Inverter::getGridProfile(void) {
     char buf[MaxGridArrayLength * 3];
     memset(buf, 0, MaxGridArrayLength);
-    for(uint8_t i = 0; i < mGridLen; i++) {
-        snprintf(&buf[i*3], 4, "%02X ", mGridProfile[i]);
+    for(uint8_t i = 0; i < this->gridLen; i++) {
+        snprintf(&buf[i*3], 4, "%02X ", this->gridProfile[i]);
     }
-    buf[mGridLen*3] = 0;
+    buf[this->gridLen*3] = 0;
     return String(buf);
 }
 

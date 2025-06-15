@@ -248,7 +248,9 @@ void app::setup() {
     mProtection = Protection::getInstance(mConfig->sys.adminPwd);
 
     #ifdef ENABLE_SYSLOG
-    mDbgSyslog.setup(mConfig->sys.deviceName);
+    mDbgSyslog.setup(mConfig->sys.deviceName, mConfig->serial.syslogEnabled,
+                     mConfig->serial.syslogIp, mConfig->serial.syslogPort);
+    registerComponent(&mDbgSyslog);
     #endif
     // Plugins
     mMaxPower.setup(&mSys, mConfig->dtu.sendInterval);

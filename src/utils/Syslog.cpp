@@ -9,18 +9,24 @@
 #ifdef ENABLE_SYSLOG
 
 DbgSyslog::DbgSyslog()
-    : deviceName("Ahoy")
-    , syslogServerIP(10, 20, 0, 13)
+    : Component("Syslog")
+    , deviceName("Ahoy")
+    , syslogServerIP(0, 0, 0, 0)
     , syslogPort(514)
     , connected(false)
-{}
+{
+    this->preventLoopCall = true; // prevent loop call from component control
+}
 
-void DbgSyslog::setup(const char* devName) {
+void DbgSyslog::setup(const char* devName, bool enabled, uint8_t syslogIp[4], uint16_t syslogPort) {
     this->deviceName = String(devName);
+    this->syslogServerIP = IPAddress(syslogIp[0], syslogIp[1], syslogIp[2], syslogIp[3]);
+    this->syslogPort = syslogPort;
+    this->enabled = enabled;
 }
 
 void DbgSyslog::setNetworkState(bool connected) {
-    if (connected)
+    if (connected && this->enabled)
         this->connected = udp.begin(syslogPort);
     else {
         this->connected = false;
@@ -29,7 +35,7 @@ void DbgSyslog::setNetworkState(bool connected) {
 }
 
 void DbgSyslog::callback(Level level, uint64_t timestampMs, const char* msg) {
-    if(!this->connected)
+    if(!this->connected || !this->enabled)
         return;
 
     uint8_t severity = 5;

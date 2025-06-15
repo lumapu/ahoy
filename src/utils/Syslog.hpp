@@ -12,6 +12,8 @@
 #include <WiFiUdp.h>
 #include "DebugPrint.hpp"
 
+#include "../core/Component.hpp"
+
 #ifdef ENABLE_SYSLOG
 
 #define SYSLOG_BUF_SIZE 255
@@ -35,7 +37,7 @@
 #define FAC_LOCAL6 22
 #define FAC_LOCAL7 23
 
-class DbgSyslog {
+class DbgSyslog : public Component {
     public: /*types*/
         using Level = DebugPrint::Level;
 
@@ -43,7 +45,8 @@ class DbgSyslog {
         DbgSyslog();
         virtual ~DbgSyslog() = default;
 
-        void setup (const char* devName);
+        void setup (const char* devName, bool enabled, uint8_t syslogIp[4], uint16_t syslogPort);
+        void loop() override {}
         void setNetworkState(bool connected);
 
         void callback(Level level, uint64_t timestampMs, const char* msg);
@@ -52,11 +55,11 @@ class DbgSyslog {
         void log(uint8_t facility, uint8_t severity, const char* msg);
 
     private:
+        bool enabled;
         String deviceName;
         IPAddress syslogServerIP;
         uint16_t syslogPort;
         bool connected;
-
         WiFiUDP udp;
 };
 

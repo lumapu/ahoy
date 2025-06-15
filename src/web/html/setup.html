@@ -760,32 +760,6 @@
                                     ["{#REGION}", select("region", o.sys.region, region)],
                                     ["{#TIMEZONE}", select("timezone", o.sys.timezone, timezone)]
                                 ]),
-                                /*IF_UTIL_I2C*/
-                                grp("{#I2C}", "i2c", [
-                                    ["{#I2C_ENABLE}", checkbox("i2c_en", "", o.i2c.en), ...cbClass],
-                                    ["{#I2C_PIN_SCL}", select("i2c_pinSCL", o.i2c.pinSCL, getPins())],
-                                    ["{#I2C_PIN_SDA}", select("i2c_pinSDA", o.i2c.pinSDA, getPins())],
-                                    ["{#I2C_FREQ}", select("i2c_freq", o.i2c.freq, i2c_freqs)],
-                                    // /*IF_UTIL_RTC*/
-                                    // ["{#I2C_RTC_ENABLE}", checkbox("i2c_rtc_en", "", o.i2c_rtc.en), ...cbClass],
-                                    // /*ENDIF_UTIL_RTC*/
-                                    // /*IF_UTIL_STORE*/
-                                    // ["{#I2C_STORE_ENABLE}", checkbox("i2c_store_en", "", o.i2c_store.en), ...cbClass],
-                                    // ["{#I2C_STORE_MODE}", select("i2c_store_mode", o.i2c_store.mode, getMode())],
-                                    // ["{#I2C_STORE_SIZE}", select("i2c_store_size", o.i2c_store.size, getSize())],
-                                    // ["{#I2C_STORE_ADDRESS}", select("i2c_store_address", o.i2c_store.size, getAddr())],
-                                    // ["{#I2C_STORE_FILENAME}", ml("input", {type: "text", id: "i2c_store_filename", value: o.i2c_store.file_name})],
-                                    // /*ENDIF_UTIL_STORE*/
-                                ]),
-                                /*ENDIF_UTIL_I2C*/
-                                /*IF_UTIL_STORE*/
-                                grp("{#STORE}", "store", [
-                                    ["{#STORE_ENABLE}", checkbox("store_en", "", o.store.en), ...cbClass],
-                                    ["{#STORE_MODE}", select("store_mode", o.store.mode, store_modes)],
-                                    ["{#STORE_SIZE}", select("store_size", o.store.size, store_sizes)],
-                                    ["{#STORE_I2C_ADDRESS}", select("store_i2cAddress", o.store.i2cAddress, store_i2cAddresss)],
-                                    ]),
-                                /*ENDIF_UTIL_STORE*/
                                 grp("WiFi", "wifi", [
                                     ["SSID", ml("input", {type: "text", id: "ssid", value: o.wifi.ssid})],
                                     ["{#PASSWORD}", inputPwd({id: "wifi_pwd", placeholder: decode("{#PWD_UNCHANGED}"), value: o.wifi.pwd})],
@@ -861,6 +835,32 @@
                                     ["{#OFFSET_SUNRISE}", select("offs", o.sun.offs, offs)],
                                     ["{#OFFSET_SUNSET}", select("offsEve", o.sun.offsEve, offs)]
                                 ]),
+                                /*IF_UTIL_I2C*/
+                                grp("{#I2C}", "i2c", [
+                                    ["{#I2C_ENABLE}", checkbox("i2c_en", "", o.i2c.en), ...cbClass],
+                                    ["{#I2C_PIN_SCL}", select("i2c_pinSCL", o.i2c.pinSCL, getPins())],
+                                    ["{#I2C_PIN_SDA}", select("i2c_pinSDA", o.i2c.pinSDA, getPins())],
+                                    ["{#I2C_FREQ}", select("i2c_freq", o.i2c.freq, i2c_freqs)],
+                                    // /*IF_UTIL_RTC*/
+                                    // ["{#I2C_RTC_ENABLE}", checkbox("i2c_rtc_en", "", o.i2c_rtc.en), ...cbClass],
+                                    // /*ENDIF_UTIL_RTC*/
+                                    // /*IF_UTIL_STORE*/
+                                    // ["{#I2C_STORE_ENABLE}", checkbox("i2c_store_en", "", o.i2c_store.en), ...cbClass],
+                                    // ["{#I2C_STORE_MODE}", select("i2c_store_mode", o.i2c_store.mode, getMode())],
+                                    // ["{#I2C_STORE_SIZE}", select("i2c_store_size", o.i2c_store.size, getSize())],
+                                    // ["{#I2C_STORE_ADDRESS}", select("i2c_store_address", o.i2c_store.size, getAddr())],
+                                    // ["{#I2C_STORE_FILENAME}", ml("input", {type: "text", id: "i2c_store_filename", value: o.i2c_store.file_name})],
+                                    // /*ENDIF_UTIL_STORE*/
+                                ]),
+                                /*ENDIF_UTIL_I2C*/
+                                /*IF_UTIL_STORE*/
+                                grp("{#STORE}", "store", [
+                                    ["{#STORE_ENABLE}", checkbox("store_en", "", o.store.en), ...cbClass],
+                                    ["{#STORE_MODE}", select("store_mode", o.store.mode, store_modes)],
+                                    ["{#STORE_SIZE}", select("store_size", o.store.size, store_sizes)],
+                                    ["{#STORE_I2C_ADDRESS}", select("store_i2cAddress", o.store.i2cAddress, store_i2cAddresss)],
+                                    ]),
+                                /*ENDIF_UTIL_STORE*/
                                 grp("{#DISPLAY_CONFIG}", "disp", [
                                     ["{#DISP_TYPE}", select(null, o.disp.type, displays, {id: "type", onchange: function() {hideDispSettings(this)}})],
                                     ["{#DISP_ROTATION}", select("rotation", o.disp.rotation, rotation)],
@@ -882,11 +882,14 @@
                                     ["{#LOG_SERIAL_DEBUG}", checkbox("debug", "", o.serial.debug), ...cbClass],
                                     ["{#LOG_PRIVACY_MODE}", checkbox("prv", "", o.serial.prv), ...cbClass],
                                     ["{#LOG_PRINT_TRACES}", checkbox("trc", "", o.serial.trc), ...cbClass],
-                                    ["{#LOG_TO_MQTT}", checkbox("serial_mqtt", "", o.serial.mqtt), ...cbClass],
+                                    /*["{#LOG_TO_MQTT}", checkbox("serial_mqtt", "", o.serial.mqtt), ...cbClass],*/
                                     ["{#FUNCTION_FILTER}", [
                                         ml("input", {type: "button", value: "{#BTN_FILTER}", onclick: () => {getFuncFilter()}}),
                                         ml("input", {type: "hidden", id: "serial_filter", value: o.serial.filter})
                                     ]],
+                                    ["{#LOG_SYSSERVER}", checkbox("syslog", "", o.serial.syslog), ...cbClass],
+                                    ["{#LOG_SYSSERVER_IP}", ml("input", {type: "text", id: "syslog_ip", value: o.serial.syslog_ip})],
+                                    ["{#LOG_SYSSERVER_PORT}", ml("input", {type: "number", id: "syslog_port", value: o.serial.syslog_port, min: 0, max: 65535})]
                                 ]),
                                 grp("Status LEDs", "led", [
                                     ["{#LED_AT_LEAST_ONE_PRODUCING}", select("led_d0", o.led.d0, getPins())],
@@ -1284,8 +1287,11 @@
                         debug: get("debug"),
                         prv: get("prv"),
                         trc: get("trc"),
-                        mqtt: get("serial_mqtt"),
-                        filter: get("serial_filter")
+                        //mqtt: get("serial_mqtt"),
+                        filter: get("serial_filter"),
+                        syslog: get("syslog"),
+                        syslog_ip: get("syslog_ip"),
+                        syslog_port: get("syslog_port")
                     },
                     dtu: {
                         intvl: get("dtu_intvl"),

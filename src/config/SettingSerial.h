@@ -12,10 +12,6 @@
 #include "../utils/DebugPrint.hpp"
 
 class SettingSerial : public SettingBase {
-    private: /*types*/
-        constexpr static float LatMidGermany = 51.1;
-        constexpr static float LongMidGermany = 10.5;
-
     public:
         SettingSerial();
         virtual ~SettingSerial() = default;
@@ -31,6 +27,10 @@ class SettingSerial : public SettingBase {
         bool printWholeTrace;
         bool log2mqtt;
         DebugPrint::Function functionFilter;
+
+        bool syslogEnabled;
+        uint8_t syslogIp[4];
+        uint16_t syslogPort;
 };
 
 #endif /*__SETTING_SERIAL_H__*/

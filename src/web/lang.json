@@ -295,8 +295,8 @@
                 },
                 {
                     "token": "SERIAL_CONSOLE",
-                    "en": "Serial console",
-                    "de": "Serielle Konsole"
+                    "en": "Serial console / Debug",
+                    "de": "Serielle Konsole / Debug"
                 },
                 {
                     "token": "DTU",
@@ -342,6 +342,21 @@
                     "token": "SERIAL_FILTER_NOTE",
                     "en": "check which function should be logged in the level 'info', 'debug' and 'verbose'",
                     "de": "ausw&auml;hlen, welche Funktion in den Stufen 'info', 'debug' und 'verbose' loggen soll"
+                },
+                {
+                    "token": "LOG_SYSSERVER",
+                    "en": "use external syslog server",
+                    "de": "Syslog server verwenden"
+                },
+                {
+                    "token": "LOG_SYSSERVER_IP",
+                    "en": "syslog server IP address",
+                    "de": "Syslog server IP-Adresse"
+                },
+                {
+                    "token": "LOG_SYSSERVER_PORT",
+                    "en": "syslog server port",
+                    "de": "Syslog server Port"
                 },
                 {
                     "token": "NETWORK",

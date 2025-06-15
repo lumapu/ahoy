@@ -241,8 +241,8 @@ class Inverter : public HmInverterCommunication {
         float *mOffYD;
         float *mLastYD;
         bool mDevControlRequest = false; // true if change needed
-        uint8_t mGridLen = 0;
-        std::array<uint8_t, MaxGridArrayLength> mGridProfile;
+        uint8_t gridLen;
+        std::array<uint8_t, MaxGridArrayLength> gridProfile;
         uint8_t mAlarmNxtWrPos = 0; // indicates the position in array (rolling buffer)
 };
 
