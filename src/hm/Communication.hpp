@@ -55,11 +55,11 @@ class Communication : public CommQueue, public Component {
 
         void setup(bool *serialDebug, bool *privacyMode, bool *printWholeTrace);
 
-        void addPayloadListener(PayloadListener cb);
-        void addPowerLimitAckListener(Listener cb);
-        void addPowerPowerAckListener(Listener cb);
-        void addPowerRebootAckListener(Listener cb);
-        void addAlarmListener(Listener cb);
+        void setPayloadListener(PayloadListener cb);
+        void setPowerLimitAckListener(Listener cb);
+        void setPowerPowerAckListener(Listener cb);
+        void setPowerRebootAckListener(Listener cb);
+        void setAlarmListener(Listener cb);
 
         void loop();
 

@@ -11,6 +11,8 @@ class Component {
         Component(String name)
             : preventLoopCall {false}
             , name {std::move(name)}
+            , setupCallback {nullptr}
+            , setupTime {0}
             , totalLoopTime {0}
             , maxLoopTime {0}
         {
@@ -18,7 +20,6 @@ class Component {
 
         virtual ~Component() = default;
 
-        //virtual void setup() = 0;
         virtual void loop() = 0;
 
         bool getPreventLoop() const {
@@ -29,11 +30,19 @@ class Component {
             return name;
         }
 
+        void setSetupTime(uint32_t time) {
+            this->setupTime = time;
+        }
+
         void updateTimeInfo(uint32_t loopTime) {
             this->totalLoopTime += loopTime;
             if (loopTime > this->maxLoopTime) {
                 this->maxLoopTime = loopTime;
             }
+        }
+
+        uint32_t getSetupTime() const {
+            return this->setupTime;
         }
 
         uint32_t getTotalLoopTime() const {
@@ -44,11 +53,15 @@ class Component {
             return this->maxLoopTime;
         }
 
+    public:
+        std::function<void()> setupCallback;
+
     protected:
         bool preventLoopCall;
+        String name;
+        uint32_t setupTime;
         uint32_t totalLoopTime;
         uint32_t maxLoopTime;
-        String name;
 };
 
 #endif

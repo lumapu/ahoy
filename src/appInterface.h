@@ -18,8 +18,9 @@
 class IApp {
     public:
         virtual ~IApp() {}
-        virtual void registerComponent(Component *comp) = 0;
+        virtual void registerComponent(Component *comp, std::function<void()> setupCb = nullptr) = 0;
         virtual void unregisterComponent(String name) = 0;
+        virtual void getComponentTimings(JsonObject obj) = 0;
 
         virtual bool saveSettings(bool reboot) = 0;
         virtual bool getSavePending() = 0;

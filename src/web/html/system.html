@@ -39,6 +39,7 @@
                         /*ENDIF_ENABLE_MQTT*/
                         parseMemory(obj.memory),
                         parseSysInfo(obj),
+                        parseComponents(obj.components),
                         parseSun(obj)
                     )
                 })
@@ -236,6 +237,30 @@
                     ...lines,
                     ml("h2", {}, "System"),
                     ...lines2
+                ])
+            }
+
+            function parseComponents(obj) {
+                let lines = []
+
+                obj.forEach(it => {
+                    lines.push(
+                        ml("span", {}, it.name),
+                        ml("span", {}, Math.round(it.total*10)/10 + "%"),
+                        ml("span", {}, String(it.max) + "ms"),
+                        ml("span", {}, String(it.setup) + "ms")
+                    )
+                })
+
+                return ml("div", {}, [
+                    ml("h2", {}, "{#COMPONENTS}"),
+                    ml("div", {class: "grid-4"}, [
+                        ml("span", {class: "grid-head"}, "Name"),
+                        ml("span", {class: "grid-head"}, "Total"),
+                        ml("span", {class: "grid-head"}, "Max"),
+                        ml("span", {class: "grid-head"}, "Setup"),
+                        ...lines
+                    ])
                 ])
             }
 

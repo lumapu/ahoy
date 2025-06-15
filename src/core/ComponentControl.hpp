@@ -22,7 +22,22 @@ class ComponentControl {
 
         virtual ~ComponentControl() = default;
 
-        //void setup();
+        void componentSetup() {
+            esp_task_wdt_reset();
+            uint32_t lastFeed = millis();
+            for (auto& component : components) {
+                if (component && nullptr != component->setupCallback) {
+                    uint32_t startTime = millis();
+                    (component->setupCallback)();
+                    component->setSetupTime(millis() - startTime);
+                }
+
+                if(millis() - lastFeed > WdtFeedThreshold)
+                    esp_task_wdt_reset();
+            }
+
+        }
+
         void componentLoop() {
             esp_task_wdt_reset();
             uint32_t lastFeed = millis();
@@ -44,7 +59,7 @@ class ComponentControl {
             }
         }
 
-        void registerComponent(Component* component) {
+        void registerComponent(Component* component, std::function<void()> setupCb = nullptr) {
             if (component) {
                 for(auto& comp : components) {
                     if (comp == component) {
@@ -52,6 +67,8 @@ class ComponentControl {
                         return;
                     }
                 }
+                if(nullptr != setupCb)
+                    component->setupCallback = setupCb;
                 components.push_back(component);
             }
         }
@@ -71,9 +88,26 @@ class ComponentControl {
             Log.info("-----");
             Log.info("Component Timings");
             for(auto& comp : components) {
-                Log.info("-> total: %4.1f%%, max: %4dms :: %s", (double)comp->getTotalLoopTime() / millisNow * 100.0f, comp->getMaxLoopTime(), comp->getName());
+                String setupStr = (comp->setupCallback == nullptr) ? "   n/a" : String(comp->getSetupTime()) + "ms";
+                Log.info("-> total: %4.1f%%, max: %4dms, setup: %6s :: %s",
+                    (double)comp->getTotalLoopTime() / millisNow * 100.0f,
+                    comp->getMaxLoopTime(),
+                    setupStr.c_str(),
+                    comp->getName());
             }
             Log.info("-----");
+        }
+
+        void getComponentTimings(JsonObject obj) {
+            JsonArray arr = obj.createNestedArray("components");
+            uint32_t millisNow = millis();
+            for(auto& comp : components) {
+                JsonObject compObj = arr.createNestedObject();
+                compObj["name"] = comp->getName();
+                compObj["total"] = (double)comp->getTotalLoopTime() / millisNow * 100.0f;
+                compObj["max"] = comp->getMaxLoopTime();
+                compObj["setup"] = comp->getSetupTime();
+            }
         }
 
         /*void reboot() {

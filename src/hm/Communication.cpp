@@ -40,23 +40,23 @@ void Communication::setup(bool *serialDebug, bool *privacyMode, bool *printWhole
     mPrintWholeTrace = printWholeTrace;
 }
 
-void Communication::addPayloadListener(PayloadListener cb) {
+void Communication::setPayloadListener(PayloadListener cb) {
     this->cbPayload = cb;
 }
 
-void Communication::addPowerLimitAckListener(Listener cb) {
+void Communication::setPowerLimitAckListener(Listener cb) {
     this->cbPwrAck = cb;
 }
 
-void Communication::addPowerPowerAckListener(Listener cb) {
+void Communication::setPowerPowerAckListener(Listener cb) {
     this->cbPwrPowerAck = cb;
 }
 
-void Communication::addPowerRebootAckListener(Listener cb) {
+void Communication::setPowerRebootAckListener(Listener cb) {
     this->cbPwrRebootAck = cb;
 }
 
-void Communication::addAlarmListener(Listener cb) {
+void Communication::setAlarmListener(Listener cb) {
     this->cbAlarm = cb;
 }
 

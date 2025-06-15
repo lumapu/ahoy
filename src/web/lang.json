@@ -2118,6 +2118,11 @@
                     "token": "TCP_DISCONNECTED",
                     "en": "TCP disconnected",
                     "de": "TCP nicht verbunden"
+                },
+                {
+                    "token": "COMPONENTS",
+                    "en": "Components",
+                    "de": "Komponenten"
                 }
             ]
         },

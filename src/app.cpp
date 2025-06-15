@@ -76,7 +76,7 @@ app::app()
 }
 
 void app::setup() {
-    registerComponent(&Timer);
+    registerComponent(&Timer, []() { Timer.setup(); });
 
     #if defined(ESP32)
         esp_task_wdt_init(WDT_TIMEOUT_SECONDS, true);
@@ -91,7 +91,6 @@ void app::setup() {
     #endif /*UTIL_LFS*/
 
     mSettings.setup(mConfig);
-    Timer.setup();
 
     esp_task_wdt_reset();
 
@@ -99,11 +98,10 @@ void app::setup() {
         PSRAM::instance().init();
         size_t sizeTotal = PSRAM::instance().getTotalPSRAM();
         size_t sizeUsed = PSRAM::instance().getUsedPSRAM();
-        if (sizeTotal > 0) {
-            Log.info("PSRAM: Es sind %u von %u Bytes PSRAM verfügbar.", (sizeTotal - sizeUsed), sizeTotal);
-        } else {
-            Log.info("PSRAM: Es wurde Kein PSRAM gefunden.");
-        }
+        if (sizeTotal > 0)
+            Log.info("PSRAM: there are %u of %u Bytes available", (sizeTotal - sizeUsed), sizeTotal);
+        else
+            Log.info("PSRAM: not found");
 
         esp_task_wdt_reset();
     #endif /*UTIL_PSRAM*/
@@ -132,18 +130,9 @@ void app::setup() {
         #endif /*UTIL_LFS || UTIL_I2C*/
     #endif /*UTIL_STORE*/
 
-    bool ethEnable = false;
+
     #if defined(ETHERNET)
-    this->mNetwork = static_cast<Network*>(new EthernetEsp32());
-    ethEnable = this->mConfig->eth.enabled;
-    NetworkConfig::EthPinout ethPinout(
-        this->mConfig->eth.pinCs,
-        this->mConfig->eth.pinSclk,
-        this->mConfig->eth.pinMiso,
-        this->mConfig->eth.pinMosi,
-        this->mConfig->eth.pinIrq,
-        this->mConfig->eth.pinRst
-    );
+        this->mNetwork = static_cast<Network*>(new EthernetEsp32());
     #else
         #if defined(ESP32)
         this->mNetwork = static_cast<Network*>(new WifiEsp32());
@@ -151,63 +140,81 @@ void app::setup() {
         this->mNetwork = static_cast<Network*>(new WifiEsp8266());
         #endif
     #endif
-    this->mNetwork->setup(NetworkConfig(
-            this->mConfig->sys.deviceName,
-            this->mConfig->wifi.apPwd,
-            this->mConfig->wifi.stationSsid,
-            this->mConfig->wifi.stationPwd,
-            false, &this->mConfig->ip, ethEnable
-            #if defined(ESP32)
-            , &ethPinout
-            #endif
-        ), [this](bool gotIp) { this->onNetwork(gotIp); });
-    this->mNetwork->begin();
-    registerComponent(this->mNetwork);
+
+    registerComponent(this->mNetwork, [this]() {
+        bool ethEnable = false;
+        #if defined(ETHERNET)
+        ethEnable = this->mConfig->eth.enabled;
+        NetworkConfig::EthPinout ethPinout(
+            this->mConfig->eth.pinCs,
+            this->mConfig->eth.pinSclk,
+            this->mConfig->eth.pinMiso,
+            this->mConfig->eth.pinMosi,
+            this->mConfig->eth.pinIrq,
+            this->mConfig->eth.pinRst
+        );
+        #endif
+        this->mNetwork->setup(NetworkConfig(
+                this->mConfig->sys.deviceName,
+                this->mConfig->wifi.apPwd,
+                this->mConfig->wifi.stationSsid,
+                this->mConfig->wifi.stationPwd,
+                false, &this->mConfig->ip, ethEnable
+                #if defined(ESP32)
+                , &ethPinout
+                #endif
+            ), [this](bool gotIp) { this->onNetwork(gotIp); });
+        this->mNetwork->begin();
+    });
 
     this->ntp = new NtpUpdate([this](uint32_t gotTime) { this->onNtpUpdate(gotTime); });
     this->ntp->setup(mConfig->ntp.addr, mConfig->ntp.port);
 
-    esp_task_wdt_reset();
 
-    mCommunication.setup(&mConfig->serial.debug, &mConfig->serial.privacyLog, &mConfig->serial.printWholeTrace);
-    mCommunication.addPayloadListener([this] (uint8_t cmd, Inverter *iv) {
-        this->payloadLoop.queue(iv, cmd);
-    });
-    #if defined(PLUGIN_ZEROEXPORT) || defined(ENABLE_MQTT)
-    mCommunication.addPowerLimitAckListener([this] (Inverter *iv) {
-        #if defined(PLUGIN_ZEROEXPORT)
-            zeroExport.eventAckSetLimit(iv);
-        #endif /*PLUGIN_ZEROEXPORT*/
-        #if defined(ENABLE_MQTT)
-            if(mMqttEnabled)
-                mMqtt.setPowerLimitAck(iv);
-        #endif
-    });
-    #endif /*defined(PLUGIN_ZEROEXPORT) || defined(ENABLE_MQTT)*/
-    registerComponent(&mCommunication);
-    #if defined(PLUGIN_ZEROEXPORT)
-    mCommunication.addPowerPowerAckListener([this] (Inverter *iv) {
-        zeroExport.eventAckSetPower(iv);
-    });
-    mCommunication.addPowerRebootAckListener([this] (Inverter *iv) {
-        zeroExport.eventAckSetReboot(iv);
-    });
-    #endif /*PLUGIN_ZEROEXPORT*/
-
-    esp_task_wdt_reset();
-
-    // when WiFi is in client mode, then enable mqtt broker
-    #if defined(ENABLE_MQTT)
-    mMqttEnabled = (mConfig->mqtt.broker[0] > 0);
-    if (mMqttEnabled) {
-        mMqtt.setup(&mConfig->mqtt, mConfig->sys.deviceName, mConfig->dtu.sendInterval);
-        mCommunication.addAlarmListener([this](Inverter *iv) { mMqtt.alarmEvent(iv); });
-        registerComponent(&this->mMqtt);
-        this->payloadLoop.addListener([this](uint8_t cmd, Inverter *iv) {
-            this->mMqtt.onPayloadEvent(cmd, iv);
+    registerComponent(&mCommunication, [this]() {
+        mCommunication.setup(&mConfig->serial.debug, &mConfig->serial.privacyLog, &mConfig->serial.printWholeTrace);
+        mCommunication.setPayloadListener([this] (uint8_t cmd, Inverter *iv) {
+            this->payloadLoop.queue(iv, cmd);
         });
-    }
+        #if defined(PLUGIN_ZEROEXPORT) || defined(ENABLE_MQTT)
+        mCommunication.setPowerLimitAckListener([this] (Inverter *iv) {
+            #if defined(PLUGIN_ZEROEXPORT)
+                zeroExport.eventAckSetLimit(iv);
+            #endif /*PLUGIN_ZEROEXPORT*/
+            #if defined(ENABLE_MQTT)
+                if(mMqttEnabled)
+                    mMqtt.setPowerLimitAck(iv);
+            #endif
+        });
+        #endif /*defined(PLUGIN_ZEROEXPORT) || defined(ENABLE_MQTT)*/
+
+        #if defined(PLUGIN_ZEROEXPORT)
+        mCommunication.setPowerPowerAckListener([this] (Inverter *iv) {
+            zeroExport.eventAckSetPower(iv);
+        });
+        mCommunication.setPowerRebootAckListener([this] (Inverter *iv) {
+            zeroExport.eventAckSetReboot(iv);
+        });
+        #endif /*PLUGIN_ZEROEXPORT*/
+    });
+
+    #if defined(ENABLE_MQTT)
+    registerComponent(&this->mMqtt, [this]() {
+        mMqttEnabled = (mConfig->mqtt.broker[0] > 0);
+        if (mMqttEnabled) {
+            mMqtt.setup(&mConfig->mqtt, mConfig->sys.deviceName, mConfig->dtu.sendInterval);
+            mCommunication.setAlarmListener([this](Inverter *iv) { mMqtt.alarmEvent(iv); });
+
+            this->payloadLoop.addListener([this](uint8_t cmd, Inverter *iv) {
+                this->mMqtt.onPayloadEvent(cmd, iv);
+            });
+        }
+    });
     #endif
+
+
+    componentSetup();
+
     setupLed();
 
     esp_task_wdt_reset();
@@ -222,9 +229,10 @@ void app::setup() {
     mProtection = Protection::getInstance(mConfig->sys.adminPwd);
 
     #ifdef ENABLE_SYSLOG
-    mDbgSyslog.setup(mConfig->sys.deviceName, mConfig->serial.syslogEnabled,
+    registerComponent(&mDbgSyslog, [this]() {
+        mDbgSyslog.setup(mConfig->sys.deviceName, mConfig->serial.syslogEnabled,
                      mConfig->serial.syslogIp, mConfig->serial.syslogPort);
-    registerComponent(&mDbgSyslog);
+    });
     #endif
     // Plugins
     mMaxPower.setup(&mSys, mConfig->dtu.sendInterval);

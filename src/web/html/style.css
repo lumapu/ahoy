@@ -547,7 +547,6 @@ label.checkbox.console {
 }
 
 .close:hover {
-    background: ;
     background-color: #f00;
 }
 
@@ -708,6 +707,17 @@ div.chartDivContainer {
 
 div.chartdivContainer span {
     color: var(--fg2);
+}
+
+.grid-4 {
+    display: grid;
+    grid-template-columns: repeat(4, auto);
+    gap: 0.75rem 0.5rem;
+}
+
+.grid-head {
+    font-weight: bold;
+    margin-bottom: 0.5rem;
 }
 
 .wizard {

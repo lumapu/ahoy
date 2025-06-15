@@ -446,9 +446,7 @@ class RestApi {
             getRadioCmtInfo(obj.createNestedObject(F("radioCmt")));
             #endif
 
-            /*uint8_t max;
-            mApp->getSchedulerInfo(&max);
-            obj[F("schMax")] = max;*/
+            mApp->getComponentTimings(obj);
         }
 
         void getIvPowerLimitAck(JsonObject obj, uint8_t id) {

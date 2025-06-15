@@ -182,12 +182,16 @@ class app : public IApp, ComponentControl {
         }
         #endif
 
-        void registerComponent(Component *comp) {
-            this->ComponentControl::registerComponent(comp);
+        void registerComponent(Component *comp, std::function<void()> setupCb = nullptr) override {
+            this->ComponentControl::registerComponent(comp, setupCb);
         }
 
         void unregisterComponent(String name) {
             this->ComponentControl::unregisterComponent(name);
+        }
+
+        void getComponentTimings(JsonObject obj) override {
+            this->ComponentControl::getComponentTimings(obj);
         }
 
         bool saveSettings(bool reboot) override {
