@@ -117,6 +117,36 @@ typedef PubSerial<HmSystem> PubSerialType;
 #endif
 // Plugin Battery - Ende
 
+#define IFDEF_PLUGIN(PLUGIN, ...) \
+    IF_##PLUGIN(__VA_ARGS__)
+
+#define PLUGIN_ARGS \
+    /* optionales Komma beachten */ \
+    IFDEF_PLUGIN(PLUGIN_ZEROEXPORT, &this->zeroExport) \
+    IFDEF_PLUGIN(PLUGIN_POWERMETER, , &this->powermeter) \
+    IFDEF_PLUGIN(PLUGIN_CONSUMER, , &this->consumer) \
+    IFDEF_PLUGIN(PLUGIN_BATTERY, , &this->battery)
+
+#define IF_PLUGIN_ZEROEXPORT(...) __VA_ARGS__
+#ifndef PLUGIN_ZEROEXPORT
+#define IF_PLUGIN_ZEROEXPORT(...)
+#endif
+
+#define IF_PLUGIN_POWERMETER(...) __VA_ARGS__
+#ifndef PLUGIN_POWERMETER
+#define IF_PLUGIN_POWERMETER(...)
+#endif
+
+#define IF_PLUGIN_CONSUMER(...) __VA_ARGS__
+#ifndef PLUGIN_CONSUMER
+#define IF_PLUGIN_CONSUMER(...)
+#endif
+
+#define IF_PLUGIN_BATTERY(...) __VA_ARGS__
+#ifndef PLUGIN_BATTERY
+#define IF_PLUGIN_BATTERY(...)
+#endif
+
 class app : public IApp, ComponentControl {
     public: /* types */
         using InverterStatus = Inverter::InverterStatus;

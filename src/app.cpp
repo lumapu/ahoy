@@ -212,34 +212,8 @@ void app::setup() {
 
     esp_task_wdt_reset();
 
-    this->web.setup(mConfig
-        #if defined(PLUGIN_ZEROEXPORT)
-        , &this->zeroExport
-        #endif
-        #if defined(PLUGIN_POWERMETER)
-        , &this->powermeter
-        #endif
-        #if defined(PLUGIN_CONSUMER)
-        , &this->consumer
-        #endif
-        #if defined(PLUGIN_BATTERY)
-        , &this->battery
-        #endif
-    );
-    this->api.setup(&mSettings
-        #if defined(PLUGIN_ZEROEXPORT)
-        , &this->zeroExport
-        #endif
-        #if defined(PLUGIN_POWERMETER)
-        , &this->powermeter
-        #endif
-        #if defined(PLUGIN_CONSUMER)
-        , &this->consumer
-        #endif
-        #if defined(PLUGIN_BATTERY)
-        , &this->battery
-        #endif
-    );
+    this->web.setup(mConfig, PLUGIN_ARGS);
+    this->api.setup(&mSettings, PLUGIN_ARGS);
     registerComponent(&this->web);
     this->payloadLoop.addListener([this](uint8_t cmd, Inverter *iv) {
         this->web.payloadEvent(cmd, iv);
