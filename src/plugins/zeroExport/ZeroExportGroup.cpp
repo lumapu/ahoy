@@ -8,7 +8,7 @@
 #include <algorithm>
 #include <cstring>
 #include "ZeroExportGroup.hpp"
-#include "<esp_task_wdt.h>"
+#include <esp_task_wdt.h>
 
 ZeroExportGroup::ZeroExportGroup(uint8_t id)
     : id {id}
