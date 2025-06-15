@@ -42,7 +42,7 @@ void DisplayEPaper::init(uint8_t type, uint8_t _CS, uint8_t _DC, uint8_t _RST, u
             _display->epd2.init(_SCK, _MOSI, 115200, true, 20, false);
             #endif
         #endif
-        _display->init(0, true, 20, false);
+        _display->init(0, true, 5, false);
         _display->setRotation(mDisplayRotation);
         _display->setFullWindow();
         _display->setTextColor(GxEPD_BLACK);
