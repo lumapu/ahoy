@@ -360,12 +360,6 @@ void app::regularTickers(void) {
     if (mConfig->dtu.rstValsNotAvail)
         Timer.everyMin([this]() { tickMinute(); }, "tMin");
 
-    // Plugins
-    #if defined(PLUGIN_DISPLAY)
-    if (DISP_TYPE_T0_NONE != mConfig->display.type)
-        Timer.everySec([this]() { this->display.tickerSecond(); }, "disp");
-    #endif
-
     // Plugin ZeroExport
     #if defined(PLUGIN_ZEROEXPORT)
     Timer.everySec(std::bind(&ZeroExport::tickSecond, &zeroExport), "ZeroExport");

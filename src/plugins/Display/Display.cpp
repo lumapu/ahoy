@@ -84,14 +84,14 @@ void Display::setup(SettingDisplay *cfg) {
         &this->taskHandle,
         TaskCoreNumber
     );
+
+    Timer.everySec([this]() {
+        tickSec = true;
+    }, "dispS");
 }
 
 void Display::onPayloadEvent(uint8_t cmd) {
     this->newPayload = true;
-}
-
-void Display::tickerSecond() {
-    tickSec = true;
 }
 
 void Display::loopStart(Display* c) {
@@ -100,12 +100,10 @@ void Display::loopStart(Display* c) {
     #endif
 
     for (;;) {
-        uint32_t start = millis();
         c->loop();
         #if defined(DISPLAY_CLIENT_USE_WATCHDOG)
         esp_task_wdt_reset();
         #endif
-        c->updateTimeInfo(millis() - start);
     }
 }
 
@@ -118,6 +116,7 @@ void Display::loop() {
 
     if(tickSec) {
         tickSec = false;
+        uint32_t start = millis();
 
         bool requestRefresh = false;
 
@@ -141,6 +140,7 @@ void Display::loop() {
             this->epaper.tickerSecond();
         }
         #endif
+        updateTimeInfo(millis() - start);
     }
 
     vTaskDelay(10);

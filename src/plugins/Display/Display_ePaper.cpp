@@ -22,8 +22,6 @@ DisplayEPaper::DisplayEPaper()
     memset(_fmtText, 0, EPAPER_MAX_TEXT_LEN);
 }
 
-
-//***************************************************************************
 void DisplayEPaper::init(uint8_t type, uint8_t _CS, uint8_t _DC, uint8_t _RST, uint8_t _BUSY, uint8_t _SCK, uint8_t _MOSI) {
     mRefreshState = RefreshStatus::LOGO;
     mSecondCnt = 0;
@@ -55,7 +53,6 @@ void DisplayEPaper::config(uint8_t rotation, bool enPowerSave) {
     mEnPowerSave = enPowerSave;
 }
 
-//***************************************************************************
 void DisplayEPaper::fullRefresh() {
     if(RefreshStatus::DONE != mRefreshState)
         return;
@@ -64,7 +61,6 @@ void DisplayEPaper::fullRefresh() {
     mRefreshState = RefreshStatus::BLACK;
 }
 
-//***************************************************************************
 void DisplayEPaper::refreshLoop() {
     switch(mRefreshState) {
         case RefreshStatus::LOGO:
@@ -110,7 +106,7 @@ void DisplayEPaper::refreshLoop() {
             break;
     }
 }
-//***************************************************************************
+
 void DisplayEPaper::headlineIP() {
     int16_t tbx, tby;
     uint16_t tbw, tbh;
@@ -134,7 +130,7 @@ void DisplayEPaper::headlineIP() {
         _display->println(_fmtText);
     } while (_display->nextPage());
 }
-//***************************************************************************
+
 void DisplayEPaper::lastUpdatePaged() {
     int16_t tbx, tby;
     uint16_t tbw, tbh;
@@ -154,7 +150,7 @@ void DisplayEPaper::lastUpdatePaged() {
         _display->println(_fmtText);
     } while (_display->nextPage());
 }
-//***************************************************************************
+
 void DisplayEPaper::versionFooter() {
     int16_t tbx, tby;
     uint16_t tbw, tbh;
@@ -174,7 +170,7 @@ void DisplayEPaper::versionFooter() {
         _display->println(_fmtText);
     } while (_display->nextPage());
 }
-//***************************************************************************
+
 void DisplayEPaper::offlineFooter() {
     int16_t tbx, tby;
     uint16_t tbw, tbh;
@@ -194,7 +190,7 @@ void DisplayEPaper::offlineFooter() {
         _display->println(_fmtText);
     } while (_display->nextPage());
 }
-//***************************************************************************
+
 void DisplayEPaper::actualPowerPaged(float totalPower, float totalYieldDay, float totalYieldTotal, uint8_t isprod) {
     int16_t tbx, tby;
     uint16_t tbw, tbh, x, y;
@@ -284,7 +280,7 @@ void DisplayEPaper::actualPowerPaged(float totalPower, float totalYieldDay, floa
         yield();
     } while (_display->nextPage());
 }
-//***************************************************************************
+
 void DisplayEPaper::loop(float totalPower, float totalYieldDay, float totalYieldTotal, uint8_t isprod, String ip, bool networkConnected) {
     mNetworkConnected = networkConnected;
     if(RefreshStatus::DONE != mRefreshState)
@@ -310,7 +306,6 @@ void DisplayEPaper::loop(float totalPower, float totalYieldDay, float totalYield
     _display->powerOff();
 }
 
-//***************************************************************************
 void DisplayEPaper::tickerSecond() {
     if(RefreshStatus::LOGO_WAIT == mRefreshState) {
         if(mSecondCnt > 0)

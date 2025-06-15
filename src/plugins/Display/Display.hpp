@@ -46,7 +46,6 @@ class Display : public Component {
 
         void setup(SettingDisplay *cfg);
         void onPayloadEvent(uint8_t cmd);
-        void tickerSecond();
 
     private:
         static void loopStart(Display* c);
