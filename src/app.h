@@ -122,7 +122,7 @@ typedef PubSerial<HmSystem> PubSerialType;
 
 #define PLUGIN_ARGS \
     /* optionales Komma beachten */ \
-    IFDEF_PLUGIN(PLUGIN_ZEROEXPORT, &this->zeroExport) \
+    IFDEF_PLUGIN(PLUGIN_ZEROEXPORT, , &this->zeroExport) \
     IFDEF_PLUGIN(PLUGIN_POWERMETER, , &this->powermeter) \
     IFDEF_PLUGIN(PLUGIN_CONSUMER, , &this->consumer) \
     IFDEF_PLUGIN(PLUGIN_BATTERY, , &this->battery)

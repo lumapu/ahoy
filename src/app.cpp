@@ -217,8 +217,8 @@ void app::setup() {
     #endif
 
     registerComponent(&this->web, [this]() {
-        this->web.setup(mConfig, PLUGIN_ARGS);
-        this->api.setup(&mSettings, PLUGIN_ARGS);
+        this->web.setup(mConfig PLUGIN_ARGS);
+        this->api.setup(&mSettings PLUGIN_ARGS);
         this->payloadLoop.addListener([this](uint8_t cmd, Inverter *iv) {
             this->web.payloadEvent(cmd, iv);
         });
