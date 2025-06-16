@@ -44,6 +44,7 @@ Shelly plug S
     jsonPathState               output
     jsonPathPercent
     jsonPathPower               apower
+    jsonPathEnergyConsum:       aenergy.total
     urlSet                      192.168.1.1/relay/0
     varState                    turn
     varPercent

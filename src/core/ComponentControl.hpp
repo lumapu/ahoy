@@ -54,7 +54,7 @@ class ComponentControl {
             }
 
             if(millis() - this->lastPrint > PrintInterval) {
-                printComponentTimings();
+                //printComponentTimings();
                 this->lastPrint = millis();
             }
         }
@@ -83,7 +83,7 @@ class ComponentControl {
             }
         }
 
-        void printComponentTimings() {
+        /*void printComponentTimings() {
             uint32_t millisNow = millis();
             Log.info("-----");
             Log.info("Component Timings");
@@ -96,7 +96,7 @@ class ComponentControl {
                     comp->getName());
             }
             Log.info("-----");
-        }
+        }*/
 
         void getComponentTimings(JsonObject obj) {
             JsonArray arr = obj.createNestedArray("components");

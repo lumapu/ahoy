@@ -34,6 +34,13 @@ class PayloadLoop : public Component {
             this->listeners.push_back(listener);
         }
 
+        /*void removeListener(std::function<void(uint8_t cmd, Inverter *iv)> listener) {
+            auto it = std::remove(this->listeners.begin(), this->listeners.end(), listener);
+            if (it != this->listeners.end()) {
+                this->listeners.erase(it);
+            }
+        }*/
+
         void queue(Inverter *iv, uint8_t cmd) {
             std::pair<Inverter*, uint8_t> pair(iv, cmd);
             xQueueSend(this->payloadQueue, &pair, 0);

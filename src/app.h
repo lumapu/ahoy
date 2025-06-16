@@ -195,9 +195,9 @@ class app : public IApp, ComponentControl {
         }
 
         bool saveSettings(bool reboot) override {
-            mShowRebootRequest = true; // only message on index, no reboot
-            mSavePending = true;
-            mSaveReboot = reboot;
+            this->showRebootRequest = true; // only message on index, no reboot
+            this->savePending = true;
+            this->saveReboot = reboot;
             if(reboot) {
                 Timer.resetTicker();
             }
@@ -206,11 +206,11 @@ class app : public IApp, ComponentControl {
         }
 
         bool getSavePending() override {
-            return mSavePending;
+            return this->savePending;
         }
 
         bool getShouldReboot() override {
-            return mSaveReboot;
+            return this->saveReboot;
         }
 
         void scanNetworks() override {
@@ -301,7 +301,7 @@ class app : public IApp, ComponentControl {
         }
 
         bool getRebootRequestState() override {
-            return mShowRebootRequest;
+            return this->showRebootRequest;
         }
 
         #if defined(ENABLE_MQTT)
@@ -408,7 +408,7 @@ class app : public IApp, ComponentControl {
         void setTimestamp(uint32_t newTime) override {
             Log.debug(DebugPrint::Function::System, "setTimestamp: %d", newTime);
             if(0 == newTime)
-                this->ntp->updateTime(this->mNetwork->isWiredConnection());
+                this->ntp.updateTime(this->mNetwork->isWiredConnection());
             else {
                 Timer.setTimestamp(newTime);
                 onNtpUpdate(false);
@@ -457,7 +457,6 @@ class app : public IApp, ComponentControl {
         #define CHECK_AVAIL     true
         #define SKIP_YIELD_DAY  true
 
-        void resetSystem(void);
         void zeroIvValues(bool checkAvail = false, bool skipYieldDay = true);
 
         void mqttConnectCb(void);
@@ -478,10 +477,10 @@ class app : public IApp, ComponentControl {
 
         void tickSave(void) {
             if(!mSettings.saveSettings())
-                mSaveReboot = false;
-            mSavePending = false;
+                this->saveReboot = false;
+            this->savePending = false;
 
-            if(mSaveReboot)
+            if(this->saveReboot)
                 setRebootFlag();
         }
 
@@ -508,15 +507,15 @@ class app : public IApp, ComponentControl {
         Communication mCommunication;
         PayloadLoop payloadLoop;
 
-        bool mShowRebootRequest = false;
+        bool showRebootRequest;
 
         Network *mNetwork = nullptr;
-        NtpUpdate *ntp;
+        NtpUpdate ntp;
         Web web;
         RestApi api;
         Protection *mProtection = nullptr;
         #ifdef ENABLE_SYSLOG
-        DbgSyslog mDbgSyslog;
+        DbgSyslog syslog;
         #endif
 
         PubSerialType mPubSerial;
@@ -524,14 +523,11 @@ class app : public IApp, ComponentControl {
 
         Settings mSettings;
         Settings::Config *mConfig = nullptr;
-        bool mSavePending = false;
-        bool mSaveReboot = false;
+        bool savePending;
+        bool saveReboot;
 
-        uint8_t mSendLastIvId = 0;
         SemaphoreHandle_t mutexSendIv;
         StaticSemaphore_t mutexSendIvBuffer;
-
-        bool mNetworkConnected = false;
 
         // sun
         int32_t mCalculatedTimezoneOffset = 0;
@@ -541,7 +537,7 @@ class app : public IApp, ComponentControl {
         #if defined(ENABLE_MQTT)
         PubMqtt mMqtt;
         #endif
-        bool mMqttEnabled = false;
+        bool mqttEnabled;
 
         // plugins
         MaxPower mMaxPower;

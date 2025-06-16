@@ -11,8 +11,11 @@
 
 app::app()
     : mSys(this, [this](Inverter* iv) { onInverterAdded(iv); })
+    , showRebootRequest {false}
+    , savePending {false}
+    , saveReboot {false}
     , mCommunication {}
-    , ntp {nullptr}
+    , ntp {[this](uint32_t gotTime) { this->onNtpUpdate(gotTime); }}
     , mSettings(&mSys, [this](const Settings::Config* cfg) { onSettingsChanged(cfg); })
     , mSunrise {0}
     , mSunset  {0}
@@ -25,6 +28,7 @@ app::app()
         mqttConnectCb();
     }}
     #endif
+    , mqttEnabled {false}
     #if defined(ENABLE_HISTORY)
     , mHistory {this, &mSys, [this](HistoryData::StorageType type) { historyEventListener((uint8_t)type); }}
     #endif
@@ -50,7 +54,7 @@ app::app()
     Log.setup(this, [this](DebugPrint::Level level, uint64_t timestamp, const char* msg) {
         this->web.debugLogCallback(level, timestamp, msg);
         #if defined(ENABLE_SYSLOG)
-        mDbgSyslog.callback(level, timestamp, msg);
+        syslog.callback(level, timestamp, msg);
         #endif
     });
 
@@ -83,9 +87,6 @@ void app::setup() {
         esp_task_wdt_add(NULL);
     #endif
 
-    resetSystem();
-    esp_task_wdt_reset();
-
     #if defined(UTIL_LFS)
         LFS::instance().init();
     #endif /*UTIL_LFS*/
@@ -99,7 +100,7 @@ void app::setup() {
         size_t sizeTotal = PSRAM::instance().getTotalPSRAM();
         size_t sizeUsed = PSRAM::instance().getUsedPSRAM();
         if (sizeTotal > 0)
-            Log.info("PSRAM: there are %u of %u Bytes available", (sizeTotal - sizeUsed), sizeTotal);
+            Log.info("PSRAM: %u of %u Bytes available", (sizeTotal - sizeUsed), sizeTotal);
         else
             Log.info("PSRAM: not found");
 
@@ -167,8 +168,11 @@ void app::setup() {
         this->mNetwork->begin();
     });
 
-    this->ntp = new NtpUpdate([this](uint32_t gotTime) { this->onNtpUpdate(gotTime); });
-    this->ntp->setup(mConfig->ntp.addr, mConfig->ntp.port);
+    registerComponent(&ntp, [this]() {
+        this->ntp.setup(mConfig->ntp.addr, mConfig->ntp.port);
+        Timer.every([this]() { this->ntp.updateTime(this->mNetwork->isWiredConnection()); }, mConfig->ntp.interval * 60, "ntp");
+    });
+
 
 
     registerComponent(&mCommunication, [this]() {
@@ -182,7 +186,7 @@ void app::setup() {
                 zeroExport.eventAckSetLimit(iv);
             #endif /*PLUGIN_ZEROEXPORT*/
             #if defined(ENABLE_MQTT)
-                if(mMqttEnabled)
+                if(this->mqttEnabled)
                     mMqtt.setPowerLimitAck(iv);
             #endif
         });
@@ -200,8 +204,8 @@ void app::setup() {
 
     #if defined(ENABLE_MQTT)
     registerComponent(&this->mMqtt, [this]() {
-        mMqttEnabled = (mConfig->mqtt.broker[0] > 0);
-        if (mMqttEnabled) {
+        this->mqttEnabled = (mConfig->mqtt.broker[0] > 0);
+        if (this->mqttEnabled) {
             mMqtt.setup(&mConfig->mqtt, mConfig->sys.deviceName, mConfig->dtu.sendInterval);
             mCommunication.setAlarmListener([this](Inverter *iv) { mMqtt.alarmEvent(iv); });
 
@@ -212,78 +216,73 @@ void app::setup() {
     });
     #endif
 
-
-    componentSetup();
-
-    setupLed();
-
-    esp_task_wdt_reset();
-
-    this->web.setup(mConfig, PLUGIN_ARGS);
-    this->api.setup(&mSettings, PLUGIN_ARGS);
-    registerComponent(&this->web);
-    this->payloadLoop.addListener([this](uint8_t cmd, Inverter *iv) {
-        this->web.payloadEvent(cmd, iv);
+    registerComponent(&this->web, [this]() {
+        this->web.setup(mConfig, PLUGIN_ARGS);
+        this->api.setup(&mSettings, PLUGIN_ARGS);
+        this->payloadLoop.addListener([this](uint8_t cmd, Inverter *iv) {
+            this->web.payloadEvent(cmd, iv);
+        });
     });
 
     mProtection = Protection::getInstance(mConfig->sys.adminPwd);
 
     #ifdef ENABLE_SYSLOG
-    registerComponent(&mDbgSyslog, [this]() {
-        mDbgSyslog.setup(mConfig->sys.deviceName, mConfig->serial.syslogEnabled,
+    registerComponent(&syslog, [this]() {
+        syslog.setup(mConfig->sys.deviceName, mConfig->serial.syslogEnabled,
                      mConfig->serial.syslogIp, mConfig->serial.syslogPort);
     });
     #endif
-    // Plugins
-    mMaxPower.setup(&mSys, mConfig->dtu.sendInterval);
+
+
     #if defined(PLUGIN_DISPLAY)
-    if (DISP_TYPE_T0_NONE != mConfig->display.type)
-        this->display.setup(&mConfig->display);
-        this->payloadLoop.addListener([this](uint8_t cmd, Inverter *iv) {
-            this->display.onPayloadEvent(cmd);
+        registerComponent(&this->display, [this]() {
+            if (DISP_TYPE_T0_NONE != mConfig->display.type)
+                this->display.setup(&mConfig->display);
+            this->payloadLoop.addListener([this](uint8_t cmd, Inverter *iv) {
+                this->display.onPayloadEvent(cmd);
+            });
         });
-        registerComponent(&this->display);
     #endif
 
-    esp_task_wdt_reset();
-
-    // Plugin Powermeter
     #if defined(PLUGIN_POWERMETER)
-    this->powermeter.setup(&mConfig->powermeter, mConfig->mqtt.topic, &mMqtt);
-    registerComponent(&this->powermeter);
+    registerComponent(&this->powermeter, [this]() {
+        this->powermeter.setup(&mConfig->powermeter, mConfig->mqtt.topic, &mMqtt);
+    });
     #endif /*PLUGIN_POWERMETER*/
-    // Plugin Powermeter - Ende
 
-    // Plugin Battery
     #if defined(PLUGIN_BATTERY)
-    this->battery.setup(&mConfig->battery, mConfig->mqtt.topic, &mMqtt);
-    registerComponent(&this->battery);
+    registerComponent(&this->battery, [this]() {
+        this->battery.setup(&mConfig->battery, mConfig->mqtt.topic, &mMqtt);
+    });
     #endif /*PLUGIN_BATTERY*/
-    // Plugin Battery - Ende
 
-    // Plugin ZeroExport
-    #if defined(PLUGIN_ZEROEXPORT)
-    zeroExport.setup(&mConfig->zeroExport, &this->powermeter, &this->battery, mConfig->mqtt.topic, &mMqtt);
-    if(mConfig->nrf.enabled || mConfig->cmt.enabled) {
-        registerComponent(&this->zeroExport);
-        this->payloadLoop.addListener([this](uint8_t cmd, Inverter *iv) {
-            if(AlarmData != cmd)
-                this->zeroExport.eventNewDataAvailable(iv);
-        });
-    }
-    #endif /*PLUGIN_ZEROEXPORT*/
-    // Plugin ZeroExport - Ende
-
-    // Plugin Consumer
     #if defined(PLUGIN_CONSUMER)
-    this->consumer.setup(&mConfig->consumer, &this->powermeter, mConfig->mqtt.topic, &mMqtt);
-    registerComponent(&this->consumer);
+    registerComponent(&this->consumer, [this]() {
+        this->consumer.setup(&mConfig->consumer, &this->powermeter, mConfig->mqtt.topic, &mMqtt);
+    });
     #endif /*PLUGIN_CONSUMER*/
-    // Plugin Consumer - Ende
+
+    #if defined(PLUGIN_ZEROEXPORT)
+    registerComponent(&this->zeroExport, [this](){
+        if(mConfig->nrf.enabled || mConfig->cmt.enabled) {
+            zeroExport.setup(&mConfig->zeroExport, &this->powermeter, &this->battery, mConfig->mqtt.topic, &mMqtt);
+
+            this->payloadLoop.addListener([this](uint8_t cmd, Inverter *iv) {
+                if(AlarmData != cmd)
+                    this->zeroExport.eventNewDataAvailable(iv);
+            });
+        }
+    });
+    #endif /*PLUGIN_ZEROEXPORT*/
 
     #if defined(PLUGIN_POWERMETER) || defined(PLUGIN_CONSUMER) || defined(PLUGIN_ZEROEXPORT) || defined(PLUGIN_BATTERY)
     registerComponent(&this->httpHelper);
     #endif
+
+    componentSetup();
+
+    setupLed();
+    mMaxPower.setup(&mSys, mConfig->dtu.sendInterval);
 
     #if defined(ENABLE_HISTORY)
     mHistory.setup(&mConfig->dtu);
@@ -315,31 +314,27 @@ void app::loop(void) {
 }
 
 void app::onNetwork(bool connected) {
-    mNetworkConnected = connected;
     #if defined(ENABLE_MQTT)
-    if (mMqttEnabled)
+    if (this->mqttEnabled)
         mMqtt.onNetworkConnectionChanged(connected);
     #endif
 
     if(connected) {
-        this->ntp->updateTime(this->mNetwork->isWiredConnection());
+        this->ntp.updateTime(this->mNetwork->isWiredConnection());
 
         Timer.resetTickerByName("tSend");
         Timer.every([this]() { tickSend(); }, mConfig->dtu.sendInterval, "tSend");
     }
 
     #if defined(ENABLE_SYSLOG)
-    mDbgSyslog.setNetworkState(connected);
+    syslog.setNetworkState(connected);
     #endif
 }
 
 void app::regularTickers(void) {
     Log.debug(DebugPrint::Function::System, "regularTickers");
-    Timer.everySec([this]() { mProtection->tickSecond(); }, "prot");
-    Timer.everySec([this]() { this->ntp->tickSecond(); }, "net");
 
     Timer.every([this]() { tickSend(); }, mConfig->dtu.sendInterval, "tSend");
-    Timer.every([this]() { this->ntp->updateTime(this->mNetwork->isWiredConnection()); }, mConfig->ntp.interval * 60, "ntp");
 
     if (mConfig->dtu.rstValsNotAvail)
         Timer.everyMin([this]() { tickMinute(); }, "tMin");
@@ -365,7 +360,7 @@ void app::regularTickers(void) {
 void app::onNtpUpdate(uint32_t utcTimestamp) {
     if(0 == utcTimestamp) {
         // try again in 5s
-        Timer.once([this]() { this->ntp->updateTime(this->mNetwork->isWiredConnection()); }, 5, "ntp");
+        Timer.once([this]() { this->ntp.updateTime(this->mNetwork->isWiredConnection()); }, 5, "ntp");
     } else {
         Timer.setTimestamp(utcTimestamp);
         Log.info("[NTP]: %s UTC", ah::getDateTimeStr(utcTimestamp).c_str());
@@ -404,7 +399,7 @@ void app::tickCalcSunrise(void) {
 
     uint32_t nxtTrig = mSunset + mConfig->sun.offsetSecEvening + 60;    // set next trigger to communication stop, +60 for safety that it is certain past communication stop
     Timer.onceAt([this]() { tickCalcSunrise(); }, nxtTrig, "Sunri");
-    if (mMqttEnabled) {
+    if (this->mqttEnabled) {
         tickSun();
         nxtTrig = mSunrise + mConfig->sun.offsetSecMorning + 1;         // one second safety to trigger correctly
         Timer.onceAt([this]() { tickSunrise(); }, nxtTrig, "mqSr");    // trigger on sunrise to update 'dis_night_comm'
@@ -488,7 +483,7 @@ void app::tickMidnight(void) {
         zeroIvValues(!CHECK_AVAIL, !SKIP_YIELD_DAY);
 
         #if defined(ENABLE_MQTT)
-        if (mMqttEnabled)
+        if (this->mqttEnabled)
             mMqtt.tickerMidnight();
         #endif
     }
@@ -576,17 +571,6 @@ void app:: zeroIvValues(bool checkAvail, bool skipYieldDay) {
 
         this->payloadLoop.queue(iv, RealTimeRunData_Debug);
     });
-}
-
-void app::resetSystem(void) {
-    mMqttEnabled = false;
-
-    mSendLastIvId = 0;
-    mShowRebootRequest = false;
-    mSavePending = false;
-    mSaveReboot = false;
-
-    mNetworkConnected = false;
 }
 
 void app::mqttConnectCb(void) {
@@ -840,7 +824,7 @@ void app::unsubscribeExtern(const char *subTopic) {
 void app::onInverterAdded(Inverter *iv) {
     iv->setOnStateChangeListener([this](Inverter *iv, InverterStatus oldState, InverterStatus newState) {
         #if defined(ENABLE_MQTT)
-        if(mMqttEnabled)
+        if(this->mqttEnabled)
             mMqtt.onInveterStateChange(iv, oldState, newState);
         #endif
         if(InverterStatus::OFF == newState) {

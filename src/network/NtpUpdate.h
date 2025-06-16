@@ -12,10 +12,12 @@
 #include "ESPAsyncUDP.h"
 #endif
 
+#include "../core/Component.hpp"
+
 #if defined(ETHERNET)
 #include <ETH.h>
 #endif
-class NtpUpdate {
+class NtpUpdate : public Component {
     public: /*types*/
         typedef std::function<void(uint32_t utcTimestamp)> OnTimeCB;
         constexpr static uint8_t NtpPacketSize = 48;
@@ -25,7 +27,7 @@ class NtpUpdate {
         ~NtpUpdate();
 
         void setup(const char* dnsAddr, uint16_t port);
-        void tickSecond();
+        void loop();
 
         void updateTime(bool isWired);
 
@@ -38,7 +40,7 @@ class NtpUpdate {
 
     private:
         OnTimeCB onTimeCB;
-        uint8_t timeoutSec;
+        uint32_t timeoutMs;
         IPAddress ntpIp;
         bool dnsCallbackReady;
         AsyncUDP udp;

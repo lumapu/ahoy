@@ -11,8 +11,9 @@
 #include "Network.h"
 
 NtpUpdate::NtpUpdate(OnTimeCB onTimeCB)
-    : onTimeCB {onTimeCB}
-    , timeoutSec {0}
+    : Component("Ntp")
+    , onTimeCB {onTimeCB}
+    , timeoutMs {0}
     , ntpIp {IPADDR_NONE}
     , dnsCallbackReady {false}
     , udp {}
@@ -37,16 +38,17 @@ void NtpUpdate::setup(const char* dnsAddr, uint16_t port) {
     this->port = port;
 }
 
-void NtpUpdate::tickSecond() {
+void NtpUpdate::loop() {
     if(this->dnsCallbackReady) {
         this->dnsCallbackReady = false;
         startNtpUpdate();
     }
 
-    if(this->timeoutSec) {
-        this->timeoutSec--;
-        if(!this->timeoutSec)
+    if(this->timeoutMs) {
+        if(millis() > this->timeoutMs) {
+            this->timeoutMs = 0; // clear timeout
             this->onTimeCB(0); // timeout
+        }
     }
 }
 
@@ -56,7 +58,7 @@ void NtpUpdate::updateTime(bool isWired) {
         return;
     }
 
-    this->timeoutSec = 30;
+    this->timeoutMs = millis() + 30000; // 30s
 
     ip_addr_t ipaddr;
     this->ntpIp = WiFi.gatewayIP();
@@ -137,6 +139,6 @@ void NtpUpdate::handleNTPPacket(AsyncUDPPacket packet) {
     unsigned long secsSince1900 = highWord << 16 | lowWord;
 
     this->udp.close();
-    this->timeoutSec = 0; // clear timeout
+    this->timeoutMs = 0; // clear timeout
     this->onTimeCB(secsSince1900 - 2208988800UL);
 }

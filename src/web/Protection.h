@@ -12,6 +12,7 @@
 
 #include "../config/config.h"
 #include "../utils/helper.h"
+#include "../utils/Scheduler.hpp"
 
 class Protection {
     protected:
@@ -21,6 +22,8 @@ class Protection {
             mWebIp.fill(0);
             mApiIp.fill(0);
             mToken.fill(0);
+
+            Timer.everySec([this]() { tickSecond(); }, "prot");
         }
 
     public:
@@ -30,6 +33,7 @@ class Protection {
         static Protection* getInstance(const char *pwd) {
             if(nullptr == mInstance)
                 mInstance = new Protection(pwd);
+
             return mInstance;
         }
 
