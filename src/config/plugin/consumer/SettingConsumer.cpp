@@ -99,9 +99,9 @@ void SettingConsumer::fromJson(JsonObject obj) {
                     getChar(objCfg, F("jsonPathPercent"), cfg->jsonPathPercent, ConsumerCfg::MaxLengthJsonpath);
                     getChar(objCfg, F("jsonPathPower"), cfg->jsonPathPower, ConsumerCfg::MaxLengthJsonpath);
                     // Properties Set
-                    getChar(objCfg, F("urlSet"), cfg->urlSet, ConsumerCfg::MaxLengthJsonpath);
-                    getChar(objCfg, F("varState"), cfg->varState, ConsumerCfg::MaxLengthJsonpath);
-                    getChar(objCfg, F("varPercent"), cfg->varPercent, ConsumerCfg::MaxLengthJsonpath);
+                    getChar(objCfg, F("urlSet"), cfg->urlSet, ConsumerCfg::MaxLengthUrl);
+                    getChar(objCfg, F("varState"), cfg->varState, ConsumerCfg::MaxLengthUrl);
+                    getChar(objCfg, F("varPercent"), cfg->varPercent, ConsumerCfg::MaxLengthUrl);
 
 
                     // Replace the old configuration with the new one

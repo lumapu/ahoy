@@ -71,9 +71,9 @@ class ConsumerCfg {
         uint8_t refresh;
         // Properties State
         char urlState[MaxLengthUrl];
-        char jsonPathState[MaxLengthUser];
-        char jsonPathPercent[MaxLengthUser];
-        char jsonPathPower[MaxLengthUser];
+        char jsonPathState[MaxLengthJsonpath];
+        char jsonPathPercent[MaxLengthJsonpath];
+        char jsonPathPower[MaxLengthJsonpath];
         // Properties Get
         char urlSet[MaxLengthUrl];
         char varState[MaxLengthUrl];
