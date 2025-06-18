@@ -180,6 +180,7 @@ void HistoryData::backupToFile() {
             uint8_t* ptr = reinterpret_cast<uint8_t*>(this->curPwrDay.data.data());
             fp.write(ptr, DataLength * sizeof(uint16_t));
             fp.close();
+            fp.flush(); // write cached data to disk
         }
         lfs.unlock();
     } else

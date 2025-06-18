@@ -23,6 +23,7 @@ class IApp {
         virtual void getComponentTimings(JsonObject obj) = 0;
 
         virtual bool saveSettings(bool reboot) = 0;
+        virtual bool isSettingsCrcValid() = 0;
         virtual bool getSavePending() = 0;
         virtual bool getShouldReboot() = 0;
         virtual void setRebootFlag() = 0;

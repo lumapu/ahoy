@@ -2123,6 +2123,21 @@
                     "token": "COMPONENTS",
                     "en": "Components",
                     "de": "Komponenten"
+                },
+                {
+                    "token": "TOTAL_RUNTIME",
+                    "en": "Total (of Runtime)",
+                    "de": "Gesamt (der Laufzeit)"
+                },
+                {
+                    "token": "MAX_DURATION",
+                    "en": "Max duration",
+                    "de": "Maximale Laufzeit"
+                },
+                {
+                    "token": "SETUP_TIME",
+                    "en": "Setup time",
+                    "de": "Konfigurationszeit"
                 }
             ]
         },
@@ -2178,6 +2193,11 @@
                     "token": "NO_INVERTERS_CONFIGURED",
                     "en": "no inverters configured",
                     "de": "noch keine Wechselrichter eingerichtet"
+                },
+                {
+                    "token": "CONFIG_CRC_INVALID",
+                    "en": "settings maybe corrupt, please check the configuration",
+                    "de": "Einstellungen evtl. fehlerhaft, bitte die Konfiguration &uuml;berpr&uuml;fen"
                 },
                 {
                     "token": "DEV_FIRMWARE",

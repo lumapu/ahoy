@@ -32,4 +32,15 @@ namespace ah {
         }
         return crc;
     }
+
+    uint32_t crc32(const uint8_t* buf, uint32_t length) {
+        uint32_t crc = 0xFFFFFFFF;
+        while (length--) {
+            crc ^= *buf++;
+            for (int i = 0; i < 8; i++) {
+                crc = (crc >> 1) ^ (0xEDB88320 & -(crc & 1));
+            }
+        }
+        return ~crc;
+    }
 }

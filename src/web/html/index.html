@@ -58,6 +58,9 @@
                     if(disnightcomTotal)
                         notes.push(row(iconInfo, nightCom(o, o.generic.ts_now)))
 
+                    if(!o.cfg_crc_valid)
+                        notes.push(row(iconWarn, "{#CONFIG_CRC_INVALID}", "warn"))
+
                     for(note of o.notification) {
                         if("alarm" == note.type) {
                             notes.push(row(iconWarn, "Alarm {#ON_INVERTER} " + note.iv_name + ": \"" + note.info + "\", {#THERE_ARE} " + (note.cnt-1) + " {#ALARMS}", "warn"))

@@ -127,23 +127,27 @@ typedef PubSerial<HmSystem> PubSerialType;
     IFDEF_PLUGIN(PLUGIN_CONSUMER, , &this->consumer) \
     IFDEF_PLUGIN(PLUGIN_BATTERY, , &this->battery)
 
+#ifdef PLUGIN_ZEROEXPORT
 #define IF_PLUGIN_ZEROEXPORT(...) __VA_ARGS__
-#ifndef PLUGIN_ZEROEXPORT
+#else
 #define IF_PLUGIN_ZEROEXPORT(...)
 #endif
 
+#ifdef PLUGIN_POWERMETER
 #define IF_PLUGIN_POWERMETER(...) __VA_ARGS__
-#ifndef PLUGIN_POWERMETER
+#else
 #define IF_PLUGIN_POWERMETER(...)
 #endif
 
+#ifdef PLUGIN_CONSUMER
 #define IF_PLUGIN_CONSUMER(...) __VA_ARGS__
-#ifndef PLUGIN_CONSUMER
+#else
 #define IF_PLUGIN_CONSUMER(...)
 #endif
 
+#ifdef PLUGIN_BATTERY
 #define IF_PLUGIN_BATTERY(...) __VA_ARGS__
-#ifndef PLUGIN_BATTERY
+#else
 #define IF_PLUGIN_BATTERY(...)
 #endif
 
@@ -203,6 +207,10 @@ class app : public IApp, ComponentControl {
             }
             Timer.once(std::bind(&app::tickSave, this), 3, "save");
             return true;
+        }
+
+        bool isSettingsCrcValid() override {
+            return mSettings.isCrcValid();
         }
 
         bool getSavePending() override {

@@ -17,5 +17,6 @@
 namespace ah {
     uint8_t crc8(uint8_t buf[], uint8_t len);
     uint16_t crc16(uint8_t buf[], uint8_t len, uint16_t start = 0xffff);
+    uint32_t crc32(const uint8_t* buf, uint32_t length);
 }
 #endif /*__CRC_H__*/
