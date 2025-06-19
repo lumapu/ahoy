@@ -25,6 +25,9 @@ PubMqtt::PubMqtt(IApp* app, HmSystem* sys, SubscriptionCb subscriptionCb, Connec
     , lwtTopic {nullptr}
     , disconnectReason {DisconnectReason::USER_OK}
     , receiveQueue {}
+
+    , sendQueue {}
+    , mutex_send {nullptr}
     , rxCnt {0}
     , txCnt {0}
     , notConnectedCnt {0}
@@ -42,13 +45,19 @@ PubMqtt::PubMqtt(IApp* app, HmSystem* sys, SubscriptionCb subscriptionCb, Connec
         publish(subTopic, payload, retained, false, qos);
     }}
 {
+    // Initialize the mutex for thread-safe access to the receive queue
     mutex = xSemaphoreCreateBinaryStatic(&mutexBuffer);
     xSemaphoreGive(mutex);
+
+    // Initialize the send queue mutex
+    mutex_send = xSemaphoreCreateBinaryStatic(&mutexSendBuffer);
+    xSemaphoreGive(mutex_send);
 }
 
 PubMqtt::~PubMqtt() {
     delete[] this->lwtTopic;
     vSemaphoreDelete(mutex);
+    vSemaphoreDelete(mutex_send);
 }
 
 void PubMqtt::setup(SettingMqtt* config, const char* devName, uint8_t communicationInterval) {
@@ -67,6 +76,7 @@ void PubMqtt::setup(SettingMqtt* config, const char* devName, uint8_t communicat
     this->client.onDisconnect([this](DisconnectReason reason) {
         this->disconnectReason = reason;
         this->client.connect();
+        this->client.connect();
     });
     this->client.onMessage([this](const espMqttClientTypes::MessageProperties& properties, const char* topic, const uint8_t* payload, size_t len, size_t index, size_t total) {
         if (len == 0) {
@@ -77,6 +87,8 @@ void PubMqtt::setup(SettingMqtt* config, const char* devName, uint8_t communicat
         this->receiveQueue.push(PubMqttMessage(topic, payload, len, index, total));
         xSemaphoreGive(mutex);
     });
+
+    this->client.connect();
 
     this->client.connect();
 
@@ -97,6 +109,7 @@ void PubMqtt::loop() {
     queue.swap(this->receiveQueue);
     xSemaphoreGive(mutex);
 
+    // process received messages
     while (!queue.empty()) {
         PubMqttMessage *entry = &queue.front();
         if(nullptr != this->subscriptionCb) {
@@ -106,6 +119,34 @@ void PubMqtt::loop() {
         queue.pop();
     }
 
+    // handle sending messages asynchronously
+    std::deque<PubMqttMessage_Send> squeue;
+
+    xSemaphoreTake(mutex_send, portMAX_DELAY);
+    squeue.swap(this->sendQueue);  // lokale Kopie, minimiert Blockzeit
+    xSemaphoreGive(mutex_send);
+
+    while (!squeue.empty()) {
+        PubMqttMessage_Send& entry = squeue.front();
+
+        if (!this->networkConnected || !this->config->enabled) {
+            this->notConnectedCnt++;
+            squeue.pop_front();
+            continue;
+        }
+
+        if (this->client.connected()) {
+            this->client.publish(entry.topic.c_str(), entry.qos, entry.retain, entry.payload.c_str());
+            //this->client.publish(entry.topic.c_str(), entry.qos, entry.retain, entry.payload, entry.len, entry.index, entry.total);
+            this->txCnt++;
+        } else {
+            this->notConnectedCnt++;
+        }
+
+        squeue.pop_front();
+    }
+
+    // send inverter data
     this->inverterData.loop();
 }
 
@@ -157,31 +198,59 @@ PubMqtt::DisconnectReason PubMqtt::getDisconnectReason() {
     return this->disconnectReason;
 }
 
-void PubMqtt::publish(const char *subTopic, const char *payload, bool retained, bool addTopic, uint8_t qos) {
-    if(!this->networkConnected || !this->config->enabled)
-        return;
+/**
+ * @brief Publishes a message to an MQTT topic with specified priority and options.
+ *
+ * This function creates a PubMqttMessage and inserts it into the send queue based on the given priority:
+ * - Priority 2 (High): Inserts at the front of the queue.
+ * - Priority 1 (Middle): Inserts in the middle of the queue.
+ * - Priority 0 (Low, default): Inserts at the back of the queue.
+ *
+ * The function is thread-safe and uses a mutex to protect access to the send queue.
+ *
+ * @param subTopic   The sub-topic to publish to (relative to the base topic).
+ * @param payload    The message payload as a null-terminated string.
+ * @param retained   If true, the message will be retained by the broker.
+ * @param addTopic   If true, the base topic will be prepended to subTopic.
+ * @param qos        Quality of Service level (0, 1, or 2).
+ * @param priority   Message priority (0 = low, 1 = middle, 2 = high). Values above 2 are clamped to 2.
+ */
+void PubMqtt::publish(const char *subTopic, const char *payload, bool retained, bool addTopic, uint8_t qos, uint8_t priority) {
+    if (priority > 2) priority = 2; // Begrenzen auf 0–2
 
-    xSemaphoreTake(mutex, portMAX_DELAY);
+    if (this->config->enableRetain)
+        retained = false;  // ggf. Retain abschalten global*/
 
-    /*if(!this->client.connected())
-        this->client.connect();*/
+    std::string fullTopic;
+    if (addTopic)
+        fullTopic = std::string(this->config->topic) + "/" + subTopic;
+    else
+        fullTopic = subTopic;
 
-    if(this->client.connected()) {
-        if(addTopic)
-            snprintf(this->topic.data(), this->topic.size(), "%s/%s", this->config->topic, subTopic);
-        else
-            snprintf(this->topic.data(), this->topic.size(), "%s", subTopic);
 
-        if(this->config->enableRetain)
-            retained = false;
+    //PubMqttMessage_Send msg(String(subTopic), String(payload), strlen(payload), 0, 1, qos, retained);
+    PubMqttMessage_Send msg(fullTopic, payload, 0, 1, qos, retained);
 
-        this->client.publish(this->topic.data(), qos, retained, payload);
-        this->txCnt++;
-    } else
-        this->notConnectedCnt++;
 
-    xSemaphoreGive(mutex);
-    yield();
+
+    xSemaphoreTake(mutex_send, portMAX_DELAY);
+
+    switch (priority) {
+        case 2: // High
+            sendQueue.push_front(std::move(msg));
+            break;
+        /*case 1: { // Middle
+            auto mid = sendQueue.begin() + sendQueue.size() / 2;
+            sendQueue.insert(mid, std::move(msg));
+            break;
+        }*/
+        case 0:
+        default:
+            sendQueue.push_back(std::move(msg));
+            break;
+    }
+
+    xSemaphoreGive(mutex_send);
 }
 
 void PubMqtt::subscribe(const char *subTopic, uint8_t qos) {

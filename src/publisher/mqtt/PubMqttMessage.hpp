@@ -10,6 +10,7 @@
 #include <cstring>
 #include <vector>
 
+#include "PubMqtt.hpp"
 class PubMqttMessage {
     public:
         PubMqttMessage()
@@ -66,5 +67,39 @@ class PubMqttMessage {
         size_t index;
         size_t total;
 };
+
+
+class PubMqttMessage_Send {
+public:
+    // Konstruktor
+    PubMqttMessage_Send(const std::string topic, const std::string payload, size_t index, size_t total, uint8_t qos, bool retain = false)
+    : topic(topic)  // sicher
+    , payload(payload)
+    , index(index)
+    , total(total)
+    , qos(qos)
+    , retain(retain)
+    {}
+
+    // Move-Konstruktor
+    PubMqttMessage_Send(PubMqttMessage_Send&& other) noexcept = default;
+
+    // Move-Zuweisungsoperator
+    PubMqttMessage_Send& operator=(PubMqttMessage_Send&& other) noexcept = default;
+
+    // Kopieren verhindern
+    PubMqttMessage_Send(const PubMqttMessage_Send&) = delete;
+    PubMqttMessage_Send& operator=(const PubMqttMessage_Send&) = delete;
+
+public:
+    std::string topic;
+    std::string payload;
+
+    size_t index;
+    size_t total;
+    uint8_t qos;
+    bool retain;
+};
+
 
 #endif /*__PUB_MQTT_MESSAGE_H__*/

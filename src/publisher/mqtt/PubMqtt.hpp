@@ -9,6 +9,7 @@
 #if defined(ENABLE_MQTT)
 
 #include <queue>
+#include <deque>
 #include <array>
 
 #include <espMqttClient.h>
@@ -33,7 +34,7 @@ class PubMqtt : public Component {
 
         using InverterStatus = Inverter::InverterStatus;
 
-        enum { QOS_0 = 0, QOS_1, QOS_2 };
+        enum QoS_t { QOS_0 = 0, QOS_1, QOS_2 };
 
     private: /*types*/
         constexpr static const char* const SubscriptionSetTime = "setup/set_time";
@@ -62,7 +63,7 @@ class PubMqtt : public Component {
         uint32_t getNotConnectedCnt(void);
         DisconnectReason getDisconnectReason();
 
-        void publish(const char *subTopic, const char *payload, bool retained = false, bool addTopic = true, uint8_t qos = QOS_0);
+        void publish(const char *subTopic, const char *payload, bool retained = false, bool addTopic = true, uint8_t qos = QOS_0, uint8_t priority = 1);
         void subscribe(const char *subTopic, uint8_t qos = QOS_0);
         void subscribeExtern(const char *subTopic, uint8_t qos = QOS_0);
         void unsubscribeExtern(const char *subTopic);
@@ -97,6 +98,11 @@ class PubMqtt : public Component {
         char *lwtTopic;
         DisconnectReason disconnectReason;
         std::queue<PubMqttMessage> receiveQueue;
+
+        std::deque<PubMqttMessage_Send> sendQueue;
+        SemaphoreHandle_t mutex_send;
+        StaticSemaphore_t mutexSendBuffer;
+
         uint32_t rxCnt;
         uint32_t txCnt;
         uint32_t notConnectedCnt;
