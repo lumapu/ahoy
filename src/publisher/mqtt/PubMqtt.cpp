@@ -215,8 +215,8 @@ PubMqtt::DisconnectReason PubMqtt::getDisconnectReason() {
 void PubMqtt::publish(const char *subTopic, const char *payload, bool retained, bool addTopic, uint8_t qos, uint8_t priority) {
     if (priority > 2) priority = 2; // Begrenzen auf 0–2
 
-    if (this->config->enableRetain)
-        retained = false;  // ggf. Retain abschalten global*/
+    if(!this->config->enableRetain && String(this->config->topic) != String(this->lwtTopic))
+        retained = false;  // ggf. Retain abschalten globa
 
     std::string fullTopic;
     if (addTopic)
