@@ -169,7 +169,7 @@ void PubMqtt::publish(const char *subTopic, const char *payload, bool retained, 
         else
             snprintf(this->topic.data(), this->topic.size(), "%s", subTopic);
 
-        if(this->config->enableRetain && String(this->config->topic) != String(this->lwtTopic))
+        if(this->config->enableRetain)
             retained = false;
 
         this->client.publish(this->topic.data(), qos, retained, payload);
