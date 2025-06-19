@@ -91,13 +91,6 @@ void PubMqtt::setup(SettingMqtt* config, const char* devName, uint8_t communicat
 }
 
 void PubMqtt::loop() {
-    // maybe needed to update library about network changes
-    if(!this->client.connected()) {
-        if(this->networkConnected && this->config->enabled)
-            this->client.connect();
-        return;
-    }
-
     // handle subscriptions asynchronously
     std::queue<PubMqttMessage> queue;
     xSemaphoreTake(mutex, portMAX_DELAY);
