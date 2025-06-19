@@ -76,7 +76,6 @@ void PubMqtt::setup(SettingMqtt* config, const char* devName, uint8_t communicat
     this->client.onDisconnect([this](DisconnectReason reason) {
         this->disconnectReason = reason;
         this->client.connect();
-        this->client.connect();
     });
     this->client.onMessage([this](const espMqttClientTypes::MessageProperties& properties, const char* topic, const uint8_t* payload, size_t len, size_t index, size_t total) {
         if (len == 0) {
@@ -87,8 +86,6 @@ void PubMqtt::setup(SettingMqtt* config, const char* devName, uint8_t communicat
         this->receiveQueue.push(PubMqttMessage(topic, payload, len, index, total));
         xSemaphoreGive(mutex);
     });
-
-    this->client.connect();
 
     this->client.connect();
 
