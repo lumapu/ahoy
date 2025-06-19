@@ -66,6 +66,7 @@ void PubMqtt::setup(SettingMqtt* config, const char* devName, uint8_t communicat
     this->client.onConnect([this](bool sessionPreset) { onConnect(sessionPreset); });
     this->client.onDisconnect([this](DisconnectReason reason) {
         this->disconnectReason = reason;
+        this->client.connect();
     });
     this->client.onMessage([this](const espMqttClientTypes::MessageProperties& properties, const char* topic, const uint8_t* payload, size_t len, size_t index, size_t total) {
         if (len == 0) {
@@ -76,6 +77,8 @@ void PubMqtt::setup(SettingMqtt* config, const char* devName, uint8_t communicat
         this->receiveQueue.push(PubMqttMessage(topic, payload, len, index, total));
         xSemaphoreGive(mutex);
     });
+
+    this->client.connect();
 
     Timer.everyMin([this]() {
         snprintf(this->val.data(), this->val.size(), "%u", Timer.getUptime());
@@ -167,8 +170,8 @@ void PubMqtt::publish(const char *subTopic, const char *payload, bool retained, 
 
     xSemaphoreTake(mutex, portMAX_DELAY);
 
-    if(!this->client.connected())
-        this->client.connect();
+    /*if(!this->client.connected())
+        this->client.connect();*/
 
     if(this->client.connected()) {
         if(addTopic)

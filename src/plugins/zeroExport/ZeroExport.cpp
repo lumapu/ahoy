@@ -771,8 +771,8 @@ bool ZeroExport::onMqttMessage(const char* topic, const uint8_t* payload, size_t
     if (!onMqttMessageZeroExport(topic, payload, len))
         result = false;
 
-    sendLog();
-    clearLog();
+    //sendLog();
+    //clearLog();
 
     return result;
 }
