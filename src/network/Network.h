@@ -10,6 +10,7 @@
 #include "NetworkConfig.h"
 #include "WifiAp.h"
 #include "AsyncJson.h"
+#include <WiFi.h>
 
 class Network : public Component {
     public: /*types*/
