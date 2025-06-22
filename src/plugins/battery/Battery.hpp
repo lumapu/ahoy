@@ -38,7 +38,7 @@ class Battery : public Component {
         Battery(IApp *app, HmSystem *sys, HttpClientHelper* httpHelper, NewDataCb newDataCb = nullptr);
         virtual ~Battery() = default;
 
-        void setup(SettingBattery *cfg, const char mqttTopic[], PubMqtt *mqtt);
+        void setup(SettingBattery *cfg, const std::string mqttTopic, PubMqtt *mqtt);
         void loop();
 
         void cleanDeferredCfgDeletes();

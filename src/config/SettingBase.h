@@ -63,12 +63,7 @@ class SettingBase {
         #endif
 
     public:
-        #if defined(ESP32)
-        static void getChar(JsonObject obj, const char *key, char *dst, int maxLen)
-        #else
-        static void getChar(JsonObject obj, const __FlashStringHelper *key, char *dst, int maxLen)
-        #endif
-        {
+        static void getChar(JsonObject obj, const char *key, char *dst, int maxLen) {
             if(obj.containsKey(key)) {
                 bool proceed = true;
                 if(strcmp("pwd", key) || strcmp("ap_pwd", key)) {
@@ -85,26 +80,29 @@ class SettingBase {
             }
         }
 
-        #if defined(ESP32)
+        static void getString(JsonObject obj, const char *key, std::string& dst) {
+            if(obj.containsKey(key)) {
+                bool proceed = true;
+                if(strcmp("pwd", key) || strcmp("ap_pwd", key)) {
+                    if(obj[key].as<const char*>()[0] == '\0')
+                        proceed = false; // empty password
+                    else if(obj[key].as<std::string>() == "del")
+                        obj[key] = ""; // clear / delete password
+                }
+
+                if(proceed)
+                    dst = std::string(obj[key].as<std::string>());
+            }
+        }
+
         template<typename T=uint8_t>
-        static void getVal(JsonObject obj, const char *key, T *dst)
-        #else
-        template<typename T=uint8_t>
-        static void getVal(JsonObject obj, const __FlashStringHelper *key, T *dst)
-        #endif
-        {
+        static void getVal(JsonObject obj, const char *key, T *dst) {
             if(obj.containsKey(key))
                 *dst = obj[key];
         }
 
-        #if defined(ESP32)
         template<typename T=uint8_t>
-        static void getVal(JsonObject obj, const char *key, std::function<void(T val)> cb)
-        #else
-        template<typename T=uint8_t>
-        static void getVal(JsonObject obj, const __FlashStringHelper *key, T *dst)
-        #endif
-        {
+        static void getVal(JsonObject obj, const char *key, std::function<void(T val)> cb) {
             if(obj.containsKey(key))
                 cb(obj[key]);
         }

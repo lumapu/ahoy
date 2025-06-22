@@ -28,12 +28,12 @@ class SettingMqtt : public SettingBase {
 
     public:
         bool enabled;
-        char broker[MqttMaxAddressLength];
+        std::string broker;
         uint16_t port;
-        char clientId[MqttMaxClientIdLength];
-        char user[MqttMaxUserLength];
-        char pwd[MqttMaxPasswordLength];
-        char topic[MqttMaxTopicLength];
+        std::string clientId;
+        std::string user;
+        std::string pwd;
+        std::string topic;
         bool json;
         bool enableRetain;
 };

@@ -68,10 +68,10 @@ void PubMqtt::setup(SettingMqtt* config, const char* devName, uint8_t communicat
     setLastWill();
     setClientId(devName);
 
-    if((strlen(this->config->user) > 0) && (strlen(this->config->pwd) > 0))
-        this->client.setCredentials(this->config->user, this->config->pwd);
+    if((this->config->user.length() > 0) && (this->config->pwd.length() > 0))
+        this->client.setCredentials(this->config->user.c_str(), this->config->pwd.c_str());
 
-    this->client.setServer(this->config->broker, this->config->port);
+    this->client.setServer(this->config->broker.c_str(), this->config->port);
     this->client.onConnect([this](bool sessionPreset) { onConnect(sessionPreset); });
     this->client.onDisconnect([this](DisconnectReason reason) {
         this->disconnectReason = reason;
@@ -215,7 +215,7 @@ PubMqtt::DisconnectReason PubMqtt::getDisconnectReason() {
 void PubMqtt::publish(const char *subTopic, const char *payload, bool retained, bool addTopic, uint8_t qos, uint8_t priority) {
     if (priority > 2) priority = 2; // Begrenzen auf 0–2
 
-    if(!this->config->enableRetain && String(this->config->topic) != String(this->lwtTopic))
+    if(!this->config->enableRetain && this->config->topic.compare(this->lwtTopic) != 0)
         retained = false;  // ggf. Retain abschalten globa
 
     std::string fullTopic;
@@ -300,7 +300,7 @@ void PubMqtt::setPowerLimitAck(Inverter *iv) {
 }
 
 void PubMqtt::setLastWill() {
-    size_t len = strlen(this->config->topic) + 6;
+    size_t len = this->config->topic.length() + 6;
     if(nullptr != this->lwtTopic)
         delete[] this->lwtTopic;
     this->lwtTopic = new char[len];
@@ -309,7 +309,7 @@ void PubMqtt::setLastWill() {
 }
 
 void PubMqtt::setClientId(const char* devName) {
-    if(strlen(this->config->clientId) > 0)
+    if(this->config->clientId.length() > 0)
         snprintf(this->clientId, 24, "%s", this->config->clientId);
     else {
         snprintf(this->clientId, 24, "%s-", devName);

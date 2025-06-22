@@ -48,7 +48,7 @@ class Powermeter : public Component {
         Powermeter(IApp *app, HmSystem *sys, HttpClientHelper* httpHelper, NewDataCb newDataCb = nullptr);
         virtual ~Powermeter() = default;
 
-        void setup(SettingPowermeter *cfg, const char mqttTopic[], PubMqtt *mqtt);
+        void setup(SettingPowermeter *cfg, const std::string mqttTopic, PubMqtt *mqtt);
         void loop();
 
         void cleanDeferredCfgDeletes();

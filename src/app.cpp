@@ -618,15 +618,11 @@ void app::mqttSubRxCb(const char* topic, const uint8_t* payload, size_t len, siz
     #endif
 
     // AhoyTopic ist für Ahoy
-    int baseTopicLen = strlen(mConfig->mqtt.topic) + strlen("/ctrl") + 1;
-    char baseTopic[baseTopicLen];
+    std::string baseTopic = mConfig->mqtt.topic + "/ctrl";
 
-    strcpy(baseTopic, mConfig->mqtt.topic);  // copy mqtt.topic
-    strcat(baseTopic, "/ctrl"); // '/ctrl' concat
-
-    if (strncmp(topic, baseTopic, strlen(baseTopic)) == 0) {
+    if (strncmp(topic, baseTopic.c_str(), baseTopic.length()) == 0) {
         Log.info("got topic: %s", topic);
-        const char* p = topic + strlen(baseTopic);
+        const char* p = topic + baseTopic.length();
 
         // extract number from topic
         int IvID = -1;
@@ -639,7 +635,7 @@ void app::mqttSubRxCb(const char* topic, const uint8_t* payload, size_t len, siz
         }
 
         // reset to pointer with offset
-        p = topic + strlen(baseTopic);
+        p = topic + baseTopic.length();
 
         Inverter *iv = mSys.findInverterById(IvID);
         String sPayload = String((const char*)payload).substring(0, len);

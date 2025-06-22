@@ -34,7 +34,7 @@ ZeroExport::ZeroExport(IApp *app, HmSystem *sys)
     xSemaphoreGive(this->mutex);
 }
 
-void ZeroExport::setup(SettingZeroExport *cfg, Powermeter *pm, Battery *bat, const char mqttTopic[], PubMqtt *mqtt) {
+void ZeroExport::setup(SettingZeroExport *cfg, Powermeter *pm, Battery *bat, const std::string mqttTopic, PubMqtt *mqtt) {
     this->cfg = cfg;
 
     this->pm = pm;

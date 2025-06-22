@@ -48,7 +48,7 @@ class ZeroExport : public Component {
         ZeroExport(IApp *app, HmSystem *sys);
         virtual ~ZeroExport() = default;
 
-        void setup(SettingZeroExport *cfg, Powermeter *pm, Battery *bat, const char mqttTopic[], PubMqtt *mqtt);
+        void setup(SettingZeroExport *cfg, Powermeter *pm, Battery *bat, const std::string mqttTopic, PubMqtt *mqtt);
         void loop();
 
         uint8_t getNumberOfGroups();

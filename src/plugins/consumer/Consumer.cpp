@@ -29,7 +29,7 @@ Consumer::Consumer(IApp *app, HmSystem *sys, HttpClientHelper* httpHelper, NewDa
     , pm {nullptr}
 {}
 
-void Consumer::setup(SettingConsumer *cfg, Powermeter *pm, const char mqttTopic[], PubMqtt *mqtt) {
+void Consumer::setup(SettingConsumer *cfg, Powermeter *pm, const std::string mqttTopic, PubMqtt *mqtt) {
     this->cfg = cfg;
 
     this->pm = pm;

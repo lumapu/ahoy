@@ -13,7 +13,7 @@ PubMqttDiscovery::PubMqttDiscovery(IApp* app, HmSystem* sys, PublishFunc publish
 {
 }
 
-void PubMqttDiscovery::sendConfig(String devName, String mqttTopic, bool sendJson) {
+void PubMqttDiscovery::sendConfig(String devName, std::string mqttTopic, bool sendJson) {
     constexpr static uint8_t fldTotal[] = {FLD_PAC, FLD_YT, FLD_YD, FLD_PDC};
     constexpr static const char* unitTotal[] = {"W", "kWh", "Wh", "W"};
 
@@ -56,9 +56,9 @@ void PubMqttDiscovery::sendConfig(String devName, String mqttTopic, bool sendJso
 
             if (sendJson) {
                 doc2[F("val_tpl")] = String("{{ value_json.") + iv->getFieldName(i, rec) + String(" }}");
-                doc2[F("stat_t")] = mqttTopic + "/" + String(iv->name) + String(topic.data());
+                doc2[F("stat_t")] = mqttTopic + "/" + std::string(iv->name) + std::string(topic.data());
             } else
-                doc2[F("stat_t")] = mqttTopic + "/" + String(iv->name) + String(topic.data());
+                doc2[F("stat_t")] = mqttTopic + "/" + std::string(iv->name) + std::string(topic.data());
 
             doc2[F("unit_of_meas")] = iv->getUnit(i, rec);
             doc2[F("uniq_id")] = String(iv->info.serial.u64, HEX) + "_" + uniq_id.data();
@@ -87,7 +87,7 @@ void PubMqttDiscovery::sendConfig(String devName, String mqttTopic, bool sendJso
     sendTotalConfig(devName, mqttTopic, sendJson);
 }
 
-void PubMqttDiscovery::sendTotalConfig(String devName, String mqttTopic, bool sendJson) {
+void PubMqttDiscovery::sendTotalConfig(String devName, std::string mqttTopic, bool sendJson) {
     constexpr static uint8_t fldTotal[4] = {FLD_PAC, FLD_YT, FLD_YD, FLD_PDC};
 
     String node_id = devName + "_TOTAL";
@@ -117,9 +117,9 @@ void PubMqttDiscovery::sendTotalConfig(String devName, String mqttTopic, bool se
 
         if (sendJson) {
             doc2[F("val_tpl")] = String("{{ value_json.") + fields[fldTotal[i]] + String(" }}");
-            doc2[F("stat_t")] = String(mqttTopic) + "/total";
+            doc2[F("stat_t")] = mqttTopic + "/total";
         } else
-            doc2[F("stat_t")] = String(mqttTopic) + "/total" + String(topic.data());
+            doc2[F("stat_t")] = mqttTopic + "/total" + std::string(topic.data());
 
         doc2[F("unit_of_meas")] = unitTotal[i];
         doc2[F("uniq_id")] = node_id + "_" + uniq_id.data();

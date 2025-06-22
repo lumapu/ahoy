@@ -27,7 +27,7 @@ Powermeter::Powermeter(IApp *app, HmSystem *sys, HttpClientHelper* httpHelper, N
     , newDataCb {newDataCb}
 {}
 
-void Powermeter::setup(SettingPowermeter *cfg, const char mqttTopic[], PubMqtt *mqtt) {
+void Powermeter::setup(SettingPowermeter *cfg, const std::string mqttTopic, PubMqtt *mqtt) {
     this->cfg = cfg;
 
     snprintf(this->mqttTopic, SettingMqtt::MqttMaxTopicLength, "%s", mqttTopic);

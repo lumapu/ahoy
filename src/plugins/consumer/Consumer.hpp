@@ -31,7 +31,7 @@ class Consumer : public Component {
         Consumer(IApp *app, HmSystem *sys, HttpClientHelper* httpHelper, NewDataCb newDataCb = nullptr);
         virtual ~Consumer() = default;
 
-        void setup(SettingConsumer *cfg, Powermeter *pm, const char mqttTopic[], PubMqtt *mqtt);
+        void setup(SettingConsumer *cfg, Powermeter *pm, const std::string mqttTopic, PubMqtt *mqtt);
         void loop();
 
         void cleanDeferredCfgDeletes();

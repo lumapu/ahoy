@@ -27,7 +27,7 @@ Battery::Battery(IApp *app, HmSystem *sys, HttpClientHelper* httpHelper, NewData
     , log {}
 {}
 
-void Battery::setup(SettingBattery *cfg, const char mqttTopic[], PubMqtt *mqtt) {
+void Battery::setup(SettingBattery *cfg, const std::string mqttTopic, PubMqtt *mqtt) {
     this->cfg = cfg;
 
     snprintf(this->mqttTopic, SettingMqtt::MqttMaxTopicLength, "%s", mqttTopic);

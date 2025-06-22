@@ -6,17 +6,16 @@
 #include "SettingMqtt.h"
 
 SettingMqtt::SettingMqtt()
-    : port {1883}
-    , enabled {false}
+    : enabled {false}
+    , broker {}
+    , port {1883}
+    , clientId {}
+    , user {}
+    , pwd {}
+    , topic {}
     , json {false}
     , enableRetain {true}
-{
-    memset(this->broker, 0, MqttMaxAddressLength);
-    memset(this->user, 0, MqttMaxUserLength);
-    memset(this->pwd, 0, MqttMaxPasswordLength);
-    snprintf(this->topic, MqttMaxTopicLength, "inverter");
-    setDefaultDeviceName(this->clientId, MqttMaxClientIdLength);
-}
+{}
 
 const char* SettingMqtt::getKey() {
     constexpr static const char* const key = "mqtt";
@@ -38,12 +37,12 @@ void SettingMqtt::toJson(JsonObject obj, bool includePassword) {
 
 void SettingMqtt::fromJson(JsonObject obj) {
     getVal<bool>(obj, F("en"), &this->enabled);
-    getChar(obj, F("broker"), this->broker, MqttMaxAddressLength);
+    getString(obj, F("broker"), this->broker);
     getVal<uint16_t>(obj, F("port"), &this->port);
-    getChar(obj, F("clientId"), this->clientId, MqttMaxClientIdLength);
-    getChar(obj, F("user"), this->user, MqttMaxUserLength);
-    getChar(obj, F("pwd"), this->pwd, MqttMaxPasswordLength);
-    getChar(obj, F("topic"), this->topic, MqttMaxTopicLength);
+    getString(obj, F("clientId"), this->clientId);
+    getString(obj, F("user"), this->user);
+    getString(obj, F("pwd"), this->pwd);
+    getString(obj, F("topic"), this->topic);
     getVal<bool>(obj, F("json"), &this->json);
     getVal<bool>(obj, F("retain"), &this->enableRetain);
 }
