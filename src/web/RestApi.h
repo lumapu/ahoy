@@ -186,6 +186,9 @@ class RestApi {
         }
 
         void onApiPostBody(AsyncWebServerRequest *request, uint8_t *data, size_t len, size_t index, size_t total) {
+            request->onDisconnect(nullptr); // workaround to avoid memory leak in AsyncWebServer
+            Log.debug(DebugPrint::Function::Web, "onApiPostBody: request->onDisconnect(nullptr) gesetzt");
+
             Log.verbose(DebugPrint::Function::Web, "onApiPostBody");
             String path = request->url().substring(5);
 
@@ -251,6 +254,7 @@ class RestApi {
             serializeJson(*doc, jsonStr);
             delete doc;
             request->send(200, "application/json", jsonStr);
+            request = nullptr; // optional zum Debuggen / Schutz
         }
 
         void getNotFound(JsonObject obj, String url) {
