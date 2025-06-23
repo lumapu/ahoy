@@ -11,11 +11,11 @@ WifiEsp32::WifiEsp32() {
 
 void WifiEsp32::begin() {
     this->ap.enable();
-    if(strlen(this->config.stationSSID) == 0)
+    if(this->config.stationSSID.length() == 0)
         return; // no station wifi defined
 
     WiFi.disconnect(); // clean up
-    WiFi.setHostname(this->config.deviceName);
+    WiFi.setHostname(this->config.deviceName.c_str());
     #if !defined(AP_ONLY)
         WiFi.setScanMethod(WIFI_ALL_CHANNEL_SCAN);
         WiFi.setSortMethod(WIFI_CONNECT_AP_BY_SIGNAL);
@@ -23,10 +23,10 @@ void WifiEsp32::begin() {
 
         if(this->config.stationPwd[0] == '\0')
             return;
-        WiFi.begin(this->config.stationSSID, this->config.stationPwd, WIFI_ALL_CHANNEL_SCAN);
+        WiFi.begin(this->config.stationSSID.c_str(), this->config.stationPwd.c_str(), WIFI_ALL_CHANNEL_SCAN);
         this->wifiConnecting = true;
 
-        Log.info("connect to network '%s'", this->config.stationSSID);
+        Log.info("connect to network '%s'", this->config.stationSSID.c_str());
     #endif
 }
 
@@ -59,7 +59,7 @@ void WifiEsp32::OnEvent(WiFiEvent_t event) {
 
             if(!this->connected) {
                 this->connected = true;
-                MDNS.begin(this->config.deviceName);
+                MDNS.begin(this->config.deviceName.c_str());
                 this->onNetworkCB(true);
             }
             break;

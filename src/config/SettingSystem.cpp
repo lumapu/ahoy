@@ -12,9 +12,9 @@ SettingSystem::SettingSystem()
     , schedReboot {false}
     , region {RegionEurope}
     , timezone {Timezone}
+    , adminPwd {""}
 {
-    setDefaultDeviceName(this->deviceName, MaxDeviceNameLength);
-    memset(this->adminPwd, 0, MaxPasswordLength);
+    setDefaultDeviceName(this->deviceName);
 }
 
 const char* SettingSystem::getKey() {
@@ -34,8 +34,8 @@ void SettingSystem::toJson(JsonObject obj, bool includePassword) {
 }
 
 void SettingSystem::fromJson(JsonObject obj) {
-    getChar(obj, F("name"), this->deviceName, MaxDeviceNameLength);
-    getChar(obj, F("pwd"), this->adminPwd, MaxPasswordLength);
+    getString(obj, F("name"), this->deviceName);
+    getString(obj, F("pwd"), this->adminPwd);
     getVal<uint16_t>(obj, F("prot_mask"), &this->protectionMask);
     getVal<bool>(obj, F("dark"), &this->darkMode);
     getVal<bool>(obj, F("reb"), &this->schedReboot);
@@ -43,5 +43,5 @@ void SettingSystem::fromJson(JsonObject obj) {
     getVal<int8_t>(obj, F("timezone"), &this->timezone);
 
     if('\0' == this->deviceName[0])
-        setDefaultDeviceName(this->deviceName, MaxDeviceNameLength);
+        setDefaultDeviceName(this->deviceName);
 }

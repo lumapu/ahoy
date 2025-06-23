@@ -22,10 +22,10 @@ class PubMqttDiscovery {
         PubMqttDiscovery(IApp* app, HmSystem* sys, PublishFunc publish);
         virtual ~PubMqttDiscovery() = default;
 
-        void sendConfig(String devName, std::string mqttTopic, bool sendJson);
+        void sendConfig(std::string devName, std::string mqttTopic, bool sendJson);
 
     private:
-        void sendTotalConfig(String devName, std::string mqttTopic, bool sendJson);
+        void sendTotalConfig(std::string devName, std::string mqttTopic, bool sendJson);
         const char* getFieldDeviceClass(uint8_t fieldId);
         const char* getFieldStateClass(uint8_t fieldId);
 

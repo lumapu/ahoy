@@ -29,9 +29,6 @@ void SettingI2C::toJson(JsonObject obj, bool includePassword) {
     obj[F("pinSDA")] = this->pinSDA;
     obj[F("pinSCL")] = this->pinSCL;
     obj[F("freq")] = this->freq;
-//    obj[F("mosi")] = this->pinMosi;
-//    obj[F("irq")]  = this->pinIrq;
-//    obj[F("rst")]  = this->pinRst;
 }
 
 void SettingI2C::fromJson(JsonObject obj) {
@@ -39,9 +36,6 @@ void SettingI2C::fromJson(JsonObject obj) {
     getVal<uint8_t>(obj, F("pinSDA"), &this->pinSDA);
     getVal<uint8_t>(obj, F("pinSCL"), &this->pinSCL);
     getVal<uint32_t>(obj, F("freq"), &this->freq);
-//    getVal<uint8_t>(obj, F("mosi"), &this->pinMosi);
-//    getVal<uint8_t>(obj, F("irq"), &this->pinIrq);
-//    getVal<uint8_t>(obj, F("rst"), &this->pinRst);
 }
 
 #endif /*UTIL_I2C*/

@@ -45,7 +45,7 @@ class DbgSyslog : public Component {
         DbgSyslog();
         virtual ~DbgSyslog() = default;
 
-        void setup (const char* devName, bool enabled, uint8_t syslogIp[4], uint16_t syslogPort);
+        void setup (const std::string devName, bool enabled, uint8_t syslogIp[4], uint16_t syslogPort);
         void loop() override {}
         void setNetworkState(bool connected);
 
@@ -56,7 +56,7 @@ class DbgSyslog : public Component {
 
     private:
         bool enabled;
-        String deviceName;
+        std::string deviceName;
         IPAddress syslogServerIP;
         uint16_t syslogPort;
         bool connected;

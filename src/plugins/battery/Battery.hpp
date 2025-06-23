@@ -57,7 +57,7 @@ class Battery : public Component {
 
         SettingBattery *cfg;
 
-        char mqttTopic[SettingMqtt::MqttMaxTopicLength];
+        std::string mqttTopic;
         PubMqtt *mqtt;
 
         bool isInitialized;

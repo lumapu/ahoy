@@ -29,8 +29,7 @@ Battery::Battery(IApp *app, HmSystem *sys, HttpClientHelper* httpHelper, NewData
 
 void Battery::setup(SettingBattery *cfg, const std::string mqttTopic, PubMqtt *mqtt) {
     this->cfg = cfg;
-
-    snprintf(this->mqttTopic, SettingMqtt::MqttMaxTopicLength, "%s", mqttTopic);
+    this->mqttTopic = mqttTopic;
     this->mqtt = mqtt;
 
     if(this->mqtt->isConnected())
@@ -248,8 +247,7 @@ bool Battery::onMqttMessage(const char* topic, const uint8_t* payload, size_t le
 
     bool topicHasTargetReached = false;
 
-    String baseTopic = String(this->mqttTopic);
-    if (strncmp(topic, baseTopic.c_str(), baseTopic.length()) != 0) {
+    if(this->mqttTopic.compare(topic) != 0) {
         this->loopThroughCfgs([this, topic, payload, len, &topicHasTargetReached](BatteryCfg* cfg) {
 
             if (cfg == nullptr) {

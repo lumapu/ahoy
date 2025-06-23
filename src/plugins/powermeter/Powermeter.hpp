@@ -69,7 +69,7 @@ class Powermeter : public Component {
 
         SettingPowermeter *cfg;
 
-        char mqttTopic[SettingMqtt::MqttMaxTopicLength];
+        std::string mqttTopic;
         PubMqtt *mqtt;
 
         bool isInitialized;

@@ -60,13 +60,13 @@ PubMqtt::~PubMqtt() {
     vSemaphoreDelete(mutex_send);
 }
 
-void PubMqtt::setup(SettingMqtt* config, const char* devName, uint8_t communicationInterval) {
+void PubMqtt::setup(SettingMqtt* config, const std::string devName, uint8_t communicationInterval) {
     this->config = config;
-    this->deviceName = String(devName);
+    this->deviceName = devName;
     this->inverterData.setup(config->json, communicationInterval);
 
     setLastWill();
-    setClientId(devName);
+    setClientId();
 
     if((this->config->user.length() > 0) && (this->config->pwd.length() > 0))
         this->client.setCredentials(this->config->user.c_str(), this->config->pwd.c_str());
@@ -250,20 +250,17 @@ void PubMqtt::publish(const char *subTopic, const char *payload, bool retained, 
     xSemaphoreGive(mutex_send);
 }
 
-void PubMqtt::subscribe(const char *subTopic, uint8_t qos) {
-    char topic[SettingMqtt::MqttMaxTopicLength + 20];
-    snprintf(topic, (SettingMqtt::MqttMaxTopicLength + 20), "%s/%s", this->config->topic, subTopic);
-    this->client.subscribe(topic, qos);
+void PubMqtt::subscribe(const std::string subTopic, uint8_t qos) {
+    std::string topic = this->config->topic + "/" + subTopic;
+    this->client.subscribe(topic.c_str(), qos);
 }
 
-void PubMqtt::subscribeExtern(const char *subTopic, uint8_t qos) {
-    char topic[SettingMqtt::MqttMaxTopicLength + 20];
-    snprintf(topic, (SettingMqtt::MqttMaxTopicLength + 20), "%s", subTopic);
-    this->client.subscribe(topic, qos);
+void PubMqtt::subscribeExtern(const std::string subTopic, uint8_t qos) {
+    this->client.subscribe(subTopic.c_str(), qos);
 }
 
-void PubMqtt::unsubscribeExtern(const char *subTopic) {
-    this->client.unsubscribe(subTopic);  // add as many topics as you like
+void PubMqtt::unsubscribeExtern(const std::string subTopic) {
+    this->client.unsubscribe(subTopic.c_str());  // add as many topics as you like
 }
 
 void PubMqtt::sendDiscoveryConfig() {
@@ -304,15 +301,15 @@ void PubMqtt::setLastWill() {
     if(nullptr != this->lwtTopic)
         delete[] this->lwtTopic;
     this->lwtTopic = new char[len];
-    snprintf(this->lwtTopic, len, "%s/mqtt", this->config->topic);
+    snprintf(this->lwtTopic, len, "%s/mqtt", this->config->topic.c_str());
     this->client.setWill(this->lwtTopic, QOS_0, true, "not connected");
 }
 
-void PubMqtt::setClientId(const char* devName) {
+void PubMqtt::setClientId() {
     if(this->config->clientId.length() > 0)
-        snprintf(this->clientId, 24, "%s", this->config->clientId);
+        snprintf(this->clientId, 24, "%s", this->config->clientId.c_str());
     else {
-        snprintf(this->clientId, 24, "%s-", devName);
+        snprintf(this->clientId, 24, "%s-", this->deviceName);
         uint8_t pos = strlen(this->clientId);
         uint8_t i = 9;
         while(pos < 24 && i < 16) {

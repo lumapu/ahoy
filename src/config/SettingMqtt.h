@@ -12,11 +12,12 @@
 
 class SettingMqtt : public SettingBase {
     public: /*types*/
-        constexpr static uint8_t MqttMaxAddressLength = 65; // DNS name
+        /*constexpr static uint8_t MqttMaxAddressLength = 65; // DNS name
         constexpr static uint8_t MqttMaxUserLength = 65;
         constexpr static uint8_t MqttMaxTopicLength = 65;
         constexpr static uint8_t MqttMaxPasswordLength = 65;
         constexpr static uint8_t MqttMaxClientIdLength = 24; // number of chars is limited to 23 up to v3.1 of MQTT
+        */
 
     public:
         SettingMqtt();

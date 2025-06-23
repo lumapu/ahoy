@@ -71,13 +71,13 @@ class NetworkConfig {
 
     public:
         NetworkConfig();
-        NetworkConfig(const char deviceName[], const char apPwd[], const char stationSSID[], const char stationPwd[], bool ssidHidden, StaticIp *staticIp = nullptr, bool ethEnabled = false, EthPinout *pinout = nullptr);
+        NetworkConfig(const std::string deviceName, const std::string apPwd, const std::string stationSSID, const std::string stationPwd, bool ssidHidden, StaticIp *staticIp = nullptr, bool ethEnabled = false, EthPinout *pinout = nullptr);
         NetworkConfig(const NetworkConfig &) = delete;
         NetworkConfig(NetworkConfig &&other);
 
         ~NetworkConfig();
 
-        bool updateWifiCredentials(const char stationSSID[], const char stationPwd[]);
+        bool updateWifiCredentials(const std::string stationSSID, const std::string stationPwd);
 
         NetworkConfig  &operator = (const NetworkConfig &) = delete;
         NetworkConfig  &operator = (NetworkConfig &&other) {
@@ -87,13 +87,12 @@ class NetworkConfig {
 
     private:
         void swap(NetworkConfig &other);
-        void copy(char *&dest, const char *src);
 
     public:
-        char* deviceName;
-        char* apPwd;
-        char* stationSSID;
-        char* stationPwd;
+        std::string deviceName;
+        std::string apPwd;
+        std::string stationSSID;
+        std::string stationPwd;
         bool ssidHidden;
         StaticIp* staticIp;
         #if defined(ETHERNET)

@@ -925,7 +925,7 @@ class RestApi {
             bool retval = true;
 
             if(jsonIn.containsKey(F("auth"))) {
-                if(String(jsonIn[F("auth")]) == String(mConfig->sys.adminPwd)) {
+                if(mConfig->sys.adminPwd.compare(jsonIn[F("auth")].as<std::string>())) {
                     jsonOut[F("token")] = mApp->unlock(clientIP, false);
                     jsonIn[F("token")] = jsonOut[F("token")];
                 } else {
@@ -969,7 +969,7 @@ class RestApi {
             bool retval = true;
 
             if(jsonIn.containsKey(F("auth"))) {
-                if(String(jsonIn[F("auth")]) == String(mConfig->sys.adminPwd)) {
+                if(String(mConfig->sys.adminPwd.compare(jsonIn[F("auth")].as<std::string>()))) {
                     jsonOut[F("token")] = mApp->unlock(clientIP, false);
                     jsonIn[F("token")] = jsonOut[F("token")];
                 } else {

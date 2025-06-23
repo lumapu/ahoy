@@ -18,8 +18,8 @@ DbgSyslog::DbgSyslog()
     this->preventLoopCall = true; // prevent loop call from component control
 }
 
-void DbgSyslog::setup(const char* devName, bool enabled, uint8_t syslogIp[4], uint16_t syslogPort) {
-    this->deviceName = String(devName);
+void DbgSyslog::setup(const std::string devName, bool enabled, uint8_t syslogIp[4], uint16_t syslogPort) {
+    this->deviceName = devName;
     this->syslogServerIP = IPAddress(syslogIp[0], syslogIp[1], syslogIp[2], syslogIp[3]);
     this->syslogPort = syslogPort;
     this->enabled = enabled;
@@ -57,7 +57,7 @@ void DbgSyslog::log(uint8_t facility, uint8_t severity, const char* msg) {
         return;
 
     int pri = facility * 8 + severity;
-    String syslogMsg = "<" + String(pri) + ">";
+    std::string syslogMsg = "<" + std::to_string(pri) + ">";
     syslogMsg += this->deviceName + ": ";
     syslogMsg += msg;
 

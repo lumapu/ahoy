@@ -175,7 +175,6 @@ class Web : public Component {
             mWeb.on("/about",          HTTP_GET,  std::bind(&Web::onAbout,        this, std::placeholders::_1));
             mWeb.on("/debug",          HTTP_GET,  std::bind(&Web::onDebug,        this, std::placeholders::_1));
 
-
             this->ws.onEvent([this](AsyncWebSocket *server, AsyncWebSocketClient *client, AwsEventType type, void *arg, uint8_t *data, size_t len) {
                 //if (type == WS_EVT_CONNECT) {
                 //} else
@@ -668,7 +667,7 @@ class Web : public Component {
             Log.verbose(DebugPrint::Function::Web, "onLogin");
 
             if (request->args() > 0) {
-                if (String(request->arg("pwd")) == String(mConfig->sys.adminPwd)) {
+                if (String(mConfig->sys.adminPwd.compare(request->arg("pwd").c_str()))) {
                     mApp->unlock(request->client()->remoteIP().toString().c_str(), true);
                     request->redirect("/index");
                     return;

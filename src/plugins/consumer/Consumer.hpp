@@ -57,7 +57,7 @@ class Consumer : public Component {
 
         SettingConsumer *cfg;
 
-        char mqttTopic[SettingMqtt::MqttMaxTopicLength];
+        std::string mqttTopic;
         PubMqtt *mqtt;
 
         bool isInitialized;

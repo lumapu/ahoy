@@ -34,7 +34,7 @@ void Consumer::setup(SettingConsumer *cfg, Powermeter *pm, const std::string mqt
 
     this->pm = pm;
 
-    snprintf(this->mqttTopic, SettingMqtt::MqttMaxTopicLength, "%s", mqttTopic);
+    this->mqttTopic = mqttTopic;
     this->mqtt = mqtt;
 
     if(this->mqtt->isConnected())

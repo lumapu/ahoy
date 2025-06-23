@@ -17,10 +17,13 @@ void SettingBase::setup() {
     // nothing to do
 }
 
-void SettingBase::setDefaultDeviceName(char ptr[], const uint8_t maxLen) {
+void SettingBase::setDefaultDeviceName(std::string& deviceName) {
     uint8_t mac[6];
     WiFi.macAddress(mac);
-    snprintf(ptr, maxLen, "%s-%02X%02X%02X", DEF_DEVICE_NAME, mac[3], mac[4], mac[5]);
+
+    char buf[64];
+    snprintf(buf, 64, "%s-%02X%02X%02X", DEF_DEVICE_NAME, mac[3], mac[4], mac[5]);
+    deviceName = buf;
 }
 
 void SettingBase::setHmSystem(HmSystem *sys) {

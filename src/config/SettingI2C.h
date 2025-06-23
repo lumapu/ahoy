@@ -29,9 +29,6 @@ class SettingI2C : public SettingBase {
         uint8_t pinSDA;
         uint8_t pinSCL;
         uint32_t freq;
-//        uint8_t pinMosi;
-//        uint8_t pinIrq;
-//        uint8_t pinRst;
 };
 
 #endif /*__SETTING_I2C_H__*/

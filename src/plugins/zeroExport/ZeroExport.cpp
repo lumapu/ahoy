@@ -39,8 +39,7 @@ void ZeroExport::setup(SettingZeroExport *cfg, Powermeter *pm, Battery *bat, con
 
     this->pm = pm;
     this->bat = bat;
-
-    snprintf(this->mqttTopic, SettingMqtt::MqttMaxTopicLength, "%s", mqttTopic);
+    this->mqttTopic = mqttTopic;
     this->mqtt = mqtt;
 
     if(this->mqtt->isConnected())
@@ -840,7 +839,7 @@ bool ZeroExport::onMqttMessageZeroExport(const char* topic, const uint8_t* paylo
 {
 
     // check if topic is for zeroExport
-    String baseTopic = String(mqttTopic) + String("/ze/ctrl");
+    std::string baseTopic = this->mqttTopic + "/ze/ctrl";
 
     if (strncmp(topic, baseTopic.c_str(), baseTopic.length()) == 0)
     {
@@ -857,7 +856,7 @@ bool ZeroExport::onMqttMessageZeroExport(const char* topic, const uint8_t* paylo
         // "topic":"???/zero/ctrl/groups"
         if (strncmp(p, "/groups", strlen("/groups")) == 0) {
 
-            baseTopic += String("/groups"); // add '/groups'
+            baseTopic += "/groups"; // add '/groups'
             p = topic + strlen(baseTopic.c_str());
 
             // extract number from topic
@@ -878,7 +877,7 @@ bool ZeroExport::onMqttMessageZeroExport(const char* topic, const uint8_t* paylo
                 DBGPRINTLN(String(topicGroup));
             #endif /*ZEROEXPORT_DEBUG*/
 
-            baseTopic += String("/") + String(topicGroup); // add '/+'
+            baseTopic += "/" + topicGroup; // add '/+'
             p = topic + strlen(baseTopic.c_str());
 
             ZeroExportGroup *grp = this->findGroupById(topicGroup);
@@ -905,7 +904,7 @@ bool ZeroExport::onMqttMessageZeroExport(const char* topic, const uint8_t* paylo
             // "topic":"???/zero/ctrl/groups/+/inverter"
             if (strncmp(p, "/inverter", strlen("/inverter")) == 0) {
 
-                baseTopic += String("/inverter"); // add '/inverter'
+                baseTopic += "/inverter"; // add '/inverter'
                 p = topic + strlen(baseTopic.c_str());
 
                 // extract number from topic
@@ -926,7 +925,7 @@ bool ZeroExport::onMqttMessageZeroExport(const char* topic, const uint8_t* paylo
                     DBGPRINTLN(String(topicInverter));
                 #endif /*ZEROEXPORT_DEBUG*/
 
-                baseTopic += String("/") + String(topicInverter); // add '/+'
+                baseTopic += "/" + topicInverter; // add '/+'
                 p = topic + strlen(baseTopic.c_str());
 
                 ZeroExportGroupInverter *iv = grp->findInverterById(topicInverter);

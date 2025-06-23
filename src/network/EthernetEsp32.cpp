@@ -20,7 +20,7 @@ void EthernetEsp32::begin() {
         return;
 
     this->ethSpi.begin(this->config.pinout->miso, this->config.pinout->mosi, this->config.pinout->sck, this->config.pinout->cs, this->config.pinout->irq, this->config.pinout->rst);
-    ETH.setHostname(this->config.deviceName);
+    ETH.setHostname(this->config.deviceName.c_str());
     setStaticIp();
 }
 
@@ -68,7 +68,7 @@ void EthernetEsp32::OnEvent(WiFiEvent_t event) {
             if(!this->connected) {
                 this->connected = true;
                 welcome(WiFi.localIP().toString(), "WiFi");
-                MDNS.begin(this->config.deviceName);
+                MDNS.begin(this->config.deviceName.c_str());
                 this->onNetworkCB(true);
             }
             break;
@@ -80,7 +80,7 @@ void EthernetEsp32::OnEvent(WiFiEvent_t event) {
                 this->ap.disable(false);
                 this->connected = true;
                 welcome(ETH.localIP().toString(), "Ethernet");
-                MDNS.begin(this->config.deviceName);
+                MDNS.begin(this->config.deviceName.c_str());
                 this->onNetworkCB(true);
                 WiFi.disconnect();
             }

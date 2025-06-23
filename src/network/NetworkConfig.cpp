@@ -6,10 +6,10 @@
 #include "NetworkConfig.h"
 
 NetworkConfig::NetworkConfig()
-    : deviceName {nullptr}
-    , apPwd {nullptr}
-    , stationSSID {nullptr}
-    , stationPwd {nullptr}
+    : deviceName {}
+    , apPwd {}
+    , stationSSID {}
+    , stationPwd {}
     , staticIp {nullptr}
     #if defined(ETHERNET)
     , ethEnabled {false}
@@ -18,11 +18,11 @@ NetworkConfig::NetworkConfig()
 {
 }
 
-NetworkConfig::NetworkConfig(const char deviceName[], const char apPwd[], const char stationSSID[], const char stationPwd[], bool ssidHidden, StaticIp *staticIp, bool ethEnabled, EthPinout *pinout) {
-    copy(this->deviceName, deviceName);
-    copy(this->apPwd, apPwd);
-    copy(this->stationSSID, stationSSID);
-    copy(this->stationPwd, stationPwd);
+NetworkConfig::NetworkConfig(const std::string deviceName, const std::string apPwd, const std::string stationSSID, const std::string stationPwd, bool ssidHidden, StaticIp *staticIp, bool ethEnabled, EthPinout *pinout) {
+    this->deviceName = deviceName;
+    this->apPwd = apPwd;
+    this->stationSSID = stationSSID;
+    this->stationPwd = stationPwd;
 
     this->ssidHidden = ssidHidden;
 
@@ -43,25 +43,19 @@ NetworkConfig::NetworkConfig(NetworkConfig &&other) : NetworkConfig {} {
 }
 
 NetworkConfig::~NetworkConfig() {
-    delete[] deviceName;
-    delete[] apPwd;
-    delete[] stationSSID;
-    delete[] stationPwd;
-    deviceName = apPwd = stationSSID = stationPwd = nullptr;
-
     if(nullptr != staticIp) {
         delete staticIp;
         staticIp = nullptr;
     }
 }
 
-bool NetworkConfig::updateWifiCredentials(const char stationSSID[], const char stationPwd[]) {
+bool NetworkConfig::updateWifiCredentials(const std::string stationSSID, const std::string stationPwd) {
     bool retval = false;
 
-    if(nullptr != this->stationSSID) {
+    if(this->stationSSID.length() > 0) {
         retval = true;
-        copy(this->stationSSID, stationSSID);
-        copy(this->stationPwd, stationPwd);
+        this->stationSSID = stationSSID;
+        this->stationPwd = stationPwd;
     }
 
     return retval;
@@ -78,12 +72,4 @@ void NetworkConfig::swap(NetworkConfig &other) {
     std::swap(this->ethEnabled, other.ethEnabled);
     std::swap(this->pinout, other.pinout);
     #endif
-}
-
-void NetworkConfig::copy(char *&dest, const char *src) {
-    if (src) {
-        size_t len = std::strlen(src) + 1;
-        dest = new char[len];
-        std::memcpy(dest, src, len);
-    }
 }

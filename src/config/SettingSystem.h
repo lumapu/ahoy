@@ -59,8 +59,8 @@ class SettingSystem : public SettingBase {
         void fromJson(JsonObject obj) override;
 
     public:
-        char deviceName[MaxDeviceNameLength];
-        char adminPwd[MaxPasswordLength];
+        std::string deviceName;
+        std::string adminPwd;
         uint16_t protectionMask;
         bool darkMode;
         bool schedReboot;

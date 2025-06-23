@@ -45,10 +45,10 @@ void WifiAp::enable() {
 
     WiFi.mode(WIFI_AP_STA);
     WiFi.softAPConfig(this->ip, this->ip, IPAddress(255, 255, 255, 0));
-    if(strlen(this->config->apPwd) > 7)
-        WiFi.softAP(this->config->deviceName, this->config->apPwd);
+    if(this->config->apPwd.length() > 7)
+        WiFi.softAP(this->config->deviceName.c_str(), this->config->apPwd.c_str());
     else
-        WiFi.softAP(this->config->deviceName, nullptr);
+        WiFi.softAP(this->config->deviceName.c_str(), nullptr);
 
     this->dns.setErrorReplyCode(DNSReplyCode::NoError);
     this->dns.start(53, "*", this->ip);

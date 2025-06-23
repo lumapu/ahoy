@@ -13,7 +13,7 @@ PubMqttDiscovery::PubMqttDiscovery(IApp* app, HmSystem* sys, PublishFunc publish
 {
 }
 
-void PubMqttDiscovery::sendConfig(String devName, std::string mqttTopic, bool sendJson) {
+void PubMqttDiscovery::sendConfig(std::string devName, std::string mqttTopic, bool sendJson) {
     constexpr static uint8_t fldTotal[] = {FLD_PAC, FLD_YT, FLD_YD, FLD_PDC};
     constexpr static const char* unitTotal[] = {"W", "kWh", "Wh", "W"};
 
@@ -87,10 +87,10 @@ void PubMqttDiscovery::sendConfig(String devName, std::string mqttTopic, bool se
     sendTotalConfig(devName, mqttTopic, sendJson);
 }
 
-void PubMqttDiscovery::sendTotalConfig(String devName, std::string mqttTopic, bool sendJson) {
+void PubMqttDiscovery::sendTotalConfig(std::string devName, std::string mqttTopic, bool sendJson) {
     constexpr static uint8_t fldTotal[4] = {FLD_PAC, FLD_YT, FLD_YD, FLD_PDC};
 
-    String node_id = devName + "_TOTAL";
+    std::string node_id = devName + "_TOTAL";
     DynamicJsonDocument doc(256);
     std::array<char, 64> topic;
     std::array<char, 32> name;

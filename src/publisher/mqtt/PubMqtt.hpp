@@ -50,7 +50,7 @@ class PubMqtt : public Component {
         PubMqtt(IApp* app, HmSystem* sys, SubscriptionCb subscriptionCb, ConnectionCb connectionCb);
         ~PubMqtt();
 
-        void setup(SettingMqtt* config, const char* devName, uint8_t communicationInterval);
+        void setup(SettingMqtt* config, const std::string devName, uint8_t communicationInterval);
         void loop();
         void tickerSun(uint32_t sunrise, uint32_t sunset, int16_t offsM, int16_t offsE, bool isSunrise = false);
         void tickerComm(bool disabled);
@@ -64,9 +64,9 @@ class PubMqtt : public Component {
         DisconnectReason getDisconnectReason();
 
         void publish(const char *subTopic, const char *payload, bool retained = false, bool addTopic = true, uint8_t qos = QOS_0, uint8_t priority = 1);
-        void subscribe(const char *subTopic, uint8_t qos = QOS_0);
-        void subscribeExtern(const char *subTopic, uint8_t qos = QOS_0);
-        void unsubscribeExtern(const char *subTopic);
+        void subscribe(const std::string subTopic, uint8_t qos = QOS_0);
+        void subscribeExtern(const std::string subTopic, uint8_t qos = QOS_0);
+        void unsubscribeExtern(const std::string subTopic);
         void sendDiscoveryConfig();
 
         void onNetworkConnectionChanged(bool connected);
@@ -77,7 +77,7 @@ class PubMqtt : public Component {
 
     private:
         void setLastWill();
-        void setClientId(const char* devName);
+        void setClientId();
 
         void onConnect(bool sessionPreset);
 
@@ -93,7 +93,7 @@ class PubMqtt : public Component {
         espMqttClient client;
         char clientId[24]; // number of chars is limited to 23 up to v3.1 of MQTT
         SettingMqtt* config;
-        String deviceName;
+        std::string  deviceName;
 
         char *lwtTopic;
         DisconnectReason disconnectReason;
@@ -107,7 +107,7 @@ class PubMqtt : public Component {
         uint32_t txCnt;
         uint32_t notConnectedCnt;
         std::array<char, 100> val;
-        std::array<char, (SettingMqtt::MqttMaxTopicLength + 32 + MAX_NAME_LENGTH + 1)> topic;
+        std::string topic;
         std::array<char, (32 + MAX_NAME_LENGTH + 1)> subTopic;
 
         SemaphoreHandle_t mutex;

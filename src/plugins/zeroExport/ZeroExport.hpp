@@ -89,7 +89,7 @@ class ZeroExport : public Component {
 
         SettingZeroExport *cfg;
 
-        char mqttTopic[SettingMqtt::MqttMaxTopicLength];
+        std::string mqttTopic;
         PubMqtt *mqtt;
 
         bool isInitialized;

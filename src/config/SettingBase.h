@@ -43,7 +43,7 @@ class SettingBase {
         virtual void toJson(JsonObject obj, bool includePassword = false) = 0;
         virtual void fromJson(JsonObject obj) = 0;
 
-        void setDefaultDeviceName(char ptr[], const uint8_t maxLen);
+        void setDefaultDeviceName(std::string& deviceName);
         void setHmSystem(HmSystem *sys);
 
         #if defined(PLUGIN_POWERMETER)

@@ -16,12 +16,13 @@
 
 class Protection {
     protected:
-        explicit Protection(const char *pwd) {
-            mPwd = pwd;
-            mLogoutTimeout = 0;
-            mWebIp.fill(0);
-            mApiIp.fill(0);
-            mToken.fill(0);
+        explicit Protection(const std::string pwd)
+            : pwd(pwd)
+            , logoutTimeout(0)
+            , webIp {0, 0, 0, 0}
+            , apiIp {0, 0, 0, 0}
+            , token {}
+            {
 
             Timer.everySec([this]() { tickSecond(); }, "prot");
         }
@@ -30,7 +31,7 @@ class Protection {
         Protection(const Protection &other) = delete;
         void operator=(const Protection &) = delete;
 
-        static Protection* getInstance(const char *pwd) {
+        static Protection* getInstance(const std::string pwd) {
             if(nullptr == mInstance)
                 mInstance = new Protection(pwd);
 
@@ -38,68 +39,72 @@ class Protection {
         }
 
         void tickSecond() { // auto logout
-            if(0 != mLogoutTimeout) {
-                if (0 == --mLogoutTimeout) {
-                    if(mPwd[0] != '\0')
+            if(0 != this->logoutTimeout) {
+                if (0 == --this->logoutTimeout) {
+                    if(this->pwd.length() > 0) // only lock if a password is set
                         lock(false);
                 }
             }
         }
 
         void lock(bool fromWeb) {
-            mWebIp.fill(0);
+            this->webIp.fill(0);
             if(fromWeb)
                 return;
 
-            mApiIp.fill(0);
-            mToken.fill(0);
+            this->apiIp.fill(0);
+            this->token.clear();
+            this->token.resize(16);
         }
 
         char *unlock(const char *clientIp, bool loginFromWeb) {
-            mLogoutTimeout = LOGOUT_TIMEOUT;
+            this->logoutTimeout = LOGOUT_TIMEOUT;
 
             if(loginFromWeb)
-                ah::ip2Arr(static_cast<uint8_t*>(mWebIp.data()), clientIp);
+                ah::ip2Arr(static_cast<uint8_t*>(this->webIp.data()), clientIp);
             else {
-                ah::ip2Arr(static_cast<uint8_t*>(mApiIp.data()), clientIp);
+                ah::ip2Arr(static_cast<uint8_t*>(this->apiIp.data()), clientIp);
                 genToken();
             }
 
-            return reinterpret_cast<char*>(mToken.data());
+            return reinterpret_cast<char*>(this->token.data());
         }
 
         void resetLockTimeout(void) {
-            if(0 != mLogoutTimeout)
-                mLogoutTimeout = LOGOUT_TIMEOUT;
+            if(0 != this->logoutTimeout)
+                this->logoutTimeout = LOGOUT_TIMEOUT;
         }
 
         bool isProtected(const char *clientIp, const char *token, bool askedFromWeb) const {
-            if(mPwd[0] == '\0') // no password set
+            if(this->pwd.length() == 0) // no password set
                 return false;
 
             if(askedFromWeb)
-                return !isIdentical(clientIp, mWebIp);
+                return !isIdentical(clientIp, this->webIp);
 
             if(nullptr == token)
                 return true;
 
             if('*' == token[0]) // call from WebUI
-                return !isIdentical(clientIp, mWebIp);
+                return !isIdentical(clientIp, this->webIp);
 
-            if(isIdentical(clientIp, mApiIp))
-                return (0 != strncmp(token, mToken.data(), 16));
+            if(isIdentical(clientIp, this->apiIp))
+                return (0 != this->token.compare(token));
 
             return true;
         }
 
     private:
         void genToken() {
-            mToken.fill(0);
+            this->token.clear();
+            this->token.resize(16);
+
             for(uint8_t i = 0; i < 16; i++) {
-                mToken[i] = random(1, 35);
+                char c = random(1, 35);
                 // convert to ascii number 1-9 (zero isn't allowed) or upper
                 // case character A-Z
-                mToken[i] += (mToken[i] < 10) ? 0x30 : 0x37;
+                c += (c < 10) ? 0x30 : 0x37;
+                this->token[i] = c;
             }
         }
 
@@ -117,10 +122,11 @@ class Protection {
         static Protection *mInstance;
 
     private:
-        const char *mPwd;
-        uint16_t mLogoutTimeout = 0;
-        std::array<uint8_t, 4> mWebIp, mApiIp;
-        std::array<char, 17> mToken;
+        const std::string pwd;
+        uint16_t logoutTimeout;
+        std::array<uint8_t, 4> webIp;
+        std::array<uint8_t, 4> apiIp;
+        std::string token;
 };
 
 #endif /*__PROTECTION_H__*/
