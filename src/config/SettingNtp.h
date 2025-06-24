@@ -11,9 +11,6 @@
 #pragma once
 
 class SettingNtp : public SettingBase {
-    public: /*types*/
-        constexpr static uint8_t MaxAddressLength = 33;
-
     public:
         SettingNtp();
         virtual ~SettingNtp() = default;
@@ -23,7 +20,7 @@ class SettingNtp : public SettingBase {
         void fromJson(JsonObject obj) override;
 
     public:
-        char addr[MaxAddressLength];
+        std::string addr;
         uint16_t port;
         uint16_t interval; // in minutes
 };

@@ -24,9 +24,9 @@ class NtpUpdate : public Component {
 
     public:
         NtpUpdate(OnTimeCB onTimeCB);
-        ~NtpUpdate();
+        virtual ~NtpUpdate() = default;
 
-        void setup(const char* dnsAddr, uint16_t port);
+        void setup(const std::string dnsAddr, uint16_t port);
         void loop();
 
         void updateTime(bool isWired);
@@ -44,7 +44,7 @@ class NtpUpdate : public Component {
         IPAddress ntpIp;
         bool dnsCallbackReady;
         AsyncUDP udp;
-        char* dnsAddr;
+        std::string dnsAddr;
         uint16_t port;
 };
 

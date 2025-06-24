@@ -12,10 +12,6 @@
 
 
 class SettingWeb : public SettingBase {
-    private: /*types*/
-        constexpr static uint8_t MaxLinkLength = 100;
-        constexpr static uint8_t MaxLinkNameLength = 33;
-
     public:
         SettingWeb();
         virtual ~SettingWeb() = default;
@@ -25,8 +21,8 @@ class SettingWeb : public SettingBase {
         void fromJson(JsonObject obj) override;
 
     public:
-        char customLink[MaxLinkLength];
-        char customLinkText[MaxLinkNameLength];
+        std::string customLink;
+        std::string customLinkText;
 };
 
 #endif /*__SETTING_WEB_H__*/

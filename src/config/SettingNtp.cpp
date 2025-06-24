@@ -8,9 +8,8 @@
 SettingNtp::SettingNtp()
     : port{123}
     , interval{720} // default -> 12 hours
+    , addr{"pool.ntp.org"} // default NTP server
 {
-    //memset(this->addr, 0, MaxAddressLength);
-    snprintf(this->addr, MaxAddressLength, "pool.ntp.org");
 }
 
 const char* SettingNtp::getKey() {
@@ -25,7 +24,7 @@ void SettingNtp::toJson(JsonObject obj, bool includePassword) {
 }
 
 void SettingNtp::fromJson(JsonObject obj) {
-    getChar(obj, F("addr"), this->addr, MaxAddressLength);
+    getString(obj, F("addr"), this->addr);
     getVal<uint16_t>(obj, F("port"), &this->port);
     getVal<uint16_t>(obj, F("intvl"), &this->interval);
 

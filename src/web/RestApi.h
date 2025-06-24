@@ -399,8 +399,8 @@ class RestApi {
                 obj[F("menu_prot")] = mApp->isProtected(ip, "", true);
             obj[F("menu_mask")]   = (uint16_t)(mConfig->sys.protectionMask );
             obj[F("menu_protEn")] = (bool) (mConfig->sys.adminPwd[0] != '\0');
-            obj[F("cst_lnk")]     = String(mConfig->web.customLink);
-            obj[F("cst_lnk_txt")] = String(mConfig->web.customLinkText);
+            obj[F("cst_lnk")]     = mConfig->web.customLink;
+            obj[F("cst_lnk_txt")] = mConfig->web.customLinkText;
             obj[F("region")]      = mConfig->sys.region;
             obj[F("timezone")]    = mConfig->sys.timezone;
 

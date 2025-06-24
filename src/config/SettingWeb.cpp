@@ -5,9 +5,10 @@
 
 #include "SettingWeb.h"
 
-SettingWeb::SettingWeb() {
-    memset(this->customLink, 0, MaxLinkLength);
-    memset(this->customLinkText, 0, MaxLinkNameLength);
+SettingWeb::SettingWeb()
+    : customLink("")
+    ,  customLinkText("")
+{
 }
 
 const char* SettingWeb::getKey() {
@@ -21,6 +22,6 @@ void SettingWeb::toJson(JsonObject obj, bool includePassword) {
 }
 
 void SettingWeb::fromJson(JsonObject obj) {
-    getChar(obj, F("cst_lnk"), this->customLink, MaxLinkLength);
-    getChar(obj, F("cst_lnk_txt"), this->customLinkText, MaxLinkNameLength);
+    getString(obj, F("cst_lnk"), this->customLink);
+    getString(obj, F("cst_lnk_txt"), this->customLinkText);
 }

@@ -17,24 +17,14 @@ NtpUpdate::NtpUpdate(OnTimeCB onTimeCB)
     , ntpIp {IPADDR_NONE}
     , dnsCallbackReady {false}
     , udp {}
-    , dnsAddr {nullptr}
     , port {123}
+    , dnsAddr {""}
 {
 }
 
-NtpUpdate::~NtpUpdate() {
-    if(nullptr != this->dnsAddr)
-        delete[] this->dnsAddr;
-}
-
 // if setup is not called the local network NTP on the gateway IP will be used
-void NtpUpdate::setup(const char* dnsAddr, uint16_t port) {
-    if(nullptr != this->dnsAddr)
-        delete[] this->dnsAddr;
-    uint8_t len = strlen(dnsAddr);
-    this->dnsAddr = new char[len + 1];
-    memcpy(this->dnsAddr, dnsAddr, len);
-
+void NtpUpdate::setup(const std::string dnsAddr, uint16_t port) {
+    this->dnsAddr = dnsAddr;
     this->port = port;
 }
 
@@ -67,12 +57,12 @@ void NtpUpdate::updateTime(bool isWired) {
         this->ntpIp = ETH.gatewayIP();
     #endif
 
-    if(nullptr == this->dnsAddr)
+    if(this->dnsAddr.length() == 0)
         return;
 
     // dns_gethostbyname runs asynchronous and sets the member ntpIp which is then checked on
     // next call of updateTime
-    err_t err = dns_gethostbyname(this->dnsAddr, &ipaddr, dnsCallback, this);
+    err_t err = dns_gethostbyname(this->dnsAddr.c_str(), &ipaddr, dnsCallback, this);
 
     if (err == ERR_OK) {
         #if defined(ESP32)
