@@ -468,7 +468,7 @@ class RestApi {
                 JsonObject obj2 = invArr.createNestedObject();
                 obj2[F("id")]       = iv->getIndex();
                 obj2[F("enabled")]  = (bool)iv->enable;
-                obj2[F("name")]     = String(iv->name);
+                obj2[F("name")]     = iv->name;
                 obj2[F("serial")]   = String(iv->info.serial.u64, HEX);
                 obj2[F("version")]  = String(iv->getFwVersion());
                 obj2[F("channels")] = iv->info.numCh;
@@ -542,11 +542,10 @@ class RestApi {
 
         void getGridProfile(JsonObject obj, uint8_t id) {
             Inverter *iv = mSys->findInverterById(id);
-            if(NULL == iv) {
+            if(NULL == iv)
                 return;
-            }
 
-            obj[F("name")] = String(iv->name);
+            obj[F("name")] = iv->name;
             obj[F("grid")] = iv->getGridProfile();
         }
 
@@ -558,7 +557,7 @@ class RestApi {
             }
 
             obj[F("iv_id")]   = id;
-            obj[F("iv_name")] = String(iv->name);
+            obj[F("iv_name")] = iv->name;
             obj[F("cnt")]     = iv->alarmCnt;
 
             JsonArray alarm = obj.createNestedArray(F("alarm"));
@@ -597,7 +596,7 @@ class RestApi {
             record_t *rec = iv->getRecordStruct(InverterDevInform_Simple);
 
             obj[F("id")]         = id;
-            obj[F("name")]       = String(iv->name);
+            obj[F("name")]       = iv->name;
             obj[F("serial")]     = String(iv->info.serial.u64, HEX);
             obj[F("generation")] = (uint8_t)iv->info.generation;
             obj[F("max_pwr")]    = iv->getMaxPower();
@@ -885,7 +884,7 @@ class RestApi {
                 JsonObject ivObj = ivArr.createNestedObject();
                 ivObj[F("id")] = iv->getIndex();
                 ivObj[F("enabled")] = (bool)iv->enable;
-                ivObj[F("name")] = String(iv->name);
+                ivObj[F("name")] = iv->name;
                 ivObj[F("serial")] = String(iv->info.serial.u64, HEX);
                 ivObj[F("disnightcom")] = (bool)iv->disableNightCommunication;
 
@@ -910,7 +909,7 @@ class RestApi {
                     snprintf(info, 50, "%s (%d)", iv->getAlarmStr(iv->lastAlarm[pos].code).c_str(), iv->lastAlarm[pos].code);
                     JsonObject noteObj = note.createNestedObject();
                     noteObj[F("type")] = String("alarm");
-                    noteObj[F("iv_name")] = String(iv->name);
+                    noteObj[F("iv_name")] = iv->name;
                     noteObj[F("info")] = String(info);
                     noteObj[F("cnt")] = iv->alarmCnt;
                     break;

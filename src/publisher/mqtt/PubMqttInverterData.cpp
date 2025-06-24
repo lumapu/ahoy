@@ -90,18 +90,18 @@ void PubMqttInverter::publishPayload() {
         Inverter *iv = pair.first;
 
         record_t *rec = iv->getRecordStruct(cmd);
-        snprintf(this->subTopic.data(), this->subTopic.size(), "%s/last_success", iv->name);
+        snprintf(this->subTopic.data(), this->subTopic.size(), "%s/last_success", iv->name.c_str());
         snprintf(this->val.data(), this->val.size(), "%d", rec->ts);
         publish(this->subTopic.data(), this->val.data(), true, QOS_0);
 
         if((iv->info.generation == AhoyLib::Generation::HMS) || (iv->info.generation == AhoyLib::Generation::HMT)) {
-            snprintf(this->subTopic.data(), this->subTopic.size(), "%s/rssi", iv->name);
+            snprintf(this->subTopic.data(), this->subTopic.size(), "%s/rssi", iv->name.c_str());
             snprintf(this->val.data(), this->val.size(), "%d", iv->getRssi());
             publish(this->subTopic.data(), this->val.data(), false, QOS_0);
         }
 
         if(InverterDevInform_All == cmd) {
-            snprintf(this->subTopic.data(), this->subTopic.size(), "%s/firmware", iv->name);
+            snprintf(this->subTopic.data(), this->subTopic.size(), "%s/firmware", iv->name.c_str());
             snprintf(this->val.data(), this->val.size(), "{\"version\":%d,\"build_year\":\"%d\",\"build_month_day\":%d,\"build_hour_min\":%d,\"bootloader\":%d}",
                 static_cast<int>(iv->getChannelFieldValue(CH0, FLD_FW_VERSION, rec)),
                 static_cast<int>(iv->getChannelFieldValue(CH0, FLD_FW_BUILD_YEAR, rec)),
@@ -109,7 +109,7 @@ void PubMqttInverter::publishPayload() {
                 static_cast<int>(iv->getChannelFieldValue(CH0, FLD_FW_BUILD_HOUR_MINUTE, rec)),
                 static_cast<int>(iv->getChannelFieldValue(CH0, FLD_BOOTLOADER_VER, rec)));
         } else if(InverterDevInform_Simple == cmd) {
-            snprintf(this->subTopic.data(), this->subTopic.size(), "%s/hardware", iv->name);
+            snprintf(this->subTopic.data(), this->subTopic.size(), "%s/hardware", iv->name.c_str());
             snprintf(this->val.data(), this->val.size(), "{\"part\":%d,\"version\":\"%d\",\"grid_profile_code\":%d,\"grid_profile_version\":%d}",
                 static_cast<int>(iv->getChannelFieldValue(CH0, FLD_PART_NUM, rec)),
                 static_cast<int>(iv->getChannelFieldValue(CH0, FLD_HW_VERSION, rec)),
@@ -131,7 +131,7 @@ void PubMqttInverter::publishPayload() {
                 if (this->sendJson) {
                     if (FLD_ACT_ACTIVE_PWR_LIMIT == rec->assign[i].fieldId) {
                         uint8_t qos = (FLD_ACT_ACTIVE_PWR_LIMIT == rec->assign[i].fieldId) ? QOS_2 : QOS_0;
-                        snprintf(this->subTopic.data(), this->subTopic.size(), "%s/%s", iv->name, fields[rec->assign[i].fieldId]);
+                        snprintf(this->subTopic.data(), this->subTopic.size(), "%s/%s", iv->name.c_str(), fields[rec->assign[i].fieldId]);
                         snprintf(this->val.data(), this->val.size(), "%g", ah::round3(iv->getValue(i, rec)));
                         publish(this->subTopic.data(), this->val.data(), retained, qos);
                     }
@@ -149,14 +149,14 @@ void PubMqttInverter::publishPayload() {
                         doc[F("ts")] = rec->ts;
                         // if next channel or end->publish
                         serializeJson(doc, this->val.data(), this->val.size());
-                        snprintf(this->subTopic.data(), this->subTopic.size(), "%s/ch%d", iv->name, rec->assign[i].ch);
+                        snprintf(this->subTopic.data(), this->subTopic.size(), "%s/ch%d", iv->name.c_str(), rec->assign[i].ch);
                         publish(this->subTopic.data(), this->val.data(), false, QOS_0);
                         doc.clear();
                     }
                 }
 
                 if ((InverterDevInform_All == cmd) || (InverterDevInform_Simple == cmd) || !this->sendJson) {
-                    snprintf(this->subTopic.data(), this->subTopic.size(), "%s/ch%d/%s", iv->name, rec->assign[i].ch, fields[rec->assign[i].fieldId]);
+                    snprintf(this->subTopic.data(), this->subTopic.size(), "%s/ch%d/%s", iv->name.c_str(), rec->assign[i].ch, fields[rec->assign[i].fieldId]);
                     snprintf(this->val.data(), this->val.size(), "%g", ah::round3(iv->getValue(i, rec)));
                     uint8_t qos = (FLD_ACT_ACTIVE_PWR_LIMIT == rec->assign[i].fieldId) ? QOS_2 : QOS_0;
                     if((FLD_EVT != rec->assign[i].fieldId) && (FLD_LAST_ALARM_CODE != rec->assign[i].fieldId))
@@ -212,7 +212,7 @@ void PubMqttInverter::publishTotal() {
 }
 
 void PubMqttInverter::publishRadioStatistics(Inverter* iv) {
-    snprintf(this->subTopic.data(), this->subTopic.size(), "%s/radio_stat", iv->name);
+    snprintf(this->subTopic.data(), this->subTopic.size(), "%s/radio_stat", iv->name.c_str());
     snprintf(this->val.data(), this->val.size(), "{\"tx\":%d,\"success\":%d,\"fail\":%d,\"no_answer\":%d,\"retransmits\":%d,\"lossIvRx\":%d,\"lossIvTx\":%d,\"lossDtuRx\":%d,\"lossDtuTx\":%d}",
         iv->radioStatistics.txCnt,
         iv->radioStatistics.rxSuccess,
@@ -233,13 +233,13 @@ void PubMqttInverter::publishAlarm() {
         uint32_t localTime = gTimezone.toLocal(Timer.getTimestamp());
         uint32_t lastMidnight = gTimezone.toUTC(localTime - (localTime % 86400));  // last midnight local time
 
-        snprintf(this->subTopic.data(), this->subTopic.size(), "%s/alarm/cnt", iv->name);
+        snprintf(this->subTopic.data(), this->subTopic.size(), "%s/alarm/cnt", iv->name.c_str());
         snprintf(this->val.data(), this->val.size(), "%d", iv->alarmCnt);
         publish(this->subTopic.data(), this->val.data(), false, QOS_0);
 
         for(uint8_t j = 0; j < 10; j++) {
             if(0 != iv->lastAlarm[j].code) {
-                snprintf(this->subTopic.data(), this->subTopic.size(), "%s/alarm/%d", iv->name, j);
+                snprintf(this->subTopic.data(), this->subTopic.size(), "%s/alarm/%d", iv->name.c_str(), j);
                 snprintf(this->val.data(), this->val.size(), "{\"code\":%d,\"str\":\"%s\",\"start\":%d,\"end\":%d}",
                     iv->lastAlarm[j].code,
                     iv->getAlarmStr(iv->lastAlarm[j].code).c_str(),
@@ -257,7 +257,7 @@ void PubMqttInverter::publishInveterStateChange() {
     bool checkAll = false;
     if (xQueueReceive(this->stateChangeQueue, &pair, 0)) {
         Inverter* iv = pair.first;
-        snprintf(this->subTopic.data(), this->subTopic.size(), "%s/available", iv->name);
+        snprintf(this->subTopic.data(), this->subTopic.size(), "%s/available", iv->name.c_str());
         snprintf(this->val.data(), this->val.size(), "%d", (uint8_t)pair.second);
         publish(this->subTopic.data(), this->val.data(), true, QOS_0);
 
@@ -286,7 +286,7 @@ void PubMqttInverter::publishPowerLimitAck() {
     Inverter* iv = nullptr;
 
     if (pdTRUE == xQueueReceive(this->powerLimitAckQueue, &iv, 0)) {
-        snprintf(this->subTopic.data(), this->subTopic.size(), "%s/ack_pwr_limit", iv->name);
+        snprintf(this->subTopic.data(), this->subTopic.size(), "%s/ack_pwr_limit", iv->name.c_str());
         snprintf(this->val.data(), this->val.size(), "%.1f", iv->powerLimit[0]/10.0);
         publish(this->subTopic.data(), this->val.data(), true, QOS_2);
     }

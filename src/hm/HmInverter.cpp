@@ -19,23 +19,18 @@ Inverter::Inverter(const HmSerial &serial)
     , index {NoIndex}
     , heuristics {*this, (this->info.generation == Generation::HM || this->info.generation == Generation::MI)}
 
-    , channelName {nullptr}
+    , name {""}
+    , channelName {"", "", "", "", "", ""}
     , mOffYD {nullptr}
     , mLastYD {nullptr}
 
     , gridLen {0}
 {
-    memset(this->name, 0, MaxNameLength);
     yieldCorrection.fill(0);
     channelMaxPower.fill(0);
 
-    this->channelName = new char*[this->info.numCh];
     this->mOffYD = new float[this->info.numCh];
     this->mLastYD = new float[this->info.numCh];
-    for(uint8_t i = 0; i < this->info.numCh; i++) {
-        this->channelName[i] = new char[MaxNameLength];
-        memset(this->channelName[i], 0, MaxNameLength);
-    }
 
     initAssignment(&recordMeas, RealTimeRunData_Debug);
     initAssignment(&recordInfo, InverterDevInform_All);
@@ -49,10 +44,6 @@ Inverter::Inverter(const HmSerial &serial)
 Inverter::~Inverter() {
     delete[] this->mOffYD;
     delete[] this->mLastYD;
-    for(uint8_t i = 0; i < this->info.numCh; i++) {
-        delete[] this->channelName[i];
-    }
-    delete[] this->channelName;
 }
 
 void Inverter::reset(bool clearTs) {
@@ -83,9 +74,6 @@ void Inverter::reset(bool clearTs) {
         tsMaxAcPower = timestamp;
         tsMaxTemperature = timestamp;
     }
-
-    this->gridProfile.fill(0);
-    this->gridLen = 0;
 
     this->status = InverterStatus::OFF;
 }

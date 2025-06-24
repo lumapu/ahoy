@@ -79,7 +79,6 @@ const calcFunc_t calcFunctions[] = {
 class Inverter : public HmInverterCommunication {
     public: /*types*/
         static constexpr uint8_t NoIndex = 255;
-        static constexpr uint8_t MaxNameLength = 16;
         #if defined(ESP32)
             static constexpr uint8_t MaxAlarmNum = 50;
         #else
@@ -181,12 +180,12 @@ class Inverter : public HmInverterCommunication {
     public:
         /*stored JSON settings*/
         bool enable;
-        char name[MaxNameLength];
+        std::string name;
         AhoyInverterInfo info;
         bool disableNightCommunication;
         std::array<double, 6> yieldCorrection;
         std::array<uint16_t, 6> channelMaxPower;
-        char **channelName;
+        std::array<std::string, 6> channelName;
 
         bool commEnabled;
         HmSerial radioId;

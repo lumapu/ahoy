@@ -87,7 +87,7 @@ void SettingDtu::fromJson(JsonObject obj) {
             this->sys->removeInverter(iv);
         else {
             iv->setIndex(nextIndex++); // need to be updated because the inverters can be sorted from web frontend
-            getChar(ivObj, F("name"), iv->name, Inverter::MaxNameLength);
+            getString(ivObj, F("name"), iv->name);
             getVal<uint8_t>(ivObj, F("freq"), [&iv](uint8_t val) { iv->setCmtFrequencyIndex(val); });
             getVal<uint8_t>(ivObj, F("pa"), [&iv](uint8_t val) { iv->setPowerLevel(val); });
             getVal<bool>(ivObj, F("dis"), &iv->disableNightCommunication);
@@ -100,7 +100,7 @@ void SettingDtu::fromJson(JsonObject obj) {
                     if(ivObj.containsKey(F("pwr")))
                         iv->channelMaxPower[ch] = ivObj[F("pwr")][ch];
                     if(ivObj.containsKey(F("chName")))
-                        snprintf(iv->channelName[ch], Inverter::MaxNameLength, "%s", ivObj[F("chName")][ch].as<const char*>());
+                        iv->channelName[ch] = ivObj[F("chName")][ch].as<std::string>();
                 }
             }
             getVal<bool>(ivObj, F("en"), &iv->enable);
