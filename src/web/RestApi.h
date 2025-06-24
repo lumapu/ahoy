@@ -307,7 +307,7 @@ class RestApi {
                         tmp.replace(sn, String(sn) + ",\"note\":\"" + String(atoll(sn.c_str()),  HEX) + "\"");
                     }
                 }
-                response = request->beginResponse(200, F("application/json; charset=utf-8"), tmp);
+                response = request->beginResponse(200, F("application/json; charset=utf-8"), tmp.substring(0, tmp.length() - 4)); // remove trailing CRC32
             }
 
             String filename = ah::getDateTimeStrFile(gTimezone.toLocal(Timer.getTimestamp()));
