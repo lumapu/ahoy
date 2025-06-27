@@ -154,7 +154,7 @@ void PubMqtt::tickerSun(uint32_t sunrise, uint32_t sunset, int16_t offsM, int16_
     publish("comm_stop", String(sunset + offsE).c_str(), true);
 
     this->sys->loopThroughInverters([this](Inverter* iv) {
-        snprintf(this->subTopic.data(), this->subTopic.size(), "%s/dis_night_comm", iv->name);
+        snprintf(this->subTopic.data(), this->subTopic.size(), "%s/dis_night_comm", iv->name.c_str());
         publish(this->subTopic.data(), ((iv->commEnabled) ? "true" : "false"), true);
     });
 
@@ -291,7 +291,7 @@ void PubMqtt::onInveterStateChange(Inverter *iv, InverterStatus oldState, Invert
 }
 
 void PubMqtt::setPowerLimitAck(Inverter *iv) {
-    snprintf(this->subTopic.data(), this->subTopic.size(), "%s/%s", iv->name, "ack_pwr_limit");
+    snprintf(this->subTopic.data(), this->subTopic.size(), "%s/%s", iv->name.c_str(), "ack_pwr_limit");
     snprintf(this->val.data(), this->val.size(), "%.1f", iv->powerLimit[0]/10.0);
     publish(this->subTopic.data(), this->val.data(), true, true, QOS_2);
 }
