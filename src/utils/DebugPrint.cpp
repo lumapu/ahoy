@@ -10,20 +10,12 @@
 DebugPrint::DebugPrint()
     : Component ("DebugPrint")
     , app {nullptr}
-    , queue {}
     , logLevel {Level::Info}
     , callback {nullptr}
-    , forceFlush {false}
-    , overflow {false}
     , functionFilter {Function::Default}
-
-    , mutex {nullptr}
-    , mutexBuffer {}
+    , lostCnt {0}
+    , buffer {}
 {
-    this->preventLoopCall = true; // prevent loop execution from component control
-    this->queue = xQueueCreate(50, sizeof(LogMessage));
-    mutex = xSemaphoreCreateBinaryStatic(&mutexBuffer);
-    xSemaphoreGive(mutex);
 }
 
 void DebugPrint::setup(IApp *app, Callback callback, uint32_t baud) {
@@ -33,24 +25,28 @@ void DebugPrint::setup(IApp *app, Callback callback, uint32_t baud) {
 
     this->app = app;
     this->callback = callback;
+}
 
-    xTaskCreatePinnedToCore(
-        (TaskFunction_t)startLoop,
-        "log",
-        4096,
-        this,
-        TaskPriority,
-        NULL,
-        TaskCoreNumber
-    );
+void DebugPrint::loop() {
+    auto [buf, lostCnt] = this->buffer.consume();
+    if(!buf.empty()) {
+        for (const auto& msg : buf) {
+            Serial.println(msg.text);
+            yield();
+
+            if(nullptr != this->callback)
+                (callback)(msg.level, msg.timestamp, msg.text);
+        }
+
+        if(lostCnt != this->lostCnt) {
+            this->lostCnt = lostCnt;
+            warn("Lost %u log messages in the buffer", this->lostCnt);
+        }
+    }
 }
 
 void DebugPrint::setLogLevel(Level level) {
     this->logLevel = level;
-}
-
-void DebugPrint::setForceFlush(bool flush) {
-    this->forceFlush = flush;
 }
 
 void DebugPrint::setFunctionFilter(Function filter) {
@@ -123,63 +119,27 @@ void DebugPrint::verbose(Function filter, const char* format, ...) {
 
 void DebugPrint::addLogMessage(Level level, Function filter, const char* format, va_list args) {
     if(nullptr != this->app) {
-        xSemaphoreTake(mutex, portMAX_DELAY);
         Function currentFilter = this->functionFilter.load();
 
-        if((Level::Error == level) || (Level::Warning == level) || (Level::Info == level)
+        if ((Level::Error == level) || (Level::Warning == level) || (Level::Info == level)
             || (static_cast<uint16_t>(currentFilter) & static_cast<uint16_t>(filter))) {
-            this->msg.level = level;
-            this->msg.timestamp = Timer.getTimestampMs();
+
+            int64_t timestamp = Timer.getTimestampMs();
             int16_t len = vsnprintf(tempBuffer, MaxLogMsgLength, format, args);
+            int16_t offset = 0;
 
-            if(len >= 0) {
-                int16_t offset = 0;
+            while (offset < len) {
+                LogMessage msg;
+                msg.timestamp = timestamp;
+                msg.level = (offset == 0) ? level : Level::Splitted;
 
-                while(offset < len) {
-                    uint16_t copyLen = std::min(LogMsgLength - 1, len - offset);
-                    memcpy(this->msg.text, tempBuffer + offset, copyLen);
-                    offset += copyLen;
-                    msg.text[copyLen] = '\0';
+                uint16_t copyLen = std::min(LogMsgLength - 1, len - offset);
+                memcpy(msg.text, tempBuffer + offset, copyLen);
+                offset += copyLen;
+                msg.text[copyLen] = '\0';
 
-                    if(pdTRUE != xQueueSendToBack(queue, &this->msg, 1)) {
-                        this->overflow.store(true);
-                        break;
-                    }
-                    this->msg.level = Level::Splitted;
-                }
+                this->buffer.add(std::move(msg));
             }
-
-        }
-        xSemaphoreGive(mutex);
-    }
-}
-
-void DebugPrint::startLoop(DebugPrint* c) {
-    c->loop();
-}
-
-void DebugPrint::loop() {
-    UBaseType_t itemsInQueue;
-    LogMessage out;
-
-    while(1) {
-        if (pdTRUE == xQueueReceive(this->queue, &out, portMAX_DELAY)) {
-            uint32_t start = millis();
-            Serial.println(out.text);
-            yield();
-            if(this->forceFlush)
-                Serial.flush();
-
-            if(nullptr != this->callback)
-                (callback)(out.level, out.timestamp, out.text);
-
-            if(this->overflow.exchange(false)) {
-                snprintf(out.text, MaxLogMsgLength, "queue overflow");
-                Serial.println(out.text);
-                if(nullptr != this->app && nullptr != this->callback)
-                    (callback)(Level::Warning, out.timestamp, out.text);
-            }
-            this->updateTimeInfo(millis() - start);
         }
     }
 }

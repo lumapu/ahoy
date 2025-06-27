@@ -7,12 +7,12 @@
 #define __DEBUG_PRINT_HPP__
 
 #include <Arduino.h>
-#include <freertos/task.h>
 
 #include <atomic>
 #include <functional>
 
 #include "../core/Component.hpp"
+#include "SwapBuffer.hpp"
 
 #ifndef AHOY_SERIAL_BAUD
 #define AHOY_SERIAL_BAUD 115200
@@ -32,6 +32,7 @@ class IApp;
 class DebugPrint : public Component {
     public: /*types*/
         static constexpr uint16_t MaxLogMsgLength = 300;
+        static constexpr TickType_t LogTimeout = 100; // ms
 
         enum class Level : uint8_t {
             Error,
@@ -68,14 +69,14 @@ class DebugPrint : public Component {
             char text[LogMsgLength];
         };
 
-
     public:
         DebugPrint();
         virtual ~DebugPrint() = default;
 
         void setup(IApp *app, Callback callback = nullptr, uint32_t baud = AHOY_SERIAL_BAUD);
+        void loop();
+
         void setLogLevel(Level level);
-        void setForceFlush(bool flush);
         void setFunctionFilter(Function filter);
         String levelToString(Level level);
 
@@ -85,25 +86,18 @@ class DebugPrint : public Component {
         void debug(Function filter, const char* format, ...);
         void verbose(Function filter, const char* format, ...);
 
-        static void startLoop(DebugPrint* c);
-
     private:
         void addLogMessage(Level level, Function filter, const char* format, va_list args);
-        void loop();
 
     private:
         IApp *app;
-        QueueHandle_t queue;
         Level logLevel;
         Callback callback;
-        bool forceFlush;
-        LogMessage msg;
         char tempBuffer[MaxLogMsgLength];
-        std::atomic<bool> overflow;
         std::atomic<Function> functionFilter;
+        uint32_t lostCnt;
 
-        SemaphoreHandle_t mutex;
-        StaticSemaphore_t mutexBuffer;
+        SwapBuffer<LogMessage, LogTimeout> buffer;
 };
 
 extern DebugPrint Log;

@@ -5,10 +5,6 @@
 #include "app.h"
 #include "utils/sun.h"
 
-#if !defined(ESP32)
-    void esp_task_wdt_reset() {}
-#endif
-
 app::app()
     : mSys(this, [this](Inverter* iv) { onInverterAdded(iv); })
     , showRebootRequest {false}
@@ -51,13 +47,6 @@ app::app()
     , simulator {&mSys}
     #endif
 {
-    Log.setup(this, [this](DebugPrint::Level level, uint64_t timestamp, const char* msg) {
-        this->web.debugLogCallback(level, timestamp, msg);
-        #if defined(ENABLE_SYSLOG)
-        syslog.callback(level, timestamp, msg);
-        #endif
-    });
-
     #if defined(PLUGIN_POWERMETER)
     mSettings.cfg.powermeter.setPowermeter(&this->powermeter);
     #endif
@@ -76,11 +65,19 @@ app::app()
 
     mutexSendIv = xSemaphoreCreateBinaryStatic(&mutexSendIvBuffer);
     xSemaphoreGive(mutexSendIv);
-
 }
 
 void app::setup() {
     registerComponent(&Timer, []() { Timer.setup(); });
+
+    registerComponent(&Log, [this]() {
+        Log.setup(this, [this](DebugPrint::Level level, uint64_t timestamp, const char* msg) {
+            this->web.debugLogCallback(level, timestamp, msg);
+            #if defined(ENABLE_SYSLOG)
+            syslog.callback(level, timestamp, msg);
+            #endif
+        });
+    });
 
     #if defined(ESP32)
         esp_task_wdt_init(WDT_TIMEOUT_SECONDS, true);
@@ -306,7 +303,6 @@ void app::setup() {
 
     registerComponent(&mSys);
     registerComponent(&this->payloadLoop);
-    registerComponent(&Log);
 }
 
 void app::loop(void) {
