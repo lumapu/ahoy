@@ -18,3 +18,5 @@ src/output.map
 /.venv
 /scripts/__pycache__/*
 src/platformio_override.ini
+ahoy.code-workspace
+src/.vscode/extensions.json
