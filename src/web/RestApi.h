@@ -402,7 +402,7 @@ class RestApi {
             else if(nullptr != ip)
                 obj[F("menu_prot")] = mApp->isProtected(ip, "", true);
             obj[F("menu_mask")]   = (uint16_t)(mConfig->sys.protectionMask );
-            obj[F("menu_protEn")] = (bool) (mConfig->sys.adminPwd[0] != '\0');
+            obj[F("menu_protEn")] = mConfig->sys.adminPwd.length() > 0;
             obj[F("cst_lnk")]     = mConfig->web.customLink;
             obj[F("cst_lnk_txt")] = mConfig->web.customLinkText;
             obj[F("region")]      = mConfig->sys.region;
@@ -1099,7 +1099,7 @@ class RestApi {
         }
 
         bool isProtected(JsonObject jsonIn, JsonObject jsonOut, const char *clientIP) {
-            if(mConfig->sys.adminPwd[0] != '\0') { // check if admin password is set
+            if(mConfig->sys.adminPwd.length() > 0) { // check if admin password is set
                 if(strncmp("*", clientIP, 1) != 0) { // no call from MqTT
                     const char* token = nullptr;
                     if(jsonIn.containsKey(F("token")))
