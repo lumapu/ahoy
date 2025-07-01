@@ -100,6 +100,10 @@ void PubMqtt::setup(SettingMqtt* config, const std::string devName, uint8_t comm
 }
 
 void PubMqtt::loop() {
+    if (!this->enabled) {
+        return;
+    }
+
     // handle subscriptions asynchronously
     std::queue<PubMqttMessage> queue;
     xSemaphoreTake(mutex, portMAX_DELAY);
