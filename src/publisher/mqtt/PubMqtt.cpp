@@ -100,7 +100,7 @@ void PubMqtt::setup(SettingMqtt* config, const std::string devName, uint8_t comm
 }
 
 void PubMqtt::loop() {
-    if (!this->enabled) {
+    if (!this->config->enabled) {
         return;
     }
 
