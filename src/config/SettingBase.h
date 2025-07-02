@@ -86,8 +86,10 @@ class SettingBase {
                 if((strcmp("pwd", key) == 0) || (strcmp("ap_pwd", key) == 0)) {
                     if(obj[key].as<const char*>()[0] == '\0')
                         proceed = false; // empty password
-                    else if(obj[key].as<std::string>() == "del")
+                    else if(obj[key].as<std::string>() == "del") {
                         dst.clear(); // clear / delete password
+                        proceed = false;
+                    }
                 }
 
                 if(proceed)
