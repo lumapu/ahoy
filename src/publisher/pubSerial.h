@@ -30,7 +30,7 @@ class PubSerial {
                         Log.info("Inverter #%d:", iv->getIndex());
                         for (uint8_t i = 0; i < rec->length; i++) {
                             if (0.0f != iv->getValue(i, rec)) {
-                                snprintf(topic, 32 + MAX_NAME_LENGTH, "%s/ch%d/%s", iv->name, rec->assign[i].ch, iv->getFieldName(i, rec));
+                                snprintf(topic, 32 + MAX_NAME_LENGTH, "%s/ch%d/%s", iv->name.c_str(), rec->assign[i].ch, iv->getFieldName(i, rec));
                                 snprintf(val, 40, "%.3f %s", iv->getValue(i, rec), iv->getUnit(i, rec));
                                 Log.info("%s: %.1f", topic, val);
                             }

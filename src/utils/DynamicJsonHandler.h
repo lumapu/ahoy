@@ -33,7 +33,7 @@ public:
 
 private:
     DynamicJsonDocument doc;
-    const size_t min_size = 256;
+    static constexpr size_t min_size = 256;
     const size_t max_size = ah::getMaxAllocHeap() / 2; // Max RAM : 2 = da es für resizeDocument eng werden könnte?
 
     void resizeDocument(size_t requiredSize);

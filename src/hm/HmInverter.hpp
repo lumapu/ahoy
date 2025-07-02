@@ -123,7 +123,7 @@ class Inverter : public HmInverterCommunication {
         Radio* getRadio() const;
         bool setRadio(Radio *radio);
         Radio::Type getRadioType();
-        const bool isRadioType(Radio::Type type) const;
+        bool isRadioType(Radio::Type type) const;
         const AhoyLib::HmSerial& getRadioId() const;
         bool isRadioTimeout() const;
         void printHeuristicsStatus() const;
@@ -182,15 +182,15 @@ class Inverter : public HmInverterCommunication {
         bool enable;
         std::string name;
         AhoyInverterInfo info;
+        HmSerial radioId;
+        bool commEnabled;
         bool disableNightCommunication;
         std::array<double, 6> yieldCorrection;
         std::array<uint16_t, 6> channelMaxPower;
         std::array<std::string, 6> channelName;
 
-        bool commEnabled;
-        HmSerial radioId;
 
-        uint16_t      alarmMesIndex = 0;                    // Last recorded Alarm Message Index
+        uint16_t      alarmMesIndex;                    // Last recorded Alarm Message Index
         uint16_t      powerLimit[2] = {0xffff, AbsolutNonPersistent}; // limit power output (multiplied by 10)
         uint16_t      actPowerLimit = 0xffff;               // actual power limit
         bool          powerLimitAck = false;                // acknowledged power limit

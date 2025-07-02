@@ -8,19 +8,20 @@
 #include "../utils/Scheduler.hpp"
 
 Inverter::Inverter(const HmSerial &serial)
-    : info {serial}
+    : enable {false}
+    , name {""}
+    , info {serial}
     , radioId { .b = {0x01, this->info.serial.b[3], this->info.serial.b[2], this->info.serial.b[1], this->info.serial.b[0]}}
-    , enable {false}
-    , disableNightCommunication {false}
     , commEnabled {true}
+    , disableNightCommunication {false}
+    , channelName {"", "", "", "", "", ""}
+    , alarmMesIndex {0}
+    , heuristics {*this, (this->info.generation == Generation::HM || this->info.generation == Generation::MI)}
+    , index {NoIndex}
     , status {InverterStatus::OFF}
     , onStateChange {nullptr}
     , radio {nullptr}
-    , index {NoIndex}
-    , heuristics {*this, (this->info.generation == Generation::HM || this->info.generation == Generation::MI)}
 
-    , name {""}
-    , channelName {"", "", "", "", "", ""}
     , mOffYD {nullptr}
     , mLastYD {nullptr}
 
@@ -169,7 +170,7 @@ Radio::Type Inverter::getRadioType() {
     return this->radio ? this->radio->getType() : Radio::Type::UNKNOWN;
 }
 
-const bool Inverter::isRadioType(Radio::Type type) const {
+bool Inverter::isRadioType(Radio::Type type) const {
     return (this->radio->getType() == type);
 }
 

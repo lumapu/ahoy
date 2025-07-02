@@ -8,12 +8,12 @@
 
 
 SettingSystem::SettingSystem()
-    : protectionMask {DefaultProtectionMask}
+    : adminPwd {""}
+    , protectionMask {DefaultProtectionMask}
     , darkMode {false}
     , schedReboot {false}
     , region {RegionEurope}
     , timezone {Timezone}
-    , adminPwd {""}
 {
     setDefaultDeviceName(this->deviceName);
 }

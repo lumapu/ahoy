@@ -12,8 +12,8 @@ PubMqtt::PubMqtt(IApp* app, HmSystem* sys, SubscriptionCb subscriptionCb, Connec
     , app {app}
     , sys {sys}
 
-    , subscriptionCb {subscriptionCb}
     , connectionCb {connectionCb}
+    , subscriptionCb {subscriptionCb}
 
     , networkConnected {false}
 
@@ -318,7 +318,7 @@ void PubMqtt::setClientId() {
     if(this->config->clientId.length() > 0)
         snprintf(this->clientId, 24, "%s", this->config->clientId.c_str());
     else {
-        snprintf(this->clientId, 24, "%s-", this->deviceName);
+        snprintf(this->clientId, 24, "%s-", this->deviceName.c_str());
         uint8_t pos = strlen(this->clientId);
         uint8_t i = 9;
         while(pos < 24 && i < 16) {

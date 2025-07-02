@@ -8,9 +8,9 @@
 
 HmSystem::HmSystem(IApp* app, OnIvAddedEvent onIvAddedListener)
     : Component("HmSystem")
+    , app {app}
     , radios {}
     , inverters {}
-    , app {app}
     , onIvAddedListener {onIvAddedListener}
 {
     Inverter::App = app;

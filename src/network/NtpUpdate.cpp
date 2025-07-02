@@ -17,8 +17,8 @@ NtpUpdate::NtpUpdate(OnTimeCB onTimeCB)
     , ntpIp {IPADDR_NONE}
     , dnsCallbackReady {false}
     , udp {}
-    , port {123}
     , dnsAddr {""}
+    , port {123}
 {
 }
 

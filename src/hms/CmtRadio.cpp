@@ -172,7 +172,7 @@ void CmtRadio::sendPacket(Inverter *iv, uint8_t len, bool isRetransmit, bool app
             else
                 ah::dumpBuf(&msg[pos], DebugPrint::MaxLogMsgLength - pos,mTxBuf.data(), len);
         } else
-            snprintf(&msg[pos], DebugPrint::MaxLogMsgLength - pos, "%02X %02X %02X", iv->getIndex(), this->cmt.getFreqKhz()/1000.0f, mTxBuf[0], mTxBuf[10], mTxBuf[9]);
+            snprintf(&msg[pos], DebugPrint::MaxLogMsgLength - pos, "%02X %02X %02X", mTxBuf[0], mTxBuf[10], mTxBuf[9]);
 
         Log.info(msg);
     }

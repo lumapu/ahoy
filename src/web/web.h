@@ -1137,10 +1137,10 @@ class Web : public Component {
         bool metricDeclared = false, metricTotalDeclard = false;
 #endif
     private:
-        AsyncWebServer mWeb;
-        AsyncWebSocket ws;
         IApp *mApp = nullptr;
         HmSystem *mSys = nullptr;
+        AsyncWebServer mWeb;
+        AsyncWebSocket ws;
         std::vector<AsyncWebSocketClient*> wsConsole;
         std::vector<AsyncWebSocketClient*> wsLive;
         #if defined(ENABLE_HISTORY)

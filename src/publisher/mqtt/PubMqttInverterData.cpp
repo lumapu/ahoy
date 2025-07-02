@@ -14,15 +14,11 @@ PubMqttInverter::PubMqttInverter(IApp *app, HmSystem *sys, PublishFunc publish)
     , publish {publish}
     , communicationInterval {15}
     , sendTotalTs {0}
-
-    , payloadQueue {}
-    , alarmQueue {}
+    , overflow {false}
 
     , val {}
     , subTopic {}
     , totalTimestamp {}
-
-    , overflow {false}
 {
     this->powerLimitAckQueue = xQueueCreate(10, sizeof(Inverter*));
     this->alarmQueue = xQueueCreate(40, sizeof(Inverter*));
@@ -51,7 +47,7 @@ void PubMqttInverter::loop() {
     // @todo check if this is needed -> more a debug purpose
     if(overflow) {
         this->overflow = false;
-        snprintf(this->subTopic.data(), this->subTopic.size(), "%s/mqttQueueOverflow");
+        snprintf(this->subTopic.data(), this->subTopic.size(), "mqttQueueOverflow");
         snprintf(this->val.data(), this->val.size(), "true");
         publish(this->subTopic.data(), this->val.data(), false, QOS_0);
     }

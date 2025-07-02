@@ -6,9 +6,9 @@
 #include "SettingNtp.h"
 
 SettingNtp::SettingNtp()
-    : port{123}
+    : addr{"pool.ntp.org"} // default NTP server
+    , port{123}
     , interval{720} // default -> 12 hours
-    , addr{"pool.ntp.org"} // default NTP server
 {
 }
 

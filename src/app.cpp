@@ -7,16 +7,22 @@
 
 app::app()
     : mSys(this, [this](Inverter* iv) { onInverterAdded(iv); })
-    , showRebootRequest {false}
-    , savePending {false}
-    , saveReboot {false}
     , mCommunication {}
+    , payloadLoop {}
+    , mNetwork {nullptr}
     , ntp {[this](uint32_t gotTime) { this->onNtpUpdate(gotTime); }}
-    , mSettings(&mSys, [this](const Settings::Config* cfg) { onSettingsChanged(cfg); })
-    , mSunrise {0}
-    , mSunset  {0}
     , web {this, &mSys}
     , api {this, &mSys, this->web.getWebSrvPtr()}
+    , protection {nullptr}
+    , mSettings(&mSys, [this](const Settings::Config* cfg) { onSettingsChanged(cfg); })
+    , mConfig {nullptr}
+    , savePending {false}
+    , saveReboot {false}
+    , showRebootRequest {false}
+    , mCalculatedTimezoneOffset {0}
+    , mSunrise {0}
+    , mSunset  {0}
+    , mqttEnabled {false}
     #if defined(ENABLE_MQTT)
     , mMqtt {this, &mSys, [this](const char* topic, const uint8_t* payload, size_t len, size_t index, size_t total) {
         mqttSubRxCb(topic, payload, len, index, total);
@@ -24,21 +30,20 @@ app::app()
         mqttConnectCb();
     }}
     #endif
-    , mqttEnabled {false}
+    #if defined(PLUGIN_DISPLAY)
+    , display {this, &mSys}
+    #endif
     #if defined(ENABLE_HISTORY)
     , mHistory {this, &mSys, [this](HistoryData::StorageType type) { historyEventListener((uint8_t)type); }}
     #endif
-    #if defined(PLUGIN_DISPLAY)
-    , display {this, &mSys}
+    #if defined(PLUGIN_ZEROEXPORT)
+    , zeroExport {this, &mSys}
     #endif
     #if defined(PLUGIN_POWERMETER)
     , powermeter {this, &mSys, &this->httpHelper, [this]() { this->web.payloadEventPowermeter(); }}
     #endif
     #if defined(PLUGIN_CONSUMER)
     , consumer {this, &mSys, &this->httpHelper, [this]() { this->web.payloadEventConsumer(); }}
-    #endif
-    #if defined(PLUGIN_ZEROEXPORT)
-    , zeroExport {this, &mSys}
     #endif
     #if defined(PLUGIN_BATTERY)
     , battery {this, &mSys, &this->httpHelper, [this]() { this->web.payloadEventBattery(); }}
@@ -221,7 +226,7 @@ void app::setup() {
         });
     });
 
-    mProtection = Protection::getInstance(mConfig->sys.adminPwd);
+    this->protection = Protection::getInstance(mConfig->sys.adminPwd);
 
     #ifdef ENABLE_SYSLOG
     registerComponent(&syslog, [this]() {

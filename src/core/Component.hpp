@@ -11,10 +11,10 @@ class Component {
         Component(String name)
             : preventLoopCall {false}
             , name {std::move(name)}
-            , setupCallback {nullptr}
             , setupTime {0}
             , totalLoopTime {0}
             , maxLoopTime {0}
+            , setupCallback {nullptr}
         {
         }
 
@@ -53,15 +53,15 @@ class Component {
             return this->maxLoopTime;
         }
 
-    public:
-        std::function<void()> setupCallback;
-
     protected:
         bool preventLoopCall;
         String name;
         uint32_t setupTime;
         uint32_t totalLoopTime;
         uint32_t maxLoopTime;
+
+    public:
+        std::function<void()> setupCallback;
 };
 
 #endif

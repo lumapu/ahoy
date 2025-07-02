@@ -14,9 +14,6 @@ PubMqttDiscovery::PubMqttDiscovery(IApp* app, HmSystem* sys, PublishFunc publish
 }
 
 void PubMqttDiscovery::sendConfig(std::string devName, std::string mqttTopic, bool sendJson) {
-    constexpr static uint8_t fldTotal[] = {FLD_PAC, FLD_YT, FLD_YD, FLD_PDC};
-    constexpr static const char* unitTotal[] = {"W", "kWh", "Wh", "W"};
-
     this->sys->loopThroughInverters([this, mqttTopic, sendJson](Inverter* iv) {
         DynamicJsonDocument doc(256);
         std::array<char, 64> topic;
@@ -71,7 +68,7 @@ void PubMqttDiscovery::sendConfig(std::string devName, std::string mqttTopic, bo
             if (stateCls != nullptr)
                 doc2[F("stat_cla")] = String(stateCls);
 
-            snprintf(topic.data(), topic.size(), "%s/sensor/%s/ch%d_%s/config", MQTT_DISCOVERY_PREFIX, iv->name, rec->assign[i].ch, iv->getFieldName(i, rec));
+            snprintf(topic.data(), topic.size(), "%s/sensor/%s/ch%d_%s/config", MQTT_DISCOVERY_PREFIX, iv->name.c_str(), rec->assign[i].ch, iv->getFieldName(i, rec));
 
             size_t size = measureJson(doc2) + 1;
             serializeJson(doc2, buf.data(), size);

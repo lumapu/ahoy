@@ -344,19 +344,19 @@ class app : public IApp, ComponentControl {
         #endif
 
         void lock(bool fromWeb) override {
-            mProtection->lock(fromWeb);
+            this->protection->lock(fromWeb);
         }
 
         char *unlock(const char *clientIp, bool loginFromWeb) override {
-            return mProtection->unlock(clientIp, loginFromWeb);
+            return this->protection->unlock(clientIp, loginFromWeb);
         }
 
         void resetLockTimeout(void) override {
-            mProtection->resetLockTimeout();
+            this->protection->resetLockTimeout();
         }
 
         bool isProtected(const char *clientIp, const char *token, bool askedFromWeb) const override {
-            return mProtection->isProtected(clientIp, token, askedFromWeb);
+            return this->protection->isProtected(clientIp, token, askedFromWeb);
         }
 
         bool getNrfEnabled(void) override {
@@ -515,13 +515,11 @@ class app : public IApp, ComponentControl {
         Communication mCommunication;
         PayloadLoop payloadLoop;
 
-        bool showRebootRequest;
-
-        Network *mNetwork = nullptr;
+        Network *mNetwork;
         NtpUpdate ntp;
         Web web;
         RestApi api;
-        Protection *mProtection = nullptr;
+        Protection *protection;
         #ifdef ENABLE_SYSLOG
         DbgSyslog syslog;
         #endif
@@ -530,22 +528,23 @@ class app : public IApp, ComponentControl {
         //Improv mImprov;
 
         Settings mSettings;
-        Settings::Config *mConfig = nullptr;
+        Settings::Config *mConfig;
         bool savePending;
         bool saveReboot;
+        bool showRebootRequest;
 
         SemaphoreHandle_t mutexSendIv;
         StaticSemaphore_t mutexSendIvBuffer;
 
         // sun
-        int32_t mCalculatedTimezoneOffset = 0;
+        int32_t mCalculatedTimezoneOffset;
         uint32_t mSunrise;
         uint32_t mSunset;
 
+        bool mqttEnabled;
         #if defined(ENABLE_MQTT)
         PubMqtt mMqtt;
         #endif
-        bool mqttEnabled;
 
         // plugins
         MaxPower mMaxPower;
@@ -556,10 +555,6 @@ class app : public IApp, ComponentControl {
         #if defined(ENABLE_HISTORY)
         HistoryData mHistory;
         #endif /*ENABLE_HISTORY*/
-
-        #if defined(ENABLE_SIMULATOR)
-        Simulator simulator;
-        #endif /*ENABLE_SIMULATOR*/
 
         // Plugin ZeroExport
         #if defined(PLUGIN_ZEROEXPORT)
@@ -590,6 +585,10 @@ class app : public IApp, ComponentControl {
         HttpClientHelper httpHelper;
         #endif
         // Plugin Powermeter || Consumer || ZeroExport || Battery - Ende
+
+        #if defined(ENABLE_SIMULATOR)
+        Simulator simulator;
+        #endif /*ENABLE_SIMULATOR*/
     };
 
 #endif /*__APP_H__*/
