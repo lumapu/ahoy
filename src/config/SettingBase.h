@@ -83,15 +83,15 @@ class SettingBase {
         static void getString(JsonObject obj, const char *key, std::string& dst) {
             if(obj.containsKey(key)) {
                 bool proceed = true;
-                if(strcmp("pwd", key) || strcmp("ap_pwd", key)) {
+                if((strcmp("pwd", key) == 0) || (strcmp("ap_pwd", key) == 0)) {
                     if(obj[key].as<const char*>()[0] == '\0')
                         proceed = false; // empty password
                     else if(obj[key].as<std::string>() == "del")
-                        obj[key] = ""; // clear / delete password
+                        dst.clear(); // clear / delete password
                 }
 
                 if(proceed)
-                    dst = std::string(obj[key].as<std::string>());
+                    dst = obj[key].as<std::string>();
             }
         }
 

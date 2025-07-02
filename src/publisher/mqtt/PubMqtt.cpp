@@ -65,38 +65,43 @@ void PubMqtt::setup(SettingMqtt* config, const std::string devName, uint8_t comm
     this->deviceName = devName;
     this->inverterData.setup(config->json, communicationInterval);
 
+    if (!this->config->enabled)
+        return; // MQTT is disabled
+
     setLastWill();
     setClientId();
 
     if((this->config->user.length() > 0) && (this->config->pwd.length() > 0))
         this->client.setCredentials(this->config->user.c_str(), this->config->pwd.c_str());
 
-    this->client.setServer(this->config->broker.c_str(), this->config->port);
-    this->client.onConnect([this](bool sessionPreset) { onConnect(sessionPreset); });
-    this->client.onDisconnect([this](DisconnectReason reason) {
-        this->disconnectReason = reason;
+    if(!this->config->broker.empty()) {
+        this->client.setServer(this->config->broker.c_str(), this->config->port);
+        this->client.onConnect([this](bool sessionPreset) { onConnect(sessionPreset); });
+        this->client.onDisconnect([this](DisconnectReason reason) {
+            this->disconnectReason = reason;
+            this->client.connect();
+        });
+        this->client.onMessage([this](const espMqttClientTypes::MessageProperties& properties, const char* topic, const uint8_t* payload, size_t len, size_t index, size_t total) {
+            if (len == 0) {
+                Log.debug(DebugPrint::Function::Mqtt, "MQTT-topic: %s is empty", topic);
+                return;
+            }
+            xSemaphoreTake(mutex, portMAX_DELAY);
+            this->receiveQueue.push(PubMqttMessage(topic, payload, len, index, total));
+            xSemaphoreGive(mutex);
+        });
+
         this->client.connect();
-    });
-    this->client.onMessage([this](const espMqttClientTypes::MessageProperties& properties, const char* topic, const uint8_t* payload, size_t len, size_t index, size_t total) {
-        if (len == 0) {
-            Log.debug(DebugPrint::Function::Mqtt, "MQTT-topic: %s is empty", topic);
-            return;
-        }
-        xSemaphoreTake(mutex, portMAX_DELAY);
-        this->receiveQueue.push(PubMqttMessage(topic, payload, len, index, total));
-        xSemaphoreGive(mutex);
-    });
 
-    this->client.connect();
-
-    Timer.everyMin([this]() {
-        snprintf(this->val.data(), this->val.size(), "%u", Timer.getUptime());
-        publish("uptime", this->val.data());
-        publish("wifi_rssi", String(WiFi.RSSI()).c_str());
-        publish("free_heap", String(ESP.getFreeHeap()).c_str());
-        snprintf(this->val.data(), this->val.size(), "%.2f", ah::readTemperature());
-        publish("cpu_temp", this->val.data());
-    }, TimerMinuteName);
+        Timer.everyMin([this]() {
+            snprintf(this->val.data(), this->val.size(), "%u", Timer.getUptime());
+            publish("uptime", this->val.data());
+            publish("wifi_rssi", String(WiFi.RSSI()).c_str());
+            publish("free_heap", String(ESP.getFreeHeap()).c_str());
+            snprintf(this->val.data(), this->val.size(), "%.2f", ah::readTemperature());
+            publish("cpu_temp", this->val.data());
+        }, TimerMinuteName);
+    }
 }
 
 void PubMqtt::loop() {
@@ -268,7 +273,7 @@ void PubMqtt::unsubscribeExtern(const std::string subTopic) {
 }
 
 void PubMqtt::sendDiscoveryConfig() {
-    if(this->config->broker[0] != '\0') // broker configured
+    if(!this->config->broker.empty()) // broker configured
         this->discovery.sendConfig(this->deviceName, this->config->topic, this->config->json);
 }
 

@@ -864,7 +864,7 @@ class RestApi {
         }
 
         void getMqttInfo(JsonObject obj) {
-            obj[F("en")]        = (mConfig->mqtt.broker[0] != '\0') && mConfig->mqtt.enabled;
+            obj[F("en")]        = mConfig->mqtt.enabled;
             obj[F("connected")] = mApp->getMqttIsConnected();
             obj[F("tx_cnt")]    = mApp->getMqttTxCnt();
             obj[F("rx_cnt")]    = mApp->getMqttRxCnt();
