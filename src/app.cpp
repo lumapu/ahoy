@@ -201,9 +201,9 @@ void app::setup() {
 
     #if defined(ENABLE_MQTT)
     registerComponent(&this->mMqtt, [this]() {
-        this->mqttEnabled = (mConfig->mqtt.broker[0] > 0);
+        mMqtt.setup(&mConfig->mqtt, mConfig->sys.deviceName, mConfig->dtu.sendInterval);
+        this->mqttEnabled = (mConfig->mqtt.broker.length() > 0);
         if (this->mqttEnabled) {
-            mMqtt.setup(&mConfig->mqtt, mConfig->sys.deviceName, mConfig->dtu.sendInterval);
             mCommunication.setAlarmListener([this](Inverter *iv) { mMqtt.alarmEvent(iv); });
 
             this->payloadLoop.addListener([this](uint8_t cmd, Inverter *iv) {

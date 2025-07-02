@@ -4,6 +4,7 @@
 //-----------------------------------------------------------------------------
 
 #include "SettingSystem.h"
+#include "../web/Protection.h"
 
 
 SettingSystem::SettingSystem()
@@ -44,4 +45,6 @@ void SettingSystem::fromJson(JsonObject obj) {
 
     if('\0' == this->deviceName[0])
         setDefaultDeviceName(this->deviceName);
+
+    Protection::getInstance(this->adminPwd)->updatePassword(this->adminPwd);
 }

@@ -55,6 +55,14 @@ char* Protection::unlock(const char *clientIp, bool loginFromWeb) {
 
     return reinterpret_cast<char*>(this->token.data());
 }
+void Protection::updatePassword(const std::string newPwd) {
+    this->pwd = newPwd;
+    if(newPwd.length() == 0) {
+        // no password set, reset lock
+        this->logoutTimeout = 0;
+        this->lock(false); // clears everything
+    }
+}
 
 void Protection::resetLockTimeout(void) {
     if(0 != this->logoutTimeout)

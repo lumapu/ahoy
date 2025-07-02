@@ -667,7 +667,7 @@ class Web : public Component {
             Log.verbose(DebugPrint::Function::Web, "onLogin");
 
             if (request->args() > 0) {
-                if (String(mConfig->sys.adminPwd.compare(request->arg("pwd").c_str()))) {
+                if (mConfig->sys.adminPwd.compare(request->arg("pwd").c_str()) == 0) {
                     mApp->unlock(request->client()->remoteIP().toString().c_str(), true);
                     request->redirect("/index");
                     return;

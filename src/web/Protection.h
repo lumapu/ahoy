@@ -26,6 +26,7 @@ class Protection {
         void tickSecond() ;
         void lock(bool fromWeb);
         char *unlock(const char *clientIp, bool loginFromWeb);
+        void updatePassword(const std::string newPwd);
 
         void resetLockTimeout(void);
         bool isProtected(const char *clientIp, const char *token, bool askedFromWeb) const;
@@ -38,7 +39,7 @@ class Protection {
         static Protection *instance;
 
     private:
-        const std::string pwd;
+        std::string pwd;
         uint16_t logoutTimeout;
         std::array<uint8_t, 4> webIp;
         std::array<uint8_t, 4> apiIp;
