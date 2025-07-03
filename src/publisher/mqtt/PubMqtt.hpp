@@ -27,7 +27,7 @@
 
 class PubMqtt : public Component {
     public: /*types*/
-        using SubscriptionCb = std::function<void(const char*, const uint8_t*, size_t, size_t, size_t)>;
+        using SubscriptionCb = std::function <void(const std::string&, const std::string&, size_t, size_t)>;
         using ConnectionCb = std::function<void(void)>;
 
         using DisconnectReason = espMqttClientTypes::DisconnectReason;
@@ -97,21 +97,22 @@ class PubMqtt : public Component {
 
         char *lwtTopic;
         DisconnectReason disconnectReason;
-        std::queue<PubMqttMessage> receiveQueue;
 
-        std::deque<PubMqttMessage_Send> sendQueue;
-        SemaphoreHandle_t mutex_send;
-        StaticSemaphore_t mutexSendBuffer;
+        std::deque<rxPubMqttMessage> rxQueue;
+        SemaphoreHandle_t rxMutex;
+        StaticSemaphore_t rxMutexBuffer;
+
+        std::deque<txPubMqttMessage> txQueue;
+        SemaphoreHandle_t txMutex;
+        StaticSemaphore_t txMutexBuffer;
 
         uint32_t rxCnt;
         uint32_t txCnt;
         uint32_t notConnectedCnt;
+
         std::array<char, 100> val;
         std::string topic;
         std::array<char, (32 + MAX_NAME_LENGTH + 1)> subTopic;
-
-        SemaphoreHandle_t mutex;
-        StaticSemaphore_t mutexBuffer;
 
         PubMqttInverter inverterData;
         PubMqttDiscovery discovery;

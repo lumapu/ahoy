@@ -96,6 +96,7 @@ class HttpClientHelper : public Component {
                         int returnCode = this->http.GET();
                         String payload = this->http.getString();
                         (local.front().callback)(returnCode, payload);
+// TODO: callbacks in eine zweite queue und in einer eigenen loop aufrufen
                         // (local.front().callback)(returnCode, this->http.getString());
                         this->http.end();
 
@@ -117,7 +118,7 @@ class HttpClientHelper : public Component {
             // TODO: Ahoy-0.8.152-2ze
             h->setUserAgent(String("Ahoy")); // + mApp->getVersion());
     //        h->setConnectTimeout(500);
-            h->setTimeout(2000);
+            h->setTimeout(500);
             h->addHeader("Content-Type", "application/json");
             h->addHeader("Accept", "application/json");
 

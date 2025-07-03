@@ -241,6 +241,69 @@ void Battery::onMqttConnect(void) {
     return;
 }
 
+bool Battery::onMqttMessage(const std::string& topic, const std::string& payload) {
+    if (!this->isInitialized)
+        return false;
+
+    bool topicHasTargetReached = false;
+
+    String baseTopic = this->mqttTopic.c_str();
+    if (strncmp(topic.c_str(), baseTopic.c_str(), baseTopic.length()) != 0) {
+        this->loopThroughCfgs([this, topic, payload, &topicHasTargetReached](BatteryCfg* cfg) {
+
+            if (cfg == nullptr) {
+                Log.error("bat: mqtt nullptr");
+                return true; // continue loopThroughCfgs
+            }
+
+            if (!cfg->enabled)
+                return true; // continue loopThroughCfgs
+
+            if ((cfg->type != BatteryCfg::BatteryType_t::MqttU) && (cfg->type != BatteryCfg::BatteryType_t::MqttSoC))
+                return true; // continue loopThroughCfgs
+
+            // topicSoC
+            if (mqttHelper::matchTopic(cfg->topicSoC, topic.c_str())) {
+                if (checkIntegerProperty(topic, cfg->topicSoC, payload, &cfg->SoC, &this->log)) {
+                    topicHasTargetReached = true;
+                    Log.info("bat: mqtt SoC %.2f %", cfg->SoC);
+                }
+            }
+
+            // topicU
+            if (mqttHelper::matchTopic(cfg->topicU, topic.c_str())) {
+                if (checkIntegerProperty(topic, cfg->topicU, payload, &cfg->U, &this->log)) {
+                    topicHasTargetReached = true;
+                    Log.info("bat: mqtt U %.2f V", cfg->U);
+                }
+            }
+
+            // topicP
+            if (mqttHelper::matchTopic(cfg->topicP, topic.c_str())) {
+                if (checkIntegerProperty(topic, cfg->topicP, payload, &cfg->P, &this->log)) {
+                    topicHasTargetReached = true;
+                    Log.info("bat: mqtt P %.2f W", cfg->P);
+                }
+            }
+
+            switch(cfg->type) {
+                case BatteryCfg::BatteryType_t::MqttSoC:
+                    cfg->value = cfg->SoC;
+                    break;
+                case BatteryCfg::BatteryType_t::MqttU:
+                    cfg->value = cfg->U;
+                    break;
+                default:
+                   break;
+            }
+
+            return true; // continue loopThroughCfgs
+        });
+    }
+
+    return topicHasTargetReached;
+}
+
 bool Battery::onMqttMessage(const char* topic, const uint8_t* payload, size_t len) {
     if (!this->isInitialized)
         return false;

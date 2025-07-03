@@ -24,19 +24,21 @@ PubMqtt::PubMqtt(IApp* app, HmSystem* sys, SubscriptionCb subscriptionCb, Connec
 
     , lwtTopic {nullptr}
     , disconnectReason {DisconnectReason::USER_OK}
-    , receiveQueue {}
 
-    , sendQueue {}
-    , mutex_send {nullptr}
+    , rxQueue {}
+    , rxMutex {nullptr}
+    , rxMutexBuffer {}
+
+    , txQueue {}
+    , txMutex {nullptr}
+    , txMutexBuffer {}
+
     , rxCnt {0}
     , txCnt {0}
     , notConnectedCnt {0}
     , val {}
     , topic {}
     , subTopic {}
-
-    , mutex {nullptr}
-    , mutexBuffer {}
 
     , inverterData {app, sys, [this](const char *subTopic, const char *payload, bool retained, uint8_t qos) {
         publish(subTopic, payload, retained, true, qos);
@@ -45,19 +47,19 @@ PubMqtt::PubMqtt(IApp* app, HmSystem* sys, SubscriptionCb subscriptionCb, Connec
         publish(subTopic, payload, retained, false, qos);
     }}
 {
-    // Initialize the mutex for thread-safe access to the receive queue
-    mutex = xSemaphoreCreateBinaryStatic(&mutexBuffer);
-    xSemaphoreGive(mutex);
+    // Initialize the rxMutex for thread-safe access to the rxQueue
+    rxMutex = xSemaphoreCreateBinaryStatic(&rxMutexBuffer);
+    xSemaphoreGive(rxMutex);
 
-    // Initialize the send queue mutex
-    mutex_send = xSemaphoreCreateBinaryStatic(&mutexSendBuffer);
-    xSemaphoreGive(mutex_send);
+    // Initialize the txMutex for thread-safe access to the txQueue
+    txMutex = xSemaphoreCreateBinaryStatic(&txMutexBuffer);
+    xSemaphoreGive(txMutex);
 }
 
 PubMqtt::~PubMqtt() {
     delete[] this->lwtTopic;
-    vSemaphoreDelete(mutex);
-    vSemaphoreDelete(mutex_send);
+    vSemaphoreDelete(rxMutex);
+    vSemaphoreDelete(txMutex);
 }
 
 void PubMqtt::setup(SettingMqtt* config, const std::string devName, uint8_t communicationInterval) {
@@ -78,18 +80,15 @@ void PubMqtt::setup(SettingMqtt* config, const std::string devName, uint8_t comm
         this->client.setServer(this->config->broker.c_str(), this->config->port);
         this->client.onConnect([this](bool sessionPreset) { onConnect(sessionPreset); });
         this->client.onDisconnect([this](DisconnectReason reason) {
-            this->disconnectReason = reason;
-            this->client.connect();
-        });
-        this->client.onMessage([this](const espMqttClientTypes::MessageProperties& properties, const char* topic, const uint8_t* payload, size_t len, size_t index, size_t total) {
-            if (len == 0) {
-                Log.debug(DebugPrint::Function::Mqtt, "MQTT-topic: %s is empty", topic);
-                return;
-            }
-            xSemaphoreTake(mutex, portMAX_DELAY);
-            this->receiveQueue.push(PubMqttMessage(topic, payload, len, index, total));
-            xSemaphoreGive(mutex);
-        });
+        this->disconnectReason = reason;
+        this->client.connect();
+    });
+    this->client.onMessage([this](const espMqttClientTypes::MessageProperties& properties, const char* topic, const uint8_t* payload, size_t len, size_t index, size_t total) {
+        std::string payload_str(reinterpret_cast<const char*>(payload), len);
+        xSemaphoreTake(rxMutex, portMAX_DELAY);
+        this->rxQueue.push_back(rxPubMqttMessage(topic, payload_str, index, total));
+        xSemaphoreGive(rxMutex);
+    });
 
         this->client.connect();
 
@@ -109,47 +108,51 @@ void PubMqtt::loop() {
         return;
     }
 
-    // handle subscriptions asynchronously
-    std::queue<PubMqttMessage> queue;
-    xSemaphoreTake(mutex, portMAX_DELAY);
-    queue.swap(this->receiveQueue);
-    xSemaphoreGive(mutex);
+    // handle rxMessages (subscriptions) asynchronously
+    std::deque<rxPubMqttMessage> rxQ;
+    xSemaphoreTake(rxMutex, portMAX_DELAY);
+    if (!this->rxQueue.empty()) {
+        rxQ.swap(this->rxQueue);
+    }
+    xSemaphoreGive(rxMutex);
 
-    // process received messages
-    while (!queue.empty()) {
-        PubMqttMessage *entry = &queue.front();
+    // process rxMessages
+    while (!rxQ.empty()) {
+        const rxPubMqttMessage &rxEntry = rxQ.front();
+
         if(nullptr != this->subscriptionCb) {
-            (this->subscriptionCb)(entry->topic, entry->payload, entry->len, entry->index, entry->total);
+            (this->subscriptionCb)(rxEntry.topic, rxEntry.payload, rxEntry.index, rxEntry.total);
             this->rxCnt++;
         }
-        queue.pop();
+
+        rxQ.pop_front();
     }
 
-    // handle sending messages asynchronously
-    std::deque<PubMqttMessage_Send> squeue;
+    // handle txMessages asynchronously
+    std::deque<txPubMqttMessage> txQ;
 
-    xSemaphoreTake(mutex_send, portMAX_DELAY);
-    squeue.swap(this->sendQueue);  // lokale Kopie, minimiert Blockzeit
-    xSemaphoreGive(mutex_send);
+    xSemaphoreTake(txMutex, portMAX_DELAY);
+    txQ.swap(this->txQueue);  // lokale Kopie, minimiert Blockzeit
+    xSemaphoreGive(txMutex);
 
-    while (!squeue.empty()) {
-        PubMqttMessage_Send& entry = squeue.front();
+    // process txMessages
+    while (!txQ.empty()) {
+        txPubMqttMessage& txEntry = txQ.front();
 
         if (!this->networkConnected || !this->config->enabled) {
             this->notConnectedCnt++;
-            squeue.pop_front();
+            txQ.pop_front();
             continue;
         }
 
         if (this->client.connected()) {
-            this->client.publish(entry.topic.c_str(), entry.qos, entry.retain, entry.payload.c_str());
-            //this->client.publish(entry.topic.c_str(), entry.qos, entry.retain, entry.payload, entry.len, entry.index, entry.total);
+            this->client.publish(txEntry.topic.c_str(), txEntry.qos, txEntry.retain, txEntry.payload.c_str());
             this->txCnt++;
         } else {
             this->notConnectedCnt++;
         }
 
-        squeue.pop_front();
+        txQ.pop_front();
     }
 
     // send inverter data
@@ -233,30 +236,26 @@ void PubMqtt::publish(const char *subTopic, const char *payload, bool retained, 
     else
         fullTopic = subTopic;
 
+    txPubMqttMessage msg(fullTopic, payload, 0, 1, qos, retained);
 
-    //PubMqttMessage_Send msg(String(subTopic), String(payload), strlen(payload), 0, 1, qos, retained);
-    PubMqttMessage_Send msg(fullTopic, payload, 0, 1, qos, retained);
-
-
-
-    xSemaphoreTake(mutex_send, portMAX_DELAY);
+    xSemaphoreTake(txMutex, portMAX_DELAY);
 
     switch (priority) {
         case 2: // High
-            sendQueue.push_front(std::move(msg));
+            txQueue.push_front(std::move(msg));
             break;
-        /*case 1: { // Middle
-            auto mid = sendQueue.begin() + sendQueue.size() / 2;
-            sendQueue.insert(mid, std::move(msg));
+        case 1: { // Middle
+            auto mid = txQueue.begin() + txQueue.size() / 2;
+            txQueue.insert(mid, std::move(msg));
             break;
-        }*/
-        case 0:
+        }
+        case 0: // Low
         default:
-            sendQueue.push_back(std::move(msg));
+            txQueue.push_back(std::move(msg));
             break;
     }
 
-    xSemaphoreGive(mutex_send);
+    xSemaphoreGive(txMutex);
 }
 
 void PubMqtt::subscribe(const std::string subTopic, uint8_t qos) {
@@ -338,17 +337,17 @@ void PubMqtt::onConnect(bool sessionPreset) {
     publish("device", this->deviceName.c_str(), false);
     publish("ip_addr", this->app->getIp().c_str(), true);
 
-    snprintf(this->val.data(), this->val.size(), "ctrl/restart_ahoy");
-    subscribe(this->val.data());
+    // snprintf(this->val.data(), this->val.size(), "ctrl/restart_ahoy");
+    // subscribe(this->val.data());
 
-    for(uint8_t i = 0; i < this->sys->getNumInverters(); i++) {
-        snprintf(this->val.data(), this->val.size(), "ctrl/limit/%d", i);
-        subscribe(this->val.data(), QOS_2);
-        snprintf(this->val.data(), this->val.size(), "ctrl/restart/%d", i);
-        subscribe(this->val.data());
-        snprintf(this->val.data(), this->val.size(), "ctrl/power/%d", i);
-        subscribe(this->val.data());
-    }
+    // for(uint8_t i = 0; i < this->sys->getNumInverters(); i++) {
+    //     snprintf(this->val.data(), this->val.size(), "ctrl/limit/%d", i);
+    //     subscribe(this->val.data(), QOS_2);
+    //     snprintf(this->val.data(), this->val.size(), "ctrl/restart/%d", i);
+    //     subscribe(this->val.data());
+    //     snprintf(this->val.data(), this->val.size(), "ctrl/power/%d", i);
+    //     subscribe(this->val.data());
+    // }
     snprintf(this->val.data(), this->val.size(), "ctrl/#");
     subscribe(this->val.data(), QOS_2);
     subscribe(SubscriptionSetTime);

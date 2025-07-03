@@ -552,12 +552,33 @@ void Consumer::onMqttConnect(void) {
     return;
 }
 
+bool Consumer::onMqttMessage(const std::string& topic, const std::string& payload) {
+    if (!this->isInitialized)
+        return false;
+
+    bool result = true;
+
+    result = false;
+//    // FremdTopic "topic":"userdefined battSoCTopic" oder "userdefinedUTopic" ist für ZeroExport(Batterie)
+//    if (!onMqttMessageBattery(topic, payload, len)) {
+//        // LokalerTopic "topic": ???/zero ist für ZeroExport
+//        if (!onMqttMessageZeroExport(topic, payload, len))
+//            result = false;
+//    }
+
+//    sendLog();
+//    clearLog();
+
+    return result;
+}
+
 bool Consumer::onMqttMessage(const char* topic, const uint8_t* payload, size_t len) {
     if (!this->isInitialized)
         return false;
 
     bool result = true;
-result = false;
+
+    result = false;
 //    // FremdTopic "topic":"userdefined battSoCTopic" oder "userdefinedUTopic" ist für ZeroExport(Batterie)
 //    if (!onMqttMessageBattery(topic, payload, len)) {
 //        // LokalerTopic "topic": ???/zero ist für ZeroExport

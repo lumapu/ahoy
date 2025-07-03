@@ -468,7 +468,7 @@ class app : public IApp, ComponentControl {
         void zeroIvValues(bool checkAvail = false, bool skipYieldDay = true);
 
         void mqttConnectCb(void);
-        void mqttSubRxCb(const char* topic, const uint8_t* payload, size_t len, size_t index, size_t total);
+        void mqttSubRxCb(const std::string& topic, const std::string& payload, size_t index, size_t total);
 
         void setupLed();
         void updateLed();

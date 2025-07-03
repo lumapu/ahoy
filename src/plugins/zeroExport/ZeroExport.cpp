@@ -760,6 +760,19 @@ void ZeroExport::onMqttConnect(void) {
     return;
 }
 
+bool ZeroExport::onMqttMessage(const std::string& topic, const std::string& payload) {
+    if (!this->isInitialized)
+        return false;
+
+        bool result = true;
+
+        // LokalerTopic "topic": ???/ze ist für ZeroExport
+    if (!onMqttMessageZeroExport(topic, payload))
+        result = false;
+
+    return result;
+}
+
 bool ZeroExport::onMqttMessage(const char* topic, const uint8_t* payload, size_t len) {
     if (!this->isInitialized)
         return false;
@@ -833,6 +846,166 @@ void ZeroExport::mqttSubscribe(String gr, String payload) {
 
 void ZeroExport::mqttPublish(String gr, String payload, bool retain) {
     this->mqtt->publish(gr.c_str(), payload.c_str(), retain);
+}
+
+bool ZeroExport::onMqttMessageZeroExport(const std::string& topic, const std::string& payload)
+{
+    std::string baseTopic = std::string(this->mqttTopic) + "/ze/ctrl";
+
+    if (topic.compare(0, baseTopic.length(), baseTopic) == 0)
+    {
+
+        // tmpTopic ist der Rest nach baseTopic
+        std::string tmpTopic = topic.substr(baseTopic.length());
+
+        auto msgTopicParts = splitTopic(tmpTopic, '/');
+
+        if (msgTopicParts.size() == 1) {
+
+            // /enabled
+            if (msgTopicParts[0] == "enabled") {
+                if (getBoolProperty(payload, &this->cfg->enabled, sizeof(this->cfg->enabled), &_log)) {
+                    Log.info("ze: mqtt set enabled = %u", this->cfg->enabled);
+                    return true;
+                }
+            }
+
+            // /sleep
+            if (msgTopicParts[0] == "sleep") {
+                if (getBoolProperty(payload, &this->cfg->sleep, sizeof(this->cfg->sleep), &_log)) {
+                    Log.info("ze: mqtt set sleep = %u", this->cfg->sleep);
+                    return true;
+                }
+            }
+
+        }
+
+        if (msgTopicParts.size() >= 3) {
+
+            // /groups/?/*
+            if (msgTopicParts[0] == "groups") {
+
+                int topicGroup = -1;
+                try {
+                    topicGroup = std::stoi(msgTopicParts[1]);
+                } catch (...) {
+                    return false; // keine valide Gruppe
+                }
+
+                ZeroExportGroup* grp = this->findGroupById(topicGroup);
+                if (grp == nullptr) {
+                    // TODO: Log
+                    return false;
+                }
+
+                if (msgTopicParts.size() == 3) {
+
+                    // /groups/?/enabled
+                    if (msgTopicParts[2] == "enabled") {
+                        if (getBoolProperty(payload, &grp->enabled, sizeof(&grp->enabled), &_log)) {
+                            Log.info("ze: mqtt set group %u enabled = %u", grp->id, grp->enabled);
+                            return true;
+                        }
+                    }
+
+                    // /groups/?/sleep
+                    if (msgTopicParts[2] == "sleep") {
+                        if (getBoolProperty(payload, &grp->sleep, sizeof(&grp->sleep), &_log)) {
+                            Log.info("ze: mqtt set group %u sleep = %u", grp->id, grp->sleep);
+                            return true;
+                        }
+                    }
+
+                }
+
+                if (msgTopicParts.size() == 4) {
+
+                    // /groups/?/advanced/*
+                    if (msgTopicParts[2] == "advanced") {
+
+                        // /groups/?/advanced/setPoint
+                        if (msgTopicParts[3] == "setPoint") {
+                            if (getIntProperty(payload, &grp->setPoint, sizeof(&grp->setPoint), &_log)) {
+                                Log.info("ze: mqtt set group %u advanced setPoint = %d", grp->id, grp->setPoint);
+                                return true;
+                            }
+                        }
+                        // /groups/?/advanced/powerTolerance
+                        if (msgTopicParts[3] == "powerTolerance") {
+                            if (getIntProperty(payload, &grp->powerTolerance, sizeof(&grp->powerTolerance), &_log)) {
+                                Log.info("ze: mqtt set group %u advanced powerTolerance = %d", grp->id, grp->powerTolerance);
+                                return true;
+                            }
+                        }
+                        // /groups/?/advanced/powerMax
+                        if (msgTopicParts[3] == "powerMax") {
+                            if (getIntProperty(payload, &grp->powerMax, sizeof(&grp->powerMax), &_log)) {
+                                Log.info("ze: mqtt set group %u advanced powerMax = %d", grp->id, grp->powerMax);
+                                return true;
+                            }
+                        }
+
+                    }
+
+                }
+
+                if (msgTopicParts.size() >= 5) {
+
+                    // /groups/?/inverter/*
+                    if (msgTopicParts[2] == "inverter") {
+
+                        int topicInverter = -1;
+                        try {
+                            topicInverter = std::stoi(msgTopicParts[3]);
+                        } catch (...) {
+                            return false; // keine valider Inverter
+                        }
+
+                        ZeroExportGroupInverter* iv = grp->findInverterById(topicInverter);
+                        if (iv == nullptr) {
+                            // TODO: Log
+                            return false;
+                        }
+
+                        if (msgTopicParts.size() == 5) {
+
+                            // /groups/?/inverter/?/enabled
+                            if (msgTopicParts[4] == "enabled") {
+                                if (getBoolProperty(payload, &iv->enabled, sizeof(&iv->enabled), &_log)) {
+                                    Log.info("ze: matt set group %u inverter %u enabled = %u", grp->id, iv->id, iv->enabled);
+                                    return true;
+                                }
+                            }
+
+                            // /groups/?/inverter/?/powerMin
+                            if (msgTopicParts[4] == "powerMin") {
+                                if (getIntProperty(payload, &iv->powerMin, sizeof(&iv->powerMin), &_log)) {
+                                    Log.info("ze: matt set group %u inverter %u powerMin = %u", grp->id, iv->id, iv->powerMin);
+                                    return true;
+                                }
+                            }
+
+                            // /groups/?/inverter/?/powerMax
+                            if (msgTopicParts[4] == "powerMax") {
+                                if (getIntProperty(payload, &iv->powerMax, sizeof(&iv->powerMax), &_log)) {
+                                    Log.info("ze: matt set group %u inverter %u powerMax = %u", grp->id, iv->id, iv->powerMax);
+                                    return true;
+                                }
+                            }
+
+                        }
+
+                    }
+
+                }
+
+            }
+
+        }
+
+    }
+
+    return false;
 }
 
 bool ZeroExport::onMqttMessageZeroExport(const char* topic, const uint8_t* payload, size_t len)

@@ -1,6 +1,64 @@
+#include <vector>
+#include <string>
+#include <sstream>
+
 #include "mqttHelper.h"
 
 namespace mqttHelper {
+
+    std::vector<std::string> splitTopic(const std::string& topic, char delimiter)
+    {
+        std::vector<std::string> parts;
+        std::stringstream ss(topic);
+        std::string item;
+
+        while (std::getline(ss, item, delimiter)) {
+            if (!item.empty())  // optional: ignoriert leere Teile (z. B. doppelte '/')
+                parts.push_back(item);
+        }
+
+        return parts;
+    }
+
+    bool getBoolProperty(const std::string& payload, bool *cfg, int cfgSize, DynamicJsonHandler *log) {
+        if (payload == "1" || payload == "true") {
+            *cfg = true;
+//                log->addProperty("v", *cfg);
+            return true;
+        } else if (payload == "0" || payload == "false") {
+            *cfg = false;
+//                log->addProperty("v", *cfg);
+            return true;
+        }
+        Log.warn(F("Payload is not a valid boolean value"));
+//                log->addProperty("v", "payload error");
+        return false;
+    }
+
+    bool getCharProperty(const std::string& payload, char *cfg, int cfgSize, DynamicJsonHandler *log) {
+        cfg[0] = '\0';
+        strncpy(cfg, payload.c_str(), cfgSize - 1);
+        cfg[cfgSize - 1] = '\0';
+
+        log->addProperty("v", cfg);
+
+        return true;
+    }
+
+    bool checkCharProperty(const std::string& tmpTopic, const char* subTopic, const std::string& payload, char *cfg, int cfgSize, DynamicJsonHandler *log) {
+        if (strncmp(tmpTopic.c_str(), subTopic, strlen(subTopic)) == 0) {
+            String sPayload = String(payload.c_str());
+
+            strncpy(cfg, sPayload.c_str(), cfgSize - 1);
+            cfg[cfgSize - 1] = '\0';
+
+            log->addProperty("v", cfg);
+
+            return true;
+        }
+
+        return false;
+    }
 
     bool checkCharProperty(const char *tmpTopic, const char *subTopic, const uint8_t *payload, size_t len, char *cfg, int cfgSize, DynamicJsonHandler *log) {
         // Check if tmpTopic starts with subTopic
@@ -21,6 +79,25 @@ namespace mqttHelper {
         return false;  // Did not process the property
     }
 
+    bool checkBoolProperty(const std::string& tmpTopic, const char* subTopic, const std::string& payload, bool *cfg, int cfgSize, DynamicJsonHandler *log) {
+        if (strncmp(tmpTopic.c_str(), subTopic, strlen(subTopic)) == 0) {
+            String sPayload = String(payload.c_str());
+
+            if (sPayload == "1" || sPayload == "true") {
+                *cfg = true;
+                log->addProperty("v", *cfg);
+            } else if (sPayload == "0" || sPayload == "false") {
+                *cfg = false;
+                log->addProperty("v", *cfg);
+            } else {
+                Log.warn(F("Payload is not a valid boolean value"));
+                log->addProperty("v", "payload error");
+            }
+            return true;
+        }
+        return false;
+    }
+
     bool checkBoolProperty(const char *tmpTopic, const char *subTopic, const uint8_t *payload, size_t len, bool *cfg, DynamicJsonHandler *log) {
         if (strncmp(tmpTopic, subTopic, strlen(subTopic)) == 0) {
             String sPayload = String((const char*)payload).substring(0, len);
@@ -38,6 +115,38 @@ namespace mqttHelper {
             return true;
         }
         return false;
+    }
+
+    bool matchTopic(const char* filter, const std::string& topic) {
+        String fStr = String(filter);
+        String tStr = String(topic.c_str());
+
+        int fIndex = 0, tIndex = 0;
+        while (true) {
+            int fEnd = fStr.indexOf('/', fIndex);
+            int tEnd = tStr.indexOf('/', tIndex);
+
+            if (fEnd == -1) fEnd = fStr.length();
+            if (tEnd == -1) tEnd = tStr.length();
+
+            String fToken = fStr.substring(fIndex, fEnd);
+            String tToken = tStr.substring(tIndex, tEnd);
+
+            // Ende erreicht
+            if (fToken.length() == 0 && tToken.length() == 0) break;
+
+            if (fToken == "#") return true; // '#' matched alles danach
+            if (fToken != "+" && fToken != tToken) return false;
+
+            // Weiter zum nächsten Level
+            if (fEnd == fStr.length() && tEnd == tStr.length()) return true;
+            if (fEnd == fStr.length() || tEnd == tStr.length()) return false;
+
+            fIndex = fEnd + 1;
+            tIndex = tEnd + 1;
+        }
+
+        return true;
     }
 
     bool matchTopic(const char* filter, const char* topic) {
@@ -70,6 +179,36 @@ namespace mqttHelper {
         }
 
         return true;
+    }
+
+    String extractPlusPart(const char* filter, const std::string& topic) {
+        String fStr = String(filter);
+        String tStr = String(topic.c_str());
+
+        int fIndex = 0, tIndex = 0;
+        while (true) {
+            int fEnd = fStr.indexOf('/', fIndex);
+            int tEnd = tStr.indexOf('/', tIndex);
+
+            if (fEnd == -1) fEnd = fStr.length();
+            if (tEnd == -1) tEnd = tStr.length();
+
+            String fToken = fStr.substring(fIndex, fEnd);
+            String tToken = tStr.substring(tIndex, tEnd);
+
+            if (fToken == "+") {
+                return tToken;
+            }
+
+            if (fEnd == fStr.length() || tEnd == tStr.length()) {
+                break;
+            }
+
+            fIndex = fEnd + 1;
+            tIndex = tEnd + 1;
+        }
+
+        return "";
     }
 
     String extractPlusPart(const char* filter, const char* topic) {

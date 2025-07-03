@@ -48,7 +48,7 @@ class Powermeter : public Component {
         Powermeter(IApp *app, HmSystem *sys, HttpClientHelper* httpHelper, NewDataCb newDataCb = nullptr);
         virtual ~Powermeter() = default;
 
-        void setup(SettingPowermeter *cfg, const std::string mqttTopic, PubMqtt *mqtt);
+        void setup(SettingPowermeter *cfg, const std::string mqttBaseTopic, bool mqttSendDataAsJSON, PubMqtt *mqtt);
         void loop();
 
         void cleanDeferredCfgDeletes();
@@ -61,6 +61,7 @@ class Powermeter : public Component {
         void loopThroughCfgs(std::function<bool(PowermeterCfg* cfg)> cb);
 
         void onMqttConnect();
+        bool onMqttMessage(const std::string& topic, const std::string& payload);
         bool onMqttMessage(const char* topic, const uint8_t* payload, size_t len);
 
     private:
@@ -70,6 +71,8 @@ class Powermeter : public Component {
         SettingPowermeter *cfg;
 
         std::string mqttTopic;
+        bool mqttSendData;
+        bool mqttSendDataAsJSON;
         PubMqtt *mqtt;
 
         bool isInitialized;

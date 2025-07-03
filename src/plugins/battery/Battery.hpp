@@ -49,6 +49,7 @@ class Battery : public Component {
         void loopThroughCfgs(std::function<bool(BatteryCfg* cfg)> cb);
 
         void onMqttConnect();
+        bool onMqttMessage(const std::string& topic, const std::string& payload);
         bool onMqttMessage(const char* topic, const uint8_t* payload, size_t len);
 
     private:

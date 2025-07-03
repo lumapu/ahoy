@@ -24,8 +24,8 @@ app::app()
     , mSunset  {0}
     , mqttEnabled {false}
     #if defined(ENABLE_MQTT)
-    , mMqtt {this, &mSys, [this](const char* topic, const uint8_t* payload, size_t len, size_t index, size_t total) {
-        mqttSubRxCb(topic, payload, len, index, total);
+    , mMqtt {this, &mSys, [this](const std::string& topic, const std::string& payload, size_t index, size_t total) {
+        mqttSubRxCb(topic, payload, index, total);
     }, [this]() {
         mqttConnectCb();
     }}
@@ -248,7 +248,7 @@ void app::setup() {
 
     #if defined(PLUGIN_POWERMETER)
     registerComponent(&this->powermeter, [this]() {
-        this->powermeter.setup(&mConfig->powermeter, mConfig->mqtt.topic, &mMqtt);
+        this->powermeter.setup(&mConfig->powermeter, mConfig->mqtt.topic, mConfig->mqtt.json, &mMqtt);
     });
     #endif /*PLUGIN_POWERMETER*/
 
@@ -266,14 +266,12 @@ void app::setup() {
 
     #if defined(PLUGIN_ZEROEXPORT)
     registerComponent(&this->zeroExport, [this](){
-        if(mConfig->nrf.enabled || mConfig->cmt.enabled) {
-            zeroExport.setup(&mConfig->zeroExport, &this->powermeter, &this->battery, mConfig->mqtt.topic, &mMqtt);
+        zeroExport.setup(&mConfig->zeroExport, &this->powermeter, &this->battery, mConfig->mqtt.topic, &mMqtt);
 
-            this->payloadLoop.addListener([this](uint8_t cmd, Inverter *iv) {
-                if(AlarmData != cmd)
-                    this->zeroExport.eventNewDataAvailable(iv);
-            });
-        }
+        this->payloadLoop.addListener([this](uint8_t cmd, Inverter *iv) {
+            if(AlarmData != cmd)
+                this->zeroExport.eventNewDataAvailable(iv);
+        });
     });
     #endif /*PLUGIN_ZEROEXPORT*/
 
@@ -529,7 +527,7 @@ void app::sendIv(Inverter *iv) {
     xSemaphoreGive(mutexSendIv);
 }
 
-void app:: zeroIvValues(bool checkAvail, bool skipYieldDay) {
+void app::zeroIvValues(bool checkAvail, bool skipYieldDay) {
     mMaxPower.reset();
 
     // set values to zero, except yields
@@ -592,175 +590,112 @@ void app::mqttConnectCb(void) {
     #endif
 }
 
-void app::mqttSubRxCb(const char* topic, const uint8_t* payload, size_t len, size_t index, size_t total)
+void app::mqttSubRxCb(const std::string& topic, const std::string& payload, size_t index, size_t total)
 {
     if (mConfig->serial.debug) {
-        Log.info("got topic: %s", topic);
+        Log.info("got topic: %s", topic.c_str());
     }
+#warning("Hier sollte für jedes Modul ein debug zur Verfügung stehen ... hier mqtt");
 
     #if defined(PLUGIN_POWERMETER)
-        if (this->powermeter.onMqttMessage(topic, payload, len))
+        if (this->powermeter.onMqttMessage(topic, payload))
             return;
     #endif
 
     #if defined(PLUGIN_BATTERY)
-        if (this->battery.onMqttMessage(topic, payload, len))
+        if (this->battery.onMqttMessage(topic, payload))
             return;
     #endif
 
     #if defined(PLUGIN_ZEROEXPORT)
-        if (zeroExport.onMqttMessage(topic, payload, len))
+        if (zeroExport.onMqttMessage(topic, payload))
             return;
     #endif
 
     #if defined(PLUGIN_CONSUMER)
-        if (this->consumer.onMqttMessage(topic, payload, len))
+        if (this->consumer.onMqttMessage(topic, payload))
             return;
     #endif
 
-    // AhoyTopic ist für Ahoy
     std::string baseTopic = mConfig->mqtt.topic + "/ctrl";
 
-    if (strncmp(topic, baseTopic.c_str(), baseTopic.length()) == 0) {
-        Log.info("got topic: %s", topic);
-        const char* p = topic + baseTopic.length();
+    if (topic.compare(0, baseTopic.length(), baseTopic) == 0)
+    {
 
-        // extract number from topic
-        int IvID = -1;
-        while (*p) {
-            if (isdigit(*p)) {
-                IvID = atoi(p);
-                break;
+        // tmpTopic ist der Rest nach baseTopic
+        std::string tmpTopic = topic.substr(baseTopic.length());
+
+        auto msgTopicParts = splitTopic(tmpTopic, '/');
+
+        if (msgTopicParts.size() == 2) {
+
+            // /?/*
+            int IvID = -1;
+            try {
+                IvID = std::stoi(msgTopicParts[1]);
+            } catch (...) {
+                return;
             }
-            p++;
-        }
 
-        // reset to pointer with offset
-        p = topic + baseTopic.length();
-
-        Inverter *iv = mSys.findInverterById(IvID);
-        String sPayload = String((const char*)payload).substring(0, len);
-
-        // ???/ctrl/limit/+             100 % oder 400 W
-        if (strncmp(p, "/limit", strlen("/limit")) == 0) {
-            // immer
-            Log.info("limit #%d", IvID);
-
-            iv->powerLimit[0] = static_cast<uint16_t>(sPayload.toInt() * 10.0);
-
-            if (sPayload.endsWith("W"))
-                iv->powerLimit[1] = AbsolutNonPersistent;
-            else if (sPayload.endsWith("%"))
-                iv->powerLimit[1] = RelativNonPersistent;
-
-            if (iv->setDevControlRequest(ActivePowerContr))
-                triggerTickSend(iv->getIndex());
-
-            return;
-        }
-
-        // ???/ctrl/power/+             0/1
-        if (strncmp(p, "/power", strlen("/power")) == 0) {
-            // immer
-            Log.info("power #%d", IvID);
-
-            if (sPayload.equals("1") || sPayload.equals("true"))
-            {
-                if (iv->setDevControlRequest(TurnOn))
-                    triggerTickSend(iv->getIndex());
+            Inverter *iv = mSys.findInverterById(IvID);
+            if (iv == nullptr) {
+                // TODO: Log
+                return;
             }
-            else if (sPayload.equals("0") || sPayload.equals("false"))
-            {
-                if (iv->setDevControlRequest(TurnOff))
-                    triggerTickSend(iv->getIndex());
-            }
-            return;
-        }
 
-        // ???/ctrl/restart/+           0/1
-        if (strncmp(p, "/restart", strlen("/restart")) == 0) {
-            // mit NR = WR
-            if (IvID != -1) {
-                Log.info("restart #%d", IvID);
-
-                if (sPayload.equals("1") || sPayload.equals("true")) {
-                    if (iv->setDevControlRequest(Restart)) {
-                        triggerTickSend(iv->getIndex());
-                    }
-                    mMqtt.publish(topic, "successful", false, PubMqtt::QOS_2);
+            // /?/limit
+            if (msgTopicParts[0] == "limit") {
+                Log.info("mqtt: limit #%d to %s", IvID, payload.c_str());
+                if (!payload.empty()) {
+                    iv->powerLimit[0] = static_cast<uint16_t>(std::stoi(payload) * 10.0);
+                    if (payload.back() == 'W') iv->powerLimit[1] = AbsolutNonPersistent;
+                    else if (payload.back() == '%') iv->powerLimit[1] = RelativNonPersistent;
+                    if (iv->setDevControlRequest(ActivePowerContr)) triggerTickSend(iv->getIndex());
                 }
-
             }
-            // ohne NR = Ahoy
-            else {
-                //TODO: set mqtt-topic back to false (=>successful)? wait a moment
-                Log.info("restart Ahoy");
-                if (sPayload.equals("1") || sPayload.equals("true"))
-                {
-                    mMqtt.publish(topic, "successful", false, PubMqtt::QOS_2);
+
+            // /?/power
+            if (msgTopicParts[0] == "power") {
+                Log.info("mqtt: power #%d to %s", IvID, payload.c_str());
+                if (payload == "1" || payload == "true") {
+                    if (iv->setDevControlRequest(TurnOn)) triggerTickSend(iv->getIndex());
+                }
+                else if (payload == "0" || payload == "false") {
+                    if (iv->setDevControlRequest(TurnOff)) triggerTickSend(iv->getIndex());
+                }
+                return;
+            }
+
+
+            // /?/restart
+            if (msgTopicParts[0] == "restart") {
+                Log.info("mqtt: restart #%d", IvID);
+                if (payload == "1" || payload == "true") {
+                    if (iv->setDevControlRequest(Restart)) triggerTickSend(iv->getIndex());
+                    mMqtt.publish(topic.c_str(), "received", false, PubMqtt::QOS_2);
+                }
+            }
+
+        }
+
+        if (msgTopicParts.size() == 1) {
+            // /?/restart
+            if (msgTopicParts[0] == "restart") {
+                Log.info("mqtt: restart Ahoy");
+                if (payload == "1" || payload == "true") {
+                    mMqtt.publish(topic.c_str(), "received", false, PubMqtt::QOS_2);
                     yield();
+#warning ("TODO: Hier nur Flag setzen und restart in main loop ausführen.");
                     delay(1000);
                     yield();
                     ESP.restart();
                 }
             }
-            return;
         }
-        return;
+
     }
 
-/// TODO: discuss setup???
-        // ???/setup/set_time           unix timestamp
-/// TODO: Wunschdenken?
-
 }
-
-/*
-            bool limitAbs = false;
-            if(len > 0) {
-                char *pyld = new char[len + 1];
-                memcpy(pyld, payload, len);
-                pyld[len] = '\0';
-                if(NULL == strstr(topic, "limit"))
-                    root[F("val")] = atoi(pyld);
-                else
-                    root[F("val")] = atof(pyld);
-
-                if(pyld[len-1] == 'W')
-                    limitAbs = true;
-                delete[] pyld;
-            }
-
-            const char *p = topic + strlen(mCfgMqtt->topic);
-            uint8_t pos = 0, elm = 0;
-            char tmp[30];
-
-            while(1) {
-                if(('/' == p[pos]) || ('\0' == p[pos])) {
-                    memcpy(tmp, p, pos);
-                    tmp[pos] = '\0';
-                    switch(elm++) {
-                        case 1: root[F("path")] = String(tmp); break;
-                        case 2:
-                            if(strncmp("limit", tmp, 5) == 0) {
-                                if(limitAbs)
-                                    root[F("cmd")] = F("limit_nonpersistent_absolute");
-                                else
-                                    root[F("cmd")] = F("limit_nonpersistent_relative");
-                            } else
-                                root[F("cmd")] = String(tmp);
-                            break;
-                        case 3: root[F("id")] = atoi(tmp);   break;
-                        default: break;
-                    }
-                    if('\0' == p[pos])
-                        break;
-                    p = p + pos + 1;
-                    pos = 0;
-                }
-                pos++;
-            }
-*/
 
 void app::setupLed(void) {
     uint8_t led_off = (mConfig->led.highActive) ? 0 : 255;

@@ -11,95 +11,63 @@
 #include <vector>
 
 #include "PubMqtt.hpp"
-class PubMqttMessage {
+class rxPubMqttMessage {
     public:
-        PubMqttMessage()
-        : topic { nullptr }
-        , payload { nullptr }
-        , len { 0 }
+        // Konstruktor
+        rxPubMqttMessage(const std::string topic, const std::string payload, size_t index, size_t total)
+        : topic(topic)
+        , payload(payload)
         , index { 0 }
         , total { 0 }
         {}
 
-        PubMqttMessage(const char* topic, const uint8_t* payload, size_t len, size_t index, size_t total) {
-            uint8_t topic_len = strlen(topic) + 1;
-            this->topic = new char[topic_len];
-            this->payload = new uint8_t[len];
+        // Move-Konstruktor
+        rxPubMqttMessage(rxPubMqttMessage&& other) noexcept = default;
 
-            memcpy(this->topic, topic, topic_len);
-            memcpy(this->payload, payload, len);
-            this->len = len;
-            this->index = index;
-            this->total = total;
-        }
+        // Move-Zuweisungsoperator
+        rxPubMqttMessage& operator=(rxPubMqttMessage&& other) noexcept = default;
 
-        PubMqttMessage(const PubMqttMessage &) = delete;
-
-        PubMqttMessage(PubMqttMessage && other) : PubMqttMessage {}  {
-            this->swap( other );
-        }
-
-        ~PubMqttMessage() {
-            delete[] this->topic;
-            delete[] this->payload;
-        }
-
-        PubMqttMessage  &operator = (const PubMqttMessage &) = delete;
-
-        PubMqttMessage  &operator = (PubMqttMessage &&other) {
-            this->swap(other);
-            return *this;
-        }
-
-    private:
-        void swap(PubMqttMessage &other) {
-            std::swap(this->topic, other.topic);
-            std::swap(this->payload, other.payload);
-            std::swap(this->len, other.len);
-            std::swap(this->index, other.index);
-            std::swap(this->total, other.total);
-        }
+        // Kopieren verhindern
+        rxPubMqttMessage(const rxPubMqttMessage&) = delete;
+        rxPubMqttMessage& operator=(const rxPubMqttMessage&) = delete;
 
     public:
-        char *topic;
-        uint8_t *payload;
-        size_t len;
+        std::string topic;
+        std::string payload;
+
         size_t index;
         size_t total;
 };
+class txPubMqttMessage {
+    public:
+        // Konstruktor
+        txPubMqttMessage(const std::string topic, const std::string payload, size_t index, size_t total, uint8_t qos, bool retain = false)
+        : topic(topic)
+        , payload(payload)
+        , index(index)
+        , total(total)
+        , qos(qos)
+        , retain(retain)
+        {}
 
+        // Move-Konstruktor
+        txPubMqttMessage(txPubMqttMessage&& other) noexcept = default;
 
-class PubMqttMessage_Send {
-public:
-    // Konstruktor
-    PubMqttMessage_Send(const std::string topic, const std::string payload, size_t index, size_t total, uint8_t qos, bool retain = false)
-    : topic(topic)  // sicher
-    , payload(payload)
-    , index(index)
-    , total(total)
-    , qos(qos)
-    , retain(retain)
-    {}
+        // Move-Zuweisungsoperator
+        txPubMqttMessage& operator=(txPubMqttMessage&& other) noexcept = default;
 
-    // Move-Konstruktor
-    PubMqttMessage_Send(PubMqttMessage_Send&& other) noexcept = default;
+        // Kopieren verhindern
+        txPubMqttMessage(const txPubMqttMessage&) = delete;
+        txPubMqttMessage& operator=(const txPubMqttMessage&) = delete;
 
-    // Move-Zuweisungsoperator
-    PubMqttMessage_Send& operator=(PubMqttMessage_Send&& other) noexcept = default;
+    public:
+        std::string topic;
+        std::string payload;
 
-    // Kopieren verhindern
-    PubMqttMessage_Send(const PubMqttMessage_Send&) = delete;
-    PubMqttMessage_Send& operator=(const PubMqttMessage_Send&) = delete;
-
-public:
-    std::string topic;
-    std::string payload;
-
-    size_t index;
-    size_t total;
-    uint8_t qos;
-    bool retain;
+        size_t index;
+        size_t total;
+        uint8_t qos;
+        bool retain;
 };
-
 
 #endif /*__PUB_MQTT_MESSAGE_H__*/
