@@ -14,10 +14,10 @@ ZeroExport::ZeroExport(IApp *app, HmSystem *sys)
 
     , cfg {nullptr}
 
-    , isInitialized {false}
-
     , mqttTopic {}
     , mqtt {nullptr}
+
+    , isInitialized {false}
 
     , lastRun {0}
 

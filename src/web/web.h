@@ -835,9 +835,22 @@ class Web : public Component {
             request->send(response);
         }
 
+        int messNum = 0;
+
         void onDebug(AsyncWebServerRequest *request) {
             Timer.printSchedulers();
             AsyncWebServerResponse *response = request->beginResponse(200, F("text/html; charset=UTF-8"), "ok");
+            if(request->hasParam("n")) {
+                messNum = request->getParam("n")->value().toInt();
+                Timer.resetTickerByName("mess");
+
+                Timer.everySec([this]() {
+                    for(int i = 0; i < messNum; i++) {
+                        Log.info("Long debug Log-Message to check webserial or stress it ... number #%3d", i);
+                        yield();
+                    }
+                }, "mess");
+            }
             request->send(response);
         }
 
