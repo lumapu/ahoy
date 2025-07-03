@@ -92,12 +92,12 @@ bool RTC::setTime(const struct tm *timeinfo) {
     if (!this->useRtc == true)
         return false;
     DateTime dt(
-        timeinfo->tm_year + 1900,
-        timeinfo->tm_mon + 1,
-        timeinfo->tm_mday,
-        timeinfo->tm_hour,
-        timeinfo->tm_min,
-        timeinfo->tm_sec
+        static_cast<uint16_t>(timeinfo->tm_year + 1900),
+        static_cast<uint8_t>(timeinfo->tm_mon + 1),
+        static_cast<uint8_t>(timeinfo->tm_mday),
+        static_cast<uint8_t>(timeinfo->tm_hour),
+        static_cast<uint8_t>(timeinfo->tm_min),
+        static_cast<uint8_t>(timeinfo->tm_sec)
     );
     if (I2C::instance().lock(portMAX_DELAY)) {
         this->_rtc.adjust(dt);
@@ -111,7 +111,7 @@ bool RTC::setTime(const struct tm *timeinfo) {
 
 float RTC::getTemperature() {
     if (!this->useRtc == true)
-        return -273.15;
+        return -273.15f;
     if (I2C::instance().lock(portMAX_DELAY)) {
         float temperature = this->_rtc.getTemperature();
         I2C::instance().unlock();
@@ -119,7 +119,7 @@ float RTC::getTemperature() {
         return temperature;
     }
     Log.error("RTC.getTemperature: I2C lock timeout.");
-    return -273.15;
+    return -273.15f;
 }
 
 #endif /*UTIL_RTC*/
