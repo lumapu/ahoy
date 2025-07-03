@@ -24,8 +24,11 @@
             var version, build
             var regex = null
             var buffer = []
-            const MAX_LINES = 10000
-            var linesRemoved = 0
+            const MAX_LINES = 3000
+            var renderIndex = 0
+            var filterChanged = false
+            var dirty = false
+            var debounceTimer
 
             function parseGeneric(obj) {
                 pageSettings(obj, "{#NAV_WEBSERIAL}")
@@ -40,19 +43,23 @@
                     ml("div", {id: "wrapper"}, ml("div", {id: "console"}, [
                         ml("div", {id: "console-content"}),
                         ml("div", {class: "con-btns"}, [
-                            ml("div", {class: "con-btn tooltip", data: "{#CLEAR}", onclick: () => {buffer = []; linesRemoved = 0; render()}}, mlNs("svg", {viewBox: "0 0 16 16", width: 32, height: 32, style: "fill: #fff;"}, getSvgPathes(iconTrash))),
+                            ml("div", {class: "con-btn tooltip", data: "{#CLEAR}", onclick: () => {buffer = []; dirty = true}}, mlNs("svg", {viewBox: "0 0 16 16", width: 32, height: 32, style: "fill: #fff;"}, getSvgPathes(iconTrash))),
                             ml("div", {class: "con-btn tooltip", data: "{#CLIPBOARD}", onclick: () => {copy()}}, mlNs("svg", {viewBox: "0 0 16 16", width: 32, height: 32, style: "fill: #fff;"}, getSvgPathes(iconCopy))),
                             ml("div", {class: "con-btn active tooltip", data: "{#AUTOSCROLL}", id: "auto", onclick: function(e) {
                                 autoScroll = !autoScroll;
                                 toggle("auto", "active");
-                                render()
+                                dirty = true
                             }}, mlNs("svg", {viewBox: "0 0 16 16", width: 32, height: 32, style: "fill: #fff;"}, getSvgPathes(iconAutoscroll)))
                         ])
                     ])),
                     ml("div", {class: "row console-ctrl"}, [
                         ml("div", {class: "col"}, ml("input", {type: "text", id: "rgx", placeholder: "{#SEARCH}", oninput: function() {
-                            regex = (this.value.length > 0) ? new RegExp(this.value, "i") : null;
-                            render()
+                            clearTimeout(debounceTimer);
+                            debounceTimer = setTimeout(() => {
+                                regex = (this.value.length > 0) ? new RegExp(this.value, "i") : null;
+                                filterChanged = true
+                                dirty = true
+                            }, 100);
                         }})),
                         ml("div", {class: "flex"},
                             checkbox("cbLimit", "{#BTN_LIMIT}", true, " console")
@@ -67,100 +74,121 @@
                     limit = e.target.checked
                 }
 
+                setInterval(() => {
+                    if (dirty) {
+                        dirty = false
+                        render()
+                    }
+                }, 200);
+
                 initWebSocket({"type": "console"}, (e) => {
                     let obj = JSON.parse(e.data)
                     for (const o of obj) {
-                        o.id = buffer.length + linesRemoved
-                        buffer.push(o)
-                        if(limit && (buffer.length > MAX_LINES)) {
-                            buffer.shift()
-                            linesRemoved++
-                        }
+                        o.id = buffer.length
+                        if(o.level == "S")
+                            buffer[buffer.length - 1].msg += o.msg
+                        else
+                            buffer.push(o)
                     }
-
-                    render()
+                    dirty = true
                 })
             }
 
             function render() {
-                if (regex) {
-                    const filtered = buffer.filter(entry => regex.test(entry.msg))
-                    createLog(filtered);
-                } else
-                    createLog(buffer);
+                if (filterChanged) {
+                    log.innerHTML = ""
+                    renderIndex = Math.max(0, buffer.length - MAX_LINES)
+                    filterChanged = false
+                }
 
-                if(autoScroll)
-                    con.scrollTop = con.scrollHeight
+                for (let i = renderIndex; i < buffer.length; i++) {
+                    const o = buffer[i];
+
+                    if (!regex)
+                        log.append(...createLogEntry(o))
+                    else {
+                        let levelStr = getLevel(o.level)
+                        if(regex.test(o.msg) || regex.test(levelStr))
+                            log.append(...createLogEntry(o))
+                    }
+
+                    renderIndex++;
+                }
+
+                while (limit && log.children.length > MAX_LINES) {
+                    log.removeChild(log.firstChild)
+                    log.removeChild(log.firstChild)
+                    log.removeChild(log.firstChild)
+                    log.removeChild(log.firstChild)
+                }
+
+                if (autoScroll) con.scrollTop = con.scrollHeight;
             }
 
-            function createLog(buf) {
-                log.innerHTML = ""
+            function createLogEntry(o) {
+                const c = { class: "mono" }
+                const msg = o.msg
 
-                for (let i = 0; i < buf.length - 1; i++) {
-                    const o = buf[i]
-                    let c = {class: "mono"}
-                    if(o.msg.indexOf("Payload") > 0)
-                        c.style = "color: #0d0"
-                    else if(o.msg.indexOf("timeout") > 0)
-                        c.style = "color: #c00"
-                    else if(o.msg.indexOf("missing") > 0)
-                        c.style = "color: #f90"
-                    else if(o.msg.indexOf("RX") > 0)
-                        c.style = "color: #060"
-                    else if(o.msg.indexOf("power") > 0)
-                        c.style = "color: #0b0"
-                    else if(o.msg.indexOf("TX") > 0)
-                        c.style = "color: #570"
-                    else if(o.msg.indexOf("0x0B") > 0)
-                        c.style = "color: #0ff"
-                    else if(o.msg.indexOf("loss") > 0)
-                        c.style = "color: #f60"
+                if(msg.includes("Payload")) c.style = "color: #0d0";
+                else if(msg.includes("timeout")) c.style = "color: #c00";
+                else if(msg.includes("missing")) c.style = "color: #f90";
+                else if(msg.includes("RX")) c.style = "color: #060";
+                else if(msg.includes("power")) c.style = "color: #0b0";
+                else if(msg.includes("TX")) c.style = "color: #570";
+                else if(msg.includes("0x0B")) c.style = "color: #0ff";
+                else if(msg.includes("loss")) c.style = "color: #f60";
 
-                    if(o.level == "E")
-                        c.style = "color: #f00"
-                    else if(o.level == "W")
-                        c.style = "color: #ff0"
+                if(o.level === "E") c.style = "color: #f00";
+                else if(o.level === "W") c.style = "color: #ff0";
 
-                    let level = "error "
-                    switch(o.level) {
-                        case "W": level = "warning "; break;
-                        case "I": level = "info "; break;
-                        case "D": level = "debug "; break;
-                        case "V": level = "verbose "; break;
-                    }
+                let out = msg
+                out = out.replaceAll(/ (?= )/g, '&nbsp;')
 
-                    let out = o.msg
-                    while(buf[i+1] && buf[i+1].level == "S") {
-                        out += buf[i+1].msg
-                        i++
-                    }
+                return [
+                    ml("span", {class: "id"}, `${o.id} `),
+                    ml("span", {class: "ts"}, new Date(o.ts).toLocaleTimeString('de-DE') + millis(o.ts % 1000) + " "),
+                    ml("span", {class: "lvl"}, getLevel(o.level)),
+                    ml("span", {...c}, String(out) + "\r\n")
+                ]
+            }
 
-                    out = out.replaceAll(/ (?= )/g, '&nbsp;')
-
-                    log.append(
-                        ml("span", {class: "id"}, String(o.id) + " "),
-                        ml("span", {class: "ts"}, new Date(o.ts).toLocaleTimeString('de-DE') + millis(o.ts % 1000) + " "),
-                        ml("span", {class: "lvl"}, level),
-                        ml("span", {...c}, String(out) + "\r\n")
-                    )
+            function getLevel(l) {
+                switch (l) {
+                    case "E": return "error";
+                    case "W": return "warning";
+                    case "I": return "info";
+                    case "D": return "debug";
+                    default: return "verbose";
                 }
             }
 
             function copy() {
-                if (window.clipboardData && window.clipboardData.setData) {
-                    return window.clipboardData.setData("Text", text);
-                } else if (document.queryCommandSupported && document.queryCommandSupported("copy")) {
-                    var ta = document.createElement("textarea");
-                    ta.textContent = version + " - " + build + "\n---------------\n" + log.textContent
-                    ta.style.position = "fixed"
-                    document.body.appendChild(ta)
-                    ta.select();
-                    try {
-                        return document.execCommand("copy")
-                    } catch (ex) {} finally {
-                        document.body.removeChild(ta);
-                        alert("{#COPIED_TO_CLIPBOARD}");
-                    }
+                const lines = []
+                const start = Math.max(0, buffer.length - MAX_LINES)
+                for (let i = start; i < buffer.length; i++) {
+                    const o = buffer[i]
+
+                    let levelStr = getLevel(o.level)
+                    if (regex && !(regex.test(o.msg) || regex.test(levelStr))) continue;
+
+
+                    const ts = new Date(o.ts).toLocaleTimeString('de-DE') + millis(o.ts % 1000)
+                    const line = `${o.id} ${ts} ${levelStr} ${o.msg}`
+                    lines.push(line)
+                }
+
+                const text = `${version} - ${build}\n---------------\n` + lines.join('\n')
+
+                const ta = document.createElement("textarea");
+                ta.textContent = text
+                ta.style.position = "fixed"
+                document.body.appendChild(ta)
+                ta.select()
+                try {
+                    document.execCommand("copy")
+                    modalStatus("{#COPIED_TO_CLIPBOARD}", "success", 2000)
+                } finally {
+                    document.body.removeChild(ta)
                 }
             }
 
