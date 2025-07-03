@@ -76,7 +76,10 @@ uint8_t PSRAM::getFragPSRAM() {
     uint8_t frag = 0;
     size_t free = this->getFreePSRAM();
     if (free > 0) {
-        frag = 100 - ((this->getLargestFreeBlockPSRAM() * 100) / free);
+        int calc = 100 - ((this->getLargestFreeBlockPSRAM() * 100) / free);
+        if (calc < 0) calc = 0;
+        if (calc > 100) calc = 100;
+        frag = static_cast<uint8_t>(calc);
     }
     return frag;
 }
