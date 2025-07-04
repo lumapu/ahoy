@@ -43,6 +43,7 @@
 #include "hm/HmSystem.hpp"
 #if defined(ENABLE_MQTT)
 #include "publisher/mqtt/PubMqtt.hpp"
+#include "utils/mqttHelper.h"
 #endif /*ENABLE_MQTT*/
 #include "publisher/pubSerial.h"
 #include "utils/crc.h"
@@ -150,6 +151,8 @@ typedef PubSerial<HmSystem> PubSerialType;
 #else
 #define IF_PLUGIN_BATTERY(...)
 #endif
+
+using namespace mqttHelper;
 
 class app : public IApp, ComponentControl {
     public: /* types */
