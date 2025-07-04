@@ -14,13 +14,13 @@ Powermeter::Powermeter(IApp *app, HmSystem *sys, HttpClientHelper* httpHelper, N
 
     , cfg {nullptr}
 
-    , isInitialized {false}
-
     , mqttTopic {}
     , mqttSendData {true}
 #warning("TODO: mqttSendData default = false wenn Settings programmiert");
     , mqttSendDataAsJSON {false}
     , mqtt {nullptr}
+
+    , isInitialized {false}
 
     , previousTsp {millis()}
 
@@ -71,147 +71,150 @@ void Powermeter::loop() {
 
         uint8_t cfgId = cfg->id;
         uint8_t cfgGeneration = cfg->generation;
-        switch(cfg->type) {
+        switch (cfg->type) {
             #if defined(PM_TYPE_SHELLY)
-            case PowermeterCfg::PowermeterType::Shelly:
-                httpHelper->add(String(cfg->url), "", [this, cfgId, cfgGeneration](int returnCode, String payload) {
-                    PowermeterCfg* cfg = findCfgById(cfgId);
-                    if (!cfg || (cfg->generation != cfgGeneration)) {
-                        Log.warn("pm: cfg %d not found", cfgId);
-                        return;
-                    }
-
-                    if (returnCode == HTTP_CODE_OK) {
-// TODO: deserializeJson liefert NoMemory
-// TODO: 2048 vergrößert auf 3072 weil beim Shelly ab und an NoMemory kam
-//                        DynamicJsonDocument doc(payload.length() + 256);
-                        DynamicJsonDocument doc(3072);
-                        DeserializationError error = deserializeJson(doc, payload);
-
-                        if (error) {
-                            (cfg->error <= 250) ? cfg->error += 2 : cfg->error = 250;
-// TODO: Errorhandling
-                            Log.error("pm: loop: cfg: %d error: deserializeJson: %s", cfg->id, error.c_str());
-                        } else {
-                            (cfg->error > 0) ? cfg->error-- : cfg->error = 0;
-// TODO: Errorhandling
-                            cfg->powerSum = evaluateJsonExpression(doc, cfg->jsonPathPowerSum);
-                            cfg->powerL1 = evaluateJsonExpression(doc, cfg->jsonPathPowerL1);
-                            cfg->powerL2 = evaluateJsonExpression(doc, cfg->jsonPathPowerL2);
-                            cfg->powerL3 = evaluateJsonExpression(doc, cfg->jsonPathPowerL3);
-                            cfg->consum = evaluateJsonExpression(doc, cfg->jsonPathConsum);
-                            cfg->deliver = evaluateJsonExpression(doc, cfg->jsonPathDeliver);
-
-                            cfg->setPower(cfg->powerSum, PowermeterCfg::TargetType::Sum);
-                            cfg->setPower(cfg->powerL1, PowermeterCfg::TargetType::L1);
-                            cfg->setPower(cfg->powerL2, PowermeterCfg::TargetType::L2);
-                            cfg->setPower(cfg->powerL3, PowermeterCfg::TargetType::L3);
-                            this->newData = true;
-// TODO: send over MQTT
+                case PowermeterCfg::PowermeterType::Shelly:
+                    httpHelper->add(String(cfg->url), "", [this, cfgId, cfgGeneration](int returnCode, String payload) {
+                        PowermeterCfg* cfg = findCfgById(cfgId);
+                        if (!cfg || (cfg->generation != cfgGeneration)) {
+                            Log.warn("pm: cfg %d not found", cfgId);
+                            return;
                         }
-                    } else {
-                        (cfg->error <= 250) ? cfg->error += 2 : cfg->error = 250;
-// TODO: Errorhandling
-                        Log.error("pm: loop: cfg: %d error: HTTPrequest: %d", cfg->id, returnCode);
-                    }
-                });
 
-                break;
+                        if (returnCode == HTTP_CODE_OK) {
+    // TODO: deserializeJson liefert NoMemory
+    // TODO: 2048 vergrößert auf 3072 weil beim Shelly ab und an NoMemory kam
+    //                        DynamicJsonDocument doc(payload.length() + 256);
+                            DynamicJsonDocument doc(3072);
+                            DeserializationError error = deserializeJson(doc, payload);
+
+                            if (error) {
+                                (cfg->error <= 250) ? cfg->error += 2 : cfg->error = 250;
+    // TODO: Errorhandling
+                                Log.error("pm: loop: cfg: %d error: deserializeJson: %s", cfg->id, error.c_str());
+                            } else {
+                                (cfg->error > 0) ? cfg->error-- : cfg->error = 0;
+    // TODO: Errorhandling
+                                cfg->powerSum = evaluateJsonExpression(doc, cfg->jsonPathPowerSum);
+                                cfg->powerL1 = evaluateJsonExpression(doc, cfg->jsonPathPowerL1);
+                                cfg->powerL2 = evaluateJsonExpression(doc, cfg->jsonPathPowerL2);
+                                cfg->powerL3 = evaluateJsonExpression(doc, cfg->jsonPathPowerL3);
+                                cfg->consum = evaluateJsonExpression(doc, cfg->jsonPathConsum);
+                                cfg->deliver = evaluateJsonExpression(doc, cfg->jsonPathDeliver);
+
+                                cfg->setPower(cfg->powerSum, PowermeterCfg::TargetType::Sum);
+                                cfg->setPower(cfg->powerL1, PowermeterCfg::TargetType::L1);
+                                cfg->setPower(cfg->powerL2, PowermeterCfg::TargetType::L2);
+                                cfg->setPower(cfg->powerL3, PowermeterCfg::TargetType::L3);
+                                this->newData = true;
+    // TODO: send over MQTT
+                            }
+                        } else {
+                            (cfg->error <= 250) ? cfg->error += 2 : cfg->error = 250;
+    // TODO: Errorhandling
+                            Log.error("pm: loop: cfg: %d error: HTTPrequest: %d", cfg->id, returnCode);
+                        }
+                    });
+
+                    break;
             #endif
             #if defined(PM_TYPE_TASMOTA)
-            case PowermeterCfg::PowermeterType::Tasmota:
-                break;
+                case PowermeterCfg::PowermeterType::Tasmota:
+                    break;
             #endif
             #if defined(PM_TYPE_HICHI)
-            case PowermeterCfg::PowermeterType::Hichi:
-                break;
+                case PowermeterCfg::PowermeterType::Hichi:
+                    break;
             #endif
             #if defined(PM_TYPE_TIBBER)
-            /*  Anscheinend nutzt bei mir Tibber auch diese Freq.
-                862.75 MHz - keine Verbindung
-                863.00 MHz - geht (standard) jedoch hat Tibber dann Probleme... => 4 & 5 Balken
-                863.25 MHz - geht (ohne Tibber Probleme) => 3 & 4 Balken
-            */
-            case PowermeterCfg::PowermeterType::Tibber:
-                if (cfg->refresh < 3) cfg->refresh = 3;
+                /*  Anscheinend nutzt bei mir Tibber auch diese Freq.
+                    862.75 MHz - keine Verbindung
+                    863.00 MHz - geht (standard) jedoch hat Tibber dann Probleme... => 4 & 5 Balken
+                    863.25 MHz - geht (ohne Tibber Probleme) => 3 & 4 Balken
+                */
+                case PowermeterCfg::PowermeterType::Tibber:
+                    if (cfg->refresh < 3) cfg->refresh = 3;
 
-                httpHelper->add(String(cfg->url), "", [this, cfgId, cfgGeneration](int returnCode, String payload) {
-                    PowermeterCfg* cfg = findCfgById(cfgId);
-                    if (!cfg || (cfg->generation != cfgGeneration)) {
-                        Log.warn("pm: cfg not found", cfgId);
-                        return;
-                    }
-
-                    if (returnCode == HTTP_CODE_OK) {
-                        sml_states_t currentState;
-                        float _powerMeterTotal = 0.0;
-                        float _powerMeter1Power = 0.0;
-                        float _powerMeter2Power = 0.0;
-                        float _powerMeter3Power = 0.0;
-                        float _powerMeterImport = 0.0;
-                        float _powerMeterExport = 0.0;
-
-                        const std::list<OBISHandler> smlHandlerList{
-                            {{0x01, 0x00, 0x10, 0x07, 0x00, 0xff}, &smlOBISW, &_powerMeterTotal},   // total - OBIS-Kennzahl für momentane Gesamtwirkleistung
-                            {{0x01, 0x00, 0x24, 0x07, 0x00, 0xff}, &smlOBISW, &_powerMeter1Power},  // OBIS-Kennzahl für momentane Wirkleistung in Phase L1
-                            {{0x01, 0x00, 0x38, 0x07, 0x00, 0xff}, &smlOBISW, &_powerMeter2Power},  // OBIS-Kennzahl für momentane Wirkleistung in Phase L2
-                            {{0x01, 0x00, 0x4c, 0x07, 0x00, 0xff}, &smlOBISW, &_powerMeter3Power},  // OBIS-Kennzahl für momentane Wirkleistung in Phase L3
-                            {{0x01, 0x00, 0x01, 0x08, 0x00, 0xff}, &smlOBISWh, &_powerMeterImport},
-                            {{0x01, 0x00, 0x02, 0x08, 0x00, 0xff}, &smlOBISWh, &_powerMeterExport}
-                        };
-
-                        double readVal = 0;
-                        unsigned char c;
-
-                        for (int i = 0; i < payload.length(); ++i) {
-                            c = payload[i];
-                            sml_states_t smlCurrentState = smlState(c);
-
-                            switch (smlCurrentState) {
-                                case SML_LISTEND:
-                                    for (auto &handler : smlHandlerList) {
-                                        if (smlOBISCheck(handler.OBIS)) {
-                                            handler.Fn(readVal);
-                                            *handler.Arg = readVal;
-                                        }
-                                    }
-                                    break;
-                                case SML_FINAL:
-                                    cfg->powerSum = _powerMeterTotal;
-                                    cfg->powerL1 = _powerMeter1Power;
-                                    cfg->powerL2 = _powerMeter2Power;
-                                    cfg->powerL3 = _powerMeter3Power;
-
-                                    cfg->setPower(cfg->powerSum, PowermeterCfg::TargetType::Sum);
-                                    cfg->setPower(cfg->powerL1, PowermeterCfg::TargetType::L1);
-                                    cfg->setPower(cfg->powerL2, PowermeterCfg::TargetType::L2);
-                                    cfg->setPower(cfg->powerL3, PowermeterCfg::TargetType::L3);
-                                    this->newData = true;
-
-//                            if (mCfg->debug) {
-//                                Log.info("power: %.1f", power);
-//                            }
-
-//                            if (mCfg->log_over_mqtt) {
-//                                mMqtt->publish(String("zero/state/groups/" + String(grp->id) + "/powermeter/P").c_str(), String(ah::round1(power)).c_str(), false);
-//                            }
-                                    break;
-                            }
+                    httpHelper->add(String(cfg->url), "", [this, cfgId, cfgGeneration](int returnCode, String payload) {
+                        PowermeterCfg* cfg = findCfgById(cfgId);
+                        if (!cfg || (cfg->generation != cfgGeneration)) {
+                            Log.warn("pm: cfg not found", cfgId);
+                            return;
                         }
-                    } else {
-                        (cfg->error <= 250) ? cfg->error += 2 : cfg->error = 250;
-// TODO: Errorhandling
-                        Log.error("pm: loop: cfg: %d error: HTTPrequest: %d", cfg->id, returnCode);
-                    }
-                });
 
-                break;
+                        if (returnCode == HTTP_CODE_OK) {
+//                            sml_states_t currentState;
+                            float _powerMeterTotal = 0.0;
+                            float _powerMeter1Power = 0.0;
+                            float _powerMeter2Power = 0.0;
+                            float _powerMeter3Power = 0.0;
+                            float _powerMeterImport = 0.0;
+                            float _powerMeterExport = 0.0;
+
+                            const std::list<OBISHandler> smlHandlerList{
+                                {{0x01, 0x00, 0x10, 0x07, 0x00, 0xff}, &smlOBISW, &_powerMeterTotal},   // total - OBIS-Kennzahl für momentane Gesamtwirkleistung
+                                {{0x01, 0x00, 0x24, 0x07, 0x00, 0xff}, &smlOBISW, &_powerMeter1Power},  // OBIS-Kennzahl für momentane Wirkleistung in Phase L1
+                                {{0x01, 0x00, 0x38, 0x07, 0x00, 0xff}, &smlOBISW, &_powerMeter2Power},  // OBIS-Kennzahl für momentane Wirkleistung in Phase L2
+                                {{0x01, 0x00, 0x4c, 0x07, 0x00, 0xff}, &smlOBISW, &_powerMeter3Power},  // OBIS-Kennzahl für momentane Wirkleistung in Phase L3
+                                {{0x01, 0x00, 0x01, 0x08, 0x00, 0xff}, &smlOBISWh, &_powerMeterImport},
+                                {{0x01, 0x00, 0x02, 0x08, 0x00, 0xff}, &smlOBISWh, &_powerMeterExport}
+                            };
+
+                            double readVal = 0;
+                            unsigned char c;
+
+                            for (int i = 0; i < payload.length(); ++i) {
+                                c = payload[i];
+                                sml_states_t smlCurrentState = smlState(c);
+
+                                switch (smlCurrentState) {
+                                    case SML_LISTEND:
+                                        for (auto &handler : smlHandlerList) {
+                                            if (smlOBISCheck(handler.OBIS)) {
+                                                handler.Fn(readVal);
+                                                *handler.Arg = readVal;
+                                            }
+                                        }
+                                        break;
+                                    case SML_FINAL:
+                                        cfg->powerSum = _powerMeterTotal;
+                                        cfg->powerL1 = _powerMeter1Power;
+                                        cfg->powerL2 = _powerMeter2Power;
+                                        cfg->powerL3 = _powerMeter3Power;
+
+                                        cfg->setPower(cfg->powerSum, PowermeterCfg::TargetType::Sum);
+                                        cfg->setPower(cfg->powerL1, PowermeterCfg::TargetType::L1);
+                                        cfg->setPower(cfg->powerL2, PowermeterCfg::TargetType::L2);
+                                        cfg->setPower(cfg->powerL3, PowermeterCfg::TargetType::L3);
+                                        this->newData = true;
+
+    //                            if (mCfg->debug) {
+    //                                Log.info("power: %.1f", power);
+    //                            }
+
+    //                            if (mCfg->log_over_mqtt) {
+    //                                mMqtt->publish(String("zero/state/groups/" + String(grp->id) + "/powermeter/P").c_str(), String(ah::round1(power)).c_str(), false);
+    //                            }
+                                        break;
+                                }
+                            }
+                        } else {
+                            (cfg->error <= 250) ? cfg->error += 2 : cfg->error = 250;
+    // TODO: Errorhandling
+                            Log.error("pm: loop: cfg: %d error: HTTPrequest: %d", cfg->id, returnCode);
+                        }
+                    });
+
+                    break;
             #endif
             #if defined(PM_TYPE_SHRDZM)
-            case PowermeterCfg::PowermeterType::Shrdzm:
-//
-                break;
+                case PowermeterCfg::PowermeterType::Shrdzm:
+    //
+                    break;
             #endif
+                case PowermeterCfg::PowermeterType::None:
+                default:
+                    break;
         }
 
         if (this->cfg->debug)
@@ -241,7 +244,7 @@ void Powermeter::cleanDeferredCfgDeletes() {
 }
 
 uint8_t Powermeter::getNumberOfCfgs() {
-    return this->cfgs.size();
+    return static_cast<uint8_t>(this->cfgs.size());
 }
 
 uint8_t Powermeter::getNextId() {
@@ -253,7 +256,7 @@ uint8_t Powermeter::getNextId() {
             return id;
     }
 
-    return id + 1; // next id must be size of cfgs + 1
+    return static_cast<uint8_t>(id + 1); // next id must be size of cfgs + 1
 }
 
 PowermeterCfg* Powermeter::addCfg(std::unique_ptr<PowermeterCfg> cfg) {

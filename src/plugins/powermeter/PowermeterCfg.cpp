@@ -54,16 +54,16 @@ int16_t PowermeterCfg::getPower(TargetType target) {
     switch (target) {
         case TargetType::L1:
             powerNew = 0;
-            return powerL1;
+            return this->powerL1;
         case TargetType::L2:
             powerNew = 0;
-            return powerL2;
+            return this->powerL2;
         case TargetType::L3:
             powerNew = 0;
-            return powerL3;
+            return this->powerL3;
         default:
         powerNew = 0;
-        return powerSum;
+        return this->powerSum;
     }
     return 0;
 }
