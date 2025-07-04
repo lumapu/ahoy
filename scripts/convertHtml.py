@@ -16,11 +16,42 @@ versionStr = "0.0.0.0"
 
 import htmlPreprocessorDefines as prepro
 
+def resolve_value(config, section, key, seen=None):
+    if seen is None:
+        seen = set()
+    val = config.get(section, key, fallback="")
+    pattern = re.compile(r"\$\{env:([^}]+)\}")
+
+    while True:
+        match = pattern.search(val)
+        if not match:
+            break
+        ref_key = match.group(1)
+        if '.' not in ref_key:
+            # Keine gültige Referenz, abbrechen
+            break
+        ref_env, ref_param = ref_key.split('.', 1)
+        ref_section = f"env:{ref_env}"
+        if ref_section in seen:
+            print(f"Circular reference detected in {ref_section}")
+            break
+        seen.add(ref_section)
+
+        if config.has_option(ref_section, ref_param):
+            replacement = resolve_value(config, ref_section, ref_param, seen)
+            val = val[:match.start()] + replacement + val[match.end():]
+        else:
+            val = val[:match.start()] + "" + val[match.end():]
+
+    return val
+
+
 def getFlagsOfEnv(env):
     config = configparser.ConfigParser()
     config.read('platformio.ini')
     global build_flags
-    flags = config[env]['build_flags'].split('\n')
+    flags_raw = resolve_value(config, env, 'build_flags')
+    flags = flags_raw.split('\n')
 
     for i in range(len(flags)):
         if flags[i][:2] == "-D" or flags[i][:2] == "${":
@@ -48,7 +79,7 @@ def get_build_flags():
     parseDefinesH()
 
     # translate board
-    board = config["env:" + env['PIOENV']]['board']
+    board = resolve_value(config, "env:" + env['PIOENV'], 'board')
     if board == "esp12e" or board == "esp8285":
         build_flags.append("ESP8266")
     elif board == "lolin_d32":
