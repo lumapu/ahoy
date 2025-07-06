@@ -41,7 +41,7 @@ void CommQueue::add(Inverter *iv, uint8_t cmd) {
 
 uint8_t CommQueue::getFillState(void) const {
     //DPRINTLN(DBG_INFO, "wr: " + String(this->wrPtr) + ", rd: " + String(this->rdPtr));
-    return abs(this->rdPtr - this->wrPtr);
+    return static_cast<uint8_t>(abs(this->rdPtr - this->wrPtr));
 }
 
 uint8_t CommQueue::getMaxFill(void) const {

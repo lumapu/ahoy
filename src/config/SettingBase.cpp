@@ -61,9 +61,9 @@ void SettingBase::ip2Arr(uint8_t ip[], const char *ipStr) {
         if(ipStr[i] == 0)
             return;
         if(0 == i)
-            ip[0] = atoi(ipStr);
+            ip[0] = static_cast<uint8_t>(atoi(ipStr));
         else if(ipStr[i] == '.')
-            ip[p++] = atoi(&ipStr[i+1]);
+            ip[p++] = static_cast<uint8_t>(atoi(&ipStr[i+1]));
     }
 }
 

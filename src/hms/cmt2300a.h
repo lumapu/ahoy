@@ -241,7 +241,7 @@ class Cmt2300a {
                 return CmtStatus::ERR_SWITCH_STATE;
 
             mSpi.readFifo(buf, rxLen, maxlen);
-            *rssi = mSpi.readReg(CMT2300A_CUS_RSSI_DBM) - 128;
+            *rssi = static_cast<int8_t>(mSpi.readReg(CMT2300A_CUS_RSSI_DBM) - 128);
 
             if(!cmtSwitchStatus(CMT2300A_GO_SLEEP, CMT2300A_STA_SLEEP))
                 return CmtStatus::ERR_SWITCH_STATE;

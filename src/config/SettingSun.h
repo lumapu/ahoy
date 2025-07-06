@@ -12,8 +12,8 @@
 
 class SettingSun : public SettingBase {
     private: /*types*/
-        constexpr static float LatMidGermany = 51.1;
-        constexpr static float LongMidGermany = 10.5;
+        constexpr static float LatMidGermany = 51.1f;
+        constexpr static float LongMidGermany = 10.5f;
 
     public:
         SettingSun();

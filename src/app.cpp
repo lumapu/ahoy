@@ -630,9 +630,9 @@ void app::mqttSubRxCb(const std::string& topic, const std::string& payload, size
         if (msgTopicParts.size() == 2) {
 
             // /?/*
-            int IvID = -1;
+            uint8_t IvID = 0xff;
             try {
-                IvID = std::stoi(msgTopicParts[1]);
+                IvID = static_cast<uint8_t>(std::stoi(msgTopicParts[1]));
             } catch (...) {
                 return;
             }

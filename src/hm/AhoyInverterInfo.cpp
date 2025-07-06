@@ -61,10 +61,10 @@ AhoyInverterInfo::AhoyInverterInfo(const HmSerial &serial)
     }
 
     // get production year
-    this->prodYear = ((this->serial.b[3] >> 4) & 0x0f) + 2014;
+    this->prodYear = static_cast<uint16_t>(((this->serial.b[3] >> 4) & 0x0f) + 2014);
 
     // get number of week
-    this->prodKw = ((this->serial.b[3] & 0x0f) * 10) + ((this->serial.b[2] >> 4) & 0x0f);
+    this->prodKw = static_cast<uint8_t>(((this->serial.b[3] & 0x0f) * 10) + ((this->serial.b[2] >> 4) & 0x0f));
 }
 
 

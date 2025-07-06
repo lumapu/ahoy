@@ -93,7 +93,7 @@ void SettingDtu::fromJson(JsonObject obj) {
             getVal<bool>(ivObj, F("dis"), &iv->disableNightCommunication);
 
             if(ivObj.containsKey(F("pwr"))) {
-                uint8_t size = ivObj[F("pwr")].size();
+                uint8_t size = static_cast<uint8_t>(ivObj[F("pwr")].size());
                 for(uint8_t ch = 0; ch < size; ch++) {
                     if(ivObj.containsKey(F("yield")))
                         iv->yieldCorrection[ch] = ivObj[F("yield")][ch];

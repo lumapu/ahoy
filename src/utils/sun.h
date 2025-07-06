@@ -30,8 +30,8 @@ namespace ah {
         double Jrise = Jtransit - omega / 360;
         double Jset = Jtransit + omega / 360;
         // Julian sunrise/sunset to UTC unix timestamp (days incl. fraction to seconds + unix offset 1.1.2000 12:00)
-        *sunrise = (Jrise - 2451545.0) * 86400 + 946728000;  // OPTIONAL: Add an offset of +-seconds to the end of the line
-        *sunset = (Jset - 2451545.0) * 86400 + 946728000;    // OPTIONAL: Add an offset of +-seconds to the end of the line
+        *sunrise = static_cast<uint32_t>((Jrise - 2451545.0) * 86400) + 946728000;  // OPTIONAL: Add an offset of +-seconds to the end of the line
+        *sunset = static_cast<uint32_t>((Jset - 2451545.0) * 86400) + 946728000;    // OPTIONAL: Add an offset of +-seconds to the end of the line
     }
 }
 

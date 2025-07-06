@@ -56,7 +56,7 @@ void HistoryData::setup(SettingDtu *config) {
 
 void HistoryData::tickerSecond() {
     float pwrSum = 0;
-    float yldDay = -0.1;
+    float yldDay = -0.1f;
     uint32_t ts = 0;
 
     if(!this->initialCalcDone)
@@ -81,7 +81,7 @@ void HistoryData::tickerSecond() {
         this->curPwrDay.loopCnt = 0;
         if (pwrSum > 0) {
             this->lastValueTs = ts;
-            addValueDay(&this->curPwrDay, roundf(pwrSum));
+            addValueDay(&this->curPwrDay, static_cast<uint16_t>(pwrSum));
             if(nullptr != onUpdateEvent)
                 onUpdateEvent(StorageType::PowerDay);
         }
@@ -233,13 +233,13 @@ void HistoryData::addValueDay(Storage *s, uint16_t value) {
     if (store_entry) {
         Log.verbose(DebugPrint::Function::History, "addValueDay store_entry %d", value);
         if (this->pwrGraphPeriod) {
-            uint16_t pgPos = (timestamp - this->pwrGraphStartTime) * (DataLength - 1) / this->pwrGraphPeriod;
+            uint16_t pgPos = static_cast<uint16_t>((timestamp - this->pwrGraphStartTime) * (DataLength - 1) / this->pwrGraphPeriod);
             s->listIdx = std::min(pgPos, (uint16_t)(DataLength - 1));
         } else
             s->listIdx = 0;
         Log.verbose(DebugPrint::Function::History, "addValueDay store_entry idx=%d", s->listIdx);
         s->data[s->listIdx] = std::max(s->data[s->listIdx], value);  // update current datapoint to maximum of all seen values
-        for(uint16_t i = ((s->listIdx + 1) % DataLength); i < (DataLength - 1); i++) {
+        for(int i = ((s->listIdx + 1) % DataLength); i < (DataLength - 1); i++) {
             s->data[i] = 0; // clear all future values beginning from the most recent one
         }
     }
@@ -261,7 +261,7 @@ void HistoryData::calcPeriodDay() {
     this->pwrGraphPeriod = this->pwrGraphEndTime - this->pwrGraphStartTime;
 
     if(this->pwrGraphPeriod > 0)
-        this->curPwrDay.refreshCycle = this->pwrGraphPeriod / DataLength;
+        this->curPwrDay.refreshCycle = static_cast<uint16_t>(this->pwrGraphPeriod / DataLength);
 }
 
 #endif

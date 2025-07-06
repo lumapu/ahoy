@@ -62,7 +62,7 @@ PubMqtt::~PubMqtt() {
     vSemaphoreDelete(txMutex);
 }
 
-void PubMqtt::setup(SettingMqtt* config, const std::string devName, uint8_t communicationInterval) {
+void PubMqtt::setup(SettingMqtt* config, const std::string devName, uint16_t communicationInterval) {
     this->config = config;
     this->deviceName = devName;
     this->inverterData.setup(config->json, communicationInterval);

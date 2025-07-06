@@ -74,7 +74,12 @@ class CommQueue {
             }
 
             void incrAttempt(uint8_t attempts = 1) {
-                this->attempts += attempts;
+                int newAttempts = this->attempts + attempts;
+                if(newAttempts < 0xff)
+                    this->attempts = static_cast<uint8_t>(newAttempts);
+                else
+                    this->attempts = 0xff;
+
                 if (this->attempts > this->attemptsMax)
                     this->attemptsMax = this->attempts;
             }
