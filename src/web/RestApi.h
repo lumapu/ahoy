@@ -137,9 +137,9 @@ class RestApi {
             JsonObject root = response->getRoot();
 
             String path = request->url().substring(5);
-            if(path == "system")              getSysInfo(request, root);
-            else if(path == "generic")        getGeneric(request, root);
-            else if(path == "inverter/list")  getInverterList(request, root);
+            if(path == "system") getSysInfo(request, root);
+            else if(path == "generic") getGeneric(request, root);
+            else if(path == "inverter/list") getInverterList(request, root);
             #if defined(PLUGIN_POWERMETER)
             else if(path == "powermeter") getPowermeter(request, root);
             #endif
@@ -152,20 +152,13 @@ class RestApi {
             #if defined(PLUGIN_ZEROEXPORT)
             else if(path == "zeroexport") getZeroExport(request, root);
             #endif
-            else if(path == "setup/getip")    getIp(root);
+            else if(path == "setup/getip") getIp(root);
             else {
-                if(path.substring(0, 12) == "inverter/id/")
-                    getInverter(root, request->url().substring(17).toInt());
-                else if(path.substring(0, 15) == "inverter/alarm/")
-                    getIvAlarms(root, request->url().substring(20).toInt());
-                else if(path.substring(0, 14) == "inverter/info/")
-                    getIvInfo(root, request->url().substring(19).toInt());
-                else if(path.substring(0, 16) == "inverter/pwrack/")
-                    getIvPowerLimitAck(root, request->url().substring(21).toInt());
-                else if(path.substring(0, 14) == "inverter/grid/")
-                    getGridProfile(root, request->url().substring(19).toInt());
-                else
-                    getNotFound(root, F("http://") + request->host() + F("/api/"));
+                handlePathWithId(path, "inverter/id/",     [this, &root](uint8_t id) { getInverter(root, id); });
+                handlePathWithId(path, "inverter/alarm/",  [this, &root](uint8_t id) { getIvAlarms(root, id); });
+                handlePathWithId(path, "inverter/info/",   [this, &root](uint8_t id) { getIvInfo(root, id); });
+                handlePathWithId(path, "inverter/pwrack/", [this, &root](uint8_t id) { getIvPowerLimitAck(root, id); });
+                handlePathWithId(path, "inverter/grid/",   [this, &root](uint8_t id) { getGridProfile(root, id); });
             }
 
             //DPRINTLN(DBG_INFO, "API mem usage: " + String(root.memoryUsage()));
@@ -207,7 +200,8 @@ class RestApi {
 
             DynamicJsonDocument json(ah::getMaxAllocHeap());
             DeserializationError err = deserializeJson(json, reinterpret_cast<const char*>(mTmpBuf), total);
-            delete[] mTmpBuf;
+            if(nullptr == mTmpBuf)
+                delete[] mTmpBuf;
             mTmpBuf = nullptr;
             json.shrinkToFit();
             Log.debug(DebugPrint::Function::Web, "total size: %d", total);
@@ -229,6 +223,7 @@ class RestApi {
                         jsonOut[F("success")] = false;
                         jsonOut[F("error")]   = F(PATH_NOT_FOUND) + path;
                     }
+                    // Ensure root JsonObject is initialized and retained (avoid compiler optimization side-effects)
                     JsonObject jsonOut = doc->as<JsonObject>();
                 } else {
                     doc = new DynamicJsonDocument(1000);
@@ -254,7 +249,6 @@ class RestApi {
             serializeJson(*doc, jsonStr);
             delete doc;
             request->send(200, "application/json", jsonStr);
-            request = nullptr; // optional zum Debuggen / Schutz
         }
 
         void getNotFound(JsonObject obj, String url) {
@@ -612,7 +606,7 @@ class RestApi {
 
             rec = iv->getRecordStruct(InverterDevInform_All);
             char buf[10];
-            uint16_t val;
+            uint32_t val;
 
             val = iv->getChannelFieldValueInt(CH0, FLD_FW_BUILD_MONTH_DAY, rec);
             snprintf(buf, 10, "-%02d-%02d", (val / 100), (val % 100));
@@ -1114,6 +1108,13 @@ class RestApi {
             }
 
             return false;
+        }
+
+        void handlePathWithId(const String& path, const String& prefix, std::function<void(uint8_t)> handler) {
+            if (path.startsWith(prefix)) {
+                uint8_t id = static_cast<uint8_t>(path.substring(prefix.length()).toInt());
+                handler(id);
+            }
         }
 
     private:
