@@ -40,7 +40,7 @@ class NrfRadio : public Radio {
 
     public:
         NrfRadio();
-        virtual ~NrfRadio() = default;
+        ~NrfRadio();
 
         #if defined(SPI_HAL)
         void setup(uint8_t pinMosi, uint8_t pinMiso, uint8_t pinSclk, uint8_t pinCe, uint8_t pinCs, uint8_t pinIrq);

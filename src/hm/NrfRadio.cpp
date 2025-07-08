@@ -41,6 +41,14 @@ NrfRadio::NrfRadio()
     this->name = "NrfRadio";
     this->dtuRadioId = ((uint64_t)(((this->dtuSn >> 24) & 0xFF) | ((this->dtuSn >> 8) & 0xFF00) | ((this->dtuSn << 8) & 0xFF0000) | ((this->dtuSn << 24) & 0xFF000000)) << 8) | 0x01;
 }
+
+NrfRadio::~NrfRadio() {
+    if (this->taskHandle != nullptr) {
+        vTaskDelete(this->taskHandle);
+        this->taskHandle = nullptr;
+    }
+}
+
 #if defined(SPI_HAL)
 void NrfRadio::setup(uint8_t pinMosi, uint8_t pinMiso, uint8_t pinSclk, uint8_t pinCe, uint8_t pinCs, uint8_t pinIrq)
 #else

@@ -49,11 +49,11 @@ bool HmSystem::removeRadio(Radio::Type type) {
 
     for (auto it = this->radios.begin(); it != this->radios.end();) {
         if((*it)->getType() == type) {
+            this->app->unregisterComponent((*it).get()->getName());
             for(auto&& iv : this->inverters) {
                 if((*it)->isSupported(iv->getGeneration()))
                     iv->setRadio(nullptr);
             }
-            this->app->unregisterComponent((*it).get()->getName());
             it = this->radios.erase(it);
             retval = true;
         } else {
