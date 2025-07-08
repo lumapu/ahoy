@@ -40,10 +40,13 @@
 
 class RestApi {
     public:
-        RestApi(IApp *app, HmSystem *sys, AsyncWebServer *srv)
-            : mApp {app}
-            , mSys {sys}
-            , mSrv {srv}
+        RestApi(IApp *app, HmSystem *sys, AsyncWebServer *server)
+            : app {app}
+            , sys {sys}
+            , webServer {server}
+            , settings {nullptr}
+            , mConfig {nullptr}
+
             #if defined(PLUGIN_ZEROEXPORT)
             , ze {nullptr}
             #endif
@@ -91,17 +94,20 @@ class RestApi {
             #if defined(PLUGIN_BATTERY)
             this->bat = bat;
             #endif
-            mSrv->on("/api", HTTP_POST, std::bind(&RestApi::onApiPost,     this, std::placeholders::_1)).onBody(
-                                        std::bind(&RestApi::onApiPostBody, this, std::placeholders::_1, std::placeholders::_2, std::placeholders::_3, std::placeholders::_4, std::placeholders::_5));
-            mSrv->on("/api", HTTP_GET,  std::bind(&RestApi::onApi,         this, std::placeholders::_1));
+            this->webServer->on("/api", HTTP_POST, [this](AsyncWebServerRequest *request) { onApiPost(request); })
+                .onBody([this](AsyncWebServerRequest *request, uint8_t *data, size_t len, size_t index, size_t total) {
+                    onApiPostBody(request, data, len, index, total);
+                }
+            );
+            this->webServer->on("/api", HTTP_GET, [this](AsyncWebServerRequest *request) { onApi(request); });
+            this->webServer->on("/get_setup", HTTP_GET, [this](AsyncWebServerRequest *request) { onDwnldSetup(request);});
 
-            mSrv->on("/get_setup", HTTP_GET,  std::bind(&RestApi::onDwnldSetup, this, std::placeholders::_1));
             #if defined(ESP32)
-            mSrv->on("/coredump", HTTP_GET, [this](AsyncWebServerRequest *request) { getCoreDump(request); });
+            this->webServer->on("/coredump", HTTP_GET, [this](AsyncWebServerRequest *request) { getCoreDump(request); });
             #endif
             #if defined(ENABLE_OTA_READBACK)
-            mSrv->on("/app0", HTTP_GET, [this](AsyncWebServerRequest *request) { getOtaPartion(request, 0); });
-            mSrv->on("/app1", HTTP_GET, [this](AsyncWebServerRequest *request) { getOtaPartion(request, 1); });
+            this->webServer->on("/app0", HTTP_GET, [this](AsyncWebServerRequest *request) { getOtaPartion(request, 0); });
+            this->webServer->on("/app1", HTTP_GET, [this](AsyncWebServerRequest *request) { getOtaPartion(request, 1); });
             #endif
         }
 
@@ -274,7 +280,7 @@ class RestApi {
             }
 
             // save settings to have latest firmware changes in export
-            mApp->saveSettings(false);
+            this->app->saveSettings(false);
 
             File fp = LittleFS.open("/settings.json", "r");
             if(!fp) {
@@ -377,9 +383,9 @@ class RestApi {
         #endif
 
         void getGeneric(AsyncWebServerRequest *request, JsonObject obj, const char* ip = nullptr) {
-            mApp->resetLockTimeout();
+            this->app->resetLockTimeout();
             #if defined(ETHERNET)
-                obj[F("wired")] = mApp->isWiredConnection();
+                obj[F("wired")] = this->app->isWiredConnection();
             #else
                 obj[F("wired")]        = false;
             #endif
@@ -392,9 +398,9 @@ class RestApi {
             obj[F("env")]         = String(ENV_NAME);
             obj[F("host")]        = mConfig->sys.deviceName;
             if(nullptr != request)
-                obj[F("menu_prot")]   = mApp->isProtected(request->client()->remoteIP().toString().c_str(), "", true);
+                obj[F("menu_prot")]   = this->app->isProtected(request->client()->remoteIP().toString().c_str(), "", true);
             else if(nullptr != ip)
-                obj[F("menu_prot")] = mApp->isProtected(ip, "", true);
+                obj[F("menu_prot")] = this->app->isProtected(ip, "", true);
             obj[F("menu_mask")]   = (uint16_t)(mConfig->sys.protectionMask );
             obj[F("menu_protEn")] = mConfig->sys.adminPwd.length() > 0;
             obj[F("cst_lnk")]     = mConfig->web.customLink;
@@ -421,13 +427,13 @@ class RestApi {
 
         void getSysInfo(AsyncWebServerRequest *request, JsonObject obj) {
             obj[F("device_name")]  = mConfig->sys.deviceName;
-            obj[F("ts_sunrise")] = mApp->getSunrise();
-            obj[F("ts_sunset")]  = mApp->getSunset();
+            obj[F("ts_sunrise")] = this->app->getSunrise();
+            obj[F("ts_sunset")]  = this->app->getSunset();
             obj[F("ts_offsSr")]  = mConfig->sun.offsetSecMorning;
             obj[F("ts_offsSs")]  = mConfig->sun.offsetSecEvening;
 
             bool disableNightCommunication = true;
-            mSys->loopThroughInverters([this, &disableNightCommunication](Inverter* iv) {
+            this->sys->loopThroughInverters([this, &disableNightCommunication](Inverter* iv) {
                 if(!iv->disableNightCommunication)
                     disableNightCommunication = false;
             });
@@ -444,11 +450,11 @@ class RestApi {
             getRadioCmtInfo(obj.createNestedObject(F("radioCmt")));
             #endif
 
-            mApp->getComponentTimings(obj);
+            this->app->getComponentTimings(obj);
         }
 
         void getIvPowerLimitAck(JsonObject obj, uint8_t id) {
-            Inverter *iv = mSys->findInverterById(id);
+            Inverter *iv = this->sys->findInverterById(id);
             if(NULL == iv) {
                 obj[F("error")] = F(INV_NOT_FOUND);
                 return;
@@ -462,7 +468,7 @@ class RestApi {
             obj[F("ts_ref")] = Timer.getTimestamp();
             JsonArray invArr = obj.createNestedArray(F("inverter"));
 
-            mSys->loopThroughInverters([this, invArr](Inverter* iv) {
+            this->sys->loopThroughInverters([this, invArr](Inverter* iv) {
                 JsonObject obj2 = invArr.createNestedObject();
                 obj2[F("id")]       = iv->getIndex();
                 obj2[F("enabled")]  = (bool)iv->enable;
@@ -492,7 +498,7 @@ class RestApi {
 
 
         void getInverter(JsonObject obj, uint8_t id) {
-            Inverter *iv = mSys->findInverterById(id);
+            Inverter *iv = this->sys->findInverterById(id);
             if(NULL == iv) {
                 obj[F("error")] = F(INV_NOT_FOUND);
                 return;
@@ -539,7 +545,7 @@ class RestApi {
         }
 
         void getGridProfile(JsonObject obj, uint8_t id) {
-            Inverter *iv = mSys->findInverterById(id);
+            Inverter *iv = this->sys->findInverterById(id);
             if(NULL == iv)
                 return;
 
@@ -548,7 +554,7 @@ class RestApi {
         }
 
         void getIvAlarms(JsonObject obj, uint8_t id) {
-            Inverter *iv = mSys->findInverterById(id);
+            Inverter *iv = this->sys->findInverterById(id);
             if(NULL == iv) {
                 obj[F("error")] = F(INV_NOT_FOUND);
                 return;
@@ -585,7 +591,7 @@ class RestApi {
         }
 
         void getIvInfo(JsonObject obj, uint8_t id) {
-            Inverter *iv = mSys->findInverterById(id);
+            Inverter *iv = this->sys->findInverterById(id);
             if(NULL == iv) {
                 obj[F("error")] = F(INV_NOT_FOUND);
                 return;
@@ -721,7 +727,7 @@ class RestApi {
         #if defined(ESP32)
         void getRadioCmtInfo(JsonObject obj) {
             obj[F("en")] = (bool) mConfig->cmt.enabled;
-            Radio* cmt = mSys->getRadio(Radio::Type::CMT);
+            Radio* cmt = this->sys->getRadio(Radio::Type::CMT);
             if(nullptr != cmt) {
                 obj[F("isconnected")] = cmt->isChipConnected();
                 obj[F("sn")]          = String(cmt->getDTUSn(), HEX);
@@ -734,7 +740,7 @@ class RestApi {
 
         void getNetworkInfo(JsonObject obj) {
             #if defined(ETHERNET)
-            bool isWired = mApp->isWiredConnection();
+            bool isWired = this->app->isWiredConnection();
             if(!isWired) {
                 obj[F("wifi_channel")] = WiFi.channel();
                 uint8_t *bssid = WiFi.BSSID();
@@ -752,8 +758,8 @@ class RestApi {
             obj[F("ap_pwd")] = mConfig->wifi.apPwd;
             obj[F("ssid")]   = mConfig->wifi.stationSsid;
             obj[F("hidd")]   = mConfig->wifi.isHidden;
-            obj[F("mac")]    = mApp->getMac();
-            obj[F("ip")]     = mApp->getIp();
+            obj[F("mac")]    = this->app->getMac();
+            obj[F("ip")]     = this->app->getIp();
         }
 
         void getChipInfo(JsonObject obj) {
@@ -846,7 +852,7 @@ class RestApi {
 
         void getRadioNrf(JsonObject obj) {
             obj[F("en")] = (bool) mConfig->nrf.enabled;
-            Radio* nrf = mSys->getRadio(Radio::Type::NRF);
+            Radio* nrf = this->sys->getRadio(Radio::Type::NRF);
             if(nullptr != nrf) {
                 obj[F("isconnected")] = nrf->isChipConnected();
                 obj[F("dataRate")]    = nrf->getDataRate();
@@ -859,26 +865,26 @@ class RestApi {
 
         void getMqttInfo(JsonObject obj) {
             obj[F("en")]        = mConfig->mqtt.enabled;
-            obj[F("connected")] = mApp->getMqttIsConnected();
-            obj[F("tx_cnt")]    = mApp->getMqttTxCnt();
-            obj[F("rx_cnt")]    = mApp->getMqttRxCnt();
-            obj[F("fail_cnt")]  = mApp->getMqttNotConnectedCnt();
-            obj[F("info")]      = mApp->getMqttDisconnectReason();
+            obj[F("connected")] = this->app->getMqttIsConnected();
+            obj[F("tx_cnt")]    = this->app->getMqttTxCnt();
+            obj[F("rx_cnt")]    = this->app->getMqttRxCnt();
+            obj[F("fail_cnt")]  = this->app->getMqttNotConnectedCnt();
+            obj[F("info")]      = this->app->getMqttDisconnectReason();
         }
 
         void getIp(JsonObject obj) {
-            obj[F("ip")] = mApp->getIp();
+            obj[F("ip")] = this->app->getIp();
         }
 
         void getDashboard(JsonObject obj, const char *clientIP) {
             getGeneric(nullptr, obj.createNestedObject(F("generic")), clientIP);
-            obj[F("ts_sunrise")] = mApp->getSunrise() + mConfig->sun.offsetSecMorning;
-            obj[F("ts_sunset")] = mApp->getSunset() + mConfig->sun.offsetSecEvening;
-            obj[F("cfg_crc_valid")] = mApp->isSettingsCrcValid();
+            obj[F("ts_sunrise")] = this->app->getSunrise() + mConfig->sun.offsetSecMorning;
+            obj[F("ts_sunset")] = this->app->getSunset() + mConfig->sun.offsetSecEvening;
+            obj[F("cfg_crc_valid")] = this->app->isSettingsCrcValid();
 
             JsonArray note = obj.createNestedArray(F("notification"));
             JsonArray ivArr = obj.createNestedArray(F("inverter"));
-            mSys->loopThroughInverters([this, ivArr, note](Inverter* iv) {
+            this->sys->loopThroughInverters([this, ivArr, note](Inverter* iv) {
                 JsonObject ivObj = ivArr.createNestedObject();
                 ivObj[F("id")] = iv->getIndex();
                 ivObj[F("enabled")] = (bool)iv->enable;
@@ -923,7 +929,7 @@ class RestApi {
 
             if(jsonIn.containsKey(F("auth"))) {
                 if(mConfig->sys.adminPwd.compare(jsonIn[F("auth")].as<std::string>()) == 0) {
-                    jsonOut[F("token")] = mApp->unlock(clientIP, false);
+                    jsonOut[F("token")] = this->app->unlock(clientIP, false);
                     jsonIn[F("token")] = jsonOut[F("token")];
                 } else {
                     jsonOut[F("error")] = F("ERR_AUTH");
@@ -940,9 +946,9 @@ class RestApi {
 
                 String cmd = jsonIn[F("cmd")];
                 if(String("get_networks") == cmd)
-                    jsonOut[F("scan_ready")] = mApp->getAvailNetworks(jsonOut);
+                    jsonOut[F("scan_ready")] = this->app->getAvailNetworks(jsonOut);
                 else if(String("get_wifi_state") == cmd) {
-                    jsonOut[F("connected")] = mApp->isNetworkConnected([jsonOut](String ip) {
+                    jsonOut[F("connected")] = this->app->isNetworkConnected([jsonOut](String ip) {
                         jsonOut[F("ip")] = ip;
                     });
                 } else if(String("get_dashboard") == cmd) {
@@ -967,7 +973,7 @@ class RestApi {
 
             if(jsonIn.containsKey(F("auth"))) {
                 if(mConfig->sys.adminPwd.compare(jsonIn[F("auth")].as<std::string>()) == 0) {
-                    jsonOut[F("token")] = mApp->unlock(clientIP, false);
+                    jsonOut[F("token")] = this->app->unlock(clientIP, false);
                     jsonIn[F("token")] = jsonOut[F("token")];
                 } else {
                     jsonOut[F("error")] = F("ERR_AUTH");
@@ -978,18 +984,18 @@ class RestApi {
             if(retval && jsonIn.containsKey(F("cmd")) && !isProtected(jsonIn, jsonOut, clientIP)) {
                 String cmd = jsonIn[F("cmd")];
                 if(String("scan_networks") == cmd)
-                    mApp->scanNetworks();
+                    this->app->scanNetworks();
                 else if(String("disable_ap") == cmd)
-                    mApp->disableAP(jsonIn[F("delay")]);
+                    this->app->disableAP(jsonIn[F("delay")]);
                 else if(String("restart_ahoy") == cmd)
-                    mApp->setRebootFlag();
+                    this->app->setRebootFlag();
                 else if(String("cmt_search") == cmd) {
-                    if(!mApp->cmtSearch(jsonIn[F("id")], jsonIn[F("to_ch")])) {
+                    if(!this->app->cmtSearch(jsonIn[F("id")], jsonIn[F("to_ch")])) {
                         jsonOut[F("error")] = F("ERR_INVERTER_NOT_FOUND");
                         retval = false;
                     }
                 } else if(String("catch_from_ch") == cmd) {
-                    this->mApp->cmtCatchFromCh(jsonIn[F("id")], jsonIn[F("from_channel")]);
+                    this->app->cmtCatchFromCh(jsonIn[F("id")], jsonIn[F("from_channel")]);
                 }
                 #if defined(PLUGIN_BATTERY)
                 else if(String("bat_mainSwitch_toggle") == cmd) {
@@ -1005,7 +1011,7 @@ class RestApi {
                     Inverter *iv = nullptr;
                     bool accepted = true;
                     if(jsonIn.containsKey(F("id"))) {
-                        iv = mSys->findInverterById(jsonIn[F("id")]);
+                        iv = this->sys->findInverterById(jsonIn[F("id")]);
                         jsonOut[F("id")] = jsonIn[F("id")];
                     }
 
@@ -1066,21 +1072,21 @@ class RestApi {
                     delete doc;
                     doc = new DynamicJsonDocument(ah::getMaxAllocHeap());
                     jsonOut = doc->to<JsonObject>();
-                    mApp->getConfiguration(jsonOut);
+                    this->app->getConfiguration(jsonOut);
                 } else if(String("set_config") == cmd)
-                    retval = mApp->setConfiguration(jsonIn);
+                    retval = this->app->setConfiguration(jsonIn);
                 else if(String("clear_config") == cmd)
-                    mApp->eraseSettings();
+                    this->app->eraseSettings();
                 else if(String("set_time") == cmd)
-                    mApp->setTimestamp(jsonIn[F("val")]);
+                    this->app->setTimestamp(jsonIn[F("val")]);
                 else if(String("sync_ntp") == cmd)
-                    mApp->setTimestamp(0); // 0: update ntp flag
+                    this->app->setTimestamp(0); // 0: update ntp flag
                 else if(String("serial_utc_offset") == cmd)
                     mTimezoneOffset = jsonIn[F("val")];
                 else if(String("discovery_cfg") == cmd)
-                    mApp->setMqttDiscoveryFlag(); // for homeassistant
+                    this->app->setMqttDiscoveryFlag(); // for homeassistant
                 else if(String("save_wifi") == cmd) {
-                    retval = mApp->setWifiCredentials(jsonIn);
+                    retval = this->app->setWifiCredentials(jsonIn);
                 } else {
                     jsonOut[F("error")] = F("ERR_UNKNOWN_CMD");
                     retval = false;
@@ -1099,7 +1105,7 @@ class RestApi {
                     if(jsonIn.containsKey(F("token")))
                         token = jsonIn["token"];
 
-                    if(!mApp->isProtected(clientIP, token, false))
+                    if(!this->app->isProtected(clientIP, token, false))
                         return false;
 
                     jsonOut[F("error")] = F("ERR_PROTECTED");
@@ -1125,11 +1131,11 @@ class RestApi {
         constexpr static uint8_t dcList[] = {FLD_UDC, FLD_IDC, FLD_PDC, FLD_YD, FLD_YT, FLD_IRR, FLD_MP};
 
     private:
-        IApp *mApp = nullptr;
-        HmSystem *mSys = nullptr;
-        AsyncWebServer *mSrv = nullptr;
-        Settings *settings = nullptr;
-        Settings::Config *mConfig = nullptr;
+        IApp *app;
+        HmSystem *sys;
+        AsyncWebServer *webServer;
+        Settings *settings;
+        Settings::Config *mConfig;
 
         uint32_t mTimezoneOffset = 0;
         uint32_t mHeapFree = 0, mHeapFreeBlk = 0;
