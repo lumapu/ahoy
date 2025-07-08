@@ -332,14 +332,9 @@ inline bool NrfRadio::getReceived(void) {
             this->nrf24->read(p.packet, p.len);
 
             if (p.packet[0] != 0x00) {
-                if(!checkIvSerial(p.packet, this->lastIv)) {
+                if(!checkIvSerial(p.packet, this->lastIv))
                     Log.warn("RX other inverter ");
-                    if(!this->privacyMode) {
-                        char msg[DebugPrint::MaxLogMsgLength];
-                        ah::dumpBuf(msg, DebugPrint::MaxLogMsgLength, p.packet, p.len);
-                        Log.warn(msg);
-                    }
-                } else {
+                else {
                     this->lastIv->registerFragment();
                     mBufCtrl.push(p);
 
