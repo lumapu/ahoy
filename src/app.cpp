@@ -19,6 +19,7 @@ app::app()
     , savePending {false}
     , saveReboot {false}
     , showRebootRequest {false}
+    , credentialsChanged {false}
     , mCalculatedTimezoneOffset {0}
     , mSunrise {0}
     , mSunset  {0}
@@ -323,6 +324,11 @@ void app::onNetwork(bool connected) {
 
         Timer.resetTickerByName("tSend");
         Timer.every([this]() { tickSend(); }, mConfig->dtu.sendInterval, "tSend");
+
+        if(this->credentialsChanged) {
+            this->credentialsChanged = false;
+            mSettings.saveSettings();
+        }
     }
 
     #if defined(ENABLE_SYSLOG)

@@ -49,16 +49,9 @@ NetworkConfig::~NetworkConfig() {
     }
 }
 
-bool NetworkConfig::updateWifiCredentials(const std::string stationSSID, const std::string stationPwd) {
-    bool retval = false;
-
-    if(this->stationSSID.length() > 0) {
-        retval = true;
-        this->stationSSID = stationSSID;
-        this->stationPwd = stationPwd;
-    }
-
-    return retval;
+void NetworkConfig::updateWifiCredentials(const std::string stationSSID, const std::string stationPwd) {
+    this->stationSSID = stationSSID;
+    this->stationPwd = stationPwd;
 }
 
 void NetworkConfig::swap(NetworkConfig &other) {

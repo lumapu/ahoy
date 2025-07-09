@@ -77,7 +77,7 @@ class NetworkConfig {
 
         ~NetworkConfig();
 
-        bool updateWifiCredentials(const std::string stationSSID, const std::string stationPwd);
+        void updateWifiCredentials(const std::string stationSSID, const std::string stationPwd);
 
         NetworkConfig  &operator = (const NetworkConfig &) = delete;
         NetworkConfig  &operator = (NetworkConfig &&other) {

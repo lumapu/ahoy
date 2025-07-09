@@ -4,6 +4,7 @@
 //-----------------------------------------------------------------------------
 
 #include "Network.h"
+#include "../utils/Scheduler.hpp"
 
 Network::Network()
     : Component("Network")
@@ -43,8 +44,11 @@ void Network::setup(NetworkConfig&& config, OnNetworkCB onNetworkCB) {
     #endif
 }
 
-bool Network::updateWifiCredentials(const char stationSSID[], const char stationPwd[]) {
-    return this->config.updateWifiCredentials(stationSSID, stationPwd);
+void Network::updateWifiCredentials(const char stationSSID[], const char stationPwd[]) {
+    this->config.updateWifiCredentials(std::string(stationSSID), std::string(stationPwd));
+    Timer.once([this]() {
+        begin();
+    }, 1, "net");
 }
 
 void Network::loop() {

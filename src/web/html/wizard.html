@@ -77,15 +77,13 @@
                             )
                             getAjax("/api/ctrl", null, "POST", JSON.stringify({cmd: "disable_ap", delay: 10}))
                         } else {
-                            if(cnt < 30)
+                            if(cnt < 15)
                                 setTimeout(() => { checkConnection(ssid, cnt + 1) }, 1000)
                             else {
                                 document.getElementById("form").replaceChildren(
                                     ml("div", {class: "row mt-2"}, ml("span", {}, "connection timeout")),
                                     ml("div", {class: "row mb-2"}, ml("input", {type: "button", value: "start again", class: "grow", onclick: showNetworks}))
                                 )
-                                // reset settings -> maybe wrong password
-                                getAjax("/api/setup", (o) => {}, "POST", JSON.stringify({cmd: "save_wifi", ssid: "", pwd: ""}))
                             }
                         }
                     } else if(cnt < 30)

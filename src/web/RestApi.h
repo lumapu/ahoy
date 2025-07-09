@@ -1086,7 +1086,7 @@ class RestApi {
                 else if(String("discovery_cfg") == cmd)
                     this->app->setMqttDiscoveryFlag(); // for homeassistant
                 else if(String("save_wifi") == cmd) {
-                    retval = this->app->setWifiCredentials(jsonIn);
+                    this->app->setWifiCredentials(jsonIn);
                 } else {
                     jsonOut[F("error")] = F("ERR_UNKNOWN_CMD");
                     retval = false;

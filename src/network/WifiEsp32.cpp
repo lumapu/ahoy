@@ -21,7 +21,7 @@ void WifiEsp32::begin() {
         WiFi.setSortMethod(WIFI_CONNECT_AP_BY_SIGNAL);
         setStaticIp();
 
-        if(this->config.stationPwd[0] == '\0')
+        if(this->config.stationPwd.empty())
             return;
         WiFi.begin(this->config.stationSSID.c_str(), this->config.stationPwd.c_str(), WIFI_ALL_CHANNEL_SCAN);
         this->wifiConnecting = true;

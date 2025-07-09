@@ -21,7 +21,7 @@ class Network : public Component {
         virtual ~Network() = default;
 
         void setup(NetworkConfig&& config, OnNetworkCB onNetworkCB);
-        bool updateWifiCredentials(const char stationSSID[], const char stationPwd[]);
+        void updateWifiCredentials(const char stationSSID[], const char stationPwd[]);
         virtual void loop();
 
         bool isConnected() const;

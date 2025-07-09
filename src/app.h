@@ -243,17 +243,10 @@ class app : public IApp, ComponentControl {
             return mNetwork->isConnected();
         }
 
-        bool setWifiCredentials(JsonObject obj) {
-            bool retval;
+        void setWifiCredentials(JsonObject obj) {
             mConfig->wifi.fromJson(obj);
-
-            if((retval = mSettings.saveSettings())) {
-                this->mNetwork->updateWifiCredentials(this->mConfig->wifi.stationSsid, this->mConfig->wifi.stationPwd);
-                Timer.once([this]() {
-                    mNetwork->begin();
-                }, 1, "net");
-            }
-            return retval;
+            this->credentialsChanged = true;
+            this->mNetwork->updateWifiCredentials(this->mConfig->wifi.stationSsid, this->mConfig->wifi.stationPwd);
         }
 
         bool getWasInCh12to14(void) const override {
@@ -535,6 +528,7 @@ class app : public IApp, ComponentControl {
         bool savePending;
         bool saveReboot;
         bool showRebootRequest;
+        bool credentialsChanged;
 
         SemaphoreHandle_t mutexSendIv;
         StaticSemaphore_t mutexSendIvBuffer;
