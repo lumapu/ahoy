@@ -743,9 +743,14 @@ class RestApi {
             bool isWired = this->app->isWiredConnection();
             if(!isWired) {
                 obj[F("wifi_channel")] = WiFi.channel();
-                uint8_t *bssid = WiFi.BSSID();
+
                 char bssidStr[18];
-                snprintf(bssidStr, 18, "%02X:%02X:%02X:%02X:%02X:%02X", bssid[0], bssid[1], bssid[2], bssid[3], bssid[4], bssid[5]);
+                if(WiFi.isConnected()) {
+                    uint8_t *bssid = WiFi.BSSID();
+                    snprintf(bssidStr, 18, "%02X:%02X:%02X:%02X:%02X:%02X", bssid[0], bssid[1], bssid[2], bssid[3], bssid[4], bssid[5]);
+                } else
+                    snprintf(bssidStr, 18, "n/a");
+
                 obj[F("bssid")] = String(bssidStr);
             }
 
