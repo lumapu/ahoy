@@ -2137,7 +2137,7 @@
                 {
                     "token": "SETUP_TIME",
                     "en": "Setup time",
-                    "de": "Konfigurationszeit"
+                    "de": "Init-Dauer"
                 }
             ]
         },
