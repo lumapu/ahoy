@@ -65,16 +65,16 @@
                             ml("div", {class: "col-3 a-c my-3"}, [badge(static[i].enabled, "&nbsp;"), String(" " + static[i].name)]),
                             ml("div", {class: "col-3 a-r my-3"}, [
 // TODO: nur anzeigen, wenn der Wert konfiguriert ist. cfg.jsonPathPowerL1 1= ""
-                                ml("div", {class: "row"}, ml("div", {class: "col-12"}, "L1: " + String(Math.round(cfg.powerL1*10)/10) + " W")),
+                                ml("div", {class: "row"}, ml("div", {class: "col-12"}, "L1: " + String(Math.round(cfg.powerL1*10)/10) + "W")),
 // TODO: nur anzeigen, wenn der Wert konfiguriert ist. cfg.jsonPathPowerL2 1= ""
-                                ml("div", {class: "row"}, ml("div", {class: "col-12"}, "L2: " + String(Math.round(cfg.powerL2*10)/10) + " W")),
+                                ml("div", {class: "row"}, ml("div", {class: "col-12"}, "L2: " + String(Math.round(cfg.powerL2*10)/10) + "W")),
 // TODO: nur anzeigen, wenn der Wert konfiguriert ist. cfg.jsonPathPowerL3 1= ""
-                                ml("div", {class: "row"}, ml("div", {class: "col-12"}, "L3: " + String(Math.round(cfg.powerL3*10)/10) + " W")),
+                                ml("div", {class: "row"}, ml("div", {class: "col-12"}, "L3: " + String(Math.round(cfg.powerL3*10)/10) + "W")),
 // TODO: nur anzeigen, wenn der Wert konfiguriert ist. cfg.jsonPathPowerSum 1= ""
-                                ml("div", {class: "row"}, ml("div", {class: "col-12"}, "Sum: " + String(Math.round(cfg.powerSum*10)/10) + " W"))
+                                ml("div", {class: "row"}, ml("div", {class: "col-12"}, "Sum: " + String(Math.round(cfg.powerSum*10)/10) + "W"))
                             ]),
-                            ml("div", {class: "col-3 a-c"}, String(Math.round(cfg.consum * 10) / 10) + " kWh"),
-                            ml("div", {class: "col-3 a-c"}, String(Math.round(cfg.deliver * 10) / 10) + " kWh")
+                            ml("div", {class: "col-3 a-c"}, String(Math.round(cfg.consum * 10) / 10) + "kWh"),
+                            ml("div", {class: "col-3 a-c"}, String(Math.round(cfg.deliver * 10) / 10) + "kWh")
                         ])
                     )
                     i++
