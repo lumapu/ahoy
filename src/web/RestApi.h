@@ -94,7 +94,7 @@ class RestApi {
             #if defined(PLUGIN_BATTERY)
             this->bat = bat;
             #endif
-            this->webServer->on("/api", HTTP_POST, [this](AsyncWebServerRequest *request) { onApiPost(request); })
+            this->webServer->on("/api", HTTP_POST, [this](AsyncWebServerRequest *request) { })
                 .onBody([this](AsyncWebServerRequest *request, uint8_t *data, size_t len, size_t index, size_t total) {
                     onApiPostBody(request, data, len, index, total);
                 }
@@ -172,16 +172,6 @@ class RestApi {
             response->addHeader("Access-Control-Allow-Headers", "content-type");
             response->setLength();
             request->send(response);
-        }
-
-        void onApiPost(AsyncWebServerRequest *request) {
-            Log.verbose(DebugPrint::Function::Web, "onApiPost");
-            #if defined(ETHERNET)
-            // workaround for AsyncWebServer_ESP32_W5500, because it can't distinguish
-            // between HTTP_GET and HTTP_POST if both are registered
-            if(request->method() == HTTP_GET)
-                onApi(request);
-            #endif
         }
 
         void onApiPostBody(AsyncWebServerRequest *request, uint8_t *data, size_t len, size_t index, size_t total) {
