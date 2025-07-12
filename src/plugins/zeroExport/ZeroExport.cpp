@@ -780,7 +780,8 @@ bool ZeroExport::onMqttMessage(const char* topic, const uint8_t* payload, size_t
     bool result = true;
 
         // LokalerTopic "topic": ???/ze ist für ZeroExport
-    if (!onMqttMessageZeroExport(topic, payload, len))
+    const std::string strPayload(reinterpret_cast<const char*>(payload), len);
+    if (!onMqttMessageZeroExport(topic, strPayload, len))
         result = false;
 
     //sendLog();
@@ -1008,42 +1009,40 @@ bool ZeroExport::onMqttMessageZeroExport(const std::string& topic, const std::st
     return false;
 }
 
-bool ZeroExport::onMqttMessageZeroExport(const char* topic, const uint8_t* payload, size_t len)
+bool ZeroExport::onMqttMessageZeroExport(const std::string& topic, const std::string& payload, size_t len)
 {
 
     // check if topic is for zeroExport
     std::string baseTopic = this->mqttTopic + "/ze/ctrl";
 
-    if (strncmp(topic, baseTopic.c_str(), baseTopic.length()) == 0)
-    {
+    if(topic.compare(baseTopic) == 0) {
         _log.addProperty("k", topic);
 
-        const char* p = topic + strlen(baseTopic.c_str());
+        std::string p = topic.substr(baseTopic.length());
 
         // "topic":"???/zero/ctrl/enabled"
-        if (checkBoolProperty(p, "/enabled", payload, len, &this->cfg->enabled, &_log)) return true;
+        if (checkBoolProperty(p, "/enabled", payload, &this->cfg->enabled, &_log)) return true;
 // reconnect
         // "topic":"???/zero/ctrl/sleep"
-        if (checkBoolProperty(p, "/sleep", payload, len, &this->cfg->sleep, &_log)) return true;
+        if (checkBoolProperty(p, "/sleep", payload, &this->cfg->sleep, &_log)) return true;
 
         // "topic":"???/zero/ctrl/groups"
-        if (strncmp(p, "/groups", strlen("/groups")) == 0) {
+        if(p.compare("/groups") == 0) {
 
             baseTopic += "/groups"; // add '/groups'
-            p = topic + strlen(baseTopic.c_str());
+            p = topic.substr(baseTopic.length());
 
             // extract number from topic
+
+            int pos = 0;
             int topicGroup = -1;
-            while (*p) {
-                if (isdigit(*p)) {
-                    topicGroup = atoi(p);
+            while (pos < p.length()) {
+                if (std::isdigit(p[pos])) {
+                    topicGroup = std::stoi(p);
                     break;
                 }
-                p++;
+                pos++;
             }
-
-            // reset to pointer with offset
-            p = topic + strlen(baseTopic.c_str());
 
             #ifdef ZEROEXPORT_DEBUG
                 DBGPRINT(String("groups "));
@@ -1051,7 +1050,7 @@ bool ZeroExport::onMqttMessageZeroExport(const char* topic, const uint8_t* paylo
             #endif /*ZEROEXPORT_DEBUG*/
 
             baseTopic += "/" + topicGroup; // add '/+'
-            p = topic + strlen(baseTopic.c_str());
+            p = topic.substr(baseTopic.length());
 
             ZeroExportGroup *grp = this->findGroupById(topicGroup);
             if (grp == nullptr) {
@@ -1060,38 +1059,35 @@ bool ZeroExport::onMqttMessageZeroExport(const char* topic, const uint8_t* paylo
             }
 
             // "topic":"???/zero/ctrl/groups/+/enabled"
-            if (checkBoolProperty(p, "/enabled", payload, len, &grp->enabled, &_log)) return true;
+            if (checkBoolProperty(p, "/enabled", payload, &grp->enabled, &_log)) return true;
 // Reconnect
             // "topic":"???/zero/ctrl/groups/+/sleep"
-            if (checkBoolProperty(p, "/sleep", payload, len, &grp->sleep, &_log)) return true;
+            if (checkBoolProperty(p, "/sleep", payload, &grp->sleep, &_log)) return true;
 
             // "topic":"???/zero/ctrl/groups/+/advanced/setPoint"
-            if (checkIntegerProperty(p, "/advanced/setPoint", payload, len, &grp->setPoint, &_log)) return true;
+            if (checkIntegerProperty(p, "/advanced/setPoint", payload, &grp->setPoint, &_log)) return true;
 
             // "topic":"???/zero/ctrl/groups/+/advanced/powerTolerance"
-            if (checkIntegerProperty(p, "/advanced/powerTolerance", payload, len, &grp->powerTolerance, &_log)) return true;
+            if (checkIntegerProperty(p, "/advanced/powerTolerance", payload, &grp->powerTolerance, &_log)) return true;
 
             // "topic":"???/zero/ctrl/groups/+/advanced/powerMax"
-            if (checkIntegerProperty(p, "/advanced/powerMax", payload, len, &grp->powerMax, &_log)) return true;
+            if (checkIntegerProperty(p, "/advanced/powerMax", payload, &grp->powerMax, &_log)) return true;
 
             // "topic":"???/zero/ctrl/groups/+/inverter"
-            if (strncmp(p, "/inverter", strlen("/inverter")) == 0) {
-
+            if(p.compare("/inverter") == 0) {
                 baseTopic += "/inverter"; // add '/inverter'
-                p = topic + strlen(baseTopic.c_str());
+                p = topic.substr(baseTopic.length());
 
                 // extract number from topic
+                int pos = 0;
                 int topicInverter = -1;
-                while (*p) {
-                    if (isdigit(*p)) {
-                        topicInverter = atoi(p);
+                while (pos < p.length()) {
+                    if (std::isdigit(p[pos])) {
+                        topicInverter = std::stoi(p);
                         break;
                     }
-                    p++;
+                    pos++;
                 }
-
-                // reset to pointer with offset
-                p = topic + strlen(baseTopic.c_str());
 
                 #ifdef ZEROEXPORT_DEBUG
                     DBGPRINT(String("inverter "));
@@ -1099,7 +1095,7 @@ bool ZeroExport::onMqttMessageZeroExport(const char* topic, const uint8_t* paylo
                 #endif /*ZEROEXPORT_DEBUG*/
 
                 baseTopic += "/" + topicInverter; // add '/+'
-                p = topic + strlen(baseTopic.c_str());
+                p = topic.substr(baseTopic.length());
 
                 ZeroExportGroupInverter *iv = grp->findInverterById(topicInverter);
                 if (iv == nullptr) {
@@ -1108,15 +1104,15 @@ bool ZeroExport::onMqttMessageZeroExport(const char* topic, const uint8_t* paylo
                 }
 
                 // "topic":"???/zero/ctrl/groups/+/inverter/+/enabled"
-                if (checkBoolProperty(p, "/enabled", payload, len, &iv->enabled, &_log))
+                if (checkBoolProperty(p, "/enabled", payload, &iv->enabled, &_log))
                     return true;
 
                 // "topic":"???/zero/ctrl/groups/+/inverter/+/powerMin"
-                if (checkIntegerProperty(p, "/powerMin", payload, len, &iv->powerMin, &_log))
+                if (checkIntegerProperty(p, "/powerMin", payload, &iv->powerMin, &_log))
                     return true;
 
                 // "topic":"???/zero/ctrl/groups/+/inverter/+/powerMax"
-                if (checkIntegerProperty(p, "/powerMax", payload, len, &iv->powerMax, &_log))
+                if (checkIntegerProperty(p, "/powerMax", payload, &iv->powerMax, &_log))
                     return true;
 
             }

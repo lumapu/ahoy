@@ -26,7 +26,7 @@ const char* SettingPowermeter::getKey() {
 
 // Funktion zum Berechnen des SHA-256 Hashes
 // TODO: Diese Funktion ist nicht bestandteil der Klasse SettingPowermeter und gehört somit entweder nicht hier her oder muss bestandteil der Klasse werden oder der Code in fromJson integriert wenn er nur dort benötigt wird ... je nachdem wenn die anderen Powermeter implementiert/getestet wurden
-String calculateSHA256(String input) {
+std::string calculateSHA256(std::string input) {
     uint8_t hash[32];  // SHA-256 produziert einen 256-bit Hash (32 Bytes)
     mbedtls_sha256_context ctx;
     mbedtls_sha256_init(&ctx);
@@ -42,7 +42,7 @@ String calculateSHA256(String input) {
 // TODO: snprintf statt sprintf
     }
 
-    return String(hexHash);
+    return std::string(hexHash);
 }
 
 void SettingPowermeter::toJson(JsonObject obj, bool includePassword) {
@@ -107,28 +107,25 @@ void SettingPowermeter::fromJson(JsonObject obj) {
 
                     // General
                     getVal<bool>(objCfg, F("enabled"), &cfg->enabled);
-                    getChar(objCfg, F("name"), cfg->name, PowermeterCfg::MaxLengthName);
+                    getString(objCfg, F("name"), cfg->name);
                     // Properties
                     getVal<uint8_t>(objCfg, F("type"), (uint8_t*)(&cfg->type));
                     getVal<uint8_t>(objCfg, F("refresh"), (uint8_t*)(&cfg->refresh));
-                    getChar(objCfg, F("url"), cfg->url, PowermeterCfg::MaxLengthUrl);
-                    getChar(objCfg, F("jsonPathPowerSum"), cfg->jsonPathPowerSum, PowermeterCfg::MaxLengthJsonPath);
-                    getChar(objCfg, F("jsonPathPowerL1"), cfg->jsonPathPowerL1, PowermeterCfg::MaxLengthJsonPath);
-                    getChar(objCfg, F("jsonPathPowerL2"), cfg->jsonPathPowerL2, PowermeterCfg::MaxLengthJsonPath);
-                    getChar(objCfg, F("jsonPathPowerL3"), cfg->jsonPathPowerL3, PowermeterCfg::MaxLengthJsonPath);
-                    getChar(objCfg, F("jsonPathConsum"), cfg->jsonPathConsum, PowermeterCfg::MaxLengthJsonPath);
-                    getChar(objCfg, F("jsonPathDeliver"), cfg->jsonPathDeliver, PowermeterCfg::MaxLengthJsonPath);
-                    getChar(objCfg, F("user"), cfg->user, PowermeterCfg::MaxLengthUser);
-                    getChar(objCfg, F("pass"), cfg->pass, PowermeterCfg::MaxLengthPass);
-                    getChar(objCfg, F("cred"), cfg->cred, PowermeterCfg::MaxLengthCred);
+                    getString(objCfg, F("url"), cfg->url);
+                    getString(objCfg, F("user"), cfg->user);
+                    getString(objCfg, F("pass"), cfg->pass);
+                    getString(objCfg, F("cred"), cfg->cred);
+                    getString(objCfg, F("jsonPathPowerSum"), cfg->jsonPathPowerSum);
+                    getString(objCfg, F("jsonPathPowerL1"), cfg->jsonPathPowerL1);
+                    getString(objCfg, F("jsonPathPowerL2"), cfg->jsonPathPowerL2);
+                    getString(objCfg, F("jsonPathPowerL3"), cfg->jsonPathPowerL3);
+                    getString(objCfg, F("jsonPathConsum"), cfg->jsonPathConsum);
+                    getString(objCfg, F("jsonPathDeliver"), cfg->jsonPathDeliver);
 
                     if (cfg->type == PowermeterCfg::PowermeterType::Shelly) {
-                        if (cfg->pass[0] != '\0') {
-                            char authParts[PowermeterCfg::MaxLengthUser + PowermeterCfg::MaxLengthPass + PowermeterCfg::MaxLengthCred + 3];  // +3 for two colons and null terminator
-                            snprintf(authParts, sizeof(authParts), "%s:%s:%s", cfg->user, cfg->cred, cfg->pass);
-                            String ha1 = calculateSHA256(authParts);
-                            strncpy(cfg->cred, ha1.c_str(), PowermeterCfg::MaxLengthCred);  // Store the hash as cred
-                            strncpy(cfg->pass, "", PowermeterCfg::MaxLengthPass);  // Clear the password
+                        if (!cfg->pass.empty()) {
+                            cfg->cred = calculateSHA256(cfg->user + ":" + cfg->cred + ":" + cfg->pass);  // Store the hash as cred
+                            cfg->pass.clear(); // Clear the password
                         }
                     }
 

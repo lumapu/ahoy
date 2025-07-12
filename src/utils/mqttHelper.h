@@ -61,9 +61,9 @@ namespace mqttHelper {
     }
 
     template <typename T>
-    bool checkIntegerProperty(const std::string& tmpTopic, const char* subTopic, const std::string& payload, T* cfg, DynamicJsonHandler *log) {
+    bool checkIntegerProperty(const std::string& tmpTopic, const std::string& subTopic, const std::string& payload, T* cfg, DynamicJsonHandler *log) {
         // Überprüfe, ob das Thema übereinstimmt
-        if (strncmp(tmpTopic.c_str(), subTopic, strlen(subTopic)) == 0) {
+        if(tmpTopic.compare(subTopic) == 0) {
             // Konvertiere payload in einen String und dann in Zahl
             String sPayload = String(payload.c_str());
 
@@ -98,7 +98,7 @@ namespace mqttHelper {
         return false;
     }
 
-    template <typename T>
+    /*template <typename T>
     bool checkIntegerProperty(const char *tmpTopic, const char *subTopic, const uint8_t *payload, size_t len, T *cfg, DynamicJsonHandler *log) {
         // Überprüfe, ob das Thema übereinstimmt
         if (strncmp(tmpTopic, subTopic, strlen(subTopic)) == 0) {
@@ -134,16 +134,16 @@ namespace mqttHelper {
             }
         }
         return false;
-    }
+    }*/
 
-    bool checkCharProperty(const std::string& tmpTopic, const char* subTopic, const std::string& payload, char* cfg, int cfgSize, DynamicJsonHandler* log);
-    bool checkCharProperty(const char *tmpTopic, const char *subTopic, const uint8_t *payload, size_t len, char *cfg, int cfgSize, DynamicJsonHandler *log);
-    bool checkBoolProperty(const std::string& tmpTopic, const char* subTopic, const std::string& payload, bool *cfg, int cfgSize, DynamicJsonHandler *log);
-    bool checkBoolProperty(const char *tmpTopic, const char *subTopic, const uint8_t *payload, size_t len, bool *cfg, DynamicJsonHandler *log);
-    bool matchTopic(const char* filter, const std::string& topic);
-    bool matchTopic(const char* filter, const char* topic);
-    String extractPlusPart(const char* filter, const std::string& topic);
-    String extractPlusPart(const char* filter, const char* topic);
+    bool checkCharProperty(const std::string& tmpTopic, const std::string& subTopic, const std::string& payload, char* cfg, int cfgSize, DynamicJsonHandler* log);
+    //bool checkCharProperty(const char *tmpTopic, const char *subTopic, const uint8_t *payload, size_t len, char *cfg, int cfgSize, DynamicJsonHandler *log);
+    bool checkBoolProperty(const std::string& tmpTopic, const std::string& subTopic, const std::string& payload, bool *cfg, DynamicJsonHandler *log);
+    //bool checkBoolProperty(const char *tmpTopic, const char *subTopic, const uint8_t *payload, size_t len, bool *cfg, DynamicJsonHandler *log);
+    bool matchTopic(const std::string& filter, const std::string& topic);
+    //bool matchTopic(const char* filter, const char* topic);
+    std::string extractPlusPart(const std::string& filter, const std::string& topic);
+    //String extractPlusPart(const char* filter, const char* topic);
 }
 
 #endif /*__MQTT_HELPER_H__*/

@@ -62,7 +62,7 @@ class ConsumerCfg {
 
         // General
         bool enabled;
-        char name[MaxLengthName];
+        std::string name;
         // Powermeter
         uint8_t pmId;
         targetType pmTarget;
@@ -70,14 +70,14 @@ class ConsumerCfg {
         consumerType type;
         uint8_t refresh;
         // Properties State
-        char urlState[MaxLengthUrl];
-        char jsonPathState[MaxLengthJsonpath];
-        char jsonPathPercent[MaxLengthJsonpath];
-        char jsonPathPower[MaxLengthJsonpath];
+        std::string urlState;
+        std::string jsonPathState;
+        std::string jsonPathPercent;
+        std::string jsonPathPower;
         // Properties Get
-        char urlSet[MaxLengthUrl];
-        char varState[MaxLengthUrl];
-        char varPercent[MaxLengthUrl];
+        std::string urlSet;
+        std::string varState;
+        std::string varPercent;
         // var General
         uint8_t error;
         // var Properties

@@ -9,10 +9,12 @@
 #include <ArduinoJson.h>
 
 namespace jsonHelper {
-    float evaluateJsonExpression(DynamicJsonDocument& jsonDoc, const String& expr);
-    float parseFactor(DynamicJsonDocument& jsonDoc, const String& expr, int& index);
-    float parseTerm(DynamicJsonDocument& jsonDoc, const String& expr, int& index);
-    float parseExpression(DynamicJsonDocument& jsonDoc, const String& expr, int& index);
+    float evaluateJsonExpression(DynamicJsonDocument& jsonDoc, const std::string& expr);
+    float parseFactor(DynamicJsonDocument& jsonDoc, const std::string& expr, int& index);
+    float parseTerm(DynamicJsonDocument& jsonDoc, const std::string& expr, int& index);
+    float parseExpression(DynamicJsonDocument& jsonDoc, const std::string& expr, int& index);
+
+    std::string trim(const std::string& s);
 }
 
 #endif /*__JSON_HELPER_HPP__*/

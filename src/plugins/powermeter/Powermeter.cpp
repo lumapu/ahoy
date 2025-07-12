@@ -74,7 +74,7 @@ void Powermeter::loop() {
         switch (cfg->type) {
             #if defined(PM_TYPE_SHELLY)
                 case PowermeterCfg::PowermeterType::Shelly:
-                    httpHelper->add(String(cfg->url), "", [this, cfgId, cfgGeneration](int returnCode, String payload) {
+                    httpHelper->add(cfg->url, "", [this, cfgId, cfgGeneration](int returnCode, std::string payload) {
                         PowermeterCfg* cfg = findCfgById(cfgId);
                         if (!cfg || (cfg->generation != cfgGeneration)) {
                             Log.warn("pm: cfg %d not found", cfgId);
@@ -135,7 +135,7 @@ void Powermeter::loop() {
                 case PowermeterCfg::PowermeterType::Tibber:
                     if (cfg->refresh < 3) cfg->refresh = 3;
 
-                    httpHelper->add(String(cfg->url), "", [this, cfgId, cfgGeneration](int returnCode, String payload) {
+                    httpHelper->add(cfg->url, "", [this, cfgId, cfgGeneration](int returnCode, std::string payload) {
                         PowermeterCfg* cfg = findCfgById(cfgId);
                         if (!cfg || (cfg->generation != cfgGeneration)) {
                             Log.warn("pm: cfg not found", cfgId);
@@ -333,10 +333,10 @@ void Powermeter::onMqttConnect(void) {
             if (cfg->type != PowermeterCfg::PowermeterType::Mqtt)
                 return true;
 
-            if (!strcmp(cfg->url, ""))
+            if (cfg->url.empty())
                 return true;
 
-            this->mqtt->subscribeExtern(String(cfg->url).c_str(), PubMqtt::QOS_2);
+            this->mqtt->subscribeExtern(cfg->url, PubMqtt::QOS_2);
 
             return true;
         });
@@ -368,7 +368,7 @@ bool Powermeter::onMqttMessage(const std::string& topic, const std::string& payl
                 return true; // continue loopThroughCfgs
             }
 
-            if (!strcmp(cfg->url, "")) {
+            if (!cfg->url.empty()) {
                 if (this->cfg->debug) {
                     Log.info("pm: cfg %u: topic %s ignored, cfg url is empty", cfg->id, topic.c_str());
                 }
@@ -458,7 +458,7 @@ bool Powermeter::onMqttMessage(const std::string& topic, const std::string& payl
                     }
                 }
             } else {
-                if (strcmp(topic.c_str(), cfg->jsonPathPowerSum) == 0) {
+                if (topic.compare(cfg->jsonPathPowerSum) == 0) {
                     cfg->powerSum = sPayload.toFloat();
                     cfg->setPower(cfg->powerSum, PowermeterCfg::TargetType::Sum);
                     this->newData = true;
@@ -486,10 +486,10 @@ bool Powermeter::onMqttMessage(const std::string& topic, const std::string& payl
                         }
                     }
                 }
-                if (strcmp(topic.c_str(), cfg->jsonPathPowerL1) == 0) {
+                if (topic.compare(cfg->jsonPathPowerL1) == 0) {
                     cfg->powerL1 = sPayload.toFloat();
                     cfg->setPower(cfg->powerL1, PowermeterCfg::TargetType::L1);
-                    if (!strcmp(cfg->jsonPathPowerSum, "")) {
+                    if (!cfg->jsonPathPowerSum.empty()) {
                         cfg->powerSum = cfg->powerL1 + cfg->powerL2 + cfg->powerL3;
                         cfg->setPower(cfg->powerSum, PowermeterCfg::TargetType::Sum);
                     }
@@ -518,10 +518,10 @@ bool Powermeter::onMqttMessage(const std::string& topic, const std::string& payl
                         }
                     }
                 }
-                if (strcmp(topic.c_str(), cfg->jsonPathPowerL2) == 0) {
+                if (topic.compare(cfg->jsonPathPowerL2) == 0) {
                     cfg->powerL2 = sPayload.toFloat();
                     cfg->setPower(cfg->powerL2, PowermeterCfg::TargetType::L2);
-                    if (!strcmp(cfg->jsonPathPowerSum, "")) {
+                    if (!cfg->jsonPathPowerSum.empty()) {
                         cfg->powerSum = cfg->powerL1 + cfg->powerL2 + cfg->powerL3;
                         cfg->setPower(cfg->powerSum, PowermeterCfg::TargetType::Sum);
                     }
@@ -550,10 +550,10 @@ bool Powermeter::onMqttMessage(const std::string& topic, const std::string& payl
                         }
                     }
                 }
-                if (strcmp(topic.c_str(), cfg->jsonPathPowerL3) == 0) {
+                if (topic.compare(cfg->jsonPathPowerL3) == 0) {
                     cfg->powerL3 = sPayload.toFloat();
                     cfg->setPower(cfg->powerL3, PowermeterCfg::TargetType::L3);
-                    if (!strcmp(cfg->jsonPathPowerSum, "")) {
+                    if (!cfg->jsonPathPowerSum.empty()) {
                         cfg->powerSum = cfg->powerL1 + cfg->powerL2 + cfg->powerL3;
                         cfg->setPower(cfg->powerSum, PowermeterCfg::TargetType::Sum);
                     }
@@ -583,7 +583,7 @@ bool Powermeter::onMqttMessage(const std::string& topic, const std::string& payl
                     }
                 }
                 if(mqttHelper::matchTopic(cfg->jsonPathConsum, topic)) {
-                    String key = mqttHelper::extractPlusPart(cfg->jsonPathConsum, topic);
+                    std::string key = mqttHelper::extractPlusPart(cfg->jsonPathConsum, topic);
                     this->sumConsum[key] = sPayload.toFloat();
                     cfg->consum = 0;
                     for (auto& pair : this->sumConsum) {
@@ -615,7 +615,7 @@ bool Powermeter::onMqttMessage(const std::string& topic, const std::string& payl
                     }
                 }
                 if(mqttHelper::matchTopic(cfg->jsonPathDeliver, topic)) {
-                    String key = mqttHelper::extractPlusPart(cfg->jsonPathConsum, topic);
+                    std::string key = mqttHelper::extractPlusPart(cfg->jsonPathConsum, topic);
                     this->sumDeliver[key] = sPayload.toFloat();
                     cfg->deliver = 0;
                     for (auto& pair : this->sumDeliver) {
@@ -647,131 +647,6 @@ bool Powermeter::onMqttMessage(const std::string& topic, const std::string& payl
                     }
                 }
            }
-
-            topicHasTargetReached = true;
-
-            return true;
-        });
-    #endif /*PM_TYPE_MQTT*/
-
-    return topicHasTargetReached;
-}
-
-bool Powermeter::onMqttMessage(const char* topic, const uint8_t* payload, size_t len) {
-    if (!this->isInitialized)
-        return false;
-
-    bool topicHasTargetReached = false;
-
-    #if defined(PM_TYPE_MQTT)
-        this->loopThroughCfgs([this, topic, payload, len, &topicHasTargetReached](PowermeterCfg* cfg) {
-
-            if (!cfg->enabled)
-                return true; // continue loopThroughCfgs
-
-            if (cfg->type != PowermeterCfg::PowermeterType::Mqtt)
-                return true; // continue loopThroughCfgs
-
-            if (!strcmp(cfg->url, ""))
-                return true; // continue loopThroughCfgs
-
-            if(!mqttHelper::matchTopic(cfg->url, topic))
-                return true; // continue loopThroughCfgs
-
-            String sPayload = String((const char*)payload).substring(0, len);
-
-            if (this->cfg->debug)
-                Log.info("pm: mqtt powermeter val: %s", sPayload.c_str());
-
-            if (sPayload.startsWith("{") && sPayload.endsWith("}") || sPayload.startsWith("[") && sPayload.endsWith("]"))
-            {
-// TODO: deserializeJson liefert NoMemory
-// TODO: 2048 vergrößert auf 3072 weil beim Shelly ab und an NoMemory kam
-//                        DynamicJsonDocument doc(payload.length() + 256);
-                DynamicJsonDocument doc(3072);
-                DeserializationError error = deserializeJson(doc, payload);
-
-                if (error) {
-                    (cfg->error <= 250) ? cfg->error += 2 : cfg->error = 250;
-// TODO: Errorhandling
-                    Log.error("pm: loop: cfg: %d error: deserializeJson: %s", cfg->id, error.c_str());
-                } else {
-                    (cfg->error > 0) ? cfg->error-- : cfg->error = 0;
-// TODO: Errorhandling
-                    cfg->powerSum = evaluateJsonExpression(doc, cfg->jsonPathPowerSum);
-                    cfg->powerL1 = evaluateJsonExpression(doc, cfg->jsonPathPowerL1);
-                    cfg->powerL2 = evaluateJsonExpression(doc, cfg->jsonPathPowerL2);
-                    cfg->powerL3 = evaluateJsonExpression(doc, cfg->jsonPathPowerL3);
-
-                    cfg->setPower(cfg->powerSum, PowermeterCfg::TargetType::Sum);
-                    cfg->setPower(cfg->powerL1, PowermeterCfg::TargetType::L1);
-                    cfg->setPower(cfg->powerL2, PowermeterCfg::TargetType::L2);
-                    cfg->setPower(cfg->powerL3, PowermeterCfg::TargetType::L3);
-
-                    cfg->consum = evaluateJsonExpression(doc, cfg->jsonPathConsum);
-                    cfg->deliver = evaluateJsonExpression(doc, cfg->jsonPathDeliver);
-                    this->newData = true;
-                }
-            } else {
-                if (strcmp(topic, cfg->jsonPathPowerSum) == 0) {
-                    cfg->powerSum = sPayload.toFloat();
-                    cfg->setPower(cfg->powerSum, PowermeterCfg::TargetType::Sum);
-                    this->newData = true;
-                }
-                if (strcmp(topic, cfg->jsonPathPowerL1) == 0) {
-                    cfg->powerL1 = sPayload.toFloat();
-                    cfg->setPower(cfg->powerL1, PowermeterCfg::TargetType::L1);
-                    if (!strcmp(cfg->jsonPathPowerSum, "")) {
-                        cfg->powerSum = cfg->powerL1 + cfg->powerL2 + cfg->powerL3;
-                        cfg->setPower(cfg->powerSum, PowermeterCfg::TargetType::Sum);
-                    }
-                    this->newData = true;
-                }
-                if (strcmp(topic, cfg->jsonPathPowerL2) == 0) {
-                    cfg->powerL2 = sPayload.toFloat();
-                    cfg->setPower(cfg->powerL2, PowermeterCfg::TargetType::L2);
-                    if (!strcmp(cfg->jsonPathPowerSum, "")) {
-                        cfg->powerSum = cfg->powerL1 + cfg->powerL2 + cfg->powerL3;
-                        cfg->setPower(cfg->powerSum, PowermeterCfg::TargetType::Sum);
-                    }
-                    this->newData = true;
-                }
-                if (strcmp(topic, cfg->jsonPathPowerL3) == 0) {
-                    cfg->powerL3 = sPayload.toFloat();
-                    cfg->setPower(cfg->powerL3, PowermeterCfg::TargetType::L3);
-                    if (!strcmp(cfg->jsonPathPowerSum, "")) {
-                        cfg->powerSum = cfg->powerL1 + cfg->powerL2 + cfg->powerL3;
-                        cfg->setPower(cfg->powerSum, PowermeterCfg::TargetType::Sum);
-                    }
-                    this->newData = true;
-                }
-                if(mqttHelper::matchTopic(cfg->jsonPathConsum, topic)) {
-                    String key = mqttHelper::extractPlusPart(cfg->jsonPathConsum, topic);
-                    this->sumConsum[key] = sPayload.toFloat();
-                    cfg->consum = 0;
-                    for (auto& pair : this->sumConsum) {
-                        cfg->consum += (pair.second / 1000);
-                    }
-                    this->newData = true;
-                }
-                if(mqttHelper::matchTopic(cfg->jsonPathDeliver, topic)) {
-                    String key = mqttHelper::extractPlusPart(cfg->jsonPathConsum, topic);
-                    this->sumDeliver[key] = sPayload.toFloat();
-                    cfg->deliver = 0;
-                    for (auto& pair : this->sumDeliver) {
-                        cfg->deliver += (pair.second / 1000);
-                    }
-                    this->newData = true;
-                }
-            }
-
-//            // MQTT - Powermeter
-//            Log.info("ze: mqtt powermeter %.1f", power);
-//            if (mCfg->debug) {
-//                if (mMqtt->isConnected()) {
-//                    mMqtt->publish(String("zero/state/groups/" + String(grp->id) + "/powermeter/P").c_str(), String(ah::round1(power)).c_str(), false);
-//                }
-//            }
 
             topicHasTargetReached = true;
 

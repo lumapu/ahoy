@@ -16,10 +16,10 @@
 
 class HttpClientRequest {
     public: /*types*/
-        using HttpClientCallback = std::function<void(int returnCode, String payload)>;
+        using HttpClientCallback = std::function<void(int returnCode, std::string payload)>;
 
     public:
-        HttpClientRequest(String url, String auth, HttpClientCallback callback)
+        HttpClientRequest(std::string url, std::string auth, HttpClientCallback callback)
             : url {url}
             , auth {auth}
             , callback {callback}
@@ -29,8 +29,8 @@ class HttpClientRequest {
         virtual ~HttpClientRequest() = default;
 
     public:
-        String url;
-        String auth;
+        std::string url;
+        std::string auth;
         HttpClientCallback callback;
 };
 
@@ -62,10 +62,10 @@ class HttpClientHelper : public Component {
         }
         virtual ~HttpClientHelper() = default;
 
-        void add(String url, String auth, HttpClientCallback callback) {
+        void add(std::string url, std::string auth, HttpClientCallback callback) {
             xSemaphoreTake(mutex, portMAX_DELAY);
-            if(!url.startsWith("http:"))
-                url = String("http://") + url;
+            if(url.substr(0,5).compare("http:") != 0)
+                url = std::string("http://") + url;
             this->queue.push(HttpClientRequest(url, auth, callback));
             xSemaphoreGive(mutex);
         }
@@ -88,13 +88,13 @@ class HttpClientHelper : public Component {
                     xSemaphoreGive(this->mutex);
 
                     while (!local.empty()) {
-                        this->http.begin(local.front().url);
-                        setHeader(&this->http, local.front().auth);
+                        this->http.begin(String(local.front().url.c_str()));
+                        setHeader(&this->http, String(local.front().auth.c_str()));
 
                         Log.info("url: %s", local.front().url.c_str());
 
                         int returnCode = this->http.GET();
-                        String payload = this->http.getString();
+                        std::string payload = std::string(this->http.getString().c_str());
                         (local.front().callback)(returnCode, payload);
 // TODO: callbacks in eine zweite queue und in einer eigenen loop aufrufen
                         // (local.front().callback)(returnCode, this->http.getString());

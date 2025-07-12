@@ -223,16 +223,16 @@ void Battery::onMqttConnect(void) {
         if ((cfg->type != BatteryCfg::BatteryType_t::MqttU) && (cfg->type != BatteryCfg::BatteryType_t::MqttSoC))
             return true; // continue loopThroughCfgs
 
-        if (strcmp(cfg->topicSoC, "") != 0) {
-            this->mqtt->subscribeExtern(String(cfg->topicSoC).c_str(), PubMqtt::QOS_2);
+        if(!cfg->topicSoC.empty()) {
+            this->mqtt->subscribeExtern(cfg->topicSoC, PubMqtt::QOS_2);
         }
 
-        if (strcmp(cfg->topicU, "") != 0) {
-            this->mqtt->subscribeExtern(String(cfg->topicU).c_str(), PubMqtt::QOS_2);
+        if(!cfg->topicU.empty()) {
+            this->mqtt->subscribeExtern(cfg->topicU, PubMqtt::QOS_2);
         }
 
-        if (strcmp(cfg->topicP, "") != 0) {
-            this->mqtt->subscribeExtern(String(cfg->topicP).c_str(), PubMqtt::QOS_2);
+        if(!cfg->topicP.empty()) {
+            this->mqtt->subscribeExtern(cfg->topicP, PubMqtt::QOS_2);
         }
 
         return true; // continue loopThroughCfgs
@@ -263,7 +263,7 @@ bool Battery::onMqttMessage(const std::string& topic, const std::string& payload
                 return true; // continue loopThroughCfgs
 
             // topicSoC
-            if (mqttHelper::matchTopic(cfg->topicSoC, topic.c_str())) {
+            if (mqttHelper::matchTopic(cfg->topicSoC, topic)) {
                 if (checkIntegerProperty(topic, cfg->topicSoC, payload, &cfg->SoC, &this->log)) {
                     topicHasTargetReached = true;
                     Log.info("bat: mqtt SoC %.2f %", cfg->SoC);
@@ -271,7 +271,7 @@ bool Battery::onMqttMessage(const std::string& topic, const std::string& payload
             }
 
             // topicU
-            if (mqttHelper::matchTopic(cfg->topicU, topic.c_str())) {
+            if (mqttHelper::matchTopic(cfg->topicU, topic)) {
                 if (checkIntegerProperty(topic, cfg->topicU, payload, &cfg->U, &this->log)) {
                     topicHasTargetReached = true;
                     Log.info("bat: mqtt U %.2f V", cfg->U);
@@ -279,7 +279,7 @@ bool Battery::onMqttMessage(const std::string& topic, const std::string& payload
             }
 
             // topicP
-            if (mqttHelper::matchTopic(cfg->topicP, topic.c_str())) {
+            if (mqttHelper::matchTopic(cfg->topicP, topic)) {
                 if (checkIntegerProperty(topic, cfg->topicP, payload, &cfg->P, &this->log)) {
                     topicHasTargetReached = true;
                     Log.info("bat: mqtt P %.2f W", cfg->P);
@@ -295,70 +295,6 @@ bool Battery::onMqttMessage(const std::string& topic, const std::string& payload
                     break;
                 default:
                    break;
-            }
-
-            return true; // continue loopThroughCfgs
-        });
-    }
-
-    return topicHasTargetReached;
-}
-
-bool Battery::onMqttMessage(const char* topic, const uint8_t* payload, size_t len) {
-    if (!this->isInitialized)
-        return false;
-
-    bool topicHasTargetReached = false;
-
-    if(this->mqttTopic.compare(topic) != 0) {
-        this->loopThroughCfgs([this, topic, payload, len, &topicHasTargetReached](BatteryCfg* cfg) {
-
-            if (cfg == nullptr) {
-// TODO: Log
-                return true; // skip, continue loopThroughCfgs
-            }
-
-            if (!cfg->enabled)
-                return true; // continue loopThroughCfgs
-
-            if ((cfg->type != BatteryCfg::BatteryType_t::MqttU) && (cfg->type != BatteryCfg::BatteryType_t::MqttSoC))
-                return true; // continue loopThroughCfgs
-
-            // topicSoC
-            if (mqttHelper::matchTopic(cfg->topicSoC, topic)) {
-                if (checkIntegerProperty(topic, cfg->topicSoC, payload, len, &cfg->SoC, &this->log)) {
-                    String sPayload = String((const char*)payload).substring(0, len);
-                    Log.info("bat: mqtt SoC %.2f %", cfg->SoC);
-                }
-            }
-
-            // topicU
-            if (mqttHelper::matchTopic(cfg->topicU, topic)) {
-                if (checkIntegerProperty(topic, cfg->topicU, payload, len, &cfg->U, &this->log)) {
-                    String sPayload = String((const char*)payload).substring(0, len);
-                    Log.info("bat: mqtt U %.2f V", cfg->U);
-                }
-            }
-
-            // topicP
-            if (mqttHelper::matchTopic(cfg->topicP, topic)) {
-                if (checkIntegerProperty(topic, cfg->topicP, payload, len, &cfg->P, &this->log)) {
-                    String sPayload = String((const char*)payload).substring(0, len);
-                    Log.info("bat: mqtt P %.2f W", cfg->P);
-                }
-            }
-
-            switch(cfg->type) {
-                case BatteryCfg::BatteryType_t::MqttSoC:
-                    cfg->value = cfg->SoC;
-                    return false;
-                    break;
-                case BatteryCfg::BatteryType_t::MqttU:
-                    cfg->value = cfg->U;
-                    return false;
-                    break;
-                //default:
-                //    break;
             }
 
             return true; // continue loopThroughCfgs

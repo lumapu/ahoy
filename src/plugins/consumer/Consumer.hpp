@@ -43,10 +43,10 @@ class Consumer : public Component {
         ConsumerCfg* findCfgById(uint8_t id);
         void loopThroughCfgs(std::function<bool(ConsumerCfg* cfg)> cb);
 
-        bool parseJsonBool(DynamicJsonDocument& jsonDoc, const char* jsonPath);
-        int parseJsonInt(DynamicJsonDocument& jsonDoc, const char* jsonPath);
-        float parseJsonFloat(DynamicJsonDocument& jsonDoc, const char* jsonPath);
-        std::string parseJsonString(DynamicJsonDocument& jsonDoc, const char* jsonPath);
+        bool parseJsonBool(DynamicJsonDocument& jsonDoc, const std::string& jsonPath);
+        int parseJsonInt(DynamicJsonDocument& jsonDoc, const std::string& jsonPath);
+        float parseJsonFloat(DynamicJsonDocument& jsonDoc, const std::string& jsonPath);
+        std::string parseJsonString(DynamicJsonDocument& jsonDoc, const std::string& jsonPath);
 
         void onMqttConnect();
         bool onMqttMessage(const std::string& topic, const std::string& payload);
