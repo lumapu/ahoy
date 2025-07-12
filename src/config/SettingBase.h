@@ -64,26 +64,34 @@ class SettingBase {
 
     public:
         static void getChar(JsonObject obj, const char *key, char *dst, int maxLen) {
-            if(obj.containsKey(key)) {
-                bool proceed = true;
-                if(strcmp("pwd", key) || strcmp("ap_pwd", key)) {
-                    if(obj[key].as<const char*>()[0] == '\0')
-                        proceed = false; // empty password
-                    else if(obj[key].as<String>() == String("del"))
-                        obj[key] = ""; // clear / delete password
-                }
+            if (!obj.containsKey(key))
+                return;
 
-                if(proceed) {
-                    snprintf(dst, maxLen, "%s", obj[key].as<const char*>());
-                    dst[maxLen-1] = '\0';
+            const char* val = obj[key].as<const char*>();
+            if (!val)
+                return;
+
+            // Use strncmp for safer comparison
+            bool isPwdKey = (strncmp(key, "pwd", 4) == 0) || (strncmp(key, "ap_pwd", 7) == 0);
+
+            if (isPwdKey) {
+                if (val[0] == '\0')
+                    return; // empty password, skip
+
+                if (strncmp(val, "del", 4) == 0) {
+                    obj[key] = ""; // clear password
+                    return;
                 }
             }
+
+            strncpy(dst, val, maxLen);
+            dst[maxLen - 1] = '\0'; // ensure null-termination
         }
 
         static void getString(JsonObject obj, const char *key, std::string& dst) {
             if(obj.containsKey(key)) {
                 bool proceed = true;
-                if((strcmp("pwd", key) == 0) || (strcmp("ap_pwd", key) == 0)) {
+                if((strncmp(key, "pwd", 4) == 0) || (strncmp(key, "ap_pwd", 7) == 0)) {
                     if(obj[key].as<const char*>()[0] == '\0')
                         proceed = false; // empty password
                     else if(obj[key].as<std::string>() == "del") {
