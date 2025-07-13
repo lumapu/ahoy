@@ -227,7 +227,7 @@
 
                 let lines2 = [
                     sysRow("{#REBOOT}", ml("input", {type: "button", value: "{#BTN_REBOOT}", onclick: reboot})),
-                    sysRow("{#BTN_FACTORY}", ml("input", {type: "button", onclick: factory, value: decode("{#BTN_FACTORY}")})),
+                    sysRow("{#DES_FACTORY}", ml("input", {type: "button", onclick: factory, value: decode("{#BTN_FACTORY}")})),
                     sysRow("{#COREDUMP}", ml("input", {type: "button", value: "coredump", onclick: () => {window.open("/coredump")}}))
 
                 ]

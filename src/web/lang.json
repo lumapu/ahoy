@@ -2045,9 +2045,14 @@
                     "de": "Warte, bis Ahoy wieder verbunden ist"
                 },
                 {
+                    "token": "DES_FACTORY",
+                    "en": "Factory reset",
+                    "de": "Auf Werkseinstellungen zur&uuml;cksetzen"
+                },
+                {
                     "token": "BTN_FACTORY",
                     "en": "Factory Reset",
-                    "de": "Auf Werkseinstellungen zur&uuml;cksetzen"
+                    "de": "ausf&uuml;hren"
                 },
                 {
                     "token": "RESET",
