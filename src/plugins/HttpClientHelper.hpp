@@ -20,9 +20,9 @@ class HttpClientRequest {
 
     public:
         HttpClientRequest(std::string url, std::string auth, HttpClientCallback callback)
-            : url {url}
-            , auth {auth}
-            , callback {callback}
+            : url {std::move(url)}
+            , auth {std::move(auth)}
+            , callback {std::move(callback)}
         {
 
         }
@@ -92,7 +92,8 @@ class HttpClientHelper : public Component {
                         Log.info("url: %s", local.front().url.c_str());
 
                         int returnCode = this->http.GET();
-                        std::string payload = std::string(this->http.getString().c_str());
+                        const String tmpPayload = this->http.getString();
+                        std::string payload = std::string(tmpPayload.c_str(), tmpPayload.length());
                         (local.front().callback)(returnCode, payload);
 // TODO: callbacks in eine zweite queue und in einer eigenen loop aufrufen
                         // (local.front().callback)(returnCode, this->http.getString());
