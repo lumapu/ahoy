@@ -181,6 +181,8 @@ void Powermeter::loop() {
                                         cfg->powerL1 = _powerMeter1Power;
                                         cfg->powerL2 = _powerMeter2Power;
                                         cfg->powerL3 = _powerMeter3Power;
+                                        cfg->consum = _powerMeterImport;
+                                        cfg->deliver = _powerMeterExport;
 
                                         cfg->setPower(cfg->powerSum, PowermeterCfg::TargetType::Sum);
                                         cfg->setPower(cfg->powerL1, PowermeterCfg::TargetType::L1);
