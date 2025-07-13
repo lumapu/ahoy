@@ -34,7 +34,6 @@ ConsumerCfg::ConsumerCfg(uint8_t id)
 
     , istwertValue {0}
     , istwertTsp {0}
-    , power {0}
 
     , sollwertValue {0}
     , sollwertTsp {0}
@@ -42,6 +41,7 @@ ConsumerCfg::ConsumerCfg(uint8_t id)
     , previousTsp {0}
 
     , error {0}
+    , power {0}
     //    , lastRun {0}
 //    , lastRefresh {0}
 //    , wait {60000}

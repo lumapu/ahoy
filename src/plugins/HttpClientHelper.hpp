@@ -62,10 +62,8 @@ class HttpClientHelper : public Component {
         }
         virtual ~HttpClientHelper() = default;
 
-        void add(std::string url, std::string auth, HttpClientCallback callback) {
+        void add(const std::string& url, std::string auth, HttpClientCallback callback) {
             xSemaphoreTake(mutex, portMAX_DELAY);
-            if(url.substr(0,5).compare("http:") != 0)
-                url = std::string("http://") + url;
             this->queue.push(HttpClientRequest(url, auth, callback));
             xSemaphoreGive(mutex);
         }

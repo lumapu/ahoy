@@ -14,10 +14,10 @@ Consumer::Consumer(IApp *app, HmSystem *sys, HttpClientHelper* httpHelper, NewDa
 
     , cfg {nullptr}
 
-    , isInitialized {false}
-
     , mqttTopic {}
     , mqtt {nullptr}
+
+    , isInitialized {false}
 
     , previousTsp {millis()}
 
@@ -81,7 +81,7 @@ cfg->costMax = 0.20;
         bool costOpt = false;
 
         // get Forecast
-        uint16_t powerSolar, powerForecast, powerValid = 0;
+        //uint16_t powerSolar, powerForecast, powerValid = 0;
 
 
 
@@ -155,6 +155,11 @@ cfg->costMax = 0.20;
                 // Aktualisiere Istwert
         if((Tsp - cfg->istwertTsp) >= ((uint32_t)cfg->refresh * 1000)) {
             switch(cfg->type) {
+                default:
+                    [[fallthrough]];
+                case ConsumerCfg::consumerType::None:
+                    break;
+
                 #if defined(CON_TYPE_SHELLY)
                 case ConsumerCfg::consumerType::Shelly:
                     if (this->cfg->debug)
@@ -216,6 +221,11 @@ cfg->costMax = 0.20;
 //            }
 //            // send sollwert to consumer
                 switch(cfg->type) {
+                    default:
+                        [[fallthrough]];
+                    case ConsumerCfg::consumerType::None:
+                        break;
+
                     #if defined(CON_TYPE_SHELLY)
                     case ConsumerCfg::consumerType::Shelly:
                         std::string url = cfg->urlSet + "?" + cfg->varState;

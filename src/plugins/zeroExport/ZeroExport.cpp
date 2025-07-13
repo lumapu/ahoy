@@ -764,9 +764,9 @@ bool ZeroExport::onMqttMessage(const std::string& topic, const std::string& payl
     if (!this->isInitialized)
         return false;
 
-        bool result = true;
+    bool result = true;
 
-        // LokalerTopic "topic": ???/ze ist für ZeroExport
+    // LokalerTopic "topic": ???/ze ist für ZeroExport
     if (!onMqttMessageZeroExport(topic, payload))
         result = false;
 
