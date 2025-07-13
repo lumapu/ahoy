@@ -86,7 +86,7 @@ void PubMqtt::setup(SettingMqtt* config, const std::string devName, uint16_t com
     this->client.onMessage([this](const espMqttClientTypes::MessageProperties& properties, const char* topic, const uint8_t* payload, size_t len, size_t index, size_t total) {
         std::string payload_str(reinterpret_cast<const char*>(payload), len);
         xSemaphoreTake(rxMutex, portMAX_DELAY);
-        this->rxQueue.push_back(rxPubMqttMessage(topic, payload_str, index, total));
+        this->rxQueue.push_back(rxPubMqttMessage(topic, std::move(payload_str), index, total));
         xSemaphoreGive(rxMutex);
     });
 
@@ -236,7 +236,7 @@ void PubMqtt::publish(const char *subTopic, const char *payload, bool retained, 
     else
         fullTopic = subTopic;
 
-    txPubMqttMessage msg(fullTopic, payload, 0, 1, qos, retained);
+    txPubMqttMessage msg(std::move(fullTopic), payload, 0, 1, qos, retained);
 
     xSemaphoreTake(txMutex, portMAX_DELAY);
 
