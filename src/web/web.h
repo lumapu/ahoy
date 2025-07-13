@@ -128,52 +128,58 @@ class Web : public Component {
             #endif
 
             Log.verbose(DebugPrint::Function::Web, "app::setup-on");
-            mWeb.on("/",               HTTP_GET,  std::bind(&Web::onIndex,        this, std::placeholders::_1, true));
-            mWeb.on("/index",          HTTP_GET,  std::bind(&Web::onIndex,        this, std::placeholders::_1, false));
+            mWeb.on("/",               HTTP_GET,  [this](AsyncWebServerRequest* request) { onIndex(request, true); });
+            mWeb.on("/index",          HTTP_GET,  [this](AsyncWebServerRequest* request) { onIndex(request, false); });
             mWeb.on("/health-check",   HTTP_HEAD, [](AsyncWebServerRequest* request) { request->send(200); });
-            mWeb.on("/login",          HTTP_ANY,  std::bind(&Web::onLogin,        this, std::placeholders::_1));
-            mWeb.on("/logout",         HTTP_GET,  std::bind(&Web::onLogout,       this, std::placeholders::_1));
-            mWeb.on("/colors.css",     HTTP_GET,  std::bind(&Web::onColor,        this, std::placeholders::_1));
-            mWeb.on("/style.css",      HTTP_GET,  std::bind(&Web::onCss,          this, std::placeholders::_1));
-            mWeb.on("/api.js",         HTTP_GET,  std::bind(&Web::onApiJs,        this, std::placeholders::_1));
-            mWeb.on("/grid_info.json", HTTP_GET,  std::bind(&Web::onGridInfoJson, this, std::placeholders::_1));
-            mWeb.on("/favicon.ico",    HTTP_GET,  std::bind(&Web::onFavicon,      this, std::placeholders::_1));
-            mWeb.onNotFound (                     std::bind(&Web::showNotFound,   this, std::placeholders::_1));
-            mWeb.on("/reboot",         HTTP_ANY,  std::bind(&Web::onReboot,       this, std::placeholders::_1));
-            mWeb.on("/system",         HTTP_ANY,  std::bind(&Web::onSystem,       this, std::placeholders::_1));
+            mWeb.on("/login",          HTTP_ANY,  [this](AsyncWebServerRequest* request) { onLogin(request); });
+            mWeb.on("/logout",         HTTP_GET,  [this](AsyncWebServerRequest* request) { onLogout(request); });
+            mWeb.on("/colors.css",     HTTP_GET,  [this](AsyncWebServerRequest* request) { onColor(request); });
+            mWeb.on("/style.css",      HTTP_GET,  [this](AsyncWebServerRequest* request) { onCss(request); });
+            mWeb.on("/api.js",         HTTP_GET,  [this](AsyncWebServerRequest* request) { onApiJs(request); });
+            mWeb.on("/grid_info.json", HTTP_GET,  [this](AsyncWebServerRequest* request) { onGridInfoJson(request); });
+            mWeb.on("/favicon.ico",    HTTP_GET,  [this](AsyncWebServerRequest* request) { onFavicon(request); });
+            mWeb.onNotFound(                      [this](AsyncWebServerRequest* request) { showNotFound(request); });
+            mWeb.on("/reboot",         HTTP_ANY,  [this](AsyncWebServerRequest* request) { onReboot(request); });
+            mWeb.on("/system",         HTTP_ANY,  [this](AsyncWebServerRequest* request) { onSystem(request); });
 
-            mWeb.on("/setup",          HTTP_GET,  std::bind(&Web::onSetup,        this, std::placeholders::_1));
-            mWeb.on("/wizard",         HTTP_GET,  std::bind(&Web::onWizard,       this, std::placeholders::_1));
-            mWeb.on("/generate_204",   HTTP_GET,  std::bind(&Web::onWizard,       this, std::placeholders::_1));   // Android captive portal
+            mWeb.on("/setup",          HTTP_GET,  [this](AsyncWebServerRequest* request) { onSetup(request); });
+            mWeb.on("/wizard",         HTTP_GET,  [this](AsyncWebServerRequest* request) { onWizard(request); });
+            mWeb.on("/generate_204",   HTTP_GET,  [this](AsyncWebServerRequest* request) { onWizard(request); }); // Android captive portal
 
-            mWeb.on("/live",           HTTP_ANY,  std::bind(&Web::onLive,         this, std::placeholders::_1));
+            mWeb.on("/live",           HTTP_ANY,  [this](AsyncWebServerRequest* request) { onLive(request); });
             #if defined(ENABLE_HISTORY)
-            mWeb.on("/history",        HTTP_ANY, std::bind(&Web::onHistory,       this, std::placeholders::_1));
+            mWeb.on("/history",        HTTP_ANY,  [this](AsyncWebServerRequest* request) { onHistory(request); });
             #endif
             #if defined(PLUGIN_ZEROEXPORT)
-            mWeb.on("/zeroexport",     HTTP_ANY, std::bind(&Web::onZeroExport,    this, std::placeholders::_1));
+            mWeb.on("/zeroexport",     HTTP_ANY,  [this](AsyncWebServerRequest* request) { onZeroExport(request); });
             #endif
             #if defined(PLUGIN_POWERMETER)
-            mWeb.on("/powermeter",     HTTP_ANY, std::bind(&Web::onPowermeter,    this, std::placeholders::_1));
+            mWeb.on("/powermeter",     HTTP_ANY,  [this](AsyncWebServerRequest* request) { onPowermeter(request); });
             #endif
             #if defined(PLUGIN_CONSUMER)
-            mWeb.on("/consumer",       HTTP_ANY, std::bind(&Web::onConsumer,    this, std::placeholders::_1));
+            mWeb.on("/consumer",       HTTP_ANY,  [this](AsyncWebServerRequest* request) { onConsumer(request); });
             #endif
             #if defined(PLUGIN_BATTERY)
-            mWeb.on("/battery",        HTTP_ANY, std::bind(&Web::onBattery,    this, std::placeholders::_1));
+            mWeb.on("/battery",        HTTP_ANY,  [this](AsyncWebServerRequest* request) { onBattery(request); });
             #endif
         #ifdef ENABLE_PROMETHEUS_EP
-            mWeb.on("/metrics",        HTTP_ANY,  std::bind(&Web::showMetrics,    this, std::placeholders::_1));
+            mWeb.on("/metrics",        HTTP_ANY,  [this](AsyncWebServerRequest* request) { showMetrics(request); });
         #endif
 
-            mWeb.on("/update",         HTTP_POST, std::bind(&Web::showUpdate,     this, std::placeholders::_1),
-                                                  std::bind(&Web::showUpdate2,    this, std::placeholders::_1, std::placeholders::_2, std::placeholders::_3, std::placeholders::_4, std::placeholders::_5, std::placeholders::_6));
-            mWeb.on("/update",         HTTP_GET,  std::bind(&Web::onUpdate,       this, std::placeholders::_1));
-            mWeb.on("/upload",         HTTP_POST, std::bind(&Web::onUpload,       this, std::placeholders::_1),
-                                                  std::bind(&Web::onUpload2,      this, std::placeholders::_1, std::placeholders::_2, std::placeholders::_3, std::placeholders::_4, std::placeholders::_5, std::placeholders::_6));
-            mWeb.on("/serial",         HTTP_GET,  std::bind(&Web::onSerial,       this, std::placeholders::_1));
-            mWeb.on("/about",          HTTP_GET,  std::bind(&Web::onAbout,        this, std::placeholders::_1));
-            mWeb.on("/debug",          HTTP_GET,  std::bind(&Web::onDebug,        this, std::placeholders::_1));
+            mWeb.on("/update", HTTP_GET, [this](AsyncWebServerRequest *request) { onUpdate(request); });
+            mWeb.on("/do_update", HTTP_POST,
+                [this](AsyncWebServerRequest *request) { doUpdate(request); },
+                [this](AsyncWebServerRequest *request, String filename, size_t index, uint8_t *data, size_t len, bool final) { doUpdateBody(filename, index, data, len, final); }
+            );
+
+            mWeb.on("/upload", HTTP_POST,
+                [this](AsyncWebServerRequest *request) { doUpload(request); },
+                [this](AsyncWebServerRequest *request, String filename, size_t index, uint8_t *data, size_t len, bool final) { doUploadBody(filename, index, data, len, final); }
+            );
+
+            mWeb.on("/serial", HTTP_GET, [this](AsyncWebServerRequest *request) { onSerial(request); });
+            mWeb.on("/about", HTTP_GET, [this](AsyncWebServerRequest *request) { onAbout(request); });
+            mWeb.on("/debug", HTTP_GET, [this](AsyncWebServerRequest *request) { onDebug(request); });
 
             this->ws.onEvent([this](AsyncWebSocket *server, AsyncWebSocketClient *client, AwsEventType type, void *arg, uint8_t *data, size_t len) {
                 //if (type == WS_EVT_CONNECT) {
@@ -182,8 +188,20 @@ class Web : public Component {
                     Log.debug(DebugPrint::Function::Web, "Client disconnected");
                     wsConsole.erase(std::remove(wsConsole.begin(), wsConsole.end(), client), wsConsole.end());
                     wsLive.erase(std::remove(wsLive.begin(), wsLive.end(), client), wsLive.end());
+                    #if defined(ENABLE_HISTORY)
+                    wsHistory.erase(std::remove(wsHistory.begin(), wsHistory.end(), client), wsHistory.end());
+                    #endif
                     #if defined(PLUGIN_ZEROEXPORT)
                     wsZeroExport.erase(std::remove(wsZeroExport.begin(), wsZeroExport.end(), client), wsZeroExport.end());
+                    #endif
+                    #if defined(PLUGIN_POWERMETER)
+                    wsPowermeter.erase(std::remove(wsPowermeter.begin(), wsPowermeter.end(), client), wsPowermeter.end());
+                    #endif
+                    #if defined(PLUGIN_CONSUMER)
+                    wsConsumer.erase(std::remove(wsConsumer.begin(), wsConsumer.end(), client), wsConsumer.end());
+                    #endif
+                    #if defined(PLUGIN_BATTERY)
+                    wsBattery.erase(std::remove(wsBattery.begin(), wsBattery.end(), client), wsBattery.end());
                     #endif
                 } else if (type == WS_EVT_DATA) {
                     DynamicJsonDocument json(50);
@@ -191,12 +209,16 @@ class Web : public Component {
                     if (!error) {
                         String wsType = json[F("type")];
                         if (String("console") == wsType) {
-                            wsConsole.push_back(client);
+                            if (std::find(wsConsole.begin(), wsConsole.end(), client) == wsConsole.end()) {
+                                wsConsole.push_back(client);
+                            }
                         } else if (String("live") == wsType) {
-                            wsLive.push_back(client);
-                            mSys->loopThroughInverters([this](Inverter* iv) {
-                                payloadEvent(RealTimeRunData_Debug, iv);
-                            });
+                            if (std::find(wsLive.begin(), wsLive.end(), client) == wsLive.end()) {
+                                wsLive.push_back(client);
+                                mSys->loopThroughInverters([this](Inverter* iv) {
+                                    payloadEvent(RealTimeRunData_Debug, iv);
+                                });
+                            }
                         } else if(String("reboot") == wsType) {
                             this->ws.closeAll();
                             mApp->setRebootFlag();
@@ -204,26 +226,34 @@ class Web : public Component {
 
                         #if defined(ENABLE_HISTORY)
                         else if (String("history") == wsType) {
-                            wsHistory.push_back(client);
-                            historyEvent(HistoryData::StorageType::PowerDay);
+                            if (std::find(wsHistory.begin(), wsHistory.end(), client) == wsHistory.end()) {
+                                wsHistory.push_back(client);
+                                historyEvent(HistoryData::StorageType::PowerDay);
+                            }
                         }
                         #endif
                         #if defined(PLUGIN_ZEROEXPORT)
                         else if(String("ze") == wsType) {
-                            wsZeroExport.push_back(client);
-                            payloadEvent(RealTimeRunData_Debug, mSys->findInverterById(0));
+                            if (std::find(wsZeroExport.begin(), wsZeroExport.end(), client) == wsZeroExport.end()) {
+                                wsZeroExport.push_back(client);
+                                payloadEvent(RealTimeRunData_Debug, mSys->findInverterById(0));
+                            }
                         }
                         #endif
                         #if defined(PLUGIN_POWERMETER)
                         else if(String("pm") == wsType) {
-                            wsPowermeter.push_back(client);
-                            payloadEventPowermeter();
+                            if (std::find(wsPowermeter.begin(), wsPowermeter.end(), client) == wsPowermeter.end()) {
+                                wsPowermeter.push_back(client);
+                                payloadEventPowermeter();
+                            }
                         }
                         #endif
                         #if defined(PLUGIN_CONSUMER)
                         else if(String("con") == wsType) {
-                            wsConsumer.push_back(client);
-                            payloadEventConsumer();
+                            if (std::find(wsConsumer.begin(), wsConsumer.end(), client) == wsConsumer.end()) {
+                                wsConsumer.push_back(client);
+                                payloadEventConsumer();
+                            }
                         } else if(String("con_act") == wsType) {
                             ConsumerCfg* cfg = this->con->findCfgById(json[F("id")].as<uint8_t>());
                             if(nullptr != cfg) {
@@ -234,8 +264,10 @@ class Web : public Component {
                         #endif
                         #if defined(PLUGIN_BATTERY)
                         else if(String("bat") == wsType) {
-                            wsBattery.push_back(client);
-                            payloadEventBattery();
+                            if (std::find(wsBattery.begin(), wsBattery.end(), client) == wsBattery.end()) {
+                                wsBattery.push_back(client);
+                                payloadEventBattery();
+                            }
                         }
                         #endif
                     }
@@ -529,7 +561,7 @@ class Web : public Component {
         }
         #endif
 
-        void showUpdate2(AsyncWebServerRequest *request, String filename, size_t index, uint8_t *data, size_t len, bool final) {
+        void doUpdateBody(String filename, size_t index, uint8_t *data, size_t len, bool final) {
             if (!index) {
                 Log.info("Update Start: %s", filename.c_str());
                 #ifndef ESP32
@@ -551,7 +583,7 @@ class Web : public Component {
             }
         }
 
-        void onUpload2(AsyncWebServerRequest *request, String filename, size_t index, uint8_t *data, size_t len, bool final) {
+        void doUploadBody(String filename, size_t index, uint8_t *data, size_t len, bool final) {
             if (!index) {
                 mUploadFail = false;
                 mUploadFp = LittleFS.open("/tmp.json", "w");
@@ -624,7 +656,7 @@ class Web : public Component {
             getPage(request, SettingSystem::ProtectionMaskUpdate, update_html, update_html_len);
         }
 
-        void showUpdate(AsyncWebServerRequest *request) {
+        void doUpdate(AsyncWebServerRequest *request) {
             #if defined(ETHERNET)
             // workaround for AsyncWebServer_ESP32_W5500, because it can't distinguish
             // between HTTP_GET and HTTP_POST if both are registered
@@ -643,7 +675,7 @@ class Web : public Component {
             request->send(response);
         }
 
-        void onUpload(AsyncWebServerRequest *request) {
+        void doUpload(AsyncWebServerRequest *request) {
             String txt;
             if (!mUploadFail)
                 txt = "success";
