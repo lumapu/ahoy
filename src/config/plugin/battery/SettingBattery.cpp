@@ -74,13 +74,13 @@ void SettingBattery::fromJson(JsonObject obj) {
             else {
                 // General
                 getVal<bool>(objCfg, F("enabled"), &cfg->enabled);
-                getChar(objCfg, F("name"), cfg->name, BatteryCfg::MaxLengthName);
+                getString(objCfg, F("name"), cfg->name);
                 // Properties
                 getVal<uint8_t>(objCfg, F("type"), (uint8_t*)(&cfg->type));
                 getVal<uint8_t>(objCfg, F("ivId"), &cfg->ivId);
-                getChar(objCfg, F("topicSoC"), cfg->topicSoC, BatteryCfg::MaxLengthTopic);
-                getChar(objCfg, F("topicU"), cfg->topicU, BatteryCfg::MaxLengthTopic);
-                getChar(objCfg, F("topicP"), cfg->topicP, BatteryCfg::MaxLengthTopic);
+                getString(objCfg, F("topicSoC"), cfg->topicSoC);
+                getString(objCfg, F("topicU"), cfg->topicU);
+                getString(objCfg, F("topicP"), cfg->topicP);
                 getVal<float>(objCfg, F("limitOn"), (float*)(&cfg->limitOn));
                 getVal<float>(objCfg, F("limitOff"), (float*)(&cfg->limitOff));
             }

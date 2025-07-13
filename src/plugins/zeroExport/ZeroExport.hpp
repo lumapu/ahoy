@@ -80,7 +80,7 @@ class ZeroExport : public Component {
         void mqttPublish(String gr, String payload, bool retain = false);
         bool onMqttMessageBattery(const char* topic, const uint8_t* payload, size_t len);
         bool onMqttMessageZeroExport(const std::string& topic, const std::string& payload);
-        bool onMqttMessageZeroExport(const char* topic, const uint8_t* payload, size_t len);
+        bool onMqttMessageZeroExport(const std::string& topic, const std::string& payload, size_t len);
 
         void sendLog();
         void clearLog();

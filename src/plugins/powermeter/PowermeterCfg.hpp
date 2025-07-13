@@ -79,24 +79,24 @@ class PowermeterCfg {
         std::atomic<uint8_t> generation; // used to identify the version of the configuration
 
         bool enabled;
-        char name[MaxLengthName];
+        std::string name;
 
         PowermeterType type;
         uint8_t refresh;
         uint32_t previousTsp;
 
-        char url[MaxLengthUrl];
+        std::string url;
 
-        char user[MaxLengthUser];
-        char pass[MaxLengthPass];
-        char cred[MaxLengthCred];
+        std::string user;
+        std::string pass;
+        std::string cred;
 
-        char jsonPathPowerSum[MaxLengthJsonPath];
-        char jsonPathPowerL1[MaxLengthJsonPath];
-        char jsonPathPowerL2[MaxLengthJsonPath];
-        char jsonPathPowerL3[MaxLengthJsonPath];
-        char jsonPathConsum[MaxLengthJsonPath];
-        char jsonPathDeliver[MaxLengthJsonPath];
+        std::string jsonPathPowerSum;
+        std::string jsonPathPowerL1;
+        std::string jsonPathPowerL2;
+        std::string jsonPathPowerL3;
+        std::string jsonPathConsum;
+        std::string jsonPathDeliver;
 //        PowermeterTarget pm_target;
         float powerSum;
         float powerL1;

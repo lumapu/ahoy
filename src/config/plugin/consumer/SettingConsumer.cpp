@@ -86,7 +86,7 @@ void SettingConsumer::fromJson(JsonObject obj) {
 
                     // General
                     getVal<bool>(objCfg, F("enabled"), &cfg->enabled);
-                    getChar(objCfg, F("name"), cfg->name, ConsumerCfg::MaxLengthName);
+                    getString(objCfg, F("name"), cfg->name);
                     // Powermeter
                     getVal<uint8_t>(objCfg, F("pmId"), (uint8_t*)(&cfg->pmId));
                     getVal<uint8_t>(objCfg, F("pmTarget"), (uint8_t*)(&cfg->pmTarget));
@@ -94,14 +94,14 @@ void SettingConsumer::fromJson(JsonObject obj) {
                     getVal<uint8_t>(objCfg, F("type"), (uint8_t*)(&cfg->type));
                     getVal<uint8_t>(objCfg, F("refresh"), (uint8_t*)(&cfg->refresh));
                     // Properties State
-                    getChar(objCfg, F("urlState"), cfg->urlState, ConsumerCfg::MaxLengthUrl);
-                    getChar(objCfg, F("jsonPathState"), cfg->jsonPathState, ConsumerCfg::MaxLengthJsonpath);
-                    getChar(objCfg, F("jsonPathPercent"), cfg->jsonPathPercent, ConsumerCfg::MaxLengthJsonpath);
-                    getChar(objCfg, F("jsonPathPower"), cfg->jsonPathPower, ConsumerCfg::MaxLengthJsonpath);
+                    getString(objCfg, F("urlState"), cfg->urlState);
+                    getString(objCfg, F("jsonPathState"), cfg->jsonPathState);
+                    getString(objCfg, F("jsonPathPercent"), cfg->jsonPathPercent);
+                    getString(objCfg, F("jsonPathPower"), cfg->jsonPathPower);
                     // Properties Set
-                    getChar(objCfg, F("urlSet"), cfg->urlSet, ConsumerCfg::MaxLengthUrl);
-                    getChar(objCfg, F("varState"), cfg->varState, ConsumerCfg::MaxLengthUrl);
-                    getChar(objCfg, F("varPercent"), cfg->varPercent, ConsumerCfg::MaxLengthUrl);
+                    getString(objCfg, F("urlSet"), cfg->urlSet);
+                    getString(objCfg, F("varState"), cfg->varState);
+                    getString(objCfg, F("varPercent"), cfg->varPercent);
 
 
                     // Replace the old configuration with the new one

@@ -45,8 +45,8 @@ namespace mqttHelper {
         return true;
     }
 
-    bool checkCharProperty(const std::string& tmpTopic, const char* subTopic, const std::string& payload, char *cfg, int cfgSize, DynamicJsonHandler *log) {
-        if (strncmp(tmpTopic.c_str(), subTopic, strlen(subTopic)) == 0) {
+    bool checkCharProperty(const std::string& tmpTopic, const std::string& subTopic, const std::string& payload, char *cfg, int cfgSize, DynamicJsonHandler *log) {
+        if(tmpTopic.compare(subTopic) == 0) {
             String sPayload = String(payload.c_str());
 
             strncpy(cfg, sPayload.c_str(), cfgSize - 1);
@@ -60,27 +60,9 @@ namespace mqttHelper {
         return false;
     }
 
-    bool checkCharProperty(const char *tmpTopic, const char *subTopic, const uint8_t *payload, size_t len, char *cfg, int cfgSize, DynamicJsonHandler *log) {
-        // Check if tmpTopic starts with subTopic
-        if (strncmp(tmpTopic, subTopic, strlen(subTopic)) == 0) {
-            // Convert payload to a String instance
-            String sPayload = String((const char*)payload).substring(0, len);
 
-            // Copy the String into cfg and ensure cfg is null-terminated
-            strncpy(cfg, sPayload.c_str(), cfgSize - 1);
-            cfg[cfgSize - 1] = '\0';  // Ensure cfg is null-terminated
-
-            // Add the property to the log
-            log->addProperty("v", cfg);
-
-            return true;  // Successfully processed the property
-        }
-
-        return false;  // Did not process the property
-    }
-
-    bool checkBoolProperty(const std::string& tmpTopic, const char* subTopic, const std::string& payload, bool *cfg, int cfgSize, DynamicJsonHandler *log) {
-        if (strncmp(tmpTopic.c_str(), subTopic, strlen(subTopic)) == 0) {
+    bool checkBoolProperty(const std::string& tmpTopic, const std::string& subTopic, const std::string& payload, bool *cfg, DynamicJsonHandler *log) {
+        if(tmpTopic.compare(subTopic) == 0) {
             String sPayload = String(payload.c_str());
 
             if (sPayload == "1" || sPayload == "true") {
@@ -98,39 +80,20 @@ namespace mqttHelper {
         return false;
     }
 
-    bool checkBoolProperty(const char *tmpTopic, const char *subTopic, const uint8_t *payload, size_t len, bool *cfg, DynamicJsonHandler *log) {
-        if (strncmp(tmpTopic, subTopic, strlen(subTopic)) == 0) {
-            String sPayload = String((const char*)payload).substring(0, len);
-
-            if (sPayload == "1" || sPayload == "true") {
-                *cfg = true;
-                log->addProperty("v", *cfg);
-            } else if (sPayload == "0" || sPayload == "false") {
-                *cfg = false;
-                log->addProperty("v", *cfg);
-            } else {
-                Log.warn(F("Payload is not a valid boolean value"));
-                log->addProperty("v", "payload error");
-            }
-            return true;
-        }
-        return false;
-    }
-
-    bool matchTopic(const char* filter, const std::string& topic) {
-        String fStr = String(filter);
-        String tStr = String(topic.c_str());
+    bool matchTopic(const std::string& filter, const std::string& topic) {
+        std::string fStr = std::string(filter);
+        std::string tStr = std::string(topic.c_str());
 
         int fIndex = 0, tIndex = 0;
         while (true) {
-            int fEnd = fStr.indexOf('/', fIndex);
-            int tEnd = tStr.indexOf('/', tIndex);
+            int fEnd = fStr.find_first_of('/', fIndex);
+            int tEnd = tStr.find_first_of('/', tIndex);
 
             if (fEnd == -1) fEnd = fStr.length();
             if (tEnd == -1) tEnd = tStr.length();
 
-            String fToken = fStr.substring(fIndex, fEnd);
-            String tToken = tStr.substring(tIndex, tEnd);
+            std::string fToken = fStr.substr(fIndex, fEnd);
+            std::string tToken = tStr.substr(tIndex, tEnd);
 
             // Ende erreicht
             if (fToken.length() == 0 && tToken.length() == 0) break;
@@ -149,52 +112,21 @@ namespace mqttHelper {
         return true;
     }
 
-    bool matchTopic(const char* filter, const char* topic) {
-        String fStr = String(filter);
-        String tStr = String(topic);
+
+    std::string extractPlusPart(const std::string& filter, const std::string& topic) {
+        std::string fStr = std::string(filter);
+        std::string tStr = std::string(topic.c_str());
 
         int fIndex = 0, tIndex = 0;
         while (true) {
-            int fEnd = fStr.indexOf('/', fIndex);
-            int tEnd = tStr.indexOf('/', tIndex);
+            int fEnd = fStr.find_first_of('/', fIndex);
+            int tEnd = tStr.find_first_of('/', tIndex);
 
             if (fEnd == -1) fEnd = fStr.length();
             if (tEnd == -1) tEnd = tStr.length();
 
-            String fToken = fStr.substring(fIndex, fEnd);
-            String tToken = tStr.substring(tIndex, tEnd);
-
-            // Ende erreicht
-            if (fToken.length() == 0 && tToken.length() == 0) break;
-
-            if (fToken == "#") return true; // '#' matched alles danach
-            if (fToken != "+" && fToken != tToken) return false;
-
-            // Weiter zum nächsten Level
-            if (fEnd == fStr.length() && tEnd == tStr.length()) return true;
-            if (fEnd == fStr.length() || tEnd == tStr.length()) return false;
-
-            fIndex = fEnd + 1;
-            tIndex = tEnd + 1;
-        }
-
-        return true;
-    }
-
-    String extractPlusPart(const char* filter, const std::string& topic) {
-        String fStr = String(filter);
-        String tStr = String(topic.c_str());
-
-        int fIndex = 0, tIndex = 0;
-        while (true) {
-            int fEnd = fStr.indexOf('/', fIndex);
-            int tEnd = tStr.indexOf('/', tIndex);
-
-            if (fEnd == -1) fEnd = fStr.length();
-            if (tEnd == -1) tEnd = tStr.length();
-
-            String fToken = fStr.substring(fIndex, fEnd);
-            String tToken = tStr.substring(tIndex, tEnd);
+            std::string fToken = fStr.substr(fIndex, fEnd);
+            std::string tToken = tStr.substr(tIndex, tEnd);
 
             if (fToken == "+") {
                 return tToken;
@@ -211,35 +143,6 @@ namespace mqttHelper {
         return "";
     }
 
-    String extractPlusPart(const char* filter, const char* topic) {
-        String fStr = String(filter);
-        String tStr = String(topic);
-
-        int fIndex = 0, tIndex = 0;
-        while (true) {
-            int fEnd = fStr.indexOf('/', fIndex);
-            int tEnd = tStr.indexOf('/', tIndex);
-
-            if (fEnd == -1) fEnd = fStr.length();
-            if (tEnd == -1) tEnd = tStr.length();
-
-            String fToken = fStr.substring(fIndex, fEnd);
-            String tToken = tStr.substring(tIndex, tEnd);
-
-            if (fToken == "+") {
-                return tToken;
-            }
-
-            if (fEnd == fStr.length() || tEnd == tStr.length()) {
-                break;
-            }
-
-            fIndex = fEnd + 1;
-            tIndex = tEnd + 1;
-        }
-
-        return "";
-    }
 
 }
 // --- END Namespace ---

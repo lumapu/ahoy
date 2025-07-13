@@ -62,7 +62,7 @@ class Powermeter : public Component {
 
         void onMqttConnect();
         bool onMqttMessage(const std::string& topic, const std::string& payload);
-        bool onMqttMessage(const char* topic, const uint8_t* payload, size_t len);
+        bool onMqttMessage(const std::string& topic, const uint8_t* payload, size_t len);
 
     private:
         IApp *app;
@@ -87,8 +87,8 @@ class Powermeter : public Component {
     private:
         std::vector<std::unique_ptr<PowermeterCfg>> cfgs;
         std::queue<std::pair<PowermeterCfg*, uint32_t>> deferredCfgDeletes;
-        std::map<String, float> sumConsum;
-        std::map<String, float> sumDeliver;
+        std::map<std::string, float> sumConsum;
+        std::map<std::string, float> sumDeliver;
 
 };
 

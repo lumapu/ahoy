@@ -15,6 +15,7 @@ ConsumerCfg::ConsumerCfg(uint8_t id)
     , generation {0}
 
     , enabled {false}
+    , name {""}
 
     , pmId {0}
     , pmTarget {targetType::Sum}
@@ -22,9 +23,17 @@ ConsumerCfg::ConsumerCfg(uint8_t id)
     , type {consumerType::None}
     , refresh {5}
 
+    , urlState {""}
+    , jsonPathState {""}
+    , jsonPathPercent {""}
+    , jsonPathPower {""}
+
+    , urlSet {""}
+    , varState {""}
+    , varPercent {""}
+
     , istwertValue {0}
     , istwertTsp {0}
-    , power {0}
 
     , sollwertValue {0}
     , sollwertTsp {0}
@@ -32,22 +41,12 @@ ConsumerCfg::ConsumerCfg(uint8_t id)
     , previousTsp {0}
 
     , error {0}
+    , power {0}
     //    , lastRun {0}
 //    , lastRefresh {0}
 //    , wait {60000}
 
 {
-    memset(name, 0, MaxLengthName);
-
-    memset(urlState, 0, MaxLengthUrl);
-    memset(jsonPathState, 0, MaxLengthJsonpath);
-    memset(jsonPathPercent, 0, MaxLengthJsonpath);
-    memset(jsonPathPower, 0, MaxLengthCred);
-
-    memset(urlSet, 0, MaxLengthCred);
-    memset(varState, 0, MaxLengthJsonpath);
-    memset(varPercent, 0, MaxLengthJsonpath);
-
 //    memset(user, 0, MaxLengthUser);
 //    memset(pass, 0, MaxLengthPass);
 //    memset(cred, 0, MaxLengthCred);

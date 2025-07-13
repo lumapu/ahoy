@@ -14,9 +14,9 @@
 class rxPubMqttMessage {
     public:
         // Konstruktor
-        rxPubMqttMessage(const std::string topic, const std::string payload, size_t index, size_t total)
-        : topic(topic)
-        , payload(payload)
+        rxPubMqttMessage(const std::string& topic, const std::string&& payload, size_t index, size_t total)
+        : topic(std::move(topic))
+        , payload(std::move(payload))
         , index { 0 }
         , total { 0 }
         {}
@@ -41,9 +41,9 @@ class rxPubMqttMessage {
 class txPubMqttMessage {
     public:
         // Konstruktor
-        txPubMqttMessage(const std::string topic, const std::string payload, size_t index, size_t total, uint8_t qos, bool retain = false)
-        : topic(topic)
-        , payload(payload)
+        txPubMqttMessage(std::string&& topic, const std::string& payload, size_t index, size_t total, uint8_t qos, bool retain = false)
+        : topic(std::move(topic))
+        , payload(std::move(payload))
         , index(index)
         , total(total)
         , qos(qos)

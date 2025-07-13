@@ -14,10 +14,10 @@ Consumer::Consumer(IApp *app, HmSystem *sys, HttpClientHelper* httpHelper, NewDa
 
     , cfg {nullptr}
 
-    , isInitialized {false}
-
     , mqttTopic {}
     , mqtt {nullptr}
+
+    , isInitialized {false}
 
     , previousTsp {millis()}
 
@@ -81,7 +81,7 @@ cfg->costMax = 0.20;
         bool costOpt = false;
 
         // get Forecast
-        uint16_t powerSolar, powerForecast, powerValid = 0;
+        //uint16_t powerSolar, powerForecast, powerValid = 0;
 
 
 
@@ -155,12 +155,17 @@ cfg->costMax = 0.20;
                 // Aktualisiere Istwert
         if((Tsp - cfg->istwertTsp) >= ((uint32_t)cfg->refresh * 1000)) {
             switch(cfg->type) {
+                default:
+                    [[fallthrough]];
+                case ConsumerCfg::consumerType::None:
+                    break;
+
                 #if defined(CON_TYPE_SHELLY)
                 case ConsumerCfg::consumerType::Shelly:
                     if (this->cfg->debug)
                         Log.info("http request");
 
-                    httpHelper->add(String(cfg->urlState), "", [this, cfg](int returnCode, String payload) {
+                    httpHelper->add(cfg->urlState, "", [this, cfg](int returnCode, std::string payload) {
                         if (this->cfg->debug)
                             Log.info("http result %d", returnCode);
 
@@ -176,7 +181,7 @@ cfg->costMax = 0.20;
                                 //retval = false;
                             } else {
                                 if (this->cfg->debug) {
-                                    Log.info("ison: %s %d", parseJsonString(doc, cfg->jsonPathState), parseJsonBool(doc, cfg->jsonPathState));
+                                    Log.info("ison: %s %d", parseJsonString(doc, cfg->jsonPathState.c_str()), parseJsonBool(doc, cfg->jsonPathState));
                                     Log.info("brightness %s %i", parseJsonString(doc, cfg->jsonPathPercent), parseJsonInt(doc, cfg->jsonPathPercent));
                                 }
 
@@ -216,18 +221,23 @@ cfg->costMax = 0.20;
 //            }
 //            // send sollwert to consumer
                 switch(cfg->type) {
+                    default:
+                        [[fallthrough]];
+                    case ConsumerCfg::consumerType::None:
+                        break;
+
                     #if defined(CON_TYPE_SHELLY)
                     case ConsumerCfg::consumerType::Shelly:
-                        String url = "";
+                        std::string url = cfg->urlSet + "?" + cfg->varState;
                         if(cfg->sollwertValue == 0)
-                            url = String(cfg->urlSet) + "?" + String(cfg->varState) + "=off";
+                            url += "=off";
                         else
-                            url = String(cfg->urlSet) + "?" + String(cfg->varState) + "=on&" + String(cfg->varPercent) + "=" + String(cfg->sollwertValue);
+                            url += "=on&" + cfg->varPercent + "=" + std::to_string(cfg->sollwertValue);
 
                         if (this->cfg->debug)
                             Log.info("http request");
 
-                        httpHelper->add(String(url), "", [this, cfg](int returnCode, String payload) {
+                        httpHelper->add(url, "", [this, cfg](int returnCode, std::string payload) {
                             if (this->cfg->debug)
                                 Log.info("http result %d", returnCode);
 
@@ -374,14 +384,14 @@ void Consumer::loopThroughCfgs(std::function<bool(ConsumerCfg* cfg)> cb) {
     }
 }
 
-bool Consumer::parseJsonBool(DynamicJsonDocument& jsonDoc, const char* jsonPath) {
-    if (strlen(jsonPath) == 0) return false;
+bool Consumer::parseJsonBool(DynamicJsonDocument& jsonDoc, const std::string& jsonPath) {
+    if (jsonPath.length() == 0) return false;
 
     JsonVariantConst value = jsonDoc;
 
     // Speicherfreundliche Kopie des JSON-Pfads
-    char pathCopy[strlen(jsonPath) + 1];
-    strcpy(pathCopy, jsonPath);
+    char pathCopy[jsonPath.length() + 1];
+    strcpy(pathCopy, jsonPath.c_str());
 
     char* savePtr = nullptr;
     char* token = strtok_r(pathCopy, ".", &savePtr);
@@ -418,13 +428,13 @@ bool Consumer::parseJsonBool(DynamicJsonDocument& jsonDoc, const char* jsonPath)
     return false;
 }
 
-int Consumer::parseJsonInt(DynamicJsonDocument& jsonDoc, const char* jsonPath) {
-    if (strlen(jsonPath) == 0) return 0;
+int Consumer::parseJsonInt(DynamicJsonDocument& jsonDoc, const std::string& jsonPath) {
+    if (jsonPath.length() == 0) return 0;
 
     JsonVariantConst value = jsonDoc;
 
-    char pathCopy[strlen(jsonPath) + 1];
-    strcpy(pathCopy, jsonPath);
+    char pathCopy[jsonPath.length() + 1];
+    strcpy(pathCopy, jsonPath.c_str());
 
     char* savePtr = nullptr;
     char* token = strtok_r(pathCopy, ".", &savePtr);
@@ -453,13 +463,13 @@ int Consumer::parseJsonInt(DynamicJsonDocument& jsonDoc, const char* jsonPath) {
     return value.is<int>() ? value.as<int>() : 0;
 }
 
-float Consumer::parseJsonFloat(DynamicJsonDocument& jsonDoc, const char* jsonPath) {
-    if (strlen(jsonPath) == 0) return 0.0;
+float Consumer::parseJsonFloat(DynamicJsonDocument& jsonDoc, const std::string& jsonPath) {
+    if (jsonPath.length() == 0) return 0.0;
 
     JsonVariantConst value = jsonDoc;
 
-    char pathCopy[strlen(jsonPath) + 1];
-    strcpy(pathCopy, jsonPath);
+    char pathCopy[jsonPath.length() + 1];
+    strcpy(pathCopy, jsonPath.c_str());
 
     char* savePtr = nullptr;
     char* token = strtok_r(pathCopy, ".", &savePtr);
@@ -488,14 +498,14 @@ float Consumer::parseJsonFloat(DynamicJsonDocument& jsonDoc, const char* jsonPat
     return value.is<float>() ? value.as<float>() : NAN;
 }
 
-std::string Consumer::parseJsonString(DynamicJsonDocument& jsonDoc, const char* jsonPath) {
-    if (strlen(jsonPath) == 0) return "";
+std::string Consumer::parseJsonString(DynamicJsonDocument& jsonDoc, const std::string& jsonPath) {
+    if (jsonPath.length() == 0) return "";
 
     JsonVariantConst value = jsonDoc;
 
     // Speicherfreundliche Kopie des JSON-Pfads
-    char pathCopy[strlen(jsonPath) + 1];
-    strcpy(pathCopy, jsonPath);
+    char pathCopy[jsonPath.length() + 1];
+    strcpy(pathCopy, jsonPath.c_str());
 
     char* savePtr = nullptr;
     char* token = strtok_r(pathCopy, ".", &savePtr);

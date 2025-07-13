@@ -36,22 +36,21 @@ namespace jsonHelper {
     //     return 0.0; // Falls kein gültiger Wert gefunden wurde
     // }
 
-    float getValueFromJson(DynamicJsonDocument& jsonDoc, const String& path) {
-        String trimmedPath = path;
-        trimmedPath.trim();
+    float getValueFromJson(DynamicJsonDocument& jsonDoc, const std::string& path) {
+        std::string trimmedPath = trim(path);
         JsonVariant var = jsonDoc;
         int pos;
 
-        while ((pos = trimmedPath.indexOf('.')) != -1) {
-            String key = trimmedPath.substring(0, pos);
-            trimmedPath = trimmedPath.substring(pos + 1);
+        while ((pos = trimmedPath.find_first_of('.')) != std::string::npos) {
+            std::string key = trimmedPath.substr(0, pos);
+            trimmedPath = trimmedPath.substr(pos + 1);
 
-            if (key.indexOf(':') != -1) { // **Fix:** Nur wenn `:` ein Key-Teil ist, wird es behandelt
+            if (key.find_first_of(':') != std::string::npos) { // **Fix:** Nur wenn `:` ein Key-Teil ist, wird es behandelt
                 var = var[key];
-            } else if (key.endsWith("]")) { // Falls es ein Array ist (z. B. em:0)
-                int bracketPos = key.indexOf('[');
-                String arrayKey = key.substring(0, bracketPos);
-                int index = key.substring(bracketPos + 1, key.length() - 1).toInt();
+            } else if (key[key.length()-1] == ']') { // Falls es ein Array ist (z. B. em:0)
+                int bracketPos = key.find_first_of('[');
+                std::string arrayKey = key.substr(0, bracketPos);
+                int index = std::stoi(key.substr(bracketPos + 1, key.length() - 1));
 
                 var = var[arrayKey][index]; // Hole den Index-Wert aus dem Array
             } else {
@@ -64,7 +63,7 @@ namespace jsonHelper {
         if (var.is<float>()) {
             return var.as<float>();
         } else if (var.is<int>()) {
-            return var.as<int>();
+            return var.as<float>();
         }
 
         return 0.0; // Falls kein gültiger Wert gefunden wurde
@@ -101,7 +100,7 @@ namespace jsonHelper {
     //     return getValueFromJson(jsonDoc, path);
     // }
 
-    float parseFactor(DynamicJsonDocument& jsonDoc, const String& expr, int& index) {
+    float parseFactor(DynamicJsonDocument& jsonDoc, const std::string& expr, int& index) {
         while (index < expr.length() && isspace(expr[index])) index++; // Leerzeichen überspringen
 
         if (expr[index] == '(') {  // Falls Klammer beginnt
@@ -118,9 +117,9 @@ namespace jsonHelper {
             index++;
         }
 
-        String path = expr.substring(start, index);
+        std::string path = expr.substr(start, index);
         if (path.length() > 0 && isdigit(path[0])) {  // Falls Zahl statt JSON-Pfad
-            return path.toFloat();
+            return std::stof(path);
         }
 
         return getValueFromJson(jsonDoc, path);
@@ -147,7 +146,7 @@ namespace jsonHelper {
     //     return value;
     // }
 
-    float parseTerm(DynamicJsonDocument& jsonDoc, const String& expr, int& index) {
+    float parseTerm(DynamicJsonDocument& jsonDoc, const std::string& expr, int& index) {
         float value = parseFactor(jsonDoc, expr, index);  // Erster Wert oder Klammerausdruck holen
 
         while (index < expr.length()) {
@@ -167,7 +166,7 @@ namespace jsonHelper {
     }
 
     // Parse Ausdruck: Addition und Subtraktion
-    float parseExpression(DynamicJsonDocument& jsonDoc, const String& expr, int& index) {
+    float parseExpression(DynamicJsonDocument& jsonDoc, const std::string& expr, int& index) {
         float value = parseTerm(jsonDoc, expr, index);
 
         while (index < expr.length()) {
@@ -187,9 +186,22 @@ namespace jsonHelper {
     }
 
     // Hauptfunktion zur Auswertung des JSON-Ausdrucks
-    float evaluateJsonExpression(DynamicJsonDocument& jsonDoc, const String& expr) {
+    float evaluateJsonExpression(DynamicJsonDocument& jsonDoc, const std::string& expr) {
         int index = 0;
         return parseExpression(jsonDoc, expr, index);
     }
 
+    std::string trim(const std::string& s) {
+        size_t start = 0;
+        while (start < s.length() && std::isspace(static_cast<unsigned char>(s[start]))) {
+            ++start;
+        }
+
+        size_t end = s.length();
+        while (end > start && std::isspace(static_cast<unsigned char>(s[end - 1]))) {
+            --end;
+        }
+
+        return s.substr(start, end - start);
+    }
 }

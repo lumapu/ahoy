@@ -54,13 +54,13 @@ class BatteryCfg {
         uint8_t generation; // used to identify the version of the configuration
 
         bool enabled;
-        char name[MaxLengthName];
+        std::string name;
 
         BatteryType_t type;
         uint8_t ivId;
-        char topicSoC[MaxLengthTopic];
-        char topicU[MaxLengthTopic];
-        char topicP[MaxLengthTopic];
+        std::string topicSoC;
+        std::string topicU;
+        std::string topicP;
         float limitOn;
         float limitOff;
 
