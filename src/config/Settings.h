@@ -12,7 +12,6 @@
 #include <ArduinoJson.h>
 #include <algorithm>
 #include <array>
-#include <memory> // std::shared_ptr
 
 #include "../defines.h"
 #include "../utils/helper.h"
@@ -119,9 +118,11 @@ class Settings {
         bool fromJson(JsonObject obj);
         bool readSettings(const char* path);
 
+    private:
+        String getJsonString(SettingBase* setting);
+
     public:
         Config cfg;
-
 
     private:
         #if defined(UTIL_I2C)
@@ -177,6 +178,7 @@ class Settings {
         HmSystem *sys;
         SettingsUpdatedNotifier settingsUpdatedNotifier;
         bool crcValid;
+        bool bootDone;
 
 };
 

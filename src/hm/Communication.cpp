@@ -333,22 +333,22 @@ void Communication::reset(Inverter* iv) {
 }
 
 inline void Communication::printRxInfo(QueueElement *q, packet_t *p) {
-    char msg[DebugPrint::MaxLogMsgLength];
+    char msg[300];
     uint8_t pos = 0;
 
-    pos = snprintf(msg, DebugPrint::MaxLogMsgLength, "(#%d) RX %3dms | %d",  q->iv->getIndex(), p->millis, p->len);
+    pos = snprintf(msg, 300, "(#%d) RX %3dms | %d",  q->iv->getIndex(), p->millis, p->len);
     if(Radio::Type::NRF == q->iv->getRadioType())
-        pos += snprintf(&msg[pos], DebugPrint::MaxLogMsgLength - pos, " CH %02d | ", p->ch);
+        pos += snprintf(&msg[pos], 300 - pos, " CH %02d | ", p->ch);
     else
-        pos += snprintf(&msg[pos], DebugPrint::MaxLogMsgLength - pos, " %ddBm | ", p->rssi);
+        pos += snprintf(&msg[pos], 300 - pos, " %ddBm | ", p->rssi);
 
     if(*mPrintWholeTrace) {
         if(*mPrivacyMode)
-            ah::dumpBuf(&msg[pos], DebugPrint::MaxLogMsgLength - pos, p->packet, p->len, 1, 8);
+            ah::dumpBuf(&msg[pos], 300 - pos, p->packet, p->len, 1, 8);
         else
-            ah::dumpBuf(&msg[pos], DebugPrint::MaxLogMsgLength - pos, p->packet, p->len);
+            ah::dumpBuf(&msg[pos], 300 - pos, p->packet, p->len);
     } else
-        pos += snprintf(&msg[pos], DebugPrint::MaxLogMsgLength - pos, "%02X %02x", p->packet[0], p->packet[9]);
+        pos += snprintf(&msg[pos], 300 - pos, "%02X %02x", p->packet[0], p->packet[9]);
     Log.info(msg);
 }
 
@@ -539,10 +539,10 @@ inline bool Communication::compilePayload(QueueElement *q) {
     len -= 2;
 
     if(*mSerialDebug) {
-        char msg[DebugPrint::MaxLogMsgLength];
-        uint8_t pos = snprintf(msg, DebugPrint::MaxLogMsgLength, "(#%d) Payload, len: %d | ", q->iv->getIndex(), len);
+        char msg[300];
+        uint8_t pos = snprintf(msg, 300, "(#%d) Payload, len: %d | ", q->iv->getIndex(), len);
         if(*mPrintWholeTrace) {
-            ah::dumpBuf(&msg[pos], (DebugPrint::MaxLogMsgLength - pos), this->payload.data(), len);
+            ah::dumpBuf(&msg[pos], (300 - pos), this->payload.data(), len);
         }
         Log.info(msg);
     }

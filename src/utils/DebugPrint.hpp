@@ -31,7 +31,6 @@ class IApp;
 
 class DebugPrint : public Component {
     public: /*types*/
-        static constexpr uint16_t MaxLogMsgLength = 300;
         static constexpr TickType_t LogTimeout = 100; // ms
 
         enum class Level : uint8_t {
@@ -67,6 +66,11 @@ class DebugPrint : public Component {
             Level level;
             uint64_t timestamp;
             char text[LogMsgLength];
+
+            LogMessage(uint64_t ts, Level lvl)
+                : level(lvl), timestamp(ts)
+            {
+            }
         };
 
     public:
@@ -93,7 +97,6 @@ class DebugPrint : public Component {
         IApp *app;
         Level logLevel;
         Callback callback;
-        char tempBuffer[MaxLogMsgLength];
         std::atomic<Function> functionFilter;
         uint32_t lostCnt;
 

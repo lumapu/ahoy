@@ -386,17 +386,17 @@ void NrfRadio::sendPacket(Inverter *iv, uint8_t len, bool isRetransmit, bool app
             DBGPRINT(String(mTxSetupTime));
             DBGPRINTLN("ms");
         }*/
-        char msg[DebugPrint::MaxLogMsgLength];
-        uint8_t pos = snprintf(msg, DebugPrint::MaxLogMsgLength, "(#%d) TX %d CH %2d, %d ret. | ", iv->getIndex(), len, mRfChLst[this->txChannelIndex], this->txRetriesNext);
+        char msg[300];
+        uint8_t pos = snprintf(msg, 300, "(#%d) TX %d CH %2d, %d ret. | ", iv->getIndex(), len, mRfChLst[this->txChannelIndex], this->txRetriesNext);
 
 
         if(this->printWholeTrace) {
             if(this->privacyMode)
-                ah::dumpBuf(&msg[pos], DebugPrint::MaxLogMsgLength - pos, mTxBuf.data(), len, 1, 4);
+                ah::dumpBuf(&msg[pos], 300 - pos, mTxBuf.data(), len, 1, 4);
             else
-                ah::dumpBuf(&msg[pos], DebugPrint::MaxLogMsgLength - pos, mTxBuf.data(), len);
+                ah::dumpBuf(&msg[pos], 300 - pos, mTxBuf.data(), len);
         } else
-            snprintf(&msg[pos], DebugPrint::MaxLogMsgLength - pos, "%02X %02X %02X", mTxBuf[0], mTxBuf[10], mTxBuf[9]);
+            snprintf(&msg[pos], 300 - pos, "%02X %02X %02X", mTxBuf[0], mTxBuf[10], mTxBuf[9]);
 
         Log.info(msg);
     }

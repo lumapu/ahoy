@@ -54,6 +54,7 @@ Settings::Settings(HmSystem *sys, SettingsUpdatedNotifier notifier)
     , sys {sys}
     , settingsUpdatedNotifier {notifier}
     , crcValid {false}
+    , bootDone {false}
 {
     this->cfg.sys.setHmSystem(sys);
 }
@@ -84,11 +85,11 @@ bool Settings::readSettings(const char* path) {
             uint32_t readCrc = ah::crc32(reinterpret_cast<const uint8_t*>(raw.c_str()), raw.length() - sizeof(uint32_t));
             raw.clear();
 
-            DynamicJsonDocument root(ah::getMaxAllocHeap());
-            DeserializationError err = deserializeJson(root, fp);
-            if(!err && (root.size() > 0)) {
-                root.shrinkToFit();
-                fromJson(root.as<JsonObject>());
+            std::unique_ptr<DynamicJsonDocument> root = std::make_unique<DynamicJsonDocument>(ah::getMaxAllocHeap());
+            DeserializationError err = deserializeJson(*root, fp);
+            if(!err && (root->size() > 0)) {
+                root->shrinkToFit();
+                fromJson(root->as<JsonObject>());
                 retval = true;
 
                 uint32_t storedCrc;
@@ -104,6 +105,8 @@ bool Settings::readSettings(const char* path) {
     } else
         Log.error("LFS lock timeout.");
 
+    this->bootDone = true;
+
     return retval;
 }
 
@@ -111,22 +114,20 @@ bool Settings::saveSettings() {
     bool retval = true;
     Log.debug(DebugPrint::Function::Unfiltered, "save settings");
 
-    DynamicJsonDocument json(ah::getMaxAllocHeap());
-    JsonObject obj = json.to<JsonObject>();
+    std::unique_ptr<DynamicJsonDocument> root = std::make_unique<DynamicJsonDocument>(ah::getMaxAllocHeap());
+    JsonObject obj = root->to<JsonObject>();
 
     for (const auto& elm : settings) {
         elm->toJson(obj[elm->getKey()].to<JsonObject>(), true);
-        if(json.overflowed()) {
+        if(root->overflowed()) {
             Log.error("buffer too small!");
             retval = false;
             break;
         }
     }
 
-    #if DEBUG_LEVEL >= DBG_DEBUG
-    Log.debug(DebugPrint::Function::System, "memory usage: %d", json.memoryUsage());
-    Log.debug(DebugPrint::Function::System, "capacity: %d", json.capacity());
-    #endif
+    Log.debug(DebugPrint::Function::System, "memory usage: %d", root->memoryUsage());
+    Log.debug(DebugPrint::Function::System, "capacity: %d", root->capacity());
 
     if(retval) {
         String raw;
@@ -174,7 +175,17 @@ void Settings::toJson(JsonObject obj) {
 bool Settings::fromJson(JsonObject obj) {
     for (const auto& elm : settings) {
         if(obj.containsKey(elm->getKey())) {
+            String before = getJsonString(elm);
             elm->fromJson(obj[elm->getKey()]);
+
+            if(this->bootDone) {
+                String updated = getJsonString(elm);
+                if(!updated.equals(before)) {
+                    Log.info("changed: %s setting", elm->getKey());
+                    #warning implement a way to notify the system about setting changes
+                }
+            }
+
             elm->setup(); // call settings setup method
         }
     }
@@ -186,4 +197,13 @@ bool Settings::fromJson(JsonObject obj) {
     });
 
     return true;
+}
+
+String Settings::getJsonString(SettingBase* setting) {
+    std::unique_ptr<DynamicJsonDocument> json = std::make_unique<DynamicJsonDocument>(2048);
+    JsonObject obj = json->to<JsonObject>();
+    setting->toJson(obj, true);
+    String jsonString;
+    serializeJson(*json, jsonString);
+    return jsonString;
 }

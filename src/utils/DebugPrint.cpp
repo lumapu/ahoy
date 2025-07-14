@@ -122,22 +122,33 @@ void DebugPrint::addLogMessage(Level level, Function filter, const char* format,
         Function currentFilter = this->functionFilter.load();
 
         if ((Level::Error == level) || (Level::Warning == level) || (Level::Info == level)
-            || (static_cast<uint16_t>(currentFilter) & static_cast<uint16_t>(filter))) {
+            || (static_cast<uint16_t>(currentFilter) & static_cast<uint16_t>(filter)))
+        {
+            va_list argsCopy;
+            va_copy(argsCopy, args);
 
-            int64_t timestamp = Timer.getTimestampMs();
-            int16_t len = vsnprintf(tempBuffer, MaxLogMsgLength, format, args);
-            int16_t offset = 0;
+            // get length of the formatted string
+            int len = vsnprintf(nullptr, 0, format, argsCopy);
+            va_end(argsCopy);
 
-            while (offset < len) {
-                LogMessage msg;
-                msg.timestamp = timestamp;
-                msg.level = (offset == 0) ? level : Level::Splitted;
+            if (len <= 0) return; // return on error
 
-                uint16_t copyLen = std::min(LogMsgLength - 1, len - offset);
-                memcpy(msg.text, tempBuffer + offset, copyLen);
-                offset += copyLen;
-                msg.text[copyLen] = '\0';
+            std::unique_ptr<char[]> fullMessage(new char[len + 1]);
 
+            va_copy(argsCopy, args);
+            vsnprintf(fullMessage.get(), len + 1, format, argsCopy);
+            va_end(argsCopy);
+
+            // send chunked
+            size_t offset = 0;
+            while (offset < static_cast<size_t>(len)) {
+                size_t chunkLen = std::min<size_t>(LogMsgLength - 1, len - offset);
+                LogMessage msg{Timer.getTimestampMs(), (offset == 0) ? level : Level::Splitted};
+
+                memcpy(msg.text, fullMessage.get() + offset, chunkLen);
+                msg.text[chunkLen] = '\0';
+
+                offset += chunkLen;
                 this->buffer.add(std::move(msg));
             }
         }

@@ -163,16 +163,16 @@ void CmtRadio::sendPacket(Inverter *iv, uint8_t len, bool isRetransmit, bool app
     updateCrcs(&len, appendCrc16);
 
     if(this->serialDebug) {
-        char msg[DebugPrint::MaxLogMsgLength];
-        uint8_t pos = snprintf(msg, DebugPrint::MaxLogMsgLength, "(#%d) TX %.2fMhz | %d ret. | ", iv->getIndex(), this->cmt.getFreqKhz()/1000.0f, this->txRetriesNext);
+        char msg[300];
+        uint8_t pos = snprintf(msg, 300, "(#%d) TX %.2fMhz | %d ret. | ", iv->getIndex(), this->cmt.getFreqKhz()/1000.0f, this->txRetriesNext);
 
         if(this->printWholeTrace) {
             if(this->privacyMode)
-                ah::dumpBuf(&msg[pos], DebugPrint::MaxLogMsgLength - pos, mTxBuf.data(), len, 1, 4);
+                ah::dumpBuf(&msg[pos], 300 - pos, mTxBuf.data(), len, 1, 4);
             else
-                ah::dumpBuf(&msg[pos], DebugPrint::MaxLogMsgLength - pos,mTxBuf.data(), len);
+                ah::dumpBuf(&msg[pos], 300 - pos,mTxBuf.data(), len);
         } else
-            snprintf(&msg[pos], DebugPrint::MaxLogMsgLength - pos, "%02X %02X %02X", mTxBuf[0], mTxBuf[10], mTxBuf[9]);
+            snprintf(&msg[pos], 300 - pos, "%02X %02X %02X", mTxBuf[0], mTxBuf[10], mTxBuf[9]);
 
         Log.info(msg);
     }

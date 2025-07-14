@@ -156,12 +156,12 @@ namespace ah {
         return maxLength-pos;
     }
 
-    uint32_t getMaxAllocHeap() {
+    uint32_t getMaxAllocHeap(int reserve) {
         uint32_t maxAllocHeap = 0;
         #if defined(ESP32)
             maxAllocHeap = ESP.getMaxAllocHeap();
-            if(maxAllocHeap > 1024)
-                maxAllocHeap -= 1024; // reserve 1k
+            if(maxAllocHeap > reserve)
+                maxAllocHeap -= reserve; // reserve 1k
             else
                 maxAllocHeap = 0;
         #endif
