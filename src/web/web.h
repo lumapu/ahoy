@@ -76,6 +76,17 @@ const char* const pinArgNames[] = {
 #endif
 
 class Web : public Component {
+    private: /* types */
+        enum class WebsocketType {
+            Console,
+            Live,
+            History,
+            ZeroExport,
+            Powermeter,
+            Consumer,
+            Battery
+        };
+
    public:
         Web(IApp *app, HmSystem *sys)
             : Component("Web")
@@ -186,75 +197,66 @@ class Web : public Component {
                 //} else
                 if (type == WS_EVT_DISCONNECT) {
                     Log.debug(DebugPrint::Function::Web, "Client disconnected");
-                    wsConsole.erase(std::remove(wsConsole.begin(), wsConsole.end(), client), wsConsole.end());
-                    wsLive.erase(std::remove(wsLive.begin(), wsLive.end(), client), wsLive.end());
-                    #if defined(ENABLE_HISTORY)
-                    wsHistory.erase(std::remove(wsHistory.begin(), wsHistory.end(), client), wsHistory.end());
-                    #endif
-                    #if defined(PLUGIN_ZEROEXPORT)
-                    wsZeroExport.erase(std::remove(wsZeroExport.begin(), wsZeroExport.end(), client), wsZeroExport.end());
-                    #endif
-                    #if defined(PLUGIN_POWERMETER)
-                    wsPowermeter.erase(std::remove(wsPowermeter.begin(), wsPowermeter.end(), client), wsPowermeter.end());
-                    #endif
-                    #if defined(PLUGIN_CONSUMER)
-                    wsConsumer.erase(std::remove(wsConsumer.begin(), wsConsumer.end(), client), wsConsumer.end());
-                    #endif
-                    #if defined(PLUGIN_BATTERY)
-                    wsBattery.erase(std::remove(wsBattery.begin(), wsBattery.end(), client), wsBattery.end());
-                    #endif
+                    uint32_t idToDelete = client->id();
+                    webSocket.erase(
+                        std::remove_if(webSocket.begin(), webSocket.end(), [idToDelete](const auto& pair) {
+                            return pair.second == idToDelete;
+                        }),
+                        webSocket.end()
+                    );
                 } else if (type == WS_EVT_DATA) {
                     DynamicJsonDocument json(50);
                     DeserializationError error = deserializeJson(json, data, len);
                     if (!error) {
-                        String wsType = json[F("type")];
-                        if (String("console") == wsType) {
-                            if (std::find(wsConsole.begin(), wsConsole.end(), client) == wsConsole.end()) {
-                                wsConsole.push_back(client);
+                        uint32_t clientId = client->id();
+                        std::string_view wsType = json["type"].as<std::string_view>();
+                        if (wsType == "console") {
+                            if (std::none_of(webSocket.begin(), webSocket.end(), [clientId](const auto& pair) { return pair.second == clientId; })) {
+                                webSocket.emplace_back(WebsocketType::Console, clientId);
                             }
-                        } else if (String("live") == wsType) {
-                            if (std::find(wsLive.begin(), wsLive.end(), client) == wsLive.end()) {
-                                wsLive.push_back(client);
+                        } else if (wsType == "live") {
+                            if (std::none_of(webSocket.begin(), webSocket.end(), [clientId](const auto& pair) { return pair.second == clientId; })) {
+                                webSocket.emplace_back(WebsocketType::Live, clientId);
                                 mSys->loopThroughInverters([this](Inverter* iv) {
                                     payloadEvent(RealTimeRunData_Debug, iv);
                                 });
                             }
-                        } else if(String("reboot") == wsType) {
+                        } else if(wsType == "reboot") {
                             this->ws.closeAll();
                             mApp->setRebootFlag();
                         }
 
                         #if defined(ENABLE_HISTORY)
-                        else if (String("history") == wsType) {
-                            if (std::find(wsHistory.begin(), wsHistory.end(), client) == wsHistory.end()) {
-                                wsHistory.push_back(client);
+                        else if (wsType == "history") {
+                            if (std::none_of(webSocket.begin(), webSocket.end(), [clientId](const auto& pair) { return pair.second == clientId; })) {
+                                webSocket.emplace_back(WebsocketType::History, clientId);
                                 historyEvent(HistoryData::StorageType::PowerDay);
                             }
                         }
                         #endif
                         #if defined(PLUGIN_ZEROEXPORT)
-                        else if(String("ze") == wsType) {
-                            if (std::find(wsZeroExport.begin(), wsZeroExport.end(), client) == wsZeroExport.end()) {
-                                wsZeroExport.push_back(client);
+                        else if(wsType == "ze") {
+                            if (std::none_of(webSocket.begin(), webSocket.end(), [clientId](const auto& pair) { return pair.second == clientId; })) {
+                                webSocket.emplace_back(WebsocketType::ZeroExport, clientId);
                                 payloadEvent(RealTimeRunData_Debug, mSys->findInverterById(0));
                             }
                         }
                         #endif
                         #if defined(PLUGIN_POWERMETER)
-                        else if(String("pm") == wsType) {
-                            if (std::find(wsPowermeter.begin(), wsPowermeter.end(), client) == wsPowermeter.end()) {
-                                wsPowermeter.push_back(client);
+                        else if(wsType == "pm") {
+                            if (std::none_of(webSocket.begin(), webSocket.end(), [clientId](const auto& pair) { return pair.second == clientId; })) {
+                                webSocket.emplace_back(WebsocketType::Powermeter, clientId);
                                 payloadEventPowermeter();
                             }
                         }
                         #endif
                         #if defined(PLUGIN_CONSUMER)
-                        else if(String("con") == wsType) {
-                            if (std::find(wsConsumer.begin(), wsConsumer.end(), client) == wsConsumer.end()) {
-                                wsConsumer.push_back(client);
+                        else if(wsType == "con") {
+                            if (std::none_of(webSocket.begin(), webSocket.end(), [clientId](const auto& pair) { return pair.second == clientId; })) {
+                                webSocket.emplace_back(WebsocketType::Consumer, clientId);
                                 payloadEventConsumer();
                             }
-                        } else if(String("con_act") == wsType) {
+                        } else if(wsType == "con_act") {
                             ConsumerCfg* cfg = this->con->findCfgById(json[F("id")].as<uint8_t>());
                             if(nullptr != cfg) {
                                 cfg->sollwertTsp = millis();
@@ -263,9 +265,9 @@ class Web : public Component {
                         }
                         #endif
                         #if defined(PLUGIN_BATTERY)
-                        else if(String("bat") == wsType) {
-                            if (std::find(wsBattery.begin(), wsBattery.end(), client) == wsBattery.end()) {
-                                wsBattery.push_back(client);
+                        else if(wsType == "bat") {
+                            if (std::none_of(webSocket.begin(), webSocket.end(), [clientId](const auto& pair) { return pair.second == clientId; })) {
+                                webSocket.emplace_back(WebsocketType::Battery, clientId);
                                 payloadEventBattery();
                             }
                         }
@@ -283,7 +285,7 @@ class Web : public Component {
         }
 
         void debugLogCallback(DebugPrint::Level level, uint64_t timestamp, const char* msg) {
-            if(this->wsConsole.size() == 0)
+            if (std::none_of(webSocket.begin(), webSocket.end(), [](const auto& pair) { return pair.first == WebsocketType::Console; }))
                 return;
 
             this->wsLogMillis = millis();
@@ -303,8 +305,9 @@ class Web : public Component {
             this->wsLogMillis = 0;
             String json;
             serializeJson(this->wsLog, json);
-            for(AsyncWebSocketClient *c : this->wsConsole) {
-                this->ws.text(c->id(), json);
+            for (const auto& [type, clientId] : this->webSocket) {
+                if(WebsocketType::Console == type)
+                    this->ws.text(clientId, json);
             }
             this->wsLog.clear();
         }
@@ -328,13 +331,15 @@ class Web : public Component {
             if(nullptr == iv)
                 return;
 
-            if(wsLive.size() > 0)
-                payloadEventLive(cmd, iv);
+            for (const auto& [type, clientId] : this->webSocket) {
+                if(WebsocketType::Live == type)
+                    payloadEventLive(cmd, iv);
 
-            #if defined(PLUGIN_ZEROEXPORT)
-            if(wsZeroExport.size() > 0)
-                payloadEventZeroExport();
-            #endif
+                #if defined(PLUGIN_ZEROEXPORT)
+                else if(WebsocketType::ZeroExport == type)
+                    payloadEventZeroExport();
+                #endif
+            }
         }
 
         #if defined(PLUGIN_ZEROEXPORT)
@@ -371,8 +376,9 @@ class Web : public Component {
 
             String json;
             serializeJson(this->wsJson, json);
-            for(AsyncWebSocketClient *c : wsZeroExport) {
-                this->ws.text(c->id(), json);
+            for (const auto& [type, clientId] : this->webSocket) {
+                if(WebsocketType::ZeroExport == type)
+                    this->ws.text(clientId, json);
             }
             xSemaphoreGive(this->wsMutex);
         }
@@ -380,7 +386,7 @@ class Web : public Component {
 
         #if defined(PLUGIN_POWERMETER)
         void payloadEventPowermeter() {
-            if(this->wsPowermeter.size() == 0)
+            if (std::none_of(webSocket.begin(), webSocket.end(), [](const auto& pair) { return pair.first == WebsocketType::Powermeter; }))
                 return;
 
             xSemaphoreTake(this->wsMutex, portMAX_DELAY);
@@ -403,8 +409,9 @@ class Web : public Component {
 
             String json;
             serializeJson(this->wsJson, json);
-            for(AsyncWebSocketClient *c : wsPowermeter) {
-                this->ws.text(c->id(), json);
+            for (const auto& [type, clientId] : this->webSocket) {
+                if(WebsocketType::Powermeter == type)
+                    this->ws.text(clientId, json);
             }
             xSemaphoreGive(this->wsMutex);
         }
@@ -412,7 +419,7 @@ class Web : public Component {
 
         #if defined(PLUGIN_CONSUMER)
         void payloadEventConsumer() {
-            if(this->wsConsumer.size() == 0)
+            if (std::none_of(webSocket.begin(), webSocket.end(), [](const auto& pair) { return pair.first == WebsocketType::Consumer; }))
                 return;
 
             xSemaphoreTake(this->wsMutex, portMAX_DELAY);
@@ -432,8 +439,9 @@ class Web : public Component {
 
             String json;
             serializeJson(this->wsJson, json);
-            for(AsyncWebSocketClient *c : wsConsumer) {
-                this->ws.text(c->id(), json);
+            for (const auto& [type, clientId] : this->webSocket) {
+                if(WebsocketType::Consumer == type)
+                    this->ws.text(clientId, json);
             }
             xSemaphoreGive(this->wsMutex);
         }
@@ -441,7 +449,7 @@ class Web : public Component {
 
         #if defined(PLUGIN_BATTERY)
         void payloadEventBattery() {
-            if(this->wsBattery.size() == 0)
+            if (std::none_of(webSocket.begin(), webSocket.end(), [](const auto& pair) { return pair.first == WebsocketType::Battery; }))
                 return;
 
             xSemaphoreTake(this->wsMutex, portMAX_DELAY);
@@ -463,8 +471,9 @@ class Web : public Component {
 
             String json;
             serializeJson(this->wsJson, json);
-            for(AsyncWebSocketClient *c : wsBattery) {
-                this->ws.text(c->id(), json);
+            for (const auto& [type, clientId] : this->webSocket) {
+                if(WebsocketType::Battery == type)
+                    this->ws.text(clientId, json);
             }
             xSemaphoreGive(this->wsMutex);
         }
@@ -518,15 +527,16 @@ class Web : public Component {
 
             String json;
             serializeJson(this->wsJson, json);
-            for(AsyncWebSocketClient *c : wsLive) {
-                this->ws.text(c->id(), json);
+            for (const auto& [type, clientId] : this->webSocket) {
+                if(WebsocketType::Live == type)
+                    this->ws.text(clientId, json);
             }
             xSemaphoreGive(this->wsMutex);
         }
 
         #if defined(ENABLE_HISTORY)
         void historyEvent(HistoryData::StorageType type) {
-            if(wsHistory.size() == 0)
+            if (std::none_of(webSocket.begin(), webSocket.end(), [](const auto& pair) { return pair.first == WebsocketType::History; }))
                 return;
 
             xSemaphoreTake(this->wsMutex, portMAX_DELAY);
@@ -554,8 +564,9 @@ class Web : public Component {
 
             String json;
             serializeJson(this->wsJson, json);
-            for(AsyncWebSocketClient *c : wsHistory) {
-                this->ws.text(c->id(), json);
+            for (const auto& [type, clientId] : this->webSocket) {
+                if(WebsocketType::History == type)
+                    this->ws.text(clientId, json);
             }
             xSemaphoreGive(this->wsMutex);
         }
@@ -1186,25 +1197,17 @@ class Web : public Component {
         HmSystem *mSys = nullptr;
         AsyncWebServer mWeb;
         AsyncWebSocket ws;
-        std::vector<AsyncWebSocketClient*> wsConsole;
-        std::vector<AsyncWebSocketClient*> wsLive;
-        #if defined(ENABLE_HISTORY)
-        std::vector<AsyncWebSocketClient*> wsHistory;
-        #endif
+        std::vector<std::pair<WebsocketType, uint32_t>> webSocket;
         #if defined(PLUGIN_ZEROEXPORT)
-        std::vector<AsyncWebSocketClient*> wsZeroExport;
         ZeroExport *ze;
         #endif
         #if defined(PLUGIN_POWERMETER)
-        std::vector<AsyncWebSocketClient*> wsPowermeter;
         Powermeter *pm;
         #endif
         #if defined(PLUGIN_CONSUMER)
-        std::vector<AsyncWebSocketClient*> wsConsumer;
         Consumer *con;
         #endif
         #if defined(PLUGIN_BATTERY)
-        std::vector<AsyncWebSocketClient*> wsBattery;
         Battery *bat;
         #endif
 
