@@ -175,7 +175,6 @@ class RestApi {
         }
 
         void onApiPostBody(AsyncWebServerRequest *request, uint8_t *data, size_t len, size_t index, size_t total) {
-            request->onDisconnect(nullptr); // workaround to avoid memory leak in AsyncWebServer
             Log.debug(DebugPrint::Function::Web, "onApiPostBody: request->onDisconnect(nullptr) gesetzt");
 
             Log.verbose(DebugPrint::Function::Web, "onApiPostBody");
