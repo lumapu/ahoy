@@ -25,6 +25,8 @@
 #include "PubMqttDiscovery.hpp"
 #include "PubMqttMessage.hpp"
 
+#include "../../utils/SwapBuffer.hpp"
+
 class PubMqtt : public Component {
     public: /*types*/
         using SubscriptionCb = std::function <void(const std::string&, const std::string&, size_t, size_t)>;
@@ -98,13 +100,8 @@ class PubMqtt : public Component {
         char *lwtTopic;
         DisconnectReason disconnectReason;
 
-        std::deque<rxPubMqttMessage> rxQueue;
-        SemaphoreHandle_t rxMutex;
-        StaticSemaphore_t rxMutexBuffer;
-
-        std::deque<txPubMqttMessage> txQueue;
-        SemaphoreHandle_t txMutex;
-        StaticSemaphore_t txMutexBuffer;
+        SwapBuffer<rxPubMqttMessage> rxBuffer;
+        SwapBuffer<txPubMqttMessage> txBuffer;
 
         uint32_t rxCnt;
         uint32_t txCnt;
