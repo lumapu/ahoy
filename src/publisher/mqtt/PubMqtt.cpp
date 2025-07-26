@@ -15,6 +15,7 @@ PubMqtt::PubMqtt(IApp* app, HmSystem* sys, SubscriptionCb subscriptionCb, Connec
     , connectionCb {connectionCb}
     , subscriptionCb {subscriptionCb}
 
+    , enabled {false}
     , networkConnected {false}
 
     , client {}
@@ -42,19 +43,40 @@ PubMqtt::PubMqtt(IApp* app, HmSystem* sys, SubscriptionCb subscriptionCb, Connec
         publish(subTopic, payload, retained, false, qos);
     }}
 {
+    this->client.onConnect([this](bool sessionPreset) { onConnect(sessionPreset); });
+    this->client.onDisconnect([this](DisconnectReason reason) {
+        this->disconnectReason = reason;
+        this->client.connect();
+    });
+    this->client.onMessage([this](const espMqttClientTypes::MessageProperties& properties, const char* topic, const uint8_t* payload, size_t len, size_t index, size_t total) {
+        std::string payload_str(reinterpret_cast<const char*>(payload), len);
+        this->rxBuffer.add(std::move(rxPubMqttMessage(topic, std::move(payload_str), index, total)));
+    });
 }
 
 PubMqtt::~PubMqtt() {
     delete[] this->lwtTopic;
 }
 
-void PubMqtt::setup(SettingMqtt* config, const std::string devName, uint16_t communicationInterval) {
-    this->config = config;
-    this->deviceName = devName;
-    this->inverterData.setup(config->json, communicationInterval);
+void PubMqtt::setup(const SettingMqtt& config, const std::string devName, uint16_t communicationInterval) {
+    if(nullptr != this->config) // disconnect to avoid issues with re-setup
+        this->client.disconnect();
 
-    if (!this->config->enabled)
+    this->enabled = false; // interrupt loop calls until setup is done
+    this->config = &config;
+    this->deviceName = devName;
+
+    if (!this->config->enabled) {
+        Timer.resetTickerByName(TimerMinuteName);
         return; // MQTT is disabled
+    }
+
+    this->inverterData.setup(config.json, communicationInterval);
+
+    if(!this->config->broker.empty()) {
+        this->enabled = false;
+        return;
+    }
 
     setLastWill();
     setClientId();
@@ -62,35 +84,24 @@ void PubMqtt::setup(SettingMqtt* config, const std::string devName, uint16_t com
     if((this->config->user.length() > 0) && (this->config->pwd.length() > 0))
         this->client.setCredentials(this->config->user.c_str(), this->config->pwd.c_str());
 
-    if(!this->config->broker.empty()) {
-        this->client.setServer(this->config->broker.c_str(), this->config->port);
-        this->client.onConnect([this](bool sessionPreset) { onConnect(sessionPreset); });
-        this->client.onDisconnect([this](DisconnectReason reason) {
-            this->disconnectReason = reason;
-            this->client.connect();
-        });
-        this->client.onMessage([this](const espMqttClientTypes::MessageProperties& properties, const char* topic, const uint8_t* payload, size_t len, size_t index, size_t total) {
-            std::string payload_str(reinterpret_cast<const char*>(payload), len);
-            this->rxBuffer.add(std::move(rxPubMqttMessage(topic, std::move(payload_str), index, total)));
-        });
+    this->client.setServer(this->config->broker.c_str(), this->config->port);
+    this->client.connect();
 
-        this->client.connect();
+    Timer.everyMin([this]() {
+        snprintf(this->val.data(), this->val.size(), "%u", Timer.getUptime());
+        publish("uptime", this->val.data());
+        publish("wifi_rssi", String(WiFi.RSSI()).c_str());
+        publish("free_heap", String(ESP.getFreeHeap()).c_str());
+        snprintf(this->val.data(), this->val.size(), "%.2f", ah::readTemperature());
+        publish("cpu_temp", this->val.data());
+    }, TimerMinuteName);
 
-        Timer.everyMin([this]() {
-            snprintf(this->val.data(), this->val.size(), "%u", Timer.getUptime());
-            publish("uptime", this->val.data());
-            publish("wifi_rssi", String(WiFi.RSSI()).c_str());
-            publish("free_heap", String(ESP.getFreeHeap()).c_str());
-            snprintf(this->val.data(), this->val.size(), "%.2f", ah::readTemperature());
-            publish("cpu_temp", this->val.data());
-        }, TimerMinuteName);
-    }
+    this->enabled = true; // enable MQTT after setup is done;
 }
 
 void PubMqtt::loop() {
-    if (!this->config->enabled) {
+    if (!this->enabled)
         return;
-    }
 
     // stage inverter data
     this->inverterData.loop();
@@ -110,7 +121,7 @@ void PubMqtt::loop() {
     auto [txBuf, txLostCnt] = this->txBuffer.consume();
     if(!txBuf.empty()) {
         for(const auto& txEntry : txBuf) {
-            if (!this->networkConnected || !this->config->enabled) {
+            if (!this->networkConnected || !this->enabled) {
                 this->notConnectedCnt++;
                 continue;
             }
@@ -125,6 +136,9 @@ void PubMqtt::loop() {
 }
 
 void PubMqtt::tickerSun(uint32_t sunrise, uint32_t sunset, int16_t offsM, int16_t offsE, bool isSunrise) {
+    if(!this->enabled)
+        return;
+
     publish("sunrise", String(sunrise).c_str(), true);
     publish("sunset", String(sunset).c_str(), true);
     publish("comm_start", String(sunrise + offsM).c_str(), true);
@@ -141,11 +155,17 @@ void PubMqtt::tickerSun(uint32_t sunrise, uint32_t sunset, int16_t offsM, int16_
 }
 
 void PubMqtt::tickerComm(bool disabled) {
+    if(!this->enabled)
+        return;
+
     publish("comm_disabled", ((disabled) ? "true" : "false"), true);
     publish("comm_dis_ts", String(Timer.getTimestamp()).c_str(), true);
 }
 
 void PubMqtt::tickerMidnight() {
+    if(!this->enabled)
+        return;
+
     // set Total YieldDay to zero
     snprintf(this->subTopic.data(), this->subTopic.size(), "total/%s", fields[FLD_YD]);
     snprintf(this->val.data(), this->val.size(), "0");
@@ -173,6 +193,9 @@ PubMqtt::DisconnectReason PubMqtt::getDisconnectReason() {
 }
 
 void PubMqtt::publish(const char *subTopic, const char *payload, bool retained, bool addTopic, uint8_t qos, uint8_t priority) {
+    if(!this->enabled)
+        return;
+
     if (priority > 2) priority = 2; // Begrenzen auf 0–2
 
     if(!this->config->enableRetain && this->config->topic.compare(this->lwtTopic) != 0)
@@ -203,8 +226,10 @@ void PubMqtt::unsubscribeExtern(const std::string subTopic) {
 }
 
 void PubMqtt::sendDiscoveryConfig() {
-    if(!this->config->broker.empty()) // broker configured
-        this->discovery.sendConfig(this->deviceName, this->config->topic, this->config->json);
+    if(!this->enabled)
+        return;
+
+    this->discovery.sendConfig(this->deviceName, this->config->topic, this->config->json);
 }
 
 void PubMqtt::onNetworkConnectionChanged(bool connected) {
@@ -216,13 +241,14 @@ void PubMqtt::onNetworkConnectionChanged(bool connected) {
 }
 
 void PubMqtt::onPayloadEvent(uint8_t cmd, Inverter *iv) {
-    if(this->client.connected() && this->config->enabled) { // prevent overflow if MQTT broker is not reachable
+    if(this->client.connected() && this->enabled) { // prevent overflow if MQTT broker is not reachable
         this->inverterData.onPayloadEvent(cmd, iv);
     }
 }
 
 void PubMqtt::alarmEvent(Inverter *iv) {
-    this->inverterData.alarmEvent(iv);
+    if(this->config->enabled)
+        this->inverterData.alarmEvent(iv);
 }
 
 void PubMqtt::onInveterStateChange(Inverter *iv, InverterStatus oldState, InverterStatus newState) {

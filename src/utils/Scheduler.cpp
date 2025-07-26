@@ -139,6 +139,7 @@ void Scheduler::printSchedulers() {
 }
 
 uint8_t Scheduler::addTicker(scdCb c, uint32_t timeout, uint32_t reload, bool isTimestamp, const char *name) {
+    resetTickerByName(name); // reset ticker with same name
     for (uint8_t i = 0; i < MaxNumberOfTickers; i++) {
         if (!this->tickerInUse[i]) {
             this->tickerInUse[i] = true;

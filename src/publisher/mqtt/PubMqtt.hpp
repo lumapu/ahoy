@@ -52,7 +52,7 @@ class PubMqtt : public Component {
         PubMqtt(IApp* app, HmSystem* sys, SubscriptionCb subscriptionCb, ConnectionCb connectionCb);
         ~PubMqtt();
 
-        void setup(SettingMqtt* config, const std::string devName, uint16_t communicationInterval);
+        void setup(const SettingMqtt& config, const std::string devName, uint16_t communicationInterval);
         void loop();
         void tickerSun(uint32_t sunrise, uint32_t sunset, int16_t offsM, int16_t offsE, bool isSunrise = false);
         void tickerComm(bool disabled);
@@ -90,11 +90,12 @@ class PubMqtt : public Component {
         ConnectionCb connectionCb;
         SubscriptionCb subscriptionCb;
 
+        bool enabled;
         bool networkConnected;
 
         espMqttClient client;
         char clientId[24]; // number of chars is limited to 23 up to v3.1 of MQTT
-        SettingMqtt* config;
+        const SettingMqtt* config;
         std::string  deviceName;
 
         char *lwtTopic;
