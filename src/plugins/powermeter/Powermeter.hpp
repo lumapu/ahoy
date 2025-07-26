@@ -44,7 +44,10 @@ class Powermeter : public Component {
         using NewDataCb = std::function<void(void)>;
         static constexpr uint32_t DeferedDeleteTimeout = 10 * 1000; // milliseconds
 
-      public:
+    private: /* types */
+        enum class Phase { Sum, L1, L2, L3 };
+
+    public:
         Powermeter(IApp *app, HmSystem *sys, HttpClientHelper* httpHelper, NewDataCb newDataCb = nullptr);
         virtual ~Powermeter() = default;
 
@@ -63,6 +66,13 @@ class Powermeter : public Component {
         void onMqttConnect();
         bool onMqttMessage(const std::string& topic, const std::string& payload);
         bool onMqttMessage(const std::string& topic, const uint8_t* payload, size_t len);
+
+    private:
+        #if defined(PM_TYPE_MQTT)
+        void handlePowerPayload(const std::string& topic, const std::string& payload, PowermeterCfg* cfg, Phase phase);
+        void handleEnergyTopic(const std::string& topic, const std::string& payload, const std::string& jsonPath, std::map<std::string, float>& sumMap, float& value, const std::string& mqttKey, PowermeterCfg* cfg);
+        void handleMqttSendData(PowermeterCfg* cfg, const std::string& mqttKey, float value, uint8_t precision);
+        #endif /*PM_TYPE_MQTT*/
 
     private:
         IApp *app;

@@ -6,6 +6,7 @@
 #include "helper.h"
 #include "DebugPrint.hpp"
 #include "../plugins/plugin_lang.h"
+#include <iomanip> // std::setprecision
 
 #define dt_SHORT_STR_LEN_i18n  3 // the length of short strings
 static char buffer_i18n[dt_SHORT_STR_LEN_i18n + 1];  // must be big enough for longest string and the terminating null
@@ -186,5 +187,11 @@ namespace ah {
         #else
         return 0;
         #endif
+    }
+
+    std::string to_string_prec(float value, int decimals) {
+        std::ostringstream ss;
+        ss << std::fixed << std::setprecision(decimals) << value;
+        return ss.str();
     }
 }

@@ -52,6 +52,8 @@ namespace ah {
     uint8_t dumpBuf(char msgBuf[], uint16_t maxLength, uint8_t buf[], uint8_t len, uint8_t firstRepl = 0, uint8_t lastRepl = 0);
     uint32_t getMaxAllocHeap(int reserve = 1024);
 
+    std::string to_string_prec(float value, int decimals);
+
     float readTemperature();
 }
 

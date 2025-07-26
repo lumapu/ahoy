@@ -88,7 +88,7 @@ void NrfRadio::setup(SPIClass *spi, uint8_t pinCe, uint8_t pinCs, uint8_t pinIrq
     xTaskCreatePinnedToCore(
         (TaskFunction_t)startLoop,
         "nrf",
-        2048,
+        4096,
         this,
         TaskPriority,
         &this->taskHandle,

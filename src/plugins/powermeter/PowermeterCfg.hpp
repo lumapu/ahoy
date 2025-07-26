@@ -50,7 +50,8 @@ class PowermeterCfg {
             Sum = 0U,
             L1 = 1U,
             L2 = 2U,
-            L3 = 3U
+            L3 = 3U,
+            Unkown
          };
 
          enum class GetPowerType : uint8_t {

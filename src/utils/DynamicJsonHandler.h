@@ -25,7 +25,7 @@ public:
     virtual ~DynamicJsonHandler() = default;
 
     template<typename T>
-    void addProperty(const String& key, const T& value);
+    void addProperty(const std::string& key, const T& value);
 
     String toString();
     void clear();
@@ -40,7 +40,7 @@ private:
 };
 
 template<typename T>
-void DynamicJsonHandler::addProperty(const String& key, const T& value) {
+void DynamicJsonHandler::addProperty(const std::string& key, const T& value) {
     // Berechnung der Größe
     size_t valueSize = 0;
     if constexpr (std::is_same<T, String>::value || std::is_same<T, std::string>::value) {
