@@ -181,8 +181,7 @@ class RestApi {
             String path = request->url().substring(5);
 
             if(0 == index) {
-                if(nullptr != mTmpBuf)
-                    delete[] mTmpBuf;
+                delete[] mTmpBuf;
                 mTmpBuf = new uint8_t[total+1];
                 mTmpSize = total;
             }
@@ -191,12 +190,12 @@ class RestApi {
 
             if((len + index) != total)
                 return; // not last frame - wait for remaining data before processing
-
+            else
+                mTmpBuf[total] = '\0';
 
             DynamicJsonDocument json(ah::getMaxAllocHeap());
             DeserializationError err = deserializeJson(json, reinterpret_cast<const char*>(mTmpBuf), total);
-            if(nullptr == mTmpBuf)
-                delete[] mTmpBuf;
+            delete[] mTmpBuf;
             mTmpBuf = nullptr;
             json.shrinkToFit();
             Log.debug(DebugPrint::Function::Web, "total size: %d", total);
@@ -938,14 +937,14 @@ class RestApi {
 
                 retval = !prot;
 
-                String cmd = jsonIn[F("cmd")];
-                if(String("get_networks") == cmd)
+                const String cmd = jsonIn["cmd"];
+                if(cmd == "get_networks")
                     jsonOut[F("scan_ready")] = this->app->getAvailNetworks(jsonOut);
-                else if(String("get_wifi_state") == cmd) {
+                else if(cmd == "get_wifi_state") {
                     jsonOut[F("connected")] = this->app->isNetworkConnected([jsonOut](String ip) {
                         jsonOut[F("ip")] = ip;
                     });
-                } else if(String("get_dashboard") == cmd) {
+                } else if(cmd == "get_dashboard") {
                     if(prot) {
                         if((mConfig->sys.protectionMask & SettingSystem::ProtectionMaskIndex) == SettingSystem::ProtectionMaskIndex)
                             retval = false;
@@ -976,23 +975,23 @@ class RestApi {
             }
 
             if(retval && jsonIn.containsKey(F("cmd")) && !isProtected(jsonIn, jsonOut, clientIP)) {
-                String cmd = jsonIn[F("cmd")];
-                if(String("scan_networks") == cmd)
+                const String cmd = jsonIn["cmd"];
+                if(cmd == "scan_networks")
                     this->app->scanNetworks();
-                else if(String("disable_ap") == cmd)
+                else if(cmd == "disable_ap")
                     this->app->disableAP(jsonIn[F("delay")]);
-                else if(String("restart_ahoy") == cmd)
+                else if(cmd == "restart_ahoy")
                     this->app->setRebootFlag();
-                else if(String("cmt_search") == cmd) {
+                else if(cmd == "cmt_search") {
                     if(!this->app->cmtSearch(jsonIn[F("id")], jsonIn[F("to_ch")])) {
                         jsonOut[F("error")] = F("ERR_INVERTER_NOT_FOUND");
                         retval = false;
                     }
-                } else if(String("catch_from_ch") == cmd) {
+                } else if(cmd == "catch_from_ch") {
                     this->app->cmtCatchFromCh(jsonIn[F("id")], jsonIn[F("from_channel")]);
                 }
                 #if defined(PLUGIN_BATTERY)
-                else if(String("bat_mainSwitch_toggle") == cmd) {
+                else if(cmd == "bat_mainSwitch_toggle") {
                     jsonOut[F("id")] = jsonIn[F("id")];
                     BatteryCfg* cfg = this->bat->findCfgById((uint8_t)jsonIn[F("id")]);
                     if(nullptr != cfg) {
@@ -1014,23 +1013,23 @@ class RestApi {
                         retval = false;
                     } else {
 
-                        if(String("power") == cmd)
+                        if(cmd == "power")
                             accepted = iv->setDevControlRequest((jsonIn[F("val")] == 1) ? TurnOn : TurnOff);
-                        else if(String("restart") == cmd)
+                        else if(cmd == "restart")
                             accepted = iv->setDevControlRequest(Restart);
                         else if(cmd.startsWith("limit_")) {
                             iv->powerLimit[0] = static_cast<uint16_t>(std::round(jsonIn["val"].as<float>() * 10.0));
-                            if(String("limit_persistent_relative") == cmd)
+                            if(cmd == "limit_persistent_relative")
                                 iv->powerLimit[1] = RelativPersistent;
-                            else if(String("limit_persistent_absolute") == cmd)
+                            else if(cmd == "limit_persistent_absolute")
                                 iv->powerLimit[1] = AbsolutPersistent;
-                            else if(String("limit_nonpersistent_relative") == cmd)
+                            else if(cmd == "limit_nonpersistent_relative")
                                 iv->powerLimit[1] = RelativNonPersistent;
-                            else if(String("limit_nonpersistent_absolute") == cmd)
+                            else if(cmd == "limit_nonpersistent_absolute")
                                 iv->powerLimit[1] = AbsolutNonPersistent;
 
                             accepted = iv->setDevControlRequest(ActivePowerContr);
-                        } else if(String("dev") == cmd) {
+                        } else if(cmd == "dev") {
                             Log.info("dev cmd");
                             iv->setDevCommand(jsonIn[F("val")].as<int>());
                         } else {
@@ -1054,39 +1053,40 @@ class RestApi {
 
         DynamicJsonDocument* apiSetup(JsonObject jsonIn, const char *clientIP) {
             DynamicJsonDocument* doc = new DynamicJsonDocument(1000);
-            JsonObject jsonOut = doc->to<JsonObject>();
+
             bool retval = true;
 
-            if(isProtected(jsonIn, jsonOut, clientIP))
+            if(isProtected(jsonIn, doc->to<JsonObject>(), clientIP))
                 retval = false;
             else {
-                String cmd = jsonIn[F("cmd")];
-                if(String("get_config") == cmd) {
+                const String cmd = jsonIn["cmd"];
+                if(cmd == F("get_config")) {
                     jsonIn.clear();
                     delete doc;
                     doc = new DynamicJsonDocument(ah::getMaxAllocHeap());
-                    jsonOut = doc->to<JsonObject>();
-                    this->app->getConfiguration(jsonOut);
-                } else if(String("set_config") == cmd)
+                    this->app->getConfiguration(doc->to<JsonObject>());
+                } else if(cmd == F("set_config"))
                     retval = this->app->setConfiguration(jsonIn);
-                else if(String("clear_config") == cmd)
+                else if(cmd == F("clear_config"))
                     this->app->eraseSettings();
-                else if(String("set_time") == cmd)
+                else if(cmd == F("set_time"))
                     this->app->setTimestamp(jsonIn[F("val")]);
-                else if(String("sync_ntp") == cmd)
+                else if(cmd == F("sync_ntp"))
                     this->app->setTimestamp(0); // 0: update ntp flag
-                else if(String("serial_utc_offset") == cmd)
+                else if(cmd == F("serial_utc_offset"))
                     mTimezoneOffset = jsonIn[F("val")];
-                else if(String("discovery_cfg") == cmd)
+                else if(cmd == F("discovery_cfg"))
                     this->app->setMqttDiscoveryFlag(); // for homeassistant
-                else if(String("save_wifi") == cmd) {
+                else if(cmd == F("save_wifi")) {
                     this->app->setWifiCredentials(jsonIn);
                 } else {
+                    JsonObject jsonOut = doc->to<JsonObject>();
                     jsonOut[F("error")] = F("ERR_UNKNOWN_CMD");
                     retval = false;
                 }
             }
 
+            JsonObject jsonOut = doc->to<JsonObject>();
             jsonOut["success"] = retval;
 
             return doc;
