@@ -46,7 +46,8 @@ PubMqtt::PubMqtt(IApp* app, HmSystem* sys, SubscriptionCb subscriptionCb, Connec
     this->client.onConnect([this](bool sessionPreset) { onConnect(sessionPreset); });
     this->client.onDisconnect([this](DisconnectReason reason) {
         this->disconnectReason = reason;
-        this->client.connect();
+        if(this->enabled)
+            this->client.connect();
     });
     this->client.onMessage([this](const espMqttClientTypes::MessageProperties& properties, const char* topic, const uint8_t* payload, size_t len, size_t index, size_t total) {
         std::string payload_str(reinterpret_cast<const char*>(payload), len);
@@ -59,10 +60,10 @@ PubMqtt::~PubMqtt() {
 }
 
 void PubMqtt::setup(const SettingMqtt& config, const std::string devName, uint16_t communicationInterval) {
+    this->enabled = false; // interrupt loop calls until setup is done
     if(nullptr != this->config) // disconnect to avoid issues with re-setup
         this->client.disconnect();
 
-    this->enabled = false; // interrupt loop calls until setup is done
     this->config = &config;
     this->deviceName = devName;
 
@@ -73,7 +74,7 @@ void PubMqtt::setup(const SettingMqtt& config, const std::string devName, uint16
 
     this->inverterData.setup(config.json, communicationInterval);
 
-    if(!this->config->broker.empty()) {
+    if(this->config->broker.empty()) {
         this->enabled = false;
         return;
     }
@@ -85,7 +86,6 @@ void PubMqtt::setup(const SettingMqtt& config, const std::string devName, uint16
         this->client.setCredentials(this->config->user.c_str(), this->config->pwd.c_str());
 
     this->client.setServer(this->config->broker.c_str(), this->config->port);
-    this->client.connect();
 
     Timer.everyMin([this]() {
         snprintf(this->val.data(), this->val.size(), "%u", Timer.getUptime());
@@ -97,6 +97,7 @@ void PubMqtt::setup(const SettingMqtt& config, const std::string devName, uint16
     }, TimerMinuteName);
 
     this->enabled = true; // enable MQTT after setup is done;
+    this->client.connect();
 }
 
 void PubMqtt::loop() {
@@ -234,7 +235,7 @@ void PubMqtt::sendDiscoveryConfig() {
 
 void PubMqtt::onNetworkConnectionChanged(bool connected) {
     this->networkConnected = connected;
-    if(connected)
+    if(connected & this->enabled)
         this->client.connect();
     else
         this->client.disconnect();
