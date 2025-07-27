@@ -1052,19 +1052,23 @@ class RestApi {
         }
 
         DynamicJsonDocument* apiSetup(JsonObject jsonIn, const char *clientIP) {
-            DynamicJsonDocument* doc = new DynamicJsonDocument(1000);
+            const String cmd = jsonIn["cmd"];
+            DynamicJsonDocument* doc;
 
+            if(cmd == F("get_config"))
+                doc = new DynamicJsonDocument(ah::getMaxAllocHeap());
+            else
+                doc = new DynamicJsonDocument(1000);
+
+            JsonObject jsonOut = doc->to<JsonObject>();
             bool retval = true;
 
-            if(isProtected(jsonIn, doc->to<JsonObject>(), clientIP))
+            if(isProtected(jsonIn, jsonOut, clientIP))
                 retval = false;
             else {
-                const String cmd = jsonIn["cmd"];
                 if(cmd == F("get_config")) {
                     jsonIn.clear();
-                    delete doc;
-                    doc = new DynamicJsonDocument(ah::getMaxAllocHeap());
-                    this->app->getConfiguration(doc->to<JsonObject>());
+                    this->app->getConfiguration(jsonOut);
                 } else if(cmd == F("set_config"))
                     retval = this->app->setConfiguration(jsonIn);
                 else if(cmd == F("clear_config"))
@@ -1080,13 +1084,11 @@ class RestApi {
                 else if(cmd == F("save_wifi")) {
                     this->app->setWifiCredentials(jsonIn);
                 } else {
-                    JsonObject jsonOut = doc->to<JsonObject>();
                     jsonOut[F("error")] = F("ERR_UNKNOWN_CMD");
                     retval = false;
                 }
             }
 
-            JsonObject jsonOut = doc->to<JsonObject>();
             jsonOut["success"] = retval;
 
             return doc;
