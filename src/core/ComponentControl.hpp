@@ -13,35 +13,47 @@
 class ComponentControl {
     private: /* types */
         static constexpr uint8_t WdtFeedThreshold = 100; // [ms]
-        static constexpr uint32_t PrintInterval = 60000; // [ms]
+        // static constexpr uint32_t PrintInterval = 60000; // [ms]
 
     public:
         ComponentControl()
-            : lastPrint {millis()}
+            // : lastPrint {millis()}
         {}
 
         virtual ~ComponentControl() = default;
 
         void componentSetup() {
-            esp_task_wdt_reset();
-            uint32_t lastFeed = millis();
+            uint32_t lastFeed = 0;
+
             for (auto& component : components) {
+
+                unsigned long now = millis();
+                if(now - lastFeed > WdtFeedThreshold) {
+                    esp_task_wdt_reset();
+                    lastFeed = now;
+                }
+
                 if (component && nullptr != component->setupCallback) {
                     uint32_t startTime = millis();
                     (component->setupCallback)();
                     component->setSetupTime(millis() - startTime);
                 }
 
-                if(millis() - lastFeed > WdtFeedThreshold)
-                    esp_task_wdt_reset();
             }
 
         }
 
         void componentLoop() {
-            esp_task_wdt_reset();
-            uint32_t lastFeed = millis();
+            uint32_t lastFeed = 0;
+
             for (auto& component : components) {
+
+                unsigned long now = millis();
+                if(now - lastFeed > WdtFeedThreshold) {
+                    esp_task_wdt_reset();
+                    lastFeed = now;
+                }
+
                 if (component && !component->getPreventLoop()) {
                     uint32_t startTime = millis();
                     component->loop();
@@ -49,14 +61,12 @@ class ComponentControl {
                     yield();
                 }
 
-                if(millis() - lastFeed > WdtFeedThreshold)
-                    esp_task_wdt_reset();
             }
 
-            if(millis() - this->lastPrint > PrintInterval) {
-                //printComponentTimings();
-                this->lastPrint = millis();
-            }
+            // if(millis() - this->lastPrint > PrintInterval) {
+            //     //printComponentTimings();
+            //     this->lastPrint = millis();
+            // }
         }
 
         void registerComponent(Component* component, std::function<void()> setupCb = nullptr) {
@@ -83,20 +93,20 @@ class ComponentControl {
             }
         }
 
-        /*void printComponentTimings() {
-            uint32_t millisNow = millis();
-            Log.info("-----");
-            Log.info("Component Timings");
-            for(auto& comp : components) {
-                String setupStr = (comp->setupCallback == nullptr) ? "   n/a" : String(comp->getSetupTime()) + "ms";
-                Log.info("-> total: %4.1f%%, max: %4dms, setup: %6s :: %s",
-                    (double)comp->getTotalLoopTime() / millisNow * 100.0f,
-                    comp->getMaxLoopTime(),
-                    setupStr.c_str(),
-                    comp->getName());
-            }
-            Log.info("-----");
-        }*/
+        // /*void printComponentTimings() {
+        //     uint32_t millisNow = millis();
+        //     Log.info("-----");
+        //     Log.info("Component Timings");
+        //     for(auto& comp : components) {
+        //         String setupStr = (comp->setupCallback == nullptr) ? "   n/a" : String(comp->getSetupTime()) + "ms";
+        //         Log.info("-> total: %4.1f%%, max: %4dms, setup: %6s :: %s",
+        //             (double)comp->getTotalLoopTime() / millisNow * 100.0f,
+        //             comp->getMaxLoopTime(),
+        //             setupStr.c_str(),
+        //             comp->getName());
+        //     }
+        //     Log.info("-----");
+        // }*/
 
         void getComponentTimings(JsonObject obj) {
             JsonArray arr = obj.createNestedArray("components");
@@ -111,13 +121,13 @@ class ComponentControl {
             }
         }
 
-        /*void reboot() {
+        // /*void reboot() {
 
-        }*/
+        // }*/
 
     private:
         std::vector<Component*> components;
-        uint32_t lastPrint;
+        // uint32_t lastPrint;
 };
 
 #endif /* __COMPONENT_CONTROL_HPP__ */
