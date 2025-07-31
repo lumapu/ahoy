@@ -62,9 +62,29 @@ class HttpClientHelper : public Component {
         }
         virtual ~HttpClientHelper() = default;
 
+        // void add(const std::string& url, std::string auth, HttpClientCallback callback) {
+        //     xSemaphoreTake(mutex, portMAX_DELAY);
+        //     this->queue.push(HttpClientRequest(url, auth, callback));
+        //     xSemaphoreGive(mutex);
+        // }
+
         void add(const std::string& url, std::string auth, HttpClientCallback callback) {
             xSemaphoreTake(mutex, portMAX_DELAY);
-            this->queue.push(HttpClientRequest(url, auth, callback));
+
+            bool exists = false;
+            for (std::queue<HttpClientRequest> tmp = queue; !tmp.empty(); tmp.pop()) {
+                if (tmp.front().url == url) {
+                    exists = true;
+                    break;
+                }
+            }
+
+            if (!exists) {
+                queue.emplace(url, std::move(auth), std::move(callback));
+            } else {
+                Log.info("HttpClientHelper: URL bereits in Queue: %s", url.c_str());
+            }
+
             xSemaphoreGive(mutex);
         }
 
