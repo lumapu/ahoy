@@ -12,6 +12,7 @@
     #include "../hms/CmtRadio.hpp"
 #endif
 
+
 Settings::Settings(HmSystem *sys, SettingsUpdatedNotifier notifier)
     : settings {
         &this->cfg.sys,
@@ -173,6 +174,7 @@ void Settings::toJson(JsonObject obj) {
 }
 
 bool Settings::fromJson(JsonObject obj) {
+    SettingChanges changes;
     for (const auto& elm : settings) {
         if(obj.containsKey(elm->getKey())) {
             String before = getJsonString(elm);
@@ -181,16 +183,17 @@ bool Settings::fromJson(JsonObject obj) {
             if(this->bootDone) {
                 String updated = getJsonString(elm);
                 if(!updated.equals(before)) {
-                    Log.info("changed: %s setting", elm->getKey());
-                    #warning implement a way to notify the system about setting changes
+                    changes.set(elm->getChangeFlag());
+                    Log.debug(DebugPrint::Function::System, "changed: %s setting", elm->getKey());
                 }
             }
 
+            #warning remove next line once notifier is implemented
             elm->setup(); // call settings setup method
         }
     }
 
-    this->settingsUpdatedNotifier(&this->cfg);
+    this->settingsUpdatedNotifier(changes);
 
     this->sys->loopThroughRadios([this](Radio* radio) {
         radio->setDebugOptions(this->cfg.serial.debug, this->cfg.serial.privacyLog, this->cfg.serial.printWholeTrace);

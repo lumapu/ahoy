@@ -29,6 +29,10 @@ const char* SettingDisplay::getKey() {
     return key;
 }
 
+SettingChanges::SettingChange SettingDisplay::getChangeFlag() const {
+    return SettingChange::Display;
+}
+
 void SettingDisplay::toJson(JsonObject obj, bool includePassword) {
     obj[F("type")]     = this->type;
     obj[F("pwrSafe")]  = (bool) this->pwrSaveAtIvOffline;

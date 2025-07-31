@@ -24,6 +24,10 @@ const char* SettingPowermeter::getKey() {
     return key;
 }
 
+SettingChanges::SettingChange SettingPowermeter::getChangeFlag() const {
+    return SettingChange::Powermeter;
+}
+
 // Funktion zum Berechnen des SHA-256 Hashes
 // TODO: Diese Funktion ist nicht bestandteil der Klasse SettingPowermeter und gehört somit entweder nicht hier her oder muss bestandteil der Klasse werden oder der Code in fromJson integriert wenn er nur dort benötigt wird ... je nachdem wenn die anderen Powermeter implementiert/getestet wurden
 std::string calculateSHA256(std::string input) {

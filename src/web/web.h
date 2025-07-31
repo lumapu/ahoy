@@ -668,13 +668,6 @@ class Web : public Component {
         }
 
         void doUpdate(AsyncWebServerRequest *request) {
-            #if defined(ETHERNET)
-            // workaround for AsyncWebServer_ESP32_W5500, because it can't distinguish
-            // between HTTP_GET and HTTP_POST if both are registered
-            if(request->method() == HTTP_GET)
-                onUpdate(request);
-            #endif
-
             String txt;
             if (!Update.hasError())
                 txt = "success";
@@ -791,6 +784,7 @@ class Web : public Component {
             static const char favicon_type[] PROGMEM = "image/x-icon";
             AsyncWebServerResponse *response = beginResponse(request, 200, favicon_type, favicon_ico, favicon_ico_len);
             response->addHeader(F("Content-Encoding"), "gzip");
+            response->addHeader(F("Cache-Control"), F("max-age=604800"));
             request->send(response);
         }
 
@@ -881,9 +875,9 @@ class Web : public Component {
         int messNum = 0;
 
         void onDebug(AsyncWebServerRequest *request) {
-            Timer.printSchedulers();
+            //Timer.printSchedulers();
             AsyncWebServerResponse *response = request->beginResponse(200, F("text/html; charset=UTF-8"), "ok");
-            if(request->hasParam("n")) {
+            /*if(request->hasParam("n")) {
                 messNum = request->getParam("n")->value().toInt();
                 Timer.resetTickerByName("mess");
 
@@ -893,7 +887,7 @@ class Web : public Component {
                         yield();
                     }
                 }, "mess");
-            }
+            }*/
             request->send(response);
         }
 

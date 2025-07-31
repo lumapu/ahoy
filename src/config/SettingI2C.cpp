@@ -24,6 +24,10 @@ const char* SettingI2C::getKey() {
     return key;
 }
 
+SettingChanges::SettingChange SettingI2C::getChangeFlag() const {
+    return SettingChange::I2c;
+}
+
 void SettingI2C::toJson(JsonObject obj, bool includePassword) {
     obj[F("en")]   = this->enabled;
     obj[F("pinSDA")] = this->pinSDA;

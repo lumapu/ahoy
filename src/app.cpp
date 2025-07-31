@@ -14,7 +14,7 @@ app::app()
     , web {this, &mSys}
     , api {this, &mSys, this->web.getWebSrvPtr()}
     , protection {nullptr}
-    , mSettings(&mSys, [this](const Settings::Config* cfg) { onSettingsChanged(cfg); })
+    , mSettings(&mSys, [this](const SettingChanges& changes) { onSettingsChanged(changes); })
     , mConfig {nullptr}
     , savePending {false}
     , saveReboot {false}
@@ -771,6 +771,9 @@ void app::onInverterAdded(Inverter *iv) {
     });
 }
 
-void app::onSettingsChanged(const Settings::Config *config) {
-
+void app::onSettingsChanged(const SettingChanges& changes) {
+    if(changes.isSet(SettingChange::Mqtt)) {
+        reconfigureComponent("MqTT");
+        mMqtt.onNetworkConnectionChanged(mNetwork->isConnected());
+    }
 }

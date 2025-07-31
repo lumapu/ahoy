@@ -18,6 +18,7 @@ class SettingPowermeter : public SettingBase {
         virtual ~SettingPowermeter() = default;
 
         const char* getKey() override;
+        SettingChange getChangeFlag() const override;
         void toJson(JsonObject obj, bool includePassword = false) override;
         void fromJson(JsonObject obj) override;
 

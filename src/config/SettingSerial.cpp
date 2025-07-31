@@ -23,6 +23,10 @@ const char* SettingSerial::getKey() {
     return key;
 }
 
+SettingChanges::SettingChange SettingSerial::getChangeFlag() const {
+    return SettingChange::Serial;
+}
+
 void SettingSerial::toJson(JsonObject obj, bool includePassword) {
     char buf[16];
 

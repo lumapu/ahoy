@@ -22,6 +22,10 @@ const char* SettingConsumer::getKey() {
     return key;
 }
 
+SettingChanges::SettingChange SettingConsumer::getChangeFlag() const {
+    return SettingChange::Consumer;
+}
+
 void SettingConsumer::toJson(JsonObject obj, bool includePassword) {
     obj[F("enabled")] = this->enabled;
     obj[F("log_over_webserial")] = this->log_over_webserial;

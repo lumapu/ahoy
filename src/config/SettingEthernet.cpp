@@ -21,6 +21,10 @@ const char* SettingEthernet::getKey() {
     return key;
 }
 
+SettingChanges::SettingChange SettingEthernet::getChangeFlag() const {
+    return SettingChange::Ethernet;
+}
+
 void SettingEthernet::toJson(JsonObject obj, bool includePassword) {
     obj[F("en")]   = this->enabled;
     obj[F("cs")]   = this->pinCs;

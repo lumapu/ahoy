@@ -19,6 +19,10 @@ const char* SettingNvs::getKey() {
     return key;
 }
 
+SettingChanges::SettingChange SettingNvs::getChangeFlag() const {
+    return SettingChange::Nvs;
+}
+
 void SettingNvs::toJson(JsonObject obj, bool includePassword) {
     obj[F("en")]   = this->enabled;
     obj[F("mode")] = (uint8_t)this->mode;

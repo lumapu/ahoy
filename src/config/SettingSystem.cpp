@@ -23,6 +23,10 @@ const char* SettingSystem::getKey() {
     return key;
 }
 
+SettingChanges::SettingChange SettingSystem::getChangeFlag() const {
+    return SettingChange::System;
+}
+
 void SettingSystem::toJson(JsonObject obj, bool includePassword) {
     obj[F("name")] = this->deviceName;
     if(includePassword)

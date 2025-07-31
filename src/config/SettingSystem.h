@@ -55,6 +55,7 @@ class SettingSystem : public SettingBase {
         virtual ~SettingSystem() = default;
 
         const char* getKey() override;
+        SettingChange getChangeFlag() const override;
         void toJson(JsonObject obj, bool includePassword = false) override;
         void fromJson(JsonObject obj) override;
 

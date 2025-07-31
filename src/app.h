@@ -157,6 +157,7 @@ using namespace mqttHelper;
 class app : public IApp, ComponentControl {
     public: /* types */
         using InverterStatus = Inverter::InverterStatus;
+        using SettingChange = SettingChanges::SettingChange;
 
     public:
         app();
@@ -193,7 +194,7 @@ class app : public IApp, ComponentControl {
             this->ComponentControl::registerComponent(comp, setupCb);
         }
 
-        void unregisterComponent(String name) {
+        void unregisterComponent(std::string name) {
             this->ComponentControl::unregisterComponent(name);
         }
 
@@ -455,7 +456,7 @@ class app : public IApp, ComponentControl {
         void unsubscribeExtern(const char *subTopic) override;
 
 	    void onInverterAdded(Inverter *iv);
-        void onSettingsChanged(const Settings::Config *config);
+        void onSettingsChanged(const SettingChanges& changes);
 
     private:
         #define CHECK_AVAIL     true

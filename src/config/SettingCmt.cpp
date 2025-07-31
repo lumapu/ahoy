@@ -21,6 +21,10 @@ const char* SettingCmt::getKey() {
     return key;
 }
 
+SettingChanges::SettingChange SettingCmt::getChangeFlag() const {
+    return SettingChange::Cmt;
+}
+
 void SettingCmt::setup() {
     if(this->enabled) {
         CmtRadio* radio = (CmtRadio*)this->sys->getRadio(Radio::Type::CMT);

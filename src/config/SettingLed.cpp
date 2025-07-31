@@ -16,6 +16,10 @@ const char* SettingLed::getKey() {
     return key;
 }
 
+SettingChanges::SettingChange SettingLed::getChangeFlag() const {
+    return SettingChange::Led;
+}
+
 void SettingLed::toJson(JsonObject obj, bool includePassword) {
     obj[F("d0")]       = this->led[0];
     obj[F("d1")]       = this->led[1];

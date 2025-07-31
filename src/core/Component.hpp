@@ -8,7 +8,7 @@
 
 class Component {
     public:
-        Component(String name)
+        Component(std::string name)
             : preventLoopCall {false}
             , name {std::move(name)}
             , setupTime {0}
@@ -26,12 +26,13 @@ class Component {
             return this->preventLoopCall;
         }
 
-        String getName() const {
+        std::string getName() const {
             return name;
         }
 
         void setSetupTime(uint32_t time) {
-            this->setupTime = time;
+            if(time > this->setupTime)
+                this->setupTime = time;
         }
 
         void updateTimeInfo(uint32_t loopTime) {
@@ -55,7 +56,7 @@ class Component {
 
     protected:
         bool preventLoopCall;
-        String name;
+        std::string name;
         uint32_t setupTime;
         uint32_t totalLoopTime;
         uint32_t maxLoopTime;

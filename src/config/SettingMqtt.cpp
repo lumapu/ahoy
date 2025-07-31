@@ -22,6 +22,10 @@ const char* SettingMqtt::getKey() {
     return key;
 }
 
+SettingChanges::SettingChange SettingMqtt::getChangeFlag() const {
+    return SettingChange::Mqtt;
+}
+
 void SettingMqtt::toJson(JsonObject obj, bool includePassword) {
     obj[F("en")] = enabled;
     obj[F("broker")] = broker;

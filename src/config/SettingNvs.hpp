@@ -19,6 +19,7 @@ class SettingNvs : public SettingBase { // NVS = non volatile storage
         virtual ~SettingNvs() = default;
 
         const char* getKey() override;
+        SettingChange getChangeFlag() const override;
         void toJson(JsonObject obj, bool includePassword = false) override;
         void fromJson(JsonObject obj) override;
 

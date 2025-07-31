@@ -21,6 +21,10 @@ const char* SettingDtu::getKey() {
     return key;
 }
 
+SettingChanges::SettingChange SettingDtu::getChangeFlag() const {
+    return SettingChange::Dtu;
+}
+
 void SettingDtu::toJson(JsonObject obj, bool includePassword) {
     obj[F("intvl")]          = this->sendInterval;
     obj[F("rstMidNight")]    = (bool) this->rstValsAtMidNight;

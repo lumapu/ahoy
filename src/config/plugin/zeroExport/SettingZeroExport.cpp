@@ -22,6 +22,10 @@ const char* SettingZeroExport::getKey() {
     return key;
 }
 
+SettingChanges::SettingChange SettingZeroExport::getChangeFlag() const {
+    return SettingChange::ZeroExport;
+}
+
 void SettingZeroExport::toJson(JsonObject obj, bool includePassword) {
     obj[F("enabled")] = this->enabled;
     obj[F("log_over_webserial")] = this->log_over_webserial;

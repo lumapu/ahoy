@@ -99,7 +99,7 @@ class Settings {
             //uint16_t configVersion;
         };
 
-        using SettingsUpdatedNotifier = std::function<void(const Settings::Config*)>;
+        using SettingsUpdatedNotifier = std::function<void(const SettingChanges& changes)>;
 
     public:
         Settings(HmSystem *sys, SettingsUpdatedNotifier notifier);

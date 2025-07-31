@@ -18,6 +18,10 @@ const char* SettingWifi::getKey() {
     return key;
 }
 
+SettingChanges::SettingChange SettingWifi::getChangeFlag() const {
+    return SettingChange::Wifi;
+}
+
 void SettingWifi::toJson(JsonObject obj, bool includePassword) {
     obj[F("ssid")] = this->stationSsid;
     if(includePassword) {

@@ -10,6 +10,7 @@
 
 #include <ArduinoJson.h>
 #include "../hm/HmSystem.hpp"
+#include "SettingChanges.hpp"
 
 #if defined(PLUGIN_ZEROEXPORT)
 class ZeroExport;
@@ -34,11 +35,15 @@ class Battery;
 
 
 class SettingBase {
+    protected: /* types */
+        using SettingChange = SettingChanges::SettingChange;
+
     public:
         SettingBase();
         virtual ~SettingBase() = default;
 
         virtual const char* getKey() = 0;
+        virtual SettingChange getChangeFlag() const = 0;
         virtual void setup();
         virtual void toJson(JsonObject obj, bool includePassword = false) = 0;
         virtual void fromJson(JsonObject obj) = 0;

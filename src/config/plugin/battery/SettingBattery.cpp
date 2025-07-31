@@ -22,6 +22,10 @@ const char* SettingBattery::getKey() {
     return key;
 }
 
+SettingChanges::SettingChange SettingBattery::getChangeFlag() const {
+    return SettingChange::Battery;
+}
+
 void SettingBattery::toJson(JsonObject obj, bool includePassword) {
     obj[F("enabled")] = this->enabled;
     obj[F("log_over_webserial")] = this->log_over_webserial;

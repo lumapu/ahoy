@@ -8,6 +8,10 @@ const char* SettingStaticIp::getKey() {
     return key;
 }
 
+SettingChanges::SettingChange SettingStaticIp::getChangeFlag() const {
+    return SettingChange::Ip;
+}
+
 void SettingStaticIp::toJson(JsonObject obj, bool includePassword) {
     char buf[16];
 

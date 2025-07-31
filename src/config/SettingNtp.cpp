@@ -17,6 +17,10 @@ const char* SettingNtp::getKey() {
     return key;
 }
 
+SettingChanges::SettingChange SettingNtp::getChangeFlag() const {
+    return SettingChange::Ntp;
+}
+
 void SettingNtp::toJson(JsonObject obj, bool includePassword) {
     obj[F("addr")] = this->addr;
     obj[F("port")] = this->port;

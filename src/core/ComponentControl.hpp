@@ -34,8 +34,22 @@ class ComponentControl {
 
                 if(millis() - lastFeed > WdtFeedThreshold)
                     esp_task_wdt_reset();
+                //Log.info("Registered component: %s, free heap: %u bytes", component->getName().c_str(), ESP.getFreeHeap());
             }
+        }
 
+        void reconfigureComponent(const std::string& name) {
+            for (auto& component : components) {
+                if (component && component->getName() == name) {
+                    Log.info("Reconfiguring component: %s", name.c_str());
+                    if (nullptr != component->setupCallback) {
+                        uint32_t startTime = millis();
+                        (component->setupCallback)();
+                        component->setSetupTime(millis() - startTime);
+                    }
+                    return;
+                }
+            }
         }
 
         void componentLoop() {
@@ -73,7 +87,7 @@ class ComponentControl {
             }
         }
 
-        void unregisterComponent(String name) {
+        void unregisterComponent(std::string name) {
             for(auto it = components.begin(); it != components.end(); ++it) {
                 if ((*it)->getName() == name) {
                     Log.info("Unregistering component: %s", name.c_str());

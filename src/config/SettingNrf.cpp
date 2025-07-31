@@ -21,6 +21,10 @@ const char* SettingNrf::getKey() {
     return key;
 }
 
+SettingChanges::SettingChange SettingNrf::getChangeFlag() const {
+    return SettingChange::Nrf;
+}
+
 void SettingNrf::setup() {
     if(!this->enabled)
         return;
