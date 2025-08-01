@@ -13,11 +13,9 @@
 class ComponentControl {
     private: /* types */
         static constexpr uint8_t WdtFeedThreshold = 100; // [ms]
-        // static constexpr uint32_t PrintInterval = 60000; // [ms]
 
     public:
         ComponentControl()
-            // : lastPrint {millis()}
         {}
 
         virtual ~ComponentControl() = default;
@@ -26,9 +24,8 @@ class ComponentControl {
             uint32_t lastFeed = 0;
 
             for (auto& component : components) {
-
                 unsigned long now = millis();
-                if(now - lastFeed > WdtFeedThreshold) {
+                if((now - lastFeed) > WdtFeedThreshold) {
                     esp_task_wdt_reset();
                     lastFeed = now;
                 }
@@ -38,9 +35,6 @@ class ComponentControl {
                     (component->setupCallback)();
                     component->setSetupTime(millis() - startTime);
                 }
-
-                if(millis() - lastFeed > WdtFeedThreshold)
-                    esp_task_wdt_reset();
                 //Log.info("Registered component: %s, free heap: %u bytes", component->getName().c_str(), ESP.getFreeHeap());
             }
         }
@@ -63,9 +57,8 @@ class ComponentControl {
             uint32_t lastFeed = 0;
 
             for (auto& component : components) {
-
                 unsigned long now = millis();
-                if(now - lastFeed > WdtFeedThreshold) {
+                if((now - lastFeed) > WdtFeedThreshold) {
                     esp_task_wdt_reset();
                     lastFeed = now;
                 }
@@ -78,11 +71,6 @@ class ComponentControl {
                 }
 
             }
-
-            // if(millis() - this->lastPrint > PrintInterval) {
-            //     //printComponentTimings();
-            //     this->lastPrint = millis();
-            // }
         }
 
         void registerComponent(Component* component, std::function<void()> setupCb = nullptr) {
@@ -109,21 +97,6 @@ class ComponentControl {
             }
         }
 
-        // /*void printComponentTimings() {
-        //     uint32_t millisNow = millis();
-        //     Log.info("-----");
-        //     Log.info("Component Timings");
-        //     for(auto& comp : components) {
-        //         String setupStr = (comp->setupCallback == nullptr) ? "   n/a" : String(comp->getSetupTime()) + "ms";
-        //         Log.info("-> total: %4.1f%%, max: %4dms, setup: %6s :: %s",
-        //             (double)comp->getTotalLoopTime() / millisNow * 100.0f,
-        //             comp->getMaxLoopTime(),
-        //             setupStr.c_str(),
-        //             comp->getName());
-        //     }
-        //     Log.info("-----");
-        // }*/
-
         void getComponentTimings(JsonObject obj) {
             JsonArray arr = obj.createNestedArray("components");
             uint32_t millisNow = millis();
@@ -137,13 +110,8 @@ class ComponentControl {
             }
         }
 
-        // /*void reboot() {
-
-        // }*/
-
     private:
         std::vector<Component*> components;
-        // uint32_t lastPrint;
 };
 
 #endif /* __COMPONENT_CONTROL_HPP__ */
