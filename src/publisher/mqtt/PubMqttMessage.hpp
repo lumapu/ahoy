@@ -41,13 +41,15 @@ class rxPubMqttMessage {
 class txPubMqttMessage {
     public:
         // Konstruktor
-        txPubMqttMessage(std::string&& topic, const std::string& payload, size_t index, size_t total, uint8_t qos, bool retain = false)
+        txPubMqttMessage(std::string&& topic, const std::string& payload, size_t index, size_t total, uint8_t qos, bool retain = false, uint16_t packetId = 0, uint32_t sendTsp = 0)
         : topic(std::move(topic))
         , payload(std::move(payload))
         , index(index)
         , total(total)
         , qos(qos)
         , retain(retain)
+        , packetId(packetId)
+        , sendTsp(sendTsp)
         {}
 
         // Move-Konstruktor
@@ -68,6 +70,9 @@ class txPubMqttMessage {
         size_t total;
         uint8_t qos;
         bool retain;
+
+        uint16_t packetId;
+        uint32_t sendTsp;
 };
 
 #endif /*__PUB_MQTT_MESSAGE_H__*/

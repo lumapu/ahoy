@@ -23,7 +23,7 @@ PubMqtt::PubMqtt(IApp* app, HmSystem* sys, SubscriptionCb subscriptionCb, Connec
     , config {nullptr}
     , deviceName {}
 
-    , lwtTopic {nullptr}
+    , lwtTopic {""}
     , disconnectReason {DisconnectReason::USER_OK}
 
     , rxBuffer {}
@@ -53,10 +53,12 @@ PubMqtt::PubMqtt(IApp* app, HmSystem* sys, SubscriptionCb subscriptionCb, Connec
         std::string payload_str(reinterpret_cast<const char*>(payload), len);
         this->rxBuffer.add(std::move(rxPubMqttMessage(topic, std::move(payload_str), index, total)));
     });
+    this->client.onPublish([this](const uint16_t id) {
+        this->onPublishEvent(id);
+    });
 }
 
 PubMqtt::~PubMqtt() {
-    delete[] this->lwtTopic;
 }
 
 void PubMqtt::setup(const SettingMqtt& config, const std::string devName, uint16_t communicationInterval) {
@@ -119,20 +121,31 @@ void PubMqtt::loop() {
     }
 
     // handle txMessages asynchronously
-    auto [txBuf, txLostCnt] = this->txBuffer.consume();
-    if(!txBuf.empty()) {
-        for(const auto& txEntry : txBuf) {
-            if (!this->networkConnected || !this->enabled) {
-                this->notConnectedCnt++;
-                continue;
-            }
-
-            if (this->client.connected()) {
-                this->client.publish(txEntry.topic.c_str(), txEntry.qos, txEntry.retain, txEntry.payload.c_str());
+    std::lock_guard<std::mutex> lock(txBufferMutex);
+    for (auto it = txBuffer.begin(); it != txBuffer.end(); ) {
+        if (it->packetId == 0) {
+            it->packetId = this->client.publish(it->topic.c_str(), it->qos, it->retain, it->payload.c_str());
+//            Log.info("loop: topic: %s packetid: %u", it->topic.c_str(), it->packetId);
+            if (it->packetId > 0) {
                 this->txCnt++;
-            } else
+                if (it->qos == 0) {
+//                    Log.info("loop: topic: %s packetid: %u erased", it->topic.c_str(), it->packetId);
+                    it = txBuffer.erase(it);
+                    continue;
+                }
+            } else {
+//                Log.info("loop: topic: %s packetid: %u - not send", it->topic.c_str(), it->packetId);
                 this->notConnectedCnt++;
+                break;
+            }
         }
+
+        if (millis() - it->sendTsp > 10000) {
+//            Log.info("loop: erase: topic: %s packetId: %u, timeout", it->topic.c_str(), it->packetId);
+            it = txBuffer.erase(it);
+            continue;
+        }
+        ++it;
     }
 }
 
@@ -193,13 +206,11 @@ PubMqtt::DisconnectReason PubMqtt::getDisconnectReason() {
     return this->disconnectReason;
 }
 
-void PubMqtt::publish(const char *subTopic, const char *payload, bool retained, bool addTopic, uint8_t qos, uint8_t priority) {
+void PubMqtt::publish(const char *subTopic, const char *payload, bool retained, bool addTopic, uint8_t qos) {
     if(!this->enabled)
         return;
 
-    if (priority > 2) priority = 2; // Begrenzen auf 0–2
-
-    if(!this->config->enableRetain && this->config->topic.compare(this->lwtTopic) != 0)
+    if((!this->config->enableRetain) && (this->config->topic != this->lwtTopic))
         retained = false;  // ggf. Retain abschalten global
 
     std::string fullTopic;
@@ -208,9 +219,27 @@ void PubMqtt::publish(const char *subTopic, const char *payload, bool retained, 
     else
         fullTopic = subTopic;
 
-    txPubMqttMessage msg(std::move(fullTopic), payload, 0, 1, qos, retained);
+    txPubMqttMessage msg(std::move(fullTopic), payload, 0, 1, qos, retained, 0, millis());
 
-    txBuffer.add(std::move(msg));
+    std::lock_guard<std::mutex> lock(txBufferMutex);
+    txBuffer.push_back(std::move(msg));
+//    Log.info("publish: topic: %s", fullTopic.c_str());
+}
+
+void PubMqtt::onPublishEvent(const uint16_t packetId) {
+//    Log.info("onPublishEvent: packetId: %u", packetId);
+    if (packetId == 0) return;
+
+    std::lock_guard<std::mutex> lock(txBufferMutex);
+    for (auto it = txBuffer.begin(); it != txBuffer.end(); ) {
+        if (it->packetId == packetId) {
+//            Log.info("onPublishEvent: packetId: %u = %s", packetId, it->topic);
+            it = txBuffer.erase(it);
+            break;
+        } else {
+            ++it;
+        }
+    }
 }
 
 void PubMqtt::subscribe(const std::string subTopic, uint8_t qos) {
@@ -263,12 +292,15 @@ void PubMqtt::setPowerLimitAck(Inverter *iv) {
 }
 
 void PubMqtt::setLastWill() {
-    size_t len = this->config->topic.length() + 6;
-    if(nullptr != this->lwtTopic)
-        delete[] this->lwtTopic;
-    this->lwtTopic = new char[len];
-    snprintf(this->lwtTopic, len, "%s/mqtt", this->config->topic.c_str());
-    this->client.setWill(this->lwtTopic, QOS_0, true, "not connected");
+    // size_t len = this->config->topic.length() + 6;
+    // if(nullptr != this->lwtTopic)
+    //     delete[] this->lwtTopic;
+    // this->lwtTopic = new char[len];
+    // snprintf(this->lwtTopic, len, "%s/mqtt", this->config->topic.c_str());
+    // this->client.setWill(this->lwtTopic, QOS_1, true, "offline");
+
+    this->lwtTopic = this->config->topic + "/status";
+    this->client.setWill(this->lwtTopic.c_str(), QOS_1, true, "offline");
 }
 
 void PubMqtt::setClientId() {
@@ -290,22 +322,11 @@ void PubMqtt::setClientId() {
 void PubMqtt::onConnect(bool sessionPreset) {
     this->disconnectReason = DisconnectReason::USER_OK;
 
-    publish(this->lwtTopic, "connected", true, false);
+    publish(this->lwtTopic.c_str(), "online", true, false, QOS_1);
     publish("version", VERSION_STRING, false);
     publish("device", this->deviceName.c_str(), false);
     publish("ip_addr", this->app->getIp().c_str(), true);
 
-    // snprintf(this->val.data(), this->val.size(), "ctrl/restart_ahoy");
-    // subscribe(this->val.data());
-
-    // for(uint8_t i = 0; i < this->sys->getNumInverters(); i++) {
-    //     snprintf(this->val.data(), this->val.size(), "ctrl/limit/%d", i);
-    //     subscribe(this->val.data(), QOS_2);
-    //     snprintf(this->val.data(), this->val.size(), "ctrl/restart/%d", i);
-    //     subscribe(this->val.data());
-    //     snprintf(this->val.data(), this->val.size(), "ctrl/power/%d", i);
-    //     subscribe(this->val.data());
-    // }
     snprintf(this->val.data(), this->val.size(), "ctrl/#");
     subscribe(this->val.data(), QOS_2);
     subscribe(SubscriptionSetTime);

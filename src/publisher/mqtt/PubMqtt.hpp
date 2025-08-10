@@ -65,7 +65,8 @@ class PubMqtt : public Component {
         uint32_t getNotConnectedCnt(void);
         DisconnectReason getDisconnectReason();
 
-        void publish(const char *subTopic, const char *payload, bool retained = false, bool addTopic = true, uint8_t qos = QOS_0, uint8_t priority = 1);
+        void publish(const char *subTopic, const char *payload, bool retained = false, bool addTopic = true, uint8_t qos = QOS_0);
+        void onPublishEvent(const uint16_t packetId);
         void subscribe(const std::string subTopic, uint8_t qos = QOS_0);
         void subscribeExtern(const std::string subTopic, uint8_t qos = QOS_0);
         void unsubscribeExtern(const std::string subTopic);
@@ -98,11 +99,12 @@ class PubMqtt : public Component {
         const SettingMqtt* config;
         std::string  deviceName;
 
-        char *lwtTopic;
+        std::string lwtTopic;
         DisconnectReason disconnectReason;
 
         SwapBuffer<rxPubMqttMessage> rxBuffer;
-        SwapBuffer<txPubMqttMessage> txBuffer;
+        std::deque<txPubMqttMessage> txBuffer;
+        mutable std::mutex txBufferMutex;
 
         uint32_t rxCnt;
         uint32_t txCnt;
