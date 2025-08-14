@@ -152,6 +152,7 @@
                         sysRow("#TX", String(obj.tx_cnt) + " (" + Math.round(obj.tx_cnt / up * 10) / 10 + "/s)"),
                         sysRow("#RX", String(obj.rx_cnt) + " (" + Math.round(obj.rx_cnt / up * 10) / 10 + "/s)"),
                         sysRow("#{#FAIL}", String(obj.fail_cnt) + " (" + Math.round(obj.fail_cnt / up * 10) / 10 + "/s)"),
+                        sysRow("#{#OUTDATED}", String(obj.outdated_cnt) + " (" + Math.round(obj.outdated_cnt / up * 10) / 10 + "/s)"),
                         sysRow("{#MQTT_INFO}", infoToStr(obj.info))
                     ]
 

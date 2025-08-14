@@ -2090,6 +2090,11 @@
                     "de": "ok"
                 },
                 {
+                    "token": "OUTDATED",
+                    "en": "outdated",
+                    "de": "veraltet"
+                },
+                {
                     "token": "MQTT_UNACCEPTABLE_PROTOCOL_VERSION",
                     "en": "unacceptable protocol version",
                     "de": "Protokollversion nicht aktzeptiert"
