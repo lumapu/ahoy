@@ -532,6 +532,8 @@
                             case 0x0060: channels = 4; break;
                             case 0x0080: channels = 6; break;
                         }
+                        if(sn & 0xffff == 0x1410)
+                            channels = 2;
                         for(var i = 0; i < 6; i++) {
                             setHide("ch"+i, (i >= channels));
                         }
@@ -547,6 +549,7 @@
                                 }
                                 break;
                             case 0x1300: isNrf = false; break;
+                            case 0x1400: isNrf = false; break;
                         }
                         setHide("setcmt", isNrf)
                         setHide("setnrf", !isNrf)

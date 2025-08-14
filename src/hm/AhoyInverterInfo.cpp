@@ -10,7 +10,6 @@
 
 #include "AhoyInverterInfo.hpp"
 
-
 namespace AhoyLib
 {
 
@@ -38,6 +37,11 @@ AhoyInverterInfo::AhoyInverterInfo(const HmSerial &serial)
             }
             break;
         case 0x13: this->generation = Generation::HMT;    break;
+        case 0x14:
+            this->generation = Generation::HMS;
+            if(this->serial.b[4] == 0x10)
+                this->numCh = 2; // HMS1000-2T
+            break;
         default:   this->generation = Generation::UNKOWN; break;
     }
 
@@ -56,7 +60,6 @@ AhoyInverterInfo::AhoyInverterInfo(const HmSerial &serial)
             this->numCh = 6;
             break;
         default:
-            this->numCh = 1;
             break;
     }
 
