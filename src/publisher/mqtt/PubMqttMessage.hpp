@@ -5,12 +5,14 @@
 
 #ifndef __PUB_MQTT_MESSAGE_H__
 #define __PUB_MQTT_MESSAGE_H__
+#pragma once
 
 #include <cstdint>
 #include <cstring>
 #include <vector>
 
 #include "PubMqtt.hpp"
+
 class rxPubMqttMessage {
     public:
         // Konstruktor
@@ -41,7 +43,7 @@ class rxPubMqttMessage {
 class txPubMqttMessage {
     public:
         // Konstruktor
-        txPubMqttMessage(std::string&& topic, const std::string& payload, size_t index, size_t total, uint8_t qos, bool retain = false, uint16_t packetId = 0, uint32_t sendTsp = 0)
+        txPubMqttMessage(std::string&& topic, const std::string& payload, size_t index, size_t total, uint8_t qos, bool retain = false, uint16_t packetId = 0, uint32_t maxAge = 0)
         : topic(std::move(topic))
         , payload(std::move(payload))
         , index(index)
@@ -49,7 +51,7 @@ class txPubMqttMessage {
         , qos(qos)
         , retain(retain)
         , packetId(packetId)
-        , sendTsp(sendTsp)
+        , maxAge(maxAge)
         {}
 
         // Move-Konstruktor
@@ -72,7 +74,7 @@ class txPubMqttMessage {
         bool retain;
 
         uint16_t packetId;
-        uint32_t sendTsp;
+        uint32_t maxAge;
 };
 
 #endif /*__PUB_MQTT_MESSAGE_H__*/

@@ -61,11 +61,7 @@ class IApp {
 
         #if defined(ENABLE_MQTT)
         virtual void setMqttDiscoveryFlag() = 0;
-        virtual bool getMqttIsConnected() = 0;
-        virtual uint32_t getMqttRxCnt() = 0;
-        virtual uint32_t getMqttTxCnt() = 0;
-        virtual uint32_t getMqttNotConnectedCnt() = 0;
-        virtual uint8_t getMqttDisconnectReason() = 0;
+        virtual void getMqttInfos(std::function<void(bool connected, uint8_t reason, uint32_t rx, uint32_t tx, uint32_t notConnected, uint32_t outdated)> cb) const = 0;
         #endif
 
         #if defined(ETHERNET)

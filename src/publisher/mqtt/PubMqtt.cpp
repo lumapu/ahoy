@@ -32,6 +32,7 @@ PubMqtt::PubMqtt(IApp* app, HmSystem* sys, SubscriptionCb subscriptionCb, Connec
     , rxCnt {0}
     , txCnt {0}
     , notConnectedCnt {0}
+    , outdatedCnt {0}
     , val {}
     , topic {}
     , subTopic {}
@@ -125,24 +126,25 @@ void PubMqtt::loop() {
     for (auto it = txBuffer.begin(); it != txBuffer.end(); ) {
         if (it->packetId == 0) {
             it->packetId = this->client.publish(it->topic.c_str(), it->qos, it->retain, it->payload.c_str());
-//            Log.info("loop: topic: %s packetid: %u", it->topic.c_str(), it->packetId);
+            Log.debug(DebugPrint::Function::Mqtt, "loop: topic: %s packetid: %u", it->topic.c_str(), it->packetId);
             if (it->packetId > 0) {
                 this->txCnt++;
-                if (it->qos == 0) {
-//                    Log.info("loop: topic: %s packetid: %u erased", it->topic.c_str(), it->packetId);
+                if (it->qos == QOS_0) { // at most once - fire and forget
+                    Log.debug(DebugPrint::Function::Mqtt, "loop: topic: %s packetid: %u erased", it->topic.c_str(), it->packetId);
                     it = txBuffer.erase(it);
                     continue;
                 }
             } else {
-//                Log.info("loop: topic: %s packetid: %u - not send", it->topic.c_str(), it->packetId);
+                Log.debug(DebugPrint::Function::Mqtt, "loop: topic: %s packetid: %u - not send", it->topic.c_str(), it->packetId);
                 this->notConnectedCnt++;
                 break;
             }
         }
 
-        if (millis() - it->sendTsp > 10000) {
-//            Log.info("loop: erase: topic: %s packetId: %u, timeout", it->topic.c_str(), it->packetId);
+        if (it->maxAge < millis() ) {
+            Log.debug(DebugPrint::Function::Mqtt, "loop: erase: topic: %s packetId: %u, timeout", it->topic.c_str(), it->packetId);
             it = txBuffer.erase(it);
+            this->outdatedCnt++;
             continue;
         }
         ++it;
@@ -186,24 +188,8 @@ void PubMqtt::tickerMidnight() {
     publish(this->subTopic.data(), this->val.data(), true);
 }
 
-bool PubMqtt::isConnected() {
-    return this->client.connected();
-}
-
-uint32_t PubMqtt::getRxCnt(void) {
-    return this->rxCnt;
-}
-
-uint32_t PubMqtt::getTxCnt(void) {
-    return this->txCnt;
-}
-
-uint32_t PubMqtt::getNotConnectedCnt(void) {
-    return this->notConnectedCnt;
-}
-
-PubMqtt::DisconnectReason PubMqtt::getDisconnectReason() {
-    return this->disconnectReason;
+void PubMqtt::getInfos(std::function<void(bool connected, uint8_t reason, uint32_t rx, uint32_t tx, uint32_t notConnected, uint32_t outdated)> cb) const {
+    cb(this->client.connected(), static_cast<uint8_t>(this->disconnectReason), this->rxCnt, this->txCnt, this->notConnectedCnt, this->outdatedCnt);
 }
 
 void PubMqtt::publish(const char *subTopic, const char *payload, bool retained, bool addTopic, uint8_t qos) {
@@ -219,21 +205,21 @@ void PubMqtt::publish(const char *subTopic, const char *payload, bool retained, 
     else
         fullTopic = subTopic;
 
-    txPubMqttMessage msg(std::move(fullTopic), payload, 0, 1, qos, retained, 0, millis());
+    txPubMqttMessage msg(std::move(fullTopic), payload, 0, 1, qos, retained, 0, millis() + MaxAgePublishMessageMs);
 
     std::lock_guard<std::mutex> lock(txBufferMutex);
     txBuffer.push_back(std::move(msg));
-//    Log.info("publish: topic: %s", fullTopic.c_str());
+    Log.debug(DebugPrint::Function::Mqtt, "publish: topic: %s", fullTopic.c_str());
 }
 
 void PubMqtt::onPublishEvent(const uint16_t packetId) {
-//    Log.info("onPublishEvent: packetId: %u", packetId);
+    Log.debug(DebugPrint::Function::Mqtt, "onPublishEvent: packetId: %u", packetId);
     if (packetId == 0) return;
 
     std::lock_guard<std::mutex> lock(txBufferMutex);
     for (auto it = txBuffer.begin(); it != txBuffer.end(); ) {
         if (it->packetId == packetId) {
-//            Log.info("onPublishEvent: packetId: %u = %s", packetId, it->topic);
+            Log.debug(DebugPrint::Function::Mqtt, "onPublishEvent: packetId: %u = %s", packetId, it->topic);
             it = txBuffer.erase(it);
             break;
         } else {
@@ -310,7 +296,7 @@ void PubMqtt::setClientId() {
         snprintf(this->clientId, 24, "%s-", this->deviceName.c_str());
         uint8_t pos = strlen(this->clientId);
         uint8_t i = 9;
-        while(pos < 24 && i < 16) {
+        while(pos < 23 && i < 16) {
             clientId[pos++] = WiFi.macAddress().substring(i, i+1).c_str()[0];
             i++;
         }

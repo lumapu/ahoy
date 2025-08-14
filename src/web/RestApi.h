@@ -857,12 +857,15 @@ class RestApi {
         }
 
         void getMqttInfo(JsonObject obj) {
-            obj[F("en")]        = mConfig->mqtt.enabled;
-            obj[F("connected")] = this->app->getMqttIsConnected();
-            obj[F("tx_cnt")]    = this->app->getMqttTxCnt();
-            obj[F("rx_cnt")]    = this->app->getMqttRxCnt();
-            obj[F("fail_cnt")]  = this->app->getMqttNotConnectedCnt();
-            obj[F("info")]      = this->app->getMqttDisconnectReason();
+            this->app->getMqttInfos([obj](bool connected, uint8_t reason, uint32_t txCnt, uint32_t rxCnt, uint32_t failCnt, uint32_t outdated) {
+                obj[F("connected")] = connected;
+                obj[F("info")]      = reason;
+                obj[F("tx_cnt")] = txCnt;
+                obj[F("rx_cnt")] = rxCnt;
+                obj[F("fail_cnt")] = failCnt;
+                obj[F("outdated_cnt")] = outdated;
+            });
+            obj[F("en")] = mConfig->mqtt.enabled;
         }
 
         void getIp(JsonObject obj) {

@@ -41,6 +41,7 @@ class PubMqtt : public Component {
     private: /*types*/
         constexpr static const char* const SubscriptionSetTime = "setup/set_time";
         constexpr static const char* const TimerMinuteName = "mqttM";
+        constexpr static uint16_t MaxAgePublishMessageMs = 10000;
 
         enum class Status : uint8_t {
             Offline,
@@ -59,11 +60,7 @@ class PubMqtt : public Component {
         void tickerMidnight();
 
 
-        bool isConnected();
-        uint32_t getRxCnt(void);
-        uint32_t getTxCnt(void);
-        uint32_t getNotConnectedCnt(void);
-        DisconnectReason getDisconnectReason();
+        void getInfos(std::function<void(bool connected, uint8_t reason, uint32_t rx, uint32_t tx, uint32_t notConnected, uint32_t outdated)> cb) const;
 
         void publish(const char *subTopic, const char *payload, bool retained = false, bool addTopic = true, uint8_t qos = QOS_0);
         void onPublishEvent(const uint16_t packetId);
@@ -109,6 +106,7 @@ class PubMqtt : public Component {
         uint32_t rxCnt;
         uint32_t txCnt;
         uint32_t notConnectedCnt;
+        uint32_t outdatedCnt;
 
         std::array<char, 100> val;
         std::string topic;

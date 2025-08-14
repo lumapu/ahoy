@@ -734,11 +734,15 @@ void app::updateLed(void) {
     }
 
     if (mConfig->led.led[1] != DEF_PIN_OFF) {
-        if (getMqttIsConnected()) {
-            analogWrite(mConfig->led.led[1], led_on);
-        } else {
-            analogWrite(mConfig->led.led[1], led_off);
-        }
+        #if defined(ENABLE_MQTT)
+        getMqttInfos([this, &led_on, &led_off](bool connected, uint8_t reason, uint32_t rx, uint32_t tx, uint32_t notConnected, uint32_t outdated) {
+            if(connected && (reason == static_cast<uint8_t>(PubMqtt::DisconnectReason::USER_OK))) {
+                analogWrite(mConfig->led.led[1], led_on);
+            } else {
+                analogWrite(mConfig->led.led[1], led_off);
+            }
+        });
+        #endif
     }
 
     uint32_t timestamp = Timer.getTimestamp();

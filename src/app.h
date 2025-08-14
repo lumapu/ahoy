@@ -313,24 +313,9 @@ class app : public IApp, ComponentControl {
         void setMqttDiscoveryFlag() override {
             Timer.once(std::bind(&PubMqtt::sendDiscoveryConfig, &mMqtt), 1, "disCf");
         }
-        bool getMqttIsConnected() override {
-            return mMqtt.isConnected();
-        }
 
-        uint32_t getMqttTxCnt() override {
-            return mMqtt.getTxCnt();
-        }
-
-        uint32_t getMqttRxCnt() override {
-            return mMqtt.getRxCnt();
-        }
-
-        uint32_t getMqttNotConnectedCnt() override {
-            return mMqtt.getNotConnectedCnt();
-        }
-
-        uint8_t getMqttDisconnectReason() override {
-            return static_cast<uint8_t>(mMqtt.getDisconnectReason());
+        void getMqttInfos(std::function<void(bool connected, uint8_t reason, uint32_t rx, uint32_t tx, uint32_t notConnected, uint32_t outdated)> cb) const override {
+            mMqtt.getInfos(cb);
         }
         #endif
 
