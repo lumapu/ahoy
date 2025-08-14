@@ -272,7 +272,7 @@ void PubMqttInverter::publishInveterStateChange() {
             }
         });
 
-        snprintf(this->subTopic.data(), this->subTopic.size(), "status");
+        snprintf(this->subTopic.data(), this->subTopic.size(), "inverter");
         snprintf(this->val.data(), this->val.size(), "%d", ((allAvail && anyAvail) ? MQTT_STATUS_ONLINE : ((anyAvail) ? MQTT_STATUS_PARTIAL : MQTT_STATUS_OFFLINE)));
         publish(this->subTopic.data(), this->val.data(), true, QOS_0);
     }
