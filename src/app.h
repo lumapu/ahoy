@@ -314,6 +314,10 @@ class app : public IApp, ComponentControl {
             Timer.once(std::bind(&PubMqtt::sendDiscoveryConfig, &mMqtt), 1, "disCf");
         }
 
+        bool getMqttIsConnected() override {
+            return mMqtt.isConnected();
+        }
+
         void getMqttInfos(std::function<void(bool connected, uint8_t reason, uint32_t rx, uint32_t tx, uint32_t notConnected, uint32_t outdated)> cb) const override {
             mMqtt.getInfos(cb);
         }

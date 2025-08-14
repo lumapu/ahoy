@@ -188,6 +188,10 @@ void PubMqtt::tickerMidnight() {
     publish(this->subTopic.data(), this->val.data(), true);
 }
 
+bool PubMqtt::isConnected() const {
+    return this->client.connected();
+}
+
 void PubMqtt::getInfos(std::function<void(bool connected, uint8_t reason, uint32_t rx, uint32_t tx, uint32_t notConnected, uint32_t outdated)> cb) const {
     cb(this->client.connected(), static_cast<uint8_t>(this->disconnectReason), this->rxCnt, this->txCnt, this->notConnectedCnt, this->outdatedCnt);
 }

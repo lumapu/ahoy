@@ -59,7 +59,7 @@ class PubMqtt : public Component {
         void tickerComm(bool disabled);
         void tickerMidnight();
 
-
+        bool isConnected() const;
         void getInfos(std::function<void(bool connected, uint8_t reason, uint32_t rx, uint32_t tx, uint32_t notConnected, uint32_t outdated)> cb) const;
 
         void publish(const char *subTopic, const char *payload, bool retained = false, bool addTopic = true, uint8_t qos = QOS_0);
