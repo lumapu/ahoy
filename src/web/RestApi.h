@@ -857,7 +857,7 @@ class RestApi {
         }
 
         void getMqttInfo(JsonObject obj) {
-            this->app->getMqttInfos([obj](bool connected, uint8_t reason, uint32_t txCnt, uint32_t rxCnt, uint32_t failCnt, uint32_t outdated) {
+            this->app->getMqttInfos([obj](bool connected, uint8_t reason, uint32_t rxCnt, uint32_t txCnt, uint32_t failCnt, uint32_t outdated) {
                 obj[F("connected")] = connected;
                 obj[F("info")]      = reason;
                 obj[F("tx_cnt")] = txCnt;
