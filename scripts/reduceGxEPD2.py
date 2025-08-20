@@ -33,7 +33,12 @@ def clean(libName):
     rmDirWithFiles("epd7c")
     rmDirWithFiles("gdeq")
     rmDirWithFiles("gdey")
+    rmDirWithFiles("gdem")
+    rmDirWithFiles("gdem3c")
+    rmDirWithFiles("gdeq3c")
+    rmDirWithFiles("gdey3c")
     rmDirWithFiles("it8951")
+    rmDirWithFiles("other")
 
     os.chdir(start)
 

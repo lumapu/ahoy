@@ -1,5 +1,5 @@
 diff --git a/src/GxEPD2_EPD.cpp b/src/GxEPD2_EPD.cpp
-index 8df8bef..e9dfb19 100644
+index 40b1b13..f029f62 100644
 --- a/src/GxEPD2_EPD.cpp
 +++ b/src/GxEPD2_EPD.cpp
 @@ -17,11 +17,10 @@
@@ -26,29 +26,29 @@ index 8df8bef..e9dfb19 100644
 -    pinMode(_cs, OUTPUT);
 -    digitalWrite(_cs, HIGH); // set (needed e.g. for RP2040)
 -  }
+-  _reset();
+-  _pSPIx->begin(); // may steal _rst pin (Waveshare Pico-ePaper-2.9)
+-  if (_rst >= 0)
+-  {
+-    digitalWrite(_rst, HIGH); // preset (less glitch for any analyzer)
+-    pinMode(_rst, OUTPUT);
+-    digitalWrite(_rst, HIGH); // set (needed e.g. for RP2040)
+-  }
+-  if (_cs >= 0)
+-  {
+-    digitalWrite(_cs, HIGH); // preset (less glitch for any analyzer)
+-    pinMode(_cs, OUTPUT);
+-    digitalWrite(_cs, HIGH); // set (needed e.g. for RP2040)
+-  }
 -  if (_dc >= 0)
 -  {
 -    digitalWrite(_dc, HIGH); // preset (less glitch for any analyzer)
 -    pinMode(_dc, OUTPUT);
 -    digitalWrite(_dc, HIGH); // set (needed e.g. for RP2040)
 -  }
--  _reset();
 -  if (_busy >= 0)
 -  {
 -    pinMode(_busy, INPUT);
--  }
--  _pSPIx->begin();
--  if (_busy == MISO) // may be overridden
--  {
--    pinMode(_busy, INPUT);
--  }
--  if (_dc == MISO) // may be overridden, TTGO T5 V2.66
--  {
--    pinMode(_dc, OUTPUT);
--  }
--  if (_cs == MISO) // may be overridden
--  {
--    pinMode(_cs, INPUT);
 -  }
  }
  
@@ -80,9 +80,9 @@ index 8df8bef..e9dfb19 100644
 -      digitalWrite(_rst, LOW);
 -      pinMode(_rst, OUTPUT);
 -      digitalWrite(_rst, LOW);
-+      _hal->rst(LOW);
-+      _hal->rstMode(OUTPUT);
-+      _hal->rst(LOW);
++     _hal->rst(LOW);
++     _hal->rstMode(OUTPUT);
++     _hal->rst(LOW);
        delay(_reset_duration);
 -      pinMode(_rst, INPUT_PULLUP);
 +      _hal->rstMode(INPUT_PULLUP);
@@ -192,19 +192,19 @@ index 8df8bef..e9dfb19 100644
 -    if (_cs >= 0) digitalWrite(_cs, LOW);
 -    _pSPIx->transfer(pgm_read_byte(&*data++));
 -    if (_cs >= 0) digitalWrite(_cs, HIGH);
--  }
--  while (fill_with_zeroes > 0)
--  {
--    if (_cs >= 0) digitalWrite(_cs, LOW);
--    _pSPIx->transfer(0x00);
--    fill_with_zeroes--;
--    if (_cs >= 0) digitalWrite(_cs, HIGH);
 +  _hal->write(data, n);
 +  if (fill_with_zeroes > 0) {
 +    uint8_t buf[fill_with_zeroes];
 +    memset(buf, 0, fill_with_zeroes);
 +    _hal->write(buf, fill_with_zeroes);
    }
+-  while (fill_with_zeroes > 0)
+-  {
+-    if (_cs >= 0) digitalWrite(_cs, LOW);
+-    _pSPIx->transfer(0x00);
+-    fill_with_zeroes--;
+-    if (_cs >= 0) digitalWrite(_cs, HIGH);
+-  }
 -  _pSPIx->endTransaction();
  }
  
@@ -260,21 +260,18 @@ index 8df8bef..e9dfb19 100644
 +  _hal->endTransfer();
  }
 diff --git a/src/GxEPD2_EPD.h b/src/GxEPD2_EPD.h
-index 34c1145..1e8ea64 100644
+index e7a08c5..4720b11 100644
 --- a/src/GxEPD2_EPD.h
 +++ b/src/GxEPD2_EPD.h
-@@ -13,9 +13,9 @@
- #define _GxEPD2_EPD_H_
- 
- #include <Arduino.h>
--#include <SPI.h>
+@@ -16,6 +16,7 @@
+ #include <SPI.h>
  
  #include <GxEPD2.h>
 +#include <GxEPD2_Hal.h>
  
  #pragma GCC diagnostic ignored "-Wunused-parameter"
  //#pragma GCC diagnostic ignored "-Wsign-compare"
-@@ -31,7 +31,7 @@ class GxEPD2_EPD
+@@ -31,7 +32,7 @@ class GxEPD2_EPD
      const bool hasPartialUpdate;
      const bool hasFastPartialUpdate;
      // constructor
@@ -283,7 +280,7 @@ index 34c1145..1e8ea64 100644
                 uint16_t w, uint16_t h, GxEPD2::Panel p, bool c, bool pu, bool fpu);
      virtual void init(uint32_t serial_diag_bitrate = 0); // serial_diag_bitrate = 0 : disabled
      virtual void init(uint32_t serial_diag_bitrate, bool initial, uint16_t reset_duration = 10, bool pulldown_rst_mode = false);
-@@ -97,7 +97,6 @@ class GxEPD2_EPD
+@@ -99,7 +100,6 @@ class GxEPD2_EPD
      {
        return (a > b ? a : b);
      };
@@ -291,7 +288,7 @@ index 34c1145..1e8ea64 100644
    protected:
      void _reset();
      void _waitWhileBusy(const char* comment = 0, uint16_t busy_time = 5000);
-@@ -112,16 +111,15 @@ class GxEPD2_EPD
+@@ -114,7 +114,8 @@ class GxEPD2_EPD
      void _transfer(uint8_t value);
      void _endTransfer();
    protected:
@@ -300,20 +297,10 @@ index 34c1145..1e8ea64 100644
 +    int16_t _busy_level;
      uint32_t _busy_timeout;
      bool _diag_enabled, _pulldown_rst_mode;
--    SPIClass* _pSPIx;
--    SPISettings _spi_settings;
-     bool _initial_write, _initial_refresh;
-     bool _power_is_on, _using_partial_mode, _hibernating;
-     bool _init_display_done;
-     uint16_t _reset_duration;
--    void (*_busy_callback)(const void*); 
-+    void (*_busy_callback)(const void*);
-     const void* _busy_callback_parameter;
- };
- 
+     SPIClass* _pSPIx;
 diff --git a/src/GxEPD2_Hal.h b/src/GxEPD2_Hal.h
 new file mode 100644
-index 0000000..13424b6
+index 0000000..d28ac81
 --- /dev/null
 +++ b/src/GxEPD2_Hal.h
 @@ -0,0 +1,19 @@
@@ -336,8 +323,9 @@ index 0000000..13424b6
 +        virtual void endTransfer(void) = 0;
 +        virtual void transfer(const uint8_t val) = 0;
 +};
+\ No newline at end of file
 diff --git a/src/epd/GxEPD2_150_BN.cpp b/src/epd/GxEPD2_150_BN.cpp
-index bfb3ddf..dba3d78 100644
+index 3fd6e72..06b7c7c 100644
 --- a/src/epd/GxEPD2_150_BN.cpp
 +++ b/src/epd/GxEPD2_150_BN.cpp
 @@ -14,8 +14,8 @@
@@ -351,16 +339,7 @@ index bfb3ddf..dba3d78 100644
  {
  }
  
-@@ -269,7 +269,7 @@ void GxEPD2_150_BN::refresh(int16_t x, int16_t y, int16_t w, int16_t h)
-   int16_t y1 = y < 0 ? 0 : y; // limit
-   w1 = x1 + w1 < int16_t(WIDTH) ? w1 : int16_t(WIDTH) - x1; // limit
-   h1 = y1 + h1 < int16_t(HEIGHT) ? h1 : int16_t(HEIGHT) - y1; // limit
--  if ((w1 <= 0) || (h1 <= 0)) return; 
-+  if ((w1 <= 0) || (h1 <= 0)) return;
-   // make x1, w1 multiple of 8
-   w1 += x1 % 8;
-   if (w1 % 8 > 0) w1 += 8 - w1 % 8;
-@@ -287,7 +287,7 @@ void GxEPD2_150_BN::powerOff()
+@@ -286,7 +286,7 @@ void GxEPD2_150_BN::powerOff()
  void GxEPD2_150_BN::hibernate()
  {
    _PowerOff();
@@ -370,7 +349,7 @@ index bfb3ddf..dba3d78 100644
      _writeCommand(0x10); // deep sleep mode
      _writeData(0x1);     // enter deep sleep
 diff --git a/src/epd/GxEPD2_150_BN.h b/src/epd/GxEPD2_150_BN.h
-index bc46a45..954b9c4 100644
+index 1a0924c..a1159df 100644
 --- a/src/epd/GxEPD2_150_BN.h
 +++ b/src/epd/GxEPD2_150_BN.h
 @@ -16,6 +16,7 @@
