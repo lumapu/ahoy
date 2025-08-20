@@ -23,7 +23,7 @@ class NrfRadio : public Radio {
 
     private: /*types*/
         static constexpr uint8_t TaskPriority = 1; // 1 = low prio
-        static constexpr int TaskCoreNumber = 0; // core 0
+        static constexpr int TaskCoreNumber = 1; // core 1
 
         static constexpr uint64_t DefaultDtuSn = 0x81001765;
         static constexpr uint32_t SpiSpeed = 1000000;
