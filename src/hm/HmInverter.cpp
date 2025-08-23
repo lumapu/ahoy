@@ -264,6 +264,12 @@ bool Inverter::setDevControlRequest(uint8_t cmd) {
     if(InverterStatus::OFF != this->status) {
         mDevControlRequest = true;
         devControlCmd = cmd;
+        if(getFwVersion() >= 10112) {
+            if(powerLimit[1] == AbsolutPersistent)
+                powerLimit[1] = AbsolutPersistentPDL;
+            else if(powerLimit[1] == RelativPersistent)
+                powerLimit[1] = RelativPersistentPDL;
+        }
         assert(App);
         App->triggerTickSend(this->index);
         if(Restart == cmd)
@@ -346,7 +352,7 @@ void Inverter::addValue(uint8_t pos, const uint8_t buf[], record_t *rec) {
                 Log.debug(DebugPrint::Function::Inverter, "add config");
                 if (getPosByChFld(0, FLD_ACT_ACTIVE_PWR_LIMIT, rec) == pos) {
                     actPowerLimit = rec->record[pos];
-                    Log.info("Inverter actual power limit: %d", actPowerLimit);
+                    Log.info("(#%d) Inverter actual power limit: %d (read back)", this->index, actPowerLimit);
                 }
             } else if (rec->assign == AlarmDataAssignment) {
                 Log.debug(DebugPrint::Function::Inverter, "add alarm");
@@ -354,7 +360,7 @@ void Inverter::addValue(uint8_t pos, const uint8_t buf[], record_t *rec) {
                 Log.warn("add with unknown assignment");
         }
     } else
-        Log.error("addValue: assignment not found with cmd 0x");
+        Log.error("(#%d) addValue: assignment not found", this->index);
 
     // update status state-machine
     checkProducing();

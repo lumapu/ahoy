@@ -18,15 +18,15 @@ typedef struct {
 } packet_t;
 
 // Power Distribution Logic (PDL) is available from Firmware verison 1.01.12
-// the commands are backward compatible to older verisons, which act the same
-// before adding PDL feature to Ahoy
 static constexpr uint16_t PDL = 0x0002;
 
 typedef enum {
-    AbsolutNonPersistent  = 0x0000, // | PDL,
-    RelativNonPersistent  = 0x0001, // | PDL,
-    AbsolutPersistent     = 0x0100, // | PDL,
-    RelativPersistent     = 0x0101  // | PDL
+    AbsolutNonPersistent  = 0x0000,
+    RelativNonPersistent  = 0x0001,
+    AbsolutPersistent     = 0x0100,
+    RelativPersistent     = 0x0101,
+    AbsolutPersistentPDL  = 0x0002,
+    RelativPersistentPDL  = 0x0003
 } PowerLimitControlType;
 
 union serial_u {

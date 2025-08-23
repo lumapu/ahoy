@@ -76,7 +76,6 @@ void CmtRadio::sendControlPacket(Inverter *iv, uint8_t cmd, uint16_t *data, bool
         return;
 
     this->radioWaitTime.startTimeMonitor(timeout);
-    Log.info("(#%d) sendControlPacket cmd: 0x%02X", iv->getIndex(), cmd);
     initPacket(iv->radioId.u64, TX_REQ_DEVCONTROL, SINGLE_FRAME);
     uint8_t cnt = 10;
 
@@ -87,7 +86,10 @@ void CmtRadio::sendControlPacket(Inverter *iv, uint8_t cmd, uint16_t *data, bool
         mTxBuf[cnt++] = (data[0]     ) & 0xff; // power limit
         mTxBuf[cnt++] = (data[1] >> 8) & 0xff; // setting for persistens handlings
         mTxBuf[cnt++] = (data[1]     ) & 0xff; // setting for persistens handling
-    }
+
+        Log.info("(#%d) sendControlPacket cmd: 0x%02X, limit: %.1f (type: 0x%04X)", iv->getIndex(), cmd, data[0]/10.0f, data[1]);
+    } else
+        Log.info("(#%d) sendControlPacket cmd: 0x%02X", iv->getIndex(), cmd);
 
     sendPacket(iv, cnt, isRetransmit);
 }

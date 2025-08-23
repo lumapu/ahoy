@@ -24,7 +24,7 @@ void CommQueue::addImportant(Inverter *iv, uint8_t cmd) {
     xSemaphoreTake(this->mutex, portMAX_DELAY);
     if(!isIncluded(&q)) {
         dec(&this->rdPtr);
-        this->queue[this->rdPtr] = std::move(q);
+        this->queue[this->rdPtr] = std::move(q); // place it at the very front
     }
     xSemaphoreGive(this->mutex);
 }
@@ -33,7 +33,7 @@ void CommQueue::add(Inverter *iv, uint8_t cmd) {
     QueueElement q(iv, cmd, false);
     xSemaphoreTake(this->mutex, portMAX_DELAY);
     if(!isIncluded(&q)) {
-        this->queue[this->wrPtr] = std::move(q);
+        this->queue[this->wrPtr] = std::move(q); // place it at the end
         inc(&this->wrPtr);
     }
     xSemaphoreGive(this->mutex);
