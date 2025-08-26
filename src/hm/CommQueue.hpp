@@ -34,6 +34,7 @@ class CommQueue {
             uint8_t attemptsMax;
             uint32_t ts;
             bool isDevControl;
+            uint32_t nextTryTs; // used for newer firmwares which need some time to apply dev control commands
 
             QueueElement()
                 : iv {nullptr}
@@ -42,6 +43,7 @@ class CommQueue {
                 , attemptsMax {0}
                 , ts {0}
                 , isDevControl {false}
+                , nextTryTs {0}
             {}
 
             QueueElement(Inverter *iv, uint8_t cmd, bool devCtrl)
@@ -51,6 +53,7 @@ class CommQueue {
                 , attemptsMax {DefaultAttempts}
                 , ts {0}
                 , isDevControl {devCtrl}
+                , nextTryTs {0}
             {}
 
             QueueElement(const QueueElement&) = delete;
