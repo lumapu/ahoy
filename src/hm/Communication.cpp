@@ -83,6 +83,7 @@ void Communication::loop() {
         if(el.nextTryTs != 0) {
             if(millis() < el.nextTryTs) {
                 cmdReset(&el);
+                this->state = States::IDLE;
                 return;
             } else
                 el.nextTryTs = 0;
