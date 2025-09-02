@@ -18,7 +18,6 @@ typedef struct {
 } packet_t;
 
 // Power Distribution Logic (PDL) is available from Firmware verison 1.01.12
-static constexpr uint16_t PDL = 0x0002;
 
 typedef enum {
     AbsolutNonPersistent  = 0x0000,

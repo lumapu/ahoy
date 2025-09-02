@@ -22,7 +22,8 @@ Shelly 3EM (gen1)
 
 
 
-Shelly pro 3EM
+Shelly pro 3EM  /  3EM-63 Gen3   ( 3EM-63 Gen3 getestet 25.07.25 )
+
     url                     192.168.1.1/rpc/EM.GetStatus?id=0
     jsonPathPowerSum        total_act_power
     jsonPathPowerL1         a_act_power
@@ -32,16 +33,19 @@ Shelly pro 3EM
     jsonPathDeliver         total_act_ret/1000
 
 
+			ip:/rpc/EM.GetStatus?id=0
+
 
 Tasmota
     url                     192.168.1.1/cm?cmnd=status%2010
-    jsonPathPowerSum        StatusSNS.ENERGY.Power
-x    jsonPathPowerL1         nicht vorhanden
-x    jsonPathPowerL2         nicht vorhanden
-x    jsonPathPowerL3         nicht vorhanden
-    jsonPathConsum          StatusSNS.ENERGY.Total
-    jsonPathDeliver         StatusSNS.ENERGY.Supply
+    jsonPathPowerSum        StatusSNS.XXXX.Power_Curr
+    jsonPathPowerL1        StatusSNS.XXXX.Power_L1_curr
+    jsonPathPowerL2        StatusSNS.XXXX.Power_L2_curr
+    jsonPathPowerL3        StatusSNS.XXXX.Power_L3_curr
+    jsonPathConsum          StatusSNS.XXXX.Total_in
+    jsonPathDeliver         StatusSNS.XXXX.Total_out
 
+    (XXXX ist der Name der im Script vergeben wurde, die können auch ander sein, analog was im Script vergeben wurde)
 
 
 Shelly plus 1PM
@@ -111,6 +115,23 @@ Shelly gen2
 
 
 
-Tibber
-x    url                     192.168.1.1/???
-x    ???                     ???
+Tibber Pulse ( in der Bridge muss vorher der Webserver dauerhaft eingeschaltet werden - siehe:
+
+https://github.com/marq24/ha-tibber-pulse-local/blob/main/README.md
+
+    url                     192.168.xxx.xxx/data.json?node_id=1          - Node-ID kann 1 oder 2 oder 3 sein
+
+
+Unter Nodes / Parms      "meter_throttle_ms uint32 [1]"  Default 3000ms =  3sec  kann auf 1500ms (1,5sec) geändert werden, dann kommt alle 1,5s ein neuer Powermeter Wert
+
+
+
+
+Ecotracker:                 (Ecotracker zeigt leider nur die Summe aller Phasen an, keine Einzelphasen)
+
+   url                      192.168.xxx.xxx/v1/json
+   jsonPathPowerSum         power
+   jsonPathConsum           energyCounterIn/1000
+   jsonPathDeliver          energyCounterOut/1000
+
+

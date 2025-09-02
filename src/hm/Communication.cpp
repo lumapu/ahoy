@@ -79,8 +79,17 @@ void Communication::loop() {
         });
     }
 
-    if(nullptr != el.iv)
+    if(nullptr != el.iv) {
+        if(el.nextTryTs != 0) {
+            if(millis() < el.nextTryTs) {
+                cmdReset(&el);
+                this->state = States::IDLE;
+                return;
+            } else
+                el.nextTryTs = 0;
+        }
         innerLoop(&el);
+    }
 }
 
 inline void Communication::innerLoop(QueueElement *q) {
@@ -114,9 +123,9 @@ inline void Communication::innerLoop(QueueElement *q) {
             q->setTs(Timer.getTimestamp());
 
             uint16_t timeout = DURATION_TXFRAME + getFramesExpected(q) * DURATION_ONEFRAME + DurationReserve[(int)q->iv->getRadioType()];
-            if(q->isDevControl) {
+            if(q->isDevControl)
                 q->iv->sendControlPacket(q->cmd, false, timeout);
-            } else
+            else
                 q->iv->prepareDevInformCmd(q->cmd, q->ts, false, timeout);
 
             if((!this->isRetransmit) && ((q->cmd == AlarmData) || (q->cmd == GridOnProFilePara)))

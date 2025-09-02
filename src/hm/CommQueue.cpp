@@ -82,6 +82,12 @@ void CommQueue::get(std::function<void(bool valid, QueueElement *q)> cb) {
 void CommQueue::cmdReset(QueueElement *q) {
     q->attempts = DefaultAttempts;
     q->attemptsMax = DefaultAttempts;
+    if(q->isDevControl) {
+        if(q->nextTryTs == 0) {
+            if(q->iv->getFwVersion() >= 10112)
+                q->nextTryTs = millis() + 3600; // 3.6s were measured before this modification was done
+        }
+    }
     add(q); // add to the end again
 }
 
