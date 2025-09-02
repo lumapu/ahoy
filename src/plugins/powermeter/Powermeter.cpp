@@ -28,6 +28,10 @@ Powermeter::Powermeter(IApp *app, HmSystem *sys, HttpClientHelper* httpHelper, N
 
     , newData {false}
     , newDataCb {newDataCb}
+
+    , val {}
+    , txTopic {}
+    , txPayload {}
 {}
 
 void Powermeter::setup(SettingPowermeter *cfg, const std::string mqttBaseTopic, bool mqttSendDataAsJSON, PubMqtt *mqtt) {
@@ -196,6 +200,7 @@ void Powermeter::loop() {
 
     //                            if (mCfg->log_over_mqtt) {
     //                                mMqtt->publish(String("zero/state/groups/" + String(grp->id) + "/powermeter/P").c_str(), String(ah::round1(power)).c_str(), false);
+    // TODO: vor Aktivierung den Pointerfehler wegen zu kurzer Lebensdauer beheben.
     //                            }
                                         break;
                                 }
@@ -384,8 +389,8 @@ bool Powermeter::onMqttMessage(const std::string& topic, const std::string& payl
                 return true; // continue loopThroughCfgs
             }
 
-            std::string txTopic;
-            std::string txPayload;
+//            std::string txTopic;
+//            std::string txPayload;
 
             if (this->cfg->debug) {
                 Log.info("pm: cfg %u: topic %s accepted, try to decode payload: %s", cfg->id, topic.c_str(), payload.c_str());
@@ -447,17 +452,35 @@ bool Powermeter::onMqttMessage(const std::string& topic, const std::string& payl
                             }
                         } else {
                             txTopic = "pm/" + std::to_string(cfg->id) + "/P";
-                            this->mqtt->publish(txTopic.c_str(), String(cfg->powerSum, 1).c_str(), false);
+//                            this->mqtt->publish(txTopic.c_str(), String(cfg->powerSum, 1).c_str(), false);
+                            snprintf(this->val.data(), this->val.size(), "%.1f", cfg->powerSum);
+                            this->mqtt->publish(txTopic.c_str(), this->val.data(), false);
+// TODO:
                             txTopic = "pm/" + std::to_string(cfg->id) + "/P1";
-                            this->mqtt->publish(txTopic.c_str(), String(cfg->powerL1, 1).c_str(), false);
+//                            this->mqtt->publish(txTopic.c_str(), String(cfg->powerL1, 1).c_str(), false);
+                            snprintf(this->val.data(), this->val.size(), "%.1f", cfg->powerL1);
+                            this->mqtt->publish(txTopic.c_str(), this->val.data(), false);
+// TODO:
                             txTopic = "pm/" + std::to_string(cfg->id) + "/P2";
-                            this->mqtt->publish(txTopic.c_str(), String(cfg->powerL2, 1).c_str(), false);
+//                            this->mqtt->publish(txTopic.c_str(), String(cfg->powerL2, 1).c_str(), false);
+                            snprintf(this->val.data(), this->val.size(), "%.1f", cfg->powerL2);
+                            this->mqtt->publish(txTopic.c_str(), this->val.data(), false);
+// TODO:
                             txTopic = "pm/" + std::to_string(cfg->id) + "/P3";
-                            this->mqtt->publish(txTopic.c_str(), String(cfg->powerL3, 1).c_str(), false);
+//                            this->mqtt->publish(txTopic.c_str(), String(cfg->powerL3, 1).c_str(), false);
+                            snprintf(this->val.data(), this->val.size(), "%.1f", cfg->powerL3);
+                            this->mqtt->publish(txTopic.c_str(), this->val.data(), false);
+// TODO:
                             txTopic = "pm/" + std::to_string(cfg->id) + "/Wc";
-                            this->mqtt->publish(txTopic.c_str(), String(cfg->consum, 3).c_str(), false);
+//                            this->mqtt->publish(txTopic.c_str(), String(cfg->consum, 3).c_str(), false);
+                            snprintf(this->val.data(), this->val.size(), "%.3f", cfg->consum);
+                            this->mqtt->publish(txTopic.c_str(), this->val.data(), false);
+// TODO:
                             txTopic = "pm/" + std::to_string(cfg->id) + "/Wd";
-                            this->mqtt->publish(txTopic.c_str(), String(cfg->deliver, 3).c_str(), false);
+//                            this->mqtt->publish(txTopic.c_str(), String(cfg->deliver, 3).c_str(), false);
+                            snprintf(this->val.data(), this->val.size(), "%.3f", cfg->deliver);
+                            this->mqtt->publish(txTopic.c_str(), this->val.data(), false);
+// TODO:
                             if (this->cfg->debug) {
                                 Log.info("pm: cfg %u: state sent.", cfg->id);
                             }
@@ -554,8 +577,8 @@ void Powermeter::handleEnergyTopic(const std::string& topic, const std::string& 
 
 void Powermeter::handleMqttSendData(PowermeterCfg* cfg, const std::string& mqttKey, float value, uint8_t precision) {
     if (this->mqttSendData) {
-        std::string txTopic;
-        std::string txPayload;
+//        std::string txTopic;
+//        std::string txPayload;
 
         if (this->mqttSendDataAsJSON) {
             txTopic = "pm/" + std::to_string(cfg->id) + "/state";

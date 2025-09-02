@@ -416,6 +416,7 @@ void ZeroExport::loop() {
 //    // MQTT - Inverter
 //    if (this->mqtt->isConnected()) {
 //        mqttPublish(String("zero/state/groups/" + String(Queue.group) + "/inverter/" + String(Queue.inv)).c_str(), _log.toString().c_str());
+// TODO: Pointerfehler
 //    }
 
     sendLog();
@@ -1194,7 +1195,8 @@ void ZeroExport::sendLog(void) {
 
     // Log over MQTT
     if (this->cfg->log_over_mqtt) {
-        this->mqtt->publish("zero/log", jsonCStr, false);
+//        this->mqtt->publish("zero/log", jsonCStr, false);
+#warning('TODO');
     }
 }
 

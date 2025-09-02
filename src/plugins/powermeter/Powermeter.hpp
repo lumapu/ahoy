@@ -11,6 +11,7 @@
 #include <vector>
 #include <memory>
 #include <functional>
+#include <array>
 
 #include "../../core/Component.hpp"
 
@@ -99,6 +100,10 @@ class Powermeter : public Component {
         std::queue<std::pair<PowermeterCfg*, uint32_t>> deferredCfgDeletes;
         std::map<std::string, float> sumConsum;
         std::map<std::string, float> sumDeliver;
+
+        std::array<char, 1000> val;
+        std::string txTopic;
+        std::string txPayload;
 
 };
 

@@ -93,8 +93,13 @@ void PubMqtt::setup(const SettingMqtt& config, const std::string devName, uint16
     Timer.everyMin([this]() {
         snprintf(this->val.data(), this->val.size(), "%u", Timer.getUptime());
         publish("uptime", this->val.data());
-        publish("wifi_rssi", String(WiFi.RSSI()).c_str());
-        publish("free_heap", String(ESP.getFreeHeap()).c_str());
+
+        snprintf(this->val.data(), this->val.size(), "%d", WiFi.RSSI());
+        publish("wifi_rssi", this->val.data());
+
+        snprintf(this->val.data(), this->val.size(), "%u", ESP.getFreeHeap());
+        publish("free_heap", this->val.data());
+
         snprintf(this->val.data(), this->val.size(), "%.2f", ah::readTemperature());
         publish("cpu_temp", this->val.data());
     }, TimerMinuteName);
@@ -129,7 +134,7 @@ void PubMqtt::loop() {
             Log.debug(DebugPrint::Function::Mqtt, "loop: topic: %s packetid: %u", it->topic.c_str(), it->packetId);
             if (it->packetId > 0) {
                 this->txCnt++;
-                if (it->qos == QOS_0) { // at most once - fire and forget
+                if ((it->packetId == 1) && (it->qos == QOS_0)) { // at most once - fire and forget
                     Log.debug(DebugPrint::Function::Mqtt, "loop: topic: %s packetid: %u erased", it->topic.c_str(), it->packetId);
                     it = txBuffer.erase(it);
                     continue;
@@ -155,10 +160,17 @@ void PubMqtt::tickerSun(uint32_t sunrise, uint32_t sunset, int16_t offsM, int16_
     if(!this->enabled)
         return;
 
-    publish("sunrise", String(sunrise).c_str(), true);
-    publish("sunset", String(sunset).c_str(), true);
-    publish("comm_start", String(sunrise + offsM).c_str(), true);
-    publish("comm_stop", String(sunset + offsE).c_str(), true);
+    snprintf(this->val.data(), this->val.size(), "%u", sunrise);
+    publish("sunrise", this->val.data(), true);
+
+    snprintf(this->val.data(), this->val.size(), "%u", sunset);
+    publish("sunset", this->val.data(), true);
+
+    snprintf(this->val.data(), this->val.size(), "%u", sunrise + offsM);
+    publish("comm_start", this->val.data(), true);
+
+    snprintf(this->val.data(), this->val.size(), "%u", sunset + offsE);
+    publish("comm_stop", this->val.data(), true);
 
     this->sys->loopThroughInverters([this](Inverter* iv) {
         snprintf(this->subTopic.data(), this->subTopic.size(), "%s/dis_night_comm", iv->name.c_str());
@@ -175,7 +187,9 @@ void PubMqtt::tickerComm(bool disabled) {
         return;
 
     publish("comm_disabled", ((disabled) ? "true" : "false"), true);
-    publish("comm_dis_ts", String(Timer.getTimestamp()).c_str(), true);
+
+    snprintf(this->val.data(), this->val.size(), "%u", Timer.getTimestamp());
+    publish("comm_dis_ts", this->val.data(), true);
 }
 
 void PubMqtt::tickerMidnight() {
@@ -254,7 +268,7 @@ void PubMqtt::sendDiscoveryConfig() {
 
 void PubMqtt::onNetworkConnectionChanged(bool connected) {
     this->networkConnected = connected;
-    if(connected & this->enabled)
+    if(connected && this->enabled)
         this->client.connect();
     else
         this->client.disconnect();
@@ -282,13 +296,6 @@ void PubMqtt::setPowerLimitAck(Inverter *iv) {
 }
 
 void PubMqtt::setLastWill() {
-    // size_t len = this->config->topic.length() + 6;
-    // if(nullptr != this->lwtTopic)
-    //     delete[] this->lwtTopic;
-    // this->lwtTopic = new char[len];
-    // snprintf(this->lwtTopic, len, "%s/mqtt", this->config->topic.c_str());
-    // this->client.setWill(this->lwtTopic, QOS_1, true, "offline");
-
     this->lwtTopic = this->config->topic + "/status";
     this->client.setWill(this->lwtTopic.c_str(), QOS_1, true, "offline");
 }
