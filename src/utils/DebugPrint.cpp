@@ -3,6 +3,7 @@
 // Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
 //-----------------------------------------------------------------------------
 
+
 #include "DebugPrint.hpp"
 #include "../appInterface.h"
 #include "Scheduler.hpp"
@@ -18,13 +19,16 @@ DebugPrint::DebugPrint()
 {
 }
 
+#if defined (FEATURE_LOG)
 void DebugPrint::setup(IApp *app, Callback callback, uint32_t baud) {
     Serial.begin(baud);
     while (!Serial)
         yield();
 
     this->app = app;
+    #if defined (FEATURE_WEBSERIAL)
     this->callback = callback;
+    #endif
 }
 
 void DebugPrint::loop() {
@@ -34,8 +38,10 @@ void DebugPrint::loop() {
             Serial.println(msg.text);
             yield();
 
+            #if defined (FEATURE_WEBSERIAL)
             if(nullptr != this->callback)
                 (callback)(msg.level, msg.timestamp, msg.text);
+            #endif
         }
 
         if(lostCnt != this->lostCnt) {
@@ -154,6 +160,22 @@ void DebugPrint::addLogMessage(Level level, Function filter, const char* format,
         }
     }
 }
+#else
+void DebugPrint::setup(IApp *app, Callback callback, uint32_t baud) { }
+void DebugPrint::loop() {}
+
+void DebugPrint::setLogLevel(Level level) {}
+void DebugPrint::setFunctionFilter(Function filter) {}
+String DebugPrint::levelToString(Level level) { return "na"; }
+
+void DebugPrint::error(const char* format, ...) {}
+void DebugPrint::warn(const char* format, ...) {}
+void DebugPrint::info(const char* format, ...) {}
+void DebugPrint::debug(Function filter, const char* format, ...) {}
+void DebugPrint::verbose(Function filter, const char* format, ...) {}
+
+void DebugPrint::addLogMessage(Level level, Function filter, const char* format, va_list args) {}
+#endif /* FEATURE_LOG */
 
 // generate global instance
 DebugPrint Log;

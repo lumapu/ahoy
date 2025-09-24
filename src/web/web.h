@@ -94,7 +94,9 @@ class Web : public Component {
             , mSys {sys}
             , mWeb(80)
             , ws {"/ws"}
+            #if defined (FEATURE_WEBSERIAL)
             , wsLogMillis {0}
+            #endif
             #if defined(PLUGIN_ZEROEXPORT)
             , ze {nullptr}
             #endif
@@ -211,9 +213,11 @@ class Web : public Component {
                         uint32_t clientId = client->id();
                         std::string_view wsType = json["type"].as<std::string_view>();
                         if (wsType == "console") {
+                            #if defined (FEATURE_WEBSERIAL)
                             if (std::none_of(webSocket.begin(), webSocket.end(), [clientId](const auto& pair) { return pair.second == clientId; })) {
                                 webSocket.emplace_back(WebsocketType::Console, clientId);
                             }
+                            #endif
                         } else if (wsType == "live") {
                             if (std::none_of(webSocket.begin(), webSocket.end(), [clientId](const auto& pair) { return pair.second == clientId; })) {
                                 webSocket.emplace_back(WebsocketType::Live, clientId);
@@ -285,6 +289,7 @@ class Web : public Component {
         }
 
         void debugLogCallback(DebugPrint::Level level, uint64_t timestamp, const char* msg) {
+            #if defined (FEATURE_WEBSERIAL)
             if (std::none_of(webSocket.begin(), webSocket.end(), [](const auto& pair) { return pair.first == WebsocketType::Console; }))
                 return;
 
@@ -299,8 +304,10 @@ class Web : public Component {
             it[F("level")] = Log.levelToString(level);
             it[F("msg")] = String(msg);
             xSemaphoreGive(this->logMutex);
+            #endif
         }
 
+        #if defined (FEATURE_WEBSERIAL)
         void sendLogJson() {
             this->wsLogMillis = 0;
             String json;
@@ -311,9 +318,11 @@ class Web : public Component {
             }
             this->wsLog.clear();
         }
+        #endif
 
         void loop() {
             ws.cleanupClients();
+            #if defined (FEATURE_WEBSERIAL)
             if(!this->wsLog.isNull()) {
                 if((this->wsLogMillis) && ((millis() - this->wsLogMillis) > 200)) {
                     xSemaphoreTake(this->logMutex, portMAX_DELAY);
@@ -321,6 +330,7 @@ class Web : public Component {
                     xSemaphoreGive(this->logMutex);
                 }
             }
+            #endif
         }
 
         AsyncWebServer *getWebSrvPtr(void) {
@@ -1211,8 +1221,10 @@ class Web : public Component {
         bool mUploadFail = false;
 
         StaticJsonDocument<5000> wsJson; // 2000 prior history websocket
+        #if defined (FEATURE_WEBSERIAL)
         StaticJsonDocument<2000> wsLog;
         uint32_t wsLogMillis;
+        #endif
         #if defined(ESP32)
         SemaphoreHandle_t logMutex;
         StaticSemaphore_t logMutexBuffer;
