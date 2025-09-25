@@ -78,7 +78,9 @@ void app::setup() {
 
     registerComponent(&Log, [this]() {
         Log.setup(this, [this](DebugPrint::Level level, uint64_t timestamp, const char* msg) {
+            #if defined(FEATURE_WEBSERIAL)
             this->web.debugLogCallback(level, timestamp, msg);
+            #endif
             #if defined(ENABLE_SYSLOG)
             syslog.callback(level, timestamp, msg);
             #endif

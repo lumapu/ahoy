@@ -26,7 +26,7 @@ void DebugPrint::setup(IApp *app, Callback callback, uint32_t baud) {
         yield();
 
     this->app = app;
-    #if defined (FEATURE_WEBSERIAL)
+    #if defined(FEATURE_WEBSERIAL) || defined(ENABLE_SYSLOG)
     this->callback = callback;
     #endif
 }
@@ -38,7 +38,7 @@ void DebugPrint::loop() {
             Serial.println(msg.text);
             yield();
 
-            #if defined (FEATURE_WEBSERIAL)
+            #if defined (FEATURE_WEBSERIAL) || defined(ENABLE_SYSLOG)
             if(nullptr != this->callback)
                 (callback)(msg.level, msg.timestamp, msg.text);
             #endif
