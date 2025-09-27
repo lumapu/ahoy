@@ -64,7 +64,7 @@ PubMqtt::~PubMqtt() {
 
 void PubMqtt::setup(const SettingMqtt& config, const std::string devName, uint16_t communicationInterval) {
     this->enabled = false; // interrupt loop calls until setup is done
-    if(nullptr != this->config) // disconnect to avoid issues with re-setup
+    if (nullptr != this->config) // disconnect to avoid issues with re-setup
         this->client.disconnect();
 
     this->config = &config;
@@ -77,7 +77,7 @@ void PubMqtt::setup(const SettingMqtt& config, const std::string devName, uint16
 
     this->inverterData.setup(config.json, communicationInterval);
 
-    if(this->config->broker.empty()) {
+    if (this->config->broker.empty()) {
         this->enabled = false;
         return;
     }
@@ -85,7 +85,7 @@ void PubMqtt::setup(const SettingMqtt& config, const std::string devName, uint16
     setLastWill();
     setClientId();
 
-    if((this->config->user.length() > 0) && (this->config->pwd.length() > 0))
+    if ((this->config->user.length() > 0) && (this->config->pwd.length() > 0))
         this->client.setCredentials(this->config->user.c_str(), this->config->pwd.c_str());
 
     this->client.setServer(this->config->broker.c_str(), this->config->port);

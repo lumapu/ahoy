@@ -715,7 +715,6 @@ void app::setupLed(void) {
     }
 }
 
-
 void app::updateLed(void) {
     uint8_t led_off = (mConfig->led.highActive) ? 0 : 255;
     uint8_t led_on = (mConfig->led.highActive) ? (mConfig->led.luminance) : (255-mConfig->led.luminance);
@@ -763,7 +762,6 @@ void app::subscribeExtern(const char *subTopic, uint8_t qos) {
 void app::unsubscribeExtern(const char *subTopic) {
     mMqtt.unsubscribeExtern(subTopic);
 }
-
 
 void app::onInverterAdded(Inverter *iv) {
     iv->setOnStateChangeListener([this](Inverter *iv, InverterStatus oldState, InverterStatus newState) {
