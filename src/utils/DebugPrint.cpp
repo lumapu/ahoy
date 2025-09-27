@@ -36,12 +36,13 @@ void DebugPrint::loop() {
     if(!buf.empty()) {
         for (const auto& msg : buf) {
             Serial.println(msg.text);
-            yield();
 
             #if defined (FEATURE_WEBSERIAL) || defined(ENABLE_SYSLOG)
             if(nullptr != this->callback)
                 (callback)(msg.level, msg.timestamp, msg.text);
             #endif
+
+            yield();
         }
 
         if(lostCnt != this->lostCnt) {

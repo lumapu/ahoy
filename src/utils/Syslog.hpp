@@ -12,9 +12,11 @@
 #include <WiFiUdp.h>
 #include "DebugPrint.hpp"
 
-#include "../core/Component.hpp"
+//#include "../core/Component.hpp"
 
 #ifdef ENABLE_SYSLOG
+
+// #define SYSLOG_CLIENT_USE_WATCHDOG
 
 #define SYSLOG_BUF_SIZE 255
 
@@ -41,15 +43,36 @@ class DbgSyslog : public Component {
     public: /*types*/
         using Level = DebugPrint::Level;
 
+        static constexpr TickType_t LogTimeout = 100; // ms
+
+    private: /*types*/
+        static constexpr uint8_t TaskPriority = 1; // 1 = low prio
+        static constexpr int TaskCoreNumber = 1; // core 1
+
+        static constexpr uint16_t LogMsgLength = 109;
+
+        struct LogMessage {
+            uint8_t severity;
+//            uint64_t timestamp;
+            char text[LogMsgLength];
+
+//            LogMessage(uint64_t ts, Level lvl)
+//                : level(lvl), timestamp(ts)
+//            {
+//            }
+        };
+
     public:
         DbgSyslog();
         virtual ~DbgSyslog() = default;
 
         void setup (const std::string devName, bool enabled, uint8_t syslogIp[4], uint16_t syslogPort);
-        void loop() override {}
+        static void worker(DbgSyslog* c);
+        void loop(void);
+
         void setNetworkState(bool connected);
 
-        void callback(Level level, uint64_t timestampMs, const char* msg);
+        void callback(Level level, uint64_t timestampMs, const char* text);
 
     private:
         void log(uint8_t facility, uint8_t severity, const char* msg);
@@ -61,8 +84,14 @@ class DbgSyslog : public Component {
         uint16_t syslogPort;
         bool connected;
         WiFiUDP udp;
+
+        TaskHandle_t taskHandle;
+
+        uint32_t lostCnt;
+
+        SwapBuffer<LogMessage, LogTimeout> buffer;
 };
 
-#endif /*ENABLE_SYSLOG*/
+#endif /* ENABLE_SYSLOG */
 
-#endif /*__SYSLOG_H__*/
+#endif /* __SYSLOG_H__ */
