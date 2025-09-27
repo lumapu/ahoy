@@ -361,6 +361,11 @@ bool Powermeter::onMqttMessage(const std::string& topic, const std::string& payl
     #if defined(PM_TYPE_MQTT)
         this->loopThroughCfgs([this, topic, payload, &topicHasTargetReached](PowermeterCfg* cfg) {
 
+            if (cfg == nullptr) {
+                Log.info("pm: cfg ?: topic %s ignored, cfg is nullptr", topic.c_str());
+                return true; // continue loopThroughCfgs
+            }
+
             if (!cfg->enabled) {
                 if (this->cfg->debug) {
                     Log.info("pm: cfg %u: topic %s ignored, cfg is disabled", cfg->id, topic.c_str());
@@ -384,7 +389,7 @@ bool Powermeter::onMqttMessage(const std::string& topic, const std::string& payl
 
             if (!mqttHelper::matchTopic(cfg->url, topic)) {
                 if (this->cfg->debug) {
-                    Log.info("pm: cfg %u: topic %s ignored, topic %s does not match", cfg->id, topic.c_str(), cfg->url);
+                    Log.info("pm: cfg %u: topic %s ignored, topic %s does not match", cfg->id, topic.c_str(), cfg->url.c_str());
                 }
                 return true; // continue loopThroughCfgs
             }
