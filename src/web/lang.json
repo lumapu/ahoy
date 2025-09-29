@@ -1233,6 +1233,11 @@
                     "en": "Debug",
                     "de": "Debug"
                 },
+                {
+                    "token": "PM_MQTT_SEND_DATA",
+                    "en": "Send Data over MQTT",
+                    "de": "Sende Daten über MQTT"
+                },
 
 
 

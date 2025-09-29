@@ -911,7 +911,8 @@
                                     ["{#PM_ENABLED}", checkbox("pm_enabled", "", o.pm.enabled), ...cbClass],
                                     ["{#PM_LOG_OVER_WEBSERIAL}", checkbox("pm_log_over_webserial", "", o.pm.log_over_webserial), ...cbClass],
                                     ["{#PM_LOG_OVER_MQTT}", checkbox("pm_log_over_mqtt", "", o.pm.log_over_mqtt), ...cbClass],
-                                    ["{#PM_DEBUG}", checkbox("pm_debug", "", o.pm.debug), ...cbClass]
+                                    ["{#PM_DEBUG}", checkbox("pm_debug", "", o.pm.debug), ...cbClass],
+                                    ["{#PM_MQTT_SEND_DATA}", checkbox("pm_mqtt_send_data", "", o.pm.mqttSendData), ...cbClass]
                                 ]),
                                 /*ENDIF_PLUGIN_POWERMETER*/
                                 /*IF_PLUGIN_CONSUMER*/
@@ -1332,6 +1333,7 @@
                         log_over_webserial: get("pm_log_over_webserial"),
                         log_over_mqtt: get("pm_log_over_mqtt"),
                         debug: get("pm_debug"),
+                        mqttSendData: get("pm_mqtt_send_data"),
                         cfgs: settings.pm.cfgs
                     }
                     /*ENDIF_PLUGIN_POWERMETER*/

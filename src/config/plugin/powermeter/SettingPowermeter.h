@@ -27,6 +27,7 @@ class SettingPowermeter : public SettingBase {
         bool log_over_webserial;
         bool log_over_mqtt;
         bool debug;
+        bool mqttSendData;
 };
 
 #endif /*__SETTING_PLUGIN_POWERMETER_H__*/

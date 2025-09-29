@@ -17,6 +17,7 @@ SettingPowermeter::SettingPowermeter()
     , log_over_webserial {false}
     , log_over_mqtt {false}
     , debug {false}
+    , mqttSendData {false}
 {}
 
 const char* SettingPowermeter::getKey() {
@@ -54,6 +55,7 @@ void SettingPowermeter::toJson(JsonObject obj, bool includePassword) {
     obj[F("log_over_webserial")] = this->log_over_webserial;
     obj[F("log_over_mqtt")] = this->log_over_mqtt;
     obj[F("debug")] = this->debug;
+    obj[F("mqttSendData")] = this->mqttSendData;
     JsonArray cfgArr = obj.createNestedArray(F("cfgs"));
     if(nullptr != this->pm) {
         this->pm->loopThroughCfgs([cfgArr](PowermeterCfg* cfg) {
@@ -85,6 +87,7 @@ void SettingPowermeter::fromJson(JsonObject obj) {
     getVal<bool>(obj, F("log_over_webserial"), &this->log_over_webserial);
     getVal<bool>(obj, F("log_over_mqtt"), &this->log_over_mqtt);
     getVal<bool>(obj, F("debug"), &this->debug);
+    getVal<bool>(obj, F("mqttSendData"), &this->mqttSendData);
     if (obj.containsKey(F("cfgs"))) {
         for (uint8_t i = 0; i < obj[F("cfgs")].size(); i++) {
             JsonObject objCfg = obj[F("cfgs")][i];
