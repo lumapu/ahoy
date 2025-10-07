@@ -33,14 +33,6 @@ void DbgSyslog::setup(const std::string devName, bool enabled, uint8_t syslogIp[
         &this->taskHandle,
         TaskCoreNumber
     );
-    // xTaskCreate(
-    //     (TaskFunction_t)worker,
-    //     "Syslog",
-    //     4096,
-    //     this,
-    //     TaskPriority,
-    //     &this->taskHandle
-    // );
 }
 
 void DbgSyslog::worker(DbgSyslog* c) {
@@ -74,8 +66,9 @@ void DbgSyslog::loop(void) {
 
     if(lostCnt != this->lostCnt) {
         this->lostCnt = lostCnt;
-//        warn("Lost %u log messages in the buffer", this->lostCnt);
-#warning("log to syslog")
+        char warn[20];
+        snprintf(warn, 20, "lostCnt: %d", this->lostCnt);
+        callback(Level::Warning, 0, warn);
     }
 }
 
@@ -115,9 +108,9 @@ void DbgSyslog::callback(Level level, uint64_t timestampMs, const char* text) {
 
     LogMessage msg;
     msg.severity = severity;
-    const char* input = text;
-    strncpy(msg.text, input, LogMsgLength - 1);
-    msg.text[LogMsgLength - 1] = '\0';
+    size_t len = std::min(strlen(text), LogMsgLength - 1);
+    strncpy(msg.text, text, len);
+    msg.text[len] = '\0';
 
     this->buffer.add(std::move(msg));
 }

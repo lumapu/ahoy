@@ -49,17 +49,11 @@ class DbgSyslog : public Component {
         static constexpr uint8_t TaskPriority = 1; // 1 = low prio
         static constexpr int TaskCoreNumber = 1; // core 1
 
-        static constexpr uint16_t LogMsgLength = 109;
+        static constexpr size_t LogMsgLength = 109;
 
         struct LogMessage {
             uint8_t severity;
-//            uint64_t timestamp;
             char text[LogMsgLength];
-
-//            LogMessage(uint64_t ts, Level lvl)
-//                : level(lvl), timestamp(ts)
-//            {
-//            }
         };
 
     public:
