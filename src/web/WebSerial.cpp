@@ -1,0 +1,61 @@
+//-----------------------------------------------------------------------------
+// Ahoy, https://github.com/lumpapu/ahoy
+// Creative Commons - http://creativecommons.org/licenses/by-nc-sa/4.0/deed
+//-----------------------------------------------------------------------------
+#if defined (FEATURE_WEBSERIAL)
+#include "WebSerial.hpp"
+#include "AsyncJson.h"
+
+WebSerial::WebSerial(Callback send2Websocket)
+    : Component("Webserial")
+    , lastAddTime {0}
+    , msgCnt {0}
+    , send2Websocket {send2Websocket}
+{
+}
+
+void WebSerial::loop() {
+    if(((millis() - this->lastAddTime) < Timeout) && (this->msgCnt == 0))
+        return;
+
+    auto [buf, lostCnt] = this->buffer.consume();
+    if(!buf.empty()) {
+        DynamicJsonDocument doc(JsonBufSize);
+        JsonArray arr = doc.to<JsonArray>();
+        String json;
+
+        for (const auto& msg : buf) {
+            JsonObject it = arr.createNestedObject();
+            it["level"] = DebugPrint::levelToString(msg.level);
+            it["ts"] = msg.timestamp;
+            it["msg"] = String(msg.text);
+            if(ThesholdSend < (JsonBufSize - doc.memoryUsage())) {
+                serializeJson(doc, json);
+                send2Websocket(json);
+                doc.clear();
+            }
+        }
+
+        if(!arr.isNull()) {
+            serializeJson(doc, json);
+            send2Websocket(json);
+        }
+
+        if(lostCnt != 0) {
+            doc.clear();
+            JsonObject it = doc.to<JsonObject>();
+            it["level"] = "Warning";
+            it["ts"] = 0;
+            it["msg"] = String("Lost ") + String(lostCnt) + String(" log messages in the buffer");
+            serializeJson(doc, json);
+            send2Websocket(json);
+        }
+    }
+}
+
+void WebSerial::add(LogMessage msg) {
+    this->buffer.add(std::move(msg));
+    this->lastAddTime = millis();
+}
+
+#endif

@@ -11,6 +11,7 @@
 
 #include "../core/Component.hpp"
 
+#include "WebSerial.hpp"
 #include "../utils/DebugPrint.hpp"
 #ifdef ESP32
 #include "Update.h"
@@ -95,19 +96,21 @@ class Web : public Component {
             , mWeb(80)
             , ws {"/ws"}
             #if defined (FEATURE_WEBSERIAL)
-            , wsLogMillis {0}
+            , webSerial {[this](String json) {
+                for (const auto& [type, clientId] : this->webSocket) {
+                    if(WebsocketType::Console == type)
+                        this->ws.text(clientId, json);
+                }
+            }}
             #endif
             #if defined(PLUGIN_ZEROEXPORT)
             , ze {nullptr}
             #endif
         {
             #if defined(ESP32)
-                this->logMutex = xSemaphoreCreateBinaryStatic(&logMutexBuffer);
-                xSemaphoreGive(this->logMutex);
                 this->wsMutex = xSemaphoreCreateBinaryStatic(&wsMutexBuffer);
                 xSemaphoreGive(this->wsMutex);
             #else
-                this->logMutex = false;
                 this->wsMutex = false;
             #endif
         }
@@ -286,6 +289,10 @@ class Web : public Component {
             this->ws.textAll(F("online"));
 
             mUploadFail = false;
+
+            #if defined (FEATURE_WEBSERIAL)
+            mApp->registerComponent(&this->webSerial);
+            #endif
         }
 
         void debugLogCallback(DebugPrint::Level level, uint64_t timestamp, const char* msg) {
@@ -293,44 +300,12 @@ class Web : public Component {
             if (std::none_of(webSocket.begin(), webSocket.end(), [](const auto& pair) { return pair.first == WebsocketType::Console; }))
                 return;
 
-            this->wsLogMillis = millis();
-
-            xSemaphoreTake(this->logMutex, portMAX_DELAY);
-            if(this->wsLog.memoryUsage() > 1700)
-                sendLogJson();
-
-            JsonObject it = this->wsLog.createNestedObject();
-            it[F("ts")] = timestamp;
-            it[F("level")] = Log.levelToString(level);
-            it[F("msg")] = String(msg);
-            xSemaphoreGive(this->logMutex);
+            this->webSerial.add(WebSerial::LogMessage(timestamp, level, msg));
             #endif
         }
-
-        #if defined (FEATURE_WEBSERIAL)
-        void sendLogJson() {
-            this->wsLogMillis = 0;
-            String json;
-            serializeJson(this->wsLog, json);
-            for (const auto& [type, clientId] : this->webSocket) {
-                if(WebsocketType::Console == type)
-                    this->ws.text(clientId, json);
-            }
-            this->wsLog.clear();
-        }
-        #endif
 
         void loop() {
             ws.cleanupClients();
-            #if defined (FEATURE_WEBSERIAL)
-            if(!this->wsLog.isNull()) {
-                if((this->wsLogMillis) && ((millis() - this->wsLogMillis) > 200)) {
-                    xSemaphoreTake(this->logMutex, portMAX_DELAY);
-                    sendLogJson();
-                    xSemaphoreGive(this->logMutex);
-                }
-            }
-            #endif
         }
 
         AsyncWebServer *getWebSrvPtr(void) {
@@ -1222,16 +1197,12 @@ class Web : public Component {
 
         StaticJsonDocument<5000> wsJson; // 2000 prior history websocket
         #if defined (FEATURE_WEBSERIAL)
-        StaticJsonDocument<2000> wsLog;
-        uint32_t wsLogMillis;
+        WebSerial webSerial;
         #endif
         #if defined(ESP32)
-        SemaphoreHandle_t logMutex;
-        StaticSemaphore_t logMutexBuffer;
         SemaphoreHandle_t wsMutex;
         StaticSemaphore_t wsMutexBuffer;
         #else
-        bool logMutex;
         bool wsMutex;
         #endif
 

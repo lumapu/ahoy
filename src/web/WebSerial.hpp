@@ -1,0 +1,43 @@
+//-----------------------------------------------------------------------------
+// Ahoy, https://github.com/lumpapu/ahoy
+// Creative Commons - http://creativecommons.org/licenses/by-nc-sa/4.0/deed
+//-----------------------------------------------------------------------------
+
+#ifndef __WEBSERIAL_H__
+#define __WEBSERIAL_H__
+
+#pragma once
+
+#if defined (FEATURE_WEBSERIAL)
+
+#include <functional>
+#include "../core/Component.hpp"
+#include "../utils/DebugPrint.hpp"
+
+class WebSerial : public Component {
+    public: /*types*/
+        using Callback = std::function<void(String)>;
+        using LogMessage = DebugPrint::LogMessage;
+
+    private: /*types*/
+        static constexpr TickType_t LogTimeout = DebugPrint::LogTimeout;
+        static constexpr uint32_t Timeout = 200; // ms
+        static constexpr uint16_t JsonBufSize = 4096;
+        static constexpr uint16_t ThesholdSend = 300;
+
+    public:
+        WebSerial(Callback send2Websocket);
+
+        void loop();
+        void add(LogMessage msg);
+
+    private:
+        SwapBuffer<LogMessage, LogTimeout> buffer;
+        uint32_t lastAddTime;
+        uint8_t msgCnt;
+        Callback send2Websocket;
+};
+
+#endif
+
+#endif /* __WEBSERIAL_H__ */

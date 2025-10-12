@@ -58,9 +58,11 @@ class DebugPrint : public Component {
         using Callback = std::function<void(Level, uint64_t, const char*)>;
 
     private: /*types*/
-        static constexpr uint16_t LogMsgLength = 109;
         static constexpr uint8_t TaskPriority = 1; // 1 = low prio
         static constexpr int TaskCoreNumber = 1; // core 1
+
+    public: /*types*/
+        static constexpr uint16_t LogMsgLength = 109;
 
         struct LogMessage {
             Level level;
@@ -70,6 +72,14 @@ class DebugPrint : public Component {
             LogMessage(uint64_t ts, Level lvl)
                 : level(lvl), timestamp(ts)
             {
+            }
+
+            LogMessage(uint64_t ts, Level lvl, const char *msg)
+                : level(lvl), timestamp(ts)
+            {
+                size_t len = std::min(strlen(msg), static_cast<size_t>(LogMsgLength - 1));
+                strncpy(this->text, msg, len);
+                this->text[len] = '\0';
             }
         };
 
@@ -82,7 +92,7 @@ class DebugPrint : public Component {
 
         void setLogLevel(Level level);
         void setFunctionFilter(Function filter);
-        String levelToString(Level level);
+        static String levelToString(Level level);
 
         void error(const char* format, ...);
         void warn(const char* format, ...);
