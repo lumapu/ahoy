@@ -1,0 +1,848 @@
+//-----------------------------------------------------------------------------
+// Ahoy, https://github.com/lumpapu/ahoy
+// Creative Commons - http://creativecommons.org/licenses/by-nc-sa/4.0/deed
+//-----------------------------------------------------------------------------
+
+#include "WebServer.hpp"
+
+#include <LittleFS.h>
+
+#include "../utils/lfs.h"
+
+#include "html/h/api_js.h"
+#include "html/h/colorBright_css.h"
+#include "html/h/colorDark_css.h"
+#include "html/h/favicon_ico.h"
+#include "html/h/grid_info_json.h"
+#include "html/h/index_html.h"
+#include "html/h/login_html.h"
+#include "html/h/serial_html.h"
+#include "html/h/setup_html.h"
+#include "html/h/style_css.h"
+#include "html/h/system_html.h"
+#include "html/h/update_html.h"
+#include "html/h/visualization_html.h"
+#include "html/h/about_html.h"
+#include "html/h/wizard_html.h"
+#if defined(ENABLE_HISTORY)
+    #include "html/h/history_html.h"
+#endif
+#if defined(PLUGIN_ZEROEXPORT)
+    #include "html/h/zeroexport_html.h"
+    #include "../plugins/zeroExport/ZeroExport.hpp"
+#endif
+#if defined(PLUGIN_POWERMETER)
+    #include "html/h/powermeter_html.h"
+    #include "../plugins/powermeter/Powermeter.hpp"
+#endif
+#if defined(PLUGIN_CONSUMER)
+    #include "html/h/consumer_html.h"
+    #include "../plugins/consumer/Consumer.hpp"
+#endif
+#if defined(PLUGIN_BATTERY)
+    #include "html/h/battery_html.h"
+    #include "../plugins/battery/Battery.hpp"
+#endif
+
+
+WebServer::WebServer(IApp *app, HmSystem *sys)
+    : Component("WebServer")
+    , mApp {app}
+    , mSys {sys}
+    , mWeb(80)
+    , ws {"/ws"}
+    #if defined (FEATURE_WEBSERIAL)
+    , webSerial {[this](String json) {
+        for (const auto& [type, clientId] : this->webSocket) {
+            if(WebsocketType::Console == type)
+                this->ws.text(clientId, json);
+        }
+    }}
+    #endif
+    #if defined(PLUGIN_ZEROEXPORT)
+    , ze {nullptr}
+    #endif
+{
+    #if defined(ESP32)
+        this->wsMutex = xSemaphoreCreateBinaryStatic(&wsMutexBuffer);
+        xSemaphoreGive(this->wsMutex);
+    #else
+        this->wsMutex = false;
+    #endif
+}
+
+void WebServer::setup(Settings::Config *config
+    #if defined(PLUGIN_ZEROEXPORT)
+    , ZeroExport* ze
+    #endif
+    #if defined(PLUGIN_POWERMETER)
+    , Powermeter* pm
+    #endif
+    #if defined(PLUGIN_CONSUMER)
+    , Consumer* con
+    #endif
+    #if defined(PLUGIN_BATTERY)
+    , Battery* bat
+    #endif
+) {
+    mConfig   = config;
+    #if defined(PLUGIN_ZEROEXPORT)
+    this->ze = ze;
+    #endif
+    #if defined(PLUGIN_POWERMETER)
+    this->pm = pm;
+    #endif
+    #if defined(PLUGIN_CONSUMER)
+    this->con = con;
+    #endif
+    #if defined(PLUGIN_BATTERY)
+    this->bat = bat;
+    #endif
+
+    Log.verbose(DebugPrint::Function::Web, "app::setup-on");
+    mWeb.on("/",               HTTP_GET,  [this](AsyncWebServerRequest* request) { onIndex(request, true); });
+    mWeb.on("/index",          HTTP_GET,  [this](AsyncWebServerRequest* request) { onIndex(request, false); });
+    mWeb.on("/health-check",   HTTP_HEAD, [](AsyncWebServerRequest* request) { request->send(200); });
+    mWeb.on("/login",          HTTP_ANY,  [this](AsyncWebServerRequest* request) { onLogin(request); });
+    mWeb.on("/logout",         HTTP_GET,  [this](AsyncWebServerRequest* request) { onLogout(request); });
+    mWeb.on("/colors.css",     HTTP_GET,  [this](AsyncWebServerRequest* request) { onColor(request); });
+    mWeb.on("/style.css",      HTTP_GET,  [this](AsyncWebServerRequest* request) { onCss(request); });
+    mWeb.on("/api.js",         HTTP_GET,  [this](AsyncWebServerRequest* request) { onApiJs(request); });
+    mWeb.on("/grid_info.json", HTTP_GET,  [this](AsyncWebServerRequest* request) { onGridInfoJson(request); });
+    mWeb.on("/favicon.ico",    HTTP_GET,  [this](AsyncWebServerRequest* request) { onFavicon(request); });
+    mWeb.onNotFound(                      [this](AsyncWebServerRequest* request) { showNotFound(request); });
+    mWeb.on("/reboot",         HTTP_ANY,  [this](AsyncWebServerRequest* request) { onReboot(request); });
+    mWeb.on("/system",         HTTP_ANY,  [this](AsyncWebServerRequest* request) { onSystem(request); });
+
+    mWeb.on("/setup",          HTTP_GET,  [this](AsyncWebServerRequest* request) { onSetup(request); });
+    mWeb.on("/wizard",         HTTP_GET,  [this](AsyncWebServerRequest* request) { onWizard(request); });
+    mWeb.on("/generate_204",   HTTP_GET,  [this](AsyncWebServerRequest* request) { onWizard(request); }); // Android captive portal
+
+    mWeb.on("/live",           HTTP_ANY,  [this](AsyncWebServerRequest* request) { onLive(request); });
+    #if defined(ENABLE_HISTORY)
+    mWeb.on("/history",        HTTP_ANY,  [this](AsyncWebServerRequest* request) { onHistory(request); });
+    #endif
+    #if defined(PLUGIN_ZEROEXPORT)
+    mWeb.on("/zeroexport",     HTTP_ANY,  [this](AsyncWebServerRequest* request) { onZeroExport(request); });
+    #endif
+    #if defined(PLUGIN_POWERMETER)
+    mWeb.on("/powermeter",     HTTP_ANY,  [this](AsyncWebServerRequest* request) { onPowermeter(request); });
+    #endif
+    #if defined(PLUGIN_CONSUMER)
+    mWeb.on("/consumer",       HTTP_ANY,  [this](AsyncWebServerRequest* request) { onConsumer(request); });
+    #endif
+    #if defined(PLUGIN_BATTERY)
+    mWeb.on("/battery",        HTTP_ANY,  [this](AsyncWebServerRequest* request) { onBattery(request); });
+    #endif
+#ifdef ENABLE_PROMETHEUS_EP
+    mWeb.on("/metrics",        HTTP_ANY,  [this](AsyncWebServerRequest* request) { showMetrics(request); });
+#endif
+
+    mWeb.on("/update", HTTP_GET, [this](AsyncWebServerRequest *request) { onUpdate(request); });
+    mWeb.on("/do_update", HTTP_POST,
+        [this](AsyncWebServerRequest *request) { doUpdate(request); },
+        [this](AsyncWebServerRequest *request, String filename, size_t index, uint8_t *data, size_t len, bool final) { doUpdateBody(filename, index, data, len, final); }
+    );
+
+    mWeb.on("/upload", HTTP_POST,
+        [this](AsyncWebServerRequest *request) { doUpload(request); },
+        [this](AsyncWebServerRequest *request, String filename, size_t index, uint8_t *data, size_t len, bool final) { doUploadBody(filename, index, data, len, final); }
+    );
+
+    mWeb.on("/serial", HTTP_GET, [this](AsyncWebServerRequest *request) { onSerial(request); });
+    mWeb.on("/about", HTTP_GET, [this](AsyncWebServerRequest *request) { onAbout(request); });
+    mWeb.on("/debug", HTTP_GET, [this](AsyncWebServerRequest *request) { onDebug(request); });
+
+    this->ws.onEvent([this](AsyncWebSocket *server, AsyncWebSocketClient *client, AwsEventType type, void *arg, uint8_t *data, size_t len) {
+        //if (type == WS_EVT_CONNECT) {
+        //} else
+        if (type == WS_EVT_DISCONNECT) {
+            Log.debug(DebugPrint::Function::Web, "Client disconnected");
+            uint32_t idToDelete = client->id();
+            webSocket.erase(
+                std::remove_if(webSocket.begin(), webSocket.end(), [idToDelete](const auto& pair) {
+                    return pair.second == idToDelete;
+                }),
+                webSocket.end()
+            );
+        } else if (type == WS_EVT_DATA) {
+            DynamicJsonDocument json(50);
+            DeserializationError error = deserializeJson(json, data, len);
+            if (!error) {
+                uint32_t clientId = client->id();
+                std::string_view wsType = json["type"].as<std::string_view>();
+                if (wsType == "console") {
+                    #if defined (FEATURE_WEBSERIAL)
+                    if (std::none_of(webSocket.begin(), webSocket.end(), [clientId](const auto& pair) { return pair.second == clientId; })) {
+                        webSocket.emplace_back(WebsocketType::Console, clientId);
+                    }
+                    #endif
+                } else if (wsType == "live") {
+                    if (std::none_of(webSocket.begin(), webSocket.end(), [clientId](const auto& pair) { return pair.second == clientId; })) {
+                        webSocket.emplace_back(WebsocketType::Live, clientId);
+                        mSys->loopThroughInverters([this](Inverter* iv) {
+                            payloadEvent(RealTimeRunData_Debug, iv);
+                        });
+                    }
+                } else if(wsType == "reboot") {
+                    this->ws.closeAll();
+                    mApp->setRebootFlag();
+                }
+
+                #if defined(ENABLE_HISTORY)
+                else if (wsType == "history") {
+                    if (std::none_of(webSocket.begin(), webSocket.end(), [clientId](const auto& pair) { return pair.second == clientId; })) {
+                        webSocket.emplace_back(WebsocketType::History, clientId);
+                        historyEvent(HistoryData::StorageType::PowerDay);
+                    }
+                }
+                #endif
+                #if defined(PLUGIN_ZEROEXPORT)
+                else if(wsType == "ze") {
+                    if (std::none_of(webSocket.begin(), webSocket.end(), [clientId](const auto& pair) { return pair.second == clientId; })) {
+                        webSocket.emplace_back(WebsocketType::ZeroExport, clientId);
+                        payloadEvent(RealTimeRunData_Debug, mSys->findInverterById(0));
+                    }
+                }
+                #endif
+                #if defined(PLUGIN_POWERMETER)
+                else if(wsType == "pm") {
+                    if (std::none_of(webSocket.begin(), webSocket.end(), [clientId](const auto& pair) { return pair.second == clientId; })) {
+                        webSocket.emplace_back(WebsocketType::Powermeter, clientId);
+                        payloadEventPowermeter();
+                    }
+                }
+                #endif
+                #if defined(PLUGIN_CONSUMER)
+                else if(wsType == "con") {
+                    if (std::none_of(webSocket.begin(), webSocket.end(), [clientId](const auto& pair) { return pair.second == clientId; })) {
+                        webSocket.emplace_back(WebsocketType::Consumer, clientId);
+                        payloadEventConsumer();
+                    }
+                } else if(wsType == "con_act") {
+                    ConsumerCfg* cfg = this->con->findCfgById(json[F("id")].as<uint8_t>());
+                    if(nullptr != cfg) {
+                        cfg->sollwertTsp = millis();
+                        cfg->sollwertValue = json[F("val")].as<uint8_t>();
+                    }
+                }
+                #endif
+                #if defined(PLUGIN_BATTERY)
+                else if(wsType == "bat") {
+                    if (std::none_of(webSocket.begin(), webSocket.end(), [clientId](const auto& pair) { return pair.second == clientId; })) {
+                        webSocket.emplace_back(WebsocketType::Battery, clientId);
+                        payloadEventBattery();
+                    }
+                }
+                #endif
+            }
+        }
+    });
+
+    mWeb.addHandler(&this->ws);
+    mWeb.begin();
+
+    this->ws.textAll(F("online"));
+
+    mUploadFail = false;
+
+    #if defined (FEATURE_WEBSERIAL)
+    mApp->registerComponent(&this->webSerial);
+    #endif
+}
+
+void WebServer::debugLogCallback(DebugPrint::Level level, uint64_t timestamp, const char* msg) {
+    #if defined (FEATURE_WEBSERIAL)
+    if (std::none_of(webSocket.begin(), webSocket.end(), [](const auto& pair) { return pair.first == WebsocketType::Console; }))
+        return;
+
+    this->webSerial.add(WebSerial::LogMessage(timestamp, level, msg));
+    #endif
+}
+
+void WebServer::loop() {
+    ws.cleanupClients();
+}
+
+AsyncWebServer *WebServer::getWebSrvPtr(void) {
+    return &mWeb;
+}
+
+void WebServer::payloadEvent(uint8_t cmd, Inverter *iv) {
+    if(nullptr == iv)
+        return;
+
+    for (const auto& [type, clientId] : this->webSocket) {
+        if(WebsocketType::Live == type)
+            payloadEventLive(cmd, iv);
+
+        #if defined(PLUGIN_ZEROEXPORT)
+        else if(WebsocketType::ZeroExport == type)
+            payloadEventZeroExport();
+        #endif
+    }
+}
+
+#if defined(PLUGIN_ZEROEXPORT)
+void WebServer::payloadEventZeroExport() {
+    xSemaphoreTake(this->wsMutex, portMAX_DELAY);
+    this->wsJson.clear();
+
+    JsonArray grpArr = (this->wsJson).createNestedArray(F("groups"));
+
+    this->ze->loopThroughGroups([grpArr](ZeroExportGroup* grp) {
+        JsonObject grpObj = grpArr.createNestedObject();
+        grpObj[F("id")] = grp->id;
+        grpObj[F("sleep")] = grp->sleep;
+        grpObj[F("RegelabweichungSum")] = grp->RegelabweichungSum;
+        grpObj[F("RegelabweichungL1")] = grp->RegelabweichungL1;
+        grpObj[F("RegelabweichungL2")] = grp->RegelabweichungL2;
+        grpObj[F("RegelabweichungL3")] = grp->RegelabweichungL3;
+        grpObj[F("powerSum")] = grp->powerSum;
+        grpObj[F("powerL1")] = grp->powerL1;
+        grpObj[F("powerL2")] = grp->powerL2;
+        grpObj[F("powerL3")] = grp->powerL3;
+
+        JsonArray ivArr = grpObj.createNestedArray(F("inverters"));
+        grp->loopThroughInverters([ivArr](ZeroExportGroupInverter *iv) {
+            JsonObject ivObj = ivArr.createNestedObject();
+            ivObj[F("limit")] = iv->limit;
+
+            return true;
+        });
+
+        return true;
+    });
+
+    String json;
+    serializeJson(this->wsJson, json);
+    for (const auto& [type, clientId] : this->webSocket) {
+        if(WebsocketType::ZeroExport == type)
+            this->ws.text(clientId, json);
+    }
+    xSemaphoreGive(this->wsMutex);
+}
+#endif
+
+#if defined(PLUGIN_POWERMETER)
+void WebServer::payloadEventPowermeter() {
+    if (std::none_of(webSocket.begin(), webSocket.end(), [](const auto& pair) { return pair.first == WebsocketType::Powermeter; }))
+        return;
+
+    xSemaphoreTake(this->wsMutex, portMAX_DELAY);
+    this->wsJson.clear();
+
+    JsonArray cfgArr = (this->wsJson).createNestedArray(F("cfgs"));
+
+    this->pm->loopThroughCfgs([cfgArr](PowermeterCfg* cfg) {
+        JsonObject cfgObj = cfgArr.createNestedObject();
+        cfgObj[F("id")] = cfg->id;
+        cfgObj[F("powerSum")] = cfg->powerSum;
+        cfgObj[F("powerL1")] = cfg->powerL1;
+        cfgObj[F("powerL2")] = cfg->powerL2;
+        cfgObj[F("powerL3")] = cfg->powerL3;
+        cfgObj[F("consum")] = cfg->consum;
+        cfgObj[F("deliver")] = cfg->deliver;
+
+        return true;
+    });
+
+    String json;
+    serializeJson(this->wsJson, json);
+    for (const auto& [type, clientId] : this->webSocket) {
+        if(WebsocketType::Powermeter == type)
+            this->ws.text(clientId, json);
+    }
+    xSemaphoreGive(this->wsMutex);
+}
+#endif
+
+#if defined(PLUGIN_CONSUMER)
+void WebServer::payloadEventConsumer() {
+    if (std::none_of(webSocket.begin(), webSocket.end(), [](const auto& pair) { return pair.first == WebsocketType::Consumer; }))
+        return;
+
+    xSemaphoreTake(this->wsMutex, portMAX_DELAY);
+    this->wsJson.clear();
+
+    JsonArray cfgArr = (this->wsJson).createNestedArray(F("cfgs"));
+
+    this->con->loopThroughCfgs([cfgArr](ConsumerCfg* cfg) {
+        JsonObject cfgObj = cfgArr.createNestedObject();
+        cfgObj[F("id")] = cfg->id;
+        cfgObj[F("sollwertValue")] = cfg->sollwertValue;
+        cfgObj[F("istwertValue")] = cfg->istwertValue;
+        cfgObj[F("power")] = cfg->power;
+
+        return true;
+    });
+
+    String json;
+    serializeJson(this->wsJson, json);
+    for (const auto& [type, clientId] : this->webSocket) {
+        if(WebsocketType::Consumer == type)
+            this->ws.text(clientId, json);
+    }
+    xSemaphoreGive(this->wsMutex);
+}
+#endif
+
+#if defined(PLUGIN_BATTERY)
+void WebServer::payloadEventBattery() {
+    if (std::none_of(webSocket.begin(), webSocket.end(), [](const auto& pair) { return pair.first == WebsocketType::Battery; }))
+        return;
+
+    xSemaphoreTake(this->wsMutex, portMAX_DELAY);
+    this->wsJson.clear();
+
+    JsonArray cfgArr = (this->wsJson).createNestedArray(F("cfgs"));
+
+    this->bat->loopThroughCfgs([cfgArr](BatteryCfg* cfg) {
+        JsonObject cfgObj = cfgArr.createNestedObject();
+        cfgObj[F("id")] = cfg->id;
+        cfgObj[F("state")] = cfg->state;
+        cfgObj[F("mainSwitch")] = cfg->mainSwitch;
+        cfgObj[F("SoC")] = cfg->SoC;
+        cfgObj[F("U")] = cfg->U;
+        cfgObj[F("P")] = cfg->P;
+
+        return true;
+    });
+
+    String json;
+    serializeJson(this->wsJson, json);
+    for (const auto& [type, clientId] : this->webSocket) {
+        if(WebsocketType::Battery == type)
+            this->ws.text(clientId, json);
+    }
+    xSemaphoreGive(this->wsMutex);
+}
+#endif
+
+void WebServer::payloadEventLive(uint8_t cmd, Inverter *iv) {
+    xSemaphoreTake(this->wsMutex, portMAX_DELAY);
+    this->wsJson.clear();
+
+    record_t *rec = iv->getRecordStruct(RealTimeRunData_Debug);
+    (this->wsJson)[F("id")]               = iv->getIndex();
+    (this->wsJson)[F("status")]           = (uint8_t)iv->getStatus();
+    (this->wsJson)[F("power_limit_read")] = ah::round1(iv->getChannelFieldValue(CH0, FLD_ACT_ACTIVE_PWR_LIMIT, iv->getRecordStruct(SystemConfigPara)));
+    (this->wsJson)[F("power_limit_ack")]  = iv->powerLimitAck;
+    (this->wsJson)[F("ts_last_success")]  = rec->ts;
+    (this->wsJson)[F("alarm_cnt")]        = iv->alarmCnt;
+    (this->wsJson)[F("rssi")]             = iv->getRssi();
+    (this->wsJson)[F("ts_max_ac_pwr")]    = iv->tsMaxAcPower;
+    (this->wsJson)[F("ts_max_temp")]      = iv->tsMaxTemperature;
+
+    if(0 == iv->getIndex()) {
+        (this->wsJson)[F("ts_total_max_ac_pwr")] = mApp->getTotalMaxPower().first;
+        (this->wsJson)[F("total_max_ac_pwr")] = mApp->getTotalMaxPower().second;
+    }
+
+    JsonArray ch = (this->wsJson).createNestedArray("ch");
+
+    // AC
+    uint8_t pos;
+    JsonArray ch0 = ch.createNestedArray();
+    if(AhoyLib::Generation::HMT == iv->info.generation) {
+        for (uint8_t fld = 0; fld < sizeof(acListHmt); fld++) {
+            pos = (iv->getPosByChFld(CH0, acListHmt[fld], rec));
+            ch0[fld] = (0xff != pos) ? ah::round3(iv->getValue(pos, rec)) : 0.0;
+        }
+    } else  {
+        for (uint8_t fld = 0; fld < sizeof(acList); fld++) {
+            pos = (iv->getPosByChFld(CH0, acList[fld], rec));
+            ch0[fld] = (0xff != pos) ? ah::round3(iv->getValue(pos, rec)) : 0.0;
+        }
+    }
+
+    // DC
+    for(uint8_t j = 0; j < iv->info.numCh; j ++) {
+        JsonArray cur = ch.createNestedArray();
+        for (uint8_t fld = 0; fld < sizeof(dcList); fld++) {
+            pos = (iv->getPosByChFld((j+1), dcList[fld], rec));
+            cur[fld] = (0xff != pos) ? ah::round3(iv->getValue(pos, rec)) : 0.0;
+        }
+    }
+
+    String json;
+    serializeJson(this->wsJson, json);
+    for (const auto& [type, clientId] : this->webSocket) {
+        if(WebsocketType::Live == type)
+            this->ws.text(clientId, json);
+    }
+    xSemaphoreGive(this->wsMutex);
+}
+
+#if defined(ENABLE_HISTORY)
+void WebServer::historyEvent(HistoryData::StorageType type) {
+    if (std::none_of(webSocket.begin(), webSocket.end(), [](const auto& pair) { return pair.first == WebsocketType::History; }))
+        return;
+
+    xSemaphoreTake(this->wsMutex, portMAX_DELAY);
+    this->wsJson.clear();
+
+    switch(type) {
+        default:
+            [[fallthrough]];
+        case HistoryData::StorageType::PowerDay:
+            (this->wsJson)[F("type")] = "power_day";
+            break;
+    }
+    (this->wsJson)[F("refresh")] = mApp->getHistoryPeriod(static_cast<uint8_t>(type));
+
+    JsonArray data = (this->wsJson).createNestedArray("value");
+    mApp->getValues(static_cast<uint8_t>(type), data);
+    (this->wsJson)[F("lastValueTs")] = mApp->getHistoryLastValueTs(static_cast<uint8_t>(type));
+
+    double yield = 0;
+    mSys->loopThroughInverters([&yield](Inverter* iv) {
+        record_t* rec = iv->getRecordStruct(RealTimeRunData_Debug);
+        yield += iv->getChannelFieldValue(CH0, FLD_YD, rec);
+    });
+    (this->wsJson)[F("yld")] = ah::round2(yield);
+
+    String json;
+    serializeJson(this->wsJson, json);
+    for (const auto& [type, clientId] : this->webSocket) {
+        if(WebsocketType::History == type)
+            this->ws.text(clientId, json);
+    }
+    xSemaphoreGive(this->wsMutex);
+}
+#endif
+
+void WebServer::doUpdateBody(String filename, size_t index, uint8_t *data, size_t len, bool final) {
+    if (!index) {
+        Log.info("Update Start: %s", filename.c_str());
+        #ifndef ESP32
+        Update.runAsync(true);
+        #endif
+        if (!Update.begin((ESP.getFreeSketchSpace() - 0x1000) & 0xFFFFF000)) {
+            Update.printError(Serial);
+        }
+    }
+    if (!Update.hasError()) {
+        if (Update.write(data, len) != len)
+            Update.printError(Serial);
+    }
+    if (final) {
+        if (Update.end(true))
+            Log.info("Update Success: %uB\n", index + len);
+        else
+            Update.printError(Serial);
+    }
+}
+
+void WebServer::doUploadBody(String filename, size_t index, uint8_t *data, size_t len, bool final) {
+    if (!index) {
+        mUploadFail = false;
+        LFS::instance().lock(portMAX_DELAY);
+        mUploadFp = LittleFS.open("/tmp.json", "w");
+        if (!mUploadFp) {
+            Log.error("can't open file!");
+            mUploadFail = true;
+            mUploadFp.close();
+        }
+        LFS::instance().unlock();
+    }
+    mUploadFp.write(data, len);
+    if (final) {
+        mUploadFp.close();
+        char pwd[SettingWifi::MaxPasswordLength];
+        strncpy(pwd, mConfig->wifi.stationPwd, SettingSystem::MaxPasswordLength); // backup WiFi PWD
+        if (!mApp->readSettings("/tmp.json")) {
+            mUploadFail = true;
+            Log.error("upload JSON error!");
+        } else {
+            LFS::instance().lock(portMAX_DELAY);
+            LittleFS.remove("/tmp.json");
+            LFS::instance().unlock();
+            strncpy(mConfig->wifi.stationPwd, pwd, SettingWifi::MaxPasswordLength); // restore WiFi PWD
+            mApp->saveSettings(true);
+        }
+        if (!mUploadFail)
+            Log.info("upload finished!");
+    }
+}
+
+bool WebServer::checkProtection(AsyncWebServerRequest *request) {
+    if(mApp->isProtected(request->client()->remoteIP().toString().c_str(), "", true)) {
+        if ((mConfig->sys.protectionMask & SettingSystem::ProtectionMaskIndex) != SettingSystem::ProtectionMaskIndex) {
+            request->redirect(F("/index"));
+            return true;
+        } else if ((mConfig->sys.protectionMask & SettingSystem::ProtectionMaskLive) != SettingSystem::ProtectionMaskLive) {
+            request->redirect(F("/live"));
+            return true;
+        } else if ((mConfig->sys.protectionMask & SettingSystem::ProtectionMaskHistory) != SettingSystem::ProtectionMaskHistory) {
+            request->redirect(F("/history"));
+            return true;
+        } else if ((mConfig->sys.protectionMask & SettingSystem::ProtectionMaskSerial) != SettingSystem::ProtectionMaskSerial) {
+            request->redirect(F("/serial"));
+            return true;
+        } else if ((mConfig->sys.protectionMask & SettingSystem::ProtectionMaskSystem) != SettingSystem::ProtectionMaskSystem) {
+            request->redirect(F("/system"));
+            return true;
+        } else {
+            request->redirect(F("/login"));
+            return true;
+        }
+    }
+
+    return false;
+}
+
+void WebServer::getPage(AsyncWebServerRequest *request, uint16_t mask, const uint8_t *zippedHtml, uint32_t len) {
+    if (CHECK_MASK(mConfig->sys.protectionMask, mask))
+        if(checkProtection(request))
+            return;
+
+    AsyncWebServerResponse *response = beginResponse(request, 200, F("text/html; charset=UTF-8"), zippedHtml, len);
+    response->addHeader(F("Content-Encoding"), "gzip");
+    response->addHeader(F("content-type"), "text/html; charset=UTF-8");
+    if(request->hasParam("v"))
+        response->addHeader(F("Cache-Control"), F("max-age=604800"));
+    request->send(response);
+}
+
+void WebServer::onUpdate(AsyncWebServerRequest *request) {
+    getPage(request, SettingSystem::ProtectionMaskUpdate, update_html, update_html_len);
+}
+
+void WebServer::doUpdate(AsyncWebServerRequest *request) {
+    String txt;
+    if (!Update.hasError())
+        txt = "success";
+    else
+        txt = "failed";
+
+    AsyncWebServerResponse *response = request->beginResponse(200, F("text/plain"), txt);
+    response->addHeader("Connection", "close");
+    request->send(response);
+}
+
+void WebServer::doUpload(AsyncWebServerRequest *request) {
+    String txt;
+    if (!mUploadFail)
+        txt = "success";
+    else
+        txt = "failed";
+
+    AsyncWebServerResponse *response = request->beginResponse(200, F("text/plain"), txt);
+    response->addHeader("Connection", "close");
+    request->send(response);
+}
+
+void WebServer::onIndex(AsyncWebServerRequest *request, bool checkAp) {
+    if(!mApp->isNetworkConnected([](String ip) {}) && checkAp) {
+        onWizard(request);
+        return;
+    }
+    getPage(request, SettingSystem::ProtectionMaskIndex, index_html, index_html_len);
+}
+
+void WebServer::onLogin(AsyncWebServerRequest *request) {
+    Log.verbose(DebugPrint::Function::Web, "onLogin");
+
+    if (request->args() > 0) {
+        if (mConfig->sys.adminPwd.compare(request->arg("pwd").c_str()) == 0) {
+            mApp->unlock(request->client()->remoteIP().toString().c_str(), true);
+            request->redirect("/index");
+            return;
+        }
+    }
+
+    AsyncWebServerResponse *response = beginResponse(request, 200, F("text/html; charset=UTF-8"), login_html, login_html_len);
+    response->addHeader(F("Content-Encoding"), "gzip");
+    request->send(response);
+}
+
+void WebServer::onLogout(AsyncWebServerRequest *request) {
+    Log.verbose(DebugPrint::Function::Web, "onLogout");
+
+    checkProtection(request);
+    mApp->lock(true);
+
+    AsyncWebServerResponse *response = beginResponse(request, 200, F("text/html; charset=UTF-8"), visualization_html, visualization_html_len);
+    response->addHeader(F("Content-Encoding"), "gzip");
+    request->send(response);
+}
+
+void WebServer::onColor(AsyncWebServerRequest *request) {
+    Log.verbose(DebugPrint::Function::Web, "onColor");
+    AsyncWebServerResponse *response;
+    if (mConfig->sys.darkMode)
+        response = beginResponse(request, 200, F("text/css"), colorDark_css, colorDark_css_len);
+    else
+        response = beginResponse(request, 200, F("text/css"), colorBright_css, colorBright_css_len);
+    response->addHeader(F("Content-Encoding"), "gzip");
+    /*response->addHeader(F("Accept-Ranges"), "bytes");
+    response->addHeader(F("Cache-Control"), F("public, max-age=604800"));
+    response->addHeader(F("etag"), (mConfig->sys.darkMode ? colorDark_css_sha256 : colorBright_css_sha256));*/
+    if(request->hasParam("v")) {
+        response->addHeader(F("Cache-Control"), F("max-age=604800"));
+    }
+    request->send(response);
+
+    /*for(int i = 0; i < request->headers(); i++)
+        DPRINTLN(DBG_INFO, request->header(i));
+
+    if(request->hasHeader(F("If-None-Match"))) {
+        //request->getHeader(F("If-None-Match"))
+    }*/
+}
+
+void WebServer::onCss(AsyncWebServerRequest *request) {
+    Log.verbose(DebugPrint::Function::Web, "onCss");
+    AsyncWebServerResponse *response = beginResponse(request, 200, F("text/css"), style_css, style_css_len);
+    response->addHeader(F("Content-Encoding"), "gzip");
+    if(request->hasParam("v")) {
+        response->addHeader(F("Cache-Control"), F("max-age=604800"));
+    }
+    request->send(response);
+}
+
+void WebServer::onApiJs(AsyncWebServerRequest *request) {
+    Log.verbose(DebugPrint::Function::Web, "onApiJs");
+
+    AsyncWebServerResponse *response = beginResponse(request, 200, F("text/javascript"), api_js, api_js_len);
+    response->addHeader(F("Content-Encoding"), "gzip");
+    if(request->hasParam("v"))
+        response->addHeader(F("Cache-Control"), F("max-age=604800"));
+    request->send(response);
+}
+
+void WebServer::onGridInfoJson(AsyncWebServerRequest *request) {
+    Log.verbose(DebugPrint::Function::Web, "onGridInfoJson");
+
+    AsyncWebServerResponse *response = beginResponse(request, 200, F("application/json; charset=utf-8"), grid_info_json, grid_info_json_len);
+    response->addHeader(F("Content-Encoding"), "gzip");
+    if(request->hasParam("v"))
+        response->addHeader(F("Cache-Control"), F("max-age=604800"));
+    request->send(response);
+}
+
+void WebServer::onFavicon(AsyncWebServerRequest *request) {
+    static const char favicon_type[] PROGMEM = "image/x-icon";
+    AsyncWebServerResponse *response = beginResponse(request, 200, favicon_type, favicon_ico, favicon_ico_len);
+    response->addHeader(F("Content-Encoding"), "gzip");
+    response->addHeader(F("Cache-Control"), F("max-age=604800"));
+    request->send(response);
+}
+
+void WebServer::showNotFound(AsyncWebServerRequest *request) {
+    checkProtection(request);
+    //DBGPRINTLN(request->url());
+    request->redirect("/wizard");
+}
+
+void WebServer::onReboot(AsyncWebServerRequest *request) {
+    mApp->setRebootFlag();
+    AsyncWebServerResponse *response = beginResponse(request, 200, F("text/html; charset=UTF-8"), system_html, system_html_len);
+    response->addHeader(F("Content-Encoding"), "gzip");
+    request->send(response);
+}
+
+void WebServer::showHtml(AsyncWebServerRequest *request) {
+    checkProtection(request);
+
+    AsyncWebServerResponse *response = beginResponse(request, 200, F("text/html; charset=UTF-8"), system_html, system_html_len);
+    response->addHeader(F("Content-Encoding"), "gzip");
+    request->send(response);
+}
+
+void WebServer::onSetup(AsyncWebServerRequest *request) {
+    getPage(request, SettingSystem::ProtectionMaskSetup, setup_html, setup_html_len);
+}
+
+void WebServer::onWizard(AsyncWebServerRequest *request) {
+    #if defined(ETHERNET)
+    if(mConfig->eth.enabled) {
+        getPage(request, SettingSystem::ProtectionMaskIndex, index_html, index_html_len);
+        return;
+    }
+    #endif
+
+    AsyncWebServerResponse *response = beginResponse(request, 200, F("text/html; charset=UTF-8"), wizard_html, wizard_html_len);
+    response->addHeader(F("Content-Encoding"), "gzip");
+    response->addHeader(F("content-type"), "text/html; charset=UTF-8");
+    request->send(response);
+}
+
+void WebServer::onLive(AsyncWebServerRequest *request) {
+    getPage(request, SettingSystem::ProtectionMaskLive, visualization_html, visualization_html_len);
+}
+
+#if defined(ENABLE_HISTORY)
+void WebServer::onHistory(AsyncWebServerRequest *request) {
+    getPage(request, SettingSystem::ProtectionMaskHistory, history_html, history_html_len);
+}
+#endif
+
+#if defined(PLUGIN_ZEROEXPORT)
+void WebServer::onZeroExport(AsyncWebServerRequest *request) {
+    getPage(request, SettingSystem::ProtectionMaskLive, zeroexport_html, zeroexport_html_len);
+}
+#endif
+
+#if defined(PLUGIN_POWERMETER)
+void WebServer::onPowermeter(AsyncWebServerRequest *request) {
+    getPage(request, SettingSystem::ProtectionMaskLive, powermeter_html, powermeter_html_len);
+}
+#endif
+
+#if defined(PLUGIN_CONSUMER)
+void WebServer::onConsumer(AsyncWebServerRequest *request) {
+    getPage(request, SettingSystem::ProtectionMaskLive, consumer_html, consumer_html_len);
+}
+#endif
+
+#if defined(PLUGIN_BATTERY)
+void WebServer::onBattery(AsyncWebServerRequest *request) {
+    getPage(request, SettingSystem::ProtectionMaskLive, battery_html, battery_html_len);
+}
+#endif
+
+void WebServer::onAbout(AsyncWebServerRequest *request) {
+    AsyncWebServerResponse *response = beginResponse(request, 200, F("text/html; charset=UTF-8"), about_html, about_html_len);
+    response->addHeader(F("Content-Encoding"), "gzip");
+    response->addHeader(F("content-type"), "text/html; charset=UTF-8");
+    if(request->hasParam("v")) {
+        response->addHeader(F("Cache-Control"), F("max-age=604800"));
+    }
+
+    request->send(response);
+}
+
+void WebServer::onDebug(AsyncWebServerRequest *request) {
+    //Timer.printSchedulers();
+    AsyncWebServerResponse *response = request->beginResponse(200, F("text/html; charset=UTF-8"), "ok");
+    /*if(request->hasParam("n")) {
+        messNum = request->getParam("n")->value().toInt();
+        Timer.resetTickerByName("mess");
+
+        Timer.everySec([this]() {
+            for(int i = 0; i < messNum; i++) {
+                Log.info("Long debug Log-Message to check webserial or stress it ... number #%3d", i);
+                yield();
+            }
+        }, "mess");
+    }*/
+    request->send(response);
+}
+
+void WebServer::onSerial(AsyncWebServerRequest *request) {
+    getPage(request, SettingSystem::ProtectionMaskSerial, serial_html, serial_html_len);
+}
+
+void WebServer::onSystem(AsyncWebServerRequest *request) {
+    getPage(request, SettingSystem::ProtectionMaskSystem, system_html, system_html_len);
+}
+
+AsyncWebServerResponse* WebServer::beginResponse(AsyncWebServerRequest *request, int code, const String& contentType, const uint8_t * content, size_t len, AwsTemplateProcessor callback) {
+    #if defined(ESP32)
+        return request->beginResponse(code, contentType, content, len);
+    #else
+        return request->beginResponse_P(code, contentType, content, len);
+    #endif
+}

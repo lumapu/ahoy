@@ -55,7 +55,7 @@
 #if defined(ENABLE_HISTORY)
 #include "plugins/History.hpp"
 #endif /*ENABLE_HISTORY*/
-#include "web/web.h"
+#include "web/WebServer.hpp"
 #include "hm/Communication.hpp"
 #include "hm/PayloadLoop.hpp"
 #if defined(ETHERNET)
@@ -503,7 +503,7 @@ class app : public IApp, ComponentControl {
 
         Network *mNetwork;
         NtpUpdate ntp;
-        Web web;
+        WebServer web;
         RestApi api;
         Protection *protection;
         #ifdef ENABLE_SYSLOG
