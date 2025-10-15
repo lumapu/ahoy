@@ -15,6 +15,7 @@
 
 #include "config/Settings.h"
 #include "defines.h"
+#include "utils/Failsafe.hpp"
 
 #if defined(UTIL_PSRAM)
     #include "utils/psram.h"
@@ -497,6 +498,7 @@ class app : public IApp, ComponentControl {
         void tickMidnight(void);
 
     private:
+        Failsafe failsafe;
         HmSystem mSys;
         Communication mCommunication;
         PayloadLoop payloadLoop;

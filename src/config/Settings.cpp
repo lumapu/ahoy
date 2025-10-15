@@ -60,17 +60,21 @@ Settings::Settings(HmSystem *sys, SettingsUpdatedNotifier notifier)
     this->cfg.sys.setHmSystem(sys);
 }
 
-void Settings::setup(Config *&c) {
+void Settings::setup(Config *&c, bool enterFailsafe) {
     c = &this->cfg;
 
-    if(!readSettings("/settings.json")) {
-        // fallback
-        if(readSettings("/settings.json.tmp")) {
-            if(LFS::instance().lock(portMAX_DELAY)) {
-                LittleFS.rename("/settings.json.tmp", "/settings.json");
-                LFS::instance().unlock();
+    if(!enterFailsafe) {
+        if(!readSettings("/settings.json")) {
+            // fallback
+            if(readSettings("/settings.json.tmp")) {
+                if(LFS::instance().lock(portMAX_DELAY)) {
+                    LittleFS.rename("/settings.json.tmp", "/settings.json");
+                    LFS::instance().unlock();
+                }
             }
         }
+    } else {
+        this->bootDone = true;
     }
 }
 

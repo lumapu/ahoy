@@ -105,7 +105,7 @@ class Settings {
         Settings(HmSystem *sys, SettingsUpdatedNotifier notifier);
         virtual ~Settings() = default;
 
-        void setup(Config *&c);
+        void setup(Config *&c, bool enterFailsafe);
         void stop();
 
         bool saveSettings();

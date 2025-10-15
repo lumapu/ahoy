@@ -6,7 +6,8 @@
 #include "utils/sun.h"
 
 app::app()
-    : mSys(this, [this](Inverter* iv) { onInverterAdded(iv); })
+    : failsafe {}
+    , mSys(this, [this](Inverter* iv) { onInverterAdded(iv); })
     , mCommunication {}
     , payloadLoop {}
     , mNetwork {nullptr}
@@ -74,6 +75,7 @@ app::app()
 }
 
 void app::setup() {
+    failsafe.begin();
     registerComponent(&Timer, []() { Timer.setup(); });
 
     registerComponent(&Log, [this]() {
@@ -96,7 +98,7 @@ void app::setup() {
         LFS::instance().init();
     #endif /*UTIL_LFS*/
 
-    mSettings.setup(mConfig);
+    mSettings.setup(mConfig, failsafe.shouldEnterFailsafe());
 
     esp_task_wdt_reset();
 
