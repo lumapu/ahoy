@@ -9,13 +9,11 @@
 WebSerial::WebSerial(Callback send2Websocket)
     : Component("Webserial")
     , lastAddTime {0}
-    , msgCnt {0}
     , send2Websocket {send2Websocket}
-{
-}
+{}
 
 void WebSerial::loop() {
-    if(((millis() - this->lastAddTime) < Timeout) && (this->msgCnt == 0))
+    if((millis() - this->lastAddTime) < Timeout)
         return;
 
     auto [buf, lostCnt] = this->buffer.consume();
@@ -29,10 +27,11 @@ void WebSerial::loop() {
             it["level"] = DebugPrint::levelToString(msg.level);
             it["ts"] = msg.timestamp;
             it["msg"] = String(msg.text);
-            if(ThesholdSend < (JsonBufSize - doc.memoryUsage())) {
+            if(ThesholdSend > (JsonBufSize - doc.memoryUsage())) {
                 serializeJson(doc, json);
                 send2Websocket(json);
                 doc.clear();
+                arr = doc.to<JsonArray>();
             }
         }
 
@@ -43,7 +42,8 @@ void WebSerial::loop() {
 
         if(lostCnt != 0) {
             doc.clear();
-            JsonObject it = doc.to<JsonObject>();
+            arr = doc.to<JsonArray>();
+            JsonObject it = arr.createNestedObject();
             it["level"] = "Warning";
             it["ts"] = 0;
             it["msg"] = String("Lost ") + String(lostCnt) + String(" log messages in the buffer");

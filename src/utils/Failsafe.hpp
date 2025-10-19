@@ -1,3 +1,8 @@
+//-----------------------------------------------------------------------------
+// Ahoy, https://ahoydtu.de
+// Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
+//-----------------------------------------------------------------------------
+
 #ifndef __FAILSAFE_HPP__
 #define __FAILSAFE_HPP__
 

@@ -13,29 +13,9 @@
 #include <utility>
 #include <atomic>
 #include "freertos/FreeRTOS.h"
-#include "freertos/semphr.h"
+#include "SemaphoreLock.hpp"
 
 // TODO: add optional max size and counter of violations for the buffer
-
-// RAII guard
-class SemaphoreLock {
-  public:
-    explicit SemaphoreLock(SemaphoreHandle_t m, TickType_t timeout = portMAX_DELAY)
-        : mutex(m)
-        , acquired(xSemaphoreTake(mutex, timeout) == pdTRUE)
-    {}
-
-    ~SemaphoreLock() {
-        if(acquired)
-            xSemaphoreGive(mutex);
-    }
-
-    explicit operator bool() const { return acquired; }
-
-    private:
-        SemaphoreHandle_t mutex;
-        bool acquired;
-};
 
 template <typename T, TickType_t TIMEOUT = portMAX_DELAY>
 class SwapBuffer {

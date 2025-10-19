@@ -8,6 +8,7 @@
 
 #pragma once
 
+
 #if defined (FEATURE_WEBSERIAL)
 
 #include <functional>
@@ -34,7 +35,6 @@ class WebSerial : public Component {
     private:
         SwapBuffer<LogMessage, LogTimeout> buffer;
         uint32_t lastAddTime;
-        uint8_t msgCnt;
         Callback send2Websocket;
 };
 

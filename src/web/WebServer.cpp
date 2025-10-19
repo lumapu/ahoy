@@ -69,6 +69,10 @@ WebServer::WebServer(IApp *app, HmSystem *sys)
     #else
         this->wsMutex = false;
     #endif
+
+    #if defined (FEATURE_WEBSERIAL)
+    app->registerComponent(&this->webSerial);
+    #endif
 }
 
 void WebServer::setup(Settings::Config *config
@@ -245,10 +249,6 @@ void WebServer::setup(Settings::Config *config
     this->ws.textAll(F("online"));
 
     mUploadFail = false;
-
-    #if defined (FEATURE_WEBSERIAL)
-    mApp->registerComponent(&this->webSerial);
-    #endif
 }
 
 void WebServer::debugLogCallback(DebugPrint::Level level, uint64_t timestamp, const char* msg) {
