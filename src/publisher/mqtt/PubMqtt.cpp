@@ -47,6 +47,7 @@ PubMqtt::PubMqtt(IApp* app, HmSystem* sys, SubscriptionCb subscriptionCb, Connec
     this->client.onConnect([this](bool sessionPreset) { onConnect(sessionPreset); });
     this->client.onDisconnect([this](DisconnectReason reason) {
         this->disconnectReason = reason;
+        Timer.resetTickerByName(TimerMinuteName);
         if(this->enabled)
             this->client.connect();
     });
@@ -90,22 +91,10 @@ void PubMqtt::setup(const SettingMqtt& config, const std::string devName, uint16
 
     this->client.setServer(this->config->broker.c_str(), this->config->port);
 
-    Timer.everyMin([this]() {
-        snprintf(this->val.data(), this->val.size(), "%u", Timer.getUptime());
-        publish("uptime", this->val.data());
-
-        snprintf(this->val.data(), this->val.size(), "%d", WiFi.RSSI());
-        publish("wifi_rssi", this->val.data());
-
-        snprintf(this->val.data(), this->val.size(), "%u", ESP.getFreeHeap());
-        publish("free_heap", this->val.data());
-
-        snprintf(this->val.data(), this->val.size(), "%.2f", ah::readTemperature());
-        publish("cpu_temp", this->val.data());
-    }, TimerMinuteName);
-
     this->enabled = true; // enable MQTT after setup is done;
-    this->client.connect();
+
+    if(this->networkConnected)
+        this->client.connect();
 }
 
 void PubMqtt::loop() {
@@ -270,8 +259,10 @@ void PubMqtt::onNetworkConnectionChanged(bool connected) {
     this->networkConnected = connected;
     if(connected && this->enabled)
         this->client.connect();
-    else
+    else {
+        Timer.resetTickerByName(TimerMinuteName);
         this->client.disconnect();
+    }
 }
 
 void PubMqtt::onPayloadEvent(uint8_t cmd, Inverter *iv) {
@@ -327,6 +318,21 @@ void PubMqtt::onConnect(bool sessionPreset) {
     snprintf(this->val.data(), this->val.size(), "ctrl/#");
     subscribe(this->val.data(), QOS_2);
     subscribe(SubscriptionSetTime);
+
+    Timer.resetTickerByName(TimerMinuteName); // reset to prevent multiple timers of same type
+    Timer.everyMin([this]() {
+        snprintf(this->val.data(), this->val.size(), "%u", Timer.getUptime());
+        publish("uptime", this->val.data());
+
+        snprintf(this->val.data(), this->val.size(), "%d", WiFi.RSSI());
+        publish("wifi_rssi", this->val.data());
+
+        snprintf(this->val.data(), this->val.size(), "%u", ESP.getFreeHeap());
+        publish("free_heap", this->val.data());
+
+        snprintf(this->val.data(), this->val.size(), "%.2f", ah::readTemperature());
+        publish("cpu_temp", this->val.data());
+    }, TimerMinuteName);
 
     if(nullptr != this->connectionCb)
         (this->connectionCb)();
