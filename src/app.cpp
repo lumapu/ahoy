@@ -251,25 +251,25 @@ void app::setup() {
         });
     #endif
 
-    #if defined(PLUGIN_POWERMETER)
+    #if defined(PLUGIN_POWERMETER) && defined(ENABLE_MQTT)
     registerComponent(&this->powermeter, [this]() {
         this->powermeter.setup(&mConfig->powermeter, mConfig->mqtt.topic, mConfig->mqtt.json, &mMqtt);
     });
     #endif /*PLUGIN_POWERMETER*/
 
-    #if defined(PLUGIN_BATTERY)
+    #if defined(PLUGIN_BATTERY) && defined(ENABLE_MQTT)
     registerComponent(&this->battery, [this]() {
         this->battery.setup(&mConfig->battery, mConfig->mqtt.topic, &mMqtt);
     });
     #endif /*PLUGIN_BATTERY*/
 
-    #if defined(PLUGIN_CONSUMER)
+    #if defined(PLUGIN_CONSUMER) && defined(ENABLE_MQTT)
     registerComponent(&this->consumer, [this]() {
         this->consumer.setup(&mConfig->consumer, &this->powermeter, mConfig->mqtt.topic, &mMqtt);
     });
     #endif /*PLUGIN_CONSUMER*/
 
-    #if defined(PLUGIN_ZEROEXPORT)
+    #if defined(PLUGIN_ZEROEXPORT) && defined(ENABLE_MQTT)
     registerComponent(&this->zeroExport, [this](){
         zeroExport.setup(&mConfig->zeroExport, &this->powermeter, &this->battery, mConfig->mqtt.topic, &mMqtt);
 
@@ -600,6 +600,7 @@ void app::mqttConnectCb(void) {
     #endif
 }
 
+#if defined(ENABLE_MQTT)
 void app::mqttSubRxCb(const std::string& topic, const std::string& payload, size_t index, size_t total)
 {
     if (mConfig->serial.debug) {
@@ -706,6 +707,7 @@ void app::mqttSubRxCb(const std::string& topic, const std::string& payload, size
     }
 
 }
+#endif // ENABLE_MQTT
 
 void app::setupLed(void) {
     uint8_t led_off = (mConfig->led.highActive) ? 0 : 255;
@@ -757,6 +759,7 @@ void app::updateLed(void) {
     }
 }
 
+#if defined(ENABLE_MQTT)
 void app::subscribeExtern(const char *subTopic, uint8_t qos) {
     mMqtt.subscribeExtern(subTopic, qos);
 }
@@ -764,6 +767,7 @@ void app::subscribeExtern(const char *subTopic, uint8_t qos) {
 void app::unsubscribeExtern(const char *subTopic) {
     mMqtt.unsubscribeExtern(subTopic);
 }
+#endif
 
 void app::onInverterAdded(Inverter *iv) {
     iv->setOnStateChangeListener([this](Inverter *iv, InverterStatus oldState, InverterStatus newState) {
@@ -778,8 +782,10 @@ void app::onInverterAdded(Inverter *iv) {
 }
 
 void app::onSettingsChanged(const SettingChanges& changes) {
+    #if defined(ENABLE_MQTT)
     if(changes.isSet(SettingChange::Mqtt)) {
         reconfigureComponent("MqTT");
         mMqtt.onNetworkConnectionChanged(mNetwork->isConnected());
     }
+    #endif
 }

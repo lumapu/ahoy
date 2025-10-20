@@ -442,8 +442,10 @@ class app : public IApp, ComponentControl {
         #endif
         #endif
 
+        #if defined(ENABLE_MQTT)
         void subscribeExtern(const char *subTopic, uint8_t qos = PubMqtt::QOS_0) override;
         void unsubscribeExtern(const char *subTopic) override;
+        #endif
 
 	    void onInverterAdded(Inverter *iv);
         void onSettingsChanged(const SettingChanges& changes);

@@ -857,6 +857,7 @@ class RestApi {
         }
 
         void getMqttInfo(JsonObject obj) {
+            #if defined(ENABLE_MQTT)
             this->app->getMqttInfos([obj](bool connected, uint8_t reason, uint32_t rxCnt, uint32_t txCnt, uint32_t failCnt, uint32_t outdated) {
                 obj[F("connected")] = connected;
                 obj[F("info")]      = reason;
@@ -865,6 +866,7 @@ class RestApi {
                 obj[F("fail_cnt")] = failCnt;
                 obj[F("outdated_cnt")] = outdated;
             });
+            #endif
             obj[F("en")] = mConfig->mqtt.enabled;
         }
 
@@ -1082,8 +1084,10 @@ class RestApi {
                     this->app->setTimestamp(0); // 0: update ntp flag
                 else if(cmd == F("serial_utc_offset"))
                     mTimezoneOffset = jsonIn[F("val")];
+            #if defined(ENABLE_MQTT)
                 else if(cmd == F("discovery_cfg"))
                     this->app->setMqttDiscoveryFlag(); // for homeassistant
+            #endif
                 else if(cmd == F("save_wifi")) {
                     this->app->setWifiCredentials(jsonIn);
                 } else {
