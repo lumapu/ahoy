@@ -153,7 +153,9 @@ typedef PubSerial<HmSystem> PubSerialType;
 #define IF_PLUGIN_BATTERY(...)
 #endif
 
+#if defined(ENABLE_MQTT)
 using namespace mqttHelper;
+#endif
 
 class app : public IApp, ComponentControl {
     public: /* types */

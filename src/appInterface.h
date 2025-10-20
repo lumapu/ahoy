@@ -63,6 +63,9 @@ class IApp {
         virtual void setMqttDiscoveryFlag() = 0;
         virtual bool getMqttIsConnected() = 0;
         virtual void getMqttInfos(std::function<void(bool connected, uint8_t reason, uint32_t rx, uint32_t tx, uint32_t notConnected, uint32_t outdated)> cb) const = 0;
+
+        virtual void subscribeExtern(const char *subTopic, uint8_t qos) = 0;
+        virtual void unsubscribeExtern(const char *subTopic) = 0;
         #endif
 
         #if defined(ETHERNET)
@@ -86,9 +89,6 @@ class IApp {
             #endif
         #endif
         virtual void* getRadioObj(bool nrf) = 0;
-
-        virtual void subscribeExtern(const char *subTopic, uint8_t qos) = 0;
-        virtual void unsubscribeExtern(const char *subTopic) = 0;
 };
 
 #endif /*__IAPP_H__*/

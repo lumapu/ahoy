@@ -3,6 +3,8 @@
 // Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
 //-----------------------------------------------------------------------------
 
+#if defined(ENABLE_MQTT)
+
 #include "PubMqttInverterData.hpp"
 #include "../../utils/DebugPrint.hpp"
 #include "../../utils/Scheduler.hpp"
@@ -287,3 +289,5 @@ void PubMqttInverter::publishPowerLimitAck() {
         publish(this->subTopic.data(), this->val.data(), true, QOS_2);
     }
 }
+
+#endif // ENABLE_MQTT

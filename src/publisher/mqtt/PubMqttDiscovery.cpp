@@ -3,6 +3,7 @@
 // Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
 //-----------------------------------------------------------------------------
 
+#if defined(ENABLE_MQTT)
 #include "PubMqttDiscovery.hpp"
 #include "../../hm/HmInverter.hpp"
 
@@ -155,3 +156,4 @@ const char* PubMqttDiscovery::getFieldStateClass(uint8_t fieldId) {
     }
     return (pos >= DEVICE_CLS_ASSIGN_LIST_LEN) ? nullptr : stateClasses[deviceFieldAssignment[pos].stateClsId];
 }
+#endif // ENABLE_MQTT

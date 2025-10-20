@@ -3,6 +3,7 @@
 // Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
 //-----------------------------------------------------------------------------
 
+#if defined(ENABLE_MQTT)
 #include "PubMqtt.hpp"
 #include "../../version.h"
 #include "../../utils/Scheduler.hpp"
@@ -337,3 +338,5 @@ void PubMqtt::onConnect(bool sessionPreset) {
     if(nullptr != this->connectionCb)
         (this->connectionCb)();
 }
+
+#endif // ENABLE_MQTT

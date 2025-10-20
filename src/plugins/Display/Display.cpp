@@ -201,9 +201,11 @@ void Display::DataScreen() {
     #endif
     this->displayData.RadioSymbol = (nrf_ok && !cmt_en) || (cmt_ok && !nrf_en) || (nrf_ok && cmt_ok);
     this->displayData.WifiSymbol = (WiFi.status() == WL_CONNECTED);
+    #if defined(ENABLE_MQTT)
     this->app->getMqttInfos([this](bool connected, uint8_t reason, uint32_t rx, uint32_t tx, uint32_t notConnected, uint32_t outdated) {
         this->displayData.MQTTSymbol = connected;
     });
+    #endif
     this->displayData.RadioRSSI = ivQuality2RadioRSSI(minQAllInv); // Workaround as NRF24 has no RSSI. Approximation by quality levels from heuristic function
     this->displayData.WifiRSSI = (WiFi.status() == WL_CONNECTED) ? WiFi.RSSI() : SCHAR_MIN;
     this->displayData.ipAddress = WiFi.localIP();
