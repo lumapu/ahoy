@@ -129,25 +129,25 @@ typedef PubSerial<HmSystem> PubSerialType;
     IFDEF_PLUGIN(PLUGIN_CONSUMER, , &this->consumer) \
     IFDEF_PLUGIN(PLUGIN_BATTERY, , &this->battery)
 
-#ifdef PLUGIN_ZEROEXPORT
+#if defined(PLUGIN_ZEROEXPORT)  && defined(ENABLE_MQTT)
 #define IF_PLUGIN_ZEROEXPORT(...) __VA_ARGS__
 #else
 #define IF_PLUGIN_ZEROEXPORT(...)
 #endif
 
-#ifdef PLUGIN_POWERMETER
+#if defined(PLUGIN_POWERMETER) && defined(ENABLE_MQTT)
 #define IF_PLUGIN_POWERMETER(...) __VA_ARGS__
 #else
 #define IF_PLUGIN_POWERMETER(...)
 #endif
 
-#ifdef PLUGIN_CONSUMER
+#if defined(PLUGIN_CONSUMER) && defined(ENABLE_MQTT)
 #define IF_PLUGIN_CONSUMER(...) __VA_ARGS__
 #else
 #define IF_PLUGIN_CONSUMER(...)
 #endif
 
-#ifdef PLUGIN_BATTERY
+#if defined(PLUGIN_BATTERY) && defined(ENABLE_MQTT)
 #define IF_PLUGIN_BATTERY(...) __VA_ARGS__
 #else
 #define IF_PLUGIN_BATTERY(...)
@@ -550,32 +550,34 @@ class app : public IApp, ComponentControl {
         #endif /*ENABLE_HISTORY*/
 
         // Plugin ZeroExport
-        #if defined(PLUGIN_ZEROEXPORT)
+        #if defined(PLUGIN_ZEROEXPORT) && defined(ENABLE_MQTT)
         ZeroExport zeroExport;
         #endif
         // Plugin ZeroExport - Ende
 
         // Plugin Powermeter
-        #if defined(PLUGIN_POWERMETER)
+        #if defined(PLUGIN_POWERMETER) && defined(ENABLE_MQTT)
         Powermeter powermeter;
         #endif
         // Plugin Powermeter - Ende
 
         // Plugin Consumer
-        #if defined(PLUGIN_CONSUMER)
+        #if defined(PLUGIN_CONSUMER) && defined(ENABLE_MQTT)
         Consumer consumer;
         #endif
         // Plugin Consumer - Ende
 
         // Plugin Battery
-        #if defined(PLUGIN_BATTERY)
+        #if defined(PLUGIN_BATTERY) && defined(ENABLE_MQTT)
         Battery battery;
         #endif
         // Plugin Battery - Ende
 
         // Plugin Powermeter || Consumer || ZeroExport || Battery
         #if defined(PLUGIN_POWERMETER) || defined(PLUGIN_CONSUMER) || defined(PLUGIN_ZEROEXPORT) || defined(PLUGIN_BATTERY)
-        HttpClientHelper httpHelper;
+            #if defined(ENABLE_MQTT)
+            HttpClientHelper httpHelper;
+            #endif
         #endif
         // Plugin Powermeter || Consumer || ZeroExport || Battery - Ende
 

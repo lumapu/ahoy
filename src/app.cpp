@@ -38,35 +38,35 @@ app::app()
     #if defined(ENABLE_HISTORY)
     , mHistory {this, &mSys, [this](HistoryData::StorageType type) { historyEventListener((uint8_t)type); }}
     #endif
-    #if defined(PLUGIN_ZEROEXPORT)
+    #if defined(PLUGIN_ZEROEXPORT) && defined(ENABLE_MQTT)
     , zeroExport {this, &mSys}
     #endif
-    #if defined(PLUGIN_POWERMETER)
+    #if defined(PLUGIN_POWERMETER) && defined(ENABLE_MQTT)
     , powermeter {this, &mSys, &this->httpHelper, [this]() { this->web.payloadEventPowermeter(); }}
     #endif
-    #if defined(PLUGIN_CONSUMER)
+    #if defined(PLUGIN_CONSUMER) && defined(ENABLE_MQTT)
     , consumer {this, &mSys, &this->httpHelper, [this]() { this->web.payloadEventConsumer(); }}
     #endif
-    #if defined(PLUGIN_BATTERY)
+    #if defined(PLUGIN_BATTERY) && defined(ENABLE_MQTT)
     , battery {this, &mSys, &this->httpHelper, [this]() { this->web.payloadEventBattery(); }}
     #endif
     #if defined(ENABLE_SIMULATOR)
     , simulator {&mSys}
     #endif
 {
-    #if defined(PLUGIN_POWERMETER)
+    #if defined(PLUGIN_POWERMETER) && defined(ENABLE_MQTT)
     mSettings.cfg.powermeter.setPowermeter(&this->powermeter);
     #endif
 
-    #if defined(PLUGIN_CONSUMER)
+    #if defined(PLUGIN_CONSUMER) && defined(ENABLE_MQTT)
     mSettings.cfg.consumer.setConsumer(&this->consumer);
     #endif
 
-    #if defined(PLUGIN_ZEROEXPORT)
+    #if defined(PLUGIN_ZEROEXPORT) && defined(ENABLE_MQTT)
     mSettings.cfg.zeroExport.setZeroExport(&this->zeroExport);
     #endif
 
-    #if defined(PLUGIN_BATTERY)
+    #if defined(PLUGIN_BATTERY) && defined(ENABLE_MQTT)
     mSettings.cfg.battery.setBattery(&this->battery);
     #endif
 
@@ -189,7 +189,7 @@ void app::setup() {
         });
         #if defined(PLUGIN_ZEROEXPORT) || defined(ENABLE_MQTT)
         mCommunication.setPowerLimitAckListener([this] (Inverter *iv) {
-            #if defined(PLUGIN_ZEROEXPORT)
+            #if defined(PLUGIN_ZEROEXPORT) && defined(ENABLE_MQTT)
                 zeroExport.eventAckSetLimit(iv);
             #endif /*PLUGIN_ZEROEXPORT*/
             #if defined(ENABLE_MQTT)
@@ -199,7 +199,7 @@ void app::setup() {
         });
         #endif /*defined(PLUGIN_ZEROEXPORT) || defined(ENABLE_MQTT)*/
 
-        #if defined(PLUGIN_ZEROEXPORT)
+        #if defined(PLUGIN_ZEROEXPORT) && defined(ENABLE_MQTT)
         mCommunication.setPowerPowerAckListener([this] (Inverter *iv) {
             zeroExport.eventAckSetPower(iv);
         });
@@ -281,7 +281,9 @@ void app::setup() {
     #endif /*PLUGIN_ZEROEXPORT*/
 
     #if defined(PLUGIN_POWERMETER) || defined(PLUGIN_CONSUMER) || defined(PLUGIN_ZEROEXPORT) || defined(PLUGIN_BATTERY)
-    registerComponent(&this->httpHelper);
+        #if defined(ENABLE_MQTT)
+        registerComponent(&this->httpHelper);
+        #endif
     #endif
 
     componentSetup();
@@ -349,7 +351,7 @@ void app::regularTickers(void) {
         Timer.everyMin([this]() { tickMinute(); }, "tMin");
 
     // Plugin ZeroExport
-    #if defined(PLUGIN_ZEROEXPORT)
+    #if defined(PLUGIN_ZEROEXPORT) && defined(ENABLE_MQTT)
     Timer.everySec(std::bind(&ZeroExport::tickSecond, &zeroExport), "ZeroExport");
     #endif
     // Plugin ZeroExport - Ende
@@ -497,7 +499,7 @@ void app::tickMidnight(void) {
         #endif
     }
 
-    #if defined(PLUGIN_ZEROEXPORT)
+    #if defined(PLUGIN_ZEROEXPORT) && defined(ENABLE_MQTT)
         zeroExport.tickMidnight();
     #endif /*defined(PLUGIN_ZEROEXPORT)*/
 }
@@ -583,19 +585,19 @@ void app::zeroIvValues(bool checkAvail, bool skipYieldDay) {
 }
 
 void app::mqttConnectCb(void) {
-    #if defined(PLUGIN_POWERMETER)
+    #if defined(PLUGIN_POWERMETER) && defined(ENABLE_MQTT)
         this->powermeter.onMqttConnect();
     #endif
 
-    #if defined(PLUGIN_ZEROEXPORT)
+    #if defined(PLUGIN_ZEROEXPORT) && defined(ENABLE_MQTT)
         this->zeroExport.onMqttConnect();
     #endif
 
-    #if defined(PLUGIN_CONSUMER)
+    #if defined(PLUGIN_CONSUMER) && defined(ENABLE_MQTT)
         this->consumer.onMqttConnect();
     #endif
 
-    #if defined(PLUGIN_BATTERY)
+    #if defined(PLUGIN_BATTERY) && defined(ENABLE_MQTT)
         this->battery.onMqttConnect();
     #endif
 }

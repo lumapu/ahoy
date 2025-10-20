@@ -50,16 +50,16 @@ class WebServer : public Component {
 
         void setup(
             Settings::Config *config
-            #if defined(PLUGIN_ZEROEXPORT)
+            #if defined(PLUGIN_ZEROEXPORT) && defined(ENABLE_MQTT)
             , ZeroExport* ze
             #endif
-            #if defined(PLUGIN_POWERMETER)
+            #if defined(PLUGIN_POWERMETER) && defined(ENABLE_MQTT)
             , Powermeter* pm
             #endif
-            #if defined(PLUGIN_CONSUMER)
+            #if defined(PLUGIN_CONSUMER) && defined(ENABLE_MQTT)
             , Consumer* con
             #endif
-            #if defined(PLUGIN_BATTERY)
+            #if defined(PLUGIN_BATTERY) && defined(ENABLE_MQTT)
             , Battery* bat
             #endif
         );
@@ -453,16 +453,16 @@ class WebServer : public Component {
         AsyncWebServer mWeb;
         AsyncWebSocket ws;
         std::vector<std::pair<WebsocketType, uint32_t>> webSocket;
-        #if defined(PLUGIN_ZEROEXPORT)
+        #if defined(PLUGIN_ZEROEXPORT) && defined(ENABLE_MQTT)
         ZeroExport *ze;
         #endif
-        #if defined(PLUGIN_POWERMETER)
+        #if defined(PLUGIN_POWERMETER) && defined(ENABLE_MQTT)
         Powermeter *pm;
         #endif
-        #if defined(PLUGIN_CONSUMER)
+        #if defined(PLUGIN_CONSUMER) && defined(ENABLE_MQTT)
         Consumer *con;
         #endif
-        #if defined(PLUGIN_BATTERY)
+        #if defined(PLUGIN_BATTERY) && defined(ENABLE_MQTT)
         Battery *bat;
         #endif
 

@@ -3,7 +3,7 @@
 // Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
 //-----------------------------------------------------------------------------
 
-#if defined(PLUGIN_POWERMETER)
+#if defined(PLUGIN_POWERMETER) && defined(ENABLE_MQTT)
 
 #ifndef __PLUGIN_POWERMETER_HPP__
 #define __PLUGIN_POWERMETER_HPP__

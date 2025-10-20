@@ -3,7 +3,7 @@
 // Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
 //-----------------------------------------------------------------------------
 
-#if defined(PLUGIN_BATTERY)
+#if defined(PLUGIN_BATTERY) && defined(ENABLE_MQTT)
 
 #ifndef __BATTERY__
 #define __BATTERY__

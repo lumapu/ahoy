@@ -59,7 +59,7 @@ WebServer::WebServer(IApp *app, HmSystem *sys)
         }
     }}
     #endif
-    #if defined(PLUGIN_ZEROEXPORT)
+    #if defined(PLUGIN_ZEROEXPORT) && defined(ENABLE_MQTT)
     , ze {nullptr}
     #endif
 {
@@ -76,30 +76,30 @@ WebServer::WebServer(IApp *app, HmSystem *sys)
 }
 
 void WebServer::setup(Settings::Config *config
-    #if defined(PLUGIN_ZEROEXPORT)
+    #if defined(PLUGIN_ZEROEXPORT) && defined(ENABLE_MQTT)
     , ZeroExport* ze
     #endif
-    #if defined(PLUGIN_POWERMETER)
+    #if defined(PLUGIN_POWERMETER) && defined(ENABLE_MQTT)
     , Powermeter* pm
     #endif
-    #if defined(PLUGIN_CONSUMER)
+    #if defined(PLUGIN_CONSUMER) && defined(ENABLE_MQTT)
     , Consumer* con
     #endif
-    #if defined(PLUGIN_BATTERY)
+    #if defined(PLUGIN_BATTERY) && defined(ENABLE_MQTT)
     , Battery* bat
     #endif
 ) {
     mConfig   = config;
-    #if defined(PLUGIN_ZEROEXPORT)
+    #if defined(PLUGIN_ZEROEXPORT) && defined(ENABLE_MQTT)
     this->ze = ze;
     #endif
-    #if defined(PLUGIN_POWERMETER)
+    #if defined(PLUGIN_POWERMETER) && defined(ENABLE_MQTT)
     this->pm = pm;
     #endif
-    #if defined(PLUGIN_CONSUMER)
+    #if defined(PLUGIN_CONSUMER) && defined(ENABLE_MQTT)
     this->con = con;
     #endif
-    #if defined(PLUGIN_BATTERY)
+    #if defined(PLUGIN_BATTERY) && defined(ENABLE_MQTT)
     this->bat = bat;
     #endif
 
@@ -201,7 +201,7 @@ void WebServer::setup(Settings::Config *config
                     }
                 }
                 #endif
-                #if defined(PLUGIN_ZEROEXPORT)
+                #if defined(PLUGIN_ZEROEXPORT) && defined(ENABLE_MQTT)
                 else if(wsType == "ze") {
                     if (std::none_of(webSocket.begin(), webSocket.end(), [clientId](const auto& pair) { return pair.second == clientId; })) {
                         webSocket.emplace_back(WebsocketType::ZeroExport, clientId);
@@ -209,7 +209,7 @@ void WebServer::setup(Settings::Config *config
                     }
                 }
                 #endif
-                #if defined(PLUGIN_POWERMETER)
+                #if defined(PLUGIN_POWERMETER) && defined(ENABLE_MQTT)
                 else if(wsType == "pm") {
                     if (std::none_of(webSocket.begin(), webSocket.end(), [clientId](const auto& pair) { return pair.second == clientId; })) {
                         webSocket.emplace_back(WebsocketType::Powermeter, clientId);
@@ -217,7 +217,7 @@ void WebServer::setup(Settings::Config *config
                     }
                 }
                 #endif
-                #if defined(PLUGIN_CONSUMER)
+                #if defined(PLUGIN_CONSUMER) && defined(ENABLE_MQTT)
                 else if(wsType == "con") {
                     if (std::none_of(webSocket.begin(), webSocket.end(), [clientId](const auto& pair) { return pair.second == clientId; })) {
                         webSocket.emplace_back(WebsocketType::Consumer, clientId);
@@ -231,7 +231,7 @@ void WebServer::setup(Settings::Config *config
                     }
                 }
                 #endif
-                #if defined(PLUGIN_BATTERY)
+                #if defined(PLUGIN_BATTERY) && defined(ENABLE_MQTT)
                 else if(wsType == "bat") {
                     if (std::none_of(webSocket.begin(), webSocket.end(), [clientId](const auto& pair) { return pair.second == clientId; })) {
                         webSocket.emplace_back(WebsocketType::Battery, clientId);
@@ -276,14 +276,14 @@ void WebServer::payloadEvent(uint8_t cmd, Inverter *iv) {
         if(WebsocketType::Live == type)
             payloadEventLive(cmd, iv);
 
-        #if defined(PLUGIN_ZEROEXPORT)
+        #if defined(PLUGIN_ZEROEXPORT) && defined(ENABLE_MQTT)
         else if(WebsocketType::ZeroExport == type)
             payloadEventZeroExport();
         #endif
     }
 }
 
-#if defined(PLUGIN_ZEROEXPORT)
+#if defined(PLUGIN_ZEROEXPORT) && defined(ENABLE_MQTT)
 void WebServer::payloadEventZeroExport() {
     xSemaphoreTake(this->wsMutex, portMAX_DELAY);
     this->wsJson.clear();
@@ -324,7 +324,7 @@ void WebServer::payloadEventZeroExport() {
 }
 #endif
 
-#if defined(PLUGIN_POWERMETER)
+#if defined(PLUGIN_POWERMETER) && defined(ENABLE_MQTT)
 void WebServer::payloadEventPowermeter() {
     if (std::none_of(webSocket.begin(), webSocket.end(), [](const auto& pair) { return pair.first == WebsocketType::Powermeter; }))
         return;
@@ -357,7 +357,7 @@ void WebServer::payloadEventPowermeter() {
 }
 #endif
 
-#if defined(PLUGIN_CONSUMER)
+#if defined(PLUGIN_CONSUMER) && defined(ENABLE_MQTT)
 void WebServer::payloadEventConsumer() {
     if (std::none_of(webSocket.begin(), webSocket.end(), [](const auto& pair) { return pair.first == WebsocketType::Consumer; }))
         return;
@@ -387,7 +387,7 @@ void WebServer::payloadEventConsumer() {
 }
 #endif
 
-#if defined(PLUGIN_BATTERY)
+#if defined(PLUGIN_BATTERY) && defined(ENABLE_MQTT)
 void WebServer::payloadEventBattery() {
     if (std::none_of(webSocket.begin(), webSocket.end(), [](const auto& pair) { return pair.first == WebsocketType::Battery; }))
         return;

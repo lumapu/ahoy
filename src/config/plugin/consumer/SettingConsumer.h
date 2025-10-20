@@ -3,7 +3,7 @@
 // Creative Commons - http://creativecommons.org/licenses/by-nc-sa/4.0/deed
 //-----------------------------------------------------------------------------
 
-#if defined(PLUGIN_CONSUMER)
+#if defined(PLUGIN_CONSUMER) && defined(ENABLE_MQTT)
 
 #ifndef __SETTING_PLUGIN_CONSUMER_H__
 #define __SETTING_PLUGIN_CONSUMER_H__

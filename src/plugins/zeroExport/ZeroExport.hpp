@@ -3,7 +3,7 @@
 // Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
 //-----------------------------------------------------------------------------
 
-#if defined(PLUGIN_ZEROEXPORT)
+#if defined(PLUGIN_ZEROEXPORT) && defined(ENABLE_MQTT)
 
 #ifndef __ZEROEXPORT__
 #define __ZEROEXPORT__

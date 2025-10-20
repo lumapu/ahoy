@@ -39,16 +39,16 @@ Settings::Settings(HmSystem *sys, SettingsUpdatedNotifier notifier)
         &this->cfg.dtu,
         &this->cfg.display,
         &this->cfg.web
-        #if defined(PLUGIN_POWERMETER)
+        #if defined(PLUGIN_POWERMETER) && defined(ENABLE_MQTT)
             , &this->cfg.powermeter
         #endif
-        #if defined(PLUGIN_CONSUMER)
+        #if defined(PLUGIN_CONSUMER) && defined(ENABLE_MQTT)
             , &this->cfg.consumer
         #endif
-        #if defined(PLUGIN_ZEROEXPORT)
+        #if defined(PLUGIN_ZEROEXPORT) && defined(ENABLE_MQTT)
             , &this->cfg.zeroExport
         #endif
-        #if defined(PLUGIN_BATTERY)
+        #if defined(PLUGIN_BATTERY) && defined(ENABLE_MQTT)
             , &this->cfg.battery
         #endif
     }

@@ -84,16 +84,16 @@ class Settings {
             SettingDtu dtu;
             SettingDisplay display;
             SettingWeb web;
-            #if defined(PLUGIN_POWERMETER)
+            #if defined(PLUGIN_POWERMETER) && defined(ENABLE_MQTT)
             SettingPowermeter powermeter;
             #endif
-            #if defined(PLUGIN_CONSUMER)
+            #if defined(PLUGIN_CONSUMER) && defined(ENABLE_MQTT)
             SettingConsumer consumer;
             #endif
-            #if defined(PLUGIN_ZEROEXPORT)
+            #if defined(PLUGIN_ZEROEXPORT) && defined(ENABLE_MQTT)
             SettingZeroExport zeroExport;
             #endif
-            #if defined(PLUGIN_BATTERY)
+            #if defined(PLUGIN_BATTERY) && defined(ENABLE_MQTT)
             SettingBattery battery;
             #endif
             //uint16_t configVersion;

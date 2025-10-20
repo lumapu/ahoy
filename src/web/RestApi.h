@@ -67,31 +67,31 @@ class RestApi {
         }
 
         void setup(Settings *settings
-            #if defined(PLUGIN_ZEROEXPORT)
+            #if defined(PLUGIN_ZEROEXPORT) && defined(ENABLE_MQTT)
             , ZeroExport* ze
             #endif
-            #if defined(PLUGIN_POWERMETER)
+            #if defined(PLUGIN_POWERMETER) && defined(ENABLE_MQTT)
             , Powermeter* pm
             #endif
-            #if defined(PLUGIN_CONSUMER)
+            #if defined(PLUGIN_CONSUMER) && defined(ENABLE_MQTT)
             , Consumer* con
             #endif
-            #if defined(PLUGIN_BATTERY)
+            #if defined(PLUGIN_BATTERY) && defined(ENABLE_MQTT)
             , Battery* bat
             #endif
         ) {
             this->settings = settings;
             mConfig   = &settings->cfg;
-            #if defined(PLUGIN_ZEROEXPORT)
+            #if defined(PLUGIN_ZEROEXPORT) && defined(ENABLE_MQTT)
             this->ze = ze;
             #endif
-            #if defined(PLUGIN_POWERMETER)
+            #if defined(PLUGIN_POWERMETER) && defined(ENABLE_MQTT)
             this->pm = pm;
             #endif
-            #if defined(PLUGIN_CONSUMER)
+            #if defined(PLUGIN_CONSUMER) && defined(ENABLE_MQTT)
             this->con = con;
             #endif
-            #if defined(PLUGIN_BATTERY)
+            #if defined(PLUGIN_BATTERY) && defined(ENABLE_MQTT)
             this->bat = bat;
             #endif
             this->webServer->on("/api", HTTP_POST, [this](AsyncWebServerRequest *request) { })
@@ -146,16 +146,16 @@ class RestApi {
             if(path == "system") getSysInfo(request, root);
             else if(path == "generic") getGeneric(request, root);
             else if(path == "inverter/list") getInverterList(request, root);
-            #if defined(PLUGIN_POWERMETER)
+            #if defined(PLUGIN_POWERMETER) && defined(ENABLE_MQTT)
             else if(path == "powermeter") getPowermeter(request, root);
             #endif
-            #if defined(PLUGIN_CONSUMER)
+            #if defined(PLUGIN_CONSUMER) && defined(ENABLE_MQTT)
             else if(path == "consumer") getConsumer(request, root);
             #endif
-            #if defined(PLUGIN_BATTERY)
+            #if defined(PLUGIN_BATTERY) && defined(ENABLE_MQTT)
             else if(path == "battery") getBattery(request, root);
             #endif
-            #if defined(PLUGIN_ZEROEXPORT)
+            #if defined(PLUGIN_ZEROEXPORT) && defined(ENABLE_MQTT)
             else if(path == "zeroexport") getZeroExport(request, root);
             #endif
             else if(path == "setup/getip") getIp(root);
@@ -396,16 +396,16 @@ class RestApi {
             obj[F("region")]      = mConfig->sys.region;
             obj[F("timezone")]    = mConfig->sys.timezone;
 
-            #if defined(PLUGIN_POWERMETER)
+            #if defined(PLUGIN_POWERMETER) && defined(ENABLE_MQTT)
             obj[F("pm")] = (bool)mConfig->powermeter.enabled;
             #endif
-            #if defined(PLUGIN_BATTERY)
+            #if defined(PLUGIN_BATTERY) && defined(ENABLE_MQTT)
             obj[F("bat")] = (bool)mConfig->battery.enabled;
             #endif
-            #if defined(PLUGIN_ZEROEXPORT)
+            #if defined(PLUGIN_ZEROEXPORT) && defined(ENABLE_MQTT)
             obj[F("ze")]  = (bool)mConfig->zeroExport.enabled;
             #endif
-            #if defined(PLUGIN_CONSUMER)
+            #if defined(PLUGIN_CONSUMER) && defined(ENABLE_MQTT)
             obj[F("con")]  = (bool)mConfig->consumer.enabled;
             #endif
             #if defined(ENABLE_HISTORY)
@@ -627,7 +627,7 @@ class RestApi {
             obj[F("rssi")]           = iv->getRssi();
         }
 
-        #if defined(PLUGIN_POWERMETER)
+        #if defined(PLUGIN_POWERMETER) && defined(ENABLE_MQTT)
         void getPowermeter(AsyncWebServerRequest *request, JsonObject obj) {
             getGeneric(request, obj.createNestedObject(F("generic")));
 
@@ -646,7 +646,7 @@ class RestApi {
         }
         #endif
 
-        #if defined(PLUGIN_CONSUMER)
+        #if defined(PLUGIN_CONSUMER) && defined(ENABLE_MQTT)
         void getConsumer(AsyncWebServerRequest *request, JsonObject obj) {
             getGeneric(request, obj.createNestedObject(F("generic")));
 
@@ -665,7 +665,7 @@ class RestApi {
         }
         #endif
 
-        #if defined(PLUGIN_ZEROEXPORT)
+        #if defined(PLUGIN_ZEROEXPORT) && defined(ENABLE_MQTT)
         void getZeroExport(AsyncWebServerRequest *request, JsonObject obj) {
             getGeneric(request, obj.createNestedObject(F("generic")));
 
@@ -693,7 +693,7 @@ class RestApi {
         }
         #endif
 
-        #if defined(PLUGIN_BATTERY)
+        #if defined(PLUGIN_BATTERY) && defined(ENABLE_MQTT)
         void getBattery(AsyncWebServerRequest *request, JsonObject obj) {
             getGeneric(request, obj.createNestedObject(F("generic")));
 
@@ -995,7 +995,7 @@ class RestApi {
                 } else if(cmd == "catch_from_ch") {
                     this->app->cmtCatchFromCh(jsonIn[F("id")], jsonIn[F("from_channel")]);
                 }
-                #if defined(PLUGIN_BATTERY)
+                #if defined(PLUGIN_BATTERY) && defined(ENABLE_MQTT)
                 else if(cmd == "bat_mainSwitch_toggle") {
                     jsonOut[F("id")] = jsonIn[F("id")];
                     BatteryCfg* cfg = this->bat->findCfgById((uint8_t)jsonIn[F("id")]);

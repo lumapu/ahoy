@@ -3,7 +3,7 @@
 // Creative Commons - http://creativecommons.org/licenses/by-nc-sa/4.0/deed
 //-----------------------------------------------------------------------------
 
-#if defined(PLUGIN_BATTERY)
+#if defined(PLUGIN_BATTERY) && defined(ENABLE_MQTT)
 
 #include "SettingBattery.h"
 
