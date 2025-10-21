@@ -418,21 +418,21 @@ void Inverter::doCalculations() {
 
 bool Inverter::checkAvailable() {
     bool avail = false;
-    uint32_t timestamp = Timer.getTimestamp();
+    uint32_t timeDiff = Timer.getTimestamp() - recordMeas.ts;
 
     InverterStatus newState = this->status;
 
     if(recordMeas.ts == 0)
         return avail;
 
-    if(((timestamp) - recordMeas.ts) < InactiveThresholdSeconds)
+    if(timeDiff < InactiveThresholdSeconds)
         avail = true;
 
     if(avail) {
         if(this->status < InverterStatus::PRODUCING)
             newState = InverterStatus::STARTING;
     } else {
-        if(((timestamp) - recordMeas.ts) > StatusOffThresholdSeconds) {
+        if(timeDiff > StatusOffThresholdSeconds) {
             if(this->status != InverterStatus::OFF) {
                 newState = InverterStatus::OFF;
                 actPowerLimit = 0xffff; // power limit will be read once inverter becomes available
