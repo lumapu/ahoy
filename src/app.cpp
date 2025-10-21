@@ -783,6 +783,70 @@ void app::onInverterAdded(Inverter *iv) {
 }
 
 void app::onSettingsChanged(const SettingChanges& changes) {
+    if(changes.isSet(SettingChange::Dtu)) {
+        Timer.resetTickerByName("tSend");
+        Timer.every([this]() { tickSend(); }, mConfig->dtu.sendInterval, "tSend");
+    }
+
+    if(changes.isSet(SettingChange::Nrf)) {
+        if(mConfig->nrf.enabled) {
+            std::unique_ptr<Radio> radio {new NrfRadio()};
+            NrfRadio* nrfRadio = static_cast<NrfRadio*>(radio.get());
+
+            #if defined(SPI_HAL)
+            nrfRadio->setup(
+                mConfig->nrf.pinMosi,
+                mConfig->nrf.pinMiso,
+                mConfig->nrf.pinSclk,
+                mConfig->nrf.pinCe,
+                mConfig->nrf.pinCs,
+                mConfig->nrf.pinIrq
+            );
+            nrfRadio->setDebugOptions(mConfig->serial.debug, mConfig->serial.privacyLog, mConfig->serial.printWholeTrace);
+            #else
+                #if defined(ESP32)
+                    #if CONFIG_IDF_TARGET_ESP32C3 || CONFIG_IDF_TARGET_ESP32S2 || CONFIG_IDF_TARGET_ESP32S3
+                        #define SPI_CLASS SPIClass(HSPI)
+                    #else
+                        #define SPI_CLASS SPIClass(VSPI)
+                    #endif
+                    nrfRadio->setup(new SPI_CLASS,
+                    mConfig->nrf.pinCe,
+                    mConfig->nrf.pinCs,
+                    mConfig->nrf.pinIrq);
+                nrfRadio->setDebugOptions(mConfig->serial.debug, mConfig->serial.privacyLog, mConfig->serial.printWholeTrace);
+                #endif
+            #endif
+
+            mSys.addRadio(std::move(radio));
+        } else {
+            mSys.removeRadio(Radio::Type::NRF);
+        }
+    }
+
+    if(changes.isSet(SettingChange::Cmt)) {
+        if(mConfig->cmt.enabled) {
+            std::unique_ptr<Radio> radio {new CmtRadio(&mConfig->cmt)};
+            static_cast<CmtRadio*>(radio.get())->setup();
+            radio->setDebugOptions(mConfig->serial.debug, mConfig->serial.privacyLog, mConfig->serial.printWholeTrace);
+
+            mSys.addRadio(std::move(radio));
+        } else {
+            mSys.removeRadio(Radio::Type::CMT);
+        }
+    }
+
+    if(changes.isSet(SettingChange::Serial)) {
+        mSys.loopThroughRadios([this](Radio* radio) {
+            radio->setDebugOptions(mConfig->serial.debug, mConfig->serial.privacyLog, mConfig->serial.printWholeTrace);
+        });
+
+        #if defined(ENABLE_SYSLOG)
+        syslog.setup(mConfig->sys.deviceName, mConfig->serial.syslogEnabled,
+                     mConfig->serial.syslogIp, mConfig->serial.syslogPort);
+        #endif
+    }
+
     #if defined(ENABLE_MQTT)
     if(changes.isSet(SettingChange::Mqtt)) {
         reconfigureComponent("MqTT");

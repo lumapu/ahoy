@@ -61,7 +61,7 @@ class DbgSyslog : public Component {
         virtual ~DbgSyslog() = default;
 
         void setup (const std::string devName, bool enabled, uint8_t syslogIp[4], uint16_t syslogPort);
-        static void worker(DbgSyslog* c);
+        static void worker(DbgSyslog* self);
         void loop(void);
 
         void setNetworkState(bool connected);

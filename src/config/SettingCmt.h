@@ -17,7 +17,6 @@ class SettingCmt : public SettingBase {
 
         const char* getKey() override;
         SettingChange getChangeFlag() const override;
-        void setup() override;
         void toJson(JsonObject obj, bool includePassword = false) override;
         void fromJson(JsonObject obj) override;
 

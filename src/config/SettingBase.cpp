@@ -13,10 +13,6 @@
 
 SettingBase::SettingBase() {}
 
-void SettingBase::setup() {
-    // nothing to do
-}
-
 void SettingBase::setDefaultDeviceName(std::string& deviceName) {
     uint8_t mac[6];
     WiFi.macAddress(mac);

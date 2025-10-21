@@ -7,10 +7,6 @@
 #include "Settings.h"
 #include "utils/lfs.h"
 
-#include "../hm/NrfRadio.hpp"
-#if defined(ESP32)
-    #include "../hms/CmtRadio.hpp"
-#endif
 
 
 Settings::Settings(HmSystem *sys, SettingsUpdatedNotifier notifier)
@@ -52,7 +48,6 @@ Settings::Settings(HmSystem *sys, SettingsUpdatedNotifier notifier)
             , &this->cfg.battery
         #endif
     }
-    , sys {sys}
     , settingsUpdatedNotifier {notifier}
     , crcValid {false}
     , bootDone {false}
@@ -191,17 +186,12 @@ bool Settings::fromJson(JsonObject obj) {
                     Log.debug(DebugPrint::Function::System, "changed: %s setting", elm->getKey());
                 }
             }
-
-            #warning remove next line once notifier is implemented
-            elm->setup(); // call settings setup method
         }
     }
 
     this->settingsUpdatedNotifier(changes);
 
-    this->sys->loopThroughRadios([this](Radio* radio) {
-        radio->setDebugOptions(this->cfg.serial.debug, this->cfg.serial.privacyLog, this->cfg.serial.printWholeTrace);
-    });
+
 
     return true;
 }

@@ -14,15 +14,28 @@ DbgSyslog::DbgSyslog()
     , syslogServerIP(0, 0, 0, 0)
     , syslogPort(514)
     , connected(false)
+    , taskHandle (nullptr)
+    , lostCnt(0)
 {
     this->preventLoopCall = true; // prevent loop call from component control
 }
 
 void DbgSyslog::setup(const std::string devName, bool enabled, uint8_t syslogIp[4], uint16_t syslogPort) {
+    this->enabled = enabled;
+
+    if(this->taskHandle != nullptr) {
+        if(!enabled) {
+            // clear buffer
+            auto [buf, lostCnt] = this->buffer.consume();
+        } else {
+            // end old task
+            vTaskDelete(this->taskHandle);
+        }
+    }
+
     this->deviceName = devName;
     this->syslogServerIP = IPAddress(syslogIp[0], syslogIp[1], syslogIp[2], syslogIp[3]);
     this->syslogPort = syslogPort;
-    this->enabled = enabled;
 
     xTaskCreatePinnedToCore(
         (TaskFunction_t)worker,
@@ -35,20 +48,23 @@ void DbgSyslog::setup(const std::string devName, bool enabled, uint8_t syslogIp[
     );
 }
 
-void DbgSyslog::worker(DbgSyslog* c) {
+void DbgSyslog::worker(DbgSyslog* self) {
     #if defined(SYSLOG_CLIENT_USE_WATCHDOG)
         esp_task_wdt_add(NULL);
     #endif /* defined(SYSLOG_CLIENT_USE_WATCHDOG) */
 
-    for(;;) {
+    while(self->enabled) {
         #if defined(SYSLOG_CLIENT_USE_WATCHDOG)
             esp_task_wdt_reset();
         #endif /* defined(SYSLOG_CLIENT_USE_WATCHDOG) */
 
-        c->loop();
+        self->loop();
 
         vTaskDelay(1);
     }
+
+    self->taskHandle = nullptr;
+    vTaskDelete(nullptr);
 }
 
 void DbgSyslog::loop(void) {
@@ -73,9 +89,8 @@ void DbgSyslog::loop(void) {
 }
 
 void DbgSyslog::setNetworkState(bool connected) {
-    if (connected && this->enabled) {
+    if (connected && this->enabled)
         this->connected = udp.begin(this->syslogPort);
-    }
     else {
         this->connected = false;
         udp.stop();

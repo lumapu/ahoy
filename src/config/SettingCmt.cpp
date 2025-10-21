@@ -3,7 +3,6 @@
 // Creative Commons - http://creativecommons.org/licenses/by-nc-sa/4.0/deed
 //-----------------------------------------------------------------------------
 
-#if defined(ESP32)
 #include "SettingCmt.h"
 #include "../hms/CmtRadio.hpp"
 
@@ -25,13 +24,6 @@ SettingChanges::SettingChange SettingCmt::getChangeFlag() const {
     return SettingChange::Cmt;
 }
 
-void SettingCmt::setup() {
-    if(this->enabled) {
-        CmtRadio* radio = (CmtRadio*)this->sys->getRadio(Radio::Type::CMT);
-        radio->setup();
-    }
-}
-
 void SettingCmt::toJson(JsonObject obj, bool includePassword) {
     obj[F("en")]   = (bool) this->enabled;
     obj[F("clk")]  = this->pinSclk;
@@ -48,12 +40,4 @@ void SettingCmt::fromJson(JsonObject obj) {
     getVal<uint8_t>(obj, F("csb"), &this->pinCsb);
     getVal<uint8_t>(obj, F("fcsb"), &this->pinFcsb);
     getVal<uint8_t>(obj, F("irq"), &this->pinIrq);
-
-    if(this->enabled) {
-        std::unique_ptr<Radio> radio {new CmtRadio(this)};
-        this->sys->addRadio(std::move(radio));
-    } else {
-        this->sys->removeRadio(Radio::Type::CMT);
-    }
 }
-#endif /*ESP32*/
