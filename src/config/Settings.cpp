@@ -107,6 +107,11 @@ bool Settings::readSettings(const char* path) {
 
     this->bootDone = true;
 
+    SettingChanges changes;
+    changes.set(SettingChanges::SettingChange::Nrf);
+    changes.set(SettingChanges::SettingChange::Cmt);
+    this->settingsUpdatedNotifier(changes);
+
     return retval;
 }
 
@@ -190,8 +195,6 @@ bool Settings::fromJson(JsonObject obj) {
     }
 
     this->settingsUpdatedNotifier(changes);
-
-
 
     return true;
 }
