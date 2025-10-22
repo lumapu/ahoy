@@ -4,9 +4,9 @@
 //-----------------------------------------------------------------------------
 
 #include <LittleFS.h>
+#include <cstring>
 #include "Settings.h"
 #include "utils/lfs.h"
-
 
 
 Settings::Settings(HmSystem *sys, SettingsUpdatedNotifier notifier)
@@ -107,11 +107,6 @@ bool Settings::readSettings(const char* path) {
 
     this->bootDone = true;
 
-    SettingChanges changes;
-    changes.set(SettingChanges::SettingChange::Nrf);
-    changes.set(SettingChanges::SettingChange::Cmt);
-    this->settingsUpdatedNotifier(changes);
-
     return retval;
 }
 
@@ -183,13 +178,17 @@ bool Settings::fromJson(JsonObject obj) {
         if(obj.containsKey(elm->getKey())) {
             String before = getJsonString(elm);
             elm->fromJson(obj[elm->getKey()]);
-
             if(this->bootDone) {
                 String updated = getJsonString(elm);
                 if(!updated.equals(before)) {
                     changes.set(elm->getChangeFlag());
                     Log.debug(DebugPrint::Function::System, "changed: %s setting", elm->getKey());
                 }
+            } else if((strcmp(elm->getKey(), "nrf") == 0) || (strcmp(elm->getKey(), "cmt") == 0)) {
+                // immediately notify about nrf / cmt changes during read settings (boot)
+                SettingChanges change;
+                change.set(elm->getChangeFlag());
+                this->settingsUpdatedNotifier(change);
             }
         }
     }
