@@ -206,6 +206,7 @@ void Battery::onMqttConnect(void) {
     if (!this->isInitialized)
         return;
 
+    #warning subscribe nur noch einmal machen, während intialer configuration, aber nicht bei jedem reconnct
     this->mqtt->subscribe("bat/ctrl/#", PubMqtt::QOS_2);
 
     if (!this->cfg->enabled)
@@ -223,6 +224,7 @@ void Battery::onMqttConnect(void) {
         if ((cfg->type != BatteryCfg::BatteryType_t::MqttU) && (cfg->type != BatteryCfg::BatteryType_t::MqttSoC))
             return true; // continue loopThroughCfgs
 
+        #warning subscribe nur noch einmal machen, während intialer configuration, aber nicht bei jedem reconnct
         if(!cfg->topicSoC.empty()) {
             this->mqtt->subscribeExtern(cfg->topicSoC, PubMqtt::QOS_2);
         }

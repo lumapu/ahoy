@@ -327,6 +327,7 @@ void Powermeter::onMqttConnect(void) {
     if (!this->isInitialized)
         return;
 
+    #warning subscribe nur noch einmal machen, während intialer configuration, aber nicht bei jedem reconnct
     this->mqtt->subscribe("pm/ctrl/#", PubMqtt::QOS_2);
 
     if (!this->cfg->enabled)
@@ -343,6 +344,7 @@ void Powermeter::onMqttConnect(void) {
             if (cfg->url.empty())
                 return true;
 
+            #warning subscribe nur noch einmal machen, während intialer configuration, aber nicht bei jedem reconnct
             this->mqtt->subscribeExtern(cfg->url, PubMqtt::QOS_2);
 
             return true;

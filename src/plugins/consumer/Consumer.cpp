@@ -538,6 +538,7 @@ void Consumer::onMqttConnect(void) {
     if (!this->isInitialized)
         return;
 
+    #warning subscribe nur noch einmal machen, während intialer configuration, aber nicht bei jedem reconnct
     this->mqtt->subscribe("con/ctrl/#", PubMqtt::QOS_2);
 
     if (!this->cfg->enabled)

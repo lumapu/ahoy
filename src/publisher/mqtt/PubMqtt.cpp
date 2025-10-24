@@ -238,15 +238,34 @@ void PubMqtt::onPublishEvent(const uint16_t packetId) {
 
 void PubMqtt::subscribe(const std::string subTopic, uint8_t qos) {
     std::string topic = this->config->topic + "/" + subTopic;
+    this->subscribedTopics.push_back(std::make_pair(topic, qos));
+
+    if(!this->client.connected())
+        return;
+
     this->client.subscribe(topic.c_str(), qos);
 }
 
 void PubMqtt::subscribeExtern(const std::string subTopic, uint8_t qos) {
+    this->subscribedTopics.push_back(std::make_pair(topic, qos));
+
+    if(!this->client.connected())
+        return;
+
     this->client.subscribe(subTopic.c_str(), qos);
 }
 
 void PubMqtt::unsubscribeExtern(const std::string subTopic) {
+    if(!this->client.connected())
+        return;
+
     this->client.unsubscribe(subTopic.c_str());  // add as many topics as you like
+    for(auto it = this->subscribedTopics.begin(); it != this->subscribedTopics.end(); ) {
+        if((*it).first == subTopic)
+            it = this->subscribedTopics.erase(it);
+        else
+            ++it;
+    }
 }
 
 void PubMqtt::sendDiscoveryConfig() {
@@ -337,6 +356,10 @@ void PubMqtt::onConnect(bool sessionPreset) {
 
     if(nullptr != this->connectionCb)
         (this->connectionCb)();
+
+    for(const auto& [topic, qos] : this->subscribedTopics) {
+        this->client.subscribe(topic.c_str(), qos);
+    }
 }
 
 #endif // ENABLE_MQTT
