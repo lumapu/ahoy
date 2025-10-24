@@ -51,10 +51,11 @@ void ZeroExport::loop() {
     if ((!this->isInitialized) || (!this->cfg->enabled))
         return; // skip when not initialized or not enabled
 
+    if (millis() < this->lastRun)
+        return; // skip when it is to fast
+
     uint32_t Tsp = millis();
-    if ((Tsp - this->lastRun) <= 1000)
-        return;  // skip when it is to fast
-    this->lastRun = Tsp;
+    this->lastRun = Tsp + 1000;
 
     if (this->cfg->debug)
         Log.info("ze: loop");

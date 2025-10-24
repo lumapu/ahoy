@@ -19,7 +19,7 @@ Consumer::Consumer(IApp *app, HmSystem *sys, HttpClientHelper* httpHelper, NewDa
 
     , isInitialized {false}
 
-    , previousTsp {millis()}
+    , previousTsp {0}
 
     , httpHelper {httpHelper}
 
@@ -43,15 +43,16 @@ void Consumer::setup(SettingConsumer *cfg, Powermeter *pm, const std::string mqt
 }
 
 void Consumer::loop() {
-    this->cleanDeferredCfgDeletes();
-
     if ((!this->isInitialized) || (!this->cfg->enabled))
         return; // skip when not initialized or not enabled
 
-    uint32_t Tsp = millis();
-    if ((Tsp - this->previousTsp) <= 1000)
+    this->cleanDeferredCfgDeletes();
+
+    if (millis() < this->previousTsp)
         return;  // skip when it is to fast
-    this->previousTsp = Tsp;
+
+    uint32_t Tsp = millis();
+    this->previousTsp = Tsp + 1000;
 
     if (this->cfg->debug)
         Log.info("con: %s", F("loop:"));

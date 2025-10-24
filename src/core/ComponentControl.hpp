@@ -69,7 +69,7 @@ class ComponentControl {
             SemaphoreLock lock(mutex, MutexTimeout);
             if (lock) {
                 for (auto& component : components) {
-                    unsigned long now = millis();
+                    uint32_t now = millis();
                     if((now - lastFeed) > WdtFeedThreshold) {
                         esp_task_wdt_reset();
                         lastFeed = now;

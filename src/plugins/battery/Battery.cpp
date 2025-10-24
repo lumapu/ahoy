@@ -19,7 +19,7 @@ Battery::Battery(IApp *app, HmSystem *sys, HttpClientHelper* httpHelper, NewData
     , mqttTopic {}
     , mqtt {nullptr}
 
-    , previousTsp {millis()}
+    , previousTsp {0}
 
     , newData {false}
     , newDataCb {newDataCb}
@@ -38,14 +38,16 @@ void Battery::setup(SettingBattery *cfg, const std::string mqttTopic, PubMqtt *m
 }
 
 void Battery::loop() {
+    if ((!this->isInitialized) || (!this->cfg->enabled))
+        return; // skip when not initialized or not enabled
+
     this->cleanDeferredCfgDeletes();
 
-    if ((!this->isInitialized) || (!this->cfg->enabled))
-        return; // skip when not initialized and not enabled
 
-    if ((millis() - this->previousTsp) <= 15000)
+    if (millis() < this->previousTsp)
         return;  // skip when it is to fast
-    this->previousTsp = millis();
+
+    this->previousTsp = millis() + 15000;
 
     if (this->cfg->debug)
         Log.debug(DebugPrint::Function::Battery, "bat: loop");

@@ -22,7 +22,7 @@ Powermeter::Powermeter(IApp *app, HmSystem *sys, HttpClientHelper* httpHelper, N
 
     , isInitialized {false}
 
-    , previousTsp {millis()}
+    , previousTsp {0}
 
     , httpHelper {httpHelper}
 
@@ -46,14 +46,15 @@ void Powermeter::setup(SettingPowermeter *cfg, const std::string mqttBaseTopic, 
 }
 
 void Powermeter::loop() {
+    if ((!this->isInitialized) || (!this->cfg->enabled))
+        return; // skip when not initialized or not enabled
+
     this->cleanDeferredCfgDeletes();
 
-    if ((!this->isInitialized) || (!this->cfg->enabled))
-        return; // skip when not initialized and not enabled
-
-    if ((millis() - this->previousTsp) <= 1000)
+    if (millis() < this->previousTsp)
         return;  // skip when it is to fast
-    this->previousTsp = millis();
+
+    this->previousTsp = millis() + 1000;
 
     if (this->cfg->debug)
         Log.debug(DebugPrint::Function::Powermeter, "pm: loop");
@@ -62,9 +63,10 @@ void Powermeter::loop() {
         if (!cfg->enabled)
             return true; // skip cfg
 
-        if ((millis() - cfg->previousTsp) < ((uint32_t)cfg->refresh * 1000))
+        if (millis() < cfg->previousTsp)
             return true; // skip cfg
-        cfg->previousTsp = millis();
+
+        cfg->previousTsp = millis() + ((uint32_t)cfg->refresh * 1000);
 
         if (this->cfg->debug)
             Log.info("pm: loop: cfg: %d", cfg->id);
