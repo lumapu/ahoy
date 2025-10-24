@@ -30,6 +30,7 @@ class SettingDtu : public SettingBase {
         bool rstValsCommStart;
         bool rstIncludeMaxVals;
         bool readGrid;
+        bool showAlarm223;
 };
 
 #endif /*__SETTING_DTU_H__*/

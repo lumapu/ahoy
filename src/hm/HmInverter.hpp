@@ -15,6 +15,7 @@
 #include "HmInverterCommunication.hpp"
 #include "hmDefines.h"
 #include "AhoyInverterInfo.hpp"
+#include "AhoyAlarmParser.hpp"
 #include "../hms/hmsDefines.h"
 #include "../appInterface.h"
 #include <memory>
@@ -53,14 +54,6 @@ struct record_t {
     float *record = nullptr;        // data pointer
     uint32_t ts = 0;                // Timestamp of last received payload
     uint8_t pyldLen = 0;            // expected payload length for plausibility check
-};
-
-struct alarm_t {
-    uint16_t code;
-    uint32_t start;
-    uint32_t end;
-    alarm_t(uint16_t c, uint32_t s, uint32_t e) : code(c), start(s), end(e) {}
-    alarm_t() : code(0), start(0), end(0) {}
 };
 
 // list of all available functions, mapped in hmDefines.h
@@ -106,6 +99,7 @@ class Inverter : public HmInverterCommunication {
 
     private: /*types*/
         static constexpr uint8_t MaxGridArrayLength = 150;
+        using AlarmEntry = AhoyAlarmParser::AlarmEntry;
 
     public:
         Inverter(const HmSerial &serial);
@@ -167,14 +161,12 @@ class Inverter : public HmInverterCommunication {
         void initAssignment(record_t *rec, uint8_t cmd);
 
         bool parseGetLossRate(const uint8_t pyld[], uint8_t len);
-        uint16_t parseAlarmLog(uint8_t id, uint8_t pyld[], uint8_t len);
-
-        static String getAlarmStr(uint16_t alarmCode);
         void addGridProfile(uint8_t buf[], uint8_t length);
         String getGridProfile(void);
 
+        void addAlarmEntry(AlarmEntry& alarm);
+
     private:
-        void addAlarm(uint16_t code, uint32_t start, uint32_t end);
         void toRadioId(void);
 
     public:
@@ -200,7 +192,7 @@ class Inverter : public HmInverterCommunication {
         record_t recordHwInfo;                     // structure for simple (hardware) info values
         record_t recordConfig;                     // structure for system config values
         record_t recordAlarm;                      // structure for alarm values
-        std::array<alarm_t, MaxAlarmNum> lastAlarm;         // holds last x alarms
+        std::array<AlarmEntry, MaxAlarmNum> lastAlarm;         // holds last x alarms
 
         uint16_t      alarmCnt = 0;                         // counts the total number of occurred alarms
 

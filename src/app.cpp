@@ -183,7 +183,7 @@ void app::setup() {
 
 
     registerComponent(&mCommunication, [this]() {
-        mCommunication.setup(&mConfig->serial.debug, &mConfig->serial.privacyLog, &mConfig->serial.printWholeTrace);
+        mCommunication.setup(mConfig->serial.debug, mConfig->serial.privacyLog, mConfig->serial.printWholeTrace, &mConfig->dtu.showAlarm223);
         mCommunication.setPayloadListener([this] (uint8_t cmd, Inverter *iv) {
             this->payloadLoop.queue(iv, cmd);
         });
@@ -786,6 +786,8 @@ void app::onSettingsChanged(const SettingChanges& changes) {
     if(changes.isSet(SettingChange::Dtu)) {
         Timer.resetTickerByName("tSend");
         Timer.every([this]() { tickSend(); }, mConfig->dtu.sendInterval, "tSend");
+
+        reconfigureComponent("Communication");
     }
 
     if(changes.isSet(SettingChange::Nrf)) {
@@ -840,6 +842,8 @@ void app::onSettingsChanged(const SettingChanges& changes) {
         mSys.loopThroughRadios([this](Radio* radio) {
             radio->setDebugOptions(mConfig->serial.debug, mConfig->serial.privacyLog, mConfig->serial.printWholeTrace);
         });
+
+        reconfigureComponent("Communication");
 
         #if defined(ENABLE_SYSLOG)
         syslog.setup(mConfig->sys.deviceName, mConfig->serial.syslogEnabled,

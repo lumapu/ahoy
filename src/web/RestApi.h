@@ -10,6 +10,7 @@
 #include "../utils/DebugPrint.hpp"
 #include "../appInterface.h"
 #include "../hm/HmSystem.hpp"
+#include "../hm/AhoyAlarmParser.hpp"
 #include "../utils/helper.h"
 #include "../utils/Scheduler.hpp"
 #include "lang.h"
@@ -571,7 +572,7 @@ class RestApi {
                     continue;
 
                 alarm[arrIdx][F("code")]  = iv->lastAlarm[pos].code;
-                alarm[arrIdx][F("str")]   = iv->getAlarmStr(iv->lastAlarm[pos].code);
+                alarm[arrIdx][F("str")]   = AhoyAlarmParser::getAlarmStr(iv->lastAlarm[pos].code);
                 alarm[arrIdx][F("start")] = iv->lastAlarm[pos].start;
                 alarm[arrIdx][F("end")]   = iv->lastAlarm[pos].end;
                 arrIdx++;
@@ -908,7 +909,7 @@ class RestApi {
                         continue;
 
                     char info[50];
-                    snprintf(info, 50, "%s (%d)", iv->getAlarmStr(iv->lastAlarm[pos].code).c_str(), iv->lastAlarm[pos].code);
+                    snprintf(info, 50, "%s (%d)", AhoyAlarmParser::getAlarmStr(iv->lastAlarm[pos].code).c_str(), iv->lastAlarm[pos].code);
                     JsonObject noteObj = note.createNestedObject();
                     noteObj[F("type")] = String("alarm");
                     noteObj[F("iv_name")] = iv->name;

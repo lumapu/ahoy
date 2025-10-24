@@ -8,6 +8,7 @@
 #include "PubMqttInverterData.hpp"
 #include "../../utils/DebugPrint.hpp"
 #include "../../utils/Scheduler.hpp"
+#include "../../hm/AhoyAlarmParser.hpp"
 
 PubMqttInverter::PubMqttInverter(IApp *app, HmSystem *sys, PublishFunc publish)
     : app {app}
@@ -240,7 +241,7 @@ void PubMqttInverter::publishAlarm() {
                 snprintf(this->subTopic.data(), this->subTopic.size(), "%s/alarm/%d", iv->name.c_str(), j);
                 snprintf(this->val.data(), this->val.size(), "{\"code\":%d,\"str\":\"%s\",\"start\":%d,\"end\":%d}",
                     iv->lastAlarm[j].code,
-                    iv->getAlarmStr(iv->lastAlarm[j].code).c_str(),
+                    AhoyAlarmParser::getAlarmStr(iv->lastAlarm[j].code).c_str(),
                     iv->lastAlarm[j].start + lastMidnight,
                     iv->lastAlarm[j].end + lastMidnight);
                 publish(this->subTopic.data(), this->val.data(), false, QOS_0);

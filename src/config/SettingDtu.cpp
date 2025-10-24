@@ -14,6 +14,7 @@ SettingDtu::SettingDtu()
     , rstValsCommStart {false}
     , rstIncludeMaxVals {false}
     , readGrid {true}
+    , showAlarm223 {true}
 {}
 
 const char* SettingDtu::getKey() {
@@ -33,6 +34,7 @@ void SettingDtu::toJson(JsonObject obj, bool includePassword) {
     obj[F("rstComStart")]    = (bool) this->rstValsCommStart;
     obj[F("rstMaxMidNight")] = (bool) this->rstIncludeMaxVals;
     obj[F("rdGrid")]         = (bool) this->readGrid;
+    obj[F("showAlarm223")]   = (bool) this->showAlarm223;
 
     JsonArray ivArr;
     ivArr = obj.createNestedArray(F("iv"));
@@ -69,6 +71,7 @@ void SettingDtu::fromJson(JsonObject obj) {
     getVal<bool>(obj, F("rstComStart"), &this->rstValsCommStart);
     getVal<bool>(obj, F("rstMaxMidNight"), &this->rstIncludeMaxVals);
     getVal<bool>(obj, F("rdGrid"), &this->readGrid);
+    getVal<bool>(obj, F("showAlarm223"), &this->showAlarm223);
 
     Inverter::readGrid = this->readGrid;
     uint8_t nextIndex = 0;

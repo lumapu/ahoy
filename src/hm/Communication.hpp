@@ -53,7 +53,7 @@ class Communication : public CommQueue, public Component {
         Communication();
         virtual ~Communication() = default;
 
-        void setup(bool *serialDebug, bool *privacyMode, bool *printWholeTrace);
+        void setup(bool serialDebug, bool privacyMode, bool printWholeTrace, bool showAlarm223);
 
         void setPayloadListener(PayloadListener cb);
         void setPowerLimitAckListener(Listener cb);
@@ -93,9 +93,10 @@ class Communication : public CommQueue, public Component {
         States state;
         QueueElement el;
 
-        bool *mPrivacyMode;
-        bool *mSerialDebug;
-        bool *mPrintWholeTrace;
+        bool privacyMode;
+        bool serialDebug;
+        bool printWholeTrace;
+        bool showAlarm223;
 
         TimeMonitor waitTime;
         std::array<frame, MaxPayloadEntries> localPayloadBuffer;

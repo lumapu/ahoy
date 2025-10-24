@@ -479,6 +479,11 @@
                     "de": "Grid-Profil auslesen"
                 },
                 {
+                    "token": "SHOW_ALARM_223",
+                    "en": "Show Alarm with code 223",
+                    "de": "Alarm mit Code 223 anzeigen"
+                },
+                {
                     "token": "NTP_INTERVAL",
                     "en": "NTP Interval (in minutes, min. 5 minutes)",
                     "de": "NTP Intervall (in Minuten, min. 5 Minuten)"

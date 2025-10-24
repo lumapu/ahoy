@@ -652,156 +652,6 @@ bool Inverter::parseGetLossRate(const uint8_t pyld[], uint8_t len) {
     return false;
 }
 
-uint16_t Inverter::parseAlarmLog(uint8_t id, uint8_t pyld[], uint8_t len) {
-    uint8_t startOff = 2 + id * ALARM_LOG_ENTRY_SIZE;
-    if((startOff + ALARM_LOG_ENTRY_SIZE) > len)
-        return 0;
-
-    uint16_t wCode = ((uint16_t)pyld[startOff]) << 8 | pyld[startOff+1];
-    uint32_t startTimeOffset = 0, endTimeOffset = 0;
-    uint32_t start, endTime;
-
-    // check if is AM or PM
-    startTimeOffset = ((wCode >> 13) & 0x01) * 12 * 60 * 60;
-    if (((wCode >> 12) & 0x03) != 0)
-        endTimeOffset = 12 * 60 * 60;
-
-    start     = (((uint16_t)pyld[startOff + 4] << 8) | ((uint16_t)pyld[startOff + 5])) + startTimeOffset;
-    endTime   = (((uint16_t)pyld[startOff + 6] << 8) | ((uint16_t)pyld[startOff + 7])) + endTimeOffset;
-
-    Log.debug(DebugPrint::Function::Inverter, "Alarm #%d '%s ' start: %s, end: %s", pyld[startOff+1], getAlarmStr(pyld[startOff+1]).c_str(), ah::getTimeStr(start).c_str(), ah::getTimeStr(endTime).c_str());
-    addAlarm(pyld[startOff+1], start, endTime);
-
-    alarmLastId = alarmMesIndex;
-
-    return pyld[startOff+1];
-}
-
-String Inverter::getAlarmStr(uint16_t alarmCode) {
-    switch (alarmCode) { // breaks are intentionally missing!
-        case 1:    return String(F("Inverter start"));
-        case 2:    return String(F("Time calibration"));
-        case 3:    return String(F("EEPROM reading and writing error during operation"));
-        case 4:    return String(F("Offline"));
-        case 11:   return String(F("Grid voltage surge"));
-        case 12:   return String(F("Grid voltage sharp drop"));
-        case 13:   return String(F("Grid frequency mutation"));
-        case 14:   return String(F("Grid phase mutation"));
-        case 15:   return String(F("Grid transient fluctuation"));
-        case 36:   return String(F("INV overvoltage or overcurrent"));
-        case 46:   return String(F("FB overvoltage"));
-        case 47:   return String(F("FB overcurrent"));
-        case 48:   return String(F("FB clamp overvoltage"));
-        case 49:   return String(F("FB clamp overvoltage"));
-        case 61:   return String(F("Calibration parameter error"));
-        case 62:   return String(F("System configuration parameter error"));
-        case 63:   return String(F("Abnormal power generation data"));
-
-        case 71:   return String(F("Grid overvoltage load reduction (VW) function enable"));
-        case 72:   return String(F("Power grid over-frequency load reduction (FW) function enable"));
-        case 73:   return String(F("Over-temperature load reduction (TW) function enable"));
-
-        case 95:   return String(F("PV-1: Module in suspected shadow"));
-        case 96:   return String(F("PV-2: Module in suspected shadow"));
-        case 97:   return String(F("PV-3: Module in suspected shadow"));
-        case 98:   return String(F("PV-4: Module in suspected shadow"));
-
-        case 121:  return String(F("Over temperature protection"));
-        case 122:  return String(F("Microinverter is suspected of being stolen"));
-        case 123:  return String(F("Locked by remote control"));
-        case 124:  return String(F("Shut down by remote control"));
-        case 125:  return String(F("Grid configuration parameter error"));
-        case 126:  return String(F("EEPROM reading and writing error"));
-        case 127:  return String(F("Firmware error"));
-        case 128:  return String(F("Hardware configuration error"));
-        case 129:  return String(F("Abnormal bias"));
-        case 130:  return String(F("Offline"));
-        case 141:  return String(F("Grid: Grid overvoltage"));
-        case 142:  return String(F("Grid: 10 min value grid overvoltage"));
-        case 143:  return String(F("Grid: Grid undervoltage"));
-        case 144:  return String(F("Grid: Grid overfrequency"));
-        case 145:  return String(F("Grid: Grid underfrequency"));
-        case 146:  return String(F("Grid: Rapid grid frequency change rate"));
-        case 147:  return String(F("Grid: Power grid outage"));
-        case 148:  return String(F("Grid: Grid disconnection"));
-        case 149:  return String(F("Grid: Island detected"));
-
-        case 150:  return String(F("DCI exceeded"));
-
-        case 171:  return String(F("Grid: Abnormal phase difference between phase to phase"));
-        case 181:  return String(F("Abnormal insulation impedance"));
-        case 182:  return String(F("Abnormal grounding"));
-        case 205:  return String(F("MPPT-A: Input overvoltage"));
-        case 206:  return String(F("MPPT-B: Input overvoltage"));
-        case 207:  return String(F("MPPT-A: Input undervoltage"));
-        case 208:  return String(F("MPPT-B: Input undervoltage"));
-        case 209:  return String(F("PV-1: No input"));
-        case 210:  return String(F("PV-2: No input"));
-        case 211:  return String(F("PV-3: No input"));
-        case 212:  return String(F("PV-4: No input"));
-        case 213:  return String(F("MPPT-A: PV-1 & PV-2 abnormal wiring"));
-        case 214:  return String(F("MPPT-B: PV-3 & PV-4 abnormal wiring"));
-        case 215:  return String(F("MPPT-C: Input overvoltage"));
-        case 216:  return String(F("PV-1: Input undervoltage"));
-        case 217:  return String(F("PV-2: Input overvoltage"));
-        case 218:  return String(F("PV-2: Input undervoltage"));
-        case 219:  return String(F("PV-3: Input overvoltage"));
-        case 220:  return String(F("PV-3: Input undervoltage"));
-        case 221:  return String(F("PV-4: Input overvoltage"));
-        case 222:  return String(F("PV-4: Input undervoltage"));
-
-        case 301:  return String(F("FB short circuit failure"));
-        case 302:  return String(F("FB short circuit failure"));
-        case 303:  return String(F("FB overcurrent protection failure"));
-        case 304:  return String(F("FB overcurrent protection failure"));
-        case 305:  return String(F("FB clamp circuit failure"));
-        case 306:  return String(F("FB clamp circuit failure"));
-        case 307:  return String(F("INV power device failure"));
-        case 308:  return String(F("INV overcurrent or overvoltage protection failure"));
-        case 309:  return String(F("Hardware error code 309"));
-        case 310:  return String(F("Hardware error code 310"));
-        case 311:  return String(F("Hardware error code 311"));
-        case 312:  return String(F("Hardware error code 312"));
-        case 313:  return String(F("Hardware error code 313"));
-        case 314:  return String(F("Hardware error code 314"));
-
-        case 5011: return String(F("PV-1: MOSFET overcurrent (II)"));
-        case 5012: return String(F("PV-2: MOSFET overcurrent (II)"));
-        case 5013: return String(F("PV-3: MOSFET overcurrent (II)"));
-        case 5014: return String(F("PV-4: MOSFET overcurrent (II)"));
-        case 5020: return String(F("H-bridge MOSFET overcurrent or H-bridge overvoltage"));
-
-        case 5041: return String(F("PV-1: current overcurrent (II)"));
-        case 5042: return String(F("PV-2: current overcurrent (II)"));
-        case 5043: return String(F("PV-3: current overcurrent (II)"));
-        case 5044: return String(F("PV-4: current overcurrent (II)"));
-
-        case 5051: return String(F("PV Input 1 Overvoltage/Undervoltage"));
-        case 5052: return String(F("PV Input 2 Overvoltage/Undervoltage"));
-        case 5053: return String(F("PV Input 3 Overvoltage/Undervoltage"));
-        case 5054: return String(F("PV Input 4 Overvoltage/Undervoltage"));
-        case 5060: return String(F("Abnormal bias"));
-        case 5070: return String(F("Over temperature protection"));
-        case 5080: return String(F("Grid Overvoltage/Undervoltage"));
-        case 5090: return String(F("Grid Overfrequency/Underfrequency"));
-        case 5100: return String(F("Island detected"));
-        case 5110: return String(F("GFDI"));
-        case 5120: return String(F("EEPROM reading and writing error"));
-        case 5141:
-        case 5142:
-        case 5143:
-        case 5144:
-                   return String(F("FB clamp overvoltage"));
-        case 5150: return String(F("10 min value grid overvoltage"));
-        case 5160: return String(F("Grid transient fluctuation"));
-        case 5200: return String(F("Firmware error"));
-        case 8310: return String(F("Shut down by remote control"));
-        case 8320: return String(F("Locked by remote control"));
-        case 9000: return String(F("Microinverter is suspected of being stolen"));
-        default:   return String(F("Unknown"));
-    }
-}
-
 void Inverter::addGridProfile(uint8_t buf[], uint8_t length) {
     this->gridLen = (length > MaxGridArrayLength) ? MaxGridArrayLength : length;
     std::copy(buf, &buf[this->gridLen], this->gridProfile.data());
@@ -817,19 +667,19 @@ String Inverter::getGridProfile(void) {
     return String(buf);
 }
 
-void Inverter::addAlarm(uint16_t code, uint32_t start, uint32_t end) {
+void Inverter::addAlarmEntry(AlarmEntry& alarm) {
     uint8_t i = 0;
 
-    if(start > end)
-        end = 0;
+    if(alarm.start > alarm.end)
+        alarm.end = 0;
 
     for(; i < MaxAlarmNum; i++) {
         ++mAlarmNxtWrPos;
         mAlarmNxtWrPos = mAlarmNxtWrPos % MaxAlarmNum;
 
-        if(lastAlarm[mAlarmNxtWrPos].code == code && lastAlarm[mAlarmNxtWrPos].start == start) {
+        if(lastAlarm[mAlarmNxtWrPos].code == alarm.code && lastAlarm[mAlarmNxtWrPos].start == alarm.start) {
             // replace with same or update end time
-            if(lastAlarm[mAlarmNxtWrPos].end == 0 || lastAlarm[mAlarmNxtWrPos].end == end) {
+            if(lastAlarm[mAlarmNxtWrPos].end == 0 || lastAlarm[mAlarmNxtWrPos].end == alarm.end) {
                 break;
             }
         }
@@ -838,7 +688,7 @@ void Inverter::addAlarm(uint16_t code, uint32_t start, uint32_t end) {
     if(alarmCnt < MaxAlarmNum && alarmCnt <= mAlarmNxtWrPos)
         alarmCnt = mAlarmNxtWrPos + 1;
 
-    lastAlarm[mAlarmNxtWrPos] = alarm_t(code, start, end);
+    lastAlarm[mAlarmNxtWrPos] = std::move(alarm);
     if(++mAlarmNxtWrPos >= MaxAlarmNum) // rolling buffer
         mAlarmNxtWrPos = 0;
 }

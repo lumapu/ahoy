@@ -1,0 +1,44 @@
+//-----------------------------------------------------------------------------
+// Ahoy, https://github.com/lumpapu/ahoy
+// Creative Commons - http://creativecommons.org/licenses/by-nc-sa/4.0/deed
+//-----------------------------------------------------------------------------
+
+#ifndef __AHOY_ALARM_PARSER_HPP__
+#define __AHOY_ALARM_PARSER_HPP__
+
+#pragma once
+
+#include <cstdint>
+#include <functional>
+#include <Arduino.h>
+
+#include "hmDefines.h"
+
+class AhoyAlarmParser {
+    public: /* types */
+        struct AlarmEntry {
+            uint16_t code;
+            uint32_t start;
+            uint32_t end;
+
+            AlarmEntry()
+                : code {0}
+                , start {0}
+                , end {0}
+            {}
+
+            AlarmEntry(uint16_t c, uint32_t s, uint32_t e)
+                : code {c}
+                , start {s}
+                , end {e}
+            {}
+        };
+
+        using AlarmCallback = std::function<void(AlarmEntry alarm)>;
+
+    public:
+        static uint16_t parseAlarmLog(uint8_t pyld[], uint8_t len, AlarmCallback cb);
+        static String getAlarmStr(uint16_t alarmCode);
+};
+
+#endif /*__AHOY_ALARM_PARSER_HPP__*/

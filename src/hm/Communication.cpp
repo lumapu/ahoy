@@ -6,6 +6,8 @@
 #include "Communication.hpp"
 #include "utils/Scheduler.hpp"
 
+#include "AhoyAlarmParser.hpp"
+
 Communication::Communication()
     : CommQueue()
     , Component("Communication")
@@ -13,9 +15,10 @@ Communication::Communication()
     , state {States::IDLE}
     , el {}
 
-    , mPrivacyMode {nullptr}
-    , mSerialDebug {nullptr}
-    , mPrintWholeTrace {nullptr}
+    , privacyMode {true}
+    , serialDebug {false}
+    , printWholeTrace {false}
+    , showAlarm223 {true}
 
     , waitTime {TimeMonitor(0, true)} // start as expired (due to code in RESET state)
     , localPayloadBuffer {}
@@ -34,10 +37,11 @@ Communication::Communication()
     , printSequenceDuration {false}
 {}
 
-void Communication::setup(bool *serialDebug, bool *privacyMode, bool *printWholeTrace) {
-    mPrivacyMode = privacyMode;
-    mSerialDebug = serialDebug;
-    mPrintWholeTrace = printWholeTrace;
+void Communication::setup(bool serialDebug, bool privacyMode, bool printWholeTrace, bool showAlarm223) {
+    this->privacyMode = privacyMode;
+    this->serialDebug = serialDebug;
+    this->printWholeTrace = printWholeTrace;
+    this->showAlarm223 = showAlarm223;
 }
 
 void Communication::setPayloadListener(PayloadListener cb) {
@@ -102,7 +106,7 @@ inline void Communication::innerLoop(QueueElement *q) {
             if (!this->waitTime.isTimeout())
                 return;
 
-            if(*mSerialDebug)
+            if(this->serialDebug)
                 q->iv->printHeuristicsStatus();
             q->iv->heuristics.setNextTxChannel();
             q->iv->resetCommunicationRegisters();
@@ -148,7 +152,7 @@ inline void Communication::innerLoop(QueueElement *q) {
             std::swap(q->iv->getRadio()->mBufCtrl, buffer);
 
             if((buffer.empty() && !this->isRetransmit) ) {
-                if(*mSerialDebug)
+                if(this->serialDebug)
                     Log.warn("(#%d) request timeout", q->iv->getIndex());
 
                 if(!q->iv->hasFragment()) {
@@ -235,7 +239,7 @@ inline void Communication::innerLoop(QueueElement *q) {
                         || ((q->cmd == MI_REQ_CH1) && (q->iv->info.getType() == AhoyLib::AhoyInverterInfo::Type::INV_TYPE_1CH))) {
                         miComplete(q->iv);
                     }
-                    if(*mSerialDebug) {
+                    if(this->serialDebug) {
                         Log.info("(#%d) Payload (MI got all)", q->iv->getIndex());
                     }
                     closeRequest(q, true);
@@ -265,7 +269,7 @@ inline void Communication::innerLoop(QueueElement *q) {
 
             // check last fragment
             if(!this->lastFragmentReceived && (fragmentNr == 0)) {
-                if(*mSerialDebug)
+                if(this->serialDebug)
                     Log.warn("(#%d) last fragment not received, request retransmit", q->iv->getIndex());
 
                 fragmentNr = this->maxFragmentId + 1;
@@ -285,7 +289,7 @@ inline void Communication::innerLoop(QueueElement *q) {
                             missedFrames++;
                     }
                     if(missedFrames > 3 || (q->cmd == RealTimeRunData_Debug && missedFrames > 1) || ((missedFrames > 1) && ((missedFrames + 2) > q->attempts))) {
-                        if(*mSerialDebug)
+                        if(this->serialDebug)
                             Log.info("(#%d) %d frames missing -> complete retransmit", q->iv->getIndex(), missedFrames);
 
                         q->iv->heuristics.evalTxChQuality(false, (q->attemptsMax - 1 - q->attempts), true);
@@ -301,7 +305,7 @@ inline void Communication::innerLoop(QueueElement *q) {
 
                 q->setAttempt();
 
-                if(*mSerialDebug)
+                if(this->serialDebug)
                     Log.warn("(#%d) frame %d missing: request retransmit (%d attempts left)", q->iv->getIndex(), fragmentNr, q->attempts);
 
                 if (!this->isRetransmit)
@@ -351,8 +355,8 @@ inline void Communication::printRxInfo(QueueElement *q, packet_t *p) {
     else
         pos += snprintf(&msg[pos], 300 - pos, " %ddBm | ", p->rssi);
 
-    if(*mPrintWholeTrace) {
-        if(*mPrivacyMode)
+    if(this->printWholeTrace) {
+        if(this->privacyMode)
             ah::dumpBuf(&msg[pos], 300 - pos, p->packet, p->len, 1, 8);
         else
             ah::dumpBuf(&msg[pos], 300 - pos, p->packet, p->len);
@@ -547,10 +551,10 @@ inline bool Communication::compilePayload(QueueElement *q) {
 
     len -= 2;
 
-    if(*mSerialDebug) {
+    if(this->serialDebug) {
         char msg[300];
         uint8_t pos = snprintf(msg, 300, "(#%d) Payload, len: %d | ", q->iv->getIndex(), len);
-        if(*mPrintWholeTrace) {
+        if(this->printWholeTrace) {
             ah::dumpBuf(&msg[pos], (300 - pos), this->payload.data(), len);
         }
         Log.info(msg);
@@ -572,7 +576,7 @@ inline bool Communication::compilePayload(QueueElement *q) {
         return false;
     }
     if((rec->pyldLen != len) && (0 != rec->pyldLen)) {
-        if(*mSerialDebug) {
+        if(this->serialDebug) {
             Log.error("(#%d) plausibility check failed, expected %d bytes", q->iv->getIndex(), rec->pyldLen);
         }
 
@@ -588,14 +592,16 @@ inline bool Communication::compilePayload(QueueElement *q) {
     q->iv->doCalculations();
 
     if(AlarmData == q->cmd) {
-        uint8_t i = 0;
-        while(1) {
-            if(0 == q->iv->parseAlarmLog(i++, this->payload.data(), len))
-                break;
-            if (NULL != this->cbAlarm)
-                (this->cbAlarm)(q->iv);
-            yield();
-        }
+        bool foundAlarms = false;
+        AhoyAlarmParser::parseAlarmLog(this->payload.data(), len, [this, q, &foundAlarms](AhoyAlarmParser::AlarmEntry entry) {
+            if((!this->showAlarm223) && (entry.code == 223))
+                return;
+            q->iv->addAlarmEntry(entry);
+            foundAlarms = true;
+        });
+
+        if (foundAlarms && (nullptr != this->cbAlarm))
+            (this->cbAlarm)(q->iv);
     }
     return true;
 }
@@ -703,7 +709,7 @@ inline void Communication::miHwDecode(packet_t *p, QueueElement *q) {
         for (uint8_t i = 0; i < 5; i++) {
             q->iv->setValue(i, rec, (float) ((p->packet[(12+2*i)] << 8) + p->packet[(13+2*i)])/1);
         }
-        if(*mSerialDebug) {
+        if(this->serialDebug) {
             Log.info("(#%d)", q->iv->getIndex());
             Log.info("HW_VER is %d", (p->packet[24] << 8) + p->packet[25]);
         }
@@ -730,7 +736,7 @@ inline void Communication::miHwDecode(packet_t *p, QueueElement *q) {
             q->iv->setValue(0, rec, (uint32_t) ((((p->packet[10] << 8) | p->packet[11]) << 8 | p->packet[12]) << 8 | p->packet[13])/1);
             rec->mqttSentStatus = MqttSentStatus::NEW_DATA;
 
-            if(*mSerialDebug) {
+            if(this->serialDebug) {
                 Log.info("HW_FB_TLmValue %d", (p->packet[14] << 8) + p->packet[15]);
                 Log.info("HW_FB_ReSPRT %d", (p->packet[16] << 8) + p->packet[17]);
                 Log.info("HW_GridSamp_ResValule %d", (p->packet[18] << 8) + p->packet[19]);
@@ -753,7 +759,7 @@ inline void Communication::miHwDecode(packet_t *p, QueueElement *q) {
             byte[15]	 byte[16] PNInfoCRC_gusv
             byte[15]	 byte[16] PNInfoCRC_gusv (this really is double mentionned in xlsx...)
         */
-        if(*mSerialDebug) {
+        if(this->serialDebug) {
             Log.info("APPFW_MINVER %d", (p->packet[10] << 8) + p->packet[11]);
             Log.info("HWInfoAddr %d", (p->packet[12] << 8) + p->packet[13]);
             Log.info("PNInfoCRC_gusv %d", (p->packet[14] << 8) + p->packet[15]);
@@ -779,7 +785,7 @@ inline void Communication::miGPFDecode(packet_t *p, QueueElement *q) {
         byte[13]	 byte[14]   Version indicates the version of the grid-connected protection file
         byte[15]	 byte[16]
     */
-    /*if(mSerialDebug) {
+    /*if(this->serialDebug) {
         DPRINT(DBG_INFO,F("ST1 "));
         DBGPRINTLN(String(p->packet[9]));
         DPRINT(DBG_INFO,F("CountryStd "));
@@ -854,7 +860,7 @@ void Communication::miNextRequest(uint8_t cmd, QueueElement *q) {
     q->iv->getRadio()->mRadioWaitTime.startTimeMonitor(DURATION_TXFRAME + DURATION_ONEFRAME + DurationReserve[(int)q->iv->getRadioType()]);
     q->iv->miMultiParts = 0;
     q->iv->mGotFragment = 0;
-    if(*mSerialDebug) {
+    if(this->serialDebug) {
         Log.info("(#%d) next: (%d attempts left): 0x%02X", q->iv->getIndex(), q->attempts, cmd);
     }
     this->isRetransmit = true;
@@ -867,7 +873,7 @@ void Communication::miRepeatRequest(QueueElement *q) {
     q->iv->getRadio()->sendCmdPacket(q->iv, q->cmd, 0x00, true);
     q->iv->radioStatistics.retransmits++;
     q->iv->getRadio()->mRadioWaitTime.startTimeMonitor(DURATION_TXFRAME + DURATION_ONEFRAME + DurationReserve[(int)q->iv->getRadioType()]);
-    if(*mSerialDebug) {
+    if(this->serialDebug) {
         Log.info("(#%d) resend request (%d attempts left): 0x%02X", q->iv->getIndex(), q->attempts, q->cmd);
     }
     //this->isRetransmit = false;
@@ -943,14 +949,14 @@ void Communication::miStsConsolidate(QueueElement *q, uint8_t stschan,  record_t
         q->iv->alarmLastId = prntsts; //iv->alarmMesIndex;
         if (NULL != this->cbAlarm)
             (this->cbAlarm)(q->iv);
-        if(*mSerialDebug) {
+        if(this->serialDebug) {
             Log.warn("New state on CH%d (%d); %d", stschan, prntsts, q->iv->getAlarmStr(prntsts));
         }
     }
 
     if (q->iv->alarmMesIndex < rec->record[q->iv->getPosByChFld(0, FLD_EVT, rec)]) {
         q->iv->alarmMesIndex = rec->record[q->iv->getPosByChFld(0, FLD_EVT, rec)]; // seems there's no status per channel in 3rd gen. models?!?
-        if (*mSerialDebug) {
+        if (this->serialDebug) {
             Log.info("(#%d) alarm ID incremented to %d", q->iv->getIndex(), q->iv->alarmMesIndex);
         }
     }
@@ -965,7 +971,7 @@ void Communication::miComplete(Inverter *iv) {
         iv->radioStatistics.ivLoss  = iv->radioStatistics.ivSent - iv->mDtuRxCnt; // this is what we didn't receive
         iv->radioStatistics.dtuLoss = iv->mIvTxCnt; // this is somehow the requests w/o answers in that periode
         iv->radioStatistics.dtuSent = iv->mDtuTxCnt;
-        if (*mSerialDebug) {
+        if (this->serialDebug) {
             Log.info("(#%d) DTU loss: %d/%d frames for %d requests", iv->getIndex(), iv->radioStatistics.ivLoss, iv->radioStatistics.ivSent, iv->radioStatistics.dtuSent);
             if(iv->mAckCount) {
                 Log.info("ACKs: %d", iv->mAckCount);
