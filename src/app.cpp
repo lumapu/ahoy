@@ -254,24 +254,40 @@ void app::setup() {
     #if defined(PLUGIN_POWERMETER) && defined(ENABLE_MQTT)
     registerComponent(&this->powermeter, [this]() {
         this->powermeter.setup(&mConfig->powermeter, mConfig->mqtt.topic, mConfig->mqtt.json, &mMqtt);
+        this->mqttConnectListeners.push_back([this]() { this->powermeter.onMqttConnect(); });
+        this->mqttMessageListeners.push_back([this](const std::string& topic, const std::string& payload) {
+            return this->powermeter.onMqttMessage(topic, payload);
+        });
     });
     #endif /*PLUGIN_POWERMETER*/
 
     #if defined(PLUGIN_BATTERY) && defined(ENABLE_MQTT)
     registerComponent(&this->battery, [this]() {
         this->battery.setup(&mConfig->battery, mConfig->mqtt.topic, &mMqtt);
+        this->mqttConnectListeners.push_back([this]() { this->battery.onMqttConnect(); });
+        this->mqttMessageListeners.push_back([this](const std::string& topic, const std::string& payload) {
+            return this->battery.onMqttMessage(topic, payload);
+        });
     });
     #endif /*PLUGIN_BATTERY*/
 
     #if defined(PLUGIN_CONSUMER) && defined(ENABLE_MQTT)
     registerComponent(&this->consumer, [this]() {
         this->consumer.setup(&mConfig->consumer, &this->powermeter, mConfig->mqtt.topic, &mMqtt);
+        this->mqttConnectListeners.push_back([this]() { this->consumer.onMqttConnect(); });
+        this->mqttMessageListeners.push_back([this](const std::string& topic, const std::string& payload) {
+            return this->consumer.onMqttMessage(topic, payload);
+        });
     });
     #endif /*PLUGIN_CONSUMER*/
 
     #if defined(PLUGIN_ZEROEXPORT) && defined(ENABLE_MQTT)
     registerComponent(&this->zeroExport, [this](){
         zeroExport.setup(&mConfig->zeroExport, &this->powermeter, &this->battery, mConfig->mqtt.topic, &mMqtt);
+        this->mqttConnectListeners.push_back([this]() { this->zeroExport.onMqttConnect(); });
+        this->mqttMessageListeners.push_back([this](const std::string& topic, const std::string& payload) {
+            return this->zeroExport.onMqttMessage(topic, payload);
+        });
 
         this->payloadLoop.addListener([this](uint8_t cmd, Inverter *iv) {
             if(AlarmData != cmd)
@@ -583,64 +599,32 @@ void app::zeroIvValues(bool checkAvail, bool skipYieldDay) {
     });
 }
 
+#if defined(ENABLE_MQTT)
 void app::mqttConnectCb(void) {
-    #if defined(PLUGIN_POWERMETER) && defined(ENABLE_MQTT)
-        this->powermeter.onMqttConnect();
-    #endif
-
-    #if defined(PLUGIN_ZEROEXPORT) && defined(ENABLE_MQTT)
-        this->zeroExport.onMqttConnect();
-    #endif
-
-    #if defined(PLUGIN_CONSUMER) && defined(ENABLE_MQTT)
-        this->consumer.onMqttConnect();
-    #endif
-
-    #if defined(PLUGIN_BATTERY) && defined(ENABLE_MQTT)
-        this->battery.onMqttConnect();
-    #endif
+    for(auto& listener : this->mqttConnectListeners) {
+        listener();
+    }
 }
 
-#if defined(ENABLE_MQTT)
 void app::mqttSubRxCb(const std::string& topic, const std::string& payload, size_t index, size_t total)
 {
-    if (mConfig->serial.debug) {
+    if (mConfig->serial.debug)
         Log.info("got topic: %s", topic.c_str());
+
+    for(auto& listener : this->mqttMessageListeners) {
+        if(listener(topic, payload))
+            return;
     }
-#warning("Hier sollte für jedes Modul ein debug zur Verfügung stehen ... hier mqtt");
-
-    #if defined(PLUGIN_POWERMETER)
-        if (this->powermeter.onMqttMessage(topic, payload))
-            return;
-    #endif
-
-    #if defined(PLUGIN_BATTERY)
-        if (this->battery.onMqttMessage(topic, payload))
-            return;
-    #endif
-
-    #if defined(PLUGIN_ZEROEXPORT)
-        if (zeroExport.onMqttMessage(topic, payload))
-            return;
-    #endif
-
-    #if defined(PLUGIN_CONSUMER)
-        if (this->consumer.onMqttMessage(topic, payload))
-            return;
-    #endif
 
     std::string baseTopic = mConfig->mqtt.topic + "/ctrl";
 
-    if (topic.compare(0, baseTopic.length(), baseTopic) == 0)
-    {
-
+    if (topic.compare(0, baseTopic.length(), baseTopic) == 0){
         // tmpTopic ist der Rest nach baseTopic
         std::string tmpTopic = topic.substr(baseTopic.length());
 
         auto msgTopicParts = splitTopic(tmpTopic, '/');
 
         if (msgTopicParts.size() == 2) {
-
             // /?/*
             uint8_t IvID = 0xff;
             try {
@@ -690,23 +674,18 @@ void app::mqttSubRxCb(const std::string& topic, const std::string& payload, size
 
         }
 
-        if (msgTopicParts.size() == 1) {
+        if (msgTopicParts.size() == 1) { // restart Ahoy
             // /?/restart
             if (msgTopicParts[0] == "restart") {
                 Log.info("mqtt: restart Ahoy");
                 if (payload == "1" || payload == "true") {
                     mMqtt.publish(topic.c_str(), "received", false, PubMqtt::QOS_2);
                     yield();
-#warning ("TODO: Hier nur Flag setzen und restart in main loop ausführen.");
-                    delay(1000);
-                    yield();
-                    ESP.restart();
+                    Timer.once(std::bind(&app::tickReboot, this), 1, "rboot");
                 }
             }
         }
-
     }
-
 }
 #endif // ENABLE_MQTT
 
@@ -855,6 +834,22 @@ void app::onSettingsChanged(const SettingChanges& changes) {
     if(changes.isSet(SettingChange::Mqtt)) {
         reconfigureComponent("MqTT");
         mMqtt.onNetworkConnectionChanged(mNetwork->isConnected());
+
+        #if defined(PLUGIN_ZEROEXPORT)
+        reconfigureComponent("ZeroExport");
+        #endif
+
+        #if defined(PLUGIN_POWERMETER)
+        reconfigureComponent("Powermeter");
+        #endif
+
+        #if defined(PLUGIN_CONSUMER)
+        reconfigureComponent("Consumer");
+        #endif
+
+        #if defined(PLUGIN_BATTERY)
+        reconfigureComponent("Battery");
+        #endif
     }
     #endif
 }
