@@ -161,7 +161,6 @@ class app : public IApp, ComponentControl {
     public: /* types */
         using InverterStatus = Inverter::InverterStatus;
         using SettingChange = SettingChanges::SettingChange;
-        using OnMqttConnect = std::function<void()>;
         using OnMqttMessage = std::function<bool(const std::string& topic, const std::string& payload)>;
 
     public:
@@ -461,7 +460,6 @@ class app : public IApp, ComponentControl {
         void zeroIvValues(bool checkAvail = false, bool skipYieldDay = true);
 
         #if defined(ENABLE_MQTT)
-        void mqttConnectCb(void);
         void mqttSubRxCb(const std::string& topic, const std::string& payload, size_t index, size_t total);
         #endif
 
@@ -541,7 +539,6 @@ class app : public IApp, ComponentControl {
         bool mqttEnabled;
         #if defined(ENABLE_MQTT)
         PubMqtt mMqtt;
-        std::vector<OnMqttConnect> mqttConnectListeners;
         std::vector<OnMqttMessage> mqttMessageListeners;
         #endif
 

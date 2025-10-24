@@ -40,8 +40,7 @@ void Powermeter::setup(SettingPowermeter *cfg, const std::string mqttBaseTopic, 
     this->mqttSendDataAsJSON = mqttSendDataAsJSON;
     this->mqtt = mqtt;
 
-    if(this->mqtt->isConnected())
-        this->onMqttConnect();
+    this->mqtt->subscribe("pm/ctrl/#", PubMqtt::QOS_2);
 
     this->isInitialized = true;
 }
@@ -274,6 +273,11 @@ PowermeterCfg* Powermeter::addCfg(std::unique_ptr<PowermeterCfg> cfg) {
     this->cfgs.push_back(std::move(cfg));
     retval = this->cfgs.back().get();
 
+    if (cfg->type == PowermeterCfg::PowermeterType::Mqtt) {
+        if(!cfg->url.empty())
+            this->mqtt->subscribeExtern(cfg->url, PubMqtt::QOS_2);
+    }
+
     return retval;
 }
 
@@ -285,6 +289,13 @@ bool Powermeter::replaceCfg(std::unique_ptr<PowermeterCfg> newCfg) {
         newCfg->generation = it->get()->generation + 1;
 
         PowermeterCfg* old = it->release();
+        if(!old->url.empty())
+            this->mqtt->unsubscribeExtern(old->url);
+
+        if (newCfg->type == PowermeterCfg::PowermeterType::Mqtt) {
+            if(!newCfg->url.empty())
+                this->mqtt->subscribeExtern(newCfg->url, PubMqtt::QOS_2);
+        }
 
         *it = std::move(newCfg);
         retval = true;
@@ -301,7 +312,8 @@ bool Powermeter::removeCfg(PowermeterCfg* cfg) {
 
     if(it != cfgs.end()) {
         PowermeterCfg* old = it->release();
-
+        if(!old->url.empty())
+            this->mqtt->unsubscribeExtern(old->url);
         it = this->cfgs.erase(it);
         retval = true;
 
@@ -321,37 +333,6 @@ void Powermeter::loopThroughCfgs(std::function<bool(PowermeterCfg* cfg)> cb) {
         if(!cb(cfg.get()))
             break;
     }
-}
-
-void Powermeter::onMqttConnect(void) {
-    if (!this->isInitialized)
-        return;
-
-    #warning subscribe nur noch einmal machen, während intialer configuration, aber nicht bei jedem reconnct
-    this->mqtt->subscribe("pm/ctrl/#", PubMqtt::QOS_2);
-
-    if (!this->cfg->enabled)
-        return;
-
-    #if defined(PM_TYPE_MQTT)
-        this->loopThroughCfgs([this](PowermeterCfg* cfg) {
-            if (!cfg->enabled)
-                return true;
-
-            if (cfg->type != PowermeterCfg::PowermeterType::Mqtt)
-                return true;
-
-            if (cfg->url.empty())
-                return true;
-
-            #warning subscribe nur noch einmal machen, während intialer configuration, aber nicht bei jedem reconnct
-            this->mqtt->subscribeExtern(cfg->url, PubMqtt::QOS_2);
-
-            return true;
-        });
-    #endif /*PM_TYPE_MQTT*/
-
-    return;
 }
 
 bool Powermeter::onMqttMessage(const std::string& topic, const std::string& payload) {

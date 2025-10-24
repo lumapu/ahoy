@@ -37,8 +37,7 @@ void Consumer::setup(SettingConsumer *cfg, Powermeter *pm, const std::string mqt
     this->mqttTopic = mqttTopic;
     this->mqtt = mqtt;
 
-    if(this->mqtt->isConnected())
-        this->onMqttConnect();
+    this->mqtt->subscribe("con/ctrl/#", PubMqtt::QOS_2);
 
     this->isInitialized = true;
 }
@@ -335,6 +334,12 @@ ConsumerCfg* Consumer::addCfg(std::unique_ptr<ConsumerCfg> cfg) {
     this->cfgs.push_back(std::move(cfg));
     retval = this->cfgs.back().get();
 
+
+    //if ((grp->battCfg == ZeroExportGroup::BatteryCfg::mqttU) || (grp->battCfg == ZeroExportGroup::BatteryCfg::mqttSoC)) {
+    //    if (!strcmp(grp->battTopic, ""))
+    //        this->mqtt->subscribeExtern(String(grp->battTopic).c_str(), PubMqtt::QOS_2);
+    //}
+
     return retval;
 }
 
@@ -532,35 +537,6 @@ std::string Consumer::parseJsonString(DynamicJsonDocument& jsonDoc, const std::s
     }
 
     return value.is<const char*>() ? value.as<const char*>() : "";
-}
-
-void Consumer::onMqttConnect(void) {
-    if (!this->isInitialized)
-        return;
-
-    #warning subscribe nur noch einmal machen, während intialer configuration, aber nicht bei jedem reconnct
-    this->mqtt->subscribe("con/ctrl/#", PubMqtt::QOS_2);
-
-    if (!this->cfg->enabled)
-        return;
-
-//    // "topic":"userdefined battSoCTopic" oder "userdefinedUTopic"
-    loopThroughCfgs([this](ConsumerCfg* cfg) {
-        if (!cfg->enabled)
-            return true;
-
-//        if ((grp->battCfg != ZeroExportGroup::BatteryCfg::mqttU) && (grp->battCfg != ZeroExportGroup::BatteryCfg::mqttSoC))
-//            return true;
-
-//        if (!strcmp(grp->battTopic, ""))
-//            return true;
-
-//        this->mqtt->subscribeExtern(String(grp->battTopic).c_str(), PubMqtt::QOS_2);
-
-        return true;
-    });
-
-    return;
 }
 
 bool Consumer::onMqttMessage(const std::string& topic, const std::string& payload) {

@@ -48,7 +48,6 @@ class Consumer : public Component {
         float parseJsonFloat(DynamicJsonDocument& jsonDoc, const std::string& jsonPath);
         std::string parseJsonString(DynamicJsonDocument& jsonDoc, const std::string& jsonPath);
 
-        void onMqttConnect();
         bool onMqttMessage(const std::string& topic, const std::string& payload);
         bool onMqttMessage(const char* topic, const uint8_t* payload, size_t len);
 

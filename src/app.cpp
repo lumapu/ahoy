@@ -28,8 +28,6 @@ app::app()
     #if defined(ENABLE_MQTT)
     , mMqtt {this, &mSys, [this](const std::string& topic, const std::string& payload, size_t index, size_t total) {
         mqttSubRxCb(topic, payload, index, total);
-    }, [this]() {
-        mqttConnectCb();
     }}
     #endif
     #if defined(PLUGIN_DISPLAY)
@@ -254,7 +252,6 @@ void app::setup() {
     #if defined(PLUGIN_POWERMETER) && defined(ENABLE_MQTT)
     registerComponent(&this->powermeter, [this]() {
         this->powermeter.setup(&mConfig->powermeter, mConfig->mqtt.topic, mConfig->mqtt.json, &mMqtt);
-        this->mqttConnectListeners.push_back([this]() { this->powermeter.onMqttConnect(); });
         this->mqttMessageListeners.push_back([this](const std::string& topic, const std::string& payload) {
             return this->powermeter.onMqttMessage(topic, payload);
         });
@@ -264,7 +261,6 @@ void app::setup() {
     #if defined(PLUGIN_BATTERY) && defined(ENABLE_MQTT)
     registerComponent(&this->battery, [this]() {
         this->battery.setup(&mConfig->battery, mConfig->mqtt.topic, &mMqtt);
-        this->mqttConnectListeners.push_back([this]() { this->battery.onMqttConnect(); });
         this->mqttMessageListeners.push_back([this](const std::string& topic, const std::string& payload) {
             return this->battery.onMqttMessage(topic, payload);
         });
@@ -274,7 +270,6 @@ void app::setup() {
     #if defined(PLUGIN_CONSUMER) && defined(ENABLE_MQTT)
     registerComponent(&this->consumer, [this]() {
         this->consumer.setup(&mConfig->consumer, &this->powermeter, mConfig->mqtt.topic, &mMqtt);
-        this->mqttConnectListeners.push_back([this]() { this->consumer.onMqttConnect(); });
         this->mqttMessageListeners.push_back([this](const std::string& topic, const std::string& payload) {
             return this->consumer.onMqttMessage(topic, payload);
         });
@@ -284,7 +279,6 @@ void app::setup() {
     #if defined(PLUGIN_ZEROEXPORT) && defined(ENABLE_MQTT)
     registerComponent(&this->zeroExport, [this](){
         zeroExport.setup(&mConfig->zeroExport, &this->powermeter, &this->battery, mConfig->mqtt.topic, &mMqtt);
-        this->mqttConnectListeners.push_back([this]() { this->zeroExport.onMqttConnect(); });
         this->mqttMessageListeners.push_back([this](const std::string& topic, const std::string& payload) {
             return this->zeroExport.onMqttMessage(topic, payload);
         });
@@ -600,14 +594,7 @@ void app::zeroIvValues(bool checkAvail, bool skipYieldDay) {
 }
 
 #if defined(ENABLE_MQTT)
-void app::mqttConnectCb(void) {
-    for(auto& listener : this->mqttConnectListeners) {
-        listener();
-    }
-}
-
-void app::mqttSubRxCb(const std::string& topic, const std::string& payload, size_t index, size_t total)
-{
+void app::mqttSubRxCb(const std::string& topic, const std::string& payload, size_t index, size_t total) {
     if (mConfig->serial.debug)
         Log.info("got topic: %s", topic.c_str());
 

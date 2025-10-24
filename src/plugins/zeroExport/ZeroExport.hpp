@@ -65,7 +65,6 @@ class ZeroExport : public Component {
         void eventAckSetReboot(Inverter *iv);
         void eventNewDataAvailable(Inverter *iv);
 
-        void onMqttConnect();
         bool onMqttMessage(const std::string& topic, const std::string& payload);
         bool onMqttMessage(const char* topic, const uint8_t* payload, size_t len);
 
@@ -78,7 +77,7 @@ class ZeroExport : public Component {
 
         void mqttSubscribe(String gr, String payload);
         void mqttPublish(String gr, String payload, bool retain = false);
-        bool onMqttMessageBattery(const char* topic, const uint8_t* payload, size_t len);
+        //bool onMqttMessageBattery(const char* topic, const uint8_t* payload, size_t len);
         bool onMqttMessageZeroExport(const std::string& topic, const std::string& payload);
         bool onMqttMessageZeroExport(const std::string& topic, const std::string& payload, size_t len);
 

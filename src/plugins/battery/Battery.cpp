@@ -32,8 +32,7 @@ void Battery::setup(SettingBattery *cfg, const std::string mqttTopic, PubMqtt *m
     this->mqttTopic = mqttTopic;
     this->mqtt = mqtt;
 
-    if(this->mqtt->isConnected())
-        this->onMqttConnect();
+    this->mqtt->subscribe("bat/ctrl/#", PubMqtt::QOS_2);
 
     this->isInitialized = true;
 }
@@ -172,6 +171,18 @@ BatteryCfg* Battery::addCfg(uint8_t id) {
     std::unique_ptr<BatteryCfg> cfg {new BatteryCfg(id)};
     retval = this->cfgs.emplace_back(std::move(cfg)).get();
 
+    if ((cfg->type == BatteryCfg::BatteryType_t::MqttU) || (cfg->type == BatteryCfg::BatteryType_t::MqttSoC)) {
+
+        if(!cfg->topicSoC.empty())
+            this->mqtt->subscribeExtern(cfg->topicSoC, PubMqtt::QOS_2);
+
+        if(!cfg->topicU.empty())
+            this->mqtt->subscribeExtern(cfg->topicU, PubMqtt::QOS_2);
+
+        if(!cfg->topicP.empty())
+            this->mqtt->subscribeExtern(cfg->topicP, PubMqtt::QOS_2);
+    }
+
     return retval;
 }
 
@@ -182,6 +193,16 @@ bool Battery::removeCfg(BatteryCfg* cfg) {
     if (index < (uint8_t)this->cfgs.size() && this->cfgs[index].get() == cfg) {
         auto it = this->cfgs.begin();
         std::advance(it, index);
+        #warning unsubscribe mqtt topics
+        /*if(!cfg->topicSoC.empty())
+            this->mqtt->subscribeExtern(cfg->topicSoC, PubMqtt::QOS_2);
+
+        if(!cfg->topicU.empty())
+            this->mqtt->subscribeExtern(cfg->topicU, PubMqtt::QOS_2);
+
+        if(!cfg->topicP.empty())
+            this->mqtt->subscribeExtern(cfg->topicP, PubMqtt::QOS_2);*/
+
         it = this->cfgs.erase(it);
     }
 
@@ -200,47 +221,6 @@ void Battery::loopThroughCfgs(std::function<bool(BatteryCfg* cfg)> cb) {
         if(!cb(cfg.get()))
             break;
     }
-}
-
-void Battery::onMqttConnect(void) {
-    if (!this->isInitialized)
-        return;
-
-    #warning subscribe nur noch einmal machen, während intialer configuration, aber nicht bei jedem reconnct
-    this->mqtt->subscribe("bat/ctrl/#", PubMqtt::QOS_2);
-
-    if (!this->cfg->enabled)
-        return;
-
-    this->loopThroughCfgs([this](BatteryCfg* cfg) {
-        if (cfg == nullptr) {
-// TODO: Log
-            return true; // skip, continue loopThroughCfgs
-        }
-
-        if (!cfg->enabled)
-            return true; // continue loopThroughCfgs
-
-        if ((cfg->type != BatteryCfg::BatteryType_t::MqttU) && (cfg->type != BatteryCfg::BatteryType_t::MqttSoC))
-            return true; // continue loopThroughCfgs
-
-        #warning subscribe nur noch einmal machen, während intialer configuration, aber nicht bei jedem reconnct
-        if(!cfg->topicSoC.empty()) {
-            this->mqtt->subscribeExtern(cfg->topicSoC, PubMqtt::QOS_2);
-        }
-
-        if(!cfg->topicU.empty()) {
-            this->mqtt->subscribeExtern(cfg->topicU, PubMqtt::QOS_2);
-        }
-
-        if(!cfg->topicP.empty()) {
-            this->mqtt->subscribeExtern(cfg->topicP, PubMqtt::QOS_2);
-        }
-
-        return true; // continue loopThroughCfgs
-    });
-
-    return;
 }
 
 bool Battery::onMqttMessage(const std::string& topic, const std::string& payload) {

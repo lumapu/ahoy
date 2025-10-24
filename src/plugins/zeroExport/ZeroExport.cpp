@@ -42,8 +42,7 @@ void ZeroExport::setup(SettingZeroExport *cfg, Powermeter *pm, Battery *bat, con
     this->mqttTopic = mqttTopic;
     this->mqtt = mqtt;
 
-    if(this->mqtt->isConnected())
-        this->onMqttConnect();
+    this->mqtt->subscribe("ze/ctrl/#", PubMqtt::QOS_2);
 
     this->isInitialized = true;
 }
@@ -750,16 +749,6 @@ void ZeroExport::eventNewDataAvailable(Inverter *iv) {
 
         return true;
     });
-}
-
-void ZeroExport::onMqttConnect(void) {
-    if (!this->isInitialized)
-        return;
-
-    #warning subscribe nur noch einmal machen, während intialer configuration, aber nicht bei jedem reconnct
-    this->mqtt->subscribe("ze/ctrl/#", PubMqtt::QOS_2);
-
-    return;
 }
 
 bool ZeroExport::onMqttMessage(const std::string& topic, const std::string& payload) {

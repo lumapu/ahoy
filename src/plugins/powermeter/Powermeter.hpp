@@ -64,9 +64,8 @@ class Powermeter : public Component {
         PowermeterCfg* findCfgById(uint8_t id);
         void loopThroughCfgs(std::function<bool(PowermeterCfg* cfg)> cb);
 
-        void onMqttConnect();
         bool onMqttMessage(const std::string& topic, const std::string& payload);
-        bool onMqttMessage(const std::string& topic, const uint8_t* payload, size_t len);
+        //bool onMqttMessage(const std::string& topic, const uint8_t* payload, size_t len);
 
     private:
         #if defined(PM_TYPE_MQTT)

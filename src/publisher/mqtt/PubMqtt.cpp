@@ -8,12 +8,11 @@
 #include "../../version.h"
 #include "../../utils/Scheduler.hpp"
 
-PubMqtt::PubMqtt(IApp* app, HmSystem* sys, SubscriptionCb subscriptionCb, ConnectionCb connectionCb)
+PubMqtt::PubMqtt(IApp* app, HmSystem* sys, SubscriptionCb subscriptionCb)
     : Component("MqTT")
     , app {app}
     , sys {sys}
 
-    , connectionCb {connectionCb}
     , subscriptionCb {subscriptionCb}
 
     , enabled {false}
@@ -353,9 +352,6 @@ void PubMqtt::onConnect(bool sessionPreset) {
         snprintf(this->val.data(), this->val.size(), "%.2f", ah::readTemperature());
         publish("cpu_temp", this->val.data());
     }, TimerMinuteName);
-
-    if(nullptr != this->connectionCb)
-        (this->connectionCb)();
 
     for(const auto& [topic, qos] : this->subscribedTopics) {
         this->client.subscribe(topic.c_str(), qos);

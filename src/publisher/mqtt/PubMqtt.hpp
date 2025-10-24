@@ -30,7 +30,6 @@
 class PubMqtt : public Component {
     public: /*types*/
         using SubscriptionCb = std::function <void(const std::string&, const std::string&, size_t, size_t)>;
-        using ConnectionCb = std::function<void(void)>;
 
         using DisconnectReason = espMqttClientTypes::DisconnectReason;
 
@@ -50,7 +49,7 @@ class PubMqtt : public Component {
         };
 
     public:
-        PubMqtt(IApp* app, HmSystem* sys, SubscriptionCb subscriptionCb, ConnectionCb connectionCb);
+        PubMqtt(IApp* app, HmSystem* sys, SubscriptionCb subscriptionCb);
         ~PubMqtt();
 
         void setup(const SettingMqtt& config, const std::string devName, uint16_t communicationInterval);
@@ -85,7 +84,6 @@ class PubMqtt : public Component {
         IApp* app;
         HmSystem* sys;
 
-        ConnectionCb connectionCb;
         SubscriptionCb subscriptionCb;
 
         bool enabled;
