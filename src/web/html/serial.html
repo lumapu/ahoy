@@ -43,7 +43,7 @@
                     ml("div", {id: "wrapper"}, ml("div", {id: "console"}, [
                         ml("div", {id: "console-content"}),
                         ml("div", {class: "con-btns"}, [
-                            ml("div", {class: "con-btn tooltip", data: "{#CLEAR}", onclick: () => {buffer = []; dirty = true}}, mlNs("svg", {viewBox: "0 0 16 16", width: 32, height: 32, style: "fill: #fff;"}, getSvgPathes(iconTrash))),
+                            ml("div", {class: "con-btn tooltip", data: "{#CLEAR}", onclick: function() {buffer = []; filterChanged = true; dirty = true}}, mlNs("svg", {viewBox: "0 0 16 16", width: 32, height: 32, style: "fill: #fff;"}, getSvgPathes(iconTrash))),
                             ml("div", {class: "con-btn tooltip", data: "{#CLIPBOARD}", onclick: () => {copy()}}, mlNs("svg", {viewBox: "0 0 16 16", width: 32, height: 32, style: "fill: #fff;"}, getSvgPathes(iconCopy))),
                             ml("div", {class: "con-btn active tooltip", data: "{#AUTOSCROLL}", id: "auto", onclick: function(e) {
                                 autoScroll = !autoScroll;
