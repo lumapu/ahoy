@@ -320,7 +320,12 @@ void app::setup() {
 
     #if defined(PLUGIN_POWERMETER) || defined(PLUGIN_CONSUMER) || defined(PLUGIN_ZEROEXPORT) || defined(PLUGIN_BATTERY)
         #if defined(ENABLE_MQTT)
-        registerComponent(&this->httpHelper);
+        registerComponent(&this->httpHelper, [this]() {
+            this->httpHelper.setup();
+        });
+        this->networkChangeListeners.push_back([this](bool connected) {
+            this->httpHelper.onNetworkConnectionChanged(connected);
+        });
         #endif
     #endif
 

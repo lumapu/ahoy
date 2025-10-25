@@ -9,6 +9,7 @@
 #include <queue>
 #include "../core/Component.hpp"
 #include "../utils/DebugPrint.hpp"
+#include "../utils/SemaphoreLock.hpp"
 
 #include <HTTPClient.h>
 
@@ -38,6 +39,7 @@ class HttpClientHelper : public Component {
     public: /*types*/
         static constexpr uint8_t TaskPriority = 1; // 1 = low prio
         static constexpr int TaskCoreNumber = 1; // core 1
+        static constexpr TickType_t MutexTimeout = 2000; // ms
         using HttpClientCallback = HttpClientRequest::HttpClientCallback;
 
     public:
@@ -45,47 +47,58 @@ class HttpClientHelper : public Component {
             : Component {Type::HttpClient}
             , http {}
             , taskHandle {nullptr}
+            , networkConnected {false}
         {
             this->preventLoopCall = true; // prevent loop execution from component control
             mutex = xSemaphoreCreateBinaryStatic(&mutexBuffer);
             xSemaphoreGive(mutex);
+        }
+        virtual ~HttpClientHelper() = default;
 
+        void setup() {
             xTaskCreatePinnedToCore(
                 (TaskFunction_t)loopStart,
                 "httpclient",
-                4096,   // TODO: von 2048 auf 4096 erhöht, wegen crash im httpClient
+                4096,
                 this,
                 TaskPriority,
                 &this->taskHandle,
                 TaskCoreNumber
             );
         }
-        virtual ~HttpClientHelper() = default;
-
-        // void add(const std::string& url, std::string auth, HttpClientCallback callback) {
-        //     xSemaphoreTake(mutex, portMAX_DELAY);
-        //     this->queue.push(HttpClientRequest(url, auth, callback));
-        //     xSemaphoreGive(mutex);
-        // }
 
         void add(const std::string& url, std::string auth, HttpClientCallback callback) {
-            xSemaphoreTake(mutex, portMAX_DELAY);
+            if(!this->networkConnected)
+                return; // do not accept requests when network is down
 
-            bool exists = false;
-            for (std::queue<HttpClientRequest> tmp = queue; !tmp.empty(); tmp.pop()) {
-                if (tmp.front().url == url) {
-                    exists = true;
-                    break;
+            SemaphoreLock lock(mutex, MutexTimeout);
+            if (lock) {
+                bool exists = false;
+                for (std::queue<HttpClientRequest> tmp = queue; !tmp.empty(); tmp.pop()) {
+                    if (tmp.front().url == url) {
+                        exists = true;
+                        break;
+                    }
+                }
+
+                if (!exists)
+                    queue.emplace(url, std::move(auth), std::move(callback));
+                else
+                    Log.info("HttpClientHelper: URL bereits in Queue: %s", url.c_str());
+            }
+        }
+
+        void onNetworkConnectionChanged(bool connected) {
+            this->networkConnected = connected;
+
+            if (!connected) {
+                SemaphoreLock lock(mutex, MutexTimeout);
+                if (lock) {
+                    // clear queue on disconnect
+                    std::queue<HttpClientRequest> empty;
+                    std::swap(this->queue, empty);
                 }
             }
-
-            if (!exists) {
-                queue.emplace(url, std::move(auth), std::move(callback));
-            } else {
-                Log.info("HttpClientHelper: URL bereits in Queue: %s", url.c_str());
-            }
-
-            xSemaphoreGive(mutex);
         }
 
     private:
@@ -101,9 +114,10 @@ class HttpClientHelper : public Component {
                 if(!this->queue.empty()) {
                     uint32_t start = millis();
                     std::queue<HttpClientRequest> local;
-                    xSemaphoreTake(this->mutex, portMAX_DELAY);
-                    local.swap(this->queue);
-                    xSemaphoreGive(this->mutex);
+                    SemaphoreLock lock(mutex, MutexTimeout);
+                    if (lock)
+                        local.swap(this->queue);
+                    lock.release();
 
                     while (!local.empty()) {
                         this->http.begin(String(local.front().url.c_str()));
@@ -187,6 +201,8 @@ class HttpClientHelper : public Component {
 
         HTTPClient http;
         TaskHandle_t taskHandle;
+
+        bool networkConnected;
 };
 
 #endif /*__HTTP_CLIENT_HELPER_HPP__*/
