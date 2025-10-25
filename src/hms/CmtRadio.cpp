@@ -18,7 +18,7 @@ CmtRadio::CmtRadio(SettingCmt *cfg)
     , catchIvToCh {0}
     , catchForceChannel {false}
 {
-    this->name = "CmtRadio";
+    this->type = Component::Type::CmtRadio;
 }
 
 void CmtRadio::setup() {
@@ -59,7 +59,7 @@ void CmtRadio::setRegion(uint8_t region) {
     reset(static_cast<RegionCfg>(region));
 }
 
-Radio::Type CmtRadio::getType() const {
+Radio::Type CmtRadio::getRadioType() const {
     return Type::CMT;
 }
 

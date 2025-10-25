@@ -199,8 +199,8 @@ class app : public IApp, ComponentControl {
             this->ComponentControl::registerComponent(comp, setupCb);
         }
 
-        void unregisterComponent(std::string name) {
-            this->ComponentControl::unregisterComponent(name);
+        void unregisterComponent(Component::Type type) override {
+            this->ComponentControl::unregisterComponent(type);
         }
 
         void getComponentTimings(JsonObject obj) override {

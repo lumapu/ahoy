@@ -7,7 +7,7 @@
 
 
 HmSystem::HmSystem(IApp* app, OnIvAddedEvent onIvAddedListener)
-    : Component("HmSystem")
+    : Component(Type::Hoymiles)
     , app {app}
     , radios {}
     , inverters {}
@@ -23,7 +23,7 @@ void HmSystem::loop() {
 }
 
 void HmSystem::handleRadioIntr(Radio::Type type) {
-    if (auto lookup = std::find_if(this->radios.begin(), this->radios.end(), [type](const auto &radio) -> bool { return radio->getType() == type; }); lookup != this->radios.end())
+    if (auto lookup = std::find_if(this->radios.begin(), this->radios.end(), [type](const auto &radio) -> bool { return radio->getRadioType() == type; }); lookup != this->radios.end())
     {
         Radio *radio = lookup->get();
         radio->handleIntr();
@@ -33,8 +33,8 @@ void HmSystem::handleRadioIntr(Radio::Type type) {
 bool HmSystem::addRadio(std::unique_ptr<Radio> radio) {
     bool retval = false;
     if ((retval = (radio != nullptr))) {
-        Radio::Type type = radio->getType();
-        if (auto lookup = std::find_if(this->radios.begin(), this->radios.end(), [type](const auto &radio) -> bool { return radio->getType() == type; }); lookup != this->radios.end())
+        Radio::Type type = radio->getRadioType();
+        if (auto lookup = std::find_if(this->radios.begin(), this->radios.end(), [type](const auto &radio) -> bool { return radio->getRadioType() == type; }); lookup != this->radios.end())
             retval = false; // radio already exists
         else {
             this->app->registerComponent(radio.get());
@@ -48,8 +48,8 @@ bool HmSystem::removeRadio(Radio::Type type) {
     bool retval = false;
 
     for (auto it = this->radios.begin(); it != this->radios.end();) {
-        if((*it)->getType() == type) {
-            this->app->unregisterComponent((*it).get()->getName());
+        if((*it)->getRadioType() == type) {
+            this->app->unregisterComponent((*it).get()->getType());
             for(auto&& iv : this->inverters) {
                 if((*it)->isSupported(iv->getGeneration()))
                     iv->setRadio(nullptr);
@@ -66,7 +66,7 @@ bool HmSystem::removeRadio(Radio::Type type) {
 
 Radio* HmSystem::getRadio(Radio::Type type) {
     Radio* retval = nullptr;
-    if (auto lookup = std::find_if(this->radios.begin(), this->radios.end(), [type](const auto &radio) -> bool { return radio->getType() == type; }); lookup != this->radios.end())
+    if (auto lookup = std::find_if(this->radios.begin(), this->radios.end(), [type](const auto &radio) -> bool { return radio->getRadioType() == type; }); lookup != this->radios.end())
         retval = lookup->get();
 
     return retval;

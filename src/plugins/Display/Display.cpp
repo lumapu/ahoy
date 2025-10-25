@@ -10,7 +10,7 @@
 #include "../../utils/Scheduler.hpp"
 
 Display::Display(IApp *app, HmSystem *sys)
-    : Component("Display")
+    : Component(Type::Display)
     , app {app}
     , sys {sys}
 

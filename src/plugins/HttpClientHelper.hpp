@@ -42,7 +42,7 @@ class HttpClientHelper : public Component {
 
     public:
         HttpClientHelper()
-            : Component {"HttpClient"}
+            : Component {Type::HttpClient}
             , http {}
             , taskHandle {nullptr}
         {

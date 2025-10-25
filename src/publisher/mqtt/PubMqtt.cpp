@@ -9,7 +9,7 @@
 #include "../../utils/Scheduler.hpp"
 
 PubMqtt::PubMqtt(IApp* app, HmSystem* sys, SubscriptionCb subscriptionCb)
-    : Component("MqTT")
+    : Component(Type::Mqtt)
     , app {app}
     , sys {sys}
 

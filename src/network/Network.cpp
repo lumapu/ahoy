@@ -7,7 +7,7 @@
 #include "../utils/Scheduler.hpp"
 
 Network::Network()
-    : Component("Network")
+    : Component(Type::Network)
     , connected { false }
     , scanActive { false }
     , wifiConnecting { false }

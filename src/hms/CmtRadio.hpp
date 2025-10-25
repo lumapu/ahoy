@@ -23,7 +23,7 @@ class CmtRadio : public Radio {
 
         void setRegion(uint8_t region = 0);
 
-        Radio::Type getType() const;
+        Radio::Type getRadioType() const;
         bool isSupported(Generation generation) const;
         bool isChipConnected(void) const override;
 

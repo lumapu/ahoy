@@ -3,11 +3,12 @@
 // Creative Commons - http://creativecommons.org/licenses/by-nc-sa/4.0/deed
 //-----------------------------------------------------------------------------
 #if defined (FEATURE_WEBSERIAL)
+
 #include "WebSerial.hpp"
 #include "AsyncJson.h"
 
 WebSerial::WebSerial(Callback send2Websocket)
-    : Component("Webserial")
+    : Component(Type::Webserial)
     , lastAddTime {0}
     , send2Websocket {send2Websocket}
 {}

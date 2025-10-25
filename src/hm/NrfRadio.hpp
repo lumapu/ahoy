@@ -50,7 +50,7 @@ class NrfRadio : public Radio {
 
         void loop(void) override;
 
-        Radio::Type getType() const;
+        Radio::Type getRadioType() const;
 
         bool isSupported(Generation generation) const;
         bool isChipConnected(void) const override;

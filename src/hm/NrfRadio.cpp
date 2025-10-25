@@ -38,7 +38,7 @@ NrfRadio::NrfRadio()
     #endif
     , lastIv {nullptr}
 {
-    this->name = "NrfRadio";
+    this->type = Component::Type::NrfRadio;;
     this->dtuRadioId = ((uint64_t)(((this->dtuSn >> 24) & 0xFF) | ((this->dtuSn >> 8) & 0xFF00) | ((this->dtuSn << 8) & 0xFF0000) | ((this->dtuSn << 24) & 0xFF000000)) << 8) | 0x01;
 }
 
@@ -200,7 +200,7 @@ void NrfRadio::innerLoop() {
     this->updateTimeInfo(millis() - start);
 }
 
-Radio::Type NrfRadio::getType() const {
+Radio::Type NrfRadio::getRadioType() const {
     return Type::NRF;
 }
 

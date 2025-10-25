@@ -13,7 +13,7 @@ class PayloadLoop : public Component {
 
     public:
         PayloadLoop()
-            : Component("PayloadLoop")
+            : Component(Type::PayloadLoop)
         {
             this->payloadQueue = xQueueCreate(25, sizeof(std::pair<Inverter*, uint8_t>));
         }

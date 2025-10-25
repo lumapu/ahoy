@@ -43,7 +43,7 @@ class Radio : public Component {
         Radio();
         virtual ~Radio() = default;
 
-        virtual Type getType() const = 0;
+        virtual Type getRadioType() const = 0;
         virtual bool isSupported(Generation generation) const = 0;
 
         virtual void sendControlPacket(Inverter *iv, uint8_t cmd, uint16_t *data, bool isRetransmit, uint16_t timeout) = 0;

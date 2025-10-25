@@ -8,7 +8,7 @@
 #include "Consumer.hpp"
 
 Consumer::Consumer(IApp *app, HmSystem *sys, HttpClientHelper* httpHelper, NewDataCb newDataCb)
-    : Component("Consumer")
+    : Component(Type::Consumer)
     , app {app}
     , sys {sys}
 

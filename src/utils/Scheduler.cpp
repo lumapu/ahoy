@@ -8,7 +8,7 @@
 
 
 Scheduler::Scheduler()
-    : Component("Scheduler")
+    : Component(Type::Scheduler)
 
     , timestamp {0}
     , uptime {0}

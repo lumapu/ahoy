@@ -8,7 +8,7 @@
 #include "Powermeter.hpp"
 
 Powermeter::Powermeter(IApp *app, HmSystem *sys, HttpClientHelper* httpHelper, NewDataCb newDataCb)
-    : Component("Powermeter")
+    : Component(Type::Powermeter)
     , app {app}
     , sys {sys}
 

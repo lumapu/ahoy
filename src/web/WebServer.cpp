@@ -46,7 +46,7 @@
 
 
 WebServer::WebServer(IApp *app, HmSystem *sys)
-    : Component("WebServer")
+    : Component(Type::Webserver)
     , mApp {app}
     , mSys {sys}
     , mWeb(80)

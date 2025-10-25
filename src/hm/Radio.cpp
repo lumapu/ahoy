@@ -6,7 +6,7 @@
 #include "Radio.hpp"
 
 Radio::Radio()
-    : Component {"Radio"}
+    : Component {Component::Type::Radio}
     , irqOk {IrqStatus::Unknown}
     , serialDebug {false}
     , privacyMode {true}

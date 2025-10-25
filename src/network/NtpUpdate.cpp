@@ -11,7 +11,7 @@
 #include "Network.h"
 
 NtpUpdate::NtpUpdate(OnTimeCB onTimeCB)
-    : Component("Ntp")
+    : Component(Type::NtpUpdate)
     , onTimeCB {onTimeCB}
     , timeoutMs {0}
     , ntpIp {IPADDR_NONE}

@@ -19,7 +19,7 @@ class IApp {
     public:
         virtual ~IApp() {}
         virtual void registerComponent(Component *comp, std::function<void()> setupCb = nullptr) = 0;
-        virtual void unregisterComponent(std::string name) = 0;
+        virtual void unregisterComponent(Component::Type type) = 0;
         virtual void getComponentTimings(JsonObject obj) = 0;
 
         virtual bool saveSettings(bool reboot) = 0;

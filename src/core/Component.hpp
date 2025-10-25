@@ -7,10 +7,35 @@
 #include <Arduino.h>
 
 class Component {
+    public: /* types */
+        enum class Type {
+            Scheduler,
+            DebugPrint,
+            Syslog,
+            Hoymiles,
+            Radio,
+            NrfRadio,
+            CmtRadio,
+            Communication,
+            PayloadLoop,
+            Network,
+            NtpUpdate,
+            Webserver,
+            Webserial,
+            Mqtt,
+            Display,
+            HttpClient,
+            ZeroExport,
+            Powermeter,
+            Consumer,
+            Battery,
+            COUNT
+        };
+
     public:
-        Component(std::string name)
+        Component(Type type)
             : preventLoopCall {false}
-            , name {std::move(name)}
+            , type {type}
             , setupTime {0}
             , totalLoopTime {0}
             , maxLoopTime {0}
@@ -26,8 +51,8 @@ class Component {
             return this->preventLoopCall;
         }
 
-        std::string getName() const {
-            return name;
+        Type getType() const {
+            return type;
         }
 
         void setSetupTime(uint32_t time) {
@@ -56,7 +81,7 @@ class Component {
 
     protected:
         bool preventLoopCall;
-        std::string name;
+        Type type;
         uint32_t setupTime;
         uint32_t totalLoopTime;
         uint32_t maxLoopTime;

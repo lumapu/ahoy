@@ -9,7 +9,7 @@
 #ifdef ENABLE_SYSLOG
 
 DbgSyslog::DbgSyslog()
-    : Component("Syslog")
+    : Component(Type::Syslog)
     , deviceName("Ahoy")
     , syslogServerIP(0, 0, 0, 0)
     , syslogPort(514)

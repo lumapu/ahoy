@@ -9,7 +9,7 @@
 #include "Scheduler.hpp"
 
 DebugPrint::DebugPrint()
-    : Component ("DebugPrint")
+    : Component (Type::DebugPrint)
     , app {nullptr}
     , logLevel {Level::Info}
     , callback {nullptr}

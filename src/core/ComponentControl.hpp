@@ -3,7 +3,9 @@
 
 #pragma once
 
+#include <array>
 #include <vector>
+#include <string_view>
 
 #include <esp_task_wdt.h>
 
@@ -12,9 +14,45 @@
 #include "../utils/DebugPrint.hpp"
 
 class ComponentControl {
+    public: /* types */
+        using Type = Component::Type;
+
     private: /* types */
         static constexpr uint8_t WdtFeedThreshold = 100; // [ms]
         static constexpr TickType_t MutexTimeout = 500; // ms
+
+        struct ComponentInfo {
+            Type type;
+            std::string_view name;
+
+            constexpr ComponentInfo(Type t, std::string_view n)
+                : type(t)
+                , name(n)
+            {}
+        };
+
+        std::array<ComponentInfo, static_cast<size_t>(Type::COUNT)> componentInfo {{
+            { Type::Scheduler, "Scheduler" },
+            { Type::DebugPrint, "DebugPrint" },
+            { Type::Syslog, "Syslog" },
+            { Type::Hoymiles, "Hoymiles" },
+            { Type::Radio, "Radio" },
+            { Type::NrfRadio, "NrfRadio" },
+            { Type::CmtRadio, "CmtRadio" },
+            { Type::Communication, "Communication" },
+            { Type::PayloadLoop, "PayloadLoop" },
+            { Type::Network, "Network" },
+            { Type::NtpUpdate, "NtpUpdate" },
+            { Type::Webserver, "Webserver" },
+            { Type::Webserial, "Webserial" },
+            { Type::Mqtt, "Mqtt" },
+            { Type::Display, "Display" },
+            { Type::HttpClient, "HttpClient" },
+            { Type::ZeroExport, "ZeroExport" },
+            { Type::Powermeter, "Powermeter" },
+            { Type::Consumer, "Consumer" },
+            { Type::Battery, "Battery" }
+        }};
 
     public:
         ComponentControl() {
@@ -46,12 +84,12 @@ class ComponentControl {
             }
         }
 
-        void reconfigureComponent(const std::string& name) {
+        void reconfigureComponent(Type type) {
             SemaphoreLock lock(mutex, MutexTimeout);
             if (lock) {
                 for (auto& component : components) {
-                    if (component && component->getName() == name) {
-                        Log.info("Reconfiguring component: %s", name.c_str());
+                    if (component && component->getType() == type) {
+                        Log.info("Reconfiguring component: %s", type2String(component->getType()).data());
                         if (nullptr != component->setupCallback) {
                             uint32_t startTime = millis();
                             (component->setupCallback)();
@@ -92,7 +130,7 @@ class ComponentControl {
                 if (lock) {
                     for(auto& comp : components) {
                         if (comp == component) {
-                            Log.warn("Component already registered: %s", component->getName().c_str());
+                            Log.warn("Component already registered: %s", type2String(component->getType()).data());
                             return;
                         }
                     }
@@ -103,12 +141,12 @@ class ComponentControl {
             }
         }
 
-        void unregisterComponent(std::string name) {
+        void unregisterComponent(Type type) {
             SemaphoreLock lock(mutex, MutexTimeout);
             if (lock) {
                 for(auto it = components.begin(); it != components.end(); ++it) {
-                    if ((*it)->getName() == name) {
-                        Log.info("Unregistering component: %s", name.c_str());
+                    if ((*it)->getType() == type) {
+                        Log.info("Unregistering component: %s", type2String((*it)->getType()).data());
                         components.erase(it);
                         return;
                     }
@@ -117,19 +155,25 @@ class ComponentControl {
         }
 
         void componentSetUpdateState() {
-            static const std::vector<std::string> keepNames = { "DebugPrint", "Scheduler", "Network", "WebServer", "Webserial" };
+            static const std::vector<Type> keeyTypes = {
+                Type::DebugPrint,
+                Type::Scheduler,
+                Type::Network,
+                Type::Webserver,
+                Type::Webserial
+            };
 
             SemaphoreLock lock(mutex, MutexTimeout);
             if (!lock)
                 return;
 
             for (auto it = components.begin(); it != components.end(); ) {
-                const std::string& name = (*it)->getName();
-                bool keep = std::any_of(keepNames.begin(), keepNames.end(),
-                                        [&](const std::string& n){ return n == name; });
+                const Type type = (*it)->getType();
+                bool keep = std::any_of(keeyTypes.begin(), keeyTypes.end(),
+                                        [&](const Type t){ return t == type; });
 
                 if (!keep) {
-                    Log.info("Unregistering component: %s", name.c_str());
+                    Log.info("Unregistering component: %s", type2String((*it)->getType()).data());
                     it = components.erase(it); // erase returns the next iterator
                 } else
                     ++it; // skip to next
@@ -141,15 +185,23 @@ class ComponentControl {
             uint32_t millisNow = millis();
             SemaphoreLock lock(mutex, MutexTimeout);
             if (lock) {
-                for(auto& comp : components) {
-                    String setupStr = (comp->setupCallback == nullptr) ? "n/a" : String(comp->getSetupTime()) + "ms";
+                for(auto& component : components) {
+                    String setupStr = (component->setupCallback == nullptr) ? "n/a" : String(component->getSetupTime()) + "ms";
                     JsonObject compObj = arr.createNestedObject();
-                    compObj["name"] = comp->getName();
-                    compObj["total"] = (double)comp->getTotalLoopTime() * 100.0f / (double)millisNow;
-                    compObj["max"] = comp->getMaxLoopTime();
+                    compObj["name"] = type2String(component->getType()).data();
+                    compObj["total"] = (double)component->getTotalLoopTime() * 100.0f / (double)millisNow;
+                    compObj["max"] = component->getMaxLoopTime();
                     compObj["setup"] = setupStr;
                 }
             }
+        }
+
+    private:
+        constexpr std::string_view type2String(Type type) {
+            for (auto&& c : componentInfo)
+                if (c.type == type)
+                    return c.name;
+            return "Unknown";
         }
 
     private:

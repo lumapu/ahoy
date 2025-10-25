@@ -779,7 +779,7 @@ void app::onSettingsChanged(const SettingChanges& changes) {
         Timer.resetTickerByName("tSend");
         Timer.every([this]() { tickSend(); }, mConfig->dtu.sendInterval, "tSend");
 
-        reconfigureComponent("Communication");
+        reconfigureComponent(Component::Type::Communication);
     }
 
     if(changes.isSet(SettingChange::Nrf)) {
@@ -835,7 +835,7 @@ void app::onSettingsChanged(const SettingChanges& changes) {
             radio->setDebugOptions(mConfig->serial.debug, mConfig->serial.privacyLog, mConfig->serial.printWholeTrace);
         });
 
-        reconfigureComponent("Communication");
+        reconfigureComponent(Component::Type::Communication);
 
         #if defined(ENABLE_SYSLOG)
         syslog.setup(mConfig->sys.deviceName, mConfig->serial.syslogEnabled,
@@ -845,23 +845,23 @@ void app::onSettingsChanged(const SettingChanges& changes) {
 
     #if defined(ENABLE_MQTT)
     if(changes.isSet(SettingChange::Mqtt)) {
-        reconfigureComponent("MqTT");
+        reconfigureComponent(Component::Type::Mqtt);
         mMqtt.onNetworkConnectionChanged(mNetwork->isConnected());
 
         #if defined(PLUGIN_ZEROEXPORT)
-        reconfigureComponent("ZeroExport");
+        reconfigureComponent(Component::Type::ZeroExport);
         #endif
 
         #if defined(PLUGIN_POWERMETER)
-        reconfigureComponent("Powermeter");
+        reconfigureComponent(Component::Type::Powermeter);
         #endif
 
         #if defined(PLUGIN_CONSUMER)
-        reconfigureComponent("Consumer");
+        reconfigureComponent(Component::Type::Consumer);
         #endif
 
         #if defined(PLUGIN_BATTERY)
-        reconfigureComponent("Battery");
+        reconfigureComponent(Component::Type::Battery);
         #endif
     }
     #endif

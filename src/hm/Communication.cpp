@@ -10,7 +10,7 @@
 
 Communication::Communication()
     : CommQueue()
-    , Component("Communication")
+    , Component(Type::Communication)
 
     , state {States::IDLE}
     , el {}
