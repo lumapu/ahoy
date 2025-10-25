@@ -42,6 +42,16 @@ void Powermeter::setup(SettingPowermeter *cfg, const std::string mqttBaseTopic, 
 
     this->mqtt->subscribe("pm/ctrl/#", PubMqtt::QOS_2);
 
+    loopThroughCfgs([this](PowermeterCfg* cfg) {
+        if (cfg->type == PowermeterCfg::PowermeterType::Mqtt) {
+            if(!cfg->url.empty()) {
+                this->mqtt->subscribeExtern(cfg->url, PubMqtt::QOS_2);
+            }
+        }
+
+        return true; // continue loop over cfgs
+    });
+
     this->isInitialized = true;
 }
 
@@ -276,8 +286,9 @@ PowermeterCfg* Powermeter::addCfg(std::unique_ptr<PowermeterCfg> cfg) {
     retval = this->cfgs.back().get();
 
     if (retval->type == PowermeterCfg::PowermeterType::Mqtt) {
-        if(!retval->url.empty())
-            this->mqtt->subscribeExtern(retval->url, PubMqtt::QOS_2);
+        if(!retval->url.empty()) {
+            //this->mqtt->subscribeExtern(retval->url, PubMqtt::QOS_2);
+        }
     }
 
     return retval;

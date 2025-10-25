@@ -34,6 +34,21 @@ void Battery::setup(SettingBattery *cfg, const std::string mqttTopic, PubMqtt *m
 
     this->mqtt->subscribe("bat/ctrl/#", PubMqtt::QOS_2);
 
+    loopThroughCfgs([this](BatteryCfg* cfg) {
+        if ((cfg->type == BatteryCfg::BatteryType_t::MqttU) || (cfg->type == BatteryCfg::BatteryType_t::MqttSoC)) {
+            if(!cfg->topicSoC.empty())
+                this->mqtt->subscribeExtern(cfg->topicSoC, PubMqtt::QOS_2);
+
+            if(!cfg->topicU.empty())
+                this->mqtt->subscribeExtern(cfg->topicU, PubMqtt::QOS_2);
+
+            if(!cfg->topicP.empty())
+                this->mqtt->subscribeExtern(cfg->topicP, PubMqtt::QOS_2);
+        }
+
+        return true; // continue loop over cfgs
+    });
+
     this->isInitialized = true;
 }
 
@@ -172,18 +187,6 @@ BatteryCfg* Battery::addCfg(uint8_t id) {
 
     std::unique_ptr<BatteryCfg> cfg {new BatteryCfg(id)};
     retval = this->cfgs.emplace_back(std::move(cfg)).get();
-
-    if ((retval->type == BatteryCfg::BatteryType_t::MqttU) || (retval->type == BatteryCfg::BatteryType_t::MqttSoC)) {
-
-        if(!retval->topicSoC.empty())
-            this->mqtt->subscribeExtern(retval->topicSoC, PubMqtt::QOS_2);
-
-        if(!retval->topicU.empty())
-            this->mqtt->subscribeExtern(retval->topicU, PubMqtt::QOS_2);
-
-        if(!retval->topicP.empty())
-            this->mqtt->subscribeExtern(retval->topicP, PubMqtt::QOS_2);
-    }
 
     return retval;
 }

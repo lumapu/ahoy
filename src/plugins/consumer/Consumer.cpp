@@ -335,12 +335,6 @@ ConsumerCfg* Consumer::addCfg(std::unique_ptr<ConsumerCfg> cfg) {
     this->cfgs.push_back(std::move(cfg));
     retval = this->cfgs.back().get();
 
-
-    //if ((grp->battCfg == ZeroExportGroup::BatteryCfg::mqttU) || (grp->battCfg == ZeroExportGroup::BatteryCfg::mqttSoC)) {
-    //    if (!strcmp(grp->battTopic, ""))
-    //        this->mqtt->subscribeExtern(String(grp->battTopic).c_str(), PubMqtt::QOS_2);
-    //}
-
     return retval;
 }
 

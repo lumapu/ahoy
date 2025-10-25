@@ -63,8 +63,8 @@ class PubMqtt : public Component {
 
         void publish(const char *subTopic, const char *payload, bool retained = false, bool addTopic = true, uint8_t qos = QOS_0);
         void onPublishEvent(const uint16_t packetId);
-        void subscribe(const std::string subTopic, uint8_t qos = QOS_0);
-        void subscribeExtern(const std::string subTopic, uint8_t qos = QOS_0);
+        void subscribe(const std::string& subTopic, uint8_t qos = QOS_0);
+        void subscribeExtern(const std::string& subTopic, uint8_t qos = QOS_0);
         void unsubscribeExtern(const std::string subTopic);
         void sendDiscoveryConfig();
 
