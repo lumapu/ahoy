@@ -1,12 +1,10 @@
 #include "AhoyAlarmParser.hpp"
 
 
-uint16_t AhoyAlarmParser::parseAlarmLog(uint8_t pyld[], uint8_t len, AlarmCallback cb) {
-    uint8_t idx = 0;
-    uint8_t startOff = 0;
-    while((startOff + ALARM_LOG_ENTRY_SIZE) < len) {
-        startOff = 2 + idx * ALARM_LOG_ENTRY_SIZE;
-
+void AhoyAlarmParser::parseAlarmLog(uint8_t pyld[], uint16_t len, AlarmCallback cb) {
+    uint8_t idx = 1;
+    uint16_t startOff = 2;
+    while(startOff < len) {
         uint16_t wCode = ((uint16_t)pyld[startOff]) << 8 | pyld[startOff+1];
         uint32_t startTimeOffset = 0, endTimeOffset = 0;
         uint32_t start, endTime;
@@ -22,7 +20,7 @@ uint16_t AhoyAlarmParser::parseAlarmLog(uint8_t pyld[], uint8_t len, AlarmCallba
         cb(AlarmEntry(pyld[startOff+1], start, endTime));
 
         idx++;
-        yield();
+        startOff = 2 + idx * ALARM_LOG_ENTRY_SIZE;
     }
 }
 

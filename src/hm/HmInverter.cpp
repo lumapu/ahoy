@@ -670,6 +670,8 @@ String Inverter::getGridProfile(void) {
 void Inverter::addAlarmEntry(AlarmEntry& alarm) {
     uint8_t i = 0;
 
+    alarmLastId = alarmMesIndex;
+
     if(alarm.start > alarm.end)
         alarm.end = 0;
 

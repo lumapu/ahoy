@@ -116,6 +116,26 @@ class ComponentControl {
             }
         }
 
+        void componentSetUpdateState() {
+            static const std::vector<std::string> keepNames = { "DebugPrint", "Scheduler", "Network", "WebServer", "Webserial" };
+
+            SemaphoreLock lock(mutex, MutexTimeout);
+            if (!lock)
+                return;
+
+            for (auto it = components.begin(); it != components.end(); ) {
+                const std::string& name = (*it)->getName();
+                bool keep = std::any_of(keepNames.begin(), keepNames.end(),
+                                        [&](const std::string& n){ return n == name; });
+
+                if (!keep) {
+                    Log.info("Unregistering component: %s", name.c_str());
+                    it = components.erase(it); // erase returns the next iterator
+                } else
+                    ++it; // skip to next
+            }
+        }
+
         void getComponentTimings(JsonObject obj) {
             JsonArray arr = obj.createNestedArray("components");
             uint32_t millisNow = millis();
@@ -125,7 +145,7 @@ class ComponentControl {
                     String setupStr = (comp->setupCallback == nullptr) ? "n/a" : String(comp->getSetupTime()) + "ms";
                     JsonObject compObj = arr.createNestedObject();
                     compObj["name"] = comp->getName();
-                    compObj["total"] = (double)comp->getTotalLoopTime() / millisNow * 100.0f;
+                    compObj["total"] = (double)comp->getTotalLoopTime() * 100.0f / (double)millisNow;
                     compObj["max"] = comp->getMaxLoopTime();
                     compObj["setup"] = setupStr;
                 }

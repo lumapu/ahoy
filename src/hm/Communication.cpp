@@ -535,7 +535,7 @@ inline bool Communication::compilePayload(QueueElement *q) {
 
     this->payload.fill(0);
     int8_t rssi = -127;
-    uint8_t len = 0;
+    uint16_t len = 0;
 
     for(uint8_t i = 0; i < this->maxFragmentId; i++) {
         if(this->localPayloadBuffer[i].len + len > BufferSize) {
@@ -603,6 +603,7 @@ inline bool Communication::compilePayload(QueueElement *q) {
         if (foundAlarms && (nullptr != this->cbAlarm))
             (this->cbAlarm)(q->iv);
     }
+
     return true;
 }
 

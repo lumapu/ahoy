@@ -301,6 +301,11 @@ class app : public IApp, ComponentControl {
             Timer.once(std::bind(&app::tickReboot, this), 3, "rboot");
         }
 
+        void setUpdateState() override {
+            Timer.resetTicker();
+            componentSetUpdateState();
+        }
+
         uint32_t getSunrise() override {
             return mSunrise;
         }

@@ -514,6 +514,7 @@ void WebServer::historyEvent(HistoryData::StorageType type) {
 
 void WebServer::doUpdateBody(String filename, size_t index, uint8_t *data, size_t len, bool final) {
     if (!index) {
+        mApp->setUpdateState();
         Log.info("Update Start: %s", filename.c_str());
         #ifndef ESP32
         Update.runAsync(true);

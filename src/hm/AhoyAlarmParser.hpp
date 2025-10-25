@@ -37,7 +37,7 @@ class AhoyAlarmParser {
         using AlarmCallback = std::function<void(AlarmEntry alarm)>;
 
     public:
-        static uint16_t parseAlarmLog(uint8_t pyld[], uint8_t len, AlarmCallback cb);
+        static void parseAlarmLog(uint8_t pyld[], uint16_t len, AlarmCallback cb);
         static String getAlarmStr(uint16_t alarmCode);
 };
 
