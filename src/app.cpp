@@ -147,6 +147,7 @@ void app::setup() {
         #endif
     #endif
 
+
     registerComponent(this->mNetwork, [this]() {
         bool ethEnable = false;
         #if defined(ETHERNET)
@@ -173,11 +174,15 @@ void app::setup() {
         this->mNetwork->begin();
     });
 
+
     registerComponent(&ntp, [this]() {
         this->ntp.setup(mConfig->ntp.addr, mConfig->ntp.port);
+        this->networkChangeListeners.push_back([this](bool connected) {
+            if(connected)
+                this->ntp.updateTime(this->mNetwork->isWiredConnection());
+        });
         Timer.every([this]() { this->ntp.updateTime(this->mNetwork->isWiredConnection()); }, mConfig->ntp.interval * 60, "ntp");
     });
-
 
 
     registerComponent(&mCommunication, [this]() {
@@ -211,6 +216,7 @@ void app::setup() {
     registerComponent(&this->mMqtt, [this]() {
         mMqtt.setup(mConfig->mqtt, mConfig->sys.deviceName, mConfig->dtu.sendInterval);
         this->mqttEnabled = (mConfig->mqtt.enabled);
+
         if (this->mqttEnabled) {
             mCommunication.setAlarmListener([this](Inverter *iv) { mMqtt.alarmEvent(iv); });
 
@@ -218,8 +224,14 @@ void app::setup() {
                 this->mMqtt.onPayloadEvent(cmd, iv);
             });
         }
+
+        this->networkChangeListeners.push_back([this](bool connected) {
+            if(this->mqttEnabled)
+                this->mMqtt.onNetworkConnectionChanged(connected);
+        });
     });
     #endif
+
 
     registerComponent(&this->web, [this]() {
         this->web.setup(mConfig PLUGIN_ARGS);
@@ -229,7 +241,9 @@ void app::setup() {
         });
     });
 
+
     this->protection = Protection::getInstance(mConfig->sys.adminPwd);
+
 
     #ifdef ENABLE_SYSLOG
     registerComponent(&syslog, [this]() {
@@ -249,14 +263,19 @@ void app::setup() {
         });
     #endif
 
+
     #if defined(PLUGIN_POWERMETER) && defined(ENABLE_MQTT)
     registerComponent(&this->powermeter, [this]() {
         this->powermeter.setup(&mConfig->powermeter, mConfig->mqtt.topic, mConfig->mqtt.json, &mMqtt);
         this->mqttMessageListeners.push_back([this](const std::string& topic, const std::string& payload) {
             return this->powermeter.onMqttMessage(topic, payload);
         });
+        this->networkChangeListeners.push_back([this](bool connected) {
+            this->powermeter.onNetworkConnectionChanged(connected);
+        });
     });
     #endif /*PLUGIN_POWERMETER*/
+
 
     #if defined(PLUGIN_BATTERY) && defined(ENABLE_MQTT)
     registerComponent(&this->battery, [this]() {
@@ -264,8 +283,12 @@ void app::setup() {
         this->mqttMessageListeners.push_back([this](const std::string& topic, const std::string& payload) {
             return this->battery.onMqttMessage(topic, payload);
         });
+        this->networkChangeListeners.push_back([this](bool connected) {
+            this->battery.onNetworkConnectionChanged(connected);
+        });
     });
     #endif /*PLUGIN_BATTERY*/
+
 
     #if defined(PLUGIN_CONSUMER) && defined(ENABLE_MQTT)
     registerComponent(&this->consumer, [this]() {
@@ -273,8 +296,12 @@ void app::setup() {
         this->mqttMessageListeners.push_back([this](const std::string& topic, const std::string& payload) {
             return this->consumer.onMqttMessage(topic, payload);
         });
+        this->networkChangeListeners.push_back([this](bool connected) {
+            this->consumer.onNetworkConnectionChanged(connected);
+        });
     });
     #endif /*PLUGIN_CONSUMER*/
+
 
     #if defined(PLUGIN_ZEROEXPORT) && defined(ENABLE_MQTT)
     registerComponent(&this->zeroExport, [this](){
@@ -290,16 +317,20 @@ void app::setup() {
     });
     #endif /*PLUGIN_ZEROEXPORT*/
 
+
     #if defined(PLUGIN_POWERMETER) || defined(PLUGIN_CONSUMER) || defined(PLUGIN_ZEROEXPORT) || defined(PLUGIN_BATTERY)
         #if defined(ENABLE_MQTT)
         registerComponent(&this->httpHelper);
         #endif
     #endif
 
+
+    // call all registered component setups
     componentSetup();
 
     setupLed();
     mMaxPower.setup(&mSys, mConfig->dtu.sendInterval);
+
 
     #if defined(ENABLE_HISTORY)
     mHistory.setup(&mConfig->dtu);
@@ -330,14 +361,11 @@ void app::loop(void) {
 }
 
 void app::onNetwork(bool connected) {
-    #if defined(ENABLE_MQTT)
-    if (this->mqttEnabled)
-        mMqtt.onNetworkConnectionChanged(connected);
-    #endif
+    for (const auto& listener : this->networkChangeListeners) {
+        listener(connected);
+    }
 
     if(connected) {
-        this->ntp.updateTime(this->mNetwork->isWiredConnection());
-
         Timer.resetTickerByName("tSend");
         Timer.every([this]() { tickSend(); }, mConfig->dtu.sendInterval, "tSend");
 
@@ -360,22 +388,20 @@ void app::regularTickers(void) {
     if (mConfig->dtu.rstValsNotAvail)
         Timer.everyMin([this]() { tickMinute(); }, "tMin");
 
-    // Plugin ZeroExport
     #if defined(PLUGIN_ZEROEXPORT) && defined(ENABLE_MQTT)
     Timer.everySec(std::bind(&ZeroExport::tickSecond, &zeroExport), "ZeroExport");
     #endif
-    // Plugin ZeroExport - Ende
 
     Timer.every([this]() { mPubSerial.tick(); }, 5, "uart");
     //everySec([this]() { mImprov.tickSerial(); }, "impro");
 
     #if defined(ENABLE_HISTORY)
     Timer.everySec([this]() { mHistory.tickerSecond(); }, "hist");
-    #endif /*ENABLE_HISTORY*/
+    #endif
 
     #if defined(ENABLE_SIMULATOR)
     every([this]() {this->simulator.tick(); }, 5, "sim");
-    #endif /*ENABLE_SIMULATOR*/
+    #endif
 }
 
 void app::onNtpUpdate(uint32_t utcTimestamp) {

@@ -25,6 +25,8 @@ Battery::Battery(IApp *app, HmSystem *sys, HttpClientHelper* httpHelper, NewData
     , newDataCb {newDataCb}
 
     , log {}
+
+    , networkConnected {false}
 {}
 
 void Battery::setup(SettingBattery *cfg, const std::string mqttTopic, PubMqtt *mqtt) {
@@ -66,6 +68,9 @@ void Battery::loop() {
 
     if (this->cfg->debug)
         Log.debug(DebugPrint::Function::Battery, "bat: loop");
+
+    if(!this->networkConnected)
+        return; // skip when no network connection
 
     this->loopThroughCfgs([this](BatteryCfg* cfg) {
         if (cfg == nullptr) {
@@ -226,6 +231,10 @@ void Battery::loopThroughCfgs(std::function<bool(BatteryCfg* cfg)> cb) {
         if(!cb(cfg.get()))
             break;
     }
+}
+
+void Battery::onNetworkConnectionChanged(bool connected) {
+    this->networkConnected = connected;
 }
 
 bool Battery::onMqttMessage(const std::string& topic, const std::string& payload) {

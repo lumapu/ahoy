@@ -48,6 +48,7 @@ class Consumer : public Component {
         float parseJsonFloat(DynamicJsonDocument& jsonDoc, const std::string& jsonPath);
         std::string parseJsonString(DynamicJsonDocument& jsonDoc, const std::string& jsonPath);
 
+        void onNetworkConnectionChanged(bool connected);
         bool onMqttMessage(const std::string& topic, const std::string& payload);
         bool onMqttMessage(const char* topic, const uint8_t* payload, size_t len);
 
@@ -73,6 +74,8 @@ class Consumer : public Component {
 
         std::vector<std::unique_ptr<ConsumerCfg>> cfgs;
         std::queue<std::pair<ConsumerCfg*, uint32_t>> deferredCfgDeletes;
+
+        bool networkConnected;
 };
 
 #endif /*__PLUGIN_CONSUMER_HPP__*/

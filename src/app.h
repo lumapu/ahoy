@@ -162,6 +162,7 @@ class app : public IApp, ComponentControl {
         using InverterStatus = Inverter::InverterStatus;
         using SettingChange = SettingChanges::SettingChange;
         using OnMqttMessage = std::function<bool(const std::string& topic, const std::string& payload)>;
+        using OnNetworkChange = std::function<void(bool connected)>;
 
     public:
         app();
@@ -522,6 +523,7 @@ class app : public IApp, ComponentControl {
         #ifdef ENABLE_SYSLOG
         DbgSyslog syslog;
         #endif
+        std::vector<OnNetworkChange> networkChangeListeners;
 
         PubSerialType mPubSerial;
         //Improv mImprov;

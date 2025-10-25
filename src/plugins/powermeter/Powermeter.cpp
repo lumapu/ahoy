@@ -32,6 +32,7 @@ Powermeter::Powermeter(IApp *app, HmSystem *sys, HttpClientHelper* httpHelper, N
     , val {}
     , txTopic {}
     , txPayload {}
+    , networkConnected {false}
 {}
 
 void Powermeter::setup(SettingPowermeter *cfg, const std::string mqttBaseTopic, bool mqttSendDataAsJSON, PubMqtt *mqtt) {
@@ -68,6 +69,9 @@ void Powermeter::loop() {
 
     if (this->cfg->debug)
         Log.debug(DebugPrint::Function::Powermeter, "pm: loop");
+
+    if(!this->networkConnected)
+        return; // skip when no network connection
 
     this->loopThroughCfgs([this](PowermeterCfg* cfg) {
         if (!cfg->enabled)
@@ -346,6 +350,10 @@ void Powermeter::loopThroughCfgs(std::function<bool(PowermeterCfg* cfg)> cb) {
         if(!cb(cfg.get()))
             break;
     }
+}
+
+void Powermeter::onNetworkConnectionChanged(bool connected) {
+    this->networkConnected = connected;
 }
 
 bool Powermeter::onMqttMessage(const std::string& topic, const std::string& payload) {

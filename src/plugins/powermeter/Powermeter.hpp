@@ -64,6 +64,7 @@ class Powermeter : public Component {
         PowermeterCfg* findCfgById(uint8_t id);
         void loopThroughCfgs(std::function<bool(PowermeterCfg* cfg)> cb);
 
+        void onNetworkConnectionChanged(bool connected);
         bool onMqttMessage(const std::string& topic, const std::string& payload);
         //bool onMqttMessage(const std::string& topic, const uint8_t* payload, size_t len);
 
@@ -103,6 +104,8 @@ class Powermeter : public Component {
         std::array<char, 1000> val;
         std::string txTopic;
         std::string txPayload;
+
+        bool networkConnected;
 
 };
 

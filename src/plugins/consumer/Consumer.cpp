@@ -27,6 +27,8 @@ Consumer::Consumer(IApp *app, HmSystem *sys, HttpClientHelper* httpHelper, NewDa
     , newDataCb {newDataCb}
 
     , pm {nullptr}
+
+    , networkConnected {false}
 {}
 
 void Consumer::setup(SettingConsumer *cfg, Powermeter *pm, const std::string mqttTopic, PubMqtt *mqtt) {
@@ -56,6 +58,9 @@ void Consumer::loop() {
 
     if (this->cfg->debug)
         Log.info("con: %s", F("loop:"));
+
+    if(!this->networkConnected)
+        return; // skip when no network connection
 
     this->loopThroughCfgs([this, Tsp](ConsumerCfg* cfg) {
         if (!cfg->enabled)
@@ -532,6 +537,10 @@ std::string Consumer::parseJsonString(DynamicJsonDocument& jsonDoc, const std::s
     }
 
     return value.is<const char*>() ? value.as<const char*>() : "";
+}
+
+void Consumer::onNetworkConnectionChanged(bool connected) {
+    this->networkConnected = connected;
 }
 
 bool Consumer::onMqttMessage(const std::string& topic, const std::string& payload) {

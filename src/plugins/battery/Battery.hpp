@@ -48,6 +48,7 @@ class Battery : public Component {
         BatteryCfg* findCfgById(uint8_t id);
         void loopThroughCfgs(std::function<bool(BatteryCfg* cfg)> cb);
 
+        void onNetworkConnectionChanged(bool connected);
         bool onMqttMessage(const std::string& topic, const std::string& payload);
 
     private:
@@ -70,6 +71,8 @@ class Battery : public Component {
 
         std::vector<std::unique_ptr<BatteryCfg>> cfgs;
         std::queue<std::pair<BatteryCfg*, uint32_t>> deferredCfgDeletes;
+
+        bool networkConnected;
 //        SemaphoreHandle_t mutex;
 //        StaticSemaphore_t mutex_buffer;
 };
