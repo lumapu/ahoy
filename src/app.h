@@ -52,6 +52,7 @@
 #include "utils/Syslog.hpp"
 #include "web/RestApi.h"
 #include "web/Protection.h"
+#include "plugins/SunEvents.hpp"
 #include "plugins/MaxPower.h"
 #if defined(ENABLE_HISTORY)
 #include "plugins/History.hpp"
@@ -81,11 +82,6 @@
 #warning ESP32-S3 USB debug enabled
 #endif
 
-// convert degrees and radians for sun calculation
-#define SIN(x) (sin(radians(x)))
-#define COS(x) (cos(radians(x)))
-#define ASIN(x) (degrees(asin(x)))
-#define ACOS(x) (degrees(acos(x)))
 
 typedef PubSerial<HmSystem> PubSerialType;
 
@@ -308,11 +304,11 @@ class app : public IApp, ComponentControl {
         }
 
         uint32_t getSunrise() override {
-            return mSunrise;
+            return this->sunEvents.getSunrise();
         }
 
         uint32_t getSunset() override {
-            return mSunset;
+            return this->sunEvents.getSunset();
         }
 
         bool getRebootRequestState() override {
@@ -420,7 +416,7 @@ class app : public IApp, ComponentControl {
         }
 
         std::pair<uint32_t, float> getTotalMaxPower(void) override {
-            return mMaxPower.getTotalMaxPower();
+            return this->maxPower.getTotalMaxPower();
         }
 
         #if defined(ENABLE_HISTORY)
@@ -499,10 +495,7 @@ class app : public IApp, ComponentControl {
             }, 0, "devct");
         }
 
-        void tickCalcSunrise(void);
         void tickIVCommunication(void);
-        void tickSun(void);
-        void tickSunrise(void);
         void tickSend(void);
         void sendIv(Inverter *iv);
         void tickMinute(void);
@@ -525,6 +518,8 @@ class app : public IApp, ComponentControl {
         #endif
         std::vector<OnNetworkChange> networkChangeListeners;
 
+        SunEvents sunEvents;
+
         PubSerialType mPubSerial;
         //Improv mImprov;
 
@@ -538,11 +533,6 @@ class app : public IApp, ComponentControl {
         SemaphoreHandle_t mutexSendIv;
         StaticSemaphore_t mutexSendIvBuffer;
 
-        // sun
-        int32_t mCalculatedTimezoneOffset;
-        uint32_t mSunrise;
-        uint32_t mSunset;
-
         bool mqttEnabled;
         #if defined(ENABLE_MQTT)
         PubMqtt mMqtt;
@@ -550,7 +540,7 @@ class app : public IApp, ComponentControl {
         #endif
 
         // plugins
-        MaxPower mMaxPower;
+        MaxPower maxPower;
         #if defined(PLUGIN_DISPLAY)
         Display display;
         DisplayData mDispData;

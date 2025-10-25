@@ -3,7 +3,6 @@
 
 #include <ArduinoJson.h>
 #include "app.h"
-#include "utils/sun.h"
 
 app::app()
     : failsafe {}
@@ -21,9 +20,6 @@ app::app()
     , saveReboot {false}
     , showRebootRequest {false}
     , credentialsChanged {false}
-    , mCalculatedTimezoneOffset {0}
-    , mSunrise {0}
-    , mSunset  {0}
     , mqttEnabled {false}
     #if defined(ENABLE_MQTT)
     , mMqtt {this, &mSys, [this](const std::string& topic, const std::string& payload, size_t index, size_t total) {
@@ -334,7 +330,24 @@ void app::setup() {
     componentSetup();
 
     setupLed();
-    mMaxPower.setup(&mSys, mConfig->dtu.sendInterval);
+
+    this->sunEvents.setup(mConfig->sun);
+    this->sunEvents.setCallbacks(
+        [this](uint32_t sunrise, uint32_t sunset, int16_t offsetMorning, int16_t offsetEvening) { // onUpdate
+            tickIVCommunication();
+            #if defined(ENABLE_MQTT)
+            mMqtt.tickerSun(sunrise, sunset, offsetMorning, offsetEvening);
+            #endif
+        },
+        [this](uint32_t sunrise, uint32_t sunset, int16_t offsetMorning, int16_t offsetEvening) { // onSunrise
+            #if defined(ENABLE_MQTT)
+            mMqtt.tickerSun(sunrise, sunset, offsetMorning, offsetEvening, true);
+            #endif
+        }
+    );
+
+
+    this->maxPower.setup(&mSys, mConfig->dtu.sendInterval);
 
 
     #if defined(ENABLE_HISTORY)
@@ -432,29 +445,7 @@ void app::onNtpUpdate(uint32_t utcTimestamp) {
             Timer.onceAt([this]() { tickReboot(); }, rebootTrig, "midRe");
         }
 
-        if ((0 == mSunrise) && (0.0 != mConfig->sun.lat) && (0.0 != mConfig->sun.lon)) {
-            mCalculatedTimezoneOffset = (int8_t)((mConfig->sun.lon >= 0 ? mConfig->sun.lon + 7.5 : mConfig->sun.lon - 7.5) / 15) * 3600;
-            tickCalcSunrise();
-        }
-    }
-}
-
-void app::tickCalcSunrise(void) {
-    uint32_t timestamp = Timer.getTimestamp();
-    if (mSunrise == 0)                                          // on boot/reboot calc sun values for current time
-        ah::calculateSunriseSunset(timestamp, mCalculatedTimezoneOffset, mConfig->sun.lat, mConfig->sun.lon, &mSunrise, &mSunset);
-
-    if (timestamp > (mSunset + mConfig->sun.offsetSecEvening))        // current time is past communication stop, calc sun values for next day
-        ah::calculateSunriseSunset(timestamp + 86400, mCalculatedTimezoneOffset, mConfig->sun.lat, mConfig->sun.lon, &mSunrise, &mSunset);
-
-    tickIVCommunication();
-
-    uint32_t nxtTrig = mSunset + mConfig->sun.offsetSecEvening + 60;    // set next trigger to communication stop, +60 for safety that it is certain past communication stop
-    Timer.onceAt([this]() { tickCalcSunrise(); }, nxtTrig, "Sunri");
-    if (this->mqttEnabled) {
-        tickSun();
-        nxtTrig = mSunrise + mConfig->sun.offsetSecMorning + 1;         // one second safety to trigger correctly
-        Timer.onceAt([this]() { tickSunrise(); }, nxtTrig, "mqSr");    // trigger on sunrise to update 'dis_night_comm'
+        this->sunEvents.onTimeUpdate(utcTimestamp);
     }
 }
 
@@ -462,22 +453,24 @@ void app::tickIVCommunication(void) {
     bool restartTick = false;
     uint32_t zeroValues = 0;
     uint32_t nxtTrig = 0;
+    uint32_t sunrise = this->sunEvents.getSunriseWithOffset();
+    uint32_t sunset = this->sunEvents.getSunsetWithOffset();
 
-    mSys.loopThroughInverters([this, &nxtTrig, &zeroValues, &restartTick](Inverter* iv) {
+    mSys.loopThroughInverters([this, &nxtTrig, &zeroValues, &restartTick, sunrise, sunset](Inverter* iv) {
         uint32_t timestamp = Timer.getTimestamp();
 
         iv->commEnabled = !iv->disableNightCommunication; // if sun.disNightCom is false, communication is always on
         if (!iv->commEnabled) {  // inverter communication only during the day
-            if (timestamp < (mSunrise + mConfig->sun.offsetSecMorning)) { // current time is before communication start, set next trigger to communication start
-                nxtTrig = mSunrise + mConfig->sun.offsetSecMorning;
+            if (timestamp < sunrise) { // current time is before communication start, set next trigger to communication start
+                nxtTrig = sunrise;
                 if(mConfig->dtu.rstValsCommStart)
                     zeroValues = nxtTrig;
             } else {
-                if (timestamp >= (mSunset + mConfig->sun.offsetSecEvening)) { // current time is past communication stop, nothing to do. Next update will be done at midnight by tickCalcSunrise
+                if (timestamp >= sunset) { // current time is past communication stop, nothing to do. Next update will be done at midnight by tickCalcSunrise
                     nxtTrig = 0;
                 } else { // current time lies within communication start/stop time, set next trigger to communication stop
                     iv->commEnabled = true;
-                    nxtTrig = mSunset + mConfig->sun.offsetSecEvening;
+                    nxtTrig = sunset;
                 }
             }
             if (nxtTrig != 0)
@@ -493,20 +486,6 @@ void app::tickIVCommunication(void) {
 
     if (0 != zeroValues) // at least one inverter
         Timer.onceAt([this]() { tickZeroValues(); }, zeroValues, "tZero");
-}
-
-void app::tickSun(void) {
-    // only used and enabled by MQTT (see setup())
-    #if defined(ENABLE_MQTT)
-    mMqtt.tickerSun(mSunrise, mSunset, mConfig->sun.offsetSecMorning, mConfig->sun.offsetSecEvening);
-    #endif
-}
-
-void app::tickSunrise(void) {
-    // only used and enabled by MQTT (see setup())
-    #if defined(ENABLE_MQTT)
-    mMqtt.tickerSun(mSunrise, mSunset, mConfig->sun.offsetSecMorning, mConfig->sun.offsetSecEvening, true);
-    #endif
 }
 
 void app::tickZeroValues(void) {
@@ -580,7 +559,7 @@ void app::sendIv(Inverter *iv) {
 }
 
 void app::zeroIvValues(bool checkAvail, bool skipYieldDay) {
-    mMaxPower.reset();
+    this->maxPower.reset();
 
     // set values to zero, except yields
     mSys.loopThroughInverters([this, checkAvail, skipYieldDay](Inverter* iv) {
@@ -750,7 +729,7 @@ void app::updateLed(void) {
 
     uint32_t timestamp = Timer.getTimestamp();
     if (mConfig->led.led[2] != DEF_PIN_OFF) {
-        if((timestamp > (mSunset + mConfig->sun.offsetSecEvening)) || (timestamp < (mSunrise + mConfig->sun.offsetSecMorning)))
+        if((timestamp > this->sunEvents.getSunsetWithOffset()) || (timestamp < this->sunEvents.getSunriseWithOffset()))
             analogWrite(mConfig->led.led[2], led_on);
         else
             analogWrite(mConfig->led.led[2], led_off);
@@ -870,4 +849,8 @@ void app::onSettingsChanged(const SettingChanges& changes) {
         #endif
     }
     #endif
+
+    if(changes.isSet(SettingChange::Sun)) {
+        this->sunEvents.setup(mConfig->sun);
+    }
 }
