@@ -275,9 +275,9 @@ PowermeterCfg* Powermeter::addCfg(std::unique_ptr<PowermeterCfg> cfg) {
     this->cfgs.push_back(std::move(cfg));
     retval = this->cfgs.back().get();
 
-    if (cfg->type == PowermeterCfg::PowermeterType::Mqtt) {
-        if(!cfg->url.empty())
-            this->mqtt->subscribeExtern(cfg->url, PubMqtt::QOS_2);
+    if (retval->type == PowermeterCfg::PowermeterType::Mqtt) {
+        if(!retval->url.empty())
+            this->mqtt->subscribeExtern(retval->url, PubMqtt::QOS_2);
     }
 
     return retval;
