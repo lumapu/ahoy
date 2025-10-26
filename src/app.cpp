@@ -334,7 +334,7 @@ void app::setup() {
     this->sunEvents.setup(mConfig->sun);
     this->sunEvents.setCallbacks(
         [this](uint32_t sunrise, uint32_t sunset, int16_t offsetMorning, int16_t offsetEvening) { // onUpdate
-            tickIVCommunication();
+            checkInverterNightTime();
             #if defined(ENABLE_MQTT)
             mMqtt.tickerSun(sunrise, sunset, offsetMorning, offsetEvening);
             #endif
@@ -404,7 +404,7 @@ void app::regularTickers(void) {
     Timer.every([this]() { tickSend(); }, mConfig->dtu.sendInterval, "tSend");
 
     if (mConfig->dtu.rstValsNotAvail)
-        Timer.everyMin([this]() { tickMinute(); }, "tMin");
+        Timer.everyMin([this]() { zeroIvValues(CHECK_AVAIL, SKIP_YIELD_DAY); }, "tMin");
 
     #if defined(PLUGIN_ZEROEXPORT) && defined(ENABLE_MQTT)
     Timer.everySec(std::bind(&ZeroExport::tickSecond, &zeroExport), "ZeroExport");
@@ -450,7 +450,7 @@ void app::onNtpUpdate(uint32_t utcTimestamp) {
 }
 
 #warning move to HMSystem!!
-void app::tickIVCommunication(void) {
+void app::checkInverterNightTime(void) {
     bool restartTick = false;
     uint32_t zeroValues = 0;
     uint32_t nxtTrig = 0;
@@ -483,20 +483,10 @@ void app::tickIVCommunication(void) {
     });
 
     if(restartTick) // at least one inverter
-        Timer.onceAt([this]() { tickIVCommunication(); }, nxtTrig, "ivCom");
+        Timer.onceAt([this]() { checkInverterNightTime(); }, nxtTrig, "ivCom");
 
     if (0 != zeroValues) // at least one inverter
-        Timer.onceAt([this]() { tickZeroValues(); }, zeroValues, "tZero");
-}
-
-void app::tickZeroValues(void) {
-    zeroIvValues(!CHECK_AVAIL, SKIP_YIELD_DAY);
-}
-
-void app::tickMinute(void) {
-    // only triggered if 'reset values on no avail is enabled'
-
-    zeroIvValues(CHECK_AVAIL, SKIP_YIELD_DAY);
+        Timer.onceAt([this]() { zeroIvValues(!CHECK_AVAIL, SKIP_YIELD_DAY); }, zeroValues, "tZero");
 }
 
 void app::tickMidnight(void) {

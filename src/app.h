@@ -495,11 +495,9 @@ class app : public IApp, ComponentControl {
             }, 0, "devct");
         }
 
-        void tickIVCommunication(void);
+        void checkInverterNightTime(void);
         void tickSend(void);
         void sendIv(Inverter *iv);
-        void tickMinute(void);
-        void tickZeroValues(void);
         void tickMidnight(void);
 
     private:
