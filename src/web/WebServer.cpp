@@ -8,6 +8,7 @@
 #include <LittleFS.h>
 
 #include "../utils/lfs.h"
+#include "../utils/Scheduler.hpp"
 
 #include "html/h/api_js.h"
 #include "html/h/colorBright_css.h"
@@ -816,7 +817,7 @@ void WebServer::onAbout(AsyncWebServerRequest *request) {
 }
 
 void WebServer::onDebug(AsyncWebServerRequest *request) {
-    //Timer.printSchedulers();
+    Timer.printSchedulers();
     AsyncWebServerResponse *response = request->beginResponse(200, F("text/html; charset=UTF-8"), "ok");
     /*if(request->hasParam("n")) {
         messNum = request->getParam("n")->value().toInt();

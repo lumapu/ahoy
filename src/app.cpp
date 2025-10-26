@@ -182,7 +182,7 @@ void app::setup() {
 
 
     registerComponent(&mCommunication, [this]() {
-        mCommunication.setup(mConfig->serial.debug, mConfig->serial.privacyLog, mConfig->serial.printWholeTrace, &mConfig->dtu.showAlarm223);
+        mCommunication.setup(mConfig->serial.debug, mConfig->serial.privacyLog, mConfig->serial.printWholeTrace, mConfig->dtu.showAlarm223);
         mCommunication.setPayloadListener([this] (uint8_t cmd, Inverter *iv) {
             this->payloadLoop.queue(iv, cmd);
         });
@@ -449,6 +449,7 @@ void app::onNtpUpdate(uint32_t utcTimestamp) {
     }
 }
 
+#warning move to HMSystem!!
 void app::tickIVCommunication(void) {
     bool restartTick = false;
     uint32_t zeroValues = 0;
