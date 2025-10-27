@@ -27,6 +27,7 @@ app::app()
     , mMqtt {this, &mSys, [this](const std::string& topic, const std::string& payload, size_t index, size_t total) {
         mqttSubRxCb(topic, payload, index, total);
     }}
+    , led {this}
     #endif
     #if defined(PLUGIN_DISPLAY)
     , display {this, &mSys}
@@ -359,10 +360,16 @@ void app::setup() {
     #endif
 
 
+    registerComponent(&this->led, [this]() {
+        this->led.setup(mConfig->led);
+    });
+    this->payloadLoop.addListener([this](uint8_t cmd, Inverter *iv) {
+        this->led.updateLed(iv);
+    });
+
+
     // call all registered component setups
     componentSetup();
-
-    setupLed();
 
 
     #if defined(ENABLE_HISTORY)
@@ -380,10 +387,6 @@ void app::setup() {
 
     esp_task_wdt_reset();
     regularTickers();
-
-    this->payloadLoop.addListener([this](uint8_t cmd, Inverter *iv) {
-        updateLed();
-    });
 
     registerComponent(&this->payloadLoop);
 }
@@ -487,8 +490,10 @@ void app::tickSend(void) {
         Log.warn("send queue almost full, consider to increase interval, %d of %d entries used", fill, max);
     }
 
-    mSys.loopThroughInverters([this](Inverter* iv) { sendIv(iv); });
-    updateLed();
+    mSys.loopThroughInverters([this](Inverter* iv) {
+        sendIv(iv);
+        this->led.updateLed(iv);
+    });
 }
 
 void app::sendIv(Inverter *iv) {
@@ -598,55 +603,6 @@ void app::mqttSubRxCb(const std::string& topic, const std::string& payload, size
 }
 #endif // ENABLE_MQTT
 
-void app::setupLed(void) {
-    uint8_t led_off = (mConfig->led.highActive) ? 0 : 255;
-    for(uint8_t i = 0; i < 3; i ++) {
-        if (mConfig->led.led[i] != DEF_PIN_OFF) {
-            pinMode(mConfig->led.led[i], OUTPUT);
-            analogWrite(mConfig->led.led[i], led_off);
-        }
-    }
-}
-
-void app::updateLed(void) {
-    uint8_t led_off = (mConfig->led.highActive) ? 0 : 255;
-    uint8_t led_on = (mConfig->led.highActive) ? (mConfig->led.luminance) : (255-mConfig->led.luminance);
-
-    bool found = false;
-    if (mConfig->led.led[0] != DEF_PIN_OFF) {
-        mSys.loopThroughInverters([this, led_on, led_off, &found](Inverter* iv) {
-            if(found)
-                return;
-
-            if (InverterStatus::PRODUCING == iv->getStatus()) {
-                // turn on when at least one inverter is producing
-                analogWrite(mConfig->led.led[0], led_on);
-                found = true;
-            } else if(iv->enable)
-                analogWrite(mConfig->led.led[0], led_off);
-        });
-    }
-
-    if (mConfig->led.led[1] != DEF_PIN_OFF) {
-        #if defined(ENABLE_MQTT)
-        getMqttInfos([this, &led_on, &led_off](bool connected, uint8_t reason, uint32_t rx, uint32_t tx, uint32_t notConnected, uint32_t outdated) {
-            if(connected && (reason == static_cast<uint8_t>(PubMqtt::DisconnectReason::USER_OK))) {
-                analogWrite(mConfig->led.led[1], led_on);
-            } else {
-                analogWrite(mConfig->led.led[1], led_off);
-            }
-        });
-        #endif
-    }
-
-    uint32_t timestamp = Timer.getTimestamp();
-    if (mConfig->led.led[2] != DEF_PIN_OFF) {
-        if((timestamp > this->sunEvents.getSunsetWithOffset()) || (timestamp < this->sunEvents.getSunriseWithOffset()))
-            analogWrite(mConfig->led.led[2], led_on);
-        else
-            analogWrite(mConfig->led.led[2], led_off);
-    }
-}
 
 #if defined(ENABLE_MQTT)
 void app::subscribeExtern(const char *subTopic, uint8_t qos) {

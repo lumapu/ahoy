@@ -30,6 +30,7 @@ class Component {
             Powermeter,
             Consumer,
             Battery,
+            Led,
             COUNT
         };
 

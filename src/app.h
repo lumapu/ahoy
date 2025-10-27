@@ -84,6 +84,8 @@
 
 typedef PubSerial<HmSystem> PubSerialType;
 
+#include "plugins/Led.hpp"
+
 // PLUGINS
 #if defined(PLUGIN_DISPLAY)
 #include "plugins/Display/Display.hpp"
@@ -310,6 +312,10 @@ class app : public IApp, ComponentControl {
             return this->sunEvents.getSunset();
         }
 
+        std::pair<uint32_t, uint32_t> getSunEventsWithOffset() {
+            return {this->sunEvents.getSunriseWithOffset(), this->sunEvents.getSunsetWithOffset()};
+        }
+
         bool getRebootRequestState() override {
             return this->showRebootRequest;
         }
@@ -455,9 +461,6 @@ class app : public IApp, ComponentControl {
         void mqttSubRxCb(const std::string& topic, const std::string& payload, size_t index, size_t total);
         #endif
 
-        void setupLed();
-        void updateLed();
-
         void tickReboot(void) {
             Log.info("Rebooting...");
             Timer.resetTicker();
@@ -525,6 +528,8 @@ class app : public IApp, ComponentControl {
         PubMqtt mMqtt;
         std::vector<OnMqttMessage> mqttMessageListeners;
         #endif
+
+        Led led;
 
         // plugins
         #if defined(PLUGIN_DISPLAY)

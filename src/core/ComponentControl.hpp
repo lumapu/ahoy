@@ -52,7 +52,8 @@ class ComponentControl {
             { Type::ZeroExport, "ZeroExport" },
             { Type::Powermeter, "Powermeter" },
             { Type::Consumer, "Consumer" },
-            { Type::Battery, "Battery" }
+            { Type::Battery, "Battery" },
+            { Type::Led, "LED" }
         }};
 
     public:
