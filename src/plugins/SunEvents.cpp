@@ -14,16 +14,21 @@
 
 
 SunEvents::SunEvents()
-    : sunrise {0}
+    : Component(Component::Type::SunEvents)
+    , sunrise {0}
     , sunset {0}
     , calculatedTimezoneOffset {0}
     , onUpdateCb {nullptr}
     , onSunriseCb {nullptr}
 {
+    this->preventLoopCall = true; // no loop
 }
 
-void SunEvents::setup(const SettingSun& config)  {
-    this->config = config;
+void SunEvents::setup(const float lat, const float lon, const int16_t offsetSecMorning, const int16_t offsetSecEvening)  {
+    this->lat = lat;
+    this->lon = lon;
+    this->offsetSecMorning = offsetSecMorning;
+    this->offsetSecEvening = offsetSecEvening;
 }
 
 void SunEvents::setCallbacks(OnSunEvent onUpdate, OnSunEvent onSunrise) {
@@ -32,8 +37,8 @@ void SunEvents::setCallbacks(OnSunEvent onUpdate, OnSunEvent onSunrise) {
 }
 
 void SunEvents::onTimeUpdate(uint32_t utcTimestamp) {
-    if ((0 == this->sunrise) && (0.0 != this->config.lat) && (0.0 != this->config.lon)) {
-        this->calculatedTimezoneOffset = (int8_t)((this->config.lon >= 0 ? this->config.lon + 7.5 : this->config.lon - 7.5) / 15) * 3600;
+    if ((0 == this->sunrise) && (0.0 != this->lat) && (0.0 != this->lon)) {
+        this->calculatedTimezoneOffset = (int8_t)((this->lon >= 0 ? this->lon + 7.5 : this->lon - 7.5) / 15) * 3600;
         tickCalcSunrise();
     }
 }
@@ -47,30 +52,30 @@ uint32_t SunEvents::getSunset() const {
 }
 
 uint32_t SunEvents::getSunriseWithOffset() const {
-    return this->sunrise + this->config.offsetSecMorning;
+    return this->sunrise + this->offsetSecMorning;
 }
 
 uint32_t SunEvents::getSunsetWithOffset() const {
-    return this->sunset + this->config.offsetSecEvening;
+    return this->sunset + this->offsetSecEvening;
 }
 
 void SunEvents::tickCalcSunrise() {
     uint32_t timestamp = Timer.getTimestamp();
     if (this->sunrise == 0) // on boot/reboot calc sun values for current time
-        calculateSunriseSunset(timestamp, this->calculatedTimezoneOffset, this->config.lat, this->config.lon);
+        calculateSunriseSunset(timestamp, this->calculatedTimezoneOffset, this->lat, this->lon);
 
-    if (timestamp > (this->sunset + this->config.offsetSecEvening)) // current time is past communication stop, calc sun values for next day
-        calculateSunriseSunset(timestamp + 86400, this->calculatedTimezoneOffset, this->config.lat, this->config.lon);
+    if (timestamp > (this->sunset + this->offsetSecEvening)) // current time is past communication stop, calc sun values for next day
+        calculateSunriseSunset(timestamp + 86400, this->calculatedTimezoneOffset, this->lat, this->lon);
 
-    uint32_t nxtTrig = this->sunset + this->config.offsetSecEvening + 60; // set next trigger to communication stop, +60 for safety that it is certain past communication stop
+    uint32_t nxtTrig = this->sunset + this->offsetSecEvening + 60; // set next trigger to communication stop, +60 for safety that it is certain past communication stop
     Timer.onceAt([this]() { tickCalcSunrise(); }, nxtTrig, "Sunri");
 
     if(nullptr != this->onUpdateCb)
-        this->onUpdateCb(this->sunrise, this->sunset, this->config.offsetSecMorning, this->config.offsetSecEvening);
-    nxtTrig = this->sunrise + this->config.offsetSecMorning + 1; // one second safety to trigger correctly
+        this->onUpdateCb(this->sunrise, this->sunset, this->offsetSecMorning, this->offsetSecEvening);
+    nxtTrig = this->sunrise + this->offsetSecMorning + 1; // one second safety to trigger correctly
     Timer.onceAt([this]() {
         if(nullptr != this->onSunriseCb)
-            this->onSunriseCb(this->sunrise, this->sunset, this->config.offsetSecMorning, this->config.offsetSecEvening);
+            this->onSunriseCb(this->sunrise, this->sunset, this->offsetSecMorning, this->offsetSecEvening);
     }, nxtTrig, "mqSr"); // trigger on sunrise to update 'dis_night_comm'
 }
 

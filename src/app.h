@@ -53,7 +53,6 @@
 #include "web/RestApi.h"
 #include "web/Protection.h"
 #include "plugins/SunEvents.hpp"
-#include "plugins/MaxPower.h"
 #if defined(ENABLE_HISTORY)
 #include "plugins/History.hpp"
 #endif /*ENABLE_HISTORY*/
@@ -415,10 +414,6 @@ class app : public IApp, ComponentControl {
             }
         }
 
-        std::pair<uint32_t, float> getTotalMaxPower(void) override {
-            return this->maxPower.getTotalMaxPower();
-        }
-
         #if defined(ENABLE_HISTORY)
         void historyEventListener(uint8_t type) override {
             this->web.historyEvent((HistoryData::StorageType) type);
@@ -456,11 +451,6 @@ class app : public IApp, ComponentControl {
         void onSettingsChanged(const SettingChanges& changes);
 
     private:
-        #define CHECK_AVAIL     true
-        #define SKIP_YIELD_DAY  true
-
-        void zeroIvValues(bool checkAvail = false, bool skipYieldDay = true);
-
         #if defined(ENABLE_MQTT)
         void mqttSubRxCb(const std::string& topic, const std::string& payload, size_t index, size_t total);
         #endif
@@ -495,7 +485,6 @@ class app : public IApp, ComponentControl {
             }, 0, "devct");
         }
 
-        void checkInverterNightTime(void);
         void tickSend(void);
         void sendIv(Inverter *iv);
         void tickMidnight(void);
@@ -538,7 +527,6 @@ class app : public IApp, ComponentControl {
         #endif
 
         // plugins
-        MaxPower maxPower;
         #if defined(PLUGIN_DISPLAY)
         Display display;
         DisplayData mDispData;

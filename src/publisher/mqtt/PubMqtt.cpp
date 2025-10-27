@@ -181,7 +181,7 @@ void PubMqtt::tickerComm(bool disabled) {
     publish("comm_dis_ts", this->val.data(), true);
 }
 
-void PubMqtt::tickerMidnight() {
+void PubMqtt::tickMidnightReset() {
     if(!this->enabled)
         return;
 

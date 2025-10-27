@@ -10,21 +10,19 @@
 #include <utility>
 #include <tuple>
 #include "../hm/hmDefines.h"
-#include "../hm/HmSystem.hpp"
+#include "../hm/HmInverter.hpp"
 #include "../utils/Scheduler.hpp"
 
 class MaxPower {
     public:
         MaxPower()
-            : sys {nullptr}
-            , maxDiff {0}
+            : maxDiff {0}
             , tsMaxPower {0}
             , lastValue {0}
         {
         }
 
-        void setup(HmSystem *sys, uint16_t interval) {
-            this->sys = sys;
+        void setup(uint16_t interval) {
             this->maxDiff = interval * 4;
         }
 
@@ -32,15 +30,16 @@ class MaxPower {
             this->lastValue = 0.0;
         }
 
-        std::pair<uint32_t, float> getTotalMaxPower(void) {
+        std::pair<uint32_t, float> getTotalMaxPower(const std::vector<std::unique_ptr<Inverter>>& inverters) {
             float val = 0;
             uint32_t timestamp = Timer.getTimestamp();
 
-            this->sys->loopThroughInverters([this, &val, timestamp](Inverter* iv) {
+            for(auto&& e : inverters) {
+                Inverter* iv = (e.get());
                 record_t *rec = iv->getRecordStruct(RealTimeRunData_Debug);
                 if((rec->ts + this->maxDiff) >= timestamp)
                     val += iv->getChannelFieldValue(CH0, FLD_PAC, rec);
-            });
+            }
 
             if(val > this->lastValue) {
                 this->lastValue = val;
@@ -51,7 +50,6 @@ class MaxPower {
         }
 
     private:
-        HmSystem *sys;
         uint32_t maxDiff;
         uint32_t tsMaxPower;
         float lastValue;

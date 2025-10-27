@@ -169,7 +169,7 @@ void PubMqttInverter::publishPayload() {
 }
 
 void PubMqttInverter::publishTotal() {
-    float total[6] = {0, 0, 0, 0, this->app->getTotalMaxPower().second, 0};
+    float total[6] = {0, 0, 0, 0, this->sys->getTotalMaxPower().second, 0};
     uint8_t fld[6] = {FLD_PAC, FLD_YT, FLD_YD, FLD_PDC, FLD_MP, FLD_NUM_ONLINE};
     for(auto&& el : this->totalTimestamp) {
         Inverter* iv = this->sys->findInverterById(el.first);

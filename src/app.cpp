@@ -6,7 +6,9 @@
 
 app::app()
     : failsafe {}
-    , mSys(this, [this](Inverter* iv) { onInverterAdded(iv); })
+    , mSys(this,
+        [this](Inverter* iv) { onInverterAdded(iv); },
+        [this](Inverter *iv) { this->payloadLoop.queue(iv, RealTimeRunData_Debug); }, this->sunEvents)
     , mCommunication {}
     , payloadLoop {}
     , mNetwork {nullptr}
@@ -171,6 +173,18 @@ void app::setup() {
     });
 
 
+    registerComponent(&mSys, [this]() {
+        mSys.setup(
+            mConfig->dtu.sendInterval,
+            mConfig->dtu.rstValsAtMidNight,
+            mConfig->dtu.rstValsNotAvail,
+            mConfig->dtu.rstValsCommStop,
+            mConfig->dtu.rstValsCommStart,
+            mConfig->dtu.rstIncludeMaxVals
+        );
+    });
+
+
     registerComponent(&ntp, [this]() {
         this->ntp.setup(mConfig->ntp.addr, mConfig->ntp.port);
         this->networkChangeListeners.push_back([this](bool connected) {
@@ -207,6 +221,25 @@ void app::setup() {
         });
         #endif /*PLUGIN_ZEROEXPORT*/
     });
+
+
+    registerComponent(&this->sunEvents, [this]() {
+        this->sunEvents.setup(mConfig->sun.lat, mConfig->sun.lon, mConfig->sun.offsetSecMorning, mConfig->sun.offsetSecEvening);
+    });
+    this->sunEvents.setCallbacks(
+        [this](uint32_t sunrise, uint32_t sunset, int16_t offsetMorning, int16_t offsetEvening) { // onUpdate
+            mSys.checkInverterNightTime();
+            #if defined(ENABLE_MQTT)
+            mMqtt.tickerSun(sunrise, sunset, offsetMorning, offsetEvening);
+            #endif
+        },
+        [this](uint32_t sunrise, uint32_t sunset, int16_t offsetMorning, int16_t offsetEvening) { // onSunrise
+            #if defined(ENABLE_MQTT)
+            mMqtt.tickerSun(sunrise, sunset, offsetMorning, offsetEvening, true);
+            #endif
+        }
+    );
+
 
     #if defined(ENABLE_MQTT)
     registerComponent(&this->mMqtt, [this]() {
@@ -331,24 +364,6 @@ void app::setup() {
 
     setupLed();
 
-    this->sunEvents.setup(mConfig->sun);
-    this->sunEvents.setCallbacks(
-        [this](uint32_t sunrise, uint32_t sunset, int16_t offsetMorning, int16_t offsetEvening) { // onUpdate
-            checkInverterNightTime();
-            #if defined(ENABLE_MQTT)
-            mMqtt.tickerSun(sunrise, sunset, offsetMorning, offsetEvening);
-            #endif
-        },
-        [this](uint32_t sunrise, uint32_t sunset, int16_t offsetMorning, int16_t offsetEvening) { // onSunrise
-            #if defined(ENABLE_MQTT)
-            mMqtt.tickerSun(sunrise, sunset, offsetMorning, offsetEvening, true);
-            #endif
-        }
-    );
-
-
-    this->maxPower.setup(&mSys, mConfig->dtu.sendInterval);
-
 
     #if defined(ENABLE_HISTORY)
     mHistory.setup(&mConfig->dtu);
@@ -370,7 +385,6 @@ void app::setup() {
         updateLed();
     });
 
-    registerComponent(&mSys);
     registerComponent(&this->payloadLoop);
 }
 
@@ -402,9 +416,6 @@ void app::regularTickers(void) {
     Log.debug(DebugPrint::Function::System, "regularTickers");
 
     Timer.every([this]() { tickSend(); }, mConfig->dtu.sendInterval, "tSend");
-
-    if (mConfig->dtu.rstValsNotAvail)
-        Timer.everyMin([this]() { zeroIvValues(CHECK_AVAIL, SKIP_YIELD_DAY); }, "tMin");
 
     #if defined(PLUGIN_ZEROEXPORT) && defined(ENABLE_MQTT)
     Timer.everySec(std::bind(&ZeroExport::tickSecond, &zeroExport), "ZeroExport");
@@ -449,64 +460,18 @@ void app::onNtpUpdate(uint32_t utcTimestamp) {
     }
 }
 
-#warning move to HMSystem!!
-void app::checkInverterNightTime(void) {
-    bool restartTick = false;
-    uint32_t zeroValues = 0;
-    uint32_t nxtTrig = 0;
-    uint32_t sunrise = this->sunEvents.getSunriseWithOffset();
-    uint32_t sunset = this->sunEvents.getSunsetWithOffset();
-
-    mSys.loopThroughInverters([this, &nxtTrig, &zeroValues, &restartTick, sunrise, sunset](Inverter* iv) {
-        uint32_t timestamp = Timer.getTimestamp();
-
-        iv->commEnabled = !iv->disableNightCommunication; // if sun.disNightCom is false, communication is always on
-        if (!iv->commEnabled) {  // inverter communication only during the day
-            if (timestamp < sunrise) { // current time is before communication start, set next trigger to communication start
-                nxtTrig = sunrise;
-                if(mConfig->dtu.rstValsCommStart)
-                    zeroValues = nxtTrig;
-            } else {
-                if (timestamp >= sunset) { // current time is past communication stop, nothing to do. Next update will be done at midnight by tickCalcSunrise
-                    nxtTrig = 0;
-                } else { // current time lies within communication start/stop time, set next trigger to communication stop
-                    iv->commEnabled = true;
-                    nxtTrig = sunset;
-                }
-            }
-            if (nxtTrig != 0)
-                restartTick = true;
-        }
-
-        if ((!iv->commEnabled) && (mConfig->dtu.rstValsCommStop))
-            zeroValues = timestamp + mConfig->dtu.sendInterval;
-    });
-
-    if(restartTick) // at least one inverter
-        Timer.onceAt([this]() { checkInverterNightTime(); }, nxtTrig, "ivCom");
-
-    if (0 != zeroValues) // at least one inverter
-        Timer.onceAt([this]() { zeroIvValues(!CHECK_AVAIL, SKIP_YIELD_DAY); }, zeroValues, "tZero");
-}
-
 void app::tickMidnight(void) {
     uint32_t localTime = gTimezone.toLocal(Timer.getTimestamp());
     uint32_t nxtTrig = gTimezone.toUTC(localTime - (localTime % 86400) + 86400);  // next midnight local time
     Timer.resetTickerByName("midNi");
     Timer.onceAt([this]() { tickMidnight(); }, nxtTrig, "midNi");
 
-    mSys.loopThroughInverters([this](Inverter* iv) {
-        // reset alarms
-        if(InverterStatus::OFF == iv->getStatus())
-            iv->reset();
-    });
+    mSys.tickMidnight();
 
     if (mConfig->dtu.rstValsAtMidNight) {
-        zeroIvValues(!CHECK_AVAIL, !SKIP_YIELD_DAY);
-
         #if defined(ENABLE_MQTT)
         if (this->mqttEnabled)
-            mMqtt.tickerMidnight();
+            mMqtt.tickMidnightReset();
         #endif
     }
 
@@ -549,50 +514,6 @@ void app::sendIv(Inverter *iv) {
     xSemaphoreGive(mutexSendIv);
 }
 
-void app::zeroIvValues(bool checkAvail, bool skipYieldDay) {
-    this->maxPower.reset();
-
-    // set values to zero, except yields
-    mSys.loopThroughInverters([this, checkAvail, skipYieldDay](Inverter* iv) {
-        if (!iv->enable)
-            return;  // skip to next inverter
-
-        if (checkAvail) {
-            if (InverterStatus::OFF != iv->getStatus())
-                return;
-        }
-
-        record_t *rec = iv->getRecordStruct(RealTimeRunData_Debug);
-        for(uint8_t ch = 0; ch <= iv->info.numCh; ch++) {
-            uint8_t pos = 0;
-            for(uint8_t fld = 0; fld < FLD_EVT; fld++) {
-                switch(fld) {
-                    case FLD_YD:
-                        if(skipYieldDay)
-                            continue;
-                        else
-                            break;
-                    case FLD_YT:
-                        continue;
-                }
-                pos = iv->getPosByChFld(ch, fld, rec);
-                iv->setValue(pos, rec, 0.0f);
-            }
-            // zero max power and max temperature
-            if(mConfig->dtu.rstIncludeMaxVals) {
-                pos = iv->getPosByChFld(ch, FLD_MP, rec);
-                iv->setValue(pos, rec, 0.0f);
-                pos = iv->getPosByChFld(ch, FLD_MT, rec);
-                iv->setValue(pos, rec, 0.0f);
-                iv->reset(true);
-            } else
-                iv->reset();
-            iv->doCalculations();
-        }
-
-        this->payloadLoop.queue(iv, RealTimeRunData_Debug);
-    });
-}
 
 #if defined(ENABLE_MQTT)
 void app::mqttSubRxCb(const std::string& topic, const std::string& payload, size_t index, size_t total) {
@@ -755,6 +676,7 @@ void app::onSettingsChanged(const SettingChanges& changes) {
         Timer.every([this]() { tickSend(); }, mConfig->dtu.sendInterval, "tSend");
 
         reconfigureComponent(Component::Type::Communication);
+        reconfigureComponent(Component::Type::Dtu);
     }
 
     if(changes.isSet(SettingChange::Nrf)) {
@@ -842,6 +764,6 @@ void app::onSettingsChanged(const SettingChanges& changes) {
     #endif
 
     if(changes.isSet(SettingChange::Sun)) {
-        this->sunEvents.setup(mConfig->sun);
+        reconfigureComponent(Component::Type::SunEvents);
     }
 }

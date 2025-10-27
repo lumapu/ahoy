@@ -10,8 +10,10 @@
 #include <functional>
 
 #include "../core/Component.hpp"
-#include "common/AhoyTypes.hpp"
+#include "../plugins/SunEvents.hpp"
+#include "../plugins/MaxPower.hpp"
 
+#include "common/AhoyTypes.hpp"
 #include "AhoyInverterInfo.hpp"
 
 #include "Radio.hpp"
@@ -23,11 +25,17 @@ class HmSystem : public Component {
         using HmSerial = AhoyLib::HmSerial;
         using Generation = AhoyLib::Generation;
         using OnIvAddedEvent = std::function<void(Inverter *iv)>;
+        using OnPayloadLoop = std::function<void(Inverter *iv)>;
+
+    private: /* types */
+        static constexpr bool CheckAvail = true;
+        static constexpr bool SkipYieldDay = true;
 
     public:
-        HmSystem(IApp* app, OnIvAddedEvent onIvAddedListener);
+        HmSystem(IApp* app, OnIvAddedEvent onIvAddedListener, OnPayloadLoop onPayloadLoop, const SunEvents& sunEvents);
         virtual ~HmSystem() = default;
 
+        void setup(const uint16_t sendInterval, const bool rstValsAtMidnight, const bool rstValsNotAvail, const bool rstValsCommStop, const bool rstValsCommStart, const bool rstIncludeMaxVals);
         void loop();
 
         void handleRadioIntr(Radio::Type type);
@@ -39,21 +47,38 @@ class HmSystem : public Component {
 
         Inverter* addInverter(const HmSerial &serial);
         bool removeInverter(Inverter *inverter);
-
         Inverter *findInverterByRadioId(const uint8_t buf[]);
         Inverter *findInverterBySerial(const HmSerial &serial);
         Inverter *findInverterById(uint8_t id);
         // HmInverter *getInverterByPos(uint8_t pos, bool check = true);
         uint8_t getNumInverters(void);
         void loopThroughInverters(std::function<void(Inverter* iv)> cb);
-
         void sortInverters();
+
+        void checkInverterNightTime();
+        void tickMidnight();
+
+        std::pair<uint32_t, float> getTotalMaxPower();
+
+    private:
+        void zeroIvValues(bool checkAvail = false, bool skipYieldDay = true);
 
     private:
         IApp* app;
         std::vector<std::unique_ptr<Radio>> radios;
         std::vector<std::unique_ptr<Inverter>> inverters;
         OnIvAddedEvent onIvAddedListener;
+        OnPayloadLoop onPayloadLoop;
+        SunEvents sunEvents;
+
+        uint16_t sendInterval;
+        bool rstValsAtMidnight;
+        bool rstValsNotAvail;
+        bool rstValsCommStop;
+        bool rstValsCommStart;
+        bool rstIncludeMaxVals;
+
+        MaxPower maxPower;
 };
 
 #endif /*__HMSYSTEM_HPP__ */

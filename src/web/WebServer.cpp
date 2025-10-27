@@ -436,8 +436,9 @@ void WebServer::payloadEventLive(uint8_t cmd, Inverter *iv) {
     (this->wsJson)[F("ts_max_temp")]      = iv->tsMaxTemperature;
 
     if(0 == iv->getIndex()) {
-        (this->wsJson)[F("ts_total_max_ac_pwr")] = mApp->getTotalMaxPower().first;
-        (this->wsJson)[F("total_max_ac_pwr")] = mApp->getTotalMaxPower().second;
+        auto [maxAcTs, maxAc] = mSys->getTotalMaxPower();
+        (this->wsJson)[F("ts_total_max_ac_pwr")] = maxAcTs;
+        (this->wsJson)[F("total_max_ac_pwr")] = maxAc;
     }
 
     JsonArray ch = (this->wsJson).createNestedArray("ch");

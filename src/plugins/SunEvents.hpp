@@ -10,9 +10,9 @@
 
 #include <cstdint>
 #include <functional>
-#include "../config/SettingSun.h"
+#include "../core/Component.hpp"
 
-class SunEvents {
+class SunEvents : public Component {
     public: /* types */
         using OnSunEvent = std::function<void(uint32_t sunrise, uint32_t sunset, int16_t offsetMorning, int16_t offsetEvening)>;
 
@@ -20,8 +20,9 @@ class SunEvents {
         SunEvents();
         virtual ~SunEvents() = default;
 
-        void setup(const SettingSun& config);
+        void setup(const float lat, const float lon, const int16_t offsetSecMorning, const int16_t offsetSecEvening);
         void setCallbacks(OnSunEvent onUpdate, OnSunEvent onSunrise);
+        void loop() override {}
 
         void onTimeUpdate(uint32_t utcTimestamp);
 
@@ -35,7 +36,11 @@ class SunEvents {
         void calculateSunriseSunset(uint32_t utcTs, uint32_t offset, float lat, float lon);
 
     public:
-        SettingSun config;
+        float lat;
+        float lon;
+        int16_t offsetSecMorning;
+        int16_t offsetSecEvening;
+
         uint32_t sunrise;
         uint32_t sunset;
         int32_t calculatedTimezoneOffset;

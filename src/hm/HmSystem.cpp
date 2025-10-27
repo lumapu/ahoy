@@ -4,16 +4,33 @@
 //-----------------------------------------------------------------------------
 
 #include "HmSystem.hpp"
+#include "../utils/Scheduler.hpp"
 
-
-HmSystem::HmSystem(IApp* app, OnIvAddedEvent onIvAddedListener)
-    : Component(Type::Hoymiles)
+HmSystem::HmSystem(IApp* app, OnIvAddedEvent onIvAddedListener, OnPayloadLoop onPayloadLoop, const SunEvents& sunEvents)
+    : Component(Type::Dtu)
     , app {app}
     , radios {}
     , inverters {}
     , onIvAddedListener {onIvAddedListener}
+    , onPayloadLoop {onPayloadLoop}
+    , sunEvents {sunEvents}
 {
     Inverter::App = app;
+}
+
+void HmSystem::setup(const uint16_t sendInterval, const bool rstValsAtMidnight, const bool rstValsNotAvail, const bool rstValsCommStop, const bool rstValsCommStart, const bool rstIncludeMaxVals) {
+    this->sendInterval = sendInterval;
+    this->rstValsAtMidnight = rstValsAtMidnight;
+    this->rstValsNotAvail = rstValsNotAvail;
+    this->rstValsCommStop = rstValsCommStop;
+    this->rstValsCommStart = rstValsCommStart;
+    this->rstIncludeMaxVals = rstIncludeMaxVals;
+
+    this->maxPower.setup(this->sendInterval);
+
+    Timer.resetTickerByName("tMin");
+    if (this->rstValsNotAvail)
+        Timer.everyMin([this]() { zeroIvValues(CheckAvail, SkipYieldDay); }, "tMin");
 }
 
 void HmSystem::loop() {
@@ -160,5 +177,108 @@ void HmSystem::loopThroughInverters(std::function<void(Inverter* iv)> cb) {
 void HmSystem::sortInverters() {
     std::sort(this->inverters.begin(), this->inverters.end(), [](const std::unique_ptr<Inverter>& a, const std::unique_ptr<Inverter>& b) {
         return a->getIndex() < b->getIndex();
+    });
+}
+
+
+void HmSystem::checkInverterNightTime() {
+    bool restartTick = false;
+    uint32_t zeroValues = 0;
+    uint32_t nxtTrig = 0;
+    uint32_t sunrise = this->sunEvents.getSunriseWithOffset();
+    uint32_t sunset = this->sunEvents.getSunsetWithOffset();
+
+    loopThroughInverters([this, &nxtTrig, &zeroValues, &restartTick, sunrise, sunset](Inverter* iv) {
+        uint32_t timestamp = Timer.getTimestamp();
+
+        iv->commEnabled = !iv->disableNightCommunication; // if sun.disNightCom is false, communication is always on
+        if (!iv->commEnabled) {  // inverter communication only during the day
+            if (timestamp < sunrise) { // current time is before communication start, set next trigger to communication start
+                nxtTrig = sunrise;
+                if(this->rstValsCommStart)
+                    zeroValues = nxtTrig;
+            } else {
+                if (timestamp >= sunset) { // current time is past communication stop, nothing to do. Next update will be done at midnight by tickCalcSunrise
+                    nxtTrig = 0;
+                } else { // current time lies within communication start/stop time, set next trigger to communication stop
+                    iv->commEnabled = true;
+                    nxtTrig = sunset;
+                }
+            }
+            if (nxtTrig != 0)
+                restartTick = true;
+        }
+
+        if ((!iv->commEnabled) && (this->rstValsCommStop))
+            zeroValues = timestamp + this->sendInterval;
+    });
+
+    if(restartTick) // at least one inverter
+        Timer.onceAt([this]() { checkInverterNightTime(); }, nxtTrig, "ivCom");
+
+    if (0 != zeroValues) // at least one inverter
+        Timer.onceAt([this]() { zeroIvValues(!CheckAvail, SkipYieldDay); }, zeroValues, "tZero");
+}
+
+
+void HmSystem::tickMidnight() {
+    loopThroughInverters([this](Inverter* iv) {
+        // reset alarms
+        if(Inverter::InverterStatus::OFF == iv->getStatus())
+            iv->reset();
+    });
+
+    if (this-rstValsAtMidnight)
+        zeroIvValues(!CheckAvail, !SkipYieldDay);
+}
+
+
+std::pair<uint32_t, float> HmSystem::getTotalMaxPower() {
+    return this->maxPower.getTotalMaxPower(this->inverters);
+}
+
+
+void HmSystem::zeroIvValues(bool checkAvail, bool skipYieldDay) {
+    this->maxPower.reset();
+
+    // set values to zero, except yields
+    loopThroughInverters([this, checkAvail, skipYieldDay](Inverter* iv) {
+        if (!iv->enable)
+            return;  // skip to next inverter
+
+        if (checkAvail) {
+            if (Inverter::InverterStatus::OFF != iv->getStatus())
+                return;
+        }
+
+        record_t *rec = iv->getRecordStruct(RealTimeRunData_Debug);
+        for(uint8_t ch = 0; ch <= iv->info.numCh; ch++) {
+            uint8_t pos = 0;
+            for(uint8_t fld = 0; fld < FLD_EVT; fld++) {
+                switch(fld) {
+                    case FLD_YD:
+                        if(skipYieldDay)
+                            continue;
+                        else
+                            break;
+                    case FLD_YT:
+                        continue;
+                }
+                pos = iv->getPosByChFld(ch, fld, rec);
+                iv->setValue(pos, rec, 0.0f);
+            }
+            // zero max power and max temperature
+            if(this->rstIncludeMaxVals) {
+                pos = iv->getPosByChFld(ch, FLD_MP, rec);
+                iv->setValue(pos, rec, 0.0f);
+                pos = iv->getPosByChFld(ch, FLD_MT, rec);
+                iv->setValue(pos, rec, 0.0f);
+                iv->reset(true);
+            } else
+                iv->reset();
+            iv->doCalculations();
+        }
+
+        this->onPayloadLoop(iv);
     });
 }
