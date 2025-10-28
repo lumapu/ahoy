@@ -670,8 +670,6 @@ String Inverter::getGridProfile(void) {
 void Inverter::addAlarmEntry(AlarmEntry& alarm) {
     uint8_t i = 0;
 
-    alarmLastId = alarmMesIndex;
-
     if(alarm.start > alarm.end)
         alarm.end = 0;
 
@@ -693,6 +691,10 @@ void Inverter::addAlarmEntry(AlarmEntry& alarm) {
     lastAlarm[mAlarmNxtWrPos] = std::move(alarm);
     if(++mAlarmNxtWrPos >= MaxAlarmNum) // rolling buffer
         mAlarmNxtWrPos = 0;
+}
+
+void Inverter::setAlarmReadFlag() {
+    this->alarmLastId = this->alarmMesIndex;
 }
 
 void Inverter::toRadioId(void) {

@@ -165,6 +165,7 @@ class Inverter : public HmInverterCommunication {
         String getGridProfile(void);
 
         void addAlarmEntry(AlarmEntry& alarm);
+        void setAlarmReadFlag();
 
     private:
         void toRadioId(void);
