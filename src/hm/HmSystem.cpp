@@ -27,10 +27,6 @@ void HmSystem::setup(const uint16_t sendInterval, const bool rstValsAtMidnight, 
     this->rstIncludeMaxVals = rstIncludeMaxVals;
 
     this->maxPower.setup(this->sendInterval);
-
-    Timer.resetTickerByName("tMin");
-    if (this->rstValsNotAvail)
-        Timer.everyMin([this]() { zeroIvValues(CheckAvail, SkipYieldDay); }, "tMin");
 }
 
 void HmSystem::loop() {
@@ -180,6 +176,10 @@ void HmSystem::sortInverters() {
     });
 }
 
+void HmSystem::checkZeroValues() {
+    if (this->rstValsNotAvail)
+        zeroIvValues(CheckAvail, SkipYieldDay);
+}
 
 void HmSystem::checkInverterNightTime() {
     bool restartTick = false;
@@ -228,7 +228,7 @@ void HmSystem::tickMidnight() {
             iv->reset();
     });
 
-    if (this-rstValsAtMidnight)
+    if (this->rstValsAtMidnight)
         zeroIvValues(!CheckAvail, !SkipYieldDay);
 }
 

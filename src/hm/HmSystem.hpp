@@ -55,6 +55,7 @@ class HmSystem : public Component {
         void loopThroughInverters(std::function<void(Inverter* iv)> cb);
         void sortInverters();
 
+        void checkZeroValues();
         void checkInverterNightTime();
         void tickMidnight();
 

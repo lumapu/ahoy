@@ -622,6 +622,7 @@ void app::onInverterAdded(Inverter *iv) {
         #endif
         if(InverterStatus::OFF == newState) {
             this->payloadLoop.queue(iv, RealTimeRunData_Debug);
+            mSys.checkZeroValues();
         }
     });
 }
