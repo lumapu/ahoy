@@ -600,8 +600,8 @@ inline bool Communication::compilePayload(QueueElement *q) {
             foundAlarms = true;
         });
 
+        q->iv->setAlarmReadFlag();
         if (foundAlarms) {
-            q->iv->setAlarmReadFlag();
             if (nullptr != this->cbAlarm)
                 (this->cbAlarm)(q->iv);
         }
