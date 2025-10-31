@@ -8,7 +8,7 @@ app::app()
     : failsafe {}
     , mSys(this,
         [this](Inverter* iv) { onInverterAdded(iv); },
-        [this](Inverter *iv) { this->payloadLoop.queue(iv, RealTimeRunData_Debug); }, this->sunEvents)
+        [this](Inverter *iv) { this->payloadLoop.queue(iv, RealTimeRunData_Debug); }, &this->sunEvents)
     , mCommunication {}
     , payloadLoop {}
     , mNetwork {nullptr}
@@ -229,6 +229,8 @@ void app::setup() {
     });
     this->sunEvents.setCallbacks(
         [this](uint32_t sunrise, uint32_t sunset, int16_t offsetMorning, int16_t offsetEvening) { // onUpdate
+
+        Log.info("app: %d %d", sunrise, sunset);
             mSys.checkInverterNightTime();
             #if defined(ENABLE_MQTT)
             mMqtt.tickerSun(sunrise, sunset, offsetMorning, offsetEvening);

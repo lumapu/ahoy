@@ -32,7 +32,7 @@ class HmSystem : public Component {
         static constexpr bool SkipYieldDay = true;
 
     public:
-        HmSystem(IApp* app, OnIvAddedEvent onIvAddedListener, OnPayloadLoop onPayloadLoop, const SunEvents& sunEvents);
+        HmSystem(IApp* app, OnIvAddedEvent onIvAddedListener, OnPayloadLoop onPayloadLoop, SunEvents* sunEvents);
         virtual ~HmSystem() = default;
 
         void setup(const uint16_t sendInterval, const bool rstValsAtMidnight, const bool rstValsNotAvail, const bool rstValsCommStop, const bool rstValsCommStart, const bool rstIncludeMaxVals);
@@ -70,7 +70,7 @@ class HmSystem : public Component {
         std::vector<std::unique_ptr<Inverter>> inverters;
         OnIvAddedEvent onIvAddedListener;
         OnPayloadLoop onPayloadLoop;
-        SunEvents sunEvents;
+        SunEvents* sunEvents;
 
         uint16_t sendInterval;
         bool rstValsAtMidnight;

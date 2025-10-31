@@ -6,7 +6,7 @@
 #include "HmSystem.hpp"
 #include "../utils/Scheduler.hpp"
 
-HmSystem::HmSystem(IApp* app, OnIvAddedEvent onIvAddedListener, OnPayloadLoop onPayloadLoop, const SunEvents& sunEvents)
+HmSystem::HmSystem(IApp* app, OnIvAddedEvent onIvAddedListener, OnPayloadLoop onPayloadLoop, SunEvents* sunEvents)
     : Component(Type::Dtu)
     , app {app}
     , radios {}
@@ -185,8 +185,8 @@ void HmSystem::checkInverterNightTime() {
     bool restartTick = false;
     uint32_t zeroValues = 0;
     uint32_t nxtTrig = 0;
-    uint32_t sunrise = this->sunEvents.getSunriseWithOffset();
-    uint32_t sunset = this->sunEvents.getSunsetWithOffset();
+    uint32_t sunrise = this->sunEvents->getSunriseWithOffset();
+    uint32_t sunset = this->sunEvents->getSunsetWithOffset();
 
     loopThroughInverters([this, &nxtTrig, &zeroValues, &restartTick, sunrise, sunset](Inverter* iv) {
         uint32_t timestamp = Timer.getTimestamp();
