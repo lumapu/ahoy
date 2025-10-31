@@ -6,6 +6,7 @@
 #if defined(PLUGIN_POWERMETER) && defined(ENABLE_MQTT)
 
 #include "Powermeter.hpp"
+#include <sml.h>
 
 Powermeter::Powermeter(IApp *app, HmSystem *sys, HttpClientQueue* httpQueue, NewDataCb newDataCb)
     : Component(Type::Powermeter)

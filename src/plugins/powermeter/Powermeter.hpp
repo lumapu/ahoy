@@ -30,8 +30,6 @@
 #include <string.h>
 #include <list>
 
-#include "plugins/powermeter/lib/sml.h"
-
 typedef struct {
     const unsigned char OBIS[6];
     void (*Fn)(double &);
