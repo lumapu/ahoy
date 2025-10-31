@@ -335,15 +335,15 @@ void WebServer::payloadEventPowermeter() {
 
     JsonArray cfgArr = (this->wsJson).createNestedArray(F("cfgs"));
 
-    this->pm->loopThroughCfgs([cfgArr](PowermeterCfg* cfg) {
+    this->pm->forEachCfg([cfgArr](PowermeterCfg& cfg) {
         JsonObject cfgObj = cfgArr.createNestedObject();
-        cfgObj[F("id")] = cfg->id;
-        cfgObj[F("powerSum")] = cfg->powerSum;
-        cfgObj[F("powerL1")] = cfg->powerL1;
-        cfgObj[F("powerL2")] = cfg->powerL2;
-        cfgObj[F("powerL3")] = cfg->powerL3;
-        cfgObj[F("consum")] = cfg->consum;
-        cfgObj[F("deliver")] = cfg->deliver;
+        cfgObj[F("id")] = cfg.id;
+        cfgObj[F("powerSum")] = cfg.powerSum;
+        cfgObj[F("powerL1")] = cfg.powerL1;
+        cfgObj[F("powerL2")] = cfg.powerL2;
+        cfgObj[F("powerL3")] = cfg.powerL3;
+        cfgObj[F("consum")] = cfg.consum;
+        cfgObj[F("deliver")] = cfg.deliver;
 
         return true;
     });
@@ -368,12 +368,12 @@ void WebServer::payloadEventConsumer() {
 
     JsonArray cfgArr = (this->wsJson).createNestedArray(F("cfgs"));
 
-    this->con->loopThroughCfgs([cfgArr](ConsumerCfg* cfg) {
+    this->con->forEachCfg([cfgArr](ConsumerCfg& cfg) {
         JsonObject cfgObj = cfgArr.createNestedObject();
-        cfgObj[F("id")] = cfg->id;
-        cfgObj[F("sollwertValue")] = cfg->sollwertValue;
-        cfgObj[F("istwertValue")] = cfg->istwertValue;
-        cfgObj[F("power")] = cfg->power;
+        cfgObj[F("id")] = cfg.id;
+        cfgObj[F("sollwertValue")] = cfg.sollwertValue;
+        cfgObj[F("istwertValue")] = cfg.istwertValue;
+        cfgObj[F("power")] = cfg.power;
 
         return true;
     });
@@ -398,14 +398,14 @@ void WebServer::payloadEventBattery() {
 
     JsonArray cfgArr = (this->wsJson).createNestedArray(F("cfgs"));
 
-    this->bat->loopThroughCfgs([cfgArr](BatteryCfg* cfg) {
+    this->bat->forEachCfg([cfgArr](BatteryCfg& cfg) {
         JsonObject cfgObj = cfgArr.createNestedObject();
-        cfgObj[F("id")] = cfg->id;
-        cfgObj[F("state")] = cfg->state;
-        cfgObj[F("mainSwitch")] = cfg->mainSwitch;
-        cfgObj[F("SoC")] = cfg->SoC;
-        cfgObj[F("U")] = cfg->U;
-        cfgObj[F("P")] = cfg->P;
+        cfgObj[F("id")] = cfg.id;
+        cfgObj[F("state")] = cfg.state;
+        cfgObj[F("mainSwitch")] = cfg.mainSwitch;
+        cfgObj[F("SoC")] = cfg.SoC;
+        cfgObj[F("U")] = cfg.U;
+        cfgObj[F("P")] = cfg.P;
 
         return true;
     });

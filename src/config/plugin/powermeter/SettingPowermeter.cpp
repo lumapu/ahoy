@@ -58,25 +58,25 @@ void SettingPowermeter::toJson(JsonObject obj, bool includePassword) {
     obj[F("mqttSendData")] = this->mqttSendData;
     JsonArray cfgArr = obj.createNestedArray(F("cfgs"));
     if(nullptr != this->pm) {
-        this->pm->loopThroughCfgs([cfgArr](PowermeterCfg* cfg) {
+        this->pm->forEachCfg([cfgArr](PowermeterCfg& cfg) {
             JsonObject objCfg = cfgArr.createNestedObject();
-            objCfg[F("id")] = cfg->id;
+            objCfg[F("id")] = cfg.id;
             // General
-            objCfg[F("enabled")] = cfg->enabled;
-            objCfg[F("name")] = cfg->name;
+            objCfg[F("enabled")] = cfg.enabled;
+            objCfg[F("name")] = cfg.name;
             // Properties
-            objCfg[F("type")] = (uint8_t)cfg->type;
-            objCfg[F("refresh")] = cfg->refresh;
-            objCfg[F("url")] = cfg->url;
-            objCfg[F("jsonPathPowerSum")] = cfg->jsonPathPowerSum;
-            objCfg[F("jsonPathPowerL1")] = cfg->jsonPathPowerL1;
-            objCfg[F("jsonPathPowerL2")] = cfg->jsonPathPowerL2;
-            objCfg[F("jsonPathPowerL3")] = cfg->jsonPathPowerL3;
-            objCfg[F("jsonPathConsum")] = cfg->jsonPathConsum;
-            objCfg[F("jsonPathDeliver")] = cfg->jsonPathDeliver;
-            objCfg[F("user")] = cfg->user;
-            objCfg[F("pass")] = cfg->pass; // do not include password
-            objCfg[F("cred")] = cfg->cred; // do not include cred
+            objCfg[F("type")] = (uint8_t)cfg.type;
+            objCfg[F("refresh")] = cfg.refresh;
+            objCfg[F("url")] = cfg.url;
+            objCfg[F("jsonPathPowerSum")] = cfg.jsonPathPowerSum;
+            objCfg[F("jsonPathPowerL1")] = cfg.jsonPathPowerL1;
+            objCfg[F("jsonPathPowerL2")] = cfg.jsonPathPowerL2;
+            objCfg[F("jsonPathPowerL3")] = cfg.jsonPathPowerL3;
+            objCfg[F("jsonPathConsum")] = cfg.jsonPathConsum;
+            objCfg[F("jsonPathDeliver")] = cfg.jsonPathDeliver;
+            objCfg[F("user")] = cfg.user;
+            objCfg[F("pass")] = cfg.pass; // do not include password
+            objCfg[F("cred")] = cfg.cred; // do not include cred
             return true; // continue loopThroughCfgs
         });
     }

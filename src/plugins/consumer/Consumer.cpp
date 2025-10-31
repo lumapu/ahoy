@@ -7,7 +7,7 @@
 
 #include "Consumer.hpp"
 
-Consumer::Consumer(IApp *app, HmSystem *sys, HttpClientHelper* httpHelper, NewDataCb newDataCb)
+Consumer::Consumer(IApp *app, HmSystem *sys, HttpClientQueue* httpQueue, NewDataCb newDataCb)
     : Component(Type::Consumer)
     , app {app}
     , sys {sys}
@@ -21,7 +21,7 @@ Consumer::Consumer(IApp *app, HmSystem *sys, HttpClientHelper* httpHelper, NewDa
 
     , previousTsp {0}
 
-    , httpHelper {httpHelper}
+    , httpQueue {httpQueue}
 
     , newData {false}
     , newDataCb {newDataCb}
@@ -62,26 +62,26 @@ void Consumer::loop() {
     if(!this->networkConnected)
         return; // skip when no network connection
 
-    this->loopThroughCfgs([this, Tsp](ConsumerCfg* cfg) {
-        if (!cfg->enabled)
+    this->forEachCfg([this, Tsp](ConsumerCfg& cfg) {
+        if (!cfg.enabled)
             return true; // skip cfg
 
         if (this->cfg->debug)
-            Log.info("con: loop: cfg: %d", cfg->id);
+            Log.info("con: loop: cfg: %d", cfg.id);
 
         // get PowermeterCfg (Zugriff auf Daten)
-        PowermeterCfg *pmCfg = this->pm->findCfgById(cfg->pmId);
+        PowermeterCfg *pmCfg = this->pm->findCfgById(cfg.pmId);
         if(pmCfg->enabled != true) {
             // TODO: Errorhandling
-            Log.error("con: loop: cfg: %d pm: %d disabled ", cfg->id, pmCfg->id);
+            Log.error("con: loop: cfg: %d pm: %d disabled ", cfg.id, pmCfg->id);
             return true; // skip cfg
         }
-        Log.info("con: loop: cfg: %d pm: %f ", cfg->id, pmCfg->powerSum);
+        Log.info("con: loop: cfg: %d pm: %f ", cfg.id, pmCfg->powerSum);
 
         // get Price
-cfg->costEnabled = false;
-cfg->costMin = 0.00;
-cfg->costMax = 0.20;
+cfg.costEnabled = false;
+cfg.costMin = 0.00;
+cfg.costMax = 0.20;
         float costPrice = 0.00;
         bool costOpt = false;
 
@@ -91,17 +91,17 @@ cfg->costMax = 0.20;
 
 
         // Calculate target value
-        if (cfg->costEnabled == true) {
+        if (cfg.costEnabled == true) {
             // switch on
-            if ((costOpt == true) && (costPrice > cfg->costMin) && (costPrice < cfg->costMax)) {
-                cfg->sollwertValue = 100;
-                cfg->sollwertTsp = Tsp;
+            if ((costOpt == true) && (costPrice > cfg.costMin) && (costPrice < cfg.costMax)) {
+                cfg.sollwertValue = 100;
+                cfg.sollwertTsp = Tsp;
 // TODO: Action
             }
             // switch off
-            if ((costOpt == true) && ((costPrice < cfg->costMin) || (costPrice > cfg->costMax))) {
-                cfg->sollwertValue = 0;
-                cfg->sollwertTsp = Tsp;
+            if ((costOpt == true) && ((costPrice < cfg.costMin) || (costPrice > cfg.costMax))) {
+                cfg.sollwertValue = 0;
+                cfg.sollwertTsp = Tsp;
 // TODO: Action
             }
         } else {
@@ -158,8 +158,10 @@ cfg->costMax = 0.20;
 
 
                 // Aktualisiere Istwert
-        if((Tsp - cfg->istwertTsp) >= ((uint32_t)cfg->refresh * 1000)) {
-            switch(cfg->type) {
+        if((Tsp - cfg.istwertTsp) >= ((uint32_t)cfg.refresh * 1000)) {
+            uint8_t cfgId = cfg.id;
+            uint8_t cfgGeneration = cfg.generation;
+            switch(cfg.type) {
                 default:
                     [[fallthrough]];
                 case ConsumerCfg::consumerType::None:
@@ -170,7 +172,8 @@ cfg->costMax = 0.20;
                     if (this->cfg->debug)
                         Log.info("http request");
 
-                    httpHelper->add(cfg->urlState, "", [this, cfg](int returnCode, std::string payload) {
+                    httpQueue->add(cfg.urlState, "", [this, cfgId, cfgGeneration](int returnCode, std::string payload) {
+                        ConsumerCfg* cfg = findCfgById(cfgId);
                         if (this->cfg->debug)
                             Log.info("http result %d", returnCode);
 
@@ -216,16 +219,18 @@ cfg->costMax = 0.20;
         }
 
         // Sende sollwert
-        if((millis() - cfg->sollwertTsp) >= ((uint32_t)cfg->refresh * 1000)) {
-            if(cfg->istwertValue != cfg->sollwertValue) {
-//            cfg->error++;
-//            if(cfg->error > MAX_ERRORS) {
+        if((millis() - cfg.sollwertTsp) >= ((uint32_t)cfg.refresh * 1000)) {
+            if(cfg.istwertValue != cfg.sollwertValue) {
+//            cfg.error++;
+//            if(cfg.error > MAX_ERRORS) {
 //                // send Error
 // TODO:
 //                return true;
 //            }
 //            // send sollwert to consumer
-                switch(cfg->type) {
+                uint8_t cfgId = cfg.id;
+                uint8_t cfgGeneration = cfg.generation;
+                switch(cfg.type) {
                     default:
                         [[fallthrough]];
                     case ConsumerCfg::consumerType::None:
@@ -233,16 +238,17 @@ cfg->costMax = 0.20;
 
                     #if defined(CON_TYPE_SHELLY)
                     case ConsumerCfg::consumerType::Shelly:
-                        std::string url = cfg->urlSet + "?" + cfg->varState;
-                        if(cfg->sollwertValue == 0)
+                        std::string url = cfg.urlSet + "?" + cfg.varState;
+                        if(cfg.sollwertValue == 0)
                             url += "=off";
                         else
-                            url += "=on&" + cfg->varPercent + "=" + std::to_string(cfg->sollwertValue);
+                            url += "=on&" + cfg.varPercent + "=" + std::to_string(cfg.sollwertValue);
 
                         if (this->cfg->debug)
                             Log.info("http request");
 
-                        httpHelper->add(url, "", [this, cfg](int returnCode, std::string payload) {
+                        httpQueue->add(url, "", [this, cfgId, cfgGeneration](int returnCode, std::string payload) {
+                            ConsumerCfg* cfg = findCfgById(cfgId);
                             if (this->cfg->debug)
                                 Log.info("http result %d", returnCode);
 
@@ -263,9 +269,9 @@ cfg->costMax = 0.20;
 
 // TODO:
 //        } else {
-//            cfg->error = -1;
+//            cfg.error = -1;
             }
-            cfg->sollwertTsp = millis();
+            cfg.sollwertTsp = millis();
             return true;
         }
 
@@ -299,93 +305,6 @@ cfg->costMax = 0.20;
     if(this->newData && this->newDataCb) {
         this->newData = false;
         (this->newDataCb)();
-    }
-}
-
-void Consumer::cleanDeferredCfgDeletes() {
-    uint32_t now = millis();
-
-    while (!deferredCfgDeletes.empty()) {
-        auto& front = deferredCfgDeletes.front();
-
-        if ((int32_t)(now - front.second) >= 0) {  // correct even with millis() overflow
-            Log.debug(DebugPrint::Function::Consumer, "pm: cleanDeferredCfgDeletes: delete cfg: %d, gen: %d", front.first->id, static_cast<uint8_t>(front.first->generation));
-            deferredCfgDeletes.pop();
-        } else
-            break;
-    }
-}
-
-uint8_t Consumer::getNumberOfCfgs() {
-    return this->cfgs.size();
-}
-
-uint8_t Consumer::getNextId() {
-    uint8_t id = 0;
-
-    // check for gaps
-    for(;id < this->cfgs.size(); id++) {
-        if(nullptr == findCfgById(id))
-            return id;
-    }
-
-    return id + 1; // next id must be size of cfgs + 1
-}
-
-ConsumerCfg* Consumer::addCfg(std::unique_ptr<ConsumerCfg> cfg) {
-    ConsumerCfg* retval = nullptr;
-
-    Log.debug(DebugPrint::Function::Consumer, "con: addCfg: id: %d", cfg->id);
-
-    this->cfgs.push_back(std::move(cfg));
-    retval = this->cfgs.back().get();
-
-    return retval;
-}
-
-bool Consumer::replaceCfg(std::unique_ptr<ConsumerCfg> newCfg) {
-    bool retval = false;
-    auto it = std::find_if(cfgs.begin(), cfgs.end(), [&newCfg](const auto& cit) { return cit->id == newCfg->id; });
-
-    if(it != cfgs.end()) {
-        newCfg->generation = it->get()->generation + 1;
-
-        ConsumerCfg* old = it->release();
-
-        *it = std::move(newCfg);
-        retval = true;
-
-        this->deferredCfgDeletes.emplace(std::move(old), millis() + DeferedDeleteTimeout);
-    }
-
-    return retval;
-}
-
-bool Consumer::removeCfg(ConsumerCfg* cfg) {
-    bool retval = false;
-    auto it = std::find_if(cfgs.begin(), cfgs.end(), [cfg](const auto& cit) { return cit->id == cfg->id; });
-
-    if(it != cfgs.end()) {
-        ConsumerCfg* old = it->release();
-
-        it = this->cfgs.erase(it);
-        retval = true;
-
-        this->deferredCfgDeletes.emplace(std::move(old), millis() + DeferedDeleteTimeout);
-    }
-
-    return retval;
-}
-
-ConsumerCfg* Consumer::findCfgById(uint8_t id) {
-    auto it = std::find_if(cfgs.begin(), cfgs.end(), [id](const auto& cit) { return cit->id == id; });
-    return (it != cfgs.end()) ? it->get() : nullptr;
-}
-
-void Consumer::loopThroughCfgs(std::function<bool(ConsumerCfg* cfg)> cb) {
-    for(auto&& cfg : this->cfgs) {
-        if(!cb(cfg.get()))
-            break;
     }
 }
 

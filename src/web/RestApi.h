@@ -638,10 +638,10 @@ class RestApi {
 
             JsonArray cfgArr = obj.createNestedArray(F("cfgs"));
 
-            this->pm->loopThroughCfgs([cfgArr](PowermeterCfg* cfg) {
+            this->pm->forEachCfg([cfgArr](PowermeterCfg& cfg) {
                 JsonObject cfgObj = cfgArr.createNestedObject();
-                cfgObj[F("enabled")] = cfg->enabled;
-                cfgObj[F("name")] = cfg->name;
+                cfgObj[F("enabled")] = cfg.enabled;
+                cfgObj[F("name")] = cfg.name;
                 return true;
             });
         }
@@ -657,10 +657,10 @@ class RestApi {
 
             JsonArray cfgArr = obj.createNestedArray(F("cfgs"));
 
-            this->con->loopThroughCfgs([cfgArr](ConsumerCfg* cfg) {
+            this->con->forEachCfg([cfgArr](ConsumerCfg& cfg) {
                 JsonObject cfgObj = cfgArr.createNestedObject();
-                cfgObj[F("enabled")] = cfg->enabled;
-                cfgObj[F("name")] = cfg->name;
+                cfgObj[F("enabled")] = cfg.enabled;
+                cfgObj[F("name")] = cfg.name;
                 return true;
             });
         }
@@ -704,10 +704,10 @@ class RestApi {
 
             JsonArray cfgArr = obj.createNestedArray(F("cfgs"));
 
-            this->bat->loopThroughCfgs([cfgArr](BatteryCfg* cfg) {
+            this->bat->forEachCfg([cfgArr](BatteryCfg& cfg) {
                 JsonObject cfgObj = cfgArr.createNestedObject();
-                cfgObj[F("enabled")] = cfg->enabled;
-                cfgObj[F("name")] = cfg->name;
+                cfgObj[F("enabled")] = cfg.enabled;
+                cfgObj[F("name")] = cfg.name;
                 return true;
             });
         }

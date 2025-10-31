@@ -33,27 +33,27 @@ void SettingConsumer::toJson(JsonObject obj, bool includePassword) {
     obj[F("debug")] = this->debug;
     JsonArray cfgArr = obj.createNestedArray(F("cfgs"));
     if(nullptr != this->con) {
-        con->loopThroughCfgs([cfgArr](ConsumerCfg* cfg) {
+        con->forEachCfg([cfgArr](ConsumerCfg& cfg) {
             JsonObject objCfg = cfgArr.createNestedObject();
             // General
-            objCfg[F("id")] = cfg->id;
-            objCfg[F("enabled")] = cfg->enabled;
-            objCfg[F("name")] = cfg->name;
+            objCfg[F("id")] = cfg.id;
+            objCfg[F("enabled")] = cfg.enabled;
+            objCfg[F("name")] = cfg.name;
             // Powermeter
-            objCfg[F("pmId")] = cfg->pmId;
-            objCfg[F("pmTarget")] = (uint8_t)cfg->pmTarget;
+            objCfg[F("pmId")] = cfg.pmId;
+            objCfg[F("pmTarget")] = (uint8_t)cfg.pmTarget;
             // Properties
-            objCfg[F("type")] = (uint8_t)cfg->type;
-            objCfg[F("refresh")] = cfg->refresh;
+            objCfg[F("type")] = (uint8_t)cfg.type;
+            objCfg[F("refresh")] = cfg.refresh;
             // Properties State
-            objCfg[F("urlState")] = cfg->urlState;
-            objCfg[F("jsonPathState")] = cfg->jsonPathState;
-            objCfg[F("jsonPathPercent")] = cfg->jsonPathPercent;
-            objCfg[F("jsonPathPower")] = cfg->jsonPathPower;
+            objCfg[F("urlState")] = cfg.urlState;
+            objCfg[F("jsonPathState")] = cfg.jsonPathState;
+            objCfg[F("jsonPathPercent")] = cfg.jsonPathPercent;
+            objCfg[F("jsonPathPower")] = cfg.jsonPathPower;
             // Properties Set
-            objCfg[F("urlSet")] = cfg->urlSet;
-            objCfg[F("varState")] = cfg->varState;
-            objCfg[F("varPercent")] = cfg->varPercent;
+            objCfg[F("urlSet")] = cfg.urlSet;
+            objCfg[F("varState")] = cfg.varState;
+            objCfg[F("varPercent")] = cfg.varPercent;
             return true; // continue loopThroughCfgs
         });
     }

@@ -567,7 +567,7 @@ class app : public IApp, ComponentControl {
         // Plugin Powermeter || Consumer || ZeroExport || Battery
         #if defined(PLUGIN_POWERMETER) || defined(PLUGIN_CONSUMER) || defined(PLUGIN_ZEROEXPORT) || defined(PLUGIN_BATTERY)
             #if defined(ENABLE_MQTT)
-            HttpClientHelper httpHelper;
+            HttpClientQueue httpQueue;
             #endif
         #endif
         // Plugin Powermeter || Consumer || ZeroExport || Battery - Ende

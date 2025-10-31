@@ -39,13 +39,13 @@ app::app()
     , zeroExport {this, &mSys}
     #endif
     #if defined(PLUGIN_POWERMETER) && defined(ENABLE_MQTT)
-    , powermeter {this, &mSys, &this->httpHelper, [this]() { this->web.payloadEventPowermeter(); }}
+    , powermeter {this, &mSys, &this->httpQueue, [this]() { this->web.payloadEventPowermeter(); }}
     #endif
     #if defined(PLUGIN_CONSUMER) && defined(ENABLE_MQTT)
-    , consumer {this, &mSys, &this->httpHelper, [this]() { this->web.payloadEventConsumer(); }}
+    , consumer {this, &mSys, &this->httpQueue, [this]() { this->web.payloadEventConsumer(); }}
     #endif
     #if defined(PLUGIN_BATTERY) && defined(ENABLE_MQTT)
-    , battery {this, &mSys, &this->httpHelper, [this]() { this->web.payloadEventBattery(); }}
+    , battery {this, &mSys, &this->httpQueue, [this]() { this->web.payloadEventBattery(); }}
     #endif
     #if defined(ENABLE_SIMULATOR)
     , simulator {&mSys}
@@ -352,11 +352,11 @@ void app::setup() {
 
     #if defined(PLUGIN_POWERMETER) || defined(PLUGIN_CONSUMER) || defined(PLUGIN_ZEROEXPORT) || defined(PLUGIN_BATTERY)
         #if defined(ENABLE_MQTT)
-        registerComponent(&this->httpHelper, [this]() {
-            this->httpHelper.setup();
+        registerComponent(&this->httpQueue, [this]() {
+            this->httpQueue.setup();
         });
         this->networkChangeListeners.push_back([this](bool connected) {
-            this->httpHelper.onNetworkConnectionChanged(connected);
+            this->httpQueue.onNetworkConnectionChanged(connected);
         });
         #endif
     #endif

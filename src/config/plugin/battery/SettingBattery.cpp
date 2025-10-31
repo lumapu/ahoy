@@ -33,20 +33,20 @@ void SettingBattery::toJson(JsonObject obj, bool includePassword) {
     obj[F("debug")] = this->debug;
     JsonArray cfgArr = obj.createNestedArray(F("cfgs"));
     if(nullptr != this->bat) {
-        bat->loopThroughCfgs([cfgArr](BatteryCfg* cfg) {
+        bat->forEachCfg([cfgArr](BatteryCfg& cfg) {
             JsonObject objCfg = cfgArr.createNestedObject();
             // General
-            objCfg[F("id")] = cfg->id;
-            objCfg[F("enabled")] = cfg->enabled;
-            objCfg[F("name")] = cfg->name;
+            objCfg[F("id")] = cfg.id;
+            objCfg[F("enabled")] = cfg.enabled;
+            objCfg[F("name")] = cfg.name;
             // Properties
-            objCfg[F("type")] = (uint8_t)cfg->type;
-            objCfg[F("ivId")] = cfg->ivId;
-            objCfg[F("topicSoC")] = cfg->topicSoC;
-            objCfg[F("topicU")] = cfg->topicU;
-            objCfg[F("topicP")] = cfg->topicP;
-            objCfg[F("limitOn")] = cfg->limitOn;
-            objCfg[F("limitOff")] = cfg->limitOff;
+            objCfg[F("type")] = (uint8_t)cfg.type;
+            objCfg[F("ivId")] = cfg.ivId;
+            objCfg[F("topicSoC")] = cfg.topicSoC;
+            objCfg[F("topicU")] = cfg.topicU;
+            objCfg[F("topicP")] = cfg.topicP;
+            objCfg[F("limitOn")] = cfg.limitOn;
+            objCfg[F("limitOff")] = cfg.limitOff;
             return true; // continue loopThroughCfgs
         });
     }
@@ -65,9 +65,10 @@ void SettingBattery::fromJson(JsonObject obj) {
                 getVal<uint8_t>(objCfg, F("id"), &id);
 
             BatteryCfg* cfg = this->bat->findCfgById(id);
-            if(nullptr == cfg)
-                cfg = this->bat->addCfg(id);
-            else
+            if(nullptr == cfg) {
+                auto newCfg = std::make_unique<BatteryCfg>(id);
+                cfg = this->bat->addCfg(std::move(newCfg));
+            } else
                 cfg->id = i;
 
             bool removeCfg = false;

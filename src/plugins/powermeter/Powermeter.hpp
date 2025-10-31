@@ -19,10 +19,11 @@
 
 #include "../../config/plugin/powermeter/SettingPowermeter.h"
 
-#include "utils/mqttHelper.h"
+#include "../../utils/ConfigRegistry.hpp"
+#include "../../utils/HttpClientQueue.hpp"
+#include "../../utils/mqttHelper.h"
 #include "../../publisher/mqtt/PubMqtt.hpp"
 
-#include "../HttpClientHelper.hpp"
 #include "../JsonHelper.hpp"
 
 #if defined(PM_TYPE_TIBBER)
@@ -40,7 +41,7 @@ typedef struct {
 
 using namespace jsonHelper;
 
-class Powermeter : public Component {
+class Powermeter : public Component, public ConfigRegistry<PowermeterCfg> {
     public: /* types */
         using NewDataCb = std::function<void(void)>;
         static constexpr uint32_t DeferedDeleteTimeout = 10 * 1000; // milliseconds
@@ -49,20 +50,11 @@ class Powermeter : public Component {
         enum class Phase { Sum, L1, L2, L3 };
 
     public:
-        Powermeter(IApp *app, HmSystem *sys, HttpClientHelper* httpHelper, NewDataCb newDataCb = nullptr);
+        Powermeter(IApp *app, HmSystem *sys, HttpClientQueue* httpQueue, NewDataCb newDataCb = nullptr);
         virtual ~Powermeter() = default;
 
         void setup(SettingPowermeter *cfg, const std::string mqttBaseTopic, bool mqttSendDataAsJSON, PubMqtt *mqtt);
         void loop();
-
-        void cleanDeferredCfgDeletes();
-        uint8_t getNumberOfCfgs();
-        uint8_t getNextId();
-        PowermeterCfg* addCfg(std::unique_ptr<PowermeterCfg> cfg);
-        bool replaceCfg(std::unique_ptr<PowermeterCfg> newCfg);
-        bool removeCfg(PowermeterCfg* cfg);
-        PowermeterCfg* findCfgById(uint8_t id);
-        void loopThroughCfgs(std::function<bool(PowermeterCfg* cfg)> cb);
 
         void onNetworkConnectionChanged(bool connected);
         bool onMqttMessage(const std::string& topic, const std::string& payload);
@@ -70,9 +62,9 @@ class Powermeter : public Component {
 
     private:
         #if defined(PM_TYPE_MQTT)
-        void handlePowerPayload(const std::string& topic, const std::string& payload, PowermeterCfg* cfg, Phase phase);
-        void handleEnergyTopic(const std::string& topic, const std::string& payload, const std::string& jsonPath, std::map<std::string, float>& sumMap, float& value, const std::string& mqttKey, PowermeterCfg* cfg);
-        void handleMqttSendData(PowermeterCfg* cfg, const std::string& mqttKey, float value, uint8_t precision);
+        void handlePowerPayload(const std::string& topic, const std::string& payload, PowermeterCfg& cfg, Phase phase);
+        void handleEnergyTopic(const std::string& topic, const std::string& payload, const std::string& jsonPath, std::map<std::string, float>& sumMap, float& value, const std::string& mqttKey, PowermeterCfg& cfg);
+        void handleMqttSendData(PowermeterCfg& cfg, const std::string& mqttKey, float value, uint8_t precision);
         #endif /*PM_TYPE_MQTT*/
 
     private:
@@ -90,14 +82,12 @@ class Powermeter : public Component {
 
         uint32_t previousTsp;
 
-        HttpClientHelper* httpHelper;
+        HttpClientQueue* httpQueue;
 
         bool newData;
         NewDataCb newDataCb;
 
     private:
-        std::vector<std::unique_ptr<PowermeterCfg>> cfgs;
-        std::queue<std::pair<PowermeterCfg*, uint32_t>> deferredCfgDeletes;
         std::map<std::string, float> sumConsum;
         std::map<std::string, float> sumDeliver;
 

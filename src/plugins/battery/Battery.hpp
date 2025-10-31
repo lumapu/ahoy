@@ -15,38 +15,32 @@
 #include "../../core/Component.hpp"
 
 #include "BatteryCfg.hpp"
+#include "../../utils/ConfigRegistry.hpp"
+#include "../../utils/HttpClientQueue.hpp"
+#include "../../utils/mqttHelper.h"
 
 //#include "utils/store.hpp"
 
-#include "utils/mqttHelper.h"
 #include "../../config/plugin/battery/SettingBattery.h"
 
 #include "../../config/SettingMqtt.h"
 #include "../../publisher/mqtt/PubMqtt.hpp"
 
-#include "../HttpClientHelper.hpp"
 #include "../JsonHelper.hpp"
 
 using namespace mqttHelper;
 
-class Battery : public Component {
+class Battery : public Component, public ConfigRegistry<BatteryCfg> {
     public: /* types */
         using NewDataCb = std::function<void(void)>;
         static constexpr uint32_t DeferedDeleteTimeout = 10 * 1000; // milliseconds
 
     public:
-        Battery(IApp *app, HmSystem *sys, HttpClientHelper* httpHelper, NewDataCb newDataCb = nullptr);
+        Battery(IApp *app, HmSystem *sys, HttpClientQueue* httpQueue, NewDataCb newDataCb = nullptr);
         virtual ~Battery() = default;
 
         void setup(SettingBattery *cfg, const std::string mqttTopic, PubMqtt *mqtt);
         void loop();
-
-        void cleanDeferredCfgDeletes();
-        uint8_t getNumberOfCfgs();
-        BatteryCfg* addCfg(uint8_t id);
-        bool removeCfg(BatteryCfg* cfg);
-        BatteryCfg* findCfgById(uint8_t id);
-        void loopThroughCfgs(std::function<bool(BatteryCfg* cfg)> cb);
 
         void onNetworkConnectionChanged(bool connected);
         bool onMqttMessage(const std::string& topic, const std::string& payload);
@@ -68,9 +62,6 @@ class Battery : public Component {
         NewDataCb newDataCb;
 
         DynamicJsonHandler log;
-
-        std::vector<std::unique_ptr<BatteryCfg>> cfgs;
-        std::queue<std::pair<BatteryCfg*, uint32_t>> deferredCfgDeletes;
 
         bool networkConnected;
 //        SemaphoreHandle_t mutex;

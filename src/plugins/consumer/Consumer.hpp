@@ -15,33 +15,24 @@
 #include "../../core/Component.hpp"
 
 #include "ConsumerCfg.hpp"
+#include "../../utils/ConfigRegistry.hpp"
+#include "../../utils/HttpClientQueue.hpp"
 
 #include "../../config/plugin/consumer/SettingConsumer.h"
 #include "../powermeter/Powermeter.hpp"
 #include "../powermeter/PowermeterCfg.hpp"
 #include "../../publisher/mqtt/PubMqtt.hpp"
-#include "../HttpClientHelper.hpp"
 
-class Consumer : public Component {
+class Consumer : public Component, public ConfigRegistry<ConsumerCfg> {
     public: /* types */
         using NewDataCb = std::function<void(void)>;
-        static constexpr uint32_t DeferedDeleteTimeout = 10 * 1000; // milliseconds
 
     public:
-        Consumer(IApp *app, HmSystem *sys, HttpClientHelper* httpHelper, NewDataCb newDataCb = nullptr);
+        Consumer(IApp *app, HmSystem *sys, HttpClientQueue* httpQueue, NewDataCb newDataCb = nullptr);
         virtual ~Consumer() = default;
 
         void setup(SettingConsumer *cfg, Powermeter *pm, const std::string mqttTopic, PubMqtt *mqtt);
         void loop();
-
-        void cleanDeferredCfgDeletes();
-        uint8_t getNumberOfCfgs();
-        uint8_t getNextId();
-        ConsumerCfg* addCfg(std::unique_ptr<ConsumerCfg> cfg);
-        bool replaceCfg(std::unique_ptr<ConsumerCfg> newCfg);
-        bool removeCfg(ConsumerCfg* cfg);
-        ConsumerCfg* findCfgById(uint8_t id);
-        void loopThroughCfgs(std::function<bool(ConsumerCfg* cfg)> cb);
 
         bool parseJsonBool(DynamicJsonDocument& jsonDoc, const std::string& jsonPath);
         int parseJsonInt(DynamicJsonDocument& jsonDoc, const std::string& jsonPath);
@@ -65,15 +56,12 @@ class Consumer : public Component {
 
         uint32_t previousTsp;
 
-        HttpClientHelper* httpHelper;
+        HttpClientQueue* httpQueue;
 
         bool newData;
         NewDataCb newDataCb;
 
         Powermeter* pm;
-
-        std::vector<std::unique_ptr<ConsumerCfg>> cfgs;
-        std::queue<std::pair<ConsumerCfg*, uint32_t>> deferredCfgDeletes;
 
         bool networkConnected;
 };
