@@ -237,7 +237,7 @@ void PubMqtt::onPublishEvent(const uint16_t packetId) {
 
 void PubMqtt::subscribe(const std::string& subTopic, uint8_t qos) {
     std::string topic = this->config->topic + "/" + subTopic;
-    this->subscribedTopics.emplace_back(std::make_pair(subTopic, qos));
+    this->subscribedTopics.emplace_back(std::make_pair(topic, qos));
 
     if(!this->client.connected())
         return;
