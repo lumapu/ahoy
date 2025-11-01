@@ -291,21 +291,21 @@ void WebServer::payloadEventZeroExport() {
 
     JsonArray grpArr = (this->wsJson).createNestedArray(F("groups"));
 
-    this->ze->loopThroughGroups([grpArr](ZeroExportGroup* grp) {
+    this->ze->forEachCfg([grpArr](ZeroExportGroup& grp) {
         JsonObject grpObj = grpArr.createNestedObject();
-        grpObj[F("id")] = grp->id;
-        grpObj[F("sleep")] = grp->sleep;
-        grpObj[F("RegelabweichungSum")] = grp->RegelabweichungSum;
-        grpObj[F("RegelabweichungL1")] = grp->RegelabweichungL1;
-        grpObj[F("RegelabweichungL2")] = grp->RegelabweichungL2;
-        grpObj[F("RegelabweichungL3")] = grp->RegelabweichungL3;
-        grpObj[F("powerSum")] = grp->powerSum;
-        grpObj[F("powerL1")] = grp->powerL1;
-        grpObj[F("powerL2")] = grp->powerL2;
-        grpObj[F("powerL3")] = grp->powerL3;
+        grpObj[F("id")] = grp.id;
+        grpObj[F("sleep")] = grp.sleep;
+        grpObj[F("RegelabweichungSum")] = grp.RegelabweichungSum;
+        grpObj[F("RegelabweichungL1")] = grp.RegelabweichungL1;
+        grpObj[F("RegelabweichungL2")] = grp.RegelabweichungL2;
+        grpObj[F("RegelabweichungL3")] = grp.RegelabweichungL3;
+        grpObj[F("powerSum")] = grp.powerSum;
+        grpObj[F("powerL1")] = grp.powerL1;
+        grpObj[F("powerL2")] = grp.powerL2;
+        grpObj[F("powerL3")] = grp.powerL3;
 
         JsonArray ivArr = grpObj.createNestedArray(F("inverters"));
-        grp->loopThroughInverters([ivArr](ZeroExportGroupInverter *iv) {
+        grp.loopThroughInverters([ivArr](ZeroExportGroupInverter *iv) {
             JsonObject ivObj = ivArr.createNestedObject();
             ivObj[F("limit")] = iv->limit;
 

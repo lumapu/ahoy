@@ -20,8 +20,9 @@
 
 #include "ZeroExportGroup.hpp"
 
+#include "../../utils/ConfigRegistry.hpp"
+#include "../../utils/mqttHelper.h"
 #include "utils/DynamicJsonHandler.h"
-#include "utils/mqttHelper.h"
 #include "../../config/plugin/zeroExport/SettingZeroExport.h"
 #include "../powermeter/Powermeter.hpp"
 #include "../powermeter/PowermeterCfg.hpp"
@@ -33,7 +34,7 @@
 
 using namespace mqttHelper;
 
-class ZeroExport : public Component {
+class ZeroExport : public Component, public ConfigRegistry<ZeroExportGroup> {
     private: /* types */
         constexpr static uint8_t GroupWrLimitMinDiff = 2;
         constexpr static uint8_t MaxQueueEntries = 64;
@@ -51,11 +52,11 @@ class ZeroExport : public Component {
         void setup(SettingZeroExport *cfg, Powermeter *pm, Battery *bat, const std::string mqttTopic, PubMqtt *mqtt);
         void loop();
 
-        uint8_t getNumberOfGroups();
+        /*uint8_t getNumberOfGroups();
         ZeroExportGroup* addGroup(uint8_t id);
         bool removeGroup(ZeroExportGroup* grp);
         ZeroExportGroup* findGroupById(uint8_t id);
-        void loopThroughGroups(std::function<bool(ZeroExportGroup* grp)> cb);
+        void loopThroughGroups(std::function<bool(ZeroExportGroup* grp)> cb);*/
 
         void tickSecond();
         void tickMidnight();

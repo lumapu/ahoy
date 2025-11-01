@@ -35,6 +35,14 @@ class ZeroExportGroup {
         ZeroExportGroup(uint8_t id);
         virtual ~ZeroExportGroup() = default;
 
+        // Non-copyable (unique_ptr makes copying invalid)
+        ZeroExportGroup(const ZeroExportGroup&) = delete;
+        ZeroExportGroup& operator=(const ZeroExportGroup&) = delete;
+
+        // Movable (std::vector<unique_ptr> supports moving)
+        ZeroExportGroup(ZeroExportGroup&&) noexcept = default;
+        ZeroExportGroup& operator=(ZeroExportGroup&&) noexcept = default;
+
         uint8_t getNumberOfInverters();
         ZeroExportGroupInverter* addInverter(uint8_t id);
         bool removeInverter(ZeroExportGroupInverter* inv);

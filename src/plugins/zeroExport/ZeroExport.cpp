@@ -68,7 +68,7 @@ void ZeroExport::loop() {
         Log.info("ze: loop: Queue: %d items", this->getQueueItems());
 
     // Load Data group
-    ZeroExportGroup *CfgGroup = findGroupById(Queue.group);
+    ZeroExportGroup *CfgGroup = findCfgById(Queue.group);
     if (CfgGroup == nullptr) {
         if (this->cfg->debug)
             Log.error("ze: group %d not found", Queue.group);
@@ -124,12 +124,8 @@ void ZeroExport::loop() {
 
     uint16_t groupPower = 0;
     uint16_t groupLimit = 0;
-    loopThroughGroups([iv, &groupPower, &groupLimit, &CfgGroup, &CfgGroupInv](ZeroExportGroup* grp) {
-        if (grp == nullptr) {
-            return true; // skip, continue loopThroughGroups
-        }
-
-        ZeroExportGroupInverter *giv = grp->findInverterById(iv->getIndex());
+    forEachCfg([iv, &groupPower, &groupLimit, &CfgGroup, &CfgGroupInv](ZeroExportGroup& grp) {
+        ZeroExportGroupInverter *giv = grp.findInverterById(iv->getIndex());
         if (giv != nullptr) {
             groupPower += giv->power;  // Calc Data->groupPower
             switch(CfgGroupInv->invPmTarget) {
@@ -425,7 +421,7 @@ void ZeroExport::loop() {
     return;
 }
 
-uint8_t ZeroExport::getNumberOfGroups() {
+/*uint8_t ZeroExport::getNumberOfGroups() {
     return this->groups.size();
 }
 
@@ -463,22 +459,18 @@ void ZeroExport::loopThroughGroups(std::function<bool(ZeroExportGroup* grp)> cb)
         if(!cb(grp.get()))
             break;
     }
-}
+}*/
 
 void ZeroExport::tickSecond() {
     if ((!this->isInitialized) || (!this->cfg->enabled))
         return;
 
     // Reduce WaitAck every second
-    loopThroughGroups([](ZeroExportGroup* grp) {
-        if (grp == nullptr) {
-// TODO: Log
-            return true;
-        }
-        if (!grp->enabled)
+    forEachCfg([](ZeroExportGroup& grp) {
+        if (!grp.enabled)
             return true; // skip group
 
-        grp->loopThroughInverters([](ZeroExportGroupInverter *inv) {
+        grp.loopThroughInverters([](ZeroExportGroupInverter *inv) {
             if (inv == nullptr) {
 // TODO: Log
                 return true;
@@ -504,15 +496,11 @@ void ZeroExport::tickMidnight(void) {
     if ((!this->isInitialized) || (!this->cfg->enabled))
         return;
 
-    loopThroughGroups([](ZeroExportGroup* grp) {
-        if (grp == nullptr) {
-// TODO: Log
-            return true;
-        }
-        if (!grp->enabled)
+    forEachCfg([](ZeroExportGroup& grp) {
+        if (!grp.enabled)
             return true; // skip group
 
-        grp->loopThroughInverters([](ZeroExportGroupInverter *inv) {
+        grp.loopThroughInverters([](ZeroExportGroupInverter *inv) {
             if (inv == nullptr) {
 // TODO: Log
                 return true;
@@ -532,15 +520,11 @@ void ZeroExport::eventAckSetLimit(Inverter *iv) {
     if ((!this->isInitialized) || (!this->cfg->enabled))
         return;
 
-    loopThroughGroups([this, iv](ZeroExportGroup* grp) {
-        if (grp == nullptr) {
-// TODO: Log
-            return true;
-        }
-        if (!grp->enabled)
+    forEachCfg([this, iv](ZeroExportGroup& grp) {
+        if (!grp.enabled)
             return true; // skip group
 
-        grp->loopThroughInverters([this, iv, grp](ZeroExportGroupInverter *inv) {
+        grp.loopThroughInverters([this, iv, &grp](ZeroExportGroupInverter *inv) {
             if (inv == nullptr) {
 // TODO: Log
                 return true;
@@ -581,15 +565,11 @@ void ZeroExport::eventAckSetPower(Inverter *iv) {
     if ((!this->isInitialized) || (!this->cfg->enabled))
         return;
 
-    loopThroughGroups([this, iv](ZeroExportGroup* grp) {
-        if (grp == nullptr) {
-            // TODO: Log
-            return true;
-        }
-        if (!grp->enabled)
+    forEachCfg([this, iv](ZeroExportGroup& grp) {
+        if (!grp.enabled)
             return true; // skip group
 
-        grp->loopThroughInverters([this, grp, iv](ZeroExportGroupInverter *inv) {
+        grp.loopThroughInverters([this, &grp, iv](ZeroExportGroupInverter *inv) {
             if (inv == nullptr) {
 // TODO: Log
                 return true;
@@ -619,15 +599,11 @@ void ZeroExport::eventAckSetReboot(Inverter *iv) {
     if ((!this->isInitialized) || (!this->cfg->enabled))
         return;
 
-    loopThroughGroups([this, iv](ZeroExportGroup* grp) {
-        if (grp == nullptr) {
-// TODO: Log
-            return true;
-        }
-        if (!grp->enabled)
+    forEachCfg([this, iv](ZeroExportGroup& grp) {
+        if (!grp.enabled)
             return true; // skip group
 
-        grp->loopThroughInverters([this, iv, grp](ZeroExportGroupInverter *inv) {
+        grp.loopThroughInverters([this, iv, &grp](ZeroExportGroupInverter *inv) {
             if (inv == nullptr) {
 // TODO: Log
                 return true;
@@ -668,15 +644,11 @@ void ZeroExport::eventNewDataAvailable(Inverter *iv) {
     if ((!this->isInitialized) || (!this->cfg->enabled))
         return;
 
-    loopThroughGroups([this, iv](ZeroExportGroup* grp) {
-        if (grp == nullptr) {
-// TODO: Log
-            return true;
-        }
-        if (!grp->enabled)
+    forEachCfg([this, iv](ZeroExportGroup& grp) {
+        if (!grp.enabled)
             return true;
 
-        grp->loopThroughInverters([this ,iv, grp](ZeroExportGroupInverter *inv) {
+        grp.loopThroughInverters([this ,iv, &grp](ZeroExportGroupInverter *inv) {
             if (inv == nullptr) {
 // TODO: Log
                 return true;
@@ -738,7 +710,7 @@ void ZeroExport::eventNewDataAvailable(Inverter *iv) {
             }
 
             ExportQueue Entry;
-            Entry.group = grp->id;
+            Entry.group = grp.id;
             Entry.inv = inv->id;
             Entry.id = iv->getIndex();
             putQueue(Entry);
@@ -885,7 +857,7 @@ bool ZeroExport::onMqttMessageZeroExport(const std::string& topic, const std::st
                     return false; // keine valide Gruppe
                 }
 
-                ZeroExportGroup* grp = this->findGroupById(topicGroup);
+                ZeroExportGroup* grp = this->findCfgById(topicGroup);
                 if (grp == nullptr) {
                     // TODO: Log
                     return false;
@@ -1044,7 +1016,7 @@ bool ZeroExport::onMqttMessageZeroExport(const std::string& topic, const std::st
             baseTopic += "/" + topicGroup; // add '/+'
             p = topic.substr(baseTopic.length());
 
-            ZeroExportGroup *grp = this->findGroupById(topicGroup);
+            ZeroExportGroup *grp = this->findCfgById(topicGroup);
             if (grp == nullptr) {
 // TODO: log
                 return false;

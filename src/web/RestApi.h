@@ -676,13 +676,13 @@ class RestApi {
 
             JsonArray grpArr = obj.createNestedArray(F("groups"));
 
-            this->ze->loopThroughGroups([grpArr](ZeroExportGroup* grp) {
+            this->ze->forEachCfg([grpArr](ZeroExportGroup& grp) {
                 JsonObject grpObj = grpArr.createNestedObject();
-                grpObj[F("enabled")] = grp->enabled;
-                grpObj[F("name")] = grp->name;
+                grpObj[F("enabled")] = grp.enabled;
+                grpObj[F("name")] = grp.name;
 
                 JsonArray ivArr = grpObj.createNestedArray(F("inverters"));
-                grp->loopThroughInverters([ivArr](ZeroExportGroupInverter *iv) {
+                grp.loopThroughInverters([ivArr](ZeroExportGroupInverter *iv) {
                     JsonObject ivObj = ivArr.createNestedObject();
                     ivObj[F("enabled")] = iv->enabled;
 

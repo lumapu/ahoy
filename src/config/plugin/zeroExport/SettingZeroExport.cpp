@@ -33,21 +33,21 @@ void SettingZeroExport::toJson(JsonObject obj, bool includePassword) {
     obj[F("debug")] = this->debug;
     JsonArray grpArr = obj.createNestedArray(F("groups"));
     if(nullptr != this->ze) {
-        ze->loopThroughGroups([grpArr](ZeroExportGroup* grp) {
+        ze->forEachCfg([grpArr](ZeroExportGroup& grp) {
             JsonObject o = grpArr.createNestedObject();
 
             // General
-            o[F("id")] = grp->id;
-            o[F("enabled")] = grp->enabled;
-            o[F("name")] = grp->name;
+            o[F("id")] = grp.id;
+            o[F("enabled")] = grp.enabled;
+            o[F("name")] = grp.name;
 
             // Powermeter
-            o[F("pmId")] = grp->pmId;
-o[F("pmTarget")] = (uint8_t)grp->pmTarget;
+            o[F("pmId")] = grp.pmId;
+o[F("pmTarget")] = (uint8_t)grp.pmTarget;
 
             // Inverters
             JsonArray ivArr = o.createNestedArray(F("inverters"));
-            grp->loopThroughInverters([ivArr](ZeroExportGroupInverter* iv) {
+            grp.loopThroughInverters([ivArr](ZeroExportGroupInverter* iv) {
                 JsonObject oi = ivArr.createNestedObject();
                 oi[F("id")] = iv->id;
                 oi[F("enabled")] = iv->enabled;
@@ -61,19 +61,19 @@ o[F("pmTarget")] = (uint8_t)grp->pmTarget;
             });
 
             // Battery
-            o[F("batEnabled")] = grp->batEnabled;
-            o[F("batId")] = (uint8_t)grp->batId;
+            o[F("batEnabled")] = grp.batEnabled;
+            o[F("batId")] = (uint8_t)grp.batId;
 
             // Advanced
-            o[F("setPoint")] = grp->setPoint;
-            o[F("minimum")] = grp->minimum;
-            o[F("powerTolerance")] = grp->powerTolerance;
-            o[F("powerMax")] = grp->powerMax;
+            o[F("setPoint")] = grp.setPoint;
+            o[F("minimum")] = grp.minimum;
+            o[F("powerTolerance")] = grp.powerTolerance;
+            o[F("powerMax")] = grp.powerMax;
 
             // PID controller
-            o[F("Kp")] = grp->Kp;
-            o[F("Ki")] = grp->Ki;
-            o[F("Kd")] = grp->Kd;
+            o[F("Kp")] = grp.Kp;
+            o[F("Ki")] = grp.Ki;
+            o[F("Kd")] = grp.Kd;
 
             return true; // continue loopThroughGroups
         });
@@ -88,21 +88,22 @@ void SettingZeroExport::fromJson(JsonObject obj) {
     if (obj.containsKey(F("groups"))) {
         for(uint8_t i = 0; i < obj[F("groups")].size(); i++) {
             JsonObject grpObj = obj[F("groups")][i];
-            uint8_t id = this->ze->getNumberOfGroups();
+            uint8_t id = this->ze->getNumberOfCfgs();
             if(grpObj.containsKey(F("id")))
                 getVal<uint8_t>(grpObj, F("id"), &id);
 
-            ZeroExportGroup* grp = this->ze->findGroupById(id);
-            if(nullptr == grp)
-                grp = this->ze->addGroup(id);
-            else
+            ZeroExportGroup* grp = this->ze->findCfgById(id);
+            if(nullptr == grp) {
+                auto newCfg = std::make_unique<ZeroExportGroup>(id);
+                grp = this->ze->addCfg(std::move(newCfg));
+            } else
                 grp->id = i;
 
             bool removeGroup = false;
             getVal<bool>(grpObj, F("del"), &removeGroup);
 
             if(removeGroup)
-                this->ze->removeGroup(grp);
+                this->ze->removeCfg(grp);
             else {
 
                 // General
