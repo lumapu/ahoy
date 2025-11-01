@@ -10,6 +10,8 @@
 #include <array>
 #include <string>
 
+#include "AsyncJson.h"
+
 #include "../core/Component.hpp"
 
 class Scheduler : public Component {
@@ -50,8 +52,8 @@ class Scheduler : public Component {
         };
 
         std::array<TimerInfo, static_cast<size_t>(Type::COUNT)> timerInfo {{
-            { Type::Sunrise, "Sunrise" },
-            { Type::SunriseMqtt, "SunriseMqtt" },
+            { Type::Sunrise, "Sunrise Update" },
+            { Type::SunriseMqtt, "Sunrise MQTT" },
             { Type::Midnight, "Midnight" },
             { Type::Reboot, "Reboot" },
             { Type::Save, "Save" },
@@ -59,16 +61,16 @@ class Scheduler : public Component {
             { Type::Ntp, "Ntp" },
             { Type::DisableAp, "DisableAp" },
             { Type::InverterInterval, "Inverter" },
-            { Type::InverterCommunication, "InvComm"},
+            { Type::InverterCommunication, "Inv. Communication"},
             { Type::DevControlCmd, "DevControlCmd"},
-            { Type::ZeroValues, "ZeroValues" },
+            { Type::ZeroValues, "Zero Values" },
             { Type::Protection, "Protection" },
             { Type::Uart, "Uart" },
-            { Type::MqttMinute, "MqttMinute" },
+            { Type::MqttMinute, "MQTT Minute" },
             { Type::History, "History" },
             { Type::Display, "Display" },
-            { Type::MqttDiscovery, "MqttDiscovery" },
-            { Type::ZeroExport, "ZeroExport" },
+            { Type::MqttDiscovery, "MQTT Discovery" },
+            { Type::ZeroExport, "Zero Export" },
             { Type::Unknown, "Unknown" }
         }};
 
@@ -132,7 +134,7 @@ class Scheduler : public Component {
         uint64_t getTimestampMs();
         void resetTicker();
 
-        void printTicker();
+        void getTimerList(JsonObject obj);
 
     private:
         uint8_t addTicker(Callback c, uint32_t timeout, uint32_t reload, bool isTimestamp, Type type);

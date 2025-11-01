@@ -179,6 +179,7 @@ var iconSigma = [
     "M 4.013,12.76 4.333,11.187 7.867,7.893 5.773,4.76 6.093,3.24 h 5.893 L 11.64,4.893 H 8 L 10.07,8.03 6.813,11.093 h 3.88 l -0.347,1.667 z"
 ]
 
+const dateOpts = { year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit' }
 
  /**
  * GENERIC FUNCTIONS

@@ -40,6 +40,7 @@
                         parseMemory(obj.memory),
                         parseSysInfo(obj),
                         parseComponents(obj.components),
+                        parseTimers(obj.timer),
                         parseSun(obj)
                     )
                 })
@@ -160,8 +161,29 @@
                     lines = [sysRow("{#ENABLED}", badge(false, "{#FALSE}"))]
 
                 return ml("div", {}, [
-                    ml("h2", {}, "MqTT"),
-                    ...lines
+                    ml("h2", {}, "MQTT"),
+                    ...lines,
+                    parseMqttList(obj.subscription)
+                ])
+            }
+
+            function parseMqttList(obj) {
+                let lines = []
+
+                obj.forEach(it => {
+                    lines.push(
+                        ml("span", {}, it.topic),
+                        ml("span", {}, String(it.qos))
+                    )
+                })
+
+                return ml("div", {}, [
+                    ml("h2", {}, "{#SUBSCRIPTIONS}"),
+                    ml("div", {class: "grid-2 mb-2"}, [
+                        ml("span", {class: "grid-head"}, "Topic"),
+                        ml("span", {class: "grid-head"}, "QoS"),
+                        ...lines
+                    ])
                 ])
             }
             /*ENDIF_ENABLE_MQTT*/
@@ -219,10 +241,10 @@
 
             function parseSun(obj) {
                 let lines = [
-                    sysRow("{#SUNRISE}", new Date(obj.ts_sunrise * 1000).toLocaleString('de-DE')),
-                    sysRow("{#SUNSET}", new Date(obj.ts_sunset * 1000).toLocaleString('de-DE')),
-                    sysRow("{#COMMUNICATION_START}", new Date((obj.ts_sunrise + obj.ts_offsSr) * 1000).toLocaleString('de-DE')),
-                    sysRow("{#COMMUNICATION_STOP}", new Date((obj.ts_sunset + obj.ts_offsSs) * 1000).toLocaleString('de-DE')),
+                    sysRow("{#SUNRISE}", new Date(obj.ts_sunrise * 1000).toLocaleString('de-DE', dateOpts)),
+                    sysRow("{#SUNSET}", new Date(obj.ts_sunset * 1000).toLocaleString('de-DE', dateOpts)),
+                    sysRow("{#COMMUNICATION_START}", new Date((obj.ts_sunrise + obj.ts_offsSr) * 1000).toLocaleString('de-DE', dateOpts)),
+                    sysRow("{#COMMUNICATION_STOP}", new Date((obj.ts_sunset + obj.ts_offsSs) * 1000).toLocaleString('de-DE', dateOpts)),
                     sysRow("{#NIGHT_BEHAVIOR}", badge(obj.disNightComm, ((obj.disNightComm) ? "{#NOT}" : "") + " {#COMMUNICATING}", "warning")),
                 ]
 
@@ -260,6 +282,31 @@
                         ml("span", {class: "grid-head"}, "{#TOTAL_RUNTIME}"),
                         ml("span", {class: "grid-head"}, "{#MAX_DURATION}"),
                         ml("span", {class: "grid-head"}, "{#SETUP_TIME}"),
+                        ...lines
+                    ])
+                ])
+            }
+
+            function parseTimers(obj) {
+                let lines = []
+
+                obj.forEach(it => {
+                    if(!it.isTime)
+                        it.timeout = Date.now() / 1000 + it.timeout;
+                    let reload = (it.reload == 0) ? badge(true, "{#NO_RELOAD}") : String(it.reload) + "s"
+                    lines.push(
+                        ml("span", {}, it.name),
+                        ml("span", {}, new Date(it.timeout * 1000).toLocaleString('de-DE', dateOpts)),
+                        ml("span", {}, reload)
+                    )
+                })
+
+                return ml("div", {}, [
+                    ml("h2", {}, "{#TIMERS}"),
+                    ml("div", {class: "grid-3 mb-3"}, [
+                        ml("span", {class: "grid-head"}, "Name"),
+                        ml("span", {class: "grid-head"}, "{#NEXT_TRIGGER}"),
+                        ml("span", {class: "grid-head"}, "{#RELOAD_VALUE}"),
                         ...lines
                     ])
                 ])

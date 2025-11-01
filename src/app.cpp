@@ -66,9 +66,6 @@ app::app()
     #if defined(PLUGIN_BATTERY) && defined(ENABLE_MQTT)
     mSettings.cfg.battery.setBattery(&this->battery);
     #endif
-
-    mutexSendIv = xSemaphoreCreateBinaryStatic(&mutexSendIvBuffer);
-    xSemaphoreGive(mutexSendIv);
 }
 
 void app::setup() {
@@ -336,7 +333,7 @@ void app::setup() {
 
 
     #if defined(PLUGIN_ZEROEXPORT) && defined(ENABLE_MQTT)
-    registerComponent(&this->zeroExport, [this](){
+    registerComponent(&this->zeroExport, [this]() {
         zeroExport.setup(&mConfig->zeroExport, &this->powermeter, &this->battery, mConfig->mqtt.topic, &mMqtt);
         this->mqttMessageListeners.push_back([this](const std::string& topic, const std::string& payload) {
             return this->zeroExport.onMqttMessage(topic, payload);
@@ -346,6 +343,8 @@ void app::setup() {
             if(AlarmData != cmd)
                 this->zeroExport.eventNewDataAvailable(iv);
         });
+
+        Timer.everySec(std::bind(&ZeroExport::tickSecond, &zeroExport), Scheduler::Type::ZeroExport);
     });
     #endif /*PLUGIN_ZEROEXPORT*/
 
@@ -421,10 +420,6 @@ void app::regularTickers(void) {
 
     Timer.every([this]() { tickSend(); }, mConfig->dtu.sendInterval, Scheduler::Type::InverterInterval);
 
-    #if defined(PLUGIN_ZEROEXPORT) && defined(ENABLE_MQTT)
-    Timer.everySec(std::bind(&ZeroExport::tickSecond, &zeroExport), Scheduler::Type::ZeroExport);
-    #endif
-
     if(mConfig->serial.showIv)
         Timer.every([this]() { mPubSerial.tick(); }, 5, Scheduler::Type::Uart);
     //everySec([this]() { mImprov.tickSerial(); }, "impro");
@@ -496,8 +491,6 @@ void app::tickSend(void) {
 }
 
 void app::sendIv(Inverter *iv) {
-    xSemaphoreTake(mutexSendIv, portMAX_DELAY);
-
     if(iv->enable) {
         if(!iv->commEnabled) {
             Log.info("(#%d) no communication to the inverter (night time)", iv->getIndex());
@@ -514,8 +507,6 @@ void app::sendIv(Inverter *iv) {
             });
         }
     }
-
-    xSemaphoreGive(mutexSendIv);
 }
 
 
@@ -610,6 +601,10 @@ void app::subscribeExtern(const char *subTopic, uint8_t qos) {
 
 void app::unsubscribeExtern(const char *subTopic) {
     mMqtt.unsubscribeExtern(subTopic);
+}
+
+void app::getSubscriptionList(JsonObject obj) {
+    mMqtt.getSubscriptionList(obj);
 }
 #endif
 

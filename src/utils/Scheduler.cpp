@@ -131,10 +131,16 @@ void Scheduler::resetTicker() {
     this->tickerInUse.fill(false);
 }
 
-void Scheduler::printTicker() {
+void Scheduler::getTimerList(JsonObject obj) {
+    JsonArray arr = obj.createNestedArray("timer");
     for (uint8_t i = 0; i < MaxNumberOfTickers; i++) {
-        if (this->tickerInUse[i])
-            Log.info("%s, tmt: %d, rel: %d", type2String(this->ticker[i].type).data(), this->ticker[i].timeout, this->ticker[i].reload);
+        if (this->tickerInUse[i]) {
+            JsonObject sub = arr.createNestedObject();
+            sub["name"] = type2String(this->ticker[i].type).data();
+            sub["timeout"] = this->ticker[i].timeout;
+            sub["reload"] = this->ticker[i].reload;
+            sub["isTime"] = this->ticker[i].isTimestamp;
+        }
     }
 }
 

@@ -274,6 +274,16 @@ void PubMqtt::sendDiscoveryConfig() {
     this->discovery.sendConfig(this->deviceName, this->config->topic, this->config->json);
 }
 
+void PubMqtt::getSubscriptionList(JsonObject obj) {
+    JsonArray arr = obj.createNestedArray("subscription");
+    for(const auto& [topic, qos] : this->subscribedTopics) {
+        this->client.subscribe(topic.c_str(), qos);
+        JsonObject sub = arr.createNestedObject();
+        sub["topic"] = topic.c_str();
+        sub["qos"] = qos;
+    }
+}
+
 void PubMqtt::onNetworkConnectionChanged(bool connected) {
     this->networkConnected = connected;
     if(connected && this->enabled)

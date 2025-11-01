@@ -66,6 +66,7 @@ class PubMqtt : public Component {
         void subscribeExtern(const std::string& subTopic, uint8_t qos = QOS_0);
         void unsubscribeExtern(const std::string subTopic);
         void sendDiscoveryConfig();
+        void getSubscriptionList(JsonObject obj);
 
         void onNetworkConnectionChanged(bool connected);
         void onPayloadEvent(uint8_t cmd, Inverter *iv);

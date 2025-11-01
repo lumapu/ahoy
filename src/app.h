@@ -204,6 +204,10 @@ class app : public IApp, ComponentControl {
             this->ComponentControl::getComponentTimings(obj);
         }
 
+        void getTimerList(JsonObject obj) override {
+            Timer.getTimerList(obj);
+        }
+
         bool saveSettings(bool reboot) override {
             this->showRebootRequest = true; // only message on index, no reboot
             this->savePending = true;
@@ -451,6 +455,7 @@ class app : public IApp, ComponentControl {
         #if defined(ENABLE_MQTT)
         void subscribeExtern(const char *subTopic, uint8_t qos = PubMqtt::QOS_0) override;
         void unsubscribeExtern(const char *subTopic) override;
+        void getSubscriptionList(JsonObject obj) override;
         #endif
 
 	    void onInverterAdded(Inverter *iv);
@@ -519,9 +524,6 @@ class app : public IApp, ComponentControl {
         bool saveReboot;
         bool showRebootRequest;
         bool credentialsChanged;
-
-        SemaphoreHandle_t mutexSendIv;
-        StaticSemaphore_t mutexSendIvBuffer;
 
         bool mqttEnabled;
         #if defined(ENABLE_MQTT)

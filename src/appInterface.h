@@ -21,6 +21,7 @@ class IApp {
         virtual void registerComponent(Component *comp, std::function<void()> setupCb = nullptr) = 0;
         virtual void unregisterComponent(Component::Type type) = 0;
         virtual void getComponentTimings(JsonObject obj) = 0;
+        virtual void getTimerList(JsonObject obj) = 0;
 
         virtual bool saveSettings(bool reboot) = 0;
         virtual bool isSettingsCrcValid() = 0;
@@ -68,6 +69,7 @@ class IApp {
 
         virtual void subscribeExtern(const char *subTopic, uint8_t qos) = 0;
         virtual void unsubscribeExtern(const char *subTopic) = 0;
+        virtual void getSubscriptionList(JsonObject obj) = 0;
         #endif
 
         #if defined(ETHERNET)

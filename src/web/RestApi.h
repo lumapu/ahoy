@@ -440,6 +440,7 @@ class RestApi {
             #endif
 
             this->app->getComponentTimings(obj);
+            this->app->getTimerList(obj);
         }
 
         void getIvPowerLimitAck(JsonObject obj, uint8_t id) {
@@ -867,6 +868,7 @@ class RestApi {
                 obj[F("fail_cnt")] = failCnt;
                 obj[F("outdated_cnt")] = outdated;
             });
+            this->app->getSubscriptionList(obj);
             #endif
             obj[F("en")] = mConfig->mqtt.enabled;
         }

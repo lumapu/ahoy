@@ -325,8 +325,8 @@
                 },
                 {
                     "token": "LOG_TO_MQTT",
-                    "en": "Send Serial debug over MqTT",
-                    "de": "sende serielles Log &uuml;ber MqTT"
+                    "en": "Send Serial debug over MQTT",
+                    "de": "sende serielles Log &uuml;ber MQTT"
                 },
                 {
                     "token": "FUNCTION_FILTER",
@@ -975,8 +975,8 @@
                 },
                 {
                     "token": "LED_MQTT_CONNECTED",
-                    "en": "MqTT connected",
-                    "de": "MqTT verbunden"
+                    "en": "MQTT connected",
+                    "de": "MQTT verbunden"
                 },
                 {
                     "token": "LED_NIGHT_TIME",
@@ -2140,6 +2140,11 @@
                     "de": "TCP nicht verbunden"
                 },
                 {
+                    "token": "SUBSCRIPTIONS",
+                    "en": "MQTT Subscriptions",
+                    "de": "MQTT Subscriptions"
+                },
+                {
                     "token": "COMPONENTS",
                     "en": "Components",
                     "de": "Komponenten"
@@ -2158,6 +2163,26 @@
                     "token": "SETUP_TIME",
                     "en": "Setup time",
                     "de": "Init-Dauer"
+                },
+                {
+                    "token": "TIMERS",
+                    "en": "Timers",
+                    "de": "Zeitgeber"
+                },
+                {
+                    "token": "NEXT_TRIGGER",
+                    "en": "next trigger",
+                    "de": "nächste Ausf&uuml;hrung"
+                },
+                {
+                    "token": "RELOAD_VALUE",
+                    "en": "auto reload value",
+                    "de": "auto. Auffrischung"
+                },
+                {
+                    "token": "NO_RELOAD",
+                    "en": "no reload",
+                    "de": "falsch"
                 }
             ]
         },
