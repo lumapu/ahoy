@@ -52,12 +52,6 @@ class ZeroExport : public Component, public ConfigRegistry<ZeroExportGroup> {
         void setup(SettingZeroExport *cfg, Powermeter *pm, Battery *bat, const std::string mqttTopic, PubMqtt *mqtt);
         void loop();
 
-        /*uint8_t getNumberOfGroups();
-        ZeroExportGroup* addGroup(uint8_t id);
-        bool removeGroup(ZeroExportGroup* grp);
-        ZeroExportGroup* findGroupById(uint8_t id);
-        void loopThroughGroups(std::function<bool(ZeroExportGroup* grp)> cb);*/
-
         void tickSecond();
         void tickMidnight();
 
