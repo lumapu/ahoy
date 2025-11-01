@@ -48,7 +48,7 @@ void Network::updateWifiCredentials(const char stationSSID[], const char station
     this->config.updateWifiCredentials(std::string(stationSSID), std::string(stationPwd));
     Timer.once([this]() {
         begin();
-    }, 1, "net");
+    }, 1, Scheduler::Type::Network);
 }
 
 void Network::loop() {

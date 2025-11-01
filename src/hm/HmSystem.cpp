@@ -214,10 +214,10 @@ void HmSystem::checkInverterNightTime() {
     });
 
     if(restartTick) // at least one inverter
-        Timer.onceAt([this]() { checkInverterNightTime(); }, nxtTrig, "ivCom");
+        Timer.onceAt([this]() { checkInverterNightTime(); }, nxtTrig, Scheduler::Type::InverterCommunication);
 
     if (0 != zeroValues) // at least one inverter
-        Timer.onceAt([this]() { zeroIvValues(!CheckAvail, SkipYieldDay); }, zeroValues, "tZero");
+        Timer.onceAt([this]() { zeroIvValues(!CheckAvail, SkipYieldDay); }, zeroValues, Scheduler::Type::ZeroValues);
 }
 
 

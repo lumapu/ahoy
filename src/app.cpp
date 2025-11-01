@@ -192,7 +192,7 @@ void app::setup() {
             if(connected)
                 this->ntp.updateTime(this->mNetwork->isWiredConnection());
         });
-        Timer.every([this]() { this->ntp.updateTime(this->mNetwork->isWiredConnection()); }, mConfig->ntp.interval * 60, "ntp");
+        Timer.every([this]() { this->ntp.updateTime(this->mNetwork->isWiredConnection()); }, mConfig->ntp.interval * 60, Scheduler::Type::Ntp);
     });
 
 
@@ -403,8 +403,7 @@ void app::onNetwork(bool connected) {
     }
 
     if(connected) {
-        Timer.resetTickerByName("tSend");
-        Timer.every([this]() { tickSend(); }, mConfig->dtu.sendInterval, "tSend");
+        Timer.every([this]() { tickSend(); }, mConfig->dtu.sendInterval, Scheduler::Type::InverterInterval);
 
         if(this->credentialsChanged) {
             this->credentialsChanged = false;
@@ -420,17 +419,18 @@ void app::onNetwork(bool connected) {
 void app::regularTickers(void) {
     Log.debug(DebugPrint::Function::System, "regularTickers");
 
-    Timer.every([this]() { tickSend(); }, mConfig->dtu.sendInterval, "tSend");
+    Timer.every([this]() { tickSend(); }, mConfig->dtu.sendInterval, Scheduler::Type::InverterInterval);
 
     #if defined(PLUGIN_ZEROEXPORT) && defined(ENABLE_MQTT)
-    Timer.everySec(std::bind(&ZeroExport::tickSecond, &zeroExport), "ZeroExport");
+    Timer.everySec(std::bind(&ZeroExport::tickSecond, &zeroExport), Scheduler::Type::ZeroExport);
     #endif
 
-    Timer.every([this]() { mPubSerial.tick(); }, 5, "uart");
+    if(mConfig->serial.showIv)
+        Timer.every([this]() { mPubSerial.tick(); }, 5, Scheduler::Type::Uart);
     //everySec([this]() { mImprov.tickSerial(); }, "impro");
 
     #if defined(ENABLE_HISTORY)
-    Timer.everySec([this]() { mHistory.tickerSecond(); }, "hist");
+    Timer.everySec([this]() { mHistory.tickerSecond(); }, Scheduler::Type::History);
     #endif
 
     #if defined(ENABLE_SIMULATOR)
@@ -441,7 +441,7 @@ void app::regularTickers(void) {
 void app::onNtpUpdate(uint32_t utcTimestamp) {
     if(0 == utcTimestamp) {
         // try again in 5s
-        Timer.once([this]() { this->ntp.updateTime(this->mNetwork->isWiredConnection()); }, 5, "ntp");
+        Timer.once([this]() { this->ntp.updateTime(this->mNetwork->isWiredConnection()); }, 5, Scheduler::Type::Ntp);
     } else {
         Timer.setTimestamp(utcTimestamp);
         Log.info("[NTP]: %s UTC", ah::getDateTimeStr(utcTimestamp).c_str());
@@ -452,13 +452,11 @@ void app::onNtpUpdate(uint32_t utcTimestamp) {
 
         uint32_t localTime = gTimezone.toLocal(utcTimestamp);
         uint32_t midTrig = gTimezone.toUTC(localTime - (localTime % 86400) + 86400);  // next midnight local time
-        Timer.resetTickerByName("midNi");
-        Timer.onceAt([this]() { tickMidnight(); }, midTrig, "midNi");
+        Timer.onceAt([this]() { tickMidnight(); }, midTrig, Scheduler::Type::Midnight);
 
         if (mConfig->sys.schedReboot) {
             uint32_t rebootTrig = gTimezone.toUTC(localTime - (localTime % 86400) + 86410);  // reboot 10 secs after midnght
-            Timer.resetTickerByName("midRe");
-            Timer.onceAt([this]() { tickReboot(); }, rebootTrig, "midRe");
+            Timer.onceAt([this]() { tickReboot(); }, rebootTrig, Scheduler::Type::Reboot);
         }
 
         this->sunEvents.onTimeUpdate(utcTimestamp);
@@ -468,8 +466,7 @@ void app::onNtpUpdate(uint32_t utcTimestamp) {
 void app::tickMidnight(void) {
     uint32_t localTime = gTimezone.toLocal(Timer.getTimestamp());
     uint32_t nxtTrig = gTimezone.toUTC(localTime - (localTime % 86400) + 86400);  // next midnight local time
-    Timer.resetTickerByName("midNi");
-    Timer.onceAt([this]() { tickMidnight(); }, nxtTrig, "midNi");
+    Timer.onceAt([this]() { tickMidnight(); }, nxtTrig, Scheduler::Type::Midnight);
 
     mSys.tickMidnight();
 
@@ -597,7 +594,7 @@ void app::mqttSubRxCb(const std::string& topic, const std::string& payload, size
                 if (payload == "1" || payload == "true") {
                     mMqtt.publish(topic.c_str(), "received", false, PubMqtt::QOS_2);
                     yield();
-                    Timer.once(std::bind(&app::tickReboot, this), 1, "rboot");
+                    Timer.once(std::bind(&app::tickReboot, this), 1, Scheduler::Type::Reboot);
                 }
             }
         }
@@ -631,8 +628,8 @@ void app::onInverterAdded(Inverter *iv) {
 
 void app::onSettingsChanged(const SettingChanges& changes) {
     if(changes.isSet(SettingChange::Dtu)) {
-        Timer.resetTickerByName("tSend");
-        Timer.every([this]() { tickSend(); }, mConfig->dtu.sendInterval, "tSend");
+        Timer.resetTickerByType(Scheduler::Type::InverterInterval);
+        Timer.every([this]() { tickSend(); }, mConfig->dtu.sendInterval, Scheduler::Type::InverterInterval);
 
         reconfigureComponent(Component::Type::Communication);
         reconfigureComponent(Component::Type::Dtu);

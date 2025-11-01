@@ -8,7 +8,7 @@
 
 
 Scheduler::Scheduler()
-    : Component(Type::Scheduler)
+    : Component(Component::Type::Scheduler)
 
     , timestamp {0}
     , uptime {0}
@@ -61,40 +61,40 @@ void Scheduler::loop(void) {
 
 }
 
-uint8_t Scheduler::once(scdCb c, uint32_t timeout, const char *name) {
-    return addTicker(c, timeout, 0, false, name);
+uint8_t Scheduler::once(Callback cb, uint32_t timeout, Type type) {
+    return addTicker(cb, timeout, 0, false, type);
 }
 
-uint8_t Scheduler::onceAt(scdCb c, uint32_t timestamp, const char *name) {
-    return addTicker(c, timestamp, 0, true, name);
+uint8_t Scheduler::onceAt(Callback cb, uint32_t timestamp, Type type) {
+    return addTicker(cb, timestamp, 0, true, type);
 }
 
-uint8_t Scheduler::every(scdCb c, uint32_t interval, const char *name) {
-    return addTicker(c, interval, interval, false, name);
+uint8_t Scheduler::every(Callback cb, uint32_t interval, Type type) {
+    return addTicker(cb, interval, interval, false, type);
 }
 
-uint8_t Scheduler::every(scdCb c, TimeStep interval, const char *name) {
-    return addTicker(c, static_cast<uint32_t>(interval), static_cast<uint32_t>(interval), false, name);
+uint8_t Scheduler::every(Callback cb, TimeStep interval, Type type) {
+    return addTicker(cb, static_cast<uint32_t>(interval), static_cast<uint32_t>(interval), false, type);
 }
 
-uint8_t Scheduler::everySec(scdCb c, const char *name) {
-    return every(c, TimeStep::Second, name);
+uint8_t Scheduler::everySec(Callback cb, Type type) {
+    return every(cb, TimeStep::Second, type);
 }
 
-uint8_t Scheduler::everyMin(scdCb c, const char *name)  {
-    return every(c, TimeStep::Minute, name);
+uint8_t Scheduler::everyMin(Callback cb, Type type)  {
+    return every(cb, TimeStep::Minute, type);
 }
 
-uint8_t Scheduler::everyHour(scdCb c, const char *name) {
-    return every(c, TimeStep::Hour, name);
+uint8_t Scheduler::everyHour(Callback cb, Type type) {
+    return every(cb, TimeStep::Hour, type);
 }
 
-uint8_t Scheduler::every12h(scdCb c, const char *name) {
-    return every(c, TimeStep::HalfDay, name);
+uint8_t Scheduler::every12h(Callback cb, Type type) {
+    return every(cb, TimeStep::HalfDay, type);
 }
 
-uint8_t Scheduler::everyDay(scdCb c, const char *name) {
-    return every(c, TimeStep::Day, name);
+uint8_t Scheduler::everyDay(Callback cb, Type type) {
+    return every(cb, TimeStep::Day, type);
 }
 
 void Scheduler::setTimestamp(uint32_t ts) {
@@ -105,10 +105,10 @@ uint32_t Scheduler::getTimestamp() {
     return this->timestamp;
 }
 
-bool Scheduler::resetTickerByName(const char* name) {
+bool Scheduler::resetTickerByType(Type type) {
     for (uint8_t id = 0; id < MaxNumberOfTickers; id++) {
         if (this->tickerInUse[id]) {
-            if(strncmp(name, this->ticker[id].name, strlen(name)) == 0) {
+            if(this->ticker[id].type == type) {
                 this->ticker[id].timeout = this->ticker[id].reload;
                 this->tickerInUse[id] = false;
                 return true;
@@ -131,24 +131,23 @@ void Scheduler::resetTicker() {
     this->tickerInUse.fill(false);
 }
 
-void Scheduler::printSchedulers() {
+void Scheduler::printTicker() {
     for (uint8_t i = 0; i < MaxNumberOfTickers; i++) {
         if (this->tickerInUse[i])
-            Log.info("%s, tmt: %d, rel: %d", this->ticker[i].name, this->ticker[i].timeout, this->ticker[i].reload);
+            Log.info("%s, tmt: %d, rel: %d", type2String(this->ticker[i].type).data(), this->ticker[i].timeout, this->ticker[i].reload);
     }
 }
 
-uint8_t Scheduler::addTicker(scdCb c, uint32_t timeout, uint32_t reload, bool isTimestamp, const char *name) {
-    resetTickerByName(name); // reset ticker with same name
+uint8_t Scheduler::addTicker(Callback cb, uint32_t timeout, uint32_t reload, bool isTimestamp, Type type) {
+    resetTickerByType(type); // reset ticker of same type
     for (uint8_t i = 0; i < MaxNumberOfTickers; i++) {
         if (!this->tickerInUse[i]) {
             this->tickerInUse[i] = true;
-            this->ticker[i].c = c;
+            this->ticker[i].cb = cb;
             this->ticker[i].timeout = timeout;
             this->ticker[i].reload = reload;
             this->ticker[i].isTimestamp = isTimestamp;
-            strncpy(this->ticker[i].name, name, 5);
-            this->ticker[i].name[5]=0;
+            this->ticker[i].type = type;
             if (timeout == 0 && reload == false)
                 this->fastTicker = true;
             return i;
@@ -168,7 +167,7 @@ inline void Scheduler::checkTicker() {
                     this->tickerInUse[i] = false;
                 else
                     this->ticker[i].timeout = this->ticker[i].reload;
-                (this->ticker[i].c)();
+                (this->ticker[i].cb)();
                 yield();
             }
             else // not expired

@@ -14,7 +14,7 @@ Protection::Protection(const std::string pwd)
     , token {}
     {
 
-    Timer.everySec([this]() { tickSecond(); }, "prot");
+    Timer.everySec([this]() { tickSecond(); }, Scheduler::Type::Protection);
 }
 
 Protection* Protection::getInstance(const std::string pwd) {

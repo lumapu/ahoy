@@ -39,7 +39,6 @@ class PubMqtt : public Component {
 
     private: /*types*/
         constexpr static const char* const SubscriptionSetTime = "setup/set_time";
-        constexpr static const char* const TimerMinuteName = "mqttM";
         constexpr static uint16_t MaxAgePublishMessageMs = 10000;
 
         enum class Status : uint8_t {

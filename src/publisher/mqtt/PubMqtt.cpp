@@ -47,7 +47,7 @@ PubMqtt::PubMqtt(IApp* app, HmSystem* sys, SubscriptionCb subscriptionCb)
     this->client.onConnect([this](bool sessionPreset) { onConnect(sessionPreset); });
     this->client.onDisconnect([this](DisconnectReason reason) {
         this->disconnectReason = reason;
-        Timer.resetTickerByName(TimerMinuteName);
+        Timer.resetTickerByType(Scheduler::Type::MqttMinute);
         if(this->enabled)
             this->client.connect();
     });
@@ -72,7 +72,7 @@ void PubMqtt::setup(const SettingMqtt& config, const std::string devName, uint16
     this->deviceName = devName;
 
     if (!this->config->enabled) {
-        Timer.resetTickerByName(TimerMinuteName);
+        Timer.resetTickerByType(Scheduler::Type::MqttMinute);
         return; // MQTT is disabled
     }
 
@@ -279,7 +279,7 @@ void PubMqtt::onNetworkConnectionChanged(bool connected) {
     if(connected && this->enabled)
         this->client.connect();
     else {
-        Timer.resetTickerByName(TimerMinuteName);
+        Timer.resetTickerByType(Scheduler::Type::MqttMinute);
         this->client.disconnect();
     }
 }
@@ -338,7 +338,6 @@ void PubMqtt::onConnect(bool sessionPreset) {
     subscribe(this->val.data(), QOS_2);
     subscribe(SubscriptionSetTime);
 
-    Timer.resetTickerByName(TimerMinuteName); // reset to prevent multiple timers of same type
     Timer.everyMin([this]() {
         snprintf(this->val.data(), this->val.size(), "%u", Timer.getUptime());
         publish("uptime", this->val.data());
@@ -351,7 +350,7 @@ void PubMqtt::onConnect(bool sessionPreset) {
 
         snprintf(this->val.data(), this->val.size(), "%.2f", ah::readTemperature());
         publish("cpu_temp", this->val.data());
-    }, TimerMinuteName);
+    }, Scheduler::Type::MqttMinute);
 
     for(const auto& [topic, qos] : this->subscribedTopics) {
         this->client.subscribe(topic.c_str(), qos);

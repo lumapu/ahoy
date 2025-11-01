@@ -68,7 +68,7 @@ void SunEvents::tickCalcSunrise() {
         calculateSunriseSunset(timestamp + 86400, this->calculatedTimezoneOffset, this->lat, this->lon);
 
     uint32_t nxtTrig = this->sunset + this->offsetSecEvening + 60; // set next trigger to communication stop, +60 for safety that it is certain past communication stop
-    Timer.onceAt([this]() { tickCalcSunrise(); }, nxtTrig, "Sunri");
+    Timer.onceAt([this]() { tickCalcSunrise(); }, nxtTrig, Scheduler::Type::Sunrise);
 
     if(nullptr != this->onUpdateCb)
         this->onUpdateCb(this->sunrise, this->sunset, this->offsetSecMorning, this->offsetSecEvening);
@@ -76,7 +76,7 @@ void SunEvents::tickCalcSunrise() {
     Timer.onceAt([this]() {
         if(nullptr != this->onSunriseCb)
             this->onSunriseCb(this->sunrise, this->sunset, this->offsetSecMorning, this->offsetSecEvening);
-    }, nxtTrig, "mqSr"); // trigger on sunrise to update 'dis_night_comm'
+    }, nxtTrig, Scheduler::Type::SunriseMqtt); // trigger on sunrise to update 'dis_night_comm'
 }
 
 void SunEvents::calculateSunriseSunset(uint32_t utcTs, uint32_t offset, float lat, float lon) {

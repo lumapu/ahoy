@@ -818,7 +818,7 @@ void WebServer::onAbout(AsyncWebServerRequest *request) {
 }
 
 void WebServer::onDebug(AsyncWebServerRequest *request) {
-    Timer.printSchedulers();
+    Timer.printTicker();
     AsyncWebServerResponse *response = request->beginResponse(200, F("text/html; charset=UTF-8"), "ok");
     /*if(request->hasParam("n")) {
         messNum = request->getParam("n")->value().toInt();

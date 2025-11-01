@@ -211,7 +211,7 @@ class app : public IApp, ComponentControl {
             if(reboot) {
                 Timer.resetTicker();
             }
-            Timer.once(std::bind(&app::tickSave, this), 3, "save");
+            Timer.once(std::bind(&app::tickSave, this), 3, Scheduler::Type::Save);
             return true;
         }
 
@@ -234,7 +234,7 @@ class app : public IApp, ComponentControl {
         void disableAP(uint8_t delaySeconds) override {
             if(0 == delaySeconds)
                 delaySeconds = 1;
-            Timer.once([this]() { mNetwork->disableAP(true); }, delaySeconds, "disAp");
+            Timer.once([this]() { mNetwork->disableAP(true); }, delaySeconds, Scheduler::Type::DisableAp);
         }
 
         bool getAvailNetworks(JsonObject obj) override {
@@ -296,7 +296,7 @@ class app : public IApp, ComponentControl {
             #if defined(ENABLE_HISTORY)
             mHistory.backupToFile();
             #endif
-            Timer.once(std::bind(&app::tickReboot, this), 3, "rboot");
+            Timer.once(std::bind(&app::tickReboot, this), 3, Scheduler::Type::Reboot);
         }
 
         void setUpdateState() override {
@@ -322,7 +322,7 @@ class app : public IApp, ComponentControl {
 
         #if defined(ENABLE_MQTT)
         void setMqttDiscoveryFlag() override {
-            Timer.once(std::bind(&PubMqtt::sendDiscoveryConfig, &mMqtt), 1, "disCf");
+            Timer.once(std::bind(&PubMqtt::sendDiscoveryConfig, &mMqtt), 1, Scheduler::Type::MqttDiscovery);
         }
 
         bool getMqttIsConnected() override {
@@ -485,7 +485,7 @@ class app : public IApp, ComponentControl {
         void triggerTickSend(uint8_t id) override {
             Timer.once([this, id]() {
                 sendIv(mSys.findInverterById(id));
-            }, 0, "devct");
+            }, 0, Scheduler::Type::DevControlCmd);
         }
 
         void tickSend(void);

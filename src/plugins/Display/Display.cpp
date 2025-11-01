@@ -87,7 +87,7 @@ void Display::setup(SettingDisplay *cfg) {
 
     Timer.everySec([this]() {
         tickSec = true;
-    }, "dispS");
+    }, Scheduler::Type::Display);
 }
 
 void Display::onPayloadEvent(uint8_t cmd) {
