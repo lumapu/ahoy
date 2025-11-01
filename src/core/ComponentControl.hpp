@@ -48,7 +48,7 @@ class ComponentControl {
             { Type::Webserial, "Webserial" },
             { Type::Mqtt, "Mqtt" },
             { Type::Display, "Display" },
-            { Type::HttpClient, "HttpClient" },
+            { Type::HttpQueue, "HttpQueue" },
             { Type::ZeroExport, "ZeroExport" },
             { Type::Powermeter, "Powermeter" },
             { Type::Consumer, "Consumer" },

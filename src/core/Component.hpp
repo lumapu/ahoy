@@ -25,7 +25,7 @@ class Component {
             Webserial,
             Mqtt,
             Display,
-            HttpClient,
+            HttpQueue,
             ZeroExport,
             Powermeter,
             Consumer,

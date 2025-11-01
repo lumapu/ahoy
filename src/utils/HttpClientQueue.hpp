@@ -64,7 +64,7 @@ class HttpClientQueue : public Component {
 
     public:
         HttpClientQueue()
-            : Component {Type::HttpClient}
+            : Component {Type::HttpQueue}
             , taskHandle {nullptr}
             , taskRunning(false)
             , networkConnected {false}
