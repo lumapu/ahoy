@@ -108,6 +108,10 @@ void PubMqtt::loop() {
     auto [rxBuf, rxLostCnt] = this->rxBuffer.consume();
     if(!rxBuf.empty()) {
         for(const auto& rxEntry : rxBuf) {
+            for(auto& [topic, qos, cnt] : this->subscribedTopics) {
+                if(topic == rxEntry.topic)
+                    cnt++;
+            }
             if(nullptr != this->subscriptionCb) {
                 (this->subscriptionCb)(rxEntry.topic, rxEntry.payload, rxEntry.index, rxEntry.total);
                 this->rxCnt++;
@@ -237,7 +241,7 @@ void PubMqtt::onPublishEvent(const uint16_t packetId) {
 
 void PubMqtt::subscribe(const std::string& subTopic, uint8_t qos) {
     std::string topic = this->config->topic + "/" + subTopic;
-    this->subscribedTopics.emplace_back(std::make_pair(topic, qos));
+    this->subscribedTopics.emplace_back(std::make_tuple(topic, qos, 0));
 
     if(!this->client.connected())
         return;
@@ -246,7 +250,7 @@ void PubMqtt::subscribe(const std::string& subTopic, uint8_t qos) {
 }
 
 void PubMqtt::subscribeExtern(const std::string& subTopic, uint8_t qos) {
-    this->subscribedTopics.emplace_back(std::make_pair(subTopic, qos));
+    this->subscribedTopics.emplace_back(std::make_tuple(topic, qos, 0));
 
     if(!this->client.connected())
         return;
@@ -260,7 +264,7 @@ void PubMqtt::unsubscribeExtern(const std::string subTopic) {
 
     this->client.unsubscribe(subTopic.c_str());  // add as many topics as you like
     for(auto it = this->subscribedTopics.begin(); it != this->subscribedTopics.end(); ) {
-        if((*it).first == subTopic)
+        if(std::get<0>(*it) == subTopic)
             it = this->subscribedTopics.erase(it);
         else
             ++it;
@@ -276,11 +280,12 @@ void PubMqtt::sendDiscoveryConfig() {
 
 void PubMqtt::getSubscriptionList(JsonObject obj) {
     JsonArray arr = obj.createNestedArray("subscription");
-    for(const auto& [topic, qos] : this->subscribedTopics) {
+    for(const auto& [topic, qos, cnt] : this->subscribedTopics) {
         this->client.subscribe(topic.c_str(), qos);
         JsonObject sub = arr.createNestedObject();
         sub["topic"] = topic.c_str();
         sub["qos"] = qos;
+        sub["cnt"] = cnt;
     }
 }
 
@@ -362,7 +367,7 @@ void PubMqtt::onConnect(bool sessionPreset) {
         publish("cpu_temp", this->val.data());
     }, Scheduler::Type::MqttMinute);
 
-    for(const auto& [topic, qos] : this->subscribedTopics) {
+    for(const auto& [topic, qos, cnt] : this->subscribedTopics) {
         this->client.subscribe(topic.c_str(), qos);
         Log.info("subscribe topic: %s", topic.c_str());
     }

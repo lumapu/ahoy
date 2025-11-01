@@ -2145,6 +2145,11 @@
                     "de": "MQTT Subscriptions"
                 },
                 {
+                    "token": "COUNT",
+                    "en": "counter",
+                    "de": "Z&auml;hler"
+                },
+                {
                     "token": "COMPONENTS",
                     "en": "Components",
                     "de": "Komponenten"

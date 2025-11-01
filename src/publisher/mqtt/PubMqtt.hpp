@@ -113,7 +113,7 @@ class PubMqtt : public Component {
         PubMqttInverter inverterData;
         PubMqttDiscovery discovery;
 
-        std::vector<std::pair<std::string, uint8_t>> subscribedTopics;
+        std::vector<std::tuple<std::string, uint8_t, uint32_t>> subscribedTopics;
 };
 
 #endif /*ENABLE_MQTT*/

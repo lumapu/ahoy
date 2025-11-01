@@ -173,15 +173,17 @@
                 obj.forEach(it => {
                     lines.push(
                         ml("span", {}, it.topic),
-                        ml("span", {}, String(it.qos))
+                        ml("span", {}, String(it.qos)),
+                        ml("span", {}, String(it.cnt))
                     )
                 })
 
                 return ml("div", {}, [
                     ml("h2", {}, "{#SUBSCRIPTIONS}"),
-                    ml("div", {class: "grid-2 mb-2"}, [
+                    ml("div", {class: "grid-3 mb-3"}, [
                         ml("span", {class: "grid-head"}, "Topic"),
                         ml("span", {class: "grid-head"}, "QoS"),
+                        ml("span", {class: "grid-head"}, "{#COUNT}"),
                         ...lines
                     ])
                 ])
