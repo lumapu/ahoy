@@ -1241,7 +1241,7 @@
                 {
                     "token": "PM_MQTT_SEND_DATA",
                     "en": "Send Data over MQTT",
-                    "de": "Sende Daten über MQTT"
+                    "de": "Sende Daten &uuml;ber MQTT"
                 },
 
 
@@ -2177,7 +2177,7 @@
                 {
                     "token": "NEXT_TRIGGER",
                     "en": "next trigger",
-                    "de": "nächste Ausf&uuml;hrung"
+                    "de": "n&auml;chste Ausf&uuml;hrung"
                 },
                 {
                     "token": "RELOAD_VALUE",

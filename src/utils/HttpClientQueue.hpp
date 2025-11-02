@@ -106,9 +106,9 @@ class HttpClientQueue : public Component {
             }
         }
 
-        void add(const std::string& url, const std::string& auth, Callback callback) {
+        bool add(const std::string& url, const std::string& auth, Callback callback) {
             if(!this->networkConnected)
-                return; // do not accept requests when network is down
+                return false; // do not accept requests when network is down
 
             SemaphoreLock lock(requestMutex, MutexTimeout);
             if (lock) {
@@ -125,6 +125,8 @@ class HttpClientQueue : public Component {
                 else
                     Log.info("HttpClientQueue: URL bereits in Queue: %s", url.c_str());
             }
+
+            return true;
         }
 
         void onNetworkConnectionChanged(bool connected) {
