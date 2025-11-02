@@ -13,7 +13,7 @@ DbgSyslog::DbgSyslog()
     , deviceName("Ahoy")
     , syslogServerIP(0, 0, 0, 0)
     , syslogPort(514)
-    , connected(false)
+    , networkConnected(false)
     , taskHandle (nullptr)
     , lostCnt(0)
 {
@@ -70,6 +70,9 @@ void DbgSyslog::worker(DbgSyslog* self) {
 void DbgSyslog::loop(void) {
     auto [buf, lostCnt] = this->buffer.consume();
 
+    if(!this->networkConnected)
+        return;
+
     if (buf.empty()) {
         vTaskDelay(1);
         return;
@@ -90,15 +93,15 @@ void DbgSyslog::loop(void) {
 
 void DbgSyslog::setNetworkState(bool connected) {
     if (connected && this->enabled)
-        this->connected = udp.begin(this->syslogPort);
+        this->networkConnected = udp.begin(this->syslogPort);
     else {
-        this->connected = false;
+        this->networkConnected = false;
         udp.stop();
     }
 }
 
 void DbgSyslog::callback(Level level, uint64_t timestampMs, const char* text) {
-    if (!this->connected || !this->enabled) {
+    if (!this->networkConnected || !this->enabled) {
         return;
     }
 
@@ -131,9 +134,8 @@ void DbgSyslog::callback(Level level, uint64_t timestampMs, const char* text) {
 }
 
 void DbgSyslog::log(uint8_t facility, uint8_t severity, const char* msg) {
-    if (!udp.beginPacket(this->syslogServerIP, this->syslogPort)) {
+    if (!udp.beginPacket(this->syslogServerIP, this->syslogPort))
         return;
-    }
 
     int pri = facility * 8 + severity;
     std::string syslogMsg = "<" + std::to_string(pri) + ">";

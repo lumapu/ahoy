@@ -134,6 +134,9 @@ void PubMqtt::loop() {
                 }
             } else {
                 Log.debug(DebugPrint::Function::Mqtt, "loop: topic: %s packetid: %u - not send", it->topic.c_str(), it->packetId);
+                if((!this->networkConnected) && (it->qos == QOS_0)) { // delete all messages in outbox with QoS2 if network not connected
+                    it =txBuffer.erase(it);
+                }
                 this->notConnectedCnt++;
                 break;
             }

@@ -76,7 +76,7 @@ class DbgSyslog : public Component {
         std::string deviceName;
         IPAddress syslogServerIP;
         uint16_t syslogPort;
-        bool connected;
+        bool networkConnected;
         WiFiUDP udp;
 
         TaskHandle_t taskHandle;

@@ -74,11 +74,11 @@ void app::setup() {
 
     registerComponent(&Log, [this]() {
         Log.setup(this, [this](DebugPrint::Level level, uint64_t timestamp, const char* msg) {
+            #if defined(ENABLE_SYSLOG)
+            this->syslog.callback(level, timestamp, msg);
+            #endif
             #if defined(FEATURE_WEBSERIAL)
             this->web.debugLogCallback(level, timestamp, msg);
-            #endif
-            #if defined(ENABLE_SYSLOG)
-            syslog.callback(level, timestamp, msg);
             #endif
         });
     });
@@ -276,7 +276,7 @@ void app::setup() {
 
     #ifdef ENABLE_SYSLOG
     registerComponent(&syslog, [this]() {
-        syslog.setup(mConfig->sys.deviceName, mConfig->serial.syslogEnabled,
+        this->syslog.setup(mConfig->sys.deviceName, mConfig->serial.syslogEnabled,
                      mConfig->serial.syslogIp, mConfig->serial.syslogPort);
     });
     #endif
@@ -411,7 +411,10 @@ void app::onNetwork(bool connected) {
     }
 
     #if defined(ENABLE_SYSLOG)
-    syslog.setNetworkState(connected);
+    this->syslog.setNetworkState(connected);
+    #endif
+    #if defined(FEATURE_WEBSERIAL)
+    this->web.setNetworkState(connected);
     #endif
 }
 
@@ -686,7 +689,7 @@ void app::onSettingsChanged(const SettingChanges& changes) {
         reconfigureComponent(Component::Type::Communication);
 
         #if defined(ENABLE_SYSLOG)
-        syslog.setup(mConfig->sys.deviceName, mConfig->serial.syslogEnabled,
+        this->syslog.setup(mConfig->sys.deviceName, mConfig->serial.syslogEnabled,
                      mConfig->serial.syslogIp, mConfig->serial.syslogPort);
         #endif
     }

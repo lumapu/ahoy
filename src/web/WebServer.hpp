@@ -67,7 +67,7 @@ class WebServer : public Component {
         void loop();
 
         void debugLogCallback(DebugPrint::Level level, uint64_t timestamp, const char* msg);
-
+        void setNetworkState(bool connected);
 
         AsyncWebServer *getWebSrvPtr(void);
 
@@ -453,6 +453,9 @@ class WebServer : public Component {
         AsyncWebServer mWeb;
         AsyncWebSocket ws;
         std::vector<std::pair<WebsocketType, uint32_t>> webSocket;
+
+        bool networkConnected;
+
         #if defined(PLUGIN_ZEROEXPORT) && defined(ENABLE_MQTT)
         ZeroExport *ze;
         #endif

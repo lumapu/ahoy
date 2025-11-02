@@ -11,6 +11,7 @@ WebSerial::WebSerial(Callback send2Websocket)
     : Component(Type::Webserial)
     , lastAddTime {0}
     , send2Websocket {send2Websocket}
+    , networkState {false}
 {}
 
 void WebSerial::loop() {
@@ -18,6 +19,10 @@ void WebSerial::loop() {
         return;
 
     auto [buf, lostCnt] = this->buffer.consume();
+
+    if(!this->networkState)
+        return;
+
     if(!buf.empty()) {
         DynamicJsonDocument doc(JsonBufSize);
         JsonArray arr = doc.to<JsonArray>();
@@ -55,8 +60,14 @@ void WebSerial::loop() {
 }
 
 void WebSerial::add(LogMessage msg) {
-    this->buffer.add(std::move(msg));
-    this->lastAddTime = millis();
+    if(this->networkState) {
+        this->buffer.add(std::move(msg));
+        this->lastAddTime = millis();
+    }
+}
+
+void WebSerial::setNetworkState(bool connected) {
+    this->networkState = connected;
 }
 
 #endif

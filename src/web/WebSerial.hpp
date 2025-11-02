@@ -31,11 +31,13 @@ class WebSerial : public Component {
 
         void loop();
         void add(LogMessage msg);
+        void setNetworkState(bool connected);
 
     private:
         SwapBuffer<LogMessage, LogTimeout> buffer;
         uint32_t lastAddTime;
         Callback send2Websocket;
+        bool networkState;
 };
 
 #endif

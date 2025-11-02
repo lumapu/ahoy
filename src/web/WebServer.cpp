@@ -60,6 +60,7 @@ WebServer::WebServer(IApp *app, HmSystem *sys)
         }
     }}
     #endif
+    , networkConnected {false}
     #if defined(PLUGIN_ZEROEXPORT) && defined(ENABLE_MQTT)
     , ze {nullptr}
     #endif
@@ -253,12 +254,20 @@ void WebServer::setup(Settings::Config *config
 }
 
 void WebServer::debugLogCallback(DebugPrint::Level level, uint64_t timestamp, const char* msg) {
+    if(!this->networkConnected)
+        return;
+
     #if defined (FEATURE_WEBSERIAL)
     if (std::none_of(webSocket.begin(), webSocket.end(), [](const auto& pair) { return pair.first == WebsocketType::Console; }))
         return;
 
     this->webSerial.add(WebSerial::LogMessage(timestamp, level, msg));
     #endif
+}
+
+void WebServer::setNetworkState(bool connected) {
+    this->networkConnected = connected;
+    this->webSerial.setNetworkState(connected);
 }
 
 void WebServer::loop() {

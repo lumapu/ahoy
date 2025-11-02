@@ -170,15 +170,21 @@ class HttpClientQueue : public Component {
                 while (!localQueue.empty()) {
                     auto& req = localQueue.front();
 
-                    HTTPClient http;
-                    http.begin(String(req.url.c_str()));
-                    setHeaders(&http, req.auth);
+                    #warning maybe change to 404 for production
+                    int returnCode = 0;
+                    std::string payload;
+                    if(this->networkConnected) {
+                        HTTPClient http;
+                        http.begin(String(req.url.c_str()));
+                        setHeaders(&http, req.auth);
 
-                    Log.info("url: %s", req.url.c_str());
+                        Log.info("url: %s", req.url.c_str());
 
-                    int returnCode = http.GET();
-                    const String response = http.getString();
-                    std::string payload(response.c_str(), response.length());
+                        returnCode = http.GET();
+                        const String response = http.getString();
+                        payload = response.c_str(), response.length();
+                        http.end();
+                    }
 
                     {
                     SemaphoreLock lock(callbackMutex, MutexTimeout);
@@ -187,7 +193,6 @@ class HttpClientQueue : public Component {
                         }
                     }
 
-                    http.end();
                     localQueue.pop();
                 }
                 updateTimeInfo(millis() - start);
