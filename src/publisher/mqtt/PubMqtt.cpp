@@ -250,7 +250,7 @@ void PubMqtt::subscribe(const std::string& subTopic, uint8_t qos) {
 }
 
 void PubMqtt::subscribeExtern(const std::string& subTopic, uint8_t qos) {
-    this->subscribedTopics.emplace_back(std::make_tuple(topic, qos, 0));
+    this->subscribedTopics.emplace_back(std::make_tuple(subTopic, qos, 0));
 
     if(!this->client.connected())
         return;
