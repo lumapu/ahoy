@@ -286,7 +286,6 @@ void PubMqtt::sendDiscoveryConfig() {
 void PubMqtt::getSubscriptionList(JsonObject obj) {
     JsonArray arr = obj.createNestedArray("subscription");
     for(const auto& [topic, qos, cnt] : this->subscribedTopics) {
-        this->client.subscribe(topic.c_str(), qos);
         JsonObject sub = arr.createNestedObject();
         sub["topic"] = topic.c_str();
         sub["qos"] = qos;
