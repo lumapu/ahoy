@@ -4,6 +4,7 @@
 //-----------------------------------------------------------------------------
 
 #include "EthernetEsp32.h"
+#include "../utils/Scheduler.hpp"
 
 #if defined(ETHERNET)
 
@@ -60,6 +61,7 @@ void EthernetEsp32::OnEvent(WiFiEvent_t event) {
             if(NetworkState::CONNECTED != this->status) {
                 if(ARDUINO_EVENT_ETH_CONNECTED == event)
                     WiFi.disconnect();
+                Timer.resetTickerByType(Scheduler::Type::WifiReconnect);
 
                 this->status = NetworkState::CONNECTED;
             }

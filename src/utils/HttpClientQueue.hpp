@@ -60,7 +60,7 @@ class HttpClientQueue : public Component {
         static constexpr uint8_t TaskPriority = 1; // 1 = low prio
         static constexpr int TaskCoreNumber = 1; // core 1
         static constexpr TickType_t MutexTimeout = 2000; // ms
-        static constexpr uint16_t HttpTimeout = 1000; // ms
+        static constexpr uint16_t HttpTimeout = 500; // ms
         using Callback = HttpClientRequest::Callback;
 
     public:
@@ -176,7 +176,6 @@ class HttpClientQueue : public Component {
                     std::string payload;
                     if(this->networkConnected) {
                         HTTPClient http;
-                        http.setTimeout(HttpTimeout);
                         http.begin(String(req.url.c_str()));
                         setHeaders(&http, req.auth);
 
@@ -209,7 +208,7 @@ class HttpClientQueue : public Component {
         void setHeaders(HTTPClient* client, const std::string& auth) {
             client->setFollowRedirects(HTTPC_STRICT_FOLLOW_REDIRECTS);
             client->setUserAgent("Ahoy");
-            client->setTimeout(500);
+            client->setTimeout(HttpTimeout);
             client->addHeader("Content-Type", "application/json");
             client->addHeader("Accept", "application/json");
 
