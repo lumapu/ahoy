@@ -221,6 +221,9 @@ void Powermeter::loop() {
     // TODO: vor Aktivierung den Pointerfehler wegen zu kurzer Lebensdauer beheben.
     //                            }
                                         break;
+
+                                    default:
+                                        break;
                                 }
                             }
                         } else {

@@ -183,7 +183,7 @@ class HttpClientQueue : public Component {
 
                         returnCode = http.GET();
                         const String response = http.getString();
-                        payload = response.c_str(), response.length();
+                        payload = std::string(response.c_str(), response.length());
                         http.end();
                     }
 
