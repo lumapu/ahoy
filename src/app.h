@@ -272,6 +272,10 @@ class app : public IApp, ComponentControl {
             return mNetwork->getMac();
         }
 
+        uint32_t getWifiConnectCount() override {
+            return mNetwork->getWifiConnectCount();
+        }
+
         bool isApActive(void) override {
             return mNetwork->isApActive();
         }

@@ -13,7 +13,6 @@ EthernetEsp32::EthernetEsp32()
 
 void EthernetEsp32::begin() {
     this->mode = Mode::WIRELESS;
-    this->ap.enable();
     WifiEsp32::begin();
 
     if(!this->config.ethEnabled)
@@ -36,6 +35,13 @@ String EthernetEsp32::getMac(void) {
         return WifiEsp32::getMac();
     else
         return this->ethSpi.macAddress();
+}
+
+uint32_t EthernetEsp32::getWifiConnectCount() {
+    if(isWiredConnection())
+        return 0;
+    else
+        return this->connectCnt;
 }
 
 bool EthernetEsp32::isWiredConnection() {

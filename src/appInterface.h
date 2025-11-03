@@ -35,6 +35,7 @@ class IApp {
         virtual bool getAvailNetworks(JsonObject obj) = 0;
         virtual bool isNetworkConnected(std::function<void(String ip)> cb) = 0;
         virtual void setWifiCredentials(JsonObject obj) = 0;
+        virtual uint32_t getWifiConnectCount() = 0;
 
         virtual bool getWasInCh12to14(void) const = 0;
         virtual String getIp(void) = 0;

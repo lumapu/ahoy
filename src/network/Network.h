@@ -33,8 +33,9 @@ class Network : public Component {
 
     public:
         virtual void begin() = 0;
-        virtual String getIp(void) = 0;
-        virtual String getMac(void) = 0;
+        virtual String getIp() = 0;
+        virtual String getMac() = 0;
+        virtual uint32_t getWifiConnectCount() = 0;
 
         virtual bool getWasInCh12to14();
         virtual bool isWiredConnection();

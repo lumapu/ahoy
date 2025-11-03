@@ -125,6 +125,9 @@
                     sysRow("MAC {#ADDRESS}", obj.mac)
                 ]
 
+                if(!obj.wired)
+                    lines.push(sysRow("Connection count", String(obj.con_cnt)))
+
                 return ml("div", {}, [
                     ml("h2", {}, "{#NETWORK}"),
                     ...lines

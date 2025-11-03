@@ -26,8 +26,9 @@ class EthernetEsp32 : public WifiEsp32 {
         virtual ~EthernetEsp32() = default;
 
         virtual void begin() override;
-        virtual String getIp(void) override;
-        virtual String getMac(void) override;
+        virtual String getIp() override;
+        virtual String getMac() override;
+        virtual uint32_t getWifiConnectCount() override;
         virtual bool isWiredConnection();
     private:
         virtual void OnEvent(WiFiEvent_t event) override;

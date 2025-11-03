@@ -58,7 +58,7 @@ class PubMqtt : public Component {
         void tickMidnightReset();
 
         bool isConnected() const;
-        void getInfos(std::function<void(bool connected, uint8_t reason, uint32_t rx, uint32_t tx, uint32_t notConnected, uint32_t outdated)> cb) const;
+        void getInfos(std::function<void(bool connected, uint8_t reason, const uint32_t rx, const uint32_t tx, const uint32_t notConnected, const uint32_t outdated)> cb) const;
 
         void publish(const char *subTopic, const char *payload, bool retained = false, bool addTopic = true, uint8_t qos = QOS_0);
         void onPublishEvent(const uint16_t packetId);
@@ -79,6 +79,7 @@ class PubMqtt : public Component {
         void setClientId();
 
         void onConnect(bool sessionPreset);
+        bool doesSubscriptionExist(const std::string& topic, uint8_t qos);
 
     protected:
         IApp* app;

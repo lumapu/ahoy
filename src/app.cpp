@@ -390,6 +390,13 @@ void app::setup() {
     regularTickers();
 
     registerComponent(&this->payloadLoop);
+
+    /*Timer.everySec([this]() {
+        if((millis() / 1000) % 5 == 0) {
+            Log.info("uptime: %d", millis());
+            Log.info("RSSI: %d", (WiFi.status() != WL_CONNECTED) ? 0 : WiFi.RSSI());
+        }
+    }, Scheduler::Type::Unknown);*/
 }
 
 void app::loop(void) {

@@ -48,7 +48,7 @@ PubMqtt::PubMqtt(IApp* app, HmSystem* sys, SubscriptionCb subscriptionCb)
     this->client.onDisconnect([this](DisconnectReason reason) {
         this->disconnectReason = reason;
         Timer.resetTickerByType(Scheduler::Type::MqttMinute);
-        if(this->enabled)
+        if(this->enabled && this->networkConnected)
             this->client.connect();
     });
     this->client.onMessage([this](const espMqttClientTypes::MessageProperties& properties, const char* topic, const uint8_t* payload, size_t len, size_t index, size_t total) {
@@ -202,7 +202,7 @@ bool PubMqtt::isConnected() const {
     return this->client.connected();
 }
 
-void PubMqtt::getInfos(std::function<void(bool connected, uint8_t reason, uint32_t rx, uint32_t tx, uint32_t notConnected, uint32_t outdated)> cb) const {
+void PubMqtt::getInfos(std::function<void(bool connected, uint8_t reason, const uint32_t rx, const uint32_t tx, const uint32_t notConnected, const uint32_t outdated)> cb) const {
     cb(this->client.connected(), static_cast<uint8_t>(this->disconnectReason), this->rxCnt, this->txCnt, this->notConnectedCnt, this->outdatedCnt);
 }
 
@@ -244,7 +244,8 @@ void PubMqtt::onPublishEvent(const uint16_t packetId) {
 
 void PubMqtt::subscribe(const std::string& subTopic, uint8_t qos) {
     std::string topic = this->config->topic + "/" + subTopic;
-    this->subscribedTopics.emplace_back(std::make_tuple(topic, qos, 0));
+    if(!doesSubscriptionExist(topic, qos))
+        this->subscribedTopics.emplace_back(std::make_tuple(topic, qos, 0));
 
     if(!this->client.connected())
         return;
@@ -253,7 +254,8 @@ void PubMqtt::subscribe(const std::string& subTopic, uint8_t qos) {
 }
 
 void PubMqtt::subscribeExtern(const std::string& subTopic, uint8_t qos) {
-    this->subscribedTopics.emplace_back(std::make_tuple(subTopic, qos, 0));
+    if(!doesSubscriptionExist(subTopic, qos))
+        this->subscribedTopics.emplace_back(std::make_tuple(subTopic, qos, 0));
 
     if(!this->client.connected())
         return;
@@ -374,6 +376,13 @@ void PubMqtt::onConnect(bool sessionPreset) {
         this->client.subscribe(topic.c_str(), qos);
         Log.info("subscribe topic: %s", topic.c_str());
     }
+}
+
+bool PubMqtt::doesSubscriptionExist(const std::string& topic, uint8_t qos) {
+    return std::find_if(subscribedTopics.begin(), subscribedTopics.end(),
+        [&](const auto& entry) {
+            return std::get<0>(entry) == topic && std::get<1>(entry) == qos;
+        }) != subscribedTopics.end();
 }
 
 #endif // ENABLE_MQTT

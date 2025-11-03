@@ -750,11 +750,12 @@ class RestApi {
                 obj[F("wifi_channel")] = WiFi.channel();
             #endif
 
-            obj[F("ap_pwd")] = mConfig->wifi.apPwd;
-            obj[F("ssid")]   = mConfig->wifi.stationSsid;
-            obj[F("hidd")]   = mConfig->wifi.isHidden;
-            obj[F("mac")]    = this->app->getMac();
-            obj[F("ip")]     = this->app->getIp();
+            obj["ap_pwd"]  = mConfig->wifi.apPwd;
+            obj["ssid"]    =  mConfig->wifi.stationSsid;
+            obj["hidd"]    = mConfig->wifi.isHidden;
+            obj["mac"]     = this->app->getMac();
+            obj["ip"]      = this->app->getIp();
+            obj["con_cnt"] = this->app->getWifiConnectCount();
         }
 
         void getChipInfo(JsonObject obj) {

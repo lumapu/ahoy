@@ -5,12 +5,20 @@
 
 #if defined(ESP32)
 #include "WifiEsp32.h"
+#include "../utils/Scheduler.hpp"
 
-WifiEsp32::WifiEsp32() {
+WifiEsp32::WifiEsp32()
+    : wifiWasConnected {false}
+    , connectCnt {0}
+{
 }
 
 void WifiEsp32::begin() {
-    this->ap.enable();
+    if(!this->wifiWasConnected) // enable wifi AP only if there was no connection to STA since boot
+        this->ap.enable();
+
+    Timer.every([this]() { begin(); }, 30, Scheduler::Type::WifiReconnect);
+
     if(this->config.stationSSID.length() == 0)
         return; // no station wifi defined
 
@@ -21,9 +29,12 @@ void WifiEsp32::begin() {
         WiFi.setSortMethod(WIFI_CONNECT_AP_BY_SIGNAL);
         setStaticIp();
 
+
         if(this->config.stationPwd.empty())
             return;
         WiFi.begin(this->config.stationSSID.c_str(), this->config.stationPwd.c_str(), WIFI_ALL_CHANNEL_SCAN);
+        WiFi.setAutoReconnect(true);
+        WiFi.persistent(false);
         this->wifiConnecting = true;
 
         Log.info("connect to network '%s'", this->config.stationSSID.c_str());
@@ -38,6 +49,10 @@ String WifiEsp32::getMac(void) {
     return WiFi.macAddress();
 }
 
+uint32_t WifiEsp32::getWifiConnectCount() {
+    return this->connectCnt;
+}
+
 void WifiEsp32::OnEvent(WiFiEvent_t event) {
     switch(event) {
         case ARDUINO_EVENT_WIFI_SCAN_DONE:
@@ -48,6 +63,9 @@ void WifiEsp32::OnEvent(WiFiEvent_t event) {
             if(NetworkState::CONNECTED != this->status) {
                 this->status = NetworkState::CONNECTED;
                 this->wifiConnecting = false;
+                this->wifiWasConnected = true;
+                this->connectCnt ++;
+                Timer.resetTickerByType(Scheduler::Type::WifiReconnect);
             }
             break;
 

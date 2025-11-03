@@ -18,12 +18,16 @@ class WifiEsp32 : public Network {
 
         virtual void begin() override;
 
-        virtual String getIp(void) override;
-        virtual String getMac(void) override;
+        virtual String getIp() override;
+        virtual String getMac() override;
+        virtual uint32_t getWifiConnectCount() override;
 
     protected:
         virtual void OnEvent(WiFiEvent_t event) override;
         virtual void setStaticIp() override;
+
+        bool wifiWasConnected;
+        uint32_t connectCnt;
 };
 
 #endif /*ESP32*/
