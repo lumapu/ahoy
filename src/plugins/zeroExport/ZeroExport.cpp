@@ -42,7 +42,8 @@ void ZeroExport::setup(SettingZeroExport *cfg, Powermeter *pm, Battery *bat, con
     this->mqttTopic = mqttTopic;
     this->mqtt = mqtt;
 
-    this->mqtt->subscribe("ze/ctrl/#", PubMqtt::QOS_2);
+    if(cfg->enabled)
+        this->mqtt->subscribe("ze/ctrl/#", PubMqtt::QOS_2);
 
     this->isInitialized = true;
 }
@@ -50,6 +51,8 @@ void ZeroExport::setup(SettingZeroExport *cfg, Powermeter *pm, Battery *bat, con
 void ZeroExport::loop() {
     if ((!this->isInitialized) || (!this->cfg->enabled))
         return; // skip when not initialized or not enabled
+
+    this->cleanDeferredCfgDeletes();
 
     if (millis() < this->lastRun)
         return; // skip when it is to fast

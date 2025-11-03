@@ -39,7 +39,8 @@ void Consumer::setup(SettingConsumer *cfg, Powermeter *pm, const std::string mqt
     this->mqttTopic = mqttTopic;
     this->mqtt = mqtt;
 
-    this->mqtt->subscribe("con/ctrl/#", PubMqtt::QOS_2);
+    if(cfg->enabled)
+        this->mqtt->subscribe("con/ctrl/#", PubMqtt::QOS_2);
 
     this->isInitialized = true;
 }

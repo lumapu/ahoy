@@ -42,7 +42,8 @@ void Powermeter::setup(SettingPowermeter *cfg, const std::string mqttBaseTopic, 
     this->mqttSendDataAsJSON = mqttSendDataAsJSON;
     this->mqtt = mqtt;
 
-    this->mqtt->subscribe("pm/ctrl/#", PubMqtt::QOS_2);
+    if(cfg->enabled)
+        this->mqtt->subscribe("pm/ctrl/#", PubMqtt::QOS_2);
 
     forEachCfg([this](PowermeterCfg& cfg) {
         if (cfg.type == PowermeterCfg::PowermeterType::Mqtt) {

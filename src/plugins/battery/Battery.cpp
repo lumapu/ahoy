@@ -34,7 +34,8 @@ void Battery::setup(SettingBattery *cfg, const std::string mqttTopic, PubMqtt *m
     this->mqttTopic = mqttTopic;
     this->mqtt = mqtt;
 
-    this->mqtt->subscribe("bat/ctrl/#", PubMqtt::QOS_2);
+    if(cfg->enabled)
+        this->mqtt->subscribe("bat/ctrl/#", PubMqtt::QOS_2);
 
     forEachCfg([this](BatteryCfg& cfg) {
         if ((cfg.type == BatteryCfg::BatteryType_t::MqttU) || (cfg.type == BatteryCfg::BatteryType_t::MqttSoC)) {
