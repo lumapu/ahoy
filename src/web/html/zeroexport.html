@@ -52,7 +52,11 @@
                     )
                     content = document.getElementById("table")
 
-                    initWebSocket({"type": "ze"}, (e) => { build(JSON.parse(e.data)) })
+                    initWebSocket({"type": "ze"}, (e) => {
+                        if(e.data.length < 3)
+                            return
+                        build(JSON.parse(e.data))
+                    })
                 })
             }
 

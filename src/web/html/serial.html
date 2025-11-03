@@ -82,6 +82,9 @@
                 }, 200);
 
                 initWebSocket({"type": "console"}, (e) => {
+                    if(e.data.length < 3)
+                        return
+
                     let obj = JSON.parse(e.data)
                     for (const o of obj) {
                         o.id = buffer.length
@@ -90,6 +93,10 @@
                         else
                             buffer.push(o)
                     }
+                    dirty = true
+                }, () => {
+                    o = {id: buffer.length, level: "I", ts: Date.now(), msg: "console connected" }
+                    buffer.push(o)
                     dirty = true
                 })
             }

@@ -65,6 +65,7 @@ class WebServer : public Component {
         );
 
         void loop();
+        void lastWill();
 
         void debugLogCallback(DebugPrint::Level level, uint64_t timestamp, const char* msg);
         void setNetworkState(bool connected);
@@ -455,6 +456,9 @@ class WebServer : public Component {
         std::vector<std::pair<WebsocketType, uint32_t>> webSocket;
 
         bool networkConnected;
+        #if defined (FEATURE_WEBSERIAL)
+        WebSerial webSerial;
+        #endif
 
         #if defined(PLUGIN_ZEROEXPORT) && defined(ENABLE_MQTT)
         ZeroExport *ze;
@@ -474,10 +478,7 @@ class WebServer : public Component {
         File mUploadFp;
         bool mUploadFail = false;
 
-        StaticJsonDocument<5000> wsJson; // 2000 prior history websocket
-        #if defined (FEATURE_WEBSERIAL)
-        WebSerial webSerial;
-        #endif
+        StaticJsonDocument<5000> wsJson;
         #if defined(ESP32)
         SemaphoreHandle_t wsMutex;
         StaticSemaphore_t wsMutexBuffer;

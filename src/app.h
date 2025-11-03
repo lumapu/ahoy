@@ -192,8 +192,8 @@ class app : public IApp, ComponentControl {
         }
         #endif
 
-        void registerComponent(Component *comp, std::function<void()> setupCb = nullptr) override {
-            this->ComponentControl::registerComponent(comp, setupCb);
+        void registerComponent(Component *comp, std::function<void()> setupCb = nullptr, std::function<void()> lastWillCb = nullptr) override {
+            this->ComponentControl::registerComponent(comp, setupCb, lastWillCb);
         }
 
         void unregisterComponent(Component::Type type) override {
@@ -202,6 +202,10 @@ class app : public IApp, ComponentControl {
 
         void getComponentTimings(JsonObject obj) override {
             this->ComponentControl::getComponentTimings(obj);
+        }
+
+        void componentLastWill() override {
+            this->ComponentControl::componentLastWill();
         }
 
         void getTimerList(JsonObject obj) override {
@@ -304,7 +308,16 @@ class app : public IApp, ComponentControl {
             #if defined(ENABLE_HISTORY)
             mHistory.backupToFile();
             #endif
-            Timer.once(std::bind(&app::tickReboot, this), 3, Scheduler::Type::Reboot);
+            Timer.once([this]() {
+                Log.warn("Rebooting...");
+                componentLastWill();
+                Timer.resetTicker();
+                LittleFS.end();
+                LFS::instance().stop();
+                WiFi.disconnect();
+                delay(200);
+                ESP.restart();
+            }, 2, Scheduler::Type::Reboot);
         }
 
         void setUpdateState() override {
@@ -469,16 +482,6 @@ class app : public IApp, ComponentControl {
         #if defined(ENABLE_MQTT)
         void mqttSubRxCb(const std::string& topic, const std::string& payload, size_t index, size_t total);
         #endif
-
-        void tickReboot(void) {
-            Log.info("Rebooting...");
-            Timer.resetTicker();
-            LittleFS.end();
-            LFS::instance().stop();
-            WiFi.disconnect();
-            delay(200);
-            ESP.restart();
-        }
 
         void tickSave(void) {
             if(!mSettings.saveSettings())

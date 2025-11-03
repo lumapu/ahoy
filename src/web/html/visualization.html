@@ -60,7 +60,11 @@
                         total.push(Array(6).fill(0))
                     }
                 }
-                initWebSocket({"type": "live"}, (e) => { parseIv(JSON.parse(e.data)) })
+                initWebSocket({"type": "live"}, (e) => {
+                    if(e.data.length < 3)
+                        return
+                    parseIv(JSON.parse(e.data))
+                })
                 window.setInterval("tick()", 1000)
             }
 

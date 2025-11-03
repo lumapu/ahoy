@@ -51,7 +51,11 @@
                     )
                     content = document.getElementById("table")
 
-                    initWebSocket({"type": "bat"}, (e) => { build(JSON.parse(e.data)) })
+                    initWebSocket({"type": "bat"}, (e) => {
+                        if(e.data.length < 3)
+                            return
+                        build(JSON.parse(e.data))
+                    })
                 })
             }
 

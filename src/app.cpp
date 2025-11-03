@@ -262,13 +262,16 @@ void app::setup() {
     #endif
 
 
-    registerComponent(&this->web, [this]() {
-        this->web.setup(mConfig PLUGIN_ARGS);
-        this->api.setup(&mSettings PLUGIN_ARGS);
-        this->payloadLoop.addListener([this](uint8_t cmd, Inverter *iv) {
-            this->web.payloadEvent(cmd, iv);
-        });
-    });
+    registerComponent(&this->web,
+        [this]() {
+            this->web.setup(mConfig PLUGIN_ARGS);
+            this->api.setup(&mSettings PLUGIN_ARGS);
+            this->payloadLoop.addListener([this](uint8_t cmd, Inverter *iv) {
+                this->web.payloadEvent(cmd, iv);
+            });
+        },
+        [this]() { this->web.lastWill(); }
+    );
 
 
     this->protection = Protection::getInstance(mConfig->sys.adminPwd);
@@ -461,7 +464,7 @@ void app::onNtpUpdate(uint32_t utcTimestamp) {
 
         if (mConfig->sys.schedReboot) {
             uint32_t rebootTrig = gTimezone.toUTC(localTime - (localTime % 86400) + 86410);  // reboot 10 secs after midnght
-            Timer.onceAt([this]() { tickReboot(); }, rebootTrig, Scheduler::Type::Reboot);
+            Timer.onceAt([this]() { setRebootFlag(); }, rebootTrig, Scheduler::Type::Reboot);
         }
 
         this->sunEvents.onTimeUpdate(utcTimestamp);
@@ -594,8 +597,7 @@ void app::mqttSubRxCb(const std::string& topic, const std::string& payload, size
                 Log.info("mqtt: restart Ahoy");
                 if (payload == "1" || payload == "true") {
                     mMqtt.publish(topic.c_str(), "received", false, PubMqtt::QOS_2);
-                    yield();
-                    Timer.once(std::bind(&app::tickReboot, this), 1, Scheduler::Type::Reboot);
+                    setRebootFlag();
                 }
             }
         }

@@ -81,7 +81,11 @@
                         ])
                     )
                     initWebSocket({"type": "live"},
-                        (e) => { parseIv(JSON.parse(e.data))},
+                        (e) => {
+                            if(e.data.length < 3)
+                                return
+                            parseIv(JSON.parse(e.data))
+                        },
                         () => {
                             if(checkRelease)
                                 getAjax("https://api.github.com/repos/lumapu/ahoy/releases/latest", parseRelease)

@@ -42,6 +42,7 @@ class Component {
             , totalLoopTime {0}
             , maxLoopTime {0}
             , setupCallback {nullptr}
+            , lastWillCallback {nullptr}
         {
         }
 
@@ -90,6 +91,7 @@ class Component {
 
     public:
         std::function<void()> setupCallback;
+        std::function<void()> lastWillCallback;
 };
 
 #endif

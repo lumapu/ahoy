@@ -16,6 +16,8 @@
 class ComponentControl {
     public: /* types */
         using Type = Component::Type;
+        using SetupCb = std::function<void()>;
+        using LastWillCb = std::function<void()>;
 
     private: /* types */
         static constexpr uint8_t WdtFeedThreshold = 100; // [ms]
@@ -96,6 +98,7 @@ class ComponentControl {
                             uint32_t startTime = millis();
                             (component->setupCallback)();
                             component->setSetupTime(millis() - startTime);
+                            yield();
                         }
                         return;
                     }
@@ -126,7 +129,28 @@ class ComponentControl {
             }
         }
 
-        void registerComponent(Component* component, std::function<void()> setupCb = nullptr) {
+        void componentLastWill() {
+            uint32_t lastFeed = 0;
+
+            SemaphoreLock lock(mutex, MutexTimeout);
+            if (lock) {
+                for (auto& component : components) {
+                    uint32_t now = millis();
+                    if((now - lastFeed) > WdtFeedThreshold) {
+                        esp_task_wdt_reset();
+                        lastFeed = now;
+                    }
+
+                    if (component && (nullptr != component->lastWillCallback)) {
+                        (component->lastWillCallback)();
+                        yield();
+                    }
+
+                }
+            }
+        }
+
+        void registerComponent(Component* component, SetupCb setupCb = nullptr, LastWillCb lastWillCb = nullptr) {
             if (component) {
                 SemaphoreLock lock(mutex, MutexTimeout);
                 if (lock) {
@@ -136,8 +160,13 @@ class ComponentControl {
                             return;
                         }
                     }
+
                     if(nullptr != setupCb)
                         component->setupCallback = setupCb;
+
+                    if(nullptr != lastWillCb)
+                        component->lastWillCallback = lastWillCb;
+
                     components.push_back(component);
                 }
             }

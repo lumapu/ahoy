@@ -52,6 +52,7 @@ WebServer::WebServer(IApp *app, HmSystem *sys)
     , mSys {sys}
     , mWeb(80)
     , ws {"/ws"}
+    , networkConnected {false}
     #if defined (FEATURE_WEBSERIAL)
     , webSerial {[this](String json) {
         for (const auto& [type, clientId] : this->webSocket) {
@@ -60,7 +61,6 @@ WebServer::WebServer(IApp *app, HmSystem *sys)
         }
     }}
     #endif
-    , networkConnected {false}
     #if defined(PLUGIN_ZEROEXPORT) && defined(ENABLE_MQTT)
     , ze {nullptr}
     #endif
@@ -73,7 +73,7 @@ WebServer::WebServer(IApp *app, HmSystem *sys)
     #endif
 
     #if defined (FEATURE_WEBSERIAL)
-    app->registerComponent(&this->webSerial);
+    app->registerComponent(&this->webSerial, nullptr, [this]() { this->webSerial.loop(); });
     #endif
 }
 
@@ -241,6 +241,7 @@ void WebServer::setup(Settings::Config *config
                     }
                 }
                 #endif
+                client->text("{}");
             }
         }
     });
@@ -248,7 +249,7 @@ void WebServer::setup(Settings::Config *config
     mWeb.addHandler(&this->ws);
     mWeb.begin();
 
-    this->ws.textAll(F("online"));
+    this->ws.textAll("{}");
 
     mUploadFail = false;
 }
@@ -272,6 +273,12 @@ void WebServer::setNetworkState(bool connected) {
 
 void WebServer::loop() {
     ws.cleanupClients();
+}
+
+void WebServer::lastWill() {
+    mWeb.removeHandler(&this->ws);
+    ws.closeAll();
+    mWeb.end();
 }
 
 AsyncWebServer *WebServer::getWebSrvPtr(void) {

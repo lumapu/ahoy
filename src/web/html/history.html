@@ -37,7 +37,11 @@
                     pageSettings(o, "{#NAV_HISTORY}")
 
                     initWebSocket({"type": "history"},
-                        (e) => { parse(JSON.parse(e.data))}
+                        (e) => {
+                            if(e.data.length < 3)
+                                return
+                            parse(JSON.parse(e.data))
+                        }
                     )
                 })
             }

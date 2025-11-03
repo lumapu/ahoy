@@ -18,10 +18,11 @@
 class IApp {
     public:
         virtual ~IApp() {}
-        virtual void registerComponent(Component *comp, std::function<void()> setupCb = nullptr) = 0;
+        virtual void registerComponent(Component *comp, std::function<void()> setupCb = nullptr, std::function<void()> lastWillCb = nullptr) = 0;
         virtual void unregisterComponent(Component::Type type) = 0;
         virtual void getComponentTimings(JsonObject obj) = 0;
         virtual void getTimerList(JsonObject obj) = 0;
+        virtual void componentLastWill() = 0;
 
         virtual bool saveSettings(bool reboot) = 0;
         virtual bool isSettingsCrcValid() = 0;

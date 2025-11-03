@@ -557,61 +557,84 @@ function decode(t) {
     return new DOMParser().parseFromString(t, 'text/html').body.textContent
 }
 
-function initWebSocket(o, cbMsg, cbOpen) {
-    var socket
-    var msg = false
+function initWebSocket(o, cbMsg, cbOpen, debug = false) {
+    let socket = null
+    let reconnectTimer = null
+    let reconnectMsgShown = false
+    let stableChecks = 0
 
-    return new Promise((resolve) => {
-        async function chkCon() {
-            timeout = false
-            try {
-                const response = await fetch("/health-check", {method: "HEAD"})
-                if (response.ok)
-                    init()
-                else
-                    timeout = true
-            } catch (error) {
-                timeout = true
+    function connect() {
+        socket = new WebSocket("ws://" + window.location.host + "/ws")
+
+        socket.onopen = (e) => {
+            reconnectMsgShown = false
+            stableChecks = 0
+            if (reconnectTimer) {
+                clearTimeout(reconnectTimer)
+                reconnectTimer = null
             }
 
-            if(timeout) {
-                setTimeout(chkCon, 1000)
-                if(msg)
-                    modalStatus("connection lost, tying to reconnect ...", "warn", 0)
-            }
-        }
+            socket.send(JSON.stringify(o))
 
-        function init() {
-            socket = new WebSocket("ws://" + window.location.host + "/ws")
-
-            socket.onopen = (e) => {
-                msg = false
-                let m = document.getElementById("modal-status")
-                socket.send(JSON.stringify(o))
-                if(null == m) {
-                    if(undefined !== cbOpen) {
-                        cbOpen(e)
-                        delete cbOpen
-                    }
-                } else
-                    m.remove()
-
-                resolve(socket)
-            }
-            socket.onmessage = (e) => {
-                if(null != cbMsg)
-                    cbMsg(e)
-            }
-            socket.onclose = (e) => {
-                msg = true
-                setTimeout(chkCon, 500)
-            }
-            socket.onerror = (e) => {
+            // Wait for first valid message to confirm it's really alive
+            const confirmTimeout = setTimeout(() => {
                 socket.close()
-            }
-        }
-        chkCon()
-    })
+            }, 2000)
 
+            socket.addEventListener("message", function firstMsg(ev) {
+                clearTimeout(confirmTimeout)
+                socket.removeEventListener("message", firstMsg)
+                if (cbOpen) cbOpen(e)
+            }, { once: true })
+        }
+
+        socket.onmessage = (e) => {
+            if (cbMsg) cbMsg(e)
+        }
+
+        socket.onclose = () => {
+            scheduleReconnect()
+        }
+
+        socket.onerror = (e) => {
+            socket.close()
+        }
+    }
+
+    function scheduleReconnect() {
+        if (reconnectTimer) return
+
+        if (!reconnectMsgShown) {
+            modalStatus("connection lost, trying to reconnect ...", "warn", 0)
+            reconnectMsgShown = true
+        }
+
+        reconnectTimer = setTimeout(async () => {
+            let ok = false
+            try {
+                const r = await fetch("/health-check", { method: "HEAD", cache: "no-store" })
+                ok = r.ok
+            } catch (e) {
+                ok = false
+            }
+
+            if (ok)
+                stableChecks++
+            else
+                stableChecks = 0
+
+            if (stableChecks >= 3) { // 3 consecutive OKs = ESP fully up
+                modalStatus("reconnected", "ok", 2)
+                reconnectTimer = null
+                connect()
+                return
+            }
+
+            reconnectTimer = null
+            scheduleReconnect()
+        }, 500)
+    }
+
+    connect()
     return socket
 }
