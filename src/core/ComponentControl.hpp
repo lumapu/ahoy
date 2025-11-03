@@ -185,16 +185,24 @@ class ComponentControl {
         void getComponentTimings(JsonObject obj) {
             JsonArray arr = obj.createNestedArray("components");
             uint32_t millisNow = millis();
-            SemaphoreLock lock(mutex, MutexTimeout);
-            if (lock) {
-                for(auto& component : components) {
-                    String setupStr = (component->setupCallback == nullptr) ? "n/a" : String(component->getSetupTime()) + "ms";
-                    JsonObject compObj = arr.createNestedObject();
-                    compObj["name"] = type2String(component->getType()).data();
-                    compObj["total"] = (double)component->getTotalLoopTime() * 100.0f / (double)millisNow;
-                    compObj["max"] = component->getMaxLoopTime();
-                    compObj["setup"] = setupStr;
-                }
+            std::vector<Component*> sortedComponents;
+            {
+                SemaphoreLock lock(mutex, MutexTimeout);
+                if (lock)
+                    sortedComponents = components;
+            }
+
+            // sort by name
+            std::sort(sortedComponents.begin(), sortedComponents.end(), [this](Component* a, Component* b) {
+                return type2String(a->getType()) < type2String(b->getType());
+            });
+            for(auto& component : sortedComponents) {
+                String setupStr = (component->setupCallback == nullptr) ? "n/a" : String(component->getSetupTime()) + "ms";
+                JsonObject compObj = arr.createNestedObject();
+                compObj["name"] = type2String(component->getType()).data();
+                compObj["total"] = (double)component->getTotalLoopTime() * 100.0f / (double)millisNow;
+                compObj["max"] = component->getMaxLoopTime();
+                compObj["setup"] = setupStr;
             }
         }
 
