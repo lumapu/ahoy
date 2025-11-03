@@ -112,7 +112,7 @@ void SettingZeroExport::fromJson(JsonObject obj) {
 
                 // Powermeter
                 getVal<uint8_t>(grpObj, F("pmId"), &grp->pmId);
-getVal<uint8_t>(grpObj, F("pmTarget"), (uint8_t*)(&grp->pmTarget));
+                getVal<uint8_t>(grpObj, F("pmTarget"), (uint8_t*)(&grp->pmTarget));
 
                 // Inverters
                 grp->clearInverters(); // hard but effective ;-)
