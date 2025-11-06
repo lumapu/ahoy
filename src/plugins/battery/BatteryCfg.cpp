@@ -16,19 +16,24 @@ BatteryCfg::BatteryCfg(uint8_t id)
 
     , enabled {false}
     , name {""}
+
     , type {BatteryType_t::None}
     , ivId {0}
-
     , topicSoC {""}
     , topicU {""}
     , topicP {""}
-
     , limitOn {0}
     , limitOff {100}
+
+    , state {false}
 
     , value {0}
     , mainSwitch {false}
     , mainSwitchInitialized {false}
+
+    , SoC {0}
+    , U {0}
+    , P {0}
 {
 }
 
