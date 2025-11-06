@@ -80,7 +80,7 @@ namespace mqttHelper {
                 }
             } else if constexpr (std::is_floating_point<T>::value) {
                 float tmpValue = sPayload.toFloat();
-                if (tmpValue >= std::numeric_limits<T>::min() && tmpValue <= std::numeric_limits<T>::max()) {
+                if (tmpValue >= std::numeric_limits<T>::lowest() && tmpValue <= std::numeric_limits<T>::max()) {
                     value = static_cast<T>(tmpValue);
                     conversionSuccess = true;
                 }
