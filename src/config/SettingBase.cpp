@@ -50,6 +50,18 @@ void SettingBase::setBattery(Battery *bat) {
 }
 #endif
 
+#if defined(PLUGIN_FORECAST)
+void SettingBase::setForecast(Forecast *fo) {
+    this->fo = fo;
+}
+#endif
+
+#if defined(PLUGIN_CASHFLOW)
+void SettingBase::setCashflow(Cashflow *cf) {
+    this->cf = cf;
+}
+#endif
+
 void SettingBase::ip2Arr(uint8_t ip[], const char *ipStr) {
     uint8_t p = 1;
     memset(ip, 0, 4);
@@ -94,4 +106,12 @@ Consumer* SettingBase::con = nullptr;
 
 #if defined(PLUGIN_BATTERY)
 Battery* SettingBase::bat = nullptr;
+#endif
+
+#if defined(PLUGIN_FORECAST)
+Forecast* SettingBase::fo = nullptr;
+#endif
+
+#if defined(PLUGIN_CASHFLOW)
+Cashflow* SettingBase::cf = nullptr;
 #endif

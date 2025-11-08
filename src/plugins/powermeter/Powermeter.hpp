@@ -45,6 +45,13 @@ class Powermeter : public Component, public ConfigRegistry<PowermeterCfg> {
         static constexpr uint32_t DeferedDeleteTimeout = 10 * 1000; // milliseconds
 
     private: /* types */
+
+        typedef enum {
+            NONE = 0U,
+            INIT = 1U,
+            RUN = 2U
+        } state_t;
+
         enum class Phase { Sum, L1, L2, L3 };
 
     public:
@@ -64,6 +71,8 @@ class Powermeter : public Component, public ConfigRegistry<PowermeterCfg> {
         void handleEnergyTopic(const std::string& topic, const std::string& payload, const std::string& jsonPath, std::map<std::string, float>& sumMap, float& value, const std::string& mqttKey, PowermeterCfg& cfg);
         void handleMqttSendData(PowermeterCfg& cfg, const std::string& mqttKey, float value, uint8_t precision);
         #endif /*PM_TYPE_MQTT*/
+
+        void sendData(PowermeterCfg* cfg);
 
     private:
         IApp *app;
@@ -86,6 +95,9 @@ class Powermeter : public Component, public ConfigRegistry<PowermeterCfg> {
         NewDataCb newDataCb;
 
     private:
+        state_t state;
+        state_t oldState;
+
         std::map<std::string, float> sumConsum;
         std::map<std::string, float> sumDeliver;
 

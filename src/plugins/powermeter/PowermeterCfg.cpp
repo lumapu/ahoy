@@ -18,6 +18,8 @@ PowermeterCfg::PowermeterCfg(uint8_t id)
 
     , name {""}
 
+    , state {state_t::NONE}
+
     , type {PowermeterType::None}
     , refresh {5}
     , previousTsp {0}

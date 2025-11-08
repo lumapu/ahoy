@@ -1,0 +1,56 @@
+//-----------------------------------------------------------------------------
+// Ahoy, https://ahoydtu.de
+// Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
+//-----------------------------------------------------------------------------
+
+#if defined(PLUGIN_FORECAST)
+
+#ifndef __PLUGIN_FORECAST_CFG_HPP__
+#define __PLUGIN_FORECAST_CFG_HPP__
+
+//#include <cstdint>
+//#include <vector>
+#include <memory>
+//#include <functional>
+#include <atomic>
+
+class ForecastCfg {
+    public: /*types*/
+        enum class ForecastType : uint8_t {
+            None = 0U
+            #if defined(PLUGIN_FORECAST_ENABLE_TYPE_MQTT)
+            , MQTT = 1U
+            #endif
+            #if defined(PLUGIN_FORECAST_ENABLE_TYPE_FORECASTSOLAR)
+            , ForecastSolar = 2U
+            #endif
+            #if defined(PLUGIN_FORECAST_ENABLE_TYPE_SOLCAST)
+            , Solcast = 3U
+            #endif
+            #if defined(PLUGIN_FORECAST_ENABLE_TYPE_METEOMATICS)
+            , Meteomatics = 4U
+            #endif
+        };
+
+    public:
+        ForecastCfg(uint8_t id);
+        ForecastCfg(const ForecastCfg&) = delete; // copy constructor
+        ForecastCfg(ForecastCfg&&) = default; // move constructor
+        ForecastCfg& operator=(const ForecastCfg&) = delete; // copy assignment operator
+        ForecastCfg& operator=(ForecastCfg&&) = default; // move assignment operator
+        virtual ~ForecastCfg() = default;
+
+    public:
+        uint8_t id;
+        std::atomic<uint8_t> generation; // used to identify the version of the configuration
+
+        bool enabled;
+        std::string name;
+
+        ForecastType type;
+
+};
+
+#endif /*__PLUGIN_FORECAST_CFG_HPP__*/
+
+#endif /*PLUGIN_FORECAST*/

@@ -47,6 +47,12 @@ Settings::Settings(HmSystem *sys, SettingsUpdatedNotifier notifier)
         #if defined(PLUGIN_BATTERY) && defined(ENABLE_MQTT)
             , &this->cfg.battery
         #endif
+        #if defined(PLUGIN_FORECAST)
+            , &this->cfg.forecast
+        #endif
+        #if defined(PLUGIN_CASHFLOW)
+            , &this->cfg.cashflow
+        #endif
     }
     , settingsUpdatedNotifier {notifier}
     , crcValid {false}

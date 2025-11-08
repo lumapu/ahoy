@@ -16,8 +16,7 @@ Powermeter::Powermeter(IApp *app, HmSystem *sys, HttpClientQueue* httpQueue, New
     , cfg {nullptr}
 
     , mqttTopic {}
-    , mqttSendData {true}
-#warning("TODO: mqttSendData default = false wenn Settings programmiert");
+    , mqttSendData {false}
     , mqttSendDataAsJSON {false}
     , mqtt {nullptr}
 
@@ -60,63 +59,79 @@ void Powermeter::setup(SettingPowermeter *cfg, const std::string mqttBaseTopic, 
 }
 
 void Powermeter::loop() {
-    if ((!this->isInitialized) || (!this->cfg->enabled))
-        return; // skip when not initialized or not enabled
+    if ((!this->isInitialized) || (!this->cfg->enabled)) {
+        // skip when not initialized and not enabled
+        return;
+    }
+
+    if ((millis() - this->previousTsp) <= 1000) {
+        // skip when it is to fast
+        return;
+    }
+    this->previousTsp = millis();
+
+    if (this->cfg->debug) {
+        Log.debug(DebugPrint::Function::Powermeter, "pm: loop");
+    }
 
     this->cleanDeferredCfgDeletes();
 
-    if (millis() < this->previousTsp)
-        return;  // skip when it is to fast
-
-    this->previousTsp = millis() + 1000;
-
-    if (this->cfg->debug)
-        Log.debug(DebugPrint::Function::Powermeter, "pm: loop");
-
     if(!this->networkConnected)
         return; // skip when no network connection
+#warning("@lumapu Das muss wie besprochen verschoben werden, da Sicherheitsrelevante Funktionen ausgehebelt werden.")
 
     this->forEachCfg([this](PowermeterCfg& cfg) {
-        if (!cfg.enabled)
-            return true; // skip cfg
+//        if ((millis() - cfg->previousTsp) < ((uint32_t)cfg->refresh * 1000))
+//            return true; // skip cfg
+//        cfg->previousTsp = millis();
 
-        if (millis() < cfg.previousTsp)
-            return true; // skip cfg
-
-        cfg.previousTsp = millis() + ((uint32_t)cfg.refresh * 1000);
-
-        if (this->cfg->debug)
-            Log.info("pm: loop: cfg: %d", cfg.id);
-//        {
-//            Log.info("pm: %s", cfg.cred);
-//        }
+        if (this->cfg->debug) {
+            Log.info("pm: loop: cfg: %d state: %d", cfg.id, cfg.state);
+        }
 
         uint8_t cfgId = cfg.id;
         uint8_t cfgGeneration = cfg.generation;
-        switch (cfg.type) {
-            #if defined(PM_TYPE_SHELLY)
-                case PowermeterCfg::PowermeterType::Shelly:
-                    httpQueue->add(cfg.url, "", [this, cfgId, cfgGeneration](int returnCode, std::string payload) {
-                        PowermeterCfg* cfg = findCfgById(cfgId);
-                        if (!cfg || (cfg->generation != cfgGeneration)) {
-                            Log.warn("pm: cfg %d not found", cfgId);
-                            return;
-                        }
 
-                        if (returnCode == HTTP_CODE_OK) {
-    // TODO: deserializeJson liefert NoMemory
-    // TODO: 2048 vergrößert auf 3072 weil beim Shelly ab und an NoMemory kam
-    //                        DynamicJsonDocument doc(payload.length() + 256);
-                            std::unique_ptr<DynamicJsonDocument> doc = std::make_unique<DynamicJsonDocument>(3072);
-                            DeserializationError error = deserializeJson(*doc, payload);
+//        switch (this->state) {
+//            case NONE:
+//                break;
+//            case INIT:
+//                break;
+//            case RUN:
+                switch (cfg.state) {
 
-                            if (error) {
-                                (cfg->error <= 250) ? cfg->error += 2 : cfg->error = 250;
-    // TODO: Errorhandling
-                                Log.error("pm: loop: cfg: %d error: deserializeJson: %s", cfg->id, error.c_str());
-                            } else {
-                                (cfg->error > 0) ? cfg->error-- : cfg->error = 0;
-    // TODO: Errorhandling
+                    #if defined(PM_TYPE_SHELLY)
+                        case PowermeterCfg::state_t::SHELLY_RESPONSETIMEOUT:
+cfg.state = PowermeterCfg::state_t::SHELLY;
+                            break;
+                        case PowermeterCfg::state_t::SHELLY_WAITFORRESPONSE:
+cfg.state = PowermeterCfg::state_t::SHELLY;
+                            break;
+                        case PowermeterCfg::state_t::SHELLY_CREATEREQUEST:
+                            // create request
+                            httpQueue->add(cfg.url, "", [this, cfgId, cfgGeneration](int returnCode, std::string payload) {
+                                PowermeterCfg* cfg = findCfgById(cfgId);
+                                if (!cfg || (cfg->generation != cfgGeneration)) {
+                                    Log.warn("pm: cfg %d not found", cfgId);
+                                    return;
+                                }
+
+                                if (returnCode != HTTP_CODE_OK) {
+                                    Log.error("pm: loop: cfg: %d error: HTTPrequest: %d", cfg->id, returnCode);
+                                    return;
+                                }
+
+                                // TODO: deserializeJson liefert NoMemory
+                                // TODO: 2048 vergrößert auf 3072 weil beim Shelly ab und an NoMemory kam
+                                // DynamicJsonDocument doc(payload.length() + 256);
+                                std::unique_ptr<DynamicJsonDocument> doc = std::make_unique<DynamicJsonDocument>(3072);
+                                DeserializationError error = deserializeJson(*doc, payload);
+
+                                if (error) {
+                                    Log.error("pm: loop: cfg: %d error: deserializeJson: %s", cfg->id, error.c_str());
+                                    return;
+                                }
+
                                 cfg->powerSum = evaluateJsonExpression(*doc, cfg->jsonPathPowerSum);
                                 cfg->powerL1 = evaluateJsonExpression(*doc, cfg->jsonPathPowerL1);
                                 cfg->powerL2 = evaluateJsonExpression(*doc, cfg->jsonPathPowerL2);
@@ -128,128 +143,222 @@ void Powermeter::loop() {
                                 cfg->setPower(cfg->powerL1, PowermeterCfg::TargetType::L1);
                                 cfg->setPower(cfg->powerL2, PowermeterCfg::TargetType::L2);
                                 cfg->setPower(cfg->powerL3, PowermeterCfg::TargetType::L3);
+
                                 this->newData = true;
-    // TODO: send over MQTT
+
+                                this->sendData(cfg);
+
+                            });
+                            // log
+                            if (this->cfg->debug) {
+                                Log.info("pm: loop: cfg: %d state: %d -> %d", cfg.id, cfg.state, PowermeterCfg::state_t::SHELLY_WAITFORRESPONSE);
                             }
-                        } else {
-                            (cfg->error <= 250) ? cfg->error += 2 : cfg->error = 250;
-    // TODO: Errorhandling
-                            Log.error("pm: loop: cfg: %d error: HTTPrequest: %d", cfg->id, returnCode);
-                        }
-                    });
+                            // next state
+                            cfg.state = PowermeterCfg::state_t::SHELLY_WAITFORRESPONSE;
+                            break;
+                        case PowermeterCfg::state_t::SHELLY:
+Log.info("Shelly -> check");
+cfg.state = PowermeterCfg::state_t::SHELLY_CREATEREQUEST;
+                            break;
+                    #endif /* defined(PM_TYPE_SHELLY) */
 
-                    break;
-            #endif
-            #if defined(PM_TYPE_TASMOTA)
-                case PowermeterCfg::PowermeterType::Tasmota:
-                    break;
-            #endif
-            #if defined(PM_TYPE_HICHI)
-                case PowermeterCfg::PowermeterType::Hichi:
-                    break;
-            #endif
-            #if defined(PM_TYPE_TIBBER)
-                /*  Anscheinend nutzt bei mir Tibber auch diese Freq.
-                    862.75 MHz - keine Verbindung
-                    863.00 MHz - geht (standard) jedoch hat Tibber dann Probleme... => 4 & 5 Balken
-                    863.25 MHz - geht (ohne Tibber Probleme) => 3 & 4 Balken
-                */
-                case PowermeterCfg::PowermeterType::Tibber:
-                    if (cfg.refresh < 3) cfg.refresh = 3;
+//                    #if defined(PM_TYPE_TASMOTA)
+//                    #endif /* defined(PM_TYPE_TASMOTA) */
 
-                    httpQueue->add(cfg.url, "", [this, cfgId, cfgGeneration](int returnCode, std::string payload) {
-                        PowermeterCfg* cfg = findCfgById(cfgId);
-                        if (!cfg || (cfg->generation != cfgGeneration)) {
-                            Log.warn("pm: cfg not found", cfgId);
-                            return;
-                        }
+                    #if defined(PM_TYPE_MQTT)
+                        case PowermeterCfg::state_t::MQTT:
+                            // nothing to do, everything is handled in onMqttMessage
+                            break;
+                    #endif /* defined(PM_TYPE_MQTT) */
 
-                        if (returnCode == HTTP_CODE_OK) {
-//                            sml_states_t currentState;
-                            float _powerMeterTotal = 0.0;
-                            float _powerMeter1Power = 0.0;
-                            float _powerMeter2Power = 0.0;
-                            float _powerMeter3Power = 0.0;
-                            float _powerMeterImport = 0.0;
-                            float _powerMeterExport = 0.0;
+//                    #if defined(PM_TYPE_HICHI)
+//                    #endif /* defined(PM_TYPE_HICHI) */
 
-                            const std::list<OBISHandler> smlHandlerList{
-                                {{0x01, 0x00, 0x10, 0x07, 0x00, 0xff}, &smlOBISW, &_powerMeterTotal},   // total - OBIS-Kennzahl für momentane Gesamtwirkleistung
-                                {{0x01, 0x00, 0x24, 0x07, 0x00, 0xff}, &smlOBISW, &_powerMeter1Power},  // OBIS-Kennzahl für momentane Wirkleistung in Phase L1
-                                {{0x01, 0x00, 0x38, 0x07, 0x00, 0xff}, &smlOBISW, &_powerMeter2Power},  // OBIS-Kennzahl für momentane Wirkleistung in Phase L2
-                                {{0x01, 0x00, 0x4c, 0x07, 0x00, 0xff}, &smlOBISW, &_powerMeter3Power},  // OBIS-Kennzahl für momentane Wirkleistung in Phase L3
-                                {{0x01, 0x00, 0x01, 0x08, 0x00, 0xff}, &smlOBISWh, &_powerMeterImport},
-                                {{0x01, 0x00, 0x02, 0x08, 0x00, 0xff}, &smlOBISWh, &_powerMeterExport}
-                            };
-
-                            double readVal = 0;
-                            unsigned char c;
-
-                            for (int i = 0; i < payload.length(); ++i) {
-                                c = payload[i];
-                                sml_states_t smlCurrentState = smlState(c);
-
-                                switch (smlCurrentState) {
-                                    case SML_LISTEND:
-                                        for (auto &handler : smlHandlerList) {
-                                            if (smlOBISCheck(handler.OBIS)) {
-                                                handler.Fn(readVal);
-                                                *handler.Arg = readVal;
-                                            }
-                                        }
-                                        break;
-                                    case SML_FINAL:
-                                        cfg->powerSum = _powerMeterTotal;
-                                        cfg->powerL1 = _powerMeter1Power;
-                                        cfg->powerL2 = _powerMeter2Power;
-                                        cfg->powerL3 = _powerMeter3Power;
-                                        cfg->consum = _powerMeterImport / 1000.0f; // Wh -> kWh
-                                        cfg->deliver = _powerMeterExport / 1000.0f; // Wh -> kWh
-
-                                        cfg->setPower(cfg->powerSum, PowermeterCfg::TargetType::Sum);
-                                        cfg->setPower(cfg->powerL1, PowermeterCfg::TargetType::L1);
-                                        cfg->setPower(cfg->powerL2, PowermeterCfg::TargetType::L2);
-                                        cfg->setPower(cfg->powerL3, PowermeterCfg::TargetType::L3);
-                                        this->newData = true;
-
-    //                            if (mCfg->debug) {
-    //                                Log.info("power: %.1f", power);
-    //                            }
-
-    //                            if (mCfg->log_over_mqtt) {
-    //                                mMqtt->publish(String("zero/state/groups/" + String(grp->id) + "/powermeter/P").c_str(), String(ah::round1(power)).c_str(), false);
-    // TODO: vor Aktivierung den Pointerfehler wegen zu kurzer Lebensdauer beheben.
-    //                            }
-                                        break;
-
-                                    default:
-                                        break;
+                    #if defined(PM_TYPE_TIBBER)
+//                /*  Anscheinend nutzt bei mir Tibber auch diese Freq.
+//                    862.75 MHz - keine Verbindung
+//                    863.00 MHz - geht (standard) jedoch hat Tibber dann Probleme... => 4 & 5 Balken
+//                    863.25 MHz - geht (ohne Tibber Probleme) => 3 & 4 Balken
+//                */
+//                    if (cfg->refresh < 3) cfg->refresh = 3;
+//
+                        case PowermeterCfg::state_t::TIBBER_RESPONSETIMEOUT:
+cfg.state = PowermeterCfg::state_t::TIBBER;
+                            break;
+                        case PowermeterCfg::state_t::TIBBER_WAITFORRESPONSE:
+cfg.state = PowermeterCfg::state_t::TIBBER;
+                            break;
+                        case PowermeterCfg::state_t::TIBBER_CREATEREQUEST:
+                            // create request
+                            httpQueue->add(cfg.url, "", [this, cfgId, cfgGeneration](int returnCode, std::string payload) {
+                                PowermeterCfg* cfg = findCfgById(cfgId);
+                                if (!cfg || (cfg->generation != cfgGeneration)) {
+                                    Log.warn("pm: cfg not found", cfgId);
+                                    return;
                                 }
-                            }
-                        } else {
-                            (cfg->error <= 250) ? cfg->error += 2 : cfg->error = 250;
-    // TODO: Errorhandling
-                            Log.error("pm: loop: cfg: %d error: HTTPrequest: %d", cfg->id, returnCode);
-                        }
-                    });
 
-                    break;
-            #endif
-            #if defined(PM_TYPE_SHRDZM)
-                case PowermeterCfg::PowermeterType::Shrdzm:
-    //
-                    break;
-            #endif
-                case PowermeterCfg::PowermeterType::None:
-                default:
-                    break;
+                                if (returnCode != HTTP_CODE_OK) {
+                                    Log.error("pm: loop: cfg: %d error: HTTPrequest: %d", cfg->id, returnCode);
+                                    return;
+                                }
+
+//                                sml_states_t currentState;
+                                float _powerMeterTotal = 0.0;
+                                float _powerMeter1Power = 0.0;
+                                float _powerMeter2Power = 0.0;
+                                float _powerMeter3Power = 0.0;
+                                float _powerMeterImport = 0.0;
+                                float _powerMeterExport = 0.0;
+
+                                const std::list<OBISHandler> smlHandlerList{
+                                    {{0x01, 0x00, 0x10, 0x07, 0x00, 0xff}, &smlOBISW, &_powerMeterTotal},   // total - OBIS-Kennzahl für momentane Gesamtwirkleistung
+                                    {{0x01, 0x00, 0x24, 0x07, 0x00, 0xff}, &smlOBISW, &_powerMeter1Power},  // OBIS-Kennzahl für momentane Wirkleistung in Phase L1
+                                    {{0x01, 0x00, 0x38, 0x07, 0x00, 0xff}, &smlOBISW, &_powerMeter2Power},  // OBIS-Kennzahl für momentane Wirkleistung in Phase L2
+                                    {{0x01, 0x00, 0x4c, 0x07, 0x00, 0xff}, &smlOBISW, &_powerMeter3Power},  // OBIS-Kennzahl für momentane Wirkleistung in Phase L3
+                                    {{0x01, 0x00, 0x01, 0x08, 0x00, 0xff}, &smlOBISWh, &_powerMeterImport},
+                                    {{0x01, 0x00, 0x02, 0x08, 0x00, 0xff}, &smlOBISWh, &_powerMeterExport}
+                                };
+
+                                double readVal = 0;
+                                unsigned char c;
+
+                                for (int i = 0; i < payload.length(); ++i) {
+                                    c = payload[i];
+                                    sml_states_t smlCurrentState = smlState(c);
+
+                                    switch (smlCurrentState) {
+                                        case SML_LISTEND:
+                                            for (auto &handler : smlHandlerList) {
+                                                if (smlOBISCheck(handler.OBIS)) {
+                                                    handler.Fn(readVal);
+                                                    *handler.Arg = readVal;
+                                                }
+                                            }
+                                            break;
+                                        case SML_FINAL:
+                                            cfg->powerSum = _powerMeterTotal;
+                                            cfg->powerL1 = _powerMeter1Power;
+                                            cfg->powerL2 = _powerMeter2Power;
+                                            cfg->powerL3 = _powerMeter3Power;
+                                            cfg->consum = _powerMeterImport / 1000.0f; // Wh -> kWh
+                                            cfg->deliver = _powerMeterExport / 1000.0f; // Wh -> kWh
+
+                                            cfg->setPower(cfg->powerSum, PowermeterCfg::TargetType::Sum);
+                                            cfg->setPower(cfg->powerL1, PowermeterCfg::TargetType::L1);
+                                            cfg->setPower(cfg->powerL2, PowermeterCfg::TargetType::L2);
+                                            cfg->setPower(cfg->powerL3, PowermeterCfg::TargetType::L3);
+
+                                            this->newData = true;
+
+                                            this->sendData(cfg);
+
+//    //                            if (mCfg->debug) {
+//    //                                Log.info("power: %.1f", power);
+//    //                            }
+//
+//    //                            if (mCfg->log_over_mqtt) {
+//    //                                mMqtt->publish(String("zero/state/groups/" + String(grp->id) + "/powermeter/P").c_str(), String(ah::round1(power)).c_str(), false);
+//    // TODO: vor Aktivierung den Pointerfehler wegen zu kurzer Lebensdauer beheben.
+//    //                            }
+                                            break;
+                                        default:
+                                            break;
+                                    }
+                                }
+                            });
+                            // log
+                            if (this->cfg->debug) {
+                                Log.info("pm: loop: cfg: %d state: %d -> %d", cfg.id, cfg.state, PowermeterCfg::state_t::TIBBER_WAITFORRESPONSE);
+                            }
+                            // next state
+                            cfg.state = PowermeterCfg::state_t::TIBBER_WAITFORRESPONSE;
+                            break;
+                        case PowermeterCfg::state_t::TIBBER:
+Log.info("Tibber -> check");
+cfg.state = PowermeterCfg::state_t::TIBBER_CREATEREQUEST;
+                            break;
+                    #endif /* defined(PM_TYPE_TIBBER) */
+
+//                    #if defined(PM_TYPE_SHRDZM)
+//                    #endif /* defined(PM_TYPE_SHRDZM) */
+
+                    case PowermeterCfg::state_t::ENABLED:
+                        switch (cfg.type) {
+                            #if defined(PM_TYPE_SHELLY)
+                                case PowermeterCfg::PowermeterType::Shelly:
+                                    // log
+                                    if (this->cfg->debug) {
+                                        Log.info("pm: loop: cfg: %d state: %d -> %d", cfg.id, cfg.state, PowermeterCfg::state_t::SHELLY);
+                                    }
+                                    // next state
+                                    cfg.state = PowermeterCfg::state_t::SHELLY;
+                                    break;
+                            #endif /* defined(PM_TYPE_SHELLY) */
+//                            #if defined(PM_TYPE_TASMOTA)
+//                                case PowermeterCfg::PowermeterType::Tasmota:
+//                                    cfg->state = PowermeterCfg::state_t::TASMOTA;
+//                                    break;
+//                            #endif /* defined(PM_TYPE_TASMOTA) */
+                            #if defined(PM_TYPE_MQTT)
+                                case PowermeterCfg::PowermeterType::Mqtt:
+                                    // subscribe topic
+                                    this->mqtt->subscribeExtern(cfg.url, PubMqtt::QOS_2);
+                                    // log
+                                    if (this->cfg->debug) {
+                                        Log.info("pm: loop: cfg: %d state: %d -> %d", cfg.id, cfg.state, PowermeterCfg::state_t::MQTT);
+                                    }
+                                    // next state
+                                    cfg.state = PowermeterCfg::state_t::MQTT;
+                                    break;
+                            #endif /* defined(PM_TYPE_MQTT) */
+//                            #if defined(PM_TYPE_HICHI)
+//                                case PowermeterCfg::PowermeterType::Hichi:
+//                                    cfg->state = PowermeterCfg::state_t::HICHI;
+//                                    break;
+//                            #endif /* defined(PM_TYPE_HICHI) */
+                            #if defined(PM_TYPE_TIBBER)
+                                case PowermeterCfg::PowermeterType::Tibber:
+                                    // log
+                                    if (this->cfg->debug) {
+                                        Log.info("pm: loop: cfg: %d state: %d -> %d", cfg.id, cfg.state, PowermeterCfg::state_t::TIBBER);
+                                    }
+                                    // next state
+                                    cfg.state = PowermeterCfg::state_t::TIBBER;
+                                    break;
+                            #endif /* defined(PM_TYPE_TIBBER) */
+//                            #if defined(PM_TYPE_SHRDZM)
+//                                case PowermeterCfg::PowermeterType::Shrdzm:
+//                                    cfg->state = PowermeterCfg::state_t::SHRDZM;
+//                                    break;
+//                            #endif /* defined(PM_TYPE_SHRDZM) */
+                            default:
+// TODO: Unbekannter Powermeter abfangen und cfg sichern.
+                                break;
+                        }
+                        break;
+
+                    case PowermeterCfg::state_t::NONE:
+                    default:
+                        if (cfg.enabled) {
+                            if (this->cfg->debug) {
+                                Log.info("pm: loop: cfg: %d state: %d -> %d", cfg.id, cfg.state, PowermeterCfg::state_t::ENABLED);
+                            }
+                            cfg.state = PowermeterCfg::state_t::ENABLED;
+                        }
+                        break;
+
+                } // end switch (cfg.state)
+
+//            default:
+//                break;
+//        } // end switch (this->state)
+
+        if (this->cfg->debug) {
+            Log.info("pm: loop: cfg: %d power: P: %f W, P1: %f W, P2: %f W, P3: %f W", cfg.id, cfg.powerSum, cfg.powerL1, cfg.powerL2, cfg.powerL3);
         }
 
-        if (this->cfg->debug)
-            Log.info("pm: loop: cfg: %d power: P: %f W, P1: %f W, P2: %f W, P3: %f W", cfg.id, cfg.powerSum, cfg.powerL1, cfg.powerL2, cfg.powerL3);
-
         return true;
-    });
+    }); // end forEachCfg
 
     if(this->newData && this->newDataCb) {
         this->newData = false;
@@ -296,9 +405,6 @@ bool Powermeter::onMqttMessage(const std::string& topic, const std::string& payl
                 }
                 return true; // continue loopThroughCfgs
             }
-
-//            std::string txTopic;
-//            std::string txPayload;
 
             if (this->cfg->debug) {
                 Log.info("pm: cfg %u: topic %s accepted, try to decode payload: %s", cfg.id, topic.c_str(), payload.c_str());
@@ -360,40 +466,29 @@ bool Powermeter::onMqttMessage(const std::string& topic, const std::string& payl
                             }
                         } else {
                             txTopic = "pm/" + std::to_string(cfg.id) + "/P";
-//                            this->mqtt->publish(txTopic.c_str(), String(cfg.powerSum, 1).c_str(), false);
                             snprintf(this->val.data(), this->val.size(), "%.1f", cfg.powerSum);
                             this->mqtt->publish(txTopic.c_str(), this->val.data(), false);
-// TODO:
                             txTopic = "pm/" + std::to_string(cfg.id) + "/P1";
-//                            this->mqtt->publish(txTopic.c_str(), String(cfg.powerL1, 1).c_str(), false);
                             snprintf(this->val.data(), this->val.size(), "%.1f", cfg.powerL1);
                             this->mqtt->publish(txTopic.c_str(), this->val.data(), false);
-// TODO:
                             txTopic = "pm/" + std::to_string(cfg.id) + "/P2";
-//                            this->mqtt->publish(txTopic.c_str(), String(cfg.powerL2, 1).c_str(), false);
                             snprintf(this->val.data(), this->val.size(), "%.1f", cfg.powerL2);
                             this->mqtt->publish(txTopic.c_str(), this->val.data(), false);
-// TODO:
                             txTopic = "pm/" + std::to_string(cfg.id) + "/P3";
-//                            this->mqtt->publish(txTopic.c_str(), String(cfg.powerL3, 1).c_str(), false);
                             snprintf(this->val.data(), this->val.size(), "%.1f", cfg.powerL3);
                             this->mqtt->publish(txTopic.c_str(), this->val.data(), false);
-// TODO:
                             txTopic = "pm/" + std::to_string(cfg.id) + "/Wc";
-//                            this->mqtt->publish(txTopic.c_str(), String(cfg.consum, 3).c_str(), false);
                             snprintf(this->val.data(), this->val.size(), "%.3f", cfg.consum);
                             this->mqtt->publish(txTopic.c_str(), this->val.data(), false);
-// TODO:
                             txTopic = "pm/" + std::to_string(cfg.id) + "/Wd";
-//                            this->mqtt->publish(txTopic.c_str(), String(cfg.deliver, 3).c_str(), false);
                             snprintf(this->val.data(), this->val.size(), "%.3f", cfg.deliver);
                             this->mqtt->publish(txTopic.c_str(), this->val.data(), false);
-// TODO:
                             if (this->cfg->debug) {
                                 Log.info("pm: cfg %u: state sent.", cfg.id);
                             }
                         }
                     }
+                    this->sendData(&cfg);
                 }
             } else {
                 if (topic == cfg.jsonPathPowerSum)
@@ -505,6 +600,55 @@ void Powermeter::handleMqttSendData(PowermeterCfg& cfg, const std::string& mqttK
         }
     }
 }
-#endif /*PM_TYPE_MQTT*/
+
+void Powermeter::sendData(PowermeterCfg* cfg) {
+    if (this->mqttSendData) {
+        if (this->mqttSendDataAsJSON) {
+            txTopic = "pm/" + std::to_string(cfg->id) + "/state";
+            DynamicJsonHandler json;
+            json.addProperty("P", ah::to_string_prec(cfg->powerSum, 1));
+            json.addProperty("P1", ah::to_string_prec(cfg->powerL1, 1));
+            json.addProperty("P2", ah::to_string_prec(cfg->powerL2, 1));
+            json.addProperty("P3", ah::to_string_prec(cfg->powerL3, 1));
+            json.addProperty("Wc", ah::to_string_prec(cfg->consum, 3));
+            json.addProperty("Wd", ah::to_string_prec(cfg->deliver, 3));
+            txPayload = json.toString().c_str();
+            this->mqtt->publish(txTopic.c_str(), txPayload.c_str(), false);
+            if (this->cfg->debug) {
+                Log.info("pm: cfg %u: state (json) sent.", cfg->id);
+            }
+        } else {
+            txTopic = "pm/" + std::to_string(cfg->id) + "/P";
+            snprintf(this->val.data(), this->val.size(), "%.1f", cfg->powerSum);
+            this->mqtt->publish(txTopic.c_str(), this->val.data(), false);
+
+            txTopic = "pm/" + std::to_string(cfg->id) + "/P1";
+            snprintf(this->val.data(), this->val.size(), "%.1f", cfg->powerL1);
+            this->mqtt->publish(txTopic.c_str(), this->val.data(), false);
+
+            txTopic = "pm/" + std::to_string(cfg->id) + "/P2";
+            snprintf(this->val.data(), this->val.size(), "%.1f", cfg->powerL2);
+            this->mqtt->publish(txTopic.c_str(), this->val.data(), false);
+
+            txTopic = "pm/" + std::to_string(cfg->id) + "/P3";
+            snprintf(this->val.data(), this->val.size(), "%.1f", cfg->powerL3);
+            this->mqtt->publish(txTopic.c_str(), this->val.data(), false);
+
+            txTopic = "pm/" + std::to_string(cfg->id) + "/Wc";
+            snprintf(this->val.data(), this->val.size(), "%.3f", cfg->consum);
+            this->mqtt->publish(txTopic.c_str(), this->val.data(), false);
+
+            txTopic = "pm/" + std::to_string(cfg->id) + "/Wd";
+            snprintf(this->val.data(), this->val.size(), "%.3f", cfg->deliver);
+            this->mqtt->publish(txTopic.c_str(), this->val.data(), false);
+
+            if (this->cfg->debug) {
+                Log.info("pm: cfg %u: state sent.", cfg->id);
+            }
+        }
+    }
+}
+
+#endif /* PM_TYPE_MQTT */
 
 #endif /* #if defined(PLUGIN_POWERMETER) */

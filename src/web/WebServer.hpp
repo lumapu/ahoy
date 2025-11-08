@@ -42,7 +42,9 @@ class WebServer : public Component {
             ZeroExport,
             Powermeter,
             Consumer,
-            Battery
+            Battery,
+            Forecast,
+            Cashflow
         };
 
    public:
@@ -61,6 +63,12 @@ class WebServer : public Component {
             #endif
             #if defined(PLUGIN_BATTERY) && defined(ENABLE_MQTT)
             , Battery* bat
+            #endif
+            #if defined(PLUGIN_FORECAST)
+            , Forecast* fc
+            #endif
+            #if defined(PLUGIN_CASHFLOW)
+            , Cashflow* cf
             #endif
         );
 
@@ -88,6 +96,14 @@ class WebServer : public Component {
 
         #if defined(PLUGIN_BATTERY)
         void payloadEventBattery();
+        #endif
+
+        #if defined(PLUGIN_FORECAST)
+        void payloadEventForecast();
+        #endif
+
+        #if defined(PLUGIN_CASHFLOW)
+        void payloadEventCashflow();
         #endif
 
         void payloadEventLive(uint8_t cmd, Inverter *iv);
@@ -156,6 +172,14 @@ class WebServer : public Component {
 
         #if defined(PLUGIN_BATTERY)
         void onBattery(AsyncWebServerRequest *request);
+        #endif
+
+        #if defined(PLUGIN_FORECAST)
+        void onForecast(AsyncWebServerRequest *request);
+        #endif
+
+        #if defined(PLUGIN_CASHFLOW)
+        void onCashflow(AsyncWebServerRequest *request);
         #endif
 
         void onAbout(AsyncWebServerRequest *request);
@@ -471,6 +495,12 @@ class WebServer : public Component {
         #endif
         #if defined(PLUGIN_BATTERY) && defined(ENABLE_MQTT)
         Battery *bat;
+        #endif
+        #if defined(PLUGIN_FORECAST)
+        Forecast *fc;
+        #endif
+        #if defined(PLUGIN_CASHFLOW)
+        Cashflow *cf;
         #endif
 
         Settings::Config *mConfig = nullptr;

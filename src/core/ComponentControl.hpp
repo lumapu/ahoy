@@ -55,6 +55,8 @@ class ComponentControl {
             { Type::Powermeter, "Powermeter" },
             { Type::Consumer, "Consumer" },
             { Type::Battery, "Battery" },
+            { Type::Forecast, "Forecast" },
+            { Type::Cashflow, "Cashflow" },
             { Type::Led, "LED" }
         }};
 

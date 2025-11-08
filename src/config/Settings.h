@@ -55,6 +55,14 @@
     #include "plugin/battery/SettingBattery.h"
 #endif
 
+#if defined(PLUGIN_FORECAST)
+    #include "plugin/forecast/SettingForecast.h"
+#endif
+
+#if defined(PLUGIN_CASHFLOW)
+    #include "plugin/cashflow/SettingCashflow.h"
+#endif
+
 class Settings {
     public: /* types */
         constexpr static bool IncludePassword = true;
@@ -95,6 +103,12 @@ class Settings {
             #endif
             #if defined(PLUGIN_BATTERY) && defined(ENABLE_MQTT)
             SettingBattery battery;
+            #endif
+            #if defined(PLUGIN_FORECAST)
+            SettingForecast forecast;
+            #endif
+            #if defined(PLUGIN_CASHFLOW)
+            SettingCashflow cashflow;
             #endif
             //uint16_t configVersion;
         };
@@ -173,8 +187,20 @@ class Settings {
         constexpr static bool HasBattery = false;
         #endif
 
+        #if defined(PLUGIN_FORECAST)
+        constexpr static bool HasForecast = true;
+        #else
+        constexpr static bool HasForecast = false;
+        #endif
+
+        #if defined(PLUGIN_CASHFLOW)
+        constexpr static bool HasCashflow = true;
+        #else
+        constexpr static bool HasCashflow = false;
+        #endif
+
     private:
-        std::array<SettingBase*, 12 + HasUtilI2C + HasUtilStore + IsESP32 + HasEthernet + HasPowermeter + HasConsumer + HasZeroExport + HasBattery> settings;
+        std::array<SettingBase*, 12 + HasUtilI2C + HasUtilStore + IsESP32 + HasEthernet + HasPowermeter + HasConsumer + HasZeroExport + HasBattery + HasForecast + HasCashflow> settings;
         HmSystem *sys;
         SettingsUpdatedNotifier settingsUpdatedNotifier;
         bool crcValid;

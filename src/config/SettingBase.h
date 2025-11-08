@@ -28,6 +28,14 @@ class Consumer;
 class Battery;
 #endif
 
+#if defined(PLUGIN_FORECAST)
+class Forecast;
+#endif
+
+#if defined(PLUGIN_CASHFLOW)
+class Cashflow;
+#endif
+
 #if defined(F) && defined(ESP32)
   #undef F
   #define F(sl) (sl)
@@ -64,6 +72,14 @@ class SettingBase {
 
         #if defined(PLUGIN_BATTERY)
         void setBattery(Battery *bat);
+        #endif
+
+        #if defined(PLUGIN_FORECAST)
+        void setForecast(Forecast *fo);
+        #endif
+
+        #if defined(PLUGIN_CASHFLOW)
+        void setCashflow(Cashflow *cf);
         #endif
 
     public:
@@ -146,6 +162,14 @@ class SettingBase {
 
         #if defined(PLUGIN_BATTERY)
         static Battery* bat;
+        #endif
+
+        #if defined(PLUGIN_FORECAST)
+        static Forecast* fo;
+        #endif
+
+        #if defined(PLUGIN_CASHFLOW)
+        static Cashflow* cf;
         #endif
    };
 

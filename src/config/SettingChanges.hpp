@@ -35,6 +35,8 @@ class SettingChanges {
             Consumer    = 1 << 18,
             ZeroExport  = 1 << 19,
             Battery     = 1 << 20,
+            Forecast    = 1 << 21,
+            Cashflow    = 1 << 22,
         };
 
     public:

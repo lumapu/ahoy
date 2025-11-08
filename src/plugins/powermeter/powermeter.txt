@@ -135,3 +135,32 @@ Ecotracker:                 (Ecotracker zeigt leider nur die Summe aller Phasen 
    jsonPathDeliver          energyCounterOut/1000
 
 
+
+
+
+
+
+
+
+
+
+Request
+Response < 500ms = ok
+Response < Timeout = ?
+Response > Timeout = nok
+
+
+uint8_t Fehlerzähler[5]
+
+bei jedem minutenwechsel
+Fehlerzähler[4] = Fehlerzähler[3];
+Fehlerzähler[3] = Fehlerzähler[2];
+Fehlerzähler[2] = Fehlerzähler[1];
+Fehlerzähler[1] = Fehlerzähler[0];
+Fehlerzähler[0] = 0;
+
+wenn die Summe aller Fehlerzähler > 30
+wenn die Summe der Fehlerzähler 3
+
+Qualität des Powermeters =
+

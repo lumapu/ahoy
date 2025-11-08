@@ -44,6 +44,14 @@
     #include "html/h/battery_html.h"
     #include "../plugins/battery/Battery.hpp"
 #endif
+#if defined(PLUGIN_FORECAST)
+    #include "html/h/forecast_html.h"
+    #include "../plugins/forecast/Forecast.h"
+#endif
+#if defined(PLUGIN_CASHFLOW)
+    #include "html/h/cashflow_html.h"
+    #include "../plugins/cashflow/Cashflow.h"
+#endif
 
 
 WebServer::WebServer(IApp *app, HmSystem *sys)
@@ -90,6 +98,12 @@ void WebServer::setup(Settings::Config *config
     #if defined(PLUGIN_BATTERY) && defined(ENABLE_MQTT)
     , Battery* bat
     #endif
+    #if defined(PLUGIN_FORECAST)
+    , Forecast* fc
+    #endif
+    #if defined(PLUGIN_CASHFLOW)
+    , Cashflow* cf
+    #endif
 ) {
     mConfig   = config;
     #if defined(PLUGIN_ZEROEXPORT) && defined(ENABLE_MQTT)
@@ -103,6 +117,12 @@ void WebServer::setup(Settings::Config *config
     #endif
     #if defined(PLUGIN_BATTERY) && defined(ENABLE_MQTT)
     this->bat = bat;
+    #endif
+    #if defined(PLUGIN_FORECAST)
+    this->fc = fc;
+    #endif
+    #if defined(PLUGIN_CASHFLOW)
+    this->cf = cf;
     #endif
 
     Log.verbose(DebugPrint::Function::Web, "app::setup-on");
@@ -139,6 +159,12 @@ void WebServer::setup(Settings::Config *config
     #endif
     #if defined(PLUGIN_BATTERY)
     mWeb.on("/battery",        HTTP_ANY,  [this](AsyncWebServerRequest* request) { onBattery(request); });
+    #endif
+    #if defined(PLUGIN_FORECAST)
+    mWeb.on("/forecast",     HTTP_ANY,  [this](AsyncWebServerRequest* request) { onForecast(request); });
+    #endif
+    #if defined(PLUGIN_CASHFLOW)
+    mWeb.on("/cashflow",     HTTP_ANY,  [this](AsyncWebServerRequest* request) { onCashflow(request); });
     #endif
 #ifdef ENABLE_PROMETHEUS_EP
     mWeb.on("/metrics",        HTTP_ANY,  [this](AsyncWebServerRequest* request) { showMetrics(request); });
@@ -238,6 +264,22 @@ void WebServer::setup(Settings::Config *config
                     if (std::none_of(webSocket.begin(), webSocket.end(), [clientId](const auto& pair) { return pair.second == clientId; })) {
                         webSocket.emplace_back(WebsocketType::Battery, clientId);
                         payloadEventBattery();
+                    }
+                }
+                #endif
+                #if defined(PLUGIN_FORECAST)
+                else if(wsType == "fo") {
+                    if (std::none_of(webSocket.begin(), webSocket.end(), [clientId](const auto& pair) { return pair.second == clientId; })) {
+                        webSocket.emplace_back(WebsocketType::Forecast, clientId);
+                        payloadEventForecast();
+                    }
+                }
+                #endif
+                #if defined(PLUGIN_CASHFLOW)
+                else if(wsType == "cf") {
+                    if (std::none_of(webSocket.begin(), webSocket.end(), [clientId](const auto& pair) { return pair.second == clientId; })) {
+                        webSocket.emplace_back(WebsocketType::Cashflow, clientId);
+                        payloadEventCashflow();
                     }
                 }
                 #endif
@@ -430,6 +472,71 @@ void WebServer::payloadEventBattery() {
     serializeJson(this->wsJson, json);
     for (const auto& [type, clientId] : this->webSocket) {
         if(WebsocketType::Battery == type)
+            this->ws.text(clientId, json);
+    }
+    xSemaphoreGive(this->wsMutex);
+}
+#endif
+
+#if defined(PLUGIN_FORECAST)
+void WebServer::payloadEventForecast() {
+    if (std::none_of(webSocket.begin(), webSocket.end(), [](const auto& pair) { return pair.first == WebsocketType::Forecast; }))
+        return;
+
+    xSemaphoreTake(this->wsMutex, portMAX_DELAY);
+    this->wsJson.clear();
+
+    JsonArray cfgArr = (this->wsJson).createNestedArray(F("cfgs"));
+
+    this->fc->forEachCfg([cfgArr](ForecastCfg& cfg) {
+        JsonObject cfgObj = cfgArr.createNestedObject();
+        cfgObj[F("id")] = cfg.id;
+//        cfgObj[F("state")] = cfg.state;
+//        cfgObj[F("mainSwitch")] = cfg.mainSwitch;
+//        cfgObj[F("SoC")] = cfg.SoC;
+//        cfgObj[F("U")] = cfg.U;
+//        cfgObj[F("P")] = cfg.P;
+#warning ("@trick Forecast WebSocket payloadEventForecast not implemented yet")
+        return true;
+    });
+
+    String json;
+    serializeJson(this->wsJson, json);
+    for (const auto& [type, clientId] : this->webSocket) {
+        if(WebsocketType::Forecast == type)
+            this->ws.text(clientId, json);
+    }
+    xSemaphoreGive(this->wsMutex);
+}
+#endif
+
+#if defined(PLUGIN_CASHFLOW)
+void WebServer::payloadEventCashflow() {
+    if (std::none_of(webSocket.begin(), webSocket.end(), [](const auto& pair) { return pair.first == WebsocketType::Cashflow; }))
+        return;
+
+    xSemaphoreTake(this->wsMutex, portMAX_DELAY);
+    this->wsJson.clear();
+
+    JsonArray cfgArr = (this->wsJson).createNestedArray(F("cfgs"));
+
+    this->cf->forEachCfg([cfgArr](CashflowCfg& cfg) {
+        JsonObject cfgObj = cfgArr.createNestedObject();
+        cfgObj[F("id")] = cfg.id;
+//        cfgObj[F("state")] = cfg.state;
+//        cfgObj[F("mainSwitch")] = cfg.mainSwitch;
+//        cfgObj[F("SoC")] = cfg.SoC;
+//        cfgObj[F("U")] = cfg.U;
+//        cfgObj[F("P")] = cfg.P;
+#warning ("@trick Cashflow WebSocket payloadEventCashflow not implemented yet")
+
+        return true;
+    });
+
+    String json;
+    serializeJson(this->wsJson, json);
+    for (const auto& [type, clientId] : this->webSocket) {
+        if(WebsocketType::Cashflow == type)
             this->ws.text(clientId, json);
     }
     xSemaphoreGive(this->wsMutex);
@@ -819,6 +926,18 @@ void WebServer::onConsumer(AsyncWebServerRequest *request) {
 #if defined(PLUGIN_BATTERY)
 void WebServer::onBattery(AsyncWebServerRequest *request) {
     getPage(request, SettingSystem::ProtectionMaskLive, battery_html, battery_html_len);
+}
+#endif
+
+#if defined(PLUGIN_FORECAST)
+void WebServer::onForecast(AsyncWebServerRequest *request) {
+    getPage(request, SettingSystem::ProtectionMaskLive, forecast_html, forecast_html_len);
+}
+#endif
+
+#if defined(PLUGIN_CASHFLOW)
+void WebServer::onCashflow(AsyncWebServerRequest *request) {
+    getPage(request, SettingSystem::ProtectionMaskLive, cashflow_html, cashflow_html_len);
 }
 #endif
 

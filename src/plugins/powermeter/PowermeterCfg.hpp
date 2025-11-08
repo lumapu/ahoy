@@ -24,6 +24,21 @@ class PowermeterCfg {
         constexpr static uint8_t MaxLengthJsonPath = 100;
         constexpr static uint8_t powerBufferMax = 5;
 
+        typedef enum {
+            NONE = 0U,
+            ENABLED,
+            SHELLY,
+            SHELLY_CREATEREQUEST,
+            SHELLY_WAITFORRESPONSE,
+            SHELLY_RESPONSETIMEOUT,
+            TASMOTA,
+            MQTT,
+            TIBBER,
+            TIBBER_CREATEREQUEST,
+            TIBBER_WAITFORRESPONSE,
+            TIBBER_RESPONSETIMEOUT
+        } state_t;
+
         enum class PowermeterType : uint8_t {
             None = 0U
             #if defined(PM_TYPE_SHELLY)
@@ -81,6 +96,8 @@ class PowermeterCfg {
 
         bool enabled;
         std::string name;
+
+        state_t state;
 
         PowermeterType type;
         uint8_t refresh;

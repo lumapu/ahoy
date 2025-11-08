@@ -67,6 +67,16 @@
                     "token": "NAV_CONSUMER",
                     "en": "Consumer",
                     "de": "Verbraucher"
+                },
+                {
+                    "token": "NAV_FORECAST",
+                    "en": "Forecast",
+                    "de": "Prognose"
+                },
+                {
+                    "token": "NAV_CASHFLOW",
+                    "en": "Cashflow",
+                    "de": "Cashflow"
                 }
             ]
         },
@@ -1512,6 +1522,156 @@
                     "token": "ZE_GROUP_TAB_BATTERY_ID",
                     "en": "Id - Name",
                     "de": "Id - Name"
+                },
+
+
+
+
+
+                {
+                    "token": "FO",
+                    "en": "Forecast",
+                    "de": "Prognose"
+                },
+                {
+                    "token": "FO_CFGS",
+                    "en": "Forecast configurations",
+                    "de": "Prognose Konfigurationen"
+                },
+                {
+                    "token": "FO_CFG_TAB_GENERAL",
+                    "en": "General",
+                    "de": "Allgemein"
+                },
+                {
+                    "token": "FO_CFG_TAB_PROPERTIES",
+                    "en": "Properties",
+                    "de": "Eigenschaften"
+                },
+                {
+                    "token": "FO_CFG_ID",
+                    "en": "Id",
+                    "de": "Id"
+                },
+                {
+                    "token": "FO_CFG_NAME",
+                    "en": "Name",
+                    "de": "Name"
+                },
+                {
+                    "token": "FO_CFG_ENABLED",
+                    "en": "Enabled",
+                    "de": "Aktiviert"
+                },
+                {
+                    "token": "FO_BTN_CFG_ADD",
+                    "en": "add forecast ",
+                    "de": "Prognose hinzuf&uuml;gen"
+                },
+                {
+                    "token": "FO_BTN_CFG_EDIT",
+                    "en": "Edit",
+                    "de": "Bearbeiten"
+                },
+                {
+                    "token": "FO_ENABLED",
+                    "en": "Enabled",
+                    "de": "Aktiviert"
+                },
+                {
+                    "token": "xPM_LOG_OVER_WEBSERIAL",
+                    "en": "Log over Webserial",
+                    "de": "Log in Webserial"
+                },
+                {
+                    "token": "xPM_LOG_OVER_MQTT",
+                    "en": "Log over MQTT",
+                    "de": "Log in MQTT"
+                },
+                {
+                    "token": "xPM_DEBUG",
+                    "en": "Debug",
+                    "de": "Debug"
+                },
+                {
+                    "token": "xPM_MQTT_SEND_DATA",
+                    "en": "Send Data over MQTT",
+                    "de": "Sende Daten über MQTT"
+                },
+
+
+
+
+
+                {
+                    "token": "CF",
+                    "en": "Cashflow",
+                    "de": "Cashflow"
+                },
+                {
+                    "token": "CF_CFGS",
+                    "en": "Cashflow configurations",
+                    "de": "Cashflow Konfigurationen"
+                },
+                {
+                    "token": "CF_CFG_TAB_GENERAL",
+                    "en": "General",
+                    "de": "Allgemein"
+                },
+                {
+                    "token": "CF_CFG_TAB_PROPERTIES",
+                    "en": "Properties",
+                    "de": "Eigenschaften"
+                },
+                {
+                    "token": "CF_CFG_ID",
+                    "en": "Id",
+                    "de": "Id"
+                },
+                {
+                    "token": "CF_CFG_NAME",
+                    "en": "Name",
+                    "de": "Name"
+                },
+                {
+                    "token": "CF_CFG_ENABLED",
+                    "en": "Enabled",
+                    "de": "Aktiviert"
+                },
+                {
+                    "token": "CF_BTN_CFG_ADD",
+                    "en": "add cashflow ",
+                    "de": "Cashflow hinzuf&uuml;gen"
+                },
+                {
+                    "token": "CF_BTN_CFG_EDIT",
+                    "en": "Edit",
+                    "de": "Bearbeiten"
+                },
+                {
+                    "token": "CF_ENABLED",
+                    "en": "Enabled",
+                    "de": "Aktiviert"
+                },
+                {
+                    "token": "xPM_LOG_OVER_WEBSERIAL",
+                    "en": "Log over Webserial",
+                    "de": "Log in Webserial"
+                },
+                {
+                    "token": "xPM_LOG_OVER_MQTT",
+                    "en": "Log over MQTT",
+                    "de": "Log in MQTT"
+                },
+                {
+                    "token": "xPM_DEBUG",
+                    "en": "Debug",
+                    "de": "Debug"
+                },
+                {
+                    "token": "xPM_MQTT_SEND_DATA",
+                    "en": "Send Data over MQTT",
+                    "de": "Sende Daten über MQTT"
                 },
 
 
@@ -3023,6 +3183,86 @@
                     "token": "CON_CFG_ACTION",
                     "en": "Action",
                     "de": "Aktion"
+                },
+                {
+                    "token": "ENABLED",
+                    "en": "enabled",
+                    "de": "aktiviert"
+                },
+                {
+                    "token": "DISABLED",
+                    "en": "disabled",
+                    "de": "deaktiviert"
+                }
+            ]
+        },
+        {
+            "name": "forecast.html",
+            "list": [
+                {
+                    "token": "FO_CFG_NAME",
+                    "en": "Name",
+                    "de": "Name"
+                },
+                {
+                    "token": "FO_CFG_ENABLED",
+                    "en": "Enabled",
+                    "de": "Aktiviert"
+                },
+                {
+                    "token": "xFO_CFG_POWER",
+                    "en": "Power",
+                    "de": "Leistung"
+                },
+                {
+                    "token": "xFO_CFG_CONSUM",
+                    "en": "Import",
+                    "de": "Verbrauch"
+                },
+                {
+                    "token": "xFO_CFG_DELIVER",
+                    "en": "Export",
+                    "de": "&Uuml;berschuss"
+                },
+                {
+                    "token": "ENABLED",
+                    "en": "enabled",
+                    "de": "aktiviert"
+                },
+                {
+                    "token": "DISABLED",
+                    "en": "disabled",
+                    "de": "deaktiviert"
+                }
+            ]
+        },
+        {
+            "name": "cashflow.html",
+            "list": [
+                {
+                    "token": "CF_CFG_NAME",
+                    "en": "Name",
+                    "de": "Name"
+                },
+                {
+                    "token": "CF_CFG_ENABLED",
+                    "en": "Enabled",
+                    "de": "Aktiviert"
+                },
+                {
+                    "token": "xCF_CFG_POWER",
+                    "en": "Power",
+                    "de": "Leistung"
+                },
+                {
+                    "token": "xCF_CFG_CONSUM",
+                    "en": "Import",
+                    "de": "Verbrauch"
+                },
+                {
+                    "token": "xCF_CFG_DELIVER",
+                    "en": "Export",
+                    "de": "&Uuml;berschuss"
                 },
                 {
                     "token": "ENABLED",

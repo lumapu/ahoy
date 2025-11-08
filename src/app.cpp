@@ -47,6 +47,12 @@ app::app()
     #if defined(PLUGIN_BATTERY) && defined(ENABLE_MQTT)
     , battery {this, &mSys, &this->httpQueue, [this]() { this->web.payloadEventBattery(); }}
     #endif
+    #if defined(PLUGIN_FORECAST)
+    , forecast {this, &mSys, &this->httpQueue, [this]() { this->web.payloadEventForecast(); }}
+    #endif
+    #if defined(PLUGIN_CASHFLOW)
+    , cashflow {this, &mSys, &this->httpQueue, [this]() { this->web.payloadEventCashflow(); }}
+    #endif
     #if defined(ENABLE_SIMULATOR)
     , simulator {&mSys}
     #endif
@@ -65,6 +71,14 @@ app::app()
 
     #if defined(PLUGIN_BATTERY) && defined(ENABLE_MQTT)
     mSettings.cfg.battery.setBattery(&this->battery);
+    #endif
+
+    #if defined(PLUGIN_FORECAST)
+    mSettings.cfg.forecast.setForecast(&this->forecast);
+    #endif
+
+    #if defined(PLUGIN_CASHFLOW)
+    mSettings.cfg.cashflow.setCashflow(&this->cashflow);
     #endif
 }
 
@@ -351,8 +365,31 @@ void app::setup() {
     });
     #endif /*PLUGIN_ZEROEXPORT*/
 
+    #if defined(PLUGIN_FORECAST)
+    registerComponent(&this->forecast, [this]() {
+        this->forecast.setup(&mConfig->forecast, mConfig->mqtt.topic, mConfig->mqtt.json, &mMqtt);
+        this->mqttMessageListeners.push_back([this](const std::string& topic, const std::string& payload) {
+            return this->forecast.onMqttMessage(topic, payload);
+        });
+        this->networkChangeListeners.push_back([this](bool connected) {
+            this->forecast.onNetworkConnectionChanged(connected);
+        });
+    });
+    #endif /*PLUGIN_FORECAST*/
 
-    #if defined(PLUGIN_POWERMETER) || defined(PLUGIN_CONSUMER) || defined(PLUGIN_ZEROEXPORT) || defined(PLUGIN_BATTERY)
+    #if defined(PLUGIN_CASHFLOW)
+    registerComponent(&this->cashflow, [this]() {
+        this->cashflow.setup(&mConfig->cashflow, mConfig->mqtt.topic, mConfig->mqtt.json, &mMqtt);
+        this->mqttMessageListeners.push_back([this](const std::string& topic, const std::string& payload) {
+            return this->cashflow.onMqttMessage(topic, payload);
+        });
+        this->networkChangeListeners.push_back([this](bool connected) {
+            this->cashflow.onNetworkConnectionChanged(connected);
+        });
+    });
+    #endif /*PLUGIN_CASHFLOW*/
+
+    #if defined(PLUGIN_POWERMETER) || defined(PLUGIN_CONSUMER) || defined(PLUGIN_ZEROEXPORT) || defined(PLUGIN_BATTERY) || defined(PLUGIN_FORECAST) || defined(PLUGIN_CASHFLOW)
         #if defined(ENABLE_MQTT)
         registerComponent(&this->httpQueue, [this]() {
             this->httpQueue.setup();

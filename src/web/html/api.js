@@ -174,6 +174,20 @@ var iconCon = [
 ]
 /*ENDIF_PLUGIN_CONSUMER*/
 
+/*IF_PLUGIN_FORECAST*/
+var iconForecast = [
+    "M8 2a.5.5 0 0 1 .5.5V4a.5.5 0 0 1-1 0V2.5A.5.5 0 0 1 8 2M3.732 3.732a.5.5 0 0 1 .707 0l.915.914a.5.5 0 1 1-.708.708l-.914-.915a.5.5 0 0 1 0-.707M2 8a.5.5 0 0 1 .5-.5h1.586a.5.5 0 0 1 0 1H2.5A.5.5 0 0 1 2 8m9.5 0a.5.5 0 0 1 .5-.5h1.5a.5.5 0 0 1 0 1H12a.5.5 0 0 1-.5-.5m.754-4.246a.39.39 0 0 0-.527-.02L7.547 7.31A.91.91 0 1 0 8.85 8.569l3.434-4.297a.39.39 0 0 0-.029-.518z",
+    "M6.664 15.889A8 8 0 1 1 9.336.11a8 8 0 0 1-2.672 15.78zm-4.665-4.283A11.95 11.95 0 0 1 8 10c2.186 0 4.236.585 6.001 1.606a7 7 0 1 0-12.002 0"
+]
+/*ENDIF_PLUGIN_FORECAST*/
+
+/*IF_PLUGIN_CASHFLOW*/
+var iconCashflow = [
+    "M8 2a.5.5 0 0 1 .5.5V4a.5.5 0 0 1-1 0V2.5A.5.5 0 0 1 8 2M3.732 3.732a.5.5 0 0 1 .707 0l.915.914a.5.5 0 1 1-.708.708l-.914-.915a.5.5 0 0 1 0-.707M2 8a.5.5 0 0 1 .5-.5h1.586a.5.5 0 0 1 0 1H2.5A.5.5 0 0 1 2 8m9.5 0a.5.5 0 0 1 .5-.5h1.5a.5.5 0 0 1 0 1H12a.5.5 0 0 1-.5-.5m.754-4.246a.39.39 0 0 0-.527-.02L7.547 7.31A.91.91 0 1 0 8.85 8.569l3.434-4.297a.39.39 0 0 0-.029-.518z",
+    "M6.664 15.889A8 8 0 1 1 9.336.11a8 8 0 0 1-2.672 15.78zm-4.665-4.283A11.95 11.95 0 0 1 8 10c2.186 0 4.236.585 6.001 1.606a7 7 0 1 0-12.002 0"
+]
+/*ENDIF_PLUGIN_CASHFLOW*/
+
 var iconSigma = [
     "M8 15A7 7 0 1 1 8 1a7 7 0 0 1 0 14m0 1A8 8 0 1 0 8 0a8 8 0 0 0 0 16",
     "M 4.013,12.76 4.333,11.187 7.867,7.893 5.773,4.76 6.093,3.24 h 5.893 L 11.64,4.893 H 8 L 10.07,8.03 6.813,11.093 h 3.88 l -0.347,1.667 z"
@@ -278,6 +292,12 @@ function parseNav(obj) {
         /*IF_PLUGIN_CONSUMER*/
         ["consumer", "{#NAV_CONSUMER}", iconCon, 0x02, obj.con],
         /*ENDIF_PLUGIN_CONSUMER*/
+        /*IF_PLUGIN_FORECAST*/
+        ["forecast", "{#NAV_FORECAST}", iconForecast, 0x02, obj.fo],
+        /*ENDIF_PLUGIN_FORECAST*/
+        /*IF_PLUGIN_CASHFLOW*/
+        ["cashflow", "{#NAV_CASHFLOW}", iconCashflow, 0x02, obj.cf],
+        /*ENDIF_PLUGIN_CASHFLOW*/
         /*IF_ENABLE_HISTORY*/
         ["history", "{#NAV_HISTORY}", iconHistory, 0x40, obj.hist],
         /*ENDIF_ENABLE_HISTORY*/

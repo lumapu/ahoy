@@ -77,7 +77,7 @@ void SettingPowermeter::toJson(JsonObject obj, bool includePassword) {
             objCfg[F("user")] = cfg.user;
             objCfg[F("pass")] = cfg.pass; // do not include password
             objCfg[F("cred")] = cfg.cred; // do not include cred
-            return true; // continue loopThroughCfgs
+            return true; // continue forEachCfg
         });
     }
 }
