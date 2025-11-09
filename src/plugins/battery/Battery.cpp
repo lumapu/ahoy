@@ -5,7 +5,11 @@
 
 #if defined(PLUGIN_BATTERY) && defined(ENABLE_MQTT)
 
+
+
 #include "Battery.hpp"
+
+
 
 Battery::Battery(IApp *app, HmSystem *sys, HttpClientQueue* httpQueue, NewDataCb newDataCb)
     : Component(Type::Battery)
@@ -28,6 +32,8 @@ Battery::Battery(IApp *app, HmSystem *sys, HttpClientQueue* httpQueue, NewDataCb
 
     , networkConnected {false}
 {}
+
+
 
 void Battery::setup(SettingBattery *cfg, const std::string mqttTopic, PubMqtt *mqtt) {
     this->cfg = cfg;
@@ -55,6 +61,8 @@ void Battery::setup(SettingBattery *cfg, const std::string mqttTopic, PubMqtt *m
 
     this->isInitialized = true;
 }
+
+
 
 void Battery::loop() {
     if ((!this->isInitialized) || (!this->cfg->enabled))
@@ -169,9 +177,13 @@ void Battery::loop() {
     }
 }
 
+
+
 void Battery::onNetworkConnectionChanged(bool connected) {
     this->networkConnected = connected;
 }
+
+
 
 bool Battery::onMqttMessage(const std::string& topic, const std::string& payload) {
     if (!this->isInitialized)
@@ -230,4 +242,6 @@ bool Battery::onMqttMessage(const std::string& topic, const std::string& payload
     return topicHasTargetReached;
 }
 
-#endif /*PLUGIN_BATTERY*/
+
+
+#endif /* #if defined(PLUGIN_BATTERY) */

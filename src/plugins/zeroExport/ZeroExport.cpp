@@ -4,7 +4,11 @@
 //-----------------------------------------------------------------------------
 
 #if defined(PLUGIN_ZEROEXPORT) && defined(ENABLE_MQTT)
+
+
+
 #include "ZeroExport.hpp"
+
 
 
 ZeroExport::ZeroExport(IApp *app, HmSystem *sys)
@@ -34,6 +38,8 @@ ZeroExport::ZeroExport(IApp *app, HmSystem *sys)
     xSemaphoreGive(this->mutex);
 }
 
+
+
 void ZeroExport::setup(SettingZeroExport *cfg, Powermeter *pm, Battery *bat, const std::string mqttTopic, PubMqtt *mqtt) {
     this->cfg = cfg;
 
@@ -47,6 +53,8 @@ void ZeroExport::setup(SettingZeroExport *cfg, Powermeter *pm, Battery *bat, con
 
     this->isInitialized = true;
 }
+
+
 
 void ZeroExport::loop() {
     if ((!this->isInitialized) || (!this->cfg->enabled))
@@ -424,6 +432,8 @@ void ZeroExport::loop() {
     return;
 }
 
+
+
 void ZeroExport::tickSecond() {
     if ((!this->isInitialized) || (!this->cfg->enabled))
         return;
@@ -455,6 +465,8 @@ void ZeroExport::tickSecond() {
     });
 }
 
+
+
 void ZeroExport::tickMidnight(void) {
     if ((!this->isInitialized) || (!this->cfg->enabled))
         return;
@@ -478,6 +490,8 @@ void ZeroExport::tickMidnight(void) {
         return true;
     });
 }
+
+
 
 void ZeroExport::eventAckSetLimit(Inverter *iv) {
     if ((!this->isInitialized) || (!this->cfg->enabled))
@@ -524,6 +538,8 @@ void ZeroExport::eventAckSetLimit(Inverter *iv) {
     });
 }
 
+
+
 void ZeroExport::eventAckSetPower(Inverter *iv) {
     if ((!this->isInitialized) || (!this->cfg->enabled))
         return;
@@ -557,6 +573,8 @@ void ZeroExport::eventAckSetPower(Inverter *iv) {
         return true;
     });
 }
+
+
 
 void ZeroExport::eventAckSetReboot(Inverter *iv) {
     if ((!this->isInitialized) || (!this->cfg->enabled))
@@ -602,6 +620,8 @@ void ZeroExport::eventAckSetReboot(Inverter *iv) {
         return true;
     });
 }
+
+
 
 void ZeroExport::eventNewDataAvailable(Inverter *iv) {
     if ((!this->isInitialized) || (!this->cfg->enabled))
@@ -687,6 +707,8 @@ void ZeroExport::eventNewDataAvailable(Inverter *iv) {
     });
 }
 
+
+
 bool ZeroExport::onMqttMessage(const std::string& topic, const std::string& payload) {
     if (!this->isInitialized)
         return false;
@@ -699,6 +721,8 @@ bool ZeroExport::onMqttMessage(const std::string& topic, const std::string& payl
 
     return result;
 }
+
+
 
 bool ZeroExport::onMqttMessage(const char* topic, const uint8_t* payload, size_t len) {
     if (!this->isInitialized)
@@ -717,9 +741,13 @@ bool ZeroExport::onMqttMessage(const char* topic, const uint8_t* payload, size_t
     return result;
 }
 
+
+
 DynamicJsonHandler* ZeroExport::getLog() {
     return &this->_log;
 }
+
+
 
 bool ZeroExport::putQueue(ExportQueue item) {
     xSemaphoreTake(this->mutex, portMAX_DELAY);
@@ -736,6 +764,8 @@ bool ZeroExport::putQueue(ExportQueue item) {
 
     return true;
 }
+
+
 
 bool ZeroExport::getQueue(ExportQueue *value) {
     if (value == nullptr) {
@@ -757,6 +787,8 @@ bool ZeroExport::getQueue(ExportQueue *value) {
     return retval;
 }
 
+
+
 uint8_t ZeroExport::getQueueItems() {
     xSemaphoreTake(this->mutex, portMAX_DELAY);
 
@@ -767,14 +799,20 @@ uint8_t ZeroExport::getQueueItems() {
     return items;
 }
 
+
+
 void ZeroExport::mqttSubscribe(String gr, String payload) {
     mqttPublish(gr, payload);
     this->mqtt->subscribe(gr.c_str(), PubMqtt::QOS_2);
 }
 
+
+
 void ZeroExport::mqttPublish(String gr, String payload, bool retain) {
     this->mqtt->publish(gr.c_str(), payload.c_str(), retain);
 }
+
+
 
 bool ZeroExport::onMqttMessageZeroExport(const std::string& topic, const std::string& payload)
 {
@@ -936,6 +974,8 @@ bool ZeroExport::onMqttMessageZeroExport(const std::string& topic, const std::st
     return false;
 }
 
+
+
 bool ZeroExport::onMqttMessageZeroExport(const std::string& topic, const std::string& payload, size_t len)
 {
 
@@ -1051,6 +1091,8 @@ bool ZeroExport::onMqttMessageZeroExport(const std::string& topic, const std::st
     return false;
 }
 
+
+
 void ZeroExport::sendLog(void) {
     const char* jsonCStr = _log.toString().c_str();
 
@@ -1126,8 +1168,12 @@ void ZeroExport::sendLog(void) {
     }
 }
 
+
+
 void ZeroExport::clearLog(void) {
     _log.clear();
 }
 
-#endif
+
+
+#endif /* #if defined(PLUGIN_ZEROEXPORT) */

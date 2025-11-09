@@ -5,8 +5,12 @@
 
 #if defined(PLUGIN_POWERMETER) && defined(ENABLE_MQTT)
 
+
+
 #include "Powermeter.hpp"
 #include <sml.h>
+
+
 
 Powermeter::Powermeter(IApp *app, HmSystem *sys, HttpClientQueue* httpQueue, NewDataCb newDataCb)
     : Component(Type::Powermeter)
@@ -35,6 +39,8 @@ Powermeter::Powermeter(IApp *app, HmSystem *sys, HttpClientQueue* httpQueue, New
     , networkConnected {false}
 {}
 
+
+
 void Powermeter::setup(SettingPowermeter *cfg, const std::string mqttBaseTopic, bool mqttSendDataAsJSON, PubMqtt *mqtt) {
     this->cfg = cfg;
     this->mqttTopic = mqttBaseTopic;
@@ -57,6 +63,8 @@ void Powermeter::setup(SettingPowermeter *cfg, const std::string mqttBaseTopic, 
 
     this->isInitialized = true;
 }
+
+
 
 void Powermeter::loop() {
     if ((!this->isInitialized) || (!this->cfg->enabled)) {
@@ -366,9 +374,13 @@ cfg.state = PowermeterCfg::state_t::TIBBER_CREATEREQUEST;
     }
 }
 
+
+
 void Powermeter::onNetworkConnectionChanged(bool connected) {
     this->networkConnected = connected;
 }
+
+
 
 bool Powermeter::onMqttMessage(const std::string& topic, const std::string& payload) {
     if (!this->isInitialized)
@@ -513,6 +525,8 @@ bool Powermeter::onMqttMessage(const std::string& topic, const std::string& payl
     return topicHasTargetReached;
 }
 
+
+
 #if defined(PM_TYPE_MQTT)
 void Powermeter::handlePowerPayload(const std::string& topic, const std::string& payload, PowermeterCfg& cfg, Phase phase) {
     float value = std::stof(payload);
@@ -557,7 +571,11 @@ void Powermeter::handlePowerPayload(const std::string& topic, const std::string&
 
     handleMqttSendData(cfg, mqttKey, value, 1);
 }
+#endif /* PM_TYPE_MQTT */
 
+
+
+#if defined(PM_TYPE_MQTT)
 void Powermeter::handleEnergyTopic(const std::string& topic, const std::string& payload, const std::string& jsonPath, std::map<std::string, float>& sumMap, float& value, const std::string& mqttKey, PowermeterCfg& cfg) {
     if (!mqttHelper::matchTopic(jsonPath, topic))
         return;
@@ -577,7 +595,11 @@ void Powermeter::handleEnergyTopic(const std::string& topic, const std::string& 
 
     handleMqttSendData(cfg, mqttKey, value, 3);
 }
+#endif /* PM_TYPE_MQTT */
 
+
+
+#if defined(PM_TYPE_MQTT)
 void Powermeter::handleMqttSendData(PowermeterCfg& cfg, const std::string& mqttKey, float value, uint8_t precision) {
     if (this->mqttSendData) {
 //        std::string txTopic;
@@ -600,7 +622,11 @@ void Powermeter::handleMqttSendData(PowermeterCfg& cfg, const std::string& mqttK
         }
     }
 }
+#endif /* PM_TYPE_MQTT */
 
+
+
+#if defined(PM_TYPE_MQTT)
 void Powermeter::sendData(PowermeterCfg* cfg) {
     if (this->mqttSendData) {
         if (this->mqttSendDataAsJSON) {
@@ -648,7 +674,8 @@ void Powermeter::sendData(PowermeterCfg* cfg) {
         }
     }
 }
-
 #endif /* PM_TYPE_MQTT */
+
+
 
 #endif /* #if defined(PLUGIN_POWERMETER) */

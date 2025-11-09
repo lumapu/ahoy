@@ -5,7 +5,11 @@
 
 #if defined(PLUGIN_FORECAST)
 
+
+
 #include "Forecast.h"
+
+
 
 Forecast::Forecast(IApp *app, HmSystem *sys, HttpClientQueue* httpQueue, NewDataCb newDataCb)
     : Component(Type::Forecast)
@@ -33,6 +37,8 @@ Forecast::Forecast(IApp *app, HmSystem *sys, HttpClientQueue* httpQueue, NewData
 //    , txPayload {}
 {}
 
+
+
 void Forecast::setup(SettingForecast *cfg, const std::string mqttBaseTopic, bool mqttSendDataAsJSON, PubMqtt *mqtt) {
     this->cfg = cfg;
 //    this->mqttTopic = mqttBaseTopic;
@@ -44,6 +50,8 @@ void Forecast::setup(SettingForecast *cfg, const std::string mqttBaseTopic, bool
 
     this->isInitialized = true;
 }
+
+
 
 void Forecast::loop() {
     if ((!this->isInitialized) || (!this->cfg->enabled)) {
@@ -84,9 +92,13 @@ void Forecast::loop() {
     }
 }
 
+
+
 void Forecast::onNetworkConnectionChanged(bool connected) {
     this->networkConnected = connected;
 }
+
+
 
 bool Forecast::onMqttMessage(const std::string& topic, const std::string& payload) {
     if (!this->isInitialized)
@@ -98,5 +110,7 @@ bool Forecast::onMqttMessage(const std::string& topic, const std::string& payloa
 
     return topicHasTargetReached;
 }
+
+
 
 #endif /* #if defined(PLUGIN_FORECAST) */

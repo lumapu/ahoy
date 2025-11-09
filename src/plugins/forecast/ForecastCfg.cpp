@@ -5,10 +5,14 @@
 
 #if defined(PLUGIN_FORECAST)
 
+
+
 #include <algorithm>
 #include <cstring>
 
 #include "ForecastCfg.h"
+
+
 
 ForecastCfg::ForecastCfg(uint8_t id)
     : id {id}
@@ -21,5 +25,7 @@ ForecastCfg::ForecastCfg(uint8_t id)
     , type {0}
 {
 }
+
+
 
 #endif /* #if defined(PLUGIN_FORECAST) */

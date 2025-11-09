@@ -5,10 +5,14 @@
 
 #if defined(PLUGIN_CASHFLOW)
 
+
+
 #include <algorithm>
 #include <cstring>
 
 #include "CashflowCfg.h"
+
+
 
 CashflowCfg::CashflowCfg(uint8_t id)
     : id {id}
@@ -19,5 +23,7 @@ CashflowCfg::CashflowCfg(uint8_t id)
     , name {""}
 {
 }
+
+
 
 #endif /* #if defined(PLUGIN_CASHFLOW) */

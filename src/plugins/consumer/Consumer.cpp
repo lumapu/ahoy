@@ -5,7 +5,11 @@
 
 #if defined(PLUGIN_CONSUMER) && defined(ENABLE_MQTT)
 
+
+
 #include "Consumer.hpp"
+
+
 
 Consumer::Consumer(IApp *app, HmSystem *sys, HttpClientQueue* httpQueue, NewDataCb newDataCb)
     : Component(Type::Consumer)
@@ -31,6 +35,8 @@ Consumer::Consumer(IApp *app, HmSystem *sys, HttpClientQueue* httpQueue, NewData
     , networkConnected {false}
 {}
 
+
+
 void Consumer::setup(SettingConsumer *cfg, Powermeter *pm, const std::string mqttTopic, PubMqtt *mqtt) {
     this->cfg = cfg;
 
@@ -44,6 +50,8 @@ void Consumer::setup(SettingConsumer *cfg, Powermeter *pm, const std::string mqt
 
     this->isInitialized = true;
 }
+
+
 
 void Consumer::loop() {
     if ((!this->isInitialized) || (!this->cfg->enabled))
@@ -309,6 +317,8 @@ cfg.costMax = 0.20;
     }
 }
 
+
+
 bool Consumer::parseJsonBool(DynamicJsonDocument& jsonDoc, const std::string& jsonPath) {
     if (jsonPath.length() == 0) return false;
 
@@ -353,6 +363,8 @@ bool Consumer::parseJsonBool(DynamicJsonDocument& jsonDoc, const std::string& js
     return false;
 }
 
+
+
 int Consumer::parseJsonInt(DynamicJsonDocument& jsonDoc, const std::string& jsonPath) {
     if (jsonPath.length() == 0) return 0;
 
@@ -388,6 +400,8 @@ int Consumer::parseJsonInt(DynamicJsonDocument& jsonDoc, const std::string& json
     return value.is<int>() ? value.as<int>() : 0;
 }
 
+
+
 float Consumer::parseJsonFloat(DynamicJsonDocument& jsonDoc, const std::string& jsonPath) {
     if (jsonPath.length() == 0) return 0.0;
 
@@ -422,6 +436,8 @@ float Consumer::parseJsonFloat(DynamicJsonDocument& jsonDoc, const std::string& 
 
     return value.is<float>() ? value.as<float>() : NAN;
 }
+
+
 
 std::string Consumer::parseJsonString(DynamicJsonDocument& jsonDoc, const std::string& jsonPath) {
     if (jsonPath.length() == 0) return "";
@@ -459,9 +475,13 @@ std::string Consumer::parseJsonString(DynamicJsonDocument& jsonDoc, const std::s
     return value.is<const char*>() ? value.as<const char*>() : "";
 }
 
+
+
 void Consumer::onNetworkConnectionChanged(bool connected) {
     this->networkConnected = connected;
 }
+
+
 
 bool Consumer::onMqttMessage(const std::string& topic, const std::string& payload) {
     if (!this->isInitialized)
@@ -483,6 +503,8 @@ bool Consumer::onMqttMessage(const std::string& topic, const std::string& payloa
     return result;
 }
 
+
+
 bool Consumer::onMqttMessage(const char* topic, const uint8_t* payload, size_t len) {
     if (!this->isInitialized)
         return false;
@@ -503,4 +525,6 @@ bool Consumer::onMqttMessage(const char* topic, const uint8_t* payload, size_t l
     return result;
 }
 
-#endif /*#if defined(PLUGIN_CONSUMER)*/
+
+
+#endif /* #if defined(PLUGIN_CONSUMER) */

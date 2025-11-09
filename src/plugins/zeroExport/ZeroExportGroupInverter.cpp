@@ -5,7 +5,11 @@
 
 #if defined(PLUGIN_ZEROEXPORT)
 
+
+
 #include "ZeroExportGroupInverter.hpp"
+
+
 
 ZeroExportGroupInverter::ZeroExportGroupInverter(uint8_t id)
     : id {id}
@@ -32,8 +36,11 @@ ZeroExportGroupInverter::ZeroExportGroupInverter(uint8_t id)
 }
 
 
+
 uint8_t ZeroExportGroupInverter::getId() {
     return this->id;
 }
 
-#endif /*PLUGIN_ZEROEXPORT*/
+
+
+#endif /* #if defined(PLUGIN_ZEROEXPORT) */

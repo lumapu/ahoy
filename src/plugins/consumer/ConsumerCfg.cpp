@@ -5,10 +5,14 @@
 
 #if defined(PLUGIN_CONSUMER)
 
+
+
 #include <algorithm>
 #include <cstring>
 
 #include "ConsumerCfg.hpp"
+
+
 
 ConsumerCfg::ConsumerCfg(uint8_t id)
     : id {id}
@@ -54,6 +58,4 @@ ConsumerCfg::ConsumerCfg(uint8_t id)
 
 
 
-
-
-#endif /*#if defined(PLUGIN_CONSUMER)*/
+#endif /* #if defined(PLUGIN_CONSUMER) */

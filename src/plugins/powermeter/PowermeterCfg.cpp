@@ -5,10 +5,14 @@
 
 #if defined(PLUGIN_POWERMETER)
 
+
+
 #include <algorithm>
 #include <cstring>
 
 #include "PowermeterCfg.hpp"
+
+
 
 PowermeterCfg::PowermeterCfg(uint8_t id)
     : id {id}
@@ -51,11 +55,15 @@ PowermeterCfg::PowermeterCfg(uint8_t id)
 {
 }
 
+
+
 void PowermeterCfg::setPower(int16_t power, TargetType target) {
     powerBuffer[(uint8_t)target][powerBufferPos[(uint8_t)target]] = power;
     powerBufferPos[(uint8_t)target] = (powerBufferPos[(uint8_t)target] + 1) % powerBufferMax;
     powerNew++;
 }
+
+
 
 int16_t PowermeterCfg::getPower(TargetType target) {
     switch (target) {
@@ -75,6 +83,8 @@ int16_t PowermeterCfg::getPower(TargetType target) {
     return 0;
 }
 
+
+
 int16_t PowermeterCfg::getPowerMin(TargetType target) {
     int16_t min = 0;
 
@@ -89,6 +99,8 @@ int16_t PowermeterCfg::getPowerMin(TargetType target) {
     return min;
 }
 
+
+
 int16_t PowermeterCfg::getPowerAvg(TargetType target) {
     int32_t avg = 0;
 
@@ -100,6 +112,8 @@ int16_t PowermeterCfg::getPowerAvg(TargetType target) {
     powerNew = 0;
     return (int16_t)avg;
 }
+
+
 
 int16_t PowermeterCfg::getPowerMax(TargetType target) {
     int16_t max = 0;
@@ -114,5 +128,7 @@ int16_t PowermeterCfg::getPowerMax(TargetType target) {
     powerNew = 0;
     return max;
 }
+
+
 
 #endif /* #if defined(PLUGIN_POWERMETER) */

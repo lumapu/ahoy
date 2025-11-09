@@ -5,7 +5,11 @@
 
 #if defined(PLUGIN_CASHFLOW)
 
+
+
 #include "Cashflow.h"
+
+
 
 Cashflow::Cashflow(IApp *app, HmSystem *sys, HttpClientQueue* httpQueue, NewDataCb newDataCb)
     : Component(Type::Cashflow)
@@ -33,6 +37,8 @@ Cashflow::Cashflow(IApp *app, HmSystem *sys, HttpClientQueue* httpQueue, NewData
 //    , txPayload {}
 {}
 
+
+
 void Cashflow::setup(SettingCashflow *cfg, const std::string mqttBaseTopic, bool mqttSendDataAsJSON, PubMqtt *mqtt) {
     this->cfg = cfg;
 //    this->mqttTopic = mqttBaseTopic;
@@ -44,6 +50,8 @@ void Cashflow::setup(SettingCashflow *cfg, const std::string mqttBaseTopic, bool
 
     this->isInitialized = true;
 }
+
+
 
 void Cashflow::loop() {
     if ((!this->isInitialized) || (!this->cfg->enabled)) {
@@ -84,9 +92,13 @@ void Cashflow::loop() {
     }
 }
 
+
+
 void Cashflow::onNetworkConnectionChanged(bool connected) {
     this->networkConnected = connected;
 }
+
+
 
 bool Cashflow::onMqttMessage(const std::string& topic, const std::string& payload) {
     if (!this->isInitialized)
@@ -98,5 +110,7 @@ bool Cashflow::onMqttMessage(const std::string& topic, const std::string& payloa
 
     return topicHasTargetReached;
 }
+
+
 
 #endif /* #if defined(PLUGIN_CASHFLOW) */
