@@ -103,7 +103,7 @@ void Powermeter::loop() {
                             return;
                         }
 
-                        if (returnCode == HTTP_CODE_OK) {
+                        if (returnCode == HttpCodeOk) {
     // TODO: deserializeJson liefert NoMemory
     // TODO: 2048 vergrößert auf 3072 weil beim Shelly ab und an NoMemory kam
     //                        DynamicJsonDocument doc(payload.length() + 256);
@@ -164,7 +164,7 @@ void Powermeter::loop() {
                             return;
                         }
 
-                        if (returnCode == HTTP_CODE_OK) {
+                        if (returnCode == HttpCodeOk) {
 //                            sml_states_t currentState;
                             float _powerMeterTotal = 0.0;
                             float _powerMeter1Power = 0.0;

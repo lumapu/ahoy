@@ -178,7 +178,7 @@ cfg.costMax = 0.20;
                         if (this->cfg->debug)
                             Log.info("http result %d", returnCode);
 
-                        if (returnCode == HTTP_CODE_OK) {
+                        if (returnCode == HttpCodeOk) {
                             if (this->cfg->debug)
                                 Log.info("http ok");
 
@@ -253,7 +253,7 @@ cfg.costMax = 0.20;
                             if (this->cfg->debug)
                                 Log.info("http result %d", returnCode);
 
-                            if (returnCode == HTTP_CODE_OK) {
+                            if (returnCode == HttpCodeOk) {
                                 if (this->cfg->debug)
                                     Log.info("http ok");
                                 this->newData = true;

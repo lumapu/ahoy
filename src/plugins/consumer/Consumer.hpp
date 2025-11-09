@@ -27,6 +27,9 @@ class Consumer : public Component, public ConfigRegistry<ConsumerCfg> {
     public: /* types */
         using NewDataCb = std::function<void(void)>;
 
+    private: /* types */
+        static constexpr uint16_t HttpCodeOk = 200;
+
     public:
         Consumer(IApp *app, HmSystem *sys, HttpClientQueue* httpQueue, NewDataCb newDataCb = nullptr);
         virtual ~Consumer() = default;

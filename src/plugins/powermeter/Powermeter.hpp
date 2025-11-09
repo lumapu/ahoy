@@ -45,6 +45,7 @@ class Powermeter : public Component, public ConfigRegistry<PowermeterCfg> {
         static constexpr uint32_t DeferedDeleteTimeout = 10 * 1000; // milliseconds
 
     private: /* types */
+        static constexpr uint16_t HttpCodeOk = 200;
         enum class Phase { Sum, L1, L2, L3 };
 
     public:
