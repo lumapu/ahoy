@@ -1,0 +1,25 @@
+Vorhersage erfolgt für mindestens 24h und maximal 48h.
+Es gibt einen Wert alle 15 mindestens
+48h * 4/h = 192 Werte
+
+Das ganze als Buffer auslegen
+... neue Werte werden einfach hinzugefügt
+... alte Werte werden einfach entfernt.
+
+Jeder Wert wird als Datensatz ausgelegt
+- tsp_begin
+- tsp_end
+- betrag
+
+Daten als csv Stream laden, dann können sie direkt im Stream ausgewertet werden und müssen nicht zwischengespeichert werden.
+
+ "https://www.smard.de/app/chart_data/???/DE/???_DE_hour_2025-11-08T00:00:00Z.json";
+ https://www.smard.de/home/downloadcenter/download-marktdaten/
+ ?downloadAttributes=%7B%22selectedCategory%22:3,%22selectedSubCategory%22:8,%22selectedRegion%22:%22DE%22,%22selectedFileType%22:%22CSV%22,%22from%22:1762556400000,%22to%22:1762815599999%7D
+
+
+ Datum / Uhrzeit von
+ Datum / Uhrzeit bis
+ Betrag
+ + 16 weitere Beträge für andere Länder
+
