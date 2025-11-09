@@ -14,10 +14,10 @@ Battery::Battery(IApp *app, HmSystem *sys, HttpClientQueue* httpQueue, NewDataCb
 
     , cfg {nullptr}
 
-    , isInitialized {false}
-
     , mqttTopic {}
     , mqtt {nullptr}
+
+    , isInitialized {false}
 
     , previousTsp {0}
 
@@ -100,9 +100,11 @@ void Battery::loop() {
         Log.info("bat: loop: cfg: %d switch: %d", cfg.id, (uint8_t)cfg.mainSwitch);
 
         switch (cfg.type) {
-            //case BatteryCfg::BatteryType_t::None:
-            //    break;
-            case BatteryCfg::BatteryType_t::Hoymiles:
+            case BatteryCfg::BatteryType_t::None: {
+                Log.error("bat: loop: cfg %d failed", cfg.id);
+                break;
+            }
+            case BatteryCfg::BatteryType_t::Hoymiles: {
                 Inverter *iv = this->sys->findInverterById(cfg.ivId);
                 if (iv == nullptr) {
 //                    if (this->cfg.debug)
@@ -122,12 +124,11 @@ void Battery::loop() {
                 cfg.P = iv->getChannelFieldValue(CH1, FLD_PDC, rec);
                 cfg.value = cfg.U;
                 break;
-            //case BatteryCfg::BatteryType_t::MqttU:
-            //    break;
-            //case BatteryCfg::BatteryType_t::MqttSoC:
-            //    break;
-            //default:
-            //    break;
+            }
+            case BatteryCfg::BatteryType_t::MqttU:
+            case BatteryCfg::BatteryType_t::MqttSoC:
+            default:
+                break;
         }
 
         if ((cfg.mainSwitch == false) && (cfg.value > cfg.limitOn)) {
