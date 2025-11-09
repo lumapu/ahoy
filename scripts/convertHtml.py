@@ -55,11 +55,13 @@ def getFlagsOfEnv(env):
 
     for i in range(len(flags)):
         if flags[i][:2] == "-D" or flags[i][:2] == "${":
-            flags[i] = flags[i][2:]
+            flags[i] = flags[i][2:].strip()
         if flags[i][-13:-1] == ".build_flags":
             getFlagsOfEnv(flags[i].split(".build_flags")[0])
         elif len(flags[i]) > 0:
             build_flags = build_flags + [flags[i]]
+
+    print(build_flags)
 
 def parseDefinesH():
     global build_flags
