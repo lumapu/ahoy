@@ -579,7 +579,7 @@ void app::mqttSubRxCb(const std::string& topic, const std::string& payload, size
         auto msgTopicParts = splitTopic(tmpTopic, '/');
 
         if (msgTopicParts.size() == 2) {
-            // /?/*
+            // /cmd/id
             uint8_t IvID = 0xff;
             try {
                 IvID = static_cast<uint8_t>(std::stoi(msgTopicParts[1]));
@@ -593,7 +593,7 @@ void app::mqttSubRxCb(const std::string& topic, const std::string& payload, size
                 return;
             }
 
-            // /?/limit
+            // /limit/id
             if (msgTopicParts[0] == "limit") {
                 Log.info("mqtt: limit #%d to %s", IvID, payload.c_str());
                 if (!payload.empty()) {
@@ -604,7 +604,7 @@ void app::mqttSubRxCb(const std::string& topic, const std::string& payload, size
                 }
             }
 
-            // /?/power
+            // /power/id
             if (msgTopicParts[0] == "power") {
                 Log.info("mqtt: power #%d to %s", IvID, payload.c_str());
                 if (payload == "1" || payload == "true") {
@@ -617,7 +617,7 @@ void app::mqttSubRxCb(const std::string& topic, const std::string& payload, size
             }
 
 
-            // /?/restart
+            // /restart/id
             if (msgTopicParts[0] == "restart") {
                 Log.info("mqtt: restart #%d", IvID);
                 if (payload == "1" || payload == "true") {
@@ -629,7 +629,7 @@ void app::mqttSubRxCb(const std::string& topic, const std::string& payload, size
         }
 
         if (msgTopicParts.size() == 1) { // restart Ahoy
-            // /?/restart
+            // /restart
             if (msgTopicParts[0] == "restart") {
                 Log.info("mqtt: restart Ahoy");
                 if (payload == "1" || payload == "true") {
