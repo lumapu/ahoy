@@ -2306,8 +2306,8 @@
                 },
                 {
                     "token": "COUNT",
-                    "en": "counter",
-                    "de": "Z&auml;hler"
+                    "en": "RX counter",
+                    "de": "Empfangsz&auml;hler"
                 },
                 {
                     "token": "COMPONENTS",

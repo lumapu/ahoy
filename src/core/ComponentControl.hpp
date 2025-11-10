@@ -231,8 +231,8 @@ class ComponentControl {
                 String setupStr = (component->setupCallback == nullptr) ? "n/a" : String(component->getSetupTime()) + "ms";
                 JsonObject compObj = arr.createNestedObject();
                 compObj["name"] = type2String(component->getType()).data();
-                compObj["total"] = (double)component->getTotalLoopTime() * 100.0f / (double)millisNow;
-                compObj["max"] = component->getMaxLoopTime();
+                compObj["total"] = (component->getPreventLoop()) ? "n/a" : String((double)component->getTotalLoopTime() * 100.0f / (double)millisNow);
+                compObj["max"] = (component->getPreventLoop()) ? "n/a" : String(component->getMaxLoopTime());
                 compObj["setup"] = setupStr;
             }
         }
