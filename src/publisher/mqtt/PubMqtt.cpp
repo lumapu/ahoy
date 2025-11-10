@@ -377,7 +377,7 @@ void PubMqtt::onConnect(bool sessionPreset) {
 bool PubMqtt::doesSubscriptionExist(const std::string& topic, uint8_t qos) {
     return std::find_if(subscribedTopics.begin(), subscribedTopics.end(),
         [&](const auto& entry) {
-            return std::get<0>(entry) == top<ic && std::get<1>(entry) == qos;
+            return std::get<0>(entry) == topic && std::get<1>(entry) == qos;
         }) != subscribedTopics.end();
 }
 
