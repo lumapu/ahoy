@@ -280,9 +280,9 @@ function parseNav(obj) {
     for(e of [
         ["index", "{#NAV_DASHBOARD}", iconSun, 0x01],
         ["live", "{#NAV_LIVE}", iconLive, 0x02],
-        /*IF_PLUGIN_POWERMETER*/
+        /*IF_ENABLE_PLUGIN_POWERMETER*/
         ["powermeter", "{#NAV_POWERMETER}", iconLimit, 0x02, obj.pm],
-        /*ENDIF_PLUGIN_POWERMETER*/
+        /*ENDIF_ENABLE_PLUGIN_POWERMETER*/
         /*IF_PLUGIN_BATTERY*/
         ["battery", "{#NAV_BATTERY}", iconBattery, 0x02, obj.bat],
         /*ENDIF_PLUGIN_BATTERY*/

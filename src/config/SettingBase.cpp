@@ -32,7 +32,7 @@ void SettingBase::setZeroExport(ZeroExport *ze) {
 }
 #endif
 
-#if defined(PLUGIN_POWERMETER)
+#if defined(ENABLE_PLUGIN_POWERMETER)
 void SettingBase::setPowermeter(Powermeter *pm) {
     this->pm = pm;
 }
@@ -96,7 +96,7 @@ HmSystem* SettingBase::sys = nullptr;
 ZeroExport* SettingBase::ze = nullptr;
 #endif
 
-#if defined(PLUGIN_POWERMETER)
+#if defined(ENABLE_PLUGIN_POWERMETER)
 Powermeter* SettingBase::pm = nullptr;
 #endif
 

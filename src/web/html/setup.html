@@ -906,7 +906,7 @@
                                     ["{#CUSTOM_LINK}", ml("input", {id: "cst_lnk", type: "text", value: o.web.cst_lnk})],
                                     ["{#CUSTOM_LINK_TEXT}", ml("input", {id: "cst_lnk_txt", type: "text", value: o.web.cst_lnk_txt})]
                                 ]),
-                                /*IF_PLUGIN_POWERMETER*/
+                                /*IF_ENABLE_PLUGIN_POWERMETER*/
                                 grp("{#PM}", "pm", [
                                     ["{#PM_CFGS}", getPowermeterCfgs(), "col-12 a-c", "col-12 my-2"],
                                     ["{#PM_ENABLED}", checkbox("pm_enabled", "", o.pm.enabled), ...cbClass],
@@ -915,7 +915,7 @@
                                     ["{#PM_DEBUG}", checkbox("pm_debug", "", o.pm.debug), ...cbClass],
                                     ["{#PM_MQTT_SEND_DATA}", checkbox("pm_mqtt_send_data", "", o.pm.mqttSendData), ...cbClass]
                                 ]),
-                                /*ENDIF_PLUGIN_POWERMETER*/
+                                /*ENDIF_ENABLE_PLUGIN_POWERMETER*/
                                 /*IF_PLUGIN_CONSUMER*/
                                 grp("{#CON}", "con", [
                                     ["{#CON_CFGS}", getConsumerCfgs(), "col-12 a-c", "col-12 my-2"],
@@ -1350,7 +1350,7 @@
                         cst_lnk: get("cst_lnk"),
                         cst_lnk_txt: get("cst_lnk_txt")
                     }
-                    /*IF_PLUGIN_POWERMETER*/
+                    /*IF_ENABLE_PLUGIN_POWERMETER*/
                     ,pm: {
                         enabled: get("pm_enabled"),
                         log_over_webserial: get("pm_log_over_webserial"),
@@ -1359,7 +1359,7 @@
                         mqttSendData: get("pm_mqtt_send_data"),
                         cfgs: settings.pm.cfgs
                     }
-                    /*ENDIF_PLUGIN_POWERMETER*/
+                    /*ENDIF_ENABLE_PLUGIN_POWERMETER*/
                     /*IF_PLUGIN_CONSUMER*/
                     ,con: {
                         enabled: get("con_enabled"),
@@ -1424,7 +1424,7 @@
                 }, "POST", JSON.stringify(json))
             }
 
-            /*IF_PLUGIN_POWERMETER*/
+            /*IF_ENABLE_PLUGIN_POWERMETER*/
             function getPowermeterCfgs() {
                 let list = settings.pm.cfgs
                 let html = []
@@ -1675,7 +1675,7 @@
                     modalClose()
                 }
             }
-            /*ENDIF_PLUGIN_POWERMETER*/
+            /*ENDIF_ENABLE_PLUGIN_POWERMETER*/
 
             /*IF_PLUGIN_CONSUMER*/
             function getConsumerCfgs() {

@@ -39,7 +39,7 @@
 #include "SettingDtu.h"
 #include "SettingWeb.h"
 
-#if defined(PLUGIN_POWERMETER)
+#if defined(ENABLE_PLUGIN_POWERMETER)
     #include "plugin/powermeter/SettingPowermeter.h"
 #endif
 
@@ -92,7 +92,7 @@ class Settings {
             SettingDtu dtu;
             SettingDisplay display;
             SettingWeb web;
-            #if defined(PLUGIN_POWERMETER) && defined(ENABLE_MQTT)
+            #if defined(ENABLE_PLUGIN_POWERMETER) && defined(ENABLE_MQTT)
             SettingPowermeter powermeter;
             #endif
             #if defined(PLUGIN_CONSUMER) && defined(ENABLE_MQTT)
@@ -163,7 +163,7 @@ class Settings {
         constexpr static bool HasEthernet = false;
         #endif
 
-        #if defined(PLUGIN_POWERMETER)
+        #if defined(ENABLE_PLUGIN_POWERMETER)
         constexpr static bool HasPowermeter = true;
         #else
         constexpr static bool HasPowermeter = false;

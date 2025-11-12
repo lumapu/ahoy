@@ -99,7 +99,7 @@ typedef PubSerial<HmSystem> PubSerialType;
 // Plugin ZeroExport - Ende
 
 // Plugin Powermeter
-#if defined(PLUGIN_POWERMETER)
+#if defined(ENABLE_PLUGIN_POWERMETER)
 #include "plugins/powermeter/Powermeter.hpp"
 #endif
 // Plugin Powermeter - Ende
@@ -134,7 +134,7 @@ typedef PubSerial<HmSystem> PubSerialType;
 #define PLUGIN_ARGS \
     /* optionales Komma beachten */ \
     IFDEF_PLUGIN(PLUGIN_ZEROEXPORT, , &this->zeroExport) \
-    IFDEF_PLUGIN(PLUGIN_POWERMETER, , &this->powermeter) \
+    IFDEF_PLUGIN(ENABLE_PLUGIN_POWERMETER, , &this->powermeter) \
     IFDEF_PLUGIN(PLUGIN_CONSUMER, , &this->consumer) \
     IFDEF_PLUGIN(PLUGIN_BATTERY, , &this->battery) \
     IFDEF_PLUGIN(PLUGIN_FORECAST, , &this->forecast) \
@@ -146,10 +146,10 @@ typedef PubSerial<HmSystem> PubSerialType;
 #define IF_PLUGIN_ZEROEXPORT(...)
 #endif
 
-#if defined(PLUGIN_POWERMETER) && defined(ENABLE_MQTT)
-#define IF_PLUGIN_POWERMETER(...) __VA_ARGS__
+#if defined(ENABLE_PLUGIN_POWERMETER) && defined(ENABLE_MQTT)
+#define IF_ENABLE_PLUGIN_POWERMETER(...) __VA_ARGS__
 #else
-#define IF_PLUGIN_POWERMETER(...)
+#define IF_ENABLE_PLUGIN_POWERMETER(...)
 #endif
 
 #if defined(PLUGIN_CONSUMER) && defined(ENABLE_MQTT)
@@ -582,7 +582,7 @@ class app : public IApp, ComponentControl {
         // Plugin ZeroExport - Ende
 
         // Plugin Powermeter
-        #if defined(PLUGIN_POWERMETER) && defined(ENABLE_MQTT)
+        #if defined(ENABLE_PLUGIN_POWERMETER) && defined(ENABLE_MQTT)
         Powermeter powermeter;
         #endif
         // Plugin Powermeter - Ende
@@ -612,7 +612,7 @@ class app : public IApp, ComponentControl {
         // Plugin Cashflow - Ende
 
         // Plugin Powermeter || Consumer || ZeroExport || Battery || Forecast || Cashflow
-        #if defined(PLUGIN_POWERMETER) || defined(PLUGIN_CONSUMER) || defined(PLUGIN_ZEROEXPORT) || defined(PLUGIN_BATTERY) || defined(PLUGIN_FORECAST) || defined(PLUGIN_CASHFLOW)
+        #if defined(ENABLE_PLUGIN_POWERMETER) || defined(PLUGIN_CONSUMER) || defined(PLUGIN_ZEROEXPORT) || defined(PLUGIN_BATTERY) || defined(PLUGIN_FORECAST) || defined(PLUGIN_CASHFLOW)
             #if defined(ENABLE_MQTT)
             HttpClientQueue httpQueue;
             #endif

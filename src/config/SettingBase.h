@@ -16,7 +16,7 @@
 class ZeroExport;
 #endif
 
-#if defined(PLUGIN_POWERMETER)
+#if defined(ENABLE_PLUGIN_POWERMETER)
 class Powermeter;
 #endif
 
@@ -58,7 +58,7 @@ class SettingBase {
         void setDefaultDeviceName(std::string& deviceName);
         void setHmSystem(HmSystem *sys);
 
-        #if defined(PLUGIN_POWERMETER)
+        #if defined(ENABLE_PLUGIN_POWERMETER)
         void setPowermeter(Powermeter *pm);
         #endif
 
@@ -148,7 +148,7 @@ class SettingBase {
     protected:
         static HmSystem* sys;
 
-        #if defined(PLUGIN_POWERMETER)
+        #if defined(ENABLE_PLUGIN_POWERMETER)
         static Powermeter* pm;
         #endif
 

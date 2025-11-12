@@ -3,7 +3,7 @@
 // Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
 //-----------------------------------------------------------------------------
 
-#if defined(PLUGIN_POWERMETER)
+#if defined(ENABLE_PLUGIN_POWERMETER)
 
 
 
@@ -131,4 +131,4 @@ int16_t PowermeterCfg::getPowerMax(TargetType target) {
 
 
 
-#endif /* #if defined(PLUGIN_POWERMETER) */
+#endif /* #if defined(ENABLE_PLUGIN_POWERMETER) */

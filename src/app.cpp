@@ -38,7 +38,7 @@ app::app()
     #if defined(PLUGIN_ZEROEXPORT) && defined(ENABLE_MQTT)
     , zeroExport {this, &mSys}
     #endif
-    #if defined(PLUGIN_POWERMETER) && defined(ENABLE_MQTT)
+    #if defined(ENABLE_PLUGIN_POWERMETER) && defined(ENABLE_MQTT)
     , powermeter {this, &mSys, &this->httpQueue, [this]() { this->web.payloadEventPowermeter(); }}
     #endif
     #if defined(PLUGIN_CONSUMER) && defined(ENABLE_MQTT)
@@ -57,7 +57,7 @@ app::app()
     , simulator {&mSys}
     #endif
 {
-    #if defined(PLUGIN_POWERMETER) && defined(ENABLE_MQTT)
+    #if defined(ENABLE_PLUGIN_POWERMETER) && defined(ENABLE_MQTT)
     mSettings.cfg.powermeter.setPowermeter(&this->powermeter);
     #endif
 
@@ -310,7 +310,7 @@ void app::setup() {
     #endif
 
 
-    #if defined(PLUGIN_POWERMETER) && defined(ENABLE_MQTT)
+    #if defined(ENABLE_PLUGIN_POWERMETER) && defined(ENABLE_MQTT)
     registerComponent(&this->powermeter, [this]() {
         this->powermeter.setup(&mConfig->powermeter, mConfig->mqtt.topic, mConfig->mqtt.json, &mMqtt);
         this->mqttMessageListeners.push_back([this](const std::string& topic, const std::string& payload) {
@@ -320,7 +320,7 @@ void app::setup() {
             this->powermeter.onNetworkConnectionChanged(connected);
         });
     });
-    #endif /*PLUGIN_POWERMETER*/
+    #endif /* ENABLE_PLUGIN_POWERMETER */
 
 
     #if defined(PLUGIN_BATTERY) && defined(ENABLE_MQTT)
@@ -389,7 +389,7 @@ void app::setup() {
     });
     #endif /*PLUGIN_CASHFLOW*/
 
-    #if defined(PLUGIN_POWERMETER) || defined(PLUGIN_CONSUMER) || defined(PLUGIN_ZEROEXPORT) || defined(PLUGIN_BATTERY) || defined(PLUGIN_FORECAST) || defined(PLUGIN_CASHFLOW)
+    #if defined(ENABLE_PLUGIN_POWERMETER) || defined(PLUGIN_CONSUMER) || defined(PLUGIN_ZEROEXPORT) || defined(PLUGIN_BATTERY) || defined(PLUGIN_FORECAST) || defined(PLUGIN_CASHFLOW)
         #if defined(ENABLE_MQTT)
         registerComponent(&this->httpQueue, [this]() {
             this->httpQueue.setup();
@@ -749,7 +749,7 @@ void app::onSettingsChanged(const SettingChanges& changes) {
         reconfigureComponent(Component::Type::ZeroExport);
         #endif
 
-        #if defined(PLUGIN_POWERMETER)
+        #if defined(ENABLE_PLUGIN_POWERMETER)
         reconfigureComponent(Component::Type::Powermeter);
         #endif
 

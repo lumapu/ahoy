@@ -3,7 +3,7 @@
 // Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
 //-----------------------------------------------------------------------------
 
-#if defined(PLUGIN_POWERMETER)
+#if defined(ENABLE_PLUGIN_POWERMETER)
 
 #ifndef __PLUGIN_POWERMETER_CFG_HPP__
 #define __PLUGIN_POWERMETER_CFG_HPP__
@@ -130,6 +130,6 @@ class PowermeterCfg {
         uint8_t error;
 };
 
-#endif /*__PLUGIN_POWERMETER_CFG_HPP__*/
+#endif /* __PLUGIN_POWERMETER_CFG_HPP__ */
 
-#endif /*PLUGIN_POWERMETER*/
+#endif /* ENABLE_PLUGIN_POWERMETER */

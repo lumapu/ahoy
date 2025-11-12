@@ -22,7 +22,7 @@
 #if defined(PLUGIN_ZEROEXPORT)
 #include "../plugins/zeroExport/ZeroExport.hpp"
 #endif
-#if defined(PLUGIN_POWERMETER)
+#if defined(ENABLE_PLUGIN_POWERMETER)
 #include "../plugins/powermeter/Powermeter.hpp"
 #endif
 #if defined(PLUGIN_CONSUMER)
@@ -57,7 +57,7 @@ class RestApi {
             #if defined(PLUGIN_ZEROEXPORT)
             , ze {nullptr}
             #endif
-            #if defined(PLUGIN_POWERMETER)
+            #if defined(ENABLE_PLUGIN_POWERMETER)
             , pm {nullptr}
             #endif
             #if defined(PLUGIN_CONSUMER)
@@ -83,7 +83,7 @@ class RestApi {
             #if defined(PLUGIN_ZEROEXPORT) && defined(ENABLE_MQTT)
             , ZeroExport* ze
             #endif
-            #if defined(PLUGIN_POWERMETER) && defined(ENABLE_MQTT)
+            #if defined(ENABLE_PLUGIN_POWERMETER) && defined(ENABLE_MQTT)
             , Powermeter* pm
             #endif
             #if defined(PLUGIN_CONSUMER) && defined(ENABLE_MQTT)
@@ -104,7 +104,7 @@ class RestApi {
             #if defined(PLUGIN_ZEROEXPORT) && defined(ENABLE_MQTT)
             this->ze = ze;
             #endif
-            #if defined(PLUGIN_POWERMETER) && defined(ENABLE_MQTT)
+            #if defined(ENABLE_PLUGIN_POWERMETER) && defined(ENABLE_MQTT)
             this->pm = pm;
             #endif
             #if defined(PLUGIN_CONSUMER) && defined(ENABLE_MQTT)
@@ -171,7 +171,7 @@ class RestApi {
             if(path == "system") getSysInfo(request, root);
             else if(path == "generic") getGeneric(request, root);
             else if(path == "inverter/list") getInverterList(request, root);
-            #if defined(PLUGIN_POWERMETER) && defined(ENABLE_MQTT)
+            #if defined(ENABLE_PLUGIN_POWERMETER) && defined(ENABLE_MQTT)
             else if(path == "powermeter") getPowermeter(request, root);
             #endif
             #if defined(PLUGIN_CONSUMER) && defined(ENABLE_MQTT)
@@ -428,7 +428,7 @@ class RestApi {
             obj[F("region")]      = mConfig->sys.region;
             obj[F("timezone")]    = mConfig->sys.timezone;
 
-            #if defined(PLUGIN_POWERMETER) && defined(ENABLE_MQTT)
+            #if defined(ENABLE_PLUGIN_POWERMETER) && defined(ENABLE_MQTT)
             obj[F("pm")] = (bool)mConfig->powermeter.enabled;
             #endif
             #if defined(PLUGIN_BATTERY) && defined(ENABLE_MQTT)
@@ -666,7 +666,7 @@ class RestApi {
             obj[F("rssi")]           = iv->getRssi();
         }
 
-        #if defined(PLUGIN_POWERMETER) && defined(ENABLE_MQTT)
+        #if defined(ENABLE_PLUGIN_POWERMETER) && defined(ENABLE_MQTT)
         void getPowermeter(AsyncWebServerRequest *request, JsonObject obj) {
             getGeneric(request, obj.createNestedObject(F("generic")));
 
@@ -1229,7 +1229,7 @@ class RestApi {
         ZeroExport *ze;
         #endif
 
-        #if defined(PLUGIN_POWERMETER)
+        #if defined(ENABLE_PLUGIN_POWERMETER)
         Powermeter *pm;
         #endif
 

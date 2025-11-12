@@ -3,7 +3,7 @@
 // Creative Commons - http://creativecommons.org/licenses/by-nc-sa/4.0/deed
 //-----------------------------------------------------------------------------
 
-#if defined(PLUGIN_POWERMETER) && defined(ENABLE_MQTT)
+#if defined(ENABLE_PLUGIN_POWERMETER) && defined(ENABLE_MQTT)
 
 #include "SettingPowermeter.h"
 #include <mbedtls/sha256.h>
@@ -147,4 +147,4 @@ void SettingPowermeter::fromJson(JsonObject obj) {
     }
 }
 
-#endif /*#if defined(PLUGIN_POWERMETER)*/
+#endif /* #if defined(ENABLE_PLUGIN_POWERMETER) */

@@ -3,7 +3,7 @@
 // Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
 //-----------------------------------------------------------------------------
 
-#if defined(PLUGIN_POWERMETER) && defined(ENABLE_MQTT)
+#if defined(ENABLE_PLUGIN_POWERMETER) && defined(ENABLE_MQTT)
 
 
 
@@ -47,19 +47,23 @@ void Powermeter::setup(SettingPowermeter *cfg, const std::string mqttBaseTopic, 
     this->mqttSendDataAsJSON = mqttSendDataAsJSON;
     this->mqtt = mqtt;
 
-    if(cfg->enabled) {
+    Log.verbose(DebugPrint::Function::Powermeter, "pm: setup");
+
+    #if defined(ENABLE_MQTT)
         this->mqtt->subscribe("pm/ctrl/#", PubMqtt::QOS_2);
 
-        forEachCfg([this](PowermeterCfg& cfg) {
-            if (cfg.type == PowermeterCfg::PowermeterType::Mqtt) {
-                if(!cfg.url.empty()) {
-                    this->mqtt->subscribeExtern(cfg.url, PubMqtt::QOS_2);
+        if(cfg->enabled) {
+            forEachCfg([this](PowermeterCfg& cfg) {
+                if (cfg.type == PowermeterCfg::PowermeterType::Mqtt) {
+                    if(!cfg.url.empty()) {
+                        this->mqtt->subscribeExtern(cfg.url, PubMqtt::QOS_2);
+                    }
                 }
-            }
 
-            return true; // continue loop over cfgs
-        });
-    }
+                return true; // continue loop over cfgs
+            });
+        }
+    #endif /* defined(ENABLE_MQTT) */
 
     this->isInitialized = true;
 }
@@ -78,24 +82,16 @@ void Powermeter::loop() {
     }
     this->previousTsp = millis();
 
-    if (this->cfg->debug) {
-        Log.debug(DebugPrint::Function::Powermeter, "pm: loop");
-    }
+    Log.verbose(DebugPrint::Function::Powermeter, "pm: loop");
 
     this->cleanDeferredCfgDeletes();
-
-    if(!this->networkConnected)
-        return; // skip when no network connection
-#warning("@lumapu Das muss wie besprochen verschoben werden, da Sicherheitsrelevante Funktionen ausgehebelt werden.")
 
     this->forEachCfg([this](PowermeterCfg& cfg) {
 //        if ((millis() - cfg->previousTsp) < ((uint32_t)cfg->refresh * 1000))
 //            return true; // skip cfg
 //        cfg->previousTsp = millis();
 
-        if (this->cfg->debug) {
-            Log.info("pm: loop: cfg: %d state: %d", cfg.id, cfg.state);
-        }
+        Log.verbose(DebugPrint::Function::Powermeter, "pm: loop: cfg: %d state: %d", cfg.id, cfg.state);
 
         uint8_t cfgId = cfg.id;
         uint8_t cfgGeneration = cfg.generation;
@@ -106,16 +102,73 @@ void Powermeter::loop() {
 //            case INIT:
 //                break;
 //            case RUN:
-                switch (cfg.state) {
+                switch(cfg.type) {
+                    #if defined(ENABLE_PLUGIN_POWERMETER_TYPE_SHELLY)
+                        case PowermeterCfg::PowermeterType::Shelly:
+                            this->loop_Type_Shelly(cfg, cfgId, cfgGeneration);
+                            break;
+                    #endif /* defined(ENABLE_PLUGIN_POWERMETER_TYPE_SHELLY) */
+                    #if defined(ENABLE_PLUGIN_POWERMETER_TYPE_TASMOTA)
+                        case PowermeterCfg::PowermeterType::Tasmota:
+                            this->loop_Type_Tasmota(cfg, cfgId, cfgGeneration);
+                            break;
+                    #endif /* defined(ENABLE_PLUGIN_POWERMETER_TYPE_TASMOTA) */
+                    #if defined(ENABLE_PLUGIN_POWERMETER_TYPE_MQTT)
+                        case PowermeterCfg::PowermeterType::Mqtt:
+                            this->loop_Type_Mqtt(cfg, cfgId, cfgGeneration);
+                            break;
+                    #endif /* defined(ENABLE_PLUGIN_POWERMETER_TYPE_MQTT) */
+                    #if defined(ENABLE_PLUGIN_POWERMETER_TYPE_HICHI)
+                        case PowermeterCfg::PowermeterType::Hichi:
+                            this->loop_Type_Hichi(cfg, cfgId, cfgGeneration);
+                            break;
+                    #endif /* defined(ENABLE_PLUGIN_POWERMETER_TYPE_HICHI) */
+                    #if defined(ENABLE_PLUGIN_POWERMETER_TYPE_TIBBER)
+                        case PowermeterCfg::PowermeterType::Tibber:
+                            this->loop_Type_Tibber(cfg, cfgId, cfgGeneration);
+                            break;
+                    #endif /* defined(ENABLE_PLUGIN_POWERMETER_TYPE_TIBBER) */
+                    #if defined(ENABLE_PLUGIN_POWERMETER_TYPE_SHRDZM)
+                        case PowermeterCfg::PowermeterType::Shrdzm:
+                            this->loop_Type_Shrdzm(cfg, cfgId, cfgGeneration);
+                            break;
+                    #endif /* defined(ENABLE_PLUGIN_POWERMETER_TYPE_SHRDZM) */
+                    default:
+                        break;
+                } // end switch (cfg.type)
 
-                    #if defined(PM_TYPE_SHELLY)
-                        case PowermeterCfg::state_t::SHELLY_RESPONSETIMEOUT:
-cfg.state = PowermeterCfg::state_t::SHELLY;
-                            break;
-                        case PowermeterCfg::state_t::SHELLY_WAITFORRESPONSE:
-cfg.state = PowermeterCfg::state_t::SHELLY;
-                            break;
-                        case PowermeterCfg::state_t::SHELLY_CREATEREQUEST:
+//            default:
+//                break;
+//        } // end switch (this->state)
+
+        if (this->cfg->debug) {
+            Log.info("pm: loop: cfg: %d power: P: %f W, P1: %f W, P2: %f W, P3: %f W", cfg.id, cfg.powerSum, cfg.powerL1, cfg.powerL2, cfg.powerL3);
+        }
+
+        return true;
+    }); // end forEachCfg
+
+    if(this->newData && this->newDataCb) {
+        this->newData = false;
+        (this->newDataCb)();
+    }
+}
+
+
+
+#if defined(ENABLE_PLUGIN_POWERMETER_TYPE_SHELLY)
+void Powermeter::loop_Type_Shelly(PowermeterCfg& cfg, uint8_t cfgId, uint8_t cfgGeneration) {
+    switch (cfg.state) {
+        case PowermeterCfg::state_t::SHELLY_RESPONSETIMEOUT:
+// TODO:
+                            cfg.state = PowermeterCfg::state_t::SHELLY;
+            break;
+        case PowermeterCfg::state_t::SHELLY_WAITFORRESPONSE:
+// TODO:
+                            cfg.state = PowermeterCfg::state_t::SHELLY;
+            break;
+        case PowermeterCfg::state_t::SHELLY_CREATEREQUEST:
+// TODO:
                             // create request
                             httpQueue->add(cfg.url, "", [this, cfgId, cfgGeneration](int returnCode, std::string payload) {
                                 PowermeterCfg* cfg = findCfgById(cfgId);
@@ -163,26 +216,111 @@ cfg.state = PowermeterCfg::state_t::SHELLY;
                             }
                             // next state
                             cfg.state = PowermeterCfg::state_t::SHELLY_WAITFORRESPONSE;
-                            break;
-                        case PowermeterCfg::state_t::SHELLY:
-Log.info("Shelly -> check");
-cfg.state = PowermeterCfg::state_t::SHELLY_CREATEREQUEST;
-                            break;
-                    #endif /* defined(PM_TYPE_SHELLY) */
+            break;
+        case PowermeterCfg::state_t::SHELLY:
+// TODO:
+                            Log.info("Shelly -> check");
+                            cfg.state = PowermeterCfg::state_t::SHELLY_CREATEREQUEST;
+            break;
+        case PowermeterCfg::state_t::ENABLED:
+// TODO:
+                            // log
+                            if (this->cfg->debug) {
+                                Log.info("pm: loop: cfg: %d state: %d -> %d", cfg.id, cfg.state, PowermeterCfg::state_t::SHELLY);
+                            }
+                            // next state
+                            cfg.state = PowermeterCfg::state_t::SHELLY;
+            break;
+        case PowermeterCfg::state_t::NONE:
+        default:
+// TODO:
+                            if (cfg.enabled) {
+                                if (this->cfg->debug) {
+                                    Log.info("pm: loop: cfg: %d state: %d -> %d", cfg.id, cfg.state, PowermeterCfg::state_t::ENABLED);
+                                }
+                                cfg.state = PowermeterCfg::state_t::ENABLED;
+                            }
+            break;
+    }
+}
+#endif /* defined(ENABLE_PLUGIN_POWERMETER_TYPE_SHELLY) */
 
-//                    #if defined(PM_TYPE_TASMOTA)
-//                    #endif /* defined(PM_TYPE_TASMOTA) */
 
-                    #if defined(PM_TYPE_MQTT)
+
+#if defined(ENABLE_PLUGIN_POWERMETER_TYPE_TASMOTA)
+void Powermeter::loop_Type_Tasmota(PowermeterCfg& cfg, uint8_t cfgId, uint8_t cfgGeneration) {
+    switch (cfg.state) {
+        case PowermeterCfg::state_t::ENABLED:
+            break;
+        case PowermeterCfg::state_t::NONE:
+        default:
+            if (cfg.enabled) {
+                if (this->cfg->debug) {
+                    Log.info("pm: loop: cfg: %d state: %d -> %d", cfg.id, cfg.state, PowermeterCfg::state_t::ENABLED);
+                }
+                cfg.state = PowermeterCfg::state_t::ENABLED;
+            }
+            break;
+    }
+}
+#endif /* defined(ENABLE_PLUGIN_POWERMETER_TYPE_TASMOTA) */
+
+
+
+#if defined(ENABLE_PLUGIN_POWERMETER_TYPE_MQTT)
+void Powermeter::loop_Type_Mqtt(PowermeterCfg& cfg, uint8_t cfgId, uint8_t cfgGeneration) {
+    switch (cfg.state) {
                         case PowermeterCfg::state_t::MQTT:
                             // nothing to do, everything is handled in onMqttMessage
                             break;
-                    #endif /* defined(PM_TYPE_MQTT) */
+        case PowermeterCfg::state_t::ENABLED:
+                                    // subscribe topic
+                                    this->mqtt->subscribeExtern(cfg.url, PubMqtt::QOS_2);
+                                    // log
+                                    if (this->cfg->debug) {
+                                        Log.info("pm: loop: cfg: %d state: %d -> %d", cfg.id, cfg.state, PowermeterCfg::state_t::MQTT);
+                                    }
+                                    // next state
+                                    cfg.state = PowermeterCfg::state_t::MQTT;
+            break;
+        case PowermeterCfg::state_t::NONE:
+        default:
+            if (cfg.enabled) {
+                if (this->cfg->debug) {
+                    Log.info("pm: loop: cfg: %d state: %d -> %d", cfg.id, cfg.state, PowermeterCfg::state_t::ENABLED);
+                }
+                cfg.state = PowermeterCfg::state_t::ENABLED;
+            }
+            break;
+    }
+}
+#endif /* defined(ENABLE_PLUGIN_POWERMETER_TYPE_MQTT) */
 
-//                    #if defined(PM_TYPE_HICHI)
-//                    #endif /* defined(PM_TYPE_HICHI) */
 
-                    #if defined(PM_TYPE_TIBBER)
+
+#if defined(ENABLE_PLUGIN_POWERMETER_TYPE_HICHI)
+void Powermeter::loop_Type_Hichi(PowermeterCfg& cfg, uint8_t cfgId, uint8_t cfgGeneration) {
+    switch (cfg.state) {
+        case PowermeterCfg::state_t::ENABLED:
+            break;
+        case PowermeterCfg::state_t::NONE:
+        default:
+            if (cfg.enabled) {
+                if (this->cfg->debug) {
+                    Log.info("pm: loop: cfg: %d state: %d -> %d", cfg.id, cfg.state, PowermeterCfg::state_t::ENABLED);
+                }
+                cfg.state = PowermeterCfg::state_t::ENABLED;
+            }
+            break;
+    }
+}
+#endif /* defined(ENABLE_PLUGIN_POWERMETER_TYPE_HICHI) */
+
+
+
+#if defined(ENABLE_PLUGIN_POWERMETER_TYPE_TIBBER)
+void Powermeter::loop_Type_Tibber(PowermeterCfg& cfg, uint8_t cfgId, uint8_t cfgGeneration) {
+    switch (cfg.state) {
 //                /*  Anscheinend nutzt bei mir Tibber auch diese Freq.
 //                    862.75 MHz - keine Verbindung
 //                    863.00 MHz - geht (standard) jedoch hat Tibber dann Probleme... => 4 & 5 Balken
@@ -285,94 +423,46 @@ cfg.state = PowermeterCfg::state_t::TIBBER;
 Log.info("Tibber -> check");
 cfg.state = PowermeterCfg::state_t::TIBBER_CREATEREQUEST;
                             break;
-                    #endif /* defined(PM_TYPE_TIBBER) */
-
-//                    #if defined(PM_TYPE_SHRDZM)
-//                    #endif /* defined(PM_TYPE_SHRDZM) */
-
-                    case PowermeterCfg::state_t::ENABLED:
-                        switch (cfg.type) {
-                            #if defined(PM_TYPE_SHELLY)
-                                case PowermeterCfg::PowermeterType::Shelly:
-                                    // log
-                                    if (this->cfg->debug) {
-                                        Log.info("pm: loop: cfg: %d state: %d -> %d", cfg.id, cfg.state, PowermeterCfg::state_t::SHELLY);
-                                    }
-                                    // next state
-                                    cfg.state = PowermeterCfg::state_t::SHELLY;
-                                    break;
-                            #endif /* defined(PM_TYPE_SHELLY) */
-//                            #if defined(PM_TYPE_TASMOTA)
-//                                case PowermeterCfg::PowermeterType::Tasmota:
-//                                    cfg->state = PowermeterCfg::state_t::TASMOTA;
-//                                    break;
-//                            #endif /* defined(PM_TYPE_TASMOTA) */
-                            #if defined(PM_TYPE_MQTT)
-                                case PowermeterCfg::PowermeterType::Mqtt:
-                                    // subscribe topic
-                                    this->mqtt->subscribeExtern(cfg.url, PubMqtt::QOS_2);
-                                    // log
-                                    if (this->cfg->debug) {
-                                        Log.info("pm: loop: cfg: %d state: %d -> %d", cfg.id, cfg.state, PowermeterCfg::state_t::MQTT);
-                                    }
-                                    // next state
-                                    cfg.state = PowermeterCfg::state_t::MQTT;
-                                    break;
-                            #endif /* defined(PM_TYPE_MQTT) */
-//                            #if defined(PM_TYPE_HICHI)
-//                                case PowermeterCfg::PowermeterType::Hichi:
-//                                    cfg->state = PowermeterCfg::state_t::HICHI;
-//                                    break;
-//                            #endif /* defined(PM_TYPE_HICHI) */
-                            #if defined(PM_TYPE_TIBBER)
-                                case PowermeterCfg::PowermeterType::Tibber:
+        case PowermeterCfg::state_t::ENABLED:
                                     // log
                                     if (this->cfg->debug) {
                                         Log.info("pm: loop: cfg: %d state: %d -> %d", cfg.id, cfg.state, PowermeterCfg::state_t::TIBBER);
                                     }
                                     // next state
                                     cfg.state = PowermeterCfg::state_t::TIBBER;
-                                    break;
-                            #endif /* defined(PM_TYPE_TIBBER) */
-//                            #if defined(PM_TYPE_SHRDZM)
-//                                case PowermeterCfg::PowermeterType::Shrdzm:
-//                                    cfg->state = PowermeterCfg::state_t::SHRDZM;
-//                                    break;
-//                            #endif /* defined(PM_TYPE_SHRDZM) */
-                            default:
-// TODO: Unbekannter Powermeter abfangen und cfg sichern.
-                                break;
-                        }
-                        break;
-
-                    case PowermeterCfg::state_t::NONE:
-                    default:
-                        if (cfg.enabled) {
-                            if (this->cfg->debug) {
-                                Log.info("pm: loop: cfg: %d state: %d -> %d", cfg.id, cfg.state, PowermeterCfg::state_t::ENABLED);
-                            }
-                            cfg.state = PowermeterCfg::state_t::ENABLED;
-                        }
-                        break;
-
-                } // end switch (cfg.state)
-
-//            default:
-//                break;
-//        } // end switch (this->state)
-
-        if (this->cfg->debug) {
-            Log.info("pm: loop: cfg: %d power: P: %f W, P1: %f W, P2: %f W, P3: %f W", cfg.id, cfg.powerSum, cfg.powerL1, cfg.powerL2, cfg.powerL3);
-        }
-
-        return true;
-    }); // end forEachCfg
-
-    if(this->newData && this->newDataCb) {
-        this->newData = false;
-        (this->newDataCb)();
+            break;
+        case PowermeterCfg::state_t::NONE:
+        default:
+            if (cfg.enabled) {
+                if (this->cfg->debug) {
+                    Log.info("pm: loop: cfg: %d state: %d -> %d", cfg.id, cfg.state, PowermeterCfg::state_t::ENABLED);
+                }
+                cfg.state = PowermeterCfg::state_t::ENABLED;
+            }
+            break;
     }
 }
+#endif /* defined(ENABLE_PLUGIN_POWERMETER_TYPE_TIBBER) */
+
+
+
+#if defined(ENABLE_PLUGIN_POWERMETER_TYPE_SHRDZM)
+void Powermeter::loop_Type_Shrdzm(PowermeterCfg& cfg, uint8_t cfgId, uint8_t cfgGeneration) {
+    switch (cfg.state) {
+        case PowermeterCfg::state_t::ENABLED:
+            break;
+        case PowermeterCfg::state_t::NONE:
+        default:
+            if (cfg.enabled) {
+                if (this->cfg->debug) {
+                    Log.info("pm: loop: cfg: %d state: %d -> %d", cfg.id, cfg.state, PowermeterCfg::state_t::ENABLED);
+                }
+                cfg.state = PowermeterCfg::state_t::ENABLED;
+            }
+            break;
+    }
+}
+#endif /* defined(ENABLE_PLUGIN_POWERMETER_TYPE_SHRDZM) */
 
 
 
@@ -678,4 +768,4 @@ void Powermeter::sendData(PowermeterCfg* cfg) {
 
 
 
-#endif /* #if defined(PLUGIN_POWERMETER) */
+#endif /* #if defined(ENABLE_PLUGIN_POWERMETER) */

@@ -3,10 +3,12 @@
 // Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
 //-----------------------------------------------------------------------------
 
-#if defined(PLUGIN_POWERMETER) && defined(ENABLE_MQTT)
+#if defined(ENABLE_PLUGIN_POWERMETER) && defined(ENABLE_MQTT)
 
 #ifndef __PLUGIN_POWERMETER_HPP__
 #define __PLUGIN_POWERMETER_HPP__
+
+
 
 #include <vector>
 #include <memory>
@@ -37,7 +39,11 @@ typedef struct {
 } OBISHandler;
 #endif /*#if defined(PM_TYPE_TIBBER)*/
 
+
+
 using namespace jsonHelper;
+
+
 
 class Powermeter : public Component, public ConfigRegistry<PowermeterCfg> {
     public: /* types */
@@ -60,6 +66,12 @@ class Powermeter : public Component, public ConfigRegistry<PowermeterCfg> {
 
         void setup(SettingPowermeter *cfg, const std::string mqttBaseTopic, bool mqttSendDataAsJSON, PubMqtt *mqtt);
         void loop();
+        void loop_Type_Shelly(PowermeterCfg& cfg, uint8_t cfgId, uint8_t cfgGeneration);
+        void loop_Type_Tasmota(PowermeterCfg& cfg, uint8_t cfgId, uint8_t cfgGeneration);
+        void loop_Type_Mqtt(PowermeterCfg& cfg, uint8_t cfgId, uint8_t cfgGeneration);
+        void loop_Type_Hichi(PowermeterCfg& cfg, uint8_t cfgId, uint8_t cfgGeneration);
+        void loop_Type_Tibber(PowermeterCfg& cfg, uint8_t cfgId, uint8_t cfgGeneration);
+        void loop_Type_Shrdzm(PowermeterCfg& cfg, uint8_t cfgId, uint8_t cfgGeneration);
 
         void onNetworkConnectionChanged(bool connected);
         bool onMqttMessage(const std::string& topic, const std::string& payload);
@@ -109,6 +121,8 @@ class Powermeter : public Component, public ConfigRegistry<PowermeterCfg> {
 
 };
 
-#endif /*__PLUGIN_POWERMETER_HPP__*/
 
-#endif /*#if defined(PLUGIN_POWERMETER)*/
+
+#endif /* __PLUGIN_POWERMETER_HPP__ */
+
+#endif /* #if defined(ENABLE_PLUGIN_POWERMETER) */

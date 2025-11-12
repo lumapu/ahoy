@@ -32,7 +32,7 @@
     #include "html/h/zeroexport_html.h"
     #include "../plugins/zeroExport/ZeroExport.hpp"
 #endif
-#if defined(PLUGIN_POWERMETER)
+#if defined(ENABLE_PLUGIN_POWERMETER)
     #include "html/h/powermeter_html.h"
     #include "../plugins/powermeter/Powermeter.hpp"
 #endif
@@ -89,7 +89,7 @@ void WebServer::setup(Settings::Config *config
     #if defined(PLUGIN_ZEROEXPORT) && defined(ENABLE_MQTT)
     , ZeroExport* ze
     #endif
-    #if defined(PLUGIN_POWERMETER) && defined(ENABLE_MQTT)
+    #if defined(ENABLE_PLUGIN_POWERMETER) && defined(ENABLE_MQTT)
     , Powermeter* pm
     #endif
     #if defined(PLUGIN_CONSUMER) && defined(ENABLE_MQTT)
@@ -109,7 +109,7 @@ void WebServer::setup(Settings::Config *config
     #if defined(PLUGIN_ZEROEXPORT) && defined(ENABLE_MQTT)
     this->ze = ze;
     #endif
-    #if defined(PLUGIN_POWERMETER) && defined(ENABLE_MQTT)
+    #if defined(ENABLE_PLUGIN_POWERMETER) && defined(ENABLE_MQTT)
     this->pm = pm;
     #endif
     #if defined(PLUGIN_CONSUMER) && defined(ENABLE_MQTT)
@@ -151,7 +151,7 @@ void WebServer::setup(Settings::Config *config
     #if defined(PLUGIN_ZEROEXPORT)
     mWeb.on("/zeroexport",     HTTP_ANY,  [this](AsyncWebServerRequest* request) { onZeroExport(request); });
     #endif
-    #if defined(PLUGIN_POWERMETER)
+    #if defined(ENABLE_PLUGIN_POWERMETER)
     mWeb.on("/powermeter",     HTTP_ANY,  [this](AsyncWebServerRequest* request) { onPowermeter(request); });
     #endif
     #if defined(PLUGIN_CONSUMER)
@@ -237,7 +237,7 @@ void WebServer::setup(Settings::Config *config
                     }
                 }
                 #endif
-                #if defined(PLUGIN_POWERMETER) && defined(ENABLE_MQTT)
+                #if defined(ENABLE_PLUGIN_POWERMETER) && defined(ENABLE_MQTT)
                 else if(wsType == "pm") {
                     if (std::none_of(webSocket.begin(), webSocket.end(), [clientId](const auto& pair) { return pair.second == clientId; })) {
                         webSocket.emplace_back(WebsocketType::Powermeter, clientId);
@@ -383,7 +383,7 @@ void WebServer::payloadEventZeroExport() {
 }
 #endif
 
-#if defined(PLUGIN_POWERMETER) && defined(ENABLE_MQTT)
+#if defined(ENABLE_PLUGIN_POWERMETER) && defined(ENABLE_MQTT)
 void WebServer::payloadEventPowermeter() {
     if (std::none_of(webSocket.begin(), webSocket.end(), [](const auto& pair) { return pair.first == WebsocketType::Powermeter; }))
         return;
@@ -911,7 +911,7 @@ void WebServer::onZeroExport(AsyncWebServerRequest *request) {
 }
 #endif
 
-#if defined(PLUGIN_POWERMETER)
+#if defined(ENABLE_PLUGIN_POWERMETER)
 void WebServer::onPowermeter(AsyncWebServerRequest *request) {
     getPage(request, SettingSystem::ProtectionMaskLive, powermeter_html, powermeter_html_len);
 }
