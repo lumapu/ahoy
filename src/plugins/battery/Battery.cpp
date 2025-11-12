@@ -202,25 +202,40 @@ bool Battery::onMqttMessage(const std::string& topic, const std::string& payload
 
             // topicSoC
             if (mqttHelper::matchTopic(cfg.topicSoC, topic)) {
+                float oldSoC = cfg.SoC;
                 if (checkIntegerProperty(topic, cfg.topicSoC, payload, &cfg.SoC, &this->log)) {
                     topicHasTargetReached = true;
-                    Log.info("bat: mqtt SoC %.2f %", cfg.SoC);
+                    if (cfg.SoC != oldSoC) {
+                        Log.info("bat: mqtt SoC %.2f %", cfg.SoC);
+                    } else {
+                        Log.debug(DebugPrint::Function::Battery, "bat: mqtt SoC no change %.2f %", cfg.SoC);
+                    }
                 }
             }
 
             // topicU
             if (mqttHelper::matchTopic(cfg.topicU, topic)) {
+                float oldU = cfg.U;
                 if (checkIntegerProperty(topic, cfg.topicU, payload, &cfg.U, &this->log)) {
                     topicHasTargetReached = true;
-                    Log.info("bat: mqtt U %.2f V", cfg.U);
+                    if (cfg.U != oldU) {
+                        Log.info("bat: mqtt U %.2f V", cfg.U);
+                    } else {
+                        Log.debug(DebugPrint::Function::Battery, "bat: mqtt U no change %.2f V", cfg.U);
+                    }
                 }
             }
 
             // topicP
             if (mqttHelper::matchTopic(cfg.topicP, topic)) {
+                float oldP = cfg.P;
                 if (checkIntegerProperty(topic, cfg.topicP, payload, &cfg.P, &this->log)) {
                     topicHasTargetReached = true;
-                    Log.info("bat: mqtt P %.2f W", cfg.P);
+                    if (cfg.P != oldP) {
+                        Log.info("bat: mqtt P %.2f W", cfg.P);
+                    } else {
+                        Log.debug(DebugPrint::Function::Battery, "bat: mqtt P no change %.2f W", cfg.P);
+                    }
                 }
             }
 
