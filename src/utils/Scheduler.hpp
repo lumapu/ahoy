@@ -37,7 +37,6 @@ class Scheduler : public Component {
             Display,
             MqttDiscovery,
             ZeroExport,
-            HttpClientQueue,
             Unknown,
             COUNT
         };
@@ -74,7 +73,6 @@ class Scheduler : public Component {
             { Type::Display, "Display" },
             { Type::MqttDiscovery, "MQTT Discovery" },
             { Type::ZeroExport, "Zero Export" },
-            { Type::HttpClientQueue, "HTTP Client Queue" },
             { Type::Unknown, "Unknown" }
         }};
 

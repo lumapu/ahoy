@@ -6,17 +6,25 @@
 #ifndef __HTTP_CLIENT_QUEUE_HPP__
 #define __HTTP_CLIENT_QUEUE_HPP__
 
+#include <algorithm>
+#include <vector>
+#include <deque>
 #include <queue>
 #include <functional>
 #include <string>
 #include <memory>
 #include <atomic>
-#include "mbedtls/base64.h"
+#include <cstring>
+#include <cstdlib>
+
+#include <mbedtls/base64.h>
+
+#include <freertos/FreeRTOS.h>
+#include <freertos/timers.h>
 
 #include "../core/Component.hpp"
-#include "../utils/DebugPrint.hpp"
 #include "../utils/SemaphoreLock.hpp"
-#include "../utils/Scheduler.hpp"
+#include "../utils/DebugPrint.hpp"
 
 #include <AsyncTCP.h>
 
@@ -60,12 +68,16 @@ class SlotGuard {
     public:
         explicit SlotGuard(std::atomic<uint8_t>* slots)
             : slots(slots)
-            , active(true)
+            , active(false)
         {
-            --(*slots);
+            if(slots) {
+                --(*slots);
+                active = true;
+            }
         }
+
         ~SlotGuard() {
-            if (active)
+            if (active && slots)
                 ++(*slots);
         }
         void release() noexcept { active = false; }
@@ -75,12 +87,82 @@ class SlotGuard {
         bool active;
 };
 
+class HttpRequestContext {
+    public:
+        HttpRequestContext(std::shared_ptr<AsyncClient> client,
+                        std::shared_ptr<SlotGuard> slot,
+                        HttpClientRequest request,
+                        TimerHandle_t timeoutTimer)
+            : client(std::move(client))
+            , slot(std::move(slot))
+            , request(std::move(request))
+            , timeoutTimer(timeoutTimer)
+            , response(std::make_shared<std::string>())
+            , isValid(true)
+            , timerStopped(false)
+        {}
+
+        ~HttpRequestContext() {
+            isValid.store(false);
+            // Ensure timer is deleted (stop first)
+            if (timeoutTimer != nullptr) {
+                xTimerStop(timeoutTimer, portMAX_DELAY);
+                xTimerDelete(timeoutTimer, portMAX_DELAY);
+                timeoutTimer = nullptr;
+            }
+
+            if (timeoutTimer != nullptr) {
+                UBaseType_t savedInterruptStatus = taskENTER_CRITICAL_FROM_ISR();
+
+                TimerHandle_t timerToDelete = timeoutTimer;
+                timeoutTimer = nullptr; // Clear immediately
+
+                taskEXIT_CRITICAL_FROM_ISR(savedInterruptStatus);
+
+                // Now safely delete the timer
+                if (timerToDelete != nullptr) {
+                    xTimerStop(timerToDelete, 0); // Non-blocking stop
+                    xTimerDelete(timerToDelete, portMAX_DELAY);
+                }
+            }
+        }
+
+        bool safeStopTimer() {
+            bool wasStopped = timerStopped.exchange(true);
+            if (wasStopped)
+                return false;
+
+            if (timeoutTimer != nullptr && isValid.load()) {
+                UBaseType_t savedInterruptStatus = taskENTER_CRITICAL_FROM_ISR();
+                TimerHandle_t timer = timeoutTimer;
+                taskEXIT_CRITICAL_FROM_ISR(savedInterruptStatus);
+
+                if (timer != nullptr) {
+                    return xTimerStop(timer, 0) == pdPASS;
+                }
+            }
+            return false;
+        }
+
+        bool isContextValid() const { return isValid.load(); }
+
+    public:
+        std::shared_ptr<AsyncClient> client;
+        std::shared_ptr<SlotGuard> slot;
+        HttpClientRequest request;
+        TimerHandle_t timeoutTimer;
+        std::shared_ptr<std::string> response;
+        std::atomic<bool> isValid;
+        std::atomic<bool> timerStopped;
+};
+
 class HttpClientQueue : public Component {
     public: /*types*/
         static constexpr uint8_t TaskPriority = 1; // 1 = low prio
         static constexpr int TaskCoreNumber = 1; // core 1
         static constexpr TickType_t MutexTimeout = 2000; // ms
-        static constexpr uint16_t HttpTimeout = 500; // ms
+        static constexpr uint16_t HttpResponseTimeout = 1000; // ms
+
         using Callback = HttpClientRequest::Callback;
 
     public:
@@ -93,13 +175,19 @@ class HttpClientQueue : public Component {
         {
             requestMutex = xSemaphoreCreateBinaryStatic(&requestMutexBuffer);
             callbackMutex = xSemaphoreCreateBinaryStatic(&callbackMutexBuffer);
+            activeRequestsMutex = xSemaphoreCreateMutexStatic(&activeRequestsMutexBuffer);
+
             xSemaphoreGive(requestMutex);
             xSemaphoreGive(callbackMutex);
+            xSemaphoreGive(activeRequestsMutex);
         }
         ~HttpClientQueue() {
             stopTask();
+            cleanupActiveRequests();
+
             vSemaphoreDelete(requestMutex);
             vSemaphoreDelete(callbackMutex);
+            vSemaphoreDelete(activeRequestsMutex);
         };
 
         void setup() {
@@ -108,7 +196,7 @@ class HttpClientQueue : public Component {
             xTaskCreatePinnedToCore(
                 [](void* param){ static_cast<HttpClientQueue*>(param)->taskLoop(); },
                 "httpclient",
-                4096,
+                8192,
                 this,
                 TaskPriority,
                 &this->taskHandle,
@@ -157,6 +245,8 @@ class HttpClientQueue : public Component {
                     std::deque<HttpClientRequest> empty;
                     std::swap(this->requestQueue, empty);
                 }
+
+                cleanupActiveRequests();
             }
         }
 
@@ -166,6 +256,50 @@ class HttpClientQueue : public Component {
             if(taskHandle) {
                 vTaskDelete(taskHandle);
                 taskHandle = nullptr;
+            }
+        }
+
+        void cleanupActiveRequests() {
+            SemaphoreLock lock(activeRequestsMutex, MutexTimeout);
+            if (lock) {
+                // Close clients first to ensure onDisconnect path runs if needed
+                for (auto &ctx : activeRequests) {
+                    if (ctx && ctx->client) {
+                        ctx->client->close(true);
+                    }
+                }
+                activeRequests.clear();
+            }
+        }
+
+        void cleanupExpiredActiveRequests() {
+            SemaphoreLock lock(activeRequestsMutex, MutexTimeout);
+            if (lock) {
+                activeRequests.erase(
+                    std::remove_if(activeRequests.begin(), activeRequests.end(),
+                        [](const std::shared_ptr<HttpRequestContext>& ptr) {
+                            return (!ptr);
+                        }),
+                    activeRequests.end());
+            }
+        }
+
+        void removeActiveRequest(const std::shared_ptr<HttpRequestContext>& context) {
+            if (!context) return;
+
+            context->safeStopTimer();
+
+            SemaphoreLock lock(activeRequestsMutex, MutexTimeout);
+            if (lock) {
+                auto it = std::find_if(activeRequests.begin(), activeRequests.end(),
+                    [&context](const std::shared_ptr<HttpRequestContext>& ptr) {
+                        return (ptr && (ptr.get() == context.get()));
+                    });
+
+                if (it != activeRequests.end()) {
+                    // erase will destroy the shared_ptr -> context dtor runs -> timer deleted
+                    activeRequests.erase(it);
+                }
             }
         }
 
@@ -191,6 +325,8 @@ class HttpClientQueue : public Component {
                         startAsyncRequest(req);
                 }
 
+                // Clean up expired weak_ptrs from active requests
+                cleanupExpiredActiveRequests();
                 vTaskDelay(100 / portTICK_PERIOD_MS);
             }
         }
@@ -230,38 +366,96 @@ class HttpClientQueue : public Component {
             }
 
             auto client = std::make_shared<AsyncClient>();
-            auto response = std::make_shared<std::string>();
             auto slot = std::make_shared<SlotGuard>(&remainingSlots);
 
-            client->onError([this, response, slot](void*, AsyncClient* client, int8_t error) {
-                Log.error("AsyncClient error: %d", error);
-                client->close(true);
+            TimerHandle_t timeoutTimer = xTimerCreate(
+                "http_timeout",
+                pdMS_TO_TICKS(HttpResponseTimeout),
+                pdFALSE,
+                nullptr, // id set after context creation
+                &HttpClientQueue::httpTimeoutCallback
+            );
+
+            if (timeoutTimer == nullptr) {
+                Log.error("Failed to create HTTP timeout timer");
+                return;
+            }
+
+            auto context = std::make_shared<HttpRequestContext>(
+                client, slot, req, timeoutTimer
+            );
+
+            // set timer ID to raw context pointer
+            vTimerSetTimerID(timeoutTimer, context.get());
+
+            {
+                SemaphoreLock lock(activeRequestsMutex, MutexTimeout);
+                if (lock) {
+                    activeRequests.emplace_back(context);
+                }
+            }
+
+            // weak refs for lambda captures to avoid cyclic references
+            std::weak_ptr<HttpRequestContext> weakContext(context);
+            std::weak_ptr<AsyncClient> weakClient(client);
+
+            client->onError([this, weakContext, weakClient](void*, AsyncClient* client, int8_t error) {
+                auto context = weakContext.lock();
+                auto sharedClient = weakClient.lock();
+
+                if (context) {
+                    Log.error("AsyncClient error: %d for URL: %s", error, context->request.url.c_str());
+
+                    context->safeStopTimer(); // Safe timer stop - non-blocking
+
+                    if (sharedClient)
+                        sharedClient->close(true);
+
+                    removeActiveRequest(context);
+                } else {
+                    if (client)
+                        client->close(true);
+                }
             });
 
-            client->onDisconnect([this,response,client,req, slot](void*, AsyncClient* c) {
-                int code = parseHttpCode(*response);
-                std::string body = extractBody(*response);
+            client->onDisconnect([this, weakContext](void*, AsyncClient* client) {
+                auto context = weakContext.lock();
+                if (!context) return;
+
+                context->safeStopTimer(); // Safe timer stop - non-blocking
+
+                int code = parseHttpCode(*(context->response));
+                std::string body = extractBody(*(context->response));
 
                 SemaphoreLock lock(callbackMutex, MutexTimeout);
-                if(lock)
-                    callbackQueue.emplace_back(code, std::move(body), req.callback);
+                if (lock) {
+                    callbackQueue.emplace_back(code, std::move(body), context->request.callback);
+                }
 
-                c->close(true);
+                removeActiveRequest(context);
             });
 
-            client->onData([this, response](void*, AsyncClient* client, void* data, size_t len) {
-                response->append((char*)data, len);
+            client->onData([weakContext](void*, AsyncClient* client, void* data, size_t len) {
+                auto context = weakContext.lock();
+                if (context) {
+                    context->response->append((char*)data, len);
+                }
             });
 
-            client->onConnect([this, host, path, userpass, response, req, slot](void*, AsyncClient* client) {
+            client->onConnect([this, host, path, userpass, weakContext](void*, AsyncClient* client) {
+                auto context = weakContext.lock();
+                if (!context) return;
+
+                if (context->timeoutTimer)
+                    xTimerStart(context->timeoutTimer, portMAX_DELAY);
+
                 std::string request = std::string("GET ") + path.c_str() + " HTTP/1.1\r\n" +
                                 "Host: " + host.c_str() + "\r\n" +
                                 "User-Agent: Ahoy\r\n" +
                                 "Accept: application/json\r\n" +
                                 "Connection: close\r\n";
 
-                // --- Add Basic Auth Header if credentials available ---
-                const std::string& authHeader = !req.auth.empty() ? req.auth : userpass;
+                const std::string& authHeader = !context->request.auth.empty() ? context->request.auth : userpass;
                 if (!authHeader.empty()) {
                     std::string encoded = base64Encode(authHeader);
                     request += "Authorization: Basic " + encoded + "\r\n";
@@ -271,21 +465,45 @@ class HttpClientQueue : public Component {
                 client->write(request.c_str());
             });
 
-            Timer.once([client]() {
-                // timeout handler
-                Log.warn("HTTP request timeout");
-                client->close(true);
-            }, HttpTimeout, Scheduler::Type::HttpClientQueue);
+            Log.info("[HTTP] GET: %s:%u%s", host.c_str(), port, path.c_str());
 
-            Log.info("HTTP async GET: %s:%u%s", host.c_str(), port, path.c_str());
-            client->connect(host.c_str(), port);
+            if (!client->connect(host.c_str(), port)) {
+                Log.error("Failed to start HTTP connection to: %s", host.c_str());
+                context->safeStopTimer(); // Clean up timer immediately on connection failure
+                removeActiveRequest(context);
+                return;
+            }
+        }
+
+        static void httpTimeoutCallback(TimerHandle_t timer) {
+            void* id = pvTimerGetTimerID(timer);
+            if(!id) return;
+
+            HttpRequestContext* context = static_cast<HttpRequestContext*>(id);
+            if (!context->isContextValid()) {
+                return; // Context was already destroyed
+            }
+
+            // Try to stop timer first to prevent multiple triggers
+            if (!context->safeStopTimer()) {
+                return; // Timer was already stopped/cleaned up
+            }
+
+            if (context->client) {
+                Log.warn("HTTP timer fired, closing client for URL: %s", context->request.url.c_str());
+                context->client->close(true);
+            }
         }
 
         static int parseHttpCode(const std::string& data) {
             // crude parse
+            if (data.length() < 12) return 0; // "HTTP/1.x XXX" at least
+
             auto pos = data.find(" ");
-            if (pos == std::string::npos) return 0;
+            if (pos == std::string::npos || pos > 8) return 0;
+
             try {
+                // search for 3 digit code
                 return std::stoi(data.substr(pos + 1, 3));
             } catch (...) {
                 return 0;
@@ -299,11 +517,17 @@ class HttpClientQueue : public Component {
         }
 
         static std::string base64Encode(const std::string& in) {
+            if (in.empty()) return "";
+
             size_t outLen = (in.size() + 2) / 3 * 4 + 1;
             std::string out(outLen, '\0');
             size_t actual = 0;
-            mbedtls_base64_encode(reinterpret_cast<unsigned char*>(&out[0]), outLen, &actual,
+            int res = mbedtls_base64_encode(reinterpret_cast<unsigned char*>(&out[0]), outLen, &actual,
                                 reinterpret_cast<const unsigned char*>(in.data()), in.size());
+
+            if (res != 0) {
+                return std::string();
+            }
             out.resize(actual);
             return out;
         }
@@ -311,12 +535,16 @@ class HttpClientQueue : public Component {
     private:
         std::deque<HttpClientRequest> requestQueue;
         std::deque<HttpClientResponse> callbackQueue;
+        std::vector<std::shared_ptr<HttpRequestContext>> activeRequests;
 
         SemaphoreHandle_t requestMutex;
         StaticSemaphore_t requestMutexBuffer;
 
         SemaphoreHandle_t callbackMutex;
         StaticSemaphore_t callbackMutexBuffer;
+
+        SemaphoreHandle_t activeRequestsMutex;
+        StaticSemaphore_t activeRequestsMutexBuffer;
 
         TaskHandle_t taskHandle;
         std::atomic<bool> taskRunning;
