@@ -333,14 +333,11 @@ void PubMqtt::setClientId() {
     if(this->config->clientId.length() > 0)
         snprintf(this->clientId, 24, "%s", this->config->clientId.c_str());
     else {
-        snprintf(this->clientId, 24, "%s-", this->deviceName.c_str());
-        uint8_t pos = strlen(this->clientId);
-        uint8_t i = 9;
-        while(pos < 23 && i < 16) {
-            clientId[pos++] = WiFi.macAddress().substring(i, i+1).c_str()[0];
-            i++;
-        }
-        this->clientId[pos] = '\0';
+        String mac = WiFi.macAddress();
+        mac.replace(":", "");
+
+        uint8_t devLen = static_cast<uint8_t>(this->deviceName.length());
+        snprintf(this->clientId, 24, "%s-%s", this->deviceName.c_str(), mac.substring(0, std::min(23-devLen, 11)).c_str());
     }
     this->client.setClientId(this->clientId);
 }

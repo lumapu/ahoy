@@ -228,7 +228,7 @@ class ComponentControl {
                 return type2String(a->getType()) < type2String(b->getType());
             });
             for(auto& component : sortedComponents) {
-                String setupStr = (component->setupCallback == nullptr) ? "n/a" : String(component->getSetupTime()) + "ms";
+                String setupStr = (component->setupCallback == nullptr) ? "n/a" : String(component->getSetupTime());
                 JsonObject compObj = arr.createNestedObject();
                 compObj["name"] = type2String(component->getType()).data();
                 compObj["total"] = (component->getPreventLoop()) ? "n/a" : String((double)component->getTotalLoopTime() * 100.0f / (double)millisNow);
