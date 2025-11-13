@@ -116,6 +116,11 @@ Shelly gen2
 
 
 Tibber Pulse ( in der Bridge muss vorher der Webserver dauerhaft eingeschaltet werden - siehe:
+//                /*  Anscheinend nutzt bei mir Tibber auch diese Freq.
+//                    862.75 MHz - keine Verbindung
+//                    863.00 MHz - geht (standard) jedoch hat Tibber dann Probleme... => 4 & 5 Balken
+//                    863.25 MHz - geht (ohne Tibber Probleme) => 3 & 4 Balken
+//                */
 
 https://github.com/marq24/ha-tibber-pulse-local/blob/main/README.md
 

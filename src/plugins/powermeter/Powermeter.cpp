@@ -234,12 +234,12 @@ void Powermeter::loop_Type_Shelly(PowermeterCfg& cfg, uint8_t cfgId, uint8_t cfg
         case PowermeterCfg::state_t::NONE:
         default:
 // TODO:
-                            if (cfg.enabled) {
+            if (cfg.enabled) {
                                 if (this->cfg->debug) {
                                     Log.info("pm: loop: cfg: %d state: %d -> %d", cfg.id, cfg.state, PowermeterCfg::state_t::ENABLED);
                                 }
-                                cfg.state = PowermeterCfg::state_t::ENABLED;
-                            }
+                cfg.state = PowermeterCfg::state_t::ENABLED;
+            }
             break;
     }
 }
@@ -251,13 +251,15 @@ void Powermeter::loop_Type_Shelly(PowermeterCfg& cfg, uint8_t cfgId, uint8_t cfg
 void Powermeter::loop_Type_Tasmota(PowermeterCfg& cfg, uint8_t cfgId, uint8_t cfgGeneration) {
     switch (cfg.state) {
         case PowermeterCfg::state_t::ENABLED:
+// TODO:
             break;
         case PowermeterCfg::state_t::NONE:
         default:
+// TODO:
             if (cfg.enabled) {
-                if (this->cfg->debug) {
-                    Log.info("pm: loop: cfg: %d state: %d -> %d", cfg.id, cfg.state, PowermeterCfg::state_t::ENABLED);
-                }
+                                if (this->cfg->debug) {
+                                    Log.info("pm: loop: cfg: %d state: %d -> %d", cfg.id, cfg.state, PowermeterCfg::state_t::ENABLED);
+                                }
                 cfg.state = PowermeterCfg::state_t::ENABLED;
             }
             break;
@@ -269,30 +271,33 @@ void Powermeter::loop_Type_Tasmota(PowermeterCfg& cfg, uint8_t cfgId, uint8_t cf
 
 #if defined(ENABLE_PLUGIN_POWERMETER_TYPE_MQTT)
 void Powermeter::loop_Type_Mqtt(PowermeterCfg& cfg, uint8_t cfgId, uint8_t cfgGeneration) {
-    switch (cfg.state) {
-                        case PowermeterCfg::state_t::MQTT:
-                            // nothing to do, everything is handled in onMqttMessage
-                            break;
-        case PowermeterCfg::state_t::ENABLED:
-                                    // subscribe topic
-                                    this->mqtt->subscribeExtern(cfg.url, PubMqtt::QOS_2);
-                                    // log
-                                    if (this->cfg->debug) {
-                                        Log.info("pm: loop: cfg: %d state: %d -> %d", cfg.id, cfg.state, PowermeterCfg::state_t::MQTT);
-                                    }
-                                    // next state
-                                    cfg.state = PowermeterCfg::state_t::MQTT;
-            break;
-        case PowermeterCfg::state_t::NONE:
-        default:
-            if (cfg.enabled) {
-                if (this->cfg->debug) {
-                    Log.info("pm: loop: cfg: %d state: %d -> %d", cfg.id, cfg.state, PowermeterCfg::state_t::ENABLED);
-                }
-                cfg.state = PowermeterCfg::state_t::ENABLED;
-            }
-            break;
-    }
+//    switch (cfg.state) {
+//                        case PowermeterCfg::state_t::MQTT:
+// TODO:
+//                            // nothing to do, everything is handled in onMqttMessage
+//                            break;
+//        case PowermeterCfg::state_t::ENABLED:
+// TODO:
+//                                    // subscribe topic
+//                                    this->mqtt->subscribeExtern(cfg.url, PubMqtt::QOS_2);
+//                                    // log
+//                                    if (this->cfg->debug) {
+//                                        Log.info("pm: loop: cfg: %d state: %d -> %d", cfg.id, cfg.state, PowermeterCfg::state_t::MQTT);
+//                                    }
+//                                    // next state
+//                                    cfg.state = PowermeterCfg::state_t::MQTT;
+//            break;
+//        case PowermeterCfg::state_t::NONE:
+//        default:
+// TODO:
+//            if (cfg.enabled) {
+//                if (this->cfg->debug) {
+//                    Log.info("pm: loop: cfg: %d state: %d -> %d", cfg.id, cfg.state, PowermeterCfg::state_t::ENABLED);
+//                }
+//                cfg.state = PowermeterCfg::state_t::ENABLED;
+//            }
+//            break;
+//    }
 }
 #endif /* defined(ENABLE_PLUGIN_POWERMETER_TYPE_MQTT) */
 
@@ -302,13 +307,15 @@ void Powermeter::loop_Type_Mqtt(PowermeterCfg& cfg, uint8_t cfgId, uint8_t cfgGe
 void Powermeter::loop_Type_Hichi(PowermeterCfg& cfg, uint8_t cfgId, uint8_t cfgGeneration) {
     switch (cfg.state) {
         case PowermeterCfg::state_t::ENABLED:
+// TODO:
             break;
         case PowermeterCfg::state_t::NONE:
         default:
+// TODO:
             if (cfg.enabled) {
-                if (this->cfg->debug) {
-                    Log.info("pm: loop: cfg: %d state: %d -> %d", cfg.id, cfg.state, PowermeterCfg::state_t::ENABLED);
-                }
+                                if (this->cfg->debug) {
+                                    Log.info("pm: loop: cfg: %d state: %d -> %d", cfg.id, cfg.state, PowermeterCfg::state_t::ENABLED);
+                                }
                 cfg.state = PowermeterCfg::state_t::ENABLED;
             }
             break;
@@ -321,20 +328,18 @@ void Powermeter::loop_Type_Hichi(PowermeterCfg& cfg, uint8_t cfgId, uint8_t cfgG
 #if defined(ENABLE_PLUGIN_POWERMETER_TYPE_TIBBER)
 void Powermeter::loop_Type_Tibber(PowermeterCfg& cfg, uint8_t cfgId, uint8_t cfgGeneration) {
     switch (cfg.state) {
-//                /*  Anscheinend nutzt bei mir Tibber auch diese Freq.
-//                    862.75 MHz - keine Verbindung
-//                    863.00 MHz - geht (standard) jedoch hat Tibber dann Probleme... => 4 & 5 Balken
-//                    863.25 MHz - geht (ohne Tibber Probleme) => 3 & 4 Balken
-//                */
 //                    if (cfg->refresh < 3) cfg->refresh = 3;
 //
-                        case PowermeterCfg::state_t::TIBBER_RESPONSETIMEOUT:
-cfg.state = PowermeterCfg::state_t::TIBBER;
-                            break;
-                        case PowermeterCfg::state_t::TIBBER_WAITFORRESPONSE:
-cfg.state = PowermeterCfg::state_t::TIBBER;
-                            break;
-                        case PowermeterCfg::state_t::TIBBER_CREATEREQUEST:
+        case PowermeterCfg::state_t::TIBBER_RESPONSETIMEOUT:
+// TODO:
+                                cfg.state = PowermeterCfg::state_t::TIBBER;
+            break;
+        case PowermeterCfg::state_t::TIBBER_WAITFORRESPONSE:
+// TODO:
+                                cfg.state = PowermeterCfg::state_t::TIBBER;
+            break;
+        case PowermeterCfg::state_t::TIBBER_CREATEREQUEST:
+// TODO:
                             // create request
                             httpQueue->add(cfg.url, "", [this, cfgId, cfgGeneration](int returnCode, std::string payload) {
                                 PowermeterCfg* cfg = findCfgById(cfgId);
@@ -418,12 +423,14 @@ cfg.state = PowermeterCfg::state_t::TIBBER;
                             }
                             // next state
                             cfg.state = PowermeterCfg::state_t::TIBBER_WAITFORRESPONSE;
-                            break;
-                        case PowermeterCfg::state_t::TIBBER:
-Log.info("Tibber -> check");
-cfg.state = PowermeterCfg::state_t::TIBBER_CREATEREQUEST;
-                            break;
+            break;
+        case PowermeterCfg::state_t::TIBBER:
+// TODO:
+                            Log.info("Tibber -> check");
+                            cfg.state = PowermeterCfg::state_t::TIBBER_CREATEREQUEST;
+            break;
         case PowermeterCfg::state_t::ENABLED:
+// TODO:
                                     // log
                                     if (this->cfg->debug) {
                                         Log.info("pm: loop: cfg: %d state: %d -> %d", cfg.id, cfg.state, PowermeterCfg::state_t::TIBBER);
@@ -433,10 +440,11 @@ cfg.state = PowermeterCfg::state_t::TIBBER_CREATEREQUEST;
             break;
         case PowermeterCfg::state_t::NONE:
         default:
+// TODO:
             if (cfg.enabled) {
-                if (this->cfg->debug) {
-                    Log.info("pm: loop: cfg: %d state: %d -> %d", cfg.id, cfg.state, PowermeterCfg::state_t::ENABLED);
-                }
+                                if (this->cfg->debug) {
+                                    Log.info("pm: loop: cfg: %d state: %d -> %d", cfg.id, cfg.state, PowermeterCfg::state_t::ENABLED);
+                                }
                 cfg.state = PowermeterCfg::state_t::ENABLED;
             }
             break;
@@ -450,13 +458,15 @@ cfg.state = PowermeterCfg::state_t::TIBBER_CREATEREQUEST;
 void Powermeter::loop_Type_Shrdzm(PowermeterCfg& cfg, uint8_t cfgId, uint8_t cfgGeneration) {
     switch (cfg.state) {
         case PowermeterCfg::state_t::ENABLED:
+// TODO:
             break;
         case PowermeterCfg::state_t::NONE:
         default:
+// TODO:
             if (cfg.enabled) {
-                if (this->cfg->debug) {
-                    Log.info("pm: loop: cfg: %d state: %d -> %d", cfg.id, cfg.state, PowermeterCfg::state_t::ENABLED);
-                }
+                                if (this->cfg->debug) {
+                                    Log.info("pm: loop: cfg: %d state: %d -> %d", cfg.id, cfg.state, PowermeterCfg::state_t::ENABLED);
+                                }
                 cfg.state = PowermeterCfg::state_t::ENABLED;
             }
             break;
