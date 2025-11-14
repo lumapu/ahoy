@@ -16,11 +16,11 @@
 class rxPubMqttMessage {
     public:
         // Konstruktor
-        rxPubMqttMessage(const std::string& topic, const std::string&& payload, size_t index, size_t total)
-        : topic(std::move(topic))
-        , payload(std::move(payload))
-        , index { 0 }
-        , total { 0 }
+        rxPubMqttMessage(const std::string& topic, std::string&& payload, size_t index, size_t total)
+            : topic(topic)
+            , payload(std::move(payload))
+            , index(index)
+            , total(total)
         {}
 
         // Move-Konstruktor

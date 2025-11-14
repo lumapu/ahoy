@@ -28,6 +28,9 @@
 
 #include <AsyncTCP.h>
 
+// @todo: add counters for statistics (requests, failures, timeouts, etc.)
+// @todo: split into multiple files
+
 class HttpClientRequest {
     public: /*types*/
         using Callback = std::function<void(int returnCode, const std::string& payload)>;
@@ -100,6 +103,12 @@ class HttpRequestContext {
             , response(std::make_shared<std::string>())
             , isValid(true)
             , timerStopped(false)
+            , contentLength(0)
+            , bodyStart(0)
+            , httpCode(0)
+            , headerParsed(false)
+            , responseComplete(false)
+            , connectionClose(false)
         {}
 
         ~HttpRequestContext() {
@@ -146,6 +155,109 @@ class HttpRequestContext {
 
         bool isContextValid() const { return isValid.load(); }
 
+        bool parseHeaders() {
+            if (headerParsed) return true;
+
+            auto pos = response->find("\r\n\r\n");
+            if (pos == std::string::npos)
+                return false; // headers not yet complete
+
+            std::string headers = response->substr(0, pos + 2); // Include \r\n
+            headerParsed = true;
+
+            httpCode = parseHttpCode(headers);
+            contentLength = parseContentLength(headers);
+            connectionClose = shouldCloseConnection(headers);
+
+            return true;
+        }
+
+        bool isResponseComplete() {
+            if (!headerParsed)
+                return false;
+
+            if (responseComplete)
+                return true;
+
+            bodyStart = response->find("\r\n\r\n");
+            if (bodyStart == std::string::npos)
+                return false; // no body
+
+            bodyStart += 4; // Skip \r\n\r\n
+
+            // Check if we have received all expected content
+            size_t receivedBodyLength = response->length() - bodyStart;
+
+            if (contentLength > 0) {
+                if (receivedBodyLength >= contentLength) {
+                    responseComplete = true;
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+    private:
+        static int parseHttpCode(const std::string& headers) {
+            std::string searchStr = "HTTP/";
+            auto pos = headers.find(searchStr);
+            if (pos == std::string::npos)
+                return 0;
+
+            pos = headers.find(' ', pos);
+            if (pos == std::string::npos)
+                return 0;
+
+            pos++; // move past space
+            auto endPos = headers.find(' ', pos);
+            if (endPos == std::string::npos)
+                return 0;
+
+            try {
+                return std::stoi(headers.substr(pos, endPos - pos));
+            } catch (...) {
+                return 0;
+            }
+        }
+
+        static size_t parseContentLength(const std::string& headers) {
+            std::string searchStr = "Content-Length:";
+            auto pos = headers.find(searchStr);
+            if (pos == std::string::npos)
+                return 0;
+
+            pos += searchStr.length();
+            // Skip whitespace
+            while (pos < headers.length() && (headers[pos] == ' ' || headers[pos] == '\t')) {
+                pos++;
+            }
+
+            try {
+                return std::stoul(headers.substr(pos));
+            } catch (...) {
+                return 0;
+            }
+        }
+
+        static bool shouldCloseConnection(const std::string& headers) {
+            std::string searchStr = "Connection:";
+            auto pos = headers.find(searchStr);
+            if (pos == std::string::npos) // Default behavior for HTTP/1.1 is keep-alive, but many servers close anyway
+                return false;
+
+            pos += searchStr.length();
+            // Skip whitespace
+            while (pos < headers.length() && (headers[pos] == ' ' || headers[pos] == '\t')) {
+                pos++;
+            }
+
+            if (headers.find("close", pos) != std::string::npos)
+                return true;
+
+            return false;
+        }
+
     public:
         std::shared_ptr<AsyncClient> client;
         std::shared_ptr<SlotGuard> slot;
@@ -154,6 +266,12 @@ class HttpRequestContext {
         std::shared_ptr<std::string> response;
         std::atomic<bool> isValid;
         std::atomic<bool> timerStopped;
+        size_t contentLength;
+        size_t bodyStart;
+        int httpCode;
+        bool headerParsed;
+        bool responseComplete;
+        bool connectionClose;
 };
 
 class HttpClientQueue : public Component {
@@ -161,7 +279,7 @@ class HttpClientQueue : public Component {
         static constexpr uint8_t TaskPriority = 1; // 1 = low prio
         static constexpr int TaskCoreNumber = 1; // core 1
         static constexpr TickType_t MutexTimeout = 2000; // ms
-        static constexpr uint16_t HttpResponseTimeout = 1000; // ms
+        static constexpr uint16_t HttpResponseTimeout = 2000; // ms
 
         using Callback = HttpClientRequest::Callback;
 
@@ -423,22 +541,29 @@ class HttpClientQueue : public Component {
                 if (!context) return;
 
                 context->safeStopTimer(); // Safe timer stop - non-blocking
-
-                int code = parseHttpCode(*(context->response));
-                std::string body = extractBody(*(context->response));
+                context->parseHeaders();
+                std::string body = context->response->substr(context->bodyStart);
 
                 SemaphoreLock lock(callbackMutex, MutexTimeout);
                 if (lock) {
-                    callbackQueue.emplace_back(code, std::move(body), context->request.callback);
+                    callbackQueue.emplace_back(context->httpCode, std::move(body), context->request.callback);
                 }
 
                 removeActiveRequest(context);
             });
 
-            client->onData([weakContext](void*, AsyncClient* client, void* data, size_t len) {
+            client->onData([this, weakContext](void*, AsyncClient* client, void* data, size_t len) {
                 auto context = weakContext.lock();
                 if (context) {
                     context->response->append((char*)data, len);
+
+		    if (!context->parseHeaders())
+                        return; // Headers not complete yet
+
+                    if (context->isResponseComplete()) {
+                        context->safeStopTimer();
+                        removeActiveRequest(context);
+                    }
                 }
             });
 
@@ -493,27 +618,6 @@ class HttpClientQueue : public Component {
                 Log.warn("HTTP timer fired, closing client for URL: %s", context->request.url.c_str());
                 context->client->close(true);
             }
-        }
-
-        static int parseHttpCode(const std::string& data) {
-            // crude parse
-            if (data.length() < 12) return 0; // "HTTP/1.x XXX" at least
-
-            auto pos = data.find(" ");
-            if (pos == std::string::npos || pos > 8) return 0;
-
-            try {
-                // search for 3 digit code
-                return std::stoi(data.substr(pos + 1, 3));
-            } catch (...) {
-                return 0;
-            }
-        }
-
-        static std::string extractBody(const std::string& data) {
-            auto pos = data.find("\r\n\r\n");
-            if (pos == std::string::npos) return "";
-            return data.substr(pos + 4);
         }
 
         static std::string base64Encode(const std::string& in) {

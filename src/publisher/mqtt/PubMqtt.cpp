@@ -218,8 +218,8 @@ void PubMqtt::publish(const char *subTopic, const char *payload, bool retained, 
         fullTopic = std::string(this->config->topic) + "/" + subTopic;
     else
         fullTopic = subTopic;
-
-    txPubMqttMessage msg(std::move(fullTopic), payload, 0, 1, qos, retained, 0, millis() + MaxAgePublishMessageMs);
+    std::string payloadStr(payload);
+    txPubMqttMessage msg(std::move(fullTopic), payloadStr, 0, 1, qos, retained, 0, millis() + MaxAgePublishMessageMs);
 
     std::lock_guard<std::mutex> lock(txBufferMutex);
     txBuffer.push_back(std::move(msg));
