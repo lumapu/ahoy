@@ -177,7 +177,7 @@ void Powermeter::loop_Type_Shelly(PowermeterCfg& cfg, uint8_t cfgId, uint8_t cfg
                                     return;
                                 }
 
-                                if (returnCode != HTTP_CODE_OK) {
+                                if (returnCode != this->HttpCodeOk) {
                                     Log.error("pm: loop: cfg: %d error: HTTPrequest: %d", cfg->id, returnCode);
                                     return;
                                 }
