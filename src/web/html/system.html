@@ -274,9 +274,9 @@
                 obj.forEach(it => {
                     lines.push(
                         ml("span", {}, it.name),
-                        ml("span", {}, (typeof it.total === "number") ?  Math.round(it.total*10)/10 + "%" : "n/a"),
-                        ml("span", {}, (typeof it.max === "number") ?  String(it.max) + "ms" : "n/a"),
-                        ml("span", {}, (typeof it.setup === "number") ? it.setup : "n/a")
+                        ml("span", {}, (it.total == -1) ? "n/a" : Math.round(it.total*10)/10 + "%" ),
+                        ml("span", {}, (it.max == -1) ? "n/a" : String(it.max) + "ms" ),
+                        ml("span", {}, (it.setup == -1) ? "n/a" : String(it.setup) + "ms" )
                     )
                 })
 
