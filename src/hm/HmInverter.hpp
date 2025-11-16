@@ -178,6 +178,7 @@ class Inverter : public HmInverterCommunication {
         HmSerial radioId;
         bool commEnabled;
         bool disableNightCommunication;
+        bool restartAtMidnight;
         std::array<double, 6> yieldCorrection;
         std::array<uint16_t, 6> channelMaxPower;
         std::array<std::string, 6> channelName;

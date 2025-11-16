@@ -51,6 +51,7 @@ void SettingDtu::toJson(JsonObject obj, bool includePassword) {
                 o[F("freq")] = iv->getCmtFrequencyIndex();
                 o[F("pa")]   = iv->getPowerLevel();
                 o[F("dis")]  = iv->disableNightCommunication;
+                o[F("restartAtMidnight")]  = iv->restartAtMidnight;
                 for(uint8_t i = 0; i < iv->info.numCh; i++) {
                     o[F("yield")][i]  = iv->yieldCorrection[i];
                     o[F("pwr")][i]    = iv->channelMaxPower[i];
@@ -98,6 +99,7 @@ void SettingDtu::fromJson(JsonObject obj) {
             getVal<uint8_t>(ivObj, F("freq"), [&iv](uint8_t val) { iv->setCmtFrequencyIndex(val); });
             getVal<uint8_t>(ivObj, F("pa"), [&iv](uint8_t val) { iv->setPowerLevel(val); });
             getVal<bool>(ivObj, F("dis"), &iv->disableNightCommunication);
+            getVal<bool>(ivObj, F("restartAtMidnight"), &iv->restartAtMidnight);
 
             if(ivObj.containsKey(F("pwr"))) {
                 uint8_t size = static_cast<uint8_t>(ivObj[F("pwr")].size());
