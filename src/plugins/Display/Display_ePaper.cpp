@@ -1212,10 +1212,8 @@ bool DisplayEPaper::hasStringChanged(const String& newValue, String& cachedValue
 void DisplayEPaper::formatPowerText(float power, char* buffer, size_t bufferSize) {
     if (power >= 10000) {
         snprintf(buffer, bufferSize, "%.1f kW", power / 1000.0f);
-    } else if (power > 0) {
-        snprintf(buffer, bufferSize, "%.0f W", power);
     } else {
-        snprintf(buffer, bufferSize, STR_OFFLINE);
+        snprintf(buffer, bufferSize, "%.0f W", power);
     }
 }
 

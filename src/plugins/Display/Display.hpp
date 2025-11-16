@@ -77,7 +77,7 @@ class Display : public Component {
         uint8_t lastPayloadTime;
         SettingDisplay *cfg;
         uint16_t refreshCycle;
-        static const uint32_t PAYLOAD_TIMEOUT = 60000;  // 60 Sekunden
+        static const uint32_t PAYLOAD_TIMEOUT = 30000;  // 30 Sekunden
 
         DisplaySSD1309 ssd1309;
 
