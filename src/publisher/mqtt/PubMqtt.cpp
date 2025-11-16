@@ -22,8 +22,9 @@ PubMqtt::PubMqtt(IApp* app, HmSystem* sys, SubscriptionCb subscriptionCb)
     , clientId {}
     , config {nullptr}
     , deviceName {}
+    , lwtTopic {nullptr}
+    , lwtPayload {"offline"}
 
-    , lwtTopic {""}
     , disconnectReason {DisconnectReason::USER_OK}
 
     , rxBuffer {}
@@ -358,8 +359,11 @@ void PubMqtt::setPowerLimitAck(Inverter *iv) {
 }
 
 void PubMqtt::setLastWill() {
-    this->lwtTopic = this->config->topic + "/status";
-    this->client.setWill(this->lwtTopic.c_str(), QOS_1, true, "offline");
+    if(nullptr != this->lwtTopic)
+        delete[] this->lwtTopic;
+    this->lwtTopic = new char[this->config->topic.length() + 8];
+    sprintf(this->lwtTopic, "%s/status", this->config->topic.c_str());
+    this->client.setWill(this->lwtTopic, QOS_1, true, lwtPayload);
 }
 
 void PubMqtt::setClientId() {
@@ -378,7 +382,7 @@ void PubMqtt::setClientId() {
 void PubMqtt::onConnect(bool sessionPreset) {
     this->disconnectReason = DisconnectReason::USER_OK;
 
-    publish(this->lwtTopic.c_str(), "online", true, false, QOS_1);
+    publish(this->lwtTopic, "online", true, false, QOS_1);
     publish("version", VERSION_STRING, false);
     publish("device", this->deviceName.c_str(), false);
     publish("ip_addr", this->app->getIp().c_str(), true);

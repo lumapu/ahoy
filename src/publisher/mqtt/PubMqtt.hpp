@@ -97,7 +97,8 @@ class PubMqtt : public Component {
         const SettingMqtt* config;
         std::string  deviceName;
 
-        std::string lwtTopic;
+        char *lwtTopic;
+        const char lwtPayload[8];
         DisconnectReason disconnectReason;
 
         SwapBuffer<rxPubMqttMessage> rxBuffer;
