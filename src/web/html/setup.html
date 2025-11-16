@@ -509,6 +509,10 @@
                         ml("div", {class: "row mb-3"}, [
                             ml("div", {class: "col-10"}, "{#INV_PAUSE_DURING_NIGHT}"),
                             ml("div", {class: "col-2"}, checkbox("dis", "", obj.dis))
+                        ]),
+                        ml("div", {class: "row mb-3"}, [
+                            ml("div", {class: "col-10"}, "{#INV_RESTART_AT_MIDNIGHT}"),
+                            ml("div", {class: "col-2"}, checkbox("restartAtMidnight", "", obj.restartAtMidnight))
                         ])
                     ]),
                     ml("div", {class: "row mt-5", style: "justify-content: space-between"}, [
@@ -574,6 +578,7 @@
                         freq: get("freq"),
                         pa: ((isNrf) ? get("nrfPa") : get("cmtPa")),
                         dis: get("dis"),
+                        restartAtMidnight: get("restartAtMidnight"),
                         yield: [],
                         pwr: [],
                         chName: []
