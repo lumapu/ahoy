@@ -699,10 +699,10 @@ void DisplayEPaper370::drawWifiSignalBars(int16_t x, int16_t y, int16_t rssi) {
     uint16_t heights[4] = {4, 8, 12, 16};
 
     uint8_t activeBars = 0;
-    if (rssi >= -50) activeBars = 4;
-    else if (rssi >= -60) activeBars = 3;
-    else if (rssi >= -70) activeBars = 2;
-    else if (rssi >= -80) activeBars = 1;
+    if (rssi > -50) activeBars = 4;
+    else if (rssi > -60) activeBars = 3;
+    else if (rssi > -70) activeBars = 2;
+    else if (rssi > -80) activeBars = 1;
 
     for (uint8_t i = 0; i < 4; i++) {
         int16_t barX = static_cast<int16_t>(x + i * (barWidth + barSpacing));

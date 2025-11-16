@@ -1256,10 +1256,10 @@ void DisplaySHARP::drawWifiSignalBars(int16_t x, int16_t y, int16_t rssi) {
 
     // Bestimme wie viele Balken gefüllt werden sollen
     uint8_t activeBars = 0;
-    if (rssi >= -50) activeBars = 4;      // Excellent
-    else if (rssi >= -60) activeBars = 3; // Good
-    else if (rssi >= -70) activeBars = 2; // Fair
-    else if (rssi >= -80) activeBars = 1; // Poor
+    if (rssi > -50) activeBars = 4;      // Excellent
+    else if (rssi > -60) activeBars = 3; // Good
+    else if (rssi > -70) activeBars = 2; // Fair
+    else if (rssi > -80) activeBars = 1; // Poor
     else activeBars = 0;                  // No signal
 
     // Balken zeichnen

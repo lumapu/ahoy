@@ -17,25 +17,6 @@ SPIClass hspi(HSPI);
 #endif
 #endif
 
-// ===================================================================
-// LAYOUT-ÜBERSICHT zur Erinnerung:
-// ===================================================================
-/*
-┌────────────────────────────────────────────────────────── 200px ───┐
-│ HEADER (0,0,200,19) - SCHWARZ - IP/Device                  y=0-19  │
-├────────────────────────────────────────────────────────────────────┤
-│ POWER (0,20,200,50) - WEIß - "1234 W"                     y=25-70  │
-├──────────────┬────────────────────────────────┬────────────────────┤
-│ SYMBOLE      │ DAILY (40,78,160,30) - "12.3"  │ "Wh/kWh"  y=78-108 │
-│ (0,78,40,67) ├────────────────────────────────┼────────────────────┤
-│    📅        │ TOTAL (40,115,160,30) - "1234" │ "kWh/MWh" y=115-145│
-│    ✅        ├────────────────────────────────┴────────────────────┤
-│    📡        │ STATUS (40,150,120,20) - "2 Online"        y=150-170│
-├──────────────┴─────────────────────────────────────────────────────┤
-│ FOOTER (0,181,200,19) - SCHWARZ - Zeit/Version            y=181-200│
-└────────────────────────────────────────────────────────────────────┘
-*/
-
 // Display-Bereiche Definitionen (200x200 Display)
 const DisplayEPaper154::DisplayRegion DisplayEPaper154::HEADER_REGION = {0, 0, 200, 19};
 const DisplayEPaper154::DisplayRegion DisplayEPaper154::POWER_REGION = {0, 25, 200, 50};
@@ -369,11 +350,42 @@ void DisplayEPaper154::printBusyStatistics() const {
     #endif
 }
 
+void DisplayEPaper154::printUpdateStatistics() const {
+    if (mUpdateStats.totalRequests == 0) return;
+
+    #ifdef DISPLAY_UPDATE_STATS
+    Log.info("========== ePaper Update Statistics (nach %lu Requests) ==========",
+              mUpdateStats.totalRequests);
+
+    auto printStat = [this](const char* name, uint32_t count) {
+        float percent = (float)count / (float)mUpdateStats.totalRequests * 100.0f;
+        Log.info("  %-12s: %4lu updates (%5.1f%%)", name, count, percent);
+    };
+
+    printStat("Header", mUpdateStats.headerUpdates);
+    printStat("Symbols", mUpdateStats.symbolsUpdates);
+    printStat("Power", mUpdateStats.powerUpdates);
+    printStat("Daily", mUpdateStats.dailyUpdates);
+    printStat("Total", mUpdateStats.totalUpdates);
+    printStat("Status", mUpdateStats.statusUpdates);
+    printStat("Footer", mUpdateStats.footerUpdates);
+
+    Log.info("==================================================================");
+    #endif
+}
+
 // ===============================================================================
 // ASYNC UPDATE SYSTEM - Intelligente Änderungserkennung + Schneller Single-Render
 // ===============================================================================
 
 void DisplayEPaper154::requestAsyncUpdate(float totalPower, float totalYieldDay, float totalYieldTotal, uint8_t isprod, String ip, bool networkConnected, String deviceName) {
+
+    // Statistik-Zähler
+    mUpdateStats.totalRequests++;
+    if (mUpdateStats.totalRequests % 100 == 0) {
+        printUpdateStatistics();
+    }
+
     if(mAsyncStep != AsyncDisplayStep::IDLE) {
         // Parameter speichern
         mPendingTotalPower = totalPower;
@@ -777,6 +789,7 @@ bool DisplayEPaper154::checkForChanges() {
         (mPendingNetworkConnected != mCachedNetworkConnected) || headerToggleTime) {
         mNeedHeaderUpdate = true;
         hasChanges = true;
+        mUpdateStats.headerUpdates++;
         if (headerToggleTime) lastHeaderToggle = millis();
         #ifdef PLUGIN_DISPLAY_DEBUG
         Log.info("ePaper: ✓ Header needs update (toggle=%s)", headerToggleTime ? "YES" : "NO");
@@ -787,6 +800,7 @@ bool DisplayEPaper154::checkForChanges() {
     if (forceAll || !mStaticSymbolsDrawn) {
         mNeedSymbolsUpdate = true;
         hasChanges = true;
+        mUpdateStats.symbolsUpdates++;
         #ifdef PLUGIN_DISPLAY_DEBUG
         Log.info("ePaper: ✓ Symbols need update (drawn=%s)", mStaticSymbolsDrawn ? "YES" : "NO");
         #endif
@@ -800,6 +814,7 @@ bool DisplayEPaper154::checkForChanges() {
     if (forceAll || powerChanged) {
         mNeedPowerUpdate = true;
         hasChanges = true;
+        mUpdateStats.powerUpdates++;
         dataUpdatesDetected = true; // Daten-Update erkannt
         #ifdef PLUGIN_DISPLAY_DEBUG
         Log.info("ePaper: ✓ Power needs update (changed=%s, diff=%g)",
@@ -812,6 +827,7 @@ bool DisplayEPaper154::checkForChanges() {
     if (forceAll || dailyChanged) {
         mNeedDailyUpdate = true;
         hasChanges = true;
+        mUpdateStats.dailyUpdates++;
         dataUpdatesDetected = true; // Daten-Update erkannt
 
         // Unit-Änderung prüfen
@@ -835,6 +851,7 @@ bool DisplayEPaper154::checkForChanges() {
     if (forceAll || totalChanged) {
         mNeedTotalUpdate = true;
         hasChanges = true;
+        mUpdateStats.totalUpdates++;
         dataUpdatesDetected = true; // Daten-Update erkannt
 
         // Unit-Änderung prüfen
@@ -857,6 +874,7 @@ bool DisplayEPaper154::checkForChanges() {
     if (forceAll || (mPendingIsprod != mCachedIsprod)) {
         mNeedStatusUpdate = true;
         hasChanges = true;
+        mUpdateStats.statusUpdates++;
         dataUpdatesDetected = true; // Daten-Update erkannt
         #ifdef PLUGIN_DISPLAY_DEBUG
         Log.info("ePaper: ✓ Status needs update (%d → %d)", mCachedIsprod, mPendingIsprod);
@@ -872,6 +890,7 @@ bool DisplayEPaper154::checkForChanges() {
 
         mNeedFooterUpdate = true;
         hasChanges = true;
+        mUpdateStats.footerUpdates++;
         #ifdef PLUGIN_DISPLAY_DEBUG
         Log.info("ePaper: ✓ Footer needs update (production=%s, dataUpdates=%s)",
                   currentHasProduction ? "YES" : "NO", dataUpdatesDetected ? "YES" : "NO");

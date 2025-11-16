@@ -61,6 +61,25 @@ class DisplayEPaper154 {
         // Symbol-Position
         static const int16_t SYMBOL_X;
 
+        // Update-Statistiken
+        struct UpdateStatistics {
+            uint32_t totalRequests;
+            uint32_t headerUpdates;
+            uint32_t symbolsUpdates;
+            uint32_t powerUpdates;
+            uint32_t dailyUpdates;
+            uint32_t totalUpdates;
+            uint32_t statusUpdates;
+            uint32_t footerUpdates;
+
+            UpdateStatistics() : totalRequests(0), headerUpdates(0), symbolsUpdates(0),
+                                powerUpdates(0), dailyUpdates(0), totalUpdates(0),
+                                statusUpdates(0), footerUpdates(0) {}
+        };
+
+        UpdateStatistics mUpdateStats;
+        void printUpdateStatistics() const;
+
         // Refresh-Status für Logo-Anzeige
         enum class RefreshStatus : uint8_t {
             DONE,
