@@ -276,6 +276,10 @@ class app : public IApp, ComponentControl {
             return mNetwork->getMac();
         }
 
+        String getDeviceName(void) override {
+            return String(mConfig->sys.deviceName.c_str());
+        }
+
         uint32_t getWifiConnectCount() override {
             return mNetwork->getWifiConnectCount();
         }

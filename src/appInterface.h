@@ -41,6 +41,7 @@ class IApp {
         virtual bool getWasInCh12to14(void) const = 0;
         virtual String getIp(void) = 0;
         virtual String getMac(void) = 0;
+        virtual String getDeviceName() = 0;
         virtual bool isApActive(void) = 0;
 
         virtual bool readSettings(const char* path) = 0;

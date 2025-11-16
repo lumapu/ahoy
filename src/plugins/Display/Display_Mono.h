@@ -1,5 +1,5 @@
 //-----------------------------------------------------------------------------
-// 2023 Ahoy, https://ahoydtu.de
+// 2025 Ahoy, https://ahoydtu.de - Hybrid Optimized Mono Display Base Class
 // Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
 //-----------------------------------------------------------------------------
 
@@ -21,34 +21,61 @@
 #include "../../utils/DebugPrint.hpp"
 #include "../../utils/timemonitor.h"
 #include "../../config/Settings.h"
+#include "imagedata.h"  // Logo-Bitmaps
 
 class DisplayMono {
     public:
+        // UNIFIED Display line structure
+        enum displayLine {
+            // start page
+            l_Website,
+            l_Ahoy,
+            l_Version,
+            // run page
+            l_Time,
+            l_Status,
+            l_TotalPower,
+            l_YieldDay,
+            l_YieldTotal,
+            // run page - rssi bar symbols
+            l_RSSI,
+            // End
+            l_MAX_LINES
+        };
+
         virtual void init(DisplayData *displayData) = 0;
         virtual void config(SettingDisplay *cfg) = 0;
         virtual void disp(void) = 0;
 
-        // Common loop function, manages display on/off functions for powersave and screensaver with motionsensor
-        // can be overridden by subclasses
-        virtual bool loop(bool motion) {
+        // Async rendering methods
+        virtual void dispAsync() {
+            disp(); // Simple fallback
+        }
+        virtual bool hasAsyncSupport() const { return false; }
+        virtual bool hasChangeDetection() const { return false; }
+        virtual void prepareAsyncRender() {}
+        virtual bool needsUpdate() const { return true; }
+        virtual void markClean() {}
 
+        // Common loop function
+        virtual bool loop(bool motion) {
             bool dispConditions = (!mCfg->pwrSaveAtIvOffline || (mDisplayData->nrProducing > 0)) &&
-                                         ((mCfg->screenSaver != 2) || motion); // screensaver 2 .. motionsensor
+                                         ((mCfg->screenSaver != 2) || motion);
 
             if (mDisplayActive) {
                 if (!dispConditions) {
-                     if (mDisplayTime.isTimeout()) { // switch display off after timeout
+                     if (mDisplayTime.isTimeout()) {
                           mDisplayActive = false;
                           mDisplay->setPowerSave(true);
                      }
                 }
                 else
-                     mDisplayTime.reStartTimeMonitor(); // keep display on
+                     mDisplayTime.reStartTimeMonitor();
             }
             else {
                 if (dispConditions) {
                      mDisplayActive = true;
-                     mDisplayTime.reStartTimeMonitor(); // switch display on
+                     mDisplayTime.reStartTimeMonitor();
                      mDisplay->setPowerSave(false);
                 }
             }
@@ -58,7 +85,7 @@ class DisplayMono {
                 mDisplay->setContrast(mLuminance);
             }
 
-            return(monoMaintainDispSwitchState());  // return flag, if display content should be updated immediately
+            return monoMaintainDispSwitchState();
         }
 
     protected:
@@ -67,31 +94,165 @@ class DisplayMono {
             GRAPH
         };
 
-    protected:
-        // Common initialization function to be called by subclasses
+        // Common initialization with manual layout system
         void monoInit(U8G2* display, DisplayData *displayData) {
             mDisplay = display;
             mDisplayData = displayData;
             mDisplay->begin();
-            mDisplay->setPowerSave(false);  // always start with display on
+            mDisplay->setPowerSave(false);
             mDisplay->setContrast(mLuminance);
             mDisplay->clearBuffer();
+
             mDispWidth = mDisplay->getDisplayWidth();
             mDispHeight = mDisplay->getDisplayHeight();
+
             mDispSwitchTime.stopTimeMonitor();
-            if (100 == mCfg->graph_ratio)           // if graph ratio is 100% start in graph mode
+            if (100 == mCfg->graph_ratio)
                 mDispSwitchState = DispSwitchState::GRAPH;
             else if (mCfg->graph_ratio != 0)
-                mDispSwitchTime.startTimeMonitor(150 * (100 - mCfg->graph_ratio));  // start display mode change only if ratio is neither 0 nor 100
+                mDispSwitchTime.startTimeMonitor(150 * (100 - mCfg->graph_ratio));
+
+            // Use display-specific manual layout instead of problematic calcLinePositions()
+            setupDisplayLayout();
+
+            showLogo();
         }
 
-        // pixelshift screensaver with wipe effect
+        // Logo system with bitmap support
+        void showLogo() {
+            if (!mDisplay) return;
+
+            mDisplay->clearBuffer();
+
+            const uint8_t* bitmap = nullptr;
+            int logoW = 0, logoH = 0;
+            int x = 0, y = 0;
+
+            // Display-specific logo selection
+            switch (mCfg->type) {
+                case DISP_TYPE_T1_SSD1306_128X64:
+                case DISP_TYPE_T2_SH1106_128X64:
+                case DISP_TYPE_T6_SSD1309_128X64:
+                    bitmap = logo_spiral_128x64;
+                    logoW = 128; logoH = 64;
+                    x = 35; y = 0;
+                    break;
+                case DISP_TYPE_T3_PCD8544_84X48:
+                case DISP_TYPE_T5_SSD1306_64X48:
+                    bitmap = logo_spiral_48x48;
+                    logoW = 48; logoH = 48;
+                    break;
+                case DISP_TYPE_T4_SSD1306_128X32:
+                    bitmap = logo_spiral_32X32;
+                    logoW = 32; logoH = 32;
+                    x = 35; y = 0;
+                    break;
+//                case DISP_TYPE_T10_EPAPER:
+//                    bitmap = logo_spiral_140x150;
+//                    logoW = 140; logoH = 150;
+//                    break;
+                default:
+                    bitmap = logo_spiral_32X32;
+                    logoW = 32; logoH = 32;
+                    break;
+            }
+
+            // Centered logo for square formats
+            if (logoW == logoH) {
+                x = (mDispWidth - logoW) / 2;
+                y = (mDispHeight - logoH) / 2;
+            }
+
+            // Render bitmap and text
+            if (bitmap) {
+                mDisplay->drawBitmap(x, y, (logoW + 7) / 8, logoH, bitmap);
+            }
+
+            // Text overlay using manual positions
+            setLineFont(l_Ahoy);
+            mDisplay->drawStr(5, mLineYOffsets[l_Ahoy], "Ahoy!DTU");
+            setLineFont(l_Website);
+            mDisplay->drawStr(5, mLineYOffsets[l_Website], "ahoydtu.de");
+            setLineFont(l_Version);
+            mDisplay->drawStr(5, mLineYOffsets[l_Version], VERSION_STRING);
+
+            mDisplay->sendBuffer();
+        }
+
+        // Enhanced RSSI function
+        void drawRSSI(int rssiValue, bool radio = true, uint8_t x = 0, uint8_t yBase = 0) {
+            const int rssi_bar_height = 9;
+            const int yStep = rssi_bar_height + 1;
+
+            // Display-specific positioning
+            switch (mCfg->type) {
+                case DISP_TYPE_T1_SSD1306_128X64:
+                case DISP_TYPE_T2_SH1106_128X64:
+                case DISP_TYPE_T6_SSD1309_128X64:
+                case DISP_TYPE_T4_SSD1306_128X32:
+                    x = radio ? 4 : (mDispWidth - 5);
+                    yBase = 2;
+                    break;
+                case DISP_TYPE_T3_PCD8544_84X48:
+                case DISP_TYPE_T5_SSD1306_64X48:
+                    x = radio ? 2 : (mDispWidth - 3);
+                    yBase = 2;
+                    break;
+                default:
+                    break;
+            }
+
+            // 5-bar RSSI with thresholds
+            const int thresholds[] = { -50, -60, -70, -80, -90 };
+            const int numBars = sizeof(thresholds) / sizeof(thresholds[0]);
+
+            for (int i = 0; i < numBars; i++) {
+                uint8_t barWidth = std::min(numBars - i, 5);
+
+                if (rssiValue >= thresholds[i]) {
+                    int yPos = yBase + i * yStep;
+                    mDisplay->drawBox(x, yPos, barWidth, rssi_bar_height);
+                }
+            }
+        }
+
+        // Unified time display
+        void drawDateandTime() {
+            if (0 != mDisplayData->utcTs) {
+                printText(ah::getDateTimeStrShort_i18n(mDisplayData->utcTs).c_str(), l_Time, 0xff);
+            }
+        }
+
+        // Unified printText function
+        void printText(const char *text, uint8_t line, uint8_t col = 0xff) {
+            if (!mDisplay) return;
+
+            setLineFont(line);
+
+            uint8_t dispX;
+            if (col == 0xff) {
+                dispX = (mDispWidth - mDisplay->getStrWidth(text)) / 2;
+            } else {
+                dispX = col;
+            }
+            dispX += mPixelshift;
+            mDisplay->drawStr(dispX, mLineYOffsets[line], text);
+        }
+
         void calcPixelShift(int range) {
             int8_t mod = (millis() / 10000) % ((range >> 1) << 2);
             mPixelshift = (1 == mCfg->screenSaver) ? ((mod < range) ? mod - (range >> 1) : -(mod - range - (range >> 1) + 1)) : 0;
         }
 
-    protected:
+        // Virtual methods for display-specific implementations
+        virtual void setLineFont(uint8_t line) = 0;
+        virtual void setupDisplayLayout() = 0;  // PURE VIRTUAL - each display must implement
+        virtual uint8_t getTimeLineIndex() const { return l_Time; }
+        virtual uint8_t getMaxLines() const { return l_MAX_LINES; }
+        virtual uint8_t getLineCount() const { return l_MAX_LINES; }
+        virtual uint8_t getPixelShiftRange() const { return 7; }
+
+        // Power Graph Functions
         enum class PowerGraphState {
             NO_TIME_SYNC,
             IN_PERIOD,
@@ -99,9 +260,7 @@ class DisplayMono {
             WAIT_4_RESTART
         };
 
-        // initialize power graph and allocate data buffer based on pixel width
         void initPowerGraph(uint8_t width, uint8_t height) {
-            Log.debug(DebugPrint::Function::Display, "---- Init Power Graph ----");
             mPgWidth = width;
             mPgHeight = height;
             mPgData = new float[mPgWidth];
@@ -109,114 +268,107 @@ class DisplayMono {
             resetPowerGraph();
         }
 
-        // add new value to power graph and maintain state engine for period times
         void addPowerGraphEntry(float val) {
-            if (nullptr == mPgData)  // power graph not initialized
-                return;
+            if (nullptr == mPgData) return;
 
             bool storeStartEndTimes = false;
             bool store_entry = false;
+
             switch(mPgState) {
                 case PowerGraphState::NO_TIME_SYNC:
-                    if ((mDisplayData->pGraphStartTime > 0)
-                        && (mDisplayData->pGraphEndTime > 0)                      // wait until period data is available ...
-                        && (mDisplayData->utcTs >= mDisplayData->pGraphStartTime)
-                        && (mDisplayData->utcTs < mDisplayData->pGraphEndTime))   // and current time is in period
-                    {
-                        storeStartEndTimes = true;                                // period was received -> store
+                    if ((mDisplayData->pGraphStartTime > 0) &&
+                        (mDisplayData->pGraphEndTime > 0) &&
+                        (mDisplayData->utcTs >= mDisplayData->pGraphStartTime) &&
+                        (mDisplayData->utcTs < mDisplayData->pGraphEndTime)) {
+                        storeStartEndTimes = true;
                         store_entry = true;
                         mPgState = PowerGraphState::IN_PERIOD;
                     }
                     break;
                 case PowerGraphState::IN_PERIOD:
-                    if (mDisplayData->utcTs > mPgEndTime)                   // check if end of day is reached ...
-                        mPgState = PowerGraphState::WAIT_4_NEW_PERIOD;      // then wait for new period setting
-                    else
+                    if (mDisplayData->utcTs > mPgEndTime)
+                        mPgState = PowerGraphState::WAIT_4_NEW_PERIOD;
+                    else {
                         store_entry = true;
+                    }
                     break;
                 case PowerGraphState::WAIT_4_NEW_PERIOD:
-                    if ((mPgStartTime != mDisplayData->pGraphStartTime) || (mPgEndTime != mDisplayData->pGraphEndTime)) { // wait until new time period was received ...
-                        storeStartEndTimes = true;                                                                        // and store it for next period
+                    if ((mPgStartTime != mDisplayData->pGraphStartTime) || (mPgEndTime != mDisplayData->pGraphEndTime)) {
+                        storeStartEndTimes = true;
                         mPgState = PowerGraphState::WAIT_4_RESTART;
                     }
                     break;
                 case PowerGraphState::WAIT_4_RESTART:
-                    if ((mDisplayData->utcTs >= mPgStartTime) && (mDisplayData->utcTs < mPgEndTime)) { // wait until current time is in period again ...
-                        resetPowerGraph();                                                             // then reset power graph data
+                    if ((mDisplayData->utcTs >= mPgStartTime) && (mDisplayData->utcTs < mPgEndTime)) {
+                        resetPowerGraph();
                         store_entry = true;
                         mPgState = PowerGraphState::IN_PERIOD;
                     }
                     break;
             }
 
-            // store start and end times of current time period and calculate period length
             if (storeStartEndTimes) {
                 mPgStartTime = mDisplayData->pGraphStartTime;
                 mPgEndTime = mDisplayData->pGraphEndTime;
-                mPgPeriod = mDisplayData->pGraphEndTime - mDisplayData->pGraphStartTime;  // time period of power graph in sec for scaling of x-axis
+                mPgPeriod = mDisplayData->pGraphEndTime - mDisplayData->pGraphStartTime;
             }
 
-            // store new value to mPgData
             if (store_entry) {
-                mPgLastTime = mDisplayData->utcTs;                                                                 // time of last datapoint
-                mPgLastPos = std::min((uint8_t) sss2PgPos(mPgLastTime - mPgStartTime), (uint8_t) (mPgWidth - 1));  // last datapoint based on seconds since start
-                mPgData[mPgLastPos] = std::max(mPgData[mPgLastPos], val); // update current datapoint to maximum of all seen values (= envelope curve)
-                mPgMaxPwr = std::max(mPgMaxPwr, val);                     // update max value of stored data for scaling of y-axis
+                mPgLastTime = mDisplayData->utcTs;
+                mPgLastPos = std::min((uint8_t) sss2PgPos(mPgLastTime - mPgStartTime), (uint8_t) (mPgWidth - 1));
+                mPgData[mPgLastPos] = std::max(mPgData[mPgLastPos], val);
+                mPgMaxPwr = std::max(mPgMaxPwr, val);
             }
         }
 
-        // plot power graph to given display offset
         void plotPowerGraph(uint8_t xoff, uint8_t yoff) {
-            if (nullptr == mPgData)  // power graph not initialized
-                return;
+            if (nullptr == mPgData) return;
 
-            // draw axes
-            mDisplay->drawLine(xoff, yoff, xoff,            yoff - mPgHeight);  // vertical axis
-            mDisplay->drawLine(xoff, yoff, xoff + mPgWidth, yoff);              // horizontal axis
+            // Draw axes
+            mDisplay->drawLine(xoff, yoff, xoff, yoff - mPgHeight);
+            mDisplay->drawLine(xoff, yoff, xoff + mPgWidth, yoff);
 
-            // do not draw as long as time is not set correctly and no data was received
             if ((0 == mPgStartTime) || (0 == mPgEndTime) || (0 == mPgLastTime) || (0 == mPgLastPos) || (mPgMaxPwr < 1))
                 return;
 
-            // draw X scale
+            // X scale
             tmElements_t tm;
             breakTime(mPgEndTime, tm);
-            uint8_t endHourPg = tm.Hour;                    // absolute last hour in diagram
+            uint8_t endHourPg = tm.Hour;
             breakTime(mPgLastTime, tm);
-            uint8_t endHour = std::min(endHourPg, tm.Hour); // last hour of current data point in scaled diagram
+            uint8_t endHour = std::min(endHourPg, tm.Hour);
 
             breakTime(mPgStartTime, tm);
             tm.Hour += 1;
             tm.Minute = 0;
             tm.Second = 0;
             for (; tm.Hour <= endHour; tm.Hour++) {
-                uint8_t x_pos_screen = getPowerGraphXpos(sss2PgPos((uint32_t) makeTime(tm) - mPgStartTime)); // scale horizontal axis
+                uint8_t x_pos_screen = getPowerGraphXpos(sss2PgPos((uint32_t) makeTime(tm) - mPgStartTime));
                 if (12 == tm.Hour) {
-                    mDisplay->drawLine(xoff + x_pos_screen, yoff, xoff + x_pos_screen, yoff - 2);            // mark noon
+                    mDisplay->drawLine(xoff + x_pos_screen, yoff, xoff + x_pos_screen, yoff - 2);
                     mDisplay->drawLine(xoff + x_pos_screen - 1, yoff - 1, xoff + x_pos_screen + 1, yoff - 1);
-                }
-                else
+                } else {
                     mDisplay->drawPixel(xoff + x_pos_screen, yoff - 1);
+                }
             }
 
-            // draw Y scale
+            // Y scale
             uint16_t scale_y = 10;
             uint32_t maxpwr_int = static_cast<uint32_t>(std::round(mPgMaxPwr));
-            if (maxpwr_int > 100)
-                scale_y = 100;
+            if (maxpwr_int > 100) scale_y = 100;
 
             for (uint32_t i = scale_y; i <= maxpwr_int; i += scale_y) {
-                uint8_t ypos = yoff - static_cast<uint8_t>(std::round(i * (float) mPgHeight / mPgMaxPwr)); // scale vertical axis
+                uint8_t ypos = yoff - static_cast<uint8_t>(std::round(i * (float) mPgHeight / mPgMaxPwr));
                 mDisplay->drawPixel(xoff + 1, ypos);
             }
 
-            // draw curve
+            // Draw curve
             for (uint8_t i = 1; i <= mPgLastPos; i++) {
                 mDisplay->drawLine(xoff + getPowerGraphXpos(i - 1), yoff - getPowerGraphValueYpos(i - 1),
                                    xoff + getPowerGraphXpos(i),     yoff - getPowerGraphValueYpos(i));
             }
 
-            // print max power value
+            // Show max value
             mDisplay->setFont(u8g2_font_4x6_tr);
             snprintf(mFmtText, DISP_FMT_TEXT_LEN, "%dW", static_cast<uint16_t>(std::round(mPgMaxPwr)));
             mDisplay->drawStr(xoff + 3, yoff - mPgHeight + 5, mFmtText);
@@ -224,12 +376,12 @@ class DisplayMono {
 
     private:
         bool monoMaintainDispSwitchState(void) {
-          bool change = false;
+            bool change = false;
             switch(mDispSwitchState) {
                 case DispSwitchState::TEXT:
                     if (mDispSwitchTime.isTimeout()) {
                         mDispSwitchState = DispSwitchState::GRAPH;
-                        mDispSwitchTime.startTimeMonitor(150 * mCfg->graph_ratio);  // graph_ratio: 0-100 Gesamtperiode 15000 ms
+                        mDispSwitchTime.startTimeMonitor(150 * mCfg->graph_ratio);
                         change = true;
                     }
                     break;
@@ -244,7 +396,6 @@ class DisplayMono {
             return change;
         }
 
-        // reset power graph
         void resetPowerGraph() {
             if (mPgData != nullptr) {
                 mPgMaxPwr = 0.0;
@@ -256,7 +407,6 @@ class DisplayMono {
             }
         }
 
-        // get power graph datapoint index, scaled to current time period, by seconds since start
         uint8_t sss2PgPos(uint seconds_since_start) {
             if(mPgPeriod)
                 return (seconds_since_start * (mPgWidth - 1) / mPgPeriod);
@@ -264,18 +414,16 @@ class DisplayMono {
                 return 0;
         }
 
-        // get X-position of power graph, scaled to lastpos, by according data point index
         uint8_t getPowerGraphXpos(uint8_t p) {
             if ((p <= mPgLastPos) && (mPgLastPos > 0))
-                return((p * (mPgWidth - 1)) / mPgLastPos);  // scaling of x-axis
+                return((p * (mPgWidth - 1)) / mPgLastPos);
             else
                 return 0;
         }
 
-        // get Y-position of power graph, scaled to maximum value, by according datapoint index
         uint8_t getPowerGraphValueYpos(uint8_t p) {
             if ((p < mPgWidth) && (mPgMaxPwr > 0))
-                return((mPgData[p] * (uint32_t) mPgHeight / mPgMaxPwr)); // scaling of data to graph height
+                return((mPgData[p] * (uint32_t) mPgHeight / mPgMaxPwr));
             else
                 return 0;
         }
@@ -290,8 +438,8 @@ class DisplayMono {
         uint8_t mExtra = 0;
         int8_t  mPixelshift=0;
         char mFmtText[DISP_FMT_TEXT_LEN];
-        uint8_t mLineXOffsets[5] = {0, 0, 0, 0, 0};
-        uint8_t mLineYOffsets[5] = {0, 0, 0, 0, 0};
+        uint8_t mLineXOffsets[10] = {0};
+        uint8_t mLineYOffsets[10] = {0};  // Manual positioning array
 
         uint8_t mPgWidth = 0;
 
@@ -301,7 +449,7 @@ class DisplayMono {
         float   mPgMaxPwr = 0.0;
         uint32_t mPgStartTime = 0;
         uint32_t mPgEndTime = 0;
-        uint32_t mPgPeriod = 0;  // seconds
+        uint32_t mPgPeriod = 0;
         uint8_t  mPgLastPos = 0;
         uint32_t mPgLastTime = 0;
         PowerGraphState mPgState = PowerGraphState::NO_TIME_SYNC;
@@ -311,21 +459,10 @@ class DisplayMono {
 
         TimeMonitor mDisplayTime = TimeMonitor(1000 * DISP_DEFAULT_TIMEOUT, true);
         TimeMonitor mDispSwitchTime = TimeMonitor();
-        bool mDisplayActive = true;  // always start with display on
+        bool mDisplayActive = true;
 };
 
-/* adapted 5x8 Font for low-res displays with symbols
-Symbols:
-     \x80 ... antenna
-     \x81 ... WiFi
-     \x82 ... suncurve
-     \x83 ... sum/sigma
-     \x84 ... antenna crossed
-     \x85 ... WiFi crossed
-     \x86 ... sun
-     \x87 ... moon
-     \x88 ... calendar/day
-     \x89 ... MQTT               */
+// Font definitions remain unchanged
 const uint8_t u8g2_font_5x8_symbols_ahoy[1049] U8G2_FONT_SECTION("u8g2_font_5x8_symbols_ahoy") =
   "j\0\3\2\4\4\3\4\5\10\10\0\377\6\377\6\0\1\61\2b\4\0 \5\0\304\11!\7a\306"
   "\212!\11\42\7\63\335\212\304\22#\16u\304\232R\222\14JePJI\2$\14u\304\252l\251m"
@@ -355,12 +492,11 @@ const uint8_t u8g2_font_5x8_symbols_ahoy[1049] U8G2_FONT_SECTION("u8g2_font_5x8_
   "s\10C\305\232![\0t\13d\304\232,\232\262$J\0u\10D\304\212\310\224\14v\10C\305\212"
   "\304R\1w\12E\304\212LI\224.\0x\11D\304\212(\221\224(y\13T\274\212HJ\206(Q"
   "\0z\11D\304\212!*\15\1{\12t\304*%L\304(\24|\6a\306\212\3}\13t\304\12\61"
-  "\12\225\60\221\0~\10$\344\232DI\0\5\0\304\12\200\13u\274\212K\242T\266\260\4\201\14f"
+  "\12\225\60\221\0~\10$\344\232DI\0\5\0\304\12\200\13u\274\212K\242T\266\260\4\201\14f"
   "D\233!\11#-\312!\11\202\15hD<\65\12\243,\214\302$\16\203\15w<\214C\22F\71\220"
   "\26\207A\204\13u\274\212\244\232t\313\241\10\205\17\206<\213\60\31\22\311\66D\245!\11\3\206\20\210"
   "<\254\342\20]\302(L\246C\30E\0\207\15wD\334X\25\267\341\20\15\21\0\210\16w<\214\203"
   "RQ\25I\212\324a\20\211\15f\304\213)\213\244,\222\222\245\0\0\0\0";
-
 
 const uint8_t u8g2_font_ncenB08_symbols8_ahoy[173] U8G2_FONT_SECTION("u8g2_font_ncenB08_symbols8_ahoy") =
   "\13\0\3\2\4\4\1\2\5\10\11\0\0\10\0\10\0\0\0\0\0\0\224A\14\207\305\70H\321\222H"

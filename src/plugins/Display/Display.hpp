@@ -9,7 +9,6 @@
 #if defined(PLUGIN_DISPLAY)
 
 #include <atomic>
-
 #include <Timezone.h>
 #include <U8g2lib.h>
 
@@ -23,15 +22,22 @@
 #include "../../hm/NrfRadio.hpp"
 #include "../../utils/helper.h"
 #include "../plugin_lang.h"
+
+// Include all display drivers
 #include "Display_Mono.h"
 #include "Display_Mono_128X32.h"
 #include "Display_Mono_128X64.h"
 #include "Display_Mono_84X48.h"
 #include "Display_Mono_64X48.h"
+#include "Display_SSD1309.h"
 #include "Display_ePaper.h"
+#include "Display_SHARP.h"
 #include "Display_data.h"
 
 // #define DISPLAY_CLIENT_USE_WATCHDOG
+
+// Forward declaration
+class app;
 
 class Display : public Component {
     public: /*types*/
@@ -42,22 +48,47 @@ class Display : public Component {
 
     public:
         Display(IApp *app, HmSystem *sys);
-        virtual ~Display() = default;
+        virtual ~Display();
 
         void setup(SettingDisplay *cfg);
         void onPayloadEvent(uint8_t cmd);
 
     private:
+        // Main loop functions
         static void loopStart(Display* c);
         void loop();
-
         void DataScreen();
-        bool motionSensorActive();
 
-        // approximate RSSI in dB by invQuality levels from heuristic function (very unscientific but better than nothing :-) )
+        // Display setup functions
+        void setupMonoDisplay();
+        void setupSSD1309Display();
+        #if defined(ESP32)
+        void setupEPaperDisplay();
+        void setupSharpDisplay();
+        #endif
+
+        // Display handler functions (called from DataScreen)
+        void handleMonoDisplay();
+        void handleSSD1309Display();
+        #if defined(ESP32)
+        void handleEPaperDisplay();
+        void handleSharpDisplay();
+        #endif
+
+        // Display loop functions (called from main loop)
+        void loopMonoDisplay();
+        void loopSSD1309Display();
+        #if defined(ESP32)
+        void loopEPaperDisplay();
+        void loopSharpDisplay();
+        #endif
+
+        // Helper functions
+        bool motionSensorActive();
         int8_t ivQuality2RadioRSSI(int8_t invQuality);
 
     private:
+        // Core components
         IApp *app;
         HmSystem *sys;
 
@@ -69,12 +100,19 @@ class Display : public Component {
         SettingDisplay *cfg;
         uint16_t refreshCycle;
 
-        DisplayMono *mono;
+        // Display instances
+        DisplayMono *mono;                    // Legacy mono displays
+        DisplaySSD1309 ssd1309;               // New SSD1309 implementation (stack object)
+
         #if defined(ESP32)
-        DisplayEPaper epaper;
+        DisplayEPaper epaper;                 // ePaper display (stack object)
+        DisplaySHARP sharp;                   // Sharp display (stack object)
         #endif
+
+        // Function pointers for unified display handling
+        void (Display::*displayHandler)();    // Handler for DataScreen
+        void (Display::*displayLooper)();     // Handler for main loop
 };
 
 #endif /*PLUGIN_DISPLAY*/
-
 #endif /*__DISPLAY__*/
