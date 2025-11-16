@@ -881,6 +881,12 @@ void DisplayEPaper370::renderNormalExtraInfo() {
 void DisplayEPaper370::requestAsyncUpdate(float totalPower, float totalYieldDay, float totalYieldTotal,
                                           uint8_t isprod, String ip, bool networkConnected, String deviceName,
                                           int8_t radioRssi) {
+    // Statistik-Zähler
+    mUpdateStats.totalRequests++;
+    if (mUpdateStats.totalRequests % 100 == 0) {
+        printUpdateStatistics();
+    }
+
     if (mAsyncStep != AsyncDisplayStep::IDLE) {
         mPendingTotalPower = totalPower;
         mPendingTotalYieldDay = totalYieldDay;
@@ -923,9 +929,9 @@ bool DisplayEPaper370::checkForChanges() {
     bool forceAll = mFirstDisplayAfterBoot || (mCachedTotalPower < 0) ||
                    (mCachedIP.length() == 0) || (mCachedIsprod == 255);
 
-    static uint32_t lastDisplayUpdate = 0;
-    uint32_t timeSinceLastUpdate = millis() - lastDisplayUpdate;
-    if (!forceAll && timeSinceLastUpdate < 500) return false;
+//    static uint32_t lastDisplayUpdate = 0;
+//    uint32_t timeSinceLastUpdate = millis() - lastDisplayUpdate;
+//    if (!forceAll && timeSinceLastUpdate < 500) return false;
 
     #ifdef PLUGIN_DISPLAY_DEBUG
     Log.info("ePaper: Checking for changes - ForceAll=%s, FirstBoot=%s",
@@ -943,6 +949,7 @@ bool DisplayEPaper370::checkForChanges() {
         (mPendingNetworkConnected != mCachedNetworkConnected) || headerToggleTime) {
         mNeedHeaderUpdate = true;
         hasChanges = true;
+        mUpdateStats.headerUpdates++;
         if (headerToggleTime) lastHeaderToggle = millis();
         #ifdef PLUGIN_DISPLAY_DEBUG
         Log.info("ePaper: ✓ Header needs update (toggle=%s)", headerToggleTime ? "YES" : "NO");
@@ -952,6 +959,7 @@ bool DisplayEPaper370::checkForChanges() {
     if (forceAll || !mStaticSymbolsDrawn) {
         mNeedSymbolsUpdate = true;
         hasChanges = true;
+        mUpdateStats.symbolsUpdates++;
         #ifdef PLUGIN_DISPLAY_DEBUG
         Log.info("ePaper: ✓ Symbols need update (drawn=%s)", mStaticSymbolsDrawn ? "YES" : "NO");
         #endif
@@ -963,6 +971,7 @@ bool DisplayEPaper370::checkForChanges() {
     if (forceAll || powerChanged) {
         mNeedPowerUpdate = true;
         hasChanges = true;
+        mUpdateStats.powerUpdates++;
         dataUpdatesDetected = true;
         #ifdef PLUGIN_DISPLAY_DEBUG
         Log.info("ePaper: ✓ Power needs update (changed=%s, diff=%.0f)",
@@ -974,6 +983,7 @@ bool DisplayEPaper370::checkForChanges() {
     if (forceAll || dailyChanged) {
         mNeedDailyUpdate = true;
         hasChanges = true;
+        mUpdateStats.dailyUpdates++;
         dataUpdatesDetected = true;
 
         bool useKilo = (mPendingTotalYieldDay >= 10000);
@@ -995,6 +1005,7 @@ bool DisplayEPaper370::checkForChanges() {
     if (forceAll || totalChanged) {
         mNeedTotalUpdate = true;
         hasChanges = true;
+        mUpdateStats.totalUpdates++;
         dataUpdatesDetected = true;
 
         bool useMega = (mPendingTotalYieldTotal >= 10000);
@@ -1015,6 +1026,7 @@ bool DisplayEPaper370::checkForChanges() {
     if (forceAll || (mPendingIsprod != mCachedIsprod)) {
         mNeedStatusUpdate = true;
         hasChanges = true;
+        mUpdateStats.statusUpdates++;
         dataUpdatesDetected = true;
         #ifdef PLUGIN_DISPLAY_DEBUG
         Log.info("ePaper: ✓ Status needs update (%d → %d)", mCachedIsprod, mPendingIsprod);
@@ -1029,6 +1041,7 @@ bool DisplayEPaper370::checkForChanges() {
         if (mExtraInfoChanged || forceAll || chartModeChanged) {
             mNeedExtraUpdate = true;
             hasChanges = true;
+            mUpdateStats.extraUpdates++;
             mExtraInfoChanged = false;
             #ifdef PLUGIN_DISPLAY_DEBUG
             Log.info("ePaper: ✓ Extra info needs update (changed=%s, chartMode=%s)",
@@ -1054,6 +1067,7 @@ bool DisplayEPaper370::checkForChanges() {
         if (forceAll || diff >= 1) {
             mNeedWifiUpdate = true;
             hasChanges = true;
+            mUpdateStats.wifiUpdates++;
             #ifdef PLUGIN_DISPLAY_DEBUG
             Log.info("ePaper: ✓ WiFi needs update (%d dBm → %d dBm, diff=%d, threshold=1)",
                       cachedWifiSignal, mExtraInfo.wifiSignal, diff);
@@ -1084,6 +1098,7 @@ bool DisplayEPaper370::checkForChanges() {
             if (forceAll || diff >= 1) {
                 mNeedRadioUpdate = true;
                 hasChanges = true;
+                mUpdateStats.radioUpdates++;
                 #ifdef PLUGIN_DISPLAY_DEBUG
                 Log.info("ePaper: ✓ Radio needs update (%d dBm → %d dBm, diff=%d)",
                           cachedRadioSignal, mPendingRadioSignal, diff);
@@ -1099,6 +1114,7 @@ bool DisplayEPaper370::checkForChanges() {
         if (forceAll || (mqttConnected != lastMqttConnected)) {
             mNeedMqttUpdate = true;
             hasChanges = true;
+            mUpdateStats.mqttUpdates++;
             lastMqttConnected = mqttConnected;
             #ifdef PLUGIN_DISPLAY_DEBUG
             Log.info("ePaper: ✓ MQTT needs update (%s → %s)",
@@ -1112,6 +1128,7 @@ bool DisplayEPaper370::checkForChanges() {
         (mPendingNetworkConnected != mCachedNetworkConnected) || dataUpdatesDetected) {
         mNeedFooterUpdate = true;
         hasChanges = true;
+        mUpdateStats.footerUpdates++;
         #ifdef PLUGIN_DISPLAY_DEBUG
         Log.info("ePaper: ✓ Footer needs update (production=%s, network=%s, dataUpdates=%s)",
                   currentHasProduction ? "YES" : "NO",
@@ -1122,7 +1139,7 @@ bool DisplayEPaper370::checkForChanges() {
 
     if (hasChanges) {
         _changed = true;
-        lastDisplayUpdate = millis();
+//        lastDisplayUpdate = millis();
     }
 
     #ifdef PLUGIN_DISPLAY_DEBUG
@@ -1624,7 +1641,7 @@ bool DisplayEPaper370::isAsyncUpdateActive() const {
 
 void DisplayEPaper370::renderHourlyChart() {
     const uint16_t chartX = static_cast<uint16_t>(mSymbolX + 1);
-    const uint16_t chartY = static_cast<uint16_t>(mExtraRegion.y + 30);
+    const uint16_t chartY = static_cast<uint16_t>(mExtraRegion.y + 35);
     const uint16_t chartWidth = static_cast<uint16_t>(mExtraRegion.width - 2 * mSymbolX);
     const uint16_t chartHeight = 70;
     const uint16_t barSpacing = 2;
@@ -1712,7 +1729,7 @@ bool DisplayEPaper370::shouldShowChart() const {
     if (now < 946684800) return false;
 
     uint32_t timeSinceSwitch = millis() - mHourlyChart.lastModeSwitch;
-    bool timeToSwitch = (timeSinceSwitch > 10000);
+    bool timeToSwitch = (timeSinceSwitch > 30000);  // 30 Sekunden
 
     if (timeToSwitch) {
         const_cast<DisplayEPaper370*>(this)->mHourlyChart.chartDisplayMode = !mHourlyChart.chartDisplayMode;
@@ -1876,6 +1893,34 @@ void DisplayEPaper370::printBusyStatistics() const {
         Log.info("ePaper: Avg: %lums | Min: %lums | Max: %lums", avgDuration, mMinBusyTime, mMaxBusyTime);
         Log.info("ePaper: ==============================================");
     }
+    #endif
+}
+
+void DisplayEPaper370::printUpdateStatistics() const {
+    if (mUpdateStats.totalRequests == 0) return;
+
+    #ifdef DISPLAY_UPDATE_STATS
+    Log.info("========== ePaper Update Statistics (nach %lu Requests) ==========",
+              mUpdateStats.totalRequests);
+
+    auto printStat = [this](const char* name, uint32_t count) {
+        float percent = (float)count / (float)mUpdateStats.totalRequests * 100.0f;
+        Log.info("  %-12s: %4lu updates (%5.1f%%)", name, count, percent);
+    };
+
+    printStat("Header", mUpdateStats.headerUpdates);
+    printStat("Symbols", mUpdateStats.symbolsUpdates);
+    printStat("MQTT", mUpdateStats.mqttUpdates);
+    printStat("WiFi", mUpdateStats.wifiUpdates);
+    printStat("Radio", mUpdateStats.radioUpdates);
+    printStat("Power", mUpdateStats.powerUpdates);
+    printStat("Daily", mUpdateStats.dailyUpdates);
+    printStat("Total", mUpdateStats.totalUpdates);
+    printStat("Status", mUpdateStats.statusUpdates);
+    printStat("Extra", mUpdateStats.extraUpdates);
+    printStat("Footer", mUpdateStats.footerUpdates);
+
+    Log.info("==================================================================");
     #endif
 }
 

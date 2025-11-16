@@ -86,6 +86,30 @@ class DisplayEPaper370 {
             int16_t x, y, width, height;
         };
 
+        // Update-Statistiken
+        struct UpdateStatistics {
+            uint32_t totalRequests;
+            uint32_t headerUpdates;
+            uint32_t symbolsUpdates;
+            uint32_t mqttUpdates;
+            uint32_t wifiUpdates;
+            uint32_t radioUpdates;
+            uint32_t powerUpdates;
+            uint32_t dailyUpdates;
+            uint32_t totalUpdates;
+            uint32_t statusUpdates;
+            uint32_t extraUpdates;
+            uint32_t footerUpdates;
+
+            UpdateStatistics() : totalRequests(0), headerUpdates(0), symbolsUpdates(0),
+                                mqttUpdates(0), wifiUpdates(0), radioUpdates(0),
+                                powerUpdates(0), dailyUpdates(0), totalUpdates(0),
+                                statusUpdates(0), extraUpdates(0), footerUpdates(0) {}
+        };
+
+        UpdateStatistics mUpdateStats;
+        void printUpdateStatistics() const;
+
         // LANDSCAPE Regions (480x280)
         static const DisplayRegion HEADER_REGION_LANDSCAPE;
         static const DisplayRegion MQTT_REGION_LANDSCAPE;
