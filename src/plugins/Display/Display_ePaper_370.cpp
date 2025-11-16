@@ -769,7 +769,6 @@ void DisplayEPaper370::drawRadioSignalBars(int16_t x, int16_t y, int16_t rssi) {
     const uint16_t maxHeight = 16;
     uint16_t heights[4] = {4, 8, 12, 16};
 
-    // Balken basierend auf Pseudo-RSSI (von ivQuality2RadioRSSI)
     uint8_t activeBars = 0;
     if (rssi > -50) activeBars = 4;      // Ausgezeichnet
     else if (rssi > -60) activeBars = 3; // Gut

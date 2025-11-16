@@ -440,6 +440,19 @@ void Display::DataScreen() {
         this->displayData.MQTTSymbol = connected;
     });
     #endif
+
+    // Konvertiere Radio-Wert zu echtem RSSI in dBm
+    // CMT liefert bereits echten RSSI (negativ), NRF liefert Quality (0 bis 4)
+    int8_t radioRssi;
+
+    if (minQAllInv < 0) {
+        // Bereits echter RSSI von CMT (negativ, in dBm)
+        radioRssi = minQAllInv;
+    } else {
+        // Quality von NRF (0 bis 4) → in Pseudo-RSSI (dBm) umwandeln
+        radioRssi = ivQuality2RadioRSSI(minQAllInv);
+    }
+
     this->displayData.RadioRSSI = ivQuality2RadioRSSI(minQAllInv); // Workaround as NRF24 has no RSSI. Approximation by quality levels from heuristic function
     this->displayData.WifiRSSI = (WiFi.status() == WL_CONNECTED) ? WiFi.RSSI() : SCHAR_MIN;
     this->displayData.ipAddress = WiFi.localIP();
@@ -468,7 +481,7 @@ void Display::DataScreen() {
             this->app->isNetworkConnected([](String ip) {}),
             devName,
             this->displayData.WifiRSSI,
-            minQAllInv
+            radioRssi
         );
 
         // Process the update (non-blocking)
@@ -490,7 +503,7 @@ void Display::DataScreen() {
             this->app->isNetworkConnected([](String ip) {}),
             devName,
             this->displayData.WifiRSSI,
-            minQAllInv
+            radioRssi
         );
 
         // Process the update (non-blocking)
@@ -513,7 +526,7 @@ void Display::DataScreen() {
             this->app->isNetworkConnected([](String ip) {}),
             devName,
             this->displayData.WifiRSSI,
-            minQAllInv
+            radioRssi
         );
 
         // Process the update (non-blocking)
@@ -524,7 +537,7 @@ void Display::DataScreen() {
     // Handle T9 ePaper - 3.7" (neu mit Sharp-Layout)
     else if (DISP_TYPE_T9_EPAPER == this->cfg->type) {
         String devName = this->app->getDeviceName();
-        int8_t radioRssi = ivQuality2RadioRSSI(minQAllInv);
+//      int8_t radioRssi = ivQuality2RadioRSSI(minQAllInv);
 
         this->epaper370.requestAsyncUpdate(
             round(totalPower),

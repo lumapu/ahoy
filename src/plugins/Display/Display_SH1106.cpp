@@ -819,21 +819,12 @@ void DisplaySH1106::drawSignalBars(int16_t x, int16_t y, int8_t strength, bool i
 
     uint8_t activeBars = 0;
 
-    if (isWifi) {
-        // WiFi RSSI: -30 bis -90 dBm
-        if (strength > -50) activeBars = 4;
-        else if (strength > -60) activeBars = 3;
-        else if (strength > -70) activeBars = 2;
-        else if (strength > -80) activeBars = 1;
-        else activeBars = 0;
-    } else {
-        // Radio Quality: -6 bis +4
-        if (strength >= 4) activeBars = 4;
-        else if (strength >= 1) activeBars = 3;
-        else if (strength >= -2) activeBars = 2;
-        else if (strength >= -5) activeBars = 1;
-        else activeBars = 0;
-    }
+    // Beide (WiFi und Radio) nutzen jetzt dBm-Werte
+    if (strength > -50) activeBars = 4;
+    else if (strength > -60) activeBars = 3;
+    else if (strength > -70) activeBars = 2;
+    else if (strength > -80) activeBars = 1;
+    else activeBars = 0;
 
     // Balken von unten nach oben stapeln
     for (uint8_t i = 0; i < numBars; i++) {
