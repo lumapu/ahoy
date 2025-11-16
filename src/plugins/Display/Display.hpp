@@ -74,9 +74,10 @@ class Display : public Component {
         std::atomic<bool> tickSec;
         DisplayData displayData;
         bool newPayload;
-        uint8_t loopCnt;
+        uint8_t lastPayloadTime;
         SettingDisplay *cfg;
         uint16_t refreshCycle;
+        static const uint32_t PAYLOAD_TIMEOUT = 60000;  // 60 Sekunden
 
         DisplaySSD1309 ssd1309;
 

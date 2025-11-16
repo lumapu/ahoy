@@ -18,9 +18,9 @@ Display::Display(IApp *app, HmSystem *sys)
     , tickSec {false}
     , displayData {}
     , newPayload {false}
-    , loopCnt {0}
     , cfg {nullptr}
     , refreshCycle {0}
+    , lastPayloadTime {0}
 
     , ssd1309 {}
 
@@ -35,7 +35,7 @@ Display::Display(IApp *app, HmSystem *sys)
 void Display::setup(SettingDisplay *cfg) {
     this->cfg = cfg;
     this->newPayload = false;
-    this->loopCnt = 0;
+    this->lastPayloadTime = millis();  // Initial setzen
 
     // screenSaver interpretieren: 0=off, 1=pixelShift, 2=motionSensor
     bool enablePixelShift = (this->cfg->screenSaver == 1);
@@ -121,6 +121,7 @@ void Display::setup(SettingDisplay *cfg) {
 
 void Display::onPayloadEvent(uint8_t cmd) {
     this->newPayload = true;
+    this->lastPayloadTime = millis();  // Zeitstempel bei jedem Payload aktualisieren
 }
 
 void Display::loopStart(Display* c) {
@@ -157,32 +158,55 @@ void Display::loop() {
         totalActiveLoops++;
         tickSec = false;
         uint32_t start = millis();
-        bool requestRefresh = false;
+
+        // Prüfe ob zu lange kein Payload kam (Timeout)
+        bool payloadTimeout = (millis() - this->lastPayloadTime) > PAYLOAD_TIMEOUT;
+
+        #if PLUGIN_DISPLAY_DEBUG
+        if (payloadTimeout) {
+            Log.debug("Display: Payload timeout triggered after %lu ms\n",
+                     millis() - this->lastPayloadTime);
+        }
+        #endif
 
         // Handle SSD1309 displays (T7 and T8)
         if ((DISP_TYPE_T7_SSD1309_128X64 == this->cfg->type) ||
                  (DISP_TYPE_T8_SSD1309_128X64 == this->cfg->type)) {
-            // SSD1309 has its own motion detection and timing
+
+            // SSD1309 Loop für Motion Detection und interne Timing-Logik
             this->ssd1309.loop(motionSensorActive());
 
-            if (this->newPayload || (((++this->loopCnt) % 5) == 0)) {
-                DataScreen();
+            // Nur bei newPayload oder Timeout die Daten aktualisieren
+            if (this->newPayload || payloadTimeout) {
+                DataScreen();  // Daten vorbereiten
                 this->newPayload = false;
-                this->loopCnt = 0;
+
+                // Bei Timeout den Timer zurücksetzen
+                if (payloadTimeout) {
+                    this->lastPayloadTime = millis();
+                }
             }
         }
         #if defined(ESP32)
         else if ((DISP_TYPE_T10_EPAPER == this->cfg->type) || (DISP_TYPE_T11_SHARP == this->cfg->type)) {
-            if (this->newPayload) { // immer aufrufen, ePaper kümmert sich selber um das Timing !
+
+            // ePaper und Sharp: Nur bei newPayload oder Timeout aktualisieren
+            if (this->newPayload || payloadTimeout) {
                 DataScreen();
                 this->newPayload = false;
-                this->loopCnt = 0;
+
+                // Bei Timeout den Timer zurücksetzen
+                if (payloadTimeout) {
+                    this->lastPayloadTime = millis();
+                }
             }
+
             if (DISP_TYPE_T10_EPAPER == this->cfg->type) {
                 this->epaper.tickerSecond();
             }
         }
         #endif
+
         updateTimeInfo(millis() - start);
     }
 
