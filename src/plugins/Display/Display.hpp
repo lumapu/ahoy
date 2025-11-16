@@ -23,6 +23,8 @@
 #include "../plugin_lang.h"
 #include "Display_ePaper.h"
 #include "Display_SHARP.h"
+#include "Display_SH1106.h"
+#include "Display_SSD1306.h"
 #include "Display_SSD1309.h"
 #include "Display_data.h"
 
@@ -77,8 +79,10 @@ class Display : public Component {
         uint8_t lastPayloadTime;
         SettingDisplay *cfg;
         uint16_t refreshCycle;
-        static const uint32_t PAYLOAD_TIMEOUT = 30000;  // 30 Sekunden
+        static const uint32_t PAYLOAD_TIMEOUT = 15000;  // 15 Sekunden
 
+        DisplaySH1106 sh1106;
+        DisplaySSD1306 ssd1306;
         DisplaySSD1309 ssd1309;
 
         #if defined(ESP32)

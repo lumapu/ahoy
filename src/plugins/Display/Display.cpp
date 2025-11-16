@@ -22,7 +22,9 @@ Display::Display(IApp *app, HmSystem *sys)
     , refreshCycle {0}
     , lastPayloadTime {0}
 
+    , ssd1306 {}
     , ssd1309 {}
+    , sh1106 {}
 
     #if defined(ESP32)
     , epaper {}
@@ -42,7 +44,41 @@ void Display::setup(SettingDisplay *cfg) {
     bool enableMotionSensor = (this->cfg->screenSaver == 2);
 
     switch (this->cfg->type) {
-        // New SSD1309 displays using different library
+        // SSD1306 displays using dedicated library
+        case DISP_TYPE_T1_SSD1306_128X64:   // SSD1306 I2C (ESP8266 + ESP32)
+            this->refreshCycle = 0;
+            this->ssd1306.config(this->cfg->rot, this->cfg->pwrSaveAtIvOffline,
+                                enablePixelShift, this->cfg->contrast);
+            this->ssd1306.init(this->cfg->type, this->cfg->disp_data, this->cfg->disp_clk, 0x3C);  // I2C: data=SDA, clk=SCL
+
+            // Motion Sensor nur wenn screenSaver == 2
+            if (enableMotionSensor) {
+                this->ssd1306.setMotionSensor(this->cfg->pirPin);
+            } else {
+                this->ssd1306.setMotionSensor(-1);  // Deaktivieren
+            }
+
+            this->ssd1306.setApp(this->app);
+            break;
+
+        // SH1106 displays using dedicated library
+        case DISP_TYPE_T2_SH1106_128X64:    // SH1106 I2C (ESP8266 + ESP32)
+            this->refreshCycle = 0;
+            this->sh1106.config(this->cfg->rot, this->cfg->pwrSaveAtIvOffline,
+                               enablePixelShift, this->cfg->contrast);
+            this->sh1106.init(this->cfg->type, this->cfg->disp_data, this->cfg->disp_clk, 0x3C);  // I2C: data=SDA, clk=SCL
+
+            // Motion Sensor nur wenn screenSaver == 2
+            if (enableMotionSensor) {
+                this->sh1106.setMotionSensor(this->cfg->pirPin);
+            } else {
+                this->sh1106.setMotionSensor(-1);  // Deaktivieren
+            }
+
+            this->sh1106.setApp(this->app);
+            break;
+
+        // SSD1309 displays using dedicated library
         case DISP_TYPE_T7_SSD1309_128X64:   // SSD1309 I2C (ESP8266 + ESP32)
             this->refreshCycle = 0;
             this->ssd1309.config(this->cfg->rot, this->cfg->pwrSaveAtIvOffline,
@@ -164,13 +200,49 @@ void Display::loop() {
 
         #if PLUGIN_DISPLAY_DEBUG
         if (payloadTimeout) {
-            Log.debug("Display: Payload timeout triggered after %lu ms\n",
-                     millis() - this->lastPayloadTime);
+            uint32_t timeSincePayload = millis() - this->lastPayloadTime;
+            Log.info("Display: Payload timeout triggered after %lu ms\n", timeSincePayload);
         }
         #endif
 
+        // Handle SSD1306 displays (T1)
+        if (DISP_TYPE_T1_SSD1306_128X64 == this->cfg->type) {
+
+            // SSD1306 Loop für Motion Detection und interne Timing-Logik
+            this->ssd1306.loop(motionSensorActive());
+
+            // Nur bei newPayload oder Timeout die Daten aktualisieren
+            if (this->newPayload || payloadTimeout) {
+                DataScreen();  // Daten vorbereiten
+                this->newPayload = false;
+
+                // Bei Timeout den Timer zurücksetzen
+                if (payloadTimeout) {
+                    this->lastPayloadTime = millis();
+                }
+            }
+        }
+
+        // Handle SH1106 displays (T2)
+        else if (DISP_TYPE_T2_SH1106_128X64 == this->cfg->type) {
+
+            // SH1106 Loop für Motion Detection und interne Timing-Logik
+            this->sh1106.loop(motionSensorActive());
+
+            // Nur bei newPayload oder Timeout die Daten aktualisieren
+            if (this->newPayload || payloadTimeout) {
+                DataScreen();  // Daten vorbereiten
+                this->newPayload = false;
+
+                // Bei Timeout den Timer zurücksetzen
+                if (payloadTimeout) {
+                    this->lastPayloadTime = millis();
+                }
+            }
+        }
+
         // Handle SSD1309 displays (T7 and T8)
-        if ((DISP_TYPE_T7_SSD1309_128X64 == this->cfg->type) ||
+        else if ((DISP_TYPE_T7_SSD1309_128X64 == this->cfg->type) ||
                  (DISP_TYPE_T8_SSD1309_128X64 == this->cfg->type)) {
 
             // SSD1309 Loop für Motion Detection und interne Timing-Logik
@@ -234,12 +306,14 @@ void Display::loop() {
                 case DISP_TYPE_T0_NONE:
                     delayTime = 200; // Kein Display - sehr lange Pausen
                     break;
+                case DISP_TYPE_T1_SSD1306_128X64:
+                case DISP_TYPE_T2_SH1106_128X64:
                 case DISP_TYPE_T7_SSD1309_128X64:
                 case DISP_TYPE_T8_SSD1309_128X64:
-                    delayTime = motionSensorActive() ? 20 : 35; // SSD1309 - optimiert für async updates
+                    delayTime = motionSensorActive() ? 20 : 35; // OLED Displays - optimiert für async updates
                     break;
                 default:
-                    delayTime = motionSensorActive() ? 25 : 40; // LCD/OLED
+                    delayTime = motionSensorActive() ? 25 : 40; // LCD/andere OLED
                     break;
             }
         } else {
@@ -333,8 +407,52 @@ void Display::DataScreen() {
     this->displayData.pGraphStartTime = gTimezone.toLocal(this->app->getSunrise());
     this->displayData.pGraphEndTime = gTimezone.toLocal(this->app->getSunset());
 
+    // Handle SSD1306 displays (T1)
+    if (DISP_TYPE_T1_SSD1306_128X64 == this->cfg->type) {
+
+        String devName = this->app->getDeviceName();
+
+        // SSD1306 async update with all necessary parameters
+        this->ssd1306.requestAsyncUpdate(
+            round(totalPower),
+            round(totalYieldDay),
+            round(totalYieldTotal),
+            nrprod,
+            this->app->getIp(),
+            this->app->isNetworkConnected([](String ip) {}),
+            devName,
+            this->displayData.WifiRSSI,
+            minQAllInv
+        );
+
+        // Process the update (non-blocking)
+        this->ssd1306.processAsyncUpdate();
+    }
+
+    // Handle SH1106 displays (T2)
+    else if (DISP_TYPE_T2_SH1106_128X64 == this->cfg->type) {
+
+        String devName = this->app->getDeviceName();
+
+        // SH1106 async update with all necessary parameters (identisch zu SSD1309)
+        this->sh1106.requestAsyncUpdate(
+            round(totalPower),
+            round(totalYieldDay),
+            round(totalYieldTotal),
+            nrprod,
+            this->app->getIp(),
+            this->app->isNetworkConnected([](String ip) {}),
+            devName,
+            this->displayData.WifiRSSI,
+            minQAllInv
+        );
+
+        // Process the update (non-blocking)
+        this->sh1106.processAsyncUpdate();
+    }
+
     // Handle SSD1309 displays (T7 and T8)
-    if ((DISP_TYPE_T7_SSD1309_128X64 == this->cfg->type) ||
+    else if ((DISP_TYPE_T7_SSD1309_128X64 == this->cfg->type) ||
              (DISP_TYPE_T8_SSD1309_128X64 == this->cfg->type)) {
 
         String devName = this->app->getDeviceName();
@@ -367,7 +485,7 @@ void Display::DataScreen() {
 
         this->refreshCycle++;
 
-        if (this->refreshCycle > 500) { // alle 500 Aufrufe
+        if (this->refreshCycle > 1000) { // alle 1000 Aufrufe
             this->epaper.fullRefresh();
             this->refreshCycle = 0;
         }
