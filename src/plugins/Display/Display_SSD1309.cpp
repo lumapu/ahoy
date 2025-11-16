@@ -239,11 +239,26 @@ void SSD1309_Display::clearBuffer() {
 }
 
 void SSD1309_Display::drawPixel(int16_t x, int16_t y, uint16_t color) {
+    // Strikte Bounds-Checks VOR Buffer-Zugriff
     if (!mBuffer || x < 0 || y < 0 || x >= SSD1309_DISPLAY_WIDTH || y >= SSD1309_DISPLAY_HEIGHT) {
+        #ifdef PLUGIN_DISPLAY_DEBUG
+        if (x < 0 || y < 0 || x >= SSD1309_DISPLAY_WIDTH || y >= SSD1309_DISPLAY_HEIGHT) {
+            Log.info("SSD1309: Pixel out of bounds: (%d,%d)", x, y);
+        }
+        #endif
         return;
     }
 
     uint16_t index = x + (y / 8) * SSD1309_DISPLAY_WIDTH;
+
+    // Index-Bounds-Check
+    if (index >= SSD1309_BUFFER_SIZE) {
+        #ifdef PLUGIN_DISPLAY_DEBUG
+        Log.info("SSD1309: Buffer index overflow: %d >= %d", index, SSD1309_BUFFER_SIZE);
+        #endif
+        return;
+    }
+
     uint8_t bit = 1 << (y & 7);
 
     if (color == SSD1309_WHITE) {
@@ -508,57 +523,79 @@ void DisplaySSD1309::processAsyncUpdate() {
         return;
     }
 
-    AsyncUpdateStep currentStep = mAsyncStep.load();
+#ifdef ESP32
+    if (mDisplayMutex && xSemaphoreTake(mDisplayMutex, pdMS_TO_TICKS(50)) == pdTRUE) {
+#endif
+        // *** Pixel-Shift Check NACH Mutex-Lock ***
+        static int8_t lastKnownShiftX = 0;
+        static int8_t lastKnownShiftY = 0;
 
-    switch (currentStep) {
-        case AsyncUpdateStep::IDLE:
-            mAsyncStep.store(AsyncUpdateStep::CHECK_CHANGES);
-            break;
-
-        case AsyncUpdateStep::CHECK_CHANGES:
-            if (checkForChanges()) {
-                mAsyncStep.store(AsyncUpdateStep::CLEAR_REGIONS);
-            } else {
-                resetAsyncState();
-            }
-            break;
-
-        case AsyncUpdateStep::CLEAR_REGIONS:
-            if (mUpdateFlags.complete) {
-                mDisplay->clearBuffer();
-            } else {
-                if (mUpdateFlags.header) clearRegion(HEADER_REGION);
-                if (mUpdateFlags.power) clearRegion(POWER_REGION);
-                if (mUpdateFlags.daily) clearRegion(DAILY_REGION);
-                if (mUpdateFlags.total) clearRegion(TOTAL_REGION);
-                if (mUpdateFlags.status) clearRegion(STATUS_REGION);
-            }
-            mAsyncStep.store(AsyncUpdateStep::RENDER_CONTENT);
-            break;
-
-        case AsyncUpdateStep::RENDER_CONTENT:
-            if (mUpdateFlags.header || mUpdateFlags.complete) renderHeader();
-            if (mUpdateFlags.power || mUpdateFlags.complete) renderPower();
-            if (mUpdateFlags.daily || mUpdateFlags.complete) renderDailyEnergy();
-            if (mUpdateFlags.total || mUpdateFlags.complete) renderTotalEnergy();
-            if (mUpdateFlags.status || mUpdateFlags.complete) renderStatus();
-            if (mUpdateFlags.wifi || mUpdateFlags.complete) renderWifiRSSI();
-            if (mUpdateFlags.radio || mUpdateFlags.complete) renderRadioRSSI();
-
-            mAsyncStep.store(AsyncUpdateStep::DISPLAY_UPDATE);
-            break;
-
-        case AsyncUpdateStep::DISPLAY_UPDATE:
-            mDisplay->display();
-            mLastUpdateTime = currentTime;
-            mAsyncStep.store(AsyncUpdateStep::COMPLETE);
-            break;
-
-        case AsyncUpdateStep::COMPLETE:
+        if (mPixelShiftX != lastKnownShiftX || mPixelShiftY != lastKnownShiftY) {
             resetAsyncState();
-            break;
-    }
+            mUpdateFlags.complete = true;
+            mUpdateRequested.store(true);
 
+            lastKnownShiftX = mPixelShiftX;
+            lastKnownShiftY = mPixelShiftY;
+        }
+
+        AsyncUpdateStep currentStep = mAsyncStep.load();
+
+        switch (currentStep) {
+            case AsyncUpdateStep::IDLE:
+                mAsyncStep.store(AsyncUpdateStep::CHECK_CHANGES);
+                break;
+
+            case AsyncUpdateStep::CHECK_CHANGES:
+                if (checkForChanges()) {
+                    mAsyncStep.store(AsyncUpdateStep::CLEAR_REGIONS);
+                } else {
+                    resetAsyncState();
+                }
+                break;
+
+            case AsyncUpdateStep::CLEAR_REGIONS:
+                if (mUpdateFlags.complete) {
+                    mDisplay->clearBuffer();
+                } else {
+                    if (mUpdateFlags.header) clearRegion(HEADER_REGION);
+                    if (mUpdateFlags.power) clearRegion(POWER_REGION);
+                    if (mUpdateFlags.daily) clearRegion(DAILY_REGION);
+                    if (mUpdateFlags.total) clearRegion(TOTAL_REGION);
+                    if (mUpdateFlags.status) clearRegion(STATUS_REGION);
+                }
+                mAsyncStep.store(AsyncUpdateStep::RENDER_CONTENT);
+                break;
+
+            case AsyncUpdateStep::RENDER_CONTENT:
+                if (mUpdateFlags.header || mUpdateFlags.complete) renderHeader();
+                if (mUpdateFlags.power || mUpdateFlags.complete) renderPower();
+                if (mUpdateFlags.daily || mUpdateFlags.complete) renderDailyEnergy();
+                if (mUpdateFlags.total || mUpdateFlags.complete) renderTotalEnergy();
+                if (mUpdateFlags.status || mUpdateFlags.complete) renderStatus();
+                if (mUpdateFlags.wifi || mUpdateFlags.complete) renderWifiRSSI();
+                if (mUpdateFlags.radio || mUpdateFlags.complete) renderRadioRSSI();
+
+                mAsyncStep.store(AsyncUpdateStep::DISPLAY_UPDATE);
+                break;
+
+            case AsyncUpdateStep::DISPLAY_UPDATE:
+                mDisplay->display();
+                mLastUpdateTime = currentTime;
+                mAsyncStep.store(AsyncUpdateStep::COMPLETE);
+                break;
+
+            case AsyncUpdateStep::COMPLETE:
+                resetAsyncState();
+                break;
+        }
+
+#ifdef ESP32
+        xSemaphoreGive(mDisplayMutex);
+    }
+#endif
+
+    // Yield nach Mutex-Release
 #ifdef ESP32
     vTaskDelay(1);
 #else
@@ -787,7 +824,11 @@ void DisplaySSD1309::renderStatus() {
 
     char statusText[20];
     if (mPendingData.isprod == 0) {
-        snprintf(statusText, sizeof(statusText), STR_OFFLINE);
+        if (mPendingData.deviceName.length() > 0) {
+            snprintf(statusText, sizeof(statusText), "%s ", mPendingData.deviceName);
+        } else {
+            snprintf(statusText, sizeof(statusText), STR_OFFLINE);
+        }
     } else {
         snprintf(statusText, sizeof(statusText), "%d Inverter %s", mPendingData.isprod, STR_ONLINE);
     }
@@ -876,10 +917,33 @@ void DisplaySSD1309::drawSignalBars(int16_t x, int16_t y, int8_t strength, bool 
         if (i < activeBars) {
             // Aktiver Balken - gefüllt
             mDisplay->fillRect(barX, barY, barWidth, barHeight, SSD1309_WHITE);
-//        } else {
-//            // Inaktiver Balken - nur Rahmen
-//            mDisplay->drawRect(barX, barY, barWidth, barHeight, SSD1309_WHITE);
         }
+    }
+}
+
+void DisplaySSD1309::resetDisplayConfiguration() {
+    if (!mInterface) return;
+
+    // Kritische Register für korrekte Orientierung
+    mInterface->sendCommand(SSD1309_Display::SSD1309_SEGREMAP | 0x1);        // Segment remap (horizontal flip)
+    mInterface->sendCommand(SSD1309_Display::SSD1309_COMSCANDEC);            // COM scan direction
+
+    // Weitere wichtige Register
+    mInterface->sendCommand(SSD1309_Display::SSD1309_NORMALDISPLAY);         // Normal display (nicht invertiert)
+    mInterface->sendCommand(SSD1309_Display::SSD1309_DISPLAYALLON_RESUME);   // Resume from display all on
+
+    // Kontrast bestätigen
+    mInterface->sendCommand(SSD1309_Display::SSD1309_SETCONTRAST);
+    mInterface->sendCommand(mContrast);
+
+    // Memory mode bestätigen
+    mInterface->sendCommand(SSD1309_Display::SSD1309_MEMORYMODE);
+    mInterface->sendCommand(0x00); // Horizontal addressing mode
+
+    // Rotation berücksichtigen
+    if (mRotation == 2) {
+        mInterface->sendCommand(SSD1309_Display::SSD1309_SEGREMAP | 0x0);    // Umkehrung für 180° Rotation
+        mInterface->sendCommand(SSD1309_Display::SSD1309_COMSCANINC);        // COM scan direction umkehren
     }
 }
 
@@ -942,36 +1006,60 @@ bool DisplaySSD1309::checkForChanges() {
 void DisplaySSD1309::calculatePixelShift() {
     uint32_t currentTime = millis();
     if (currentTime - mLastPixelShiftTime > PIXEL_SHIFT_INTERVAL_MS) {
-        int8_t oldShiftX = mPixelShiftX;
-        int8_t oldShiftY = mPixelShiftY;
 
-        int32_t shiftPattern = (currentTime / PIXEL_SHIFT_INTERVAL_MS) % 9;
+#ifdef ESP32
+        if (mDisplayMutex && xSemaphoreTake(mDisplayMutex, pdMS_TO_TICKS(200)) == pdTRUE) {
+#endif
+            int8_t oldShiftX = mPixelShiftX;
+            int8_t oldShiftY = mPixelShiftY;
 
-        switch (shiftPattern) {
-            case 0: mPixelShiftX = 0; mPixelShiftY = 0; break;
-            case 1: mPixelShiftX = 1; mPixelShiftY = 0; break;
-            case 2: mPixelShiftX = 1; mPixelShiftY = 1; break;
-            case 3: mPixelShiftX = 0; mPixelShiftY = 1; break;
-            case 4: mPixelShiftX = -1; mPixelShiftY = 1; break;
-            case 5: mPixelShiftX = -1; mPixelShiftY = 0; break;
-            case 6: mPixelShiftX = -1; mPixelShiftY = -1; break;
-            case 7: mPixelShiftX = 0; mPixelShiftY = -1; break;
-            case 8: mPixelShiftX = 1; mPixelShiftY = -1; break;
+            // *** 1. Async-Update stoppen ***
+            mUpdateRequested.store(false);
+            mAsyncStep.store(AsyncUpdateStep::IDLE);
+            vTaskDelay(pdMS_TO_TICKS(50));  // Warten bis processAsyncUpdate beendet
+
+            // *** 2. Pixel-Shift berechnen ***
+            int32_t shiftPattern = (currentTime / PIXEL_SHIFT_INTERVAL_MS) % 9;
+            switch (shiftPattern) {
+                case 0: mPixelShiftX = 0; mPixelShiftY = 0; break;
+                case 1: mPixelShiftX = 1; mPixelShiftY = 0; break;
+                case 2: mPixelShiftX = 1; mPixelShiftY = 1; break;
+                case 3: mPixelShiftX = 0; mPixelShiftY = 1; break;
+                case 4: mPixelShiftX = -1; mPixelShiftY = 1; break;
+                case 5: mPixelShiftX = -1; mPixelShiftY = 0; break;
+                case 6: mPixelShiftX = -1; mPixelShiftY = -1; break;
+                case 7: mPixelShiftX = 0; mPixelShiftY = -1; break;
+                case 8: mPixelShiftX = 1; mPixelShiftY = -1; break;
+            }
+
+            mPixelShiftX = constrain(mPixelShiftX, -PIXEL_SHIFT_RANGE, PIXEL_SHIFT_RANGE);
+            mPixelShiftY = constrain(mPixelShiftY, -PIXEL_SHIFT_RANGE, PIXEL_SHIFT_RANGE);
+
+            if (oldShiftX != mPixelShiftX || oldShiftY != mPixelShiftY) {
+                // *** 3. Buffer clearen ***
+                mDisplay->clearBuffer();
+
+                // *** 4. Cache invalidieren ***
+                mCachedData.totalPower = -1;
+                mCachedData.ip = "";
+                mCachedData.isprod = 255;
+
+                // *** 5. Kompletten Redraw starten ***
+                mUpdateFlags.complete = true;
+                mUpdateRequested.store(true);
+
+                mLastPixelShiftTime = currentTime;
+
+                #ifdef PLUGIN_DISPLAY_DEBUG
+                Log.info("SSD1309: PixelShift (%d,%d) -> Clean redraw",
+                         mPixelShiftX, mPixelShiftY);
+                #endif
+            }
+
+#ifdef ESP32
+            xSemaphoreGive(mDisplayMutex);
         }
-
-        mPixelShiftX = constrain(mPixelShiftX, -PIXEL_SHIFT_RANGE, PIXEL_SHIFT_RANGE);
-        mPixelShiftY = constrain(mPixelShiftY, -PIXEL_SHIFT_RANGE, PIXEL_SHIFT_RANGE);
-
-        if (oldShiftX != mPixelShiftX || oldShiftY != mPixelShiftY) {
-            mLastPixelShiftTime = currentTime;
-
-            // Force complete redraw durch Cache-Invalidierung
-            mCachedData.totalPower = -1;
-            mCachedData.ip = "";
-            mCachedData.isprod = 255;
-
-            mUpdateRequested.store(true);
-        }
+#endif
     }
 }
 

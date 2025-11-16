@@ -136,7 +136,7 @@ void DisplaySHARP::detectOrientation() {
 
     if (oldOrientation != mCurrentOrientation) {
         #ifdef PLUGIN_DISPLAY_DEBUG
-        Log.info("DEBUG: Display orientation changed to: %s\n",
+        Log.info("SHARP: Display orientation changed to: %s\n",
                       (mCurrentOrientation == DisplayOrientation::PORTRAIT) ? "PORTRAIT" : "LANDSCAPE");
         #endif
         mNeedCompleteUpdate = true;
@@ -267,13 +267,13 @@ void DisplaySHARP::processAsyncUpdate() {
 
         case AsyncDisplayStep::REFRESH_DISPLAY: {
             #ifdef PLUGIN_DISPLAY_DEBUG
-            Log.info("DEBUG: Starting blocking refresh...");
+            Log.info("SHARP: Starting blocking refresh...");
             #endif
             unsigned long refresh_start = millis();
             _display->refresh();
             unsigned long refresh_time = millis() - refresh_start;
             #ifdef PLUGIN_DISPLAY_DEBUG
-            Log.info("DEBUG: Refresh took %lu ms\n", refresh_time);
+            Log.info("SHARP: Refresh took %lu ms\n", refresh_time);
             #endif
             mAsyncStep = AsyncDisplayStep::COMPLETE;
             break;
@@ -361,13 +361,13 @@ bool DisplaySHARP::shouldShowChart() const {
     // Alle 10 Sekunden wechseln, aber nur wenn Chart-Daten verfügbar sind
 
     #ifdef PLUGIN_DISPLAY_DEBUG
-    Log.info("DEBUG: chartDisplayMode=%d, isInitialized=%d\n",
+    Log.info("SHARP: chartDisplayMode=%d, isInitialized=%d\n",
                   mHourlyChart.chartDisplayMode, mHourlyChart.isInitialized);
 
     // Zusätzlich: Werte ausgeben
     for (int i = 0; i < 24; i++) {
         if (mHourlyChart.currentHourlyValues[i] > 0) {
-            Log.info("DEBUG: Hour %d has %.1f Wh\n", i, mHourlyChart.currentHourlyValues[i]);
+            Log.info("SHARP: Hour %d has %.1f Wh\n", i, mHourlyChart.currentHourlyValues[i]);
         }
     }
     #endif
@@ -489,7 +489,7 @@ void DisplaySHARP::renderContentOnly() {
     // Bei erstem Aufbau mit echten Daten: Sofortiger Refresh um Blank Screen zu vermeiden
     if (needsFullRedraw) {
         #ifdef PLUGIN_DISPLAY_DEBUG
-        Log.info("DEBUG: First real data - immediate refresh to avoid blank screen");
+        Log.info("SHARP: First real data - immediate refresh to avoid blank screen");
         #endif
         _display->refresh();
         // Reset async state da wir schon refreshed haben
@@ -927,7 +927,7 @@ void DisplaySHARP::updateHourlyData(float currentYieldDay) {
     time_t now = Timer.getTimestamp();
     if (now < 946684800) {  // Vor Jahr 2000? Dann ist NTP noch nicht sync
         #ifdef PLUGIN_DISPLAY_DEBUG
-        Log.info("DEBUG: Waiting for NTP sync before collecting hourly data (timestamp: %ld)", now);
+        Log.info("SHARP: Waiting for NTP sync before collecting hourly data (timestamp: %ld)", now);
         #endif
         return;
     }
@@ -935,12 +935,12 @@ void DisplaySHARP::updateHourlyData(float currentYieldDay) {
     if (!mHourlyChart.isInitialized) {
         mHourlyChart.lastYieldDay = currentYieldDay;
         mHourlyChart.isInitialized = true;
-        Log.info("DEBUG: HourlyChart initialized after NTP sync");
+        Log.info("SHARP: HourlyChart initialized after NTP sync");
         return;
     }
 
     #ifdef PLUGIN_DISPLAY_DEBUG
-    Log.info("DEBUG: updateHourlyData called with YieldDay=%.1f, lastYieldDay=%.1f, initialized=%d",
+    Log.info("SHARP: updateHourlyData called with YieldDay=%.1f, lastYieldDay=%.1f, initialized=%d",
              currentYieldDay, mHourlyChart.lastYieldDay, mHourlyChart.isInitialized);
     #endif
 
@@ -972,7 +972,7 @@ void DisplaySHARP::updateHourlyData(float currentYieldDay) {
         }
 
         #ifdef PLUGIN_DISPLAY_DEBUG
-        Log.info("DEBUG: Added %.1f Wh to current hour %d", hourlyDiff, currentHour);
+        Log.info("SHARP: Added %.1f Wh to current hour %d", hourlyDiff, currentHour);
         #endif
     }
 
@@ -1001,7 +1001,7 @@ void DisplaySHARP::checkMidnightReset() {
         } else if (millis() - midnightDetectedTime > 60000) {
             // Reset durchführen
             #ifdef PLUGIN_DISPLAY_DEBUG
-            Log.info("DEBUG: HourlyChart - Performing midnight reset");
+            Log.info("SHARP: HourlyChart - Performing midnight reset");
             #endif
 
             for (int i = 0; i < 24; i++) {

@@ -100,10 +100,6 @@ public:
     uint8_t* getBuffer() { return mBuffer; }
     void clearBuffer();
 
-protected:
-    SSD1309_Interface* mInterface;
-    uint8_t* mBuffer;
-
     // SSD1309 Commands
     static constexpr uint8_t SSD1309_SETCONTRAST = 0x81;
     static constexpr uint8_t SSD1309_DISPLAYALLON_RESUME = 0xA4;
@@ -128,6 +124,11 @@ protected:
     static constexpr uint8_t SSD1309_COMSCANDEC = 0xC8;
     static constexpr uint8_t SSD1309_SEGREMAP = 0xA0;
     static constexpr uint8_t SSD1309_CHARGEPUMP = 0x8D;
+
+protected:
+    SSD1309_Interface* mInterface;
+    uint8_t* mBuffer;
+
 };
 
 //-----------------------------------------------------------------------------
@@ -272,6 +273,7 @@ private:
     void renderRadioRSSI();
     void drawSignalBars(int16_t x, int16_t y, int8_t strength, bool isWIFI);
     void printPerformanceStats() const;
+    void resetDisplayConfiguration();
 
     // Font helpers
     void setSmallFont();

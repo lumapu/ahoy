@@ -22,7 +22,6 @@ Display::Display(IApp *app, HmSystem *sys)
     , cfg {nullptr}
     , refreshCycle {0}
 
-    , mono {nullptr}
     , ssd1309 {}
 
     #if defined(ESP32)
@@ -43,17 +42,8 @@ void Display::setup(SettingDisplay *cfg) {
     bool enableMotionSensor = (this->cfg->screenSaver == 2);
 
     switch (this->cfg->type) {
-        case DISP_TYPE_T0_NONE:             this->mono = nullptr; break;                    // None
-        case DISP_TYPE_T1_SSD1306_128X64:   this->mono = new DisplayMono128X64(); break; // SSD1306_128X64 (0.96", 1.54")
-        case DISP_TYPE_T2_SH1106_128X64:    this->mono = new DisplayMono128X64(); break; // SH1106_128X64 (1.3")
-        case DISP_TYPE_T3_PCD8544_84X48:    this->mono = new DisplayMono84X48();  break; // PCD8544_84X48 (1.6" - Nokia 5110)
-        case DISP_TYPE_T4_SSD1306_128X32:   this->mono = new DisplayMono128X32(); break; // SSD1306_128X32 (0.91")
-        case DISP_TYPE_T5_SSD1306_64X48:    this->mono = new DisplayMono64X48();  break; // SSD1306_64X48 (0.66" - Wemos OLED Shield)
-        case DISP_TYPE_T6_SSD1309_128X64:   this->mono = new DisplayMono128X64(); break; // SSD1309_128X64 (2.42")
-
         // New SSD1309 displays using different library
         case DISP_TYPE_T7_SSD1309_128X64:   // SSD1309 I2C (ESP8266 + ESP32)
-            this->mono = nullptr;  // SSD1309 does not use mono interface
             this->refreshCycle = 0;
             this->ssd1309.config(this->cfg->rot, this->cfg->pwrSaveAtIvOffline,
                                 enablePixelShift, this->cfg->contrast);
@@ -71,7 +61,6 @@ void Display::setup(SettingDisplay *cfg) {
 
         #if defined(ESP32)
         case DISP_TYPE_T8_SSD1309_128X64:   // SSD1309 SPI (ESP32 only)
-            this->mono = nullptr;  // SSD1309 does not use mono interface
             this->refreshCycle = 0;
             this->ssd1309.config(this->cfg->rot, this->cfg->pwrSaveAtIvOffline,
                                 enablePixelShift, this->cfg->contrast);
@@ -90,13 +79,11 @@ void Display::setup(SettingDisplay *cfg) {
             break;
 
         case DISP_TYPE_T10_EPAPER:
-            this->mono = NULL;   // ePaper does not use this
             this->refreshCycle = 0;
             this->epaper.config(this->cfg->rot, this->cfg->pwrSaveAtIvOffline);
             this->epaper.init(this->cfg->type, this->cfg->disp_cs, this->cfg->disp_dc, this->cfg->disp_reset, this->cfg->disp_busy, this->cfg->disp_clk, this->cfg->disp_data);
             break;
         case DISP_TYPE_T11_SHARP:
-            this->mono = NULL;   // SHARP does not use this
             this->refreshCycle = 0;
             this->sharp.config(this->cfg->rot, this->cfg->pwrSaveAtIvOffline);
             this->sharp.init(this->cfg->disp_clk, this->cfg->disp_data, this->cfg->disp_cs);
@@ -104,19 +91,8 @@ void Display::setup(SettingDisplay *cfg) {
             this->sharp.setApp(this->app);
             break;
         #endif
-        default: this->mono = NULL; break;
-    }
 
-    if(this->mono) {
-        #if defined(UTIL_I2C)
-            if (I2C::instance().lock(portMAX_DELAY)) {
-        #endif /*UTIL_I2C*/
-                this->mono->config(this->cfg);
-                this->mono->init(&this->displayData);
-        #if defined(UTIL_I2C)
-                I2C::instance().unlock();
-            }
-        #endif /*UTIL_I2C*/
+        default: break;
     }
 
     // setup PIR pin for motion sensor
@@ -181,19 +157,10 @@ void Display::loop() {
         totalActiveLoops++;
         tickSec = false;
         uint32_t start = millis();
-
         bool requestRefresh = false;
 
-        if (this->mono != NULL) {
-            requestRefresh = this->mono->loop(motionSensorActive());
-            if (this->newPayload || (((++this->loopCnt) % 5) == 0) || requestRefresh) {
-                DataScreen();
-                this->newPayload = false;
-                this->loopCnt = 0;
-            }
-        }
         // Handle SSD1309 displays (T7 and T8)
-        else if ((DISP_TYPE_T7_SSD1309_128X64 == this->cfg->type) ||
+        if ((DISP_TYPE_T7_SSD1309_128X64 == this->cfg->type) ||
                  (DISP_TYPE_T8_SSD1309_128X64 == this->cfg->type)) {
             // SSD1309 has its own motion detection and timing
             this->ssd1309.loop(motionSensorActive());
@@ -264,7 +231,7 @@ void Display::loop() {
         debugCounter = 0;
         totalActiveLoops = 0;
     }
-    #endif /*PLUGIN_DISPLAY_DEBUG*/
+    #endif
 
     vTaskDelay(delayTime);
 }
@@ -342,18 +309,8 @@ void Display::DataScreen() {
     this->displayData.pGraphStartTime = gTimezone.toLocal(this->app->getSunrise());
     this->displayData.pGraphEndTime = gTimezone.toLocal(this->app->getSunset());
 
-    if (this->mono ) {
-        #if defined(UTIL_I2C)
-            if (I2C::instance().lock(pdMS_TO_TICKS(100))) {
-        #endif /*UTIL_I2C*/
-                this->mono->disp();
-        #if defined(UTIL_I2C)
-                I2C::instance().unlock();
-            }
-        #endif /*UTIL_I2C*/
-    }
     // Handle SSD1309 displays (T7 and T8)
-    else if ((DISP_TYPE_T7_SSD1309_128X64 == this->cfg->type) ||
+    if ((DISP_TYPE_T7_SSD1309_128X64 == this->cfg->type) ||
              (DISP_TYPE_T8_SSD1309_128X64 == this->cfg->type)) {
 
         String devName = this->app->getDeviceName();
@@ -421,18 +378,18 @@ bool Display::motionSensorActive() {
 int8_t Display::ivQuality2RadioRSSI(int8_t invQuality) {
     int8_t pseudoRSSIdB;
     switch(invQuality) {
-        case  4: pseudoRSSIdB = -55; break;
-        case  3:
-        case  2:
-        case  1: pseudoRSSIdB = -65; break;
-        case  0:
-        case -1:
-        case -2: pseudoRSSIdB = -75; break;
-        case -3:
-        case -4:
+        case  4: pseudoRSSIdB = -40; break;
+        case  3: pseudoRSSIdB = -45; break;
+        case  2: pseudoRSSIdB = -50; break;
+        case  1: pseudoRSSIdB = -55; break;
+        case  0: pseudoRSSIdB = -60; break;
+        case -1: pseudoRSSIdB = -65; break;
+        case -2: pseudoRSSIdB = -70; break;
+        case -3: pseudoRSSIdB = -75; break;
+        case -4: pseudoRSSIdB = -80; break;
         case -5: pseudoRSSIdB = -85; break;
-        case -6:
-        default:  pseudoRSSIdB = -95; break;
+        case -6: pseudoRSSIdB = -90; break;
+        default: pseudoRSSIdB = -95; break;
     }
     return (pseudoRSSIdB);
 }

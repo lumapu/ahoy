@@ -11,8 +11,6 @@
 #include <atomic>
 
 #include <Timezone.h>
-#include <U8g2lib.h>
-
 #include "../../core/Component.hpp"
 
 #if defined(UTIL_I2C)
@@ -23,11 +21,6 @@
 #include "../../hm/NrfRadio.hpp"
 #include "../../utils/helper.h"
 #include "../plugin_lang.h"
-#include "Display_Mono.h"
-#include "Display_Mono_128X32.h"
-#include "Display_Mono_128X64.h"
-#include "Display_Mono_84X48.h"
-#include "Display_Mono_64X48.h"
 #include "Display_ePaper.h"
 #include "Display_SHARP.h"
 #include "Display_SSD1309.h"
@@ -85,7 +78,6 @@ class Display : public Component {
         SettingDisplay *cfg;
         uint16_t refreshCycle;
 
-        DisplayMono *mono;
         DisplaySSD1309 ssd1309;
 
         #if defined(ESP32)
