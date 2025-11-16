@@ -18,21 +18,19 @@ Display::Display(IApp *app, HmSystem *sys)
     , tickSec {false}
     , displayData {}
     , newPayload {false}
+    , lastPayloadTime {0}
     , cfg {nullptr}
     , refreshCycle {0}
-    , lastPayloadTime {0}
-
+    , sh1106 {}
     , ssd1306 {}
     , ssd1309 {}
-    , sh1106 {}
-
     #if defined(ESP32)
     , epaper370 {}
     , epaper154 {}
     , sharp {}
     #endif
 {
-    this->preventLoopCall = true; // prevent loop call from component control
+    this->preventLoopCall = true;
 }
 
 void Display::setup(SettingDisplay *cfg) {
@@ -543,7 +541,7 @@ void Display::DataScreen() {
         this->epaper370.processAsyncUpdate();
 
         this->refreshCycle++;
-        if (this->refreshCycle > 500) {
+        if (this->refreshCycle > 1000) {
             this->epaper370.fullRefresh();
             this->refreshCycle = 0;
         }

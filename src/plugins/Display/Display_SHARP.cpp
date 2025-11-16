@@ -268,13 +268,16 @@ void DisplaySHARP::processAsyncUpdate() {
         case AsyncDisplayStep::REFRESH_DISPLAY: {
             #ifdef PLUGIN_DISPLAY_DEBUG
             Log.info("SHARP: Starting blocking refresh...");
-            #endif
             unsigned long refresh_start = millis();
+            #endif
+
             _display->refresh();
-            unsigned long refresh_time = millis() - refresh_start;
+
             #ifdef PLUGIN_DISPLAY_DEBUG
+            unsigned long refresh_time = millis() - refresh_start;
             Log.info("SHARP: Refresh took %lu ms\n", refresh_time);
             #endif
+
             mAsyncStep = AsyncDisplayStep::COMPLETE;
             break;
         }
@@ -844,7 +847,10 @@ void DisplaySHARP::renderHourlyChart() {
                 uint16_t prevBarY = static_cast<uint16_t>(chartY + chartHeight - prevHeight);
 
                 _display->drawRect(barX, prevBarY, barWidth, prevHeight, BLACK);
-                _display->fillRect(barX + 1, prevBarY + 1, barWidth - 2, prevHeight - 2, WHITE);
+                _display->fillRect(static_cast<int16_t>(barX + 1),
+                   static_cast<int16_t>(prevBarY + 1),
+                   static_cast<int16_t>(barWidth - 2),
+                   static_cast<int16_t>(prevHeight - 2), WHITE);
 
                 // Neuen Wert darüber zeichnen
                 _display->fillRect(barX, currentBarY, barWidth, currentHeight, BLACK);
@@ -864,7 +870,12 @@ void DisplaySHARP::renderHourlyChart() {
 
         // Aktuelle Stunde hervorheben
         if (hour == currentHour) {
-            _display->fillTriangle(barX + 1, chartY + chartHeight + 5, barX + 7, chartY + chartHeight + 5, barX + 4, chartY + chartHeight + 2, BLACK);
+            _display->fillTriangle(barX,
+                      static_cast<int16_t>(chartY + chartHeight + 5),
+                      static_cast<int16_t>(barX + 6),
+                      static_cast<int16_t>(chartY + chartHeight + 5),
+                      static_cast<int16_t>(barX + 3),
+                      static_cast<int16_t>(chartY + chartHeight + 2), BLACK);
         }
     }
 
@@ -884,13 +895,13 @@ void DisplaySHARP::renderHourlyChart() {
 
             // Display temporär drehen für vertikalen Text
             uint8_t oldRotation = _display->getRotation();
-            _display->setRotation((oldRotation + 3) % 4);  // +270°
+            _display->setRotation(static_cast<uint8_t>((oldRotation + 3) % 4));  // 270°
 
             // Koordinaten für gedrehtes Display transformieren
             // Bei 90° Drehung: x_neu = originalY, y_neu = displayWidth - originalX
             // Bei 270° Drehung: x_neu = displayWidth - originalY, y_neu = originalX
             int16_t rotatedX, rotatedY;
-            rotatedX = 400 - chartY - 5;  // Über dem Chart
+            rotatedX = static_cast<int16_t>(400 - chartY - 5);  // Über dem Chart
             rotatedY = barX;  // Transformierte X-Position
 
             _display->setCursor(rotatedX, rotatedY);
@@ -904,13 +915,13 @@ void DisplaySHARP::renderHourlyChart() {
 
             // Display temporär drehen für vertikalen Text
             uint8_t oldRotation = _display->getRotation();
-            _display->setRotation((oldRotation + 3) % 4);  // +270°
+            _display->setRotation(static_cast<uint8_t>((oldRotation + 3) % 4));  // 270°
 
             // Koordinaten für gedrehtes Display transformieren
             // Bei 90° Drehung: x_neu = originalY, y_neu = displayWidth - originalX
             // Bei 270° Drehung: x_neu = displayWidth - originalY, y_neu = originalX
             int16_t rotatedX, rotatedY;
-            rotatedX = 400 - chartY - 5;  // Über dem Chart
+            rotatedX = static_cast<int16_t>(400 - chartY - 5);  // Über dem Chart
             rotatedY = barX;  // Transformierte X-Position
 
             _display->setCursor(rotatedX, rotatedY);

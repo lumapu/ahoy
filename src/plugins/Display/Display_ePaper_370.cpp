@@ -59,7 +59,11 @@ uint32_t DisplayEPaper370::mMinBusyTime = UINT32_MAX;
 
 DisplayEPaper370::DisplayEPaper370()
     : mApp{nullptr}
+    , mExtraInfoChanged{false}
+    , mSymbolX{SYMBOL_X_LANDSCAPE}
+    , mCurrentOrientation{DisplayOrientation::LANDSCAPE}
     , mDisplayRotation{2}
+    , _changed{false}
     , _display{nullptr}
     , mEnPowerSave{false}
     , mRefreshState{RefreshStatus::LOGO}
@@ -72,7 +76,7 @@ DisplayEPaper370::DisplayEPaper370()
     , mPendingTotalYieldTotal{0}
     , mPendingIsprod{0}
     , mPendingNetworkConnected{false}
-    , mPendingWifiSignal{-99}
+    , mPendingWifiSignal{-999}
     , mPendingRadioSignal{-99}
     , mPendingMqttConnected{false}
     , mAsyncUpdateRequested{false}
@@ -84,8 +88,6 @@ DisplayEPaper370::DisplayEPaper370()
     , mStaticSymbolsDrawn{false}
     , mCachedHasProduction{false}
     , mFirstDisplayAfterBoot{true}
-    , mCurrentOrientation{DisplayOrientation::LANDSCAPE}
-    , mSymbolX{SYMBOL_X_LANDSCAPE}
 {
     memset(_fmtText, 0, EPAPER_MAX_TEXT_LEN);
 
@@ -825,12 +827,12 @@ void DisplayEPaper370::renderNormalExtraInfo() {
     }
 
     _display->getTextBounds(weekValue, 0, 0, &x1, &y1, &w, &h);
-    _display->setCursor(centerX - w/2 , weekY);
+    _display->setCursor(static_cast<int16_t>(centerX - w/2), weekY);
     _display->print(weekValue);
 
     _display->setFont(getExtraUnitFont());
     _display->getTextBounds("kWh", 0, 0, &x1, &y1, &w, &h);
-    _display->setCursor(unitX - w, weekY - 2);
+    _display->setCursor(static_cast<int16_t>(unitX - w), static_cast<int16_t>(weekY - 2));
     _display->print("kWh");
 
     uint16_t monthY = static_cast<uint16_t>(weekY + lineHeight);
@@ -846,12 +848,12 @@ void DisplayEPaper370::renderNormalExtraInfo() {
     }
 
     _display->getTextBounds(monthValue, 0, 0, &x1, &y1, &w, &h);
-    _display->setCursor(centerX - w/2, monthY);
+    _display->setCursor(static_cast<int16_t>(centerX - w/2), monthY);
     _display->print(monthValue);
 
     _display->setFont(getExtraUnitFont());
     _display->getTextBounds("kWh", 0, 0, &x1, &y1, &w, &h);
-    _display->setCursor(unitX - w, monthY - 2);
+    _display->setCursor(static_cast<int16_t>(unitX - w), static_cast<int16_t>(monthY - 2));
     _display->print("kWh");
 
     uint16_t yearY = static_cast<uint16_t>(monthY + lineHeight);
@@ -867,12 +869,12 @@ void DisplayEPaper370::renderNormalExtraInfo() {
     }
 
     _display->getTextBounds(yearValue, 0, 0, &x1, &y1, &w, &h);
-    _display->setCursor(centerX - w/2, yearY);
+    _display->setCursor(static_cast<int16_t>(centerX - w/2), yearY);
     _display->print(yearValue);
 
     _display->setFont(getExtraUnitFont());
     _display->getTextBounds("kWh", 0, 0, &x1, &y1, &w, &h);
-    _display->setCursor(unitX - w, yearY - 2);
+    _display->setCursor(static_cast<int16_t>(unitX - w), static_cast<int16_t>(yearY - 2));
     _display->print("kWh");
 }
 
@@ -1047,7 +1049,7 @@ bool DisplayEPaper370::checkForChanges() {
         Log.info("ePaper: WiFi initialized to %d dBm", cachedWifiSignal);
         #endif
     } else {
-        int16_t diff = abs(mExtraInfo.wifiSignal - cachedWifiSignal);
+        int16_t diff = static_cast<int16_t>(abs(mExtraInfo.wifiSignal - cachedWifiSignal));
 
         if (forceAll || diff >= 1) {
             mNeedWifiUpdate = true;
@@ -1077,7 +1079,7 @@ bool DisplayEPaper370::checkForChanges() {
             Log.info("ePaper: Radio initialized to %d dBm", cachedRadioSignal);
             #endif
         } else {
-            int16_t diff = abs(mPendingRadioSignal - cachedRadioSignal);
+            int16_t diff = static_cast<int16_t>(abs(mPendingRadioSignal - cachedRadioSignal));
 
             if (forceAll || diff >= 1) {
                 mNeedRadioUpdate = true;
@@ -1662,7 +1664,7 @@ void DisplayEPaper370::renderHourlyChart() {
                 uint16_t prevBarY = static_cast<uint16_t>(chartY + chartHeight - prevHeight);
 
                 _display->drawRect(barX, prevBarY, barWidth, prevHeight, GxEPD_BLACK);
-                _display->fillRect(barX + 1, prevBarY + 1, barWidth - 2, prevHeight - 2, GxEPD_WHITE);
+                _display->fillRect(static_cast<int16_t>(barX + 1), static_cast<int16_t>(prevBarY + 1), static_cast<int16_t>(barWidth - 2), static_cast<int16_t>(prevHeight - 2), GxEPD_WHITE);
                 _display->fillRect(barX, currentBarY, barWidth, currentHeight, GxEPD_BLACK);
             } else {
                 _display->fillRect(barX, currentBarY, barWidth, currentHeight, GxEPD_BLACK);
@@ -1676,8 +1678,8 @@ void DisplayEPaper370::renderHourlyChart() {
         }
 
         if (hour == currentHour) {
-            _display->fillTriangle(barX + 1, chartY + chartHeight + 5, barX + 7, chartY + chartHeight + 5,
-                                   barX + 4, chartY + chartHeight + 2, GxEPD_BLACK);
+            _display->fillTriangle(static_cast<int16_t>(barX + 1), static_cast<int16_t>(chartY + chartHeight + 5), static_cast<int16_t>(barX + 7), static_cast<int16_t>(chartY + chartHeight + 5),
+                                   static_cast<int16_t>(barX + 4), static_cast<int16_t>(chartY + chartHeight + 2), GxEPD_BLACK);
         }
     }
 
@@ -1695,9 +1697,9 @@ void DisplayEPaper370::renderHourlyChart() {
             snprintf(valueText, sizeof(valueText), "%4.0f", value > 0 ? value : prevValue);
 
             uint8_t oldRotation = _display->getRotation();
-            _display->setRotation((oldRotation + 3) % 4);
-            int16_t rotatedX = 480 - chartY - 5;
-            int16_t rotatedY = barX + 1;
+            _display->setRotation(static_cast<int8_t>(((oldRotation + 3) % 4)));
+            int16_t rotatedX = static_cast<int16_t>(480 - chartY - 5);
+            int16_t rotatedY = static_cast<int16_t>(barX + 1);
             _display->setCursor(rotatedX, rotatedY);
             _display->print(valueText);
             _display->setRotation(oldRotation);

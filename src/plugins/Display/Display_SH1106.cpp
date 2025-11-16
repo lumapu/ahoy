@@ -158,7 +158,7 @@ void SH1106_Display::setPageAddress(uint8_t page) {
 
 void SH1106_Display::setColumnAddress(uint8_t column) {
     // SH1106 has column offset of 2
-    uint8_t col = column + COLUMN_OFFSET;
+    uint8_t col = static_cast<uint8_t>(column + COLUMN_OFFSET);
     if (col < 132) {  // SH1106 has 132 columns (0-131)
         mInterface->sendCommand(SH1106_SETLOWCOLUMN | (col & 0x0F));
         mInterface->sendCommand(SH1106_SETHIGHCOLUMN | ((col >> 4) & 0x0F));
@@ -174,7 +174,7 @@ void SH1106_Display::display() {
         setColumnAddress(0);
 
         // Send one page (128 bytes) at a time
-        uint16_t pageOffset = page * SH1106_DISPLAY_WIDTH;
+        uint16_t pageOffset = static_cast<uint16_t>(page * SH1106_DISPLAY_WIDTH);
         mInterface->sendData(&mBuffer[pageOffset], SH1106_DISPLAY_WIDTH);
 
         // Yield between pages for other tasks
@@ -208,7 +208,7 @@ void SH1106_Display::drawPixel(int16_t x, int16_t y, uint16_t color) {
         return;
     }
 
-    uint16_t index = x + (y / 8) * SH1106_DISPLAY_WIDTH;
+    uint16_t index = static_cast<uint16_t>(x + (y / 8) * SH1106_DISPLAY_WIDTH);
 
     // Index-Bounds-Check
     if (index >= SH1106_BUFFER_SIZE) {
@@ -218,12 +218,12 @@ void SH1106_Display::drawPixel(int16_t x, int16_t y, uint16_t color) {
         return;
     }
 
-    uint8_t bit = 1 << (y & 7);
+    uint8_t bit = static_cast<uint8_t>(1 << (y & 7));
 
     if (color == SH1106_WHITE) {
         mBuffer[index] |= bit;
     } else {
-        mBuffer[index] &= ~bit;
+        mBuffer[index] &= static_cast<uint8_t>(~bit);
     }
 }
 
@@ -232,8 +232,8 @@ bool SH1106_Display::getPixel(int16_t x, int16_t y) const {
         return false;
     }
 
-    uint16_t index = x + (y / 8) * SH1106_DISPLAY_WIDTH;
-    uint8_t bit = 1 << (y & 7);
+    uint16_t index = static_cast<uint16_t>(x + (y / 8) * SH1106_DISPLAY_WIDTH);
+    uint8_t bit = static_cast<uint8_t>(1 << (y & 7));
 
     return (mBuffer[index] & bit) != 0;
 }
@@ -328,7 +328,7 @@ void DisplaySH1106::init(uint8_t displayType, int8_t pin1, int8_t pin2, int8_t p
 
     if (displayType == DISP_TYPE_T2_SH1106_128X64) {
         // I2C Mode: pin1=SDA, pin2=SCL, pin3=I2C_ADDR (optional)
-        uint8_t i2cAddr = (pin3 >= 0 && pin3 <= 0x7F) ? pin3 : 0x3C;
+        uint8_t i2cAddr = (pin3 >= 0) ? static_cast<uint8_t>(pin3) : 0x3C;
 
 #ifdef ESP32
         if (pin1 >= 0 && pin2 >= 0) {
@@ -563,7 +563,7 @@ void DisplaySH1106::renderBootScreen() {
     int16_t x1, y1;
     uint16_t w, h;
     mDisplay->getTextBounds(bootText, 0, 0, &x1, &y1, &w, &h);
-    int16_t text_x = (SH1106_DISPLAY_WIDTH - 64 - w) / 2;
+    int16_t text_x = static_cast<int16_t>((SH1106_DISPLAY_WIDTH - 64 - w) / 2);
     int16_t text_y = (SH1106_DISPLAY_HEIGHT / 2) - 25;
 
     mDisplay->setCursor(text_x, text_y);
@@ -571,7 +571,7 @@ void DisplaySH1106::renderBootScreen() {
 
     const char* urlText = "ahoydtu.de";
     mDisplay->getTextBounds(urlText, 0, 0, &x1, &y1, &w, &h);
-    text_x = (SH1106_DISPLAY_WIDTH - 64 - w) / 2;
+    text_x = static_cast<int16_t>((SH1106_DISPLAY_WIDTH - 64 - w) / 2);
     text_y = (SH1106_DISPLAY_HEIGHT / 2) - 3;
 
     mDisplay->setCursor(text_x, text_y);
@@ -579,7 +579,7 @@ void DisplaySH1106::renderBootScreen() {
 
     const char* versionText = VERSION_STRING;
     mDisplay->getTextBounds(versionText, 0, 0, &x1, &y1, &w, &h);
-    text_x = (SH1106_DISPLAY_WIDTH - 64 - w) / 2;
+    text_x = static_cast<int16_t>((SH1106_DISPLAY_WIDTH - 64 - w) / 2);
     text_y = (SH1106_DISPLAY_HEIGHT / 2) + 19;
 
     mDisplay->setCursor(text_x, text_y);
@@ -591,8 +591,8 @@ void DisplaySH1106::renderBootScreen() {
 void DisplaySH1106::renderHeader() {
     if (!mDisplay) return;
 
-    int16_t x = HEADER_REGION.x + mPixelShiftX;
-    int16_t y = HEADER_REGION.y + mPixelShiftY;
+    int16_t x = static_cast<int16_t>(HEADER_REGION.x + mPixelShiftX);
+    int16_t y = static_cast<int16_t>(HEADER_REGION.y + mPixelShiftY);
 
     setSmallFont();
     mDisplay->setTextColor(SH1106_WHITE);
@@ -622,8 +622,8 @@ void DisplaySH1106::renderHeader() {
     int16_t x1, y1;
     uint16_t w, h;
     mDisplay->getTextBounds(headerText, 0, 0, &x1, &y1, &w, &h);
-    int16_t text_x = x + (HEADER_REGION.width - w) / 2;
-    int16_t text_y = y + 1;
+    int16_t text_x = static_cast<int16_t>(x + (HEADER_REGION.width - w) / 2);
+    int16_t text_y = static_cast<int16_t>(y + 1);
 
     mDisplay->setCursor(text_x, text_y);
     mDisplay->print(headerText);
@@ -635,8 +635,8 @@ void DisplaySH1106::renderHeader() {
 void DisplaySH1106::renderPower() {
     if (!mDisplay) return;
 
-    int16_t x = POWER_REGION.x + mPixelShiftX;
-    int16_t y = POWER_REGION.y + mPixelShiftY;
+    int16_t x = static_cast<int16_t>(POWER_REGION.x + mPixelShiftX);
+    int16_t y = static_cast<int16_t>(POWER_REGION.y + mPixelShiftY);
 
     setLargeFont();
     mDisplay->setTextColor(SH1106_WHITE);
@@ -653,8 +653,8 @@ void DisplaySH1106::renderPower() {
     int16_t x1, y1;
     uint16_t w, h;
     mDisplay->getTextBounds(powerText, 0, 0, &x1, &y1, &w, &h);
-    int16_t text_x = x + (POWER_REGION.width - w) / 2;
-    int16_t text_y = y + POWER_REGION.height - 5;
+    int16_t text_x = static_cast<int16_t>(x + (POWER_REGION.width - w) / 2);
+    int16_t text_y = static_cast<int16_t>(y + POWER_REGION.height - 5);
 
     mDisplay->setCursor(text_x, text_y);
     mDisplay->print(powerText);
@@ -665,12 +665,12 @@ void DisplaySH1106::renderPower() {
 void DisplaySH1106::renderDailyEnergy() {
     if (!mDisplay) return;
 
-    int16_t x = DAILY_REGION.x + mPixelShiftX;
-    int16_t y = DAILY_REGION.y + mPixelShiftY;
+    int16_t x = static_cast<int16_t>(DAILY_REGION.x + mPixelShiftX);
+    int16_t y = static_cast<int16_t>(DAILY_REGION.y + mPixelShiftY);
 
     setSmallFont();
     mDisplay->setTextColor(SH1106_WHITE);
-    mDisplay->setCursor(x + 2, y + 1);
+    mDisplay->setCursor(static_cast<int16_t>(x + 2), static_cast<int16_t>(y + 1));
     mDisplay->print("Day:");
 
     // Format value and unit separately
@@ -691,15 +691,15 @@ void DisplaySH1106::renderDailyEnergy() {
     mDisplay->getTextBounds(valueText, 0, 0, &x1, &y1, &w, &h);
 
     // Center the value in the region
-    int16_t value_x = x + (DAILY_REGION.width - w) / 2;
-    int16_t text_y = y + 1;
+    int16_t value_x = static_cast<int16_t>(x + (DAILY_REGION.width - w) / 2);
+    int16_t text_y = static_cast<int16_t>(y + 1);
 
     mDisplay->setCursor(value_x, text_y);
     mDisplay->print(valueText);
 
     // Right-align unit (smaller font if available)
     mDisplay->getTextBounds(unit, 0, 0, &x1, &y1, &w, &h);
-    int16_t unit_x = x + DAILY_REGION.width - w - 2;
+    int16_t unit_x = static_cast<int16_t>(x + DAILY_REGION.width - w - 2);
 
     mDisplay->setCursor(unit_x, text_y);
     mDisplay->print(unit);
@@ -710,12 +710,12 @@ void DisplaySH1106::renderDailyEnergy() {
 void DisplaySH1106::renderTotalEnergy() {
     if (!mDisplay) return;
 
-    int16_t x = TOTAL_REGION.x + mPixelShiftX;
-    int16_t y = TOTAL_REGION.y + mPixelShiftY;
+    int16_t x = static_cast<int16_t>(TOTAL_REGION.x + mPixelShiftX);
+    int16_t y = static_cast<int16_t>(TOTAL_REGION.y + mPixelShiftY);
 
     setSmallFont();
     mDisplay->setTextColor(SH1106_WHITE);
-    mDisplay->setCursor(x + 2, y + 1);
+    mDisplay->setCursor(static_cast<int16_t>(x + 2), static_cast<int16_t>(y + 1));
     mDisplay->print("Total:");
 
     // Format value and unit separately
@@ -736,15 +736,15 @@ void DisplaySH1106::renderTotalEnergy() {
     mDisplay->getTextBounds(valueText, 0, 0, &x1, &y1, &w, &h);
 
     // Center the value in the region
-    int16_t value_x = x + (TOTAL_REGION.width - w) / 2;
-    int16_t text_y = y + 1;
+    int16_t value_x = static_cast<int16_t>(x + (TOTAL_REGION.width - w) / 2);
+    int16_t text_y = static_cast<int16_t>(y + 1);
 
     mDisplay->setCursor(value_x, text_y);
     mDisplay->print(valueText);
 
     // Right-align unit
     mDisplay->getTextBounds(unit, 0, 0, &x1, &y1, &w, &h);
-    int16_t unit_x = x + TOTAL_REGION.width - w - 2;
+    int16_t unit_x = static_cast<int16_t>(x + TOTAL_REGION.width - w - 2);
 
     mDisplay->setCursor(unit_x, text_y);
     mDisplay->print(unit);
@@ -755,8 +755,8 @@ void DisplaySH1106::renderTotalEnergy() {
 void DisplaySH1106::renderStatus() {
     if (!mDisplay) return;
 
-    int16_t x = STATUS_REGION.x + mPixelShiftX;
-    int16_t y = STATUS_REGION.y + mPixelShiftY;
+    int16_t x = static_cast<int16_t>(STATUS_REGION.x + mPixelShiftX);
+    int16_t y = static_cast<int16_t>(STATUS_REGION.y + mPixelShiftY);
 
     mDisplay->setFont();
     mDisplay->setTextColor(SH1106_WHITE);
@@ -764,7 +764,7 @@ void DisplaySH1106::renderStatus() {
     char statusText[20];
     if (mPendingData.isprod == 0) {
         if (mPendingData.deviceName.length() > 0) {
-            snprintf(statusText, sizeof(statusText), "%s ", mPendingData.deviceName);
+            snprintf(statusText, sizeof(statusText), "%s ", mPendingData.deviceName.c_str());
         } else {
             snprintf(statusText, sizeof(statusText), STR_OFFLINE);
         }
@@ -775,9 +775,9 @@ void DisplaySH1106::renderStatus() {
     int16_t x1, y1;
     uint16_t w, h;
     mDisplay->getTextBounds(statusText, 0, 0, &x1, &y1, &w, &h);
-    int16_t text_x = x + (STATUS_REGION.width - w) / 2;
+    int16_t text_x = static_cast<int16_t>(x + (STATUS_REGION.width - w) / 2);
 
-    mDisplay->setCursor(text_x, y + 1);
+    mDisplay->setCursor(text_x, static_cast<int16_t>(y + 1));
     mDisplay->print(statusText);
 
     mCachedData.isprod = mPendingData.isprod;
@@ -786,11 +786,11 @@ void DisplaySH1106::renderStatus() {
 void DisplaySH1106::renderWifiRSSI() {
     if (!mDisplay) return;
 
-    int16_t x = WIFI_REGION.x + mPixelShiftX + 2;
-    int16_t y = WIFI_REGION.y + mPixelShiftY + 2;
+    int16_t x = static_cast<int16_t>(WIFI_REGION.x + mPixelShiftX + 2);
+    int16_t y = static_cast<int16_t>(WIFI_REGION.y + mPixelShiftY + 2);
 
     // WiFi Signal Bars (4 Balken)
-    drawSignalBars(x, y, mPendingData.wifiRSSI, true);
+    drawSignalBars(x, y, static_cast<int8_t>(mPendingData.wifiRSSI), true);
 
     mCachedData.wifiRSSI = mPendingData.wifiRSSI;
 }
@@ -798,8 +798,8 @@ void DisplaySH1106::renderWifiRSSI() {
 void DisplaySH1106::renderRadioRSSI() {
     if (!mDisplay) return;
 
-    int16_t x = RADIO_REGION.x + mPixelShiftX + 3;
-    int16_t y = RADIO_REGION.y + mPixelShiftY + 2;
+    int16_t x = static_cast<int16_t>(RADIO_REGION.x + mPixelShiftX + 3);
+    int16_t y = static_cast<int16_t>(RADIO_REGION.y + mPixelShiftY + 2);
 
     // Radio/Pseudo RSSI Bars (4 Balken)
     drawSignalBars(x, y, mPendingData.radioQuality, false);
@@ -838,19 +838,19 @@ void DisplaySH1106::drawSignalBars(int16_t x, int16_t y, int8_t strength, bool i
     // Balken von unten nach oben stapeln
     for (uint8_t i = 0; i < numBars; i++) {
         // Breite steigt: unterster = schmalster, oberster = breitester
-        uint8_t barWidth = ((i + 1) * maxWidth) / numBars;
+        uint8_t barWidth = static_cast<uint8_t>(((i + 1) * maxWidth) / numBars);
 
         int16_t barX, barY;
 
         // Y-Position: von unten nach oben
-        barY = y + (maxHeight - (i + 1) * (barHeight + barSpacing));
+        barY = static_cast<int16_t>(y + (maxHeight - (i + 1) * (barHeight + barSpacing)));
 
         if (isWifi) {
             // WiFi (links): Balken wachsen nach RECHTS (zur Mitte)
             barX = x;
         } else {
             // Radio (rechts): Balken wachsen nach LINKS (zur Mitte)
-            barX = x + (maxWidth - barWidth);
+            barX = static_cast<int16_t>(x + (maxWidth - barWidth));
         }
 
         if (i < activeBars) {
@@ -1005,8 +1005,8 @@ void DisplaySH1106::calculatePixelShift() {
 void DisplaySH1106::clearRegion(const DisplayRegion& region) {
     if (!mDisplay) return;
 
-    int16_t x = region.x + mPixelShiftX;
-    int16_t y = region.y + mPixelShiftY;
+    int16_t x = static_cast<int16_t>(region.x + mPixelShiftX);
+    int16_t y = static_cast<int16_t>(region.y + mPixelShiftY);
 
     mDisplay->fillRect(x, y, region.width, region.height, SH1106_BLACK);
 }
