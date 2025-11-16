@@ -198,7 +198,7 @@ void Display::loop() {
 
     #if PLUGIN_DISPLAY_DEBUG
     static uint32_t debugCounter = 0;
-    #endif /*PLUGIN_DISPLAY_DEBUG*/
+    #endif
 
     static uint32_t totalActiveLoops = 0;
 
@@ -390,33 +390,68 @@ void Display::DataScreen() {
 
     uint8_t nrprod = 0;
     uint8_t nrsleep = 0;
-    int8_t  minQAllInv = 4;
+    int8_t  worstRssi = 4;  // Startwert: bestes mögliches Signal
 
     bool allOff = true;
-    this->sys->loopThroughInverters([this, &nrprod, &nrsleep, &totalPower, &totalYieldDay, &totalYieldTotal, &minQAllInv, &allOff](Inverter* iv) {
 
-        if (InverterStatus::PRODUCING == iv->getStatus())  // also updates inverter state engine
-            nrprod++;
-        else
-            nrsleep++;
+    this->sys->loopThroughInverters([this, &nrprod, &nrsleep, &totalPower, &totalYieldDay, &totalYieldTotal, &worstRssi, &allOff](Inverter* iv) {
 
-        record_t* rec = iv->getRecordStruct(RealTimeRunData_Debug);
+    if (InverterStatus::PRODUCING == iv->getStatus())  // also updates inverter state engine
+        nrprod++;
+    else
+        nrsleep++;
 
-        if ((iv->getStatus() != InverterStatus::OFF) && (iv->getStatus() != InverterStatus::WAS_PRODUCING)) {  // consider only radio quality of inverters still communicating
-            int8_t maxQInv = iv->heuristics.getMaxRfQuality();
-            if (maxQInv < minQAllInv)
-                minQAllInv = maxQInv;
+    record_t* rec = iv->getRecordStruct(RealTimeRunData_Debug);
 
-            totalPower += iv->getChannelFieldValue(CH0, FLD_PAC, rec); // add only FLD_PAC from inverters still communicating
-            allOff = false;
+    if ((iv->getStatus() != InverterStatus::OFF) && (iv->getStatus() != InverterStatus::WAS_PRODUCING)) {  // consider only radio quality of inverters still communicating
+
+        int8_t currentRssi;
+
+        // Unterscheide zwischen NRF und CMT
+        if (iv->getRadioType() == Radio::Type::NRF) {
+            // NRF: Konvertiere Heuristik-Qualität zu Pseudo-RSSI
+            int8_t quality = iv->heuristics.getMaxRfQuality();
+            currentRssi = ivQuality2RadioRSSI(quality);
+        }
+        else if (iv->getRadioType() == Radio::Type::CMT) {
+            // CMT: Verwende echtes RSSI
+            int8_t cmtRssi = iv->getRssi();
+
+            if(cmtRssi < 0)
+                currentRssi = cmtRssi;
+            else
+                currentRssi = -95;
+        }
+        else {
+            currentRssi = -95;
         }
 
-        totalYieldDay += iv->getChannelFieldValue(CH0, FLD_YD, rec);
-        totalYieldTotal += iv->getChannelFieldValue(CH0, FLD_YT, rec);
+        // Behalte den schlechtesten Wert (höchster negativer Wert)
+        if (currentRssi < worstRssi) {
+            worstRssi = currentRssi;
+        }
+
+        totalPower += iv->getChannelFieldValue(CH0, FLD_PAC, rec); // add only FLD_PAC from inverters still communicating
+        allOff = false;
+
+        #ifdef DISPLAY_RADIO_RSSI
+        if (iv->getRadioType() == Radio::Type::NRF) {
+            int8_t quality = iv->heuristics.getMaxRfQuality();
+            Log.info("Display: Inv #%d (NRF) - Quality: %d, RSSI: %d dBm, worst: %d dBm",
+                     iv->getIndex(), quality, currentRssi, worstRssi);
+        } else if (iv->getRadioType() == Radio::Type::CMT) {
+            Log.info("Display: Inv #%d (CMT) - RSSI: %d dBm, worst: %d dBm",
+                     iv->getIndex(), currentRssi, worstRssi);
+        }
+        #endif
+    }
+
+    totalYieldDay += iv->getChannelFieldValue(CH0, FLD_YD, rec);
+    totalYieldTotal += iv->getChannelFieldValue(CH0, FLD_YT, rec);
     });
 
     if (allOff)
-            minQAllInv = -6;
+    worstRssi = -95;  // schlechtester möglicher Wert
 
     // prepare display data
     this->displayData.nrProducing = nrprod;
@@ -440,20 +475,7 @@ void Display::DataScreen() {
         this->displayData.MQTTSymbol = connected;
     });
     #endif
-
-    // Konvertiere Radio-Wert zu echtem RSSI in dBm
-    // CMT liefert bereits echten RSSI (negativ), NRF liefert Quality (0 bis 4)
-    int8_t radioRssi;
-
-    if (minQAllInv < 0) {
-        // Bereits echter RSSI von CMT (negativ, in dBm)
-        radioRssi = minQAllInv;
-    } else {
-        // Quality von NRF (0 bis 4) → in Pseudo-RSSI (dBm) umwandeln
-        radioRssi = ivQuality2RadioRSSI(minQAllInv);
-    }
-
-    this->displayData.RadioRSSI = ivQuality2RadioRSSI(minQAllInv); // Workaround as NRF24 has no RSSI. Approximation by quality levels from heuristic function
+    this->displayData.RadioRSSI = worstRssi;
     this->displayData.WifiRSSI = (WiFi.status() == WL_CONNECTED) ? WiFi.RSSI() : SCHAR_MIN;
     this->displayData.ipAddress = WiFi.localIP();
 
@@ -481,7 +503,7 @@ void Display::DataScreen() {
             this->app->isNetworkConnected([](String ip) {}),
             devName,
             this->displayData.WifiRSSI,
-            radioRssi
+            worstRssi
         );
 
         // Process the update (non-blocking)
@@ -503,7 +525,7 @@ void Display::DataScreen() {
             this->app->isNetworkConnected([](String ip) {}),
             devName,
             this->displayData.WifiRSSI,
-            radioRssi
+            worstRssi
         );
 
         // Process the update (non-blocking)
@@ -526,7 +548,7 @@ void Display::DataScreen() {
             this->app->isNetworkConnected([](String ip) {}),
             devName,
             this->displayData.WifiRSSI,
-            radioRssi
+            worstRssi
         );
 
         // Process the update (non-blocking)
@@ -537,7 +559,6 @@ void Display::DataScreen() {
     // Handle T9 ePaper - 3.7" (neu mit Sharp-Layout)
     else if (DISP_TYPE_T9_EPAPER == this->cfg->type) {
         String devName = this->app->getDeviceName();
-//      int8_t radioRssi = ivQuality2RadioRSSI(minQAllInv);
 
         this->epaper370.requestAsyncUpdate(
             round(totalPower),
@@ -547,7 +568,7 @@ void Display::DataScreen() {
             this->app->getIp(),
             this->app->isNetworkConnected([](String ip) {}),
             devName,
-            radioRssi
+            worstRssi
         );
 //      this->epaper370.setWifiRssi(this->displayData.WifiRSSI);
 //      this->epaper370.setMqttConnected(this->displayData.MQTTSymbol);
