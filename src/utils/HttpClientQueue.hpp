@@ -557,12 +557,11 @@ class HttpClientQueue : public Component {
                 if (context) {
                     context->response->append((char*)data, len);
 
-		    if (!context->parseHeaders())
+                    if (!context->parseHeaders())
                         return; // Headers not complete yet
 
                     if (context->isResponseComplete()) {
                         context->safeStopTimer();
-                        removeActiveRequest(context);
                     }
                 }
             });

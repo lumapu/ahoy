@@ -17,6 +17,7 @@
 
 #include "../../core/Component.hpp"
 
+#include "../../utils/SemaphoreLock.hpp"
 #include "../../utils/DebugPrint.hpp"
 #include "../../config/SettingMqtt.h"
 #include "../../hm/HmSystem.hpp"
@@ -38,8 +39,9 @@ class PubMqtt : public Component {
         enum QoS_t { QOS_0 = 0, QOS_1, QOS_2 };
 
     private: /*types*/
-        constexpr static const char* const SubscriptionSetTime = "setup/set_time";
-        constexpr static uint16_t MaxAgePublishMessageMs = 10000;
+        static constexpr const char* const SubscriptionSetTime = "setup/set_time";
+        static constexpr uint16_t MaxAgePublishMessageMs = 10000;
+        static constexpr uint16_t MutexTimeout = 500;
 
         enum class Status : uint8_t {
             Offline,
@@ -99,8 +101,9 @@ class PubMqtt : public Component {
         DisconnectReason disconnectReason;
 
         SwapBuffer<rxPubMqttMessage> rxBuffer;
-        std::deque<txPubMqttMessage> txBuffer;
-        mutable std::mutex txBufferMutex;
+        std::list<txPubMqttMessage> txBuffer;
+        SemaphoreHandle_t txBufferMutex;
+        StaticSemaphore_t txBufferMutexBuffer;
 
         uint32_t rxCnt;
         uint32_t txCnt;

@@ -562,6 +562,7 @@ function initWebSocket(o, cbMsg, cbOpen, debug = false) {
     let reconnectTimer = null
     let reconnectMsgShown = false
     let stableChecks = 0
+    let lossTimer = null
 
     function connect() {
         socket = new WebSocket("ws://" + window.location.host + "/ws")
@@ -604,12 +605,12 @@ function initWebSocket(o, cbMsg, cbOpen, debug = false) {
     function scheduleReconnect() {
         if (reconnectTimer) return
 
-        if (!reconnectMsgShown) {
-            modalStatus("connection lost, trying to reconnect ...", "warn", 0)
-            reconnectMsgShown = true
-        }
-
         reconnectTimer = setTimeout(async () => {
+            if (!reconnectMsgShown) {
+                modalStatus("connection lost, trying to reconnect ...", "warn", 0)
+                reconnectMsgShown = true
+            }
+
             let ok = false
             try {
                 const r = await fetch("/health-check", { method: "HEAD", cache: "no-store" })

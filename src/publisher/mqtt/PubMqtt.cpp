@@ -44,6 +44,9 @@ PubMqtt::PubMqtt(IApp* app, HmSystem* sys, SubscriptionCb subscriptionCb)
         publish(subTopic, payload, retained, false, qos);
     }}
 {
+    txBufferMutex = xSemaphoreCreateBinaryStatic(&txBufferMutexBuffer);
+    xSemaphoreGive(txBufferMutex);
+
     this->client.onConnect([this](bool sessionPreset) { onConnect(sessionPreset); });
     this->client.onDisconnect([this](DisconnectReason reason) {
         this->disconnectReason = reason;
@@ -61,6 +64,7 @@ PubMqtt::PubMqtt(IApp* app, HmSystem* sys, SubscriptionCb subscriptionCb)
 }
 
 PubMqtt::~PubMqtt() {
+    vSemaphoreDelete(txBufferMutex);
 }
 
 void PubMqtt::setup(const SettingMqtt& config, const std::string devName, uint16_t communicationInterval) {
@@ -120,22 +124,47 @@ void PubMqtt::loop() {
     }
 
     // handle txMessages asynchronously
-    std::lock_guard<std::mutex> lock(txBufferMutex);
     for (auto it = txBuffer.begin(); it != txBuffer.end(); ) {
         if (it->packetId == 0) {
-            it->packetId = this->client.publish(it->topic.c_str(), it->qos, it->retain, it->payload.c_str());
-            Log.debug(DebugPrint::Function::Mqtt, "loop: topic: %s packetid: %u", it->topic.c_str(), it->packetId);
-            if (it->packetId > 0) {
+            std::string topicCopy;
+            std::string payloadCopy;
+            uint8_t qosCopy = QOS_0;
+            bool retainCopy = false;
+            uint16_t packetId = 0;
+
+            SemaphoreLock lock(txBufferMutex, MutexTimeout);
+            if (lock) {
+                topicCopy = it->topic;
+                payloadCopy = it->payload;
+                qosCopy = it->qos;
+                retainCopy = it->retain;
+            }
+            lock.release();
+
+            if(!topicCopy.empty())
+                packetId = this->client.publish(topicCopy.c_str(), qosCopy, retainCopy, payloadCopy.c_str());
+
+            if (packetId > 0) {
                 this->txCnt++;
-                if ((it->packetId == 1) && (it->qos == QOS_0)) { // at most once - fire and forget
-                    Log.debug(DebugPrint::Function::Mqtt, "loop: topic: %s packetid: %u erased", it->topic.c_str(), it->packetId);
-                    it = txBuffer.erase(it);
+                if ((packetId == 1) && (qosCopy == QOS_0)) { // at most once - fire and forget
+                    SemaphoreLock lock(txBufferMutex, MutexTimeout);
+                    if(lock) {
+                        if(it != txBuffer.end() && it->topic == topicCopy)
+                            it = txBuffer.erase(it);
+                    }
                     continue;
+                } else {
+                    SemaphoreLock lock(txBufferMutex, MutexTimeout);
+                    if(lock)
+                        it->packetId = packetId;
                 }
             } else {
-                Log.debug(DebugPrint::Function::Mqtt, "loop: topic: %s packetid: %u - not send", it->topic.c_str(), it->packetId);
-                if((!this->networkConnected) && (it->qos == QOS_0)) { // delete all messages in outbox with QoS2 if network not connected
-                    it =txBuffer.erase(it);
+                if((!this->networkConnected) && (qosCopy == QOS_0)) { // delete all messages in outbox with QoS0 if network not connected
+                    SemaphoreLock lock(txBufferMutex, MutexTimeout);
+                    if(lock) {
+                        if(it != txBuffer.end() && it->topic == topicCopy)
+                            it = txBuffer.erase(it);
+                    }
                 }
                 this->notConnectedCnt++;
                 break;
@@ -143,7 +172,6 @@ void PubMqtt::loop() {
         }
 
         if (it->maxAge < millis() ) {
-            Log.debug(DebugPrint::Function::Mqtt, "loop: erase: topic: %s packetId: %u, timeout", it->topic.c_str(), it->packetId);
             it = txBuffer.erase(it);
             this->outdatedCnt++;
             continue;
@@ -221,8 +249,11 @@ void PubMqtt::publish(const char *subTopic, const char *payload, bool retained, 
     std::string payloadStr(payload);
     txPubMqttMessage msg(std::move(fullTopic), payloadStr, 0, 1, qos, retained, 0, millis() + MaxAgePublishMessageMs);
 
-    std::lock_guard<std::mutex> lock(txBufferMutex);
-    txBuffer.push_back(std::move(msg));
+    SemaphoreLock lock(txBufferMutex, MutexTimeout);
+    if(lock)
+        txBuffer.push_back(std::move(msg));
+    lock.release();
+
     Log.debug(DebugPrint::Function::Mqtt, "publish: topic: %s", fullTopic.c_str());
 }
 
@@ -230,14 +261,16 @@ void PubMqtt::onPublishEvent(const uint16_t packetId) {
     Log.debug(DebugPrint::Function::Mqtt, "onPublishEvent: packetId: %u", packetId);
     if (packetId == 0) return;
 
-    std::lock_guard<std::mutex> lock(txBufferMutex);
-    for (auto it = txBuffer.begin(); it != txBuffer.end(); ) {
-        if (it->packetId == packetId) {
-            Log.debug(DebugPrint::Function::Mqtt, "onPublishEvent: packetId: %u = %s", packetId, it->topic);
-            it = txBuffer.erase(it);
-            break;
-        } else {
-            ++it;
+    SemaphoreLock lock(txBufferMutex, MutexTimeout);
+    if(lock) {
+        for (auto it = txBuffer.begin(); it != txBuffer.end(); ) {
+            if (it->packetId == packetId) {
+                Log.debug(DebugPrint::Function::Mqtt, "onPublishEvent: packetId: %u = %s", packetId, it->topic);
+                it = txBuffer.erase(it);
+                break;
+            } else {
+                ++it;
+            }
         }
     }
 }
