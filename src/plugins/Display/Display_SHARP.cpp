@@ -864,7 +864,7 @@ void DisplaySHARP::renderHourlyChart() {
 
         // Aktuelle Stunde hervorheben
         if (hour == currentHour) {
-            _display->fillTriangle(barX, chartY + chartHeight + 5, barX + 6, chartY + chartHeight + 5, barX + 3, chartY + chartHeight + 2, BLACK);
+            _display->fillTriangle(barX + 1, chartY + chartHeight + 5, barX + 7, chartY + chartHeight + 5, barX + 4, chartY + chartHeight + 2, BLACK);
         }
     }
 

@@ -24,9 +24,9 @@
 #include <Fonts/FreeSans24pt7b.h>
 #include <Fonts/FreeSansBold9pt7b.h>
 
-class DisplayEPaper {
+class DisplayEPaper154 {
     public:
-        DisplayEPaper();
+        DisplayEPaper154();
         void fullRefresh();
         void init(uint8_t type, uint8_t _CS, uint8_t _DC, uint8_t _RST, uint8_t _BUSY, uint8_t _SCK, uint8_t _MOSI);
         void config(uint8_t rotation, bool enPowerSave);
@@ -164,7 +164,7 @@ class DisplayEPaper {
 };
 
 // Globale busyCallback-Funktionen (müssen außerhalb der Klasse sein)
-void IRAM_ATTR displayBusyCallback(const void* p);
-void resetBusyStats();
+void IRAM_ATTR displayBusyCallback154(const void* p);
+void resetBusyStats154();
 
 #endif  // ESP32

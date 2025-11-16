@@ -9,7 +9,6 @@
 #if defined(PLUGIN_DISPLAY)
 
 #include <atomic>
-
 #include <Timezone.h>
 #include "../../core/Component.hpp"
 
@@ -21,7 +20,8 @@
 #include "../../hm/NrfRadio.hpp"
 #include "../../utils/helper.h"
 #include "../plugin_lang.h"
-#include "Display_ePaper.h"
+#include "Display_ePaper_370.h"
+#include "Display_ePaper_154.h"
 #include "Display_SHARP.h"
 #include "Display_SH1106.h"
 #include "Display_SSD1306.h"
@@ -65,7 +65,7 @@ class Display : public Component {
         void DataScreen();
         bool motionSensorActive();
 
-        // approximate RSSI in dB by invQuality levels from heuristic function (very unscientific but better than nothing :-) )
+        // approximate RSSI in dB by invQuality levels from heuristic function
         int8_t ivQuality2RadioRSSI(int8_t invQuality);
 
     private:
@@ -76,7 +76,7 @@ class Display : public Component {
         std::atomic<bool> tickSec;
         DisplayData displayData;
         bool newPayload;
-        uint8_t lastPayloadTime;
+        uint32_t lastPayloadTime;
         SettingDisplay *cfg;
         uint16_t refreshCycle;
         static const uint32_t PAYLOAD_TIMEOUT = 15000;  // 15 Sekunden
@@ -86,7 +86,8 @@ class Display : public Component {
         DisplaySSD1309 ssd1309;
 
         #if defined(ESP32)
-        DisplayEPaper epaper;
+        DisplayEPaper370 epaper370;    // T9 - 3.7" Display
+        DisplayEPaper154 epaper154;  // T10 - 1.54" Display
         DisplaySHARP sharp;
         #endif
 };

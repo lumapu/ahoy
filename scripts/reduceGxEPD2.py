@@ -10,7 +10,6 @@ def rmDirWithFiles(path):
         os.rmdir(path)
 
 def clean(libName):
-    # save current wd
     start = os.getcwd()
 
     if os.path.exists('.pio/libdeps/' + env['PIOENV'] + '/' + libName) == False:
@@ -19,14 +18,34 @@ def clean(libName):
 
     os.chdir('.pio/libdeps/' + env['PIOENV'] + '/' + libName)
     os.chdir('src/')
-    types = ('epd/*.h', 'epd/*.cpp') # the tuple of file types
+
+    types = ('epd/*.h', 'epd/*.cpp')
     files = []
     for t in types:
         files.extend(glob.glob(t))
 
+    # Explizite Liste der zu BEHALTENDEN Dateien
+    keep_files = {
+        'epd/GxEPD2_150_BN.cpp',
+        'epd/GxEPD2_150_BN.h',
+        'epd/GxEPD2_154.cpp',
+        'epd/GxEPD2_154.h',
+        'epd/GxEPD2_154_D67.cpp',
+        'epd/GxEPD2_154_D67.h',
+        'epd/GxEPD2_154_M09.cpp',
+        'epd/GxEPD2_154_M09.h',
+        'epd/GxEPD2_370_TC1.cpp',
+        'epd/GxEPD2_370_TC1.h',
+        'epd/GxEPD2_420.cpp',
+        'epd/GxEPD2_420.h'
+    }
+
     for f in files:
-        if f.count('GxEPD2_150_BN') == 0:
+        if f not in keep_files:
+            print(f"Removing: {f}")
             os.remove(f)
+        else:
+            print(f"Keeping: {f}")
 
     rmDirWithFiles("epd3c")
     rmDirWithFiles("epd4c")

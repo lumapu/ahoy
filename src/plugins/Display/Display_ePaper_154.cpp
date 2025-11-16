@@ -1,4 +1,4 @@
-#include "Display_ePaper.h"
+#include "Display_ePaper_154.h"
 
 #if defined(ESP32)
 #include "../../utils/helper.h"
@@ -12,7 +12,9 @@
 static const uint32_t spiClk = 4000000;  // 4 MHz
 
 #if defined(ESP32) && defined(USE_HSPI_FOR_EPD)
+#if !defined(SPI_HAL)
 SPIClass hspi(HSPI);
+#endif
 #endif
 
 // ===================================================================
@@ -35,15 +37,15 @@ SPIClass hspi(HSPI);
 */
 
 // Display-Bereiche Definitionen (200x200 Display)
-const DisplayEPaper::DisplayRegion DisplayEPaper::HEADER_REGION = {0, 0, 200, 19};
-const DisplayEPaper::DisplayRegion DisplayEPaper::POWER_REGION = {0, 25, 200, 50};
-const DisplayEPaper::DisplayRegion DisplayEPaper::DAILY_REGION = {0, 78, 200, 30};
-const DisplayEPaper::DisplayRegion DisplayEPaper::TOTAL_REGION = {0, 115, 200, 30};
-const DisplayEPaper::DisplayRegion DisplayEPaper::STATUS_REGION = {0, 150, 200, 20};
-const DisplayEPaper::DisplayRegion DisplayEPaper::FOOTER_REGION = {0, 181, 200, 19};
+const DisplayEPaper154::DisplayRegion DisplayEPaper154::HEADER_REGION = {0, 0, 200, 19};
+const DisplayEPaper154::DisplayRegion DisplayEPaper154::POWER_REGION = {0, 25, 200, 50};
+const DisplayEPaper154::DisplayRegion DisplayEPaper154::DAILY_REGION = {0, 78, 200, 30};
+const DisplayEPaper154::DisplayRegion DisplayEPaper154::TOTAL_REGION = {0, 115, 200, 30};
+const DisplayEPaper154::DisplayRegion DisplayEPaper154::STATUS_REGION = {0, 150, 200, 20};
+const DisplayEPaper154::DisplayRegion DisplayEPaper154::FOOTER_REGION = {0, 181, 200, 19};
 
 // Symbol x-Position
-const int16_t DisplayEPaper::SYMBOL_X = 5;
+const int16_t DisplayEPaper154::SYMBOL_X = 5;
 
 // ========================================================================================
 // BUSYCALLBACK SYSTEM - Globale Variablen und Funktionen
@@ -56,12 +58,12 @@ static volatile uint32_t total_busy_time = 0;
 static volatile uint32_t busy_yield_count = 0;
 
 // Statische Variablen für Performance-Monitoring
-uint32_t DisplayEPaper::mTotalDisplayUpdates = 0;
-uint32_t DisplayEPaper::mTotalBusyTime = 0;
-uint32_t DisplayEPaper::mMaxBusyTime = 0;
-uint32_t DisplayEPaper::mMinBusyTime = UINT32_MAX;
+uint32_t DisplayEPaper154::mTotalDisplayUpdates = 0;
+uint32_t DisplayEPaper154::mTotalBusyTime = 0;
+uint32_t DisplayEPaper154::mMaxBusyTime = 0;
+uint32_t DisplayEPaper154::mMinBusyTime = UINT32_MAX;
 
-DisplayEPaper::DisplayEPaper()
+DisplayEPaper154::DisplayEPaper154()
     : mDisplayRotation{2}
     , _display{nullptr}
     , mEnPowerSave{false}
@@ -98,7 +100,7 @@ DisplayEPaper::DisplayEPaper()
 }
 
 // BusyCallback-Funktion (MUSS IRAM_ATTR haben für ESP32!)
-void IRAM_ATTR displayBusyCallback([[maybe_unused]] const void* p) {
+void IRAM_ATTR displayBusyCallback154([[maybe_unused]] const void* p) {
     static uint32_t last_yield = 0;
     uint32_t current_time = millis();
 
@@ -123,19 +125,19 @@ void IRAM_ATTR displayBusyCallback([[maybe_unused]] const void* p) {
 
 // Busy-Status zurücksetzen (wird nach nextPage() aufgerufen)
 // Erweiterte Funktion mit detaillierter Analyse
-void resetBusyStats() {
+void resetBusyStats154() {
     if (display_busy_active) {
         total_busy_time = millis() - busy_start_time;
         display_busy_active = false;
 
         // Performance-Statistiken aktualisieren
-        DisplayEPaper::mTotalDisplayUpdates++;
-        DisplayEPaper::mTotalBusyTime += total_busy_time;
-        if (total_busy_time > DisplayEPaper::mMaxBusyTime) {
-            DisplayEPaper::mMaxBusyTime = total_busy_time;
+        DisplayEPaper154::mTotalDisplayUpdates++;
+        DisplayEPaper154::mTotalBusyTime += total_busy_time;
+        if (total_busy_time > DisplayEPaper154::mMaxBusyTime) {
+            DisplayEPaper154::mMaxBusyTime = total_busy_time;
         }
-        if (total_busy_time < DisplayEPaper::mMinBusyTime) {
-            DisplayEPaper::mMinBusyTime = total_busy_time;
+        if (total_busy_time < DisplayEPaper154::mMinBusyTime) {
+            DisplayEPaper154::mMinBusyTime = total_busy_time;
         }
 
         #ifdef PLUGIN_DISPLAY_DEBUG
@@ -156,7 +158,7 @@ void resetBusyStats() {
     }
 }
 
-void DisplayEPaper::init(uint8_t type, uint8_t _CS, uint8_t _DC, uint8_t _RST, uint8_t _BUSY, uint8_t _SCK, uint8_t _MOSI) {
+void DisplayEPaper154::init(uint8_t type, uint8_t _CS, uint8_t _DC, uint8_t _RST, uint8_t _BUSY, uint8_t _SCK, uint8_t _MOSI) {
     mRefreshState = RefreshStatus::LOGO;
     mSecondCnt = 0;
     mLogoDisplayed = false;
@@ -167,9 +169,15 @@ void DisplayEPaper::init(uint8_t type, uint8_t _CS, uint8_t _DC, uint8_t _RST, u
     if (DISP_TYPE_T10_EPAPER == type) {
         #if defined(SPI_HAL)
             hal.init(_MOSI, _DC, _SCK, _CS, _RST, _BUSY);
-            _display = new GxEPD2_BW<GxEPD2_150_BN, GxEPD2_150_BN::HEIGHT>(GxEPD2_150_BN(&hal));
+//          _display = new GxEPD2_BW<GxEPD2_154, GxEPD2_154::HEIGHT>(GxEPD2_154(&hal));              // IL3829
+            _display = new GxEPD2_BW<GxEPD2_150_BN, GxEPD2_150_BN::HEIGHT>(GxEPD2_150_BN(&hal));     // SSD1681 - alter Treiber mit Ghosting
+//          _display = new GxEPD2_BW<GxEPD2_154_D67, GxEPD2_154_D67::HEIGHT>(GxEPD2_154_D67(&hal));  // SSD1681 - kann kein Partial Refresh
+//          _display = new GxEPD2_BW<GxEPD2_154_M09, GxEPD2_154_M09::HEIGHT>(GxEPD2_154_M09(&hal));  // JD79653 - full Partial Refresh, on Chip LUT
         #else
-            _display = new GxEPD2_BW<GxEPD2_150_BN, GxEPD2_150_BN::HEIGHT>(GxEPD2_150_BN(_CS, _DC, _RST, _BUSY));
+//          _display = new GxEPD2_BW<GxEPD2_154_, GxEPD2_154::HEIGHT>(GxEPD2_154(_CS, _DC, _RST, _BUSY));             // IL3829
+            _display = new GxEPD2_BW<GxEPD2_150_BN, GxEPD2_150_BN::HEIGHT>(GxEPD2_150_BN(_CS, _DC, _RST, _BUSY));     // SSD1681 - alter Treiber mit Ghosting
+//          _display = new GxEPD2_BW<GxEPD2_154_D67, GxEPD2_154_D67::HEIGHT>(GxEPD2_154_D67(_CS, _DC, _RST, _BUSY));  // SSD1681 - kann kein Partial Refresh
+//          _display = new GxEPD2_BW<GxEPD2_154_M09, GxEPD2_154_M09::HEIGHT>(GxEPD2_154_M09(_CS, _DC, _RST, _BUSY));  // JD79653 - full Partial Refresh, on Chip LUT
             #if defined(USE_HSPI_FOR_EPD)
             hspi.begin(_SCK, _BUSY, _MOSI, _CS);
             _display->epd2.selectSPI(hspi, SPISettings(spiClk, MSBFIRST, SPI_MODE0));
@@ -179,7 +187,7 @@ void DisplayEPaper::init(uint8_t type, uint8_t _CS, uint8_t _DC, uint8_t _RST, u
         #endif
 
         // WICHTIG: BusyCallback NACH der Display-Erstellung setzen!
-        _display->epd2.setBusyCallback(displayBusyCallback);
+        _display->epd2.setBusyCallback(displayBusyCallback154);
 
         _display->init(0, true, 20, false);
 
@@ -189,12 +197,12 @@ void DisplayEPaper::init(uint8_t type, uint8_t _CS, uint8_t _DC, uint8_t _RST, u
     }
 }
 
-void DisplayEPaper::config(uint8_t rotation, bool enPowerSave) {
+void DisplayEPaper154::config(uint8_t rotation, bool enPowerSave) {
     mDisplayRotation = rotation;
     mEnPowerSave = enPowerSave;
 }
 
-void DisplayEPaper::fullRefresh() {
+void DisplayEPaper154::fullRefresh() {
     if(RefreshStatus::DONE != mRefreshState)
         return;
 
@@ -208,7 +216,7 @@ void DisplayEPaper::fullRefresh() {
 
     if (_display) {
         _display->init(0, true, 20, false);  // komplette Re-Initialisierung
-        _display->epd2.setBusyCallback(displayBusyCallback);  // Busy-Callback nicht vergessen !
+        _display->epd2.setBusyCallback(displayBusyCallback154);  // Busy-Callback nicht vergessen !
     }
 
     mRefreshState = RefreshStatus::BLACK;
@@ -231,7 +239,7 @@ void DisplayEPaper::fullRefresh() {
     }
 }
 
-void DisplayEPaper::refreshLoop() {
+void DisplayEPaper154::refreshLoop() {
     switch(mRefreshState) {
         case RefreshStatus::LOGO:
             // erst Geisterbilder eliminieren so gut noch möglich
@@ -240,7 +248,7 @@ void DisplayEPaper::refreshLoop() {
             _display->firstPage();
             _display->fillScreen(GxEPD_BLACK);
             if(_display->nextPage()) {
-                resetBusyStats();
+                resetBusyStats154();
                 return;
             }
 
@@ -249,7 +257,7 @@ void DisplayEPaper::refreshLoop() {
             _display->firstPage();
             _display->fillScreen(GxEPD_WHITE);
             if(_display->nextPage()) {
-                resetBusyStats();
+                resetBusyStats154();
                 return;
             }
 
@@ -259,7 +267,7 @@ void DisplayEPaper::refreshLoop() {
             _display->firstPage();
             _display->drawInvertedBitmap(0, 0, logo, 200, 200, GxEPD_BLACK);
             if(_display->nextPage()) {
-                resetBusyStats();
+                resetBusyStats154();
                 return;
             }
             #ifdef PLUGIN_DISPLAY_DEBUG
@@ -283,7 +291,7 @@ void DisplayEPaper::refreshLoop() {
             _display->firstPage();
             _display->fillScreen(GxEPD_BLACK);
             if(_display->nextPage()) {
-                resetBusyStats();
+                resetBusyStats154();
                 break;
             }
             mRefreshState = RefreshStatus::WHITE;
@@ -296,7 +304,7 @@ void DisplayEPaper::refreshLoop() {
             _display->firstPage();
             _display->fillScreen(GxEPD_WHITE);
             if(_display->nextPage()) {
-                resetBusyStats();
+                resetBusyStats154();
                 break;
             }
             mRefreshState = RefreshStatus::PARTITIALS;
@@ -315,7 +323,7 @@ void DisplayEPaper::refreshLoop() {
     vTaskDelay(pdMS_TO_TICKS(10));
 }
 
-void DisplayEPaper::tickerSecond() {
+void DisplayEPaper154::tickerSecond() {
     if(RefreshStatus::LOGO_WAIT == mRefreshState) {
         if(mSecondCnt != 0)
             mSecondCnt--;
@@ -323,7 +331,7 @@ void DisplayEPaper::tickerSecond() {
 }
 
 // ePaper Statistikausgabe
-void DisplayEPaper::printBusyStatistics() const {
+void DisplayEPaper154::printBusyStatistics() const {
     #ifdef PLUGIN_DISPLAY_STATS
     if (mTotalDisplayUpdates > 0) {
         uint32_t avgDuration = mTotalBusyTime / mTotalDisplayUpdates;
@@ -365,7 +373,7 @@ void DisplayEPaper::printBusyStatistics() const {
 // ASYNC UPDATE SYSTEM - Intelligente Änderungserkennung + Schneller Single-Render
 // ===============================================================================
 
-void DisplayEPaper::requestAsyncUpdate(float totalPower, float totalYieldDay, float totalYieldTotal, uint8_t isprod, String ip, bool networkConnected, String deviceName) {
+void DisplayEPaper154::requestAsyncUpdate(float totalPower, float totalYieldDay, float totalYieldTotal, uint8_t isprod, String ip, bool networkConnected, String deviceName) {
     if(mAsyncStep != AsyncDisplayStep::IDLE) {
         // Parameter speichern
         mPendingTotalPower = totalPower;
@@ -400,7 +408,7 @@ void DisplayEPaper::requestAsyncUpdate(float totalPower, float totalYieldDay, fl
 // KOMPLETT ÜBERARBEITETE processAsyncUpdate() - Non-blocking State-Machine
 // ===============================================================================
 
-void DisplayEPaper::processAsyncUpdate() {
+void DisplayEPaper154::processAsyncUpdate() {
     if(!mAsyncUpdateRequested || mAsyncStep == AsyncDisplayStep::IDLE) {
         return;
     }
@@ -442,10 +450,10 @@ void DisplayEPaper::processAsyncUpdate() {
                 _display->firstPage();
                 _display->fillScreen(GxEPD_WHITE);
                 if(_display->nextPage()) {
-                    resetBusyStats();
+                    resetBusyStats154();
                     return; // Warten auf nächsten Zyklus
                 }
-                resetBusyStats();
+                resetBusyStats154();
                 mLogoDisplayed = false;
                 #ifdef PLUGIN_DISPLAY_DEBUG
                 Log.info("ePaper: Logo cleared - transition complete");
@@ -475,10 +483,10 @@ void DisplayEPaper::processAsyncUpdate() {
                 renderStatus();
                 renderFooter();
                 if(_display->nextPage()) {
-                    resetBusyStats();
+                    resetBusyStats154();
                     return; // Warten
                 }
-                resetBusyStats();
+                resetBusyStats154();
 
                 // Alle Update-Flags zurücksetzen nach Boot
                 mNeedSymbolsUpdate = false;
@@ -518,10 +526,10 @@ void DisplayEPaper::processAsyncUpdate() {
                 _display->firstPage();
                 renderStaticSymbols();
                 if(_display->nextPage()) {
-                    resetBusyStats();
+                    resetBusyStats154();
                     return; // Warten
                 }
-                resetBusyStats();
+                resetBusyStats154();
 
                 mNeedSymbolsUpdate = false;
 
@@ -544,10 +552,10 @@ void DisplayEPaper::processAsyncUpdate() {
                 _display->firstPage();
                 renderHeader();
                 if(_display->nextPage()) {
-                    resetBusyStats();
+                    resetBusyStats154();
                     return; // Warten
                 }
-                resetBusyStats();
+                resetBusyStats154();
 
                 mNeedHeaderUpdate = false;
 
@@ -570,10 +578,10 @@ void DisplayEPaper::processAsyncUpdate() {
                 _display->firstPage();
                 renderPower();
                 if(_display->nextPage()) {
-                    resetBusyStats();
+                    resetBusyStats154();
                     return; // Warten
                 }
-                resetBusyStats();
+                resetBusyStats154();
 
                 mNeedPowerUpdate = false;
 
@@ -598,19 +606,19 @@ void DisplayEPaper::processAsyncUpdate() {
                     _display->firstPage();
                     renderDailyValueOnly();
                     if(_display->nextPage()) {
-                        resetBusyStats();
+                        resetBusyStats154();
                         return; // Warten
                     }
-                    resetBusyStats();
+                    resetBusyStats154();
                 } else {
                     _display->setPartialWindow(40, DAILY_REGION.y, 160, DAILY_REGION.height);
                     _display->firstPage();
                     renderDailyEnergy();
                     if(_display->nextPage()) {
-                        resetBusyStats();
+                        resetBusyStats154();
                         return; // Warten
                     }
-                    resetBusyStats();
+                    resetBusyStats154();
                 }
 
                 mNeedDailyUpdate = false;
@@ -637,19 +645,19 @@ void DisplayEPaper::processAsyncUpdate() {
                     _display->firstPage();
                     renderTotalValueOnly();
                     if(_display->nextPage()) {
-                        resetBusyStats();
+                        resetBusyStats154();
                         return; // Warten
                     }
-                    resetBusyStats();
+                    resetBusyStats154();
                 } else {
                     _display->setPartialWindow(40, TOTAL_REGION.y, 160, TOTAL_REGION.height);
                     _display->firstPage();
                     renderTotalEnergy();
                     if(_display->nextPage()) {
-                        resetBusyStats();
+                        resetBusyStats154();
                         return; // Warten
                     }
-                    resetBusyStats();
+                    resetBusyStats154();
                 }
 
                 mNeedTotalUpdate = false;
@@ -674,10 +682,10 @@ void DisplayEPaper::processAsyncUpdate() {
                 _display->firstPage();
                 renderStatus();
                 if(_display->nextPage()) {
-                    resetBusyStats();
+                    resetBusyStats154();
                     return; // Warten
                 }
-                resetBusyStats();
+                resetBusyStats154();
 
                 mNeedStatusUpdate = false;
 
@@ -700,10 +708,10 @@ void DisplayEPaper::processAsyncUpdate() {
                 _display->firstPage();
                 renderFooter();
                 if(_display->nextPage()) {
-                    resetBusyStats();
+                    resetBusyStats154();
                     return; // Warten
                 }
-                resetBusyStats();
+                resetBusyStats154();
 
                 mNeedFooterUpdate = false;
 
@@ -736,7 +744,7 @@ void DisplayEPaper::processAsyncUpdate() {
     vTaskDelay(pdMS_TO_TICKS(10));
 }
 
-bool DisplayEPaper::isAsyncUpdateActive() const {
+bool DisplayEPaper154::isAsyncUpdateActive() const {
     return mAsyncUpdateRequested && (mAsyncStep != AsyncDisplayStep::IDLE);
 }
 
@@ -744,7 +752,7 @@ bool DisplayEPaper::isAsyncUpdateActive() const {
 // ZUSÄTZLICH: Verbesserte checkForChanges() mit Toleranz
 // ===================================================================
 
-bool DisplayEPaper::checkForChanges() {
+bool DisplayEPaper154::checkForChanges() {
     bool hasChanges = false;
 
     bool forceAll = mFirstDisplayAfterBoot ||
@@ -901,7 +909,7 @@ bool DisplayEPaper::checkForChanges() {
 // RENDER-FUNKTIONEN - Direkt auf dem Display zeichnen (ohne setPartialWindow)
 // ===========================================================================
 
-void DisplayEPaper::renderHeader() {
+void DisplayEPaper154::renderHeader() {
     // Toggle zwischen IP und Devicename
     static bool showDeviceName = false;
     static uint32_t lastToggle = 0;
@@ -945,7 +953,7 @@ void DisplayEPaper::renderHeader() {
     mCachedNetworkConnected = mPendingNetworkConnected;
 }
 
-void DisplayEPaper::renderStaticSymbols() {
+void DisplayEPaper154::renderStaticSymbols() {
     // Bereich löschen
     _display->fillRect(0, DAILY_REGION.y, 40, (int16_t)(STATUS_REGION.y - DAILY_REGION.y + 22), GxEPD_WHITE);
 
@@ -957,7 +965,7 @@ void DisplayEPaper::renderStaticSymbols() {
     mStaticSymbolsDrawn = true;
 }
 
-void DisplayEPaper::renderPower() {
+void DisplayEPaper154::renderPower() {
     // Bereich löschen
     _display->fillRect(POWER_REGION.x, POWER_REGION.y, POWER_REGION.width, POWER_REGION.height, GxEPD_WHITE);
 
@@ -980,7 +988,7 @@ void DisplayEPaper::renderPower() {
     mCachedTotalPower = mPendingTotalPower;
 }
 
-void DisplayEPaper::renderDailyEnergy() {
+void DisplayEPaper154::renderDailyEnergy() {
     // Bereich löschen
     _display->fillRect(40, DAILY_REGION.y, 160, DAILY_REGION.height, GxEPD_WHITE);
 
@@ -1012,7 +1020,7 @@ void DisplayEPaper::renderDailyEnergy() {
     mCachedDailyUnit = unit;
 }
 
-void DisplayEPaper::renderTotalEnergy() {
+void DisplayEPaper154::renderTotalEnergy() {
     // Bereich löschen
     _display->fillRect(40, TOTAL_REGION.y, 160, TOTAL_REGION.height, GxEPD_WHITE);
 
@@ -1048,7 +1056,7 @@ void DisplayEPaper::renderTotalEnergy() {
     mCachedTotalUnit = unit;
 }
 
-void DisplayEPaper::renderStatus() {
+void DisplayEPaper154::renderStatus() {
     // Bereich löschen
     _display->fillRect(40, STATUS_REGION.y, 120, STATUS_REGION.height, GxEPD_WHITE);
 
@@ -1067,7 +1075,7 @@ void DisplayEPaper::renderStatus() {
     mCachedIsprod = mPendingIsprod;
 }
 
-void DisplayEPaper::renderFooter() {
+void DisplayEPaper154::renderFooter() {
     bool currentHasProduction = (mPendingIsprod > 0) && (mPendingTotalPower > 0);
 
     // Schwarzer Balken
@@ -1132,7 +1140,7 @@ void DisplayEPaper::renderFooter() {
     #endif
 }
 
-void DisplayEPaper::renderDailyValueOnly() {
+void DisplayEPaper154::renderDailyValueOnly() {
     // Nur Zahlenbereich löschen und rendern
     _display->fillRect(40, DAILY_REGION.y, 100, DAILY_REGION.height, GxEPD_WHITE);
 
@@ -1154,7 +1162,7 @@ void DisplayEPaper::renderDailyValueOnly() {
     mCachedTotalYieldDay = mPendingTotalYieldDay;
 }
 
-void DisplayEPaper::renderTotalValueOnly() {
+void DisplayEPaper154::renderTotalValueOnly() {
     // Nur Zahlenbereich löschen und rendern
     _display->fillRect(40, TOTAL_REGION.y, 100, TOTAL_REGION.height, GxEPD_WHITE);
 
@@ -1184,7 +1192,7 @@ void DisplayEPaper::renderTotalValueOnly() {
 // HILFSFUNKTIONEN
 // =============================================================================
 
-bool DisplayEPaper::hasValueChanged(float newValue, float& cachedValue, float threshold) {
+bool DisplayEPaper154::hasValueChanged(float newValue, float& cachedValue, float threshold) {
     if (cachedValue < 0) {  // Erster Aufruf
         cachedValue = newValue;
         return true;
@@ -1197,7 +1205,7 @@ bool DisplayEPaper::hasValueChanged(float newValue, float& cachedValue, float th
     return false;
 }
 
-bool DisplayEPaper::hasStringChanged(const String& newValue, String& cachedValue) {
+bool DisplayEPaper154::hasStringChanged(const String& newValue, String& cachedValue) {
     if (cachedValue.length() == 0) {  // Erster Aufruf
         cachedValue = newValue;
         return true;
@@ -1209,7 +1217,7 @@ bool DisplayEPaper::hasStringChanged(const String& newValue, String& cachedValue
     return false;
 }
 
-void DisplayEPaper::formatPowerText(float power, char* buffer, size_t bufferSize) {
+void DisplayEPaper154::formatPowerText(float power, char* buffer, size_t bufferSize) {
     if (power >= 10000) {
         snprintf(buffer, bufferSize, "%.1f kW", power / 1000.0f);
     } else {
@@ -1217,7 +1225,7 @@ void DisplayEPaper::formatPowerText(float power, char* buffer, size_t bufferSize
     }
 }
 
-void DisplayEPaper::formatEnergyText(float energy, char* buffer, size_t bufferSize, bool& useKilo) {
+void DisplayEPaper154::formatEnergyText(float energy, char* buffer, size_t bufferSize, bool& useKilo) {
     useKilo = (energy >= 10000);
     if (useKilo) {
         snprintf(buffer, bufferSize, "%.1f", energy / 1000.0f);
@@ -1226,7 +1234,7 @@ void DisplayEPaper::formatEnergyText(float energy, char* buffer, size_t bufferSi
     }
 }
 
-void DisplayEPaper::resetAsyncState() {
+void DisplayEPaper154::resetAsyncState() {
     mAsyncStep = AsyncDisplayStep::IDLE;
     mAsyncUpdateRequested = false;
     _changed = false;
