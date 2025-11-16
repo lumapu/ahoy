@@ -1,5 +1,4 @@
 // Display_SHARP.h
-
 #pragma once
 
 #if defined(ESP32)
@@ -9,7 +8,6 @@
 #include <SPI.h>
 #include <Arduino.h>
 #include <WiFi.h>
-#include <cstring>
 
 // FreeFonts from Adafruit_GFX
 #include <Fonts/FreeSans9pt7b.h>
@@ -20,7 +18,7 @@
 
 #define SHARP_MAX_TEXT_LEN     35
 
-// Color definitions for SHARP Display
+// Farbdefinitionen für SHARP Display
 #define BLACK   0x0000
 #define WHITE   0xFFFF
 
@@ -32,24 +30,27 @@ class DisplaySHARP {
         DisplaySHARP();
         void init(uint8_t _SCK, uint8_t _MOSI, uint8_t _CS);
         void config(uint8_t rotation, bool enPowerSave);
-        void setApp(IApp* appPtr);
+        void setApp(IApp* appPtr); // Interface-basierter App-Zugriff
 
         void requestAsyncUpdate(float totalPower, float totalYieldDay, float totalYieldTotal,
                                uint8_t isprod, String ip, bool networkConnected, String deviceName = "");
         void processAsyncUpdate();
         bool isAsyncUpdateActive() const;
 
+        // Für Kompatibilität - aktualisiert interne ExtraInfo
+        void setExtraInfo(float weekly, float monthly, float yearly, int16_t wifiSignal);
+
     private:
-        // Display regions (set based on rotation)
+        // Display-Bereiche (werden je nach Rotation gesetzt)
         struct DisplayRegion {
             uint16_t x, y, width, height;
         };
 
         // LANDSCAPE Regions (400x240)
         static const DisplayRegion HEADER_REGION_LANDSCAPE;
+        static const DisplayRegion MQTT_REGION_LANDSCAPE;
         static const DisplayRegion POWER_REGION_LANDSCAPE;
         static const DisplayRegion WIFI_REGION_LANDSCAPE;
-        static const DisplayRegion MQTT_REGION_LANDSCAPE;
         static const DisplayRegion DAILY_REGION_LANDSCAPE;
         static const DisplayRegion TOTAL_REGION_LANDSCAPE;
         static const DisplayRegion STATUS_REGION_LANDSCAPE;
@@ -65,21 +66,22 @@ class DisplaySHARP {
         static const DisplayRegion WIFI_REGION_PORTRAIT;
         static const DisplayRegion FOOTER_REGION_PORTRAIT;
 
-        // Current regions (set on rotation)
+        // Aktuelle Regions (werden bei Rotation gesetzt)
         DisplayRegion mHeaderRegion;
         DisplayRegion mPowerRegion;
         DisplayRegion mDailyRegion;
         DisplayRegion mTotalRegion;
         DisplayRegion mStatusRegion;
         DisplayRegion mExtraRegion;
-        DisplayRegion mWifiRegion;
         DisplayRegion mMqttRegion;
+        DisplayRegion mWifiRegion;
         DisplayRegion mFooterRegion;
 
-        // Symbol positions
+        // Symbol-Positionen
         static const int16_t SYMBOL_X_LANDSCAPE;
         static const int16_t SYMBOL_X_PORTRAIT;
 
+        // Display-Orientation Detection
         enum class DisplayOrientation : uint8_t {
             LANDSCAPE,
             PORTRAIT
@@ -98,56 +100,25 @@ class DisplaySHARP {
             COMPLETE = 4
         };
 
-        // Optimized Chart Structure (Performance-optimized)
-        struct OptimizedChartData {
-            static constexpr uint8_t MAX_HOURS = 24;
-            static constexpr uint16_t CHART_HEIGHT = 70;
-            static constexpr uint16_t BAR_SPACING = 2;
-
-            struct BarData {
-                uint16_t x, baseY, currentY, prevY;
-                uint16_t currentHeight, prevHeight;
-                uint16_t barWidth;
-                float value, prevValue;
-                bool hasValue : 1;
-                bool hasPrevValue : 1;
-                bool needsRedraw : 1;
-                uint8_t _padding : 5;
-            };
-
-            BarData bars[MAX_HOURS];
-            uint16_t chartX, chartY, chartWidth, chartHeight;
-            float scale;
-            uint8_t currentHour;
-            bool isCalculated;
-            uint32_t lastCalculation;
-
-            OptimizedChartData() : chartX(0), chartY(0), chartWidth(0), chartHeight(0),
-                                  scale(1.0f), currentHour(0), isCalculated(false), lastCalculation(0) {
-                memset(bars, 0, sizeof(bars));
-            }
-        };
-
         // Hourly Chart Structure
         struct HourlyChart {
-            float currentHourlyValues[24];
-            float previousHourlyValues[24];
-            float maxValue;                  // For Y-axis scaling
+            float currentHourlyValues[24];   // Aktuelle Stundenwerte in Wh
+            float previousHourlyValues[24];  // Vortageswerte in Wh
+            float maxValue;                  // Für Y-Achsen-Skalierung
             uint8_t currentHour;
-            float lastYieldDay;              // Last YieldDay value for diff calculation
+            float lastYieldDay;              // Letzter YieldDay-Wert für Differenzberechnung
             bool isInitialized;
-            uint32_t lastMidnightCheck;
-            bool chartDisplayMode;           // true = show chart, false = normal ExtraInfo
-            uint32_t lastModeSwitch;         // For automatic mode switching
+            uint32_t lastMidnightCheck;      // Für verzögerten Midnight-Reset
+            bool chartDisplayMode;           // true = Chart anzeigen, false = normale ExtraInfo
+            uint32_t lastModeSwitch;         // Für automatischen Wechsel
         };
         HourlyChart mHourlyChart;
-        OptimizedChartData mOptimizedChart;
 
-        // Layout system
+        // Layout-System
         void updateLayoutRegions();
         void detectOrientation();
 
-        // Render functions (adaptive)
+        // Render-Funktionen (adaptiv)
         void renderHeader();
         void renderStaticSymbols();
         void renderPower();
@@ -156,29 +127,23 @@ class DisplaySHARP {
         void renderStatus();
         void renderExtraInfo();
         void renderNormalExtraInfo();
-        void renderWifi();
+        void renderHourlyChart();
         void renderMqtt();
+        void renderWifi();
         void renderFooter();
 
-        // Non-blocking render functions
+        // Non-blocking Render-Funktionen
         void renderContentOnly();
         void renderLogoContentOnly();
         void renderBootLogo();
 
-        // Optimized Chart functions (new performance implementation)
-        void renderHourlyChart();
-        void calculateChartData();
-        void renderChartBarsOnly();
-        void renderChartLabelsOptimized();
-        bool needsChartRecalculation() const;
-
-        // Existing Chart functions (compatible)
+        // Hourly Chart Funktionen
         void initializeHourlyChart();
         void updateHourlyData(float currentYieldDay);
         void checkMidnightReset();
         bool shouldShowChart() const;
 
-        // Helper functions
+        // Hilfsfunktionen
         bool hasValueChanged(float newValue, float& cachedValue, float threshold = 0.5f);
         bool hasStringChanged(const String& newValue, String& cachedValue);
         void formatPowerText(float power, char* buffer, size_t bufferSize);
@@ -186,7 +151,7 @@ class DisplaySHARP {
         void drawInvertedBitmap(int16_t x, int16_t y, const uint8_t bitmap[], int16_t w, int16_t h, uint16_t color);
         void drawWifiSignalBars(int16_t x, int16_t y, int16_t rssi);
 
-        // Font selection based on orientation
+        // Font-Auswahl je nach Orientation
         const GFXfont* getPowerFont();
         const GFXfont* getEnergyFont();
         const GFXfont* getStatusFont();
@@ -195,14 +160,14 @@ class DisplaySHARP {
         const GFXfont* getExtraFont();
         const GFXfont* getExtraUnitFont();
 
-        // Async update system
+        // Async-Update System
         void resetAsyncState();
         bool checkForChanges();
 
-        // App reference for Energy Stats access
+        // App-Referenz für Energy Stats Zugriff
         IApp* mApp;
 
-        // Display variables
+        // Display-Variablen
         uint8_t mDisplayRotation;
         Adafruit_SharpMem* _display;
         bool mEnPowerSave;
@@ -211,7 +176,7 @@ class DisplaySHARP {
         bool mShowDeviceName;
         uint32_t mLastHeaderToggle;
         AsyncDisplayStep mAsyncStep;
-        uint32_t mAsyncStartTime;
+        unsigned long mAsyncStartTime;
         float mPendingTotalPower;
         float mPendingTotalYieldDay;
         float mPendingTotalYieldTotal;
@@ -237,7 +202,7 @@ class DisplaySHARP {
         char _fmtText[SHARP_MAX_TEXT_LEN];
         bool mExtraInfoChanged = false;
 
-        // Extra-Info variables for Portrait Mode
+        // Extra-Info Variablen für Portrait Mode (jetzt gefüllt von App)
         struct ExtraInfo {
             float weeklyYield;
             float monthlyYield;

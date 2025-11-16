@@ -1,4 +1,3 @@
-// Display_ePaper.h
 // SPDX-License-Identifier: GPL-2.0-or-later
 #pragma once
 
@@ -28,8 +27,6 @@
 class DisplayEPaper {
     public:
         DisplayEPaper();
-        ~DisplayEPaper();
-
         void fullRefresh();
         void init(uint8_t type, uint8_t _CS, uint8_t _DC, uint8_t _RST, uint8_t _BUSY, uint8_t _SCK, uint8_t _MOSI);
         void config(uint8_t rotation, bool enPowerSave);
@@ -46,6 +43,7 @@ class DisplayEPaper {
         static uint32_t mTotalBusyTime;
         static uint32_t mMaxBusyTime;
         static uint32_t mMinBusyTime;
+
 
     private:
         // Display-Bereiche Definitionen
@@ -98,7 +96,7 @@ class DisplayEPaper {
         void renderStatus();
         void renderFooter();
 
-        // Neue Value-Only Render-Funktionen
+        // Neue Value-Only Render-Funkrionen
         void renderDailyValueOnly();
         void renderTotalValueOnly();
 
@@ -126,7 +124,7 @@ class DisplayEPaper {
 
         // Async-Update Variablen
         AsyncDisplayStep mAsyncStep;
-        uint32_t mAsyncStartTime;
+        unsigned long mAsyncStartTime;
         float mPendingTotalPower;
         float mPendingTotalYieldDay;
         float mPendingTotalYieldTotal;
@@ -148,11 +146,6 @@ class DisplayEPaper {
         String mCachedTotalUnit;
         bool mCachedHasProduction;
         bool mFirstDisplayAfterBoot;
-
-        // FIXED: Thread-safety - moved static variables to class members
-        bool mShowDeviceName;
-        uint32_t mLastHeaderToggle;
-        uint32_t mLastHeaderToggleCheck;
 
         // Update-Flags für diesen Zyklus
         bool mNeedSymbolsUpdate;

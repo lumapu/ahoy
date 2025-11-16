@@ -10,9 +10,7 @@
 #include "../plugin_lang.h"
 
 // Include Adafruit GFX Fonts
-//#include <Fonts/FreeSans9pt7b.h>
 #include <Fonts/FreeSans12pt7b.h>
-//#include <Fonts/FreeSansBold18pt7b.h>
 
 //-----------------------------------------------------------------------------
 // Display Region Definitions (optimized for 128x64)
@@ -87,8 +85,6 @@ bool SSD1309_SPI::begin() {
     if (mCS >= 0) pinMode(mCS, OUTPUT);
     if (mDC >= 0) pinMode(mDC, OUTPUT);
     if (mRST >= 0) pinMode(mRST, OUTPUT);
-
-//    mSPI->begin();
 
     // Reset display
     reset();
@@ -476,7 +472,7 @@ void DisplaySSD1309::requestAsyncUpdate(float totalPower, float totalYieldDay, f
         mPendingData.ip = ip;
         mPendingData.deviceName = deviceName;
         mPendingData.networkConnected = networkConnected;
-//        mPendingData.wifiRSSI = WiFi.RSSI();
+//      mPendingData.wifiRSSI = WiFi.RSSI();
         mPendingData.wifiRSSI = wifiRSSI;
         mPendingData.radioQuality = radioQuality;
 
@@ -659,31 +655,7 @@ void DisplaySSD1309::renderHeader() {
     mCachedData.ip = mPendingData.ip;
     mCachedData.networkConnected = mPendingData.networkConnected;
 }
-/*
-void DisplaySSD1309::renderHeader() {
-    if (!mDisplay) return;
 
-    int16_t x = HEADER_REGION.x + mPixelShiftX;
-    int16_t y = HEADER_REGION.y + mPixelShiftY;
-
-    setSmallFont();
-    mDisplay->setTextColor(SSD1309_WHITE);
-
-    String headerText = mPendingData.networkConnected ? mPendingData.ip : STR_NO_WIFI;
-
-    int16_t x1, y1;
-    uint16_t w, h;
-    mDisplay->getTextBounds(headerText, 0, 0, &x1, &y1, &w, &h);
-    int16_t text_x = x + (HEADER_REGION.width - w) / 2;
-    int16_t text_y = y + 1;
-
-    mDisplay->setCursor(text_x, text_y);
-    mDisplay->print(headerText);
-
-    mCachedData.ip = mPendingData.ip;
-    mCachedData.networkConnected = mPendingData.networkConnected;
-}
-*/
 void DisplaySSD1309::renderPower() {
     if (!mDisplay) return;
 
@@ -910,47 +882,7 @@ void DisplaySSD1309::drawSignalBars(int16_t x, int16_t y, int8_t strength, bool 
         }
     }
 }
-/*
-void DisplaySSD1309::drawSignalBars(int16_t x, int16_t y, int8_t strength, bool isWifi) {
-    if (!mDisplay) return;
 
-    const uint8_t barWidth = 2;
-    const uint8_t barSpacing = 0;
-    const uint8_t barHeights[] = {2, 4, 6, 8};  // 4 Balken mit steigender Höhe
-
-    uint8_t activeBars = 0;
-
-    if (isWifi) {
-        // WiFi RSSI: -30 bis -90 dBm
-        if (strength >= -50) activeBars = 4;       // Exzellent
-        else if (strength >= -60) activeBars = 3;  // Gut
-        else if (strength >= -70) activeBars = 2;  // Fair
-        else if (strength >= -80) activeBars = 1;  // Schwach
-        else activeBars = 0;                       // Kein Signal
-    } else {
-        // Radio Quality: -6 bis +4 (wie Sharp Display)
-        if (strength >= 4) activeBars = 4;
-        else if (strength >= 1) activeBars = 3;
-        else if (strength >= -2) activeBars = 2;
-        else if (strength >= -5) activeBars = 1;
-        else activeBars = 0;
-    }
-
-    // Balken zeichnen (von unten nach oben)
-    for (uint8_t i = 0; i < 4; i++) {
-        int16_t barX = x + i * (barWidth + barSpacing);
-        int16_t barY = y + (WIFI_REGION.height - barHeights[i]);
-
-        if (i < activeBars) {
-            // Aktiver Balken - gefüllt
-            mDisplay->fillRect(barX, barY, barWidth, barHeights[i], SSD1309_WHITE);
-        } else {
-            // Inaktiver Balken - nur Rahmen
-            mDisplay->drawRect(barX, barY, barWidth, barHeights[i], SSD1309_WHITE);
-        }
-    }
-}
-*/
 //-----------------------------------------------------------------------------
 // Helper Functions
 //-----------------------------------------------------------------------------
@@ -1042,34 +974,7 @@ void DisplaySSD1309::calculatePixelShift() {
         }
     }
 }
-/*
-void DisplaySSD1309::calculatePixelShift() {
-    uint32_t currentTime = millis();
-    if (currentTime - mLastPixelShiftTime > PIXEL_SHIFT_INTERVAL_MS) {
-        int32_t shiftPattern = (currentTime / PIXEL_SHIFT_INTERVAL_MS) % 9;
 
-        switch (shiftPattern) {
-            case 0: mPixelShiftX = 0; mPixelShiftY = 0; break;
-            case 1: mPixelShiftX = 1; mPixelShiftY = 0; break;
-            case 2: mPixelShiftX = 1; mPixelShiftY = 1; break;
-            case 3: mPixelShiftX = 0; mPixelShiftY = 1; break;
-            case 4: mPixelShiftX = -1; mPixelShiftY = 1; break;
-            case 5: mPixelShiftX = -1; mPixelShiftY = 0; break;
-            case 6: mPixelShiftX = -1; mPixelShiftY = -1; break;
-            case 7: mPixelShiftX = 0; mPixelShiftY = -1; break;
-            case 8: mPixelShiftX = 1; mPixelShiftY = -1; break;
-        }
-
-        mPixelShiftX = constrain(mPixelShiftX, -PIXEL_SHIFT_RANGE, PIXEL_SHIFT_RANGE);
-        mPixelShiftY = constrain(mPixelShiftY, -PIXEL_SHIFT_RANGE, PIXEL_SHIFT_RANGE);
-
-        mLastPixelShiftTime = currentTime;
-
-        mUpdateFlags.complete = true;
-        mUpdateRequested.store(true);
-    }
-}
-*/
 void DisplaySSD1309::clearRegion(const DisplayRegion& region) {
     if (!mDisplay) return;
 
@@ -1158,13 +1063,7 @@ void DisplaySSD1309::setSmallFont() {
         mDisplay->setTextSize(1);
     }
 }
-/*
-void DisplaySSD1309::setMediumFont() {
-    if (mDisplay) {
-        mDisplay->setFont(&FreeSans9pt7b);
-    }
-}
-*/
+
 void DisplaySSD1309::setLargeFont() {
     if (mDisplay) {
         mDisplay->setFont(&FreeSans12pt7b);
