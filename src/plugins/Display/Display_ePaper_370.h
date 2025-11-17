@@ -13,7 +13,6 @@
 #else
 #include <SPI.h>
 #endif
-#include <WiFi.h>
 
 // FreeFonts from Adafruit_GFX
 #include <Fonts/FreeSans9pt7b.h>
@@ -37,7 +36,7 @@ class DisplayEPaper370 {
 
         void requestAsyncUpdate(float totalPower, float totalYieldDay, float totalYieldTotal,
                                uint8_t isprod, String ip, bool networkConnected, String deviceName = "",
-                               int8_t radioRssi = -99);
+                               int8_t wifiRssi = -99, int8_t radioRssi = -99);
         void processAsyncUpdate();
         bool isAsyncUpdateActive() const;
 

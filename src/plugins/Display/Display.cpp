@@ -21,6 +21,10 @@ Display::Display(IApp *app, HmSystem *sys)
     , lastPayloadTime {0}
     , cfg {nullptr}
     , refreshCycle {0}
+    , wifiRssiIndex {0}
+    , wifiRssiAverage {-99}
+    , wifiRssiLastSent {-99}
+    , wifiRssiInitialized {false}
     , sh1106 {}
     , ssd1306 {}
     , ssd1309 {}
@@ -505,8 +509,8 @@ void Display::DataScreen() {
     });
     #endif
     this->displayData.RadioRSSI = worstRssi;
-    this->displayData.WifiRSSI = (WiFi.status() == WL_CONNECTED) ? WiFi.RSSI() : SCHAR_MIN;
-    this->displayData.ipAddress = WiFi.localIP();
+    int8_t currentWifiRssi = (WiFi.status() == WL_CONNECTED) ? WiFi.RSSI() : -95;
+    int8_t smoothedWifiRssi = updateWifiRssi(currentWifiRssi);
 
     // provide localized times to display classes
     uint32_t utc = Timer.getTimestamp();
@@ -531,7 +535,7 @@ void Display::DataScreen() {
             this->app->getIp(),
             this->app->isNetworkConnected([](String ip) {}),
             devName,
-            this->displayData.WifiRSSI,
+            smoothedWifiRssi,
             worstRssi
         );
 
@@ -553,7 +557,7 @@ void Display::DataScreen() {
             this->app->getIp(),
             this->app->isNetworkConnected([](String ip) {}),
             devName,
-            this->displayData.WifiRSSI,
+            smoothedWifiRssi,
             worstRssi
         );
 
@@ -576,7 +580,7 @@ void Display::DataScreen() {
             this->app->getIp(),
             this->app->isNetworkConnected([](String ip) {}),
             devName,
-            this->displayData.WifiRSSI,
+            smoothedWifiRssi,
             worstRssi
         );
 
@@ -597,10 +601,10 @@ void Display::DataScreen() {
             this->app->getIp(),
             this->app->isNetworkConnected([](String ip) {}),
             devName,
+            smoothedWifiRssi,
             worstRssi
         );
-//      this->epaper370.setWifiRssi(this->displayData.WifiRSSI);
-//      this->epaper370.setMqttConnected(this->displayData.MQTTSymbol);
+
         this->epaper370.processAsyncUpdate();
 
         this->refreshCycle++;
@@ -623,6 +627,7 @@ void Display::DataScreen() {
             this->app->isNetworkConnected([](String ip) {}),
             devName
         );
+
         this->epaper154.processAsyncUpdate();
 
         this->refreshCycle++;
@@ -645,6 +650,7 @@ void Display::DataScreen() {
             this->app->isNetworkConnected([](String ip) {}),
             devName
         );
+
         this->sharp.processAsyncUpdate();
     }
 
@@ -660,10 +666,10 @@ void Display::DataScreen() {
             this->app->getIp(),
             this->app->isNetworkConnected([](String ip) {}),
             devName,
+            smoothedWifiRssi,
             worstRssi
         );
-//      this->epaper579.setWifiRssi(this->displayData.WifiRSSI);
-//      this->epaper579.setMqttConnected(this->displayData.MQTTSymbol);
+
         this->epaper579.processAsyncUpdate();
 
         this->refreshCycle++;
@@ -707,6 +713,61 @@ int8_t Display::ivQuality2RadioRSSI(int8_t invQuality) {
         default: pseudoRSSIdB = -95; break;
     }
     return (pseudoRSSIdB);
+}
+
+int8_t Display::updateWifiRssi(int8_t newRssi) {
+    // Ungültige Werte SOFORT abweisen
+    if (newRssi > 0 || newRssi < -100) {
+        #if DISPLAY_WIFI_RSSI
+        Log.info("Display: Invalid WiFi RSSI %d - ignoring", newRssi);
+        #endif
+        return wifiRssiLastSent;
+    }
+
+    // Beim ersten Aufruf: Array mit aktuellem Wert füllen
+    if (!wifiRssiInitialized) {
+        for (uint8_t i = 0; i < WIFI_RSSI_SAMPLES; i++) {
+            wifiRssiSamples[i] = newRssi;
+        }
+        wifiRssiAverage = newRssi;
+        wifiRssiLastSent = newRssi;
+        wifiRssiInitialized = true;
+        return newRssi;
+    }
+
+    // Neuen Wert in Ring-Buffer speichern
+    wifiRssiSamples[wifiRssiIndex] = newRssi;
+    wifiRssiIndex = (wifiRssiIndex + 1) % WIFI_RSSI_SAMPLES;
+
+    // Mittelwert berechnen
+    int32_t sum = 0;
+    for (uint8_t i = 0; i < WIFI_RSSI_SAMPLES; i++) {
+        sum += static_cast<int32_t>(wifiRssiSamples[i]);
+    }
+    wifiRssiAverage = static_cast<int8_t>(sum / WIFI_RSSI_SAMPLES);
+
+    #if DISPLAY_WIFI_RSSI
+    Log.info("Display: WiFi RSSI samples: %d, %d, %d, %d, %d, %d, %d, %d, %d, %d, avg: %d\n",
+             wifiRssiSamples[0], wifiRssiSamples[1], wifiRssiSamples[1], wifiRssiSamples[3], wifiRssiSamples[4],
+             wifiRssiSamples[5], wifiRssiSamples[6], wifiRssiSamples[7], wifiRssiSamples[8], wifiRssiSamples[9], wifiRssiAverage);
+    #endif
+
+    // Nur bei signifikanter Änderung neuen Wert zurückgeben
+    if (!wifiRssiInitialized) {
+        wifiRssiLastSent = wifiRssiAverage;
+        wifiRssiInitialized = true;
+        return wifiRssiAverage;
+    }
+
+    // Prüfe ob Änderung groß genug ist
+    int8_t diff = abs(wifiRssiAverage - wifiRssiLastSent);
+    if (diff >= WIFI_RSSI_THRESHOLD) {
+        wifiRssiLastSent = wifiRssiAverage;
+        return wifiRssiAverage;
+    }
+
+    // Keine signifikante Änderung - letzten Wert zurückgeben
+    return wifiRssiLastSent;
 }
 
 #endif /*PLUGIN_DISPLAY*/

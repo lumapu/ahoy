@@ -69,6 +69,19 @@ class Display : public Component {
         // approximate RSSI in dB by invQuality levels from heuristic function
         int8_t ivQuality2RadioRSSI(int8_t invQuality);
 
+        // WiFi RSSI Mittelwert-Berechnung
+        static constexpr uint8_t WIFI_RSSI_SAMPLES = 10;  // Anzahl der Samples für Mittelwert
+        static constexpr int8_t WIFI_RSSI_THRESHOLD = 1;   // Mindeständerung in dBm für Update
+
+        int8_t wifiRssiSamples[WIFI_RSSI_SAMPLES];
+        uint8_t wifiRssiIndex;
+        int8_t wifiRssiAverage;
+        int8_t wifiRssiLastSent;
+        bool wifiRssiInitialized;
+
+        // Methode zur RSSI-Mittelwert-Berechnung
+        int8_t updateWifiRssi(int8_t newRssi);
+
     private:
         IApp *app;
         HmSystem *sys;

@@ -75,7 +75,7 @@ DisplayEPaper370::DisplayEPaper370()
     , mPendingTotalYieldTotal{0}
     , mPendingIsprod{0}
     , mPendingNetworkConnected{false}
-    , mPendingWifiSignal{-999}
+    , mPendingWifiSignal{-99}
     , mPendingRadioSignal{-99}
     , mPendingMqttConnected{false}
     , mAsyncUpdateRequested{false}
@@ -861,7 +861,7 @@ void DisplayEPaper370::renderNormalExtraInfo() {
 
 void DisplayEPaper370::requestAsyncUpdate(float totalPower, float totalYieldDay, float totalYieldTotal,
                                           uint8_t isprod, String ip, bool networkConnected, String deviceName,
-                                          int8_t radioRssi) {
+                                          int8_t wifiRssi, int8_t radioRssi) {
     // Statistik-Zähler
     mUpdateStats.totalRequests++;
     if (mUpdateStats.totalRequests % 100 == 0) {
@@ -876,6 +876,7 @@ void DisplayEPaper370::requestAsyncUpdate(float totalPower, float totalYieldDay,
         mPendingIp = ip;
         mPendingNetworkConnected = networkConnected;
         mPendingDeviceName = deviceName;
+        mPendingWifiSignal = wifiRssi;
         mPendingRadioSignal = radioRssi;
         return;
     }
@@ -889,6 +890,7 @@ void DisplayEPaper370::requestAsyncUpdate(float totalPower, float totalYieldDay,
     mPendingIp = ip;
     mPendingNetworkConnected = networkConnected;
     mPendingDeviceName = deviceName;
+    mPendingWifiSignal = wifiRssi;
     mPendingRadioSignal = radioRssi;
     mAsyncUpdateRequested = true;
     mAsyncStep = AsyncDisplayStep::CHECK_CHANGES;
@@ -902,7 +904,7 @@ bool DisplayEPaper370::checkForChanges() {
     updateHourlyData(mPendingTotalYieldDay);
 
     if (mPendingNetworkConnected) {
-        mExtraInfo.wifiSignal = WiFi.RSSI();
+        mExtraInfo.wifiSignal = mPendingWifiSignal;
     } else {
         mExtraInfo.wifiSignal = -99;
     }
