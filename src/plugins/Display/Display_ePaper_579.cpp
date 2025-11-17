@@ -43,10 +43,13 @@ SPIClass hspi(HSPI);
 
 // LANDSCAPE (792x272)
 // Spalte links
-const DisplayEPaper579::DisplayRegion DisplayEPaper579::RADIO_REGION_LANDSCAPE  = {0, 0, 262, 30};
-const DisplayEPaper579::DisplayRegion DisplayEPaper579::MQTT_REGION_LANDSCAPE   = {0, 32, 262, 17};
-const DisplayEPaper579::DisplayRegion DisplayEPaper579::EXTRA_REGION_LANDSCAPE  = {0, 51, 262, 100};
-const DisplayEPaper579::DisplayRegion DisplayEPaper579::HOURLY_REGION_LANDSCAPE = {0, 153, 262, 119};
+const DisplayEPaper579::DisplayRegion DisplayEPaper579::WIFI_REGION_LANDSCAPE   = {0, 0, 50, 31};
+const DisplayEPaper579::DisplayRegion DisplayEPaper579::RADIO_REGION_LANDSCAPE  = {52, 0, 50, 31};
+const DisplayEPaper579::DisplayRegion DisplayEPaper579::MQTT_REGION_LANDSCAPE   = {104, 0, 50, 31};
+// const DisplayEPaper579::DisplayRegion DisplayEPaper579::NRF_REGION_LANDSCAPE   = {156, 0, 50, 47};
+// const DisplayEPaper579::DisplayRegion DisplayEPaper579::CMT_REGION_LANDSCAPE   = {208, 0, 50, 47};
+const DisplayEPaper579::DisplayRegion DisplayEPaper579::EXTRA_REGION_LANDSCAPE  = {0, 35, 262, 100};
+const DisplayEPaper579::DisplayRegion DisplayEPaper579::HOURLY_REGION_LANDSCAPE = {0, 137, 262, 135};
 // SPalte mitte
 const DisplayEPaper579::DisplayRegion DisplayEPaper579::HEADER_REGION_LANDSCAPE = {265, 0, 262, 30};
 const DisplayEPaper579::DisplayRegion DisplayEPaper579::POWER_REGION_LANDSCAPE  = {265, 32, 262, 66};
@@ -55,9 +58,8 @@ const DisplayEPaper579::DisplayRegion DisplayEPaper579::TOTAL_REGION_LANDSCAPE  
 const DisplayEPaper579::DisplayRegion DisplayEPaper579::STATUS_REGION_LANDSCAPE = {265, 195, 262, 45};
 const DisplayEPaper579::DisplayRegion DisplayEPaper579::FOOTER_REGION_LANDSCAPE = {265, 242, 262, 30};
 // SPalte rechts
-const DisplayEPaper579::DisplayRegion DisplayEPaper579::WIFI_REGION_LANDSCAPE   = {530, 0, 262, 30};
-const DisplayEPaper579::DisplayRegion DisplayEPaper579::FOREC1_REGION_LANDSCAPE = {530, 32, 262, 119};
-const DisplayEPaper579::DisplayRegion DisplayEPaper579::FOREC2_REGION_LANDSCAPE = {530, 153, 262, 119};
+const DisplayEPaper579::DisplayRegion DisplayEPaper579::FOREC1_REGION_LANDSCAPE = {530, 0, 262, 135};
+const DisplayEPaper579::DisplayRegion DisplayEPaper579::FOREC2_REGION_LANDSCAPE = {530, 137, 262, 135};
 
 // PORTRAIT (272x792)
 const DisplayEPaper579::DisplayRegion DisplayEPaper579::HEADER_REGION_PORTRAIT  = {0, 0, 272, 30};
@@ -129,7 +131,7 @@ DisplayEPaper579::DisplayEPaper579()
     mExtraInfo.monthlyYield = 0;
     mExtraInfo.yearlyYield = 0;
     mExtraInfo.wifiSignal = -99;
-    mExtraInfo.RadioSignal = -99;
+    mExtraInfo.radioSignal = -99;
     mExtraInfo.hasExtraData = false;
     mExtraInfoChanged = false;
 
@@ -327,9 +329,9 @@ void DisplayEPaper579::updateLayoutRegions() {
 
 const GFXfont* DisplayEPaper579::getPowerFont() { return &FreeSansBold24pt7b; }
 const GFXfont* DisplayEPaper579::getEnergyFont() { return &FreeSans18pt7b; }
-const GFXfont* DisplayEPaper579::getHeaderFont() { return &FreeSansBold9pt7b; }
+const GFXfont* DisplayEPaper579::getHeaderFont() { return (mCurrentOrientation == DisplayOrientation::PORTRAIT) ? &FreeSansBold9pt7b : &FreeSans9pt7b; }
 const GFXfont* DisplayEPaper579::getStatusFont() { return &FreeSans12pt7b; }
-const GFXfont* DisplayEPaper579::getFooterFont() { return &FreeSansBold9pt7b; }
+const GFXfont* DisplayEPaper579::getFooterFont() { return (mCurrentOrientation == DisplayOrientation::PORTRAIT) ? &FreeSansBold9pt7b : &FreeSans9pt7b; }
 const GFXfont* DisplayEPaper579::getExtraFont() { return &FreeSans12pt7b; }
 const GFXfont* DisplayEPaper579::getExtraUnitFont() { return &FreeSans9pt7b; }
 
@@ -447,9 +449,14 @@ void DisplayEPaper579::renderHeader() {
         lastToggle = millis();
     }
 
-    _display->fillRect(mHeaderRegion.x, mHeaderRegion.y, mHeaderRegion.width, mHeaderRegion.height, GxEPD_BLACK);
+    if (mCurrentOrientation == DisplayOrientation::PORTRAIT) {
+        _display->fillRect(mHeaderRegion.x, mHeaderRegion.y, mHeaderRegion.width, mHeaderRegion.height, GxEPD_BLACK);
+        _display->setTextColor(GxEPD_WHITE);
+    } else {
+        _display->drawRect(mHeaderRegion.x, mHeaderRegion.y, mHeaderRegion.width, mHeaderRegion.height, GxEPD_BLACK);
+        _display->setTextColor(GxEPD_BLACK);
+    }
     _display->setFont(getHeaderFont());
-    _display->setTextColor(GxEPD_WHITE);
 
     String headerText;
     if (!mPendingNetworkConnected) {
@@ -624,9 +631,14 @@ void DisplayEPaper579::renderStatus() {
 void DisplayEPaper579::renderFooter() {
     bool currentHasProduction = (mPendingIsprod > 0) && (mPendingTotalPower > 0);
 
-    _display->fillRect(mFooterRegion.x, mFooterRegion.y, mFooterRegion.width, mFooterRegion.height, GxEPD_BLACK);
+    if (mCurrentOrientation == DisplayOrientation::PORTRAIT) {
+        _display->fillRect(mFooterRegion.x, mFooterRegion.y, mFooterRegion.width, mFooterRegion.height, GxEPD_BLACK);
+        _display->setTextColor(GxEPD_WHITE);
+    } else {
+        _display->drawRect(mFooterRegion.x, mFooterRegion.y, mFooterRegion.width, mFooterRegion.height, GxEPD_BLACK);
+        _display->setTextColor(GxEPD_BLACK);
+    }
     _display->setFont(getFooterFont());
-    _display->setTextColor(GxEPD_WHITE);
 
     time_t now = Timer.getTimestamp();
     bool ntpSynced = (now >= 946684800);
@@ -683,8 +695,8 @@ void DisplayEPaper579::renderMqtt() {
     _display->fillRect(mMqttRegion.x, mMqttRegion.y, mMqttRegion.width, mMqttRegion.height, GxEPD_WHITE);
 //    _display->drawRect(mMqttRegion.x, mMqttRegion.y, mMqttRegion.width, mMqttRegion.height, GxEPD_BLACK);
 
-    int16_t mqttX = static_cast<int16_t>(mMqttRegion.x + 99);
-    int16_t mqttY = static_cast<int16_t>(mMqttRegion.y + 3);
+    int16_t mqttX = static_cast<int16_t>(mMqttRegion.x + 10);
+    int16_t mqttY = static_cast<int16_t>(mMqttRegion.y + 7);
     int16_t textX = static_cast<int16_t>(mqttX + 3);
     int16_t textY = static_cast<int16_t>(mqttY + 3);
 
@@ -709,33 +721,48 @@ void DisplayEPaper579::renderWifi() {
 
     _display->fillRect(mWifiRegion.x, mWifiRegion.y, mWifiRegion.width, mWifiRegion.height, GxEPD_WHITE);
 //    _display->drawRect(mWifiRegion.x, mWifiRegion.y, mWifiRegion.width, mWifiRegion.height, GxEPD_BLACK);
-    _display->setFont(getExtraFont());
-    _display->setTextColor(GxEPD_BLACK);
-    _display->setCursor(labelX, wifiY);
-    _display->print("WiFi:");
 
-    int16_t barsX = static_cast<int16_t>(centerX - 40);
-    int16_t barsY = static_cast<int16_t>(wifiY - 16);
-    drawWifiSignalBars(barsX, barsY, mExtraInfo.wifiSignal);
+    if (mCurrentOrientation == DisplayOrientation::PORTRAIT) {
+        _display->setFont(getExtraFont());
+        _display->setTextColor(GxEPD_BLACK);
+        _display->setCursor(labelX, wifiY);
+        _display->print("WiFi:");
 
-    char wifiValue[16];
-    if (mExtraInfo.wifiSignal != -99) {
-        snprintf(wifiValue, sizeof(wifiValue), "%d", mExtraInfo.wifiSignal);
-    } else {
-        snprintf(wifiValue, sizeof(wifiValue), "---");
+        int16_t barsX = static_cast<int16_t>(centerX - 40);
+        int16_t barsY = static_cast<int16_t>(wifiY - 16);
+        drawWifiSignalBars(barsX, barsY, mExtraInfo.wifiSignal);
+
+        char wifiValue[16];
+        if (mExtraInfo.wifiSignal != -99) {
+            snprintf(wifiValue, sizeof(wifiValue), "%d", mExtraInfo.wifiSignal);
+        } else {
+            snprintf(wifiValue, sizeof(wifiValue), "---");
+        }
+
+        _display->getTextBounds(wifiValue, 0, 0, &x1, &y1, &w, &h);
+        int16_t wifiValueX = static_cast<int16_t>(centerX - w/2 + 36);
+        _display->setCursor(wifiValueX, wifiY);
+        _display->print(wifiValue);
+
+        _display->setFont(getExtraUnitFont());
+        _display->getTextBounds("dBm", 0, 0, &x1, &y1, &w, &h);
+        int16_t wifiUnitX = static_cast<int16_t>(unitX - w);
+        int16_t wifiUnitY = static_cast<int16_t>(wifiY - 2);
+        _display->setCursor(wifiUnitX, wifiUnitY);
+        _display->print("dBm");
+   } else {
+        int16_t barsX = static_cast<int16_t>(mWifiRegion.x + 12);
+        int16_t barsY = static_cast<int16_t>(mWifiRegion.y + 1);
+        drawWifiSignalBars(barsX, barsY, mExtraInfo.wifiSignal);
+
+        int16_t textX = static_cast<int16_t>(barsX + 3);
+        int16_t textY = static_cast<int16_t>(barsY + 18);
+        _display->setFont(nullptr);
+        _display->setTextSize(1);
+        _display->setTextColor(GxEPD_BLACK);
+        _display->setCursor(textX, textY);
+        _display->print("WiFi");
     }
-
-    _display->getTextBounds(wifiValue, 0, 0, &x1, &y1, &w, &h);
-    int16_t wifiValueX = static_cast<int16_t>(centerX - w/2 + 36);
-    _display->setCursor(wifiValueX, wifiY);
-    _display->print(wifiValue);
-
-    _display->setFont(getExtraUnitFont());
-    _display->getTextBounds("dBm", 0, 0, &x1, &y1, &w, &h);
-    int16_t wifiUnitX = static_cast<int16_t>(unitX - w);
-    int16_t wifiUnitY = static_cast<int16_t>(wifiY - 2);
-    _display->setCursor(wifiUnitX, wifiUnitY);
-    _display->print("dBm");
 }
 
 void DisplayEPaper579::drawWifiSignalBars(int16_t x, int16_t y, int16_t rssi) {
@@ -774,33 +801,47 @@ void DisplayEPaper579::renderRadio() {
     _display->fillRect(mRadioRegion.x, mRadioRegion.y, mRadioRegion.width, mRadioRegion.height, GxEPD_WHITE);
 //    _display->drawRect(mRadioRegion.x, mRadioRegion.y, mRadioRegion.width, mRadioRegion.height, GxEPD_BLACK);
 
-    _display->setFont(getExtraFont());
-    _display->setTextColor(GxEPD_BLACK);
-    _display->setCursor(labelX, radioY);
-    _display->print("Radio:");
+    if (mCurrentOrientation == DisplayOrientation::PORTRAIT) {
+        _display->setFont(getExtraFont());
+        _display->setTextColor(GxEPD_BLACK);
+        _display->setCursor(labelX, radioY);
+        _display->print("Radio:");
 
-    int16_t barsX = static_cast<int16_t>(centerX - 40);
-    int16_t barsY = static_cast<int16_t>(radioY - 16);
-    drawRadioSignalBars(barsX, barsY, mPendingRadioSignal);
+        int16_t barsX = static_cast<int16_t>(centerX - 40);
+        int16_t barsY = static_cast<int16_t>(radioY - 16);
+        drawRadioSignalBars(barsX, barsY, mPendingRadioSignal);
 
-    char radioValue[16];
-    if (mPendingRadioSignal != -99) {
-        snprintf(radioValue, sizeof(radioValue), "%d", mPendingRadioSignal);
-    } else {
-        snprintf(radioValue, sizeof(radioValue), "---");
+        char radioValue[16];
+        if (mPendingRadioSignal != -99) {
+            snprintf(radioValue, sizeof(radioValue), "%d", mPendingRadioSignal);
+        } else {
+            snprintf(radioValue, sizeof(radioValue), "---");
+        }
+
+        _display->getTextBounds(radioValue, 0, 0, &x1, &y1, &w, &h);
+        int16_t radioValueX = static_cast<int16_t>(centerX - w/2 + 36);
+        _display->setCursor(radioValueX, radioY);
+        _display->print(radioValue);
+
+        _display->setFont(getExtraUnitFont());
+        _display->getTextBounds("dBm", 0, 0, &x1, &y1, &w, &h);
+        int16_t radioUnitX = static_cast<int16_t>(unitX - w);
+        int16_t radioUnitY = static_cast<int16_t>(radioY - 2);
+        _display->setCursor(radioUnitX, radioUnitY);
+        _display->print("dBm");
+   } else {
+        int16_t barsX = static_cast<int16_t>(mRadioRegion.x + 12);
+        int16_t barsY = static_cast<int16_t>(mRadioRegion.y + 1);
+        drawRadioSignalBars(barsX, barsY, mPendingRadioSignal);
+
+        int16_t textX = static_cast<int16_t>(barsX - 1);
+        int16_t textY = static_cast<int16_t>(barsY + 18);
+        _display->setFont(nullptr);
+        _display->setTextSize(1);
+        _display->setTextColor(GxEPD_BLACK);
+        _display->setCursor(textX, textY);
+        _display->print("Radio");
     }
-
-    _display->getTextBounds(radioValue, 0, 0, &x1, &y1, &w, &h);
-    int16_t radioValueX = static_cast<int16_t>(centerX - w/2 + 36);
-    _display->setCursor(radioValueX, radioY);
-    _display->print(radioValue);
-
-    _display->setFont(getExtraUnitFont());
-    _display->getTextBounds("dBm", 0, 0, &x1, &y1, &w, &h);
-    int16_t radioUnitX = static_cast<int16_t>(unitX - w);
-    int16_t radioUnitY = static_cast<int16_t>(radioY - 2);
-    _display->setCursor(radioUnitX, radioUnitY);
-    _display->print("dBm");
 }
 
 void DisplayEPaper579::drawRadioSignalBars(int16_t x, int16_t y, int16_t rssi) {
@@ -836,8 +877,9 @@ void DisplayEPaper579::renderExtraInfo() {
 void DisplayEPaper579::renderNormalExtraInfo() {
     uint16_t lineHeight = 32;
     const uint16_t labelX = mExtraRegion.x + mSymbolX;
-    const uint16_t centerX = 150;
-    const uint16_t unitX = static_cast<uint16_t>(mExtraRegion.width - 2 - mSymbolX);
+    const uint16_t offset = (mCurrentOrientation == DisplayOrientation::PORTRAIT) ? 2 : 5;
+    const uint16_t centerX = static_cast<uint16_t>(150 - offset);
+    const uint16_t unitX = static_cast<uint16_t>(mExtraRegion.width - mSymbolX - offset);
 
     int16_t x1, y1;
     uint16_t w, h;
@@ -1903,7 +1945,7 @@ void DisplayEPaper579::renderHourlyChart() {
     const uint16_t chartX = static_cast<uint16_t>(mHourlyRegion.x + mSymbolX + offset);
     const uint16_t chartY = static_cast<uint16_t>(mHourlyRegion.y + 28);
     const uint16_t chartWidth = static_cast<uint16_t>(mHourlyRegion.width - 2 * mSymbolX + 8);
-    const uint16_t chartHeight = 82;
+    const uint16_t chartHeight = (mCurrentOrientation == DisplayOrientation::PORTRAIT) ? 82 : 96;
     const uint16_t barSpacing = 2;
     const uint16_t barWidth = static_cast<uint16_t>(chartWidth / 24 - barSpacing);
 
@@ -2228,10 +2270,19 @@ void DisplayEPaper579::initializeForecastChart() {
     mForecastChart.maxCumulativeWh = 2500.0f; // Startwert
     mForecastChart.isInitialized = false;
     mForecastChart.lastApiUpdate = 0;
-    mForecastChart.currentHour = 0;
+
+    // NEU: Aktuelle Stunde setzen (statt hardcoded 0)
+    time_t now = Timer.getTimestamp();
+    if (now >= 946684800) {  // NTP synced?
+        time_t localTime = gTimezone.toLocal(now);
+        struct tm* timeinfo = localtime(&localTime);
+        mForecastChart.currentHour = static_cast<uint8_t>(timeinfo->tm_hour);
+    } else {
+        mForecastChart.currentHour = 0;  // Fallback wenn NTP noch nicht synced
+    }
 
     // API-URL setzen
-    mForecastChart.apiUrl = "https://api.forecast.solar/J892Xg7968r9T9d8/estimate/48.4438537/9.8902548/90/W/3.9/10/W/2.1?limit=1&full=1&resolution=60";
+    mForecastChart.apiUrl = FORECAST_API_URL;
 
 //    TEMPORÄR: Testdaten generieren
 //    generateTestForecastData();
@@ -2399,7 +2450,7 @@ void DisplayEPaper579::renderForecastPowerChart() {
     const uint16_t chartX = static_cast<uint16_t>(mForec1Region.x + mSymbolX + offset);
     const uint16_t chartY = static_cast<uint16_t>(mForec1Region.y + 28);
     const uint16_t chartWidth = static_cast<uint16_t>(mForec1Region.width - 2 * mSymbolX + 8);
-    const uint16_t chartHeight = 82;
+    const uint16_t chartHeight = (mCurrentOrientation == DisplayOrientation::PORTRAIT) ? 82 : 98;
     const uint16_t barSpacing = 2;
     const uint16_t barWidth = static_cast<uint16_t>(chartWidth / 24 - barSpacing);
 
@@ -2475,7 +2526,7 @@ void DisplayEPaper579::renderForecastCumulativeChart() {
     const uint16_t chartX = static_cast<uint16_t>(mForec2Region.x + mSymbolX + offset);
     const uint16_t chartY = static_cast<uint16_t>(mForec2Region.y + 34);
     const uint16_t chartWidth = static_cast<uint16_t>(mForec2Region.width - 2 * mSymbolX + 8);
-    const uint16_t chartHeight = 76;
+    const uint16_t chartHeight = (mCurrentOrientation == DisplayOrientation::PORTRAIT) ? 76 : 92;
     const uint16_t barSpacing = 2;
     const uint16_t barWidth = static_cast<uint16_t>(chartWidth / 24 - barSpacing);
 
@@ -2667,10 +2718,20 @@ void DisplayEPaper579::loadChartsFromRTC() {
     }
     mForecastChart.maxWattsPerHour = rtc_forecastMaxWattsPerHour;
     mForecastChart.maxCumulativeWh = rtc_forecastMaxCumulativeWh;
-    mForecastChart.currentHour = rtc_forecastCurrentHour;
+
+    // NEU: Aktuelle Stunde IMMER aktualisieren (könnte sich seit letztem Boot geändert haben)
+    time_t now = Timer.getTimestamp();
+    if (now >= 946684800) {  // NTP synced?
+        time_t localTime = gTimezone.toLocal(now);
+        struct tm* timeinfo = localtime(&localTime);
+        mForecastChart.currentHour = static_cast<uint8_t>(timeinfo->tm_hour);
+    } else {
+        mForecastChart.currentHour = rtc_forecastCurrentHour;  // Fallback: RTC-Wert
+    }
+
     mForecastChart.isInitialized = rtc_forecastInitialized;
     mForecastChart.lastApiUpdate = rtc_forecastLastApiUpdate;
-    mForecastChart.apiUrl = "https://api.forecast.solar/J892Xg7968r9T9d8/estimate/48.4438537/9.8902548/90/W/3.9/10/W/2.1?limit=1&full=1&resolution=60";
+    mForecastChart.apiUrl = FORECAST_API_URL;
 }
 
 void DisplayEPaper579::saveChartsToRTC() {
