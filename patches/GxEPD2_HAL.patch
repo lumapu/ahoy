@@ -457,6 +457,7 @@ diff --git a/src/epd/GxEPD2_154_D67.h b/src/epd/GxEPD2_154_D67.h
      // methods (virtual)
      //  Support for Bitmaps (Sprites) to Controller Buffer and to Screen
      void clearScreen(uint8_t value = 0xFF); // init controller memory and screen (default white)
+
 diff --git a/src/epd/GxEPD2_154_M09.cpp b/src/epd/GxEPD2_154_M09.cpp
 --- a/src/epd/GxEPD2_154_M09.cpp
 +++ b/src/epd/GxEPD2_154_M09.cpp
@@ -544,6 +545,7 @@ diff --git a/src/epd/GxEPD2_370_TC1.h b/src/epd/GxEPD2_370_TC1.h
      // methods (virtual)
      //  Support for Bitmaps (Sprites) to Controller Buffer and to Screen
      void clearScreen(uint8_t value = 0xFF); // init controller memory and screen (default white)
+
 diff --git a/src/epd/GxEPD2_420.cpp b/src/epd/GxEPD2_420.cpp
 --- a/src/epd/GxEPD2_420.cpp
 +++ b/src/epd/GxEPD2_420.cpp
@@ -584,6 +586,50 @@ diff --git a/src/epd/GxEPD2_420.h b/src/epd/GxEPD2_420.h
      // constructor
 -    GxEPD2_420(int16_t cs, int16_t dc, int16_t rst, int16_t busy);
 +    GxEPD2_420(GxEPD2_HalInterface *hal);
+     // methods (virtual)
+     //  Support for Bitmaps (Sprites) to Controller Buffer and to Screen
+     void clearScreen(uint8_t value = 0xFF); // init controller memory and screen (default white)
+
+diff --git a/src/gdey/GxEPD2_579_GDEY0579T93.cpp b/src/gdey/GxEPD2_579_GDEY0579T93.cpp
+--- a/src/gdey/GxEPD2_579_GDEY0579T93.cpp
++++ b/src/gdey/GxEPD2_579_GDEY0579T93.cpp
+@@ -13,8 +13,8 @@
+
+ #include "GxEPD2_579_GDEY0579T93.h"
+
+-GxEPD2_579_GDEY0579T93::GxEPD2_579_GDEY0579T93(int16_t cs, int16_t dc, int16_t rst, int16_t busy) :
+-  GxEPD2_EPD(cs, dc, rst, busy, HIGH, 10000000, WIDTH, HEIGHT, panel, hasColor, hasPartialUpdate, hasFastPartialUpdate)
++GxEPD2_579_GDEY0579T93::GxEPD2_579_GDEY0579T93(GxEPD2_HalInterface *hal) :
++  GxEPD2_EPD(hal, HIGH, 10000000, WIDTH, HEIGHT, panel, hasColor, hasPartialUpdate, hasFastPartialUpdate)
+ {
+ }
+
+@@ -420,7 +420,7 @@ void GxEPD2_579_GDEY0579T93::powerOff()
+ void GxEPD2_579_GDEY0579T93::hibernate()
+ {
+   _PowerOff();
+-  if (_rst >= 0)
++  if (_hal->isRst())
+   {
+     _writeCommand(0x10); // deep sleep mode
+     _writeData(0x1);     // enter deep sleep
+diff --git a/src/gdey/GxEPD2_579_GDEY0579T93.h b/src/gdey/GxEPD2_579_GDEY0579T93.h
+--- a/src/gdey/GxEPD2_579_GDEY0579T93.h
++++ b/src/gdey/GxEPD2_579_GDEY0579T93.h
+@@ -16,6 +16,7 @@
+ #define _GxEPD2_579_GDEY0579T93_H_
+
+ #include "../GxEPD2_EPD.h"
++#include "../GxEPD2_Hal.h"
+
+ class GxEPD2_579_GDEY0579T93 : public GxEPD2_EPD
+ {
+@@ -36,7 +37,7 @@ class GxEPD2_579_GDEY0579T93 : public GxEPD2_EPD
+     static const uint16_t full_refresh_time = 2200; // ms, e.g. 2183998us
+     static const uint16_t partial_refresh_time = 450; // ms, e.g. 421000us
+     // constructor
+-    GxEPD2_579_GDEY0579T93(int16_t cs, int16_t dc, int16_t rst, int16_t busy);
++    GxEPD2_579_GDEY0579T93(GxEPD2_HalInterface *hal);
      // methods (virtual)
      //  Support for Bitmaps (Sprites) to Controller Buffer and to Screen
      void clearScreen(uint8_t value = 0xFF); // init controller memory and screen (default white)

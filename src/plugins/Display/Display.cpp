@@ -25,6 +25,7 @@ Display::Display(IApp *app, HmSystem *sys)
     , ssd1306 {}
     , ssd1309 {}
     #if defined(ESP32)
+    , epaper579 {}
     , epaper370 {}
     , epaper154 {}
     , sharp {}
@@ -134,6 +135,14 @@ void Display::setup(SettingDisplay *cfg) {
             // NEU: App-Referenz über IApp Interface setzen
             this->sharp.setApp(this->app);
             break;
+
+        case DISP_TYPE_T12_EPAPER:
+            this->refreshCycle = 0;
+            this->epaper579.config(this->cfg->rot, this->cfg->pwrSaveAtIvOffline);
+            this->epaper579.init(this->cfg->type, this->cfg->disp_cs, this->cfg->disp_dc, this->cfg->disp_reset, this->cfg->disp_busy, this->cfg->disp_clk, this->cfg->disp_data);
+            // NEU: App-Referenz über IApp Interface setzen
+            this->epaper579.setApp(this->app);
+            break;
         #endif
 
         default: break;
@@ -189,6 +198,8 @@ void Display::loop() {
             this->epaper370.refreshLoop();
         } else if (DISP_TYPE_T10_EPAPER == this->cfg->type) {
             this->epaper154.refreshLoop();
+        } else if (DISP_TYPE_T12_EPAPER == this->cfg->type) {
+            this->epaper579.refreshLoop();
         }
     }
     #endif
@@ -291,7 +302,7 @@ void Display::loop() {
             this->epaper370.tickerSecond();
         }
 
-        // Handle T10 ePaper - 1.54" (alt)
+        // Handle T10 ePaper - 1.54"
         else if (DISP_TYPE_T10_EPAPER == this->cfg->type) {
 
             // ePaper: Nur bei newPayload oder Timeout aktualisieren
@@ -322,6 +333,23 @@ void Display::loop() {
                 }
             }
         }
+
+        // Handle T12 ePaper - 5.79"
+        else if (DISP_TYPE_T12_EPAPER == this->cfg->type) {
+
+            // ePaper: Nur bei newPayload oder Timeout aktualisieren
+            if (this->newPayload || payloadTimeout) {
+                DataScreen();
+                this->newPayload = false;
+
+                // Bei Timeout den Timer zurücksetzen
+                if (payloadTimeout) {
+                    this->lastPayloadTime = millis();
+                }
+            }
+
+            this->epaper579.tickerSecond();
+        }
         #endif
 
         updateTimeInfo(millis() - start);
@@ -347,6 +375,7 @@ void Display::loop() {
             switch(this->cfg->type) {
                 case DISP_TYPE_T9_EPAPER:
                 case DISP_TYPE_T10_EPAPER:
+                case DISP_TYPE_T12_EPAPER:
                     delayTime = 100; // ePaper sehr langsam
                     break;
                 case DISP_TYPE_T0_NONE:
@@ -556,7 +585,7 @@ void Display::DataScreen() {
     }
 
 #if defined(ESP32)
-    // Handle T9 ePaper - 3.7" (neu mit Sharp-Layout)
+    // Handle T9 ePaper - 3.7"
     else if (DISP_TYPE_T9_EPAPER == this->cfg->type) {
         String devName = this->app->getDeviceName();
 
@@ -575,13 +604,13 @@ void Display::DataScreen() {
         this->epaper370.processAsyncUpdate();
 
         this->refreshCycle++;
-        if (this->refreshCycle > 1000) {
+        if (this->refreshCycle > 500) {
             this->epaper370.fullRefresh();
             this->refreshCycle = 0;
         }
     }
 
-    // Handle T10 ePaper - 1.54" (alt)
+    // Handle T10 ePaper - 1.54"
     else if (DISP_TYPE_T10_EPAPER == this->cfg->type) {
         String devName = this->app->getDeviceName();
 
@@ -597,7 +626,7 @@ void Display::DataScreen() {
         this->epaper154.processAsyncUpdate();
 
         this->refreshCycle++;
-        if (this->refreshCycle > 1000) {
+        if (this->refreshCycle > 500) {
             this->epaper154.fullRefresh();
             this->refreshCycle = 0;
         }
@@ -617,6 +646,31 @@ void Display::DataScreen() {
             devName
         );
         this->sharp.processAsyncUpdate();
+    }
+
+    // Handle T12 ePaper - 5.79"
+    else if (DISP_TYPE_T12_EPAPER == this->cfg->type) {
+        String devName = this->app->getDeviceName();
+
+        this->epaper579.requestAsyncUpdate(
+            round(totalPower),
+            round(totalYieldDay),
+            round(totalYieldTotal),
+            nrprod,
+            this->app->getIp(),
+            this->app->isNetworkConnected([](String ip) {}),
+            devName,
+            worstRssi
+        );
+//      this->epaper579.setWifiRssi(this->displayData.WifiRSSI);
+//      this->epaper579.setMqttConnected(this->displayData.MQTTSymbol);
+        this->epaper579.processAsyncUpdate();
+
+        this->refreshCycle++;
+        if (this->refreshCycle > 1000) {
+            this->epaper579.fullRefresh();
+            this->refreshCycle = 0;
+        }
     }
 #endif
 }

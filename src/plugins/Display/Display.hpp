@@ -20,6 +20,7 @@
 #include "../../hm/NrfRadio.hpp"
 #include "../../utils/helper.h"
 #include "../plugin_lang.h"
+#include "Display_ePaper_579.h"
 #include "Display_ePaper_370.h"
 #include "Display_ePaper_154.h"
 #include "Display_SHARP.h"
@@ -79,15 +80,16 @@ class Display : public Component {
         uint32_t lastPayloadTime;
         SettingDisplay *cfg;
         uint16_t refreshCycle;
-        static const uint32_t PAYLOAD_TIMEOUT = 5000;  // 5 Sekunden
+        static const uint32_t PAYLOAD_TIMEOUT = 10000;  // 10 Sekunden
 
         DisplaySH1106 sh1106;
         DisplaySSD1306 ssd1306;
         DisplaySSD1309 ssd1309;
 
         #if defined(ESP32)
+        DisplayEPaper579 epaper579;    // T12 - 5.79" Display
         DisplayEPaper370 epaper370;    // T9 - 3.7" Display
-        DisplayEPaper154 epaper154;  // T10 - 1.54" Display
+        DisplayEPaper154 epaper154;    // T10 - 1.54" Display
         DisplaySHARP sharp;
         #endif
 };

@@ -45,7 +45,8 @@ enum {
     DISP_TYPE_T8_SSD1309_128X64 = 8,
     DISP_TYPE_T9_EPAPER         = 9,
     DISP_TYPE_T10_EPAPER        = 10,
-    DISP_TYPE_T11_SHARP         = 11
+    DISP_TYPE_T11_SHARP         = 11,
+    DISP_TYPE_T12_EPAPER        = 12
 };
 
 typedef struct {

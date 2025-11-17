@@ -716,6 +716,7 @@
                 displays.push([11, "SHARP Memory 400x240 (2.7\" LCD)"]);
                 displays.push([10, "Waveshare 200x200 (1.54\" ePaper)"]);
                 displays.push([9, "Waveshare 480x280 (3.7\" ePaper)"]);
+                displays.push([12, "Waveshare 792x272 (5.79\" ePaper)"]);
                 /*ENDIF_ESP32*/
 
                 /*IF_ESP32*/
@@ -1065,7 +1066,8 @@
                             [8,  [1,1,1,1,1,0]], //SSD1309_128x64 SPI
                             [9, [1,1,1,1,1,1]], //ePaper
                             [10, [1,1,1,1,1,1]], //ePaper
-                            [11, [1,1,1,0,0,0]]  //SHARP
+                            [11, [1,1,1,0,0,0]],  //SHARP
+                            [12, [1,1,1,1,1,1]] //ePaper
                         ])
                         change(pinMap, pins, e.value)
 
@@ -1082,7 +1084,8 @@
                             [8,  [0,0,1,1]], //SSD1309_128x64 SPI
                             [9, [0,0,0,0]], //ePaper
                             [10, [0,0,0,0]], //ePaper
-                            [11, [0,0,0,0]]  //SHARP
+                            [11, [0,0,0,0]],  //SHARP
+                            [12, [0,0,0,0]] //ePaper
                         ])
                         change(optMap, opts, e.value)
                         hideShow("pirPin", (optMap.get(parseInt(e.value))[3] && (document.getElementById("screenSaver").value == "2")))

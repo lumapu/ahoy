@@ -1,5 +1,4 @@
 // Display_ePaper_370.cpp
-// Angepasst an Sharp-Display Layout mit ePaper AsyncUpdate-Logic
 
 #include "Display_ePaper_370.h"
 
@@ -303,17 +302,6 @@ void DisplayEPaper370::fullRefresh() {
 void DisplayEPaper370::refreshLoop() {
     switch(mRefreshState) {
         case RefreshStatus::LOGO:
-            _display->setRotation(0);
-            _display->setFullWindow();
-            _display->firstPage();
-            _display->fillScreen(GxEPD_BLACK);
-            if(_display->nextPage()) { resetBusyStats370(); return; }
-
-            _display->setFullWindow();
-            _display->firstPage();
-            _display->fillScreen(GxEPD_WHITE);
-            if(_display->nextPage()) { resetBusyStats370(); return; }
-
             _display->setFullWindow();
             _display->setRotation(mDisplayRotation);
             _display->firstPage();
@@ -659,7 +647,7 @@ void DisplayEPaper370::renderWifi() {
         drawWifiSignalBars(barsX, barsY, mExtraInfo.wifiSignal);
 
         char wifiValue[16];
-        if (mExtraInfo.hasExtraData && mExtraInfo.wifiSignal != -99) {
+        if (mExtraInfo.wifiSignal != -99) {
             snprintf(wifiValue, sizeof(wifiValue), "%d", mExtraInfo.wifiSignal);
         } else {
             snprintf(wifiValue, sizeof(wifiValue), "---");
@@ -716,7 +704,6 @@ void DisplayEPaper370::drawWifiSignalBars(int16_t x, int16_t y, int16_t rssi) {
     }
 }
 
-// Neue Render-Funktion für Radio-Signal hinzufügen:
 void DisplayEPaper370::renderRadio() {
     if (mCurrentOrientation != DisplayOrientation::PORTRAIT) return;
 
@@ -735,12 +722,10 @@ void DisplayEPaper370::renderRadio() {
     _display->setCursor(labelX, radioY);
     _display->print("Radio:");
 
-    // Radio Signal Bars zeichnen (ähnlich WiFi)
     int16_t barsX = static_cast<int16_t>(centerX - 40);
     int16_t barsY = static_cast<int16_t>(radioY - 16);
     drawRadioSignalBars(barsX, barsY, mPendingRadioSignal);
 
-    // Wert anzeigen
     char radioValue[16];
     if (mPendingRadioSignal != -99) {
         snprintf(radioValue, sizeof(radioValue), "%d", mPendingRadioSignal);
@@ -753,7 +738,6 @@ void DisplayEPaper370::renderRadio() {
     _display->setCursor(radioValueX, radioY);
     _display->print(radioValue);
 
-    // Einheit
     _display->setFont(getExtraUnitFont());
     _display->getTextBounds("dBm", 0, 0, &x1, &y1, &w, &h);
     int16_t radioUnitX = static_cast<int16_t>(unitX - w);
@@ -762,7 +746,6 @@ void DisplayEPaper370::renderRadio() {
     _display->print("dBm");
 }
 
-// Neue Funktion für Radio Signal Bars:
 void DisplayEPaper370::drawRadioSignalBars(int16_t x, int16_t y, int16_t rssi) {
     const uint16_t barWidth = 6;
     const uint16_t barSpacing = 1;
@@ -770,11 +753,10 @@ void DisplayEPaper370::drawRadioSignalBars(int16_t x, int16_t y, int16_t rssi) {
     uint16_t heights[4] = {4, 8, 12, 16};
 
     uint8_t activeBars = 0;
-    if (rssi > -50) activeBars = 4;      // Ausgezeichnet
-    else if (rssi > -60) activeBars = 3; // Gut
-    else if (rssi > -70) activeBars = 2; // Mittel
-    else if (rssi > -80) activeBars = 1; // Schwach
-    // sonst 0 Balken (sehr schwach oder offline)
+    if (rssi > -50) activeBars = 4;
+    else if (rssi > -60) activeBars = 3;
+    else if (rssi > -70) activeBars = 2;
+    else if (rssi > -80) activeBars = 1;
 
     for (uint8_t i = 0; i < 4; i++) {
         int16_t barX = static_cast<int16_t>(x + i * (barWidth + barSpacing));
@@ -793,8 +775,8 @@ void DisplayEPaper370::renderExtraInfo() {
 
     _display->setTextColor(GxEPD_BLACK);
 
-    int16_t balken_y = static_cast<int16_t>(mPowerRegion.y + mPowerRegion.height);
-    _display->fillRect(mPowerRegion.x, balken_y, mPowerRegion.width, 3, GxEPD_BLACK);
+//    int16_t balken_y = static_cast<int16_t>(mPowerRegion.y + mPowerRegion.height);
+//    _display->fillRect(mPowerRegion.x, balken_y, mPowerRegion.width, 3, GxEPD_BLACK);
     _display->fillRect(mExtraRegion.x, mExtraRegion.y, mExtraRegion.width, 3, GxEPD_BLACK);
 
     if (shouldShowChart()) {
@@ -927,10 +909,6 @@ bool DisplayEPaper370::checkForChanges() {
 
     bool forceAll = mFirstDisplayAfterBoot || (mCachedTotalPower < 0) ||
                    (mCachedIP.length() == 0) || (mCachedIsprod == 255);
-
-//    static uint32_t lastDisplayUpdate = 0;
-//    uint32_t timeSinceLastUpdate = millis() - lastDisplayUpdate;
-//    if (!forceAll && timeSinceLastUpdate < 500) return false;
 
     #ifdef PLUGIN_DISPLAY_DEBUG
     Log.info("ePaper: Checking for changes - ForceAll=%s, FirstBoot=%s",
@@ -1138,7 +1116,6 @@ bool DisplayEPaper370::checkForChanges() {
 
     if (hasChanges) {
         _changed = true;
-//        lastDisplayUpdate = millis();
     }
 
     #ifdef PLUGIN_DISPLAY_DEBUG
@@ -1162,473 +1139,500 @@ void DisplayEPaper370::processAsyncUpdate() {
 
     if (currentTime - lastStepTime < 200) return;
 
-    switch(mAsyncStep) {
-        case AsyncDisplayStep::IDLE:
-            break;
+    bool workDone = false;
+    int maxSteps = 16;  // Sicherheitsnetz gegen Endlosschleife
 
-        case AsyncDisplayStep::CHECK_CHANGES:
-            if (checkForChanges()) {
-                mAsyncStep = AsyncDisplayStep::LOGO_TRANSITION;
-                #ifdef PLUGIN_DISPLAY_DEBUG
-                Log.info("ePaper: Changes detected - starting render sequence");
-                #endif
-            } else {
-                resetAsyncState();
-                #ifdef PLUGIN_DISPLAY_DEBUG
-                Log.info("ePaper: No changes detected - aborting update");
-                #endif
-            }
-            lastStepTime = currentTime;
-            break;
+    while (!workDone && maxSteps > 0) {
+        maxSteps--;
 
-        case AsyncDisplayStep::LOGO_TRANSITION:
-            if (mLogoDisplayed) {
-                #ifdef PLUGIN_DISPLAY_DEBUG
-                Log.info("ePaper: → Logo transition (clearing screen)");
-                #endif
-                _display->setFullWindow();
-                _display->firstPage();
-                _display->fillScreen(GxEPD_WHITE);
-                if (_display->nextPage()) {
+        switch(mAsyncStep) {
+            case AsyncDisplayStep::IDLE:
+                workDone = true;   // nichts zu tun
+                break;
+
+            case AsyncDisplayStep::CHECK_CHANGES:
+                if (checkForChanges()) {
+                    mAsyncStep = AsyncDisplayStep::LOGO_TRANSITION;
+                    #ifdef PLUGIN_DISPLAY_DEBUG
+                    Log.info("ePaper: Changes detected - starting render sequence");
+                    #endif
+                } else {
+                    resetAsyncState();
+                    #ifdef PLUGIN_DISPLAY_DEBUG
+                    Log.info("ePaper: No changes detected - aborting update");
+                    #endif
+                }
+                lastStepTime = currentTime;
+                workDone = true;  // CHECK_CHANGES immer stoppen
+                break;
+
+            case AsyncDisplayStep::LOGO_TRANSITION:
+                if (mLogoDisplayed) {
+                    #ifdef PLUGIN_DISPLAY_DEBUG
+                    Log.info("ePaper: → Logo transition (clearing screen)");
+                    #endif
+                    _display->setFullWindow();
+                    _display->firstPage();
+                    _display->fillScreen(GxEPD_WHITE);
+                    if (_display->nextPage()) {
+                        resetBusyStats370();
+                        return;
+                    }
                     resetBusyStats370();
-                    return;
+                    mLogoDisplayed = false;
+                    #ifdef PLUGIN_DISPLAY_DEBUG
+                    Log.info("ePaper: Logo cleared - transition complete");
+                    #endif
                 }
-                resetBusyStats370();
-                mLogoDisplayed = false;
-                #ifdef PLUGIN_DISPLAY_DEBUG
-                Log.info("ePaper: Logo cleared - transition complete");
-                #endif
-            }
-            mAsyncStep = AsyncDisplayStep::CONTENT_RENDER;
-            lastStepTime = currentTime;
-            break;
+                mAsyncStep = AsyncDisplayStep::CONTENT_RENDER;
+                lastStepTime = currentTime;
+                // Kein workDone, weiterspringen !
+                break;
 
-        case AsyncDisplayStep::CONTENT_RENDER:
-            if (mFirstDisplayAfterBoot || (mCachedTotalPower < 0) ||
-                (mCachedIP.length() == 0) || (mCachedIsprod == 255)) {
+            case AsyncDisplayStep::CONTENT_RENDER:
+                if (mFirstDisplayAfterBoot || (mCachedTotalPower < 0) ||
+                    (mCachedIP.length() == 0) || (mCachedIsprod == 255)) {
 
-                #ifdef PLUGIN_DISPLAY_DEBUG
-                Log.info("ePaper: → Boot mode: Complete display render");
-                uint32_t renderStart = millis();
-                #endif
+                    #ifdef PLUGIN_DISPLAY_DEBUG
+                    Log.info("ePaper: → Boot mode: Complete display render");
+                    uint32_t renderStart = millis();
+                    #endif
 
-                _display->setPartialWindow(0, 0, _display->width(), _display->height());
-                _display->firstPage();
-                renderHeader();
-                renderStaticSymbols();
-                renderPower();
-                renderDailyEnergy();
-                renderTotalEnergy();
-                renderStatus();
+                    _display->setPartialWindow(0, 0, _display->width(), _display->height());
+                    _display->firstPage();
+                    renderHeader();
+                    renderStaticSymbols();
+                    renderPower();
+                    renderDailyEnergy();
+                    renderTotalEnergy();
+                    renderStatus();
 
-                if (mCurrentOrientation == DisplayOrientation::PORTRAIT) {
-                    renderExtraInfo();
+                    if (mCurrentOrientation == DisplayOrientation::PORTRAIT) {
+                        renderExtraInfo();
+                    }
+
+                    if (mCurrentOrientation == DisplayOrientation::LANDSCAPE) {
+                        renderMqtt();
+                    }
+
+                    renderWifi();
+
+                    if (mCurrentOrientation == DisplayOrientation::PORTRAIT) {
+                        renderRadio();
+                    }
+
+                    renderFooter();
+
+                    if (_display->nextPage()) {
+                        resetBusyStats370();
+                        return;
+                    }
+
+                    resetBusyStats370();
+
+                    mNeedSymbolsUpdate = false;
+                    mNeedHeaderUpdate = false;
+                    mNeedPowerUpdate = false;
+                    mNeedDailyUpdate = false;
+                    mNeedDailyUnitUpdate = false;
+                    mNeedTotalUpdate = false;
+                    mNeedTotalUnitUpdate = false;
+                    mNeedStatusUpdate = false;
+                    mNeedExtraUpdate = false;
+                    mNeedWifiUpdate = false;
+                    mNeedRadioUpdate = false;
+                    mNeedMqttUpdate = false;
+                    mNeedFooterUpdate = false;
+                    mFirstDisplayAfterBoot = false;
+
+                    mAsyncStep = AsyncDisplayStep::POWER_OFF;
+                    workDone = true;  // Full Refresh ist Arbeit!
+
+                    #ifdef PLUGIN_DISPLAY_DEBUG
+                    Log.info("ePaper: Boot render completed in %lu ms", millis() - renderStart);
+                    #endif
+                } else {
+                    mAsyncStep = AsyncDisplayStep::STEP_SYMBOLS;
+                    #ifdef PLUGIN_DISPLAY_DEBUG
+                    Log.info("ePaper: → Starting step-by-step render sequence");
+                    #endif
                 }
+                lastStepTime = currentTime;
+                break;
 
-                if (mCurrentOrientation == DisplayOrientation::LANDSCAPE) {
+            case AsyncDisplayStep::STEP_SYMBOLS:
+                if (mNeedSymbolsUpdate) {
+                    #ifdef PLUGIN_DISPLAY_DEBUG
+                    Log.info("ePaper: → Step 1/11: Rendering symbols");
+                    uint32_t renderStart = millis();
+                    #endif
+
+                    uint16_t symbolAreaWidth = (mCurrentOrientation == DisplayOrientation::PORTRAIT) ? 40 : 70;
+                    int16_t symbol_height = static_cast<int16_t>(mStatusRegion.y - mDailyRegion.y + mStatusRegion.height);
+                    _display->setPartialWindow(0, mDailyRegion.y, symbolAreaWidth, symbol_height);
+                    _display->firstPage();
+                    renderStaticSymbols();
+                    if (_display->nextPage()) {
+                        resetBusyStats370();
+                        return;
+                    }
+                    resetBusyStats370();
+                    mNeedSymbolsUpdate = false;
+                    workDone = true;  // Arbeit erledigt!
+
+                    #ifdef PLUGIN_DISPLAY_DEBUG
+                    Log.info("ePaper: Symbols rendered in %lu ms", millis() - renderStart);
+                    #endif
+                }
+                #ifdef PLUGIN_DISPLAY_DEBUG
+                else {
+                    Log.info("ePaper: → Step 1/11: Symbols skipped (no update needed)");
+                }
+                #endif
+                mAsyncStep = AsyncDisplayStep::STEP_HEADER;
+                lastStepTime = currentTime;
+                break;
+
+            case AsyncDisplayStep::STEP_HEADER:
+                if (mNeedHeaderUpdate) {
+                    #ifdef PLUGIN_DISPLAY_DEBUG
+                    Log.info("ePaper: → Step 2/11: Rendering header");
+                    uint32_t renderStart = millis();
+                    #endif
+
+                    _display->setPartialWindow(mHeaderRegion.x, mHeaderRegion.y, mHeaderRegion.width, mHeaderRegion.height);
+                    _display->firstPage();
+                    renderHeader();
+                    if (_display->nextPage()) {
+                        resetBusyStats370();
+                        return;
+                    }
+                    resetBusyStats370();
+                    mNeedHeaderUpdate = false;
+                    workDone = true;  // Arbeit erledigt!
+
+                    #ifdef PLUGIN_DISPLAY_DEBUG
+                    Log.info("ePaper: Header rendered in %lu ms", millis() - renderStart);
+                    #endif
+                }
+                #ifdef PLUGIN_DISPLAY_DEBUG
+                else {
+                    Log.info("ePaper: → Step 2/11: Header skipped (no update needed)");
+                }
+                #endif
+                mAsyncStep = AsyncDisplayStep::STEP_MQTT;
+                lastStepTime = currentTime;
+                break;
+
+            case AsyncDisplayStep::STEP_MQTT:
+                if (mCurrentOrientation == DisplayOrientation::LANDSCAPE && mNeedMqttUpdate) {
+                    #ifdef PLUGIN_DISPLAY_DEBUG
+                    Log.info("ePaper: → Step 3/11: Rendering MQTT");
+                    uint32_t renderStart = millis();
+                    #endif
+
+                    _display->setPartialWindow(mMqttRegion.x, mMqttRegion.y, mMqttRegion.width, mMqttRegion.height);
+                    _display->firstPage();
                     renderMqtt();
+                    if (_display->nextPage()) {
+                        resetBusyStats370();
+                        return;
+                    }
+                    resetBusyStats370();
+                    mNeedMqttUpdate = false;
+                    workDone = true;  // Arbeit erledigt!
+
+                    #ifdef PLUGIN_DISPLAY_DEBUG
+                    Log.info("ePaper: MQTT rendered in %lu ms", millis() - renderStart);
+                    #endif
                 }
+                #ifdef PLUGIN_DISPLAY_DEBUG
+                else {
+                    Log.info("ePaper: → Step 3/11: MQTT skipped (no update needed or portrait mode)");
+                }
+                #endif
+                mAsyncStep = AsyncDisplayStep::STEP_WIFI;
+                lastStepTime = currentTime;
+                break;
 
-                renderWifi();
+            case AsyncDisplayStep::STEP_WIFI:
+                if (mNeedWifiUpdate) {
+                    #ifdef PLUGIN_DISPLAY_DEBUG
+                    Log.info("ePaper: → Step 4/11: Rendering WiFi");
+                    uint32_t renderStart = millis();
+                    #endif
 
-                // NEU: Radio im Portrait-Modus
-                if (mCurrentOrientation == DisplayOrientation::PORTRAIT) {
+                    _display->setPartialWindow(mWifiRegion.x, mWifiRegion.y, mWifiRegion.width, mWifiRegion.height);
+                    _display->firstPage();
+                    renderWifi();
+                    if (_display->nextPage()) {
+                        resetBusyStats370();
+                        return;
+                    }
+                    resetBusyStats370();
+                    mNeedWifiUpdate = false;
+                    workDone = true;  // Arbeit erledigt!
+
+                    #ifdef PLUGIN_DISPLAY_DEBUG
+                    Log.info("ePaper: WiFi rendered in %lu ms", millis() - renderStart);
+                    #endif
+                }
+                #ifdef PLUGIN_DISPLAY_DEBUG
+                else {
+                    Log.info("ePaper: → Step 4/11: WiFi skipped (no update needed)");
+                }
+                #endif
+                mAsyncStep = AsyncDisplayStep::STEP_RADIO;
+                lastStepTime = currentTime;
+                break;
+
+            case AsyncDisplayStep::STEP_RADIO:
+                if (mCurrentOrientation == DisplayOrientation::PORTRAIT && mNeedRadioUpdate) {
+                    #ifdef PLUGIN_DISPLAY_DEBUG
+                    Log.info("ePaper: → Step 5/11: Rendering Radio");
+                    uint32_t renderStart = millis();
+                    #endif
+
+                    _display->setPartialWindow(mRadioRegion.x, mRadioRegion.y, mRadioRegion.width, mRadioRegion.height);
+                    _display->firstPage();
                     renderRadio();
-                }
-
-                renderFooter();
-
-                if (_display->nextPage()) {
+                    if (_display->nextPage()) {
+                        resetBusyStats370();
+                        return;
+                    }
                     resetBusyStats370();
-                    return;
+                    mNeedRadioUpdate = false;
+                    workDone = true;  // Arbeit erledigt!
+
+                    #ifdef PLUGIN_DISPLAY_DEBUG
+                    Log.info("ePaper: Radio rendered in %lu ms", millis() - renderStart);
+                    #endif
                 }
+                #ifdef PLUGIN_DISPLAY_DEBUG
+                else {
+                    Log.info("ePaper: → Step 5/11: Radio skipped (no update needed or landscape mode)");
+                }
+                #endif
+                mAsyncStep = AsyncDisplayStep::STEP_POWER;
+                lastStepTime = currentTime;
+                break;
 
-                resetBusyStats370();
+            case AsyncDisplayStep::STEP_POWER:
+                if (mNeedPowerUpdate) {
+                    #ifdef PLUGIN_DISPLAY_DEBUG
+                    Log.info("ePaper: → Step 6/11: Rendering power (%.0fW)", mPendingTotalPower);
+                    uint32_t renderStart = millis();
+                    #endif
 
-                mNeedSymbolsUpdate = false;
-                mNeedHeaderUpdate = false;
-                mNeedPowerUpdate = false;
-                mNeedDailyUpdate = false;
-                mNeedDailyUnitUpdate = false;
-                mNeedTotalUpdate = false;
-                mNeedTotalUnitUpdate = false;
-                mNeedStatusUpdate = false;
-                mNeedExtraUpdate = false;
-                mNeedWifiUpdate = false;
-                mNeedRadioUpdate = false;
-                mNeedMqttUpdate = false;
-                mNeedFooterUpdate = false;
-                mFirstDisplayAfterBoot = false;
+                    _display->setPartialWindow(mPowerRegion.x, mPowerRegion.y, mPowerRegion.width, mPowerRegion.height);
+                    _display->firstPage();
+                    renderPower();
+                    if (_display->nextPage()) {
+                        resetBusyStats370();
+                        return;
+                    }
+                    resetBusyStats370();
+                    mNeedPowerUpdate = false;
+                    workDone = true;  // Arbeit erledigt!
 
+                    #ifdef PLUGIN_DISPLAY_DEBUG
+                    Log.info("ePaper: Power rendered in %lu ms", millis() - renderStart);
+                    #endif
+                }
+                #ifdef PLUGIN_DISPLAY_DEBUG
+                else {
+                    Log.info("ePaper: → Step 6/11: Power skipped (no update needed)");
+                }
+                #endif
+                mAsyncStep = AsyncDisplayStep::STEP_DAILY;
+                lastStepTime = currentTime;
+                break;
+
+            case AsyncDisplayStep::STEP_DAILY:
+                if (mNeedDailyUpdate || mNeedDailyUnitUpdate) {
+                    #ifdef PLUGIN_DISPLAY_DEBUG
+                    Log.info("ePaper: → Step 7/11: Rendering daily energy (%.0fWh)", mPendingTotalYieldDay);
+                    uint32_t renderStart = millis();
+                    #endif
+
+                    uint16_t clearX = static_cast<uint16_t>(mSymbolX + 35);
+                    uint16_t clearW = static_cast<uint16_t>(mDailyRegion.width - clearX);
+                    _display->setPartialWindow(clearX, mDailyRegion.y, clearW, mDailyRegion.height);
+                    _display->firstPage();
+                    renderDailyEnergy();
+                    if (_display->nextPage()) {
+                        resetBusyStats370();
+                        return;
+                    }
+                    resetBusyStats370();
+                    mNeedDailyUpdate = false;
+                    mNeedDailyUnitUpdate = false;
+                    workDone = true;  // Arbeit erledigt!
+
+                    #ifdef PLUGIN_DISPLAY_DEBUG
+                    Log.info("ePaper: Daily rendered in %lu ms", millis() - renderStart);
+                    #endif
+                }
+                #ifdef PLUGIN_DISPLAY_DEBUG
+                else {
+                    Log.info("ePaper: → Step 7/11: Daily energy skipped (no update needed)");
+                }
+                #endif
+                mAsyncStep = AsyncDisplayStep::STEP_TOTAL;
+                lastStepTime = currentTime;
+                break;
+
+            case AsyncDisplayStep::STEP_TOTAL:
+                if (mNeedTotalUpdate || mNeedTotalUnitUpdate) {
+                    #ifdef PLUGIN_DISPLAY_DEBUG
+                    Log.info("ePaper: → Step 8/11: Rendering total energy (%.0fkWh)", mPendingTotalYieldTotal);
+                    uint32_t renderStart = millis();
+                    #endif
+
+                    uint16_t clearX = static_cast<uint16_t>(mSymbolX + 35);
+                    uint16_t clearW = static_cast<uint16_t>(mTotalRegion.width - clearX);
+                    _display->setPartialWindow(clearX, mTotalRegion.y, clearW, mTotalRegion.height);
+                    _display->firstPage();
+                    renderTotalEnergy();
+                    if (_display->nextPage()) {
+                        resetBusyStats370();
+                        return;
+                    }
+                    resetBusyStats370();
+                    mNeedTotalUpdate = false;
+                    mNeedTotalUnitUpdate = false;
+                    workDone = true;  // Arbeit erledigt!
+
+                    #ifdef PLUGIN_DISPLAY_DEBUG
+                    Log.info("ePaper: Total rendered in %lu ms", millis() - renderStart);
+                    #endif
+                }
+                #ifdef PLUGIN_DISPLAY_DEBUG
+                else {
+                    Log.info("ePaper: → Step 8/11: Total energy skipped (no update needed)");
+                }
+                #endif
+                mAsyncStep = AsyncDisplayStep::STEP_STATUS;
+                lastStepTime = currentTime;
+                break;
+
+            case AsyncDisplayStep::STEP_STATUS:
+                if (mNeedStatusUpdate) {
+                    #ifdef PLUGIN_DISPLAY_DEBUG
+                    Log.info("ePaper: → Step 9/11: Rendering status");
+                    uint32_t renderStart = millis();
+                    #endif
+
+                    uint16_t clearX = static_cast<uint16_t>(mSymbolX + 35);
+                    uint16_t clearW = static_cast<uint16_t>(mStatusRegion.width - clearX);
+                    _display->setPartialWindow(clearX, mStatusRegion.y, clearW, mStatusRegion.height);
+                    _display->firstPage();
+                    renderStatus();
+                    if (_display->nextPage()) {
+                        resetBusyStats370();
+                        return;
+                    }
+                    resetBusyStats370();
+                    mNeedStatusUpdate = false;
+                    workDone = true;  // Arbeit erledigt!
+
+                    #ifdef PLUGIN_DISPLAY_DEBUG
+                    Log.info("ePaper: Status rendered in %lu ms", millis() - renderStart);
+                    #endif
+                }
+                #ifdef PLUGIN_DISPLAY_DEBUG
+                else {
+                    Log.info("ePaper: → Step 9/11: Status skipped (no update needed)");
+                }
+                #endif
+                mAsyncStep = AsyncDisplayStep::STEP_EXTRA;
+                lastStepTime = currentTime;
+                break;
+
+            case AsyncDisplayStep::STEP_EXTRA:
+                if (mCurrentOrientation == DisplayOrientation::PORTRAIT && mNeedExtraUpdate) {
+                    #ifdef PLUGIN_DISPLAY_DEBUG
+                    Log.info("ePaper: → Step 10/11: Rendering extra region");
+                    uint32_t renderStart = millis();
+                    #endif
+
+                    _display->setPartialWindow(mExtraRegion.x, mExtraRegion.y, mExtraRegion.width, mExtraRegion.height);
+                    _display->firstPage();
+                    renderExtraInfo();
+                    if (_display->nextPage()) {
+                        resetBusyStats370();
+                        return;
+                    }
+                    resetBusyStats370();
+                    mNeedExtraUpdate = false;
+                    workDone = true;  // Arbeit erledigt!
+
+                    #ifdef PLUGIN_DISPLAY_DEBUG
+                    Log.info("ePaper: Extra rendered in %lu ms", millis() - renderStart);
+                    #endif
+                }
+                #ifdef PLUGIN_DISPLAY_DEBUG
+                else {
+                    Log.info("ePaper: → Step 10/11: Extra region skipped (no update needed or landscape mode)");
+                }
+                #endif
+                mAsyncStep = AsyncDisplayStep::STEP_FOOTER;
+                lastStepTime = currentTime;
+                break;
+
+            case AsyncDisplayStep::STEP_FOOTER:
+                if (mNeedFooterUpdate) {
+                    #ifdef PLUGIN_DISPLAY_DEBUG
+                    Log.info("ePaper: → Step 11/11: Rendering footer");
+                    uint32_t renderStart = millis();
+                    #endif
+
+                    _display->setPartialWindow(mFooterRegion.x, mFooterRegion.y, mFooterRegion.width, mFooterRegion.height);
+                    _display->firstPage();
+                    renderFooter();
+                    if (_display->nextPage()) {
+                        resetBusyStats370();
+                        return;
+                    }
+                    resetBusyStats370();
+                    mNeedFooterUpdate = false;
+                    workDone = true;  // Arbeit erledigt!
+
+                    #ifdef PLUGIN_DISPLAY_DEBUG
+                    Log.info("ePaper: Footer rendered in %lu ms", millis() - renderStart);
+                    #endif
+                }
+                #ifdef PLUGIN_DISPLAY_DEBUG
+                else {
+                    Log.info("ePaper: → Step 11/11: Footer skipped (no update needed)");
+                }
+                #endif
                 mAsyncStep = AsyncDisplayStep::POWER_OFF;
+                lastStepTime = currentTime;
+                break;
 
+            case AsyncDisplayStep::POWER_OFF:
                 #ifdef PLUGIN_DISPLAY_DEBUG
-                Log.info("ePaper: Boot render completed in %lu ms", millis() - renderStart);
+                Log.info("ePaper: → Display power off - sequence complete");
                 #endif
-            } else {
-                mAsyncStep = AsyncDisplayStep::STEP_SYMBOLS;
+                printBusyStatistics();
+                mAsyncStep = AsyncDisplayStep::COMPLETE;
+                lastStepTime = currentTime;
+                workDone = true;  // Stoppen !
+                break;
+
+            case AsyncDisplayStep::COMPLETE:
                 #ifdef PLUGIN_DISPLAY_DEBUG
-                Log.info("ePaper: → Starting step-by-step render sequence");
+                Log.info("ePaper: Update sequence finished - system idle");
                 #endif
-            }
-            lastStepTime = currentTime;
-            break;
+                resetAsyncState();
+                workDone = true;  // Fertig !
+                break;
 
-        case AsyncDisplayStep::STEP_SYMBOLS:
-            if (mNeedSymbolsUpdate) {
-                #ifdef PLUGIN_DISPLAY_DEBUG
-                Log.info("ePaper: → Step 1/11: Rendering symbols");
-                uint32_t renderStart = millis();
-                #endif
-
-                uint16_t symbolAreaWidth = (mCurrentOrientation == DisplayOrientation::PORTRAIT) ? 40 : 70;
-                int16_t symbol_height = static_cast<int16_t>(mStatusRegion.y - mDailyRegion.y + mStatusRegion.height);
-                _display->setPartialWindow(0, mDailyRegion.y, symbolAreaWidth, symbol_height);
-                _display->firstPage();
-                renderStaticSymbols();
-                if (_display->nextPage()) {
-                    resetBusyStats370();
-                    return;
-                }
-                resetBusyStats370();
-                mNeedSymbolsUpdate = false;
-
-                #ifdef PLUGIN_DISPLAY_DEBUG
-                Log.info("ePaper: Symbols rendered in %lu ms", millis() - renderStart);
-                #endif
-            }
-            #ifdef PLUGIN_DISPLAY_DEBUG
-            else {
-                Log.info("ePaper: → Step 1/11: Symbols skipped (no update needed)");
-            }
-            #endif
-            mAsyncStep = AsyncDisplayStep::STEP_HEADER;
-            lastStepTime = currentTime;
-            break;
-
-        case AsyncDisplayStep::STEP_HEADER:
-            if (mNeedHeaderUpdate) {
-                #ifdef PLUGIN_DISPLAY_DEBUG
-                Log.info("ePaper: → Step 2/11: Rendering header");
-                uint32_t renderStart = millis();
-                #endif
-
-                _display->setPartialWindow(mHeaderRegion.x, mHeaderRegion.y, mHeaderRegion.width, mHeaderRegion.height);
-                _display->firstPage();
-                renderHeader();
-                if (_display->nextPage()) {
-                    resetBusyStats370();
-                    return;
-                }
-                resetBusyStats370();
-                mNeedHeaderUpdate = false;
-
-                #ifdef PLUGIN_DISPLAY_DEBUG
-                Log.info("ePaper: Header rendered in %lu ms", millis() - renderStart);
-                #endif
-            }
-            #ifdef PLUGIN_DISPLAY_DEBUG
-            else {
-                Log.info("ePaper: → Step 2/11: Header skipped (no update needed)");
-            }
-            #endif
-            mAsyncStep = AsyncDisplayStep::STEP_MQTT;
-            lastStepTime = currentTime;
-            break;
-
-        case AsyncDisplayStep::STEP_MQTT:
-            if (mCurrentOrientation == DisplayOrientation::LANDSCAPE && mNeedMqttUpdate) {
-                #ifdef PLUGIN_DISPLAY_DEBUG
-                Log.info("ePaper: → Step 3/11: Rendering MQTT");
-                uint32_t renderStart = millis();
-                #endif
-
-                _display->setPartialWindow(mMqttRegion.x, mMqttRegion.y, mMqttRegion.width, mMqttRegion.height);
-                _display->firstPage();
-                renderMqtt();
-                if (_display->nextPage()) {
-                    resetBusyStats370();
-                    return;
-                }
-                resetBusyStats370();
-                mNeedMqttUpdate = false;
-
-                #ifdef PLUGIN_DISPLAY_DEBUG
-                Log.info("ePaper: MQTT rendered in %lu ms", millis() - renderStart);
-                #endif
-            }
-            #ifdef PLUGIN_DISPLAY_DEBUG
-            else {
-                Log.info("ePaper: → Step 3/11: MQTT skipped (no update needed or portrait mode)");
-            }
-            #endif
-            mAsyncStep = AsyncDisplayStep::STEP_WIFI;
-            lastStepTime = currentTime;
-            break;
-
-        case AsyncDisplayStep::STEP_WIFI:
-            if (mNeedWifiUpdate) {
-                #ifdef PLUGIN_DISPLAY_DEBUG
-                Log.info("ePaper: → Step 4/11: Rendering WiFi");
-                uint32_t renderStart = millis();
-                #endif
-
-                _display->setPartialWindow(mWifiRegion.x, mWifiRegion.y, mWifiRegion.width, mWifiRegion.height);
-                _display->firstPage();
-                renderWifi();
-                if (_display->nextPage()) {
-                    resetBusyStats370();
-                    return;
-                }
-                resetBusyStats370();
-                mNeedWifiUpdate = false;
-
-                #ifdef PLUGIN_DISPLAY_DEBUG
-                Log.info("ePaper: WiFi rendered in %lu ms", millis() - renderStart);
-                #endif
-            }
-            #ifdef PLUGIN_DISPLAY_DEBUG
-            else {
-                Log.info("ePaper: → Step 4/11: WiFi skipped (no update needed)");
-            }
-            #endif
-            mAsyncStep = AsyncDisplayStep::STEP_RADIO;
-            lastStepTime = currentTime;
-            break;
-
-        case AsyncDisplayStep::STEP_RADIO:
-            if (mCurrentOrientation == DisplayOrientation::PORTRAIT && mNeedRadioUpdate) {
-                #ifdef PLUGIN_DISPLAY_DEBUG
-                Log.info("ePaper: → Step 5/11: Rendering Radio");
-                uint32_t renderStart = millis();
-                #endif
-
-                _display->setPartialWindow(mRadioRegion.x, mRadioRegion.y, mRadioRegion.width, mRadioRegion.height);
-                _display->firstPage();
-                renderRadio();
-                if (_display->nextPage()) {
-                    resetBusyStats370();
-                    return;
-                }
-                resetBusyStats370();
-                mNeedRadioUpdate = false;
-
-                #ifdef PLUGIN_DISPLAY_DEBUG
-                Log.info("ePaper: Radio rendered in %lu ms", millis() - renderStart);
-                #endif
-            }
-            #ifdef PLUGIN_DISPLAY_DEBUG
-            else {
-                Log.info("ePaper: → Step 5/11: Radio skipped (no update needed or landscape mode)");
-            }
-            #endif
-            mAsyncStep = AsyncDisplayStep::STEP_POWER;
-            lastStepTime = currentTime;
-            break;
-
-        case AsyncDisplayStep::STEP_POWER:
-            if (mNeedPowerUpdate) {
-                #ifdef PLUGIN_DISPLAY_DEBUG
-                Log.info("ePaper: → Step 6/11: Rendering power (%.0fW)", mPendingTotalPower);
-                uint32_t renderStart = millis();
-                #endif
-
-                _display->setPartialWindow(mPowerRegion.x, mPowerRegion.y, mPowerRegion.width, mPowerRegion.height);
-                _display->firstPage();
-                renderPower();
-                if (_display->nextPage()) {
-                    resetBusyStats370();
-                    return;
-                }
-                resetBusyStats370();
-                mNeedPowerUpdate = false;
-
-                #ifdef PLUGIN_DISPLAY_DEBUG
-                Log.info("ePaper: Power rendered in %lu ms", millis() - renderStart);
-                #endif
-            }
-            #ifdef PLUGIN_DISPLAY_DEBUG
-            else {
-                Log.info("ePaper: → Step 6/11: Power skipped (no update needed)");
-            }
-            #endif
-            mAsyncStep = AsyncDisplayStep::STEP_DAILY;
-            lastStepTime = currentTime;
-            break;
-
-        case AsyncDisplayStep::STEP_DAILY:
-            if (mNeedDailyUpdate || mNeedDailyUnitUpdate) {
-                #ifdef PLUGIN_DISPLAY_DEBUG
-                Log.info("ePaper: → Step 7/11: Rendering daily energy (%.0fWh)", mPendingTotalYieldDay);
-                uint32_t renderStart = millis();
-                #endif
-
-                uint16_t clearX = static_cast<uint16_t>(mSymbolX + 35);
-                uint16_t clearW = static_cast<uint16_t>(mDailyRegion.width - clearX);
-                _display->setPartialWindow(clearX, mDailyRegion.y, clearW, mDailyRegion.height);
-                _display->firstPage();
-                renderDailyEnergy();
-                if (_display->nextPage()) {
-                    resetBusyStats370();
-                    return;
-                }
-                resetBusyStats370();
-                mNeedDailyUpdate = false;
-                mNeedDailyUnitUpdate = false;
-
-                #ifdef PLUGIN_DISPLAY_DEBUG
-                Log.info("ePaper: Daily rendered in %lu ms", millis() - renderStart);
-                #endif
-            }
-            #ifdef PLUGIN_DISPLAY_DEBUG
-            else {
-                Log.info("ePaper: → Step 7/11: Daily energy skipped (no update needed)");
-            }
-            #endif
-            mAsyncStep = AsyncDisplayStep::STEP_TOTAL;
-            lastStepTime = currentTime;
-            break;
-
-        case AsyncDisplayStep::STEP_TOTAL:
-            if (mNeedTotalUpdate || mNeedTotalUnitUpdate) {
-                #ifdef PLUGIN_DISPLAY_DEBUG
-                Log.info("ePaper: → Step 8/11: Rendering total energy (%.0fkWh)", mPendingTotalYieldTotal);
-                uint32_t renderStart = millis();
-                #endif
-
-                uint16_t clearX = static_cast<uint16_t>(mSymbolX + 35);
-                uint16_t clearW = static_cast<uint16_t>(mTotalRegion.width - clearX);
-                _display->setPartialWindow(clearX, mTotalRegion.y, clearW, mTotalRegion.height);
-                _display->firstPage();
-                renderTotalEnergy();
-                if (_display->nextPage()) {
-                    resetBusyStats370();
-                    return;
-                }
-                resetBusyStats370();
-                mNeedTotalUpdate = false;
-                mNeedTotalUnitUpdate = false;
-
-                #ifdef PLUGIN_DISPLAY_DEBUG
-                Log.info("ePaper: Total rendered in %lu ms", millis() - renderStart);
-                #endif
-            }
-            #ifdef PLUGIN_DISPLAY_DEBUG
-            else {
-                Log.info("ePaper: → Step 8/11: Total energy skipped (no update needed)");
-            }
-            #endif
-            mAsyncStep = AsyncDisplayStep::STEP_STATUS;
-            lastStepTime = currentTime;
-            break;
-
-        case AsyncDisplayStep::STEP_STATUS:
-            if (mNeedStatusUpdate) {
-                #ifdef PLUGIN_DISPLAY_DEBUG
-                Log.info("ePaper: → Step 9/11: Rendering status");
-                uint32_t renderStart = millis();
-                #endif
-
-                uint16_t clearX = static_cast<uint16_t>(mSymbolX + 35);
-                uint16_t clearW = static_cast<uint16_t>(mStatusRegion.width - clearX);
-                _display->setPartialWindow(clearX, mStatusRegion.y, clearW, mStatusRegion.height);
-                _display->firstPage();
-                renderStatus();
-                if (_display->nextPage()) {
-                    resetBusyStats370();
-                    return;
-                }
-                resetBusyStats370();
-                mNeedStatusUpdate = false;
-
-                #ifdef PLUGIN_DISPLAY_DEBUG
-                Log.info("ePaper: Status rendered in %lu ms", millis() - renderStart);
-                #endif
-            }
-            #ifdef PLUGIN_DISPLAY_DEBUG
-            else {
-                Log.info("ePaper: → Step 9/11: Status skipped (no update needed)");
-            }
-            #endif
-            mAsyncStep = AsyncDisplayStep::STEP_EXTRA;
-            lastStepTime = currentTime;
-            break;
-
-        case AsyncDisplayStep::STEP_EXTRA:
-            if (mCurrentOrientation == DisplayOrientation::PORTRAIT && mNeedExtraUpdate) {
-                #ifdef PLUGIN_DISPLAY_DEBUG
-                Log.info("ePaper: → Step 10/11: Rendering extra region");
-                uint32_t renderStart = millis();
-                #endif
-
-                _display->setPartialWindow(mExtraRegion.x, mExtraRegion.y, mExtraRegion.width, mExtraRegion.height);
-                _display->firstPage();
-                renderExtraInfo();
-                if (_display->nextPage()) {
-                    resetBusyStats370();
-                    return;
-                }
-                resetBusyStats370();
-                mNeedExtraUpdate = false;
-
-                #ifdef PLUGIN_DISPLAY_DEBUG
-                Log.info("ePaper: Extra rendered in %lu ms", millis() - renderStart);
-                #endif
-            }
-            #ifdef PLUGIN_DISPLAY_DEBUG
-            else {
-                Log.info("ePaper: → Step 10/11: Extra region skipped (no update needed or landscape mode)");
-            }
-            #endif
-            mAsyncStep = AsyncDisplayStep::STEP_FOOTER;
-            lastStepTime = currentTime;
-            break;
-
-        case AsyncDisplayStep::STEP_FOOTER:
-            if (mNeedFooterUpdate) {
-                #ifdef PLUGIN_DISPLAY_DEBUG
-                Log.info("ePaper: → Step 11/11: Rendering footer");
-                uint32_t renderStart = millis();
-                #endif
-
-                _display->setPartialWindow(mFooterRegion.x, mFooterRegion.y, mFooterRegion.width, mFooterRegion.height);
-                _display->firstPage();
-                renderFooter();
-                if (_display->nextPage()) {
-                    resetBusyStats370();
-                    return;
-                }
-                resetBusyStats370();
-                mNeedFooterUpdate = false;
-
-                #ifdef PLUGIN_DISPLAY_DEBUG
-                Log.info("ePaper: Footer rendered in %lu ms", millis() - renderStart);
-                #endif
-            }
-            #ifdef PLUGIN_DISPLAY_DEBUG
-            else {
-                Log.info("ePaper: → Step 11/11: Footer skipped (no update needed)");
-            }
-            #endif
-            mAsyncStep = AsyncDisplayStep::POWER_OFF;
-            lastStepTime = currentTime;
-            break;
-
-        case AsyncDisplayStep::POWER_OFF:
-            #ifdef PLUGIN_DISPLAY_DEBUG
-            Log.info("ePaper: → Display power off - sequence complete");
-            #endif
-            printBusyStatistics();
-            mAsyncStep = AsyncDisplayStep::COMPLETE;
-            lastStepTime = currentTime;
-            break;
-
-        case AsyncDisplayStep::COMPLETE:
-            #ifdef PLUGIN_DISPLAY_DEBUG
-            Log.info("ePaper: Update sequence finished - system idle");
-            #endif
-            resetAsyncState();
-            break;
+            default:
+                workDone = true;  // Sicherheit
+                break;
+        }
     }
 
     vTaskDelay(pdMS_TO_TICKS(10));

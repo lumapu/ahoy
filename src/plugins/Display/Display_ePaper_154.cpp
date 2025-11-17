@@ -416,10 +416,6 @@ void DisplayEPaper154::requestAsyncUpdate(float totalPower, float totalYieldDay,
     mAsyncStartTime = millis();
 }
 
-// ===============================================================================
-// KOMPLETT ÜBERARBEITETE processAsyncUpdate() - Non-blocking State-Machine
-// ===============================================================================
-
 void DisplayEPaper154::processAsyncUpdate() {
     if(!mAsyncUpdateRequested || mAsyncStep == AsyncDisplayStep::IDLE) {
         return;
@@ -428,341 +424,350 @@ void DisplayEPaper154::processAsyncUpdate() {
     static uint32_t lastStepTime = 0;
     uint32_t currentTime = millis();
 
-    // Rate limiting zwischen Steps (200ms minimum)
     if (currentTime - lastStepTime < 200) {
         return;
     }
 
-    switch(mAsyncStep) {
-        case AsyncDisplayStep::IDLE:
-            break;
+    bool workDone = false;
+    int maxSteps = 12;  // Sicherheitsnetz gegen Endlosschleife
 
-        case AsyncDisplayStep::CHECK_CHANGES:
-            if(checkForChanges()) {
-                mAsyncStep = AsyncDisplayStep::LOGO_TRANSITION;
-                #ifdef PLUGIN_DISPLAY_DEBUG
-                Log.info("ePaper: Changes detected - starting render sequence");
-                #endif
-            } else {
-                // Keine Änderungen - Update abbrechen
-                resetAsyncState();
-                #ifdef PLUGIN_DISPLAY_DEBUG
-                Log.info("ePaper: No changes detected - aborting update");
-                #endif
-            }
-            lastStepTime = currentTime;
-            break;
+    while (!workDone && maxSteps > 0) {
+        maxSteps--;
 
-        case AsyncDisplayStep::LOGO_TRANSITION:
-            if (mLogoDisplayed) {
-                #ifdef PLUGIN_DISPLAY_DEBUG
-                Log.info("ePaper: → Step: Logo transition (clearing screen)");
-                #endif
-                _display->setFullWindow();
-                _display->firstPage();
-                _display->fillScreen(GxEPD_WHITE);
-                if(_display->nextPage()) {
-                    resetBusyStats154();
-                    return; // Warten auf nächsten Zyklus
+        switch(mAsyncStep) {
+            case AsyncDisplayStep::IDLE:
+                workDone = true;  // nichts zu tun !
+                break;
+
+            case AsyncDisplayStep::CHECK_CHANGES:
+                if(checkForChanges()) {
+                    mAsyncStep = AsyncDisplayStep::LOGO_TRANSITION;
+                    #ifdef PLUGIN_DISPLAY_DEBUG
+                    Log.info("ePaper: Changes detected - starting render sequence");
+                    #endif
+                } else {
+                    resetAsyncState();
+                    #ifdef PLUGIN_DISPLAY_DEBUG
+                    Log.info("ePaper: No changes detected - aborting update");
+                    #endif
                 }
-                resetBusyStats154();
-                mLogoDisplayed = false;
-                #ifdef PLUGIN_DISPLAY_DEBUG
-                Log.info("ePaper: Logo cleared - transition complete");
-                #endif
-            }
-            mAsyncStep = AsyncDisplayStep::CONTENT_RENDER;
-            lastStepTime = currentTime;
-            break;
+                lastStepTime = currentTime;
+                workDone = true;  // CHECK_CHANGES immer stoppen
+                break;
 
-        case AsyncDisplayStep::CONTENT_RENDER:
-            // Boot-Modus: Alles in einem Rutsch
-            if (mFirstDisplayAfterBoot || (mCachedTotalPower < 0) ||
-                (mCachedIP.length() == 0) || (mCachedIsprod == 255)) {
-
-                #ifdef PLUGIN_DISPLAY_DEBUG
-                Log.info("ePaper: → Boot mode: Complete display render");
-                uint32_t renderStart = millis();
-                #endif
-
-                _display->setPartialWindow(0, 0, _display->width(), _display->height());
-                _display->firstPage();
-                renderHeader();
-                renderStaticSymbols();
-                renderPower();
-                renderDailyEnergy();
-                renderTotalEnergy();
-                renderStatus();
-                renderFooter();
-                if(_display->nextPage()) {
-                    resetBusyStats154();
-                    return; // Warten
-                }
-                resetBusyStats154();
-
-                // Alle Update-Flags zurücksetzen nach Boot
-                mNeedSymbolsUpdate = false;
-                mNeedHeaderUpdate = false;
-                mNeedPowerUpdate = false;
-                mNeedDailyUpdate = false;
-                mNeedDailyUnitUpdate = false;
-                mNeedTotalUpdate = false;
-                mNeedTotalUnitUpdate = false;
-                mNeedStatusUpdate = false;
-                mNeedFooterUpdate = false;
-                mFirstDisplayAfterBoot = false;
-
-                mAsyncStep = AsyncDisplayStep::POWER_OFF;
-
-                #ifdef PLUGIN_DISPLAY_DEBUG
-                Log.info("ePaper: Boot render completed in %lu ms", millis() - renderStart);
-                #endif
-            } else {
-                // Step-by-Step Modus
-                mAsyncStep = AsyncDisplayStep::STEP_SYMBOLS;
-                #ifdef PLUGIN_DISPLAY_DEBUG
-                Log.info("ePaper: → Starting step-by-step render sequence");
-                #endif
-            }
-            lastStepTime = currentTime;
-            break;
-
-        case AsyncDisplayStep::STEP_SYMBOLS:
-            if (mNeedSymbolsUpdate) {
-                #ifdef PLUGIN_DISPLAY_DEBUG
-                Log.info("ePaper: → Step 1/7: Rendering symbols");
-                uint32_t renderStart = millis();
-                #endif
-
-                _display->setPartialWindow(0, DAILY_REGION.y, 40, (uint16_t)(STATUS_REGION.y - DAILY_REGION.y + 22));
-                _display->firstPage();
-                renderStaticSymbols();
-                if(_display->nextPage()) {
-                    resetBusyStats154();
-                    return; // Warten
-                }
-                resetBusyStats154();
-
-                mNeedSymbolsUpdate = false;
-
-                #ifdef PLUGIN_DISPLAY_DEBUG
-                Log.info("ePaper: Symbols rendered in %lu ms", millis() - renderStart);
-                #endif
-            }
-            mAsyncStep = AsyncDisplayStep::STEP_HEADER;
-            lastStepTime = currentTime;
-            break;
-
-        case AsyncDisplayStep::STEP_HEADER:
-            if (mNeedHeaderUpdate) {
-                #ifdef PLUGIN_DISPLAY_DEBUG
-                Log.info("ePaper: → Step 2/7: Rendering header");
-                uint32_t renderStart = millis();
-                #endif
-
-                _display->setPartialWindow(HEADER_REGION.x, HEADER_REGION.y, HEADER_REGION.width, HEADER_REGION.height);
-                _display->firstPage();
-                renderHeader();
-                if(_display->nextPage()) {
-                    resetBusyStats154();
-                    return; // Warten
-                }
-                resetBusyStats154();
-
-                mNeedHeaderUpdate = false;
-
-                #ifdef PLUGIN_DISPLAY_DEBUG
-                Log.info("ePaper: Header rendered in %lu ms", millis() - renderStart);
-                #endif
-            }
-            mAsyncStep = AsyncDisplayStep::STEP_POWER;
-            lastStepTime = currentTime;
-            break;
-
-        case AsyncDisplayStep::STEP_POWER:
-            if (mNeedPowerUpdate) {
-                #ifdef PLUGIN_DISPLAY_DEBUG
-                Log.info("ePaper: → Step 3/7: Rendering power (%gW)", mPendingTotalPower);
-                uint32_t renderStart = millis();
-                #endif
-
-                _display->setPartialWindow(POWER_REGION.x, POWER_REGION.y, POWER_REGION.width, POWER_REGION.height);
-                _display->firstPage();
-                renderPower();
-                if(_display->nextPage()) {
-                    resetBusyStats154();
-                    return; // Warten
-                }
-                resetBusyStats154();
-
-                mNeedPowerUpdate = false;
-
-                #ifdef PLUGIN_DISPLAY_DEBUG
-                Log.info("ePaper: Power rendered in %lu ms", millis() - renderStart);
-                #endif
-            }
-            mAsyncStep = AsyncDisplayStep::STEP_DAILY;
-            lastStepTime = currentTime;
-            break;
-
-        case AsyncDisplayStep::STEP_DAILY:
-            if (mNeedDailyUpdate || mNeedDailyUnitUpdate) {
-                #ifdef PLUGIN_DISPLAY_DEBUG
-                Log.info("ePaper: → Step 4/7: Rendering daily energy (%gW)", mPendingTotalYieldDay);
-                uint32_t renderStart = millis();
-                #endif
-
-                // Intelligente Window-Größe
-                if (mNeedDailyUpdate && !mNeedDailyUnitUpdate) {
-                    _display->setPartialWindow(40, DAILY_REGION.y, 100, DAILY_REGION.height);
+            case AsyncDisplayStep::LOGO_TRANSITION:
+                if (mLogoDisplayed) {
+                    #ifdef PLUGIN_DISPLAY_DEBUG
+                    Log.info("ePaper: → Step: Logo transition (clearing screen)");
+                    #endif
+                    _display->setFullWindow();
                     _display->firstPage();
-                    renderDailyValueOnly();
+                    _display->fillScreen(GxEPD_WHITE);
                     if(_display->nextPage()) {
                         resetBusyStats154();
-                        return; // Warten
+                        return;
                     }
                     resetBusyStats154();
-                } else {
-                    _display->setPartialWindow(40, DAILY_REGION.y, 160, DAILY_REGION.height);
+                    mLogoDisplayed = false;
+                    #ifdef PLUGIN_DISPLAY_DEBUG
+                    Log.info("ePaper: Logo cleared - transition complete");
+                    #endif
+                }
+                mAsyncStep = AsyncDisplayStep::CONTENT_RENDER;
+                lastStepTime = currentTime;
+                // Kein workDone, weiterspringen !
+                break;
+
+            case AsyncDisplayStep::CONTENT_RENDER:
+                if (mFirstDisplayAfterBoot || (mCachedTotalPower < 0) ||
+                    (mCachedIP.length() == 0) || (mCachedIsprod == 255)) {
+
+                    #ifdef PLUGIN_DISPLAY_DEBUG
+                    Log.info("ePaper: → Boot mode: Complete display render");
+                    uint32_t renderStart = millis();
+                    #endif
+
+                    _display->setPartialWindow(0, 0, _display->width(), _display->height());
                     _display->firstPage();
+                    renderHeader();
+                    renderStaticSymbols();
+                    renderPower();
                     renderDailyEnergy();
-                    if(_display->nextPage()) {
-                        resetBusyStats154();
-                        return; // Warten
-                    }
-                    resetBusyStats154();
-                }
-
-                mNeedDailyUpdate = false;
-                mNeedDailyUnitUpdate = false;
-
-                #ifdef PLUGIN_DISPLAY_DEBUG
-                Log.info("ePaper: Daily energy rendered in %lu ms", millis() - renderStart);
-                #endif
-            }
-            mAsyncStep = AsyncDisplayStep::STEP_TOTAL;
-            lastStepTime = currentTime;
-            break;
-
-        case AsyncDisplayStep::STEP_TOTAL:
-            if (mNeedTotalUpdate || mNeedTotalUnitUpdate) {
-                #ifdef PLUGIN_DISPLAY_DEBUG
-                Log.info("ePaper: → Step 5/7: Rendering total energy (%gW)", mPendingTotalYieldTotal);
-                uint32_t renderStart = millis();
-                #endif
-
-                // Intelligente Window-Größe
-                if (mNeedTotalUpdate && !mNeedTotalUnitUpdate) {
-                    _display->setPartialWindow(40, TOTAL_REGION.y, 100, TOTAL_REGION.height);
-                    _display->firstPage();
-                    renderTotalValueOnly();
-                    if(_display->nextPage()) {
-                        resetBusyStats154();
-                        return; // Warten
-                    }
-                    resetBusyStats154();
-                } else {
-                    _display->setPartialWindow(40, TOTAL_REGION.y, 160, TOTAL_REGION.height);
-                    _display->firstPage();
                     renderTotalEnergy();
+                    renderStatus();
+                    renderFooter();
                     if(_display->nextPage()) {
                         resetBusyStats154();
                         return; // Warten
                     }
                     resetBusyStats154();
+
+                    // Alle Update-Flags zurücksetzen nach Boot
+                    mNeedSymbolsUpdate = false;
+                    mNeedHeaderUpdate = false;
+                    mNeedPowerUpdate = false;
+                    mNeedDailyUpdate = false;
+                    mNeedDailyUnitUpdate = false;
+                    mNeedTotalUpdate = false;
+                    mNeedTotalUnitUpdate = false;
+                    mNeedStatusUpdate = false;
+                    mNeedFooterUpdate = false;
+                    mFirstDisplayAfterBoot = false;
+
+                    mAsyncStep = AsyncDisplayStep::POWER_OFF;
+
+                    #ifdef PLUGIN_DISPLAY_DEBUG
+                    Log.info("ePaper: Boot render completed in %lu ms", millis() - renderStart);
+                    #endif
+                } else {
+                    // Step-by-Step Modus
+                    mAsyncStep = AsyncDisplayStep::STEP_SYMBOLS;
+                    workDone = true;  // Full Refresh ist Arbeit!
+
+                    #ifdef PLUGIN_DISPLAY_DEBUG
+                    Log.info("ePaper: → Starting step-by-step render sequence");
+                    #endif
                 }
+                lastStepTime = currentTime;
+                break;
 
-                mNeedTotalUpdate = false;
-                mNeedTotalUnitUpdate = false;
+            case AsyncDisplayStep::STEP_SYMBOLS:
+                if (mNeedSymbolsUpdate) {
+                    #ifdef PLUGIN_DISPLAY_DEBUG
+                    Log.info("ePaper: → Step 1/7: Rendering symbols");
+                    uint32_t renderStart = millis();
+                    #endif
 
-                #ifdef PLUGIN_DISPLAY_DEBUG
-                Log.info("ePaper: Total energy rendered in %lu ms", millis() - renderStart);
-                #endif
-            }
-            mAsyncStep = AsyncDisplayStep::STEP_STATUS;
-            lastStepTime = currentTime;
-            break;
-
-        case AsyncDisplayStep::STEP_STATUS:
-            if (mNeedStatusUpdate) {
-                #ifdef PLUGIN_DISPLAY_DEBUG
-                Log.info("ePaper: → Step 6/7: Rendering status");
-                uint32_t renderStart = millis();
-                #endif
-
-                _display->setPartialWindow(40, STATUS_REGION.y, 120, STATUS_REGION.height);
-                _display->firstPage();
-                renderStatus();
-                if(_display->nextPage()) {
+                    _display->setPartialWindow(0, DAILY_REGION.y, 40, (uint16_t)(STATUS_REGION.y - DAILY_REGION.y + 22));
+                    _display->firstPage();
+                    renderStaticSymbols();
+                    if(_display->nextPage()) {
+                        resetBusyStats154();
+                        return;
+                    }
                     resetBusyStats154();
-                    return; // Warten
+                    mNeedSymbolsUpdate = false;
+                    workDone = true;  // Arbeit erledigt!
+
+                    #ifdef PLUGIN_DISPLAY_DEBUG
+                    Log.info("ePaper: Symbols rendered in %lu ms", millis() - renderStart);
+                    #endif
                 }
-                resetBusyStats154();
+                mAsyncStep = AsyncDisplayStep::STEP_HEADER;
+                lastStepTime = currentTime;
+                break;
 
-                mNeedStatusUpdate = false;
+            case AsyncDisplayStep::STEP_HEADER:
+                if (mNeedHeaderUpdate) {
+                    #ifdef PLUGIN_DISPLAY_DEBUG
+                    Log.info("ePaper: → Step 2/7: Rendering header");
+                    uint32_t renderStart = millis();
+                    #endif
 
-                #ifdef PLUGIN_DISPLAY_DEBUG
-                Log.info("ePaper: Status rendered in %lu ms", millis() - renderStart);
-                #endif
-            }
-            mAsyncStep = AsyncDisplayStep::STEP_FOOTER;
-            lastStepTime = currentTime;
-            break;
-
-        case AsyncDisplayStep::STEP_FOOTER:
-            if (mNeedFooterUpdate) {
-                #ifdef PLUGIN_DISPLAY_DEBUG
-                Log.info("ePaper: → Step 7/7: Rendering footer");
-                uint32_t renderStart = millis();
-                #endif
-
-                _display->setPartialWindow(FOOTER_REGION.x, FOOTER_REGION.y, FOOTER_REGION.width, FOOTER_REGION.height);
-                _display->firstPage();
-                renderFooter();
-                if(_display->nextPage()) {
+                    _display->setPartialWindow(HEADER_REGION.x, HEADER_REGION.y, HEADER_REGION.width, HEADER_REGION.height);
+                    _display->firstPage();
+                    renderHeader();
+                    if(_display->nextPage()) {
+                        resetBusyStats154();
+                        return;
+                    }
                     resetBusyStats154();
-                    return; // Warten
+                    mNeedHeaderUpdate = false;
+                    workDone = true;  // Arbeit erledigt!
+
+                    #ifdef PLUGIN_DISPLAY_DEBUG
+                    Log.info("ePaper: Header rendered in %lu ms", millis() - renderStart);
+                    #endif
                 }
-                resetBusyStats154();
+                mAsyncStep = AsyncDisplayStep::STEP_POWER;
+                lastStepTime = currentTime;
+                break;
 
-                mNeedFooterUpdate = false;
+            case AsyncDisplayStep::STEP_POWER:
+                if (mNeedPowerUpdate) {
+                    #ifdef PLUGIN_DISPLAY_DEBUG
+                    Log.info("ePaper: → Step 3/7: Rendering power (%gW)", mPendingTotalPower);
+                    uint32_t renderStart = millis();
+                    #endif
 
+                    _display->setPartialWindow(POWER_REGION.x, POWER_REGION.y, POWER_REGION.width, POWER_REGION.height);
+                    _display->firstPage();
+                    renderPower();
+                    if(_display->nextPage()) {
+                        resetBusyStats154();
+                        return;
+                    }
+                    resetBusyStats154();
+                    mNeedPowerUpdate = false;
+                    workDone = true;  // Arbeit erledigt!
+
+                    #ifdef PLUGIN_DISPLAY_DEBUG
+                    Log.info("ePaper: Power rendered in %lu ms", millis() - renderStart);
+                    #endif
+                }
+                mAsyncStep = AsyncDisplayStep::STEP_DAILY;
+                lastStepTime = currentTime;
+                break;
+
+            case AsyncDisplayStep::STEP_DAILY:
+                if (mNeedDailyUpdate || mNeedDailyUnitUpdate) {
+                    #ifdef PLUGIN_DISPLAY_DEBUG
+                    Log.info("ePaper: → Step 4/7: Rendering daily energy (%gW)", mPendingTotalYieldDay);
+                    uint32_t renderStart = millis();
+                    #endif
+
+                    if (mNeedDailyUpdate && !mNeedDailyUnitUpdate) {
+                        _display->setPartialWindow(40, DAILY_REGION.y, 100, DAILY_REGION.height);
+                        _display->firstPage();
+                        renderDailyValueOnly();
+                        if(_display->nextPage()) {
+                            resetBusyStats154();
+                            return;
+                        }
+                        resetBusyStats154();
+                    } else {
+                        _display->setPartialWindow(40, DAILY_REGION.y, 160, DAILY_REGION.height);
+                        _display->firstPage();
+                        renderDailyEnergy();
+                        if(_display->nextPage()) {
+                            resetBusyStats154();
+                            return;
+                        }
+                        resetBusyStats154();
+                    }
+
+                    mNeedDailyUpdate = false;
+                    mNeedDailyUnitUpdate = false;
+                    workDone = true;  // Arbeit erledigt!
+
+                    #ifdef PLUGIN_DISPLAY_DEBUG
+                    Log.info("ePaper: Daily energy rendered in %lu ms", millis() - renderStart);
+                    #endif
+                }
+                mAsyncStep = AsyncDisplayStep::STEP_TOTAL;
+                lastStepTime = currentTime;
+                break;
+
+            case AsyncDisplayStep::STEP_TOTAL:
+                if (mNeedTotalUpdate || mNeedTotalUnitUpdate) {
+                    #ifdef PLUGIN_DISPLAY_DEBUG
+                    Log.info("ePaper: → Step 5/7: Rendering total energy (%gW)", mPendingTotalYieldTotal);
+                    uint32_t renderStart = millis();
+                    #endif
+
+                    if (mNeedTotalUpdate && !mNeedTotalUnitUpdate) {
+                        _display->setPartialWindow(40, TOTAL_REGION.y, 100, TOTAL_REGION.height);
+                        _display->firstPage();
+                        renderTotalValueOnly();
+                        if(_display->nextPage()) {
+                            resetBusyStats154();
+                            return;
+                        }
+                        resetBusyStats154();
+                    } else {
+                        _display->setPartialWindow(40, TOTAL_REGION.y, 160, TOTAL_REGION.height);
+                        _display->firstPage();
+                        renderTotalEnergy();
+                        if(_display->nextPage()) {
+                            resetBusyStats154();
+                            return;
+                        }
+                        resetBusyStats154();
+                    }
+                    mNeedTotalUpdate = false;
+                    mNeedTotalUnitUpdate = false;
+                    workDone = true;  // Arbeit erledigt!
+
+                    #ifdef PLUGIN_DISPLAY_DEBUG
+                    Log.info("ePaper: Total energy rendered in %lu ms", millis() - renderStart);
+                    #endif
+                }
+                mAsyncStep = AsyncDisplayStep::STEP_STATUS;
+                lastStepTime = currentTime;
+                break;
+
+            case AsyncDisplayStep::STEP_STATUS:
+                if (mNeedStatusUpdate) {
+                    #ifdef PLUGIN_DISPLAY_DEBUG
+                    Log.info("ePaper: → Step 6/7: Rendering status");
+                    uint32_t renderStart = millis();
+                    #endif
+
+                    _display->setPartialWindow(40, STATUS_REGION.y, 120, STATUS_REGION.height);
+                    _display->firstPage();
+                    renderStatus();
+                    if(_display->nextPage()) {
+                        resetBusyStats154();
+                        return;
+                    }
+                    resetBusyStats154();
+                    mNeedStatusUpdate = false;
+                    workDone = true;  // Arbeit erledigt!
+
+                    #ifdef PLUGIN_DISPLAY_DEBUG
+                    Log.info("ePaper: Status rendered in %lu ms", millis() - renderStart);
+                    #endif
+                }
+                mAsyncStep = AsyncDisplayStep::STEP_FOOTER;
+                lastStepTime = currentTime;
+                break;
+
+            case AsyncDisplayStep::STEP_FOOTER:
+                if (mNeedFooterUpdate) {
+                    #ifdef PLUGIN_DISPLAY_DEBUG
+                    Log.info("ePaper: → Step 7/7: Rendering footer");
+                    uint32_t renderStart = millis();
+                    #endif
+
+                    _display->setPartialWindow(FOOTER_REGION.x, FOOTER_REGION.y, FOOTER_REGION.width, FOOTER_REGION.height);
+                    _display->firstPage();
+                    renderFooter();
+                    if(_display->nextPage()) {
+                        resetBusyStats154();
+                        return;
+                    }
+                    resetBusyStats154();
+                    mNeedFooterUpdate = false;
+                    workDone = true;  // Arbeit erledigt!
+
+                    #ifdef PLUGIN_DISPLAY_DEBUG
+                    Log.info("ePaper: Footer rendered in %lu ms", millis() - renderStart);
+                    #endif
+                }
+                mAsyncStep = AsyncDisplayStep::POWER_OFF;
+                lastStepTime = currentTime;
+                break;
+
+            case AsyncDisplayStep::POWER_OFF:
                 #ifdef PLUGIN_DISPLAY_DEBUG
-                Log.info("ePaper: Footer rendered in %lu ms", millis() - renderStart);
+                Log.info("ePaper: → Final step: Display powered off - sequence complete");
                 #endif
-            }
-            mAsyncStep = AsyncDisplayStep::POWER_OFF;
-            lastStepTime = currentTime;
-            break;
+                printBusyStatistics();
+                mAsyncStep = AsyncDisplayStep::COMPLETE;
+                lastStepTime = currentTime;
+                workDone = true;  // Stoppen !
+                break;
 
-        case AsyncDisplayStep::POWER_OFF:
-            #ifdef PLUGIN_DISPLAY_DEBUG
-            Log.info("ePaper: → Final step: Display powered off - sequence complete");
-            #endif
-            printBusyStatistics();
-            mAsyncStep = AsyncDisplayStep::COMPLETE;
-            lastStepTime = currentTime;
-            break;
+            case AsyncDisplayStep::COMPLETE:
+                #ifdef PLUGIN_DISPLAY_DEBUG
+                Log.info("ePaper: Update sequence finished - system idle");
+                #endif
+                resetAsyncState();
+                workDone = true;  // Fertig!
+                break;
 
-        case AsyncDisplayStep::COMPLETE:
-            resetAsyncState();
-            #ifdef PLUGIN_DISPLAY_DEBUG
-            Log.info("ePaper: Update sequence finished - system idle");
-            #endif
-            break;
+            default:
+                workDone = true;  // Sicherheit
+                break;
+        }
     }
 
-    // Minimaler Delay zwischen State-Machine Steps
     vTaskDelay(pdMS_TO_TICKS(10));
 }
 
 bool DisplayEPaper154::isAsyncUpdateActive() const {
     return mAsyncUpdateRequested && (mAsyncStep != AsyncDisplayStep::IDLE);
 }
-
-// ===================================================================
-// ZUSÄTZLICH: Verbesserte checkForChanges() mit Toleranz
-// ===================================================================
 
 bool DisplayEPaper154::checkForChanges() {
     bool hasChanges = false;
@@ -1088,7 +1093,7 @@ void DisplayEPaper154::renderStatus() {
         snprintf(_fmtText, EPAPER_MAX_TEXT_LEN, "%d %s", mPendingIsprod, STR_ONLINE);
     }
 
-    _display->setCursor(55, (int16_t)(STATUS_REGION.y + 19));
+    _display->setCursor(60, (int16_t)(STATUS_REGION.y + 19));
     _display->print(_fmtText);
 
     mCachedIsprod = mPendingIsprod;
