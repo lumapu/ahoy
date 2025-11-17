@@ -7,7 +7,6 @@
 #include <Adafruit_GFX.h>
 #include <SPI.h>
 #include <Arduino.h>
-#include <WiFi.h>
 
 // FreeFonts from Adafruit_GFX
 #include <Fonts/FreeSans9pt7b.h>
@@ -33,7 +32,7 @@ class DisplaySHARP {
         void setApp(IApp* appPtr); // Interface-basierter App-Zugriff
 
         void requestAsyncUpdate(float totalPower, float totalYieldDay, float totalYieldTotal,
-                               uint8_t isprod, String ip, bool networkConnected, String deviceName = "");
+                               uint8_t isprod, String ip, bool networkConnected, String deviceName = "", int8_t wifiRssi = -99);
         void processAsyncUpdate();
         bool isAsyncUpdateActive() const;
 
@@ -184,6 +183,7 @@ class DisplaySHARP {
         String mPendingIp;
         String mPendingDeviceName;
         bool mPendingNetworkConnected;
+        int8_t mPendingWifiSignal;
         bool mAsyncUpdateRequested;
         String mCachedIp;
         bool mCachedNetworkConnected;

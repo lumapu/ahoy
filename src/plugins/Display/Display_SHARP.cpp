@@ -52,6 +52,7 @@ DisplaySHARP::DisplaySHARP()
     , mPendingTotalYieldTotal{0}
     , mPendingIsprod{0}
     , mPendingNetworkConnected{false}
+    , mPendingWifiSignal{-99}
     , mAsyncUpdateRequested{false}
     , mCachedNetworkConnected{false}
     , mCachedTotalPower{-1}
@@ -71,7 +72,7 @@ DisplaySHARP::DisplaySHARP()
     mExtraInfo.weeklyYield = 0;
     mExtraInfo.monthlyYield = 0;
     mExtraInfo.yearlyYield = 0;
-    mExtraInfo.wifiSignal = -999;
+    mExtraInfo.wifiSignal = -99;
     mExtraInfo.hasExtraData = false;
 
     // Hourly Chart initialisieren
@@ -217,7 +218,7 @@ void DisplaySHARP::setExtraInfo(float weekly, float monthly, float yearly, int16
 }
 
 void DisplaySHARP::requestAsyncUpdate(float totalPower, float totalYieldDay, float totalYieldTotal,
-                                     uint8_t isprod, String ip, bool networkConnected, String deviceName) {
+                                     uint8_t isprod, String ip, bool networkConnected, String deviceName, int8_t wifiRssi) {
     if (mAsyncStep != AsyncDisplayStep::IDLE) {
         // Parameter für nächstes Update speichern
         mPendingTotalPower = totalPower;
@@ -227,6 +228,7 @@ void DisplaySHARP::requestAsyncUpdate(float totalPower, float totalYieldDay, flo
         mPendingIp = ip;
         mPendingNetworkConnected = networkConnected;
         mPendingDeviceName = deviceName;
+        mPendingWifiSignal = wifiRssi;
         return;
     }
 
@@ -238,6 +240,7 @@ void DisplaySHARP::requestAsyncUpdate(float totalPower, float totalYieldDay, flo
     mPendingIp = ip;
     mPendingNetworkConnected = networkConnected;
     mPendingDeviceName = deviceName;
+    mPendingWifiSignal = wifiRssi;
     mAsyncUpdateRequested = true;
     mAsyncStep = AsyncDisplayStep::CHECK_CHANGES;
     mAsyncStartTime = millis();
@@ -300,6 +303,12 @@ bool DisplaySHARP::checkForChanges() {
 
     // Hourly Chart Data aktualisieren
     updateHourlyData(mPendingTotalYieldDay);
+
+    if (mPendingNetworkConnected) {
+        mExtraInfo.wifiSignal = mPendingWifiSignal;
+    } else {
+        mExtraInfo.wifiSignal = -99;
+    }
 
     bool forceAll = mFirstDisplayAfterBoot ||
                    (mCachedTotalPower < 0) ||
@@ -476,13 +485,6 @@ void DisplaySHARP::renderContentOnly() {
             renderExtraInfo();
             mExtraInfoChanged = false;
         }
-    }
-
-    // WiFi Signal automatisch ermitteln
-    if (mPendingNetworkConnected) {
-        mExtraInfo.wifiSignal = WiFi.RSSI();
-    } else {
-        mExtraInfo.wifiSignal = -999; // Offline-Marker
     }
 
     renderMqtt();
@@ -934,42 +936,33 @@ void DisplaySHARP::renderHourlyChart() {
 }
 
 void DisplaySHARP::updateHourlyData(float currentYieldDay) {
-    // NTP-Synchronisation prüfen
     time_t now = Timer.getTimestamp();
-    if (now < 946684800) {  // Vor Jahr 2000? Dann ist NTP noch nicht sync
-        #ifdef PLUGIN_DISPLAY_DEBUG
-        Log.info("SHARP: Waiting for NTP sync before collecting hourly data (timestamp: %ld)", now);
-        #endif
-        return;
-    }
+    if (now < 946684800) return;
 
-    if (!mHourlyChart.isInitialized) {
-        mHourlyChart.lastYieldDay = currentYieldDay;
-        mHourlyChart.isInitialized = true;
-        Log.info("SHARP: HourlyChart initialized after NTP sync");
-        return;
-    }
-
-    #ifdef PLUGIN_DISPLAY_DEBUG
-    Log.info("SHARP: updateHourlyData called with YieldDay=%.1f, lastYieldDay=%.1f, initialized=%d",
-             currentYieldDay, mHourlyChart.lastYieldDay, mHourlyChart.isInitialized);
-    #endif
-
-    if (!mHourlyChart.isInitialized) {
-        mHourlyChart.lastYieldDay = currentYieldDay;
-        mHourlyChart.isInitialized = true;
-        return;
-    }
-
-    // Aktuelle Stunde über echte RTC bestimmen
     time_t localTime = gTimezone.toLocal(Timer.getTimestamp());
     struct tm* timeinfo = localtime(&localTime);
     uint8_t currentHour = static_cast<uint8_t>(timeinfo->tm_hour);
 
-    // Stündliche Differenz berechnen
+    if (!mHourlyChart.isInitialized) {
+        mHourlyChart.lastYieldDay = currentYieldDay;
+        mHourlyChart.currentHour = currentHour;
+        mHourlyChart.isInitialized = true;
+        return;
+    }
+
+    // NEU: Stunde IMMER aktualisieren und bei Änderung Update triggern
+    if (currentHour != mHourlyChart.currentHour) {
+        mHourlyChart.currentHour = currentHour;
+        mNeedCompleteUpdate = true;
+
+        #ifdef PLUGIN_DISPLAY_DEBUG
+        Log.info("HourlyChart: Hour changed to %d - triggering chart update", currentHour);
+        #endif
+    }
+
     float hourlyDiff = currentYieldDay - mHourlyChart.lastYieldDay;
 
-    if (hourlyDiff > 0 && hourlyDiff < 10000) {  // Plausibilitätsprüfung
+    if (hourlyDiff > 0 && hourlyDiff < 10000) {
         mHourlyChart.currentHourlyValues[currentHour] += hourlyDiff;
 
         // Maximalen Wert für Skalierung aktualisieren
@@ -988,7 +981,7 @@ void DisplaySHARP::updateHourlyData(float currentYieldDay) {
     }
 
     mHourlyChart.lastYieldDay = currentYieldDay;
-    mHourlyChart.currentHour = currentHour;
+//    mHourlyChart.currentHour = currentHour;
 
     // Midnight-Check (verzögert)
     checkMidnightReset();
@@ -1082,7 +1075,7 @@ void DisplaySHARP::renderWifi() {
 
         // Wert rechts zentriert
         char wifiValue[16];
-        if (mExtraInfo.hasExtraData && mExtraInfo.wifiSignal != -999) {
+        if (mExtraInfo.hasExtraData && mExtraInfo.wifiSignal != -99) {
             snprintf(wifiValue, sizeof(wifiValue), "%d", mExtraInfo.wifiSignal);
         } else {
             snprintf(wifiValue, sizeof(wifiValue), "---");

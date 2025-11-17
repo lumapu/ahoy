@@ -487,7 +487,6 @@ void DisplaySSD1309::requestAsyncUpdate(float totalPower, float totalYieldDay, f
         mPendingData.ip = ip;
         mPendingData.deviceName = deviceName;
         mPendingData.networkConnected = networkConnected;
-//      mPendingData.wifiRSSI = WiFi.RSSI();
         mPendingData.wifiRSSI = wifiRSSI;
         mPendingData.radioQuality = radioQuality;
 

@@ -82,6 +82,19 @@ class Display : public Component {
         // Methode zur RSSI-Mittelwert-Berechnung
         int8_t updateWifiRssi(int8_t newRssi);
 
+        // Radio RSSI Mittelwert-Berechnung
+        static constexpr uint8_t RADIO_RSSI_SAMPLES = 10;  // Anzahl der Samples für Mittelwert
+        static constexpr int8_t RADIO_RSSI_THRESHOLD = 1;   // Mindeständerung in dBm für Update
+
+        int8_t radioRssiSamples[RADIO_RSSI_SAMPLES];
+        uint8_t radioRssiIndex;
+        int8_t radioRssiAverage;
+        int8_t radioRssiLastSent;
+        bool radioRssiInitialized;
+
+        // Methode zur RSSI-Mittelwert-Berechnung
+        int8_t updateRadioRssi(int8_t newRssi);
+
     private:
         IApp *app;
         HmSystem *sys;

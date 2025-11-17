@@ -1748,15 +1748,26 @@ void DisplayEPaper370::updateHourlyData(float currentYieldDay) {
     time_t now = Timer.getTimestamp();
     if (now < 946684800) return;
 
+    time_t localTime = gTimezone.toLocal(Timer.getTimestamp());
+    struct tm* timeinfo = localtime(&localTime);
+    uint8_t currentHour = static_cast<uint8_t>(timeinfo->tm_hour);
+
     if (!mHourlyChart.isInitialized) {
         mHourlyChart.lastYieldDay = currentYieldDay;
+        mHourlyChart.currentHour = currentHour;
         mHourlyChart.isInitialized = true;
         return;
     }
 
-    time_t localTime = gTimezone.toLocal(Timer.getTimestamp());
-    struct tm* timeinfo = localtime(&localTime);
-    uint8_t currentHour = static_cast<uint8_t>(timeinfo->tm_hour);
+    // NEU: Stunde IMMER aktualisieren und bei Änderung Update triggern
+    if (currentHour != mHourlyChart.currentHour) {
+        mHourlyChart.currentHour = currentHour;
+        mNeedExtraUpdate = true;
+
+        #ifdef PLUGIN_DISPLAY_DEBUG
+        Log.info("HourlyChart: Hour changed to %d - triggering chart update", currentHour);
+        #endif
+    }
 
     float hourlyDiff = currentYieldDay - mHourlyChart.lastYieldDay;
 
@@ -1774,7 +1785,7 @@ void DisplayEPaper370::updateHourlyData(float currentYieldDay) {
     }
 
     mHourlyChart.lastYieldDay = currentYieldDay;
-    mHourlyChart.currentHour = currentHour;
+//    mHourlyChart.currentHour = currentHour;
     checkMidnightReset();
 }
 

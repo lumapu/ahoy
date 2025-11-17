@@ -13,7 +13,6 @@
 #include <freertos/task.h>
 #include <freertos/semphr.h>
 #include <SPI.h>
-//#include <WiFi.h>
 #endif
 
 #include <Wire.h>

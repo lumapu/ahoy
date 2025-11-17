@@ -25,6 +25,10 @@ Display::Display(IApp *app, HmSystem *sys)
     , wifiRssiAverage {-99}
     , wifiRssiLastSent {-99}
     , wifiRssiInitialized {false}
+    , radioRssiIndex {0}
+    , radioRssiAverage {-99}
+    , radioRssiLastSent {-99}
+    , radioRssiInitialized {false}
     , sh1106 {}
     , ssd1306 {}
     , ssd1309 {}
@@ -353,6 +357,7 @@ void Display::loop() {
             }
 
             this->epaper579.tickerSecond();
+            this->epaper579.tickForecastUpdate();
         }
         #endif
 
@@ -511,6 +516,7 @@ void Display::DataScreen() {
     this->displayData.RadioRSSI = worstRssi;
     int8_t currentWifiRssi = (WiFi.status() == WL_CONNECTED) ? WiFi.RSSI() : -95;
     int8_t smoothedWifiRssi = updateWifiRssi(currentWifiRssi);
+    int8_t smoothedRadioRSSI = updateRadioRssi(worstRssi);
 
     // provide localized times to display classes
     uint32_t utc = Timer.getTimestamp();
@@ -536,7 +542,7 @@ void Display::DataScreen() {
             this->app->isNetworkConnected([](String ip) {}),
             devName,
             smoothedWifiRssi,
-            worstRssi
+            smoothedRadioRSSI
         );
 
         // Process the update (non-blocking)
@@ -558,7 +564,7 @@ void Display::DataScreen() {
             this->app->isNetworkConnected([](String ip) {}),
             devName,
             smoothedWifiRssi,
-            worstRssi
+            smoothedRadioRSSI
         );
 
         // Process the update (non-blocking)
@@ -581,7 +587,7 @@ void Display::DataScreen() {
             this->app->isNetworkConnected([](String ip) {}),
             devName,
             smoothedWifiRssi,
-            worstRssi
+            smoothedRadioRSSI
         );
 
         // Process the update (non-blocking)
@@ -602,7 +608,7 @@ void Display::DataScreen() {
             this->app->isNetworkConnected([](String ip) {}),
             devName,
             smoothedWifiRssi,
-            worstRssi
+            smoothedRadioRSSI
         );
 
         this->epaper370.processAsyncUpdate();
@@ -648,7 +654,8 @@ void Display::DataScreen() {
             nrprod,
             this->app->getIp(),
             this->app->isNetworkConnected([](String ip) {}),
-            devName
+            devName,
+            smoothedWifiRssi
         );
 
         this->sharp.processAsyncUpdate();
@@ -667,7 +674,7 @@ void Display::DataScreen() {
             this->app->isNetworkConnected([](String ip) {}),
             devName,
             smoothedWifiRssi,
-            worstRssi
+            smoothedRadioRSSI
         );
 
         this->epaper579.processAsyncUpdate();
@@ -768,6 +775,62 @@ int8_t Display::updateWifiRssi(int8_t newRssi) {
 
     // Keine signifikante Änderung - letzten Wert zurückgeben
     return wifiRssiLastSent;
+}
+
+int8_t Display::updateRadioRssi(int8_t newRssi) {
+    // Ungültige Werte SOFORT abweisen
+    if (newRssi > 0 || newRssi < -100) {
+        #if DISPLAY_RADIO_RSSI
+        Log.info("Display: Invalid Radio RSSI %d - ignoring", newRssi);
+        #endif
+        return radioRssiLastSent;  // Letzten gültigen Wert zurückgeben
+    }
+
+    // Beim ersten Aufruf: Array mit echtem Radio-Wert füllen
+    if (!radioRssiInitialized) {
+        for (uint8_t i = 0; i < RADIO_RSSI_SAMPLES; i++) {
+            radioRssiSamples[i] = newRssi;
+        }
+        radioRssiAverage = newRssi;
+        radioRssiLastSent = newRssi;
+        radioRssiInitialized = true;
+        return newRssi;
+    }
+
+    // Neuen Wert in Ring-Buffer speichern
+    radioRssiSamples[radioRssiIndex] = newRssi;
+    radioRssiIndex = (radioRssiIndex + 1) % RADIO_RSSI_SAMPLES;
+
+    // Mittelwert berechnen
+    int32_t sum = 0;
+    for (uint8_t i = 0; i < RADIO_RSSI_SAMPLES; i++) {
+        sum += static_cast<int32_t>(radioRssiSamples[i]);
+    }
+    radioRssiAverage = static_cast<int8_t>(sum / RADIO_RSSI_SAMPLES);
+
+    #if DISPLAY_RADIO_RSSI
+    Log.info("Display: Radio RSSI samples: %d, %d, %d, %d, %d, %d, %d, %d, %d, %d, avg: %d\n",
+             radioRssiSamples[0], radioRssiSamples[1], radioRssiSamples[2], radioRssiSamples[3], radioRssiSamples[4],
+             radioRssiSamples[5], radioRssiSamples[6], radioRssiSamples[7], radioRssiSamples[8], radioRssiSamples[9],
+             radioRssiAverage);
+    #endif
+
+    // Nur bei signifikanter Änderung neuen Wert zurückgeben
+    if (!radioRssiInitialized) {
+        radioRssiLastSent = wifiRssiAverage;
+        radioRssiInitialized = true;
+        return wifiRssiAverage;
+    }
+
+    // Prüfe ob Änderung groß genug ist
+    int8_t diff = abs(radioRssiAverage - radioRssiLastSent);
+    if (diff >= RADIO_RSSI_THRESHOLD) {
+        radioRssiLastSent = radioRssiAverage;
+        return radioRssiAverage;
+    }
+
+    // Keine signifikante Änderung - letzten Wert zurückgeben
+    return radioRssiLastSent;
 }
 
 #endif /*PLUGIN_DISPLAY*/
