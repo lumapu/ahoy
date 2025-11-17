@@ -17,24 +17,25 @@ static const uint32_t spiClk = 4000000;
 // ============================================================================
 // RTC MEMORY DEFINITIONEN - Gemeinsam für alle Displays
 // ============================================================================
-RTC_DATA_ATTR float rtc_hourlyCurrentValues[24] = {0};
-RTC_DATA_ATTR float rtc_hourlyPreviousValues[24] = {0};
-RTC_DATA_ATTR float rtc_hourlyMaxValue = 10.0f;
-RTC_DATA_ATTR float rtc_hourlyLastYieldDay = 0.0f;
-RTC_DATA_ATTR uint8_t rtc_hourlyCurrentHour = 0;
-RTC_DATA_ATTR bool rtc_hourlyInitialized = false;
+RTC_NOINIT_ATTR float rtc_hourlyCurrentValues[24];
+RTC_NOINIT_ATTR float rtc_hourlyPreviousValues[24];
+RTC_NOINIT_ATTR float rtc_hourlyMaxValue;
+RTC_NOINIT_ATTR float rtc_hourlyLastYieldDay;
+RTC_NOINIT_ATTR uint8_t rtc_hourlyCurrentHour;
+RTC_NOINIT_ATTR bool rtc_hourlyInitialized;
 
-RTC_DATA_ATTR float rtc_forecastWattsPerHour[24] = {0};
-RTC_DATA_ATTR float rtc_actualWattsPerHour[24] = {0};
-RTC_DATA_ATTR float rtc_forecastCumulativeWh[24] = {0};
-RTC_DATA_ATTR float rtc_actualCumulativeWh[24] = {0};
-RTC_DATA_ATTR float rtc_forecastMaxWattsPerHour = 500.0f;
-RTC_DATA_ATTR float rtc_forecastMaxCumulativeWh = 2500.0f;
-RTC_DATA_ATTR uint8_t rtc_forecastCurrentHour = 0;
-RTC_DATA_ATTR bool rtc_forecastInitialized = false;
-RTC_DATA_ATTR uint32_t rtc_forecastLastApiUpdate = 0;
+RTC_NOINIT_ATTR float rtc_forecastWattsPerHour[24];
+RTC_NOINIT_ATTR float rtc_actualWattsPerHour[24];
+RTC_NOINIT_ATTR float rtc_forecastCumulativeWh[24];
+RTC_NOINIT_ATTR float rtc_actualCumulativeWh[24];
+RTC_NOINIT_ATTR float rtc_forecastMaxWattsPerHour;
+RTC_NOINIT_ATTR float rtc_forecastMaxCumulativeWh;
+RTC_NOINIT_ATTR uint8_t rtc_forecastCurrentHour;
+RTC_NOINIT_ATTR bool rtc_forecastInitialized;
+RTC_NOINIT_ATTR uint32_t rtc_forecastLastApiUpdate;
 
-RTC_DATA_ATTR uint32_t rtc_chartMagic = 0;
+RTC_NOINIT_ATTR uint32_t rtc_chartMagic;
+RTC_NOINIT_ATTR bool rtc_dataValid;
 
 #if defined(ESP32) && defined(USE_HSPI_FOR_EPD)
 SPIClass hspi(HSPI);
@@ -132,21 +133,41 @@ DisplayEPaper579::DisplayEPaper579()
     mExtraInfo.hasExtraData = false;
     mExtraInfoChanged = false;
 
+    // DEBUG: Boot-Zustand aufzeichnen
+    #ifdef PLUGIN_MEMORY_DEBUG
+    mBootDebugLog = "=== Constructor RTC Debug ===\n";
+
+    // NEU: RTC Memory Adressen prüfen
+    char addrBuf[64];
+    snprintf(addrBuf, sizeof(addrBuf), "RTC Addr rtc_chartMagic: %p\n", (void*)&rtc_chartMagic);
+    mBootDebugLog += addrBuf;
+    snprintf(addrBuf, sizeof(addrBuf), "RTC Addr rtc_hourlyCurrentValues: %p\n", (void*)&rtc_hourlyCurrentValues[0]);
+    mBootDebugLog += addrBuf;
+
+    mBootDebugLog += "rtc_chartMagic = 0x" + String(rtc_chartMagic, HEX) + "\n";
+    mBootDebugLog += "rtc_dataValid = " + String(rtc_dataValid ? "TRUE" : "FALSE") + "\n";
+    mBootDebugLog += "rtc_hourlyInitialized = " + String(rtc_hourlyInitialized ? "TRUE" : "FALSE") + "\n";
+    mBootDebugLog += "rtc_hourlyMaxValue = " + String(rtc_hourlyMaxValue, 2) + "\n";
+    mBootDebugLog += "rtc_hourlyCurrentValues[17] = " + String(rtc_hourlyCurrentValues[17], 0) + "\n";
+    #endif
+
     // NEU: Daten aus RTC Memory laden oder initialisieren
-    if (rtc_chartMagic == 0xC4A27DA7) {
+    if (rtc_chartMagic == 0xC4A27DA7 && rtc_dataValid) {
+        mBootDebugLog += "→ Loading from RTC\n";
         loadChartsFromRTC();
-        #ifdef PLUGIN_MEMORY_DEBUG
-        Log.info("ePaper: Chart data loaded from RTC memory");
-        #endif
     } else {
+        mBootDebugLog += "→ Initializing fresh\n";
         initializeHourlyChart();
         initializeForecastChart();
         rtc_chartMagic = 0xC4A27DA7;
         saveChartsToRTC();
-        #ifdef PLUGIN_MEMORY_DEBUG
-        Log.info("ePaper: Chart data initialized (first boot)");
-        #endif
     }
+
+    #ifdef PLUGIN_MEMORY_DEBUG
+    mBootDebugLog += "AFTER load/init:\n";
+    mBootDebugLog += "mHourlyChart.maxValue = " + String(mHourlyChart.maxValue, 2) + "\n";
+    mBootDebugLog += "mHourlyChart.currentHourlyValues[17] = " + String(mHourlyChart.currentHourlyValues[16], 0) + "\n";
+    #endif
 }
 
 void DisplayEPaper579::initializeHourlyChart() {
@@ -924,6 +945,38 @@ void DisplayEPaper579::requestAsyncUpdate(float totalPower, float totalYieldDay,
 }
 
 bool DisplayEPaper579::checkForChanges() {
+    #ifdef PLUGIN_MEMORY_DEBUG
+    // Boot-Debug ausgeben (nur einmal)
+    static bool debugPrinted = false;
+    if (!debugPrinted && mBootDebugLog.length() > 0) {
+        Log.info("ePaper: %s", mBootDebugLog.c_str());
+        debugPrinted = true;
+    }
+
+    Log.info("ePaper: checkForChanges() === RTC Memory Dump ===");
+    Log.info("ePaper: Magic 0x%08X (valid: %s)",
+             rtc_chartMagic,
+             rtc_chartMagic == 0xC4A27DA7 ? "YES" : "NO");
+
+    Log.info("ePaper: --- Hourly Chart ---");
+    Log.info("ePaper: Initialized: %s", rtc_hourlyInitialized ? "true" : "false");
+    Log.info("ePaper: Current Hour: %d", rtc_hourlyCurrentHour);
+    Log.info("ePaper: Max Value: %.2f", rtc_hourlyMaxValue);
+    Log.info("ePaper: Last Yield Day: %.2f", rtc_hourlyLastYieldDay);
+
+    Log.info("ePaper: Current Values:");
+    for (int i = 0; i < 24; i++) {
+        if (rtc_hourlyCurrentValues[i] > 0) {
+            Log.info("ePaper:   [%02d]: %.0f Wh", i, rtc_hourlyCurrentValues[i]);
+        }
+    }
+
+    Log.info("ePaper: --- Forecast Chart ---");
+    Log.info("ePaper: Initialized: %s", rtc_forecastInitialized ? "true" : "false");
+    Log.info("ePaper: Current Hour: %d", rtc_forecastCurrentHour);
+    Log.info("ePaper: Last API Update: %lu", rtc_forecastLastApiUpdate);
+    #endif
+
     bool hasChanges = false;
 
     updateExtraInfoFromApp();
@@ -1258,31 +1311,31 @@ void DisplayEPaper579::processAsyncUpdate() {
 
                 // NEU: Erster Forecast-API-Call VOR dem Content-Rendering
                 static bool firstForecastFetched = false;
+                static bool rtcWasValid = (rtc_chartMagic == 0xC4A27DA7 && rtc_forecastInitialized);
+
                 if (!firstForecastFetched && mPendingNetworkConnected) {
-                    // NUR wenn noch nicht initialisiert!
-                    if (!mForecastChart.isInitialized) {
+                    // NUR API-Call wenn RTC NICHT valid war
+                    if (!rtcWasValid) {
                         #ifdef PLUGIN_FORECAST_DEBUG
-                        Log.info("Forecast: Fetching data before first render...");
+                        Log.info("ePaper: Forecast: Fetching data before first render (no valid RTC data)");
                         #endif
                         if (fetchForecastData()) {
                             firstForecastFetched = true;
-                            mForecastNextUpdate = millis() + 900000;  // Nächster in 15 Min
+                            mForecastNextUpdate = millis() + 900000;
                             #ifdef PLUGIN_FORECAST_DEBUG
-                            Log.info("Forecast: First fetch completed, data ready for render");
+                            Log.info("ePaper: Forecast: First fetch completed, data ready for render");
                             #endif
                         } else {
-                            // API-Call Fehler: Retry in 5 Min, aber trotzdem mit Testdaten rendern
                             mForecastNextUpdate = millis() + 300000;
                             #ifdef PLUGIN_FORECAST_DEBUG
-                            Log.warn("Forecast: First fetch failed, using test data");
+                            Log.warn("epaper: Forecast: First fetch failed, retry in 5min");
                             #endif
                         }
-                        workDone = true;  // API-Call braucht Zeit            }
+                        workDone = true;  // API-Call braucht Zeit
                     } else {
-                        // Wurde bereits vom Ticker geholt
                         firstForecastFetched = true;
                         #ifdef PLUGIN_FORECAST_DEBUG
-                        Log.info("Forecast: Data already fetched by ticker");
+                        Log.info("ePaper: Forecast: Skipping initial fetch - valid RTC data present");
                         #endif
                     }
                 }
@@ -1376,9 +1429,7 @@ void DisplayEPaper579::processAsyncUpdate() {
                     uint32_t renderStart = millis();
                     #endif
 
-//                    uint16_t symbolAreaWidth = (mCurrentOrientation == DisplayOrientation::PORTRAIT) ? 40 : 40;
                     int16_t symbol_height = static_cast<int16_t>(mStatusRegion.y - mDailyRegion.y + mStatusRegion.height);
-//                    _display->setPartialWindow(mDailyRegion.x, mDailyRegion.y, symbolAreaWidth, symbol_height);
                     _display->setPartialWindow(mDailyRegion.x, mDailyRegion.y, 40, symbol_height);
                     _display->firstPage();
                     renderStaticSymbols();
@@ -1928,7 +1979,6 @@ void DisplayEPaper579::renderHourlyChart() {
             _display->setRotation(static_cast<int8_t>(((oldRotation + 3) % 4)));
             uint16_t displayWidth = (mCurrentOrientation == DisplayOrientation::PORTRAIT) ? 792 : 272;
             int16_t rotatedX = static_cast<int16_t>(displayWidth - chartY);
-//            int16_t rotatedX = static_cast<int16_t>(792 - chartY);
             int16_t rotatedY = static_cast<int16_t>(barX + 1);
             _display->setCursor(rotatedX, rotatedY);
             _display->print(valueText);
@@ -1938,6 +1988,17 @@ void DisplayEPaper579::renderHourlyChart() {
 }
 
 void DisplayEPaper579::updateHourlyData(float currentYieldDay) {
+    #ifdef PLUGIN_MEMORY_DEBUG
+    static bool firstCall = true;
+    if (firstCall) {
+        Log.info("ePaper: === FIRST updateHourlyData() call ===");
+        Log.info("ePaper: BEFORE: isInitialized = %s", mHourlyChart.isInitialized ? "true" : "false");
+        Log.info("ePaper: BEFORE: currentHour = %d", mHourlyChart.currentHour);
+        Log.info("ePaper: BEFORE: maxValue = %.2f", mHourlyChart.maxValue);
+        firstCall = false;
+    }
+    #endif
+
     time_t now = Timer.getTimestamp();
     if (now < 946684800) return;
 
@@ -1949,17 +2010,19 @@ void DisplayEPaper579::updateHourlyData(float currentYieldDay) {
         mHourlyChart.lastYieldDay = currentYieldDay;
         mHourlyChart.currentHour = currentHour;
         mHourlyChart.isInitialized = true;
+        saveChartsToRTC();  // Nur beim ersten Mal speichern
         return;
     }
 
-    // NEU: Stunde IMMER aktualisieren und bei Änderung Update triggern
+    bool dataChanged = false;  // NEU: Flag für Änderungen
+
+    // Stunde geändert?
     if (currentHour != mHourlyChart.currentHour) {
         mHourlyChart.currentHour = currentHour;
-        // Direkt mNeedHourlyUpdate setzen (nicht nur mExtraInfoChanged)
         mNeedHourlyUpdate = true;
-
+        dataChanged = true;
         #ifdef PLUGIN_DISPLAY_DEBUG
-        Log.info("HourlyChart: Hour changed to %d - triggering chart update", currentHour);
+        Log.info("ePaper: HourlyChart: Hour changed to %d - triggering chart update", currentHour);
         #endif
     }
 
@@ -1967,6 +2030,7 @@ void DisplayEPaper579::updateHourlyData(float currentYieldDay) {
 
     if (hourlyDiff > 0 && hourlyDiff < 10000) {
         mHourlyChart.currentHourlyValues[currentHour] += hourlyDiff;
+        dataChanged = true;  // Daten haben sich geändert
 
         float maxFound = 0;
         for (int i = 0; i < 24; i++) {
@@ -1978,18 +2042,22 @@ void DisplayEPaper579::updateHourlyData(float currentYieldDay) {
             }
         }
 
-        if (maxFound > 0) {
+        if (maxFound > 0 && maxFound != mHourlyChart.maxValue) {
             mHourlyChart.maxValue = maxFound;
+            dataChanged = true;
         }
     }
 
     mHourlyChart.lastYieldDay = currentYieldDay;
     checkMidnightReset();
 
-    saveChartsToRTC();  // Charts-Daten in den RTC-Memory speichern
-    #ifdef PLUGIN_MEMORY_DEBUG
-    Log.info("ePaper: Chart data saved to RTC memory");
-    #endif
+    // NUR speichern wenn sich was geändert hat!
+    if (dataChanged) {
+        saveChartsToRTC();
+        #ifdef PLUGIN_MEMORY_DEBUG
+        Log.info("ePaper: Chart data saved to RTC (updateHourlyData() - data changed)");
+        #endif
+    }
 }
 
 void DisplayEPaper579::checkMidnightReset() {
@@ -2127,7 +2195,7 @@ void DisplayEPaper579::printUpdateStatistics() const {
 
     auto printStat = [this](const char* name, uint32_t count) {
         float percent = (float)count / (float)mUpdateStats.totalRequests * 100.0f;
-        Log.info("  %-12s: %6lu updates (%5.1f%%)", name, count, percent);
+        Log.info("ePaper:   %-12s: %6lu updates (%5.1f%%)", name, count, percent);
     };
 
     printStat("Header", mUpdateStats.headerUpdates);
@@ -2145,7 +2213,7 @@ void DisplayEPaper579::printUpdateStatistics() const {
     printStat("Extra", mUpdateStats.extraUpdates);
     printStat("Footer", mUpdateStats.footerUpdates);
 
-    Log.info("==================================================================");
+    Log.info("ePaper: ==================================================================");
     #endif
 }
 
@@ -2211,7 +2279,7 @@ void DisplayEPaper579::generateTestForecastData() {
     mForecastChart.lastApiUpdate = millis();
 
     #ifdef PLUGIN_FORECAST_DEBUG
-    Log.info("Forecast: Test data generated - Current hour: %d", mForecastChart.currentHour);
+    Log.info("ePaper: Forecast: Test data generated - Current hour: %d", mForecastChart.currentHour);
     #endif
 }
 
@@ -2219,7 +2287,7 @@ void DisplayEPaper579::generateTestForecastData() {
 bool DisplayEPaper579::fetchForecastData() {
     if (!mPendingNetworkConnected) {
         #ifdef PLUGIN_FORECAST_DEBUG
-        Log.info("Forecast: No network");
+        Log.info("ePaper: Forecast: No network");
         #endif
         return false;
     }
@@ -2235,14 +2303,14 @@ bool DisplayEPaper579::fetchForecastData() {
         http.end();
 
         #ifdef PLUGIN_FORECAST_DEBUG
-        Log.info("Forecast: API OK (%d bytes)", payload.length());
+        Log.info("ePaper: Forecast: API OK (%d bytes)", payload.length());
         #endif
 
         parseForecastJson(payload);
         return true;
     } else {
         #ifdef PLUGIN_FORECAST_DEBUG
-        Log.error("Forecast: API failed: %d", httpCode);
+        Log.error("ePaper: Forecast: API failed: %d", httpCode);
         #endif
         http.end();
         return false;
@@ -2256,7 +2324,7 @@ void DisplayEPaper579::parseForecastJson(const String& json) {
     DeserializationError error = deserializeJson(doc, json);
     if (error) {
         #ifdef PLUGIN_FORECAST_DEBUG
-        Log.error("Forecast: JSON error: %s", error.c_str());
+        Log.error("ePaper: Forecast: JSON error: %s", error.c_str());
         #endif
         return;
     }
@@ -2314,11 +2382,11 @@ void DisplayEPaper579::parseForecastJson(const String& json) {
 
     saveChartsToRTC();  // Charts-Daten in den RTC-Memory speichern
     #ifdef PLUGIN_MEMORY_DEBUG
-    Log.info("ePaper: Chart data saved to RTC memory");
+    Log.info("ePaper: parseForecastJson() - Chart data saved to RTC memory");
     #endif
 
     #ifdef PLUGIN_FORECAST_DEBUG
-    Log.info("Forecast: Parsed - Max Wh/h: %.0f, Max Wh: %.0f",
+    Log.info("ePaper: Forecast: Parsed - Max Wh/h: %.0f, Max Wh: %.0f",
               mForecastChart.maxWattsPerHour, mForecastChart.maxCumulativeWh);
     #endif
 }
@@ -2489,7 +2557,7 @@ void DisplayEPaper579::updateForecastActualData() {
         mForecastChart.currentHour = newHour;
         mForecastChart.lastApiUpdate = millis(); // Trigger update
         #ifdef PLUGIN_FORECAST_DEBUG
-        Log.info("Forecast: Hour changed to %d - triggering update", newHour);
+        Log.info("ePaper: Forecast: Hour changed to %d - triggering update", newHour);
         #endif
     } else {
         mForecastChart.currentHour = newHour;
@@ -2504,7 +2572,7 @@ void DisplayEPaper579::updateForecastActualData() {
     }
 
     #ifdef PLUGIN_FORECAST_DEBUG
-    Log.info("Forecast: Updated actual values from HourlyChart - Current hour: %d",
+    Log.info("ePaper: Forecast: Updated actual values from HourlyChart - Current hour: %d",
               mForecastChart.currentHour);
     #endif
 }
@@ -2561,7 +2629,7 @@ void DisplayEPaper579::tickForecastUpdate() {
         mForecastRetryMode = false;
 
         #ifdef PLUGIN_FORECAST_DEBUG
-        Log.info("Forecast: Update successful, next in %d minutes", minutesUntilNext);
+        Log.info("ePaper: Forecast: Update successful, next in %d minutes", minutesUntilNext);
         #endif
     } else {
         // Fehler: Retry in 5 Minuten
@@ -2569,7 +2637,7 @@ void DisplayEPaper579::tickForecastUpdate() {
         mForecastRetryMode = true;
 
         #ifdef PLUGIN_FORECAST_DEBUG
-        Log.warn("Forecast: Update failed, retry in 5 minutes");
+        Log.warn("ePaper: Forecast: Update failed, retry in 5 minutes");
         #endif
     }
 }
@@ -2628,6 +2696,8 @@ void DisplayEPaper579::saveChartsToRTC() {
     rtc_forecastCurrentHour = mForecastChart.currentHour;
     rtc_forecastInitialized = mForecastChart.isInitialized;
     rtc_forecastLastApiUpdate = mForecastChart.lastApiUpdate;
+
+    rtc_dataValid = true;  // Markiere Daten als gültig
 }
 
 #endif  // ESP32

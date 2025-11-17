@@ -49,6 +49,7 @@ RTC_DATA_ATTR extern bool rtc_forecastInitialized;
 RTC_DATA_ATTR extern uint32_t rtc_forecastLastApiUpdate;
 
 RTC_DATA_ATTR extern uint32_t rtc_chartMagic;  // Validierung: 0xC4A27DA7
+RTC_DATA_ATTR extern bool rtc_dataValid;
 
 class DisplayEPaper579 {
     public:
@@ -355,6 +356,8 @@ class DisplayEPaper579 {
         bool mForecastRetryMode;
         bool fetchForecastData();
         void parseForecastJson(const String& json);
+
+        String mBootDebugLog;  // Nur zum Test, später entfernen
 
         #if defined(SPI_HAL)
         epdHal hal;
