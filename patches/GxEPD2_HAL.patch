@@ -303,11 +303,12 @@ new file mode 100644
 index 0000000..d28ac81
 --- /dev/null
 +++ b/src/GxEPD2_Hal.h
-@@ -0,0 +1,19 @@
+@@ -0,0 +1,20 @@
 +#pragma once
 +
 +class GxEPD2_HalInterface {
 +    public:
++        virtual ~GxEPD2_HalInterface() = default;
 +        virtual void rstMode(uint8_t mode) = 0;
 +        virtual void rst(bool level) = 0;
 +        virtual int getBusy(void) = 0;
@@ -369,21 +370,21 @@ index 1a0924c..a1159df 100644
      // methods (virtual)
      //  Support for Bitmaps (Sprites) to Controller Buffer and to Screen
      void clearScreen(uint8_t value = 0xFF); // init controller memory and screen (default white)
-
+     
 diff --git a/src/epd/GxEPD2_154.cpp b/src/epd/GxEPD2_154.cpp
 --- a/src/epd/GxEPD2_154.cpp
 +++ b/src/epd/GxEPD2_154.cpp
 @@ -13,8 +13,8 @@
-
+ 
  #include "GxEPD2_154.h"
-
+ 
 -GxEPD2_154::GxEPD2_154(int16_t cs, int16_t dc, int16_t rst, int16_t busy) :
 -  GxEPD2_EPD(cs, dc, rst, busy, HIGH, 10000000, WIDTH, HEIGHT, panel, hasColor, hasPartialUpdate, hasFastPartialUpdate)
 +GxEPD2_154::GxEPD2_154(GxEPD2_HalInterface *hal) :
 +  GxEPD2_EPD(hal, HIGH, 10000000, WIDTH, HEIGHT, panel, hasColor, hasPartialUpdate, hasFastPartialUpdate)
  {
  }
-
+ 
 @@ -315,7 +315,7 @@ void GxEPD2_154::powerOff()
  void GxEPD2_154::hibernate()
  {
@@ -398,10 +399,10 @@ diff --git a/src/epd/GxEPD2_154.h b/src/epd/GxEPD2_154.h
 +++ b/src/epd/GxEPD2_154.h
 @@ -15,6 +15,7 @@
  #define _GxEPD2_154_H_
-
+ 
  #include "../GxEPD2_EPD.h"
 +#include "../GxEPD2_Hal.h"
-
+ 
  class GxEPD2_154 : public GxEPD2_EPD
  {
 @@ -33,7 +34,7 @@ class GxEPD2_154 : public GxEPD2_EPD
@@ -418,16 +419,16 @@ diff --git a/src/epd/GxEPD2_154_D67.cpp b/src/epd/GxEPD2_154_D67.cpp
 --- a/src/epd/GxEPD2_154_D67.cpp
 +++ b/src/epd/GxEPD2_154_D67.cpp
 @@ -13,8 +13,8 @@
-
+ 
  #include "GxEPD2_154_D67.h"
-
+ 
 -GxEPD2_154_D67::GxEPD2_154_D67(int16_t cs, int16_t dc, int16_t rst, int16_t busy) :
 -  GxEPD2_EPD(cs, dc, rst, busy, HIGH, 10000000, WIDTH, HEIGHT, panel, hasColor, hasPartialUpdate, hasFastPartialUpdate)
 +GxEPD2_154_D67::GxEPD2_154_D67(GxEPD2_HalInterface *hal) :
 +  GxEPD2_EPD(hal, HIGH, 10000000, WIDTH, HEIGHT, panel, hasColor, hasPartialUpdate, hasFastPartialUpdate)
  {
  }
-
+ 
 @@ -280,7 +280,7 @@ void GxEPD2_154_D67::powerOff()
  void GxEPD2_154_D67::hibernate()
  {
@@ -442,10 +443,10 @@ diff --git a/src/epd/GxEPD2_154_D67.h b/src/epd/GxEPD2_154_D67.h
 +++ b/src/epd/GxEPD2_154_D67.h
 @@ -16,6 +16,7 @@
  #define _GxEPD2_154_D67_H_
-
+ 
  #include "../GxEPD2_EPD.h"
 +#include "../GxEPD2_Hal.h"
-
+ 
  class GxEPD2_154_D67 : public GxEPD2_EPD
  {
 @@ -33,7 +34,7 @@ class GxEPD2_154_D67 : public GxEPD2_EPD
@@ -457,21 +458,21 @@ diff --git a/src/epd/GxEPD2_154_D67.h b/src/epd/GxEPD2_154_D67.h
      // methods (virtual)
      //  Support for Bitmaps (Sprites) to Controller Buffer and to Screen
      void clearScreen(uint8_t value = 0xFF); // init controller memory and screen (default white)
-
+ 
 diff --git a/src/epd/GxEPD2_154_M09.cpp b/src/epd/GxEPD2_154_M09.cpp
 --- a/src/epd/GxEPD2_154_M09.cpp
 +++ b/src/epd/GxEPD2_154_M09.cpp
 @@ -13,8 +13,8 @@
-
+ 
  #include "GxEPD2_154_M09.h"
-
+ 
 -GxEPD2_154_M09::GxEPD2_154_M09(int16_t cs, int16_t dc, int16_t rst, int16_t busy) :
 -  GxEPD2_EPD(cs, dc, rst, busy, LOW, 10000000, WIDTH, HEIGHT, panel, hasColor, hasPartialUpdate, hasFastPartialUpdate)
 +GxEPD2_154_M09::GxEPD2_154_M09(GxEPD2_HalInterface *hal) :
 +  GxEPD2_EPD(hal, LOW, 10000000, WIDTH, HEIGHT, panel, hasColor, hasPartialUpdate, hasFastPartialUpdate)
  {
  }
-
+ 
 @@ -278,7 +278,7 @@ void GxEPD2_154_M09::powerOff(void)
  void GxEPD2_154_M09::hibernate()
  {
@@ -486,10 +487,10 @@ diff --git a/src/epd/GxEPD2_154_M09.h b/src/epd/GxEPD2_154_M09.h
 +++ b/src/epd/GxEPD2_154_M09.h
 @@ -16,6 +16,7 @@
  #define _GxEPD2_154_M09_H_
-
+ 
  #include "../GxEPD2_EPD.h"
 +#include "../GxEPD2_Hal.h"
-
+ 
  class GxEPD2_154_M09 : public GxEPD2_EPD
  {
 @@ -33,7 +34,7 @@ class GxEPD2_154_M09 : public GxEPD2_EPD
@@ -501,21 +502,21 @@ diff --git a/src/epd/GxEPD2_154_M09.h b/src/epd/GxEPD2_154_M09.h
      // methods (virtual)
      //  Support for Bitmaps (Sprites) to Controller Buffer and to Screen
      void clearScreen(uint8_t value = 0xFF); // init controller memory and screen (default white)
-
+ 
 diff --git a/src/epd/GxEPD2_370_TC1.cpp b/src/epd/GxEPD2_370_TC1.cpp
 --- a/src/epd/GxEPD2_370_TC1.cpp
 +++ b/src/epd/GxEPD2_370_TC1.cpp
 @@ -16,8 +16,8 @@
-
+ 
  #include "GxEPD2_370_TC1.h"
-
+ 
 -GxEPD2_370_TC1::GxEPD2_370_TC1(int16_t cs, int16_t dc, int16_t rst, int16_t busy) :
 -  GxEPD2_EPD(cs, dc, rst, busy, HIGH, 10000000, WIDTH, HEIGHT, panel, hasColor, hasPartialUpdate, hasFastPartialUpdate)
 +GxEPD2_370_TC1::GxEPD2_370_TC1(GxEPD2_HalInterface *hal) :
 +  GxEPD2_EPD(hal, HIGH, 10000000, WIDTH, HEIGHT, panel, hasColor, hasPartialUpdate, hasFastPartialUpdate)
  {
  }
-
+ 
 @@ -285,7 +285,7 @@ void GxEPD2_370_TC1::powerOff()
  void GxEPD2_370_TC1::hibernate()
  {
@@ -530,10 +531,10 @@ diff --git a/src/epd/GxEPD2_370_TC1.h b/src/epd/GxEPD2_370_TC1.h
 +++ b/src/epd/GxEPD2_370_TC1.h
 @@ -17,6 +17,7 @@
  #define _GxEPD2_370_TC1_H_
-
+ 
  #include "../GxEPD2_EPD.h"
 +#include "../GxEPD2_Hal.h"
-
+ 
  class GxEPD2_370_TC1 : public GxEPD2_EPD
  {
 @@ -34,7 +35,7 @@ class GxEPD2_370_TC1 : public GxEPD2_EPD
@@ -545,21 +546,21 @@ diff --git a/src/epd/GxEPD2_370_TC1.h b/src/epd/GxEPD2_370_TC1.h
      // methods (virtual)
      //  Support for Bitmaps (Sprites) to Controller Buffer and to Screen
      void clearScreen(uint8_t value = 0xFF); // init controller memory and screen (default white)
-
+ 
 diff --git a/src/epd/GxEPD2_420.cpp b/src/epd/GxEPD2_420.cpp
 --- a/src/epd/GxEPD2_420.cpp
 +++ b/src/epd/GxEPD2_420.cpp
 @@ -13,8 +13,8 @@
-
+ 
  #include "GxEPD2_420.h"
-
+ 
 -GxEPD2_420::GxEPD2_420(int16_t cs, int16_t dc, int16_t rst, int16_t busy) :
 -  GxEPD2_EPD(cs, dc, rst, busy, LOW, 10000000, WIDTH, HEIGHT, panel, hasColor, hasPartialUpdate, hasFastPartialUpdate)
 +GxEPD2_420::GxEPD2_420(GxEPD2_HalInterface *hal) :
 +  GxEPD2_EPD(hal, LOW, 10000000, WIDTH, HEIGHT, panel, hasColor, hasPartialUpdate, hasFastPartialUpdate)
  {
  }
-
+ 
 @@ -236,7 +236,7 @@ void GxEPD2_420::powerOff(void)
  void GxEPD2_420::hibernate()
  {
@@ -574,10 +575,10 @@ diff --git a/src/epd/GxEPD2_420.h b/src/epd/GxEPD2_420.h
 +++ b/src/epd/GxEPD2_420.h
 @@ -14,6 +14,7 @@
  #define _GxEPD2_420_H_
-
+ 
  #include "../GxEPD2_EPD.h"
 +#include "../GxEPD2_Hal.h"
-
+ 
  class GxEPD2_420 : public GxEPD2_EPD
  {
 @@ -32,7 +33,7 @@ class GxEPD2_420 : public GxEPD2_EPD
@@ -589,21 +590,21 @@ diff --git a/src/epd/GxEPD2_420.h b/src/epd/GxEPD2_420.h
      // methods (virtual)
      //  Support for Bitmaps (Sprites) to Controller Buffer and to Screen
      void clearScreen(uint8_t value = 0xFF); // init controller memory and screen (default white)
-
+ 
 diff --git a/src/gdey/GxEPD2_579_GDEY0579T93.cpp b/src/gdey/GxEPD2_579_GDEY0579T93.cpp
 --- a/src/gdey/GxEPD2_579_GDEY0579T93.cpp
 +++ b/src/gdey/GxEPD2_579_GDEY0579T93.cpp
 @@ -13,8 +13,8 @@
-
+ 
  #include "GxEPD2_579_GDEY0579T93.h"
-
+ 
 -GxEPD2_579_GDEY0579T93::GxEPD2_579_GDEY0579T93(int16_t cs, int16_t dc, int16_t rst, int16_t busy) :
 -  GxEPD2_EPD(cs, dc, rst, busy, HIGH, 10000000, WIDTH, HEIGHT, panel, hasColor, hasPartialUpdate, hasFastPartialUpdate)
 +GxEPD2_579_GDEY0579T93::GxEPD2_579_GDEY0579T93(GxEPD2_HalInterface *hal) :
 +  GxEPD2_EPD(hal, HIGH, 10000000, WIDTH, HEIGHT, panel, hasColor, hasPartialUpdate, hasFastPartialUpdate)
  {
  }
-
+ 
 @@ -420,7 +420,7 @@ void GxEPD2_579_GDEY0579T93::powerOff()
  void GxEPD2_579_GDEY0579T93::hibernate()
  {
@@ -618,10 +619,10 @@ diff --git a/src/gdey/GxEPD2_579_GDEY0579T93.h b/src/gdey/GxEPD2_579_GDEY0579T93
 +++ b/src/gdey/GxEPD2_579_GDEY0579T93.h
 @@ -16,6 +16,7 @@
  #define _GxEPD2_579_GDEY0579T93_H_
-
+ 
  #include "../GxEPD2_EPD.h"
 +#include "../GxEPD2_Hal.h"
-
+ 
  class GxEPD2_579_GDEY0579T93 : public GxEPD2_EPD
  {
 @@ -36,7 +37,7 @@ class GxEPD2_579_GDEY0579T93 : public GxEPD2_EPD

@@ -22,7 +22,7 @@ def clean(libName):
 
     os.chdir('.pio/libdeps/' + env['PIOENV'] + '/' + libName)
     os.chdir('src/')
-
+    
     types = ('epd/*.h', 'epd/*.cpp', 'gdey/*.h', 'gdey/*.cpp')
     files = []
     for t in types:
@@ -47,11 +47,13 @@ def clean(libName):
     }
 
     for f in files:
-        if f not in keep_files:
-            print(f"Removing: {f}")
+        f_norm = os.path.normpath(f)
+        keep_norm = {os.path.normpath(k) for k in keep_files}
+        if f_norm not in keep_norm:
+            print(f"Removing: {f_norm}")
             os.remove(f)
         else:
-            print(f"Keeping: {f}")
+            print(f"Keeping: {f_norm}")
 
     rmDirWithFiles("epd3c")
     rmDirWithFiles("epd4c")

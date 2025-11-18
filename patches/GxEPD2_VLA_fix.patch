@@ -1,0 +1,23 @@
+diff --git a/src/GxEPD2_EPD.cpp b/src/GxEPD2_EPD.cpp
+--- a/src/GxEPD2_EPD.cpp
++++ b/src/GxEPD2_EPD.cpp
+@@ -187,9 +187,16 @@ void GxEPD2_EPD::_writeDataPGM_sCS(const uint8_t* data, uint16_t n, int16_t fil
+ {
+   _hal->write(data, n);
+   if (fill_with_zeroes > 0) {
+-    uint8_t buf[fill_with_zeroes];
+-    memset(buf, 0, fill_with_zeroes);
+-    _hal->write(buf, fill_with_zeroes);
++    // Use chunked writes with fixed-size buffer instead of VLA to prevent stack overflow
++    constexpr size_t CHUNK_SIZE = 64;
++    uint8_t buf[CHUNK_SIZE];
++    memset(buf, 0, CHUNK_SIZE);
++    int16_t remaining = fill_with_zeroes;
++    while (remaining > 0) {
++      uint16_t chunk = (remaining > CHUNK_SIZE) ? CHUNK_SIZE : static_cast<uint16_t>(remaining);
++      _hal->write(buf, chunk);
++      remaining -= chunk;
++    }
+   }
+ }
+ 
