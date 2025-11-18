@@ -219,7 +219,7 @@ class RestApi {
                         jsonOut[F("error")]   = F(PATH_NOT_FOUND) + path;
                     }
                     // Ensure root JsonObject is initialized and retained (avoid compiler optimization side-effects)
-                    JsonObject jsonOut = doc->as<JsonObject>();
+//                    JsonObject jsonOut = doc->as<JsonObject>();
                 } else {
                     doc = new DynamicJsonDocument(1000);
                     JsonObject jsonOut = doc->as<JsonObject>();
@@ -601,17 +601,17 @@ class RestApi {
 
 
             rec = iv->getRecordStruct(InverterDevInform_All);
-            char buf[10];
+            char buf[20];
             uint32_t val;
 
             val = iv->getChannelFieldValueInt(CH0, FLD_FW_BUILD_MONTH_DAY, rec);
-            snprintf(buf, 10, "-%02d-%02d", (val / 100), (val % 100));
+            snprintf(buf, sizeof(buf), "-%02d-%02d", (val / 100), (val % 100));
             obj[F("fw_date")]    = String(iv->getChannelFieldValueInt(CH0, FLD_FW_BUILD_YEAR, rec)) + String(buf);
             val = iv->getChannelFieldValueInt(CH0, FLD_FW_BUILD_HOUR_MINUTE, rec);
-            snprintf(buf, 10, "%02d:%02d", (val / 100), (val % 100));
+            snprintf(buf, sizeof(buf), "%02d:%02d", (val / 100), (val % 100));
             obj[F("fw_time")]    = String(buf);
             val = iv->getChannelFieldValueInt(CH0, FLD_FW_VERSION, rec);
-            snprintf(buf, 10, "%d.%02d.%02d", (val / 10000), ((val % 10000) / 100), (val % 100));
+            snprintf(buf, sizeof(buf), "%d.%02d.%02d", (val / 10000), ((val % 10000) / 100), (val % 100));
             obj[F("fw_ver")]     = String(buf);
             obj[F("boot_ver")]   = iv->getChannelFieldValueInt(CH0, FLD_BOOTLOADER_VER, rec);
 
