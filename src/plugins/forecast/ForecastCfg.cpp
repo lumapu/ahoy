@@ -3,7 +3,7 @@
 // Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
 //-----------------------------------------------------------------------------
 
-#if defined(PLUGIN_FORECAST)
+#if defined(ENABLE_PLUGIN_FORECAST)
 
 
 
@@ -28,4 +28,4 @@ ForecastCfg::ForecastCfg(uint8_t id)
 
 
 
-#endif /* #if defined(PLUGIN_FORECAST) */
+#endif /* #if defined(ENABLE_PLUGIN_FORECAST) */

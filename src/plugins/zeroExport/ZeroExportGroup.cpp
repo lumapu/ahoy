@@ -3,7 +3,7 @@
 // Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
 //-----------------------------------------------------------------------------
 
-#if defined(PLUGIN_ZEROEXPORT)
+#if defined(ENABLE_PLUGIN_ZEROEXPORT)
 
 
 
@@ -123,4 +123,4 @@ void ZeroExportGroup::loopThroughInverters(std::function<bool(ZeroExportGroupInv
 
 
 
-#endif /* #if defined(PLUGIN_ZEROEXPORT) */
+#endif /* #if defined(ENABLE_PLUGIN_ZEROEXPORT) */

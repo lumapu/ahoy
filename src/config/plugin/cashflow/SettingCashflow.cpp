@@ -3,7 +3,7 @@
 // Creative Commons - http://creativecommons.org/licenses/by-nc-sa/4.0/deed
 //-----------------------------------------------------------------------------
 
-#if defined(PLUGIN_CASHFLOW)
+#if defined(ENABLE_PLUGIN_CASHFLOW)
 
 #include "SettingCashflow.h"
 
@@ -124,4 +124,4 @@ void SettingCashflow::fromJson(JsonObject obj) {
 //    }
 }
 
-#endif /*#if defined(PLUGIN_CASHFLOW)*/
+#endif /*#if defined(ENABLE_PLUGIN_CASHFLOW)*/

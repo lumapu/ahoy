@@ -26,7 +26,7 @@ void SettingBase::setHmSystem(HmSystem *sys) {
     this->sys = sys;
 }
 
-#if defined(PLUGIN_ZEROEXPORT)
+#if defined(ENABLE_PLUGIN_ZEROEXPORT)
 void SettingBase::setZeroExport(ZeroExport *ze) {
     this->ze = ze;
 }
@@ -38,25 +38,25 @@ void SettingBase::setPowermeter(Powermeter *pm) {
 }
 #endif
 
-#if defined(PLUGIN_CONSUMER)
+#if defined(ENABLE_PLUGIN_CONSUMER)
 void SettingBase::setConsumer(Consumer *con) {
     this->con = con;
 }
 #endif
 
-#if defined(PLUGIN_BATTERY)
+#if defined(ENABLE_PLUGIN_BATTERY)
 void SettingBase::setBattery(Battery *bat) {
     this->bat = bat;
 }
 #endif
 
-#if defined(PLUGIN_FORECAST)
+#if defined(ENABLE_PLUGIN_FORECAST)
 void SettingBase::setForecast(Forecast *fo) {
     this->fo = fo;
 }
 #endif
 
-#if defined(PLUGIN_CASHFLOW)
+#if defined(ENABLE_PLUGIN_CASHFLOW)
 void SettingBase::setCashflow(Cashflow *cf) {
     this->cf = cf;
 }
@@ -92,7 +92,7 @@ double SettingBase::round3(double value) {
 
 HmSystem* SettingBase::sys = nullptr;
 
-#if defined(PLUGIN_ZEROEXPORT)
+#if defined(ENABLE_PLUGIN_ZEROEXPORT)
 ZeroExport* SettingBase::ze = nullptr;
 #endif
 
@@ -100,18 +100,18 @@ ZeroExport* SettingBase::ze = nullptr;
 Powermeter* SettingBase::pm = nullptr;
 #endif
 
-#if defined(PLUGIN_CONSUMER)
+#if defined(ENABLE_PLUGIN_CONSUMER)
 Consumer* SettingBase::con = nullptr;
 #endif
 
-#if defined(PLUGIN_BATTERY)
+#if defined(ENABLE_PLUGIN_BATTERY)
 Battery* SettingBase::bat = nullptr;
 #endif
 
-#if defined(PLUGIN_FORECAST)
+#if defined(ENABLE_PLUGIN_FORECAST)
 Forecast* SettingBase::fo = nullptr;
 #endif
 
-#if defined(PLUGIN_CASHFLOW)
+#if defined(ENABLE_PLUGIN_CASHFLOW)
 Cashflow* SettingBase::cf = nullptr;
 #endif

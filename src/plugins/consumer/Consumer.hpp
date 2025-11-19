@@ -3,10 +3,10 @@
 // Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
 //-----------------------------------------------------------------------------
 
-#if defined(PLUGIN_CONSUMER) && defined(ENABLE_MQTT)
+#if defined(ENABLE_PLUGIN_CONSUMER) && defined(ENABLE_MQTT)
 
-#ifndef __PLUGIN_CONSUMER_HPP__
-#define __PLUGIN_CONSUMER_HPP__
+#ifndef __ENABLE_PLUGIN_CONSUMER_HPP__
+#define __ENABLE_PLUGIN_CONSUMER_HPP__
 
 #include <vector>
 #include <memory>
@@ -69,6 +69,6 @@ class Consumer : public Component, public ConfigRegistry<ConsumerCfg> {
         bool networkConnected;
 };
 
-#endif /*__PLUGIN_CONSUMER_HPP__*/
+#endif /*__ENABLE_PLUGIN_CONSUMER_HPP__*/
 
-#endif /*#if defined(PLUGIN_CONSUMER)*/
+#endif /*#if defined(ENABLE_PLUGIN_CONSUMER)*/

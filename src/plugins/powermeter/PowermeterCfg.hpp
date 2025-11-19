@@ -41,22 +41,22 @@ class PowermeterCfg {
 
         enum class PowermeterType : uint8_t {
             None = 0U
-            #if defined(PM_TYPE_SHELLY)
+            #if defined(ENABLE_PLUGIN_POWERMETER_TYPE_SHELLY)
             , Shelly = 1U
             #endif
-            #if defined(PM_TYPE_TASMOTA)
+            #if defined(ENABLE_PLUGIN_POWERMETER_TYPE_TASMOTA)
             , Tasmota = 2U
             #endif
-            #if defined(PM_TYPE_MQTT)
+            #if defined(ENABLE_PLUGIN_POWERMETER_TYPE_MQTT)
             , Mqtt = 3U
             #endif
-            #if defined(PM_TYPE_HICHI)
+            #if defined(ENABLE_PLUGIN_POWERMETER_TYPE_HICHI)
             , Hichi = 4U
             #endif
-            #if defined(PM_TYPE_TIBBER)
+            #if defined(ENABLE_PLUGIN_POWERMETER_TYPE_TIBBER)
             , Tibber = 5U
             #endif
-            #if defined(PM_TYPE_SHRDZM)
+            #if defined(ENABLE_PLUGIN_POWERMETER_TYPE_SHRDZM)
             , Shrdzm = 6U
             #endif
         };

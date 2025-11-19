@@ -93,7 +93,7 @@ typedef PubSerial<HmSystem> PubSerialType;
 #endif
 
 // Plugin ZeroExport
-#if defined(PLUGIN_ZEROEXPORT)
+#if defined(ENABLE_PLUGIN_ZEROEXPORT)
 #include "plugins/zeroExport/ZeroExport.hpp"
 #endif
 // Plugin ZeroExport - Ende
@@ -105,25 +105,25 @@ typedef PubSerial<HmSystem> PubSerialType;
 // Plugin Powermeter - Ende
 
 // Plugin Consumer
-#if defined(PLUGIN_CONSUMER)
+#if defined(ENABLE_PLUGIN_CONSUMER)
 #include "plugins/consumer/Consumer.hpp"
 #endif
 // Plugin Consumer - Ende
 
 // Plugin Battery
-#if defined(PLUGIN_BATTERY)
+#if defined(ENABLE_PLUGIN_BATTERY)
 #include "plugins/battery/Battery.hpp"
 #endif
 // Plugin Battery - Ende
 
 // Plugin Forecast
-#if defined(PLUGIN_FORECAST)
+#if defined(ENABLE_PLUGIN_FORECAST)
 #include "plugins/forecast/Forecast.h"
 #endif
 // Plugin Forecast - Ende
 
 // Plugin Cashflow
-#if defined(PLUGIN_CASHFLOW)
+#if defined(ENABLE_PLUGIN_CASHFLOW)
 #include "plugins/cashflow/Cashflow.h"
 #endif
 // Plugin Cashflow - Ende
@@ -133,17 +133,17 @@ typedef PubSerial<HmSystem> PubSerialType;
 
 #define PLUGIN_ARGS \
     /* optionales Komma beachten */ \
-    IFDEF_PLUGIN(PLUGIN_ZEROEXPORT, , &this->zeroExport) \
+    IFDEF_PLUGIN(ENABLE_PLUGIN_ZEROEXPORT, , &this->zeroExport) \
     IFDEF_PLUGIN(ENABLE_PLUGIN_POWERMETER, , &this->powermeter) \
-    IFDEF_PLUGIN(PLUGIN_CONSUMER, , &this->consumer) \
-    IFDEF_PLUGIN(PLUGIN_BATTERY, , &this->battery) \
-    IFDEF_PLUGIN(PLUGIN_FORECAST, , &this->forecast) \
-    IFDEF_PLUGIN(PLUGIN_CASHFLOW, , &this->cashflow)
+    IFDEF_PLUGIN(ENABLE_PLUGIN_CONSUMER, , &this->consumer) \
+    IFDEF_PLUGIN(ENABLE_PLUGIN_BATTERY, , &this->battery) \
+    IFDEF_PLUGIN(ENABLE_PLUGIN_FORECAST, , &this->forecast) \
+    IFDEF_PLUGIN(ENABLE_PLUGIN_CASHFLOW, , &this->cashflow)
 
-#if defined(PLUGIN_ZEROEXPORT)  && defined(ENABLE_MQTT)
-#define IF_PLUGIN_ZEROEXPORT(...) __VA_ARGS__
+#if defined(ENABLE_PLUGIN_ZEROEXPORT)  && defined(ENABLE_MQTT)
+#define IF_ENABLE_PLUGIN_ZEROEXPORT(...) __VA_ARGS__
 #else
-#define IF_PLUGIN_ZEROEXPORT(...)
+#define IF_ENABLE_PLUGIN_ZEROEXPORT(...)
 #endif
 
 #if defined(ENABLE_PLUGIN_POWERMETER) && defined(ENABLE_MQTT)
@@ -152,28 +152,28 @@ typedef PubSerial<HmSystem> PubSerialType;
 #define IF_ENABLE_PLUGIN_POWERMETER(...)
 #endif
 
-#if defined(PLUGIN_CONSUMER) && defined(ENABLE_MQTT)
-#define IF_PLUGIN_CONSUMER(...) __VA_ARGS__
+#if defined(ENABLE_PLUGIN_CONSUMER) && defined(ENABLE_MQTT)
+#define IF_ENABLE_PLUGIN_CONSUMER(...) __VA_ARGS__
 #else
-#define IF_PLUGIN_CONSUMER(...)
+#define IF_ENABLE_PLUGIN_CONSUMER(...)
 #endif
 
-#if defined(PLUGIN_BATTERY) && defined(ENABLE_MQTT)
-#define IF_PLUGIN_BATTERY(...) __VA_ARGS__
+#if defined(ENABLE_PLUGIN_BATTERY) && defined(ENABLE_MQTT)
+#define IF_ENABLE_PLUGIN_BATTERY(...) __VA_ARGS__
 #else
-#define IF_PLUGIN_BATTERY(...)
+#define IF_ENABLE_PLUGIN_BATTERY(...)
 #endif
 
-#ifdef PLUGIN_FORECAST
-#define IF_PLUGIN_FORECAST(...) __VA_ARGS__
+#ifdef ENABLE_PLUGIN_FORECAST
+#define IF_ENABLE_PLUGIN_FORECAST(...) __VA_ARGS__
 #else
-#define IF_PLUGIN_FORECAST(...)
+#define IF_ENABLE_PLUGIN_FORECAST(...)
 #endif
 
-#ifdef PLUGIN_CASHFLOW
-#define IF_PLUGIN_CASHFLOW(...) __VA_ARGS__
+#ifdef ENABLE_PLUGIN_CASHFLOW
+#define IF_ENABLE_PLUGIN_CASHFLOW(...) __VA_ARGS__
 #else
-#define IF_PLUGIN_CASHFLOW(...)
+#define IF_ENABLE_PLUGIN_CASHFLOW(...)
 #endif
 
 #if defined(ENABLE_MQTT)
@@ -576,7 +576,7 @@ class app : public IApp, ComponentControl {
         #endif /*ENABLE_HISTORY*/
 
         // Plugin ZeroExport
-        #if defined(PLUGIN_ZEROEXPORT) && defined(ENABLE_MQTT)
+        #if defined(ENABLE_PLUGIN_ZEROEXPORT) && defined(ENABLE_MQTT)
         ZeroExport zeroExport;
         #endif
         // Plugin ZeroExport - Ende
@@ -588,31 +588,31 @@ class app : public IApp, ComponentControl {
         // Plugin Powermeter - Ende
 
         // Plugin Consumer
-        #if defined(PLUGIN_CONSUMER) && defined(ENABLE_MQTT)
+        #if defined(ENABLE_PLUGIN_CONSUMER) && defined(ENABLE_MQTT)
         Consumer consumer;
         #endif
         // Plugin Consumer - Ende
 
         // Plugin Battery
-        #if defined(PLUGIN_BATTERY) && defined(ENABLE_MQTT)
+        #if defined(ENABLE_PLUGIN_BATTERY) && defined(ENABLE_MQTT)
         Battery battery;
         #endif
         // Plugin Battery - Ende
 
         // Plugin Forecast
-        #if defined(PLUGIN_FORECAST)
+        #if defined(ENABLE_PLUGIN_FORECAST)
         Forecast forecast;
         #endif
         // Plugin Forecast - Ende
 
         // Plugin Cashflow
-        #if defined(PLUGIN_CASHFLOW)
+        #if defined(ENABLE_PLUGIN_CASHFLOW)
         Cashflow cashflow;
         #endif
         // Plugin Cashflow - Ende
 
         // Plugin Powermeter || Consumer || ZeroExport || Battery || Forecast || Cashflow
-        #if defined(ENABLE_PLUGIN_POWERMETER) || defined(PLUGIN_CONSUMER) || defined(PLUGIN_ZEROEXPORT) || defined(PLUGIN_BATTERY) || defined(PLUGIN_FORECAST) || defined(PLUGIN_CASHFLOW)
+        #if defined(ENABLE_PLUGIN_POWERMETER) || defined(ENABLE_PLUGIN_CONSUMER) || defined(ENABLE_PLUGIN_ZEROEXPORT) || defined(ENABLE_PLUGIN_BATTERY) || defined(ENABLE_PLUGIN_FORECAST) || defined(ENABLE_PLUGIN_CASHFLOW)
             #if defined(ENABLE_MQTT)
             HttpClientQueue httpQueue;
             #endif

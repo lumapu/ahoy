@@ -43,23 +43,23 @@
     #include "plugin/powermeter/SettingPowermeter.h"
 #endif
 
-#if defined(PLUGIN_CONSUMER)
+#if defined(ENABLE_PLUGIN_CONSUMER)
     #include "plugin/consumer/SettingConsumer.h"
 #endif
 
-#if defined(PLUGIN_ZEROEXPORT)
+#if defined(ENABLE_PLUGIN_ZEROEXPORT)
     #include "plugin/zeroExport/SettingZeroExport.h"
 #endif
 
-#if defined(PLUGIN_BATTERY)
+#if defined(ENABLE_PLUGIN_BATTERY)
     #include "plugin/battery/SettingBattery.h"
 #endif
 
-#if defined(PLUGIN_FORECAST)
+#if defined(ENABLE_PLUGIN_FORECAST)
     #include "plugin/forecast/SettingForecast.h"
 #endif
 
-#if defined(PLUGIN_CASHFLOW)
+#if defined(ENABLE_PLUGIN_CASHFLOW)
     #include "plugin/cashflow/SettingCashflow.h"
 #endif
 
@@ -95,19 +95,19 @@ class Settings {
             #if defined(ENABLE_PLUGIN_POWERMETER) && defined(ENABLE_MQTT)
             SettingPowermeter powermeter;
             #endif
-            #if defined(PLUGIN_CONSUMER) && defined(ENABLE_MQTT)
+            #if defined(ENABLE_PLUGIN_CONSUMER) && defined(ENABLE_MQTT)
             SettingConsumer consumer;
             #endif
-            #if defined(PLUGIN_ZEROEXPORT) && defined(ENABLE_MQTT)
+            #if defined(ENABLE_PLUGIN_ZEROEXPORT) && defined(ENABLE_MQTT)
             SettingZeroExport zeroExport;
             #endif
-            #if defined(PLUGIN_BATTERY) && defined(ENABLE_MQTT)
+            #if defined(ENABLE_PLUGIN_BATTERY) && defined(ENABLE_MQTT)
             SettingBattery battery;
             #endif
-            #if defined(PLUGIN_FORECAST)
+            #if defined(ENABLE_PLUGIN_FORECAST)
             SettingForecast forecast;
             #endif
-            #if defined(PLUGIN_CASHFLOW)
+            #if defined(ENABLE_PLUGIN_CASHFLOW)
             SettingCashflow cashflow;
             #endif
             //uint16_t configVersion;
@@ -169,31 +169,31 @@ class Settings {
         constexpr static bool HasPowermeter = false;
         #endif
 
-        #if defined(PLUGIN_CONSUMER)
+        #if defined(ENABLE_PLUGIN_CONSUMER)
         constexpr static bool HasConsumer = true;
         #else
         constexpr static bool HasConsumer = false;
         #endif
 
-        #if defined(PLUGIN_ZEROEXPORT)
+        #if defined(ENABLE_PLUGIN_ZEROEXPORT)
         constexpr static bool HasZeroExport = true;
         #else
         constexpr static bool HasZeroExport = false;
         #endif
 
-        #if defined(PLUGIN_BATTERY)
+        #if defined(ENABLE_PLUGIN_BATTERY)
         constexpr static bool HasBattery = true;
         #else
         constexpr static bool HasBattery = false;
         #endif
 
-        #if defined(PLUGIN_FORECAST)
+        #if defined(ENABLE_PLUGIN_FORECAST)
         constexpr static bool HasForecast = true;
         #else
         constexpr static bool HasForecast = false;
         #endif
 
-        #if defined(PLUGIN_CASHFLOW)
+        #if defined(ENABLE_PLUGIN_CASHFLOW)
         constexpr static bool HasCashflow = true;
         #else
         constexpr static bool HasCashflow = false;

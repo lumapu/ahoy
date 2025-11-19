@@ -3,7 +3,7 @@
 // Creative Commons - http://creativecommons.org/licenses/by-nc-sa/4.0/deed
 //-----------------------------------------------------------------------------
 
-#if defined(PLUGIN_ZEROEXPORT) && defined(ENABLE_MQTT)
+#if defined(ENABLE_PLUGIN_ZEROEXPORT) && defined(ENABLE_MQTT)
 
 #include "SettingZeroExport.h"
 #include "../../../plugins/zeroExport/ZeroExport.hpp"

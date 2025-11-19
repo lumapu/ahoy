@@ -3,10 +3,10 @@
 // Creative Commons - http://creativecommons.org/licenses/by-nc-sa/4.0/deed
 //-----------------------------------------------------------------------------
 
-#if defined(PLUGIN_FORECAST)
+#if defined(ENABLE_PLUGIN_FORECAST)
 
-#ifndef __SETTING_PLUGIN_FORECAST_H__
-#define __SETTING_PLUGIN_FORECAST_H__
+#ifndef __SETTING_ENABLE_PLUGIN_FORECAST_H__
+#define __SETTING_ENABLE_PLUGIN_FORECAST_H__
 
 #pragma once
 
@@ -30,6 +30,6 @@ class SettingForecast : public SettingBase {
 //        bool mqttSendData;
 };
 
-#endif /*__SETTING_PLUGIN_FORECAST_H__*/
+#endif /*__SETTING_ENABLE_PLUGIN_FORECAST_H__*/
 
-#endif /*#if defined(PLUGIN_FORECAST)*/
+#endif /*#if defined(ENABLE_PLUGIN_FORECAST)*/

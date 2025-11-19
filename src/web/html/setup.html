@@ -916,7 +916,7 @@
                                     ["{#PM_MQTT_SEND_DATA}", checkbox("pm_mqtt_send_data", "", o.pm.mqttSendData), ...cbClass]
                                 ]),
                                 /*ENDIF_ENABLE_PLUGIN_POWERMETER*/
-                                /*IF_PLUGIN_CONSUMER*/
+                                /*IF_ENABLE_PLUGIN_CONSUMER*/
                                 grp("{#CON}", "con", [
                                     ["{#CON_CFGS}", getConsumerCfgs(), "col-12 a-c", "col-12 my-2"],
                                     ["{#CON_ENABLED}", checkbox("con_enabled", "", o.con.enabled), ...cbClass],
@@ -924,8 +924,8 @@
                                     ["{#CON_LOG_OVER_MQTT}", checkbox("con_log_over_mqtt", "", o.con.log_over_mqtt), ...cbClass],
                                     ["{#CON_DEBUG}", checkbox("con_debug", "", o.con.debug), ...cbClass]
                                 ]),
-                                /*ENDIF_PLUGIN_CONSUMER*/
-                                /*IF_PLUGIN_ZEROEXPORT*/
+                                /*ENDIF_ENABLE_PLUGIN_CONSUMER*/
+                                /*IF_ENABLE_PLUGIN_ZEROEXPORT*/
                                 grp("{#ZE}", "ze", [
                                     ["{#ZE_GROUPS}", getZeroexportGroups(), "col-12 a-c", "col-12 my-2"],
                                     ["{#ZE_ENABLED}", checkbox("ze_enabled", "", o.ze.enabled), ...cbClass],
@@ -933,8 +933,8 @@
                                     ["{#ZE_LOG_OVER_MQTT}", checkbox("ze_log_over_mqtt", "", o.ze.log_over_mqtt), ...cbClass],
                                     ["{#ZE_DEBUG}", checkbox("ze_debug", "", o.ze.debug), ...cbClass]
                                 ]),
-                                /*ENDIF_PLUGIN_ZEROEXPORT*/
-                                /*IF_PLUGIN_BATTERY*/
+                                /*ENDIF_ENABLE_PLUGIN_ZEROEXPORT*/
+                                /*IF_ENABLE_PLUGIN_BATTERY*/
                                 grp("{#BAT}", "bat", [
                                     ["{#BAT_CFGS}", getBatteryCfgs(), "col-12 a-c", "col-12 my-2"],
                                     ["{#BAT_ENABLED}", checkbox("bat_enabled", "", o.bat.enabled), ...cbClass],
@@ -942,8 +942,8 @@
                                     ["{#BAT_LOG_OVER_MQTT}", checkbox("bat_log_over_mqtt", "", o.bat.log_over_mqtt), ...cbClass],
                                     ["{#BAT_DEBUG}", checkbox("bat_debug", "", o.bat.debug), ...cbClass]
                                 ]),
-                                /*ENDIF_PLUGIN_BATTERY*/
-                                /*IF_PLUGIN_FORECAST*/
+                                /*ENDIF_ENABLE_PLUGIN_BATTERY*/
+                                /*IF_ENABLE_PLUGIN_FORECAST*/
                                 grp("{#FO}", "fo", [
                                     ["{#FO_CFGS}", getForecastCfgs(), "col-12 a-c", "col-12 my-2"],
                                     ["{#FO_ENABLED}", checkbox("fo_enabled", "", o.fo.enabled), ...cbClass]
@@ -952,8 +952,8 @@
 //                                    ["{#PM_DEBUG}", checkbox("pm_debug", "", o.pm.debug), ...cbClass],
 //                                    ["{#PM_MQTT_SEND_DATA}", checkbox("pm_mqtt_send_data", "", o.pm.mqttSendData), ...cbClass]
                                 ]),
-                                /*ENDIF_PLUGIN_FORECAST*/
-                                /*IF_PLUGIN_CASHFLOW*/
+                                /*ENDIF_ENABLE_PLUGIN_FORECAST*/
+                                /*IF_ENABLE_PLUGIN_CASHFLOW*/
                                 grp("{#CF}", "cf", [
                                     ["{#CF_CFGS}", getCashflowCfgs(), "col-12 a-c", "col-12 my-2"],
                                     ["{#CF_ENABLED}", checkbox("cf_enabled", "", o.cf.enabled), ...cbClass]
@@ -962,7 +962,7 @@
 //                                    ["{#CF_DEBUG}", checkbox("cf_debug", "", o.cf.debug), ...cbClass],
 //                                    ["{#PM_MQTT_SEND_DATA}", checkbox("pm_mqtt_send_data", "", o.pm.mqttSendData), ...cbClass]
                                 ]),
-                                /*ENDIF_PLUGIN_CASHFLOW*/
+                                /*ENDIF_ENABLE_PLUGIN_CASHFLOW*/
                                 grp("{#FACTORY_RESET}", "reset", [
                                     ["{#ERASE_ALL_SETTINGS}", ml("input", {type: "button", onclick: factory, value: decode("{#BTN_FACTORY}")})]
                                 ]),
@@ -1360,7 +1360,7 @@
                         cfgs: settings.pm.cfgs
                     }
                     /*ENDIF_ENABLE_PLUGIN_POWERMETER*/
-                    /*IF_PLUGIN_CONSUMER*/
+                    /*IF_ENABLE_PLUGIN_CONSUMER*/
                     ,con: {
                         enabled: get("con_enabled"),
                         log_over_webserial: get("con_log_over_webserial"),
@@ -1368,8 +1368,8 @@
                         debug: get("con_debug"),
                         cfgs: settings.con.cfgs
                     }
-                    /*ENDIF_PLUGIN_CONSUMER*/
-                    /*IF_PLUGIN_ZEROEXPORT*/
+                    /*ENDIF_ENABLE_PLUGIN_CONSUMER*/
+                    /*IF_ENABLE_PLUGIN_ZEROEXPORT*/
                     ,ze: {
                         enabled: get("ze_enabled"),
                         log_over_webserial: get("ze_log_over_webserial"),
@@ -1377,8 +1377,8 @@
                         debug: get("ze_debug"),
                         groups: settings.ze.groups
                     }
-                    /*ENDIF_PLUGIN_ZEROEXPORT*/
-                    /*IF_PLUGIN_BATTERY*/
+                    /*ENDIF_ENABLE_PLUGIN_ZEROEXPORT*/
+                    /*IF_ENABLE_PLUGIN_BATTERY*/
                     ,bat: {
                         enabled: get("bat_enabled"),
                         log_over_webserial: get("bat_log_over_webserial"),
@@ -1386,8 +1386,8 @@
                         debug: get("bat_debug"),
                         cfgs: settings.bat.cfgs
                     }
-                    /*ENDIF_PLUGIN_BATTERY*/
-                    /*IF_PLUGIN_FORECAST*/
+                    /*ENDIF_ENABLE_PLUGIN_BATTERY*/
+                    /*IF_ENABLE_PLUGIN_FORECAST*/
                     ,fo: {
                         enabled: get("fo_enabled"),
 //                        log_over_webserial: get("fo_log_over_webserial"),
@@ -1396,8 +1396,8 @@
 //                        mqttSendData: get("fo_mqtt_send_data"),
 //                        cfgs: settings.fo.cfgs || []
                     }
-                    /*ENDIF_PLUGIN_FORECAST*/
-                    /*IF_PLUGIN_CASHFLOW*/
+                    /*ENDIF_ENABLE_PLUGIN_FORECAST*/
+                    /*IF_ENABLE_PLUGIN_CASHFLOW*/
                     ,cf: {
                         enabled: get("cf_enabled"),
 //                        log_over_webserial: get("cf_log_over_webserial"),
@@ -1406,7 +1406,7 @@
 //                        mqttSendData: get("cf_mqtt_send_data"),
 //                        cfgs: settings.cf.cfgs
                     }
-                    /*ENDIF_PLUGIN_CASHFLOW*/
+                    /*ENDIF_ENABLE_PLUGIN_CASHFLOW*/
                 }
 
                 if(get("del_pwd"))
@@ -1506,24 +1506,24 @@
 
                 let pmTypes = [
                     [0, "None"]
-                    /*IF_PM_TYPE_SHELLY*/
+                    /*IF_ENABLE_PLUGIN_POWERMETER_TYPE_SHELLY*/
                     , [1, "Shelly"]
-                    /*ENDIF_PM_TYPE_SHELLY*/
-                    /*IF_PM_TYPE_TASMOTA*/
+                    /*ENDIF_ENABLE_PLUGIN_POWERMETER_TYPE_SHELLY*/
+                    /*IF_ENABLE_PLUGIN_POWERMETER_TYPE_TASMOTA*/
 //                    , [2, "Tasmota"]
-                    /*ENDIF_PM_TYPE_TASMOTA*/
-                    /*IF_PM_TYPE_MQTT*/
+                    /*ENDIF_ENABLE_PLUGIN_POWERMETER_TYPE_TASMOTA*/
+                    /*IF_ENABLE_PLUGIN_POWERMETER_TYPE_MQTT*/
                     , [3, "Mqtt"]
-                    /*ENDIF_PM_TYPE_MQTT*/
-                    /*IF_PM_TYPE_HICHI*/
+                    /*ENDIF_ENABLE_PLUGIN_POWERMETER_TYPE_MQTT*/
+                    /*IF_ENABLE_PLUGIN_POWERMETER_TYPE_HICHI*/
 //                    , [4, "Hichi"]
-                    /*ENDIF_PM_TYPE_HICHI*/
-                    /*IF_PM_TYPE_TIBBER*/
+                    /*ENDIF_ENABLE_PLUGIN_POWERMETER_TYPE_HICHI*/
+                    /*IF_ENABLE_PLUGIN_POWERMETER_TYPE_TIBBER*/
                     , [5, "Tibber"]
-                    /*ENDIF_PM_TYPE_TIBBER*/
-                    /*IF_PM_TYPE_SHRDZM*/
+                    /*ENDIF_ENABLE_PLUGIN_POWERMETER_TYPE_TIBBER*/
+                    /*IF_ENABLE_PLUGIN_POWERMETER_TYPE_SHRDZM*/
 //                    , [6, "Shrdzm"]
-                    /*ENDIF_PM_TYPE_SHRDZM*/
+                    /*ENDIF_ENABLE_PLUGIN_POWERMETER_TYPE_SHRDZM*/
                 ]
 
                 let obj = {
@@ -1677,7 +1677,7 @@
             }
             /*ENDIF_ENABLE_PLUGIN_POWERMETER*/
 
-            /*IF_PLUGIN_CONSUMER*/
+            /*IF_ENABLE_PLUGIN_CONSUMER*/
             function getConsumerCfgs() {
                 let list = settings.con.cfgs
                 let html = []
@@ -1777,9 +1777,9 @@
 
                 let conTypes = [
                     [0, "None"]
-                    /*IF_CON_TYPE_SHELLY*/
+                    /*IF_ENABLE_PLUGIN_CONSUMER_TYPE_SHELLY*/
                     , [1, "Shelly"]
-                    /*ENDIF_CON_TYPE_SHELLY*/
+                    /*ENDIF_ENABLE_PLUGIN_CONSUMER_TYPE_SHELLY*/
                 ]
 
                 let obj = {
@@ -1973,9 +1973,9 @@
                     modalClose()
                 }
             }
-            /*ENDIF_PLUGIN_CONSUMER*/
+            /*ENDIF_ENABLE_PLUGIN_CONSUMER*/
 
-            /*IF_PLUGIN_ZEROEXPORT*/
+            /*IF_ENABLE_PLUGIN_ZEROEXPORT*/
             function getZeroexportGroups() {
                 let list = settings.ze.groups
                 let html = []
@@ -2379,9 +2379,9 @@ invPmGetPower: 1
                 }
                 document.getElementById("ivLines").replaceChildren(...zeGetIvList(grpId))
             }
-            /*ENDIF_PLUGIN_ZEROEXPORT*/
+            /*ENDIF_ENABLE_PLUGIN_ZEROEXPORT*/
 
-            /*IF_PLUGIN_BATTERY*/
+            /*IF_ENABLE_PLUGIN_BATTERY*/
             function getBatteryCfgs() {
                 let list = settings.bat.cfgs
                 let html = []
@@ -2464,13 +2464,13 @@ invPmGetPower: 1
 
                 let batTypes = [
                     [0, "None"]
-                    /*IF_BAT_TYPE_HOYMILES*/
+                    /*IF_ENABLE_PLUGIN_BATTERY_TYPE_HOYMILES*/
                     , [1, "Hoymiles PV Input"]
-                    /*ENDIF_BAT_TYPE_HOYMILES*/
-                    /*IF_BAT_TYPE_MQTT*/
+                    /*ENDIF_ENABLE_PLUGIN_BATTERY_TYPE_HOYMILES*/
+                    /*IF_ENABLE_PLUGIN_BATTERY_TYPE_MQTT*/
                     , [2, "MQTT U"]
                     , [3, "MQTT SoC"]
-                    /*ENDIF_BAT_TYPE_MQTT*/
+                    /*ENDIF_ENABLE_PLUGIN_BATTERY_TYPE_MQTT*/
                 ]
 
                 let ivIds = []
@@ -2591,9 +2591,9 @@ invPmGetPower: 1
                     modalClose()
                 }
             }
-            /*ENDIF_PLUGIN_BATTERY*/
+            /*ENDIF_ENABLE_PLUGIN_BATTERY*/
 
-            /*IF_PLUGIN_FORECAST*/
+            /*IF_ENABLE_PLUGIN_FORECAST*/
             function getForecastCfgs() {
                 let list = settings.fo.cfgs
                 let html = []
@@ -2677,18 +2677,18 @@ invPmGetPower: 1
 
                 let foTypes = [
                     [0, "None"]
-                    /*IF_PLUGIN_FORECAST_ENABLE_TYPE_MQTT*/
+                    /*IF_ENABLE_PLUGIN_FORECAST_ENABLE_TYPE_MQTT*/
                     , [1, "MQTT"]
-                    /*ENDIF_PLUGIN_FORECAST_ENABLE_TYPE_MQTT*/
-                    /*IF_PLUGIN_FORECAST_ENABLE_TYPE_FORECASTSOLAR*/
+                    /*ENDIF_ENABLE_PLUGIN_FORECAST_ENABLE_TYPE_MQTT*/
+                    /*IF_ENABLE_PLUGIN_FORECAST_ENABLE_TYPE_FORECASTSOLAR*/
                     , [2, "forecast.solar"]
-                    /*ENDIF_PLUGIN_FORECAST_ENABLE_TYPE_FORECASTSOLAR*/
-                    /*IF_PLUGIN_FORECAST_ENABLE_TYPE_SOLCAST*/
+                    /*ENDIF_ENABLE_PLUGIN_FORECAST_ENABLE_TYPE_FORECASTSOLAR*/
+                    /*IF_ENABLE_PLUGIN_FORECAST_ENABLE_TYPE_SOLCAST*/
                     , [3, "Solcast"]
-                    /*ENDIF_PLUGIN_FORECAST_ENABLE_TYPE_SOLCAST*/
-                    /*IF_PLUGIN_FORECAST_ENABLE_TYPE_METEOMATICS*/
+                    /*ENDIF_ENABLE_PLUGIN_FORECAST_ENABLE_TYPE_SOLCAST*/
+                    /*IF_ENABLE_PLUGIN_FORECAST_ENABLE_TYPE_METEOMATICS*/
                     , [4, "Meteomatics"]
-                    /*ENDIF_PLUGIN_FORECAST_ENABLE_TYPE_METEOMATICS*/
+                    /*ENDIF_ENABLE_PLUGIN_FORECAST_ENABLE_TYPE_METEOMATICS*/
                 ]
 
                 let obj = {
@@ -2768,9 +2768,9 @@ invPmGetPower: 1
                 }
 
             }
-            /*ENDIF_PLUGIN_FORECAST*/
+            /*ENDIF_ENABLE_PLUGIN_FORECAST*/
 
-            /*IF_PLUGIN_CASHFLOW*/
+            /*IF_ENABLE_PLUGIN_CASHFLOW*/
             function getCashflowCfgs() {
                 let list = settings.cf.cfgs
                 let html = []
@@ -2809,7 +2809,7 @@ invPmGetPower: 1
             function cfModal(id) {
 
             }
-            /*ENDIF_PLUGIN_CASHFLOW*/
+            /*ENDIF_ENABLE_PLUGIN_CASHFLOW*/
 
         </script>
     </body>

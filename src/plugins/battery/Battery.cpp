@@ -3,7 +3,7 @@
 // Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
 //-----------------------------------------------------------------------------
 
-#if defined(PLUGIN_BATTERY) && defined(ENABLE_MQTT)
+#if defined(ENABLE_PLUGIN_BATTERY) && defined(ENABLE_MQTT)
 
 
 
@@ -95,7 +95,7 @@ void Battery::loop() {
         }
 
         if (!cfg.mainSwitchInitialized) {
-        //     if (((1 << bit) && store_read<uint8_t>(STORE_PLUGIN_BATTERY_MAiNSWITCH + addr)) > 0) {
+        //     if (((1 << bit) && store_read<uint8_t>(STORE_ENABLE_PLUGIN_BATTERY_MAiNSWITCH + addr)) > 0) {
         //         cfg.mainSwitch = true;
         //         this->newData = true;
         //     } else {
@@ -153,9 +153,9 @@ void Battery::loop() {
             return true;
         }
         if ((cfg.mainSwitch == true) && (cfg.value < cfg.limitOff)) {
-        //     uint8_t eeValue = store_read<uint8_t>(STORE_PLUGIN_BATTERY_MAiNSWITCH + addr);
+        //     uint8_t eeValue = store_read<uint8_t>(STORE_ENABLE_PLUGIN_BATTERY_MAiNSWITCH + addr);
         //     eeValue &= ~(1 << bit);
-        //     store_write<uint8_t>(STORE_PLUGIN_BATTERY_MAiNSWITCH + addr, eeValue);
+        //     store_write<uint8_t>(STORE_ENABLE_PLUGIN_BATTERY_MAiNSWITCH + addr, eeValue);
 
             cfg.mainSwitch = false;
 
@@ -259,4 +259,4 @@ bool Battery::onMqttMessage(const std::string& topic, const std::string& payload
 
 
 
-#endif /* #if defined(PLUGIN_BATTERY) */
+#endif /* #if defined(ENABLE_PLUGIN_BATTERY) */

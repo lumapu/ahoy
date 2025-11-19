@@ -52,22 +52,22 @@ class WebServer : public Component {
 
         void setup(
             Settings::Config *config
-            #if defined(PLUGIN_ZEROEXPORT) && defined(ENABLE_MQTT)
+            #if defined(ENABLE_PLUGIN_ZEROEXPORT) && defined(ENABLE_MQTT)
             , ZeroExport* ze
             #endif
             #if defined(ENABLE_PLUGIN_POWERMETER) && defined(ENABLE_MQTT)
             , Powermeter* pm
             #endif
-            #if defined(PLUGIN_CONSUMER) && defined(ENABLE_MQTT)
+            #if defined(ENABLE_PLUGIN_CONSUMER) && defined(ENABLE_MQTT)
             , Consumer* con
             #endif
-            #if defined(PLUGIN_BATTERY) && defined(ENABLE_MQTT)
+            #if defined(ENABLE_PLUGIN_BATTERY) && defined(ENABLE_MQTT)
             , Battery* bat
             #endif
-            #if defined(PLUGIN_FORECAST)
+            #if defined(ENABLE_PLUGIN_FORECAST)
             , Forecast* fc
             #endif
-            #if defined(PLUGIN_CASHFLOW)
+            #if defined(ENABLE_PLUGIN_CASHFLOW)
             , Cashflow* cf
             #endif
         );
@@ -82,7 +82,7 @@ class WebServer : public Component {
 
         void payloadEvent(uint8_t cmd, Inverter *iv);
 
-        #if defined(PLUGIN_ZEROEXPORT)
+        #if defined(ENABLE_PLUGIN_ZEROEXPORT)
         void payloadEventZeroExport();
         #endif
 
@@ -90,19 +90,19 @@ class WebServer : public Component {
         void payloadEventPowermeter();
         #endif
 
-        #if defined(PLUGIN_CONSUMER)
+        #if defined(ENABLE_PLUGIN_CONSUMER)
         void payloadEventConsumer();
         #endif
 
-        #if defined(PLUGIN_BATTERY)
+        #if defined(ENABLE_PLUGIN_BATTERY)
         void payloadEventBattery();
         #endif
 
-        #if defined(PLUGIN_FORECAST)
+        #if defined(ENABLE_PLUGIN_FORECAST)
         void payloadEventForecast();
         #endif
 
-        #if defined(PLUGIN_CASHFLOW)
+        #if defined(ENABLE_PLUGIN_CASHFLOW)
         void payloadEventCashflow();
         #endif
 
@@ -158,7 +158,7 @@ class WebServer : public Component {
         void onHistory(AsyncWebServerRequest *request);
         #endif
 
-        #if defined(PLUGIN_ZEROEXPORT)
+        #if defined(ENABLE_PLUGIN_ZEROEXPORT)
         void onZeroExport(AsyncWebServerRequest *request);
         #endif
 
@@ -166,19 +166,19 @@ class WebServer : public Component {
         void onPowermeter(AsyncWebServerRequest *request);
         #endif
 
-        #if defined(PLUGIN_CONSUMER)
+        #if defined(ENABLE_PLUGIN_CONSUMER)
         void onConsumer(AsyncWebServerRequest *request);
         #endif
 
-        #if defined(PLUGIN_BATTERY)
+        #if defined(ENABLE_PLUGIN_BATTERY)
         void onBattery(AsyncWebServerRequest *request);
         #endif
 
-        #if defined(PLUGIN_FORECAST)
+        #if defined(ENABLE_PLUGIN_FORECAST)
         void onForecast(AsyncWebServerRequest *request);
         #endif
 
-        #if defined(PLUGIN_CASHFLOW)
+        #if defined(ENABLE_PLUGIN_CASHFLOW)
         void onCashflow(AsyncWebServerRequest *request);
         #endif
 
@@ -484,22 +484,22 @@ class WebServer : public Component {
         WebSerial webSerial;
         #endif
 
-        #if defined(PLUGIN_ZEROEXPORT) && defined(ENABLE_MQTT)
+        #if defined(ENABLE_PLUGIN_ZEROEXPORT) && defined(ENABLE_MQTT)
         ZeroExport *ze;
         #endif
         #if defined(ENABLE_PLUGIN_POWERMETER) && defined(ENABLE_MQTT)
         Powermeter *pm;
         #endif
-        #if defined(PLUGIN_CONSUMER) && defined(ENABLE_MQTT)
+        #if defined(ENABLE_PLUGIN_CONSUMER) && defined(ENABLE_MQTT)
         Consumer *con;
         #endif
-        #if defined(PLUGIN_BATTERY) && defined(ENABLE_MQTT)
+        #if defined(ENABLE_PLUGIN_BATTERY) && defined(ENABLE_MQTT)
         Battery *bat;
         #endif
-        #if defined(PLUGIN_FORECAST)
+        #if defined(ENABLE_PLUGIN_FORECAST)
         Forecast *fc;
         #endif
-        #if defined(PLUGIN_CASHFLOW)
+        #if defined(ENABLE_PLUGIN_CASHFLOW)
         Cashflow *cf;
         #endif
 

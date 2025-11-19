@@ -3,10 +3,10 @@
 // Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
 //-----------------------------------------------------------------------------
 
-#if defined(PLUGIN_CASHFLOW)
+#if defined(ENABLE_PLUGIN_CASHFLOW)
 
-#ifndef __PLUGIN_CASHFLOW_CFG_HPP__
-#define __PLUGIN_CASHFLOW_CFG_HPP__
+#ifndef __ENABLE_PLUGIN_CASHFLOW_CFG_HPP__
+#define __ENABLE_PLUGIN_CASHFLOW_CFG_HPP__
 
 //#include <cstdint>
 //#include <vector>
@@ -34,6 +34,6 @@ class CashflowCfg {
 
 };
 
-#endif /*__PLUGIN_CASHFLOW_CFG_HPP__*/
+#endif /*__ENABLE_PLUGIN_CASHFLOW_CFG_HPP__*/
 
-#endif /*PLUGIN_CASHFLOW*/
+#endif /*ENABLE_PLUGIN_CASHFLOW*/

@@ -3,10 +3,10 @@
 // Creative Commons - http://creativecommons.org/licenses/by-nc-sa/4.0/deed
 //-----------------------------------------------------------------------------
 
-#if defined(PLUGIN_CASHFLOW)
+#if defined(ENABLE_PLUGIN_CASHFLOW)
 
-#ifndef __SETTING_PLUGIN_CASHFLOW_H__
-#define __SETTING_PLUGIN_CASHFLOW_H__
+#ifndef __SETTING_ENABLE_PLUGIN_CASHFLOW_H__
+#define __SETTING_ENABLE_PLUGIN_CASHFLOW_H__
 
 #pragma once
 
@@ -30,6 +30,6 @@ class SettingCashflow : public SettingBase {
 //        bool mqttSendData;
 };
 
-#endif /*__SETTING_PLUGIN_CASHFLOW_H__*/
+#endif /*__SETTING_ENABLE_PLUGIN_CASHFLOW_H__*/
 
-#endif /*#if defined(PLUGIN_CASHFLOW)*/
+#endif /*#if defined(ENABLE_PLUGIN_CASHFLOW)*/

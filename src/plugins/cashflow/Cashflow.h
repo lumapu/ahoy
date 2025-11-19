@@ -3,10 +3,10 @@
 // Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
 //-----------------------------------------------------------------------------
 
-#if defined(PLUGIN_CASHFLOW)
+#if defined(ENABLE_PLUGIN_CASHFLOW)
 
-#ifndef __PLUGIN_CASHFLOW_HPP__
-#define __PLUGIN_CASHFLOW_HPP__
+#ifndef __ENABLE_PLUGIN_CASHFLOW_HPP__
+#define __ENABLE_PLUGIN_CASHFLOW_HPP__
 
 //#include <vector>
 //#include <memory>
@@ -80,6 +80,6 @@ class Cashflow : public Component, public ConfigRegistry<CashflowCfg> {
 
 };
 
-#endif /*__PLUGIN_CASHFLOW_HPP__*/
+#endif /*__ENABLE_PLUGIN_CASHFLOW_HPP__*/
 
-#endif /*#if defined(PLUGIN_CASHFLOW)*/
+#endif /*#if defined(ENABLE_PLUGIN_CASHFLOW)*/

@@ -3,7 +3,7 @@
 // Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
 //-----------------------------------------------------------------------------
 
-#if defined(PLUGIN_ZEROEXPORT) && defined(ENABLE_MQTT)
+#if defined(ENABLE_PLUGIN_ZEROEXPORT) && defined(ENABLE_MQTT)
 
 #ifndef __ZEROEXPORT__
 #define __ZEROEXPORT__
@@ -110,4 +110,4 @@ class ZeroExport : public Component, public ConfigRegistry<ZeroExportGroup> {
 
 #endif /*__ZEROEXPORT__*/
 
-#endif /* #if defined(PLUGIN_ZEROEXPORT) */
+#endif /* #if defined(ENABLE_PLUGIN_ZEROEXPORT) */

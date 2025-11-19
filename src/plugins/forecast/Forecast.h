@@ -3,10 +3,10 @@
 // Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
 //-----------------------------------------------------------------------------
 
-#if defined(PLUGIN_FORECAST)
+#if defined(ENABLE_PLUGIN_FORECAST)
 
-#ifndef __PLUGIN_FORECAST_HPP__
-#define __PLUGIN_FORECAST_HPP__
+#ifndef __ENABLE_PLUGIN_FORECAST_HPP__
+#define __ENABLE_PLUGIN_FORECAST_HPP__
 
 //#include <vector>
 //#include <memory>
@@ -80,6 +80,6 @@ class Forecast : public Component, public ConfigRegistry<ForecastCfg> {
 
 };
 
-#endif /*__PLUGIN_FORECAST_HPP__*/
+#endif /*__ENABLE_PLUGIN_FORECAST_HPP__*/
 
-#endif /*#if defined(PLUGIN_FORECAST)*/
+#endif /*#if defined(ENABLE_PLUGIN_FORECAST)*/

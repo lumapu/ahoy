@@ -3,7 +3,7 @@
 // Creative Commons - http://creativecommons.org/licenses/by-nc-sa/4.0/deed
 //-----------------------------------------------------------------------------
 
-#if defined(PLUGIN_BATTERY) && defined(ENABLE_MQTT)
+#if defined(ENABLE_PLUGIN_BATTERY) && defined(ENABLE_MQTT)
 
 #include "SettingBattery.h"
 
@@ -93,4 +93,4 @@ void SettingBattery::fromJson(JsonObject obj) {
     }
 }
 
-#endif /*#if defined(PLUGIN_BATTERY)*/
+#endif /*#if defined(ENABLE_PLUGIN_BATTERY)*/

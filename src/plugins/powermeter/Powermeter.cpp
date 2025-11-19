@@ -488,7 +488,7 @@ bool Powermeter::onMqttMessage(const std::string& topic, const std::string& payl
 
     bool topicHasTargetReached = false;
 
-    #if defined(PM_TYPE_MQTT)
+    #if defined(ENABLE_PLUGIN_POWERMETER_TYPE_MQTT)
         this->forEachCfg([this, topic, payload, &topicHasTargetReached](PowermeterCfg& cfg) {
             if (!cfg.enabled) {
                 if (this->cfg->debug) {
@@ -620,14 +620,14 @@ bool Powermeter::onMqttMessage(const std::string& topic, const std::string& payl
 
             return true;
         });
-    #endif /*PM_TYPE_MQTT*/
+    #endif /*ENABLE_PLUGIN_POWERMETER_TYPE_MQTT*/
 
     return topicHasTargetReached;
 }
 
 
 
-#if defined(PM_TYPE_MQTT)
+#if defined(ENABLE_PLUGIN_POWERMETER_TYPE_MQTT)
 void Powermeter::handlePowerPayload(const std::string& topic, const std::string& payload, PowermeterCfg& cfg, Phase phase) {
     float value = std::stof(payload);
     std::string mqttKey;
@@ -671,11 +671,11 @@ void Powermeter::handlePowerPayload(const std::string& topic, const std::string&
 
     handleMqttSendData(cfg, mqttKey, value, 1);
 }
-#endif /* PM_TYPE_MQTT */
+#endif /* ENABLE_PLUGIN_POWERMETER_TYPE_MQTT */
 
 
 
-#if defined(PM_TYPE_MQTT)
+#if defined(ENABLE_PLUGIN_POWERMETER_TYPE_MQTT)
 void Powermeter::handleEnergyTopic(const std::string& topic, const std::string& payload, const std::string& jsonPath, std::map<std::string, float>& sumMap, float& value, const std::string& mqttKey, PowermeterCfg& cfg) {
     if (!mqttHelper::matchTopic(jsonPath, topic))
         return;
@@ -695,11 +695,11 @@ void Powermeter::handleEnergyTopic(const std::string& topic, const std::string& 
 
     handleMqttSendData(cfg, mqttKey, value, 3);
 }
-#endif /* PM_TYPE_MQTT */
+#endif /* ENABLE_PLUGIN_POWERMETER_TYPE_MQTT */
 
 
 
-#if defined(PM_TYPE_MQTT)
+#if defined(ENABLE_PLUGIN_POWERMETER_TYPE_MQTT)
 void Powermeter::handleMqttSendData(PowermeterCfg& cfg, const std::string& mqttKey, float value, uint8_t precision) {
     if (this->mqttSendData) {
 //        std::string txTopic;
@@ -722,11 +722,11 @@ void Powermeter::handleMqttSendData(PowermeterCfg& cfg, const std::string& mqttK
         }
     }
 }
-#endif /* PM_TYPE_MQTT */
+#endif /* ENABLE_PLUGIN_POWERMETER_TYPE_MQTT */
 
 
 
-#if defined(PM_TYPE_MQTT)
+#if defined(ENABLE_PLUGIN_POWERMETER_TYPE_MQTT)
 void Powermeter::sendData(PowermeterCfg* cfg) {
     if (this->mqttSendData) {
         if (this->mqttSendDataAsJSON) {
@@ -774,7 +774,7 @@ void Powermeter::sendData(PowermeterCfg* cfg) {
         }
     }
 }
-#endif /* PM_TYPE_MQTT */
+#endif /* ENABLE_PLUGIN_POWERMETER_TYPE_MQTT */
 
 
 

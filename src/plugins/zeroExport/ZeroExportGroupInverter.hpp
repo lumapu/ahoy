@@ -3,7 +3,7 @@
 // Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
 //-----------------------------------------------------------------------------
 
-#if defined(PLUGIN_ZEROEXPORT)
+#if defined(ENABLE_PLUGIN_ZEROEXPORT)
 
 #ifndef __ZEROEXPORT_GROUP_INVERTER_H__
 #define __ZEROEXPORT_GROUP_INVERTER_H__
@@ -56,4 +56,4 @@ class ZeroExportGroupInverter {
 
 #endif /*__ZEROEXPORT_GROUP_INVERTER_H__*/
 
-#endif /*PLUGIN_ZEROEXPORT*/
+#endif /*ENABLE_PLUGIN_ZEROEXPORT*/

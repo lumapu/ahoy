@@ -3,7 +3,7 @@
 // Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
 //-----------------------------------------------------------------------------
 
-#if defined(PLUGIN_BATTERY) && defined(ENABLE_MQTT)
+#if defined(ENABLE_PLUGIN_BATTERY) && defined(ENABLE_MQTT)
 
 #ifndef __BATTERY__
 #define __BATTERY__
@@ -70,4 +70,4 @@ class Battery : public Component, public ConfigRegistry<BatteryCfg> {
 
 #endif /*__BATTERY__*/
 
-#endif /* #if defined(PLUGIN_BATTERY) */
+#endif /* #if defined(ENABLE_PLUGIN_BATTERY) */

@@ -3,7 +3,7 @@
 // Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
 //-----------------------------------------------------------------------------
 
-#if defined(PLUGIN_CASHFLOW)
+#if defined(ENABLE_PLUGIN_CASHFLOW)
 
 
 
@@ -26,4 +26,4 @@ CashflowCfg::CashflowCfg(uint8_t id)
 
 
 
-#endif /* #if defined(PLUGIN_CASHFLOW) */
+#endif /* #if defined(ENABLE_PLUGIN_CASHFLOW) */

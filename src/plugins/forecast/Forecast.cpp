@@ -3,7 +3,7 @@
 // Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
 //-----------------------------------------------------------------------------
 
-#if defined(PLUGIN_FORECAST)
+#if defined(ENABLE_PLUGIN_FORECAST)
 
 
 
@@ -113,4 +113,4 @@ bool Forecast::onMqttMessage(const std::string& topic, const std::string& payloa
 
 
 
-#endif /* #if defined(PLUGIN_FORECAST) */
+#endif /* #if defined(ENABLE_PLUGIN_FORECAST) */

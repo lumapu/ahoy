@@ -3,7 +3,7 @@
 // Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
 //-----------------------------------------------------------------------------
 
-#if defined(PLUGIN_BATTERY)
+#if defined(ENABLE_PLUGIN_BATTERY)
 
 
 
@@ -43,4 +43,4 @@ BatteryCfg::BatteryCfg(uint8_t id)
 
 
 
-#endif /* #if defined(PLUGIN_BATTERY) */
+#endif /* #if defined(ENABLE_PLUGIN_BATTERY) */

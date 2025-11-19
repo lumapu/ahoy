@@ -3,7 +3,7 @@
 // Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
 //-----------------------------------------------------------------------------
 
-#if defined(PLUGIN_CONSUMER) && defined(ENABLE_MQTT)
+#if defined(ENABLE_PLUGIN_CONSUMER) && defined(ENABLE_MQTT)
 
 
 
@@ -176,7 +176,7 @@ cfg.costMax = 0.20;
                 case ConsumerCfg::consumerType::None:
                     break;
 
-                #if defined(CON_TYPE_SHELLY)
+                #if defined(ENABLE_PLUGIN_CONSUMER_TYPE_SHELLY)
                 case ConsumerCfg::consumerType::Shelly:
                     if (this->cfg->debug)
                         Log.info("http request");
@@ -222,7 +222,7 @@ cfg.costMax = 0.20;
                         }
                     });
                     break;
-                #endif /*CON_TYPE_SHELLY*/
+                #endif /*ENABLE_PLUGIN_CONSUMER_TYPE_SHELLY*/
             }
             return true;
         }
@@ -245,7 +245,7 @@ cfg.costMax = 0.20;
                     case ConsumerCfg::consumerType::None:
                         break;
 
-                    #if defined(CON_TYPE_SHELLY)
+                    #if defined(ENABLE_PLUGIN_CONSUMER_TYPE_SHELLY)
                     case ConsumerCfg::consumerType::Shelly:
                         std::string url = cfg.urlSet + "?" + cfg.varState;
                         if(cfg.sollwertValue == 0)
@@ -273,7 +273,7 @@ cfg.costMax = 0.20;
                             }
                         });
                         break;
-                    #endif /*CON_TYPE_SHELLY*/
+                    #endif /*ENABLE_PLUGIN_CONSUMER_TYPE_SHELLY*/
                 }
 
 // TODO:
@@ -527,4 +527,4 @@ bool Consumer::onMqttMessage(const char* topic, const uint8_t* payload, size_t l
 
 
 
-#endif /* #if defined(PLUGIN_CONSUMER) */
+#endif /* #if defined(ENABLE_PLUGIN_CONSUMER) */

@@ -28,7 +28,7 @@
 
 #include "../JsonHelper.hpp"
 
-#if defined(PM_TYPE_TIBBER)
+#if defined(ENABLE_PLUGIN_POWERMETER_TYPE_TIBBER)
 #include <string.h>
 #include <list>
 
@@ -37,7 +37,7 @@ typedef struct {
     void (*Fn)(double &);
     float *Arg;
 } OBISHandler;
-#endif /*#if defined(PM_TYPE_TIBBER)*/
+#endif /*#if defined(ENABLE_PLUGIN_POWERMETER_TYPE_TIBBER)*/
 
 
 
@@ -79,11 +79,11 @@ class Powermeter : public Component, public ConfigRegistry<PowermeterCfg> {
         //bool onMqttMessage(const std::string& topic, const uint8_t* payload, size_t len);
 
     private:
-        #if defined(PM_TYPE_MQTT)
+        #if defined(ENABLE_PLUGIN_POWERMETER_TYPE_MQTT)
         void handlePowerPayload(const std::string& topic, const std::string& payload, PowermeterCfg& cfg, Phase phase);
         void handleEnergyTopic(const std::string& topic, const std::string& payload, const std::string& jsonPath, std::map<std::string, float>& sumMap, float& value, const std::string& mqttKey, PowermeterCfg& cfg);
         void handleMqttSendData(PowermeterCfg& cfg, const std::string& mqttKey, float value, uint8_t precision);
-        #endif /*PM_TYPE_MQTT*/
+        #endif /*ENABLE_PLUGIN_POWERMETER_TYPE_MQTT*/
 
         void sendData(PowermeterCfg* cfg);
 

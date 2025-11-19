@@ -38,19 +38,19 @@ Settings::Settings(HmSystem *sys, SettingsUpdatedNotifier notifier)
         #if defined(ENABLE_PLUGIN_POWERMETER) && defined(ENABLE_MQTT)
             , &this->cfg.powermeter
         #endif
-        #if defined(PLUGIN_CONSUMER) && defined(ENABLE_MQTT)
+        #if defined(ENABLE_PLUGIN_CONSUMER) && defined(ENABLE_MQTT)
             , &this->cfg.consumer
         #endif
-        #if defined(PLUGIN_ZEROEXPORT) && defined(ENABLE_MQTT)
+        #if defined(ENABLE_PLUGIN_ZEROEXPORT) && defined(ENABLE_MQTT)
             , &this->cfg.zeroExport
         #endif
-        #if defined(PLUGIN_BATTERY) && defined(ENABLE_MQTT)
+        #if defined(ENABLE_PLUGIN_BATTERY) && defined(ENABLE_MQTT)
             , &this->cfg.battery
         #endif
-        #if defined(PLUGIN_FORECAST)
+        #if defined(ENABLE_PLUGIN_FORECAST)
             , &this->cfg.forecast
         #endif
-        #if defined(PLUGIN_CASHFLOW)
+        #if defined(ENABLE_PLUGIN_CASHFLOW)
             , &this->cfg.cashflow
         #endif
     }

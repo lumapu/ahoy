@@ -3,7 +3,7 @@
 // Creative Commons - http://creativecommons.org/licenses/by-nc-sa/4.0/deed
 //-----------------------------------------------------------------------------
 
-#if defined(PLUGIN_FORECAST)
+#if defined(ENABLE_PLUGIN_FORECAST)
 
 #include "SettingForecast.h"
 
@@ -124,4 +124,4 @@ void SettingForecast::fromJson(JsonObject obj) {
     }
 }
 
-#endif /*#if defined(PLUGIN_FORECAST)*/
+#endif /*#if defined(ENABLE_PLUGIN_FORECAST)*/
