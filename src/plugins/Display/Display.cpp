@@ -9,6 +9,8 @@
 #include "../../hm/HeuristicInverter.hpp"
 #include "../../utils/Scheduler.hpp"
 
+#include <WiFi.h>
+
 Display::Display(IApp *app, HmSystem *sys)
     : Component(Type::Display)
     , app {app}
@@ -33,8 +35,12 @@ Display::Display(IApp *app, HmSystem *sys)
     , ssd1306 {}
     , ssd1309 {}
     #if defined(ESP32)
+    #if defined(ENABLE_EPAPER_579)
     , epaper579 {}
+    #endif
+    #if defined(ENABLE_EPAPER_370)
     , epaper370 {}
+    #endif
     , epaper154 {}
     , sharp {}
     #endif
@@ -122,6 +128,7 @@ void Display::setup(SettingDisplay *cfg) {
             this->ssd1309.setApp(this->app);
             break;
 
+        #if defined(ENABLE_EPAPER_370)
         case DISP_TYPE_T9_EPAPER:
             this->refreshCycle = 0;
             this->epaper370.config(this->cfg->rot, this->cfg->pwrSaveAtIvOffline);
@@ -129,6 +136,7 @@ void Display::setup(SettingDisplay *cfg) {
             // NEU: App-Referenz über IApp Interface setzen
             this->epaper370.setApp(this->app);
             break;
+        #endif
 
         case DISP_TYPE_T10_EPAPER:
             this->refreshCycle = 0;
@@ -144,6 +152,7 @@ void Display::setup(SettingDisplay *cfg) {
             this->sharp.setApp(this->app);
             break;
 
+        #if defined(ENABLE_EPAPER_579)
         case DISP_TYPE_T12_EPAPER:
             this->refreshCycle = 0;
             this->epaper579.config(this->cfg->rot, this->cfg->pwrSaveAtIvOffline);
@@ -151,6 +160,7 @@ void Display::setup(SettingDisplay *cfg) {
             // NEU: App-Referenz über IApp Interface setzen
             this->epaper579.setApp(this->app);
             break;
+        #endif
         #endif
 
         default: break;
@@ -203,12 +213,17 @@ void Display::loop() {
     // ePaper refreshLoop für beide Typen
     if (nullptr != this->cfg) {
         if (DISP_TYPE_T9_EPAPER == this->cfg->type) {
+            #if defined(ENABLE_EPAPER_370)
             this->epaper370.refreshLoop();
+            #endif
         } else if (DISP_TYPE_T10_EPAPER == this->cfg->type) {
             this->epaper154.refreshLoop();
-        } else if (DISP_TYPE_T12_EPAPER == this->cfg->type) {
+        }
+        #if defined(ENABLE_EPAPER_579)
+        else if (DISP_TYPE_T12_EPAPER == this->cfg->type) {
             this->epaper579.refreshLoop();
         }
+        #endif
     }
     #endif
 
@@ -306,8 +321,9 @@ void Display::loop() {
                     this->lastPayloadTime = millis();
                 }
             }
-
+            #if defined(ENABLE_EPAPER_370)
             this->epaper370.tickerSecond();
+            #endif
         }
 
         // Handle T10 ePaper - 1.54"
@@ -356,8 +372,10 @@ void Display::loop() {
                 }
             }
 
+            #if defined(ENABLE_EPAPER_579)
             this->epaper579.tickerSecond();
             this->epaper579.tickForecastUpdate();
+            #endif
         }
         #endif
 
@@ -595,6 +613,7 @@ void Display::DataScreen() {
     }
 
 #if defined(ESP32)
+    #if defined(ENABLE_EPAPER_370)
     // Handle T9 ePaper - 3.7"
     else if (DISP_TYPE_T9_EPAPER == this->cfg->type) {
         String devName = this->app->getDeviceName();
@@ -619,6 +638,7 @@ void Display::DataScreen() {
             this->refreshCycle = 0;
         }
     }
+    #endif
 
     // Handle T10 ePaper - 1.54"
     else if (DISP_TYPE_T10_EPAPER == this->cfg->type) {
@@ -662,6 +682,7 @@ void Display::DataScreen() {
     }
 
     // Handle T12 ePaper - 5.79"
+    #if defined(ENABLE_EPAPER_579)
     else if (DISP_TYPE_T12_EPAPER == this->cfg->type) {
         String devName = this->app->getDeviceName();
 
@@ -679,12 +700,14 @@ void Display::DataScreen() {
 
         this->epaper579.processAsyncUpdate();
 
+
         this->refreshCycle++;
         if (this->refreshCycle > 1000) {
             this->epaper579.fullRefresh();
             this->refreshCycle = 0;
         }
     }
+    #endif
 #endif
 }
 

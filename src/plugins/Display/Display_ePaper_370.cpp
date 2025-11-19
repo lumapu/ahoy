@@ -1,4 +1,5 @@
 // Display_ePaper_370.cpp
+#if defined(ENABLE_EPAPER_370)
 
 #include "Display_ePaper_370.h"
 
@@ -1941,3 +1942,4 @@ void DisplayEPaper370::printUpdateStatistics() const {
 }
 
 #endif  // ESP32
+#endif

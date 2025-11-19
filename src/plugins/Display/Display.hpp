@@ -66,33 +66,17 @@ class Display : public Component {
         void DataScreen();
         bool motionSensorActive();
 
-        // approximate RSSI in dB by invQuality levels from heuristic function
         int8_t ivQuality2RadioRSSI(int8_t invQuality);
 
-        // WiFi RSSI Mittelwert-Berechnung
         static constexpr uint8_t WIFI_RSSI_SAMPLES = 10;  // Anzahl der Samples für Mittelwert
         static constexpr int8_t WIFI_RSSI_THRESHOLD = 1;   // Mindeständerung in dBm für Update
 
-        int8_t wifiRssiSamples[WIFI_RSSI_SAMPLES];
-        uint8_t wifiRssiIndex;
-        int8_t wifiRssiAverage;
-        int8_t wifiRssiLastSent;
-        bool wifiRssiInitialized;
 
-        // Methode zur RSSI-Mittelwert-Berechnung
         int8_t updateWifiRssi(int8_t newRssi);
 
-        // Radio RSSI Mittelwert-Berechnung
         static constexpr uint8_t RADIO_RSSI_SAMPLES = 10;  // Anzahl der Samples für Mittelwert
         static constexpr int8_t RADIO_RSSI_THRESHOLD = 1;   // Mindeständerung in dBm für Update
 
-        int8_t radioRssiSamples[RADIO_RSSI_SAMPLES];
-        uint8_t radioRssiIndex;
-        int8_t radioRssiAverage;
-        int8_t radioRssiLastSent;
-        bool radioRssiInitialized;
-
-        // Methode zur RSSI-Mittelwert-Berechnung
         int8_t updateRadioRssi(int8_t newRssi);
 
     private:
@@ -106,6 +90,19 @@ class Display : public Component {
         uint32_t lastPayloadTime;
         SettingDisplay *cfg;
         uint16_t refreshCycle;
+
+        int8_t wifiRssiSamples[WIFI_RSSI_SAMPLES];
+        uint8_t wifiRssiIndex;
+        int8_t wifiRssiAverage;
+        int8_t wifiRssiLastSent;
+        bool wifiRssiInitialized;
+
+        int8_t radioRssiSamples[RADIO_RSSI_SAMPLES];
+        uint8_t radioRssiIndex;
+        int8_t radioRssiAverage;
+        int8_t radioRssiLastSent;
+        bool radioRssiInitialized;
+
         static const uint32_t PAYLOAD_TIMEOUT = 10000;  // 10 Sekunden
 
         DisplaySH1106 sh1106;
@@ -113,8 +110,12 @@ class Display : public Component {
         DisplaySSD1309 ssd1309;
 
         #if defined(ESP32)
+        #if defined(ENABLE_EPAPER_579)
         DisplayEPaper579 epaper579;    // T12 - 5.79" Display
+        #endif
+        #if defined(ENABLE_EPAPER_370)
         DisplayEPaper370 epaper370;    // T9 - 3.7" Display
+        #endif
         DisplayEPaper154 epaper154;    // T10 - 1.54" Display
         DisplaySHARP sharp;
         #endif

@@ -1,4 +1,5 @@
 // Display_ePaper_579.cpp
+#if defined(ENABLE_EPAPER_579)
 
 #include "Display_ePaper_579.h"
 
@@ -2762,3 +2763,4 @@ void DisplayEPaper579::saveChartsToRTC() {
 }
 
 #endif  // ESP32
+#endif

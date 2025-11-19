@@ -1,5 +1,6 @@
 // Display_ePaper_579.h
 // SPDX-License-Identifier: GPL-2.0-or-later
+#if defined(ENABLE_EPAPER_579)
 #pragma once
 
 #if defined(ESP32)
@@ -374,3 +375,4 @@ void IRAM_ATTR displayBusyCallback579(const void* p);
 void resetBusyStats579();
 
 #endif  // ESP32
+#endif

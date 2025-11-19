@@ -1,5 +1,6 @@
 // Display_ePaper_370.h
 // SPDX-License-Identifier: GPL-2.0-or-later
+#if defined(ENABLE_EPAPER_370)
 #pragma once
 
 #if defined(ESP32)
@@ -289,3 +290,4 @@ void IRAM_ATTR displayBusyCallback370(const void* p);
 void resetBusyStats370();
 
 #endif  // ESP32
+#endif
