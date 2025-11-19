@@ -3,7 +3,7 @@
 // Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
 //-----------------------------------------------------------------------------
 
-#if defined(UTIL_STORE)
+#if defined(ENABLE_UTIL_STORE)
 
 #ifndef STORE_DEFINES
 #define STORE_DEFINES
@@ -23,4 +23,4 @@
 
 #endif /*STORE_DEFINES*/
 
-#endif /*UTIL_STORE*/
+#endif /*ENABLE_UTIL_STORE*/

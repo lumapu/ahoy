@@ -12,10 +12,10 @@
 Settings::Settings(HmSystem *sys, SettingsUpdatedNotifier notifier)
     : settings {
         &this->cfg.sys,
-        #if defined(UTIL_I2C)
+        #if defined(ENABLE_UTIL_I2C)
             &this->cfg.i2c,
         #endif
-        #if defined(UTIL_STORE)
+        #if defined(ENABLE_UTIL_STORE)
             &this->cfg.nvs,
         #endif
         &this->cfg.wifi,

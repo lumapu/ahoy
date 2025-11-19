@@ -3,7 +3,7 @@
 // Creative Commons - http://creativecommons.org/licenses/by-nc-sa/4.0/deed
 //-----------------------------------------------------------------------------
 
-#if defined(UTIL_STORE)
+#if defined(ENABLE_UTIL_STORE)
 
 #ifndef __SETTING_STORE_H__
 #define __SETTING_STORE_H__
@@ -32,4 +32,4 @@ class SettingNvs : public SettingBase { // NVS = non volatile storage
 
 #endif /*__SETTING_STORE_H__*/
 
-#endif /*UTIL_STORE*/
+#endif /*ENABLE_UTIL_STORE*/

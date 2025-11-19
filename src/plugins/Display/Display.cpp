@@ -55,15 +55,15 @@ void Display::setup(SettingDisplay *cfg) {
     }
 
     if(this->mono) {
-        #if defined(UTIL_I2C)
+        #if defined(ENABLE_UTIL_I2C)
             if (I2C::instance().lock(portMAX_DELAY)) {
-        #endif /*UTIL_I2C*/
+        #endif /*ENABLE_UTIL_I2C*/
                 this->mono->config(this->cfg);
                 this->mono->init(&this->displayData);
-        #if defined(UTIL_I2C)
+        #if defined(ENABLE_UTIL_I2C)
                 I2C::instance().unlock();
             }
-        #endif /*UTIL_I2C*/
+        #endif /*ENABLE_UTIL_I2C*/
     }
 
     // setup PIR pin for motion sensor
@@ -220,14 +220,14 @@ void Display::DataScreen() {
     this->displayData.pGraphEndTime = gTimezone.toLocal(this->app->getSunset());
 
     if (this->mono ) {
-        #if defined(UTIL_I2C)
+        #if defined(ENABLE_UTIL_I2C)
             if (I2C::instance().lock(pdMS_TO_TICKS(100))) {
-        #endif /*UTIL_I2C*/
+        #endif /*ENABLE_UTIL_I2C*/
                 this->mono->disp();
-        #if defined(UTIL_I2C)
+        #if defined(ENABLE_UTIL_I2C)
                 I2C::instance().unlock();
             }
-        #endif /*UTIL_I2C*/
+        #endif /*ENABLE_UTIL_I2C*/
     }
 
 #if defined(ESP32)

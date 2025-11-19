@@ -3,7 +3,7 @@
 // Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
 //-----------------------------------------------------------------------------
 
-#if defined(UTIL_RTC)
+#if defined(ENABLE_UTIL_RTC)
 
 #ifndef RTC_H
 #define RTC_H
@@ -29,4 +29,4 @@ class RTC {
 
 #endif /*RTC_H*/
 
-#endif /*UTIL_RTC*/
+#endif /*ENABLE_UTIL_RTC*/

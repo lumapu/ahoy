@@ -22,26 +22,26 @@ class DisplayMono128X64 : public DisplayMono {
             u8g2_cb_t *rot = (u8g2_cb_t *)(( mCfg->rot != 0x00) ? U8G2_R2 : U8G2_R0);
             switch (mCfg->type) {
                 case DISP_TYPE_T1_SSD1306_128X64:
-                    #if defined(UTIL_I2C)
+                    #if defined(ENABLE_UTIL_I2C)
                         monoInit(new U8G2_SSD1306_128X64_NONAME_F_HW_I2C(rot, 0xff), displayData);
-                    #else /*UTIL_I2C*/
+                    #else /*ENABLE_UTIL_I2C*/
                         monoInit(new U8G2_SSD1306_128X64_NONAME_F_HW_I2C(rot, 0xff, mCfg->disp_clk, mCfg->disp_data), displayData);
-                    #endif /*UTIL_I2C*/
+                    #endif /*ENABLE_UTIL_I2C*/
                     break;
                 case DISP_TYPE_T2_SH1106_128X64:
-                    #if defined(UTIL_I2C)
+                    #if defined(ENABLE_UTIL_I2C)
                         monoInit(new U8G2_SH1106_128X64_NONAME_F_HW_I2C(rot, 0xff), displayData);
-                    #else /*UTIL_I2C*/
+                    #else /*ENABLE_UTIL_I2C*/
                         monoInit(new U8G2_SH1106_128X64_NONAME_F_HW_I2C(rot, 0xff, mCfg->disp_clk, mCfg->disp_data), displayData);
-                    #endif /*UTIL_I2C*/
+                    #endif /*ENABLE_UTIL_I2C*/
                     break;
                 case DISP_TYPE_T6_SSD1309_128X64:
                 default:
-                    #if defined(UTIL_I2C)
+                    #if defined(ENABLE_UTIL_I2C)
                         monoInit(new U8G2_SSD1309_128X64_NONAME0_F_HW_I2C(rot, 0xff), displayData);
-                    #else /*UTIL_I2C*/
+                    #else /*ENABLE_UTIL_I2C*/
                         monoInit(new U8G2_SSD1309_128X64_NONAME0_F_HW_I2C(rot, 0xff, mCfg->disp_clk, mCfg->disp_data), displayData);
-                    #endif /*UTIL_I2C*/
+                    #endif /*ENABLE_UTIL_I2C*/
                     break;
             }
             calcLinePositions();

@@ -16,11 +16,11 @@
 #include "../defines.h"
 #include "../utils/helper.h"
 
-#if defined(UTIL_I2C)
+#if defined(ENABLE_UTIL_I2C)
     #include "SettingI2C.h"
 #endif
 
-#if defined(UTIL_STORE)
+#if defined(ENABLE_UTIL_STORE)
     #include "SettingNvs.hpp"
 #endif
 
@@ -69,12 +69,12 @@ class Settings {
 
         struct Config {
             SettingSystem sys;
-            #if defined(UTIL_I2C)
+            #if defined(ENABLE_UTIL_I2C)
             SettingI2C i2c;
-            #endif /*UTIL_I2C*/
-            #if defined(UTIL_STORE)
+            #endif /*ENABLE_UTIL_I2C*/
+            #if defined(ENABLE_UTIL_STORE)
             SettingNvs nvs;
-            #endif /*UTIL_STORE*/
+            #endif /*ENABLE_UTIL_STORE*/
             SettingWifi wifi;
             #if defined(ETHERNET)
             SettingEthernet eth;
@@ -139,13 +139,13 @@ class Settings {
         Config cfg;
 
     private:
-        #if defined(UTIL_I2C)
+        #if defined(ENABLE_UTIL_I2C)
         constexpr static bool HasUtilI2C = true;
         #else
         constexpr static bool HasUtilI2C = false;
         #endif
 
-        #if defined(UTIL_STORE)
+        #if defined(ENABLE_UTIL_STORE)
         constexpr static bool HasUtilStore = true;
         #else
         constexpr static bool HasUtilStore = false;

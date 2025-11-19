@@ -887,12 +887,12 @@ class RestApi {
         }
 
         void getMemoryInfo(JsonObject obj) {
-            #if defined(UTIL_PSRAM)
+            #if defined(ENABLE_UTIL_PSRAM)
                 obj[F("psram_total")]        = PSRAM::instance().getTotalPSRAM();
                 obj[F("psram_used")]         = PSRAM::instance().getUsedPSRAM();
                 obj[F("psram_frag")]         = PSRAM::instance().getFragPSRAM();
                 obj[F("psram_max_free_blk")] = PSRAM::instance().getLargestFreeBlockPSRAM();
-            #endif /*UTIL_PSRAM*/
+            #endif /*ENABLE_UTIL_PSRAM*/
 
             obj[F("heap_frag")]         = mHeapFrag;
             obj[F("heap_max_free_blk")] = mHeapFreeBlk;

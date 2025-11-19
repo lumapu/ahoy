@@ -3,7 +3,7 @@
 // Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
 //-----------------------------------------------------------------------------
 
-#if defined(UTIL_STORE)
+#if defined(ENABLE_UTIL_STORE)
 
 #include "Nvs.hpp"
 #include "store_defines.h"
@@ -206,4 +206,4 @@ bool Nvs::write_byte(uint16_t addr, uint8_t value) {
     return result;
 }
 
-#endif /*UTIL_STORE*/
+#endif /*ENABLE_UTIL_STORE*/

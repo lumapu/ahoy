@@ -3,7 +3,7 @@
 // Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
 //-----------------------------------------------------------------------------
 
-#if defined(UTIL_RTC)
+#if defined(ENABLE_UTIL_RTC)
 
 #include "rtc.h"
 
@@ -122,4 +122,4 @@ float RTC::getTemperature() {
     return -273.15f;
 }
 
-#endif /*UTIL_RTC*/
+#endif /*ENABLE_UTIL_RTC*/

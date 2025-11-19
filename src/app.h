@@ -17,27 +17,27 @@
 #include "defines.h"
 #include "utils/Failsafe.hpp"
 
-#if defined(UTIL_PSRAM)
+#if defined(ENABLE_UTIL_PSRAM)
     #include "utils/psram.h"
-#endif /*UTIL_PSRAM*/
+#endif /*ENABLE_UTIL_PSRAM*/
 
 #if defined(UTIL_LFS)
     #include "utils/lfs.h"
 #endif /*UTIL_LFS*/
 
-#if defined(UTIL_I2C)
+#if defined(ENABLE_UTIL_I2C)
     #include "utils/i2c.h"
-    #if defined(UTIL_RTC)
+    #if defined(ENABLE_UTIL_RTC)
         #include "utils/rtc.h"
-    #endif /*UTIL_RTC*/
-#endif /*UTIL_I2C*/
+    #endif /*ENABLE_UTIL_RTC*/
+#endif /*ENABLE_UTIL_I2C*/
 
-#if defined(UTIL_LFS) || defined(UTIL_I2C)
-    #if defined(UTIL_STORE)
+#if defined(UTIL_LFS) || defined(ENABLE_UTIL_I2C)
+    #if defined(ENABLE_UTIL_STORE)
         #include "utils/store_defines.h"
         #include "utils/Nvs.hpp"
-    #endif /*UTIL_STORE*/
-#endif /*UTIL_LFS || UTIL_I2C*/
+    #endif /*ENABLE_UTIL_STORE*/
+#endif /*UTIL_LFS || ENABLE_UTIL_I2C*/
 
 #include "appInterface.h"
 #include "utils/Scheduler.hpp"

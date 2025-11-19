@@ -3,7 +3,7 @@
 // Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
 //-----------------------------------------------------------------------------
 
-#if defined(UTIL_PSRAM)
+#if defined(ENABLE_UTIL_PSRAM)
 
 #include "psram.h"
 
@@ -84,4 +84,4 @@ uint8_t PSRAM::getFragPSRAM() {
     return frag;
 }
 
-#endif /*UTIL_PSRAM*/
+#endif /*ENABLE_UTIL_PSRAM*/

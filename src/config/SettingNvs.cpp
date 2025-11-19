@@ -3,7 +3,7 @@
 // Creative Commons - http://creativecommons.org/licenses/by-nc-sa/4.0/deed
 //-----------------------------------------------------------------------------
 
-#if defined(UTIL_STORE)
+#if defined(ENABLE_UTIL_STORE)
 
 #include "SettingNvs.hpp"
 
@@ -37,4 +37,4 @@ void SettingNvs::fromJson(JsonObject obj) {
     getVal<uint8_t>(obj, F("i2cAddress"), &this->i2cAddress);
 }
 
-#endif /*UTIL_STORE*/
+#endif /*ENABLE_UTIL_STORE*/

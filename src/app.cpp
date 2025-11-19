@@ -110,7 +110,7 @@ void app::setup() {
 
     esp_task_wdt_reset();
 
-    #if defined(UTIL_PSRAM)
+    #if defined(ENABLE_UTIL_PSRAM)
         PSRAM::instance().init();
         size_t sizeTotal = PSRAM::instance().getTotalPSRAM();
         size_t sizeUsed = PSRAM::instance().getUsedPSRAM();
@@ -120,31 +120,31 @@ void app::setup() {
             Log.info("PSRAM: not found");
 
         esp_task_wdt_reset();
-    #endif /*UTIL_PSRAM*/
+    #endif /*ENABLE_UTIL_PSRAM*/
 
-    #if defined(UTIL_I2C)
+    #if defined(ENABLE_UTIL_I2C)
         if (this->mConfig->i2c.enabled) {
             I2C::instance().init(this->mConfig->i2c.pinSDA, this->mConfig->i2c.pinSCL, this->mConfig->i2c.freq);
 
-            #if defined(UTIL_RTC)
+            #if defined(ENABLE_UTIL_RTC)
                 RTC::instance().init();
                 if (Timer.getTimestamp() == 0)
                     Timer.setTimestamp(RTC::instance().getTimestamp());
-            #endif /*UTIL_RTC*/
+            #endif /*ENABLE_UTIL_RTC*/
 
             esp_task_wdt_reset();
         }
-    #endif /*UTIL_I2C*/
+    #endif /*ENABLE_UTIL_I2C*/
 
-    #if defined(UTIL_STORE)
-        #if defined(UTIL_LFS) || defined(UTIL_I2C)
+    #if defined(ENABLE_UTIL_STORE)
+        #if defined(UTIL_LFS) || defined(ENABLE_UTIL_I2C)
             if (this->mConfig->nvs.enabled) {
                 Nvs::instance().init(this->mConfig->nvs.mode, this->mConfig->nvs.size, this->mConfig->nvs.i2cAddress);
 
                 esp_task_wdt_reset();
             }
-        #endif /*UTIL_LFS || UTIL_I2C*/
-    #endif /*UTIL_STORE*/
+        #endif /*UTIL_LFS || ENABLE_UTIL_I2C*/
+    #endif /*ENABLE_UTIL_STORE*/
 
 
     #if defined(ETHERNET)
@@ -491,9 +491,9 @@ void app::onNtpUpdate(uint32_t utcTimestamp) {
         Timer.setTimestamp(utcTimestamp);
         Log.info("[NTP]: %s UTC", ah::getDateTimeStr(utcTimestamp).c_str());
 
-        #if defined(UTIL_RTC)
+        #if defined(ENABLE_UTIL_RTC)
             RTC::instance().setTimestamp(utcTimestamp);
-        #endif /*UTIL_RTC*/
+        #endif /*ENABLE_UTIL_RTC*/
 
         uint32_t localTime = gTimezone.toLocal(utcTimestamp);
         uint32_t midTrig = gTimezone.toUTC(localTime - (localTime % 86400) + 86400);  // next midnight local time

@@ -3,7 +3,7 @@
 // Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
 //-----------------------------------------------------------------------------
 
-#if defined(UTIL_STORE)
+#if defined(ENABLE_UTIL_STORE)
 
 #ifndef __NVS_H__
 #define __NVS_H__
@@ -65,4 +65,4 @@ class Nvs {// non volatile storage
 
 #endif /*__NVS_H__*/
 
-#endif /*UTIL_STORE*/
+#endif /*ENABLE_UTIL_STORE*/

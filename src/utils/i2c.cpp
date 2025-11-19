@@ -3,7 +3,7 @@
 // Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
 //-----------------------------------------------------------------------------
 
-#if defined(UTIL_I2C)
+#if defined(ENABLE_UTIL_I2C)
 
 #include "i2c.h"
 
@@ -34,4 +34,4 @@ void I2C::unlock() {
     xSemaphoreGive(_mutex);
 }
 
-#endif /*UTIL_I2C*/
+#endif /*ENABLE_UTIL_I2C*/
