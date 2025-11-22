@@ -8,18 +8,23 @@
 
 #if defined(ENABLE_SIMULATOR)
 
+#include "HmSystem.hpp"
+#include "HmInverter.hpp"
+#include "Communication.hpp"
 #include "../defines.h"
 #include "../utils/DebugPrint.hpp"
 #include "../utils/helper.h"
-#include "HmSystem.hpp"
-#include "hmInverter.h"
-#include "Communication.h"
+#include "../utils/Scheduler.hpp"
+
+/* overrides payload of 1st configured inverter! Inverter does not need to be enabled */
 
 class Simulator {
+    public: /* types */
+        using payloadListenerType = std::function<void(uint8_t cmd, Inverter *iv)>;
+
     public:
-        Simulator(HmSystem *sys, uint32_t *ts)
+        Simulator(HmSystem *sys)
             : mSys {sys}
-            , mTimestamp {ts}
         {}
 
         void setup(uint8_t ivId = 0) {
@@ -47,7 +52,7 @@ class Simulator {
             }
 
             record_t *rec = iv->getRecordStruct(cmd);
-            rec->ts = *mTimestamp;
+            rec->ts = Timer.getTimestamp();
             for (uint8_t i = 0; i < rec->length; i++) {
                 iv->addValue(i, payload, rec);
                 yield();
@@ -121,7 +126,6 @@ class Simulator {
     private:
         HmSystem *mSys = nullptr;
         uint8_t mIvId = 0;
-        uint32_t *mTimestamp = nullptr;
         payloadListenerType mCbPayload = nullptr;
         uint8_t payloadCtrl = 0;
 

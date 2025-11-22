@@ -226,8 +226,6 @@ void app::setup() {
     });
     this->sunEvents.setCallbacks(
         [this](uint32_t sunrise, uint32_t sunset, int16_t offsetMorning, int16_t offsetEvening) { // onUpdate
-
-        Log.info("app: %d %d", sunrise, sunset);
             mSys.checkInverterNightTime();
             #if defined(ENABLE_MQTT)
             mMqtt.tickerSun(sunrise, sunset, offsetMorning, offsetEvening);
@@ -386,7 +384,9 @@ void app::setup() {
 
     #if defined(ENABLE_SIMULATOR)
     this->simulator.setup(0);
-    this->simulator.addPayloadListener([this](uint8_t cmd, Inverter *iv) { payloadEventListener(cmd, iv); });
+    this->simulator.addPayloadListener([this](uint8_t cmd, Inverter *iv) {
+        this->payloadLoop.queue(iv, cmd);
+    });
     #endif /*ENABLE_SIMULATOR*/
 
     esp_task_wdt_reset();
@@ -446,7 +446,7 @@ void app::regularTickers(void) {
     #endif
 
     #if defined(ENABLE_SIMULATOR)
-    every([this]() {this->simulator.tick(); }, 5, "sim");
+    Timer.every([this]() {this->simulator.tick(); }, 2, Scheduler::Type::Simulator);
     #endif
 }
 

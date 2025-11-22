@@ -72,7 +72,7 @@
 #include "utils/improv.h"
 
 #if defined(ENABLE_SIMULATOR)
-    #include "hm/simulator.h"
+    #include "hm/Simulator.hpp"
 #endif /*ENABLE_SIMULATOR*/
 
 #include <RF24.h> // position is relevant since version 1.4.7 of this library
