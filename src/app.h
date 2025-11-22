@@ -506,6 +506,7 @@ class app : public IApp, ComponentControl {
 
         void tickSend(void);
         void sendIv(Inverter *iv);
+        void tickRtc(void);
         void tickMidnight(void);
 
     private:
