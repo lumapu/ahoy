@@ -25,6 +25,10 @@ class Simulator {
     public:
         Simulator(HmSystem *sys)
             : mSys {sys}
+            , mIvId (0)
+            , mCbPayload (nullptr)
+            , payloadCtrl (0)
+            , cycle (0)
         {}
 
         void setup(uint8_t ivId = 0) {
@@ -44,7 +48,7 @@ class Simulator {
             if (nullptr == iv)
                 return;
 
-            Log.info("add payload with cmd: 0x%02X", cmd);
+            Log.info("%4d: add payload with cmd: 0x%02X", cycle++, cmd);
 
             if(GridOnProFilePara == cmd) {
                 iv->addGridProfile(payload, len);
@@ -124,10 +128,11 @@ class Simulator {
         }
 
     private:
-        HmSystem *mSys = nullptr;
-        uint8_t mIvId = 0;
-        payloadListenerType mCbPayload = nullptr;
-        uint8_t payloadCtrl = 0;
+        HmSystem *mSys;
+        uint8_t mIvId;
+        payloadListenerType mCbPayload;
+        uint8_t payloadCtrl;
+        uint32_t cycle;
 
     private:
         uint8_t plRealtime[62] = {

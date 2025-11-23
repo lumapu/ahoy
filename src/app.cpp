@@ -393,25 +393,17 @@ void app::setup() {
     regularTickers();
 
     registerComponent(&this->payloadLoop);
-
-    /*Timer.everySec([this]() {
-        if((millis() / 1000) % 5 == 0) {
-            Log.info("uptime: %d", millis());
-            Log.info("RSSI: %d", (WiFi.status() != WL_CONNECTED) ? 0 : WiFi.RSSI());
-        }
-    }, Scheduler::Type::Unknown);*/
 }
 
-static uint32_t lastExe = 0;
-
+//static uint32_t lastLoop = 0;
 void app::loop(void) {
     componentLoop();
 
-    if(lastExe < millis()) {
-        lastExe = millis() + 1000;
+    /*if(lastLoop < millis()) {
+        lastLoop = millis() + 1000;
         Serial.printf("uptime %u\n", millis() / 1000);
         Serial.flush();
-    }
+    }*/
 }
 
 void app::onNetwork(bool connected) {
