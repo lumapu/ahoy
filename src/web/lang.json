@@ -2105,9 +2105,19 @@
                     "de": "ok"
                 },
                 {
-                    "token": "OUTDATED",
-                    "en": "outdated",
-                    "de": "veraltet"
+                    "token": "DELAY100",
+                    "en": "publish delay < 100ms",
+                    "de": "publish Verz&ouml;gerung < 100ms"
+                },
+                {
+                    "token": "DELAY500",
+                    "en": "publish delay < 500ms",
+                    "de": "publish Verz&ouml;gerung < 500ms"
+                },
+                {
+                    "token": "DELAY500P",
+                    "en": "publish delay >= 500ms",
+                    "de": "publish Verz&ouml;gerung >= 500ms"
                 },
                 {
                     "token": "MQTT_UNACCEPTABLE_PROTOCOL_VERSION",

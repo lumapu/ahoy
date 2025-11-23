@@ -354,7 +354,7 @@ class app : public IApp, ComponentControl {
             return mMqtt.isConnected();
         }
 
-        void getMqttInfos(std::function<void(bool connected, uint8_t reason, uint32_t rx, uint32_t tx, uint32_t notConnected, uint32_t outdated)> cb) const override {
+        void getMqttInfos(std::function<void(const bool connected, const uint8_t reason, const uint32_t rx, const uint32_t tx, const uint32_t notConnected, const uint32_t publishDelay[])> cb) const override {
             mMqtt.getInfos(cb);
         }
         #endif

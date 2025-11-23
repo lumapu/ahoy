@@ -17,7 +17,7 @@
 
 class PubMqttInverter {
     public: /*types*/
-        using PublishFunc = std::function<void(const char *subTopic, const char *payload, bool retained, uint8_t qos)>;
+        using PublishFunc = std::function<bool(const char *subTopic, const char *payload, bool retained, uint8_t qos)>;
         using InverterStatus = Inverter::InverterStatus;
 
     private: /*types*/
@@ -37,11 +37,11 @@ class PubMqttInverter {
         void setPowerLimitAck(Inverter *iv);
 
     private:
-        void publishPayload();
+        bool publishPayload();
         void publishTotal();
         void publishRadioStatistics(Inverter* iv);
-        void publishAlarm();
-        void publishInveterStateChange();
+        bool publishAlarm();
+        bool publishInveterStateChange();
         void publishPowerLimitAck();
 
     private:

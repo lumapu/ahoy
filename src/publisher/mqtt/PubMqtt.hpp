@@ -60,10 +60,9 @@ class PubMqtt : public Component {
         void tickMidnightReset();
 
         bool isConnected() const;
-        void getInfos(std::function<void(bool connected, uint8_t reason, const uint32_t rx, const uint32_t tx, const uint32_t notConnected, const uint32_t outdated)> cb) const;
+        void getInfos(std::function<void(bool connected, uint8_t reason, const uint32_t rx, const uint32_t tx, const uint32_t notConnected, const uint32_t publishDelay[])> cb) const;
 
-        void publish(const char *subTopic, const char *payload, bool retained = false, bool addTopic = true, uint8_t qos = QOS_0);
-        void onPublishEvent(const uint16_t packetId);
+        bool publish(const char *subTopic, const char *payload, bool retained = false, bool addTopic = true, uint8_t qos = QOS_0);
         void subscribe(const std::string& subTopic, uint8_t qos = QOS_0);
         void subscribeExtern(const std::string& subTopic, uint8_t qos = QOS_0);
         void unsubscribeExtern(const std::string subTopic);
@@ -102,18 +101,15 @@ class PubMqtt : public Component {
         DisconnectReason disconnectReason;
 
         SwapBuffer<rxPubMqttMessage> rxBuffer;
-        std::list<txPubMqttMessage> txBuffer;
-        SemaphoreHandle_t txBufferMutex;
-        StaticSemaphore_t txBufferMutexBuffer;
 
         uint32_t rxCnt;
         uint32_t txCnt;
         uint32_t notConnectedCnt;
-        uint32_t outdatedCnt;
 
         std::array<char, 100> val;
         std::string topic;
         std::array<char, (32 + MAX_NAME_LENGTH + 1)> subTopic;
+        uint32_t publishDelay[3];
 
         PubMqttInverter inverterData;
         PubMqttDiscovery discovery;

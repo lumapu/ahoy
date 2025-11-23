@@ -151,12 +151,16 @@
 
             function parseMqtt(obj, up) {
                 if(obj.en) {
+                    const sum = obj.delay.reduce((acc, num) => acc + num, 0)
+
                     lines = [
                         sysRow("{#CONNECTED}", badge(obj.connected, ((obj.connected) ? "{#TRUE}" : "{#FALSE}"))),
                         sysRow("#TX", String(obj.tx_cnt) + " (" + Math.round(obj.tx_cnt / up * 10) / 10 + "/s)"),
                         sysRow("#RX", String(obj.rx_cnt) + " (" + Math.round(obj.rx_cnt / up * 10) / 10 + "/s)"),
                         sysRow("#{#FAIL}", String(obj.fail_cnt) + " (" + Math.round(obj.fail_cnt / up * 10) / 10 + "/s)"),
-                        sysRow("#{#OUTDATED}", String(obj.outdated_cnt) + " (" + Math.round(obj.outdated_cnt / up * 10) / 10 + "/s)"),
+                        sysRow("{#DELAY100}", String(Math.round(obj.delay[0]*100/sum)) + "%"),
+                        sysRow("{#DELAY500}", String(Math.round(obj.delay[1]*100/sum)) + "%"),
+                        sysRow("{#DELAY500P}", String(Math.round(obj.delay[2]*100/sum)) + "%"),
                         sysRow("{#MQTT_INFO}", infoToStr(obj.info))
                     ]
 

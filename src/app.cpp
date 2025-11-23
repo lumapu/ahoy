@@ -383,7 +383,7 @@ void app::setup() {
     //mImprov.setup(this, mConfig->sys.deviceName, mVersion);
 
     #if defined(ENABLE_SIMULATOR)
-    this->simulator.setup(0);
+    this->simulator.setup(0); // overrides payload of 1st configured inverter! Inverter does not need to be enabled
     this->simulator.addPayloadListener([this](uint8_t cmd, Inverter *iv) {
         this->payloadLoop.queue(iv, cmd);
     });
@@ -402,8 +402,16 @@ void app::setup() {
     }, Scheduler::Type::Unknown);*/
 }
 
+static uint32_t lastExe = 0;
+
 void app::loop(void) {
     componentLoop();
+
+    if(lastExe < millis()) {
+        lastExe = millis() + 1000;
+        Serial.printf("uptime %u\n", millis() / 1000);
+        Serial.flush();
+    }
 }
 
 void app::onNetwork(bool connected) {

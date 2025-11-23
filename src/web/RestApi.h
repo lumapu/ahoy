@@ -861,17 +861,19 @@ class RestApi {
 
         void getMqttInfo(JsonObject obj) {
             #if defined(ENABLE_MQTT)
-            this->app->getMqttInfos([obj](bool connected, uint8_t reason, uint32_t rxCnt, uint32_t txCnt, uint32_t failCnt, uint32_t outdated) {
-                obj[F("connected")] = connected;
-                obj[F("info")]      = reason;
-                obj[F("tx_cnt")] = txCnt;
-                obj[F("rx_cnt")] = rxCnt;
-                obj[F("fail_cnt")] = failCnt;
-                obj[F("outdated_cnt")] = outdated;
+            this->app->getMqttInfos([obj](const bool connected, const uint8_t reason, const uint32_t rxCnt, const uint32_t txCnt, const uint32_t failCnt, const uint32_t publishDelay[]) {
+                obj["connected"] = connected;
+                obj["info"]      = reason;
+                obj["tx_cnt"] = txCnt;
+                obj["rx_cnt"] = rxCnt;
+                obj["fail_cnt"] = failCnt;
+                JsonArray arr = obj.createNestedArray("delay");
+                for(uint8_t i = 0; i < 3; i++)
+                    arr.add(publishDelay[i]);
             });
             this->app->getSubscriptionList(obj);
             #endif
-            obj[F("en")] = mConfig->mqtt.enabled;
+            obj["en"] = mConfig->mqtt.enabled;
         }
 
         void getIp(JsonObject obj) {
