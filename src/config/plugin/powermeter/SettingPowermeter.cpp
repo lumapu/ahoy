@@ -129,12 +129,14 @@ void SettingPowermeter::fromJson(JsonObject obj) {
                     getString(objCfg, F("jsonPathConsum"), cfg->jsonPathConsum);
                     getString(objCfg, F("jsonPathDeliver"), cfg->jsonPathDeliver);
 
+                    #if defined(ENABLE_PLUGIN_POWERMETER_TYPE_SHELLY)
                     if (cfg->type == PowermeterCfg::PowermeterType::Shelly) {
                         if (!cfg->pass.empty()) {
                             cfg->cred = calculateSHA256(cfg->user + ":" + cfg->cred + ":" + cfg->pass);  // Store the hash as cred
                             cfg->pass.clear(); // Clear the password
                         }
                     }
+                    #endif /*ENABLE_PLUGIN_POWERMETER_TYPE_SHELLY*/
 
                     // Replace the old configuration with the new one
                     if (oldCfg != nullptr)

@@ -27,16 +27,23 @@ class PowermeterCfg {
         typedef enum {
             NONE = 0U,
             ENABLED,
-            SHELLY,
-            SHELLY_CREATEREQUEST,
-            SHELLY_WAITFORRESPONSE,
-            SHELLY_RESPONSETIMEOUT,
-            TASMOTA,
-            MQTT,
-            TIBBER,
-            TIBBER_CREATEREQUEST,
-            TIBBER_WAITFORRESPONSE,
-            TIBBER_RESPONSETIMEOUT
+//            SHELLY,
+//            SHELLY_CREATEREQUEST,
+//            SHELLY_WAITFORRESPONSE,
+//            SHELLY_RESPONSETIMEOUT,
+//            TASMOTA,
+//            MQTT,
+//            TIBBER,
+//            TIBBER_CREATEREQUEST,
+//            TIBBER_WAITFORRESPONSE,
+//            TIBBER_RESPONSETIMEOUT,
+//            SHRDZM_SEND_REQUEST,
+//            SHRDZM_WAIT_RESPONSE,
+            SEND_REQUEST,
+            WAIT_FOR_RESPONSE,
+            OK,
+            FAILED,
+            ERROR
         } state_t;
 
         enum class PowermeterType : uint8_t {
@@ -98,10 +105,12 @@ class PowermeterCfg {
         std::string name;
 
         state_t state;
+        uint8_t errorState;
 
         PowermeterType type;
         uint8_t refresh;
         uint32_t previousTsp;
+        uint8_t wait;
 
         std::string url;
 

@@ -52,18 +52,21 @@ void Powermeter::setup(SettingPowermeter *cfg, const std::string mqttBaseTopic, 
     #if defined(ENABLE_MQTT)
         this->mqtt->subscribe("pm/ctrl/#", PubMqtt::QOS_2);
 
-        if(cfg->enabled) {
-            forEachCfg([this](PowermeterCfg& cfg) {
-                if (cfg.type == PowermeterCfg::PowermeterType::Mqtt) {
-                    if(!cfg.url.empty()) {
-                        this->mqtt->subscribeExtern(cfg.url, PubMqtt::QOS_2);
+        #if defined(ENABLE_POWERMETER_TYPE_MQTT)
+            if(cfg->enabled) {
+                forEachCfg([this](PowermeterCfg& cfg) {
+                    if (cfg.type == PowermeterCfg::PowermeterType::Mqtt) {
+                        if(!cfg.url.empty()) {
+                            this->mqtt->subscribeExtern(cfg.url, PubMqtt::QOS_2);
+                        }
                     }
-                }
 
-                return true; // continue loop over cfgs
-            });
-        }
-    #endif /* defined(ENABLE_MQTT) */
+                    return true; // continue forEachCfg
+                });
+            }
+        #endif /*ENABLE_POWERMETER_TYPE_MQTT*/
+
+    #endif /*ENABLE_MQTT*/
 
     this->isInitialized = true;
 }
@@ -82,16 +85,18 @@ void Powermeter::loop() {
     }
     this->previousTsp = millis();
 
-    Log.verbose(DebugPrint::Function::Powermeter, "pm: loop");
+    Log.info("pm: loop");
 
     this->cleanDeferredCfgDeletes();
 
     this->forEachCfg([this](PowermeterCfg& cfg) {
-//        if ((millis() - cfg->previousTsp) < ((uint32_t)cfg->refresh * 1000))
-//            return true; // skip cfg
-//        cfg->previousTsp = millis();
+        if ((millis() - cfg.previousTsp) < ((uint32_t)cfg.wait * 1000)) {
+            // skip when it is not time yet
+            return true; // continue forEachCfg
+        }
+        cfg.previousTsp = millis();
 
-        Log.verbose(DebugPrint::Function::Powermeter, "pm: loop: cfg: %d state: %d", cfg.id, cfg.state);
+        Log.info("pm: loop: cfg: %d state: %d", cfg.id, cfg.state);
 
         uint8_t cfgId = cfg.id;
         uint8_t cfgGeneration = cfg.generation;
@@ -103,36 +108,43 @@ void Powermeter::loop() {
 //                break;
 //            case RUN:
                 switch(cfg.type) {
+
                     #if defined(ENABLE_PLUGIN_POWERMETER_TYPE_SHELLY)
                         case PowermeterCfg::PowermeterType::Shelly:
                             this->loop_Type_Shelly(cfg, cfgId, cfgGeneration);
                             break;
                     #endif /* defined(ENABLE_PLUGIN_POWERMETER_TYPE_SHELLY) */
+
                     #if defined(ENABLE_PLUGIN_POWERMETER_TYPE_TASMOTA)
                         case PowermeterCfg::PowermeterType::Tasmota:
                             this->loop_Type_Tasmota(cfg, cfgId, cfgGeneration);
                             break;
                     #endif /* defined(ENABLE_PLUGIN_POWERMETER_TYPE_TASMOTA) */
+
                     #if defined(ENABLE_PLUGIN_POWERMETER_TYPE_MQTT)
                         case PowermeterCfg::PowermeterType::Mqtt:
                             this->loop_Type_Mqtt(cfg, cfgId, cfgGeneration);
                             break;
                     #endif /* defined(ENABLE_PLUGIN_POWERMETER_TYPE_MQTT) */
+
                     #if defined(ENABLE_PLUGIN_POWERMETER_TYPE_HICHI)
                         case PowermeterCfg::PowermeterType::Hichi:
                             this->loop_Type_Hichi(cfg, cfgId, cfgGeneration);
                             break;
                     #endif /* defined(ENABLE_PLUGIN_POWERMETER_TYPE_HICHI) */
+
                     #if defined(ENABLE_PLUGIN_POWERMETER_TYPE_TIBBER)
                         case PowermeterCfg::PowermeterType::Tibber:
                             this->loop_Type_Tibber(cfg, cfgId, cfgGeneration);
                             break;
                     #endif /* defined(ENABLE_PLUGIN_POWERMETER_TYPE_TIBBER) */
+
                     #if defined(ENABLE_PLUGIN_POWERMETER_TYPE_SHRDZM)
                         case PowermeterCfg::PowermeterType::Shrdzm:
                             this->loop_Type_Shrdzm(cfg, cfgId, cfgGeneration);
                             break;
                     #endif /* defined(ENABLE_PLUGIN_POWERMETER_TYPE_SHRDZM) */
+
                     default:
                         break;
                 } // end switch (cfg.type)
@@ -145,8 +157,8 @@ void Powermeter::loop() {
             Log.info("pm: loop: cfg: %d power: P: %f W, P1: %f W, P2: %f W, P3: %f W", cfg.id, cfg.powerSum, cfg.powerL1, cfg.powerL2, cfg.powerL3);
         }
 
-        return true;
-    }); // end forEachCfg
+        return true; // continue forEachCfg
+    });
 
     if(this->newData && this->newDataCb) {
         this->newData = false;
@@ -158,87 +170,132 @@ void Powermeter::loop() {
 
 #if defined(ENABLE_PLUGIN_POWERMETER_TYPE_SHELLY)
 void Powermeter::loop_Type_Shelly(PowermeterCfg& cfg, uint8_t cfgId, uint8_t cfgGeneration) {
+    Log.info("pm: loop_Type_Shelly: cfg: %d state: %d", cfgId, cfg.state);
     switch (cfg.state) {
-        case PowermeterCfg::state_t::SHELLY_RESPONSETIMEOUT:
-// TODO:
-                            cfg.state = PowermeterCfg::state_t::SHELLY;
+        case PowermeterCfg::state_t::ERROR:
+//            cfg.errorState++;
+//            if (cfg.errorState < 3) {
+//            } else {}
+// TODO: Errorhandling
+            cfg.state = PowermeterCfg::state_t::SEND_REQUEST;
+//            cfg.wait = 60;
+// TODO: Errorhandling
             break;
-        case PowermeterCfg::state_t::SHELLY_WAITFORRESPONSE:
-// TODO:
-                            cfg.state = PowermeterCfg::state_t::SHELLY;
+        case PowermeterCfg::state_t::FAILED:
+//            Log.info("pm: loop: cfg: %d retrying after FAILED state", cfg.id);
+            cfg.state = PowermeterCfg::state_t::SEND_REQUEST;
+            cfg.wait = 1;
             break;
-        case PowermeterCfg::state_t::SHELLY_CREATEREQUEST:
+        case PowermeterCfg::state_t::OK:
+//            Log.info("pm: loop: cfg: %d state: OK", cfg.id);
+            if (cfg.errorState > 0) {
+                cfg.errorState--;
+            }
+            cfg.state = PowermeterCfg::state_t::SEND_REQUEST;
+            cfg.wait = cfg.refresh;
+            break;
+        case PowermeterCfg::state_t::WAIT_FOR_RESPONSE:
 // TODO:
-                            // create request
-                            httpQueue->add(cfg.url, "", [this, cfgId, cfgGeneration](int returnCode, std::string payload) {
-                                PowermeterCfg* cfg = findCfgById(cfgId);
-                                if (!cfg || (cfg->generation != cfgGeneration)) {
-                                    Log.warn("pm: cfg %d not found", cfgId);
-                                    return;
-                                }
+//            Log.error("pm: loop: cfg: %d error: request timeout", cfg.id);
+            cfg.state = PowermeterCfg::state_t::FAILED;
+            cfg.wait = 0;
+            break;
+        case PowermeterCfg::state_t::SEND_REQUEST:
+            httpQueue->add(cfg.url, "", [this, cfgId, cfgGeneration](int returnCode, std::string payload) {
+                PowermeterCfg* cfg = findCfgById(cfgId);
 
-                                if (returnCode != this->HttpCodeOk) {
-                                    Log.error("pm: loop: cfg: %d error: HTTPrequest: %d", cfg->id, returnCode);
-                                    return;
-                                }
+                Log.info("pm: loop_Type_Shelly: http response received for cfg: %d", cfgId);
 
+                if (!cfg || (cfg->generation != cfgGeneration)) {
+                    Log.info("pm: cfg %d not found", cfgId);
+                    return;
+                }
+
+                if (returnCode != this->HttpCodeOk) {
+                    Log.info("pm: loop: cfg: %d error: request: %d", cfg->id, returnCode);
+                    cfg->state = PowermeterCfg::state_t::FAILED;
+                    cfg->wait = 1;
+                    cfg->errorState++;
+                    return;
+                }
+
+                if (payload.length() == 0) {
+                    Log.info("pm: loop: cfg: %d error: request: empty payload", cfg->id);
+                    cfg->state = PowermeterCfg::state_t::FAILED;
+                    cfg->wait = 1;
+                    cfg->errorState++;
+                    return;
+                }
+
+                size_t capacity = payload.length() * 1.1;
+//                size_t freeHeap = ESP.getFreeHeap();
+                size_t freeHeapBlock = ESP.getMaxAllocHeap();
+
+                if (capacity > freeHeapBlock) {
+                    Log.info("pm: loop: cfg: %d error: request not enough free memory: required: %d, max allocatable block: %d", cfg->id, capacity, freeHeapBlock);
+                    cfg->state = PowermeterCfg::state_t::FAILED;
+                    cfg->wait = 2;
+                    cfg->errorState++;
+                    return;
+                }
+// TODO: Speicherprüfung
+// TODO: Speicheroptimierung
                                 // TODO: deserializeJson liefert NoMemory
                                 // TODO: 2048 vergrößert auf 3072 weil beim Shelly ab und an NoMemory kam
                                 // DynamicJsonDocument doc(payload.length() + 256);
-                                std::unique_ptr<DynamicJsonDocument> doc = std::make_unique<DynamicJsonDocument>(3072);
-                                DeserializationError error = deserializeJson(*doc, payload);
+                std::unique_ptr<DynamicJsonDocument> doc = std::make_unique<DynamicJsonDocument>(capacity);
+                DeserializationError error = deserializeJson(*doc, payload);
 
-                                if (error) {
-                                    Log.error("pm: loop: cfg: %d error: deserializeJson: %s", cfg->id, error.c_str());
-                                    return;
-                                }
+                if (error) {
+                    Log.info("pm: loop: cfg: %d error: request deserializeJson: %s", cfg->id, error.c_str());
+                    cfg->state = PowermeterCfg::state_t::FAILED;
+                    cfg->wait = 1;
+                    cfg->errorState++;
+                    return;
+                }
+// TODO: continue
+                cfg->powerSum = evaluateJsonExpression(*doc, cfg->jsonPathPowerSum);
+                cfg->powerL1 = evaluateJsonExpression(*doc, cfg->jsonPathPowerL1);
+                cfg->powerL2 = evaluateJsonExpression(*doc, cfg->jsonPathPowerL2);
+                cfg->powerL3 = evaluateJsonExpression(*doc, cfg->jsonPathPowerL3);
+                cfg->consum = evaluateJsonExpression(*doc, cfg->jsonPathConsum);
+                cfg->deliver = evaluateJsonExpression(*doc, cfg->jsonPathDeliver);
 
-                                cfg->powerSum = evaluateJsonExpression(*doc, cfg->jsonPathPowerSum);
-                                cfg->powerL1 = evaluateJsonExpression(*doc, cfg->jsonPathPowerL1);
-                                cfg->powerL2 = evaluateJsonExpression(*doc, cfg->jsonPathPowerL2);
-                                cfg->powerL3 = evaluateJsonExpression(*doc, cfg->jsonPathPowerL3);
-                                cfg->consum = evaluateJsonExpression(*doc, cfg->jsonPathConsum);
-                                cfg->deliver = evaluateJsonExpression(*doc, cfg->jsonPathDeliver);
+                cfg->setPower(cfg->powerSum, PowermeterCfg::TargetType::Sum);
+                cfg->setPower(cfg->powerL1, PowermeterCfg::TargetType::L1);
+                cfg->setPower(cfg->powerL2, PowermeterCfg::TargetType::L2);
+                cfg->setPower(cfg->powerL3, PowermeterCfg::TargetType::L3);
 
-                                cfg->setPower(cfg->powerSum, PowermeterCfg::TargetType::Sum);
-                                cfg->setPower(cfg->powerL1, PowermeterCfg::TargetType::L1);
-                                cfg->setPower(cfg->powerL2, PowermeterCfg::TargetType::L2);
-                                cfg->setPower(cfg->powerL3, PowermeterCfg::TargetType::L3);
+                this->newData = true;
 
-                                this->newData = true;
+                this->sendData(cfg);
 
-                                this->sendData(cfg);
-
-                            });
-                            // log
-                            if (this->cfg->debug) {
-                                Log.info("pm: loop: cfg: %d state: %d -> %d", cfg.id, cfg.state, PowermeterCfg::state_t::SHELLY_WAITFORRESPONSE);
-                            }
-                            // next state
-                            cfg.state = PowermeterCfg::state_t::SHELLY_WAITFORRESPONSE;
-            break;
-        case PowermeterCfg::state_t::SHELLY:
-// TODO:
-                            Log.info("Shelly -> check");
-                            cfg.state = PowermeterCfg::state_t::SHELLY_CREATEREQUEST;
+                cfg->state = PowermeterCfg::state_t::OK;
+                cfg->wait = 0;
+            });
+//            if (this->cfg->debug) {
+                Log.info("pm: loop: cfg: %d state: %d -> %d", cfg.id, cfg.state, PowermeterCfg::state_t::WAIT_FOR_RESPONSE);
+//            }
+            cfg.state = PowermeterCfg::state_t::WAIT_FOR_RESPONSE;
+            cfg.wait = 0;
             break;
         case PowermeterCfg::state_t::ENABLED:
-// TODO:
-                            // log
-                            if (this->cfg->debug) {
-                                Log.info("pm: loop: cfg: %d state: %d -> %d", cfg.id, cfg.state, PowermeterCfg::state_t::SHELLY);
-                            }
-                            // next state
-                            cfg.state = PowermeterCfg::state_t::SHELLY;
+// TODO: Log.debug / verbose
+//            if (this->cfg->debug) {
+                Log.info("pm: loop: cfg: %d state: %d -> %d", cfg.id, cfg.state, PowermeterCfg::state_t::SEND_REQUEST);
+//            }
+            cfg.state = PowermeterCfg::state_t::SEND_REQUEST;
+            cfg.wait = 0;
             break;
         case PowermeterCfg::state_t::NONE:
         default:
-// TODO:
             if (cfg.enabled) {
-                                if (this->cfg->debug) {
-                                    Log.info("pm: loop: cfg: %d state: %d -> %d", cfg.id, cfg.state, PowermeterCfg::state_t::ENABLED);
-                                }
+// TODO: Log.debug / verbose
+//                if (this->cfg->debug) {
+                    Log.info("pm: loop: cfg: %d state: %d -> %d", cfg.id, cfg.state, PowermeterCfg::state_t::ENABLED);
+//                }
                 cfg.state = PowermeterCfg::state_t::ENABLED;
+                cfg.wait = 0;
             }
             break;
     }
@@ -457,16 +514,109 @@ void Powermeter::loop_Type_Tibber(PowermeterCfg& cfg, uint8_t cfgId, uint8_t cfg
 #if defined(ENABLE_PLUGIN_POWERMETER_TYPE_SHRDZM)
 void Powermeter::loop_Type_Shrdzm(PowermeterCfg& cfg, uint8_t cfgId, uint8_t cfgGeneration) {
     switch (cfg.state) {
+        case PowermeterCfg::state_t::ERROR:
+            // Powermeter in error state, wait longer before next request
+// TODO:
+            cfg.state = PowermeterCfg::state_t::SHRDZM_SEND_REQUEST;
+            cfg.wait = 60;
+            break;
+        case PowermeterCfg::state_t::FAILED:
+            // Powermeter request failed, retry a few times
+// TODO:
+            cfg.errorCount++;
+            if (cfg.errorCount < 3) {
+                Log.info("pm: loop: cfg: %d retrying after FAILED state", cfg.id);
+                cfg.state = PowermeterCfg::state_t::SHRDZM_SEND_REQUEST;
+                cfg.wait = 1;
+            }
+            break;
+        case PowermeterCfg::state_t::OK:
+            // Powermeter is working fine
+// TODO:
+            Log.info("pm: loop: cfg: %d state: OK", cfg.id);
+            cfg.errorCount = 0;
+            cfg.state = PowermeterCfg::state_t::SHRDZM_SEND_REQUEST;
+            cfg.wait = cfg.refresh;
+            break;
+        case PowermeterCfg::state_t::SHRDZM_WAIT_RESPONSE:
+            // Powermeter waiting for response
+// TODO:
+            Log.error("pm: loop: cfg: %d error: SHRDZM response timeout", cfg.id);
+            cfg.state = PowermeterCfg::state_t::FAILED;
+            cfg.wait = 0;
+            break;
+        case PowermeterCfg::state_t::SHRDZM_SEND_REQUEST:
+            // Powermeter send request
+            // create request
+            httpQueue->add(cfg.url, "", [this, cfgId, cfgGeneration](int returnCode, std::string payload) {
+                PowermeterCfg* cfg = findCfgById(cfgId);
+                if (!cfg || (cfg->generation != cfgGeneration)) {
+                    Log.warn("pm: cfg %d not found", cfgId);
+                    cfg->state = PowermeterCfg::state_t::FAILED;
+                    cfg->wait = 10;
+                    return;
+                }
+
+                if (returnCode != this->HttpCodeOk) {
+                    Log.error("pm: loop: cfg: %d error: HTTPrequest: %d", cfg->id, returnCode);
+                    cfg->state = PowermeterCfg::state_t::FAILED;
+                    cfg->wait = 1;
+                    return;
+                }
+
+                if (payload.length() == 0) {
+                    Log.error("pm: loop: cfg: %d error: HTTPrequest: empty payload", cfg->id);
+                    cfg->state = PowermeterCfg::state_t::FAILED;
+                    cfg->wait = 1;
+                    return;
+                }
+
+                std::unique_ptr<DynamicJsonDocument> doc = std::make_unique<DynamicJsonDocument>(payload.length() + 256);
+                DeserializationError error = deserializeJson(*doc, payload);
+
+                if (error) {
+                    Log.error("pm: loop: cfg: %d error: deserializeJson: %s", cfg->id, error.c_str());
+                    cfg->state = PowermeterCfg::state_t::FAILED;
+                    cfg->wait = 1;
+                    return;
+                }
+
+                cfg->powerSum = evaluateJsonExpression(*doc, cfg->jsonPathPowerSum);
+                //cfg->powerL1 = evaluateJsonExpression(*doc, cfg->jsonPathPowerL1);
+                //cfg->powerL2 = evaluateJsonExpression(*doc, cfg->jsonPathPowerL2);
+                //cfg->powerL3 = evaluateJsonExpression(*doc, cfg->jsonPathPowerL3);
+                //cfg->consum = evaluateJsonExpression(*doc, cfg->jsonPathConsum);
+                //cfg->deliver = evaluateJsonExpression(*doc, cfg->jsonPathDeliver);
+
+                cfg->setPower(cfg->powerSum, PowermeterCfg::TargetType::Sum);
+                //cfg->setPower(cfg->powerL1, PowermeterCfg::TargetType::L1);
+                //cfg->setPower(cfg->powerL2, PowermeterCfg::TargetType::L2);
+                //cfg->setPower(cfg->powerL3, PowermeterCfg::TargetType::L3);
+
+                this->newData = true;
+
+                this->sendData(cfg);
+
+                cfg->state = PowermeterCfg::state_t::OK;
+                cfg->wait = 0;
+            });
+            // log
+            if (this->cfg->debug) {
+                Log.info("pm: loop: cfg: %d state: %d -> %d", cfg.id, cfg.state, PowermeterCfg::state_t::SHELLY_WAITFORRESPONSE);
+            }
+            // next state
+            cfg.state = PowermeterCfg::state_t::SHRDZM_WAIT_RESPONSE;
+            cfg.wait = 3;
+            break;
         case PowermeterCfg::state_t::ENABLED:
 // TODO:
             break;
         case PowermeterCfg::state_t::NONE:
         default:
-// TODO:
             if (cfg.enabled) {
-                                if (this->cfg->debug) {
-                                    Log.info("pm: loop: cfg: %d state: %d -> %d", cfg.id, cfg.state, PowermeterCfg::state_t::ENABLED);
-                                }
+                if (this->cfg->debug) {
+                    Log.info("pm: loop: cfg: %d state: %d -> %d", cfg.id, cfg.state, PowermeterCfg::state_t::ENABLED);
+                }
                 cfg.state = PowermeterCfg::state_t::ENABLED;
             }
             break;
@@ -726,7 +876,7 @@ void Powermeter::handleMqttSendData(PowermeterCfg& cfg, const std::string& mqttK
 
 
 
-#if defined(ENABLE_PLUGIN_POWERMETER_TYPE_MQTT)
+#if defined(ENABLE_MQTT)
 void Powermeter::sendData(PowermeterCfg* cfg) {
     if (this->mqttSendData) {
         if (this->mqttSendDataAsJSON) {
