@@ -345,7 +345,8 @@ void app::setup() {
                 this->zeroExport.eventNewDataAvailable(iv);
         });
 
-        Timer.everySec(std::bind(&ZeroExport::tickSecond, &zeroExport), Scheduler::Type::ZeroExport);
+        if(mConfig->zeroExport.enabled)
+            Timer.everySec(std::bind(&ZeroExport::tickSecond, &zeroExport), Scheduler::Type::ZeroExport);
     });
     #endif /*PLUGIN_ZEROEXPORT*/
 
@@ -434,7 +435,8 @@ void app::regularTickers(void) {
     Timer.every([this]() { tickSend(); }, mConfig->dtu.sendInterval, Scheduler::Type::InverterInterval);
 
     #if defined(UTIL_RTC)
-        Timer.every([this]() { tickRtc(); }, 900, Scheduler::Type::Rtc);
+        if(RTC::instance().isAvailable())
+            Timer.every([this]() { tickRtc(); }, 900, Scheduler::Type::Rtc);
     #endif /*UTIL_RTC*/
 
     if(mConfig->serial.showIv)
@@ -735,6 +737,8 @@ void app::onSettingsChanged(const SettingChanges& changes) {
 
         #if defined(PLUGIN_ZEROEXPORT)
         reconfigureComponent(Component::Type::ZeroExport);
+        if(mConfig->zeroExport.enabled)
+            Timer.everySec(std::bind(&ZeroExport::tickSecond, &zeroExport), Scheduler::Type::ZeroExport);
         #endif
 
         #if defined(PLUGIN_POWERMETER)

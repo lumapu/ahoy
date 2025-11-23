@@ -38,8 +38,8 @@ class PubMqttInverter {
 
     private:
         bool publishPayload();
-        void publishTotal();
-        void publishRadioStatistics(Inverter* iv);
+        bool publishTotal();
+        bool publishRadioStatistics(Inverter* iv);
         bool publishAlarm();
         bool publishInveterStateChange();
         void publishPowerLimitAck();

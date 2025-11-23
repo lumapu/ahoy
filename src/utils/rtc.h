@@ -22,6 +22,7 @@ class RTC {
         tm getTime();
         bool setTime(const struct tm *timeinfo);
         float getTemperature();
+        bool isAvailable() const;
     private:
         RTC_DS3231 _rtc;
         bool useRtc = false;

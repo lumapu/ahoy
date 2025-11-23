@@ -5,6 +5,8 @@
 
 #if defined(UTIL_RTC)
 
+#pragma once
+
 #include "rtc.h"
 
 #include <Wire.h>
@@ -120,6 +122,10 @@ float RTC::getTemperature() {
     }
     Log.error("RTC.getTemperature: I2C lock timeout.");
     return -273.15f;
+}
+
+bool RTC::isAvailable() const {
+    return this->useRtc;
 }
 
 #endif /*UTIL_RTC*/

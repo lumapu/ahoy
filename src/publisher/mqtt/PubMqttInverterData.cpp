@@ -172,12 +172,13 @@ bool PubMqttInverter::publishPayload() {
             }
         }
 
-        publishRadioStatistics(iv);
+        if(!publishRadioStatistics(iv))
+            return false;
     }
     return true;
 }
 
-void PubMqttInverter::publishTotal() {
+bool PubMqttInverter::publishTotal() {
     float total[6] = {0, 0, 0, 0, this->sys->getTotalMaxPower().second, 0};
     uint8_t fld[6] = {FLD_PAC, FLD_YT, FLD_YD, FLD_PDC, FLD_MP, FLD_NUM_ONLINE};
     for(auto&& el : this->totalTimestamp) {
@@ -204,7 +205,8 @@ void PubMqttInverter::publishTotal() {
         if (!this->sendJson) {
             snprintf(this->subTopic.data(), this->subTopic.size(), "total/%s", fields[fld[i]]);
             snprintf(this->val.data(), this->val.size(), "%g", ah::round3(total[i]));
-            publish(this->subTopic.data(), this->val.data(), ((FLD_YD == fld[i]) || (FLD_YT == fld[i])), QOS_0);
+            if(!publish(this->subTopic.data(), this->val.data(), ((FLD_YD == fld[i]) || (FLD_YT == fld[i])), QOS_0))
+                return;
         } else {
             snprintf(this->subTopic.data(), this->subTopic.size(), "\"%s\":%g", fields[fld[i]], ah::round3(total[i]));
             strcat(this->val.data(), this->subTopic.data());
@@ -215,11 +217,13 @@ void PubMqttInverter::publishTotal() {
         }
     }
 
-    if (this->sendJson)
-        publish("total", this->val.data(), true, QOS_0);
+    if (this->sendJson) {
+        if(!publish("total", this->val.data(), true, QOS_0))
+            return;
+    }
 }
 
-void PubMqttInverter::publishRadioStatistics(Inverter* iv) {
+bool PubMqttInverter::publishRadioStatistics(Inverter* iv) {
     snprintf(this->subTopic.data(), this->subTopic.size(), "%s/radio_stat", iv->name.c_str());
     snprintf(this->val.data(), this->val.size(), "{\"tx\":%d,\"success\":%d,\"fail\":%d,\"no_answer\":%d,\"retransmits\":%d,\"lossIvRx\":%d,\"lossIvTx\":%d,\"lossDtuRx\":%d,\"lossDtuTx\":%d}",
         iv->radioStatistics.txCnt,
@@ -231,7 +235,7 @@ void PubMqttInverter::publishRadioStatistics(Inverter* iv) {
         iv->radioStatistics.ivSent,
         iv->radioStatistics.dtuLoss,
         iv->radioStatistics.dtuSent);
-    publish(this->subTopic.data(), this->val.data(), false, QOS_0);
+    return publish(this->subTopic.data(), this->val.data(), false, QOS_0);
 }
 
 bool PubMqttInverter::publishAlarm() {
