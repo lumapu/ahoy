@@ -15,6 +15,7 @@
 
 #include "config/Settings.h"
 #include "defines.h"
+#include "core/HealthMonitor.hpp"
 #include "utils/Failsafe.hpp"
 
 #if defined(UTIL_PSRAM)
@@ -206,6 +207,10 @@ class app : public IApp, ComponentControl {
 
         void componentLastWill() override {
             this->ComponentControl::componentLastWill();
+        }
+
+        void getLoadAverages(JsonObject obj) {
+            this->healthMonitor.toJson(obj);
         }
 
         void getTimerList(JsonObject obj) override {
@@ -511,6 +516,7 @@ class app : public IApp, ComponentControl {
 
     private:
         Failsafe failsafe;
+        HealthMonitor healthMonitor;
         HmSystem mSys;
         Communication mCommunication;
         PayloadLoop payloadLoop;

@@ -396,15 +396,10 @@ void app::setup() {
     registerComponent(&this->payloadLoop);
 }
 
-//static uint32_t lastLoop = 0;
 void app::loop(void) {
+    healthMonitor.onLoopStart();
     componentLoop();
-
-    /*if(lastLoop < millis()) {
-        lastLoop = millis() + 1000;
-        Serial.printf("uptime %u\n", millis() / 1000);
-        Serial.flush();
-    }*/
+    healthMonitor.onLoopEnd();
 }
 
 void app::onNetwork(bool connected) {

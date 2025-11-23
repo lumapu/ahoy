@@ -23,6 +23,7 @@ class IApp {
         virtual void getComponentTimings(JsonObject obj) = 0;
         virtual void getTimerList(JsonObject obj) = 0;
         virtual void componentLastWill() = 0;
+        virtual void getLoadAverages(JsonObject obj) = 0;
 
         virtual bool saveSettings(bool reboot) = 0;
         virtual bool isSettingsCrcValid() = 0;

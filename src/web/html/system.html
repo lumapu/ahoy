@@ -39,6 +39,7 @@
                         /*ENDIF_ENABLE_MQTT*/
                         parseMemory(obj.memory),
                         parseSysInfo(obj),
+                        parseLoad(obj.loadavg),
                         parseComponents(obj.components),
                         parseTimers(obj.timer),
                         parseSun(obj)
@@ -244,6 +245,25 @@
 
                 return ml("div", {}, [
                     ml("h2", {}, "System Information"),
+                    ...lines
+                ])
+            }
+
+            function parseLoad(obj) {
+                let lines = [
+                    sysRow("{#1_MIN}", String(Math.round(obj.us.avg1 * 100)) + "us" ),
+                    sysRow("{#5_MIN}", String(Math.round(obj.us.avg5 * 100)) + "us" ),
+                    sysRow("{#15_MIN}", String(Math.round(obj.us.avg15 * 100)) + "us" ),
+                    sysRow("{#1_HOUR}", String(Math.round(obj.us.avg60 * 100)) + "us" ),
+                    sysRow("{#12_HOURS}", String(Math.round(obj.us.avg12h * 100)) + "us" ),
+                    sysRow("{#24_HOURS}", String(Math.round(obj.us.avg24h * 100)) + "us" ),
+                    sysRow("{#LOOPS_PER_SECOND}", String(obj.lps)),
+                    sysRow("{#STALL_COUNT}", String(obj.stall_cnt)),
+                    sysRow("{#MAX_STALL_DURATION}", String(Math.round(obj.max_stall_us * 100) / 100) + "us" )
+                ]
+
+                return ml("div", {}, [
+                    ml("h2", {}, "{#LOAD_AVERAGES}"),
                     ...lines
                 ])
             }

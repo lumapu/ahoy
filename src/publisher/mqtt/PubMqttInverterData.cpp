@@ -46,7 +46,8 @@ void PubMqttInverter::loop() {
 
     // publish total data only once per communication interval
     if(this->sendTotalTs && (this->sendTotalTs < millis())) {
-        publishTotal();
+        if(!publishTotal())
+            return;
         this->sendTotalTs = 0;
     }
 
@@ -206,7 +207,7 @@ bool PubMqttInverter::publishTotal() {
             snprintf(this->subTopic.data(), this->subTopic.size(), "total/%s", fields[fld[i]]);
             snprintf(this->val.data(), this->val.size(), "%g", ah::round3(total[i]));
             if(!publish(this->subTopic.data(), this->val.data(), ((FLD_YD == fld[i]) || (FLD_YT == fld[i])), QOS_0))
-                return;
+                return false;
         } else {
             snprintf(this->subTopic.data(), this->subTopic.size(), "\"%s\":%g", fields[fld[i]], ah::round3(total[i]));
             strcat(this->val.data(), this->subTopic.data());
@@ -219,8 +220,10 @@ bool PubMqttInverter::publishTotal() {
 
     if (this->sendJson) {
         if(!publish("total", this->val.data(), true, QOS_0))
-            return;
+            return false;
     }
+
+    return true;
 }
 
 bool PubMqttInverter::publishRadioStatistics(Inverter* iv) {

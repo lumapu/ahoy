@@ -414,6 +414,10 @@ class RestApi {
             #endif
         }
 
+        void getLoadAverages(JsonObject obj) {
+            this->app->getLoadAverages(obj);
+        }
+
         void getSysInfo(AsyncWebServerRequest *request, JsonObject obj) {
             obj[F("device_name")]  = mConfig->sys.deviceName;
             obj[F("ts_sunrise")] = this->app->getSunrise();
@@ -430,6 +434,7 @@ class RestApi {
             obj[F("disNightComm")] = disableNightCommunication;
 
             getGeneric(request, obj.createNestedObject(F("generic")));
+            getLoadAverages(obj.createNestedObject(F("loadavg")));
             getChipInfo(obj.createNestedObject(F("chip")));
             getRadioNrf(obj.createNestedObject(F("radioNrf")));
             getMqttInfo(obj.createNestedObject(F("mqtt")));
