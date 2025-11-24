@@ -924,6 +924,11 @@
                     "de": "Kommunikation w&auml;hrend der Nacht pausieren"
                 },
                 {
+                    "token": "INV_RESTART_AT_MIDNIGHT",
+                    "en": "Restart Inverter at Midnight",
+                    "de": "Wechselrichter um Mitternacht neustarten"
+                },
+                {
                     "token": "INV_SEARCH",
                     "en": "Catch Inverter",
                     "de": "Wechselrichter suchen"

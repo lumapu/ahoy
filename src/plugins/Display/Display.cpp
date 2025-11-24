@@ -9,6 +9,8 @@
 #include "../../hm/HeuristicInverter.hpp"
 #include "../../utils/Scheduler.hpp"
 
+#include <WiFi.h>
+
 Display::Display(IApp *app, HmSystem *sys)
     : Component(Type::Display)
     , app {app}
@@ -18,52 +20,143 @@ Display::Display(IApp *app, HmSystem *sys)
     , tickSec {false}
     , displayData {}
     , newPayload {false}
-    , loopCnt {0}
+    , lastPayloadTime {0}
     , cfg {nullptr}
     , refreshCycle {0}
-
-    , mono {nullptr}
+    , wifiRssiIndex {0}
+    , wifiRssiAverage {-99}
+    , wifiRssiLastSent {-99}
+    , wifiRssiInitialized {false}
+    , radioRssiIndex {0}
+    , radioRssiAverage {-99}
+    , radioRssiLastSent {-99}
+    , radioRssiInitialized {false}
+    , sh1106 {}
+    , ssd1306 {}
+    , ssd1309 {}
     #if defined(ESP32)
-    , epaper {}
+    #if defined(ENABLE_EPAPER_579)
+    , epaper579 {}
+    #endif
+    #if defined(ENABLE_EPAPER_370)
+    , epaper370 {}
+    #endif
+    , epaper154 {}
+    , sharp {}
     #endif
 {
-    this->preventLoopCall = true; // prevent loop call from component control
+    this->preventLoopCall = true;
 }
 
 void Display::setup(SettingDisplay *cfg) {
     this->cfg = cfg;
     this->newPayload = false;
-    this->loopCnt = 0;
+    this->lastPayloadTime = millis();  // Initial setzen
+
+    // screenSaver interpretieren: 0=off, 1=pixelShift, 2=motionSensor
+    bool enablePixelShift = (this->cfg->screenSaver == 1);
+    bool enableMotionSensor = (this->cfg->screenSaver == 2);
 
     switch (this->cfg->type) {
-        case DISP_TYPE_T0_NONE:             this->mono = nullptr; break;                    // None
-        case DISP_TYPE_T1_SSD1306_128X64:   this->mono = new DisplayMono128X64(); break; // SSD1306_128X64 (0.96", 1.54")
-        case DISP_TYPE_T2_SH1106_128X64:    this->mono = new DisplayMono128X64(); break; // SH1106_128X64 (1.3")
-        case DISP_TYPE_T3_PCD8544_84X48:    this->mono = new DisplayMono84X48();  break; // PCD8544_84X48 (1.6" - Nokia 5110)
-        case DISP_TYPE_T4_SSD1306_128X32:   this->mono = new DisplayMono128X32(); break; // SSD1306_128X32 (0.91")
-        case DISP_TYPE_T5_SSD1306_64X48:    this->mono = new DisplayMono64X48();  break; // SSD1306_64X48 (0.66" - Wemos OLED Shield)
-        case DISP_TYPE_T6_SSD1309_128X64:   this->mono = new DisplayMono128X64(); break; // SSD1309_128X64 (2.42")
-        #if defined(ESP32)
-        case DISP_TYPE_T10_EPAPER:
-            this->mono = NULL;   // ePaper does not use this
+        // SSD1306 displays using dedicated library
+        case DISP_TYPE_T1_SSD1306_128X64:   // SSD1306 I2C (ESP8266 + ESP32)
             this->refreshCycle = 0;
-            this->epaper.config(this->cfg->rot, this->cfg->pwrSaveAtIvOffline);
-            this->epaper.init(this->cfg->type, this->cfg->disp_cs, this->cfg->disp_dc, this->cfg->disp_reset, this->cfg->disp_busy, this->cfg->disp_clk, this->cfg->disp_data);
+            #if defined(ENABLE_UTIL_I2C)
+                if (I2C::instance().lock(portMAX_DELAY)) {
+            #endif /*ENABLE_UTIL_I2C*/
+                    this->ssd1306.config(this->cfg->rot, this->cfg->pwrSaveAtIvOffline, enablePixelShift, this->cfg->contrast);
+                    this->ssd1306.init(this->cfg->type, this->cfg->disp_data, this->cfg->disp_clk, 0x3C);  // I2C: data=SDA, clk=SCL
+            #if defined(ENABLE_UTIL_I2C)
+                    I2C::instance().unlock();
+                }
+            #endif /*ENABLE_UTIL_I2C*/
+
+            // Motion Sensor nur wenn screenSaver == 2
+            if (enableMotionSensor) {
+                this->ssd1306.setMotionSensor(this->cfg->pirPin);
+            } else {
+                this->ssd1306.setMotionSensor(-1);  // Deaktivieren
+            }
+
+            this->ssd1306.setApp(this->app);
+            break;
+
+        // SH1106 displays using dedicated library
+        case DISP_TYPE_T2_SH1106_128X64:    // SH1106 I2C (ESP8266 + ESP32)
+            this->refreshCycle = 0;
+            #if defined(ENABLE_UTIL_I2C)
+                if (I2C::instance().lock(portMAX_DELAY)) {
+            #endif /*ENABLE_UTIL_I2C*/
+                    this->sh1106.config(this->cfg->rot, this->cfg->pwrSaveAtIvOffline, enablePixelShift, this->cfg->contrast);
+                    this->sh1106.init(this->cfg->type, this->cfg->disp_data, this->cfg->disp_clk, 0x3C);  // I2C: data=SDA, clk=SCL
+            #if defined(ENABLE_UTIL_I2C)
+                    I2C::instance().unlock();
+                }
+            #endif /*ENABLE_UTIL_I2C*/
+
+            // Motion Sensor nur wenn screenSaver == 2
+            if (enableMotionSensor) {
+                this->sh1106.setMotionSensor(this->cfg->pirPin);
+            } else {
+                this->sh1106.setMotionSensor(-1);  // Deaktivieren
+            }
+
+            this->sh1106.setApp(this->app);
+            break;
+
+        // SSD1309 displays using dedicated library
+        case DISP_TYPE_T7_SSD1309_128X64:   // SSD1309 I2C (ESP8266 + ESP32)
+            this->refreshCycle = 0;
+            #if defined(ENABLE_UTIL_I2C)
+                if (I2C::instance().lock(portMAX_DELAY)) {
+            #endif /*ENABLE_UTIL_I2C*/
+                    this->ssd1309.config(this->cfg->rot, this->cfg->pwrSaveAtIvOffline, enablePixelShift, this->cfg->contrast);
+                    this->ssd1309.init(this->cfg->type, this->cfg->disp_data, this->cfg->disp_clk, 0x3C);  // I2C: data=SDA, clk=SCL
+            #if defined(ENABLE_UTIL_I2C)
+                    I2C::instance().unlock();
+                }
+            #endif /*ENABLE_UTIL_I2C*/
+
+            // Motion Sensor nur wenn screenSaver == 2
+            if (enableMotionSensor) {
+                this->ssd1309.setMotionSensor(this->cfg->pirPin);
+            } else {
+                this->ssd1309.setMotionSensor(-1);  // Deaktivieren
+            }
+
+            this->ssd1309.setApp(this->app);
+            break;
+
+        #if defined(ESP32)
+        case DISP_TYPE_T8_SSD1309_128X64:   // SSD1309 SPI (ESP32 only)
+            this->refreshCycle = 0;
+            this->ssd1309.config(this->cfg->rot, this->cfg->pwrSaveAtIvOffline,
+                                enablePixelShift, this->cfg->contrast);
+            this->ssd1309.init(this->cfg->type, this->cfg->disp_cs, this->cfg->disp_dc,
+                              this->cfg->disp_reset, this->cfg->disp_clk, this->cfg->disp_data);
+                              // SPI: cs, dc, rst, clk, data
+
+            // Motion Sensor nur wenn screenSaver == 2
+            if (enableMotionSensor) {
+                this->ssd1309.setMotionSensor(this->cfg->pirPin);
+            } else {
+                this->ssd1309.setMotionSensor(-1);  // Deaktivieren
+            }
+
+            this->ssd1309.setApp(this->app);
             break;
         #endif
-        default: this->mono = NULL; break;
-    }
 
-    if(this->mono) {
-        #if defined(ENABLE_UTIL_I2C)
-            if (I2C::instance().lock(portMAX_DELAY)) {
-        #endif /*ENABLE_UTIL_I2C*/
-                this->mono->config(this->cfg);
-                this->mono->init(&this->displayData);
-        #if defined(ENABLE_UTIL_I2C)
-                I2C::instance().unlock();
-            }
-        #endif /*ENABLE_UTIL_I2C*/
+        #if defined(ENABLE_EPAPER_370)
+        case DISP_TYPE_T9_EPAPER:
+            this->refreshCycle = 0;
+            this->epaper370.config(this->cfg->rot, this->cfg->pwrSaveAtIvOffline);
+            this->epaper370.init(this->cfg->type, this->cfg->disp_cs, this->cfg->disp_dc, this->cfg->disp_reset, this->cfg->disp_busy, this->cfg->disp_clk, this->cfg->disp_data);
+            // NEU: App-Referenz über IApp Interface setzen
+            this->epaper370.setApp(this->app);
+            break;
+        #endif
+
     }
 
     // setup PIR pin for motion sensor
@@ -92,6 +185,7 @@ void Display::setup(SettingDisplay *cfg) {
 
 void Display::onPayloadEvent(uint8_t cmd) {
     this->newPayload = true;
+    this->lastPayloadTime = millis();  // Zeitstempel bei jedem Payload aktualisieren
 }
 
 void Display::loopStart(Display* c) {
@@ -109,41 +203,230 @@ void Display::loopStart(Display* c) {
 
 void Display::loop() {
     #if defined(ESP32)
-    if ((nullptr != this->cfg) && (DISP_TYPE_T10_EPAPER == this->cfg->type)) {
-        this->epaper.refreshLoop();
+    // ePaper refreshLoop für beide Typen
+    if (nullptr != this->cfg) {
+        if (DISP_TYPE_T9_EPAPER == this->cfg->type) {
+            #if defined(ENABLE_EPAPER_370)
+            this->epaper370.refreshLoop();
+            #endif
+        } else if (DISP_TYPE_T10_EPAPER == this->cfg->type) {
+            this->epaper154.refreshLoop();
+        }
+        #if defined(ENABLE_EPAPER_579)
+        else if (DISP_TYPE_T12_EPAPER == this->cfg->type) {
+            this->epaper579.refreshLoop();
+        }
+        #endif
     }
     #endif
 
+    bool wasActive = false;
+    uint32_t loopStartTime = millis();
+
+    #if PLUGIN_DISPLAY_DEBUG
+    static uint32_t debugCounter = 0;
+    #endif
+
+    static uint32_t totalActiveLoops = 0;
+
     if(tickSec) {
+        wasActive = true;
+        totalActiveLoops++;
         tickSec = false;
         uint32_t start = millis();
 
-        bool requestRefresh = false;
+        // Prüfe ob zu lange kein Payload kam (Timeout)
+        bool payloadTimeout = (millis() - this->lastPayloadTime) > PAYLOAD_TIMEOUT;
 
-        if (this->mono != NULL) {
-            // maintain LCD and OLED displays with pixel shift screensavers, at least every 5 seconds
-            requestRefresh = this->mono->loop(motionSensorActive());
-            if (this->newPayload || (((++this->loopCnt) % 5) == 0) || requestRefresh) {
-                DataScreen();
-                this->newPayload = false;
-                this->loopCnt = 0;
-            }
-        }
-        #if defined(ESP32)
-        else if (DISP_TYPE_T10_EPAPER == this->cfg->type) {
-            // maintain ePaper at least every 15 seconds
-            if (this->newPayload || (((++this->loopCnt) % 15) == 0)) {
-                DataScreen();
-                this->newPayload = false;
-                this->loopCnt = 0;
-            }
-            this->epaper.tickerSecond();
+        #if PLUGIN_DISPLAY_DEBUG
+        if (payloadTimeout) {
+            uint32_t timeSincePayload = millis() - this->lastPayloadTime;
+            Log.info("Display: Payload timeout triggered after %lu ms\n", timeSincePayload);
         }
         #endif
+
+        // Handle SSD1306 displays (T1)
+        if (DISP_TYPE_T1_SSD1306_128X64 == this->cfg->type) {
+
+            // SSD1306 Loop für Motion Detection und interne Timing-Logik
+            this->ssd1306.loop(motionSensorActive());
+
+            // Nur bei newPayload oder Timeout die Daten aktualisieren
+            if (this->newPayload || payloadTimeout) {
+                DataScreen();  // Daten vorbereiten
+                this->newPayload = false;
+
+                // Bei Timeout den Timer zurücksetzen
+                if (payloadTimeout) {
+                    this->lastPayloadTime = millis();
+                }
+            }
+        }
+
+        // Handle SH1106 displays (T2)
+        else if (DISP_TYPE_T2_SH1106_128X64 == this->cfg->type) {
+
+            // SH1106 Loop für Motion Detection und interne Timing-Logik
+            this->sh1106.loop(motionSensorActive());
+
+            // Nur bei newPayload oder Timeout die Daten aktualisieren
+            if (this->newPayload || payloadTimeout) {
+                DataScreen();  // Daten vorbereiten
+                this->newPayload = false;
+
+                // Bei Timeout den Timer zurücksetzen
+                if (payloadTimeout) {
+                    this->lastPayloadTime = millis();
+                }
+            }
+        }
+
+        // Handle SSD1309 displays (T7 and T8)
+        else if ((DISP_TYPE_T7_SSD1309_128X64 == this->cfg->type) ||
+                 (DISP_TYPE_T8_SSD1309_128X64 == this->cfg->type)) {
+
+            // SSD1309 Loop für Motion Detection und interne Timing-Logik
+            this->ssd1309.loop(motionSensorActive());
+
+            // Nur bei newPayload oder Timeout die Daten aktualisieren
+            if (this->newPayload || payloadTimeout) {
+                DataScreen();  // Daten vorbereiten
+                this->newPayload = false;
+
+                // Bei Timeout den Timer zurücksetzen
+                if (payloadTimeout) {
+                    this->lastPayloadTime = millis();
+                }
+            }
+        }
+
+        #if defined(ESP32)
+        // Handle T9 ePaper - 3.7" (neu)
+        else if (DISP_TYPE_T9_EPAPER == this->cfg->type) {
+
+            // ePaper: Nur bei newPayload oder Timeout aktualisieren
+            if (this->newPayload || payloadTimeout) {
+                DataScreen();
+                this->newPayload = false;
+
+                // Bei Timeout den Timer zurücksetzen
+                if (payloadTimeout) {
+                    this->lastPayloadTime = millis();
+                }
+            }
+            #if defined(ENABLE_EPAPER_370)
+            this->epaper370.tickerSecond();
+            #endif
+        }
+
+        // Handle T10 ePaper - 1.54"
+        else if (DISP_TYPE_T10_EPAPER == this->cfg->type) {
+
+            // ePaper: Nur bei newPayload oder Timeout aktualisieren
+            if (this->newPayload || payloadTimeout) {
+                DataScreen();
+                this->newPayload = false;
+
+                // Bei Timeout den Timer zurücksetzen
+                if (payloadTimeout) {
+                    this->lastPayloadTime = millis();
+                }
+            }
+
+            this->epaper154.tickerSecond();
+        }
+
+        // Handle Sharp Memory Display
+        else if (DISP_TYPE_T11_SHARP == this->cfg->type) {
+
+            // Sharp: Nur bei newPayload oder Timeout aktualisieren
+            if (this->newPayload || payloadTimeout) {
+                DataScreen();
+                this->newPayload = false;
+
+                // Bei Timeout den Timer zurücksetzen
+                if (payloadTimeout) {
+                    this->lastPayloadTime = millis();
+                }
+            }
+        }
+
+        // Handle T12 ePaper - 5.79"
+        else if (DISP_TYPE_T12_EPAPER == this->cfg->type) {
+
+            // ePaper: Nur bei newPayload oder Timeout aktualisieren
+            if (this->newPayload || payloadTimeout) {
+                DataScreen();
+                this->newPayload = false;
+
+                // Bei Timeout den Timer zurücksetzen
+                if (payloadTimeout) {
+                    this->lastPayloadTime = millis();
+                }
+            }
+
+            #if defined(ENABLE_EPAPER_579)
+            this->epaper579.tickerSecond();
+            this->epaper579.tickForecastUpdate();
+            #endif
+        }
+        #endif
+
         updateTimeInfo(millis() - start);
     }
 
-    vTaskDelay(10);
+    uint32_t processingTime = millis() - loopStartTime;
+
+    // Adaptiver Delay
+    uint32_t delayTime;
+    if (wasActive) {
+        if (processingTime > 50) {
+            delayTime = 2;   // Kritisch lange Verarbeitung
+        } else if (processingTime > 20) {
+            delayTime = 5;   // Lange Verarbeitung
+        } else if (processingTime > 10) {
+            delayTime = 8;   // Mittlere Verarbeitung
+        } else {
+            delayTime = 12;  // Schnelle Verarbeitung
+        }
+    } else {
+        // Unterscheidung nach Display-Typ für optimale Performance
+        if (this->cfg) {
+            switch(this->cfg->type) {
+                case DISP_TYPE_T9_EPAPER:
+                case DISP_TYPE_T10_EPAPER:
+                case DISP_TYPE_T12_EPAPER:
+                    delayTime = 100; // ePaper sehr langsam
+                    break;
+                case DISP_TYPE_T0_NONE:
+                    delayTime = 200; // Kein Display - sehr lange Pausen
+                    break;
+                case DISP_TYPE_T1_SSD1306_128X64:
+                case DISP_TYPE_T2_SH1106_128X64:
+                case DISP_TYPE_T7_SSD1309_128X64:
+                case DISP_TYPE_T8_SSD1309_128X64:
+                    delayTime = motionSensorActive() ? 20 : 35; // OLED Displays - optimiert für async updates
+                    break;
+                default:
+                    delayTime = motionSensorActive() ? 25 : 40; // LCD/andere OLED
+                    break;
+            }
+        } else {
+            delayTime = 50; // Fallback
+        }
+    }
+
+    // Debug-Output alle 30 Sekunden
+    #if PLUGIN_DISPLAY_DEBUG
+    if (++debugCounter >= (30000 / delayTime)) {
+        Log.info("Display Task Stats: %lu active loops, avg delay: %lu ms, processing: %lu ms\n",
+                     totalActiveLoops, delayTime, processingTime);
+        debugCounter = 0;
+        totalActiveLoops = 0;
+    }
+    #endif
+
+    vTaskDelay(delayTime);
 }
 
 void Display::DataScreen() {
@@ -156,33 +439,68 @@ void Display::DataScreen() {
 
     uint8_t nrprod = 0;
     uint8_t nrsleep = 0;
-    int8_t  minQAllInv = 4;
+    int8_t  worstRssi = 4;  // Startwert: bestes mögliches Signal
 
     bool allOff = true;
-    this->sys->loopThroughInverters([this, &nrprod, &nrsleep, &totalPower, &totalYieldDay, &totalYieldTotal, &minQAllInv, &allOff](Inverter* iv) {
 
-        if (InverterStatus::PRODUCING == iv->getStatus())  // also updates inverter state engine
-            nrprod++;
-        else
-            nrsleep++;
+    this->sys->loopThroughInverters([this, &nrprod, &nrsleep, &totalPower, &totalYieldDay, &totalYieldTotal, &worstRssi, &allOff](Inverter* iv) {
 
-        record_t* rec = iv->getRecordStruct(RealTimeRunData_Debug);
+    if (InverterStatus::PRODUCING == iv->getStatus())  // also updates inverter state engine
+        nrprod++;
+    else
+        nrsleep++;
 
-        if ((iv->getStatus() != InverterStatus::OFF) && (iv->getStatus() != InverterStatus::WAS_PRODUCING)) {  // consider only radio quality of inverters still communicating
-            int8_t maxQInv = iv->heuristics.getMaxRfQuality();
-            if (maxQInv < minQAllInv)
-                minQAllInv = maxQInv;
+    record_t* rec = iv->getRecordStruct(RealTimeRunData_Debug);
 
-            totalPower += iv->getChannelFieldValue(CH0, FLD_PAC, rec); // add only FLD_PAC from inverters still communicating
-            allOff = false;
+    if ((iv->getStatus() != InverterStatus::OFF) && (iv->getStatus() != InverterStatus::WAS_PRODUCING)) {  // consider only radio quality of inverters still communicating
+
+        int8_t currentRssi;
+
+        // Unterscheide zwischen NRF und CMT
+        if (iv->getRadioType() == Radio::Type::NRF) {
+            // NRF: Konvertiere Heuristik-Qualität zu Pseudo-RSSI
+            int8_t quality = iv->heuristics.getMaxRfQuality();
+            currentRssi = ivQuality2RadioRSSI(quality);
+        }
+        else if (iv->getRadioType() == Radio::Type::CMT) {
+            // CMT: Verwende echtes RSSI
+            int8_t cmtRssi = iv->getRssi();
+
+            if(cmtRssi < 0)
+                currentRssi = cmtRssi;
+            else
+                currentRssi = -95;
+        }
+        else {
+            currentRssi = -95;
         }
 
-        totalYieldDay += iv->getChannelFieldValue(CH0, FLD_YD, rec);
-        totalYieldTotal += iv->getChannelFieldValue(CH0, FLD_YT, rec);
+        // Behalte den schlechtesten Wert (höchster negativer Wert)
+        if (currentRssi < worstRssi) {
+            worstRssi = currentRssi;
+        }
+
+        totalPower += iv->getChannelFieldValue(CH0, FLD_PAC, rec); // add only FLD_PAC from inverters still communicating
+        allOff = false;
+
+        #ifdef DISPLAY_RADIO_RSSI
+        if (iv->getRadioType() == Radio::Type::NRF) {
+            int8_t quality = iv->heuristics.getMaxRfQuality();
+            Log.info("Display: Inv #%d (NRF) - Quality: %d, RSSI: %d dBm, worst: %d dBm",
+                     iv->getIndex(), quality, currentRssi, worstRssi);
+        } else if (iv->getRadioType() == Radio::Type::CMT) {
+            Log.info("Display: Inv #%d (CMT) - RSSI: %d dBm, worst: %d dBm",
+                     iv->getIndex(), currentRssi, worstRssi);
+        }
+        #endif
+    }
+
+    totalYieldDay += iv->getChannelFieldValue(CH0, FLD_YD, rec);
+    totalYieldTotal += iv->getChannelFieldValue(CH0, FLD_YT, rec);
     });
 
     if (allOff)
-            minQAllInv = -6;
+    worstRssi = -95;  // schlechtester möglicher Wert
 
     // prepare display data
     this->displayData.nrProducing = nrprod;
@@ -206,9 +524,10 @@ void Display::DataScreen() {
         this->displayData.MQTTSymbol = connected;
     });
     #endif
-    this->displayData.RadioRSSI = ivQuality2RadioRSSI(minQAllInv); // Workaround as NRF24 has no RSSI. Approximation by quality levels from heuristic function
-    this->displayData.WifiRSSI = (WiFi.status() == WL_CONNECTED) ? WiFi.RSSI() : SCHAR_MIN;
-    this->displayData.ipAddress = WiFi.localIP();
+    this->displayData.RadioRSSI = worstRssi;
+    int8_t currentWifiRssi = (WiFi.status() == WL_CONNECTED) ? WiFi.RSSI() : -95;
+    int8_t smoothedWifiRssi = updateWifiRssi(currentWifiRssi);
+    int8_t smoothedRadioRSSI = updateRadioRssi(worstRssi);
 
     // provide localized times to display classes
     uint32_t utc = Timer.getTimestamp();
@@ -219,11 +538,88 @@ void Display::DataScreen() {
     this->displayData.pGraphStartTime = gTimezone.toLocal(this->app->getSunrise());
     this->displayData.pGraphEndTime = gTimezone.toLocal(this->app->getSunset());
 
-    if (this->mono ) {
+    // Handle SSD1306 displays (T1)
+    if (DISP_TYPE_T1_SSD1306_128X64 == this->cfg->type) {
+
+        String devName = this->app->getDeviceName();
+
+        // SSD1306 async update with all necessary parameters
+        this->ssd1306.requestAsyncUpdate(
+            round(totalPower),
+            round(totalYieldDay),
+            round(totalYieldTotal),
+            nrprod,
+            this->app->getIp(),
+            this->app->isNetworkConnected([](String ip) {}),
+            devName,
+            smoothedWifiRssi,
+            smoothedRadioRSSI
+        );
+
+        // Process the update (non-blocking)
         #if defined(ENABLE_UTIL_I2C)
             if (I2C::instance().lock(pdMS_TO_TICKS(100))) {
         #endif /*ENABLE_UTIL_I2C*/
-                this->mono->disp();
+                this->ssd1306.processAsyncUpdate();
+        #if defined(ENABLE_UTIL_I2C)
+                I2C::instance().unlock();
+            }
+        #endif /*ENABLE_UTIL_I2C*/
+    }
+
+    // Handle SH1106 displays (T2)
+    else if (DISP_TYPE_T2_SH1106_128X64 == this->cfg->type) {
+
+        String devName = this->app->getDeviceName();
+
+        // SH1106 async update with all necessary parameters
+        this->sh1106.requestAsyncUpdate(
+            round(totalPower),
+            round(totalYieldDay),
+            round(totalYieldTotal),
+            nrprod,
+            this->app->getIp(),
+            this->app->isNetworkConnected([](String ip) {}),
+            devName,
+            smoothedWifiRssi,
+            smoothedRadioRSSI
+        );
+
+        // Process the update (non-blocking)
+        #if defined(ENABLE_UTIL_I2C)
+            if (I2C::instance().lock(pdMS_TO_TICKS(100))) {
+        #endif /*ENABLE_UTIL_I2C*/
+                this->sh1106.processAsyncUpdate();
+        #if defined(ENABLE_UTIL_I2C)
+                I2C::instance().unlock();
+            }
+        #endif /*ENABLE_UTIL_I2C*/
+    }
+
+    // Handle SSD1309 displays (T7 and T8)
+    else if ((DISP_TYPE_T7_SSD1309_128X64 == this->cfg->type) ||
+             (DISP_TYPE_T8_SSD1309_128X64 == this->cfg->type)) {
+
+        String devName = this->app->getDeviceName();
+
+        // SSD1309 async update with all necessary parameters
+        this->ssd1309.requestAsyncUpdate(
+            round(totalPower),
+            round(totalYieldDay),
+            round(totalYieldTotal),
+            nrprod,
+            this->app->getIp(),
+            this->app->isNetworkConnected([](String ip) {}),
+            devName,
+            smoothedWifiRssi,
+            smoothedRadioRSSI
+        );
+
+        // Process the update (non-blocking)
+        #if defined(ENABLE_UTIL_I2C)
+            if (I2C::instance().lock(pdMS_TO_TICKS(100))) {
+        #endif /*ENABLE_UTIL_I2C*/
+                this->ssd1309.processAsyncUpdate();
         #if defined(ENABLE_UTIL_I2C)
                 I2C::instance().unlock();
             }
@@ -231,17 +627,101 @@ void Display::DataScreen() {
     }
 
 #if defined(ESP32)
-    else if (DISP_TYPE_T10_EPAPER == this->cfg->type) {
-        this->epaper.loop((totalPower), totalYieldDay, totalYieldTotal, nrprod, this->app->getIp(), this->app->isNetworkConnected([](String ip) {}));
-        this->refreshCycle++;
+    #if defined(ENABLE_EPAPER_370)
+    // Handle T9 ePaper - 3.7"
+    else if (DISP_TYPE_T9_EPAPER == this->cfg->type) {
+        String devName = this->app->getDeviceName();
 
-        if (this->refreshCycle > 2880) { // 15 * 2280 = 44300s = 12h
-            this->epaper.fullRefresh();
+        this->epaper370.requestAsyncUpdate(
+            round(totalPower),
+            round(totalYieldDay),
+            round(totalYieldTotal),
+            nrprod,
+            this->app->getIp(),
+            this->app->isNetworkConnected([](String ip) {}),
+            devName,
+            smoothedWifiRssi,
+            smoothedRadioRSSI
+        );
+
+        this->epaper370.processAsyncUpdate();
+
+        this->refreshCycle++;
+        if (this->refreshCycle > 500) {
+            this->epaper370.fullRefresh();
             this->refreshCycle = 0;
         }
+    }
+    #endif
 
+    // Handle T10 ePaper - 1.54"
+    else if (DISP_TYPE_T10_EPAPER == this->cfg->type) {
+        String devName = this->app->getDeviceName();
+
+        this->epaper154.requestAsyncUpdate(
+            round(totalPower),
+            round(totalYieldDay),
+            round(totalYieldTotal),
+            nrprod,
+            this->app->getIp(),
+            this->app->isNetworkConnected([](String ip) {}),
+            devName
+        );
+
+        this->epaper154.processAsyncUpdate();
+
+        this->refreshCycle++;
+        if (this->refreshCycle > 500) {
+            this->epaper154.fullRefresh();
+            this->refreshCycle = 0;
+        }
     }
 
+    // Handle Sharp Memory Display
+    else if (DISP_TYPE_T11_SHARP == this->cfg->type) {
+        String devName = this->app->getDeviceName();
+
+        this->sharp.requestAsyncUpdate(
+            round(totalPower),
+            round(totalYieldDay),
+            round(totalYieldTotal),
+            nrprod,
+            this->app->getIp(),
+            this->app->isNetworkConnected([](String ip) {}),
+            devName,
+            smoothedWifiRssi
+        );
+
+        this->sharp.processAsyncUpdate();
+    }
+
+    // Handle T12 ePaper - 5.79"
+    #if defined(ENABLE_EPAPER_579)
+    else if (DISP_TYPE_T12_EPAPER == this->cfg->type) {
+        String devName = this->app->getDeviceName();
+
+        this->epaper579.requestAsyncUpdate(
+            round(totalPower),
+            round(totalYieldDay),
+            round(totalYieldTotal),
+            nrprod,
+            this->app->getIp(),
+            this->app->isNetworkConnected([](String ip) {}),
+            devName,
+            smoothedWifiRssi,
+            smoothedRadioRSSI
+        );
+
+        this->epaper579.processAsyncUpdate();
+
+
+        this->refreshCycle++;
+        if (this->refreshCycle > 1000) {
+            this->epaper579.fullRefresh();
+            this->refreshCycle = 0;
+        }
+    }
+    #endif
 #endif
 }
 
@@ -263,20 +743,131 @@ bool Display::motionSensorActive() {
 int8_t Display::ivQuality2RadioRSSI(int8_t invQuality) {
     int8_t pseudoRSSIdB;
     switch(invQuality) {
-        case  4: pseudoRSSIdB = -55; break;
-        case  3:
-        case  2:
-        case  1: pseudoRSSIdB = -65; break;
-        case  0:
-        case -1:
-        case -2: pseudoRSSIdB = -75; break;
-        case -3:
-        case -4:
+        case  4: pseudoRSSIdB = -40; break;
+        case  3: pseudoRSSIdB = -45; break;
+        case  2: pseudoRSSIdB = -50; break;
+        case  1: pseudoRSSIdB = -55; break;
+        case  0: pseudoRSSIdB = -60; break;
+        case -1: pseudoRSSIdB = -65; break;
+        case -2: pseudoRSSIdB = -70; break;
+        case -3: pseudoRSSIdB = -75; break;
+        case -4: pseudoRSSIdB = -80; break;
         case -5: pseudoRSSIdB = -85; break;
-        case -6:
-        default:  pseudoRSSIdB = -95; break;
+        case -6: pseudoRSSIdB = -90; break;
+        default: pseudoRSSIdB = -95; break;
     }
     return (pseudoRSSIdB);
+}
+
+int8_t Display::updateWifiRssi(int8_t newRssi) {
+    // Ungültige Werte SOFORT abweisen
+    if (newRssi > 0 || newRssi < -100) {
+        #if DISPLAY_WIFI_RSSI
+        Log.info("Display: Invalid WiFi RSSI %d - ignoring", newRssi);
+        #endif
+        return wifiRssiLastSent;
+    }
+
+    // Beim ersten Aufruf: Array mit aktuellem Wert füllen
+    if (!wifiRssiInitialized) {
+        for (uint8_t i = 0; i < WIFI_RSSI_SAMPLES; i++) {
+            wifiRssiSamples[i] = newRssi;
+        }
+        wifiRssiAverage = newRssi;
+        wifiRssiLastSent = newRssi;
+        wifiRssiInitialized = true;
+        return newRssi;
+    }
+
+    // Neuen Wert in Ring-Buffer speichern
+    wifiRssiSamples[wifiRssiIndex] = newRssi;
+    wifiRssiIndex = (wifiRssiIndex + 1) % WIFI_RSSI_SAMPLES;
+
+    // Mittelwert berechnen
+    int32_t sum = 0;
+    for (uint8_t i = 0; i < WIFI_RSSI_SAMPLES; i++) {
+        sum += static_cast<int32_t>(wifiRssiSamples[i]);
+    }
+    wifiRssiAverage = static_cast<int8_t>(sum / WIFI_RSSI_SAMPLES);
+
+    #if DISPLAY_WIFI_RSSI
+    Log.info("Display: WiFi RSSI samples: %d, %d, %d, %d, %d, %d, %d, %d, %d, %d, avg: %d\n",
+             wifiRssiSamples[0], wifiRssiSamples[1], wifiRssiSamples[1], wifiRssiSamples[3], wifiRssiSamples[4],
+             wifiRssiSamples[5], wifiRssiSamples[6], wifiRssiSamples[7], wifiRssiSamples[8], wifiRssiSamples[9], wifiRssiAverage);
+    #endif
+
+    // Nur bei signifikanter Änderung neuen Wert zurückgeben
+    if (!wifiRssiInitialized) {
+        wifiRssiLastSent = wifiRssiAverage;
+        wifiRssiInitialized = true;
+        return wifiRssiAverage;
+    }
+
+    // Prüfe ob Änderung groß genug ist
+    int8_t diff = abs(wifiRssiAverage - wifiRssiLastSent);
+    if (diff >= WIFI_RSSI_THRESHOLD) {
+        wifiRssiLastSent = wifiRssiAverage;
+        return wifiRssiAverage;
+    }
+
+    // Keine signifikante Änderung - letzten Wert zurückgeben
+    return wifiRssiLastSent;
+}
+
+int8_t Display::updateRadioRssi(int8_t newRssi) {
+    // Ungültige Werte SOFORT abweisen
+    if (newRssi > 0 || newRssi < -100) {
+        #if DISPLAY_RADIO_RSSI
+        Log.info("Display: Invalid Radio RSSI %d - ignoring", newRssi);
+        #endif
+        return radioRssiLastSent;  // Letzten gültigen Wert zurückgeben
+    }
+
+    // Beim ersten Aufruf: Array mit echtem Radio-Wert füllen
+    if (!radioRssiInitialized) {
+        for (uint8_t i = 0; i < RADIO_RSSI_SAMPLES; i++) {
+            radioRssiSamples[i] = newRssi;
+        }
+        radioRssiAverage = newRssi;
+        radioRssiLastSent = newRssi;
+        radioRssiInitialized = true;
+        return newRssi;
+    }
+
+    // Neuen Wert in Ring-Buffer speichern
+    radioRssiSamples[radioRssiIndex] = newRssi;
+    radioRssiIndex = (radioRssiIndex + 1) % RADIO_RSSI_SAMPLES;
+
+    // Mittelwert berechnen
+    int32_t sum = 0;
+    for (uint8_t i = 0; i < RADIO_RSSI_SAMPLES; i++) {
+        sum += static_cast<int32_t>(radioRssiSamples[i]);
+    }
+    radioRssiAverage = static_cast<int8_t>(sum / RADIO_RSSI_SAMPLES);
+
+    #if DISPLAY_RADIO_RSSI
+    Log.info("Display: Radio RSSI samples: %d, %d, %d, %d, %d, %d, %d, %d, %d, %d, avg: %d\n",
+             radioRssiSamples[0], radioRssiSamples[1], radioRssiSamples[2], radioRssiSamples[3], radioRssiSamples[4],
+             radioRssiSamples[5], radioRssiSamples[6], radioRssiSamples[7], radioRssiSamples[8], radioRssiSamples[9],
+             radioRssiAverage);
+    #endif
+
+    // Nur bei signifikanter Änderung neuen Wert zurückgeben
+    if (!radioRssiInitialized) {
+        radioRssiLastSent = wifiRssiAverage;
+        radioRssiInitialized = true;
+        return wifiRssiAverage;
+    }
+
+    // Prüfe ob Änderung groß genug ist
+    int8_t diff = abs(radioRssiAverage - radioRssiLastSent);
+    if (diff >= RADIO_RSSI_THRESHOLD) {
+        radioRssiLastSent = radioRssiAverage;
+        return radioRssiAverage;
+    }
+
+    // Keine signifikante Änderung - letzten Wert zurückgeben
+    return radioRssiLastSent;
 }
 
 #endif /*PLUGIN_DISPLAY*/

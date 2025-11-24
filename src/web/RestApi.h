@@ -250,7 +250,6 @@ class RestApi {
                     }
                     // Ensure root JsonObject is initialized and retained (avoid compiler optimization side-effects)
 //                    JsonObject jsonOut = doc->as<JsonObject>();
-#warning ("@lumapu jsonOut set but not used")
                 } else {
                     doc = new DynamicJsonDocument(1000);
                     JsonObject jsonOut = doc->as<JsonObject>();

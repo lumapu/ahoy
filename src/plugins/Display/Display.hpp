@@ -9,10 +9,7 @@
 #if defined(PLUGIN_DISPLAY)
 
 #include <atomic>
-
 #include <Timezone.h>
-#include <U8g2lib.h>
-
 #include "../../core/Component.hpp"
 
 #if defined(ENABLE_UTIL_I2C)
@@ -23,15 +20,19 @@
 #include "../../hm/NrfRadio.hpp"
 #include "../../utils/helper.h"
 #include "../plugin_lang.h"
-#include "Display_Mono.h"
-#include "Display_Mono_128X32.h"
-#include "Display_Mono_128X64.h"
-#include "Display_Mono_84X48.h"
-#include "Display_Mono_64X48.h"
-#include "Display_ePaper.h"
+#include "Display_ePaper_579.h"
+#include "Display_ePaper_370.h"
+#include "Display_ePaper_154.h"
+#include "Display_SHARP.h"
+#include "Display_SH1106.h"
+#include "Display_SSD1306.h"
+#include "Display_SSD1309.h"
 #include "Display_data.h"
 
 // #define DISPLAY_CLIENT_USE_WATCHDOG
+
+// Forward declaration
+class app;
 
 class Display : public Component {
     public: /*types*/
@@ -47,6 +48,17 @@ class Display : public Component {
         void setup(SettingDisplay *cfg);
         void onPayloadEvent(uint8_t cmd);
 
+        // SHARP Display Wrapper-Methoden
+        #if defined(ESP32)
+        void setSharpApp(IApp* appPtr) {
+            sharp.setApp(appPtr);
+        }
+
+        void setSharpExtraInfo(float weekly, float monthly, float yearly, int16_t wifiSignal) {
+            sharp.setExtraInfo(weekly, monthly, yearly, wifiSignal);
+        }
+        #endif
+
     private:
         static void loopStart(Display* c);
         void loop();
@@ -54,8 +66,18 @@ class Display : public Component {
         void DataScreen();
         bool motionSensorActive();
 
-        // approximate RSSI in dB by invQuality levels from heuristic function (very unscientific but better than nothing :-) )
         int8_t ivQuality2RadioRSSI(int8_t invQuality);
+
+        static constexpr uint8_t WIFI_RSSI_SAMPLES = 10;  // Anzahl der Samples für Mittelwert
+        static constexpr int8_t WIFI_RSSI_THRESHOLD = 1;   // Mindeständerung in dBm für Update
+
+
+        int8_t updateWifiRssi(int8_t newRssi);
+
+        static constexpr uint8_t RADIO_RSSI_SAMPLES = 10;  // Anzahl der Samples für Mittelwert
+        static constexpr int8_t RADIO_RSSI_THRESHOLD = 1;   // Mindeständerung in dBm für Update
+
+        int8_t updateRadioRssi(int8_t newRssi);
 
     private:
         IApp *app;
@@ -65,16 +87,39 @@ class Display : public Component {
         std::atomic<bool> tickSec;
         DisplayData displayData;
         bool newPayload;
-        uint8_t loopCnt;
+        uint32_t lastPayloadTime;
         SettingDisplay *cfg;
         uint16_t refreshCycle;
 
-        DisplayMono *mono;
+        int8_t wifiRssiSamples[WIFI_RSSI_SAMPLES];
+        uint8_t wifiRssiIndex;
+        int8_t wifiRssiAverage;
+        int8_t wifiRssiLastSent;
+        bool wifiRssiInitialized;
+
+        int8_t radioRssiSamples[RADIO_RSSI_SAMPLES];
+        uint8_t radioRssiIndex;
+        int8_t radioRssiAverage;
+        int8_t radioRssiLastSent;
+        bool radioRssiInitialized;
+
+        static const uint32_t PAYLOAD_TIMEOUT = 10000;  // 10 Sekunden
+
+        DisplaySH1106 sh1106;
+        DisplaySSD1306 ssd1306;
+        DisplaySSD1309 ssd1309;
+
         #if defined(ESP32)
-        DisplayEPaper epaper;
+        #if defined(ENABLE_EPAPER_579)
+        DisplayEPaper579 epaper579;    // T12 - 5.79" Display
+        #endif
+        #if defined(ENABLE_EPAPER_370)
+        DisplayEPaper370 epaper370;    // T9 - 3.7" Display
+        #endif
+        DisplayEPaper154 epaper154;    // T10 - 1.54" Display
+        DisplaySHARP sharp;
         #endif
 };
 
 #endif /*PLUGIN_DISPLAY*/
-
 #endif /*__DISPLAY__*/

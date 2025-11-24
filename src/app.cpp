@@ -470,6 +470,10 @@ void app::regularTickers(void) {
 
     Timer.every([this]() { tickSend(); }, mConfig->dtu.sendInterval, Scheduler::Type::InverterInterval);
 
+    #if defined(UTIL_RTC)
+        Timer.every([this]() { tickRtc(); }, 900, Scheduler::Type::Rtc);
+    #endif /*UTIL_RTC*/
+
     if(mConfig->serial.showIv)
         Timer.every([this]() { mPubSerial.tick(); }, 5, Scheduler::Type::Uart);
     //everySec([this]() { mImprov.tickSerial(); }, "impro");
@@ -507,6 +511,27 @@ void app::onNtpUpdate(uint32_t utcTimestamp) {
         this->sunEvents.onTimeUpdate(utcTimestamp);
     }
 }
+
+#if defined(UTIL_RTC)
+void app::tickRtc(void) {
+    Log.debug(DebugPrint::Function::System, "tickRtc");
+    uint32_t rtcTime = RTC::instance().getTimestamp();
+    uint32_t espTime = Timer.getTimestamp();
+
+    if (rtcTime == 0)
+    {
+        Log.debug(DebugPrint::Function::System, "tickRtc: ununable to get time from RTC");
+        return;
+    }
+
+    if (rtcTime != espTime) {
+        uint32_t div = rtcTime - espTime;
+        Log.error("tickRtc: time differs rtc; %d timer: %d div: %d", rtcTime, espTime, div);
+//            Log.info("RTC tick: updated time to %s UTC", ah::getDateTimeStr(rtcTime).c_str());
+//            Timer.setTimestamp(rtcTime);
+    }
+}
+#endif /*UTIL_RTC*/
 
 void app::tickMidnight(void) {
     uint32_t localTime = gTimezone.toLocal(Timer.getTimestamp());

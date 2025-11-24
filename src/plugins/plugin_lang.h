@@ -12,7 +12,7 @@
     #define STR_OFFLINE               "aus"
     #define STR_ONLINE                "aktiv"
     #define STR_NO_INVERTER           "kein inverter"
-    #define STR_NO_WIFI               "Netzwerk nicht verbunden"
+    #define STR_NO_WIFI               "Netzwerk getrennt"
     #define STR_VERSION               "Version"
     #define STR_ACTIVE_INVERTERS      "aktive WR"
     #define STR_TODAY                 "heute"
