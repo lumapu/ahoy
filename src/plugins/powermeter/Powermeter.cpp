@@ -52,7 +52,7 @@ void Powermeter::setup(SettingPowermeter *cfg, const std::string mqttBaseTopic, 
     #if defined(ENABLE_MQTT)
         this->mqtt->subscribe("pm/ctrl/#", PubMqtt::QOS_2);
 
-        #if defined(ENABLE_POWERMETER_TYPE_MQTT)
+        #if defined(ENABLE_PLUGIN_POWERMETER_TYPE_MQTT)
             if(cfg->enabled) {
                 forEachCfg([this](PowermeterCfg& cfg) {
                     if (cfg.type == PowermeterCfg::PowermeterType::Mqtt) {
@@ -64,7 +64,7 @@ void Powermeter::setup(SettingPowermeter *cfg, const std::string mqttBaseTopic, 
                     return true; // continue forEachCfg
                 });
             }
-        #endif /*ENABLE_POWERMETER_TYPE_MQTT*/
+        #endif /*ENABLE_PLUGIN_POWERMETER_TYPE_MQTT*/
 
     #endif /*ENABLE_MQTT*/
 
@@ -688,28 +688,28 @@ bool Powermeter::onMqttMessage(const std::string& topic, const std::string& payl
                 if (this->cfg->debug) {
                     Log.info("pm: cfg %u: topic %s ignored, cfg is disabled", cfg.id, topic.c_str());
                 }
-                return true; // continue loopThroughCfgs
+                return true; // continue forEachCfg
             }
 
             if (cfg.type != PowermeterCfg::PowermeterType::Mqtt) {
                 if (this->cfg->debug) {
                     Log.info("pm: cfg %u: topic %s ignored, cfg pm is not mqtt", cfg.id, topic.c_str());
                 }
-                return true; // continue loopThroughCfgs
+                return true; // continue forEachCfg
             }
 
             if (cfg.url.empty()) {
                 if (this->cfg->debug) {
                     Log.info("pm: cfg %u: topic %s ignored, cfg url is empty", cfg.id, topic.c_str());
                 }
-                return true; // continue loopThroughCfgs
+                return true; // continue forEachCfg
             }
 
             if (!mqttHelper::matchTopic(cfg.url, topic)) {
                 if (this->cfg->debug) {
                     Log.info("pm: cfg %u: topic %s ignored, topic %s does not match", cfg.id, topic.c_str(), cfg.url.c_str());
                 }
-                return true; // continue loopThroughCfgs
+                return true; // continue forEachCfg
             }
 
             if (this->cfg->debug) {
@@ -720,78 +720,87 @@ bool Powermeter::onMqttMessage(const std::string& topic, const std::string& payl
                 if (this->cfg->debug) {
                     Log.info("pm: cfg %u: topic %s ignored, payload is empty", cfg.id, topic.c_str());
                 }
-                return true; // continue loopThroughCfgs
+                return true; // continue forEachCfg
             }
 
             if ((payload.front() == '{' && payload.back() == '}') || (payload.front() == '[' && payload.back() == ']')) {
-// TODO: deserializeJson liefert NoMemory
-// TODO: 2048 vergrößert auf 3072 weil beim Shelly ab und an NoMemory kam
-//                        DynamicJsonDocument doc(payload.length() + 256);
-                DynamicJsonDocument doc(3072);
-                DeserializationError error = deserializeJson(doc, payload);
+
+                size_t capacity = payload.length() * 1.5;
+                size_t freeHeapBlock = ESP.getMaxAllocHeap();
+
+                if (capacity > freeHeapBlock) {
+                    Log.info("pm: loop: cfg: %d - Request memory: required: %d, max allocatable block: %d", cfg.id, capacity, freeHeapBlock);
+                    cfg.state = PowermeterCfg::state_t::FAILED;
+                    cfg.wait = 2;
+                    cfg.errorState++;
+                    return true; // continue forEachCfg
+                }
+
+                std::unique_ptr<DynamicJsonDocument> doc = std::make_unique<DynamicJsonDocument>(capacity);
+                DeserializationError error = deserializeJson(*doc, payload);
 
                 if (error) {
-                    (cfg.error <= 250) ? cfg.error += 2 : cfg.error = 250;
-// TODO: Errorhandling
-                    Log.error("pm: cfg %u: topic %s payload %s error, deserializeJson: %s failed.", cfg.id, topic.c_str(), payload.c_str(), cfg.id, error.c_str());
-                } else {
-                    (cfg.error > 0) ? cfg.error-- : cfg.error = 0;
-// TODO: Errorhandling
-                    cfg.powerSum = evaluateJsonExpression(doc, cfg.jsonPathPowerSum);
-                    cfg.powerL1 = evaluateJsonExpression(doc, cfg.jsonPathPowerL1);
-                    cfg.powerL2 = evaluateJsonExpression(doc, cfg.jsonPathPowerL2);
-                    cfg.powerL3 = evaluateJsonExpression(doc, cfg.jsonPathPowerL3);
+                    Log.info("pm: loop: cfg: %d error: request deserializeJson: %s", cfg.id, error.c_str());
+//                    cfg.state = PowermeterCfg::state_t::FAILED;
+//                    cfg.wait = 1;
+//                    cfg.errorState++;
+                    return true; // continue forEachCfg
+                }
 
-                    cfg.setPower(cfg.powerSum, PowermeterCfg::TargetType::Sum);
-                    cfg.setPower(cfg.powerL1, PowermeterCfg::TargetType::L1);
-                    cfg.setPower(cfg.powerL2, PowermeterCfg::TargetType::L2);
-                    cfg.setPower(cfg.powerL3, PowermeterCfg::TargetType::L3);
+                cfg.powerSum = evaluateJsonExpression(*doc, cfg.jsonPathPowerSum);
+                cfg.powerL1 = evaluateJsonExpression(*doc, cfg.jsonPathPowerL1);
+                cfg.powerL2 = evaluateJsonExpression(*doc, cfg.jsonPathPowerL2);
+                cfg.powerL3 = evaluateJsonExpression(*doc, cfg.jsonPathPowerL3);
 
-                    cfg.consum = evaluateJsonExpression(doc, cfg.jsonPathConsum);
-                    cfg.deliver = evaluateJsonExpression(doc, cfg.jsonPathDeliver);
-                    this->newData = true;
+                cfg.setPower(cfg.powerSum, PowermeterCfg::TargetType::Sum);
+                cfg.setPower(cfg.powerL1, PowermeterCfg::TargetType::L1);
+                cfg.setPower(cfg.powerL2, PowermeterCfg::TargetType::L2);
+                cfg.setPower(cfg.powerL3, PowermeterCfg::TargetType::L3);
 
-                    if (this->cfg->debug) {
-                        Log.info("pm: cfg %u: topic %s accepted, payload: %s accepted, P=%.1fW, P1=%.1fW, P2=%.1fW, P3=%.1f, Wc=%.3fkWh, Wd=%.3fkWh", cfg.id, topic.c_str(), payload.c_str(), cfg.powerSum, cfg.powerL1, cfg.powerL2, cfg.powerL3, cfg.consum, cfg.deliver);
-                    }
+                cfg.consum = evaluateJsonExpression(*doc, cfg.jsonPathConsum);
+                cfg.deliver = evaluateJsonExpression(*doc, cfg.jsonPathDeliver);
+                this->newData = true;
 
-                    if (this->mqttSendData) {
-                        if (this->mqttSendDataAsJSON) {
-                            txTopic = "pm/" + std::to_string(cfg.id) + "/state";
-                            DynamicJsonHandler json;
-                            json.addProperty("P", ah::to_string_prec(cfg.powerSum, 1));
-                            json.addProperty("P1", ah::to_string_prec(cfg.powerL1, 1));
-                            json.addProperty("P2", ah::to_string_prec(cfg.powerL2, 1));
-                            json.addProperty("P3", ah::to_string_prec(cfg.powerL3, 1));
-                            json.addProperty("Wc", ah::to_string_prec(cfg.consum, 3));
-                            json.addProperty("Wd", ah::to_string_prec(cfg.deliver, 3));
-                            txPayload = json.toString().c_str();
-                            this->mqtt->publish(txTopic.c_str(), txPayload.c_str(), false);
-                            if (this->cfg->debug) {
-                                Log.info("pm: cfg %u: state (json) sent.", cfg.id);
-                            }
-                        } else {
-                            txTopic = "pm/" + std::to_string(cfg.id) + "/P";
-                            snprintf(this->val.data(), this->val.size(), "%.1f", cfg.powerSum);
-                            this->mqtt->publish(txTopic.c_str(), this->val.data(), false);
-                            txTopic = "pm/" + std::to_string(cfg.id) + "/P1";
-                            snprintf(this->val.data(), this->val.size(), "%.1f", cfg.powerL1);
-                            this->mqtt->publish(txTopic.c_str(), this->val.data(), false);
-                            txTopic = "pm/" + std::to_string(cfg.id) + "/P2";
-                            snprintf(this->val.data(), this->val.size(), "%.1f", cfg.powerL2);
-                            this->mqtt->publish(txTopic.c_str(), this->val.data(), false);
-                            txTopic = "pm/" + std::to_string(cfg.id) + "/P3";
-                            snprintf(this->val.data(), this->val.size(), "%.1f", cfg.powerL3);
-                            this->mqtt->publish(txTopic.c_str(), this->val.data(), false);
-                            txTopic = "pm/" + std::to_string(cfg.id) + "/Wc";
-                            snprintf(this->val.data(), this->val.size(), "%.3f", cfg.consum);
-                            this->mqtt->publish(txTopic.c_str(), this->val.data(), false);
-                            txTopic = "pm/" + std::to_string(cfg.id) + "/Wd";
-                            snprintf(this->val.data(), this->val.size(), "%.3f", cfg.deliver);
-                            this->mqtt->publish(txTopic.c_str(), this->val.data(), false);
-                            if (this->cfg->debug) {
-                                Log.info("pm: cfg %u: state sent.", cfg.id);
-                            }
+                if (this->cfg->debug) {
+                    Log.info("pm: cfg %u: topic %s accepted, payload: %s accepted, P=%.1fW, P1=%.1fW, P2=%.1fW, P3=%.1f, Wc=%.3fkWh, Wd=%.3fkWh", cfg.id, topic.c_str(), payload.c_str(), cfg.powerSum, cfg.powerL1, cfg.powerL2, cfg.powerL3, cfg.consum, cfg.deliver);
+                }
+
+                if (this->mqttSendData) {
+                    if (this->mqttSendDataAsJSON) {
+                        txTopic = "pm/" + std::to_string(cfg.id) + "/state";
+                        DynamicJsonHandler json;
+                        json.addProperty("P", ah::to_string_prec(cfg.powerSum, 1));
+                        json.addProperty("P1", ah::to_string_prec(cfg.powerL1, 1));
+                        json.addProperty("P2", ah::to_string_prec(cfg.powerL2, 1));
+                        json.addProperty("P3", ah::to_string_prec(cfg.powerL3, 1));
+                        json.addProperty("Wc", ah::to_string_prec(cfg.consum, 3));
+                        json.addProperty("Wd", ah::to_string_prec(cfg.deliver, 3));
+                        txPayload = json.toString().c_str();
+                        this->mqtt->publish(txTopic.c_str(), txPayload.c_str(), false);
+                        if (this->cfg->debug) {
+                            Log.info("pm: cfg %u: state (json) sent.", cfg.id);
+                        }
+                    } else {
+                        txTopic = "pm/" + std::to_string(cfg.id) + "/P";
+                        snprintf(this->val.data(), this->val.size(), "%.1f", cfg.powerSum);
+                        this->mqtt->publish(txTopic.c_str(), this->val.data(), false);
+                        txTopic = "pm/" + std::to_string(cfg.id) + "/P1";
+                        snprintf(this->val.data(), this->val.size(), "%.1f", cfg.powerL1);
+                        this->mqtt->publish(txTopic.c_str(), this->val.data(), false);
+                        txTopic = "pm/" + std::to_string(cfg.id) + "/P2";
+                        snprintf(this->val.data(), this->val.size(), "%.1f", cfg.powerL2);
+                        this->mqtt->publish(txTopic.c_str(), this->val.data(), false);
+                        txTopic = "pm/" + std::to_string(cfg.id) + "/P3";
+                        snprintf(this->val.data(), this->val.size(), "%.1f", cfg.powerL3);
+                        this->mqtt->publish(txTopic.c_str(), this->val.data(), false);
+                        txTopic = "pm/" + std::to_string(cfg.id) + "/Wc";
+                        snprintf(this->val.data(), this->val.size(), "%.3f", cfg.consum);
+                        this->mqtt->publish(txTopic.c_str(), this->val.data(), false);
+                        txTopic = "pm/" + std::to_string(cfg.id) + "/Wd";
+                        snprintf(this->val.data(), this->val.size(), "%.3f", cfg.deliver);
+                        this->mqtt->publish(txTopic.c_str(), this->val.data(), false);
+                        if (this->cfg->debug) {
+                            Log.info("pm: cfg %u: state sent.", cfg.id);
                         }
                     }
                     this->sendData(&cfg);
