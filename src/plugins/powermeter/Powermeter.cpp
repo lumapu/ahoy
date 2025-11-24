@@ -8,7 +8,9 @@
 
 
 #include "Powermeter.hpp"
+#if defined(ENABLE_PLUGIN_POWERMETER_TYPE_TIBBER)
 #include <sml.h>
+#endif /*ENABLE_PLUGIN_POWERMETER_TYPE_TIBBER*/
 
 
 
