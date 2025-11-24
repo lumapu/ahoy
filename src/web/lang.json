@@ -2090,6 +2090,56 @@
                     "de": "Umgebung"
                 },
                 {
+                    "token": "LOAD_AVERAGES",
+                    "en": "Load averages",
+                    "de": "Systemauslastung"
+                },
+                {
+                    "token": "1_MIN",
+                    "en": "1 minute",
+                    "de": "1 Minute"
+                },
+                {
+                    "token": "5_MIN",
+                    "en": "5 minutes",
+                    "de": "5 Minuten"
+                },
+                {
+                    "token": "15_MIN",
+                    "en": "15 minutes",
+                    "de": "15 Minuten"
+                },
+                {
+                    "token": "1_HOUR",
+                    "en": "1 hour",
+                    "de": "1 Stunde"
+                },
+                {
+                    "token": "12_HOURS",
+                    "en": "12 hours",
+                    "de": "12 Stunden"
+                },
+                {
+                    "token": "24_HOURS",
+                    "en": "24 hours",
+                    "de": "24 Stunden"
+                },
+                {
+                    "token": "LOOPS_PER_SECOND",
+                    "en": "Loops per second",
+                    "de": "Durchl&auml;fe pro Sekunde"
+                },
+                {
+                    "token": "STALL_COUNT",
+                    "en": "Stall count",
+                    "de": "Anzahl der Blockaden"
+                },
+                {
+                    "token": "MAX_STALL_DURATION",
+                    "en": "Max stall duration",
+                    "de": "Maximale Blockade Dauer"
+                },
+                {
                     "token": "BUILD_OPTIONS",
                     "en": "build options",
                     "de": "Module"
@@ -2265,9 +2315,19 @@
                     "de": "ok"
                 },
                 {
-                    "token": "OUTDATED",
-                    "en": "outdated",
-                    "de": "veraltet"
+                    "token": "DELAY100",
+                    "en": "publish delay < 100ms",
+                    "de": "publish Verz&ouml;gerung < 100ms"
+                },
+                {
+                    "token": "DELAY500",
+                    "en": "publish delay 100 - 500ms",
+                    "de": "publish Verz&ouml;gerung 100 - 500ms"
+                },
+                {
+                    "token": "DELAY500P",
+                    "en": "publish delay >= 500ms",
+                    "de": "publish Verz&ouml;gerung >= 500ms"
                 },
                 {
                     "token": "MQTT_UNACCEPTABLE_PROTOCOL_VERSION",

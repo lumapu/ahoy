@@ -240,8 +240,6 @@ void app::setup() {
     });
     this->sunEvents.setCallbacks(
         [this](uint32_t sunrise, uint32_t sunset, int16_t offsetMorning, int16_t offsetEvening) { // onUpdate
-
-        Log.info("app: %d %d", sunrise, sunset);
             mSys.checkInverterNightTime();
             #if defined(ENABLE_MQTT)
             mMqtt.tickerSun(sunrise, sunset, offsetMorning, offsetEvening);
@@ -361,7 +359,8 @@ void app::setup() {
                 this->zeroExport.eventNewDataAvailable(iv);
         });
 
-        Timer.everySec(std::bind(&ZeroExport::tickSecond, &zeroExport), Scheduler::Type::ZeroExport);
+        if(mConfig->zeroExport.enabled)
+            Timer.everySec(std::bind(&ZeroExport::tickSecond, &zeroExport), Scheduler::Type::ZeroExport);
     });
     #endif /*ENABLE_PLUGIN_ZEROEXPORT*/
 
@@ -422,25 +421,22 @@ void app::setup() {
     //mImprov.setup(this, mConfig->sys.deviceName, mVersion);
 
     #if defined(ENABLE_SIMULATOR)
-    this->simulator.setup(0);
-    this->simulator.addPayloadListener([this](uint8_t cmd, Inverter *iv) { payloadEventListener(cmd, iv); });
+    this->simulator.setup(0); // overrides payload of 1st configured inverter! Inverter does not need to be enabled
+    this->simulator.addPayloadListener([this](uint8_t cmd, Inverter *iv) {
+        this->payloadLoop.queue(iv, cmd);
+    });
     #endif /*ENABLE_SIMULATOR*/
 
     esp_task_wdt_reset();
     regularTickers();
 
     registerComponent(&this->payloadLoop);
-
-    /*Timer.everySec([this]() {
-        if((millis() / 1000) % 5 == 0) {
-            Log.info("uptime: %d", millis());
-            Log.info("RSSI: %d", (WiFi.status() != WL_CONNECTED) ? 0 : WiFi.RSSI());
-        }
-    }, Scheduler::Type::Unknown);*/
 }
 
 void app::loop(void) {
+    healthMonitor.onLoopStart();
     componentLoop();
+    healthMonitor.onLoopEnd();
 }
 
 void app::onNetwork(bool connected) {
@@ -471,7 +467,8 @@ void app::regularTickers(void) {
     Timer.every([this]() { tickSend(); }, mConfig->dtu.sendInterval, Scheduler::Type::InverterInterval);
 
     #if defined(UTIL_RTC)
-        Timer.every([this]() { tickRtc(); }, 900, Scheduler::Type::Rtc);
+        if(RTC::instance().isAvailable())
+            Timer.every([this]() { tickRtc(); }, 900, Scheduler::Type::Rtc);
     #endif /*UTIL_RTC*/
 
     if(mConfig->serial.showIv)
@@ -483,7 +480,7 @@ void app::regularTickers(void) {
     #endif
 
     #if defined(ENABLE_SIMULATOR)
-    every([this]() {this->simulator.tick(); }, 5, "sim");
+    Timer.every([this]() {this->simulator.tick(); }, 2, Scheduler::Type::Simulator);
     #endif
 }
 
@@ -772,6 +769,8 @@ void app::onSettingsChanged(const SettingChanges& changes) {
 
         #if defined(ENABLE_PLUGIN_ZEROEXPORT)
         reconfigureComponent(Component::Type::ZeroExport);
+        if(mConfig->zeroExport.enabled)
+            Timer.everySec(std::bind(&ZeroExport::tickSecond, &zeroExport), Scheduler::Type::ZeroExport);
         #endif
 
         #if defined(ENABLE_PLUGIN_POWERMETER)

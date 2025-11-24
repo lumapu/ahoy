@@ -16,7 +16,7 @@
 
 class PubMqttDiscovery {
     public: /*types*/
-        using PublishFunc = std::function<void(const char *subTopic, const char *payload, bool retained, uint8_t qos)>;
+        using PublishFunc = std::function<bool(const char *subTopic, const char *payload, bool retained, uint8_t qos)>;
 
     public:
         PubMqttDiscovery(IApp* app, HmSystem* sys, PublishFunc publish);

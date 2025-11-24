@@ -450,6 +450,10 @@ class RestApi {
             #endif
         }
 
+        void getLoadAverages(JsonObject obj) {
+            this->app->getLoadAverages(obj);
+        }
+
         void getSysInfo(AsyncWebServerRequest *request, JsonObject obj) {
             obj[F("device_name")]  = mConfig->sys.deviceName;
             obj[F("ts_sunrise")] = this->app->getSunrise();
@@ -466,6 +470,7 @@ class RestApi {
             obj[F("disNightComm")] = disableNightCommunication;
 
             getGeneric(request, obj.createNestedObject(F("generic")));
+            getLoadAverages(obj.createNestedObject(F("loadavg")));
             getChipInfo(obj.createNestedObject(F("chip")));
             getRadioNrf(obj.createNestedObject(F("radioNrf")));
             getMqttInfo(obj.createNestedObject(F("mqtt")));
@@ -650,7 +655,6 @@ class RestApi {
             snprintf(buf, sizeof(buf), "%d.%02d.%02d", (val / 10000), ((val % 10000) / 100), (val % 100));
             obj[F("fw_ver")]     = String(buf);
             obj[F("boot_ver")]   = iv->getChannelFieldValueInt(CH0, FLD_BOOTLOADER_VER, rec);
-#warning ("@lumapu habe hier buf von 10 auf 20 erhöht und 3x sizeof(buf) statt 10 korrigiert um Compiler Warnung wegzubekommen")
 
             obj[F("rx_success")]     = iv->radioStatistics.rxSuccess;
             obj[F("rx_fail")]        = iv->radioStatistics.rxFail;
@@ -935,17 +939,19 @@ class RestApi {
 
         void getMqttInfo(JsonObject obj) {
             #if defined(ENABLE_MQTT)
-            this->app->getMqttInfos([obj](bool connected, uint8_t reason, uint32_t rxCnt, uint32_t txCnt, uint32_t failCnt, uint32_t outdated) {
-                obj[F("connected")] = connected;
-                obj[F("info")]      = reason;
-                obj[F("tx_cnt")] = txCnt;
-                obj[F("rx_cnt")] = rxCnt;
-                obj[F("fail_cnt")] = failCnt;
-                obj[F("outdated_cnt")] = outdated;
+            this->app->getMqttInfos([obj](const bool connected, const uint8_t reason, const uint32_t rxCnt, const uint32_t txCnt, const uint32_t failCnt, const uint32_t publishDelay[]) {
+                obj["connected"] = connected;
+                obj["info"]      = reason;
+                obj["tx_cnt"] = txCnt;
+                obj["rx_cnt"] = rxCnt;
+                obj["fail_cnt"] = failCnt;
+                JsonArray arr = obj.createNestedArray("delay");
+                for(uint8_t i = 0; i < 3; i++)
+                    arr.add(publishDelay[i]);
             });
             this->app->getSubscriptionList(obj);
             #endif
-            obj[F("en")] = mConfig->mqtt.enabled;
+            obj["en"] = mConfig->mqtt.enabled;
         }
 
         void getIp(JsonObject obj) {

@@ -5,6 +5,8 @@
 
 #if defined(ENABLE_UTIL_RTC)
 
+#pragma once
+
 #include "rtc.h"
 
 #include <Wire.h>
@@ -12,10 +14,14 @@
 #include "utils/i2c.h"
 #include "utils/DebugPrint.hpp"
 
+
+
 RTC& RTC::instance() {
     static RTC instance;
     return instance;
 }
+
+
 
 bool RTC::init() {
     if (I2C::instance().lock(portMAX_DELAY)) {
@@ -28,6 +34,8 @@ bool RTC::init() {
     Log.error("RTC.init: I2C lock timeout.");
     return false;
 }
+
+
 
 uint32_t RTC::getTimestamp() {
     if (!this->useRtc == true)
@@ -49,6 +57,8 @@ uint32_t RTC::getTimestamp() {
     return 0;
 }
 
+
+
 bool RTC::setTimestamp(const uint32_t timestamp) {
     if (!this->useRtc == true)
         return false;
@@ -61,6 +71,8 @@ bool RTC::setTimestamp(const uint32_t timestamp) {
     Log.error("RTC.setTimestamp: I2C lock timeout.");
     return false;
 }
+
+
 
 tm RTC::getTime() {
     struct tm timeinfo;
@@ -88,6 +100,8 @@ tm RTC::getTime() {
     return timeinfo;
 }
 
+
+
 bool RTC::setTime(const struct tm *timeinfo) {
     if (!this->useRtc == true)
         return false;
@@ -109,6 +123,8 @@ bool RTC::setTime(const struct tm *timeinfo) {
     return false;
 }
 
+
+
 float RTC::getTemperature() {
     if (!this->useRtc == true)
         return -273.15f;
@@ -121,5 +137,13 @@ float RTC::getTemperature() {
     Log.error("RTC.getTemperature: I2C lock timeout.");
     return -273.15f;
 }
+
+
+
+bool RTC::isAvailable() const {
+    return this->useRtc;
+}
+
+
 
 #endif /*ENABLE_UTIL_RTC*/

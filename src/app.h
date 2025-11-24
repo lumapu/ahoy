@@ -15,6 +15,7 @@
 
 #include "config/Settings.h"
 #include "defines.h"
+#include "core/HealthMonitor.hpp"
 #include "utils/Failsafe.hpp"
 
 #if defined(ENABLE_UTIL_PSRAM)
@@ -72,7 +73,7 @@
 #include "utils/improv.h"
 
 #if defined(ENABLE_SIMULATOR)
-    #include "hm/simulator.h"
+    #include "hm/Simulator.hpp"
 #endif /*ENABLE_SIMULATOR*/
 
 #include <RF24.h> // position is relevant since version 1.4.7 of this library
@@ -234,6 +235,10 @@ class app : public IApp, ComponentControl {
             this->ComponentControl::componentLastWill();
         }
 
+        void getLoadAverages(JsonObject obj) {
+            this->healthMonitor.toJson(obj);
+        }
+
         void getTimerList(JsonObject obj) override {
             Timer.getTimerList(obj);
         }
@@ -380,7 +385,7 @@ class app : public IApp, ComponentControl {
             return mMqtt.isConnected();
         }
 
-        void getMqttInfos(std::function<void(bool connected, uint8_t reason, uint32_t rx, uint32_t tx, uint32_t notConnected, uint32_t outdated)> cb) const override {
+        void getMqttInfos(std::function<void(const bool connected, const uint8_t reason, const uint32_t rx, const uint32_t tx, const uint32_t notConnected, const uint32_t publishDelay[])> cb) const override {
             mMqtt.getInfos(cb);
         }
         #endif
@@ -537,6 +542,7 @@ class app : public IApp, ComponentControl {
 
     private:
         Failsafe failsafe;
+        HealthMonitor healthMonitor;
         HmSystem mSys;
         Communication mCommunication;
         PayloadLoop payloadLoop;

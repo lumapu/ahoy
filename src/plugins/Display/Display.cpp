@@ -520,7 +520,7 @@ void Display::DataScreen() {
     this->displayData.RadioSymbol = (nrf_ok && !cmt_en) || (cmt_ok && !nrf_en) || (nrf_ok && cmt_ok);
     this->displayData.WifiSymbol = (WiFi.status() == WL_CONNECTED);
     #if defined(ENABLE_MQTT)
-    this->app->getMqttInfos([this](bool connected, uint8_t reason, uint32_t rx, uint32_t tx, uint32_t notConnected, uint32_t outdated) {
+    this->app->getMqttInfos([this](const bool connected, const uint8_t reason, const uint32_t rx, const uint32_t tx, const uint32_t notConnected, const uint32_t publishDelay[]) {
         this->displayData.MQTTSymbol = connected;
     });
     #endif

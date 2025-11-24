@@ -8,18 +8,27 @@
 
 #if defined(ENABLE_SIMULATOR)
 
+#include "HmSystem.hpp"
+#include "HmInverter.hpp"
+#include "Communication.hpp"
 #include "../defines.h"
 #include "../utils/DebugPrint.hpp"
 #include "../utils/helper.h"
-#include "HmSystem.hpp"
-#include "hmInverter.h"
-#include "Communication.h"
+#include "../utils/Scheduler.hpp"
+
+/* overrides payload of 1st configured inverter! Inverter does not need to be enabled */
 
 class Simulator {
+    public: /* types */
+        using payloadListenerType = std::function<void(uint8_t cmd, Inverter *iv)>;
+
     public:
-        Simulator(HmSystem *sys, uint32_t *ts)
+        Simulator(HmSystem *sys)
             : mSys {sys}
-            , mTimestamp {ts}
+            , mIvId (0)
+            , mCbPayload (nullptr)
+            , payloadCtrl (0)
+            , cycle (0)
         {}
 
         void setup(uint8_t ivId = 0) {
@@ -39,7 +48,7 @@ class Simulator {
             if (nullptr == iv)
                 return;
 
-            Log.info("add payload with cmd: 0x%02X", cmd);
+            Log.info("%4d: add payload with cmd: 0x%02X", cycle++, cmd);
 
             if(GridOnProFilePara == cmd) {
                 iv->addGridProfile(payload, len);
@@ -47,7 +56,7 @@ class Simulator {
             }
 
             record_t *rec = iv->getRecordStruct(cmd);
-            rec->ts = *mTimestamp;
+            rec->ts = Timer.getTimestamp();
             for (uint8_t i = 0; i < rec->length; i++) {
                 iv->addValue(i, payload, rec);
                 yield();
@@ -119,11 +128,11 @@ class Simulator {
         }
 
     private:
-        HmSystem *mSys = nullptr;
-        uint8_t mIvId = 0;
-        uint32_t *mTimestamp = nullptr;
-        payloadListenerType mCbPayload = nullptr;
-        uint8_t payloadCtrl = 0;
+        HmSystem *mSys;
+        uint8_t mIvId;
+        payloadListenerType mCbPayload;
+        uint8_t payloadCtrl;
+        uint32_t cycle;
 
     private:
         uint8_t plRealtime[62] = {

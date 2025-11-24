@@ -39,6 +39,7 @@
                         /*ENDIF_ENABLE_MQTT*/
                         parseMemory(obj.memory),
                         parseSysInfo(obj),
+                        parseLoad(obj.loadavg),
                         parseComponents(obj.components),
                         parseTimers(obj.timer),
                         parseSun(obj)
@@ -151,12 +152,16 @@
 
             function parseMqtt(obj, up) {
                 if(obj.en) {
+                    const sum = obj.delay.reduce((acc, num) => acc + num, 0)
+
                     lines = [
                         sysRow("{#CONNECTED}", badge(obj.connected, ((obj.connected) ? "{#TRUE}" : "{#FALSE}"))),
                         sysRow("#TX", String(obj.tx_cnt) + " (" + Math.round(obj.tx_cnt / up * 10) / 10 + "/s)"),
                         sysRow("#RX", String(obj.rx_cnt) + " (" + Math.round(obj.rx_cnt / up * 10) / 10 + "/s)"),
                         sysRow("#{#FAIL}", String(obj.fail_cnt) + " (" + Math.round(obj.fail_cnt / up * 10) / 10 + "/s)"),
-                        sysRow("#{#OUTDATED}", String(obj.outdated_cnt) + " (" + Math.round(obj.outdated_cnt / up * 10) / 10 + "/s)"),
+                        sysRow("{#DELAY100}", String(Math.round(obj.delay[0]*100/sum)) + "%"),
+                        sysRow("{#DELAY500}", String(Math.round(obj.delay[1]*100/sum)) + "%"),
+                        sysRow("{#DELAY500P}", String(Math.round(obj.delay[2]*100/sum)) + "%"),
                         sysRow("{#MQTT_INFO}", infoToStr(obj.info))
                     ]
 
@@ -240,6 +245,25 @@
 
                 return ml("div", {}, [
                     ml("h2", {}, "System Information"),
+                    ...lines
+                ])
+            }
+
+            function parseLoad(obj) {
+                let lines = [
+                    sysRow("{#1_MIN}", String(Math.round(obj.us.avg1)) + "us" ),
+                    sysRow("{#5_MIN}", String(Math.round(obj.us.avg5)) + "us" ),
+                    sysRow("{#15_MIN}", String(Math.round(obj.us.avg15)) + "us" ),
+                    sysRow("{#1_HOUR}", String(Math.round(obj.us.avg60)) + "us" ),
+                    sysRow("{#12_HOURS}", String(Math.round(obj.us.avg12h)) + "us" ),
+                    sysRow("{#24_HOURS}", String(Math.round(obj.us.avg24h)) + "us" ),
+                    sysRow("{#LOOPS_PER_SECOND}", String(obj.lps)),
+                    sysRow("{#STALL_COUNT}", String(obj.stall_cnt)),
+                    sysRow("{#MAX_STALL_DURATION}", String(Math.round(obj.max_stall_us)) + "us" )
+                ]
+
+                return ml("div", {}, [
+                    ml("h2", {}, "{#LOAD_AVERAGES}"),
                     ...lines
                 ])
             }

@@ -65,7 +65,7 @@ class Led : public Component {
 
             if (this->config.led[1] != DEF_PIN_OFF) {
                 #if defined(ENABLE_MQTT)
-                app->getMqttInfos([this, &led_on, &led_off](bool connected, uint8_t reason, uint32_t rx, uint32_t tx, uint32_t notConnected, uint32_t outdated) {
+                app->getMqttInfos([this, &led_on, &led_off](const bool connected, const uint8_t reason, const uint32_t rx, const uint32_t tx, const uint32_t notConnected, const uint32_t publishDelay[]) {
                     if(connected && (reason == static_cast<uint8_t>(PubMqtt::DisconnectReason::USER_OK))) {
                         analogWrite(this->config.led[1], led_on);
                     } else {

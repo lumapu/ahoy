@@ -28,26 +28,22 @@ PubMqtt::PubMqtt(IApp* app, HmSystem* sys, SubscriptionCb subscriptionCb)
     , disconnectReason {DisconnectReason::USER_OK}
 
     , rxBuffer {}
-    , txBuffer {}
 
     , rxCnt {0}
     , txCnt {0}
     , notConnectedCnt {0}
-    , outdatedCnt {0}
     , val {}
     , topic {}
     , subTopic {}
+    , publishDelay {0,0,0}
 
     , inverterData {app, sys, [this](const char *subTopic, const char *payload, bool retained, uint8_t qos) {
-        publish(subTopic, payload, retained, true, qos);
+        return publish(subTopic, payload, retained, true, qos);
     }}
     , discovery {app, sys, [this](const char *subTopic, const char *payload, bool retained, uint8_t qos) {
-        publish(subTopic, payload, retained, false, qos);
+        return publish(subTopic, payload, retained, false, qos);
     }}
 {
-    txBufferMutex = xSemaphoreCreateBinaryStatic(&txBufferMutexBuffer);
-    xSemaphoreGive(txBufferMutex);
-
     this->client.onConnect([this](bool sessionPreset) { onConnect(sessionPreset); });
     this->client.onDisconnect([this](DisconnectReason reason) {
         this->disconnectReason = reason;
@@ -59,13 +55,9 @@ PubMqtt::PubMqtt(IApp* app, HmSystem* sys, SubscriptionCb subscriptionCb)
         std::string payload_str(reinterpret_cast<const char*>(payload), len);
         this->rxBuffer.add(std::move(rxPubMqttMessage(topic, std::move(payload_str), index, total)));
     });
-    this->client.onPublish([this](const uint16_t id) {
-        this->onPublishEvent(id);
-    });
 }
 
 PubMqtt::~PubMqtt() {
-    vSemaphoreDelete(txBufferMutex);
 }
 
 void PubMqtt::setup(const SettingMqtt& config, const std::string devName, uint16_t communicationInterval) {
@@ -123,62 +115,6 @@ void PubMqtt::loop() {
             }
         }
     }
-
-    // handle txMessages asynchronously
-    for (auto it = txBuffer.begin(); it != txBuffer.end(); ) {
-        if (it->packetId == 0) {
-            std::string topicCopy;
-            std::string payloadCopy;
-            uint8_t qosCopy = QOS_0;
-            bool retainCopy = false;
-            uint16_t packetId = 0;
-
-            SemaphoreLock lock(txBufferMutex, MutexTimeout);
-            if (lock) {
-                topicCopy = it->topic;
-                payloadCopy = it->payload;
-                qosCopy = it->qos;
-                retainCopy = it->retain;
-            }
-            lock.release();
-
-            if(!topicCopy.empty())
-                packetId = this->client.publish(topicCopy.c_str(), qosCopy, retainCopy, payloadCopy.c_str());
-
-            if (packetId > 0) {
-                this->txCnt++;
-                if ((packetId == 1) && (qosCopy == QOS_0)) { // at most once - fire and forget
-                    SemaphoreLock lock(txBufferMutex, MutexTimeout);
-                    if(lock) {
-                        if(it != txBuffer.end() && it->topic == topicCopy)
-                            it = txBuffer.erase(it);
-                    }
-                    continue;
-                } else {
-                    SemaphoreLock lock(txBufferMutex, MutexTimeout);
-                    if(lock)
-                        it->packetId = packetId;
-                }
-            } else {
-                if((!this->networkConnected) && (qosCopy == QOS_0)) { // delete all messages in outbox with QoS0 if network not connected
-                    SemaphoreLock lock(txBufferMutex, MutexTimeout);
-                    if(lock) {
-                        if(it != txBuffer.end() && it->topic == topicCopy)
-                            it = txBuffer.erase(it);
-                    }
-                }
-                this->notConnectedCnt++;
-                break;
-            }
-        }
-
-        if (it->maxAge < millis() ) {
-            it = txBuffer.erase(it);
-            this->outdatedCnt++;
-            continue;
-        }
-        ++it;
-    }
 }
 
 void PubMqtt::tickerSun(uint32_t sunrise, uint32_t sunset, int16_t offsM, int16_t offsE, bool isSunrise) {
@@ -231,49 +167,36 @@ bool PubMqtt::isConnected() const {
     return this->client.connected();
 }
 
-void PubMqtt::getInfos(std::function<void(bool connected, uint8_t reason, const uint32_t rx, const uint32_t tx, const uint32_t notConnected, const uint32_t outdated)> cb) const {
-    cb(this->client.connected(), static_cast<uint8_t>(this->disconnectReason), this->rxCnt, this->txCnt, this->notConnectedCnt, this->outdatedCnt);
+void PubMqtt::getInfos(std::function<void(bool connected, uint8_t reason, const uint32_t rx, const uint32_t tx, const uint32_t notConnected, const uint32_t publishDelay[])> cb) const {
+    cb(this->client.connected(), static_cast<uint8_t>(this->disconnectReason), this->rxCnt, this->txCnt, this->notConnectedCnt, this->publishDelay);
 }
 
-void PubMqtt::publish(const char *subTopic, const char *payload, bool retained, bool addTopic, uint8_t qos) {
+bool PubMqtt::publish(const char *subTopic, const char *payload, bool retained, bool addTopic, uint8_t qos) {
     if(!this->enabled)
-        return;
+        return false;
 
     if((!this->config->enableRetain) && (this->config->topic != this->lwtTopic))
-        retained = false;  // ggf. Retain abschalten global
+        retained = false;
 
     std::string fullTopic;
     if (addTopic)
-        fullTopic = std::string(this->config->topic) + "/" + subTopic;
+        fullTopic = this->config->topic + "/" + subTopic;
     else
         fullTopic = subTopic;
-    std::string payloadStr(payload);
-    txPubMqttMessage msg(std::move(fullTopic), payloadStr, 0, 1, qos, retained, 0, millis() + MaxAgePublishMessageMs);
 
-    SemaphoreLock lock(txBufferMutex, MutexTimeout);
-    if(lock)
-        txBuffer.push_back(std::move(msg));
-    lock.release();
+    uint32_t time = millis();
+    this->client.publish(fullTopic.c_str(), qos, retained, payload);
+    time = millis() - time;
 
-    Log.debug(DebugPrint::Function::Mqtt, "publish: topic: %s", fullTopic.c_str());
-}
+    if(time < 100) this->publishDelay[0]++;
+    else if(time < 500) this->publishDelay[1]++;
+    else this->publishDelay[2]++;
+    this->txCnt++;
 
-void PubMqtt::onPublishEvent(const uint16_t packetId) {
-    Log.debug(DebugPrint::Function::Mqtt, "onPublishEvent: packetId: %u", packetId);
-    if (packetId == 0) return;
+    if(time > 500)
+        return (qos == QOS_0) ? false : true; // return false only for QoS0 if publish took too long
 
-    SemaphoreLock lock(txBufferMutex, MutexTimeout);
-    if(lock) {
-        for (auto it = txBuffer.begin(); it != txBuffer.end(); ) {
-            if (it->packetId == packetId) {
-                Log.debug(DebugPrint::Function::Mqtt, "onPublishEvent: packetId: %u = %s", packetId, it->topic);
-                it = txBuffer.erase(it);
-                break;
-            } else {
-                ++it;
-            }
-        }
-    }
+    return true;
 }
 
 void PubMqtt::subscribe(const std::string& subTopic, uint8_t qos) {

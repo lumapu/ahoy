@@ -38,6 +38,9 @@ class Scheduler : public Component {
             Display,
             MqttDiscovery,
             ZeroExport,
+            #if defined(ENABLE_SIMULATOR)
+            Simulator,
+            #endif
             Unknown,
             COUNT
         };
@@ -75,6 +78,9 @@ class Scheduler : public Component {
             { Type::Display, "Display" },
             { Type::MqttDiscovery, "MQTT Discovery" },
             { Type::ZeroExport, "Zero Export" },
+            #if defined(ENABLE_SIMULATOR)
+            { Type::Simulator, "Simulator" },
+            #endif
             { Type::Unknown, "Unknown" }
         }};
 
