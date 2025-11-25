@@ -190,26 +190,33 @@ cfg.costMax = 0.20;
                             if (this->cfg->debug)
                                 Log.info("http ok");
 
-                            DynamicJsonDocument doc(2048);
-                            DeserializationError error = deserializeJson(doc, payload);
-
-                            if (error) {
-                                Log.error("pm: loop: cfg: %d error: deserializeJson: %s", cfg->id, error.c_str());
-                                //retval = false;
+                            size_t capacity = payload.length() * 1.5;
+                            if (capacity > ESP.getMaxAllocHeap()) {
+                                Log.error("con: loop: cfg: %d error: JSON too large to parse (%u bytes)", cfg->id, capacity);
+                                return;
                             } else {
-                                if (this->cfg->debug) {
-                                    Log.info("ison: %s %d", parseJsonString(doc, cfg->jsonPathState.c_str()), parseJsonBool(doc, cfg->jsonPathState));
-                                    Log.info("brightness %s %i", parseJsonString(doc, cfg->jsonPathPercent), parseJsonInt(doc, cfg->jsonPathPercent));
+
+                                DynamicJsonDocument doc(capacity);
+                                DeserializationError error = deserializeJson(doc, payload);
+
+                                if (error) {
+                                    Log.error("pm: loop: cfg: %d error: deserializeJson: %s", cfg->id, error.c_str());
+                                    //retval = false;
+                                } else {
+                                    if (this->cfg->debug) {
+                                        Log.info("ison: %s %d", parseJsonString(doc, cfg->jsonPathState.c_str()), parseJsonBool(doc, cfg->jsonPathState));
+                                        Log.info("brightness %s %i", parseJsonString(doc, cfg->jsonPathPercent), parseJsonInt(doc, cfg->jsonPathPercent));
+                                    }
+
+                                    if(parseJsonBool(doc, cfg->jsonPathState) == false)
+                                        cfg->istwertValue = 0;
+                                    else
+                                        cfg->istwertValue = parseJsonInt(doc, cfg->jsonPathPercent);
+
+                                    cfg->power = parseJsonFloat(doc, cfg->jsonPathPower);
+                                    cfg->istwertTsp = millis();
+                                    this->newData = true;
                                 }
-
-                                if(parseJsonBool(doc, cfg->jsonPathState) == false)
-                                    cfg->istwertValue = 0;
-                                else
-                                    cfg->istwertValue = parseJsonInt(doc, cfg->jsonPathPercent);
-
-                                cfg->power = parseJsonFloat(doc, cfg->jsonPathPower);
-                                cfg->istwertTsp = millis();
-                                this->newData = true;
                             }
 
                             Log.info("con: loop: cfg: %d istwert: %d ", cfg->id, cfg->istwertValue);
