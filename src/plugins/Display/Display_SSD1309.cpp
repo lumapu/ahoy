@@ -241,7 +241,7 @@ void SSD1309_Display::clearBuffer() {
 void SSD1309_Display::drawPixel(int16_t x, int16_t y, uint16_t color) {
     // Strikte Bounds-Checks VOR Buffer-Zugriff
     if (!mBuffer || x < 0 || y < 0 || x >= SSD1309_DISPLAY_WIDTH || y >= SSD1309_DISPLAY_HEIGHT) {
-        #ifdef PLUGIN_DISPLAY_DEBUG
+        #ifdef ENABLE_PLUGIN_DISPLAY_DEBUG
         if (x < 0 || y < 0 || x >= SSD1309_DISPLAY_WIDTH || y >= SSD1309_DISPLAY_HEIGHT) {
             Log.info("SSD1309: Pixel out of bounds: (%d,%d)", x, y);
         }
@@ -253,7 +253,7 @@ void SSD1309_Display::drawPixel(int16_t x, int16_t y, uint16_t color) {
 
     // Index-Bounds-Check
     if (index >= SSD1309_BUFFER_SIZE) {
-        #ifdef PLUGIN_DISPLAY_DEBUG
+        #ifdef ENABLE_PLUGIN_DISPLAY_DEBUG
         Log.info("SSD1309: Buffer index overflow: %d >= %d", index, SSD1309_BUFFER_SIZE);
         #endif
         return;
@@ -1040,7 +1040,7 @@ void DisplaySSD1309::calculatePixelShift() {
 
                 mLastPixelShiftTime = currentTime;
 
-                #ifdef PLUGIN_DISPLAY_DEBUG
+                #ifdef ENABLE_PLUGIN_DISPLAY_DEBUG
                 Log.info("SSD1309: PixelShift (%d,%d) -> Clean redraw",
                          mPixelShiftX, mPixelShiftY);
                 #endif
@@ -1151,7 +1151,7 @@ void DisplaySSD1309::setLargeFont() {
 //-----------------------------------------------------------------------------
 // Performance Statistics (Debug)
 //-----------------------------------------------------------------------------
-#ifdef PLUGIN_DISPLAY_DEBUG
+#ifdef ENABLE_PLUGIN_DISPLAY_DEBUG
 void DisplaySSD1309::printPerformanceStats() const {
     static uint32_t lastStatsTime = 0;
     static uint32_t updateCount = 0;

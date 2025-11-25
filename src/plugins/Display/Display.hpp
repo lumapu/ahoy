@@ -6,7 +6,7 @@
 #ifndef __DISPLAY__
 #define __DISPLAY__
 
-#if defined(PLUGIN_DISPLAY)
+#if defined(ENABLE_PLUGIN_DISPLAY)
 
 #include <atomic>
 #include <Timezone.h>
@@ -110,10 +110,10 @@ class Display : public Component {
         DisplaySSD1309 ssd1309;
 
         #if defined(ESP32)
-        #if defined(ENABLE_EPAPER_579)
+        #if defined(ENABLE_PLUGIN_DISPLAY_TYPE_EPAPER_579)
         DisplayEPaper579 epaper579;    // T12 - 5.79" Display
         #endif
-        #if defined(ENABLE_EPAPER_370)
+        #if defined(ENABLE_PLUGIN_DISPLAY_TYPE_EPAPER_370)
         DisplayEPaper370 epaper370;    // T9 - 3.7" Display
         #endif
         DisplayEPaper154 epaper154;    // T10 - 1.54" Display
@@ -121,5 +121,5 @@ class Display : public Component {
         #endif
 };
 
-#endif /*PLUGIN_DISPLAY*/
+#endif /*ENABLE_PLUGIN_DISPLAY*/
 #endif /*__DISPLAY__*/

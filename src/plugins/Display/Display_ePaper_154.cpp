@@ -121,7 +121,7 @@ void resetBusyStats154() {
             DisplayEPaper154::mMinBusyTime = total_busy_time;
         }
 
-        #ifdef PLUGIN_DISPLAY_DEBUG
+        #ifdef ENABLE_PLUGIN_DISPLAY_DEBUG
         // Detaillierte Analyse
         float msPerYield = (busy_yield_count > 0) ? static_cast<float>(total_busy_time) / static_cast<float>(busy_yield_count) : 0.0f;
         uint32_t expectedYields = total_busy_time / 10;  // Alle 10ms ein Yield
@@ -162,7 +162,7 @@ void DisplayEPaper154::init(uint8_t type, uint8_t _CS, uint8_t _DC, uint8_t _RST
             #if defined(USE_HSPI_FOR_EPD)
             hspi.begin(_SCK, _BUSY, _MOSI, _CS);
             _display->epd2.selectSPI(hspi, SPISettings(spiClk, MSBFIRST, SPI_MODE0));
-            #elif defined(PLUGIN_DISPLAY)
+            #elif defined(ENABLE_PLUGIN_DISPLAY)
             _display->epd2.init(_SCK, _MOSI, 115200, true, 20, false);
             #endif
         #endif
@@ -172,7 +172,7 @@ void DisplayEPaper154::init(uint8_t type, uint8_t _CS, uint8_t _DC, uint8_t _RST
 
         _display->init(0, true, 20, false);
 
-        #ifdef PLUGIN_DISPLAY_DEBUG
+        #ifdef ENABLE_PLUGIN_DISPLAY_DEBUG
         Log.info("ePaper: BusyCallback installed successfully");
         #endif
     }
@@ -251,7 +251,7 @@ void DisplayEPaper154::refreshLoop() {
                 resetBusyStats154();
                 return;
             }
-            #ifdef PLUGIN_DISPLAY_DEBUG
+            #ifdef ENABLE_PLUGIN_DISPLAY_DEBUG
             Log.info("ePaper: Logo update starting (non-blocking)...");
             #endif
 
@@ -313,7 +313,7 @@ void DisplayEPaper154::tickerSecond() {
 
 // ePaper Statistikausgabe
 void DisplayEPaper154::printBusyStatistics() const {
-    #ifdef PLUGIN_DISPLAY_STATS
+    #ifdef ENABLE_PLUGIN_DISPLAY_STATS
     if (mTotalDisplayUpdates > 0) {
         uint32_t avgDuration = mTotalBusyTime / mTotalDisplayUpdates;
 
@@ -442,12 +442,12 @@ void DisplayEPaper154::processAsyncUpdate() {
             case AsyncDisplayStep::CHECK_CHANGES:
                 if(checkForChanges()) {
                     mAsyncStep = AsyncDisplayStep::LOGO_TRANSITION;
-                    #ifdef PLUGIN_DISPLAY_DEBUG
+                    #ifdef ENABLE_PLUGIN_DISPLAY_DEBUG
                     Log.info("ePaper: Changes detected - starting render sequence");
                     #endif
                 } else {
                     resetAsyncState();
-                    #ifdef PLUGIN_DISPLAY_DEBUG
+                    #ifdef ENABLE_PLUGIN_DISPLAY_DEBUG
                     Log.info("ePaper: No changes detected - aborting update");
                     #endif
                 }
@@ -457,7 +457,7 @@ void DisplayEPaper154::processAsyncUpdate() {
 
             case AsyncDisplayStep::LOGO_TRANSITION:
                 if (mLogoDisplayed) {
-                    #ifdef PLUGIN_DISPLAY_DEBUG
+                    #ifdef ENABLE_PLUGIN_DISPLAY_DEBUG
                     Log.info("ePaper: → Step: Logo transition (clearing screen)");
                     #endif
                     _display->setFullWindow();
@@ -469,7 +469,7 @@ void DisplayEPaper154::processAsyncUpdate() {
                     }
                     resetBusyStats154();
                     mLogoDisplayed = false;
-                    #ifdef PLUGIN_DISPLAY_DEBUG
+                    #ifdef ENABLE_PLUGIN_DISPLAY_DEBUG
                     Log.info("ePaper: Logo cleared - transition complete");
                     #endif
                 }
@@ -482,7 +482,7 @@ void DisplayEPaper154::processAsyncUpdate() {
                 if (mFirstDisplayAfterBoot || (mCachedTotalPower < 0) ||
                     (mCachedIP.length() == 0) || (mCachedIsprod == 255)) {
 
-                    #ifdef PLUGIN_DISPLAY_DEBUG
+                    #ifdef ENABLE_PLUGIN_DISPLAY_DEBUG
                     Log.info("ePaper: → Boot mode: Complete display render");
                     uint32_t renderStart = millis();
                     #endif
@@ -516,7 +516,7 @@ void DisplayEPaper154::processAsyncUpdate() {
 
                     mAsyncStep = AsyncDisplayStep::POWER_OFF;
 
-                    #ifdef PLUGIN_DISPLAY_DEBUG
+                    #ifdef ENABLE_PLUGIN_DISPLAY_DEBUG
                     Log.info("ePaper: Boot render completed in %lu ms", millis() - renderStart);
                     #endif
                 } else {
@@ -524,7 +524,7 @@ void DisplayEPaper154::processAsyncUpdate() {
                     mAsyncStep = AsyncDisplayStep::STEP_SYMBOLS;
                     workDone = true;  // Full Refresh ist Arbeit!
 
-                    #ifdef PLUGIN_DISPLAY_DEBUG
+                    #ifdef ENABLE_PLUGIN_DISPLAY_DEBUG
                     Log.info("ePaper: → Starting step-by-step render sequence");
                     #endif
                 }
@@ -533,7 +533,7 @@ void DisplayEPaper154::processAsyncUpdate() {
 
             case AsyncDisplayStep::STEP_SYMBOLS:
                 if (mNeedSymbolsUpdate) {
-                    #ifdef PLUGIN_DISPLAY_DEBUG
+                    #ifdef ENABLE_PLUGIN_DISPLAY_DEBUG
                     Log.info("ePaper: → Step 1/7: Rendering symbols");
                     uint32_t renderStart = millis();
                     #endif
@@ -549,7 +549,7 @@ void DisplayEPaper154::processAsyncUpdate() {
                     mNeedSymbolsUpdate = false;
                     workDone = true;  // Arbeit erledigt!
 
-                    #ifdef PLUGIN_DISPLAY_DEBUG
+                    #ifdef ENABLE_PLUGIN_DISPLAY_DEBUG
                     Log.info("ePaper: Symbols rendered in %lu ms", millis() - renderStart);
                     #endif
                 }
@@ -559,7 +559,7 @@ void DisplayEPaper154::processAsyncUpdate() {
 
             case AsyncDisplayStep::STEP_HEADER:
                 if (mNeedHeaderUpdate) {
-                    #ifdef PLUGIN_DISPLAY_DEBUG
+                    #ifdef ENABLE_PLUGIN_DISPLAY_DEBUG
                     Log.info("ePaper: → Step 2/7: Rendering header");
                     uint32_t renderStart = millis();
                     #endif
@@ -575,7 +575,7 @@ void DisplayEPaper154::processAsyncUpdate() {
                     mNeedHeaderUpdate = false;
                     workDone = true;  // Arbeit erledigt!
 
-                    #ifdef PLUGIN_DISPLAY_DEBUG
+                    #ifdef ENABLE_PLUGIN_DISPLAY_DEBUG
                     Log.info("ePaper: Header rendered in %lu ms", millis() - renderStart);
                     #endif
                 }
@@ -585,7 +585,7 @@ void DisplayEPaper154::processAsyncUpdate() {
 
             case AsyncDisplayStep::STEP_POWER:
                 if (mNeedPowerUpdate) {
-                    #ifdef PLUGIN_DISPLAY_DEBUG
+                    #ifdef ENABLE_PLUGIN_DISPLAY_DEBUG
                     Log.info("ePaper: → Step 3/7: Rendering power (%gW)", mPendingTotalPower);
                     uint32_t renderStart = millis();
                     #endif
@@ -601,7 +601,7 @@ void DisplayEPaper154::processAsyncUpdate() {
                     mNeedPowerUpdate = false;
                     workDone = true;  // Arbeit erledigt!
 
-                    #ifdef PLUGIN_DISPLAY_DEBUG
+                    #ifdef ENABLE_PLUGIN_DISPLAY_DEBUG
                     Log.info("ePaper: Power rendered in %lu ms", millis() - renderStart);
                     #endif
                 }
@@ -611,7 +611,7 @@ void DisplayEPaper154::processAsyncUpdate() {
 
             case AsyncDisplayStep::STEP_DAILY:
                 if (mNeedDailyUpdate || mNeedDailyUnitUpdate) {
-                    #ifdef PLUGIN_DISPLAY_DEBUG
+                    #ifdef ENABLE_PLUGIN_DISPLAY_DEBUG
                     Log.info("ePaper: → Step 4/7: Rendering daily energy (%gW)", mPendingTotalYieldDay);
                     uint32_t renderStart = millis();
                     #endif
@@ -640,7 +640,7 @@ void DisplayEPaper154::processAsyncUpdate() {
                     mNeedDailyUnitUpdate = false;
                     workDone = true;  // Arbeit erledigt!
 
-                    #ifdef PLUGIN_DISPLAY_DEBUG
+                    #ifdef ENABLE_PLUGIN_DISPLAY_DEBUG
                     Log.info("ePaper: Daily energy rendered in %lu ms", millis() - renderStart);
                     #endif
                 }
@@ -650,7 +650,7 @@ void DisplayEPaper154::processAsyncUpdate() {
 
             case AsyncDisplayStep::STEP_TOTAL:
                 if (mNeedTotalUpdate || mNeedTotalUnitUpdate) {
-                    #ifdef PLUGIN_DISPLAY_DEBUG
+                    #ifdef ENABLE_PLUGIN_DISPLAY_DEBUG
                     Log.info("ePaper: → Step 5/7: Rendering total energy (%gW)", mPendingTotalYieldTotal);
                     uint32_t renderStart = millis();
                     #endif
@@ -678,7 +678,7 @@ void DisplayEPaper154::processAsyncUpdate() {
                     mNeedTotalUnitUpdate = false;
                     workDone = true;  // Arbeit erledigt!
 
-                    #ifdef PLUGIN_DISPLAY_DEBUG
+                    #ifdef ENABLE_PLUGIN_DISPLAY_DEBUG
                     Log.info("ePaper: Total energy rendered in %lu ms", millis() - renderStart);
                     #endif
                 }
@@ -688,7 +688,7 @@ void DisplayEPaper154::processAsyncUpdate() {
 
             case AsyncDisplayStep::STEP_STATUS:
                 if (mNeedStatusUpdate) {
-                    #ifdef PLUGIN_DISPLAY_DEBUG
+                    #ifdef ENABLE_PLUGIN_DISPLAY_DEBUG
                     Log.info("ePaper: → Step 6/7: Rendering status");
                     uint32_t renderStart = millis();
                     #endif
@@ -704,7 +704,7 @@ void DisplayEPaper154::processAsyncUpdate() {
                     mNeedStatusUpdate = false;
                     workDone = true;  // Arbeit erledigt!
 
-                    #ifdef PLUGIN_DISPLAY_DEBUG
+                    #ifdef ENABLE_PLUGIN_DISPLAY_DEBUG
                     Log.info("ePaper: Status rendered in %lu ms", millis() - renderStart);
                     #endif
                 }
@@ -714,7 +714,7 @@ void DisplayEPaper154::processAsyncUpdate() {
 
             case AsyncDisplayStep::STEP_FOOTER:
                 if (mNeedFooterUpdate) {
-                    #ifdef PLUGIN_DISPLAY_DEBUG
+                    #ifdef ENABLE_PLUGIN_DISPLAY_DEBUG
                     Log.info("ePaper: → Step 7/7: Rendering footer");
                     uint32_t renderStart = millis();
                     #endif
@@ -730,7 +730,7 @@ void DisplayEPaper154::processAsyncUpdate() {
                     mNeedFooterUpdate = false;
                     workDone = true;  // Arbeit erledigt!
 
-                    #ifdef PLUGIN_DISPLAY_DEBUG
+                    #ifdef ENABLE_PLUGIN_DISPLAY_DEBUG
                     Log.info("ePaper: Footer rendered in %lu ms", millis() - renderStart);
                     #endif
                 }
@@ -739,7 +739,7 @@ void DisplayEPaper154::processAsyncUpdate() {
                 break;
 
             case AsyncDisplayStep::POWER_OFF:
-                #ifdef PLUGIN_DISPLAY_DEBUG
+                #ifdef ENABLE_PLUGIN_DISPLAY_DEBUG
                 Log.info("ePaper: → Final step: Display powered off - sequence complete");
                 #endif
                 printBusyStatistics();
@@ -749,7 +749,7 @@ void DisplayEPaper154::processAsyncUpdate() {
                 break;
 
             case AsyncDisplayStep::COMPLETE:
-                #ifdef PLUGIN_DISPLAY_DEBUG
+                #ifdef ENABLE_PLUGIN_DISPLAY_DEBUG
                 Log.info("ePaper: Update sequence finished - system idle");
                 #endif
                 resetAsyncState();
@@ -777,7 +777,7 @@ bool DisplayEPaper154::checkForChanges() {
                    (mCachedIP.length() == 0) ||
                    (mCachedIsprod == 255);
 
-    #ifdef PLUGIN_DISPLAY_DEBUG
+    #ifdef ENABLE_PLUGIN_DISPLAY_DEBUG
     Log.info("ePaper: Checking for changes - ForceAll=%s, FirstBoot=%s",
               forceAll ? "YES" : "NO", mFirstDisplayAfterBoot ? "YES" : "NO");
     Log.info("ePaper: Cached: Power=%g, Daily=%g, Total=%g, Status=%d, IP='%s'",
@@ -796,7 +796,7 @@ bool DisplayEPaper154::checkForChanges() {
         hasChanges = true;
         mUpdateStats.headerUpdates++;
         if (headerToggleTime) lastHeaderToggle = millis();
-        #ifdef PLUGIN_DISPLAY_DEBUG
+        #ifdef ENABLE_PLUGIN_DISPLAY_DEBUG
         Log.info("ePaper: ✓ Header needs update (toggle=%s)", headerToggleTime ? "YES" : "NO");
         #endif
     }
@@ -806,7 +806,7 @@ bool DisplayEPaper154::checkForChanges() {
         mNeedSymbolsUpdate = true;
         hasChanges = true;
         mUpdateStats.symbolsUpdates++;
-        #ifdef PLUGIN_DISPLAY_DEBUG
+        #ifdef ENABLE_PLUGIN_DISPLAY_DEBUG
         Log.info("ePaper: ✓ Symbols need update (drawn=%s)", mStaticSymbolsDrawn ? "YES" : "NO");
         #endif
     }
@@ -821,7 +821,7 @@ bool DisplayEPaper154::checkForChanges() {
         hasChanges = true;
         mUpdateStats.powerUpdates++;
         dataUpdatesDetected = true; // Daten-Update erkannt
-        #ifdef PLUGIN_DISPLAY_DEBUG
+        #ifdef ENABLE_PLUGIN_DISPLAY_DEBUG
         Log.info("ePaper: ✓ Power needs update (changed=%s, diff=%g)",
                   powerChanged ? "YES" : "NO", fabs(mPendingTotalPower - mCachedTotalPower));
         #endif
@@ -840,12 +840,12 @@ bool DisplayEPaper154::checkForChanges() {
         String newUnit = useKilo ? "kWh" : "Wh";
         if (forceAll || (newUnit != mCachedDailyUnit)) {
             mNeedDailyUnitUpdate = true;
-            #ifdef PLUGIN_DISPLAY_DEBUG
+            #ifdef ENABLE_PLUGIN_DISPLAY_DEBUG
             Log.info("ePaper: ✓ Daily unit change: %s → %s", mCachedDailyUnit.c_str(), newUnit.c_str());
             #endif
         }
 
-        #ifdef PLUGIN_DISPLAY_DEBUG
+        #ifdef ENABLE_PLUGIN_DISPLAY_DEBUG
         Log.info("ePaper: ✓ Daily needs update (changed=%s, diff=%g)",
                   dailyChanged ? "YES" : "NO", fabs(mPendingTotalYieldDay - mCachedTotalYieldDay));
         #endif
@@ -864,12 +864,12 @@ bool DisplayEPaper154::checkForChanges() {
         String newUnit = useMega ? "MWh" : "kWh";
         if (forceAll || (newUnit != mCachedTotalUnit)) {
             mNeedTotalUnitUpdate = true;
-            #ifdef PLUGIN_DISPLAY_DEBUG
+            #ifdef ENABLE_PLUGIN_DISPLAY_DEBUG
             Log.info("ePaper: ✓ Total unit change: %s → %s", mCachedTotalUnit.c_str(), newUnit.c_str());
             #endif
         }
 
-        #ifdef PLUGIN_DISPLAY_DEBUG
+        #ifdef ENABLE_PLUGIN_DISPLAY_DEBUG
         Log.info("ePaper: ✓ Total needs update (changed=%s, diff=%g)",
                   totalChanged ? "YES" : "NO", fabs(mPendingTotalYieldTotal - mCachedTotalYieldTotal));
         #endif
@@ -881,7 +881,7 @@ bool DisplayEPaper154::checkForChanges() {
         hasChanges = true;
         mUpdateStats.statusUpdates++;
         dataUpdatesDetected = true; // Daten-Update erkannt
-        #ifdef PLUGIN_DISPLAY_DEBUG
+        #ifdef ENABLE_PLUGIN_DISPLAY_DEBUG
         Log.info("ePaper: ✓ Status needs update (%d → %d)", mCachedIsprod, mPendingIsprod);
         #endif
     }
@@ -896,7 +896,7 @@ bool DisplayEPaper154::checkForChanges() {
         mNeedFooterUpdate = true;
         hasChanges = true;
         mUpdateStats.footerUpdates++;
-        #ifdef PLUGIN_DISPLAY_DEBUG
+        #ifdef ENABLE_PLUGIN_DISPLAY_DEBUG
         Log.info("ePaper: ✓ Footer needs update (production=%s, dataUpdates=%s)",
                   currentHasProduction ? "YES" : "NO", dataUpdatesDetected ? "YES" : "NO");
         #endif
@@ -904,12 +904,12 @@ bool DisplayEPaper154::checkForChanges() {
 
     if (mFirstDisplayAfterBoot && hasChanges) {
         mFirstDisplayAfterBoot = false;
-        #ifdef PLUGIN_DISPLAY_DEBUG
+        #ifdef ENABLE_PLUGIN_DISPLAY_DEBUG
         Log.info("ePaper: First boot flag cleared");
         #endif
     }
 
-    #ifdef PLUGIN_DISPLAY_DEBUG
+    #ifdef ENABLE_PLUGIN_DISPLAY_DEBUG
     Log.info("ePaper: Check result: %s (H:%s S:%s P:%s D:%s T:%s St:%s F:%s)",
               hasChanges ? "CHANGES" : "NO_CHANGES",
               mNeedHeaderUpdate ? "Y" : "N",
@@ -1117,25 +1117,25 @@ void DisplayEPaper154::renderFooter() {
     if (!mPendingNetworkConnected) {
         // Priority 1: WiFi status when no connection
         snprintf(_fmtText, EPAPER_MAX_TEXT_LEN, STR_NO_WIFI);
-        #ifdef PLUGIN_DISPLAY_DEBUG
+        #ifdef ENABLE_PLUGIN_DISPLAY_DEBUG
         Log.info("ePaper: Footer showing WiFi status (no connection)");
         #endif
     } else if (currentHasProduction && ntpSynced) {
         // Priority 2: Timestamp when active production AND time is synced
         snprintf(_fmtText, EPAPER_MAX_TEXT_LEN, "%s", ah::getDateTimeStr(gTimezone.toLocal(Timer.getTimestamp())).c_str());
-        #ifdef PLUGIN_DISPLAY_DEBUG
+        #ifdef ENABLE_PLUGIN_DISPLAY_DEBUG
         Log.info("ePaper: Footer showing timestamp (production active, NTP synced)");
         #endif
     } else if (_changed && ntpSynced) {
         // Priority 3: Timestamp when data changed AND time is synced
         snprintf(_fmtText, EPAPER_MAX_TEXT_LEN, "%s", ah::getDateTimeStr(gTimezone.toLocal(Timer.getTimestamp())).c_str());
-        #ifdef PLUGIN_DISPLAY_DEBUG
+        #ifdef ENABLE_PLUGIN_DISPLAY_DEBUG
         Log.info("ePaper: Footer showing timestamp (data changed, NTP synced)");
         #endif
     } else {
         // Priority 4: Version when no production/changes OR time not synced
         snprintf(_fmtText, EPAPER_MAX_TEXT_LEN, "%s: %s", STR_VERSION, VERSION_STRING);
-        #ifdef PLUGIN_DISPLAY_DEBUG
+        #ifdef ENABLE_PLUGIN_DISPLAY_DEBUG
         Log.info("ePaper: Footer showing version (no changes/production OR NTP not synced)");
         #endif
     }
@@ -1154,7 +1154,7 @@ void DisplayEPaper154::renderFooter() {
     // Cache aktualisieren
     mCachedHasProduction = currentHasProduction;
 
-    #ifdef PLUGIN_DISPLAY_DEBUG
+    #ifdef ENABLE_PLUGIN_DISPLAY_DEBUG
     Log.info("ePaper: Footer rendered - Production=%s, Network=%s, Changed=%s, Text='%s'",
               currentHasProduction ? "YES" : "NO",
               mPendingNetworkConnected ? "YES" : "NO",

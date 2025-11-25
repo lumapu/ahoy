@@ -3,7 +3,7 @@
 // Creative Commons - http://creativecommons.org/licenses/by-nc-sa/4.0/deed
 //-----------------------------------------------------------------------------
 
-#if defined(PLUGIN_DISPLAY)
+#if defined(ENABLE_PLUGIN_DISPLAY)
 
 #include "Display.hpp"
 #include "../../hm/HeuristicInverter.hpp"
@@ -35,10 +35,10 @@ Display::Display(IApp *app, HmSystem *sys)
     , ssd1306 {}
     , ssd1309 {}
     #if defined(ESP32)
-    #if defined(ENABLE_EPAPER_579)
+    #if defined(ENABLE_PLUGIN_DISPLAY_TYPE_EPAPER_579)
     , epaper579 {}
     #endif
-    #if defined(ENABLE_EPAPER_370)
+    #if defined(ENABLE_PLUGIN_DISPLAY_TYPE_EPAPER_370)
     , epaper370 {}
     #endif
     , epaper154 {}
@@ -147,7 +147,7 @@ void Display::setup(SettingDisplay *cfg) {
             break;
         #endif
 
-        #if defined(ENABLE_EPAPER_370)
+        #if defined(ENABLE_PLUGIN_DISPLAY_TYPE_EPAPER_370)
         case DISP_TYPE_T9_EPAPER:
             this->refreshCycle = 0;
             this->epaper370.config(this->cfg->rot, this->cfg->pwrSaveAtIvOffline);
@@ -206,13 +206,13 @@ void Display::loop() {
     // ePaper refreshLoop für beide Typen
     if (nullptr != this->cfg) {
         if (DISP_TYPE_T9_EPAPER == this->cfg->type) {
-            #if defined(ENABLE_EPAPER_370)
+            #if defined(ENABLE_PLUGIN_DISPLAY_TYPE_EPAPER_370)
             this->epaper370.refreshLoop();
             #endif
         } else if (DISP_TYPE_T10_EPAPER == this->cfg->type) {
             this->epaper154.refreshLoop();
         }
-        #if defined(ENABLE_EPAPER_579)
+        #if defined(ENABLE_PLUGIN_DISPLAY_TYPE_EPAPER_579)
         else if (DISP_TYPE_T12_EPAPER == this->cfg->type) {
             this->epaper579.refreshLoop();
         }
@@ -223,7 +223,7 @@ void Display::loop() {
     bool wasActive = false;
     uint32_t loopStartTime = millis();
 
-    #if PLUGIN_DISPLAY_DEBUG
+    #if ENABLE_PLUGIN_DISPLAY_DEBUG
     static uint32_t debugCounter = 0;
     #endif
 
@@ -238,7 +238,7 @@ void Display::loop() {
         // Prüfe ob zu lange kein Payload kam (Timeout)
         bool payloadTimeout = (millis() - this->lastPayloadTime) > PAYLOAD_TIMEOUT;
 
-        #if PLUGIN_DISPLAY_DEBUG
+        #if ENABLE_PLUGIN_DISPLAY_DEBUG
         if (payloadTimeout) {
             uint32_t timeSincePayload = millis() - this->lastPayloadTime;
             Log.info("Display: Payload timeout triggered after %lu ms\n", timeSincePayload);
@@ -314,7 +314,7 @@ void Display::loop() {
                     this->lastPayloadTime = millis();
                 }
             }
-            #if defined(ENABLE_EPAPER_370)
+            #if defined(ENABLE_PLUGIN_DISPLAY_TYPE_EPAPER_370)
             this->epaper370.tickerSecond();
             #endif
         }
@@ -365,7 +365,7 @@ void Display::loop() {
                 }
             }
 
-            #if defined(ENABLE_EPAPER_579)
+            #if defined(ENABLE_PLUGIN_DISPLAY_TYPE_EPAPER_579)
             this->epaper579.tickerSecond();
             this->epaper579.tickForecastUpdate();
             #endif
@@ -417,7 +417,7 @@ void Display::loop() {
     }
 
     // Debug-Output alle 30 Sekunden
-    #if PLUGIN_DISPLAY_DEBUG
+    #if ENABLE_PLUGIN_DISPLAY_DEBUG
     if (++debugCounter >= (30000 / delayTime)) {
         Log.info("Display Task Stats: %lu active loops, avg delay: %lu ms, processing: %lu ms\n",
                      totalActiveLoops, delayTime, processingTime);
@@ -627,7 +627,7 @@ void Display::DataScreen() {
     }
 
 #if defined(ESP32)
-    #if defined(ENABLE_EPAPER_370)
+    #if defined(ENABLE_PLUGIN_DISPLAY_TYPE_EPAPER_370)
     // Handle T9 ePaper - 3.7"
     else if (DISP_TYPE_T9_EPAPER == this->cfg->type) {
         String devName = this->app->getDeviceName();
@@ -696,7 +696,7 @@ void Display::DataScreen() {
     }
 
     // Handle T12 ePaper - 5.79"
-    #if defined(ENABLE_EPAPER_579)
+    #if defined(ENABLE_PLUGIN_DISPLAY_TYPE_EPAPER_579)
     else if (DISP_TYPE_T12_EPAPER == this->cfg->type) {
         String devName = this->app->getDeviceName();
 
@@ -870,4 +870,4 @@ int8_t Display::updateRadioRssi(int8_t newRssi) {
     return radioRssiLastSent;
 }
 
-#endif /*PLUGIN_DISPLAY*/
+#endif /*ENABLE_PLUGIN_DISPLAY*/

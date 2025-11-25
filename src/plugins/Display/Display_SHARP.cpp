@@ -136,7 +136,7 @@ void DisplaySHARP::detectOrientation() {
     }
 
     if (oldOrientation != mCurrentOrientation) {
-        #ifdef PLUGIN_DISPLAY_DEBUG
+        #ifdef ENABLE_PLUGIN_DISPLAY_DEBUG
         Log.info("SHARP: Display orientation changed to: %s\n",
                       (mCurrentOrientation == DisplayOrientation::PORTRAIT) ? "PORTRAIT" : "LANDSCAPE");
         #endif
@@ -269,14 +269,14 @@ void DisplaySHARP::processAsyncUpdate() {
             break;
 
         case AsyncDisplayStep::REFRESH_DISPLAY: {
-            #ifdef PLUGIN_DISPLAY_DEBUG
+            #ifdef ENABLE_PLUGIN_DISPLAY_DEBUG
             Log.info("SHARP: Starting blocking refresh...");
             unsigned long refresh_start = millis();
             #endif
 
             _display->refresh();
 
-            #ifdef PLUGIN_DISPLAY_DEBUG
+            #ifdef ENABLE_PLUGIN_DISPLAY_DEBUG
             unsigned long refresh_time = millis() - refresh_start;
             Log.info("SHARP: Refresh took %lu ms\n", refresh_time);
             #endif
@@ -372,7 +372,7 @@ bool DisplaySHARP::shouldShowChart() const {
 
     // Alle 10 Sekunden wechseln, aber nur wenn Chart-Daten verfügbar sind
 
-    #ifdef PLUGIN_DISPLAY_DEBUG
+    #ifdef ENABLE_PLUGIN_DISPLAY_DEBUG
     Log.info("SHARP: chartDisplayMode=%d, isInitialized=%d\n",
                   mHourlyChart.chartDisplayMode, mHourlyChart.isInitialized);
 
@@ -493,7 +493,7 @@ void DisplaySHARP::renderContentOnly() {
 
     // Bei erstem Aufbau mit echten Daten: Sofortiger Refresh um Blank Screen zu vermeiden
     if (needsFullRedraw) {
-        #ifdef PLUGIN_DISPLAY_DEBUG
+        #ifdef ENABLE_PLUGIN_DISPLAY_DEBUG
         Log.info("SHARP: First real data - immediate refresh to avoid blank screen");
         #endif
         _display->refresh();
@@ -955,7 +955,7 @@ void DisplaySHARP::updateHourlyData(float currentYieldDay) {
         mHourlyChart.currentHour = currentHour;
         mNeedCompleteUpdate = true;
 
-        #ifdef PLUGIN_DISPLAY_DEBUG
+        #ifdef ENABLE_PLUGIN_DISPLAY_DEBUG
         Log.info("HourlyChart: Hour changed to %d - triggering chart update", currentHour);
         #endif
     }
@@ -975,7 +975,7 @@ void DisplaySHARP::updateHourlyData(float currentYieldDay) {
             }
         }
 
-        #ifdef PLUGIN_DISPLAY_DEBUG
+        #ifdef ENABLE_PLUGIN_DISPLAY_DEBUG
         Log.info("SHARP: Added %.1f Wh to current hour %d", hourlyDiff, currentHour);
         #endif
     }
@@ -1004,7 +1004,7 @@ void DisplaySHARP::checkMidnightReset() {
             midnightDetectedTime = millis();
         } else if (millis() - midnightDetectedTime > 60000) {
             // Reset durchführen
-            #ifdef PLUGIN_DISPLAY_DEBUG
+            #ifdef ENABLE_PLUGIN_DISPLAY_DEBUG
             Log.info("SHARP: HourlyChart - Performing midnight reset");
             #endif
 

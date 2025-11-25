@@ -200,7 +200,7 @@ void SH1106_Display::clearBuffer() {
 void SH1106_Display::drawPixel(int16_t x, int16_t y, uint16_t color) {
     // Strikte Bounds-Checks VOR Buffer-Zugriff
     if (!mBuffer || x < 0 || y < 0 || x >= SH1106_DISPLAY_WIDTH || y >= SH1106_DISPLAY_HEIGHT) {
-        #ifdef PLUGIN_DISPLAY_DEBUG
+        #ifdef ENABLE_PLUGIN_DISPLAY_DEBUG
         if (x < 0 || y < 0 || x >= SH1106_DISPLAY_WIDTH || y >= SH1106_DISPLAY_HEIGHT) {
             Log.info("SH1106: Pixel out of bounds: (%d,%d)", x, y);
         }
@@ -212,7 +212,7 @@ void SH1106_Display::drawPixel(int16_t x, int16_t y, uint16_t color) {
 
     // Index-Bounds-Check
     if (index >= SH1106_BUFFER_SIZE) {
-        #ifdef PLUGIN_DISPLAY_DEBUG
+        #ifdef ENABLE_PLUGIN_DISPLAY_DEBUG
         Log.info("SH1106: Buffer index overflow: %d >= %d", index, SH1106_BUFFER_SIZE);
         #endif
         return;
@@ -322,7 +322,7 @@ void DisplaySH1106::init(uint8_t displayType, int8_t pin1, int8_t pin2, int8_t p
         mDisplay = nullptr;
     }
 
-    #ifdef PLUGIN_DISPLAY_DEBUG
+    #ifdef ENABLE_PLUGIN_DISPLAY_DEBUG
     Log.info("SH1106: init called with type=%d, pin1=%d, pin2=%d (0x%02X)", displayType, pin1, pin2, pin3);
     #endif
 
@@ -980,7 +980,7 @@ void DisplaySH1106::calculatePixelShift() {
 
                 mLastPixelShiftTime = currentTime;
 
-                #ifdef PLUGIN_DISPLAY_DEBUG
+                #ifdef ENABLE_PLUGIN_DISPLAY_DEBUG
                 Log.info("SH1106: PixelShift (%d,%d) -> Clean redraw",
                          mPixelShiftX, mPixelShiftY);
                 #endif
@@ -1098,7 +1098,7 @@ void DisplaySH1106::setLargeFont() {
 //-----------------------------------------------------------------------------
 // Performance Statistics (Debug)
 //-----------------------------------------------------------------------------
-#ifdef PLUGIN_DISPLAY_DEBUG
+#ifdef ENABLE_PLUGIN_DISPLAY_DEBUG
 void DisplaySH1106::printPerformanceStats() const {
     static uint32_t lastStatsTime = 0;
     static uint32_t updateCount = 0;

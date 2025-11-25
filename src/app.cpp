@@ -29,7 +29,7 @@ app::app()
     }}
     , led {this}
     #endif
-    #if defined(PLUGIN_DISPLAY)
+    #if defined(ENABLE_PLUGIN_DISPLAY)
     , display {this, &mSys}
     #endif
     #if defined(ENABLE_HISTORY)
@@ -297,7 +297,7 @@ void app::setup() {
     #endif
 
 
-    #if defined(PLUGIN_DISPLAY)
+    #if defined(ENABLE_PLUGIN_DISPLAY)
         registerComponent(&this->display, [this]() {
             if (DISP_TYPE_T0_NONE != mConfig->display.type)
                 this->display.setup(&mConfig->display);

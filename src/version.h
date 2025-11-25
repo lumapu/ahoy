@@ -8,7 +8,7 @@
 #define VERSION_MAJOR       0
 #define VERSION_MINOR       9
 #define VERSION_PATCH       0
-#define VERSION_DEV         28701
+#define VERSION_DEV         28702
 
 #define STRINGIFY(x)        #x
 #define TOSTRING(x)         STRINGIFY(x)
@@ -31,7 +31,7 @@
     #define MODULE_M ""
 #endif
 
-#ifdef PLUGIN_DISPLAY
+#ifdef ENABLE_PLUGIN_DISPLAY
     #define MODULE_D "D"
 #else
     #define MODULE_D ""

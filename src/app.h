@@ -88,7 +88,7 @@ typedef PubSerial<HmSystem> PubSerialType;
 #include "plugins/Led.hpp"
 
 // PLUGINS
-#if defined(PLUGIN_DISPLAY)
+#if defined(ENABLE_PLUGIN_DISPLAY)
 #include "plugins/Display/Display.hpp"
 #include "plugins/Display/Display_data.h"
 #endif
@@ -578,7 +578,7 @@ class app : public IApp, ComponentControl {
         Led led;
 
         // plugins
-        #if defined(PLUGIN_DISPLAY)
+        #if defined(ENABLE_PLUGIN_DISPLAY)
         Display display;
         DisplayData mDispData;
         #endif
