@@ -85,13 +85,13 @@ class IApp {
         virtual void resetLockTimeout(void) = 0;
         virtual bool isProtected(const char *clientIp, const char *token, bool askedFromWeb) const = 0;
 
-        #if defined(ENABLE_HISTORY)
+        #if defined(ENABLE_PLUGIN_HISTORY)
         virtual void historyEventListener(uint8_t type) = 0;
         virtual uint16_t getHistoryValue(uint8_t type, uint16_t i) = 0;
         virtual void getValues(uint8_t type, JsonArray obj) = 0;
         virtual uint32_t getHistoryPeriod(uint8_t type) = 0;
         virtual uint32_t getHistoryLastValueTs(uint8_t type) = 0;
-            #if defined(ENABLE_HISTORY_LOAD_DATA)
+            #if defined(ENABLE_PLUGIN_HISTORY_LOAD_DATA)
             virtual void addValueToHistory(uint8_t historyType, uint8_t valueType, uint32_t value) = 0;
             #endif
         #endif

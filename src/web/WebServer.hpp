@@ -19,7 +19,7 @@
 #include "../config/Settings.h"
 #include "../hm/HmSystem.hpp"
 #include "ESPAsyncWebServer.h"
-#if defined(ENABLE_HISTORY)
+#if defined(ENABLE_PLUGIN_HISTORY)
 #include "../plugins/History.hpp"
 #endif
 
@@ -108,7 +108,7 @@ class WebServer : public Component {
 
         void payloadEventLive(uint8_t cmd, Inverter *iv);
 
-        #if defined(ENABLE_HISTORY)
+        #if defined(ENABLE_PLUGIN_HISTORY)
         void historyEvent(HistoryData::StorageType type);
         #endif
 
@@ -154,7 +154,7 @@ class WebServer : public Component {
 
         void onLive(AsyncWebServerRequest *request);
 
-        #if defined(ENABLE_HISTORY)
+        #if defined(ENABLE_PLUGIN_HISTORY)
         void onHistory(AsyncWebServerRequest *request);
         #endif
 

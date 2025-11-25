@@ -298,9 +298,9 @@ function parseNav(obj) {
         /*IF_ENABLE_PLUGIN_CASHFLOW*/
         ["cashflow", "{#NAV_CASHFLOW}", iconCashflow, 0x02, obj.cf],
         /*ENDIF_ENABLE_PLUGIN_CASHFLOW*/
-        /*IF_ENABLE_HISTORY*/
+        /*IF_ENABLE_PLUGIN_HISTORY*/
         ["history", "{#NAV_HISTORY}", iconHistory, 0x40, obj.hist],
-        /*ENDIF_ENABLE_HISTORY*/
+        /*ENDIF_ENABLE_PLUGIN_HISTORY*/
         ["-"],
         ["system", "System", iconSystem, 0x20],
         ["update", "Update", iconUpdate, 0x10],

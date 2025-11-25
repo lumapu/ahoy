@@ -54,9 +54,9 @@
 #include "web/RestApi.h"
 #include "web/Protection.h"
 #include "plugins/SunEvents.hpp"
-#if defined(ENABLE_HISTORY)
+#if defined(ENABLE_PLUGIN_HISTORY)
 #include "plugins/History.hpp"
-#endif /*ENABLE_HISTORY*/
+#endif /*ENABLE_PLUGIN_HISTORY*/
 #include "web/WebServer.hpp"
 #include "hm/Communication.hpp"
 #include "hm/PayloadLoop.hpp"
@@ -340,7 +340,7 @@ class app : public IApp, ComponentControl {
         }
 
         void setRebootFlag() override {
-            #if defined(ENABLE_HISTORY)
+            #if defined(ENABLE_PLUGIN_HISTORY)
             mHistory.backupToFile();
             #endif
             Timer.once([this]() {
@@ -476,7 +476,7 @@ class app : public IApp, ComponentControl {
             }
         }
 
-        #if defined(ENABLE_HISTORY)
+        #if defined(ENABLE_PLUGIN_HISTORY)
         void historyEventListener(uint8_t type) override {
             this->web.historyEvent((HistoryData::StorageType) type);
         }
@@ -497,7 +497,7 @@ class app : public IApp, ComponentControl {
             return mHistory.getLastValueTs((HistoryData::StorageType)type);
         }
 
-        #if defined(ENABLE_HISTORY_LOAD_DATA)
+        #if defined(ENABLE_PLUGIN_HISTORY_LOAD_DATA)
         void addValueToHistory(uint8_t historyType, uint8_t valueType, uint32_t value) override {
             return mHistory.addValue((HistoryStorageType)historyType, valueType, value);
         }
@@ -582,9 +582,9 @@ class app : public IApp, ComponentControl {
         Display display;
         DisplayData mDispData;
         #endif
-        #if defined(ENABLE_HISTORY)
+        #if defined(ENABLE_PLUGIN_HISTORY)
         HistoryData mHistory;
-        #endif /*ENABLE_HISTORY*/
+        #endif /*ENABLE_PLUGIN_HISTORY*/
 
         // Plugin ZeroExport
         #if defined(ENABLE_PLUGIN_ZEROEXPORT) && defined(ENABLE_MQTT)

@@ -445,7 +445,7 @@ class RestApi {
             #if defined(ENABLE_PLUGIN_CASHFLOW)
             obj[F("cf")] = (bool)mConfig->cashflow.enabled;
             #endif
-            #if defined(ENABLE_HISTORY)
+            #if defined(ENABLE_PLUGIN_HISTORY)
             obj[F("hist")] = true;
             #endif
         }

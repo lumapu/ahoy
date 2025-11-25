@@ -25,7 +25,7 @@
 #include "html/h/visualization_html.h"
 #include "html/h/about_html.h"
 #include "html/h/wizard_html.h"
-#if defined(ENABLE_HISTORY)
+#if defined(ENABLE_PLUGIN_HISTORY)
     #include "html/h/history_html.h"
 #endif
 #if defined(ENABLE_PLUGIN_ZEROEXPORT)
@@ -145,7 +145,7 @@ void WebServer::setup(Settings::Config *config
     mWeb.on("/generate_204",   HTTP_GET,  [this](AsyncWebServerRequest* request) { onWizard(request); }); // Android captive portal
 
     mWeb.on("/live",           HTTP_ANY,  [this](AsyncWebServerRequest* request) { onLive(request); });
-    #if defined(ENABLE_HISTORY)
+    #if defined(ENABLE_PLUGIN_HISTORY)
     mWeb.on("/history",        HTTP_ANY,  [this](AsyncWebServerRequest* request) { onHistory(request); });
     #endif
     #if defined(ENABLE_PLUGIN_ZEROEXPORT)
@@ -221,7 +221,7 @@ void WebServer::setup(Settings::Config *config
                     mApp->setRebootFlag();
                 }
 
-                #if defined(ENABLE_HISTORY)
+                #if defined(ENABLE_PLUGIN_HISTORY)
                 else if (wsType == "history") {
                     if (std::none_of(webSocket.begin(), webSocket.end(), [clientId](const auto& pair) { return pair.second == clientId; })) {
                         webSocket.emplace_back(WebsocketType::History, clientId);
@@ -599,7 +599,7 @@ void WebServer::payloadEventLive(uint8_t cmd, Inverter *iv) {
     xSemaphoreGive(this->wsMutex);
 }
 
-#if defined(ENABLE_HISTORY)
+#if defined(ENABLE_PLUGIN_HISTORY)
 void WebServer::historyEvent(HistoryData::StorageType type) {
     if (std::none_of(webSocket.begin(), webSocket.end(), [](const auto& pair) { return pair.first == WebsocketType::History; }))
         return;
@@ -899,7 +899,7 @@ void WebServer::onLive(AsyncWebServerRequest *request) {
     getPage(request, SettingSystem::ProtectionMaskLive, visualization_html, visualization_html_len);
 }
 
-#if defined(ENABLE_HISTORY)
+#if defined(ENABLE_PLUGIN_HISTORY)
 void WebServer::onHistory(AsyncWebServerRequest *request) {
     getPage(request, SettingSystem::ProtectionMaskHistory, history_html, history_html_len);
 }

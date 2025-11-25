@@ -32,7 +32,7 @@ app::app()
     #if defined(ENABLE_PLUGIN_DISPLAY)
     , display {this, &mSys}
     #endif
-    #if defined(ENABLE_HISTORY)
+    #if defined(ENABLE_PLUGIN_HISTORY)
     , mHistory {this, &mSys, [this](HistoryData::StorageType type) { historyEventListener((uint8_t)type); }}
     #endif
     #if defined(ENABLE_PLUGIN_ZEROEXPORT) && defined(ENABLE_MQTT)
@@ -412,9 +412,9 @@ void app::setup() {
     componentSetup();
 
 
-    #if defined(ENABLE_HISTORY)
+    #if defined(ENABLE_PLUGIN_HISTORY)
     mHistory.setup(&mConfig->dtu);
-    #endif /*ENABLE_HISTORY*/
+    #endif /*ENABLE_PLUGIN_HISTORY*/
 
     mPubSerial.setup(&mConfig->serial, &mSys);
 
@@ -475,7 +475,7 @@ void app::regularTickers(void) {
         Timer.every([this]() { mPubSerial.tick(); }, 5, Scheduler::Type::Uart);
     //everySec([this]() { mImprov.tickSerial(); }, "impro");
 
-    #if defined(ENABLE_HISTORY)
+    #if defined(ENABLE_PLUGIN_HISTORY)
     Timer.everySec([this]() { mHistory.tickerSecond(); }, Scheduler::Type::History);
     #endif
 
