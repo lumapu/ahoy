@@ -27,7 +27,7 @@ class IApp;
 #define LOG_DEBUG   3
 #define LOG_VERBOSE 4
 
-#define COMP_LOG_LEVEL      LOG_INFO
+#define COMP_LOG_LEVEL      LOG_VERBOSE
 
 class DebugPrint : public Component {
     public: /*types*/

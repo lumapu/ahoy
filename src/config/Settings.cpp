@@ -205,6 +205,7 @@ bool Settings::fromJson(JsonObject obj) {
 }
 
 String Settings::getJsonString(SettingBase* setting) {
+#warning("getMaxAllocHeap used here, ensure sufficient memory is available!")
     std::unique_ptr<DynamicJsonDocument> json = std::make_unique<DynamicJsonDocument>(2048);
     JsonObject obj = json->to<JsonObject>();
     setting->toJson(obj, true);

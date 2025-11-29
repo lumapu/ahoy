@@ -16,6 +16,7 @@ PubMqttDiscovery::PubMqttDiscovery(IApp* app, HmSystem* sys, PublishFunc publish
 
 void PubMqttDiscovery::sendConfig(std::string devName, std::string mqttTopic, bool sendJson) {
     this->sys->loopThroughInverters([this, mqttTopic, sendJson](Inverter* iv) {
+#warning("getMaxAllocHeap used here, ensure sufficient memory is available!")
         DynamicJsonDocument doc(256);
         std::array<char, 64> topic;
         std::array<char, 32> name;
@@ -49,6 +50,7 @@ void PubMqttDiscovery::sendConfig(std::string devName, std::string mqttTopic, bo
             devCls = getFieldDeviceClass(rec->assign[i].fieldId);
             stateCls = getFieldStateClass(rec->assign[i].fieldId);
 
+#warning("getMaxAllocHeap used here, ensure sufficient memory is available!")
             DynamicJsonDocument doc2(512);
             doc2[F("name")] = String(name.data());
 
@@ -89,6 +91,7 @@ void PubMqttDiscovery::sendTotalConfig(std::string devName, std::string mqttTopi
     constexpr static uint8_t fldTotal[4] = {FLD_PAC, FLD_YT, FLD_YD, FLD_PDC};
 
     std::string node_id = devName + "_TOTAL";
+#warning("getMaxAllocHeap used here, ensure sufficient memory is available!")
     DynamicJsonDocument doc(256);
     std::array<char, 64> topic;
     std::array<char, 32> name;
@@ -109,6 +112,7 @@ void PubMqttDiscovery::sendTotalConfig(std::string devName, std::string mqttTopi
         devCls = getFieldDeviceClass(fldTotal[i]);
         stateCls = getFieldStateClass(fldTotal[i]);
 
+#warning("getMaxAllocHeap used here, ensure sufficient memory is available!")
         DynamicJsonDocument doc2(512);
         constexpr static const char* unitTotal[] = {"W", "kWh", "Wh", "W"};
         doc2[F("name")] = String(name.data());

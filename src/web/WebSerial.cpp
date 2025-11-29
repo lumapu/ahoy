@@ -23,6 +23,9 @@ void WebSerial::loop() {
     if(!this->networkState)
         return;
 
+    if(ESP.getMaxAllocHeap() < JsonBufSize)
+        return;
+
     if(!buf.empty()) {
         DynamicJsonDocument doc(JsonBufSize);
         JsonArray arr = doc.to<JsonArray>();
