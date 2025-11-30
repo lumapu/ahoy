@@ -453,11 +453,11 @@ bool DisplaySH1106::loop(bool motionDetected) {
 }
 
 void DisplaySH1106::processAsyncUpdate() {
+    uint32_t currentTime = millis();
     if (!mUpdateRequested.load()) {
         return;
     }
 
-    uint32_t currentTime = millis();
     if (currentTime - mLastUpdateTime < MIN_UPDATE_INTERVAL_MS) {
         return;
     }
@@ -590,6 +590,8 @@ void DisplaySH1106::renderBootScreen() {
 
 void DisplaySH1106::renderHeader() {
     if (!mDisplay) return;
+
+    clearRegion(HEADER_REGION);
 
     int16_t x = static_cast<int16_t>(HEADER_REGION.x + mPixelShiftX);
     int16_t y = static_cast<int16_t>(HEADER_REGION.y + mPixelShiftY);
@@ -1049,9 +1051,23 @@ bool DisplaySH1106::motionSensorActive() {
 }
 
 void DisplaySH1106::updateDisplayPower() {
-    bool motionDetected = motionSensorActive();
     uint32_t currentTime = millis();
+    // WR offline logic using mPendingData.isprod
+    if (mPowerSaveEnabled) {
+        if (mPendingData.isprod > 0) {
+            mLastOnlineTime = currentTime;
+        } else {
+            if (currentTime - mLastOnlineTime > DISPLAY_TIMEOUT_MS) {
+                if (mDisplayActive) {
+                    mDisplayActive = false;
+                    if (mDisplay) mDisplay->setPowerSave(true);
+                }
+                return;
+            }
+        }
+    }
 
+    bool motionDetected = motionSensorActive();
     if (motionDetected) {
         mLastMotionTime = currentTime;
 
@@ -1064,7 +1080,7 @@ void DisplaySH1106::updateDisplayPower() {
             mUpdateRequested.store(true);
         }
     } else {
-        if (mDisplayActive && mPowerSaveEnabled &&
+        if (mDisplayActive &&
             (currentTime - mLastMotionTime > DISPLAY_TIMEOUT_MS)) {
 
             mDisplayActive = false;
