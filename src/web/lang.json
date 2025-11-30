@@ -2127,12 +2127,12 @@
                 {
                     "token": "LOOPS_PER_SECOND",
                     "en": "Loops per second",
-                    "de": "Durchl&auml;fe pro Sekunde"
+                    "de": "Durchl&auml;ufe pro Sekunde"
                 },
                 {
                     "token": "STALL_COUNT",
-                    "en": "Stall count",
-                    "de": "Anzahl der Blockaden"
+                    "en": "Stall count (> 1s)",
+                    "de": "Anzahl der Blockaden (> 1s)"
                 },
                 {
                     "token": "MAX_STALL_DURATION",

@@ -316,16 +316,20 @@ void PubMqtt::onConnect(bool sessionPreset) {
 
     Timer.everyMin([this]() {
         snprintf(this->val.data(), this->val.size(), "%u", Timer.getUptime());
-        publish("uptime", this->val.data());
+        if(!publish("uptime", this->val.data()))
+            return;
 
         snprintf(this->val.data(), this->val.size(), "%d", WiFi.RSSI());
-        publish("wifi_rssi", this->val.data());
+        if(!publish("wifi_rssi", this->val.data()))
+            return;
 
         snprintf(this->val.data(), this->val.size(), "%u", ESP.getFreeHeap());
-        publish("free_heap", this->val.data());
+        if(!publish("free_heap", this->val.data()))
+            return;
 
         snprintf(this->val.data(), this->val.size(), "%.2f", ah::readTemperature());
-        publish("cpu_temp", this->val.data());
+        if(!publish("cpu_temp", this->val.data()))
+            return;
     }, Scheduler::Type::MqttMinute);
 
     for(const auto& [topic, qos, cnt] : this->subscribedTopics) {
