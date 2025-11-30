@@ -129,7 +129,7 @@ void DebugPrint::addLogMessage(Level level, Function filter, const char* format,
         Function currentFilter = this->functionFilter.load();
 
         if ((Level::Error == level) || (Level::Warning == level) || (Level::Info == level)
-            || (static_cast<uint16_t>(currentFilter) & static_cast<uint16_t>(filter)))
+            || ((static_cast<uint16_t>(currentFilter) & static_cast<uint16_t>(filter)) == static_cast<uint16_t>(filter)))
         {
             va_list argsCopy;
             va_copy(argsCopy, args);

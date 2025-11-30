@@ -27,7 +27,7 @@ class IApp;
 #define LOG_DEBUG   3
 #define LOG_VERBOSE 4
 
-#define COMP_LOG_LEVEL      LOG_INFO
+#define COMP_LOG_LEVEL      LOG_VERBOSE
 
 class DebugPrint : public Component {
     public: /*types*/
@@ -58,6 +58,28 @@ class DebugPrint : public Component {
         using Callback = std::function<void(Level, uint64_t, const char*)>;
 
     private: /*types*/
+            struct FunctionInfo {
+            Function function;
+            std::string_view name;
+
+            constexpr FunctionInfo(Function f, std::string_view n)
+                : function(f)
+                , name(n)
+            {}
+        };
+
+        std::array<FunctionInfo, 9> functionInfo {{
+            { Function::System, "System" },
+            { Function::Inverter, "Inverter" },
+            { Function::Web, "Web" },
+            { Function::Powermeter, "Powermeter" },
+            { Function::Consumer, "Consumer" },
+            { Function::Battery, "Battery" },
+            { Function::Display, "Display" },
+            { Function::History, "History" },
+            { Function::Mqtt, "Mqtt" }
+        }};
+
         static constexpr uint8_t TaskPriority = 1; // 1 = low prio
         static constexpr int TaskCoreNumber = 1; // core 1
 
