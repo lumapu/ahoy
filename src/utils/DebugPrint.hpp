@@ -7,6 +7,7 @@
 #define __DEBUG_PRINT_HPP__
 
 #include <Arduino.h>
+#include <ArduinoJson.h>
 
 #include <atomic>
 #include <functional>
@@ -113,8 +114,10 @@ class DebugPrint : public Component {
         void loop();
 
         void setLogLevel(Level level);
-        void setFunctionFilter(Function filter);
+        void setFunctionFilter(JsonArray filterArray);
         static String levelToString(Level level);
+
+        void moduleList(JsonObject obj) const;
 
         void error(const char* format, ...);
         void warn(const char* format, ...);

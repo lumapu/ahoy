@@ -183,6 +183,15 @@ void WebServer::setup(Settings::Config *config
                         webSocket.emplace_back(WebsocketType::Console, clientId);
                     }
                     #endif
+                }
+                else if(wsType == "console_settings") {
+                    #if defined (FEATURE_WEBSERIAL)
+                    if(json.containsKey("level"))
+                        Log.setLogLevel(static_cast<DebugPrint::Level>(json["level"].as<uint8_t>()));
+                    if(json.containsKey("filter"))
+                        Log.setFunctionFilter(json["filter"].as<JsonArray>());
+                    #endif
+
                 } else if (wsType == "live") {
                     if (std::none_of(webSocket.begin(), webSocket.end(), [clientId](const auto& pair) { return pair.second == clientId; })) {
                         webSocket.emplace_back(WebsocketType::Live, clientId);

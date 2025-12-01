@@ -29,22 +29,42 @@
             var filterChanged = false
             var dirty = false
             var debounceTimer
-
-            function parseGeneric(obj) {
-                pageSettings(obj, "{#NAV_WEBSERIAL}")
-                version = obj.version;
-                build   = obj.build;
-            }
+            var ws = null
 
             window.onload = () => {
-                getAjax("/api/generic", parseGeneric)
+                getAjax("/api/serial", parse)
+            }
+
+            function parse(obj) {
+                pageSettings(obj.generic, "{#NAV_WEBSERIAL}")
+                version = obj.generic.version;
+                build   = obj.generic.build;
 
                 const consoleContainer = document.getElementById("console-container");
 
                 consoleContainer.append(
                     ml("div", {class: "console-topbar"}, [
-                        checkboxDropdown("dbgLevel", "Debug Level", ["Error", "Warning", "Info", "Debug", "Verbose"], [true, true, true, false, false]),
-                        checkboxDropdown("dbgModule", "Selected modules", ["Network", "Mqtt", "Inverter"]),
+                        ml("select", {id: "level", onchange: function() {
+                            ws.send(JSON.stringify({ "type": "console_settings", "level": this.value }))
+                        }}, [
+                            ml("option", {value: "0"}, "Error"),
+                            ml("option", {value: "1"}, "Warning"),
+                            ml("option", {value: "2", selected: true}, "Info"),
+                            ml("option", {value: "3"}, "Debug"),
+                            ml("option", {value: "4"}, "Verbose")
+                        ]),
+                        checkboxDropdown("filter", "Module Filter", obj.modules, [], (open) => {
+                            if(!open) {
+                                const selected = []
+                                const container = document.getElementById("filter")
+                                const checkboxes = container.querySelectorAll("input[type='checkbox']")
+                                checkboxes.forEach((cb) => {
+                                    if(cb.checked)
+                                        selected.push(cb.id.substring(cb.id.indexOf("-") + 1))
+                                })
+                                ws.send(JSON.stringify({ "type": "console_settings", "filter": selected }))
+                            }
+                        }),
 
                         ml("div", {class: "topbar-btns", style: "display:flex; gap:0.6rem;"}, [
                             ml("div", {class: "con-btn tooltip", data: "{#CLEAR}", onclick: function() {buffer = []; filterChanged = true; dirty = true}}, mlNs("svg", {viewBox: "0 0 16 16", width: 24, height: 24}, getSvgPathes(iconTrash))),
@@ -89,7 +109,7 @@
                     }
                 }, 200);
 
-                initWebSocket({"type": "console"}, (e) => {
+                ws = initWebSocket({"type": "console"}, (e) => {
                     if(e.data.length < 3)
                         return
 

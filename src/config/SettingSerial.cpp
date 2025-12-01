@@ -35,7 +35,6 @@ void SettingSerial::toJson(JsonObject obj, bool includePassword) {
     obj[F("prv")] = (bool) this->privacyLog;
     obj[F("trc")] = (bool) this->printWholeTrace;
     obj[F("mqtt")] = (bool) this->log2mqtt;
-    obj[F("filter")] = static_cast<uint16_t>(this->functionFilter);
 
     obj[F("syslog")] = this->syslogEnabled;
 
@@ -50,9 +49,6 @@ void SettingSerial::fromJson(JsonObject obj) {
     getVal<bool>(obj, F("prv"), &this->privacyLog);
     getVal<bool>(obj, F("trc"), &this->printWholeTrace);
     getVal<bool>(obj, F("mqtt"), &this->log2mqtt);
-    getVal<uint16_t>(obj, F("filter"), reinterpret_cast<uint16_t*>(&this->functionFilter));
-
-    Log.setFunctionFilter(this->functionFilter);
 
     getVal<bool>(obj, F("syslog"), &this->syslogEnabled);
     if(obj.containsKey(F("syslog_ip")))

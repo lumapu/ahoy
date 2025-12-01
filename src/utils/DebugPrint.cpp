@@ -56,7 +56,17 @@ void DebugPrint::setLogLevel(Level level) {
     this->logLevel = level;
 }
 
-void DebugPrint::setFunctionFilter(Function filter) {
+void DebugPrint::setFunctionFilter(JsonArray filterArray) {
+    Function filter = Function::None;
+    for (const auto& item : filterArray) {
+        std::string moduleName = item.as<std::string>();
+        for (const auto& info : this->functionInfo) {
+            if (moduleName == info.name) {
+                filter = static_cast<Function>(static_cast<uint16_t>(filter) | static_cast<uint16_t>(info.function));
+                break;
+            }
+        }
+    }
     this->functionFilter.store(filter);
 }
 
@@ -70,6 +80,13 @@ String DebugPrint::levelToString(Level level) {
         case Level::Debug: return "D";
         case Level::Verbose: return "V";
         case Level::Splitted: return "S";
+    }
+}
+
+void DebugPrint::moduleList(JsonObject obj) const {
+    JsonArray arr = obj.createNestedArray("modules");
+    for (const auto& info : this->functionInfo) {
+        arr.add(info.name);
     }
 }
 
