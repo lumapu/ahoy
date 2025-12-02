@@ -169,6 +169,7 @@ class RestApi {
 
             String path = request->url().substring(5);
             if(path == "system") getSysInfo(request, root);
+            else if(path == "serial") getSerial(request, root);
             else if(path == "generic") getGeneric(request, root);
             else if(path == "inverter/list") getInverterList(request, root);
             #if defined(ENABLE_PLUGIN_POWERMETER) && defined(ENABLE_MQTT)
@@ -486,6 +487,11 @@ class RestApi {
 
             this->app->getComponentTimings(obj);
             this->app->getTimerList(obj);
+        }
+
+        void getSerial(AsyncWebServerRequest *request, JsonObject obj) {
+            getGeneric(request, obj.createNestedObject(F("generic")));
+            Log.moduleList(obj);
         }
 
         void getIvPowerLimitAck(JsonObject obj, uint8_t id) {

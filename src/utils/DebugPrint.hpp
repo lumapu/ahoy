@@ -7,6 +7,7 @@
 #define __DEBUG_PRINT_HPP__
 
 #include <Arduino.h>
+#include <ArduinoJson.h>
 
 #include <atomic>
 #include <functional>
@@ -58,6 +59,28 @@ class DebugPrint : public Component {
         using Callback = std::function<void(Level, uint64_t, const char*)>;
 
     private: /*types*/
+            struct FunctionInfo {
+            Function function;
+            std::string_view name;
+
+            constexpr FunctionInfo(Function f, std::string_view n)
+                : function(f)
+                , name(n)
+            {}
+        };
+
+        std::array<FunctionInfo, 9> functionInfo {{
+            { Function::System, "System" },
+            { Function::Inverter, "Inverter" },
+            { Function::Web, "Web" },
+            { Function::Powermeter, "Powermeter" },
+            { Function::Consumer, "Consumer" },
+            { Function::Battery, "Battery" },
+            { Function::Display, "Display" },
+            { Function::History, "History" },
+            { Function::Mqtt, "Mqtt" }
+        }};
+
         static constexpr uint8_t TaskPriority = 1; // 1 = low prio
         static constexpr int TaskCoreNumber = 1; // core 1
 
@@ -91,8 +114,10 @@ class DebugPrint : public Component {
         void loop();
 
         void setLogLevel(Level level);
-        void setFunctionFilter(Function filter);
+        void setFunctionFilter(JsonArray filterArray);
         static String levelToString(Level level);
+
+        void moduleList(JsonObject obj) const;
 
         void error(const char* format, ...);
         void warn(const char* format, ...);

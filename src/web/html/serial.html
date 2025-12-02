@@ -29,29 +29,57 @@
             var filterChanged = false
             var dirty = false
             var debounceTimer
-
-            function parseGeneric(obj) {
-                pageSettings(obj, "{#NAV_WEBSERIAL}")
-                version = obj.version;
-                build   = obj.build;
-            }
+            var ws = null
 
             window.onload = () => {
-                getAjax("/api/generic", parseGeneric)
+                getAjax("/api/serial", parse)
+            }
 
-                document.getElementById("console-container").append(
-                    ml("div", {id: "wrapper"}, ml("div", {id: "console"}, [
-                        ml("div", {id: "console-content"}),
-                        ml("div", {class: "con-btns"}, [
-                            ml("div", {class: "con-btn tooltip", data: "{#CLEAR}", onclick: function() {buffer = []; filterChanged = true; dirty = true}}, mlNs("svg", {viewBox: "0 0 16 16", width: 32, height: 32, style: "fill: #fff;"}, getSvgPathes(iconTrash))),
-                            ml("div", {class: "con-btn tooltip", data: "{#CLIPBOARD}", onclick: () => {copy()}}, mlNs("svg", {viewBox: "0 0 16 16", width: 32, height: 32, style: "fill: #fff;"}, getSvgPathes(iconCopy))),
+            function parse(obj) {
+                pageSettings(obj.generic, "{#NAV_WEBSERIAL}")
+                version = obj.generic.version;
+                build   = obj.generic.build;
+
+                const consoleContainer = document.getElementById("console-container");
+
+                consoleContainer.append(
+                    ml("div", {class: "console-topbar"}, [
+                        ml("select", {id: "level", onchange: function() {
+                            ws.send(JSON.stringify({ "type": "console_settings", "level": this.value }))
+                        }}, [
+                            ml("option", {value: "0"}, "Error"),
+                            ml("option", {value: "1"}, "Warning"),
+                            ml("option", {value: "2", selected: true}, "Info"),
+                            ml("option", {value: "3"}, "Debug"),
+                            ml("option", {value: "4"}, "Verbose")
+                        ]),
+                        checkboxDropdown("filter", "Module Filter", obj.modules, [], (open) => {
+                            if(!open) {
+                                const selected = []
+                                const container = document.getElementById("filter")
+                                const checkboxes = container.querySelectorAll("input[type='checkbox']")
+                                checkboxes.forEach((cb) => {
+                                    if(cb.checked)
+                                        selected.push(cb.id.substring(cb.id.indexOf("-") + 1))
+                                })
+                                ws.send(JSON.stringify({ "type": "console_settings", "filter": selected }))
+                            }
+                        }),
+
+                        ml("div", {class: "topbar-btns", style: "display:flex; gap:0.6rem;"}, [
+                            ml("div", {class: "con-btn tooltip", data: "{#CLEAR}", onclick: function() {buffer = []; filterChanged = true; dirty = true}}, mlNs("svg", {viewBox: "0 0 16 16", width: 24, height: 24}, getSvgPathes(iconTrash))),
+                            ml("div", {class: "con-btn tooltip", data: "{#CLIPBOARD}", onclick: () => {copy()}}, mlNs("svg", {viewBox: "0 0 16 16", width: 24, height: 24}, getSvgPathes(iconCopy))),
                             ml("div", {class: "con-btn active tooltip", data: "{#AUTOSCROLL}", id: "auto", onclick: function(e) {
                                 autoScroll = !autoScroll;
                                 toggle("auto", "active");
                                 dirty = true
-                            }}, mlNs("svg", {viewBox: "0 0 16 16", width: 32, height: 32, style: "fill: #fff;"}, getSvgPathes(iconAutoscroll)))
+                            }}, mlNs("svg", {viewBox: "0 0 16 16", width: 24, height: 24}, getSvgPathes(iconAutoscroll)))
                         ])
-                    ])),
+                    ])
+                );
+
+                consoleContainer.append(
+                    ml("div", {id: "wrapper"}, ml("div", {id: "console"},ml("div", {id: "console-content"}))),
                     ml("div", {class: "row console-ctrl"}, [
                         ml("div", {class: "col"}, ml("input", {type: "text", id: "rgx", placeholder: "{#SEARCH}", oninput: function() {
                             clearTimeout(debounceTimer);
@@ -81,7 +109,7 @@
                     }
                 }, 200);
 
-                initWebSocket({"type": "console"}, (e) => {
+                ws = initWebSocket({"type": "console"}, (e) => {
                     if(e.data.length < 3)
                         return
 

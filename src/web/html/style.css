@@ -68,7 +68,7 @@ a {
 }
 
 #wrapper {
-    margin: 1.2rem;
+    margin: 0.7rem 1.2rem;
     flex: 1;
     display: flex;
     overflow: hidden;
@@ -278,7 +278,7 @@ input[type="checkbox"] {
 label.checkbox {
     display: block;
     position: relative;
-    padding-left: 3rem;
+    padding-left: 2rem;
     margin-bottom: 12px;
     cursor: pointer;
     -webkit-user-select: none;
@@ -591,11 +591,6 @@ button.close {
     flex-direction: column;
 }
 
-#console-container > div:first-child {
-    background-color: #222 !important;
-    padding: 1rem;
-}
-
 #console {
     flex-grow: 1;
     overflow-y: auto;
@@ -610,10 +605,11 @@ button.close {
     grid-template-columns: auto 1fr;
     gap: 3px 20px;
     align-items: baseline;
+    padding: 1rem;
 }
 
 .console-ctrl {
-    margin: 0 1.2rem 1.0rem
+    margin: 0 0.7rem 0.7rem
 }
 
 .ts {
@@ -644,13 +640,31 @@ button.close {
     padding: 0.5rem;
 }
 
+.con-btn.active {
+    border-color: var(--primary);
+    background-color: var(--primary);
+}
+
 .con-btn:hover {
     background-color: var(--primary);
     cursor: pointer;
 }
 
-.con-btn.active {
-    border-color: #0d2;
+.console-topbar {
+    margin: 1.2rem 1.2rem 0 1.2rem;
+    display: flex;
+    gap: 1rem;
+}
+
+.console-topbar select {
+    width: auto;
+    min-width: 120px;
+    color: var(--fg);
+}
+
+.topbar-btns {
+    display: flex;
+    gap: 0.6rem;
 }
 
 svg.icon {
@@ -765,11 +779,39 @@ div.chartdivContainer span {
     margin:0 auto;
     color: var(--fg2);
     min-width: 100px;
-    top: -5px;
+    top: 45px;
     left: 50%;
     text-align:center;
     font-size: 1rem;
     z-index: 999;
+}
+
+.checkbox-dropdown {
+    position: relative;
+    display: inline-block;
+    color: var(--fg);
+}
+
+.checkbox-dropdown-label {
+    padding: 0.75rem;
+    background: var(--input-bg);
+    border-radius: 4px;
+    cursor: pointer;
+    font-size: 13pt;
+}
+
+.checkbox-dropdown-list {
+    display: none;
+    position: absolute;
+    background: var(--bg);
+    border: 1px solid var(--bg2);
+    border-radius: 4px;
+    padding: 0.5rem;
+    z-index: 100;
+}
+
+.open {
+    display: block;
 }
 
 .total-h {
