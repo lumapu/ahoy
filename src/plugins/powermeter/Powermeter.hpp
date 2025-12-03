@@ -94,7 +94,6 @@ class Powermeter : public Component, public ConfigRegistry<PowermeterCfg> {
         SettingPowermeter *cfg;
 
         std::string mqttTopic;
-        bool mqttSendData;
         bool mqttSendDataAsJSON;
         PubMqtt *mqtt;
 
