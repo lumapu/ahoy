@@ -3,7 +3,7 @@
 // Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
 //-----------------------------------------------------------------------------
 
-#if defined(ENABLE_PLUGIN_POWERMETER) && defined(ENABLE_MQTT)
+#if defined(ENABLE_PLUGIN_POWERMETER)
 
 #ifndef __PLUGIN_POWERMETER_HPP__
 #define __PLUGIN_POWERMETER_HPP__
@@ -14,6 +14,7 @@
 #include <memory>
 #include <functional>
 #include <array>
+#include <map>
 
 #include "../../core/Component.hpp"
 
@@ -23,8 +24,12 @@
 
 #include "../../utils/ConfigRegistry.hpp"
 #include "../../utils/HttpClientQueue.hpp"
-#include "../../utils/mqttHelper.h"
-#include "../../publisher/mqtt/PubMqtt.hpp"
+#if defined(ENABLE_MQTT)
+    #include "../../utils/mqttHelper.h"
+    #include "../../publisher/mqtt/PubMqtt.hpp"
+#else
+    class PubMqtt {};
+#endif
 
 #include "../JsonHelper.hpp"
 
@@ -75,17 +80,20 @@ class Powermeter : public Component, public ConfigRegistry<PowermeterCfg> {
         void loop_Type_Shrdzm(PowermeterCfg& cfg, uint8_t cfgId, uint8_t cfgGeneration);
 
         void onNetworkConnectionChanged(bool connected);
+        #if defined(ENABLE_MQTT)
         bool onMqttMessage(const std::string& topic, const std::string& payload);
-        //bool onMqttMessage(const std::string& topic, const uint8_t* payload, size_t len);
+        #endif /*ENABLE_MQTT*/
 
     private:
-        #if defined(ENABLE_PLUGIN_POWERMETER_TYPE_MQTT)
+        #if defined(ENABLE_PLUGIN_POWERMETER_TYPE_MQTT) && defined(ENABLE_MQTT)
         void handlePowerPayload(const std::string& topic, const std::string& payload, PowermeterCfg& cfg, Phase phase);
         void handleEnergyTopic(const std::string& topic, const std::string& payload, const std::string& jsonPath, std::map<std::string, float>& sumMap, float& value, const std::string& mqttKey, PowermeterCfg& cfg);
         void handleMqttSendData(PowermeterCfg& cfg, const std::string& mqttKey, float value, uint8_t precision);
         #endif /*ENABLE_PLUGIN_POWERMETER_TYPE_MQTT*/
 
+        #if defined(ENABLE_MQTT)
         void sendData(PowermeterCfg* cfg);
+        #endif /*ENABLE_MQTT*/
 
     private:
         IApp *app;
@@ -93,10 +101,11 @@ class Powermeter : public Component, public ConfigRegistry<PowermeterCfg> {
 
         SettingPowermeter *cfg;
 
-        std::string mqttTopic;
-        bool mqttSendDataAsJSON;
-        PubMqtt *mqtt;
-
+        #if defined(ENABLE_MQTT)
+            std::string mqttTopic;
+            bool mqttSendDataAsJSON;
+            PubMqtt *mqtt;
+        #endif /*ENABLE_MQTT*/
         bool isInitialized;
 
         uint32_t previousTsp;

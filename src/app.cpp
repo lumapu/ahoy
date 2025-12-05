@@ -27,8 +27,8 @@ app::app()
     , mMqtt {this, &mSys, [this](const std::string& topic, const std::string& payload, size_t index, size_t total) {
         mqttSubRxCb(topic, payload, index, total);
     }}
-    , led {this}
     #endif
+    , led {this}
     #if defined(ENABLE_PLUGIN_DISPLAY)
     , display {this, &mSys}
     #endif
@@ -38,7 +38,7 @@ app::app()
     #if defined(ENABLE_PLUGIN_ZEROEXPORT) && defined(ENABLE_MQTT)
     , zeroExport {this, &mSys}
     #endif
-    #if defined(ENABLE_PLUGIN_POWERMETER) && defined(ENABLE_MQTT)
+    #if defined(ENABLE_PLUGIN_POWERMETER)
     , powermeter {this, &mSys, &this->httpQueue, [this]() { this->web.payloadEventPowermeter(); }}
     #endif
     #if defined(ENABLE_PLUGIN_CONSUMER) && defined(ENABLE_MQTT)
@@ -57,7 +57,7 @@ app::app()
     , simulator {&mSys}
     #endif
 {
-    #if defined(ENABLE_PLUGIN_POWERMETER) && defined(ENABLE_MQTT)
+    #if defined(ENABLE_PLUGIN_POWERMETER)
     mSettings.cfg.powermeter.setPowermeter(&this->powermeter);
     #endif
 
@@ -308,12 +308,18 @@ void app::setup() {
     #endif
 
 
-    #if defined(ENABLE_PLUGIN_POWERMETER) && defined(ENABLE_MQTT)
+    #if defined(ENABLE_PLUGIN_POWERMETER)
     registerComponent(&this->powermeter, [this]() {
+        #if defined(ENABLE_MQTT)
         this->powermeter.setup(&mConfig->powermeter, mConfig->mqtt.topic, mConfig->mqtt.json, &mMqtt);
+        #else
+        this->powermeter.setup(&mConfig->powermeter, "", false, nullptr);
+        #endif
+        #if defined(ENABLE_MQTT)
         this->mqttMessageListeners.push_back([this](const std::string& topic, const std::string& payload) {
             return this->powermeter.onMqttMessage(topic, payload);
         });
+        #endif
         this->networkChangeListeners.push_back([this](bool connected) {
             this->powermeter.onNetworkConnectionChanged(connected);
         });

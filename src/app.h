@@ -147,7 +147,7 @@ typedef PubSerial<HmSystem> PubSerialType;
 #define IF_ENABLE_PLUGIN_ZEROEXPORT(...)
 #endif
 
-#if defined(ENABLE_PLUGIN_POWERMETER) && defined(ENABLE_MQTT)
+#if defined(ENABLE_PLUGIN_POWERMETER)
 #define IF_ENABLE_PLUGIN_POWERMETER(...) __VA_ARGS__
 #else
 #define IF_ENABLE_PLUGIN_POWERMETER(...)
@@ -570,10 +570,8 @@ class app : public IApp, ComponentControl {
         bool credentialsChanged;
 
         bool mqttEnabled;
-        #if defined(ENABLE_MQTT)
         PubMqtt mMqtt;
         std::vector<OnMqttMessage> mqttMessageListeners;
-        #endif
 
         Led led;
 
@@ -593,7 +591,7 @@ class app : public IApp, ComponentControl {
         // Plugin ZeroExport - Ende
 
         // Plugin Powermeter
-        #if defined(ENABLE_PLUGIN_POWERMETER) && defined(ENABLE_MQTT)
+        #if defined(ENABLE_PLUGIN_POWERMETER)
         Powermeter powermeter;
         #endif
         // Plugin Powermeter - Ende
@@ -624,9 +622,7 @@ class app : public IApp, ComponentControl {
 
         // Plugin Powermeter || Consumer || ZeroExport || Battery || Forecast || Cashflow
         #if defined(ENABLE_PLUGIN_POWERMETER) || defined(ENABLE_PLUGIN_CONSUMER) || defined(ENABLE_PLUGIN_ZEROEXPORT) || defined(ENABLE_PLUGIN_BATTERY) || defined(ENABLE_PLUGIN_FORECAST) || defined(ENABLE_PLUGIN_CASHFLOW)
-            #if defined(ENABLE_MQTT)
             HttpClientQueue httpQueue;
-            #endif
         #endif
         // Plugin Powermeter || Consumer || ZeroExport || Battery - Ende
 

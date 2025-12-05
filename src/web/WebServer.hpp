@@ -55,7 +55,7 @@ class WebServer : public Component {
             #if defined(ENABLE_PLUGIN_ZEROEXPORT) && defined(ENABLE_MQTT)
             , ZeroExport* ze
             #endif
-            #if defined(ENABLE_PLUGIN_POWERMETER) && defined(ENABLE_MQTT)
+            #if defined(ENABLE_PLUGIN_POWERMETER)
             , Powermeter* pm
             #endif
             #if defined(ENABLE_PLUGIN_CONSUMER) && defined(ENABLE_MQTT)
@@ -487,7 +487,7 @@ class WebServer : public Component {
         #if defined(ENABLE_PLUGIN_ZEROEXPORT) && defined(ENABLE_MQTT)
         ZeroExport *ze;
         #endif
-        #if defined(ENABLE_PLUGIN_POWERMETER) && defined(ENABLE_MQTT)
+        #if defined(ENABLE_PLUGIN_POWERMETER)
         Powermeter *pm;
         #endif
         #if defined(ENABLE_PLUGIN_CONSUMER) && defined(ENABLE_MQTT)

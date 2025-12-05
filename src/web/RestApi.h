@@ -83,7 +83,7 @@ class RestApi {
             #if defined(ENABLE_PLUGIN_ZEROEXPORT) && defined(ENABLE_MQTT)
             , ZeroExport* ze
             #endif
-            #if defined(ENABLE_PLUGIN_POWERMETER) && defined(ENABLE_MQTT)
+            #if defined(ENABLE_PLUGIN_POWERMETER)
             , Powermeter* pm
             #endif
             #if defined(ENABLE_PLUGIN_CONSUMER) && defined(ENABLE_MQTT)
@@ -104,7 +104,7 @@ class RestApi {
             #if defined(ENABLE_PLUGIN_ZEROEXPORT) && defined(ENABLE_MQTT)
             this->ze = ze;
             #endif
-            #if defined(ENABLE_PLUGIN_POWERMETER) && defined(ENABLE_MQTT)
+            #if defined(ENABLE_PLUGIN_POWERMETER)
             this->pm = pm;
             #endif
             #if defined(ENABLE_PLUGIN_CONSUMER) && defined(ENABLE_MQTT)
@@ -172,7 +172,7 @@ class RestApi {
             else if(path == "serial") getSerial(request, root);
             else if(path == "generic") getGeneric(request, root);
             else if(path == "inverter/list") getInverterList(request, root);
-            #if defined(ENABLE_PLUGIN_POWERMETER) && defined(ENABLE_MQTT)
+            #if defined(ENABLE_PLUGIN_POWERMETER)
             else if(path == "powermeter") getPowermeter(request, root);
             #endif
             #if defined(ENABLE_PLUGIN_CONSUMER) && defined(ENABLE_MQTT)
@@ -432,7 +432,7 @@ class RestApi {
             obj[F("region")]      = mConfig->sys.region;
             obj[F("timezone")]    = mConfig->sys.timezone;
 
-            #if defined(ENABLE_PLUGIN_POWERMETER) && defined(ENABLE_MQTT)
+            #if defined(ENABLE_PLUGIN_POWERMETER)
             obj[F("pm")] = (bool)mConfig->powermeter.enabled;
             #endif
             #if defined(ENABLE_PLUGIN_BATTERY) && defined(ENABLE_MQTT)
@@ -679,7 +679,7 @@ class RestApi {
             obj[F("rssi")]           = iv->getRssi();
         }
 
-        #if defined(ENABLE_PLUGIN_POWERMETER) && defined(ENABLE_MQTT)
+        #if defined(ENABLE_PLUGIN_POWERMETER)
         void getPowermeter(AsyncWebServerRequest *request, JsonObject obj) {
             getGeneric(request, obj.createNestedObject(F("generic")));
 

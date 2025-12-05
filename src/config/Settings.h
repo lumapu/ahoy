@@ -92,7 +92,7 @@ class Settings {
             SettingDtu dtu;
             SettingDisplay display;
             SettingWeb web;
-            #if defined(ENABLE_PLUGIN_POWERMETER) && defined(ENABLE_MQTT)
+            #if defined(ENABLE_PLUGIN_POWERMETER)
             SettingPowermeter powermeter;
             #endif
             #if defined(ENABLE_PLUGIN_CONSUMER) && defined(ENABLE_MQTT)

@@ -35,7 +35,7 @@ Settings::Settings(HmSystem *sys, SettingsUpdatedNotifier notifier)
         &this->cfg.dtu,
         &this->cfg.display,
         &this->cfg.web
-        #if defined(ENABLE_PLUGIN_POWERMETER) && defined(ENABLE_MQTT)
+        #if defined(ENABLE_PLUGIN_POWERMETER)
             , &this->cfg.powermeter
         #endif
         #if defined(ENABLE_PLUGIN_CONSUMER) && defined(ENABLE_MQTT)
