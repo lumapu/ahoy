@@ -1029,7 +1029,12 @@ void DisplaySHARP::renderMqtt() {
     }
 
     // MQTT Status über App Interface abrufen
-    bool mqttConnected = mApp ? mApp->getMqttIsConnected() : false;
+    #if defined(ENABLE_MQTT)
+        bool mqttConnected = mApp ? mApp->getMqttIsConnected() : false;
+    #else
+        bool mqttConnected = false;
+    #endif
+#warning("@Knickohr: Abhängigkeit von MQTT korrigiert! Das Display Plugin sollte keine direkte Abhängigkeit zu anderen Komponenten haben. Stattdessen werden Funktionen gebraucht die die Daten im Display korrigieren.")
 
     int16_t mqttX = static_cast<int16_t>(mMqttRegion.x + 10);  // Links positioniert
     int16_t mqttY = static_cast<int16_t>(mMqttRegion.y + 10);
