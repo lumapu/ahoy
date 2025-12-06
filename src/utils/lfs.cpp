@@ -8,7 +8,7 @@
 #include "lfs.h"
 
 #include <LittleFS.h>
-#include "utils/DebugPrint.hpp"
+#include "DebugPrint.hpp"
 
 LFS& LFS::instance() {
     static LFS instance;
@@ -33,47 +33,35 @@ void LFS::init() {
 
     Log.info("init LittleFS");
 
-    if (!LittleFS.begin(LITTLFS_FALSE))
-    {
+    if (!LittleFS.begin(LITTLFS_FALSE)) {
         Log.info(".. format ..");
         LittleFS.format();
-        if(LittleFS.begin(LITTLFS_TRUE))
-        {
+        if (LittleFS.begin(LITTLFS_TRUE)) {
             Log.info(".. success");
-        }
-        else
-        {
+        } else {
             Log.info(".. failed");
         }
-    }
-    else
-    {
+    } else {
         Log.info(" .. done");
     }
 }
 
 void LFS::stop() {
-    if (this->lock()) {
-        LittleFS.end();
-        this->unlock();
-    }
+    SemaphoreLock lock(_mutex);
+    if (!lock) return;
+
+    LittleFS.end();
 }
 
 bool LFS::format() {
-    bool result = false;
-    if (this->lock()) {
-        result = LittleFS.format();
-        this->unlock();
-    }
-    return result;
+    SemaphoreLock lock(_mutex);
+    if (!lock) return false;
+
+    return LittleFS.format();
 }
 
-bool LFS::lock(TickType_t timeout) {
-    return xSemaphoreTake(_mutex, timeout) == pdTRUE;
-}
-
-void LFS::unlock() {
-    xSemaphoreGive(_mutex);
+SemaphoreLock LFS::lock(TickType_t timeout) {
+    return SemaphoreLock(_mutex, timeout);
 }
 
 #endif /*UTIL_LFS*/

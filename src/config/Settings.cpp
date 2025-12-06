@@ -64,7 +64,6 @@ void Settings::setup(Config *&c, bool enterFailsafe) {
             if(readSettings("/settings.json.tmp")) {
                 if(LFS::instance().lock(portMAX_DELAY)) {
                     LittleFS.rename("/settings.json.tmp", "/settings.json");
-                    LFS::instance().unlock();
                 }
             }
         }
@@ -75,20 +74,18 @@ void Settings::setup(Config *&c, bool enterFailsafe) {
 
 bool Settings::readSettings(const char* path) {
     bool retval = false;
-    if (!LFS::instance().lock(portMAX_DELAY)) {
+    auto lock = LFS::instance().lock(portMAX_DELAY);
+    if (!lock) {
         Log.error("LFS lock timeout.");
         return false;
     }
 
     File fp = LittleFS.open(path, "r");
-    if(!fp) {
-        LFS::instance().unlock();
+    if(!fp)
         return false;
-    }
 
     String raw = fp.readString();
     fp.close();
-    LFS::instance().unlock();
     //Serial.printf("%s\n", raw.c_str());
     uint32_t readCrc = ah::crc32(reinterpret_cast<const uint8_t*>(raw.c_str()), raw.length() - sizeof(uint32_t));
 
@@ -144,8 +141,8 @@ bool Settings::saveSettings() {
         uint32_t crc = ah::crc32(reinterpret_cast<const uint8_t*>(raw.c_str()), raw.length());
         //Serial.printf("%s\n", raw.c_str());
         raw.clear();
-
-        if (LFS::instance().lock(portMAX_DELAY)) {
+        auto lock = LFS::instance().lock(portMAX_DELAY);
+        if (lock) {
             File fp = LittleFS.open("/settings.json.tmp", "w");
             if(!fp) {
                 Log.error("can't open settings file!");
@@ -164,7 +161,6 @@ bool Settings::saveSettings() {
                 Log.error("can't finalize stettings");
                 retval = false;
             }
-            LFS::instance().unlock();
         } else
             Log.error("LFS lock timeout.");
     }

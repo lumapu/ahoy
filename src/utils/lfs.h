@@ -10,15 +10,18 @@
 
 #include <Arduino.h>
 #include "freertos/semphr.h"
+#include "SemaphoreLock.hpp"
 
 class LFS {
     public:
         static LFS& instance();
+
         void init();
         void stop();
         bool format();
-        bool lock(TickType_t timeout = portMAX_DELAY);
-        void unlock();
+
+        SemaphoreLock lock(TickType_t timeout = portMAX_DELAY);
+
     private:
         LFS();
         SemaphoreHandle_t _mutex;
