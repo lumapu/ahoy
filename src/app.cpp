@@ -72,15 +72,14 @@ void app::setup() {
     failsafe.begin();
     registerComponent(&Timer, []() { Timer.setup(); });
 
-    registerComponent(&Log, [this]() {
-        Log.setup(this, [this](DebugPrint::Level level, uint64_t timestamp, const char* msg) {
-            #if defined(ENABLE_SYSLOG)
-            this->syslog.callback(level, timestamp, msg);
-            #endif
-            #if defined(FEATURE_WEBSERIAL)
-            this->web.debugLogCallback(level, timestamp, msg);
-            #endif
-        });
+    registerComponent(&Log);
+    Log.setup(this, [this](DebugPrint::Level level, uint64_t timestamp, const char* msg) {
+        #if defined(ENABLE_SYSLOG)
+        this->syslog.callback(level, timestamp, msg);
+        #endif
+        #if defined(FEATURE_WEBSERIAL)
+        this->web.debugLogCallback(level, timestamp, msg);
+        #endif
     });
 
     #if defined(ESP32)

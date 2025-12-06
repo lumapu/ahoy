@@ -92,21 +92,26 @@ class SettingBase {
             dst[maxLen - 1] = '\0'; // ensure null-termination
         }
 
-        static void getString(JsonObject obj, const char *key, std::string& dst) {
-            if(obj.containsKey(key)) {
-                bool proceed = true;
-                if((strncmp(key, "pwd", 4) == 0) || (strncmp(key, "ap_pwd", 7) == 0)) {
-                    if(obj[key].as<const char*>()[0] == '\0')
-                        proceed = false; // empty password
-                    else if(obj[key].as<std::string>() == "del") {
-                        dst.clear(); // clear / delete password
-                        proceed = false;
-                    }
-                }
+        static void getString(JsonObject obj, const char* key, std::string& dst) {
+            if (!obj.containsKey(key))
+                return;
 
-                if(proceed)
-                    dst = obj[key].as<std::string>();
+            const char* raw = obj[key].as<const char*>();
+            if (!raw)
+                return;
+
+            // Special password handling
+            if ((strncmp(key, "pwd", 4) == 0) || (strncmp(key, "ap_pwd", 7) == 0)) {
+                if (raw[0] == '\0')
+                    return; // empty password
+
+                if (strcmp(raw, "del") == 0) {
+                    dst.clear(); // clear / delete password
+                    return;
+                }
             }
+
+            dst = raw;
         }
 
         template<typename T=uint8_t>
