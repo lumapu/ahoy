@@ -7,7 +7,7 @@
 
 #include "History.hpp"
 #include <LittleFS.h>
-#include "utils/lfs.h"
+#include "utils/LittleFs.hpp"
 #include "utils/Scheduler.hpp"
 //#include "mbedtls/base64.h"
 
@@ -40,7 +40,7 @@ void HistoryData::setup(SettingDtu *config) {
     this->yieldDay.refreshCycle = 60;
     #endif
 
-    auto lock = LFS::instance().lock(2000);
+    auto lock = LittleFs::instance().lock(2000);
     if (lock) {
         File fp = LittleFS.open(StoragePath, "rb");
         if(fp) {
@@ -172,7 +172,7 @@ uint32_t HistoryData::getPeriod(StorageType type) {
 }
 
 void HistoryData::backupToFile() {
-    auto lock = LFS::instance().lock(2000);
+    auto lock = LittleFs::instance().lock(2000);
     if (lock) {
         File fp = LittleFS.open(StoragePath, "wb");
         if(fp) {

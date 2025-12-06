@@ -5,21 +5,21 @@
 
 #if defined(UTIL_LFS)
 
-#include "lfs.h"
+#include "LittleFs.hpp"
 
 #include <LittleFS.h>
 #include "DebugPrint.hpp"
 
-LFS& LFS::instance() {
-    static LFS instance;
+LittleFs& LittleFs::instance() {
+    static LittleFs instance;
     return instance;
 }
 
-LFS::LFS() {
+LittleFs::LittleFs() {
     _mutex = xSemaphoreCreateMutex();
 }
 
-void LFS::init() {
+void LittleFs::init() {
     #if !defined(ESP32)
         LittleFSConfig lfscfg;
         lfscfg.setAutoFormat(false);
@@ -46,21 +46,21 @@ void LFS::init() {
     }
 }
 
-void LFS::stop() {
+void LittleFs::stop() {
     SemaphoreLock lock(_mutex);
     if (!lock) return;
 
     LittleFS.end();
 }
 
-bool LFS::format() {
+bool LittleFs::format() {
     SemaphoreLock lock(_mutex);
     if (!lock) return false;
 
     return LittleFS.format();
 }
 
-SemaphoreLock LFS::lock(TickType_t timeout) {
+SemaphoreLock LittleFs::lock(TickType_t timeout) {
     return SemaphoreLock(_mutex, timeout);
 }
 

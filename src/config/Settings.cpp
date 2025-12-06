@@ -6,7 +6,7 @@
 #include <LittleFS.h>
 #include <cstring>
 #include "Settings.h"
-#include "utils/lfs.h"
+#include "utils/LittleFs.hpp"
 
 
 Settings::Settings(HmSystem *sys, SettingsUpdatedNotifier notifier)
@@ -62,7 +62,7 @@ void Settings::setup(Config *&c, bool enterFailsafe) {
         if(!readSettings("/settings.json")) {
             // fallback
             if(readSettings("/settings.json.tmp")) {
-                if(LFS::instance().lock(portMAX_DELAY)) {
+                if(LittleFs::instance().lock(portMAX_DELAY)) {
                     LittleFS.rename("/settings.json.tmp", "/settings.json");
                 }
             }
@@ -74,7 +74,7 @@ void Settings::setup(Config *&c, bool enterFailsafe) {
 
 bool Settings::readSettings(const char* path) {
     bool retval = false;
-    auto lock = LFS::instance().lock(portMAX_DELAY);
+    auto lock = LittleFs::instance().lock(portMAX_DELAY);
     if (!lock) {
         Log.error("LFS lock timeout.");
         return false;
@@ -141,7 +141,7 @@ bool Settings::saveSettings() {
         uint32_t crc = ah::crc32(reinterpret_cast<const uint8_t*>(raw.c_str()), raw.length());
         //Serial.printf("%s\n", raw.c_str());
         raw.clear();
-        auto lock = LFS::instance().lock(portMAX_DELAY);
+        auto lock = LittleFs::instance().lock(portMAX_DELAY);
         if (lock) {
             File fp = LittleFS.open("/settings.json.tmp", "w");
             if(!fp) {

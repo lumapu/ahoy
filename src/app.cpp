@@ -88,7 +88,7 @@ void app::setup() {
     #endif
 
     #if defined(UTIL_LFS)
-        LFS::instance().init();
+        LittleFs::instance().init();
     #endif /*UTIL_LFS*/
 
     mSettings.setup(mConfig, failsafe.shouldEnterFailsafe());

@@ -5,16 +5,18 @@
 
 #if defined(UTIL_LFS)
 
-#ifndef LFS_H
-#define LFS_H
+#ifndef __LITTLEFS_HPP__
+#define __LITTLEFS_HPP__
+
+#pragma once
 
 #include <Arduino.h>
 #include "freertos/semphr.h"
 #include "SemaphoreLock.hpp"
 
-class LFS {
+class LittleFs {
     public:
-        static LFS& instance();
+        static LittleFs& instance();
 
         void init();
         void stop();
@@ -23,10 +25,10 @@ class LFS {
         SemaphoreLock lock(TickType_t timeout = portMAX_DELAY);
 
     private:
-        LFS();
+        LittleFs();
         SemaphoreHandle_t _mutex;
 };
 
-#endif /*LFS_H*/
+#endif /*__LITTLEFS_HPP__*/
 
 #endif /*UTIL_LFS*/

@@ -7,7 +7,7 @@
 
 #include <LittleFS.h>
 
-#include "../utils/lfs.h"
+#include "../utils/LittleFs.hpp"
 #include "../utils/Scheduler.hpp"
 
 #include "html/h/api_js.h"
@@ -565,7 +565,7 @@ void WebServer::doUpdateBody(String filename, size_t index, uint8_t *data, size_
 void WebServer::doUploadBody(String filename, size_t index, uint8_t *data, size_t len, bool final) {
     if (!index) {
         mUploadFail = false;
-        auto lock = LFS::instance().lock(portMAX_DELAY);
+        auto lock = LittleFs::instance().lock(portMAX_DELAY);
         if(lock) {
             mUploadFp = LittleFS.open("/tmp.json", "w");
             if (!mUploadFp) {
@@ -585,7 +585,7 @@ void WebServer::doUploadBody(String filename, size_t index, uint8_t *data, size_
             Log.error("upload JSON error!");
         } else {
             {
-                auto lock = LFS::instance().lock(portMAX_DELAY);
+                auto lock = LittleFs::instance().lock(portMAX_DELAY);
                 if(lock)
                     LittleFS.remove("/tmp.json");
             }

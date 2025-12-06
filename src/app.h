@@ -23,7 +23,7 @@
 #endif /*UTIL_PSRAM*/
 
 #if defined(UTIL_LFS)
-    #include "utils/lfs.h"
+    #include "utils/LittleFs.hpp"
 #endif /*UTIL_LFS*/
 
 #if defined(UTIL_I2C)
@@ -298,7 +298,7 @@ class app : public IApp, ComponentControl {
         }
 
         bool eraseSettings() {
-            return LFS::instance().format();
+            return LittleFs::instance().format();
         }
 
         void getConfiguration(JsonObject obj) {
@@ -322,7 +322,7 @@ class app : public IApp, ComponentControl {
                 componentLastWill();
                 Timer.resetTicker();
                 LittleFS.end();
-                LFS::instance().stop();
+                LittleFs::instance().stop();
                 WiFi.disconnect();
                 delay(200);
                 ESP.restart();
