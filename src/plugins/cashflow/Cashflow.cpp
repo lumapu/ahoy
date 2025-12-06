@@ -39,17 +39,25 @@ Cashflow::Cashflow(IApp *app, HmSystem *sys, HttpClientQueue* httpQueue, NewData
 
 
 
-void Cashflow::setup(SettingCashflow *cfg, const std::string mqttBaseTopic, bool mqttSendDataAsJSON, PubMqtt *mqtt) {
-    this->cfg = cfg;
-//    this->mqttTopic = mqttBaseTopic;
-//    this->mqttSendDataAsJSON = mqttSendDataAsJSON;
-    this->mqtt = mqtt;
+#if defined(ENABLE_MQTT)
+    void Cashflow::setup(SettingCashflow *cfg, const std::string mqttBaseTopic, bool mqttSendDataAsJSON, PubMqtt *mqtt) {
+        this->cfg = cfg;
+    //    this->mqttTopic = mqttBaseTopic;
+    //    this->mqttSendDataAsJSON = mqttSendDataAsJSON;
+        this->mqtt = mqtt;
 
-//    if(this->mqtt->isConnected())
-//        this->onMqttConnect();
+    //    if(this->mqtt->isConnected())
+    //        this->onMqttConnect();
 
-    this->isInitialized = true;
-}
+        this->isInitialized = true;
+    }
+#else
+    void Cashflow::setup(SettingCashflow *cfg) {
+        this->cfg = cfg;
+
+        this->isInitialized = true;
+    }
+#endif /*ENABLE_MQTT*/
 
 
 
@@ -100,6 +108,7 @@ void Cashflow::onNetworkConnectionChanged(bool connected) {
 
 
 
+#if defined(ENABLE_MQTT)
 bool Cashflow::onMqttMessage(const std::string& topic, const std::string& payload) {
     if (!this->isInitialized)
         return false;
@@ -110,6 +119,7 @@ bool Cashflow::onMqttMessage(const std::string& topic, const std::string& payloa
 
     return topicHasTargetReached;
 }
+#endif /*ENABLE_MQTT*/
 
 
 

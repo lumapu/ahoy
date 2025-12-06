@@ -311,14 +311,12 @@ void app::setup() {
     #if defined(ENABLE_PLUGIN_POWERMETER)
     registerComponent(&this->powermeter, [this]() {
         #if defined(ENABLE_MQTT)
-        this->powermeter.setup(&mConfig->powermeter, mConfig->mqtt.topic, mConfig->mqtt.json, &mMqtt);
+            this->powermeter.setup(&mConfig->powermeter, mConfig->mqtt.topic, mConfig->mqtt.json, &mMqtt);
+            this->mqttMessageListeners.push_back([this](const std::string& topic, const std::string& payload) {
+                return this->powermeter.onMqttMessage(topic, payload);
+            });
         #else
-        this->powermeter.setup(&mConfig->powermeter, "", false, nullptr);
-        #endif
-        #if defined(ENABLE_MQTT)
-        this->mqttMessageListeners.push_back([this](const std::string& topic, const std::string& payload) {
-            return this->powermeter.onMqttMessage(topic, payload);
-        });
+            this->powermeter.setup(&mConfig->powermeter);
         #endif
         this->networkChangeListeners.push_back([this](bool connected) {
             this->powermeter.onNetworkConnectionChanged(connected);
@@ -372,10 +370,14 @@ void app::setup() {
 
     #if defined(ENABLE_PLUGIN_FORECAST)
     registerComponent(&this->forecast, [this]() {
-        this->forecast.setup(&mConfig->forecast, mConfig->mqtt.topic, mConfig->mqtt.json, &mMqtt);
-        this->mqttMessageListeners.push_back([this](const std::string& topic, const std::string& payload) {
-            return this->forecast.onMqttMessage(topic, payload);
-        });
+        #if defined(ENABLE_MQTT)
+            this->forecast.setup(&mConfig->forecast, mConfig->mqtt.topic, mConfig->mqtt.json, &mMqtt);
+            this->mqttMessageListeners.push_back([this](const std::string& topic, const std::string& payload) {
+                return this->forecast.onMqttMessage(topic, payload);
+            });
+        #else
+            this->forecast.setup(&mConfig->forecast);
+        #endif
         this->networkChangeListeners.push_back([this](bool connected) {
             this->forecast.onNetworkConnectionChanged(connected);
         });
@@ -384,10 +386,14 @@ void app::setup() {
 
     #if defined(ENABLE_PLUGIN_CASHFLOW)
     registerComponent(&this->cashflow, [this]() {
-        this->cashflow.setup(&mConfig->cashflow, mConfig->mqtt.topic, mConfig->mqtt.json, &mMqtt);
-        this->mqttMessageListeners.push_back([this](const std::string& topic, const std::string& payload) {
-            return this->cashflow.onMqttMessage(topic, payload);
-        });
+        #if defined(ENABLE_MQTT)
+            this->cashflow.setup(&mConfig->cashflow, mConfig->mqtt.topic, mConfig->mqtt.json, &mMqtt);
+            this->mqttMessageListeners.push_back([this](const std::string& topic, const std::string& payload) {
+                return this->cashflow.onMqttMessage(topic, payload);
+            });
+        #else
+            this->cashflow.setup(&mConfig->cashflow);
+        #endif
         this->networkChangeListeners.push_back([this](bool connected) {
             this->cashflow.onNetworkConnectionChanged(connected);
         });

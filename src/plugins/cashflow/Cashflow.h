@@ -12,6 +12,7 @@
 //#include <memory>
 //#include <functional>
 #include <array>
+#include <map>
 
 #include "../../core/Component.hpp"
 
@@ -19,8 +20,10 @@
 
 #include "../../config/plugin/cashflow/SettingCashflow.h"
 
-//#include "utils/mqttHelper.h"
-#include "../../publisher/mqtt/PubMqtt.hpp"
+#if defined(ENABLE_MQTT)
+//    #include "../../utils/mqttHelper.h"
+    #include "../../publisher/mqtt/PubMqtt.hpp"
+#endif
 
 #include "../../utils/ConfigRegistry.hpp"
 #include "../../utils/HttpClientQueue.hpp"
@@ -39,12 +42,17 @@ class Cashflow : public Component, public ConfigRegistry<CashflowCfg> {
         Cashflow(IApp *app, HmSystem *sys, HttpClientQueue* httpQueue, NewDataCb newDataCb = nullptr);
         virtual ~Cashflow() = default;
 
-        void setup(SettingCashflow *cfg, const std::string mqttBaseTopic, bool mqttSendDataAsJSON, PubMqtt *mqtt);
+        #if defined(ENABLE_MQTT)
+            void setup(SettingCashflow *cfg, const std::string mqttBaseTopic, bool mqttSendDataAsJSON, PubMqtt *mqtt);
+        #else
+            void setup(SettingCashflow *cfg);
+        #endif
         void loop();
 
         void onNetworkConnectionChanged(bool connected);
-        bool onMqttMessage(const std::string& topic, const std::string& payload);
-//        bool onMqttMessage(const std::string& topic, const uint8_t* payload, size_t len);
+        #if defined(ENABLE_MQTT)
+            bool onMqttMessage(const std::string& topic, const std::string& payload);
+        #endif /*ENABLE_MQTT*/
 
     private:
         IApp *app;
@@ -52,10 +60,12 @@ class Cashflow : public Component, public ConfigRegistry<CashflowCfg> {
 
         SettingCashflow *cfg;
 
-//        std::string mqttTopic;
-//        bool mqttSendData;
-//        bool mqttSendDataAsJSON;
-        PubMqtt *mqtt;
+        #if defined(ENABLE_MQTT)
+//            std::string mqttTopic;
+//            bool mqttSendData;
+//            bool mqttSendDataAsJSON;
+            PubMqtt *mqtt;
+        #endif /*ENABLE_MQTT*/
 
         bool isInitialized;
 

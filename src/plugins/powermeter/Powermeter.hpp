@@ -27,8 +27,6 @@
 #if defined(ENABLE_MQTT)
     #include "../../utils/mqttHelper.h"
     #include "../../publisher/mqtt/PubMqtt.hpp"
-#else
-    class PubMqtt {};
 #endif
 
 #include "../JsonHelper.hpp"
@@ -70,7 +68,11 @@ class Powermeter : public Component, public ConfigRegistry<PowermeterCfg> {
         Powermeter(IApp *app, HmSystem *sys, HttpClientQueue* httpQueue, NewDataCb newDataCb = nullptr);
         virtual ~Powermeter() = default;
 
-        void setup(SettingPowermeter *cfg, const std::string mqttBaseTopic, bool mqttSendDataAsJSON, PubMqtt *mqtt);
+        #if defined(ENABLE_MQTT)
+            void setup(SettingPowermeter *cfg, const std::string mqttBaseTopic, bool mqttSendDataAsJSON, PubMqtt *mqtt);
+        #else
+            void setup(SettingPowermeter *cfg);
+        #endif
         void loop();
         void loop_Type_Shelly(PowermeterCfg& cfg, uint8_t cfgId, uint8_t cfgGeneration);
         void loop_Type_Tasmota(PowermeterCfg& cfg, uint8_t cfgId, uint8_t cfgGeneration);

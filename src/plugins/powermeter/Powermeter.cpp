@@ -44,17 +44,15 @@ Powermeter::Powermeter(IApp *app, HmSystem *sys, HttpClientQueue* httpQueue, New
 
 
 
-void Powermeter::setup(SettingPowermeter *cfg, const std::string mqttBaseTopic, bool mqttSendDataAsJSON, PubMqtt *mqtt) {
-    this->cfg = cfg;
-    #if defined(ENABLE_MQTT)
+#if defined(ENABLE_MQTT)
+    void Powermeter::setup(SettingPowermeter *cfg, const std::string mqttBaseTopic, bool mqttSendDataAsJSON, PubMqtt *mqtt) {
+        this->cfg = cfg;
         this->mqttTopic = mqttBaseTopic;
         this->mqttSendDataAsJSON = mqttSendDataAsJSON;
         this->mqtt = mqtt;
-    #endif /*ENABLE_MQTT*/
 
-    Log.verbose(DebugPrint::Function::Powermeter, "pm: setup");
+        Log.verbose(DebugPrint::Function::Powermeter, "pm: setup");
 
-    #if defined(ENABLE_MQTT)
         this->mqtt->subscribe("pm/ctrl/#", PubMqtt::QOS_2);
 
         #if defined(ENABLE_PLUGIN_POWERMETER_TYPE_MQTT)
@@ -71,10 +69,17 @@ void Powermeter::setup(SettingPowermeter *cfg, const std::string mqttBaseTopic, 
             }
         #endif /*ENABLE_PLUGIN_POWERMETER_TYPE_MQTT*/
 
-    #endif /*ENABLE_MQTT*/
+        this->isInitialized = true;
+    }
+#else
+    void Powermeter::setup(SettingPowermeter *cfg) {
+        this->cfg = cfg;
 
-    this->isInitialized = true;
-}
+        Log.verbose(DebugPrint::Function::Powermeter, "pm: setup");
+
+        this->isInitialized = true;
+    }
+#endif /*ENABLE_MQTT*/
 
 
 

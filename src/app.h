@@ -570,7 +570,9 @@ class app : public IApp, ComponentControl {
         bool credentialsChanged;
 
         bool mqttEnabled;
-        PubMqtt mMqtt;
+        #if defined(ENABLE_MQTT)
+            PubMqtt mMqtt;
+        #endif
         std::vector<OnMqttMessage> mqttMessageListeners;
 
         Led led;
