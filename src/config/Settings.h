@@ -101,7 +101,7 @@ class Settings {
             #if defined(ENABLE_PLUGIN_ZEROEXPORT) && defined(ENABLE_MQTT)
             SettingZeroExport zeroExport;
             #endif
-            #if defined(ENABLE_PLUGIN_BATTERY) && defined(ENABLE_MQTT)
+            #if defined(ENABLE_PLUGIN_BATTERY)
             SettingBattery battery;
             #endif
             #if defined(ENABLE_PLUGIN_FORECAST)

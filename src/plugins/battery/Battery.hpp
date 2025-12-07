@@ -3,7 +3,7 @@
 // Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
 //-----------------------------------------------------------------------------
 
-#if defined(ENABLE_PLUGIN_BATTERY) && defined(ENABLE_MQTT)
+#if defined(ENABLE_PLUGIN_BATTERY)
 
 #ifndef __BATTERY__
 #define __BATTERY__
@@ -39,11 +39,18 @@ class Battery : public Component, public ConfigRegistry<BatteryCfg> {
         Battery(IApp *app, HmSystem *sys, HttpClientQueue* httpQueue, NewDataCb newDataCb = nullptr);
         virtual ~Battery() = default;
 
-        void setup(SettingBattery *cfg, const std::string mqttTopic, PubMqtt *mqtt);
+        #if defined(ENABLE_MQTT)
+            void setup(SettingBattery *cfg, const std::string mqttTopic, PubMqtt *mqtt);
+        #else
+            void setup(SettingBattery *cfg);
+        #endif
         void loop();
 
         void onNetworkConnectionChanged(bool connected);
-        bool onMqttMessage(const std::string& topic, const std::string& payload);
+
+        #if defined(ENABLE_MQTT)
+            bool onMqttMessage(const std::string& topic, const std::string& payload);
+        #endif
 
     private:
         IApp *app;
@@ -51,8 +58,10 @@ class Battery : public Component, public ConfigRegistry<BatteryCfg> {
 
         SettingBattery *cfg;
 
-        std::string mqttTopic;
-        PubMqtt *mqtt;
+        #if defined(ENABLE_MQTT)
+            std::string mqttTopic;
+            PubMqtt *mqtt;
+        #endif
 
         bool isInitialized;
 

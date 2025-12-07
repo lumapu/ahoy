@@ -44,7 +44,7 @@ app::app()
     #if defined(ENABLE_PLUGIN_CONSUMER) && defined(ENABLE_MQTT)
     , consumer {this, &mSys, &this->httpQueue, [this]() { this->web.payloadEventConsumer(); }}
     #endif
-    #if defined(ENABLE_PLUGIN_BATTERY) && defined(ENABLE_MQTT)
+    #if defined(ENABLE_PLUGIN_BATTERY)
     , battery {this, &mSys, &this->httpQueue, [this]() { this->web.payloadEventBattery(); }}
     #endif
     #if defined(ENABLE_PLUGIN_FORECAST)
@@ -69,7 +69,7 @@ app::app()
     mSettings.cfg.zeroExport.setZeroExport(&this->zeroExport);
     #endif
 
-    #if defined(ENABLE_PLUGIN_BATTERY) && defined(ENABLE_MQTT)
+    #if defined(ENABLE_PLUGIN_BATTERY)
     mSettings.cfg.battery.setBattery(&this->battery);
     #endif
 
@@ -325,12 +325,16 @@ void app::setup() {
     #endif /* ENABLE_PLUGIN_POWERMETER */
 
 
-    #if defined(ENABLE_PLUGIN_BATTERY) && defined(ENABLE_MQTT)
+    #if defined(ENABLE_PLUGIN_BATTERY)
     registerComponent(&this->battery, [this]() {
-        this->battery.setup(&mConfig->battery, mConfig->mqtt.topic, &mMqtt);
-        this->mqttMessageListeners.push_back([this](const std::string& topic, const std::string& payload) {
-            return this->battery.onMqttMessage(topic, payload);
-        });
+        #if defined(ENABLE_MQTT)
+            this->battery.setup(&mConfig->battery, mConfig->mqtt.topic, &mMqtt);
+            this->mqttMessageListeners.push_back([this](const std::string& topic, const std::string& payload) {
+                return this->battery.onMqttMessage(topic, payload);
+            });
+        #else
+            this->battery.setup(&mConfig->battery);
+        #endif
         this->networkChangeListeners.push_back([this](bool connected) {
             this->battery.onNetworkConnectionChanged(connected);
         });

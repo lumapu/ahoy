@@ -89,7 +89,7 @@ class RestApi {
             #if defined(ENABLE_PLUGIN_CONSUMER) && defined(ENABLE_MQTT)
             , Consumer* con
             #endif
-            #if defined(ENABLE_PLUGIN_BATTERY) && defined(ENABLE_MQTT)
+            #if defined(ENABLE_PLUGIN_BATTERY)
             , Battery* bat
             #endif
             #if defined(ENABLE_PLUGIN_FORECAST)
@@ -110,7 +110,7 @@ class RestApi {
             #if defined(ENABLE_PLUGIN_CONSUMER) && defined(ENABLE_MQTT)
             this->con = con;
             #endif
-            #if defined(ENABLE_PLUGIN_BATTERY) && defined(ENABLE_MQTT)
+            #if defined(ENABLE_PLUGIN_BATTERY)
             this->bat = bat;
             #endif
             #if defined(ENABLE_PLUGIN_FORECAST)
@@ -178,7 +178,7 @@ class RestApi {
             #if defined(ENABLE_PLUGIN_CONSUMER) && defined(ENABLE_MQTT)
             else if(path == "consumer") getConsumer(request, root);
             #endif
-            #if defined(ENABLE_PLUGIN_BATTERY) && defined(ENABLE_MQTT)
+            #if defined(ENABLE_PLUGIN_BATTERY)
             else if(path == "battery") getBattery(request, root);
             #endif
             #if defined(ENABLE_PLUGIN_ZEROEXPORT) && defined(ENABLE_MQTT)
@@ -435,7 +435,7 @@ class RestApi {
             #if defined(ENABLE_PLUGIN_POWERMETER)
             obj[F("pm")] = (bool)mConfig->powermeter.enabled;
             #endif
-            #if defined(ENABLE_PLUGIN_BATTERY) && defined(ENABLE_MQTT)
+            #if defined(ENABLE_PLUGIN_BATTERY)
             obj[F("bat")] = (bool)mConfig->battery.enabled;
             #endif
             #if defined(ENABLE_PLUGIN_ZEROEXPORT) && defined(ENABLE_MQTT)
@@ -745,7 +745,7 @@ class RestApi {
         }
         #endif
 
-        #if defined(ENABLE_PLUGIN_BATTERY) && defined(ENABLE_MQTT)
+        #if defined(ENABLE_PLUGIN_BATTERY)
         void getBattery(AsyncWebServerRequest *request, JsonObject obj) {
             getGeneric(request, obj.createNestedObject(F("generic")));
 
@@ -1091,7 +1091,7 @@ class RestApi {
                 } else if(cmd == "catch_from_ch") {
                     this->app->cmtCatchFromCh(jsonIn[F("id")], jsonIn[F("from_channel")]);
                 }
-                #if defined(ENABLE_PLUGIN_BATTERY) && defined(ENABLE_MQTT)
+                #if defined(ENABLE_PLUGIN_BATTERY)
                 else if(cmd == "bat_mainSwitch_toggle") {
                     jsonOut[F("id")] = jsonIn[F("id")];
                     BatteryCfg* cfg = this->bat->findCfgById((uint8_t)jsonIn[F("id")]);

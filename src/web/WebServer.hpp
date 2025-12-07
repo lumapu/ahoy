@@ -61,7 +61,7 @@ class WebServer : public Component {
             #if defined(ENABLE_PLUGIN_CONSUMER) && defined(ENABLE_MQTT)
             , Consumer* con
             #endif
-            #if defined(ENABLE_PLUGIN_BATTERY) && defined(ENABLE_MQTT)
+            #if defined(ENABLE_PLUGIN_BATTERY)
             , Battery* bat
             #endif
             #if defined(ENABLE_PLUGIN_FORECAST)
@@ -493,7 +493,7 @@ class WebServer : public Component {
         #if defined(ENABLE_PLUGIN_CONSUMER) && defined(ENABLE_MQTT)
         Consumer *con;
         #endif
-        #if defined(ENABLE_PLUGIN_BATTERY) && defined(ENABLE_MQTT)
+        #if defined(ENABLE_PLUGIN_BATTERY)
         Battery *bat;
         #endif
         #if defined(ENABLE_PLUGIN_FORECAST)

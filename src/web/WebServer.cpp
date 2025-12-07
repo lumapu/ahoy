@@ -95,7 +95,7 @@ void WebServer::setup(Settings::Config *config
     #if defined(ENABLE_PLUGIN_CONSUMER) && defined(ENABLE_MQTT)
     , Consumer* con
     #endif
-    #if defined(ENABLE_PLUGIN_BATTERY) && defined(ENABLE_MQTT)
+    #if defined(ENABLE_PLUGIN_BATTERY)
     , Battery* bat
     #endif
     #if defined(ENABLE_PLUGIN_FORECAST)
@@ -115,7 +115,7 @@ void WebServer::setup(Settings::Config *config
     #if defined(ENABLE_PLUGIN_CONSUMER) && defined(ENABLE_MQTT)
     this->con = con;
     #endif
-    #if defined(ENABLE_PLUGIN_BATTERY) && defined(ENABLE_MQTT)
+    #if defined(ENABLE_PLUGIN_BATTERY)
     this->bat = bat;
     #endif
     #if defined(ENABLE_PLUGIN_FORECAST)
@@ -269,7 +269,7 @@ void WebServer::setup(Settings::Config *config
                     }
                 }
                 #endif
-                #if defined(ENABLE_PLUGIN_BATTERY) && defined(ENABLE_MQTT)
+                #if defined(ENABLE_PLUGIN_BATTERY)
                 else if(wsType == "bat") {
                     if (std::none_of(webSocket.begin(), webSocket.end(), [clientId](const auto& pair) { return pair.second == clientId; })) {
                         webSocket.emplace_back(WebsocketType::Battery, clientId);
@@ -456,7 +456,7 @@ void WebServer::payloadEventConsumer() {
 }
 #endif
 
-#if defined(ENABLE_PLUGIN_BATTERY) && defined(ENABLE_MQTT)
+#if defined(ENABLE_PLUGIN_BATTERY)
 void WebServer::payloadEventBattery() {
     if (std::none_of(webSocket.begin(), webSocket.end(), [](const auto& pair) { return pair.first == WebsocketType::Battery; }))
         return;

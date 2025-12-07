@@ -44,7 +44,7 @@ Settings::Settings(HmSystem *sys, SettingsUpdatedNotifier notifier)
         #if defined(ENABLE_PLUGIN_ZEROEXPORT) && defined(ENABLE_MQTT)
             , &this->cfg.zeroExport
         #endif
-        #if defined(ENABLE_PLUGIN_BATTERY) && defined(ENABLE_MQTT)
+        #if defined(ENABLE_PLUGIN_BATTERY)
             , &this->cfg.battery
         #endif
         #if defined(ENABLE_PLUGIN_FORECAST)

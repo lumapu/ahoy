@@ -159,7 +159,7 @@ typedef PubSerial<HmSystem> PubSerialType;
 #define IF_ENABLE_PLUGIN_CONSUMER(...)
 #endif
 
-#if defined(ENABLE_PLUGIN_BATTERY) && defined(ENABLE_MQTT)
+#if defined(ENABLE_PLUGIN_BATTERY)
 #define IF_ENABLE_PLUGIN_BATTERY(...) __VA_ARGS__
 #else
 #define IF_ENABLE_PLUGIN_BATTERY(...)
@@ -605,7 +605,7 @@ class app : public IApp, ComponentControl {
         // Plugin Consumer - Ende
 
         // Plugin Battery
-        #if defined(ENABLE_PLUGIN_BATTERY) && defined(ENABLE_MQTT)
+        #if defined(ENABLE_PLUGIN_BATTERY)
         Battery battery;
         #endif
         // Plugin Battery - Ende
