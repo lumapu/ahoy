@@ -106,9 +106,9 @@ bool Settings::readSettings(const char* path) {
         retval = this->crcValid;
 
         if(!retval)
-            Log.error("settings CRC invalid!");
-        else
-            fromJson(root.as<JsonObject>());
+            Log.warn("settings CRC invalid!");
+
+        fromJson(root.as<JsonObject>());
     }
 
     this->bootDone = true;
