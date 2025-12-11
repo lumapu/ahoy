@@ -259,7 +259,7 @@
                     sysRow("{#24_HOURS}", String(Math.round(obj.us.avg24h)) + "us" ),
                     sysRow("{#LOOPS_PER_SECOND}", String(obj.lps)),
                     sysRow("{#STALL_COUNT}", String(obj.stall_cnt)),
-                    sysRow("{#MAX_STALL_DURATION}", String(Math.round(obj.max_stall_us)) + "us" )
+                    sysRow("{#MAX_STALL_DURATION}", String(Math.round(obj.max_stall_us/1000)/1000) + "s" )
                 ]
 
                 return ml("div", {}, [
