@@ -117,7 +117,7 @@ void app::setup() {
         if (sizeTotal > 0)
             Log.info("PSRAM: %u of %u Bytes available", (sizeTotal - sizeUsed), sizeTotal);
         else
-            Log.info("PSRAM: not found");
+            Log.error("PSRAM: not found");
 
         esp_task_wdt_reset();
     #endif /*ENABLE_UTIL_PSRAM*/

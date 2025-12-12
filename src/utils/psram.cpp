@@ -5,11 +5,15 @@
 
 #if defined(ENABLE_UTIL_PSRAM)
 
+
+
 #include "psram.h"
 
 #include "utils/DebugPrint.hpp"
 
 #include "esp_heap_caps.h"
+
+
 
 PSRAM::PSRAM() {
     this->usePSRAM = psramFound();
@@ -17,16 +21,22 @@ PSRAM::PSRAM() {
     this->psramMutex = xSemaphoreCreateMutex();
 }
 
+
+
 PSRAM& PSRAM::instance() {
     static PSRAM instance;
     return instance;
 }
+
+
 
 void PSRAM::init() {
     if (this->psramMutex == NULL) {
         this->psramMutex = xSemaphoreCreateMutex();
     }
 }
+
+
 
 void* PSRAM::allocatePSRAM(size_t size) {
     if (this->usePSRAM) {
@@ -39,6 +49,8 @@ void* PSRAM::allocatePSRAM(size_t size) {
     return nullptr;
 }
 
+
+
 void PSRAM::freePSRAM(void* ptr) {
     if (ptr != nullptr) {
         if (xSemaphoreTake(this->psramMutex, portMAX_DELAY) == pdTRUE) {
@@ -48,29 +60,43 @@ void PSRAM::freePSRAM(void* ptr) {
     }
 }
 
+
+
 bool PSRAM::isPSRAMAvailable() {
     return this->usePSRAM;
 }
+
+
 
 bool PSRAM::getUsePSRAM() {
     return this->usePSRAM;
 }
 
+
+
 size_t PSRAM::getTotalPSRAM() {
     return heap_caps_get_total_size(MALLOC_CAP_SPIRAM);
 }
+
+
 
 size_t PSRAM::getFreePSRAM() {
     return heap_caps_get_free_size(MALLOC_CAP_SPIRAM);
 }
 
+
+
 size_t PSRAM::getUsedPSRAM() {
     return this->getTotalPSRAM() - this->getFreePSRAM();;
 }
 
+
+
 size_t PSRAM::getLargestFreeBlockPSRAM() {
     return heap_caps_get_largest_free_block(MALLOC_CAP_SPIRAM);
 }
+
+
 
 uint8_t PSRAM::getFragPSRAM() {
     uint8_t frag = 0;
@@ -83,5 +109,7 @@ uint8_t PSRAM::getFragPSRAM() {
     }
     return frag;
 }
+
+
 
 #endif /*ENABLE_UTIL_PSRAM*/
