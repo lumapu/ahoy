@@ -18,6 +18,10 @@
 #include "core/HealthMonitor.hpp"
 #include "utils/Failsafe.hpp"
 
+#if defined(ENABLE_UTIL_RTCMEMORY)
+    #include "utils/RTCmemory.h"
+#endif /*ENABLE_UTIL_RTCMEMORY*/
+
 #if defined(ENABLE_UTIL_PSRAM)
     #include "utils/psram.h"
 #endif /*ENABLE_UTIL_PSRAM*/

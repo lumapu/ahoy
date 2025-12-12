@@ -110,6 +110,18 @@ void app::setup() {
 
     esp_task_wdt_reset();
 
+    #if defined(ENABLE_UTIL_RTCMEMORY)
+        RTCmemory::instance().init();
+        size_t RTCmemorySizeTotal = RTCmemory::instance().getTotalRTCmemory();
+        size_t RTCmemorySizeUsed = RTCmemory::instance().getUsedRTCmemory();
+        if (RTCmemorySizeTotal > 0)
+            Log.info("RTCmemory: %u of %u Bytes available", (RTCmemorySizeTotal - RTCmemorySizeUsed), RTCmemorySizeTotal);
+        else
+            Log.error("RTCmemory: not found");
+
+        esp_task_wdt_reset();
+    #endif /*ENABLE_UTIL_RTCMEMORY*/
+
     #if defined(ENABLE_UTIL_PSRAM)
         PSRAM::instance().init();
         size_t sizeTotal = PSRAM::instance().getTotalPSRAM();
