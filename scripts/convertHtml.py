@@ -61,7 +61,7 @@ def getFlagsOfEnv(env):
         elif len(flags[i]) > 0:
             build_flags = build_flags + [flags[i]]
 
-    print(build_flags)
+    #print(build_flags)
 
 def parseDefinesH():
     global build_flags
