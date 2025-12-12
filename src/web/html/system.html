@@ -42,7 +42,8 @@
                         parseLoad(obj.loadavg),
                         parseComponents(obj.components),
                         parseTimers(obj.timer),
-                        parseSun(obj)
+                        parseSun(obj),
+                        parseButtons(obj)
                     )
                 })
             }
@@ -277,18 +278,26 @@
                     sysRow("{#NIGHT_BEHAVIOR}", badge(obj.disNightComm, ((obj.disNightComm) ? "{#NOT}" : "") + " {#COMMUNICATING}", "warning")),
                 ]
 
-                let lines2 = [
-                    sysRow("{#REBOOT}", ml("input", {type: "button", style: "width:100%", value: "{#BTN_REBOOT}", onclick: reboot})),
-                    sysRow("{#DES_FACTORY}", ml("input", {type: "button", style: "width:100%", onclick: factory, value: decode("{#BTN_FACTORY}")})),
-                    sysRow("{#COREDUMP}", ml("input", {type: "button", style: "width:100%", value: "coredump", onclick: () => {window.open("/coredump")}}))
 
-                ]
 
                 return ml("div", {}, [
                     ml("h2", {}, "{#SUN}"),
-                    ...lines,
+                    ...lines
+                ])
+            }
+
+            function parseButtons(obj) {
+                let lines = [
+                    sysRow("{#REBOOT}", ml("input", {type: "button", style: "width:100%", value: "{#BTN_REBOOT}", onclick: reboot})),
+                    sysRow("{#DES_FACTORY}", ml("input", {type: "button", style: "width:100%", onclick: factory, value: decode("{#BTN_FACTORY}")}))
+                ]
+
+                if((obj.chip.reboot_reason != "Software") && (obj.chip.reboot_reason != "Power on"))
+                    lines.push(sysRow("{#COREDUMP}", ml("input", {type: "button", style: "width:100%", value: "coredump", onclick: () => {window.open("/coredump")}})))
+
+                return ml("div", {}, [
                     ml("h2", {}, "System"),
-                    ...lines2
+                    ...lines
                 ])
             }
 

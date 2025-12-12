@@ -282,7 +282,7 @@ function parseNav(obj) {
         ["history", "{#NAV_HISTORY}", iconHistory, 0x40, obj.hist],
         /*ENDIF_ENABLE_HISTORY*/
         ["-"],
-        ["system", "System", iconSystem, 0x20],
+        ["system", "System Info", iconSystem, 0x20],
         ["update", "Update", iconUpdate, 0x10],
         ["setup", "{#NAV_SETTINGS}", iconGear, 0x08],
         ["serial", "{#NAV_WEBSERIAL}", iconConsole, 0x04],
@@ -557,7 +557,7 @@ function checkboxDropdown(id, label, opts, checked=[], callback=null) {
         ml("div", {class: "checkbox-dropdown-label", onclick: function() {
             this.nextSibling.classList.toggle("open")
             if(callback) callback(this.nextSibling.classList.contains("open"))
-        }}, label + " ▼"),
+        }}, label),
         ml("div", {class: "checkbox-dropdown-list"}, list)
     ])
 }
