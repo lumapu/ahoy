@@ -6,7 +6,7 @@
 #include <LittleFS.h>
 #include <cstring>
 #include "Settings.h"
-#include "utils/lfs.h"
+#include "utils/LittleFs.hpp"
 
 
 Settings::Settings(HmSystem *sys, SettingsUpdatedNotifier notifier)
@@ -68,9 +68,8 @@ void Settings::setup(Config *&c, bool enterFailsafe) {
         if(!readSettings("/settings.json")) {
             // fallback
             if(readSettings("/settings.json.tmp")) {
-                if(LFS::instance().lock(portMAX_DELAY)) {
+                if(LittleFs::instance().lock(portMAX_DELAY)) {
                     LittleFS.rename("/settings.json.tmp", "/settings.json");
-                    LFS::instance().unlock();
                 }
             }
         }
@@ -81,35 +80,42 @@ void Settings::setup(Config *&c, bool enterFailsafe) {
 
 bool Settings::readSettings(const char* path) {
     bool retval = false;
-    if (LFS::instance().lock(portMAX_DELAY))
-    {
-        File fp = LittleFS.open(path, "r");
-        if(fp) {
-            String raw = fp.readString();
-            //Serial.printf("%s\n", raw.c_str());
-            fp.seek(0);
-            uint32_t readCrc = ah::crc32(reinterpret_cast<const uint8_t*>(raw.c_str()), raw.length() - sizeof(uint32_t));
-            raw.clear();
-
-            std::unique_ptr<DynamicJsonDocument> root = std::make_unique<DynamicJsonDocument>(ah::getMaxAllocHeap());
-            DeserializationError err = deserializeJson(*root, fp);
-            if(!err && (root->size() > 0)) {
-                root->shrinkToFit();
-                fromJson(root->as<JsonObject>());
-                retval = true;
-
-                uint32_t storedCrc;
-                fp.seek(fp.size() - sizeof(storedCrc));
-                fp.read((uint8_t*)&storedCrc, sizeof(storedCrc));
-                Log.debug(DebugPrint::Function::System, "read CRC: 0x%08X, stored CRC: 0x%08X", readCrc, storedCrc);
-                this->crcValid = (readCrc == storedCrc);
-            }
-
-            fp.close();
-        }
-        LFS::instance().unlock();
-    } else
+    auto lock = LittleFs::instance().lock(portMAX_DELAY);
+    if (!lock) {
         Log.error("LFS lock timeout.");
+        return false;
+    }
+
+    File fp = LittleFS.open(path, "r");
+    if(!fp)
+        return false;
+
+    String raw = fp.readString();
+    fp.close();
+    //Serial.printf("%s\n", raw.c_str());
+    uint32_t readCrc = ah::crc32(reinterpret_cast<const uint8_t*>(raw.c_str()), raw.length() - sizeof(uint32_t));
+
+    size_t capacity = raw.length() * 2 + 1024;
+
+    DynamicJsonDocument root(capacity);
+    DeserializationError err = deserializeJson(root, raw);
+    if (err)
+        Log.error("deserializeJson failed: %s", err.c_str());
+    else if (root.isNull() || root.as<JsonObject>().size() == 0)
+        Log.error("empty json");
+    else {
+        root.shrinkToFit();
+        uint32_t storedCrc = 0;
+        memcpy(&storedCrc, raw.c_str() + (raw.length() - sizeof(uint32_t)), sizeof(uint32_t));
+        Log.info("read CRC: 0x%08X, stored CRC: 0x%08X", readCrc, storedCrc);
+        this->crcValid = (readCrc == storedCrc);
+        retval = this->crcValid;
+
+        if(!retval)
+            Log.warn("settings CRC invalid!");
+
+        fromJson(root.as<JsonObject>());
+    }
 
     this->bootDone = true;
 
@@ -141,8 +147,8 @@ bool Settings::saveSettings() {
         uint32_t crc = ah::crc32(reinterpret_cast<const uint8_t*>(raw.c_str()), raw.length());
         //Serial.printf("%s\n", raw.c_str());
         raw.clear();
-
-        if (LFS::instance().lock(portMAX_DELAY)) {
+        auto lock = LittleFs::instance().lock(portMAX_DELAY);
+        if (lock) {
             File fp = LittleFS.open("/settings.json.tmp", "w");
             if(!fp) {
                 Log.error("can't open settings file!");
@@ -161,7 +167,6 @@ bool Settings::saveSettings() {
                 Log.error("can't finalize stettings");
                 retval = false;
             }
-            LFS::instance().unlock();
         } else
             Log.error("LFS lock timeout.");
     }

@@ -8,7 +8,7 @@
 #include "../appInterface.h"
 #include "Scheduler.hpp"
 
-DebugPrint::DebugPrint()
+DebugPrint::DebugPrint(uint32_t baud)
     : Component (Type::DebugPrint)
     , app {nullptr}
     , logLevel {Level::Info}
@@ -17,14 +17,13 @@ DebugPrint::DebugPrint()
     , lostCnt {0}
     , buffer {}
 {
-}
-
-#if defined (FEATURE_LOG)
-void DebugPrint::setup(IApp *app, Callback callback, uint32_t baud) {
     Serial.begin(baud);
     while (!Serial)
         yield();
+}
 
+#if defined (FEATURE_LOG)
+void DebugPrint::setup(IApp *app, Callback callback) {
     this->app = app;
     #if defined(FEATURE_WEBSERIAL) || defined(ENABLE_SYSLOG)
     this->callback = callback;

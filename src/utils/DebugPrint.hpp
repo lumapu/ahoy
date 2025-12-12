@@ -107,10 +107,10 @@ class DebugPrint : public Component {
         };
 
     public:
-        DebugPrint();
+        DebugPrint(uint32_t baud = AHOY_SERIAL_BAUD);
         virtual ~DebugPrint() = default;
 
-        void setup(IApp *app, Callback callback = nullptr, uint32_t baud = AHOY_SERIAL_BAUD);
+        void setup(IApp *app, Callback callback = nullptr);
         void loop();
 
         void setLogLevel(Level level);

@@ -13,7 +13,7 @@
 #include <LittleFS.h>
 
 #include "utils/i2c.h"
-#include "utils/lfs.h"
+#include "utils/LittleFs.hpp"
 #include "utils/DebugPrint.hpp"
 
 Nvs& Nvs::instance() {
@@ -95,17 +95,16 @@ bool Nvs::init(Mode mode, size_t size, uint8_t i2c_address) {
         }
         memset(this->_buffer, 0xFF, this->_size);
 
-        if (LFS::instance().lock(portMAX_DELAY)) {
+        auto lock = LittleFs::instance().lock(portMAX_DELAY);
+        if (lock) {
             Log.info("Nvs: .. read /store.bin.");
             File file = LittleFS.open("/store.bin", "r");
             if (file) {
                 file.read(this->_buffer, this->_size);
                 file.close();
                 Log.info("Nvs: .. done.");
-            } else {
+            } else
                 Log.error("Nvs: .. failed (/store.bin not found).");
-            }
-            LFS::instance().unlock();
         }
 
         if (this->_buffer[STORE_STATE] != STORE_STATE__OK) {
@@ -115,16 +114,16 @@ bool Nvs::init(Mode mode, size_t size, uint8_t i2c_address) {
             }
             this->_buffer[STORE_VERSION] = STORE_VERSION__001;
             this->_buffer[STORE_STATE] = STORE_STATE__OK;
-            if (LFS::instance().lock(portMAX_DELAY)) {
+
+            auto lock = LittleFs::instance().lock(portMAX_DELAY);
+            if (lock) {
                 File file = LittleFS.open("/store.bin", "w");
                 if (!file) {
-                    LFS::instance().unlock();
                     Log.info("Nvs: .... failed (can't save).");
                     return false;
                 }
                 file.write(this->_buffer, this->_size);
                 file.close();
-                LFS::instance().unlock();
             }
             Log.info("Nvs: .... done.");
         }
@@ -159,13 +158,11 @@ uint8_t Nvs::read_byte(uint16_t addr) {
             I2C::instance().unlock();
         }
     } else if (this->_mode == Mode::File) {
-        if (LFS::instance().lock(portMAX_DELAY)) {
+        auto lock = LittleFs::instance().lock(portMAX_DELAY);
+        if (lock)
             result = this->_buffer[addr];
-            LFS::instance().unlock();
-        }
-    } else {
+    } else
         Log.error("Nvs: .. failed (Unknown mode).");
-    }
 
     return result;
 }
@@ -187,21 +184,19 @@ bool Nvs::write_byte(uint16_t addr, uint8_t value) {
             I2C::instance().unlock();
         }
     } else if (this->_mode == Mode::File) {
-        if (LFS::instance().lock(portMAX_DELAY)) {
+        auto lock = LittleFs::instance().lock(portMAX_DELAY);
+        if (lock) {
             this->_buffer[addr] = value;
             File file = LittleFS.open("/store.bin", "w");
-            if (!file) {
-                LFS::instance().unlock();
+            if (!file)
                 return result;
-            }
+
             file.write(this->_buffer, this->_size);
             file.close();
-            LFS::instance().unlock();
             result = true;
         }
-    } else {
+    } else
         Log.error("Nvs: .. failed (Unknown mode).");
-    }
 
     return result;
 }

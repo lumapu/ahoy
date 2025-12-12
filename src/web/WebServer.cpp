@@ -7,7 +7,7 @@
 
 #include <LittleFS.h>
 
-#include "../utils/lfs.h"
+#include "../utils/LittleFs.hpp"
 #include "../utils/Scheduler.hpp"
 
 #include "html/h/api_js.h"
@@ -673,14 +673,15 @@ void WebServer::doUpdateBody(String filename, size_t index, uint8_t *data, size_
 void WebServer::doUploadBody(String filename, size_t index, uint8_t *data, size_t len, bool final) {
     if (!index) {
         mUploadFail = false;
-        LFS::instance().lock(portMAX_DELAY);
-        mUploadFp = LittleFS.open("/tmp.json", "w");
-        if (!mUploadFp) {
-            Log.error("can't open file!");
-            mUploadFail = true;
-            mUploadFp.close();
+        auto lock = LittleFs::instance().lock(portMAX_DELAY);
+        if(lock) {
+            mUploadFp = LittleFS.open("/tmp.json", "w");
+            if (!mUploadFp) {
+                Log.error("can't open file!");
+                mUploadFail = true;
+                mUploadFp.close();
+            }
         }
-        LFS::instance().unlock();
     }
     mUploadFp.write(data, len);
     if (final) {
@@ -691,9 +692,11 @@ void WebServer::doUploadBody(String filename, size_t index, uint8_t *data, size_
             mUploadFail = true;
             Log.error("upload JSON error!");
         } else {
-            LFS::instance().lock(portMAX_DELAY);
-            LittleFS.remove("/tmp.json");
-            LFS::instance().unlock();
+            {
+                auto lock = LittleFs::instance().lock(portMAX_DELAY);
+                if(lock)
+                    LittleFS.remove("/tmp.json");
+            }
             strncpy(mConfig->wifi.stationPwd, pwd, SettingWifi::MaxPasswordLength); // restore WiFi PWD
             mApp->saveSettings(true);
         }

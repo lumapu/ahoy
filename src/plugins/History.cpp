@@ -7,7 +7,7 @@
 
 #include "History.hpp"
 #include <LittleFS.h>
-#include "utils/lfs.h"
+#include "utils/LittleFs.hpp"
 #include "utils/Scheduler.hpp"
 //#include "mbedtls/base64.h"
 
@@ -40,8 +40,8 @@ void HistoryData::setup(SettingDtu *config) {
     this->yieldDay.refreshCycle = 60;
     #endif
 
-    LFS lfs = LFS::instance();
-    if (lfs.lock(2000)) {
+    auto lock = LittleFs::instance().lock(2000);
+    if (lock) {
         File fp = LittleFS.open(StoragePath, "rb");
         if(fp) {
             uint8_t* ptr = reinterpret_cast<uint8_t*>(this->curPwrDay.data.data());
@@ -49,7 +49,6 @@ void HistoryData::setup(SettingDtu *config) {
             fp.close();
             LittleFS.remove(StoragePath);
         }
-        lfs.unlock();
     } else
         Log.error("LFS lock timeout.");
 }
@@ -173,8 +172,8 @@ uint32_t HistoryData::getPeriod(StorageType type) {
 }
 
 void HistoryData::backupToFile() {
-    LFS lfs = LFS::instance();
-    if (lfs.lock(2000)) {
+    auto lock = LittleFs::instance().lock(2000);
+    if (lock) {
         File fp = LittleFS.open(StoragePath, "wb");
         if(fp) {
             uint8_t* ptr = reinterpret_cast<uint8_t*>(this->curPwrDay.data.data());
@@ -182,7 +181,6 @@ void HistoryData::backupToFile() {
             fp.close();
             fp.flush(); // write cached data to disk
         }
-        lfs.unlock();
     } else
         Log.error("LFS lock timeout.");
 }
