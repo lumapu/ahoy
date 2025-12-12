@@ -86,7 +86,7 @@ void app::setup() {
     failsafe.begin();
     registerComponent(&Timer, []() { Timer.setup(); });
 
-    registerComponent(&Log, [this]() {
+    registerComponent(&Log);//, [this]() {
         Log.setup(this, [this](DebugPrint::Level level, uint64_t timestamp, const char* msg) {
             #if defined(ENABLE_SYSLOG)
             this->syslog.callback(level, timestamp, msg);
@@ -95,7 +95,7 @@ void app::setup() {
             this->web.debugLogCallback(level, timestamp, msg);
             #endif
         });
-    });
+    //});
 
     #if defined(ESP32)
         esp_task_wdt_init(WDT_TIMEOUT_SECONDS, true);
