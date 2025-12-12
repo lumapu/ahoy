@@ -27,18 +27,6 @@ class PowermeterCfg {
         typedef enum {
             NONE = 0U,
             ENABLED,
-//            SHELLY,
-//            SHELLY_CREATEREQUEST,
-//            SHELLY_WAITFORRESPONSE,
-//            SHELLY_RESPONSETIMEOUT,
-//            TASMOTA,
-//            MQTT,
-//            TIBBER,
-//            TIBBER_CREATEREQUEST,
-//            TIBBER_WAITFORRESPONSE,
-//            TIBBER_RESPONSETIMEOUT,
-//            SHRDZM_SEND_REQUEST,
-//            SHRDZM_WAIT_RESPONSE,
             SEND_REQUEST,
             WAIT_FOR_RESPONSE,
             OK,
@@ -72,8 +60,7 @@ class PowermeterCfg {
             Sum = 0U,
             L1 = 1U,
             L2 = 2U,
-            L3 = 3U,
-            Unkown
+            L3 = 3U
          };
 
          enum class GetPowerType : uint8_t {

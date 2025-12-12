@@ -8,8 +8,9 @@
 
 
 #include "Powermeter.hpp"
+
 #if defined(ENABLE_PLUGIN_POWERMETER_TYPE_TIBBER)
-#include <sml.h>
+    #include <sml.h>
 #endif /*ENABLE_PLUGIN_POWERMETER_TYPE_TIBBER*/
 
 
@@ -22,9 +23,9 @@ Powermeter::Powermeter(IApp *app, HmSystem *sys, HttpClientQueue* httpQueue, New
     , cfg {nullptr}
 
     #if defined(ENABLE_MQTT)
-    , mqttTopic {}
-    , mqttSendDataAsJSON {false}
-    , mqtt {nullptr}
+        , mqttTopic {}
+        , mqttSendDataAsJSON {false}
+        , mqtt {nullptr}
     #endif /*ENABLE_MQTT*/
 
     , isInitialized {false}
@@ -39,6 +40,7 @@ Powermeter::Powermeter(IApp *app, HmSystem *sys, HttpClientQueue* httpQueue, New
     , val {}
     , txTopic {}
     , txPayload {}
+
     , networkConnected {false}
 {}
 
@@ -46,40 +48,37 @@ Powermeter::Powermeter(IApp *app, HmSystem *sys, HttpClientQueue* httpQueue, New
 
 #if defined(ENABLE_MQTT)
     void Powermeter::setup(SettingPowermeter *cfg, const std::string mqttBaseTopic, bool mqttSendDataAsJSON, PubMqtt *mqtt) {
+#else
+    void Powermeter::setup(SettingPowermeter *cfg) {
+#endif /*ENABLE_MQTT*/
         this->cfg = cfg;
-        this->mqttTopic = mqttBaseTopic;
-        this->mqttSendDataAsJSON = mqttSendDataAsJSON;
-        this->mqtt = mqtt;
+        #if defined(ENABLE_MQTT)
+            this->mqttTopic = mqttBaseTopic;
+            this->mqttSendDataAsJSON = mqttSendDataAsJSON;
+            this->mqtt = mqtt;
+        #endif /*ENABLE_MQTT*/
 
         Log.verbose(DebugPrint::Function::Powermeter, "pm: setup");
 
-        this->mqtt->subscribe("pm/ctrl/#", PubMqtt::QOS_2);
+        #if defined(ENABLE_MQTT)
+            this->mqtt->subscribe("pm/ctrl/#", PubMqtt::QOS_2);
+        #endif /*ENABLE_MQTT*/
 
-        #if defined(ENABLE_PLUGIN_POWERMETER_TYPE_MQTT)
-            if(cfg->enabled) {
-                forEachCfg([this](PowermeterCfg& cfg) {
+        if(cfg->enabled) {
+            forEachCfg([this](PowermeterCfg& cfg) {
+                #if defined(ENABLE_MQTT) && defined(ENABLE_PLUGIN_POWERMETER_TYPE_MQTT)
                     if (cfg.type == PowermeterCfg::PowermeterType::Mqtt) {
                         if(!cfg.url.empty()) {
                             this->mqtt->subscribeExtern(cfg.url, PubMqtt::QOS_2);
                         }
                     }
-
-                    return true; // continue forEachCfg
-                });
-            }
-        #endif /*ENABLE_PLUGIN_POWERMETER_TYPE_MQTT*/
-
-        this->isInitialized = true;
-    }
-#else
-    void Powermeter::setup(SettingPowermeter *cfg) {
-        this->cfg = cfg;
-
-        Log.verbose(DebugPrint::Function::Powermeter, "pm: setup");
+                #endif /*ENABLE_MQTT && ENABLE_PLUGIN_POWERMETER_TYPE_MQTT*/
+                return true; // continue forEachCfg
+            });
+        }
 
         this->isInitialized = true;
     }
-#endif /*ENABLE_MQTT*/
 
 
 
@@ -117,7 +116,7 @@ void Powermeter::loop() {
 //            case INIT:
 //                break;
 //            case RUN:
-                switch(cfg.type) {
+                switch (cfg.type) {
 
                     #if defined(ENABLE_PLUGIN_POWERMETER_TYPE_SHELLY)
                         case PowermeterCfg::PowermeterType::Shelly:
@@ -170,7 +169,7 @@ void Powermeter::loop() {
         return true; // continue forEachCfg
     });
 
-    if(this->newData && this->newDataCb) {
+    if (this->newData && this->newDataCb) {
         this->newData = false;
         (this->newDataCb)();
     }
@@ -694,20 +693,21 @@ void Powermeter::onNetworkConnectionChanged(bool connected) {
 
 #if defined(ENABLE_MQTT)
 bool Powermeter::onMqttMessage(const std::string& topic, const std::string& payload) {
-    if (!this->isInitialized)
+    if (!this->isInitialized) {
         return false;
+    }
 
     bool topicHasTargetReached = false;
 
-    #if defined(ENABLE_PLUGIN_POWERMETER_TYPE_MQTT)
-        this->forEachCfg([this, topic, payload, &topicHasTargetReached](PowermeterCfg& cfg) {
+    this->forEachCfg([this, topic, payload, &topicHasTargetReached](PowermeterCfg& cfg) {
+        #if defined(ENABLE_PLUGIN_POWERMETER_TYPE_MQTT)
             if (!cfg.enabled) {
-                Log.debug(DebugPrint::Function::Powermeter, "pm: cfg %u: topic %s ignored, cfg is disabled", cfg.id, topic.c_str());
+                Log.verbose(DebugPrint::Function::Powermeter, "pm: cfg %u: topic %s ignored, cfg is disabled", cfg.id, topic.c_str());
                 return true; // continue forEachCfg
             }
 
             if (cfg.type != PowermeterCfg::PowermeterType::Mqtt) {
-                Log.debug(DebugPrint::Function::Powermeter, "pm: cfg %u: topic %s ignored, cfg pm is not mqtt", cfg.id, topic.c_str());
+                Log.verbose(DebugPrint::Function::Powermeter, "pm: cfg %u: topic %s ignored, cfg pm is not mqtt", cfg.id, topic.c_str());
                 return true; // continue forEachCfg
             }
 
@@ -789,9 +789,9 @@ bool Powermeter::onMqttMessage(const std::string& topic, const std::string& payl
 
             topicHasTargetReached = true;
 
-            return true;
-        });
-    #endif /*ENABLE_PLUGIN_POWERMETER_TYPE_MQTT*/
+        #endif /*ENABLE_PLUGIN_POWERMETER_TYPE_MQTT*/
+        return true;
+    });
 
     return topicHasTargetReached;
 }
@@ -803,7 +803,7 @@ bool Powermeter::onMqttMessage(const std::string& topic, const std::string& payl
 void Powermeter::handlePowerPayload(const std::string& topic, const std::string& payload, PowermeterCfg& cfg, Phase phase) {
     float value = std::stof(payload);
     std::string mqttKey;
-    PowermeterCfg::TargetType target = PowermeterCfg::TargetType::Unkown;
+    PowermeterCfg::TargetType target = PowermeterCfg::TargetType::Sum;
 
     switch (phase) {
         case Phase::Sum:
@@ -828,8 +828,7 @@ void Powermeter::handlePowerPayload(const std::string& topic, const std::string&
             break;
     }
 
-    if(PowermeterCfg::TargetType::Unkown != target)
-        cfg.setPower(value, target);
+    cfg.setPower(value, target);
 
     if (phase != Phase::Sum && !cfg.jsonPathPowerSum.empty()) {
         cfg.powerSum = cfg.powerL1 + cfg.powerL2 + cfg.powerL3;

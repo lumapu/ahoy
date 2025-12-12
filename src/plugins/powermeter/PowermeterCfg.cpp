@@ -48,10 +48,9 @@ PowermeterCfg::PowermeterCfg(uint8_t id)
     , powerNew {0}
     , consum {0}
     , deliver {0}
-//    , lastRun {0}
-//    , lastRefresh {0}
-//    , wait {60000}
-
+    , powerBuffer {{0}}
+    , powerBufferPos {0}
+    , error {0}
 {
 }
 
