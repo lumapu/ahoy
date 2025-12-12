@@ -638,6 +638,7 @@ button.close {
     border-radius: 0.5rem;
     border: 1px solid #555;
     padding: 0.5rem;
+    fill: var(--fg);
 }
 
 .con-btn.active {
