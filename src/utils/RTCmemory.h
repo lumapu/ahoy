@@ -30,7 +30,7 @@ class RTCmemory {
         static RTCmemory& instance();
 
         void init();
-        RTCstorage& data();
+        RTCstorage* getData();
 
         bool isValid();
         void reset();

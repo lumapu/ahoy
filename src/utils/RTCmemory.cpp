@@ -51,10 +51,12 @@ void RTCmemory::init() {
 
 
 
-RTCstorage& RTCmemory::data() {
+RTCstorage* RTCmemory::getData() {
     SemaphoreLock lock(this->mutex, this->mutexTimeout);
-
-    return RTCMEM;
+    if (lock) {
+        return &RTCMEM;
+    }
+    return nullptr;
 }
 
 
@@ -86,31 +88,36 @@ bool RTCmemory::isValid() {
 
 void RTCmemory::reset() {
     SemaphoreLock lock(this->mutex, this->mutexTimeout);
-
-    RTCMEM = RTCstorage{};
-    RTCMEM.magic = MAGIC_VALUE;
-    RTCMEM.version = UTIL_RTCSTORAGE_VERSION;
-    this->updateCRC();
+    if (lock) {
+        RTCMEM = RTCstorage{};
+        RTCMEM.magic = MAGIC_VALUE;
+        RTCMEM.version = UTIL_RTCSTORAGE_VERSION;
+        this->updateCRC();
+    }
 }
 
 
 
 uint32_t RTCmemory::calcCRC() {
     SemaphoreLock lock(this->mutex, this->mutexTimeout);
+    if (lock) {
+        uint32_t crc = RTCMEM.crc;
+        RTCMEM.crc = 0; // set to 0 for crc calculation
+        uint32_t calcCrc = ah::crc32((uint8_t*)&RTCMEM, sizeof(RTCMEM));
+        RTCMEM.crc = crc; // restore crc
+        return calcCrc;
+    }
 
-    uint32_t crc = RTCMEM.crc;
-    RTCMEM.crc = 0; // set to 0 for crc calculation
-    uint32_t calcCrc = ah::crc32((uint8_t*)&RTCMEM, sizeof(RTCMEM));
-    RTCMEM.crc = crc; // restore crc
-    return calcCrc;
+    return 0;
 }
 
 
 
 void RTCmemory::updateCRC() {
     SemaphoreLock lock(this->mutex, this->mutexTimeout);
-
-    RTCMEM.crc = this->calcCRC();
+    if (lock) {
+        RTCMEM.crc = this->calcCRC();
+    }
 }
 
 
@@ -124,9 +131,12 @@ size_t RTCmemory::getTotalRTCmemory() {
 
 size_t RTCmemory::getUsedRTCmemory() {
     SemaphoreLock lock(this->mutex, this->mutexTimeout);
+    if (!lock) {
+        size_t total = sizeof(RTCMEM);
+        return total;
+    }
 
-    size_t total = sizeof(RTCMEM);
-    return total;
+    return 0;
 }
 
 
