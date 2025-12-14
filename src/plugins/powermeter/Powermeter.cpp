@@ -245,7 +245,7 @@ void Powermeter::loop_Type_Shelly(PowermeterCfg& cfg, uint8_t cfgId, uint8_t cfg
                     return;
                 }
 
-                size_t capacity = payload.length() * 1.5;
+                size_t capacity = payload.length() * 2;
                 size_t freeHeapBlock = ESP.getMaxAllocHeap();
 
                 if (capacity > freeHeapBlock) {
@@ -615,7 +615,7 @@ void Powermeter::loop_Type_Shrdzm(PowermeterCfg& cfg, uint8_t cfgId, uint8_t cfg
                     return;
                 }
 
-                size_t capacity = payload.length() * 1.5;
+                size_t capacity = payload.length() * 2;
                 size_t freeHeapBlock = ESP.getMaxAllocHeap();
 
                 if (capacity > freeHeapBlock) {
@@ -732,7 +732,7 @@ bool Powermeter::onMqttMessage(const std::string& topic, const std::string& payl
 
             if ((payload.front() == '{' && payload.back() == '}') || (payload.front() == '[' && payload.back() == ']')) {
 
-                size_t capacity = payload.length() * 1.5;
+                size_t capacity = payload.length() * 2;
                 size_t freeHeapBlock = ESP.getMaxAllocHeap();
 
                 if (capacity > freeHeapBlock) {
