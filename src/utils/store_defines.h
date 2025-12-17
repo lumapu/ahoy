@@ -3,7 +3,7 @@
 // Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
 //-----------------------------------------------------------------------------
 
-#if defined(UTIL_STORE)
+#if defined(ENABLE_UTIL_STORE)
 
 #ifndef STORE_DEFINES
 #define STORE_DEFINES
@@ -16,11 +16,11 @@
 
 #define STORE_START 0x02
 
-#define STORE_PLUGIN_BATTERY_MAiNSWITCH 0x02
-#define STORE_PLUGIN_BATTERY_MAiNSWITCH__SIZE 4
+#define STORE_ENABLE_PLUGIN_BATTERY_MAiNSWITCH 0x02
+#define STORE_ENABLE_PLUGIN_BATTERY_MAiNSWITCH__SIZE 4
 
 #define STORE_END 0x255
 
 #endif /*STORE_DEFINES*/
 
-#endif /*UTIL_STORE*/
+#endif /*ENABLE_UTIL_STORE*/

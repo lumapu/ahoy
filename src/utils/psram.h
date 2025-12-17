@@ -3,15 +3,21 @@
 // Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
 //-----------------------------------------------------------------------------
 
-#if defined(UTIL_PSRAM)
+#if defined(ENABLE_UTIL_PSRAM)
 
-#ifndef PSRAM_H
-#define PSRAM_H
+#ifndef __UTIL_PSRAM_H__
+#define __UTIL_PSRAM_H__
+
+#pragma once
+
+
 
 #include <Arduino.h>
 #include <freertos/FreeRTOS.h>
 
 #include "freertos/semphr.h"
+
+
 
 class PSRAM {
    public:
@@ -39,6 +45,8 @@ class PSRAM {
     bool usePSRAM;
 };
 
-#endif /*PSRAM_H*/
 
-#endif /*UTIL_PSRAM*/
+
+#endif /*__UTIL_PSRAM_H__*/
+
+#endif /*ENABLE_UTIL_PSRAM*/

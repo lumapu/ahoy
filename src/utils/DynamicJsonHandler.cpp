@@ -25,6 +25,7 @@ void DynamicJsonHandler::resizeDocument(size_t requiredSize) {
         return;
     }
     size_t newCapacity = std::min(std::max(static_cast<size_t>(requiredSize * 1.5), min_size), max_size);
+#warning("getMaxAllocHeap used here, ensure sufficient memory is available!")
     DynamicJsonDocument newDoc(newCapacity);
     newDoc.set(doc); // Bestehende Daten kopieren
     doc = std::move(newDoc);

@@ -18,27 +18,31 @@
 #include "core/HealthMonitor.hpp"
 #include "utils/Failsafe.hpp"
 
-#if defined(UTIL_PSRAM)
+#if defined(ENABLE_UTIL_RTCMEMORY)
+    #include "utils/RTCmemory.h"
+#endif /*ENABLE_UTIL_RTCMEMORY*/
+
+#if defined(ENABLE_UTIL_PSRAM)
     #include "utils/psram.h"
-#endif /*UTIL_PSRAM*/
+#endif /*ENABLE_UTIL_PSRAM*/
 
 #if defined(UTIL_LFS)
     #include "utils/LittleFs.hpp"
 #endif /*UTIL_LFS*/
 
-#if defined(UTIL_I2C)
+#if defined(ENABLE_UTIL_I2C)
     #include "utils/i2c.h"
-    #if defined(UTIL_RTC)
+    #if defined(ENABLE_UTIL_RTC)
         #include "utils/rtc.h"
-    #endif /*UTIL_RTC*/
-#endif /*UTIL_I2C*/
+    #endif /*ENABLE_UTIL_RTC*/
+#endif /*ENABLE_UTIL_I2C*/
 
-#if defined(UTIL_LFS) || defined(UTIL_I2C)
-    #if defined(UTIL_STORE)
+#if defined(UTIL_LFS) || defined(ENABLE_UTIL_I2C)
+    #if defined(ENABLE_UTIL_STORE)
         #include "utils/store_defines.h"
         #include "utils/Nvs.hpp"
-    #endif /*UTIL_STORE*/
-#endif /*UTIL_LFS || UTIL_I2C*/
+    #endif /*ENABLE_UTIL_STORE*/
+#endif /*UTIL_LFS || ENABLE_UTIL_I2C*/
 
 #include "appInterface.h"
 #include "utils/Scheduler.hpp"
@@ -54,9 +58,9 @@
 #include "web/RestApi.h"
 #include "web/Protection.h"
 #include "plugins/SunEvents.hpp"
-#if defined(ENABLE_HISTORY)
+#if defined(ENABLE_PLUGIN_HISTORY)
 #include "plugins/History.hpp"
-#endif /*ENABLE_HISTORY*/
+#endif /*ENABLE_PLUGIN_HISTORY*/
 #include "web/WebServer.hpp"
 #include "hm/Communication.hpp"
 #include "hm/PayloadLoop.hpp"
@@ -88,67 +92,93 @@ typedef PubSerial<HmSystem> PubSerialType;
 #include "plugins/Led.hpp"
 
 // PLUGINS
-#if defined(PLUGIN_DISPLAY)
+#if defined(ENABLE_PLUGIN_DISPLAY)
 #include "plugins/Display/Display.hpp"
 #include "plugins/Display/Display_data.h"
 #endif
 
 // Plugin ZeroExport
-#if defined(PLUGIN_ZEROEXPORT)
+#if defined(ENABLE_PLUGIN_ZEROEXPORT)
 #include "plugins/zeroExport/ZeroExport.hpp"
 #endif
 // Plugin ZeroExport - Ende
 
 // Plugin Powermeter
-#if defined(PLUGIN_POWERMETER)
+#if defined(ENABLE_PLUGIN_POWERMETER)
 #include "plugins/powermeter/Powermeter.hpp"
 #endif
 // Plugin Powermeter - Ende
 
 // Plugin Consumer
-#if defined(PLUGIN_CONSUMER)
+#if defined(ENABLE_PLUGIN_CONSUMER)
 #include "plugins/consumer/Consumer.hpp"
 #endif
 // Plugin Consumer - Ende
 
 // Plugin Battery
-#if defined(PLUGIN_BATTERY)
+#if defined(ENABLE_PLUGIN_BATTERY)
 #include "plugins/battery/Battery.hpp"
 #endif
 // Plugin Battery - Ende
+
+// Plugin Forecast
+#if defined(ENABLE_PLUGIN_FORECAST)
+#include "plugins/forecast/Forecast.h"
+#endif
+// Plugin Forecast - Ende
+
+// Plugin Cashflow
+#if defined(ENABLE_PLUGIN_CASHFLOW)
+#include "plugins/cashflow/Cashflow.h"
+#endif
+// Plugin Cashflow - Ende
 
 #define IFDEF_PLUGIN(PLUGIN, ...) \
     IF_##PLUGIN(__VA_ARGS__)
 
 #define PLUGIN_ARGS \
     /* optionales Komma beachten */ \
-    IFDEF_PLUGIN(PLUGIN_ZEROEXPORT, , &this->zeroExport) \
-    IFDEF_PLUGIN(PLUGIN_POWERMETER, , &this->powermeter) \
-    IFDEF_PLUGIN(PLUGIN_CONSUMER, , &this->consumer) \
-    IFDEF_PLUGIN(PLUGIN_BATTERY, , &this->battery)
+    IFDEF_PLUGIN(ENABLE_PLUGIN_ZEROEXPORT, , &this->zeroExport) \
+    IFDEF_PLUGIN(ENABLE_PLUGIN_POWERMETER, , &this->powermeter) \
+    IFDEF_PLUGIN(ENABLE_PLUGIN_CONSUMER, , &this->consumer) \
+    IFDEF_PLUGIN(ENABLE_PLUGIN_BATTERY, , &this->battery) \
+    IFDEF_PLUGIN(ENABLE_PLUGIN_FORECAST, , &this->forecast) \
+    IFDEF_PLUGIN(ENABLE_PLUGIN_CASHFLOW, , &this->cashflow)
 
-#if defined(PLUGIN_ZEROEXPORT)  && defined(ENABLE_MQTT)
-#define IF_PLUGIN_ZEROEXPORT(...) __VA_ARGS__
+#if defined(ENABLE_PLUGIN_ZEROEXPORT)  && defined(ENABLE_MQTT)
+#define IF_ENABLE_PLUGIN_ZEROEXPORT(...) __VA_ARGS__
 #else
-#define IF_PLUGIN_ZEROEXPORT(...)
+#define IF_ENABLE_PLUGIN_ZEROEXPORT(...)
 #endif
 
-#if defined(PLUGIN_POWERMETER) && defined(ENABLE_MQTT)
-#define IF_PLUGIN_POWERMETER(...) __VA_ARGS__
+#if defined(ENABLE_PLUGIN_POWERMETER)
+#define IF_ENABLE_PLUGIN_POWERMETER(...) __VA_ARGS__
 #else
-#define IF_PLUGIN_POWERMETER(...)
+#define IF_ENABLE_PLUGIN_POWERMETER(...)
 #endif
 
-#if defined(PLUGIN_CONSUMER) && defined(ENABLE_MQTT)
-#define IF_PLUGIN_CONSUMER(...) __VA_ARGS__
+#if defined(ENABLE_PLUGIN_CONSUMER) && defined(ENABLE_MQTT)
+#define IF_ENABLE_PLUGIN_CONSUMER(...) __VA_ARGS__
 #else
-#define IF_PLUGIN_CONSUMER(...)
+#define IF_ENABLE_PLUGIN_CONSUMER(...)
 #endif
 
-#if defined(PLUGIN_BATTERY) && defined(ENABLE_MQTT)
-#define IF_PLUGIN_BATTERY(...) __VA_ARGS__
+#if defined(ENABLE_PLUGIN_BATTERY)
+#define IF_ENABLE_PLUGIN_BATTERY(...) __VA_ARGS__
 #else
-#define IF_PLUGIN_BATTERY(...)
+#define IF_ENABLE_PLUGIN_BATTERY(...)
+#endif
+
+#ifdef ENABLE_PLUGIN_FORECAST
+#define IF_ENABLE_PLUGIN_FORECAST(...) __VA_ARGS__
+#else
+#define IF_ENABLE_PLUGIN_FORECAST(...)
+#endif
+
+#ifdef ENABLE_PLUGIN_CASHFLOW
+#define IF_ENABLE_PLUGIN_CASHFLOW(...) __VA_ARGS__
+#else
+#define IF_ENABLE_PLUGIN_CASHFLOW(...)
 #endif
 
 #if defined(ENABLE_MQTT)
@@ -314,7 +344,7 @@ class app : public IApp, ComponentControl {
         }
 
         void setRebootFlag() override {
-            #if defined(ENABLE_HISTORY)
+            #if defined(ENABLE_PLUGIN_HISTORY)
             mHistory.backupToFile();
             #endif
             Timer.once([this]() {
@@ -450,7 +480,7 @@ class app : public IApp, ComponentControl {
             }
         }
 
-        #if defined(ENABLE_HISTORY)
+        #if defined(ENABLE_PLUGIN_HISTORY)
         void historyEventListener(uint8_t type) override {
             this->web.historyEvent((HistoryData::StorageType) type);
         }
@@ -471,7 +501,7 @@ class app : public IApp, ComponentControl {
             return mHistory.getLastValueTs((HistoryData::StorageType)type);
         }
 
-        #if defined(ENABLE_HISTORY_LOAD_DATA)
+        #if defined(ENABLE_PLUGIN_HISTORY_LOAD_DATA)
         void addValueToHistory(uint8_t historyType, uint8_t valueType, uint32_t value) override {
             return mHistory.addValue((HistoryStorageType)historyType, valueType, value);
         }
@@ -545,50 +575,60 @@ class app : public IApp, ComponentControl {
 
         bool mqttEnabled;
         #if defined(ENABLE_MQTT)
-        PubMqtt mMqtt;
-        std::vector<OnMqttMessage> mqttMessageListeners;
+            PubMqtt mMqtt;
         #endif
+        std::vector<OnMqttMessage> mqttMessageListeners;
 
         Led led;
 
         // plugins
-        #if defined(PLUGIN_DISPLAY)
+        #if defined(ENABLE_PLUGIN_DISPLAY)
         Display display;
         DisplayData mDispData;
         #endif
-        #if defined(ENABLE_HISTORY)
+        #if defined(ENABLE_PLUGIN_HISTORY)
         HistoryData mHistory;
-        #endif /*ENABLE_HISTORY*/
+        #endif /*ENABLE_PLUGIN_HISTORY*/
 
         // Plugin ZeroExport
-        #if defined(PLUGIN_ZEROEXPORT) && defined(ENABLE_MQTT)
+        #if defined(ENABLE_PLUGIN_ZEROEXPORT) && defined(ENABLE_MQTT)
         ZeroExport zeroExport;
         #endif
         // Plugin ZeroExport - Ende
 
         // Plugin Powermeter
-        #if defined(PLUGIN_POWERMETER) && defined(ENABLE_MQTT)
+        #if defined(ENABLE_PLUGIN_POWERMETER)
         Powermeter powermeter;
         #endif
         // Plugin Powermeter - Ende
 
         // Plugin Consumer
-        #if defined(PLUGIN_CONSUMER) && defined(ENABLE_MQTT)
+        #if defined(ENABLE_PLUGIN_CONSUMER) && defined(ENABLE_MQTT)
         Consumer consumer;
         #endif
         // Plugin Consumer - Ende
 
         // Plugin Battery
-        #if defined(PLUGIN_BATTERY) && defined(ENABLE_MQTT)
+        #if defined(ENABLE_PLUGIN_BATTERY)
         Battery battery;
         #endif
         // Plugin Battery - Ende
 
-        // Plugin Powermeter || Consumer || ZeroExport || Battery
-        #if defined(PLUGIN_POWERMETER) || defined(PLUGIN_CONSUMER) || defined(PLUGIN_ZEROEXPORT) || defined(PLUGIN_BATTERY)
-            #if defined(ENABLE_MQTT)
+        // Plugin Forecast
+        #if defined(ENABLE_PLUGIN_FORECAST)
+        Forecast forecast;
+        #endif
+        // Plugin Forecast - Ende
+
+        // Plugin Cashflow
+        #if defined(ENABLE_PLUGIN_CASHFLOW)
+        Cashflow cashflow;
+        #endif
+        // Plugin Cashflow - Ende
+
+        // Plugin Powermeter || Consumer || ZeroExport || Battery || Forecast || Cashflow
+        #if defined(ENABLE_PLUGIN_POWERMETER) || defined(ENABLE_PLUGIN_CONSUMER) || defined(ENABLE_PLUGIN_ZEROEXPORT) || defined(ENABLE_PLUGIN_BATTERY) || defined(ENABLE_PLUGIN_FORECAST) || defined(ENABLE_PLUGIN_CASHFLOW)
             HttpClientQueue httpQueue;
-            #endif
         #endif
         // Plugin Powermeter || Consumer || ZeroExport || Battery - Ende
 

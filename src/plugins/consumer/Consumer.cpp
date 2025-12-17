@@ -3,9 +3,13 @@
 // Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
 //-----------------------------------------------------------------------------
 
-#if defined(PLUGIN_CONSUMER) && defined(ENABLE_MQTT)
+#if defined(ENABLE_PLUGIN_CONSUMER) && defined(ENABLE_MQTT)
+
+
 
 #include "Consumer.hpp"
+
+
 
 Consumer::Consumer(IApp *app, HmSystem *sys, HttpClientQueue* httpQueue, NewDataCb newDataCb)
     : Component(Type::Consumer)
@@ -31,6 +35,8 @@ Consumer::Consumer(IApp *app, HmSystem *sys, HttpClientQueue* httpQueue, NewData
     , networkConnected {false}
 {}
 
+
+
 void Consumer::setup(SettingConsumer *cfg, Powermeter *pm, const std::string mqttTopic, PubMqtt *mqtt) {
     this->cfg = cfg;
 
@@ -44,6 +50,8 @@ void Consumer::setup(SettingConsumer *cfg, Powermeter *pm, const std::string mqt
 
     this->isInitialized = true;
 }
+
+
 
 void Consumer::loop() {
     if ((!this->isInitialized) || (!this->cfg->enabled))
@@ -168,7 +176,7 @@ cfg.costMax = 0.20;
                 case ConsumerCfg::consumerType::None:
                     break;
 
-                #if defined(CON_TYPE_SHELLY)
+                #if defined(ENABLE_PLUGIN_CONSUMER_TYPE_SHELLY)
                 case ConsumerCfg::consumerType::Shelly:
                     if (this->cfg->debug)
                         Log.info("http request");
@@ -182,26 +190,33 @@ cfg.costMax = 0.20;
                             if (this->cfg->debug)
                                 Log.info("http ok");
 
-                            DynamicJsonDocument doc(2048);
-                            DeserializationError error = deserializeJson(doc, payload);
-
-                            if (error) {
-                                Log.error("pm: loop: cfg: %d error: deserializeJson: %s", cfg->id, error.c_str());
-                                //retval = false;
+                            size_t capacity = payload.length() * 1.5;
+                            if (capacity > ESP.getMaxAllocHeap()) {
+                                Log.error("con: loop: cfg: %d error: JSON too large to parse (%u bytes)", cfg->id, capacity);
+                                return;
                             } else {
-                                if (this->cfg->debug) {
-                                    Log.info("ison: %s %d", parseJsonString(doc, cfg->jsonPathState.c_str()), parseJsonBool(doc, cfg->jsonPathState));
-                                    Log.info("brightness %s %i", parseJsonString(doc, cfg->jsonPathPercent), parseJsonInt(doc, cfg->jsonPathPercent));
+
+                                DynamicJsonDocument doc(capacity);
+                                DeserializationError error = deserializeJson(doc, payload);
+
+                                if (error) {
+                                    Log.error("pm: loop: cfg: %d error: deserializeJson: %s", cfg->id, error.c_str());
+                                    //retval = false;
+                                } else {
+                                    if (this->cfg->debug) {
+                                        Log.info("ison: %s %d", parseJsonString(doc, cfg->jsonPathState.c_str()), parseJsonBool(doc, cfg->jsonPathState));
+                                        Log.info("brightness %s %i", parseJsonString(doc, cfg->jsonPathPercent), parseJsonInt(doc, cfg->jsonPathPercent));
+                                    }
+
+                                    if(parseJsonBool(doc, cfg->jsonPathState) == false)
+                                        cfg->istwertValue = 0;
+                                    else
+                                        cfg->istwertValue = parseJsonInt(doc, cfg->jsonPathPercent);
+
+                                    cfg->power = parseJsonFloat(doc, cfg->jsonPathPower);
+                                    cfg->istwertTsp = millis();
+                                    this->newData = true;
                                 }
-
-                                if(parseJsonBool(doc, cfg->jsonPathState) == false)
-                                    cfg->istwertValue = 0;
-                                else
-                                    cfg->istwertValue = parseJsonInt(doc, cfg->jsonPathPercent);
-
-                                cfg->power = parseJsonFloat(doc, cfg->jsonPathPower);
-                                cfg->istwertTsp = millis();
-                                this->newData = true;
                             }
 
                             Log.info("con: loop: cfg: %d istwert: %d ", cfg->id, cfg->istwertValue);
@@ -214,7 +229,7 @@ cfg.costMax = 0.20;
                         }
                     });
                     break;
-                #endif /*CON_TYPE_SHELLY*/
+                #endif /*ENABLE_PLUGIN_CONSUMER_TYPE_SHELLY*/
             }
             return true;
         }
@@ -237,7 +252,7 @@ cfg.costMax = 0.20;
                     case ConsumerCfg::consumerType::None:
                         break;
 
-                    #if defined(CON_TYPE_SHELLY)
+                    #if defined(ENABLE_PLUGIN_CONSUMER_TYPE_SHELLY)
                     case ConsumerCfg::consumerType::Shelly:
                         std::string url = cfg.urlSet + "?" + cfg.varState;
                         if(cfg.sollwertValue == 0)
@@ -265,7 +280,7 @@ cfg.costMax = 0.20;
                             }
                         });
                         break;
-                    #endif /*CON_TYPE_SHELLY*/
+                    #endif /*ENABLE_PLUGIN_CONSUMER_TYPE_SHELLY*/
                 }
 
 // TODO:
@@ -308,6 +323,8 @@ cfg.costMax = 0.20;
         (this->newDataCb)();
     }
 }
+
+
 
 bool Consumer::parseJsonBool(DynamicJsonDocument& jsonDoc, const std::string& jsonPath) {
     if (jsonPath.length() == 0) return false;
@@ -353,6 +370,8 @@ bool Consumer::parseJsonBool(DynamicJsonDocument& jsonDoc, const std::string& js
     return false;
 }
 
+
+
 int Consumer::parseJsonInt(DynamicJsonDocument& jsonDoc, const std::string& jsonPath) {
     if (jsonPath.length() == 0) return 0;
 
@@ -388,6 +407,8 @@ int Consumer::parseJsonInt(DynamicJsonDocument& jsonDoc, const std::string& json
     return value.is<int>() ? value.as<int>() : 0;
 }
 
+
+
 float Consumer::parseJsonFloat(DynamicJsonDocument& jsonDoc, const std::string& jsonPath) {
     if (jsonPath.length() == 0) return 0.0;
 
@@ -422,6 +443,8 @@ float Consumer::parseJsonFloat(DynamicJsonDocument& jsonDoc, const std::string& 
 
     return value.is<float>() ? value.as<float>() : NAN;
 }
+
+
 
 std::string Consumer::parseJsonString(DynamicJsonDocument& jsonDoc, const std::string& jsonPath) {
     if (jsonPath.length() == 0) return "";
@@ -459,9 +482,13 @@ std::string Consumer::parseJsonString(DynamicJsonDocument& jsonDoc, const std::s
     return value.is<const char*>() ? value.as<const char*>() : "";
 }
 
+
+
 void Consumer::onNetworkConnectionChanged(bool connected) {
     this->networkConnected = connected;
 }
+
+
 
 bool Consumer::onMqttMessage(const std::string& topic, const std::string& payload) {
     if (!this->isInitialized)
@@ -483,6 +510,8 @@ bool Consumer::onMqttMessage(const std::string& topic, const std::string& payloa
     return result;
 }
 
+
+
 bool Consumer::onMqttMessage(const char* topic, const uint8_t* payload, size_t len) {
     if (!this->isInitialized)
         return false;
@@ -503,4 +532,6 @@ bool Consumer::onMqttMessage(const char* topic, const uint8_t* payload, size_t l
     return result;
 }
 
-#endif /*#if defined(PLUGIN_CONSUMER)*/
+
+
+#endif /* #if defined(ENABLE_PLUGIN_CONSUMER) */

@@ -3,7 +3,7 @@
 // Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
 //-----------------------------------------------------------------------------
 
-#if defined(PLUGIN_ZEROEXPORT)
+#if defined(NABLE_PLUGIN_ZEROEXPORT)
 
 #ifndef __POWERMETERx_H__
 #define __POWERMETERx_H__
@@ -684,4 +684,4 @@ class powermeterx {
 
 #endif /*__POWERMETERx_H__*/
 
-#endif /* #if defined(PLUGIN_ZEROEXPORT) */
+#endif /* #if defined(ENABLE_PLUGIN_ZEROEXPORT) */

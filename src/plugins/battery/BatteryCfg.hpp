@@ -3,10 +3,10 @@
 // Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
 //-----------------------------------------------------------------------------
 
-#if defined(PLUGIN_BATTERY)
+#if defined(ENABLE_PLUGIN_BATTERY)
 
-#ifndef __PLUGIN_BATTERY_CFG_HPP__
-#define __PLUGIN_BATTERY_CFG_HPP__
+#ifndef __ENABLE_PLUGIN_BATTERY_CFG_HPP__
+#define __ENABLE_PLUGIN_BATTERY_CFG_HPP__
 
 #include <Arduino.h>
 #include <cstdint>
@@ -21,10 +21,10 @@ class BatteryCfg {
 
         enum class BatteryType_t : uint8_t {
             None = 0U
-            #if defined(BAT_TYPE_HOYMILES)
+            #if defined(ENABLE_PLUGIN_BATTERY_TYPE_HOYMILES)
             , Hoymiles = 1U
             #endif
-            #if defined(BAT_TYPE_MQTT)
+            #if defined(ENABLE_PLUGIN_BATTERY_TYPE_MQTT)
             , MqttU = 2U
             , MqttSoC = 3U
             #endif
@@ -75,6 +75,6 @@ class BatteryCfg {
         float P;
 };
 
-#endif /*__PLUGIN_BATTERY_CFG_HPP__*/
+#endif /*__ENABLE_PLUGIN_BATTERY_CFG_HPP__*/
 
-#endif /*PLUGIN_BATTERY*/
+#endif /*ENABLE_PLUGIN_BATTERY*/

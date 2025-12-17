@@ -640,15 +640,15 @@
                 for(i = -60; i <= 60; i++)
                     offs.push([i, i + " {#NTP_MINUTES}"])
 
-                /*IF_UTIL_I2C*/
+                /*IF_ENABLE_UTIL_I2C*/
                 var i2c_freqs = [
                     [0, "Standard"],
                     [100000, "100 kHz"],
                     [400000, "400 kHz"],
                 ]
-                /*ENDIF_UTIL_I2C*/
+                /*ENDIF_ENABLE_UTIL_I2C*/
 
-                /*IF_UTIL_STORE*/
+                /*IF_ENABLE_UTIL_STORE*/
                 var store_modes = [
                     [0, "-"],
                     [1, "EEPROM"],
@@ -662,7 +662,7 @@
                 var store_i2cAddresss = [
                     [0x57, "0x57 - AT24C32 - 256 kBit = 4 kByte"]
                 ]
-                /*ENDIF_UTIL_STORE*/
+                /*ENDIF_ENABLE_UTIL_STORE*/
 
                 var displays = [
                     [0, "{#DISP_NONE}"],
@@ -814,32 +814,32 @@
                                     ["{#OFFSET_SUNRISE}", select("offs", o.sun.offs, offs)],
                                     ["{#OFFSET_SUNSET}", select("offsEve", o.sun.offsEve, offs)]
                                 ]),
-                                /*IF_UTIL_I2C*/
+                                /*IF_ENABLE_UTIL_I2C*/
                                 grp("{#I2C}", "i2c", [
                                     ["{#I2C_ENABLE}", checkbox("i2c_en", "", o.i2c.en), ...cbClass],
                                     ["{#I2C_PIN_SCL}", select("i2c_pinSCL", o.i2c.pinSCL, getPins())],
                                     ["{#I2C_PIN_SDA}", select("i2c_pinSDA", o.i2c.pinSDA, getPins())],
                                     ["{#I2C_FREQ}", select("i2c_freq", o.i2c.freq, i2c_freqs)],
-                                    // /*IF_UTIL_RTC*/
+                                    // /*IF_ENABLE_UTIL_RTC*/
                                     // ["{#I2C_RTC_ENABLE}", checkbox("i2c_rtc_en", "", o.i2c_rtc.en), ...cbClass],
-                                    // /*ENDIF_UTIL_RTC*/
-                                    // /*IF_UTIL_STORE*/
+                                    // /*ENDIF_ENABLE_UTIL_RTC*/
+                                    // /*IF_ENABLE_UTIL_STORE*/
                                     // ["{#I2C_STORE_ENABLE}", checkbox("i2c_store_en", "", o.i2c_store.en), ...cbClass],
                                     // ["{#I2C_STORE_MODE}", select("i2c_store_mode", o.i2c_store.mode, getMode())],
                                     // ["{#I2C_STORE_SIZE}", select("i2c_store_size", o.i2c_store.size, getSize())],
                                     // ["{#I2C_STORE_ADDRESS}", select("i2c_store_address", o.i2c_store.size, getAddr())],
                                     // ["{#I2C_STORE_FILENAME}", ml("input", {type: "text", id: "i2c_store_filename", value: o.i2c_store.file_name})],
-                                    // /*ENDIF_UTIL_STORE*/
+                                    // /*ENDIF_ENABLE_UTIL_STORE*/
                                 ]),
-                                /*ENDIF_UTIL_I2C*/
-                                /*IF_UTIL_STORE*/
+                                /*ENDIF_ENABLE_UTIL_I2C*/
+                                /*IF_ENABLE_UTIL_STORE*/
                                 grp("{#STORE}", "store", [
                                     ["{#STORE_ENABLE}", checkbox("store_en", "", o.store.en), ...cbClass],
                                     ["{#STORE_MODE}", select("store_mode", o.store.mode, store_modes)],
                                     ["{#STORE_SIZE}", select("store_size", o.store.size, store_sizes)],
                                     ["{#STORE_I2C_ADDRESS}", select("store_i2cAddress", o.store.i2cAddress, store_i2cAddresss)],
                                     ]),
-                                /*ENDIF_UTIL_STORE*/
+                                /*ENDIF_ENABLE_UTIL_STORE*/
                                 grp("{#DISPLAY_CONFIG}", "disp", [
                                     ["{#DISP_TYPE}", select(null, o.disp.type, displays, {id: "type", onchange: function() {hideDispSettings(this)}})],
                                     ["{#DISP_ROTATION}", select("rotation", o.disp.rotation, rotation)],
@@ -877,7 +877,7 @@
                                     ["{#CUSTOM_LINK}", ml("input", {id: "cst_lnk", type: "text", value: o.web.cst_lnk})],
                                     ["{#CUSTOM_LINK_TEXT}", ml("input", {id: "cst_lnk_txt", type: "text", value: o.web.cst_lnk_txt})]
                                 ]),
-                                /*IF_PLUGIN_POWERMETER*/
+                                /*IF_ENABLE_PLUGIN_POWERMETER*/
                                 grp("{#PM}", "pm", [
                                     ["{#PM_CFGS}", getPowermeterCfgs(), "col-12 a-c", "col-12 my-2"],
                                     ["{#PM_ENABLED}", checkbox("pm_enabled", "", o.pm.enabled), ...cbClass],
@@ -886,8 +886,8 @@
                                     ["{#PM_DEBUG}", checkbox("pm_debug", "", o.pm.debug), ...cbClass],
                                     ["{#PM_MQTT_SEND_DATA}", checkbox("pm_mqtt_send_data", "", o.pm.mqttSendData), ...cbClass]
                                 ]),
-                                /*ENDIF_PLUGIN_POWERMETER*/
-                                /*IF_PLUGIN_CONSUMER*/
+                                /*ENDIF_ENABLE_PLUGIN_POWERMETER*/
+                                /*IF_ENABLE_PLUGIN_CONSUMER*/
                                 grp("{#CON}", "con", [
                                     ["{#CON_CFGS}", getConsumerCfgs(), "col-12 a-c", "col-12 my-2"],
                                     ["{#CON_ENABLED}", checkbox("con_enabled", "", o.con.enabled), ...cbClass],
@@ -895,8 +895,8 @@
                                     ["{#CON_LOG_OVER_MQTT}", checkbox("con_log_over_mqtt", "", o.con.log_over_mqtt), ...cbClass],
                                     ["{#CON_DEBUG}", checkbox("con_debug", "", o.con.debug), ...cbClass]
                                 ]),
-                                /*ENDIF_PLUGIN_CONSUMER*/
-                                /*IF_PLUGIN_ZEROEXPORT*/
+                                /*ENDIF_ENABLE_PLUGIN_CONSUMER*/
+                                /*IF_ENABLE_PLUGIN_ZEROEXPORT*/
                                 grp("{#ZE}", "ze", [
                                     ["{#ZE_GROUPS}", getZeroexportGroups(), "col-12 a-c", "col-12 my-2"],
                                     ["{#ZE_ENABLED}", checkbox("ze_enabled", "", o.ze.enabled), ...cbClass],
@@ -904,8 +904,8 @@
                                     ["{#ZE_LOG_OVER_MQTT}", checkbox("ze_log_over_mqtt", "", o.ze.log_over_mqtt), ...cbClass],
                                     ["{#ZE_DEBUG}", checkbox("ze_debug", "", o.ze.debug), ...cbClass]
                                 ]),
-                                /*ENDIF_PLUGIN_ZEROEXPORT*/
-                                /*IF_PLUGIN_BATTERY*/
+                                /*ENDIF_ENABLE_PLUGIN_ZEROEXPORT*/
+                                /*IF_ENABLE_PLUGIN_BATTERY*/
                                 grp("{#BAT}", "bat", [
                                     ["{#BAT_CFGS}", getBatteryCfgs(), "col-12 a-c", "col-12 my-2"],
                                     ["{#BAT_ENABLED}", checkbox("bat_enabled", "", o.bat.enabled), ...cbClass],
@@ -913,7 +913,27 @@
                                     ["{#BAT_LOG_OVER_MQTT}", checkbox("bat_log_over_mqtt", "", o.bat.log_over_mqtt), ...cbClass],
                                     ["{#BAT_DEBUG}", checkbox("bat_debug", "", o.bat.debug), ...cbClass]
                                 ]),
-                                /*ENDIF_PLUGIN_BATTERY*/
+                                /*ENDIF_ENABLE_PLUGIN_BATTERY*/
+                                /*IF_ENABLE_PLUGIN_FORECAST*/
+                                grp("{#FO}", "fo", [
+                                    ["{#FO_CFGS}", getForecastCfgs(), "col-12 a-c", "col-12 my-2"],
+                                    ["{#FO_ENABLED}", checkbox("fo_enabled", "", o.fo.enabled), ...cbClass]
+//                                    ["{#FO_LOG_OVER_WEBSERIAL}", checkbox("fo_log_over_webserial", "", o.fo.log_over_webserial), ...cbClass],
+//                                    ["{#FO_LOG_OVER_MQTT}", checkbox("fo_log_over_mqtt", "", o.fo.log_over_mqtt), ...cbClass],
+//                                    ["{#PM_DEBUG}", checkbox("pm_debug", "", o.pm.debug), ...cbClass],
+//                                    ["{#PM_MQTT_SEND_DATA}", checkbox("pm_mqtt_send_data", "", o.pm.mqttSendData), ...cbClass]
+                                ]),
+                                /*ENDIF_ENABLE_PLUGIN_FORECAST*/
+                                /*IF_ENABLE_PLUGIN_CASHFLOW*/
+                                grp("{#CF}", "cf", [
+                                    ["{#CF_CFGS}", getCashflowCfgs(), "col-12 a-c", "col-12 my-2"],
+                                    ["{#CF_ENABLED}", checkbox("cf_enabled", "", o.cf.enabled), ...cbClass]
+//                                    ["{#CF_LOG_OVER_WEBSERIAL}", checkbox("cf_log_over_webserial", "", o.cf.log_over_webserial), ...cbClass],
+//                                    ["{#CF_LOG_OVER_MQTT}", checkbox("cf_log_over_mqtt", "", o.cf.log_over_mqtt), ...cbClass],
+//                                    ["{#CF_DEBUG}", checkbox("cf_debug", "", o.cf.debug), ...cbClass],
+//                                    ["{#PM_MQTT_SEND_DATA}", checkbox("pm_mqtt_send_data", "", o.pm.mqttSendData), ...cbClass]
+                                ]),
+                                /*ENDIF_ENABLE_PLUGIN_CASHFLOW*/
                                 grp("{#FACTORY_RESET}", "reset", [
                                     ["{#ERASE_ALL_SETTINGS}", ml("input", {type: "button", onclick: factory, value: decode("{#BTN_FACTORY}")})]
                                 ]),
@@ -1181,22 +1201,22 @@
                         region: get("region"),
                         timezone: get("timezone")
                     },
-                    /*IF_UTIL_I2C*/
+                    /*IF_ENABLE_UTIL_I2C*/
                     i2c: {
                         en: get("i2c_en"),
                         pinSCL: get("i2c_pinSCL"),
                         pinSDA: get("i2c_pinSDA"),
                         freq: get("i2c_freq"),
                     },
-                    /*ENDIF_UTIL_I2C*/
-                    /*IF_UTIL_STORE*/
+                    /*ENDIF_ENABLE_UTIL_I2C*/
+                    /*IF_ENABLE_UTIL_STORE*/
                     store: {
                         en: get("store_en"),
                         mode: get("store_mode"),
                         size: get("store_size"),
                         i2cAddress: get("store_i2cAddress")
                     },
-                    /*ENDIF_UTIL_STORE*/
+                    /*ENDIF_ENABLE_UTIL_STORE*/
                     wifi: {
                         ap_pwd: get("wifi_ap_pwd"),
                         ssid: get("ssid"),
@@ -1311,7 +1331,7 @@
                         cst_lnk: get("cst_lnk"),
                         cst_lnk_txt: get("cst_lnk_txt")
                     }
-                    /*IF_PLUGIN_POWERMETER*/
+                    /*IF_ENABLE_PLUGIN_POWERMETER*/
                     ,pm: {
                         enabled: get("pm_enabled"),
                         log_over_webserial: get("pm_log_over_webserial"),
@@ -1320,8 +1340,8 @@
                         mqttSendData: get("pm_mqtt_send_data"),
                         cfgs: settings.pm.cfgs
                     }
-                    /*ENDIF_PLUGIN_POWERMETER*/
-                    /*IF_PLUGIN_CONSUMER*/
+                    /*ENDIF_ENABLE_PLUGIN_POWERMETER*/
+                    /*IF_ENABLE_PLUGIN_CONSUMER*/
                     ,con: {
                         enabled: get("con_enabled"),
                         log_over_webserial: get("con_log_over_webserial"),
@@ -1329,8 +1349,8 @@
                         debug: get("con_debug"),
                         cfgs: settings.con.cfgs
                     }
-                    /*ENDIF_PLUGIN_CONSUMER*/
-                    /*IF_PLUGIN_ZEROEXPORT*/
+                    /*ENDIF_ENABLE_PLUGIN_CONSUMER*/
+                    /*IF_ENABLE_PLUGIN_ZEROEXPORT*/
                     ,ze: {
                         enabled: get("ze_enabled"),
                         log_over_webserial: get("ze_log_over_webserial"),
@@ -1338,8 +1358,8 @@
                         debug: get("ze_debug"),
                         groups: settings.ze.groups
                     }
-                    /*ENDIF_PLUGIN_ZEROEXPORT*/
-                    /*IF_PLUGIN_BATTERY*/
+                    /*ENDIF_ENABLE_PLUGIN_ZEROEXPORT*/
+                    /*IF_ENABLE_PLUGIN_BATTERY*/
                     ,bat: {
                         enabled: get("bat_enabled"),
                         log_over_webserial: get("bat_log_over_webserial"),
@@ -1347,7 +1367,27 @@
                         debug: get("bat_debug"),
                         cfgs: settings.bat.cfgs
                     }
-                    /*ENDIF_PLUGIN_BATTERY*/
+                    /*ENDIF_ENABLE_PLUGIN_BATTERY*/
+                    /*IF_ENABLE_PLUGIN_FORECAST*/
+                    ,fo: {
+                        enabled: get("fo_enabled"),
+//                        log_over_webserial: get("fo_log_over_webserial"),
+//                        log_over_mqtt: get("fo_log_over_mqtt"),
+//                        debug: get("fo_debug"),
+//                        mqttSendData: get("fo_mqtt_send_data"),
+//                        cfgs: settings.fo.cfgs || []
+                    }
+                    /*ENDIF_ENABLE_PLUGIN_FORECAST*/
+                    /*IF_ENABLE_PLUGIN_CASHFLOW*/
+                    ,cf: {
+                        enabled: get("cf_enabled"),
+//                        log_over_webserial: get("cf_log_over_webserial"),
+//                        log_over_mqtt: get("cf_log_over_mqtt"),
+//                        debug: get("cf_debug"),
+//                        mqttSendData: get("cf_mqtt_send_data"),
+//                        cfgs: settings.cf.cfgs
+                    }
+                    /*ENDIF_ENABLE_PLUGIN_CASHFLOW*/
                 }
 
                 if(get("del_pwd"))
@@ -1365,7 +1405,7 @@
                 }, "POST", JSON.stringify(json))
             }
 
-            /*IF_PLUGIN_POWERMETER*/
+            /*IF_ENABLE_PLUGIN_POWERMETER*/
             function getPowermeterCfgs() {
                 let list = settings.pm.cfgs
                 let html = []
@@ -1447,24 +1487,24 @@
 
                 let pmTypes = [
                     [0, "None"]
-                    /*IF_PM_TYPE_SHELLY*/
+                    /*IF_ENABLE_PLUGIN_POWERMETER_TYPE_SHELLY*/
                     , [1, "Shelly"]
-                    /*ENDIF_PM_TYPE_SHELLY*/
-                    /*IF_PM_TYPE_TASMOTA*/
-//                    , [2, "Tasmota"]
-                    /*ENDIF_PM_TYPE_TASMOTA*/
-                    /*IF_PM_TYPE_MQTT*/
+                    /*ENDIF_ENABLE_PLUGIN_POWERMETER_TYPE_SHELLY*/
+                    /*IF_ENABLE_PLUGIN_POWERMETER_TYPE_TASMOTA*/
+                    , [2, "Tasmota"]
+                    /*ENDIF_ENABLE_PLUGIN_POWERMETER_TYPE_TASMOTA*/
+                    /*IF_ENABLE_PLUGIN_POWERMETER_TYPE_MQTT*/
                     , [3, "Mqtt"]
-                    /*ENDIF_PM_TYPE_MQTT*/
-                    /*IF_PM_TYPE_HICHI*/
-//                    , [4, "Hichi"]
-                    /*ENDIF_PM_TYPE_HICHI*/
-                    /*IF_PM_TYPE_TIBBER*/
+                    /*ENDIF_ENABLE_PLUGIN_POWERMETER_TYPE_MQTT*/
+                    /*IF_ENABLE_PLUGIN_POWERMETER_TYPE_HICHI*/
+                    , [4, "Hichi"]
+                    /*ENDIF_ENABLE_PLUGIN_POWERMETER_TYPE_HICHI*/
+                    /*IF_ENABLE_PLUGIN_POWERMETER_TYPE_TIBBER*/
                     , [5, "Tibber"]
-                    /*ENDIF_PM_TYPE_TIBBER*/
-                    /*IF_PM_TYPE_SHRDZM*/
-//                    , [6, "Shrdzm"]
-                    /*ENDIF_PM_TYPE_SHRDZM*/
+                    /*ENDIF_ENABLE_PLUGIN_POWERMETER_TYPE_TIBBER*/
+                    /*IF_ENABLE_PLUGIN_POWERMETER_TYPE_SHRDZM*/
+                    , [6, "Shrdzm"]
+                    /*ENDIF_ENABLE_PLUGIN_POWERMETER_TYPE_SHRDZM*/
                 ]
 
                 let obj = {
@@ -1616,9 +1656,9 @@
                     modalClose()
                 }
             }
-            /*ENDIF_PLUGIN_POWERMETER*/
+            /*ENDIF_ENABLE_PLUGIN_POWERMETER*/
 
-            /*IF_PLUGIN_CONSUMER*/
+            /*IF_ENABLE_PLUGIN_CONSUMER*/
             function getConsumerCfgs() {
                 let list = settings.con.cfgs
                 let html = []
@@ -1718,9 +1758,9 @@
 
                 let conTypes = [
                     [0, "None"]
-                    /*IF_CON_TYPE_SHELLY*/
+                    /*IF_ENABLE_PLUGIN_CONSUMER_TYPE_SHELLY*/
                     , [1, "Shelly"]
-                    /*ENDIF_CON_TYPE_SHELLY*/
+                    /*ENDIF_ENABLE_PLUGIN_CONSUMER_TYPE_SHELLY*/
                 ]
 
                 let obj = {
@@ -1914,9 +1954,9 @@
                     modalClose()
                 }
             }
-            /*ENDIF_PLUGIN_CONSUMER*/
+            /*ENDIF_ENABLE_PLUGIN_CONSUMER*/
 
-            /*IF_PLUGIN_ZEROEXPORT*/
+            /*IF_ENABLE_PLUGIN_ZEROEXPORT*/
             function getZeroexportGroups() {
                 let list = settings.ze.groups
                 let html = []
@@ -2320,9 +2360,9 @@ invPmGetPower: 1
                 }
                 document.getElementById("ivLines").replaceChildren(...zeGetIvList(grpId))
             }
-            /*ENDIF_PLUGIN_ZEROEXPORT*/
+            /*ENDIF_ENABLE_PLUGIN_ZEROEXPORT*/
 
-            /*IF_PLUGIN_BATTERY*/
+            /*IF_ENABLE_PLUGIN_BATTERY*/
             function getBatteryCfgs() {
                 let list = settings.bat.cfgs
                 let html = []
@@ -2405,13 +2445,13 @@ invPmGetPower: 1
 
                 let batTypes = [
                     [0, "None"]
-                    /*IF_BAT_TYPE_HOYMILES*/
+                    /*IF_ENABLE_PLUGIN_BATTERY_TYPE_HOYMILES*/
                     , [1, "Hoymiles PV Input"]
-                    /*ENDIF_BAT_TYPE_HOYMILES*/
-                    /*IF_BAT_TYPE_MQTT*/
+                    /*ENDIF_ENABLE_PLUGIN_BATTERY_TYPE_HOYMILES*/
+                    /*IF_ENABLE_PLUGIN_BATTERY_TYPE_MQTT*/
                     , [2, "MQTT U"]
                     , [3, "MQTT SoC"]
-                    /*ENDIF_BAT_TYPE_MQTT*/
+                    /*ENDIF_ENABLE_PLUGIN_BATTERY_TYPE_MQTT*/
                 ]
 
                 let ivIds = []
@@ -2532,7 +2572,225 @@ invPmGetPower: 1
                     modalClose()
                 }
             }
-            /*ENDIF_PLUGIN_BATTERY*/
+            /*ENDIF_ENABLE_PLUGIN_BATTERY*/
+
+            /*IF_ENABLE_PLUGIN_FORECAST*/
+            function getForecastCfgs() {
+                let list = settings.fo.cfgs
+                let html = []
+
+                html.push(
+                    ml("div", {class: "row my-3"}, [
+                        ml("div", {class: "col bold"}, "{#FO_CFG_NAME}"),
+                        ml("div", {class: "col col-sm-0 bold"}, "{#FO_CFG_ENABLED}"),
+                        ml("div", {class: "col-1 col-sm-2 bold h-c"}),
+                        ml("div", {class: "col-1 col-sm-2 bold h-c"})
+                    ])
+                )
+
+                if(undefined !== list) {
+                    if(list.length) {
+                        for(el of list) {
+                            if(el.del)
+                                continue
+                            if(undefined === el.modified)
+                                el.modified = false;
+
+                            html.push(
+                                ml("div", {class: "row my-1 py-2 line"}, [
+                                    ml("div", {class: "col"}, el.name),
+                                    ml("div", {class: "col col-sm-0"}, badge(el.enabled, ((el.enabled) ? "{#ENABLED}" : "{#DISABLED}"))),
+                                    ml("div", {class: "col-3"}, ml("div", {class: "row", style: "justify-content: space-between"}, [
+                                        ml("div", {}),
+                                        ml("div", {class: "flex"}, [
+                                            mlNs("svg", {viewBox: "0 0 16 16", class: "mr-4", width: 20, height: 20, "data-id": el.id, style: "fill: var(--fg); cursor: pointer", onclick: function() { foModal(this.dataset.id) }}, getSvgPathes(iconGear)),
+                                            mlNs("svg", {viewBox: "0 0 16 16", class: "mr-2", width: 20, height: 20, "data-id": el.id, style: "fill: var(--fg); cursor: pointer", onclick: function() { move(settings.fo.cfgs, parseInt(this.dataset.id), "down", "fo", getForecastCfgs)}}, getSvgPathes(iconExpand)),
+                                            mlNs("svg", {viewBox: "0 0 16 16", class: "mr-4", width: 20, height: 20, "data-id": el.id, style: "fill: var(--fg); cursor: pointer", onclick: function() { move(settings.fo.cfgs, parseInt(this.dataset.id), "up", "fo", getForecastCfgs)}}, getSvgPathes(iconColapse)),
+                                            mlNs("svg", {viewBox: "0 0 16 16", width: 20, height: 20, "data-id": el.id, style: "fill: red; cursor: pointer", onclick: function() { foDel(this.dataset.id) }}, getSvgPathes(iconDel)),
+                                        ])
+                                    ]))
+                                ])
+                            )
+                        }
+                    }
+                }
+
+                html.push(ml("div", {class: "row my-4", style: "justify-content: space-between"}, [
+                    ml("div", {}),
+                    ml("div", {}, ml("input", {type: "button", value: decode("{#FO_BTN_CFG_ADD}"), onclick: () => { foModal() }}))
+                ]))
+
+                return ml("div", {id: "fo"}, html)
+
+                function foDel(id) {
+                    for(let i = 0; i < settings.fo.cfgs.length; i++) {
+                        if(settings.fo.cfgs[i].id == id) {
+                            settings.fo.cfgs[i].del = true
+                            changes.push({path: "fo"})
+                            setHide("save", (changes.length == 0))
+                            setHide("warn", (changes.length == 0))
+                        }
+                    }
+                    document.getElementById("fo").replaceChildren(getForecastCfgs())
+                }
+
+            }
+
+            function foModal(id) {
+
+                function getFoById(id) {
+                    for(fo of settings.fo.cfgs) {
+                        if(fo.id == id)
+                            return fo
+                    }
+                    return undefined
+                }
+
+                function getFoPosById(id) {
+                    let i = 0
+                    for(fo of settings.fo.cfgs) {
+                        if(fo.id == id)
+                            return i
+                        i++
+                    }
+                    return undefined
+                }
+
+                let foTypes = [
+                    [0, "None"]
+                    /*IF_ENABLE_PLUGIN_FORECAST_ENABLE_TYPE_MQTT*/
+                    , [1, "MQTT"]
+                    /*ENDIF_ENABLE_PLUGIN_FORECAST_ENABLE_TYPE_MQTT*/
+                    /*IF_ENABLE_PLUGIN_FORECAST_ENABLE_TYPE_FORECASTSOLAR*/
+                    , [2, "forecast.solar"]
+                    /*ENDIF_ENABLE_PLUGIN_FORECAST_ENABLE_TYPE_FORECASTSOLAR*/
+                    /*IF_ENABLE_PLUGIN_FORECAST_ENABLE_TYPE_SOLCAST*/
+                    , [3, "Solcast"]
+                    /*ENDIF_ENABLE_PLUGIN_FORECAST_ENABLE_TYPE_SOLCAST*/
+                    /*IF_ENABLE_PLUGIN_FORECAST_ENABLE_TYPE_METEOMATICS*/
+                    , [4, "Meteomatics"]
+                    /*ENDIF_ENABLE_PLUGIN_FORECAST_ENABLE_TYPE_METEOMATICS*/
+                ]
+
+                let obj = {
+                    enabled: false,
+                    name: "",
+                    type: 0,
+
+                    isNew: (undefined === id)
+                }
+
+                if(undefined === id) {
+                    let nextId = 0
+                    for(cfg of settings.fo.cfgs) {
+                        if(cfg.id >= nextId)
+                            nextId = cfg.id + 1
+                    }
+                    obj.id = nextId
+                } else {
+                    obj = getFoById(id)
+                }
+
+                var html = ml("div", {}, [
+                    tabs(["{#FO_CFG_TAB_GENERAL}", "{#FO_CFG_TAB_PROPERTIES}"]),
+                    // General
+                    ml("div", {id: "div{#FO_CFG_TAB_GENERAL}", class: "tab-content"}, [
+                        // enabled
+                        divRow("{#FO_CFG_ENABLED}:",
+                            checkbox("foCfg_enabled", "", obj.enabled)
+                        ),
+                        // name
+                        divRow("{#FO_CFG_NAME}:",
+                            ml("input", {id: "foCfg_name", class: "text", type: "text", value: obj.name}, null)
+                        ),
+                    ]),
+                    // Properties
+                    ml("div", {id: "div{#FO_CFG_TAB_PROPERTIES}", class: "tab-content hide"}, [
+                        // type
+                        divRow("{#FO_CFG_TYPE}:",
+                            select(null, obj.type, foTypes, {id: "foCfg_type"})
+//                            select(null, obj.type, pmTypes, {id: "pmCfg_type", onchange: function() {hidePmTypeSettings(this)}})
+// TODO: überflüssige Elemente ausblenden wenn nicht benötigt ... warten bis alle Elemente vorhanden sind
+                        ),
+                    ]),
+                    // Global
+                    ml("div", {class: "row mt-5", style: "justify-content: space-between"}, [
+                        ml("div", {id: "res"}, ""),
+                        ml("div", {class: "flex"}, [
+                            ml("input", {type: "button", value: "{#BTN_CANCEL}", class: "mr-2", onclick: function() { modalClose() }}),
+                            ml("input", {type: "button", value: decode((undefined === id) ? "{#BTN_ADD}" : "{#BTN_CLOSE}"), onclick: function() { save(obj.id, obj.isNew) }})
+                        ])
+                    ])
+                ]);
+
+                modal("{#FO_BTN_CFG_EDIT}: " + obj.name, html)
+
+                function save(id, isNew) {
+                    let el = {
+                        // General
+                        id: id,
+                        modified: true,
+                        enabled: get("foCfg_enabled"),
+                        name: get("foCfg_name"),
+                        // Properties
+                        type: get("foCfg_type"),
+                    }
+
+                    if(!isNew)
+                        settings.fo.cfgs.splice(getFoPosById(id), 1, el)
+                    else
+                        settings.fo.cfgs.push(el)
+
+                    document.getElementById("fo").replaceChildren(getForecastCfgs())
+                    changes.push({path: "fo"})
+                    setHide("save", (changes.length == 0))
+                    setHide("warn", (changes.length == 0))
+                    modalClose()
+                }
+
+            }
+            /*ENDIF_ENABLE_PLUGIN_FORECAST*/
+
+            /*IF_ENABLE_PLUGIN_CASHFLOW*/
+            function getCashflowCfgs() {
+                let list = settings.cf.cfgs
+                let html = []
+
+                html.push(
+                    ml("div", {class: "row my-3"}, [
+                        ml("div", {class: "col bold"}, "{#CF_CFG_NAME}"),
+                        ml("div", {class: "col col-sm-0 bold"}, "{#CF_CFG_ENABLED}"),
+                        ml("div", {class: "col-1 col-sm-2 bold h-c"}),
+                        ml("div", {class: "col-1 col-sm-2 bold h-c"})
+                    ])
+                )
+
+// TODO
+
+                html.push(ml("div", {class: "row my-4", style: "justify-content: space-between"}, [
+                    ml("div", {}),
+                    ml("div", {}, ml("input", {type: "button", value: decode("{#CF_BTN_CFG_ADD}"), onclick: () => { cfModal() }}))
+                ]))
+
+                return ml("div", {id: "cf"}, html)
+
+                function cfDel(id) {
+                    for(let i = 0; i < settings.cf.cfgs.length; i++) {
+                        if(settings.cf.cfgs[i].id == id) {
+                            settings.cf.cfgs[i].del = true
+                            changes.push({path: "cf"})
+                            setHide("save", (changes.length == 0))
+                            setHide("warn", (changes.length == 0))
+                        }
+                    }
+                    document.getElementById("cf").replaceChildren(getCashflowCfgs())
+                }
+            }
+
+            function cfModal(id) {
+
+            }
+            /*ENDIF_ENABLE_PLUGIN_CASHFLOW*/
 
         </script>
     </body>

@@ -51,10 +51,10 @@
 //#define ENABLE_MQTT
 
 // display plugin
-//#define PLUGIN_DISPLAY
+//#define ENABLE_PLUGIN_DISPLAY
 
 // history graph (WebUI)
-//#define ENABLE_HISTORY
+//#define ENABLE_PLUGIN_HISTORY
 
 // inverter simulation
 //#define ENABLE_SIMULATOR

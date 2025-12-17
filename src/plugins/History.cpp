@@ -3,7 +3,7 @@
 // Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
 //-----------------------------------------------------------------------------
 
-#if defined(ENABLE_HISTORY)
+#if defined(ENABLE_PLUGIN_HISTORY)
 
 #include "History.hpp"
 #include <LittleFS.h>
@@ -16,7 +16,7 @@ HistoryData::HistoryData(IApp *app, HmSystem *sys, OnUpdateEvent onUpdateEvent)
     , sys {sys}
 
     , curPwrDay {}
-    #if defined(ENABLE_HISTORY_YIELD_PER_DAY)
+    #if defined(ENABLE_PLUGIN_HISTORY_YIELD_PER_DAY)
     , yieldDay {}
     #endif
 
@@ -36,7 +36,7 @@ HistoryData::HistoryData(IApp *app, HmSystem *sys, OnUpdateEvent onUpdateEvent)
 
 void HistoryData::setup(SettingDtu *config) {
     this->curPwrDay.refreshCycle = config->sendInterval;
-    #if defined(ENABLE_HISTORY_YIELD_PER_DAY)
+    #if defined(ENABLE_PLUGIN_HISTORY_YIELD_PER_DAY)
     this->yieldDay.refreshCycle = 60;
     #endif
 
@@ -86,7 +86,7 @@ void HistoryData::tickerSecond() {
         }
     }
 
-    #if defined(ENABLE_HISTORY_YIELD_PER_DAY)
+    #if defined(ENABLE_PLUGIN_HISTORY_YIELD_PER_DAY)
     if(((++(this->yieldDay.loopCnt)) % this->yieldDay.refreshCycle) == 0) {
         this->yieldDay.loopCnt = 0;
         if (*this->ts > this->app->getSunset()) {
@@ -113,7 +113,7 @@ uint16_t HistoryData::valueAt(StorageType type, uint16_t i) {
         case StorageType::PowerDay:
             s = &this->curPwrDay;
             break;
-        #if defined(ENABLE_HISTORY_YIELD_PER_DAY)
+        #if defined(ENABLE_PLUGIN_HISTORY_YIELD_PER_DAY)
         case StorageType::Yield:
             s = &this->yieldDay;
             idx = (s->listIdx + i) % DataLength;
@@ -133,7 +133,7 @@ void HistoryData::getValues(StorageType type, JsonArray data) {
         case StorageType::PowerDay:
             storage = &this->curPwrDay;
             break;
-        #if defined(ENABLE_HISTORY_YIELD_PER_DAY)
+        #if defined(ENABLE_PLUGIN_HISTORY_YIELD_PER_DAY)
         case StorageType::Yield:
             storage = &this->yieldDay;
             offs = storage->listIdx;

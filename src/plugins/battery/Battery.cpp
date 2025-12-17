@@ -3,9 +3,13 @@
 // Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
 //-----------------------------------------------------------------------------
 
-#if defined(PLUGIN_BATTERY) && defined(ENABLE_MQTT)
+#if defined(ENABLE_PLUGIN_BATTERY)
+
+
 
 #include "Battery.hpp"
+
+
 
 Battery::Battery(IApp *app, HmSystem *sys, HttpClientQueue* httpQueue, NewDataCb newDataCb)
     : Component(Type::Battery)
@@ -14,8 +18,10 @@ Battery::Battery(IApp *app, HmSystem *sys, HttpClientQueue* httpQueue, NewDataCb
 
     , cfg {nullptr}
 
+    #if defined(ENABLE_MQTT)
     , mqttTopic {}
     , mqtt {nullptr}
+    #endif
 
     , isInitialized {false}
 
@@ -29,32 +35,44 @@ Battery::Battery(IApp *app, HmSystem *sys, HttpClientQueue* httpQueue, NewDataCb
     , networkConnected {false}
 {}
 
-void Battery::setup(SettingBattery *cfg, const std::string mqttTopic, PubMqtt *mqtt) {
-    this->cfg = cfg;
-    this->mqttTopic = mqttTopic;
-    this->mqtt = mqtt;
 
-    if(cfg->enabled) {
-        this->mqtt->subscribe("bat/ctrl/#", PubMqtt::QOS_2);
 
-        forEachCfg([this](BatteryCfg& cfg) {
-            if ((cfg.type == BatteryCfg::BatteryType_t::MqttU) || (cfg.type == BatteryCfg::BatteryType_t::MqttSoC)) {
-                if(!cfg.topicSoC.empty())
-                    this->mqtt->subscribeExtern(cfg.topicSoC, PubMqtt::QOS_2);
+#if defined(ENABLE_MQTT)
+    void Battery::setup(SettingBattery *cfg, const std::string mqttTopic, PubMqtt *mqtt) {
+        this->cfg = cfg;
+        this->mqttTopic = mqttTopic;
+        this->mqtt = mqtt;
 
-                if(!cfg.topicU.empty())
-                    this->mqtt->subscribeExtern(cfg.topicU, PubMqtt::QOS_2);
+        if(cfg->enabled) {
+            this->mqtt->subscribe("bat/ctrl/#", PubMqtt::QOS_2);
 
-                if(!cfg.topicP.empty())
-                    this->mqtt->subscribeExtern(cfg.topicP, PubMqtt::QOS_2);
-            }
+            forEachCfg([this](BatteryCfg& cfg) {
+                if ((cfg.type == BatteryCfg::BatteryType_t::MqttU) || (cfg.type == BatteryCfg::BatteryType_t::MqttSoC)) {
+                    if(!cfg.topicSoC.empty())
+                        this->mqtt->subscribeExtern(cfg.topicSoC, PubMqtt::QOS_2);
 
-            return true; // continue loop over cfgs
-        });
+                    if(!cfg.topicU.empty())
+                        this->mqtt->subscribeExtern(cfg.topicU, PubMqtt::QOS_2);
+
+                    if(!cfg.topicP.empty())
+                        this->mqtt->subscribeExtern(cfg.topicP, PubMqtt::QOS_2);
+                }
+
+                return true; // continue loop over cfgs
+            });
+        }
+
+        this->isInitialized = true;
     }
+#else
+    void Battery::setup(SettingBattery *cfg) {
+        this->cfg = cfg;
 
-    this->isInitialized = true;
-}
+        this->isInitialized = true;
+    }
+#endif
+
+
 
 void Battery::loop() {
     if ((!this->isInitialized) || (!this->cfg->enabled))
@@ -87,7 +105,7 @@ void Battery::loop() {
         }
 
         if (!cfg.mainSwitchInitialized) {
-        //     if (((1 << bit) && store_read<uint8_t>(STORE_PLUGIN_BATTERY_MAiNSWITCH + addr)) > 0) {
+        //     if (((1 << bit) && store_read<uint8_t>(STORE_ENABLE_PLUGIN_BATTERY_MAiNSWITCH + addr)) > 0) {
         //         cfg.mainSwitch = true;
         //         this->newData = true;
         //     } else {
@@ -145,9 +163,9 @@ void Battery::loop() {
             return true;
         }
         if ((cfg.mainSwitch == true) && (cfg.value < cfg.limitOff)) {
-        //     uint8_t eeValue = store_read<uint8_t>(STORE_PLUGIN_BATTERY_MAiNSWITCH + addr);
+        //     uint8_t eeValue = store_read<uint8_t>(STORE_ENABLE_PLUGIN_BATTERY_MAiNSWITCH + addr);
         //     eeValue &= ~(1 << bit);
-        //     store_write<uint8_t>(STORE_PLUGIN_BATTERY_MAiNSWITCH + addr, eeValue);
+        //     store_write<uint8_t>(STORE_ENABLE_PLUGIN_BATTERY_MAiNSWITCH + addr, eeValue);
 
             cfg.mainSwitch = false;
 
@@ -169,10 +187,15 @@ void Battery::loop() {
     }
 }
 
+
+
 void Battery::onNetworkConnectionChanged(bool connected) {
     this->networkConnected = connected;
 }
 
+
+
+#if defined(ENABLE_MQTT)
 bool Battery::onMqttMessage(const std::string& topic, const std::string& payload) {
     if (!this->isInitialized)
         return false;
@@ -190,25 +213,40 @@ bool Battery::onMqttMessage(const std::string& topic, const std::string& payload
 
             // topicSoC
             if (mqttHelper::matchTopic(cfg.topicSoC, topic)) {
+                float oldSoC = cfg.SoC;
                 if (checkIntegerProperty(topic, cfg.topicSoC, payload, &cfg.SoC, &this->log)) {
                     topicHasTargetReached = true;
-                    Log.info("bat: mqtt SoC %.2f %", cfg.SoC);
+                    if (cfg.SoC != oldSoC) {
+                        Log.info("bat: mqtt SoC %.2f %", cfg.SoC);
+                    } else {
+                        Log.debug(DebugPrint::Function::Battery, "bat: mqtt SoC no change %.2f %", cfg.SoC);
+                    }
                 }
             }
 
             // topicU
             if (mqttHelper::matchTopic(cfg.topicU, topic)) {
+                float oldU = cfg.U;
                 if (checkIntegerProperty(topic, cfg.topicU, payload, &cfg.U, &this->log)) {
                     topicHasTargetReached = true;
-                    Log.info("bat: mqtt U %.2f V", cfg.U);
+                    if (cfg.U != oldU) {
+                        Log.info("bat: mqtt U %.2f V", cfg.U);
+                    } else {
+                        Log.debug(DebugPrint::Function::Battery, "bat: mqtt U no change %.2f V", cfg.U);
+                    }
                 }
             }
 
             // topicP
             if (mqttHelper::matchTopic(cfg.topicP, topic)) {
+                float oldP = cfg.P;
                 if (checkIntegerProperty(topic, cfg.topicP, payload, &cfg.P, &this->log)) {
                     topicHasTargetReached = true;
-                    Log.info("bat: mqtt P %.2f W", cfg.P);
+                    if (cfg.P != oldP) {
+                        Log.info("bat: mqtt P %.2f W", cfg.P);
+                    } else {
+                        Log.debug(DebugPrint::Function::Battery, "bat: mqtt P no change %.2f W", cfg.P);
+                    }
                 }
             }
 
@@ -229,5 +267,8 @@ bool Battery::onMqttMessage(const std::string& topic, const std::string& payload
 
     return topicHasTargetReached;
 }
+#endif
 
-#endif /*PLUGIN_BATTERY*/
+
+
+#endif /* #if defined(ENABLE_PLUGIN_BATTERY) */

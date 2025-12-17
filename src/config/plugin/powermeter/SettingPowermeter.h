@@ -3,7 +3,7 @@
 // Creative Commons - http://creativecommons.org/licenses/by-nc-sa/4.0/deed
 //-----------------------------------------------------------------------------
 
-#if defined(PLUGIN_POWERMETER) && defined(ENABLE_MQTT)
+#if defined(ENABLE_PLUGIN_POWERMETER)
 
 #ifndef __SETTING_PLUGIN_POWERMETER_H__
 #define __SETTING_PLUGIN_POWERMETER_H__
@@ -30,6 +30,6 @@ class SettingPowermeter : public SettingBase {
         bool mqttSendData;
 };
 
-#endif /*__SETTING_PLUGIN_POWERMETER_H__*/
+#endif /* __SETTING_PLUGIN_POWERMETER_H__ */
 
-#endif /*#if defined(PLUGIN_POWERMETER)*/
+#endif /* #if defined(ENABLE_PLUGIN_POWERMETER) */

@@ -3,10 +3,10 @@
 // Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
 //-----------------------------------------------------------------------------
 
-#if defined(PLUGIN_CONSUMER)
+#if defined(ENABLE_PLUGIN_CONSUMER)
 
-#ifndef __PLUGIN_CONSUMER_CFG_HPP__
-#define __PLUGIN_CONSUMER_CFG_HPP__
+#ifndef __ENABLE_PLUGIN_CONSUMER_CFG_HPP__
+#define __ENABLE_PLUGIN_CONSUMER_CFG_HPP__
 
 #include <cstdint>
 #include <vector>
@@ -32,7 +32,7 @@ class ConsumerCfg {
 
         enum class consumerType : uint8_t {
             None = 0U
-//            #if defined(CON_TYPE_SHELLY)
+//            #if defined(ENABLE_PLUGIN_CONSUMER_TYPE_SHELLY)
             , Shelly = 1U
 //            #endif
 //            #if defined(CON_TYPE_TASMOTA)
@@ -112,6 +112,6 @@ uint8_t sollwertValue;
 //        consumerTarget con_target;
 };
 
-#endif /*__PLUGIN_CONSUMER_CFG_HPP__*/
+#endif /*__ENABLE_PLUGIN_CONSUMER_CFG_HPP__*/
 
-#endif /*PLUGIN_CONSUMER*/
+#endif /*ENABLE_PLUGIN_CONSUMER*/

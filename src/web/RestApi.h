@@ -19,17 +19,23 @@
 #include "../version.h"
 
 
-#if defined(PLUGIN_ZEROEXPORT)
+#if defined(ENABLE_PLUGIN_ZEROEXPORT)
 #include "../plugins/zeroExport/ZeroExport.hpp"
 #endif
-#if defined(PLUGIN_POWERMETER)
+#if defined(ENABLE_PLUGIN_POWERMETER)
 #include "../plugins/powermeter/Powermeter.hpp"
 #endif
-#if defined(PLUGIN_CONSUMER)
+#if defined(ENABLE_PLUGIN_CONSUMER)
 #include "../plugins/consumer/Consumer.hpp"
 #endif
-#if defined(PLUGIN_BATTERY)
+#if defined(ENABLE_PLUGIN_BATTERY)
 #include "../plugins/battery/Battery.hpp"
+#endif
+#if defined(ENABLE_PLUGIN_FORECAST)
+#include "../plugins/forecast/Forecast.h"
+#endif
+#if defined(ENABLE_PLUGIN_CASHFLOW)
+#include "../plugins/cashflow/Cashflow.h"
 #endif
 
 #if defined(F) && defined(ESP32)
@@ -48,17 +54,23 @@ class RestApi {
             , settings {nullptr}
             , mConfig {nullptr}
 
-            #if defined(PLUGIN_ZEROEXPORT)
+            #if defined(ENABLE_PLUGIN_ZEROEXPORT)
             , ze {nullptr}
             #endif
-            #if defined(PLUGIN_POWERMETER)
+            #if defined(ENABLE_PLUGIN_POWERMETER)
             , pm {nullptr}
             #endif
-            #if defined(PLUGIN_CONSUMER)
+            #if defined(ENABLE_PLUGIN_CONSUMER)
             , con {nullptr}
             #endif
-            #if defined(PLUGIN_BATTERY)
+            #if defined(ENABLE_PLUGIN_BATTERY)
             , bat {nullptr}
+            #endif
+            #if defined(ENABLE_PLUGIN_FORECAST)
+            , fo {nullptr}
+            #endif
+            #if defined(ENABLE_PLUGIN_CASHFLOW)
+            , cf {nullptr}
             #endif
         {
             mTimezoneOffset = 0;
@@ -68,32 +80,44 @@ class RestApi {
         }
 
         void setup(Settings *settings
-            #if defined(PLUGIN_ZEROEXPORT) && defined(ENABLE_MQTT)
+            #if defined(ENABLE_PLUGIN_ZEROEXPORT) && defined(ENABLE_MQTT)
             , ZeroExport* ze
             #endif
-            #if defined(PLUGIN_POWERMETER) && defined(ENABLE_MQTT)
+            #if defined(ENABLE_PLUGIN_POWERMETER)
             , Powermeter* pm
             #endif
-            #if defined(PLUGIN_CONSUMER) && defined(ENABLE_MQTT)
+            #if defined(ENABLE_PLUGIN_CONSUMER) && defined(ENABLE_MQTT)
             , Consumer* con
             #endif
-            #if defined(PLUGIN_BATTERY) && defined(ENABLE_MQTT)
+            #if defined(ENABLE_PLUGIN_BATTERY)
             , Battery* bat
+            #endif
+            #if defined(ENABLE_PLUGIN_FORECAST)
+            , Forecast* fo
+            #endif
+            #if defined(ENABLE_PLUGIN_CASHFLOW)
+            , Cashflow* cf
             #endif
         ) {
             this->settings = settings;
             mConfig   = &settings->cfg;
-            #if defined(PLUGIN_ZEROEXPORT) && defined(ENABLE_MQTT)
+            #if defined(ENABLE_PLUGIN_ZEROEXPORT) && defined(ENABLE_MQTT)
             this->ze = ze;
             #endif
-            #if defined(PLUGIN_POWERMETER) && defined(ENABLE_MQTT)
+            #if defined(ENABLE_PLUGIN_POWERMETER)
             this->pm = pm;
             #endif
-            #if defined(PLUGIN_CONSUMER) && defined(ENABLE_MQTT)
+            #if defined(ENABLE_PLUGIN_CONSUMER) && defined(ENABLE_MQTT)
             this->con = con;
             #endif
-            #if defined(PLUGIN_BATTERY) && defined(ENABLE_MQTT)
+            #if defined(ENABLE_PLUGIN_BATTERY)
             this->bat = bat;
+            #endif
+            #if defined(ENABLE_PLUGIN_FORECAST)
+            this->fo = fo;
+            #endif
+            #if defined(ENABLE_PLUGIN_CASHFLOW)
+            this->cf = cf;
             #endif
             this->webServer->on("/api", HTTP_POST, [this](AsyncWebServerRequest *request) { })
                 .onBody([this](AsyncWebServerRequest *request, uint8_t *data, size_t len, size_t index, size_t total) {
@@ -148,17 +172,23 @@ class RestApi {
             else if(path == "serial") getSerial(request, root);
             else if(path == "generic") getGeneric(request, root);
             else if(path == "inverter/list") getInverterList(request, root);
-            #if defined(PLUGIN_POWERMETER) && defined(ENABLE_MQTT)
+            #if defined(ENABLE_PLUGIN_POWERMETER)
             else if(path == "powermeter") getPowermeter(request, root);
             #endif
-            #if defined(PLUGIN_CONSUMER) && defined(ENABLE_MQTT)
+            #if defined(ENABLE_PLUGIN_CONSUMER) && defined(ENABLE_MQTT)
             else if(path == "consumer") getConsumer(request, root);
             #endif
-            #if defined(PLUGIN_BATTERY) && defined(ENABLE_MQTT)
+            #if defined(ENABLE_PLUGIN_BATTERY)
             else if(path == "battery") getBattery(request, root);
             #endif
-            #if defined(PLUGIN_ZEROEXPORT) && defined(ENABLE_MQTT)
+            #if defined(ENABLE_PLUGIN_ZEROEXPORT) && defined(ENABLE_MQTT)
             else if(path == "zeroexport") getZeroExport(request, root);
+            #endif
+            #if defined(ENABLE_PLUGIN_FORECAST)
+            else if(path == "forecast") getForecast(request, root);
+            #endif
+            #if defined(ENABLE_PLUGIN_CASHFLOW)
+            else if(path == "cashflow") getCashflow(request, root);
             #endif
             else if(path == "setup/getip") getIp(root);
             else {
@@ -203,6 +233,7 @@ class RestApi {
             Log.debug(DebugPrint::Function::Web, "total size: %d", total);
             Log.debug(DebugPrint::Function::Web, "json size:", json.memoryUsage());
 
+#warning("getMaxAllocHeap used here, ensure sufficient memory is available!")
             DynamicJsonDocument* doc;
             if(json.is<JsonObject>()) {
                 if(!err) {
@@ -214,6 +245,7 @@ class RestApi {
                     else if(path == "setup")
                         doc = apiSetup(obj, request->client()->remoteIP().toString().c_str());
                     else {
+#warning("getMaxAllocHeap used here, ensure sufficient memory is available!")
                         doc = new DynamicJsonDocument(1000);
                         JsonObject jsonOut = doc->to<JsonObject>();
                         jsonOut[F("success")] = false;
@@ -222,6 +254,7 @@ class RestApi {
                     // Ensure root JsonObject is initialized and retained (avoid compiler optimization side-effects)
 //                    JsonObject jsonOut = doc->as<JsonObject>();
                 } else {
+#warning("getMaxAllocHeap used here, ensure sufficient memory is available!")
                     doc = new DynamicJsonDocument(1000);
                     JsonObject jsonOut = doc->as<JsonObject>();
                     switch (err.code()) {
@@ -234,6 +267,7 @@ class RestApi {
                     jsonOut[F("success")] = false;
                 }
             } else {
+#warning("getMaxAllocHeap used here, ensure sufficient memory is available!")
                 doc = new DynamicJsonDocument(1000);
                 JsonObject jsonOut = doc->to<JsonObject>();
                 jsonOut[F("error")] = F(DESER_FAILED);
@@ -398,19 +432,25 @@ class RestApi {
             obj[F("region")]      = mConfig->sys.region;
             obj[F("timezone")]    = mConfig->sys.timezone;
 
-            #if defined(PLUGIN_POWERMETER) && defined(ENABLE_MQTT)
+            #if defined(ENABLE_PLUGIN_POWERMETER)
             obj[F("pm")] = (bool)mConfig->powermeter.enabled;
             #endif
-            #if defined(PLUGIN_BATTERY) && defined(ENABLE_MQTT)
+            #if defined(ENABLE_PLUGIN_BATTERY)
             obj[F("bat")] = (bool)mConfig->battery.enabled;
             #endif
-            #if defined(PLUGIN_ZEROEXPORT) && defined(ENABLE_MQTT)
+            #if defined(ENABLE_PLUGIN_ZEROEXPORT) && defined(ENABLE_MQTT)
             obj[F("ze")]  = (bool)mConfig->zeroExport.enabled;
             #endif
-            #if defined(PLUGIN_CONSUMER) && defined(ENABLE_MQTT)
+            #if defined(ENABLE_PLUGIN_CONSUMER) && defined(ENABLE_MQTT)
             obj[F("con")]  = (bool)mConfig->consumer.enabled;
             #endif
-            #if defined(ENABLE_HISTORY)
+            #if defined(ENABLE_PLUGIN_FORECAST)
+            obj[F("fo")] = (bool)mConfig->forecast.enabled;
+            #endif
+            #if defined(ENABLE_PLUGIN_CASHFLOW)
+            obj[F("cf")] = (bool)mConfig->cashflow.enabled;
+            #endif
+            #if defined(ENABLE_PLUGIN_HISTORY)
             obj[F("hist")] = true;
             #endif
         }
@@ -626,7 +666,6 @@ class RestApi {
             obj[F("fw_ver")]     = String(buf);
             obj[F("boot_ver")]   = iv->getChannelFieldValueInt(CH0, FLD_BOOTLOADER_VER, rec);
 
-
             obj[F("rx_success")]     = iv->radioStatistics.rxSuccess;
             obj[F("rx_fail")]        = iv->radioStatistics.rxFail;
             obj[F("rx_fail_answer")] = iv->radioStatistics.rxFailNoAnswer;
@@ -640,7 +679,7 @@ class RestApi {
             obj[F("rssi")]           = iv->getRssi();
         }
 
-        #if defined(PLUGIN_POWERMETER) && defined(ENABLE_MQTT)
+        #if defined(ENABLE_PLUGIN_POWERMETER)
         void getPowermeter(AsyncWebServerRequest *request, JsonObject obj) {
             getGeneric(request, obj.createNestedObject(F("generic")));
 
@@ -659,7 +698,7 @@ class RestApi {
         }
         #endif
 
-        #if defined(PLUGIN_CONSUMER) && defined(ENABLE_MQTT)
+        #if defined(ENABLE_PLUGIN_CONSUMER) && defined(ENABLE_MQTT)
         void getConsumer(AsyncWebServerRequest *request, JsonObject obj) {
             getGeneric(request, obj.createNestedObject(F("generic")));
 
@@ -678,7 +717,7 @@ class RestApi {
         }
         #endif
 
-        #if defined(PLUGIN_ZEROEXPORT) && defined(ENABLE_MQTT)
+        #if defined(ENABLE_PLUGIN_ZEROEXPORT) && defined(ENABLE_MQTT)
         void getZeroExport(AsyncWebServerRequest *request, JsonObject obj) {
             getGeneric(request, obj.createNestedObject(F("generic")));
 
@@ -706,7 +745,7 @@ class RestApi {
         }
         #endif
 
-        #if defined(PLUGIN_BATTERY) && defined(ENABLE_MQTT)
+        #if defined(ENABLE_PLUGIN_BATTERY)
         void getBattery(AsyncWebServerRequest *request, JsonObject obj) {
             getGeneric(request, obj.createNestedObject(F("generic")));
 
@@ -717,6 +756,44 @@ class RestApi {
             JsonArray cfgArr = obj.createNestedArray(F("cfgs"));
 
             this->bat->forEachCfg([cfgArr](BatteryCfg& cfg) {
+                JsonObject cfgObj = cfgArr.createNestedObject();
+                cfgObj[F("enabled")] = cfg.enabled;
+                cfgObj[F("name")] = cfg.name;
+                return true;
+            });
+        }
+        #endif
+
+        #if defined(ENABLE_PLUGIN_FORECAST)
+        void getForecast(AsyncWebServerRequest *request, JsonObject obj) {
+            getGeneric(request, obj.createNestedObject(F("generic")));
+
+            obj[F("ts")] = Timer.getTimestamp();
+
+            obj[F("enabled")] = this->mConfig->forecast.enabled;
+
+            JsonArray cfgArr = obj.createNestedArray(F("cfgs"));
+
+            this->fo->forEachCfg([cfgArr](ForecastCfg& cfg) {
+                JsonObject cfgObj = cfgArr.createNestedObject();
+                cfgObj[F("enabled")] = cfg.enabled;
+                cfgObj[F("name")] = cfg.name;
+                return true;
+            });
+        }
+        #endif
+
+        #if defined(ENABLE_PLUGIN_CASHFLOW)
+        void getCashflow(AsyncWebServerRequest *request, JsonObject obj) {
+            getGeneric(request, obj.createNestedObject(F("generic")));
+
+            obj[F("ts")] = Timer.getTimestamp();
+
+            obj[F("enabled")] = this->mConfig->cashflow.enabled;
+
+            JsonArray cfgArr = obj.createNestedArray(F("cfgs"));
+
+            this->cf->forEachCfg([cfgArr](CashflowCfg& cfg) {
                 JsonObject cfgObj = cfgArr.createNestedObject();
                 cfgObj[F("enabled")] = cfg.enabled;
                 cfgObj[F("name")] = cfg.name;
@@ -823,12 +900,12 @@ class RestApi {
         }
 
         void getMemoryInfo(JsonObject obj) {
-            #if defined(UTIL_PSRAM)
+            #if defined(ENABLE_UTIL_PSRAM)
                 obj[F("psram_total")]        = PSRAM::instance().getTotalPSRAM();
                 obj[F("psram_used")]         = PSRAM::instance().getUsedPSRAM();
                 obj[F("psram_frag")]         = PSRAM::instance().getFragPSRAM();
                 obj[F("psram_max_free_blk")] = PSRAM::instance().getLargestFreeBlockPSRAM();
-            #endif /*UTIL_PSRAM*/
+            #endif /*ENABLE_UTIL_PSRAM*/
 
             obj[F("heap_frag")]         = mHeapFrag;
             obj[F("heap_max_free_blk")] = mHeapFreeBlk;
@@ -937,6 +1014,7 @@ class RestApi {
         }
 
         DynamicJsonDocument* apiInfo(JsonObject jsonIn, const char *clientIP) {
+#warning("getMaxAllocHeap used here, ensure sufficient memory is available!")
             DynamicJsonDocument* doc = new DynamicJsonDocument(5000);
             JsonObject jsonOut = doc->to<JsonObject>();
 
@@ -981,6 +1059,7 @@ class RestApi {
         }
 
         DynamicJsonDocument* apiCtrl(JsonObject jsonIn, const char *clientIP) {
+#warning("getMaxAllocHeap used here, ensure sufficient memory is available!")
             DynamicJsonDocument* doc = new DynamicJsonDocument(1000);
             JsonObject jsonOut = doc->to<JsonObject>();
 
@@ -1012,7 +1091,7 @@ class RestApi {
                 } else if(cmd == "catch_from_ch") {
                     this->app->cmtCatchFromCh(jsonIn[F("id")], jsonIn[F("from_channel")]);
                 }
-                #if defined(PLUGIN_BATTERY) && defined(ENABLE_MQTT)
+                #if defined(ENABLE_PLUGIN_BATTERY)
                 else if(cmd == "bat_mainSwitch_toggle") {
                     jsonOut[F("id")] = jsonIn[F("id")];
                     BatteryCfg* cfg = this->bat->findCfgById((uint8_t)jsonIn[F("id")]);
@@ -1021,7 +1100,7 @@ class RestApi {
                         jsonOut[F("val")] = cfg->mainSwitch;
                     }
                 }
-                #endif /*PLUGIN_BATTERY*/
+                #endif /*ENABLE_PLUGIN_BATTERY*/
                 else {
                     Inverter *iv = nullptr;
                     bool accepted = true;
@@ -1075,11 +1154,13 @@ class RestApi {
 
         DynamicJsonDocument* apiSetup(JsonObject jsonIn, const char *clientIP) {
             const String cmd = jsonIn["cmd"];
+#warning("getMaxAllocHeap used here, ensure sufficient memory is available!")
             DynamicJsonDocument* doc;
 
             if(cmd == F("get_config"))
                 doc = new DynamicJsonDocument(ah::getMaxAllocHeap());
             else
+#warning("getMaxAllocHeap used here, ensure sufficient memory is available!")
                 doc = new DynamicJsonDocument(1000);
 
             JsonObject jsonOut = doc->to<JsonObject>();
@@ -1163,20 +1244,28 @@ class RestApi {
         uint8_t *mTmpBuf = nullptr;
         uint32_t mTmpSize = 0;
 
-        #if defined(PLUGIN_ZEROEXPORT)
+        #if defined(ENABLE_PLUGIN_ZEROEXPORT)
         ZeroExport *ze;
         #endif
 
-        #if defined(PLUGIN_POWERMETER)
+        #if defined(ENABLE_PLUGIN_POWERMETER)
         Powermeter *pm;
         #endif
 
-        #if defined(PLUGIN_CONSUMER)
+        #if defined(ENABLE_PLUGIN_CONSUMER)
         Consumer *con;
         #endif
 
-        #if defined(PLUGIN_BATTERY)
+        #if defined(ENABLE_PLUGIN_BATTERY)
         Battery *bat;
+        #endif
+
+        #if defined(ENABLE_PLUGIN_FORECAST)
+        Forecast *fo;
+        #endif
+
+        #if defined(ENABLE_PLUGIN_CASHFLOW)
+        Cashflow *cf;
         #endif
    };
 

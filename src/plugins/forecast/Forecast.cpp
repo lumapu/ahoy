@@ -1,0 +1,126 @@
+//-----------------------------------------------------------------------------
+// Ahoy, https://ahoydtu.de
+// Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
+//-----------------------------------------------------------------------------
+
+#if defined(ENABLE_PLUGIN_FORECAST)
+
+
+
+#include "Forecast.h"
+
+
+
+Forecast::Forecast(IApp *app, HmSystem *sys, HttpClientQueue* httpQueue, NewDataCb newDataCb)
+    : Component(Type::Forecast)
+    , app {app}
+    , sys {sys}
+
+    , cfg {nullptr}
+
+//    , mqttTopic {}
+//    , mqttSendData {false}
+//    , mqttSendDataAsJSON {false}
+//    , mqtt {nullptr}
+
+    , isInitialized {false}
+
+    , previousTsp {millis()}
+
+//    , httpHelper {httpHelper}
+
+    , newData {false}
+    , newDataCb {newDataCb}
+
+//    , val {}
+//    , txTopic {}
+//    , txPayload {}
+{}
+
+
+
+#if defined(ENABLE_MQTT)
+    void Forecast::setup(SettingForecast *cfg, const std::string mqttBaseTopic, bool mqttSendDataAsJSON, PubMqtt *mqtt) {
+        this->cfg = cfg;
+    //    this->mqttTopic = mqttBaseTopic;
+    //    this->mqttSendDataAsJSON = mqttSendDataAsJSON;
+        this->mqtt = mqtt;
+
+    //    if(this->mqtt->isConnected())
+    //        this->onMqttConnect();
+
+        this->isInitialized = true;
+    }
+#else
+    void Forecast::setup(SettingForecast *cfg) {
+        this->cfg = cfg;
+
+        this->isInitialized = true;
+    }
+#endif /*ENABLE_MQTT*/
+
+
+
+void Forecast::loop() {
+    if ((!this->isInitialized) || (!this->cfg->enabled)) {
+        // skip when not initialized and not enabled
+        return;
+    }
+
+    if ((millis() - this->previousTsp) <= 1000) {
+        // skip when it is to fast
+        return;
+    }
+    this->previousTsp = millis();
+
+//    if (this->cfg->debug) {
+        Log.debug(DebugPrint::Function::Powermeter, "pm: loop");
+//    }
+
+    this->cleanDeferredCfgDeletes();
+
+    this->forEachCfg([this](ForecastCfg& cfg) {
+//        if ((millis() - cfg.previousTsp) < ((uint32_t)cfg.refresh * 1000))
+//            return true; // skip cfg
+//        cfg.previousTsp = millis();
+
+//        if (this->cfg->debug) {
+//            Log.info("pm: loop: cfg: %d state: %d", cfg.id, cfg.state);
+//        }
+
+//        uint8_t cfgId = cfg->id;
+//        uint8_t cfgGeneration = cfg->generation;
+
+        return true;
+    });
+
+    if(this->newData && this->newDataCb) {
+        this->newData = false;
+        (this->newDataCb)();
+    }
+}
+
+
+
+void Forecast::onNetworkConnectionChanged(bool connected) {
+    this->networkConnected = connected;
+}
+
+
+
+#if defined(ENABLE_MQTT)
+bool Forecast::onMqttMessage(const std::string& topic, const std::string& payload) {
+    if (!this->isInitialized)
+        return false;
+
+    bool topicHasTargetReached = false;
+
+    // TODO:
+
+    return topicHasTargetReached;
+}
+#endif /*ENABLE_MQTT*/
+
+
+
+#endif /* #if defined(ENABLE_PLUGIN_FORECAST) */

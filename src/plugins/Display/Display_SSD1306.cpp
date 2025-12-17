@@ -181,7 +181,7 @@ void SSD1306_Display::clearBuffer() {
 void SSD1306_Display::drawPixel(int16_t x, int16_t y, uint16_t color) {
     // Strikte Bounds-Checks VOR Buffer-Zugriff
     if (!mBuffer || x < 0 || y < 0 || x >= SSD1306_DISPLAY_WIDTH || y >= SSD1306_DISPLAY_HEIGHT) {
-        #ifdef PLUGIN_DISPLAY_DEBUG
+        #ifdef ENABLE_PLUGIN_DISPLAY_DEBUG
         if (x < 0 || y < 0 || x >= SSD1306_DISPLAY_WIDTH || y >= SSD1306_DISPLAY_HEIGHT) {
             Log.info("SSD1306: Pixel out of bounds: (%d,%d)", x, y);
         }
@@ -193,7 +193,7 @@ void SSD1306_Display::drawPixel(int16_t x, int16_t y, uint16_t color) {
 
     // Index-Bounds-Check
     if (index >= SSD1306_BUFFER_SIZE) {
-        #ifdef PLUGIN_DISPLAY_DEBUG
+        #ifdef ENABLE_PLUGIN_DISPLAY_DEBUG
         Log.info("SSD1306: Buffer index overflow: %d >= %d", index, SSD1306_BUFFER_SIZE);
         #endif
         return;
@@ -430,11 +430,11 @@ bool DisplaySSD1306::loop(bool motionDetected) {
 }
 
 void DisplaySSD1306::processAsyncUpdate() {
+    uint32_t currentTime = millis();
     if (!mUpdateRequested.load()) {
         return;
     }
 
-    uint32_t currentTime = millis();
     if (currentTime - mLastUpdateTime < MIN_UPDATE_INTERVAL_MS) {
         return;
     }
@@ -567,6 +567,8 @@ void DisplaySSD1306::renderBootScreen() {
 
 void DisplaySSD1306::renderHeader() {
     if (!mDisplay) return;
+
+    clearRegion(HEADER_REGION);
 
     int16_t x = static_cast<int16_t>(HEADER_REGION.x + mPixelShiftX);
     int16_t y = static_cast<int16_t>(HEADER_REGION.y + mPixelShiftY);
@@ -957,7 +959,7 @@ void DisplaySSD1306::calculatePixelShift() {
 
                 mLastPixelShiftTime = currentTime;
 
-                #ifdef PLUGIN_DISPLAY_DEBUG
+                #ifdef ENABLE_PLUGIN_DISPLAY_DEBUG
                 Log.info("SSD1306: PixelShift (%d,%d) -> Clean redraw",
                          mPixelShiftX, mPixelShiftY);
                 #endif
@@ -1026,9 +1028,23 @@ bool DisplaySSD1306::motionSensorActive() {
 }
 
 void DisplaySSD1306::updateDisplayPower() {
-    bool motionDetected = motionSensorActive();
     uint32_t currentTime = millis();
+    // WR offline logic using mPendingData.isprod
+    if (mPowerSaveEnabled) {
+        if (mPendingData.isprod > 0) {
+            mLastOnlineTime = currentTime;
+        } else {
+            if (currentTime - mLastOnlineTime > DISPLAY_TIMEOUT_MS) {
+                if (mDisplayActive) {
+                    mDisplayActive = false;
+                    if (mDisplay) mDisplay->setPowerSave(true);
+                }
+                return;
+            }
+        }
+    }
 
+    bool motionDetected = motionSensorActive();
     if (motionDetected) {
         mLastMotionTime = currentTime;
 
@@ -1041,7 +1057,7 @@ void DisplaySSD1306::updateDisplayPower() {
             mUpdateRequested.store(true);
         }
     } else {
-        if (mDisplayActive && mPowerSaveEnabled &&
+        if (mDisplayActive &&
             (currentTime - mLastMotionTime > DISPLAY_TIMEOUT_MS)) {
 
             mDisplayActive = false;
@@ -1068,7 +1084,7 @@ void DisplaySSD1306::setLargeFont() {
 //-----------------------------------------------------------------------------
 // Performance Statistics (Debug)
 //-----------------------------------------------------------------------------
-#ifdef PLUGIN_DISPLAY_DEBUG
+#ifdef ENABLE_PLUGIN_DISPLAY_DEBUG
 void DisplaySSD1306::printPerformanceStats() const {
     static uint32_t lastStatsTime = 0;
     static uint32_t updateCount = 0;

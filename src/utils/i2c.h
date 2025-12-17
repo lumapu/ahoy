@@ -3,7 +3,7 @@
 // Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
 //-----------------------------------------------------------------------------
 
-#if defined(UTIL_I2C)
+#if defined(ENABLE_UTIL_I2C)
 
 #ifndef I2C_H
 #define I2C_H
@@ -24,4 +24,4 @@ class I2C {
 
 #endif /*I2C_H*/
 
-#endif /*UTIL_I2C*/
+#endif /*ENABLE_UTIL_I2C*/

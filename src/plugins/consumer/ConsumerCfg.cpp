@@ -3,12 +3,16 @@
 // Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
 //-----------------------------------------------------------------------------
 
-#if defined(PLUGIN_CONSUMER)
+#if defined(ENABLE_PLUGIN_CONSUMER)
+
+
 
 #include <algorithm>
 #include <cstring>
 
 #include "ConsumerCfg.hpp"
+
+
 
 ConsumerCfg::ConsumerCfg(uint8_t id)
     : id {id}
@@ -54,6 +58,4 @@ ConsumerCfg::ConsumerCfg(uint8_t id)
 
 
 
-
-
-#endif /*#if defined(PLUGIN_CONSUMER)*/
+#endif /* #if defined(ENABLE_PLUGIN_CONSUMER) */

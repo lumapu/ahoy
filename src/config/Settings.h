@@ -16,11 +16,11 @@
 #include "../defines.h"
 #include "../utils/helper.h"
 
-#if defined(UTIL_I2C)
+#if defined(ENABLE_UTIL_I2C)
     #include "SettingI2C.h"
 #endif
 
-#if defined(UTIL_STORE)
+#if defined(ENABLE_UTIL_STORE)
     #include "SettingNvs.hpp"
 #endif
 
@@ -39,20 +39,28 @@
 #include "SettingDtu.h"
 #include "SettingWeb.h"
 
-#if defined(PLUGIN_POWERMETER)
+#if defined(ENABLE_PLUGIN_POWERMETER)
     #include "plugin/powermeter/SettingPowermeter.h"
 #endif
 
-#if defined(PLUGIN_CONSUMER)
+#if defined(ENABLE_PLUGIN_CONSUMER)
     #include "plugin/consumer/SettingConsumer.h"
 #endif
 
-#if defined(PLUGIN_ZEROEXPORT)
+#if defined(ENABLE_PLUGIN_ZEROEXPORT)
     #include "plugin/zeroExport/SettingZeroExport.h"
 #endif
 
-#if defined(PLUGIN_BATTERY)
+#if defined(ENABLE_PLUGIN_BATTERY)
     #include "plugin/battery/SettingBattery.h"
+#endif
+
+#if defined(ENABLE_PLUGIN_FORECAST)
+    #include "plugin/forecast/SettingForecast.h"
+#endif
+
+#if defined(ENABLE_PLUGIN_CASHFLOW)
+    #include "plugin/cashflow/SettingCashflow.h"
 #endif
 
 class Settings {
@@ -61,12 +69,12 @@ class Settings {
 
         struct Config {
             SettingSystem sys;
-            #if defined(UTIL_I2C)
+            #if defined(ENABLE_UTIL_I2C)
             SettingI2C i2c;
-            #endif /*UTIL_I2C*/
-            #if defined(UTIL_STORE)
+            #endif /*ENABLE_UTIL_I2C*/
+            #if defined(ENABLE_UTIL_STORE)
             SettingNvs nvs;
-            #endif /*UTIL_STORE*/
+            #endif /*ENABLE_UTIL_STORE*/
             SettingWifi wifi;
             #if defined(ETHERNET)
             SettingEthernet eth;
@@ -84,17 +92,23 @@ class Settings {
             SettingDtu dtu;
             SettingDisplay display;
             SettingWeb web;
-            #if defined(PLUGIN_POWERMETER) && defined(ENABLE_MQTT)
+            #if defined(ENABLE_PLUGIN_POWERMETER)
             SettingPowermeter powermeter;
             #endif
-            #if defined(PLUGIN_CONSUMER) && defined(ENABLE_MQTT)
+            #if defined(ENABLE_PLUGIN_CONSUMER) && defined(ENABLE_MQTT)
             SettingConsumer consumer;
             #endif
-            #if defined(PLUGIN_ZEROEXPORT) && defined(ENABLE_MQTT)
+            #if defined(ENABLE_PLUGIN_ZEROEXPORT) && defined(ENABLE_MQTT)
             SettingZeroExport zeroExport;
             #endif
-            #if defined(PLUGIN_BATTERY) && defined(ENABLE_MQTT)
+            #if defined(ENABLE_PLUGIN_BATTERY)
             SettingBattery battery;
+            #endif
+            #if defined(ENABLE_PLUGIN_FORECAST)
+            SettingForecast forecast;
+            #endif
+            #if defined(ENABLE_PLUGIN_CASHFLOW)
+            SettingCashflow cashflow;
             #endif
             //uint16_t configVersion;
         };
@@ -125,13 +139,13 @@ class Settings {
         Config cfg;
 
     private:
-        #if defined(UTIL_I2C)
+        #if defined(ENABLE_UTIL_I2C)
         constexpr static bool HasUtilI2C = true;
         #else
         constexpr static bool HasUtilI2C = false;
         #endif
 
-        #if defined(UTIL_STORE)
+        #if defined(ENABLE_UTIL_STORE)
         constexpr static bool HasUtilStore = true;
         #else
         constexpr static bool HasUtilStore = false;
@@ -149,32 +163,44 @@ class Settings {
         constexpr static bool HasEthernet = false;
         #endif
 
-        #if defined(PLUGIN_POWERMETER)
+        #if defined(ENABLE_PLUGIN_POWERMETER)
         constexpr static bool HasPowermeter = true;
         #else
         constexpr static bool HasPowermeter = false;
         #endif
 
-        #if defined(PLUGIN_CONSUMER)
+        #if defined(ENABLE_PLUGIN_CONSUMER)
         constexpr static bool HasConsumer = true;
         #else
         constexpr static bool HasConsumer = false;
         #endif
 
-        #if defined(PLUGIN_ZEROEXPORT)
+        #if defined(ENABLE_PLUGIN_ZEROEXPORT)
         constexpr static bool HasZeroExport = true;
         #else
         constexpr static bool HasZeroExport = false;
         #endif
 
-        #if defined(PLUGIN_BATTERY)
+        #if defined(ENABLE_PLUGIN_BATTERY)
         constexpr static bool HasBattery = true;
         #else
         constexpr static bool HasBattery = false;
         #endif
 
+        #if defined(ENABLE_PLUGIN_FORECAST)
+        constexpr static bool HasForecast = true;
+        #else
+        constexpr static bool HasForecast = false;
+        #endif
+
+        #if defined(ENABLE_PLUGIN_CASHFLOW)
+        constexpr static bool HasCashflow = true;
+        #else
+        constexpr static bool HasCashflow = false;
+        #endif
+
     private:
-        std::array<SettingBase*, 12 + HasUtilI2C + HasUtilStore + IsESP32 + HasEthernet + HasPowermeter + HasConsumer + HasZeroExport + HasBattery> settings;
+        std::array<SettingBase*, 12 + HasUtilI2C + HasUtilStore + IsESP32 + HasEthernet + HasPowermeter + HasConsumer + HasZeroExport + HasBattery + HasForecast + HasCashflow> settings;
         HmSystem *sys;
         SettingsUpdatedNotifier settingsUpdatedNotifier;
         bool crcValid;

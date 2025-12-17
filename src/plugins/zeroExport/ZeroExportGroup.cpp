@@ -3,12 +3,16 @@
 // Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
 //-----------------------------------------------------------------------------
 
-#if defined(PLUGIN_ZEROEXPORT)
+#if defined(ENABLE_PLUGIN_ZEROEXPORT)
+
+
 
 #include <algorithm>
 #include <cstring>
 #include "ZeroExportGroup.hpp"
 #include <esp_task_wdt.h>
+
+
 
 ZeroExportGroup::ZeroExportGroup(uint8_t id)
     : id {id}
@@ -60,9 +64,13 @@ ZeroExportGroup::ZeroExportGroup(uint8_t id)
     memset(name, 0, MaxLengthName);
 }
 
+
+
 uint8_t ZeroExportGroup::getNumberOfInverters() {
     return this->inverters.size();
 }
+
+
 
 ZeroExportGroupInverter* ZeroExportGroup::addInverter(uint8_t id) {
     ZeroExportGroupInverter* retval = nullptr;
@@ -72,6 +80,8 @@ ZeroExportGroupInverter* ZeroExportGroup::addInverter(uint8_t id) {
 
     return retval;
 }
+
+
 
 bool ZeroExportGroup::removeInverter(ZeroExportGroupInverter* inv) {
     bool retval = false;
@@ -86,9 +96,13 @@ bool ZeroExportGroup::removeInverter(ZeroExportGroupInverter* inv) {
     return retval;
 }
 
+
+
 void ZeroExportGroup::clearInverters() {
     this->inverters.clear();
 }
+
+
 
 ZeroExportGroupInverter* ZeroExportGroup::findInverterById(uint8_t id) {
     ZeroExportGroupInverter* retval = nullptr;
@@ -96,6 +110,8 @@ ZeroExportGroupInverter* ZeroExportGroup::findInverterById(uint8_t id) {
         retval = lookup->get();
     return retval;
 }
+
+
 
 void ZeroExportGroup::loopThroughInverters(std::function<bool(ZeroExportGroupInverter* iv)> cb) {
     for(auto&& iv : this->inverters) {
@@ -106,4 +122,5 @@ void ZeroExportGroup::loopThroughInverters(std::function<bool(ZeroExportGroupInv
 }
 
 
-#endif /*PLUGIN_ZEROEXPORT*/
+
+#endif /* #if defined(ENABLE_PLUGIN_ZEROEXPORT) */

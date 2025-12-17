@@ -30,6 +30,8 @@ class Component {
             Powermeter,
             Consumer,
             Battery,
+            Forecast,
+            Cashflow,
             Led,
             COUNT
         };

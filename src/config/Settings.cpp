@@ -12,10 +12,10 @@
 Settings::Settings(HmSystem *sys, SettingsUpdatedNotifier notifier)
     : settings {
         &this->cfg.sys,
-        #if defined(UTIL_I2C)
+        #if defined(ENABLE_UTIL_I2C)
             &this->cfg.i2c,
         #endif
-        #if defined(UTIL_STORE)
+        #if defined(ENABLE_UTIL_STORE)
             &this->cfg.nvs,
         #endif
         &this->cfg.wifi,
@@ -35,17 +35,23 @@ Settings::Settings(HmSystem *sys, SettingsUpdatedNotifier notifier)
         &this->cfg.dtu,
         &this->cfg.display,
         &this->cfg.web
-        #if defined(PLUGIN_POWERMETER) && defined(ENABLE_MQTT)
+        #if defined(ENABLE_PLUGIN_POWERMETER)
             , &this->cfg.powermeter
         #endif
-        #if defined(PLUGIN_CONSUMER) && defined(ENABLE_MQTT)
+        #if defined(ENABLE_PLUGIN_CONSUMER) && defined(ENABLE_MQTT)
             , &this->cfg.consumer
         #endif
-        #if defined(PLUGIN_ZEROEXPORT) && defined(ENABLE_MQTT)
+        #if defined(ENABLE_PLUGIN_ZEROEXPORT) && defined(ENABLE_MQTT)
             , &this->cfg.zeroExport
         #endif
-        #if defined(PLUGIN_BATTERY) && defined(ENABLE_MQTT)
+        #if defined(ENABLE_PLUGIN_BATTERY)
             , &this->cfg.battery
+        #endif
+        #if defined(ENABLE_PLUGIN_FORECAST)
+            , &this->cfg.forecast
+        #endif
+        #if defined(ENABLE_PLUGIN_CASHFLOW)
+            , &this->cfg.cashflow
         #endif
     }
     , settingsUpdatedNotifier {notifier}
@@ -204,6 +210,7 @@ bool Settings::fromJson(JsonObject obj) {
 }
 
 String Settings::getJsonString(SettingBase* setting) {
+#warning("getMaxAllocHeap used here, ensure sufficient memory is available!")
     std::unique_ptr<DynamicJsonDocument> json = std::make_unique<DynamicJsonDocument>(2048);
     JsonObject obj = json->to<JsonObject>();
     setting->toJson(obj, true);

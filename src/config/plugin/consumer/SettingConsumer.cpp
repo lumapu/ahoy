@@ -3,7 +3,7 @@
 // Creative Commons - http://creativecommons.org/licenses/by-nc-sa/4.0/deed
 //-----------------------------------------------------------------------------
 
-#if defined(PLUGIN_CONSUMER) && defined(ENABLE_MQTT)
+#if defined(ENABLE_PLUGIN_CONSUMER) && defined(ENABLE_MQTT)
 
 #include "SettingConsumer.h"
 
@@ -119,4 +119,4 @@ void SettingConsumer::fromJson(JsonObject obj) {
     }
 }
 
-#endif /*#if defined(PLUGIN_CONSUMER)*/
+#endif /*#if defined(ENABLE_PLUGIN_CONSUMER)*/

@@ -182,6 +182,7 @@ private:
     int8_t mPirPin;
     bool mDisplayActive;
     uint32_t mLastMotionTime;
+    uint32_t mLastOnlineTime;
     static constexpr uint32_t DISPLAY_TIMEOUT_MS = 60000; // 60 seconds
 
     // Pixel shift anti-burn-in

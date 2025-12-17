@@ -25,24 +25,32 @@
 #include "html/h/visualization_html.h"
 #include "html/h/about_html.h"
 #include "html/h/wizard_html.h"
-#if defined(ENABLE_HISTORY)
+#if defined(ENABLE_PLUGIN_HISTORY)
     #include "html/h/history_html.h"
 #endif
-#if defined(PLUGIN_ZEROEXPORT)
+#if defined(ENABLE_PLUGIN_ZEROEXPORT)
     #include "html/h/zeroexport_html.h"
     #include "../plugins/zeroExport/ZeroExport.hpp"
 #endif
-#if defined(PLUGIN_POWERMETER)
+#if defined(ENABLE_PLUGIN_POWERMETER)
     #include "html/h/powermeter_html.h"
     #include "../plugins/powermeter/Powermeter.hpp"
 #endif
-#if defined(PLUGIN_CONSUMER)
+#if defined(ENABLE_PLUGIN_CONSUMER)
     #include "html/h/consumer_html.h"
     #include "../plugins/consumer/Consumer.hpp"
 #endif
-#if defined(PLUGIN_BATTERY)
+#if defined(ENABLE_PLUGIN_BATTERY)
     #include "html/h/battery_html.h"
     #include "../plugins/battery/Battery.hpp"
+#endif
+#if defined(ENABLE_PLUGIN_FORECAST)
+    #include "html/h/forecast_html.h"
+    #include "../plugins/forecast/Forecast.h"
+#endif
+#if defined(ENABLE_PLUGIN_CASHFLOW)
+    #include "html/h/cashflow_html.h"
+    #include "../plugins/cashflow/Cashflow.h"
 #endif
 
 
@@ -61,7 +69,7 @@ WebServer::WebServer(IApp *app, HmSystem *sys)
         }
     }}
     #endif
-    #if defined(PLUGIN_ZEROEXPORT) && defined(ENABLE_MQTT)
+    #if defined(ENABLE_PLUGIN_ZEROEXPORT) && defined(ENABLE_MQTT)
     , ze {nullptr}
     #endif
 {
@@ -78,31 +86,43 @@ WebServer::WebServer(IApp *app, HmSystem *sys)
 }
 
 void WebServer::setup(Settings::Config *config
-    #if defined(PLUGIN_ZEROEXPORT) && defined(ENABLE_MQTT)
+    #if defined(ENABLE_PLUGIN_ZEROEXPORT) && defined(ENABLE_MQTT)
     , ZeroExport* ze
     #endif
-    #if defined(PLUGIN_POWERMETER) && defined(ENABLE_MQTT)
+    #if defined(ENABLE_PLUGIN_POWERMETER)
     , Powermeter* pm
     #endif
-    #if defined(PLUGIN_CONSUMER) && defined(ENABLE_MQTT)
+    #if defined(ENABLE_PLUGIN_CONSUMER) && defined(ENABLE_MQTT)
     , Consumer* con
     #endif
-    #if defined(PLUGIN_BATTERY) && defined(ENABLE_MQTT)
+    #if defined(ENABLE_PLUGIN_BATTERY)
     , Battery* bat
+    #endif
+    #if defined(ENABLE_PLUGIN_FORECAST)
+    , Forecast* fc
+    #endif
+    #if defined(ENABLE_PLUGIN_CASHFLOW)
+    , Cashflow* cf
     #endif
 ) {
     mConfig   = config;
-    #if defined(PLUGIN_ZEROEXPORT) && defined(ENABLE_MQTT)
+    #if defined(ENABLE_PLUGIN_ZEROEXPORT) && defined(ENABLE_MQTT)
     this->ze = ze;
     #endif
-    #if defined(PLUGIN_POWERMETER) && defined(ENABLE_MQTT)
+    #if defined(ENABLE_PLUGIN_POWERMETER)
     this->pm = pm;
     #endif
-    #if defined(PLUGIN_CONSUMER) && defined(ENABLE_MQTT)
+    #if defined(ENABLE_PLUGIN_CONSUMER) && defined(ENABLE_MQTT)
     this->con = con;
     #endif
-    #if defined(PLUGIN_BATTERY) && defined(ENABLE_MQTT)
+    #if defined(ENABLE_PLUGIN_BATTERY)
     this->bat = bat;
+    #endif
+    #if defined(ENABLE_PLUGIN_FORECAST)
+    this->fc = fc;
+    #endif
+    #if defined(ENABLE_PLUGIN_CASHFLOW)
+    this->cf = cf;
     #endif
 
     Log.verbose(DebugPrint::Function::Web, "app::setup-on");
@@ -125,20 +145,26 @@ void WebServer::setup(Settings::Config *config
     mWeb.on("/generate_204",   HTTP_GET,  [this](AsyncWebServerRequest* request) { onWizard(request); }); // Android captive portal
 
     mWeb.on("/live",           HTTP_ANY,  [this](AsyncWebServerRequest* request) { onLive(request); });
-    #if defined(ENABLE_HISTORY)
+    #if defined(ENABLE_PLUGIN_HISTORY)
     mWeb.on("/history",        HTTP_ANY,  [this](AsyncWebServerRequest* request) { onHistory(request); });
     #endif
-    #if defined(PLUGIN_ZEROEXPORT)
+    #if defined(ENABLE_PLUGIN_ZEROEXPORT)
     mWeb.on("/zeroexport",     HTTP_ANY,  [this](AsyncWebServerRequest* request) { onZeroExport(request); });
     #endif
-    #if defined(PLUGIN_POWERMETER)
+    #if defined(ENABLE_PLUGIN_POWERMETER)
     mWeb.on("/powermeter",     HTTP_ANY,  [this](AsyncWebServerRequest* request) { onPowermeter(request); });
     #endif
-    #if defined(PLUGIN_CONSUMER)
+    #if defined(ENABLE_PLUGIN_CONSUMER)
     mWeb.on("/consumer",       HTTP_ANY,  [this](AsyncWebServerRequest* request) { onConsumer(request); });
     #endif
-    #if defined(PLUGIN_BATTERY)
+    #if defined(ENABLE_PLUGIN_BATTERY)
     mWeb.on("/battery",        HTTP_ANY,  [this](AsyncWebServerRequest* request) { onBattery(request); });
+    #endif
+    #if defined(ENABLE_PLUGIN_FORECAST)
+    mWeb.on("/forecast",     HTTP_ANY,  [this](AsyncWebServerRequest* request) { onForecast(request); });
+    #endif
+    #if defined(ENABLE_PLUGIN_CASHFLOW)
+    mWeb.on("/cashflow",     HTTP_ANY,  [this](AsyncWebServerRequest* request) { onCashflow(request); });
     #endif
 #ifdef ENABLE_PROMETHEUS_EP
     mWeb.on("/metrics",        HTTP_ANY,  [this](AsyncWebServerRequest* request) { showMetrics(request); });
@@ -172,6 +198,7 @@ void WebServer::setup(Settings::Config *config
                 webSocket.end()
             );
         } else if (type == WS_EVT_DATA) {
+#warning("getMaxAllocHeap used here, ensure sufficient memory is available!")
             DynamicJsonDocument json(50);
             DeserializationError error = deserializeJson(json, data, len);
             if (!error) {
@@ -204,7 +231,7 @@ void WebServer::setup(Settings::Config *config
                     mApp->setRebootFlag();
                 }
 
-                #if defined(ENABLE_HISTORY)
+                #if defined(ENABLE_PLUGIN_HISTORY)
                 else if (wsType == "history") {
                     if (std::none_of(webSocket.begin(), webSocket.end(), [clientId](const auto& pair) { return pair.second == clientId; })) {
                         webSocket.emplace_back(WebsocketType::History, clientId);
@@ -212,7 +239,7 @@ void WebServer::setup(Settings::Config *config
                     }
                 }
                 #endif
-                #if defined(PLUGIN_ZEROEXPORT) && defined(ENABLE_MQTT)
+                #if defined(ENABLE_PLUGIN_ZEROEXPORT) && defined(ENABLE_MQTT)
                 else if(wsType == "ze") {
                     if (std::none_of(webSocket.begin(), webSocket.end(), [clientId](const auto& pair) { return pair.second == clientId; })) {
                         webSocket.emplace_back(WebsocketType::ZeroExport, clientId);
@@ -220,7 +247,7 @@ void WebServer::setup(Settings::Config *config
                     }
                 }
                 #endif
-                #if defined(PLUGIN_POWERMETER) && defined(ENABLE_MQTT)
+                #if defined(ENABLE_PLUGIN_POWERMETER)
                 else if(wsType == "pm") {
                     if (std::none_of(webSocket.begin(), webSocket.end(), [clientId](const auto& pair) { return pair.second == clientId; })) {
                         webSocket.emplace_back(WebsocketType::Powermeter, clientId);
@@ -228,7 +255,7 @@ void WebServer::setup(Settings::Config *config
                     }
                 }
                 #endif
-                #if defined(PLUGIN_CONSUMER) && defined(ENABLE_MQTT)
+                #if defined(ENABLE_PLUGIN_CONSUMER) && defined(ENABLE_MQTT)
                 else if(wsType == "con") {
                     if (std::none_of(webSocket.begin(), webSocket.end(), [clientId](const auto& pair) { return pair.second == clientId; })) {
                         webSocket.emplace_back(WebsocketType::Consumer, clientId);
@@ -242,11 +269,27 @@ void WebServer::setup(Settings::Config *config
                     }
                 }
                 #endif
-                #if defined(PLUGIN_BATTERY) && defined(ENABLE_MQTT)
+                #if defined(ENABLE_PLUGIN_BATTERY)
                 else if(wsType == "bat") {
                     if (std::none_of(webSocket.begin(), webSocket.end(), [clientId](const auto& pair) { return pair.second == clientId; })) {
                         webSocket.emplace_back(WebsocketType::Battery, clientId);
                         payloadEventBattery();
+                    }
+                }
+                #endif
+                #if defined(ENABLE_PLUGIN_FORECAST)
+                else if(wsType == "fo") {
+                    if (std::none_of(webSocket.begin(), webSocket.end(), [clientId](const auto& pair) { return pair.second == clientId; })) {
+                        webSocket.emplace_back(WebsocketType::Forecast, clientId);
+                        payloadEventForecast();
+                    }
+                }
+                #endif
+                #if defined(ENABLE_PLUGIN_CASHFLOW)
+                else if(wsType == "cf") {
+                    if (std::none_of(webSocket.begin(), webSocket.end(), [clientId](const auto& pair) { return pair.second == clientId; })) {
+                        webSocket.emplace_back(WebsocketType::Cashflow, clientId);
+                        payloadEventCashflow();
                     }
                 }
                 #endif
@@ -302,14 +345,14 @@ void WebServer::payloadEvent(uint8_t cmd, Inverter *iv) {
         if(WebsocketType::Live == type)
             payloadEventLive(cmd, iv);
 
-        #if defined(PLUGIN_ZEROEXPORT) && defined(ENABLE_MQTT)
+        #if defined(ENABLE_PLUGIN_ZEROEXPORT) && defined(ENABLE_MQTT)
         else if(WebsocketType::ZeroExport == type)
             payloadEventZeroExport();
         #endif
     }
 }
 
-#if defined(PLUGIN_ZEROEXPORT) && defined(ENABLE_MQTT)
+#if defined(ENABLE_PLUGIN_ZEROEXPORT) && defined(ENABLE_MQTT)
 void WebServer::payloadEventZeroExport() {
     xSemaphoreTake(this->wsMutex, portMAX_DELAY);
     this->wsJson.clear();
@@ -350,7 +393,7 @@ void WebServer::payloadEventZeroExport() {
 }
 #endif
 
-#if defined(PLUGIN_POWERMETER) && defined(ENABLE_MQTT)
+#if defined(ENABLE_PLUGIN_POWERMETER)
 void WebServer::payloadEventPowermeter() {
     if (std::none_of(webSocket.begin(), webSocket.end(), [](const auto& pair) { return pair.first == WebsocketType::Powermeter; }))
         return;
@@ -383,7 +426,7 @@ void WebServer::payloadEventPowermeter() {
 }
 #endif
 
-#if defined(PLUGIN_CONSUMER) && defined(ENABLE_MQTT)
+#if defined(ENABLE_PLUGIN_CONSUMER) && defined(ENABLE_MQTT)
 void WebServer::payloadEventConsumer() {
     if (std::none_of(webSocket.begin(), webSocket.end(), [](const auto& pair) { return pair.first == WebsocketType::Consumer; }))
         return;
@@ -413,7 +456,7 @@ void WebServer::payloadEventConsumer() {
 }
 #endif
 
-#if defined(PLUGIN_BATTERY) && defined(ENABLE_MQTT)
+#if defined(ENABLE_PLUGIN_BATTERY)
 void WebServer::payloadEventBattery() {
     if (std::none_of(webSocket.begin(), webSocket.end(), [](const auto& pair) { return pair.first == WebsocketType::Battery; }))
         return;
@@ -439,6 +482,71 @@ void WebServer::payloadEventBattery() {
     serializeJson(this->wsJson, json);
     for (const auto& [type, clientId] : this->webSocket) {
         if(WebsocketType::Battery == type)
+            this->ws.text(clientId, json);
+    }
+    xSemaphoreGive(this->wsMutex);
+}
+#endif
+
+#if defined(ENABLE_PLUGIN_FORECAST)
+void WebServer::payloadEventForecast() {
+    if (std::none_of(webSocket.begin(), webSocket.end(), [](const auto& pair) { return pair.first == WebsocketType::Forecast; }))
+        return;
+
+    xSemaphoreTake(this->wsMutex, portMAX_DELAY);
+    this->wsJson.clear();
+
+    JsonArray cfgArr = (this->wsJson).createNestedArray(F("cfgs"));
+
+    this->fc->forEachCfg([cfgArr](ForecastCfg& cfg) {
+        JsonObject cfgObj = cfgArr.createNestedObject();
+        cfgObj[F("id")] = cfg.id;
+//        cfgObj[F("state")] = cfg.state;
+//        cfgObj[F("mainSwitch")] = cfg.mainSwitch;
+//        cfgObj[F("SoC")] = cfg.SoC;
+//        cfgObj[F("U")] = cfg.U;
+//        cfgObj[F("P")] = cfg.P;
+#warning ("@trick Forecast WebSocket payloadEventForecast not implemented yet")
+        return true;
+    });
+
+    String json;
+    serializeJson(this->wsJson, json);
+    for (const auto& [type, clientId] : this->webSocket) {
+        if(WebsocketType::Forecast == type)
+            this->ws.text(clientId, json);
+    }
+    xSemaphoreGive(this->wsMutex);
+}
+#endif
+
+#if defined(ENABLE_PLUGIN_CASHFLOW)
+void WebServer::payloadEventCashflow() {
+    if (std::none_of(webSocket.begin(), webSocket.end(), [](const auto& pair) { return pair.first == WebsocketType::Cashflow; }))
+        return;
+
+    xSemaphoreTake(this->wsMutex, portMAX_DELAY);
+    this->wsJson.clear();
+
+    JsonArray cfgArr = (this->wsJson).createNestedArray(F("cfgs"));
+
+    this->cf->forEachCfg([cfgArr](CashflowCfg& cfg) {
+        JsonObject cfgObj = cfgArr.createNestedObject();
+        cfgObj[F("id")] = cfg.id;
+//        cfgObj[F("state")] = cfg.state;
+//        cfgObj[F("mainSwitch")] = cfg.mainSwitch;
+//        cfgObj[F("SoC")] = cfg.SoC;
+//        cfgObj[F("U")] = cfg.U;
+//        cfgObj[F("P")] = cfg.P;
+#warning ("@trick Cashflow WebSocket payloadEventCashflow not implemented yet")
+
+        return true;
+    });
+
+    String json;
+    serializeJson(this->wsJson, json);
+    for (const auto& [type, clientId] : this->webSocket) {
+        if(WebsocketType::Cashflow == type)
             this->ws.text(clientId, json);
     }
     xSemaphoreGive(this->wsMutex);
@@ -501,7 +609,7 @@ void WebServer::payloadEventLive(uint8_t cmd, Inverter *iv) {
     xSemaphoreGive(this->wsMutex);
 }
 
-#if defined(ENABLE_HISTORY)
+#if defined(ENABLE_PLUGIN_HISTORY)
 void WebServer::historyEvent(HistoryData::StorageType type) {
     if (std::none_of(webSocket.begin(), webSocket.end(), [](const auto& pair) { return pair.first == WebsocketType::History; }))
         return;
@@ -804,33 +912,45 @@ void WebServer::onLive(AsyncWebServerRequest *request) {
     getPage(request, SettingSystem::ProtectionMaskLive, visualization_html, visualization_html_len);
 }
 
-#if defined(ENABLE_HISTORY)
+#if defined(ENABLE_PLUGIN_HISTORY)
 void WebServer::onHistory(AsyncWebServerRequest *request) {
     getPage(request, SettingSystem::ProtectionMaskHistory, history_html, history_html_len);
 }
 #endif
 
-#if defined(PLUGIN_ZEROEXPORT)
+#if defined(ENABLE_PLUGIN_ZEROEXPORT)
 void WebServer::onZeroExport(AsyncWebServerRequest *request) {
     getPage(request, SettingSystem::ProtectionMaskLive, zeroexport_html, zeroexport_html_len);
 }
 #endif
 
-#if defined(PLUGIN_POWERMETER)
+#if defined(ENABLE_PLUGIN_POWERMETER)
 void WebServer::onPowermeter(AsyncWebServerRequest *request) {
     getPage(request, SettingSystem::ProtectionMaskLive, powermeter_html, powermeter_html_len);
 }
 #endif
 
-#if defined(PLUGIN_CONSUMER)
+#if defined(ENABLE_PLUGIN_CONSUMER)
 void WebServer::onConsumer(AsyncWebServerRequest *request) {
     getPage(request, SettingSystem::ProtectionMaskLive, consumer_html, consumer_html_len);
 }
 #endif
 
-#if defined(PLUGIN_BATTERY)
+#if defined(ENABLE_PLUGIN_BATTERY)
 void WebServer::onBattery(AsyncWebServerRequest *request) {
     getPage(request, SettingSystem::ProtectionMaskLive, battery_html, battery_html_len);
+}
+#endif
+
+#if defined(ENABLE_PLUGIN_FORECAST)
+void WebServer::onForecast(AsyncWebServerRequest *request) {
+    getPage(request, SettingSystem::ProtectionMaskLive, forecast_html, forecast_html_len);
+}
+#endif
+
+#if defined(ENABLE_PLUGIN_CASHFLOW)
+void WebServer::onCashflow(AsyncWebServerRequest *request) {
+    getPage(request, SettingSystem::ProtectionMaskLive, cashflow_html, cashflow_html_len);
 }
 #endif
 

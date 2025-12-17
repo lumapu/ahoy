@@ -3,10 +3,10 @@
 // Creative Commons - http://creativecommons.org/licenses/by-nc-sa/4.0/deed
 //-----------------------------------------------------------------------------
 
-#if defined(PLUGIN_CONSUMER) && defined(ENABLE_MQTT)
+#if defined(ENABLE_PLUGIN_CONSUMER) && defined(ENABLE_MQTT)
 
-#ifndef __SETTING_PLUGIN_CONSUMER_H__
-#define __SETTING_PLUGIN_CONSUMER_H__
+#ifndef __SETTING_ENABLE_PLUGIN_CONSUMER_H__
+#define __SETTING_ENABLE_PLUGIN_CONSUMER_H__
 
 #pragma once
 
@@ -29,6 +29,6 @@ class SettingConsumer : public SettingBase {
         bool debug;
 };
 
-#endif /*__SETTING_PLUGIN_CONSUMER_H__*/
+#endif /*__SETTING_ENABLE_PLUGIN_CONSUMER_H__*/
 
-#endif /*#if defined(PLUGIN_CONSUMER)*/
+#endif /*#if defined(ENABLE_PLUGIN_CONSUMER)*/

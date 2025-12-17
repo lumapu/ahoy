@@ -3,12 +3,16 @@
 // Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
 //-----------------------------------------------------------------------------
 
-#if defined(PLUGIN_POWERMETER)
+#if defined(ENABLE_PLUGIN_BATTERY)
+
+
 
 #include <algorithm>
 #include <cstring>
 
 #include "BatteryCfg.hpp"
+
+
 
 BatteryCfg::BatteryCfg(uint8_t id)
     : id {id}
@@ -37,4 +41,6 @@ BatteryCfg::BatteryCfg(uint8_t id)
 {
 }
 
-#endif /* #if defined(PLUGIN_POWERMETER) */
+
+
+#endif /* #if defined(ENABLE_PLUGIN_BATTERY) */

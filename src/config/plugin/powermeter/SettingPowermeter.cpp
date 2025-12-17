@@ -3,7 +3,7 @@
 // Creative Commons - http://creativecommons.org/licenses/by-nc-sa/4.0/deed
 //-----------------------------------------------------------------------------
 
-#if defined(PLUGIN_POWERMETER) && defined(ENABLE_MQTT)
+#if defined(ENABLE_PLUGIN_POWERMETER)
 
 #include "SettingPowermeter.h"
 #include <mbedtls/sha256.h>
@@ -77,7 +77,7 @@ void SettingPowermeter::toJson(JsonObject obj, bool includePassword) {
             objCfg[F("user")] = cfg.user;
             objCfg[F("pass")] = cfg.pass; // do not include password
             objCfg[F("cred")] = cfg.cred; // do not include cred
-            return true; // continue loopThroughCfgs
+            return true; // continue forEachCfg
         });
     }
 }
@@ -129,12 +129,14 @@ void SettingPowermeter::fromJson(JsonObject obj) {
                     getString(objCfg, F("jsonPathConsum"), cfg->jsonPathConsum);
                     getString(objCfg, F("jsonPathDeliver"), cfg->jsonPathDeliver);
 
+                    #if defined(ENABLE_PLUGIN_POWERMETER_TYPE_SHELLY)
                     if (cfg->type == PowermeterCfg::PowermeterType::Shelly) {
                         if (!cfg->pass.empty()) {
                             cfg->cred = calculateSHA256(cfg->user + ":" + cfg->cred + ":" + cfg->pass);  // Store the hash as cred
                             cfg->pass.clear(); // Clear the password
                         }
                     }
+                    #endif /*ENABLE_PLUGIN_POWERMETER_TYPE_SHELLY*/
 
                     // Replace the old configuration with the new one
                     if (oldCfg != nullptr)
@@ -147,4 +149,4 @@ void SettingPowermeter::fromJson(JsonObject obj) {
     }
 }
 
-#endif /*#if defined(PLUGIN_POWERMETER)*/
+#endif /* #if defined(ENABLE_PLUGIN_POWERMETER) */

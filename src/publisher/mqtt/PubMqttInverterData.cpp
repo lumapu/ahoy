@@ -121,6 +121,7 @@ bool PubMqttInverter::publishPayload() {
                 static_cast<int>(iv->getChannelFieldValue(CH0, FLD_GRID_PROFILE_CODE, rec)),
                 static_cast<int>(iv->getChannelFieldValue(CH0, FLD_GRID_PROFILE_VERSION, rec)));
         } else {
+#warning("getMaxAllocHeap used here, ensure sufficient memory is available!")
             DynamicJsonDocument doc(300);
 
             if(InverterStatus::OFF != iv->getStatus())

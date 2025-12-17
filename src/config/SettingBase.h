@@ -12,20 +12,28 @@
 #include "../hm/HmSystem.hpp"
 #include "SettingChanges.hpp"
 
-#if defined(PLUGIN_ZEROEXPORT)
+#if defined(ENABLE_PLUGIN_ZEROEXPORT)
 class ZeroExport;
 #endif
 
-#if defined(PLUGIN_POWERMETER)
+#if defined(ENABLE_PLUGIN_POWERMETER)
 class Powermeter;
 #endif
 
-#if defined(PLUGIN_CONSUMER)
+#if defined(ENABLE_PLUGIN_CONSUMER)
 class Consumer;
 #endif
 
-#if defined(PLUGIN_BATTERY)
+#if defined(ENABLE_PLUGIN_BATTERY)
 class Battery;
+#endif
+
+#if defined(ENABLE_PLUGIN_FORECAST)
+class Forecast;
+#endif
+
+#if defined(ENABLE_PLUGIN_CASHFLOW)
+class Cashflow;
 #endif
 
 #if defined(F) && defined(ESP32)
@@ -50,20 +58,28 @@ class SettingBase {
         void setDefaultDeviceName(std::string& deviceName);
         void setHmSystem(HmSystem *sys);
 
-        #if defined(PLUGIN_POWERMETER)
+        #if defined(ENABLE_PLUGIN_POWERMETER)
         void setPowermeter(Powermeter *pm);
         #endif
 
-        #if defined(PLUGIN_CONSUMER)
+        #if defined(ENABLE_PLUGIN_CONSUMER)
         void setConsumer(Consumer *con);
         #endif
 
-        #if defined(PLUGIN_ZEROEXPORT)
+        #if defined(ENABLE_PLUGIN_ZEROEXPORT)
         void setZeroExport(ZeroExport *ze);
         #endif
 
-        #if defined(PLUGIN_BATTERY)
+        #if defined(ENABLE_PLUGIN_BATTERY)
         void setBattery(Battery *bat);
+        #endif
+
+        #if defined(ENABLE_PLUGIN_FORECAST)
+        void setForecast(Forecast *fo);
+        #endif
+
+        #if defined(ENABLE_PLUGIN_CASHFLOW)
+        void setCashflow(Cashflow *cf);
         #endif
 
     public:
@@ -137,20 +153,28 @@ class SettingBase {
     protected:
         static HmSystem* sys;
 
-        #if defined(PLUGIN_POWERMETER)
+        #if defined(ENABLE_PLUGIN_POWERMETER)
         static Powermeter* pm;
         #endif
 
-        #if defined(PLUGIN_CONSUMER)
+        #if defined(ENABLE_PLUGIN_CONSUMER)
         static Consumer* con;
         #endif
 
-        #if defined(PLUGIN_ZEROEXPORT)
+        #if defined(ENABLE_PLUGIN_ZEROEXPORT)
         static ZeroExport* ze;
         #endif
 
-        #if defined(PLUGIN_BATTERY)
+        #if defined(ENABLE_PLUGIN_BATTERY)
         static Battery* bat;
+        #endif
+
+        #if defined(ENABLE_PLUGIN_FORECAST)
+        static Forecast* fo;
+        #endif
+
+        #if defined(ENABLE_PLUGIN_CASHFLOW)
+        static Cashflow* cf;
         #endif
    };
 

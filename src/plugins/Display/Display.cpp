@@ -3,7 +3,7 @@
 // Creative Commons - http://creativecommons.org/licenses/by-nc-sa/4.0/deed
 //-----------------------------------------------------------------------------
 
-#if defined(PLUGIN_DISPLAY)
+#if defined(ENABLE_PLUGIN_DISPLAY)
 
 #include "Display.hpp"
 #include "../../hm/HeuristicInverter.hpp"
@@ -35,10 +35,10 @@ Display::Display(IApp *app, HmSystem *sys)
     , ssd1306 {}
     , ssd1309 {}
     #if defined(ESP32)
-    #if defined(ENABLE_EPAPER_579)
+    #if defined(ENABLE_PLUGIN_DISPLAY_TYPE_EPAPER_579)
     , epaper579 {}
     #endif
-    #if defined(ENABLE_EPAPER_370)
+    #if defined(ENABLE_PLUGIN_DISPLAY_TYPE_EPAPER_370)
     , epaper370 {}
     #endif
     , epaper154 {}
@@ -61,9 +61,15 @@ void Display::setup(SettingDisplay *cfg) {
         // SSD1306 displays using dedicated library
         case DISP_TYPE_T1_SSD1306_128X64:   // SSD1306 I2C (ESP8266 + ESP32)
             this->refreshCycle = 0;
-            this->ssd1306.config(this->cfg->rot, this->cfg->pwrSaveAtIvOffline,
-                                enablePixelShift, this->cfg->contrast);
-            this->ssd1306.init(this->cfg->type, this->cfg->disp_data, this->cfg->disp_clk, 0x3C);  // I2C: data=SDA, clk=SCL
+            #if defined(ENABLE_UTIL_I2C)
+                if (I2C::instance().lock(portMAX_DELAY)) {
+            #endif /*ENABLE_UTIL_I2C*/
+                    this->ssd1306.config(this->cfg->rot, this->cfg->pwrSaveAtIvOffline, enablePixelShift, this->cfg->contrast);
+                    this->ssd1306.init(this->cfg->type, this->cfg->disp_data, this->cfg->disp_clk, 0x3C);  // I2C: data=SDA, clk=SCL
+            #if defined(ENABLE_UTIL_I2C)
+                    I2C::instance().unlock();
+                }
+            #endif /*ENABLE_UTIL_I2C*/
 
             // Motion Sensor nur wenn screenSaver == 2
             if (enableMotionSensor) {
@@ -78,9 +84,15 @@ void Display::setup(SettingDisplay *cfg) {
         // SH1106 displays using dedicated library
         case DISP_TYPE_T2_SH1106_128X64:    // SH1106 I2C (ESP8266 + ESP32)
             this->refreshCycle = 0;
-            this->sh1106.config(this->cfg->rot, this->cfg->pwrSaveAtIvOffline,
-                               enablePixelShift, this->cfg->contrast);
-            this->sh1106.init(this->cfg->type, this->cfg->disp_data, this->cfg->disp_clk, 0x3C);  // I2C: data=SDA, clk=SCL
+            #if defined(ENABLE_UTIL_I2C)
+                if (I2C::instance().lock(portMAX_DELAY)) {
+            #endif /*ENABLE_UTIL_I2C*/
+                    this->sh1106.config(this->cfg->rot, this->cfg->pwrSaveAtIvOffline, enablePixelShift, this->cfg->contrast);
+                    this->sh1106.init(this->cfg->type, this->cfg->disp_data, this->cfg->disp_clk, 0x3C);  // I2C: data=SDA, clk=SCL
+            #if defined(ENABLE_UTIL_I2C)
+                    I2C::instance().unlock();
+                }
+            #endif /*ENABLE_UTIL_I2C*/
 
             // Motion Sensor nur wenn screenSaver == 2
             if (enableMotionSensor) {
@@ -95,9 +107,15 @@ void Display::setup(SettingDisplay *cfg) {
         // SSD1309 displays using dedicated library
         case DISP_TYPE_T7_SSD1309_128X64:   // SSD1309 I2C (ESP8266 + ESP32)
             this->refreshCycle = 0;
-            this->ssd1309.config(this->cfg->rot, this->cfg->pwrSaveAtIvOffline,
-                                enablePixelShift, this->cfg->contrast);
-            this->ssd1309.init(this->cfg->type, this->cfg->disp_data, this->cfg->disp_clk, 0x3C);  // I2C: data=SDA, clk=SCL
+            #if defined(ENABLE_UTIL_I2C)
+                if (I2C::instance().lock(portMAX_DELAY)) {
+            #endif /*ENABLE_UTIL_I2C*/
+                    this->ssd1309.config(this->cfg->rot, this->cfg->pwrSaveAtIvOffline, enablePixelShift, this->cfg->contrast);
+                    this->ssd1309.init(this->cfg->type, this->cfg->disp_data, this->cfg->disp_clk, 0x3C);  // I2C: data=SDA, clk=SCL
+            #if defined(ENABLE_UTIL_I2C)
+                    I2C::instance().unlock();
+                }
+            #endif /*ENABLE_UTIL_I2C*/
 
             // Motion Sensor nur wenn screenSaver == 2
             if (enableMotionSensor) {
@@ -127,8 +145,9 @@ void Display::setup(SettingDisplay *cfg) {
 
             this->ssd1309.setApp(this->app);
             break;
+        #endif
 
-        #if defined(ENABLE_EPAPER_370)
+        #if defined(ENABLE_PLUGIN_DISPLAY_TYPE_EPAPER_370)
         case DISP_TYPE_T9_EPAPER:
             this->refreshCycle = 0;
             this->epaper370.config(this->cfg->rot, this->cfg->pwrSaveAtIvOffline);
@@ -138,32 +157,6 @@ void Display::setup(SettingDisplay *cfg) {
             break;
         #endif
 
-        case DISP_TYPE_T10_EPAPER:
-            this->refreshCycle = 0;
-            this->epaper154.config(this->cfg->rot, this->cfg->pwrSaveAtIvOffline);
-            this->epaper154.init(this->cfg->type, this->cfg->disp_cs, this->cfg->disp_dc, this->cfg->disp_reset, this->cfg->disp_busy, this->cfg->disp_clk, this->cfg->disp_data);
-            break;
-
-        case DISP_TYPE_T11_SHARP:
-            this->refreshCycle = 0;
-            this->sharp.config(this->cfg->rot, this->cfg->pwrSaveAtIvOffline);
-            this->sharp.init(this->cfg->disp_clk, this->cfg->disp_data, this->cfg->disp_cs);
-            // NEU: App-Referenz über IApp Interface setzen
-            this->sharp.setApp(this->app);
-            break;
-
-        #if defined(ENABLE_EPAPER_579)
-        case DISP_TYPE_T12_EPAPER:
-            this->refreshCycle = 0;
-            this->epaper579.config(this->cfg->rot, this->cfg->pwrSaveAtIvOffline);
-            this->epaper579.init(this->cfg->type, this->cfg->disp_cs, this->cfg->disp_dc, this->cfg->disp_reset, this->cfg->disp_busy, this->cfg->disp_clk, this->cfg->disp_data);
-            // NEU: App-Referenz über IApp Interface setzen
-            this->epaper579.setApp(this->app);
-            break;
-        #endif
-        #endif
-
-        default: break;
     }
 
     // setup PIR pin for motion sensor
@@ -213,13 +206,13 @@ void Display::loop() {
     // ePaper refreshLoop für beide Typen
     if (nullptr != this->cfg) {
         if (DISP_TYPE_T9_EPAPER == this->cfg->type) {
-            #if defined(ENABLE_EPAPER_370)
+            #if defined(ENABLE_PLUGIN_DISPLAY_TYPE_EPAPER_370)
             this->epaper370.refreshLoop();
             #endif
         } else if (DISP_TYPE_T10_EPAPER == this->cfg->type) {
             this->epaper154.refreshLoop();
         }
-        #if defined(ENABLE_EPAPER_579)
+        #if defined(ENABLE_PLUGIN_DISPLAY_TYPE_EPAPER_579)
         else if (DISP_TYPE_T12_EPAPER == this->cfg->type) {
             this->epaper579.refreshLoop();
         }
@@ -230,7 +223,7 @@ void Display::loop() {
     bool wasActive = false;
     uint32_t loopStartTime = millis();
 
-    #if PLUGIN_DISPLAY_DEBUG
+    #if ENABLE_PLUGIN_DISPLAY_DEBUG
     static uint32_t debugCounter = 0;
     #endif
 
@@ -245,7 +238,7 @@ void Display::loop() {
         // Prüfe ob zu lange kein Payload kam (Timeout)
         bool payloadTimeout = (millis() - this->lastPayloadTime) > PAYLOAD_TIMEOUT;
 
-        #if PLUGIN_DISPLAY_DEBUG
+        #if ENABLE_PLUGIN_DISPLAY_DEBUG
         if (payloadTimeout) {
             uint32_t timeSincePayload = millis() - this->lastPayloadTime;
             Log.info("Display: Payload timeout triggered after %lu ms\n", timeSincePayload);
@@ -321,7 +314,7 @@ void Display::loop() {
                     this->lastPayloadTime = millis();
                 }
             }
-            #if defined(ENABLE_EPAPER_370)
+            #if defined(ENABLE_PLUGIN_DISPLAY_TYPE_EPAPER_370)
             this->epaper370.tickerSecond();
             #endif
         }
@@ -372,7 +365,7 @@ void Display::loop() {
                 }
             }
 
-            #if defined(ENABLE_EPAPER_579)
+            #if defined(ENABLE_PLUGIN_DISPLAY_TYPE_EPAPER_579)
             this->epaper579.tickerSecond();
             this->epaper579.tickForecastUpdate();
             #endif
@@ -424,7 +417,7 @@ void Display::loop() {
     }
 
     // Debug-Output alle 30 Sekunden
-    #if PLUGIN_DISPLAY_DEBUG
+    #if ENABLE_PLUGIN_DISPLAY_DEBUG
     if (++debugCounter >= (30000 / delayTime)) {
         Log.info("Display Task Stats: %lu active loops, avg delay: %lu ms, processing: %lu ms\n",
                      totalActiveLoops, delayTime, processingTime);
@@ -564,7 +557,14 @@ void Display::DataScreen() {
         );
 
         // Process the update (non-blocking)
-        this->ssd1306.processAsyncUpdate();
+        #if defined(ENABLE_UTIL_I2C)
+            if (I2C::instance().lock(pdMS_TO_TICKS(100))) {
+        #endif /*ENABLE_UTIL_I2C*/
+                this->ssd1306.processAsyncUpdate();
+        #if defined(ENABLE_UTIL_I2C)
+                I2C::instance().unlock();
+            }
+        #endif /*ENABLE_UTIL_I2C*/
     }
 
     // Handle SH1106 displays (T2)
@@ -586,7 +586,14 @@ void Display::DataScreen() {
         );
 
         // Process the update (non-blocking)
-        this->sh1106.processAsyncUpdate();
+        #if defined(ENABLE_UTIL_I2C)
+            if (I2C::instance().lock(pdMS_TO_TICKS(100))) {
+        #endif /*ENABLE_UTIL_I2C*/
+                this->sh1106.processAsyncUpdate();
+        #if defined(ENABLE_UTIL_I2C)
+                I2C::instance().unlock();
+            }
+        #endif /*ENABLE_UTIL_I2C*/
     }
 
     // Handle SSD1309 displays (T7 and T8)
@@ -609,11 +616,18 @@ void Display::DataScreen() {
         );
 
         // Process the update (non-blocking)
-        this->ssd1309.processAsyncUpdate();
+        #if defined(ENABLE_UTIL_I2C)
+            if (I2C::instance().lock(pdMS_TO_TICKS(100))) {
+        #endif /*ENABLE_UTIL_I2C*/
+                this->ssd1309.processAsyncUpdate();
+        #if defined(ENABLE_UTIL_I2C)
+                I2C::instance().unlock();
+            }
+        #endif /*ENABLE_UTIL_I2C*/
     }
 
 #if defined(ESP32)
-    #if defined(ENABLE_EPAPER_370)
+    #if defined(ENABLE_PLUGIN_DISPLAY_TYPE_EPAPER_370)
     // Handle T9 ePaper - 3.7"
     else if (DISP_TYPE_T9_EPAPER == this->cfg->type) {
         String devName = this->app->getDeviceName();
@@ -682,7 +696,7 @@ void Display::DataScreen() {
     }
 
     // Handle T12 ePaper - 5.79"
-    #if defined(ENABLE_EPAPER_579)
+    #if defined(ENABLE_PLUGIN_DISPLAY_TYPE_EPAPER_579)
     else if (DISP_TYPE_T12_EPAPER == this->cfg->type) {
         String devName = this->app->getDeviceName();
 
@@ -856,4 +870,4 @@ int8_t Display::updateRadioRssi(int8_t newRssi) {
     return radioRssiLastSent;
 }
 
-#endif /*PLUGIN_DISPLAY*/
+#endif /*ENABLE_PLUGIN_DISPLAY*/

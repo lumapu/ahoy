@@ -1,0 +1,162 @@
+pvforeccast
+    Optionen
+        Prognosedienst          forcast-solar
+        API-Schlüssel           -
+        Abfrageintervall        60 min
+        Checkbox                Nein                    Wetter (nur mit API-Key)
+        Breitengrad             von ntp holen?
+        Längengrad              von ntp holen?
+        Checkbox                Ja                      Zustände für jede Stunde
+        Checkbos                Ja                      Werte in Watt statt kW
+        Schrittweite für Stundenwerte                   Wolle Stunden (00) (Halbe Stunden (00,30),Viertel Stunden (05,15,30,45))
+        Diagrammerstellung aktiviert    Nein
+
+PV-Anlagen
+    1   5-7 - HMS-2000-4T
+        Name                    Gartenhaus-Ost
+        Azimut                  -80
+        Dämpfung morgens        0
+        Dämpfung abends         0
+        Neigung                 15
+        Spitzenleistung (kWp)   2,76 (6*460)
+        Diagrammfarbe
+        Etikettenfarbe
+    2   5-7 - HMS-2000-4T
+        Name                    Gartenhaus-West
+        Azimut                  100
+        Dämpfung morgens        0
+        Dämpfung abends         0
+        Neigung                 15
+        Spitzenleistung (kWp)   2,76 (6*460)
+        Diagrammfarbe
+        Etikettenfarbe
+    3   1 - HM-1500
+        Name                    ?
+        Azimut                  ?
+        Dämpfung morgens        0
+        Dämpfung abends         0
+        Neigung                 ?
+        Spitzenleistung (kWp)   1,80 (4*450)
+        Diagrammfarbe
+        Etikettenfarbe
+    4   MPPT 150/45
+        Name                    ?
+        Azimut                  ?
+        Dämpfung morgens        0
+        Dämpfung abends         0
+        Neigung                 ?
+        Spitzenleistung (kWp)   2,70 (6*450)
+        Diagrammfarbe
+        Etikettenfarbe
+    5   MPPT 150/45
+        Name                    ?
+        Azimut                  ?
+        Dämpfung morgens        0
+        Dämpfung abends         0
+        Neigung                 ?
+        Spitzenleistung (kWp)   2,70 (6*450)
+        Diagrammfarbe
+        Etikettenfarbe
+    6   MPPT 150/35
+        Name                    ?
+        Azimut                  ?
+        Dämpfung morgens        0
+        Dämpfung abends         0
+        Neigung                 ?
+        Spitzenleistung (kWp)   1,80 (4*450)
+        Diagrammfarbe
+        Etikettenfarbe
+    7   MPPT 100/20
+        Name                    ?
+        Azimut                  ?
+        Dämpfung morgens        0
+        Dämpfung abends         0
+        Neigung                 ?
+        Spitzenleistung (kWp)   0,90 (2*450)
+        Diagrammfarbe
+        Etikettenfarbe
+    8   MPPT 100/20
+        Name                    ?
+        Azimut                  ?
+        Dämpfung morgens        0
+        Dämpfung abends         0
+        Neigung                 ?
+        Spitzenleistung (kWp)   0,90 (2*450)
+        Diagrammfarbe
+        Etikettenfarbe
+noch 8
+verbaut                         5,520 (12*460)
+insgesamt                       20.120 (14,400 + 5,520) (12*460 + 32*450)
+
+
+
+
+
+
+
+
+
+
+Ergebnis:
+
+.x .x .x .x .x .x .x .x .x .x .x .x .x .x .x .x .x .x .x .x .x .x .x .x
+.x .x .x .x .x .x .x .x .x .x .x .x .x .x .x .x .x .x .x .x .x .x .x .x
+00 01 02 03 04 05 06 07 08 09 10 11 12 13 14 15 16 17 18 19 20 21 22 23
+
+Datenstruktur:
+    ForcastConsum
+    Consumed
+        Es wird immer der Zählerstand gespeichert
+        Bei jedem durchlauf wird die Änderung berechnet
+    ForcastPV
+    PV
+        Es wird immer der Zählerstand gespeichert
+        Bei jedem durchlauf wird die Änderung berechnet
+    Array[24]
+    float
+    pointer auf aktuelle Stunde
+
+Settings
+    fo
+        enabled
+            0 = disabled
+            1 = enabled
+        type
+            0 = none
+            1 = mqtt
+            2 = Forcast.solar
+            3 = Solcast
+            4 = SolarPredictionAPI
+    cfg
+        enabled
+            0 = disabled
+            1 = enabled
+        name
+            Userdefined
+        azimut
+            int16_t
+        tilt
+            int8_t
+            0-90°
+        powerPeak
+            int16_t
+            Leistung der Module kWp
+
+
+forecast.solar
+    Request
+        url     https://api.forecast.solar
+    Result
+        http code
+            200     OK
+            400     Bad Request
+            422     Unprocessable Entity
+        content type
+            JSON    application/json
+            XML     application/xml, text/xml
+            CSV     text/csv
+            YAML    application/yaml
+        valid
+            code = 0
+        invalid
+            code = 1

@@ -27,44 +27,58 @@ app::app()
     , mMqtt {this, &mSys, [this](const std::string& topic, const std::string& payload, size_t index, size_t total) {
         mqttSubRxCb(topic, payload, index, total);
     }}
-    , led {this}
     #endif
-    #if defined(PLUGIN_DISPLAY)
+    , led {this}
+    #if defined(ENABLE_PLUGIN_DISPLAY)
     , display {this, &mSys}
     #endif
-    #if defined(ENABLE_HISTORY)
+    #if defined(ENABLE_PLUGIN_HISTORY)
     , mHistory {this, &mSys, [this](HistoryData::StorageType type) { historyEventListener((uint8_t)type); }}
     #endif
-    #if defined(PLUGIN_ZEROEXPORT) && defined(ENABLE_MQTT)
+    #if defined(ENABLE_PLUGIN_ZEROEXPORT) && defined(ENABLE_MQTT)
     , zeroExport {this, &mSys}
     #endif
-    #if defined(PLUGIN_POWERMETER) && defined(ENABLE_MQTT)
+    #if defined(ENABLE_PLUGIN_POWERMETER)
     , powermeter {this, &mSys, &this->httpQueue, [this]() { this->web.payloadEventPowermeter(); }}
     #endif
-    #if defined(PLUGIN_CONSUMER) && defined(ENABLE_MQTT)
+    #if defined(ENABLE_PLUGIN_CONSUMER) && defined(ENABLE_MQTT)
     , consumer {this, &mSys, &this->httpQueue, [this]() { this->web.payloadEventConsumer(); }}
     #endif
-    #if defined(PLUGIN_BATTERY) && defined(ENABLE_MQTT)
+    #if defined(ENABLE_PLUGIN_BATTERY)
     , battery {this, &mSys, &this->httpQueue, [this]() { this->web.payloadEventBattery(); }}
+    #endif
+    #if defined(ENABLE_PLUGIN_FORECAST)
+    , forecast {this, &mSys, &this->httpQueue, [this]() { this->web.payloadEventForecast(); }}
+    #endif
+    #if defined(ENABLE_PLUGIN_CASHFLOW)
+    , cashflow {this, &mSys, &this->httpQueue, [this]() { this->web.payloadEventCashflow(); }}
     #endif
     #if defined(ENABLE_SIMULATOR)
     , simulator {&mSys}
     #endif
 {
-    #if defined(PLUGIN_POWERMETER) && defined(ENABLE_MQTT)
+    #if defined(ENABLE_PLUGIN_POWERMETER)
     mSettings.cfg.powermeter.setPowermeter(&this->powermeter);
     #endif
 
-    #if defined(PLUGIN_CONSUMER) && defined(ENABLE_MQTT)
+    #if defined(ENABLE_PLUGIN_CONSUMER) && defined(ENABLE_MQTT)
     mSettings.cfg.consumer.setConsumer(&this->consumer);
     #endif
 
-    #if defined(PLUGIN_ZEROEXPORT) && defined(ENABLE_MQTT)
+    #if defined(ENABLE_PLUGIN_ZEROEXPORT) && defined(ENABLE_MQTT)
     mSettings.cfg.zeroExport.setZeroExport(&this->zeroExport);
     #endif
 
-    #if defined(PLUGIN_BATTERY) && defined(ENABLE_MQTT)
+    #if defined(ENABLE_PLUGIN_BATTERY)
     mSettings.cfg.battery.setBattery(&this->battery);
+    #endif
+
+    #if defined(ENABLE_PLUGIN_FORECAST)
+    mSettings.cfg.forecast.setForecast(&this->forecast);
+    #endif
+
+    #if defined(ENABLE_PLUGIN_CASHFLOW)
+    mSettings.cfg.cashflow.setCashflow(&this->cashflow);
     #endif
 }
 
@@ -95,41 +109,53 @@ void app::setup() {
 
     esp_task_wdt_reset();
 
-    #if defined(UTIL_PSRAM)
+    #if defined(ENABLE_UTIL_RTCMEMORY)
+        RTCmemory::instance().init();
+        size_t RTCmemorySizeTotal = RTCmemory::instance().getTotalRTCmemory();
+        size_t RTCmemorySizeUsed = RTCmemory::instance().getUsedRTCmemory();
+        if (RTCmemorySizeTotal > 0)
+            Log.info("RTCmemory: %u of %u Bytes available", (RTCmemorySizeTotal - RTCmemorySizeUsed), RTCmemorySizeTotal);
+        else
+            Log.error("RTCmemory: not found");
+
+        esp_task_wdt_reset();
+    #endif /*ENABLE_UTIL_RTCMEMORY*/
+
+    #if defined(ENABLE_UTIL_PSRAM)
         PSRAM::instance().init();
         size_t sizeTotal = PSRAM::instance().getTotalPSRAM();
         size_t sizeUsed = PSRAM::instance().getUsedPSRAM();
         if (sizeTotal > 0)
             Log.info("PSRAM: %u of %u Bytes available", (sizeTotal - sizeUsed), sizeTotal);
         else
-            Log.info("PSRAM: not found");
+            Log.error("PSRAM: not found");
 
         esp_task_wdt_reset();
-    #endif /*UTIL_PSRAM*/
+    #endif /*ENABLE_UTIL_PSRAM*/
 
-    #if defined(UTIL_I2C)
+    #if defined(ENABLE_UTIL_I2C)
         if (this->mConfig->i2c.enabled) {
             I2C::instance().init(this->mConfig->i2c.pinSDA, this->mConfig->i2c.pinSCL, this->mConfig->i2c.freq);
 
-            #if defined(UTIL_RTC)
+            #if defined(ENABLE_UTIL_RTC)
                 RTC::instance().init();
                 if (Timer.getTimestamp() == 0)
                     Timer.setTimestamp(RTC::instance().getTimestamp());
-            #endif /*UTIL_RTC*/
+            #endif /*ENABLE_UTIL_RTC*/
 
             esp_task_wdt_reset();
         }
-    #endif /*UTIL_I2C*/
+    #endif /*ENABLE_UTIL_I2C*/
 
-    #if defined(UTIL_STORE)
-        #if defined(UTIL_LFS) || defined(UTIL_I2C)
+    #if defined(ENABLE_UTIL_STORE)
+        #if defined(UTIL_LFS) || defined(ENABLE_UTIL_I2C)
             if (this->mConfig->nvs.enabled) {
                 Nvs::instance().init(this->mConfig->nvs.mode, this->mConfig->nvs.size, this->mConfig->nvs.i2cAddress);
 
                 esp_task_wdt_reset();
             }
-        #endif /*UTIL_LFS || UTIL_I2C*/
-    #endif /*UTIL_STORE*/
+        #endif /*UTIL_LFS || ENABLE_UTIL_I2C*/
+    #endif /*ENABLE_UTIL_STORE*/
 
 
     #if defined(ETHERNET)
@@ -197,26 +223,26 @@ void app::setup() {
         mCommunication.setPayloadListener([this] (uint8_t cmd, Inverter *iv) {
             this->payloadLoop.queue(iv, cmd);
         });
-        #if defined(PLUGIN_ZEROEXPORT) || defined(ENABLE_MQTT)
+        #if defined(ENABLE_PLUGIN_ZEROEXPORT) || defined(ENABLE_MQTT)
         mCommunication.setPowerLimitAckListener([this] (Inverter *iv) {
-            #if defined(PLUGIN_ZEROEXPORT) && defined(ENABLE_MQTT)
+            #if defined(ENABLE_PLUGIN_ZEROEXPORT) && defined(ENABLE_MQTT)
                 zeroExport.eventAckSetLimit(iv);
-            #endif /*PLUGIN_ZEROEXPORT*/
+            #endif /*ENABLE_PLUGIN_ZEROEXPORT*/
             #if defined(ENABLE_MQTT)
                 if(this->mqttEnabled)
                     mMqtt.setPowerLimitAck(iv);
             #endif
         });
-        #endif /*defined(PLUGIN_ZEROEXPORT) || defined(ENABLE_MQTT)*/
+        #endif /*defined(ENABLE_PLUGIN_ZEROEXPORT) || defined(ENABLE_MQTT)*/
 
-        #if defined(PLUGIN_ZEROEXPORT) && defined(ENABLE_MQTT)
+        #if defined(ENABLE_PLUGIN_ZEROEXPORT) && defined(ENABLE_MQTT)
         mCommunication.setPowerPowerAckListener([this] (Inverter *iv) {
             zeroExport.eventAckSetPower(iv);
         });
         mCommunication.setPowerRebootAckListener([this] (Inverter *iv) {
             zeroExport.eventAckSetReboot(iv);
         });
-        #endif /*PLUGIN_ZEROEXPORT*/
+        #endif /*ENABLE_PLUGIN_ZEROEXPORT*/
     });
 
 
@@ -282,7 +308,7 @@ void app::setup() {
     #endif
 
 
-    #if defined(PLUGIN_DISPLAY)
+    #if defined(ENABLE_PLUGIN_DISPLAY)
         registerComponent(&this->display, [this]() {
             if (DISP_TYPE_T0_NONE != mConfig->display.type)
                 this->display.setup(&mConfig->display);
@@ -293,33 +319,41 @@ void app::setup() {
     #endif
 
 
-    #if defined(PLUGIN_POWERMETER) && defined(ENABLE_MQTT)
+    #if defined(ENABLE_PLUGIN_POWERMETER)
     registerComponent(&this->powermeter, [this]() {
-        this->powermeter.setup(&mConfig->powermeter, mConfig->mqtt.topic, mConfig->mqtt.json, &mMqtt);
-        this->mqttMessageListeners.push_back([this](const std::string& topic, const std::string& payload) {
-            return this->powermeter.onMqttMessage(topic, payload);
-        });
+        #if defined(ENABLE_MQTT)
+            this->powermeter.setup(&mConfig->powermeter, mConfig->mqtt.topic, mConfig->mqtt.json, &mMqtt);
+            this->mqttMessageListeners.push_back([this](const std::string& topic, const std::string& payload) {
+                return this->powermeter.onMqttMessage(topic, payload);
+            });
+        #else
+            this->powermeter.setup(&mConfig->powermeter);
+        #endif
         this->networkChangeListeners.push_back([this](bool connected) {
             this->powermeter.onNetworkConnectionChanged(connected);
         });
     });
-    #endif /*PLUGIN_POWERMETER*/
+    #endif /* ENABLE_PLUGIN_POWERMETER */
 
 
-    #if defined(PLUGIN_BATTERY) && defined(ENABLE_MQTT)
+    #if defined(ENABLE_PLUGIN_BATTERY)
     registerComponent(&this->battery, [this]() {
-        this->battery.setup(&mConfig->battery, mConfig->mqtt.topic, &mMqtt);
-        this->mqttMessageListeners.push_back([this](const std::string& topic, const std::string& payload) {
-            return this->battery.onMqttMessage(topic, payload);
-        });
+        #if defined(ENABLE_MQTT)
+            this->battery.setup(&mConfig->battery, mConfig->mqtt.topic, &mMqtt);
+            this->mqttMessageListeners.push_back([this](const std::string& topic, const std::string& payload) {
+                return this->battery.onMqttMessage(topic, payload);
+            });
+        #else
+            this->battery.setup(&mConfig->battery);
+        #endif
         this->networkChangeListeners.push_back([this](bool connected) {
             this->battery.onNetworkConnectionChanged(connected);
         });
     });
-    #endif /*PLUGIN_BATTERY*/
+    #endif /*ENABLE_PLUGIN_BATTERY*/
 
 
-    #if defined(PLUGIN_CONSUMER) && defined(ENABLE_MQTT)
+    #if defined(ENABLE_PLUGIN_CONSUMER) && defined(ENABLE_MQTT)
     registerComponent(&this->consumer, [this]() {
         this->consumer.setup(&mConfig->consumer, &this->powermeter, mConfig->mqtt.topic, &mMqtt);
         this->mqttMessageListeners.push_back([this](const std::string& topic, const std::string& payload) {
@@ -329,10 +363,10 @@ void app::setup() {
             this->consumer.onNetworkConnectionChanged(connected);
         });
     });
-    #endif /*PLUGIN_CONSUMER*/
+    #endif /*ENABLE_PLUGIN_CONSUMER*/
 
 
-    #if defined(PLUGIN_ZEROEXPORT) && defined(ENABLE_MQTT)
+    #if defined(ENABLE_PLUGIN_ZEROEXPORT) && defined(ENABLE_MQTT)
     registerComponent(&this->zeroExport, [this]() {
         zeroExport.setup(&mConfig->zeroExport, &this->powermeter, &this->battery, mConfig->mqtt.topic, &mMqtt);
         this->mqttMessageListeners.push_back([this](const std::string& topic, const std::string& payload) {
@@ -347,10 +381,41 @@ void app::setup() {
         if(mConfig->zeroExport.enabled)
             Timer.everySec(std::bind(&ZeroExport::tickSecond, &zeroExport), Scheduler::Type::ZeroExport);
     });
-    #endif /*PLUGIN_ZEROEXPORT*/
+    #endif /*ENABLE_PLUGIN_ZEROEXPORT*/
 
+    #if defined(ENABLE_PLUGIN_FORECAST)
+    registerComponent(&this->forecast, [this]() {
+        #if defined(ENABLE_MQTT)
+            this->forecast.setup(&mConfig->forecast, mConfig->mqtt.topic, mConfig->mqtt.json, &mMqtt);
+            this->mqttMessageListeners.push_back([this](const std::string& topic, const std::string& payload) {
+                return this->forecast.onMqttMessage(topic, payload);
+            });
+        #else
+            this->forecast.setup(&mConfig->forecast);
+        #endif
+        this->networkChangeListeners.push_back([this](bool connected) {
+            this->forecast.onNetworkConnectionChanged(connected);
+        });
+    });
+    #endif /*ENABLE_PLUGIN_FORECAST*/
 
-    #if defined(PLUGIN_POWERMETER) || defined(PLUGIN_CONSUMER) || defined(PLUGIN_ZEROEXPORT) || defined(PLUGIN_BATTERY)
+    #if defined(ENABLE_PLUGIN_CASHFLOW)
+    registerComponent(&this->cashflow, [this]() {
+        #if defined(ENABLE_MQTT)
+            this->cashflow.setup(&mConfig->cashflow, mConfig->mqtt.topic, mConfig->mqtt.json, &mMqtt);
+            this->mqttMessageListeners.push_back([this](const std::string& topic, const std::string& payload) {
+                return this->cashflow.onMqttMessage(topic, payload);
+            });
+        #else
+            this->cashflow.setup(&mConfig->cashflow);
+        #endif
+        this->networkChangeListeners.push_back([this](bool connected) {
+            this->cashflow.onNetworkConnectionChanged(connected);
+        });
+    });
+    #endif /*ENABLE_PLUGIN_CASHFLOW*/
+
+    #if defined(ENABLE_PLUGIN_POWERMETER) || defined(ENABLE_PLUGIN_CONSUMER) || defined(ENABLE_PLUGIN_ZEROEXPORT) || defined(ENABLE_PLUGIN_BATTERY) || defined(ENABLE_PLUGIN_FORECAST) || defined(ENABLE_PLUGIN_CASHFLOW)
         #if defined(ENABLE_MQTT)
         registerComponent(&this->httpQueue, [this]() {
             this->httpQueue.setup();
@@ -374,9 +439,9 @@ void app::setup() {
     componentSetup();
 
 
-    #if defined(ENABLE_HISTORY)
+    #if defined(ENABLE_PLUGIN_HISTORY)
     mHistory.setup(&mConfig->dtu);
-    #endif /*ENABLE_HISTORY*/
+    #endif /*ENABLE_PLUGIN_HISTORY*/
 
     mPubSerial.setup(&mConfig->serial, &mSys);
 
@@ -437,7 +502,7 @@ void app::regularTickers(void) {
         Timer.every([this]() { mPubSerial.tick(); }, 5, Scheduler::Type::Uart);
     //everySec([this]() { mImprov.tickSerial(); }, "impro");
 
-    #if defined(ENABLE_HISTORY)
+    #if defined(ENABLE_PLUGIN_HISTORY)
     Timer.everySec([this]() { mHistory.tickerSecond(); }, Scheduler::Type::History);
     #endif
 
@@ -454,9 +519,9 @@ void app::onNtpUpdate(uint32_t utcTimestamp) {
         Timer.setTimestamp(utcTimestamp);
         Log.info("[NTP]: %s UTC", ah::getDateTimeStr(utcTimestamp).c_str());
 
-        #if defined(UTIL_RTC)
+        #if defined(ENABLE_UTIL_RTC)
             RTC::instance().setTimestamp(utcTimestamp);
-        #endif /*UTIL_RTC*/
+        #endif /*ENABLE_UTIL_RTC*/
 
         uint32_t localTime = gTimezone.toLocal(utcTimestamp);
         uint32_t midTrig = gTimezone.toUTC(localTime - (localTime % 86400) + 86400);  // next midnight local time
@@ -506,9 +571,9 @@ void app::tickMidnight(void) {
         #endif
     }
 
-    #if defined(PLUGIN_ZEROEXPORT) && defined(ENABLE_MQTT)
+    #if defined(ENABLE_PLUGIN_ZEROEXPORT) && defined(ENABLE_MQTT)
         zeroExport.tickMidnight();
-    #endif /*defined(PLUGIN_ZEROEXPORT)*/
+    #endif /*defined(ENABLE_PLUGIN_ZEROEXPORT)*/
 }
 
 void app::tickSend(void) {
@@ -563,7 +628,7 @@ void app::mqttSubRxCb(const std::string& topic, const std::string& payload, size
         auto msgTopicParts = splitTopic(tmpTopic, '/');
 
         if (msgTopicParts.size() == 2) {
-            // /?/*
+            // /cmd/id
             uint8_t IvID = 0xff;
             try {
                 IvID = static_cast<uint8_t>(std::stoi(msgTopicParts[1]));
@@ -577,7 +642,7 @@ void app::mqttSubRxCb(const std::string& topic, const std::string& payload, size
                 return;
             }
 
-            // /?/limit
+            // /limit/id
             if (msgTopicParts[0] == "limit") {
                 Log.info("mqtt: limit #%d to %s", IvID, payload.c_str());
                 if (!payload.empty()) {
@@ -588,7 +653,7 @@ void app::mqttSubRxCb(const std::string& topic, const std::string& payload, size
                 }
             }
 
-            // /?/power
+            // /power/id
             if (msgTopicParts[0] == "power") {
                 Log.info("mqtt: power #%d to %s", IvID, payload.c_str());
                 if (payload == "1" || payload == "true") {
@@ -601,7 +666,7 @@ void app::mqttSubRxCb(const std::string& topic, const std::string& payload, size
             }
 
 
-            // /?/restart
+            // /restart/id
             if (msgTopicParts[0] == "restart") {
                 Log.info("mqtt: restart #%d", IvID);
                 if (payload == "1" || payload == "true") {
@@ -613,7 +678,7 @@ void app::mqttSubRxCb(const std::string& topic, const std::string& payload, size
         }
 
         if (msgTopicParts.size() == 1) { // restart Ahoy
-            // /?/restart
+            // /restart
             if (msgTopicParts[0] == "restart") {
                 Log.info("mqtt: restart Ahoy");
                 if (payload == "1" || payload == "true") {
@@ -729,21 +794,21 @@ void app::onSettingsChanged(const SettingChanges& changes) {
         reconfigureComponent(Component::Type::Mqtt);
         mMqtt.onNetworkConnectionChanged(mNetwork->isConnected());
 
-        #if defined(PLUGIN_ZEROEXPORT)
+        #if defined(ENABLE_PLUGIN_ZEROEXPORT)
         reconfigureComponent(Component::Type::ZeroExport);
         if(mConfig->zeroExport.enabled)
             Timer.everySec(std::bind(&ZeroExport::tickSecond, &zeroExport), Scheduler::Type::ZeroExport);
         #endif
 
-        #if defined(PLUGIN_POWERMETER)
+        #if defined(ENABLE_PLUGIN_POWERMETER)
         reconfigureComponent(Component::Type::Powermeter);
         #endif
 
-        #if defined(PLUGIN_CONSUMER)
+        #if defined(ENABLE_PLUGIN_CONSUMER)
         reconfigureComponent(Component::Type::Consumer);
         #endif
 
-        #if defined(PLUGIN_BATTERY)
+        #if defined(ENABLE_PLUGIN_BATTERY)
         reconfigureComponent(Component::Type::Battery);
         #endif
     }

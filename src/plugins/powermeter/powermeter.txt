@@ -116,6 +116,11 @@ Shelly gen2
 
 
 Tibber Pulse ( in der Bridge muss vorher der Webserver dauerhaft eingeschaltet werden - siehe:
+//                /*  Anscheinend nutzt bei mir Tibber auch diese Freq.
+//                    862.75 MHz - keine Verbindung
+//                    863.00 MHz - geht (standard) jedoch hat Tibber dann Probleme... => 4 & 5 Balken
+//                    863.25 MHz - geht (ohne Tibber Probleme) => 3 & 4 Balken
+//                */
 
 https://github.com/marq24/ha-tibber-pulse-local/blob/main/README.md
 
@@ -134,4 +139,33 @@ Ecotracker:                 (Ecotracker zeigt leider nur die Summe aller Phasen 
    jsonPathConsum           energyCounterIn/1000
    jsonPathDeliver          energyCounterOut/1000
 
+
+
+
+
+
+
+
+
+
+
+Request
+Response < 500ms = ok
+Response < Timeout = ?
+Response > Timeout = nok
+
+
+uint8_t Fehlerzähler[5]
+
+bei jedem minutenwechsel
+Fehlerzähler[4] = Fehlerzähler[3];
+Fehlerzähler[3] = Fehlerzähler[2];
+Fehlerzähler[2] = Fehlerzähler[1];
+Fehlerzähler[1] = Fehlerzähler[0];
+Fehlerzähler[0] = 0;
+
+wenn die Summe aller Fehlerzähler > 30
+wenn die Summe der Fehlerzähler 3
+
+Qualität des Powermeters =
 

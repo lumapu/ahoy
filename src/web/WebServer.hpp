@@ -19,7 +19,7 @@
 #include "../config/Settings.h"
 #include "../hm/HmSystem.hpp"
 #include "ESPAsyncWebServer.h"
-#if defined(ENABLE_HISTORY)
+#if defined(ENABLE_PLUGIN_HISTORY)
 #include "../plugins/History.hpp"
 #endif
 
@@ -42,7 +42,9 @@ class WebServer : public Component {
             ZeroExport,
             Powermeter,
             Consumer,
-            Battery
+            Battery,
+            Forecast,
+            Cashflow
         };
 
    public:
@@ -50,17 +52,23 @@ class WebServer : public Component {
 
         void setup(
             Settings::Config *config
-            #if defined(PLUGIN_ZEROEXPORT) && defined(ENABLE_MQTT)
+            #if defined(ENABLE_PLUGIN_ZEROEXPORT) && defined(ENABLE_MQTT)
             , ZeroExport* ze
             #endif
-            #if defined(PLUGIN_POWERMETER) && defined(ENABLE_MQTT)
+            #if defined(ENABLE_PLUGIN_POWERMETER)
             , Powermeter* pm
             #endif
-            #if defined(PLUGIN_CONSUMER) && defined(ENABLE_MQTT)
+            #if defined(ENABLE_PLUGIN_CONSUMER) && defined(ENABLE_MQTT)
             , Consumer* con
             #endif
-            #if defined(PLUGIN_BATTERY) && defined(ENABLE_MQTT)
+            #if defined(ENABLE_PLUGIN_BATTERY)
             , Battery* bat
+            #endif
+            #if defined(ENABLE_PLUGIN_FORECAST)
+            , Forecast* fc
+            #endif
+            #if defined(ENABLE_PLUGIN_CASHFLOW)
+            , Cashflow* cf
             #endif
         );
 
@@ -74,25 +82,33 @@ class WebServer : public Component {
 
         void payloadEvent(uint8_t cmd, Inverter *iv);
 
-        #if defined(PLUGIN_ZEROEXPORT)
+        #if defined(ENABLE_PLUGIN_ZEROEXPORT)
         void payloadEventZeroExport();
         #endif
 
-        #if defined(PLUGIN_POWERMETER)
+        #if defined(ENABLE_PLUGIN_POWERMETER)
         void payloadEventPowermeter();
         #endif
 
-        #if defined(PLUGIN_CONSUMER)
+        #if defined(ENABLE_PLUGIN_CONSUMER)
         void payloadEventConsumer();
         #endif
 
-        #if defined(PLUGIN_BATTERY)
+        #if defined(ENABLE_PLUGIN_BATTERY)
         void payloadEventBattery();
+        #endif
+
+        #if defined(ENABLE_PLUGIN_FORECAST)
+        void payloadEventForecast();
+        #endif
+
+        #if defined(ENABLE_PLUGIN_CASHFLOW)
+        void payloadEventCashflow();
         #endif
 
         void payloadEventLive(uint8_t cmd, Inverter *iv);
 
-        #if defined(ENABLE_HISTORY)
+        #if defined(ENABLE_PLUGIN_HISTORY)
         void historyEvent(HistoryData::StorageType type);
         #endif
 
@@ -138,24 +154,32 @@ class WebServer : public Component {
 
         void onLive(AsyncWebServerRequest *request);
 
-        #if defined(ENABLE_HISTORY)
+        #if defined(ENABLE_PLUGIN_HISTORY)
         void onHistory(AsyncWebServerRequest *request);
         #endif
 
-        #if defined(PLUGIN_ZEROEXPORT)
+        #if defined(ENABLE_PLUGIN_ZEROEXPORT)
         void onZeroExport(AsyncWebServerRequest *request);
         #endif
 
-        #if defined(PLUGIN_POWERMETER)
+        #if defined(ENABLE_PLUGIN_POWERMETER)
         void onPowermeter(AsyncWebServerRequest *request);
         #endif
 
-        #if defined(PLUGIN_CONSUMER)
+        #if defined(ENABLE_PLUGIN_CONSUMER)
         void onConsumer(AsyncWebServerRequest *request);
         #endif
 
-        #if defined(PLUGIN_BATTERY)
+        #if defined(ENABLE_PLUGIN_BATTERY)
         void onBattery(AsyncWebServerRequest *request);
+        #endif
+
+        #if defined(ENABLE_PLUGIN_FORECAST)
+        void onForecast(AsyncWebServerRequest *request);
+        #endif
+
+        #if defined(ENABLE_PLUGIN_CASHFLOW)
+        void onCashflow(AsyncWebServerRequest *request);
         #endif
 
         void onAbout(AsyncWebServerRequest *request);
@@ -460,17 +484,23 @@ class WebServer : public Component {
         WebSerial webSerial;
         #endif
 
-        #if defined(PLUGIN_ZEROEXPORT) && defined(ENABLE_MQTT)
+        #if defined(ENABLE_PLUGIN_ZEROEXPORT) && defined(ENABLE_MQTT)
         ZeroExport *ze;
         #endif
-        #if defined(PLUGIN_POWERMETER) && defined(ENABLE_MQTT)
+        #if defined(ENABLE_PLUGIN_POWERMETER)
         Powermeter *pm;
         #endif
-        #if defined(PLUGIN_CONSUMER) && defined(ENABLE_MQTT)
+        #if defined(ENABLE_PLUGIN_CONSUMER) && defined(ENABLE_MQTT)
         Consumer *con;
         #endif
-        #if defined(PLUGIN_BATTERY) && defined(ENABLE_MQTT)
+        #if defined(ENABLE_PLUGIN_BATTERY)
         Battery *bat;
+        #endif
+        #if defined(ENABLE_PLUGIN_FORECAST)
+        Forecast *fc;
+        #endif
+        #if defined(ENABLE_PLUGIN_CASHFLOW)
+        Cashflow *cf;
         #endif
 
         Settings::Config *mConfig = nullptr;

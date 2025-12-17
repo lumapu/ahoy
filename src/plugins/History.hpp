@@ -6,7 +6,7 @@
 #ifndef __HISTORY_DATA_H__
 #define __HISTORY_DATA_H__
 
-#if defined(ENABLE_HISTORY)
+#if defined(ENABLE_PLUGIN_HISTORY)
 
 #include <array>
 #include "../appInterface.h"
@@ -79,7 +79,7 @@ class HistoryData {
         HmSystem *sys;
 
         Storage curPwrDay;
-        #if defined(ENABLE_HISTORY_YIELD_PER_DAY)
+        #if defined(ENABLE_PLUGIN_HISTORY_YIELD_PER_DAY)
         Storage mYieldDay;
         #endif
 
@@ -96,5 +96,5 @@ class HistoryData {
         OnUpdateEvent onUpdateEvent;
 };
 
-#endif /*ENABLE_HISTORY*/
+#endif /*ENABLE_PLUGIN_HISTORY*/
 #endif /*__HISTORY_DATA_H__*/

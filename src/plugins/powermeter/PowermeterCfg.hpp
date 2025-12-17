@@ -3,7 +3,7 @@
 // Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
 //-----------------------------------------------------------------------------
 
-#if defined(PLUGIN_POWERMETER)
+#if defined(ENABLE_PLUGIN_POWERMETER)
 
 #ifndef __PLUGIN_POWERMETER_CFG_HPP__
 #define __PLUGIN_POWERMETER_CFG_HPP__
@@ -24,24 +24,34 @@ class PowermeterCfg {
         constexpr static uint8_t MaxLengthJsonPath = 100;
         constexpr static uint8_t powerBufferMax = 5;
 
+        typedef enum {
+            NONE = 0U,
+            ENABLED,
+            SEND_REQUEST,
+            WAIT_FOR_RESPONSE,
+            OK,
+            FAILED,
+            ERROR
+        } state_t;
+
         enum class PowermeterType : uint8_t {
             None = 0U
-            #if defined(PM_TYPE_SHELLY)
+            #if defined(ENABLE_PLUGIN_POWERMETER_TYPE_SHELLY)
             , Shelly = 1U
             #endif
-            #if defined(PM_TYPE_TASMOTA)
+            #if defined(ENABLE_PLUGIN_POWERMETER_TYPE_TASMOTA)
             , Tasmota = 2U
             #endif
-            #if defined(PM_TYPE_MQTT)
+            #if defined(ENABLE_PLUGIN_POWERMETER_TYPE_MQTT)
             , Mqtt = 3U
             #endif
-            #if defined(PM_TYPE_HICHI)
+            #if defined(ENABLE_PLUGIN_POWERMETER_TYPE_HICHI)
             , Hichi = 4U
             #endif
-            #if defined(PM_TYPE_TIBBER)
+            #if defined(ENABLE_PLUGIN_POWERMETER_TYPE_TIBBER)
             , Tibber = 5U
             #endif
-            #if defined(PM_TYPE_SHRDZM)
+            #if defined(ENABLE_PLUGIN_POWERMETER_TYPE_SHRDZM)
             , Shrdzm = 6U
             #endif
         };
@@ -50,8 +60,7 @@ class PowermeterCfg {
             Sum = 0U,
             L1 = 1U,
             L2 = 2U,
-            L3 = 3U,
-            Unkown
+            L3 = 3U
          };
 
          enum class GetPowerType : uint8_t {
@@ -82,9 +91,13 @@ class PowermeterCfg {
         bool enabled;
         std::string name;
 
+        state_t state;
+        uint8_t errorState;
+
         PowermeterType type;
         uint8_t refresh;
         uint32_t previousTsp;
+        uint8_t wait;
 
         std::string url;
 
@@ -113,6 +126,6 @@ class PowermeterCfg {
         uint8_t error;
 };
 
-#endif /*__PLUGIN_POWERMETER_CFG_HPP__*/
+#endif /* __PLUGIN_POWERMETER_CFG_HPP__ */
 
-#endif /*PLUGIN_POWERMETER*/
+#endif /* ENABLE_PLUGIN_POWERMETER */
