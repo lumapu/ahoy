@@ -4,42 +4,31 @@ import gzip
 import glob
 import shutil
 import json
+import hashlib
+import subprocess
 from datetime import date
 from pathlib import Path
-import subprocess
 import configparser
-import sys
-import hashlib
+from htmlPreprocessorDefines import conv as prepro_conv
 Import("env")
-build_flags = []
-lib_deps = []
-versionStr = "0.0.0.0"
 
-import htmlPreprocessorDefines as prepro
+# -----------------------------
+# Configuration and Build Flags
+# -----------------------------
 
 def resolve_value(config, section, key, seen=None):
+    """Resolve a config value with potential nested env references."""
     if seen is None:
         seen = set()
 
     val = config.get(section, key, fallback="")
 
-    #if key != "build_flags":
-    if val.strip() == "${env." + key + "}":
-        if config.has_option("env", key):
-            return config.get("env", key)
-        return ""
-
+    # simple reference replacement
     pattern = re.compile(r"\$\{env:([^}]+)\}")
-
-    while True:
-        match = pattern.search(val)
-        if not match:
-            break
-
+    while match := pattern.search(val):
         ref_key = match.group(1)
         if '.' not in ref_key:
             break
-
         ref_env, ref_param = ref_key.split('.', 1)
         ref_section = f"env:{ref_env}"
 
@@ -48,112 +37,101 @@ def resolve_value(config, section, key, seen=None):
             break
 
         seen.add(ref_section)
+        replacement = config.get(ref_section, ref_param, fallback="") if config.has_option(ref_section, ref_param) else ""
+        val = val[:match.start()] + replacement + val[match.end():]
 
-        if config.has_option(ref_section, ref_param):
-            replacement = resolve_value(config, ref_section, ref_param, seen)
-            val = val[:match.start()] + replacement + val[match.end():]
-        else:
-            val = val[:match.start()] + "" + val[match.end():]
+    # special case for literal ${env.KEY}
+    if val.strip() == f"${{{key}}}" and config.has_option("env", key):
+        return config.get("env", key)
 
     return val
 
 
-def getFlagsOfEnv(env):
-    config = configparser.ConfigParser()
-    config.read('platformio.ini')
-    global build_flags
-    flags_raw = resolve_value(config, env, 'build_flags')
-    flags = flags_raw.split('\n')
-
-    for i in range(len(flags)):
-        if flags[i][:2] == "-D" or flags[i][:2] == "${":
-            flags[i] = flags[i][2:].strip()
-        if flags[i][-13:-1] == ".build_flags":
-            getFlagsOfEnv(flags[i].split(".build_flags")[0])
-        elif len(flags[i]) > 0:
-            build_flags = build_flags + [flags[i]]
-
-    #print(build_flags)
-
-def getLibDepsOfEnv(env):
-    global lib_deps
+def get_build_flags_and_libs():
+    """Reads build flags and library dependencies from platformio.ini."""
     config = configparser.ConfigParser()
     config.read('platformio.ini')
 
-    raw = resolve_value(config, env, "lib_deps")
-    #print(f"raw {raw}")
-    lib_deps = [l.strip() for l in raw.split("\n") if l.strip()]
+    env_section = f"env:{env['PIOENV']}"
+    build_flags = []
+    lib_deps = []
 
+    # --- Build flags ---
+    def _resolve_flags(flag_list):
+        for f in flag_list:
+            f = f.strip()
+            if not f:
+                continue
+            # Recursive build_flags reference
+            if f.endswith(".build_flags"):
+                _resolve_flags([f.split(".build_flags")[0]])
+            else:
+                if f.startswith("-D"):
+                    f = f[2:].strip()
+                build_flags.append(f)
 
-def get_build_flags():
-    getFlagsOfEnv("env:" + env['PIOENV'])
-    getLibDepsOfEnv("env:" + env['PIOENV'])
-    config = configparser.ConfigParser()
-    config.read('platformio.ini')
+    raw_flags = resolve_value(config, env_section, "build_flags")
+    _resolve_flags(raw_flags.split('\n'))
 
-    # translate board
-    board = resolve_value(config, "env:" + env['PIOENV'], 'board')
-    if board == "esp12e" or board == "esp8285":
-        build_flags.append("ESP8266")
-    elif board == "lolin_d32":
-        build_flags.append("ESP32")
-    elif board == "lolin_s2_mini":
-        build_flags.append("ESP32")
-        build_flags.append("ESP32-S2")
-    elif board == "lolin_c3_mini":
-        build_flags.append("ESP32")
-        build_flags.append("ESP32-C3")
-    elif board == "esp32-s3-devkitc-1":
-        build_flags.append("ESP32")
-        build_flags.append("ESP32-S3")
+    # Add board-specific flags
+    board = resolve_value(config, env_section, 'board')
+    board_flags = {
+        "esp12e": ["ESP8266"],
+        "esp8285": ["ESP8266"],
+        "lolin_d32": ["ESP32"],
+        "lolin_s2_mini": ["ESP32", "ESP32-S2"],
+        "lolin_c3_mini": ["ESP32", "ESP32-C3"],
+        "esp32-s3-devkitc-1": ["ESP32", "ESP32-S3"]
+    }
+    build_flags.extend(board_flags.get(board, []))
+
+    # --- Library dependencies ---
+    raw_libs = resolve_value(config, env_section, "lib_deps")
+    lib_deps = [l.strip() for l in raw_libs.split('\n') if l.strip()]
+
+    return build_flags, lib_deps
+
+# -----------------------------
+# Version handling
+# -----------------------------
 
 def get_git_sha():
     try:
         return subprocess.check_output(['git', 'rev-parse', '--short', 'HEAD']).decode('ascii').strip()[:7]
-    except:
+    except subprocess.CalledProcessError:
         return "0000000"
 
-def readVersion(path):
-    f = open(path, "r")
-    lines = f.readlines()
-    f.close()
 
-    today = date.today()
-    search = ["_MAJOR", "_MINOR", "_PATCH", "_DEV"]
-    ver = ""
+def read_version(path, full=False):
+    with open(path, "r") as f:
+        lines = f.readlines()
+
+    search_keys = ["_MAJOR", "_MINOR", "_PATCH", "_DEV"]
+    if full:
+        version = date.today().strftime("%y%m%d") + "_ahoy_"
+    else:
+        version = ""
+
     for line in lines:
-        if(line.find("#define VERSION_") != -1):
-            for s in search:
-                p = line.find(s)
-                if(p != -1):
-                    ver += line[p+13:].rstrip() + "."
-    return ver[:-1]
+        if "VERSION_" in line:
+            for key in search_keys:
+                idx = line.find(key)
+                if idx != -1:
+                    version += line[idx + 13:].strip() + "."
 
-def readVersionFull(path):
-    f = open(path, "r")
-    lines = f.readlines()
-    f.close()
-
-    today = date.today()
-    search = ["_MAJOR", "_MINOR", "_PATCH", "_DEV"]
-    version = today.strftime("%y%m%d") + "_ahoy_"
-    for line in lines:
-        if(line.find("VERSION_") != -1):
-            for s in search:
-                p = line.find(s)
-                if(p != -1):
-                    version += line[p+13:].rstrip() + "."
-    version = version[:-1] + "_" + get_git_sha()
+    version = version.rstrip(".")
+    if full:
+        version += f"_{get_git_sha()}"
     return version
+
+# -----------------------------
+# Library parsing
+# -----------------------------
 
 def parse_lib_dep(dep: str):
     dep = dep.strip()
+    name = link = version = ""
 
-    name = ""
-    link = ""
-    version = ""
-
-    # URL with version using @ or #
     if dep.startswith("http"):
         if "@" in dep:
             link, version = dep.split("@", 1)
@@ -161,256 +139,192 @@ def parse_lib_dep(dep: str):
             link, version = dep.split("#", 1)
         else:
             link = dep
-
-        link = link.strip()
-        version = version.strip()
-
-        name = link.rstrip("/").split("/")[-1]
-        name = name.replace(".git", "")
-
-    # Registry style: author/name @ version
+        name = link.rstrip("/").split("/")[-1].replace(".git", "")
     elif "@" in dep:
         left, version = dep.split("@", 1)
         name = left.split("/")[-1].strip()
         link = left.strip()
-        version = version.strip()
-
-    # Plain name only
     else:
         name = dep
 
     version = version.lstrip("v^")
-
     return name, link, version
+
 
 def lib_deps_to_html(lib_deps):
     html = []
-
     for dep in lib_deps:
         name, link, version = parse_lib_dep(dep)
-
         html.append(f"<span>{name}</span>")
-
-        if link:
-            html.append(f'<span><a href="{link}" target="_blank" rel="noopener">{link}</a></span>')
-        else:
-            html.append("<span></span>")
-
+        html.append(f'<span><a href="{link}" target="_blank" rel="noopener">{link}</a></span>' if link else "<span></span>")
         html.append(f"<span>{version}</span>")
-
     return "\n".join(html)
 
+# -----------------------------
+# HTML processing
+# -----------------------------
 
-def htmlParts(file, header, nav, footer, versionPath, lang):
-    global versionStr
-
-    f = open(file, "r")
-    lines = f.readlines()
-    f.close();
-
-    f = open(header, "r")
-    h = f.readlines()
-    f.close()
-
-    f = open(nav, "r")
-    n = f.readlines()
-    f.close()
-
-    f = open(footer, "r")
-    fo = f.readlines()
-    f.close()
-
-    linesExt = []
-    for line in lines:
-        if line.find("{#HTML_HEADER}") != -1:
-            linesExt.extend(h)
-        elif line.find("{#HTML_NAV}") != -1:
-            linesExt.extend(n)
-        elif line.find("{#HTML_FOOTER}") != -1:
-            linesExt.extend(fo)
-        else:
-            linesExt.append(line)
-
-    linesMod = prepro.conv(linesExt, build_flags)
-
-    #placeholders
-    link = '<a target="_blank" href="https://github.com/lumapu/ahoy/commits/' + get_git_sha() + '">' + get_git_sha() + ' :: ' + versionStr + '</a>'
-    p = ""
-    for line in linesMod:
-        p += line
-
-    p = p.replace("{#VERSION}", versionStr)
-    p = p.replace("{#VERSION_FULL}", readVersionFull(versionPath))
-    p = p.replace("{#VERSION_GIT}", link)
-    p = p.replace("{#LIBS}", lib_deps_to_html(lib_deps))
-
-    p = translate(file, p, lang)
-    p = translate("general", p, lang) # menu / header / footer
-
-    f = open("tmp/" + file, "w")
-    f.write(p);
-    f.close();
-    return p
-
-def findLang(file):
+def find_lang(file):
     with open('../lang.json') as j:
-        lang = json.load(j)
-
-        for l in lang["files"]:
+        lang_data = json.load(j)
+        for l in lang_data["files"]:
             if l["name"] == file:
                 return l
-
     return None
 
-def translate(file, data, lang="de"):
-    json = findLang(file)
 
-    if None != json:
-        matches = re.findall(r'\{\#([A-Z0-9_]+)\}', data)
-        for x in matches:
-            for e in json["list"]:
-                if x == e["token"]:
-                    data = data.replace("{#" + x + "}", e[lang])
+def translate(file, data, lang="de"):
+    lang_json = find_lang(file)
+    if lang_json:
+        for token in re.findall(r'\{\#([A-Z0-9_]+)\}', data):
+            for e in lang_json["list"]:
+                if token == e["token"]:
+                    data = data.replace(f"{{#{token}}}", e[lang])
     return data
 
 
-def convert2Header(inFile, versionPath, lang):
-    fileType      = inFile.split(".")[1]
-    define        = inFile.split(".")[0].upper()
-    define2       = inFile.split(".")[1].upper()
-    inFileVarName = inFile.replace(".", "_")
+def html_parts(file, header, nav, footer, version_path, build_flags, lib_deps, lang):
+    with open(file) as f:
+        lines = f.readlines()
+    with open(header) as f:
+        header_lines = f.readlines()
+    with open(nav) as f:
+        nav_lines = f.readlines()
+    with open(footer) as f:
+        footer_lines = f.readlines()
 
-    if os.getcwd()[-4:] != "html":
-        outName = "html/" + "h/" + inFileVarName + ".h"
-        inFile  = "html/" + inFile
-        Path("html/h").mkdir(exist_ok=True)
-    else:
-        outName = "h/" + inFileVarName + ".h"
-
-    data = ""
-    if fileType == "ico":
-        f = open(inFile, "rb")
-        data = f.read()
-        f.close()
-    else:
-        if fileType == "html" or fileType == "js":
-            data = htmlParts(inFile, "includes/header.html", "includes/nav.html", "includes/footer.html", versionPath, lang)
+    processed_lines = []
+    for line in lines:
+        if "{#HTML_HEADER}" in line:
+            processed_lines.extend(header_lines)
+        elif "{#HTML_NAV}" in line:
+            processed_lines.extend(nav_lines)
+        elif "{#HTML_FOOTER}" in line:
+            processed_lines.extend(footer_lines)
         else:
-            f = open(inFile, "r")
-            data = f.read()
-            f.close()
+            processed_lines.append(line)
 
-    if fileType == "css":
-        data = data.replace('\n', '')
-        data = re.sub(r"(\;|\}|\:|\{)\s+", r'\1', data) # whitespaces inner css
+    lines_mod = prepro_conv(processed_lines, build_flags)
+    content = "".join(lines_mod)
+    version_str = read_version(version_path)
+    git_link = f'<a target="_blank" href="https://github.com/lumapu/ahoy/commits/{get_git_sha()}">{get_git_sha()} :: {version_str}</a>'
 
-    length = len(data)
+    placeholders = {
+        "{#VERSION}": version_str,
+        "{#VERSION_FULL}": read_version(version_path, full=True),
+        "{#VERSION_GIT}": git_link,
+        "{#LIBS}": lib_deps_to_html(lib_deps)
+    }
+    for key, val in placeholders.items():
+        content = content.replace(key, val)
 
-    fraw = open(inFile, "rb")
-    sha256 = hashlib.sha256(fraw.read())
-    fraw.close()
+    content = translate(file, content, lang)
+    content = translate("general", content, lang)
+    return content
 
-    readSha = "abcdef"
-    if os.path.exists(outName):
-        with open(outName, 'r') as file:
-            content = file.read()
+# -----------------------------
+# File conversion to header
+# -----------------------------
 
-        sha256_pattern = r'_sha256 "\\"([a-fA-F0-9]{64})\\""'
-        match = re.search(sha256_pattern, content)
+def convert_to_header(in_file, version_path, build_flags, lib_deps, lang):
+    file_type = in_file.split(".")[1]
+    define = in_file.split(".")[0].upper()
+    define2 = file_type.upper()
+    in_file_var = in_file.replace(".", "_")
 
-        if match:
-            readSha = match.group(1)
-            #print(f'found sha: {readSha}, new sha: {sha256.hexdigest()}')
+    out_dir = "html/h" if os.getcwd()[-4:] != "html" else "h"
+    Path(out_dir).mkdir(exist_ok=True)
+    out_file = f"{out_dir}/{in_file_var}.h"
 
-        if outName == "h/about_html.h":
-            readSha = "abcdef" # always convert
+    # --- Read file content ---
+    if file_type == "ico":
+        with open(in_file, "rb") as f:
+            content_bytes = f.read()
+    else:
+        if file_type in ("html", "js"):
+            content = html_parts(in_file, "includes/header.html", "includes/nav.html",
+                                 "includes/footer.html", version_path, build_flags, lib_deps, lang)
+        else:
+            with open(in_file) as f:
+                content = f.read()
 
-    if sha256.hexdigest() == readSha:
-        print(f'skipping {outName} (no change since last compilation)')
+        if file_type == "css":
+            content = re.sub(r"(\;|\}|\:|\{)\s+", r'\1', content.replace('\n', ''))
+        content_bytes = content.encode('utf-8')
+
+    sha256_hash = hashlib.sha256(content_bytes).hexdigest()
+
+    # --- Check existing SHA to skip unchanged files ---
+    read_sha = "abcdef"  # default to force conversion
+    if os.path.exists(out_file):
+        with open(out_file, "r") as f:
+            old_content = f.read()
+            match = re.search(r'_sha256 "\\"([a-fA-F0-9]{64})\\""', old_content)
+            if match:
+                read_sha = match.group(1)
+        # Always convert about_html.h
+        if out_file.endswith("about_html.h"):
+            read_sha = "abcdef"
+
+    if sha256_hash == read_sha:
+        print(f"Skipping {out_file} (no change since last compilation)")
         return
     else:
-        print(f'updating {outName}')
-        if os.path.exists(outName):
-            os.remove(outName)
+        print(f"Updating {out_file}")
+        if os.path.exists(out_file):
+            os.remove(out_file)
 
-    f = open(outName, "w")
-    f.write("#ifndef __{}_{}_H__\n".format(define, define2))
-    f.write("#define __{}_{}_H__\n".format(define, define2))
+    # --- Write new header ---
+    with open(out_file, "w") as f:
+        f.write(f"#ifndef __{define}_{define2}_H__\n#define __{define}_{define2}_H__\n")
+        zipped = gzip.compress(content_bytes)
+        zipped_str = ", ".join(f"0x{b:02x}" for b in zipped)
+        f.write(f"#define {in_file_var}_len {len(zipped)}\n")
+        f.write(f"#define {in_file_var}_sha256 \"\\\"{sha256_hash}\\\"\"\n")
+        f.write(f"const uint8_t {in_file_var}[] PROGMEM = {{\n{zipped_str}}};\n")
+        f.write(f"#endif /*__{define}_{define2}_H__*/\n")
 
-    if fileType == "ico":
-        zipped = gzip.compress(bytes(data))
-    else:
-        zipped = gzip.compress(bytes(data, 'utf-8'))
-    zippedStr = ""
-    for i in range(len(zipped)):
-        zippedStr += "0x{:02x}".format(zipped[i]) #hex(zipped[i])
-        if (i + 1) != len(zipped):
-            zippedStr += ", "
-        if (i + 1) % 16 == 0 and i != 0:
-            zippedStr += "\n"
-
-
-    #total_bytes += len(zipped)
-    f.write("#define {}_len {}\n".format(inFileVarName, len(zipped)))
-    f.write("#define {}_sha256 \"\\\"{}\\\"\"\n".format(inFileVarName, sha256.hexdigest()))
-    f.write("const uint8_t {}[] PROGMEM = {{\n{}}};\n".format(inFileVarName, zippedStr))
-    f.write("#endif /*__{}_{}_H__*/\n".format(define, define2))
-    f.close()
-
+# -----------------------------
+# Main
+# -----------------------------
 
 def main():
-    global versionStr
+    build_flags, lib_deps = get_build_flags_and_libs()
 
-    get_build_flags()
+    env_file = "web/html/h/env.txt"
+    if os.path.exists(env_file):
+        with open(env_file) as f:
+            old_env = f.read().strip()
+        if old_env != env['PIOENV']:
+            shutil.rmtree('web/html/h', ignore_errors=True)
 
-    envStoreFileName = "web/html/h/env.txt"
-    if os.path.exists(envStoreFileName):
-        with open(envStoreFileName, 'r') as file:
-            content = file.read()
-        if content != env['PIOENV']:
-            # delete all files in the 'h' dir
-            wd = 'web/html/h'
-            if os.path.exists(wd):
-                for f in os.listdir(wd):
-                    os.remove(os.path.join(wd, f))
+    tmp_dir = "web/html/h/tmp"
+    Path(tmp_dir).mkdir(parents=True, exist_ok=True)
+    shutil.copyfile("style.css", f"{tmp_dir}/style.css")
 
-    wd = "web/html/h/tmp"
-    if os.path.exists(wd):
-        for f in os.listdir(wd):
-            os.remove(os.path.join(wd, f))
-
-    # grab all files with following extensions
-    os.chdir('./web/html')
-    types = ('*.html', '*.css', '*.js', '*.ico', '*.json') # the tuple of file types
-    files_grabbed = []
-    for files in types:
-        files_grabbed.extend(glob.glob(files))
-
+    version_str = read_version("../../version.h")
+    version_file = "h/version.txt"
     Path("h").mkdir(exist_ok=True)
-    Path("tmp").mkdir(exist_ok=True) # created to check if webpages are valid with all replacements
-    shutil.copyfile("style.css", "tmp/style.css")
+    if os.path.exists(version_file):
+        with open(version_file) as f:
+            old_version = f.read().strip()
+        if old_version != version_str:
+            shutil.rmtree("h", ignore_errors=True)
+    with open(version_file, "w") as f:
+        f.write(version_str)
+    with open(env_file, "w") as f:
+        f.write(env['PIOENV'])
 
-    versionStr = readVersion("../../version.h")
-    if os.path.exists("h/version.txt"):
-        with open("h/version.txt", "r") as file:
-            content = file.read()
-        if content != versionStr:
-            for f in os.listdir("h"):
-                os.remove(os.path.join("h", f))
+    # Language
+    lang = "de" if env['PIOENV'].endswith("-de") else "en"
 
-    with open("h/version.txt", 'w') as file:
-        file.write(versionStr)
-    with open("h/env.txt", 'w') as file:
-        file.write(env['PIOENV'])
+    # Process files
+    os.chdir('./web/html')
+    file_types = ('*.html', '*.css', '*.js', '*.ico', '*.json')
+    files = [f for pattern in file_types for f in glob.glob(pattern)]
 
-    # get language from environment
-    lang = "en"
-    if env['PIOENV'][-3:] == "-de":
-        lang = "de"
+    for f in files:
+        convert_to_header(f, "../../version.h", build_flags, lib_deps, lang)
 
-
-    # go throw the array
-    for val in files_grabbed:
-        convert2Header(val, "../../version.h", lang)
-
-main()
+if __name__ == "__main__":
+    main()
