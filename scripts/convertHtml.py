@@ -12,6 +12,7 @@ import sys
 import hashlib
 Import("env")
 build_flags = []
+lib_deps = []
 versionStr = "0.0.0.0"
 
 import htmlPreprocessorDefines as prepro
@@ -19,22 +20,33 @@ import htmlPreprocessorDefines as prepro
 def resolve_value(config, section, key, seen=None):
     if seen is None:
         seen = set()
+
     val = config.get(section, key, fallback="")
+
+    #if key != "build_flags":
+    if val.strip() == "${env." + key + "}":
+        if config.has_option("env", key):
+            return config.get("env", key)
+        return ""
+
     pattern = re.compile(r"\$\{env:([^}]+)\}")
 
     while True:
         match = pattern.search(val)
         if not match:
             break
+
         ref_key = match.group(1)
         if '.' not in ref_key:
-            # Keine gültige Referenz, abbrechen
             break
+
         ref_env, ref_param = ref_key.split('.', 1)
         ref_section = f"env:{ref_env}"
+
         if ref_section in seen:
             print(f"Circular reference detected in {ref_section}")
             break
+
         seen.add(ref_section)
 
         if config.has_option(ref_section, ref_param):
@@ -63,22 +75,21 @@ def getFlagsOfEnv(env):
 
     #print(build_flags)
 
-def parseDefinesH():
-    global build_flags
-    pattern = r'^\s*#\s*define\s+(\w+)'
+def getLibDepsOfEnv(env):
+    global lib_deps
+    config = configparser.ConfigParser()
+    config.read('platformio.ini')
 
-    with open("defines.h", "r") as f:
-        for line in f:
-            match = re.match(pattern, line)
-            if match:
-                build_flags += [match.group(1)]
+    raw = resolve_value(config, env, "lib_deps")
+    #print(f"raw {raw}")
+    lib_deps = [l.strip() for l in raw.split("\n") if l.strip()]
 
 
 def get_build_flags():
     getFlagsOfEnv("env:" + env['PIOENV'])
+    getLibDepsOfEnv("env:" + env['PIOENV'])
     config = configparser.ConfigParser()
     config.read('platformio.ini')
-    parseDefinesH()
 
     # translate board
     board = resolve_value(config, "env:" + env['PIOENV'], 'board')
@@ -135,6 +146,61 @@ def readVersionFull(path):
     version = version[:-1] + "_" + get_git_sha()
     return version
 
+def parse_lib_dep(dep: str):
+    dep = dep.strip()
+
+    name = ""
+    link = ""
+    version = ""
+
+    # URL with version using @ or #
+    if dep.startswith("http"):
+        if "@" in dep:
+            link, version = dep.split("@", 1)
+        elif "#" in dep:
+            link, version = dep.split("#", 1)
+        else:
+            link = dep
+
+        link = link.strip()
+        version = version.strip()
+
+        name = link.rstrip("/").split("/")[-1]
+        name = name.replace(".git", "")
+
+    # Registry style: author/name @ version
+    elif "@" in dep:
+        left, version = dep.split("@", 1)
+        name = left.split("/")[-1].strip()
+        link = left.strip()
+        version = version.strip()
+
+    # Plain name only
+    else:
+        name = dep
+
+    version = version.lstrip("v^")
+
+    return name, link, version
+
+def lib_deps_to_html(lib_deps):
+    html = []
+
+    for dep in lib_deps:
+        name, link, version = parse_lib_dep(dep)
+
+        html.append(f"<span>{name}</span>")
+
+        if link:
+            html.append(f'<span><a href="{link}" target="_blank" rel="noopener">{link}</a></span>')
+        else:
+            html.append("<span></span>")
+
+        html.append(f"<span>{version}</span>")
+
+    return "\n".join(html)
+
+
 def htmlParts(file, header, nav, footer, versionPath, lang):
     global versionStr
 
@@ -176,6 +242,7 @@ def htmlParts(file, header, nav, footer, versionPath, lang):
     p = p.replace("{#VERSION}", versionStr)
     p = p.replace("{#VERSION_FULL}", readVersionFull(versionPath))
     p = p.replace("{#VERSION_GIT}", link)
+    p = p.replace("{#LIBS}", lib_deps_to_html(lib_deps))
 
     p = translate(file, p, lang)
     p = translate("general", p, lang) # menu / header / footer
@@ -254,6 +321,9 @@ def convert2Header(inFile, versionPath, lang):
         if match:
             readSha = match.group(1)
             #print(f'found sha: {readSha}, new sha: {sha256.hexdigest()}')
+
+        if outName == "h/about_html.h":
+            readSha = "abcdef" # always convert
 
     if sha256.hexdigest() == readSha:
         print(f'skipping {outName} (no change since last compilation)')
