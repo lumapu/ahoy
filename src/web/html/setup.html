@@ -439,8 +439,7 @@
                 /*ENDIF_ESP32*/
                 if(warn.length) {
                     warnings.push(
-                        ml("div", {class: "row my-2"}, warn),
-                        ml("div", {class: "row my-2"}, ml("div", {}, "{#RADIO_WARNING}"))
+                        ml("div", {class: "row my-2"}, warn)
                     )
                 }
 
@@ -521,7 +520,6 @@
                         }
                         setHide("setcmt", isNrf)
                         setHide("setnrf", !isNrf)
-                        setHide("btnDone", (!settings.nrf.en && isNrf) || (!settings.cmt.en && !isNrf))
                     })
                 });
 

@@ -93,7 +93,9 @@ bool Settings::readSettings(const char* path) {
     String raw = fp.readString();
     fp.close();
     //Serial.printf("%s\n", raw.c_str());
-    uint32_t readCrc = ah::crc32(reinterpret_cast<const uint8_t*>(raw.c_str()), raw.length() - sizeof(uint32_t));
+    uint32_t readCrc = 0;
+    if(raw.length() > sizeof(uint32_t))
+        readCrc = ah::crc32(reinterpret_cast<const uint8_t*>(raw.c_str()), raw.length() - sizeof(uint32_t));
 
     size_t capacity = raw.length() * 2 + 1024;
 

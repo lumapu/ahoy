@@ -859,11 +859,6 @@
                     "de": "Wechselrichter hinzuf&uuml;gen"
                 },
                 {
-                    "token": "RADIO_WARNING",
-                    "en": "the required radio has to be configured prior adding an inverter",
-                    "de": "das erforderliche Funkmodul muss konfiguriert sein, bevor ein Wechselrichter hinzugef&uuml;gt werden kann"
-                },
-                {
                     "token": "INV_INPUT",
                     "en": "Input",
                     "de": "Eingang"

@@ -80,6 +80,9 @@ void Inverter::reset(bool clearTs) {
 }
 
 void Inverter::tickSend(std::function<void(uint8_t cmd, bool isDevControl)> cb) {
+    if(!this->radio)
+        return;
+
     if(mDevControlRequest) {
         mDevControlRequest = false;
         if(InverterStatus::OFF != status) {
@@ -160,10 +163,8 @@ Radio* Inverter::getRadio() const {
     return this->radio;
 }
 
-bool Inverter::setRadio(Radio *radio) {
-    if (radio && radio->isSupported(this->info.generation))
-        this->radio = radio;
-    return this->radio == radio;
+void Inverter::setRadio(Radio *radio) {
+    this->radio = radio;
 }
 
 Radio::Type Inverter::getRadioType() {
@@ -171,6 +172,8 @@ Radio::Type Inverter::getRadioType() {
 }
 
 bool Inverter::isRadioType(Radio::Type type) const {
+    if(!this->radio)
+        return false;
     return (this->radio->getRadioType() == type);
 }
 
@@ -179,6 +182,8 @@ const AhoyLib::HmSerial& Inverter::getRadioId() const {
 }
 
 bool Inverter::isRadioTimeout() const {
+    if(!this->radio)
+        return true;
     return this->radio->isTimeout();
 }
 
@@ -186,6 +191,8 @@ void Inverter::printHeuristicsStatus() const {
     this->heuristics.printStatus(this->index);
 
     uint8_t powerLevel = this->powerLevel;
+    if(!this->radio)
+        return;
     if(this->radio->isSupported(Generation::HMS))
         powerLevel -= 10;
 
@@ -437,8 +444,10 @@ bool Inverter::checkAvailable() {
                 newState = InverterStatus::OFF;
                 actPowerLimit = 0xffff; // power limit will be read once inverter becomes available
                 alarmMesIndex = 0;
-                if(this->radio->isSupported(this->info.generation))
-                    heuristics.clear();
+                if(this->radio) {
+                    if(this->radio->isSupported(this->info.generation))
+                        heuristics.clear();
+                }
             }
         } else
             newState = InverterStatus::WAS_ON;

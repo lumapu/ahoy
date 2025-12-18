@@ -115,7 +115,7 @@ class Inverter : public HmInverterCommunication {
 
         bool hasRadio() const;
         Radio* getRadio() const;
-        bool setRadio(Radio *radio);
+        void setRadio(Radio *radio);
         Radio::Type getRadioType();
         bool isRadioType(Radio::Type type) const;
         const AhoyLib::HmSerial& getRadioId() const;

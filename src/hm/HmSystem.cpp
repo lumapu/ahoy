@@ -98,19 +98,20 @@ Inverter* HmSystem::addInverter(const HmSerial &serial) {
 
     std::unique_ptr<Inverter> inverter {new Inverter {serial}};
     Generation inverterGerneration = inverter->getGeneration();
+    Radio *radio = nullptr;
+
     if (inverterGerneration != Generation::UNKOWN)
     if (auto lookup = std::find_if(this->radios.begin(), this->radios.end(), [inverterGerneration](const auto &radio) -> bool { return radio->isSupported(inverterGerneration); }); lookup != this->radios.end())
     {
-        Radio *radio = lookup->get();
+        radio = lookup->get();
         assert(radio);
-
-        if(inverter->setRadio(radio)) {
-            inverter->setIndex((uint8_t)this->inverters.size());
-            retval = this->inverters.emplace_back(std::move(inverter)).get();
-            if(nullptr != onIvAddedListener)
-                onIvAddedListener(retval);
-        }
     }
+
+    inverter->setRadio(radio);
+    inverter->setIndex((uint8_t)this->inverters.size());
+    retval = this->inverters.emplace_back(std::move(inverter)).get();
+    if(nullptr != onIvAddedListener)
+        onIvAddedListener(retval);
 
     return retval;
 }
