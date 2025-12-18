@@ -68,6 +68,7 @@ WebServer::WebServer(IApp *app, HmSystem *sys)
                 this->ws.text(clientId, json);
         }
     }}
+    , mUploadFail { false }
     #endif
     #if defined(ENABLE_PLUGIN_ZEROEXPORT) && defined(ENABLE_MQTT)
     , ze {nullptr}
@@ -302,8 +303,6 @@ void WebServer::setup(Settings::Config *config
     mWeb.begin();
 
     this->ws.textAll("{}");
-
-    mUploadFail = false;
 }
 
 void WebServer::debugLogCallback(DebugPrint::Level level, uint64_t timestamp, const char* msg) {
@@ -671,6 +670,13 @@ void WebServer::doUpdateBody(String filename, size_t index, uint8_t *data, size_
 }
 
 void WebServer::doUploadBody(String filename, size_t index, uint8_t *data, size_t len, bool final) {
+    if(filename.isEmpty()) {
+        Log.error("no file upload file given!");
+        mUploadFail = true;
+        mUploadFp.close();
+        return;
+    }
+
     if (!index) {
         mUploadFail = false;
         auto lock = LittleFs::instance().lock(portMAX_DELAY);
@@ -684,7 +690,7 @@ void WebServer::doUploadBody(String filename, size_t index, uint8_t *data, size_
         }
     }
     mUploadFp.write(data, len);
-    if (final) {
+    if (final && !mUploadFail) {
         mUploadFp.close();
         char pwd[SettingWifi::MaxPasswordLength];
         strncpy(pwd, mConfig->wifi.stationPwd, SettingSystem::MaxPasswordLength); // backup WiFi PWD
@@ -750,10 +756,10 @@ void WebServer::onUpdate(AsyncWebServerRequest *request) {
 
 void WebServer::doUpdate(AsyncWebServerRequest *request) {
     String txt;
-    if (!Update.hasError())
-        txt = "success";
-    else
+    if (Update.hasError())
         txt = "failed";
+    else
+        txt = "success";
 
     AsyncWebServerResponse *response = request->beginResponse(200, F("text/plain"), txt);
     response->addHeader("Connection", "close");
@@ -762,10 +768,10 @@ void WebServer::doUpdate(AsyncWebServerRequest *request) {
 
 void WebServer::doUpload(AsyncWebServerRequest *request) {
     String txt;
-    if (!mUploadFail)
-        txt = "success";
-    else
+    if (mUploadFail)
         txt = "failed";
+    else
+        txt = "success";
 
     AsyncWebServerResponse *response = request->beginResponse(200, F("text/plain"), txt);
     response->addHeader("Connection", "close");

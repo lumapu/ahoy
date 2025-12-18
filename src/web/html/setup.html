@@ -977,18 +977,22 @@
                         xhr.open('POST', form.action);
                         xhr.onreadystatechange = () => {
                             if (xhr.readyState == 4 && xhr.status == 200) {
-                                connectWebSocket(() => {socket.send(JSON.stringify({"type": "reboot"}))})
+                                wait = ml("div", {})
+                                if("success" == xhr.responseText) {
+                                    connectWebSocket(() => {socket.send(JSON.stringify({"type": "reboot"}))})
+                                    wait = ml("div", {class: "row", style: "justify-content: space-between"}, [
+                                        ml("div", {class: "flex"}, [
+                                            ml("div", {class: "spinner"}),
+                                            ml("div", {class: "p-2 a-c"}, "{#WAIT_BACK_ONLINE}")
+                                        ]),
+                                        ml("div", {}, "")
+                                    ])
+                                }
                                 main.replaceChildren(
                                     ml("div", {}, [
                                         ml("h2", {}, "{#IMPORT_UPLOAD_STARTED}"),
-                                        ml("div", {class: "row my-3"}, "status: " + (("success" == xhr.responseText) ? "{#SUCCESS}" : "{#FAIL}")),
-                                        ml("div", {class: "row", style: "justify-content: space-between"}, [
-                                            ml("div", {class: "flex"}, [
-                                                ml("div", {class: "spinner"}),
-                                                ml("div", {class: "p-2 a-c"}, "{#WAIT_BACK_ONLINE}")
-                                            ]),
-                                            ml("div", {}, "")
-                                        ])
+                                        ml("div", {class: "row my-3"}, "Status: " + (("success" == xhr.responseText) ? "{#SUCCESS}" : "{#FAIL}")),
+                                        wait
                                     ])
                                 )
                             }
