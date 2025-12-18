@@ -17,18 +17,28 @@ Import("env")
 # -----------------------------
 
 def resolve_value(config, section, key, seen=None):
-    """Resolve a config value with potential nested env references."""
     if seen is None:
         seen = set()
 
     val = config.get(section, key, fallback="")
 
-    # simple reference replacement
+    # literal ${env.KEY}
+    if val.strip() == "${env." + key + "}":
+        if config.has_option("env", key):
+            return config.get("env", key)
+        return ""
+
     pattern = re.compile(r"\$\{env:([^}]+)\}")
-    while match := pattern.search(val):
+
+    while True:
+        match = pattern.search(val)
+        if not match:
+            break
+
         ref_key = match.group(1)
         if '.' not in ref_key:
             break
+
         ref_env, ref_param = ref_key.split('.', 1)
         ref_section = f"env:{ref_env}"
 
@@ -37,12 +47,13 @@ def resolve_value(config, section, key, seen=None):
             break
 
         seen.add(ref_section)
-        replacement = config.get(ref_section, ref_param, fallback="") if config.has_option(ref_section, ref_param) else ""
-        val = val[:match.start()] + replacement + val[match.end():]
 
-    # special case for literal ${env.KEY}
-    if val.strip() == f"${{{key}}}" and config.has_option("env", key):
-        return config.get("env", key)
+        if config.has_option(ref_section, ref_param):
+            replacement = resolve_value(config, ref_section, ref_param, seen)
+        else:
+            replacement = ""
+
+        val = val[:match.start()] + replacement + val[match.end():]
 
     return val
 
@@ -147,6 +158,7 @@ def parse_lib_dep(dep: str):
     else:
         name = dep
 
+    version = version.strip()
     version = version.lstrip("v^")
     return name, link, version
 
@@ -235,8 +247,10 @@ def convert_to_header(in_file, version_path, build_flags, lib_deps, lang):
     out_dir = "html/h" if os.getcwd()[-4:] != "html" else "h"
     Path(out_dir).mkdir(exist_ok=True)
     out_file = f"{out_dir}/{in_file_var}.h"
+    tmp_file = f"{out_dir}/tmp/{in_file}"
 
     # --- Read file content ---
+    content = ""
     if file_type == "ico":
         with open(in_file, "rb") as f:
             content_bytes = f.read()
@@ -274,6 +288,9 @@ def convert_to_header(in_file, version_path, build_flags, lib_deps, lang):
         if os.path.exists(out_file):
             os.remove(out_file)
 
+    with open(tmp_file, "w") as f:
+        f.write(content)
+
     # --- Write new header ---
     with open(out_file, "w") as f:
         f.write(f"#ifndef __{define}_{define2}_H__\n#define __{define}_{define2}_H__\n")
@@ -300,11 +317,10 @@ def main():
 
     tmp_dir = "web/html/h/tmp"
     Path(tmp_dir).mkdir(parents=True, exist_ok=True)
-    shutil.copyfile("style.css", f"{tmp_dir}/style.css")
+    shutil.copyfile("web/html/style.css", f"{tmp_dir}/style.css")
 
-    version_str = read_version("../../version.h")
-    version_file = "h/version.txt"
-    Path("h").mkdir(exist_ok=True)
+    version_str = read_version("version.h")
+    version_file = "web/html/h/version.txt"
     if os.path.exists(version_file):
         with open(version_file) as f:
             old_version = f.read().strip()
@@ -326,5 +342,4 @@ def main():
     for f in files:
         convert_to_header(f, "../../version.h", build_flags, lib_deps, lang)
 
-if __name__ == "__main__":
-    main()
+main()
