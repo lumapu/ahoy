@@ -172,6 +172,8 @@
                 total[o.id][4] = o.ch[0][10]
                 total[o.id][5] = (0 == o.status) ? 0 : 1
 
+                rssi = (o.generation <= 2) ? ((o.rssi == 0) ? 0 : ((o.rssi == 63) ? "> -64" : "< -64")) : o.rssi
+
                 return ml("div", {class: "p-2 iv-bg" + dis, style: "margin-left: 0.5rem; margin-right: 0.5rem; position: relative;"}, [
                     ml("div", {class: "row"}, [
                         numBig(o.ch[0][2], "W", "{#AC_POWER}", "4 col-sm-6"),
@@ -189,7 +191,7 @@
                         number(o.ch[0][9], "%", "{#EFFICIENCY}"),
                         number(o.ch[0][10], "var", "{#REACTIVE_POWER}"),
                         number(o.ch[0][4], "", "{#POWER_FACTOR}"),
-                        number(o.rssi, "dBm", "RSSI")
+                        number(rssi, "dBm", "RSSI")
                     ])
                 ])
             }
@@ -325,6 +327,8 @@
                 }
                 model += String(o.max_pwr) + " ({#SERIAL}: " + o.serial + ")";
 
+                rssi = (o.generation <= 2) ? ((o.rssi == 0) ? 0 : ((o.rssi == 63) ? "> -64" : "< -64")) : o.rssi
+
                 modal("{#INV_INFO}: " + o.name,
                     ml("div", {}, [
                         ml("div", {class: "row"}, ml("div", {class: "col"}, ml("h2", {}, "Version Info"))),
@@ -339,7 +343,7 @@
                             }}, null)),
 
                         ml("div", {class: "row mt-3"}, ml("div", {class: "col"}, ml("h2", {}, "{#RADIO_STAT_MODAL}"))),
-                        row3("RSSI [dBm]", o.rssi, ""),
+                        row3("RSSI [dBm]", rssi, ""),
                         row3("{#TX_COUNT}", o.tx_cnt, ""),
                         row3("{#RX_SUCCESS}", o.rx_success, String(Math.round(o.rx_success / o.tx_cnt * 10000) / 100) + "&nbsp;%"),
                         row3("{#RX_FAIL}", o.rx_fail, String(Math.round(o.rx_fail / o.tx_cnt * 10000) / 100) + "&nbsp;%"),

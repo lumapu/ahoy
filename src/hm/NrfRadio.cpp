@@ -335,7 +335,7 @@ inline bool NrfRadio::getReceived(void) {
             packet_t p;
             p.ch   = mRfChLst[this->tempRxChannelIndex];
             p.len  = (len > MAX_RF_PAYLOAD_SIZE) ? MAX_RF_PAYLOAD_SIZE : len;
-            p.rssi = this->nrf24->testRPD() ? -64 : -75;
+            p.rssi = this->nrf24->testRPD() ? -63 : -65;
             p.millis = millis() - this->txMillis;
             this->nrf24->read(p.packet, p.len);
 
