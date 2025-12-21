@@ -946,7 +946,7 @@
                                         let cb = document.getElementById("inclPasswords").checked
                                         window.open("/get_setup?passwords="+cb, "_blank")
                                     }})))],
-                                    ["{#INCLUDE_PASSWORDS}", checkbox("inclPasswords", "", false), ...cbClass]
+                                    ["{#INCLUDE_PASSWORDS}", checkbox("inclPasswords", "", false), ...cbClass, false]
                                 ])
                             ])
                         ]),
@@ -1133,45 +1133,48 @@
                 let html = []
                 for(e of children) {
                     cl1 = (undefined == e[2]) ? "col-4 col-sm-12 a-c" : e[2]
-                    cl2 = (undefined == e[3]) ? "col-8 col-sm-12 my-2 indicator" : e[3];
-                    ['change', 'input'].forEach(function(evt) {
-                        if(!Array.isArray(e[1])) {
-                            e[1].addEventListener(evt, function() {
-                                var id = this.id
-                                var val = this.value
+                    cl2 = (undefined == e[3]) ? "col-8 col-sm-12 my-2 indicator" : e[3]
+                    changeEvt = (undefined == e[4]) ? true : e[4]
+                    if(changeEvt) {
+                        ['change', 'input'].forEach(function(evt) {
+                            if(!Array.isArray(e[1])) {
+                                e[1].addEventListener(evt, function() {
+                                    var id = this.id
+                                    var val = this.value
 
-                                if(this.className == "checkbox") {
-                                    id = this.firstElementChild.id
-                                    val = this.firstElementChild.checked
-                                } else if(this.className == "input-group") {
-                                    id = this.firstElementChild.id
-                                    val = this.firstElementChild.value
-                                }
-
-                                if (id.startsWith(path))
-                                    id = id.substring(path.length + 1)
-
-                                if(evt == "input") {
-                                    i = changes.length
-                                    while(i-- > 0) {
-                                        let o = changes[i]
-                                        if(o.path == path && o.id == id)
-                                            changes.splice(i, 1)
+                                    if(this.className == "checkbox") {
+                                        id = this.firstElementChild.id
+                                        val = this.firstElementChild.checked
+                                    } else if(this.className == "input-group") {
+                                        id = this.firstElementChild.id
+                                        val = this.firstElementChild.value
                                     }
-                                }
 
-                                if(settings[path][id] != val) {
-                                    if(evt == "input")
-                                        changes.push({path: path, id: id, val: val, des: this.parentElement.previousSibling.innerHTML})
-                                    this.parentElement.style.setProperty('--indicator-color', 'var(--primary-hover)');
-                                } else
-                                    this.parentElement.style.removeProperty('--indicator-color');
+                                    if (id.startsWith(path))
+                                        id = id.substring(path.length + 1)
 
-                                setHide("save", (changes.length == 0))
-                                setHide("warn", (changes.length == 0))
-                            })
-                        }
-                    })
+                                    if(evt == "input") {
+                                        i = changes.length
+                                        while(i-- > 0) {
+                                            let o = changes[i]
+                                            if(o.path == path && o.id == id)
+                                                changes.splice(i, 1)
+                                        }
+                                    }
+
+                                    if(settings[path][id] != val) {
+                                        if(evt == "input")
+                                            changes.push({path: path, id: id, val: val, des: this.parentElement.previousSibling.innerHTML})
+                                        this.parentElement.style.setProperty('--indicator-color', 'var(--primary-hover)');
+                                    } else
+                                        this.parentElement.style.removeProperty('--indicator-color');
+
+                                    setHide("save", (changes.length == 0))
+                                    setHide("warn", (changes.length == 0))
+                                })
+                            }
+                        })
+                    }
                     html.push(ml("div", {class: cl1}, e[0]), ml("div", {class: cl2}, e[1]))
                 }
 
