@@ -73,13 +73,31 @@ def get_build_flags_and_libs():
             f = f.strip()
             if not f:
                 continue
-            # Recursive build_flags reference
+
+            # Strip "-D" prefix so we only keep the define token/value
+            if f.startswith("-D"):
+                f = f[2:].strip()
+
+            # PlatformIO-style include: ${section.key}
+            if f.startswith("${") and f.endswith("}"):
+                inner = f[2:-1].strip()  # e.g. "ze-defines.build_flags"
+                if "." in inner:
+                    sec, key = inner.split(".", 1)
+
+                    # Common case: include another section's build_flags
+                    if key == "build_flags":
+                        included = resolve_value(config, sec, "build_flags")
+                        _resolve_flags(included.splitlines())
+                        continue
+
+            # Some projects use bare "section.build_flags" (without ${...})
             if f.endswith(".build_flags"):
-                _resolve_flags([f.split(".build_flags")[0]])
-            else:
-                if f.startswith("-D"):
-                    f = f[2:].strip()
-                build_flags.append(f)
+                sec = f[:-len(".build_flags")]
+                included = resolve_value(config, sec, "build_flags")
+                _resolve_flags(included.splitlines())
+                continue
+
+            build_flags.append(f)
 
     raw_flags = resolve_value(config, env_section, "build_flags")
     _resolve_flags(raw_flags.split('\n'))
