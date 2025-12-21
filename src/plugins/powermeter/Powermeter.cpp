@@ -256,6 +256,13 @@ void Powermeter::loop_Type_Shelly(PowermeterCfg& cfg, uint8_t cfgId, uint8_t cfg
                     return;
                 }
 
+                // strip payload to JSON (Tasmota sends in cmnd format which has the number of bytes in front of JSON)
+                size_t start = payload.find('{');
+                size_t end   = payload.rfind('}');
+                if (start != std::string::npos && end != std::string::npos && end > start) {
+                    payload = payload.substr(start, end - start + 1);
+                }
+
                 std::unique_ptr<DynamicJsonDocument> doc = std::make_unique<DynamicJsonDocument>(capacity);
                 DeserializationError error = deserializeJson(*doc, payload);
 
