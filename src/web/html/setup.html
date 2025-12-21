@@ -695,6 +695,12 @@
                 changes = []
 
                 getAjax("/api/setup", (o) => {
+                    if(!o.success) {
+                        if(o.error == "ERR_PROTECTED")
+                            window.location.replace("/login")
+                        return
+                    }
+
                     settings = {...o}
                     o.sys.pwd = ""
                     o.wifi.pwd = ""

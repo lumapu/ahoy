@@ -104,8 +104,13 @@
             }
 
             function tick() {
-                document.getElementById("up").innerHTML = uptime()
-                document.getElementById("dtu").innerHTML = "DTU {#TIME}: " + toIsoDateStr(new Date((++dtu_ts)*1000))
+                const up = document.getElementById("up")
+                const dtu = document.getElementById("dtu")
+
+                if(up && dtu && typeof dtu_ts !== 'undefined') {
+                    up.innerHTML = uptime()
+                    dtu.innerHTML = "DTU {#TIME}: " + toIsoDateStr(new Date((++dtu_ts)*1000))
+                }
             }
 
             function uptime() {
