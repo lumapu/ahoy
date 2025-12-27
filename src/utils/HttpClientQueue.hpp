@@ -16,6 +16,9 @@
 #include <atomic>
 #include <cstring>
 #include <cstdlib>
+#include <cctype>
+
+#include <Arduino.h>
 
 #include <mbedtls/base64.h>
 
@@ -109,6 +112,8 @@ class HttpRequestContext {
             , headerParsed(false)
             , responseComplete(false)
             , connectionClose(false)
+            , isChunked(false)
+            , finalize(false)
         {}
 
         ~HttpRequestContext() {
@@ -167,7 +172,9 @@ class HttpRequestContext {
 
             httpCode = parseHttpCode(headers);
             contentLength = parseContentLength(headers);
-            connectionClose = shouldCloseConnection(headers);
+            isChunked = parseTransferEncoding(headers);
+            if(!isChunked)
+                connectionClose = shouldCloseConnection(headers);
 
             return true;
         }
@@ -185,17 +192,70 @@ class HttpRequestContext {
 
             bodyStart += 4; // Skip \r\n\r\n
 
-            // Check if we have received all expected content
-            size_t receivedBodyLength = response->length() - bodyStart;
+            if (isChunked) {
+                return isChunkedResponseComplete();
+            } else {
+                // Check if we have received all expected content
+                size_t receivedBodyLength = response->length() - bodyStart;
 
-            if (contentLength > 0) {
-                if (receivedBodyLength >= contentLength) {
+                if (contentLength > 0) {
+                    if (receivedBodyLength >= contentLength) {
+                        responseComplete = true;
+                        return true;
+                    }
+                } else {
+                    // No Content-Length header: response is complete when connection closes
                     responseComplete = true;
                     return true;
                 }
             }
 
             return false;
+        }
+
+        bool isChunkedResponseComplete() {
+            std::string body = response->substr(bodyStart);
+            if (body.empty()) {
+                // Empty body means chunks not received yet
+                return false;
+            }
+            size_t pos = 0;
+
+            while (pos < body.length()) {
+                // Find the end of the chunk size line
+                size_t crlfPos = body.find("\r\n", pos);
+                if (crlfPos == std::string::npos) {
+                    return false; // Incomplete chunk size
+                }
+
+                // Parse chunk size
+                std::string sizeStr = body.substr(pos, crlfPos - pos);
+                size_t chunkSize;
+                try {
+                    chunkSize = std::stoul(sizeStr, nullptr, 16);
+                } catch (...) {
+                    return false; // Invalid chunk size
+                }
+
+                if (chunkSize == 0) {
+                    // End of chunks, check for final \r\n\r\n
+                    if (body.substr(crlfPos + 2, 2) == "\r\n") {
+                        responseComplete = true;
+                        return true;
+                    } else {
+                        return false;
+                    }
+                }
+
+                // Move past \r\n and chunk data
+                pos = crlfPos + 2 + chunkSize;
+                if (pos + 2 > body.length() || body.substr(pos, 2) != "\r\n") {
+                    return false; // Incomplete chunk
+                }
+                pos += 2; // Skip \r\n after chunk
+            }
+
+            return false; // Not complete
         }
 
     private:
@@ -240,6 +300,28 @@ class HttpRequestContext {
             }
         }
 
+        bool parseTransferEncoding(const std::string& headers) {
+            std::string searchStr = "Transfer-Encoding:";
+            auto pos = headers.find(searchStr);
+            if (pos == std::string::npos)
+                return "";
+
+            pos += searchStr.length();
+            // Skip whitespace
+            while (pos < headers.length() && (headers[pos] == ' ' || headers[pos] == '\t')) {
+                pos++;
+            }
+
+            auto endPos = headers.find('\r', pos);
+            if (endPos == std::string::npos)
+                endPos = headers.length();
+
+            std::string value = headers.substr(pos, endPos - pos);
+            // Convert to lowercase for comparison
+            std::transform(value.begin(), value.end(), value.begin(), ::tolower);
+            return (value == "chunked");
+        }
+
         static bool shouldCloseConnection(const std::string& headers) {
             std::string searchStr = "Connection:";
             auto pos = headers.find(searchStr);
@@ -272,6 +354,8 @@ class HttpRequestContext {
         bool headerParsed;
         bool responseComplete;
         bool connectionClose;
+        bool isChunked;
+        std::atomic<bool> finalize;
 };
 
 class HttpClientQueue : public Component {
@@ -279,7 +363,7 @@ class HttpClientQueue : public Component {
         static constexpr uint8_t TaskPriority = 1; // 1 = low prio
         static constexpr int TaskCoreNumber = 1; // core 1
         static constexpr TickType_t MutexTimeout = 2000; // ms
-        static constexpr uint16_t HttpResponseTimeout = 2000; // ms
+        static constexpr uint16_t HttpResponseTimeout = 5000; // ms
 
         using Callback = HttpClientRequest::Callback;
 
@@ -402,29 +486,24 @@ class HttpClientQueue : public Component {
             }
         }
 
+        // called from TCPIP Stack, do not use semaphore here (-> maybe deadlock)
         void removeActiveRequest(const std::shared_ptr<HttpRequestContext>& context) {
             if (!context) return;
 
-            context->safeStopTimer();
+            auto it = std::find_if(activeRequests.begin(), activeRequests.end(),
+                [&context](const std::shared_ptr<HttpRequestContext>& ptr) {
+                    return (ptr && (ptr.get() == context.get()));
+                });
 
-            SemaphoreLock lock(activeRequestsMutex, MutexTimeout);
-            if (lock) {
-                auto it = std::find_if(activeRequests.begin(), activeRequests.end(),
-                    [&context](const std::shared_ptr<HttpRequestContext>& ptr) {
-                        return (ptr && (ptr.get() == context.get()));
-                    });
-
-                if (it != activeRequests.end()) {
-                    // erase will destroy the shared_ptr -> context dtor runs -> timer deleted
-                    activeRequests.erase(it);
-                }
+            if (it != activeRequests.end()) {
+                // erase will destroy the shared_ptr -> context dtor runs -> timer deleted
+                activeRequests.erase(it);
             }
         }
 
         void taskLoop() {
             while(taskRunning.load()) {
                 std::deque<HttpClientRequest> localQueue;
-
                 {
                     SemaphoreLock lock(requestMutex, MutexTimeout);
                     if(lock) {
@@ -443,9 +522,25 @@ class HttpClientQueue : public Component {
                         startAsyncRequest(req);
                 }
 
+                {
+                    SemaphoreLock lock(activeRequestsMutex, MutexTimeout);
+                    if (lock) {
+                        for(auto& ctx : activeRequests) {
+                            if (ctx && ctx->finalize.load()) {
+                                ctx->finalize.store(false);
+                                if (ctx->connectionClose && ctx->client) {
+                                    ctx->client->close(true);
+                                    removeActiveRequest(ctx);
+                                    break;
+                                }
+                            }
+                        }
+                    }
+                }
+
                 // Clean up expired weak_ptrs from active requests
                 cleanupExpiredActiveRequests();
-                vTaskDelay(100 / portTICK_PERIOD_MS);
+                vTaskDelay(1 / portTICK_PERIOD_MS);
             }
         }
 
@@ -529,7 +624,7 @@ class HttpClientQueue : public Component {
                     if (sharedClient)
                         sharedClient->close(true);
 
-                    removeActiveRequest(context);
+                    //removeActiveRequest(context);
                 } else {
                     if (client)
                         client->close(true);
@@ -541,28 +636,47 @@ class HttpClientQueue : public Component {
                 if (!context) return;
 
                 context->safeStopTimer(); // Safe timer stop - non-blocking
+                context->finalize.store(true);
                 context->parseHeaders();
-                std::string body = context->response->substr(context->bodyStart);
-
-                SemaphoreLock lock(callbackMutex, MutexTimeout);
-                if (lock) {
+                if (context->isResponseComplete()) {
+                    std::string body = context->response->substr(context->bodyStart);
+                    /*if (body.empty()) {
+                        // Log details for empty body
+                        std::string responseSnippet = context->response->substr(0, std::min(size_t(200), context->response->length()));
+                        Log.warn("Empty body received for URL: %s - HTTP Code: %d, isChunked: %d, contentLength: %zu, responseSnippet: %s",
+                            context->request.url.c_str(), context->httpCode, context->isChunked, context->contentLength, responseSnippet.c_str());
+                    }*/
                     callbackQueue.emplace_back(context->httpCode, std::move(body), context->request.callback);
+                } else {
+                    // Response not complete, indicate error
+                    /*size_t receivedBodyLength = context->response->length() - context->bodyStart;
+                    Log.error("HTTP response incomplete for URL: %s - headerParsed: %d, isChunked: %d, contentLength: %zu, receivedBodyLength: %zu, responseLength: %zu, bodyStart: %zu",
+                        context->request.url.c_str(), context->headerParsed, context->isChunked, context->contentLength, receivedBodyLength, context->response->length(), context->bodyStart);
+                    //Log.info("response: %s", context->response->c_str());*/
+                    callbackQueue.emplace_back(-1, "", context->request.callback); // Error code -1 for incomplete
                 }
 
-                removeActiveRequest(context);
+                //removeActiveRequest(context);
             });
 
             client->onData([this, weakContext](void*, AsyncClient* client, void* data, size_t len) {
                 auto context = weakContext.lock();
-                if (context) {
-                    context->response->append((char*)data, len);
+                if (!context)
+                    return;
 
-                    if (!context->parseHeaders())
-                        return; // Headers not complete yet
+                context->response->append((char*)data, len);
+                if(context->isChunked)
+                    client->ackLater();
+                std::string raw((char*)data, len);
+                Log.debug(DebugPrint::Function::HttpQueue, "onData: %s", raw.c_str());
 
-                    if (context->isResponseComplete()) {
-                        context->safeStopTimer();
-                    }
+                if (!context->parseHeaders())
+                    return; // Headers not complete yet
+
+                // Log received data if body has started
+                if (context->bodyStart > 0 && len > 0) {
+                    std::string dataStr((char*)data, len);
+                    Log.debug(DebugPrint::Function::HttpQueue, "HTTP onData body received: %zu bytes, data: %s", len, dataStr.substr(0, std::min(size_t(100), dataStr.length())).c_str());
                 }
             });
 
@@ -576,8 +690,7 @@ class HttpClientQueue : public Component {
                 std::string request = std::string("GET ") + path.c_str() + " HTTP/1.1\r\n" +
                                 "Host: " + host.c_str() + "\r\n" +
                                 "User-Agent: Ahoy\r\n" +
-                                "Accept: application/json\r\n" +
-                                "Connection: close\r\n";
+                                "Accept: */*\r\n";
 
                 const std::string& authHeader = !context->request.auth.empty() ? context->request.auth : userpass;
                 if (!authHeader.empty()) {
@@ -589,7 +702,7 @@ class HttpClientQueue : public Component {
                 client->write(request.c_str());
             });
 
-            Log.info("[HTTP] GET: %s:%u%s", host.c_str(), port, path.c_str());
+            Log.debug(DebugPrint::Function::HttpQueue, "[HTTP] GET: %s:%u%s", host.c_str(), port, path.c_str());
 
             if (!client->connect(host.c_str(), port)) {
                 Log.error("Failed to start HTTP connection to: %s", host.c_str());

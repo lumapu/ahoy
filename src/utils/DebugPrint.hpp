@@ -54,6 +54,7 @@ class DebugPrint : public Component {
             Display     = 0x0040,
             History     = 0x0080,
             Mqtt        = 0x0100,
+            HttpQueue   = 0x0200,
             Default     = 0x0001 | 0x0002
         };
         using Callback = std::function<void(Level, uint64_t, const char*)>;
@@ -69,7 +70,7 @@ class DebugPrint : public Component {
             {}
         };
 
-        std::array<FunctionInfo, 9> functionInfo {{
+        std::array<FunctionInfo, 10> functionInfo {{
             { Function::System, "System" },
             { Function::Inverter, "Inverter" },
             { Function::Web, "Web" },
@@ -78,7 +79,8 @@ class DebugPrint : public Component {
             { Function::Battery, "Battery" },
             { Function::Display, "Display" },
             { Function::History, "History" },
-            { Function::Mqtt, "Mqtt" }
+            { Function::Mqtt, "Mqtt" },
+            { Function::HttpQueue, "HttpQueue" }
         }};
 
         static constexpr uint8_t TaskPriority = 1; // 1 = low prio
