@@ -105,8 +105,6 @@ void Powermeter::loop() {
         }
         cfg.previousTsp = millis();
 
-        Log.info("pm: loop: cfg: %d state: %d", cfg.id, cfg.state);
-
         uint8_t cfgId = cfg.id;
         uint8_t cfgGeneration = cfg.generation;
 
@@ -162,10 +160,6 @@ void Powermeter::loop() {
 //                break;
 //        } // end switch (this->state)
 
-        if (this->cfg->debug) {
-            Log.info("pm: loop: cfg: %d power: P: %f W, P1: %f W, P2: %f W, P3: %f W", cfg.id, cfg.powerSum, cfg.powerL1, cfg.powerL2, cfg.powerL3);
-        }
-
         return true; // continue forEachCfg
     });
 
@@ -207,6 +201,9 @@ void Powermeter::loop_Type_Shelly(PowermeterCfg& cfg, uint8_t cfgId, uint8_t cfg
             if (cfg.errorState > 0) {
                 cfg.errorState--;
             }
+
+            Log.info("pm: loop: cfg: %d power: P: %f W, P1: %f W, P2: %f W, P3: %f W", cfg.id, cfg.powerSum, cfg.powerL1, cfg.powerL2, cfg.powerL3);
+
             Log.debug(DebugPrint::Function::Powermeter, "pm: loop: cfg: %d - Request successful - state: %d", cfg.id, cfg.errorState);
             cfg.state = PowermeterCfg::state_t::SEND_REQUEST;
             cfg.wait = cfg.refresh;
@@ -309,6 +306,7 @@ void Powermeter::loop_Type_Shelly(PowermeterCfg& cfg, uint8_t cfgId, uint8_t cfg
         case PowermeterCfg::state_t::NONE:
         default:
             Log.verbose(DebugPrint::Function::Powermeter, "pm: loop: cfg: %d state: %d", cfg.id, cfg.state);
+            cfg.wait = 60;
             if (cfg.enabled) {
                 Log.verbose(DebugPrint::Function::Powermeter, "pm: loop: cfg: %d state: %d -> %d", cfg.id, cfg.state, PowermeterCfg::state_t::ENABLED);
                 cfg.state = PowermeterCfg::state_t::ENABLED;
@@ -430,6 +428,9 @@ void Powermeter::loop_Type_Tibber(PowermeterCfg& cfg, uint8_t cfgId, uint8_t cfg
             if (cfg.errorState > 0) {
                 cfg.errorState--;
             }
+
+            Log.info("pm: loop: cfg: %d power: P: %f W, P1: %f W, P2: %f W, P3: %f W", cfg.id, cfg.powerSum, cfg.powerL1, cfg.powerL2, cfg.powerL3);
+
             Log.debug(DebugPrint::Function::Powermeter, "pm: loop: cfg: %d - Request successful - state: %d", cfg.id, cfg.errorState);
             cfg.state = PowermeterCfg::state_t::SEND_REQUEST;
             cfg.wait = cfg.refresh;
@@ -541,6 +542,7 @@ void Powermeter::loop_Type_Tibber(PowermeterCfg& cfg, uint8_t cfgId, uint8_t cfg
         case PowermeterCfg::state_t::NONE:
         default:
             Log.verbose(DebugPrint::Function::Powermeter, "pm: loop: cfg: %d state: %d", cfg.id, cfg.state);
+            cfg.wait = 60;
             if (cfg.enabled) {
                 Log.verbose(DebugPrint::Function::Powermeter, "pm: loop: cfg: %d state: %d -> %d", cfg.id, cfg.state, PowermeterCfg::state_t::ENABLED);
                 cfg.state = PowermeterCfg::state_t::ENABLED;
@@ -584,6 +586,9 @@ void Powermeter::loop_Type_Shrdzm(PowermeterCfg& cfg, uint8_t cfgId, uint8_t cfg
             if (cfg.errorState > 0) {
                 cfg.errorState--;
             }
+
+            Log.info("pm: loop: cfg: %d power: P: %f W, P1: %f W, P2: %f W, P3: %f W", cfg.id, cfg.powerSum, cfg.powerL1, cfg.powerL2, cfg.powerL3);
+
             Log.debug(DebugPrint::Function::Powermeter, "pm: loop: cfg: %d - Request successful - state: %d", cfg.id, cfg.errorState);
             cfg.state = PowermeterCfg::state_t::SEND_REQUEST;
             cfg.wait = cfg.refresh;
@@ -679,6 +684,7 @@ void Powermeter::loop_Type_Shrdzm(PowermeterCfg& cfg, uint8_t cfgId, uint8_t cfg
         case PowermeterCfg::state_t::NONE:
         default:
             Log.verbose(DebugPrint::Function::Powermeter, "pm: loop: cfg: %d state: %d", cfg.id, cfg.state);
+            cfg.wait = 60;
             if (cfg.enabled) {
                 Log.verbose(DebugPrint::Function::Powermeter, "pm: loop: cfg: %d state: %d -> %d", cfg.id, cfg.state, PowermeterCfg::state_t::ENABLED);
                 cfg.state = PowermeterCfg::state_t::ENABLED;
