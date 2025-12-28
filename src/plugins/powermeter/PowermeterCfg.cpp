@@ -23,11 +23,12 @@ PowermeterCfg::PowermeterCfg(uint8_t id)
     , name {""}
 
     , state {state_t::NONE}
+    , errorState {0}
 
     , type {PowermeterType::None}
     , refresh {5}
     , previousTsp {0}
-    , wait (5)
+    , wait {0}
 
     , url {""}
 
@@ -49,8 +50,10 @@ PowermeterCfg::PowermeterCfg(uint8_t id)
     , powerNew {0}
     , consum {0}
     , deliver {0}
+
     , powerBuffer {{0}}
     , powerBufferPos {0}
+
     , error {0}
 {
 }

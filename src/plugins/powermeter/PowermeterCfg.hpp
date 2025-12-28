@@ -111,7 +111,7 @@ class PowermeterCfg {
         std::string jsonPathPowerL3;
         std::string jsonPathConsum;
         std::string jsonPathDeliver;
-//        PowermeterTarget pm_target;
+
         float powerSum;
         float powerL1;
         float powerL2;
