@@ -16,7 +16,7 @@
 
 #include "ConsumerCfg.hpp"
 #include "../../utils/ConfigRegistry.hpp"
-#include "../../utils/HttpClientQueue.hpp"
+#include "../../utils/HttpClient/HttpClientQueue.hpp"
 
 #include "../../config/plugin/consumer/SettingConsumer.h"
 #include "../powermeter/Powermeter.hpp"

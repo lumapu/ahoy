@@ -16,7 +16,7 @@
 
 #include "BatteryCfg.hpp"
 #include "../../utils/ConfigRegistry.hpp"
-#include "../../utils/HttpClientQueue.hpp"
+#include "../../utils/HttpClient/HttpClientQueue.hpp"
 #include "../../utils/mqttHelper.h"
 
 //#include "utils/store.hpp"

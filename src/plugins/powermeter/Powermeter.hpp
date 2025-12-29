@@ -23,7 +23,7 @@
 #include "../../config/plugin/powermeter/SettingPowermeter.h"
 
 #include "../../utils/ConfigRegistry.hpp"
-#include "../../utils/HttpClientQueue.hpp"
+#include "../../utils/HttpClient/HttpClientQueue.hpp"
 #if defined(ENABLE_MQTT)
     #include "../../utils/mqttHelper.h"
     #include "../../publisher/mqtt/PubMqtt.hpp"

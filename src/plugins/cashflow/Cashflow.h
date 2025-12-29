@@ -26,7 +26,7 @@
 #endif
 
 #include "../../utils/ConfigRegistry.hpp"
-#include "../../utils/HttpClientQueue.hpp"
+#include "../../utils/HttpClient/HttpClientQueue.hpp"
 //#include "../JsonHelper.hpp"
 
 //using namespace jsonHelper;
