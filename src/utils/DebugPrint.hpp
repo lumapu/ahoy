@@ -51,10 +51,12 @@ class DebugPrint : public Component {
             Powermeter  = 0x0008,
             Consumer    = 0x0010,
             Battery     = 0x0020,
-            Display     = 0x0040,
-            History     = 0x0080,
-            Mqtt        = 0x0100,
-            HttpQueue   = 0x0200,
+            Forecast    = 0x0040,
+            Cashflow    = 0x0080,
+            Display     = 0x0100,
+            History     = 0x0280,
+            Mqtt        = 0x0400,
+            HttpQueue   = 0x0800,
             Default     = 0x0001 | 0x0002
         };
         using Callback = std::function<void(Level, uint64_t, const char*)>;
@@ -70,13 +72,15 @@ class DebugPrint : public Component {
             {}
         };
 
-        std::array<FunctionInfo, 10> functionInfo {{
+        std::array<FunctionInfo, 12> functionInfo {{
             { Function::System, "System" },
             { Function::Inverter, "Inverter" },
             { Function::Web, "Web" },
             { Function::Powermeter, "Powermeter" },
             { Function::Consumer, "Consumer" },
             { Function::Battery, "Battery" },
+            { Function::Forecast, "Forecast" },
+            { Function::Cashflow, "Cashflow" },
             { Function::Display, "Display" },
             { Function::History, "History" },
             { Function::Mqtt, "Mqtt" },
