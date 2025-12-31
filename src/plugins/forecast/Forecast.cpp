@@ -73,23 +73,59 @@ void Forecast::loop() {
     }
     this->previousTsp = millis();
 
-//    if (this->cfg->debug) {
-        Log.debug(DebugPrint::Function::Powermeter, "pm: loop");
-//    }
+    Log.verbose(DebugPrint::Function::Forecast, "fc: loop");
 
     this->cleanDeferredCfgDeletes();
 
     this->forEachCfg([this](ForecastCfg& cfg) {
-//        if ((millis() - cfg.previousTsp) < ((uint32_t)cfg.refresh * 1000))
-//            return true; // skip cfg
-//        cfg.previousTsp = millis();
+        if ((millis() - cfg.previousTsp) < ((uint32_t)cfg.wait * 1000)) {
+            // skip when it is not time yet
+            return true; // continue forEachCfg
+        }
+        cfg.previousTsp = millis();
 
-//        if (this->cfg->debug) {
-//            Log.info("pm: loop: cfg: %d state: %d", cfg.id, cfg.state);
-//        }
+        uint8_t cfgId = cfg.id;
+        uint8_t cfgGeneration = cfg.generation;
 
-//        uint8_t cfgId = cfg->id;
-//        uint8_t cfgGeneration = cfg->generation;
+//        switch (this->state) {
+//            case NONE:
+//                break;
+//            case INIT:
+//                break;
+//            case RUN:
+                switch (cfg.type) {
+
+                    #if defined(ENABLE_PLUGIN_FORECAST_ENABLE_TYPE_MQTT)
+                        case ForecastCfg::ForecastType::MQTT:
+                            this->loop_Type_Mqtt(cfg, cfgId, cfgGeneration);
+                            break;
+                    #endif /* defined(ENABLE_PLUGIN_FORECAST_ENABLE_TYPE_MQTT) */
+
+                    #if defined(ENABLE_PLUGIN_FORECAST_ENABLE_TYPE_FORECASTSOLAR)
+                        case ForecastCfg::ForecastType::ForecastSolar:
+                            this->loop_Type_ForecastSolar(cfg, cfgId, cfgGeneration);
+                            break;
+                    #endif /* defined(ENABLE_PLUGIN_FORECAST_ENABLE_TYPE_FORECASTSOLAR) */
+
+                    #if defined(ENABLE_PLUGIN_FORECAST_ENABLE_TYPE_SOLCAST)
+                        case ForecastCfg::ForecastType::Solcast:
+                            this->loop_Type_Solcast(cfg, cfgId, cfgGeneration);
+                            break;
+                    #endif /* defined(ENABLE_PLUGIN_FORECAST_ENABLE_TYPE_SOLCAST) */
+
+                    #if defined(ENABLE_PLUGIN_FORECAST_ENABLE_TYPE_METEOMATICS)
+                        case ForecastCfg::ForecastType::Meteomatics:
+                            this->loop_Type_Meteomatics(cfg, cfgId, cfgGeneration);
+                            break;
+                    #endif /* defined(ENABLE_PLUGIN_FORECAST_ENABLE_TYPE_METEOMATICS) */
+
+                    default:
+                        break;
+                } // end switch (cfg.type)
+
+//            default:
+//                break;
+//        } // end switch (this->state)
 
         return true;
     });
@@ -99,6 +135,180 @@ void Forecast::loop() {
         (this->newDataCb)();
     }
 }
+
+
+
+#if defined(ENABLE_PLUGIN_FORECAST_ENABLE_TYPE_MQTT)
+    void Forecast::loop_Type_Mqtt(ForecastCfg& cfg, uint8_t cfgId, uint8_t cfgGeneration) {
+        // Implementation for MQTT type
+    }
+#endif /* defined(ENABLE_PLUGIN_FORECAST_ENABLE_TYPE_MQTT) */
+
+
+
+#if defined(ENABLE_PLUGIN_FORECAST_ENABLE_TYPE_FORECASTSOLAR)
+    void Forecast::loop_Type_ForecastSolar(ForecastCfg& cfg, uint8_t cfgId, uint8_t cfgGeneration) {
+        Log.debug(DebugPrint::Function::Forecast, "fc: loop: cfg: %d state: %d", cfg.id, cfg.state);
+
+        switch (cfg.state) {
+
+            case ForecastCfg::ForecastState::ERROR:
+    #warning("TODO: Errorhandling implementieren")
+    // Statusseite Forecast blinkt mit gelbem Ausrufezeichen
+    // Status über MQTT melden
+    //            if (cfg.errorState < 3) {
+    //            } else {}
+                cfg.state = ForecastCfg::ForecastState::SEND_REQUEST;
+                cfg.wait = minWaitTime;
+                break;
+
+            case ForecastCfg::ForecastState::FAILED:
+                if (cfg.errorState < 255) {
+                    cfg.errorState++;
+                }
+                Log.info("fc: loop: cfg: %d - Request failed, retrying ...", cfg.id);
+                cfg.state = ForecastCfg::ForecastState::ERROR;
+                cfg.wait = noWaitTime;
+                break;
+
+            case ForecastCfg::ForecastState::OK:
+                if (cfg.errorState > 0) {
+                    cfg.errorState--;
+                }
+
+                // Log.info("fc: loop: cfg: %d power: P: %f W, P1: %f W, P2: %f W, P3: %f W", cfg.id, cfg.powerSum, cfg.powerL1, cfg.powerL2, cfg.powerL3);
+
+                Log.debug(DebugPrint::Function::Forecast, "fc: loop: cfg: %d - Request successful - state: %d", cfg.id, cfg.errorState);
+                cfg.state = ForecastCfg::ForecastState::SEND_REQUEST;
+                cfg.wait = cfg.refresh;
+                break;
+
+            case ForecastCfg::ForecastState::WAIT_FOR_RESPONSE:
+                Log.error("fc: loop: cfg: %d - Request timeout", cfg.id);
+    //            httpQueue->del(cfg.url);
+                cfg.state = ForecastCfg::ForecastState::FAILED;
+                cfg.wait = noWaitTime;
+                break;
+
+            case ForecastCfg::ForecastState::SEND_REQUEST:
+    //             httpQueue->add(cfg.url, "", [this, cfgId, cfgGeneration](int returnCode, std::string payload) {
+    //                 PowermeterCfg* cfg = findCfgById(cfgId);
+
+    //                 Log.debug(DebugPrint::Function::Powermeter, "fc: loop: cfg: %d - Request received response", cfg->id);
+
+    //                 if (!cfg || (cfg->generation != cfgGeneration)) {
+    //                     Log.error("pm: cfg %d - Request cfg not found", cfg->id);
+    //                     cfg->state = ForecastCfg::ForecastState::FAILED;
+    //                     cfg->wait = minWaitTime;
+    //                     return;
+    //                 }
+
+    //                 if (returnCode != this->HttpCodeOk) {
+    //                     Log.error("fc: loop: cfg: %d - Request received error: %d", cfg->id, returnCode);
+    //                     cfg->state = ForecastCfg::ForecastState::FAILED;
+    //                     cfg->wait = minWaitTime;
+    //                     return;
+    //                 }
+
+    //                 if (payload.length() == 0) {
+    //                     Log.error("fc: loop: cfg: %d - Request received empty payload", cfg->id);
+    //                     cfg->state = ForecastCfg::ForecastState::FAILED;
+    //                     cfg->wait = minWaitTime;
+    //                     return;
+    //                 }
+
+    //                 size_t capacity = payload.length() * 2;
+    //                 size_t freeHeapBlock = ESP.getMaxAllocHeap();
+
+    //                 if (capacity > freeHeapBlock) {
+    //                     Log.error("fc: loop: cfg: %d - Request memory: required: %d, max allocatable block: %d", cfg->id, capacity, freeHeapBlock);
+    //                     cfg->state = ForecastCfg::ForecastState::FAILED;
+    //                     cfg->wait = minWaitTime;
+    //                     return;
+    //                 }
+
+    //                 // strip payload to JSON (Tasmota sends in cmnd format which has the number of bytes in front of JSON)
+    //                 size_t start = payload.find('{');
+    //                 size_t end   = payload.rfind('}');
+    //                 if (start != std::string::npos && end != std::string::npos && end > start) {
+    //                     payload = payload.substr(start, end - start + 1);
+    //                 }
+
+    //                 std::unique_ptr<DynamicJsonDocument> doc = std::make_unique<DynamicJsonDocument>(capacity);
+    //                 DeserializationError error = deserializeJson(*doc, payload);
+
+    //                 if (error) {
+    //                     Log.error("fc: loop: cfg: %d error: request deserializeJson: %s", cfg->id, error.c_str());
+    //                     cfg->state = ForecastCfg::ForecastState::FAILED;
+    //                     cfg->wait = minWaitTime;
+    //                     return;
+    //                 }
+
+    //                 cfg->powerSum = evaluateJsonExpression(*doc, cfg->jsonPathPowerSum);
+    //                 cfg->powerL1 = evaluateJsonExpression(*doc, cfg->jsonPathPowerL1);
+    //                 cfg->powerL2 = evaluateJsonExpression(*doc, cfg->jsonPathPowerL2);
+    //                 cfg->powerL3 = evaluateJsonExpression(*doc, cfg->jsonPathPowerL3);
+    //                 cfg->consum = evaluateJsonExpression(*doc, cfg->jsonPathConsum);
+    //                 cfg->deliver = evaluateJsonExpression(*doc, cfg->jsonPathDeliver);
+
+    //                 cfg->setPower(cfg->powerSum, PowermeterCfg::TargetType::Sum);
+    //                 cfg->setPower(cfg->powerL1, PowermeterCfg::TargetType::L1);
+    //                 cfg->setPower(cfg->powerL2, PowermeterCfg::TargetType::L2);
+    //                 cfg->setPower(cfg->powerL3, PowermeterCfg::TargetType::L3);
+
+    //                 this->newData = true;
+
+    //                 #if defined(ENABLE_MQTT)
+    //                     this->sendData(cfg);
+    //                 #endif /*ENABLE_MQTT*/
+
+    //                 cfg->state = ForecastCfg::ForecastState::OK;
+    //                 cfg->wait = noWaitTime;
+    //             });
+                Log.verbose(DebugPrint::Function::Forecast, "fc: loop: cfg: %d state: %d -> %d", cfg.id, cfg.state, ForecastCfg::ForecastState::WAIT_FOR_RESPONSE);
+                cfg.state = ForecastCfg::ForecastState::WAIT_FOR_RESPONSE;
+                cfg.wait = cfg.refresh;
+                if (cfg.wait < minWaitTime) {
+                    cfg.wait = minWaitTime; // minimum wait time to receive response
+                }
+                break;
+
+            case ForecastCfg::ForecastState::ENABLED:
+                Log.verbose(DebugPrint::Function::Forecast, "fc: loop: cfg: %d state: %d -> %d", cfg.id, cfg.state, ForecastCfg::ForecastState::SEND_REQUEST);
+                cfg.state = ForecastCfg::ForecastState::SEND_REQUEST;
+                cfg.wait = noWaitTime;
+                break;
+
+            case ForecastCfg::ForecastState::NONE:
+            default:
+                Log.verbose(DebugPrint::Function::Forecast, "fc: loop: cfg: %d state: %d", cfg.id, cfg.state);
+                cfg.wait = maxWaitTime;
+                if (cfg.enabled) {
+                    Log.verbose(DebugPrint::Function::Forecast, "fc: loop: cfg: %d state: %d -> %d", cfg.id, cfg.state, ForecastCfg::ForecastState::ENABLED);
+                    cfg.state = ForecastCfg::ForecastState::ENABLED;
+                    cfg.wait = noWaitTime;
+                }
+                break;
+
+        }
+    }
+#endif /* defined(ENABLE_PLUGIN_FORECAST_ENABLE_TYPE_FORECASTSOLAR) */
+
+
+
+#if defined(ENABLE_PLUGIN_FORECAST_ENABLE_TYPE_SOLCAST)
+    void Forecast::loop_Type_Solcast(ForecastCfg& cfg, uint8_t cfgId, uint8_t cfgGeneration) {
+        // Implementation for Solcast type
+    }
+#endif /* defined(ENABLE_PLUGIN_FORECAST_ENABLE_TYPE_SOLCAST) */
+
+
+
+#if defined(ENABLE_PLUGIN_FORECAST_ENABLE_TYPE_METEOMATICS)
+    void Forecast::loop_Type_Meteomatics(ForecastCfg& cfg, uint8_t cfgId, uint8_t cfgGeneration) {
+        // Implementation for Meteomatics type
+    }
+#endif /* defined(ENABLE_PLUGIN_FORECAST_ENABLE_TYPE_METEOMATICS) */
 
 
 

@@ -16,6 +16,16 @@
 
 class ForecastCfg {
     public: /*types*/
+        enum class ForecastState : uint8_t {
+            NONE = 0U,
+            ENABLED,
+            SEND_REQUEST,
+            WAIT_FOR_RESPONSE,
+            OK,
+            FAILED,
+            ERROR
+        };
+
         enum class ForecastType : uint8_t {
             None = 0U
             #if defined(ENABLE_PLUGIN_FORECAST_ENABLE_TYPE_MQTT)
@@ -47,7 +57,13 @@ class ForecastCfg {
         bool enabled;
         std::string name;
 
+        ForecastState state;
+        uint8_t errorState;
+
         ForecastType type;
+        uint8_t refresh;
+        uint32_t previousTsp;
+        uint8_t wait;
 
 };
 

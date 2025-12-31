@@ -22,7 +22,10 @@ ForecastCfg::ForecastCfg(uint8_t id)
 
     , name {""}
 
-    , type {0}
+    , type {ForecastType::None}
+    , refresh {5}
+    , previousTsp {0}
+    , wait {0}
 {
 }
 
