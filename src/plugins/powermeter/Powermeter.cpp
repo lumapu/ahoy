@@ -185,7 +185,7 @@ void Powermeter::loop_Type_Shelly(PowermeterCfg& cfg, uint8_t cfgId, uint8_t cfg
 //            if (cfg.errorState < 3) {
 //            } else {}
             cfg.state = PowermeterCfg::state_t::SEND_REQUEST;
-            cfg.wait = 1;
+            cfg.wait = minWaitTime;
             break;
 
         case PowermeterCfg::state_t::FAILED:
@@ -194,7 +194,7 @@ void Powermeter::loop_Type_Shelly(PowermeterCfg& cfg, uint8_t cfgId, uint8_t cfg
             }
             Log.info("pm: loop: cfg: %d - Request failed, retrying ...", cfg.id);
             cfg.state = PowermeterCfg::state_t::ERROR;
-            cfg.wait = 0;
+            cfg.wait = noWaitTime;
             break;
 
         case PowermeterCfg::state_t::OK:
@@ -211,8 +211,9 @@ void Powermeter::loop_Type_Shelly(PowermeterCfg& cfg, uint8_t cfgId, uint8_t cfg
 
         case PowermeterCfg::state_t::WAIT_FOR_RESPONSE:
             Log.error("pm: loop: cfg: %d - Request timeout", cfg.id);
+//            httpQueue->del(cfg.url);
             cfg.state = PowermeterCfg::state_t::FAILED;
-            cfg.wait = 0;
+            cfg.wait = noWaitTime;
             break;
 
         case PowermeterCfg::state_t::SEND_REQUEST:
@@ -223,22 +224,22 @@ void Powermeter::loop_Type_Shelly(PowermeterCfg& cfg, uint8_t cfgId, uint8_t cfg
 
                 if (!cfg || (cfg->generation != cfgGeneration)) {
                     Log.error("pm: cfg %d - Request cfg not found", cfg->id);
+                    cfg->state = PowermeterCfg::state_t::FAILED;
+                    cfg->wait = minWaitTime;
                     return;
                 }
 
                 if (returnCode != this->HttpCodeOk) {
                     Log.error("pm: loop: cfg: %d - Request received error: %d", cfg->id, returnCode);
                     cfg->state = PowermeterCfg::state_t::FAILED;
-                    cfg->wait = 1;
-                    cfg->errorState++;
+                    cfg->wait = minWaitTime;
                     return;
                 }
 
                 if (payload.length() == 0) {
                     Log.error("pm: loop: cfg: %d - Request received empty payload", cfg->id);
                     cfg->state = PowermeterCfg::state_t::FAILED;
-                    cfg->wait = 1;
-                    cfg->errorState++;
+                    cfg->wait = minWaitTime;
                     return;
                 }
 
@@ -248,8 +249,7 @@ void Powermeter::loop_Type_Shelly(PowermeterCfg& cfg, uint8_t cfgId, uint8_t cfg
                 if (capacity > freeHeapBlock) {
                     Log.error("pm: loop: cfg: %d - Request memory: required: %d, max allocatable block: %d", cfg->id, capacity, freeHeapBlock);
                     cfg->state = PowermeterCfg::state_t::FAILED;
-                    cfg->wait = 2;
-                    cfg->errorState++;
+                    cfg->wait = minWaitTime;
                     return;
                 }
 
@@ -266,8 +266,7 @@ void Powermeter::loop_Type_Shelly(PowermeterCfg& cfg, uint8_t cfgId, uint8_t cfg
                 if (error) {
                     Log.error("pm: loop: cfg: %d error: request deserializeJson: %s", cfg->id, error.c_str());
                     cfg->state = PowermeterCfg::state_t::FAILED;
-                    cfg->wait = 1;
-                    cfg->errorState++;
+                    cfg->wait = minWaitTime;
                     return;
                 }
 
@@ -290,27 +289,30 @@ void Powermeter::loop_Type_Shelly(PowermeterCfg& cfg, uint8_t cfgId, uint8_t cfg
                 #endif /*ENABLE_MQTT*/
 
                 cfg->state = PowermeterCfg::state_t::OK;
-                cfg->wait = 0;
+                cfg->wait = noWaitTime;
             });
             Log.verbose(DebugPrint::Function::Powermeter, "pm: loop: cfg: %d state: %d -> %d", cfg.id, cfg.state, PowermeterCfg::state_t::WAIT_FOR_RESPONSE);
             cfg.state = PowermeterCfg::state_t::WAIT_FOR_RESPONSE;
-            cfg.wait = 2;
+            cfg.wait = cfg.refresh;
+            if (cfg.wait < minWaitTime) {
+                cfg.wait = minWaitTime; // minimum wait time to receive response
+            }
             break;
 
         case PowermeterCfg::state_t::ENABLED:
             Log.verbose(DebugPrint::Function::Powermeter, "pm: loop: cfg: %d state: %d -> %d", cfg.id, cfg.state, PowermeterCfg::state_t::SEND_REQUEST);
             cfg.state = PowermeterCfg::state_t::SEND_REQUEST;
-            cfg.wait = 0;
+            cfg.wait = noWaitTime;
             break;
 
         case PowermeterCfg::state_t::NONE:
         default:
             Log.verbose(DebugPrint::Function::Powermeter, "pm: loop: cfg: %d state: %d", cfg.id, cfg.state);
-            cfg.wait = 60;
+            cfg.wait = maxWaitTime;
             if (cfg.enabled) {
                 Log.verbose(DebugPrint::Function::Powermeter, "pm: loop: cfg: %d state: %d -> %d", cfg.id, cfg.state, PowermeterCfg::state_t::ENABLED);
                 cfg.state = PowermeterCfg::state_t::ENABLED;
-                cfg.wait = 0;
+                cfg.wait = noWaitTime;
             }
             break;
 
