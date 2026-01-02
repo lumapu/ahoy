@@ -1539,19 +1539,19 @@
                     "de": "Prognose Konfigurationen"
                 },
                 {
+                    "token": "FO_CFG_ID",
+                    "en": "Id",
+                    "de": "Id"
+                },
+                {
                     "token": "FO_CFG_TAB_GENERAL",
                     "en": "General",
                     "de": "Allgemein"
                 },
                 {
-                    "token": "FO_CFG_TAB_PROPERTIES",
-                    "en": "Properties",
-                    "de": "Eigenschaften"
-                },
-                {
-                    "token": "FO_CFG_ID",
-                    "en": "Id",
-                    "de": "Id"
+                    "token": "FO_CFG_ENABLED",
+                    "en": "Enabled",
+                    "de": "Aktiviert"
                 },
                 {
                     "token": "FO_CFG_NAME",
@@ -1559,9 +1559,54 @@
                     "de": "Name"
                 },
                 {
-                    "token": "FO_CFG_ENABLED",
-                    "en": "Enabled",
-                    "de": "Aktiviert"
+                    "token": "FO_CFG_TAB_PROPERTIES",
+                    "en": "Properties",
+                    "de": "Eigenschaften"
+                },
+                {
+                    "token": "FO_CFG_TAB_PROPERTIES",
+                    "en": "Properties",
+                    "de": "Eigenschaften"
+                },
+                {
+                    "token": "FO_CFG_KWP",
+                    "en": "kWp",
+                    "de": "kWp"
+                },
+                {
+                    "token": "FO_CFG_LON",
+                    "en": "Longitude",
+                    "de": "L&auml;ngengrad"
+                },
+                {
+                    "token": "FO_CFG_LAT",
+                    "en": "Latitude",
+                    "de": "Breitengrad"
+                },
+                {
+                    "token": "FO_CFG_DEC",
+                    "en": "Declination",
+                    "de": "Neigung"
+                },
+                {
+                    "token": "FO_CFG_ALT",
+                    "en": "Altitude",
+                    "de": "H&ouml;he"
+                },
+                {
+                    "token": "FO_CFG_TAB_SERVICE",
+                    "en": "Service",
+                    "de": "Dienst"
+                },
+                {
+                    "token": "FO_CFG_SERVICE",
+                    "en": "Service",
+                    "de": "Dienst"
+                },
+                {
+                    "token": "FO_CFG_APIKEY",
+                    "en": "API Key",
+                    "de": "API Schlüssel"
                 },
                 {
                     "token": "FO_BTN_CFG_ADD",

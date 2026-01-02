@@ -26,7 +26,7 @@ class ForecastCfg {
             ERROR
         };
 
-        enum class ForecastType : uint8_t {
+        enum class ForecastService : uint8_t {
             None = 0U
             #if defined(ENABLE_PLUGIN_FORECAST_ENABLE_TYPE_MQTT)
             , MQTT = 1U
@@ -54,13 +54,21 @@ class ForecastCfg {
         uint8_t id;
         std::atomic<uint8_t> generation; // used to identify the version of the configuration
 
-        bool enabled;
-        std::string name;
-
         ForecastState state;
         uint8_t errorState;
 
-        ForecastType type;
+        bool enabled;
+        std::string name;
+
+        float kwp;
+        float lat;
+        float lon;
+        float dec;
+        float alt;
+
+        ForecastService service;
+        std::string apiKey;
+
         uint8_t refresh;
         uint32_t previousTsp;
         uint8_t wait;

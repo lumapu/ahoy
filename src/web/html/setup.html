@@ -1386,7 +1386,7 @@
 //                        log_over_mqtt: get("fo_log_over_mqtt"),
 //                        debug: get("fo_debug"),
 //                        mqttSendData: get("fo_mqtt_send_data"),
-//                        cfgs: settings.fo.cfgs || []
+                        cfgs: settings.fo.cfgs || []
                     }
                     /*ENDIF_ENABLE_PLUGIN_FORECAST*/
                     /*IF_ENABLE_PLUGIN_CASHFLOW*/
@@ -1396,7 +1396,7 @@
 //                        log_over_mqtt: get("cf_log_over_mqtt"),
 //                        debug: get("cf_debug"),
 //                        mqttSendData: get("cf_mqtt_send_data"),
-//                        cfgs: settings.cf.cfgs
+                        cfgs: settings.cf.cfgs
                     }
                     /*ENDIF_ENABLE_PLUGIN_CASHFLOW*/
                 }
@@ -2667,7 +2667,7 @@ invPmGetPower: 1
                     return undefined
                 }
 
-                let foTypes = [
+                let foCfg_services = [
                     [0, "None"]
                     /*IF_ENABLE_PLUGIN_FORECAST_ENABLE_TYPE_MQTT*/
                     , [1, "MQTT"]
@@ -2686,7 +2686,15 @@ invPmGetPower: 1
                 let obj = {
                     enabled: false,
                     name: "",
-                    type: 0,
+
+                    kwp: 0,
+                    lat: settings.sun.lat,
+                    lon: settings.sun.lon,
+                    dec: 0,
+                    alt: 0,
+
+                    service: 0,
+                    apiKey: "",
 
                     isNew: (undefined === id)
                 }
@@ -2703,7 +2711,7 @@ invPmGetPower: 1
                 }
 
                 var html = ml("div", {}, [
-                    tabs(["{#FO_CFG_TAB_GENERAL}", "{#FO_CFG_TAB_PROPERTIES}"]),
+                    tabs(["{#FO_CFG_TAB_GENERAL}", "{#FO_CFG_TAB_PROPERTIES}", "{#FO_CFG_TAB_SERVICE}"]),
                     // General
                     ml("div", {id: "div{#FO_CFG_TAB_GENERAL}", class: "tab-content"}, [
                         // enabled
@@ -2717,11 +2725,38 @@ invPmGetPower: 1
                     ]),
                     // Properties
                     ml("div", {id: "div{#FO_CFG_TAB_PROPERTIES}", class: "tab-content hide"}, [
-                        // type
-                        divRow("{#FO_CFG_TYPE}:",
-                            select(null, obj.type, foTypes, {id: "foCfg_type"})
-//                            select(null, obj.type, pmTypes, {id: "pmCfg_type", onchange: function() {hidePmTypeSettings(this)}})
-// TODO: überflüssige Elemente ausblenden wenn nicht benötigt ... warten bis alle Elemente vorhanden sind
+                        // kwp
+                        divRow("{#FO_CFG_KWP}:",
+                            ml("input", {id: "foCfg_kwp", class: "text", type: "number", min: "0", max: "100", step: "0.01", value: Math.round(obj.kwp*100)/100}, null)
+                        ),
+                        // latitude
+                        divRow("{#FO_CFG_LAT}:",
+                            ml("input", {id: "foCfg_lat", class: "text", type: "number", step: "any", value: Math.round(obj.lat*100000)/100000}, null)
+                        ),
+                        // longitude
+                        divRow("{#FO_CFG_LON}:",
+                            ml("input", {id: "foCfg_lon", class: "text", type: "number", step: "any", value: Math.round(obj.lon*100000)/100000}, null)
+                        ),
+                        // declination
+                        divRow("{#FO_CFG_DEC}:",
+                            ml("input", {id: "foCfg_dec", class: "text", type: "number", min: "0", max: "360", step: "1", value: obj.dec}, null)
+                        ),
+                        // altitude
+                        divRow("{#FO_CFG_ALT}:",
+                            ml("input", {id: "foCfg_alt", class: "text", type: "number", min: "0", max: "90", step: "1", value: obj.alt}, null)
+                        ),
+                    ]),
+                    // Service
+                    ml("div", {id: "div{#FO_CFG_TAB_SERVICE}", class: "tab-content hide"}, [
+                        // service
+                        divRow("{#FO_CFG_SERVICE}:",
+                            select(null, obj.service, foCfg_services, {id: "foCfg_service"})
+// //                            select(null, obj.type, pmTypes, {id: "pmCfg_type", onchange: function() {hidePmTypeSettings(this)}})
+// // TODO: überflüssige Elemente ausblenden wenn nicht benötigt ... warten bis alle Elemente vorhanden sind
+                        ),
+                        // apiKey
+                        divRow("{#FO_CFG_APIKEY}:",
+                            ml("input", {id: "foCfg_apiKey", class: "text", type: "text", value: obj.apiKey}, null)
                         ),
                     ]),
                     // Global
@@ -2744,7 +2779,14 @@ invPmGetPower: 1
                         enabled: get("foCfg_enabled"),
                         name: get("foCfg_name"),
                         // Properties
+                        kwp: get("foCfg_kwp"),
+                        lat: get("foCfg_lat"),
+                        lon: get("foCfg_lon"),
+                        dec: get("foCfg_dec"),
+                        alt: get("foCfg_alt"),
+                        // Service
                         type: get("foCfg_type"),
+                        apiKey: get("foCfg_apiKey")
                     }
 
                     if(!isNew)

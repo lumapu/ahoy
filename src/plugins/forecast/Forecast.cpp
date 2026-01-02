@@ -93,28 +93,28 @@ void Forecast::loop() {
 //            case INIT:
 //                break;
 //            case RUN:
-                switch (cfg.type) {
+                switch (cfg.service) {
 
                     #if defined(ENABLE_PLUGIN_FORECAST_ENABLE_TYPE_MQTT)
-                        case ForecastCfg::ForecastType::MQTT:
+                        case ForecastCfg::ForecastService::MQTT:
                             this->loop_Type_Mqtt(cfg, cfgId, cfgGeneration);
                             break;
                     #endif /* defined(ENABLE_PLUGIN_FORECAST_ENABLE_TYPE_MQTT) */
 
                     #if defined(ENABLE_PLUGIN_FORECAST_ENABLE_TYPE_FORECASTSOLAR)
-                        case ForecastCfg::ForecastType::ForecastSolar:
+                        case ForecastCfg::ForecastService::ForecastSolar:
                             this->loop_Type_ForecastSolar(cfg, cfgId, cfgGeneration);
                             break;
                     #endif /* defined(ENABLE_PLUGIN_FORECAST_ENABLE_TYPE_FORECASTSOLAR) */
 
                     #if defined(ENABLE_PLUGIN_FORECAST_ENABLE_TYPE_SOLCAST)
-                        case ForecastCfg::ForecastType::Solcast:
+                        case ForecastCfg::ForecastService::Solcast:
                             this->loop_Type_Solcast(cfg, cfgId, cfgGeneration);
                             break;
                     #endif /* defined(ENABLE_PLUGIN_FORECAST_ENABLE_TYPE_SOLCAST) */
 
                     #if defined(ENABLE_PLUGIN_FORECAST_ENABLE_TYPE_METEOMATICS)
-                        case ForecastCfg::ForecastType::Meteomatics:
+                        case ForecastCfg::ForecastService::Meteomatics:
                             this->loop_Type_Meteomatics(cfg, cfgId, cfgGeneration);
                             break;
                     #endif /* defined(ENABLE_PLUGIN_FORECAST_ENABLE_TYPE_METEOMATICS) */
