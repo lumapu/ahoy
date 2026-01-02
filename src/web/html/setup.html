@@ -2667,6 +2667,19 @@ invPmGetPower: 1
                     return undefined
                 }
 
+                let foCfg_refreshes = [
+                    [0, "{#FO_CFG_REFRESH_0}"],
+                    [900, "{#FO_CFG_REFRESH_15m}"],
+                    [1800, "{#FO_CFG_REFRESH_30m}"],
+                    [3600, "{#FO_CFG_REFRESH_1h}"],
+                    [7200, "{#FO_CFG_REFRESH_2h}"],
+                    [10800, "{#FO_CFG_REFRESH_3h}"],
+                    [14400, "{#FO_CFG_REFRESH_4h}"],
+                    [21600, "{#FO_CFG_REFRESH_6h}"],
+                    [43200, "{#FO_CFG_REFRESH_12h}"],
+                    [86400, "{#FO_CFG_REFRESH_24h}"]
+                ]
+
                 let foCfg_services = [
                     [0, "None"]
                     /*IF_ENABLE_PLUGIN_FORECAST_ENABLE_TYPE_MQTT*/
@@ -2693,6 +2706,7 @@ invPmGetPower: 1
                     dec: 0,
                     alt: 0,
 
+                    refresh: 0,
                     service: 0,
                     apiKey: "",
 
@@ -2748,6 +2762,10 @@ invPmGetPower: 1
                     ]),
                     // Service
                     ml("div", {id: "div{#FO_CFG_TAB_SERVICE}", class: "tab-content hide"}, [
+                        // refresh
+                        divRow("{#FO_CFG_REFRESH}:",
+                            select(null, obj.refresh, foCfg_refreshes, {id: "foCfg_refresh"})
+                        ),
                         // service
                         divRow("{#FO_CFG_SERVICE}:",
                             select(null, obj.service, foCfg_services, {id: "foCfg_service"})
@@ -2785,7 +2803,8 @@ invPmGetPower: 1
                         dec: get("foCfg_dec"),
                         alt: get("foCfg_alt"),
                         // Service
-                        type: get("foCfg_type"),
+                        refresh: get("foCfg_refresh"),
+                        service: get("foCfg_service"),
                         apiKey: get("foCfg_apiKey")
                     }
 

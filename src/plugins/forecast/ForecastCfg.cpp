@@ -18,9 +18,6 @@ ForecastCfg::ForecastCfg(uint8_t id)
     : id {id}
     , generation {0}
 
-    , state {ForecastState::NONE}
-    , errorState {0}
-
     , enabled {false}
     , name {""}
 
@@ -30,10 +27,15 @@ ForecastCfg::ForecastCfg(uint8_t id)
     , dec {0.0f}
     , alt {0.0f}
 
+    , refresh {refreshDisabled}
     , service {ForecastService::None}
     , apiKey {""}
 
-    , refresh {5}
+    , state {ForecastState::NONE}
+    , url {""}
+
+    , errorState {0}
+
     , previousTsp {0}
     , wait {0}
 {

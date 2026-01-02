@@ -16,16 +16,6 @@
 
 class ForecastCfg {
     public: /*types*/
-        enum class ForecastState : uint8_t {
-            NONE = 0U,
-            ENABLED,
-            SEND_REQUEST,
-            WAIT_FOR_RESPONSE,
-            OK,
-            FAILED,
-            ERROR
-        };
-
         enum class ForecastService : uint8_t {
             None = 0U
             #if defined(ENABLE_PLUGIN_FORECAST_ENABLE_TYPE_MQTT)
@@ -42,6 +32,21 @@ class ForecastCfg {
             #endif
         };
 
+        static constexpr uint32_t refreshDisabled = 0; // seconds
+        static constexpr uint32_t refreshInit = 30; // seconds
+        static constexpr uint32_t refreshMin = 900; // seconds
+        static constexpr uint32_t refreshMax = 86400; // seconds
+
+        enum class ForecastState : uint8_t {
+            NONE = 0U,
+//            ENABLED,
+            SEND_REQUEST,
+            WAIT_FOR_RESPONSE,
+//            OK,
+            FAILED,
+//            ERROR
+        };
+
     public:
         ForecastCfg(uint8_t id);
         ForecastCfg(const ForecastCfg&) = delete; // copy constructor
@@ -54,9 +59,6 @@ class ForecastCfg {
         uint8_t id;
         std::atomic<uint8_t> generation; // used to identify the version of the configuration
 
-        ForecastState state;
-        uint8_t errorState;
-
         bool enabled;
         std::string name;
 
@@ -66,12 +68,17 @@ class ForecastCfg {
         float dec;
         float alt;
 
+        uint32_t refresh;
         ForecastService service;
         std::string apiKey;
 
-        uint8_t refresh;
+        ForecastState state;
+
+        uint8_t errorState;
+
+        std::string url;
         uint32_t previousTsp;
-        uint8_t wait;
+        uint32_t wait;
 
 };
 

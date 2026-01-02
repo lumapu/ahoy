@@ -1564,11 +1564,6 @@
                     "de": "Eigenschaften"
                 },
                 {
-                    "token": "FO_CFG_TAB_PROPERTIES",
-                    "en": "Properties",
-                    "de": "Eigenschaften"
-                },
-                {
                     "token": "FO_CFG_KWP",
                     "en": "kWp",
                     "de": "kWp"
@@ -1599,6 +1594,61 @@
                     "de": "Dienst"
                 },
                 {
+                    "token": "FO_CFG_REFRESH",
+                    "en": "Refresh",
+                    "de": "Aktualisierungsintervall"
+                },
+                {
+                    "token": "FO_CFG_REFRESH_0",
+                    "en": "disabled",
+                    "de": "deaktiviert"
+                },
+                {
+                    "token": "FO_CFG_REFRESH_15m",
+                    "en": "15 minutes",
+                    "de": "15 Minuten"
+                },
+                {
+                    "token": "FO_CFG_REFRESH_30m",
+                    "en": "30 minutes",
+                    "de": "30 Minuten"
+                },
+                {
+                    "token": "FO_CFG_REFRESH_1h",
+                    "en": "1 hour",
+                    "de": "1 Stunde"
+                },
+                {
+                    "token": "FO_CFG_REFRESH_2h",
+                    "en": "2 hours",
+                    "de": "2 Stunden"
+                },
+                {
+                    "token": "FO_CFG_REFRESH_3h",
+                    "en": "3 hours",
+                    "de": "3 Stunden"
+                },
+                {
+                    "token": "FO_CFG_REFRESH_4h",
+                    "en": "4 hours",
+                    "de": "4 Stunden"
+                },
+                {
+                    "token": "FO_CFG_REFRESH_6h",
+                    "en": "6 hours",
+                    "de": "6 Stunden"
+                },
+                {
+                    "token": "FO_CFG_REFRESH_12h",
+                    "en": "12 hours",
+                    "de": "12 Stunden"
+                },
+                {
+                    "token": "FO_CFG_REFRESH_24h",
+                    "en": "24 hours",
+                    "de": "24 Stunden"
+                },
+                {
                     "token": "FO_CFG_SERVICE",
                     "en": "Service",
                     "de": "Dienst"
@@ -1606,7 +1656,7 @@
                 {
                     "token": "FO_CFG_APIKEY",
                     "en": "API Key",
-                    "de": "API Schlüssel"
+                    "de": "API Schl&uuml;ssel"
                 },
                 {
                     "token": "FO_BTN_CFG_ADD",

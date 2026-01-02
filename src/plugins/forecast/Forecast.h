@@ -37,9 +37,6 @@ class Forecast : public Component, public ConfigRegistry<ForecastCfg> {
         static constexpr uint32_t DeferedDeleteTimeout = 10 * 1000; // milliseconds
 
     private: /* types */
-        static constexpr uint8_t noWaitTime = 0; // seconds
-        static constexpr uint8_t minWaitTime = 2; // seconds
-        static constexpr uint8_t maxWaitTime = 60; // seconds
         static constexpr uint16_t HttpCodeOk = 200;
 
     public:
@@ -87,7 +84,7 @@ class Forecast : public Component, public ConfigRegistry<ForecastCfg> {
 
         uint32_t previousTsp;
 
-//        HttpClientHelper* httpHelper;
+        HttpClientQueue* httpQueue;
 
         bool newData;
         NewDataCb newDataCb;
@@ -95,8 +92,8 @@ class Forecast : public Component, public ConfigRegistry<ForecastCfg> {
     private:
         std::vector<std::unique_ptr<ForecastCfg>> cfgs;
         std::queue<std::pair<ForecastCfg*, uint32_t>> deferredCfgDeletes;
-        std::map<std::string, float> sumConsum;
-        std::map<std::string, float> sumDeliver;
+//        std::map<std::string, float> sumConsum;
+//        std::map<std::string, float> sumDeliver;
 
 //        std::array<char, 1000> val;
 //        std::string txTopic;
