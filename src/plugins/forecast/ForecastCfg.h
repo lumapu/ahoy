@@ -40,9 +40,10 @@ class ForecastCfg {
 
         enum class ForecastState : uint8_t {
             NONE = 0U,
+            SLEEP,
             ENABLED,
-            SEND_REQUEST,
-            WAIT_FOR_RESPONSE,
+            REQUEST,
+            WAIT,
             OK,
             FAILED,
             ERROR
