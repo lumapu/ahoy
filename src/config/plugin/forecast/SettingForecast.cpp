@@ -48,9 +48,9 @@ void SettingForecast::toJson(JsonObject obj, bool includePassword) {
             objCfg[F("dec")] = cfg.dec;
             objCfg[F("alt")] = cfg.alt;
             // Service
+            objCfg[F("refresh")] = cfg.refresh;
             objCfg[F("service")] = (uint8_t)cfg.service;
             objCfg[F("apiKey")] = cfg.apiKey;
-//            objCfg[F("refresh")] = cfg.refresh;
 //            objCfg[F("url")] = cfg.url;
 //            objCfg[F("jsonPathPowerSum")] = cfg.jsonPathPowerSum;
 //            objCfg[F("jsonPathPowerL1")] = cfg.jsonPathPowerL1;
@@ -106,9 +106,9 @@ void SettingForecast::fromJson(JsonObject obj) {
                     getVal<float>(objCfg, F("dec"), &cfg->dec);
                     getVal<float>(objCfg, F("alt"), &cfg->alt);
                     // Service
+                    getVal<uint32_t>(objCfg, F("refresh"), (uint32_t*)(&cfg->refresh));
                     getVal<uint8_t>(objCfg, F("service"), (uint8_t*)(&cfg->service));
                     getString(objCfg, F("apiKey"), cfg->apiKey);
-//                    getVal<uint8_t>(objCfg, F("refresh"), (uint8_t*)(&cfg->refresh));
 //                    getString(objCfg, F("url"), cfg->url);
 //                    getString(objCfg, F("user"), cfg->user);
 //                    getString(objCfg, F("pass"), cfg->pass);

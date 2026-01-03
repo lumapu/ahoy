@@ -38,6 +38,7 @@ class Forecast : public Component, public ConfigRegistry<ForecastCfg> {
 
     private: /* types */
         static constexpr uint16_t HttpCodeOk = 200;
+        static constexpr uint16_t HttpCodeTooManyRequests = 429;
 
     public:
         Forecast(IApp *app, HmSystem *sys, HttpClientQueue* httpQueue, NewDataCb newDataCb = nullptr);

@@ -36,15 +36,16 @@ class ForecastCfg {
         static constexpr uint32_t refreshInit = 30; // seconds
         static constexpr uint32_t refreshMin = 900; // seconds
         static constexpr uint32_t refreshMax = 86400; // seconds
+        static constexpr uint32_t waitTimeout = 5; // seconds
 
         enum class ForecastState : uint8_t {
             NONE = 0U,
-//            ENABLED,
+            ENABLED,
             SEND_REQUEST,
             WAIT_FOR_RESPONSE,
-//            OK,
+            OK,
             FAILED,
-//            ERROR
+            ERROR
         };
 
     public:

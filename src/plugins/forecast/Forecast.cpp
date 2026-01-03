@@ -121,6 +121,8 @@ void Forecast::loop() {
 
                     default:
                         Log.error("fc: loop: cfg: %d state: %d error: service not available/configured.", cfg.id, cfg.state);
+//                        cfg.state = ForecastCfg::ForecastState::ERROR;
+                        cfg.wait = ForecastCfg::refreshInit + 60;
                         break;
                 } // end switch (cfg.type)
 
@@ -161,42 +163,43 @@ void Forecast::loop() {
 
         switch (cfg.state) {
 
-    //         case ForecastCfg::ForecastState::ERROR:
+            case ForecastCfg::ForecastState::ERROR:
     // #warning("TODO: Errorhandling implementieren")
     // // Statusseite Forecast blinkt mit gelbem Ausrufezeichen
     // // Status über MQTT melden
     // //            if (cfg.errorState < 3) {
     // //            } else {}
-    //             cfg.state = ForecastCfg::ForecastState::SEND_REQUEST;
-    //             // cfg.wait = minWaitTime;
-    //             break;
+                Log.debug(DebugPrint::Function::Forecast, "fc: loop: cfg: %d state: %d -> %d", cfg.id, cfg.state, ForecastCfg::ForecastState::ENABLED);
+                cfg.state = ForecastCfg::ForecastState::ENABLED;
+                cfg.wait = ForecastCfg::refreshInit;
+                break;
 
-            // case ForecastCfg::ForecastState::FAILED:
-            //     if (cfg.errorState < 255) {
-            //         cfg.errorState++;
-            //     }
-            //     Log.info("fc: loop: cfg: %d - Request failed, retrying ...", cfg.id);
-            //     cfg.state = ForecastCfg::ForecastState::ERROR;
-            //     // cfg.wait = noWaitTime;
-            //     break;
+            case ForecastCfg::ForecastState::FAILED:
+                if (cfg.errorState < 255) {
+                    cfg.errorState++;
+                }
+                Log.debug(DebugPrint::Function::Forecast, "fc: loop: cfg: %d - Request failed, retrying ... - state: %d -> %d", cfg.id, cfg.state, ForecastCfg::ForecastState::ERROR);
+                cfg.state = ForecastCfg::ForecastState::ERROR;
+                cfg.wait = ForecastCfg::refreshDisabled;
+                break;
 
-            // case ForecastCfg::ForecastState::OK:
-            //     if (cfg.errorState > 0) {
-            //         cfg.errorState--;
-            //     }
+            case ForecastCfg::ForecastState::OK:
+                if (cfg.errorState > 0) {
+                    cfg.errorState--;
+                }
 
-            //     // Log.info("fc: loop: cfg: %d power: P: %f W, P1: %f W, P2: %f W, P3: %f W", cfg.id, cfg.powerSum, cfg.powerL1, cfg.powerL2, cfg.powerL3);
+                // Log.info("fc: loop: cfg: %d power: P: %f W, P1: %f W, P2: %f W, P3: %f W", cfg.id, cfg.powerSum, cfg.powerL1, cfg.powerL2, cfg.powerL3);
 
-            //     Log.debug(DebugPrint::Function::Forecast, "fc: loop: cfg: %d - Request successful - state: %d", cfg.id, cfg.errorState);
-            //     cfg.state = ForecastCfg::ForecastState::SEND_REQUEST;
-            //     cfg.wait = cfg.refresh;
-            //     break;
+                Log.debug(DebugPrint::Function::Forecast, "fc: loop: cfg: %d - Request successful - state: %d -> %d", cfg.id, cfg.state, ForecastCfg::ForecastState::NONE);
+                cfg.state = ForecastCfg::ForecastState::NONE;
+                cfg.wait = ForecastCfg::refreshDisabled;
+                break;
 
             case ForecastCfg::ForecastState::WAIT_FOR_RESPONSE:
-    //             Log.error("fc: loop: cfg: %d - Request timeout", cfg.id);
-    // //           httpQueue->del(cfg.url);
+                Log.error("fc: loop: cfg: %d - Request timeout", cfg.id);
+    //           httpQueue->del(cfg.url);
 
-                Log.verbose(DebugPrint::Function::Forecast, "fc: loop: cfg: %d state: %d -> %d", cfg.id, cfg.state, ForecastCfg::ForecastState::FAILED);
+                Log.debug(DebugPrint::Function::Forecast, "fc: loop: cfg: %d state: %d -> %d", cfg.id, cfg.state, ForecastCfg::ForecastState::FAILED);
                 cfg.state = ForecastCfg::ForecastState::FAILED;
                 cfg.wait = ForecastCfg::refreshDisabled;
                 break;
@@ -211,6 +214,15 @@ void Forecast::loop() {
                         Log.error("fc: cfg %d - Request cfg not found", cfg->id);
                         cfg->state = ForecastCfg::ForecastState::FAILED;
                         cfg->wait = ForecastCfg::refreshDisabled;
+                        return;
+                    }
+
+                    if (returnCode == this->HttpCodeTooManyRequests) {
+                        Log.error("fc: loop: cfg: %d - To many Requests", cfg->id);
+                        cfg->state = ForecastCfg::ForecastState::NONE;
+//                        cfg->wait = ForecastCfg::refreshDisabled;
+// TODO: Fehlerhandling
+                        cfg->wait = cfg->refresh * 4;
                         return;
                     }
 
@@ -275,33 +287,47 @@ Log.info("fc: loop: cfg: %d - Request payload: %s", cfg->id, payload.c_str());
     //                     this->sendData(cfg);
     //                 #endif /*ENABLE_MQTT*/
 
-    //                 cfg->state = ForecastCfg::ForecastState::OK;
-    //                 cfg->wait = noWaitTime;
+                    cfg->state = ForecastCfg::ForecastState::OK;
+                    cfg->wait = ForecastCfg::refreshDisabled;
                 });
-                Log.verbose(DebugPrint::Function::Forecast, "fc: loop: cfg: %d state: %d -> %d", cfg.id, cfg.state, ForecastCfg::ForecastState::WAIT_FOR_RESPONSE);
+                Log.debug(DebugPrint::Function::Forecast, "fc: loop: cfg: %d state: %d -> %d", cfg.id, cfg.state, ForecastCfg::ForecastState::WAIT_FOR_RESPONSE);
                 cfg.state = ForecastCfg::ForecastState::WAIT_FOR_RESPONSE;
-                cfg.wait = cfg.refresh;
+                cfg.wait = ForecastCfg::waitTimeout;
+                break;
+
+            case ForecastCfg::ForecastState::ENABLED:
+                cfg.url = "http://api.forecast.solar";
+                cfg.url += "/estimate/watthours";
+                cfg.url += "/" + std::to_string(cfg.lat) + "/" + std::to_string(cfg.lon);
+                cfg.url += "/" + std::to_string(cfg.dec) + "/" + std::to_string(cfg.alt);
+                cfg.url += "/" + std::to_string(cfg.kwp);
+                //cfg.url += "&api_key=" + cfg.apiKey;
+//std::string url = "http://api.forecast.solar";
+// "/estimate/point?lat=" + std::to_string(cfg.lat) + "&lon=" + std::to_string(cfg.lon) + "&kwp=" + std::to_string(cfg.kwp) + "&dec=" + std::to_string(cfg.dec) + "&alt=" + std::to_string(cfg.alt) + "&api_key=" + cfg.apiKey;
+                Log.verbose(DebugPrint::Function::Forecast, "fc: loop: cfg: %d - URL: %s", cfg.id, cfg.url.c_str());
+                Log.debug(DebugPrint::Function::Forecast, "fc: loop: cfg: %d state: %d -> %d", cfg.id, cfg.state, ForecastCfg::ForecastState::SEND_REQUEST);
+                cfg.state = ForecastCfg::ForecastState::SEND_REQUEST;
+                cfg.wait = ForecastCfg::refreshDisabled;
                 break;
 
             case ForecastCfg::ForecastState::NONE:
             default:
                 if (cfg.enabled == true) {
-                    cfg.url = "http://api.forecast.solar";
-                    cfg.url += "/estimate/watthours";
-                    cfg.url += "/" + std::to_string(cfg.lat) + "/" + std::to_string(cfg.lon);
-                    cfg.url += "/" + std::to_string(cfg.dec) + "/" + std::to_string(cfg.alt);
-                    cfg.url += "/" + std::to_string(cfg.kwp);
-                    //cfg.url += "&api_key=" + cfg.apiKey;
-//std::string url = "http://api.forecast.solar";
-// "/estimate/point?lat=" + std::to_string(cfg.lat) + "&lon=" + std::to_string(cfg.lon) + "&kwp=" + std::to_string(cfg.kwp) + "&dec=" + std::to_string(cfg.dec) + "&alt=" + std::to_string(cfg.alt) + "&api_key=" + cfg.apiKey;
-
-                Log.debug(DebugPrint::Function::Forecast, "fc: loop: cfg: %d - URL: %s", cfg.id, cfg.url.c_str());
-                    Log.verbose(DebugPrint::Function::Forecast, "fc: loop: cfg: %d state: %d -> %d", cfg.id, cfg.state, ForecastCfg::ForecastState::SEND_REQUEST);
-                    cfg.state = ForecastCfg::ForecastState::SEND_REQUEST;
-                    cfg.wait = ForecastCfg::refreshInit;
+                    if (cfg.refresh == 0) {
+                        Log.error("fc: loop: cfg: %d refresh is 0", cfg.id);
+                        cfg.state = ForecastCfg::ForecastState::ERROR;
+                        cfg.wait = ForecastCfg::refreshInit;
+                    } else {
+                        uint32_t espTime = Timer.getTimestamp();
+                        uint32_t next = ((espTime / cfg.refresh) * cfg.refresh) + cfg.refresh;
+                        Log.verbose(DebugPrint::Function::Forecast, "fc: loop: cfg: %d espTime: %d next: %d", cfg.id, espTime, next);
+                        Log.debug(DebugPrint::Function::Forecast, "fc: loop: cfg: %d state: %d -> %d", cfg.id, cfg.state, ForecastCfg::ForecastState::ENABLED);
+                        cfg.state = ForecastCfg::ForecastState::ENABLED;
+                        cfg.wait = next - espTime;
+                    }
                 } else {
-                    Log.verbose(DebugPrint::Function::Forecast, "fc: loop: cfg: %d disabled", cfg.id);
-                    cfg.state = ForecastCfg::ForecastState::NONE;
+                    Log.debug(DebugPrint::Function::Forecast, "fc: loop: cfg: %d disabled", cfg.id);
+                    // cfg.state = ForecastCfg::ForecastState::NONE;
                     cfg.wait = ForecastCfg::refreshInit;
                 }
                 break;
