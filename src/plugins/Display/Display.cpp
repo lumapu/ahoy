@@ -152,10 +152,31 @@ void Display::setup(SettingDisplay *cfg) {
             this->refreshCycle = 0;
             this->epaper370.config(this->cfg->rot, this->cfg->pwrSaveAtIvOffline);
             this->epaper370.init(this->cfg->type, this->cfg->disp_cs, this->cfg->disp_dc, this->cfg->disp_reset, this->cfg->disp_busy, this->cfg->disp_clk, this->cfg->disp_data);
-            // NEU: App-Referenz über IApp Interface setzen
             this->epaper370.setApp(this->app);
             break;
-        #endif
+        #endif /* ENABLE_PLUGIN_DISPLAY_TYPE_EPAPER_370 */
+
+        case DISP_TYPE_T10_EPAPER:
+            this->refreshCycle = 0;
+            this->epaper154.config(this->cfg->rot, this->cfg->pwrSaveAtIvOffline);
+            this->epaper154.init(this->cfg->type, this->cfg->disp_cs, this->cfg->disp_dc, this->cfg->disp_reset, this->cfg->disp_busy, this->cfg->disp_clk, this->cfg->disp_data);
+            break;
+
+        case DISP_TYPE_T11_SHARP:
+            this->refreshCycle = 0;
+            this->sharp.config(this->cfg->rot, this->cfg->pwrSaveAtIvOffline);
+            this->sharp.init(this->cfg->disp_clk, this->cfg->disp_data, this->cfg->disp_cs);
+            this->sharp.setApp(this->app);
+            break;
+
+        #if defined(ENABLE_PLUGIN_DISPLAY_TYPE_EPAPER_579)
+        case DISP_TYPE_T12_EPAPER:
+            this->refreshCycle = 0;
+            this->epaper579.config(this->cfg->rot, this->cfg->pwrSaveAtIvOffline);
+            this->epaper579.init(this->cfg->type, this->cfg->disp_cs, this->cfg->disp_dc, this->cfg->disp_reset, this->cfg->disp_busy, this->cfg->disp_clk, this->cfg->disp_data);
+            this->epaper579.setApp(this->app);
+            break;
+        #endif /* ENABLE_PLUGIN_DISPLAY_TYPE_EPAPER_579 */
 
     }
 
