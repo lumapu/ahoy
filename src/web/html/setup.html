@@ -677,8 +677,12 @@
                 displays.push([8, "SSD1309 128x64 SPI (2.42\" OLED)"]);
                 displays.push([11, "SHARP Memory 400x240 (2.7\" LCD)"]);
                 displays.push([10, "Waveshare 200x200 (1.54\" ePaper)"]);
-                displays.push([9, "Waveshare 480x280 (3.7\" ePaper)"]);
-                displays.push([12, "Waveshare 792x272 (5.79\" ePaper)"]);
+                    /*IF_ENABLE_PLUGIN_DISPLAY_TYPE_EPAPER_370*/
+                        displays.push([9, "Waveshare 480x280 (3.7\" ePaper)"]);
+                    /*ENDIF_ENABLE_PLUGIN_DISPLAY_TYPE_EPAPER_370*/
+                    /*IF_ENABLE_PLUGIN_DISPLAY_TYPE_EPAPER_579*/
+                        displays.push([12, "Waveshare 792x272 (5.79\" ePaper)"]);
+                    /*ENDIF_ENABLE_PLUGIN_DISPLAY_TYPE_EPAPER_579*/
                 /*ENDIF_ESP32*/
 
                 /*IF_ESP32*/
