@@ -327,6 +327,26 @@ void PubMqtt::onConnect(bool sessionPreset) {
         if(!publish("free_heap", this->val.data()))
             return;
 
+        snprintf(this->val.data(), this->val.size(), "%u", ESP.getMinFreeHeap());
+        if(!publish("free_heap_min", this->val.data()))
+            return;
+
+        snprintf(this->val.data(), this->val.size(), "%u", ESP.getMaxAllocHeap());
+        if(!publish("free_heap_max_blocksize", this->val.data()))
+            return;
+
+        snprintf(this->val.data(), this->val.size(), "%u", ESP.getFreePsram());
+        if(!publish("free_psram", this->val.data()))
+            return;
+
+        snprintf(this->val.data(), this->val.size(), "%u", ESP.getMinFreePsram());
+        if(!publish("free_psram_min", this->val.data()))
+            return;
+
+        snprintf(this->val.data(), this->val.size(), "%u", ESP.getMaxAllocPsram());
+        if(!publish("free_psram_max_blocksize", this->val.data()))
+            return;
+
         snprintf(this->val.data(), this->val.size(), "%.2f", ah::readTemperature());
         if(!publish("cpu_temp", this->val.data()))
             return;
