@@ -8,8 +8,6 @@
 #ifndef __UTIL_PSRAM_H__
 #define __UTIL_PSRAM_H__
 
-#pragma once
-
 
 
 #include <Arduino.h>
@@ -28,8 +26,8 @@ class PSRAM {
     void* allocatePSRAM(size_t size);
     void freePSRAM(void* ptr);
 
-    bool isPSRAMAvailable();
-    bool getUsePSRAM();
+    bool isPSRAMAvailable() const;
+    bool getUsePSRAM() const;
 
     size_t getTotalPSRAM();
     size_t getFreePSRAM();

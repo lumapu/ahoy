@@ -9,15 +9,12 @@
 
 #include "psram.h"
 
-#include "utils/DebugPrint.hpp"
-
 #include "esp_heap_caps.h"
 
 
 
 PSRAM::PSRAM() {
     this->usePSRAM = psramFound();
-
     this->psramMutex = xSemaphoreCreateMutex();
 }
 
@@ -31,44 +28,49 @@ PSRAM& PSRAM::instance() {
 
 
 void PSRAM::init() {
-    if (this->psramMutex == NULL) {
-        this->psramMutex = xSemaphoreCreateMutex();
+    if (!this->usePSRAM || !this->psramMutex) {
+        return;
     }
 }
 
 
 
 void* PSRAM::allocatePSRAM(size_t size) {
-    if (this->usePSRAM) {
-        if (xSemaphoreTake(this->psramMutex, portMAX_DELAY) == pdTRUE) {
-            void* ptr = ps_malloc(size);
-            xSemaphoreGive(this->psramMutex);
-            return ptr;
-        }
+    if (!this->usePSRAM || size == 0 || !this->psramMutex) {
+        return nullptr;
     }
+
+    if (xSemaphoreTake(this->psramMutex, portMAX_DELAY) == pdTRUE) {
+        void* ptr = ps_malloc(size);
+        xSemaphoreGive(this->psramMutex);
+        return ptr;
+    }
+
     return nullptr;
 }
 
 
 
 void PSRAM::freePSRAM(void* ptr) {
-    if (ptr != nullptr) {
-        if (xSemaphoreTake(this->psramMutex, portMAX_DELAY) == pdTRUE) {
-            free(ptr);
-            xSemaphoreGive(this->psramMutex);
-        }
+    if (ptr == nullptr || !this->psramMutex) {
+        return;
+    }
+
+    if (xSemaphoreTake(this->psramMutex, portMAX_DELAY) == pdTRUE) {
+        heap_caps_free(ptr);
+        xSemaphoreGive(this->psramMutex);
     }
 }
 
 
 
-bool PSRAM::isPSRAMAvailable() {
+bool PSRAM::isPSRAMAvailable() const{
     return this->usePSRAM;
 }
 
 
 
-bool PSRAM::getUsePSRAM() {
+bool PSRAM::getUsePSRAM() const {
     return this->usePSRAM;
 }
 
@@ -87,7 +89,7 @@ size_t PSRAM::getFreePSRAM() {
 
 
 size_t PSRAM::getUsedPSRAM() {
-    return this->getTotalPSRAM() - this->getFreePSRAM();;
+    return this->getTotalPSRAM() - this->getFreePSRAM();
 }
 
 
