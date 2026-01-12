@@ -1,10 +1,18 @@
 //-----------------------------------------------------------------------------
+// Ahoy, https://github.com/lumpapu/ahoy
+// Creative Commons - http://creativecommons.org/licenses/by-nc-sa/4.0/deed
+//-----------------------------------------------------------------------------
+
+#ifndef __DISPLAY_SH1106__
+#define __DISPLAY_SH1106__
+
+#if defined(ENABLE_PLUGIN_DISPLAY_TYPE_I2C_SH1106_128X64)
+
+//-----------------------------------------------------------------------------
 // Ahoy DTU - SH1106 OLED Display (128x64) - Clean Implementation
 // Based on Adafruit GFX, Thread-safe, Non-blocking
 // Adapted from SSD1309 implementation for SH1106 controller
 //-----------------------------------------------------------------------------
-
-#pragma once
 
 #include <Adafruit_GFX.h>
 #include <atomic>
@@ -281,3 +289,7 @@ private:
 // Color definitions
 #define SH1106_BLACK   0
 #define SH1106_WHITE   1
+
+#endif /*ENABLE_PLUGIN_DISPLAY_TYPE_I2C_SH1106_128X64*/
+
+#endif /*__DISPLAY_SH1106__*/

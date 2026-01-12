@@ -31,18 +31,29 @@ Display::Display(IApp *app, HmSystem *sys)
     , radioRssiAverage {-99}
     , radioRssiLastSent {-99}
     , radioRssiInitialized {false}
-    , sh1106 {}
-    , ssd1306 {}
-    , ssd1309 {}
+
+    #if defined(ENABLE_PLUGIN_DISPLAY_TYPE_I2C_SSD1306_128X64)
+        , ssd1306 {}
+    #endif /*ENABLE_PLUGIN_DISPLAY_TYPE_I2C_SSD1306_128X64*/
+    #if defined(ENABLE_PLUGIN_DISPLAY_TYPE_I2C_SH1106_128X64)
+        , sh1106 {}
+    #endif /*ENABLE_PLUGIN_DISPLAY_TYPE_I2C_SH1106_128X64*/
+    #if defined(ENABLE_PLUGIN_DISPLAY_TYPE_I2C_SSD1309_128X64) || defined(ENABLE_PLUGIN_DISPLAY_TYPE_SPI_SSD1309_128X64)
+        , ssd1309 {}
+    #endif /*ENABLE_PLUGIN_DISPLAY_TYPE_I2C_SSD1309_128X64 || ENABLE_PLUGIN_DISPLAY_TYPE_SPI_SSD1309_128X64*/
     #if defined(ESP32)
-    #if defined(ENABLE_PLUGIN_DISPLAY_TYPE_EPAPER_579)
-    , epaper579 {}
-    #endif
-    #if defined(ENABLE_PLUGIN_DISPLAY_TYPE_EPAPER_370)
-    , epaper370 {}
-    #endif
-    , epaper154 {}
-    , sharp {}
+        #if defined(ENABLE_PLUGIN_DISPLAY_TYPE_SPI_EPAPER_154)
+            , epaper154 {}
+        #endif /*ENABLE_PLUGIN_DISPLAY_TYPE_SPI_EPAPER_154*/
+        #if defined(ENABLE_PLUGIN_DISPLAY_TYPE_SPI_EPAPER_370)
+            , epaper370 {}
+        #endif /*ENABLE_PLUGIN_DISPLAY_TYPE_SPI_EPAPER_370*/
+        #if defined(ENABLE_PLUGIN_DISPLAY_TYPE_SPI_EPAPER_579)
+            , epaper579 {}
+        #endif /*ENABLE_PLUGIN_DISPLAY_TYPE_SPI_EPAPER_579*/
+        #if defined(ENABLE_PLUGIN_DISPLAY_TYPE_SPI_SHARP)
+            , sharp {}
+        #endif /*ENABLE_PLUGIN_DISPLAY_TYPE_SPI_SHARP*/
     #endif
 {
     this->preventLoopCall = true;
@@ -58,135 +69,150 @@ void Display::setup(SettingDisplay *cfg) {
     bool enableMotionSensor = (this->cfg->screenSaver == 2);
 
     switch (this->cfg->type) {
-        // SSD1306 displays using dedicated library
-        case DISP_TYPE_T1_SSD1306_128X64:   // SSD1306 I2C (ESP8266 + ESP32)
-            this->refreshCycle = 0;
-            #if defined(ENABLE_UTIL_I2C)
-                if (I2C::instance().lock(portMAX_DELAY)) {
-            #endif /*ENABLE_UTIL_I2C*/
-                    this->ssd1306.config(this->cfg->rot, this->cfg->pwrSaveAtIvOffline, enablePixelShift, this->cfg->contrast);
-                    this->ssd1306.init(this->cfg->type, this->cfg->disp_data, this->cfg->disp_clk, 0x3C);  // I2C: data=SDA, clk=SCL
-            #if defined(ENABLE_UTIL_I2C)
-                    I2C::instance().unlock();
+        #if defined(ENABLE_PLUGIN_DISPLAY_TYPE_I2C_SSD1306_128X64)
+            // SSD1306 displays using dedicated library
+            case DISP_TYPE_T1_SSD1306_128X64:   // SSD1306 I2C (ESP8266 + ESP32)
+                this->refreshCycle = 0;
+                #if defined(ENABLE_UTIL_I2C)
+                    if (I2C::instance().lock(portMAX_DELAY)) {
+                #endif /*ENABLE_UTIL_I2C*/
+                        this->ssd1306.config(this->cfg->rot, this->cfg->pwrSaveAtIvOffline, enablePixelShift, this->cfg->contrast);
+                        this->ssd1306.init(this->cfg->type, this->cfg->disp_data, this->cfg->disp_clk, 0x3C);  // I2C: data=SDA, clk=SCL
+                #if defined(ENABLE_UTIL_I2C)
+                        I2C::instance().unlock();
+                    }
+                #endif /*ENABLE_UTIL_I2C*/
+
+                // Motion Sensor nur wenn screenSaver == 2
+                if (enableMotionSensor) {
+                    this->ssd1306.setMotionSensor(this->cfg->pirPin);
+                } else {
+                    this->ssd1306.setMotionSensor(-1);  // Deaktivieren
                 }
-            #endif /*ENABLE_UTIL_I2C*/
 
-            // Motion Sensor nur wenn screenSaver == 2
-            if (enableMotionSensor) {
-                this->ssd1306.setMotionSensor(this->cfg->pirPin);
-            } else {
-                this->ssd1306.setMotionSensor(-1);  // Deaktivieren
-            }
+                this->ssd1306.setApp(this->app);
+                break;
+        #endif /*ENABLE_PLUGIN_DISPLAY_TYPE_I2C_SSD1306_128X64*/
 
-            this->ssd1306.setApp(this->app);
-            break;
+        #if defined(ENABLE_PLUGIN_DISPLAY_TYPE_I2C_SH1106_128X64)
+            // SH1106 displays using dedicated library
+            case DISP_TYPE_T2_SH1106_128X64:    // SH1106 I2C (ESP8266 + ESP32)
+                this->refreshCycle = 0;
+                #if defined(ENABLE_UTIL_I2C)
+                    if (I2C::instance().lock(portMAX_DELAY)) {
+                #endif /*ENABLE_UTIL_I2C*/
+                        this->sh1106.config(this->cfg->rot, this->cfg->pwrSaveAtIvOffline, enablePixelShift, this->cfg->contrast);
+                        this->sh1106.init(this->cfg->type, this->cfg->disp_data, this->cfg->disp_clk, 0x3C);  // I2C: data=SDA, clk=SCL
+                #if defined(ENABLE_UTIL_I2C)
+                        I2C::instance().unlock();
+                    }
+                #endif /*ENABLE_UTIL_I2C*/
 
-        // SH1106 displays using dedicated library
-        case DISP_TYPE_T2_SH1106_128X64:    // SH1106 I2C (ESP8266 + ESP32)
-            this->refreshCycle = 0;
-            #if defined(ENABLE_UTIL_I2C)
-                if (I2C::instance().lock(portMAX_DELAY)) {
-            #endif /*ENABLE_UTIL_I2C*/
-                    this->sh1106.config(this->cfg->rot, this->cfg->pwrSaveAtIvOffline, enablePixelShift, this->cfg->contrast);
-                    this->sh1106.init(this->cfg->type, this->cfg->disp_data, this->cfg->disp_clk, 0x3C);  // I2C: data=SDA, clk=SCL
-            #if defined(ENABLE_UTIL_I2C)
-                    I2C::instance().unlock();
+                // Motion Sensor nur wenn screenSaver == 2
+                if (enableMotionSensor) {
+                    this->sh1106.setMotionSensor(this->cfg->pirPin);
+                } else {
+                    this->sh1106.setMotionSensor(-1);  // Deaktivieren
                 }
-            #endif /*ENABLE_UTIL_I2C*/
 
-            // Motion Sensor nur wenn screenSaver == 2
-            if (enableMotionSensor) {
-                this->sh1106.setMotionSensor(this->cfg->pirPin);
-            } else {
-                this->sh1106.setMotionSensor(-1);  // Deaktivieren
-            }
+                this->sh1106.setApp(this->app);
+                break;
+        #endif /*ENABLE_PLUGIN_DISPLAY_TYPE_I2C_SH1106_128X64*/
 
-            this->sh1106.setApp(this->app);
-            break;
+        #if defined(ENABLE_PLUGIN_DISPLAY_TYPE_I2C_SSD1309_128X64)
+            // SSD1309 displays using dedicated library
+            case DISP_TYPE_T7_SSD1309_128X64:   // SSD1309 I2C (ESP8266 + ESP32)
+                this->refreshCycle = 0;
+                #if defined(ENABLE_UTIL_I2C)
+                    if (I2C::instance().lock(portMAX_DELAY)) {
+                #endif /*ENABLE_UTIL_I2C*/
+                        this->ssd1309.config(this->cfg->rot, this->cfg->pwrSaveAtIvOffline, enablePixelShift, this->cfg->contrast);
+                        this->ssd1309.init(this->cfg->type, this->cfg->disp_data, this->cfg->disp_clk, 0x3C);  // I2C: data=SDA, clk=SCL
+                #if defined(ENABLE_UTIL_I2C)
+                        I2C::instance().unlock();
+                    }
+                #endif /*ENABLE_UTIL_I2C*/
 
-        // SSD1309 displays using dedicated library
-        case DISP_TYPE_T7_SSD1309_128X64:   // SSD1309 I2C (ESP8266 + ESP32)
-            this->refreshCycle = 0;
-            #if defined(ENABLE_UTIL_I2C)
-                if (I2C::instance().lock(portMAX_DELAY)) {
-            #endif /*ENABLE_UTIL_I2C*/
-                    this->ssd1309.config(this->cfg->rot, this->cfg->pwrSaveAtIvOffline, enablePixelShift, this->cfg->contrast);
-                    this->ssd1309.init(this->cfg->type, this->cfg->disp_data, this->cfg->disp_clk, 0x3C);  // I2C: data=SDA, clk=SCL
-            #if defined(ENABLE_UTIL_I2C)
-                    I2C::instance().unlock();
+                // Motion Sensor nur wenn screenSaver == 2
+                if (enableMotionSensor) {
+                    this->ssd1309.setMotionSensor(this->cfg->pirPin);
+                } else {
+                    this->ssd1309.setMotionSensor(-1);  // Deaktivieren
                 }
-            #endif /*ENABLE_UTIL_I2C*/
 
-            // Motion Sensor nur wenn screenSaver == 2
-            if (enableMotionSensor) {
-                this->ssd1309.setMotionSensor(this->cfg->pirPin);
-            } else {
-                this->ssd1309.setMotionSensor(-1);  // Deaktivieren
-            }
-
-            this->ssd1309.setApp(this->app);
-            break;
+                this->ssd1309.setApp(this->app);
+                break;
+        #endif /*ENABLE_PLUGIN_DISPLAY_TYPE_I2C_SSD1309_128X64*/
 
         #if defined(ESP32)
-        case DISP_TYPE_T8_SSD1309_128X64:   // SSD1309 SPI (ESP32 only)
-            this->refreshCycle = 0;
-            this->ssd1309.config(this->cfg->rot, this->cfg->pwrSaveAtIvOffline,
-                                enablePixelShift, this->cfg->contrast);
-            this->ssd1309.init(this->cfg->type, this->cfg->disp_cs, this->cfg->disp_dc,
-                              this->cfg->disp_reset, this->cfg->disp_clk, this->cfg->disp_data);
-                              // SPI: cs, dc, rst, clk, data
+            #if defined(ENABLE_PLUGIN_DISPLAY_TYPE_SPI_SSD1309_128X64)
+                case DISP_TYPE_T8_SSD1309_128X64:   // SSD1309 SPI (ESP32 only)
+                    this->refreshCycle = 0;
+                    this->ssd1309.config(this->cfg->rot, this->cfg->pwrSaveAtIvOffline,
+                                        enablePixelShift, this->cfg->contrast);
+                    this->ssd1309.init(this->cfg->type, this->cfg->disp_cs, this->cfg->disp_dc,
+                                    this->cfg->disp_reset, this->cfg->disp_clk, this->cfg->disp_data);
+                                    // SPI: cs, dc, rst, clk, data
 
-            // Motion Sensor nur wenn screenSaver == 2
-            if (enableMotionSensor) {
-                this->ssd1309.setMotionSensor(this->cfg->pirPin);
-            } else {
-                this->ssd1309.setMotionSensor(-1);  // Deaktivieren
-            }
+                    // Motion Sensor nur wenn screenSaver == 2
+                    if (enableMotionSensor) {
+                        this->ssd1309.setMotionSensor(this->cfg->pirPin);
+                    } else {
+                        this->ssd1309.setMotionSensor(-1);  // Deaktivieren
+                    }
 
-            this->ssd1309.setApp(this->app);
-            break;
+                    this->ssd1309.setApp(this->app);
+                    break;
+            #endif /*ENABLE_PLUGIN_DISPLAY_TYPE_SPI_SSD1309_128X64*/
+
+            #if defined(ENABLE_PLUGIN_DISPLAY_TYPE_SPI_EPAPER_154)
+                case DISP_TYPE_T10_EPAPER:
+                    this->refreshCycle = 0;
+                    this->epaper154.config(this->cfg->rot, this->cfg->pwrSaveAtIvOffline);
+                    this->epaper154.init(this->cfg->type, this->cfg->disp_cs, this->cfg->disp_dc, this->cfg->disp_reset, this->cfg->disp_busy, this->cfg->disp_clk, this->cfg->disp_data);
+                    break;
+            #endif /*ENABLE_PLUGIN_DISPLAY_TYPE_SPI_EPAPER_154*/
+
+            #if defined(ENABLE_PLUGIN_DISPLAY_TYPE_SPI_EPAPER_370)
+                case DISP_TYPE_T9_EPAPER:
+                    this->refreshCycle = 0;
+                    this->epaper370.config(this->cfg->rot, this->cfg->pwrSaveAtIvOffline);
+                    this->epaper370.init(this->cfg->type, this->cfg->disp_cs, this->cfg->disp_dc, this->cfg->disp_reset, this->cfg->disp_busy, this->cfg->disp_clk, this->cfg->disp_data);
+                    this->epaper370.setApp(this->app);
+                    break;
+            #endif /*ENABLE_PLUGIN_DISPLAY_TYPE_SPI_EPAPER_370*/
+
+            #if defined(ENABLE_PLUGIN_DISPLAY_TYPE_SPI_EPAPER_579)
+                case DISP_TYPE_T12_EPAPER:
+                    this->refreshCycle = 0;
+                    this->epaper579.config(this->cfg->rot, this->cfg->pwrSaveAtIvOffline);
+                    this->epaper579.init(this->cfg->type, this->cfg->disp_cs, this->cfg->disp_dc, this->cfg->disp_reset, this->cfg->disp_busy, this->cfg->disp_clk, this->cfg->disp_data);
+                    this->epaper579.setApp(this->app);
+                    break;
+            #endif /*ENABLE_PLUGIN_DISPLAY_TYPE_SPI_EPAPER_579*/
+
+            #if defined(ENABLE_PLUGIN_DISPLAY_TYPE_SPI_SHARP)
+                case DISP_TYPE_T11_SHARP:
+                    this->refreshCycle = 0;
+                    this->sharp.config(this->cfg->rot, this->cfg->pwrSaveAtIvOffline);
+                    this->sharp.init(this->cfg->disp_clk, this->cfg->disp_data, this->cfg->disp_cs);
+                    this->sharp.setApp(this->app);
+                    break;
+            #endif /*ENABLE_PLUGIN_DISPLAY_TYPE_SPI_SHARP*/
         #endif
 
-        #if defined(ENABLE_PLUGIN_DISPLAY_TYPE_EPAPER_370)
-        case DISP_TYPE_T9_EPAPER:
-            this->refreshCycle = 0;
-            this->epaper370.config(this->cfg->rot, this->cfg->pwrSaveAtIvOffline);
-            this->epaper370.init(this->cfg->type, this->cfg->disp_cs, this->cfg->disp_dc, this->cfg->disp_reset, this->cfg->disp_busy, this->cfg->disp_clk, this->cfg->disp_data);
-            this->epaper370.setApp(this->app);
+        default:
+            Log.error("Display: Unknown display type %d\n", this->cfg->type);
             break;
-        #endif /* ENABLE_PLUGIN_DISPLAY_TYPE_EPAPER_370 */
-
-        case DISP_TYPE_T10_EPAPER:
-            this->refreshCycle = 0;
-            this->epaper154.config(this->cfg->rot, this->cfg->pwrSaveAtIvOffline);
-            this->epaper154.init(this->cfg->type, this->cfg->disp_cs, this->cfg->disp_dc, this->cfg->disp_reset, this->cfg->disp_busy, this->cfg->disp_clk, this->cfg->disp_data);
-            break;
-
-        case DISP_TYPE_T11_SHARP:
-            this->refreshCycle = 0;
-            this->sharp.config(this->cfg->rot, this->cfg->pwrSaveAtIvOffline);
-            this->sharp.init(this->cfg->disp_clk, this->cfg->disp_data, this->cfg->disp_cs);
-            this->sharp.setApp(this->app);
-            break;
-
-        #if defined(ENABLE_PLUGIN_DISPLAY_TYPE_EPAPER_579)
-        case DISP_TYPE_T12_EPAPER:
-            this->refreshCycle = 0;
-            this->epaper579.config(this->cfg->rot, this->cfg->pwrSaveAtIvOffline);
-            this->epaper579.init(this->cfg->type, this->cfg->disp_cs, this->cfg->disp_dc, this->cfg->disp_reset, this->cfg->disp_busy, this->cfg->disp_clk, this->cfg->disp_data);
-            this->epaper579.setApp(this->app);
-            break;
-        #endif /* ENABLE_PLUGIN_DISPLAY_TYPE_EPAPER_579 */
-
     }
 
     // setup PIR pin for motion sensor
     #ifdef ESP32
-    if ((this->cfg->screenSaver == 2) && (this->cfg->pirPin != DEF_PIN_OFF))
-        pinMode(this->cfg->pirPin, INPUT);
+        if ((this->cfg->screenSaver == 2) && (this->cfg->pirPin != DEF_PIN_OFF))
+            pinMode(this->cfg->pirPin, INPUT);
     #else
-    if ((this->cfg->screenSaver == 2) && (this->cfg->pirPin != DEF_PIN_OFF) && (this->cfg->pirPin != A0))
-        pinMode(this->cfg->pirPin, INPUT);
+        if ((this->cfg->screenSaver == 2) && (this->cfg->pirPin != DEF_PIN_OFF) && (this->cfg->pirPin != A0))
+            pinMode(this->cfg->pirPin, INPUT);
     #endif
 
     xTaskCreatePinnedToCore(
@@ -211,41 +237,46 @@ void Display::onPayloadEvent(uint8_t cmd) {
 
 void Display::loopStart(Display* c) {
     #if defined(DISPLAY_CLIENT_USE_WATCHDOG)
-    esp_task_wdt_add(NULL);
+        esp_task_wdt_add(NULL);
     #endif
 
     for (;;) {
         c->loop();
         #if defined(DISPLAY_CLIENT_USE_WATCHDOG)
-        esp_task_wdt_reset();
+            esp_task_wdt_reset();
         #endif
     }
 }
 
 void Display::loop() {
     #if defined(ESP32)
-    // ePaper refreshLoop für beide Typen
-    if (nullptr != this->cfg) {
-        if (DISP_TYPE_T9_EPAPER == this->cfg->type) {
-            #if defined(ENABLE_PLUGIN_DISPLAY_TYPE_EPAPER_370)
-            this->epaper370.refreshLoop();
-            #endif
-        } else if (DISP_TYPE_T10_EPAPER == this->cfg->type) {
-            this->epaper154.refreshLoop();
+        if (nullptr != this->cfg) {
+            switch (this->cfg->type)
+            {
+                #if defined(ENABLE_PLUGIN_DISPLAY_TYPE_SPI_EPAPER_154)
+                    case DISP_TYPE_T10_EPAPER:
+                        this->epaper154.refreshLoop();
+                        break;
+                #endif /*ENABLE_PLUGIN_DISPLAY_TYPE_SPI_EPAPER_154*/
+                #if defined(ENABLE_PLUGIN_DISPLAY_TYPE_SPI_EPAPER_370)
+                    case DISP_TYPE_T9_EPAPER:
+                        this->epaper370.refreshLoop();
+                        break;
+                #endif /*ENABLE_PLUGIN_DISPLAY_TYPE_SPI_EPAPER_370*/
+                #if defined(ENABLE_PLUGIN_DISPLAY_TYPE_SPI_EPAPER_579)
+                    case DISP_TYPE_T12_EPAPER:
+                        this->epaper579.refreshLoop();
+                        break;
+                #endif /*ENABLE_PLUGIN_DISPLAY_TYPE_SPI_EPAPER_579*/
+            }
         }
-        #if defined(ENABLE_PLUGIN_DISPLAY_TYPE_EPAPER_579)
-        else if (DISP_TYPE_T12_EPAPER == this->cfg->type) {
-            this->epaper579.refreshLoop();
-        }
-        #endif
-    }
-    #endif
+    #endif /*ESP32*/
 
     bool wasActive = false;
     uint32_t loopStartTime = millis();
 
     #if ENABLE_PLUGIN_DISPLAY_DEBUG
-    static uint32_t debugCounter = 0;
+        static uint32_t debugCounter = 0;
     #endif
 
     static uint32_t totalActiveLoops = 0;
@@ -260,138 +291,136 @@ void Display::loop() {
         bool payloadTimeout = (millis() - this->lastPayloadTime) > PAYLOAD_TIMEOUT;
 
         #if ENABLE_PLUGIN_DISPLAY_DEBUG
-        if (payloadTimeout) {
-            uint32_t timeSincePayload = millis() - this->lastPayloadTime;
-            Log.info("Display: Payload timeout triggered after %lu ms\n", timeSincePayload);
-        }
+            if (payloadTimeout) {
+                uint32_t timeSincePayload = millis() - this->lastPayloadTime;
+                Log.info("Display: Payload timeout triggered after %lu ms\n", timeSincePayload);
+            }
         #endif
 
-        // Handle SSD1306 displays (T1)
-        if (DISP_TYPE_T1_SSD1306_128X64 == this->cfg->type) {
+        switch (this->cfg->type) {
+            #if defined(ENABLE_PLUGIN_DISPLAY_TYPE_I2C_SSD1306_128X64)
+                case DISP_TYPE_T1_SSD1306_128X64:
+                    // SSD1306 Loop für Motion Detection und interne Timing-Logik
+                    this->ssd1306.loop(motionSensorActive());
 
-            // SSD1306 Loop für Motion Detection und interne Timing-Logik
-            this->ssd1306.loop(motionSensorActive());
+                    // Nur bei newPayload oder Timeout die Daten aktualisieren
+                    if (this->newPayload || payloadTimeout) {
+                        DataScreen();  // Daten vorbereiten
+                        this->newPayload = false;
 
-            // Nur bei newPayload oder Timeout die Daten aktualisieren
-            if (this->newPayload || payloadTimeout) {
-                DataScreen();  // Daten vorbereiten
-                this->newPayload = false;
+                        // Bei Timeout den Timer zurücksetzen
+                        if (payloadTimeout) {
+                            this->lastPayloadTime = millis();
+                        }
+                    }
+                    break;
+            #endif /*ENABLE_PLUGIN_DISPLAY_TYPE_I2C_SSD1306_128X64*/
 
-                // Bei Timeout den Timer zurücksetzen
-                if (payloadTimeout) {
-                    this->lastPayloadTime = millis();
-                }
-            }
-        }
+            #if defined(ENABLE_PLUGIN_DISPLAY_TYPE_I2C_SH1106_128X64)
+                case DISP_TYPE_T2_SH1106_128X64:
+                    // SH1106 Loop für Motion Detection und interne Timing-Logik
+                    this->sh1106.loop(motionSensorActive());
 
-        // Handle SH1106 displays (T2)
-        else if (DISP_TYPE_T2_SH1106_128X64 == this->cfg->type) {
+                    // Nur bei newPayload oder Timeout die Daten aktualisieren
+                    if (this->newPayload || payloadTimeout) {
+                        DataScreen();  // Daten vorbereiten
+                        this->newPayload = false;
 
-            // SH1106 Loop für Motion Detection und interne Timing-Logik
-            this->sh1106.loop(motionSensorActive());
+                        // Bei Timeout den Timer zurücksetzen
+                        if (payloadTimeout) {
+                            this->lastPayloadTime = millis();
+                        }
+                    }
+                    break;
+            #endif /*ENABLE_PLUGIN_DISPLAY_TYPE_I2C_SH1106_128X64*/
 
-            // Nur bei newPayload oder Timeout die Daten aktualisieren
-            if (this->newPayload || payloadTimeout) {
-                DataScreen();  // Daten vorbereiten
-                this->newPayload = false;
+            #if defined(ENABLE_PLUGIN_DISPLAY_TYPE_I2C_SSD1309_128X64) || defined(ENABLE_PLUGIN_DISPLAY_TYPE_SPI_SSD1309_128X64)
+                case DISP_TYPE_T7_SSD1309_128X64:
+                case DISP_TYPE_T8_SSD1309_128X64:
+                    // SSD1309 Loop für Motion Detection und interne Timing-Logik
+                    this->ssd1309.loop(motionSensorActive());
 
-                // Bei Timeout den Timer zurücksetzen
-                if (payloadTimeout) {
-                    this->lastPayloadTime = millis();
-                }
-            }
-        }
+                    // Nur bei newPayload oder Timeout die Daten aktualisieren
+                    if (this->newPayload || payloadTimeout) {
+                        DataScreen();  // Daten vorbereiten
+                        this->newPayload = false;
 
-        // Handle SSD1309 displays (T7 and T8)
-        else if ((DISP_TYPE_T7_SSD1309_128X64 == this->cfg->type) ||
-                 (DISP_TYPE_T8_SSD1309_128X64 == this->cfg->type)) {
+                        // Bei Timeout den Timer zurücksetzen
+                        if (payloadTimeout) {
+                            this->lastPayloadTime = millis();
+                        }
+                    }
+                    break;
+            #endif /*ENABLE_PLUGIN_DISPLAY_TYPE_I2C_SSD1309_128X64 || ENABLE_PLUGIN_DISPLAY_TYPE_SPI_SSD1309_128X64*/
 
-            // SSD1309 Loop für Motion Detection und interne Timing-Logik
-            this->ssd1309.loop(motionSensorActive());
+            #if defined(ESP32)
+                #if defined(ENABLE_PLUGIN_DISPLAY_TYPE_SPI_EPAPER_154)
+                    case DISP_TYPE_T10_EPAPER:
+                        // ePaper: Nur bei newPayload oder Timeout aktualisieren
+                        if (this->newPayload || payloadTimeout) {
+                            DataScreen();
+                            this->newPayload = false;
 
-            // Nur bei newPayload oder Timeout die Daten aktualisieren
-            if (this->newPayload || payloadTimeout) {
-                DataScreen();  // Daten vorbereiten
-                this->newPayload = false;
+                            // Bei Timeout den Timer zurücksetzen
+                            if (payloadTimeout) {
+                                this->lastPayloadTime = millis();
+                            }
+                        }
 
-                // Bei Timeout den Timer zurücksetzen
-                if (payloadTimeout) {
-                    this->lastPayloadTime = millis();
-                }
-            }
-        }
+                        this->epaper154.tickerSecond();
+                        break;
+                #endif /*ENABLE_PLUGIN_DISPLAY_TYPE_SPI_EPAPER_154*/
 
-        #if defined(ESP32)
-        // Handle T9 ePaper - 3.7" (neu)
-        else if (DISP_TYPE_T9_EPAPER == this->cfg->type) {
+                #if defined(ENABLE_PLUGIN_DISPLAY_TYPE_SPI_EPAPER_370)
+                    case DISP_TYPE_T9_EPAPER:
+                    // ePaper: Nur bei newPayload oder Timeout aktualisieren
+                    if (this->newPayload || payloadTimeout) {
+                        DataScreen();
+                        this->newPayload = false;
 
-            // ePaper: Nur bei newPayload oder Timeout aktualisieren
-            if (this->newPayload || payloadTimeout) {
-                DataScreen();
-                this->newPayload = false;
+                        // Bei Timeout den Timer zurücksetzen
+                        if (payloadTimeout) {
+                            this->lastPayloadTime = millis();
+                        }
+                    }
+                    this->epaper370.tickerSecond();
+                        break;
+                #endif /*ENABLE_PLUGIN_DISPLAY_TYPE_SPI_EPAPER_370*/
 
-                // Bei Timeout den Timer zurücksetzen
-                if (payloadTimeout) {
-                    this->lastPayloadTime = millis();
-                }
-            }
-            #if defined(ENABLE_PLUGIN_DISPLAY_TYPE_EPAPER_370)
-            this->epaper370.tickerSecond();
+                #if defined(ENABLE_PLUGIN_DISPLAY_TYPE_SPI_EPAPER_579)
+                    case DISP_TYPE_T12_EPAPER:
+                        // ePaper: Nur bei newPayload oder Timeout aktualisieren
+                        if (this->newPayload || payloadTimeout) {
+                            DataScreen();
+                            this->newPayload = false;
+
+                            // Bei Timeout den Timer zurücksetzen
+                            if (payloadTimeout) {
+                                this->lastPayloadTime = millis();
+                            }
+                        }
+
+                        this->epaper579.tickerSecond();
+                        this->epaper579.tickForecastUpdate();
+                        break;
+                #endif /*ENABLE_PLUGIN_DISPLAY_TYPE_SPI_EPAPER_579*/
+
+                #if defined(ENABLE_PLUGIN_DISPLAY_TYPE_SPI_SHARP)
+                    case DISP_TYPE_T11_SHARP:
+                        // Sharp: Nur bei newPayload oder Timeout aktualisieren
+                        if (this->newPayload || payloadTimeout) {
+                            DataScreen();
+                            this->newPayload = false;
+
+                            // Bei Timeout den Timer zurücksetzen
+                            if (payloadTimeout) {
+                                this->lastPayloadTime = millis();
+                            }
+                        }
+                        break;
+                #endif /*ENABLE_PLUGIN_DISPLAY_TYPE_SPI_SHARP*/
             #endif
         }
-
-        // Handle T10 ePaper - 1.54"
-        else if (DISP_TYPE_T10_EPAPER == this->cfg->type) {
-
-            // ePaper: Nur bei newPayload oder Timeout aktualisieren
-            if (this->newPayload || payloadTimeout) {
-                DataScreen();
-                this->newPayload = false;
-
-                // Bei Timeout den Timer zurücksetzen
-                if (payloadTimeout) {
-                    this->lastPayloadTime = millis();
-                }
-            }
-
-            this->epaper154.tickerSecond();
-        }
-
-        // Handle Sharp Memory Display
-        else if (DISP_TYPE_T11_SHARP == this->cfg->type) {
-
-            // Sharp: Nur bei newPayload oder Timeout aktualisieren
-            if (this->newPayload || payloadTimeout) {
-                DataScreen();
-                this->newPayload = false;
-
-                // Bei Timeout den Timer zurücksetzen
-                if (payloadTimeout) {
-                    this->lastPayloadTime = millis();
-                }
-            }
-        }
-
-        // Handle T12 ePaper - 5.79"
-        else if (DISP_TYPE_T12_EPAPER == this->cfg->type) {
-
-            // ePaper: Nur bei newPayload oder Timeout aktualisieren
-            if (this->newPayload || payloadTimeout) {
-                DataScreen();
-                this->newPayload = false;
-
-                // Bei Timeout den Timer zurücksetzen
-                if (payloadTimeout) {
-                    this->lastPayloadTime = millis();
-                }
-            }
-
-            #if defined(ENABLE_PLUGIN_DISPLAY_TYPE_EPAPER_579)
-            this->epaper579.tickerSecond();
-            this->epaper579.tickForecastUpdate();
-            #endif
-        }
-        #endif
 
         updateTimeInfo(millis() - start);
     }
@@ -439,12 +468,12 @@ void Display::loop() {
 
     // Debug-Output alle 30 Sekunden
     #if ENABLE_PLUGIN_DISPLAY_DEBUG
-    if (++debugCounter >= (30000 / delayTime)) {
-        Log.info("Display Task Stats: %lu active loops, avg delay: %lu ms, processing: %lu ms\n",
-                     totalActiveLoops, delayTime, processingTime);
-        debugCounter = 0;
-        totalActiveLoops = 0;
-    }
+        if (++debugCounter >= (30000 / delayTime)) {
+            Log.info("Display Task Stats: %lu active loops, avg delay: %lu ms, processing: %lu ms\n",
+                        totalActiveLoops, delayTime, processingTime);
+            debugCounter = 0;
+            totalActiveLoops = 0;
+        }
     #endif
 
     vTaskDelay(delayTime);
@@ -521,7 +550,7 @@ void Display::DataScreen() {
     });
 
     if (allOff)
-    worstRssi = -95;  // schlechtester möglicher Wert
+        worstRssi = -95;  // schlechtester möglicher Wert
 
     // prepare display data
     this->displayData.nrProducing = nrprod;
@@ -532,18 +561,18 @@ void Display::DataScreen() {
     bool nrf_en = this->app->getNrfEnabled();
     bool nrf_ok = nrf_en && this->sys->getRadio(Radio::Type::NRF)->isChipConnected();
     #if defined(ESP32)
-    bool cmt_en = this->app->getCmtEnabled();
-    bool cmt_ok = cmt_en && this->sys->getRadio(Radio::Type::CMT)->isChipConnected();
+        bool cmt_en = this->app->getCmtEnabled();
+        bool cmt_ok = cmt_en && this->sys->getRadio(Radio::Type::CMT)->isChipConnected();
     #else
-    bool cmt_en = false;
-    bool cmt_ok = false;
+        bool cmt_en = false;
+        bool cmt_ok = false;
     #endif
     this->displayData.RadioSymbol = (nrf_ok && !cmt_en) || (cmt_ok && !nrf_en) || (nrf_ok && cmt_ok);
     this->displayData.WifiSymbol = (WiFi.status() == WL_CONNECTED);
     #if defined(ENABLE_MQTT)
-    this->app->getMqttInfos([this](const bool connected, const uint8_t reason, const uint32_t rx, const uint32_t tx, const uint32_t notConnected, const uint32_t publishDelay[]) {
-        this->displayData.MQTTSymbol = connected;
-    });
+        this->app->getMqttInfos([this](const bool connected, const uint8_t reason, const uint32_t rx, const uint32_t tx, const uint32_t notConnected, const uint32_t publishDelay[]) {
+            this->displayData.MQTTSymbol = connected;
+        });
     #endif
     this->displayData.RadioRSSI = worstRssi;
     int8_t currentWifiRssi = (WiFi.status() == WL_CONNECTED) ? WiFi.RSSI() : -95;
@@ -559,203 +588,191 @@ void Display::DataScreen() {
     this->displayData.pGraphStartTime = gTimezone.toLocal(this->app->getSunrise());
     this->displayData.pGraphEndTime = gTimezone.toLocal(this->app->getSunset());
 
-    // Handle SSD1306 displays (T1)
-    if (DISP_TYPE_T1_SSD1306_128X64 == this->cfg->type) {
+    switch (this->cfg->type) {
+        #if defined(ENABLE_PLUGIN_DISPLAY_TYPE_I2C_SSD1306_128X64)
+            case DISP_TYPE_T1_SSD1306_128X64:
+                // SSD1306 async update with all necessary parameters
+                this->ssd1306.requestAsyncUpdate(
+                    round(totalPower),
+                    round(totalYieldDay),
+                    round(totalYieldTotal),
+                    nrprod,
+                    this->app->getIp(),
+                    this->app->isNetworkConnected([](String ip) {}),
+                    this->app->getDeviceName(),
+                    smoothedWifiRssi,
+                    smoothedRadioRSSI
+                );
 
-        String devName = this->app->getDeviceName();
+                // Process the update (non-blocking)
+                #if defined(ENABLE_UTIL_I2C)
+                    if (I2C::instance().lock(pdMS_TO_TICKS(100))) {
+                #endif /*ENABLE_UTIL_I2C*/
+                        this->ssd1306.processAsyncUpdate();
+                #if defined(ENABLE_UTIL_I2C)
+                        I2C::instance().unlock();
+                    }
+                #endif /*ENABLE_UTIL_I2C*/
+                break;
+        #endif /*ENABLE_PLUGIN_DISPLAY_TYPE_I2C_SSD1306_128X64*/
 
-        // SSD1306 async update with all necessary parameters
-        this->ssd1306.requestAsyncUpdate(
-            round(totalPower),
-            round(totalYieldDay),
-            round(totalYieldTotal),
-            nrprod,
-            this->app->getIp(),
-            this->app->isNetworkConnected([](String ip) {}),
-            devName,
-            smoothedWifiRssi,
-            smoothedRadioRSSI
-        );
+        #if defined(ENABLE_PLUGIN_DISPLAY_TYPE_I2C_SH1106_128X64)
+            case DISP_TYPE_T2_SH1106_128X64:
+                // SH1106 async update with all necessary parameters
+                this->sh1106.requestAsyncUpdate(
+                    round(totalPower),
+                    round(totalYieldDay),
+                    round(totalYieldTotal),
+                    nrprod,
+                    this->app->getIp(),
+                    this->app->isNetworkConnected([](String ip) {}),
+                    this->app->getDeviceName(),
+                    smoothedWifiRssi,
+                    smoothedRadioRSSI
+                );
 
-        // Process the update (non-blocking)
-        #if defined(ENABLE_UTIL_I2C)
-            if (I2C::instance().lock(pdMS_TO_TICKS(100))) {
-        #endif /*ENABLE_UTIL_I2C*/
-                this->ssd1306.processAsyncUpdate();
-        #if defined(ENABLE_UTIL_I2C)
-                I2C::instance().unlock();
-            }
-        #endif /*ENABLE_UTIL_I2C*/
+                // Process the update (non-blocking)
+                #if defined(ENABLE_UTIL_I2C)
+                    if (I2C::instance().lock(pdMS_TO_TICKS(100))) {
+                #endif /*ENABLE_UTIL_I2C*/
+                        this->sh1106.processAsyncUpdate();
+                #if defined(ENABLE_UTIL_I2C)
+                        I2C::instance().unlock();
+                    }
+                #endif /*ENABLE_UTIL_I2C*/
+                break;
+        #endif /*ENABLE_PLUGIN_DISPLAY_TYPE_I2C_SH1106_128X64*/
+
+        #if defined(ENABLE_PLUGIN_DISPLAY_TYPE_I2C_SSD1309_128X64) || defined(ENABLE_PLUGIN_DISPLAY_TYPE_SPI_SSD1309_128X64)
+            case DISP_TYPE_T7_SSD1309_128X64:
+            case DISP_TYPE_T8_SSD1309_128X64:
+                // SSD1309 async update with all necessary parameters
+                this->ssd1309.requestAsyncUpdate(
+                    round(totalPower),
+                    round(totalYieldDay),
+                    round(totalYieldTotal),
+                    nrprod,
+                    this->app->getIp(),
+                    this->app->isNetworkConnected([](String ip) {}),
+                    this->app->getDeviceName(),
+                    smoothedWifiRssi,
+                    smoothedRadioRSSI
+                );
+
+                // Process the update (non-blocking)
+                #if defined(ENABLE_UTIL_I2C)
+                    if (I2C::instance().lock(pdMS_TO_TICKS(100))) {
+                #endif /*ENABLE_UTIL_I2C*/
+                        this->ssd1309.processAsyncUpdate();
+                #if defined(ENABLE_UTIL_I2C)
+                        I2C::instance().unlock();
+                    }
+                #endif /*ENABLE_UTIL_I2C*/
+                break;
+        #endif /*ENABLE_PLUGIN_DISPLAY_TYPE_I2C_SSD1309_128X64 || ENABLE_PLUGIN_DISPLAY_TYPE_SPI_SSD1309_128X64*/
+
+        #if defined(ESP32)
+            #if defined(ENABLE_PLUGIN_DISPLAY_TYPE_SPI_EPAPER_154)
+                case DISP_TYPE_T10_EPAPER:
+                    this->epaper154.requestAsyncUpdate(
+                        round(totalPower),
+                        round(totalYieldDay),
+                        round(totalYieldTotal),
+                        nrprod,
+                        this->app->getIp(),
+                        this->app->isNetworkConnected([](String ip) {}),
+                        this->app->getDeviceName()
+                    );
+
+                    this->epaper154.processAsyncUpdate();
+
+                    this->refreshCycle++;
+                    if (this->refreshCycle > 500) {
+                        this->epaper154.fullRefresh();
+                        this->refreshCycle = 0;
+                    }
+                    break;
+            #endif /*ENABLE_PLUGIN_DISPLAY_TYPE_SPI_EPAPER_154*/
+
+            #if defined(ENABLE_PLUGIN_DISPLAY_TYPE_SPI_EPAPER_370)
+                case DISP_TYPE_T9_EPAPER:
+                    this->epaper370.requestAsyncUpdate(
+                        round(totalPower),
+                        round(totalYieldDay),
+                        round(totalYieldTotal),
+                        nrprod,
+                        this->app->getIp(),
+                        this->app->isNetworkConnected([](String ip) {}),
+                        this->app->getDeviceName(),
+                        smoothedWifiRssi,
+                        smoothedRadioRSSI
+                    );
+
+                    this->epaper370.processAsyncUpdate();
+
+                    this->refreshCycle++;
+                    if (this->refreshCycle > 500) {
+                        this->epaper370.fullRefresh();
+                        this->refreshCycle = 0;
+                    }
+                    break;
+            #endif /*ENABLE_PLUGIN_DISPLAY_TYPE_SPI_EPAPER_370*/
+
+            #if defined(ENABLE_PLUGIN_DISPLAY_TYPE_SPI_EPAPER_579)
+                case DISP_TYPE_T12_EPAPER:
+                    this->epaper579.requestAsyncUpdate(
+                        round(totalPower),
+                        round(totalYieldDay),
+                        round(totalYieldTotal),
+                        nrprod,
+                        this->app->getIp(),
+                        this->app->isNetworkConnected([](String ip) {}),
+                        this->app->getDeviceName(),
+                        smoothedWifiRssi,
+                        smoothedRadioRSSI
+                    );
+
+                    this->epaper579.processAsyncUpdate();
+
+
+                    this->refreshCycle++;
+                    if (this->refreshCycle > 1000) {
+                        this->epaper579.fullRefresh();
+                        this->refreshCycle = 0;
+                    }
+                    break;
+            #endif /*ENABLE_PLUGIN_DISPLAY_TYPE_SPI_EPAPER_579*/
+
+            #if defined(ENABLE_PLUGIN_DISPLAY_TYPE_SPI_SHARP)
+                case DISP_TYPE_T11_SHARP:
+                    this->sharp.requestAsyncUpdate(
+                        round(totalPower),
+                        round(totalYieldDay),
+                        round(totalYieldTotal),
+                        nrprod,
+                        this->app->getIp(),
+                        this->app->isNetworkConnected([](String ip) {}),
+                        this->app->getDeviceName(),
+                        smoothedWifiRssi
+                    );
+
+                    this->sharp.processAsyncUpdate();
+                    break;
+            #endif /*ENABLE_PLUGIN_DISPLAY_TYPE_SPI_SHARP*/
+        #endif
     }
-
-    // Handle SH1106 displays (T2)
-    else if (DISP_TYPE_T2_SH1106_128X64 == this->cfg->type) {
-
-        String devName = this->app->getDeviceName();
-
-        // SH1106 async update with all necessary parameters
-        this->sh1106.requestAsyncUpdate(
-            round(totalPower),
-            round(totalYieldDay),
-            round(totalYieldTotal),
-            nrprod,
-            this->app->getIp(),
-            this->app->isNetworkConnected([](String ip) {}),
-            devName,
-            smoothedWifiRssi,
-            smoothedRadioRSSI
-        );
-
-        // Process the update (non-blocking)
-        #if defined(ENABLE_UTIL_I2C)
-            if (I2C::instance().lock(pdMS_TO_TICKS(100))) {
-        #endif /*ENABLE_UTIL_I2C*/
-                this->sh1106.processAsyncUpdate();
-        #if defined(ENABLE_UTIL_I2C)
-                I2C::instance().unlock();
-            }
-        #endif /*ENABLE_UTIL_I2C*/
-    }
-
-    // Handle SSD1309 displays (T7 and T8)
-    else if ((DISP_TYPE_T7_SSD1309_128X64 == this->cfg->type) ||
-             (DISP_TYPE_T8_SSD1309_128X64 == this->cfg->type)) {
-
-        String devName = this->app->getDeviceName();
-
-        // SSD1309 async update with all necessary parameters
-        this->ssd1309.requestAsyncUpdate(
-            round(totalPower),
-            round(totalYieldDay),
-            round(totalYieldTotal),
-            nrprod,
-            this->app->getIp(),
-            this->app->isNetworkConnected([](String ip) {}),
-            devName,
-            smoothedWifiRssi,
-            smoothedRadioRSSI
-        );
-
-        // Process the update (non-blocking)
-        #if defined(ENABLE_UTIL_I2C)
-            if (I2C::instance().lock(pdMS_TO_TICKS(100))) {
-        #endif /*ENABLE_UTIL_I2C*/
-                this->ssd1309.processAsyncUpdate();
-        #if defined(ENABLE_UTIL_I2C)
-                I2C::instance().unlock();
-            }
-        #endif /*ENABLE_UTIL_I2C*/
-    }
-
-#if defined(ESP32)
-    #if defined(ENABLE_PLUGIN_DISPLAY_TYPE_EPAPER_370)
-    // Handle T9 ePaper - 3.7"
-    else if (DISP_TYPE_T9_EPAPER == this->cfg->type) {
-        String devName = this->app->getDeviceName();
-
-        this->epaper370.requestAsyncUpdate(
-            round(totalPower),
-            round(totalYieldDay),
-            round(totalYieldTotal),
-            nrprod,
-            this->app->getIp(),
-            this->app->isNetworkConnected([](String ip) {}),
-            devName,
-            smoothedWifiRssi,
-            smoothedRadioRSSI
-        );
-
-        this->epaper370.processAsyncUpdate();
-
-        this->refreshCycle++;
-        if (this->refreshCycle > 500) {
-            this->epaper370.fullRefresh();
-            this->refreshCycle = 0;
-        }
-    }
-    #endif
-
-    // Handle T10 ePaper - 1.54"
-    else if (DISP_TYPE_T10_EPAPER == this->cfg->type) {
-        String devName = this->app->getDeviceName();
-
-        this->epaper154.requestAsyncUpdate(
-            round(totalPower),
-            round(totalYieldDay),
-            round(totalYieldTotal),
-            nrprod,
-            this->app->getIp(),
-            this->app->isNetworkConnected([](String ip) {}),
-            devName
-        );
-
-        this->epaper154.processAsyncUpdate();
-
-        this->refreshCycle++;
-        if (this->refreshCycle > 500) {
-            this->epaper154.fullRefresh();
-            this->refreshCycle = 0;
-        }
-    }
-
-    // Handle Sharp Memory Display
-    else if (DISP_TYPE_T11_SHARP == this->cfg->type) {
-        String devName = this->app->getDeviceName();
-
-        this->sharp.requestAsyncUpdate(
-            round(totalPower),
-            round(totalYieldDay),
-            round(totalYieldTotal),
-            nrprod,
-            this->app->getIp(),
-            this->app->isNetworkConnected([](String ip) {}),
-            devName,
-            smoothedWifiRssi
-        );
-
-        this->sharp.processAsyncUpdate();
-    }
-
-    // Handle T12 ePaper - 5.79"
-    #if defined(ENABLE_PLUGIN_DISPLAY_TYPE_EPAPER_579)
-    else if (DISP_TYPE_T12_EPAPER == this->cfg->type) {
-        String devName = this->app->getDeviceName();
-
-        this->epaper579.requestAsyncUpdate(
-            round(totalPower),
-            round(totalYieldDay),
-            round(totalYieldTotal),
-            nrprod,
-            this->app->getIp(),
-            this->app->isNetworkConnected([](String ip) {}),
-            devName,
-            smoothedWifiRssi,
-            smoothedRadioRSSI
-        );
-
-        this->epaper579.processAsyncUpdate();
-
-
-        this->refreshCycle++;
-        if (this->refreshCycle > 1000) {
-            this->epaper579.fullRefresh();
-            this->refreshCycle = 0;
-        }
-    }
-    #endif
-#endif
 }
 
 bool Display::motionSensorActive() {
     if ((this->cfg->screenSaver == 2) && (this->cfg->pirPin != DEF_PIN_OFF)) {
-#if defined(ESP8266)
-        if (this->cfg->pirPin == A0)
-            return (analogRead(A0) >= 512);
-        else
+        #if defined(ESP8266)
+            if (this->cfg->pirPin == A0)
+                return (analogRead(A0) >= 512);
+            else
+                return digitalRead(this->cfg->pirPin);
+        #elif defined(ESP32)
             return digitalRead(this->cfg->pirPin);
-#elif defined(ESP32)
-        return digitalRead(this->cfg->pirPin);
-#endif
+        #endif
     } else
         return false;
 }

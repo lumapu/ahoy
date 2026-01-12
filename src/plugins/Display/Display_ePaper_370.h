@@ -1,7 +1,12 @@
-// Display_ePaper_370.h
-// SPDX-License-Identifier: GPL-2.0-or-later
-#if defined(ENABLE_PLUGIN_DISPLAY_TYPE_EPAPER_370)
-#pragma once
+//-----------------------------------------------------------------------------
+// Ahoy, https://github.com/lumpapu/ahoy
+// Creative Commons - http://creativecommons.org/licenses/by-nc-sa/4.0/deed
+//-----------------------------------------------------------------------------
+
+#ifndef __DISPLAY_EPAPER_370__
+#define __DISPLAY_EPAPER_370__
+
+#if defined(ENABLE_PLUGIN_DISPLAY_TYPE_SPI_EPAPER_370)
 
 #if defined(ESP32)
 
@@ -290,4 +295,7 @@ void IRAM_ATTR displayBusyCallback370(const void* p);
 void resetBusyStats370();
 
 #endif  // ESP32
-#endif
+
+#endif /*ENABLE_PLUGIN_DISPLAY_TYPE_SPI_EPAPER_370*/
+
+#endif /*__DISPLAY_EPAPER_370__*/

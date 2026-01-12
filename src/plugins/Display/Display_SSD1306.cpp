@@ -1,4 +1,11 @@
 //-----------------------------------------------------------------------------
+// Ahoy, https://github.com/lumpapu/ahoy
+// Creative Commons - http://creativecommons.org/licenses/by-nc-sa/4.0/deed
+//-----------------------------------------------------------------------------
+
+#if defined(ENABLE_PLUGIN_DISPLAY_TYPE_I2C_SSD1306_128X64)
+
+//-----------------------------------------------------------------------------
 // Ahoy DTU - SSD1306 OLED Display Implementation
 // Thread-safe, Non-blocking, Adafruit GFX based
 // Optimized specifically for SSD1306 controller
@@ -1112,3 +1119,5 @@ void DisplaySSD1306::printPerformanceStats() const {
     }
 }
 #endif
+
+#endif /*ENABLE_PLUGIN_DISPLAY_TYPE_I2C_SSD1306_128X64*/

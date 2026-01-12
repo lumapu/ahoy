@@ -1,5 +1,9 @@
-// Display_ePaper_579.cpp
-#if defined(ENABLE_PLUGIN_DISPLAY_TYPE_EPAPER_579)
+//-----------------------------------------------------------------------------
+// Ahoy, https://github.com/lumpapu/ahoy
+// Creative Commons - http://creativecommons.org/licenses/by-nc-sa/4.0/deed
+//-----------------------------------------------------------------------------
+
+#if defined(ENABLE_PLUGIN_DISPLAY_TYPE_SPI_EPAPER_579)
 
 #include "Display_ePaper_579.h"
 
@@ -2770,4 +2774,5 @@ void DisplayEPaper579::saveChartsToRTC() {
 }
 
 #endif  // ESP32
-#endif
+
+#endif /*ENABLE_PLUGIN_DISPLAY_TYPE_SPI_EPAPER_579*/

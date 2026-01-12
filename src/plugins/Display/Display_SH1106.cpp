@@ -1,4 +1,11 @@
 //-----------------------------------------------------------------------------
+// Ahoy, https://github.com/lumpapu/ahoy
+// Creative Commons - http://creativecommons.org/licenses/by-nc-sa/4.0/deed
+//-----------------------------------------------------------------------------
+
+#if defined(ENABLE_PLUGIN_DISPLAY_TYPE_I2C_SH1106_128X64)
+
+//-----------------------------------------------------------------------------
 // Ahoy DTU - SH1106 OLED Display Implementation
 // Thread-safe, Non-blocking, Adafruit GFX based
 // Adapted from SSD1309 for SH1106 controller with page addressing
@@ -1142,3 +1149,5 @@ void DisplaySH1106::printPerformanceStats() const {
     }
 }
 #endif
+
+#endif /*ENABLE_PLUGIN_DISPLAY_TYPE_I2C_SH1106_128X64*/

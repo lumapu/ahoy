@@ -14,6 +14,7 @@
 #include "../utils/crc.h"
 #include "../utils/timemonitor.h"
 
+#include "../hm/NrfRadio.hpp"
 #if defined(ESP32)
 #include "../hms/CmtRadio.hpp"
 #endif

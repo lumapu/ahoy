@@ -14,6 +14,7 @@
 #include <array>
 #include <atomic>
 #include <queue>
+#include <memory>
 
 #include "../core/Component.hpp"
 #include "../utils/DebugPrint.hpp"

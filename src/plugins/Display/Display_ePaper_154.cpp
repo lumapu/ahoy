@@ -1,3 +1,10 @@
+//-----------------------------------------------------------------------------
+// Ahoy, https://github.com/lumpapu/ahoy
+// Creative Commons - http://creativecommons.org/licenses/by-nc-sa/4.0/deed
+//-----------------------------------------------------------------------------
+
+#if defined(ENABLE_PLUGIN_DISPLAY_TYPE_SPI_EPAPER_154)
+
 #include "Display_ePaper_154.h"
 
 #if defined(ESP32)
@@ -1276,3 +1283,5 @@ void DisplayEPaper154::resetAsyncState() {
 }
 
 #endif  // ESP32
+
+#endif /*ENABLE_PLUGIN_DISPLAY_TYPE_SPI_EPAPER_154*/

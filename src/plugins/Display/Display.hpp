@@ -12,6 +12,8 @@
 #include <Timezone.h>
 #include "../../core/Component.hpp"
 
+#include "../../config/SettingDisplay.h"
+
 #if defined(ENABLE_UTIL_I2C)
     #include "utils/i2c.h"
 #endif /*ENABLE_UTIL_I2C*/
@@ -20,13 +22,33 @@
 #include "../../hm/NrfRadio.hpp"
 #include "../../utils/helper.h"
 #include "../plugin_lang.h"
-#include "Display_ePaper_579.h"
-#include "Display_ePaper_370.h"
-#include "Display_ePaper_154.h"
-#include "Display_SHARP.h"
-#include "Display_SH1106.h"
-#include "Display_SSD1306.h"
-#include "Display_SSD1309.h"
+
+#if defined(ENABLE_PLUGIN_DISPLAY_TYPE_I2C_SSD1306_128X64)
+    #include "Display_SSD1306.h"
+#endif /*ENABLE_PLUGIN_DISPLAY_TYPE_I2C_SSD1306_128X64*/
+#if defined(ENABLE_PLUGIN_DISPLAY_TYPE_I2C_SH1106_128X64)
+    #include "Display_SH1106.h"
+#endif /*ENABLE_PLUGIN_DISPLAY_TYPE_I2C_SH1106_128X64*/
+#if defined(ENABLE_PLUGIN_DISPLAY_TYPE_I2C_SSD1309_128X64) || defined(ENABLE_PLUGIN_DISPLAY_TYPE_SPI_SSD1309_128X64)
+    #include "Display_SSD1309.h"
+#endif /*ENABLE_PLUGIN_DISPLAY_TYPE_I2C_SSD1309_128X64 || ENABLE_PLUGIN_DISPLAY_TYPE_SPI_SSD1309_128X64*/
+#if defined(ENABLE_PLUGIN_DISPLAY_TYPE_I2C_SSD1309_128X64)
+#endif /*ENABLE_PLUGIN_DISPLAY_TYPE_I2C_SSD1309_128X64*/
+#if defined(ESP32)
+    #if defined(ENABLE_PLUGIN_DISPLAY_TYPE_SPI_EPAPER_154)
+        #include "Display_ePaper_154.h"
+    #endif /*ENABLE_PLUGIN_DISPLAY_TYPE_SPI_EPAPER_154*/
+    #if defined(ENABLE_PLUGIN_DISPLAY_TYPE_SPI_EPAPER_370)
+        #include "Display_ePaper_370.h"
+    #endif /*ENABLE_PLUGIN_DISPLAY_TYPE_SPI_EPAPER_370*/
+    #if defined(ENABLE_PLUGIN_DISPLAY_TYPE_SPI_EPAPER_579)
+        #include "Display_ePaper_579.h"
+    #endif /*ENABLE_PLUGIN_DISPLAY_TYPE_SPI_EPAPER_579*/
+    #if defined(ENABLE_PLUGIN_DISPLAY_TYPE_SPI_SHARP)
+        #include "Display_SHARP.h"
+    #endif /*ENABLE_PLUGIN_DISPLAY_TYPE_SPI_SHARP*/
+#endif /*ESP32*/
+
 #include "Display_data.h"
 
 // #define DISPLAY_CLIENT_USE_WATCHDOG
@@ -51,11 +73,15 @@ class Display : public Component {
         // SHARP Display Wrapper-Methoden
         #if defined(ESP32)
         void setSharpApp(IApp* appPtr) {
-            sharp.setApp(appPtr);
+            #if defined(ENABLE_PLUGIN_DISPLAY_TYPE_SPI_SHARP)
+                sharp.setApp(appPtr);
+            #endif /*ENABLE_PLUGIN_DISPLAY_TYPE_SPI_SHARP*/
         }
 
         void setSharpExtraInfo(float weekly, float monthly, float yearly, int16_t wifiSignal) {
-            sharp.setExtraInfo(weekly, monthly, yearly, wifiSignal);
+            #if defined(ENABLE_PLUGIN_DISPLAY_TYPE_SPI_SHARP)
+                sharp.setExtraInfo(weekly, monthly, yearly, wifiSignal);
+            #endif /*ENABLE_PLUGIN_DISPLAY_TYPE_SPI_SHARP*/
         }
         #endif
 
@@ -105,21 +131,31 @@ class Display : public Component {
 
         static const uint32_t PAYLOAD_TIMEOUT = 10000;  // 10 Sekunden
 
-        DisplaySH1106 sh1106;
-        DisplaySSD1306 ssd1306;
-        DisplaySSD1309 ssd1309;
-
+        #if defined(ENABLE_PLUGIN_DISPLAY_TYPE_I2C_SSD1306_128X64)
+            DisplaySSD1306 ssd1306;
+        #endif /*ENABLE_PLUGIN_DISPLAY_TYPE_I2C_SSD1306_128X64*/
+        #if defined(ENABLE_PLUGIN_DISPLAY_TYPE_I2C_SH1106_128X64)
+            DisplaySH1106 sh1106;
+        #endif /*ENABLE_PLUGIN_DISPLAY_TYPE_I2C_SH1106_128X64*/
+        #if defined(ENABLE_PLUGIN_DISPLAY_TYPE_I2C_SSD1309_128X64) || defined(ENABLE_PLUGIN_DISPLAY_TYPE_SPI_SSD1309_128X64)
+            DisplaySSD1309 ssd1309;
+        #endif /*ENABLE_PLUGIN_DISPLAY_TYPE_I2C_SSD1309_128X64 || ENABLE_PLUGIN_DISPLAY_TYPE_SPI_SSD1309_128X64*/
         #if defined(ESP32)
-        #if defined(ENABLE_PLUGIN_DISPLAY_TYPE_EPAPER_579)
-        DisplayEPaper579 epaper579;    // T12 - 5.79" Display
-        #endif
-        #if defined(ENABLE_PLUGIN_DISPLAY_TYPE_EPAPER_370)
-        DisplayEPaper370 epaper370;    // T9 - 3.7" Display
-        #endif
-        DisplayEPaper154 epaper154;    // T10 - 1.54" Display
-        DisplaySHARP sharp;
+            #if defined(ENABLE_PLUGIN_DISPLAY_TYPE_SPI_EPAPER_154)
+                DisplayEPaper154 epaper154;
+            #endif /*ENABLE_PLUGIN_DISPLAY_TYPE_SPI_EPAPER_154*/
+            #if defined(ENABLE_PLUGIN_DISPLAY_TYPE_SPI_EPAPER_370)
+                DisplayEPaper370 epaper370;
+            #endif
+            #if defined(ENABLE_PLUGIN_DISPLAY_TYPE_SPI_EPAPER_579)
+                DisplayEPaper579 epaper579;
+            #endif
+            #if defined(ENABLE_PLUGIN_DISPLAY_TYPE_SPI_SHARP)
+                DisplaySHARP sharp;
+            #endif /*ENABLE_PLUGIN_DISPLAY_TYPE_SPI_SHARP*/
         #endif
 };
 
 #endif /*ENABLE_PLUGIN_DISPLAY*/
+
 #endif /*__DISPLAY__*/

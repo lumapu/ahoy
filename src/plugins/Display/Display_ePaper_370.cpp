@@ -1,5 +1,9 @@
-// Display_ePaper_370.cpp
-#if defined(ENABLE_PLUGIN_DISPLAY_TYPE_EPAPER_370)
+//-----------------------------------------------------------------------------
+// Ahoy, https://github.com/lumpapu/ahoy
+// Creative Commons - http://creativecommons.org/licenses/by-nc-sa/4.0/deed
+//-----------------------------------------------------------------------------
+
+#if defined(ENABLE_PLUGIN_DISPLAY_TYPE_SPI_EPAPER_370)
 
 #include "Display_ePaper_370.h"
 
@@ -1942,4 +1946,5 @@ void DisplayEPaper370::printUpdateStatistics() const {
 }
 
 #endif  // ESP32
-#endif
+
+#endif /*ENABLE_PLUGIN_DISPLAY_TYPE_SPI_EPAPER_370*/

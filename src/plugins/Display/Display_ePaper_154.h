@@ -1,5 +1,12 @@
-// SPDX-License-Identifier: GPL-2.0-or-later
-#pragma once
+//-----------------------------------------------------------------------------
+// Ahoy, https://github.com/lumpapu/ahoy
+// Creative Commons - http://creativecommons.org/licenses/by-nc-sa/4.0/deed
+//-----------------------------------------------------------------------------
+
+#ifndef __DISPLAY_EPAPER_154__
+#define __DISPLAY_EPAPER_154__
+
+#if defined(ENABLE_PLUGIN_DISPLAY_TYPE_SPI_EPAPER_154)
 
 #if defined(ESP32)
 
@@ -187,3 +194,7 @@ void IRAM_ATTR displayBusyCallback154(const void* p);
 void resetBusyStats154();
 
 #endif  // ESP32
+
+#endif /*ENABLE_PLUGIN_DISPLAY_TYPE_SPI_EPAPER_154*/
+
+#endif /*__DISPLAY_EPAPER_154__*/

@@ -1,10 +1,18 @@
 //-----------------------------------------------------------------------------
+// Ahoy, https://github.com/lumpapu/ahoy
+// Creative Commons - http://creativecommons.org/licenses/by-nc-sa/4.0/deed
+//-----------------------------------------------------------------------------
+
+#ifndef __DISPLAY_SSD1306__
+#define __DISPLAY_SSD1306__
+
+#if defined(ENABLE_PLUGIN_DISPLAY_TYPE_I2C_SSD1306_128X64)
+
+//-----------------------------------------------------------------------------
 // Ahoy DTU - SSD1306 OLED Display (128x64) - Clean Implementation
 // Based on Adafruit GFX, Thread-safe, Non-blocking
 // Optimized for SSD1306 controller (I2C only)
 //-----------------------------------------------------------------------------
-
-#pragma once
 
 #include <Adafruit_GFX.h>
 #include <atomic>
@@ -261,3 +269,8 @@ private:
 // Color definitions
 #define SSD1306_BLACK   0
 #define SSD1306_WHITE   1
+
+#endif /*#if defined(ENABLE_PLUGIN_DISPLAY_TYPE_I2C_SSD1306_128X64)
+*/
+
+#endif /*__DISPLAY_SSD1306__*/

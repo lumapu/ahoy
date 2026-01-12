@@ -1,7 +1,12 @@
-// Display_ePaper_579.h
-// SPDX-License-Identifier: GPL-2.0-or-later
-#if defined(ENABLE_PLUGIN_DISPLAY_TYPE_EPAPER_579)
-#pragma once
+//-----------------------------------------------------------------------------
+// Ahoy, https://github.com/lumpapu/ahoy
+// Creative Commons - http://creativecommons.org/licenses/by-nc-sa/4.0/deed
+//-----------------------------------------------------------------------------
+
+#ifndef __DISPLAY_EPAPER_579__
+#define __DISPLAY_EPAPER_579__
+
+#if defined(ENABLE_PLUGIN_DISPLAY_TYPE_SPI_EPAPER_579)
 
 #if defined(ESP32)
 
@@ -375,4 +380,7 @@ void IRAM_ATTR displayBusyCallback579(const void* p);
 void resetBusyStats579();
 
 #endif  // ESP32
-#endif
+
+#endif /*ENABLE_PLUGIN_DISPLAY_TYPE_SPI_EPAPER_579*/
+
+#endif /*__DISPLAY_EPAPER_579__*/
