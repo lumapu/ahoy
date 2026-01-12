@@ -45,8 +45,8 @@ void SettingForecast::toJson(JsonObject obj, bool includePassword) {
             objCfg[F("kwp")] = cfg.kwp;
             objCfg[F("lat")] = cfg.lat;
             objCfg[F("lon")] = cfg.lon;
-            objCfg[F("dec")] = cfg.dec;
-            objCfg[F("alt")] = cfg.alt;
+            objCfg[F("azi")] = cfg.azi;
+            objCfg[F("ele")] = cfg.ele;
             // Service
             objCfg[F("refresh")] = cfg.refresh;
             objCfg[F("service")] = (uint8_t)cfg.service;
@@ -103,8 +103,8 @@ void SettingForecast::fromJson(JsonObject obj) {
                     getVal<float>(objCfg, F("kwp"), &cfg->kwp);
                     getVal<float>(objCfg, F("lat"), &cfg->lat);
                     getVal<float>(objCfg, F("lon"), &cfg->lon);
-                    getVal<float>(objCfg, F("dec"), &cfg->dec);
-                    getVal<float>(objCfg, F("alt"), &cfg->alt);
+                    getVal<float>(objCfg, F("azi"), &cfg->azi);
+                    getVal<float>(objCfg, F("ele"), &cfg->ele);
                     // Service
                     getVal<uint32_t>(objCfg, F("refresh"), (uint32_t*)(&cfg->refresh));
                     getVal<uint8_t>(objCfg, F("service"), (uint8_t*)(&cfg->service));

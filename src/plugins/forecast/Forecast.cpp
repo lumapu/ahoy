@@ -221,7 +221,7 @@ void Forecast::loop() {
                         Log.error("fc: loop: cfg: %d - %d Request payload: %s", cfg->id, returnCode, payload.c_str());
                         cfg->state = ForecastCfg::ForecastState::SLEEP;
 //                        cfg->wait = ForecastCfg::refreshDisabled;
-// TODO: Fehlerhandling
+// TODO: Fehlerhandling ungültige Daten
                         cfg->wait = cfg->refresh * 4;
                         return;
                     }
@@ -230,7 +230,7 @@ void Forecast::loop() {
                         Log.error("fc: loop: cfg: %d - %d Request payload: %s", cfg->id, returnCode, payload.c_str());
                         cfg->state = ForecastCfg::ForecastState::SLEEP;
 //                        cfg->wait = ForecastCfg::refreshDisabled;
-// TODO: Fehlerhandling
+// TODO: Fehlerhandling Unzureichendes Kontingent
                         cfg->wait = cfg->refresh * 4;
                         return;
                     }
@@ -321,11 +321,12 @@ Log.info("fc: loop: cfg: %d - Request payload: %s", cfg->id, payload.c_str());
                 cfg.url = "http://api.forecast.solar";
                 cfg.url += "/estimate/watthours";
                 cfg.url += "/" + std::to_string(cfg.lat) + "/" + std::to_string(cfg.lon);
-                cfg.url += "/" + std::to_string(cfg.dec) + "/" + std::to_string(cfg.alt);
+                cfg.url += "/" + std::to_string(cfg.ele);
+                cfg.url += "/" + std::to_string(cfg.azi);
                 cfg.url += "/" + std::to_string(cfg.kwp);
                 //cfg.url += "&api_key=" + cfg.apiKey;
 //std::string url = "http://api.forecast.solar";
-// "/estimate/point?lat=" + std::to_string(cfg.lat) + "&lon=" + std::to_string(cfg.lon) + "&kwp=" + std::to_string(cfg.kwp) + "&dec=" + std::to_string(cfg.dec) + "&alt=" + std::to_string(cfg.alt) + "&api_key=" + cfg.apiKey;
+// "/estimate/point?lat=" + std::to_string(cfg.lat) + "&lon=" + std::to_string(cfg.lon) + "&kwp=" + std::to_string(cfg.kwp) + "&azi=" + std::to_string(cfg.azi) + "&ele=" + std::to_string(cfg.ele) + "&api_key=" + cfg.apiKey;
                 Log.verbose(DebugPrint::Function::Forecast, "fc: loop: cfg: %d - URL: %s", cfg.id, cfg.url.c_str());
                 Log.debug(DebugPrint::Function::Forecast, "fc: loop: cfg: %d state: %d -> %d", cfg.id, cfg.state, ForecastCfg::ForecastState::REQUEST);
                 cfg.state = ForecastCfg::ForecastState::REQUEST;

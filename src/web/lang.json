@@ -1579,14 +1579,14 @@
                     "de": "Breitengrad"
                 },
                 {
-                    "token": "FO_CFG_DEC",
-                    "en": "Declination",
-                    "de": "Neigung"
+                    "token": "FO_CFG_AZI",
+                    "en": "Azimuth",
+                    "de": "Azimut"
                 },
                 {
-                    "token": "FO_CFG_ALT",
-                    "en": "Altitude",
-                    "de": "H&ouml;he"
+                    "token": "FO_CFG_ELE",
+                    "en": "Elevation",
+                    "de": "Neigung"
                 },
                 {
                     "token": "FO_CFG_TAB_SERVICE",

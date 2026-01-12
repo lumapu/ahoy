@@ -67,8 +67,8 @@ class ForecastCfg {
         float kwp;
         float lat;
         float lon;
-        float dec;
-        float alt;
+        float azi;
+        float ele;
 
         uint32_t refresh;
         ForecastService service;

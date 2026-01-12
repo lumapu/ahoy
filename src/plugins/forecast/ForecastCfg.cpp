@@ -24,8 +24,8 @@ ForecastCfg::ForecastCfg(uint8_t id)
     , kwp {0.0f}
     , lat {0.0f}
     , lon {0.0f}
-    , dec {0.0f}
-    , alt {0.0f}
+    , azi {0.0f}
+    , ele {0.0f}
 
     , refresh {refreshDisabled}
     , service {ForecastService::None}

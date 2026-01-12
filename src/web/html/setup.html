@@ -2707,8 +2707,8 @@ invPmGetPower: 1
                     kwp: 0,
                     lat: settings.sun.lat,
                     lon: settings.sun.lon,
-                    dec: 0,
-                    alt: 0,
+                    azi: 0,
+                    ele: 0,
 
                     refresh: 0,
                     service: 0,
@@ -2755,13 +2755,13 @@ invPmGetPower: 1
                         divRow("{#FO_CFG_LON}:",
                             ml("input", {id: "foCfg_lon", class: "text", type: "number", step: "any", value: Math.round(obj.lon*100000)/100000}, null)
                         ),
-                        // declination
-                        divRow("{#FO_CFG_DEC}:",
-                            ml("input", {id: "foCfg_dec", class: "text", type: "number", min: "0", max: "360", step: "1", value: obj.dec}, null)
+                        // azimuth
+                        divRow("{#FO_CFG_AZI}:",
+                            ml("input", {id: "foCfg_azi", class: "text", type: "number", min: "0", max: "360", step: "1", value: obj.azi}, null)
                         ),
-                        // altitude
-                        divRow("{#FO_CFG_ALT}:",
-                            ml("input", {id: "foCfg_alt", class: "text", type: "number", min: "0", max: "90", step: "1", value: obj.alt}, null)
+                        // elevation
+                        divRow("{#FO_CFG_ELE}:",
+                            ml("input", {id: "foCfg_ele", class: "text", type: "number", min: "0", max: "90", step: "1", value: obj.ele}, null)
                         ),
                     ]),
                     // Service
@@ -2804,8 +2804,8 @@ invPmGetPower: 1
                         kwp: get("foCfg_kwp"),
                         lat: get("foCfg_lat"),
                         lon: get("foCfg_lon"),
-                        dec: get("foCfg_dec"),
-                        alt: get("foCfg_alt"),
+                        azi: get("foCfg_azi"),
+                        ele: get("foCfg_ele"),
                         // Service
                         refresh: get("foCfg_refresh"),
                         service: get("foCfg_service"),
