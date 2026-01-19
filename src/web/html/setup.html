@@ -982,6 +982,7 @@
                     }
 
                     function startImport() {
+                        let form = document.getElementById("form_import")
                         let formData = new FormData(form);
                         let xhr = new XMLHttpRequest();
                         xhr.open('POST', form.action);

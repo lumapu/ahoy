@@ -130,7 +130,7 @@ class Settings {
 
         void toJson(JsonObject obj);
         bool fromJson(JsonObject obj);
-        bool readSettings(const char* path);
+        bool readSettings(const char* path, bool skipCrcCheck = false);
 
     private:
         String getJsonString(SettingBase* setting);

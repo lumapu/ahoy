@@ -678,7 +678,7 @@ void WebServer::doUploadBody(String filename, size_t index, uint8_t *data, size_
     }
 
     if (!index) {
-        mUploadFail = false;
+        mUploadFail = false; // reset
         auto lock = LittleFs::instance().lock(portMAX_DELAY);
         if(lock) {
             mUploadFp = LittleFS.open("/tmp.json", "w");
@@ -694,7 +694,7 @@ void WebServer::doUploadBody(String filename, size_t index, uint8_t *data, size_
         mUploadFp.close();
         char pwd[SettingWifi::MaxPasswordLength];
         strncpy(pwd, mConfig->wifi.stationPwd, SettingSystem::MaxPasswordLength); // backup WiFi PWD
-        if (!mApp->readSettings("/tmp.json")) {
+        if (!mApp->readSettings("/tmp.json", true)) {
             mUploadFail = true;
             Log.error("upload JSON error!");
         } else {

@@ -78,7 +78,7 @@ void Settings::setup(Config *&c, bool enterFailsafe) {
     }
 }
 
-bool Settings::readSettings(const char* path) {
+bool Settings::readSettings(const char* path, bool skipCrcCheck) {
     bool retval = false;
     auto lock = LittleFs::instance().lock(portMAX_DELAY);
     if (!lock) {
@@ -94,8 +94,10 @@ bool Settings::readSettings(const char* path) {
     fp.close();
     //Serial.printf("%s\n", raw.c_str());
     uint32_t readCrc = 0;
-    if(raw.length() > sizeof(uint32_t))
-        readCrc = ah::crc32(reinterpret_cast<const uint8_t*>(raw.c_str()), raw.length() - sizeof(uint32_t));
+    if(!skipCrcCheck) {
+        if(raw.length() > sizeof(uint32_t))
+            readCrc = ah::crc32(reinterpret_cast<const uint8_t*>(raw.c_str()), raw.length() - sizeof(uint32_t));
+    }
 
     size_t capacity = raw.length() * 2 + 1024;
 
@@ -107,14 +109,17 @@ bool Settings::readSettings(const char* path) {
         Log.error("empty json");
     else {
         root.shrinkToFit();
-        uint32_t storedCrc = 0;
-        memcpy(&storedCrc, raw.c_str() + (raw.length() - sizeof(uint32_t)), sizeof(uint32_t));
-        Log.info("read CRC: 0x%08X, stored CRC: 0x%08X", readCrc, storedCrc);
-        this->crcValid = (readCrc == storedCrc);
-        retval = this->crcValid;
+        if(!skipCrcCheck) {
+            uint32_t storedCrc = 0;
+            memcpy(&storedCrc, raw.c_str() + (raw.length() - sizeof(uint32_t)), sizeof(uint32_t));
+            Log.info("read CRC: 0x%08X, stored CRC: 0x%08X", readCrc, storedCrc);
+            this->crcValid = (readCrc == storedCrc);
+            retval = this->crcValid;
 
-        if(!retval)
-            Log.warn("settings CRC invalid!");
+            if(!retval)
+                Log.warn("settings CRC invalid!");
+        } else
+            retval = true;
 
         fromJson(root.as<JsonObject>());
     }

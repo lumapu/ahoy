@@ -323,8 +323,8 @@ class app : public IApp, ComponentControl {
             return mNetwork->isApActive();
         }
 
-        bool readSettings(const char* path) override {
-            return mSettings.readSettings(path);
+        bool readSettings(const char* path, bool skipCrcCheck = false) override {
+            return mSettings.readSettings(path, skipCrcCheck);
         }
 
         bool eraseSettings() {
