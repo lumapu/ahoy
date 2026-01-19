@@ -706,6 +706,7 @@ void WebServer::doUploadBody(String filename, size_t index, uint8_t *data, size_
             strncpy(mConfig->wifi.stationPwd, pwd, SettingWifi::MaxPasswordLength); // restore WiFi PWD
             mApp->saveSettings(true);
         }
+
         if (!mUploadFail)
             Log.info("upload finished!");
     }

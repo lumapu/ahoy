@@ -992,7 +992,7 @@
                             if (xhr.readyState == 4 && xhr.status == 200) {
                                 wait = ml("div", {})
                                 if("success" == xhr.responseText) {
-                                    connectWebSocket(() => {socket.send(JSON.stringify({"type": "reboot"}))})
+                                    setTimeout(connectWebSocket, 5000)
                                     wait = ml("div", {class: "row", style: "justify-content: space-between"}, [
                                         ml("div", {class: "flex"}, [
                                             ml("div", {class: "spinner"}),

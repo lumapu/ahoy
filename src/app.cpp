@@ -86,7 +86,7 @@ void app::setup() {
     failsafe.begin();
     registerComponent(&Timer, []() { Timer.setup(); });
 
-    registerComponent(&Log);
+    registerComponent(&Log, nullptr, [this]() { Log.loop(); });
     Log.setup(this, [this](DebugPrint::Level level, uint64_t timestamp, const char* msg) {
         #if defined(ENABLE_SYSLOG)
         this->syslog.callback(level, timestamp, msg);
