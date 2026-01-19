@@ -276,6 +276,7 @@
             }
 
             function move(e, id, dir, path, cb) {
+                e[id].modified = true
                 if("up" === dir && id > 0) {
                     e[id].id--
                     e[id-1].id++
@@ -285,6 +286,7 @@
                     e[id+1].id--
                     [e[id + 1], e[id]] = [e[id], e[id + 1]];
                 }
+                e[id].modified = true;
                 changes.push({path: path})
                 setHide("save", (changes.length == 0))
                 setHide("warn", (changes.length == 0))
