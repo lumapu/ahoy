@@ -13,6 +13,7 @@
 #include <cstdint>
 #include <memory>
 #include <functional>
+#include <algorithm>
 
 #include <Arduino.h>
 
@@ -107,6 +108,13 @@ class ConfigRegistry {
                 if (!cb(*cfg))
                     break;
             }
+        }
+
+        template <typename Member>
+        void sortBy(Member T::* member) {
+            std::sort(cfgs.begin(), cfgs.end(), [member](const std::unique_ptr<T>& a, const std::unique_ptr<T>& b) {
+                return a.get()->*member < b.get()->*member;
+            });
         }
 
     protected:

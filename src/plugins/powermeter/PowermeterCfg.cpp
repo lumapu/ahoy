@@ -16,6 +16,7 @@
 
 PowermeterCfg::PowermeterCfg(uint8_t id)
     : id {id}
+    , pos {pos}
     , generation {0}
 
     , enabled {false}

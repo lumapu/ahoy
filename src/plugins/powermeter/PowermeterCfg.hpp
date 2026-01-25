@@ -86,6 +86,7 @@ class PowermeterCfg {
 
     public:
         uint8_t id;
+        uint8_t pos;
         std::atomic<uint8_t> generation; // used to identify the version of the configuration
 
         bool enabled;

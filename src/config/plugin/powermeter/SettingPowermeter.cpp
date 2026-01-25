@@ -51,83 +51,87 @@ std::string calculateSHA256(std::string input) {
 }
 
 void SettingPowermeter::toJson(JsonObject obj, bool includePassword) {
-    obj[F("enabled")] = this->enabled;
-    obj[F("log_over_webserial")] = this->log_over_webserial;
-    obj[F("log_over_mqtt")] = this->log_over_mqtt;
-    obj[F("debug")] = this->debug;
-    obj[F("mqttSendData")] = this->mqttSendData;
-    JsonArray cfgArr = obj.createNestedArray(F("cfgs"));
+    obj["enabled"] = this->enabled;
+    obj["log_over_webserial"] = this->log_over_webserial;
+    obj["log_over_mqtt"] = this->log_over_mqtt;
+    obj["debug"] = this->debug;
+    obj["mqttSendData"] = this->mqttSendData;
+    JsonArray cfgArr = obj.createNestedArray("cfgs");
     if(nullptr != this->pm) {
-        this->pm->forEachCfg([cfgArr](PowermeterCfg& cfg) {
+        pm->sortBy(&PowermeterCfg::pos);
+        uint8_t pos = 0;
+        this->pm->forEachCfg([cfgArr, &pos](PowermeterCfg& cfg) {
             JsonObject objCfg = cfgArr.createNestedObject();
-            objCfg[F("id")] = cfg.id;
+            objCfg["id"] = cfg.id;
+            objCfg["pos"] = pos++;
             // General
-            objCfg[F("enabled")] = cfg.enabled;
-            objCfg[F("name")] = cfg.name;
+            objCfg["enabled"] = cfg.enabled;
+            objCfg["name"] = cfg.name;
             // Properties
-            objCfg[F("type")] = (uint8_t)cfg.type;
-            objCfg[F("refresh")] = cfg.refresh;
-            objCfg[F("url")] = cfg.url;
-            objCfg[F("jsonPathPowerSum")] = cfg.jsonPathPowerSum;
-            objCfg[F("jsonPathPowerL1")] = cfg.jsonPathPowerL1;
-            objCfg[F("jsonPathPowerL2")] = cfg.jsonPathPowerL2;
-            objCfg[F("jsonPathPowerL3")] = cfg.jsonPathPowerL3;
-            objCfg[F("jsonPathConsum")] = cfg.jsonPathConsum;
-            objCfg[F("jsonPathDeliver")] = cfg.jsonPathDeliver;
-            objCfg[F("user")] = cfg.user;
-            objCfg[F("pass")] = cfg.pass; // do not include password
-            objCfg[F("cred")] = cfg.cred; // do not include cred
+            objCfg["type"] = (uint8_t)cfg.type;
+            objCfg["refresh"] = cfg.refresh;
+            objCfg["url"] = cfg.url;
+            objCfg["jsonPathPowerSum"] = cfg.jsonPathPowerSum;
+            objCfg["jsonPathPowerL1"] = cfg.jsonPathPowerL1;
+            objCfg["jsonPathPowerL2"] = cfg.jsonPathPowerL2;
+            objCfg["jsonPathPowerL3"] = cfg.jsonPathPowerL3;
+            objCfg["jsonPathConsum"] = cfg.jsonPathConsum;
+            objCfg["jsonPathDeliver"] = cfg.jsonPathDeliver;
+            objCfg["user"] = cfg.user;
+            objCfg["pass"] = cfg.pass; // do not include password
+            objCfg["cred"] = cfg.cred; // do not include cred
             return true; // continue forEachCfg
         });
     }
 }
 
 void SettingPowermeter::fromJson(JsonObject obj) {
-    getVal<bool>(obj, F("enabled"), &this->enabled);
-    getVal<bool>(obj, F("log_over_webserial"), &this->log_over_webserial);
-    getVal<bool>(obj, F("log_over_mqtt"), &this->log_over_mqtt);
-    getVal<bool>(obj, F("debug"), &this->debug);
-    getVal<bool>(obj, F("mqttSendData"), &this->mqttSendData);
-    if (obj.containsKey(F("cfgs"))) {
-        for (uint8_t i = 0; i < obj[F("cfgs")].size(); i++) {
-            JsonObject objCfg = obj[F("cfgs")][i];
-            uint8_t id = this->pm->getNextId();
-            if (objCfg.containsKey(F("id")))
-                getVal<uint8_t>(objCfg, F("id"), &id);
+    getVal<bool>(obj, "enabled", &this->enabled);
+    getVal<bool>(obj, "log_over_webserial", &this->log_over_webserial);
+    getVal<bool>(obj, "log_over_mqtt", &this->log_over_mqtt);
+    getVal<bool>(obj, "debug", &this->debug);
+    getVal<bool>(obj, "mqttSendData", &this->mqttSendData);
+    if (obj.containsKey("cfgs")) {
+        int8_t pos = -1;
+        for (uint8_t i = 0; i < obj["cfgs"].size(); i++) {
+            JsonObject objCfg = obj["cfgs"][i];
+            uint8_t id = 255;
+            getVal<uint8_t>(objCfg, "id", &id);
+            getVal<int8_t>(objCfg, "pos", &pos);
 
             PowermeterCfg* oldCfg = this->pm->findCfgById(id);
 
-            bool removeCfg = false;
-            getVal<bool>(objCfg, F("del"), &removeCfg);
-
-            if (removeCfg) {
+            if (-1 == pos) { // -1 -> delete this item
                 if (oldCfg != nullptr)
                     this->pm->removeCfg(oldCfg);
             } else {
                 bool modified = true; // needed if config is read from LittleFS
-                if (objCfg.containsKey(F("id")))
-                    getVal<bool>(objCfg, F("modified"), &modified);
+                getVal<bool>(objCfg, "modified", &modified);
 
                 if(modified) {
                     // Create a new temporary configuration
+                    if (255 == id)
+                        id = this->pm->getNextId();
+
                     auto cfg = std::make_unique<PowermeterCfg>(id);
+                    cfg->pos = pos;
 
                     // General
-                    getVal<bool>(objCfg, F("enabled"), &cfg->enabled);
-                    getString(objCfg, F("name"), cfg->name);
+                    getVal<bool>(objCfg, "enabled", &cfg->enabled);
+                    getString(objCfg, "name", cfg->name);
                     // Properties
-                    getVal<uint8_t>(objCfg, F("type"), (uint8_t*)(&cfg->type));
-                    getVal<uint8_t>(objCfg, F("refresh"), (uint8_t*)(&cfg->refresh));
-                    getString(objCfg, F("url"), cfg->url);
-                    getString(objCfg, F("user"), cfg->user);
-                    getString(objCfg, F("pass"), cfg->pass);
-                    getString(objCfg, F("cred"), cfg->cred);
-                    getString(objCfg, F("jsonPathPowerSum"), cfg->jsonPathPowerSum);
-                    getString(objCfg, F("jsonPathPowerL1"), cfg->jsonPathPowerL1);
-                    getString(objCfg, F("jsonPathPowerL2"), cfg->jsonPathPowerL2);
-                    getString(objCfg, F("jsonPathPowerL3"), cfg->jsonPathPowerL3);
-                    getString(objCfg, F("jsonPathConsum"), cfg->jsonPathConsum);
-                    getString(objCfg, F("jsonPathDeliver"), cfg->jsonPathDeliver);
+                    getVal<uint8_t>(objCfg, "type", (uint8_t*)(&cfg->type));
+                    getVal<uint8_t>(objCfg, "refresh", (uint8_t*)(&cfg->refresh));
+                    getString(objCfg, "url", cfg->url);
+                    getString(objCfg, "user", cfg->user);
+                    getString(objCfg, "pass", cfg->pass);
+                    getString(objCfg, "cred", cfg->cred);
+                    getString(objCfg, "jsonPathPowerSum", cfg->jsonPathPowerSum);
+                    getString(objCfg, "jsonPathPowerL1", cfg->jsonPathPowerL1);
+                    getString(objCfg, "jsonPathPowerL2", cfg->jsonPathPowerL2);
+                    getString(objCfg, "jsonPathPowerL3", cfg->jsonPathPowerL3);
+                    getString(objCfg, "jsonPathConsum", cfg->jsonPathConsum);
+                    getString(objCfg, "jsonPathDeliver", cfg->jsonPathDeliver);
 
                     #if defined(ENABLE_PLUGIN_POWERMETER_TYPE_SHELLY)
                     if (cfg->type == PowermeterCfg::PowermeterType::Shelly) {
@@ -143,7 +147,8 @@ void SettingPowermeter::fromJson(JsonObject obj) {
                         this->pm->replaceCfg(std::move(cfg));
                     else
                         this->pm->addCfg(std::move(cfg));
-                }
+                } else
+                    oldCfg->pos = pos;
             }
         }
     }

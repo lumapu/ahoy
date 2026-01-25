@@ -274,19 +274,35 @@
                     ml("div", {class: "col-9"}, item1)
                 ])
             }
-
-            function move(e, id, dir, path, cb) {
-                e[id].modified = true
-                if("up" === dir && id > 0) {
-                    e[id].id--
-                    e[id-1].id++
-                    [e[id - 1], e[id]] = [e[id], e[id - 1]]
-                } else if("down" === dir && id < (e.length - 1)) {
-                    e[id].id++
-                    e[id+1].id--
-                    [e[id + 1], e[id]] = [e[id], e[id + 1]];
+            function findPrevActive(arr, start) {
+                for (let i = start - 1; i >= 0; i--) {
+                    if (arr[i].pos !== -1) return i;
                 }
-                e[id].modified = true;
+                return -1;
+            }
+
+            function findNextActive(arr, start) {
+                for (let i = start + 1; i < arr.length; i++) {
+                    if (arr[i].pos !== -1) return i;
+                }
+                return -1;
+
+            }
+
+            function move(arr, index, mode, path, cb) {
+                if(mode === "del")
+                    arr[index].pos = -1;
+                else {
+                    if (arr[index].pos === -1) return;
+
+                    const target = ("up" === mode) ? findPrevActive(arr, index) : findNextActive(arr, index);
+                    if (target === -1) return;
+
+                    [arr[index], arr[target]] = [arr[target], arr[index]];
+                    arr[index].pos = index
+                    arr[target].pos = target
+                }
+
                 changes.push({path: path})
                 setHide("save", (changes.length == 0))
                 setHide("warn", (changes.length == 0))
@@ -1439,8 +1455,10 @@
 
                 if(undefined !== list) {
                     if(list.length) {
+                        let pos = -1
                         for(el of list) {
-                            if(el.del)
+                            pos++
+                            if(el.pos === -1) // deleted
                                 continue
                             if(undefined === el.modified)
                                 el.modified = false;
@@ -1453,9 +1471,9 @@
                                         ml("div", {}),
                                         ml("div", {class: "flex"}, [
                                             mlNs("svg", {viewBox: "0 0 16 16", class: "mr-4", width: 20, height: 20, "data-id": el.id, style: "fill: var(--fg); cursor: pointer", onclick: function() { pmModal(this.dataset.id) }}, getSvgPathes(iconGear)),
-                                            mlNs("svg", {viewBox: "0 0 16 16", class: "mr-2", width: 20, height: 20, "data-id": el.id, style: "fill: var(--fg); cursor: pointer", onclick: function() { move(settings.pm.cfgs, parseInt(this.dataset.id), "down", "pm", getPowermeterCfgs)}}, getSvgPathes(iconExpand)),
-                                            mlNs("svg", {viewBox: "0 0 16 16", class: "mr-4", width: 20, height: 20, "data-id": el.id, style: "fill: var(--fg); cursor: pointer", onclick: function() { move(settings.pm.cfgs, parseInt(this.dataset.id), "up", "pm", getPowermeterCfgs)}}, getSvgPathes(iconColapse)),
-                                            mlNs("svg", {viewBox: "0 0 16 16", width: 20, height: 20, "data-id": el.id, style: "fill: red; cursor: pointer", onclick: function() { pmDel(this.dataset.id) }}, getSvgPathes(iconDel)),
+                                            mlNs("svg", {viewBox: "0 0 16 16", class: "mr-2", width: 20, height: 20, "data-pos": pos, style: "fill: var(--fg); cursor: pointer", onclick: function() { move(settings.pm.cfgs, parseInt(this.dataset.pos), "down", "pm", getPowermeterCfgs)}}, getSvgPathes(iconExpand)),
+                                            mlNs("svg", {viewBox: "0 0 16 16", class: "mr-4", width: 20, height: 20, "data-pos": pos, style: "fill: var(--fg); cursor: pointer", onclick: function() { move(settings.pm.cfgs, parseInt(this.dataset.pos), "up", "pm", getPowermeterCfgs)}}, getSvgPathes(iconColapse)),
+                                            mlNs("svg", {viewBox: "0 0 16 16", width: 20, height: 20, "data-pos": el.pos, style: "fill: red; cursor: pointer", onclick: function() { move(settings.pm.cfgs, parseInt(this.dataset.pos), "del", "pm", getPowermeterCfgs) }}, getSvgPathes(iconDel)),
                                         ])
                                     ]))
                                 ])
@@ -1470,18 +1488,6 @@
                 ]))
 
                 return ml("div", {id: "pm"}, html)
-
-                function pmDel(id) {
-                    for(let i = 0; i < settings.pm.cfgs.length; i++) {
-                        if(settings.pm.cfgs[i].id == id) {
-                            settings.pm.cfgs[i].del = true
-                            changes.push({path: "pm"})
-                            setHide("save", (changes.length == 0))
-                            setHide("warn", (changes.length == 0))
-                        }
-                    }
-                    document.getElementById("pm").replaceChildren(getPowermeterCfgs())
-                }
             }
 
             function pmModal(id) {
