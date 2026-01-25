@@ -5,8 +5,6 @@
 
 #if defined(ENABLE_UTIL_RTC)
 
-#pragma once
-
 #include "rtc.h"
 
 #include <Wire.h>

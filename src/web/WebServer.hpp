@@ -484,6 +484,10 @@ class WebServer : public Component {
         WebSerial webSerial;
         #endif
 
+
+        bool mUploadFail;
+        File mUploadFp;
+
         #if defined(ENABLE_PLUGIN_ZEROEXPORT) && defined(ENABLE_MQTT)
         ZeroExport *ze;
         #endif
@@ -504,9 +508,6 @@ class WebServer : public Component {
         #endif
 
         Settings::Config *mConfig = nullptr;
-
-        File mUploadFp;
-        bool mUploadFail;
 
         StaticJsonDocument<5000> wsJson;
         #if defined(ESP32)

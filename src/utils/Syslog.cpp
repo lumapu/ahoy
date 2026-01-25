@@ -26,7 +26,7 @@ void DbgSyslog::setup(const std::string devName, bool enabled, uint8_t syslogIp[
     if(this->taskHandle != nullptr) {
         if(!enabled) {
             // clear buffer
-            auto [buf, lostCnt] = this->buffer.consume();
+            this->buffer.consume(); //auto [buf, lostCnt] =
         } else {
             // end old task
             vTaskDelete(this->taskHandle);
