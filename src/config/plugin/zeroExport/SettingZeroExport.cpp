@@ -89,7 +89,7 @@ void SettingZeroExport::fromJson(JsonObject obj) {
     getVal<bool>(obj, "log_over_mqtt", &this->log_over_mqtt);
     getVal<bool>(obj, "debug", &this->debug);
     if (obj.containsKey("groups")) {
-        int8_t pos = -1;
+        int8_t pos = -2;
         for(uint8_t i = 0; i < obj["groups"].size(); i++) {
             JsonObject grpObj = obj["groups"][i];
             uint8_t id = 255;

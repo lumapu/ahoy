@@ -310,6 +310,23 @@
                 document.getElementById(path).replaceChildren(cb())
             }
 
+            function getNextPos(cfg) {
+                let nextPos = -1
+                let found
+                do {
+                    found = false
+                    nextPos++
+                    for(c of cfg) {
+                        if(c.pos == nextPos) {
+                            found = true;
+                            break;
+                        }
+                    }
+                } while(found);
+
+                return nextPos
+            }
+
             function getInverters() {
                 let list = settings.dtu.iv
                 let html = []
@@ -325,8 +342,10 @@
                     )
 
                     for(iv of list) {
-                        if(iv.del)
+                        if(iv.pos === -1) // deleted
                             continue
+                        if(undefined === iv.modified)
+                            iv.modified = false;
 
                         html.push(
                             ml("div", {class: "row my-1 py-2 line"}, [
@@ -336,10 +355,10 @@
                                 ml("div", {class: "col-3"}, ml("div", {class: "row", style: "justify-content: space-between"}, [
                                     ml("div", {}),
                                     ml("div", {class: "flex"}, [
-                                        mlNs("svg", {viewBox: "0 0 16 16", class: "mr-4", width: 20, height: 20, "data-id": iv.id, style: "fill: var(--fg); cursor: pointer", onclick: function() { ivModal(this.dataset.id) }}, getSvgPathes(iconGear)),
-                                        mlNs("svg", {viewBox: "0 0 16 16", class: "mr-2", width: 20, height: 20, "data-id": iv.id, style: "fill: var(--fg); cursor: pointer", onclick: function() { move(settings.dtu.iv, parseInt(this.dataset.id), "down", "dtu", getInverters)}}, getSvgPathes(iconExpand)),
-                                        mlNs("svg", {viewBox: "0 0 16 16", class: "mr-4", width: 20, height: 20, "data-id": iv.id, style: "fill: var(--fg); cursor: pointer", onclick: function() { move(settings.dtu.iv, parseInt(this.dataset.id), "up", "dtu", getInverters)}}, getSvgPathes(iconColapse)),
-                                        mlNs("svg", {viewBox: "0 0 16 16", width: 20, height: 20, "data-id": iv.id, style: "fill: red; cursor: pointer", onclick: function() { ivDel(this.dataset.id) }}, getSvgPathes(iconDel)),
+                                        mlNs("svg", {viewBox: "0 0 16 16", class: "mr-4", width: 20, height: 20, "data-pos": iv.pos, style: "fill: var(--fg); cursor: pointer", onclick: function() { ivModal(this.dataset.pos) }}, getSvgPathes(iconGear)),
+                                        mlNs("svg", {viewBox: "0 0 16 16", class: "mr-2", width: 20, height: 20, "data-pos": iv.pos, style: "fill: var(--fg); cursor: pointer", onclick: function() { move(settings.dtu.iv, parseInt(this.dataset.pos), "down", "dtu", getInverters) }}, getSvgPathes(iconExpand)),
+                                        mlNs("svg", {viewBox: "0 0 16 16", class: "mr-4", width: 20, height: 20, "data-pos": iv.pos, style: "fill: var(--fg); cursor: pointer", onclick: function() { move(settings.dtu.iv, parseInt(this.dataset.pos), "up", "dtu", getInverters) }}, getSvgPathes(iconColapse)),
+                                        mlNs("svg", {viewBox: "0 0 16 16", width: 20, height: 20, "data-pos": iv.pos, style: "fill: red; cursor: pointer", onclick: function() { move(settings.dtu.iv, parseInt(this.dataset.pos), "del", "dtu", getInverters) }}, getSvgPathes(iconDel)),
                                     ])
                                 ]))
                             ])
@@ -355,40 +374,23 @@
                 return ml("div", {id: "dtu"}, html)
             }
 
-            function getIvById(id) {
+            function getIvByPos(pos) {
                 for(iv of settings.dtu.iv) {
-                    if(iv.id == id)
+                    if(iv.pos == pos)
                         return iv
                 }
                 return undefined
             }
 
-            function getNextIvId() {
-                let nextId = -1
-                let found
-                do {
-                    found = false
-                    nextId++
-                    for(iv of settings.dtu.iv) {
-                        if(iv.id == nextId) {
-                            found = true;
-                            break;
-                        }
-                    }
-                } while(found);
-
-                return nextId
-            }
-
-            function ivModal(id) {
+            function ivModal(pos) {
                 let isNrf = true
                 let channels = 1
 
                 let obj = {}
 
-                if(undefined === id) {
+                if(undefined === pos) {
                     obj = {
-                        id: getNextIvId(),
+                        pos: getNextPos(settings.dtu.iv),
                         sn: "",
                         name: "",
                         en: true,
@@ -399,7 +401,7 @@
                         pa: 30
                     }
                 } else {
-                    obj = getIvById(id)
+                    obj = getIvByPos(pos)
                     obj.sn = obj.sn.toString(16)
                 }
 
@@ -500,7 +502,7 @@
                         ml("div", {id: "res"}, ""),
                         ml("div", {class: "flex"}, [
                             ml("input", {type: "button", value: "{#BTN_CANCEL}", class: "mr-2", onclick: function() { modalClose() }}),
-                            ml("input", {id: "btnDone", type: "button", value: decode((undefined === id) ? "{#BTN_DONE}" : "{#BTN_CLOSE}"), onclick: function() { save(id) }})
+                            ml("input", {id: "btnDone", type: "button", value: decode((undefined === pos) ? "{#BTN_DONE}" : "{#BTN_CLOSE}"), onclick: function() { save(pos) }})
                         ])
                     ])
                 ]);
@@ -541,17 +543,17 @@
                     })
                 });
 
-                modal((undefined === id) ? "{#INV_ADD_MODAL} " : "{#INV_EDIT_MODAL}: " + obj.name, html)
+                modal((undefined === pos) ? "{#INV_ADD_MODAL} " : "{#INV_EDIT_MODAL}: " + obj.name, html)
                 ser.dispatchEvent(new Event('change'));
 
-                function save(id) {
+                function save(pos) {
                     let sn = get("sn")
                     if(sn[0] == 'A')
                         sn = convHerf(sn)
                     sn = parseInt(sn, 16)
 
                     iv = {
-                        id: obj.id,
+                        pos: obj.pos,
                         en: get("ivEn"),
                         name: get("ivName"),
                         sn: sn,
@@ -569,12 +571,12 @@
                         iv.chName[i] = get("ch_n" + i)
                     }
 
-                    if(undefined !== id) {
-                        if(settings.dtu.iv[id].sn == iv.sn.toString(16)) // edit
-                            settings.dtu.iv.splice(id, 1, iv)
+                    if(undefined !== pos) {
+                        if(settings.dtu.iv[pos].sn == iv.sn.toString(16)) // edit
+                            settings.dtu.iv.splice(pos, 1, iv)
                         else { // change sn
-                            settings.dtu.iv[id].sn = parseInt(settings.dtu.iv[id].sn, 16)
-                            settings.dtu.iv[id].del = true
+                            settings.dtu.iv[pos].sn = parseInt(settings.dtu.iv[pos].sn, 16)
+                            settings.dtu.iv[pos].del = true
                             settings.dtu.iv.push(iv)
                         }
                     } else
@@ -615,7 +617,7 @@
                     var o = {}
                     o.cmd = "cmt_search"
                     o.token = "*"
-                    o.id = obj.id
+                    o.id = obj.pos
                     o.to_ch = document.getElementById("freq").value;
 
                     getAjax("/api/ctrl", (ob) => {
@@ -625,18 +627,6 @@
                             modalStatus("{#FAILED}: " + ob.error, "error")
                     }, "POST", JSON.stringify(o));
                 }
-            }
-
-            function ivDel(id) {
-                for(let i = 0; i < settings.dtu.iv.length; i++) {
-                    if(settings.dtu.iv[i].id == id) {
-                        settings.dtu.iv[i].del = true
-                        changes.push({path: "dtu"})
-                        setHide("save", (changes.length == 0))
-                        setHide("warn", (changes.length == 0))
-                    }
-                }
-                document.getElementById("dtu").replaceChildren(getInverters())
             }
 
             function build() {
@@ -1558,6 +1548,7 @@
                     }
 
                     obj.id = nextId
+                    obj.pos = getNextPos(settings.pm.cfgs)
                 } else {
                     obj = getPmById(id)
                 }
@@ -1639,18 +1630,18 @@
                         ml("div", {id: "res"}, ""),
                         ml("div", {class: "flex"}, [
                             ml("input", {type: "button", value: "{#BTN_CANCEL}", class: "mr-2", onclick: function() { modalClose() }}),
-                            ml("input", {type: "button", value: decode((undefined === id) ? "{#BTN_ADD}" : "{#BTN_CLOSE}"), onclick: function() { save(obj.id, obj.isNew) }})
+                            ml("input", {type: "button", value: decode((undefined === id) ? "{#BTN_ADD}" : "{#BTN_CLOSE}"), onclick: function() { save(obj.id, obj.isNew, obj.pos) }})
                         ])
                     ])
                 ]);
 
                 modal("{#PM_BTN_CFG_EDIT}: " + obj.name, html)
 
-                function save(id, isNew) {
+                function save(id, isNew, pos) {
                     let el = {
                         // General
                         id: id,
-                        pos: settings.pm.cfgs.length,
+                        pos: pos,
                         modified: true,
                         enabled: get("pmCfg_enabled"),
                         name: get("pmCfg_name"),
@@ -1699,7 +1690,7 @@
                 if(undefined !== list) {
                     if(list.length) {
                         for(el of list) {
-                            if(el.del)
+                            if(el.pos === -1) // deleted
                                 continue
                             if(undefined === el.modified)
                                 el.modified = false;
@@ -1807,6 +1798,7 @@
                 	}
 
 					obj.id = nextId
+                    obj.pos = getNextPos(settings.con.cfgs)
                 } else {
                     obj = getConById(id)
                 }
@@ -1924,18 +1916,18 @@
                         ml("div", {id: "res"}, ""),
                         ml("div", {class: "flex"}, [
                             ml("input", {type: "button", value: "{#BTN_CANCEL}", class: "mr-2", onclick: function() { modalClose() }}),
-                            ml("input", {type: "button", value: decode((undefined === id) ? "{#BTN_SAVE}" : "{#BTN_CLOSE}"), onclick: function() { save(obj.id, obj.isNew) }})
+                            ml("input", {type: "button", value: decode((undefined === id) ? "{#BTN_SAVE}" : "{#BTN_CLOSE}"), onclick: function() { save(obj.id, obj.isNew, obj.pos) }})
                         ])
                     ])
                 ]);
 
                 modal("{#CON_BTN_CFG_EDIT}: " + obj.name, html)
 
-                function save(id, isNew) {
+                function save(id, isNew, pos) {
                    let el = {
                         // General
                         id: id,
-                        pos: settings.con.cfgs.length,
+                        pos: pos,
                         modified: true,
                         enabled: get("conCfg_enabled"),
                         name: get("conCfg_name"),
@@ -2025,6 +2017,14 @@
             }
 
             function zeModal(id) {
+                function getZeById(id) {
+                    for(el of settings.ze.groups) {
+                        if(el.id == id)
+                            return el
+                    }
+                    return undefined
+                }
+
                 let pmId = []
                 for (var i = 0; i < settings.pm.cfgs.length; i++) {
                     if (settings.pm.cfgs[i].enabled != true) continue;
@@ -2069,9 +2069,9 @@
                         name: "",
                         inverters: []
                     }
+                    obj.pos = getNextPos(settings.ze.groups)
                 } else {
-                    obj = settings.ze.groups[id]
-                    obj.id = id
+                    obj = getZeById(id)
                 }
 
                 // Tab
@@ -2131,7 +2131,7 @@
                         ml("div", {id: "res"}, ""),
                         ml("div", {class: "flex"}, [
                             ml("input", {type: "button", value: "{#BTN_CANCEL}", class: "mr-2", onclick: function() { modalClose() }}),
-                            ml("input", {type: "button", value: decode((undefined === id) ? "{#ZE_GROUP_EDIT_BTN_SAVE}" : "{#BTN_CLOSE}"), onclick: function() { save(obj.id) }})
+                            ml("input", {type: "button", value: decode((undefined === id) ? "{#ZE_GROUP_EDIT_BTN_SAVE}" : "{#BTN_CLOSE}"), onclick: function() { save(obj.id, obj.pos) }})
                         ])
                     ])
                 ]);
@@ -2141,10 +2141,10 @@
 //                hidePmTypeSettings(document.getElementById("pm_type"));
                 hideBattCfg(document.getElementById("batCfg"));
 
-                function save(id) {
+                function save(id, pos) {
                     let el = {
                         id: id,
-                        pos: settings.ze.groups.length,
+                        pos: pos,
                         modified: true,
                         enabled: get("enabled"),
                         name: get("grpName"),
@@ -2485,6 +2485,7 @@ invPmGetPower: 1
                     }
 
                     obj.id = nextId
+                    obj.pos = getNextPos(settings.bat.cfgs)
                 } else {
                     obj = getBatById(id)
                 }
@@ -2534,18 +2535,18 @@ invPmGetPower: 1
                          ml("div", {id: "res"}, ""),
                          ml("div", {class: "flex"}, [
                              ml("input", {type: "button", value: "{#BTN_CANCEL}", class: "mr-2", onclick: function() { modalClose() }}),
-                             ml("input", {type: "button", value: decode((undefined === id) ? "{#BTN_ADD}" : "{#BTN_CLOSE}"), onclick: function() { save(obj.id, obj.isNew) }})
+                             ml("input", {type: "button", value: decode((undefined === id) ? "{#BTN_ADD}" : "{#BTN_CLOSE}"), onclick: function() { save(obj.id, obj.isNew, obj.pos) }})
                          ])
                     ])
                 ]);
 
                 modal("{#BAT_BTN_CFG_EDIT}: " + obj.name, html)
 
-                function save(id, isNew) {
+                function save(id, isNew, pos) {
                     let el = {
                         // General
                         id: id,
-                        pos: settings.pm.bat.length,
+                        pos: pos,
                         modified: true,
                         enabled: get("batCfg_enabled"),
                         name: get("batCfg_name"),
@@ -2695,6 +2696,7 @@ invPmGetPower: 1
                             nextId = cfg.id + 1
                     }
                     obj.id = nextId
+                    obj.pos = getNextPos(settings.fo.cfgs)
                 } else {
                     obj = getFoById(id)
                 }
@@ -2757,18 +2759,18 @@ invPmGetPower: 1
                         ml("div", {id: "res"}, ""),
                         ml("div", {class: "flex"}, [
                             ml("input", {type: "button", value: "{#BTN_CANCEL}", class: "mr-2", onclick: function() { modalClose() }}),
-                            ml("input", {type: "button", value: decode((undefined === id) ? "{#BTN_ADD}" : "{#BTN_CLOSE}"), onclick: function() { save(obj.id, obj.isNew) }})
+                            ml("input", {type: "button", value: decode((undefined === id) ? "{#BTN_ADD}" : "{#BTN_CLOSE}"), onclick: function() { save(obj.id, obj.isNew, obj.pos) }})
                         ])
                     ])
                 ]);
 
                 modal("{#FO_BTN_CFG_EDIT}: " + obj.name, html)
 
-                function save(id, isNew) {
+                function save(id, isNew, pos) {
                     let el = {
                         // General
                         id: id,
-                        pos: settings.fo.cfgs.length,
+                        pos: pos,
                         modified: true,
                         enabled: get("foCfg_enabled"),
                         name: get("foCfg_name"),

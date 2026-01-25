@@ -27,92 +27,94 @@ SettingChanges::SettingChange SettingDtu::getChangeFlag() const {
 }
 
 void SettingDtu::toJson(JsonObject obj, bool includePassword) {
-    obj[F("intvl")]          = this->sendInterval;
-    obj[F("rstMidNight")]    = (bool) this->rstValsAtMidNight;
-    obj[F("rstNotAvail")]    = (bool) this->rstValsNotAvail;
-    obj[F("rstComStop")]     = (bool) this->rstValsCommStop;
-    obj[F("rstComStart")]    = (bool) this->rstValsCommStart;
-    obj[F("rstMaxMidNight")] = (bool) this->rstIncludeMaxVals;
-    obj[F("rdGrid")]         = (bool) this->readGrid;
-    obj[F("showAlarm223")]   = (bool) this->showAlarm223;
+    obj["intvl"]          = this->sendInterval;
+    obj["rstMidNight"]    = (bool) this->rstValsAtMidNight;
+    obj["rstNotAvail"]    = (bool) this->rstValsNotAvail;
+    obj["rstComStop"]     = (bool) this->rstValsCommStop;
+    obj["rstComStart"]    = (bool) this->rstValsCommStart;
+    obj["rstMaxMidNight"] = (bool) this->rstIncludeMaxVals;
+    obj["rdGrid"]         = (bool) this->readGrid;
+    obj["showAlarm223"]   = (bool) this->showAlarm223;
 
     JsonArray ivArr;
-    ivArr = obj.createNestedArray(F("iv"));
+    ivArr = obj.createNestedArray("iv");
 
     if(nullptr != this->sys) {
         this->sys->sortInverters();
-        uint8_t nextIndex = 0;
-        this->sys->loopThroughInverters([ivArr, includePassword, &nextIndex](Inverter* iv) {
+        uint8_t pos = 0;
+        this->sys->loopThroughInverters([ivArr, includePassword, &pos](Inverter* iv) {
             if(iv->info.serial.u64 != 0ULL) {
                 JsonObject o = ivArr.createNestedObject();
-                o[F("en")] = iv->enable;
-                o[F("name")] = iv->name;
-                o[F("sn")]   = iv->info.serial.u64;
-                o[F("freq")] = iv->getCmtFrequencyIndex();
-                o[F("pa")]   = iv->getPowerLevel();
-                o[F("dis")]  = iv->disableNightCommunication;
-                o[F("restartAtMidnight")]  = iv->restartAtMidnight;
+                o["pos"] = pos++;
+                o["en"] = iv->enable;
+                o["name"] = iv->name;
+                o["sn"]   = iv->info.serial.u64;
+                o["freq"] = iv->getCmtFrequencyIndex();
+                o["pa"]   = iv->getPowerLevel();
+                o["dis"]  = iv->disableNightCommunication;
+                o["restartAtMidnight"]  = iv->restartAtMidnight;
                 for(uint8_t i = 0; i < iv->info.numCh; i++) {
-                    o[F("yield")][i]  = iv->yieldCorrection[i];
-                    o[F("pwr")][i]    = iv->channelMaxPower[i];
-                    o[F("chName")][i] = iv->channelName[i];
+                    o["yield"][i]  = iv->yieldCorrection[i];
+                    o["pwr"][i]    = iv->channelMaxPower[i];
+                    o["chName"][i] = iv->channelName[i];
                 }
-                if(!includePassword) // not stored on littlefs
-                    o[F("id")] = nextIndex++;
             }
         });
     }
 }
 
 void SettingDtu::fromJson(JsonObject obj) {
-    getVal<uint16_t>(obj, F("intvl"), &this->sendInterval);
-    getVal<bool>(obj, F("rstMidNight"), &this->rstValsAtMidNight);
-    getVal<bool>(obj, F("rstNotAvail"), &this->rstValsNotAvail);
-    getVal<bool>(obj, F("rstComStop"), &this->rstValsCommStop);
-    getVal<bool>(obj, F("rstComStart"), &this->rstValsCommStart);
-    getVal<bool>(obj, F("rstMaxMidNight"), &this->rstIncludeMaxVals);
-    getVal<bool>(obj, F("rdGrid"), &this->readGrid);
-    getVal<bool>(obj, F("showAlarm223"), &this->showAlarm223);
+    getVal<uint16_t>(obj, "intvl", &this->sendInterval);
+    getVal<bool>(obj, "rstMidNight", &this->rstValsAtMidNight);
+    getVal<bool>(obj, "rstNotAvail", &this->rstValsNotAvail);
+    getVal<bool>(obj, "rstComStop", &this->rstValsCommStop);
+    getVal<bool>(obj, "rstComStart", &this->rstValsCommStart);
+    getVal<bool>(obj, "rstMaxMidNight", &this->rstIncludeMaxVals);
+    getVal<bool>(obj, "rdGrid", &this->readGrid);
+    getVal<bool>(obj, "showAlarm223", &this->showAlarm223);
 
     Inverter::readGrid = this->readGrid;
-    uint8_t nextIndex = 0;
-    for(uint8_t i = 0; i < obj[F("iv")].size(); i++) {
+    int8_t pos = -2;
+    for(uint8_t i = 0; i < obj["iv"].size(); i++) {
         AhoyLib::HmSerial serial;
-        JsonObject ivObj = obj[F("iv")][i];
-        getVal<uint64_t>(ivObj, F("sn"), &serial.u64);
+        JsonObject ivObj = obj["iv"][i];
+        getVal<uint64_t>(ivObj, "sn", &serial.u64);
+        getVal<int8_t>(ivObj, "pos", &pos);
+
         Inverter *iv = this->sys->findInverterBySerial(serial);
 
-        if(nullptr == iv)
-            iv = this->sys->addInverter(serial);
+        if(-1 == pos) {
+            if(iv != nullptr)
+                this->sys->removeInverter(iv);
+        } else {
+            bool modified = true; // needed if config is read from LittleFS
+            getVal<bool>(ivObj, "modified", &modified);
 
-        if(nullptr == iv)
-            continue;
+            if(modified) {
+                if(nullptr == iv)
+                    iv = this->sys->addInverter(serial);
 
-        bool remove = false;
-        getVal<bool>(ivObj, F("del"), &remove);
+                getString(ivObj, "name", iv->name);
+                getVal<uint8_t>(ivObj, "freq", [&iv](uint8_t val) { iv->setCmtFrequencyIndex(val); });
+                getVal<uint8_t>(ivObj, "pa", [&iv](uint8_t val) { iv->setPowerLevel(val); });
+                getVal<bool>(ivObj, "dis", &iv->disableNightCommunication);
+                getVal<bool>(ivObj, "restartAtMidnight", &iv->restartAtMidnight);
 
-        if(remove)
-            this->sys->removeInverter(iv);
-        else {
-            iv->setIndex(nextIndex++); // need to be updated because the inverters can be sorted from web frontend
-            getString(ivObj, F("name"), iv->name);
-            getVal<uint8_t>(ivObj, F("freq"), [&iv](uint8_t val) { iv->setCmtFrequencyIndex(val); });
-            getVal<uint8_t>(ivObj, F("pa"), [&iv](uint8_t val) { iv->setPowerLevel(val); });
-            getVal<bool>(ivObj, F("dis"), &iv->disableNightCommunication);
-            getVal<bool>(ivObj, F("restartAtMidnight"), &iv->restartAtMidnight);
-
-            if(ivObj.containsKey(F("pwr"))) {
-                uint8_t size = static_cast<uint8_t>(ivObj[F("pwr")].size());
-                for(uint8_t ch = 0; ch < size; ch++) {
-                    if(ivObj.containsKey(F("yield")))
-                        iv->yieldCorrection[ch] = ivObj[F("yield")][ch];
-                    if(ivObj.containsKey(F("pwr")))
-                        iv->channelMaxPower[ch] = ivObj[F("pwr")][ch];
-                    if(ivObj.containsKey(F("chName")))
-                        iv->channelName[ch] = ivObj[F("chName")][ch].as<std::string>();
+                if(ivObj.containsKey("pwr")) {
+                    uint8_t size = static_cast<uint8_t>(ivObj["pwr"].size());
+                    for(uint8_t ch = 0; ch < size; ch++) {
+                        if(ivObj.containsKey("yield"))
+                            iv->yieldCorrection[ch] = ivObj["yield"][ch];
+                        if(ivObj.containsKey("pwr"))
+                            iv->channelMaxPower[ch] = ivObj["pwr"][ch];
+                        if(ivObj.containsKey("chName"))
+                            iv->channelName[ch] = ivObj["chName"][ch].as<std::string>();
+                    }
                 }
+                getVal<bool>(ivObj, "en", &iv->enable);
             }
-            getVal<bool>(ivObj, F("en"), &iv->enable);
+
+            iv->setIndex(pos);
         }
     }
 }
