@@ -27,67 +27,83 @@ SettingChanges::SettingChange SettingBattery::getChangeFlag() const {
 }
 
 void SettingBattery::toJson(JsonObject obj, bool includePassword) {
-    obj[F("enabled")] = this->enabled;
-    obj[F("log_over_webserial")] = this->log_over_webserial;
-    obj[F("log_over_mqtt")] = this->log_over_mqtt;
-    obj[F("debug")] = this->debug;
-    JsonArray cfgArr = obj.createNestedArray(F("cfgs"));
+    obj["enabled"] = this->enabled;
+    obj["log_over_webserial"] = this->log_over_webserial;
+    obj["log_over_mqtt"] = this->log_over_mqtt;
+    obj["debug"] = this->debug;
+    JsonArray cfgArr = obj.createNestedArray("cfgs");
     if(nullptr != this->bat) {
-        bat->forEachCfg([cfgArr](BatteryCfg& cfg) {
+        bat->sortBy(&BatteryCfg::pos);
+        uint8_t pos = 0;
+        bat->forEachCfg([cfgArr, &pos](BatteryCfg& cfg) {
             JsonObject objCfg = cfgArr.createNestedObject();
             // General
-            objCfg[F("id")] = cfg.id;
-            objCfg[F("enabled")] = cfg.enabled;
-            objCfg[F("name")] = cfg.name;
+            objCfg["id"] = cfg.id;
+            objCfg["pos"] = pos++;
+            objCfg["enabled"] = cfg.enabled;
+            objCfg["name"] = cfg.name;
             // Properties
-            objCfg[F("type")] = (uint8_t)cfg.type;
-            objCfg[F("ivId")] = cfg.ivId;
-            objCfg[F("topicSoC")] = cfg.topicSoC;
-            objCfg[F("topicU")] = cfg.topicU;
-            objCfg[F("topicP")] = cfg.topicP;
-            objCfg[F("limitOn")] = cfg.limitOn;
-            objCfg[F("limitOff")] = cfg.limitOff;
-            return true; // continue loopThroughCfgs
+            objCfg["type"] = (uint8_t)cfg.type;
+            objCfg["ivId"] = cfg.ivId;
+            objCfg["topicSoC"] = cfg.topicSoC;
+            objCfg["topicU"] = cfg.topicU;
+            objCfg["topicP"] = cfg.topicP;
+            objCfg["limitOn"] = cfg.limitOn;
+            objCfg["limitOff"] = cfg.limitOff;
+            return true; // continue forEachCfg
         });
     }
 }
 
 void SettingBattery::fromJson(JsonObject obj) {
-    getVal<bool>(obj, F("enabled"), &this->enabled);
-    getVal<bool>(obj, F("log_over_webserial"), &this->log_over_webserial);
-    getVal<bool>(obj, F("log_over_mqtt"), &this->log_over_mqtt);
-    getVal<bool>(obj, F("debug"), &this->debug);
-    if (obj.containsKey(F("cfgs"))) {
-        for(uint8_t i = 0; i < obj[F("cfgs")].size(); i++) {
-            JsonObject objCfg = obj[F("cfgs")][i];
-            uint8_t id = this->bat->getNumberOfCfgs();
-            if(objCfg.containsKey(F("id")))
-                getVal<uint8_t>(objCfg, F("id"), &id);
+    getVal<bool>(obj, "enabled", &this->enabled);
+    getVal<bool>(obj, "log_over_webserial", &this->log_over_webserial);
+    getVal<bool>(obj, "log_over_mqtt", &this->log_over_mqtt);
+    getVal<bool>(obj, "debug", &this->debug);
+    if (obj.containsKey("cfgs")) {
+        int8_t pos = -1;
+        for(uint8_t i = 0; i < obj["cfgs"].size(); i++) {
+            JsonObject objCfg = obj["cfgs"][i];
+            uint8_t id = 255;
+            getVal<uint8_t>(objCfg, "id", &id);
+            getVal<int8_t>(objCfg, "pos", &pos);
 
-            BatteryCfg* cfg = this->bat->findCfgById(id);
-            if(nullptr == cfg) {
-                auto newCfg = std::make_unique<BatteryCfg>(id);
-                cfg = this->bat->addCfg(std::move(newCfg));
-            } else
-                cfg->id = i;
+            BatteryCfg* oldCfg = this->bat->findCfgById(id);
 
-            bool removeCfg = false;
-            getVal<bool>(objCfg, F("del"), &removeCfg);
+            if(-1 == pos) { // -1 -> delete this item
+                if (oldCfg != nullptr)
+                    this->bat->removeCfg(oldCfg);
+            } else {
+                bool modified = true; // needed if config is read from LittleFS
+                getVal<bool>(objCfg, "modified", &modified);
 
-            if(removeCfg)
-                this->bat->removeCfg(cfg);
-            else {
-                // General
-                getVal<bool>(objCfg, F("enabled"), &cfg->enabled);
-                getString(objCfg, F("name"), cfg->name);
-                // Properties
-                getVal<uint8_t>(objCfg, F("type"), (uint8_t*)(&cfg->type));
-                getVal<uint8_t>(objCfg, F("ivId"), &cfg->ivId);
-                getString(objCfg, F("topicSoC"), cfg->topicSoC);
-                getString(objCfg, F("topicU"), cfg->topicU);
-                getString(objCfg, F("topicP"), cfg->topicP);
-                getVal<float>(objCfg, F("limitOn"), (float*)(&cfg->limitOn));
-                getVal<float>(objCfg, F("limitOff"), (float*)(&cfg->limitOff));
+                if(modified) {
+                    if(255 == id)
+                        id = this->bat->getNumberOfCfgs();
+
+                    // Create a new temporary configuration
+                    auto cfg = std::make_unique<BatteryCfg>(id);
+                    cfg->pos = pos;
+
+                    // General
+                    getVal<bool>(objCfg, "enabled", &cfg->enabled);
+                    getString(objCfg, "name", cfg->name);
+                    // Properties
+                    getVal<uint8_t>(objCfg, "type", (uint8_t*)(&cfg->type));
+                    getVal<uint8_t>(objCfg, "ivId", &cfg->ivId);
+                    getString(objCfg, "topicSoC", cfg->topicSoC);
+                    getString(objCfg, "topicU", cfg->topicU);
+                    getString(objCfg, "topicP", cfg->topicP);
+                    getVal<float>(objCfg, "limitOn", (float*)(&cfg->limitOn));
+                    getVal<float>(objCfg, "limitOff", (float*)(&cfg->limitOff));
+
+                    // Replace the old configuration with the new one
+                    if (oldCfg != nullptr)
+                        this->bat->replaceCfg(std::move(cfg));
+                    else
+                        this->bat->addCfg(std::move(cfg));
+                } else
+                    oldCfg->pos = pos;
             }
         }
     }

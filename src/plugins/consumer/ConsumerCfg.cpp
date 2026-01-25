@@ -16,6 +16,7 @@
 
 ConsumerCfg::ConsumerCfg(uint8_t id)
     : id {id}
+    , pos {0}
     , generation {0}
 
     , enabled {false}
@@ -36,16 +37,20 @@ ConsumerCfg::ConsumerCfg(uint8_t id)
     , varState {""}
     , varPercent {""}
 
-    , istwertValue {0}
-    , istwertTsp {0}
-
-    , sollwertValue {0}
-    , sollwertTsp {0}
-
-    , previousTsp {0}
-
     , error {0}
     , power {0}
+
+    , costEnabled {false}
+    , costMin {0.0}
+    , costMax {0.0}
+
+    , istwertTsp {0}
+    , istwertValue {0}
+
+    , sollwertTsp {0}
+    , sollwertValue {0}
+
+    , previousTsp {0}
     //    , lastRun {0}
 //    , lastRefresh {0}
 //    , wait {60000}

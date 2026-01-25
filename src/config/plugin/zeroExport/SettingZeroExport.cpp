@@ -27,53 +27,56 @@ SettingChanges::SettingChange SettingZeroExport::getChangeFlag() const {
 }
 
 void SettingZeroExport::toJson(JsonObject obj, bool includePassword) {
-    obj[F("enabled")] = this->enabled;
-    obj[F("log_over_webserial")] = this->log_over_webserial;
-    obj[F("log_over_mqtt")] = this->log_over_mqtt;
-    obj[F("debug")] = this->debug;
-    JsonArray grpArr = obj.createNestedArray(F("groups"));
+    obj["enabled"] = this->enabled;
+    obj["log_over_webserial"] = this->log_over_webserial;
+    obj["log_over_mqtt"] = this->log_over_mqtt;
+    obj["debug"] = this->debug;
+    JsonArray grpArr = obj.createNestedArray("groups");
     if(nullptr != this->ze) {
-        ze->forEachCfg([grpArr](ZeroExportGroup& grp) {
-            JsonObject o = grpArr.createNestedObject();
+        ze->sortBy(&ZeroExportGroup::pos);
+        uint8_t pos = 0;
+        ze->forEachCfg([grpArr, &pos](ZeroExportGroup& grp) {
+            JsonObject objCfg = grpArr.createNestedObject();
 
             // General
-            o[F("id")] = grp.id;
-            o[F("enabled")] = grp.enabled;
-            o[F("name")] = grp.name;
+            objCfg["id"] = grp.id;
+            objCfg["pos"] = pos++;
+            objCfg["enabled"] = grp.enabled;
+            objCfg["name"] = grp.name;
 
             // Powermeter
-            o[F("pmId")] = grp.pmId;
-o[F("pmTarget")] = (uint8_t)grp.pmTarget;
+            objCfg["pmId"] = grp.pmId;
+            objCfg["pmTarget"] = (uint8_t)grp.pmTarget;
 
             // Inverters
-            JsonArray ivArr = o.createNestedArray(F("inverters"));
+            JsonArray ivArr = objCfg.createNestedArray("inverters");
             grp.loopThroughInverters([ivArr](ZeroExportGroupInverter* iv) {
                 JsonObject oi = ivArr.createNestedObject();
-                oi[F("id")] = iv->id;
-                oi[F("enabled")] = iv->enabled;
-                oi[F("powerMin")] = iv->powerMin;
-                oi[F("powerMax")] = iv->powerMax;
-                oi[F("turnOff")] = iv->turnOff;
-                oi[F("invPmTarget")] = (uint8_t)iv->invPmTarget;
-                oi[F("invPmNewValues")] = iv->invPmNewValues;
-                oi[F("invPmGetPower")] = (uint8_t)iv->invPmGetPower;
-                return true; // continue loopThroughInverters
+                oi["id"] = iv->id;
+                oi["enabled"] = iv->enabled;
+                oi["powerMin"] = iv->powerMin;
+                oi["powerMax"] = iv->powerMax;
+                oi["turnOff"] = iv->turnOff;
+                oi["invPmTarget"] = (uint8_t)iv->invPmTarget;
+                oi["invPmNewValues"] = iv->invPmNewValues;
+                oi["invPmGetPower"] = (uint8_t)iv->invPmGetPower;
+                return true; // continue forEachCfg
             });
 
             // Battery
-            o[F("batEnabled")] = grp.batEnabled;
-            o[F("batId")] = (uint8_t)grp.batId;
+            objCfg["batEnabled"] = grp.batEnabled;
+            objCfg["batId"] = (uint8_t)grp.batId;
 
             // Advanced
-            o[F("setPoint")] = grp.setPoint;
-            o[F("minimum")] = grp.minimum;
-            o[F("powerTolerance")] = grp.powerTolerance;
-            o[F("powerMax")] = grp.powerMax;
+            objCfg["setPoint"] = grp.setPoint;
+            objCfg["minimum"] = grp.minimum;
+            objCfg["powerTolerance"] = grp.powerTolerance;
+            objCfg["powerMax"] = grp.powerMax;
 
             // PID controller
-            o[F("Kp")] = grp.Kp;
-            o[F("Ki")] = grp.Ki;
-            o[F("Kd")] = grp.Kd;
+            objCfg["Kp"] = grp.Kp;
+            objCfg["Ki"] = grp.Ki;
+            objCfg["Kd"] = grp.Kd;
 
             return true; // continue loopThroughGroups
         });
@@ -81,81 +84,93 @@ o[F("pmTarget")] = (uint8_t)grp.pmTarget;
 }
 
 void SettingZeroExport::fromJson(JsonObject obj) {
-    getVal<bool>(obj, F("enabled"), &this->enabled);
-    getVal<bool>(obj, F("log_over_webserial"), &this->log_over_webserial);
-    getVal<bool>(obj, F("log_over_mqtt"), &this->log_over_mqtt);
-    getVal<bool>(obj, F("debug"), &this->debug);
-    if (obj.containsKey(F("groups"))) {
-        for(uint8_t i = 0; i < obj[F("groups")].size(); i++) {
-            JsonObject grpObj = obj[F("groups")][i];
-            uint8_t id = this->ze->getNumberOfCfgs();
-            if(grpObj.containsKey(F("id")))
-                getVal<uint8_t>(grpObj, F("id"), &id);
+    getVal<bool>(obj, "enabled", &this->enabled);
+    getVal<bool>(obj, "log_over_webserial", &this->log_over_webserial);
+    getVal<bool>(obj, "log_over_mqtt", &this->log_over_mqtt);
+    getVal<bool>(obj, "debug", &this->debug);
+    if (obj.containsKey("groups")) {
+        int8_t pos = -1;
+        for(uint8_t i = 0; i < obj["groups"].size(); i++) {
+            JsonObject grpObj = obj["groups"][i];
+            uint8_t id = 255;
+            getVal<uint8_t>(grpObj, "id", &id);
+            getVal<int8_t>(grpObj, "pos", &pos);
 
-            ZeroExportGroup* grp = this->ze->findCfgById(id);
-            if(nullptr == grp) {
-                auto newCfg = std::make_unique<ZeroExportGroup>(id);
-                grp = this->ze->addCfg(std::move(newCfg));
-            } else
-                grp->id = i;
+            ZeroExportGroup* oldCfg = this->ze->findCfgById(id);
 
-            bool removeGroup = false;
-            getVal<bool>(grpObj, F("del"), &removeGroup);
+            if(-1 == pos) {
+                if(oldCfg != nullptr)
+                    this->ze->removeCfg(oldCfg);
+            } else {
+                bool modified = true; // needed if config is read from LittleFS
+                getVal<bool>(grpObj, "modified", &modified);
 
-            if(removeGroup)
-                this->ze->removeCfg(grp);
-            else {
+                if(modified) {
+                    if(255 == id)
+                        id = this->ze->getNextId();
 
-                // General
-                getVal<bool>(grpObj, F("enabled"), &grp->enabled);
-                getChar(grpObj, F("name"), grp->name, ZeroExportGroup::MaxLengthName);
+                    // Create a new temporary configuration
+                    auto grp = std::make_unique<ZeroExportGroup>(id);
+                    grp->pos = pos;
 
-                // Powermeter
-                getVal<uint8_t>(grpObj, F("pmId"), &grp->pmId);
-                getVal<uint8_t>(grpObj, F("pmTarget"), (uint8_t*)(&grp->pmTarget));
+                    // General
+                    getVal<bool>(grpObj, "enabled", &grp->enabled);
+                    getChar(grpObj, "name", grp->name, ZeroExportGroup::MaxLengthName);
 
-                // Inverters
-                grp->clearInverters(); // hard but effective ;-)
-                if (grpObj.containsKey(F("inverters"))) {
-                    for(uint8_t j = 0; j < grpObj[F("inverters")].size(); j++) {
-                        JsonObject ivObj = grpObj[F("inverters")][j];
-                        uint8_t idIv = grp->getNumberOfInverters();
-                        if(ivObj.containsKey(F("id")))
-                            getVal<uint8_t>(ivObj, F("id"), &idIv);
-                        ZeroExportGroupInverter* iv = grp->addInverter(idIv);
+                    // Powermeter
+                    getVal<uint8_t>(grpObj, "pmId", &grp->pmId);
+                    getVal<uint8_t>(grpObj, "pmTarget", (uint8_t*)(&grp->pmTarget));
 
-                        bool removeInverter = false;
-                        getVal<bool>(grpObj, F("del"), &removeInverter);
+                    // Inverters
+                    grp->clearInverters(); // hard but effective ;-)
+                    if (grpObj.containsKey("inverters")) {
+                        for(uint8_t j = 0; j < grpObj["inverters"].size(); j++) {
+                            JsonObject ivObj = grpObj["inverters"][j];
+                            uint8_t idIv = grp->getNumberOfInverters();
+                            if(ivObj.containsKey("id"))
+                                getVal<uint8_t>(ivObj, "id", &idIv);
+                            ZeroExportGroupInverter* iv = grp->addInverter(idIv);
 
-                        if(removeInverter)
-                            grp->removeInverter(iv);
-                        else {
-                            getVal<uint8_t>(ivObj, F("id"), &iv->id);
-                            getVal<bool>(ivObj, F("enabled"), &iv->enabled);
-                            getVal<uint16_t>(ivObj, F("powerMin"), &iv->powerMin);
-                            getVal<uint16_t>(ivObj, F("powerMax"), &iv->powerMax);
-                            getVal<bool>(ivObj, F("turnOff"), &iv->turnOff);
-                            getVal<uint8_t>(ivObj, F("invPmTarget"), (uint8_t*)(&iv->invPmTarget));
-                            getVal<uint8_t>(ivObj, F("invPmNewValues"), &iv->invPmNewValues);
-                            getVal<uint8_t>(ivObj, F("invPmGetPower"), (uint8_t*)(&iv->invPmGetPower));
+                            bool removeInverter = false;
+                            getVal<bool>(grpObj, "del", &removeInverter);
+
+                            if(removeInverter)
+                                grp->removeInverter(iv);
+                            else {
+                                getVal<uint8_t>(ivObj, "id", &iv->id);
+                                getVal<bool>(ivObj, "enabled", &iv->enabled);
+                                getVal<uint16_t>(ivObj, "powerMin", &iv->powerMin);
+                                getVal<uint16_t>(ivObj, "powerMax", &iv->powerMax);
+                                getVal<bool>(ivObj, "turnOff", &iv->turnOff);
+                                getVal<uint8_t>(ivObj, "invPmTarget", (uint8_t*)(&iv->invPmTarget));
+                                getVal<uint8_t>(ivObj, "invPmNewValues", &iv->invPmNewValues);
+                                getVal<uint8_t>(ivObj, "invPmGetPower", (uint8_t*)(&iv->invPmGetPower));
+                            }
                         }
                     }
-                }
 
-                // Battery
-                getVal<bool>(grpObj, F("batEnabled"), &grp->batEnabled);
-                getVal<uint8_t>(grpObj, F("batId"), &grp->batId);
+                    // Battery
+                    getVal<bool>(grpObj, "batEnabled", &grp->batEnabled);
+                    getVal<uint8_t>(grpObj, "batId", &grp->batId);
 
-                // Advanced
-                getVal<int16_t>(grpObj, F("setPoint"), &grp->setPoint);
-                getVal<bool>(grpObj, F("minimum"), &grp->minimum);
-                getVal<uint8_t>(grpObj, F("powerTolerance"), &grp->powerTolerance);
-                getVal<uint16_t>(grpObj, F("powerMax"), &grp->powerMax);
+                    // Advanced
+                    getVal<int16_t>(grpObj, "setPoint", &grp->setPoint);
+                    getVal<bool>(grpObj, "minimum", &grp->minimum);
+                    getVal<uint8_t>(grpObj, "powerTolerance", &grp->powerTolerance);
+                    getVal<uint16_t>(grpObj, "powerMax", &grp->powerMax);
 
-                // PID controller
-                getVal<uint8_t>(grpObj, F("Kp"), &grp->Kp);
-                getVal<uint8_t>(grpObj, F("Ki"), &grp->Ki);
-                getVal<uint8_t>(grpObj, F("Kd"), &grp->Kd);
+                    // PID controller
+                    getVal<uint8_t>(grpObj, "Kp", &grp->Kp);
+                    getVal<uint8_t>(grpObj, "Ki", &grp->Ki);
+                    getVal<uint8_t>(grpObj, "Kd", &grp->Kd);
+
+                    // Replace the old configuration with the new one
+                    if (oldCfg != nullptr)
+                        this->ze->replaceCfg(std::move(grp));
+                    else
+                        this->ze->addCfg(std::move(grp));
+                } else
+                    oldCfg->pos = pos;
             }
         }
     }

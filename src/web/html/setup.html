@@ -1650,6 +1650,7 @@
                     let el = {
                         // General
                         id: id,
+                        pos: settings.pm.cfgs.length,
                         modified: true,
                         enabled: get("pmCfg_enabled"),
                         name: get("pmCfg_name"),
@@ -1712,9 +1713,9 @@
                                         ml("div", {}),
                                         ml("div", {class: "flex"}, [
                                             mlNs("svg", {viewBox: "0 0 16 16", class: "mr-4", width: 20, height: 20, "data-id": el.id, style: "fill: var(--fg); cursor: pointer", onclick: function() { conModal(this.dataset.id) }}, getSvgPathes(iconGear)),
-                                            mlNs("svg", {viewBox: "0 0 16 16", class: "mr-2", width: 20, height: 20, "data-id": el.id, style: "fill: var(--fg); cursor: pointer", onclick: function() { move(settings.con.cfgs, parseInt(this.dataset.id), "down", "con", getConsumerCfgs)}}, getSvgPathes(iconExpand)),
-                                            mlNs("svg", {viewBox: "0 0 16 16", class: "mr-4", width: 20, height: 20, "data-id": el.id, style: "fill: var(--fg); cursor: pointer", onclick: function() { move(settings.con.cfgs, parseInt(this.dataset.id), "up", "con", getConsumerCfgs)}}, getSvgPathes(iconColapse)),
-                                            mlNs("svg", {viewBox: "0 0 16 16", width: 20, height: 20, "data-id": el.id, style: "fill: red; cursor: pointer", onclick: function() { conDel(this.dataset.id) }}, getSvgPathes(iconDel)),
+                                            mlNs("svg", {viewBox: "0 0 16 16", class: "mr-2", width: 20, height: 20, "data-pos": el.pos, style: "fill: var(--fg); cursor: pointer", onclick: function() { move(settings.con.cfgs, parseInt(this.dataset.pos), "down", "con", getConsumerCfgs) }}, getSvgPathes(iconExpand)),
+                                            mlNs("svg", {viewBox: "0 0 16 16", class: "mr-4", width: 20, height: 20, "data-pos": el.pos, style: "fill: var(--fg); cursor: pointer", onclick: function() { move(settings.con.cfgs, parseInt(this.dataset.pos), "up", "con", getConsumerCfgs) }}, getSvgPathes(iconColapse)),
+                                            mlNs("svg", {viewBox: "0 0 16 16", width: 20, height: 20, "data-pos": el.pos, style: "fill: red; cursor: pointer", onclick: function() { move(settings.con.cfgs, parseInt(this.dataset.pos), "del", "con", getConsumerCfgs) }}, getSvgPathes(iconDel)),
                                         ])
                                     ]))
                                ])
@@ -1729,18 +1730,6 @@
                 ]))
 
                 return ml("div", {id: "con"}, html)
-
-                function conDel(id) {
-                    for(let i = 0; i < settings.con.cfgs.length; i++) {
-                        if(settings.con.cfgs[i].id == id) {
-                            settings.con.cfgs[i].del = true
-                            changes.push({path: "con"})
-                            setHide("save", (changes.length == 0))
-                            setHide("warn", (changes.length == 0))
-                        }
-                    }
-                    document.getElementById("con").replaceChildren(getConsumerCfgs())
-                }
             }
 
             function conModal(id) {
@@ -1946,6 +1935,7 @@
                    let el = {
                         // General
                         id: id,
+                        pos: settings.con.cfgs.length,
                         modified: true,
                         enabled: get("conCfg_enabled"),
                         name: get("conCfg_name"),
@@ -2001,18 +1991,24 @@
                     if(list.length) {
                         let id = 0
                         for(el of list) {
-                            if(el.del)
+                            if(el.pos === -1) // deleted
                                 continue
+                            if(undefined === el.modified)
+                                el.modified = false;
 
                             html.push(
                                 ml("div", {class: "row my-1 py-2 line"}, [
-                                    ml("div", {class: "col"}, String(id)),
                                     ml("div", {class: "col"}, el.name),
                                     ml("div", {class: "col col-sm-0"}, badge(el.enabled, ((el.enabled) ? "{#ENABLED}" : "{#DISABLED}"))),
-                                    //ml("div", {class: "col col-sm-0"}, badge(el.sleep, ((!el.sleep) ? "{#ZE_MODE_SLEEP}" : "{#ZE_MODE_NORMAL}"), "warning")),
-                                    //ml("div", {class: "col"}, String(el.power)),
-                                    ml("div", {class: "col-1 col-sm-2 h-c"}, mlNs("svg", {viewBox: "0 0 16 16", width: 20, height: 20, "data-id": id, style: "fill: var(--fg); cursor: pointer", onclick: function() { zeModal(this.dataset.id) }}, getSvgPathes(iconGear))),
-                                    ml("div", {class: "col-1 col-sm-2 h-c"}, mlNs("svg", {viewBox: "0 0 16 16", width: 20, height: 20, "data-id": id, style: "fill: red; cursor: pointer", onclick: function() { zeDel(this.dataset.id) }}, getSvgPathes(iconDel)))
+                                    ml("div", {class: "col-3"}, ml("div", {class: "row", style: "justify-content: space-between"}, [
+                                        ml("div", {}),
+                                        ml("div", {class: "flex"}, [
+                                            mlNs("svg", {viewBox: "0 0 16 16", class: "mr-4", width: 20, height: 20, "data-id": el.id, style: "fill: var(--fg); cursor: pointer", onclick: function() { zeModal(this.dataset.id) }}, getSvgPathes(iconGear)),
+                                            mlNs("svg", {viewBox: "0 0 16 16", class: "mr-2", width: 20, height: 20, "data-pos": el.pos, style: "fill: var(--fg); cursor: pointer", onclick: function() { move(settings.ze.groups, parseInt(this.dataset.pos), "down", "ze", getZeroexportGroups) }}, getSvgPathes(iconExpand)),
+                                            mlNs("svg", {viewBox: "0 0 16 16", class: "mr-4", width: 20, height: 20, "data-pos": el.pos, style: "fill: var(--fg); cursor: pointer", onclick: function() { move(settings.ze.groups, parseInt(this.dataset.pos), "up", "ze", getZeroexportGroups) }}, getSvgPathes(iconColapse)),
+                                            mlNs("svg", {viewBox: "0 0 16 16", width: 20, height: 20, "data-pos": el.pos, style: "fill: red; cursor: pointer", onclick: function() { move(settings.ze.groups, parseInt(this.dataset.pos), "del", "ze", getZeroexportGroups) }}, getSvgPathes(iconDel)),
+                                        ])
+                                    ]))
                                 ])
                             )
                             id++
@@ -2026,18 +2022,6 @@
                 ]))
 
                 return ml("div", {id: "ze"}, html)
-
-                function zeDel(id) {
-                    for(let i = 0; i < settings.ze.groups.length; i++) {
-                        if(settings.ze.groups[i].id == id) {
-                            settings.ze.groups[i].del = true
-                            changes.push({path: "ze"})
-                            setHide("save", (changes.length == 0))
-                            setHide("warn", (changes.length == 0))
-                        }
-                    }
-                    document.getElementById("ze").replaceChildren(getZeroexportGroups())
-                }
             }
 
             function zeModal(id) {
@@ -2160,6 +2144,8 @@
                 function save(id) {
                     let el = {
                         id: id,
+                        pos: settings.ze.groups.length,
+                        modified: true,
                         enabled: get("enabled"),
                         name: get("grpName"),
 
@@ -2403,7 +2389,7 @@ invPmGetPower: 1
                 if(undefined !== list) {
                     if(list.length) {
                         for(el of list) {
-                            if(el.del)
+                            if(el.pos === -1) // deleted
                                 continue
                             if(undefined === el.modified)
                                 el.modified = false;
@@ -2416,9 +2402,9 @@ invPmGetPower: 1
                                         ml("div", {}),
                                         ml("div", {class: "flex"}, [
                                             mlNs("svg", {viewBox: "0 0 16 16", class: "mr-4", width: 20, height: 20, "data-id": el.id, style: "fill: var(--fg); cursor: pointer", onclick: function() { batModal(this.dataset.id) }}, getSvgPathes(iconGear)),
-                                            mlNs("svg", {viewBox: "0 0 16 16", class: "mr-2", width: 20, height: 20, "data-id": el.id, style: "fill: var(--fg); cursor: pointer", onclick: function() { move(settings.bat.cfgs, parseInt(this.dataset.id), "down", "bat", getBatteryCfgs)}}, getSvgPathes(iconExpand)),
-                                            mlNs("svg", {viewBox: "0 0 16 16", class: "mr-4", width: 20, height: 20, "data-id": el.id, style: "fill: var(--fg); cursor: pointer", onclick: function() { move(settings.bat.cfgs, parseInt(this.dataset.id), "up", "bat", getBatteryCfgs)}}, getSvgPathes(iconColapse)),
-                                            mlNs("svg", {viewBox: "0 0 16 16", width: 20, height: 20, "data-id": el.id, style: "fill: red; cursor: pointer", onclick: function() { batDel(this.dataset.id) }}, getSvgPathes(iconDel)),
+                                            mlNs("svg", {viewBox: "0 0 16 16", class: "mr-2", width: 20, height: 20, "data-pos": el.pos, style: "fill: var(--fg); cursor: pointer", onclick: function() { move(settings.bat.cfgs, parseInt(this.dataset.pos), "down", "bat", getBatteryCfgs) }}, getSvgPathes(iconExpand)),
+                                            mlNs("svg", {viewBox: "0 0 16 16", class: "mr-4", width: 20, height: 20, "data-pos": el.pos, style: "fill: var(--fg); cursor: pointer", onclick: function() { move(settings.bat.cfgs, parseInt(this.dataset.pos), "up", "bat", getBatteryCfgs) }}, getSvgPathes(iconColapse)),
+                                            mlNs("svg", {viewBox: "0 0 16 16", width: 20, height: 20, "data-pos": el.pos, style: "fill: red; cursor: pointer", onclick: function() { move(settings.bat.cfgs, parseInt(this.dataset.pos), "del", "bat", getBatteryCfgs) }}, getSvgPathes(iconDel)),
                                         ])
                                     ]))
                                 ])
@@ -2433,18 +2419,6 @@ invPmGetPower: 1
                 ]))
 
                 return ml("div", {id: "bat"}, html)
-
-                function batDel(id) {
-                    for(let i = 0; i < settings.bat.cfgs.length; i++) {
-                        if(settings.bat.cfgs[i].id == id) {
-                            settings.bat.cfgs[i].del = true
-                            changes.push({path: "bat"})
-                            setHide("save", (changes.length == 0))
-                            setHide("warn", (changes.length == 0))
-                        }
-                    }
-                    document.getElementById("bat").replaceChildren(getBatteryCfgs())
-                }
             }
 
             function batModal(id) {
@@ -2569,9 +2543,10 @@ invPmGetPower: 1
 
                 function save(id, isNew) {
                     let el = {
-                        modified: true,
                         // General
                         id: id,
+                        pos: settings.pm.bat.length,
+                        modified: true,
                         enabled: get("batCfg_enabled"),
                         name: get("batCfg_name"),
                         // Properties
@@ -2615,7 +2590,7 @@ invPmGetPower: 1
                 if(undefined !== list) {
                     if(list.length) {
                         for(el of list) {
-                            if(el.del)
+                            if(el.pos === -1) // deleted
                                 continue
                             if(undefined === el.modified)
                                 el.modified = false;
@@ -2628,9 +2603,9 @@ invPmGetPower: 1
                                         ml("div", {}),
                                         ml("div", {class: "flex"}, [
                                             mlNs("svg", {viewBox: "0 0 16 16", class: "mr-4", width: 20, height: 20, "data-id": el.id, style: "fill: var(--fg); cursor: pointer", onclick: function() { foModal(this.dataset.id) }}, getSvgPathes(iconGear)),
-                                            mlNs("svg", {viewBox: "0 0 16 16", class: "mr-2", width: 20, height: 20, "data-id": el.id, style: "fill: var(--fg); cursor: pointer", onclick: function() { move(settings.fo.cfgs, parseInt(this.dataset.id), "down", "fo", getForecastCfgs)}}, getSvgPathes(iconExpand)),
-                                            mlNs("svg", {viewBox: "0 0 16 16", class: "mr-4", width: 20, height: 20, "data-id": el.id, style: "fill: var(--fg); cursor: pointer", onclick: function() { move(settings.fo.cfgs, parseInt(this.dataset.id), "up", "fo", getForecastCfgs)}}, getSvgPathes(iconColapse)),
-                                            mlNs("svg", {viewBox: "0 0 16 16", width: 20, height: 20, "data-id": el.id, style: "fill: red; cursor: pointer", onclick: function() { foDel(this.dataset.id) }}, getSvgPathes(iconDel)),
+                                            mlNs("svg", {viewBox: "0 0 16 16", class: "mr-2", width: 20, height: 20, "data-pos": el.pos, style: "fill: var(--fg); cursor: pointer", onclick: function() { move(settings.fo.cfgs, parseInt(this.dataset.pos), "down", "fo", getForecastCfgs) }}, getSvgPathes(iconExpand)),
+                                            mlNs("svg", {viewBox: "0 0 16 16", class: "mr-4", width: 20, height: 20, "data-pos": el.pos, style: "fill: var(--fg); cursor: pointer", onclick: function() { move(settings.fo.cfgs, parseInt(this.dataset.pos), "up", "fo", getForecastCfgs) }}, getSvgPathes(iconColapse)),
+                                            mlNs("svg", {viewBox: "0 0 16 16", width: 20, height: 20, "data-pos": el.pos, style: "fill: red; cursor: pointer", onclick: function() { move(settings.fo.cfgs, parseInt(this.dataset.pos), "del", "fo", getForecastCfgs) }}, getSvgPathes(iconDel)),
                                         ])
                                     ]))
                                 ])
@@ -2645,19 +2620,6 @@ invPmGetPower: 1
                 ]))
 
                 return ml("div", {id: "fo"}, html)
-
-                function foDel(id) {
-                    for(let i = 0; i < settings.fo.cfgs.length; i++) {
-                        if(settings.fo.cfgs[i].id == id) {
-                            settings.fo.cfgs[i].del = true
-                            changes.push({path: "fo"})
-                            setHide("save", (changes.length == 0))
-                            setHide("warn", (changes.length == 0))
-                        }
-                    }
-                    document.getElementById("fo").replaceChildren(getForecastCfgs())
-                }
-
             }
 
             function foModal(id) {
@@ -2806,6 +2768,7 @@ invPmGetPower: 1
                     let el = {
                         // General
                         id: id,
+                        pos: settings.fo.cfgs.length,
                         modified: true,
                         enabled: get("foCfg_enabled"),
                         name: get("foCfg_name"),
@@ -2858,18 +2821,6 @@ invPmGetPower: 1
                 ]))
 
                 return ml("div", {id: "cf"}, html)
-
-                function cfDel(id) {
-                    for(let i = 0; i < settings.cf.cfgs.length; i++) {
-                        if(settings.cf.cfgs[i].id == id) {
-                            settings.cf.cfgs[i].del = true
-                            changes.push({path: "cf"})
-                            setHide("save", (changes.length == 0))
-                            setHide("warn", (changes.length == 0))
-                        }
-                    }
-                    document.getElementById("cf").replaceChildren(getCashflowCfgs())
-                }
             }
 
             function cfModal(id) {

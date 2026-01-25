@@ -62,9 +62,9 @@ void SettingPowermeter::toJson(JsonObject obj, bool includePassword) {
         uint8_t pos = 0;
         this->pm->forEachCfg([cfgArr, &pos](PowermeterCfg& cfg) {
             JsonObject objCfg = cfgArr.createNestedObject();
+            // General
             objCfg["id"] = cfg.id;
             objCfg["pos"] = pos++;
-            // General
             objCfg["enabled"] = cfg.enabled;
             objCfg["name"] = cfg.name;
             // Properties
@@ -109,10 +109,10 @@ void SettingPowermeter::fromJson(JsonObject obj) {
                 getVal<bool>(objCfg, "modified", &modified);
 
                 if(modified) {
-                    // Create a new temporary configuration
                     if (255 == id)
                         id = this->pm->getNextId();
 
+                    // Create a new temporary configuration
                     auto cfg = std::make_unique<PowermeterCfg>(id);
                     cfg->pos = pos;
 

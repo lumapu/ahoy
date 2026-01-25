@@ -28,111 +28,110 @@ SettingChanges::SettingChange SettingForecast::getChangeFlag() const {
 }
 
 void SettingForecast::toJson(JsonObject obj, bool includePassword) {
-    obj[F("enabled")] = this->enabled;
-//    obj[F("log_over_webserial")] = this->log_over_webserial;
-//    obj[F("log_over_mqtt")] = this->log_over_mqtt;
-//    obj[F("debug")] = this->debug;
-//    obj[F("mqttSendData")] = this->mqttSendData;
-    JsonArray cfgArr = obj.createNestedArray(F("cfgs"));
+    obj["enabled"] = this->enabled;
+//    obj["log_over_webserial"] = this->log_over_webserial;
+//    obj["log_over_mqtt"] = this->log_over_mqtt;
+//    obj["debug"] = this->debug;
+//    obj["mqttSendData"] = this->mqttSendData;
+    JsonArray cfgArr = obj.createNestedArray("cfgs");
     if(nullptr != this->fo) {
-        this->fo->forEachCfg([cfgArr](ForecastCfg& cfg) {
+        fo->sortBy(&ForecastCfg::pos);
+        uint8_t pos = 0;
+        this->fo->forEachCfg([cfgArr, &pos](ForecastCfg& cfg) {
             JsonObject objCfg = cfgArr.createNestedObject();
-            objCfg[F("id")] = cfg.id;
             // General
-            objCfg[F("enabled")] = cfg.enabled;
-            objCfg[F("name")] = cfg.name;
+            objCfg["id"] = cfg.id;
+            objCfg["pos"] = pos++;
+            objCfg["enabled"] = cfg.enabled;
+            objCfg["name"] = cfg.name;
             // Properties
-            objCfg[F("kwp")] = cfg.kwp;
-            objCfg[F("lat")] = cfg.lat;
-            objCfg[F("lon")] = cfg.lon;
-            objCfg[F("azi")] = cfg.azi;
-            objCfg[F("ele")] = cfg.ele;
+            objCfg["kwp"] = cfg.kwp;
+            objCfg["lat"] = cfg.lat;
+            objCfg["lon"] = cfg.lon;
+            objCfg["azi"] = cfg.azi;
+            objCfg["ele"] = cfg.ele;
             // Service
-            objCfg[F("refresh")] = cfg.refresh;
-            objCfg[F("service")] = (uint8_t)cfg.service;
-            objCfg[F("apiKey")] = cfg.apiKey;
-//            objCfg[F("url")] = cfg.url;
-//            objCfg[F("jsonPathPowerSum")] = cfg.jsonPathPowerSum;
-//            objCfg[F("jsonPathPowerL1")] = cfg.jsonPathPowerL1;
-//            objCfg[F("jsonPathPowerL2")] = cfg.jsonPathPowerL2;
-//            objCfg[F("jsonPathPowerL3")] = cfg.jsonPathPowerL3;
-//            objCfg[F("jsonPathConsum")] = cfg.jsonPathConsum;
-//            objCfg[F("jsonPathDeliver")] = cfg.jsonPathDeliver;
-//            objCfg[F("user")] = cfg.user;
-//            objCfg[F("pass")] = cfg.pass; // do not include password
-//            objCfg[F("cred")] = cfg.cred; // do not include cred
+            objCfg["refresh"] = cfg.refresh;
+            objCfg["service"] = (uint8_t)cfg.service;
+            objCfg["apiKey"] = cfg.apiKey;
+//            objCfg["url"] = cfg.url;
+//            objCfg["jsonPathPowerSum"] = cfg.jsonPathPowerSum;
+//            objCfg["jsonPathPowerL1"] = cfg.jsonPathPowerL1;
+//            objCfg["jsonPathPowerL2"] = cfg.jsonPathPowerL2;
+//            objCfg["jsonPathPowerL3"] = cfg.jsonPathPowerL3;
+//            objCfg["jsonPathConsum"] = cfg.jsonPathConsum;
+//            objCfg["jsonPathDeliver"] = cfg.jsonPathDeliver;
+//            objCfg["user"] = cfg.user;
+//            objCfg["pass"] = cfg.pass; // do not include password
+//            objCfg["cred"] = cfg.cred; // do not include cred
             return true; // continue forEachCfg
         });
     }
 }
 
 void SettingForecast::fromJson(JsonObject obj) {
-    getVal<bool>(obj, F("enabled"), &this->enabled);
-//    getVal<bool>(obj, F("log_over_webserial"), &this->log_over_webserial);
-//    getVal<bool>(obj, F("log_over_mqtt"), &this->log_over_mqtt);
-//    getVal<bool>(obj, F("debug"), &this->debug);
-//    getVal<bool>(obj, F("mqttSendData"), &this->mqttSendData);
-    if (obj.containsKey(F("cfgs"))) {
-        for (uint8_t i = 0; i < obj[F("cfgs")].size(); i++) {
-            JsonObject objCfg = obj[F("cfgs")][i];
-            uint8_t id = this->fo->getNextId();
-            if (objCfg.containsKey(F("id")))
-                getVal<uint8_t>(objCfg, F("id"), &id);
+    getVal<bool>(obj, "enabled", &this->enabled);
+//    getVal<bool>(obj, "log_over_webserial", &this->log_over_webserial);
+//    getVal<bool>(obj, "log_over_mqtt", &this->log_over_mqtt);
+//    getVal<bool>(obj, "debug", &this->debug);
+//    getVal<bool>(obj, "mqttSendData", &this->mqttSendData);
+    if (obj.containsKey("cfgs")) {
+        int8_t pos = -1;
+        for (uint8_t i = 0; i < obj["cfgs"].size(); i++) {
+            JsonObject objCfg = obj["cfgs"][i];
+            uint8_t id = 255;
+            getVal<uint8_t>(objCfg, "id", &id);
+            getVal<int8_t>(objCfg, "pos", &pos);
 
             ForecastCfg* oldCfg = this->fo->findCfgById(id);
 
-            bool removeCfg = false;
-            getVal<bool>(objCfg, F("del"), &removeCfg);
-
-            if (removeCfg) {
+            if (-1 == pos) {
                 if (oldCfg != nullptr)
                     this->fo->removeCfg(oldCfg);
             } else {
                 bool modified = true; // needed if config is read from LittleFS
-                if (objCfg.containsKey(F("id")))
-                    getVal<bool>(objCfg, F("modified"), &modified);
+                if (objCfg.containsKey("id"))
+                    getVal<bool>(objCfg, "modified", &modified);
 
                 if(modified) {
+                    if(255 == id)
+                        id = this->fo->getNextId();
+
                     // Create a new temporary configuration
                     auto cfg = std::make_unique<ForecastCfg>(id);
+                    cfg->pos = pos;
 
                     // General
-                    getVal<bool>(objCfg, F("enabled"), &cfg->enabled);
-                    getString(objCfg, F("name"), cfg->name);
+                    getVal<bool>(objCfg, "enabled", &cfg->enabled);
+                    getString(objCfg, "name", cfg->name);
                     // Properties
-                    getVal<float>(objCfg, F("kwp"), &cfg->kwp);
-                    getVal<float>(objCfg, F("lat"), &cfg->lat);
-                    getVal<float>(objCfg, F("lon"), &cfg->lon);
-                    getVal<float>(objCfg, F("azi"), &cfg->azi);
-                    getVal<float>(objCfg, F("ele"), &cfg->ele);
+                    getVal<float>(objCfg, "kwp", &cfg->kwp);
+                    getVal<float>(objCfg, "lat", &cfg->lat);
+                    getVal<float>(objCfg, "lon", &cfg->lon);
+                    getVal<float>(objCfg, "azi", &cfg->azi);
+                    getVal<float>(objCfg, "ele", &cfg->ele);
                     // Service
-                    getVal<uint32_t>(objCfg, F("refresh"), (uint32_t*)(&cfg->refresh));
-                    getVal<uint8_t>(objCfg, F("service"), (uint8_t*)(&cfg->service));
-                    getString(objCfg, F("apiKey"), cfg->apiKey);
-//                    getString(objCfg, F("url"), cfg->url);
-//                    getString(objCfg, F("user"), cfg->user);
-//                    getString(objCfg, F("pass"), cfg->pass);
-//                    getString(objCfg, F("cred"), cfg->cred);
-//                    getString(objCfg, F("jsonPathPowerSum"), cfg->jsonPathPowerSum);
-//                    getString(objCfg, F("jsonPathPowerL1"), cfg->jsonPathPowerL1);
-//                    getString(objCfg, F("jsonPathPowerL2"), cfg->jsonPathPowerL2);
-//                    getString(objCfg, F("jsonPathPowerL3"), cfg->jsonPathPowerL3);
-//                    getString(objCfg, F("jsonPathConsum"), cfg->jsonPathConsum);
-//                    getString(objCfg, F("jsonPathDeliver"), cfg->jsonPathDeliver);
-
-//                    if (cfg->type == PowermeterCfg::PowermeterType::Shelly) {
-//                        if (!cfg->pass.empty()) {
-//                            cfg->cred = calculateSHA256(cfg->user + ":" + cfg->cred + ":" + cfg->pass);  // Store the hash as cred
-//                            cfg->pass.clear(); // Clear the password
-//                        }
-//                    }
+                    getVal<uint32_t>(objCfg, "refresh", (uint32_t*)(&cfg->refresh));
+                    getVal<uint8_t>(objCfg, "service", (uint8_t*)(&cfg->service));
+                    getString(objCfg, "apiKey", cfg->apiKey);
+//                    getString(objCfg, "url", cfg->url);
+//                    getString(objCfg, "user", cfg->user);
+//                    getString(objCfg, "pass", cfg->pass);
+//                    getString(objCfg, "cred", cfg->cred);
+//                    getString(objCfg, "jsonPathPowerSum", cfg->jsonPathPowerSum);
+//                    getString(objCfg, "jsonPathPowerL1", cfg->jsonPathPowerL1);
+//                    getString(objCfg, "jsonPathPowerL2", cfg->jsonPathPowerL2);
+//                    getString(objCfg, "jsonPathPowerL3", cfg->jsonPathPowerL3);
+//                    getString(objCfg, "jsonPathConsum", cfg->jsonPathConsum);
+//                    getString(objCfg, "jsonPathDeliver", cfg->jsonPathDeliver);
 
                     // Replace the old configuration with the new one
                     if (oldCfg != nullptr)
                         this->fo->replaceCfg(std::move(cfg));
                     else
                         this->fo->addCfg(std::move(cfg));
-                }
+                } else
+                    oldCfg->pos = pos;
             }
         }
     }

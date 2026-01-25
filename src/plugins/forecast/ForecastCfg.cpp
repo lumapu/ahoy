@@ -16,6 +16,7 @@
 
 ForecastCfg::ForecastCfg(uint8_t id)
     : id {id}
+    , pos {0}
     , generation {0}
 
     , enabled {false}

@@ -54,6 +54,8 @@ class ZeroExportGroup {
         // json stored settings
         // General
         uint8_t id;
+        uint8_t pos;
+        std::atomic<uint8_t> generation; // used to identify the version of the configuration
         bool enabled;
         char name[MaxLengthName];
 

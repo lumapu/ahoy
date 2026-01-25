@@ -506,7 +506,7 @@ class WebServer : public Component {
         Settings::Config *mConfig = nullptr;
 
         File mUploadFp;
-        bool mUploadFail = false;
+        bool mUploadFail;
 
         StaticJsonDocument<5000> wsJson;
         #if defined(ESP32)

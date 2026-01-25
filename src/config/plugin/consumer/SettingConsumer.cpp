@@ -27,85 +27,89 @@ SettingChanges::SettingChange SettingConsumer::getChangeFlag() const {
 }
 
 void SettingConsumer::toJson(JsonObject obj, bool includePassword) {
-    obj[F("enabled")] = this->enabled;
-    obj[F("log_over_webserial")] = this->log_over_webserial;
-    obj[F("log_over_mqtt")] = this->log_over_mqtt;
-    obj[F("debug")] = this->debug;
-    JsonArray cfgArr = obj.createNestedArray(F("cfgs"));
+    obj["enabled"] = this->enabled;
+    obj["log_over_webserial"] = this->log_over_webserial;
+    obj["log_over_mqtt"] = this->log_over_mqtt;
+    obj["debug"] = this->debug;
+    JsonArray cfgArr = obj.createNestedArray("cfgs");
     if(nullptr != this->con) {
-        con->forEachCfg([cfgArr](ConsumerCfg& cfg) {
+        con->sortBy(&ConsumerCfg::pos);
+        uint8_t pos = 0;
+        con->forEachCfg([cfgArr, &pos](ConsumerCfg& cfg) {
             JsonObject objCfg = cfgArr.createNestedObject();
             // General
-            objCfg[F("id")] = cfg.id;
-            objCfg[F("enabled")] = cfg.enabled;
-            objCfg[F("name")] = cfg.name;
+            objCfg["id"] = cfg.id;
+            objCfg["pos"] = pos++;
+            objCfg["enabled"] = cfg.enabled;
+            objCfg["name"] = cfg.name;
             // Powermeter
-            objCfg[F("pmId")] = cfg.pmId;
-            objCfg[F("pmTarget")] = (uint8_t)cfg.pmTarget;
+            objCfg["pmId"] = cfg.pmId;
+            objCfg["pmTarget"] = (uint8_t)cfg.pmTarget;
             // Properties
-            objCfg[F("type")] = (uint8_t)cfg.type;
-            objCfg[F("refresh")] = cfg.refresh;
+            objCfg["type"] = (uint8_t)cfg.type;
+            objCfg["refresh"] = cfg.refresh;
             // Properties State
-            objCfg[F("urlState")] = cfg.urlState;
-            objCfg[F("jsonPathState")] = cfg.jsonPathState;
-            objCfg[F("jsonPathPercent")] = cfg.jsonPathPercent;
-            objCfg[F("jsonPathPower")] = cfg.jsonPathPower;
+            objCfg["urlState"] = cfg.urlState;
+            objCfg["jsonPathState"] = cfg.jsonPathState;
+            objCfg["jsonPathPercent"] = cfg.jsonPathPercent;
+            objCfg["jsonPathPower"] = cfg.jsonPathPower;
             // Properties Set
-            objCfg[F("urlSet")] = cfg.urlSet;
-            objCfg[F("varState")] = cfg.varState;
-            objCfg[F("varPercent")] = cfg.varPercent;
-            return true; // continue loopThroughCfgs
+            objCfg["urlSet"] = cfg.urlSet;
+            objCfg["varState"] = cfg.varState;
+            objCfg["varPercent"] = cfg.varPercent;
+            return true; // continue forEachCfg
         });
     }
 }
 
 void SettingConsumer::fromJson(JsonObject obj) {
-    getVal<bool>(obj, F("enabled"), &this->enabled);
-    getVal<bool>(obj, F("log_over_webserial"), &this->log_over_webserial);
-    getVal<bool>(obj, F("log_over_mqtt"), &this->log_over_mqtt);
-    getVal<bool>(obj, F("debug"), &this->debug);
-    if (obj.containsKey(F("cfgs"))) {
-        for(uint8_t i = 0; i < obj[F("cfgs")].size(); i++) {
-            JsonObject objCfg = obj[F("cfgs")][i];
-            uint8_t id = this->con->getNumberOfCfgs();
-            if(objCfg.containsKey(F("id")))
-                getVal<uint8_t>(objCfg, F("id"), &id);
+    getVal<bool>(obj, "enabled", &this->enabled);
+    getVal<bool>(obj, "log_over_webserial", &this->log_over_webserial);
+    getVal<bool>(obj, "log_over_mqtt", &this->log_over_mqtt);
+    getVal<bool>(obj, "debug", &this->debug);
+    if (obj.containsKey("cfgs")) {
+        int8_t pos = -1;
+        for(uint8_t i = 0; i < obj["cfgs"].size(); i++) {
+            JsonObject objCfg = obj["cfgs"][i];
+            uint8_t id = 255;
+            getVal<uint8_t>(objCfg, "id", &id);
+            getVal<int8_t>(objCfg, "pos", &pos);
 
             ConsumerCfg* oldCfg = this->con->findCfgById(id);
 
-            bool removeCfg = false;
-            getVal<bool>(objCfg, F("del"), &removeCfg);
-
-            if(removeCfg) {
+            if(-1 == pos) {
                 if (oldCfg != nullptr)
                     this->con->removeCfg(oldCfg);
             } else {
                 bool modified = true; // needed if config is read from LittleFS
-                if (objCfg.containsKey(F("id")))
-                    getVal<bool>(objCfg, F("modified"), &modified);
+                getVal<bool>(objCfg, "modified", &modified);
 
                 if(modified) {
+                    if(255 == id)
+                        id = this->con->getNumberOfCfgs();
+
                     // Create a new temporary configuration
                     auto cfg = std::make_unique<ConsumerCfg>(id);
+                    cfg->pos = pos;
 
                     // General
-                    getVal<bool>(objCfg, F("enabled"), &cfg->enabled);
-                    getString(objCfg, F("name"), cfg->name);
+                    getVal<bool>(objCfg, "enabled", &cfg->enabled);
+                    getString(objCfg, "name", cfg->name);
                     // Powermeter
-                    getVal<uint8_t>(objCfg, F("pmId"), (uint8_t*)(&cfg->pmId));
-                    getVal<uint8_t>(objCfg, F("pmTarget"), (uint8_t*)(&cfg->pmTarget));
+                    getVal<uint8_t>(objCfg, "pmId", (uint8_t*)(&cfg->pmId));
+                    getVal<uint8_t>(objCfg, "pmTarget", (uint8_t*)(&cfg->pmTarget));
                     // Properties
-                    getVal<uint8_t>(objCfg, F("type"), (uint8_t*)(&cfg->type));
-                    getVal<uint8_t>(objCfg, F("refresh"), (uint8_t*)(&cfg->refresh));
+                    getVal<uint8_t>(objCfg, "type", (uint8_t*)(&cfg->type));
+                    getVal<uint8_t>(objCfg, "refresh", (uint8_t*)(&cfg->refresh));
                     // Properties State
-                    getString(objCfg, F("urlState"), cfg->urlState);
-                    getString(objCfg, F("jsonPathState"), cfg->jsonPathState);
-                    getString(objCfg, F("jsonPathPercent"), cfg->jsonPathPercent);
-                    getString(objCfg, F("jsonPathPower"), cfg->jsonPathPower);
+                    getString(objCfg, "urlState", cfg->urlState);
+                    getString(objCfg, "jsonPathState", cfg->jsonPathState);
+                    getString(objCfg, "jsonPathPercent", cfg->jsonPathPercent);
+                    getString(objCfg, "jsonPathPower", cfg->jsonPathPower);
                     // Properties Set
-                    getString(objCfg, F("urlSet"), cfg->urlSet);
-                    getString(objCfg, F("varState"), cfg->varState);
-                    getString(objCfg, F("varPercent"), cfg->varPercent);
+                    getString(objCfg, "urlSet", cfg->urlSet);
+                    getString(objCfg, "varState", cfg->varState);
+                    getString(objCfg, "varPercent", cfg->varPercent);
 
 
                     // Replace the old configuration with the new one
@@ -113,7 +117,8 @@ void SettingConsumer::fromJson(JsonObject obj) {
                         this->con->replaceCfg(std::move(cfg));
                     else
                         this->con->addCfg(std::move(cfg));
-                }
+                } else
+                    oldCfg->pos = pos;
             }
         }
     }
