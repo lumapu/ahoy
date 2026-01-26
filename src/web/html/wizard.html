@@ -67,7 +67,7 @@
 
             function checkConnection(ssid, cnt) {
                 getAjax("/api/info", (o) => {
-                    if(o.success == true) {
+                    if(('success' in o) && (o.success == true)) {
                         if(o.connected) {
                             document.getElementById("form").replaceChildren(
                                 ml("div", {class: "row my-2"}, [

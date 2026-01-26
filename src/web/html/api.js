@@ -425,9 +425,11 @@ function getAjax(url, ptr, method="GET", json=null) {
     }
     function p() {
         if(xhr.readyState == 4) {
-            if(null != xhr.responseText) {
-                if(null != ptr)
+            if(null != ptr) {
+                if(xhr.responseText.length > 0)
                     ptr(JSON.parse(xhr.responseText));
+                else
+                    ptr(JSON.parse("{}"))
             }
         }
     }
