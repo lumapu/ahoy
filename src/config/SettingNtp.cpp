@@ -27,7 +27,7 @@ void SettingNtp::toJson(JsonObject obj, bool includePassword) {
     obj[F("intvl")] = this->interval;
 }
 
-void SettingNtp::fromJson(JsonObject obj) {
+void SettingNtp::fromJson(JsonObject obj, bool fromFile) {
     getString(obj, F("addr"), this->addr);
     getVal<uint16_t>(obj, F("port"), &this->port);
     getVal<uint16_t>(obj, F("intvl"), &this->interval);

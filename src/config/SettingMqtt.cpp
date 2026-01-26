@@ -39,7 +39,7 @@ void SettingMqtt::toJson(JsonObject obj, bool includePassword) {
     obj[F("retain")] = enableRetain;
 }
 
-void SettingMqtt::fromJson(JsonObject obj) {
+void SettingMqtt::fromJson(JsonObject obj, bool fromFile) {
     getVal<bool>(obj, F("en"), &this->enabled);
     getString(obj, F("broker"), this->broker);
     getVal<uint16_t>(obj, F("port"), &this->port);

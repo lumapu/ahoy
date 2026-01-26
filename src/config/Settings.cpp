@@ -121,7 +121,7 @@ bool Settings::readSettings(const char* path, bool skipCrcCheck) {
         } else
             retval = true;
 
-        fromJson(root.as<JsonObject>());
+        fromJson(root.as<JsonObject>(), true);
     }
 
     this->bootDone = true;
@@ -190,12 +190,12 @@ void Settings::toJson(JsonObject obj) {
     }
 }
 
-bool Settings::fromJson(JsonObject obj) {
+bool Settings::fromJson(JsonObject obj, bool fromFile) {
     SettingChanges changes;
     for (const auto& elm : settings) {
         if(obj.containsKey(elm->getKey())) {
             String before = getJsonString(elm);
-            elm->fromJson(obj[elm->getKey()]);
+            elm->fromJson(obj[elm->getKey()], fromFile);
             if(this->bootDone) {
                 String updated = getJsonString(elm);
                 if(!updated.equals(before)) {

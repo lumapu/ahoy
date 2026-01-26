@@ -31,7 +31,7 @@ void SettingWifi::toJson(JsonObject obj, bool includePassword) {
     obj[F("hidden")] = this->isHidden;
 }
 
-void SettingWifi::fromJson(JsonObject obj) {
+void SettingWifi::fromJson(JsonObject obj, bool fromFile) {
     getChar(obj, F("ssid"), this->stationSsid, MaxSsidLength);
     getChar(obj, F("pwd"), this->stationPwd, MaxPasswordLength);
     getVal<bool>(obj, F("hidden"), &this->isHidden);

@@ -129,7 +129,7 @@ class Settings {
         }
 
         void toJson(JsonObject obj);
-        bool fromJson(JsonObject obj);
+        bool fromJson(JsonObject obj, bool fromFile);
         bool readSettings(const char* path, bool skipCrcCheck = false);
 
     private:

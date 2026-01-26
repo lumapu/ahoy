@@ -38,7 +38,7 @@ void SettingSystem::toJson(JsonObject obj, bool includePassword) {
     obj[F("timezone")] = this->timezone;
 }
 
-void SettingSystem::fromJson(JsonObject obj) {
+void SettingSystem::fromJson(JsonObject obj, bool fromFile) {
     getString(obj, F("name"), this->deviceName);
     getString(obj, F("pwd"), this->adminPwd);
     getVal<uint16_t>(obj, F("prot_mask"), &this->protectionMask);

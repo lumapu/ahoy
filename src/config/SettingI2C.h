@@ -23,7 +23,7 @@ class SettingI2C : public SettingBase {
         const char* getKey() override;
         SettingChange getChangeFlag() const override;
         void toJson(JsonObject obj, bool includePassword = false) override;
-        void fromJson(JsonObject obj) override;
+        void fromJson(JsonObject obj, bool fromFile) override;
 
     public:
         bool enabled;

@@ -31,7 +31,7 @@ void SettingSun::toJson(JsonObject obj, bool includePassword) {
     obj[F("offsEve")] = evening;
 }
 
-void SettingSun::fromJson(JsonObject obj) {
+void SettingSun::fromJson(JsonObject obj, bool fromFile) {
     getVal<float>(obj, F("lat"), &this->lat);
     getVal<float>(obj, F("lon"), &this->lon);
     getVal<int16_t>(obj, F("offs"), &this->offsetSecMorning);

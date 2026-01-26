@@ -35,7 +35,7 @@ void SettingEthernet::toJson(JsonObject obj, bool includePassword) {
     obj[F("rst")]  = this->pinRst;
 }
 
-void SettingEthernet::fromJson(JsonObject obj) {
+void SettingEthernet::fromJson(JsonObject obj, bool fromFile) {
     getVal<bool>(obj, F("en"), &this->enabled);
     getVal<uint8_t>(obj, F("cs"), &this->pinCs);
     getVal<uint8_t>(obj, F("sclk"), &this->pinSclk);

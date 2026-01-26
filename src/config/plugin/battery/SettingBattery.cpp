@@ -55,7 +55,7 @@ void SettingBattery::toJson(JsonObject obj, bool includePassword) {
     }
 }
 
-void SettingBattery::fromJson(JsonObject obj) {
+void SettingBattery::fromJson(JsonObject obj, bool fromFile) {
     getVal<bool>(obj, "enabled", &this->enabled);
     getVal<bool>(obj, "log_over_webserial", &this->log_over_webserial);
     getVal<bool>(obj, "log_over_mqtt", &this->log_over_mqtt);

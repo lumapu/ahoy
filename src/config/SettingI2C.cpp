@@ -35,7 +35,7 @@ void SettingI2C::toJson(JsonObject obj, bool includePassword) {
     obj[F("freq")] = this->freq;
 }
 
-void SettingI2C::fromJson(JsonObject obj) {
+void SettingI2C::fromJson(JsonObject obj, bool fromFile) {
     getVal<bool>(obj, F("en"), &this->enabled);
     getVal<uint8_t>(obj, F("pinSDA"), &this->pinSDA);
     getVal<uint8_t>(obj, F("pinSCL"), &this->pinSCL);

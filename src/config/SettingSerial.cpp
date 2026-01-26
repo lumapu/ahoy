@@ -43,7 +43,7 @@ void SettingSerial::toJson(JsonObject obj, bool includePassword) {
     obj[F("syslog_port")] = this->syslogPort;
 }
 
-void SettingSerial::fromJson(JsonObject obj) {
+void SettingSerial::fromJson(JsonObject obj, bool fromFile) {
     getVal<bool>(obj, F("show"), &this->showIv);
     getVal<bool>(obj, F("debug"), &this->debug);
     getVal<bool>(obj, F("prv"), &this->privacyLog);

@@ -31,7 +31,7 @@ void SettingStaticIp::toJson(JsonObject obj, bool includePassword) {
     obj[F("gtwy")] = String(buf);
 }
 
-void SettingStaticIp::fromJson(JsonObject obj) {
+void SettingStaticIp::fromJson(JsonObject obj, bool fromFile) {
     if(obj.containsKey(F("ip")))
         ip2Arr(this->ip, obj[F("ip")].as<const char*>());
     if(obj.containsKey(F("mask")))

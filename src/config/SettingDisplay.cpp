@@ -52,7 +52,7 @@ void SettingDisplay::toJson(JsonObject obj, bool includePassword) {
     obj[F("pirPin")] = this->pirPin;
 }
 
-void SettingDisplay::fromJson(JsonObject obj) {
+void SettingDisplay::fromJson(JsonObject obj, bool fromFile) {
     getVal<uint8_t>(obj, F("type"), &this->type);
     getVal<bool>(obj, F("pwrSafe"), &this->pwrSaveAtIvOffline);
     getVal<uint8_t>(obj, F("screenSaver"), &this->screenSaver);

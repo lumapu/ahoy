@@ -30,7 +30,7 @@ void SettingNvs::toJson(JsonObject obj, bool includePassword) {
     obj[F("i2cAddress")] = this->i2cAddress;
 }
 
-void SettingNvs::fromJson(JsonObject obj) {
+void SettingNvs::fromJson(JsonObject obj, bool fromFile) {
     getVal<bool>(obj, F("en"), &this->enabled);
     getVal<uint8_t>(obj, F("mode"), (uint8_t*)(&this->mode));
     getVal<uint16_t>(obj, F("size"), &this->size);

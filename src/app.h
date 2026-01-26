@@ -290,7 +290,7 @@ class app : public IApp, ComponentControl {
         }
 
         void setWifiCredentials(JsonObject obj) {
-            mConfig->wifi.fromJson(obj);
+            mConfig->wifi.fromJson(obj, false);
             this->credentialsChanged = true;
             this->mNetwork->updateWifiCredentials(this->mConfig->wifi.stationSsid, this->mConfig->wifi.stationPwd);
         }
@@ -336,7 +336,7 @@ class app : public IApp, ComponentControl {
         }
 
         bool setConfiguration(JsonObject obj) {
-            bool retval = mSettings.fromJson(obj);
+            bool retval = mSettings.fromJson(obj, false);
             if(retval)
                 retval = mSettings.saveSettings();
 

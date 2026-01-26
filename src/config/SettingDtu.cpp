@@ -45,6 +45,7 @@ void SettingDtu::toJson(JsonObject obj, bool includePassword) {
         this->sys->loopThroughInverters([ivArr, includePassword, &pos](Inverter* iv) {
             if(iv->info.serial.u64 != 0ULL) {
                 JsonObject o = ivArr.createNestedObject();
+                iv->setIndex(pos);
                 o["pos"] = pos++;
                 o["en"] = iv->enable;
                 o["name"] = iv->name;
@@ -63,7 +64,7 @@ void SettingDtu::toJson(JsonObject obj, bool includePassword) {
     }
 }
 
-void SettingDtu::fromJson(JsonObject obj) {
+void SettingDtu::fromJson(JsonObject obj, bool fromFile) {
     getVal<uint16_t>(obj, "intvl", &this->sendInterval);
     getVal<bool>(obj, "rstMidNight", &this->rstValsAtMidNight);
     getVal<bool>(obj, "rstNotAvail", &this->rstValsNotAvail);
@@ -94,6 +95,9 @@ void SettingDtu::fromJson(JsonObject obj) {
                 if(nullptr == iv)
                     iv = this->sys->addInverter(serial);
 
+                if(fromFile)
+                    iv->setIndex(i);
+
                 getString(ivObj, "name", iv->name);
                 getVal<uint8_t>(ivObj, "freq", [&iv](uint8_t val) { iv->setCmtFrequencyIndex(val); });
                 getVal<uint8_t>(ivObj, "pa", [&iv](uint8_t val) { iv->setPowerLevel(val); });
@@ -114,7 +118,7 @@ void SettingDtu::fromJson(JsonObject obj) {
                 getVal<bool>(ivObj, "en", &iv->enable);
             }
 
-            iv->setIndex(pos);
+            iv->setIndex((fromFile) ? i : pos);
         }
     }
 }

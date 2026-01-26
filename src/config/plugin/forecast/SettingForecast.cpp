@@ -69,7 +69,7 @@ void SettingForecast::toJson(JsonObject obj, bool includePassword) {
     }
 }
 
-void SettingForecast::fromJson(JsonObject obj) {
+void SettingForecast::fromJson(JsonObject obj, bool fromFile) {
     getVal<bool>(obj, "enabled", &this->enabled);
 //    getVal<bool>(obj, "log_over_webserial", &this->log_over_webserial);
 //    getVal<bool>(obj, "log_over_mqtt", &this->log_over_mqtt);

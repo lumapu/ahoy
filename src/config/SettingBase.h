@@ -53,7 +53,7 @@ class SettingBase {
         virtual const char* getKey() = 0;
         virtual SettingChange getChangeFlag() const = 0;
         virtual void toJson(JsonObject obj, bool includePassword = false) = 0;
-        virtual void fromJson(JsonObject obj) = 0;
+        virtual void fromJson(JsonObject obj, bool fromFile = false) = 0;
 
         void setDefaultDeviceName(std::string& deviceName);
         void setHmSystem(HmSystem *sys);

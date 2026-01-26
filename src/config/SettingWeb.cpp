@@ -25,7 +25,7 @@ void SettingWeb::toJson(JsonObject obj, bool includePassword) {
     obj[F("cst_lnk_txt")] = this->customLinkText;
 }
 
-void SettingWeb::fromJson(JsonObject obj) {
+void SettingWeb::fromJson(JsonObject obj, bool fromFile) {
     getString(obj, F("cst_lnk"), this->customLink);
     getString(obj, F("cst_lnk_txt"), this->customLinkText);
 }

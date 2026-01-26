@@ -33,7 +33,7 @@ void SettingCmt::toJson(JsonObject obj, bool includePassword) {
     obj[F("irq")]  = this->pinIrq;
 }
 
-void SettingCmt::fromJson(JsonObject obj) {
+void SettingCmt::fromJson(JsonObject obj, bool fromFile) {
     getVal<bool>(obj, F("en"), &this->enabled);
     getVal<uint8_t>(obj, F("clk"), &this->pinSclk);
     getVal<uint8_t>(obj, F("dio"), &this->pinSdio);

@@ -11,8 +11,6 @@
 #include "SettingBase.h"
 
 class SettingDtu : public SettingBase {
-    private: /*types*/
-
     public:
         SettingDtu();
         virtual ~SettingDtu() = default;
@@ -20,7 +18,7 @@ class SettingDtu : public SettingBase {
         const char* getKey() override;
         SettingChange getChangeFlag() const override;
         void toJson(JsonObject obj, bool includePassword = false) override;
-        void fromJson(JsonObject obj) override;
+        void fromJson(JsonObject obj, bool fromFile) override;
 
     public:
         uint16_t sendInterval;

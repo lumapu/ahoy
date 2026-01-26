@@ -35,7 +35,7 @@ void SettingNrf::toJson(JsonObject obj, bool includePassword) {
     obj[F("irq")]       = this->pinIrq;
 }
 
-void SettingNrf::fromJson(JsonObject obj) {
+void SettingNrf::fromJson(JsonObject obj, bool fromFile) {
     getVal<bool>(obj, F("en"), &this->enabled);
     getVal<uint8_t>(obj, F("cs"), &this->pinCs);
     getVal<uint8_t>(obj, F("ce"), &this->pinCe);
