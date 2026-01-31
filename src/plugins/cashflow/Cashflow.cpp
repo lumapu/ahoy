@@ -18,10 +18,12 @@ Cashflow::Cashflow(IApp *app, HmSystem *sys, HttpClientQueue* httpQueue, NewData
 
     , cfg {nullptr}
 
+    #if defined(ENABLE_MQTT)
 //    , mqttTopic {}
 //    , mqttSendData {false}
 //    , mqttSendDataAsJSON {false}
-//    , mqtt {nullptr}
+        , mqtt {nullptr}
+    #endif /*ENABLE_MQTT*/
 
     , isInitialized {false}
 
@@ -35,6 +37,14 @@ Cashflow::Cashflow(IApp *app, HmSystem *sys, HttpClientQueue* httpQueue, NewData
 //    , val {}
 //    , txTopic {}
 //    , txPayload {}
+
+    , cfgs {}
+    , deferredCfgDeletes {}
+
+    , sumConsum {}
+    , sumDeliver {}
+
+    , networkConnected {false}
 {}
 
 

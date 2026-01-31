@@ -76,10 +76,10 @@ class ForecastCfg {
         std::string apiKey;
 
         ForecastState state;
+        std::string url;
 
         uint8_t errorState;
 
-        std::string url;
         uint32_t previousTsp;
         uint32_t wait;
 
