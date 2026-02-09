@@ -10,6 +10,7 @@
 #include "../core/Component.hpp"
 #include "common/AhoyTypes.hpp" // e.g. AhoyLib::Serial
 #include "CommQueue.hpp"
+#include "InverterProcessor.hpp"
 #include <Arduino.h>
 #include "../utils/crc.h"
 #include "../utils/timemonitor.h"
@@ -94,10 +95,11 @@ class Communication : public CommQueue, public Component {
         States state;
         QueueElement el;
 
+        InverterProcessor inverterProcessor;
+
         bool privacyMode;
         bool serialDebug;
         bool printWholeTrace;
-        bool showAlarm223;
 
         TimeMonitor waitTime;
         std::array<frame, MaxPayloadEntries> localPayloadBuffer;
@@ -111,7 +113,6 @@ class Communication : public CommQueue, public Component {
         Listener cbPwrAck;
         Listener cbPwrPowerAck;
         Listener cbPwrRebootAck;
-        Listener cbAlarm;
         uint32_t lastEmptyQueueMillis;
 
         bool printSequenceDuration;

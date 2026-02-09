@@ -1,0 +1,58 @@
+#ifndef __DATA_POINT_HPP__
+#define __DATA_POINT_HPP__
+
+#include "SubscriptionTopic.hpp"
+#include <cstdint>
+
+namespace DataManagement {
+
+struct DataPoint {
+    float value;
+    uint32_t timestamp;           // Last update
+    uint32_t lastChangeTimestamp; // Last actual value change
+    uint32_t ttl;                 // Time-to-live in ms
+
+    DataPoint()
+        : value(0.0f)
+        , timestamp(0)
+        , lastChangeTimestamp(0)
+        , ttl(0)
+    {}
+
+    bool isValid(uint32_t currentTime) const {
+        return (currentTime - timestamp) < ttl;
+    }
+
+    bool isExpired(uint32_t currentTime) const {
+        return !isValid(currentTime);
+    }
+};
+
+enum class SubscriberPriority : uint8_t {
+    Critical = 0,
+    High = 1,
+    Normal = 2,
+    Low = 3
+};
+
+struct DcStringData {
+    float power;
+    float voltage;
+    float current;
+
+    DcStringData()
+        : power(0.0f)
+        , voltage(0.0f)
+        , current(0.0f)
+        {}
+
+    DcStringData(float p, float v, float c)
+        : power(p)
+        , voltage(v)
+        , current(c)
+        {}
+};
+
+} // namespace DataManagement
+
+#endif // __DATA_POINT_HPP__

@@ -92,9 +92,8 @@ bool PubMqttInverter::publishPayload() {
         uint8_t cmd = pair.second;
         Inverter *iv = pair.first;
 
-        record_t *rec = iv->getRecordStruct(cmd);
         snprintf(this->subTopic.data(), this->subTopic.size(), "%s/last_success", iv->name.c_str());
-        snprintf(this->val.data(), this->val.size(), "%d", rec->ts);
+        snprintf(this->val.data(), this->val.size(), "%d", iv->lastHeartbeat);
         if(!publish(this->subTopic.data(), this->val.data(), true, QOS_0))
             return false;
 
@@ -108,25 +107,27 @@ bool PubMqttInverter::publishPayload() {
         if(InverterDevInform_All == cmd) {
             snprintf(this->subTopic.data(), this->subTopic.size(), "%s/firmware", iv->name.c_str());
             snprintf(this->val.data(), this->val.size(), "{\"version\":%d,\"build_year\":\"%d\",\"build_month_day\":%d,\"build_hour_min\":%d,\"bootloader\":%d}",
-                static_cast<int>(iv->getChannelFieldValue(CH0, FLD_FW_VERSION, rec)),
-                static_cast<int>(iv->getChannelFieldValue(CH0, FLD_FW_BUILD_YEAR, rec)),
-                static_cast<int>(iv->getChannelFieldValue(CH0, FLD_FW_BUILD_MONTH_DAY, rec)),
-                static_cast<int>(iv->getChannelFieldValue(CH0, FLD_FW_BUILD_HOUR_MINUTE, rec)),
-                static_cast<int>(iv->getChannelFieldValue(CH0, FLD_BOOTLOADER_VER, rec)));
+                static_cast<int>(iv->info.firmwareVersion),
+                static_cast<int>(iv->info.firmwareBuild[0]),
+                static_cast<int>(iv->info.firmwareBuild[1]),
+                static_cast<int>(iv->info.firmwareBuild[2]),
+                static_cast<int>(iv->info.bootloaderVersion));
         } else if(InverterDevInform_Simple == cmd) {
             snprintf(this->subTopic.data(), this->subTopic.size(), "%s/hardware", iv->name.c_str());
             snprintf(this->val.data(), this->val.size(), "{\"part\":%d,\"version\":\"%d\",\"grid_profile_code\":%d,\"grid_profile_version\":%d}",
-                static_cast<int>(iv->getChannelFieldValue(CH0, FLD_PART_NUM, rec)),
-                static_cast<int>(iv->getChannelFieldValue(CH0, FLD_HW_VERSION, rec)),
-                static_cast<int>(iv->getChannelFieldValue(CH0, FLD_GRID_PROFILE_CODE, rec)),
-                static_cast<int>(iv->getChannelFieldValue(CH0, FLD_GRID_PROFILE_VERSION, rec)));
+                static_cast<int>(iv->info.partNumber),
+                static_cast<int>(iv->info.hardwareVersion),
+                static_cast<int>(iv->info.gridProfileCode),
+                static_cast<int>(iv->info.gridProfileVersion));
         } else {
 #warning("getMaxAllocHeap used here, ensure sufficient memory is available!")
             DynamicJsonDocument doc(300);
 
             if(InverterStatus::OFF != iv->getStatus())
-                totalTimestamp[iv->getIndex()] = rec->ts;
+                totalTimestamp[iv->getIndex()] = iv->lastHeartbeat;
 
+            #warning reenable, subscribe
+            /*
             for(uint8_t i = 0; i < rec->length; i++) {
                 bool retained = false;
                 if (RealTimeRunData_Debug == cmd) {
@@ -171,7 +172,7 @@ bool PubMqttInverter::publishPayload() {
                         if(!publish(this->subTopic.data(), this->val.data(), retained, qos))
                             return false;
                 }
-            }
+            }*/
         }
 
         if(!publishRadioStatistics(iv))
@@ -181,7 +182,8 @@ bool PubMqttInverter::publishPayload() {
 }
 
 bool PubMqttInverter::publishTotal() {
-    float total[6] = {0, 0, 0, 0, this->sys->getTotalMaxPower().second, 0};
+    #warning aggreation needed
+    /*float total[6] = {0, 0, 0, 0, this->sys->getTotalMaxPower().second, 0};
     uint8_t fld[6] = {FLD_PAC, FLD_YT, FLD_YD, FLD_PDC, FLD_MP, FLD_NUM_ONLINE};
     for(auto&& el : this->totalTimestamp) {
         Inverter* iv = this->sys->findInverterById(el.first);
@@ -222,7 +224,7 @@ bool PubMqttInverter::publishTotal() {
     if (this->sendJson) {
         if(!publish("total", this->val.data(), true, QOS_0))
             return false;
-    }
+    }*/
 
     return true;
 }

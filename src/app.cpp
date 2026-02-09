@@ -289,9 +289,6 @@ void app::setup() {
         [this]() {
             this->web.setup(mConfig PLUGIN_ARGS);
             this->api.setup(&mSettings PLUGIN_ARGS);
-            this->payloadLoop.addListener([this](uint8_t cmd, Inverter *iv) {
-                this->web.payloadEvent(cmd, iv);
-            });
         },
         [this]() { this->web.lastWill(); }
     );
@@ -434,6 +431,8 @@ void app::setup() {
         this->led.updateLed(iv);
     });
 
+
+    registerComponent(&Data, nullptr, [this]() { Data.loop(); });
 
     // call all registered component setups
     componentSetup();

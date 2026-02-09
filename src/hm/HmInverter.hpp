@@ -14,9 +14,11 @@
 #include "HeuristicInverter.hpp"
 #include "HmInverterCommunication.hpp"
 #include "hmDefines.h"
+#include "InverterDataFields.hpp"
 #include "AhoyInverterInfo.hpp"
+#include "AhoyInverterStats.hpp"
 #include "AhoyAlarmParser.hpp"
-#include "../hms/hmsDefines.h"
+#include "common/AhoyTypes.hpp"
 #include "../appInterface.h"
 #include <memory>
 #include <queue>
@@ -24,52 +26,8 @@
 
 #include "Radio.hpp"
 
-/**
- * For values which are of interest and not transmitted by the inverter can be
- * calculated automatically.
- * A list of functions can be linked to the assignment and will be executed
- * automatically. Their result does not differ from original read values.
- */
-// prototypes
-float calcYieldTotalCh0(Inverter *iv, uint8_t arg0);
-float calcYieldDayCh0(Inverter *iv, uint8_t arg0);
-float calcUdcCh(Inverter *iv, uint8_t arg0);
-float calcPowerDcCh0(Inverter *iv, uint8_t arg0);
-float calcEffiencyCh0(Inverter *iv, uint8_t arg0);
-float calcIrradiation(Inverter *iv, uint8_t arg0);
-float calcMaxPowerAcCh0(Inverter *iv, uint8_t arg0);
-float calcMaxPowerDc(Inverter *iv, uint8_t arg0);
-float calcMaxTemperature(Inverter *iv, uint8_t arg0);
-
-using func_t = float (Inverter *, uint8_t);
-
-struct calcFunc_t {
-    uint8_t funcId; // unique id
-    func_t*  func;  // function pointer
-};
-
-struct record_t {
-    byteAssign_t* assign = nullptr; // assignment of bytes in payload
-    uint8_t length = 0;             // length of the assignment list
-    float *record = nullptr;        // data pointer
-    uint32_t ts = 0;                // Timestamp of last received payload
-    uint8_t pyldLen = 0;            // expected payload length for plausibility check
-};
-
-// list of all available functions, mapped in hmDefines.h
-const calcFunc_t calcFunctions[] = {
-    { CALC_YT_CH0,   &calcYieldTotalCh0  },
-    { CALC_YD_CH0,   &calcYieldDayCh0    },
-    { CALC_UDC_CH,   &calcUdcCh          },
-    { CALC_PDC_CH0,  &calcPowerDcCh0     },
-    { CALC_EFF_CH0,  &calcEffiencyCh0    },
-    { CALC_IRR_CH,   &calcIrradiation    },
-    { CALC_MPAC_CH0, &calcMaxPowerAcCh0  },
-    { CALC_MPDC_CH,  &calcMaxPowerDc     },
-    { CALC_MT_CH0,   &calcMaxTemperature }
-};
-
-class Inverter : public HmInverterCommunication {
+using namespace AhoyLib;
+class Inverter : public HmInverterCommunication, AhoyInverterStats {
     public: /*types*/
         static constexpr uint8_t NoIndex = 255;
         #if defined(ESP32)
@@ -93,17 +51,13 @@ class Inverter : public HmInverterCommunication {
 
         using OnStateChange = std::function<void(Inverter *iv, InverterStatus oldState, InverterStatus newState)>;
 
-        using HmSerial = AhoyLib::HmSerial;
-        using Generation = AhoyLib::Generation;
-        using AhoyInverterInfo = AhoyLib::AhoyInverterInfo;
-
     private: /*types*/
         static constexpr uint8_t MaxGridArrayLength = 150;
         using AlarmEntry = AhoyAlarmParser::AlarmEntry;
 
     public:
         Inverter(const HmSerial &serial);
-        ~Inverter();
+        virtual ~Inverter() = default;
 
         void reset(bool clearTs = false);
 
@@ -111,14 +65,14 @@ class Inverter : public HmInverterCommunication {
 
         void setOnStateChangeListener(OnStateChange onStateChange);
 
-        AhoyLib::Generation getGeneration();
+        Generation getGeneration();
 
         bool hasRadio() const;
         Radio* getRadio() const;
         void setRadio(Radio *radio);
         Radio::Type getRadioType();
         bool isRadioType(Radio::Type type) const;
-        const AhoyLib::HmSerial& getRadioId() const;
+        const HmSerial& getRadioId() const;
         bool isRadioTimeout() const;
         void printHeuristicsStatus() const;
         void sendControlPacket(uint8_t cmd, bool isRetransmit, uint16_t timeout);
@@ -131,69 +85,51 @@ class Inverter : public HmInverterCommunication {
         uint8_t getPowerLevel();
         void setPowerLevel(uint8_t powerLevel);
 
-        uint8_t getPosByChFld(uint8_t channel, uint8_t fieldId, record_t *rec);
-        byteAssign_t *getByteAssign(uint8_t pos, record_t *rec);
-        const char *getFieldName(uint8_t pos, record_t *rec);
-        const char *getUnit(uint8_t pos, record_t *rec);
-        uint8_t getChannel(uint8_t pos, record_t *rec);
         bool setDevControlRequest(uint8_t cmd);
         bool setDevCommand(uint8_t cmd);
-
-        void addValue(uint8_t pos, const uint8_t buf[], record_t *rec);
-        bool setValue(uint8_t pos, record_t *rec, float val);
-        float getChannelFieldValue(uint8_t channel, uint8_t fieldId, record_t *rec);
-        uint32_t getChannelFieldValueInt(uint8_t channel, uint8_t fieldId, record_t *rec);
-        float getValue(uint8_t pos, record_t *rec);
-
-        void doCalculations();
 
         bool checkAvailable();
         bool checkProducing();
         InverterStatus getStatus();
         bool isNotOff();
 
-        uint16_t getFwVersion();
-        uint16_t getHwVersion();
-        uint16_t getMaxPower();
-        uint32_t getLastTs(record_t *rec);
-
-        record_t *getRecordStruct(uint8_t cmd);
-        void initAssignment(record_t *rec, uint8_t cmd);
+        const Parser& getParser(uint8_t cmd) const;
 
         bool parseGetLossRate(const uint8_t pyld[], uint8_t len);
-        void addGridProfile(uint8_t buf[], uint8_t length);
+        void addGridProfile(const uint8_t* buf, uint8_t length);
         String getGridProfile(void);
 
         void addAlarmEntry(AlarmEntry& alarm);
         void setAlarmReadFlag();
 
+        float getYieldTotalCorrection(uint8_t channel);
+        float getYieldDayOffset(uint8_t channel);
+        void addYieldDayOffset(uint8_t channel, float value);
+        float getYieldDayLastValue(uint8_t channel);
+        void setYieldDayLastValue(uint8_t channel, float value);
+
+        void setAcPower(float value);
+
     private:
-        void toRadioId(void);
+        void initRealtimeDataParser();
 
     public:
         /*stored JSON settings*/
         bool enable;
         std::string name;
         AhoyInverterInfo info;
-        HmSerial radioId;
+        AhoyInverterStats stats;
         bool commEnabled;
         bool disableNightCommunication;
         bool restartAtMidnight;
-        std::array<double, 6> yieldCorrection;
+        std::array<float, 6> yieldTotalCorrection;
         std::array<uint16_t, 6> channelMaxPower;
         std::array<std::string, 6> channelName;
 
 
         uint16_t      alarmMesIndex;                    // Last recorded Alarm Message Index
         uint16_t      powerLimit[2] = {0xffff, AbsolutNonPersistent}; // limit power output (multiplied by 10)
-        uint16_t      actPowerLimit = 0xffff;               // actual power limit
-        bool          powerLimitAck = false;                // acknowledged power limit
         uint8_t       devControlCmd = InitDataState;        // carries the requested cmd
-        record_t recordMeas;                       // structure for measured values
-        record_t recordInfo;                       // structure for info values
-        record_t recordHwInfo;                     // structure for simple (hardware) info values
-        record_t recordConfig;                     // structure for system config values
-        record_t recordAlarm;                      // structure for alarm values
         std::array<AlarmEntry, MaxAlarmNum> lastAlarm;         // holds last x alarms
 
         uint16_t      alarmCnt = 0;                         // counts the total number of occurred alarms
@@ -209,7 +145,6 @@ class Inverter : public HmInverterCommunication {
         uint8_t       miMultiParts = 0;                     // helper info for MI multiframe msgs
         #endif
 
-        static IApp *App;
         static bool readGrid;
 
         uint16_t mDtuRxCnt = 0;
@@ -218,6 +153,8 @@ class Inverter : public HmInverterCommunication {
         uint16_t mIvRxCnt  = 0;
         uint16_t mIvTxCnt  = 0;
         uint16_t mAckCount = 0;
+
+        uint32_t lastHeartbeat;
 
     private:
         uint16_t alarmLastId = 0; // lastId which was received
@@ -231,12 +168,22 @@ class Inverter : public HmInverterCommunication {
         OnStateChange onStateChange;
         Radio* radio;
 
-        float *mOffYD;
-        float *mLastYD;
+        std::array<float, 6> yieldDayOffset;
+        std::array<float, 6> yieldDayLast;
         bool mDevControlRequest = false; // true if change needed
         uint8_t gridLen;
         std::array<uint8_t, MaxGridArrayLength> gridProfile;
         uint8_t mAlarmNxtWrPos = 0; // indicates the position in array (rolling buffer)
+
+        bool isProducing;
+
+    private: /* parser */
+        Parser parserRealtimeDebug;
+        static constexpr Parser parserEmtpy {EmptyAssignment, 0, 0};
+        static constexpr Parser parserInfo {InfoAssignment, InfoAssignmentListLength, InfoAssignmentPayloadLength};
+        static constexpr Parser parserSimpleInfo {SimpleInfoAssignment, SimpleInfoAssignmentListLength, SimpleInfoAssignmentPayloadLength};
+        static constexpr Parser parserConfig {SystemConfigParaAssignment, SystemConfigParaAssignmentListLength, SystemConfigParaAssignmentPayloadLength};
+        static constexpr Parser parserAlarm {AlarmDataAssignment, AlarmDataAssignmentListLength, AlarmDataAssignmentPayloadLength};
 };
 
 #endif /*__HM_INVERTER_H__*/

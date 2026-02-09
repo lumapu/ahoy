@@ -22,6 +22,10 @@
             </div>
         </div>
         <script type="text/javascript">
+            let fieldMap = {};
+            let categoryMap = {};
+            const inverters = {};
+
             var content
             var ivList = []
             var total = []
@@ -63,9 +67,33 @@
                 initWebSocket({"type": "live"}, (e) => {
                     if(e.data.length < 3)
                         return
-                    parseIv(JSON.parse(e.data))
+                    parseData(JSON.parse(e.data))
                 })
                 window.setInterval("tick()", 1000)
+            }
+
+            function parseData(o) {
+                if(o.fields) {
+                    fieldMap = Object.fromEntries( Object.entries(o.fields).map(([k, v]) => [Number(k), v]) );
+                    categoryMap = Object.fromEntries( Object.entries(o.categories).map(([k, v]) => [Number(k), v]) );
+                } else
+                    decodeValues(o)
+            }
+
+            function decodeValues(o) {
+                const id = o.id;
+
+                inverters[id] ??= {};
+
+                for (const [f, c, v] of o.data) {
+                    const cat = categoryMap[c] ?? `Cat_${c}`;
+                    const fld = fieldMap[f] ?? `Field_${f}`;
+
+                    inverters[id][cat] ??= {};
+                    inverters[id][cat][fld] = v;
+                }
+                console.log(inverters)
+                parseIv(id)
             }
 
             function tick() {
@@ -89,59 +117,64 @@
                 }
             }
 
-            function parseIv(o) {
-                if(o.id >= ivList.length)
+            function parseIv(id) {
+                if(id >= ivList.length)
                     return
 
-                let e = document.getElementById("iv" + o.id)
+                let e = document.getElementById("iv" + id)
                 if(null == e)
                     return
 
-                let iv = ivList[o.id]
+                let iv = ivList[id]
                 e.replaceChildren(
-                    header(iv, o),
-                    body(o),
-                    channels(o)
+                    header(iv, id),
+                    body(iv, id),
+                    channels(iv, id)
                 )
                 tick()
-                collapse(o.id)
+                collapse(id)
 
-                if(o.id == 0) {
+                /*if(id == 0) {
                     totalMax[0] = o.ts_total_max_ac_pwr
                     totalMax[1] = o.total_max_ac_pwr
                 }
 
                 if(enCnt > 1)
-                    totals()
+                    totals()*/
             }
 
-            function header(iv, o) {
-                let maxTempDate = (o.ts_max_temp) ? toIsoDateStr(new Date(o.ts_max_temp * 1000)) : ""
+            function header(iv, id) {
+                let ts_max_temp = 0 // todo
+
+                let maxTempDate = (ts_max_temp) ? toIsoDateStr(new Date(ts_max_temp * 1000)) : ""
                 let t = ml("span", {}, "&nbsp;&deg;C")
-                let temp = Math.round(o.ch[0][5]*10)/10
-                let maxTemp = Math.round(o.ch[0][12]*10)/10
+                let temp = Math.round(inverters[id].Status.Temperature*10)/10
+                let maxTemp = Math.round(inverters[id].Status.MaxTemperature*10)/10
                 if(maxTemp == -50.0) {
                     temp = "n/a"
                     maxTemp = "n/a"
                 }
                 let pwrLimit = "n/a"
-                if(-1 != o.power_limit_read) {
-                    pwrLimit = o.power_limit_read + "&nbsp;%"
-                    if(0 != o.max_pwr)
-                        pwrLimit += " | " + (iv.max_pwr * o.power_limit_read / 100).toFixed(1) + "&nbsp;W"
+                if(-1 != inverters[id].Status.ActivePowerControl) {
+                    pwrLimit = inverters[id].Status.ActivePowerControl + "&nbsp;%"
+                    if(0 != inverters[id].Status.MaxAcPower)
+                        pwrLimit += " | " + (iv.max_pwr * inverters[id].Status.ActivePowerControl / 100).toFixed(1) + "&nbsp;W"
                 }
 
-                lastSuccess[iv.id] = o.ts_last_success
-                lastSuccessStr = (o.ts_last_success == 0) ? "n/a" : toIsoDateStr(new Date((o.ts_last_success)*1000))
-                let dis = (0 == o.status) ? " iv-dis" : ""
-                let alarmCnt = (o.alarm_cnt < 11) ? String(o.alarm_cnt-1) : ""
-                let alarmBadge = (o.alarm_cnt > 1) ? ml("div", {class: "cnt"+dis}, alarmCnt) : ml("b", {})
+                let ts_last_success = 0; // todo
+                let status = 1; // todo
+                let alarm_cnt = 0; // todo
+                lastSuccess[iv.id] = ts_last_success
+                lastSuccessStr = (ts_last_success == 0) ? "n/a" : toIsoDateStr(new Date((ts_last_success)*1000))
+                let dis = (0 == status) ? " iv-dis" : ""
+                let alarmCnt = (alarm_cnt < 11) ? String(alarm_cnt-1) : ""
+                let alarmBadge = (alarm_cnt > 1) ? ml("div", {class: "cnt"+dis}, alarmCnt) : ml("b", {})
 
                 return ml("div", {class: "p-2 mb-1 row iv-h" + dis, style: "justify-content: space-between; margin-left: 0.5rem; margin-right: 0.5rem;"}, [
                     ml("div", {class: "a-c"}, iv.name),
                     ml("div", {class: "row col-sm-0"}, [
-                        ml("div", {class: "a-c col-md-0"}, mlNs("svg", {viewBox: "0 0 16 16", width: 24, height: 24, style: "fill: #fff;"}, getSvgPathes((o.status == 5) ? iconSnooze : iconClock))),
-                        ml("div", {class: "a-c tooltip", data: lastSuccessStr, id: "last" + o.id})
+                        ml("div", {class: "a-c col-md-0"}, mlNs("svg", {viewBox: "0 0 16 16", width: 24, height: 24, style: "fill: #fff;"}, getSvgPathes((status == 5) ? iconSnooze : iconClock))),
+                        ml("div", {class: "a-c tooltip", data: lastSuccessStr, id: "last" + id})
                     ]),
                     ml("div", {class: "row col-sm-0 col-md-0 tooltip", data: (String(maxTemp) + t.innerText + "\n" + maxTempDate)}, [
                         ml("div", {class: "a-c"}, mlNs("svg", {viewBox: "0 0 16 16", width: 24, height: 24, style: "fill: #fff;"}, getSvgPathes(iconTemp))),
@@ -152,69 +185,73 @@
                             ml("div", {class: "a-c"}, mlNs("svg", {viewBox: "0 0 16 16", width: 24, height: 24, style: "fill: #fff;"}, getSvgPathes(iconLimit))),
                             ml("div", {class: "a-c"}, pwrLimit)
                         ]),
-                        ml("div", {class: "iv-btn" + dis, onclick: () => {getAjax("/api/inverter/alarm/" + o.id, parseIvAlarm)}}, [
+                        ml("div", {class: "iv-btn" + dis, onclick: () => {getAjax("/api/inverter/alarm/" + id, parseIvAlarm)}}, [
                             mlNs("svg", {viewBox: "0 0 16 16", width: 24, height: 24, style: "fill: #fff;"}, getSvgPathes(iconBell)),
                             alarmBadge
                         ]),
-                        ml("div", {class: "iv-btn" + dis, onclick: () => {getAjax("/api/inverter/info/" + o.id, parseIvInfo)}}, mlNs("svg", {viewBox: "0 0 16 16", width: 24, height: 24, style: "fill: #fff;"}, getSvgPathes(iconStat)))
+                        ml("div", {class: "iv-btn" + dis, onclick: () => {getAjax("/api/inverter/info/" + id, parseIvInfo)}}, mlNs("svg", {viewBox: "0 0 16 16", width: 24, height: 24, style: "fill: #fff;"}, getSvgPathes(iconStat)))
                     ])
                 ])
             }
 
-            function body(o) {
-                let dis = (0 == o.status) ? " iv-dis" : ""
-                let maxAcPwrDate = (o.ts_max_ac_pwr) ? toIsoDateStr(new Date(o.ts_max_ac_pwr * 1000)) : "n/a"
+            function body(iv, id) {
+                let ts_max_ac_pwr = 0; // todo
+                let status = 1; // todo
+                let dis = (0 == status) ? " iv-dis" : ""
+                let maxAcPwrDate = (ts_max_ac_pwr) ? toIsoDateStr(new Date(ts_max_ac_pwr * 1000)) : "n/a"
 
-                total[o.id][0] = o.ch[0][2]
+                /*total[o.id][0] = o.ch[0][2]
                 total[o.id][1] = o.ch[0][7]
                 total[o.id][2] = o.ch[0][6]
                 total[o.id][3] = o.ch[0][8]
                 total[o.id][4] = o.ch[0][10]
-                total[o.id][5] = (0 == o.status) ? 0 : 1
+                total[o.id][5] = (0 == o.status) ? 0 : 1*/
 
-                rssi = (o.generation <= 2) ? ((o.rssi == 0) ? 0 : ((o.rssi == 63) ? "> -64" : "< -64")) : o.rssi
+                rssi = (iv.generation <= 2) ? ((inverters[id].Status.Rssi == 0) ? 0 : ((inverters[id].Status.Rssi == 63) ? "> -64" : "< -64")) : inverters[id].Status.Rssi
 
                 return ml("div", {class: "p-2 iv-bg" + dis, style: "margin-left: 0.5rem; margin-right: 0.5rem; position: relative;"}, [
                     ml("div", {class: "row"}, [
-                        numBig(o.ch[0][2], "W", "{#AC_POWER}", "4 col-sm-6"),
-                        numBig(o.ch[0][7], "Wh", "{#YIELD_DAY}", "4 col-sm-6"),
-                        numBig(o.ch[0][6], "kWh", "{#YIELD_TOTAL}", "4 col-sm-6"),
-                        ml("div", {class: "excol", onclick: () => {collapse(o.id, true)}}, mlNs("svg", {id: "excol"+o.id, viewBox: "0 0 16 16", width: 24, height: 24, style: "fill: #fff;"}, getSvgPathes(iconExpand)))
+                        numBig(inverters[id].Ac.PowerAc, "W", "{#AC_POWER}", "4 col-sm-6"),
+                        numBig(inverters[id].Yield.YieldDay, "Wh", "{#YIELD_DAY}", "4 col-sm-6"),
+                        numBig(inverters[id].Yield.YieldTotal, "kWh", "{#YIELD_TOTAL}", "4 col-sm-6"),
+                        ml("div", {class: "excol", onclick: () => {collapse(id, true)}}, mlNs("svg", {id: "excol"+id, viewBox: "0 0 16 16", width: 24, height: 24, style: "fill: #fff;"}, getSvgPathes(iconExpand)))
                     ]),
-                    ml("div", {class: "hr row collapsible" + o.id}),
-                    ml("div", {class: "row mt-1 collapsible" + o.id}, [
-                        number(o.ch[0][11], "W", "{#MAX_AC_POWER}", true, "tooltip", {data: maxAcPwrDate}),
-                        number(o.ch[0][8], "W", "{#DC_POWER}"),
-                        number(o.ch[0][0], "V", "{#AC_VOLTAGE}"),
-                        number(o.ch[0][1], "A", "{#AC_CURRENT}"),
-                        number(o.ch[0][3], "Hz", "{#FREQUENCY}"),
-                        number(o.ch[0][9], "%", "{#EFFICIENCY}"),
-                        number(o.ch[0][10], "var", "{#REACTIVE_POWER}"),
-                        number(o.ch[0][4], "", "{#POWER_FACTOR}"),
+                    ml("div", {class: "hr row collapsible" + id}),
+                    ml("div", {class: "row mt-1 collapsible" + id}, [
+                        number(inverters[id].Status.MaxAcPower, "W", "{#MAX_AC_POWER}", true, "tooltip", {data: maxAcPwrDate}),
+                        number(0, "W", "{#DC_POWER}"), // todo
+                        number(inverters[id].Ac.VoltageAc, "V", "{#AC_VOLTAGE}"),
+                        number(inverters[id].Ac.CurrentAc, "A", "{#AC_CURRENT}"),
+                        number(inverters[id].Ac.Frequency, "Hz", "{#FREQUENCY}"),
+                        number(inverters[id].Status.Efficiency, "%", "{#EFFICIENCY}"),
+                        number(inverters[id].Ac.QAc, "var", "{#REACTIVE_POWER}"),
+                        number(inverters[id].Ac.Powerfactor, "", "{#POWER_FACTOR}"),
                         number(rssi, "dBm", "RSSI")
                     ])
                 ])
             }
 
-            function channels(o) {
-                let dis = (0 == o.status) ? " iv-dis" : ""
+            function channels(iv, id) {
+                let status = 1; // todo
+                let dis = (0 == status) ? " iv-dis" : ""
                 let ch = []
-                for(let i = 0; i < o.ch.length; i++) {
-                    var name = String(ivList[o.id].ch_name[i]);
+                for(let i = 0; i < iv.channels; i++) {
+                    const key = 'Dc' + String(i+1);
+                    var name = String(ivList[id].ch_name[i]);
                     if(name.length == 0)
                         name = "DC CHANNEL " + (i+1);
-                    if(ivList[o.id].ch_max_pwr[i] > 0)
+                    if(ivList[id].ch_max_pwr[i] > 0)
                         ch.push(ml("div", {class: "col-3 col-md-6 mt-2"}, [
                             ml("div", {class: "p-2 ch-bg" + dis}, [
                                 ml("div", {class: "row ah-c ch-h mb-2"}, ml("div", {class: "col"}, name)),
                                 ml("div", {class: "row"}, [
-                                    number(o.ch[i+1][2], "W", "{#DC_POWER}", false),
-                                    number(o.ch[i+1][6], "W", "{#MAX_POWER}", false),
-                                    number(o.ch[i+1][3], "Wh", "{#YIELD_DAY}", false),
-                                    number(o.ch[i+1][5], "%", "{#IRRADIATION}", false, "collapsible" + o.id),
-                                    number(o.ch[i+1][4], "kWh", "{#YIELD_TOTAL}", false, "collapsible" + o.id),
-                                    number(o.ch[i+1][0], "V", "{#DC_VOLTAGE}", false, "collapsible" + o.id),
-                                    number(o.ch[i+1][1], "A", "{#DC_CURRENT}", false, "collapsible" + o.id)
+                                    number(inverters[id][key].PowerDc, "W", "{#DC_POWER}", false),
+                                    number(inverters[id][key].MaxPowerDc, "W", "{#MAX_POWER}", false),
+                                    number(inverters[id][key].YieldDay, "Wh", "{#YIELD_DAY}", false),
+                                    number(inverters[id][key].Irradiation, "%", "{#IRRADIATION}", false, "collapsible" + id),
+                                    number(inverters[id][key].YieldTotal, "kWh", "{#YIELD_TOTAL}", false, "collapsible" + id),
+                                    number(inverters[id][key].VoltageDc, "V", "{#DC_VOLTAGE}", false, "collapsible" + id),
+                                    number(inverters[id][key].CurrentAc, "A", "{#DC_CURRENT}", false, "collapsible" + id)
                                 ])
                             ])
                         ]))
@@ -325,7 +362,7 @@
                     case 4: model = "HMT-"; break;
                     default: model = "???-"; break;
                 }
-                model += String(o.max_pwr) + " ({#SERIAL}: " + o.serial + ")";
+                model += String(inverters[id].Status.MaxAcPower) + " ({#SERIAL}: " + o.serial + ")";
 
                 rssi = (o.generation <= 2) ? ((o.rssi == 0) ? 0 : ((o.rssi == 63) ? "> -64" : "< -64")) : o.rssi
 

@@ -22,7 +22,7 @@ class PubSerial {
         }
 
         void tick(void) {
-            if (mCfg->showIv) {
+            /*if (mCfg->showIv) {
                 mSys->loopThroughInverters([this](Inverter* iv) {
                     char topic[32 + MAX_NAME_LENGTH], val[40];
                     record_t *rec = iv->getRecordStruct(RealTimeRunData_Debug);
@@ -39,7 +39,7 @@ class PubSerial {
                     }
                 });
 
-            }
+            }*/
         }
 
     private:

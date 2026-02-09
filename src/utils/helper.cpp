@@ -35,21 +35,21 @@ namespace ah {
             snprintf(str, 16, "%d.%d.%d.%d", ip[0], ip[1], ip[2], ip[3]);
     }
 
-    double round1(double value) {
+    float round1(float value) {
         if(value < 0)
             return (int)(value * 10 - 0.5) / 10.0;
         else
             return (int)(value * 10 + 0.5) / 10.0;
     }
 
-    double round2(double value) {
+    float round2(float value) {
         if(value < 0)
             return (int)(value * 100 - 0.5) / 100.0;
         else
             return (int)(value * 100 + 0.5) / 100.0;
     }
 
-    double round3(double value) {
+    float round3(float value) {
         if(value < 0)
             return (int)(value * 1000 - 0.5) / 1000.0;
         else

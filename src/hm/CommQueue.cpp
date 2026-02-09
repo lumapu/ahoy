@@ -84,7 +84,7 @@ void CommQueue::cmdReset(QueueElement *q) {
     q->attemptsMax = DefaultAttempts;
     if(q->isDevControl) {
         if(q->nextTryTs == 0) {
-            if(q->iv->getFwVersion() >= 10112)
+            if(q->iv->info.firmwareVersion >= 10112)
                 q->nextTryTs = millis() + 3600; // 3.6s were measured before this modification was done
         }
     }

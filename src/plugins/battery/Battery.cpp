@@ -131,15 +131,12 @@ void Battery::loop() {
                     return true; // skip cfg when inverter not found
                 }
 
-                record_t *rec;
-                rec = iv->getRecordStruct(RealTimeRunData_Debug);
-                if (rec == nullptr) {
-                    Log.error("bat: loop: cfg %d switch: %d, iv cfg %d iv rec RealTimeData_Debug not found", cfg.id, (uint8_t)cfg.mainSwitch, 1);
-                    return true;
-                }
+
                 cfg.SoC = 0.0;
-                cfg.U = iv->getChannelFieldValue(CH1, FLD_UDC, rec);
-                cfg.P = iv->getChannelFieldValue(CH1, FLD_PDC, rec);
+                #warning subscribe Voltage DC
+                //cfg.U = iv->getChannelFieldValue(CH1, FLD_UDC, rec);
+                #warning subscribe Power DC
+                //cfg.P = iv->getChannelFieldValue(CH1, FLD_PDC, rec);
                 cfg.value = cfg.U;
                 break;
             }

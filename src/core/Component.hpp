@@ -12,6 +12,7 @@ class Component {
             Scheduler,
             DebugPrint,
             Syslog,
+            DataStore,
             Dtu,
             Radio,
             NrfRadio,

@@ -376,7 +376,7 @@ void ZeroExport::loop() {
 
     // doAction
     _log.addProperty("a", (uint8_t)CfgGroupInv->action);
-
+    bool triggerSend = false;
     switch (CfgGroupInv->action) {
         case ZeroExportGroupInverter::Action::doRestart:
             if (iv->setDevControlRequest(Restart)) {
@@ -385,6 +385,7 @@ void ZeroExport::loop() {
                 CfgGroupInv->action = ZeroExportGroupInverter::Action::doNone;
                 CfgGroupInv->actionTimer = 0;
                 CfgGroupInv->actionTimestamp = Tsp;
+                triggerSend = true;
             }
             break;
         case ZeroExportGroupInverter::Action::doTurnOn:
@@ -394,6 +395,7 @@ void ZeroExport::loop() {
                 CfgGroupInv->action = ZeroExportGroupInverter::Action::doNone;
                 CfgGroupInv->actionTimer = 0;
                 CfgGroupInv->actionTimestamp = Tsp;
+                triggerSend = true;
             }
             break;
         case ZeroExportGroupInverter::Action::doTurnOff:
@@ -403,6 +405,7 @@ void ZeroExport::loop() {
                 CfgGroupInv->action = ZeroExportGroupInverter::Action::doNone;
                 CfgGroupInv->actionTimer = 0;
                 CfgGroupInv->actionTimestamp = Tsp;
+                triggerSend = true;
             }
             break;
         case ZeroExportGroupInverter::Action::doActivePowerContr:
@@ -414,10 +417,15 @@ void ZeroExport::loop() {
                 CfgGroupInv->action = ZeroExportGroupInverter::Action::doNone;
                 CfgGroupInv->actionTimer = 0;
                 CfgGroupInv->actionTimestamp = Tsp;
+                triggerSend = true;
             }
             break;
         default:
             break;
+    }
+
+    if(triggerSend) {
+        app->triggerTickSend(iv->getIndex());
     }
 
 //    // MQTT - Inverter
@@ -518,10 +526,10 @@ void ZeroExport::eventAckSetLimit(Inverter *iv) {
 //                _log.addProperty("wA", inv->waitAck);
 
                 // Wenn ein neuer LimitWert da ist. Soll es in group schreiben.
-                if (iv->actPowerLimit != 0xffff) {
+                if (iv->stats.activePowerLimit.first != 0xffff) {
 //                    _log.addProperty("l", inv->limit);
 
-                    inv->limit = iv->actPowerLimit;
+                    inv->limit = iv->stats.activePowerLimit.first;
 
 //                    _log.addProperty("lF", inv->limit);
                 }
@@ -653,16 +661,15 @@ void ZeroExport::eventNewDataAvailable(Inverter *iv) {
             //}
 
             // TODO: Es dauert bis getMaxPower übertragen wird.
-            if (iv->getMaxPower() > 0) {
-                inv->MaxPower = iv->getMaxPower();
+            if (iv->stats.maxPowerAc.second > 0) {
+                inv->MaxPower = iv->stats.maxPowerAc.second;
 
 //                _log.addProperty("pM", inv->MaxPower);
             }
 
-            record_t *rec;
-            rec = iv->getRecordStruct(RealTimeRunData_Debug);
-            if (iv->getLastTs(rec) > (millis() - 15000)) {
-                inv->power = iv->getChannelFieldValue(CH0, FLD_PAC, rec);
+            if (iv->lastHeartbeat > (millis() - 15000)) {
+                #warning subscribe PowerAC
+                //inv->power = iv->getChannelFieldValue(CH0, FLD_PAC, rec);
 
 //                _log.addProperty("pM", inv->MaxPower);
 
@@ -678,7 +685,7 @@ void ZeroExport::eventNewDataAvailable(Inverter *iv) {
                     uint16_t delta = abs(limitPercent - powerPercent);
                     if ((delta > 10) && (inv->power > 0)) {
 //                        _log.addProperty("delta", delta);
-                        unsigned long delay = iv->getLastTs(rec) - inv->actionTimestamp;
+                        unsigned long delay = iv->lastHeartbeat - inv->actionTimestamp;
 //                        _log.addProperty("delay", delay);
                         if (delay > 30000) {
                             inv->action = ZeroExportGroupInverter::Action::doActivePowerContr;

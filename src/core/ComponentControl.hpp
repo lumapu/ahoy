@@ -37,6 +37,7 @@ class ComponentControl {
             { Type::Scheduler, "Scheduler" },
             { Type::DebugPrint, "DebugPrint" },
             { Type::Syslog, "Syslog" },
+            { Type::DataStore, "Data Store" },
             { Type::Dtu, "DTU" },
             { Type::Radio, "Radio" },
             { Type::NrfRadio, "NrfRadio" },

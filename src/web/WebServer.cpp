@@ -53,7 +53,6 @@
     #include "../plugins/cashflow/Cashflow.h"
 #endif
 
-
 WebServer::WebServer(IApp *app, HmSystem *sys)
     : Component(Type::Webserver)
     , mApp {app}
@@ -69,6 +68,7 @@ WebServer::WebServer(IApp *app, HmSystem *sys)
         }
     }}
     , mUploadFail { false }
+    , subscriber { [this](std::map<DataManagement::SubscriptionTopic, DataManagement::DataPoint> data) { onInverterUpdate(data); }}
     #endif
     #if defined(ENABLE_PLUGIN_ZEROEXPORT) && defined(ENABLE_MQTT)
     , ze {nullptr}
@@ -223,9 +223,8 @@ void WebServer::setup(Settings::Config *config
                 } else if (wsType == "live") {
                     if (std::none_of(webSocket.begin(), webSocket.end(), [clientId](const auto& pair) { return pair.second == clientId; })) {
                         webSocket.emplace_back(WebsocketType::Live, clientId);
-                        mSys->loopThroughInverters([this](Inverter* iv) {
-                            payloadEvent(RealTimeRunData_Debug, iv);
-                        });
+                        Data.triggerData(DataManagement::SubscriptionTopic::makeInverter(0, AhoyLib::InverterCategory::All, AhoyLib::InverterField::All));
+                        sendInverterEnums();
                     }
                 } else if(wsType == "reboot") {
                     this->ws.closeAll();
@@ -244,7 +243,7 @@ void WebServer::setup(Settings::Config *config
                 else if(wsType == "ze") {
                     if (std::none_of(webSocket.begin(), webSocket.end(), [clientId](const auto& pair) { return pair.second == clientId; })) {
                         webSocket.emplace_back(WebsocketType::ZeroExport, clientId);
-                        payloadEvent(RealTimeRunData_Debug, mSys->findInverterById(0));
+                        //payloadEvent(RealTimeRunData_Debug, mSys->findInverterById(0));
                     }
                 }
                 #endif
@@ -303,6 +302,8 @@ void WebServer::setup(Settings::Config *config
     mWeb.begin();
 
     this->ws.textAll("{}");
+
+    Data.subscribe(&this->subscriber);
 }
 
 void WebServer::debugLogCallback(DebugPrint::Level level, uint64_t timestamp, const char* msg) {
@@ -336,7 +337,7 @@ AsyncWebServer *WebServer::getWebSrvPtr(void) {
     return &mWeb;
 }
 
-void WebServer::payloadEvent(uint8_t cmd, Inverter *iv) {
+/*void WebServer::payloadEvent(uint8_t cmd, Inverter *iv) {
     if(nullptr == iv)
         return;
 
@@ -349,7 +350,7 @@ void WebServer::payloadEvent(uint8_t cmd, Inverter *iv) {
             payloadEventZeroExport();
         #endif
     }
-}
+}*/
 
 #if defined(ENABLE_PLUGIN_ZEROEXPORT) && defined(ENABLE_MQTT)
 void WebServer::payloadEventZeroExport() {
@@ -552,61 +553,6 @@ void WebServer::payloadEventCashflow() {
 }
 #endif
 
-void WebServer::payloadEventLive(uint8_t cmd, Inverter *iv) {
-    xSemaphoreTake(this->wsMutex, portMAX_DELAY);
-    this->wsJson.clear();
-
-    record_t *rec = iv->getRecordStruct(RealTimeRunData_Debug);
-    (this->wsJson)[F("id")]               = iv->getIndex();
-    (this->wsJson)[F("status")]           = (uint8_t)iv->getStatus();
-    (this->wsJson)[F("power_limit_read")] = ah::round1(iv->getChannelFieldValue(CH0, FLD_ACT_ACTIVE_PWR_LIMIT, iv->getRecordStruct(SystemConfigPara)));
-    (this->wsJson)[F("power_limit_ack")]  = iv->powerLimitAck;
-    (this->wsJson)[F("ts_last_success")]  = rec->ts;
-    (this->wsJson)[F("alarm_cnt")]        = iv->alarmCnt;
-    (this->wsJson)[F("rssi")]             = iv->getRssi();
-    (this->wsJson)[F("ts_max_ac_pwr")]    = iv->tsMaxAcPower;
-    (this->wsJson)[F("ts_max_temp")]      = iv->tsMaxTemperature;
-
-    if(0 == iv->getIndex()) {
-        auto [maxAcTs, maxAc] = mSys->getTotalMaxPower();
-        (this->wsJson)[F("ts_total_max_ac_pwr")] = maxAcTs;
-        (this->wsJson)[F("total_max_ac_pwr")] = maxAc;
-    }
-
-    JsonArray ch = (this->wsJson).createNestedArray("ch");
-
-    // AC
-    uint8_t pos;
-    JsonArray ch0 = ch.createNestedArray();
-    if(AhoyLib::Generation::HMT == iv->info.generation) {
-        for (uint8_t fld = 0; fld < sizeof(acListHmt); fld++) {
-            pos = (iv->getPosByChFld(CH0, acListHmt[fld], rec));
-            ch0[fld] = (0xff != pos) ? ah::round3(iv->getValue(pos, rec)) : 0.0;
-        }
-    } else  {
-        for (uint8_t fld = 0; fld < sizeof(acList); fld++) {
-            pos = (iv->getPosByChFld(CH0, acList[fld], rec));
-            ch0[fld] = (0xff != pos) ? ah::round3(iv->getValue(pos, rec)) : 0.0;
-        }
-    }
-
-    // DC
-    for(uint8_t j = 0; j < iv->info.numCh; j ++) {
-        JsonArray cur = ch.createNestedArray();
-        for (uint8_t fld = 0; fld < sizeof(dcList); fld++) {
-            pos = (iv->getPosByChFld((j+1), dcList[fld], rec));
-            cur[fld] = (0xff != pos) ? ah::round3(iv->getValue(pos, rec)) : 0.0;
-        }
-    }
-
-    String json;
-    serializeJson(this->wsJson, json);
-    for (const auto& [type, clientId] : this->webSocket) {
-        if(WebsocketType::Live == type)
-            this->ws.text(clientId, json);
-    }
-    xSemaphoreGive(this->wsMutex);
-}
 
 #if defined(ENABLE_PLUGIN_HISTORY)
 void WebServer::historyEvent(HistoryData::StorageType type) {
@@ -630,10 +576,12 @@ void WebServer::historyEvent(HistoryData::StorageType type) {
     (this->wsJson)[F("lastValueTs")] = mApp->getHistoryLastValueTs(static_cast<uint8_t>(type));
 
     double yield = 0;
+    #warning subscribe / read yield day
+    /*
     mSys->loopThroughInverters([&yield](Inverter* iv) {
         record_t* rec = iv->getRecordStruct(RealTimeRunData_Debug);
         yield += iv->getChannelFieldValue(CH0, FLD_YD, rec);
-    });
+    });*/
     (this->wsJson)[F("yld")] = ah::round2(yield);
 
     String json;
@@ -1002,4 +950,53 @@ AsyncWebServerResponse* WebServer::beginResponse(AsyncWebServerRequest *request,
     #else
         return request->beginResponse_P(code, contentType, content, len);
     #endif
+}
+
+void WebServer::sendInverterEnums() {
+    xSemaphoreTake(this->wsMutex, portMAX_DELAY);
+    this->wsJson.clear();
+
+    JsonObject fields = (this->wsJson).createNestedObject("fields");
+    for (auto& e : inverterFields) {
+        fields[String(static_cast<uint8_t>(e.id))] = e.name;
+    }
+    JsonObject categories = (this->wsJson).createNestedObject("categories");
+    for (auto& e : inverterCategories) {
+        categories[String(static_cast<uint8_t>(e.id))] = e.name;
+    }
+
+    String json;
+    serializeJson(this->wsJson, json);
+    for (const auto& [type, clientId] : this->webSocket) {
+        if(WebsocketType::Live == type)
+            this->ws.text(clientId, json);
+    }
+    xSemaphoreGive(this->wsMutex);
+}
+
+void WebServer::onInverterUpdate(std::map<DataManagement::SubscriptionTopic, DataManagement::DataPoint> data) {
+    xSemaphoreTake(this->wsMutex, portMAX_DELAY);
+    this->wsJson.clear();
+
+    bool first = true;
+    JsonArray arr = (this->wsJson).createNestedArray("data");
+    for (const auto& [topic, point] : data) {
+        if(first) {
+            (this->wsJson)[F("id")] = topic.index;
+            first = false;
+        }
+        Log.info("fld: %d: %.2f", topic.field, point.value);
+        JsonArray e = arr.createNestedArray();
+        e.add(topic.field);
+        e.add(topic.subCategory);
+        e.add(point.value);
+    }
+
+    String json;
+    serializeJson(this->wsJson, json);
+    for (const auto& [type, clientId] : this->webSocket) {
+        if(WebsocketType::Live == type)
+            this->ws.text(clientId, json);
+    }
+    xSemaphoreGive(this->wsMutex);
 }

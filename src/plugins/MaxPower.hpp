@@ -34,12 +34,12 @@ class MaxPower {
             float val = 0;
             uint32_t timestamp = Timer.getTimestamp();
 
-            for(auto&& e : inverters) {
+            /*for(auto&& e : inverters) {
                 Inverter* iv = (e.get());
                 record_t *rec = iv->getRecordStruct(RealTimeRunData_Debug);
                 if((rec->ts + this->maxDiff) >= timestamp)
                     val += iv->getChannelFieldValue(CH0, FLD_PAC, rec);
-            }
+            }*/
 
             if(val > this->lastValue) {
                 this->lastValue = val;

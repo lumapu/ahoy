@@ -63,11 +63,11 @@ void HistoryData::tickerSecond() {
 
     bool ivWithNightCommEnabled = false;
     this->sys->loopThroughInverters([&pwrSum, &yldDay, &ts, &ivWithNightCommEnabled] (Inverter *iv) {
-        record_t *rec = iv->getRecordStruct(RealTimeRunData_Debug);
-        pwrSum += iv->getChannelFieldValue(CH0, FLD_PAC, rec);
-        yldDay += iv->getChannelFieldValue(CH0, FLD_YD, rec);
-        if (rec->ts > ts)
-            ts = rec->ts;
+        #warning subscribe Power AC and Yield Day
+        //pwrSum += iv->getChannelFieldValue(CH0, FLD_PAC, rec);
+        //yldDay += iv->getChannelFieldValue(CH0, FLD_YD, rec);
+        //if (rec->ts > ts)
+        //    ts = rec->ts;
 
         if(!iv->disableNightCommunication)
             ivWithNightCommEnabled = true;

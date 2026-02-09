@@ -15,11 +15,28 @@ namespace AhoyLib
 
 AhoyInverterInfo::AhoyInverterInfo(const HmSerial &serial)
     : serial {serial}
+    , radioId { 0L }
     , generation {Generation::UNKOWN}
     , numCh {0}
     , prodYear {0}
     , prodKw {0}
+
+    , firmwareVersion {0}
+    , firmwareBuild {0, 0, 0}
+    , bootloaderVersion {0}
+
+    , partNumber {0}
+    , hardwareVersion {0}
+    , gridProfileCode {0}
+    , gridProfileVersion {0}
 {
+    // generate radio ID
+    this->radioId.b[4] = this->serial.b[0];
+    this->radioId.b[3] = this->serial.b[1];
+    this->radioId.b[2] = this->serial.b[2];
+    this->radioId.b[1] = this->serial.b[3];
+    this->radioId.b[0] = 0x01;
+
     // get generation
     switch(this->serial.b[5]) {
         case 0x10:
@@ -69,6 +86,5 @@ AhoyInverterInfo::AhoyInverterInfo(const HmSerial &serial)
     // get number of week
     this->prodKw = static_cast<uint8_t>(((this->serial.b[3] & 0x0f) * 10) + ((this->serial.b[2] >> 4) & 0x0f));
 }
-
 
 } // namespace

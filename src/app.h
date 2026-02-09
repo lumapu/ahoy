@@ -47,6 +47,7 @@
 #include "appInterface.h"
 #include "utils/Scheduler.hpp"
 #include "hm/HmSystem.hpp"
+#include "dataManager/DataStore.hpp"
 #if defined(ENABLE_MQTT)
 #include "publisher/mqtt/PubMqtt.hpp"
 #include "utils/mqttHelper.h"

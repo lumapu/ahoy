@@ -500,7 +500,7 @@ class RestApi {
                 obj[F("error")] = F(INV_NOT_FOUND);
                 return;
             }
-            obj["ack"] = (bool)iv->powerLimitAck;
+            obj["ack"] = iv->stats.activePowerLimit.second;
         }
 
         void getInverterList(AsyncWebServerRequest *request, JsonObject obj) {
@@ -515,12 +515,13 @@ class RestApi {
                 obj2[F("enabled")]  = (bool)iv->enable;
                 obj2[F("name")]     = iv->name;
                 obj2[F("serial")]   = String(iv->info.serial.u64, HEX);
-                obj2[F("version")]  = String(iv->getFwVersion());
+                obj2[F("version")]  = String(iv->info.firmwareVersion);
                 obj2[F("channels")] = iv->info.numCh;
                 obj2[F("freq")]     = iv->getCmtFrequencyIndex();
                 obj2[F("disnightcom")] = (bool)iv->disableNightCommunication;
                 obj2[F("generation")]  = (uint8_t)iv->info.generation;
-                obj2[F("max_pwr")] = iv->getMaxPower();
+                obj2[F("max_pwr")] = 0; //iv->getMaxPower();
+                #warning max power not avail!
                 if(0xff == iv->getPowerLevel()) {
                     if((AhoyLib::Generation::HMT == iv->info.generation) || (AhoyLib::Generation::HMS == iv->info.generation))
                         obj2[F("pa")] = 30; // 20dBm
@@ -530,7 +531,7 @@ class RestApi {
                     obj2[F("pa")] = iv->getPowerLevel();
 
                 for(uint8_t j = 0; j < iv->info.numCh; j ++) {
-                    obj2[F("ch_yield_cor")][j] = (double)iv->yieldCorrection[j];
+                    obj2[F("ch_yield_cor")][j] = (double)iv->yieldTotalCorrection[j];
                     obj2[F("ch_name")][j]      = iv->channelName[j];
                     obj2[F("ch_max_pwr")][j]   = iv->channelMaxPower[j];
                 }
@@ -545,7 +546,7 @@ class RestApi {
                 return;
             }
 
-            record_t *rec = iv->getRecordStruct(RealTimeRunData_Debug);
+            /*record_t *rec = iv->getRecordStruct(RealTimeRunData_Debug);
             obj[F("id")]               = id;
             obj[F("power_limit_read")] = ah::round1(iv->getChannelFieldValue(CH0, FLD_ACT_ACTIVE_PWR_LIMIT, iv->getRecordStruct(SystemConfigPara)));
             obj[F("power_limit_ack")]  = iv->powerLimitAck;
@@ -553,12 +554,13 @@ class RestApi {
             obj[F("alarm_cnt")]        = iv->alarmCnt;
             obj[F("rssi")]             = iv->getRssi();
             obj[F("ts_max_ac_pwr")]    = iv->tsMaxAcPower;
-            obj[F("ts_max_temp")]      = iv->tsMaxTemperature;
+            obj[F("ts_max_temp")]      = iv->tsMaxTemperature;*/
+            #warning inverter data -> subscription of central data structure needed
 
             JsonArray ch = obj.createNestedArray("ch");
 
             // AC
-            uint8_t pos;
+            /*uint8_t pos;
             obj[F("ch_name")][0] = "AC";
             JsonArray ch0 = ch.createNestedArray();
             if(AhoyLib::Generation::HMT == iv->info.generation) {
@@ -582,7 +584,7 @@ class RestApi {
                     pos = (iv->getPosByChFld((j+1), dcList[fld], rec));
                     cur[fld] = (0xff != pos) ? ah::round3(iv->getValue(pos, rec)) : 0.0;
                 }
-            }
+            }*/
         }
 
         void getGridProfile(JsonObject obj, uint8_t id) {
@@ -638,33 +640,30 @@ class RestApi {
                 return;
             }
 
-            record_t *rec = iv->getRecordStruct(InverterDevInform_Simple);
-
             obj[F("id")]         = id;
             obj[F("name")]       = iv->name;
             obj[F("serial")]     = String(iv->info.serial.u64, HEX);
             obj[F("generation")] = (uint8_t)iv->info.generation;
-            obj[F("max_pwr")]    = iv->getMaxPower();
-            obj[F("part_num")]   = iv->getChannelFieldValueInt(CH0, FLD_PART_NUM, rec);
-            obj[F("hw_ver")]     = iv->getChannelFieldValueInt(CH0, FLD_HW_VERSION, rec);
+            obj[F("max_pwr")]    = iv->stats.maxPowerAc.second;
+            obj[F("part_num")]   = iv->info.partNumber;
+            obj[F("hw_ver")]     = iv->info.hardwareVersion;
             obj[F("prod_cw")]    = iv->info.prodKw;
             obj[F("prod_year")]  = iv->info.prodYear;
 
 
-            rec = iv->getRecordStruct(InverterDevInform_All);
             char buf[20];
             uint32_t val;
 
-            val = iv->getChannelFieldValueInt(CH0, FLD_FW_BUILD_MONTH_DAY, rec);
+            val = iv->info.firmwareBuild[1];
             snprintf(buf, sizeof(buf), "-%02d-%02d", (val / 100), (val % 100));
-            obj[F("fw_date")]    = String(iv->getChannelFieldValueInt(CH0, FLD_FW_BUILD_YEAR, rec)) + String(buf);
-            val = iv->getChannelFieldValueInt(CH0, FLD_FW_BUILD_HOUR_MINUTE, rec);
+            obj[F("fw_date")]    = String(iv->info.firmwareBuild[0]) + String(buf);
+            val = iv->info.firmwareBuild[2];
             snprintf(buf, sizeof(buf), "%02d:%02d", (val / 100), (val % 100));
             obj[F("fw_time")]    = String(buf);
-            val = iv->getChannelFieldValueInt(CH0, FLD_FW_VERSION, rec);
+            val = iv->info.firmwareVersion;
             snprintf(buf, sizeof(buf), "%d.%02d.%02d", (val / 10000), ((val % 10000) / 100), (val % 100));
             obj[F("fw_ver")]     = String(buf);
-            obj[F("boot_ver")]   = iv->getChannelFieldValueInt(CH0, FLD_BOOTLOADER_VER, rec);
+            obj[F("boot_ver")]   = iv->info.bootloaderVersion;
 
             obj[F("rx_success")]     = iv->radioStatistics.rxSuccess;
             obj[F("rx_fail")]        = iv->radioStatistics.rxFail;
@@ -1113,12 +1112,11 @@ class RestApi {
                         jsonOut[F("error")] = F("ERR_INDEX");
                         retval = false;
                     } else {
-
-                        if(cmd == "power")
+                        if(cmd == "power") {
                             accepted = iv->setDevControlRequest((jsonIn[F("val")] == 1) ? TurnOn : TurnOff);
-                        else if(cmd == "restart")
+                        } else if(cmd == "restart") {
                             accepted = iv->setDevControlRequest(Restart);
-                        else if(cmd.startsWith("limit_")) {
+                        } else if(cmd.startsWith("limit_")) {
                             iv->powerLimit[0] = static_cast<uint16_t>(std::round(jsonIn["val"].as<float>() * 10.0));
                             if(cmd == "limit_persistent_relative")
                                 iv->powerLimit[1] = RelativPersistent;
@@ -1141,7 +1139,8 @@ class RestApi {
                         if(!accepted) {
                             jsonOut[F("error")] = F("ERR_LIMIT_NOT_ACCEPT");
                             retval = false;
-                        }
+                        } else
+                            app->triggerTickSend(iv->getIndex());
                     }
                 }
             } else
@@ -1225,11 +1224,12 @@ class RestApi {
         }
 
     private:
-        constexpr static uint8_t acList[] = {FLD_UAC, FLD_IAC, FLD_PAC, FLD_F, FLD_PF, FLD_T, FLD_YT,
+        /*constexpr static uint8_t acList[] = {FLD_UAC, FLD_IAC, FLD_PAC, FLD_F, FLD_PF, FLD_T, FLD_YT,
             FLD_YD, FLD_PDC, FLD_EFF, FLD_Q, FLD_MP, FLD_MT};
         constexpr static uint8_t acListHmt[] = {FLD_UAC_1N, FLD_IAC_1, FLD_PAC, FLD_F, FLD_PF, FLD_T,
             FLD_YT, FLD_YD, FLD_PDC, FLD_EFF, FLD_Q, FLD_MP, FLD_MT};
         constexpr static uint8_t dcList[] = {FLD_UDC, FLD_IDC, FLD_PDC, FLD_YD, FLD_YT, FLD_IRR, FLD_MP};
+*/
 
     private:
         IApp *app;

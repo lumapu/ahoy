@@ -158,7 +158,8 @@ void PubMqtt::tickMidnightReset() {
         return;
 
     // set Total YieldDay to zero
-    snprintf(this->subTopic.data(), this->subTopic.size(), "total/%s", fields[FLD_YD]);
+    #warning subscribe Yield Day
+    //snprintf(this->subTopic.data(), this->subTopic.size(), "total/%s", fields[FLD_YD]);
     snprintf(this->val.data(), this->val.size(), "0");
     publish(this->subTopic.data(), this->val.data(), true);
 }

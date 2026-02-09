@@ -23,8 +23,6 @@ void PubMqttDiscovery::sendConfig(std::string devName, std::string mqttTopic, bo
         std::array<char, 32> uniq_id;
         std::array<char, 350> buf;
 
-        record_t *rec = iv->getRecordStruct(RealTimeRunData_Debug);
-
         doc[F("name")] = iv->name;
         doc[F("ids")] = String(iv->info.serial.u64, HEX);
         doc[F("mdl")] = iv->name;
@@ -35,6 +33,8 @@ void PubMqttDiscovery::sendConfig(std::string devName, std::string mqttTopic, bo
         JsonObject deviceObj = doc.as<JsonObject>();
         const char *devCls, *stateCls;
 
+        #warning subscribe inverter live data
+        /*record_t *rec = iv->getRecordStruct(RealTimeRunData_Debug);
         for(uint8_t i = 0; i < rec->length; i++) {
             if (rec->assign[i].ch == CH0)
                 snprintf(name.data(), name.size(), "%s", iv->getFieldName(i, rec));
@@ -81,14 +81,14 @@ void PubMqttDiscovery::sendConfig(std::string devName, std::string mqttTopic, bo
                 publish(topic.data(), buf.data(), true, false);
 
             yield();
-        }
+        }*/
     });
 
     sendTotalConfig(devName, mqttTopic, sendJson);
 }
 
 void PubMqttDiscovery::sendTotalConfig(std::string devName, std::string mqttTopic, bool sendJson) {
-    constexpr static uint8_t fldTotal[4] = {FLD_PAC, FLD_YT, FLD_YD, FLD_PDC};
+    //constexpr static uint8_t fldTotal[4] = {FLD_PAC, FLD_YT, FLD_YD, FLD_PDC};
 
     std::string node_id = devName + "_TOTAL";
 #warning("getMaxAllocHeap used here, ensure sufficient memory is available!")
@@ -106,11 +106,12 @@ void PubMqttDiscovery::sendTotalConfig(std::string devName, std::string mqttTopi
     JsonObject deviceObj = doc.as<JsonObject>();
 
     for(uint8_t i = 0; i < 4; i++) {
-        snprintf(name.data(), name.size(), "Total %s", fields[fldTotal[i]]);
+        #warning reeanble, read
+        /*snprintf(name.data(), name.size(), "Total %s", fields[fldTotal[i]]);
         snprintf(topic.data(), topic.size(), "/%s", fields[fldTotal[i]]);
         snprintf(uniq_id.data(), uniq_id.size(), "total_%s", fields[fldTotal[i]]);
         devCls = getFieldDeviceClass(fldTotal[i]);
-        stateCls = getFieldStateClass(fldTotal[i]);
+        stateCls = getFieldStateClass(fldTotal[i]);*/
 
 #warning("getMaxAllocHeap used here, ensure sufficient memory is available!")
         DynamicJsonDocument doc2(512);
@@ -118,7 +119,8 @@ void PubMqttDiscovery::sendTotalConfig(std::string devName, std::string mqttTopi
         doc2[F("name")] = String(name.data());
 
         if (sendJson) {
-            doc2[F("val_tpl")] = String("{{ value_json.") + fields[fldTotal[i]] + String(" }}");
+            #warning reeanble, read
+            //doc2[F("val_tpl")] = String("{{ value_json.") + fields[fldTotal[i]] + String(" }}");
             doc2[F("stat_t")] = mqttTopic + "/total";
         } else
             doc2[F("stat_t")] = mqttTopic + "/total" + std::string(topic.data());
@@ -134,7 +136,8 @@ void PubMqttDiscovery::sendTotalConfig(std::string devName, std::string mqttTopi
         if (stateCls != nullptr)
             doc2[F("stat_cla")] = String(stateCls);
 
-        snprintf(topic.data(), topic.size(), "%s/sensor/%s/total_%s/config", MQTT_DISCOVERY_PREFIX, node_id.c_str(), fields[fldTotal[i]]);
+        #warning reeanble, read
+        //snprintf(topic.data(), topic.size(), "%s/sensor/%s/total_%s/config", MQTT_DISCOVERY_PREFIX, node_id.c_str(), fields[fldTotal[i]]);
 
         size_t size = measureJson(doc2) + 1;
         char buf[size];
@@ -142,7 +145,8 @@ void PubMqttDiscovery::sendTotalConfig(std::string devName, std::string mqttTopi
         publish(topic.data(), buf, true, false);
     }
 }
-
+#warning reeanble, read
+/*
 const char* PubMqttDiscovery::getFieldDeviceClass(uint8_t fieldId) {
     uint8_t pos = 0;
     for (; pos < DEVICE_CLS_ASSIGN_LIST_LEN; pos++) {
@@ -159,5 +163,5 @@ const char* PubMqttDiscovery::getFieldStateClass(uint8_t fieldId) {
             break;
     }
     return (pos >= DEVICE_CLS_ASSIGN_LIST_LEN) ? nullptr : stateClasses[deviceFieldAssignment[pos].stateClsId];
-}
+}*/
 #endif // ENABLE_MQTT

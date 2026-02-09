@@ -23,6 +23,9 @@
 #include "../plugins/History.hpp"
 #endif
 
+#include "../dataManager/Subscriber/WebSubscriber.hpp"
+#include "../dataManager/DataStore.hpp"
+#include "../dataManager/SubscriptionTopic.hpp"
 
 const char* const pinArgNames[] = {
     "pinCs", "pinCe", "pinIrq", "pinSclk", "pinMosi", "pinMiso", "pinLed0",
@@ -80,8 +83,6 @@ class WebServer : public Component {
 
         AsyncWebServer *getWebSrvPtr(void);
 
-        void payloadEvent(uint8_t cmd, Inverter *iv);
-
         #if defined(ENABLE_PLUGIN_ZEROEXPORT)
         void payloadEventZeroExport();
         #endif
@@ -106,8 +107,6 @@ class WebServer : public Component {
         void payloadEventCashflow();
         #endif
 
-        void payloadEventLive(uint8_t cmd, Inverter *iv);
-
         #if defined(ENABLE_PLUGIN_HISTORY)
         void historyEvent(HistoryData::StorageType type);
         #endif
@@ -121,37 +120,21 @@ class WebServer : public Component {
         void getPage(AsyncWebServerRequest *request, uint16_t mask, const uint8_t *zippedHtml, uint32_t len);
 
         void onUpdate(AsyncWebServerRequest *request);
-
         void doUpdate(AsyncWebServerRequest *request);
-
         void doUpload(AsyncWebServerRequest *request);
-
         void onIndex(AsyncWebServerRequest *request, bool checkAp = true);
-
-        void onLogin(AsyncWebServerRequest *request) ;
-
+        void onLogin(AsyncWebServerRequest *request);
         void onLogout(AsyncWebServerRequest *request);
-
         void onColor(AsyncWebServerRequest *request);
-
         void onCss(AsyncWebServerRequest *request);
-
         void onApiJs(AsyncWebServerRequest *request);
-
         void onGridInfoJson(AsyncWebServerRequest *request);
-
         void onFavicon(AsyncWebServerRequest *request);
-
         void showNotFound(AsyncWebServerRequest *request);
-
         void onReboot(AsyncWebServerRequest *request);
-
         void showHtml(AsyncWebServerRequest *request);
-
         void onSetup(AsyncWebServerRequest *request);
-
         void onWizard(AsyncWebServerRequest *request);
-
         void onLive(AsyncWebServerRequest *request);
 
         #if defined(ENABLE_PLUGIN_HISTORY)
@@ -183,14 +166,14 @@ class WebServer : public Component {
         #endif
 
         void onAbout(AsyncWebServerRequest *request);
-
         void onDebug(AsyncWebServerRequest *request);
-
         void onSerial(AsyncWebServerRequest *request);
-
-        void onSystem(AsyncWebServerRequest *request) ;
+        void onSystem(AsyncWebServerRequest *request);
 
         AsyncWebServerResponse* beginResponse(AsyncWebServerRequest *request, int code, const String& contentType, const uint8_t * content, size_t len, AwsTemplateProcessor callback=nullptr);
+
+        void sendInverterEnums();
+        void onInverterUpdate(std::map<DataManagement::SubscriptionTopic, DataManagement::DataPoint> data);
 
 
         #ifdef ENABLE_PROMETHEUS_EP
@@ -488,6 +471,8 @@ class WebServer : public Component {
         bool mUploadFail;
         File mUploadFp;
 
+        DataManagement::WebSubscriber subscriber;
+
         #if defined(ENABLE_PLUGIN_ZEROEXPORT) && defined(ENABLE_MQTT)
         ZeroExport *ze;
         #endif
@@ -518,11 +503,11 @@ class WebServer : public Component {
         #endif
 
     private:
-        constexpr static uint8_t acList[] = {FLD_UAC, FLD_IAC, FLD_PAC, FLD_F, FLD_PF, FLD_T, FLD_YT,
+        /*constexpr static uint8_t acList[] = {FLD_UAC, FLD_IAC, FLD_PAC, FLD_F, FLD_PF, FLD_T, FLD_YT,
             FLD_YD, FLD_PDC, FLD_EFF, FLD_Q, FLD_MP, FLD_MT};
         constexpr static uint8_t acListHmt[] = {FLD_UAC_1N, FLD_IAC_1, FLD_PAC, FLD_F, FLD_PF, FLD_T,
             FLD_YT, FLD_YD, FLD_PDC, FLD_EFF, FLD_Q, FLD_MP, FLD_MT};
-        constexpr static uint8_t dcList[] = {FLD_UDC, FLD_IDC, FLD_PDC, FLD_YD, FLD_YT, FLD_IRR, FLD_MP};
+        constexpr static uint8_t dcList[] = {FLD_UDC, FLD_IDC, FLD_PDC, FLD_YD, FLD_YT, FLD_IRR, FLD_MP};*/
 };
 
 #endif /*__WEB_SERVER_H__*/

@@ -215,7 +215,7 @@ bool NrfRadio::isChipConnected(void) const {
 void NrfRadio::sendControlPacket(Inverter *iv, uint8_t cmd, uint16_t *data, bool isRetransmit, uint16_t timeout) {
     this->radioWaitTime.startTimeMonitor(timeout);
     Log.info("(#%d) sendControlPacket cmd: 0x%02X", iv->getIndex(), cmd);
-    initPacket(iv->radioId.u64, TX_REQ_DEVCONTROL, SINGLE_FRAME);
+    initPacket(iv->info.radioId.u64, TX_REQ_DEVCONTROL, SINGLE_FRAME);
     uint8_t cnt = 10;
     if (AhoyLib::Generation::MI != iv->info.generation) {
         mTxBuf[cnt++] = cmd; // cmd -> 0 on, 1 off, 2 restart, 11 active power, 12 reactive power, 13 power factor
@@ -408,7 +408,7 @@ void NrfRadio::sendPacket(Inverter *iv, uint8_t len, bool isRetransmit, bool app
         this->txRetries = this->txRetriesNext;
     }
     this->nrf24->setChannel(mRfChLst[this->txChannelIndex]);
-    this->nrf24->openWritingPipe(reinterpret_cast<uint8_t*>(&iv->radioId.u64));
+    this->nrf24->openWritingPipe(reinterpret_cast<uint8_t*>(&iv->info.radioId.u64));
     this->nrf24->startFastWrite(mTxBuf.data(), len, false, true); // false (3) = request ACK response; true (4) reset CE to high after transmission
     this->txMillis = millis();
 
@@ -418,7 +418,7 @@ void NrfRadio::sendPacket(Inverter *iv, uint8_t len, bool isRetransmit, bool app
 }
 
 uint64_t NrfRadio::getIvId(Inverter *iv) const {
-    return iv->radioId.u64;
+    return iv->info.radioId.u64;
 }
 
 AhoyLib::Generation NrfRadio::getIvGen(Inverter *iv) const {
@@ -427,7 +427,7 @@ AhoyLib::Generation NrfRadio::getIvGen(Inverter *iv) const {
 
 inline bool NrfRadio::checkIvSerial(const uint8_t buf[], Inverter *iv) {
     for(uint8_t i = 1; i < 5; i++) {
-        if(buf[i] != iv->radioId.b[i])
+        if(buf[i] != iv->info.radioId.b[i])
             return false;
     }
     return true;

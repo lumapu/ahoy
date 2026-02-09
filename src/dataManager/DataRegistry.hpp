@@ -1,0 +1,72 @@
+#ifndef __DATA_REGISTRY_HPP__
+#define __DATA_REGISTRY_HPP__
+
+#include "DataPoint.hpp"
+#include "IDataSubscriber.hpp"
+#include <map>
+#include <vector>
+#include <freertos/FreeRTOS.h>
+#include <freertos/semphr.h>
+
+namespace DataManagement {
+
+class DataRegistry {
+    public: /* types */
+        static constexpr uint32_t DefaultTtlInverterData = 60000;
+        static constexpr uint32_t DefaultTtlPowermeter = 10000;
+        static constexpr uint32_t DefaultTtlForecast = 3600000;
+        static constexpr uint32_t DefaultTtlSystem = 30000;
+
+    private: /* types */
+        struct SubscriberEntry {
+            IDataSubscriber* subscriber;
+            std::vector<SubscriptionTopic> subscriptions;
+        };
+
+        static constexpr float ChangeThresholdWatt = 1.0f;
+        static constexpr float ChangeThresholdVolt = 0.5f;
+        static constexpr float ChangeThresholdAmp = 0.1f;
+        static constexpr float ChangeThresholdHz = 0.1f;
+        static constexpr float ChangeThresholdWh = 10.0f;
+        static constexpr float ChangeThresholdTemp = 0.5f;
+        static constexpr float ChangeThresholdPct = 1.0f;
+        static constexpr float ChangeThresholdQAc = 0.1f;
+        static constexpr float ChangeThresholdPowerfactor = 0.1f;
+
+    public:
+        DataRegistry();
+        ~DataRegistry();
+
+        DataRegistry(const DataRegistry&) = delete;
+        DataRegistry& operator=(const DataRegistry&) = delete;
+
+        bool update(const SubscriptionTopic& topic, float value, uint32_t ttl, uint32_t currentTime = 0);
+        bool get(const SubscriptionTopic& topic, DataPoint& out) const;
+        void trigger(const SubscriptionTopic& topic) const;
+        bool exists(const SubscriptionTopic& topic) const;
+        bool remove(const SubscriptionTopic& topic);
+
+        bool addSubscriber(IDataSubscriber* subscriber);
+        bool removeSubscriber(IDataSubscriber* subscriber);
+
+        void notifyCycleComplete(const SubscriptionTopic& topic);
+
+        std::vector<SubscriptionTopic> getExpiredKeys(uint32_t currentTime, const SubscriptionTopic& filter = SubscriptionTopic()) const;
+
+        size_t size() const;
+        void clear();
+
+    private:
+        void notifySubscribers(const SubscriptionTopic& topic, const DataPoint& data) const;
+        void sortSubscribers();
+        bool hasValueChanged(AhoyLib::InverterField field, float oldValue, float newValue);
+
+    private:
+        std::map<SubscriptionTopic, DataPoint> data;
+        std::vector<SubscriberEntry> subscribers;
+        mutable SemaphoreHandle_t mutex;
+};
+
+} // namespace DataManagement
+
+#endif // __DATA_REGISTRY_HPP__

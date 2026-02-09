@@ -76,7 +76,7 @@ void CmtRadio::sendControlPacket(Inverter *iv, uint8_t cmd, uint16_t *data, bool
         return;
 
     this->radioWaitTime.startTimeMonitor(timeout);
-    initPacket(iv->radioId.u64, TX_REQ_DEVCONTROL, SINGLE_FRAME);
+    initPacket(iv->info.radioId.u64, TX_REQ_DEVCONTROL, SINGLE_FRAME);
     uint8_t cnt = 10;
 
     mTxBuf[cnt++] = cmd; // cmd -> 0 on, 1 off, 2 restart, 11 active power, 12 reactive power, 13 power factor
@@ -190,7 +190,7 @@ void CmtRadio::sendPacket(Inverter *iv, uint8_t len, bool isRetransmit, bool app
 }
 
 uint64_t CmtRadio::getIvId(Inverter *iv) const {
-    return iv->radioId.u64;
+    return iv->info.radioId.u64;
 }
 
 AhoyLib::Generation CmtRadio::getIvGen(Inverter *iv) const {
@@ -220,7 +220,7 @@ void CmtRadio::sendSwitchChCmd(Inverter *iv, uint8_t ch) {
      * ...
      * 0x28: 870.00 MHz
      * */
-    initPacket(iv->radioId.u64, 0x56, 0x02);
+    initPacket(iv->info.radioId.u64, 0x56, 0x02);
     mTxBuf[10] = 0x15;
     mTxBuf[11] = 0x21;
     mTxBuf[12] = ch;

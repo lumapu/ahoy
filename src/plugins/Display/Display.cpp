@@ -500,8 +500,6 @@ void Display::DataScreen() {
     else
         nrsleep++;
 
-    record_t* rec = iv->getRecordStruct(RealTimeRunData_Debug);
-
     if ((iv->getStatus() != InverterStatus::OFF) && (iv->getStatus() != InverterStatus::WAS_PRODUCING)) {  // consider only radio quality of inverters still communicating
 
         int8_t currentRssi;
@@ -530,7 +528,8 @@ void Display::DataScreen() {
             worstRssi = currentRssi;
         }
 
-        totalPower += iv->getChannelFieldValue(CH0, FLD_PAC, rec); // add only FLD_PAC from inverters still communicating
+        #warning subscribe Power AC
+        //totalPower += iv->getChannelFieldValue(CH0, FLD_PAC, rec); // add only FLD_PAC from inverters still communicating
         allOff = false;
 
         #ifdef DISPLAY_RADIO_RSSI
@@ -545,8 +544,10 @@ void Display::DataScreen() {
         #endif
     }
 
-    totalYieldDay += iv->getChannelFieldValue(CH0, FLD_YD, rec);
-    totalYieldTotal += iv->getChannelFieldValue(CH0, FLD_YT, rec);
+    #warning subscribe Yield day
+        //totalYieldDay += iv->getChannelFieldValue(CH0, FLD_YD, rec);
+    #warning subscribe yield total
+        //totalYieldTotal += iv->getChannelFieldValue(CH0, FLD_YT, rec);
     });
 
     if (allOff)

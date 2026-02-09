@@ -1,0 +1,330 @@
+#include "DataRegistry.hpp"
+#include <Arduino.h>
+#include <algorithm>
+
+#include "../utils/DebugPrint.hpp"
+
+namespace DataManagement {
+
+DataRegistry::DataRegistry()
+{
+    mutex = xSemaphoreCreateMutex();
+}
+
+DataRegistry::~DataRegistry() {
+    vSemaphoreDelete(mutex);
+}
+
+bool DataRegistry::update(const SubscriptionTopic& topic, float value, uint32_t ttl, uint32_t currentTime) {
+    if (currentTime == 0)
+        currentTime = millis();
+
+    if (xSemaphoreTake(mutex, portMAX_DELAY) != pdTRUE)
+        return false;
+
+    bool valueChanged = false;
+    bool isNewKey = false;
+
+    auto it = data.find(topic);
+    if (it != data.end()) {
+        DataPoint& existing = it->second;
+
+        // Check for value change
+        if (topic.category == static_cast<uint8_t>(SubscriptionTopic::Category::Inverter)) {
+            auto field = static_cast<AhoyLib::InverterField>(topic.field);
+            valueChanged = hasValueChanged(field, existing.value, value);
+        } else {
+            valueChanged = (existing.value != value);
+        }
+
+        existing.value = value;
+        existing.timestamp = currentTime;
+        existing.ttl = ttl;
+
+        if (valueChanged) {
+            existing.lastChangeTimestamp = currentTime;
+        }
+    } else {
+        isNewKey = true;
+        valueChanged = true;
+
+        DataPoint newPoint;
+        newPoint.value = value;
+        newPoint.timestamp = currentTime;
+        newPoint.lastChangeTimestamp = currentTime;
+        newPoint.ttl = ttl;
+
+        //Log.info("set: %d -> %d: %.2f", (uint8_t)topic.field, (uint8_t)topic.subCategory, (float) newPoint.value);
+        data[topic] = newPoint;
+    }
+
+    DataPoint notifyData = data[topic];
+
+    xSemaphoreGive(mutex);
+
+    if (valueChanged || isNewKey)
+        notifySubscribers(topic, notifyData);
+
+    return true;
+}
+
+bool DataRegistry::get(const SubscriptionTopic& topic, DataPoint& out) const {
+    if (xSemaphoreTake(mutex, portMAX_DELAY) != pdTRUE)
+        return false;
+
+    auto it = data.find(topic);
+    bool found = (it != data.end());
+
+    if (found) {
+        out = it->second;
+    }
+
+    xSemaphoreGive(mutex);
+
+    return found;
+}
+
+void DataRegistry::trigger(const SubscriptionTopic& triggerTopic) const {
+    if (xSemaphoreTake(mutex, portMAX_DELAY) != pdTRUE)
+        return;
+
+    // loop through data
+    for (const auto& [topic, dataPoint] : data) {
+        if (topic.category != triggerTopic.category)
+            continue;
+
+        if ((triggerTopic.subCategory != 255) && (topic.subCategory != triggerTopic.subCategory))
+            continue;
+
+        if ((triggerTopic.field != 255) && (topic.field != triggerTopic.field))
+            continue;
+
+        notifySubscribers(topic, dataPoint);
+    }
+
+    xSemaphoreGive(mutex);
+}
+
+bool DataRegistry::exists(const SubscriptionTopic& topic) const {
+    if (xSemaphoreTake(mutex, portMAX_DELAY) != pdTRUE)
+        return false;
+
+    bool found = (data.find(topic) != data.end());
+
+    xSemaphoreGive(mutex);
+
+    return found;
+}
+
+bool DataRegistry::remove(const SubscriptionTopic& topic) {
+    if (xSemaphoreTake(mutex, portMAX_DELAY) != pdTRUE)
+        return false;
+
+    size_t removed = data.erase(topic);
+
+    xSemaphoreGive(mutex);
+
+    return removed > 0;
+}
+
+bool DataRegistry::addSubscriber(IDataSubscriber* subscriber) {
+    if (subscriber == nullptr)
+        return false;
+
+    if (xSemaphoreTake(mutex, portMAX_DELAY) != pdTRUE)
+        return false;
+
+    // Check if already registered
+    for (const auto& entry : subscribers) {
+        if (entry.subscriber == subscriber) {
+            xSemaphoreGive(mutex);
+            return false;
+        }
+    }
+
+    SubscriberEntry entry;
+    entry.subscriber = subscriber;
+    entry.subscriptions = subscriber->getSubscriptions();
+
+    subscribers.push_back(entry);
+    sortSubscribers();
+
+    xSemaphoreGive(mutex);
+
+    return true;
+}
+
+bool DataRegistry::removeSubscriber(IDataSubscriber* subscriber) {
+    if (subscriber == nullptr)
+        return false;
+
+    if (xSemaphoreTake(mutex, portMAX_DELAY) != pdTRUE)
+        return false;
+
+    auto it = std::find_if(subscribers.begin(), subscribers.end(),
+        [subscriber](const SubscriberEntry& entry) {
+            return entry.subscriber == subscriber;
+        });
+
+    bool found = (it != subscribers.end());
+
+    if (found)
+        subscribers.erase(it);
+
+    xSemaphoreGive(mutex);
+
+    return found;
+}
+
+void DataRegistry::notifyCycleComplete(const SubscriptionTopic& topic) {
+    if (xSemaphoreTake(mutex, portMAX_DELAY) != pdTRUE)
+        return;
+
+    std::vector<SubscriberEntry> subscribersCopy = subscribers;
+
+    xSemaphoreGive(mutex);
+
+    for (const auto& entry : subscribersCopy) {
+        for (const auto& subscription : entry.subscriptions) {
+            if (topic.matches(subscription)) {
+                entry.subscriber->onCycleComplete(topic);
+                break;
+            }
+        }
+    }
+}
+
+std::vector<SubscriptionTopic> DataRegistry::getExpiredKeys(uint32_t currentTime, const SubscriptionTopic& filter) const {
+    std::vector<SubscriptionTopic> expiredKeys;
+
+    if (xSemaphoreTake(mutex, portMAX_DELAY) != pdTRUE)
+        return expiredKeys;
+
+    bool useFilter = (filter.category != 0);
+
+    for (const auto& pair : data) {
+        const SubscriptionTopic& topic = pair.first;
+        const DataPoint& data = pair.second;
+
+        if (useFilter && !topic.matches(filter))
+            continue;
+
+        if (data.isExpired(currentTime))
+            expiredKeys.push_back(topic);
+    }
+
+    xSemaphoreGive(mutex);
+
+    return expiredKeys;
+}
+
+size_t DataRegistry::size() const {
+    if (xSemaphoreTake(mutex, portMAX_DELAY) != pdTRUE)
+        return 0;
+
+    size_t count = data.size();
+
+    xSemaphoreGive(mutex);
+
+    return count;
+}
+
+void DataRegistry::clear() {
+    if (xSemaphoreTake(mutex, portMAX_DELAY) != pdTRUE)
+        return;
+
+    data.clear();
+
+    xSemaphoreGive(mutex);
+}
+
+void DataRegistry::notifySubscribers(const SubscriptionTopic& topic, const DataPoint& data) const {
+    if (xSemaphoreTake(mutex, portMAX_DELAY) != pdTRUE)
+        return;
+
+    std::vector<SubscriberEntry> subscribersCopy = subscribers;
+
+    xSemaphoreGive(mutex);
+
+    for (const auto& entry : subscribersCopy) {
+        for (const auto& subscription : entry.subscriptions) {
+            if (topic.matches(subscription)) {
+                entry.subscriber->onDataUpdate(topic, data);
+                break; // Only notify once per subscriber
+            }
+        }
+    }
+}
+
+void DataRegistry::sortSubscribers() {
+    std::sort(subscribers.begin(), subscribers.end(),
+        [](const SubscriberEntry& a, const SubscriberEntry& b) {
+            return compareSubscriberPriority(a.subscriber, b.subscriber);
+        });
+}
+
+
+bool DataRegistry::hasValueChanged(AhoyLib::InverterField field, float oldValue, float newValue) {
+    using Field = AhoyLib::InverterField;
+
+    float delta = std::abs(newValue - oldValue);
+
+    switch (field) {
+        case Field::PowerAc:
+            [[fallthrough]];
+        case Field::PowerDc:
+            [[fallthrough]];
+        case Field::MaxAcPower:
+            [[fallthrough]];
+        case Field::MaxDcPower:
+            return delta >= ChangeThresholdWatt;
+
+        case Field::VoltageAc:
+            [[fallthrough]];
+        case Field::VoltageDc:
+            return delta >= ChangeThresholdVolt;
+
+        case Field::CurrentAc:
+            [[fallthrough]];
+        case Field::CurrentDc:
+            return delta >= ChangeThresholdAmp;
+
+        case Field::Frequency:
+            return delta >= ChangeThresholdHz;
+
+        case Field::YieldDay:
+            [[fallthrough]];
+        case Field::YieldTotal:
+            return delta >= ChangeThresholdWh;
+
+        case Field::Temperature:
+            [[fallthrough]];
+        case Field::MaxTemperature:
+            return delta >= ChangeThresholdTemp;
+
+        case Field::Irradiation:
+            return delta >= ChangeThresholdPct;
+
+        case Field::ActivePowerControl:
+            [[fallthrough]];
+        case Field::Efficiency:
+            return delta >= ChangeThresholdPct;
+
+        case Field::QAc:
+            return delta >= ChangeThresholdQAc;
+
+        case Field::Powerfactor:
+            return delta >= ChangeThresholdPowerfactor;
+
+        case Field::AlarmId:
+            return delta > 0;
+
+        // always changed
+        case Field::PayloadComplete:
+            [[fallthrough]];
+        default:
+            return true;
+    }
+}
+
+} // namespace DataManagement

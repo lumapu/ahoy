@@ -1,7 +1,8 @@
 #include "AhoyAlarmParser.hpp"
+#include "InverterDataFields.hpp"
 
 
-void AhoyAlarmParser::parseAlarmLog(uint8_t pyld[], uint16_t len, AlarmCallback cb) {
+void AhoyAlarmParser::parseAlarmLog(const uint8_t* pyld, uint16_t len, AlarmCallback cb) {
     uint8_t idx = 1;
     uint16_t startOff = 2;
     while(startOff < len) {
@@ -20,7 +21,7 @@ void AhoyAlarmParser::parseAlarmLog(uint8_t pyld[], uint16_t len, AlarmCallback 
         cb(AlarmEntry(pyld[startOff+1], start, endTime));
 
         idx++;
-        startOff = 2 + idx * ALARM_LOG_ENTRY_SIZE;
+        startOff = 2 + idx * AhoyLib::AlarmDataLogEntryLength;
     }
 }
 

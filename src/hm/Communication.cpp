@@ -15,10 +15,11 @@ Communication::Communication()
     , state {States::IDLE}
     , el {}
 
+    , inverterProcessor {}
+
     , privacyMode {true}
     , serialDebug {false}
     , printWholeTrace {false}
-    , showAlarm223 {true}
 
     , waitTime {TimeMonitor(0, true)} // start as expired (due to code in RESET state)
     , localPayloadBuffer {}
@@ -32,7 +33,6 @@ Communication::Communication()
     , cbPwrAck {nullptr}
     , cbPwrPowerAck {nullptr}
     , cbPwrRebootAck {nullptr}
-    , cbAlarm {nullptr}
     , lastEmptyQueueMillis {0}
     , printSequenceDuration {false}
 {}
@@ -41,7 +41,8 @@ void Communication::setup(bool serialDebug, bool privacyMode, bool printWholeTra
     this->privacyMode = privacyMode;
     this->serialDebug = serialDebug;
     this->printWholeTrace = printWholeTrace;
-    this->showAlarm223 = showAlarm223;
+
+    inverterProcessor.setup(serialDebug, showAlarm223);
 }
 
 void Communication::setPayloadListener(PayloadListener cb) {
@@ -61,7 +62,7 @@ void Communication::setPowerRebootAckListener(Listener cb) {
 }
 
 void Communication::setAlarmListener(Listener cb) {
-    this->cbAlarm = cb;
+    this->inverterProcessor.setAlarmListener(cb);
 }
 
 void Communication::loop() {
@@ -425,7 +426,7 @@ inline uint8_t Communication::getFramesExpected(QueueElement *q) {
 
 inline bool Communication::validateIvSerial(const uint8_t buf[], Inverter *iv) {
     uint8_t tmp[4];
-    CP_U32_BigEndian(tmp, iv->radioId.u64 >> 8);
+    CP_U32_BigEndian(tmp, iv->info.radioId.u64 >> 8);
     for(uint8_t i = 0; i < 4; i++) {
         if(tmp[i] != buf[i]) {
             /*DPRINT(DBG_WARN, F("Inverter serial does not match, got: 0x"));
@@ -503,12 +504,12 @@ inline bool Communication::parseDevCtrl(const packet_t *p, QueueElement *q) {
 
     bool accepted = true;
     if((p->packet[10] == 0x00) && (p->packet[11] == 0x00))
-        q->iv->powerLimitAck = true;
+        q->iv->stats.activePowerLimit.second = true;
     else
         accepted = false;
 
     Log.info("(#%d) has %s accepted power limit set point %.1f with Active Power Control ", q->iv->getIndex(), ((!accepted) ? "not" : ""), (float)q->iv->powerLimit[0]/10.0, q->iv->powerLimit[1]);
-    q->iv->actPowerLimit = 0xffff; // unknown, readback current value
+    q->iv->stats.activePowerLimit.first = 0xffff; // unknown, readback current value
     if (NULL != this->cbPwrAck)
         (this->cbPwrAck)(q->iv);
 
@@ -560,54 +561,7 @@ inline bool Communication::compilePayload(QueueElement *q) {
         Log.info(msg);
     }
 
-    if(GridOnProFilePara == q->cmd) {
-        q->iv->addGridProfile(this->payload.data(), len);
-        return true;
-    }
-
-    record_t *rec = q->iv->getRecordStruct(q->cmd);
-    if(NULL == rec) {
-        if(GetLossRate == q->cmd) {
-            q->iv->parseGetLossRate(this->payload.data(), len);
-            return true;
-        } else
-            Log.error("record is NULL!");
-
-        return false;
-    }
-    if((rec->pyldLen != len) && (0 != rec->pyldLen)) {
-        if(this->serialDebug) {
-            Log.error("(#%d) plausibility check failed, expected %d bytes", q->iv->getIndex(), rec->pyldLen);
-        }
-
-        return false;
-    }
-
-    rec->ts = q->ts;
-    for (uint8_t i = 0; i < rec->length; i++) {
-        q->iv->addValue(i, this->payload.data(), rec);
-    }
-
-    q->iv->setRssi(rssi);
-    q->iv->doCalculations();
-
-    if(AlarmData == q->cmd) {
-        bool foundAlarms = false;
-        AhoyAlarmParser::parseAlarmLog(this->payload.data(), len, [this, q, &foundAlarms](AhoyAlarmParser::AlarmEntry entry) {
-            if((!this->showAlarm223) && (entry.code == 223))
-                return;
-            q->iv->addAlarmEntry(entry);
-            foundAlarms = true;
-        });
-
-        q->iv->setAlarmReadFlag();
-        if (foundAlarms) {
-            if (nullptr != this->cbAlarm)
-                (this->cbAlarm)(q->iv);
-        }
-    }
-
-    return true;
+    return inverterProcessor.processPayload(q->iv, q->cmd, payload.data(), len, rssi, q->ts);
 }
 
 void Communication::sendRetransmit(QueueElement *q, uint8_t i) {

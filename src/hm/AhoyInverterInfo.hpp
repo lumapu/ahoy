@@ -35,10 +35,20 @@ class AhoyInverterInfo {
 
     public:
         HmSerial serial;
+        HmSerial radioId;
         Generation generation;
         uint8_t numCh;
         uint16_t prodYear;
         uint8_t prodKw;
+
+        uint16_t firmwareVersion;
+        uint16_t firmwareBuild[3]; // year, month / day, hour / minute
+        uint16_t bootloaderVersion;
+
+        uint32_t partNumber;
+        uint16_t hardwareVersion;
+        uint16_t gridProfileCode;
+        uint16_t gridProfileVersion;
 };
 
 } // namespace

@@ -15,7 +15,6 @@ HmSystem::HmSystem(IApp* app, OnIvAddedEvent onIvAddedListener, OnPayloadLoop on
     , onPayloadLoop {onPayloadLoop}
     , sunEvents {sunEvents}
 {
-    Inverter::App = app;
 }
 
 void HmSystem::setup(const uint16_t sendInterval, const bool rstValsAtMidnight, const bool rstValsNotAvail, const bool rstValsCommStop, const bool rstValsCommStart, const bool rstIncludeMaxVals) {
@@ -252,7 +251,7 @@ void HmSystem::zeroIvValues(bool checkAvail, bool skipYieldDay) {
                 return;
         }
 
-        record_t *rec = iv->getRecordStruct(RealTimeRunData_Debug);
+        /*record_t *rec = iv->getRecordStruct(RealTimeRunData_Debug);
         for(uint8_t ch = 0; ch <= iv->info.numCh; ch++) {
             uint8_t pos = 0;
             for(uint8_t fld = 0; fld < FLD_EVT; fld++) {
@@ -280,6 +279,7 @@ void HmSystem::zeroIvValues(bool checkAvail, bool skipYieldDay) {
             iv->doCalculations();
         }
 
-        this->onPayloadLoop(iv);
+        this->onPayloadLoop(iv);*/
+        #warning zero values in central data storage!
     });
 }
