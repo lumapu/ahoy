@@ -18,10 +18,12 @@ Forecast::Forecast(IApp *app, HmSystem *sys, HttpClientQueue* httpQueue, NewData
 
     , cfg {nullptr}
 
-//    , mqttTopic {}
-//    , mqttSendData {false}
-//    , mqttSendDataAsJSON {false}
-//    , mqtt {nullptr}
+    #if defined(ENABLE_MQTT)
+    //    , mqttTopic {}
+    //    , mqttSendData {false}
+    //    , mqttSendDataAsJSON {false}
+       , mqtt {nullptr}
+    #endif /*ENABLE_MQTT*/
 
     , isInitialized {false}
 

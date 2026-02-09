@@ -37,6 +37,9 @@ Powermeter::Powermeter(IApp *app, HmSystem *sys, HttpClientQueue* httpQueue, New
     , newData {false}
     , newDataCb {newDataCb}
 
+    , state {state_t::NONE}
+    , oldState {state_t::NONE}
+
     , val {}
     , txTopic {}
     , txPayload {}
