@@ -99,7 +99,8 @@ bool PubMqttInverter::publishPayload() {
 
         if((iv->info.generation == AhoyLib::Generation::HMS) || (iv->info.generation == AhoyLib::Generation::HMT)) {
             snprintf(this->subTopic.data(), this->subTopic.size(), "%s/rssi", iv->name.c_str());
-            snprintf(this->val.data(), this->val.size(), "%d", iv->getRssi());
+            #warning subscribe rssi
+            //snprintf(this->val.data(), this->val.size(), "%d", iv->getRssi());
             if(!publish(this->subTopic.data(), this->val.data(), false, QOS_0))
                 return false;
         }

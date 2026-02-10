@@ -512,7 +512,8 @@ void Display::DataScreen() {
         }
         else if (iv->getRadioType() == Radio::Type::CMT) {
             // CMT: Verwende echtes RSSI
-            int8_t cmtRssi = iv->getRssi();
+            #warning subscribe rssi
+            int8_t cmtRssi = 0; //iv->getRssi();
 
             if(cmtRssi < 0)
                 currentRssi = cmtRssi;

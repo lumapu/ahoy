@@ -57,7 +57,7 @@ class DataRegistry {
         void clear();
 
     private:
-        void notifySubscribers(const SubscriptionTopic& topic, const DataPoint& data) const;
+        void notifySubscribers(const SubscriptionTopic& topic, const DataPoint& data, bool withMutex = true) const;
         void sortSubscribers();
         bool hasValueChanged(AhoyLib::InverterField field, float oldValue, float newValue);
 

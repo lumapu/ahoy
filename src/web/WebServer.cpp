@@ -224,8 +224,9 @@ void WebServer::setup(Settings::Config *config
                     if (std::none_of(webSocket.begin(), webSocket.end(), [clientId](const auto& pair) { return pair.second == clientId; })) {
                         webSocket.emplace_back(WebsocketType::Live, clientId);
                         Data.triggerData(DataManagement::SubscriptionTopic::makeInverter(0, AhoyLib::InverterCategory::All, AhoyLib::InverterField::All));
-                        sendInverterEnums();
                     }
+                    //Timer.once([this]() {}, 1, Scheduler::Type::Unknown);
+
                 } else if(wsType == "reboot") {
                     this->ws.closeAll();
                     mApp->setRebootFlag();
@@ -952,27 +953,7 @@ AsyncWebServerResponse* WebServer::beginResponse(AsyncWebServerRequest *request,
     #endif
 }
 
-void WebServer::sendInverterEnums() {
-    xSemaphoreTake(this->wsMutex, portMAX_DELAY);
-    this->wsJson.clear();
 
-    JsonObject fields = (this->wsJson).createNestedObject("fields");
-    for (auto& e : inverterFields) {
-        fields[String(static_cast<uint8_t>(e.id))] = e.name;
-    }
-    JsonObject categories = (this->wsJson).createNestedObject("categories");
-    for (auto& e : inverterCategories) {
-        categories[String(static_cast<uint8_t>(e.id))] = e.name;
-    }
-
-    String json;
-    serializeJson(this->wsJson, json);
-    for (const auto& [type, clientId] : this->webSocket) {
-        if(WebsocketType::Live == type)
-            this->ws.text(clientId, json);
-    }
-    xSemaphoreGive(this->wsMutex);
-}
 
 void WebServer::onInverterUpdate(std::map<DataManagement::SubscriptionTopic, DataManagement::DataPoint> data) {
     xSemaphoreTake(this->wsMutex, portMAX_DELAY);
@@ -985,7 +966,6 @@ void WebServer::onInverterUpdate(std::map<DataManagement::SubscriptionTopic, Dat
             (this->wsJson)[F("id")] = topic.index;
             first = false;
         }
-        Log.info("fld: %d: %.2f", topic.field, point.value);
         JsonArray e = arr.createNestedArray();
         e.add(topic.field);
         e.add(topic.subCategory);

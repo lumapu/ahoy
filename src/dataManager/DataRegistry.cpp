@@ -99,7 +99,7 @@ void DataRegistry::trigger(const SubscriptionTopic& triggerTopic) const {
         if ((triggerTopic.field != 255) && (topic.field != triggerTopic.field))
             continue;
 
-        notifySubscribers(topic, dataPoint);
+        notifySubscribers(topic, dataPoint, false);
     }
 
     xSemaphoreGive(mutex);
@@ -238,13 +238,16 @@ void DataRegistry::clear() {
     xSemaphoreGive(mutex);
 }
 
-void DataRegistry::notifySubscribers(const SubscriptionTopic& topic, const DataPoint& data) const {
-    if (xSemaphoreTake(mutex, portMAX_DELAY) != pdTRUE)
-        return;
+void DataRegistry::notifySubscribers(const SubscriptionTopic& topic, const DataPoint& data, bool withMutex) const {
+    if(withMutex) {
+        if (xSemaphoreTake(mutex, portMAX_DELAY) != pdTRUE)
+            return;
+    }
 
     std::vector<SubscriberEntry> subscribersCopy = subscribers;
 
-    xSemaphoreGive(mutex);
+    if(withMutex)
+        xSemaphoreGive(mutex);
 
     for (const auto& entry : subscribersCopy) {
         for (const auto& subscription : entry.subscriptions) {
@@ -270,23 +273,15 @@ bool DataRegistry::hasValueChanged(AhoyLib::InverterField field, float oldValue,
     float delta = std::abs(newValue - oldValue);
 
     switch (field) {
-        case Field::PowerAc:
+        case Field::Power:
             [[fallthrough]];
-        case Field::PowerDc:
-            [[fallthrough]];
-        case Field::MaxAcPower:
-            [[fallthrough]];
-        case Field::MaxDcPower:
+        case Field::MaxPower:
             return delta >= ChangeThresholdWatt;
 
-        case Field::VoltageAc:
-            [[fallthrough]];
-        case Field::VoltageDc:
+        case Field::Voltage:
             return delta >= ChangeThresholdVolt;
 
-        case Field::CurrentAc:
-            [[fallthrough]];
-        case Field::CurrentDc:
+        case Field::Current:
             return delta >= ChangeThresholdAmp;
 
         case Field::Frequency:

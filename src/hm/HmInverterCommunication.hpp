@@ -13,9 +13,6 @@ class HmInverterCommunication {
         HmInverterCommunication();
         ~HmInverterCommunication();
 
-        void setRssi(int8_t rssi);
-        int8_t getRssi();
-
         void resetCommunicationRegisters();
         void registerFragment();
         bool hasFragment();
@@ -27,7 +24,6 @@ class HmInverterCommunication {
         uint8_t getCmtFrequencyIndex();
 
     private:
-        int8_t rssi = 0;
         uint8_t fragmentCnt; // count received frames in current loop
         bool singleFragmentMissingRequest; // indicates this is a missing single frame request
         uint8_t cmtFrequencyIndex;

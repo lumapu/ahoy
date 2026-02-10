@@ -536,6 +536,17 @@ class RestApi {
                     obj2[F("ch_max_pwr")][j]   = iv->channelMaxPower[j];
                 }
             });
+
+
+
+            JsonObject fields = obj.createNestedObject("fields");
+            for (auto& e : inverterFields) {
+                fields[String(static_cast<uint8_t>(e.id))] = e.name;
+            }
+            JsonObject categories = obj.createNestedObject("categories");
+            for (auto& e : inverterCategories) {
+                categories[String(static_cast<uint8_t>(e.id))] = e.name;
+            }
         }
 
 
@@ -675,7 +686,6 @@ class RestApi {
             obj[F("ivSent")]         = iv->radioStatistics.ivSent;
             obj[F("dtuLoss")]        = iv->radioStatistics.dtuLoss;
             obj[F("dtuSent")]        = iv->radioStatistics.dtuSent;
-            obj[F("rssi")]           = iv->getRssi();
         }
 
         #if defined(ENABLE_PLUGIN_POWERMETER)

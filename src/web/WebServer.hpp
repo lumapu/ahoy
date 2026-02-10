@@ -172,7 +172,6 @@ class WebServer : public Component {
 
         AsyncWebServerResponse* beginResponse(AsyncWebServerRequest *request, int code, const String& contentType, const uint8_t * content, size_t len, AwsTemplateProcessor callback=nullptr);
 
-        void sendInverterEnums();
         void onInverterUpdate(std::map<DataManagement::SubscriptionTopic, DataManagement::DataPoint> data);
 
 

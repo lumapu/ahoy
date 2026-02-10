@@ -25,15 +25,8 @@ class ParserHelper {
 
         static float getValue(const Parser& parser, const InverterField& field, const InverterCategory category, const uint8_t* payload) {
             for (size_t i = 0; i < parser.length; ++i) {
-                if (parser.assign[i].field == field && parser.assign[i].category == category) {
-                    uint32_t val = 0;
-                    std::memcpy(&val, payload + parser.assign[i].offset, parser.assign[i].length);
-                    if ((float)(parser.assign[i].divisor) > 1)
-                        return (float)(val) / (float)(parser.assign[i].divisor);
-                    else
-                        return (float)(val);
-                }
-                return 0;
+                if ((parser.assign[i].field == field) && (parser.assign[i].category == category))
+                    return assignment2Value<float>(parser.assign[i], payload);
             }
             return 0;
         }

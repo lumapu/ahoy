@@ -64,20 +64,16 @@
                         total.push(Array(6).fill(0))
                     }
                 }
+
+                fieldMap = Object.fromEntries( Object.entries(o.fields).map(([k, v]) => [Number(k), v]) );
+                categoryMap = Object.fromEntries( Object.entries(o.categories).map(([k, v]) => [Number(k), v]) );
+
                 initWebSocket({"type": "live"}, (e) => {
                     if(e.data.length < 3)
                         return
-                    parseData(JSON.parse(e.data))
+                    decodeValues(JSON.parse(e.data))
                 })
                 window.setInterval("tick()", 1000)
-            }
-
-            function parseData(o) {
-                if(o.fields) {
-                    fieldMap = Object.fromEntries( Object.entries(o.fields).map(([k, v]) => [Number(k), v]) );
-                    categoryMap = Object.fromEntries( Object.entries(o.categories).map(([k, v]) => [Number(k), v]) );
-                } else
-                    decodeValues(o)
             }
 
             function decodeValues(o) {
@@ -157,7 +153,7 @@
                 let pwrLimit = "n/a"
                 if(-1 != inverters[id].Status.ActivePowerControl) {
                     pwrLimit = inverters[id].Status.ActivePowerControl + "&nbsp;%"
-                    if(0 != inverters[id].Status.MaxAcPower)
+                    if(0 != inverters[id].Status.MaxPower)
                         pwrLimit += " | " + (iv.max_pwr * inverters[id].Status.ActivePowerControl / 100).toFixed(1) + "&nbsp;W"
                 }
 
@@ -211,17 +207,17 @@
 
                 return ml("div", {class: "p-2 iv-bg" + dis, style: "margin-left: 0.5rem; margin-right: 0.5rem; position: relative;"}, [
                     ml("div", {class: "row"}, [
-                        numBig(inverters[id].Ac.PowerAc, "W", "{#AC_POWER}", "4 col-sm-6"),
+                        numBig(inverters[id].Ac.Power, "W", "{#AC_POWER}", "4 col-sm-6"),
                         numBig(inverters[id].Yield.YieldDay, "Wh", "{#YIELD_DAY}", "4 col-sm-6"),
                         numBig(inverters[id].Yield.YieldTotal, "kWh", "{#YIELD_TOTAL}", "4 col-sm-6"),
                         ml("div", {class: "excol", onclick: () => {collapse(id, true)}}, mlNs("svg", {id: "excol"+id, viewBox: "0 0 16 16", width: 24, height: 24, style: "fill: #fff;"}, getSvgPathes(iconExpand)))
                     ]),
                     ml("div", {class: "hr row collapsible" + id}),
                     ml("div", {class: "row mt-1 collapsible" + id}, [
-                        number(inverters[id].Status.MaxAcPower, "W", "{#MAX_AC_POWER}", true, "tooltip", {data: maxAcPwrDate}),
+                        number(inverters[id].Status.MaxPower, "W", "{#MAX_AC_POWER}", true, "tooltip", {data: maxAcPwrDate}),
                         number(0, "W", "{#DC_POWER}"), // todo
-                        number(inverters[id].Ac.VoltageAc, "V", "{#AC_VOLTAGE}"),
-                        number(inverters[id].Ac.CurrentAc, "A", "{#AC_CURRENT}"),
+                        number(inverters[id].Ac.Voltage, "V", "{#AC_VOLTAGE}"),
+                        number(inverters[id].Ac.Current, "A", "{#AC_CURRENT}"),
                         number(inverters[id].Ac.Frequency, "Hz", "{#FREQUENCY}"),
                         number(inverters[id].Status.Efficiency, "%", "{#EFFICIENCY}"),
                         number(inverters[id].Ac.QAc, "var", "{#REACTIVE_POWER}"),
@@ -245,13 +241,13 @@
                             ml("div", {class: "p-2 ch-bg" + dis}, [
                                 ml("div", {class: "row ah-c ch-h mb-2"}, ml("div", {class: "col"}, name)),
                                 ml("div", {class: "row"}, [
-                                    number(inverters[id][key].PowerDc, "W", "{#DC_POWER}", false),
-                                    number(inverters[id][key].MaxPowerDc, "W", "{#MAX_POWER}", false),
+                                    number(inverters[id][key].Power, "W", "{#DC_POWER}", false),
+                                    number(inverters[id][key].MaxPower, "W", "{#MAX_POWER}", false),
                                     number(inverters[id][key].YieldDay, "Wh", "{#YIELD_DAY}", false),
                                     number(inverters[id][key].Irradiation, "%", "{#IRRADIATION}", false, "collapsible" + id),
                                     number(inverters[id][key].YieldTotal, "kWh", "{#YIELD_TOTAL}", false, "collapsible" + id),
-                                    number(inverters[id][key].VoltageDc, "V", "{#DC_VOLTAGE}", false, "collapsible" + id),
-                                    number(inverters[id][key].CurrentAc, "A", "{#DC_CURRENT}", false, "collapsible" + id)
+                                    number(inverters[id][key].Voltage, "V", "{#DC_VOLTAGE}", false, "collapsible" + id),
+                                    number(inverters[id][key].Current, "A", "{#DC_CURRENT}", false, "collapsible" + id)
                                 ])
                             ])
                         ]))
@@ -362,7 +358,7 @@
                     case 4: model = "HMT-"; break;
                     default: model = "???-"; break;
                 }
-                model += String(inverters[id].Status.MaxAcPower) + " ({#SERIAL}: " + o.serial + ")";
+                model += String(inverters[id].Status.MaxPower) + " ({#SERIAL}: " + o.serial + ")";
 
                 rssi = (o.generation <= 2) ? ((o.rssi == 0) ? 0 : ((o.rssi == 63) ? "> -64" : "< -64")) : o.rssi
 

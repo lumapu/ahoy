@@ -33,26 +33,26 @@ class InverterProcessor {
         float runCalculation(Calculation c, Inverter* iv, Parser& parser, const uint8_t* payload, InverterCategory category);
 
 
-        float calcYieldTotalCh0(Inverter *iv, Parser& parser, const uint8_t* payload, InverterCategory category);
-        float calcYieldDayCh0(Inverter *iv, Parser& parser, const uint8_t* payload, InverterCategory category);
+        float calcYieldTotalAc(Inverter *iv, Parser& parser, const uint8_t* payload, InverterCategory category);
+        float calcYieldDayAc(Inverter *iv, Parser& parser, const uint8_t* payload, InverterCategory category);
         float calcUdcCh(Inverter *iv, Parser& parser, const uint8_t* payload, InverterCategory category);
-        float calcPowerDcCh0(Inverter *iv, Parser& parser, const uint8_t* payload, InverterCategory category);
-        float calcEffiencyCh0(Inverter *iv, Parser& parser, const uint8_t* payload, InverterCategory category);
+        float calcPowerDcSumAc(Inverter *iv, Parser& parser, const uint8_t* payload, InverterCategory category);
+        float calcEffiencyAc(Inverter *iv, Parser& parser, const uint8_t* payload, InverterCategory category);
         float calcIrradiation(Inverter *iv, Parser& parser, const uint8_t* payload, InverterCategory category);
-        float calcMaxPowerAcCh0(Inverter *iv, Parser& parser, const uint8_t* payload, InverterCategory category);
+        float calcMaxPowerAc(Inverter *iv, Parser& parser, const uint8_t* payload, InverterCategory category);
         float calcMaxPowerDc(Inverter *iv, Parser& parser, const uint8_t* payload, InverterCategory category);
         float calcMaxTemperature(Inverter *iv, Parser& parser, const uint8_t* payload, InverterCategory category);
 
     private:
         // list of all available functions, mapped in hmDefines.h
         static constexpr CalculationFunc calcFunctions[] = {
-            { Calculation::YieldTotalAc,   &InverterProcessor::calcYieldTotalCh0  },
-            { Calculation::YieldDayAc,     &InverterProcessor::calcYieldDayCh0    },
+            { Calculation::YieldTotalAc,   &InverterProcessor::calcYieldTotalAc   },
+            { Calculation::YieldDayAc,     &InverterProcessor::calcYieldDayAc     },
             { Calculation::VoltageDc,      &InverterProcessor::calcUdcCh          },
-            { Calculation::PowerDcSum,     &InverterProcessor::calcPowerDcCh0     },
-            { Calculation::EfficiencyAc,   &InverterProcessor::calcEffiencyCh0    },
+            { Calculation::PowerSumDc,     &InverterProcessor::calcPowerDcSumAc   },
+            { Calculation::EfficiencyAc,   &InverterProcessor::calcEffiencyAc     },
             { Calculation::IrradiationDc,  &InverterProcessor::calcIrradiation    },
-            { Calculation::MaxPowerAc,     &InverterProcessor::calcMaxPowerAcCh0  },
+            { Calculation::MaxPowerAc,     &InverterProcessor::calcMaxPowerAc     },
             { Calculation::MaxPowerDc,     &InverterProcessor::calcMaxPowerDc     },
             { Calculation::MaxTemperature, &InverterProcessor::calcMaxTemperature }
         };

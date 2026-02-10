@@ -1,8 +1,7 @@
 #include "HmInverterCommunication.hpp"
 
 HmInverterCommunication::HmInverterCommunication()
-    : rssi {0}
-    , fragmentCnt {0}
+    : fragmentCnt {0}
     , singleFragmentMissingRequest {false}
     , cmtFrequencyIndex {0}
 {
@@ -11,14 +10,6 @@ HmInverterCommunication::HmInverterCommunication()
 
 HmInverterCommunication::~HmInverterCommunication() {
 
-}
-
-void HmInverterCommunication::setRssi(int8_t rssi) {
-    this->rssi = rssi;
-}
-
-int8_t HmInverterCommunication::getRssi() {
-    return this->rssi;
 }
 
 void HmInverterCommunication::resetCommunicationRegisters() {
