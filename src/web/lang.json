@@ -2845,6 +2845,11 @@
                     "de": "DC Strom"
                 },
                 {
+                    "token": "MAX_TEMPERATURE",
+                    "en": "Max Temperature",
+                    "de": "Maximale Temperatur"
+                },
+                {
                     "token": "LAST_RECEIVED",
                     "en": "Last received data requested at",
                     "de": "Zuletzt empfangene Daten wurden angefragt am"

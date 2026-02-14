@@ -953,8 +953,6 @@ AsyncWebServerResponse* WebServer::beginResponse(AsyncWebServerRequest *request,
     #endif
 }
 
-
-
 void WebServer::onInverterUpdate(std::map<DataManagement::SubscriptionTopic, DataManagement::DataPoint> data) {
     xSemaphoreTake(this->wsMutex, portMAX_DELAY);
     this->wsJson.clear();
@@ -970,6 +968,11 @@ void WebServer::onInverterUpdate(std::map<DataManagement::SubscriptionTopic, Dat
         e.add(topic.field);
         e.add(topic.subCategory);
         e.add(point.value);
+        if((topic.field == static_cast<uint8_t>(InverterField::MaxTemperature))
+            || (topic.field == static_cast<uint8_t>(InverterField::MaxPower)))
+        {
+            e.add(point.lastChangeTimestamp);
+        }
     }
 
     String json;

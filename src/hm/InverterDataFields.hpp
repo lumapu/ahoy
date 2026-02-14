@@ -67,11 +67,9 @@ enum class InverterCategory : uint8_t {
     DcChannel6 = 6,
     AcChannel = 7,
     Total,
-    Yield,
     Status,
     Version,
     GridProfile,
-    Alarm,
     Unknown,
     All = 0xFF
 };
@@ -162,11 +160,9 @@ constexpr EnumMapCategory inverterCategories[] = {
     {InverterCategory::DcChannel6, "Dc6" },
     {InverterCategory::AcChannel, "Ac" },
     {InverterCategory::Total, "Total" },
-    {InverterCategory::Yield, "Yield" },
     {InverterCategory::Status, "Status" },
     {InverterCategory::Version, "Version" },
     {InverterCategory::GridProfile, "Grid" },
-    {InverterCategory::Alarm, "Alarm" },
     {InverterCategory::Unknown, "Unknown" }
 };
 
@@ -236,7 +232,7 @@ constexpr uint8_t SystemConfigParaAssignmentPayloadLengthNew = 36;
 
 
 inline constexpr DataAssignment AlarmDataAssignment[] = {
-    { InverterField::AlarmLastId, Unit::None, InverterCategory::Alarm, 0, 2, 1 }
+    { InverterField::AlarmLastId, Unit::None, InverterCategory::Status, 0, 2, 1 }
 };
 constexpr uint8_t AlarmDataAssignmentListLength = arrayLength(AlarmDataAssignment);
 constexpr uint8_t AlarmDataAssignmentPayloadLength = 0; // 0 equals no check of length
@@ -264,9 +260,9 @@ inline constexpr DataAssignment Inverter1InputAssignment[] = {
     { InverterField::Current,        Unit::Ampere,        InverterCategory::AcChannel, 22, 2,  100 },
     { InverterField::Powerfactor,    Unit::None,          InverterCategory::AcChannel, 24, 2, 1000 }, // signed
     { InverterField::Temperature,    Unit::Celsius,       InverterCategory::Status,    26, 2,   10 }, // signed
-    { InverterField::AlarmId,        Unit::None,          InverterCategory::Alarm,     28, 2,    1 },
-    { InverterField::YieldDay,       Unit::WattHours,     InverterCategory::Yield,  static_cast<uint8_t>(Calculation::YieldDayAc), 0, CommandCalc },
-    { InverterField::YieldTotal,     Unit::KiloWattHours, InverterCategory::Yield,  static_cast<uint8_t>(Calculation::YieldTotalAc), 0, CommandCalc },
+    { InverterField::AlarmId,        Unit::None,          InverterCategory::Status,    28, 2,    1 },
+    { InverterField::YieldDay,       Unit::WattHours,     InverterCategory::Total,  static_cast<uint8_t>(Calculation::YieldDayAc), 0, CommandCalc },
+    { InverterField::YieldTotal,     Unit::KiloWattHours, InverterCategory::Total,  static_cast<uint8_t>(Calculation::YieldTotalAc), 0, CommandCalc },
     { InverterField::Power,          Unit::Watts,         InverterCategory::Total,  static_cast<uint8_t>(Calculation::PowerSumDc), 0, CommandCalc },
     { InverterField::Efficiency,     Unit::Percentage,    InverterCategory::Status, static_cast<uint8_t>(Calculation::EfficiencyAc), 0, CommandCalc },
     { InverterField::MaxPower,       Unit::Watts,         InverterCategory::AcChannel, static_cast<uint8_t>(Calculation::MaxPowerAc), 0, CommandCalc },
@@ -303,9 +299,9 @@ inline constexpr DataAssignment HmSeries2InputAssignment[] = {
     { InverterField::Frequency,      Unit::Hertz,         InverterCategory::AcChannel, 28, 2, 100  },
     { InverterField::Powerfactor,    Unit::None,          InverterCategory::AcChannel, 36, 2, 1000 }, // signed!
     { InverterField::Temperature,    Unit::Celsius,       InverterCategory::Status,    38, 2, 10   }, // signed!
-    { InverterField::AlarmId,        Unit::None,          InverterCategory::Alarm,     40, 2, 1    },
-    { InverterField::YieldDay,       Unit::WattHours,     InverterCategory::Yield,  static_cast<uint8_t>(Calculation::YieldDayAc), 0, CommandCalc },
-    { InverterField::YieldTotal,     Unit::KiloWattHours, InverterCategory::Yield,  static_cast<uint8_t>(Calculation::YieldTotalAc), 0, CommandCalc },
+    { InverterField::AlarmId,        Unit::None,          InverterCategory::Status,    40, 2, 1    },
+    { InverterField::YieldDay,       Unit::WattHours,     InverterCategory::Total,  static_cast<uint8_t>(Calculation::YieldDayAc), 0, CommandCalc },
+    { InverterField::YieldTotal,     Unit::KiloWattHours, InverterCategory::Total,  static_cast<uint8_t>(Calculation::YieldTotalAc), 0, CommandCalc },
     { InverterField::Power,          Unit::Watts,         InverterCategory::Total,  static_cast<uint8_t>(Calculation::PowerSumDc), 0, CommandCalc },
     { InverterField::Efficiency,     Unit::Percentage,    InverterCategory::Status, static_cast<uint8_t>(Calculation::EfficiencyAc), 0, CommandCalc },
     { InverterField::MaxPower,       Unit::Watts,         InverterCategory::AcChannel, static_cast<uint8_t>(Calculation::MaxPowerAc), 0, CommandCalc },
@@ -343,9 +339,9 @@ inline constexpr DataAssignment HmsSeries2InputAssignment[] = {
     { InverterField::Current,        Unit::Ampere,        InverterCategory::AcChannel, 34, 2,  100 },
     { InverterField::Powerfactor,    Unit::None,          InverterCategory::AcChannel, 36, 2, 1000 }, // signed!
     { InverterField::Temperature,    Unit::Celsius,       InverterCategory::Status,    38, 2,   10 }, // signed!
-    { InverterField::AlarmId,        Unit::None,          InverterCategory::Alarm,     40, 2,    1 },
-    { InverterField::YieldDay,       Unit::WattHours,     InverterCategory::Yield,  static_cast<uint8_t>(Calculation::YieldDayAc), 0, CommandCalc },
-    { InverterField::YieldTotal,     Unit::KiloWattHours, InverterCategory::Yield,  static_cast<uint8_t>(Calculation::YieldTotalAc), 0, CommandCalc },
+    { InverterField::AlarmId,        Unit::None,          InverterCategory::Status,    40, 2,    1 },
+    { InverterField::YieldDay,       Unit::WattHours,     InverterCategory::Total,  static_cast<uint8_t>(Calculation::YieldDayAc), 0, CommandCalc },
+    { InverterField::YieldTotal,     Unit::KiloWattHours, InverterCategory::Total,  static_cast<uint8_t>(Calculation::YieldTotalAc), 0, CommandCalc },
     { InverterField::Power,          Unit::Watts,         InverterCategory::Total,  static_cast<uint8_t>(Calculation::PowerSumDc), 0, CommandCalc },
     { InverterField::Efficiency,     Unit::Percentage,    InverterCategory::Status, static_cast<uint8_t>(Calculation::EfficiencyAc), 0, CommandCalc },
     { InverterField::MaxPower,       Unit::Watts,         InverterCategory::AcChannel, static_cast<uint8_t>(Calculation::MaxPowerAc), 0, CommandCalc },
@@ -399,9 +395,9 @@ inline constexpr DataAssignment HmSeries4InputAssignment[] = {
     { InverterField::Current,        Unit::Ampere,        InverterCategory::AcChannel, 54, 2, 100  },
     { InverterField::Powerfactor,    Unit::None,          InverterCategory::AcChannel, 56, 2, 1000 }, // signed!
     { InverterField::Temperature,    Unit::Celsius,       InverterCategory::Status,    58, 2, 10   }, // signed!
-    { InverterField::AlarmId,        Unit::None,          InverterCategory::Alarm,     60, 2, 1    },
-    { InverterField::YieldDay,       Unit::WattHours,     InverterCategory::Yield,  static_cast<uint8_t>(Calculation::YieldDayAc), 0, CommandCalc },
-    { InverterField::YieldTotal,     Unit::KiloWattHours, InverterCategory::Yield,  static_cast<uint8_t>(Calculation::YieldTotalAc), 0, CommandCalc },
+    { InverterField::AlarmId,        Unit::None,          InverterCategory::Status,    60, 2, 1    },
+    { InverterField::YieldDay,       Unit::WattHours,     InverterCategory::Total,  static_cast<uint8_t>(Calculation::YieldDayAc), 0, CommandCalc },
+    { InverterField::YieldTotal,     Unit::KiloWattHours, InverterCategory::Total,  static_cast<uint8_t>(Calculation::YieldTotalAc), 0, CommandCalc },
     { InverterField::Power,          Unit::Watts,         InverterCategory::Total,  static_cast<uint8_t>(Calculation::PowerSumDc), 0, CommandCalc },
     { InverterField::Efficiency,     Unit::Percentage,    InverterCategory::Status, static_cast<uint8_t>(Calculation::EfficiencyAc), 0, CommandCalc },
     { InverterField::MaxPower,       Unit::Watts,         InverterCategory::AcChannel, static_cast<uint8_t>(Calculation::MaxPowerAc),0, CommandCalc },
@@ -454,9 +450,9 @@ inline constexpr DataAssignment HmsSeries4InputAssignment[] = {
     { InverterField::Current,        Unit::Ampere,        InverterCategory::AcChannel, 58, 2,  100 },
     { InverterField::Powerfactor,    Unit::None,          InverterCategory::AcChannel, 60, 2, 1000 }, // signed!
     { InverterField::Temperature,    Unit::Celsius,       InverterCategory::Status,    62, 2,   10 }, // signed!
-    { InverterField::AlarmId,        Unit::None,          InverterCategory::Alarm,     64, 2,    1 },
-    { InverterField::YieldDay,       Unit::WattHours,     InverterCategory::Yield,  static_cast<uint8_t>(Calculation::YieldDayAc),   0, CommandCalc },
-    { InverterField::YieldTotal,     Unit::KiloWattHours, InverterCategory::Yield,  static_cast<uint8_t>(Calculation::YieldTotalAc),   0, CommandCalc },
+    { InverterField::AlarmId,        Unit::None,          InverterCategory::Status,    64, 2,    1 },
+    { InverterField::YieldDay,       Unit::WattHours,     InverterCategory::Total,  static_cast<uint8_t>(Calculation::YieldDayAc),   0, CommandCalc },
+    { InverterField::YieldTotal,     Unit::KiloWattHours, InverterCategory::Total,  static_cast<uint8_t>(Calculation::YieldTotalAc),   0, CommandCalc },
     { InverterField::Power,          Unit::Watts,         InverterCategory::Total,  static_cast<uint8_t>(Calculation::PowerSumDc),  0, CommandCalc },
     { InverterField::Efficiency,     Unit::Percentage,    InverterCategory::Status, static_cast<uint8_t>(Calculation::EfficiencyAc),  0, CommandCalc },
     { InverterField::MaxPower,       Unit::Watts,         InverterCategory::AcChannel, static_cast<uint8_t>(Calculation::MaxPowerAc), 0, CommandCalc },
@@ -516,9 +512,9 @@ inline constexpr DataAssignment HmtSeries4InputAssignment[] = {
     { InverterField::Current_1,      Unit::Ampere,        InverterCategory::AcChannel, 90, 2,  100 },
     { InverterField::Powerfactor,    Unit::None,          InverterCategory::AcChannel, 92, 2, 1000 }, // signed!
     { InverterField::Temperature,    Unit::Celsius,       InverterCategory::Status,    94, 2,   10 }, // signed!
-    { InverterField::AlarmId,        Unit::None,          InverterCategory::Alarm,     96, 2,    1 },
-    { InverterField::YieldDay,       Unit::WattHours,     InverterCategory::Yield,  static_cast<uint8_t>(Calculation::YieldDayAc),     0, CommandCalc },
-    { InverterField::YieldTotal,     Unit::KiloWattHours, InverterCategory::Yield,  static_cast<uint8_t>(Calculation::YieldTotalAc),   0, CommandCalc },
+    { InverterField::AlarmId,        Unit::None,          InverterCategory::Status,    96, 2,    1 },
+    { InverterField::YieldDay,       Unit::WattHours,     InverterCategory::Total,  static_cast<uint8_t>(Calculation::YieldDayAc),     0, CommandCalc },
+    { InverterField::YieldTotal,     Unit::KiloWattHours, InverterCategory::Total,  static_cast<uint8_t>(Calculation::YieldTotalAc),   0, CommandCalc },
     { InverterField::Power,          Unit::Watts,         InverterCategory::Total,  static_cast<uint8_t>(Calculation::PowerSumDc),     0, CommandCalc },
     { InverterField::Efficiency,     Unit::Percentage,    InverterCategory::Status, static_cast<uint8_t>(Calculation::EfficiencyAc),   0, CommandCalc },
     { InverterField::MaxPower,       Unit::Watts,         InverterCategory::AcChannel, static_cast<uint8_t>(Calculation::MaxPowerAc),     0, CommandCalc },
@@ -594,9 +590,9 @@ inline constexpr DataAssignment HmtSeries6InputAssignment[] = {
     { InverterField::Current_1,      Unit::Ampere,        InverterCategory::AcChannel, 90, 2,  100 },
     { InverterField::Powerfactor,    Unit::None,          InverterCategory::AcChannel, 92, 2, 1000 }, // signed!
     { InverterField::Temperature,    Unit::Celsius,       InverterCategory::Status,    94, 2,   10 }, // signed!
-    { InverterField::AlarmId,        Unit::None,          InverterCategory::Alarm,     96, 2,    1 },
-    { InverterField::YieldDay,       Unit::WattHours,     InverterCategory::Yield,  static_cast<uint8_t>(Calculation::YieldDayAc), 0, CommandCalc },
-    { InverterField::YieldTotal,     Unit::KiloWattHours, InverterCategory::Yield,  static_cast<uint8_t>(Calculation::YieldTotalAc), 0, CommandCalc },
+    { InverterField::AlarmId,        Unit::None,          InverterCategory::Status,    96, 2,    1 },
+    { InverterField::YieldDay,       Unit::WattHours,     InverterCategory::Total,  static_cast<uint8_t>(Calculation::YieldDayAc), 0, CommandCalc },
+    { InverterField::YieldTotal,     Unit::KiloWattHours, InverterCategory::Total,  static_cast<uint8_t>(Calculation::YieldTotalAc), 0, CommandCalc },
     { InverterField::Power,          Unit::Watts,         InverterCategory::Total,  static_cast<uint8_t>(Calculation::PowerSumDc), 0, CommandCalc },
     { InverterField::Efficiency,     Unit::Percentage,    InverterCategory::Status, static_cast<uint8_t>(Calculation::EfficiencyAc), 0, CommandCalc },
     { InverterField::MaxPower,       Unit::Watts,         InverterCategory::AcChannel, static_cast<uint8_t>(Calculation::MaxPowerAc), 0, CommandCalc },

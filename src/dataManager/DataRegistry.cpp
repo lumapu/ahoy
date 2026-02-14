@@ -2,6 +2,7 @@
 #include <Arduino.h>
 #include <algorithm>
 
+#include "../utils/Scheduler.hpp"
 #include "../utils/DebugPrint.hpp"
 
 namespace DataManagement {
@@ -17,7 +18,7 @@ DataRegistry::~DataRegistry() {
 
 bool DataRegistry::update(const SubscriptionTopic& topic, float value, uint32_t ttl, uint32_t currentTime) {
     if (currentTime == 0)
-        currentTime = millis();
+        currentTime = Timer.getTimestamp();
 
     if (xSemaphoreTake(mutex, portMAX_DELAY) != pdTRUE)
         return false;

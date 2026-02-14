@@ -115,7 +115,10 @@ bool InverterProcessor::processPayload(Inverter* iv, const uint8_t cmd, const ui
                 iv->setAcPower(value); // used to check whether inverter is producing
             }
 
-            if (InverterField::YieldTotal == assignment.field) {
+            if(assignment.divisor == CommandCalc) {
+                Calculation c = static_cast<Calculation>(assignment.offset);
+                value = runCalculation(c, iv, parser, payload, static_cast<InverterCategory>(assignment.length));
+            } else if (InverterField::YieldTotal == assignment.field) {
                 value = ((float)value) + iv->getYieldTotalCorrection(static_cast<uint8_t>(assignment.category) - 1);
             } else if (InverterField::YieldDay == assignment.field) {
                 float currentYieldDay = (float)(value) / (float)(assignment.divisor);
@@ -124,9 +127,6 @@ bool InverterProcessor::processPayload(Inverter* iv, const uint8_t cmd, const ui
                     iv->addYieldDayOffset(idx, iv->getYieldDayLastValue(idx));
                 iv->setYieldDayLastValue(idx, currentYieldDay);
                 value = iv->getYieldDayLastValue(idx) + currentYieldDay;
-            } else if(assignment.divisor == CommandCalc) {
-                Calculation c = static_cast<Calculation>(assignment.offset);
-                value = runCalculation(c, iv, parser, payload, static_cast<InverterCategory>(assignment.length));
             }
         }
 
@@ -155,22 +155,21 @@ float InverterProcessor::calcYieldTotalAc(Inverter *iv, Parser& parser, const ui
 
     float yield = 0;
     for(uint8_t channel = 1; channel <= iv->info.numCh; channel++) {
-        float tmp = ParserHelper::getValue(parser, InverterField::YieldTotal, static_cast<InverterCategory>(channel), payload);
-        yield += tmp;
+        yield += ParserHelper::getValue(parser, InverterField::YieldTotal, static_cast<InverterCategory>(channel), payload);
     }
     return yield;
 }
 
 float InverterProcessor::calcYieldDayAc(Inverter *iv, Parser& parser, const uint8_t* payload, InverterCategory category) {
     Log.verbose(DebugPrint::Function::Inverter, "hmInverter.h:calcYieldDayAc");
-    if(NULL != iv) {
-        float yield = 0;
-        for(uint8_t channel = 1; channel <= iv->info.numCh; channel++) {
-            yield += ParserHelper::getValue(parser, InverterField::YieldDay, static_cast<InverterCategory>(channel), payload);
-        }
-        return yield;
+    if(NULL == iv)
+        return 0.0;
+
+    float yield = 0;
+    for(uint8_t channel = 1; channel <= iv->info.numCh; channel++) {
+        yield += ParserHelper::getValue(parser, InverterField::YieldDay, static_cast<InverterCategory>(channel), payload);
     }
-    return 0.0;
+    return yield;
 }
 
 float InverterProcessor::calcUdcCh(Inverter *iv, Parser& parser, const uint8_t* payload, InverterCategory category) {
