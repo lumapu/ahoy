@@ -34,15 +34,16 @@ bool DataRegistry::update(const SubscriptionTopic& topic, float value, uint32_t 
         if (topic.category == static_cast<uint8_t>(SubscriptionTopic::Category::Inverter)) {
             auto field = static_cast<AhoyLib::InverterField>(topic.field);
             valueChanged = hasValueChanged(field, existing.value, value);
-        } else {
+        } else
             valueChanged = (existing.value != value);
-        }
 
-        existing.value = value;
         existing.timestamp = currentTime;
         existing.ttl = ttl;
 
+        // TODO: think about timeout when value is update even if the hasValueChanged function returns false
+
         if (valueChanged) {
+            existing.value = value;
             existing.lastChangeTimestamp = currentTime;
         }
     } else {

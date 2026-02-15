@@ -154,25 +154,23 @@
                     maxTemp = "n/a"
                 }
                 let pwrLimit = "n/a"
-                if(-1 != val.Status.ActivePowerControl) {
-                    pwrLimit = val.Status.ActivePowerControl + "&nbsp;%"
+                if(undefined != val.Status.ActivePowerControl) {
+                    pwrLimit = (val.Status.ActivePowerControl).toFixed(1) + "&nbsp;%"
                     if(0 != val.Status.MaxPower)
                         pwrLimit += " | " + (iv.max_pwr * val.Status.ActivePowerControl / 100).toFixed(1) + "&nbsp;W"
                 }
 
-                let ts_last_success = 0; // todo
-                let status = 1; // todo
                 let alarm_cnt = 0; // todo
-                lastSuccess[iv.id] = ts_last_success
-                lastSuccessStr = (ts_last_success == 0) ? "n/a" : toIsoDateStr(new Date((ts_last_success)*1000))
-                let dis = (0 == status) ? " iv-dis" : ""
+                lastSuccess[iv.id] = val.Status.LastHeartbeat_ts
+                lastSuccessStr = (val.Status.LastHeartbeat_ts == 0) ? "n/a" : toIsoDateStr(new Date((val.Status.LastHeartbeat_ts)*1000))
+                let dis = (0 == val.Status.PowerState) ? " iv-dis" : ""
                 let alarmCnt = (alarm_cnt < 11) ? String(alarm_cnt-1) : ""
                 let alarmBadge = (alarm_cnt > 1) ? ml("div", {class: "cnt"+dis}, alarmCnt) : ml("b", {})
 
                 return ml("div", {class: "p-2 mb-1 row iv-h" + dis, style: "justify-content: space-between; margin-left: 0.5rem; margin-right: 0.5rem;"}, [
                     ml("div", {class: "a-c"}, iv.name),
                     ml("div", {class: "row col-sm-0"}, [
-                        ml("div", {class: "a-c col-md-0"}, mlNs("svg", {viewBox: "0 0 16 16", width: 24, height: 24, style: "fill: #fff;"}, getSvgPathes((status == 5) ? iconSnooze : iconClock))),
+                        ml("div", {class: "a-c col-md-0"}, mlNs("svg", {viewBox: "0 0 16 16", width: 24, height: 24, style: "fill: #fff;"}, getSvgPathes((val.Status.PowerState == 5) ? iconSnooze : iconClock))),
                         ml("div", {class: "a-c tooltip", data: lastSuccessStr, id: "last" + iv.id})
                     ]),
                     ml("div", {class: "row col-sm-0 col-md-0 tooltip", data: ("Max: "+ String(maxTemp) + t.innerText + "\n" + maxTempDate)}, [
@@ -195,9 +193,9 @@
 
             function body(iv, val) {
                 let ts_max_ac_pwr = val.Ac.MaxPower_ts
-                let status = 1; // todo
-                let dis = (0 == status) ? " iv-dis" : ""
+                let dis = (0 == val.Status.PowerState) ? " iv-dis" : ""
                 let maxAcPwrDate = (ts_max_ac_pwr) ? toIsoDateStr(new Date(ts_max_ac_pwr * 1000)) : "n/a"
+                let t = ml("span", {}, "&nbsp;&deg;C")
 
                 /*total[o.id][0] = o.ch[0][2]
                 total[o.id][1] = o.ch[0][7]
@@ -217,7 +215,7 @@
                     ]),
                     ml("div", {class: "hr row collapsible" + iv.id}),
                     ml("div", {class: "row mt-1 collapsible" + iv.id}, [
-                        number(val.Status.MaxPower, "W", "{#MAX_AC_POWER}", true, "tooltip", {data: maxAcPwrDate}),
+                        number(val.Ac.MaxPower, "W", "{#MAX_AC_POWER}", true, "tooltip", {data: maxAcPwrDate}),
                         number(val.Total.Power, "W", "{#DC_POWER}"),
                         number(val.Ac.Voltage, "V", "{#AC_VOLTAGE}"),
                         number(val.Ac.Current, "A", "{#AC_CURRENT}"),
@@ -226,14 +224,13 @@
                         number(val.Ac.QAc, "var", "{#REACTIVE_POWER}"),
                         number(val.Ac.Powerfactor, "", "{#POWER_FACTOR}"),
                         number(rssi, "dBm", "RSSI"),
-                        number(val.Status.MaxTemperature, "°C", "{#MAX_TEMPERATURE}")
+                        number(val.Status.MaxTemperature, t.innerHTML, "{#MAX_TEMPERATURE}")
                     ])
                 ])
             }
 
             function channels(iv, val) {
-                let status = 1; // todo
-                let dis = (0 == status) ? " iv-dis" : ""
+                let dis = (0 == val.Status.PowerState) ? " iv-dis" : ""
                 let ch = []
                 for(let i = 0; i < iv.channels; i++) {
                     const key = 'Dc' + String(i+1);
@@ -303,10 +300,11 @@
             function number(val, unit, des, isMid=true, c="", obj={}) {
                 let cl = (isMid) ? "col-3 col-sm-6 col-md-4 mb-2 " : "col-12 col-sm-12 col-md-6 mb-2 "
                 cl += c
+                const newVal = (typeof val === "number") ? String(Math.round(val * 100) / 100) : val
                 return ml("div", {class: cl, ...obj}, [
                     ml("div", {class: "row"},
                         ml("div", {class: "col"}, [
-                            ml("span", {class: "fs-7 fs-sm-6"}, String(Math.round(val * 100) / 100)),
+                            ml("span", {class: "fs-7 fs-sm-6"}, newVal),
                             ml("span", {class: "fs-8"}, unit)
                         ])
                     ),

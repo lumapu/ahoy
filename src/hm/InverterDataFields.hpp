@@ -54,6 +54,8 @@ enum class InverterField : uint16_t { // uint16_t because of alignment in Alignm
     MaxTemperature,
     Rssi,
 
+    PowerState,
+    LastHeartbeat,
     PayloadComplete,
     All = 0xFF
 };
@@ -148,6 +150,8 @@ constexpr EnumMapField inverterFields[] = {
     { InverterField::MaxPower, "MaxPower" },
     { InverterField::MaxTemperature, "MaxTemperature" },
     { InverterField::Rssi, "Rssi" },
+    { InverterField::PowerState, "PowerState"},
+    { InverterField::LastHeartbeat, "LastHeartbeat" },
     { InverterField::PayloadComplete, "PayloadComplete" }
 };
 

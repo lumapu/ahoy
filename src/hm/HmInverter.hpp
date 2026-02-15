@@ -88,6 +88,7 @@ class Inverter : public HmInverterCommunication, AhoyInverterStats {
         bool setDevControlRequest(uint8_t cmd);
         bool setDevCommand(uint8_t cmd);
 
+        InverterStatus& setHeartbeat(uint32_t timestamp);
         bool checkAvailable();
         bool checkProducing();
         InverterStatus getStatus();

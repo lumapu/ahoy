@@ -969,7 +969,8 @@ void WebServer::onInverterUpdate(std::map<DataManagement::SubscriptionTopic, Dat
         e.add(topic.subCategory);
         e.add(point.value);
         if((topic.field == static_cast<uint8_t>(InverterField::MaxTemperature))
-            || (topic.field == static_cast<uint8_t>(InverterField::MaxPower)))
+            || (topic.field == static_cast<uint8_t>(InverterField::MaxPower))
+            || (topic.field == static_cast<uint8_t>(InverterField::LastHeartbeat)))
         {
             e.add(point.lastChangeTimestamp);
         }

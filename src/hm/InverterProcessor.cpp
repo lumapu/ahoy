@@ -46,6 +46,9 @@ bool InverterProcessor::processPayload(Inverter* iv, const uint8_t cmd, const ui
     }
 
     Parser parser = iv->getParser(cmd);
+    iv->lastHeartbeat = ts;
+    Data.setInverterData(iv->getIndex(), InverterCategory::Status, InverterField::PowerState, static_cast<uint8_t>(iv->setHeartbeat(ts)));
+    Data.setInverterData(iv->getIndex(), InverterCategory::Status, InverterField::LastHeartbeat, 1.0f);
 
     if((parser.pyldLen != len) && (0 != parser.pyldLen)) {
         if(this->serialDebug) {
@@ -104,7 +107,6 @@ bool InverterProcessor::processPayload(Inverter* iv, const uint8_t cmd, const ui
         Log.info("(#%d) Inverter actual power limit: %d (read back)", iv->getIndex(), iv->stats.activePowerLimit.first);
     }
 
-    iv->lastHeartbeat = ts;
 
     for (uint8_t i = 0; i < parser.length; i++) {
         const DataAssignment& assignment = parser.assign[i];
@@ -121,12 +123,10 @@ bool InverterProcessor::processPayload(Inverter* iv, const uint8_t cmd, const ui
             } else if (InverterField::YieldTotal == assignment.field) {
                 value = ((float)value) + iv->getYieldTotalCorrection(static_cast<uint8_t>(assignment.category) - 1);
             } else if (InverterField::YieldDay == assignment.field) {
-                float currentYieldDay = (float)(value) / (float)(assignment.divisor);
                 uint8_t idx = static_cast<uint8_t>(assignment.category) - 1;
-                if (iv->getYieldDayLastValue(idx) > currentYieldDay)
-                    iv->addYieldDayOffset(idx, iv->getYieldDayLastValue(idx));
-                iv->setYieldDayLastValue(idx, currentYieldDay);
-                value = iv->getYieldDayLastValue(idx) + currentYieldDay;
+                if (iv->getYieldDayLastValue(idx) > value)
+                    iv->addYieldDayOffset(idx, value);
+                value = iv->getYieldDayLastValue(idx) + value;
             }
         }
 
@@ -156,6 +156,7 @@ float InverterProcessor::calcYieldTotalAc(Inverter *iv, Parser& parser, const ui
     float yield = 0;
     for(uint8_t channel = 1; channel <= iv->info.numCh; channel++) {
         yield += ParserHelper::getValue(parser, InverterField::YieldTotal, static_cast<InverterCategory>(channel), payload);
+        yield += iv->getYieldTotalCorrection(channel - 1);
     }
     return yield;
 }
@@ -167,7 +168,10 @@ float InverterProcessor::calcYieldDayAc(Inverter *iv, Parser& parser, const uint
 
     float yield = 0;
     for(uint8_t channel = 1; channel <= iv->info.numCh; channel++) {
-        yield += ParserHelper::getValue(parser, InverterField::YieldDay, static_cast<InverterCategory>(channel), payload);
+        float tmp = ParserHelper::getValue(parser, InverterField::YieldDay, static_cast<InverterCategory>(channel), payload);
+        tmp += iv->getYieldDayLastValue(channel - 1);
+        yield += tmp;
+        Log.info("yield day: %.2f", tmp);
     }
     return yield;
 }

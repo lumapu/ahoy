@@ -252,6 +252,12 @@ bool Inverter::setDevCommand(uint8_t cmd) {
     return retval;
 }
 
+Inverter::InverterStatus& Inverter::setHeartbeat(uint32_t timestamp) {
+    this->lastHeartbeat = timestamp;
+    checkProducing();
+    return this->status;
+}
+
 bool Inverter::checkAvailable() {
     bool avail = false;
     uint32_t timeDiff = Timer.getTimestamp() - this->lastHeartbeat;
