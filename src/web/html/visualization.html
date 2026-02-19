@@ -77,23 +77,31 @@
             }
 
             function decodeValues(o) {
-                const id = o.id;
+                if (!o.data) return;
 
-                inverters[id] ??= {};
+                ids = new Set()
 
-                for (const [f, c, v, ts] of o.data) {
-                    const cat = categoryMap[c] ?? `Cat_${c}`;
-                    const fld = fieldMap[f] ?? `Field_${f}`;
+                for (const [id, values] of Object.entries(o.data)) {
+                    inverters[id] ??= {};
 
-                    inverters[id][cat] ??= {};
-                    inverters[id][cat][fld] = v;
+                    for (const [f, c, v, ts] of values) {
+                        const cat = categoryMap[c] ?? `Cat_${c}`;
+                        const fld = fieldMap[f] ?? `Field_${f}`;
 
-                    if(ts != undefined)
-                        inverters[id][cat][fld + "_ts"] = ts;
+                        inverters[id][cat] ??= {};
+                        inverters[id][cat][fld] = v;
+
+                        if (ts !== undefined)
+                            inverters[id][cat][fld + "_ts"] = ts;
+                    }
+                    ids.add(parseInt(id, 10))
                 }
-                console.log(inverters)
-                parseIv(id)
+
+                ids.forEach(id => {
+                    parseIv(id);
+                })
             }
+
 
             function tick() {
                 for(let i = 0; i < lastSuccess.length; i++) {
@@ -117,6 +125,7 @@
             }
 
             function parseIv(id) {
+                console.log(inverters);
                 if(id >= ivList.length)
                     return
 
@@ -234,6 +243,7 @@
                 let ch = []
                 for(let i = 0; i < iv.channels; i++) {
                     const key = 'Dc' + String(i+1);
+                    const channel = val[key] ?? {};
                     var name = String(ivList[iv.id].ch_name[i]);
                     if(name.length == 0)
                         name = "DC CHANNEL " + (i+1);
@@ -242,13 +252,13 @@
                             ml("div", {class: "p-2 ch-bg" + dis}, [
                                 ml("div", {class: "row ah-c ch-h mb-2"}, ml("div", {class: "col"}, name)),
                                 ml("div", {class: "row"}, [
-                                    number(val[key].Power, "W", "{#DC_POWER}", false),
-                                    number(val[key].MaxPower, "W", "{#MAX_POWER}", false),
-                                    number(val[key].YieldDay, "Wh", "{#YIELD_DAY}", false),
-                                    number(val[key].Irradiation, "%", "{#IRRADIATION}", false, "collapsible" + iv.id),
-                                    number(val[key].YieldTotal, "kWh", "{#YIELD_TOTAL}", false, "collapsible" + iv.id),
-                                    number(val[key].Voltage, "V", "{#DC_VOLTAGE}", false, "collapsible" + iv.id),
-                                    number(val[key].Current, "A", "{#DC_CURRENT}", false, "collapsible" + iv.id)
+                                    number(channel.Power, "W", "{#DC_POWER}", false),
+                                    number(channel.MaxPower, "W", "{#MAX_POWER}", false),
+                                    number(channel.YieldDay, "Wh", "{#YIELD_DAY}", false),
+                                    number(channel.Irradiation, "%", "{#IRRADIATION}", false, "collapsible" + iv.id),
+                                    number(channel.YieldTotal, "kWh", "{#YIELD_TOTAL}", false, "collapsible" + iv.id),
+                                    number(channel.Voltage, "V", "{#DC_VOLTAGE}", false, "collapsible" + iv.id),
+                                    number(channel.Current, "A", "{#DC_CURRENT}", false, "collapsible" + iv.id)
                                 ])
                             ])
                         ]))

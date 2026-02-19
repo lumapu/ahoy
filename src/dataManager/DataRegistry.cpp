@@ -86,22 +86,24 @@ bool DataRegistry::get(const SubscriptionTopic& topic, DataPoint& out) const {
     return found;
 }
 
-void DataRegistry::trigger(const SubscriptionTopic& triggerTopic) const {
+void DataRegistry::getAll(const SubscriptionTopic& triggerTopic, GetAllCb cb) const {
     if (xSemaphoreTake(mutex, portMAX_DELAY) != pdTRUE)
         return;
 
-    // loop through data
     for (const auto& [topic, dataPoint] : data) {
         if (topic.category != triggerTopic.category)
             continue;
 
-        if ((triggerTopic.subCategory != 255) && (topic.subCategory != triggerTopic.subCategory))
+        if ((triggerTopic.subCategory != SubscriptionTopic::ALL) && (topic.subCategory != triggerTopic.subCategory))
             continue;
 
-        if ((triggerTopic.field != 255) && (topic.field != triggerTopic.field))
+        if ((triggerTopic.field != SubscriptionTopic::ALL) && (topic.field != triggerTopic.field))
             continue;
 
-        notifySubscribers(topic, dataPoint, false);
+        if ((triggerTopic.index != SubscriptionTopic::ALL) && (topic.index != triggerTopic.index))
+            continue;
+
+        cb(topic, dataPoint);
     }
 
     xSemaphoreGive(mutex);

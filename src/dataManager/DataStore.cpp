@@ -79,8 +79,8 @@ bool DataStore::getData(const SubscriptionTopic& topic, DataPoint& out) const {
     return registry.get(topic, out);
 }
 
-void DataStore::triggerData(const SubscriptionTopic& topic) const {
-    registry.trigger(topic);
+void DataStore::getAllData(const SubscriptionTopic& topic, DataRegistry::GetAllCb cb) const {
+    registry.getAll(topic, cb);
 }
 
 bool DataStore::hasData(const SubscriptionTopic& topic) const {

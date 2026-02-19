@@ -47,7 +47,7 @@ class DataStore : public Component {
         void setSystemData(SubscriptionTopic::SystemField field, float value);
 
         bool getData(const SubscriptionTopic& topic, DataPoint& out) const;
-        void triggerData(const SubscriptionTopic& topic) const;
+        void getAllData(const SubscriptionTopic& topic, DataRegistry::GetAllCb cb) const;
         bool hasData(const SubscriptionTopic& topic) const;
 
         bool subscribe(IDataSubscriber* subscriber);

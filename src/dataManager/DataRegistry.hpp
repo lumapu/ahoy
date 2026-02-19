@@ -5,6 +5,7 @@
 #include "IDataSubscriber.hpp"
 #include <map>
 #include <vector>
+#include <functional>
 #include <freertos/FreeRTOS.h>
 #include <freertos/semphr.h>
 
@@ -16,6 +17,8 @@ class DataRegistry {
         static constexpr uint32_t DefaultTtlPowermeter = 10000;
         static constexpr uint32_t DefaultTtlForecast = 3600000;
         static constexpr uint32_t DefaultTtlSystem = 30000;
+
+        using GetAllCb = std::function<void(const SubscriptionTopic&, const DataPoint&)>;
 
     private: /* types */
         struct SubscriberEntry {
@@ -42,7 +45,7 @@ class DataRegistry {
 
         bool update(const SubscriptionTopic& topic, float value, uint32_t ttl, uint32_t currentTime = 0);
         bool get(const SubscriptionTopic& topic, DataPoint& out) const;
-        void trigger(const SubscriptionTopic& topic) const;
+        void getAll(const SubscriptionTopic& topic, GetAllCb cb) const;
         bool exists(const SubscriptionTopic& topic) const;
         bool remove(const SubscriptionTopic& topic);
 

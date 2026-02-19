@@ -50,6 +50,8 @@ class WebServer : public Component {
             Cashflow
         };
 
+        static constexpr uint16_t WebsocketJsonSize = 5000;
+
    public:
         WebServer(IApp *app, HmSystem *sys);
 
@@ -493,7 +495,7 @@ class WebServer : public Component {
 
         Settings::Config *mConfig = nullptr;
 
-        StaticJsonDocument<5000> wsJson;
+        StaticJsonDocument<WebsocketJsonSize> wsJson;
         #if defined(ESP32)
         SemaphoreHandle_t wsMutex;
         StaticSemaphore_t wsMutexBuffer;

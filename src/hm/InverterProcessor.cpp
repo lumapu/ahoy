@@ -168,10 +168,8 @@ float InverterProcessor::calcYieldDayAc(Inverter *iv, Parser& parser, const uint
 
     float yield = 0;
     for(uint8_t channel = 1; channel <= iv->info.numCh; channel++) {
-        float tmp = ParserHelper::getValue(parser, InverterField::YieldDay, static_cast<InverterCategory>(channel), payload);
-        tmp += iv->getYieldDayLastValue(channel - 1);
-        yield += tmp;
-        Log.info("yield day: %.2f", tmp);
+        yield += ParserHelper::getValue(parser, InverterField::YieldDay, static_cast<InverterCategory>(channel), payload);
+        yield += iv->getYieldDayLastValue(channel - 1);
     }
     return yield;
 }

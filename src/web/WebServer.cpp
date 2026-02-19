@@ -223,10 +223,9 @@ void WebServer::setup(Settings::Config *config
                 } else if (wsType == "live") {
                     if (std::none_of(webSocket.begin(), webSocket.end(), [clientId](const auto& pair) { return pair.second == clientId; })) {
                         webSocket.emplace_back(WebsocketType::Live, clientId);
-                        Data.triggerData(DataManagement::SubscriptionTopic::makeInverter(0, AhoyLib::InverterCategory::All, AhoyLib::InverterField::All));
+                        // asynchronous trigger
+                        Timer.once([this]() { this->subscriber.getAllData(); }, 0, Scheduler::Type::Unknown);
                     }
-                    //Timer.once([this]() {}, 1, Scheduler::Type::Unknown);
-
                 } else if(wsType == "reboot") {
                     this->ws.closeAll();
                     mApp->setRebootFlag();
@@ -294,7 +293,7 @@ void WebServer::setup(Settings::Config *config
                     }
                 }
                 #endif
-                client->text("{}");
+                //client->text("{}");
             }
         }
     });
@@ -955,32 +954,48 @@ AsyncWebServerResponse* WebServer::beginResponse(AsyncWebServerRequest *request,
 
 void WebServer::onInverterUpdate(std::map<DataManagement::SubscriptionTopic, DataManagement::DataPoint> data) {
     xSemaphoreTake(this->wsMutex, portMAX_DELAY);
-    this->wsJson.clear();
 
-    bool first = true;
-    JsonArray arr = (this->wsJson).createNestedArray("data");
-    for (const auto& [topic, point] : data) {
-        if(first) {
-            (this->wsJson)[F("id")] = topic.index;
-            first = false;
+    auto it = data.begin();
+    while (it != data.end()) {
+        this->wsJson.clear();
+        JsonObject dataObj = this->wsJson.createNestedObject("data");
+
+        while (it != data.end()) {
+            const auto& [topic, point] = *it;
+
+            if (this->wsJson.memoryUsage() > (WebsocketJsonSize-500)) {
+                break; // interrupt, send json
+            }
+
+            String idKey = String(topic.index);
+            JsonArray idArray;
+            if (!dataObj.containsKey(idKey))
+                idArray = dataObj.createNestedArray(idKey);
+            else
+                idArray = dataObj[idKey].as<JsonArray>();
+
+            JsonArray e = idArray.createNestedArray();
+            e.add(topic.field);
+            e.add(topic.subCategory);
+            e.add(round(point.value * 1000) / 1000.0);
+
+            if ((topic.field == static_cast<uint8_t>(InverterField::MaxTemperature)) ||
+                (topic.field == static_cast<uint8_t>(InverterField::MaxPower)) ||
+                (topic.field == static_cast<uint8_t>(InverterField::LastHeartbeat)))
+            {
+                e.add(point.lastChangeTimestamp);
+            }
+
+            it++;
         }
-        JsonArray e = arr.createNestedArray();
-        e.add(topic.field);
-        e.add(topic.subCategory);
-        e.add(point.value);
-        if((topic.field == static_cast<uint8_t>(InverterField::MaxTemperature))
-            || (topic.field == static_cast<uint8_t>(InverterField::MaxPower))
-            || (topic.field == static_cast<uint8_t>(InverterField::LastHeartbeat)))
-        {
-            e.add(point.lastChangeTimestamp);
+
+        String json;
+        serializeJson(this->wsJson, json);
+        for (const auto& [type, clientId] : this->webSocket) {
+            if (WebsocketType::Live == type) this->ws.text(clientId, json);
         }
     }
 
-    String json;
-    serializeJson(this->wsJson, json);
-    for (const auto& [type, clientId] : this->webSocket) {
-        if(WebsocketType::Live == type)
-            this->ws.text(clientId, json);
-    }
     xSemaphoreGive(this->wsMutex);
 }
+

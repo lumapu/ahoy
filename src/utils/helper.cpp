@@ -7,6 +7,7 @@
 #include "DebugPrint.hpp"
 #include "../plugins/plugin_lang.h"
 #include <iomanip> // std::setprecision
+#include <math.h>
 
 #define dt_SHORT_STR_LEN_i18n  3 // the length of short strings
 static char buffer_i18n[dt_SHORT_STR_LEN_i18n + 1];  // must be big enough for longest string and the terminating null
@@ -36,24 +37,15 @@ namespace ah {
     }
 
     float round1(float value) {
-        if(value < 0)
-            return (int)(value * 10 - 0.5) / 10.0;
-        else
-            return (int)(value * 10 + 0.5) / 10.0;
+        return round(value * 10) / 10.0;
     }
 
     float round2(float value) {
-        if(value < 0)
-            return (int)(value * 100 - 0.5) / 100.0;
-        else
-            return (int)(value * 100 + 0.5) / 100.0;
+        return round(value * 100) / 100.0;
     }
 
     float round3(float value) {
-        if(value < 0)
-            return (int)(value * 1000 - 0.5) / 1000.0;
-        else
-            return (int)(value * 1000 + 0.5) / 1000.0;
+        return round(value * 1000) / 1000.0;
     }
 
     String getDateTimeStr(time_t t) {
