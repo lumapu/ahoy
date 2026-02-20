@@ -109,6 +109,8 @@ class Inverter : public HmInverterCommunication, AhoyInverterStats {
 
         void setAcPower(float value);
 
+        void initSystemConfigParser();
+
     private:
         void initRealtimeDataParser();
 
@@ -173,10 +175,10 @@ class Inverter : public HmInverterCommunication, AhoyInverterStats {
 
     private: /* parser */
         AhoyLib::Parser parserRealtimeDebug;
+        AhoyLib::Parser parserConfig;
         static constexpr AhoyLib::Parser parserEmtpy {AhoyLib::EmptyAssignment, 0, 0};
         static constexpr AhoyLib::Parser parserInfo {AhoyLib::InfoAssignment, AhoyLib::InfoAssignmentListLength, AhoyLib::InfoAssignmentPayloadLength};
         static constexpr AhoyLib::Parser parserSimpleInfo {AhoyLib::SimpleInfoAssignment, AhoyLib::SimpleInfoAssignmentListLength, AhoyLib::SimpleInfoAssignmentPayloadLength};
-        static constexpr AhoyLib::Parser parserConfig {AhoyLib::SystemConfigParaAssignment, AhoyLib::SystemConfigParaAssignmentListLength, AhoyLib::SystemConfigParaAssignmentPayloadLength};
         static constexpr AhoyLib::Parser parserAlarm {AhoyLib::AlarmDataAssignment, AhoyLib::AlarmDataAssignmentListLength, AhoyLib::AlarmDataAssignmentPayloadLength};
 };
 

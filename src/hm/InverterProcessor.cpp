@@ -111,6 +111,8 @@ bool InverterProcessor::processPayload(Inverter* iv, const uint8_t cmd, const ui
             }
         }
 
+        iv->initSystemConfigParser(); // firmware version dependent
+
         return true; // do not place info in central data class
     } else if(SystemConfigPara == cmd) {
         const DataAssignment& assignment = parser.assign[0];

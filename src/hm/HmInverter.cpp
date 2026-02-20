@@ -51,6 +51,7 @@ Inverter::Inverter(const AhoyLib::HmSerial &serial)
     this->channelMaxPower.fill(0);
 
     initRealtimeDataParser();
+    initSystemConfigParser();
     reset();
 }
 
@@ -352,6 +353,15 @@ const AhoyLib::Parser& Inverter::getParser(uint8_t cmd) const {
         case AlarmData:                return parserAlarm;         // 17 = 0x11
         default:                       return parserEmtpy;
     }
+}
+
+void Inverter::initSystemConfigParser() {
+    parserConfig.length = AhoyLib::SystemConfigParaAssignmentListLength;
+    parserConfig.assign = (AhoyLib::DataAssignment*) AhoyLib::SystemConfigParaAssignment;
+    if(this->info.firmwareVersion > 20000)// new firmware versions require a different payload length
+        parserConfig.pyldLen = AhoyLib::SystemConfigParaAssignmentPayloadLengthNew;
+    else
+        parserConfig.pyldLen = AhoyLib::SystemConfigParaAssignmentPayloadLength;
 }
 
 void Inverter::initRealtimeDataParser() {
