@@ -964,6 +964,7 @@ void WebServer::onInverterUpdate(std::map<DataManagement::SubscriptionTopic, Dat
             const auto& [topic, point] = *it;
 
             if (this->wsJson.memoryUsage() > (WebsocketJsonSize-500)) {
+                this->wsJson["junked"] = true;
                 break; // interrupt, send json
             }
 
@@ -988,6 +989,7 @@ void WebServer::onInverterUpdate(std::map<DataManagement::SubscriptionTopic, Dat
 
             it++;
         }
+        yield();
 
         String json;
         serializeJson(this->wsJson, json);

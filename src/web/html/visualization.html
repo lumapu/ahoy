@@ -94,7 +94,8 @@
                         if (ts !== undefined)
                             inverters[id][cat][fld + "_ts"] = ts;
                     }
-                    ids.add(parseInt(id, 10))
+                    if(!o.junked)
+                        ids.add(parseInt(id, 10))
                 }
 
                 ids.forEach(id => {
@@ -125,7 +126,6 @@
             }
 
             function parseIv(id) {
-                console.log(inverters);
                 if(id >= ivList.length)
                     return
 
