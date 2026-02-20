@@ -8,7 +8,7 @@
 #include <vector>
 
 #include "SubscriptionTopic.hpp"
-#include "../hm/InverterDataFields.hpp"
+#include "../hm/common/InverterDataFields.hpp"
 #include "../hm/HmInverter.hpp"
 
 #include "../core/Component.hpp"

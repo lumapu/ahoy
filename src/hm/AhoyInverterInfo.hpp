@@ -49,6 +49,8 @@ class AhoyInverterInfo {
         uint16_t hardwareVersion;
         uint16_t gridProfileCode;
         uint16_t gridProfileVersion;
+
+        uint16_t powerCapacity;
 };
 
 } // namespace

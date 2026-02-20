@@ -25,16 +25,17 @@
             let fieldMap = {};
             let categoryMap = {};
             const inverters = {};
+            var totalMax = {
+                Power: 0,
+                Power_ts: "n/a",
+            }
 
             var content
             var ivList = []
-            var total = []
-            var totalMax = [0, 0]
             var tPwrAck
             var ivCollapse = []
             var lastSuccess = []
             var tsOffs = 0
-            var enCnt = 0
 
             window.onload = () => {
                 getAjax("/api/inverter/list", inverterList)
@@ -53,16 +54,11 @@
                     lastSuccess.push(0)
                     if(!iv.enabled)
                         continue
-                    enCnt++
 
                     if(iv.id == 0)
                         content.append(ml("div", {class: "mb-4", id: "iv" + iv.id}, ml("div", {class: "row my-5", style:"justify-content: center"}, ml("div", {class: "dots"}))))
                     else
                         content.append(ml("div", {class: "mb-4", id: "iv" + iv.id}))
-
-                    while(total.length <= iv.id) {
-                        total.push(Array(6).fill(0))
-                    }
                 }
 
                 fieldMap = Object.fromEntries( Object.entries(o.fields).map(([k, v]) => [Number(k), v]) );
@@ -142,13 +138,8 @@
                 tick()
                 collapse(id)
 
-                /*if(id == 0) {
-                    totalMax[0] = o.ts_total_max_ac_pwr
-                    totalMax[1] = o.total_max_ac_pwr
-                }
-
-                if(enCnt > 1)
-                    totals()*/
+                if(ivList.length > 1)
+                    totals()
             }
 
             function header(iv, val) {
@@ -187,7 +178,7 @@
                         ml("div", {class: "a-c"}, String(temp) + t.innerText)
                     ]),
                     ml("div", {class: "flex"}, [
-                        ml("div", {class: "row iv-btn" + dis, onclick: () => {limitModal(iv, o)}}, [
+                        ml("div", {class: "row iv-btn" + dis, onclick: () => {limitModal(iv)}}, [
                             ml("div", {class: "a-c"}, mlNs("svg", {viewBox: "0 0 16 16", width: 24, height: 24, style: "fill: #fff;"}, getSvgPathes(iconLimit))),
                             ml("div", {class: "a-c"}, pwrLimit)
                         ]),
@@ -195,7 +186,9 @@
                             mlNs("svg", {viewBox: "0 0 16 16", width: 24, height: 24, style: "fill: #fff;"}, getSvgPathes(iconBell)),
                             alarmBadge
                         ]),
-                        ml("div", {class: "iv-btn" + dis, onclick: () => {getAjax("/api/inverter/info/" + iv.id, parseIvInfo)}}, mlNs("svg", {viewBox: "0 0 16 16", width: 24, height: 24, style: "fill: #fff;"}, getSvgPathes(iconStat)))
+                        ml("div", {class: "iv-btn" + dis, onclick: () => {getAjax("/api/inverter/info/" + iv.id, (obj) => {
+                            parseIvInfo(iv, obj);
+                        })}}, mlNs("svg", {viewBox: "0 0 16 16", width: 24, height: 24, style: "fill: #fff;"}, getSvgPathes(iconStat)))
                     ])
                 ])
             }
@@ -205,13 +198,6 @@
                 let dis = (0 == val.Status.PowerState) ? " iv-dis" : ""
                 let maxAcPwrDate = (ts_max_ac_pwr) ? toIsoDateStr(new Date(ts_max_ac_pwr * 1000)) : "n/a"
                 let t = ml("span", {}, "&nbsp;&deg;C")
-
-                /*total[o.id][0] = o.ch[0][2]
-                total[o.id][1] = o.ch[0][7]
-                total[o.id][2] = o.ch[0][6]
-                total[o.id][3] = o.ch[0][8]
-                total[o.id][4] = o.ch[0][10]
-                total[o.id][5] = (0 == o.status) ? 0 : 1*/
 
                 rssi = (iv.generation <= 2) ? ((val.Status.Rssi == 0) ? 0 : ((val.Status.Rssi == 63) ? "> -64" : "< -64")) : val.Status.Rssi
 
@@ -267,29 +253,42 @@
             }
 
             function totals() {
-                function getTotal(id) {
-                    let val = 0
-                    for(iv of total) {
-                        val += iv[id]
-                    }
-                    return val
+                var total = {
+                    AcPower: 0,
+                    YieldDay: 0,
+                    YieldTotal: 0,
+                    DcPower: 0,
+                    ReactivePower: 0,
+                    ActiveInverters: ivList.length
+                };
+
+                for(iv of ivList) {
+                    total.AcPower += inverters[iv.id].Ac.Power
+                    total.YieldDay += inverters[iv.id].Total.YieldDay
+                    total.YieldTotal += inverters[iv.id].Total.YieldTotal
+                    total.DcPower += inverters[iv.id].Total.Power
+                    total.ReactivePower += inverters[iv.id].Ac.QAc
+                }
+                if(total.AcPower > totalMax.Power) {
+                    totalMax.Power = total.AcPower
+                    totalMax.Power_ts = toIsoDateStr(new Date())
                 }
 
-                let maxAcPwrDate = (totalMax[0]) ? toIsoDateStr(new Date(totalMax[0] * 1000)) : "n/a"
+
                 document.getElementById("total").replaceChildren(
                     ml("div", {class: "p-2 mb-1 row total-h", style: "margin-left: 0.5rem; margin-right: 0.5rem;"}, ml("div", {class: "a-c"}, "{#TOTAL}")),
                     ml("div", {class: "p-2 total-bg", style: "margin-left: 0.5rem; margin-right: 0.5rem;"}, [
                     ml("div", {class: "row"}, [
-                        numBig(getTotal(0), "W", "{#AC_POWER}", "4 col-sm-6"),
-                        numBig(getTotal(1), "Wh", "{#YIELD_DAY}", "4 col-sm-6"),
-                        numBig(getTotal(2), "kWh", "{#YIELD_TOTAL}", "4 col-sm-6")
+                        numBig(total.AcPower, "W", "{#AC_POWER}", "4 col-sm-6"),
+                        numBig(total.YieldDay, "Wh", "{#YIELD_DAY}", "4 col-sm-6"),
+                        numBig(total.YieldTotal, "kWh", "{#YIELD_TOTAL}", "4 col-sm-6")
                     ]),
                     ml("div", {class: "hr row"}),
                     ml("div", {class: "row mt-1"}, [
-                        number(totalMax[1], "W", "{#MAX_AC_POWER}", true, "tooltip", {data: maxAcPwrDate}),
-                        number(getTotal(3), "W", "{#DC_POWER}"),
-                        number(getTotal(4), "", "{#REACTIVE_POWER}"),
-                        number(getTotal(5), "", "{#ACTIVE_INVERTERS}")
+                        number(totalMax.Power, "W", "{#MAX_AC_POWER}", true, "tooltip", {data: totalMax.Power_ts}),
+                        number(total.DcPower, "W", "{#DC_POWER}"),
+                        number(total.ReactivePower, "", "{#REACTIVE_POWER}"),
+                        number(total.ActiveInverters, "", "{#ACTIVE_INVERTERS}")
                     ])
                 ])
                 )
@@ -347,7 +346,7 @@
                 }
             }
 
-            function parseIvInfo(o) {
+            function parseIvInfo(iv, o) {
                 function row2(e1, e2) {
                     return ml("div", {class: "row my-3"}, [
                         ml("div", {class: "col-4"}, e1),
@@ -363,18 +362,18 @@
                 }
 
                 var model
-                switch(o.generation) {
+                switch(iv.generation) {
                     case 1: model = "MI-"; break;
                     case 2: model = "HM-"; break;
                     case 3: model = "HMS-"; break;
                     case 4: model = "HMT-"; break;
                     default: model = "???-"; break;
                 }
-                model += String(inverters[id].Status.MaxPower) + " ({#SERIAL}: " + o.serial + ")";
+                model += String(iv.max_pwr) + " ({#SERIAL}: " + iv.serial + ")";
 
-                rssi = (o.generation <= 2) ? ((o.rssi == 0) ? 0 : ((o.rssi == 63) ? "> -64" : "< -64")) : o.rssi
+                rssi = (iv.generation <= 2) ? ((inverters[iv.id].Status.Rssi == 0) ? 0 : ((inverters[iv.id].Status.Rssi == 63) ? "> -64" : "< -64")) : inverters[iv.id].Status.Rssi
 
-                modal("{#INV_INFO}: " + o.name,
+                modal("{#INV_INFO}: " + iv.name,
                     ml("div", {}, [
                         ml("div", {class: "row"}, ml("div", {class: "col"}, ml("h2", {}, "Version Info"))),
                         row2("Model", model),
@@ -482,7 +481,7 @@
                 })
             }
 
-            function limitModal(iv, o) {
+            function limitModal(iv) {
                 var opt = [["pct", "%"], ["watt", "W"]]
                 modal("{#POWER_LIMIT_MODAL}: " + iv.name,
                     ml("div", {}, [
@@ -495,7 +494,7 @@
                             ml("div", {class: "col"}, ml("input", {name: "limit", type: "number", step: "0.1", min: 1}, "")),
                             ml("div", {class: "col"}, select("type", "pct", opt)),
                             ml("div", {class: "col a-c"}, ml("input", {type: "button", value: "{#BTN_APPLY}", class: "btn", onclick: () => {
-                                applyLimit(o.id);
+                                applyLimit(iv.id);
                             }}, null))
                         ]),
                         ml("div", {class: "row my-3"},
@@ -504,13 +503,13 @@
                             ml("div", {}),
                             ml("div", {class: "flex"}, [
                                 ml("input", {type: "button", value: "{#RESTART}", class: "mr-2", onclick: () => {
-                                    applyCtrl(o.id, "restart")
+                                    applyCtrl(iv.id, "restart")
                                 }}, null),
                                 ml("input", {type: "button", value: "{#TURN_OFF}", class: "mr-2", onclick: () => {
-                                    applyCtrl(o.id, "power", 0)
+                                    applyCtrl(iv.id, "power", 0)
                                 }}, null),
                                 ml("input", {type: "button", value: "{#TURN_ON}", onclick: () => {
-                                    applyCtrl(o.id, "power", 1)
+                                    applyCtrl(iv.id, "power", 1)
                                 }}, null)
                             ])
                         ]),

@@ -14,7 +14,7 @@
 #include "HeuristicInverter.hpp"
 #include "HmInverterCommunication.hpp"
 #include "hmDefines.h"
-#include "InverterDataFields.hpp"
+#include "common/InverterDataFields.hpp"
 #include "AhoyInverterInfo.hpp"
 #include "AhoyInverterStats.hpp"
 #include "AhoyAlarmParser.hpp"

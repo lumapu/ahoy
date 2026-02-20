@@ -4,7 +4,8 @@
 //-----------------------------------------------------------------------------
 
 #include "InverterProcessor.hpp"
-#include "InverterDataFields.hpp"
+#include "common/InverterDataFields.hpp"
+#include "common/InverterDeviceInfo.hpp"
 #include "../dataManager/DataStore.hpp"
 #include "ParserHelper.hpp"
 
@@ -62,7 +63,7 @@ bool InverterProcessor::processPayload(Inverter* iv, const uint8_t cmd, const ui
         for (uint8_t i = 0; i < parser.length; i++) {
             const DataAssignment& assignment = parser.assign[i];
             uint32_t value;
-            if(assignment.length > 2)
+            if(assignment.length == 2)
                 value = ParserHelper::assignment2Value<uint16_t>(assignment, payload);
             else
                 value = ParserHelper::assignment2Value<uint32_t>(assignment, payload);
@@ -85,6 +86,13 @@ bool InverterProcessor::processPayload(Inverter* iv, const uint8_t cmd, const ui
                     break;
                 case InverterField::Partnumber:
                     iv->info.partNumber = value;
+                    for(uint8_t i = 0; i < sizeof(inverterPowerCapacity) / sizeof(InverterPowerCapacity); i++) {
+                        if(inverterPowerCapacity[i].partNumber == (value >> 8)) {
+                            iv->info.powerCapacity = inverterPowerCapacity[i].capacity;
+                            break;
+                        }
+                    }
+
                     break;
                 case InverterField::HardwareVersion:
                     iv->info.hardwareVersion = value;

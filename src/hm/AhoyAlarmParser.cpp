@@ -1,5 +1,5 @@
 #include "AhoyAlarmParser.hpp"
-#include "InverterDataFields.hpp"
+#include "common/InverterDataFields.hpp"
 
 
 void AhoyAlarmParser::parseAlarmLog(const uint8_t* pyld, uint16_t len, AlarmCallback cb) {

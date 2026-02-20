@@ -2,7 +2,7 @@
 #define __SUBSCRIPTION_TOPIC_HPP__
 
 #include <cstdint>
-#include "../hm/InverterDataFields.hpp"
+#include "../hm/common/InverterDataFields.hpp"
 
 namespace DataManagement {
 

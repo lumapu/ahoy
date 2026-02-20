@@ -520,7 +520,7 @@ class RestApi {
                 obj2[F("freq")]     = iv->getCmtFrequencyIndex();
                 obj2[F("disnightcom")] = (bool)iv->disableNightCommunication;
                 obj2[F("generation")]  = (uint8_t)iv->info.generation;
-                obj2[F("max_pwr")] = 0; //iv->getMaxPower();
+                obj2[F("max_pwr")]     = iv->info.powerCapacity;
                 #warning max power not avail!
                 if(0xff == iv->getPowerLevel()) {
                     if((AhoyLib::Generation::HMT == iv->info.generation) || (AhoyLib::Generation::HMS == iv->info.generation))
@@ -652,10 +652,6 @@ class RestApi {
             }
 
             obj[F("id")]         = id;
-            obj[F("name")]       = iv->name;
-            obj[F("serial")]     = String(iv->info.serial.u64, HEX);
-            obj[F("generation")] = (uint8_t)iv->info.generation;
-            obj[F("max_pwr")]    = iv->stats.maxPowerAc.second;
             obj[F("part_num")]   = iv->info.partNumber;
             obj[F("hw_ver")]     = iv->info.hardwareVersion;
             obj[F("prod_cw")]    = iv->info.prodKw;

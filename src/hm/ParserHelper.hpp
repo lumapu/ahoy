@@ -8,7 +8,7 @@
 
 #pragma once
 
-#include "InverterDataFields.hpp"
+#include "common/InverterDataFields.hpp"
 
 namespace AhoyLib
 {
