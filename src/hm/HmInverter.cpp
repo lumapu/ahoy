@@ -15,7 +15,8 @@ Inverter::Inverter(const HmSerial &serial)
     , commEnabled {true}
     , disableNightCommunication {false}
     , channelName {"", "", "", "", "", ""}
-    , alarmMesIndex {0}
+    , alarmLastReceivedIndex {0}
+    , alarmLastProcessedIndex {0}
     , heuristics {*this, (this->info.generation == Generation::HM || this->info.generation == Generation::MI)}
     , index {NoIndex}
     , status {InverterStatus::OFF}
@@ -40,7 +41,7 @@ void Inverter::reset(bool clearTs) {
     lastAlarm.fill({0, 0, 0});
     mAlarmNxtWrPos = 0;
     alarmCnt = 0;
-    alarmLastId = 0;
+    alarmLastProcessedIndex = 0;
 
     this->yieldDayOffset.fill(0.0);
     this->yieldDayLast.fill(0.0);
@@ -95,7 +96,7 @@ void Inverter::tickSend(std::function<void(uint8_t cmd, bool isDevControl)> cb) 
             devControlCmd = InitDataState;
             mGetLossInterval = 1;
             return;
-        } else if((alarmLastId != alarmMesIndex) && (alarmMesIndex != 0)) {
+        } else if((alarmLastProcessedIndex != alarmLastReceivedIndex) && (alarmLastReceivedIndex != 0)) {
             cb(AlarmData, false);                // get last alarms
         }  else if(0 == info.hardwareVersion) {
             cb(InverterDevInform_Simple, false); // get hardware version
@@ -195,7 +196,7 @@ void Inverter::sendControlPacket(uint8_t cmd, bool isRetransmit, uint16_t timeou
 
 void Inverter::prepareDevInformCmd(uint8_t cmd, uint32_t ts, bool isRetransmit, uint16_t timeout, uint8_t reqfld) {
     if(this->radio)
-        this->radio->prepareDevInformCmd(this, cmd, ts, this->alarmLastId, isRetransmit, timeout, reqfld);
+        this->radio->prepareDevInformCmd(this, cmd, ts, this->alarmLastProcessedIndex, isRetransmit, timeout, reqfld);
 }
 
 bool Inverter::hasIndex() const {
@@ -278,7 +279,7 @@ bool Inverter::checkAvailable() {
             if(this->status != InverterStatus::OFF) {
                 newState = InverterStatus::OFF;
                 stats.activePowerLimit.first = 0xffff; // power limit will be read once inverter becomes available
-                alarmMesIndex = 0;
+                alarmLastReceivedIndex = 0;
                 if(this->radio) {
                     if(this->radio->isSupported(this->info.generation))
                         heuristics.clear();
@@ -457,7 +458,7 @@ void Inverter::addAlarmEntry(AlarmEntry& alarm) {
 }
 
 void Inverter::setAlarmReadFlag() {
-    this->alarmLastId = this->alarmMesIndex;
+    this->alarmLastProcessedIndex = this->alarmLastReceivedIndex;
 }
 
 float Inverter::getYieldTotalCorrection(uint8_t channel) {

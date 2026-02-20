@@ -128,10 +128,11 @@ class Inverter : public HmInverterCommunication, AhoyInverterStats {
         std::array<std::string, 6> channelName;
 
 
-        uint16_t      alarmMesIndex;                    // Last recorded Alarm Message Index
+        uint16_t alarmLastReceivedIndex;
+        uint16_t alarmLastProcessedIndex;
+        std::array<AlarmEntry, MaxAlarmNum> lastAlarm;         // holds last x alarms
         uint16_t      powerLimit[2] = {0xffff, AbsolutNonPersistent}; // limit power output (multiplied by 10)
         uint8_t       devControlCmd = InitDataState;        // carries the requested cmd
-        std::array<AlarmEntry, MaxAlarmNum> lastAlarm;         // holds last x alarms
 
         uint16_t      alarmCnt = 0;                         // counts the total number of occurred alarms
 
@@ -157,8 +158,6 @@ class Inverter : public HmInverterCommunication, AhoyInverterStats {
 
         uint32_t lastHeartbeat;
 
-    private:
-        uint16_t alarmLastId = 0; // lastId which was received
 
     private:
         /*stored JSON settings*/

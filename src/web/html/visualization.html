@@ -160,12 +160,11 @@
                         pwrLimit += " | " + (iv.max_pwr * val.Status.ActivePowerControl / 100).toFixed(1) + "&nbsp;W"
                 }
 
-                let alarm_cnt = 0; // todo
                 lastSuccess[iv.id] = val.Status.LastHeartbeat_ts
                 lastSuccessStr = (val.Status.LastHeartbeat_ts == 0) ? "n/a" : toIsoDateStr(new Date((val.Status.LastHeartbeat_ts)*1000))
                 let dis = (0 == val.Status.PowerState) ? " iv-dis" : ""
-                let alarmCnt = (alarm_cnt < 11) ? String(alarm_cnt-1) : ""
-                let alarmBadge = (alarm_cnt > 1) ? ml("div", {class: "cnt"+dis}, alarmCnt) : ml("b", {})
+                let alarmCnt = (val.Status.AlarmId < 11) ? String(val.Status.AlarmId-1) : ""
+                let alarmBadge = (val.Status.AlarmId > 1) ? ml("div", {class: "cnt"+dis}, alarmCnt) : ml("b", {})
 
                 return ml("div", {class: "p-2 mb-1 row iv-h" + dis, style: "justify-content: space-between; margin-left: 0.5rem; margin-right: 0.5rem;"}, [
                     ml("div", {class: "a-c"}, iv.name),

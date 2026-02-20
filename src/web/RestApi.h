@@ -192,7 +192,6 @@ class RestApi {
             #endif
             else if(path == "setup/getip") getIp(root);
             else {
-                handlePathWithId(path, "inverter/id/",     [this, &root](uint8_t id) { getInverter(root, id); });
                 handlePathWithId(path, "inverter/alarm/",  [this, &root](uint8_t id) { getIvAlarms(root, id); });
                 handlePathWithId(path, "inverter/info/",   [this, &root](uint8_t id) { getIvInfo(root, id); });
                 handlePathWithId(path, "inverter/pwrack/", [this, &root](uint8_t id) { getIvPowerLimitAck(root, id); });
@@ -547,55 +546,6 @@ class RestApi {
             for (auto& e : inverterCategories) {
                 categories[String(static_cast<uint8_t>(e.id))] = e.name;
             }
-        }
-
-
-        void getInverter(JsonObject obj, uint8_t id) {
-            Inverter *iv = this->sys->findInverterById(id);
-            if(NULL == iv) {
-                obj[F("error")] = F(INV_NOT_FOUND);
-                return;
-            }
-
-            /*record_t *rec = iv->getRecordStruct(RealTimeRunData_Debug);
-            obj[F("id")]               = id;
-            obj[F("power_limit_read")] = ah::round1(iv->getChannelFieldValue(CH0, FLD_ACT_ACTIVE_PWR_LIMIT, iv->getRecordStruct(SystemConfigPara)));
-            obj[F("power_limit_ack")]  = iv->powerLimitAck;
-            obj[F("ts_last_success")]  = rec->ts;
-            obj[F("alarm_cnt")]        = iv->alarmCnt;
-            obj[F("rssi")]             = iv->getRssi();
-            obj[F("ts_max_ac_pwr")]    = iv->tsMaxAcPower;
-            obj[F("ts_max_temp")]      = iv->tsMaxTemperature;*/
-            #warning inverter data -> subscription of central data structure needed
-
-            JsonArray ch = obj.createNestedArray("ch");
-
-            // AC
-            /*uint8_t pos;
-            obj[F("ch_name")][0] = "AC";
-            JsonArray ch0 = ch.createNestedArray();
-            if(AhoyLib::Generation::HMT == iv->info.generation) {
-                for (uint8_t fld = 0; fld < sizeof(acListHmt); fld++) {
-                    pos = (iv->getPosByChFld(CH0, acListHmt[fld], rec));
-                    ch0[fld] = (0xff != pos) ? ah::round3(iv->getValue(pos, rec)) : 0.0;
-                }
-            } else  {
-                for (uint8_t fld = 0; fld < sizeof(acList); fld++) {
-                    pos = (iv->getPosByChFld(CH0, acList[fld], rec));
-                    ch0[fld] = (0xff != pos) ? ah::round3(iv->getValue(pos, rec)) : 0.0;
-                }
-            }
-
-            // DC
-            for(uint8_t j = 0; j < iv->info.numCh; j ++) {
-                obj[F("ch_name")][j+1] = iv->channelName[j];
-                obj[F("ch_max_pwr")][j+1] = iv->channelMaxPower[j];
-                JsonArray cur = ch.createNestedArray();
-                for (uint8_t fld = 0; fld < sizeof(dcList); fld++) {
-                    pos = (iv->getPosByChFld((j+1), dcList[fld], rec));
-                    cur[fld] = (0xff != pos) ? ah::round3(iv->getValue(pos, rec)) : 0.0;
-                }
-            }*/
         }
 
         void getGridProfile(JsonObject obj, uint8_t id) {
