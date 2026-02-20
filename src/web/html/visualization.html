@@ -64,11 +64,7 @@
                 fieldMap = Object.fromEntries( Object.entries(o.fields).map(([k, v]) => [Number(k), v]) );
                 categoryMap = Object.fromEntries( Object.entries(o.categories).map(([k, v]) => [Number(k), v]) );
 
-                initWebSocket({"type": "live"}, (e) => {
-                    if(e.data.length < 3)
-                        return
-                    decodeValues(JSON.parse(e.data))
-                })
+                initWebSocket({"type": "live"}, (e) => { decodeValues(JSON.parse(e.data)) })
                 window.setInterval("tick()", 1000)
             }
 
@@ -94,9 +90,7 @@
                         ids.add(parseInt(id, 10))
                 }
 
-                ids.forEach(id => {
-                    parseIv(id);
-                })
+                ids.forEach(id => { parseIv(id) })
             }
 
 

@@ -582,6 +582,14 @@ void Communication::closeRequest(QueueElement *q, bool crcPass) {
     else
         q->iv->radioStatistics.rxFailNoAnswer++; // got nothing
     this->waitTime.startTimeMonitor(1); // maybe remove, side effects unknown
+    if(!crcPass && (q->iv->radioStatistics.txCnt == 1)) {
+        // initialize data class with empty data
+        payload.fill(0);
+        inverterProcessor.processPayload(q->iv, InverterDevInform_Simple, payload.data(), q->iv->getParser(InverterDevInform_Simple).pyldLen, 0, 0);
+        inverterProcessor.processPayload(q->iv, InverterDevInform_All, payload.data(), q->iv->getParser(InverterDevInform_All).pyldLen, 0, 0);
+        inverterProcessor.processPayload(q->iv, SystemConfigPara, payload.data(), q->iv->getParser(SystemConfigPara).pyldLen, 0, 0);
+        inverterProcessor.processPayload(q->iv, RealTimeRunData_Debug, payload.data(), q->iv->getParser(RealTimeRunData_Debug).pyldLen, 0, 0);
+    }
 
     bool keep = false;
     if(q->isDevControl)
