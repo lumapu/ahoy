@@ -57,7 +57,6 @@ class Communication : public CommQueue, public Component {
 
         void setup(bool serialDebug, bool privacyMode, bool printWholeTrace, bool showAlarm223);
 
-        void setPayloadListener(PayloadListener cb);
         void setPowerLimitAckListener(Listener cb);
         void setPowerPowerAckListener(Listener cb);
         void setPowerRebootAckListener(Listener cb);

@@ -6,11 +6,8 @@
 
 app::app()
     : failsafe {}
-    , mSys(this,
-        [this](Inverter* iv) { onInverterAdded(iv); },
-        [this](Inverter *iv) { this->payloadLoop.queue(iv, RealTimeRunData_Debug); }, &this->sunEvents)
+    , mSys(this, [this](Inverter* iv) { onInverterAdded(iv); }, &this->sunEvents)
     , mCommunication {}
-    , payloadLoop {}
     , mNetwork {nullptr}
     , ntp {[this](uint32_t gotTime) { this->onNtpUpdate(gotTime); }}
     , web {this, &mSys}
@@ -220,9 +217,6 @@ void app::setup() {
 
     registerComponent(&mCommunication, [this]() {
         mCommunication.setup(mConfig->serial.debug, mConfig->serial.privacyLog, mConfig->serial.printWholeTrace, mConfig->dtu.showAlarm223);
-        mCommunication.setPayloadListener([this] (uint8_t cmd, Inverter *iv) {
-            this->payloadLoop.queue(iv, cmd);
-        });
         #if defined(ENABLE_PLUGIN_ZEROEXPORT) || defined(ENABLE_MQTT)
         mCommunication.setPowerLimitAckListener([this] (Inverter *iv) {
             #if defined(ENABLE_PLUGIN_ZEROEXPORT) && defined(ENABLE_MQTT)
@@ -271,10 +265,6 @@ void app::setup() {
 
         if (this->mqttEnabled) {
             mCommunication.setAlarmListener([this](Inverter *iv) { mMqtt.alarmEvent(iv); });
-
-            this->payloadLoop.addListener([this](uint8_t cmd, Inverter *iv) {
-                this->mMqtt.onPayloadEvent(cmd, iv);
-            });
         }
 
         this->networkChangeListeners.push_back([this](bool connected) {
@@ -309,9 +299,6 @@ void app::setup() {
         registerComponent(&this->display, [this]() {
             if (DISP_TYPE_T0_NONE != mConfig->display.type)
                 this->display.setup(&mConfig->display);
-            this->payloadLoop.addListener([this](uint8_t cmd, Inverter *iv) {
-                this->display.onPayloadEvent(cmd);
-            });
         });
     #endif
 
@@ -370,11 +357,6 @@ void app::setup() {
             return this->zeroExport.onMqttMessage(topic, payload);
         });
 
-        this->payloadLoop.addListener([this](uint8_t cmd, Inverter *iv) {
-            if(AlarmData != cmd)
-                this->zeroExport.eventNewDataAvailable(iv);
-        });
-
         if(mConfig->zeroExport.enabled)
             Timer.everySec(std::bind(&ZeroExport::tickSecond, &zeroExport), Scheduler::Type::ZeroExport);
     });
@@ -427,10 +409,6 @@ void app::setup() {
     registerComponent(&this->led, [this]() {
         this->led.setup(mConfig->led);
     });
-    this->payloadLoop.addListener([this](uint8_t cmd, Inverter *iv) {
-        this->led.updateLed(iv);
-    });
-
 
     registerComponent(&Data, nullptr, [this]() { Data.loop(); });
 
@@ -448,15 +426,10 @@ void app::setup() {
 
     #if defined(ENABLE_SIMULATOR)
     this->simulator.setup(0); // overrides payload of 1st configured inverter! Inverter does not need to be enabled
-    this->simulator.addPayloadListener([this](uint8_t cmd, Inverter *iv) {
-        this->payloadLoop.queue(iv, cmd);
-    });
     #endif /*ENABLE_SIMULATOR*/
 
     esp_task_wdt_reset();
     regularTickers();
-
-    registerComponent(&this->payloadLoop);
 }
 
 void app::loop(void) {
@@ -712,7 +685,6 @@ void app::onInverterAdded(Inverter *iv) {
             mMqtt.onInveterStateChange(iv, oldState, newState);
         #endif
         if(InverterStatus::Off == newState) {
-            this->payloadLoop.queue(iv, RealTimeRunData_Debug);
             mSys.checkZeroValues();
         }
     });

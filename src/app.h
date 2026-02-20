@@ -64,7 +64,6 @@
 #endif /*ENABLE_PLUGIN_HISTORY*/
 #include "web/WebServer.hpp"
 #include "hm/Communication.hpp"
-#include "hm/PayloadLoop.hpp"
 #if defined(ETHERNET)
     #include "network/EthernetEsp32.h"
 #else /* defined(ETHERNET) */
@@ -550,7 +549,6 @@ class app : public IApp, ComponentControl {
         HealthMonitor healthMonitor;
         HmSystem mSys;
         Communication mCommunication;
-        PayloadLoop payloadLoop;
 
         Network *mNetwork;
         NtpUpdate ntp;

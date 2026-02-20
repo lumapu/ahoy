@@ -45,10 +45,6 @@ void Communication::setup(bool serialDebug, bool privacyMode, bool printWholeTra
     inverterProcessor.setup(serialDebug, showAlarm223);
 }
 
-void Communication::setPayloadListener(PayloadListener cb) {
-    this->cbPayload = cb;
-}
-
 void Communication::setPowerLimitAckListener(Listener cb) {
     this->cbPwrAck = cb;
 }

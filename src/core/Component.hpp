@@ -19,7 +19,6 @@ class Component {
             CmtRadio,
             SunEvents,
             Communication,
-            PayloadLoop,
             Network,
             NtpUpdate,
             Webserver,

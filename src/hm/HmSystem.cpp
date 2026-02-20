@@ -6,13 +6,12 @@
 #include "HmSystem.hpp"
 #include "../utils/Scheduler.hpp"
 
-HmSystem::HmSystem(IApp* app, OnIvAddedEvent onIvAddedListener, OnPayloadLoop onPayloadLoop, SunEvents* sunEvents)
+HmSystem::HmSystem(IApp* app, OnIvAddedEvent onIvAddedListener, SunEvents* sunEvents)
     : Component(Type::Dtu)
     , app {app}
     , radios {}
     , inverters {}
     , onIvAddedListener {onIvAddedListener}
-    , onPayloadLoop {onPayloadLoop}
     , sunEvents {sunEvents}
 {
 }

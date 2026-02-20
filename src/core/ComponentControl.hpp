@@ -44,7 +44,6 @@ class ComponentControl {
             { Type::CmtRadio, "CmtRadio" },
             { Type::SunEvents, "SunEvents" },
             { Type::Communication, "Communication" },
-            { Type::PayloadLoop, "PayloadLoop" },
             { Type::Network, "Network" },
             { Type::NtpUpdate, "NtpUpdate" },
             { Type::Webserver, "Webserver" },
