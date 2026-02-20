@@ -9,6 +9,9 @@
 #include "../dataManager/DataStore.hpp"
 #include "ParserHelper.hpp"
 
+namespace AhoyLib
+{
+
 InverterProcessor::InverterProcessor()
     : serialDebug { false }
     , showAlarm223 { true }
@@ -251,3 +254,5 @@ float InverterProcessor::calcMaxTemperature(Inverter *iv, Parser& parser, const 
     }
     return 0;
 }
+
+} // namespace

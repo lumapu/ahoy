@@ -9,14 +9,16 @@
 #pragma once
 
 #include "HmInverter.hpp"
+namespace AhoyLib
+{
 
 class InverterProcessor {
     private: /* types */
-        using CalculationFunction = float (InverterProcessor::*)(Inverter*, Parser&, const uint8_t*, InverterCategory);
+        using CalculationFunction = float (InverterProcessor::*)(Inverter*, AhoyLib::Parser&, const uint8_t*, AhoyLib::InverterCategory);
         using Listener = std::function<void(Inverter*)>;
 
         struct CalculationFunc {
-            Calculation type;         // unique id
+            AhoyLib::Calculation type;         // unique id
             CalculationFunction func; // function pointer
         };
 
@@ -30,31 +32,30 @@ class InverterProcessor {
         bool processPayload(Inverter* iv, const uint8_t cmd, const uint8_t* payload, const uint8_t len, const int8_t rssi, const uint32_t ts);
 
     private:
-        float runCalculation(Calculation c, Inverter* iv, Parser& parser, const uint8_t* payload, InverterCategory category);
+        float runCalculation(AhoyLib::Calculation c, Inverter* iv, AhoyLib::Parser& parser, const uint8_t* payload, AhoyLib::InverterCategory category);
 
-
-        float calcYieldTotalAc(Inverter *iv, Parser& parser, const uint8_t* payload, InverterCategory category);
-        float calcYieldDayAc(Inverter *iv, Parser& parser, const uint8_t* payload, InverterCategory category);
-        float calcUdcCh(Inverter *iv, Parser& parser, const uint8_t* payload, InverterCategory category);
-        float calcPowerDcSumAc(Inverter *iv, Parser& parser, const uint8_t* payload, InverterCategory category);
-        float calcEffiencyAc(Inverter *iv, Parser& parser, const uint8_t* payload, InverterCategory category);
-        float calcIrradiation(Inverter *iv, Parser& parser, const uint8_t* payload, InverterCategory category);
-        float calcMaxPowerAc(Inverter *iv, Parser& parser, const uint8_t* payload, InverterCategory category);
-        float calcMaxPowerDc(Inverter *iv, Parser& parser, const uint8_t* payload, InverterCategory category);
-        float calcMaxTemperature(Inverter *iv, Parser& parser, const uint8_t* payload, InverterCategory category);
+        float calcYieldTotalAc(Inverter *iv, AhoyLib::Parser& parser, const uint8_t* payload, AhoyLib::InverterCategory category);
+        float calcYieldDayAc(Inverter *iv, AhoyLib::Parser& parser, const uint8_t* payload, AhoyLib::InverterCategory category);
+        float calcUdcCh(Inverter *iv, AhoyLib::Parser& parser, const uint8_t* payload, AhoyLib::InverterCategory category);
+        float calcPowerDcSumAc(Inverter *iv, AhoyLib::Parser& parser, const uint8_t* payload, AhoyLib::InverterCategory category);
+        float calcEffiencyAc(Inverter *iv, AhoyLib::Parser& parser, const uint8_t* payload, AhoyLib::InverterCategory category);
+        float calcIrradiation(Inverter *iv, AhoyLib::Parser& parser, const uint8_t* payload, AhoyLib::InverterCategory category);
+        float calcMaxPowerAc(Inverter *iv, AhoyLib::Parser& parser, const uint8_t* payload, AhoyLib::InverterCategory category);
+        float calcMaxPowerDc(Inverter *iv, AhoyLib::Parser& parser, const uint8_t* payload, AhoyLib::InverterCategory category);
+        float calcMaxTemperature(Inverter *iv, AhoyLib::Parser& parser, const uint8_t* payload, AhoyLib::InverterCategory category);
 
     private:
         // list of all available functions, mapped in hmDefines.h
         static constexpr CalculationFunc calcFunctions[] = {
-            { Calculation::YieldTotalAc,   &InverterProcessor::calcYieldTotalAc   },
-            { Calculation::YieldDayAc,     &InverterProcessor::calcYieldDayAc     },
-            { Calculation::VoltageDc,      &InverterProcessor::calcUdcCh          },
-            { Calculation::PowerSumDc,     &InverterProcessor::calcPowerDcSumAc   },
-            { Calculation::EfficiencyAc,   &InverterProcessor::calcEffiencyAc     },
-            { Calculation::IrradiationDc,  &InverterProcessor::calcIrradiation    },
-            { Calculation::MaxPowerAc,     &InverterProcessor::calcMaxPowerAc     },
-            { Calculation::MaxPowerDc,     &InverterProcessor::calcMaxPowerDc     },
-            { Calculation::MaxTemperature, &InverterProcessor::calcMaxTemperature }
+            { AhoyLib::Calculation::YieldTotalAc,   &InverterProcessor::calcYieldTotalAc   },
+            { AhoyLib::Calculation::YieldDayAc,     &InverterProcessor::calcYieldDayAc     },
+            { AhoyLib::Calculation::VoltageDc,      &InverterProcessor::calcUdcCh          },
+            { AhoyLib::Calculation::PowerSumDc,     &InverterProcessor::calcPowerDcSumAc   },
+            { AhoyLib::Calculation::EfficiencyAc,   &InverterProcessor::calcEffiencyAc     },
+            { AhoyLib::Calculation::IrradiationDc,  &InverterProcessor::calcIrradiation    },
+            { AhoyLib::Calculation::MaxPowerAc,     &InverterProcessor::calcMaxPowerAc     },
+            { AhoyLib::Calculation::MaxPowerDc,     &InverterProcessor::calcMaxPowerDc     },
+            { AhoyLib::Calculation::MaxTemperature, &InverterProcessor::calcMaxTemperature }
         };
 
     private:
@@ -62,5 +63,7 @@ class InverterProcessor {
         bool showAlarm223;
         Listener cbAlarm;
 };
+
+} // namespace
 
 #endif /* __INVERTER_PROCESSOR_HPP__ */

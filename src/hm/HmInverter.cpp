@@ -7,40 +7,58 @@
 #include "../hms/CmtRadio.hpp"
 #include "../utils/Scheduler.hpp"
 
-Inverter::Inverter(const HmSerial &serial)
+Inverter::Inverter(const AhoyLib::HmSerial &serial)
     : enable {false}
     , name {""}
-    , info {serial}
-    , stats {}
     , commEnabled {true}
     , disableNightCommunication {false}
+    , restartAtMidnight {false}
     , channelName {"", "", "", "", "", ""}
+
+    , info {serial}
+    , stats {}
+
     , alarmLastReceivedIndex {0}
     , alarmLastProcessedIndex {0}
-    , heuristics {*this, (this->info.generation == Generation::HM || this->info.generation == Generation::MI)}
+
+    , powerLimit {0xffff, AbsolutNonPersistent}
+    , devControlCmd {InitDataState}
+
+    , heuristics {*this, (this->info.generation == AhoyLib::Generation::HM || this->info.generation == AhoyLib::Generation::MI)}
+
+    , mDtuRxCnt {0}
+    , mDtuTxCnt {0}
+    , mGetLossInterval {0}
+    , mIvRxCnt {0}
+    , mIvTxCnt {0}
+    , mAckCount {0}
+
+    , lastHeartbeat { 0 }
+
     , index {NoIndex}
-    , status {InverterStatus::OFF}
+    , powerLevel {0}
+    , status {InverterStatus::Off}
     , onStateChange {nullptr}
     , radio {nullptr}
 
+    , mDevControlRequest {false}
     , gridLen {0}
 
-    , lastHeartbeat { 0 }
+    , mAlarmNxtWrPos {0}
     , isProducing { false }
 {
     this->yieldTotalCorrection.fill(0);
     this->channelMaxPower.fill(0);
 
     initRealtimeDataParser();
-    reset(true);
+    reset();
 }
 
-void Inverter::reset(bool clearTs) {
+void Inverter::reset() {
     memset(&radioStatistics, 0, sizeof(statistics_t));
 
     lastAlarm.fill({0, 0, 0});
     mAlarmNxtWrPos = 0;
-    alarmCnt = 0;
     alarmLastProcessedIndex = 0;
 
     this->yieldDayOffset.fill(0.0);
@@ -57,13 +75,7 @@ void Inverter::reset(bool clearTs) {
 
     stats.clear();
 
-    if(clearTs) {
-        uint32_t timestamp = Timer.getTimestamp();
-        tsMaxAcPower = timestamp;
-        tsMaxTemperature = timestamp;
-    }
-
-    this->status = InverterStatus::OFF;
+    this->status = InverterStatus::Off;
 }
 
 void Inverter::tickSend(std::function<void(uint8_t cmd, bool isDevControl)> cb) {
@@ -72,14 +84,14 @@ void Inverter::tickSend(std::function<void(uint8_t cmd, bool isDevControl)> cb) 
 
     if(mDevControlRequest) {
         mDevControlRequest = false;
-        if(InverterStatus::OFF != status) {
+        if(InverterStatus::Off != status) {
             cb(devControlCmd, true);
             devControlCmd = InitDataState;
-        } else if(InverterStatus::STANDBY != status)
+        } else if(InverterStatus::Standby != status)
             Log.warn("Inverter is not avail");
-    } else if (Generation::MI != info.generation) { // HM / HMS / HMT
+    } else if (AhoyLib::Generation::MI != info.generation) { // HM / HMS / HMT
         mGetLossInterval++;
-        if(this->radio->isSupported(Generation::HM)) {
+        if(this->radio->isSupported(AhoyLib::Generation::HM)) {
             // get live data until quality reaches maximum
             if(!heuristics.isTxAtMax()) {
                 cb(RealTimeRunData_Debug, false);    // get live data
@@ -138,7 +150,7 @@ void Inverter::setOnStateChangeListener(OnStateChange onStateChange) {
     this->onStateChange = onStateChange;
 }
 
-Generation Inverter::getGeneration() {
+AhoyLib::Generation Inverter::getGeneration() {
     return this->info.generation;
 }
 
@@ -164,7 +176,7 @@ bool Inverter::isRadioType(Radio::Type type) const {
     return (this->radio->getRadioType() == type);
 }
 
-const HmSerial& Inverter::getRadioId() const {
+const AhoyLib::HmSerial& Inverter::getRadioId() const {
     return this->info.radioId;
 }
 
@@ -180,7 +192,7 @@ void Inverter::printHeuristicsStatus() const {
     uint8_t powerLevel = this->powerLevel;
     if(!this->radio)
         return;
-    if(this->radio->isSupported(Generation::HMS))
+    if(this->radio->isSupported(AhoyLib::Generation::HMS))
         powerLevel -= 10;
 
     Log.info("(#%d) Radio infos: t: %d, s: %d, f: %d, n: %d | p: %d", this->index, this->radioStatistics.txCnt, this->radioStatistics.rxSuccess, this->radioStatistics.rxFail, this->radioStatistics.rxFailNoAnswer, powerLevel);
@@ -220,7 +232,7 @@ void Inverter::setPowerLevel(uint8_t powerLevel) {
 }
 
 bool Inverter::setDevControlRequest(uint8_t cmd) {
-    if(InverterStatus::OFF != this->status) {
+    if(InverterStatus::Off != this->status) {
         mDevControlRequest = true;
         devControlCmd = cmd;
         if(info.firmwareVersion >= 10112) {
@@ -231,14 +243,14 @@ bool Inverter::setDevControlRequest(uint8_t cmd) {
         }
 
         if(Restart == cmd)
-            reset(true);
+            reset();
         else if(TurnOff == cmd) {
             InverterStatus last = this->status;
-            this->status = InverterStatus::STANDBY;
+            this->status = InverterStatus::Standby;
             onStateChange(this, last, this->status);
-        } else if((TurnOn == cmd) && (InverterStatus::STANDBY == this->status)) {
-            this->status = InverterStatus::OFF;
-            onStateChange(this, InverterStatus::STANDBY, this->status);
+        } else if((TurnOn == cmd) && (InverterStatus::Standby == this->status)) {
+            this->status = InverterStatus::Off;
+            onStateChange(this, InverterStatus::Standby, this->status);
         }
 
         return true;
@@ -247,7 +259,7 @@ bool Inverter::setDevControlRequest(uint8_t cmd) {
 }
 
 bool Inverter::setDevCommand(uint8_t cmd) {
-    bool retval = (InverterStatus::OFF != this->status);
+    bool retval = (InverterStatus::Off != this->status);
     if(retval)
         devControlCmd = cmd;
     return retval;
@@ -272,12 +284,12 @@ bool Inverter::checkAvailable() {
         avail = true;
 
     if(avail) {
-        if(this->status < InverterStatus::PRODUCING)
-            newState = InverterStatus::STARTING;
+        if(this->status < InverterStatus::Producing)
+            newState = InverterStatus::Starting;
     } else {
         if(timeDiff > StatusOffThresholdSeconds) {
-            if(this->status != InverterStatus::OFF) {
-                newState = InverterStatus::OFF;
+            if(this->status != InverterStatus::Off) {
+                newState = InverterStatus::Off;
                 stats.activePowerLimit.first = 0xffff; // power limit will be read once inverter becomes available
                 alarmLastReceivedIndex = 0;
                 if(this->radio) {
@@ -286,7 +298,7 @@ bool Inverter::checkAvailable() {
                 }
             }
         } else
-            newState = InverterStatus::WAS_ON;
+            newState = InverterStatus::WasOn;
     }
 
     if(newState != this->status) {
@@ -301,7 +313,7 @@ bool Inverter::checkAvailable() {
 bool Inverter::checkProducing() {
     Log.verbose(DebugPrint::Function::Inverter, "hmInverter.h:isProducing");
 
-    if(InverterStatus::STANDBY == this->status)
+    if(InverterStatus::Standby == this->status)
         return false;
 
     bool avail = checkAvailable();
@@ -309,9 +321,9 @@ bool Inverter::checkProducing() {
 
     if(avail) {
         if(this->isProducing)
-            newState = InverterStatus::PRODUCING;
-        else if(InverterStatus::PRODUCING == this->status)
-            newState = InverterStatus::WAS_PRODUCING;
+            newState = InverterStatus::Producing;
+        else if(InverterStatus::Producing == this->status)
+            newState = InverterStatus::WasProducing;
     }
 
     if(newState != this->status) {
@@ -328,10 +340,10 @@ Inverter::InverterStatus Inverter::getStatus() {
 }
 
 bool Inverter::isNotOff() {
-    return InverterStatus::OFF != this->status;
+    return InverterStatus::Off != this->status;
 }
 
-const Parser& Inverter::getParser(uint8_t cmd) const {
+const AhoyLib::Parser& Inverter::getParser(uint8_t cmd) const {
     switch (cmd) {
         case RealTimeRunData_Debug:    return parserRealtimeDebug; // 11 = 0x0b
         case InverterDevInform_Simple: return parserSimpleInfo;    //  0 = 0x00
@@ -343,45 +355,45 @@ const Parser& Inverter::getParser(uint8_t cmd) const {
 }
 
 void Inverter::initRealtimeDataParser() {
-    if (AhoyInverterInfo::Type::INV_TYPE_1CH == info.getType()) {
-        if((Generation::HM == info.generation) || (Generation::HMS == info.generation) ||  (Generation::MI == info.generation)) {
-            parserRealtimeDebug.length  = Inverter1InputAssignmentListLength;
-            parserRealtimeDebug.assign  = (DataAssignment*) Inverter1InputAssignment;
-            parserRealtimeDebug.pyldLen = Inverter1InputAssignmentPayloadLength;
+    if (AhoyLib::AhoyInverterInfo::Type::INV_TYPE_1CH == info.getType()) {
+        if((AhoyLib::Generation::HM == info.generation) || (AhoyLib::Generation::HMS == info.generation) ||  (AhoyLib::Generation::MI == info.generation)) {
+            parserRealtimeDebug.length  = AhoyLib::Inverter1InputAssignmentListLength;
+            parserRealtimeDebug.assign  = (AhoyLib::DataAssignment*) AhoyLib::Inverter1InputAssignment;
+            parserRealtimeDebug.pyldLen = AhoyLib::Inverter1InputAssignmentPayloadLength;
         }
-    } else if (AhoyInverterInfo::Type::INV_TYPE_2CH == info.getType()) {
-        if((Generation::HM == info.generation) || (Generation::MI == info.generation)) {
-            parserRealtimeDebug.length  = HmSeries2InputAssignmentListLength;
-            parserRealtimeDebug.assign  = (DataAssignment*) HmSeries2InputAssignment;
-            parserRealtimeDebug.pyldLen = HmSeries2InputAssignmentPayloadLength;
-        } else if(Generation::HMS == info.generation) {
-            parserRealtimeDebug.length  = HmsSeries2InputAssignmentListLength;
-            parserRealtimeDebug.assign  = (DataAssignment*) HmsSeries2InputAssignment;
-            parserRealtimeDebug.pyldLen = HmsSeries2InputAssignmentPayloadLength;
+    } else if (AhoyLib::AhoyInverterInfo::Type::INV_TYPE_2CH == info.getType()) {
+        if((AhoyLib::Generation::HM == info.generation) || (AhoyLib::Generation::MI == info.generation)) {
+            parserRealtimeDebug.length  = AhoyLib::HmSeries2InputAssignmentListLength;
+            parserRealtimeDebug.assign  = (AhoyLib::DataAssignment*) AhoyLib::HmSeries2InputAssignment;
+            parserRealtimeDebug.pyldLen = AhoyLib::HmSeries2InputAssignmentPayloadLength;
+        } else if(AhoyLib::Generation::HMS == info.generation) {
+            parserRealtimeDebug.length  = AhoyLib::HmsSeries2InputAssignmentListLength;
+            parserRealtimeDebug.assign  = (AhoyLib::DataAssignment*) AhoyLib::HmsSeries2InputAssignment;
+            parserRealtimeDebug.pyldLen = AhoyLib::HmsSeries2InputAssignmentPayloadLength;
         }
-    } else if (AhoyInverterInfo::Type::INV_TYPE_4CH == info.getType()) {
-        if((Generation::HM == info.generation) || (Generation::MI == info.generation)) {
-            parserRealtimeDebug.length  = HmSeries4InputAssignmentListLength;
-            parserRealtimeDebug.assign  = (DataAssignment*) HmSeries4InputAssignment;
-            parserRealtimeDebug.pyldLen = HmSeries4InputAssignmentPayloadLength;
-        } else if(Generation::HMS == info.generation) {
-            parserRealtimeDebug.length  = HmsSeries4InputAssignmentListLength;
-            parserRealtimeDebug.assign  = (DataAssignment*) HmsSeries4InputAssignment;
-            parserRealtimeDebug.pyldLen = HmsSeries4InputAssignmentPayloadLength;
-        } else if(Generation::HMT == info.generation){
-            parserRealtimeDebug.length  = HmtSeries4InputAssignmentListLength;
-            parserRealtimeDebug.assign  = (DataAssignment*) HmtSeries4InputAssignment;
-            parserRealtimeDebug.pyldLen = HmtSeries4InputAssignmentPayloadLength;
+    } else if (AhoyLib::AhoyInverterInfo::Type::INV_TYPE_4CH == info.getType()) {
+        if((AhoyLib::Generation::HM == info.generation) || (AhoyLib::Generation::MI == info.generation)) {
+            parserRealtimeDebug.length  = AhoyLib::HmSeries4InputAssignmentListLength;
+            parserRealtimeDebug.assign  = (AhoyLib::DataAssignment*) AhoyLib::HmSeries4InputAssignment;
+            parserRealtimeDebug.pyldLen = AhoyLib::HmSeries4InputAssignmentPayloadLength;
+        } else if(AhoyLib::Generation::HMS == info.generation) {
+            parserRealtimeDebug.length  = AhoyLib::HmsSeries4InputAssignmentListLength;
+            parserRealtimeDebug.assign  = (AhoyLib::DataAssignment*) AhoyLib::HmsSeries4InputAssignment;
+            parserRealtimeDebug.pyldLen = AhoyLib::HmsSeries4InputAssignmentPayloadLength;
+        } else if(AhoyLib::Generation::HMT == info.generation){
+            parserRealtimeDebug.length  = AhoyLib::HmtSeries4InputAssignmentListLength;
+            parserRealtimeDebug.assign  = (AhoyLib::DataAssignment*) AhoyLib::HmtSeries4InputAssignment;
+            parserRealtimeDebug.pyldLen = AhoyLib::HmtSeries4InputAssignmentPayloadLength;
         }
-    } else if (AhoyInverterInfo::Type::INV_TYPE_6CH == info.getType()) {
-        parserRealtimeDebug.length  = HmtSeries6InputAssignmentListLength;
-        parserRealtimeDebug.assign  = (DataAssignment*) HmtSeries6InputAssignment;
-        parserRealtimeDebug.pyldLen = HmtSeries6InputAssignmentPayloadLength;
+    } else if (AhoyLib::AhoyInverterInfo::Type::INV_TYPE_6CH == info.getType()) {
+        parserRealtimeDebug.length  = AhoyLib::HmtSeries6InputAssignmentListLength;
+        parserRealtimeDebug.assign  = (AhoyLib::DataAssignment*) AhoyLib::HmtSeries6InputAssignment;
+        parserRealtimeDebug.pyldLen = AhoyLib::HmtSeries6InputAssignmentPayloadLength;
     }
 }
 
 bool Inverter::parseGetLossRate(const uint8_t pyld[], uint8_t len) {
-    if (len == LossRatePayloadLength) {
+    if (len == AhoyLib::LossRatePayloadLength) {
         uint16_t rxCnt = (pyld[0] << 8) + pyld[1];
         uint16_t txCnt = (pyld[2] << 8) + pyld[3];
 
@@ -448,9 +460,6 @@ void Inverter::addAlarmEntry(AlarmEntry& alarm) {
             }
         }
     }
-
-    if(alarmCnt < MaxAlarmNum && alarmCnt <= mAlarmNxtWrPos)
-        alarmCnt = mAlarmNxtWrPos + 1;
 
     lastAlarm[mAlarmNxtWrPos] = std::move(alarm);
     if(++mAlarmNxtWrPos >= MaxAlarmNum) // rolling buffer

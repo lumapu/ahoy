@@ -495,12 +495,12 @@ void Display::DataScreen() {
 
     this->sys->loopThroughInverters([this, &nrprod, &nrsleep, &totalPower, &totalYieldDay, &totalYieldTotal, &worstRssi, &allOff](Inverter* iv) {
 
-    if (InverterStatus::PRODUCING == iv->getStatus())  // also updates inverter state engine
+    if (InverterStatus::Producing == iv->getStatus())  // also updates inverter state engine
         nrprod++;
     else
         nrsleep++;
 
-    if ((iv->getStatus() != InverterStatus::OFF) && (iv->getStatus() != InverterStatus::WAS_PRODUCING)) {  // consider only radio quality of inverters still communicating
+    if ((iv->getStatus() != InverterStatus::Off) && (iv->getStatus() != InverterStatus::WasProducing)) {  // consider only radio quality of inverters still communicating
 
         int8_t currentRssi;
 

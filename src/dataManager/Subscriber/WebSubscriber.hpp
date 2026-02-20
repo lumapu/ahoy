@@ -25,7 +25,7 @@ class WebSubscriber : public IDataSubscriber {
         void onDataUpdate(const SubscriptionTopic& topic, const DataPoint& point) override {
             //Log.info("onDataUpdate %2d %2d: %.2f", (uint8_t) topic.field, (uint8_t) topic.subCategory, point.value);
 
-            if(topic.field == static_cast<uint8_t>(InverterField::PayloadComplete)) {
+            if(topic.field == static_cast<uint8_t>(AhoyLib::InverterField::PayloadComplete)) {
                 onUpdate(data);
                 data.clear();
             } else if(topic.category ==  static_cast<uint8_t>(SubscriptionTopic::Category::Inverter))

@@ -224,7 +224,7 @@ void HmSystem::checkInverterNightTime() {
 void HmSystem::tickMidnight() {
     loopThroughInverters([this](Inverter* iv) {
         // reset alarms
-        if(Inverter::InverterStatus::OFF == iv->getStatus())
+        if(Inverter::InverterStatus::Off == iv->getStatus())
             iv->reset();
     });
 
@@ -247,7 +247,7 @@ void HmSystem::zeroIvValues(bool checkAvail, bool skipYieldDay) {
             return;  // skip to next inverter
 
         if (checkAvail) {
-            if (Inverter::InverterStatus::OFF != iv->getStatus())
+            if (Inverter::InverterStatus::Off != iv->getStatus())
                 return;
         }
 

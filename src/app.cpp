@@ -592,7 +592,7 @@ void app::sendIv(Inverter *iv) {
     if(iv->enable) {
         if(!iv->commEnabled) {
             Log.info("(#%d) no communication to the inverter (night time)", iv->getIndex());
-            if(InverterStatus::OFF != iv->getStatus())
+            if(InverterStatus::Off != iv->getStatus())
                 iv->checkProducing(); // update status
         } else {
             iv->checkProducing(); // update status
@@ -711,7 +711,7 @@ void app::onInverterAdded(Inverter *iv) {
         if(this->mqttEnabled)
             mMqtt.onInveterStateChange(iv, oldState, newState);
         #endif
-        if(InverterStatus::OFF == newState) {
+        if(InverterStatus::Off == newState) {
             this->payloadLoop.queue(iv, RealTimeRunData_Debug);
             mSys.checkZeroValues();
         }

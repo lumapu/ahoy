@@ -57,7 +57,7 @@ class Led : public Component {
 
             this->timeout = millis() + Timeout;
             if (this->config.led[0] != DEF_PIN_OFF) {
-                if (Inverter::InverterStatus::PRODUCING == iv->getStatus()) {
+                if (Inverter::InverterStatus::Producing == iv->getStatus()) {
                     // turn on when at least one inverter is producing
                     analogWrite(this->config.led[0], led_on);
                 }

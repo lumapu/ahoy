@@ -539,11 +539,11 @@ class RestApi {
 
 
             JsonObject fields = obj.createNestedObject("fields");
-            for (auto& e : inverterFields) {
+            for (auto& e : AhoyLib::inverterFields) {
                 fields[String(static_cast<uint8_t>(e.id))] = e.name;
             }
             JsonObject categories = obj.createNestedObject("categories");
-            for (auto& e : inverterCategories) {
+            for (auto& e : AhoyLib::inverterCategories) {
                 categories[String(static_cast<uint8_t>(e.id))] = e.name;
             }
         }
@@ -566,7 +566,7 @@ class RestApi {
 
             obj[F("iv_id")]   = id;
             obj[F("iv_name")] = iv->name;
-            obj[F("cnt")]     = iv->alarmCnt;
+            obj[F("cnt")]     = iv->alarmLastProcessedIndex;
 
             JsonArray alarm = obj.createNestedArray(F("alarm"));
 
@@ -962,7 +962,7 @@ class RestApi {
                     noteObj[F("type")] = String("alarm");
                     noteObj[F("iv_name")] = iv->name;
                     noteObj[F("info")] = String(info);
-                    noteObj[F("cnt")] = iv->alarmCnt;
+                    noteObj[F("cnt")] = iv->alarmLastProcessedIndex;
                     break;
                 }
             });

@@ -11,42 +11,39 @@
   #define F(sl) (sl)
 #endif
 
-#include "HeuristicInverter.hpp"
-#include "HmInverterCommunication.hpp"
-#include "hmDefines.h"
-#include "common/InverterDataFields.hpp"
-#include "AhoyInverterInfo.hpp"
-#include "AhoyInverterStats.hpp"
-#include "AhoyAlarmParser.hpp"
-#include "common/AhoyTypes.hpp"
-#include "../appInterface.h"
 #include <memory>
 #include <queue>
 #include <functional>
 
+#include "../appInterface.h"
+
+#include "hmDefines.h"
+#include "HeuristicInverter.hpp"
+#include "HmInverterCommunication.hpp"
+#include "common/AhoyTypes.hpp"
+#include "common/InverterDataFields.hpp"
+#include "AhoyInverterInfo.hpp"
+#include "AhoyInverterStats.hpp"
+#include "AhoyAlarmParser.hpp"
+
 #include "Radio.hpp"
 
-using namespace AhoyLib;
 class Inverter : public HmInverterCommunication, AhoyInverterStats {
     public: /*types*/
         static constexpr uint8_t NoIndex = 255;
-        #if defined(ESP32)
-            static constexpr uint8_t MaxAlarmNum = 50;
-        #else
-            static constexpr uint8_t MaxAlarmNum = 10;
-        #endif
+        static constexpr uint8_t MaxAlarmNum = 50;
         static constexpr uint16_t InactiveThresholdSeconds = 5*60;
         static constexpr uint16_t StatusOffThresholdSeconds = 10*60;
         static constexpr uint16_t InactivePowerthresholdWatt = 0;
         static constexpr uint16_t GetLossRateInterval = 10;
 
         enum class InverterStatus : uint8_t {
-            OFF,
-            STARTING,
-            PRODUCING,
-            WAS_PRODUCING,
-            WAS_ON,
-            STANDBY
+            Off,
+            Starting,
+            Producing,
+            WasProducing,
+            WasOn,
+            Standby
         };
 
         using OnStateChange = std::function<void(Inverter *iv, InverterStatus oldState, InverterStatus newState)>;
@@ -56,24 +53,25 @@ class Inverter : public HmInverterCommunication, AhoyInverterStats {
         using AlarmEntry = AhoyAlarmParser::AlarmEntry;
 
     public:
-        Inverter(const HmSerial &serial);
+        Inverter(const AhoyLib::HmSerial &serial);
         virtual ~Inverter() = default;
 
-        void reset(bool clearTs = false);
+        void reset();
 
         void tickSend(std::function<void(uint8_t cmd, bool isDevControl)> cb);
 
         void setOnStateChangeListener(OnStateChange onStateChange);
 
-        Generation getGeneration();
+        AhoyLib::Generation getGeneration();
 
         bool hasRadio() const;
         Radio* getRadio() const;
         void setRadio(Radio *radio);
         Radio::Type getRadioType();
         bool isRadioType(Radio::Type type) const;
-        const HmSerial& getRadioId() const;
+        const AhoyLib::HmSerial& getRadioId() const;
         bool isRadioTimeout() const;
+
         void printHeuristicsStatus() const;
         void sendControlPacket(uint8_t cmd, bool isRetransmit, uint16_t timeout);
         void prepareDevInformCmd(uint8_t cmd, uint32_t ts, bool isRetransmit, uint16_t timeout, uint8_t reqfld=TX_REQ_INFO);
@@ -94,7 +92,7 @@ class Inverter : public HmInverterCommunication, AhoyInverterStats {
         InverterStatus getStatus();
         bool isNotOff();
 
-        const Parser& getParser(uint8_t cmd) const;
+        const AhoyLib::Parser& getParser(uint8_t cmd) const;
 
         bool parseGetLossRate(const uint8_t pyld[], uint8_t len);
         void addGridProfile(const uint8_t* buf, uint8_t length);
@@ -118,8 +116,6 @@ class Inverter : public HmInverterCommunication, AhoyInverterStats {
         /*stored JSON settings*/
         bool enable;
         std::string name;
-        AhoyInverterInfo info;
-        AhoyInverterStats stats;
         bool commEnabled;
         bool disableNightCommunication;
         bool restartAtMidnight;
@@ -127,20 +123,18 @@ class Inverter : public HmInverterCommunication, AhoyInverterStats {
         std::array<uint16_t, 6> channelMaxPower;
         std::array<std::string, 6> channelName;
 
+        AhoyLib::AhoyInverterInfo info;
+        AhoyInverterStats stats;
+        statistics_t  radioStatistics;
 
         uint16_t alarmLastReceivedIndex;
         uint16_t alarmLastProcessedIndex;
-        std::array<AlarmEntry, MaxAlarmNum> lastAlarm;         // holds last x alarms
-        uint16_t      powerLimit[2] = {0xffff, AbsolutNonPersistent}; // limit power output (multiplied by 10)
-        uint8_t       devControlCmd = InitDataState;        // carries the requested cmd
+        std::array<AlarmEntry, MaxAlarmNum> lastAlarm;
 
-        uint16_t      alarmCnt = 0;                         // counts the total number of occurred alarms
+        uint16_t powerLimit[2]; // limit power output (multiplied by 10)
+        uint8_t devControlCmd;
 
-
-        statistics_t  radioStatistics;                      // information about transmitted, failed, ... packets
-        HeuristicInverter heuristics;                           // heuristic information / logic
-        uint32_t      tsMaxAcPower = 0;                     // holds the Timestamp when the MaxAC power was seen
-        uint32_t      tsMaxTemperature = 0;                 // holds the Timestamp when the max temperature was seen
+        HeuristicInverter heuristics;                        // heuristic information / logic
 
         #if defined(GENERATION_MI_SUPPORT)
         uint8_t       mCmd = InitDataState;                 // holds the command to send
@@ -173,17 +167,17 @@ class Inverter : public HmInverterCommunication, AhoyInverterStats {
         bool mDevControlRequest = false; // true if change needed
         uint8_t gridLen;
         std::array<uint8_t, MaxGridArrayLength> gridProfile;
-        uint8_t mAlarmNxtWrPos = 0; // indicates the position in array (rolling buffer)
+        uint8_t mAlarmNxtWrPos; // indicates the position in array (rolling buffer)
 
         bool isProducing;
 
     private: /* parser */
-        Parser parserRealtimeDebug;
-        static constexpr Parser parserEmtpy {EmptyAssignment, 0, 0};
-        static constexpr Parser parserInfo {InfoAssignment, InfoAssignmentListLength, InfoAssignmentPayloadLength};
-        static constexpr Parser parserSimpleInfo {SimpleInfoAssignment, SimpleInfoAssignmentListLength, SimpleInfoAssignmentPayloadLength};
-        static constexpr Parser parserConfig {SystemConfigParaAssignment, SystemConfigParaAssignmentListLength, SystemConfigParaAssignmentPayloadLength};
-        static constexpr Parser parserAlarm {AlarmDataAssignment, AlarmDataAssignmentListLength, AlarmDataAssignmentPayloadLength};
+        AhoyLib::Parser parserRealtimeDebug;
+        static constexpr AhoyLib::Parser parserEmtpy {AhoyLib::EmptyAssignment, 0, 0};
+        static constexpr AhoyLib::Parser parserInfo {AhoyLib::InfoAssignment, AhoyLib::InfoAssignmentListLength, AhoyLib::InfoAssignmentPayloadLength};
+        static constexpr AhoyLib::Parser parserSimpleInfo {AhoyLib::SimpleInfoAssignment, AhoyLib::SimpleInfoAssignmentListLength, AhoyLib::SimpleInfoAssignmentPayloadLength};
+        static constexpr AhoyLib::Parser parserConfig {AhoyLib::SystemConfigParaAssignment, AhoyLib::SystemConfigParaAssignmentListLength, AhoyLib::SystemConfigParaAssignmentPayloadLength};
+        static constexpr AhoyLib::Parser parserAlarm {AhoyLib::AlarmDataAssignment, AhoyLib::AlarmDataAssignmentListLength, AhoyLib::AlarmDataAssignmentPayloadLength};
 };
 
 #endif /*__HM_INVERTER_H__*/

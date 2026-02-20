@@ -95,7 +95,7 @@ class Communication : public CommQueue, public Component {
         States state;
         QueueElement el;
 
-        InverterProcessor inverterProcessor;
+        AhoyLib::InverterProcessor inverterProcessor;
 
         bool privacyMode;
         bool serialDebug;

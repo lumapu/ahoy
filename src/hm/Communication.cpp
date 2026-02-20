@@ -172,7 +172,7 @@ inline void Communication::innerLoop(QueueElement *q) {
                             q->iv->mIvTxCnt++;
 
                         if(this->firstTry) {
-                            if(q->attempts < 3 || !(InverterStatus::PRODUCING != q->iv->getStatus()))
+                            if(q->attempts < 3 || !(InverterStatus::Producing != q->iv->getStatus()))
                                 this->firstTry = false;
                             q->iv->heuristics.evalTxChQuality(false, 0);
                             q->iv->heuristics.setNextTxChannel();

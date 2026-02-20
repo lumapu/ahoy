@@ -124,7 +124,7 @@ bool PubMqttInverter::publishPayload() {
 #warning("getMaxAllocHeap used here, ensure sufficient memory is available!")
             DynamicJsonDocument doc(300);
 
-            if(InverterStatus::OFF != iv->getStatus())
+            if(InverterStatus::Off != iv->getStatus())
                 totalTimestamp[iv->getIndex()] = iv->lastHeartbeat;
 
             #warning reenable, subscribe
@@ -253,7 +253,7 @@ bool PubMqttInverter::publishAlarm() {
         uint32_t lastMidnight = gTimezone.toUTC(localTime - (localTime % 86400));  // last midnight local time
 
         snprintf(this->subTopic.data(), this->subTopic.size(), "%s/alarm/cnt", iv->name.c_str());
-        snprintf(this->val.data(), this->val.size(), "%d", iv->alarmCnt);
+        snprintf(this->val.data(), this->val.size(), "%d", iv->alarmLastProcessedIndex);
         if(!publish(this->subTopic.data(), this->val.data(), false, QOS_0))
             return false;
 
@@ -292,7 +292,7 @@ bool PubMqttInverter::publishInveterStateChange() {
         bool allAvail = true;
         this->sys->loopThroughInverters([this, &anyAvail, &allAvail](Inverter* iv) {
             if(iv->enable) {
-                if((InverterStatus::OFF != iv->getStatus()) && (InverterStatus::WAS_ON != iv->getStatus()))
+                if((InverterStatus::Off != iv->getStatus()) && (InverterStatus::WasOn != iv->getStatus()))
                     anyAvail = true;
                 else
                     allAvail = false;
