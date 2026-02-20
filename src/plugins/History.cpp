@@ -9,11 +9,30 @@
 #include <LittleFS.h>
 #include "utils/LittleFs.hpp"
 #include "utils/Scheduler.hpp"
+
 //#include "mbedtls/base64.h"
 
 HistoryData::HistoryData(IApp *app, HmSystem *sys, OnUpdateEvent onUpdateEvent)
     : app {app}
     , sys {sys}
+
+    , subscriber {
+        {
+            SubscriptionTopic(
+                SubscriptionTopic::Category::Inverter,
+                static_cast<uint8_t>(AhoyLib::InverterCategory::AcChannel),
+                static_cast<uint8_t>(AhoyLib::InverterField::Power),
+                SubscriptionTopic::ALL)
+            #if defined(ENABLE_PLUGIN_HISTORY_YIELD_PER_DAY)
+            , SubscriptionTopic(
+                SubscriptionTopic::Category::Inverter,
+                static_cast<uint8_t>(AhoyLib::InverterCategory::Total),
+                static_cast<uint8_t>(AhoyLib::InverterField::YieldDay),
+                SubscriptionTopic::ALL)
+            #endif
+        },
+        [this](const SubscriptionTopic& topic, const DataManagement::DataPoint& point) { onDataUpdate(topic, point); }
+    }
 
     , curPwrDay {}
     #if defined(ENABLE_PLUGIN_HISTORY_YIELD_PER_DAY)
@@ -32,6 +51,7 @@ HistoryData::HistoryData(IApp *app, HmSystem *sys, OnUpdateEvent onUpdateEvent)
 
     , onUpdateEvent {onUpdateEvent}
 {
+    //Data.subscribe(&this->subscriber);
 }
 
 void HistoryData::setup(SettingDtu *config) {
@@ -51,55 +71,6 @@ void HistoryData::setup(SettingDtu *config) {
         }
     } else
         Log.error("LFS lock timeout.");
-}
-
-void HistoryData::tickerSecond() {
-    float pwrSum = 0;
-    float yldDay = -0.1f;
-    uint32_t ts = 0;
-
-    if(!this->initialCalcDone)
-        calcPeriodDay();
-
-    bool ivWithNightCommEnabled = false;
-    this->sys->loopThroughInverters([&pwrSum, &yldDay, &ts, &ivWithNightCommEnabled] (Inverter *iv) {
-        #warning subscribe Power AC and Yield Day
-        //pwrSum += iv->getChannelFieldValue(CH0, FLD_PAC, rec);
-        //yldDay += iv->getChannelFieldValue(CH0, FLD_YD, rec);
-        //if (rec->ts > ts)
-        //    ts = rec->ts;
-
-        if(!iv->disableNightCommunication)
-            ivWithNightCommEnabled = true;
-    });
-
-    if(ivWithNightCommEnabled)
-        this->periodDay24h = true;
-
-    if (((++(this->curPwrDay.loopCnt)) % this->curPwrDay.refreshCycle) == 0) {
-        this->curPwrDay.loopCnt = 0;
-        if (pwrSum > 0) {
-            this->lastValueTs = ts;
-            addValueDay(&this->curPwrDay, static_cast<uint16_t>(pwrSum));
-            if(nullptr != onUpdateEvent)
-                onUpdateEvent(StorageType::PowerDay);
-        }
-    }
-
-    #if defined(ENABLE_PLUGIN_HISTORY_YIELD_PER_DAY)
-    if(((++(this->yieldDay.loopCnt)) % this->yieldDay.refreshCycle) == 0) {
-        this->yieldDay.loopCnt = 0;
-        if (*this->ts > this->app->getSunset()) {
-            if ((!this->dayStored) && (yldDay > 0)) {
-                addValue(&this->yieldDay, roundf(yldDay));
-                this->dayStored = true;
-                if(nullptr != onUpdateEvent)
-                    onUpdateEvent(StorageType::Yield);
-            }
-        } else if (*this->ts > this->app->getSunrise())
-            this->dayStored = false;
-    }
-    #endif
 }
 
 uint16_t HistoryData::valueAt(StorageType type, uint16_t i) {
@@ -183,6 +154,52 @@ void HistoryData::backupToFile() {
         }
     } else
         Log.error("LFS lock timeout.");
+}
+
+void HistoryData::onDataUpdate(const SubscriptionTopic& topic, const DataManagement::DataPoint& point) {
+    float acPowerSum = 0;
+    float yieldDaySum = 0.0f;
+    uint32_t ts = 0;
+
+    if(!this->initialCalcDone)
+        calcPeriodDay();
+
+    if(topic.field == static_cast<uint8_t>(AhoyLib::InverterField::Power)) {
+        acPowerSum += point.value;
+        ts = point.timestamp;
+    }
+    #if defined(ENABLE_PLUGIN_HISTORY_YIELD_PER_DAY)
+    else if(topic.field == static_cast<uint8_t>(AhoyLib::InverterField::YieldDay))
+        yieldDaySum += point.value;
+    #endif
+
+
+    this->periodDay24h = true;
+
+    if (((++(this->curPwrDay.loopCnt)) % this->curPwrDay.refreshCycle) == 0) {
+        this->curPwrDay.loopCnt = 0;
+        if (acPowerSum > 0) {
+            this->lastValueTs = ts;
+            addValueDay(&this->curPwrDay, static_cast<uint16_t>(acPowerSum));
+            if(nullptr != onUpdateEvent)
+                onUpdateEvent(StorageType::PowerDay);
+        }
+    }
+
+    #if defined(ENABLE_PLUGIN_HISTORY_YIELD_PER_DAY)
+    if(((++(this->yieldDay.loopCnt)) % this->yieldDay.refreshCycle) == 0) {
+        this->yieldDay.loopCnt = 0;
+        if (*this->ts > this->app->getSunset()) {
+            if ((!this->dayStored) && (yldDay > 0)) {
+                addValue(&this->yieldDay, roundf(yldDay));
+                this->dayStored = true;
+                if(nullptr != onUpdateEvent)
+                    onUpdateEvent(StorageType::Yield);
+            }
+        } else if (*this->ts > this->app->getSunrise())
+            this->dayStored = false;
+    }
+    #endif
 }
 
 void HistoryData::addValueDay(Storage *s, uint16_t value) {

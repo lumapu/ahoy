@@ -83,6 +83,13 @@ struct SubscriptionTopic {
         , index(idx)
     {}
 
+    SubscriptionTopic(Category cat, uint8_t sub, uint8_t fld, uint8_t idx)
+        : category(static_cast<uint8_t>(cat))
+        , subCategory(sub)
+        , field(fld)
+        , index(idx)
+    {}
+
     uint32_t toUint32() const {
         return (static_cast<uint32_t>(category) << 24) |
                (static_cast<uint32_t>(subCategory) << 16) |

@@ -2,12 +2,11 @@
 #define __WEB_SUBSCRIBER_HPP__
 
 #include <functional>
+#include <map>
 
-#include "../IDataSubscriber.hpp"
+#include "IDataSubscriber.hpp"
 #include "../DataStore.hpp"
 #include "../SubscriptionTopic.hpp"
-
-#include "../../utils/DebugPrint.hpp"
 
 namespace DataManagement {
 
@@ -51,7 +50,7 @@ class WebSubscriber : public IDataSubscriber {
         }
 
         void onCycleComplete(const SubscriptionTopic& topic) override {
-            Log.info("onCycleComplete");
+
         }
 
         SubscriberPriority getPriority() const override {

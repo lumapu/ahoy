@@ -474,10 +474,6 @@ void app::regularTickers(void) {
         Timer.every([this]() { mPubSerial.tick(); }, 5, Scheduler::Type::Uart);
     //everySec([this]() { mImprov.tickSerial(); }, "impro");
 
-    #if defined(ENABLE_PLUGIN_HISTORY)
-    Timer.everySec([this]() { mHistory.tickerSecond(); }, Scheduler::Type::History);
-    #endif
-
     #if defined(ENABLE_SIMULATOR)
     Timer.every([this]() {this->simulator.tick(); }, 2, Scheduler::Type::Simulator);
     #endif

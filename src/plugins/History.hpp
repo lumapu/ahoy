@@ -16,6 +16,8 @@
 #include "AsyncJson.h"
 
 
+#include "../dataManager/Subscriber/HistorySubscriber.hpp"
+
 class HistoryData {
     public: /*types*/
         constexpr static uint16_t DataLength = 256;
@@ -36,6 +38,7 @@ class HistoryData {
             Wait4NewPeriod,
             Wait4Restart
         };
+        using SubscriptionTopic = DataManagement::SubscriptionTopic;
 
     private:
         struct Storage {
@@ -57,26 +60,27 @@ class HistoryData {
         virtual ~HistoryData() = default;
 
         void setup(SettingDtu *config);
-        void tickerSecond();
 
         uint16_t valueAt(StorageType type, uint16_t i);
         void getValues(StorageType type, JsonArray obj);
         //String getEncodedValues(StorageType type);
 
         bool isDataValid(void) ;
-        uint16_t getMaximumDay() ;
         uint32_t getLastValueTs(StorageType type);
         uint32_t getPeriod(StorageType type);
 
         void backupToFile();
 
     private:
+        void onDataUpdate(const SubscriptionTopic& topic, const DataManagement::DataPoint& point);
         void addValueDay(Storage *s, uint16_t value);
         void calcPeriodDay();
 
     private:
         IApp *app;
         HmSystem *sys;
+
+        DataManagement::HistorySubscriber subscriber;
 
         Storage curPwrDay;
         #if defined(ENABLE_PLUGIN_HISTORY_YIELD_PER_DAY)

@@ -91,16 +91,7 @@ void DataRegistry::getAll(const SubscriptionTopic& triggerTopic, GetAllCb cb) co
         return;
 
     for (const auto& [topic, dataPoint] : data) {
-        if (topic.category != triggerTopic.category)
-            continue;
-
-        if ((triggerTopic.subCategory != SubscriptionTopic::ALL) && (topic.subCategory != triggerTopic.subCategory))
-            continue;
-
-        if ((triggerTopic.field != SubscriptionTopic::ALL) && (topic.field != triggerTopic.field))
-            continue;
-
-        if ((triggerTopic.index != SubscriptionTopic::ALL) && (topic.index != triggerTopic.index))
+        if(!topic.matches(triggerTopic))
             continue;
 
         cb(topic, dataPoint);

@@ -2,7 +2,7 @@
 #define __DATA_REGISTRY_HPP__
 
 #include "DataPoint.hpp"
-#include "IDataSubscriber.hpp"
+#include "Subscriber/IDataSubscriber.hpp"
 #include <map>
 #include <vector>
 #include <functional>

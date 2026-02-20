@@ -1,8 +1,8 @@
 #ifndef __DATA_SUBSCRIBER_HPP__
 #define __DATA_SUBSCRIBER_HPP__
 
-#include "DataPoint.hpp"
 #include <vector>
+#include "../DataPoint.hpp"
 
 namespace DataManagement {
 
@@ -17,11 +17,11 @@ class IDataSubscriber {
 
         virtual SubscriberPriority getPriority() const = 0;
         virtual std::vector<SubscriptionTopic> getSubscriptions() const = 0;
-    };
+};
 
-    inline bool compareSubscriberPriority(const IDataSubscriber* a, const IDataSubscriber* b) {
-        return a->getPriority() < b->getPriority();
-    }
+inline bool compareSubscriberPriority(const IDataSubscriber* a, const IDataSubscriber* b) {
+    return a->getPriority() < b->getPriority();
+}
 
 } // namespace DataManagement
 
