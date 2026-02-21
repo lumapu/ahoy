@@ -158,8 +158,9 @@ void HistoryData::backupToFile() {
 
 void HistoryData::onDataUpdate(std::map<SubscriptionTopic, DataManagement::DataPoint>& data) {
     float acPowerSum = 0;
+    #if defined(ENABLE_PLUGIN_HISTORY_YIELD_PER_DAY)
     float yieldDaySum = 0.0f;
-    uint32_t ts = 0;
+    #endif
 
     if(!this->initialCalcDone)
         calcPeriodDay();
@@ -167,12 +168,10 @@ void HistoryData::onDataUpdate(std::map<SubscriptionTopic, DataManagement::DataP
     for(auto& [topic, point] : data) {
         if(topic.field == static_cast<uint8_t>(AhoyLib::InverterField::Power)) {
             acPowerSum += point.value;
-            ts = point.timestamp;
         }
         #if defined(ENABLE_PLUGIN_HISTORY_YIELD_PER_DAY)
         else if(topic.field == static_cast<uint8_t>(AhoyLib::InverterField::YieldDay)) {
             yieldDaySum += point.value;
-            yieldUpdate = true;
         }
         #endif
     }

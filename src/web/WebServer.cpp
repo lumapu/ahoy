@@ -68,7 +68,8 @@ WebServer::WebServer(IApp *app, HmSystem *sys)
         }
     }}
     , mUploadFail { false }
-    , subscriber { [this](std::map<DataManagement::SubscriptionTopic, DataManagement::DataPoint> data) { onInverterUpdate(data); }}
+    , liveSubscriber { [this](std::map<DataManagement::SubscriptionTopic, DataManagement::DataPoint> data) { onInverterUpdate(data); }}
+    , dashboardSubscriber { [this](std::map<DataManagement::SubscriptionTopic, DataManagement::DataPoint> data) { onDashboardUpdate(data); }}
     #endif
     #if defined(ENABLE_PLUGIN_ZEROEXPORT) && defined(ENABLE_MQTT)
     , ze {nullptr}
@@ -224,7 +225,13 @@ void WebServer::setup(Settings::Config *config
                     if (std::none_of(webSocket.begin(), webSocket.end(), [clientId](const auto& pair) { return pair.second == clientId; })) {
                         webSocket.emplace_back(WebsocketType::Live, clientId);
                         // asynchronous trigger
-                        Timer.once([this]() { this->subscriber.getAllData(); }, 0, Scheduler::Type::Unknown);
+                        Timer.once([this]() { this->liveSubscriber.getAllData(); }, 0, Scheduler::Type::Unknown);
+                    }
+                } else if (wsType == "dashboard") {
+                    if (std::none_of(webSocket.begin(), webSocket.end(), [clientId](const auto& pair) { return pair.second == clientId; })) {
+                        webSocket.emplace_back(WebsocketType::Dashboard, clientId);
+                        // asynchronous trigger
+                        Timer.once([this]() { this->dashboardSubscriber.getAllData(); }, 0, Scheduler::Type::Unknown);
                     }
                 } else if(wsType == "reboot") {
                     this->ws.closeAll();
@@ -303,7 +310,8 @@ void WebServer::setup(Settings::Config *config
 
     this->ws.textAll("{}");
 
-    Data.subscribe(&this->subscriber);
+    Data.subscribe(&this->liveSubscriber);
+    Data.subscribe(&this->dashboardSubscriber);
 }
 
 void WebServer::debugLogCallback(DebugPrint::Level level, uint64_t timestamp, const char* msg) {
@@ -996,6 +1004,42 @@ void WebServer::onInverterUpdate(std::map<DataManagement::SubscriptionTopic, Dat
         for (const auto& [type, clientId] : this->webSocket) {
             if (WebsocketType::Live == type) this->ws.text(clientId, json);
         }
+    }
+
+    xSemaphoreGive(this->wsMutex);
+}
+
+void WebServer::onDashboardUpdate(std::map<DataManagement::SubscriptionTopic, DataManagement::DataPoint> data) {
+    xSemaphoreTake(this->wsMutex, portMAX_DELAY);
+
+    this->wsJson.clear();
+    JsonArray power = this->wsJson.createNestedArray("power");
+    JsonArray yield = this->wsJson.createNestedArray("yield");
+    JsonArray state = this->wsJson.createNestedArray("state");
+    JsonArray success = this->wsJson.createNestedArray("success");
+
+    for(auto& [topic, point] : data) {
+        JsonArray e;
+        if(topic.field == static_cast<uint8_t>(AhoyLib::InverterField::Power))
+            e = power.createNestedArray();
+        else if(topic.field == static_cast<uint8_t>(AhoyLib::InverterField::YieldDay))
+            e = yield.createNestedArray();
+        else if(topic.field == static_cast<uint8_t>(AhoyLib::InverterField::PowerState))
+            e = state.createNestedArray();
+        else
+            e = success.createNestedArray();
+
+        e.add(topic.index);
+        if(topic.field != static_cast<uint8_t>(AhoyLib::InverterField::LastHeartbeat))
+            e.add(round(point.value * 1000) / 1000.0);
+        else
+            e.add(point.lastChangeTimestamp);
+    }
+
+    String json;
+    serializeJson(this->wsJson, json);
+    for (const auto& [type, clientId] : this->webSocket) {
+        if (WebsocketType::Dashboard == type) this->ws.text(clientId, json);
     }
 
     xSemaphoreGive(this->wsMutex);

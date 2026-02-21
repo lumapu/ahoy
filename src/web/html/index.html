@@ -80,11 +80,14 @@
                             ml("div", {id: "notes"}, ...notes)
                         ])
                     )
-                    initWebSocket({"type": "live"},
+                    initWebSocket({"type": "dashboard"},
                         (e) => {
-                            if(e.data.length < 3)
-                                return
-                            parseIv(JSON.parse(e.data))
+                            for(const [group, array] of Object.entries(JSON.parse(e.data))) {
+                                for(const [id, val] of array) {
+                                    ivList[id][group] = val
+                                }
+                            }
+                            parseIv()
                         },
                         () => {
                             if(checkRelease)
@@ -129,52 +132,49 @@
                 return html
             }
 
-            function parseIv(o) {
-                let icon = iconInfo
-                let cl = "info"
-                let msg = String(o.ch[0][2]) + "W"
-                if(!o.ts_last_success)
-                    msg = "{#NEVER_SEEN}"
+            function parseIv() {
+                let sum = 0
+                for(const iv of ivList) {
+                    let icon = iconInfo
+                    let cl = "info"
+                    let msg = String(iv.power) + "W"
+                    if(!iv.success)
+                        msg = "{#NEVER_SEEN}"
 
-                if(o.status == 1 || o.status == 3) {
-                    icon = iconSuccess
-                    cl = "success"
-                } else if(o.status == 2) {
-                    icon = iconSuccessFull
-                    cl = "success"
-                } else if((o.status == 0 && ivList[o.id].disnightcom) || (5 == o.status)) {
-                    icon = iconSnooze
-                    if(o.ts_last_success) {
-                        msg = "{#LAST_SUCCESS}: " + toIsoDateStr(new Date((++o.ts_last_success)*1000))
-                        if((!ivList[o.id].disnightcom || (o.ts_sunset > o.ts_now)) && (o.status != 5)) {
-                            icon = iconWarn
-                            cl = "warn"
-                        }
-                    } else
-                        msg = "{#NIGHT_DISABLE}"
-
-                    if(5 == o.status) {
+                    if(iv.status == 1 || iv.status == 3) {
+                        icon = iconSuccess
                         cl = "success"
-                        msg = "standby"
+                    } else if(iv.status == 2) {
+                        icon = iconSuccessFull
+                        cl = "success"
+                    } else if((iv.status == 0 && iv.disnightcom) || (5 == iv.status)) {
+                        icon = iconSnooze
+                        if(iv.success) {
+                            msg = "{#LAST_SUCCESS}: " + toIsoDateStr(new Date((++iv.succes)*1000))
+                            if((!iv.disnightcom || (iv.ts_sunset > iv.ts_now)) && (iv.status != 5)) {
+                                icon = iconWarn
+                                cl = "warn"
+                            }
+                        } else
+                            msg = "{#NIGHT_DISABLE}"
+
+                        if(5 == iv.status) {
+                            cl = "success"
+                            msg = "standby"
+                        }
                     }
-                }
 
-                if(!ivList[o.id].enabled) {
-                    icon = iconWarn
-                    cl = "warn"
-                    msg = "{#NOT_ENABLED}"
-                }
-                document.getElementById("iv"+o.id).replaceChildren(row(icon, ivList[o.id].name + ": " + msg, cl))
-
-                total[o.id] = o.ch[0][2]
-
-                if(total.length > 1) {
-                    let sum = 0
-                    for(t of total) {
-                        sum += t
+                    if(!iv.enabled) {
+                        icon = iconWarn
+                        cl = "warn"
+                        msg = "{#NOT_ENABLED}"
                     }
-                    document.getElementById("total").replaceChildren(row(iconSigma, "Total: " + (Math.round(sum*10)/10) +"W"))
+                    document.getElementById("iv"+iv.id).replaceChildren(row(icon, iv.name + ": " + msg, cl))
+
+                    sum += iv.power
                 }
+
+                document.getElementById("total").replaceChildren(row(iconSigma, "Total: " + (Math.round(sum*10)/10) +"W"))
             }
 
             function parseRelease(o) {

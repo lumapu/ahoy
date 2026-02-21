@@ -24,8 +24,7 @@
 #endif
 
 #include "../dataManager/Subscriber/WebSubscriber.hpp"
-#include "../dataManager/DataStore.hpp"
-#include "../dataManager/SubscriptionTopic.hpp"
+#include "../dataManager/Subscriber/DashboardSubscriber.hpp"
 
 const char* const pinArgNames[] = {
     "pinCs", "pinCe", "pinIrq", "pinSclk", "pinMosi", "pinMiso", "pinLed0",
@@ -41,6 +40,7 @@ class WebServer : public Component {
         enum class WebsocketType {
             Console,
             Live,
+            Dashboard,
             History,
             ZeroExport,
             Powermeter,
@@ -175,6 +175,7 @@ class WebServer : public Component {
         AsyncWebServerResponse* beginResponse(AsyncWebServerRequest *request, int code, const String& contentType, const uint8_t * content, size_t len, AwsTemplateProcessor callback=nullptr);
 
         void onInverterUpdate(std::map<DataManagement::SubscriptionTopic, DataManagement::DataPoint> data);
+        void onDashboardUpdate(std::map<DataManagement::SubscriptionTopic, DataManagement::DataPoint> data);
 
 
         #ifdef ENABLE_PROMETHEUS_EP
@@ -472,7 +473,8 @@ class WebServer : public Component {
         bool mUploadFail;
         File mUploadFp;
 
-        DataManagement::WebSubscriber subscriber;
+        DataManagement::WebSubscriber liveSubscriber;
+        DataManagement::DashboardSubscriber dashboardSubscriber;
 
         #if defined(ENABLE_PLUGIN_ZEROEXPORT) && defined(ENABLE_MQTT)
         ZeroExport *ze;
