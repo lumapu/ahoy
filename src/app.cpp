@@ -30,7 +30,7 @@ app::app()
     , display {this, &mSys}
     #endif
     #if defined(ENABLE_PLUGIN_HISTORY)
-    , mHistory {this, &mSys, [this](HistoryData::StorageType type) { historyEventListener((uint8_t)type); }}
+    , mHistory {this, &mSys, [this](HistoryData::StorageType type) { historyEventListener(static_cast<uint8_t>(type)); }}
     #endif
     #if defined(ENABLE_PLUGIN_ZEROEXPORT) && defined(ENABLE_MQTT)
     , zeroExport {this, &mSys}

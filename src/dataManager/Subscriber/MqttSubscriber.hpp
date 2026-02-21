@@ -1,0 +1,72 @@
+#ifndef __MQTT_SUBSCRIBER_HPP__
+#define __MQTT_SUBSCRIBER_HPP__
+
+#include <functional>
+#include <map>
+
+#include "IDataSubscriber.hpp"
+#include "../DataStore.hpp"
+#include "../SubscriptionTopic.hpp"
+
+namespace DataManagement {
+
+class MqttSubscriber : public IDataSubscriber {
+    public: /* types */
+        using SubscriptionCallback = std::function<void(std::map<SubscriptionTopic, DataPoint>&)>;
+
+    public:
+        MqttSubscriber(SubscriptionCallback onUpdate)
+            : onUpdate { onUpdate }
+        { }
+
+        virtual ~MqttSubscriber() = default;
+
+        void onDataUpdate(const SubscriptionTopic& topic, const DataPoint& point) override {
+            if(topic.field == static_cast<uint8_t>(AhoyLib::InverterField::PayloadComplete)) {
+                onUpdate(data);
+                data.clear();
+            } else if(topic.category ==  static_cast<uint8_t>(SubscriptionTopic::Category::Inverter))
+                data[topic] = point;
+        }
+
+        void getAllData() {
+            std::map<SubscriptionTopic, DataPoint> collection;
+
+            SubscriptionTopic search = SubscriptionTopic::makeInverter(
+                SubscriptionTopic::ALL,
+                AhoyLib::InverterCategory::All,
+                AhoyLib::InverterField::All
+            );
+
+            Data.getAllData(search, [this, &collection](const SubscriptionTopic& topic, const DataPoint& point) {
+                if((topic.field != static_cast<uint8_t>(AhoyLib::InverterField::PayloadComplete))) {
+                    collection[topic] = point;
+                }
+            });
+
+            onUpdate(collection);
+        }
+
+        void onCycleComplete(const SubscriptionTopic& topic) override {
+
+        }
+
+        SubscriberPriority getPriority() const override {
+            return SubscriberPriority::Low;
+        }
+
+        std::vector<SubscriptionTopic> getSubscriptions() const override {
+            return {
+                SubscriptionTopic(static_cast<uint8_t>(SubscriptionTopic::Category::Inverter),
+                    SubscriptionTopic::ALL, SubscriptionTopic::ALL, SubscriptionTopic::ALL)
+            };
+        }
+
+    private:
+        SubscriptionCallback onUpdate;
+        std::map<SubscriptionTopic, DataPoint> data;
+};
+
+} // namespace DataManagement
+
+#endif /* __MQTT_SUBSCRIBER_HPP__ */

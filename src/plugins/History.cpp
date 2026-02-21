@@ -31,7 +31,7 @@ HistoryData::HistoryData(IApp *app, HmSystem *sys, OnUpdateEvent onUpdateEvent)
                 SubscriptionTopic::ALL)
             #endif
         },
-        [this](const SubscriptionTopic& topic, const DataManagement::DataPoint& point) { onDataUpdate(topic, point); }
+        [this](std::map<SubscriptionTopic, DataManagement::DataPoint>& data) { onDataUpdate(data); }
     }
 
     , curPwrDay {}
@@ -40,18 +40,16 @@ HistoryData::HistoryData(IApp *app, HmSystem *sys, OnUpdateEvent onUpdateEvent)
     #endif
 
     , dayStored {false}
-    , lastValueTs {0}
 
     , powerGraphState {GraphState::NoTimeSync}
     , pwrGraphStartTime {0}
     , pwrGraphEndTime {0}
     , pwrGraphPeriod {0}
     , initialCalcDone {false}
-    , periodDay24h {false}
+    , periodDay24h {true}
 
     , onUpdateEvent {onUpdateEvent}
 {
-    //Data.subscribe(&this->subscriber);
 }
 
 void HistoryData::setup(SettingDtu *config) {
@@ -71,6 +69,8 @@ void HistoryData::setup(SettingDtu *config) {
         }
     } else
         Log.error("LFS lock timeout.");
+
+    Data.subscribe(&this->subscriber);
 }
 
 uint16_t HistoryData::valueAt(StorageType type, uint16_t i) {
@@ -126,7 +126,7 @@ uint32_t HistoryData::getLastValueTs(StorageType type) {
     Log.verbose(DebugPrint::Function::History, "getLastValueTs %d", (uint8_t)type);
     if (type == StorageType::PowerDay)
         return this->pwrGraphEndTime;
-    return this->lastValueTs;
+    return this->curPwrDay.lastTimestamp;
 }
 
 uint32_t HistoryData::getPeriod(StorageType type) {
@@ -156,7 +156,7 @@ void HistoryData::backupToFile() {
         Log.error("LFS lock timeout.");
 }
 
-void HistoryData::onDataUpdate(const SubscriptionTopic& topic, const DataManagement::DataPoint& point) {
+void HistoryData::onDataUpdate(std::map<SubscriptionTopic, DataManagement::DataPoint>& data) {
     float acPowerSum = 0;
     float yieldDaySum = 0.0f;
     uint32_t ts = 0;
@@ -164,22 +164,23 @@ void HistoryData::onDataUpdate(const SubscriptionTopic& topic, const DataManagem
     if(!this->initialCalcDone)
         calcPeriodDay();
 
-    if(topic.field == static_cast<uint8_t>(AhoyLib::InverterField::Power)) {
-        acPowerSum += point.value;
-        ts = point.timestamp;
+    for(auto& [topic, point] : data) {
+        if(topic.field == static_cast<uint8_t>(AhoyLib::InverterField::Power)) {
+            acPowerSum += point.value;
+            ts = point.timestamp;
+        }
+        #if defined(ENABLE_PLUGIN_HISTORY_YIELD_PER_DAY)
+        else if(topic.field == static_cast<uint8_t>(AhoyLib::InverterField::YieldDay)) {
+            yieldDaySum += point.value;
+            yieldUpdate = true;
+        }
+        #endif
     }
-    #if defined(ENABLE_PLUGIN_HISTORY_YIELD_PER_DAY)
-    else if(topic.field == static_cast<uint8_t>(AhoyLib::InverterField::YieldDay))
-        yieldDaySum += point.value;
-    #endif
 
+    if (acPowerSum > 0) {
+        if((Timer.getTimestamp() - this->curPwrDay.lastTimestamp) >= this->curPwrDay.refreshCycle) {
+            this->curPwrDay.lastTimestamp = Timer.getTimestamp();
 
-    this->periodDay24h = true;
-
-    if (((++(this->curPwrDay.loopCnt)) % this->curPwrDay.refreshCycle) == 0) {
-        this->curPwrDay.loopCnt = 0;
-        if (acPowerSum > 0) {
-            this->lastValueTs = ts;
             addValueDay(&this->curPwrDay, static_cast<uint16_t>(acPowerSum));
             if(nullptr != onUpdateEvent)
                 onUpdateEvent(StorageType::PowerDay);
@@ -187,17 +188,19 @@ void HistoryData::onDataUpdate(const SubscriptionTopic& topic, const DataManagem
     }
 
     #if defined(ENABLE_PLUGIN_HISTORY_YIELD_PER_DAY)
-    if(((++(this->yieldDay.loopCnt)) % this->yieldDay.refreshCycle) == 0) {
-        this->yieldDay.loopCnt = 0;
-        if (*this->ts > this->app->getSunset()) {
-            if ((!this->dayStored) && (yldDay > 0)) {
-                addValue(&this->yieldDay, roundf(yldDay));
-                this->dayStored = true;
-                if(nullptr != onUpdateEvent)
-                    onUpdateEvent(StorageType::Yield);
-            }
-        } else if (*this->ts > this->app->getSunrise())
-            this->dayStored = false;
+    if(yieldDaySum > 0) {
+        if(((++(this->yieldDay.loopCnt)) % this->yieldDay.refreshCycle) == 0) {
+            this->yieldDay.loopCnt = 0;
+            if (*this->ts > this->app->getSunset()) {
+                if ((!this->dayStored) && (yldDay > 0)) {
+                    addValue(&this->yieldDay, roundf(yldDay));
+                    this->dayStored = true;
+                    if(nullptr != onUpdateEvent)
+                        onUpdateEvent(StorageType::Yield);
+                }
+            } else if (*this->ts > this->app->getSunrise())
+                this->dayStored = false;
+        }
     }
     #endif
 }
@@ -246,13 +249,13 @@ void HistoryData::addValueDay(Storage *s, uint16_t value) {
         calcPeriodDay();
 
     if (store_entry) {
-        Log.verbose(DebugPrint::Function::History, "addValueDay store_entry %d", value);
+        Log.debug(DebugPrint::Function::History, "addValueDay store_entry %d", value);
         if (this->pwrGraphPeriod) {
             uint16_t pgPos = static_cast<uint16_t>((timestamp - this->pwrGraphStartTime) * (DataLength - 1) / this->pwrGraphPeriod);
             s->listIdx = std::min(pgPos, (uint16_t)(DataLength - 1));
         } else
             s->listIdx = 0;
-        Log.verbose(DebugPrint::Function::History, "addValueDay store_entry idx=%d", s->listIdx);
+        Log.debug(DebugPrint::Function::History, "addValueDay store_entry idx=%d", s->listIdx);
         s->data[s->listIdx] = std::max(s->data[s->listIdx], value);  // update current datapoint to maximum of all seen values
         for(int i = ((s->listIdx + 1) % DataLength); i < (DataLength - 1); i++) {
             s->data[i] = 0; // clear all future values beginning from the most recent one

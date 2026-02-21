@@ -43,13 +43,13 @@ class HistoryData {
     private:
         struct Storage {
             uint16_t refreshCycle = 0;
-            uint16_t loopCnt = 0;
+            uint32_t lastTimestamp = 0;
             uint16_t listIdx = 0; // index for next Element to write into WattArr
             // ring buffer for watt history
             std::array<uint16_t, (DataLength + 1)> data;
 
             void reset() {
-                loopCnt = 0;
+                lastTimestamp = 0;
                 listIdx = 0;
                 data.fill(0);
             }
@@ -72,7 +72,7 @@ class HistoryData {
         void backupToFile();
 
     private:
-        void onDataUpdate(const SubscriptionTopic& topic, const DataManagement::DataPoint& point);
+        void onDataUpdate(std::map<SubscriptionTopic, DataManagement::DataPoint>&);
         void addValueDay(Storage *s, uint16_t value);
         void calcPeriodDay();
 
@@ -88,7 +88,6 @@ class HistoryData {
         #endif
 
         bool dayStored;
-        uint32_t lastValueTs;
 
         GraphState powerGraphState;
         uint32_t pwrGraphStartTime;

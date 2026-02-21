@@ -11,7 +11,7 @@ namespace DataManagement {
 
 class HistorySubscriber : public IDataSubscriber {
     public: /* types */
-        using SubscriptionCallback = std::function<void(const SubscriptionTopic& topic, const DataPoint& point)>;
+        using SubscriptionCallback = std::function<void(std::map<SubscriptionTopic, DataPoint>&)>;
 
     public:
         HistorySubscriber(std::vector<SubscriptionTopic> subscriptions, SubscriptionCallback onUpdate)
@@ -22,7 +22,20 @@ class HistorySubscriber : public IDataSubscriber {
         virtual ~HistorySubscriber() = default;
 
         void onDataUpdate(const SubscriptionTopic& topic, const DataPoint& point) override {
-            onUpdate(topic, point);
+            // collect field from all inverters to calculate sum
+            std::map<SubscriptionTopic, DataPoint> collection;
+
+            SubscriptionTopic search = SubscriptionTopic::makeInverter(
+                SubscriptionTopic::ALL,
+                static_cast<AhoyLib::InverterCategory>(topic.subCategory),
+                static_cast<AhoyLib::InverterField>(topic.field)
+            );
+
+            Data.getAllData(search, [this, &collection](const SubscriptionTopic& topic, const DataPoint& point) {
+                collection[topic] = point;
+            });
+
+            onUpdate(collection);
         }
 
         void onCycleComplete(const SubscriptionTopic& topic) override {
