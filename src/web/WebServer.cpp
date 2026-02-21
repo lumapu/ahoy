@@ -570,27 +570,16 @@ void WebServer::historyEvent(HistoryData::StorageType type) {
     xSemaphoreTake(this->wsMutex, portMAX_DELAY);
     this->wsJson.clear();
 
+    JsonObject obj = this->wsJson.to<JsonObject>();
     switch(type) {
         default:
             [[fallthrough]];
         case HistoryData::StorageType::PowerDay:
-            (this->wsJson)[F("type")] = "power_day";
+            obj["type"] = "power_day";
             break;
     }
-    (this->wsJson)[F("refresh")] = mApp->getHistoryPeriod(static_cast<uint8_t>(type));
 
-    JsonArray data = (this->wsJson).createNestedArray("value");
-    mApp->getValues(static_cast<uint8_t>(type), data);
-    (this->wsJson)[F("lastValueTs")] = mApp->getHistoryLastValueTs(static_cast<uint8_t>(type));
-
-    double yield = 0;
-    #warning subscribe / read yield day
-    /*
-    mSys->loopThroughInverters([&yield](Inverter* iv) {
-        record_t* rec = iv->getRecordStruct(RealTimeRunData_Debug);
-        yield += iv->getChannelFieldValue(CH0, FLD_YD, rec);
-    });*/
-    (this->wsJson)[F("yld")] = ah::round2(yield);
+    mApp->getHistoryValues(static_cast<uint8_t>(type), obj);
 
     String json;
     serializeJson(this->wsJson, json);
@@ -598,6 +587,7 @@ void WebServer::historyEvent(HistoryData::StorageType type) {
         if(WebsocketType::History == type)
             this->ws.text(clientId, json);
     }
+
     xSemaphoreGive(this->wsMutex);
 }
 #endif
@@ -1013,27 +1003,19 @@ void WebServer::onDashboardUpdate(std::map<DataManagement::SubscriptionTopic, Da
     xSemaphoreTake(this->wsMutex, portMAX_DELAY);
 
     this->wsJson.clear();
-    JsonArray power = this->wsJson.createNestedArray("power");
-    JsonArray yield = this->wsJson.createNestedArray("yield");
-    JsonArray state = this->wsJson.createNestedArray("state");
-    JsonArray success = this->wsJson.createNestedArray("success");
-
     for(auto& [topic, point] : data) {
-        JsonArray e;
-        if(topic.field == static_cast<uint8_t>(AhoyLib::InverterField::Power))
-            e = power.createNestedArray();
-        else if(topic.field == static_cast<uint8_t>(AhoyLib::InverterField::YieldDay))
-            e = yield.createNestedArray();
-        else if(topic.field == static_cast<uint8_t>(AhoyLib::InverterField::PowerState))
-            e = state.createNestedArray();
-        else
-            e = success.createNestedArray();
+        char key[4];
+        char type = 'h'; // heartbeat, default
+        if(topic.field == (uint8_t)AhoyLib::InverterField::Power) type = 'p';
+        else if(topic.field == (uint8_t)AhoyLib::InverterField::YieldDay) type = 'y';
+        else if(topic.field == (uint8_t)AhoyLib::InverterField::PowerState) type = 's';
 
-        e.add(topic.index);
-        if(topic.field != static_cast<uint8_t>(AhoyLib::InverterField::LastHeartbeat))
-            e.add(round(point.value * 1000) / 1000.0);
+        snprintf(key, sizeof(key), "%c%d", type, topic.index);
+
+        if(type != 'h')
+            this->wsJson[key] = round(point.value * 1000) / 1000.0;
         else
-            e.add(point.lastChangeTimestamp);
+            this->wsJson[key] = point.lastChangeTimestamp;
     }
 
     String json;

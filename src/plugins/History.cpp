@@ -23,13 +23,11 @@ HistoryData::HistoryData(IApp *app, HmSystem *sys, OnUpdateEvent onUpdateEvent)
                 static_cast<uint8_t>(AhoyLib::InverterCategory::AcChannel),
                 static_cast<uint8_t>(AhoyLib::InverterField::Power),
                 SubscriptionTopic::ALL)
-            #if defined(ENABLE_PLUGIN_HISTORY_YIELD_PER_DAY)
             , SubscriptionTopic(
                 SubscriptionTopic::Category::Inverter,
                 static_cast<uint8_t>(AhoyLib::InverterCategory::Total),
                 static_cast<uint8_t>(AhoyLib::InverterField::YieldDay),
                 SubscriptionTopic::ALL)
-            #endif
         },
         [this](std::map<SubscriptionTopic, DataManagement::DataPoint>& data) { onDataUpdate(data); }
     }
@@ -39,6 +37,8 @@ HistoryData::HistoryData(IApp *app, HmSystem *sys, OnUpdateEvent onUpdateEvent)
     , yieldDay {}
     #endif
 
+    , acPowerSum {0.0}
+    , yieldDaySum {0.0}
     , dayStored {false}
 
     , powerGraphState {GraphState::NoTimeSync}
@@ -73,73 +73,17 @@ void HistoryData::setup(SettingDtu *config) {
     Data.subscribe(&this->subscriber);
 }
 
-uint16_t HistoryData::valueAt(StorageType type, uint16_t i) {
-    Storage *s = nullptr;
-    uint16_t idx=i;
-    Log.verbose(DebugPrint::Function::History, "valueAt %d i=%d", (uint8_t)type, i);
+void HistoryData::getHistoryValues(StorageType type, JsonObject obj) {
+    obj["refresh"] = getPeriod(type);
+    obj["lastValueTs"] = this->pwrGraphEndTime;
+    obj["yld"] = ah::round2(this->yieldDaySum);
 
-    switch (type) {
-        default:
-            [[fallthrough]];
-        case StorageType::PowerDay:
-            s = &this->curPwrDay;
-            break;
-        #if defined(ENABLE_PLUGIN_HISTORY_YIELD_PER_DAY)
-        case StorageType::Yield:
-            s = &this->yieldDay;
-            idx = (s->listIdx + i) % DataLength;
-            break;
-        #endif
-    }
-
-    return (nullptr == s) ? 0 : s->data[idx];
-}
-
-void HistoryData::getValues(StorageType type, JsonArray data) {
-    Storage *storage;
-    uint16_t offs = 0;
-    switch (type) {
-        default:
-            [[fallthrough]];
-        case StorageType::PowerDay:
-            storage = &this->curPwrDay;
-            break;
-        #if defined(ENABLE_PLUGIN_HISTORY_YIELD_PER_DAY)
-        case StorageType::Yield:
-            storage = &this->yieldDay;
-            offs = storage->listIdx;
-            break;
-        #endif
-    }
-
-    data[0] = storage->data[(0 + offs) % DataLength]; // first value stays absolute
-    for (uint16_t i = 1; i < DataLength; i++) {
-        data[i] = storage->data[(i + offs) % DataLength] - storage->data[(i - 1 + offs) % DataLength];
-    }
+    JsonArray data = obj.createNestedArray("value");
+    getValues(type, data);
 }
 
 bool HistoryData::isDataValid(void) {
     return ((0 != this->pwrGraphStartTime) && (0 != this->pwrGraphEndTime));
-}
-
-uint32_t HistoryData::getLastValueTs(StorageType type) {
-    Log.verbose(DebugPrint::Function::History, "getLastValueTs %d", (uint8_t)type);
-    if (type == StorageType::PowerDay)
-        return this->pwrGraphEndTime;
-    return this->curPwrDay.lastTimestamp;
-}
-
-uint32_t HistoryData::getPeriod(StorageType type) {
-    Log.verbose(DebugPrint::Function::History, "getPeriod ", (uint8_t)type);
-    switch (type) {
-        case StorageType::PowerDay:
-            return this->curPwrDay.refreshCycle;
-            break;
-        case StorageType::Yield:
-            return (60 * 60 * 24);  // 1 day
-            break;
-    }
-    return 0;
 }
 
 void HistoryData::backupToFile() {
@@ -157,37 +101,34 @@ void HistoryData::backupToFile() {
 }
 
 void HistoryData::onDataUpdate(std::map<SubscriptionTopic, DataManagement::DataPoint>& data) {
-    float acPowerSum = 0;
-    #if defined(ENABLE_PLUGIN_HISTORY_YIELD_PER_DAY)
-    float yieldDaySum = 0.0f;
-    #endif
-
     if(!this->initialCalcDone)
         calcPeriodDay();
 
+    bool firstPower = true;
+    bool firstYield = true;
     for(auto& [topic, point] : data) {
         if(topic.field == static_cast<uint8_t>(AhoyLib::InverterField::Power)) {
-            acPowerSum += point.value;
+            this->acPowerSum = (firstPower) ? point.value : this->acPowerSum + point.value;
+            firstPower = false;
         }
-        #if defined(ENABLE_PLUGIN_HISTORY_YIELD_PER_DAY)
         else if(topic.field == static_cast<uint8_t>(AhoyLib::InverterField::YieldDay)) {
-            yieldDaySum += point.value;
+            this->yieldDaySum = (firstYield) ? point.value : this->yieldDaySum + point.value;
+            firstYield = false;
         }
-        #endif
     }
 
-    if (acPowerSum > 0) {
+    if (this->acPowerSum > 0) {
         if((Timer.getTimestamp() - this->curPwrDay.lastTimestamp) >= this->curPwrDay.refreshCycle) {
             this->curPwrDay.lastTimestamp = Timer.getTimestamp();
 
-            addValueDay(&this->curPwrDay, static_cast<uint16_t>(acPowerSum));
+            addValueDay(&this->curPwrDay, static_cast<uint16_t>(this->acPowerSum));
             if(nullptr != onUpdateEvent)
                 onUpdateEvent(StorageType::PowerDay);
         }
     }
 
     #if defined(ENABLE_PLUGIN_HISTORY_YIELD_PER_DAY)
-    if(yieldDaySum > 0) {
+    if(this->yieldDaySum > 0) {
         if(((++(this->yieldDay.loopCnt)) % this->yieldDay.refreshCycle) == 0) {
             this->yieldDay.loopCnt = 0;
             if (*this->ts > this->app->getSunset()) {
@@ -279,6 +220,41 @@ void HistoryData::calcPeriodDay() {
 
     if(this->pwrGraphPeriod > 0)
         this->curPwrDay.refreshCycle = static_cast<uint16_t>(this->pwrGraphPeriod / DataLength);
+}
+
+uint32_t HistoryData::getPeriod(StorageType type) {
+    switch (type) {
+        case StorageType::PowerDay:
+            return this->curPwrDay.refreshCycle;
+            break;
+        case StorageType::Yield:
+            return (60 * 60 * 24);  // 1 day
+            break;
+    }
+    return 0;
+}
+
+void HistoryData::getValues(StorageType type, JsonArray data) {
+    Storage *storage;
+    uint16_t offs = 0;
+    switch (type) {
+        default:
+            [[fallthrough]];
+        case StorageType::PowerDay:
+            storage = &this->curPwrDay;
+            break;
+        #if defined(ENABLE_PLUGIN_HISTORY_YIELD_PER_DAY)
+        case StorageType::Yield:
+            storage = &this->yieldDay;
+            offs = storage->listIdx;
+            break;
+        #endif
+    }
+
+    data[0] = storage->data[(0 + offs) % DataLength]; // first value stays absolute
+    for (uint16_t i = 1; i < DataLength; i++) {
+        data[i] = storage->data[(i + offs) % DataLength] - storage->data[(i - 1 + offs) % DataLength];
+    }
 }
 
 #endif

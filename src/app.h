@@ -485,20 +485,8 @@ class app : public IApp, ComponentControl {
             this->web.historyEvent((HistoryData::StorageType) type);
         }
 
-        uint16_t getHistoryValue(uint8_t type, uint16_t i) override {
-            return mHistory.valueAt((HistoryData::StorageType) type, i);
-        }
-
-        void getValues(uint8_t type, JsonArray obj) override {
-            mHistory.getValues((HistoryData::StorageType) type, obj);
-        }
-
-        uint32_t getHistoryPeriod(uint8_t type) override {
-            return mHistory.getPeriod((HistoryData::StorageType)type);
-        }
-
-        uint32_t getHistoryLastValueTs(uint8_t type) override {
-            return mHistory.getLastValueTs((HistoryData::StorageType)type);
+        void getHistoryValues(uint8_t type, JsonObject obj) override {
+            return mHistory.getHistoryValues(static_cast<HistoryData::StorageType>(type), obj);
         }
 
         #if defined(ENABLE_PLUGIN_HISTORY_LOAD_DATA)

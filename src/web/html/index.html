@@ -30,6 +30,13 @@
             var notes = []
             var checkRelease = true
 
+            const fieldMap = {
+                'p': 'power',
+                'y': 'yield',
+                's': 'state',
+                'h': 'heartbeat'
+            }
+
             window.onload = () => {
                 getAjax("/api/info", (o) => {
                     pageSettings(o.generic, "{#NAV_DASHBOARD}")
@@ -82,11 +89,12 @@
                     )
                     initWebSocket({"type": "dashboard"},
                         (e) => {
-                            for(const [group, array] of Object.entries(JSON.parse(e.data))) {
-                                for(const [id, val] of array) {
-                                    ivList[id][group] = val
-                                }
+                            for(const [key, val] of Object.entries(JSON.parse(e.data))) {
+                                const field = fieldMap[key.charAt(0)]
+                                const id = key.substring(1)
+                                ivList[id][field] = val
                             }
+
                             parseIv()
                         },
                         () => {
@@ -138,27 +146,27 @@
                     let icon = iconInfo
                     let cl = "info"
                     let msg = String(iv.power) + "W"
-                    if(!iv.success)
+                    if(!iv.heartbeat)
                         msg = "{#NEVER_SEEN}"
 
-                    if(iv.status == 1 || iv.status == 3) {
+                    if(iv.state == 1 || iv.state == 3) {
                         icon = iconSuccess
                         cl = "success"
-                    } else if(iv.status == 2) {
+                    } else if(iv.state == 2) {
                         icon = iconSuccessFull
                         cl = "success"
-                    } else if((iv.status == 0 && iv.disnightcom) || (5 == iv.status)) {
+                    } else if((iv.state == 0 && iv.disnightcom) || (5 == iv.state)) {
                         icon = iconSnooze
-                        if(iv.success) {
+                        if(iv.heartbeat) {
                             msg = "{#LAST_SUCCESS}: " + toIsoDateStr(new Date((++iv.succes)*1000))
-                            if((!iv.disnightcom || (iv.ts_sunset > iv.ts_now)) && (iv.status != 5)) {
+                            if((!iv.disnightcom || (iv.ts_sunset > iv.ts_now)) && (iv.state != 5)) {
                                 icon = iconWarn
                                 cl = "warn"
                             }
                         } else
                             msg = "{#NIGHT_DISABLE}"
 
-                        if(5 == iv.status) {
+                        if(5 == iv.state) {
                             cl = "success"
                             msg = "standby"
                         }

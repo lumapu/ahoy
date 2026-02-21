@@ -21,11 +21,9 @@ class DashboardSubscriber : public IDataSubscriber {
         virtual ~DashboardSubscriber() = default;
 
         void onDataUpdate(const SubscriptionTopic& topic, const DataPoint& point) override {
-            if(topic.field == static_cast<uint8_t>(AhoyLib::InverterField::PayloadComplete)) {
-                onUpdate(data);
-                data.clear();
-            } else if(topic.category ==  static_cast<uint8_t>(SubscriptionTopic::Category::Inverter))
-                data[topic] = point;
+            std::map<SubscriptionTopic, DataPoint> collection;
+            collection[topic] = point;
+            onUpdate(collection);
         }
 
         void getAllData() {
@@ -88,7 +86,6 @@ class DashboardSubscriber : public IDataSubscriber {
 
     private:
         SubscriptionCallback onUpdate;
-        std::map<SubscriptionTopic, DataPoint> data;
 };
 
 } // namespace DataManagement

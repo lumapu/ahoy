@@ -309,6 +309,9 @@ bool DataRegistry::hasValueChanged(AhoyLib::InverterField field, float oldValue,
         case Field::AlarmId:
             return delta > 0;
 
+        case Field::PowerState:
+            return oldValue != newValue;
+
         // always changed
         case Field::PayloadComplete:
             [[fallthrough]];

@@ -61,13 +61,9 @@ class HistoryData {
 
         void setup(SettingDtu *config);
 
-        uint16_t valueAt(StorageType type, uint16_t i);
-        void getValues(StorageType type, JsonArray obj);
-        //String getEncodedValues(StorageType type);
+        void getHistoryValues(StorageType type, JsonObject obj);
 
         bool isDataValid(void) ;
-        uint32_t getLastValueTs(StorageType type);
-        uint32_t getPeriod(StorageType type);
 
         void backupToFile();
 
@@ -75,6 +71,8 @@ class HistoryData {
         void onDataUpdate(std::map<SubscriptionTopic, DataManagement::DataPoint>&);
         void addValueDay(Storage *s, uint16_t value);
         void calcPeriodDay();
+        uint32_t getPeriod(StorageType type);
+        void getValues(StorageType type, JsonArray data);
 
     private:
         IApp *app;
@@ -87,6 +85,8 @@ class HistoryData {
         Storage mYieldDay;
         #endif
 
+        float acPowerSum;
+        float yieldDaySum;
         bool dayStored;
 
         GraphState powerGraphState;
