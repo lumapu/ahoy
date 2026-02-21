@@ -25,26 +25,10 @@ class MqttSubscriber : public IDataSubscriber {
             if(topic.field == static_cast<uint8_t>(AhoyLib::InverterField::PayloadComplete)) {
                 onUpdate(data);
                 data.clear();
-            } else if(topic.category ==  static_cast<uint8_t>(SubscriptionTopic::Category::Inverter))
-                data[topic] = point;
-        }
-
-        void getAllData() {
-            std::map<SubscriptionTopic, DataPoint> collection;
-
-            SubscriptionTopic search = SubscriptionTopic::makeInverter(
-                SubscriptionTopic::ALL,
-                AhoyLib::InverterCategory::All,
-                AhoyLib::InverterField::All
-            );
-
-            Data.getAllData(search, [this, &collection](const SubscriptionTopic& topic, const DataPoint& point) {
-                if((topic.field != static_cast<uint8_t>(AhoyLib::InverterField::PayloadComplete))) {
-                    collection[topic] = point;
-                }
-            });
-
-            onUpdate(collection);
+            } else if(topic.category == static_cast<uint8_t>(SubscriptionTopic::Category::Inverter)) {
+                if(topic.field != static_cast<uint8_t>(AhoyLib::InverterField::LastHeartbeat))
+                    data[topic] = point;
+            }
         }
 
         void onCycleComplete(const SubscriptionTopic& topic) override {

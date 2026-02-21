@@ -16,21 +16,7 @@ HistoryData::HistoryData(IApp *app, HmSystem *sys, OnUpdateEvent onUpdateEvent)
     : app {app}
     , sys {sys}
 
-    , subscriber {
-        {
-            SubscriptionTopic(
-                SubscriptionTopic::Category::Inverter,
-                static_cast<uint8_t>(AhoyLib::InverterCategory::AcChannel),
-                static_cast<uint8_t>(AhoyLib::InverterField::Power),
-                SubscriptionTopic::ALL)
-            , SubscriptionTopic(
-                SubscriptionTopic::Category::Inverter,
-                static_cast<uint8_t>(AhoyLib::InverterCategory::Total),
-                static_cast<uint8_t>(AhoyLib::InverterField::YieldDay),
-                SubscriptionTopic::ALL)
-        },
-        [this](std::map<SubscriptionTopic, DataManagement::DataPoint>& data) { onDataUpdate(data); }
-    }
+    , subscriber { [this](std::map<SubscriptionTopic, DataManagement::DataPoint>& data) { onDataUpdate(data); }}
 
     , curPwrDay {}
     #if defined(ENABLE_PLUGIN_HISTORY_YIELD_PER_DAY)
@@ -76,7 +62,7 @@ void HistoryData::setup(SettingDtu *config) {
 void HistoryData::getHistoryValues(StorageType type, JsonObject obj) {
     obj["refresh"] = getPeriod(type);
     obj["lastValueTs"] = this->pwrGraphEndTime;
-    obj["yld"] = ah::round2(this->yieldDaySum);
+    obj["yieldDay"] = ah::round2(this->yieldDaySum);
 
     JsonArray data = obj.createNestedArray("value");
     getValues(type, data);

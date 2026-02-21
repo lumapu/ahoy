@@ -48,7 +48,6 @@ enum class InverterField : uint16_t { // uint16_t because of alignment in Alignm
     HardwareVersion,
     GridProfileCode,
     GridProfileVersion,
-    AlarmLastId,
 
     MaxPower,
     MaxTemperature,
@@ -145,7 +144,6 @@ constexpr EnumMapField inverterFields[] = {
     { InverterField::HardwareVersion, "HardwareVersion" },
     { InverterField::GridProfileCode, "GridProfileCode" },
     { InverterField::GridProfileVersion, "GridProfileVersion" },
-    { InverterField::AlarmLastId, "AlarmLastId" },
 
     { InverterField::MaxPower, "MaxPower" },
     { InverterField::MaxTemperature, "MaxTemperature" },
@@ -236,7 +234,7 @@ constexpr uint8_t SystemConfigParaAssignmentPayloadLengthNew = 36;
 
 
 inline constexpr DataAssignment AlarmDataAssignment[] = {
-    { InverterField::AlarmLastId, Unit::None, InverterCategory::Status, 0, 2, 1 }
+    { InverterField::AlarmId, Unit::None, InverterCategory::Status, 0, 2, 1 }
 };
 constexpr uint8_t AlarmDataAssignmentListLength = arrayLength(AlarmDataAssignment);
 constexpr uint8_t AlarmDataAssignmentPayloadLength = 0; // 0 equals no check of length

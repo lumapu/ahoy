@@ -22,6 +22,8 @@
 #include "../../config/SettingMqtt.h"
 #include "../../hm/HmSystem.hpp"
 
+#include "../../dataManager/Subscriber/MqttSubscriber.hpp"
+
 #include "PubMqttInverterData.hpp"
 #include "PubMqttDiscovery.hpp"
 #include "PubMqttMessage.hpp"
@@ -31,9 +33,7 @@
 class PubMqtt : public Component {
     public: /*types*/
         using SubscriptionCb = std::function <void(const std::string&, const std::string&, size_t, size_t)>;
-
         using DisconnectReason = espMqttClientTypes::DisconnectReason;
-
         using InverterStatus = Inverter::InverterStatus;
 
         enum QoS_t { QOS_0 = 0, QOS_1, QOS_2 };
@@ -81,12 +81,14 @@ class PubMqtt : public Component {
 
         void onConnect(bool sessionPreset);
         bool doesSubscriptionExist(const std::string& topic, uint8_t qos);
+        void onDataUpdate(std::map<DataManagement::SubscriptionTopic, DataManagement::DataPoint>& data);
 
     protected:
         IApp* app;
         HmSystem* sys;
 
         SubscriptionCb subscriptionCb;
+        DataManagement::MqttSubscriber dataSubscriber;
 
         bool enabled;
         bool networkConnected;

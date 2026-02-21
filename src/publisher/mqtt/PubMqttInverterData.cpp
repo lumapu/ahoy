@@ -120,60 +120,6 @@ bool PubMqttInverter::publishPayload() {
                 static_cast<int>(iv->info.hardwareVersion),
                 static_cast<int>(iv->info.gridProfileCode),
                 static_cast<int>(iv->info.gridProfileVersion));
-        } else {
-#warning("getMaxAllocHeap used here, ensure sufficient memory is available!")
-            DynamicJsonDocument doc(300);
-
-            if(InverterStatus::Off != iv->getStatus())
-                totalTimestamp[iv->getIndex()] = iv->lastHeartbeat;
-
-            #warning reenable, subscribe
-            /*
-            for(uint8_t i = 0; i < rec->length; i++) {
-                bool retained = false;
-                if (RealTimeRunData_Debug == cmd) {
-                    if((FLD_YT == rec->assign[i].fieldId) || (FLD_YD == rec->assign[i].fieldId))
-                        retained = true;
-                }
-
-                if (this->sendJson) {
-                    if (FLD_ACT_ACTIVE_PWR_LIMIT == rec->assign[i].fieldId) {
-                        uint8_t qos = (FLD_ACT_ACTIVE_PWR_LIMIT == rec->assign[i].fieldId) ? QOS_2 : QOS_0;
-                        snprintf(this->subTopic.data(), this->subTopic.size(), "%s/%s", iv->name.c_str(), fields[rec->assign[i].fieldId]);
-                        snprintf(this->val.data(), this->val.size(), "%g", ah::round3(iv->getValue(i, rec)));
-                        if(!publish(this->subTopic.data(), this->val.data(), retained, qos))
-                            return false;
-                    }
-
-                    doc[fields[rec->assign[i].fieldId]] = ah::round3(iv->getValue(i, rec));
-
-                    bool publishDoc = false;
-                    if (i != (rec->length - 1)) { // not last one
-                        if (rec->assign[i].ch != rec->assign[i+1].ch)
-                            publishDoc = true;
-                    } else
-                        publishDoc = true;
-
-                    if (publishDoc) {
-                        doc[F("ts")] = rec->ts;
-                        // if next channel or end->publish
-                        serializeJson(doc, this->val.data(), this->val.size());
-                        snprintf(this->subTopic.data(), this->subTopic.size(), "%s/ch%d", iv->name.c_str(), rec->assign[i].ch);
-                        if(!publish(this->subTopic.data(), this->val.data(), false, QOS_0))
-                            return false;
-                        doc.clear();
-                    }
-                }
-
-                if ((InverterDevInform_All == cmd) || (InverterDevInform_Simple == cmd) || !this->sendJson) {
-                    snprintf(this->subTopic.data(), this->subTopic.size(), "%s/ch%d/%s", iv->name.c_str(), rec->assign[i].ch, fields[rec->assign[i].fieldId]);
-                    snprintf(this->val.data(), this->val.size(), "%g", ah::round3(iv->getValue(i, rec)));
-                    uint8_t qos = (FLD_ACT_ACTIVE_PWR_LIMIT == rec->assign[i].fieldId) ? QOS_2 : QOS_0;
-                    if((FLD_EVT != rec->assign[i].fieldId) && (FLD_LAST_ALARM_CODE != rec->assign[i].fieldId))
-                        if(!publish(this->subTopic.data(), this->val.data(), retained, qos))
-                            return false;
-                }
-            }*/
         }
 
         if(!publishRadioStatistics(iv))

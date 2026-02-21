@@ -6,8 +6,9 @@
 #include "InverterProcessor.hpp"
 #include "common/InverterDataFields.hpp"
 #include "common/InverterDeviceInfo.hpp"
+#include "common/ParserHelper.hpp"
 #include "../dataManager/DataStore.hpp"
-#include "ParserHelper.hpp"
+
 
 namespace AhoyLib
 {

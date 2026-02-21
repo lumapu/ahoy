@@ -8,7 +8,7 @@
 
 #pragma once
 
-#include "common/InverterDataFields.hpp"
+#include "InverterDataFields.hpp"
 
 namespace AhoyLib
 {
@@ -52,6 +52,22 @@ class ParserHelper {
                 else
                     return (T)(val);
             }
+        }
+
+        static const char* categoryToChar(const InverterCategory& category) {
+            for(const auto& cat : inverterCategories) {
+                if(static_cast<uint8_t>(cat.id) == static_cast<uint8_t>(category))
+                    return cat.name;
+            }
+            return "na";
+        }
+
+        static const char* fieldToChar(const InverterField& field) {
+            for(const auto& fld : inverterFields) {
+                if(static_cast<uint8_t>(fld.id) == static_cast<uint8_t>(field))
+                    return fld.name;
+            }
+            return "na";
         }
 };
 

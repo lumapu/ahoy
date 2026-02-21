@@ -14,9 +14,8 @@ class HistorySubscriber : public IDataSubscriber {
         using SubscriptionCallback = std::function<void(std::map<SubscriptionTopic, DataPoint>&)>;
 
     public:
-        HistorySubscriber(std::vector<SubscriptionTopic> subscriptions, SubscriptionCallback onUpdate)
-            : subscriptions{ subscriptions }
-            , onUpdate { onUpdate }
+        HistorySubscriber(SubscriptionCallback onUpdate)
+            : onUpdate { onUpdate }
         { }
 
         virtual ~HistorySubscriber() = default;
@@ -47,11 +46,22 @@ class HistorySubscriber : public IDataSubscriber {
         }
 
         std::vector<SubscriptionTopic> getSubscriptions() const override {
-            return this->subscriptions;
+            #warning subscribe total values from aggregator once available!
+            return {
+                SubscriptionTopic(
+                    SubscriptionTopic::Category::Inverter,
+                    static_cast<uint8_t>(AhoyLib::InverterCategory::AcChannel),
+                    static_cast<uint8_t>(AhoyLib::InverterField::Power),
+                    SubscriptionTopic::ALL)
+                , SubscriptionTopic(
+                    SubscriptionTopic::Category::Inverter,
+                    static_cast<uint8_t>(AhoyLib::InverterCategory::Total),
+                    static_cast<uint8_t>(AhoyLib::InverterField::YieldDay),
+                    SubscriptionTopic::ALL)
+            };
         }
 
     private:
-        std::vector<SubscriptionTopic> subscriptions;
         SubscriptionCallback onUpdate;
 };
 

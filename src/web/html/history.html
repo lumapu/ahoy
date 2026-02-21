@@ -179,8 +179,8 @@
                     mlNs("text", {x: i*.78, y: 25}, "{#LAST_VALUE}: " + String(lastVal) + " W")
                 ]
 
-                if(undefined !== obj.yld)
-                    elm.push(mlNs("text", {x: i*.78, y: 40}, "{#YIELD_DAY}: " + String(Math.round(obj.yld/10)/100) + " kWh"))
+                if(undefined !== obj.yieldDay)
+                    elm.push(mlNs("text", {x: i*.78, y: 40}, "{#YIELD_DAY}: " + String(Math.round(obj.yieldDay/10)/100) + " kWh"))
 
                 return elm;
             }

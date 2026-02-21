@@ -8,12 +8,16 @@
 #include "../../version.h"
 #include "../../utils/Scheduler.hpp"
 
+#include "../../hm/common/InverterDataFields.hpp"
+#include "../../hm/common/ParserHelper.hpp"
+
 PubMqtt::PubMqtt(IApp* app, HmSystem* sys, SubscriptionCb subscriptionCb)
     : Component(Type::Mqtt)
     , app {app}
     , sys {sys}
 
     , subscriptionCb {subscriptionCb}
+    , dataSubscriber {[this](std::map<DataManagement::SubscriptionTopic, DataManagement::DataPoint>& data) { onDataUpdate(data); }}
 
     , enabled {false}
     , networkConnected {false}
@@ -62,6 +66,7 @@ PubMqtt::~PubMqtt() {
 
 void PubMqtt::setup(const SettingMqtt& config, const std::string devName, uint16_t communicationInterval) {
     this->enabled = false; // interrupt loop calls until setup is done
+    Data.unsubscribe(&this->dataSubscriber);
     if (nullptr != this->config) // disconnect to avoid issues with re-setup
         this->client.disconnect();
 
@@ -92,6 +97,8 @@ void PubMqtt::setup(const SettingMqtt& config, const std::string devName, uint16
 
     if(this->networkConnected)
         this->client.connect();
+
+    Data.subscribe(&this->dataSubscriber);
 }
 
 void PubMqtt::loop() {
@@ -364,6 +371,42 @@ bool PubMqtt::doesSubscriptionExist(const std::string& topic, uint8_t qos) {
         [&](const auto& entry) {
             return std::get<0>(entry) == topic && std::get<1>(entry) == qos;
         }) != subscribedTopics.end();
+}
+
+
+void PubMqtt::onDataUpdate(std::map<DataManagement::SubscriptionTopic, DataManagement::DataPoint>& data) {
+    for(const auto& [topic, point] : data) {
+        Inverter* iv = sys->findInverterById(topic.index);
+        if(nullptr == iv)
+            continue;
+
+        std::string subtopic = iv->name + "/"
+            + std::string(AhoyLib::ParserHelper::categoryToChar(static_cast<AhoyLib::InverterCategory>(topic.subCategory))) + "/"
+            + std::string(AhoyLib::ParserHelper::fieldToChar(static_cast<AhoyLib::InverterField>(topic.field))) + "/";
+
+        if((topic.subCategory == static_cast<uint8_t>(AhoyLib::InverterCategory::Total))
+            && (topic.field == static_cast<uint8_t>(AhoyLib::InverterField::Power)))
+        {
+            subtopic += "Dc";
+        }
+
+        char payload[20];
+        snprintf(payload, 20, "%g", ah::round3(point.value));
+
+        bool retained = false;
+        if((topic.subCategory == static_cast<uint8_t>(AhoyLib::InverterField::YieldDay))
+            || (topic.subCategory == static_cast<uint8_t>(AhoyLib::InverterField::YieldTotal)))
+        {
+            retained = true;
+        }
+
+        uint8_t qos = QOS_0;
+        if((topic.subCategory == static_cast<uint8_t>(AhoyLib::InverterField::ActivePowerControl)))
+            qos = QOS_2;
+
+        if(!publish(subtopic.c_str(), payload, retained, true, qos))
+            break;
+    }
 }
 
 #endif // ENABLE_MQTT
