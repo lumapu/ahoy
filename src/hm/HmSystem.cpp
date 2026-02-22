@@ -13,6 +13,7 @@ HmSystem::HmSystem(IApp* app, OnIvAddedEvent onIvAddedListener, SunEvents* sunEv
     , inverters {}
     , onIvAddedListener {onIvAddedListener}
     , sunEvents {sunEvents}
+    , aggregatorSubscriber { [this](std::map<DataManagement::SubscriptionTopic, DataManagement::DataPoint>& data) { aggregation(data); }}
 {
 }
 
@@ -25,6 +26,8 @@ void HmSystem::setup(const uint16_t sendInterval, const bool rstValsAtMidnight, 
     this->rstIncludeMaxVals = rstIncludeMaxVals;
 
     this->maxPower.setup(this->sendInterval);
+
+    Data.subscribe(&this->aggregatorSubscriber);
 }
 
 void HmSystem::loop() {
@@ -281,4 +284,35 @@ void HmSystem::zeroIvValues(bool checkAvail, bool skipYieldDay) {
         this->onPayloadLoop(iv);*/
         #warning zero values in central data storage!
     });
+}
+
+void HmSystem::aggregation(std::map<DataManagement::SubscriptionTopic, DataManagement::DataPoint>& data) {
+    DataManagement::SubscriptionTopic lastTopic(255, 255, 255, 255);
+
+    float sum = 0;
+    uint8_t inverterCount = 1;
+    for(const auto& [topic, point] : data) {
+        if((lastTopic.toUint32() >> 8) != topic.toUint32() >> 8) { // compare except index
+            if(lastTopic.category == DataManagement::SubscriptionTopic::ALL)  // on first pass
+                lastTopic = topic;
+            else {
+                // publish
+                Data.setAggregationData(lastTopic, sum);
+                inverterCount = 1;
+            }
+            sum = point.value;
+        } else {
+            sum += point.value;
+            inverterCount++;
+        }
+    }
+
+    Data.setAggregationData(lastTopic, sum);
+
+    lastTopic.subCategory = static_cast<uint8_t>(AhoyLib::InverterCategory::Total);
+    lastTopic.field = static_cast<uint8_t>(AhoyLib::InverterField::NumberOfInverters);
+    Data.setAggregationData(lastTopic, inverterCount);
+
+    lastTopic.field = static_cast<uint8_t>(AhoyLib::InverterField::PayloadComplete);
+    Data.setAggregationData(lastTopic, 1);
 }

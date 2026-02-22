@@ -376,13 +376,17 @@ bool PubMqtt::doesSubscriptionExist(const std::string& topic, uint8_t qos) {
 
 void PubMqtt::onDataUpdate(std::map<DataManagement::SubscriptionTopic, DataManagement::DataPoint>& data) {
     for(const auto& [topic, point] : data) {
-        Inverter* iv = sys->findInverterById(topic.index);
-        if(nullptr == iv)
-            continue;
+        std::string subtopic;
+        if(topic.category == static_cast<uint8_t>(DataManagement::SubscriptionTopic::Category::Inverter)) {
+            Inverter* iv = sys->findInverterById(topic.index);
+            if(nullptr == iv)
+                continue;
+            subtopic = iv->name + "/";
+        } else
+            subtopic = "Sum/";
 
-        std::string subtopic = iv->name + "/"
-            + std::string(AhoyLib::ParserHelper::categoryToChar(static_cast<AhoyLib::InverterCategory>(topic.subCategory))) + "/"
-            + std::string(AhoyLib::ParserHelper::fieldToChar(static_cast<AhoyLib::InverterField>(topic.field))) + "/";
+        subtopic += std::string(AhoyLib::ParserHelper::categoryToChar(static_cast<AhoyLib::InverterCategory>(topic.subCategory))) + "/"
+            + std::string(AhoyLib::ParserHelper::fieldToChar(static_cast<AhoyLib::InverterField>(topic.field)));
 
         if((topic.subCategory == static_cast<uint8_t>(AhoyLib::InverterCategory::Total))
             && (topic.field == static_cast<uint8_t>(AhoyLib::InverterField::Power)))

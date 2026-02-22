@@ -7,7 +7,6 @@ namespace DataManagement {
 
 DataStore::DataStore(uint8_t maxInverters)
     : Component(Component::Type::DataStore)
-    //: aggregation(registry, maxInverters)
 {
 }
 
@@ -42,22 +41,17 @@ void DataStore::clear() {
     lastRefreshTrigger.clear();
 }
 
-/*
-void DataStore::beginInverterCycle() {
-    aggregation.beginInverterCycle();
-}
-
-void DataStore::endInverterCycle() {
-    aggregation.endInverterCycle();
-}*/
-
 void DataStore::setInverterData(uint8_t inverterId, AhoyLib::InverterCategory category, AhoyLib::InverterField field, float value) {
-    //aggregation.updateInverter(inverterId, field, value);
-
-    //Log.info("set: %d -> %d: %.2f", (uint8_t)category, (uint8_t)field, (float) value);
-
     SubscriptionTopic topic = SubscriptionTopic::makeInverter(inverterId, category, field);
     registry.update(topic, value, 5000);
+}
+
+void DataStore::setAggregationData(const SubscriptionTopic& topic, float value) {
+    SubscriptionTopic newTopic = topic;
+
+    newTopic.category = static_cast<uint8_t>(SubscriptionTopic::Category::InverterSum);
+    newTopic.index = DataManagement::SubscriptionTopic::ALL;
+    registry.update(newTopic, value, 5000);
 }
 
 void DataStore::setPowermeterData(SubscriptionTopic::PowermeterField field, float value) {

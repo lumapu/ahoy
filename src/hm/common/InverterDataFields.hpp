@@ -56,6 +56,7 @@ enum class InverterField : uint16_t { // uint16_t because of alignment in Alignm
     PowerState,
     LastHeartbeat,
     PayloadComplete,
+    NumberOfInverters,
     All = 0xFF
 };
 
@@ -150,22 +151,25 @@ constexpr EnumMapField inverterFields[] = {
     { InverterField::Rssi, "Rssi" },
     { InverterField::PowerState, "PowerState"},
     { InverterField::LastHeartbeat, "LastHeartbeat" },
-    { InverterField::PayloadComplete, "PayloadComplete" }
+    { InverterField::PayloadComplete, "PayloadComplete" },
+    { InverterField::NumberOfInverters, "NumberOfInverters" },
+    { InverterField::All, "All" }
 };
 
 constexpr EnumMapCategory inverterCategories[] = {
-    {InverterCategory::DcChannel1, "Dc1" },
-    {InverterCategory::DcChannel2, "Dc2" },
-    {InverterCategory::DcChannel3, "Dc3" },
-    {InverterCategory::DcChannel4, "Dc4" },
-    {InverterCategory::DcChannel5, "Dc5" },
-    {InverterCategory::DcChannel6, "Dc6" },
-    {InverterCategory::AcChannel, "Ac" },
-    {InverterCategory::Total, "Total" },
-    {InverterCategory::Status, "Status" },
-    {InverterCategory::Version, "Version" },
-    {InverterCategory::GridProfile, "Grid" },
-    {InverterCategory::Unknown, "Unknown" }
+    { InverterCategory::DcChannel1, "Dc1" },
+    { InverterCategory::DcChannel2, "Dc2" },
+    { InverterCategory::DcChannel3, "Dc3" },
+    { InverterCategory::DcChannel4, "Dc4" },
+    { InverterCategory::DcChannel5, "Dc5" },
+    { InverterCategory::DcChannel6, "Dc6" },
+    { InverterCategory::AcChannel, "Ac" },
+    { InverterCategory::Total, "Total" },
+    { InverterCategory::Status, "Status" },
+    { InverterCategory::Version, "Version" },
+    { InverterCategory::GridProfile, "Grid" },
+    { InverterCategory::Unknown, "Unknown" },
+    { InverterCategory::All, "All" }
 };
 
 // DataAssignment to be a multiple of uin32_t otherwise padding will reduce performance

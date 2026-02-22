@@ -13,6 +13,8 @@
 #include "../plugins/SunEvents.hpp"
 #include "../plugins/MaxPower.hpp"
 
+#include "../dataManager/Subscriber/AggregatorSubscriber.hpp"
+
 #include "common/AhoyTypes.hpp"
 #include "AhoyInverterInfo.hpp"
 
@@ -62,6 +64,7 @@ class HmSystem : public Component {
 
     private:
         void zeroIvValues(bool checkAvail = false, bool skipYieldDay = true);
+        void aggregation(std::map<DataManagement::SubscriptionTopic, DataManagement::DataPoint>& data);
 
     private:
         IApp* app;
@@ -69,6 +72,7 @@ class HmSystem : public Component {
         std::vector<std::unique_ptr<Inverter>> inverters;
         OnIvAddedEvent onIvAddedListener;
         SunEvents* sunEvents;
+        DataManagement::AggregatorSubscriber aggregatorSubscriber;
 
         uint16_t sendInterval;
         bool rstValsAtMidnight;

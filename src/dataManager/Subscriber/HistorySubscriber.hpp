@@ -52,8 +52,8 @@ class HistorySubscriber : public IDataSubscriber {
                     SubscriptionTopic::Category::Inverter,
                     static_cast<uint8_t>(AhoyLib::InverterCategory::AcChannel),
                     static_cast<uint8_t>(AhoyLib::InverterField::Power),
-                    SubscriptionTopic::ALL)
-                , SubscriptionTopic(
+                    SubscriptionTopic::ALL),
+                SubscriptionTopic(
                     SubscriptionTopic::Category::Inverter,
                     static_cast<uint8_t>(AhoyLib::InverterCategory::Total),
                     static_cast<uint8_t>(AhoyLib::InverterField::YieldDay),

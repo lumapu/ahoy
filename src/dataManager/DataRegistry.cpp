@@ -31,7 +31,9 @@ bool DataRegistry::update(const SubscriptionTopic& topic, float value, uint32_t 
         DataPoint& existing = it->second;
 
         // Check for value change
-        if (topic.category == static_cast<uint8_t>(SubscriptionTopic::Category::Inverter)) {
+        if ((topic.category == static_cast<uint8_t>(SubscriptionTopic::Category::Inverter))
+            || (topic.category == static_cast<uint8_t>(SubscriptionTopic::Category::InverterSum)))
+        {
             auto field = static_cast<AhoyLib::InverterField>(topic.field);
             valueChanged = hasValueChanged(field, existing.value, value);
         } else

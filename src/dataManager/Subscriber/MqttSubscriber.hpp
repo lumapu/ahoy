@@ -25,7 +25,9 @@ class MqttSubscriber : public IDataSubscriber {
             if(topic.field == static_cast<uint8_t>(AhoyLib::InverterField::PayloadComplete)) {
                 onUpdate(data);
                 data.clear();
-            } else if(topic.category == static_cast<uint8_t>(SubscriptionTopic::Category::Inverter)) {
+            } else if(topic.category == static_cast<uint8_t>(SubscriptionTopic::Category::Inverter)
+                || (topic.category == static_cast<uint8_t>(SubscriptionTopic::Category::InverterSum)))
+            {
                 if(topic.field != static_cast<uint8_t>(AhoyLib::InverterField::LastHeartbeat))
                     data[topic] = point;
             }
@@ -41,8 +43,16 @@ class MqttSubscriber : public IDataSubscriber {
 
         std::vector<SubscriptionTopic> getSubscriptions() const override {
             return {
-                SubscriptionTopic(static_cast<uint8_t>(SubscriptionTopic::Category::Inverter),
-                    SubscriptionTopic::ALL, SubscriptionTopic::ALL, SubscriptionTopic::ALL)
+                SubscriptionTopic(
+                    static_cast<uint8_t>(SubscriptionTopic::Category::Inverter),
+                    SubscriptionTopic::ALL,
+                    SubscriptionTopic::ALL,
+                    SubscriptionTopic::ALL),
+                SubscriptionTopic(
+                    static_cast<uint8_t>(SubscriptionTopic::Category::InverterSum),
+                    SubscriptionTopic::ALL,
+                    SubscriptionTopic::ALL,
+                    SubscriptionTopic::ALL)
             };
         }
 
