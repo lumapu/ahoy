@@ -34,11 +34,7 @@ class WebSubscriber : public IDataSubscriber {
         void getAllData() {
             std::map<SubscriptionTopic, DataPoint> collection;
 
-            SubscriptionTopic search = SubscriptionTopic::makeInverter(
-                SubscriptionTopic::ALL,
-                AhoyLib::InverterCategory::All,
-                AhoyLib::InverterField::All
-            );
+            SubscriptionTopic search = getSubscriptions().at(0);
 
             Data.getAllData(search, [this, &collection](const SubscriptionTopic& topic, const DataPoint& point) {
                 if((topic.field != static_cast<uint8_t>(AhoyLib::InverterField::PayloadComplete))) {
@@ -49,18 +45,17 @@ class WebSubscriber : public IDataSubscriber {
             onUpdate(collection);
         }
 
-        void onCycleComplete(const SubscriptionTopic& topic) override {
-
-        }
-
         SubscriberPriority getPriority() const override {
             return SubscriberPriority::Low;
         }
 
         std::vector<SubscriptionTopic> getSubscriptions() const override {
             return {
-                SubscriptionTopic(static_cast<uint8_t>(SubscriptionTopic::Category::Inverter),
-                    SubscriptionTopic::ALL, SubscriptionTopic::ALL, SubscriptionTopic::ALL)
+                SubscriptionTopic(
+                    static_cast<uint8_t>(SubscriptionTopic::Category::Inverter),
+                    SubscriptionTopic::ALL,
+                    SubscriptionTopic::ALL,
+                    SubscriptionTopic::ALL)
             };
         }
 

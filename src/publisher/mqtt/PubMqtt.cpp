@@ -364,6 +364,8 @@ void PubMqtt::onConnect(bool sessionPreset) {
         this->client.subscribe(topic.c_str(), qos);
         Log.info("subscribe topic: %s", topic.c_str());
     }
+
+    this->dataSubscriber.getAllData();
 }
 
 bool PubMqtt::doesSubscriptionExist(const std::string& topic, uint8_t qos) {

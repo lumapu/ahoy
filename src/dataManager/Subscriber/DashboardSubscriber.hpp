@@ -51,10 +51,6 @@ class DashboardSubscriber : public IDataSubscriber {
             onUpdate(collection);
         }
 
-        void onCycleComplete(const SubscriptionTopic& topic) override {
-
-        }
-
         SubscriberPriority getPriority() const override {
             return SubscriberPriority::Low;
         }

@@ -21,24 +21,9 @@ class HistorySubscriber : public IDataSubscriber {
         virtual ~HistorySubscriber() = default;
 
         void onDataUpdate(const SubscriptionTopic& topic, const DataPoint& point) override {
-            // collect field from all inverters to calculate sum
             std::map<SubscriptionTopic, DataPoint> collection;
-
-            SubscriptionTopic search = SubscriptionTopic::makeInverter(
-                SubscriptionTopic::ALL,
-                static_cast<AhoyLib::InverterCategory>(topic.subCategory),
-                static_cast<AhoyLib::InverterField>(topic.field)
-            );
-
-            Data.getAllData(search, [this, &collection](const SubscriptionTopic& topic, const DataPoint& point) {
-                collection[topic] = point;
-            });
-
+            collection[topic] = point;
             onUpdate(collection);
-        }
-
-        void onCycleComplete(const SubscriptionTopic& topic) override {
-
         }
 
         SubscriberPriority getPriority() const override {
@@ -49,12 +34,12 @@ class HistorySubscriber : public IDataSubscriber {
             #warning subscribe total values from aggregator once available!
             return {
                 SubscriptionTopic(
-                    SubscriptionTopic::Category::Inverter,
+                    SubscriptionTopic::Category::InverterSum,
                     static_cast<uint8_t>(AhoyLib::InverterCategory::AcChannel),
                     static_cast<uint8_t>(AhoyLib::InverterField::Power),
                     SubscriptionTopic::ALL),
                 SubscriptionTopic(
-                    SubscriptionTopic::Category::Inverter,
+                    SubscriptionTopic::Category::InverterSum,
                     static_cast<uint8_t>(AhoyLib::InverterCategory::Total),
                     static_cast<uint8_t>(AhoyLib::InverterField::YieldDay),
                     SubscriptionTopic::ALL)

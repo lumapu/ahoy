@@ -38,10 +38,6 @@ class AggregatorSubscriber : public IDataSubscriber {
             onUpdate(collection);
         }
 
-        void onCycleComplete(const SubscriptionTopic& topic) override {
-
-        }
-
         SubscriberPriority getPriority() const override {
             return SubscriberPriority::Low;
         }
@@ -62,6 +58,16 @@ class AggregatorSubscriber : public IDataSubscriber {
                     SubscriptionTopic::Category::Inverter,
                     static_cast<uint8_t>(AhoyLib::InverterCategory::Total),
                     static_cast<uint8_t>(SubscriptionTopic::ALL), // YieldDay, YieldTotal, PowerDc
+                    SubscriptionTopic::ALL),
+                SubscriptionTopic(
+                    SubscriptionTopic::Category::Inverter,
+                    static_cast<uint8_t>(AhoyLib::InverterCategory::Status),
+                    static_cast<uint8_t>(AhoyLib::InverterField::PowerState),
+                    SubscriptionTopic::ALL),
+                SubscriptionTopic(
+                    SubscriptionTopic::Category::Inverter,
+                    static_cast<uint8_t>(AhoyLib::InverterCategory::Status),
+                    static_cast<uint8_t>(AhoyLib::InverterField::PayloadComplete),
                     SubscriptionTopic::ALL)
             };
         }

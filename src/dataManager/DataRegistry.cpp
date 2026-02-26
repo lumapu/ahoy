@@ -173,24 +173,6 @@ bool DataRegistry::removeSubscriber(IDataSubscriber* subscriber) {
     return found;
 }
 
-void DataRegistry::notifyCycleComplete(const SubscriptionTopic& topic) {
-    if (xSemaphoreTake(mutex, portMAX_DELAY) != pdTRUE)
-        return;
-
-    std::vector<SubscriberEntry> subscribersCopy = subscribers;
-
-    xSemaphoreGive(mutex);
-
-    for (const auto& entry : subscribersCopy) {
-        for (const auto& subscription : entry.subscriptions) {
-            if (topic.matches(subscription)) {
-                entry.subscriber->onCycleComplete(topic);
-                break;
-            }
-        }
-    }
-}
-
 std::vector<SubscriptionTopic> DataRegistry::getExpiredKeys(uint32_t currentTime, const SubscriptionTopic& filter) const {
     std::vector<SubscriptionTopic> expiredKeys;
 
@@ -310,6 +292,9 @@ bool DataRegistry::hasValueChanged(AhoyLib::InverterField field, float oldValue,
 
         case Field::AlarmId:
             return delta > 0;
+
+        case Field::Rssi:
+            return delta >= ChangeThresholdRssi;
 
         case Field::PowerState:
             return oldValue != newValue;

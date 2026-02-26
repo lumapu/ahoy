@@ -11,9 +11,6 @@ class IDataSubscriber {
         virtual ~IDataSubscriber() = default;
 
         virtual void onDataUpdate(const SubscriptionTopic& topic, const DataPoint& data) = 0;
-        virtual void onCycleComplete(const SubscriptionTopic& topic) {
-            (void)topic;
-        }
 
         virtual SubscriberPriority getPriority() const = 0;
         virtual std::vector<SubscriptionTopic> getSubscriptions() const = 0;

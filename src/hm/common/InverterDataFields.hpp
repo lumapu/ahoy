@@ -56,7 +56,7 @@ enum class InverterField : uint16_t { // uint16_t because of alignment in Alignm
     PowerState,
     LastHeartbeat,
     PayloadComplete,
-    NumberOfInverters,
+    NumberOfActiveInverters,
     All = 0xFF
 };
 
@@ -152,7 +152,7 @@ constexpr EnumMapField inverterFields[] = {
     { InverterField::PowerState, "PowerState"},
     { InverterField::LastHeartbeat, "LastHeartbeat" },
     { InverterField::PayloadComplete, "PayloadComplete" },
-    { InverterField::NumberOfInverters, "NumberOfInverters" },
+    { InverterField::NumberOfActiveInverters, "NumberOfActiveInverters" },
     { InverterField::All, "All" }
 };
 

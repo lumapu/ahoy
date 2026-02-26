@@ -90,16 +90,12 @@ void HistoryData::onDataUpdate(std::map<SubscriptionTopic, DataManagement::DataP
     if(!this->initialCalcDone)
         calcPeriodDay();
 
-    bool firstPower = true;
-    bool firstYield = true;
     for(auto& [topic, point] : data) {
         if(topic.field == static_cast<uint8_t>(AhoyLib::InverterField::Power)) {
-            this->acPowerSum = (firstPower) ? point.value : this->acPowerSum + point.value;
-            firstPower = false;
+            this->acPowerSum = point.value;
         }
         else if(topic.field == static_cast<uint8_t>(AhoyLib::InverterField::YieldDay)) {
-            this->yieldDaySum = (firstYield) ? point.value : this->yieldDaySum + point.value;
-            firstYield = false;
+            this->yieldDaySum = point.value;
         }
     }
 

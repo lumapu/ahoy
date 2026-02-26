@@ -290,7 +290,8 @@ void HmSystem::aggregation(std::map<DataManagement::SubscriptionTopic, DataManag
     DataManagement::SubscriptionTopic lastTopic(255, 255, 255, 255);
 
     float sum = 0;
-    uint8_t inverterCount = 1;
+    uint8_t inverterCount = 0;
+    bool updateInverterNum = false;
     for(const auto& [topic, point] : data) {
         if((lastTopic.toUint32() >> 8) != topic.toUint32() >> 8) { // compare except index
             if(lastTopic.category == DataManagement::SubscriptionTopic::ALL)  // on first pass
@@ -298,21 +299,23 @@ void HmSystem::aggregation(std::map<DataManagement::SubscriptionTopic, DataManag
             else {
                 // publish
                 Data.setAggregationData(lastTopic, sum);
-                inverterCount = 1;
             }
             sum = point.value;
-        } else {
+        } else
             sum += point.value;
-            inverterCount++;
+
+        if(topic.field == static_cast<uint8_t>(AhoyLib::InverterField::PowerState)) {
+            updateInverterNum = true;
+            if(point.value != 0) // all states except off
+                inverterCount++;
         }
     }
 
-    Data.setAggregationData(lastTopic, sum);
 
-    lastTopic.subCategory = static_cast<uint8_t>(AhoyLib::InverterCategory::Total);
-    lastTopic.field = static_cast<uint8_t>(AhoyLib::InverterField::NumberOfInverters);
-    Data.setAggregationData(lastTopic, inverterCount);
-
-    lastTopic.field = static_cast<uint8_t>(AhoyLib::InverterField::PayloadComplete);
-    Data.setAggregationData(lastTopic, 1);
+    if(updateInverterNum) {
+        lastTopic.subCategory = static_cast<uint8_t>(AhoyLib::InverterCategory::Total);
+        lastTopic.field = static_cast<uint8_t>(AhoyLib::InverterField::NumberOfActiveInverters);
+        Data.setAggregationData(lastTopic, inverterCount);
+    } else
+        Data.setAggregationData(lastTopic, sum);
 }

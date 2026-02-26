@@ -35,6 +35,7 @@ class DataRegistry {
         static constexpr float ChangeThresholdPct = 1.0f;
         static constexpr float ChangeThresholdQAc = 0.1f;
         static constexpr float ChangeThresholdPowerfactor = 0.1f;
+        static constexpr float ChangeThresholdRssi = 2.0f;
 
     public:
         DataRegistry();
@@ -51,8 +52,6 @@ class DataRegistry {
 
         bool addSubscriber(IDataSubscriber* subscriber);
         bool removeSubscriber(IDataSubscriber* subscriber);
-
-        void notifyCycleComplete(const SubscriptionTopic& topic);
 
         std::vector<SubscriptionTopic> getExpiredKeys(uint32_t currentTime, const SubscriptionTopic& filter = SubscriptionTopic()) const;
 
