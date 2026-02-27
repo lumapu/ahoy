@@ -70,9 +70,6 @@ class PubMqtt : public Component {
         void getSubscriptionList(JsonObject obj);
 
         void onNetworkConnectionChanged(bool connected);
-        void onPayloadEvent(uint8_t cmd, Inverter *iv);
-        void alarmEvent(Inverter *iv);
-        void onInveterStateChange(Inverter *iv, InverterStatus oldState, InverterStatus newState);
         void setPowerLimitAck(Inverter *iv);
 
     private:
@@ -108,7 +105,7 @@ class PubMqtt : public Component {
         uint32_t txCnt;
         uint32_t notConnectedCnt;
 
-        std::array<char, 100> val;
+        std::array<char, 200> val;
         std::string topic;
         std::array<char, (32 + MAX_NAME_LENGTH + 1)> subTopic;
         uint32_t publishDelay[3];

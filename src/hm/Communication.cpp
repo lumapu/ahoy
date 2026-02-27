@@ -57,10 +57,6 @@ void Communication::setPowerRebootAckListener(Listener cb) {
     this->cbPwrRebootAck = cb;
 }
 
-void Communication::setAlarmListener(Listener cb) {
-    this->inverterProcessor.setAlarmListener(cb);
-}
-
 void Communication::loop() {
     if(States::IDLE == this->state) {
         get([this](bool valid, QueueElement *q) {

@@ -111,6 +111,11 @@ struct EnumMapCategory {
     const char* name;
 };
 
+struct EnumMapFieldUnit {
+    Unit unit;
+    const char* name;
+};
+
 constexpr EnumMapField inverterFields[] = {
     { InverterField::Voltage, "Voltage" },
     { InverterField::Current, "Current" },
@@ -170,6 +175,19 @@ constexpr EnumMapCategory inverterCategories[] = {
     { InverterCategory::GridProfile, "Grid" },
     { InverterCategory::Unknown, "Unknown" },
     { InverterCategory::All, "All" }
+};
+
+constexpr EnumMapFieldUnit inverterUnits[] = {
+    { Unit::Volts, "V" },
+    { Unit::Ampere, "A" },
+    { Unit::Watts, "W" },
+    { Unit::WattHours, "Wh" },
+    { Unit::KiloWattHours, "kWh" },
+    { Unit::Hertz, "Hz" },
+    { Unit::Celsius, "°C" },
+    { Unit::Percentage, "%" },
+    { Unit::VoltReactive, "var" },
+    { Unit::None, "" }
 };
 
 // DataAssignment to be a multiple of uin32_t otherwise padding will reduce performance

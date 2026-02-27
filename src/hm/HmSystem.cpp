@@ -6,12 +6,11 @@
 #include "HmSystem.hpp"
 #include "../utils/Scheduler.hpp"
 
-HmSystem::HmSystem(IApp* app, OnIvAddedEvent onIvAddedListener, SunEvents* sunEvents)
+HmSystem::HmSystem(IApp* app, SunEvents* sunEvents)
     : Component(Type::Dtu)
     , app {app}
     , radios {}
     , inverters {}
-    , onIvAddedListener {onIvAddedListener}
     , sunEvents {sunEvents}
     , aggregatorSubscriber { [this](std::map<DataManagement::SubscriptionTopic, DataManagement::DataPoint>& data) { aggregation(data); }}
 {
@@ -111,8 +110,6 @@ Inverter* HmSystem::addInverter(const HmSerial &serial) {
     inverter->setRadio(radio);
     inverter->setIndex((uint8_t)this->inverters.size());
     retval = this->inverters.emplace_back(std::move(inverter)).get();
-    if(nullptr != onIvAddedListener)
-        onIvAddedListener(retval);
 
     return retval;
 }

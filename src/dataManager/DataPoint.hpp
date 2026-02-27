@@ -7,6 +7,8 @@
 namespace DataManagement {
 
 struct DataPoint {
+    static constexpr uint32_t Infinity = 0xffffffff;
+
     float value;
     uint32_t timestamp;           // Last update
     uint32_t lastChangeTimestamp; // Last actual value change

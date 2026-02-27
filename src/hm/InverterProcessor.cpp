@@ -23,10 +23,6 @@ void InverterProcessor::setup(bool serialDebug, bool showAlarm223) {
     this->showAlarm223 = showAlarm223;
 }
 
-void InverterProcessor::setAlarmListener(Listener cb) {
-    this->cbAlarm = cb;
-}
-
 bool InverterProcessor::processPayload(Inverter* iv, const uint8_t cmd, const uint8_t* payload, const uint8_t len, const int8_t rssi, const uint32_t ts) {
     if(GridOnProFilePara == cmd) {
         iv->addGridProfile(payload, len);
@@ -45,8 +41,12 @@ bool InverterProcessor::processPayload(Inverter* iv, const uint8_t cmd, const ui
 
         iv->setAlarmReadFlag();
         if (foundAlarms) {
-            if (nullptr != this->cbAlarm)
-                (this->cbAlarm)(iv);
+            Data.set(DataManagement::SubscriptionTopic(
+                static_cast<uint8_t>(DataManagement::SubscriptionTopic::Category::InverterInfo),
+                static_cast<uint8_t>(DataManagement::SubscriptionTopic::ALL),
+                static_cast<uint8_t>(cmd),
+                iv->getIndex()
+            ), 1.0f);
         }
     }
 
@@ -112,12 +112,27 @@ bool InverterProcessor::processPayload(Inverter* iv, const uint8_t cmd, const ui
             }
         }
 
+        Data.set(DataManagement::SubscriptionTopic(
+            static_cast<uint8_t>(DataManagement::SubscriptionTopic::Category::InverterInfo),
+            static_cast<uint8_t>(DataManagement::SubscriptionTopic::ALL),
+            static_cast<uint8_t>(cmd),
+            iv->getIndex()
+        ), 1.0f);
+
         iv->initSystemConfigParser(); // firmware version dependent
 
         return true; // do not place info in central data class
     } else if(SystemConfigPara == cmd) {
         const DataAssignment& assignment = parser.assign[0];
         iv->stats.activePowerLimit.first = ParserHelper::assignment2Value<uint16_t>(assignment, payload);
+
+        Data.set(DataManagement::SubscriptionTopic(
+            static_cast<uint8_t>(DataManagement::SubscriptionTopic::Category::InverterInfo),
+            static_cast<uint8_t>(DataManagement::SubscriptionTopic::ALL),
+            static_cast<uint8_t>(cmd),
+            iv->getIndex()
+        ), 1.0f);
+
         Log.info("(#%d) Inverter actual power limit: %d (read back)", iv->getIndex(), iv->stats.activePowerLimit.first);
     }
 

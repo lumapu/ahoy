@@ -52,6 +52,7 @@ PubMqtt::PubMqtt(IApp* app, HmSystem* sys, SubscriptionCb subscriptionCb)
     this->client.onDisconnect([this](DisconnectReason reason) {
         this->disconnectReason = reason;
         Timer.resetTickerByType(Scheduler::Type::MqttMinute);
+        Data.unsubscribe(&this->dataSubscriber);
         if(this->enabled && this->networkConnected)
             this->client.connect();
     });
@@ -66,7 +67,6 @@ PubMqtt::~PubMqtt() {
 
 void PubMqtt::setup(const SettingMqtt& config, const std::string devName, uint16_t communicationInterval) {
     this->enabled = false; // interrupt loop calls until setup is done
-    Data.unsubscribe(&this->dataSubscriber);
     if (nullptr != this->config) // disconnect to avoid issues with re-setup
         this->client.disconnect();
 
@@ -97,8 +97,6 @@ void PubMqtt::setup(const SettingMqtt& config, const std::string devName, uint16
 
     if(this->networkConnected)
         this->client.connect();
-
-    Data.subscribe(&this->dataSubscriber);
 }
 
 void PubMqtt::loop() {
@@ -244,8 +242,9 @@ void PubMqtt::unsubscribeExtern(const std::string subTopic) {
 void PubMqtt::sendDiscoveryConfig() {
     if(!this->enabled)
         return;
-
-    this->discovery.sendConfig(this->deviceName, this->config->topic, this->config->json);
+    this->dataSubscriber.getAllData([this](std::map<DataManagement::SubscriptionTopic, DataManagement::DataPoint>& data) {
+        this->discovery.sendConfig(this->deviceName, this->config->topic, data);
+    });
 }
 
 void PubMqtt::getSubscriptionList(JsonObject obj) {
@@ -267,22 +266,6 @@ void PubMqtt::onNetworkConnectionChanged(bool connected) {
         this->client.disconnect();
     }
 }
-
-void PubMqtt::onPayloadEvent(uint8_t cmd, Inverter *iv) {
-    if(this->client.connected() && this->enabled) { // prevent overflow if MQTT broker is not reachable
-        this->inverterData.onPayloadEvent(cmd, iv);
-    }
-}
-
-void PubMqtt::alarmEvent(Inverter *iv) {
-    if(this->config->enabled)
-        this->inverterData.alarmEvent(iv);
-}
-
-void PubMqtt::onInveterStateChange(Inverter *iv, InverterStatus oldState, InverterStatus newState) {
-    this->inverterData.onInveterStateChange(iv, oldState, newState);
-}
-
 void PubMqtt::setPowerLimitAck(Inverter *iv) {
     snprintf(this->subTopic.data(), this->subTopic.size(), "%s/%s", iv->name.c_str(), "ack_pwr_limit");
     snprintf(this->val.data(), this->val.size(), "%.1f", iv->powerLimit[0]/10.0);
@@ -313,6 +296,8 @@ void PubMqtt::setClientId() {
 void PubMqtt::onConnect(bool sessionPreset) {
     this->disconnectReason = DisconnectReason::USER_OK;
 
+    Data.subscribe(&this->dataSubscriber);
+
     publish(this->lwtTopic, "online", true, false, QOS_1);
     publish("version", VERSION_STRING, false);
     publish("device", this->deviceName.c_str(), false);
@@ -323,6 +308,9 @@ void PubMqtt::onConnect(bool sessionPreset) {
     subscribe(SubscriptionSetTime);
 
     Timer.everyMin([this]() {
+        DynamicJsonDocument doc(2000);
+        JsonObject obj = doc.to<JsonObject>();
+
         snprintf(this->val.data(), this->val.size(), "%u", Timer.getUptime());
         if(!publish("uptime", this->val.data()))
             return;
@@ -331,28 +319,20 @@ void PubMqtt::onConnect(bool sessionPreset) {
         if(!publish("wifi_rssi", this->val.data()))
             return;
 
-        snprintf(this->val.data(), this->val.size(), "%u", ESP.getFreeHeap());
-        if(!publish("free_heap", this->val.data()))
-            return;
+        JsonObject heap = obj.createNestedObject("heap");
+        heap["free"] = ESP.getFreeHeap();
+        heap["free_min"] = ESP.getMinFreeHeap();
+        heap["free_max_blocksize"] = ESP.getMaxAllocHeap();
 
-        snprintf(this->val.data(), this->val.size(), "%u", ESP.getMinFreeHeap());
-        if(!publish("free_heap_min", this->val.data()))
-            return;
+        #if defined(CONFIG_IDF_TARGET_ESP32S3)
+        JsonObject psram = obj.createNestedObject("psram");
+        psram["free"] = ESP.getFreePsram();
+        psram["free_min"] = ESP.getMinFreePsram();
+        psram["free_max_blocksize"] = ESP.getMaxAllocPsram();
+        #endif
 
-        snprintf(this->val.data(), this->val.size(), "%u", ESP.getMaxAllocHeap());
-        if(!publish("free_heap_max_blocksize", this->val.data()))
-            return;
-
-        snprintf(this->val.data(), this->val.size(), "%u", ESP.getFreePsram());
-        if(!publish("free_psram", this->val.data()))
-            return;
-
-        snprintf(this->val.data(), this->val.size(), "%u", ESP.getMinFreePsram());
-        if(!publish("free_psram_min", this->val.data()))
-            return;
-
-        snprintf(this->val.data(), this->val.size(), "%u", ESP.getMaxAllocPsram());
-        if(!publish("free_psram_max_blocksize", this->val.data()))
+        serializeJson(obj, this->val.data(), this->val.size());
+        if(!publish("memory", this->val.data()))
             return;
 
         snprintf(this->val.data(), this->val.size(), "%.2f", ah::readTemperature());
@@ -377,9 +357,34 @@ bool PubMqtt::doesSubscriptionExist(const std::string& topic, uint8_t qos) {
 
 
 void PubMqtt::onDataUpdate(std::map<DataManagement::SubscriptionTopic, DataManagement::DataPoint>& data) {
+    if(!this->client.connected() || !this->enabled)
+        return;
+
     for(const auto& [topic, point] : data) {
+        if(topic.category == static_cast<uint8_t>(DataManagement::SubscriptionTopic::Category::InverterInfo)) {
+            Inverter* iv = sys->findInverterById(topic.index);
+            if(nullptr == iv)
+                continue;
+
+            switch(topic.field) {
+                case SystemConfigPara:
+                    this->inverterData.onPayloadEvent(SystemConfigPara, iv);
+                    break;
+                case InverterDevInform_Simple:
+                    this->inverterData.onPayloadEvent(InverterDevInform_Simple, iv);
+                    break;
+                case InverterDevInform_All:
+                    this->inverterData.onPayloadEvent(InverterDevInform_All, iv);
+                    break;
+                case AlarmData:
+                    this->inverterData.alarmEvent(iv);
+                    break;
+            }
+            continue;
+        }
+
         std::string subtopic;
-        if(topic.category == static_cast<uint8_t>(DataManagement::SubscriptionTopic::Category::Inverter)) {
+        if((topic.category == static_cast<uint8_t>(DataManagement::SubscriptionTopic::Category::Inverter))) {
             Inverter* iv = sys->findInverterById(topic.index);
             if(nullptr == iv)
                 continue;
@@ -398,6 +403,9 @@ void PubMqtt::onDataUpdate(std::map<DataManagement::SubscriptionTopic, DataManag
 
         char payload[20];
         snprintf(payload, 20, "%g", ah::round3(point.value));
+
+        if(topic.field == static_cast<uint8_t>(AhoyLib::InverterField::LastHeartbeat))
+            snprintf(payload, 20, "%g", ah::round3(point.timestamp));
 
         bool retained = false;
         if((topic.subCategory == static_cast<uint8_t>(AhoyLib::InverterField::YieldDay))

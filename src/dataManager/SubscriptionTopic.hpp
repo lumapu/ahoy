@@ -10,9 +10,10 @@ struct SubscriptionTopic {
     enum class Category : uint8_t {
         Inverter = 1,
         InverterSum = 2,
-        Powermeter = 3,
-        Forecast = 4,
-        System = 5
+        InverterInfo = 3,
+        Powermeter = 4,
+        Forecast = 5,
+        System = 6
     };
 
     enum class SumField : uint8_t {

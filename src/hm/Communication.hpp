@@ -60,7 +60,6 @@ class Communication : public CommQueue, public Component {
         void setPowerLimitAckListener(Listener cb);
         void setPowerPowerAckListener(Listener cb);
         void setPowerRebootAckListener(Listener cb);
-        void setAlarmListener(Listener cb);
 
         void loop();
 

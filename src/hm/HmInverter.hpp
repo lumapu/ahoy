@@ -46,8 +46,6 @@ class Inverter : public HmInverterCommunication, AhoyInverterStats {
             Standby
         };
 
-        using OnStateChange = std::function<void(Inverter *iv, InverterStatus oldState, InverterStatus newState)>;
-
     private: /*types*/
         static constexpr uint8_t MaxGridArrayLength = 150;
         using AlarmEntry = AhoyAlarmParser::AlarmEntry;
@@ -59,8 +57,6 @@ class Inverter : public HmInverterCommunication, AhoyInverterStats {
         void reset();
 
         void tickSend(std::function<void(uint8_t cmd, bool isDevControl)> cb);
-
-        void setOnStateChangeListener(OnStateChange onStateChange);
 
         AhoyLib::Generation getGeneration();
 
@@ -161,7 +157,6 @@ class Inverter : public HmInverterCommunication, AhoyInverterStats {
         uint8_t powerLevel;
 
         InverterStatus status;
-        OnStateChange onStateChange;
         Radio* radio;
 
         std::array<float, 6> yieldDayOffset;

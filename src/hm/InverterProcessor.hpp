@@ -15,7 +15,6 @@ namespace AhoyLib
 class InverterProcessor {
     private: /* types */
         using CalculationFunction = float (InverterProcessor::*)(Inverter*, AhoyLib::Parser&, const uint8_t*, AhoyLib::InverterCategory);
-        using Listener = std::function<void(Inverter*)>;
 
         struct CalculationFunc {
             AhoyLib::Calculation type;         // unique id
@@ -27,7 +26,6 @@ class InverterProcessor {
         virtual ~InverterProcessor() = default;
 
         void setup(bool serialDebug, bool showAlarm223);
-        void setAlarmListener(Listener cb);
 
         bool processPayload(Inverter* iv, const uint8_t cmd, const uint8_t* payload, const uint8_t len, const int8_t rssi, const uint32_t ts);
 
@@ -61,7 +59,6 @@ class InverterProcessor {
     private:
         bool serialDebug;
         bool showAlarm223;
-        Listener cbAlarm;
 };
 
 } // namespace

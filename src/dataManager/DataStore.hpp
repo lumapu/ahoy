@@ -37,9 +37,7 @@ class DataStore : public Component {
         void loop();
         void clear();
 
-        /*void beginInverterCycle();
-        void endInverterCycle();*/
-
+        void set(const SubscriptionTopic& topic, float value, uint32_t ttl = DataPoint::Infinity);
         void setInverterData(uint8_t inverterId, AhoyLib::InverterCategory category, AhoyLib::InverterField field, float value);
         void setAggregationData(const SubscriptionTopic& topic, float value);
 

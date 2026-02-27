@@ -26,14 +26,13 @@ class HmSystem : public Component {
     public: /* types */
         using HmSerial = AhoyLib::HmSerial;
         using Generation = AhoyLib::Generation;
-        using OnIvAddedEvent = std::function<void(Inverter *iv)>;
 
     private: /* types */
         static constexpr bool CheckAvail = true;
         static constexpr bool SkipYieldDay = true;
 
     public:
-        HmSystem(IApp* app, OnIvAddedEvent onIvAddedListener, SunEvents* sunEvents);
+        HmSystem(IApp* app, SunEvents* sunEvents);
         virtual ~HmSystem() = default;
 
         void setup(const uint16_t sendInterval, const bool rstValsAtMidnight, const bool rstValsNotAvail, const bool rstValsCommStop, const bool rstValsCommStart, const bool rstIncludeMaxVals);
@@ -70,7 +69,6 @@ class HmSystem : public Component {
         IApp* app;
         std::vector<std::unique_ptr<Radio>> radios;
         std::vector<std::unique_ptr<Inverter>> inverters;
-        OnIvAddedEvent onIvAddedListener;
         SunEvents* sunEvents;
         DataManagement::AggregatorSubscriber aggregatorSubscriber;
 

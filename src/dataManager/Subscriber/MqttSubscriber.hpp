@@ -26,14 +26,14 @@ class MqttSubscriber : public IDataSubscriber {
                 onUpdate(data);
                 data.clear();
             } else if(topic.category == static_cast<uint8_t>(SubscriptionTopic::Category::Inverter)
-                || (topic.category == static_cast<uint8_t>(SubscriptionTopic::Category::InverterSum)))
+                || (topic.category == static_cast<uint8_t>(SubscriptionTopic::Category::InverterSum))
+                || (topic.category == static_cast<uint8_t>(SubscriptionTopic::Category::InverterInfo)))
             {
-                if(topic.field != static_cast<uint8_t>(AhoyLib::InverterField::LastHeartbeat))
-                    data[topic] = point;
+                data[topic] = point;
             }
         }
 
-        void getAllData() {
+        void getAllData(SubscriptionCallback cb = nullptr) {
             std::map<SubscriptionTopic, DataPoint> collection;
 
             std::vector<SubscriptionTopic> subscriptions = getSubscriptions();
@@ -45,7 +45,10 @@ class MqttSubscriber : public IDataSubscriber {
                 });
             }
 
-            onUpdate(collection);
+            if(nullptr == cb)
+                onUpdate(collection);
+            else
+                cb(collection);
         }
 
         SubscriberPriority getPriority() const override {
@@ -61,6 +64,11 @@ class MqttSubscriber : public IDataSubscriber {
                     SubscriptionTopic::ALL),
                 SubscriptionTopic(
                     static_cast<uint8_t>(SubscriptionTopic::Category::InverterSum),
+                    SubscriptionTopic::ALL,
+                    SubscriptionTopic::ALL,
+                    SubscriptionTopic::ALL),
+                SubscriptionTopic(
+                    static_cast<uint8_t>(SubscriptionTopic::Category::InverterInfo),
                     SubscriptionTopic::ALL,
                     SubscriptionTopic::ALL,
                     SubscriptionTopic::ALL)

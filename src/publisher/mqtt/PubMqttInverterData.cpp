@@ -16,17 +16,11 @@ PubMqttInverter::PubMqttInverter(IApp *app, HmSystem *sys, PublishFunc publish)
     , sendJson {false}
     , publish {publish}
     , communicationInterval {15}
-    , sendTotalTs {0}
-    , overflow {false}
 
     , val {}
     , subTopic {}
-    , totalTimestamp {}
 {
-    this->powerLimitAckQueue = xQueueCreate(10, sizeof(Inverter*));
-    this->alarmQueue = xQueueCreate(40, sizeof(Inverter*));
-    this->payloadQueue = xQueueCreate(40, sizeof(std::pair<Inverter*, uint8_t>));
-    this->stateChangeQueue = xQueueCreate(40, sizeof(std::pair<Inverter*, InverterStatus>));
+
 }
 
 void PubMqttInverter::setup(bool sendJson, uint8_t communicationInterval) {
@@ -36,74 +30,32 @@ void PubMqttInverter::setup(bool sendJson, uint8_t communicationInterval) {
 
 void PubMqttInverter::loop() {
     // handle publish asynchronously
-    publishPowerLimitAck();
-    if(!publishInveterStateChange())
-        return;
     if(!publishPayload())
         return;
+
     if(!publishAlarm())
         return;
-
-    // publish total data only once per communication interval
-    if(this->sendTotalTs && (this->sendTotalTs < millis())) {
-        if(!publishTotal())
-            return;
-        this->sendTotalTs = 0;
-    }
-
-    // @todo check if this is needed -> more a debug purpose
-    if(overflow) {
-        this->overflow = false;
-        snprintf(this->subTopic.data(), this->subTopic.size(), "mqttQueueOverflow");
-        snprintf(this->val.data(), this->val.size(), "true");
-        publish(this->subTopic.data(), this->val.data(), false, QOS_0);
-    }
 }
 
 void PubMqttInverter::onPayloadEvent(uint8_t cmd, Inverter *iv) {
     std::pair<Inverter*, uint8_t> pair(iv, cmd);
-    if(pdTRUE != xQueueSendFromISR(payloadQueue, &pair, nullptr))
-        this->overflow = true;
+    this->payloadQueue.emplace(std::move(pair));
 }
 
 void PubMqttInverter::alarmEvent(Inverter *iv) {
-    if(pdTRUE != xQueueSendFromISR(alarmQueue, &iv, nullptr))
-        this->overflow = true;
-}
-
-void PubMqttInverter::onInveterStateChange(Inverter *iv, InverterStatus oldState, InverterStatus newState) {
-    std::pair<Inverter*, InverterStatus> pair(iv, newState);
-    if(pdTRUE != xQueueSendFromISR(stateChangeQueue, &pair, nullptr))
-        this->overflow = true;
+    this->alarmQueue.insert(iv);
 }
 
 void PubMqttInverter::setPowerLimitAck(Inverter *iv) {
-    if(pdTRUE != xQueueSendFromISR(powerLimitAckQueue, &iv, nullptr))
-        this->overflow = true;
+    snprintf(this->subTopic.data(), this->subTopic.size(), "%s/ack_pwr_limit", iv->name.c_str());
+    snprintf(this->val.data(), this->val.size(), "%.1f", iv->powerLimit[0]/10.0);
+    publish(this->subTopic.data(), this->val.data(), true, QOS_2);
 }
 
 bool PubMqttInverter::publishPayload() {
-    std::pair<Inverter*, uint8_t> pair;
-    if (xQueueReceive(this->payloadQueue, &pair, 0)) {
-        if(this->sendTotalTs == 0) {
-            this->sendTotalTs = millis();
-            this->sendTotalTs += (this->communicationInterval * 1000);
-        }
-        uint8_t cmd = pair.second;
-        Inverter *iv = pair.first;
-
-        snprintf(this->subTopic.data(), this->subTopic.size(), "%s/last_success", iv->name.c_str());
-        snprintf(this->val.data(), this->val.size(), "%d", iv->lastHeartbeat);
-        if(!publish(this->subTopic.data(), this->val.data(), true, QOS_0))
-            return false;
-
-        if((iv->info.generation == AhoyLib::Generation::HMS) || (iv->info.generation == AhoyLib::Generation::HMT)) {
-            snprintf(this->subTopic.data(), this->subTopic.size(), "%s/rssi", iv->name.c_str());
-            #warning subscribe rssi
-            //snprintf(this->val.data(), this->val.size(), "%d", iv->getRssi());
-            if(!publish(this->subTopic.data(), this->val.data(), false, QOS_0))
-                return false;
-        }
+    for (const auto& item : this->payloadQueue) {
+        Inverter *iv = item.first;
+        uint8_t cmd = item.second;
 
         if(InverterDevInform_All == cmd) {
             snprintf(this->subTopic.data(), this->subTopic.size(), "%s/firmware", iv->name.c_str());
@@ -113,6 +65,9 @@ bool PubMqttInverter::publishPayload() {
                 static_cast<int>(iv->info.firmwareBuild[1]),
                 static_cast<int>(iv->info.firmwareBuild[2]),
                 static_cast<int>(iv->info.bootloaderVersion));
+                if(!publish(this->subTopic.data(), this->val.data(), false, QOS_0))
+                    return false;
+
         } else if(InverterDevInform_Simple == cmd) {
             snprintf(this->subTopic.data(), this->subTopic.size(), "%s/hardware", iv->name.c_str());
             snprintf(this->val.data(), this->val.size(), "{\"part\":%d,\"version\":\"%d\",\"grid_profile_code\":%d,\"grid_profile_version\":%d}",
@@ -120,64 +75,19 @@ bool PubMqttInverter::publishPayload() {
                 static_cast<int>(iv->info.hardwareVersion),
                 static_cast<int>(iv->info.gridProfileCode),
                 static_cast<int>(iv->info.gridProfileVersion));
+                if(!publish(this->subTopic.data(), this->val.data(), false, QOS_0))
+                    return false;
         }
 
         if(!publishRadioStatistics(iv))
             return false;
     }
-    return true;
-}
-
-bool PubMqttInverter::publishTotal() {
-    #warning aggreation needed
-    /*float total[6] = {0, 0, 0, 0, this->sys->getTotalMaxPower().second, 0};
-    uint8_t fld[6] = {FLD_PAC, FLD_YT, FLD_YD, FLD_PDC, FLD_MP, FLD_NUM_ONLINE};
-    for(auto&& el : this->totalTimestamp) {
-        Inverter* iv = this->sys->findInverterById(el.first);
-        if(nullptr != iv) {
-            record_t *rec = iv->getRecordStruct(RealTimeRunData_Debug);
-            for(uint8_t i = 0; i < 4; i++) { // 4 is intentionally here!
-                total[i] += iv->getChannelFieldValue(CH0, fld[i], rec);
-            }
-        }
-    }
-
-    uint8_t cnt = 0;
-    for(auto&& el : this->totalTimestamp) {
-        if((el.second + (this->communicationInterval * 2)) > Timer.getTimestamp()) {
-            cnt++;
-        }
-    }
-
-    if (this->sendJson)
-        snprintf(this->val.data(), this->val.size(), "{");
-
-    for(uint8_t i = 0; i < 6; i++) {
-        if (!this->sendJson) {
-            snprintf(this->subTopic.data(), this->subTopic.size(), "total/%s", fields[fld[i]]);
-            snprintf(this->val.data(), this->val.size(), "%g", ah::round3(total[i]));
-            if(!publish(this->subTopic.data(), this->val.data(), ((FLD_YD == fld[i]) || (FLD_YT == fld[i])), QOS_0))
-                return false;
-        } else {
-            snprintf(this->subTopic.data(), this->subTopic.size(), "\"%s\":%g", fields[fld[i]], ah::round3(total[i]));
-            strcat(this->val.data(), this->subTopic.data());
-            if (i < 5)
-                strcat(this->val.data(), ",");
-            else
-                strcat(this->val.data(), "}");
-        }
-    }
-
-    if (this->sendJson) {
-        if(!publish("total", this->val.data(), true, QOS_0))
-            return false;
-    }*/
-
+    payloadQueue.clear();
     return true;
 }
 
 bool PubMqttInverter::publishRadioStatistics(Inverter* iv) {
-    snprintf(this->subTopic.data(), this->subTopic.size(), "%s/radio_stat", iv->name.c_str());
+    snprintf(this->subTopic.data(), this->subTopic.size(), "%s/radio_statistics", iv->name.c_str());
     snprintf(this->val.data(), this->val.size(), "{\"tx\":%d,\"success\":%d,\"fail\":%d,\"no_answer\":%d,\"retransmits\":%d,\"lossIvRx\":%d,\"lossIvTx\":%d,\"lossDtuRx\":%d,\"lossDtuTx\":%d}",
         iv->radioStatistics.txCnt,
         iv->radioStatistics.rxSuccess,
@@ -192,9 +102,7 @@ bool PubMqttInverter::publishRadioStatistics(Inverter* iv) {
 }
 
 bool PubMqttInverter::publishAlarm() {
-    Inverter* iv = nullptr;
-
-    if (xQueueReceive(this->alarmQueue, &iv, 0)) {
+    for (const auto& iv : this->alarmQueue) {
         uint32_t localTime = gTimezone.toLocal(Timer.getTimestamp());
         uint32_t lastMidnight = gTimezone.toUTC(localTime - (localTime % 86400));  // last midnight local time
 
@@ -217,51 +125,8 @@ bool PubMqttInverter::publishAlarm() {
             }
         }
     }
+    this->alarmQueue.clear();
     return true;
-}
-
-bool PubMqttInverter::publishInveterStateChange() {
-    std::pair<Inverter*, InverterStatus> pair;
-    bool checkAll = false;
-    if (xQueueReceive(this->stateChangeQueue, &pair, 0)) {
-        Inverter* iv = pair.first;
-        snprintf(this->subTopic.data(), this->subTopic.size(), "%s/available", iv->name.c_str());
-        snprintf(this->val.data(), this->val.size(), "%d", (uint8_t)pair.second);
-        if(!publish(this->subTopic.data(), this->val.data(), true, QOS_0))
-            return false;
-
-        checkAll = true;
-    }
-
-    if(checkAll) {
-        bool anyAvail = false;
-        bool allAvail = true;
-        this->sys->loopThroughInverters([this, &anyAvail, &allAvail](Inverter* iv) {
-            if(iv->enable) {
-                if((InverterStatus::Off != iv->getStatus()) && (InverterStatus::WasOn != iv->getStatus()))
-                    anyAvail = true;
-                else
-                    allAvail = false;
-            }
-        });
-
-        snprintf(this->subTopic.data(), this->subTopic.size(), "inverter");
-        snprintf(this->val.data(), this->val.size(), "%d", ((allAvail && anyAvail) ? MQTT_STATUS_ONLINE : ((anyAvail) ? MQTT_STATUS_PARTIAL : MQTT_STATUS_OFFLINE)));
-        if(!publish(this->subTopic.data(), this->val.data(), true, QOS_0))
-            return false;
-    }
-
-    return true;
-}
-
-void PubMqttInverter::publishPowerLimitAck() {
-    Inverter* iv = nullptr;
-
-    if (pdTRUE == xQueueReceive(this->powerLimitAckQueue, &iv, 0)) {
-        snprintf(this->subTopic.data(), this->subTopic.size(), "%s/ack_pwr_limit", iv->name.c_str());
-        snprintf(this->val.data(), this->val.size(), "%.1f", iv->powerLimit[0]/10.0);
-        publish(this->subTopic.data(), this->val.data(), true, QOS_2);
-    }
 }
 
 #endif // ENABLE_MQTT

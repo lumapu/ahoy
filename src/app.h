@@ -502,7 +502,6 @@ class app : public IApp, ComponentControl {
         void getSubscriptionList(JsonObject obj) override;
         #endif
 
-	    void onInverterAdded(Inverter *iv);
         void onSettingsChanged(const SettingChanges& changes);
 
     private:

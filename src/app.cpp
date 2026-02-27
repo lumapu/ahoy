@@ -6,7 +6,7 @@
 
 app::app()
     : failsafe {}
-    , mSys(this, [this](Inverter* iv) { onInverterAdded(iv); }, &this->sunEvents)
+    , mSys(this, &this->sunEvents)
     , mCommunication {}
     , mNetwork {nullptr}
     , ntp {[this](uint32_t gotTime) { this->onNtpUpdate(gotTime); }}
@@ -262,10 +262,6 @@ void app::setup() {
     registerComponent(&this->mMqtt, [this]() {
         mMqtt.setup(mConfig->mqtt, mConfig->sys.deviceName, mConfig->dtu.sendInterval);
         this->mqttEnabled = (mConfig->mqtt.enabled);
-
-        if (this->mqttEnabled) {
-            mCommunication.setAlarmListener([this](Inverter *iv) { mMqtt.alarmEvent(iv); });
-        }
 
         this->networkChangeListeners.push_back([this](bool connected) {
             if(this->mqttEnabled)
@@ -673,18 +669,6 @@ void app::getSubscriptionList(JsonObject obj) {
     mMqtt.getSubscriptionList(obj);
 }
 #endif
-
-void app::onInverterAdded(Inverter *iv) {
-    iv->setOnStateChangeListener([this](Inverter *iv, InverterStatus oldState, InverterStatus newState) {
-        #if defined(ENABLE_MQTT)
-        if(this->mqttEnabled)
-            mMqtt.onInveterStateChange(iv, oldState, newState);
-        #endif
-        if(InverterStatus::Off == newState) {
-            mSys.checkZeroValues();
-        }
-    });
-}
 
 void app::onSettingsChanged(const SettingChanges& changes) {
     if(changes.isSet(SettingChange::Dtu)) {

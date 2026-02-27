@@ -22,7 +22,7 @@ class PubMqttDiscovery {
         PubMqttDiscovery(IApp* app, HmSystem* sys, PublishFunc publish);
         virtual ~PubMqttDiscovery() = default;
 
-        void sendConfig(std::string devName, std::string mqttTopic, bool sendJson);
+        void sendConfig(std::string devName, std::string mqttTopic, std::map<DataManagement::SubscriptionTopic, DataManagement::DataPoint>& data);
 
     private:
         void sendTotalConfig(std::string devName, std::string mqttTopic, bool sendJson);

@@ -38,7 +38,6 @@ Inverter::Inverter(const AhoyLib::HmSerial &serial)
     , index {NoIndex}
     , powerLevel {0}
     , status {InverterStatus::Off}
-    , onStateChange {nullptr}
     , radio {nullptr}
 
     , mDevControlRequest {false}
@@ -147,10 +146,6 @@ void Inverter::tickSend(std::function<void(uint8_t cmd, bool isDevControl)> cb) 
     #endif
 }
 
-void Inverter::setOnStateChangeListener(OnStateChange onStateChange) {
-    this->onStateChange = onStateChange;
-}
-
 AhoyLib::Generation Inverter::getGeneration() {
     return this->info.generation;
 }
@@ -248,10 +243,10 @@ bool Inverter::setDevControlRequest(uint8_t cmd) {
         else if(TurnOff == cmd) {
             InverterStatus last = this->status;
             this->status = InverterStatus::Standby;
-            onStateChange(this, last, this->status);
+            #warning update data class!
         } else if((TurnOn == cmd) && (InverterStatus::Standby == this->status)) {
             this->status = InverterStatus::Off;
-            onStateChange(this, InverterStatus::Standby, this->status);
+            #warning update data class!
         }
 
         return true;
@@ -302,11 +297,8 @@ bool Inverter::checkAvailable() {
             newState = InverterStatus::WasOn;
     }
 
-    if(newState != this->status) {
-        if(nullptr != this->onStateChange)
-            this->onStateChange(this, this->status, newState);
+    if(newState != this->status)
         this->status = newState;
-    }
 
     return avail;
 }
@@ -327,11 +319,8 @@ bool Inverter::checkProducing() {
             newState = InverterStatus::WasProducing;
     }
 
-    if(newState != this->status) {
-        if(nullptr != this->onStateChange)
-            this->onStateChange(this, this->status, newState);
+    if(newState != this->status)
         this->status = newState;
-    }
 
     return this->isProducing;
 }

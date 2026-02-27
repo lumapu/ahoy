@@ -40,6 +40,9 @@ void DataStore::clear() {
     registry.clear();
     lastRefreshTrigger.clear();
 }
+void DataStore::set(const SubscriptionTopic& topic, float value, uint32_t ttl) {
+    registry.update(topic, value, ttl);
+}
 
 void DataStore::setInverterData(uint8_t inverterId, AhoyLib::InverterCategory category, AhoyLib::InverterField field, float value) {
     SubscriptionTopic topic = SubscriptionTopic::makeInverter(inverterId, category, field);

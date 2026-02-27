@@ -6,6 +6,7 @@
 #if defined(ENABLE_MQTT)
 #include "PubMqttDiscovery.hpp"
 #include "../../hm/HmInverter.hpp"
+#include "../../hm/common/ParserHelper.hpp"
 
 PubMqttDiscovery::PubMqttDiscovery(IApp* app, HmSystem* sys, PublishFunc publish)
     : app {app}
@@ -14,27 +15,77 @@ PubMqttDiscovery::PubMqttDiscovery(IApp* app, HmSystem* sys, PublishFunc publish
 {
 }
 
-void PubMqttDiscovery::sendConfig(std::string devName, std::string mqttTopic, bool sendJson) {
-    this->sys->loopThroughInverters([this, mqttTopic, sendJson](Inverter* iv) {
-#warning("getMaxAllocHeap used here, ensure sufficient memory is available!")
-        DynamicJsonDocument doc(256);
+void PubMqttDiscovery::sendConfig(std::string devName, std::string mqttTopic, std::map<DataManagement::SubscriptionTopic, DataManagement::DataPoint>& data) {
+    char buf[100];
+    char jsonBuf[500];
+    DynamicJsonDocument doc(500);
+
+    for(auto& [topic, point] : data) {
+        JsonObject obj = doc.to<JsonObject>(); // the "to" clears the document
+
+        Inverter* iv = sys->findInverterById(topic.index);
+        if(nullptr == iv)
+            continue;
+
+        const char* cat = AhoyLib::ParserHelper::categoryToChar(static_cast<AhoyLib::InverterCategory>(topic.subCategory));
+        const char* field = AhoyLib::ParserHelper::fieldToChar(static_cast<AhoyLib::InverterField>(topic.field));
+
+        snprintf(buf, 100, "%s_%s", cat, field);
+        obj["name"] = String(buf);
+
+        /*snprintf(buf, 100, "%s/%s/%s/%s", mqttTopic.c_str(), iv->name.c_str(), cat, field);
+        obj["stat_t"] = String(buf);
+
+        snprintf(buf, 100, "%llx_%s_%s", iv->info.serial.u64, cat, field);
+        obj["uniq_id"] = String(buf);*/
+
+        obj["unit_of_meas"] = String("na"); // AhoyLib::ParserHelper::fieldUnitToChar(static_cast<AhoyLib::InverterField>(topic.field));
+        obj["exp_aft"] = MQTT_INTERVAL + 5;
+        //obj["dev_cla"] = String(cat);
+        obj["stat_cla"] = String("measurement");
+
+        JsonObject dev = obj.createNestedObject("dev");
+
+        dev["name"] = iv->name;
+        dev["mdl"] = iv->name;
+        dev["mf"] = String("Hoymiles");
+
+        snprintf(buf, 100, "%llx", iv->info.serial.u64);
+        dev["ids"] = String(buf);
+
+        snprintf(buf, 100, "http://%s", this->app->getIp().c_str());
+        dev["cu"] = String(buf);
+
+        size_t size = measureJson(doc) + 1;
+        if(size < 500) {
+            serializeJson(doc, jsonBuf, size);
+
+            snprintf(buf, 100, "%s/sensor/%s/%s_%s/config", MQTT_DISCOVERY_PREFIX, iv->name.c_str(), cat, field);
+            if(!publish(buf, jsonBuf, true, false))
+                return; // tcp ip stack can deliver messages (mostly bandwidth problem)
+        }
+
+        yield();
+    }
+
+
+    /*    DynamicJsonDocument doc(256);
+        JsonObject obj = doc.to<JsonObject>();
         std::array<char, 64> topic;
         std::array<char, 32> name;
         std::array<char, 32> uniq_id;
         std::array<char, 350> buf;
 
-        doc[F("name")] = iv->name;
-        doc[F("ids")] = String(iv->info.serial.u64, HEX);
-        doc[F("mdl")] = iv->name;
+        obj["name"] = iv->name;
+        obj["ids"] = String(iv->info.serial.u64, HEX);
+        obj["mdl"] = iv->name;
 
-        doc[F("cu")] = F("http://") + this->app->getIp();
-        doc[F("mf")] = F("Hoymiles");
+        obj["cu"] = F("http://") + this->app->getIp();
+        obj["mf"] = F("Hoymiles");
 
-        JsonObject deviceObj = doc.as<JsonObject>();
+        JsonObject deviceObj = obj.createNestedObject("dev");
         const char *devCls, *stateCls;
 
-        #warning subscribe inverter live data
-        /*record_t *rec = iv->getRecordStruct(RealTimeRunData_Debug);
         for(uint8_t i = 0; i < rec->length; i++) {
             if (rec->assign[i].ch == CH0)
                 snprintf(name.data(), name.size(), "%s", iv->getFieldName(i, rec));
@@ -81,10 +132,10 @@ void PubMqttDiscovery::sendConfig(std::string devName, std::string mqttTopic, bo
                 publish(topic.data(), buf.data(), true, false);
 
             yield();
-        }*/
+        }
     });
 
-    sendTotalConfig(devName, mqttTopic, sendJson);
+    sendTotalConfig(devName, mqttTopic, sendJson);*/
 }
 
 void PubMqttDiscovery::sendTotalConfig(std::string devName, std::string mqttTopic, bool sendJson) {
