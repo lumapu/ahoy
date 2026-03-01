@@ -70,13 +70,13 @@ class ParserHelper {
             return "na";
         }
 
-        /*static const char* fieldUnitToChar(const InverterField& field) {
-            for(const auto& fld : inverterUnits) {
+        static const char* fieldUnitToChar(const InverterField& field) {
+            for(const auto& fld : inverterFields) {
                 if(static_cast<uint8_t>(fld.id) == static_cast<uint8_t>(field))
-                    return fld.name;
+                    return fld.unit;
             }
             return "na";
-        }*/
+        }
 };
 
 

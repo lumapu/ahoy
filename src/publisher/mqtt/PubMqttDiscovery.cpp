@@ -38,7 +38,7 @@ void PubMqttDiscovery::sendConfig(std::string devName, std::string mqttTopic, st
         snprintf(buf, 100, "%llx_%s_%s", iv->info.serial.u64, cat, field);
         obj["uniq_id"] = String(buf);
 
-        obj["unit_of_meas"] = "na"; // AhoyLib::ParserHelper::fieldUnitToChar(static_cast<AhoyLib::InverterField>(topic.field));
+        obj["unit_of_meas"] = AhoyLib::ParserHelper::fieldUnitToChar(static_cast<AhoyLib::InverterField>(topic.field));
         obj["exp_aft"] = MQTT_INTERVAL + 5;
         obj["dev_cla"] = String(cat);
         obj["stat_cla"] = "measurement";
@@ -59,8 +59,10 @@ void PubMqttDiscovery::sendConfig(std::string devName, std::string mqttTopic, st
         serializeJson(doc, json);
 
         snprintf(buf, 100, "%s/sensor/%s/%s_%s/config", MQTT_DISCOVERY_PREFIX, iv->name.c_str(), cat, field);
-        if(!publish(buf, json.c_str(), true, false))
+        if(!publish(buf, json.c_str(), true, false)) {
+            Log.warn("mqtt cant deliver");
             return; // tcp ip stack can't deliver messages (mostly bandwidth problem)
+        }
 
         yield();
     }
