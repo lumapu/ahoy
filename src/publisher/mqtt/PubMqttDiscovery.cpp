@@ -40,7 +40,7 @@ void PubMqttDiscovery::sendConfig(std::string devName, std::string mqttTopic, st
 
         obj["unit_of_meas"] = AhoyLib::ParserHelper::fieldUnitToChar(static_cast<AhoyLib::InverterField>(topic.field));
         obj["exp_aft"] = MQTT_INTERVAL + 5;
-        obj["dev_cla"] = String(cat);
+        obj["dev_cla"] = fieldToDeviceClass(static_cast<AhoyLib::InverterField>(topic.field));
         obj["stat_cla"] = "measurement";
 
         JsonObject dev = obj.createNestedObject("dev");
@@ -195,6 +195,15 @@ void PubMqttDiscovery::sendTotalConfig(std::string devName, std::string mqttTopi
         publish(topic.data(), buf, true, false);
     }
 }
+
+const char* PubMqttDiscovery::fieldToDeviceClass(const AhoyLib::InverterField& field) {
+    for(const auto& fld : fieldClass) {
+        if(static_cast<uint8_t>(fld.id) == static_cast<uint8_t>(field))
+            return fld.cla;
+    }
+    return "na";
+}
+
 #warning reeanble, read
 /*
 const char* PubMqttDiscovery::getFieldDeviceClass(uint8_t fieldId) {
