@@ -17,11 +17,10 @@ PubMqttDiscovery::PubMqttDiscovery(IApp* app, HmSystem* sys, PublishFunc publish
 
 void PubMqttDiscovery::sendConfig(std::string devName, std::string mqttTopic, std::map<DataManagement::SubscriptionTopic, DataManagement::DataPoint>& data) {
     char buf[100];
-    char jsonBuf[500];
-    DynamicJsonDocument doc(500);
 
     for(auto& [topic, point] : data) {
-        JsonObject obj = doc.to<JsonObject>(); // the "to" clears the document
+        StaticJsonDocument<768> doc;
+        JsonObject obj = doc.to<JsonObject>();
 
         Inverter* iv = sys->findInverterById(topic.index);
         if(nullptr == iv)
@@ -33,16 +32,16 @@ void PubMqttDiscovery::sendConfig(std::string devName, std::string mqttTopic, st
         snprintf(buf, 100, "%s_%s", cat, field);
         obj["name"] = String(buf);
 
-        /*snprintf(buf, 100, "%s/%s/%s/%s", mqttTopic.c_str(), iv->name.c_str(), cat, field);
+        snprintf(buf, 100, "%s/%s/%s/%s", mqttTopic.c_str(), iv->name.c_str(), cat, field);
         obj["stat_t"] = String(buf);
 
         snprintf(buf, 100, "%llx_%s_%s", iv->info.serial.u64, cat, field);
-        obj["uniq_id"] = String(buf);*/
+        obj["uniq_id"] = String(buf);
 
-        obj["unit_of_meas"] = String("na"); // AhoyLib::ParserHelper::fieldUnitToChar(static_cast<AhoyLib::InverterField>(topic.field));
+        obj["unit_of_meas"] = "na"; // AhoyLib::ParserHelper::fieldUnitToChar(static_cast<AhoyLib::InverterField>(topic.field));
         obj["exp_aft"] = MQTT_INTERVAL + 5;
-        //obj["dev_cla"] = String(cat);
-        obj["stat_cla"] = String("measurement");
+        obj["dev_cla"] = String(cat);
+        obj["stat_cla"] = "measurement";
 
         JsonObject dev = obj.createNestedObject("dev");
 
@@ -56,14 +55,12 @@ void PubMqttDiscovery::sendConfig(std::string devName, std::string mqttTopic, st
         snprintf(buf, 100, "http://%s", this->app->getIp().c_str());
         dev["cu"] = String(buf);
 
-        size_t size = measureJson(doc) + 1;
-        if(size < 500) {
-            serializeJson(doc, jsonBuf, size);
+        String json;
+        serializeJson(doc, json);
 
-            snprintf(buf, 100, "%s/sensor/%s/%s_%s/config", MQTT_DISCOVERY_PREFIX, iv->name.c_str(), cat, field);
-            if(!publish(buf, jsonBuf, true, false))
-                return; // tcp ip stack can deliver messages (mostly bandwidth problem)
-        }
+        snprintf(buf, 100, "%s/sensor/%s/%s_%s/config", MQTT_DISCOVERY_PREFIX, iv->name.c_str(), cat, field);
+        if(!publish(buf, json.c_str(), true, false))
+            return; // tcp ip stack can't deliver messages (mostly bandwidth problem)
 
         yield();
     }

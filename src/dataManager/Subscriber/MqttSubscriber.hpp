@@ -22,7 +22,7 @@ class MqttSubscriber : public IDataSubscriber {
         virtual ~MqttSubscriber() = default;
 
         void onDataUpdate(const SubscriptionTopic& topic, const DataPoint& point) override {
-            if(topic.field == static_cast<uint8_t>(AhoyLib::InverterField::PayloadComplete)) { // both inverter and invertersum
+            if(topic.field == static_cast<uint8_t>(AhoyLib::InverterField::PayloadComplete)) { // both inverter and inverter-sum
                 onUpdate(data);
                 data.clear();
             } else if(topic.category == static_cast<uint8_t>(SubscriptionTopic::Category::Inverter)
@@ -43,6 +43,15 @@ class MqttSubscriber : public IDataSubscriber {
                         collection[topic] = point;
                     }
                 });
+
+                if(collection.size() > 10) {
+                    if(nullptr == cb)
+                        onUpdate(collection);
+                    else
+                        cb(collection);
+
+                    collection.clear();
+                }
             }
 
             if(nullptr == cb)
