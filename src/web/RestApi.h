@@ -17,6 +17,8 @@
 #include "AsyncJson.h"
 #include "ESPAsyncWebServer.h"
 #include "../version.h"
+#include "../dataManager/Subscriber/RestApiHelper.hpp"
+#include "../hm/common/ParserHelper.hpp"
 
 
 #if defined(ENABLE_PLUGIN_ZEROEXPORT)
@@ -53,6 +55,7 @@ class RestApi {
             , webServer {server}
             , settings {nullptr}
             , mConfig {nullptr}
+            , dataClass {}
 
             #if defined(ENABLE_PLUGIN_ZEROEXPORT)
             , ze {nullptr}
@@ -192,6 +195,7 @@ class RestApi {
             #endif
             else if(path == "setup/getip") getIp(root);
             else {
+                handlePathWithId(path, "inverter/id/",     [this, &root](uint8_t id) { getInverter(root, id); });
                 handlePathWithId(path, "inverter/alarm/",  [this, &root](uint8_t id) { getIvAlarms(root, id); });
                 handlePathWithId(path, "inverter/info/",   [this, &root](uint8_t id) { getIvInfo(root, id); });
                 handlePathWithId(path, "inverter/pwrack/", [this, &root](uint8_t id) { getIvPowerLimitAck(root, id); });
@@ -555,6 +559,33 @@ class RestApi {
 
             obj[F("name")] = iv->name;
             obj[F("grid")] = iv->getGridProfile();
+        }
+
+
+        void getInverter(JsonObject obj, uint8_t id) {
+            Inverter *iv = this->sys->findInverterById(id);
+            if(NULL == iv) {
+                obj["error"] = F(INV_NOT_FOUND);
+                return;
+            }
+
+            obj["id"] = id;
+
+            dataClass.getInverter(id, [this, obj](std::map<DataManagement::SubscriptionTopic, DataManagement::DataPoint>& data) {
+                for(auto& [topic, point] : data) {
+                    const char* cat = AhoyLib::ParserHelper::categoryToChar(static_cast<AhoyLib::InverterCategory>(topic.subCategory));
+                    const char* field = AhoyLib::ParserHelper::fieldToChar(static_cast<AhoyLib::InverterField>(topic.field));
+
+                    String idCat(cat);
+                    JsonObject objFld;
+                    if (!obj.containsKey(idCat))
+                        objFld = obj.createNestedObject(idCat);
+                    else
+                        objFld = obj[idCat].as<JsonObject>();
+
+                    objFld[String(field)] = point.value;
+                }
+            });
         }
 
         void getIvAlarms(JsonObject obj, uint8_t id) {
@@ -1193,6 +1224,7 @@ class RestApi {
         AsyncWebServer *webServer;
         Settings *settings;
         Settings::Config *mConfig;
+        DataManagement::RestApiHelper dataClass;
 
         uint32_t mTimezoneOffset = 0;
         uint32_t mHeapFree = 0, mHeapFreeBlk = 0;
