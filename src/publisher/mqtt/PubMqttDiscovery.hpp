@@ -55,11 +55,6 @@ class PubMqttDiscovery {
         void sendConfig(std::string devName, std::string mqttTopic, std::map<DataManagement::SubscriptionTopic, DataManagement::DataPoint>& data);
 
     private:
-        void sendTotalConfig(std::string devName, std::string mqttTopic, bool sendJson);
-        const char* getFieldDeviceClass(uint8_t fieldId);
-        const char* getFieldStateClass(uint8_t fieldId);
-
-
         const char* fieldToDeviceClass(const AhoyLib::InverterField& field);
 
     private:

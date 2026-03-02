@@ -389,8 +389,9 @@
                 let obj = {}
 
                 if(undefined === pos) {
+                    pos = getNextPos(settings.dtu.iv)
                     obj = {
-                        pos: getNextPos(settings.dtu.iv),
+                        pos: pos,
                         sn: "",
                         name: "",
                         en: true,
@@ -553,7 +554,8 @@
                     sn = parseInt(sn, 16)
 
                     iv = {
-                        pos: obj.pos,
+                        pos: pos,
+                        modified: true,
                         en: get("ivEn"),
                         name: get("ivName"),
                         modified: true,
@@ -572,12 +574,12 @@
                         iv.chName[i] = get("ch_n" + i)
                     }
 
-                    if(undefined !== pos) {
+                    if(undefined !== settings.dtu.iv[pos]) {
                         if(settings.dtu.iv[pos].sn == iv.sn.toString(16)) // edit
                             settings.dtu.iv.splice(pos, 1, iv)
                         else { // change sn
                             settings.dtu.iv[pos].sn = parseInt(settings.dtu.iv[pos].sn, 16)
-                            settings.dtu.iv[pos].del = true
+                            settings.dtu.iv[pos].pos = -1
                             settings.dtu.iv.push(iv)
                         }
                     } else

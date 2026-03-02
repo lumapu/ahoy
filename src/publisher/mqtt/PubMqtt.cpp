@@ -390,7 +390,7 @@ void PubMqtt::onDataUpdate(std::map<DataManagement::SubscriptionTopic, DataManag
                 continue;
             subtopic = iv->name + "/";
         } else
-            subtopic = "Sum/";
+            subtopic = "DTU/";
 
         subtopic += std::string(AhoyLib::ParserHelper::categoryToChar(static_cast<AhoyLib::InverterCategory>(topic.subCategory))) + "/"
             + std::string(AhoyLib::ParserHelper::fieldToChar(static_cast<AhoyLib::InverterField>(topic.field)));
