@@ -583,7 +583,7 @@ class RestApi {
                     else
                         objFld = obj[idCat].as<JsonObject>();
 
-                    objFld[String(field)] = point.value;
+                    objFld[String(field)] = ah::round3(point.value);
                 }
             });
         }
