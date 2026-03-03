@@ -583,9 +583,7 @@ class RestApi {
                     else
                         objFld = obj[idCat].as<JsonObject>();
 
-                    char payload[20];
-                    snprintf(payload, 20, "%g", ah::round3(point.value));
-                    objFld[String(field)] = payload;
+                    objFld[String(field)] = round(point.value * 1000) / 1000.0;
                 }
             });
         }
