@@ -12,7 +12,7 @@ namespace DataManagement {
 
 class AggregatorSubscriber : public IDataSubscriber {
     public: /* types */
-        using SubscriptionCallback = std::function<void(std::map<SubscriptionTopic, DataPoint>&)>;
+        using SubscriptionCallback = std::function<void(std::map<SubscriptionTopic, DataPoint>&&)>;
 
     public:
         AggregatorSubscriber(SubscriptionCallback onUpdate)
@@ -35,7 +35,7 @@ class AggregatorSubscriber : public IDataSubscriber {
                 collection[topic] = point;
             });
 
-            onUpdate(collection);
+            onUpdate(std::move(collection));
         }
 
         SubscriberPriority getPriority() const override {

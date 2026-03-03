@@ -11,7 +11,7 @@ namespace DataManagement {
 
 class RestApiHelper {
     public: /* types */
-        using SubscriptionCallback = std::function<void(std::map<SubscriptionTopic, DataPoint>&)>;
+        using SubscriptionCallback = std::function<void(std::map<SubscriptionTopic, DataPoint>&&)>;
 
     public:
         RestApiHelper() = default;
@@ -30,7 +30,7 @@ class RestApiHelper {
                 collection[topic] = point;
             });
 
-            cb(collection);
+            cb(std::move(collection));
         }
 };
 

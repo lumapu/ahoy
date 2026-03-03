@@ -12,7 +12,7 @@ namespace DataManagement {
 
 class WebSubscriber : public IDataSubscriber {
     public: /* types */
-        using SubscriptionCallback = std::function<void(std::map<SubscriptionTopic, DataPoint>&)>;
+        using SubscriptionCallback = std::function<void(std::map<SubscriptionTopic, DataPoint>&&)>;
 
     public:
         WebSubscriber(SubscriptionCallback onUpdate)
@@ -22,10 +22,8 @@ class WebSubscriber : public IDataSubscriber {
         virtual ~WebSubscriber() = default;
 
         void onDataUpdate(const SubscriptionTopic& topic, const DataPoint& point) override {
-            //Log.info("onDataUpdate %2d %2d: %.2f", (uint8_t) topic.field, (uint8_t) topic.subCategory, point.value);
-
             if(topic.field == static_cast<uint8_t>(AhoyLib::InverterField::PayloadComplete)) {
-                onUpdate(data);
+                onUpdate(std::move(data));
                 data.clear();
             } else if(topic.category ==  static_cast<uint8_t>(SubscriptionTopic::Category::Inverter))
                 data[topic] = point;
@@ -42,7 +40,7 @@ class WebSubscriber : public IDataSubscriber {
                 }
             });
 
-            onUpdate(collection);
+            onUpdate(std::move(collection));
         }
 
         SubscriberPriority getPriority() const override {

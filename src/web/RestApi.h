@@ -571,7 +571,7 @@ class RestApi {
 
             obj["id"] = id;
 
-            dataClass.getInverter(id, [this, obj](std::map<DataManagement::SubscriptionTopic, DataManagement::DataPoint>& data) {
+            dataClass.getInverter(id, [this, obj](std::map<DataManagement::SubscriptionTopic, DataManagement::DataPoint>&& data) {
                 for(auto& [topic, point] : data) {
                     const char* cat = AhoyLib::ParserHelper::categoryToChar(static_cast<AhoyLib::InverterCategory>(topic.subCategory));
                     const char* field = AhoyLib::ParserHelper::fieldToChar(static_cast<AhoyLib::InverterField>(topic.field));

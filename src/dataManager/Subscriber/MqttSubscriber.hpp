@@ -12,7 +12,7 @@ namespace DataManagement {
 
 class MqttSubscriber : public IDataSubscriber {
     public: /* types */
-        using SubscriptionCallback = std::function<void(std::map<SubscriptionTopic, DataPoint>&)>;
+        using SubscriptionCallback = std::function<void(std::map<SubscriptionTopic, DataPoint>&&)>;
 
     public:
         MqttSubscriber(SubscriptionCallback onUpdate)
@@ -23,7 +23,7 @@ class MqttSubscriber : public IDataSubscriber {
 
         void onDataUpdate(const SubscriptionTopic& topic, const DataPoint& point) override {
             if(topic.field == static_cast<uint8_t>(AhoyLib::InverterField::PayloadComplete)) { // both inverter and inverter-sum
-                onUpdate(data);
+                onUpdate(std::move(data));
                 data.clear();
             } else if(topic.category == static_cast<uint8_t>(SubscriptionTopic::Category::Inverter)
                 || (topic.category == static_cast<uint8_t>(SubscriptionTopic::Category::InverterSum))
@@ -46,18 +46,18 @@ class MqttSubscriber : public IDataSubscriber {
 
                 if(collection.size() > 10) {
                     if(nullptr == cb)
-                        onUpdate(collection);
+                        onUpdate(std::move(collection));
                     else
-                        cb(collection);
+                        cb(std::move(collection));
 
                     collection.clear();
                 }
             }
 
             if(nullptr == cb)
-                onUpdate(collection);
+                onUpdate(std::move(collection));
             else
-                cb(collection);
+                cb(std::move(collection));
         }
 
         SubscriberPriority getPriority() const override {

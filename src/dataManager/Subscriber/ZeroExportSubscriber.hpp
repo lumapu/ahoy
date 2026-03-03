@@ -11,9 +11,10 @@
 
 namespace DataManagement {
 
+// automatially subscribes once inverter added / removed
 class ZeroExportSubscriber : public IDataSubscriber {
     public: /* types */
-        using SubscriptionCallback = std::function<void(const SubscriptionTopic& , DataPoint&)>;
+        using SubscriptionCallback = std::function<void(const uint8_t, const DataPoint&)>;
 
     public:
         ZeroExportSubscriber(SubscriptionCallback onUpdate)
@@ -23,7 +24,30 @@ class ZeroExportSubscriber : public IDataSubscriber {
         virtual ~ZeroExportSubscriber() = default;
 
         void onDataUpdate(const SubscriptionTopic& topic, const DataPoint& point) override {
-            onUpdate({{topic, point}});
+            onUpdate(topic.index, point);
+        }
+
+        void addInverter(uint8_t id) {
+            // check if already subscribed
+            if(std::find_if(subscriptions.begin(), subscriptions.end(), [id](const SubscriptionTopic& t) {
+                return t.index == id;
+            }) == subscriptions.end()) {
+                this->subscriptions.push_back(DataManagement::SubscriptionTopic::makeInverter(id, AhoyLib::InverterCategory::Total, AhoyLib::InverterField::Power));
+            }
+
+            // resubscribe to update the subscription list in the DataRegistry
+            Data.unsubscribe(this);
+            Data.subscribe(this);
+        }
+
+        void removeInverter(uint8_t id) {
+            subscriptions.erase(std::remove_if(subscriptions.begin(), subscriptions.end(), [id](const SubscriptionTopic& t) {
+                return t.index == id;
+            }), subscriptions.end());
+
+            // resubscribe to update the subscription list in the DataRegistry
+            Data.unsubscribe(this);
+            Data.subscribe(this);
         }
 
         SubscriberPriority getPriority() const override {
@@ -31,32 +55,12 @@ class ZeroExportSubscriber : public IDataSubscriber {
         }
 
         std::vector<SubscriptionTopic> getSubscriptions() const override {
-            return {
-                SubscriptionTopic(
-                    SubscriptionTopic::Category::Inverter,
-                    static_cast<uint8_t>(AhoyLib::InverterCategory::AcChannel),
-                    static_cast<uint8_t>(AhoyLib::InverterField::Power),
-                    SubscriptionTopic::ALL),
-                SubscriptionTopic(
-                    SubscriptionTopic::Category::Inverter,
-                    static_cast<uint8_t>(AhoyLib::InverterCategory::Total),
-                    static_cast<uint8_t>(AhoyLib::InverterField::YieldDay),
-                    SubscriptionTopic::ALL),
-                SubscriptionTopic(
-                    SubscriptionTopic::Category::Inverter,
-                    static_cast<uint8_t>(AhoyLib::InverterCategory::Status),
-                    static_cast<uint8_t>(AhoyLib::InverterField::PowerState),
-                    SubscriptionTopic::ALL),
-                SubscriptionTopic(
-                    SubscriptionTopic::Category::Inverter,
-                    static_cast<uint8_t>(AhoyLib::InverterCategory::Status),
-                    static_cast<uint8_t>(AhoyLib::InverterField::LastHeartbeat),
-                    SubscriptionTopic::ALL)
-            };
+            return this->subscriptions;
         }
 
     private:
         SubscriptionCallback onUpdate;
+        std::vector<SubscriptionTopic> subscriptions;
 };
 
 } // namespace DataManagement

@@ -68,8 +68,8 @@ WebServer::WebServer(IApp *app, HmSystem *sys)
         }
     }}
     , mUploadFail { false }
-    , liveSubscriber { [this](std::map<DataManagement::SubscriptionTopic, DataManagement::DataPoint> data) { onInverterUpdate(data); }}
-    , dashboardSubscriber { [this](std::map<DataManagement::SubscriptionTopic, DataManagement::DataPoint> data) { onDashboardUpdate(data); }}
+    , liveSubscriber { [this](std::map<DataManagement::SubscriptionTopic, DataManagement::DataPoint>&& data) { onInverterUpdate(std::move(data)); }}
+    , dashboardSubscriber { [this](std::map<DataManagement::SubscriptionTopic, DataManagement::DataPoint>&& data) { onDashboardUpdate(std::move(data)); }}
     #endif
     #if defined(ENABLE_PLUGIN_ZEROEXPORT) && defined(ENABLE_MQTT)
     , ze {nullptr}
@@ -950,7 +950,7 @@ AsyncWebServerResponse* WebServer::beginResponse(AsyncWebServerRequest *request,
     #endif
 }
 
-void WebServer::onInverterUpdate(std::map<DataManagement::SubscriptionTopic, DataManagement::DataPoint> data) {
+void WebServer::onInverterUpdate(std::map<DataManagement::SubscriptionTopic, DataManagement::DataPoint>&& data) {
     xSemaphoreTake(this->wsMutex, portMAX_DELAY);
 
     auto it = data.begin();
@@ -999,7 +999,7 @@ void WebServer::onInverterUpdate(std::map<DataManagement::SubscriptionTopic, Dat
     xSemaphoreGive(this->wsMutex);
 }
 
-void WebServer::onDashboardUpdate(std::map<DataManagement::SubscriptionTopic, DataManagement::DataPoint> data) {
+void WebServer::onDashboardUpdate(std::map<DataManagement::SubscriptionTopic, DataManagement::DataPoint>&& data) {
     xSemaphoreTake(this->wsMutex, portMAX_DELAY);
 
     this->wsJson.clear();

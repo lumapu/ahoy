@@ -11,7 +11,7 @@ namespace DataManagement {
 
 class DashboardSubscriber : public IDataSubscriber {
     public: /* types */
-        using SubscriptionCallback = std::function<void(std::map<SubscriptionTopic, DataPoint>&)>;
+        using SubscriptionCallback = std::function<void(std::map<SubscriptionTopic, DataPoint>&&)>;
 
     public:
         DashboardSubscriber(SubscriptionCallback onUpdate)
@@ -22,7 +22,7 @@ class DashboardSubscriber : public IDataSubscriber {
 
         void onDataUpdate(const SubscriptionTopic& topic, const DataPoint& point) override {
             std::map<SubscriptionTopic, DataPoint> collection {{topic, point}};
-            onUpdate(collection);
+            onUpdate(std::move(collection));
         }
 
         void getAllData() {
@@ -47,7 +47,7 @@ class DashboardSubscriber : public IDataSubscriber {
                 }
             });
 
-            onUpdate(collection);
+            onUpdate(std::move(collection));
         }
 
         SubscriberPriority getPriority() const override {

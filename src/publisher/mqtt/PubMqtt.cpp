@@ -17,7 +17,7 @@ PubMqtt::PubMqtt(IApp* app, HmSystem* sys, SubscriptionCb subscriptionCb)
     , sys {sys}
 
     , subscriptionCb {subscriptionCb}
-    , dataSubscriber {[this](std::map<DataManagement::SubscriptionTopic, DataManagement::DataPoint>& data) { onDataUpdate(data); }}
+    , dataSubscriber {[this](std::map<DataManagement::SubscriptionTopic, DataManagement::DataPoint>&& data) { onDataUpdate(std::move(data)); }}
 
     , enabled {false}
     , networkConnected {false}
@@ -242,7 +242,7 @@ void PubMqtt::unsubscribeExtern(const std::string subTopic) {
 void PubMqtt::sendDiscoveryConfig() {
     if(!this->enabled)
         return;
-    this->dataSubscriber.getAllData([this](std::map<DataManagement::SubscriptionTopic, DataManagement::DataPoint>& data) {
+    this->dataSubscriber.getAllData([this](std::map<DataManagement::SubscriptionTopic, DataManagement::DataPoint>&& data) {
         this->discovery.sendConfig(this->deviceName, this->config->topic, data);
     });
 }
@@ -356,7 +356,7 @@ bool PubMqtt::doesSubscriptionExist(const std::string& topic, uint8_t qos) {
 }
 
 
-void PubMqtt::onDataUpdate(std::map<DataManagement::SubscriptionTopic, DataManagement::DataPoint>& data) {
+void PubMqtt::onDataUpdate(std::map<DataManagement::SubscriptionTopic, DataManagement::DataPoint>&& data) {
     if(!this->client.connected() || !this->enabled)
         return;
 

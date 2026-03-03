@@ -174,8 +174,8 @@ class WebServer : public Component {
 
         AsyncWebServerResponse* beginResponse(AsyncWebServerRequest *request, int code, const String& contentType, const uint8_t * content, size_t len, AwsTemplateProcessor callback=nullptr);
 
-        void onInverterUpdate(std::map<DataManagement::SubscriptionTopic, DataManagement::DataPoint> data);
-        void onDashboardUpdate(std::map<DataManagement::SubscriptionTopic, DataManagement::DataPoint> data);
+        void onInverterUpdate(std::map<DataManagement::SubscriptionTopic, DataManagement::DataPoint>&& data);
+        void onDashboardUpdate(std::map<DataManagement::SubscriptionTopic, DataManagement::DataPoint>&& data);
 
 
         #ifdef ENABLE_PROMETHEUS_EP

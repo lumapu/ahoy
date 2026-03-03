@@ -63,7 +63,7 @@ class HmSystem : public Component {
 
     private:
         void zeroIvValues(bool checkAvail = false, bool skipYieldDay = true);
-        void aggregation(std::map<DataManagement::SubscriptionTopic, DataManagement::DataPoint>& data);
+        void aggregation(std::map<DataManagement::SubscriptionTopic, DataManagement::DataPoint>&& data);
 
     private:
         IApp* app;

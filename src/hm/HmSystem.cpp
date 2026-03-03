@@ -12,7 +12,7 @@ HmSystem::HmSystem(IApp* app, SunEvents* sunEvents)
     , radios {}
     , inverters {}
     , sunEvents {sunEvents}
-    , aggregatorSubscriber { [this](std::map<DataManagement::SubscriptionTopic, DataManagement::DataPoint>& data) { aggregation(data); }}
+    , aggregatorSubscriber { [this](std::map<DataManagement::SubscriptionTopic, DataManagement::DataPoint>&& data) { aggregation(std::move(data)); }}
 {
 }
 
@@ -283,7 +283,7 @@ void HmSystem::zeroIvValues(bool checkAvail, bool skipYieldDay) {
     });
 }
 
-void HmSystem::aggregation(std::map<DataManagement::SubscriptionTopic, DataManagement::DataPoint>& data) {
+void HmSystem::aggregation(std::map<DataManagement::SubscriptionTopic, DataManagement::DataPoint>&& data) {
     DataManagement::SubscriptionTopic lastTopic(255, 255, 255, 255);
 
     float sum = 0;

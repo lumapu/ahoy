@@ -17,6 +17,7 @@ ZeroExport::ZeroExport(IApp *app, HmSystem *sys)
     , sys {sys}
 
     , cfg {nullptr}
+    , subscriber {[this](const uint8_t index, const DataManagement::DataPoint& point) { this->inverterPowerData[index] = point; }}
 
     , mqttTopic {}
     , mqtt {nullptr}
@@ -668,7 +669,8 @@ void ZeroExport::eventNewDataAvailable(Inverter *iv) {
             }
 
             if (iv->lastHeartbeat > (millis() - 15000)) {
-                #warning subscribe PowerAC
+                DataManagement::DataPoint point = inverterPowerData[iv->getIndex()];
+                inv->power = point.value;
                 //inv->power = iv->getChannelFieldValue(CH0, FLD_PAC, rec);
 
 //                _log.addProperty("pM", inv->MaxPower);
@@ -1180,7 +1182,6 @@ void ZeroExport::sendLog(void) {
 void ZeroExport::clearLog(void) {
     _log.clear();
 }
-
 
 
 #endif /* #if defined(ENABLE_PLUGIN_ZEROEXPORT) */

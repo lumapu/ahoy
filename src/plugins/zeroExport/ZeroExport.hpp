@@ -32,6 +32,8 @@
 #include "../../config/SettingMqtt.h"
 #include "../../publisher/mqtt/PubMqtt.hpp"
 
+#include "../../dataManager/Subscriber/ZeroExportSubscriber.hpp"
+
 using namespace mqttHelper;
 
 class ZeroExport : public Component, public ConfigRegistry<ZeroExportGroup> {
@@ -84,6 +86,7 @@ class ZeroExport : public Component, public ConfigRegistry<ZeroExportGroup> {
         HmSystem *sys;
 
         SettingZeroExport *cfg;
+        DataManagement::ZeroExportSubscriber subscriber;
 
         std::string mqttTopic;
         PubMqtt *mqtt;
@@ -105,6 +108,7 @@ class ZeroExport : public Component, public ConfigRegistry<ZeroExportGroup> {
         std::vector<std::unique_ptr<ZeroExportGroup>> groups;
         SemaphoreHandle_t mutex;
         StaticSemaphore_t mutex_buffer;
+        std::map<uint8_t, DataManagement::DataPoint> inverterPowerData;
 
 };
 

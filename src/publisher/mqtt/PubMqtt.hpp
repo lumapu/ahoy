@@ -78,7 +78,7 @@ class PubMqtt : public Component {
 
         void onConnect(bool sessionPreset);
         bool doesSubscriptionExist(const std::string& topic, uint8_t qos);
-        void onDataUpdate(std::map<DataManagement::SubscriptionTopic, DataManagement::DataPoint>& data);
+        void onDataUpdate(std::map<DataManagement::SubscriptionTopic, DataManagement::DataPoint>&& data);
 
     protected:
         IApp* app;
