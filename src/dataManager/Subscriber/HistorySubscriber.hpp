@@ -31,7 +31,6 @@ class HistorySubscriber : public IDataSubscriber {
         }
 
         std::vector<SubscriptionTopic> getSubscriptions() const override {
-            #warning subscribe total values from aggregator once available!
             return {
                 SubscriptionTopic(
                     SubscriptionTopic::Category::InverterSum,

@@ -21,8 +21,7 @@ class DashboardSubscriber : public IDataSubscriber {
         virtual ~DashboardSubscriber() = default;
 
         void onDataUpdate(const SubscriptionTopic& topic, const DataPoint& point) override {
-            std::map<SubscriptionTopic, DataPoint> collection;
-            collection[topic] = point;
+            std::map<SubscriptionTopic, DataPoint> collection {{topic, point}};
             onUpdate(collection);
         }
 

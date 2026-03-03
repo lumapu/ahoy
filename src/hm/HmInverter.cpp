@@ -241,7 +241,6 @@ bool Inverter::setDevControlRequest(uint8_t cmd) {
         if(Restart == cmd)
             reset();
         else if(TurnOff == cmd) {
-            InverterStatus last = this->status;
             this->status = InverterStatus::Standby;
             #warning update data class!
         } else if((TurnOn == cmd) && (InverterStatus::Standby == this->status)) {
