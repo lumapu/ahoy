@@ -250,7 +250,7 @@ void WebServer::setup(Settings::Config *config
                 else if(wsType == "ze") {
                     if (std::none_of(webSocket.begin(), webSocket.end(), [clientId](const auto& pair) { return pair.second == clientId; })) {
                         webSocket.emplace_back(WebsocketType::ZeroExport, clientId);
-                        //payloadEvent(RealTimeRunData_Debug, mSys->findInverterById(0));
+                        Timer.once([this]() { payloadEventZeroExport(); }, 0, Scheduler::Type::Unknown);
                     }
                 }
                 #endif
@@ -345,21 +345,6 @@ AsyncWebServer *WebServer::getWebSrvPtr(void) {
     return &mWeb;
 }
 
-/*void WebServer::payloadEvent(uint8_t cmd, Inverter *iv) {
-    if(nullptr == iv)
-        return;
-
-    for (const auto& [type, clientId] : this->webSocket) {
-        if(WebsocketType::Live == type)
-            payloadEventLive(cmd, iv);
-
-        #if defined(ENABLE_PLUGIN_ZEROEXPORT) && defined(ENABLE_MQTT)
-        else if(WebsocketType::ZeroExport == type)
-            payloadEventZeroExport();
-        #endif
-    }
-}*/
-
 #if defined(ENABLE_PLUGIN_ZEROEXPORT) && defined(ENABLE_MQTT)
 void WebServer::payloadEventZeroExport() {
     xSemaphoreTake(this->wsMutex, portMAX_DELAY);
@@ -369,16 +354,16 @@ void WebServer::payloadEventZeroExport() {
 
     this->ze->forEachCfg([grpArr](ZeroExportGroup& grp) {
         JsonObject grpObj = grpArr.createNestedObject();
-        grpObj[F("id")] = grp.id;
-        grpObj[F("sleep")] = grp.sleep;
-        grpObj[F("RegelabweichungSum")] = grp.RegelabweichungSum;
-        grpObj[F("RegelabweichungL1")] = grp.RegelabweichungL1;
-        grpObj[F("RegelabweichungL2")] = grp.RegelabweichungL2;
-        grpObj[F("RegelabweichungL3")] = grp.RegelabweichungL3;
-        grpObj[F("powerSum")] = grp.powerSum;
-        grpObj[F("powerL1")] = grp.powerL1;
-        grpObj[F("powerL2")] = grp.powerL2;
-        grpObj[F("powerL3")] = grp.powerL3;
+        grpObj["id"] = grp.id;
+        grpObj["sleep"] = grp.sleep;
+        grpObj["RegelabweichungSum"] = grp.RegelabweichungSum;
+        grpObj["RegelabweichungL1"] = grp.RegelabweichungL1;
+        grpObj["RegelabweichungL2"] = grp.RegelabweichungL2;
+        grpObj["RegelabweichungL3"] = grp.RegelabweichungL3;
+        grpObj["powerSum"] = grp.powerSum;
+        grpObj["powerL1"] = grp.powerL1;
+        grpObj["powerL2"] = grp.powerL2;
+        grpObj["powerL3"] = grp.powerL3;
 
         JsonArray ivArr = grpObj.createNestedArray(F("inverters"));
         grp.loopThroughInverters([ivArr](ZeroExportGroupInverter *iv) {
@@ -953,6 +938,8 @@ AsyncWebServerResponse* WebServer::beginResponse(AsyncWebServerRequest *request,
 void WebServer::onInverterUpdate(std::map<DataManagement::SubscriptionTopic, DataManagement::DataPoint>&& data) {
     xSemaphoreTake(this->wsMutex, portMAX_DELAY);
 
+    #warning check if websocket is active
+
     auto it = data.begin();
     while (it != data.end()) {
         this->wsJson.clear();
@@ -996,11 +983,17 @@ void WebServer::onInverterUpdate(std::map<DataManagement::SubscriptionTopic, Dat
         }
     }
 
+    #if defined(ENABLE_PLUGIN_ZEROEXPORT)
+    payloadEventZeroExport();
+    #endif
+
     xSemaphoreGive(this->wsMutex);
 }
 
 void WebServer::onDashboardUpdate(std::map<DataManagement::SubscriptionTopic, DataManagement::DataPoint>&& data) {
     xSemaphoreTake(this->wsMutex, portMAX_DELAY);
+
+    #warning check if websockets are active
 
     this->wsJson.clear();
     for(auto& [topic, point] : data) {

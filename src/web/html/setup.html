@@ -2142,7 +2142,7 @@
                 modal("{#ZE_GROUP_EDIT_MODAL}: " + obj.name, html);
 
 //                hidePmTypeSettings(document.getElementById("pm_type"));
-                hideBattCfg(document.getElementById("batCfg"));
+                //hideBattCfg(document.getElementById("batCfg"));
 
                 function save(id, pos) {
                     let el = {
@@ -2294,8 +2294,9 @@ invPmGetPower: 1
                 let lines = []
 
                 let ivList = []
+                let id = 0
                 for(iv of settings.dtu.iv) {
-                    ivList.push([iv.id, iv.name])
+                    ivList.push([id++, iv.name])
                 }
 
                 let invPmTargetList = [
@@ -2332,7 +2333,7 @@ invPmGetPower: 1
 
                 let inv = 0
                 for(let el of o.inverters) {
-                    if(el.del)
+                    if(el.pos < 0)
                         continue
 
                     lines.push(
