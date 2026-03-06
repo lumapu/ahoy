@@ -936,10 +936,13 @@ AsyncWebServerResponse* WebServer::beginResponse(AsyncWebServerRequest *request,
 }
 
 void WebServer::onInverterUpdate(std::map<DataManagement::SubscriptionTopic, DataManagement::DataPoint>&& data) {
+    // check if websocket is active
+    if(this->webSocket.end() == std::find_if(this->webSocket.begin(), this->webSocket.end(), [](const auto& pair) {
+        return ((pair.first == WebsocketType::Live) || (pair.first == WebsocketType::ZeroExport));
+    }))
+        return;
+
     xSemaphoreTake(this->wsMutex, portMAX_DELAY);
-
-    #warning check if websocket is active
-
     auto it = data.begin();
     while (it != data.end()) {
         this->wsJson.clear();
@@ -983,17 +986,19 @@ void WebServer::onInverterUpdate(std::map<DataManagement::SubscriptionTopic, Dat
         }
     }
 
+    xSemaphoreGive(this->wsMutex);
+
     #if defined(ENABLE_PLUGIN_ZEROEXPORT)
     payloadEventZeroExport();
     #endif
-
-    xSemaphoreGive(this->wsMutex);
 }
 
 void WebServer::onDashboardUpdate(std::map<DataManagement::SubscriptionTopic, DataManagement::DataPoint>&& data) {
-    xSemaphoreTake(this->wsMutex, portMAX_DELAY);
+    // check if websocket is active
+    if(this->webSocket.end() == std::find_if(this->webSocket.begin(), this->webSocket.end(), [](const auto& pair) { return pair.first == WebsocketType::Dashboard; }))
+        return;
 
-    #warning check if websockets are active
+    xSemaphoreTake(this->wsMutex, portMAX_DELAY);
 
     this->wsJson.clear();
     for(auto& [topic, point] : data) {

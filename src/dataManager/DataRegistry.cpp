@@ -97,6 +97,7 @@ void DataRegistry::getAll(const SubscriptionTopic& triggerTopic, GetAllCb cb) co
             continue;
 
         cb(topic, dataPoint);
+        yield();
     }
 
     xSemaphoreGive(mutex);
