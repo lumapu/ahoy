@@ -60,7 +60,6 @@ class ZeroExport : public Component, public ConfigRegistry<ZeroExportGroup> {
         void eventAckSetLimit(Inverter *iv);
         void eventAckSetPower(Inverter *iv);
         void eventAckSetReboot(Inverter *iv);
-        void eventNewDataAvailable(Inverter *iv);
 
         bool onMqttMessage(const std::string& topic, const std::string& payload);
         bool onMqttMessage(const char* topic, const uint8_t* payload, size_t len);
@@ -68,6 +67,8 @@ class ZeroExport : public Component, public ConfigRegistry<ZeroExportGroup> {
         DynamicJsonHandler* getLog();
 
     private:
+        void eventNewDataAvailable(uint8_t index, DataManagement::DataPoint point);
+
         bool putQueue(ExportQueue item);
         bool getQueue(ExportQueue *value);
         uint8_t getQueueItems();
@@ -108,7 +109,6 @@ class ZeroExport : public Component, public ConfigRegistry<ZeroExportGroup> {
         std::vector<std::unique_ptr<ZeroExportGroup>> groups;
         SemaphoreHandle_t mutex;
         StaticSemaphore_t mutex_buffer;
-        std::map<uint8_t, DataManagement::DataPoint> inverterPowerData;
 
 };
 

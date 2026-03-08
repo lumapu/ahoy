@@ -17,7 +17,7 @@ ZeroExport::ZeroExport(IApp *app, HmSystem *sys)
     , sys {sys}
 
     , cfg {nullptr}
-    , subscriber {[this](const uint8_t index, const DataManagement::DataPoint& point) { this->inverterPowerData[index] = point; }}
+    , subscriber {[this](const uint8_t index, const DataManagement::DataPoint& point) { eventNewDataAvailable(index, point); }}
 
     , mqttTopic {}
     , mqtt {nullptr}
@@ -632,19 +632,22 @@ void ZeroExport::eventAckSetReboot(Inverter *iv) {
 
 
 
-void ZeroExport::eventNewDataAvailable(Inverter *iv) {
+void ZeroExport::eventNewDataAvailable(uint8_t index, DataManagement::DataPoint point) {
     if ((!this->isInitialized) || (!this->cfg->enabled))
         return;
 
-    forEachCfg([this, iv](ZeroExportGroup& grp) {
+    Inverter* iv = this->sys->findInverterById(index);
+    if(nullptr == iv)
+        return;
+
+    forEachCfg([this, iv, point](ZeroExportGroup& grp) {
         if (!grp.enabled)
             return true;
 
-        grp.loopThroughInverters([this ,iv, &grp](ZeroExportGroupInverter *inv) {
-            if (inv == nullptr) {
-// TODO: Log
-                return true;
-            }
+        grp.loopThroughInverters([this ,iv, point, &grp](ZeroExportGroupInverter *inv) {
+            if (inv == nullptr)
+                return true; // TODO: Log
+
             if (!inv->enabled)
                 return true;
 
@@ -669,7 +672,6 @@ void ZeroExport::eventNewDataAvailable(Inverter *iv) {
             }
 
             if (iv->lastHeartbeat > (millis() - 15000)) {
-                DataManagement::DataPoint point = inverterPowerData[iv->getIndex()];
                 inv->power = point.value;
                 //inv->power = iv->getChannelFieldValue(CH0, FLD_PAC, rec);
 
