@@ -53,6 +53,19 @@ void ZeroExport::setup(SettingZeroExport *cfg, Powermeter *pm, Battery *bat, con
         this->mqtt->subscribe("ze/ctrl/#", PubMqtt::QOS_2);
 
     this->isInitialized = true;
+
+
+    forEachCfg([this](ZeroExportGroup& grp) {
+        if (!grp.enabled)
+            return true;
+
+        grp.loopThroughInverters([this, &grp](ZeroExportGroupInverter *grpInv) {
+            this->subscriber.addInverter(grpInv->getId());
+            return true;
+        });
+
+        return true;
+    });
 }
 
 
@@ -635,6 +648,8 @@ void ZeroExport::eventAckSetReboot(Inverter *iv) {
 void ZeroExport::eventNewDataAvailable(uint8_t index, DataManagement::DataPoint point) {
     if ((!this->isInitialized) || (!this->cfg->enabled))
         return;
+
+    Log.info("ze: new data avail: %d, power: %.2f", index, point.value);
 
     Inverter* iv = this->sys->findInverterById(index);
     if(nullptr == iv)

@@ -32,7 +32,7 @@ class ZeroExportSubscriber : public IDataSubscriber {
             if(std::find_if(subscriptions.begin(), subscriptions.end(), [id](const SubscriptionTopic& t) {
                 return t.index == id;
             }) == subscriptions.end()) {
-                this->subscriptions.push_back(DataManagement::SubscriptionTopic::makeInverter(id, AhoyLib::InverterCategory::Total, AhoyLib::InverterField::Power));
+                this->subscriptions.push_back(DataManagement::SubscriptionTopic::makeInverter(id, AhoyLib::InverterCategory::AcChannel, AhoyLib::InverterField::Power));
             }
 
             // resubscribe to update the subscription list in the DataRegistry
@@ -51,7 +51,7 @@ class ZeroExportSubscriber : public IDataSubscriber {
         }
 
         SubscriberPriority getPriority() const override {
-            return SubscriberPriority::Low;
+            return SubscriberPriority::Critical;
         }
 
         std::vector<SubscriptionTopic> getSubscriptions() const override {
