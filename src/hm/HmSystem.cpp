@@ -295,7 +295,7 @@ void HmSystem::aggregation(std::map<DataManagement::SubscriptionTopic, DataManag
                 lastTopic = topic;
             else {
                 // publish
-                Data.setAggregationData(lastTopic, sum);
+                Data.setAggregationData(lastTopic, sum, 0);
             }
             sum = point.value;
         } else
@@ -312,7 +312,7 @@ void HmSystem::aggregation(std::map<DataManagement::SubscriptionTopic, DataManag
     if(updateInverterNum) {
         lastTopic.subCategory = static_cast<uint8_t>(AhoyLib::InverterCategory::Total);
         lastTopic.field = static_cast<uint8_t>(AhoyLib::InverterField::NumberOfActiveInverters);
-        Data.setAggregationData(lastTopic, inverterCount);
+        Data.setAggregationData(lastTopic, inverterCount, 0);
     } else
-        Data.setAggregationData(lastTopic, sum);
+        Data.setAggregationData(lastTopic, sum, 0);
 }

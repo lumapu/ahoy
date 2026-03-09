@@ -52,8 +52,8 @@ bool InverterProcessor::processPayload(Inverter* iv, const uint8_t cmd, const ui
 
     Parser parser = iv->getParser(cmd);
     iv->lastHeartbeat = ts;
-    Data.setInverterData(iv->getIndex(), InverterCategory::Status, InverterField::PowerState, static_cast<uint8_t>(iv->setHeartbeat(ts)));
-    Data.setInverterData(iv->getIndex(), InverterCategory::Status, InverterField::LastHeartbeat, 1.0f);
+    Data.setInverterData(iv->getIndex(), InverterCategory::Status, InverterField::PowerState, static_cast<uint8_t>(iv->setHeartbeat(ts)), ts);
+    Data.setInverterData(iv->getIndex(), InverterCategory::Status, InverterField::LastHeartbeat, 1.0f, ts);
 
     if((parser.pyldLen != len) && (0 != parser.pyldLen)) {
         if(this->serialDebug) {
@@ -161,11 +161,11 @@ bool InverterProcessor::processPayload(Inverter* iv, const uint8_t cmd, const ui
             }
         }
 
-        Data.setInverterData(iv->getIndex(), assignment.category, assignment.field, value);
+        Data.setInverterData(iv->getIndex(), assignment.category, assignment.field, value, ts);
     }
 
-    Data.setInverterData(iv->getIndex(), InverterCategory::Status, InverterField::Rssi, rssi);
-    Data.setInverterData(iv->getIndex(), InverterCategory::Status, InverterField::PayloadComplete, 1.0f);
+    Data.setInverterData(iv->getIndex(), InverterCategory::Status, InverterField::Rssi, rssi, ts);
+    Data.setInverterData(iv->getIndex(), InverterCategory::Status, InverterField::PayloadComplete, 1.0f, ts);
 
     return true;
 }

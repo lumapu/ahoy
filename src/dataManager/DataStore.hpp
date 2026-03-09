@@ -38,8 +38,8 @@ class DataStore : public Component {
         void clear();
 
         void set(const SubscriptionTopic& topic, float value, uint32_t ttl = DataPoint::Infinity);
-        void setInverterData(uint8_t inverterId, AhoyLib::InverterCategory category, AhoyLib::InverterField field, float value);
-        void setAggregationData(const SubscriptionTopic& topic, float value);
+        void setInverterData(uint8_t inverterId, AhoyLib::InverterCategory category, AhoyLib::InverterField field, float value, uint32_t ts);
+        void setAggregationData(const SubscriptionTopic& topic, float value, uint32_t ts);
 
         void setPowermeterData(SubscriptionTopic::PowermeterField field, float value);
         void setForecastData(SubscriptionTopic::ForecastField field, float value);

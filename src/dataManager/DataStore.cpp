@@ -44,17 +44,21 @@ void DataStore::set(const SubscriptionTopic& topic, float value, uint32_t ttl) {
     registry.update(topic, value, ttl);
 }
 
-void DataStore::setInverterData(uint8_t inverterId, AhoyLib::InverterCategory category, AhoyLib::InverterField field, float value) {
+void DataStore::setInverterData(uint8_t inverterId, AhoyLib::InverterCategory category, AhoyLib::InverterField field, float value, uint32_t ts) {
     SubscriptionTopic topic = SubscriptionTopic::makeInverter(inverterId, category, field);
-    registry.update(topic, value, 5000);
+    if(ts == 0) {
+        ts = Timer.getTimestamp();
+        ts = ts - (ts % 86400); // last midnight
+    }
+    registry.update(topic, value, 5000, ts);
 }
 
-void DataStore::setAggregationData(const SubscriptionTopic& topic, float value) {
+void DataStore::setAggregationData(const SubscriptionTopic& topic, float value, uint32_t ts) {
     SubscriptionTopic newTopic = topic;
 
     newTopic.category = static_cast<uint8_t>(SubscriptionTopic::Category::InverterSum);
     newTopic.index = DataManagement::SubscriptionTopic::ALL;
-    registry.update(newTopic, value, 5000);
+    registry.update(newTopic, value, 5000, ts);
 }
 
 void DataStore::setPowermeterData(SubscriptionTopic::PowermeterField field, float value) {

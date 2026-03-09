@@ -649,8 +649,6 @@ void ZeroExport::eventNewDataAvailable(uint8_t index, DataManagement::DataPoint 
     if ((!this->isInitialized) || (!this->cfg->enabled))
         return;
 
-    Log.info("ze: new data avail: %d, power: %.2f", index, point.value);
-
     Inverter* iv = this->sys->findInverterById(index);
     if(nullptr == iv)
         return;
