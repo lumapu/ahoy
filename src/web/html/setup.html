@@ -388,7 +388,9 @@
 
                 let obj = {}
 
-                if(undefined === pos) {
+                const newIv = (undefined === pos);
+
+                if(newIv) {
                     pos = getNextPos(settings.dtu.iv)
                     obj = {
                         pos: pos,
@@ -482,6 +484,7 @@
                         ml("div", {id: "setcmt"}, [
                             divRow("{#INV_FREQUENCY}", select("freq", obj.freq, cmtFreq)),
                             divRow("{#INV_POWER_LEVEL}", select("cmtPa", obj.pa, cmtPa)),
+                            divRow("{#INV_CHANNEL_HOPPING}", checkbox("hop", "", obj.hop)),
                             divRow("{#INV_SEARCH}", ml("input", {type: "button", value: "{#BTN_SEARCH}", class: "btn", onclick: function() { cmtSearch(); }}, null))
                         ]),
                         /*ENDIF_ESP32*/
@@ -503,7 +506,7 @@
                         ml("div", {id: "res"}, ""),
                         ml("div", {class: "flex"}, [
                             ml("input", {type: "button", value: "{#BTN_CANCEL}", class: "mr-2", onclick: function() { modalClose() }}),
-                            ml("input", {id: "btnDone", type: "button", value: decode((undefined === pos) ? "{#BTN_DONE}" : "{#BTN_CLOSE}"), onclick: function() { save(pos) }})
+                            ml("input", {id: "btnDone", type: "button", value: decode((undefined === pos) ? "{#BTN_DONE}" : "{#BTN_CLOSE}"), onclick: function() { save(pos, newIv) }})
                         ])
                     ])
                 ]);
@@ -547,7 +550,7 @@
                 modal((undefined === pos) ? "{#INV_ADD_MODAL} " : "{#INV_EDIT_MODAL}: " + obj.name, html)
                 ser.dispatchEvent(new Event('change'));
 
-                function save(pos) {
+                function save(pos, newIv) {
                     let sn = get("sn")
                     if(sn[0] == 'A')
                         sn = convHerf(sn)
@@ -561,6 +564,7 @@
                         sn: sn,
                         freq: get("freq"),
                         pa: ((isNrf) ? get("nrfPa") : get("cmtPa")),
+                        hop: ((isNrf) ? false : get("hop")),
                         dis: get("dis"),
                         restartAtMidnight: get("restartAtMidnight"),
                         yield: [],
@@ -573,7 +577,7 @@
                         iv.chName[i] = get("ch_n" + i)
                     }
 
-                    if(undefined !== pos) {
+                    if(!newIv) {
                         if(settings.dtu.iv[pos].sn == iv.sn.toString(16)) // edit
                             settings.dtu.iv.splice(pos, 1, iv)
                         else { // change sn

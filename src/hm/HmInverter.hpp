@@ -123,6 +123,7 @@ class Inverter : public HmInverterCommunication {
         void printHeuristicsStatus() const;
         void sendControlPacket(uint8_t cmd, bool isRetransmit, uint16_t timeout);
         void prepareDevInformCmd(uint8_t cmd, uint32_t ts, bool isRetransmit, uint16_t timeout, uint8_t reqfld=TX_REQ_INFO);
+        void setChannelHoppingMode(bool enable);
 
         bool hasIndex() const;
         uint8_t getIndex() const;
@@ -179,6 +180,7 @@ class Inverter : public HmInverterCommunication {
         bool commEnabled;
         bool disableNightCommunication;
         bool restartAtMidnight;
+        bool hasChannelHopping;
         std::array<double, 6> yieldCorrection;
         std::array<uint16_t, 6> channelMaxPower;
         std::array<std::string, 6> channelName;

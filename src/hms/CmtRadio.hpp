@@ -13,6 +13,7 @@
 class CmtRadio : public Radio {
     private: /* types */
         static constexpr uint64_t DefaultDtuSn = 0x81001765;
+        static constexpr int8_t channelHoppingPattern[3] = {1, -2, 1}; // the array holds the change to prior sent channel -> 0 -> 1 -> -1 -> 0 ...
 
     public:
         CmtRadio(SettingCmt *cfg);
@@ -59,6 +60,8 @@ class CmtRadio : public Radio {
         uint8_t catchIvCh;
         uint8_t catchIvToCh;
         bool catchForceChannel;
+        bool hoppingActive;
+        uint8_t channelHoppingPosition;
 };
 
 #endif /*__HMS_RADIO_H__*/

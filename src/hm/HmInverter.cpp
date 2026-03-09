@@ -14,6 +14,8 @@ Inverter::Inverter(const HmSerial &serial)
     , radioId { .b = {0x01, this->info.serial.b[3], this->info.serial.b[2], this->info.serial.b[1], this->info.serial.b[0]}}
     , commEnabled {true}
     , disableNightCommunication {false}
+    , restartAtMidnight {false}
+    , hasChannelHopping {false}
     , channelName {"", "", "", "", "", ""}
     , alarmMesIndex {0}
     , heuristics {*this, (this->info.generation == Generation::HM || this->info.generation == Generation::MI)}
@@ -210,6 +212,10 @@ void Inverter::sendControlPacket(uint8_t cmd, bool isRetransmit, uint16_t timeou
 void Inverter::prepareDevInformCmd(uint8_t cmd, uint32_t ts, bool isRetransmit, uint16_t timeout, uint8_t reqfld) {
     if(this->radio)
         this->radio->prepareDevInformCmd(this, cmd, ts, this->alarmLastId, isRetransmit, timeout, reqfld);
+}
+
+void Inverter::setChannelHoppingMode(bool enable) {
+    this->hasChannelHopping = enable;
 }
 
 bool Inverter::hasIndex() const {

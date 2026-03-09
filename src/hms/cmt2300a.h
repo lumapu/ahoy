@@ -385,6 +385,10 @@ class Cmt2300a {
                 mRqstCh = ch;
         }
 
+        inline void switchChannelRelative(int8_t diff) {
+            mRqstCh = mCurCh + diff;
+        }
+
         inline uint32_t getFreqKhz(void) {
             if(0xff != mRqstCh)
                 return getBaseFreqMhz() * 1000 + (mRqstCh * FREQ_STEP_KHZ);

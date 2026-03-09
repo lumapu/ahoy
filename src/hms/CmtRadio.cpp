@@ -17,6 +17,8 @@ CmtRadio::CmtRadio(SettingCmt *cfg)
     , catchIvCh {0}
     , catchIvToCh {0}
     , catchForceChannel {false}
+    , hoppingActive {false}
+    , channelHoppingPosition {0}
 {
     this->type = Component::Type::CmtRadio;
 }
@@ -179,6 +181,8 @@ void CmtRadio::sendPacket(Inverter *iv, uint8_t len, bool isRetransmit, bool app
         Log.info(msg);
     }
 
+    this->hoppingActive = iv->hasChannelHopping;
+    this->channelHoppingPosition = 0;
     CmtStatus status = this->cmt.tx(mTxBuf.data(), len);
     this->lastMillis = millis();
     if(CmtStatus::SUCCESS != status) {
@@ -232,6 +236,12 @@ void CmtRadio::sendSwitchChCmd(Inverter *iv, uint8_t ch) {
 void CmtRadio::getRx(void) {
     packet_t p;
     p.millis = millis() - this->lastMillis;
+
+    if(this->hoppingActive) {
+        this->channelHoppingPosition = (this->channelHoppingPosition + 1) % 3;
+        this->cmt.switchChannelRelative(this->channelHoppingPattern[this->channelHoppingPosition]);
+    }
+
     if(CmtStatus::SUCCESS == this->cmt.getRx(p.packet, &p.len, 28, &p.rssi)) {
         p.ch = 0; // not used for CMT inverters
         mBufCtrl.push(p);
