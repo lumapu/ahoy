@@ -249,6 +249,12 @@ class Cmt2300a {
             if(!cmtSwitchStatus(CMT2300A_GO_STBY, CMT2300A_STA_STBY))
                 return CmtStatus::ERR_SWITCH_STATE;
 
+            if(0xff != mRqstCh) {
+                mCurCh = mRqstCh;
+                mRqstCh = 0xff;
+                mSpi.writeReg(CMT2300A_CUS_FREQ_CHNL, mCurCh);
+            }
+
             mInRxMode   = false;
             mCusIntFlag = mSpi.readReg(CMT2300A_CUS_INT_FLAG);
 

@@ -245,6 +245,7 @@ void CmtRadio::getRx(void) {
     if(CmtStatus::SUCCESS == this->cmt.getRx(p.packet, &p.len, 28, &p.rssi)) {
         p.ch = 0; // not used for CMT inverters
         mBufCtrl.push(p);
+        Log.debug(DebugPrint::Function::Inverter, "rx len: %d", p.len);
     }
 
     if(p.packet[9] > ALL_FRAMES) { // indicates last frame
