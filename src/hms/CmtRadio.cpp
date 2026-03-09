@@ -238,8 +238,8 @@ void CmtRadio::getRx(void) {
     p.millis = millis() - this->lastMillis;
 
     if(this->hoppingActive) {
-        this->channelHoppingPosition = (this->channelHoppingPosition + 1) % 3;
         this->cmt.switchChannelRelative(this->channelHoppingPattern[this->channelHoppingPosition]);
+        this->channelHoppingPosition = (this->channelHoppingPosition + 1) % 3;
     }
 
     if(CmtStatus::SUCCESS == this->cmt.getRx(p.packet, &p.len, 28, &p.rssi)) {
