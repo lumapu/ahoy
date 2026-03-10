@@ -22,6 +22,8 @@
 
 #include "../../config/plugin/powermeter/SettingPowermeter.h"
 
+#include "../../dataManager/DataStore.hpp"
+
 #include "../../utils/ConfigRegistry.hpp"
 #include "../../utils/HttpClient/HttpClientQueue.hpp"
 #if defined(ENABLE_MQTT)
@@ -52,6 +54,9 @@ class Powermeter : public Component, public ConfigRegistry<PowermeterCfg> {
     public: /* types */
         using NewDataCb = std::function<void(void)>;
         static constexpr uint32_t DeferedDeleteTimeout = 10 * 1000; // milliseconds
+
+        using SubscriptionTopic = DataManagement::SubscriptionTopic;
+        using PowermeterField = DataManagement::SubscriptionTopic::PowermeterField;
 
     private: /* types */
         static constexpr uint8_t noWaitTime = 0; // seconds

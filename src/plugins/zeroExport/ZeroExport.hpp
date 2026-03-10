@@ -41,6 +41,8 @@ class ZeroExport : public Component, public ConfigRegistry<ZeroExportGroup> {
         constexpr static uint8_t GroupWrLimitMinDiff = 2;
         constexpr static uint8_t MaxQueueEntries = 64;
 
+        using PowermeterField = DataManagement::SubscriptionTopic::PowermeterField;
+
         struct ExportQueue {
             uint8_t group;
             uint8_t inv;
@@ -68,6 +70,7 @@ class ZeroExport : public Component, public ConfigRegistry<ZeroExportGroup> {
 
     private:
         void eventNewDataAvailable(uint8_t index, DataManagement::DataPoint point);
+        void eventPowermeterUpdate(const uint8_t index, const DataManagement::SubscriptionTopic::PowermeterField field, const DataManagement::DataPoint& point);
 
         bool putQueue(ExportQueue item);
         bool getQueue(ExportQueue *value);

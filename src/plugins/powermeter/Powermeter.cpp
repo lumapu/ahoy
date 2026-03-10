@@ -280,6 +280,13 @@ void Powermeter::loop_Type_Shelly(PowermeterCfg& cfg, uint8_t cfgId, uint8_t cfg
                 cfg->consum = evaluateJsonExpression(*doc, cfg->jsonPathConsum);
                 cfg->deliver = evaluateJsonExpression(*doc, cfg->jsonPathDeliver);
 
+                Data.set(SubscriptionTopic::makePowermeter(cfg->id, PowermeterField::Power), cfg->powerSum);
+                Data.set(SubscriptionTopic::makePowermeter(cfg->id, PowermeterField::PowerL1), cfg->powerL1);
+                Data.set(SubscriptionTopic::makePowermeter(cfg->id, PowermeterField::PowerL2), cfg->powerL2);
+                Data.set(SubscriptionTopic::makePowermeter(cfg->id, PowermeterField::PowerL3), cfg->powerL3);
+                Data.set(SubscriptionTopic::makePowermeter(cfg->id, PowermeterField::Import), cfg->consum);
+                Data.set(SubscriptionTopic::makePowermeter(cfg->id, PowermeterField::Export), cfg->deliver);
+
                 cfg->setPower(cfg->powerSum, PowermeterCfg::TargetType::Sum);
                 cfg->setPower(cfg->powerL1, PowermeterCfg::TargetType::L1);
                 cfg->setPower(cfg->powerL2, PowermeterCfg::TargetType::L2);
@@ -514,6 +521,13 @@ void Powermeter::loop_Type_Tibber(PowermeterCfg& cfg, uint8_t cfgId, uint8_t cfg
                             cfg->consum = _powerMeterImport / 1000.0f; // Wh -> kWh
                             cfg->deliver = _powerMeterExport / 1000.0f; // Wh -> kWh
 
+                            Data.set(SubscriptionTopic::makePowermeter(cfg->id, PowermeterField::Power), cfg->powerSum);
+                            Data.set(SubscriptionTopic::makePowermeter(cfg->id, PowermeterField::PowerL1), cfg->powerL1);
+                            Data.set(SubscriptionTopic::makePowermeter(cfg->id, PowermeterField::PowerL2), cfg->powerL2);
+                            Data.set(SubscriptionTopic::makePowermeter(cfg->id, PowermeterField::PowerL3), cfg->powerL3);
+                            Data.set(SubscriptionTopic::makePowermeter(cfg->id, PowermeterField::Import), cfg->consum);
+                            Data.set(SubscriptionTopic::makePowermeter(cfg->id, PowermeterField::Export), cfg->deliver);
+
                             cfg->setPower(cfg->powerSum, PowermeterCfg::TargetType::Sum);
                             cfg->setPower(cfg->powerL1, PowermeterCfg::TargetType::L1);
                             cfg->setPower(cfg->powerL2, PowermeterCfg::TargetType::L2);
@@ -661,6 +675,13 @@ void Powermeter::loop_Type_Shrdzm(PowermeterCfg& cfg, uint8_t cfgId, uint8_t cfg
                 //cfg->consum = evaluateJsonExpression(*doc, cfg->jsonPathConsum);
                 //cfg->deliver = evaluateJsonExpression(*doc, cfg->jsonPathDeliver);
 
+                Data.set(SubscriptionTopic::makePowermeter(cfg->id, PowermeterField::Power), cfg->powerSum);
+                /*Data.set(SubscriptionTopic::makePowermeter(cfg->id, PowermeterField::PowerL1), cfg->powerL1);
+                Data.set(SubscriptionTopic::makePowermeter(cfg->id, PowermeterField::PowerL2), cfg->powerL2);
+                Data.set(SubscriptionTopic::makePowermeter(cfg->id, PowermeterField::PowerL3), cfg->powerL3);
+                Data.set(SubscriptionTopic::makePowermeter(cfg->id, PowermeterField::Import), cfg->consum);
+                Data.set(SubscriptionTopic::makePowermeter(cfg->id, PowermeterField::Export), cfg->deliver);*/
+
                 cfg->setPower(cfg->powerSum, PowermeterCfg::TargetType::Sum);
                 //cfg->setPower(cfg->powerL1, PowermeterCfg::TargetType::L1);
                 //cfg->setPower(cfg->powerL2, PowermeterCfg::TargetType::L2);
@@ -785,6 +806,13 @@ bool Powermeter::onMqttMessage(const std::string& topic, const std::string& payl
                 cfg.consum = evaluateJsonExpression(*doc, cfg.jsonPathConsum);
                 cfg.deliver = evaluateJsonExpression(*doc, cfg.jsonPathDeliver);
                 this->newData = true;
+
+                Data.set(SubscriptionTopic::makePowermeter(cfg.id, PowermeterField::Power), cfg.powerSum);
+                Data.set(SubscriptionTopic::makePowermeter(cfg.id, PowermeterField::PowerL1), cfg.powerL1);
+                Data.set(SubscriptionTopic::makePowermeter(cfg.id, PowermeterField::PowerL2), cfg.powerL2);
+                Data.set(SubscriptionTopic::makePowermeter(cfg.id, PowermeterField::PowerL3), cfg.powerL3);
+                Data.set(SubscriptionTopic::makePowermeter(cfg.id, PowermeterField::Import), cfg.consum);
+                Data.set(SubscriptionTopic::makePowermeter(cfg.id, PowermeterField::Export), cfg.deliver);
 
                 Log.debug(DebugPrint::Function::Powermeter, "pm: cfg %u: topic %s accepted, payload: %s accepted, P=%.1fW, P1=%.1fW, P2=%.1fW, P3=%.1f, Wc=%.3fkWh, Wd=%.3fkWh", cfg.id, topic.c_str(), payload.c_str(), cfg.powerSum, cfg.powerL1, cfg.powerL2, cfg.powerL3, cfg.consum, cfg.deliver);
 

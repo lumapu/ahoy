@@ -61,11 +61,6 @@ void DataStore::setAggregationData(const SubscriptionTopic& topic, float value, 
     registry.update(newTopic, value, 5000, ts);
 }
 
-void DataStore::setPowermeterData(SubscriptionTopic::PowermeterField field, float value) {
-    Topic topic = Topic::makePowermeter(field);
-    registry.update(topic, value, DataRegistry::DefaultTtlPowermeter);
-}
-
 void DataStore::setForecastData(SubscriptionTopic::ForecastField field, float value) {
     Topic topic = Topic::makeForecast(field);
     registry.update(topic, value, DataRegistry::DefaultTtlForecast);

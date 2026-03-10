@@ -41,7 +41,6 @@ class DataStore : public Component {
         void setInverterData(uint8_t inverterId, AhoyLib::InverterCategory category, AhoyLib::InverterField field, float value, uint32_t ts);
         void setAggregationData(const SubscriptionTopic& topic, float value, uint32_t ts);
 
-        void setPowermeterData(SubscriptionTopic::PowermeterField field, float value);
         void setForecastData(SubscriptionTopic::ForecastField field, float value);
         void setSystemData(SubscriptionTopic::SystemField field, float value);
 

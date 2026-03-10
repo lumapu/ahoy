@@ -9,57 +9,29 @@ namespace DataManagement {
 struct SubscriptionTopic {
     enum class Category : uint8_t {
         Inverter = 1,
-        InverterSum = 2,
-        InverterInfo = 3,
-        Powermeter = 4,
-        Forecast = 5,
-        System = 6
-    };
-
-    enum class SumField : uint8_t {
-        AcPower = 1,
-        DcPower = 2,
-        YieldDay = 3,
-        YieldTotal = 4,
-        ActiveInverters = 5,
-        Efficiency = 6,
-        All = 0xFF
+        InverterSum,
+        InverterInfo,
+        Powermeter,
+        Forecast,
+        System
     };
 
     enum class PowermeterField : uint8_t {
-        GridPower = 1,
-        GridVoltage = 2,
-        GridCurrent = 3,
-        GridFrequency = 4,
-        Consumption = 5,
-        Production = 6,
-        YieldDay = 7,
-        YieldTotal = 8,
-        ImportDay = 9,
-        ExportDay = 10,
+        Power = 1,
+        PowerL1,
+        PowerL2,
+        PowerL3,
+        Import,
+        Export,
         All = 0xFF
     };
 
     enum class ForecastField : uint8_t {
-        TodayYield = 1,
-        TomorrowYield = 2,
-        CurrentHour = 3,
-        NextHour = 4,
-        RemainingToday = 5,
-        LastUpdate = 6,
-        PeakPowerToday = 7,
-        PeakTimeToday = 8,
         All = 0xFF
     };
 
     enum class SystemField : uint8_t {
-        Uptime = 1,
-        WifiRssi = 2,
-        FreeHeap = 3,
-        Temperature = 4,
-        CpuLoad = 5,
-        LoopTime = 6,
-        TaskCount = 7,
+        //Uptime = 1,
         All = 0xFF
     };
 
@@ -149,21 +121,12 @@ struct SubscriptionTopic {
         );
     }
 
-    static SubscriptionTopic makeSum(SumField fld) {
-        return SubscriptionTopic(
-            static_cast<uint8_t>(Category::InverterSum),
-            0,
-            static_cast<uint8_t>(fld),
-            0
-        );
-    }
-
-    static SubscriptionTopic makePowermeter(PowermeterField fld) {
+    static SubscriptionTopic makePowermeter(uint8_t index, PowermeterField fld) {
         return SubscriptionTopic(
             static_cast<uint8_t>(Category::Powermeter),
             0,
             static_cast<uint8_t>(fld),
-            0
+            index
         );
     }
 

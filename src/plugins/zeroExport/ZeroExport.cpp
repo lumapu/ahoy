@@ -17,7 +17,10 @@ ZeroExport::ZeroExport(IApp *app, HmSystem *sys)
     , sys {sys}
 
     , cfg {nullptr}
-    , subscriber {[this](const uint8_t index, const DataManagement::DataPoint& point) { eventNewDataAvailable(index, point); }}
+    , subscriber {
+        [this](const uint8_t index, const DataManagement::DataPoint& point) { eventNewDataAvailable(index, point); },
+        [this](const uint8_t index, const PowermeterField field, const DataManagement::DataPoint& point) { eventPowermeterUpdate(index, field, point); }
+    }
 
     , mqttTopic {}
     , mqtt {nullptr}
@@ -678,13 +681,13 @@ void ZeroExport::eventNewDataAvailable(uint8_t index, DataManagement::DataPoint 
             //}
 
             // TODO: Es dauert bis getMaxPower übertragen wird.
-            if (iv->stats.maxPowerAc.second > 0) {
-                inv->MaxPower = iv->stats.maxPowerAc.second;
+            if (iv->info.powerCapacity > 0) {
+                inv->MaxPower = iv->info.powerCapacity;
 
 //                _log.addProperty("pM", inv->MaxPower);
             }
 
-            if (iv->lastHeartbeat > (millis() - 15000)) {
+            if (point.timestamp > (millis() - 15000)) {
                 inv->power = point.value;
                 //inv->power = iv->getChannelFieldValue(CH0, FLD_PAC, rec);
 
@@ -731,6 +734,12 @@ void ZeroExport::eventNewDataAvailable(uint8_t index, DataManagement::DataPoint 
     });
 }
 
+
+void ZeroExport::eventPowermeterUpdate(const uint8_t index, const PowermeterField field, const DataManagement::DataPoint& point) {
+    if(PowermeterField::Power == field) {
+        Log.info("(#%d) got new powermeter update: %.2f", index, point.value);
+    }
+}
 
 
 bool ZeroExport::onMqttMessage(const std::string& topic, const std::string& payload) {
