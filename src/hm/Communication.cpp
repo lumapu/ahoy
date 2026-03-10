@@ -349,11 +349,13 @@ inline void Communication::printRxInfo(QueueElement *q, packet_t *p) {
     char msg[300];
     uint8_t pos = 0;
 
-    pos = snprintf(msg, 300, "(#%d) RX %3dms | %d",  q->iv->getIndex(), p->millis, p->len);
+
     if(Radio::Type::NRF == q->iv->getRadioType())
-        pos += snprintf(&msg[pos], 300 - pos, " CH %02d | ", p->ch);
-    else
-        pos += snprintf(&msg[pos], 300 - pos, " %ddBm | ", p->rssi);
+        pos = snprintf(msg, 300, "(#%d) RX  %3dms | %d CH %02d | ", q->iv->getIndex(), p->millis, p->len, p->ch);
+    else {
+        CmtRadio *cmt = static_cast<CmtRadio*>(q->iv->getRadio());
+        pos = snprintf(msg, 300, "(#%d) RX%.2fMHz %3dms | %d %ddBm | ", q->iv->getIndex(), cmt->channel2FreqMHz(p->ch),  p->millis, p->len, p->rssi);
+    }
 
     if(this->printWholeTrace) {
         if(this->privacyMode)

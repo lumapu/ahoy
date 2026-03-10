@@ -12,7 +12,8 @@ CmtRadio::CmtRadio(SettingCmt *cfg)
     , frequencyIndex {0}
     , cmtAvail {false}
     , rqstGetRx {false}
-    , lastMillis {0}
+    , sendMillis {0}
+    , hoppingMillis {0}
     , catchIv {nullptr}
     , catchIvCh {0}
     , catchIvToCh {0}
@@ -153,6 +154,10 @@ std::pair<uint16_t,uint16_t> CmtRadio::getFreqRangeMhz(void) {
     return this->cmt.getFreqRangeMhz();
 }
 
+float CmtRadio::channel2FreqMHz(uint8_t ch) {
+    return this->cmt.channel2FreqMHz(ch);
+}
+
 uint8_t CmtRadio::getBootCh(void) {
     return this->cmt.getBootCh();
 }
@@ -184,7 +189,8 @@ void CmtRadio::sendPacket(Inverter *iv, uint8_t len, bool isRetransmit, bool app
     this->hoppingActive = iv->hasChannelHopping;
     this->channelHoppingPosition = 0;
     CmtStatus status = this->cmt.tx(mTxBuf.data(), len);
-    this->lastMillis = millis();
+    this->sendMillis = millis();
+    this->hoppingMillis = millis() + 40;
     if(CmtStatus::SUCCESS != status) {
         Log.error("CMT TX failed, code: %d", static_cast<uint8_t>(status));
         if(CmtStatus::ERR_RX_IN_FIFO == status)
@@ -235,17 +241,19 @@ void CmtRadio::sendSwitchChCmd(Inverter *iv, uint8_t ch) {
 
 void CmtRadio::getRx(void) {
     packet_t p;
-    p.millis = millis() - this->lastMillis;
 
     if(this->hoppingActive) {
-        this->cmt.switchChannelRelative(this->channelHoppingPattern[this->channelHoppingPosition]);
-        this->channelHoppingPosition = (this->channelHoppingPosition + 1) % 3;
+        if(this->hoppingMillis < millis()) {
+            this->cmt.switchChannelRelative(this->channelHoppingPattern[this->channelHoppingPosition]);
+            this->channelHoppingPosition = (this->channelHoppingPosition + 1) % 3;
+            this->hoppingMillis += 50;
+        }
     }
 
     if(CmtStatus::SUCCESS == this->cmt.getRx(p.packet, &p.len, 28, &p.rssi)) {
-        p.ch = 0; // not used for CMT inverters
+        p.millis = millis() - this->sendMillis;
+        p.ch = this->cmt.getCurrentChannel();
         mBufCtrl.push(p);
-        Log.debug(DebugPrint::Function::Inverter, "rx len: %d", p.len);
     }
 
     if(p.packet[9] > ALL_FRAMES) { // indicates last frame

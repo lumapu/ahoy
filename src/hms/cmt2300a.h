@@ -249,12 +249,6 @@ class Cmt2300a {
             if(!cmtSwitchStatus(CMT2300A_GO_STBY, CMT2300A_STA_STBY))
                 return CmtStatus::ERR_SWITCH_STATE;
 
-            if(0xff != mRqstCh) {
-                mCurCh = mRqstCh;
-                mRqstCh = 0xff;
-                mSpi.writeReg(CMT2300A_CUS_FREQ_CHNL, mCurCh);
-            }
-
             mInRxMode   = false;
             mCusIntFlag = mSpi.readReg(CMT2300A_CUS_INT_FLAG);
 
@@ -392,7 +386,8 @@ class Cmt2300a {
         }
 
         inline void switchChannelRelative(int8_t diff) {
-            mRqstCh = mCurCh + diff;
+            mCurCh = mCurCh + diff;
+            mSpi.writeReg(CMT2300A_CUS_FREQ_CHNL, mCurCh);
         }
 
         inline uint32_t getFreqKhz(void) {
@@ -400,6 +395,10 @@ class Cmt2300a {
                 return getBaseFreqMhz() * 1000 + (mRqstCh * FREQ_STEP_KHZ);
             else
                 return getBaseFreqMhz() * 1000 + (mCurCh * FREQ_STEP_KHZ);
+        }
+
+        float channel2FreqMHz(uint8_t ch) {
+            return getBaseFreqMhz() * 1000 + (ch * FREQ_STEP_KHZ) / 1000.0f;
         }
 
         uint8_t getCurrentChannel(void) {
