@@ -385,8 +385,8 @@ class Cmt2300a {
                 mRqstCh = ch;
         }
 
-        inline void switchChannelRelative(int8_t diff) {
-            mCurCh = mCurCh + diff;
+        inline void switchChannelImmediately(uint8_t ch) {
+            mCurCh = ch;
             mSpi.writeReg(CMT2300A_CUS_FREQ_CHNL, mCurCh);
         }
 

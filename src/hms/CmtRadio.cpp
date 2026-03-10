@@ -20,6 +20,7 @@ CmtRadio::CmtRadio(SettingCmt *cfg)
     , catchForceChannel {false}
     , hoppingActive {false}
     , channelHoppingPosition {0}
+    , channelHoppingPattern {0,0,0}
 {
     this->type = Component::Type::CmtRadio;
 }
@@ -39,6 +40,15 @@ void CmtRadio::loop() {
 
     uint32_t start = millis();
     this->cmt.loop();
+
+    if(this->hoppingActive) {
+        if(this->hoppingMillis < millis()) {
+            this->cmt.switchChannelImmediately(this->channelHoppingPattern[this->channelHoppingPosition]);
+            this->channelHoppingPosition = (this->channelHoppingPosition + 1) % 3;
+            this->hoppingMillis += 50;
+        }
+    }
+
     if(nullptr != this->catchIv) {
         if(this->cmt.isTxReady())
             catchInverterLoop();
@@ -188,6 +198,9 @@ void CmtRadio::sendPacket(Inverter *iv, uint8_t len, bool isRetransmit, bool app
 
     this->hoppingActive = iv->hasChannelHopping;
     this->channelHoppingPosition = 0;
+    channelHoppingPattern[0] = this->cmt.getCurrentChannel() - 1;
+    channelHoppingPattern[1] = this->cmt.getCurrentChannel();
+    channelHoppingPattern[2] = this->cmt.getCurrentChannel() + 1;
     CmtStatus status = this->cmt.tx(mTxBuf.data(), len);
     this->sendMillis = millis();
     this->hoppingMillis = millis() + 40;
@@ -241,14 +254,6 @@ void CmtRadio::sendSwitchChCmd(Inverter *iv, uint8_t ch) {
 
 void CmtRadio::getRx(void) {
     packet_t p;
-
-    if(this->hoppingActive) {
-        if(this->hoppingMillis < millis()) {
-            this->cmt.switchChannelRelative(this->channelHoppingPattern[this->channelHoppingPosition]);
-            this->channelHoppingPosition = (this->channelHoppingPosition + 1) % 3;
-            this->hoppingMillis += 50;
-        }
-    }
 
     if(CmtStatus::SUCCESS == this->cmt.getRx(p.packet, &p.len, 28, &p.rssi)) {
         p.millis = millis() - this->sendMillis;
