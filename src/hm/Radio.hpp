@@ -23,7 +23,6 @@
 #include "../utils/crc.h"
 #include "../utils/helper.h"
 #include "../utils/timemonitor.h"
-#include "../hm/hmDefines.h"
 
 #include "common/AhoyTypes.hpp"
 
@@ -73,9 +72,7 @@ class Radio : public Component {
         bool isTimeout() const;
 
     protected:
-        virtual void sendPacket(Inverter *iv, uint8_t len, bool isRetransmit, bool appendCrc16=true) = 0;
-        virtual uint64_t getIvId(Inverter *iv) const = 0;
-        virtual Generation getIvGen(Inverter *iv) const = 0;
+        virtual void sendPacket(Inverter *iv, uint8_t len, bool isRetransmit, bool appendCrc16=true, bool channelHopping = false) = 0;
 
         void initPacket(uint64_t ivId, uint8_t mid, uint8_t pid);
         void updateCrcs(uint8_t *len, bool appendCrc16=true);

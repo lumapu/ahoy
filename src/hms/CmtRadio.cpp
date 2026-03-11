@@ -172,7 +172,7 @@ uint8_t CmtRadio::getBootCh(void) {
     return this->cmt.getBootCh();
 }
 
-void CmtRadio::sendPacket(Inverter *iv, uint8_t len, bool isRetransmit, bool appendCrc16) {
+void CmtRadio::sendPacket(Inverter *iv, uint8_t len, bool isRetransmit, bool appendCrc16, bool channelHopping) {
     // inverters have maybe different settings regarding frequency, only while not searching for inverter
     if((nullptr == this->catchIv) && !this->catchForceChannel)
         this->cmt.switchChannel(iv->getCmtFrequencyIndex());
@@ -196,7 +196,7 @@ void CmtRadio::sendPacket(Inverter *iv, uint8_t len, bool isRetransmit, bool app
         Log.info(msg);
     }
 
-    this->hoppingActive = (isRetransmit) ? false : iv->hasChannelHopping;
+    this->hoppingActive = channelHopping;
     this->channelHoppingPosition = 0;
     channelHoppingPattern[0] = this->cmt.getCurrentChannel() - 1;
     channelHoppingPattern[1] = this->cmt.getCurrentChannel();
@@ -210,14 +210,6 @@ void CmtRadio::sendPacket(Inverter *iv, uint8_t len, bool isRetransmit, bool app
             this->irqRcvd = true;
     }
     iv->mDtuTxCnt++;
-}
-
-uint64_t CmtRadio::getIvId(Inverter *iv) const {
-    return iv->radioId.u64;
-}
-
-AhoyLib::Generation CmtRadio::getIvGen(Inverter *iv) const {
-    return iv->info.generation;
 }
 
 void CmtRadio::reset(RegionCfg region) {

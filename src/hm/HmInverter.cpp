@@ -119,7 +119,6 @@ void Inverter::tickSend(std::function<void(uint8_t cmd, bool isDevControl)> cb) 
             cb(GridOnProFilePara, false);
         } else if (mGetLossInterval > GetLossRateInterval) { // get loss rate
             mGetLossInterval = 1;
-            cb(RealTimeRunData_Debug, false); // get live data
             cb(GetLossRate, false);
             return;
         }
