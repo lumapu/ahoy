@@ -4,6 +4,8 @@
 //-----------------------------------------------------------------------------
 
 #include "Radio.hpp"
+#include "../hm/hmDefines.h"
+#include "../hm/HmInverter.hpp"
 
 Radio::Radio()
     : Component {Component::Type::Radio}
@@ -39,14 +41,21 @@ Radio::IrqStatus Radio::getIrqStatus() const {
 
 void Radio::sendCmdPacket(Inverter *iv, uint8_t mid, uint8_t pid, bool isRetransmit, uint16_t timeout, bool appendCrc16) {
     this->radioWaitTime.startTimeMonitor(timeout);
-    initPacket(getIvId(iv), mid, pid);
+    initPacket(iv->info.radioId.u64, mid, pid);
     sendPacket(iv, 10, isRetransmit, appendCrc16);
 }
 
 void Radio::prepareDevInformCmd(Inverter *iv, uint8_t cmd, uint32_t ts, uint16_t alarmMesId, bool isRetransmit, uint16_t timeout, uint8_t reqfld) { // might not be necessary to add additional arg.
+    bool channelHopping = false;
+
+    if((RealTimeRunData_Debug == cmd) || (SystemConfigPara == cmd)) {
+        if(iv->hasChannelHopping)
+            channelHopping = true;
+    }
+
     this->radioWaitTime.startTimeMonitor(timeout);
     #if defined(GENERATION_MI_SUPPORT)
-    if(AhoyLib::Generation::MI == getIvGen(iv)) {
+    if(AhoyLib::Generation::MI == iv->info.generation) {
         if(this->serialDebug)
             Log.debug("legacy cmd 0x%02X", cmd);
 
@@ -58,14 +67,14 @@ void Radio::prepareDevInformCmd(Inverter *iv, uint8_t cmd, uint32_t ts, uint16_t
     if(this->serialDebug)
         Log.debug(DebugPrint::Function::Inverter, "prepareDevInformCmd 0x%02X", cmd);
 
-    initPacket(getIvId(iv), reqfld, ALL_FRAMES);
+    initPacket(iv->info.radioId.u64, reqfld, ALL_FRAMES);
     mTxBuf[10] = cmd;
     CP_U32_LittleEndian(&mTxBuf[12], ts);
     if (cmd == AlarmData ) { //cmd == RealTimeRunData_Debug ||
         mTxBuf[18] = (alarmMesId >> 8) & 0xff;
         mTxBuf[19] = (alarmMesId     ) & 0xff;
     }
-    sendPacket(iv, 24, isRetransmit);
+    sendPacket(iv, 24, isRetransmit, true, channelHopping);
 }
 
 uint32_t Radio::getDTUSn(void) const {

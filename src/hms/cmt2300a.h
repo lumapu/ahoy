@@ -385,11 +385,20 @@ class Cmt2300a {
                 mRqstCh = ch;
         }
 
+        inline void switchChannelImmediately(uint8_t ch) {
+            mCurCh = ch;
+            mSpi.writeReg(CMT2300A_CUS_FREQ_CHNL, mCurCh);
+        }
+
         inline uint32_t getFreqKhz(void) {
             if(0xff != mRqstCh)
                 return getBaseFreqMhz() * 1000 + (mRqstCh * FREQ_STEP_KHZ);
             else
                 return getBaseFreqMhz() * 1000 + (mCurCh * FREQ_STEP_KHZ);
+        }
+
+        float channel2FreqMHz(uint8_t ch) {
+            return (getBaseFreqMhz() * 1000 + (ch * FREQ_STEP_KHZ)) / 1000.0f;
         }
 
         uint8_t getCurrentChannel(void) {

@@ -54,6 +54,7 @@ void SettingDtu::toJson(JsonObject obj, bool includePassword) {
                 o["pa"]   = iv->getPowerLevel();
                 o["dis"]  = iv->disableNightCommunication;
                 o["restartAtMidnight"]  = iv->restartAtMidnight;
+                o["hop"] = iv->hasChannelHopping;
                 for(uint8_t i = 0; i < iv->info.numCh; i++) {
                     o["yield"][i]  = iv->yieldTotalCorrection[i];
                     o["pwr"][i]    = iv->channelMaxPower[i];
@@ -103,6 +104,7 @@ void SettingDtu::fromJson(JsonObject obj, bool fromFile) {
                 getVal<uint8_t>(ivObj, "pa", [&iv](uint8_t val) { iv->setPowerLevel(val); });
                 getVal<bool>(ivObj, "dis", &iv->disableNightCommunication);
                 getVal<bool>(ivObj, "restartAtMidnight", &iv->restartAtMidnight);
+                getVal<bool>(ivObj, "hop", [&iv](bool val) { iv->setChannelHoppingMode(val); });
 
                 if(ivObj.containsKey("pwr")) {
                     uint8_t size = static_cast<uint8_t>(ivObj["pwr"].size());

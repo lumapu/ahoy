@@ -54,6 +54,17 @@ bool HmSystem::addRadio(std::unique_ptr<Radio> radio) {
             this->radios.emplace_back(std::move(radio));
         }
     }
+
+    if(retval) {
+        loopThroughInverters([this](Inverter* iv) {
+            if(iv->getRadio() == nullptr) {
+                Radio *radio = getRadio(this->radios.back()->getRadioType());
+                if(radio->isSupported(iv->getGeneration()))
+                    iv->setRadio(radio);
+            }
+        });
+    }
+
     return retval;
 }
 

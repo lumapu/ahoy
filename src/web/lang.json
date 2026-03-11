@@ -914,6 +914,11 @@
                     "de": "Sendeleistung"
                 },
                 {
+                    "token": "INV_CHANNEL_HOPPING",
+                    "en": "Channel Hopping",
+                    "de": "Kanalspr&uuml;nge"
+                },
+                {
                     "token": "INV_PAUSE_DURING_NIGHT",
                     "en": "Pause communication during night",
                     "de": "Kommunikation w&auml;hrend der Nacht pausieren"

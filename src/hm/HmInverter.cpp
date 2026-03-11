@@ -13,6 +13,7 @@ Inverter::Inverter(const AhoyLib::HmSerial &serial)
     , commEnabled {true}
     , disableNightCommunication {false}
     , restartAtMidnight {false}
+    , hasChannelHopping {false}
     , channelName {"", "", "", "", "", ""}
 
     , info {serial}
@@ -116,7 +117,6 @@ void Inverter::tickSend(std::function<void(uint8_t cmd, bool isDevControl)> cb) 
             cb(GridOnProFilePara, false);
         } else if (mGetLossInterval > GetLossRateInterval) { // get loss rate
             mGetLossInterval = 1;
-            cb(RealTimeRunData_Debug, false); // get live data
             cb(GetLossRate, false);
             return;
         }
@@ -205,6 +205,10 @@ void Inverter::sendControlPacket(uint8_t cmd, bool isRetransmit, uint16_t timeou
 void Inverter::prepareDevInformCmd(uint8_t cmd, uint32_t ts, bool isRetransmit, uint16_t timeout, uint8_t reqfld) {
     if(this->radio)
         this->radio->prepareDevInformCmd(this, cmd, ts, this->alarmLastProcessedIndex, isRetransmit, timeout, reqfld);
+}
+
+void Inverter::setChannelHoppingMode(bool enable) {
+    this->hasChannelHopping = enable;
 }
 
 bool Inverter::hasIndex() const {

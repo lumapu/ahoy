@@ -66,9 +66,7 @@ class NrfRadio : public Radio {
         void innerLoop();
 
         inline bool getReceived(void);
-        void sendPacket(Inverter *iv, uint8_t len, bool isRetransmit, bool appendCrc16=true);
-        uint64_t getIvId(Inverter *iv) const override;
-        AhoyLib::Generation getIvGen(Inverter *iv) const override;
+        void sendPacket(Inverter *iv, uint8_t len, bool isRetransmit, bool appendCrc16=true,  bool channelHopping=false);
         inline bool checkIvSerial(const uint8_t buf[], Inverter *iv);
 
     private:

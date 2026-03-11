@@ -12,11 +12,15 @@ CmtRadio::CmtRadio(SettingCmt *cfg)
     , frequencyIndex {0}
     , cmtAvail {false}
     , rqstGetRx {false}
-    , lastMillis {0}
+    , sendMillis {0}
+    , hoppingMillis {0}
     , catchIv {nullptr}
     , catchIvCh {0}
     , catchIvToCh {0}
     , catchForceChannel {false}
+    , hoppingActive {false}
+    , channelHoppingPosition {0}
+    , channelHoppingPattern {0,0,0}
 {
     this->type = Component::Type::CmtRadio;
 }
@@ -36,6 +40,15 @@ void CmtRadio::loop() {
 
     uint32_t start = millis();
     this->cmt.loop();
+
+    if(this->hoppingActive) {
+        if(this->hoppingMillis < millis()) {
+            this->cmt.switchChannelImmediately(this->channelHoppingPattern[this->channelHoppingPosition]);
+            this->channelHoppingPosition = (this->channelHoppingPosition + 1) % 3;
+            this->hoppingMillis += 50;
+        }
+    }
+
     if(nullptr != this->catchIv) {
         if(this->cmt.isTxReady())
             catchInverterLoop();
@@ -151,11 +164,15 @@ std::pair<uint16_t,uint16_t> CmtRadio::getFreqRangeMhz(void) {
     return this->cmt.getFreqRangeMhz();
 }
 
+float CmtRadio::channel2FreqMHz(uint8_t ch) {
+    return this->cmt.channel2FreqMHz(ch);
+}
+
 uint8_t CmtRadio::getBootCh(void) {
     return this->cmt.getBootCh();
 }
 
-void CmtRadio::sendPacket(Inverter *iv, uint8_t len, bool isRetransmit, bool appendCrc16) {
+void CmtRadio::sendPacket(Inverter *iv, uint8_t len, bool isRetransmit, bool appendCrc16, bool channelHopping) {
     // inverters have maybe different settings regarding frequency, only while not searching for inverter
     if((nullptr == this->catchIv) && !this->catchForceChannel)
         this->cmt.switchChannel(iv->getCmtFrequencyIndex());
@@ -179,22 +196,20 @@ void CmtRadio::sendPacket(Inverter *iv, uint8_t len, bool isRetransmit, bool app
         Log.info(msg);
     }
 
+    this->hoppingActive = channelHopping;
+    this->channelHoppingPosition = 0;
+    channelHoppingPattern[0] = this->cmt.getCurrentChannel() - 1;
+    channelHoppingPattern[1] = this->cmt.getCurrentChannel();
+    channelHoppingPattern[2] = this->cmt.getCurrentChannel() + 1;
     CmtStatus status = this->cmt.tx(mTxBuf.data(), len);
-    this->lastMillis = millis();
+    this->sendMillis = millis();
+    this->hoppingMillis = millis() + 40;
     if(CmtStatus::SUCCESS != status) {
         Log.error("CMT TX failed, code: %d", static_cast<uint8_t>(status));
         if(CmtStatus::ERR_RX_IN_FIFO == status)
             this->irqRcvd = true;
     }
     iv->mDtuTxCnt++;
-}
-
-uint64_t CmtRadio::getIvId(Inverter *iv) const {
-    return iv->info.radioId.u64;
-}
-
-AhoyLib::Generation CmtRadio::getIvGen(Inverter *iv) const {
-    return iv->info.generation;
 }
 
 void CmtRadio::reset(RegionCfg region) {
@@ -231,9 +246,10 @@ void CmtRadio::sendSwitchChCmd(Inverter *iv, uint8_t ch) {
 
 void CmtRadio::getRx(void) {
     packet_t p;
-    p.millis = millis() - this->lastMillis;
+
     if(CmtStatus::SUCCESS == this->cmt.getRx(p.packet, &p.len, 28, &p.rssi)) {
-        p.ch = 0; // not used for CMT inverters
+        p.millis = millis() - this->sendMillis;
+        p.ch = this->cmt.getCurrentChannel();
         mBufCtrl.push(p);
     }
 

@@ -373,7 +373,7 @@ inline bool NrfRadio::getReceived(void) {
     return isLastPackage || isRetransmitAnswer;
 }
 
-void NrfRadio::sendPacket(Inverter *iv, uint8_t len, bool isRetransmit, bool appendCrc16) {
+void NrfRadio::sendPacket(Inverter *iv, uint8_t len, bool isRetransmit, bool appendCrc16,  bool channelHopping) {
     this->nrf24->setPALevel(iv->getPowerLevel() & 0x03);
     updateCrcs(&len, appendCrc16);
 
@@ -415,14 +415,6 @@ void NrfRadio::sendPacket(Inverter *iv, uint8_t len, bool isRetransmit, bool app
     this->lastIv = iv;
     iv->mDtuTxCnt++;
     this->nrfIsInRxMode = false;
-}
-
-uint64_t NrfRadio::getIvId(Inverter *iv) const {
-    return iv->info.radioId.u64;
-}
-
-AhoyLib::Generation NrfRadio::getIvGen(Inverter *iv) const {
-    return iv->info.generation;
 }
 
 inline bool NrfRadio::checkIvSerial(const uint8_t buf[], Inverter *iv) {

@@ -203,10 +203,8 @@ bool Settings::fromJson(JsonObject obj, bool fromFile) {
                     Log.debug(DebugPrint::Function::System, "changed: %s setting", elm->getKey());
                 }
             } else if((strcmp(elm->getKey(), "nrf") == 0) || (strcmp(elm->getKey(), "cmt") == 0)) {
-                // immediately notify about nrf / cmt changes during read settings (boot)
-                SettingChanges change;
-                change.set(elm->getChangeFlag());
-                this->settingsUpdatedNotifier(change);
+                // always add cmt and nrf to changes after boot
+                changes.set(elm->getChangeFlag());
             }
         }
     }
