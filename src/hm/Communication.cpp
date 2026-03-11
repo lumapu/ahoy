@@ -544,6 +544,11 @@ inline bool Communication::compilePayload(QueueElement *q) {
             rssi = this->localPayloadBuffer[i].rssi;
     }
 
+    if(q->iv->info.generation == AhoyLib::Generation::HM) {
+        // fake rssi
+        rssi = ivQuality2RadioRSSI(q->iv->heuristics.getMaxRfQuality());
+    }
+
     len -= 2;
 
     if(this->serialDebug) {
@@ -600,6 +605,26 @@ void Communication::closeRequest(QueueElement *q, bool crcPass) {
     this->completeRetry = false;
     this->state = States::IDLE;
     Log.info("-----");
+}
+
+// approximate RSSI in dB by invQuality levels from heuristic function (very unscientific but better than nothing :-) )
+int8_t Communication::ivQuality2RadioRSSI(int8_t invQuality) {
+    int8_t pseudoRSSIdB;
+    switch(invQuality) {
+        case  4: pseudoRSSIdB = -40; break;
+        case  3: pseudoRSSIdB = -45; break;
+        case  2: pseudoRSSIdB = -50; break;
+        case  1: pseudoRSSIdB = -55; break;
+        case  0: pseudoRSSIdB = -60; break;
+        case -1: pseudoRSSIdB = -65; break;
+        case -2: pseudoRSSIdB = -70; break;
+        case -3: pseudoRSSIdB = -75; break;
+        case -4: pseudoRSSIdB = -80; break;
+        case -5: pseudoRSSIdB = -85; break;
+        case -6: pseudoRSSIdB = -90; break;
+        default: pseudoRSSIdB = -95; break;
+    }
+    return (pseudoRSSIdB);
 }
 
 #if defined(GENERATION_MI_SUPPORT)

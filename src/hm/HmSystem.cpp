@@ -306,11 +306,17 @@ void HmSystem::aggregation(std::map<DataManagement::SubscriptionTopic, DataManag
                 lastTopic = topic;
             else {
                 // publish
-                Data.setAggregationData(lastTopic, sum, 0);
+                if(topic.field != static_cast<uint8_t>(AhoyLib::InverterField::PowerState))
+                    Data.setAggregationData(lastTopic, sum, 0);
             }
             sum = point.value;
-        } else
-            sum += point.value;
+        } else {
+            if(topic.field == static_cast<uint8_t>(AhoyLib::InverterField::Rssi)) {
+                if(point.value < sum) // find worst
+                    sum = point.value;
+            } else
+                sum += point.value;
+        }
 
         if(topic.field == static_cast<uint8_t>(AhoyLib::InverterField::PowerState)) {
             updateInverterNum = true;

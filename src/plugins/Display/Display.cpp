@@ -32,6 +32,14 @@ Display::Display(IApp *app, HmSystem *sys)
     , radioRssiLastSent {-99}
     , radioRssiInitialized {false}
 
+    , subscriber {[this](std::map<DataManagement::SubscriptionTopic, DataManagement::DataPoint>&& data) { onDataUpdate(std::move(data)); }}
+    , acPower {0}
+    , yieldDay {0}
+    , yieldTotal {0}
+    , worstRssi {0}
+    , numActiveInverters {0}
+    , lastDataUpdate {0}
+
     #if defined(ENABLE_PLUGIN_DISPLAY_TYPE_I2C_SSD1306_128X64)
         , ssd1306 {}
     #endif /*ENABLE_PLUGIN_DISPLAY_TYPE_I2C_SSD1306_128X64*/
@@ -479,87 +487,41 @@ void Display::loop() {
     vTaskDelay(delayTime);
 }
 
+void Display::onDataUpdate(std::map<DataManagement::SubscriptionTopic, DataManagement::DataPoint>&& data) {
+    for(const auto& [topic, point] : data) {
+        switch(topic.field) {
+            case static_cast<uint8_t>(AhoyLib::InverterField::Power):
+                this->acPower = point.value;
+                break;
+            case static_cast<uint8_t>(AhoyLib::InverterField::YieldDay):
+                this->yieldDay = point.value;
+                break;
+            case static_cast<uint8_t>(AhoyLib::InverterField::YieldTotal):
+                this->yieldTotal = point.value;
+                break;
+            case static_cast<uint8_t>(AhoyLib::InverterField::Rssi):
+                this->worstRssi = point.value;
+                break;
+            case static_cast<uint8_t>(AhoyLib::InverterField::NumberOfActiveInverters):
+                this->numActiveInverters = point.value;
+                break;
+        }
+        this->lastDataUpdate = point.timestamp;
+    }
+}
+
 void Display::DataScreen() {
     if (DISP_TYPE_T0_NONE == this->cfg->type)
         return;
 
-    float totalPower = 0.0;
-    float totalYieldDay = 0.0;
-    float totalYieldTotal = 0.0;
-
-    uint8_t nrprod = 0;
-    uint8_t nrsleep = 0;
-    int8_t  worstRssi = 4;  // Startwert: bestes mögliches Signal
-
-    bool allOff = true;
-
-    this->sys->loopThroughInverters([this, &nrprod, &nrsleep, &totalPower, &totalYieldDay, &totalYieldTotal, &worstRssi, &allOff](Inverter* iv) {
-
-    if (InverterStatus::Producing == iv->getStatus())  // also updates inverter state engine
-        nrprod++;
-    else
-        nrsleep++;
-
-    if ((iv->getStatus() != InverterStatus::Off) && (iv->getStatus() != InverterStatus::WasProducing)) {  // consider only radio quality of inverters still communicating
-
-        int8_t currentRssi;
-
-        // Unterscheide zwischen NRF und CMT
-        if (iv->getRadioType() == Radio::Type::NRF) {
-            // NRF: Konvertiere Heuristik-Qualität zu Pseudo-RSSI
-            int8_t quality = iv->heuristics.getMaxRfQuality();
-            currentRssi = ivQuality2RadioRSSI(quality);
-        }
-        else if (iv->getRadioType() == Radio::Type::CMT) {
-            // CMT: Verwende echtes RSSI
-            #warning subscribe rssi
-            int8_t cmtRssi = 0; //iv->getRssi();
-
-            if(cmtRssi < 0)
-                currentRssi = cmtRssi;
-            else
-                currentRssi = -95;
-        }
-        else {
-            currentRssi = -95;
-        }
-
-        // Behalte den schlechtesten Wert (höchster negativer Wert)
-        if (currentRssi < worstRssi) {
-            worstRssi = currentRssi;
-        }
-
-        #warning subscribe Power AC
-        //totalPower += iv->getChannelFieldValue(CH0, FLD_PAC, rec); // add only FLD_PAC from inverters still communicating
-        allOff = false;
-
-        #ifdef DISPLAY_RADIO_RSSI
-        if (iv->getRadioType() == Radio::Type::NRF) {
-            int8_t quality = iv->heuristics.getMaxRfQuality();
-            Log.info("Display: Inv #%d (NRF) - Quality: %d, RSSI: %d dBm, worst: %d dBm",
-                     iv->getIndex(), quality, currentRssi, worstRssi);
-        } else if (iv->getRadioType() == Radio::Type::CMT) {
-            Log.info("Display: Inv #%d (CMT) - RSSI: %d dBm, worst: %d dBm",
-                     iv->getIndex(), currentRssi, worstRssi);
-        }
-        #endif
-    }
-
-    #warning subscribe Yield day
-        //totalYieldDay += iv->getChannelFieldValue(CH0, FLD_YD, rec);
-    #warning subscribe yield total
-        //totalYieldTotal += iv->getChannelFieldValue(CH0, FLD_YT, rec);
-    });
-
-    if (allOff)
-        worstRssi = -95;  // schlechtester möglicher Wert
+    if (0 == this->numActiveInverters)
+        worstRssi = -95;  // worst value  possible
 
     // prepare display data
-    this->displayData.nrProducing = nrprod;
-    this->displayData.nrSleeping = nrsleep;
-    this->displayData.totalPower = totalPower;
-    this->displayData.totalYieldDay = totalYieldDay;
-    this->displayData.totalYieldTotal = totalYieldTotal;
+    this->displayData.nrProducing = this->numActiveInverters;
+    this->displayData.totalPower = this->acPower;
+    this->displayData.totalYieldDay = this->yieldDay;
+    this->displayData.totalYieldTotal = this->yieldTotal;
     bool nrf_en = this->app->getNrfEnabled();
     bool nrf_ok = nrf_en && this->sys->getRadio(Radio::Type::NRF)->isChipConnected();
     #if defined(ESP32)
@@ -595,10 +557,10 @@ void Display::DataScreen() {
             case DISP_TYPE_T1_SSD1306_128X64:
                 // SSD1306 async update with all necessary parameters
                 this->ssd1306.requestAsyncUpdate(
-                    round(totalPower),
-                    round(totalYieldDay),
-                    round(totalYieldTotal),
-                    nrprod,
+                    round(this->acPower),
+                    round(this->yieldDay),
+                    round(this->yieldTotal),
+                    this->numActiveInverters,
                     this->app->getIp(),
                     this->app->isNetworkConnected([](String ip) {}),
                     this->app->getDeviceName(),
@@ -622,10 +584,10 @@ void Display::DataScreen() {
             case DISP_TYPE_T2_SH1106_128X64:
                 // SH1106 async update with all necessary parameters
                 this->sh1106.requestAsyncUpdate(
-                    round(totalPower),
-                    round(totalYieldDay),
-                    round(totalYieldTotal),
-                    nrprod,
+                    round(this->acPower),
+                    round(this->yieldDay),
+                    round(this->yieldTotal),
+                    this->numActiveInverters,
                     this->app->getIp(),
                     this->app->isNetworkConnected([](String ip) {}),
                     this->app->getDeviceName(),
@@ -650,10 +612,10 @@ void Display::DataScreen() {
             case DISP_TYPE_T8_SSD1309_128X64:
                 // SSD1309 async update with all necessary parameters
                 this->ssd1309.requestAsyncUpdate(
-                    round(totalPower),
-                    round(totalYieldDay),
-                    round(totalYieldTotal),
-                    nrprod,
+                    round(this->acPower),
+                    round(this->yieldDay),
+                    round(this->yieldTotal),
+                    this->numActiveInverters,
                     this->app->getIp(),
                     this->app->isNetworkConnected([](String ip) {}),
                     this->app->getDeviceName(),
@@ -677,10 +639,10 @@ void Display::DataScreen() {
             #if defined(ENABLE_PLUGIN_DISPLAY_TYPE_SPI_EPAPER_154)
                 case DISP_TYPE_T10_EPAPER:
                     this->epaper154.requestAsyncUpdate(
-                        round(totalPower),
-                        round(totalYieldDay),
-                        round(totalYieldTotal),
-                        nrprod,
+                        round(this->acPower),
+                        round(this->yieldDay),
+                        round(this->yieldTotal),
+                        this->numActiveInverters,
                         this->app->getIp(),
                         this->app->isNetworkConnected([](String ip) {}),
                         this->app->getDeviceName()
@@ -777,26 +739,6 @@ bool Display::motionSensorActive() {
         #endif
     } else
         return false;
-}
-
-// approximate RSSI in dB by invQuality levels from heuristic function (very unscientific but better than nothing :-) )
-int8_t Display::ivQuality2RadioRSSI(int8_t invQuality) {
-    int8_t pseudoRSSIdB;
-    switch(invQuality) {
-        case  4: pseudoRSSIdB = -40; break;
-        case  3: pseudoRSSIdB = -45; break;
-        case  2: pseudoRSSIdB = -50; break;
-        case  1: pseudoRSSIdB = -55; break;
-        case  0: pseudoRSSIdB = -60; break;
-        case -1: pseudoRSSIdB = -65; break;
-        case -2: pseudoRSSIdB = -70; break;
-        case -3: pseudoRSSIdB = -75; break;
-        case -4: pseudoRSSIdB = -80; break;
-        case -5: pseudoRSSIdB = -85; break;
-        case -6: pseudoRSSIdB = -90; break;
-        default: pseudoRSSIdB = -95; break;
-    }
-    return (pseudoRSSIdB);
 }
 
 int8_t Display::updateWifiRssi(int8_t newRssi) {

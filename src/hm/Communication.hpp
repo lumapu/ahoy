@@ -77,6 +77,7 @@ class Communication : public CommQueue, public Component {
         inline bool compilePayload(QueueElement *q);
         void sendRetransmit(QueueElement *q, uint8_t i);
         void closeRequest(QueueElement *q, bool crcPass);
+        int8_t ivQuality2RadioRSSI(int8_t invQuality);
 
         #if defined(GENERATION_MI_SUPPORT)
         inline void parseMiFrame(packet_t *p, QueueElement *q) ;

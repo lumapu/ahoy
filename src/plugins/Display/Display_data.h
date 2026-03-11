@@ -11,7 +11,6 @@ struct DisplayData {
     uint32_t pGraphStartTime=0; // localized starttime for power graph (e.g. sunRise)
     uint32_t pGraphEndTime=0;   // localized endttime for power graph (e.g. sunSet)
     uint8_t nrProducing=0;      // indicate number of producing inverters
-    uint8_t nrSleeping=0;       // indicate number of sleeping inverters
     bool WifiSymbol = false;    // indicate if WiFi is connected
     bool RadioSymbol = false;   // indicate if radio module is connecting and working
     bool MQTTSymbol = false;    // indicate if MQTT is connected

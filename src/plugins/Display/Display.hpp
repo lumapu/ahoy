@@ -14,6 +14,8 @@
 
 #include "../../config/SettingDisplay.h"
 
+#include "../../dataManager/Subscriber/DisplaySubscriber.hpp"
+
 #if defined(ENABLE_UTIL_I2C)
     #include "utils/i2c.h"
 #endif /*ENABLE_UTIL_I2C*/
@@ -89,10 +91,10 @@ class Display : public Component {
         static void loopStart(Display* c);
         void loop();
 
+        void onDataUpdate(std::map<DataManagement::SubscriptionTopic, DataManagement::DataPoint>&& data);
+
         void DataScreen();
         bool motionSensorActive();
-
-        int8_t ivQuality2RadioRSSI(int8_t invQuality);
 
         static constexpr uint8_t WIFI_RSSI_SAMPLES = 10;  // Anzahl der Samples für Mittelwert
         static constexpr int8_t WIFI_RSSI_THRESHOLD = 1;   // Mindeständerung in dBm für Update
@@ -128,6 +130,14 @@ class Display : public Component {
         int8_t radioRssiAverage;
         int8_t radioRssiLastSent;
         bool radioRssiInitialized;
+
+        DataManagement::DisplaySubscriber subscriber;
+        float acPower;
+        float yieldDay;
+        float yieldTotal;
+        int8_t worstRssi;
+        uint8_t numActiveInverters;
+        uint32_t lastDataUpdate;
 
         static const uint32_t PAYLOAD_TIMEOUT = 10000;  // 10 Sekunden
 
