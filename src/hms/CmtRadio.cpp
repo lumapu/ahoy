@@ -196,7 +196,7 @@ void CmtRadio::sendPacket(Inverter *iv, uint8_t len, bool isRetransmit, bool app
         Log.info(msg);
     }
 
-    this->hoppingActive = iv->hasChannelHopping;
+    this->hoppingActive = (isRetransmit) ? false : iv->hasChannelHopping;
     this->channelHoppingPosition = 0;
     channelHoppingPattern[0] = this->cmt.getCurrentChannel() - 1;
     channelHoppingPattern[1] = this->cmt.getCurrentChannel();

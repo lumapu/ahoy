@@ -398,7 +398,7 @@ class Cmt2300a {
         }
 
         float channel2FreqMHz(uint8_t ch) {
-            return getBaseFreqMhz() * 1000 + (ch * FREQ_STEP_KHZ) / 1000.0f;
+            return (getBaseFreqMhz() * 1000 + (ch * FREQ_STEP_KHZ)) / 1000.0f;
         }
 
         uint8_t getCurrentChannel(void) {
