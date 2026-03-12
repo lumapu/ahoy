@@ -246,10 +246,10 @@ bool Inverter::setDevControlRequest(uint8_t cmd) {
             reset();
         else if(TurnOff == cmd) {
             this->status = InverterStatus::Standby;
-            #warning update data class!
+            Data.setInverterData(this->index, AhoyLib::InverterCategory::Status, AhoyLib::InverterField::PowerState, static_cast<uint8_t>(this->status), 0);
         } else if((TurnOn == cmd) && (InverterStatus::Standby == this->status)) {
             this->status = InverterStatus::Off;
-            #warning update data class!
+            Data.setInverterData(this->index, AhoyLib::InverterCategory::Status, AhoyLib::InverterField::PowerState, static_cast<uint8_t>(this->status), 0);
         }
 
         return true;

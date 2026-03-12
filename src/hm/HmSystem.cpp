@@ -251,6 +251,14 @@ std::pair<uint32_t, float> HmSystem::getTotalMaxPower() {
 void HmSystem::zeroIvValues(bool checkAvail, bool skipYieldDay) {
     this->maxPower.reset();
 
+    /*uint8_t payload[100];
+    memset(payload, 0, 100);
+
+    inverterProcessor.processPayload(q->iv, InverterDevInform_Simple, payload, q->iv->getParser(InverterDevInform_Simple).pyldLen, 0, 0);
+    inverterProcessor.processPayload(q->iv, InverterDevInform_All, payload, q->iv->getParser(InverterDevInform_All).pyldLen, 0, 0);
+    inverterProcessor.processPayload(q->iv, SystemConfigPara, payload, q->iv->getParser(SystemConfigPara).pyldLen, 0, 0);
+    inverterProcessor.processPayload(q->iv, RealTimeRunData_Debug, payload, q->iv->getParser(RealTimeRunData_Debug).pyldLen, 0, 0);*/
+
     // set values to zero, except yields
     loopThroughInverters([this, checkAvail, skipYieldDay](Inverter* iv) {
         if (!iv->enable)
