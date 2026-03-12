@@ -236,6 +236,8 @@ void Display::setup(SettingDisplay *cfg) {
     Timer.everySec([this]() {
         tickSec = true;
     }, Scheduler::Type::Display);
+
+    Data.subscribe(&this->subscriber);
 }
 
 void Display::onPayloadEvent(uint8_t cmd) {
