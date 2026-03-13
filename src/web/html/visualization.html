@@ -91,6 +91,9 @@
                 }
 
                 ids.forEach(id => { parseIv(id) })
+
+                if(ivList.length > 1)
+                    totals()
             }
 
 
@@ -131,9 +134,6 @@
                 )
                 tick()
                 collapse(id)
-
-                if(ivList.length > 1)
-                    totals()
             }
 
             function header(iv, val) {

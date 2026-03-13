@@ -225,12 +225,14 @@ void WebServer::setup(Settings::Config *config
                 } else if (wsType == "live") {
                     if (std::none_of(webSocket.begin(), webSocket.end(), [clientId](const auto& pair) { return pair.second == clientId; })) {
                         webSocket.emplace_back(WebsocketType::Live, clientId);
+                        this->ws.text(clientId, "{}");
                         // asynchronous trigger
                         Timer.once([this]() { this->liveSubscriber.getAllData(); }, 0, Scheduler::Type::Unknown);
                     }
                 } else if (wsType == "dashboard") {
                     if (std::none_of(webSocket.begin(), webSocket.end(), [clientId](const auto& pair) { return pair.second == clientId; })) {
                         webSocket.emplace_back(WebsocketType::Dashboard, clientId);
+                        this->ws.text(clientId, "{}");
                         // asynchronous trigger
                         Timer.once([this]() { this->dashboardSubscriber.getAllData(); }, 0, Scheduler::Type::Unknown);
                     }
@@ -243,6 +245,7 @@ void WebServer::setup(Settings::Config *config
                 else if (wsType == "history") {
                     if (std::none_of(webSocket.begin(), webSocket.end(), [clientId](const auto& pair) { return pair.second == clientId; })) {
                         webSocket.emplace_back(WebsocketType::History, clientId);
+                        this->ws.text(clientId, "{}");
                         historyEvent(HistoryData::StorageType::PowerDay);
                     }
                 }
