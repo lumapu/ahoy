@@ -151,10 +151,13 @@ inline void Communication::innerLoop(QueueElement *q) {
                 if(!q->iv->hasFragment()) {
                     if(q->iv->isRadioType(Radio::Type::CMT)) {
                         #if defined(ESP32)
-                        if(!q->iv->getRadio()->switchFrequencyFromBootCh(q->iv, q->iv->getCmtFrequencyIndex()))
-                            Log.error("(#%d) switch frequency failed!", q->iv->getIndex());
-                        // send the command on the current channel, too
-                        q->iv->getRadio()->switchFrequencyCh(q->iv, q->iv->getCmtFrequencyIndex(), q->iv->getCmtFrequencyIndex());
+                        if(q->iv->autoCatch++ > 5) {
+                            q->iv->autoCatch = 0;
+                            if(!q->iv->getRadio()->switchFrequencyFromBootCh(q->iv, q->iv->getCmtFrequencyIndex()))
+                                Log.error("(#%d) switch frequency failed!", q->iv->getIndex());
+                            // send the command on the current channel, too
+                            q->iv->getRadio()->switchFrequencyCh(q->iv, q->iv->getCmtFrequencyIndex(), q->iv->getCmtFrequencyIndex());
+                        }
 
                         this->waitTime.startTimeMonitor(1000);
                         #endif
@@ -184,6 +187,7 @@ inline void Communication::innerLoop(QueueElement *q) {
 
             while(!buffer.empty()) {
                 packet_t *p = &buffer.front();
+                q->iv->autoCatch = 0; // reset because submission was successful
 
                 if(validateIvSerial(&p->packet[1], q->iv)) {
                     printRxInfo(q, p);

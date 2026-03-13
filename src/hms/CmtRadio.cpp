@@ -41,7 +41,7 @@ void CmtRadio::loop() {
     uint32_t start = millis();
     this->cmt.loop();
 
-    if(this->hoppingActive) {
+    if(this->hoppingActive && this->cmt.isTxReady()) {
         if(this->hoppingMillis < millis()) {
             this->cmt.switchChannelImmediately(this->channelHoppingPattern[this->channelHoppingPosition]);
             this->channelHoppingPosition = (this->channelHoppingPosition + 1) % 3;
@@ -196,14 +196,18 @@ void CmtRadio::sendPacket(Inverter *iv, uint8_t len, bool isRetransmit, bool app
         Log.info(msg);
     }
 
+    if(channelHopping) {
+        this->hoppingMillis = millis() + 40;
+        //this->channelHoppingPosition = 0;
+        channelHoppingPattern[0] = iv->getCmtFrequencyIndex() - 1;
+        channelHoppingPattern[1] = iv->getCmtFrequencyIndex();
+        channelHoppingPattern[2] = iv->getCmtFrequencyIndex()+ 1;
+    } else
+        this->hoppingMillis = 0xffffffff;
     this->hoppingActive = channelHopping;
-    this->channelHoppingPosition = 0;
-    channelHoppingPattern[0] = this->cmt.getCurrentChannel() - 1;
-    channelHoppingPattern[1] = this->cmt.getCurrentChannel();
-    channelHoppingPattern[2] = this->cmt.getCurrentChannel() + 1;
+
     CmtStatus status = this->cmt.tx(mTxBuf.data(), len);
     this->sendMillis = millis();
-    this->hoppingMillis = millis() + 40;
     if(CmtStatus::SUCCESS != status) {
         Log.error("CMT TX failed, code: %d", static_cast<uint8_t>(status));
         if(CmtStatus::ERR_RX_IN_FIFO == status)
@@ -256,5 +260,6 @@ void CmtRadio::getRx(void) {
     if(p.packet[9] > ALL_FRAMES) { // indicates last frame
         setExpectedFrames(p.packet[9] - ALL_FRAMES);
         this->radioWaitTime.startTimeMonitor(2); // let the inverter first get back to rx mode?
+        this->hoppingActive = false;
     }
 }

@@ -149,6 +149,7 @@ class Inverter : public HmInverterCommunication, AhoyInverterStats {
         uint16_t mIvRxCnt  = 0;
         uint16_t mIvTxCnt  = 0;
         uint16_t mAckCount = 0;
+        uint8_t autoCatch = 0;
 
         uint32_t lastHeartbeat;
 

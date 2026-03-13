@@ -210,6 +210,7 @@ void WebServer::setup(Settings::Config *config
                     #if defined (FEATURE_WEBSERIAL)
                     if (std::none_of(webSocket.begin(), webSocket.end(), [clientId](const auto& pair) { return pair.second == clientId; })) {
                         webSocket.emplace_back(WebsocketType::Console, clientId);
+                        this->ws.text(clientId, "[{\"level\":\"I\",\"ts\":0,\"msg\":\"connected\"}]");
                     }
                     #endif
                 }
