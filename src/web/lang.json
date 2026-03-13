@@ -450,33 +450,18 @@
                 },
                 {
                     "token": "INTERVAL",
-                    "en": "Interval",
-                    "de": "Intervall"
+                    "en": "Loop Interval",
+                    "de": "Abfrage-Intervall"
                 },
                 {
-                    "token": "INV_RESET_MIDNIGHT",
-                    "en": "Reset values and YieldDay at midnight",
-                    "de": "Werte und Gesamtertrag um Mitternacht zur&uuml;cksetzen"
+                    "token": "INV_RESET_HOUR",
+                    "en": "Reset values hour",
+                    "de": "Werte zur&uuml;cksetzen Stunde"
                 },
                 {
-                    "token": "INV_RESET_SUNSET",
-                    "en": "Reset values at sunset",
-                    "de": "Werte bei Sonnenuntergang zur&uuml;cksetzen"
-                },
-                {
-                    "token": "INV_RESET_SUNRISE",
-                    "en": "Reset values at sunrise",
-                    "de": "Werte bei Sonnenaufgang zur&uuml;cksetzen"
-                },
-                {
-                    "token": "INV_RESET_NOT_AVAIL",
-                    "en": "Reset values when inverter status is 'not available'",
-                    "de": "Werte zur&uuml;cksetzen, sobald der Wechselrichter nicht erreichbar ist"
-                },
-                {
-                    "token": "INV_RESET_MAX_VALUES",
-                    "en": "Include reset 'max' values",
-                    "de": "Maximalwerte auch zur&uuml;cksetzen"
+                    "token": "INV_RESET_MINUTE",
+                    "en": "Reset values minute",
+                    "de": "Werte zur&uuml;cksetzen Minute"
                 },
                 {
                     "token": "INV_START_WITHOUT_TIME",

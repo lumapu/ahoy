@@ -645,6 +645,16 @@
                     [2, "{#BRAZIL} (915 - 928 MHz)"]
                 ]
 
+                var hours = []
+                for(i = 0; i < 24; i++) {
+                    hours.push([i, (i < 10) ? "0" + i : "" + i]);
+                }
+
+                var mintues = []
+                for(i = 0; i < 60; i++) {
+                    mintues.push([i, (i < 10) ? "0" + i : "" + i]);
+                }
+
                 var timezone = []
                 for(i = 0; i < 24; i += 0.5)
                     timezone.push([i, ((i-12 > 0) ? "+" : "") + String(i-12)])
@@ -741,11 +751,8 @@
                                 grp("{#DTU}", "dtu", [
                                     ["{#INVERTER}", getInverters(), "col-12 a-c", "col-12 my-2"],
                                     ["{#INTERVAL} [s]", ml("input", {id: "dtu_intvl", type: "number", min: 1, step: 1, value: o.dtu.intvl})],
-                                    ["{#INV_RESET_MIDNIGHT}", checkbox("rstMidNight", "", o.dtu.rstMidNight), ...cbClass],
-                                    ["{#INV_RESET_NOT_AVAIL}", checkbox("rstNotAvail", "", o.dtu.rstNotAvail), ...cbClass],
-                                    ["{#INV_RESET_SUNRISE}", checkbox("rstComStop", "", o.dtu.rstComStop), ...cbClass],
-                                    ["{#INV_RESET_SUNSET}", checkbox("rstComStart", "", o.dtu.rstComStart), ...cbClass],
-                                    ["{#INV_RESET_MAX_VALUES}", checkbox("rstMaxMidNight", "", o.dtu.rstMaxMidNight), ...cbClass],
+                                    ["{#INV_RESET_HOUR}", select("", o.dtu.resetTimeHour, hours, {id: "resetTimeHour", style: "width: initial !important;"})],
+                                    ["{#INV_RESET_MINUTE}", select("", o.dtu.resetTimeMinute, mintues, {id: "resetTimeMinute", style: "width: initial !important;"})],
                                     ["{#INV_READ_GRID_PROFILE}", checkbox("rdGrid", "", o.dtu.rdGrid), ...cbClass],
                                     ["{#SHOW_ALARM_223}", checkbox("showAlarm223", "", o.dtu.showAlarm223), ...cbClass]
                                 ]),
@@ -1333,11 +1340,8 @@
                     },
                     dtu: {
                         intvl: get("dtu_intvl"),
-                        rstMidNight: get("rstMidNight"),
-                        rstNotAvail: get("rstNotAvail"),
-                        rstComStop: get("rstComStop"),
-                        rstComStart: get("rstComStart"),
-                        rstMaxMidNight: get("rstMaxMidNight"),
+                        resetTimeHour: get("resetTimeHour"),
+                        resetTimeMinute: get("resetTimeMinute"),
                         rdGrid: get("rdGrid"),
                         showAlarm223: get("showAlarm223"),
                         iv: settings.dtu.iv

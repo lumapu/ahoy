@@ -22,11 +22,8 @@ class SettingDtu : public SettingBase {
 
     public:
         uint16_t sendInterval;
-        bool rstValsAtMidNight;
-        bool rstValsNotAvail;
-        bool rstValsCommStop;
-        bool rstValsCommStart;
-        bool rstIncludeMaxVals;
+        uint8_t resetTimeHour;
+        uint8_t resetTimeMinute;
         bool readGrid;
         bool showAlarm223;
 };

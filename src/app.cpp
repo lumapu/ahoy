@@ -196,11 +196,8 @@ void app::setup() {
     registerComponent(&mSys, [this]() {
         mSys.setup(
             mConfig->dtu.sendInterval,
-            mConfig->dtu.rstValsAtMidNight,
-            mConfig->dtu.rstValsNotAvail,
-            mConfig->dtu.rstValsCommStop,
-            mConfig->dtu.rstValsCommStart,
-            mConfig->dtu.rstIncludeMaxVals
+            mConfig->dtu.resetTimeHour,
+            mConfig->dtu.resetTimeMinute
         );
     });
 
@@ -245,7 +242,6 @@ void app::setup() {
     });
     this->sunEvents.setCallbacks(
         [this](uint32_t sunrise, uint32_t sunset, int16_t offsetMorning, int16_t offsetEvening) { // onUpdate
-            mSys.checkInverterNightTime();
             #if defined(ENABLE_MQTT)
             mMqtt.tickerSun(sunrise, sunset, offsetMorning, offsetEvening);
             #endif
@@ -525,15 +521,6 @@ void app::tickMidnight(void) {
     uint32_t localTime = gTimezone.toLocal(Timer.getTimestamp());
     uint32_t nxtTrig = gTimezone.toUTC(localTime - (localTime % 86400) + 86400);  // next midnight local time
     Timer.onceAt([this]() { tickMidnight(); }, nxtTrig, Scheduler::Type::Midnight);
-
-    mSys.tickMidnight();
-
-    if (mConfig->dtu.rstValsAtMidNight) {
-        #if defined(ENABLE_MQTT)
-        if (this->mqttEnabled)
-            mMqtt.tickMidnightReset();
-        #endif
-    }
 
     #if defined(ENABLE_PLUGIN_ZEROEXPORT) && defined(ENABLE_MQTT)
         zeroExport.tickMidnight();

@@ -57,7 +57,6 @@ class PubMqtt : public Component {
         void loop();
         void tickerSun(uint32_t sunrise, uint32_t sunset, int16_t offsM, int16_t offsE, bool isSunrise = false);
         void tickerComm(bool disabled);
-        void tickMidnightReset();
 
         bool isConnected() const;
         void getInfos(std::function<void(bool connected, uint8_t reason, const uint32_t rx, const uint32_t tx, const uint32_t notConnected, const uint32_t publishDelay[])> cb) const;

@@ -34,7 +34,7 @@ class HmSystem : public Component {
         HmSystem(IApp* app, SunEvents* sunEvents);
         virtual ~HmSystem() = default;
 
-        void setup(const uint16_t sendInterval, const bool rstValsAtMidnight, const bool rstValsNotAvail, const bool rstValsCommStop, const bool rstValsCommStart, const bool rstIncludeMaxVals);
+        void setup(const uint16_t sendInterval, const uint8_t resetTimeHour, const uint8_t resetTimeMinute);
         void loop();
 
         void handleRadioIntr(Radio::Type type);
@@ -54,13 +54,11 @@ class HmSystem : public Component {
         void loopThroughInverters(std::function<void(Inverter* iv)> cb);
         void sortInverters();
 
-        void checkInverterNightTime();
-        void tickMidnight();
-
         std::pair<uint32_t, float> getTotalMaxPower();
 
     private:
-        void zeroIvValues(bool checkAvail = false);
+        void calcNextZeroTrigger();
+        void zeroIvValues();
         void aggregation(std::map<DataManagement::SubscriptionTopic, DataManagement::DataPoint>&& data);
 
     private:
@@ -71,11 +69,8 @@ class HmSystem : public Component {
         DataManagement::AggregatorSubscriber aggregatorSubscriber;
 
         uint16_t sendInterval;
-        bool rstValsAtMidnight;
-        bool rstValsNotAvail;
-        bool rstValsCommStop;
-        bool rstValsCommStart;
-        bool rstIncludeMaxVals;
+        uint8_t resetTimeHour;
+        uint8_t resetTimeMinute;
 
         MaxPower maxPower;
 };

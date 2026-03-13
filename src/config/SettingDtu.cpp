@@ -8,11 +8,8 @@
 
 SettingDtu::SettingDtu()
     : sendInterval {5}
-    , rstValsAtMidNight {false}
-    , rstValsNotAvail {false}
-    , rstValsCommStop {false}
-    , rstValsCommStart {false}
-    , rstIncludeMaxVals {false}
+    , resetTimeHour {23}
+    , resetTimeMinute {59}
     , readGrid {true}
     , showAlarm223 {true}
 {}
@@ -27,14 +24,11 @@ SettingChanges::SettingChange SettingDtu::getChangeFlag() const {
 }
 
 void SettingDtu::toJson(JsonObject obj, bool includePassword) {
-    obj["intvl"]          = this->sendInterval;
-    obj["rstMidNight"]    = (bool) this->rstValsAtMidNight;
-    obj["rstNotAvail"]    = (bool) this->rstValsNotAvail;
-    obj["rstComStop"]     = (bool) this->rstValsCommStop;
-    obj["rstComStart"]    = (bool) this->rstValsCommStart;
-    obj["rstMaxMidNight"] = (bool) this->rstIncludeMaxVals;
-    obj["rdGrid"]         = (bool) this->readGrid;
-    obj["showAlarm223"]   = (bool) this->showAlarm223;
+    obj["intvl"]           = this->sendInterval;
+    obj["resetTimeHour"]   = this->resetTimeHour;
+    obj["resetTimeMinute"] = this->resetTimeMinute;
+    obj["rdGrid"]          = (bool) this->readGrid;
+    obj["showAlarm223"]    = (bool) this->showAlarm223;
 
     JsonArray ivArr;
     ivArr = obj.createNestedArray("iv");
@@ -67,11 +61,8 @@ void SettingDtu::toJson(JsonObject obj, bool includePassword) {
 
 void SettingDtu::fromJson(JsonObject obj, bool fromFile) {
     getVal<uint16_t>(obj, "intvl", &this->sendInterval);
-    getVal<bool>(obj, "rstMidNight", &this->rstValsAtMidNight);
-    getVal<bool>(obj, "rstNotAvail", &this->rstValsNotAvail);
-    getVal<bool>(obj, "rstComStop", &this->rstValsCommStop);
-    getVal<bool>(obj, "rstComStart", &this->rstValsCommStart);
-    getVal<bool>(obj, "rstMaxMidNight", &this->rstIncludeMaxVals);
+    getVal<uint8_t>(obj, "resetTimeHour", &this->resetTimeHour);
+    getVal<uint8_t>(obj, "resetTimeMinute", &this->resetTimeMinute);
     getVal<bool>(obj, "rdGrid", &this->readGrid);
     getVal<bool>(obj, "showAlarm223", &this->showAlarm223);
 
