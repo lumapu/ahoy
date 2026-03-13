@@ -120,7 +120,8 @@ void SettingDtu::fromJson(JsonObject obj, bool fromFile) {
                 getVal<bool>(ivObj, "en", &iv->enable);
             }
 
-            iv->setIndex((fromFile) ? i : pos);
+            if(nullptr != iv)
+                iv->setIndex((fromFile) ? i : pos);
         }
     }
 }

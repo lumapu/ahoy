@@ -220,6 +220,7 @@ class Inverter : public HmInverterCommunication {
         uint16_t mIvRxCnt  = 0;
         uint16_t mIvTxCnt  = 0;
         uint16_t mAckCount = 0;
+        uint8_t autoCatch = 0;
 
     private:
         uint16_t alarmLastId = 0; // lastId which was received

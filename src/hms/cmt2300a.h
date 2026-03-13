@@ -291,8 +291,9 @@ class Cmt2300a {
             if(0xff != mRqstCh) {
                 mCurCh = mRqstCh;
                 mRqstCh = 0xff;
-                mSpi.writeReg(CMT2300A_CUS_FREQ_CHNL, mCurCh);
             }
+            //Log.info("set TX ch: %d", mCurCh);
+            mSpi.writeReg(CMT2300A_CUS_FREQ_CHNL, mCurCh);
 
             if(!cmtSwitchStatus(CMT2300A_GO_TX, CMT2300A_STA_TX))
                 return CmtStatus::ERR_SWITCH_STATE;
@@ -387,7 +388,11 @@ class Cmt2300a {
 
         inline void switchChannelImmediately(uint8_t ch) {
             mCurCh = ch;
+
+            cmtSwitchStatus(CMT2300A_GO_STBY, CMT2300A_STA_STBY);
             mSpi.writeReg(CMT2300A_CUS_FREQ_CHNL, mCurCh);
+            cmtSwitchStatus(CMT2300A_GO_RX, CMT2300A_STA_RX);
+            //Log.info("set RX ch: %d", mCurCh);
         }
 
         inline uint32_t getFreqKhz(void) {

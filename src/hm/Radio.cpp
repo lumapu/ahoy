@@ -48,10 +48,8 @@ void Radio::sendCmdPacket(Inverter *iv, uint8_t mid, uint8_t pid, bool isRetrans
 void Radio::prepareDevInformCmd(Inverter *iv, uint8_t cmd, uint32_t ts, uint16_t alarmMesId, bool isRetransmit, uint16_t timeout, uint8_t reqfld) { // might not be necessary to add additional arg.
     bool channelHopping = false;
 
-    if((RealTimeRunData_Debug == cmd) || (SystemConfigPara == cmd)) {
-        if(iv->hasChannelHopping)
-            channelHopping = true;
-    }
+    if(iv->hasChannelHopping)
+        channelHopping = true;
 
     this->radioWaitTime.startTimeMonitor(timeout);
     #if defined(GENERATION_MI_SUPPORT)
