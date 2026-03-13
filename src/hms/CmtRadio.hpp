@@ -39,7 +39,7 @@ class CmtRadio : public Radio {
 
     private:
         uint8_t getBootCh(void);
-        void sendPacket(Inverter *iv, uint8_t len, bool isRetransmit, bool appendCrc16=true, bool channelHopping=false) override;
+        void sendPacket(Inverter *iv, uint8_t len, bool isRetransmit, bool appendCrc16=true) override;
 
         inline void reset(RegionCfg region);
         inline void sendSwitchChCmd(Inverter *iv, uint8_t ch);
@@ -60,7 +60,7 @@ class CmtRadio : public Radio {
         uint8_t catchIvToCh;
         bool catchForceChannel;
         bool hoppingActive;
-        uint8_t channelHoppingPosition;
+        uint8_t* channelHoppingPosition;
         uint8_t channelHoppingPattern[3];
 };
 

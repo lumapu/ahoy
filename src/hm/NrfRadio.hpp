@@ -66,7 +66,7 @@ class NrfRadio : public Radio {
         void innerLoop();
 
         inline bool getReceived(void);
-        void sendPacket(Inverter *iv, uint8_t len, bool isRetransmit, bool appendCrc16=true,  bool channelHopping=false);
+        void sendPacket(Inverter *iv, uint8_t len, bool isRetransmit, bool appendCrc16=true);
         inline bool checkIvSerial(const uint8_t buf[], Inverter *iv);
 
     private:

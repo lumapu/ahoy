@@ -597,6 +597,7 @@ class RestApi {
 
             obj[F("iv_id")]   = id;
             obj[F("iv_name")] = iv->name;
+            #warning the index is not the alarm count!
             obj[F("cnt")]     = iv->alarmLastProcessedIndex;
 
             JsonArray alarm = obj.createNestedArray(F("alarm"));

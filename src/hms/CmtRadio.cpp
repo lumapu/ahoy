@@ -19,7 +19,7 @@ CmtRadio::CmtRadio(SettingCmt *cfg)
     , catchIvToCh {0}
     , catchForceChannel {false}
     , hoppingActive {false}
-    , channelHoppingPosition {0}
+    , channelHoppingPosition {nullptr}
     , channelHoppingPattern {0,0,0}
 {
     this->type = Component::Type::CmtRadio;
@@ -43,9 +43,11 @@ void CmtRadio::loop() {
 
     if(this->hoppingActive && this->cmt.isTxReady()) {
         if(this->hoppingMillis < millis()) {
-            this->cmt.switchChannelImmediately(this->channelHoppingPattern[this->channelHoppingPosition]);
-            this->channelHoppingPosition = (this->channelHoppingPosition + 1) % 3;
-            this->hoppingMillis += 50;
+            if(nullptr != this->channelHoppingPosition) {
+                this->cmt.switchChannelImmediately(this->channelHoppingPattern[*this->channelHoppingPosition]);
+                *this->channelHoppingPosition = (*this->channelHoppingPosition + 1) % 3;
+                this->hoppingMillis += 50;
+            }
         }
     }
 
@@ -172,7 +174,7 @@ uint8_t CmtRadio::getBootCh(void) {
     return this->cmt.getBootCh();
 }
 
-void CmtRadio::sendPacket(Inverter *iv, uint8_t len, bool isRetransmit, bool appendCrc16, bool channelHopping) {
+void CmtRadio::sendPacket(Inverter *iv, uint8_t len, bool isRetransmit, bool appendCrc16) {
     // inverters have maybe different settings regarding frequency, only while not searching for inverter
     if((nullptr == this->catchIv) && !this->catchForceChannel)
         this->cmt.switchChannel(iv->getCmtFrequencyIndex());
@@ -196,15 +198,15 @@ void CmtRadio::sendPacket(Inverter *iv, uint8_t len, bool isRetransmit, bool app
         Log.info(msg);
     }
 
-    if(channelHopping) {
+    if(iv->hasChannelHopping) {
         this->hoppingMillis = millis() + 40;
-        //this->channelHoppingPosition = 0;
+        this->channelHoppingPosition = &iv->channelHoppingPosition; // get pointer to position index of inverter
         channelHoppingPattern[0] = iv->getCmtFrequencyIndex() - 1;
         channelHoppingPattern[1] = iv->getCmtFrequencyIndex();
         channelHoppingPattern[2] = iv->getCmtFrequencyIndex()+ 1;
     } else
         this->hoppingMillis = 0xffffffff;
-    this->hoppingActive = channelHopping;
+    this->hoppingActive = iv->hasChannelHopping;
 
     CmtStatus status = this->cmt.tx(mTxBuf.data(), len);
     this->sendMillis = millis();

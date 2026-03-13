@@ -14,6 +14,7 @@ Inverter::Inverter(const AhoyLib::HmSerial &serial)
     , disableNightCommunication {false}
     , restartAtMidnight {false}
     , hasChannelHopping {false}
+    , channelHoppingPosition {0}
     , channelName {"", "", "", "", "", ""}
 
     , info {serial}
@@ -67,6 +68,9 @@ void Inverter::reset() {
     this->yieldDayOffset.fill(0.0);
     this->yieldDayLast.fill(0.0);
 
+    channelHoppingPosition = 0;
+
+    #warning find procedure to reset max values!
     /*record_t *rec = getRecordStruct(RealTimeRunData_Debug);
     setValue(getPosByChFld(CH0, FLD_MT, rec), rec, -50.0);
     setValue(getPosByChFld(CH0, FLD_T, rec), rec, -50.0);

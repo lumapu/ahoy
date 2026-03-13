@@ -46,11 +46,6 @@ void Radio::sendCmdPacket(Inverter *iv, uint8_t mid, uint8_t pid, bool isRetrans
 }
 
 void Radio::prepareDevInformCmd(Inverter *iv, uint8_t cmd, uint32_t ts, uint16_t alarmMesId, bool isRetransmit, uint16_t timeout, uint8_t reqfld) { // might not be necessary to add additional arg.
-    bool channelHopping = false;
-
-    if(iv->hasChannelHopping)
-        channelHopping = true;
-
     this->radioWaitTime.startTimeMonitor(timeout);
     #if defined(GENERATION_MI_SUPPORT)
     if(AhoyLib::Generation::MI == iv->info.generation) {
@@ -72,7 +67,7 @@ void Radio::prepareDevInformCmd(Inverter *iv, uint8_t cmd, uint32_t ts, uint16_t
         mTxBuf[18] = (alarmMesId >> 8) & 0xff;
         mTxBuf[19] = (alarmMesId     ) & 0xff;
     }
-    sendPacket(iv, 24, isRetransmit, true, channelHopping);
+    sendPacket(iv, 24, isRetransmit, true);
 }
 
 uint32_t Radio::getDTUSn(void) const {

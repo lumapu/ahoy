@@ -72,7 +72,7 @@ class Radio : public Component {
         bool isTimeout() const;
 
     protected:
-        virtual void sendPacket(Inverter *iv, uint8_t len, bool isRetransmit, bool appendCrc16=true, bool channelHopping = false) = 0;
+        virtual void sendPacket(Inverter *iv, uint8_t len, bool isRetransmit, bool appendCrc16=true) = 0;
 
         void initPacket(uint64_t ivId, uint8_t mid, uint8_t pid);
         void updateCrcs(uint8_t *len, bool appendCrc16=true);

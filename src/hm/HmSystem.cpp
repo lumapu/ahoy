@@ -191,7 +191,7 @@ std::pair<uint32_t, float> HmSystem::getTotalMaxPower() {
 }
 
 void HmSystem::calcNextZeroTrigger() {
-    uint32_t nextTrigger = Timer.getTimestamp() + Timer.
+    uint32_t nextTrigger = Timer.getTimestamp();
     nextTrigger = nextTrigger - (nextTrigger % 86400);
     nextTrigger += (resetTimeHour * 3600);
     nextTrigger += (resetTimeMinute * 60);

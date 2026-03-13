@@ -119,6 +119,7 @@ class Inverter : public HmInverterCommunication, AhoyInverterStats {
         bool disableNightCommunication;
         bool restartAtMidnight;
         bool hasChannelHopping;
+        uint8_t channelHoppingPosition; // CMT
         std::array<float, 6> yieldTotalCorrection;
         std::array<uint16_t, 6> channelMaxPower;
         std::array<std::string, 6> channelName;

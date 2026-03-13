@@ -373,7 +373,7 @@ inline bool NrfRadio::getReceived(void) {
     return isLastPackage || isRetransmitAnswer;
 }
 
-void NrfRadio::sendPacket(Inverter *iv, uint8_t len, bool isRetransmit, bool appendCrc16,  bool channelHopping) {
+void NrfRadio::sendPacket(Inverter *iv, uint8_t len, bool isRetransmit, bool appendCrc16) {
     this->nrf24->setPALevel(iv->getPowerLevel() & 0x03);
     updateCrcs(&len, appendCrc16);
 
