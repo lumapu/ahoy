@@ -35,6 +35,7 @@ Inverter::Inverter(const AhoyLib::HmSerial &serial)
     , mAckCount {0}
 
     , lastHeartbeat { 0 }
+    , wasZeroed { false }
 
     , index {NoIndex}
     , powerLevel {0}

@@ -555,6 +555,10 @@ void app::tickSend(void) {
 
 void app::sendIv(Inverter *iv) {
     if(iv->enable) {
+        if(!iv->wasZeroed) {
+            mCommunication.zeroInverterData(iv);
+        }
+
         if(!iv->commEnabled) {
             Log.info("(#%d) no communication to the inverter (night time)", iv->getIndex());
             if(InverterStatus::Off != iv->getStatus())

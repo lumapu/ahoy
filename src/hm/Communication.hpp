@@ -62,6 +62,7 @@ class Communication : public CommQueue, public Component {
         void setPowerRebootAckListener(Listener cb);
 
         void loop();
+        void zeroInverterData(Inverter* iv);
 
     private:
         inline void innerLoop(QueueElement *q);
