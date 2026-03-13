@@ -153,6 +153,7 @@ class Inverter : public HmInverterCommunication, AhoyInverterStats {
 
         uint32_t lastHeartbeat;
         bool wasZeroed;
+        bool evtZeroRealtime;
 
 
     private:

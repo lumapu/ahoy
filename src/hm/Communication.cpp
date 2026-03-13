@@ -91,14 +91,17 @@ void Communication::loop() {
 
 void Communication::zeroInverterData(Inverter* iv) {
     // initialize data class with empty data
-    Log.info("zero inverter (#%d)", iv->getIndex());
+    Log.debug(DebugPrint::Function::Inverter, "zero inverter (#%d)", iv->getIndex());
     payload.fill(0);
-    inverterProcessor.processPayload(iv, InverterDevInform_Simple, payload.data(), iv->getParser(InverterDevInform_Simple).pyldLen, 0, 0);
-    inverterProcessor.processPayload(iv, InverterDevInform_All, payload.data(), iv->getParser(InverterDevInform_All).pyldLen, 0, 0);
-    inverterProcessor.processPayload(iv, SystemConfigPara, payload.data(), iv->getParser(SystemConfigPara).pyldLen, 0, 0);
+    if(!iv->wasZeroed) {
+        inverterProcessor.processPayload(iv, InverterDevInform_Simple, payload.data(), iv->getParser(InverterDevInform_Simple).pyldLen, 0, 0);
+        inverterProcessor.processPayload(iv, InverterDevInform_All, payload.data(), iv->getParser(InverterDevInform_All).pyldLen, 0, 0);
+        inverterProcessor.processPayload(iv, SystemConfigPara, payload.data(), iv->getParser(SystemConfigPara).pyldLen, 0, 0);
+    }
     inverterProcessor.processPayload(iv, RealTimeRunData_Debug, payload.data(), iv->getParser(RealTimeRunData_Debug).pyldLen, 0, 0);
 
     iv->wasZeroed = true;
+    iv->evtZeroRealtime = false;
 }
 
 inline void Communication::innerLoop(QueueElement *q) {

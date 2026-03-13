@@ -555,7 +555,7 @@ void app::tickSend(void) {
 
 void app::sendIv(Inverter *iv) {
     if(iv->enable) {
-        if(!iv->wasZeroed) {
+        if(!iv->wasZeroed || iv->evtZeroRealtime) {
             mCommunication.zeroInverterData(iv);
         }
 

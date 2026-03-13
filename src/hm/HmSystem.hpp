@@ -29,7 +29,6 @@ class HmSystem : public Component {
 
     private: /* types */
         static constexpr bool CheckAvail = true;
-        static constexpr bool SkipYieldDay = true;
 
     public:
         HmSystem(IApp* app, SunEvents* sunEvents);
@@ -55,14 +54,13 @@ class HmSystem : public Component {
         void loopThroughInverters(std::function<void(Inverter* iv)> cb);
         void sortInverters();
 
-        void checkZeroValues();
         void checkInverterNightTime();
         void tickMidnight();
 
         std::pair<uint32_t, float> getTotalMaxPower();
 
     private:
-        void zeroIvValues(bool checkAvail = false, bool skipYieldDay = true);
+        void zeroIvValues(bool checkAvail = false);
         void aggregation(std::map<DataManagement::SubscriptionTopic, DataManagement::DataPoint>&& data);
 
     private:

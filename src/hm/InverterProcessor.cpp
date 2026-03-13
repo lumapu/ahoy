@@ -150,8 +150,15 @@ bool InverterProcessor::processPayload(Inverter* iv, const uint8_t cmd, const ui
                 Calculation c = static_cast<Calculation>(assignment.offset);
                 value = runCalculation(c, iv, parser, payload, static_cast<InverterCategory>(assignment.length));
             } else if (InverterField::YieldTotal == assignment.field) {
-                value = ((float)value) + iv->getYieldTotalCorrection(static_cast<uint8_t>(assignment.category) - 1);
+                if(iv->evtZeroRealtime)
+                    continue; // do not reset yield total
+
+                if(value != 0) // only correct if inverterdata is available
+                    value = ((float)value) + iv->getYieldTotalCorrection(static_cast<uint8_t>(assignment.category) - 1);
             } else if (InverterField::YieldDay == assignment.field) {
+                if(iv->evtZeroRealtime)
+                    iv->reset(); // clear yield offsets etc.
+
                 uint8_t idx = static_cast<uint8_t>(assignment.category) - 1;
                 if (iv->getYieldDayLastValue(idx) > value)
                     iv->addYieldDayOffset(idx, value);

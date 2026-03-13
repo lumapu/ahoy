@@ -186,11 +186,6 @@ void HmSystem::sortInverters() {
     });
 }
 
-void HmSystem::checkZeroValues() {
-    if (this->rstValsNotAvail)
-        zeroIvValues(CheckAvail, SkipYieldDay);
-}
-
 void HmSystem::checkInverterNightTime() {
     bool restartTick = false;
     uint32_t zeroValues = 0;
@@ -227,7 +222,7 @@ void HmSystem::checkInverterNightTime() {
         Timer.onceAt([this]() { checkInverterNightTime(); }, nxtTrig, Scheduler::Type::InverterCommunication);
 
     if (0 != zeroValues) // at least one inverter
-        Timer.onceAt([this]() { zeroIvValues(!CheckAvail, SkipYieldDay); }, zeroValues, Scheduler::Type::ZeroValues);
+        Timer.onceAt([this]() { zeroIvValues(!CheckAvail); }, zeroValues, Scheduler::Type::ZeroValues);
 }
 
 
@@ -239,7 +234,7 @@ void HmSystem::tickMidnight() {
     });
 
     if (this->rstValsAtMidnight)
-        zeroIvValues(!CheckAvail, !SkipYieldDay);
+        zeroIvValues(!CheckAvail);
 }
 
 
@@ -248,19 +243,11 @@ std::pair<uint32_t, float> HmSystem::getTotalMaxPower() {
 }
 
 
-void HmSystem::zeroIvValues(bool checkAvail, bool skipYieldDay) {
+void HmSystem::zeroIvValues(bool checkAvail) {
     this->maxPower.reset();
 
-    /*uint8_t payload[100];
-    memset(payload, 0, 100);
-
-    inverterProcessor.processPayload(q->iv, InverterDevInform_Simple, payload, q->iv->getParser(InverterDevInform_Simple).pyldLen, 0, 0);
-    inverterProcessor.processPayload(q->iv, InverterDevInform_All, payload, q->iv->getParser(InverterDevInform_All).pyldLen, 0, 0);
-    inverterProcessor.processPayload(q->iv, SystemConfigPara, payload, q->iv->getParser(SystemConfigPara).pyldLen, 0, 0);
-    inverterProcessor.processPayload(q->iv, RealTimeRunData_Debug, payload, q->iv->getParser(RealTimeRunData_Debug).pyldLen, 0, 0);*/
-
-    // set values to zero, except yields
-    loopThroughInverters([this, checkAvail, skipYieldDay](Inverter* iv) {
+    // set values to zero, except yield total
+    loopThroughInverters([this, checkAvail](Inverter* iv) {
         if (!iv->enable)
             return;  // skip to next inverter
 
@@ -269,36 +256,7 @@ void HmSystem::zeroIvValues(bool checkAvail, bool skipYieldDay) {
                 return;
         }
 
-        /*record_t *rec = iv->getRecordStruct(RealTimeRunData_Debug);
-        for(uint8_t ch = 0; ch <= iv->info.numCh; ch++) {
-            uint8_t pos = 0;
-            for(uint8_t fld = 0; fld < FLD_EVT; fld++) {
-                switch(fld) {
-                    case FLD_YD:
-                        if(skipYieldDay)
-                            continue;
-                        else
-                            break;
-                    case FLD_YT:
-                        continue;
-                }
-                pos = iv->getPosByChFld(ch, fld, rec);
-                iv->setValue(pos, rec, 0.0f);
-            }
-            // zero max power and max temperature
-            if(this->rstIncludeMaxVals) {
-                pos = iv->getPosByChFld(ch, FLD_MP, rec);
-                iv->setValue(pos, rec, 0.0f);
-                pos = iv->getPosByChFld(ch, FLD_MT, rec);
-                iv->setValue(pos, rec, 0.0f);
-                iv->reset(true);
-            } else
-                iv->reset();
-            iv->doCalculations();
-        }
-
-        this->onPayloadLoop(iv);*/
-        #warning zero values in central data storage!
+        iv->evtZeroRealtime = true;
     });
 }
 

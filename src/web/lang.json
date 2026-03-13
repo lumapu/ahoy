@@ -2496,7 +2496,7 @@
                 },
                 {
                     "token": "NEXT_TRIGGER",
-                    "en": "next trigger",
+                    "en": "next execution",
                     "de": "n&auml;chste Ausf&uuml;hrung"
                 },
                 {
@@ -2506,7 +2506,7 @@
                 },
                 {
                     "token": "NO_RELOAD",
-                    "en": "no reload",
+                    "en": "no auto reload",
                     "de": "falsch"
                 }
             ]
