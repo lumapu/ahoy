@@ -184,12 +184,14 @@ float InverterProcessor::calcYieldTotalAc(Inverter *iv, Parser& parser, const ui
     if(NULL == iv)
         return 0.0;
 
-    float yield = 0;
+    float realYield = 0;
+    float correction = 0;
     for(uint8_t channel = 1; channel <= iv->info.numCh; channel++) {
-        yield += ParserHelper::getValue(parser, InverterField::YieldTotal, static_cast<InverterCategory>(channel), payload);
-        yield += iv->getYieldTotalCorrection(channel - 1);
+        realYield += ParserHelper::getValue(parser, InverterField::YieldTotal, static_cast<InverterCategory>(channel), payload);
+        correction += iv->getYieldTotalCorrection(channel - 1);
     }
-    return yield;
+
+    return (realYield) ? realYield + correction : 0;
 }
 
 float InverterProcessor::calcYieldDayAc(Inverter *iv, Parser& parser, const uint8_t* payload, InverterCategory category) {
