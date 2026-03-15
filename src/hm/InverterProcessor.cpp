@@ -51,8 +51,7 @@ bool InverterProcessor::processPayload(Inverter* iv, const uint8_t cmd, const ui
     }
 
     Parser parser = iv->getParser(cmd);
-    iv->lastHeartbeat = ts;
-    Data.setInverterData(iv->getIndex(), InverterCategory::Status, InverterField::PowerState, static_cast<uint8_t>(iv->setHeartbeat(ts)), ts);
+    iv->setHeartbeat(ts);
     Data.setInverterData(iv->getIndex(), InverterCategory::Status, InverterField::LastHeartbeat, 1.0f, ts);
 
     if((parser.pyldLen != len) && (0 != parser.pyldLen)) {
@@ -198,7 +197,7 @@ float InverterProcessor::calcYieldTotalAc(Inverter *iv, Parser& parser, const ui
         correction += iv->getYieldTotalCorrection(channel - 1);
     }
 
-    return (realYield) ? realYield + correction : 0;
+    return (realYield != 0) ? realYield + correction : 0;
 }
 
 float InverterProcessor::calcYieldDayAc(Inverter *iv, Parser& parser, const uint8_t* payload, InverterCategory category) {

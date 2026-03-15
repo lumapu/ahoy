@@ -44,7 +44,7 @@ class ParserHelper {
             } while(++ptr != end);
 
             if ((InverterField::Temperature == assign.field) || (InverterField::QAc == assign.field) || (InverterField::Powerfactor == assign.field)) {
-                // signed fields
+                // signed fields - all of them are 16bits
                 return ((int16_t)val) / (T)(assign.divisor);
             } else {
                 if ((T)(assign.divisor) > 1)
