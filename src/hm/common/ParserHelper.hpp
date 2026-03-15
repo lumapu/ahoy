@@ -45,7 +45,7 @@ class ParserHelper {
 
             if ((InverterField::Temperature == assign.field) || (InverterField::QAc == assign.field) || (InverterField::Powerfactor == assign.field)) {
                 // signed fields
-                return ((T)val) / (T)(assign.divisor);
+                return ((int16_t)val) / (T)(assign.divisor);
             } else {
                 if ((T)(assign.divisor) > 1)
                     return (T)(val) / (T)(assign.divisor);
