@@ -610,7 +610,7 @@ void Communication::closeRequest(QueueElement *q, bool crcPass) {
     q->iv->miMultiParts = 0;
     #endif
 
-    if(keep)
+    if(keep && q->iv->commEnabled)
         cmdReset(q); // q will be zero'ed after that command
 
     this->completeRetry = false;

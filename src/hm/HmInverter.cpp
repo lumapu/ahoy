@@ -328,8 +328,10 @@ bool Inverter::checkProducing() {
             newState = InverterStatus::WasProducing;
     }
 
-    if(newState != this->status)
+    if(newState != this->status) {
         this->status = newState;
+        Data.setInverterData(this->index, AhoyLib::InverterCategory::Status, AhoyLib::InverterField::PowerState, static_cast<uint8_t>(this->status), 0);
+    }
 
     return this->isProducing;
 }
