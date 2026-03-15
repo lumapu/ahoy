@@ -25,6 +25,7 @@
             let fieldMap = {};
             let categoryMap = {};
             const inverters = {};
+            let ids = new Set()
             var totalMax = {
                 Power: 0,
                 Power_ts: "n/a",
@@ -71,8 +72,6 @@
             function decodeValues(o) {
                 if (!o.data) return;
 
-                ids = new Set()
-
                 for (const [id, values] of Object.entries(o.data)) {
                     inverters[id] ??= {};
 
@@ -86,14 +85,17 @@
                         if (ts !== undefined)
                             inverters[id][cat][fld + "_ts"] = ts;
                     }
-                    if(!o.junked)
-                        ids.add(parseInt(id, 10))
+
+                    ids.add(parseInt(id, 10))
                 }
 
-                ids.forEach(id => { parseIv(id) })
+                if(!o.junked) {
+                    ids.forEach(id => { parseIv(id) })
+                    ids.clear()
 
-                if(ivList.length > 1)
-                    totals()
+                    if(ivList.length > 1)
+                        totals()
+                }
             }
 
 
