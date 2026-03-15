@@ -48,7 +48,7 @@ class ZeroExportSubscriber : public IDataSubscriber {
                 return t.index == id;
             }) == subscriptions.end()) {
                 this->subscriptions.push_back(DataManagement::SubscriptionTopic::makeInverter(id, AhoyLib::InverterCategory::AcChannel, AhoyLib::InverterField::Power));
-                this->subscriptions.push_back(DataManagement::SubscriptionTopic::makeInverter(id, AhoyLib::InverterCategory::AcChannel, AhoyLib::InverterField::MaxPower));
+                //this->subscriptions.push_back(DataManagement::SubscriptionTopic::makeInverter(id, AhoyLib::InverterCategory::AcChannel, AhoyLib::InverterField::MaxPower));
                 this->subscriptions.push_back(DataManagement::SubscriptionTopic::makeInverter(id, AhoyLib::InverterCategory::Status, AhoyLib::InverterField::ActivePowerControl));
             }
 
