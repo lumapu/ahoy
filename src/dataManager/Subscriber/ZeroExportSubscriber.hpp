@@ -48,6 +48,8 @@ class ZeroExportSubscriber : public IDataSubscriber {
                 return t.index == id;
             }) == subscriptions.end()) {
                 this->subscriptions.push_back(DataManagement::SubscriptionTopic::makeInverter(id, AhoyLib::InverterCategory::AcChannel, AhoyLib::InverterField::Power));
+                this->subscriptions.push_back(DataManagement::SubscriptionTopic::makeInverter(id, AhoyLib::InverterCategory::AcChannel, AhoyLib::InverterField::MaxPower));
+                this->subscriptions.push_back(DataManagement::SubscriptionTopic::makeInverter(id, AhoyLib::InverterCategory::Status, AhoyLib::InverterField::ActivePowerControl));
             }
 
             // resubscribe to update the subscription list in the DataRegistry
@@ -57,7 +59,7 @@ class ZeroExportSubscriber : public IDataSubscriber {
 
         void removeInverter(uint8_t id) {
             subscriptions.erase(std::remove_if(subscriptions.begin(), subscriptions.end(), [id](const SubscriptionTopic& t) {
-                return t.index == id;
+                return (t.index == id && t.category == static_cast<uint8_t>(SubscriptionTopic::Category::Inverter));
             }), subscriptions.end());
 
             // resubscribe to update the subscription list in the DataRegistry
