@@ -97,6 +97,7 @@ void Communication::zeroInverterData(Inverter* iv) {
         inverterProcessor.processPayload(iv, InverterDevInform_Simple, payload.data(), iv->getParser(InverterDevInform_Simple).pyldLen, 0, 0);
         inverterProcessor.processPayload(iv, InverterDevInform_All, payload.data(), iv->getParser(InverterDevInform_All).pyldLen, 0, 0);
         inverterProcessor.processPayload(iv, SystemConfigPara, payload.data(), iv->getParser(SystemConfigPara).pyldLen, 0, 0);
+        Data.setInverterData(iv->getIndex(), AhoyLib::InverterCategory::Status, AhoyLib::InverterField::PowerState, 0, 0);
     }
     inverterProcessor.processPayload(iv, RealTimeRunData_Debug, payload.data(), iv->getParser(RealTimeRunData_Debug).pyldLen, 0, 0);
 

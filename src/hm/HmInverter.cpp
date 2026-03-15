@@ -306,8 +306,10 @@ bool Inverter::checkAvailable() {
             newState = InverterStatus::WasOn;
     }
 
-    if(newState != this->status)
+    if(newState != this->status) {
         this->status = newState;
+        Data.setInverterData(this->index, AhoyLib::InverterCategory::Status, AhoyLib::InverterField::PowerState, static_cast<uint8_t>(this->status), this->lastHeartbeat);
+    }
 
     return avail;
 }
