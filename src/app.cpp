@@ -522,6 +522,10 @@ void app::tickMidnight(void) {
     uint32_t nxtTrig = gTimezone.toUTC(localTime - (localTime % 86400) + 86400);  // next midnight local time
     Timer.onceAt([this]() { tickMidnight(); }, nxtTrig, Scheduler::Type::Midnight);
 
+    #if defined(ENABLE_PLUGIN_HISTORY)
+    mHistory.tickMidnight();
+    #endif
+
     #if defined(ENABLE_PLUGIN_ZEROEXPORT) && defined(ENABLE_MQTT)
         zeroExport.tickMidnight();
     #endif /*defined(ENABLE_PLUGIN_ZEROEXPORT)*/

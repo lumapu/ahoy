@@ -23,7 +23,6 @@ HistoryData::HistoryData(IApp *app, HmSystem *sys, OnUpdateEvent onUpdateEvent)
     , yieldDay {}
     #endif
 
-    , acPowerSum {0.0}
     , yieldDaySum {0.0}
     , dayStored {false}
 
@@ -86,45 +85,42 @@ void HistoryData::backupToFile() {
         Log.error("LFS lock timeout.");
 }
 
+void HistoryData::tickMidnight() {
+    addValueDay(&this->curPwrDay, 0);
+}
+
 void HistoryData::onDataUpdate(std::map<SubscriptionTopic, DataManagement::DataPoint>& data) {
     if(!this->initialCalcDone)
         calcPeriodDay();
 
     for(auto& [topic, point] : data) {
         if(topic.field == static_cast<uint8_t>(AhoyLib::InverterField::Power)) {
-            this->acPowerSum = point.value;
+            if((Timer.getTimestamp() - this->curPwrDay.lastTimestamp) >= this->curPwrDay.refreshCycle) {
+                this->curPwrDay.lastTimestamp = Timer.getTimestamp();
+
+                addValueDay(&this->curPwrDay, static_cast<uint16_t>(point.value));
+                if(nullptr != onUpdateEvent)
+                    onUpdateEvent(StorageType::PowerDay);
+            }
         }
         else if(topic.field == static_cast<uint8_t>(AhoyLib::InverterField::YieldDay)) {
             this->yieldDaySum = point.value;
+            #if defined(ENABLE_PLUGIN_HISTORY_YIELD_PER_DAY)
+            if(((++(this->yieldDay.loopCnt)) % this->yieldDay.refreshCycle) == 0) {
+                this->yieldDay.loopCnt = 0;
+                if (*this->ts > this->app->getSunset()) {
+                    if ((!this->dayStored) && (yldDay > 0)) {
+                        addValue(&this->yieldDay, roundf(yldDay));
+                        this->dayStored = true;
+                        if(nullptr != onUpdateEvent)
+                            onUpdateEvent(StorageType::Yield);
+                    }
+                } else if (*this->ts > this->app->getSunrise())
+                    this->dayStored = false;
+            }
+            #endif
         }
     }
-
-    if (this->acPowerSum > 0) {
-        if((Timer.getTimestamp() - this->curPwrDay.lastTimestamp) >= this->curPwrDay.refreshCycle) {
-            this->curPwrDay.lastTimestamp = Timer.getTimestamp();
-
-            addValueDay(&this->curPwrDay, static_cast<uint16_t>(this->acPowerSum));
-            if(nullptr != onUpdateEvent)
-                onUpdateEvent(StorageType::PowerDay);
-        }
-    }
-
-    #if defined(ENABLE_PLUGIN_HISTORY_YIELD_PER_DAY)
-    if(this->yieldDaySum > 0) {
-        if(((++(this->yieldDay.loopCnt)) % this->yieldDay.refreshCycle) == 0) {
-            this->yieldDay.loopCnt = 0;
-            if (*this->ts > this->app->getSunset()) {
-                if ((!this->dayStored) && (yldDay > 0)) {
-                    addValue(&this->yieldDay, roundf(yldDay));
-                    this->dayStored = true;
-                    if(nullptr != onUpdateEvent)
-                        onUpdateEvent(StorageType::Yield);
-                }
-            } else if (*this->ts > this->app->getSunrise())
-                this->dayStored = false;
-        }
-    }
-    #endif
 }
 
 void HistoryData::addValueDay(Storage *s, uint16_t value) {

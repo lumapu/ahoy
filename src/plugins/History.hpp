@@ -62,10 +62,9 @@ class HistoryData {
         void setup(SettingDtu *config);
 
         void getHistoryValues(StorageType type, JsonObject obj);
-
-        bool isDataValid(void) ;
-
+        bool isDataValid(void);
         void backupToFile();
+        void tickMidnight();
 
     private:
         void onDataUpdate(std::map<SubscriptionTopic, DataManagement::DataPoint>&);
@@ -85,7 +84,6 @@ class HistoryData {
         Storage mYieldDay;
         #endif
 
-        float acPowerSum;
         float yieldDaySum;
         bool dayStored;
 
