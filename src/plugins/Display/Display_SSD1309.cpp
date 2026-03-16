@@ -247,13 +247,22 @@ void SSD1309_Display::clearBuffer() {
 
 void SSD1309_Display::drawPixel(int16_t x, int16_t y, uint16_t color) {
     // Strikte Bounds-Checks VOR Buffer-Zugriff
-    if (!mBuffer || x < 0 || y < 0 || x >= SSD1309_DISPLAY_WIDTH || y >= SSD1309_DISPLAY_HEIGHT) {
+    if (!mBuffer || x < 0 || y < 0 || x >= width() || y >= height()) {
         #ifdef ENABLE_PLUGIN_DISPLAY_DEBUG
-        if (x < 0 || y < 0 || x >= SSD1309_DISPLAY_WIDTH || y >= SSD1309_DISPLAY_HEIGHT) {
+        if (x < 0 || y < 0 || x >= width() || y >= height()) {
             Log.info("SSD1309: Pixel out of bounds: (%d,%d)", x, y);
         }
         #endif
         return;
+    }
+
+    switch (getRotation() & 0x3) {
+        case 2:
+            x = SSD1309_DISPLAY_WIDTH - x - 1;
+            y = SSD1309_DISPLAY_HEIGHT - y - 1;
+            break;
+        default:
+            break;
     }
 
     uint16_t index = static_cast<uint16_t>(x + (y / 8) * SSD1309_DISPLAY_WIDTH);
@@ -276,8 +285,17 @@ void SSD1309_Display::drawPixel(int16_t x, int16_t y, uint16_t color) {
 }
 
 bool SSD1309_Display::getPixel(int16_t x, int16_t y) const {
-    if (!mBuffer || x < 0 || y < 0 || x >= SSD1309_DISPLAY_WIDTH || y >= SSD1309_DISPLAY_HEIGHT) {
+    if (!mBuffer || x < 0 || y < 0 || x >= width() || y >= height()) {
         return false;
+    }
+
+    switch (getRotation() & 0x3) {
+        case 2:
+            x = SSD1309_DISPLAY_WIDTH - x - 1;
+            y = SSD1309_DISPLAY_HEIGHT - y - 1;
+            break;
+        default:
+            break;
     }
 
     uint16_t index = static_cast<uint16_t>(x + (y / 8) * SSD1309_DISPLAY_WIDTH);

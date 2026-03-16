@@ -33,14 +33,22 @@ def get_git_sha():
 def rename(defines):
     version = readVersion(defines)
     sha = get_git_sha()
-    newName = ".pio/build/" + env['PIOENV'] + "/" + version[1] + "_" + sha + "_" + env['PIOENV'] + ".bin"
+#    newName = ".pio/build/" + env['PIOENV'] + "/" + version[1] + "_" + sha + "_" + env['PIOENV']
+    newName = ".pio/" + version[1] + "_" + sha + "_" + env['PIOENV']
 
     try:
-        os.remove(newName)
+        os.remove(newName + ".bin")
     except OSError:
         pass
-    shutil.copy(".pio/build/" + env['PIOENV'] + "/firmware.bin", newName)
-    #os.rename(".pio/build/" + env['PIOENV'] + "/firmware.bin", newName)
+    shutil.copy(".pio/build/" + env['PIOENV'] + "/firmware.bin", newName + ".bin")
+    #os.rename(".pio/build/" + env['PIOENV'] + "/firmware.bin", newName + ".bin")
+
+    try:
+        os.remove(newName + ".elf")
+    except OSError:
+        pass
+    shutil.copy(".pio/build/" + env['PIOENV'] + "/firmware.elf", newName + ".elf")
+    #os.rename(".pio/build/" + env['PIOENV'] + "/firmware.elf", newName + ".elf")
 
 
 

@@ -186,19 +186,34 @@ void SSD1306_Display::clearBuffer() {
 }
 
 void SSD1306_Display::drawPixel(int16_t x, int16_t y, uint16_t color) {
-    // Strikte Bounds-Checks VOR Buffer-Zugriff
-    if (!mBuffer || x < 0 || y < 0 || x >= SSD1306_DISPLAY_WIDTH || y >= SSD1306_DISPLAY_HEIGHT) {
+    if (!mBuffer) {
+        return;
+    }
+
+    if (x < 0 || y < 0 || x >= width() || y >= height()) {
         #ifdef ENABLE_PLUGIN_DISPLAY_DEBUG
-        if (x < 0 || y < 0 || x >= SSD1306_DISPLAY_WIDTH || y >= SSD1306_DISPLAY_HEIGHT) {
-            Log.info("SSD1306: Pixel out of bounds: (%d,%d)", x, y);
-        }
+        Log.info("SSD1306: Pixel out of bounds: (%d,%d), rotation=%d", x, y, getRotation());
+        #endif
+        return;
+    }
+
+    switch (getRotation() & 0x3) {
+        case 2:
+            x = SSD1306_DISPLAY_WIDTH - x - 1;
+            y = SSD1306_DISPLAY_HEIGHT - y - 1;
+            break;
+        default:
+            break;
+    }
+
+    if (x < 0 || y < 0 || x >= SSD1306_DISPLAY_WIDTH || y >= SSD1306_DISPLAY_HEIGHT) {
+        #ifdef ENABLE_PLUGIN_DISPLAY_DEBUG
+        Log.info("SSD1306: Rotated pixel out of bounds: (%d,%d), rotation=%d", x, y, getRotation());
         #endif
         return;
     }
 
     uint16_t index = static_cast<uint16_t>(x + (y / 8) * SSD1306_DISPLAY_WIDTH);
-
-    // Index-Bounds-Check
     if (index >= SSD1306_BUFFER_SIZE) {
         #ifdef ENABLE_PLUGIN_DISPLAY_DEBUG
         Log.info("SSD1306: Buffer index overflow: %d >= %d", index, SSD1306_BUFFER_SIZE);
@@ -216,7 +231,20 @@ void SSD1306_Display::drawPixel(int16_t x, int16_t y, uint16_t color) {
 }
 
 bool SSD1306_Display::getPixel(int16_t x, int16_t y) const {
-    if (!mBuffer || x < 0 || y < 0 || x >= SSD1306_DISPLAY_WIDTH || y >= SSD1306_DISPLAY_HEIGHT) {
+    if (!mBuffer || x < 0 || y < 0 || x >= width() || y >= height()) {
+        return false;
+    }
+
+    switch (getRotation() & 0x3) {
+        case 2:
+            x = SSD1306_DISPLAY_WIDTH - x - 1;
+            y = SSD1306_DISPLAY_HEIGHT - y - 1;
+            break;
+        default:
+            break;
+    }
+
+    if (x < 0 || y < 0 || x >= SSD1306_DISPLAY_WIDTH || y >= SSD1306_DISPLAY_HEIGHT) {
         return false;
     }
 

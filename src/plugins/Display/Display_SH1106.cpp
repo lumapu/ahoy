@@ -205,19 +205,34 @@ void SH1106_Display::clearBuffer() {
 }
 
 void SH1106_Display::drawPixel(int16_t x, int16_t y, uint16_t color) {
-    // Strikte Bounds-Checks VOR Buffer-Zugriff
-    if (!mBuffer || x < 0 || y < 0 || x >= SH1106_DISPLAY_WIDTH || y >= SH1106_DISPLAY_HEIGHT) {
+    if (!mBuffer) {
+        return;
+    }
+
+    if (x < 0 || y < 0 || x >= width() || y >= height()) {
         #ifdef ENABLE_PLUGIN_DISPLAY_DEBUG
-        if (x < 0 || y < 0 || x >= SH1106_DISPLAY_WIDTH || y >= SH1106_DISPLAY_HEIGHT) {
-            Log.info("SH1106: Pixel out of bounds: (%d,%d)", x, y);
-        }
+        Log.info("SH1106: Pixel out of bounds: (%d,%d), rotation=%d", x, y, getRotation());
+        #endif
+        return;
+    }
+
+    switch (getRotation() & 0x3) {
+        case 2:
+            x = SH1106_DISPLAY_WIDTH - x - 1;
+            y = SH1106_DISPLAY_HEIGHT - y - 1;
+            break;
+        default:
+            break;
+    }
+
+    if (x < 0 || y < 0 || x >= SH1106_DISPLAY_WIDTH || y >= SH1106_DISPLAY_HEIGHT) {
+        #ifdef ENABLE_PLUGIN_DISPLAY_DEBUG
+        Log.info("SH1106: Rotated pixel out of bounds: (%d,%d), rotation=%d", x, y, getRotation());
         #endif
         return;
     }
 
     uint16_t index = static_cast<uint16_t>(x + (y / 8) * SH1106_DISPLAY_WIDTH);
-
-    // Index-Bounds-Check
     if (index >= SH1106_BUFFER_SIZE) {
         #ifdef ENABLE_PLUGIN_DISPLAY_DEBUG
         Log.info("SH1106: Buffer index overflow: %d >= %d", index, SH1106_BUFFER_SIZE);
@@ -235,7 +250,20 @@ void SH1106_Display::drawPixel(int16_t x, int16_t y, uint16_t color) {
 }
 
 bool SH1106_Display::getPixel(int16_t x, int16_t y) const {
-    if (!mBuffer || x < 0 || y < 0 || x >= SH1106_DISPLAY_WIDTH || y >= SH1106_DISPLAY_HEIGHT) {
+    if (!mBuffer || x < 0 || y < 0 || x >= width() || y >= height()) {
+        return false;
+    }
+
+    switch (getRotation() & 0x3) {
+        case 2:
+            x = SH1106_DISPLAY_WIDTH - x - 1;
+            y = SH1106_DISPLAY_HEIGHT - y - 1;
+            break;
+        default:
+            break;
+    }
+
+    if (x < 0 || y < 0 || x >= SH1106_DISPLAY_WIDTH || y >= SH1106_DISPLAY_HEIGHT) {
         return false;
     }
 
