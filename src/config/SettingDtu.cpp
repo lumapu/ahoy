@@ -50,7 +50,7 @@ void SettingDtu::toJson(JsonObject obj, bool includePassword) {
                 o["restartAtMidnight"]  = iv->restartAtMidnight;
                 o["hop"] = iv->hasChannelHopping;
                 for(uint8_t i = 0; i < iv->info.numCh; i++) {
-                    o["yield"][i]  = iv->yieldTotalCorrection[i];
+                    o["yield"][i]  = ah::round3(iv->yieldTotalCorrection[i]);
                     o["pwr"][i]    = iv->channelMaxPower[i];
                     o["chName"][i] = iv->channelName[i];
                 }
