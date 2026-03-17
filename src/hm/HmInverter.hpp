@@ -25,6 +25,7 @@
 #include "AhoyInverterInfo.hpp"
 #include "AhoyInverterStats.hpp"
 #include "AhoyAlarmParser.hpp"
+#include "../plugins/SunEvents.hpp"
 
 #include "Radio.hpp"
 
@@ -57,6 +58,7 @@ class Inverter : public HmInverterCommunication, AhoyInverterStats {
         void reset();
 
         void tickSend(std::function<void(uint8_t cmd, bool isDevControl)> cb);
+        void checkNightTime(SunEvents& sun);
 
         AhoyLib::Generation getGeneration();
 

@@ -10,7 +10,6 @@
 #include <functional>
 
 #include "../core/Component.hpp"
-#include "../plugins/SunEvents.hpp"
 #include "../plugins/MaxPower.hpp"
 
 #include "../dataManager/Subscriber/AggregatorSubscriber.hpp"
@@ -31,7 +30,7 @@ class HmSystem : public Component {
         static constexpr bool CheckAvail = true;
 
     public:
-        HmSystem(IApp* app, SunEvents* sunEvents);
+        HmSystem(IApp* app);
         virtual ~HmSystem() = default;
 
         void setup(const uint16_t sendInterval, const uint8_t resetTimeHour, const uint8_t resetTimeMinute);
@@ -65,7 +64,6 @@ class HmSystem : public Component {
         IApp* app;
         std::vector<std::unique_ptr<Radio>> radios;
         std::vector<std::unique_ptr<Inverter>> inverters;
-        SunEvents* sunEvents;
         DataManagement::AggregatorSubscriber aggregatorSubscriber;
 
         uint16_t sendInterval;

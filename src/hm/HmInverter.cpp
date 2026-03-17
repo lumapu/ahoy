@@ -152,6 +152,20 @@ void Inverter::tickSend(std::function<void(uint8_t cmd, bool isDevControl)> cb) 
     #endif
 }
 
+void Inverter::checkNightTime(SunEvents& sun) {
+    uint32_t sunrise = sun.getSunriseWithOffset();
+    uint32_t sunset = sun.getSunsetWithOffset();
+    uint32_t timestamp = Timer.getTimestamp();
+
+    commEnabled = !disableNightCommunication; // if sun.disNightCom is false, communication is always on
+    if (!commEnabled) {  // inverter communication only during the day
+        if (timestamp > sunrise) {
+            if (timestamp < sunset)
+                commEnabled = true;
+        }
+    }
+}
+
 AhoyLib::Generation Inverter::getGeneration() {
     return this->info.generation;
 }

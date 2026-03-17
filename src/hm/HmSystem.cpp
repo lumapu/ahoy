@@ -6,12 +6,11 @@
 #include "HmSystem.hpp"
 #include "../utils/Scheduler.hpp"
 
-HmSystem::HmSystem(IApp* app, SunEvents* sunEvents)
+HmSystem::HmSystem(IApp* app)
     : Component(Type::Dtu)
     , app {app}
     , radios {}
     , inverters {}
-    , sunEvents {sunEvents}
     , aggregatorSubscriber { [this](std::map<DataManagement::SubscriptionTopic, DataManagement::DataPoint>&& data) { aggregation(std::move(data)); }}
 {
 }

@@ -6,7 +6,7 @@
 
 app::app()
     : failsafe {}
-    , mSys(this, &this->sunEvents)
+    , mSys(this)
     , mCommunication {}
     , mNetwork {nullptr}
     , ntp {[this](uint32_t gotTime) { this->onNtpUpdate(gotTime); }}
@@ -540,6 +540,7 @@ void app::tickSend(void) {
 
     mSys.loopThroughInverters([this](Inverter* iv) {
         sendIv(iv);
+        iv->checkNightTime(this->sunEvents);
         this->led.updateLed(iv);
     });
 }
