@@ -37,6 +37,10 @@ bool InverterProcessor::processPayload(Inverter* iv, const uint8_t cmd, const ui
                 return;
             iv->addAlarmEntry(entry);
             foundAlarms = true;
+
+            if((entry.code == 124) && (entry.end == 0)) { // inverter is in standby
+                iv->setStatusStandby();
+            }
         });
 
         iv->setAlarmReadFlag();
@@ -164,6 +168,7 @@ bool InverterProcessor::processPayload(Inverter* iv, const uint8_t cmd, const ui
                 value = iv->getYieldDayLastValue(idx) + value;
             } else if(InverterField::AlarmId == assignment.field) {
                 iv->alarmLastReceivedIndex = value;
+                value = iv->alarmCnt;
             }
         }
 

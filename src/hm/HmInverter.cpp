@@ -22,6 +22,7 @@ Inverter::Inverter(const AhoyLib::HmSerial &serial)
 
     , alarmLastReceivedIndex {0}
     , alarmLastProcessedIndex {0}
+    , alarmCnt {0}
 
     , powerLimit {0xffff, AbsolutNonPersistent}
     , devControlCmd {InitDataState}
@@ -62,6 +63,7 @@ void Inverter::reset() {
     memset(&radioStatistics, 0, sizeof(statistics_t));
 
     lastAlarm.fill({0, 0, 0});
+    alarmCnt = 0;
     mAlarmNxtWrPos = 0;
     alarmLastProcessedIndex = 0;
 
@@ -269,6 +271,7 @@ bool Inverter::setDevControlRequest(uint8_t cmd) {
             Data.setInverterData(this->index, AhoyLib::InverterCategory::Status, AhoyLib::InverterField::PowerState, static_cast<uint8_t>(this->status), 0);
         } else if((TurnOn == cmd) && (InverterStatus::Standby == this->status)) {
             this->status = InverterStatus::Off;
+            this->activePowerLimit = {0xffff, false};
             Data.setInverterData(this->index, AhoyLib::InverterCategory::Status, AhoyLib::InverterField::PowerState, static_cast<uint8_t>(this->status), 0);
         }
 
@@ -354,6 +357,11 @@ bool Inverter::checkProducing() {
 
 Inverter::InverterStatus Inverter::getStatus() {
     return this->status;
+}
+
+void Inverter::setStatusStandby() {
+    this->status = InverterStatus::Standby;
+    Data.setInverterData(this->index, AhoyLib::InverterCategory::Status, AhoyLib::InverterField::PowerState, static_cast<uint8_t>(this->status), this->lastHeartbeat);
 }
 
 bool Inverter::isNotOff() {
@@ -475,6 +483,8 @@ void Inverter::addAlarmEntry(AlarmEntry& alarm) {
     if(alarm.start > alarm.end)
         alarm.end = 0;
 
+    this->alarmCnt++;
+
     for(; i < MaxAlarmNum; i++) {
         ++mAlarmNxtWrPos;
         mAlarmNxtWrPos = mAlarmNxtWrPos % MaxAlarmNum;
@@ -482,6 +492,7 @@ void Inverter::addAlarmEntry(AlarmEntry& alarm) {
         if(lastAlarm[mAlarmNxtWrPos].code == alarm.code && lastAlarm[mAlarmNxtWrPos].start == alarm.start) {
             // replace with same or update end time
             if(lastAlarm[mAlarmNxtWrPos].end == 0 || lastAlarm[mAlarmNxtWrPos].end == alarm.end) {
+                this->alarmCnt--;
                 break;
             }
         }

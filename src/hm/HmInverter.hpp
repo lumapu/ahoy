@@ -32,7 +32,7 @@
 class Inverter : public HmInverterCommunication, AhoyInverterStats {
     public: /*types*/
         static constexpr uint8_t NoIndex = 255;
-        static constexpr uint8_t MaxAlarmNum = 50;
+        static constexpr uint8_t MaxAlarmNum = 30;
         static constexpr uint16_t InactiveThresholdSeconds = 5*60;
         static constexpr uint16_t StatusOffThresholdSeconds = 10*60;
         static constexpr uint16_t InactivePowerthresholdWatt = 0;
@@ -89,6 +89,7 @@ class Inverter : public HmInverterCommunication, AhoyInverterStats {
         bool checkAvailable();
         bool checkProducing();
         InverterStatus getStatus();
+        void setStatusStandby();
         bool isNotOff();
 
         const AhoyLib::Parser& getParser(uint8_t cmd) const;
@@ -133,6 +134,7 @@ class Inverter : public HmInverterCommunication, AhoyInverterStats {
         uint16_t alarmLastReceivedIndex;
         uint16_t alarmLastProcessedIndex;
         std::array<AlarmEntry, MaxAlarmNum> lastAlarm;
+        uint8_t alarmCnt;
 
         uint16_t powerLimit[2]; // limit power output (multiplied by 10)
         uint8_t devControlCmd;
