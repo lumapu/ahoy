@@ -186,8 +186,8 @@ uint8_t ZeroExportGroup::getBufferIndex(Powermeter_DataField target) {
 
 void ZeroExportGroup::setPower(Powermeter_DataField target, int16_t power) {
     uint8_t i = getBufferIndex(target);
-    this->pmBuffer[i][this->pmBufferPos[i]] = power;
     this->pmBufferPos[i] = (this->pmBufferPos[i] + 1) % this->pmBufferMax;
+    this->pmBuffer[i][this->pmBufferPos[i]] = power;
     this->pmBufferNewValues[i]++;
     if (this->pmBufferNewValues[i] >= this->pmNewValues) {
         this->pmIsChanged = true;
@@ -198,28 +198,18 @@ void ZeroExportGroup::setPower(Powermeter_DataField target, int16_t power) {
 
 int16_t ZeroExportGroup::getPower(Powermeter_DataField target) {
     uint8_t i = getBufferIndex(target);
-    uint8_t j = 0;
+    uint8_t j = this->pmBufferPos[i];
+    this->pmBufferNewValues[i] = 0;
+    this->pmIsChanged = false;
     switch (target) {
         case Powermeter_DataField::PowerL1:
-            this->pmBufferNewValues[i] = 0;
-            this->pmIsChanged = false;
-            j = (this->pmBufferPos[i] - 1) % this->pmBufferMax;
             return this->pmBuffer[i][j];
         case Powermeter_DataField::PowerL2:
-            this->pmBufferNewValues[i] = 0;
-            this->pmIsChanged = false;
-            j = (this->pmBufferPos[i] - 1) % this->pmBufferMax;
             return this->pmBuffer[i][j];
         case Powermeter_DataField::PowerL3:
-            this->pmBufferNewValues[i] = 0;
-            this->pmIsChanged = false;
-            j = (this->pmBufferPos[i] - 1) % this->pmBufferMax;
             return this->pmBuffer[i][j];
         case Powermeter_DataField::PowerSum:
         default:
-            this->pmBufferNewValues[i] = 0;
-            this->pmIsChanged = false;
-            j = (this->pmBufferPos[i] - 1) % this->pmBufferMax;
             return this->pmBuffer[i][j];
     }
     return 0;
