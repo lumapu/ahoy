@@ -65,12 +65,6 @@ class ZeroExportGroup {
         int16_t getPowerMax(Powermeter_DataField target = Powermeter_DataField::PowerSum);
         uint8_t getPowerNewValues(Powermeter_DataField target = Powermeter_DataField::PowerSum);
 
-        // void inverterStatistics_Set(uint8_t invId, uint16_t invPower, uint8_t invPercent, Powermeter_DataField invTarget, uint32_t tsp);
-        // uint8_t inverterStatistics_getInverterToInc(Powermeter_DataField invTarget);
-        // uint8_t inverterStatistics_getInverterToReduce(Powermeter_DataField invTarget);
-        // void inverterStatistics_reorg();
-        // int32_t inverterStatistics_getCfgPower(Powermeter_DataField invTarget);
-
     private:
         uint8_t getBufferIndex(Powermeter_DataField target);
 

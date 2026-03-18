@@ -203,23 +203,23 @@ int16_t ZeroExportGroup::getPower(Powermeter_DataField target) {
         case Powermeter_DataField::PowerL1:
             this->pmBufferNewValues[i] = 0;
             this->pmIsChanged = false;
-            j = (this->pmBufferPos[i] + 1) % this->pmBufferMax;
+            j = (this->pmBufferPos[i] - 1) % this->pmBufferMax;
             return this->pmBuffer[i][j];
         case Powermeter_DataField::PowerL2:
             this->pmBufferNewValues[i] = 0;
             this->pmIsChanged = false;
-            j = (this->pmBufferPos[i] + 1) % this->pmBufferMax;
+            j = (this->pmBufferPos[i] - 1) % this->pmBufferMax;
             return this->pmBuffer[i][j];
         case Powermeter_DataField::PowerL3:
             this->pmBufferNewValues[i] = 0;
             this->pmIsChanged = false;
-            j = (this->pmBufferPos[i] + 1) % this->pmBufferMax;
+            j = (this->pmBufferPos[i] - 1) % this->pmBufferMax;
             return this->pmBuffer[i][j];
         case Powermeter_DataField::PowerSum:
         default:
             this->pmBufferNewValues[i] = 0;
             this->pmIsChanged = false;
-            j = (this->pmBufferPos[i] + 1) % this->pmBufferMax;
+            j = (this->pmBufferPos[i] - 1) % this->pmBufferMax;
             return this->pmBuffer[i][j];
     }
     return 0;
@@ -277,84 +277,6 @@ uint8_t ZeroExportGroup::getPowerNewValues(Powermeter_DataField target) {
     uint8_t i = getBufferIndex(target);
     return this->pmBufferNewValues[i];
 }
-
-
-
-// void ZeroExportGroup::inverterStatistics_Set(uint8_t invId, uint16_t invPower, uint8_t invPercent, Powermeter_DataField invTarget, uint32_t tsp) {
-//     // Update existing entry
-//     for (auto &e : this->InverterStatistics) {
-//         if (e.invId == invId) {
-//             e.invPower = invPower;
-//             e.invPercent = invPercent;
-//             e.invTarget = invTarget;
-//             e.lastUpdate = tsp;
-//             return;
-//         }
-//     }
-//     // Insert new entry
-//     InverterStatistic e;
-//     e.invId = invId;
-//     e.invPower = invPower;
-//     e.invPercent = invPercent;
-//     e.invTarget = invTarget;
-//     e.lastUpdate = tsp;
-//     this->InverterStatistics.push_back(e);
-// }
-
-
-
-// uint8_t ZeroExportGroup::inverterStatistics_getInverterToInc(Powermeter_DataField invTarget) {
-//     uint8_t minPercent = 100;
-//     uint8_t minInvId = -1;
-//     for (auto &e : this->InverterStatistics) {
-//         if (e.invTarget != invTarget) continue;
-//         if (e.invPercent < minPercent) {
-//             minPercent = e.invPercent;
-//             minInvId = e.invId;
-//         }
-//     }
-//     return minInvId;
-// }
-
-
-
-// uint8_t ZeroExportGroup::inverterStatistics_getInverterToReduce(Powermeter_DataField invTarget) {
-//     uint8_t maxPercent = 0;
-//     uint8_t maxInvId = -1;
-//     for (auto &e : this->InverterStatistics) {
-//         if (e.invTarget != invTarget) continue;
-//         if (e.invPercent > maxPercent) {
-//             maxPercent = e.invPercent;
-//             maxInvId = e.invId;
-//         }
-//     }
-//     return maxInvId;
-// }
-
-
-
-// void ZeroExportGroup::inverterStatistics_reorg() {
-//     this->InverterStatistics.erase(
-//         std::remove_if(this->InverterStatistics.begin(), this->InverterStatistics.end(),
-//             [&](const InverterStatistic &e)
-//             {
-//                 return (millis() - e.lastUpdate) > this->InverterStatistics_maxAge;
-//             }),
-//         this->InverterStatistics.end()
-//     );
-// }
-
-
-
-// int32_t ZeroExportGroup::inverterStatistics_getCfgPower(Powermeter_DataField invTarget) {
-//     int32_t power = 0;
-//     for (auto &e : this->InverterStatistics) {
-//         if (e.invTarget == invTarget) {
-//             power += e.invPower;
-//         }
-//     }
-//     return power;
-// }
 
 
 

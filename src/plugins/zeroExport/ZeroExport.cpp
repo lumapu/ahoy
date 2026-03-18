@@ -1039,19 +1039,19 @@ void ZeroExport::eventInverterDataUpdate(const uint8_t index, const AhoyLib::Inv
             switch (field) {
                 case AhoyLib::InverterField::Power:
                     zeCfgInv->power = (uint16_t)point.value;
-                    Log.debug(DebugPrint::Function::ZeroExport, "ze: eventNewDataAvailable: cfg: %d, iv: %d, power: %d", zeCfg.id, zeCfgInv->id, zeCfgInv->power);
+                    Log.debug(DebugPrint::Function::ZeroExport, "ze: eventInverterDataUpdate: cfg: %d, iv: %d, power: %d", zeCfg.id, zeCfgInv->id, zeCfgInv->power);
                     break;
                 case AhoyLib::InverterField::ActivePowerControl:
                     zeCfgInv->limitProzent = (uint16_t)point.value;
-                    Log.debug(DebugPrint::Function::ZeroExport, "ze: eventNewDataAvailable: cfg: %d, iv: %d, limitProzent: %d", zeCfg.id, zeCfgInv->id, zeCfgInv->limitProzent);
+                    Log.debug(DebugPrint::Function::ZeroExport, "ze: eventInverterDataUpdate: cfg: %d, iv: %d, limitProzent: %d", zeCfg.id, zeCfgInv->id, zeCfgInv->limitProzent);
                     if (zeCfgInv->MaxPower > 0) {
                         zeCfgInv->limit = (uint8_t)((uint16_t)zeCfgInv->MaxPower / (uint16_t)100 * (uint16_t)point.value);
-                        Log.debug(DebugPrint::Function::ZeroExport, "ze: eventNewDataAvailable: cfg: %d, iv: %d, limit: %d", zeCfg.id, zeCfgInv->id, zeCfgInv->limit);
+                        Log.debug(DebugPrint::Function::ZeroExport, "ze: eventInverterDataUpdate: cfg: %d, iv: %d, limit: %d", zeCfg.id, zeCfgInv->id, zeCfgInv->limit);
                     }
                     break;
                 case AhoyLib::InverterField::Voltage:
                     zeCfgInv->dcVoltage = point.value;
-                    Log.debug(DebugPrint::Function::ZeroExport, "ze: eventNewDataAvailable: cfg: %d, iv: %d, uDC: %.1f", zeCfg.id, zeCfgInv->id, zeCfgInv->dcVoltage);
+                    Log.debug(DebugPrint::Function::ZeroExport, "ze: eventInverterDataUpdate: cfg: %d, iv: %d, uDC: %.1f", zeCfg.id, zeCfgInv->id, zeCfgInv->dcVoltage);
                     break;
                 default:
                     break;
