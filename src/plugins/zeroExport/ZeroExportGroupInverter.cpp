@@ -21,12 +21,13 @@ ZeroExportGroupInverter::ZeroExportGroupInverter(uint8_t id)
     , invPmNewValues {1}
     , invPmGetPower {0}
 
-    , action {Action::doNone}
-    , actionTimer {0}
-    , actionTimestamp {0}
+    , action {ZeroExport_Cfg_Inverter_Action::doNone}
+    // , actionTimer {0}
+    // , actionTimestamp {0}
     , power {0}
     , MaxPower {0}
     , limit {0}
+    , limitProzent {0}
     , limitNew {0}
     , waitAck {0}
 

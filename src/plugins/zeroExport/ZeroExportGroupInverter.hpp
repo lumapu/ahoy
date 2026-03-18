@@ -10,18 +10,11 @@
 
 #include <cstdint>
 
+#include "../powermeter/PowermeterType.h"
 #include "../powermeter/PowermeterCfg.hpp"
+#include "ZeroExportType.h"
 
 class ZeroExportGroupInverter {
-    public: /* types */
-        enum class Action : uint8_t {
-            doNone = 0,
-            doRestart,
-            doTurnOn,
-            doTurnOff,
-            doActivePowerContr
-        };
-
     public:
         ZeroExportGroupInverter(uint8_t id);
         virtual ~ZeroExportGroupInverter() = default;
@@ -35,23 +28,20 @@ class ZeroExportGroupInverter {
         uint16_t powerMin;
         uint16_t powerMax;
         bool turnOff;
-        PowermeterCfg::TargetType invPmTarget;
+        Powermeter_DataField invPmTarget;
         uint8_t invPmNewValues;
-        PowermeterCfg::GetPowerType invPmGetPower;
+        ZeroExport_PowerFunction invPmGetPower;
 
         // runtime members
-        Action action;
-        int8_t actionTimer;
-        uint32_t actionTimestamp;
+        ZeroExport_Cfg_Inverter_Action action;
         uint16_t power;
         uint16_t MaxPower;
-        int32_t limit;
-        int32_t limitNew;
+        uint16_t limit;
+        uint8_t limitProzent;
+        int16_t limitNew;
         uint8_t waitAck;
 
         float dcVoltage;
-
-
 };
 
 #endif /*__ZEROEXPORT_GROUP_INVERTER_H__*/

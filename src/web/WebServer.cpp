@@ -360,10 +360,10 @@ void WebServer::payloadEventZeroExport() {
         JsonObject grpObj = grpArr.createNestedObject();
         grpObj["id"] = grp.id;
         grpObj["sleep"] = grp.sleep;
-        grpObj["RegelabweichungSum"] = grp.RegelabweichungSum;
-        grpObj["RegelabweichungL1"] = grp.RegelabweichungL1;
-        grpObj["RegelabweichungL2"] = grp.RegelabweichungL2;
-        grpObj["RegelabweichungL3"] = grp.RegelabweichungL3;
+        grpObj["RegelabweichungSum"] = grp.e.Sum;
+        grpObj["RegelabweichungL1"] = grp.e.L1;
+        grpObj["RegelabweichungL2"] = grp.e.L2;
+        grpObj["RegelabweichungL3"] = grp.e.L3;
         grpObj["powerSum"] = grp.powerSum;
         grpObj["powerL1"] = grp.powerL1;
         grpObj["powerL2"] = grp.powerL2;
@@ -372,8 +372,9 @@ void WebServer::payloadEventZeroExport() {
         JsonArray ivArr = grpObj.createNestedArray(F("inverters"));
         grp.loopThroughInverters([ivArr](ZeroExportGroupInverter *iv) {
             JsonObject ivObj = ivArr.createNestedObject();
-            ivObj[F("limit")] = iv->limit;
-
+//            ivObj[F("limit")] = iv->limit;
+            ivObj[F("limit")] = 0;
+#warning("TODO")
             return true;
         });
 

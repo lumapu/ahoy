@@ -20,9 +20,14 @@ ZeroExportGroup::ZeroExportGroup(uint8_t id)
     , generation {0}
     , enabled {false}
 
+    , state {ZeroExport_State::None}
+
     // Powermeter
     , pmId {0}
-    , pmTarget {PowermeterTarget::Sum}
+    , pmTarget {Powermeter_DataField::PowerSum}
+    , pmFunction {ZeroExport_PowerFunction::GetPower}
+    , pmNewValues {1}
+    , pmIsChanged {false}
 
     // Battery
     , batEnabled {false}
@@ -40,10 +45,11 @@ ZeroExportGroup::ZeroExportGroup(uint8_t id)
 
     , sleep {false}
     , pm_peviousTsp {0}
-    , RegelabweichungSum {0}
-    , RegelabweichungL1 {0}
-    , RegelabweichungL2 {0}
-    , RegelabweichungL3 {0}
+    , e {0, 0, 0, 0}
+    // , RegelabweichungSum {0}
+    // , RegelabweichungL1 {0}
+    // , RegelabweichungL2 {0}
+    // , RegelabweichungL3 {0}
     , powerSum {0}
     , powerL1 {0}
     , powerL2 {0}
@@ -54,13 +60,17 @@ ZeroExportGroup::ZeroExportGroup(uint8_t id)
 
     , mainSwitch {false}
 
-    , eSum {0}
-    , eOld {0}
+    // , eSum {0}
+    , eSum {0, 0, 0, 0}
+    // , eOld {0}
+    , eOld {0, 0, 0, 0}
     , y {0}
 
-    , powerMeterBuffer {}
-    , powerMeterBufferPos {0}
+    , pmBuffer {{0}}
+    , pmBufferPos {0}
+    , pmBufferNewValues {0}
 
+    // , InverterStatistics {}
     , inverters {}
 {
     memset(name, 0, MaxLengthName);
@@ -122,6 +132,229 @@ void ZeroExportGroup::loopThroughInverters(std::function<bool(ZeroExportGroupInv
             break;
     }
 }
+
+
+
+void ZeroExportGroup::loopThroughInvertersSorted(std::function<bool(ZeroExportGroupInverter* iv)> cb, bool ascending) {
+    std::vector<ZeroExportGroupInverter*> sorted;
+    sorted.reserve(this->inverters.size());
+
+    for (auto& iv : this->inverters) {
+        sorted.push_back(iv.get());
+    }
+
+    std::sort(sorted.begin(), sorted.end(), [ascending](ZeroExportGroupInverter* a, ZeroExportGroupInverter* b) {
+        if (ascending)
+            return a->limitProzent < b->limitProzent;
+        else
+            return a->limitProzent > b->limitProzent;
+    });
+
+    for (auto* iv : sorted) {
+        esp_task_wdt_reset();
+        if (!cb(iv))
+            break;
+    }
+}
+
+
+
+uint8_t ZeroExportGroup::getBufferIndex(Powermeter_DataField target) {
+    uint8_t i = 0;
+    switch (target) {
+        case Powermeter_DataField::PowerL1:
+            i = 1;
+            break;
+        case Powermeter_DataField::PowerL2:
+            i = 2;
+            break;
+        case Powermeter_DataField::PowerL3:
+            i = 3;
+            break;
+        case Powermeter_DataField::PowerSum:
+        default:
+            i = 0;
+            break;
+    }
+    if (i >= pmBufferFieldsMax) {
+        i = 0;
+    }
+    return i;
+}
+
+
+
+void ZeroExportGroup::setPower(Powermeter_DataField target, int16_t power) {
+    uint8_t i = getBufferIndex(target);
+    this->pmBuffer[i][this->pmBufferPos[i]] = power;
+    this->pmBufferPos[i] = (this->pmBufferPos[i] + 1) % this->pmBufferMax;
+    this->pmBufferNewValues[i]++;
+    if (this->pmBufferNewValues[i] >= this->pmNewValues) {
+        this->pmIsChanged = true;
+    }
+}
+
+
+
+int16_t ZeroExportGroup::getPower(Powermeter_DataField target) {
+    uint8_t i = getBufferIndex(target);
+    uint8_t j = 0;
+    switch (target) {
+        case Powermeter_DataField::PowerL1:
+            this->pmBufferNewValues[i] = 0;
+            this->pmIsChanged = false;
+            j = (this->pmBufferPos[i] + 1) % this->pmBufferMax;
+            return this->pmBuffer[i][j];
+        case Powermeter_DataField::PowerL2:
+            this->pmBufferNewValues[i] = 0;
+            this->pmIsChanged = false;
+            j = (this->pmBufferPos[i] + 1) % this->pmBufferMax;
+            return this->pmBuffer[i][j];
+        case Powermeter_DataField::PowerL3:
+            this->pmBufferNewValues[i] = 0;
+            this->pmIsChanged = false;
+            j = (this->pmBufferPos[i] + 1) % this->pmBufferMax;
+            return this->pmBuffer[i][j];
+        case Powermeter_DataField::PowerSum:
+        default:
+            this->pmBufferNewValues[i] = 0;
+            this->pmIsChanged = false;
+            j = (this->pmBufferPos[i] + 1) % this->pmBufferMax;
+            return this->pmBuffer[i][j];
+    }
+    return 0;
+}
+
+
+
+int16_t ZeroExportGroup::getPowerMin(Powermeter_DataField target) {
+    uint8_t i = getBufferIndex(target);
+    int16_t min = 0;
+    for (uint8_t j = 0; j < this->pmBufferMax; j++) {
+        if (j == 0)
+            min = this->pmBuffer[i][j];
+        if (min > this->pmBuffer[i][j])
+            min = this->pmBuffer[i][j];
+    }
+    this->pmBufferNewValues[i] = 0;
+    this->pmIsChanged = false;
+    return min;
+}
+
+
+
+int16_t ZeroExportGroup::getPowerAvg(Powermeter_DataField target) {
+    uint8_t i = getBufferIndex(target);
+    int32_t avg = 0;
+    for (uint8_t j = 0; j < this->pmBufferMax; j++) {
+        avg += this->pmBuffer[i][j];
+    }
+    avg = avg / this->pmBufferMax;
+    this->pmBufferNewValues[i] = 0;
+    this->pmIsChanged = false;
+    return (int16_t)avg;
+}
+
+
+
+int16_t ZeroExportGroup::getPowerMax(Powermeter_DataField target) {
+    uint8_t i = getBufferIndex(target);
+    int16_t max = 0;
+    for (uint8_t j = 0; j < this->pmBufferMax; j++) {
+        if (j == 0)
+            max = this->pmBuffer[i][j];
+        if (max < this->pmBuffer[i][j])
+            max = this->pmBuffer[i][j];
+    }
+    this->pmBufferNewValues[i] = 0;
+    this->pmIsChanged = false;
+    return max;
+}
+
+
+
+uint8_t ZeroExportGroup::getPowerNewValues(Powermeter_DataField target) {
+    uint8_t i = getBufferIndex(target);
+    return this->pmBufferNewValues[i];
+}
+
+
+
+// void ZeroExportGroup::inverterStatistics_Set(uint8_t invId, uint16_t invPower, uint8_t invPercent, Powermeter_DataField invTarget, uint32_t tsp) {
+//     // Update existing entry
+//     for (auto &e : this->InverterStatistics) {
+//         if (e.invId == invId) {
+//             e.invPower = invPower;
+//             e.invPercent = invPercent;
+//             e.invTarget = invTarget;
+//             e.lastUpdate = tsp;
+//             return;
+//         }
+//     }
+//     // Insert new entry
+//     InverterStatistic e;
+//     e.invId = invId;
+//     e.invPower = invPower;
+//     e.invPercent = invPercent;
+//     e.invTarget = invTarget;
+//     e.lastUpdate = tsp;
+//     this->InverterStatistics.push_back(e);
+// }
+
+
+
+// uint8_t ZeroExportGroup::inverterStatistics_getInverterToInc(Powermeter_DataField invTarget) {
+//     uint8_t minPercent = 100;
+//     uint8_t minInvId = -1;
+//     for (auto &e : this->InverterStatistics) {
+//         if (e.invTarget != invTarget) continue;
+//         if (e.invPercent < minPercent) {
+//             minPercent = e.invPercent;
+//             minInvId = e.invId;
+//         }
+//     }
+//     return minInvId;
+// }
+
+
+
+// uint8_t ZeroExportGroup::inverterStatistics_getInverterToReduce(Powermeter_DataField invTarget) {
+//     uint8_t maxPercent = 0;
+//     uint8_t maxInvId = -1;
+//     for (auto &e : this->InverterStatistics) {
+//         if (e.invTarget != invTarget) continue;
+//         if (e.invPercent > maxPercent) {
+//             maxPercent = e.invPercent;
+//             maxInvId = e.invId;
+//         }
+//     }
+//     return maxInvId;
+// }
+
+
+
+// void ZeroExportGroup::inverterStatistics_reorg() {
+//     this->InverterStatistics.erase(
+//         std::remove_if(this->InverterStatistics.begin(), this->InverterStatistics.end(),
+//             [&](const InverterStatistic &e)
+//             {
+//                 return (millis() - e.lastUpdate) > this->InverterStatistics_maxAge;
+//             }),
+//         this->InverterStatistics.end()
+//     );
+// }
+
+
+
+// int32_t ZeroExportGroup::inverterStatistics_getCfgPower(Powermeter_DataField invTarget) {
+//     int32_t power = 0;
+//     for (auto &e : this->InverterStatistics) {
+//         if (e.invTarget == invTarget) {
+//             power += e.invPower;
+//         }
+//     }
+//     return power;
+// }
 
 
 

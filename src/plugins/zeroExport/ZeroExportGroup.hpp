@@ -8,11 +8,14 @@
 #ifndef __ZEROEXPORT_GROUP_H__
 #define __ZEROEXPORT_GROUP_H__
 
+#include <Arduino.h>
 #include <cstdint>
 #include <vector>
 #include <memory>
 #include <functional>
 
+#include "ZeroExportType.h"
+#include "../powermeter/PowermeterType.h"
 #include "ZeroExportGroupInverter.hpp"
 
 class ZeroExportGroup {
@@ -23,13 +26,17 @@ class ZeroExportGroup {
     public: /*types*/
         constexpr static uint8_t MaxLengthName = 25;
         constexpr static uint8_t PowerMeterBufferLength = 5;
+        constexpr static uint8_t pmBufferFieldsMax = 4;
+        constexpr static uint8_t pmBufferMax = 5;
 
-        enum class PowermeterTarget : uint8_t {
-            Sum,
-            L1,
-            L2,
-            L3
+        struct InverterStatistic {
+            uint16_t invId;
+            uint16_t invPower;
+            uint8_t invPercent;
+            Powermeter_DataField invTarget;
+            uint32_t lastUpdate;
         };
+        constexpr static uint32_t InverterStatistics_maxAge = 120000; // milliseconds
 
     public:
         ZeroExportGroup(uint8_t id);
@@ -49,6 +56,23 @@ class ZeroExportGroup {
         void clearInverters();
         ZeroExportGroupInverter* findInverterById(uint8_t id);
         void loopThroughInverters(std::function<bool(ZeroExportGroupInverter* iv)> cb);
+        void loopThroughInvertersSorted(std::function<bool(ZeroExportGroupInverter* iv)> cb, bool ascending);
+
+        void setPower(Powermeter_DataField target = Powermeter_DataField::PowerSum, int16_t power = 0);
+        int16_t getPower(Powermeter_DataField target = Powermeter_DataField::PowerSum);
+        int16_t getPowerMin(Powermeter_DataField target = Powermeter_DataField::PowerSum);
+        int16_t getPowerAvg(Powermeter_DataField target = Powermeter_DataField::PowerSum);
+        int16_t getPowerMax(Powermeter_DataField target = Powermeter_DataField::PowerSum);
+        uint8_t getPowerNewValues(Powermeter_DataField target = Powermeter_DataField::PowerSum);
+
+        // void inverterStatistics_Set(uint8_t invId, uint16_t invPower, uint8_t invPercent, Powermeter_DataField invTarget, uint32_t tsp);
+        // uint8_t inverterStatistics_getInverterToInc(Powermeter_DataField invTarget);
+        // uint8_t inverterStatistics_getInverterToReduce(Powermeter_DataField invTarget);
+        // void inverterStatistics_reorg();
+        // int32_t inverterStatistics_getCfgPower(Powermeter_DataField invTarget);
+
+    private:
+        uint8_t getBufferIndex(Powermeter_DataField target);
 
     public:
         // json stored settings
@@ -59,18 +83,23 @@ class ZeroExportGroup {
         bool enabled;
         char name[MaxLengthName];
 
+        ZeroExport_State state;
+
         // Powermeter
         uint8_t pmId;
-        PowermeterTarget pmTarget;
+        Powermeter_DataField pmTarget;
+        ZeroExport_PowerFunction pmFunction;
+        uint8_t pmNewValues;
+        bool pmIsChanged;
 
         // Battery
         bool batEnabled;
         uint8_t batId;
 
         // Advanced
-        int16_t setPoint;
+        int32_t setPoint;
         bool minimum;
-        uint8_t powerTolerance;
+        uint16_t powerTolerance;
         uint16_t powerMax;
 
         // PID controller
@@ -82,10 +111,11 @@ class ZeroExportGroup {
         // runtime members
         bool sleep;
         uint32_t pm_peviousTsp;
-        int16_t RegelabweichungSum;
-        int16_t RegelabweichungL1;
-        int16_t RegelabweichungL2;
-        int16_t RegelabweichungL3;
+        ZeroExport_PowerData e;
+        // int32_t RegelabweichungSum;
+        // int32_t RegelabweichungL1;
+        // int32_t RegelabweichungL2;
+        // int32_t RegelabweichungL3;
         float powerSum;
         float powerL1;
         float powerL2;
@@ -96,15 +126,22 @@ class ZeroExportGroup {
 
         bool mainSwitch;
 
-        float eSum;
-        float eOld;
-        float y;
-
-
-        float powerMeterBuffer[PowerMeterBufferLength];
-        uint8_t powerMeterBufferPos;
+        ZeroExport_PowerData eSum;
+        //float eSum;
+        ZeroExport_PowerData eOld;
+        //float eOld;
+        ZeroExport_PowerData y;
+        // float y;
 
     private:
+        // Powermeter
+        int16_t pmBuffer[pmBufferFieldsMax][pmBufferMax];
+        uint8_t pmBufferPos[pmBufferFieldsMax];
+        uint8_t pmBufferNewValues[pmBufferFieldsMax];
+
+        // Inverters
+        // std::vector<InverterStatistic> InverterStatistics;
+
         std::vector<std::unique_ptr<ZeroExportGroupInverter>> inverters;
 
 };

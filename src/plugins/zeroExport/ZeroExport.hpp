@@ -12,20 +12,22 @@
 #include <memory>
 #include <functional>
 
-#include <HTTPClient.h>
+//#include <HTTPClient.h>
 
-#include "AsyncJson.h"
+//#include "AsyncJson.h"
 
 #include "../../core/Component.hpp"
 
+#include "ZeroExportType.h"
 #include "ZeroExportGroup.hpp"
 
 #include "../../utils/ConfigRegistry.hpp"
 #include "../../utils/mqttHelper.h"
 #include "utils/DynamicJsonHandler.h"
 #include "../../config/plugin/zeroExport/SettingZeroExport.h"
-#include "../powermeter/Powermeter.hpp"
-#include "../powermeter/PowermeterCfg.hpp"
+#include "../powermeter/PowermeterType.h"
+//#include "../powermeter/Powermeter.hpp"
+//#include "../powermeter/PowermeterCfg.hpp"
 #include "../battery/Battery.hpp"
 #include "../battery/BatteryCfg.hpp"
 
@@ -41,7 +43,7 @@ class ZeroExport : public Component, public ConfigRegistry<ZeroExportGroup> {
         constexpr static uint8_t GroupWrLimitMinDiff = 2;
         constexpr static uint8_t MaxQueueEntries = 64;
 
-        using PowermeterField = DataManagement::SubscriptionTopic::PowermeterField;
+//        using PowermeterField = DataManagement::SubscriptionTopic::PowermeterField;
 
         struct ExportQueue {
             uint8_t group;
@@ -64,13 +66,13 @@ class ZeroExport : public Component, public ConfigRegistry<ZeroExportGroup> {
         void eventAckSetReboot(Inverter *iv);
 
         bool onMqttMessage(const std::string& topic, const std::string& payload);
-        bool onMqttMessage(const char* topic, const uint8_t* payload, size_t len);
+//        bool onMqttMessage(const char* topic, const uint8_t* payload, size_t len);
 
         DynamicJsonHandler* getLog();
 
     private:
-        void eventNewDataAvailable(uint8_t index, DataManagement::DataPoint point);
-        void eventPowermeterUpdate(const uint8_t index, const DataManagement::SubscriptionTopic::PowermeterField field, const DataManagement::DataPoint& point);
+        void eventInverterDataUpdate(const uint8_t index, const AhoyLib::InverterField field, const DataManagement::DataPoint point);
+        void eventPowermeterDataUpdate(const uint8_t index, const Powermeter_DataField field, const DataManagement::DataPoint& point);
 
         bool putQueue(ExportQueue item);
         bool getQueue(ExportQueue *value);
@@ -78,9 +80,7 @@ class ZeroExport : public Component, public ConfigRegistry<ZeroExportGroup> {
 
         void mqttSubscribe(String gr, String payload);
         void mqttPublish(String gr, String payload, bool retain = false);
-        //bool onMqttMessageBattery(const char* topic, const uint8_t* payload, size_t len);
         bool onMqttMessageZeroExport(const std::string& topic, const std::string& payload);
-        bool onMqttMessageZeroExport(const std::string& topic, const std::string& payload, size_t len);
 
         void sendLog();
         void clearLog();
@@ -96,7 +96,6 @@ class ZeroExport : public Component, public ConfigRegistry<ZeroExportGroup> {
         PubMqtt *mqtt;
 
         bool isInitialized;
-
         uint32_t lastRun;
 
         ExportQueue queue[MaxQueueEntries];

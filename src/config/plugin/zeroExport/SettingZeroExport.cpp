@@ -154,9 +154,9 @@ void SettingZeroExport::fromJson(JsonObject obj, bool fromFile) {
                     getVal<uint8_t>(grpObj, "batId", &grp->batId);
 
                     // Advanced
-                    getVal<int16_t>(grpObj, "setPoint", &grp->setPoint);
+                    getVal<int32_t>(grpObj, "setPoint", &grp->setPoint);
                     getVal<bool>(grpObj, "minimum", &grp->minimum);
-                    getVal<uint8_t>(grpObj, "powerTolerance", &grp->powerTolerance);
+                    getVal<uint16_t>(grpObj, "powerTolerance", &grp->powerTolerance);
                     getVal<uint16_t>(grpObj, "powerMax", &grp->powerMax);
 
                     // PID controller

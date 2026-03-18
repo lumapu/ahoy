@@ -22,7 +22,6 @@ class PowermeterCfg {
         constexpr static uint8_t MaxLengthPass = 25;
         constexpr static uint8_t MaxLengthCred = 64 + 1;    // Ein vollständiger SHA256-Hash ist 64 Zeichen lang, also muss MaxLengthCred mindestens 65 Zeichen sein (inkl. \0).
         constexpr static uint8_t MaxLengthJsonPath = 100;
-        constexpr static uint8_t powerBufferMax = 5;
 
         typedef enum {
             NONE = 0U,
@@ -56,20 +55,6 @@ class PowermeterCfg {
             #endif
         };
 
-        enum class TargetType : uint8_t {
-            Sum = 0U,
-            L1 = 1U,
-            L2 = 2U,
-            L3 = 3U
-         };
-
-         enum class GetPowerType : uint8_t {
-            GetPower = 0U,
-            GetPowerMin = 1U,
-            GetPowerMax = 2U,
-            GetPowerAvg = 3U
-         };
-
     public:
         PowermeterCfg(uint8_t id);
         PowermeterCfg(const PowermeterCfg&) = delete; // copy constructor
@@ -77,12 +62,6 @@ class PowermeterCfg {
         PowermeterCfg& operator=(const PowermeterCfg&) = delete; // copy assignment operator
         PowermeterCfg& operator=(PowermeterCfg&&) = default; // move assignment operator
         virtual ~PowermeterCfg() = default;
-
-        void setPower(int16_t power = 0, TargetType target = TargetType::Sum);
-        int16_t getPower(TargetType target = TargetType::Sum);
-        int16_t getPowerMin(TargetType target = TargetType::Sum);
-        int16_t getPowerAvg(TargetType target = TargetType::Sum);
-        int16_t getPowerMax(TargetType target = TargetType::Sum);
 
     public:
         uint8_t id;
@@ -120,9 +99,6 @@ class PowermeterCfg {
         uint8_t powerNew;
         float consum;
         float deliver;
-
-        int16_t powerBuffer[4][powerBufferMax];
-        uint8_t powerBufferPos[4];
 
         uint8_t error;
 };

@@ -3,6 +3,7 @@
 
 #include <cstdint>
 #include "../hm/common/InverterDataFields.hpp"
+#include "../plugins/powermeter/PowermeterType.h"
 
 namespace DataManagement {
 
@@ -14,16 +15,6 @@ struct SubscriptionTopic {
         Powermeter,
         Forecast,
         System
-    };
-
-    enum class PowermeterField : uint8_t {
-        Power = 1,
-        PowerL1,
-        PowerL2,
-        PowerL3,
-        Import,
-        Export,
-        All = 0xFF
     };
 
     enum class ForecastField : uint8_t {
@@ -121,7 +112,7 @@ struct SubscriptionTopic {
         );
     }
 
-    static SubscriptionTopic makePowermeter(uint8_t index, PowermeterField fld) {
+    static SubscriptionTopic makePowermeter(uint8_t index, Powermeter_DataField fld) {
         return SubscriptionTopic(
             static_cast<uint8_t>(Category::Powermeter),
             0,

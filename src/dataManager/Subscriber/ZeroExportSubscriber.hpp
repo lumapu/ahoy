@@ -14,8 +14,8 @@ namespace DataManagement {
 // automatially subscribes once inverter added / removed
 class ZeroExportSubscriber : public IDataSubscriber {
     public: /* types */
-        using SubscriptionInverterCallback = std::function<void(const uint8_t, const DataPoint&)>;
-        using SubscriptionPowermeterCallback = std::function<void(const uint8_t, const SubscriptionTopic::PowermeterField, const DataPoint&)>;
+        using SubscriptionInverterCallback = std::function<void(const uint8_t, const AhoyLib::InverterField, const DataPoint&)>;
+        using SubscriptionPowermeterCallback = std::function<void(const uint8_t, const Powermeter_DataField, const DataPoint&)>;
 
     public:
         ZeroExportSubscriber(SubscriptionInverterCallback onUpdateInverter, SubscriptionPowermeterCallback onUpdatePowermeter)
@@ -36,20 +36,20 @@ class ZeroExportSubscriber : public IDataSubscriber {
         virtual ~ZeroExportSubscriber() = default;
 
         void onDataUpdate(const SubscriptionTopic& topic, const DataPoint& point) override {
-            if(topic.category == static_cast<uint8_t>(SubscriptionTopic::Category::Inverter))
-                onUpdateInverter(topic.index, point);
+            if (topic.category == static_cast<uint8_t>(SubscriptionTopic::Category::Inverter))
+                onUpdateInverter(topic.index, static_cast<AhoyLib::InverterField>(topic.field), point);
             else
-                onUpdatePowermeter(topic.index, static_cast<SubscriptionTopic::PowermeterField>(topic.field), point);
+                onUpdatePowermeter(topic.index, static_cast<Powermeter_DataField>(topic.field), point);
         }
 
         void addInverter(uint8_t id) {
             // check if already subscribed
-            if(std::find_if(subscriptions.begin(), subscriptions.end(), [id](const SubscriptionTopic& t) {
+            if (std::find_if(subscriptions.begin(), subscriptions.end(), [id](const SubscriptionTopic& t) {
                 return t.index == id;
             }) == subscriptions.end()) {
                 this->subscriptions.push_back(DataManagement::SubscriptionTopic::makeInverter(id, AhoyLib::InverterCategory::AcChannel, AhoyLib::InverterField::Power));
-                //this->subscriptions.push_back(DataManagement::SubscriptionTopic::makeInverter(id, AhoyLib::InverterCategory::AcChannel, AhoyLib::InverterField::MaxPower));
                 this->subscriptions.push_back(DataManagement::SubscriptionTopic::makeInverter(id, AhoyLib::InverterCategory::Status, AhoyLib::InverterField::ActivePowerControl));
+                this->subscriptions.push_back(DataManagement::SubscriptionTopic::makeInverter(id, AhoyLib::InverterCategory::DcChannel1, AhoyLib::InverterField::Voltage));
             }
 
             // resubscribe to update the subscription list in the DataRegistry
