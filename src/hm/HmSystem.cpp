@@ -190,10 +190,11 @@ std::pair<uint32_t, float> HmSystem::getTotalMaxPower() {
 }
 
 void HmSystem::calcNextZeroTrigger() {
-    uint32_t nextTrigger = ah::getLocalTimestamp();
+    uint32_t nextTrigger = Timer.getTimestamp(); //ah::getLocalTimestamp();
     nextTrigger = nextTrigger - (nextTrigger % 86400);
     nextTrigger += (resetTimeHour * 3600);
     nextTrigger += (resetTimeMinute * 60);
+    #warning timeshift is missing
 
     Timer.onceAt([this]() { zeroIvValues(); }, nextTrigger, Scheduler::Type::ZeroValues);
 }

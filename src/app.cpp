@@ -488,7 +488,7 @@ void app::onNtpUpdate(uint32_t utcTimestamp) {
         setenv("TZ", "CET-1CEST,M3.5.0,M10.5.0/3", 1);
         tzset();*/
 
-        Log.info("local time: %s", ah::getDateTimeStr(ah::getLocalTimestamp()).c_str());
+        //Log.info("local time: %s", ah::getDateTimeStr(ah::getLocalTimestamp()).c_str());
 
         #if defined(ENABLE_UTIL_RTC)
             RTC::instance().setTimestamp(utcTimestamp);
