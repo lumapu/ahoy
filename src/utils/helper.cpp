@@ -8,6 +8,7 @@
 #include "../plugins/plugin_lang.h"
 #include <iomanip> // std::setprecision
 #include <math.h>
+#include "time.h"
 
 #define dt_SHORT_STR_LEN_i18n  3 // the length of short strings
 static char buffer_i18n[dt_SHORT_STR_LEN_i18n + 1];  // must be big enough for longest string and the terminating null
@@ -96,6 +97,14 @@ namespace ah {
             sprintf(str, "%02d:%02d:%02d.%03d", hour(t), minute(t), second(t), m);
         }
         return String(str);
+    }
+
+    uint32_t getLocalTimestamp() {
+        struct tm timeinfo;
+        if (!getLocalTime(&timeinfo))
+            return 0;
+
+        return mktime(&timeinfo);
     }
 
     static char* monthShortStr_i18n(uint8_t month) {

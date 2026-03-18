@@ -473,11 +473,22 @@ void app::regularTickers(void) {
 
 void app::onNtpUpdate(uint32_t utcTimestamp) {
     if(0 == utcTimestamp) {
+        Log.info("ntp try again");
         // try again in 5s
         Timer.once([this]() { this->ntp.updateTime(this->mNetwork->isWiredConnection()); }, 5, Scheduler::Type::Ntp);
     } else {
         Timer.setTimestamp(utcTimestamp);
         Log.info("[NTP]: %s UTC", ah::getDateTimeStr(utcTimestamp).c_str());
+
+        /*struct timeval tv;
+        tv.tv_sec = utcTimestamp;
+        tv.tv_usec = 0;
+        settimeofday(&tv, NULL); // set time in ESP32 core
+
+        setenv("TZ", "CET-1CEST,M3.5.0,M10.5.0/3", 1);
+        tzset();*/
+
+        Log.info("local time: %s", ah::getDateTimeStr(ah::getLocalTimestamp()).c_str());
 
         #if defined(ENABLE_UTIL_RTC)
             RTC::instance().setTimestamp(utcTimestamp);

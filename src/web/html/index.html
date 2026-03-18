@@ -44,6 +44,7 @@
                     ivList = o.inverter
                     up = o.generic.ts_uptime
                     dtu_ts = o.generic.ts_now
+                    ts_sunset = o.ts_sunset
 
                     if(dtu_ts == 0)
                         window.setTimeout(getAjax("/api/info", (o) => { dtu_ts = o.generic.ts_now }, "POST", JSON.stringify({cmd: "get_dashboard", token: "*"})), 1000)
@@ -89,13 +90,16 @@
                     )
                     initWebSocket({"type": "dashboard"},
                         (e) => {
+                            let gotData = false
                             for(const [key, val] of Object.entries(JSON.parse(e.data))) {
                                 const field = fieldMap[key.charAt(0)]
                                 const id = key.substring(1)
                                 ivList[id][field] = val
+                                gotData = true
                             }
 
-                            parseIv()
+                            if(gotData)
+                                parseIv()
                         },
                         () => {
                             if(checkRelease)
@@ -158,8 +162,8 @@
                     } else if((iv.state == 0 && iv.disnightcom) || (5 == iv.state)) {
                         icon = iconSnooze
                         if(iv.heartbeat) {
-                            msg = "{#LAST_SUCCESS}: " + toIsoDateStr(new Date((++iv.succes)*1000))
-                            if((!iv.disnightcom || (iv.ts_sunset > iv.ts_now)) && (iv.state != 5)) {
+                            msg = "{#LAST_SUCCESS}: " + toIsoDateStr(new Date((++iv.heartbeat)*1000))
+                            if((!iv.disnightcom && (ts_sunset > dtu_ts)) && (iv.state != 5)) {
                                 icon = iconWarn
                                 cl = "warn"
                             }
