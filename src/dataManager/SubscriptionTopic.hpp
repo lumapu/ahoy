@@ -112,6 +112,7 @@ struct SubscriptionTopic {
         );
     }
 
+    #if defined (ENABLE_PLUGIN_POWERMETER)
     static SubscriptionTopic makePowermeter(uint8_t index, Powermeter_DataField fld) {
         return SubscriptionTopic(
             static_cast<uint8_t>(Category::Powermeter),
@@ -120,6 +121,7 @@ struct SubscriptionTopic {
             index
         );
     }
+    #endif
 
     static SubscriptionTopic makeForecast(ForecastField fld) {
         return SubscriptionTopic(
