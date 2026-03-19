@@ -268,7 +268,7 @@ bool DataRegistry::hasValueChanged(AhoyLib::InverterField field, float oldValue,
             return delta >= ChangeThresholdHz;
 
         case Field::YieldDay:
-            [[fallthrough]];
+            return delta >= ChangeThresholdkWh;
         case Field::YieldTotal:
             return delta >= ChangeThresholdWh;
 
