@@ -46,9 +46,10 @@ void PubMqttInverter::alarmEvent(Inverter *iv) {
     this->alarmQueue.insert(iv);
 }
 
+#warning warum gibt es das hier und in PubMqtt?
 void PubMqttInverter::setPowerLimitAck(Inverter *iv) {
     snprintf(this->subTopic.data(), this->subTopic.size(), "%s/ack_pwr_limit", iv->name.c_str());
-    snprintf(this->val.data(), this->val.size(), "%.1f", iv->powerLimit[0]/10.0);
+    snprintf(this->val.data(), this->val.size(), "%.1f", iv->powerLimitSetPoint[0]/10.0);
     publish(this->subTopic.data(), this->val.data(), true, QOS_2);
 }
 

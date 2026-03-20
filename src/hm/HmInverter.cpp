@@ -24,7 +24,7 @@ Inverter::Inverter(const AhoyLib::HmSerial &serial)
     , alarmLastProcessedIndex {0}
     , alarmCnt {0}
 
-    , powerLimit {0xffff, AbsolutNonPersistent}
+    , powerLimitSetPoint {0, AbsolutNonPersistent}
     , devControlCmd {InitDataState}
 
     , heuristics {*this, (this->info.generation == AhoyLib::Generation::HM || this->info.generation == AhoyLib::Generation::MI)}
@@ -79,8 +79,8 @@ void Inverter::reset() {
     rec = getRecordStruct(SystemConfigPara);
     setValue(getPosByChFld(CH0, FLD_ACT_ACTIVE_PWR_LIMIT, rec), rec, -1.0);*/
 
-    powerLimit[0] = 0xffff;
-    powerLimit[1] = AbsolutNonPersistent;
+    powerLimitSetPoint[0] = 0;
+    powerLimitSetPoint[1] = AbsolutNonPersistent;
 
     stats.clear();
 
@@ -110,7 +110,7 @@ void Inverter::tickSend(std::function<void(uint8_t cmd, bool isDevControl)> cb) 
 
         if(0 == info.firmwareVersion) {
             cb(InverterDevInform_All, false);    // get firmware version
-        } else if(stats.activePowerLimit.first == 0xffff) {     // firmware version has to be read first to determine the payload length
+        } else if(stats.activePowerLimit.first == 0xffff) { // firmware version has to be read first to determine the payload length
             cb(SystemConfigPara, false);         // power limit info
         } else if(InitDataState != devControlCmd) {
             cb(devControlCmd, false);            // custom command which was received by API
@@ -221,7 +221,7 @@ void Inverter::sendControlPacket(uint8_t cmd, bool isRetransmit, uint16_t timeou
         this->stats.activePowerLimit.second = false;
 
     if(this->radio)
-        this->radio->sendControlPacket(this, cmd, this->powerLimit, isRetransmit, timeout);
+        this->radio->sendControlPacket(this, cmd, this->powerLimitSetPoint, isRetransmit, timeout);
 }
 
 void Inverter::prepareDevInformCmd(uint8_t cmd, uint32_t ts, bool isRetransmit, uint16_t timeout, uint8_t reqfld) {
@@ -258,10 +258,10 @@ bool Inverter::setDevControlRequest(uint8_t cmd) {
         mDevControlRequest = true;
         devControlCmd = cmd;
         if(info.firmwareVersion >= 10112) {
-            if(powerLimit[1] == AbsolutPersistent)
-                powerLimit[1] = AbsolutPersistentPDL;
-            else if(powerLimit[1] == RelativPersistent)
-                powerLimit[1] = RelativPersistentPDL;
+            if(powerLimitSetPoint[1] == AbsolutPersistent)
+                powerLimitSetPoint[1] = AbsolutPersistentPDL;
+            else if(powerLimitSetPoint[1] == RelativPersistent)
+                powerLimitSetPoint[1] = RelativPersistentPDL;
         }
 
         if(Restart == cmd)
@@ -312,7 +312,7 @@ bool Inverter::checkAvailable() {
         if(timeDiff > StatusOffThresholdSeconds) {
             if(this->status != InverterStatus::Off) {
                 newState = InverterStatus::Off;
-                stats.activePowerLimit.first = 0xffff; // power limit will be read once inverter becomes available
+                stats.activePowerLimit = {0xffff, false}; // power limit will be read once inverter becomes available
                 alarmLastReceivedIndex = 0;
                 if(this->radio) {
                     if(this->radio->isSupported(this->info.generation))

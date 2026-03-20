@@ -93,10 +93,13 @@ void Communication::zeroInverterData(Inverter* iv) {
     // initialize data class with empty data
     Log.debug(DebugPrint::Function::Inverter, "zero inverter (#%d)", iv->getIndex());
     payload.fill(0);
+
     if(!iv->wasZeroed) {
         inverterProcessor.processPayload(iv, InverterDevInform_Simple, payload.data(), iv->getParser(InverterDevInform_Simple).pyldLen, 0, 0);
         inverterProcessor.processPayload(iv, InverterDevInform_All, payload.data(), iv->getParser(InverterDevInform_All).pyldLen, 0, 0);
+
         inverterProcessor.processPayload(iv, SystemConfigPara, payload.data(), iv->getParser(SystemConfigPara).pyldLen, 0, 0);
+        iv->stats.activePowerLimit.first = 0xffff;
         Data.setInverterData(iv->getIndex(), AhoyLib::InverterCategory::Status, AhoyLib::InverterField::PowerState, 0, 0);
     }
     inverterProcessor.processPayload(iv, RealTimeRunData_Debug, payload.data(), iv->getParser(RealTimeRunData_Debug).pyldLen, 0, 0);
@@ -522,7 +525,7 @@ inline bool Communication::parseDevCtrl(const packet_t *p, QueueElement *q) {
     else
         accepted = false;
 
-    Log.info("(#%d) has %s accepted power limit set point %.1f with Active Power Control ", q->iv->getIndex(), ((!accepted) ? "not" : ""), (float)q->iv->powerLimit[0]/10.0, q->iv->powerLimit[1]);
+    Log.info("(#%d) has %s accepted power limit set point %.1f with Active Power Control ", q->iv->getIndex(), ((!accepted) ? "not" : ""), (float)q->iv->powerLimitSetPoint[0]/10.0, q->iv->powerLimitSetPoint[1]);
     q->iv->stats.activePowerLimit.first = 0xffff; // unknown, readback current value
     if (NULL != this->cbPwrAck)
         (this->cbPwrAck)(q->iv);

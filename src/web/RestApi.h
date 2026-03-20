@@ -1105,15 +1105,15 @@ class RestApi {
                         } else if(cmd == "restart") {
                             accepted = iv->setDevControlRequest(Restart);
                         } else if(cmd.startsWith("limit_")) {
-                            iv->powerLimit[0] = static_cast<uint16_t>(std::round(jsonIn["val"].as<float>() * 10.0));
+                            iv->powerLimitSetPoint[0] = static_cast<uint16_t>(std::round(jsonIn["val"].as<float>() * 10.0));
                             if(cmd == "limit_persistent_relative")
-                                iv->powerLimit[1] = RelativPersistent;
+                                iv->powerLimitSetPoint[1] = RelativPersistent;
                             else if(cmd == "limit_persistent_absolute")
-                                iv->powerLimit[1] = AbsolutPersistent;
+                                iv->powerLimitSetPoint[1] = AbsolutPersistent;
                             else if(cmd == "limit_nonpersistent_relative")
-                                iv->powerLimit[1] = RelativNonPersistent;
+                                iv->powerLimitSetPoint[1] = RelativNonPersistent;
                             else if(cmd == "limit_nonpersistent_absolute")
-                                iv->powerLimit[1] = AbsolutNonPersistent;
+                                iv->powerLimitSetPoint[1] = AbsolutNonPersistent;
 
                             accepted = iv->setDevControlRequest(ActivePowerContr);
                         } else if(cmd == "dev") {

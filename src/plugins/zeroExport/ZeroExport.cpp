@@ -146,8 +146,8 @@ Log.info("ze: restart inverter %d", zeCfgInv->id);
                         break;
 
                     case ZeroExport_Cfg_Inverter_Action::doActivePowerContr:
-                        iv->powerLimit[0] = static_cast<uint16_t>(std::round(zeCfgInv->limitNew * 10.0));
-                        iv->powerLimit[1] = AbsolutNonPersistent;
+                        iv->powerLimitSetPoint[0] = static_cast<uint16_t>(std::round(zeCfgInv->limitNew * 10.0));
+                        iv->powerLimitSetPoint[1] = AbsolutNonPersistent;
                         if (iv->setDevControlRequest(ActivePowerContr)) {
                             this->app->triggerTickSend(iv->getIndex());
                             zeCfgInv->waitAck = 60;

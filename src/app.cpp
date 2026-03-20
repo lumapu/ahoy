@@ -617,9 +617,9 @@ void app::mqttSubRxCb(const std::string& topic, const std::string& payload, size
             if (msgTopicParts[0] == "limit") {
                 Log.info("mqtt: limit #%d to %s", IvID, payload.c_str());
                 if (!payload.empty()) {
-                    iv->powerLimit[0] = static_cast<uint16_t>(std::stoi(payload) * 10.0);
-                    if (payload.back() == 'W') iv->powerLimit[1] = AbsolutNonPersistent;
-                    else if (payload.back() == '%') iv->powerLimit[1] = RelativNonPersistent;
+                    iv->powerLimitSetPoint[0] = static_cast<uint16_t>(std::stoi(payload) * 10.0);
+                    if (payload.back() == 'W') iv->powerLimitSetPoint[1] = AbsolutNonPersistent;
+                    else if (payload.back() == '%') iv->powerLimitSetPoint[1] = RelativNonPersistent;
                     if (iv->setDevControlRequest(ActivePowerContr)) triggerTickSend(iv->getIndex());
                 }
             }
