@@ -46,23 +46,17 @@ ZeroExportGroup::ZeroExportGroup(uint8_t id)
     , sleep {false}
     , pm_peviousTsp {0}
     , e {0, 0, 0, 0}
-    // , RegelabweichungSum {0}
-    // , RegelabweichungL1 {0}
-    // , RegelabweichungL2 {0}
-    // , RegelabweichungL3 {0}
-    , powerSum {0}
-    , powerL1 {0}
-    , powerL2 {0}
-    , powerL3 {0}
+    // , powerSum {0}
+    // , powerL1 {0}
+    // , powerL2 {0}
+    // , powerL3 {0}
     , lastRun {0}
     , lastRefresh {0}
     , wait {60000}
 
     , mainSwitch {false}
 
-    // , eSum {0}
     , eSum {0, 0, 0, 0}
-    // , eOld {0}
     , eOld {0, 0, 0, 0}
     , y {0}
 
@@ -70,7 +64,6 @@ ZeroExportGroup::ZeroExportGroup(uint8_t id)
     , pmBufferPos {0}
     , pmBufferNewValues {0}
 
-    // , InverterStatistics {}
     , inverters {}
 {
     memset(name, 0, MaxLengthName);

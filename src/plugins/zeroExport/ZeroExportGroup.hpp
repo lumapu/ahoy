@@ -106,14 +106,10 @@ class ZeroExportGroup {
         bool sleep;
         uint32_t pm_peviousTsp;
         ZeroExport_PowerData e;
-        // int32_t RegelabweichungSum;
-        // int32_t RegelabweichungL1;
-        // int32_t RegelabweichungL2;
-        // int32_t RegelabweichungL3;
-        float powerSum;
-        float powerL1;
-        float powerL2;
-        float powerL3;
+        // float powerSum;
+        // float powerL1;
+        // float powerL2;
+        // float powerL3;
         uint32_t lastRun;
         uint32_t lastRefresh;
         uint16_t wait;
@@ -121,20 +117,14 @@ class ZeroExportGroup {
         bool mainSwitch;
 
         ZeroExport_PowerData eSum;
-        //float eSum;
         ZeroExport_PowerData eOld;
-        //float eOld;
         ZeroExport_PowerData y;
-        // float y;
 
     private:
         // Powermeter
         int16_t pmBuffer[pmBufferFieldsMax][pmBufferMax];
         uint8_t pmBufferPos[pmBufferFieldsMax];
         uint8_t pmBufferNewValues[pmBufferFieldsMax];
-
-        // Inverters
-        // std::vector<InverterStatistic> InverterStatistics;
 
         std::vector<std::unique_ptr<ZeroExportGroupInverter>> inverters;
 

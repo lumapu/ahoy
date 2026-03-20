@@ -364,10 +364,15 @@ void WebServer::payloadEventZeroExport() {
         grpObj["RegelabweichungL1"] = grp.e.L1;
         grpObj["RegelabweichungL2"] = grp.e.L2;
         grpObj["RegelabweichungL3"] = grp.e.L3;
-        grpObj["powerSum"] = grp.powerSum;
-        grpObj["powerL1"] = grp.powerL1;
-        grpObj["powerL2"] = grp.powerL2;
-        grpObj["powerL3"] = grp.powerL3;
+        // grpObj["powerSum"] = grp.powerSum;
+        // grpObj["powerL1"] = grp.powerL1;
+        // grpObj["powerL2"] = grp.powerL2;
+        // grpObj["powerL3"] = grp.powerL3;
+        grpObj["powerSum"] = grp.y.Sum;
+        grpObj["powerL1"] = grp.y.L1;
+        grpObj["powerL2"] = grp.y.L2;
+        grpObj["powerL3"] = grp.y.L3;
+#warning("TODO")
 
         JsonArray ivArr = grpObj.createNestedArray(F("inverters"));
         grp.loopThroughInverters([ivArr](ZeroExportGroupInverter *iv) {
