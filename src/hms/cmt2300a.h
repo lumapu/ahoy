@@ -173,22 +173,27 @@ class Cmt2300a {
 
     public:
         Cmt2300a()
-            : lastMillis {0}
+            : txPending {false}
+            , isInRxMode {false}
+            , requestedChannel {0}
+            , currentChannel {0}
+            , regionCfg {RegionCfg::EUROPE}
+            , lastMillis {0}
         {}
 
         void setup(uint8_t pinSclk, uint8_t pinSdio, uint8_t pinCsb, uint8_t pinFcsb) {
-            if(!mSpi.isInitialized())
-                mSpi.init(pinSdio, pinSclk, pinCsb, pinFcsb);
+            if(!this->spi.isInitialized())
+                this->spi.init(pinSdio, pinSclk, pinCsb, pinFcsb);
             init();
         }
 
         // call as often as possible
         void loop() {
-            if(mTxPending) {
-                if(CMT2300A_MASK_TX_DONE_FLG == mSpi.readReg(CMT2300A_CUS_INT_CLR1)) {
+            if(this->txPending) {
+                if(CMT2300A_MASK_TX_DONE_FLG == this->spi.readReg(CMT2300A_CUS_INT_CLR1)) {
                     if(cmtSwitchStatus(CMT2300A_GO_STBY, CMT2300A_STA_STBY)) {
-                        mTxPending = false;
-                        lastMillis = 0;
+                        this->txPending = false;
+                        this->lastMillis = 0;
                         goRx();
                     }
                 }
@@ -196,52 +201,52 @@ class Cmt2300a {
         }
 
         bool isTxReady() {
-            return !mTxPending;
+            return !this->txPending;
         }
 
         CmtStatus goRx(void) {
-            if(mTxPending)
+            if(this->txPending)
                 return CmtStatus::ERR_TX_PENDING;
 
-            if(mInRxMode)
+            if(this->isInRxMode)
                 return CmtStatus::SUCCESS;
 
-            mSpi.readReg(CMT2300A_CUS_INT1_CTL);
-            mSpi.writeReg(CMT2300A_CUS_INT1_CTL, CMT2300A_INT_SEL_TX_DONE);
+            this->spi.readReg(CMT2300A_CUS_INT1_CTL);
+            this->spi.writeReg(CMT2300A_CUS_INT1_CTL, CMT2300A_INT_SEL_TX_DONE);
 
-            uint8_t tmp = mSpi.readReg(CMT2300A_CUS_INT_CLR1);
+            uint8_t tmp = this->spi.readReg(CMT2300A_CUS_INT_CLR1);
             if(0x08 == tmp) // first time after TX a value of 0x08 is read
-                mSpi.writeReg(CMT2300A_CUS_INT_CLR1, 0x04);
+                this->spi.writeReg(CMT2300A_CUS_INT_CLR1, 0x04);
             else
-                mSpi.writeReg(CMT2300A_CUS_INT_CLR1, 0x00);
+                this->spi.writeReg(CMT2300A_CUS_INT_CLR1, 0x00);
 
             if(0x10 == tmp)
-                mSpi.writeReg(CMT2300A_CUS_INT_CLR2, 0x10);
+                this->spi.writeReg(CMT2300A_CUS_INT_CLR2, 0x10);
             else
-                mSpi.writeReg(CMT2300A_CUS_INT_CLR2, 0x00);
+                this->spi.writeReg(CMT2300A_CUS_INT_CLR2, 0x00);
 
-            mSpi.writeReg(CMT2300A_CUS_FIFO_CTL, 0x02);
-            mSpi.writeReg(CMT2300A_CUS_FIFO_CLR, 0x02);
-            mSpi.writeReg(0x16, 0x0C); // [4:3]: RSSI_DET_SEL, [2:0]: RSSI_AVG_MODE
+            this->spi.writeReg(CMT2300A_CUS_FIFO_CTL, 0x02);
+            this->spi.writeReg(CMT2300A_CUS_FIFO_CLR, 0x02);
+            this->spi.writeReg(0x16, 0x0C); // [4:3]: RSSI_DET_SEL, [2:0]: RSSI_AVG_MODE
 
             if(!cmtSwitchStatus(CMT2300A_GO_RX, CMT2300A_STA_RX))
                 return CmtStatus::ERR_SWITCH_STATE;
 
-            mInRxMode = true;
+            this->isInRxMode = true;
 
             return CmtStatus::SUCCESS;
         }
 
         CmtStatus getRx(uint8_t buf[], uint8_t *rxLen, uint8_t maxlen, int8_t *rssi) {
-            if(0x1b != (mSpi.readReg(CMT2300A_CUS_INT_FLAG) & 0x1b))
+            if(0x1b != (this->spi.readReg(CMT2300A_CUS_INT_FLAG) & 0x1b))
                 return CmtStatus::FIFO_EMPTY;
 
             // receive ok (pream, sync, node, crc)
             if(!cmtSwitchStatus(CMT2300A_GO_STBY, CMT2300A_STA_STBY))
                 return CmtStatus::ERR_SWITCH_STATE;
 
-            mSpi.readFifo(buf, rxLen, maxlen);
-            *rssi = static_cast<int8_t>(mSpi.readReg(CMT2300A_CUS_RSSI_DBM) - 128);
+            this->spi.readFifo(buf, rxLen, maxlen);
+            *rssi = static_cast<int8_t>(this->spi.readReg(CMT2300A_CUS_RSSI_DBM) - 128);
 
             if(!cmtSwitchStatus(CMT2300A_GO_SLEEP, CMT2300A_STA_SLEEP))
                 return CmtStatus::ERR_SWITCH_STATE;
@@ -249,107 +254,107 @@ class Cmt2300a {
             if(!cmtSwitchStatus(CMT2300A_GO_STBY, CMT2300A_STA_STBY))
                 return CmtStatus::ERR_SWITCH_STATE;
 
-            mInRxMode   = false;
-            mCusIntFlag = mSpi.readReg(CMT2300A_CUS_INT_FLAG);
+            this->isInRxMode = false;
+            this->spi.readReg(CMT2300A_CUS_INT_FLAG);
 
             return CmtStatus::SUCCESS;
         }
 
         CmtStatus tx(uint8_t buf[], uint8_t len) {
-            if(mTxPending) {
-                if(CmtTimeoutMs < (millis() - lastMillis))
-                    Log.error("CMT, last TX timeout: %dms", (millis() - lastMillis));
+            if(this->txPending) {
+                if(CmtTimeoutMs < (millis() - this->lastMillis))
+                    Log.error("CMT, last TX timeout: %dms", (millis() - this->lastMillis));
 
-                while(mTxPending && (CmtTimeoutMs > (millis() - lastMillis))) {
+                while(this->txPending && (CmtTimeoutMs > (millis() - this->lastMillis))) {
                     vTaskDelay(10);
                 }
-                mTxPending = false;
+                this->txPending = false;
                 goRx();
             }
 
-            if(mInRxMode) {
-                mInRxMode = false;
+            if(this->isInRxMode) {
+                this->isInRxMode = false;
                 if(!cmtSwitchStatus(CMT2300A_GO_STBY, CMT2300A_STA_STBY))
                     return CmtStatus::ERR_SWITCH_STATE;
             }
 
-            mSpi.writeReg(CMT2300A_CUS_INT1_CTL, CMT2300A_INT_SEL_TX_DONE);
+            this->spi.writeReg(CMT2300A_CUS_INT1_CTL, CMT2300A_INT_SEL_TX_DONE);
 
             // no data received
-            mSpi.readReg(CMT2300A_CUS_INT_CLR1);
-            mSpi.writeReg(CMT2300A_CUS_INT_CLR1, 0x00);
-            mSpi.writeReg(CMT2300A_CUS_INT_CLR2, 0x00);
+            this->spi.readReg(CMT2300A_CUS_INT_CLR1);
+            this->spi.writeReg(CMT2300A_CUS_INT_CLR1, 0x00);
+            this->spi.writeReg(CMT2300A_CUS_INT_CLR2, 0x00);
 
-            mSpi.writeReg(CMT2300A_CUS_FIFO_CTL, 0x07);
-            mSpi.writeReg(CMT2300A_CUS_FIFO_CLR, 0x01);
+            this->spi.writeReg(CMT2300A_CUS_FIFO_CTL, 0x07);
+            this->spi.writeReg(CMT2300A_CUS_FIFO_CLR, 0x01);
 
-            mSpi.writeReg(0x45, 0x01);
-            mSpi.writeReg(0x46, len); // payload length
+            this->spi.writeReg(0x45, 0x01);
+            this->spi.writeReg(0x46, len); // payload length
 
-            mSpi.writeFifo(buf, len);
+            this->spi.writeFifo(buf, len);
 
-            if(0xff != mRqstCh) {
-                mCurCh = mRqstCh;
-                mRqstCh = 0xff;
+            if(0xff != this->requestedChannel) {
+                this->currentChannel = this->requestedChannel;
+                this->requestedChannel = 0xff;
             }
-            //Log.info("set TX ch: %d", mCurCh);
-            mSpi.writeReg(CMT2300A_CUS_FREQ_CHNL, mCurCh);
+            //Log.info("set TX ch: %d", this->currentChannel);
+            this->spi.writeReg(CMT2300A_CUS_FREQ_CHNL, this->currentChannel);
 
             if(!cmtSwitchStatus(CMT2300A_GO_TX, CMT2300A_STA_TX))
                 return CmtStatus::ERR_SWITCH_STATE;
-            lastMillis = millis();
+            this->lastMillis = millis();
 
             // wait for tx done
-            mTxPending = true;
+            this->txPending = true;
 
             return CmtStatus::SUCCESS;
         }
 
         // initialize CMT2300A, returns true on success
         bool reset(RegionCfg region) {
-            mRegionCfg = region;
-            mSpi.writeReg(0x7f, 0xff); // soft reset
+            this->regionCfg = region;
+            this->spi.writeReg(0x7f, 0xff); // soft reset
             delay(30);
 
             if(!cmtSwitchStatus(CMT2300A_GO_STBY, CMT2300A_STA_STBY))
                 return false;
 
-            mSpi.writeReg(CMT2300A_CUS_MODE_STA, 0x52);
-            mSpi.writeReg(0x62, 0x20);
-            if(mSpi.readReg(0x62) != 0x20)
+            this->spi.writeReg(CMT2300A_CUS_MODE_STA, 0x52);
+            this->spi.writeReg(0x62, 0x20);
+            if(this->spi.readReg(0x62) != 0x20)
                 return false; // not connected!
 
             for(uint8_t i = 0; i < 0x18; i++) {
-                mSpi.writeReg(i, cmtConfig[i]);
+                this->spi.writeReg(i, cmtConfig[i]);
             }
             for(uint8_t i = 0; i < 8; i++) {
-                mSpi.writeReg(0x18 + i, mBaseFreqCfg[static_cast<uint8_t>(region)][i]);
+                this->spi.writeReg(0x18 + i, mBaseFreqCfg[static_cast<uint8_t>(region)][i]);
             }
             for(uint8_t i = 0x20; i < 0x60; i++) {
-                mSpi.writeReg(i, cmtConfig[i]);
+                this->spi.writeReg(i, cmtConfig[i]);
             }
 
             if(RegionCfg::EUROPE != region)
-                mSpi.writeReg(0x27, 0x0B);
+                this->spi.writeReg(0x27, 0x0B);
 
 
-            mSpi.writeReg(CMT2300A_CUS_IO_SEL, 0x20); // -> GPIO3_SEL[1:0] = 0x02
+            this->spi.writeReg(CMT2300A_CUS_IO_SEL, 0x20); // -> GPIO3_SEL[1:0] = 0x02
 
             // interrupt 1 control selection to TX DONE
-            if(CMT2300A_INT_SEL_TX_DONE != mSpi.readReg(CMT2300A_CUS_INT1_CTL))
-                mSpi.writeReg(CMT2300A_CUS_INT1_CTL, CMT2300A_INT_SEL_TX_DONE);
+            if(CMT2300A_INT_SEL_TX_DONE != this->spi.readReg(CMT2300A_CUS_INT1_CTL))
+                this->spi.writeReg(CMT2300A_CUS_INT1_CTL, CMT2300A_INT_SEL_TX_DONE);
 
             // select interrupt 2
-            if(0x07 != mSpi.readReg(CMT2300A_CUS_INT2_CTL))
-                mSpi.writeReg(CMT2300A_CUS_INT2_CTL, 0x07);
+            if(0x07 != this->spi.readReg(CMT2300A_CUS_INT2_CTL))
+                this->spi.writeReg(CMT2300A_CUS_INT2_CTL, 0x07);
 
             // interrupt enable (TX_DONE, PREAM_OK, SYNC_OK, CRC_OK, PKT_DONE)
-            mSpi.writeReg(CMT2300A_CUS_INT_EN, 0x3B);
+            this->spi.writeReg(CMT2300A_CUS_INT_EN, 0x3B);
 
-            mSpi.writeReg(0x64, 0x64);
+            this->spi.writeReg(0x64, 0x64);
 
-            if(0x00 == mSpi.readReg(CMT2300A_CUS_FIFO_CTL))
-                mSpi.writeReg(CMT2300A_CUS_FIFO_CTL, 0x02); // FIFO_MERGE_EN
+            if(0x00 == this->spi.readReg(CMT2300A_CUS_FIFO_CTL))
+                this->spi.writeReg(CMT2300A_CUS_FIFO_CTL, 0x02); // FIFO_MERGE_EN
 
             if(!cmtSwitchStatus(CMT2300A_GO_SLEEP, CMT2300A_STA_SLEEP))
                 return false;
@@ -382,24 +387,23 @@ class Cmt2300a {
         }
 
         inline void switchChannel(uint8_t ch) {
-            if(mCurCh != ch)
-                mRqstCh = ch;
+            if(this->currentChannel != ch)
+                this->requestedChannel = ch;
         }
 
         inline void switchChannelImmediately(uint8_t ch) {
-            mCurCh = ch;
+            this->currentChannel = ch;
 
             cmtSwitchStatus(CMT2300A_GO_STBY, CMT2300A_STA_STBY);
-            mSpi.writeReg(CMT2300A_CUS_FREQ_CHNL, mCurCh);
+            this->spi.writeReg(CMT2300A_CUS_FREQ_CHNL, this->currentChannel);
             cmtSwitchStatus(CMT2300A_GO_RX, CMT2300A_STA_RX);
-            //Log.info("set RX ch: %d", mCurCh);
         }
 
         inline uint32_t getFreqKhz(void) {
-            if(0xff != mRqstCh)
-                return getBaseFreqMhz() * 1000 + (mRqstCh * FREQ_STEP_KHZ);
+            if(0xff != this->requestedChannel)
+                return getBaseFreqMhz() * 1000 + (this->requestedChannel * FREQ_STEP_KHZ);
             else
-                return getBaseFreqMhz() * 1000 + (mCurCh * FREQ_STEP_KHZ);
+                return getBaseFreqMhz() * 1000 + (this->currentChannel * FREQ_STEP_KHZ);
         }
 
         float channel2FreqMHz(uint8_t ch) {
@@ -407,7 +411,7 @@ class Cmt2300a {
         }
 
         uint8_t getCurrentChannel(void) {
-            return mCurCh;
+            return this->currentChannel;
         }
 
         void setPaLevel(int8_t level) {
@@ -419,22 +423,22 @@ class Cmt2300a {
             level += 10; // unsigned value
 
             if(level >= 15) {
-                mSpi.writeReg(CMT2300A_CUS_TX5, 0x07);
-                mSpi.writeReg(CMT2300A_CUS_TX10, 0x3f);
+                this->spi.writeReg(CMT2300A_CUS_TX5, 0x07);
+                this->spi.writeReg(CMT2300A_CUS_TX10, 0x3f);
             } else {
-                mSpi.writeReg(CMT2300A_CUS_TX5, 0x13);
-                mSpi.writeReg(CMT2300A_CUS_TX10, 0x18);
+                this->spi.writeReg(CMT2300A_CUS_TX5, 0x13);
+                this->spi.writeReg(CMT2300A_CUS_TX10, 0x18);
             }
 
-            mSpi.writeReg(CMT2300A_CUS_TX8, paLevelList[level][0]);
-            mSpi.writeReg(CMT2300A_CUS_TX9, paLevelList[level][1]);
+            this->spi.writeReg(CMT2300A_CUS_TX8, paLevelList[level][0]);
+            this->spi.writeReg(CMT2300A_CUS_TX9, paLevelList[level][1]);
         }
 
     public:
         uint16_t getBaseFreqMhz(void) {
             uint16_t retval = 860;
 
-            switch(mRegionCfg) {
+            switch(this->regionCfg) {
                 default:
                     [[fallthrough]];
 
@@ -456,7 +460,7 @@ class Cmt2300a {
         uint8_t getBootCh(void) {
             uint16_t retval = 868;
 
-            switch(mRegionCfg) {
+            switch(this->regionCfg) {
                 default:
                     [[fallthrough]];
 
@@ -476,7 +480,7 @@ class Cmt2300a {
         }
 
         std::pair<uint16_t,uint16_t> getFreqRangeMhz(void) {
-            switch(mRegionCfg) {
+            switch(this->regionCfg) {
                 default:
                     [[fallthrough]];
                 case RegionCfg::EUROPE:
@@ -556,17 +560,15 @@ class Cmt2300a {
 
     private:
         void init() {
-            mTxPending  = false;
-            mInRxMode   = false;
-            mCusIntFlag = 0x00;
-            mCnt        = 0;
-            mRqstCh     = 0xff;
-            mCurCh      = 0x20;
+            this->txPending = false;
+            this->isInRxMode = false;
+            this->requestedChannel = 0xff;
+            this->currentChannel      = 0x20;
         }
 
         // CMT state machine, wait for next state, true on success
         bool cmtSwitchStatus(uint8_t cmd, uint8_t waitFor, uint16_t cycles = 40) {
-            mSpi.writeReg(CMT2300A_CUS_MODE_CTL, cmd);
+            this->spi.writeReg(CMT2300A_CUS_MODE_CTL, cmd);
             while(cycles--) {
                 yield();
                 delayMicroseconds(10);
@@ -589,21 +591,20 @@ class Cmt2300a {
         }*/
 
         inline uint8_t getChipStatus(void) {
-            return mSpi.readReg(CMT2300A_CUS_MODE_STA) & CMT2300A_MASK_CHIP_MODE_STA;
+            return this->spi.readReg(CMT2300A_CUS_MODE_STA) & CMT2300A_MASK_CHIP_MODE_STA;
         }
 
     private:
         #if defined(SPI_HAL)
-        cmtHal mSpi;
+        cmtHal spi;
         #else
-        esp32_3wSpi mSpi;
+        esp32_3wSpi spi;
         #endif
-        uint8_t mCnt = 0;
-        bool mTxPending = false;
-        bool mInRxMode = false;
-        uint8_t mCusIntFlag = 0;
-        uint8_t mRqstCh = 0, mCurCh = 0;
-        RegionCfg mRegionCfg = RegionCfg::EUROPE;
+        bool txPending;
+        bool isInRxMode;
+        uint8_t requestedChannel;
+        uint8_t currentChannel;
+        RegionCfg regionCfg;
 
         uint32_t lastMillis;
 };
