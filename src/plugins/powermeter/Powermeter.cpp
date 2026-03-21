@@ -207,7 +207,7 @@ void Powermeter::loop_Type_Shelly(PowermeterCfg& cfg, uint8_t cfgId, uint8_t cfg
                 cfg.errorState--;
             }
 
-            Log.info("pm: loop: cfg: %d power: P: %f W, P1: %f W, P2: %f W, P3: %f W", cfg.id, cfg.powerSum, cfg.powerL1, cfg.powerL2, cfg.powerL3);
+            Log.info("pm: loop: cfg: %d power: P: %.1f W, P1: %.1f W, P2: %.1f W, P3: %.1f W", cfg.id, cfg.powerSum, cfg.powerL1, cfg.powerL2, cfg.powerL3);
 
             Log.debug(DebugPrint::Function::Powermeter, "pm: loop: cfg: %d - Request successful - state: %d", cfg.id, cfg.errorState);
             cfg.state = PowermeterCfg::state_t::SEND_REQUEST;
@@ -438,7 +438,7 @@ void Powermeter::loop_Type_Tibber(PowermeterCfg& cfg, uint8_t cfgId, uint8_t cfg
                 cfg.errorState--;
             }
 
-            Log.info("pm: loop: cfg: %d power: P: %f W, P1: %f W, P2: %f W, P3: %f W", cfg.id, cfg.powerSum, cfg.powerL1, cfg.powerL2, cfg.powerL3);
+            Log.info("pm: loop: cfg: %d power: P: %.1f W, P1: %.1f W, P2: %.1f W, P3: %.1f W", cfg.id, cfg.powerSum, cfg.powerL1, cfg.powerL2, cfg.powerL3);
 
             Log.debug(DebugPrint::Function::Powermeter, "pm: loop: cfg: %d - Request successful - state: %d", cfg.id, cfg.errorState);
             cfg.state = PowermeterCfg::state_t::SEND_REQUEST;
@@ -598,7 +598,7 @@ void Powermeter::loop_Type_Shrdzm(PowermeterCfg& cfg, uint8_t cfgId, uint8_t cfg
                 cfg.errorState--;
             }
 
-            Log.info("pm: loop: cfg: %d power: P: %f W, P1: %f W, P2: %f W, P3: %f W", cfg.id, cfg.powerSum, cfg.powerL1, cfg.powerL2, cfg.powerL3);
+            Log.info("pm: loop: cfg: %d power: P: %.1f W, P1: %.1f W, P2: %.1f W, P3: %.1f W", cfg.id, cfg.powerSum, cfg.powerL1, cfg.powerL2, cfg.powerL3);
 
             Log.debug(DebugPrint::Function::Powermeter, "pm: loop: cfg: %d - Request successful - state: %d", cfg.id, cfg.errorState);
             cfg.state = PowermeterCfg::state_t::SEND_REQUEST;
