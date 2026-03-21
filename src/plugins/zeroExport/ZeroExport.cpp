@@ -222,8 +222,9 @@ Log.info("ze: set active power limit of inverter %d to %dW", zeCfgInv->id, stati
                                     y = 0;
                                 } else {
                                     zeCfgInv->limitNew = max;
-                                    y = max - zeCfgInv->limit;
+                                    y = y - (max - zeCfgInv->limit);
                                 }
+Log.info("ze: loop: cfg: %d, invId: %d, limit: %d, limitNew: %d, y: %d", zeCfg.id, zeCfgInv->id, zeCfgInv->limit, zeCfgInv->limitNew, y);
                                 zeCfgInv->action = ZeroExport_Cfg_Inverter_Action::doActivePowerContr;
                                 Log.info("ze: loop: cfg: %d, set limit of inverter %d to %dW", zeCfg.id, zeCfgInv->id, zeCfgInv->limitNew);
                             } else {
@@ -260,13 +261,14 @@ Log.info("ze: set active power limit of inverter %d to %dW", zeCfgInv->id, stati
                                     min = zeCfgInv->MaxPower / 100 * 2;
                                 }
                                 Log.info("ze: loop: cfg: %d, invId: %d, powerMin: %dW, MinPower: %dW", zeCfg.id, zeCfgInv->id, zeCfgInv->powerMin, (zeCfgInv->MaxPower / 100 * 2));
-                                if ((zeCfgInv->limit - y) >= min) {
-                                    zeCfgInv->limitNew = zeCfgInv->limit - y;
+                                if ((zeCfgInv->limit + y) >= min) {
+                                    zeCfgInv->limitNew = zeCfgInv->limit + y;
                                     y = 0;
                                 } else {
                                     zeCfgInv->limitNew = min;
-                                    y = zeCfgInv->limit - min;
+                                    y = y - (zeCfgInv->limit - min);
                                 }
+Log.info("ze: loop: cfg: %d, invId: %d, limit: %d, limitNew: %d, y: %d", zeCfg.id, zeCfgInv->id, zeCfgInv->limit, zeCfgInv->limitNew, y);
                                 zeCfgInv->action = ZeroExport_Cfg_Inverter_Action::doActivePowerContr;
                                 Log.info("ze: loop: cfg: %d, set limit of inverter %d to %dW", zeCfg.id, zeCfgInv->id, zeCfgInv->limitNew);
                             } else {
@@ -282,10 +284,25 @@ Log.info("ze: set active power limit of inverter %d to %dW", zeCfgInv->id, stati
                     {
                         // Führungsgröße w in Watt
                         ZeroExport_PowerData w = {0, 0, 0, 0};
+                        // switch (zeCfg.pmTarget) {
+                        //     case Powermeter_DataField::PowerL1:
+                        //         break;
+                        //     case Powermeter_DataField::PowerL2:
+                        //         break;
+                        //     case Powermeter_DataField::PowerL3:
+                        //         break;
+                        //     case Powermeter_DataField::PowerSum:
+                        //     default:
+                        //         break;
+                        // }
+                        // w.Sum = zeCfg.setPoint;
+                        // w.L1 = zeCfg.setPoint / 3;
+                        // w.L2 = zeCfg.setPoint / 3;
+                        // w.L3 = zeCfg.setPoint / 3;
                         w.Sum = zeCfg.setPoint;
-                        w.L1 = zeCfg.setPoint / 3;
-                        w.L2 = zeCfg.setPoint / 3;
-                        w.L3 = zeCfg.setPoint / 3;
+                        w.L1 = zeCfg.setPoint;
+                        w.L2 = zeCfg.setPoint;
+                        w.L3 = zeCfg.setPoint;
                         Log.debug(DebugPrint::Function::ZeroExport, "ze: loop: cfg: %d, w.Sum: %dW, w.L1: %dW, w.L2: %dW, w.L3: %dW", zeCfg.id, w.Sum, w.L1, w.L2, w.L3);
 
                         // Regelgröße x in Watt
@@ -919,7 +936,7 @@ void ZeroExport::eventAckSetLimit(Inverter *iv) {
             if (!inv->enabled)
                 return true; // continue loopThroughInverters, skip disabled inverter
 
-            inv->waitAck = 0;
+            inv->waitAck = 3;
 
 #warning("TODO")
             // if (iv->stats.activePowerLimit.first != 0xffff) {
@@ -1049,6 +1066,8 @@ void ZeroExport::eventInverterDataUpdate(const uint8_t index, const AhoyLib::Inv
                     //     Log.debug(DebugPrint::Function::ZeroExport, "ze: eventInverterDataUpdate: cfg: %d, iv: %d, limit: %d", zeCfg.id, zeCfgInv->id, zeCfgInv->limit);
                     // }
 zeCfgInv->limit = zeCfgInv->limitNew;
+if (zeCfgInv->MaxPower > 0)
+    zeCfgInv->limitProzent = (uint8_t)((uint16_t)100 / zeCfgInv->MaxPower * zeCfgInv->limit);
                     break;
                 case AhoyLib::InverterField::Voltage:
                     zeCfgInv->dcVoltage = point.value;
