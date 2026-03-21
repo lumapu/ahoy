@@ -39,38 +39,41 @@ Battery::Battery(IApp *app, HmSystem *sys, HttpClientQueue* httpQueue, NewDataCb
 
 #if defined(ENABLE_MQTT)
     void Battery::setup(SettingBattery *cfg, const std::string mqttTopic, PubMqtt *mqtt) {
+#else /*ENABLE_MQTT*/
+    void Battery::setup(SettingBattery *cfg) {
+#endif /*ENABLE_MQTT*/
         this->cfg = cfg;
-        this->mqttTopic = mqttTopic;
-        this->mqtt = mqtt;
+        #if defined(ENABLE_MQTT)
+            this->mqttTopic = mqttTopic;
+            this->mqtt = mqtt;
+        #endif /*ENABLE_MQTT*/
 
-        if(cfg->enabled) {
+        Log.verbose(DebugPrint::Function::Battery, "bat: setup");
+
+        #if defined(ENABLE_MQTT)
             this->mqtt->subscribe("bat/ctrl/#", PubMqtt::QOS_2);
+        #endif /*ENABLE_MQTT*/
 
-            forEachCfg([this](BatteryCfg& cfg) {
-                if ((cfg.type == BatteryCfg::BatteryType_t::MqttU) || (cfg.type == BatteryCfg::BatteryType_t::MqttSoC)) {
-                    if(!cfg.topicSoC.empty())
-                        this->mqtt->subscribeExtern(cfg.topicSoC, PubMqtt::QOS_2);
-
-                    if(!cfg.topicU.empty())
-                        this->mqtt->subscribeExtern(cfg.topicU, PubMqtt::QOS_2);
-
-                    if(!cfg.topicP.empty())
-                        this->mqtt->subscribeExtern(cfg.topicP, PubMqtt::QOS_2);
+        if (this->cfg->enabled) {
+            forEachCfg([this](BatteryCfg& batCfg) {
+                if (batCfg.enabled) {
+                    #if defined(ENABLE_MQTT)
+                        if ((batCfg.type == BatteryCfg::BatteryType_t::MqttU) || (batCfg.type == BatteryCfg::BatteryType_t::MqttSoC)) {
+                            if(!batCfg.topicSoC.empty())
+                                this->mqtt->subscribeExtern(batCfg.topicSoC, PubMqtt::QOS_2);
+                            if(!batCfg.topicU.empty())
+                                this->mqtt->subscribeExtern(batCfg.topicU, PubMqtt::QOS_2);
+                            if(!batCfg.topicP.empty())
+                                this->mqtt->subscribeExtern(batCfg.topicP, PubMqtt::QOS_2);
+                        }
+                    #endif /*ENABLE_MQTT*/
                 }
-
                 return true; // continue loop over cfgs
             });
         }
 
         this->isInitialized = true;
     }
-#else
-    void Battery::setup(SettingBattery *cfg) {
-        this->cfg = cfg;
-
-        this->isInitialized = true;
-    }
-#endif
 
 
 
