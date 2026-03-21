@@ -51,7 +51,7 @@ Powermeter::Powermeter(IApp *app, HmSystem *sys, HttpClientQueue* httpQueue, New
 
 #if defined(ENABLE_MQTT)
     void Powermeter::setup(SettingPowermeter *cfg, const std::string mqttBaseTopic, bool mqttSendDataAsJSON, PubMqtt *mqtt) {
-#else
+#else /*ENABLE_MQTT*/
     void Powermeter::setup(SettingPowermeter *cfg) {
 #endif /*ENABLE_MQTT*/
         this->cfg = cfg;
@@ -67,15 +67,17 @@ Powermeter::Powermeter(IApp *app, HmSystem *sys, HttpClientQueue* httpQueue, New
             this->mqtt->subscribe("pm/ctrl/#", PubMqtt::QOS_2);
         #endif /*ENABLE_MQTT*/
 
-        if(cfg->enabled) {
-            forEachCfg([this](PowermeterCfg& cfg) {
-                #if defined(ENABLE_MQTT) && defined(ENABLE_PLUGIN_POWERMETER_TYPE_MQTT)
-                    if (cfg.type == PowermeterCfg::PowermeterType::Mqtt) {
-                        if(!cfg.url.empty()) {
-                            this->mqtt->subscribeExtern(cfg.url, PubMqtt::QOS_2);
+        if (this->cfg->enabled) {
+            forEachCfg([this](PowermeterCfg& pmCfg) {
+                if (pmCfg.enabled) {
+                    #if defined(ENABLE_MQTT) && defined(ENABLE_PLUGIN_POWERMETER_TYPE_MQTT)
+                        if (pmCfg.type == PowermeterCfg::PowermeterType::Mqtt) {
+                            if (!pmCfg.url.empty()) {
+                                this->mqtt->subscribeExtern(pmCfg.url, PubMqtt::QOS_2);
+                            }
                         }
-                    }
-                #endif /*ENABLE_MQTT && ENABLE_PLUGIN_POWERMETER_TYPE_MQTT*/
+                    #endif /*ENABLE_MQTT && ENABLE_PLUGIN_POWERMETER_TYPE_MQTT*/
+                }
                 return true; // continue forEachCfg
             });
         }
