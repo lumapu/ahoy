@@ -84,6 +84,7 @@ class NrfRadio : public Radio {
         uint8_t rxOffset; // holds the channel offset between tx and rx channel used for actual inverter
 
         uint32_t txMillis;
+        uint32_t findIrqMillis;
         bool rxReady;
         uint32_t timeslotStart;
         uint32_t lastIrqTime;

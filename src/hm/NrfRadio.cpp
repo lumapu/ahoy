@@ -20,6 +20,7 @@ NrfRadio::NrfRadio()
     , rxOffset {3}
 
     , txMillis {0}
+    , findIrqMillis { Rf24TestInterruptTriggerMs }
     , rxReady {0}
     , timeslotStart {0}
     , lastIrqTime {0}
@@ -81,8 +82,6 @@ void NrfRadio::setup(SPIClass *spi, uint8_t pinCe, uint8_t pinCs, uint8_t pinIrq
         Log.info("Radio Config:");
         //this->nrf24->printPrettyDetails();
         //Log.info("DTU_SN: 0x%08X", this->dtuSn);
-
-        this->txMillis = millis() + Rf24TestInterruptTriggerMs;
     } else
         Log.warn("WARNING! your NRF24 module can't be reached, check the wiring");
 
@@ -102,13 +101,20 @@ void NrfRadio::loop(void) {}
 
 void NrfRadio::innerLoop() {
     // check interrupt status (also possible without inverter)
-    if (IrqStatus::Unknown == this->irqOk) {
-        if(millis() > this->txMillis) {
-            this->txMillis = millis() + Rf24TestInterruptTriggerMs;
-            const char text[] = ".";
-            this->nrf24->startWrite(&text, sizeof(text), false);
+    /*if (IrqStatus::Unknown == this->irqOk) {
+        if(millis() > this->findIrqMillis) {
+            this->findIrqMillis = millis() + Rf24TestInterruptTriggerMs;
+            this->nrf24->setChannel(mRfChLst[this->txChannelIndex]);
+            this->nrf24->openWritingPipe(reinterpret_cast<uint8_t*>(&this->dtuSn));
+            this->nrf24->setRetries(0, 0);
+            this->nrf24->startFastWrite(mTxBuf.data(), 1, false, true);
         }
-    }
+        return;
+    } else if(this->findIrqMillis != 0) {
+        this->nrf24->flush_tx();
+        this->nrf24->flush_rx();
+        this->findIrqMillis = 0;
+    }*/
 
     if (!this->irqRcvd && !this->nrfIsInRxMode)
         return; // first quick check => nothing to do at all here
