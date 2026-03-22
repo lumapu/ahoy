@@ -79,10 +79,8 @@ void NrfRadio::setup(SPIClass *spi, uint8_t pinCe, uint8_t pinCs, uint8_t pinIrq
 
     if(this->nrf24->isChipConnected()) {
         Log.info("Radio Config:");
-        //this->nrf24->printPrettyDetails();
-        //Log.info("DTU_SN: 0x%08X", this->dtuSn);
-
-        this->txMillis = millis() + Rf24TestInterruptTriggerMs;
+        this->nrf24->printPrettyDetails();
+        Log.info("DTU_SN: 0x%08X", this->dtuSn);
     } else
         Log.warn("WARNING! your NRF24 module can't be reached, check the wiring");
 
@@ -101,15 +99,6 @@ void NrfRadio::setup(SPIClass *spi, uint8_t pinCe, uint8_t pinCs, uint8_t pinIrq
 void NrfRadio::loop(void) {}
 
 void NrfRadio::innerLoop() {
-    // check interrupt status (also possible without inverter)
-    if (IrqStatus::Unknown == this->irqOk) {
-        if(millis() > this->txMillis) {
-            this->txMillis = millis() + Rf24TestInterruptTriggerMs;
-            const char text[] = ".";
-            this->nrf24->startWrite(&text, sizeof(text), false);
-        }
-    }
-
     if (!this->irqRcvd && !this->nrfIsInRxMode)
         return; // first quick check => nothing to do at all here
 

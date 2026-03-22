@@ -20,7 +20,6 @@
 class NrfRadio : public Radio {
     public: /* types */
         const char* const rf24AmpPowerNames[4] = {"MIN", "LOW", "HIGH", "MAX"};
-        static constexpr uint32_t Rf24TestInterruptTriggerMs = 500; // [ms] after booting
 
     private: /*types*/
         static constexpr uint8_t TaskPriority = 1; // 1 = low prio
