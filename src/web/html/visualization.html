@@ -258,6 +258,11 @@
                 };
 
                 for(iv of ivList) {
+                    if((!iv.enabled) || (inverters[iv.id].Status.PowerState == 0)) {
+                        total.ActiveInverters--
+                        continue
+                    }
+
                     total.AcPower += inverters[iv.id].Ac.Power
                     total.YieldDay += inverters[iv.id].Total.YieldDay
                     total.YieldTotal += inverters[iv.id].Total.YieldTotal

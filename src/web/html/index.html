@@ -146,6 +146,7 @@
 
             function parseIv() {
                 let sum = 0
+                let yld = 0
                 for(const iv of ivList) {
                     let icon = iconInfo
                     let cl = "info"
@@ -183,10 +184,13 @@
                     }
                     document.getElementById("iv"+iv.id).replaceChildren(row(icon, iv.name + ": " + msg, cl))
 
-                    sum += iv.power
+                    if(undefined !== iv.power) {
+                        sum += iv.power
+                        yld += iv.yield
+                    }
                 }
 
-                document.getElementById("total").replaceChildren(row(iconSigma, "Total: " + (Math.round(sum*10)/10) +"W"))
+                document.getElementById("total").replaceChildren(row(iconSigma, "{#TOTAL}: " + (Math.round(sum*10)/10) +"W / {#YIELD}: " + (Math.round(yld/10)/100) + "kWh"))
             }
 
             function parseRelease(o) {

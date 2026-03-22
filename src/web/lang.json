@@ -2638,6 +2638,16 @@
                     "token": "COMM_START",
                     "en": "communication will start at",
                     "de": "Kommunikation wird beginnen um"
+                },
+                {
+                    "token": "TOTAL",
+                    "en": "Current Power",
+                    "de": "Leistung aktuell"
+                },
+                {
+                    "token": "YIELD",
+                    "en": "Yield Today",
+                    "de": "Tagesertrag"
                 }
             ]
         },
