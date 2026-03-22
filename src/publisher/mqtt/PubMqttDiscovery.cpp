@@ -35,7 +35,7 @@ void PubMqttDiscovery::sendConfig(std::string devName, std::string mqttTopic, st
 
         std::string node, ids, uniqueId;
         if(isTotal) {
-            node = "DTU";
+            node = "DTU-" + devName;
             ids = node;
             uniqueId = devName + node + "_dtu_" + std::string(field);
         } else {
