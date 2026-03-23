@@ -260,7 +260,8 @@
                 for(iv of ivList) {
                     if((!iv.enabled) || (inverters[iv.id].Status.PowerState == 0)) {
                         total.ActiveInverters--
-                        continue
+                        if(!iv.enabled)
+                            continue
                     }
 
                     total.AcPower += inverters[iv.id].Ac.Power
