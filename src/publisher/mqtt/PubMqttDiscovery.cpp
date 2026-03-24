@@ -33,9 +33,10 @@ void PubMqttDiscovery::sendConfig(std::string devName, std::string mqttTopic, st
         const char* cat = AhoyLib::ParserHelper::categoryToChar(static_cast<AhoyLib::InverterCategory>(topic.subCategory));
         const char* field = AhoyLib::ParserHelper::fieldToChar(static_cast<AhoyLib::InverterField>(topic.field));
 
-        std::string node, ids, uniqueId;
+        std::string node, ids, uniqueId, statNode;
         if(isTotal) {
-            node = "DTU-" + devName;
+            statNode= "DTU";
+            node = devName +"-TOTAL";
             ids = node;
             uniqueId = devName + node + "_dtu_" + std::string(field);
         } else {
@@ -49,7 +50,7 @@ void PubMqttDiscovery::sendConfig(std::string devName, std::string mqttTopic, st
         snprintf(buf, 100, "%s_%s", cat, field);
         obj["name"] = String(buf);
 
-        snprintf(buf, 100, "%s/%s/%s/%s", mqttTopic.c_str(), node.c_str(), cat, field);
+        snprintf(buf, 100, "%s/%s/%s/%s", mqttTopic.c_str(), statNode.c_str(), cat, field);
         obj["stat_t"] = String(buf);
 
 
