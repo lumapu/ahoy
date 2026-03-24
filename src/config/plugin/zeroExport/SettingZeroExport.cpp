@@ -47,6 +47,8 @@ void SettingZeroExport::toJson(JsonObject obj, bool includePassword) {
             // Powermeter
             objCfg["pmId"] = grp.pmId;
             objCfg["pmTarget"] = (uint8_t)grp.pmTarget;
+            objCfg["pmValues"] = grp.pmValues;
+            objCfg["pmFunction"] = (uint8_t)grp.pmFunction;
 
             // Inverters
             JsonArray ivArr = objCfg.createNestedArray("inverters");
@@ -120,6 +122,8 @@ void SettingZeroExport::fromJson(JsonObject obj, bool fromFile) {
                     // Powermeter
                     getVal<uint8_t>(grpObj, "pmId", &grp->pmId);
                     getVal<uint8_t>(grpObj, "pmTarget", (uint8_t*)(&grp->pmTarget));
+                    getVal<uint8_t>(grpObj, "pmValues", &grp->pmValues);
+                    getVal<uint8_t>(grpObj, "pmFunction", (uint8_t*)(&grp->pmFunction));
 
                     // Inverters
                     grp->clearInverters(); // hard but effective ;-)

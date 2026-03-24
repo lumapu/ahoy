@@ -1765,10 +1765,10 @@
                 }
 
                 const pmTarget = [
-                    [1, "Sum"],
-                    [2, "L1"],
-                    [3, "L2"],
-                    [4, "L3"],
+                    [0, "Sum"],
+                    [1, "L1"],
+                    [2, "L2"],
+                    [3, "L3"],
                 ]
 
                 const conTypes = [
@@ -2054,6 +2054,21 @@
                     [3, "L3"],
                 ]
 
+                let pmValues = [
+                    [1, "1"],
+                    [2, "2"],
+                    [3, "3"],
+                    [4, "4"],
+                    [5, "5"],
+                ]
+
+                let pmFunction = [
+                    [0, "getPower"],
+                    [1, "getPowerMin"],
+                    [2, "getPowerMax"],
+                    [3, "getPowerAvg"],
+                ]
+
                 let batIds = []
                 for (var i = 0; i < settings.bat.cfgs.length; i++) {
                     if (settings.bat.cfgs[i].enabled != true) continue;
@@ -2104,6 +2119,12 @@
                         ),
                         divRow("{#ZE_GROUP_TAB_POWERMETER_TARGET}",
                             select("zeCfg_pmTarget", obj.pmTarget, pmTarget)
+                        ),
+                        divRow("{#ZE_GROUP_TAB_POWERMETER_VALUES}",
+                            select("zeCfg_pmValues", obj.pmValues, pmValues)
+                        ),
+                        divRow("{#ZE_GROUP_TAB_POWERMETER_FUNCTION}",
+                            select("zeCfg_pmFunction", obj.pmFunction, pmFunction)
                         ),
                     ]),
                     // Inverter
@@ -2162,6 +2183,8 @@
 
                         pmId: get("zeCfg_pmId"),
                         pmTarget: get("zeCfg_pmTarget"),
+                        pmValues: get("zeCfg_pmValues"),
+                        pmFunction: get("zeCfg_pmFunction"),
 
                         inverters: [],
 

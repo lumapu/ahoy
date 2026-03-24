@@ -12,7 +12,7 @@
 
 // if idizies are updated, keep in mind to update setup.html as well
 enum class Powermeter_DataField : uint8_t {
-    PowerSum = 1,
+    PowerSum = 0,
     PowerL1,
     PowerL2,
     PowerL3,

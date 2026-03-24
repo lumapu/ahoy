@@ -27,7 +27,7 @@ class ZeroExportGroup {
         constexpr static uint8_t MaxLengthName = 25;
         constexpr static uint8_t PowerMeterBufferLength = 5;
         constexpr static uint8_t pmBufferFieldsMax = 4;
-        constexpr static uint8_t pmBufferMax = 5;
+        constexpr static uint8_t pmBufferValuesMax = 5;
 
         struct InverterStatistic {
             uint16_t invId;
@@ -82,13 +82,14 @@ class ZeroExportGroup {
         // Powermeter
         uint8_t pmId;
         Powermeter_DataField pmTarget;
+        uint8_t pmValues;
         ZeroExport_PowerFunction pmFunction;
-        uint8_t pmNewValues;
         bool pmIsChanged;
+        bool pmIsBlocked;
 
         // Battery
-        bool batEnabled;
         uint8_t batId;
+        bool batEnabled;
 
         // Advanced
         int32_t setPoint;
@@ -122,9 +123,9 @@ class ZeroExportGroup {
 
     private:
         // Powermeter
-        int16_t pmBuffer[pmBufferFieldsMax][pmBufferMax];
+        int16_t pmBuffer[pmBufferFieldsMax][pmBufferValuesMax];
         uint8_t pmBufferPos[pmBufferFieldsMax];
-        uint8_t pmBufferNewValues[pmBufferFieldsMax];
+        uint8_t pmBufferValues[pmBufferFieldsMax];
 
         std::vector<std::unique_ptr<ZeroExportGroupInverter>> inverters;
 

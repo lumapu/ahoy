@@ -10,25 +10,14 @@
 
 #include <cstdint>
 
-// enum class Inverter_DataField : uint8_t {
-//     Power = 1,
-//     Limit,
-//     dcVoltage,
-//     All = 0xFF
-// };
-
 enum class ZeroExport_State : uint8_t {
     None = 0,
-    Init = 1,
-    Run,
+    // Init = 1,
+    // Run,
     Calc,
     Limit,
-//    LimitWaitAck,
-//    Restart,
-//    RestartWaitAck,
-//    Power,
-//    PowerWaitAck
-//    All = 0xFF
+    Action,
+    Done
 };
 
 enum class ZeroExport_PowerFunction : uint8_t {

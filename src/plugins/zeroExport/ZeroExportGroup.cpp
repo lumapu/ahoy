@@ -25,13 +25,14 @@ ZeroExportGroup::ZeroExportGroup(uint8_t id)
     // Powermeter
     , pmId {0}
     , pmTarget {Powermeter_DataField::PowerSum}
+    , pmValues {1}
     , pmFunction {ZeroExport_PowerFunction::GetPower}
-    , pmNewValues {1}
     , pmIsChanged {false}
+    , pmIsBlocked {false}
 
     // Battery
-    , batEnabled {false}
     , batId {0}
+    , batEnabled {false}
 
     // Advanced
     , setPoint {0}
@@ -62,7 +63,7 @@ ZeroExportGroup::ZeroExportGroup(uint8_t id)
 
     , pmBuffer {{0}}
     , pmBufferPos {0}
-    , pmBufferNewValues {0}
+    , pmBufferValues {0}
 
     , inverters {}
 {
@@ -179,11 +180,13 @@ uint8_t ZeroExportGroup::getBufferIndex(Powermeter_DataField target) {
 
 void ZeroExportGroup::setPower(Powermeter_DataField target, int16_t power) {
     uint8_t i = getBufferIndex(target);
-    this->pmBufferPos[i] = (this->pmBufferPos[i] + 1) % this->pmBufferMax;
+    this->pmBufferPos[i] = (this->pmBufferPos[i] + 1) % this->pmBufferValuesMax;
     this->pmBuffer[i][this->pmBufferPos[i]] = power;
-    this->pmBufferNewValues[i]++;
-    if (this->pmBufferNewValues[i] >= this->pmNewValues) {
-        this->pmIsChanged = true;
+    if (!this->pmIsBlocked) {
+        this->pmBufferValues[i]++;
+        if (this->pmBufferValues[i] >= this->pmValues) {
+            this->pmIsChanged = true;
+        }
     }
 }
 
@@ -192,7 +195,7 @@ void ZeroExportGroup::setPower(Powermeter_DataField target, int16_t power) {
 int16_t ZeroExportGroup::getPower(Powermeter_DataField target) {
     uint8_t i = getBufferIndex(target);
     uint8_t j = this->pmBufferPos[i];
-    this->pmBufferNewValues[i] = 0;
+    this->pmBufferValues[i] = 0;
     this->pmIsChanged = false;
     switch (target) {
         case Powermeter_DataField::PowerL1:
@@ -213,13 +216,13 @@ int16_t ZeroExportGroup::getPower(Powermeter_DataField target) {
 int16_t ZeroExportGroup::getPowerMin(Powermeter_DataField target) {
     uint8_t i = getBufferIndex(target);
     int16_t min = 0;
-    for (uint8_t j = 0; j < this->pmBufferMax; j++) {
+    for (uint8_t j = 0; j < this->pmBufferValuesMax; j++) {
         if (j == 0)
             min = this->pmBuffer[i][j];
         if (min > this->pmBuffer[i][j])
             min = this->pmBuffer[i][j];
     }
-    this->pmBufferNewValues[i] = 0;
+    this->pmBufferValues[i] = 0;
     this->pmIsChanged = false;
     return min;
 }
@@ -229,11 +232,11 @@ int16_t ZeroExportGroup::getPowerMin(Powermeter_DataField target) {
 int16_t ZeroExportGroup::getPowerAvg(Powermeter_DataField target) {
     uint8_t i = getBufferIndex(target);
     int32_t avg = 0;
-    for (uint8_t j = 0; j < this->pmBufferMax; j++) {
+    for (uint8_t j = 0; j < this->pmBufferValuesMax; j++) {
         avg += this->pmBuffer[i][j];
     }
-    avg = avg / this->pmBufferMax;
-    this->pmBufferNewValues[i] = 0;
+    avg = avg / this->pmBufferValuesMax;
+    this->pmBufferValues[i] = 0;
     this->pmIsChanged = false;
     return (int16_t)avg;
 }
@@ -243,13 +246,13 @@ int16_t ZeroExportGroup::getPowerAvg(Powermeter_DataField target) {
 int16_t ZeroExportGroup::getPowerMax(Powermeter_DataField target) {
     uint8_t i = getBufferIndex(target);
     int16_t max = 0;
-    for (uint8_t j = 0; j < this->pmBufferMax; j++) {
+    for (uint8_t j = 0; j < this->pmBufferValuesMax; j++) {
         if (j == 0)
             max = this->pmBuffer[i][j];
         if (max < this->pmBuffer[i][j])
             max = this->pmBuffer[i][j];
     }
-    this->pmBufferNewValues[i] = 0;
+    this->pmBufferValues[i] = 0;
     this->pmIsChanged = false;
     return max;
 }
@@ -258,7 +261,7 @@ int16_t ZeroExportGroup::getPowerMax(Powermeter_DataField target) {
 
 uint8_t ZeroExportGroup::getPowerNewValues(Powermeter_DataField target) {
     uint8_t i = getBufferIndex(target);
-    return this->pmBufferNewValues[i];
+    return this->pmBufferValues[i];
 }
 
 
