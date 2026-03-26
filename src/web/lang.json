@@ -1076,6 +1076,12 @@
                     "fr": "Niveau de puissance"
                 },
                 {
+	                "token": "INV_CHANNEL_HOPPING",
+	                "en": "Channel Hopping",
+	                "de": "Kanalspr&uuml;nge",
+                    "fr": "Saut de cha&icirc;ne"
+                },
+                {
                     "token": "INV_PAUSE_DURING_NIGHT",
                     "en": "Pause communication during night",
                     "de": "Kommunikation w&auml;hrend der Nacht pausieren",
