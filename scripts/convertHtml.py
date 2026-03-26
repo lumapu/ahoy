@@ -350,7 +350,12 @@ def main():
         f.write(env['PIOENV'])
 
     # Language
-    lang = "de" if env['PIOENV'].endswith("-de") else "en"
+    if env['PIOENV'].endswith("-de"):
+        lang = "de"
+    elif env['PIOENV'].endswith("-fr"):
+        lang = "fr"
+    else:
+        lang = "en"
 
     # Process files
     os.chdir('./web/html')

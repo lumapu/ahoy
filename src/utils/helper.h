@@ -37,8 +37,6 @@ namespace ah {
     float round2(float value);
     float round3(float value);
     String getDateTimeStr(time_t t);
-    //String getDateTimeStrShort(time_t t);
-    //String getDateTimeStrShort_i18n(time_t t);
     String getDateTimeStrFile(time_t t);
     String getTimeStr(time_t t);
     String getTimeStrMs(uint64_t t);

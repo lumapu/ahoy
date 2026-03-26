@@ -159,13 +159,16 @@ bool InverterProcessor::processPayload(Inverter* iv, const uint8_t cmd, const ui
                 if(value != 0) // only correct if inverterdata is available
                     value = ((float)value) + iv->getYieldTotalCorrection(static_cast<uint8_t>(assignment.category) - 1);
             } else if (InverterField::YieldDay == assignment.field) {
-                if(iv->evtZeroRealtime)
+                if(iv->evtZeroRealtime) {
                     iv->reset(); // clear yield offsets etc.
+                    continue;
+                }
 
                 uint8_t idx = static_cast<uint8_t>(assignment.category) - 1;
                 if (iv->getYieldDayLastValue(idx) > value)
-                    iv->addYieldDayOffset(idx, value);
-                value = iv->getYieldDayLastValue(idx) + value;
+                    value += iv->getYieldDayLastValue(idx);
+
+                iv->setYieldDayLastValue(idx, value);
             } else if(InverterField::AlarmId == assignment.field) {
                 iv->alarmLastReceivedIndex = value;
                 value = iv->alarmCnt;

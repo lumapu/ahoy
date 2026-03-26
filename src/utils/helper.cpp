@@ -56,7 +56,7 @@ namespace ah {
         if(0 == t)
             sprintf(str, "n/a");
         else
-            sprintf(str, "%04d-%02d-%02d %02d:%02d:%02d", local_tm.tm_year + 1900, local_tm.tm_mon+1, local_tm.tm_mday, local_tm.tm_hour, local_tm.tm_min, local_tm.tm_sec);
+            snprintf(str, 20, "%04d-%02d-%02d %02d:%02d:%02d", local_tm.tm_year + 1900, local_tm.tm_mon+1, local_tm.tm_mday, local_tm.tm_hour, local_tm.tm_min, local_tm.tm_sec);
         return String(str);
     }
 
@@ -66,7 +66,7 @@ namespace ah {
         if(0 == t)
             sprintf(str, "na");
         else
-            sprintf(str, "%04d-%02d-%02d_%02d-%02d-%02d", local_tm.tm_year + 1900, local_tm.tm_mon+1, local_tm.tm_mday, local_tm.tm_hour, local_tm.tm_min, local_tm.tm_sec);
+            snprintf(str, 20, "%04d-%02d-%02d_%02d-%02d-%02d", local_tm.tm_year + 1900, local_tm.tm_mon+1, local_tm.tm_mday, local_tm.tm_hour, local_tm.tm_min, local_tm.tm_sec);
         return String(str);
     }
 
@@ -116,31 +116,6 @@ namespace ah {
 
         return (int32_t)(local_t - utc_t);
     }
-
-    static char* monthShortStr_i18n(uint8_t month) {
-        for (int i=0; i < dt_SHORT_STR_LEN_i18n; i++)
-            buffer_i18n[i] = pgm_read_byte(&(monthShortNames_P[i + month * dt_SHORT_STR_LEN_i18n]));
-        buffer_i18n[dt_SHORT_STR_LEN_i18n] = 0;
-        return buffer_i18n;
-    }
-
-    static char* dayShortStr_i18n(uint8_t day) {
-        for (int i=0; i < dt_SHORT_STR_LEN_i18n; i++)
-            buffer_i18n[i] = pgm_read_byte(&(dayShortNames_P[i + day * dt_SHORT_STR_LEN_i18n]));
-        buffer_i18n[dt_SHORT_STR_LEN_i18n] = 0;
-        return buffer_i18n;
-    }
-
-    /*String getDateTimeStrShort_i18n(time_t t) {
-        char str[20];
-        if(0 == t)
-            sprintf(str, "n/a");
-        else {
-            sprintf(str, "%3s ", dayShortStr_i18n(dayOfWeek(t)));
-            sprintf(str+4, "%2d.%3s %02d:%02d", day(t), monthShortStr_i18n(month(t)), hour(t), minute(t));
-        }
-        return String(str);
-    }*/
 
     uint64_t Serial2u64(const char *val) {
         char tmp[3];

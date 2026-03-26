@@ -515,10 +515,6 @@ float Inverter::getYieldDayOffset(uint8_t channel) {
     return this->yieldDayOffset[channel % this->info.numCh];
 }
 
-void Inverter::addYieldDayOffset(uint8_t channel, float value) {
-    this->yieldDayOffset[channel % this->info.numCh] += value;
-}
-
 float Inverter::getYieldDayLastValue(uint8_t channel) {
     return this->yieldDayLast[channel % this->info.numCh];
 }

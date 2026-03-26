@@ -103,7 +103,6 @@ class Inverter : public HmInverterCommunication, AhoyInverterStats {
 
         float getYieldTotalCorrection(uint8_t channel);
         float getYieldDayOffset(uint8_t channel);
-        void addYieldDayOffset(uint8_t channel, float value);
         float getYieldDayLastValue(uint8_t channel);
         void setYieldDayLastValue(uint8_t channel, float value);
 

@@ -6,182 +6,217 @@
                 {
                     "token": "NAV_WIZARD",
                     "en": "Setup Wizard",
-                    "de": "Einrichtungsassistent"
+                    "de": "Einrichtungsassistent",
+                    "fr": "Assistant de configuration"
                 },
                 {
                     "token": "NAV_DASHBOARD",
                     "en": "Dashboard",
-                    "de": "&Uuml;bersicht"
+                    "de": "&Uuml;bersicht",
+                    "fr": "Tableau de bord"
                 },
                 {
                     "token": "NAV_LIVE",
                     "en": "Live",
-                    "de": "Daten"
+                    "de": "Daten",
+                    "fr": "En direct"
                 },
                 {
                     "token": "NAV_HISTORY",
                     "en": "History",
-                    "de": "Verlauf"
+                    "de": "Verlauf",
+                    "fr": "Historique"
                 },
                 {
                     "token": "NAV_WEBSERIAL",
                     "en": "Webserial",
-                    "de": "Web Konsole"
+                    "de": "Web Konsole",
+                    "fr": "console web"
                 },
                 {
                     "token": "NAV_SETTINGS",
                     "en": "Settings",
-                    "de": "Einstellungen"
+                    "de": "Einstellungen",
+                    "fr": "Param&egrave;tres"
                 },
                 {
                     "token": "NAV_DOCUMENTATION",
                     "en": "Documentation",
-                    "de": "Dokumentation"
+                    "de": "Dokumentation",
+                    "fr": "Documentation"
                 },
                 {
                     "token": "NAV_SAVE",
                     "en": "save",
-                    "de": "speichern"
+                    "de": "speichern",
+                    "fr": "sauvegarder"
                 },
                 {
                     "token": "NAV_ABOUT",
                     "en": "About",
-                    "de": "&Uuml;ber"
+                    "de": "&Uuml;ber",
+                    "fr": "&acirc; propos"
                 },
                 {
                     "token": "NAV_POWERMETER",
                     "en": "Powermeter",
-                    "de": "Leistungsmessung"
+                    "de": "Leistungsmessung",
+                    "fr": "compteur d'&eacute;nergie"
                 },
                 {
                     "token": "NAV_BATTERY",
                     "en": "Battery",
-                    "de": "Batterie"
+                    "de": "Batterie",
+                    "fr": "Batterie"
                 },
                 {
                     "token": "NAV_ZEROEXPORT",
                     "en": "Zero Export",
-                    "de": "Leistungsregelung"
+                    "de": "Leistungsregelung",
+                    "fr": "Z&eacute;ro exportation"
                 },
                 {
                     "token": "NAV_CONSUMER",
                     "en": "Consumer",
-                    "de": "Verbraucher"
+                    "de": "Verbraucher",
+                    "fr": "Consommateur"
                 },
                 {
                     "token": "NAV_FORECAST",
                     "en": "Forecast",
-                    "de": "Prognose"
+                    "de": "Prognose",
+                    "fr": "Pr&eacute;vision"
                 },
                 {
                     "token": "NAV_CASHFLOW",
                     "en": "Cashflow",
-                    "de": "Cashflow"
+                    "de": "Cashflow",
+                    "fr": "flux de tr&eacute;sorerie"
                 }
             ]
         },
         {
-            "name": "wizard.html",
+             "name": "wizard.html",
             "list": [
                 {
                     "token": "WELCOME",
                     "en": "Welcome to AhoyDTU",
-                    "de": "Willkommen bei AhoyDTU"
+                    "de": "Willkommen bei AhoyDTU",
+                    "fr": "Bienvenue sur AhoyDTU"
                 },
                 {
                     "token": "NETWORK_SETUP",
                     "en": "Network Setup",
-                    "de": "Netzwerkeinstellung"
+                    "de": "Netzwerkeinstellung",
+                    "fr": "Configuration du r&eacute;seau"
                 },
                 {
                     "token": "CHOOSE_WIFI",
                     "en": "Choose your WiFi Network",
-                    "de": "W&auml;hle dein WiFi Netzwerk aus"
+                    "de": "W&auml;hle dein WiFi Netzwerk aus",
+                    "fr": "Choisissez votre r&eacute;seau WiFi"
                 },
                 {
                     "token": "WIFI_MANUAL",
                     "en": "... or name it manually",
-                    "de": "... oder nenne es hier"
+                    "de": "... oder nenne es hier",
+                    "fr": "... ou nommez-le manuellement"
                 },
                 {
                     "token": "WIFI_PASSWORD",
                     "en": "WiFi Password",
-                    "de": "WiFi Passwort"
+                    "de": "WiFi Passwort",
+                    "fr": "Mot de passe Wi-Fi"
                 },
                 {
                     "token": "STOP_WIZARD",
                     "en": "stop wizard",
-                    "de": "Einrichtung beenden"
+                    "de": "Einrichtung beenden",
+                    "fr": "arr&ecirc;ter la configuration"
                 },
                 {
                     "token": "BTN_NEXT",
                     "en": "next >>",
-                    "de": "speichern >>"
+                    "de": "speichern >>",
+                    "fr": "suivant >>"
                 },
                 {
                     "token": "BTN_REBOOT",
                     "en": "reboot >>",
-                    "de": "Ahoy neustarten >>"
+                    "de": "Ahoy neustarten >>",
+                    "fr": "red&eacute;marrer >>"
                 },
                 {
                     "token": "TEST_CONNECTION",
                     "en": "Test Connection",
-                    "de": "Verbindung wird &uuml;berpr&uuml;ft"
+                    "de": "Verbindung wird &uuml;berpr&uuml;ft",
+                    "fr": "Tester la connexion"
                 },
                 {
                     "token": "TRY_TO_CONNECT",
                     "en": "AhoyDTU is trying to connect to your WiFi",
-                    "de": "AhoyDTU versucht eine Verbindung mit Deinem Netzwerk herzustellen"
+                    "de": "AhoyDTU versucht eine Verbindung mit Deinem Netzwerk herzustellen",
+                    "fr": "AhoyDTU essaie de se connecter à votre WiFi"
                 },
                 {
                     "token": "CONNECTING",
                     "en": "connecting ...",
-                    "de": "verbinde ..."
+                    "de": "verbinde ...",
+                    "fr": "connexion..."
                 },
                 {
                     "token": "NETWORK_SUCCESS",
                     "en": "success, got following IP in your network: ",
-                    "de": "Verbindung erfolgreich. AhoyDTU hat die folgende IP bekommen: "
+                    "de": "Verbindung erfolgreich. AhoyDTU hat die folgende IP bekommen: ",
+                    "fr": "succ&egrave;s, l'adresse IP suivante &acirc; &eacute;t&eacute; obtenue sur votre r&eacute;seau :"
                 },
                 {
                     "token": "BTN_FINISH",
                     "en": "Finish >>",
-                    "de": "Fertig >>"
+                    "de": "Fertig >>",
+                    "fr": "Terminer >>"
                 },
                 {
                     "token": "NUM_NETWORKS_FOUND",
                     "en": "Network(s) found",
-                    "de": "Netzwerk(e) gefunden"
+                    "de": "Netzwerk(e) gefunden",
+                    "fr": "R&eacute;seau(x) trouv&eacute;(s)"
                 },
                 {
                     "token": "PIN_OFF",
                     "en": "off / default",
-                    "de": "aus / Standard"
+                    "de": "aus / Standard",
+                    "fr": "d&eacute;sactiv&eacute;; / par d&eacute;faut"
                 },
                 {
                     "token": "PIN_NO_IRQ",
                     "en": "no IRQ!",
-                    "de": "kein Interrupt!"
+                    "de": "kein Interrupt!",
+                    "fr": "pas d'IRQ !"
                 },
                 {
                     "token": "PIN_INPUT_ONLY",
                     "en": "in only",
-                    "de": "nur Eingang"
+                    "de": "nur Eingang",
+                    "fr": "entr&eacute;e seulement"
                 },
                 {
                     "token": "PIN_DONT_USE",
                     "en": "DONT USE",
-                    "de": "nicht benutzen"
+                    "de": "nicht benutzen",
+                    "fr": "NE PAS UTILISER"
                 },
                 {
                     "token": "PIN_NOT_AVAIL",
                     "en": "not available",
-                    "de": "nicht verf&uuml;gbar"
+                    "de": "nicht verf&uuml;gbar",
+                    "fr": "pas disponible"
                 },
                 {
                     "token": "ETH_ENABLE",
                     "en": "Ethernet enable",
-                    "de": "Ethernet aktivieren"
+                    "de": "Ethernet aktivieren",
+                    "fr": "Ethernet activ&eacute;"
                 }
             ]
         },
@@ -191,1843 +226,2156 @@
                 {
                     "token": "SETTINGS",
                     "en": "Settings",
-                    "de": "Einstellungen"
+                    "de": "Einstellungen",
+                    "fr": "Param&egrave;tres"
                 },
                 {
                     "token": "UNSAVED",
                     "en": "You have unsaved changes. Consider saving them before leaving this page.",
-                    "de": "Es wurden &Auml;nderungen gemacht, die noch nicht gespeichert wurden."
+                    "de": "Es wurden &Auml;nderungen gemacht, die noch nicht gespeichert wurden.",
+                    "fr": "Vous avez des modifications non enregistr&eacute;es. Pensez &acirc; les sauvegarder avant de quitter cette page."
                 },
                 {
                     "token": "UNSAVED_CHANGES",
                     "en": "You have unsaved changes. Do you want to leave without saving them?",
-                    "de": "&Auml;nderungen gehen verloren, Seite wirklich verlassen?"
+                    "de": "&Auml;nderungen gehen verloren, Seite wirklich verlassen?",
+                    "fr": "Vous avez des modifications non enregistr&eacute;es. Voulez-vous partir sans les sauvegarder ?"
                 },
                 {
                     "token": "SAVING",
                     "en": "saving ...",
-                    "de": "speichern ..."
+                    "de": "speichern ...",
+                    "fr": "sauvegarde ..."
                 },
                 {
                     "token": "SUCCESSFUL_SAVED",
                     "en": "successful saved",
-                    "de": "erfolgreich gespeichert"
+                    "de": "erfolgreich gespeichert",
+                    "fr": "enregistr&eacute; avec succ&egrave;s"
                 },
                 {
                     "token": "SAVE_FAILED",
                     "en": "save failed",
-                    "de": "speichern fehlgeschlagen"
+                    "de": "speichern fehlgeschlagen",
+                    "fr": "&eacute;chec de la sauvegarde"
                 },
                 {
                     "token": "SUCCESSFUL_EXECUTED",
                     "en": "successful executed",
-                    "de": "erfolgreich ausgef&uuml;hrt"
+                    "de": "erfolgreich ausgef&uuml;hrt",
+                    "fr": "ex&eacute;cut&eacute; avec succ&egrave;s"
                 },
                 {
                     "token": "FAILED",
                     "en": "failed",
-                    "de": "Fehler aufgetreten"
+                    "de": "Fehler aufgetreten",
+                    "fr": "&eacute;chec"
                 },
                 {
                     "token": "PWD_UNCHANGED",
                     "en": "unchanged",
-                    "de": "unver&auml;ndert"
+                    "de": "unver&auml;ndert",
+                    "fr": "inchang&eacute;"
                 },
                 {
                     "token": "SYSTEM_CONFIG",
                     "en": "System Config",
-                    "de": "Systemkonfiguration"
+                    "de": "Systemkonfiguration",
+                    "fr": "Configuration du syst&egrave;me"
                 },
                 {
                     "token": "DEVICE_NAME",
                     "en": "Device Host Name",
-                    "de": "Name der DTU"
+                    "de": "Name der DTU",
+                    "fr": "Nom d'hôte de l'appareil"
                 },
                 {
                     "token": "REBOOT_AT_MIDNIGHT",
                     "en": "Reboot Ahoy at midnight",
-                    "de": "mitternachts neu starten"
+                    "de": "mitternachts neu starten",
+                    "fr": "Red&eacute;marrage Ahoy &acirc; minuit"
                 },
                 {
                     "token": "DARK_MODE",
                     "en": "Dark Mode",
-                    "de": "dunkler Modus"
+                    "de": "dunkler Modus",
+                    "fr": "Mode sombre"
                 },
                 {
                     "token": "DARK_MODE_NOTE",
                     "en": "(empty browser cache or use CTRL + F5 after reboot to apply this setting)",
-                    "de": "(der Browser-Cache muss geleert oder STRG + F5 gedr&uuml;ckt werden, um diese Einstellung zu aktivieren)"
+                    "de": "(der Browser-Cache muss geleert oder STRG + F5 gedr&uuml;ckt werden, um diese Einstellung zu aktivieren)",
+                    "fr": "(videz le cache du navigateur ou utilisez CTRL + F5 apr&egrave;s le red&eacute;marrage pour appliquer ce param&egrave;tre)"
                 },
                 {
                     "token": "REGION",
                     "en": "Region",
-                    "de": "Region"
+                    "de": "Region",
+                    "fr": "R&eacute;gion"
                 },
                 {
                     "token": "EUROPE",
                     "en": "Europe",
-                    "de": "Europa"
+                    "de": "Europa",
+                    "fr": "Europe"
                 },
                 {
                     "token": "USA_INDONESIA",
                     "en": "USA, Indonesia",
-                    "de": "USA, Indonesien"
+                    "de": "USA, Indonesien",
+                    "fr": "Etats-Unis, Indon&eacute;sie"
                 },
                 {
                     "token": "BRAZIL",
                     "en": "Brazil",
-                    "de": "Brasilien"
+                    "de": "Brasilien",
+                    "fr": "Br&eacute;sil"
                 },
                 {
                     "token": "TIMEZONE",
                     "en": "Timezone",
-                    "de": "Zeitzone"
+                    "de": "Zeitzone",
+                    "fr": "Fuseau horaire"
                 },
                 {
                     "token": "CUSTOM_LINK",
                     "en": "Custom link (leave empty to hide element in navigation)",
-                    "de": "benutzerspezifischer Link (leer lassen, um Element in Navigation auszublenden)"
+                    "de": "benutzerspezifischer Link (leer lassen, um Element in Navigation auszublenden)",
+                    "fr": "Lien personnalis&eacute; (laisser vide pour masquer l'&eacute;l&eacute;ment dans la navigation)"
                 },
                 {
                     "token": "CUSTOM_LINK_TEXT",
                     "en": "Custom link Text",
-                    "de": "Beschriftung des Links"
+                    "de": "Beschriftung des Links",
+                    "fr": "Texte du lien personnalis&eacute;"
                 },
                 {
                     "token": "PINOUT_CONFIG",
                     "en": "Pinout Configuration",
-                    "de": "Anschlusseinstellungen"
+                    "de": "Anschlusseinstellungen",
+                    "fr": "Configuration du brochage"
                 },
                 {
                     "token": "RADIO",
                     "en": "Radio",
-                    "de": "Funkmodul"
+                    "de": "Funkmodul",
+                    "fr": "Radio"
                 },
                 {
                     "token": "SERIAL_CONSOLE",
                     "en": "Serial console / Debug",
-                    "de": "Serielle Konsole / Debug"
+                    "de": "Serielle Konsole / Debug",
+                    "fr": "Console s&eacute;rie / D&eacute;bogage"
                 },
                 {
                     "token": "DTU",
                     "en": "DTU / Inverter",
-                    "de": "DTU / Wechselrichter"
+                    "de": "DTU / Wechselrichter",
+                    "fr": "DTU / Onduleur"
                 },
                 {
                     "token": "LOG_PRINT_INVERTER_DATA",
                     "en": "print inverter data",
-                    "de": "Inverterwerte ausgeben"
+                    "de": "Inverterwerte ausgeben",
+                    "fr": "imprimer les donn&eacute;es de l&#39;onduleur"
                 },
                 {
                     "token": "LOG_SERIAL_DEBUG",
                     "en": "Serial Debug",
-                    "de": "Entwicklerinformationen ausgeben"
+                    "de": "Entwicklerinformationen ausgeben",
+                    "fr": "D&eacute;bogage s&eacute;rie"
                 },
                 {
                     "token": "LOG_PRIVACY_MODE",
                     "en": "Privacy Mode",
-                    "de": "Privatsph&auml;renmodus"
+                    "de": "Privatsph&auml;renmodus",
+                    "fr": "Mode de confidentialit&eacute;;"
                 },
                 {
                     "token": "LOG_PRINT_TRACES",
                     "en": "Print whole traces in Log",
-                    "de": "alle Informationen ins Log schreiben"
+                    "de": "alle Informationen ins Log schreiben",
+                    "fr": "Imprimer toutes les traces dans le journal"
                 },
                 {
                     "token": "LOG_TO_MQTT",
                     "en": "Send Serial debug over MQTT",
-                    "de": "sende serielles Log &uuml;ber MQTT"
+                    "de": "sende serielles Log &uuml;ber MQTT",
+                    "fr": "Envoyer le d&eacute;bogage s&eacute;rie via MQTT"
                 },
                 {
                     "token": "FUNCTION_FILTER",
                     "en": "Filter by Function",
-                    "de": "nach Funktion filtern"
+                    "de": "nach Funktion filtern",
+                    "fr": "Filtrer par fonction"
                 },
                 {
                     "token": "BTN_FILTER",
                     "en": "configure",
-                    "de": "konfigurieren"
+                    "de": "konfigurieren",
+                    "fr": "configurer"
                 },
                 {
                     "token": "SERIAL_FILTER_NOTE",
                     "en": "check which function should be logged in the level 'info', 'debug' and 'verbose'",
-                    "de": "ausw&auml;hlen, welche Funktion in den Stufen 'info', 'debug' und 'verbose' loggen soll"
+                    "de": "ausw&auml;hlen, welche Funktion in den Stufen 'info', 'debug' und 'verbose' loggen soll",
+                    "fr": "v&eacute;rifiez quelle fonction doit être enregistr&eacute;e au niveau 'info', 'debug' et 'verbose'"
                 },
                 {
                     "token": "LOG_SYSSERVER",
                     "en": "use external syslog server",
-                    "de": "Syslog server verwenden"
+                    "de": "Syslog server verwenden",
+                    "fr": "utiliser un serveur syslog externe"
                 },
                 {
                     "token": "LOG_SYSSERVER_IP",
                     "en": "syslog server IP address",
-                    "de": "Syslog server IP-Adresse"
+                    "de": "Syslog server IP-Adresse",
+                    "fr": "adresse IP du serveur Syslog"
                 },
                 {
                     "token": "LOG_SYSSERVER_PORT",
                     "en": "syslog server port",
-                    "de": "Syslog server Port"
+                    "de": "Syslog server Port",
+                    "fr": "port du serveur Syslog"
                 },
                 {
                     "token": "NETWORK",
                     "en": "Network",
-                    "de": "Netzwerk"
+                    "de": "Netzwerk",
+                    "fr": " R&eacute;seau"
                 },
                 {
                     "token": "AP_PWD",
                     "en": "Access Point Password (min. length: 8)",
-                    "de": "Access Point Passwort (min. L&auml;nge: 8 Zeichen)"
+                    "de": "Access Point Passwort (min. L&auml;nge: 8 Zeichen)",
+                    "fr": "Mot de passe du point d&#39;acc&egrave;s (longueur min.: 8)"
                 },
                 {
                     "token": "SEARCH_NETWORKS",
                     "en": "Search Networks",
-                    "de": "Netzwerke suchen"
+                    "de": "Netzwerke suchen",
+                    "fr": "Recherche de r&eacute;seaux"
                 },
                 {
                     "token": "SCAN_WIFI",
                     "en": "scan for WiFi networks",
-                    "de": "nach WiFi Netzwerken suchen"
+                    "de": "nach WiFi Netzwerken suchen",
+                    "fr": "rechercher des r&eacute;seaux WiFi"
                 },
                 {
                     "token": "SSID_HIDDEN",
                     "en": "SSID is hidden",
-                    "de": "SSID ist versteckt"
+                    "de": "SSID ist versteckt",
+                    "fr": "Le SSID est masqu&eacute;"
                 },
                 {
                     "token": "PASSWORD",
                     "en": "Password",
-                    "de": "Passwort"
+                    "de": "Passwort",
+                    "fr": "Mot de passe"
                 },
                 {
                     "token": "STATIC_IP",
                     "en": "Static IP",
-                    "de": "Statische IP"
+                    "de": "Statische IP",
+                    "fr": "IP statique"
                 },
                 {
                     "token": "NETWORK_HINT_BLANK",
                     "en": "Leave fields blank for DHCP<br/>The following fields are parsed in this format: 192.168.4.1",
-                    "de": "Felder leer lassen um in den DHCP Modus zu wechseln.<br/>Das Format der IP Adressen ist: 192.168.4.1"
+                    "de": "Felder leer lassen um in den DHCP Modus zu wechseln.<br/>Das Format der IP Adressen ist: 192.168.4.1",
+                    "fr": "Laissez les champs vides pour DHCP<br/>Les champs suivants sont analys&eacute;s dans ce format: 192.168.4.1"
                 },
                 {
                     "token": "IP_ADDRESS",
                     "en": "IP Address",
-                    "de": "IP Adresse"
+                    "de": "IP Adresse",
+                    "fr": "Adresse IP"
                 },
                 {
                     "token": "SUBMASK",
                     "en": "Submask",
-                    "de": "Subnetzmaske"
+                    "de": "Subnetzmaske",
+                    "fr": "Sous-masque"
                 },
                 {
                     "token": "PROTECTION",
                     "en": "Protection",
-                    "de": "Zugriffsschutz"
+                    "de": "Zugriffsschutz",
+                    "fr": "Protection"
                 },
                 {
                     "token": "BTN_PROTECTION",
                     "en": "configure",
-                    "de": "konfigurieren"
+                    "de": "konfigurieren",
+                    "fr": "configurer"
                 },
                 {
                     "token": "ADMIN_PASSWORD",
                     "en": "Admin Password",
-                    "de": "Administratorpasswort"
+                    "de": "Administratorpasswort",
+                    "fr": "Mot de passe administrateur"
                 },
                 {
                     "token": "DELETE_PASSWORD",
                     "en": "Delete Admin Password",
-                    "de": "Administratorpasswort l&ouml;schen"
+                    "de": "Administratorpasswort l&ouml;schen",
+                    "fr": "Supprimer le mot de passe administrateur"
                 },
                 {
                     "token": "PROTECTION_NOTE",
                     "en": "Select pages which should be protected by password",
-                    "de": "Ausw&auml;hlen, welche Bereiche passwortgesch&uuml;tzt werden sollen"
+                    "de": "Ausw&auml;hlen, welche Bereiche passwortgesch&uuml;tzt werden sollen",
+                    "fr": "S&eacute;lectionnez les pages qui doivent &ecirc;tre prot&eacute;g&eacute;es par mot de passe"
                 },
                 {
                     "token": "INVERTER",
                     "en": "Inverter",
-                    "de": "Wechselrichter"
+                    "de": "Wechselrichter",
+                    "fr": "Onduleur"
                 },
                 {
                     "token": "INTERVAL",
                     "en": "Loop Interval",
-                    "de": "Abfrage-Intervall"
+                    "de": "Abfrage-Intervall",
+                    "fr": "Intervalle de boucle"
                 },
                 {
                     "token": "INV_RESET_HOUR",
                     "en": "Reset values hour",
-                    "de": "Werte zur&uuml;cksetzen Stunde"
+                    "de": "Werte zur&uuml;cksetzen Stunde",
+                    "fr": "R&eacute;initialiser les valeurs Heure"
                 },
                 {
                     "token": "INV_RESET_MINUTE",
                     "en": "Reset values minute",
-                    "de": "Werte zur&uuml;cksetzen Minute"
+                    "de": "Werte zur&uuml;cksetzen Minute",
+                    "fr": "R&eacute;initialiser les valeurs minutes"
                 },
                 {
                     "token": "INV_START_WITHOUT_TIME",
                     "en": "Start without time sync (useful in AP-Only-Mode)",
-                    "de": "Kommunikation starten ohne g&uuml;ltige Zeit (sinnvoll im AP Modus)"
+                    "de": "Kommunikation starten ohne g&uuml;ltige Zeit (sinnvoll im AP Modus)",
+                    "fr": "D&eacute;marrer sans synchronisation temporelle (utile en mode AP-Only)"
                 },
                 {
                     "token": "INV_READ_GRID_PROFILE",
                     "en": "Read Grid Profile",
-                    "de": "Grid-Profil auslesen"
+                    "de": "Grid-Profil auslesen",
+                    "fr": "Lire le profil de r&eacute;seau"
                 },
                 {
                     "token": "SHOW_ALARM_223",
                     "en": "Show Alarm with code 223",
-                    "de": "Alarm mit Code 223 anzeigen"
+                    "de": "Alarm mit Code 223 anzeigen",
+                    "fr": "Afficher l'alarme avec le code 223"
                 },
                 {
                     "token": "NTP_INTERVAL",
                     "en": "NTP Interval (in minutes, min. 5 minutes)",
-                    "de": "NTP Intervall (in Minuten, min. 5 Minuten)"
+                    "de": "NTP Intervall (in Minuten, min. 5 Minuten)",
+                    "fr": "Intervalle NTP (en minutes, min. 5 minutes)"
                 },
                 {
                     "token": "NTP_SET_SYS_TIME",
                     "en": "set system time",
-                    "de": "Systemzeit setzen"
+                    "de": "Systemzeit setzen",
+                    "fr": "r&eacute;gler l'heure du syst&egrave;me"
                 },
                 {
                     "token": "BTN_FROM_BROWSER",
                     "en": "from browser",
-                    "de": "vom Browser &uuml;bernehmen"
+                    "de": "vom Browser &uuml;bernehmen",
+                    "fr": "depuis le navigateur"
                 },
                 {
                     "token": "BTN_SYNC_NTP",
                     "en": "sync NTP",
-                    "de": "NTP synchronisieren"
+                    "de": "NTP synchronisieren",
+                    "fr": "synchroniser NTP"
                 },
                 {
                     "token": "NTP_SYS_TIME",
                     "en": "System Time",
-                    "de": "Systemzeit"
+                    "de": "Systemzeit",
+                    "fr": "Heure syst&egrave;me"
                 },
                 {
                     "token": "SUNRISE_SUNSET",
                     "en": "Sunrise & Sunset",
-                    "de": "Sonnenaufgang & -untergang"
+                    "de": "Sonnenaufgang & -untergang",
+                    "fr": "Lever et coucher du soleil"
                 },
                 {
                     "token": "LATITUDE",
                     "en": "Latitude (decimal)",
-                    "de": "Breitengrad (dezimal)"
+                    "de": "Breitengrad (dezimal)",
+                    "fr": "Latitude (d&eacute;cimale)"
                 },
                 {
                     "token": "LONGITUDE",
                     "en": "Longitude (decimal)",
-                    "de": "L&auml;ngengrad (dezimal)"
+                    "de": "L&auml;ngengrad (dezimal)",
+                    "fr": "Longitude (d&eacute;cimale)"
                 },
                 {
                     "token": "OFFSET_SUNRISE",
                     "en": "Offset (sunrise)",
-                    "de": "Zeitversatz (Sonnenaufgang)"
+                    "de": "Zeitversatz (Sonnenaufgang)",
+                    "fr": "D&eacute;calage (lever du soleil)"
                 },
                 {
                     "token": "OFFSET_SUNSET",
                     "en": "Offset (sunset)",
-                    "de": "Zeitversatz (Sonnenuntergang)"
+                    "de": "Zeitversatz (Sonnenuntergang)",
+                    "fr": "D&eacute;calage (coucher du soleil)"
                 },
                 {
                     "token": "MQTT_ENABLE",
                     "en": "enable",
-                    "de": "aktivieren"
+                    "de": "aktivieren",
+                    "fr": "activer"
                 },
                 {
                     "token": "MQTT_USER",
                     "en": "Username (optional)",
-                    "de": "Benutzername (optional)"
+                    "de": "Benutzername (optional)",
+                    "fr": "Nom d'utilisateur (facultatif)"
                 },
                 {
                     "token": "MQTT_PASSWORD",
                     "en": "Password (optional)",
-                    "de": "Passwort (optional)"
+                    "de": "Passwort (optional)",
+                    "fr": "Mot de passe (facultatif)"
                 },
                 {
                     "token": "MQTT_JSON",
                     "en": "Payload as JSON",
-                    "de": "Ausgabe als JSON"
+                    "de": "Ausgabe als JSON",
+                    "fr": "Charge utile en JSON"
                 },
                 {
                     "token": "MQTT_NOTE",
                     "en": "Send Inverter data in a fixed interval, even if there is no change. A value of '0' disables the fixed interval. The data is published once it was successfully received from inverter. (default: 0)",
-                    "de": "Wechselrichterdaten in fixem Intervall schicken, auch wenn es keine &Auml;nderung gab. Ein Wert von '0' deaktiviert das fixe Intervall, die Wechselrichterdaten werden &uuml;bertragen, sobald neue zur Verf&uuml;gung stehen. (Standard: 0)"
+                    "de": "Wechselrichterdaten in fixem Intervall schicken, auch wenn es keine &Auml;nderung gab. Ein Wert von '0' deaktiviert das fixe Intervall, die Wechselrichterdaten werden &uuml;bertragen, sobald neue zur Verf&uuml;gung stehen. (Standard: 0)",
+                    "fr": "Envoyez les donn&eacute;es de  l&#39;onduleur &agrave; intervalle fixe, m&ecirc;me s'il n'y a aucun changement. Une valeur de &laquo; 0 &raquo; d&eacute;sactive l'intervalle fixe. Les donn&eacute;es sont publi&eacute;es une fois qu'elles ont &eacute;t&eacute; re&ccedil;ues avec succ&egrave;s de l'onduleur. (par d&eacute;faut : 0)"
                 },
                 {
                     "token": "RETAIN",
                     "en": "enable retain flag",
-                    "de": "'Retain Flag' aktivieren"
+                    "de": "'Retain Flag' aktivieren",
+                    "fr": "activer la conservation du drapeau"
                 },
                 {
                     "token": "DISPLAY_CONFIG",
                     "en": "Display Config",
-                    "de": "Display Konfiguration"
+                    "de": "Display Konfiguration",
+                    "fr": "Configuration d'affichage"
                 },
                 {
                     "token": "DISP_OFF_INV",
                     "en": "Turn off while inverters are offline",
-                    "de": "Schalte das Display aus, w&auml;hrend die Wechselrichter aus sind"
+                    "de": "Schalte das Display aus, w&auml;hrend die Wechselrichter aus sind",
+                    "fr": "&eacute;teindre lorsque les onduleurs sont hors ligne"
                 },
                 {
                     "token": "DISP_LUMINANCE",
                     "en": "Luminance",
-                    "de": "Helligkeit"
+                    "de": "Helligkeit",
+                    "fr": "Intensité Lumineuse"
                 },
                 {
                     "token": "DISP_PINOUT",
                     "en": "Pinout",
-                    "de": "Anschlusseinstellungen"
+                    "de": "Anschlusseinstellungen",
+                    "fr": "Brochage"
                 },
                 {
                     "token": "GRAPH_OPTIONS",
                     "en": "Graph options",
-                    "de": "Graph Einstellungen"
+                    "de": "Graph Einstellungen",
+                    "fr": "Options du graphique"
                 },
                 {
                     "token": "GRAPH_SHOW_RATIO",
                     "en": "Graph show ratio (0-100%)",
-                    "de": "Graph Anzeigeverh&auml;ltnis (0-100%)"
+                    "de": "Graph Anzeigeverh&auml;ltnis (0-100%)",
+                    "fr": "Rapport d'affichage du graphique (0-100%)"
                 },
                 {
                     "token": "GRAPH_POSITION",
                     "en": "Graph pos (from/to)",
-                    "de": "Graph Position (von/bis)"
+                    "de": "Graph Position (von/bis)",
+                    "fr": "Position du graphique (de/&agrave;)"
                 },
                 {
                     "token": "GRAPH_LINES_1_2",
                     "en": "Line 1-2",
-                    "de": "Zeile 1-2"
+                    "de": "Zeile 1-2",
+                    "fr": "Ligne 1-2"
                 },
                 {
                     "token": "GRAPH_LINES_2_3",
                     "en": "Line 2-3",
-                    "de": "Zeile 2-3"
+                    "de": "Zeile 2-3",
+                    "fr": "Ligne 2-3"
                 },
                 {
                     "token": "GRAPH_LINES_1_3",
                     "en": "Line 1-3",
-                    "de": "Zeile 1-3"
+                    "de": "Zeile 1-3",
+                    "fr": "Ligne 1-3"
                 },
                 {
                     "token": "GRAPH_LINES_2_4",
                     "en": "Line 2-4",
-                    "de": "Zeile 2-4"
+                    "de": "Zeile 2-4",
+                    "fr": "Ligne 2-4"
                 },
                 {
                     "token": "GRAPH_LINES_1_4",
                     "en": "Line 1-4",
-                    "de": "Zeile 1-4"
+                    "de": "Zeile 1-4",
+                    "fr": "Ligne 1-4"
                 },
                 {
                     "token": "BTN_SAVE",
                     "en": "save",
-                    "de": "speichern"
+                    "de": "speichern",
+                    "fr": "sauvegarder"
                 },
                 {
                     "token": "BTN_ADD",
                     "en": "add",
-                    "de": "hinzuf&uuml;gen"
+                    "de": "hinzuf&uuml;gen",
+                    "fr": "ajouter"
                 },
                 {
                     "token": "BTN_RESET_CHANGES",
                     "en": "undo changes",
-                    "de": "&Auml;nderungen zur&uuml;cksetzen"
+                    "de": "&Auml;nderungen zur&uuml;cksetzen",
+                    "fr": "annuler les modifications"
                 },
                 {
                     "token": "BTN_SEND",
                     "en": "send",
-                    "de": "senden"
+                    "de": "senden",
+                    "fr": "envoyer"
                 },
                 {
                     "token": "BTN_REBOOT_SUCCESSFUL_SAVE",
                     "en": "Reboot device after successful save",
-                    "de": "Nach erfolgreichem Speichern AhoyDTU neu starten"
+                    "de": "Nach erfolgreichem Speichern AhoyDTU neu starten",
+                    "fr": "Red&eacute;marrez l'appareil apr&egrave;s une sauvegarde r&eacute;ussie"
                 },
                 {
                     "token": "FACTORY_RESET",
                     "en": "Factory Reset",
-                    "de": "Werkseinstellungen"
+                    "de": "Werkseinstellungen",
+                    "fr": "R&eacute;initialisation d'usine"
                 },
                 {
                     "token": "ERASE_ALL_SETTINGS",
                     "en": "Erase all settings",
-                    "de": "Alle Einstellungen l&ouml;schen"
+                    "de": "Alle Einstellungen l&ouml;schen",
+                    "fr": "Effacer tous les param&egrave;tres"
                 },
                 {
                     "token": "BTN_FACTORY",
                     "en": "Factory Reset",
-                    "de": "Auf Werkseinstellungen zur&uuml;cksetzen"
+                    "de": "Auf Werkseinstellungen zur&uuml;cksetzen",
+                    "fr": "R&eacute;initialisation d'usine"
                 },
                 {
                     "token": "RESET",
                     "en": "yes",
-                    "de": "ja"
+                    "de": "ja",
+                    "fr": "Oui"
                 },
                 {
                     "token": "CANCEL",
                     "en": "cancel",
-                    "de": "abbrechen"
+                    "de": "abbrechen",
+                    "fr": "Annuler"
                 },
                 {
                     "token": "FACTORY_CONFIRM",
                     "en": "are you sure to clear all settings?",
-                    "de": "Willst alle Einstellungen zur&uuml;ckzusetzen?"
+                    "de": "Willst alle Einstellungen zur&uuml;ckzusetzen?",
+                    "fr": "es-tu s&ucirc;r de vouloir effacer tous les param&egrave;tres?"
                 },
                 {
                     "token": "FACTORY_DONE",
                     "en": "Factory reset done",
-                    "de": "Einstellungen erfolgreich zur&uuml;ckgesetzt"
+                    "de": "Einstellungen erfolgreich zur&uuml;ckgesetzt",
+                    "fr": "R&eacute;initialisation d'usine effectu&eacute;e"
                 },
                 {
                     "token": "FACTORY_NOTE",
                     "en": "Search for an open WiFi access point 'AHOY-DTU-XXXXXX' and connect to it to start configuration. This page can be closed now.",
-                    "de": "Suche nach einem offenen WLAN mit dem Namen 'AHOY-DTU-XXXXXX' und verbinde dich mit diesem. Diese Seite kann jetzt geschlossen werden."
+                    "de": "Suche nach einem offenen WLAN mit dem Namen 'AHOY-DTU-XXXXXX' und verbinde dich mit diesem. Diese Seite kann jetzt geschlossen werden.",
+                    "fr": "Recherchez un point d'acc&egrave;s WiFi ouvert &laquo; AHOY-DTU-XXXXXX &raquo; et connectez-vous-y pour d&eacute;marrer la configuration. Cette page peut &ecirc;tre ferm&eacute;e maintenant."
                 },
                 {
                     "token": "IM_EXPORT",
                     "en": "Import / Export Settings",
-                    "de": "Einstellungen importieren / exportieren "
+                    "de": "Einstellungen importieren / exportieren ",
+                    "fr": "Param&egrave;tres d'importation/exportation"
                 },
                 {
                     "token": "IMPORT",
                     "en": "Import",
-                    "de": "Import"
+                    "de": "Import",
+                    "fr": "Importer"
                 },
                 {
                     "token": "BTN_IMPORT",
                     "en": "Import and reboot",
-                    "de": "Importieren und neustarten"
+                    "de": "Importieren und neustarten",
+                    "fr": "Importer et red&eacute;marrer"
                 },
                 {
                     "token": "WAIT_BACK_ONLINE",
                     "en": "wait until Ahoy is back online",
-                    "de": "Warte, bis Ahoy wieder verbunden ist"
+                    "de": "Warte, bis Ahoy wieder verbunden ist",
+                    "fr": "attendez qu'Ahoy soit de nouveau en ligne"
                 },
                 {
                     "token": "SUCCESS",
                     "en": "success",
-                    "de": "erfolgreich"
+                    "de": "erfolgreich",
+                    "fr": "succ&egrave;s"
                 },
                 {
                     "token": "FAIL",
                     "en": "fail",
-                    "de": "fehlgeschlagen"
+                    "de": "fehlgeschlagen",
+                    "fr": "&eacute;chec"
                 },
                 {
                     "token": "EXPORT",
                     "en": "Export",
-                    "de": "Export"
+                    "de": "Export",
+                    "fr": "Exporter"
                 },
                 {
                     "token": "INCLUDE_PASSWORDS",
                     "en": "Include Passwords",
-                    "de": "Passw&ouml;rter mit exportieren"
+                    "de": "Passw&ouml;rter mit exportieren",
+                    "fr": "Inclure les mots de passe"
                 },
                 {
                     "token": "BTN_EXPORT",
                     "en": "Export settings (JSON file)",
-                    "de": "Einstellungen exportieren (JSON Datei)"
+                    "de": "Einstellungen exportieren (JSON Datei)",
+                    "fr": "Param&egrave;tres d'exportation (fichier JSON)"
                 },
                 {
                     "token": "EXPORT_NOTE",
                     "en": "(only values, passwords will be skipped!)",
-                    "de": "(nur Werte, Passw&ouml;rter werden nicht mit exportiert!)"
+                    "de": "(nur Werte, Passw&ouml;rter werden nicht mit exportiert!)",
+                    "fr": "(uniquement les valeurs, les mots de passe seront ignor&eacute;s!)"
                 },
                 {
                     "token": "PIN_OFF",
                     "en": "off / default",
-                    "de": "aus / Standard"
+                    "de": "aus / Standard",
+                    "fr": "d&eacute;sactiv&eacute; / par d&eacute;faut"
                 },
                 {
                     "token": "PIN_NO_IRQ",
                     "en": "no IRQ!",
-                    "de": "kein Interrupt!"
+                    "de": "kein Interrupt!",
+                    "fr": "pas d'IRQ !"
                 },
                 {
                     "token": "PIN_INPUT_ONLY",
                     "en": "in only",
-                    "de": "nur Eingang"
+                    "de": "nur Eingang",
+                    "fr": "en entrée seulement"
                 },
                 {
                     "token": "PIN_DONT_USE",
                     "en": "DONT USE",
-                    "de": "nicht benutzen"
+                    "de": "nicht benutzen",
+                    "fr": "NE PAS UTILISER"
                 },
                 {
                     "token": "PIN_NOT_AVAIL",
                     "en": "not available",
-                    "de": "nicht verf&uuml;gbar"
+                    "de": "nicht verf&uuml;gbar",
+                    "fr": "pas disponible"
                 },
                 {
                     "token": "PIN_RECOMMENDED",
                     "en": "recommended",
-                    "de": "empfohlen"
+                    "de": "empfohlen",
+                    "fr": "recommand&eacute;"
                 },
                 {
                     "token": "PIN_EXPERIMENTAL",
                     "en": "experimental",
-                    "de": "experimentell"
+                    "de": "experimentell",
+                    "fr": "exp&eacute;rimental"
                 },
                 {
                     "token": "PIN_HIGH_ACTIVE",
                     "en": "high active",
-                    "de": "high aktiv"
+                    "de": "high aktiv",
+                    "fr": "hautement actif"
                 },
                 {
                     "token": "NETWORK_SCANNING",
                     "en": "scanning ...",
-                    "de": "suche ..."
+                    "de": "suche ...",
+                    "fr": "recherche..."
                 },
                 {
                     "token": "ERROR",
                     "en": "Error:",
-                    "de": "Fehler:"
+                    "de": "Fehler:",
+                    "fr": "Erreur:"
                 },
                 {
                     "token": "NTP_COMMAND_EXE",
                     "en": "command executed, set new time ...",
-                    "de": "Befehl ausgef&uuml;hrt, setze neue Zeit ..."
+                    "de": "Befehl ausgef&uuml;hrt, setze neue Zeit ...",
+                    "fr": "commande ex&eacute;cut&eacute;e, d&eacute;finir une nouvelle heure..."
                 },
                 {
                     "token": "NTP_SYNCED_AT",
                     "en": "synced at",
-                    "de": "synchronisiert um"
+                    "de": "synchronisiert um",
+                    "fr": "synchronis&eacute; &agrave;"
                 },
                 {
                     "token": "NTP_DIFF",
                     "en": "difference",
-                    "de": "Unterschied"
+                    "de": "Unterschied",
+                    "fr": "diff&eacute;rence"
                 },
                 {
                     "token": "MQTT_EXE",
                     "en": "command executed",
-                    "de": "Befehl ausgef&uuml;hrt"
+                    "de": "Befehl ausgef&uuml;hrt",
+                    "fr": "commande ex&eacute;cut&eacute;e"
                 },
                 {
                     "token": "IMPORT_UPLOAD_STARTED",
                     "en": "upload settings",
-                    "de": "lade Einstellungen hoch"
+                    "de": "lade Einstellungen hoch",
+                    "fr": "param&egrave;tres de t&eacute;l&eacute;chargement"
                 },
                 {
                     "token": "INV_EDIT",
                     "en": "Edit",
-                    "de": "Bearbeiten"
+                    "de": "Bearbeiten",
+                    "fr": "Modifier"
                 },
                 {
                     "token": "INV_DELETE",
                     "en": "Delete",
-                    "de": "L&ouml;schen"
+                    "de": "L&ouml;schen",
+                    "fr": "Supprimer"
                 },
                 {
                     "token": "ENABLED",
                     "en": "enabled",
-                    "de": "aktiviert"
+                    "de": "aktiviert",
+                    "fr": "activ&eacute;"
                 },
                 {
                     "token": "DISABLED",
                     "en": "disabled",
-                    "de": "deaktiviert"
+                    "de": "deaktiviert",
+                    "fr": "d&eacute;sactiv&eacute;"
                 },
                 {
                     "token": "NRF_NOT_AVAIL",
                     "en": "NRF Radio not configured",
-                    "de": "NRF Funkmodul nicht konfiguriert"
+                    "de": "NRF Funkmodul nicht konfiguriert",
+                    "fr": "Radio NRF non configur&eacute;e"
                 },
                 {
                     "token": "CMT_NOT_AVAIL",
                     "en": "CMT Radio not configured",
-                    "de": "CMT Funkmodul nicht konfiguriert"
+                    "de": "CMT Funkmodul nicht konfiguriert",
+                    "fr": "Radio CMT non configur&eacute;e"
                 },
                 {
                     "token": "BTN_INV_ADD",
                     "en": "add Inverter",
-                    "de": "Wechselrichter hinzuf&uuml;gen"
+                    "de": "Wechselrichter hinzuf&uuml;gen",
+                    "fr": "ajouter un onduleur"
                 },
                 {
                     "token": "INV_INPUT",
                     "en": "Input",
-                    "de": "Eingang"
+                    "de": "Eingang",
+                    "fr": "Saisir"
                 },
                 {
                     "token": "INV_MAX_MODULE_POWER",
                     "en": "Max Module Power",
-                    "de": "Maximale Panelleistung"
+                    "de": "Maximale Panelleistung",
+                    "fr": "Puissance maximale du module"
                 },
                 {
                     "token": "INV_YIELD_CORR",
                     "en": "Yield Correction",
-                    "de": "Ertragskorrektur"
+                    "de": "Ertragskorrektur",
+                    "fr": "Correction du rendement"
                 },
                 {
                     "token": "TAB_GENERAL",
                     "en": "General",
-                    "de": "Allgemein"
+                    "de": "Allgemein",
+                    "fr": "G&eacute;n&eacute;ral"
                 },
                 {
                     "token": "TAB_INPUTS",
                     "en": "Inputs",
-                    "de": "Eing&auml;nge"
+                    "de": "Eing&auml;nge",
+                    "fr": "Entr&eacute;es"
                 },
                 {
                     "token": "TAB_RADIO",
                     "en": "Radio",
-                    "de": "Funkmodul"
+                    "de": "Funkmodul",
+                    "fr": "Radio"
                 },
                 {
                     "token": "TAB_ADVANCED",
                     "en": "Advanced",
-                    "de": "Erweitert"
+                    "de": "Erweitert",
+                    "fr": "Avanc&eacute;"
                 },
                 {
                     "token": "INV_ENABLE",
                     "en": "Enabled",
-                    "de": "aktiviert"
+                    "de": "aktiviert",
+                    "fr": "Activ&eacute;"
                 },
                 {
                     "token": "INV_SERIAL",
                     "en": "Serial",
-                    "de": "Seriennummer"
+                    "de": "Seriennummer",
+                    "fr": "Numéros de s&eacute;rie"
                 },
                 {
                     "token": "INV_FREQUENCY",
                     "en": "Frequency",
-                    "de": "Frequenz"
+                    "de": "Frequenz",
+                    "fr": "Fr&eacute;quence"
                 },
                 {
                     "token": "INV_POWER_LEVEL",
                     "en": "Power Level",
-                    "de": "Sendeleistung"
+                    "de": "Sendeleistung",
+                    "fr": "Niveau de puissance"
                 },
                 {
-                    "token": "INV_CHANNEL_HOPPING",
-                    "en": "Channel Hopping",
-                    "de": "Kanalspr&uuml;nge"
+	                "token": "INV_CHANNEL_HOPPING",
+	                "en": "Channel Hopping",
+	                "de": "Kanalspr&uuml;nge",
+                    "fr": "Saut de cha&icirc;ne"
                 },
                 {
                     "token": "INV_PAUSE_DURING_NIGHT",
                     "en": "Pause communication during night",
-                    "de": "Kommunikation w&auml;hrend der Nacht pausieren"
+                    "de": "Kommunikation w&auml;hrend der Nacht pausieren",
+                    "fr": "Suspendre la communication pendant la nuit"
                 },
                 {
                     "token": "INV_RESTART_AT_MIDNIGHT",
                     "en": "Restart Inverter at Midnight",
-                    "de": "Wechselrichter um Mitternacht neustarten"
+                    "de": "Wechselrichter um Mitternacht neustarten",
+                    "fr": "Red&eacute;marrer l&#39;onduleur &agrave; minuit"
                 },
                 {
                     "token": "INV_SEARCH",
                     "en": "Catch Inverter",
-                    "de": "Wechselrichter suchen"
+                    "de": "Wechselrichter suchen",
+                    "fr": "Attraper l'onduleur"
                 },
                 {
                     "token": "BTN_SEARCH",
                     "en": "start",
-                    "de": "starten"
+                    "de": "starten",
+                    "fr": "commencer"
                 },
                 {
                     "token": "BTN_CANCEL",
                     "en": "cancel",
-                    "de": "abbrechen"
+                    "de": "abbrechen",
+                    "fr": "Annuler"
                 },
                 {
                     "token": "BTN_DONE",
                     "en": "add",
-                    "de": "hinzuf&uuml;gen"
+                    "de": "hinzuf&uuml;gen",
+                    "fr": "ajouter"
                 },
                 {
                     "token": "BTN_CLOSE",
                     "en": "close",
-                    "de": "schlie&szlig;en"
+                    "de": "schlie&szlig;en",
+                    "fr": "fermer"
                 },
                 {
                     "token": "INV_ADD_MODAL",
                     "en": "Add inverter",
-                    "de": "Wechselrichter hinzuf&uuml;gen"
+                    "de": "Wechselrichter hinzuf&uuml;gen",
+                    "fr": "Ajouter un onduleur"
                 },
                 {
                     "token": "INV_EDIT_MODAL",
                     "en": "Edit inverter",
-                    "de": "Wechselrichter editieren"
+                    "de": "Wechselrichter editieren",
+                    "fr": "Modifier l'onduleur"
                 },
                 {
                     "token": "INV_DELETE_SURE",
                     "en": "do you really want to delete inverter?",
-                    "de": "Willst du den Wechselrichter wirklich l&ouml;schen?"
+                    "de": "Willst du den Wechselrichter wirklich l&ouml;schen?",
+                    "fr": "voulez-vous vraiment supprimer l&#39;onduleur&nbsp;?"
                 },
                 {
                     "token": "BTN_YES",
                     "en": "yes",
-                    "de": "ja"
+                    "de": "ja",
+                    "fr": "Oui"
                 },
                 {
                     "token": "INV_DELETE_MODAL",
                     "en": "Delete inverter",
-                    "de": "Wechselrichter l&ouml;schen "
+                    "de": "Wechselrichter l&ouml;schen ",
+                    "fr": "Supprimer l'onduleur"
                 },
                 {
                     "token": "NTP_MINUTES",
                     "en": "minutes",
-                    "de": "Minuten"
+                    "de": "Minuten",
+                    "fr": "minutes"
                 },
                 {
                     "token": "LED_AT_LEAST_ONE_PRODUCING",
                     "en": "At least one inverter is producing",
-                    "de": "mindestens ein Wechselrichter produziert"
+                    "de": "mindestens ein Wechselrichter produziert",
+                    "fr": "Au moins un onduleur produit"
                 },
                 {
                     "token": "LED_MQTT_CONNECTED",
                     "en": "MQTT connected",
-                    "de": "MQTT verbunden"
+                    "de": "MQTT verbunden",
+                    "fr": "MQTT connect&eacute;"
                 },
                 {
                     "token": "LED_NIGHT_TIME",
                     "en": "Night time",
-                    "de": "Nachtschaltung"
+                    "de": "Nachtschaltung",
+                    "fr": "La nuit"
                 },
                 {
                     "token": "LED_POLARITY",
                     "en": "LED polarity",
-                    "de": "LED Polarit&auml;t"
+                    "de": "LED Polarit&auml;t",
+                    "fr": "Polarit&eacute; des LEDs"
                 },
                 {
                     "token": "LED_LUMINANCE",
                     "en": "LED luminance",
-                    "de": "LED Helligkeit"
+                    "de": "LED Helligkeit",
+                    "fr": "Puissance des LEDs"
                 },
                 {
                     "token": "NRF24_ENABLE",
                     "en": "NRF24 radio enable",
-                    "de": "NRF24 Funkmodul aktivieren"
+                    "de": "NRF24 Funkmodul aktivieren",
+                    "fr": "Activation radio NRF24"
                 },
                 {
                     "token": "CMT_ENABLE",
                     "en": "CMT2300A radio enable",
-                    "de": "CMT2300A Funkmodul aktivieren"
+                    "de": "CMT2300A Funkmodul aktivieren",
+                    "fr": "Activation radio CMT2300A"
                 },
                 {
                     "token": "ETH_ENABLE",
                     "en": "Ethernet enable",
-                    "de": "Ethernet aktivieren"
+                    "de": "Ethernet aktivieren",
+                    "fr": "Activation Ethernet"
                 },
                 {
                     "token": "DISP_NONE",
                     "en": "None",
-                    "de": "keins"
+                    "de": "keins",
+                    "fr": "Aucun"
                 },
                 {
                     "token": "DISP_TYPE",
                     "en": "Type",
-                    "de": "Typ"
+                    "de": "Typ",
+                    "fr": "Type"
                 },
                 {
                     "token": "DISP_ROTATION",
                     "en": "Rotation",
-                    "de": "Drehung"
+                    "de": "Drehung",
+                    "fr": "Rotation"
                 },
                 {
                     "token": "DISP_SCREENSAVER_OFF",
                     "en": "off",
-                    "de": "aus"
+                    "de": "aus",
+                    "fr": "d&eacute;sactiv&eacute;"
                 },
                 {
                     "token": "DISP_PIXEL_SHIFT",
                     "en": "pixel shift",
-                    "de": "Bildversatz"
+                    "de": "Bildversatz",
+                    "fr": "d&eacute;calage de pixels"
                 },
                 {
                     "token": "DISP_MOTION_SENS",
                     "en": "motion sensor",
-                    "de": "Bewegungssensor"
+                    "de": "Bewegungssensor",
+                    "fr": "capteur de mouvement"
                 },
                 {
                     "token": "DISP_SCREENSAVER",
                     "en": "Screensaver (OLED only)",
-                    "de": "Bildschirmschoner (nur OLED)"
+                    "de": "Bildschirmschoner (nur OLED)",
+                    "fr": "&eacute;conomiseur d'&eacute;cran (OLED uniquement)"
                 },
                 {
                     "token": "NETWORK_PLEASE_SELECT",
                     "en": "please select network",
-                    "de": "bitte Netzwerk ausw&auml;hlen"
+                    "de": "bitte Netzwerk ausw&auml;hlen",
+                    "fr": "veuillez s&eacute;lectionner le r&eacute;seau"
                 },
                 {
                     "token": "NO_NETWORK_FOUND",
                     "en": "no network found",
-                    "de": "kein Netzwerk gefunden"
+                    "de": "kein Netzwerk gefunden",
+                    "fr": "aucun r&eacute;seau trouv&eacute;"
                 },
-
-
-
-
-
                 {
                     "token": "I2C",
                     "en": "I2C",
-                    "de": "I2C"
+                    "de": "I2C",
+                    "fr": "I2C"
                 },
                 {
                     "token": "I2C_ENABLE",
                     "en": "Enable",
-                    "de": "Aktiv"
+                    "de": "Aktiv",
+                    "fr": "Activer"
                 },
                 {
                     "token": "I2C_PIN_SDA",
                     "en": "Pin SDA",
-                    "de": "Pin SDA"
+                    "de": "Pin SDA",
+                    "fr": "Broche SDA"
                 },
                 {
                     "token": "I2C_PIN_SCL",
                     "en": "Pin SCL",
-                    "de": "Pin SCL"
+                    "de": "Pin SCL",
+                    "fr": "Broche SCL"
                 },
                 {
                     "token": "I2C_FREQ",
                     "en": "Frequency",
-                    "de": "Frequenz"
+                    "de": "Frequenz",
+                    "fr": "Fr&eacute;quence"
                 },
-
-
-
-
-
                 {
                     "token": "STORE",
                     "en": "Storage",
-                    "de": "Speicher"
+                    "de": "Speicher",
+                    "fr": "Stockage"
                 },
                 {
                     "token": "STORE_ENABLE",
                     "en": "Enable additonal storage",
-                    "de": "Erweiterten Speicher aktivieren"
+                    "de": "Erweiterten Speicher aktivieren",
+                    "fr": "Activer le stockage suppl&eacute;mentaire"
                 },
                 {
                     "token": "STORE_MODE",
                     "en": "Mode",
-                    "de": "Modus"
+                    "de": "Modus",
+                    "fr": "Mode"
                 },
                 {
                     "token": "STORE_SIZE",
                     "en": "Size",
-                    "de": "Gr&ouml;&szlig;e"
+                    "de": "Gr&ouml;&szlig;e",
+                    "fr": "Taille"
                 },
                 {
                     "token": "STORE_I2C_ADDRESS",
                     "en": "i2c address",
-                    "de": "i2c Adresse"
+                    "de": "i2c Adresse",
+                    "fr": "adresse i2c"
                 },
-
-
-
-
-
                 {
                     "token": "PM",
                     "en": "Power meter",
-                    "de": "Leistungsmesser"
+                    "de": "Leistungsmesser",
+                    "fr": "Compteur de puissance"
                 },
                 {
                     "token": "PM_CFGS",
                     "en": "Power meter configurations",
-                    "de": "Leistungsmesser Konfigurationen"
+                    "de": "Leistungsmesser Konfigurationen",
+                    "fr": "Configurations du wattm&egrave;tre"
                 },
                 {
                     "token": "PM_CFG_TAB_GENERAL",
                     "en": "General",
-                    "de": "Allgemein"
+                    "de": "Allgemein",
+                    "fr": "G&eacute;n&eacute;ral"
                 },
                 {
                     "token": "PM_CFG_TAB_PROPERTIES",
                     "en": "Properties",
-                    "de": "Eigenschaften"
+                    "de": "Eigenschaften",
+                    "fr": "Propri&eacute;t&eacute;s"
                 },
                 {
                     "token": "PM_CFG_ID",
                     "en": "Id",
-                    "de": "Id"
+                    "de": "Id",
+                    "fr": "Identifiant"
                 },
                 {
                     "token": "PM_CFG_NAME",
                     "en": "Name",
-                    "de": "Name"
+                    "de": "Name",
+                    "fr": "Nom"
                 },
                 {
                     "token": "PM_CFG_ENABLED",
                     "en": "Enabled",
-                    "de": "Aktiviert"
+                    "de": "Aktiviert",
+                    "fr": "Activ&eacute;"
                 },
                 {
                     "token": "PM_CFG_TYPE",
                     "en": "Type",
-                    "de": "Typ"
+                    "de": "Typ",
+                    "fr": "Type"
                 },
                 {
                     "token": "PM_CFG_REFRESH",
                     "en": "Refresh (s)",
-                    "de": "Zykluszeit (s)"
+                    "de": "Zykluszeit (s)",
+                    "fr": "Actualiser(s)"
                 },
                 {
                     "token": "PM_CFG_URL",
                     "en": "IP / Topic",
-                    "de": "IP / Topic"
+                    "de": "IP / Topic",
+                    "fr": "IP / Sujet"
                 },
                 {
                     "token": "PM_CFG_JSONPATHPOWERSUM",
                     "en": "JSON Path power sumary",
-                    "de": "JSON Pfad Leistung Gesamt"
+                    "de": "JSON Pfad Leistung Gesamt",
+                    "fr": "R&eacute;sum&eacute; de la puissance du chemin JSON"
                 },
                 {
                     "token": "PM_CFG_JSONPATHPOWERL1",
                     "en": "JSON Path power phase 1",
-                    "de": "JSON Pfad Leistung L1"
+                    "de": "JSON Pfad Leistung L1",
+                    "fr": "Phase d'alimentation 1 du chemin JSON"
                 },
                 {
                     "token": "PM_CFG_JSONPATHPOWERL2",
                     "en": "JSON Path power phase 2",
-                    "de": "JSON Pfad Leistung L2"
+                    "de": "JSON Pfad Leistung L2",
+                    "fr": "Phase d'alimentation du chemin JSON 2"
                 },
                 {
                     "token": "PM_CFG_JSONPATHPOWERL3",
                     "en": "JSON Path Power Phase 3",
-                    "de": "JSON Pfad Leistung L3"
+                    "de": "JSON Pfad Leistung L3",
+                    "fr": "Phase d'alimentation du chemin JSON 3"
                 },
                 {
                     "token": "PM_CFG_JSONPATHCONSUM",
                     "en": "JSON Path energy consum",
-                    "de": "JSON Pfad Energie bezogen"
+                    "de": "JSON Pfad Energie bezogen",
+                    "fr": "Consommation d'&eacute;nergie du chemin JSON"
                 },
                 {
                     "token": "PM_CFG_JSONPATHDELIVER",
                     "en": "JSON Path energy deliver",
-                    "de": "JSON Pfad Energie geliefert"
+                    "de": "JSON Pfad Energie geliefert",
+                    "fr": "Chemin JSON de la livraison d'&eacute;nergie"
                 },
                 {
                     "token": "PM_CFG_USER",
                     "en": "Username (optional)",
-                    "de": "Benutzername (optional)"
+                    "de": "Benutzername (optional)",
+                    "fr": "Nom d'utilisateur (facultatif)"
                 },
                 {
                     "token": "PM_CFG_PASS",
                     "en": "Password (optional)",
-                    "de": "Passwort (optional)"
+                    "de": "Passwort (optional)",
+                    "fr": "Mot de passe (facultatif)"
                 },
                 {
                     "token": "PM_BTN_CFG_ADD",
                     "en": "add power meter ",
-                    "de": "Leistungsmesser hinzuf&uuml;gen"
+                    "de": "Leistungsmesser hinzuf&uuml;gen",
+                    "fr": "ajouter un wattm&egrave;tre"
                 },
                 {
                     "token": "PM_BTN_CFG_EDIT",
                     "en": "Edit",
-                    "de": "Bearbeiten"
+                    "de": "Bearbeiten",
+                    "fr": "Modifier"
                 },
                 {
                     "token": "PM_ENABLED",
                     "en": "Enabled",
-                    "de": "Aktiviert"
+                    "de": "Aktiviert",
+                    "fr": "Activ&eacute;"
                 },
                 {
                     "token": "PM_LOG_OVER_WEBSERIAL",
                     "en": "Log over Webserial",
-                    "de": "Log in Webserial"
+                    "de": "Log in Webserial",
+                    "fr": "Connectez-vous au Webserial"
                 },
                 {
                     "token": "PM_LOG_OVER_MQTT",
                     "en": "Log over MQTT",
-                    "de": "Log in MQTT"
+                    "de": "Log in MQTT",
+                    "fr": "Connectez-vous &agrave; MQTT"
                 },
                 {
                     "token": "PM_DEBUG",
                     "en": "Debug",
-                    "de": "Debug"
+                    "de": "Debug",
+                    "fr": "D&eacute;boguer"
                 },
                 {
                     "token": "PM_MQTT_SEND_DATA",
                     "en": "Send Data over MQTT",
-                    "de": "Sende Daten &uuml;ber MQTT"
+                    "de": "Sende Daten &uuml;ber MQTT",
+                    "fr": "Envoyer des donn&eacute;es via MQTT"
                 },
-
-
-
-
-
                 {
                     "token": "BAT",
                     "en": "Battery",
-                    "de": "Batterie"
+                    "de": "Batterie",
+                    "fr": "Batterie"
                 },
                 {
                     "token": "BAT_CFGS",
                     "en": "Battery configurations",
-                    "de": "Batterie Konfigurationen"
+                    "de": "Batterie Konfigurationen",
+                    "fr": "Configurations de batterie"
                 },
                 {
                     "token": "BAT_CFG_TAB_GENERAL",
                     "en": "General",
-                    "de": "Allgemein"
+                    "de": "Allgemein",
+                    "fr": "G&eacute;n&eacute;ral"
                 },
                 {
                     "token": "BAT_CFG_TAB_PROPERTIES",
                     "en": "Properties",
-                    "de": "Eigenschaften"
+                    "de": "Eigenschaften",
+                    "fr": "Propri&eacute;t&eacute;s"
                 },
                 {
                     "token": "BAT_CFG_ID",
                     "en": "Id",
-                    "de": "Id"
+                    "de": "Id",
+                    "fr": "Identifiant"
                 },
                 {
                     "token": "BAT_CFG_ENABLED",
                     "en": "Enabled",
-                    "de": "Aktiviert"
+                    "de": "Aktiviert",
+                    "fr": "Activ&eacute;"
                 },
                 {
                     "token": "BAT_CFG_NAME",
                     "en": "Name",
-                    "de": "Name"
+                    "de": "Name",
+                    "fr": "Nom"
                 },
                 {
                     "token": "BAT_CFG_TYPE",
                     "en": "Type",
-                    "de": "Typ"
+                    "de": "Typ",
+                    "fr": "Type"
                 },
                 {
                     "token": "BAT_CFG_IV_ID",
                     "en": "Inverter Id",
-                    "de": "Wechselrichter Id"
+                    "de": "Wechselrichter Id",
+                    "fr": "Identifiant de l'onduleur"
                 },
                 {
                     "token": "BAT_CFG_TOPIC_SOC",
                     "en": "Topic SoC",
-                    "de": "Topic SoC"
+                    "de": "Topic SoC",
+                    "fr": "Sujet SoC"
                 },
                 {
                     "token": "BAT_CFG_TOPIC_U",
                     "en": "Topic U",
-                    "de": "Topic U"
+                    "de": "Topic U",
+                    "fr": "Sujet U"
                 },
                 {
                     "token": "BAT_CFG_TOPIC_P",
                     "en": "Topic P",
-                    "de": "Topic P"
+                    "de": "Topic P",
+                    "fr": "Sujet P"
                 },
                 {
                     "token": "BAT_CFG_LIMITON",
                     "en": "Turn on >",
-                    "de": "Einschalten >"
+                    "de": "Einschalten >",
+                    "fr": "Allumer >"
                 },
                 {
                     "token": "BAT_CFG_LIMITOFF",
                     "en": "Turn off <",
-                    "de": "Ausschalten <"
+                    "de": "Ausschalten <",
+                    "fr": "&eacute;teindre <"
                 },
                 {
                     "token": "BAT_BTN_CFG_ADD",
                     "en": "add battery ",
-                    "de": "Batterie hinzuf&uuml;gen"
+                    "de": "Batterie hinzuf&uuml;gen",
+                    "fr": "ajouter une batterie"
                 },
                 {
                     "token": "BAT_BTN_CFG_EDIT",
                     "en": "edit battery",
-                    "de": "Batterie bearbeiten"
+                    "de": "Batterie bearbeiten",
+                    "fr": "modifier la batterie"
                 },
                 {
                     "token": "BAT_ENABLED",
                     "en": "Enabled",
-                    "de": "Aktiviert"
+                    "de": "Aktiviert",
+                    "fr": "Activ&eacute;"
                 },
                 {
                     "token": "BAT_LOG_OVER_WEBSERIAL",
                     "en": "Log over Webserial",
-                    "de": "Log in Webserial"
+                    "de": "Log in Webserial",
+                    "fr": "Connectez-vous au Webserial"
                 },
                 {
                     "token": "BAT_LOG_OVER_MQTT",
                     "en": "Log over MQTT",
-                    "de": "Log in MQTT"
+                    "de": "Log in MQTT",
+                    "fr": "Connectez-vous &agrave; MQTT"
                 },
                 {
                     "token": "BAT_DEBUG",
                     "en": "Debug",
-                    "de": "Debug"
+                    "de": "Debug",
+                    "fr": "D&eacute;boguer"
                 },
-
-
-
-
-
                 {
                     "token": "ZE",
                     "en": "Demand-optimized power control",
-                    "de": "Bedarfsorientierte Leistungsregelung"
+                    "de": "Bedarfsorientierte Leistungsregelung",
+                    "fr": "Contr&ocirc;le de puissance optimis&eacute; en fonction de la demande"
                 },
                 {
                     "token": "ZE_GROUPS",
                     "en": "Groups",
-                    "de": "Gruppen"
+                    "de": "Gruppen",
+                    "fr": "Groupes"
                 },
                 {
                     "token": "BTN_ZE_GRP_ADD",
                     "en": "add group",
-                    "de": "Gruppe hinzuf&uuml;gen"
+                    "de": "Gruppe hinzuf&uuml;gen",
+                    "fr": "ajouter un groupe"
                 },
                 {
                     "token": "ZE_ENABLED",
                     "en": "Enabled",
-                    "de": "Aktiviert"
+                    "de": "Aktiviert",
+                    "fr": "Activ&eacute;"
                 },
                 {
                     "token": "ZE_LOG_OVER_WEBSERIAL",
                     "en": "Log over Webserial",
-                    "de": "Log in Webserial"
+                    "de": "Log in Webserial",
+                    "fr": "Connectez-vous au Webserial"
                 },
                 {
                     "token": "ZE_LOG_OVER_MQTT",
                     "en": "Log over MQTT",
-                    "de": "Log in MQTT"
+                    "de": "Log in MQTT",
+                    "fr": "Connectez-vous &agrave; MQTT"
                 },
                 {
                     "token": "ZE_DEBUG",
                     "en": "Debug",
-                    "de": "Debug"
+                    "de": "Debug",
+                    "fr": "D&eacute;boguer"
                 },
                 {
                     "token": "ZE_GROUP_ENABLED",
                     "en": "State",
-                    "de": "Status"
+                    "de": "Status",
+                    "fr": "&eacute;tat"
                 },
                 {
                     "token": "ZE_GROUP_ID",
                     "en": "Id:",
-                    "de": "Id:"
+                    "de": "Id:",
+                    "fr": "Identifiant:"
                 },
                 {
                     "token": "ZE_GROUP_NAME",
                     "en": "Name:",
-                    "de": "Name:"
+                    "de": "Name:",
+                    "fr": "Nom:"
                 },
                 {
                     "token": "ZE_GROUP_EDIT",
                     "en": "Edit",
-                    "de": "Bearbeiten"
+                    "de": "Bearbeiten",
+                    "fr": "Modifier"
                 },
                 {
                     "token": "ZE_GROUP_DELETE",
                     "en": "Delete",
-                    "de": "L&ouml;schen"
+                    "de": "L&ouml;schen",
+                    "fr": "Supprimer"
                 },
                 {
                     "token": "ZE_GROUP_EDIT_MODAL",
                     "en": "Edit group",
-                    "de": "Gruppe bearbeiten"
+                    "de": "Gruppe bearbeiten",
+                    "fr": "Modifier le groupe"
                 },
                 {
                     "token": "ZE_GROUP_TAB_GENERAL",
                     "en": "General",
-                    "de": "Allgemein"
+                    "de": "Allgemein",
+                    "fr": "G&eacute;n&eacute;ral"
                 },
                 {
                     "token": "ZE_GROUP_TAB_GENERAL_GRUPPE",
                     "en": "Group",
-                    "de": "Gruppe"
+                    "de": "Gruppe",
+                    "fr": "Groupe"
                 },
                 {
                     "token": "ZE_GROUP_TAB_GENERAL_ENABLE",
                     "en": "Enabled",
-                    "de": "Aktiviert"
+                    "de": "Aktiviert",
+                    "fr": "Activ&eacute;"
                 },
                 {
                     "token": "ZE_GROUP_TAB_GENERAL_NAME",
                     "en": "Name",
-                    "de": "Name"
+                    "de": "Name",
+                    "fr": "Nom"
                 },
                 {
                     "token": "ZE_GROUP_TAB_POWERMETER",
                     "en": "Powermeter",
-                    "de": "Leistungsmessung"
+                    "de": "Leistungsmessung",
+                    "fr": "Powerm&egrave;tre"
                 },
                 {
                     "token": "ZE_GROUP_TAB_POWERMETER_ID",
                     "en": "Id - Name",
-                    "de": "Id - Name"
+                    "de": "Id - Name",
+                    "fr": "Identifiant - Nom"
                 },
                 {
                     "token": "ZE_GROUP_TAB_POWERMETER_TARGET",
                     "en": "Target",
-                    "de": "Ziel"
+                    "de": "Ziel",
+                    "fr": "Cible"
                 },
                 {
                     "token": "ZE_GROUP_TAB_INVERTER",
                     "en": "Inverter",
-                    "de": "Wechselrichter"
+                    "de": "Wechselrichter",
+                    "fr": "Onduleur"
                 },
                 {
                     "token": "ZE_GROUP_TAB_INVERTER_ENABLED",
                     "en": "Enabled",
-                    "de": "Aktiviert"
+                    "de": "Aktiviert",
+                    "fr": "Activ&eacute;"
                 },
                 {
                     "token": "ZE_GROUP_TAB_INVERTER_NAME",
                     "en": "Name",
-                    "de": "Name"
+                    "de": "Name",
+                    "fr": "Nom"
                 },
                 {
                     "token": "ZE_GROUP_TAB_INVERTER_POWERMIN",
                     "en": "Power (Min)",
-                    "de": "Leistung (Min)"
+                    "de": "Leistung (Min)",
+                    "fr": "Puissance (min.)"
                 },
                 {
                     "token": "ZE_GROUP_TAB_INVERTER_POWERMAX",
                     "en": "Power (Max)",
-                    "de": "Leistung (Max)"
+                    "de": "Leistung (Max)",
+                    "fr": "Puissance (Max)"
                 },
                 {
                     "token": "ZE_GROUP_TAB_INVERTER_TURNOFF",
                     "en": "Turn On/Off",
-                    "de": "Schalte Ein/Aus"
+                    "de": "Schalte Ein/Aus",
+                    "fr": "Allumer/&eacute;teindre"
                 },
                 {
                     "token": "ZE_GROUP_TAB_INVERTER_PMTARGET",
                     "en": "Target",
-                    "de": "Ziel"
+                    "de": "Ziel",
+                    "fr": "Cible"
                 },
                 {
                     "token": "ZE_GROUP_TAB_INVERTER_NEWVALUES",
                     "en": "New Values",
-                    "de": "Neue Messwerte"
+                    "de": "Neue Messwerte",
+                    "fr": "Nouvelles valeurs"
                 },
                 {
                     "token": "ZE_GROUP_TAB_INVERTER_PMFUNCTION",
                     "en": "Function",
-                    "de": "Funktion"
+                    "de": "Funktion",
+                    "fr": "Fonction"
                 },
                 {
                     "token": "ZE_GROUP_TAB_BATTERY",
                     "en": "Battery",
-                    "de": "Batterie"
+                    "de": "Batterie",
+                    "fr": "Batterie"
                 },
                 {
                     "token": "ZE_GROUP_TAB_BATTERY_ENABLED",
                     "en": "Enabled",
-                    "de": "Aktiviert"
+                    "de": "Aktiviert",
+                    "fr": "Activ&eacute;"
                 },
                 {
                     "token": "ZE_GROUP_TAB_BATTERY_ID",
                     "en": "Id - Name",
-                    "de": "Id - Name"
+                    "de": "Id - Name",
+                    "fr": "Identifiant - Nom"
                 },
-
-
-
-
-
                 {
                     "token": "FO",
                     "en": "Forecast",
-                    "de": "Prognose"
+                    "de": "Prognose",
+                    "fr": "Pr&eacute;vision"
                 },
                 {
                     "token": "FO_CFGS",
                     "en": "Forecast configurations",
-                    "de": "Prognose Konfigurationen"
+                    "de": "Prognose Konfigurationen",
+                    "fr": "Configurations de pr&eacute;visions"
                 },
                 {
                     "token": "FO_CFG_ID",
                     "en": "Id",
-                    "de": "Id"
+                    "de": "Id",
+                    "fr": "Identifiant"
                 },
                 {
                     "token": "FO_CFG_TAB_GENERAL",
                     "en": "General",
-                    "de": "Allgemein"
+                    "de": "Allgemein",
+                    "fr": "G&eacute;n&eacute;ral"
                 },
                 {
                     "token": "FO_CFG_ENABLED",
                     "en": "Enabled",
-                    "de": "Aktiviert"
+                    "de": "Aktiviert",
+                    "fr": "Activ&eacute;"
                 },
                 {
                     "token": "FO_CFG_NAME",
                     "en": "Name",
-                    "de": "Name"
+                    "de": "Name",
+                    "fr": "Nom"
                 },
                 {
                     "token": "FO_CFG_TAB_PROPERTIES",
                     "en": "Properties",
-                    "de": "Eigenschaften"
+                    "de": "Eigenschaften",
+                    "fr": "Propri&eacute;t&eacute;s"
                 },
                 {
                     "token": "FO_CFG_KWP",
                     "en": "kWp",
-                    "de": "kWp"
+                    "de": "kWp",
+                    "fr": "kWc"
                 },
                 {
                     "token": "FO_CFG_LON",
                     "en": "Longitude",
-                    "de": "L&auml;ngengrad"
+                    "de": "L&auml;ngengrad",
+                    "fr": "Longitude"
                 },
                 {
                     "token": "FO_CFG_LAT",
                     "en": "Latitude",
-                    "de": "Breitengrad"
+                    "de": "Breitengrad",
+                    "fr": "Latitude"
                 },
                 {
                     "token": "FO_CFG_AZI",
                     "en": "Azimuth",
-                    "de": "Azimut"
+                    "de": "Azimut",
+                    "fr": "Azimut"
                 },
                 {
                     "token": "FO_CFG_ELE",
                     "en": "Elevation",
-                    "de": "Neigung"
+                    "de": "Neigung",
+                    "fr": "&eacute;l&eacute;vation"
                 },
                 {
                     "token": "FO_CFG_TAB_SERVICE",
                     "en": "Service",
-                    "de": "Dienst"
+                    "de": "Dienst",
+                    "fr": "Service"
                 },
                 {
                     "token": "FO_CFG_REFRESH",
                     "en": "Refresh",
-                    "de": "Aktualisierungsintervall"
+                    "de": "Aktualisierungsintervall",
+                    "fr": "Rafra&icirc;chir"
                 },
                 {
                     "token": "FO_CFG_REFRESH_0",
                     "en": "disabled",
-                    "de": "deaktiviert"
+                    "de": "deaktiviert",
+                    "fr": "d&eacute;sactiv&eacute;"
                 },
                 {
                     "token": "FO_CFG_REFRESH_15m",
                     "en": "15 minutes",
-                    "de": "15 Minuten"
+                    "de": "15 Minuten",
+                    "fr": "15 minutes"
                 },
                 {
                     "token": "FO_CFG_REFRESH_30m",
                     "en": "30 minutes",
-                    "de": "30 Minuten"
+                    "de": "30 Minuten",
+                    "fr": "30 minutes"
                 },
                 {
                     "token": "FO_CFG_REFRESH_1h",
                     "en": "1 hour",
-                    "de": "1 Stunde"
+                    "de": "1 Stunde",
+                    "fr": "1 heure"
                 },
                 {
                     "token": "FO_CFG_REFRESH_2h",
                     "en": "2 hours",
-                    "de": "2 Stunden"
+                    "de": "2 Stunden",
+                    "fr": "2 heures"
                 },
                 {
                     "token": "FO_CFG_REFRESH_3h",
                     "en": "3 hours",
-                    "de": "3 Stunden"
+                    "de": "3 Stunden",
+                    "fr": "3 heures"
                 },
                 {
                     "token": "FO_CFG_REFRESH_4h",
                     "en": "4 hours",
-                    "de": "4 Stunden"
+                    "de": "4 Stunden",
+                    "fr": "4 heures"
                 },
                 {
                     "token": "FO_CFG_REFRESH_6h",
                     "en": "6 hours",
-                    "de": "6 Stunden"
+                    "de": "6 Stunden",
+                    "fr": "6 heures"
                 },
                 {
                     "token": "FO_CFG_REFRESH_12h",
                     "en": "12 hours",
-                    "de": "12 Stunden"
+                    "de": "12 Stunden",
+                    "fr": "12 heures"
                 },
                 {
                     "token": "FO_CFG_REFRESH_24h",
                     "en": "24 hours",
-                    "de": "24 Stunden"
+                    "de": "24 Stunden",
+                    "fr": "24 heures"
                 },
                 {
                     "token": "FO_CFG_SERVICE",
                     "en": "Service",
-                    "de": "Dienst"
+                    "de": "Dienst",
+                    "fr": "Service"
                 },
                 {
                     "token": "FO_CFG_APIKEY",
                     "en": "API Key",
-                    "de": "API Schl&uuml;ssel"
+                    "de": "API Schl&uuml;ssel",
+                    "fr": "Cl&eacute; API"
                 },
                 {
                     "token": "FO_BTN_CFG_ADD",
                     "en": "add forecast ",
-                    "de": "Prognose hinzuf&uuml;gen"
+                    "de": "Prognose hinzuf&uuml;gen",
+                    "fr": "ajouter des pr&eacute;visions"
                 },
                 {
                     "token": "FO_BTN_CFG_EDIT",
                     "en": "Edit",
-                    "de": "Bearbeiten"
+                    "de": "Bearbeiten",
+                    "fr": "Modifier"
                 },
                 {
                     "token": "FO_ENABLED",
                     "en": "Enabled",
-                    "de": "Aktiviert"
+                    "de": "Aktiviert",
+                    "fr": "Activ&eacute;"
                 },
                 {
                     "token": "xPM_LOG_OVER_WEBSERIAL",
                     "en": "Log over Webserial",
-                    "de": "Log in Webserial"
+                    "de": "Log in Webserial",
+                    "fr": "Connectez-vous au site Webserial"
                 },
                 {
                     "token": "xPM_LOG_OVER_MQTT",
                     "en": "Log over MQTT",
-                    "de": "Log in MQTT"
+                    "de": "Log in MQTT",
+                    "fr": "Connectez-vous &agrave; MQTT"
                 },
                 {
                     "token": "xPM_DEBUG",
                     "en": "Debug",
-                    "de": "Debug"
+                    "de": "Debug",
+                    "fr": "D&eacute;boguer"
                 },
                 {
                     "token": "xPM_MQTT_SEND_DATA",
                     "en": "Send Data over MQTT",
-                    "de": "Sende Daten über MQTT"
+                    "de": "Sende Daten über MQTT",
+                    "fr": "Envoyer des donn&eacute;es via MQTT"
                 },
-
-
-
-
-
                 {
                     "token": "CF",
                     "en": "Cashflow",
-                    "de": "Cashflow"
+                    "de": "Cashflow",
+                    "fr": "Des flux de tr&eacute;sorerie"
                 },
                 {
                     "token": "CF_CFGS",
                     "en": "Cashflow configurations",
-                    "de": "Cashflow Konfigurationen"
+                    "de": "Cashflow Konfigurationen",
+                    "fr": "Configurations de tr&eacute;sorerie"
                 },
                 {
                     "token": "CF_CFG_TAB_GENERAL",
                     "en": "General",
-                    "de": "Allgemein"
+                    "de": "Allgemein",
+                    "fr": "G&eacute;n&eacute;ral"
                 },
                 {
                     "token": "CF_CFG_TAB_PROPERTIES",
                     "en": "Properties",
-                    "de": "Eigenschaften"
+                    "de": "Eigenschaften",
+                    "fr": "Propri&eacute;t&eacute;s"
                 },
                 {
                     "token": "CF_CFG_ID",
                     "en": "Id",
-                    "de": "Id"
+                    "de": "Id",
+                    "fr": "Identifiant"
                 },
                 {
                     "token": "CF_CFG_NAME",
                     "en": "Name",
-                    "de": "Name"
+                    "de": "Name",
+                    "fr": "Nom"
                 },
                 {
                     "token": "CF_CFG_ENABLED",
                     "en": "Enabled",
-                    "de": "Aktiviert"
+                    "de": "Aktiviert",
+                    "fr": "Activ&eacute;"
                 },
                 {
                     "token": "CF_BTN_CFG_ADD",
                     "en": "add cashflow ",
-                    "de": "Cashflow hinzuf&uuml;gen"
+                    "de": "Cashflow hinzuf&uuml;gen",
+                    "fr": "ajouter des flux de tr&eacute;sorerie"
                 },
                 {
                     "token": "CF_BTN_CFG_EDIT",
                     "en": "Edit",
-                    "de": "Bearbeiten"
+                    "de": "Bearbeiten",
+                    "fr": "Modifier"
                 },
                 {
                     "token": "CF_ENABLED",
                     "en": "Enabled",
-                    "de": "Aktiviert"
+                    "de": "Aktiviert",
+                    "fr": "Activ&eacute;"
                 },
                 {
                     "token": "xPM_LOG_OVER_WEBSERIAL",
                     "en": "Log over Webserial",
-                    "de": "Log in Webserial"
+                    "de": "Log in Webserial",
+                    "fr": "Connectez-vous au site Webserial"
                 },
                 {
                     "token": "xPM_LOG_OVER_MQTT",
                     "en": "Log over MQTT",
-                    "de": "Log in MQTT"
+                    "de": "Log in MQTT",
+                    "fr": "Connectez-vous &agrave; MQTT"
                 },
                 {
                     "token": "xPM_DEBUG",
                     "en": "Debug",
-                    "de": "Debug"
+                    "de": "Debug",
+                    "fr": "D&eacute;boguer"
                 },
                 {
                     "token": "xPM_MQTT_SEND_DATA",
                     "en": "Send Data over MQTT",
-                    "de": "Sende Daten über MQTT"
+                    "de": "Sende Daten über MQTT",
+                    "fr": "Envoyer des donn&eacute;es via MQTT"
                 },
-
-
-
-
-
                 {
                     "token": "BTN_SAVE",
                     "en": "Save",
-                    "de": "Speichern"
+                    "de": "Speichern",
+                    "fr": "Sauvegarder"
                 },
                 {
                     "token": "BTN_DEL",
                     "en": "Delete",
-                    "de": "Löschen"
+                    "de": "Löschen",
+                    "fr": "Supprimer"
                 },
                 {
                     "token": "ZE_GROUP_TAB_ADVANCED",
                     "en": "Advanced",
-                    "de": "Erweitert"
+                    "de": "Erweitert",
+                    "fr": "Avanc&eacute;"
                 },
                 {
                     "token": "ZE_GROUP_TAB_ADVANCED_SETPOINT",
                     "en": "SetPoint (Watt):",
-                    "de": "Zielpunkt (Watt):"
+                    "de": "Zielpunkt (Watt):",
+                    "fr": "Point de consigne (Watts):"
                 },
                 {
                     "token": "ZE_GROUP_TAB_ADVANCED_MINIMUM",
                     "en": "Minimum:",
-                    "de": "Minimum (Grundlast):"
+                    "de": "Minimum (Grundlast):",
+                    "fr": "Minimum:"
                 },
                 {
                     "token": "ZE_GROUP_TAB_ADVANCED_POWERTOLERANCE",
                     "en": "Power tolerances (Watt):",
-                    "de": "Leistung Toleranz (Watt)"
+                    "de": "Leistung Toleranz (Watt)",
+                    "fr": "Tol&eacute;rances de puissance (Watt):"
                 },
                 {
                     "token": "ZE_GROUP_TAB_ADVANCED_POWERMAX",
                     "en": "Group Power max (Watt):",
-                    "de": "Gruppe Leistung Max (Watt):"
+                    "de": "Gruppe Leistung Max (Watt):",
+                    "fr": "Puissance maximale du groupe (Watt):"
                 },
                 {
                     "token": "ZE_GROUP_TAB_ADVANCED_KP",
                     "en": "Kp:",
-                    "de": "Kp:"
+                    "de": "Kp:",
+                    "fr": "Kp:"
                 },
                 {
                     "token": "ZE_GROUP_TAB_ADVANCED_KI",
                     "en": "Ki:",
-                    "de": "Ki:"
+                    "de": "Ki:",
+                    "fr": "Ki:"
                 },
                 {
                     "token": "ZE_GROUP_TAB_ADVANCED_KD",
                     "en": "Kd:",
-                    "de": "Kd:"
+                    "de": "Kd:",
+                    "fr": "Kd:"
                 },
                 {
                     "token": "ZE_GROUP_EDIT_BTN_SAVE",
                     "en": "save",
-                    "de": "speichern"
+                    "de": "speichern",
+                    "fr": "sauvegarder"
                 },
                 {
                     "token": "ZE_GROUP_DELETE_MODAL",
                     "en": "Delete group",
-                    "de": "Gruppe l&ouml;schen "
+                    "de": "Gruppe l&ouml;schen ",
+                    "fr": "Supprimer le groupe"
                 },
                 {
                     "token": "ZE_GROUP_DELETE_SURE",
                     "en": "do you really want to delete group?",
-                    "de": "Willst du die Gruppe wirklich l&ouml;schen?"
+                    "de": "Willst du die Gruppe wirklich l&ouml;schen?",
+                    "fr": "veux-tu vraiment supprimer le groupe?"
                 },
                 {
                     "token": "ZE_GROUP_DELETE_BTN_YES",
                     "en": "yes",
-                    "de": "ja"
+                    "de": "ja",
+                    "fr": "Oui"
                 },
-
-
-
-
-
                 {
                     "token": "CON",
                     "en": "Consumer",
-                    "de": "Verbraucher"
+                    "de": "Verbraucher",
+                    "fr": "Consommateur"
                 },
                 {
                     "token": "CON_CFGS",
                     "en": "Consumer configurations",
-                    "de": "Verbraucher Konfigurationen"
+                    "de": "Verbraucher Konfigurationen",
+                    "fr": "Configurations du consommateur"
                 },
                 {
                     "token": "CON_CFG_TAB_GENERAL",
                     "en": "General",
-                    "de": "Allgemein"
+                    "de": "Allgemein",
+                    "fr": "G&eacute;n&eacute;ral"
                 },
                 {
                     "token": "CON_GROUP_TAB_POWERMETER",
                     "en": "Powermeter",
-                    "de": "Leistungsmessung"
+                    "de": "Leistungsmessung",
+                    "fr": "Powerm&egrave;tre"
                 },
                 {
                     "token": "CON_GROUP_TAB_POWERMETER_ID",
                     "en": "Id - Name",
-                    "de": "Id - Name"
+                    "de": "Id - Name",
+                    "fr": "Identifiant - Nom"
                 },
                 {
                     "token": "CON_GROUP_TAB_POWERMETER_TARGET",
                     "en": "Target",
-                    "de": "Ziel"
+                    "de": "Ziel",
+                    "fr": "Cible"
                 },
                 {
                     "token": "CON_CFG_TAB_PROPERTIES",
                     "en": "Properties",
-                    "de": "Eigenschaften"
+                    "de": "Eigenschaften",
+                    "fr": "Propri&eacute;t&eacute;s"
                 },
                 {
                     "token": "CON_CFG_TAB_PROPERTIES_POWER",
                     "en": "Properties cost",
-                    "de": "Eigenschaften Kosten"
+                    "de": "Eigenschaften Kosten",
+                    "fr": "Co&ucirc;t des propri&eacute;t&eacute;s"
                 },
                 {
                     "token": "CON_CFG_TAB_PROPERTIES_POWER",
                     "en": "Properties power",
-                    "de": "Eigenschaften Leistung"
+                    "de": "Eigenschaften Leistung",
+                    "fr": "Pouvoir des propri&eacute;t&eacute;s"
                 },
                 {
                     "token": "CON_CFG_TAB_PROPERTIES_STATE",
                     "en": "Properties state",
-                    "de": "Eigenschaften Status"
+                    "de": "Eigenschaften Status",
+                    "fr": "&eacute;tat des propri&eacute;t&eacute;s"
                 },
                 {
                     "token": "CON_CFG_TAB_PROPERTIES_SET",
                     "en": "Properties set",
-                    "de": "Eigenschaften Steuern"
+                    "de": "Eigenschaften Steuern",
+                    "fr": "Ensemble de propri&eacute;t&eacute;s"
                 },
                 {
                     "token": "CON_CFG_ID",
                     "en": "Id",
-                    "de": "Id"
+                    "de": "Id",
+                    "fr": "Identifiant"
                 },
                 {
                     "token": "CON_CFG_NAME",
                     "en": "Name",
-                    "de": "Name"
+                    "de": "Name",
+                    "fr": "Nom"
                 },
                 {
                     "token": "CON_CFG_ENABLED",
                     "en": "Enabled",
-                    "de": "Aktiviert"
+                    "de": "Aktiviert",
+                    "fr": "Activ&eacute;"
                 },
                 {
                     "token": "CON_CFG_TYPE",
                     "en": "Type",
-                    "de": "Typ"
+                    "de": "Typ",
+                    "fr": "Type"
                 },
                 {
                     "token": "CON_CFG_REFRESH",
                     "en": "Refresh (s)",
-                    "de": "Zykluszeit (s)"
+                    "de": "Zykluszeit (s)",
+                    "fr": "Actualiser(s)"
                 },
                 {
                     "token": "CON_CFG_COST_ENABLED",
                     "en": "enabled",
-                    "de": "Aktiviert"
+                    "de": "Aktiviert",
+                    "fr": "activ&eacute;"
                 },
                 {
                     "token": "CON_CFG_COST_OPT",
                     "en": "cost opt",
-                    "de": "Kosten optimal"
+                    "de": "Kosten optimal",
+                    "fr": "option de co&ucirc;t"
                 },
                 {
                     "token": "CON_CFG_COST_MIN",
                     "en": "cost min",
-                    "de": "Kosten minimal"
+                    "de": "Kosten minimal",
+                    "fr": "co&ucirc;t minimum"
                 },
                 {
                     "token": "CON_CFG_COST_MAX",
                     "en": "cost max",
-                    "de": "Kosten maximal"
+                    "de": "Kosten maximal",
+                    "fr": "co&ucirc;t maximum"
                 },
                 {
                     "token": "CON_CFG_POWER_ENABLED",
                     "en": "enabled",
-                    "de": "Aktiviert"
+                    "de": "Aktiviert",
+                    "fr": "activ&eacute;"
                 },
                 {
                     "token": "CON_CFG_POWER_MIN",
-                    "en": "Leistung min",
-                    "de": "Kosten minimal"
+                    "en": "power min",
+                    "de": "Leistung minimal",
+                    "fr": "puissance minimale"
                 },
                 {
                     "token": "CON_CFG_POWER_MAX",
                     "en": "power max",
-                    "de": "Leistung maximal"
+                    "de": "Leistung maximal",
+                    "fr": "puissance maximale"
                 },
                 {
                     "token": "CON_CFG_URLSTATE",
                     "en": "Url",
-                    "de": "Url"
+                    "de": "Url",
+                    "fr": "URL"
                 },
                 {
                     "token": "CON_CFG_JSONPATHSTATE",
                     "en": "JSON Path state",
-                    "de": "JSON Pfad Status"
+                    "de": "JSON Pfad Status",
+                    "fr": "&eacute;tat du chemin JSON"
                 },
                 {
                     "token": "CON_CFG_JSONPATHPERCENT",
                     "en": "JSON Path percent",
-                    "de": "JSON Pfad Prozent"
+                    "de": "JSON Pfad Prozent",
+                    "fr": "Pourcentage du chemin JSON"
                 },
                 {
                     "token": "CON_CFG_JSONPATHPOWER",
                     "en": "JSON Path power",
-                    "de": "JSON Pfad Leistung"
+                    "de": "JSON Pfad Leistung",
+                    "fr": "Puissance du chemin JSON"
                 },
                 {
                     "token": "CON_CFG_URLSET",
                     "en": "Url set",
-                    "de": "Url steuern"
+                    "de": "Url steuern",
+                    "fr": "URL d&eacute;finie"
                 },
                 {
                     "token": "CON_CFG_VARSTATE",
                     "en": "Variable state",
-                    "de": "Variable Status"
+                    "de": "Variable Status",
+                    "fr": "&eacute;tat variable"
                 },
                 {
                     "token": "CON_CFG_VARPERCENT",
                     "en": "Variable percent",
-                    "de": "Variable Prozent"
+                    "de": "Variable Prozent",
+                    "fr": "Pourcentage variable"
                 },
-
                 {
                     "token": "xCON_CFG_USER",
                     "en": "Username (optional)",
-                    "de": "Benutzername (optional)"
+                    "de": "Benutzername (optional)",
+                    "fr": "Nom d'utilisateur (facultatif)"
                 },
                 {
                     "token": "xCON_CFG_PASS",
                     "en": "Password (optional)",
-                    "de": "Passwort (optional)"
+                    "de": "Passwort (optional)",
+                    "fr": "Mot de passe (facultatif)"
                 },
                 {
                     "token": "CON_BTN_CFG_ADD",
                     "en": "add consumer ",
-                    "de": "Verbraucher hinzuf&uuml;gen"
+                    "de": "Verbraucher hinzuf&uuml;gen",
+                    "fr": "ajouter un consommateur"
                 },
                 {
                     "token": "CON_BTN_CFG_EDIT",
                     "en": "Edit",
-                    "de": "Bearbeiten"
+                    "de": "Bearbeiten",
+                    "fr": "Modifier"
                 },
                 {
                     "token": "CON_ENABLED",
                     "en": "Enabled",
-                    "de": "Aktiviert"
+                    "de": "Aktiviert",
+                    "fr": "Activ&eacute;"
                 },
                 {
                     "token": "CON_LOG_OVER_WEBSERIAL",
                     "en": "Log over Webserial",
-                    "de": "Log in Webserial"
+                    "de": "Log in Webserial",
+                    "fr": "Connectez-vous au site Webserial"
                 },
                 {
                     "token": "CON_LOG_OVER_MQTT",
                     "en": "Log over MQTT",
-                    "de": "Log in MQTT"
+                    "de": "Log in MQTT",
+                    "fr": "Connectez-vous &agrave; MQTT"
                 },
                 {
                     "token": "CON_DEBUG",
                     "en": "Debug",
-                    "de": "Debug"
+                    "de": "Debug",
+                    "fr": "D&eacute;boguer"
                 }
             ]
         },
@@ -2037,462 +2385,554 @@
                 {
                     "token": "UNKNOWN",
                     "en": "unknown",
-                    "de": "unbekannt"
+                    "de": "unbekannt",
+                    "fr": "inconnu"
                 },
                 {
                     "token": "CONNECTED",
                     "en": "connected",
-                    "de": "verbunden"
+                    "de": "verbunden",
+                    "fr": "connect&eacute;"
                 },
                 {
                     "token": "FAIL",
                     "en": "fail",
-                    "de": "fehlgeschlagen"
+                    "de": "fehlgeschlagen",
+                    "fr": "&eacut,chec"
                 },
                 {
                     "token": "NOT",
                     "en": "not",
-                    "de": "nicht"
+                    "de": "nicht",
+                    "fr": "pas"
                 },
                 {
                     "token": "IRQ_WORKING",
                     "en": "Interrupt Pin working",
-                    "de": "Interrupt Pin funktioniert"
+                    "de": "Interrupt Pin funktioniert",
+                    "fr": "Interruption du fonctionnement de la broche"
                 },
                 {
                     "token": "NRF24_DATA_RATE",
                     "en": "NRF24 Data Rate",
-                    "de": "NRF24 Geschwindigkeit"
+                    "de": "NRF24 Geschwindigkeit",
+                    "fr": "D&eacute;bit de donn&eacute;es NRF24"
                 },
                 {
                     "token": "NOT_ENABLED",
                     "en": "not enabled",
-                    "de": "nicht aktiviert"
+                    "de": "nicht aktiviert",
+                    "fr": "non activ&eacute;"
                 },
                 {
                     "token": "NRF24_RADIO",
                     "en": "Radio NRF24",
-                    "de": "NRF24 Funkmodul"
+                    "de": "NRF24 Funkmodul",
+                    "fr": "Radio NRF24"
                 },
                 {
                     "token": "CMT_RADIO",
                     "en": "Radio CMT",
-                    "de": "CMT2300A Funkmodul"
+                    "de": "CMT2300A Funkmodul",
+                    "fr": "Radio CMT"
                 },
                 {
                     "token": "TRUE",
                     "en": "true",
-                    "de": "ja"
+                    "de": "ja",
+                    "fr": "vrai"
                 },
                 {
                     "token": "FALSE",
                     "en": "false",
-                    "de": "nein"
+                    "de": "nein",
+                    "fr": "FAUX"
                 },
                 {
                     "token": "ENABLED",
                     "en": "enabled",
-                    "de": "aktiviert"
+                    "de": "aktiviert",
+                    "fr": "activ&eacute;"
                 },
                 {
                     "token": "SUN",
                     "en": "Sun",
-                    "de": "Sonne"
+                    "de": "Sonne",
+                    "fr": "Soleil"
                 },
                 {
                     "token": "SUNRISE",
                     "en": "sunrise",
-                    "de": "Sonnenaufgang"
+                    "de": "Sonnenaufgang",
+                    "fr": "lever du soleil"
                 },
                 {
                     "token": "SUNSET",
                     "en": "sunset",
-                    "de": "Sonnenuntergang"
+                    "de": "Sonnenuntergang",
+                    "fr": "coucher de soleil"
                 },
                 {
                     "token": "COMMUNICATION_START",
                     "en": "Communication start",
-                    "de": "Start der Kommunikation"
+                    "de": "Start der Kommunikation",
+                    "fr": "D&eacute;but de la communication"
                 },
                 {
                     "token": "COMMUNICATION_STOP",
                     "en": "Communication stop",
-                    "de": "Ende der Kommunikation"
+                    "de": "Ende der Kommunikation",
+                    "fr": "Arr&ecirc;t des communications"
                 },
                 {
                     "token": "NIGHT_BEHAVE",
                     "en": "Night behaviour",
-                    "de": "Verhalten bei Nacht"
+                    "de": "Verhalten bei Nacht",
+                    "fr": "Comportement nocturne"
                 },
                 {
                     "token": "COMMUNICATING",
                     "en": "communicating",
-                    "de": "aktiv"
+                    "de": "aktiv",
+                    "fr": "communicant"
                 },
                 {
                     "token": "NETWORK",
                     "en": "Network",
-                    "de": "Netzwerk"
+                    "de": "Netzwerk",
+                    "fr": "R&eacute;seau"
                 },
                 {
                     "token": "CONNECTION_TYPE",
                     "en": "connection",
-                    "de": "Verbindung"
+                    "de": "Verbindung",
+                    "fr": "connexion"
                 },
                 {
                     "token": "WIRED",
                     "en": "ethernet cable",
-                    "de": "Netzwerkkabel"
+                    "de": "Netzwerkkabel",
+                    "fr": "c&acirc;ble Ethernet"
                 },
                 {
                     "token": "WIFI",
                     "en": "WiFi",
-                    "de": "WiFi"
+                    "de": "WiFi",
+                    "fr": "Wi-Fi"
                 },
                 {
                     "token": "DEVICE_NAME",
                     "en": "Device name",
-                    "de": "Ger&auml;tename"
+                    "de": "Ger&auml;tename",
+                    "fr": "Nom d&#39;h&ocirc;te de l&#39;appareil"
                 },
                 {
                     "token": "UPTIME",
                     "en": "Uptime",
-                    "de": "Laufzeit"
+                    "de": "Laufzeit",
+                    "fr": "disponibilit&eacute;;"
                 },
                 {
                     "token": "REBOOT_REASON",
                     "en": "Reboot reason",
-                    "de": "Grund des Neustarts"
+                    "de": "Grund des Neustarts",
+                    "fr": "Raison du red&eacute;marrage"
                 },
                 {
                     "token": "ENVIRONMENT",
                     "en": "Environment",
-                    "de": "Umgebung"
+                    "de": "Umgebung",
+                    "fr": "Environnement"
                 },
                 {
                     "token": "LOAD_AVERAGES",
                     "en": "Load averages",
-                    "de": "Systemauslastung"
+                    "de": "Systemauslastung",
+                    "fr": "Moyennes de charge"
                 },
                 {
                     "token": "1_MIN",
                     "en": "1 minute",
-                    "de": "1 Minute"
+                    "de": "1 Minute",
+                    "fr": "1 minute"
                 },
                 {
                     "token": "5_MIN",
                     "en": "5 minutes",
-                    "de": "5 Minuten"
+                    "de": "5 Minuten",
+                    "fr": "5 minutes"
                 },
                 {
                     "token": "15_MIN",
                     "en": "15 minutes",
-                    "de": "15 Minuten"
+                    "de": "15 Minuten",
+                    "fr": "15 minutes"
                 },
                 {
                     "token": "1_HOUR",
                     "en": "1 hour",
-                    "de": "1 Stunde"
+                    "de": "1 Stunde",
+                    "fr": "1 heure"
                 },
                 {
                     "token": "12_HOURS",
                     "en": "12 hours",
-                    "de": "12 Stunden"
+                    "de": "12 Stunden",
+                    "fr": "12 heures"
                 },
                 {
                     "token": "24_HOURS",
                     "en": "24 hours",
-                    "de": "24 Stunden"
+                    "de": "24 Stunden",
+                    "fr": "24 heures"
                 },
                 {
                     "token": "LOOPS_PER_SECOND",
                     "en": "Loops per second",
-                    "de": "Durchl&auml;ufe pro Sekunde"
+                    "de": "Durchl&auml;ufe pro Sekunde",
+                    "fr": "Boucles par seconde"
                 },
                 {
                     "token": "STALL_COUNT",
                     "en": "Stall count (> 1s)",
-                    "de": "Anzahl der Blockaden (> 1s)"
+                    "de": "Anzahl der Blockaden (> 1s)",
+                    "fr": "Nombre de d&eacute;crochages (> 1s)"
                 },
                 {
                     "token": "MAX_STALL_DURATION",
                     "en": "Max stall duration",
-                    "de": "Maximale Blockade Dauer"
+                    "de": "Maximale Blockade Dauer",
+                    "fr": "Dur&eacute;e maximale de d&eacute;crochage"
                 },
                 {
                     "token": "BUILD_OPTIONS",
                     "en": "build options",
-                    "de": "Module"
+                    "de": "Module",
+                    "fr": "options de construction"
                 },
                 {
                     "token": "ADDRESS",
                     "en": "Address",
-                    "de": "Adresse"
+                    "de": "Adresse",
+                    "fr": "Adresse"
                 },
                 {
                     "token": "NETWORK",
                     "en": "Network",
-                    "de": "Netzwerk"
+                    "de": "Netzwerk",
+                    "fr": "R&eacute;seau"
                 },
                 {
                     "token": "MEMORY",
                     "en": "Memory",
-                    "de": "Speicher"
+                    "de": "Speicher",
+                    "fr": "M&eacute;moire"
                 },
                 {
                     "token": "CONFIG_PARTITION",
                     "en": "Config Partition",
-                    "de": "Konfiguration"
+                    "de": "Konfiguration",
+                    "fr": "Partition de configuration"
                 },
                 {
                     "token": "FIRMWARE_PARTITION",
                     "en": "Firmware Partition",
-                    "de": "Firmware"
+                    "de": "Firmware",
+                    "fr": "Partition du micrologiciel"
                 },
                 {
                     "token": "INTR_PIN_WORKING",
                     "en": "Interrupt Pin working",
-                    "de": "Interrupt Pin funktioniert"
+                    "de": "Interrupt Pin funktioniert",
+                    "fr": "Interruption du fonctionnement de la broche"
                 },
                 {
                     "token": "DATA_RATE",
                     "en": "Data Rate",
-                    "de": "Datenrate"
+                    "de": "Datenrate",
+                    "fr": "D&eacute;bit de donn&eacute;es"
                 },
                 {
                     "token": "RADIO",
                     "en": "Radio",
-                    "de": "Funkmodul"
+                    "de": "Funkmodul",
+                    "fr": "Radio"
                 },
                 {
                     "token": "NOT",
                     "en": "not",
-                    "de": "nicht"
+                    "de": "nicht",
+                    "fr": "pas"
                 },
                 {
                     "token": "ENABLED",
                     "en": "enabled",
-                    "de": "aktiviert"
+                    "de": "aktiviert",
+                    "fr": "activ&eacute;"
                 },
                 {
                     "token": "CONNECTION",
                     "en": "connection",
-                    "de": "Verbindung"
+                    "de": "Verbindung",
+                    "fr": "connexion"
                 },
                 {
                     "token": "FLASH_SIZE",
                     "en": "Flash size",
-                    "de": "Speichergr&ouml;&szlig;e"
+                    "de": "Speichergr&ouml;&szlig;e",
+                    "fr": "Taille du flash"
                 },
                 {
                     "token": "MAX_FREE_BLOCK",
                     "en": "max free block",
-                    "de": "maximale freie Blockgr&ouml;&szlig;e"
+                    "de": "maximale freie Blockgr&ouml;&szlig;e",
+                    "fr": "bloc libre maximum"
                 },
                 {
                     "token": "SUNRISE",
                     "en": "sunrise",
-                    "de": "Sonnenaufgang"
+                    "de": "Sonnenaufgang",
+                    "fr": "lever du soleil"
                 },
                 {
                     "token": "SUNSET",
                     "en": "sunset",
-                    "de": "Sonnenuntergang"
+                    "de": "Sonnenuntergang",
+                    "fr": "coucher de soleil"
                 },
                 {
                     "token": "COMMUNICATION_START",
                     "en": "Communication start",
-                    "de": "Start der Kommunikation"
+                    "de": "Start der Kommunikation",
+                    "fr": "D&eacute;but de la communication"
                 },
                 {
                     "token": "COMMUNICATION_STOP",
                     "en": "Communication stop",
-                    "de": "Ende der Kommunikation"
+                    "de": "Ende der Kommunikation",
+                    "fr": "Arr&ecirc;t des communications"
                 },
                 {
                     "token": "NIGHT_BEHAVIOR",
                     "en": "Night behavior",
-                    "de": "Verhalten bei Nacht"
+                    "de": "Verhalten bei Nacht",
+                    "fr": "Comportement nocturne"
                 },
                 {
                     "token": "COMMUNICATING",
                     "en": "communicating",
-                    "de": "kommunizierend"
+                    "de": "kommunizierend",
+                    "fr": "communicant"
                 },
                 {
                     "token": "SUN",
                     "en": "Sun",
-                    "de": "Sonne"
+                    "de": "Sonne",
+                    "fr": "Soleil"
                 },
                 {
                     "token": "REBOOT",
                     "en": "reboot",
-                    "de": "Ahoy neu starten"
+                    "de": "Ahoy neu starten",
+                    "fr": "red&eacute;marrer"
                 },
                 {
                     "token": "COREDUMP",
                     "en": "coredump",
-                    "de": "coredump herunterladen"
+                    "de": "coredump herunterladen",
+                    "fr": "vidage de m&eacute;moire"
                 },
                 {
                     "token": "BTN_REBOOT",
                     "en": "reboot",
-                    "de": "neustarten"
+                    "de": "neustarten",
+                    "fr": "red&eacute;marrer"
                 },
                 {
                     "token": "REBOOTING",
                     "en": "System rebooting",
-                    "de": "System startet neu"
+                    "de": "System startet neu",
+                    "fr": "Red&eacute;marrage du syst&egrave;me"
                 },
                 {
                     "token": "WAIT_BACK_ONLINE",
                     "en": "wait until Ahoy is back online",
-                    "de": "Warte, bis Ahoy wieder verbunden ist"
+                    "de": "Warte, bis Ahoy wieder verbunden ist",
+                    "fr": "attendez qu'Ahoy soit de nouveau en ligne"
                 },
                 {
                     "token": "DES_FACTORY",
                     "en": "Factory reset",
-                    "de": "Auf Werkseinstellungen zur&uuml;cksetzen"
+                    "de": "Auf Werkseinstellungen zur&uuml;cksetzen",
+                    "fr": "R&eacute;initialisation d'usine"
                 },
                 {
                     "token": "BTN_FACTORY",
                     "en": "execute",
-                    "de": "ausf&uuml;hren"
+                    "de": "ausf&uuml;hren",
+                    "fr": "ex&eacute;cuter"
                 },
                 {
                     "token": "RESET",
                     "en": "yes",
-                    "de": "ja"
+                    "de": "ja",
+                    "fr": "Oui"
                 },
                 {
                     "token": "CANCEL",
                     "en": "cancel",
-                    "de": "abbrechen"
+                    "de": "abbrechen",
+                    "fr": "Annuler"
                 },
                 {
                     "token": "FACTORY_CONFIRM",
                     "en": "are you sure to clear all settings?",
-                    "de": "Willst alle Einstellungen zur&uuml;ckzusetzen?"
+                    "de": "Willst alle Einstellungen zur&uuml;ckzusetzen?",
+                    "fr": "es-tu s&ucirc;r de vouloir effac&eacute; tous les param&egrave;tres ?"
                 },
                 {
                     "token": "FACTORY_DONE",
                     "en": "Factory reset done",
-                    "de": "Einstellungen erfolgreich zur&uuml;ckgesetzt"
+                    "de": "Einstellungen erfolgreich zur&uuml;ckgesetzt",
+                    "fr": "R&eacute;initialisation d'usine effectu&eacute;e"
                 },
                 {
                     "token": "FACTORY_NOTE",
                     "en": "Search for an open WiFi access point 'AHOY-DTU-XXXXXX' and connect to it to start configuration. This page can be closed now.",
-                    "de": "Suche nach einem offenen WLAN mit dem Namen 'AHOY-DTU-XXXXXX' und verbinde dich mit diesem. Diese Seite kann jetzt geschlossen werden."
+                    "de": "Suche nach einem offenen WLAN mit dem Namen 'AHOY-DTU-XXXXXX' und verbinde dich mit diesem. Diese Seite kann jetzt geschlossen werden.",
+                    "fr": "Recherchez un point d'acc&egrave;s WiFi ouvert &laquo; AHOY-DTU-XXXXXX &raquo; et connectez-vous-y pour d&eacute;marrer la configuration. Cette page peut &ecirc;tre ferm&eacute;e maintenant."
                 },
                 {
                     "token": "MQTT_INFO",
                     "en": "info",
-                    "de": "Info"
+                    "de": "Info",
+                    "fr": "infos"
                 },
                 {
                     "token": "MQTT_OK",
                     "en": "ok",
-                    "de": "ok"
+                    "de": "ok",
+                    "fr": "ok"
                 },
                 {
                     "token": "DELAY100",
                     "en": "publish delay < 100ms",
-                    "de": "publish Verz&ouml;gerung < 100ms"
+                    "de": "publish Verz&ouml;gerung < 100ms",
+                    "fr": "d&eacute;lai de publication < 100ms"
                 },
                 {
                     "token": "DELAY500",
                     "en": "publish delay 100 - 500ms",
-                    "de": "publish Verz&ouml;gerung 100 - 500ms"
+                    "de": "publish Verz&ouml;gerung 100 - 500ms",
+                    "fr": "d&eacute;lai de publication 100 - 500ms"
                 },
                 {
                     "token": "DELAY500P",
                     "en": "publish delay >= 500ms",
-                    "de": "publish Verz&ouml;gerung >= 500ms"
+                    "de": "publish Verz&ouml;gerung >= 500ms",
+                    "fr": "d&eacute;lai de publication >= 500ms"
                 },
                 {
                     "token": "MQTT_UNACCEPTABLE_PROTOCOL_VERSION",
                     "en": "unacceptable protocol version",
-                    "de": "Protokollversion nicht aktzeptiert"
+                    "de": "Protokollversion nicht aktzeptiert",
+                    "fr": "version de protocole non accept&eacute;"
                 },
                 {
                     "token": "MQTT_IDENTIFIER_REJECTED",
                     "en": "identifier rejected",
-                    "de": "Identifizierung zur&uuml;ckgewiesen"
+                    "de": "Identifizierung zur&uuml;ckgewiesen",
+                    "fr": "identifiant rejet&eacute;"
                 },
                 {
                     "token": "MQTT_SERVER_UNAVAILABLE",
                     "en": "server unavailable",
-                    "de": "Server nicht erreichbar"
+                    "de": "Server nicht erreichbar",
+                    "fr": "serveur indisponible"
                 },
                 {
                     "token": "MQTT_MALFORMED_CREDENTIALS",
                     "en": "malformed credentials",
-                    "de": "Benutzerdaten ung&uuml;ltig"
+                    "de": "Benutzerdaten ung&uuml;ltig",
+                    "fr": "informations d'identification mal form&eacute;es"
                 },
                 {
                     "token": "MQTT_NOT_AUTHORIZED",
                     "en": "not authorized",
-                    "de": "nicht angemeldet"
+                    "de": "nicht angemeldet",
+                    "fr": "non autoris&eacute;"
                 },
                 {
                     "token": "TLS_BAD_FINGERPRINT",
                     "en": "TLS bad fingerprint",
-                    "de": "TLS flascher Fingerabdruck"
+                    "de": "TLS flascher Fingerabdruck",
+                    "fr": "Mauvaise empreinte digitale TLS"
                 },
                 {
                     "token": "TCP_DISCONNECTED",
                     "en": "TCP disconnected",
-                    "de": "TCP nicht verbunden"
+                    "de": "TCP nicht verbunden",
+                    "fr": "TCP d&eacute;connect&eacute;"
                 },
                 {
                     "token": "SUBSCRIPTIONS",
                     "en": "MQTT Subscriptions",
-                    "de": "MQTT Subscriptions"
+                    "de": "MQTT Subscriptions",
+                    "fr": "Abonnements MQTT"
                 },
                 {
                     "token": "COUNT",
                     "en": "RX counter",
-                    "de": "Empfangsz&auml;hler"
+                    "de": "Empfangsz&auml;hler",
+                    "fr": "Compteur de r&eacute;ception"
                 },
                 {
                     "token": "COMPONENTS",
                     "en": "Components",
-                    "de": "Komponenten"
+                    "de": "Komponenten",
+                    "fr": "Composants"
                 },
                 {
                     "token": "TOTAL_RUNTIME",
                     "en": "Total (of Runtime)",
-                    "de": "Gesamt (der Laufzeit)"
+                    "de": "Gesamt (der Laufzeit)",
+                    "fr": "Total (du temps d'ex&eacute;cution)"
                 },
                 {
                     "token": "MAX_DURATION",
                     "en": "Max duration",
-                    "de": "Maximale Laufzeit"
+                    "de": "Maximale Laufzeit",
+                    "fr": "Dur&eacute;e maximale"
                 },
                 {
                     "token": "SETUP_TIME",
                     "en": "Setup time",
-                    "de": "Init-Dauer"
+                    "de": "Init-Dauer",
+                    "fr": "Temps d'installation"
                 },
                 {
                     "token": "TIMERS",
                     "en": "Timers",
-                    "de": "Zeitgeber"
+                    "de": "Zeitgeber",
+                    "fr": "Minuteries"
                 },
                 {
                     "token": "NEXT_TRIGGER",
-                    "en": "next execution",
-                    "de": "n&auml;chste Ausf&uuml;hrung"
+                    "en": "next trigger",
+                    "de": "n&auml;chste Ausf&uuml;hrung",
+                    "fr": "prochain d&eacute;clencheur"
                 },
                 {
                     "token": "RELOAD_VALUE",
                     "en": "auto reload value",
-                    "de": "auto. Auffrischung"
+                    "de": "auto. Auffrischung",
+                    "fr": "valeur de rechargement automatique"
                 },
                 {
                     "token": "NO_RELOAD",
-                    "en": "no auto reload",
-                    "de": "falsch"
+                    "en": "no reload",
+                    "de": "falsch",
+                    "fr": "pas de rechargement"
                 }
             ]
         },
@@ -2502,32 +2942,38 @@
                 {
                     "token": "BTN_LIMIT",
                     "en": "limit lines",
-                    "de": "Zeilenlimitierung"
+                    "de": "Zeilenlimitierung",
+                    "fr": "lignes limites"
                 },
                 {
                     "token": "SEARCH",
                     "en": "search / regular expression",
-                    "de": "Suche / regular expression"
+                    "de": "Suche / regular expression",
+                    "fr": "recherche/expression r&eacute;guli&egrave;re"
                 },
                 {
                     "token": "CLEAR",
                     "en": "clear log",
-                    "de": "Log leeren"
+                    "de": "Log leeren",
+                    "fr": "effacer le journal"
                 },
                 {
                     "token": "CLIPBOARD",
                     "en": "copy to clipboard",
-                    "de": "in Zwischenablage kopieren"
+                    "de": "in Zwischenablage kopieren",
+                    "fr": "copier dans le presse-papier"
                 },
                 {
                     "token": "AUTOSCROLL",
                     "en": "auto scroll",
-                    "de": "automatisch scrollen"
+                    "de": "automatisch scrollen",
+                    "fr": "d&eacute;filement automatique"
                 },
                 {
                     "token": "COPIED_TO_CLIPBOARD",
                     "en": "Copied to clipboard",
-                    "de": "in die Zwischenablage kopiert"
+                    "de": "in die Zwischenablage kopiert",
+                    "fr": "Copi&eacute; dans le presse-papiers"
                 }
             ]
         },
@@ -2537,117 +2983,140 @@
                 {
                     "token": "STATUS_OF_INVERTERS",
                     "en": "Status of Inverters",
-                    "de": "Status der Wechselrichter"
+                    "de": "Status der Wechselrichter",
+                    "fr": "Statut des onduleurs"
                 },
                 {
                     "token": "SYSTEM_NOTIFICATIONS",
                     "en": "System notifications",
-                    "de": "Systembenachrichtigungen"
+                    "de": "Systembenachrichtigungen",
+                    "fr": "Notifications syst&egrave;me"
                 },
                 {
                     "token": "NO_INVERTERS_CONFIGURED",
                     "en": "no inverters configured",
-                    "de": "noch keine Wechselrichter eingerichtet"
+                    "de": "noch keine Wechselrichter eingerichtet",
+                    "fr": "aucun onduleur configur&eacute;"
                 },
                 {
                     "token": "CONFIG_CRC_INVALID",
                     "en": "settings maybe corrupt, please check the configuration",
-                    "de": "Einstellungen evtl. fehlerhaft, bitte die Konfiguration &uuml;berpr&uuml;fen"
+                    "de": "Einstellungen evtl. fehlerhaft, bitte die Konfiguration &uuml;berpr&uuml;fen",
+                    "fr": "les param&egrave;tres sont peut-&ecirc;tre corrompus, veuillez v&eacute;rifier la configuration"
                 },
                 {
                     "token": "DEV_FIRMWARE",
                     "en": "development firmware",
-                    "de": "Entwicklerversionen der Firmware"
+                    "de": "Entwicklerversionen der Firmware",
+                    "fr": "firmware de d&eacute;veloppement"
                 },
                 {
                     "token": "UPDATE_AVAIL",
                     "en": "Update available, current released version",
-                    "de": "Update verf&uuml;gbar, aktuell ver&ouml;ffentlichte Version"
+                    "de": "Update verf&uuml;gbar, aktuell ver&ouml;ffentlichte Version",
+                    "fr": "Mise &agrave; jour disponible, version actuellement publi&eacute;e"
                 },
                 {
                     "token": "USING_DEV_VERSION",
                     "en": "You are using development version",
-                    "de": "Du verwendest eine Entwicklerversion"
+                    "de": "Du verwendest eine Entwicklerversion",
+                    "fr": "Vous utilisez la version de d&eacute;veloppement"
                 },
                 {
                     "token": "DEV_ISSUE_RELEASE_VERSION",
                     "en": "In case of issues you may want to try the current stable release",
-                    "de": "Wenn du Fehler feststellst solltest du die aktuelle Releaseversion verwenden"
+                    "de": "Wenn du Fehler feststellst solltest du die aktuelle Releaseversion verwenden",
+                    "fr": "En cas de probl&egrave;mes, vous pouvez essayer la version stable actuelle"
                 },
                 {
                     "token": "RELEASE_INSTALLED",
                     "en": "You are using the current stable release",
-                    "de": "Du verwendest das aktuelle Release"
+                    "de": "Du verwendest das aktuelle Release",
+                    "fr": "Vous utilisez la version stable actuelle"
                 },
                 {
                     "token": "ON_INVERTER",
                     "en": "on inverter",
-                    "de": "bei Wechselrichter"
+                    "de": "bei Wechselrichter",
+                    "fr": "sur onduleur"
                 },
                 {
                     "token": "THERE_ARE",
                     "en": "there are",
-                    "de": "insgesamt"
+                    "de": "insgesamt",
+                    "fr": "il y a"
                 },
                 {
                     "token": "ALARMS",
                     "en": "alarm(s) in total",
-                    "de": "Alarm(e)"
+                    "de": "Alarm(e)",
+                    "fr": "alarme(s) au total"
                 },
                 {
                     "token": "DAY",
                     "en": "day",
-                    "de": "Tag"
+                    "de": "Tag",
+                    "fr": "jour"
                 },
                 {
                     "token": "S",
                     "en": "s",
-                    "de": "e"
+                    "de": "e",
+                    "fr": "s"
                 },
                 {
                     "token": "TIME",
                     "en": "time",
-                    "de": "Zeit"
+                    "de": "Zeit",
+                    "fr": "temps"
                 },
                 {
                     "token": "LAST_SUCCESS",
                     "en": "last successful transmission",
-                    "de": "letzte erfolgreiche &Uuml;bertragung"
+                    "de": "letzte erfolgreiche &Uuml;bertragung",
+                    "fr": "derni&egrave;re transmission r&eacute;ussie"
                 },
                 {
                     "token": "NEVER_SEEN",
                     "en": "no communication so far",
-                    "de": "bisher keine Kommunikation"
+                    "de": "bisher keine Kommunikation",
+                    "fr": "aucune communication pour l'instant"
                 },
                 {
                     "token": "NIGHT_DISABLE",
                     "en": "sleeping",
-                    "de": "Nachtschaltung"
+                    "de": "Nachtschaltung",
+                    "fr": "dormir"
                 },
                 {
                     "token": "NOT_ENABLED",
                     "en": "not enabled",
-                    "de": "nicht aktiviert"
+                    "de": "nicht aktiviert",
+                    "fr": "non activ&eacute;"
                 },
                 {
                     "token": "COMM_STOP",
                     "en": "communication will stop at",
-                    "de": "Kommunikation wird unterbrochen um"
+                    "de": "Kommunikation wird unterbrochen um",
+                    "fr": "la communication s'arr&ecirc;tera &agrave;"
                 },
                 {
                     "token": "COMM_START",
                     "en": "communication will start at",
-                    "de": "Kommunikation wird beginnen um"
+                    "de": "Kommunikation wird beginnen um",
+                    "fr": "la communication commencera &agrave;"
                 },
-                {
-                    "token": "TOTAL",
-                    "en": "Current Power",
-                    "de": "Leistung aktuell"
-                },
-                {
-                    "token": "YIELD",
-                    "en": "Yield Today",
-                    "de": "Tagesertrag"
+	            {
+	                "token": "TOTAL",
+	                "en": "Current Power",
+	                "de": "Leistung aktuell",
+                    "fr": "Puissance actuelle;"
+	            },
+	            {
+	                "token": "YIELD",
+	                "en": "Yield Today",
+	                "de": "Tagesertrag",
+                    "fr": "Rendement du jour;"
                 }
             ]
         },
@@ -2657,72 +3126,86 @@
                 {
                     "token": "SELECT_FILE",
                     "en": "Select firmware file",
-                    "de": "Firmware Datei ausw&auml;hlen"
+                    "de": "Firmware Datei ausw&auml;hlen",
+                    "fr": "S&eacute;lectionnez le fichier du micrologiciel"
                 },
                 {
                     "token": "BTN_UPDATE",
                     "en": "Update",
-                    "de": "aktualisieren"
+                    "de": "aktualisieren",
+                    "fr": "Mise &agrave; jour"
                 },
                 {
                     "token": "BTN_UPDATE",
                     "en": "Update",
-                    "de": "aktualisieren"
+                    "de": "aktualisieren",
+                    "fr": "Mise &agrave; jour"
                 },
                 {
                     "token": "DOWNLOADS",
                     "en": "Download latest Release and Development versions (without login)",
-                    "de": "Lade die letzte Releaseversion oder Entwicklerversion herunter (ohne Login)"
+                    "de": "Lade die letzte Releaseversion oder Entwicklerversion herunter (ohne Login)",
+                    "fr": "T&eacute;l&eacute;chargez les derni&egrave;res versions de release et de d&eacute;veloppement (sans connexion)"
                 },
                 {
                     "token": "INSTALLED_VERSION",
                     "en": "installed version (original filename)",
-                    "de": "aktuell installierte Version"
+                    "de": "aktuell installierte Version",
+                    "fr": "version install&eacute;e (nom de fichier d'origine)"
                 },
                 {
                     "token": "UPDATE_STARTED",
                     "en": "update started",
-                    "de": "Aktualisierung gestartet"
+                    "de": "Aktualisierung gestartet",
+                    "fr": "la mise &agrave; jour a commenc&eacute;"
                 },
                 {
                     "token": "UPDATE_MODAL",
                     "en": "Warning",
-                    "de": "Warnung"
+                    "de": "Warnung",
+                    "fr": "Avertissement"
                 },
                 {
                     "token": "WARN_DIFF_ENV",
                     "en": "your environment may not match the update file!",
-                    "de": "Die ausgew&auml;hlte Firmware passt u.U. nicht zum Chipsatz!"
+                    "de": "Die ausgew&auml;hlte Firmware passt u.U. nicht zum Chipsatz!",
+                    "fr": "votre environnement peut ne pas correspondre au fichier de mise &agrave; jour!"
                 },
                 {
                     "token": "CONTIUE",
                     "en": "continue",
-                    "de": "fortfahren"
+                    "de": "fortfahren",
+                    "fr": "continuer"
                 },
                 {
                     "token": "CANCEL",
                     "en": "cancel",
-                    "de": "abbrechen"
+                    "de": "abbrechen",
+                    "fr": "Annuler"
                 },
                 {
                     "token": "INSTALL_UPDATE",
                     "en": "Installing Update",
-                    "de": "Update wird installiert"
+                    "de": "Update wird installiert",
+                    "fr": "Installation de la mise &agrave; jour"
                 },
                 {
                     "token": "WAIT_BACK_ONLINE",
                     "en": "wait until Ahoy is back online",
-                    "de": "Warte, bis Ahoy wieder verbunden ist"
+                    "de": "Warte, bis Ahoy wieder verbunden ist",
+                    "fr": "attendez qu'Ahoy soit de nouveau en ligne"
                 },
                 {
                     "token": "SUCCESS",
                     "en": "success",
-                    "de": "erfolgreich"
+                    "de": "erfolgreich",
+                    "fr": "succ&egrave;s"
                 },
                 {
                     "token": "FAIL",
                     "en": "fail",
-                    "de": "fehlgeschlagen"
+                    "de": "fehlgeschlagen",
+                    "fr": "&eacute;chec"
                 }
             ]
         },
@@ -2732,367 +3215,440 @@
                 {
                     "token": "EVERY",
                     "en": "Every",
-                    "de": "Alle"
+                    "de": "Alle",
+                    "fr": "Chaque"
                 },
                 {
                     "token": "UPDATE_SECS",
                     "en": "seconds the values are updated",
-                    "de": "Sekunden werden die Daten aktualisiert"
+                    "de": "Sekunden werden die Daten aktualisiert",
+                    "fr": "secondes, les valeurs sont mises &agrave; jour"
                 },
                 {
                     "token": "TOTAL",
                     "en": "TOTAL",
-                    "de": "GESAMT"
+                    "de": "GESAMT",
+                    "fr": "TOTAL"
                 },
                 {
                     "token": "AC_POWER",
                     "en": "AC Power",
-                    "de": "AC Leistung"
+                    "de": "AC Leistung",
+                    "fr": "Alimentation CA"
                 },
                 {
                     "token": "YIELD_DAY",
                     "en": "Yield Day",
-                    "de": "Tagesertrag"
+                    "de": "Tagesertrag",
+                    "fr": "rendement du jour "
                 },
                 {
                     "token": "YIELD_TOTAL",
                     "en": "Yield Total",
-                    "de": "Gesamtertrag"
+                    "de": "Gesamtertrag",
+                    "fr": "rendement total"
                 },
                 {
                     "token": "MAX_POWER",
                     "en": "Max Power",
-                    "de": "Maximale Leistung"
+                    "de": "Maximale Leistung",
+                    "fr": "Puissance maximale"
                 },
                 {
                     "token": "DC_POWER",
                     "en": "DC Power",
-                    "de": "DC Leistung"
+                    "de": "DC Leistung",
+                    "fr": "Alimentation CC"
                 },
                 {
                     "token": "REACTIVE_POWER",
                     "en": "Reactive Power",
-                    "de": "Blindleistung"
+                    "de": "Blindleistung",
+                    "fr": "Puissance r&eacute;active"
                 },
                 {
                     "token": "ACTIVE_INVERTERS",
                     "en": "active inverters",
-                    "de": "aktive Wechselrichter"
+                    "de": "aktive Wechselrichter",
+                    "fr": "onduleurs actifs"
                 },
                 {
                     "token": "ACTIVE_POWER_CONTROL",
                     "en": "Active Power Control",
-                    "de": "Leistungsbegrenzung"
+                    "de": "Leistungsbegrenzung",
+                    "fr": "Contr&ocirc;le de la puissance active"
                 },
                 {
                     "token": "APC",
                     "en": "APC",
-                    "de": "Limit"
+                    "de": "Limit",
+                    "fr": "APC"
                 },
                 {
                     "token": "ALARMS",
                     "en": "Alarms",
-                    "de": "Meldungen"
+                    "de": "Meldungen",
+                    "fr": "Alarmes"
                 },
                 {
                     "token": "MAX_AC_POWER",
                     "en": "Max AC Power",
-                    "de": "Max AC Leistung"
+                    "de": "Max AC Leistung",
+                    "fr": "Puissance CA maximale"
                 },
                 {
                     "token": "DC_POWER",
                     "en": "DC Power",
-                    "de": "DC Leistung"
+                    "de": "DC Leistung",
+                    "fr": "Alimentation CC"
                 },
                 {
                     "token": "DC_VOLTAGE",
                     "en": "DC Voltage",
-                    "de": "DC Spannung"
+                    "de": "DC Spannung",
+                    "fr": "Tension CC"
                 },
                 {
                     "token": "AC_VOLTAGE",
                     "en": "AC Voltage",
-                    "de": "Netzspannung"
+                    "de": "Netzspannung",
+                    "fr": "Tension CA"
                 },
                 {
                     "token": "AC_CURRENT",
                     "en": "AC Current",
-                    "de": "AC Strom"
+                    "de": "AC Strom",
+                    "fr": "Courant alternatif"
                 },
                 {
                     "token": "FREQUENCY",
                     "en": "Frequency",
-                    "de": "Frequenz"
+                    "de": "Frequenz",
+                    "fr": "Fr&eacute;quence"
                 },
                 {
                     "token": "EFFICIENCY",
                     "en": "Efficiency",
-                    "de": "Effizienz"
+                    "de": "Effizienz",
+                    "fr": "Efficacit&eacute;"
                 },
                 {
                     "token": "POWER_FACTOR",
                     "en": "Power Factor",
-                    "de": "Leistungsfaktor"
+                    "de": "Leistungsfaktor",
+                    "fr": "Facteur de puissance"
                 },
                 {
                     "token": "IRRADIATION",
                     "en": "Irradiation",
-                    "de": "Einstrahlung"
+                    "de": "Einstrahlung",
+                    "fr": "Irradiation"
                 },
                 {
                     "token": "DC_CURRENT",
                     "en": "DC Current",
-                    "de": "DC Strom"
+                    "de": "DC Strom",
+                    "fr": "Courant CC"
                 },
                 {
                     "token": "MAX_TEMPERATURE",
                     "en": "Max Temperature",
-                    "de": "Maximale Temperatur"
+                    "de": "Maximale Temperatur",
+                    "fr": "Temp&eacute;rature maximale"
                 },
                 {
                     "token": "LAST_RECEIVED",
                     "en": "Last received data requested at",
-                    "de": "Zuletzt empfangene Daten wurden angefragt am"
+                    "de": "Zuletzt empfangene Daten wurden angefragt am",
+                    "fr": "Derni&egrave;res donn&eacute;es demand&eacute;es re&ccedil;ues &agrave;"
                 },
                 {
                     "token": "NOTHING_RECEIVED",
                     "en": "nothing received",
-                    "de": "nichts empfangen"
+                    "de": "nichts empfangen",
+                    "fr": "rien re&ccedil;u"
                 },
                 {
                     "token": "ALARMS_MODAL",
                     "en": "Alarms of inverter",
-                    "de": "Meldungen von Wechselrichter"
+                    "de": "Meldungen von Wechselrichter",
+                    "fr": "Alarmes de l'onduleur"
                 },
                 {
                     "token": "SERIAL",
                     "en": "Serial",
-                    "de": "Seriennummer"
+                    "de": "Seriennummer",
+                    "fr": "num&eacute;ro de s&eacute;rie"
                 },
                 {
                     "token": "BTN_SHOW",
                     "en": "show",
-                    "de": "anzeigen"
+                    "de": "anzeigen",
+                    "fr": "montrer"
                 },
                 {
                     "token": "EVENT",
                     "en": "Event",
-                    "de": "Ereignis"
+                    "de": "Ereignis",
+                    "fr": "&eacute;v&eacute;nement"
                 },
                 {
                     "token": "END",
                     "en": "End",
-                    "de": "Ende"
+                    "de": "Ende",
+                    "fr": "Fin"
                 },
                 {
                     "token": "HW_NUMBER",
                     "en": "Hardware Number",
-                    "de": "Hardware Nummer"
+                    "de": "Hardware Nummer",
+                    "fr": "Num&eacute;ro de mat&eacute;riel"
                 },
                 {
                     "token": "INV_INFO",
                     "en": "Info for inverter",
-                    "de": "Info f&uuml;r Wechselrichter"
+                    "de": "Info f&uuml;r Wechselrichter",
+                    "fr": "Info pour l'onduleur"
                 },
                 {
                     "token": "VALUE",
                     "en": "Value",
-                    "de": "Wert"
+                    "de": "Wert",
+                    "fr": "Valeur"
                 },
                 {
                     "token": "RANGE",
                     "en": "Range",
-                    "de": "Bereich"
+                    "de": "Bereich",
+                    "fr": "Gamme"
                 },
                 {
                     "token": "DEFAULT",
                     "en": "Default",
-                    "de": "Standard"
+                    "de": "Standard",
+                    "fr": "D&eacute;faut"
                 },
                 {
                     "token": "PROFILE_NOT_READ",
                     "en": "Profile was not read until now, maybe turned off",
-                    "de": "Grid-Profil wurde bis jetzt noch nicht gelesen oder das Auslesen ist nicht aktiv"
+                    "de": "Grid-Profil wurde bis jetzt noch nicht gelesen oder das Auslesen ist nicht aktiv",
+                    "fr": "Le profil n'a pas &eacute;t&eacute; lu jusqu'&agrave; pr&eacute;sent, peut-&ecirc;tre d&eacute;sactiv&eacute;"
                 },
                 {
                     "token": "UNKNOWN_PROFILE",
                     "en": "Unknown Profile",
-                    "de": "Unbekanntes Profil"
+                    "de": "Unbekanntes Profil",
+                    "fr": "Profil inconnu"
                 },
                 {
                     "token": "OPEN_ISSUE",
                     "en": "Please open a new issue at https://github.com/lumapu/ahoy and copy the raw data into it",
-                    "de": "Bitte erstelle einen neuen Issue auf https://github.com/lumapu/ahoy und kopiere die Rohdaten hinein"
+                    "de": "Bitte erstelle einen neuen Issue auf https://github.com/lumapu/ahoy und kopiere die Rohdaten hinein",
+                    "fr": "Veuillez ouvrir un nouveau num&eacute;ro sur https://github.com/lumapu/ahoy et y copier les donn&eacute;es brutes"
                 },
                 {
                     "token": "PROFILE_MODAL",
                     "en": "Grid Profile for inverter",
-                    "de": "Grid-Profil f&uuml;r Wechselrichter"
+                    "de": "Grid-Profil f&uuml;r Wechselrichter",
+                    "fr": "Profil de r&eacute;seau pour onduleur"
                 },
                 {
                     "token": "TX_COUNT",
                     "en": "TX count",
-                    "de": "Sendez&auml;hler"
+                    "de": "Sendez&auml;hler",
+                    "fr": "Nombre d'&eacute;missions"
                 },
                 {
                     "token": "RX_SUCCESS",
                     "en": "RX success",
-                    "de": "erfolgreicher Empfang"
+                    "de": "erfolgreicher Empfang",
+                    "fr": "Succ&egrave;s de la r&eacute;ception RX"
                 },
                 {
                     "token": "RX_FAIL",
                     "en": "RX fail",
-                    "de": "fehlgeschlagener Empfang"
+                    "de": "fehlgeschlagener Empfang",
+                    "fr": "&eacute;chec de la r&eacute;ception RX"
                 },
                 {
                     "token": "RX_NO_ANSWER",
                     "en": "RX no answer",
-                    "de": "keine Antwort"
+                    "de": "keine Antwort",
+                    "fr": "r&eacute;ception RX pas de r&eacute;ponse"
                 },
                 {
                     "token": "RX_FRAGMENTS",
                     "en": "RX fragments",
-                    "de": "empfangene Fragmente"
+                    "de": "empfangene Fragmente",
+                    "fr": "Fragments RX"
                 },
                 {
                     "token": "TX_RETRANSMITS",
                     "en": "TX retransmits",
-                    "de": "erneute Sendeversuche"
+                    "de": "erneute Sendeversuche",
+                    "fr": "Retransmissions TX"
                 },
                 {
                     "token": "INV_LOSS_RATE",
                     "en": "Inverter loss rate",
-                    "de": "Wechselrichter Verlustrate"
+                    "de": "Wechselrichter Verlustrate",
+                    "fr": "Taux de perte de l'onduleur"
                 },
                 {
                     "token": "DTU_LOSS_RATE",
                     "en": "DTU loss rate",
-                    "de": "DTU Verlustrate"
+                    "de": "DTU Verlustrate",
+                    "fr": "Taux de perte de DTU"
                 },
                 {
                     "token": "RADIO_STAT_MODAL",
                     "en": "Radio statistics for inverter",
-                    "de": "Funkstatistik f&uuml;r Wechselrichter"
+                    "de": "Funkstatistik f&uuml;r Wechselrichter",
+                    "fr": "Statistiques radio pour onduleur"
                 },
                 {
                     "token": "LOST_1",
                     "en": "lost",
-                    "de": ""
+                    "de": "",
+                    "fr": "perdu"
                 },
                 {
                     "token": "LOST_2",
                     "en": "of",
-                    "de": "von"
+                    "de": "von",
+                    "fr": "de"
                 },
                 {
                     "token": "LOST_3",
                     "en": "",
-                    "de": "verloren"
+                    "de": "verloren",
+                    "fr": ""
                 },
                 {
                     "token": "LIMIT_VALUE",
                     "en": "Limit Value",
-                    "de": "Wert der Leistungsbegrenzung"
+                    "de": "Wert der Leistungsbegrenzung",
+                    "fr": "Valeur limite"
                 },
                 {
                     "token": "KEEP_LIMIT",
                     "en": "Keep limit over inverter restart",
-                    "de": "Leistungsbegrenzung dauerhaft im Wechselrichter speichern"
+                    "de": "Leistungsbegrenzung dauerhaft im Wechselrichter speichern",
+                    "fr": "Conserver la limite lors du red&eacute;marrage de l'onduleur"
                 },
                 {
                     "token": "BTN_APPLY",
                     "en": "Apply",
-                    "de": "anwenden"
+                    "de": "anwenden",
+                    "fr": "Appliquer"
                 },
                 {
                     "token": "CONTROL",
                     "en": "Control",
-                    "de": "Ansteuern"
+                    "de": "Ansteuern",
+                    "fr": "Contr&ocirc;le"
                 },
                 {
                     "token": "RESTART",
                     "en": "restart",
-                    "de": "neustarten"
+                    "de": "neustarten",
+                    "fr": "red&eacute;marrage"
                 },
                 {
                     "token": "TURN_OFF",
                     "en": "turn off",
-                    "de": "ausschalten"
+                    "de": "ausschalten",
+                    "fr": "&eacute;teindre"
                 },
                 {
                     "token": "TURN_ON",
                     "en": "turn on",
-                    "de": "anschalten"
+                    "de": "anschalten",
+                    "fr": "allumer"
                 },
                 {
                     "token": "RESULT",
                     "en": "Result",
-                    "de": "Status"
+                    "de": "Status",
+                    "fr": "R&eacute;sultat"
                 },
                 {
                     "token": "MIN_AGO",
                     "en": "min ago",
-                    "de": "Min. alt"
+                    "de": "Min. alt",
+                    "fr": "Min. vieux"
                 },
                 {
                     "token": "LONG_TIME_AGO",
                     "en": "long time ago",
-                    "de": "lange Zeit her"
+                    "de": "lange Zeit her",
+                    "fr": "il y a longtemps"
                 },
                 {
                     "token": "AGO",
                     "en": "ago",
-                    "de": "alt"
+                    "de": "alt",
+                    "fr": "il y a"
                 },
                 {
                     "token": "POWER_LIMIT_MODAL",
                     "en": "Active Power Control for inverter",
-                    "de": "Leistungsbegrenzung f&uuml;r Wechselrichter"
+                    "de": "Leistungsbegrenzung f&uuml;r Wechselrichter",
+                    "fr": "Contr&ocirc;le de puissance active pour onduleur"
                 },
                 {
                     "token": "CMD_RECEIVED_WAIT_ACK",
                     "en": "received command, waiting for inverter acknowledge ...",
-                    "de": "Befehl erhalten, warte auf Best&auml;tigung vom Wechselrichter ..."
+                    "de": "Befehl erhalten, warte auf Best&auml;tigung vom Wechselrichter ...",
+                    "fr": "commande re&ccedil;ue, en attente d'accus&eacute; de r&eacute;ception de l'onduleur..."
                 },
                 {
                     "token": "COMMAND_RECEIVED",
                     "en": "command received",
-                    "de": "Befehl erhalten"
+                    "de": "Befehl erhalten",
+                    "fr": "commande re&ccedil;ue"
                 },
                 {
                     "token": "ERROR",
                     "en": "Error",
-                    "de": "Fehler"
+                    "de": "Fehler",
+                    "fr": "Erreur"
                 },
                 {
                     "token": "INV_ACK",
                     "en": "inverter acknowledged active power control command",
-                    "de": "Wechselrichter hat die Leistungsbegrenzung akzeptiert"
+                    "de": "Wechselrichter hat die Leistungsbegrenzung akzeptiert",
+                    "fr": "l'onduleur a reconnu la commande de contr&ocirc;le de puissance active"
                 },
                 {
                     "token": "ERR_AUTH",
                     "en": "authentication error",
-                    "de": "Authentifizierungsfehler"
+                    "de": "Authentifizierungsfehler",
+                    "fr": "erreur d'authentification"
                 },
                 {
                     "token": "ERR_INDEX",
                     "en": "inverter index invalid",
-                    "de": "Wechselrichterindex ungültig"
+                    "de": "Wechselrichterindex ungültig",
+                    "fr": "index de l'onduleur invalide"
                 },
                 {
                     "token": "ERR_UNKNOWN_CMD",
                     "en": "unknown cmd",
-                    "de": "unbekanntes Kommando"
+                    "de": "unbekanntes Kommando",
+                    "fr": "commande inconnu"
                 },
                 {
                     "token": "ERR_LIMIT_NOT_ACCEPT",
                     "en": "inverter does not accept dev control request at this moment",
-                    "de": "Leistungsbegrenzung / Ansteuerung aktuell nicht m&ouml;glich"
+                    "de": "Leistungsbegrenzung / Ansteuerung aktuell nicht m&ouml;glich",
+                    "fr": "l'onduleur n'accepte pas la demande de contr&ocirc;le de d&eacute;veloppement pour le moment"
                 },
                 {
                     "token": "ERR_PROTECTED",
                     "en": "not logged in, command not possible!",
-                    "de": "nicht angemeldet, Kommando nicht m&ouml;glich!"
+                    "de": "nicht angemeldet, Kommando nicht m&ouml;glich!",
+                    "fr": "non connect&eacute;, commande impossible!"
                 }
             ]
         },
@@ -3102,27 +3658,32 @@
                 {
                     "token": "SAVE_SETTINGS",
                     "en": "Saving settings...",
-                    "de": "Einstellungen werden gespeichert ..."
+                    "de": "Einstellungen werden gespeichert ...",
+                    "fr": "Enregistrement des param&egrave;tres..."
                 },
                 {
                     "token": "SUCCESS_SAVED_RELOAD",
                     "en": "Settings successfully saved. Automatic page reload in 3 seconds.",
-                    "de": "Einstellungen erfolgreich gespeichert. Automatische Weiterleitung in 3 Sekunden"
+                    "de": "Einstellungen erfolgreich gespeichert. Automatische Weiterleitung in 3 Sekunden",
+                    "fr": "Param&egrave;tres enregistr&eacute;s avec succ&egrave;s. Rechargement automatique de la page en 3 secondes."
                 },
                 {
                     "token": "SUCCESS_SAVED_REBOOT",
                     "en": "Settings successfully saved. Rebooting. Automatic redirect in",
-                    "de": "Einstellungen erfolgreich gespeichert. Automatische Weiterleitung nach Reboot in"
+                    "de": "Einstellungen erfolgreich gespeichert. Automatische Weiterleitung nach Reboot in",
+                    "fr": "Param&egrave;tres enregistr&eacute;s avec succ&egrave;s. Red&eacute;marrage. Redirection automatique vers"
                 },
                 {
                     "token": "SECONDS",
                     "en": "seconds",
-                    "de": "Sekunden"
+                    "de": "Sekunden",
+                    "fr": "secondes"
                 },
                 {
                     "token": "FAILED_SAVE",
                     "en": "Failed saving settings",
-                    "de": "Fehler beim Speichern"
+                    "de": "Fehler beim Speichern",
+                    "fr": "&eacute;chec de l'enregistrement des param&egrave;tres"
                 }
             ]
         },
@@ -3132,7 +3693,8 @@
                 {
                     "token": "LOGIN",
                     "en": "login",
-                    "de": "anmelden"
+                    "de": "anmelden",
+                    "fr": "se connecter"
                 }
             ]
         },
@@ -3142,32 +3704,38 @@
                 {
                     "token": "TOTAL_POWER",
                     "en": "Total Power",
-                    "de": "Gesamtleistung"
+                    "de": "Gesamtleistung",
+                    "fr": "Puissance totale"
                 },
                 {
                     "token": "TOTAL_POWER_DAY",
                     "en": "Total Power Today",
-                    "de": "Gesamtleistung heute"
+                    "de": "Gesamtleistung heute",
+                    "fr": "Puissance totale aujourd'hui"
                 },
                 {
                     "token": "TOTAL_YIELD_PER_DAY",
                     "en": "Total Yield per day",
-                    "de": "Gesamtertrag pro Tag"
+                    "de": "Gesamtertrag pro Tag",
+                    "fr": "Production totale par jour"
                 },
                 {
                     "token": "MAXIMUM",
                     "en": "Maximum",
-                    "de": "Maximum"
+                    "de": "Maximum",
+                    "fr": "Maximum"
                 },
                 {
                     "token": "LAST_VALUE",
                     "en": "Last value",
-                    "de": "Letzter Wert"
+                    "de": "Letzter Wert",
+                    "fr": "Derni&egrave;re valeur"
                 },
                 {
                     "token": "YIELD_DAY",
                     "en": "Yield day",
-                    "de": "Tagesertrag"
+                    "de": "Tagesertrag",
+                    "fr": "production du jour"
                 }
             ]
         },
@@ -3177,37 +3745,44 @@
                 {
                     "token": "PM_CFG_NAME",
                     "en": "Name",
-                    "de": "Name"
+                    "de": "Name",
+                    "fr": "Nom"
                 },
                 {
                     "token": "PM_CFG_ENABLED",
                     "en": "Enabled",
-                    "de": "Aktiviert"
+                    "de": "Aktiviert",
+                    "fr": "Activ&eacute;"
                 },
                 {
                     "token": "PM_CFG_POWER",
                     "en": "Power",
-                    "de": "Leistung"
+                    "de": "Leistung",
+                    "fr": "Puissance"
                 },
                 {
                     "token": "PM_CFG_CONSUM",
                     "en": "Import",
-                    "de": "Verbrauch"
+                    "de": "Verbrauch",
+                    "fr": "Importer"
                 },
                 {
                     "token": "PM_CFG_DELIVER",
                     "en": "Export",
-                    "de": "&Uuml;berschuss"
+                    "de": "&Uuml;berschuss",
+                    "fr": "Exporter"
                 },
                 {
                     "token": "ENABLED",
                     "en": "enabled",
-                    "de": "aktiviert"
+                    "de": "aktiviert",
+                    "fr": "activ&eacute;"
                 },
                 {
                     "token": "DISABLED",
                     "en": "disabled",
-                    "de": "deaktiviert"
+                    "de": "deaktiviert",
+                    "fr": "d&eacute;sactiv&eacute;"
                 }
             ]
         },
@@ -3217,57 +3792,68 @@
                 {
                     "token": "BAT_CFG_NAME",
                     "en": "Name",
-                    "de": "Name"
+                    "de": "Name",
+                    "fr": "Nom"
                 },
                 {
                     "token": "BAT_CFG_ENABLED",
                     "en": "Enabled",
-                    "de": "Aktiviert"
+                    "de": "Aktiviert",
+                    "fr": "Activ&eacute;"
                 },
                 {
                     "token": "BAT_CFG_DATA",
                     "en": "Data",
-                    "de": "Daten"
+                    "de": "Daten",
+                    "fr": "Donn&eacute;es"
                 },
                 {
                     "token": "BAT_CFG_STATE",
                     "en": "State",
-                    "de": "Status"
+                    "de": "Status",
+                    "fr": "&eacute;tat"
                 },
                 {
                     "token": "BAT_STATE_ALARM",
                     "en": "normal",
-                    "de": "Normal"
+                    "de": "Normal",
+                    "fr": "normale"
                 },
                 {
                     "token": "BAT_STATE_NORMAL",
                     "en": "normal",
-                    "de": "Normal"
+                    "de": "Normal",
+                    "fr": "normale"
                 },
                 {
                     "token": "BAT_CFG_SWITCH",
                     "en": "Main Switch",
-                    "de": "Hauptschalter"
+                    "de": "Hauptschalter",
+                    "fr": "Interrupteur principal"
                 },
                 {
                     "token": "ENABLED",
                     "en": "enabled",
-                    "de": "aktiviert"
+                    "de": "aktiviert",
+                    "fr": "activ&eacute;"
                 },
                 {
                     "token": "DISABLED",
                     "en": "disabled",
-                    "de": "deaktiviert"
+                    "de": "deaktiviert",
+                    "fr": "d&eacute;sactiv&eacute;"
                 },
                 {
                     "token": "BTN_ON",
                     "en": "On",
-                    "de": "Ein"
+                    "de": "Ein",
+                    "fr": "Sur"
                 },
                 {
                     "token": "BTN_OFF",
                     "en": "Off",
-                    "de": "Aus"
+                    "de": "Aus",
+                    "fr": "D&eacute;sactiv&eacute;"
                 }
             ]
         },
@@ -3277,42 +3863,50 @@
                 {
                     "token": "BTN_ON",
                     "en": "On",
-                    "de": "Ein"
+                    "de": "Ein",
+                    "fr": "allumer"
                 },
                 {
                     "token": "BTN_OFF",
                     "en": "Off",
-                    "de": "Aus"
+                    "de": "Aus",
+                    "fr": "D&eacute;sactiv&eacute;"
                 },
                 {
                     "token": "ZE_MODE_SLEEP",
                     "en": "sleep",
-                    "de": "Standby"
+                    "de": "Standby",
+                    "fr": "dormir"
                 },
                 {
                     "token": "ZE_MODE_NORMAL",
                     "en": "normal",
-                    "de": "Normal"
+                    "de": "Normal",
+                    "fr": "normale"
                 },
                 {
                     "token": "ZE_GROUP_MODE",
                     "en": "Mode",
-                    "de": "Modus"
+                    "de": "Modus",
+                    "fr": "Mode"
                 },
                 {
                     "token": "ZE_GROUP_NAME",
                     "en": "Name",
-                    "de": "Name"
+                    "de": "Name",
+                    "fr": "Nom"
                 },
                 {
                     "token": "ZE_GROUP_DIVPOWER",
                     "en": "DivPower",
-                    "de": "DivLeistung"
+                    "de": "DivLeistung",
+                    "fr": "DivPower"
                 },
                 {
                     "token": "ZE_GROUP_POWER",
                     "en": "Power",
-                    "de": "Leistung"
+                    "de": "Leistung",
+                    "fr": "Puissance"
                 }
             ]
         },
@@ -3322,37 +3916,44 @@
                 {
                     "token": "CON_CFG_NAME",
                     "en": "Name",
-                    "de": "Name"
+                    "de": "Name",
+                    "fr": "Nom"
                 },
                 {
                     "token": "CON_CFG_SOLLWERTVALUE",
                     "en": "target value",
-                    "de": "Soll-Wert"
+                    "de": "Soll-Wert",
+                    "fr": "valeur cible"
                 },
                 {
                     "token": "CON_CFG_ISTWERTVALUE",
                     "en": "current value",
-                    "de": "Ist-Wert"
+                    "de": "Ist-Wert",
+                    "fr": "valeur actuelle"
                 },
                 {
                     "token": "CON_CFG_POWER",
                     "en": "Power",
-                    "de": "Leistung"
+                    "de": "Leistung",
+                    "fr": "Puissance"
                 },
                 {
                     "token": "CON_CFG_ACTION",
                     "en": "Action",
-                    "de": "Aktion"
+                    "de": "Aktion",
+                    "fr": "Action"
                 },
                 {
                     "token": "ENABLED",
                     "en": "enabled",
-                    "de": "aktiviert"
+                    "de": "aktiviert",
+                    "fr": "activ&eacute;"
                 },
                 {
                     "token": "DISABLED",
                     "en": "disabled",
-                    "de": "deaktiviert"
+                    "de": "deaktiviert",
+                    "fr": "d&eacute;sactiv&eacute;"
                 }
             ]
         },
@@ -3362,37 +3963,44 @@
                 {
                     "token": "FO_CFG_NAME",
                     "en": "Name",
-                    "de": "Name"
+                    "de": "Name",
+                    "fr": "Nom"
                 },
                 {
                     "token": "FO_CFG_ENABLED",
                     "en": "Enabled",
-                    "de": "Aktiviert"
+                    "de": "Aktiviert",
+                    "fr": "Activ&eacute;"
                 },
                 {
                     "token": "xFO_CFG_POWER",
                     "en": "Power",
-                    "de": "Leistung"
+                    "de": "Leistung",
+                    "fr": "Puissance"
                 },
                 {
                     "token": "xFO_CFG_CONSUM",
                     "en": "Import",
-                    "de": "Verbrauch"
+                    "de": "Verbrauch",
+                    "fr": "Importer"
                 },
                 {
                     "token": "xFO_CFG_DELIVER",
                     "en": "Export",
-                    "de": "&Uuml;berschuss"
+                    "de": "&Uuml;berschuss",
+                    "fr": "Exporter"
                 },
                 {
                     "token": "ENABLED",
                     "en": "enabled",
-                    "de": "aktiviert"
+                    "de": "aktiviert",
+                    "fr": "activ&eacute;"
                 },
                 {
                     "token": "DISABLED",
                     "en": "disabled",
-                    "de": "deaktiviert"
+                    "de": "deaktiviert",
+                    "fr": "d&eacute;sactiv&eacute;"
                 }
             ]
         },
@@ -3402,37 +4010,44 @@
                 {
                     "token": "CF_CFG_NAME",
                     "en": "Name",
-                    "de": "Name"
+                    "de": "Name",
+                    "fr": "Nom"
                 },
                 {
                     "token": "CF_CFG_ENABLED",
                     "en": "Enabled",
-                    "de": "Aktiviert"
+                    "de": "Aktiviert",
+                    "fr": "Activ&eacute;"
                 },
                 {
                     "token": "xCF_CFG_POWER",
                     "en": "Power",
-                    "de": "Leistung"
+                    "de": "Leistung",
+                    "fr": "Puissance"
                 },
                 {
                     "token": "xCF_CFG_CONSUM",
                     "en": "Import",
-                    "de": "Verbrauch"
+                    "de": "Verbrauch",
+                    "fr": "Importer"
                 },
                 {
                     "token": "xCF_CFG_DELIVER",
                     "en": "Export",
-                    "de": "&Uuml;berschuss"
+                    "de": "&Uuml;berschuss",
+                    "fr": "Exporter"
                 },
                 {
                     "token": "ENABLED",
                     "en": "enabled",
-                    "de": "aktiviert"
+                    "de": "aktiviert",
+                    "fr": "activ&eacute;"
                 },
                 {
                     "token": "DISABLED",
                     "en": "disabled",
-                    "de": "deaktiviert"
+                    "de": "deaktiviert",
+                    "fr": "d&eacute;sactiv&eacute;"
                 }
             ]
         }

@@ -43,7 +43,6 @@ class PubMqttInverter {
 
         void onPayloadEvent(uint8_t cmd, Inverter *iv);
         void alarmEvent(Inverter *iv);
-        void setPowerLimitAck(Inverter *iv);
 
     private:
         bool publishPayload();
