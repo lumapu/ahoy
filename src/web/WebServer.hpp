@@ -131,6 +131,7 @@ class WebServer : public Component {
         void onCss(AsyncWebServerRequest *request);
         void onApiJs(AsyncWebServerRequest *request);
         void onGridInfoJson(AsyncWebServerRequest *request);
+        void onZonesJson(AsyncWebServerRequest *request);
         void onFavicon(AsyncWebServerRequest *request);
         void showNotFound(AsyncWebServerRequest *request);
         void onReboot(AsyncWebServerRequest *request);

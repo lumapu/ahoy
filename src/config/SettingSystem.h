@@ -15,7 +15,7 @@ class SettingSystem : public SettingBase {
         constexpr static uint8_t MaxPasswordLength = 65;
         constexpr static uint8_t MaxDeviceNameLength = 65;
         constexpr static uint8_t RegionEurope = 0;
-        constexpr static uint8_t Timezone = 13;
+        constexpr static const char* Timezone = "064_CET-1CEST,M3.5.0,M10.5.0/3";
 
         constexpr static uint16_t DefaultProtectionIndex =   0x0001;
         constexpr static uint16_t DefaultProtectionLive =    0x0000;
@@ -66,7 +66,7 @@ class SettingSystem : public SettingBase {
         bool darkMode;
         bool schedReboot;
         uint8_t region;
-        int8_t timezone;
+        std::string timezone;
 };
 
 #endif /*__SETTING_SYSTEM_H__*/

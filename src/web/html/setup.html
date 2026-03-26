@@ -30,29 +30,6 @@
             var curPage = "dtu"
             let socket
 
-            /*IF_ESP8266*/
-            var esp8266pins = [
-                [255, "{#PIN_OFF}"],
-                [0, "D3 (GPIO0)"],
-                [1, "TX (GPIO1)"],
-                [2, "D4 (GPIO2)"],
-                [3, "RX (GPIO3)"],
-                [4, "D2 (GPIO4, SDA)"],
-                [5, "D1 (GPIO5, SCL)"],
-                [6, "GPIO6"],
-                [7, "GPIO7"],
-                [8, "GPIO8"],
-                [9, "GPIO9"],
-                [10, "GPIO10"],
-                [11, "GPIO11"],
-                [12, "D6 (GPIO12)"],
-                [13, "D7 (GPIO13)"],
-                [14, "D5 (GPIO14)"],
-                [15, "D8 (GPIO15)"],
-                [16, "D0 (GPIO16 - {#PIN_NO_IRQ})"]
-            ];
-            /*ENDIF_ESP8266*/
-
             /*IF_ESP32*/
             var esp32pins = [
                 [255, "{#PIN_OFF}"],
@@ -198,17 +175,33 @@
             /*ENDIF_ESP32-C3*/
             /*ENDIF_ESP32*/
 
+            const timezone = []
+
             window.onload = () => {
                 getAjax("/api/generic", (o) => {
                     pageSettings(o, "{#NAV_SETTINGS}")
-                    build()
-                    document.querySelectorAll('a').forEach(link => {
-                        link.addEventListener('click', (e) => {
-                            if(changes.length > 0) {
-                                const userConfirmed = confirm(decode('{#UNSAVED_CHANGES}'))
-                                if (!userConfirmed)
-                                    e.preventDefault()
+
+                    getJSON("/zones.json").then(data => {
+                        let cnt = 0
+                        for (const [posix, ianaNames] of Object.entries(data)) {
+                            for (const iana of ianaNames) {
+                                const posixstr = cnt.toString().padStart(3, '0') + "_" + posix
+                                timezone.push([posixstr, iana])
+                                cnt++
                             }
+                        }
+
+                        timezone.sort((a, b) => a[1].localeCompare(b[1]))
+
+                        build()
+                        document.querySelectorAll('a').forEach(link => {
+                            link.addEventListener('click', (e) => {
+                                if(changes.length > 0) {
+                                    const userConfirmed = confirm(decode('{#UNSAVED_CHANGES}'))
+                                    if (!userConfirmed)
+                                        e.preventDefault()
+                                }
+                            })
                         })
                     })
                 })
@@ -261,8 +254,6 @@
                 /*IF_ESP32-C3*/
                 pins = esp32c3pins
                 /*ENDIF_ESP32-C3*/
-                /*ELSE*/
-                var pins = esp8266pins
                 /*ENDIF_ESP32*/
 
                 return pins
@@ -654,10 +645,6 @@
                 for(i = 0; i < 60; i++) {
                     mintues.push([i, (i < 10) ? "0" + i : "" + i]);
                 }
-
-                var timezone = []
-                for(i = 0; i < 24; i += 0.5)
-                    timezone.push([i, ((i-12 > 0) ? "+" : "") + String(i-12)])
 
                 var offs = []
                 for(i = -60; i <= 60; i++)

@@ -28,24 +28,24 @@ SettingChanges::SettingChange SettingSystem::getChangeFlag() const {
 }
 
 void SettingSystem::toJson(JsonObject obj, bool includePassword) {
-    obj[F("name")] = this->deviceName;
+    obj["name"] = this->deviceName;
     if(includePassword)
-        obj[F("pwd")] = this->adminPwd;
-    obj[F("prot_mask")] = this->protectionMask;
-    obj[F("dark")] = this->darkMode;
-    obj[F("reb")] = (bool) this->schedReboot;
-    obj[F("region")] = this->region;
-    obj[F("timezone")] = this->timezone;
+        obj["pwd"] = this->adminPwd;
+    obj["prot_mask"] = this->protectionMask;
+    obj["dark"] = this->darkMode;
+    obj["reb"] = (bool) this->schedReboot;
+    obj["region"] = this->region;
+    obj["timezone"] = this->timezone;
 }
 
 void SettingSystem::fromJson(JsonObject obj, bool fromFile) {
-    getString(obj, F("name"), this->deviceName);
-    getString(obj, F("pwd"), this->adminPwd);
-    getVal<uint16_t>(obj, F("prot_mask"), &this->protectionMask);
-    getVal<bool>(obj, F("dark"), &this->darkMode);
-    getVal<bool>(obj, F("reb"), &this->schedReboot);
-    getVal<uint8_t>(obj, F("region"), &this->region);
-    getVal<int8_t>(obj, F("timezone"), &this->timezone);
+    getString(obj, "name", this->deviceName);
+    getString(obj, "pwd", this->adminPwd);
+    getVal<uint16_t>(obj, "prot_mask", &this->protectionMask);
+    getVal<bool>(obj, "dark", &this->darkMode);
+    getVal<bool>(obj, "reb", &this->schedReboot);
+    getVal<uint8_t>(obj, "region", &this->region);
+    getString(obj, "timezone", this->timezone);
 
     if('\0' == this->deviceName[0])
         setDefaultDeviceName(this->deviceName);

@@ -485,8 +485,7 @@ void app::onNtpUpdate(uint32_t utcTimestamp) {
         tv.tv_usec = 0;
         settimeofday(&tv, NULL); // set time in ESP32 core
 
-        #warning hard coded time zone
-        setenv("TZ", "CET-1CEST,M3.5.0,M10.5.0/3", 1);
+        setenv("TZ", mConfig->sys.timezone.substr(4).c_str(), 1);
         tzset();
 
         #if defined(ENABLE_UTIL_RTC)

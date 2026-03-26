@@ -19,6 +19,7 @@
 #include "html/h/login_html.h"
 #include "html/h/serial_html.h"
 #include "html/h/setup_html.h"
+#include "html/h/zones_json.h"
 #include "html/h/style_css.h"
 #include "html/h/system_html.h"
 #include "html/h/update_html.h"
@@ -137,6 +138,7 @@ void WebServer::setup(Settings::Config *config
     mWeb.on("/style.css",      HTTP_GET,  [this](AsyncWebServerRequest* request) { onCss(request); });
     mWeb.on("/api.js",         HTTP_GET,  [this](AsyncWebServerRequest* request) { onApiJs(request); });
     mWeb.on("/grid_info.json", HTTP_GET,  [this](AsyncWebServerRequest* request) { onGridInfoJson(request); });
+    mWeb.on("/zones.json",     HTTP_GET,  [this](AsyncWebServerRequest* request) { onZonesJson(request); });
     mWeb.on("/favicon.ico",    HTTP_GET,  [this](AsyncWebServerRequest* request) { onFavicon(request); });
     mWeb.onNotFound(                      [this](AsyncWebServerRequest* request) { showNotFound(request); });
     mWeb.on("/reboot",         HTTP_ANY,  [this](AsyncWebServerRequest* request) { onReboot(request); });
@@ -790,8 +792,6 @@ void WebServer::onCss(AsyncWebServerRequest *request) {
 }
 
 void WebServer::onApiJs(AsyncWebServerRequest *request) {
-    Log.verbose(DebugPrint::Function::Web, "onApiJs");
-
     AsyncWebServerResponse *response = beginResponse(request, 200, F("text/javascript"), api_js, api_js_len);
     response->addHeader(F("Content-Encoding"), "gzip");
     if(request->hasParam("v"))
@@ -800,9 +800,15 @@ void WebServer::onApiJs(AsyncWebServerRequest *request) {
 }
 
 void WebServer::onGridInfoJson(AsyncWebServerRequest *request) {
-    Log.verbose(DebugPrint::Function::Web, "onGridInfoJson");
-
     AsyncWebServerResponse *response = beginResponse(request, 200, F("application/json; charset=utf-8"), grid_info_json, grid_info_json_len);
+    response->addHeader(F("Content-Encoding"), "gzip");
+    if(request->hasParam("v"))
+        response->addHeader(F("Cache-Control"), F("max-age=604800"));
+    request->send(response);
+}
+
+void WebServer::onZonesJson(AsyncWebServerRequest *request) {
+    AsyncWebServerResponse *response = beginResponse(request, 200, F("application/json; charset=utf-8"), zones_json, zones_json_len);
     response->addHeader(F("Content-Encoding"), "gzip");
     if(request->hasParam("v"))
         response->addHeader(F("Cache-Control"), F("max-age=604800"));
