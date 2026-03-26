@@ -382,7 +382,7 @@
                         row2("Hardware Version / Build", (o.hw_ver/100).toFixed(2) + " (build: " + String(o.prod_cw) + "/" + String(o.prod_year) + ")"),
                         row2("{#HW_NUMBER}", o.part_num.toString(16)),
                         row2("Bootloader Version", (o.boot_ver/100).toFixed(2)),
-                        row2("Grid Profile", ml("input", {type: "button", value: "{#BTN_SHOW}", class: "btn", onclick: function() {
+                        row2("Grid Profile", ml("input", {type: "button", value: decode("{#BTN_SHOW}"), class: "btn", onclick: function() {
                                 modalClose()
                                 getAjax("/api/inverter/grid/" + o.id, showGridProfile);
                             }}, null)),
@@ -494,7 +494,7 @@
                             ml("div", {class: "col-5 col-md-12"}, "{#LIMIT_VALUE}"),
                             ml("div", {class: "col"}, ml("input", {name: "limit", type: "number", step: "0.1", min: 1}, "")),
                             ml("div", {class: "col"}, select("type", "pct", opt)),
-                            ml("div", {class: "col a-c"}, ml("input", {type: "button", value: "{#BTN_APPLY}", class: "btn", onclick: () => {
+                            ml("div", {class: "col a-c"}, ml("input", {type: "button", value: decode("{#BTN_APPLY}"), class: "btn", onclick: () => {
                                 applyLimit(iv.id);
                             }}, null))
                         ]),
@@ -503,13 +503,13 @@
                         ml("div", {class: "row my-4", style: "justify-content: space-between"}, [
                             ml("div", {}),
                             ml("div", {class: "flex"}, [
-                                ml("input", {type: "button", value: "{#RESTART}", class: "mr-2", onclick: () => {
+                                ml("input", {type: "button", value: decode("{#RESTART}"), class: "mr-2", onclick: () => {
                                     applyCtrl(iv.id, "restart")
                                 }}, null),
-                                ml("input", {type: "button", value: "{#TURN_OFF}", class: "mr-2", onclick: () => {
+                                ml("input", {type: "button", value: decode("{#TURN_OFF}"), class: "mr-2", onclick: () => {
                                     applyCtrl(iv.id, "power", 0)
                                 }}, null),
-                                ml("input", {type: "button", value: "{#TURN_ON}", onclick: () => {
+                                ml("input", {type: "button", value: decode("{#TURN_ON}"), onclick: () => {
                                     applyCtrl(iv.id, "power", 1)
                                 }}, null)
                             ])
