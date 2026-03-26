@@ -480,26 +480,25 @@ void app::onNtpUpdate(uint32_t utcTimestamp) {
         Timer.setTimestamp(utcTimestamp);
         Log.info("[NTP]: %s UTC", ah::getDateTimeStr(utcTimestamp).c_str());
 
-        /*struct timeval tv;
+        struct timeval tv;
         tv.tv_sec = utcTimestamp;
         tv.tv_usec = 0;
         settimeofday(&tv, NULL); // set time in ESP32 core
 
+        #warning hard coded time zone
         setenv("TZ", "CET-1CEST,M3.5.0,M10.5.0/3", 1);
-        tzset();*/
-
-        //Log.info("local time: %s", ah::getDateTimeStr(ah::getLocalTimestamp()).c_str());
+        tzset();
 
         #if defined(ENABLE_UTIL_RTC)
             RTC::instance().setTimestamp(utcTimestamp);
         #endif /*ENABLE_UTIL_RTC*/
 
-        uint32_t localTime = gTimezone.toLocal(utcTimestamp);
-        uint32_t midTrig = gTimezone.toUTC(localTime - (localTime % 86400) + 86400);  // next midnight local time
+        uint32_t midTrig = utcTimestamp - (utcTimestamp % 86400) + 86400;
+        midTrig -= ah::getTimeOffset();
         Timer.onceAt([this]() { tickMidnight(); }, midTrig, Scheduler::Type::Midnight);
 
         if (mConfig->sys.schedReboot) {
-            uint32_t rebootTrig = gTimezone.toUTC(localTime - (localTime % 86400) + 86410);  // reboot 10 secs after midnght
+            uint32_t rebootTrig = midTrig + 10;  // reboot 10 secs after midnght
             Timer.onceAt([this]() { setRebootFlag(); }, rebootTrig, Scheduler::Type::Reboot);
         }
 
@@ -529,9 +528,10 @@ void app::tickRtc(void) {
 #endif /*UTIL_RTC*/
 
 void app::tickMidnight(void) {
-    uint32_t localTime = gTimezone.toLocal(Timer.getTimestamp());
-    uint32_t nxtTrig = gTimezone.toUTC(localTime - (localTime % 86400) + 86400);  // next midnight local time
-    Timer.onceAt([this]() { tickMidnight(); }, nxtTrig, Scheduler::Type::Midnight);
+    uint32_t midTrig = Timer.getTimestamp();
+    midTrig -= (midTrig % 86400) + 86400;  // next midnight local time
+    midTrig -= ah::getTimeOffset();
+    Timer.onceAt([this]() { tickMidnight(); }, midTrig, Scheduler::Type::Midnight);
 
     #if defined(ENABLE_PLUGIN_HISTORY)
     mHistory.tickMidnight();

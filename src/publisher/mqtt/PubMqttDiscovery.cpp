@@ -40,6 +40,7 @@ void PubMqttDiscovery::sendConfig(std::string devName, std::string mqttTopic, st
             ids = node;
             uniqueId = devName + node + "_dtu_" + std::string(field);
         } else {
+            statNode = iv->name;
             node = iv->name;
             snprintf(buf, 100, "%llx", iv->info.serial.u64);
             ids = buf;

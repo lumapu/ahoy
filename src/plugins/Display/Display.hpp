@@ -9,7 +9,6 @@
 #if defined(ENABLE_PLUGIN_DISPLAY)
 
 #include <atomic>
-#include <Timezone.h>
 #include "../../core/Component.hpp"
 
 #include "../../config/SettingDisplay.h"

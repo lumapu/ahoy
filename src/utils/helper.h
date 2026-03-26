@@ -11,12 +11,6 @@
 #include <cstring>
 #include <stdio.h>
 #include <stdlib.h>
-#include <Timezone.h>
-
-static TimeChangeRule CEST = {"CEST", Last, Sun, Mar, 2, 120}; // Central European Summer Time
-static TimeChangeRule CET = {"CET ", Last, Sun, Oct, 3, 60};   // Central European Standard Time
-static Timezone gTimezone(CEST, CET);
-
 
 #define CHECK_MASK(a,b) ((a & b) == b)
 
@@ -43,12 +37,12 @@ namespace ah {
     float round2(float value);
     float round3(float value);
     String getDateTimeStr(time_t t);
-    String getDateTimeStrShort(time_t t);
-    String getDateTimeStrShort_i18n(time_t t);
+    //String getDateTimeStrShort(time_t t);
+    //String getDateTimeStrShort_i18n(time_t t);
     String getDateTimeStrFile(time_t t);
     String getTimeStr(time_t t);
     String getTimeStrMs(uint64_t t);
-    uint32_t getLocalTimestamp();
+    int32_t getTimeOffset();
     uint64_t Serial2u64(const char *val);
     uint8_t dumpBuf(char msgBuf[], uint16_t maxLength, uint8_t buf[], uint8_t len, uint8_t firstRepl = 0, uint8_t lastRepl = 0);
     uint32_t getMaxAllocHeap(int reserve = 1024);

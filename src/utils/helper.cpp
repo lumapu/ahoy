@@ -51,23 +51,26 @@ namespace ah {
 
     String getDateTimeStr(time_t t) {
         char str[20];
+        struct tm local_tm = *localtime(&t);
+
         if(0 == t)
             sprintf(str, "n/a");
         else
-            sprintf(str, "%04d-%02d-%02d %02d:%02d:%02d", year(t), month(t), day(t), hour(t), minute(t), second(t));
+            sprintf(str, "%04d-%02d-%02d %02d:%02d:%02d", local_tm.tm_year + 1900, local_tm.tm_mon+1, local_tm.tm_mday, local_tm.tm_hour, local_tm.tm_min, local_tm.tm_sec);
         return String(str);
     }
 
     String getDateTimeStrFile(time_t t) {
         char str[20];
+        struct tm local_tm = *localtime(&t);
         if(0 == t)
             sprintf(str, "na");
         else
-            sprintf(str, "%04d-%02d-%02d_%02d-%02d-%02d", year(t), month(t), day(t), hour(t), minute(t), second(t));
+            sprintf(str, "%04d-%02d-%02d_%02d-%02d-%02d", local_tm.tm_year + 1900, local_tm.tm_mon+1, local_tm.tm_mday, local_tm.tm_hour, local_tm.tm_min, local_tm.tm_sec);
         return String(str);
     }
 
-    String getDateTimeStrShort(time_t t) {
+    /*String getDateTimeStrShort(time_t t) {
         char str[20];
         if(0 == t)
             sprintf(str, "n/a");
@@ -76,35 +79,42 @@ namespace ah {
             sprintf(str+4, "%2d.%3s %02d:%02d", day(t), monthShortStr(month(t)), hour(t), minute(t));
         }
         return String(str);
-    }
+    }*/
 
     String getTimeStr(time_t t) {
         char str[9];
+        struct tm local_tm = *localtime(&t);
         if(0 == t)
             sprintf(str, "n/a");
         else
-            sprintf(str, "%02d:%02d:%02d", hour(t), minute(t), second(t));
+            sprintf(str, "%02d:%02d:%02d", local_tm.tm_hour, local_tm.tm_min, local_tm.tm_sec);
         return String(str);
     }
 
     String getTimeStrMs(uint64_t t) {
         char str[13];
+        time_t utc = time(NULL);
+        struct tm local_tm = *localtime(&utc);
         if(0 == t)
             sprintf(str, "n/a");
         else {
             uint16_t m = t % 1000;
             t = t / 1000;
-            sprintf(str, "%02d:%02d:%02d.%03d", hour(t), minute(t), second(t), m);
+            sprintf(str, "%02d:%02d:%02d.%03d", local_tm.tm_hour, local_tm.tm_min, local_tm.tm_sec, m);
         }
         return String(str);
     }
 
-    uint32_t getLocalTimestamp() {
-        struct tm timeinfo;
-        if (!getLocalTime(&timeinfo))
-            return 0;
+    int32_t getTimeOffset() {
+        time_t utc = time(NULL);
 
-        return mktime(&timeinfo);
+        struct tm local_tm = *localtime(&utc);
+        struct tm utc_tm   = *gmtime(&utc);
+
+        time_t local_t = mktime(&local_tm);
+        time_t utc_t   = mktime(&utc_tm);
+
+        return (int32_t)(local_t - utc_t);
     }
 
     static char* monthShortStr_i18n(uint8_t month) {
@@ -121,7 +131,7 @@ namespace ah {
         return buffer_i18n;
     }
 
-    String getDateTimeStrShort_i18n(time_t t) {
+    /*String getDateTimeStrShort_i18n(time_t t) {
         char str[20];
         if(0 == t)
             sprintf(str, "n/a");
@@ -130,7 +140,7 @@ namespace ah {
             sprintf(str+4, "%2d.%3s %02d:%02d", day(t), monthShortStr_i18n(month(t)), hour(t), minute(t));
         }
         return String(str);
-    }
+    }*/
 
     uint64_t Serial2u64(const char *val) {
         char tmp[3];

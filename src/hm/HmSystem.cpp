@@ -194,7 +194,7 @@ void HmSystem::calcNextZeroTrigger() {
     nextTrigger = nextTrigger - (nextTrigger % 86400);
     nextTrigger += (resetTimeHour * 3600);
     nextTrigger += (resetTimeMinute * 60);
-    #warning timeshift is missing
+    nextTrigger -= ah::getTimeOffset();
 
     Timer.onceAt([this]() { zeroIvValues(); }, nextTrigger, Scheduler::Type::ZeroValues);
 }

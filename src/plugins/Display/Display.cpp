@@ -547,12 +547,12 @@ void Display::DataScreen() {
 
     // provide localized times to display classes
     uint32_t utc = Timer.getTimestamp();
-    if (year(utc) > 2020)
-        this->displayData.utcTs = gTimezone.toLocal(utc);
+    if (utc > 1000000)
+        this->displayData.utcTs = utc + ah::getTimeOffset();
     else
         this->displayData.utcTs = 0;
-    this->displayData.pGraphStartTime = gTimezone.toLocal(this->app->getSunrise());
-    this->displayData.pGraphEndTime = gTimezone.toLocal(this->app->getSunset());
+    this->displayData.pGraphStartTime = this->app->getSunrise() + ah::getTimeOffset();
+    this->displayData.pGraphEndTime = this->app->getSunset() + ah::getTimeOffset();
 
     switch (this->cfg->type) {
         #if defined(ENABLE_PLUGIN_DISPLAY_TYPE_I2C_SSD1306_128X64)

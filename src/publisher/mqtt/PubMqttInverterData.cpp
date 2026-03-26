@@ -104,8 +104,9 @@ bool PubMqttInverter::publishRadioStatistics(Inverter* iv) {
 
 bool PubMqttInverter::publishAlarm() {
     for (const auto& iv : this->alarmQueue) {
-        uint32_t localTime = gTimezone.toLocal(Timer.getTimestamp());
-        uint32_t lastMidnight = gTimezone.toUTC(localTime - (localTime % 86400));  // last midnight local time
+        uint32_t localTime = Timer.getTimestamp() + ah::getTimeOffset();
+        uint32_t lastMidnight = Timer.getTimestamp();
+        lastMidnight += (lastMidnight % 86400);
 
         snprintf(this->subTopic.data(), this->subTopic.size(), "%s/alarm/cnt", iv->name.c_str());
         snprintf(this->val.data(), this->val.size(), "%d", iv->alarmLastProcessedIndex);
