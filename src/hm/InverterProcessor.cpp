@@ -169,7 +169,7 @@ bool InverterProcessor::processPayload(Inverter* iv, const uint8_t cmd, const ui
                     iv->updateYieldDayOffset(idx);
 
                 iv->setYieldDayLastValue(idx, value);
-                value = value + iv->getYieldDayOffset(idx);
+                value += iv->getYieldDayOffset(idx);
             } else if(InverterField::AlarmId == assignment.field) {
                 iv->alarmLastReceivedIndex = value;
                 value = iv->alarmCnt;
@@ -217,7 +217,7 @@ float InverterProcessor::calcYieldDayAc(Inverter *iv, Parser& parser, const uint
     float yield = 0;
     for(uint8_t channel = 1; channel <= iv->info.numCh; channel++) {
         yield += ParserHelper::getValue(parser, InverterField::YieldDay, static_cast<InverterCategory>(channel), payload);
-        yield += iv->getYieldDayLastValue(channel - 1);
+        yield += iv->getYieldDayOffset(channel - 1);
     }
     return yield;
 }
