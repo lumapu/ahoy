@@ -384,12 +384,6 @@ void PubMqtt::onDataUpdate(std::map<DataManagement::SubscriptionTopic, DataManag
         subtopic += std::string(AhoyLib::ParserHelper::categoryToChar(static_cast<AhoyLib::InverterCategory>(topic.subCategory))) + "/"
             + std::string(AhoyLib::ParserHelper::fieldToChar(static_cast<AhoyLib::InverterField>(topic.field)));
 
-        if((topic.subCategory == static_cast<uint8_t>(AhoyLib::InverterCategory::Total))
-            && (topic.field == static_cast<uint8_t>(AhoyLib::InverterField::Power)))
-        {
-            subtopic += "Dc";
-        }
-
         char payload[20];
         snprintf(payload, 20, "%g", ah::round3(point.value));
 
