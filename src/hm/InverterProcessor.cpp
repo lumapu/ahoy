@@ -166,9 +166,10 @@ bool InverterProcessor::processPayload(Inverter* iv, const uint8_t cmd, const ui
 
                 uint8_t idx = static_cast<uint8_t>(assignment.category) - 1;
                 if (iv->getYieldDayLastValue(idx) > value)
-                    value += iv->getYieldDayLastValue(idx);
+                    iv->updateYieldDayOffset(idx);
 
                 iv->setYieldDayLastValue(idx, value);
+                value = value + iv->getYieldDayOffset(idx);
             } else if(InverterField::AlarmId == assignment.field) {
                 iv->alarmLastReceivedIndex = value;
                 value = iv->alarmCnt;
