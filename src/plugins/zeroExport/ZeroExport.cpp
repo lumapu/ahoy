@@ -934,6 +934,10 @@ void ZeroExport::tickSecond() {
                 zeCfgInv->waitAck--;
             }
 
+            if (zeCfgInv->waitAck == 0) {
+                zeCfgInv->action = ZeroExport_Cfg_Inverter_Action::doNone;
+            }
+
             // if (zeCfgInv->actionTimer > 0) {
             //     zeCfgInv->actionTimer++;
             // }
@@ -1088,23 +1092,23 @@ void ZeroExport::eventInverterDataUpdate(const uint8_t index, const AhoyLib::Inv
     if ((!this->isInitialized) || (!this->cfg->enabled))
         return; // skip when not initialized or not enabled
 
-    // Inverter* iv = this->sys->findInverterById(index);
-    // if(nullptr == iv)
-    //     return; // skip when inverter not found
+    Inverter* iv = this->sys->findInverterById(index);
+    if(nullptr == iv)
+        return; // skip when inverter not found
 
-    forEachCfg([this, field, point](ZeroExportGroup& zeCfg) {
+    forEachCfg([this, iv, field, point](ZeroExportGroup& zeCfg) {
         if (!zeCfg.enabled)
             return true; // continue forEachCfg
 
-        zeCfg.loopThroughInverters([this, &zeCfg, field, point](ZeroExportGroupInverter *zeCfgInv) {
+        zeCfg.loopThroughInverters([this, iv, &zeCfg, field, point](ZeroExportGroupInverter *zeCfgInv) {
             if (zeCfgInv == nullptr)
                 return true; // continue loopThroughInverters
 
             if (!zeCfgInv->enabled)
                 return true; // continue loopThroughInverters
 
-            // if (zeCfgInv->id != iv->getIndex())
-            //     return true; // continue loopThroughInverters
+            if (zeCfgInv->id != iv->getIndex())
+                return true; // continue loopThroughInverters
 
             // if (iv->info.powerCapacity > 0) {
             //     // Info: Es dauert bis info.powerCapacity des Inverters verfügbar ist.
