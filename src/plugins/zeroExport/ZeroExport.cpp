@@ -100,9 +100,11 @@ void ZeroExport::loop() {
             switch (zeCfg.state) {
 
                 case ZeroExport_State::Done:
+                    {
                         zeCfg.state = ZeroExport_State::None;
                         zeCfg.pmIsBlocked = false;
                         Log.info("ze: loop: cfg: %d, state: %d, inv: ?, state: -> None", zeCfg.id, (uint8_t)zeCfg.state);
+                    }
                     break;
 
                 case ZeroExport_State::Action:
@@ -192,7 +194,6 @@ void ZeroExport::loop() {
 
                 case ZeroExport_State::Limit:
                     {
-
                         int32_t y = 0;
                         switch(zeCfg.pmTarget) {
                             case Powermeter_DataField::PowerL1:
@@ -265,13 +266,13 @@ void ZeroExport::loop() {
                                     // zeCfgInv->limitProzent = 100 / zeCfgInv->MaxPower * max;
                                     zeCfgInv->limitProzent = 100;
                                 }
-Log.info("ze: loop: cfg: %d, invId: %d, limit: %d, limitNew: %d, y: %d", zeCfg.id, zeCfgInv->id, zeCfgInv->limit, zeCfgInv->limitNew, y);
+                                Log.info("ze: loop: cfg: %d, invId: %d, limit: %d, limitNew: %d, y: %d", zeCfg.id, zeCfgInv->id, zeCfgInv->limit, zeCfgInv->limitNew, y);
                                 zeCfgInv->action = ZeroExport_Cfg_Inverter_Action::doActivePowerContr;
                                 Log.info("ze: loop: cfg: %d, set limit of inverter %d to %dW", zeCfg.id, zeCfgInv->id, zeCfgInv->limitNew);
-zeCfg.state = ZeroExport_State::Action;
+                                zeCfg.state = ZeroExport_State::Action;
                             } else {
                                 y = 0;
-zeCfg.state = ZeroExport_State::Done;
+                                zeCfg.state = ZeroExport_State::Done;
                             }
                         }
 
@@ -320,13 +321,13 @@ zeCfg.state = ZeroExport_State::Done;
                                     // zeCfgInv->limitProzent = 100 / zeCfgInv->MaxPower * min;
                                     zeCfgInv->limitProzent = 0;
                                 }
-Log.info("ze: loop: cfg: %d, invId: %d, limit: %d, limitNew: %d, y: %d", zeCfg.id, zeCfgInv->id, zeCfgInv->limit, zeCfgInv->limitNew, y);
+                                Log.info("ze: loop: cfg: %d, invId: %d, limit: %d, limitNew: %d, y: %d", zeCfg.id, zeCfgInv->id, zeCfgInv->limit, zeCfgInv->limitNew, y);
                                 zeCfgInv->action = ZeroExport_Cfg_Inverter_Action::doActivePowerContr;
                                 Log.info("ze: loop: cfg: %d, set limit of inverter %d to %dW", zeCfg.id, zeCfgInv->id, zeCfgInv->limitNew);
-zeCfg.state = ZeroExport_State::Action;
+                                zeCfg.state = ZeroExport_State::Action;
                             } else {
                                 y = 0;
-zeCfg.state = ZeroExport_State::Done;
+                                zeCfg.state = ZeroExport_State::Done;
                             }
                         }
 
@@ -510,29 +511,31 @@ zeCfg.state = ZeroExport_State::Done;
 
                 case ZeroExport_State::None:
                 default:
-Log.debug(DebugPrint::Function::ZeroExport, "ze: loop: cfg: %d, state: None", zeCfg.id);
-                    bool init = false;
-                    zeCfg.loopThroughInverters([this, &zeCfg, &init](ZeroExportGroupInverter *zeCfgInv) {
+                    {
+                        Log.debug(DebugPrint::Function::ZeroExport, "ze: loop: cfg: %d, state: None", zeCfg.id);
+                        bool init = false;
+                        zeCfg.loopThroughInverters([this, &zeCfg, &init](ZeroExportGroupInverter *zeCfgInv) {
 
-                        Inverter *iv = this->sys->findInverterById(zeCfgInv->id);
-                        if (iv == nullptr) {
+                            Inverter *iv = this->sys->findInverterById(zeCfgInv->id);
+                            if (iv == nullptr) {
+                                return true; // continue loopThroughInverters
+                            }
+
+                            if (iv->info.powerCapacity > 0) {
+                                // Info: Es dauert bis info.powerCapacity des Inverters verfügbar ist.
+                                zeCfgInv->MaxPower = iv->info.powerCapacity;
+                            } else {
+                                init = true;
+                                Log.info("ze: loop: cfg: %d, wait for inverter: %d", zeCfg.id, zeCfgInv->id);
+                            }
                             return true; // continue loopThroughInverters
-                        }
+                        });
 
-                        if (iv->info.powerCapacity > 0) {
-                            // Info: Es dauert bis info.powerCapacity des Inverters verfügbar ist.
-                            zeCfgInv->MaxPower = iv->info.powerCapacity;
-                        } else {
-                            init = true;
-Log.info("ze: loop: cfg: %d, wait for inverter: %d", zeCfg.id, zeCfgInv->id);
+                        if (zeCfg.pmIsChanged && !init) {
+                            Log.debug(DebugPrint::Function::ZeroExport, "ze: loop: cfg: %d, state: None->Calc", zeCfg.id);
+                            zeCfg.state = ZeroExport_State::Calc;
+                            zeCfg.pmIsBlocked = true;
                         }
-                        return true; // continue loopThroughInverters
-                    });
-
-                    if (zeCfg.pmIsChanged && !init) {
-Log.debug(DebugPrint::Function::ZeroExport, "ze: loop: cfg: %d, state: None->Calc", zeCfg.id);
-                        zeCfg.state = ZeroExport_State::Calc;
-                        zeCfg.pmIsBlocked = true;
                     }
                     break;
             }
