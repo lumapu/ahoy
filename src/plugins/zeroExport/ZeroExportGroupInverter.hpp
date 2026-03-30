@@ -38,7 +38,7 @@ class ZeroExportGroupInverter {
         uint16_t MaxPower;
         uint16_t limit;
         uint8_t limitProzent;
-        int16_t limitNew;
+        uint16_t limitNew;
         uint8_t waitAck;
 
         float dcVoltage;

@@ -123,10 +123,10 @@ void ZeroExport::loop() {
 
                                 case ZeroExport_Cfg_Inverter_Action::waitForAck:
                                     Log.info("ze: loop: cfg: %d, state: %d, inv: %d, action: waitForAck", zeCfg.id, (uint8_t)zeCfg.state, zeCfgInv->id);
-                                    if (zeCfgInv->waitAck == 0) {
-                                        zeCfgInv->action = ZeroExport_Cfg_Inverter_Action::doNone;
-                                        Log.info("ze: loop: cfg: %d, state: %d, inv: %d, action: waitForAck -> doNone", zeCfg.id, (uint8_t)zeCfg.state, zeCfgInv->id);
-                                    }
+                                    // if (zeCfgInv->waitAck == 0) {
+                                    //     zeCfgInv->action = ZeroExport_Cfg_Inverter_Action::doNone;
+                                    //     Log.info("ze: loop: cfg: %d, state: %d, inv: %d, action: waitForAck -> doNone", zeCfg.id, (uint8_t)zeCfg.state, zeCfgInv->id);
+                                    // }
                                     break;
 
                                 case ZeroExport_Cfg_Inverter_Action::doTurnOff:
@@ -223,7 +223,7 @@ void ZeroExport::loop() {
                         while (y > 0) {
                             Log.info("ze: loop: cfg: %d, state: %d, y > 0", zeCfg.id, (uint8_t)zeCfg.state);
                             int8_t invId = -1;
-                            uint16_t invLimitProzent = 100;
+                            uint8_t invLimitProzent = 100;
                             zeCfg.loopThroughInverters([this, &zeCfg, &invId, &invLimitProzent](ZeroExportGroupInverter *zeCfgInv) {
                                 Log.info("ze: loop: cfg: %d, state: %d, inv: %d", zeCfg.id, (uint8_t)zeCfg.state, zeCfgInv->id);
                                 if (!zeCfgInv->enabled) {
@@ -238,7 +238,7 @@ void ZeroExport::loop() {
                                     Log.info("ze: loop: cfg: %d, state: %d, inv: %d, action != doNone", zeCfg.id, (uint8_t)zeCfg.state, zeCfgInv->id);
                                     return true; // continue loopThroughInverters
                                 }
-                                if (zeCfgInv->limitProzent <= invLimitProzent) {
+                                if (zeCfgInv->limitProzent < invLimitProzent) {
                                     Log.info("ze: loop: cfg: %d, state: %d, inv: %d, limit(%d%)", zeCfg.id, (uint8_t)zeCfg.state, zeCfgInv->id, zeCfgInv->limitProzent);
                                     invId = zeCfgInv->id;
                                     invLimitProzent = zeCfgInv->limitProzent;
@@ -262,6 +262,8 @@ void ZeroExport::loop() {
                                 } else {
                                     zeCfgInv->limitNew = max;
                                     y = y - (max - zeCfgInv->limit);
+                                    // zeCfgInv->limitProzent = 100 / zeCfgInv->MaxPower * max;
+                                    zeCfgInv->limitProzent = 100;
                                 }
 Log.info("ze: loop: cfg: %d, invId: %d, limit: %d, limitNew: %d, y: %d", zeCfg.id, zeCfgInv->id, zeCfgInv->limit, zeCfgInv->limitNew, y);
                                 zeCfgInv->action = ZeroExport_Cfg_Inverter_Action::doActivePowerContr;
@@ -276,7 +278,7 @@ zeCfg.state = ZeroExport_State::Done;
                         while (y < 0) {
                             Log.info("ze: loop: cfg: %d, state: %d, y < 0", zeCfg.id, (uint8_t)zeCfg.state);
                             int8_t invId = -1;
-                            uint16_t invLimitProzent = 0;
+                            uint8_t invLimitProzent = 0;
                             zeCfg.loopThroughInverters([this, &zeCfg, &invId, &invLimitProzent](ZeroExportGroupInverter *zeCfgInv) {
                                 Log.info("ze: loop: cfg: %d, state: %d, inv: %d", zeCfg.id, (uint8_t)zeCfg.state, zeCfgInv->id);
                                 if (!zeCfgInv->enabled) {
@@ -315,6 +317,8 @@ zeCfg.state = ZeroExport_State::Done;
                                 } else {
                                     zeCfgInv->limitNew = min;
                                     y = y - (zeCfgInv->limit - min);
+                                    // zeCfgInv->limitProzent = 100 / zeCfgInv->MaxPower * min;
+                                    zeCfgInv->limitProzent = 0;
                                 }
 Log.info("ze: loop: cfg: %d, invId: %d, limit: %d, limitNew: %d, y: %d", zeCfg.id, zeCfgInv->id, zeCfgInv->limit, zeCfgInv->limitNew, y);
                                 zeCfgInv->action = ZeroExport_Cfg_Inverter_Action::doActivePowerContr;
@@ -932,10 +936,9 @@ void ZeroExport::tickSecond() {
 
             if (zeCfgInv->waitAck > 0) {
                 zeCfgInv->waitAck--;
-            }
-
-            if (zeCfgInv->waitAck == 0) {
-                zeCfgInv->action = ZeroExport_Cfg_Inverter_Action::doNone;
+                if (zeCfgInv->waitAck == 0) {
+                    zeCfgInv->action = ZeroExport_Cfg_Inverter_Action::doNone;
+                }
             }
 
             // if (zeCfgInv->actionTimer > 0) {
