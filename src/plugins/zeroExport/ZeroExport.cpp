@@ -165,7 +165,7 @@ void ZeroExport::loop() {
                                 case ZeroExport_Cfg_Inverter_Action::doActivePowerContr:
                                     Log.info("ze: loop: cfg: %d, state: %d, inv: %d, action: doActivePowerContr (%dW)", zeCfg.id, (uint8_t)zeCfg.state, zeCfgInv->id, static_cast<uint16_t>(std::round(zeCfgInv->limitNew)));
                                     if (zeCfgInv->limitNew == zeCfgInv->limit) {
-                                        zeCfgInv->action = ZeroExport_Cfg_Inverter_Action::waitForAck;
+                                        zeCfgInv->action = ZeroExport_Cfg_Inverter_Action::doNone;
                                         Log.info("ze: loop: cfg: %d, state: %d, inv: %d, action: doActivePowerContr (no new Limit)", zeCfg.id, (uint8_t)zeCfg.state, zeCfgInv->id);
                                         break; // break switch zeCfgInv->action
                                     }
@@ -299,7 +299,9 @@ void ZeroExport::loop() {
                                 return true; // continue loopThroughInverters
                             }, false);
                         }
-
+                        if (zeCfg.state == ZeroExport_State::Limit) {
+                            zeCfg.state = ZeroExport_State::None;
+                        }
                     }
                     break; // break switch zeCfg.state
 
@@ -354,16 +356,16 @@ void ZeroExport::loop() {
                         zeCfg.e.L1 = e.L1;
                         zeCfg.e.L2 = e.L2;
                         zeCfg.e.L3 = e.L3;
-                        // Keine Regelung innerhalb der Toleranzgrenzen
-                        if ((e.Sum < zeCfg.powerTolerance) && (e.Sum > -zeCfg.powerTolerance)) e.Sum = 0;
-                        if ((e.L1 < zeCfg.powerTolerance) && (e.L1 > -zeCfg.powerTolerance)) e.L1 = 0;
-                        if ((e.L2 < zeCfg.powerTolerance) && (e.L2 > -zeCfg.powerTolerance)) e.L2 = 0;
-                        if ((e.L3 < zeCfg.powerTolerance) && (e.L3 > -zeCfg.powerTolerance)) e.L3 = 0;
+                        // // Keine Regelung innerhalb der Toleranzgrenzen
+                        // if ((e.Sum < zeCfg.powerTolerance) && (e.Sum > -zeCfg.powerTolerance)) e.Sum = 0;
+                        // if ((e.L1 < zeCfg.powerTolerance) && (e.L1 > -zeCfg.powerTolerance)) e.L1 = 0;
+                        // if ((e.L2 < zeCfg.powerTolerance) && (e.L2 > -zeCfg.powerTolerance)) e.L2 = 0;
+                        // if ((e.L3 < zeCfg.powerTolerance) && (e.L3 > -zeCfg.powerTolerance)) e.L3 = 0;
                         Log.debug(DebugPrint::Function::ZeroExport, "ze: loop: cfg: %d, state: %d, e.Sum: %dW, e.L1: %dW, e.L2: %dW, e.L3: %dW", zeCfg.id, (uint8_t)zeCfg.state, e.Sum, e.L1, e.L2, e.L3);
-                        if ((e.Sum == 0) && (e.L1 == 0) && (e.L2 == 0) && (e.L3 == 0)) {
-                            Log.debug(DebugPrint::Function::ZeroExport, "ze: loop: cfg: %d, state: %d, Regelabweichung is within tolerance, skip regulation", zeCfg.id, (uint8_t)zeCfg.state);
-                            break;
-                        }
+                        // if ((e.Sum == 0) && (e.L1 == 0) && (e.L2 == 0) && (e.L3 == 0)) {
+                        //     Log.debug(DebugPrint::Function::ZeroExport, "ze: loop: cfg: %d, state: %d, Regelabweichung is within tolerance, skip regulation", zeCfg.id, (uint8_t)zeCfg.state);
+                        //     break;
+                        // }
 
                         // Regelparameter
                         float Kp = zeCfg.Kp;
@@ -436,7 +438,12 @@ void ZeroExport::loop() {
                         y.L1 = yP.L1 + yI.L1 + yD.L1;
                         y.L2 = yP.L2 + yI.L2 + yD.L2;
                         y.L3 = yP.L3 + yI.L3 + yD.L3;
-                        // Begrenzung y
+                        // Begrenzung yMin (Toleranz)
+                        if ((y.Sum < zeCfg.powerTolerance) && (y.Sum > -zeCfg.powerTolerance)) y.Sum = 0;
+                        if ((y.L1 < zeCfg.powerTolerance) && (y.L1 > -zeCfg.powerTolerance)) y.L1 = 0;
+                        if ((y.L2 < zeCfg.powerTolerance) && (y.L2 > -zeCfg.powerTolerance)) y.L2 = 0;
+                        if ((y.L3 < zeCfg.powerTolerance) && (y.L3 > -zeCfg.powerTolerance)) y.L3 = 0;
+                        // Begrenzung yMax
                         if (y.Sum > 300000) y.Sum = 300000;
                         if (y.Sum < -300000) y.Sum = -300000;
                         if (y.L1 > 100000) y.L1 = 100000;
