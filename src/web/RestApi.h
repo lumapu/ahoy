@@ -22,7 +22,7 @@
 
 
 #if defined(ENABLE_PLUGIN_ZEROEXPORT)
-#include "../plugins/zeroExport/ZeroExport.hpp"
+#include "../plugins/zeroExport/ZeroExport.h"
 #endif
 #if defined(ENABLE_PLUGIN_POWERMETER)
 #include "../plugins/powermeter/Powermeter.hpp"
@@ -714,13 +714,13 @@ class RestApi {
 
             JsonArray grpArr = obj.createNestedArray(F("groups"));
 
-            this->ze->forEachCfg([grpArr](ZeroExportGroup& grp) {
+            this->ze->forEachCfg([grpArr](ZeroExport_Cfg& grp) {
                 JsonObject grpObj = grpArr.createNestedObject();
                 grpObj[F("enabled")] = grp.enabled;
                 grpObj[F("name")] = grp.name;
 
                 JsonArray ivArr = grpObj.createNestedArray(F("inverters"));
-                grp.loopThroughInverters([ivArr](ZeroExportGroupInverter *iv) {
+                grp.loopThroughInverters([ivArr](ZeroExport_Cfg_Inverter *iv) {
                     JsonObject ivObj = ivArr.createNestedObject();
                     ivObj[F("enabled")] = iv->enabled;
 

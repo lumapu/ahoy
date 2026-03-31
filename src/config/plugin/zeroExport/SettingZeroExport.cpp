@@ -6,8 +6,8 @@
 #if defined(ENABLE_PLUGIN_ZEROEXPORT) && defined(ENABLE_MQTT)
 
 #include "SettingZeroExport.h"
-#include "../../../plugins/zeroExport/ZeroExport.hpp"
-#include "../../../plugins/zeroExport/ZeroExportGroup.hpp"
+#include "../../../plugins/zeroExport/ZeroExport.h"
+#include "../../../plugins/zeroExport/ZeroExport_Cfg.h"
 
 SettingZeroExport::SettingZeroExport()
     : enabled {false}
@@ -33,9 +33,9 @@ void SettingZeroExport::toJson(JsonObject obj, bool includePassword) {
     obj["debug"] = this->debug;
     JsonArray grpArr = obj.createNestedArray("groups");
     if(nullptr != this->ze) {
-        ze->sortBy(&ZeroExportGroup::pos);
+        ze->sortBy(&ZeroExport_Cfg::pos);
         uint8_t pos = 0;
-        ze->forEachCfg([grpArr, &pos](ZeroExportGroup& grp) {
+        ze->forEachCfg([grpArr, &pos](ZeroExport_Cfg& grp) {
             JsonObject objCfg = grpArr.createNestedObject();
 
             // General
@@ -52,7 +52,7 @@ void SettingZeroExport::toJson(JsonObject obj, bool includePassword) {
 
             // Inverters
             JsonArray ivArr = objCfg.createNestedArray("inverters");
-            grp.loopThroughInverters([ivArr](ZeroExportGroupInverter* iv) {
+            grp.loopThroughInverters([ivArr](ZeroExport_Cfg_Inverter* iv) {
                 JsonObject oi = ivArr.createNestedObject();
                 oi["id"] = iv->id;
                 oi["enabled"] = iv->enabled;
@@ -98,7 +98,7 @@ void SettingZeroExport::fromJson(JsonObject obj, bool fromFile) {
             getVal<uint8_t>(grpObj, "id", &id);
             getVal<int8_t>(grpObj, "pos", &pos);
 
-            ZeroExportGroup* oldCfg = this->ze->findCfgById(id);
+            ZeroExport_Cfg* oldCfg = this->ze->findCfgById(id);
 
             if(-1 == pos) {
                 if(oldCfg != nullptr)
@@ -112,12 +112,12 @@ void SettingZeroExport::fromJson(JsonObject obj, bool fromFile) {
                         id = this->ze->getNextId();
 
                     // Create a new temporary configuration
-                    auto grp = std::make_unique<ZeroExportGroup>(id);
+                    auto grp = std::make_unique<ZeroExport_Cfg>(id);
                     grp->pos = pos;
 
                     // General
                     getVal<bool>(grpObj, "enabled", &grp->enabled);
-                    getChar(grpObj, "name", grp->name, ZeroExportGroup::MaxLengthName);
+                    getChar(grpObj, "name", grp->name, ZeroExport_Cfg::MaxLengthName);
 
                     // Powermeter
                     getVal<uint8_t>(grpObj, "pmId", &grp->pmId);
@@ -133,7 +133,7 @@ void SettingZeroExport::fromJson(JsonObject obj, bool fromFile) {
                             uint8_t idIv = grp->getNumberOfInverters();
                             if(ivObj.containsKey("id"))
                                 getVal<uint8_t>(ivObj, "id", &idIv);
-                            ZeroExportGroupInverter* iv = grp->addInverter(idIv);
+                            ZeroExport_Cfg_Inverter* iv = grp->addInverter(idIv);
 
                             bool removeInverter = false;
                             getVal<bool>(grpObj, "del", &removeInverter);

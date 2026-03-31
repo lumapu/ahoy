@@ -5,8 +5,8 @@
 
 #if defined(ENABLE_PLUGIN_ZEROEXPORT)
 
-#ifndef __ZEROEXPORT_GROUP_H__
-#define __ZEROEXPORT_GROUP_H__
+#ifndef __ZEROEXPORT_CFG_H__
+#define __ZEROEXPORT_CFG_H__
 
 #include <Arduino.h>
 #include <cstdint>
@@ -14,11 +14,11 @@
 #include <memory>
 #include <functional>
 
-#include "ZeroExportType.h"
+#include "ZeroExport_Type.h"
 #include "../powermeter/PowermeterType.h"
-#include "ZeroExportGroupInverter.hpp"
+#include "ZeroExport_Cfg_Inverter.h"
 
-class ZeroExportGroup {
+class ZeroExport_Cfg {
 //    public: /*types*/
 //        constexpr static uint8_t MaxLengthPmSrc = 100;
 //        constexpr static uint8_t MaxLengthPmJsonPath = 100;
@@ -39,24 +39,24 @@ class ZeroExportGroup {
         constexpr static uint32_t InverterStatistics_maxAge = 120000; // milliseconds
 
     public:
-        ZeroExportGroup(uint8_t id);
-        virtual ~ZeroExportGroup() = default;
+        ZeroExport_Cfg(uint8_t id);
+        virtual ~ZeroExport_Cfg() = default;
 
         // Non-copyable (unique_ptr makes copying invalid)
-        ZeroExportGroup(const ZeroExportGroup&) = delete;
-        ZeroExportGroup& operator=(const ZeroExportGroup&) = delete;
+        ZeroExport_Cfg(const ZeroExport_Cfg&) = delete;
+        ZeroExport_Cfg& operator=(const ZeroExport_Cfg&) = delete;
 
         // Movable (std::vector<unique_ptr> supports moving)
-        ZeroExportGroup(ZeroExportGroup&&) noexcept = default;
-        ZeroExportGroup& operator=(ZeroExportGroup&&) noexcept = default;
+        ZeroExport_Cfg(ZeroExport_Cfg&&) noexcept = default;
+        ZeroExport_Cfg& operator=(ZeroExport_Cfg&&) noexcept = default;
 
         uint8_t getNumberOfInverters();
-        ZeroExportGroupInverter* addInverter(uint8_t id);
-        bool removeInverter(ZeroExportGroupInverter* inv);
+        ZeroExport_Cfg_Inverter* addInverter(uint8_t id);
+        bool removeInverter(ZeroExport_Cfg_Inverter* inv);
         void clearInverters();
-        ZeroExportGroupInverter* findInverterById(uint8_t id);
-        void loopThroughInverters(std::function<bool(ZeroExportGroupInverter* iv)> cb);
-        void loopThroughInvertersSorted(std::function<bool(ZeroExportGroupInverter* iv)> cb, bool ascending);
+        ZeroExport_Cfg_Inverter* findInverterById(uint8_t id);
+        void loopThroughInverters(std::function<bool(ZeroExport_Cfg_Inverter* iv)> cb);
+        void loopThroughInvertersSorted(std::function<bool(ZeroExport_Cfg_Inverter* iv)> cb, bool ascending);
 
         void setPower(Powermeter_DataField target = Powermeter_DataField::PowerSum, int16_t power = 0);
         int16_t getPower(Powermeter_DataField target = Powermeter_DataField::PowerSum);
@@ -127,10 +127,10 @@ class ZeroExportGroup {
         uint8_t pmBufferPos[pmBufferFieldsMax];
         uint8_t pmBufferValues[pmBufferFieldsMax];
 
-        std::vector<std::unique_ptr<ZeroExportGroupInverter>> inverters;
+        std::vector<std::unique_ptr<ZeroExport_Cfg_Inverter>> inverters;
 
 };
 
-#endif /*__ZEROEXPORT_GROUP_H__*/
+#endif /*__ZEROEXPORT_CFG_H__*/
 
 #endif /*ENABLE_PLUGIN_ZEROEXPORT*/

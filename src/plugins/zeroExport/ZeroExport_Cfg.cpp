@@ -9,12 +9,12 @@
 
 #include <algorithm>
 #include <cstring>
-#include "ZeroExportGroup.hpp"
+#include "ZeroExport_Cfg.h"
 #include <esp_task_wdt.h>
 
 
 
-ZeroExportGroup::ZeroExportGroup(uint8_t id)
+ZeroExport_Cfg::ZeroExport_Cfg(uint8_t id)
     : id {id}
     , pos {0}
     , generation {0}
@@ -72,16 +72,16 @@ ZeroExportGroup::ZeroExportGroup(uint8_t id)
 
 
 
-uint8_t ZeroExportGroup::getNumberOfInverters() {
+uint8_t ZeroExport_Cfg::getNumberOfInverters() {
     return this->inverters.size();
 }
 
 
 
-ZeroExportGroupInverter* ZeroExportGroup::addInverter(uint8_t id) {
-    ZeroExportGroupInverter* retval = nullptr;
+ZeroExport_Cfg_Inverter* ZeroExport_Cfg::addInverter(uint8_t id) {
+    ZeroExport_Cfg_Inverter* retval = nullptr;
 
-    std::unique_ptr<ZeroExportGroupInverter> inverter {new ZeroExportGroupInverter(id)};
+    std::unique_ptr<ZeroExport_Cfg_Inverter> inverter {new ZeroExport_Cfg_Inverter(id)};
     retval = this->inverters.emplace_back(std::move(inverter)).get();
 
     return retval;
@@ -89,7 +89,7 @@ ZeroExportGroupInverter* ZeroExportGroup::addInverter(uint8_t id) {
 
 
 
-bool ZeroExportGroup::removeInverter(ZeroExportGroupInverter* inv) {
+bool ZeroExport_Cfg::removeInverter(ZeroExport_Cfg_Inverter* inv) {
     bool retval = false;
 
     uint8_t index = inv->id;
@@ -104,22 +104,22 @@ bool ZeroExportGroup::removeInverter(ZeroExportGroupInverter* inv) {
 
 
 
-void ZeroExportGroup::clearInverters() {
+void ZeroExport_Cfg::clearInverters() {
     this->inverters.clear();
 }
 
 
 
-ZeroExportGroupInverter* ZeroExportGroup::findInverterById(uint8_t id) {
-    ZeroExportGroupInverter* retval = nullptr;
-    if (auto lookup = std::find_if(this->inverters.begin(), this->inverters.end(), [id](const std::unique_ptr<ZeroExportGroupInverter> &inverter) { return inverter->getId() == id; }); lookup != this->inverters.end())
+ZeroExport_Cfg_Inverter* ZeroExport_Cfg::findInverterById(uint8_t id) {
+    ZeroExport_Cfg_Inverter* retval = nullptr;
+    if (auto lookup = std::find_if(this->inverters.begin(), this->inverters.end(), [id](const std::unique_ptr<ZeroExport_Cfg_Inverter> &inverter) { return inverter->getId() == id; }); lookup != this->inverters.end())
         retval = lookup->get();
     return retval;
 }
 
 
 
-void ZeroExportGroup::loopThroughInverters(std::function<bool(ZeroExportGroupInverter* iv)> cb) {
+void ZeroExport_Cfg::loopThroughInverters(std::function<bool(ZeroExport_Cfg_Inverter* iv)> cb) {
     for(auto&& iv : this->inverters) {
         esp_task_wdt_reset();
         if(!cb(iv.get()))
@@ -129,15 +129,15 @@ void ZeroExportGroup::loopThroughInverters(std::function<bool(ZeroExportGroupInv
 
 
 
-void ZeroExportGroup::loopThroughInvertersSorted(std::function<bool(ZeroExportGroupInverter* iv)> cb, bool ascending) {
-    std::vector<ZeroExportGroupInverter*> sorted;
+void ZeroExport_Cfg::loopThroughInvertersSorted(std::function<bool(ZeroExport_Cfg_Inverter* iv)> cb, bool ascending) {
+    std::vector<ZeroExport_Cfg_Inverter*> sorted;
     sorted.reserve(this->inverters.size());
 
     for (auto& iv : this->inverters) {
         sorted.push_back(iv.get());
     }
 
-    std::sort(sorted.begin(), sorted.end(), [ascending](ZeroExportGroupInverter* a, ZeroExportGroupInverter* b) {
+    std::sort(sorted.begin(), sorted.end(), [ascending](ZeroExport_Cfg_Inverter* a, ZeroExport_Cfg_Inverter* b) {
         if (ascending)
             return a->limitProzent < b->limitProzent;
         else
@@ -153,7 +153,7 @@ void ZeroExportGroup::loopThroughInvertersSorted(std::function<bool(ZeroExportGr
 
 
 
-uint8_t ZeroExportGroup::getBufferIndex(Powermeter_DataField target) {
+uint8_t ZeroExport_Cfg::getBufferIndex(Powermeter_DataField target) {
     uint8_t i = 0;
     switch (target) {
         case Powermeter_DataField::PowerL1:
@@ -178,7 +178,7 @@ uint8_t ZeroExportGroup::getBufferIndex(Powermeter_DataField target) {
 
 
 
-void ZeroExportGroup::setPower(Powermeter_DataField target, int16_t power) {
+void ZeroExport_Cfg::setPower(Powermeter_DataField target, int16_t power) {
     uint8_t i = getBufferIndex(target);
     this->pmBufferPos[i] = (this->pmBufferPos[i] + 1) % this->pmBufferValuesMax;
     this->pmBuffer[i][this->pmBufferPos[i]] = power;
@@ -192,7 +192,7 @@ void ZeroExportGroup::setPower(Powermeter_DataField target, int16_t power) {
 
 
 
-int16_t ZeroExportGroup::getPower(Powermeter_DataField target) {
+int16_t ZeroExport_Cfg::getPower(Powermeter_DataField target) {
     uint8_t i = getBufferIndex(target);
     uint8_t j = this->pmBufferPos[i];
     this->pmBufferValues[i] = 0;
@@ -213,7 +213,7 @@ int16_t ZeroExportGroup::getPower(Powermeter_DataField target) {
 
 
 
-int16_t ZeroExportGroup::getPowerMin(Powermeter_DataField target) {
+int16_t ZeroExport_Cfg::getPowerMin(Powermeter_DataField target) {
     uint8_t i = getBufferIndex(target);
     int16_t min = 0;
     for (uint8_t j = 0; j < this->pmBufferValuesMax; j++) {
@@ -229,7 +229,7 @@ int16_t ZeroExportGroup::getPowerMin(Powermeter_DataField target) {
 
 
 
-int16_t ZeroExportGroup::getPowerAvg(Powermeter_DataField target) {
+int16_t ZeroExport_Cfg::getPowerAvg(Powermeter_DataField target) {
     uint8_t i = getBufferIndex(target);
     int32_t avg = 0;
     for (uint8_t j = 0; j < this->pmBufferValuesMax; j++) {
@@ -243,7 +243,7 @@ int16_t ZeroExportGroup::getPowerAvg(Powermeter_DataField target) {
 
 
 
-int16_t ZeroExportGroup::getPowerMax(Powermeter_DataField target) {
+int16_t ZeroExport_Cfg::getPowerMax(Powermeter_DataField target) {
     uint8_t i = getBufferIndex(target);
     int16_t max = 0;
     for (uint8_t j = 0; j < this->pmBufferValuesMax; j++) {
@@ -259,7 +259,7 @@ int16_t ZeroExportGroup::getPowerMax(Powermeter_DataField target) {
 
 
 
-uint8_t ZeroExportGroup::getPowerNewValues(Powermeter_DataField target) {
+uint8_t ZeroExport_Cfg::getPowerNewValues(Powermeter_DataField target) {
     uint8_t i = getBufferIndex(target);
     return this->pmBufferValues[i];
 }
