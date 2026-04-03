@@ -235,7 +235,7 @@
                     sysRow("{#DEVICE_NAME}", obj.device_name),
                     sysRow("{#UPTIME}", parseUptime(obj.generic.ts_uptime)),
                     sysRow("{#REBOOT_REASON}", obj.chip.reboot_reason),
-                    sysRow("{#ENVIRONMENT}", obj.generic.env + " ({#BUILD_OPTIONS}: " + obj.generic.modules + ")"),
+                    sysRow("{#ENVIRONMENT}", obj.generic.env),
                     sysRow("Version", obj.generic.version + " - " + obj.generic.build),
                     sysRow("Chip", "CPU: " + obj.chip.cpu_freq + "MHz, " + obj.chip.cores + " Core(s)"),
                     sysRow("Chip Model", obj.chip.model)
