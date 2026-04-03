@@ -59,7 +59,17 @@ void PubMqttDiscovery::sendConfig(std::string devName, std::string mqttTopic, st
         obj["unit_of_meas"] = AhoyLib::ParserHelper::fieldUnitToChar(static_cast<AhoyLib::InverterField>(topic.field));
         obj["exp_aft"] = 86400; // 1 day // MQTT_INTERVAL + 5;
         obj["dev_cla"] = fieldToDeviceClass(static_cast<AhoyLib::InverterField>(topic.field));
-        obj["stat_cla"] = "measurement";
+
+        switch(static_cast<AhoyLib::InverterField>(topic.field)) {
+            case AhoyLib::InverterField::YieldDay:
+            case AhoyLib::InverterField::YieldTotal:
+            obj["stat_cla"] = "total_increasing";
+            break;
+
+            default:
+            obj["stat_cla"] = "measurement";
+            break;
+        }
 
         JsonObject dev = obj.createNestedObject("dev");
 
