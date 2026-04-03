@@ -55,11 +55,17 @@ ZeroExport_Cfg::ZeroExport_Cfg(uint8_t id)
     , lastRefresh {0}
     , wait {60000}
 
-    , mainSwitch {false}
+    // , mainSwitch {false}
 
     , eSum {0, 0, 0, 0}
     , eOld {0, 0, 0, 0}
     , y {0}
+
+    , batType {Battery_DataField::None}
+    , batValue {0}
+    , batValueOn {100}
+    , batValueOff {0}
+    , batSwitch {false}
 
     , pmBuffer {{0}}
     , pmBufferPos {0}

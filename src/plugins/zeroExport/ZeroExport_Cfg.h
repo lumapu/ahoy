@@ -15,8 +15,9 @@
 #include <functional>
 
 #include "ZeroExport_Type.h"
-#include "../powermeter/PowermeterType.h"
 #include "ZeroExport_Cfg_Inverter.h"
+#include "../powermeter/Powermeter_Type.h"
+#include "../battery/Battery_Type.h"
 
 class ZeroExport_Cfg {
 //    public: /*types*/
@@ -115,11 +116,18 @@ class ZeroExport_Cfg {
         uint32_t lastRefresh;
         uint16_t wait;
 
-        bool mainSwitch;
+        // bool mainSwitch;
 
         ZeroExport_PowerData eSum;
         ZeroExport_PowerData eOld;
         ZeroExport_PowerData y;
+
+        // Battery
+        Battery_DataField batType;
+        float batValue;
+        float batValueOn;
+        float batValueOff;
+        bool batSwitch;
 
     private:
         // Powermeter

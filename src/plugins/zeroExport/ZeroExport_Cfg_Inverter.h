@@ -10,7 +10,7 @@
 
 #include <cstdint>
 
-#include "../powermeter/PowermeterType.h"
+#include "../powermeter/Powermeter_Type.h"
 #include "../powermeter/PowermeterCfg.hpp"
 #include "ZeroExport_Type.h"
 

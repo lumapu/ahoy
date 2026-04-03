@@ -21,9 +21,10 @@
 #include "../../utils/mqttHelper.h"
 #include "utils/DynamicJsonHandler.h"
 #include "../../config/plugin/zeroExport/SettingZeroExport.h"
-#include "../powermeter/PowermeterType.h"
-#include "../battery/Battery.hpp"
-#include "../battery/BatteryCfg.hpp"
+#include "../powermeter/Powermeter_Type.h"
+// #include "../battery/Battery.hpp"
+// #include "../battery/BatteryCfg.hpp"
+#include "../battery/Battery_Type.h"
 
 #include "../../config/SettingMqtt.h"
 #include "../../publisher/mqtt/PubMqtt.hpp"
@@ -55,6 +56,7 @@ class ZeroExport : public Component, public ConfigRegistry<ZeroExport_Cfg> {
     private:
         void eventInverterDataUpdate(const uint8_t index, const AhoyLib::InverterField field, const DataManagement::DataPoint point);
         void eventPowermeterDataUpdate(const uint8_t index, const Powermeter_DataField field, const DataManagement::DataPoint& point);
+        void eventBatteryDataUpdate(const uint8_t index, const Battery_DataField field, const DataManagement::DataPoint& point);
 
         void mqttSubscribe(String gr, String payload);
         void mqttPublish(String gr, String payload, bool retain = false);
@@ -73,7 +75,7 @@ class ZeroExport : public Component, public ConfigRegistry<ZeroExport_Cfg> {
         bool isInitialized;
         uint32_t lastRun;
 
-        Battery* bat;
+        // Battery* bat;
 
         DynamicJsonHandler _log;
 
