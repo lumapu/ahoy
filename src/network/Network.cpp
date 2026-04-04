@@ -86,10 +86,14 @@ bool Network::getAvailNetworks(JsonObject obj) {
     if(n > 0) {
         JsonArray nets = obj.createNestedArray(F("networks"));
         int sort[n];
+        char bssidStr[18];
         sortRSSI(&sort[0], n);
         for (int i = 0; i < n; ++i) {
-            nets[i][F("ssid")] = WiFi.SSID(sort[i]);
-            nets[i][F("rssi")] = WiFi.RSSI(sort[i]);
+            nets[i]["ssid"] = WiFi.SSID(sort[i]);
+            nets[i]["rssi"] = WiFi.RSSI(sort[i]);
+            uint8_t *bssid = WiFi.BSSID(sort[i]);
+            snprintf(bssidStr, 18, "%02X:%02X:%02X:%02X:%02X:%02X", bssid[0], bssid[1], bssid[2], bssid[3], bssid[4], bssid[5]);
+            nets[i]["bssid"] = String(bssidStr);
         }
     }
     this->scanActive = false;

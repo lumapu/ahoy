@@ -416,45 +416,46 @@ class RestApi {
             #else
                 obj[F("wired")]        = false;
             #endif
-            obj[F("wifi_rssi")]   = (WiFi.status() != WL_CONNECTED) ? 0 : WiFi.RSSI();
-            obj[F("ts_uptime")]   = Timer.getUptime();
-            obj[F("ts_now")]      = Timer.getTimestamp();
-            obj[F("version")]     = String(VERSION_STRING);
-            obj[F("modules")]     = String(MODULE_VERSION_STRING);
-            obj[F("build")]       = String(AUTO_GIT_HASH);
-            obj[F("env")]         = String(ENV_NAME);
-            obj[F("host")]        = mConfig->sys.deviceName;
+            obj["wifi_rssi"]   = (WiFi.status() != WL_CONNECTED) ? 0 : WiFi.RSSI();
+            obj["ts_uptime"]   = Timer.getUptime();
+            obj["ts_now"]      = Timer.getTimestamp();
+            obj["version"]     = String(VERSION_STRING);
+            obj["modules"]     = String(MODULE_VERSION_STRING);
+            obj["build"]       = String(AUTO_GIT_HASH);
+            obj["env"]         = String(ENV_NAME);
+            obj["host"]        = mConfig->sys.deviceName;
             if(nullptr != request)
-                obj[F("menu_prot")]   = this->app->isProtected(request->client()->remoteIP().toString().c_str(), "", true);
+                obj["menu_prot"]   = this->app->isProtected(request->client()->remoteIP().toString().c_str(), "", true);
             else if(nullptr != ip)
-                obj[F("menu_prot")] = this->app->isProtected(ip, "", true);
-            obj[F("menu_mask")]   = (uint16_t)(mConfig->sys.protectionMask );
-            obj[F("menu_protEn")] = mConfig->sys.adminPwd.length() > 0;
-            obj[F("cst_lnk")]     = mConfig->web.customLink;
-            obj[F("cst_lnk_txt")] = mConfig->web.customLinkText;
-            obj[F("region")]      = mConfig->sys.region;
-            obj[F("timezone")]    = mConfig->sys.timezone;
+                obj["menu_prot"] = this->app->isProtected(ip, "", true);
+            obj["menu_mask"]   = (uint16_t)(mConfig->sys.protectionMask );
+            obj["menu_protEn"] = mConfig->sys.adminPwd.length() > 0;
+            obj["cst_lnk"]     = mConfig->web.customLink;
+            obj["cst_lnk_txt"] = mConfig->web.customLinkText;
+            obj["region"]      = mConfig->sys.region;
+            obj["timezone"]    = mConfig->sys.timezone;
+            obj["online_update"]  = mConfig->sys.onlineUpdate;
 
             #if defined(ENABLE_PLUGIN_POWERMETER)
-            obj[F("pm")] = (bool)mConfig->powermeter.enabled;
+            obj["pm"] = (bool)mConfig->powermeter.enabled;
             #endif
             #if defined(ENABLE_PLUGIN_BATTERY)
-            obj[F("bat")] = (bool)mConfig->battery.enabled;
+            obj["bat"] = (bool)mConfig->battery.enabled;
             #endif
             #if defined(ENABLE_PLUGIN_ZEROEXPORT) && defined(ENABLE_MQTT)
-            obj[F("ze")]  = (bool)mConfig->zeroExport.enabled;
+            obj["ze"]  = (bool)mConfig->zeroExport.enabled;
             #endif
             #if defined(ENABLE_PLUGIN_CONSUMER) && defined(ENABLE_MQTT)
-            obj[F("con")]  = (bool)mConfig->consumer.enabled;
+            obj["con"]  = (bool)mConfig->consumer.enabled;
             #endif
             #if defined(ENABLE_PLUGIN_FORECAST)
-            obj[F("fo")] = (bool)mConfig->forecast.enabled;
+            obj["fo"] = (bool)mConfig->forecast.enabled;
             #endif
             #if defined(ENABLE_PLUGIN_CASHFLOW)
-            obj[F("cf")] = (bool)mConfig->cashflow.enabled;
+            obj["cf"] = (bool)mConfig->cashflow.enabled;
             #endif
             #if defined(ENABLE_PLUGIN_HISTORY)
-            obj[F("hist")] = true;
+            obj["hist"] = true;
             #endif
         }
 
@@ -1175,6 +1176,9 @@ class RestApi {
             #endif
                 else if(cmd == F("save_wifi")) {
                     this->app->setWifiCredentials(jsonIn);
+                } else if(cmd == "set_privacy") {
+                    mConfig->sys.onlineUpdate = jsonIn["online"];
+                    mConfig->sys.anonymousStatistics = jsonIn["stats"];
                 } else {
                     jsonOut[F("error")] = F("ERR_UNKNOWN_CMD");
                     retval = false;

@@ -16,6 +16,7 @@
 #include <cctype>
 
 #include <Arduino.h>
+#include "Update.h"
 
 #include <mbedtls/base64.h>
 
@@ -26,6 +27,9 @@
 #include "../../utils/DebugPrint.hpp"
 
 #include "HttpRequestContext.hpp"
+#include "HttpClientBufferStream.hpp"
+
+
 
 // @todo: add counters for statistics (requests, failures, timeouts, etc.)
 
@@ -50,6 +54,7 @@ class HttpClientQueue : public Component {
     public: /*types*/
         static constexpr TickType_t MutexTimeout = 2000; // ms
         static constexpr uint16_t HttpResponseTimeout = 5000; // ms
+        static constexpr uint16_t OTATimeout = 20000; // ms
 
         using Callback = HttpClientRequest::Callback;
 
@@ -93,23 +98,32 @@ class HttpClientQueue : public Component {
             for(auto& ctx : activeRequests) {
                 if(!ctx) continue;
 
-                if (ctx->finalize.load()) {
-                    ctx->finalize.store(false);
+                if (ctx->finalize.exchange(false)) {
                     if (ctx->client) { //ctx->connectionClose &&
-                        ctx->client->close(true);
+                        ctx->client->close();
 
-                        ctx->parseHeaders();
-                        if(ctx->responseComplete) {
-                            std::string body = ctx->response->substr(ctx->bodyStart);
-                            ctx->request.callback(ctx->httpCode, body);
+                        if (ctx->isOtaRequest) {
+                            if (ctx->otaBytes > 0 && Update.end(true)) {
+                                Log.info("Update success, wrote: %u bytes", ctx->otaBytes);
+                                ctx->request.callback(0, "9999999");
+                            } else {
+                                Log.error("Update failed: %s", Update.errorString());
+                                ctx->request.callback(-3, Update.errorString());
+                            }
                         } else {
-                            ctx->request.callback(-2, ""); // response not complete
+                            ctx->parseHeaders();
+                            if(ctx->responseComplete) {
+                                std::string body = ctx->response->substr(ctx->bodyStart);
+                                ctx->request.callback(ctx->httpCode, body);
+                            } else {
+                                ctx->request.callback(-2, ""); // response not complete
+                            }
                         }
 
                         removeActiveRequest(ctx);
                     }
                 } else if(ctx->hasError.load()) {
-                    ctx->client->close(true);
+                    ctx->client->close();
                         ctx->request.callback(-1, ""); // error occured
 
                     removeActiveRequest(ctx);
@@ -145,6 +159,18 @@ class HttpClientQueue : public Component {
                 return true;
             }
 
+            return false;
+        }
+
+        bool addOta(const std::string& url, Callback callback) {
+            if (!this->networkConnected.load())
+                return false;
+
+            SemaphoreLock lock(requestMutex, MutexTimeout);
+            if (lock) {
+                requestQueue.emplace_back(url, "", std::move(callback), true);
+                return true;
+            }
             return false;
         }
 
@@ -215,6 +241,7 @@ class HttpClientQueue : public Component {
                 client, slot, req
             );
 
+            context->isOtaRequest = req.isOta;
             activeRequests.emplace_back(context);
 
             // weak refs for lambda captures to avoid cyclic references
@@ -244,6 +271,46 @@ class HttpClientQueue : public Component {
                 if (!context)
                     return;
 
+                if (context->isOtaRequest) {
+                    if (!context->headerParsed) {
+                        context->response->append((char*)data, len);
+                        if (!context->parseHeaders()) return;
+                        context->isResponseComplete(); // get body start
+
+                        size_t bodyLen = len - context->bodyStart;
+                        const uint8_t* bodyPtr = (uint8_t*)data + (len - bodyLen);
+
+                        int totalSize = context->contentLength > 0 ? context->contentLength : 0xffffffff;
+
+                        if (!Update.begin(totalSize)) {
+                            Log.error("Update.begin() failed, not enough space?");
+                            context->hasError.store(true);
+                            return;
+                        }
+
+                        context->response->clear();
+                        context->response->shrink_to_fit();
+
+                        if (bodyLen > 0) {
+                            BufferStream stream(bodyPtr, bodyLen);
+                            Update.write(stream);
+                            context->otaBytes += bodyLen;
+                            client->ack(len);
+                        }
+                    } else {
+                        Update.write((uint8_t*)data, len);
+                        context->otaBytes += len;
+                        client->ack(len);
+
+
+                        if (context->contentLength > 0 && context->otaBytes >= (size_t)context->contentLength) {
+                            context->finalize.store(true);
+                        } else
+                            context->request.callback(context->contentLength, std::to_string(context->otaBytes));
+                    }
+                    return;
+                }
+
                 context->response->append((char*)data, len);
 
                 if (!context->parseHeaders())
@@ -260,7 +327,7 @@ class HttpClientQueue : public Component {
                 auto context = weakContext.lock();
                 if (!context) return;
 
-                context->timeout.store(millis() + HttpResponseTimeout);
+                context->timeout.store(millis() + ((context->isOtaRequest) ? OTATimeout :  HttpResponseTimeout));
 
                 std::string request = std::string("GET ") + path.c_str() + " HTTP/1.1\r\n" +
                                 "Host: " + host.c_str() + "\r\n" +

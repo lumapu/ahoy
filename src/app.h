@@ -612,11 +612,7 @@ class app : public IApp, ComponentControl {
         #endif
         // Plugin Cashflow - Ende
 
-        // Plugin Powermeter || Consumer || ZeroExport || Battery || Forecast || Cashflow
-        #if defined(ENABLE_PLUGIN_POWERMETER) || defined(ENABLE_PLUGIN_CONSUMER) || defined(ENABLE_PLUGIN_ZEROEXPORT) || defined(ENABLE_PLUGIN_BATTERY) || defined(ENABLE_PLUGIN_FORECAST) || defined(ENABLE_PLUGIN_CASHFLOW)
-            HttpClientQueue httpQueue;
-        #endif
-        // Plugin Powermeter || Consumer || ZeroExport || Battery - Ende
+        HttpClientQueue httpQueue;
 
         #if defined(ENABLE_SIMULATOR)
         Simulator simulator;

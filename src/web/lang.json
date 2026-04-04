@@ -99,124 +99,160 @@
              "name": "wizard.html",
             "list": [
                 {
-                    "token": "WELCOME",
-                    "en": "Welcome to AhoyDTU",
-                    "de": "Willkommen bei AhoyDTU",
-                    "fr": "Bienvenue sur AhoyDTU"
+                    "token": "SCANNING",
+                    "en": "scanning ...",
+                    "de": "suche ...",
+                    "fr": "recherche ..."
                 },
                 {
-                    "token": "NETWORK_SETUP",
-                    "en": "Network Setup",
-                    "de": "Netzwerkeinstellung",
-                    "fr": "Configuration du r&eacute;seau"
+                    "token": "SET_SSID_MANUALLY",
+                    "en": "Set SSID manually",
+                    "de": "SSID eingeben",
+                    "fr": "Entrez le SSID"
                 },
                 {
-                    "token": "CHOOSE_WIFI",
-                    "en": "Choose your WiFi Network",
-                    "de": "W&auml;hle dein WiFi Netzwerk aus",
-                    "fr": "Choisissez votre r&eacute;seau WiFi"
+                    "token": "SSID_OF_LOCAL_NETWORK",
+                    "en": "SSID of your local network",
+                    "de": "SSID des lokalen Netzwerks",
+                    "fr": "SSID du r&eacute;seau local"
                 },
                 {
-                    "token": "WIFI_MANUAL",
-                    "en": "... or name it manually",
-                    "de": "... oder nenne es hier",
-                    "fr": "... ou nommez-le manuellement"
+                    "token": "SSID_IS_HIDDEN",
+                    "en": "SSID is hidden",
+                    "de": "versteckte SSID",
+                    "fr": "SSID cach&eacute;"
                 },
                 {
-                    "token": "WIFI_PASSWORD",
-                    "en": "WiFi Password",
-                    "de": "WiFi Passwort",
-                    "fr": "Mot de passe Wi-Fi"
+                    "token": "SET_PASSWORD_FOR",
+                    "en": "set password for",
+                    "de": "Passwort setzen f&uuml;r",
+                    "fr": "D&eacute;finir le mot de passe pour"
                 },
                 {
-                    "token": "STOP_WIZARD",
-                    "en": "stop wizard",
-                    "de": "Einrichtung beenden",
-                    "fr": "arr&ecirc;ter la configuration"
+                    "token": "WAIT_FOR_CONNECTION",
+                    "en": "Wait for connection",
+                    "de": "warte auf Verbindung",
+                    "fr": "en attente de connexion"
                 },
                 {
-                    "token": "BTN_NEXT",
-                    "en": "next >>",
-                    "de": "speichern >>",
-                    "fr": "suivant >>"
+                    "token": "CONNECTION_TO",
+                    "en": "connecting to",
+                    "de": "verbinde zu",
+                    "fr": "se connecter &aacute;"
                 },
                 {
-                    "token": "BTN_REBOOT",
-                    "en": "reboot >>",
-                    "de": "Ahoy neustarten >>",
-                    "fr": "red&eacute;marrer >>"
+                    "token": "CONNECTION_ESTABLISHED",
+                    "en": "Connection established",
+                    "de": "Verbindung hergestellt",
+                    "fr": "Connexion &eacute;tablie"
                 },
                 {
-                    "token": "TEST_CONNECTION",
-                    "en": "Test Connection",
-                    "de": "Verbindung wird &uuml;berpr&uuml;ft",
-                    "fr": "Tester la connexion"
+                    "token": "CONNECTED_TO",
+                    "en": "connected to",
+                    "de": "verbunden mit",
+                    "fr": "attach&eacute; &aacute;"
                 },
                 {
-                    "token": "TRY_TO_CONNECT",
-                    "en": "AhoyDTU is trying to connect to your WiFi",
-                    "de": "AhoyDTU versucht eine Verbindung mit Deinem Netzwerk herzustellen",
-                    "fr": "AhoyDTU essaie de se connecter à votre WiFi"
+                    "token": "IP_ADDRESS",
+                    "en": "IP address",
+                    "de": "IP-Adresse",
+                    "fr": "Adresse IP"
                 },
                 {
-                    "token": "CONNECTING",
-                    "en": "connecting ...",
-                    "de": "verbinde ...",
-                    "fr": "connexion..."
+                    "token": "EXIT_WIZARD",
+                    "en": "cancel wizard",
+                    "de": "Einrichtung abbrechen",
+                    "fr": "Annuler la configuration"
                 },
                 {
-                    "token": "NETWORK_SUCCESS",
-                    "en": "success, got following IP in your network: ",
-                    "de": "Verbindung erfolgreich. AhoyDTU hat die folgende IP bekommen: ",
-                    "fr": "succ&egrave;s, l'adresse IP suivante &acirc; &eacute;t&eacute; obtenue sur votre r&eacute;seau :"
+                    "token": "NEXT",
+                    "en": "next",
+                    "de": "weiter",
+                    "fr": "plus loin"
                 },
                 {
-                    "token": "BTN_FINISH",
-                    "en": "Finish >>",
-                    "de": "Fertig >>",
-                    "fr": "Terminer >>"
+                    "token": "BACK",
+                    "en": "back",
+                    "de": "zur&uuml;ck",
+                    "fr": "dos"
                 },
                 {
-                    "token": "NUM_NETWORKS_FOUND",
-                    "en": "Network(s) found",
-                    "de": "Netzwerk(e) gefunden",
-                    "fr": "R&eacute;seau(x) trouv&eacute;(s)"
+                    "token": "CONNECTION_TIMEOUT",
+                    "en": "connection timeout",
+                    "de": "Zeit&uuml;berschreitung",
+                    "fr": "D&eacute;lai de connexion"
                 },
                 {
-                    "token": "PIN_OFF",
-                    "en": "off / default",
-                    "de": "aus / Standard",
-                    "fr": "d&eacute;sactiv&eacute;; / par d&eacute;faut"
+                    "token": "RESTART",
+                    "en": "restart",
+                    "de": "von vorne beginnen",
+                    "fr": "recommencer"
                 },
                 {
-                    "token": "PIN_NO_IRQ",
-                    "en": "no IRQ!",
-                    "de": "kein Interrupt!",
-                    "fr": "pas d'IRQ !"
+                    "token": "SETUP_WIFI",
+                    "en": "Setup WiFi connection",
+                    "de": "WiFi einrichten",
+                    "fr": "Configurer le Wi-Fi"
                 },
                 {
-                    "token": "PIN_INPUT_ONLY",
-                    "en": "in only",
-                    "de": "nur Eingang",
-                    "fr": "entr&eacute;e seulement"
+                    "token": "RESCAN",
+                    "en": "rescan",
+                    "de": "neu suchen",
+                    "fr": "chercher"
                 },
                 {
-                    "token": "PIN_DONT_USE",
-                    "en": "DONT USE",
-                    "de": "nicht benutzen",
-                    "fr": "NE PAS UTILISER"
+                    "token": "HIDDEN_SSID",
+                    "en": "hidden SSID",
+                    "de": "versteckte SSID",
+                    "fr": "SSID cach&eacute;"
                 },
                 {
-                    "token": "PIN_NOT_AVAIL",
-                    "en": "not available",
-                    "de": "nicht verf&uuml;gbar",
-                    "fr": "pas disponible"
+                    "token": "PRIVACY_SETTINGS",
+                    "en": "Privacy Settings",
+                    "de": "Privatsph&auml;reneinstellungen",
+                    "fr": "Param&eacute;tres de confidentialit&eacute;"
                 },
                 {
-                    "token": "ETH_ENABLE",
-                    "en": "Ethernet enable",
-                    "de": "Ethernet aktivieren",
-                    "fr": "Ethernet activ&eacute;"
+                    "token": "ONLINE_UPDATE",
+                    "en": "Enable Online Update / Version check",
+                    "de": "Online Update / Versionspr&uuml;fung aktivieren",
+                    "fr": "Activer la mise &aacute; jour en ligne / la v&eacute;rification de version"
+                },
+                {
+                    "token": "ANONYMOUS_STATISTICS",
+                    "en": "Send anonymous statistics",
+                    "de": "anonyme Statistiken senden",
+                    "fr": "envoyer des statistiques anonymes"
+                },
+                {
+                    "token": "FINISH",
+                    "en": "finish",
+                    "de": "Abschlie&szlig;en",
+                    "fr": "complet"
+                },
+                {
+                    "token": "AHOY_READY",
+                    "en": "Ahoy is ready",
+                    "de": "Ahoy ist einsatzbereit",
+                    "fr": "Ahoy est pret &aacute; l'emploi"
+                },
+                {
+                    "token": "AP_DISABLE",
+                    "en": "AP will be disabled in 10 seconds",
+                    "de": "AP wird in 10 Sekunden deaktiviert",
+                    "fr": "Le point d'acc&eacute;s sera d&eacute;sactiv&eacute; dans 10 secondes"
+                },
+                {
+                    "token": "PAGE_CLOSE",
+                    "en": "this page can be closed now",
+                    "de": "diese Seite kann geschlossen werden",
+                    "fr": "Cette page peut etre ferm&eacute;e"
+                },
+                {
+                    "token": "AHOY_ACCESSIBLE",
+                    "en": "Ahoy will be accessible with this IP address:",
+                    "de": "Ahoy ist unter dieser IP Adresse erreichbar:",
+                    "fr": "Ahoy est joignable &aacute; cette adresse IP:"
                 }
             ]
         },
@@ -336,6 +372,18 @@
                     "en": "Timezone",
                     "de": "Zeitzone",
                     "fr": "Fuseau horaire"
+                },
+                {
+                    "token": "ONLINE_UPDATE",
+                    "en": "Enable Online Update / Version check",
+                    "de": "Online Update / Versionspr&uuml;fung aktivieren",
+                    "fr": "Activer la mise &aacute; jour en ligne / la v&eacute;rification de version"
+                },
+                {
+                    "token": "ANONYMOUS_STATISTICS",
+                    "en": "Send anonymous statistics",
+                    "de": "anonyme Statistiken senden",
+                    "fr": "envoyer des statistiques anonymes"
                 },
                 {
                     "token": "CUSTOM_LINK",
@@ -802,7 +850,7 @@
                 {
                     "token": "FACTORY_CONFIRM",
                     "en": "are you sure to clear all settings?",
-                    "de": "Willst alle Einstellungen zur&uuml;ckzusetzen?",
+                    "de": "Alle Einstellungen zur&uuml;ckzusetzen?",
                     "fr": "es-tu s&ucirc;r de vouloir effacer tous les param&egrave;tres?"
                 },
                 {
@@ -3124,16 +3172,46 @@
             "name": "update.html",
             "list": [
                 {
+                    "token": "ONLINE_UPDATE",
+                    "en": "Online Update / Switch Language",
+                    "de": "Online Update / Sprache &auml;ndern",
+                    "fr": "Mise &aacute; jour en ligne / Changement de langue"
+                },
+                {
                     "token": "SELECT_FILE",
                     "en": "Select firmware file",
                     "de": "Firmware Datei ausw&auml;hlen",
                     "fr": "S&eacute;lectionnez le fichier du micrologiciel"
                 },
                 {
-                    "token": "BTN_UPDATE",
-                    "en": "Update",
-                    "de": "aktualisieren",
-                    "fr": "Mise &agrave; jour"
+                    "token": "FIRMWARE_UPDATE",
+                    "en": "Firmware Update",
+                    "de": "Firmware aktualisieren",
+                    "fr": "Mettre &aacute; jour le micrologiciel"
+                },
+                {
+                    "token": "FAILED_TO_LOAD_VERSIONS",
+                    "en": "Failed to load versions",
+                    "de": "Laden von Versionen fehlgeschlagen",
+                    "fr": "Le chargement de la version a &eacute;chou&eacute;"
+                },
+                {
+                    "token": "INSTALLED_VERSION",
+                    "en": "Installed Version",
+                    "de": "Installierte Version",
+                    "fr": "Version install&eacute;e"
+                },
+                {
+                    "token": "NEW_VERSION",
+                    "en": "New Version",
+                    "de": "neue Version",
+                    "fr": "nouvelle version"
+                },
+                {
+                    "token": "LANGUAGE",
+                    "en": "Language",
+                    "de": "Sprache",
+                    "fr": "Langue"
                 },
                 {
                     "token": "BTN_UPDATE",
@@ -3143,9 +3221,9 @@
                 },
                 {
                     "token": "DOWNLOADS",
-                    "en": "Download latest Release and Development versions (without login)",
-                    "de": "Lade die letzte Releaseversion oder Entwicklerversion herunter (ohne Login)",
-                    "fr": "T&eacute;l&eacute;chargez les derni&egrave;res versions de release et de d&eacute;veloppement (sans connexion)"
+                    "en": "Download latest Release versions (without login)",
+                    "de": "Lade die letzte Releaseversion herunter (ohne Login)",
+                    "fr": "T&eacute;l&eacute;chargez les derni&egrave;res versions de release (sans connexion)"
                 },
                 {
                     "token": "INSTALLED_VERSION",

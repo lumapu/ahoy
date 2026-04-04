@@ -749,8 +749,8 @@ div.chartdivContainer span {
 }
 
 .wizard #wrapper {
-    max-width: 400px;
-    max-height: 600px;
+    max-width: 600px;
+    max-height: 90%;
 }
 
 .wizard #content {

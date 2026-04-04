@@ -14,6 +14,8 @@ SettingSystem::SettingSystem()
     , schedReboot {false}
     , region {RegionEurope}
     , timezone {Timezone}
+    , onlineUpdate {true}
+    , anonymousStatistics {true}
 {
     setDefaultDeviceName(this->deviceName);
 }
@@ -36,6 +38,8 @@ void SettingSystem::toJson(JsonObject obj, bool includePassword) {
     obj["reb"] = (bool) this->schedReboot;
     obj["region"] = this->region;
     obj["timezone"] = this->timezone;
+    obj["online_update"] = this->onlineUpdate;
+    obj["anonymous_stats"] = this->anonymousStatistics;
 }
 
 void SettingSystem::fromJson(JsonObject obj, bool fromFile) {
@@ -46,6 +50,8 @@ void SettingSystem::fromJson(JsonObject obj, bool fromFile) {
     getVal<bool>(obj, "reb", &this->schedReboot);
     getVal<uint8_t>(obj, "region", &this->region);
     getString(obj, "timezone", this->timezone);
+    getVal<bool>(obj, "online_update", &this->onlineUpdate);
+    getVal<bool>(obj, "anonymous_stats", &this->anonymousStatistics);
 
     if('\0' == this->deviceName[0])
         setDefaultDeviceName(this->deviceName);

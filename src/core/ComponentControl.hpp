@@ -193,7 +193,8 @@ class ComponentControl {
                 Type::Scheduler,
                 Type::Network,
                 Type::Webserver,
-                Type::Webserial
+                Type::Webserial,
+                Type::HttpQueue
             };
 
             SemaphoreLock lock(mutex, MutexTimeout);

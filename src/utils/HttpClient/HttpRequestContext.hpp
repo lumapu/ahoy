@@ -19,10 +19,11 @@ class HttpClientRequest {
         using Callback = std::function<void(int returnCode, const std::string& payload)>;
 
     public:
-        HttpClientRequest(std::string url, std::string auth, Callback callback)
+        HttpClientRequest(std::string url, std::string auth, Callback callback, bool isOta = false)
             : url {std::move(url)}
             , auth {std::move(auth)}
             , callback {std::move(callback)}
+            , isOta {std::move(isOta)}
         {}
         virtual ~HttpClientRequest() = default;
 
@@ -30,6 +31,7 @@ class HttpClientRequest {
         std::string url;
         std::string auth;
         Callback callback;
+        bool isOta;
 };
 
 class SlotGuard {
@@ -77,6 +79,10 @@ class HttpRequestContext {
             , hasError(false)
             , finalize(false)
             , timeout(0)
+
+            , isOtaRequest {false}
+            , otaSuccess {false}
+            , otaBytes {0}
         {}
 
         virtual ~HttpRequestContext() = default;
@@ -140,7 +146,7 @@ class HttpRequestContext {
                 return true;
 
             std::string body = response->substr(bodyStart);
-            if (body.empty()) {                
+            if (body.empty()) {
                 return false; // Empty body means chunks not received yet
             }
             size_t pos = 0;
@@ -212,7 +218,7 @@ class HttpRequestContext {
             std::transform(value.begin(), value.end(), value.begin(), ::tolower);
             return (value == searchStr);
         }
-        
+
         int parseHttpCode(const std::string& headers) {
             std::string searchStr = "HTTP/";
             auto pos = headers.find(searchStr);
@@ -224,7 +230,7 @@ class HttpRequestContext {
                 return 0;
 
             pos++; // move past space
-            
+
             auto endPos = headers.find(' ', pos);
             if (endPos == std::string::npos)
                 return 0;
@@ -278,6 +284,10 @@ class HttpRequestContext {
         std::atomic<bool> hasError;
         std::atomic<bool> finalize;
         std::atomic<uint32_t> timeout;
+
+        bool isOtaRequest;
+        bool otaSuccess;
+        uint32_t otaBytes;
 };
 
 #endif /* __HTTP_REQUEST_CONTEXT_HPP__ */

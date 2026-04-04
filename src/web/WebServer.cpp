@@ -54,10 +54,11 @@
     #include "../plugins/cashflow/Cashflow.h"
 #endif
 
-WebServer::WebServer(IApp *app, HmSystem *sys)
+WebServer::WebServer(IApp *app, HmSystem *sys, HttpClientQueue* httpQueue)
     : Component(Type::Webserver)
     , mApp {app}
     , mSys {sys}
+    , httpQueue {httpQueue}
     , mWeb(80)
     , ws {"/ws"}
     , networkConnected {false}
@@ -69,6 +70,7 @@ WebServer::WebServer(IApp *app, HmSystem *sys)
         }
     }}
     , mUploadFail { false }
+    , otaDiff {0}
     , liveSubscriber { [this](std::map<DataManagement::SubscriptionTopic, DataManagement::DataPoint>&& data) { onInverterUpdate(std::move(data)); }}
     , dashboardSubscriber { [this](std::map<DataManagement::SubscriptionTopic, DataManagement::DataPoint>&& data) { onDashboardUpdate(std::move(data)); }}
     #endif
@@ -241,6 +243,27 @@ void WebServer::setup(Settings::Config *config
                 } else if(wsType == "reboot") {
                     this->ws.closeAll();
                     mApp->setRebootFlag();
+                } else if(wsType == "update") {
+                    if (std::none_of(webSocket.begin(), webSocket.end(), [clientId](const auto& pair) { return pair.second == clientId; })) {
+                        webSocket.emplace_back(WebsocketType::Update, clientId);
+
+                        std::string updateUrl = json["url"].as<std::string>();
+                        mApp->setUpdateState();
+
+                        this->httpQueue->addOta("http://bin.ahoydtu.de/firmware/" + updateUrl, [this](int total, const std::string& payload) {
+                            int prog = std::stoi(payload);
+                            if((this->otaDiff + 30000) < prog) {
+                                this->wsJson["total"] = total;
+                                this->wsJson["prog"] = prog;
+                                String json;
+                                serializeJson(this->wsJson, json);
+                                for (const auto& [type, clientId] : this->webSocket) {
+                                    if (WebsocketType::Update == type) this->ws.text(clientId, json);
+                                }
+                                this->otaDiff = prog;
+                            }
+                        });
+                    }
                 }
 
                 #if defined(ENABLE_PLUGIN_HISTORY)

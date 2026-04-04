@@ -10,7 +10,7 @@ app::app()
     , mCommunication {}
     , mNetwork {nullptr}
     , ntp {[this](uint32_t gotTime) { this->onNtpUpdate(gotTime); }}
-    , web {this, &mSys}
+    , web {this, &mSys, &this->httpQueue}
     , api {this, &mSys, this->web.getWebSrvPtr()}
     , protection {nullptr}
     , mSettings(&mSys, [this](const SettingChanges& changes) { onSettingsChanged(changes); })
@@ -386,16 +386,13 @@ void app::setup() {
     });
     #endif /*ENABLE_PLUGIN_CASHFLOW*/
 
-    #if defined(ENABLE_PLUGIN_POWERMETER) || defined(ENABLE_PLUGIN_CONSUMER) || defined(ENABLE_PLUGIN_ZEROEXPORT) || defined(ENABLE_PLUGIN_BATTERY) || defined(ENABLE_PLUGIN_FORECAST) || defined(ENABLE_PLUGIN_CASHFLOW)
-        #if defined(ENABLE_MQTT)
-        registerComponent(&this->httpQueue, [this]() {
-            this->httpQueue.setup();
-        });
-        this->networkChangeListeners.push_back([this](bool connected) {
-            this->httpQueue.onNetworkConnectionChanged(connected);
-        });
-        #endif
-    #endif
+
+    registerComponent(&this->httpQueue, [this]() {
+        this->httpQueue.setup();
+    });
+    this->networkChangeListeners.push_back([this](bool connected) {
+        this->httpQueue.onNetworkConnectionChanged(connected);
+    });
 
 
     registerComponent(&this->led, [this]() {

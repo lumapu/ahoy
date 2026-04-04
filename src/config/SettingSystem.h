@@ -67,6 +67,8 @@ class SettingSystem : public SettingBase {
         bool schedReboot;
         uint8_t region;
         std::string timezone;
+        bool onlineUpdate;
+        bool anonymousStatistics;
 };
 
 #endif /*__SETTING_SYSTEM_H__*/

@@ -18,6 +18,7 @@
 #include "../utils/helper.h"
 #include "../config/Settings.h"
 #include "../hm/HmSystem.hpp"
+#include "../utils/HttpClient/HttpClientQueue.hpp"
 #include "ESPAsyncWebServer.h"
 #if defined(ENABLE_PLUGIN_HISTORY)
 #include "../plugins/History.hpp"
@@ -39,6 +40,7 @@ class WebServer : public Component {
     private: /* types */
         enum class WebsocketType {
             Console,
+            Update,
             Live,
             Dashboard,
             History,
@@ -53,7 +55,7 @@ class WebServer : public Component {
         static constexpr uint16_t WebsocketJsonSize = 5000;
 
    public:
-        WebServer(IApp *app, HmSystem *sys);
+        WebServer(IApp *app, HmSystem *sys, HttpClientQueue* httpQueue);
 
         void setup(
             Settings::Config *config
@@ -459,8 +461,9 @@ class WebServer : public Component {
 #endif
 
     private:
-        IApp *mApp = nullptr;
-        HmSystem *mSys = nullptr;
+        IApp *mApp;
+        HmSystem *mSys;
+        HttpClientQueue* httpQueue;
         AsyncWebServer mWeb;
         AsyncWebSocket ws;
         std::vector<std::pair<WebsocketType, uint32_t>> webSocket;
@@ -473,6 +476,7 @@ class WebServer : public Component {
 
         bool mUploadFail;
         File mUploadFp;
+        size_t otaDiff;
 
         DataManagement::WebSubscriber liveSubscriber;
         DataManagement::DashboardSubscriber dashboardSubscriber;

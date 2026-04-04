@@ -754,7 +754,9 @@
                                     ["{#DARK_MODE}", checkbox("dark", "", o.sys.dark), ...cbClass],
                                     ["{#REBOOT_AT_MIDNIGHT}", checkbox("reb", "", o.sys.reb), ...cbClass],
                                     ["{#REGION}", select("region", o.sys.region, region)],
-                                    ["{#TIMEZONE}", select("timezone", o.sys.timezone, timezone)]
+                                    ["{#TIMEZONE}", select("timezone", o.sys.timezone, timezone)],
+                                    ["{#ONLINE_UPDATE}", checkbox("online_update", "", o.sys.online_update), ...cbClass],
+                                    ["{#ANONYMOUS_STATISTICS}", checkbox("anonymous_stats", "", o.sys.anonymous_stats), ...cbClass]
                                 ]),
                                 grp("WiFi", "wifi", [
                                     ["SSID", ml("input", {type: "text", id: "ssid", value: o.wifi.ssid})],
@@ -1224,7 +1226,9 @@
                         dark: get("dark"),
                         reb: get("reb"),
                         region: get("region"),
-                        timezone: get("timezone")
+                        timezone: get("timezone"),
+                        online_update: get("online_update"),
+                        anonymous_stats: get("anonymous_stats")
                     },
                     /*IF_ENABLE_UTIL_I2C*/
                     i2c: {
