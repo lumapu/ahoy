@@ -105,16 +105,21 @@ namespace ah {
         return String(str);
     }
 
-    int32_t getTimeOffset() {
-        time_t utc = time(NULL);
+    int32_t getTimeOffset(time_t utc) {
+        struct tm local_tm;
+        localtime_r(&utc, &local_tm);
 
-        struct tm local_tm = *localtime(&utc);
-        struct tm utc_tm   = *gmtime(&utc);
+        struct tm utc_tm;
+        gmtime_r(&utc, &utc_tm);
 
-        time_t local_t = mktime(&local_tm);
-        time_t utc_t   = mktime(&utc_tm);
+        int offset = (local_tm.tm_hour - utc_tm.tm_hour) * 60
+                + (local_tm.tm_min  - utc_tm.tm_min);
 
-        return (int32_t)(local_t - utc_t);
+        if (local_tm.tm_mday != utc_tm.tm_mday) {
+            offset += (local_tm.tm_mday > utc_tm.tm_mday) ? 24 * 60 : -24 * 60;
+        }
+
+        return offset * 60;
     }
 
     uint64_t Serial2u64(const char *val) {

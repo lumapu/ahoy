@@ -20,7 +20,9 @@ class IApp {
         virtual ~IApp() {}
         virtual void registerComponent(Component *comp, std::function<void()> setupCb = nullptr, std::function<void()> lastWillCb = nullptr) = 0;
         virtual void unregisterComponent(Component::Type type) = 0;
+        #if defined(ENABLE_COMPONENT_TIMER)
         virtual void getComponentTimings(JsonObject obj) = 0;
+        #endif
         virtual void getTimerList(JsonObject obj) = 0;
         virtual void componentLastWill() = 0;
         virtual void getLoadAverages(JsonObject obj) = 0;

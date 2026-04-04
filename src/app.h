@@ -231,9 +231,11 @@ class app : public IApp, ComponentControl {
             this->ComponentControl::unregisterComponent(type);
         }
 
+        #if defined(ENABLE_COMPONENT_TIMER)
         void getComponentTimings(JsonObject obj) override {
             this->ComponentControl::getComponentTimings(obj);
         }
+        #endif
 
         void componentLastWill() override {
             this->ComponentControl::componentLastWill();

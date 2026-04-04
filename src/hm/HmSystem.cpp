@@ -194,7 +194,7 @@ void HmSystem::calcNextZeroTrigger() {
     nextTrigger = nextTrigger - (nextTrigger % 86400);
     nextTrigger += (resetTimeHour * 3600);
     nextTrigger += (resetTimeMinute * 60);
-    nextTrigger -= ah::getTimeOffset();
+    nextTrigger -= ah::getTimeOffset(Timer.getTimestamp());
 
     Timer.onceAt([this]() { zeroIvValues(); }, nextTrigger, Scheduler::Type::ZeroValues);
 }

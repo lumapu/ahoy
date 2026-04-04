@@ -341,7 +341,7 @@ class RestApi {
                 response = request->beginResponse(200, F("application/json; charset=utf-8"), tmp.substring(0, tmp.length() - 4)); // remove trailing CRC32
             }
 
-            String filename = ah::getDateTimeStrFile(Timer.getTimestamp() + ah::getTimeOffset());
+            String filename = ah::getDateTimeStrFile(Timer.getTimestamp() + ah::getTimeOffset(Timer.getTimestamp()));
             filename += "_v" + String(VERSION_STRING);
 
             response->addHeader("Content-Type", "application/octet-stream");
@@ -367,7 +367,7 @@ class RestApi {
                     return maxLen;
                 });
 
-                String filename = ah::getDateTimeStrFile(Timer.getTimestamp() + ah::getTimeOffset());
+                String filename = ah::getDateTimeStrFile(Timer.getTimestamp() + ah::getTimeOffset(Timer.getTimestamp()));
                 filename += "_v" + String(VERSION_STRING);
                 filename += "_" + String(ENV_NAME);
 
@@ -489,7 +489,9 @@ class RestApi {
             getRadioCmtInfo(obj.createNestedObject(F("radioCmt")));
             #endif
 
+            #if defined (ENABLE_COMPONENT_TIMER)
             this->app->getComponentTimings(obj);
+            #endif
             this->app->getTimerList(obj);
         }
 

@@ -214,6 +214,7 @@ class ComponentControl {
             }
         }
 
+        #if defined(ENABLE_COMPONENT_TIMER)
         void getComponentTimings(JsonObject obj) {
             JsonArray arr = obj.createNestedArray("components");
             uint32_t millisNow = millis();
@@ -237,6 +238,7 @@ class ComponentControl {
                 compObj["setup"] = setuptime;
             }
         }
+        #endif
 
     private:
         constexpr std::string_view type2String(Type type) {

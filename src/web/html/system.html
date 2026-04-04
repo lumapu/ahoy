@@ -40,7 +40,9 @@
                         parseMemory(obj.memory),
                         parseSysInfo(obj),
                         parseLoad(obj.loadavg),
+                        /*IF_ENABLE_COMPONENT_TIMER*/
                         parseComponents(obj.components),
+                        /*ENDIF_ENABLE_COMPONENT_TIMER*/
                         parseTimers(obj.timer),
                         parseSun(obj),
                         parseButtons(obj)
@@ -301,6 +303,7 @@
                 ])
             }
 
+            /*IF_ENABLE_COMPONENT_TIMER*/
             function parseComponents(obj) {
                 let lines = []
 
@@ -324,6 +327,7 @@
                     ])
                 ])
             }
+            /*ENDIF_ENABLE_COMPONENT_TIMER*/
 
             function parseTimers(obj) {
                 let lines = []

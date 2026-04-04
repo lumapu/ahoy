@@ -490,7 +490,7 @@ void app::onNtpUpdate(uint32_t utcTimestamp) {
         #endif /*ENABLE_UTIL_RTC*/
 
         uint32_t midTrig = utcTimestamp - (utcTimestamp % 86400) + 86400;
-        midTrig -= ah::getTimeOffset();
+        midTrig -= ah::getTimeOffset(Timer.getTimestamp());
         Timer.onceAt([this]() { tickMidnight(); }, midTrig, Scheduler::Type::Midnight);
 
         if (mConfig->sys.schedReboot) {
@@ -526,7 +526,7 @@ void app::tickRtc(void) {
 void app::tickMidnight(void) {
     uint32_t midTrig = Timer.getTimestamp();
     midTrig -= (midTrig % 86400) + 86400;  // next midnight local time
-    midTrig -= ah::getTimeOffset();
+    midTrig -= ah::getTimeOffset(Timer.getTimestamp());
     Timer.onceAt([this]() { tickMidnight(); }, midTrig, Scheduler::Type::Midnight);
 
     #if defined(ENABLE_PLUGIN_HISTORY)
