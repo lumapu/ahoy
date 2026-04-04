@@ -489,12 +489,13 @@ void app::onNtpUpdate(uint32_t utcTimestamp) {
             RTC::instance().setTimestamp(utcTimestamp);
         #endif /*ENABLE_UTIL_RTC*/
 
-        uint32_t midTrig = utcTimestamp - (utcTimestamp % 86400) + 86400;
-        midTrig -= ah::getTimeOffset(Timer.getTimestamp());
-        Timer.onceAt([this]() { tickMidnight(); }, midTrig, Scheduler::Type::Midnight);
+        uint32_t midnightToday = utcTimestamp + ah::getTimeOffset(utcTimestamp);
+        midnightToday -= (midnightToday % 86400);
+        uint32_t nextMidnight = midnightToday + 86400 - ah::getTimeOffset(utcTimestamp);
+        Timer.onceAt([this]() { tickMidnight(); }, nextMidnight, Scheduler::Type::Midnight);
 
         if (mConfig->sys.schedReboot) {
-            uint32_t rebootTrig = midTrig + 10;  // reboot 10 secs after midnght
+            uint32_t rebootTrig = nextMidnight + 10;  // reboot 10 secs after midnght
             Timer.onceAt([this]() { setRebootFlag(); }, rebootTrig, Scheduler::Type::Reboot);
         }
 
@@ -524,10 +525,12 @@ void app::tickRtc(void) {
 #endif /*UTIL_RTC*/
 
 void app::tickMidnight(void) {
-    uint32_t midTrig = Timer.getTimestamp();
-    midTrig -= (midTrig % 86400) + 86400;  // next midnight local time
-    midTrig -= ah::getTimeOffset(Timer.getTimestamp());
-    Timer.onceAt([this]() { tickMidnight(); }, midTrig, Scheduler::Type::Midnight);
+    uint32_t utcTimestamp = Timer.getTimestamp();
+    int32_t midnightToday = utcTimestamp + ah::getTimeOffset(utcTimestamp);
+    midnightToday -= (midnightToday % 86400);
+    uint32_t nextMidnight = midnightToday + 86400 - ah::getTimeOffset(utcTimestamp);
+
+    Timer.onceAt([this]() { tickMidnight(); }, nextMidnight, Scheduler::Type::Midnight);
 
     mSys.loopThroughInverters([this](Inverter* iv) {
         if(iv->restartAtMidnight)
