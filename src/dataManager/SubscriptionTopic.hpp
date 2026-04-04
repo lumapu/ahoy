@@ -3,7 +3,7 @@
 
 #include <cstdint>
 #include "../hm/common/InverterDataFields.hpp"
-#include "../plugins/powermeter/PowermeterType.h"
+#include "../plugins/powermeter/Powermeter_Type.h"
 
 namespace DataManagement {
 

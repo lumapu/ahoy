@@ -7,11 +7,11 @@
 
 
 
-#include "ZeroExportGroupInverter.hpp"
+#include "ZeroExport_Cfg_Inverter.h"
 
 
 
-ZeroExportGroupInverter::ZeroExportGroupInverter(uint8_t id)
+ZeroExport_Cfg_Inverter::ZeroExport_Cfg_Inverter(uint8_t id)
     : id {id}
     , enabled {false}
     , powerMin {10}
@@ -38,7 +38,7 @@ ZeroExportGroupInverter::ZeroExportGroupInverter(uint8_t id)
 
 
 
-uint8_t ZeroExportGroupInverter::getId() {
+uint8_t ZeroExport_Cfg_Inverter::getId() {
     return this->id;
 }
 

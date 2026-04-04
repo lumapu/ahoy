@@ -99,7 +99,7 @@ typedef PubSerial<HmSystem> PubSerialType;
 
 // Plugin ZeroExport
 #if defined(ENABLE_PLUGIN_ZEROEXPORT)
-#include "plugins/zeroExport/ZeroExport.hpp"
+#include "plugins/zeroExport/ZeroExport.h"
 #endif
 // Plugin ZeroExport - Ende
 

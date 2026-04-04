@@ -5,19 +5,19 @@
 
 #if defined(ENABLE_PLUGIN_ZEROEXPORT)
 
-#ifndef __ZEROEXPORT_GROUP_INVERTER_H__
-#define __ZEROEXPORT_GROUP_INVERTER_H__
+#ifndef __ZEROEXPORT_CFG_INVERTER_H__
+#define __ZEROEXPORT_CFG_INVERTER_H__
 
 #include <cstdint>
 
-#include "../powermeter/PowermeterType.h"
+#include "../powermeter/Powermeter_Type.h"
 #include "../powermeter/PowermeterCfg.hpp"
-#include "ZeroExportType.h"
+#include "ZeroExport_Type.h"
 
-class ZeroExportGroupInverter {
+class ZeroExport_Cfg_Inverter {
     public:
-        ZeroExportGroupInverter(uint8_t id);
-        virtual ~ZeroExportGroupInverter() = default;
+        ZeroExport_Cfg_Inverter(uint8_t id);
+        virtual ~ZeroExport_Cfg_Inverter() = default;
 
         uint8_t getId();
 
@@ -44,6 +44,6 @@ class ZeroExportGroupInverter {
         float dcVoltage;
 };
 
-#endif /*__ZEROEXPORT_GROUP_INVERTER_H__*/
+#endif /*__ZEROEXPORT_CFG_INVERTER_H__*/
 
 #endif /*ENABLE_PLUGIN_ZEROEXPORT*/

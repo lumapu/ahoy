@@ -22,7 +22,7 @@
 
 
 #if defined(ENABLE_PLUGIN_ZEROEXPORT)
-#include "../plugins/zeroExport/ZeroExport.hpp"
+#include "../plugins/zeroExport/ZeroExport.h"
 #endif
 #if defined(ENABLE_PLUGIN_POWERMETER)
 #include "../plugins/powermeter/Powermeter.hpp"
@@ -416,14 +416,14 @@ class RestApi {
             #else
                 obj[F("wired")]        = false;
             #endif
-            obj["wifi_rssi"]   = (WiFi.status() != WL_CONNECTED) ? 0 : WiFi.RSSI();
-            obj["ts_uptime"]   = Timer.getUptime();
-            obj["ts_now"]      = Timer.getTimestamp();
-            obj["version"]     = String(VERSION_STRING);
-            obj["modules"]     = String(MODULE_VERSION_STRING);
-            obj["build"]       = String(AUTO_GIT_HASH);
-            obj["env"]         = String(ENV_NAME);
-            obj["host"]        = mConfig->sys.deviceName;
+
+            obj[F("wifi_rssi")]   = (WiFi.status() != WL_CONNECTED) ? 0 : WiFi.RSSI();
+            obj[F("ts_uptime")]   = Timer.getUptime();
+            obj[F("ts_now")]      = Timer.getTimestamp();
+            obj[F("version")]     = String(VERSION_STRING);
+            obj[F("build")]       = String(AUTO_GIT_HASH);
+            obj[F("env")]         = String(ENV_NAME);
+            obj[F("host")]        = mConfig->sys.deviceName;
             if(nullptr != request)
                 obj["menu_prot"]   = this->app->isProtected(request->client()->remoteIP().toString().c_str(), "", true);
             else if(nullptr != ip)
@@ -715,13 +715,13 @@ class RestApi {
 
             JsonArray grpArr = obj.createNestedArray(F("groups"));
 
-            this->ze->forEachCfg([grpArr](ZeroExportGroup& grp) {
+            this->ze->forEachCfg([grpArr](ZeroExport_Cfg& grp) {
                 JsonObject grpObj = grpArr.createNestedObject();
                 grpObj[F("enabled")] = grp.enabled;
                 grpObj[F("name")] = grp.name;
 
                 JsonArray ivArr = grpObj.createNestedArray(F("inverters"));
-                grp.loopThroughInverters([ivArr](ZeroExportGroupInverter *iv) {
+                grp.loopThroughInverters([ivArr](ZeroExport_Cfg_Inverter *iv) {
                     JsonObject ivObj = ivArr.createNestedObject();
                     ivObj[F("enabled")] = iv->enabled;
 

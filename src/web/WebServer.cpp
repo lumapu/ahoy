@@ -31,7 +31,7 @@
 #endif
 #if defined(ENABLE_PLUGIN_ZEROEXPORT)
     #include "html/h/zeroexport_html.h"
-    #include "../plugins/zeroExport/ZeroExport.hpp"
+    #include "../plugins/zeroExport/ZeroExport.h"
 #endif
 #if defined(ENABLE_PLUGIN_POWERMETER)
     #include "html/h/powermeter_html.h"
@@ -381,7 +381,7 @@ void WebServer::payloadEventZeroExport() {
 
     JsonArray grpArr = (this->wsJson).createNestedArray(F("groups"));
 
-    this->ze->forEachCfg([grpArr](ZeroExportGroup& grp) {
+    this->ze->forEachCfg([grpArr](ZeroExport_Cfg& grp) {
         JsonObject grpObj = grpArr.createNestedObject();
         grpObj["id"] = grp.id;
         grpObj["sleep"] = grp.sleep;
@@ -400,7 +400,7 @@ void WebServer::payloadEventZeroExport() {
 #warning("TODO")
 
         JsonArray ivArr = grpObj.createNestedArray(F("inverters"));
-        grp.loopThroughInverters([ivArr](ZeroExportGroupInverter *iv) {
+        grp.loopThroughInverters([ivArr](ZeroExport_Cfg_Inverter *iv) {
             JsonObject ivObj = ivArr.createNestedObject();
 //            ivObj[F("limit")] = iv->limit;
             ivObj[F("limit")] = 0;
