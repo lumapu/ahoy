@@ -529,6 +529,11 @@ void app::tickMidnight(void) {
     midTrig -= ah::getTimeOffset(Timer.getTimestamp());
     Timer.onceAt([this]() { tickMidnight(); }, midTrig, Scheduler::Type::Midnight);
 
+    mSys.loopThroughInverters([this](Inverter* iv) {
+        if(iv->restartAtMidnight)
+            iv->setDevControlRequest(Restart);
+    });
+
     #if defined(ENABLE_PLUGIN_HISTORY)
     mHistory.tickMidnight();
     #endif
