@@ -251,6 +251,9 @@ void WebServer::setup(Settings::Config *config
                         mApp->setUpdateState();
 
                         this->httpQueue->addOta("http://bin.ahoydtu.de/firmware/" + updateUrl, [this](int total, const std::string& payload) {
+                            if(payload.empty())
+                                return;
+
                             int prog = std::stoi(payload);
                             if((this->otaDiff + 30000) < prog) {
                                 this->wsJson["total"] = total;

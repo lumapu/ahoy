@@ -9,6 +9,10 @@
 #include "common/ParserHelper.hpp"
 #include "../dataManager/DataStore.hpp"
 
+#if defined(ENABLE_UTIL_RTCMEMORY)
+#include "../utils/RTCmemory.h"
+#endif
+
 
 namespace AhoyLib
 {
@@ -96,6 +100,12 @@ bool InverterProcessor::processPayload(Inverter* iv, const uint8_t cmd, const ui
                     for(uint8_t i = 0; i < sizeof(inverterPowerCapacity) / sizeof(InverterPowerCapacity); i++) {
                         if(inverterPowerCapacity[i].partNumber == (value >> 8)) {
                             iv->info.powerCapacity = inverterPowerCapacity[i].capacity;
+                            #if defined(ENABLE_UTIL_RTCMEMORY)
+                            RTCmemory::instance().modify([iv](RTCstorage& data) {
+                                if(iv->getIndex() < MaxRtcStorageInverter)
+                                    data.ivMaxCapacity[iv->getIndex()] = iv->info.powerCapacity;
+                            });
+                            #endif
                             break;
                         }
                     }

@@ -12,8 +12,6 @@
 
 #include "RTCmemory.h"
 
-#include "crc.h"
-
 
 
 RTC_DATA_ATTR RTCstorage RTCMEM;
@@ -44,7 +42,7 @@ RTCmemory& RTCmemory::instance() {
 
 
 void RTCmemory::init() {
-    if (this->isValid()) {
+    if (!this->isValid()) {
         this->reset();
     }
 }

@@ -14,6 +14,7 @@
 
 #include "RTCstorage.h"
 
+#include "crc.h"
 #include "SemaphoreLock.hpp"
 
 
@@ -31,6 +32,29 @@ class RTCmemory {
 
         void init();
         RTCstorage* getData();
+
+        template<typename F>
+        bool modify(F&& func) {
+            SemaphoreLock lock(this->mutex, this->mutexTimeout);
+            if (!lock) return false;
+
+            func(RTCMEM);
+
+            // calc directly because of lock
+            RTCMEM.crc = 0;
+            RTCMEM.crc = ah::crc32((uint8_t*)&RTCMEM, sizeof(RTCMEM));
+
+            return true;
+        }
+
+        template<typename F>
+        bool read(F&& func) {
+            SemaphoreLock lock(this->mutex, this->mutexTimeout);
+            if (!lock) return false;
+
+            func(RTCMEM);
+            return true;
+        }
 
         bool isValid();
         void reset();
