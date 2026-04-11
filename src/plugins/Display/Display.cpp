@@ -548,11 +548,11 @@ void Display::DataScreen() {
     // provide localized times to display classes
     uint32_t utc = Timer.getTimestamp();
     if (utc > 1000000)
-        this->displayData.utcTs = utc + ah::getTimeOffset(Timer.getTimestamp());
+        this->displayData.utcTs = utc;
     else
         this->displayData.utcTs = 0;
-    this->displayData.pGraphStartTime = this->app->getSunrise() + ah::getTimeOffset(Timer.getTimestamp());
-    this->displayData.pGraphEndTime = this->app->getSunset() + ah::getTimeOffset(Timer.getTimestamp());
+    this->displayData.pGraphStartTime = this->app->getSunrise();
+    this->displayData.pGraphEndTime = this->app->getSunset();
 
     switch (this->cfg->type) {
         #if defined(ENABLE_PLUGIN_DISPLAY_TYPE_I2C_SSD1306_128X64)

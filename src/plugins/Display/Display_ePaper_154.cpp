@@ -1129,13 +1129,13 @@ void DisplayEPaper154::renderFooter() {
         #endif
     } else if (currentHasProduction && ntpSynced) {
         // Priority 2: Timestamp when active production AND time is synced
-        snprintf(_fmtText, EPAPER_MAX_TEXT_LEN, "%s", ah::getDateTimeStr(Timer.getTimestamp() + ah::getTimeOffset(Timer.getTimestamp())).c_str());
+        snprintf(_fmtText, EPAPER_MAX_TEXT_LEN, "%s", ah::getDateTimeStr(Timer.getTimestamp()).c_str());
         #ifdef ENABLE_PLUGIN_DISPLAY_DEBUG
         Log.info("ePaper: Footer showing timestamp (production active, NTP synced)");
         #endif
     } else if (_changed && ntpSynced) {
         // Priority 3: Timestamp when data changed AND time is synced
-        snprintf(_fmtText, EPAPER_MAX_TEXT_LEN, "%s", ah::getDateTimeStr(Timer.getTimestamp() + ah::getTimeOffset(Timer.getTimestamp())).c_str());
+        snprintf(_fmtText, EPAPER_MAX_TEXT_LEN, "%s", ah::getDateTimeStr(Timer.getTimestamp()).c_str());
         #ifdef ENABLE_PLUGIN_DISPLAY_DEBUG
         Log.info("ePaper: Footer showing timestamp (data changed, NTP synced)");
         #endif
