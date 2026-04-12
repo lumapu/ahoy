@@ -300,4 +300,24 @@ float InverterProcessor::calcMaxTemperature(Inverter *iv, Parser& parser, const 
     return 0;
 }
 
+float InverterProcessor::calcVoltageAc(Inverter* iv, AhoyLib::Parser& parser, const uint8_t* payload, AhoyLib::InverterCategory category) {
+    if(NULL != iv) {
+        float voltage = ParserHelper::getValue(parser, InverterField::Voltage_1N, InverterCategory::Status, payload);
+        voltage += ParserHelper::getValue(parser, InverterField::Voltage_2N, InverterCategory::Status, payload);
+        voltage += ParserHelper::getValue(parser, InverterField::Voltage_3N, InverterCategory::Status, payload);
+        return voltage / 3.0f;
+    }
+    return 0;
+}
+
+float InverterProcessor::calcCurrentAc(Inverter* iv, AhoyLib::Parser& parser, const uint8_t* payload, AhoyLib::InverterCategory category) {
+    if(NULL != iv) {
+        float current = ParserHelper::getValue(parser, InverterField::Current_1, InverterCategory::Status, payload);
+        current + ParserHelper::getValue(parser, InverterField::Current_2, InverterCategory::Status, payload);
+        current + ParserHelper::getValue(parser, InverterField::Current_3, InverterCategory::Status, payload);
+        return current / 3.0f;
+    }
+    return 0;
+}
+
 } // namespace

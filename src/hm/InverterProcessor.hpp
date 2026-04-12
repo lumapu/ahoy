@@ -41,6 +41,8 @@ class InverterProcessor {
         float calcMaxPowerAc(Inverter *iv, AhoyLib::Parser& parser, const uint8_t* payload, AhoyLib::InverterCategory category);
         float calcMaxPowerDc(Inverter *iv, AhoyLib::Parser& parser, const uint8_t* payload, AhoyLib::InverterCategory category);
         float calcMaxTemperature(Inverter *iv, AhoyLib::Parser& parser, const uint8_t* payload, AhoyLib::InverterCategory category);
+        float calcVoltageAc(Inverter* iv, AhoyLib::Parser& parser, const uint8_t* payload, AhoyLib::InverterCategory category);
+        float calcCurrentAc(Inverter* iv, AhoyLib::Parser& parser, const uint8_t* payload, AhoyLib::InverterCategory category);
 
     private:
         // list of all available functions, mapped in hmDefines.h
@@ -53,7 +55,9 @@ class InverterProcessor {
             { AhoyLib::Calculation::IrradiationDc,  &InverterProcessor::calcIrradiation    },
             { AhoyLib::Calculation::MaxPowerAc,     &InverterProcessor::calcMaxPowerAc     },
             { AhoyLib::Calculation::MaxPowerDc,     &InverterProcessor::calcMaxPowerDc     },
-            { AhoyLib::Calculation::MaxTemperature, &InverterProcessor::calcMaxTemperature }
+            { AhoyLib::Calculation::MaxTemperature, &InverterProcessor::calcMaxTemperature },
+            { AhoyLib::Calculation::VoltageAc,      &InverterProcessor::calcVoltageAc      },
+            { AhoyLib::Calculation::CurrentAc,      &InverterProcessor::calcCurrentAc      }
         };
 
     private:
