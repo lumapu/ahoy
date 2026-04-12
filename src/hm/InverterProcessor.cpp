@@ -313,8 +313,8 @@ float InverterProcessor::calcVoltageAc(Inverter* iv, AhoyLib::Parser& parser, co
 float InverterProcessor::calcCurrentAc(Inverter* iv, AhoyLib::Parser& parser, const uint8_t* payload, AhoyLib::InverterCategory category) {
     if(NULL != iv) {
         float current = ParserHelper::getValue(parser, InverterField::Current_1, InverterCategory::Status, payload);
-        current + ParserHelper::getValue(parser, InverterField::Current_2, InverterCategory::Status, payload);
-        current + ParserHelper::getValue(parser, InverterField::Current_3, InverterCategory::Status, payload);
+        current += ParserHelper::getValue(parser, InverterField::Current_2, InverterCategory::Status, payload);
+        current += ParserHelper::getValue(parser, InverterField::Current_3, InverterCategory::Status, payload);
         return current / 3.0f;
     }
     return 0;
