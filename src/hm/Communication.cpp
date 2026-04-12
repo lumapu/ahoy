@@ -209,7 +209,8 @@ inline void Communication::innerLoop(QueueElement *q) {
                 q->iv->autoCatch = 0; // reset because submission was successful
 
                 if(validateIvSerial(&p->packet[1], q->iv)) {
-                    printRxInfo(q, p);
+                    if(this->serialDebug)
+                        printRxInfo(q, p);
                     q->iv->radioStatistics.frmCnt++;
                     q->iv->mDtuRxCnt++;
 
@@ -314,7 +315,9 @@ inline void Communication::innerLoop(QueueElement *q) {
                         this->completeRetry = true;
                         this->state = States::IDLE;
                         cmdReset(q);
-                        Log.info("-----");
+
+                        if(this->serialDebug)
+                            Log.info("-----");
                         return;
                     }
                 }
@@ -619,7 +622,9 @@ void Communication::closeRequest(QueueElement *q, bool crcPass) {
 
     this->completeRetry = false;
     this->state = States::IDLE;
-    Log.info("-----");
+
+    if(this->serialDebug)
+        Log.info("-----");
 }
 
 // approximate RSSI in dB by invQuality levels from heuristic function (very unscientific but better than nothing :-) )

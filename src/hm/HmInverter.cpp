@@ -445,9 +445,13 @@ bool Inverter::parseGetLossRate(const uint8_t pyld[], uint8_t len) {
 
             radioStatistics.dtuLoss = radioStatistics.dtuSent - mDtuRxCnt;
 
-            Log.info("(#%d) Inv loss: %d of %d, DTU loss: %d", this->index, radioStatistics.ivLoss, radioStatistics.ivSent, radioStatistics.dtuLoss, radioStatistics.dtuSent);
+            #warning serial debug switch needed
+            //if(serialDebug)
+                Log.info("(#%d) Inv loss: %d of %d, DTU loss: %d", this->index, radioStatistics.ivLoss, radioStatistics.ivSent, radioStatistics.dtuLoss, radioStatistics.dtuSent);
+
             if(mAckCount) {
-                Log.info("Acks: %d", mAckCount);
+                //if(serialDebug)
+                    Log.info("Acks: %d", mAckCount);
                 mAckCount = 0;
             }
         }

@@ -13,10 +13,12 @@ namespace DataManagement {
 
 class DataRegistry {
     public: /* types */
-        static constexpr uint32_t DefaultTtlInverterData = 60000;
-        static constexpr uint32_t DefaultTtlPowermeter = 10000;
-        static constexpr uint32_t DefaultTtlForecast = 3600000;
-        static constexpr uint32_t DefaultTtlSystem = 30000;
+        static constexpr uint16_t DefaultTtlInverterData = 10;
+        static constexpr uint16_t DefaultTtlPowermeter = 15;
+        static constexpr uint16_t DefaultTtlForecast = 3600;
+        static constexpr uint16_t DefaultTtlSystem = 30;
+
+        static constexpr uint8_t FactorResentTtl = 10; // x times the TTL value needs to be passed before value will be resent
 
         using GetAllCb = std::function<void(const SubscriptionTopic&, const DataPoint&)>;
 

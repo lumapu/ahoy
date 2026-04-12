@@ -56,7 +56,7 @@ class Powermeter : public Component, public ConfigRegistry<PowermeterCfg> {
         static constexpr uint32_t DeferedDeleteTimeout = 10 * 1000; // milliseconds
 
         using SubscriptionTopic = DataManagement::SubscriptionTopic;
-//        using PowermeterField = PowermeterDataField;
+        using DataRegistry = DataManagement::DataRegistry;
 
     private: /* types */
         static constexpr uint8_t noWaitTime = 0; // seconds

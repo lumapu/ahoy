@@ -7,18 +7,20 @@
 namespace DataManagement {
 
 struct DataPoint {
-    static constexpr uint32_t Infinity = 0xffffffff;
+    static constexpr uint16_t Infinity = 0xffff;
 
     float value;
     uint32_t timestamp;           // Last update
     uint32_t lastChangeTimestamp; // Last actual value change
-    uint32_t ttl;                 // Time-to-live in ms
+    uint16_t ttl;                 // Time-to-live in s
+    bool wasResent;               // shows if value was automatically resent becaue now update happend
 
     DataPoint()
         : value(0.0f)
         , timestamp(0)
         , lastChangeTimestamp(0)
         , ttl(0)
+        , wasResent (false)
     {}
 
     bool isValid(uint32_t currentTime) const {

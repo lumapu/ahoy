@@ -47,6 +47,17 @@ bool DataRegistry::update(const SubscriptionTopic& topic, float value, uint32_t 
         if (valueChanged) {
             existing.value = value;
             existing.lastChangeTimestamp = currentTime;
+            existing.wasResent = false;
+        } else {
+            uint32_t ts = Timer.getTimestamp();
+
+            if(existing.ttl != DataPoint::Infinity) {
+                if(existing.lastChangeTimestamp <= (ts - existing.ttl * FactorResentTtl)) {
+                    existing.wasResent = true;
+                    existing.lastChangeTimestamp = ts;
+                    valueChanged = true; // send new value to subscribers
+                }
+            }
         }
     } else {
         isNewKey = true;
