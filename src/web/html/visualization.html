@@ -196,6 +196,9 @@
 
                 rssi = (iv.generation <= 2) ? ((val.Status.Rssi == 0) ? 0 : ((val.Status.Rssi == 63) ? "> -64" : "< -64")) : val.Status.Rssi
 
+                let voltage = (iv.channels == 6) ? (val.Ac.Voltage_12 + " / " + val.Ac.Voltage_23 + " / " + val.Ac.Voltage_31) : val.Ac.Voltage;
+                let current = (iv.channels == 6) ? (val.Ac.Current_1 + " / " + val.Ac.Current_2 + " / " + val.Ac.Current_3) : val.Ac.Current;
+
                 return ml("div", {class: "p-2 iv-bg" + dis, style: "margin-left: 0.5rem; margin-right: 0.5rem; position: relative;"}, [
                     ml("div", {class: "row"}, [
                         numBig(val.Ac.Power, "W", "{#AC_POWER}", "4 col-sm-6"),
@@ -207,8 +210,8 @@
                     ml("div", {class: "row mt-1 collapsible" + iv.id}, [
                         number(val.Ac.MaxPower, "W", "{#MAX_AC_POWER}", true, "tooltip", {data: maxAcPwrDate}),
                         number(val.Total.PowerDc, "W", "{#DC_POWER}"),
-                        number(val.Ac.Voltage, "V", "{#AC_VOLTAGE}"),
-                        number(val.Ac.Current, "A", "{#AC_CURRENT}"),
+                        number(voltage, "V", "{#AC_VOLTAGE}"),
+                        number(current, "A", "{#AC_CURRENT}"),
                         number(val.Ac.Frequency, "Hz", "{#FREQUENCY}"),
                         number(val.Status.Efficiency, "%", "{#EFFICIENCY}"),
                         number(val.Ac.QAc, "var", "{#REACTIVE_POWER}"),

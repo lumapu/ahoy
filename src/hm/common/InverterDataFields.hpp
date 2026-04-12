@@ -581,8 +581,8 @@ inline constexpr DataAssignment HmtSeries6InputAssignment[] = {
     { InverterField::Power,          InverterCategory::AcChannel, 82, 2,   10 },
     { InverterField::QAc,            InverterCategory::AcChannel, 84, 2,   10 }, // signed!
     { InverterField::Current_1,      InverterCategory::AcChannel, 86, 2,  100 },
-    { InverterField::Current_1,      InverterCategory::AcChannel, 88, 2,  100 },
-    { InverterField::Current_1,      InverterCategory::AcChannel, 90, 2,  100 },
+    { InverterField::Current_2,      InverterCategory::AcChannel, 88, 2,  100 },
+    { InverterField::Current_3,      InverterCategory::AcChannel, 90, 2,  100 },
     { InverterField::Powerfactor,    InverterCategory::AcChannel, 92, 2, 1000 }, // signed!
     { InverterField::Temperature,    InverterCategory::Status,    94, 2,   10 }, // signed!
     { InverterField::AlarmId,        InverterCategory::Status,    96, 2,    1 },
