@@ -10,7 +10,8 @@
 #include <algorithm>
 #include <cstring>
 
-#include "BatteryCfg.hpp"
+#include "defines.h"
+#include "Battery_Cfg.h"
 
 
 
@@ -22,7 +23,7 @@ BatteryCfg::BatteryCfg(uint8_t id)
     , enabled {false}
     , name {""}
 
-    , type {BatteryType_t::None}
+    , type {Battery_Type::None}
     , ivId {0}
     , topicSoC {""}
     , topicU {""}
@@ -30,11 +31,10 @@ BatteryCfg::BatteryCfg(uint8_t id)
     , limitOn {0}
     , limitOff {100}
 
-    , state {false}
+    , state {tristate::Invalid}
 
     , value {0}
-    , mainSwitch {false}
-    , mainSwitchInitialized {false}
+    , valueIsValid {false}
 
     , SoC {0}
     , U {0}

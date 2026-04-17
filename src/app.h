@@ -117,7 +117,7 @@ typedef PubSerial<HmSystem> PubSerialType;
 
 // Plugin Battery
 #if defined(ENABLE_PLUGIN_BATTERY)
-#include "plugins/battery/Battery.hpp"
+#include "plugins/battery/Battery.h"
 #endif
 // Plugin Battery - Ende
 

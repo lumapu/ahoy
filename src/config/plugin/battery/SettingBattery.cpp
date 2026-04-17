@@ -7,8 +7,8 @@
 
 #include "SettingBattery.h"
 
-#include "../../../plugins/battery/Battery.hpp"
-#include "../../../plugins/battery/BatteryCfg.hpp"
+#include "../../../plugins/battery/Battery.h"
+#include "../../../plugins/battery/Battery_Cfg.h"
 
 SettingBattery::SettingBattery()
     : enabled {false}

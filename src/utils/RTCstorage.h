@@ -20,19 +20,25 @@
 
 #include <Arduino.h>
 
+#include "defines.h"
+
+
 
 static constexpr uint8_t MaxRtcStorageInverter = 10;
+static constexpr uint8_t MaxRtcStorageBattery = 10;
+
+
 
 struct RTCstorage {
     uint32_t magic = 0;
     uint16_t version = 0;
     uint32_t crc = 0;
 
-    // Plugins / battery
-    bool state = false;
-
-    // ZeroExport
+    // Plugins - ZeroExport
     std::array<uint16_t, MaxRtcStorageInverter> ivMaxCapacity;
+
+    // Plugins - Battery
+    std::array<tristate, MaxRtcStorageBattery> state;
 };
 
 

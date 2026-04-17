@@ -7,7 +7,13 @@
 
 
 
-#include "Battery.hpp"
+#include "Battery.h"
+
+#include "Battery_Type.h"
+
+#if defined(ENABLE_UTIL_RTCMEMORY)
+#include "../../utils/RTCmemory.h"
+#endif
 
 
 
@@ -16,7 +22,7 @@ Battery::Battery(IApp *app, HmSystem *sys, HttpClientQueue* httpQueue, NewDataCb
     , app {app}
     , sys {sys}
 
-    , cfg {nullptr}
+    , setting {nullptr}
 
     #if defined(ENABLE_MQTT)
     , mqttTopic {}
@@ -38,11 +44,11 @@ Battery::Battery(IApp *app, HmSystem *sys, HttpClientQueue* httpQueue, NewDataCb
 
 
 #if defined(ENABLE_MQTT)
-    void Battery::setup(SettingBattery *cfg, const std::string mqttTopic, PubMqtt *mqtt) {
+    void Battery::setup(SettingBattery *setting, const std::string mqttTopic, PubMqtt *mqtt) {
 #else /*ENABLE_MQTT*/
-    void Battery::setup(SettingBattery *cfg) {
+    void Battery::setup(SettingBattery *setting) {
 #endif /*ENABLE_MQTT*/
-        this->cfg = cfg;
+        this->setting = setting;
         #if defined(ENABLE_MQTT)
             this->mqttTopic = mqttTopic;
             this->mqtt = mqtt;
@@ -54,11 +60,12 @@ Battery::Battery(IApp *app, HmSystem *sys, HttpClientQueue* httpQueue, NewDataCb
             this->mqtt->subscribe("bat/ctrl/#", PubMqtt::QOS_2);
         #endif /*ENABLE_MQTT*/
 
-        if (this->cfg->enabled) {
+        if (this->setting->enabled) {
             forEachCfg([this](BatteryCfg& batCfg) {
                 if (batCfg.enabled) {
+                    batCfg.valueIsValid = false;
                     #if defined(ENABLE_MQTT)
-                        if ((batCfg.type == BatteryCfg::BatteryType_t::MqttU) || (batCfg.type == BatteryCfg::BatteryType_t::MqttSoC)) {
+                        if ((batCfg.type == Battery_Type::MqttU) || (batCfg.type == Battery_Type::MqttSoC)) {
                             if(!batCfg.topicSoC.empty())
                                 this->mqtt->subscribeExtern(batCfg.topicSoC, PubMqtt::QOS_2);
                             if(!batCfg.topicU.empty())
@@ -78,105 +85,108 @@ Battery::Battery(IApp *app, HmSystem *sys, HttpClientQueue* httpQueue, NewDataCb
 
 
 void Battery::loop() {
-    if ((!this->isInitialized) || (!this->cfg->enabled))
+    if ((!this->isInitialized) || (!this->setting->enabled))
         return; // skip when not initialized or not enabled
 
     this->cleanDeferredCfgDeletes();
-
 
     if (millis() < this->previousTsp)
         return;  // skip when it is to fast
 
     this->previousTsp = millis() + 15000;
 
-    if (this->cfg->debug)
-        Log.debug(DebugPrint::Function::Battery, "bat: loop");
+    Log.debug(DebugPrint::Function::Battery, "bat: loop()");
 
-    if(!this->networkConnected)
-        return; // skip when no network connection
+    // if(!this->networkConnected)
+    //     return; // skip when no network connection
 
-    this->forEachCfg([this](BatteryCfg& cfg) {
+    this->forEachCfg([this](BatteryCfg& batCfg) {
 
-        if (!cfg.enabled)
+        if (!batCfg.enabled)
             return true; // skip cfg
 
-        uint8_t bit = cfg.id;
-        uint8_t addr = 0;
-        while (bit >= 8) {
-            bit -= 8;
-            addr++;
-        }
+        Log.debug(DebugPrint::Function::Battery, "bat: loop(): cfg: %d", batCfg.id);
 
-        if (!cfg.mainSwitchInitialized) {
-        //     if (((1 << bit) && store_read<uint8_t>(STORE_ENABLE_PLUGIN_BATTERY_MAiNSWITCH + addr)) > 0) {
-        //         cfg.mainSwitch = true;
-        //         this->newData = true;
-        //     } else {
-                cfg.mainSwitch = false;
-                this->newData = true;
-        //     }
-            cfg.mainSwitchInitialized = true;
-        }
-
-        Log.info("bat: loop: cfg: %d switch: %d", cfg.id, (uint8_t)cfg.mainSwitch);
-
-        switch (cfg.type) {
-            case BatteryCfg::BatteryType_t::None: {
-                Log.error("bat: loop: cfg %d failed", cfg.id);
+        switch (batCfg.type) {
+            case Battery_Type::None: {
+                Log.error("bat: loop: cfg %d config error, no source available", batCfg.id);
                 break;
             }
-            case BatteryCfg::BatteryType_t::Hoymiles: {
-                Inverter *iv = this->sys->findInverterById(cfg.ivId);
-                if (iv == nullptr) {
-//                    if (this->cfg.debug)
-//                        Log.error("bat: loop: cfg %d switch: %d, iv cfg %d not found", cfg.id, (uint8_t)cfg.mainSwitch, cfg.ivId);
-                        Log.error("bat: loop: cfg %d switch: %d, iv cfg %d not found", cfg.id, (uint8_t)cfg.mainSwitch, 1);
-                    return true; // skip cfg when inverter not found
+            case Battery_Type::Hoymiles: {
+//                 Inverter *iv = this->sys->findInverterById(batCfg.ivId);
+//                 if (iv == nullptr) {
+// //                    if (this->setting->debug)
+// //                        Log.error("bat: loop: cfg %d switch: %d, iv cfg %d not found", batCfg.id, (uint8_t)batCfg.mainSwitch, batCfg.ivId);
+//                         Log.error("bat: loop: cfg %d switch: %d, iv cfg %d not found", batCfg.id, (uint8_t)batCfg.mainSwitch, 1);
+//                     return true; // skip cfg when inverter not found
+//                 }
+//                 batCfg.SoC = 0.0;
+//                 #warning subscribe Voltage DC
+//                 //batCfg.U = iv->getChannelFieldValue(CH1, FLD_UDC, rec);
+//                 #warning subscribe Power DC
+//                 //batCfg.P = iv->getChannelFieldValue(CH1, FLD_PDC, rec);
+//                 batCfg.value = batCfg.U;
+                // cfg.valueIsValid = true;
+                break;
+            }
+            case Battery_Type::MqttU:
+            case Battery_Type::MqttSoC:
+            default: {
+                break;
+            }
+        }
+
+        switch (batCfg.state) {
+            case tristate::True: {
+                if ((batCfg.valueIsValid) && (batCfg.value < batCfg.limitOff)) {
+                    batCfg.state = tristate::False;
+                    RTCmemory::instance().modify([&batCfg](RTCstorage& data) {
+                        if (batCfg.id < MaxRtcStorageBattery) {
+                            data.state[batCfg.id] = batCfg.state;
+                        }
+                    });
+                    Log.info("bat: loop(): cfg: %d switch to Off", batCfg.id);
+                    this->newData = true;
                 }
-
-
-                cfg.SoC = 0.0;
-                #warning subscribe Voltage DC
-                //cfg.U = iv->getChannelFieldValue(CH1, FLD_UDC, rec);
-                #warning subscribe Power DC
-                //cfg.P = iv->getChannelFieldValue(CH1, FLD_PDC, rec);
-                cfg.value = cfg.U;
                 break;
             }
-            case BatteryCfg::BatteryType_t::MqttU:
-            case BatteryCfg::BatteryType_t::MqttSoC:
-            default:
+            case tristate::False: {
+                if ((batCfg.valueIsValid) && (batCfg.value > batCfg.limitOn)) {
+                    batCfg.state = tristate::True;
+                    RTCmemory::instance().modify([&batCfg](RTCstorage& data) {
+                        if (batCfg.id < MaxRtcStorageBattery) {
+                            data.state[batCfg.id] = batCfg.state;
+                        }
+                    });
+                    Log.info("bat: loop(): cfg: %d switch to On", batCfg.id);
+                    this->newData = true;
+                }
                 break;
+            }
+            default: {
+                #if defined(ENABLE_UTIL_RTCMEMORY)
+                    RTCmemory::instance().read([this, &batCfg](const RTCstorage& data) {
+                        if (batCfg.id < MaxRtcStorageBattery) {
+                            batCfg.state = data.state[batCfg.id];
+                            Log.info("bat: loop: cfg: %d, state from RTCmemory: %d", batCfg.id, (uint8_t)batCfg.state);
+                            this->newData = true;
+                        } else {
+                            batCfg.state = tristate::False;
+                            Log.warn("bat: loop: cfg: %d, error: id out of range for RTCmemory", batCfg.id);
+                            this->newData = true;
+                        }
+                    });
+                #endif
+                if (batCfg.state == tristate::Invalid) {
+                    batCfg.state = tristate::False;
+                    Log.info("bat: loop: cfg: %d, state set to Off because Invalid read from RTCmemory", batCfg.id);
+                    this->newData = true;
+                }
+                break;
+            }
         }
 
-        if ((cfg.mainSwitch == false) && (cfg.value > cfg.limitOn)) {
-        //     uint8_t eeValue = store_read<uint8_t>(0 + addr);
-        //     eeValue |= (1 << bit);
-        //     store_write<uint8_t>(0 + addr, eeValue);
-
-            cfg.mainSwitch = true;
-
-            this->newData = true;
-
-            Log.info("switch on");
-        //    Log.info("bat: loop: cfg: %d value: %.2f eeValue %d on %.2f off %.2f", cfg.id, cfg.value, eeValue, cfg.limitOn, cfg.limitOff);
-            return true;
-        }
-        if ((cfg.mainSwitch == true) && (cfg.value < cfg.limitOff)) {
-        //     uint8_t eeValue = store_read<uint8_t>(STORE_ENABLE_PLUGIN_BATTERY_MAiNSWITCH + addr);
-        //     eeValue &= ~(1 << bit);
-        //     store_write<uint8_t>(STORE_ENABLE_PLUGIN_BATTERY_MAiNSWITCH + addr, eeValue);
-
-            cfg.mainSwitch = false;
-
-            this->newData = true;
-
-            Log.info("switch off");
-        //    Log.info("bat: loop: cfg: %d value: %.2f eeValue %d on %.2f off %.2f", cfg.id, cfg.value, eeValue, cfg.limitOn, cfg.limitOff);
-            return true;
-        }
-
-        Log.info("bat: loop: cfg: %d switch: %d", cfg.id, (uint8_t)cfg.mainSwitch);;
+        Log.debug(DebugPrint::Function::Battery, "bat: loop(): cfg: %d switch: %d", batCfg.id, (uint8_t)batCfg.state);
 
         return true;
     });
@@ -208,7 +218,7 @@ bool Battery::onMqttMessage(const std::string& topic, const std::string& payload
             if (!cfg.enabled)
                 return true; // continue forEachCfg
 
-            if ((cfg.type != BatteryCfg::BatteryType_t::MqttU) && (cfg.type != BatteryCfg::BatteryType_t::MqttSoC))
+            if ((cfg.type != Battery_Type::MqttU) && (cfg.type != Battery_Type::MqttSoC))
                 return true; // continue forEachCfg
 
             // topicSoC
@@ -219,7 +229,7 @@ bool Battery::onMqttMessage(const std::string& topic, const std::string& payload
                     if (cfg.SoC != oldSoC) {
                         Log.info("bat: mqtt SoC %.2f %", cfg.SoC);
                     } else {
-                        Log.debug(DebugPrint::Function::Battery, "bat: mqtt SoC no change %.2f %", cfg.SoC);
+                        Log.debug(DebugPrint::Function::Battery, "bat: onMqttMessage(): cfg: %d SoC no change %.2f %", cfg.id, cfg.SoC);
                     }
                 }
             }
@@ -232,7 +242,7 @@ bool Battery::onMqttMessage(const std::string& topic, const std::string& payload
                     if (cfg.U != oldU) {
                         Log.info("bat: mqtt U %.2f V", cfg.U);
                     } else {
-                        Log.debug(DebugPrint::Function::Battery, "bat: mqtt U no change %.2f V", cfg.U);
+                        Log.debug(DebugPrint::Function::Battery, "bat: onMqttMessage(): cfg: %d U no change %.2f V", cfg.id, cfg.U);
                     }
                 }
             }
@@ -245,17 +255,19 @@ bool Battery::onMqttMessage(const std::string& topic, const std::string& payload
                     if (cfg.P != oldP) {
                         Log.info("bat: mqtt P %.2f W", cfg.P);
                     } else {
-                        Log.debug(DebugPrint::Function::Battery, "bat: mqtt P no change %.2f W", cfg.P);
+                        Log.debug(DebugPrint::Function::Battery, "bat: onMqttMessage(): cfg: %d P no change %.2f W", cfg.id, cfg.P);
                     }
                 }
             }
 
             switch(cfg.type) {
-                case BatteryCfg::BatteryType_t::MqttSoC:
+                case Battery_Type::MqttSoC:
                     cfg.value = cfg.SoC;
+                    cfg.valueIsValid = true;
                     break;
-                case BatteryCfg::BatteryType_t::MqttU:
+                case Battery_Type::MqttU:
                     cfg.value = cfg.U;
+                    cfg.valueIsValid = true;
                     break;
                 default:
                    break;

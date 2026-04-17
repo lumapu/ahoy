@@ -62,4 +62,22 @@ typedef struct {
     uint16_t dtuSent;  // current DTU sent frames (since last GetLossRate)
 } statistics_t;
 
+enum class tristate : uint8_t{
+    Invalid = 0,
+    True = 1,
+    False = 2
+};
+
+inline bool toBool(tristate v) {
+    return v == tristate::True;
+}
+
+inline bool isTrue(tristate v) {
+    return v == tristate::True;
+}
+
+inline tristate toTristate(bool v) {
+    return v ? tristate::True : tristate::False;
+}
+
 #endif /*__DEFINES_H__*/

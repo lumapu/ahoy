@@ -5,8 +5,8 @@
 
 #if defined(ENABLE_PLUGIN_BATTERY)
 
-#ifndef __ENABLE_PLUGIN_BATTERY_CFG_HPP__
-#define __ENABLE_PLUGIN_BATTERY_CFG_HPP__
+#ifndef __ENABLE_PLUGIN_BATTERY_CFG_H__
+#define __ENABLE_PLUGIN_BATTERY_CFG_H__
 
 #include <Arduino.h>
 #include <cstdint>
@@ -14,32 +14,13 @@
 #include <memory>
 #include <functional>
 
+#include "defines.h"
+#include "Battery_Type.h"
+
 class BatteryCfg {
     public: /*types*/
         constexpr static uint8_t MaxLengthName = 25;
         constexpr static uint8_t MaxLengthTopic = 100;
-
-        enum class BatteryType_t : uint8_t {
-            None = 0U
-            #if defined(ENABLE_PLUGIN_BATTERY_TYPE_HOYMILES)
-            , Hoymiles = 1U
-            #endif
-            #if defined(ENABLE_PLUGIN_BATTERY_TYPE_MQTT)
-            , MqttU = 2U
-            , MqttSoC = 3U
-            #endif
-        };
-
-//        enum class BatteryStateType : uint8_t {
-//            Normal = 0U,
-//            Alarm = 1U
-//         };
-
-        enum class BatterySwitch_t : uint8_t {
-            Off = 0U,
-            Charge = 1U,
-            Discharge = 2U,
-        };
 
     public:
         BatteryCfg(uint8_t id);
@@ -57,7 +38,7 @@ class BatteryCfg {
         bool enabled;
         std::string name;
 
-        BatteryType_t type;
+        Battery_Type type;
         uint8_t ivId;
         std::string topicSoC;
         std::string topicU;
@@ -65,17 +46,16 @@ class BatteryCfg {
         float limitOn;
         float limitOff;
 
-        bool state;
+        tristate state;
 
         float value;
-        bool mainSwitch;
-        bool mainSwitchInitialized;
+        bool valueIsValid;
 
         float SoC;
         float U;
         float P;
 };
 
-#endif /*__ENABLE_PLUGIN_BATTERY_CFG_HPP__*/
+#endif /*__ENABLE_PLUGIN_BATTERY_CFG_H__*/
 
 #endif /*ENABLE_PLUGIN_BATTERY*/

@@ -43,7 +43,7 @@
 #endif
 #if defined(ENABLE_PLUGIN_BATTERY)
     #include "html/h/battery_html.h"
-    #include "../plugins/battery/Battery.hpp"
+    #include "../plugins/battery/Battery.h"
 #endif
 #if defined(ENABLE_PLUGIN_FORECAST)
     #include "html/h/forecast_html.h"
@@ -500,8 +500,8 @@ void WebServer::payloadEventBattery() {
     this->bat->forEachCfg([cfgArr](BatteryCfg& cfg) {
         JsonObject cfgObj = cfgArr.createNestedObject();
         cfgObj[F("id")] = cfg.id;
-        cfgObj[F("state")] = cfg.state;
-        cfgObj[F("mainSwitch")] = cfg.mainSwitch;
+        cfgObj[F("valueIsValid")] = cfg.valueIsValid;
+        cfgObj[F("state")] = toBool(cfg.state);
         cfgObj[F("SoC")] = cfg.SoC;
         cfgObj[F("U")] = cfg.U;
         cfgObj[F("P")] = cfg.P;

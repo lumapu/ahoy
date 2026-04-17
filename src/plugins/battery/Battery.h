@@ -5,8 +5,8 @@
 
 #if defined(ENABLE_PLUGIN_BATTERY)
 
-#ifndef __BATTERY__
-#define __BATTERY__
+#ifndef __BATTERY_H__
+#define __BATTERY_H__
 
 #include <vector>
 #include <memory>
@@ -14,7 +14,7 @@
 
 #include "../../core/Component.hpp"
 
-#include "BatteryCfg.hpp"
+#include "Battery_Cfg.h"
 #include "../../utils/ConfigRegistry.hpp"
 #include "../../utils/HttpClient/HttpClientQueue.hpp"
 #include "../../utils/mqttHelper.h"
@@ -40,9 +40,9 @@ class Battery : public Component, public ConfigRegistry<BatteryCfg> {
         virtual ~Battery() = default;
 
         #if defined(ENABLE_MQTT)
-            void setup(SettingBattery *cfg, const std::string mqttTopic, PubMqtt *mqtt);
+            void setup(SettingBattery *setting, const std::string mqttTopic, PubMqtt *mqtt);
         #else
-            void setup(SettingBattery *cfg);
+            void setup(SettingBattery *setting);
         #endif
         void loop();
 
@@ -56,7 +56,7 @@ class Battery : public Component, public ConfigRegistry<BatteryCfg> {
         IApp *app;
         HmSystem *sys;
 
-        SettingBattery *cfg;
+        SettingBattery *setting;
 
         #if defined(ENABLE_MQTT)
             std::string mqttTopic;
@@ -77,6 +77,6 @@ class Battery : public Component, public ConfigRegistry<BatteryCfg> {
 //        StaticSemaphore_t mutex_buffer;
 };
 
-#endif /*__BATTERY__*/
+#endif /*__BATTERY_H__*/
 
 #endif /* #if defined(ENABLE_PLUGIN_BATTERY) */

@@ -31,7 +31,7 @@
 #include "../plugins/consumer/Consumer.hpp"
 #endif
 #if defined(ENABLE_PLUGIN_BATTERY)
-#include "../plugins/battery/Battery.hpp"
+#include "../plugins/battery/Battery.h"
 #endif
 #if defined(ENABLE_PLUGIN_FORECAST)
 #include "../plugins/forecast/Forecast.h"
@@ -1082,12 +1082,12 @@ class RestApi {
                     this->app->cmtCatchFromCh(jsonIn[F("id")], jsonIn[F("from_channel")]);
                 }
                 #if defined(ENABLE_PLUGIN_BATTERY)
-                else if(cmd == "bat_mainSwitch_toggle") {
+                else if(cmd == "bat_state_toggle") {
                     jsonOut[F("id")] = jsonIn[F("id")];
                     BatteryCfg* cfg = this->bat->findCfgById((uint8_t)jsonIn[F("id")]);
                     if(nullptr != cfg) {
-                        cfg->mainSwitch = (bool)jsonIn[F("val")];
-                        jsonOut[F("val")] = cfg->mainSwitch;
+                        cfg->state = toTristate(jsonIn[F("val")]);
+                        jsonOut[F("val")] = toBool(cfg->state);
                     }
                 }
                 #endif /*ENABLE_PLUGIN_BATTERY*/
