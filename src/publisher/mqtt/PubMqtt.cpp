@@ -355,6 +355,9 @@ void PubMqtt::onDataUpdate(std::map<DataManagement::SubscriptionTopic, DataManag
             if(nullptr == iv)
                 continue;
 
+            if(point.timestamp == 0) // invalid data, only used to fill data-class
+                continue;
+
             switch(topic.field) {
                 case SystemConfigPara:
                     this->inverterData.onPayloadEvent(SystemConfigPara, iv);
