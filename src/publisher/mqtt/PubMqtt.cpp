@@ -350,12 +350,12 @@ void PubMqtt::onDataUpdate(std::map<DataManagement::SubscriptionTopic, DataManag
         return;
 
     for(const auto& [topic, point] : data) {
+        if(point.timestamp == 0) // invalid data, only used to fill data-class
+            continue;
+
         if(topic.category == static_cast<uint8_t>(DataManagement::SubscriptionTopic::Category::InverterInfo)) {
             Inverter* iv = sys->findInverterById(topic.index);
             if(nullptr == iv)
-                continue;
-
-            if(point.timestamp == 0) // invalid data, only used to fill data-class
                 continue;
 
             switch(topic.field) {
