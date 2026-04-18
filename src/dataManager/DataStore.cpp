@@ -41,16 +41,11 @@ void DataStore::clear() {
     lastRefreshTrigger.clear();
 }
 void DataStore::set(const SubscriptionTopic& topic, float value, uint16_t ttl) {
-    registry.update(topic, value, ttl);
+    registry.update(topic, value, ttl, DataRegistry::Now);
 }
 
 void DataStore::setInverterData(uint8_t inverterId, AhoyLib::InverterCategory category, AhoyLib::InverterField field, float value, uint32_t ts) {
     SubscriptionTopic topic = SubscriptionTopic::makeInverter(inverterId, category, field);
-    #warning midnight not calculated correctly
-    if(ts == 0) {
-        ts = Timer.getTimestamp();
-        ts = ts - (ts % 86400); // last midnight
-    }
     registry.update(topic, value, DataRegistry::DefaultTtlInverterData, ts);
 }
 
@@ -64,12 +59,12 @@ void DataStore::setAggregationData(const SubscriptionTopic& topic, float value, 
 
 void DataStore::setForecastData(SubscriptionTopic::ForecastField field, float value) {
     Topic topic = Topic::makeForecast(field);
-    registry.update(topic, value, DataRegistry::DefaultTtlForecast);
+    registry.update(topic, value, DataRegistry::DefaultTtlForecast, DataRegistry::Now);
 }
 
 void DataStore::setSystemData(SubscriptionTopic::SystemField field, float value) {
     Topic topic = Topic::makeSystem(field);
-    registry.update(topic, value, DataRegistry::DefaultTtlSystem);
+    registry.update(topic, value, DataRegistry::DefaultTtlSystem, DataRegistry::Now);
 }
 
 bool DataStore::getData(const SubscriptionTopic& topic, DataPoint& out) const {

@@ -17,7 +17,7 @@ DataRegistry::~DataRegistry() {
 }
 
 bool DataRegistry::update(const SubscriptionTopic& topic, float value, uint32_t ttl, uint32_t currentTime) {
-    if (currentTime == 0)
+    if (currentTime == 1)
         currentTime = Timer.getTimestamp();
 
     if (xSemaphoreTake(mutex, portMAX_DELAY) != pdTRUE)
@@ -41,8 +41,6 @@ bool DataRegistry::update(const SubscriptionTopic& topic, float value, uint32_t 
 
         existing.timestamp = currentTime;
         existing.ttl = ttl;
-
-        // TODO: think about timeout when value is update even if the hasValueChanged function returns false
 
         if (valueChanged) {
             existing.value = value;

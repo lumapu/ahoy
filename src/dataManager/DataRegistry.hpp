@@ -19,6 +19,7 @@ class DataRegistry {
         static constexpr uint16_t DefaultTtlSystem = 30;
 
         static constexpr uint8_t FactorResentTtl = 10; // x times the TTL value needs to be passed before value will be resent
+        static constexpr uint32_t Now = 1; // tells logic to take current timestamp
 
         using GetAllCb = std::function<void(const SubscriptionTopic&, const DataPoint&)>;
 
