@@ -82,8 +82,10 @@ class ComponentControl {
 
                     if (component && nullptr != component->setupCallback) {
                         uint32_t startTime = millis();
-                        (component->setupCallback)();
-                        component->setSetupTime(millis() - startTime);
+                        if(component->getSetupTime() == 0) { // only once during lifetime
+                            (component->setupCallback)();
+                            component->setSetupTime(millis() - startTime);
+                        }
                     }
                     //Log.info("Registered component: %s, free heap: %u bytes", component->getName().c_str(), ESP.getFreeHeap());
                 }

@@ -133,6 +133,7 @@ void Scheduler::resetTicker() {
 
 void Scheduler::getTimerList(JsonObject obj) {
     JsonArray arr = obj.createNestedArray("timer");
+    #if defined(ENABLE_COMPONENT_TIMER)
     for (uint8_t i = 0; i < MaxNumberOfTickers; i++) {
         if (this->tickerInUse[i]) {
             JsonObject sub = arr.createNestedObject();
@@ -142,6 +143,7 @@ void Scheduler::getTimerList(JsonObject obj) {
             sub["isTime"] = this->ticker[i].isTimestamp;
         }
     }
+    #endif
 }
 
 uint8_t Scheduler::addTicker(Callback cb, uint32_t timeout, uint32_t reload, bool isTimestamp, Type type) {

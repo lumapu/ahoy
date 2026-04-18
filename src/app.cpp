@@ -93,6 +93,8 @@ void app::setup() {
         #endif
     });
 
+    componentSetup(); // only initialize Timer and Log
+
     #if defined(ESP32)
         esp_task_wdt_init(WDT_TIMEOUT_SECONDS, true);
         esp_task_wdt_add(NULL);
@@ -403,7 +405,6 @@ void app::setup() {
 
     // call all registered component setups
     componentSetup();
-
 
     #if defined(ENABLE_PLUGIN_HISTORY)
     mHistory.setup(&mConfig->dtu);
