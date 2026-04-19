@@ -55,7 +55,6 @@ class Scheduler : public Component {
             {}
         };
 
-        #if defined(ENABLE_COMPONENT_TIMER)
         std::array<TimerInfo, static_cast<size_t>(Type::COUNT)> timerInfo {{
             { Type::Sunrise, "Sunrise Update" },
             { Type::SunriseMqtt, "Sunrise MQTT" },
@@ -82,7 +81,6 @@ class Scheduler : public Component {
             #endif
             { Type::Unknown, "Unknown" }
         }};
-        #endif
 
         constexpr static uint8_t MaxNumberOfTickers = 50;
 
@@ -149,14 +147,12 @@ class Scheduler : public Component {
     private:
         uint8_t addTicker(Callback c, uint32_t timeout, uint32_t reload, bool isTimestamp, Type type);
         inline void checkTicker();
-        #if defined(ENABLE_COMPONENT_TIMER)
         constexpr std::string_view type2String(Type type) {
             for (auto&& c : timerInfo)
                 if (c.type == type)
                     return c.name;
             return "Unknown";
         }
-        #endif
 
     private:
         uint32_t timestamp;
