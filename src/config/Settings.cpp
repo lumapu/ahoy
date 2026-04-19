@@ -55,7 +55,6 @@ Settings::Settings(HmSystem *sys, SettingsUpdatedNotifier notifier)
         #endif
     }
     , settingsUpdatedNotifier {notifier}
-    , crcValid {false}
     , bootDone {false}
 {
     this->cfg.sys.setHmSystem(sys);
@@ -78,7 +77,7 @@ void Settings::setup(Config *&c, bool enterFailsafe) {
     }
 }
 
-bool Settings::readSettings(const char* path, bool skipCrcCheck) {
+bool Settings::readSettings(const char* path) {
     bool retval = false;
     auto lock = LittleFs::instance().lock(portMAX_DELAY);
     if (!lock) {
@@ -93,11 +92,6 @@ bool Settings::readSettings(const char* path, bool skipCrcCheck) {
     String raw = fp.readString();
     fp.close();
     //Serial.printf("%s\n", raw.c_str());
-    uint32_t readCrc = 0;
-    if(!skipCrcCheck) {
-        if(raw.length() > sizeof(uint32_t))
-            readCrc = ah::crc32(reinterpret_cast<const uint8_t*>(raw.c_str()), raw.length() - sizeof(uint32_t));
-    }
 
     size_t capacity = raw.length() * 2 + 1024;
 
@@ -109,17 +103,7 @@ bool Settings::readSettings(const char* path, bool skipCrcCheck) {
         Log.error("empty json");
     else {
         root.shrinkToFit();
-        if(!skipCrcCheck) {
-            uint32_t storedCrc = 0;
-            memcpy(&storedCrc, raw.c_str() + (raw.length() - sizeof(uint32_t)), sizeof(uint32_t));
-            Log.info("read CRC: 0x%08X, stored CRC: 0x%08X", readCrc, storedCrc);
-            this->crcValid = (readCrc == storedCrc);
-            retval = this->crcValid;
-
-            if(!retval)
-                Log.warn("settings CRC invalid!");
-        } else
-            retval = true;
+        retval = true;
 
         fromJson(root.as<JsonObject>(), true);
     }
@@ -151,7 +135,6 @@ bool Settings::saveSettings() {
     if(retval) {
         String raw;
         serializeJson(obj, raw);
-        uint32_t crc = ah::crc32(reinterpret_cast<const uint8_t*>(raw.c_str()), raw.length());
         //Serial.printf("%s\n", raw.c_str());
         raw.clear();
         auto lock = LittleFs::instance().lock(portMAX_DELAY);
@@ -165,8 +148,7 @@ bool Settings::saveSettings() {
             if(0 == serializeJson(obj, fp)) {
                 Log.error("can't write settings file!");
                 retval = false;
-            } else
-                fp.write((uint8_t*)&crc, sizeof(crc)); // append crc to file
+            }
 
             fp.close();
             fp.flush(); // write cached data to disk

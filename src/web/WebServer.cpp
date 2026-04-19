@@ -663,7 +663,7 @@ void WebServer::doUploadBody(String filename, size_t index, uint8_t *data, size_
         mUploadFp.close();
         char pwd[SettingWifi::MaxPasswordLength];
         strncpy(pwd, mConfig->wifi.stationPwd, SettingSystem::MaxPasswordLength); // backup WiFi PWD
-        if (!mApp->readSettings("/tmp.json", true)) {
+        if (!mApp->readSettings("/tmp.json")) {
             mUploadFail = true;
             Log.error("upload JSON error!");
         } else {

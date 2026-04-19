@@ -14,7 +14,6 @@
 #include <array>
 
 #include "../defines.h"
-#include "../utils/helper.h"
 
 #if defined(ENABLE_UTIL_I2C)
     #include "SettingI2C.h"
@@ -124,13 +123,10 @@ class Settings {
 
         bool saveSettings();
         bool eraseSettings();
-        bool isCrcValid() const {
-            return this->crcValid;
-        }
 
         void toJson(JsonObject obj);
         bool fromJson(JsonObject obj, bool fromFile);
-        bool readSettings(const char* path, bool skipCrcCheck = false);
+        bool readSettings(const char* path);
 
     private:
         String getJsonString(SettingBase* setting);
@@ -203,7 +199,6 @@ class Settings {
         std::array<SettingBase*, 12 + HasUtilI2C + HasUtilStore + IsESP32 + HasEthernet + HasPowermeter + HasConsumer + HasZeroExport + HasBattery + HasForecast + HasCashflow> settings;
         HmSystem *sys;
         SettingsUpdatedNotifier settingsUpdatedNotifier;
-        bool crcValid;
         bool bootDone;
 
 };

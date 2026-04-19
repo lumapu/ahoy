@@ -28,11 +28,10 @@ class IApp {
         virtual void getLoadAverages(JsonObject obj) = 0;
 
         virtual bool saveSettings(bool reboot) = 0;
-        virtual bool readSettings(const char* path, bool skipCrcCheck = false) = 0;
+        virtual bool readSettings(const char* path) = 0;
         virtual bool eraseSettings() = 0;
         virtual void getConfiguration(JsonObject obj) = 0;
         virtual bool setConfiguration(JsonObject obj) = 0;
-        virtual bool isSettingsCrcValid() = 0;
         virtual bool getSavePending() = 0;
         virtual bool getShouldReboot() = 0;
         virtual void setRebootFlag() = 0;

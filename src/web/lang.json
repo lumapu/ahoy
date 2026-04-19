@@ -3047,12 +3047,6 @@
                     "fr": "aucun onduleur configur&eacute;"
                 },
                 {
-                    "token": "CONFIG_CRC_INVALID",
-                    "en": "settings maybe corrupt, please check the configuration",
-                    "de": "Einstellungen evtl. fehlerhaft, bitte die Konfiguration &uuml;berpr&uuml;fen",
-                    "fr": "les param&egrave;tres sont peut-&ecirc;tre corrompus, veuillez v&eacute;rifier la configuration"
-                },
-                {
                     "token": "DEV_FIRMWARE",
                     "en": "development firmware",
                     "de": "Entwicklerversionen der Firmware",

@@ -962,7 +962,6 @@ class RestApi {
             getGeneric(nullptr, obj.createNestedObject(F("generic")), clientIP);
             obj[F("ts_sunrise")] = this->app->getSunrise() + mConfig->sun.offsetSecMorning;
             obj[F("ts_sunset")] = this->app->getSunset() + mConfig->sun.offsetSecEvening;
-            obj[F("cfg_crc_valid")] = this->app->isSettingsCrcValid();
 
             JsonArray note = obj.createNestedArray(F("notification"));
             JsonArray ivArr = obj.createNestedArray(F("inverter"));
