@@ -35,10 +35,10 @@ struct RTCstorage {
     uint32_t crc = 0;
 
     // Plugins - ZeroExport
-    std::array<uint16_t, MaxRtcStorageInverter> ivMaxCapacity;
+    std::array<uint16_t, MaxRtcStorageInverter> ivMaxCapacity {};
 
     // Plugins - Battery
-    std::array<tristate, MaxRtcStorageBattery> state;
+    std::array<tristate, MaxRtcStorageBattery> state {};
 };
 
 

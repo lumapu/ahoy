@@ -19,7 +19,7 @@
 
 
 
-extern RTC_DATA_ATTR RTCstorage RTCMEM;
+extern RTC_NOINIT_ATTR RTCstorage RTCMEM;
 
 
 
@@ -39,11 +39,7 @@ class RTCmemory {
             if (!lock) return false;
 
             func(RTCMEM);
-
-            // calc directly because of lock
-            RTCMEM.crc = 0;
-            RTCMEM.crc = ah::crc32((uint8_t*)&RTCMEM, sizeof(RTCMEM));
-
+            updateCRC();
             return true;
         }
 
@@ -57,10 +53,7 @@ class RTCmemory {
         }
 
         bool isValid();
-        void reset();
 
-        uint32_t calcCRC();
-        void updateCRC();
 
         size_t getTotalRTCmemory();
         size_t getFreeRTCmemory();
@@ -70,10 +63,13 @@ class RTCmemory {
         RTCmemory();
         ~RTCmemory();
 
+        void reset();
+
+        uint32_t calcCRC();
+        void updateCRC();
+
         SemaphoreHandle_t mutex;
         StaticSemaphore_t mutexBuffer;
-
-//        bool usePSRAM;
 };
 
 
