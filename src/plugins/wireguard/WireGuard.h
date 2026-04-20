@@ -12,7 +12,7 @@
 #include <IPAddress.h>
 #include <lwip/netif.h>
 
-#include "../../config/plugin/wireGuard/SettingWireGuard.h"
+#include "../../config/plugin/wireguard/SettingWireGuard.h"
 
 #define WGC_RECONNECT_INTERVAL 10000
 #define WGC_DNS_RETRY_INTERVAL 5000

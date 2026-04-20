@@ -956,13 +956,13 @@
                                 /*IF_ENABLE_PLUGIN_WIREGUARD*/
                                 grp("{#WG}", "wg", [
                                     ["{#WG_ENABLED}", checkbox("wg_enabled", "", o.wg.enabled), ...cbClass],
-                                    // Interface #WG_INTERFACE
+                                    [ml("h2", {}, "{#WG_INTERFACE}"), "", "col-11 a-c", "col-1", false],
                                     ["{#WG_INTERFACE_ADDRESS}", ml("input", {type: "text", id: "wg_interface_address", value: o.wg.interface_address})],
                                     ["{#WG_INTERFACE_GATEWAY}", ml("input", {type: "text", id: "wg_interface_gateway", value: o.wg.interface_gateway})],
                                     ["{#WG_INTERFACE_PRIVATE_KEY}", ml("input", {type: "text", id: "wg_interface_private_key", value: o.wg.interface_private_key})],
                                     ["{#WG_INTERFACE_DNS}", ml("input", {type: "text", id: "wg_interface_dns", value: o.wg.interface_dns})],
                                     ["{#WG_INTERFACE_MTU}", ml("input", {type: "number", id: "wg_interface_mtu", value: o.wg.interface_mtu, min: 0, max: 65535})],
-                                    // Peer #WG_PEER
+                                    [ml("h2", {}, "{#WG_PEER}"), "", "col-11 a-c", "col-1", false],
                                     ["{#WG_PEER_PUBLIC_KEY}", ml("input", {type: "text", id: "wg_peer_public_key", value: o.wg.peer_public_key})],
                                     ["{#WG_PEER_ALLOWED_IPS}", ml("input", {type: "text", id: "wg_peer_allowed_ips", value: o.wg.peer_allowed_ips})],
                                     ["{#WG_PEER_ENDPOINT}", ml("input", {type: "text", id: "wg_peer_endpoint", value: o.wg.peer_endpoint})],
