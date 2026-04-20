@@ -20,6 +20,7 @@ class Component {
             SunEvents,
             Communication,
             Network,
+            WireGuard,
             NtpUpdate,
             Webserver,
             Webserial,

@@ -53,6 +53,9 @@ Settings::Settings(HmSystem *sys, SettingsUpdatedNotifier notifier)
         #if defined(ENABLE_PLUGIN_CASHFLOW)
             , &this->cfg.cashflow
         #endif
+        #if defined(ENABLE_PLUGIN_WIREGUARD)
+            , &this->cfg.wireguard_client
+        #endif
     }
     , settingsUpdatedNotifier {notifier}
     , bootDone {false}

@@ -2424,6 +2424,84 @@
                     "en": "Debug",
                     "de": "Debug",
                     "fr": "D&eacute;boguer"
+                },
+                {
+                    "token": "WG",
+                    "en": "WireGuard",
+                    "de": "WireGuard",
+                    "fr": "WireGuard"
+                },
+                {
+                    "token": "WG_ENABLED",
+                    "en": "Enable",
+                    "de": "Aktiviert",
+                    "fr": "Activer"
+                },
+                {
+                    "token": "WG_INTERFACE",
+                    "en": "Interface",
+                    "de": "Schnittstelle",
+                    "fr": "Interface"
+                },
+                {
+                    "token": "WG_INTERFACE_ADDRESS",
+                    "en": "Address",
+                    "de": "Addresse",
+                    "fr": "Addresse"
+                },
+                {
+                    "token": "WG_INTERFACE_GATEWAY",
+                    "en": "Gateway",
+                    "de": "Gateway",
+                    "fr": "Porte"
+                },
+                {
+                    "token": "WG_INTERFACE_PRIVATE_KEY",
+                    "en": "PrivateKey",
+                    "de": "PrivateKey",
+                    "fr": "Cl&eacute; priv&eacute;e"
+                },
+                {
+                    "token": "WG_INTERFACE_DNS",
+                    "en": "DNS",
+                    "de": "DNS",
+                    "fr": "DNS"
+                },
+                {
+                    "token": "WG_INTERFACE_MTU",
+                    "en": "MTU",
+                    "de": "MTU",
+                    "fr": "MTU"
+                },
+                {
+                    "token": "WG_PEER",
+                    "en": "Peer",
+                    "de": "Peer",
+                    "fr": "Pair"
+                },
+                {
+                    "token": "WG_PEER_PUBLIC_KEY",
+                    "en": "PublicKey",
+                    "de": "Oeffentl. Schl&uuml;ssel",
+                    "fr": "Cl&eacute; publique"
+                },
+                {
+                    "token": "WG_PEER_ALLOWED_IPS",
+                    "en": "AllowedIPs",
+                    "de": "ErlaubteIPs",
+                    "fr": "autoris&eacute;IPs"
+                },
+                {
+                    "token": "WG_PEER_ENDPOINT",
+                    "en": "Endpoint",
+                    "de": "Endpunkt",
+                    "fr": "Point de terminaison"
+                },
+                {
+                    "token": "WG_PEER_PERSISTENT_KEEPALIVE",
+                    "en": "KeepAlive",
+                    "de": "KeepAlive",
+                    "fr": "Maintien de connexion"
                 }
             ]
         },
@@ -3045,6 +3123,12 @@
                     "en": "no inverters configured",
                     "de": "noch keine Wechselrichter eingerichtet",
                     "fr": "aucun onduleur configur&eacute;"
+                },
+                {
+                    "token": "CONFIG_CRC_INVALID",
+                    "en": "settings maybe corrupt, please check the configuration",
+                    "de": "Einstellungen evtl. fehlerhaft, bitte die Konfiguration &uuml;berpr&uuml;fen",
+                    "fr": "les param&egrave;tres sont peut-&ecirc;tre corrompus, veuillez v&eacute;rifier la configuration"
                 },
                 {
                     "token": "DEV_FIRMWARE",

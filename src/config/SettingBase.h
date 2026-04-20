@@ -36,6 +36,10 @@ class Forecast;
 class Cashflow;
 #endif
 
+#if defined(ENABLE_PLUGIN_WIREGUARD)
+class WireGuard;
+#endif
+
 #if defined(F) && defined(ESP32)
   #undef F
   #define F(sl) (sl)
@@ -80,6 +84,10 @@ class SettingBase {
 
         #if defined(ENABLE_PLUGIN_CASHFLOW)
         void setCashflow(Cashflow *cf);
+        #endif
+
+        #if defined(ENABLE_PLUGIN_WIREGUARD)
+        void setWireGuard(WireGuard *wg);
         #endif
 
     public:
@@ -176,6 +184,10 @@ class SettingBase {
         #if defined(ENABLE_PLUGIN_CASHFLOW)
         static Cashflow* cf;
         #endif
-   };
+
+        #if defined(ENABLE_PLUGIN_WIREGUARD)
+        static WireGuard* wg;
+        #endif
+    };
 
 #endif /* __SETTING_INTERFACE_H__ */

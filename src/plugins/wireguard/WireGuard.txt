@@ -1,0 +1,34 @@
+Hier eine Beispiel WireGuard Config
+
+[Interface]
+Address = 172.30.0.2/32
+PrivateKey = YOUR_PRIVAT_KEY
+DNS = 1.1.1.1,1.0.0.1
+MTU = 1300
+
+[Peer]
+PublicKey = YOUR_PUBLIC_KEY
+AllowedIPs = 172.30.0.0/24,172.16.64.0/24
+Endpoint = connect.ahoydtu.de:51820
+PersistentKeepalive = 15
+
+
+
+Die Einstellungen in Ahoy müssen dann so übernommen werden:
+
+    - Enable                Ja
+
+    Interface
+    - Address               172.30.0.2/32                   aus Configdatei
+    - Gateway               172.30.0.1                      beim Ersteller der Config erfragen
+    - PrivateKey            YOUR_PRIVAT_KEY                 aus Configdatei
+    - DNS                                                   wird aktuell noch nicht unterstützt
+    - MTU                   1300                            aus Configdatei
+
+    Peer
+    - PublicKey             YOUR_PUBLIC_KEY                 aus Configdatei
+    - AllowedIPs            172.16.0.0/12                   Muss so gewählt werden, dass beide Netze aus Configdatei geroutet werden
+                                                            (Kleinster gemeinsamer Nenner der Subnetze)
+                                                            Einschränkung durch WireGuardLib
+    - Endpoint              connect.ahoydtu.de:51820        aus Configdatei
+    - PersistentKeepalive   15                              aus Configdatei

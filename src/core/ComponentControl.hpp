@@ -45,6 +45,7 @@ class ComponentControl {
             { Type::SunEvents, "SunEvents" },
             { Type::Communication, "Communication" },
             { Type::Network, "Network" },
+            { Type::WireGuard, "WireGuard" },
             { Type::NtpUpdate, "NtpUpdate" },
             { Type::Webserver, "Webserver" },
             { Type::Webserial, "Webserial" },

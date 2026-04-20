@@ -133,6 +133,12 @@ typedef PubSerial<HmSystem> PubSerialType;
 #endif
 // Plugin Cashflow - Ende
 
+// Plugin WireGuard
+#if defined(ENABLE_PLUGIN_WIREGUARD)
+#include "plugins/wireguard/WireGuard.h"
+#endif
+// Plugin WireGuard - Ende
+
 #define IFDEF_PLUGIN(PLUGIN, ...) \
     IF_##PLUGIN(__VA_ARGS__)
 
@@ -144,6 +150,7 @@ typedef PubSerial<HmSystem> PubSerialType;
     IFDEF_PLUGIN(ENABLE_PLUGIN_BATTERY, , &this->battery) \
     IFDEF_PLUGIN(ENABLE_PLUGIN_FORECAST, , &this->forecast) \
     IFDEF_PLUGIN(ENABLE_PLUGIN_CASHFLOW, , &this->cashflow)
+    // IFDEF_PLUGIN(ENABLE_PLUGIN_WIREGUARD, , &this->wireguard)
 
 #if defined(ENABLE_PLUGIN_ZEROEXPORT)  && defined(ENABLE_MQTT)
 #define IF_ENABLE_PLUGIN_ZEROEXPORT(...) __VA_ARGS__
@@ -180,6 +187,12 @@ typedef PubSerial<HmSystem> PubSerialType;
 #else
 #define IF_ENABLE_PLUGIN_CASHFLOW(...)
 #endif
+
+// #ifdef ENABLE_PLUGIN_WIREGUARD
+// #define IF_ENABLE_PLUGIN_WIREGUARD(...) __VA_ARGS__
+// #else
+// #define IF_ENABLE_PLUGIN_WIREGUARD(...)
+// #endif
 
 #if defined(ENABLE_MQTT)
 using namespace mqttHelper;
@@ -607,6 +620,12 @@ class app : public IApp, ComponentControl {
         // Plugin Cashflow
         #if defined(ENABLE_PLUGIN_CASHFLOW)
         Cashflow cashflow;
+        #endif
+        // Plugin Cashflow - Ende
+
+        // Plugin WireGuard
+        #if defined(ENABLE_PLUGIN_WIREGUARD)
+        WireGuard wireguard;
         #endif
         // Plugin Cashflow - Ende
 

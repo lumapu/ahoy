@@ -62,6 +62,10 @@
     #include "plugin/cashflow/SettingCashflow.h"
 #endif
 
+#if defined(ENABLE_PLUGIN_WIREGUARD)
+    #include "plugin/wireguard/SettingWireGuard.h"
+#endif
+
 class Settings {
     public: /* types */
         constexpr static bool IncludePassword = true;
@@ -108,6 +112,9 @@ class Settings {
             #endif
             #if defined(ENABLE_PLUGIN_CASHFLOW)
             SettingCashflow cashflow;
+            #endif
+            #if defined(ENABLE_PLUGIN_WIREGUARD)
+            SettingWireGuard wireguard_client;
             #endif
             //uint16_t configVersion;
         };
@@ -195,8 +202,14 @@ class Settings {
         constexpr static bool HasCashflow = false;
         #endif
 
+        #if defined(ENABLE_PLUGIN_WIREGUARD)
+        constexpr static bool HasWireGuardClient = true;
+        #else
+        constexpr static bool HasWireGuardClient = false;
+        #endif
+
     private:
-        std::array<SettingBase*, 12 + HasUtilI2C + HasUtilStore + IsESP32 + HasEthernet + HasPowermeter + HasConsumer + HasZeroExport + HasBattery + HasForecast + HasCashflow> settings;
+        std::array<SettingBase*, 12 + HasUtilI2C + HasUtilStore + IsESP32 + HasEthernet + HasPowermeter + HasConsumer + HasZeroExport + HasBattery + HasForecast + HasCashflow + HasWireGuardClient> settings;
         HmSystem *sys;
         SettingsUpdatedNotifier settingsUpdatedNotifier;
         bool bootDone;

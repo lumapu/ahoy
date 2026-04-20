@@ -62,6 +62,12 @@ void SettingBase::setCashflow(Cashflow *cf) {
 }
 #endif
 
+#if defined(ENABLE_PLUGIN_WIREGUARD)
+void SettingBase::setWireGuard(WireGuard *wg) {
+    this->wg = wg;
+}
+#endif
+
 void SettingBase::ip2Arr(uint8_t ip[], const char *ipStr) {
     uint8_t p = 1;
     memset(ip, 0, 4);
@@ -114,4 +120,8 @@ Forecast* SettingBase::fo = nullptr;
 
 #if defined(ENABLE_PLUGIN_CASHFLOW)
 Cashflow* SettingBase::cf = nullptr;
+#endif
+
+#if defined(ENABLE_PLUGIN_WIREGUARD)
+WireGuard* SettingBase::wg = nullptr;
 #endif

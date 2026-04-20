@@ -953,6 +953,23 @@
 //                                    ["{#PM_MQTT_SEND_DATA}", checkbox("pm_mqtt_send_data", "", o.pm.mqttSendData), ...cbClass]
                                 ]),
                                 /*ENDIF_ENABLE_PLUGIN_CASHFLOW*/
+                                /*IF_ENABLE_PLUGIN_WIREGUARD*/
+                                grp("{#WG}", "wg", [
+                                    ["{#WG_ENABLED}", checkbox("wg_enabled", "", o.wg.enabled), ...cbClass],
+                                    // Interface #WG_INTERFACE
+                                    ["{#WG_INTERFACE_ADDRESS}", ml("input", {type: "text", id: "wg_interface_address", value: o.wg.interface_address})],
+                                    ["{#WG_INTERFACE_GATEWAY}", ml("input", {type: "text", id: "wg_interface_gateway", value: o.wg.interface_gateway})],
+                                    ["{#WG_INTERFACE_PRIVATE_KEY}", ml("input", {type: "text", id: "wg_interface_private_key", value: o.wg.interface_private_key})],
+                                    ["{#WG_INTERFACE_DNS}", ml("input", {type: "text", id: "wg_interface_dns", value: o.wg.interface_dns})],
+                                    ["{#WG_INTERFACE_MTU}", ml("input", {type: "number", id: "wg_interface_mtu", value: o.wg.interface_mtu, min: 0, max: 65535})],
+                                    // Peer #WG_PEER
+                                    ["{#WG_PEER_PUBLIC_KEY}", ml("input", {type: "text", id: "wg_peer_public_key", value: o.wg.peer_public_key})],
+                                    ["{#WG_PEER_ALLOWED_IPS}", ml("input", {type: "text", id: "wg_peer_allowed_ips", value: o.wg.peer_allowed_ips})],
+                                    ["{#WG_PEER_ENDPOINT}", ml("input", {type: "text", id: "wg_peer_endpoint", value: o.wg.peer_endpoint})],
+                                    ["{#WG_PEER_PERSISTENT_KEEPALIVE}", ml("input", {type: "number", id: "wg_peer_persistent_keepalive", value: o.wg.peer_persistent_keepalive, min: 0, max: 65535})]
+                                ]),
+                                /*ENDIF_ENABLE_PLUGIN_WIREGUARD*/
+
                                 grp("{#FACTORY_RESET}", "reset", [
                                     ["{#ERASE_ALL_SETTINGS}", ml("input", {type: "button", onclick: factory, value: decode("{#BTN_FACTORY}")})]
                                 ]),
@@ -1414,6 +1431,22 @@
                         cfgs: settings.cf.cfgs
                     }
                     /*ENDIF_ENABLE_PLUGIN_CASHFLOW*/
+                    /*IF_ENABLE_PLUGIN_WIREGUARD*/
+                    ,wg: {
+                        enabled: get("wg_enabled"),
+                        // Interface
+                        interface_address: get("wg_interface_address"),
+                        interface_gateway: get("wg_interface_gateway"),
+                        interface_private_key: get("wg_interface_private_key"),
+                        interface_dns: get("wg_interface_dns"),
+                        interface_mtu: get("wg_interface_mtu"),
+                        // Peer
+                        peer_public_key: get("wg_peer_public_key"),
+                        peer_allowed_ips: get("wg_peer_allowed_ips"),
+                        peer_endpoint: get("wg_peer_endpoint"),
+                        peer_persistent_keepalive: get("wg_peer_persistent_keepalive")
+                    }
+                    /*ENDIF_ENABLE_PLUGIN_WIREGUARD*/
                 }
 
                 if(get("del_pwd"))

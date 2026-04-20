@@ -37,6 +37,7 @@ class SettingChanges {
             Battery     = 1 << 20,
             Forecast    = 1 << 21,
             Cashflow    = 1 << 22,
+            WireGuard   = 1 << 23,
         };
 
     public:

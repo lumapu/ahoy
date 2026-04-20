@@ -50,6 +50,10 @@ app::app()
     #if defined(ENABLE_PLUGIN_CASHFLOW)
     , cashflow {this, &mSys, &this->httpQueue, [this]() { this->web.payloadEventCashflow(); }}
     #endif
+    #if defined(ENABLE_PLUGIN_WIREGUARD)
+    , wireguard {this, &mSys}
+    #endif
+
     #if defined(ENABLE_SIMULATOR)
     , simulator {&mSys}
     #endif
@@ -76,6 +80,10 @@ app::app()
 
     #if defined(ENABLE_PLUGIN_CASHFLOW)
     mSettings.cfg.cashflow.setCashflow(&this->cashflow);
+    #endif
+
+    #if defined(ENABLE_PLUGIN_WIREGUARD)
+    mSettings.cfg.wireguard_client.setWireGuard(&this->wireguard);
     #endif
 }
 
@@ -402,6 +410,14 @@ void app::setup() {
     });
 
     registerComponent(&Data, nullptr, [this]() { Data.loop(); });
+
+
+    #if defined(ENABLE_PLUGIN_WIREGUARD)
+    registerComponent(&this->wireguard, [this]() {
+        this->wireguard.setup(&mConfig->wireguard_client);
+    });
+    #endif /*ENABLE_PLUGIN_WIREGUARD*/
+
 
     // call all registered component setups
     componentSetup();
