@@ -11,6 +11,10 @@
 #include "ZeroExport_Cfg.h"
 #include "../powermeter/Powermeter_Type.h"
 
+#if defined(ENABLE_UTIL_RTCMEMORY)
+#include "../../utils/RTCmemory.h"
+#endif
+
 
 
 ZeroExport::ZeroExport(IApp *app, HmSystem *sys)
@@ -504,7 +508,19 @@ void ZeroExport::loop() {
                             if (iv->info.powerCapacity > 0) {
                                 // Info: Es dauert bis info.powerCapacity des Inverters verfügbar ist.
                                 zeCfgInv->MaxPower = iv->info.powerCapacity;
-                            } else {
+                                Log.info("ze: loop: cfg: %d, inv: %d, powerCapacity from inverter info: %dW", zeCfg.id, zeCfgInv->id, zeCfgInv->MaxPower);
+                            }
+                            #if defined(ENABLE_UTIL_RTCMEMORY)
+                            else {
+                                RTCmemory::instance().read([&zeCfg, &zeCfgInv, iv](const RTCstorage& data) {
+                                    if(iv->getIndex() < MaxRtcStorageInverter)
+                                        zeCfgInv->MaxPower = data.ivMaxCapacity[iv->getIndex()];
+                                        Log.info("ze: loop: cfg: %d, inv: %d, powerCapacity from RTCmemory: %dW", zeCfg.id, zeCfgInv->id, zeCfgInv->MaxPower);
+                                });
+                            }
+                            #endif /*ENABLE_UTIL_RTCMEMORY*/
+
+                            if (iv->info.powerCapacity == 0) {
                                 init = true;
                                 Log.info("ze: loop: cfg: %d, wait for inverter: %d", zeCfg.id, zeCfgInv->id);
                             }
