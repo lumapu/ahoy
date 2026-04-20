@@ -64,8 +64,8 @@ typedef struct {
 
 enum class tristate : uint8_t{
     Invalid = 0,
-    True = 1,
-    False = 2
+    False = 1,
+    True = 2
 };
 
 inline bool toBool(tristate v) {

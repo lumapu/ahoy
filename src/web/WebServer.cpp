@@ -502,6 +502,7 @@ void WebServer::payloadEventBattery() {
         cfgObj[F("id")] = cfg.id;
         cfgObj[F("valueIsValid")] = cfg.valueIsValid;
         cfgObj[F("state")] = toBool(cfg.state);
+        Log.info("isValid: %d, State: %d", (uint8_t)cfg.valueIsValid, (uint8_t)cfg.state);
         cfgObj[F("SoC")] = cfg.SoC;
         cfgObj[F("U")] = cfg.U;
         cfgObj[F("P")] = cfg.P;
