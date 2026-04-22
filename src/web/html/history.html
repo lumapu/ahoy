@@ -18,11 +18,11 @@
                     <div id="content_wrapper">
                         <div id="content">
                             <h2>{#TOTAL_POWER_DAY}</h2>
+                            <div class="chart-info" id="pwrDayInfo"></div>
                             <div class="chartDiv" id="pwrDayChart"></div>
-                            <!--IF_ENABLE_PLUGIN_HISTORY_YIELD_PER_DAY-->
-                            <h2>{#TOTAL_YIELD_PER_DAY}</h2>
-                            <div class="chartDiv" id="ydChart"></div>
-                            <!--ENDIF_ENABLE_PLUGIN_HISTORY_YIELD_PER_DAY-->
+                            <h2 style="margin-top: 2em;">{#TOTAL_YIELD_PER_HOUR}</h2>
+                            <div class="chart-info" id="yldHourInfo"></div>
+                            <div class="chartDiv" id="yldHourChart"></div>
                         </div>
                     </div>
                 </div>
@@ -33,6 +33,11 @@
             var once = true
 
             window.onload = () => {
+                getAjax("/api/setup", null, "POST", JSON.stringify({
+                    cmd: "serial_utc_offset",
+                    val: new Date().getTimezoneOffset() * -60
+		}));
+
                 getAjax("/api/generic", (o) => {
                     pageSettings(o, "{#NAV_HISTORY}")
 
@@ -46,27 +51,119 @@
                 })
             }
 
+            function getInfoBox(o, lastVal, lastDataStr, unit) {
+                return [
+                    ml("div", {class: "chart-info-item"}, [
+                        ml("div", {class: "chart-info-label"}, "{#MAXIMUM}"),
+                        ml("div", {class: "chart-info-value"}, `${o.max} ${unit}`)
+                    ]),
+                    ml("div", {class: "chart-info-item"}, [
+                        ml("div", {class: "chart-info-label"}, "{#LAST_VALUE}"),
+                        ml("div", {class: "chart-info-value"}, `${lastVal} ${unit}`)
+                    ]),
+                    ml("div", {class: "chart-info-item"}, [
+                        ml("div", {class: "chart-info-label"}, "{#YIELD_DAY}"),
+                        ml("div", {class: "chart-info-value"}, `${(o.yieldDay ? (Math.round(o.yieldDay/10)/100) : 0)} kWh`)
+                    ]),
+                    ml("div", {class: "chart-info-item"}, [
+                        ml("div", {class: "chart-info-label"}, "{#LAST_DATA}"),
+                        ml("div", {class: "chart-info-value"}, `${lastDataStr}`)
+                    ])
+                ]
+            }
+
             function parse(o) {
-                o.max = o.value[0]
-                for(let i = 1; i < o.value.length; i++) {
-                    o.value[i] = o.value[i-1] + o.value[i]
-                    if(o.value[i] > o.max)
-                        o.max = o.value[i]
-                }
+                if(!o || !Array.isArray(o.value))
+                    return
 
                 if(o.type == "power_day") {
+                    o.max = o.value[0] || 0
+                    for(let i = 1; i < o.value.length; i++) {
+                        o.value[i] = o.value[i-1] + o.value[i]
+                        if(o.value[i] > o.max)
+                            o.max = o.value[i]
+                    }
+
+                    let lastVal = 0
+                    for(let i = o.value.length - 1; i >= 0; i--) {
+                        if((o.value[i] || 0) > 0) {
+                            lastVal = o.value[i]
+                            break
+                        }
+                    }
+
+                    let lastDataStr = "---"
+                    if(o.lastValueTs && o.lastValueTs > 100000) {
+                        const refreshSec = (o.refresh || 300)
+                        const slotTs = o.lastValueTs - (o.lastValueTs % refreshSec)
+                        let t = new Date(slotTs * 1000)
+                        lastDataStr = ("0"+t.getHours()).slice(-2) + ":" +
+                                      ("0"+t.getMinutes()).slice(-2) + ":" +
+                                      ("0"+t.getSeconds()).slice(-2)
+                    }
+
+                    document.getElementById("pwrDayInfo").replaceChildren(...getInfoBox(o, lastVal, lastDataStr, "W"))
                     let svg = setupSvg("phDay", o);
                     document.getElementById("pwrDayChart").replaceChildren(svg);
+                    return
                 }
+
+                if(o.type == "yield_hour") {
+                    o.max = 0
+                    for(let i = 0; i < o.value.length; i++) {
+                        if((o.value[i] || 0) > o.max)
+                            o.max = o.value[i] || 0
+                    }
+
+                    let now = new Date()
+                    let currentHour = now.getHours()
+                    let lastValue = o.value[currentHour] || 0
+
+                    let lastDataStr = "---"
+                    if(o.lastValueTs && o.lastValueTs > 100000) {
+                        let t = new Date(o.lastValueTs * 1000)
+                        lastDataStr = ("0"+t.getHours()).slice(-2) + ":" +
+                                      ("0"+t.getMinutes()).slice(-2) + ":" +
+                                      ("0"+t.getSeconds()).slice(-2)
+                    }
+
+                    document.getElementById("yldHourInfo").replaceChildren(...getInfoBox(o, lastValue, lastDataStr, "Wh"))
+                    let svg = setupSvgYldHour("yldHour", o);
+                    document.getElementById("yldHourChart").replaceChildren(svg);
+                }
+            }
+
+            function formatFixedDayTimeFromX(x, x2) {
+                let ratio = (x - 30) / x2
+                if(ratio < 0) ratio = 0
+                if(ratio > 1) ratio = 1
+
+                let totalMinutes = Math.round(ratio * 1440)
+                if(totalMinutes > 1440) totalMinutes = 1440
+
+                let hh = Math.floor(totalMinutes / 60)
+                let mm = totalMinutes % 60
+
+                let hhStr = (hh === 24) ? "24" : ("0" + hh).slice(-2)
+                return hhStr + ":" + ("0" + mm).slice(-2)
             }
 
             function calcScale(obj) {
                 let s = {}
-                s.x_mul = 60
-                s.ts_dur = obj.refresh * obj.value.length
-                s.ts_start = obj.lastValueTs - s.ts_dur
-                while(s.x_mul * 10 <= s.ts_dur)
-                    s.x_mul += (s.x_mul == 60) ? 240 : ((s.x_mul < 1800) ? 300 : 1800)
+
+                if(obj.type == "power_day") {
+                    s.x_mul = 3600
+                    let startOfDay = new Date()
+                    startOfDay.setHours(0, 0, 0, 0)
+                    s.ts_start = Math.floor(startOfDay.getTime() / 1000)
+                    s.ts_dur = 86400
+                } else {
+                    s.x_mul = 60
+                    s.ts_dur = obj.refresh * obj.value.length
+                    s.ts_start = obj.lastValueTs - s.ts_dur
+                    while(s.x_mul * 10 <= s.ts_dur)
+                        s.x_mul += (s.x_mul == 60) ? 240 : ((s.x_mul < 1800) ? 300 : 1800)
+                }
 
                 s.y_mul = 10
                 while(s.y_mul * 10 <= obj.max)
@@ -89,16 +186,40 @@
                         else if(cursorPt.x >= (n*2 + 29))
                             cursorPt.x = (n*2 + 28)
 
-                        const value = obj.value[Math.round((cursorPt.x-30)/2)]
+                        let valueIdx = Math.round((cursorPt.x-30)/2)
+                        let displayX = cursorPt.x
+                        let value = obj.value[valueIdx] || 0
+                        let d
+
+                        if(obj.type == "power_day") {
+                            let rawIdx = Math.round((cursorPt.x - 30) / 2)
+
+                            if(rawIdx < 0) {
+                                value = 0
+                                displayX = cursorPt.x
+                            } else {
+                                valueIdx = rawIdx
+                                if(valueIdx >= obj.value.length) valueIdx = obj.value.length - 1
+                                value = obj.value[valueIdx] || 0
+                                displayX = 30 + (valueIdx * 2)
+                            }
+
+                            d = formatFixedDayTimeFromX(displayX, n*2)
+                        } else {
+                            if(valueIdx < 0) valueIdx = 0
+                            if(valueIdx >= obj.value.length) valueIdx = obj.value.length - 1
+                            value = obj.value[valueIdx] || 0
+                            d = new Date(((scale.ts_start + ((cursorPt.x-30)) * scale.ts_dur / (n*2)).toFixed()) * 1000)
+                        }
+
                         const ptr = document.getElementById(this.dataset.id+"_ptr")
                         const val = document.getElementById(id+"_val")
                         let y = height+5-Math.round(value/scale.y_max*height)
-                        ptr.setAttribute('cx', cursorPt.x)
+                        ptr.setAttribute('cx', displayX)
                         ptr.setAttribute('cy', y)
 
-                        let d = new Date(((scale.ts_start + ((cursorPt.x-30)) * scale.ts_dur / (n*2)).toFixed()) * 1000)
-                        val.textContent = `${("0"+d.getHours()).slice(-2)}:${("0"+d.getMinutes()).slice(-2)} / ${value}`
-                        val.setAttribute('x', cursorPt.x - 25)
+                        val.textContent = `${(obj.type == "power_day") ? d : (("0"+d.getHours()).slice(-2)+":"+("0"+d.getMinutes()).slice(-2))} / ${value}`
+                        val.setAttribute('x', displayX - 25)
                         val.setAttribute('y', (y < 16 ? y + 11 : y-5))
                     }}, [
                     mlNs("defs", {}, [
@@ -113,9 +234,9 @@
                             mlNs("stop", {offset: "100%", "stop-color": "#e0e0e0"})
                         ])
                     ]),
-                    ...gridText(n*2, scale),
+                    ...gridTextPowerDay(n*2, scale),
                     mlNs("g", {transform: "translate(30, 5)"}, [
-                        ...grid(n*2, scale),
+                        ...gridPowerDay(n*2, scale),
                         ...poly(n*2, obj, scale)
                     ]),
                     mlNs("circle", {id: id+"_ptr", cx: 0, cy: 0, r: 3, fill: "red"}),
@@ -135,6 +256,41 @@
                         let d = new Date((scale.ts_start + i) * 1000)
                         g.push(mlNs("text", {x: (i*div)+17, y: height+20}, ("0"+d.getHours()).slice(-2) + ":" + ("0"+d.getMinutes()).slice(-2)))
                     }
+                }
+                return g
+            }
+
+
+            function gridTextPowerDay(x2, scale) {
+                let g = []
+                let div = height / scale.y_max
+                for(let i = 0; i <= scale.y_max; i += scale.y_mul) {
+                    g.push(mlNs("text", {x: 0, y: height-(i*div)+9}, String(i)))
+                }
+
+                for(let hour = 0; hour <= 24; hour += 3) {
+                    let x = (hour / 24) * x2
+                    let label = (hour === 24) ? "24:00" : ("0"+hour).slice(-2) + ":00"
+                    let tx = 30 + x - 12
+                    if(hour === 0)
+                        tx = 24
+                    else if(hour === 24)
+                        tx = 30 + x - 24
+                    g.push(mlNs("text", {x: tx, y: height+20}, label))
+                }
+                return g
+            }
+
+            function gridPowerDay(x2, scale) {
+                let g = []
+                let div = height / scale.y_max
+                for(let i = 0; i <= scale.y_max; i += scale.y_mul) {
+                    g.push(mlNs("line", {x1: 0, x2: x2, y1: height-i*div, y2: height-i*div, "stroke-width": 1, "stroke-dasharray": "1,3", stroke: "#aaa"}))
+                }
+
+                for(let hour = 0; hour <= 24; hour++) {
+                    let x = (hour / 24) * x2
+                    g.push(mlNs("line", {x1: x, x2: x, y1: 0, y2: height, "stroke-width": 1, "stroke-dasharray": "1,3", stroke: "#aaa"}))
                 }
                 return g
             }
@@ -163,10 +319,13 @@
                 for (val of obj.value) {
                     if(val > 0) {
                         lastVal = val
-                        pts += " " + String(i) + "," + String(height - val / div)
+                        let x = i
+                        if(x > x2)
+                            x = x2
+                        pts += " " + String(x) + "," + String(height - val / div)
                         if(first < 0)
-                            first = i
-                        last = i
+                            first = x
+                        last = x
                     }
                     i += 2
                 }
@@ -174,16 +333,137 @@
                 pts2 += " " + String(first) + "," + String(height)
                 elm = [
                     mlNs("polyline", {stroke: "url(#gLine)", fill: "none", points: pts}),
-                    mlNs("polyline", {stroke: "none", fill: "url(#gFill)", points: pts2}),
-                    mlNs("text", {x: i*.78, y: 10}, "{#MAXIMUM}: " + String(obj.max) + " W"),
-                    mlNs("text", {x: i*.78, y: 25}, "{#LAST_VALUE}: " + String(lastVal) + " W")
+                    mlNs("polyline", {stroke: "none", fill: "url(#gFill)", points: pts2})
                 ]
-
-                if(undefined !== obj.yieldDay)
-                    elm.push(mlNs("text", {x: i*.78, y: 40}, "{#YIELD_DAY}: " + String(Math.round(obj.yieldDay/10)/100) + " kWh"))
 
                 return elm;
             }
+
+            function calcHourScale(obj) {
+                let s = {}
+                s.x_mul = 3600
+                s.ts_dur = 86400
+                let startOfDay = new Date()
+                startOfDay.setHours(0, 0, 0, 0)
+                s.ts_start = Math.floor(startOfDay.getTime() / 1000)
+
+                s.y_mul = 10
+                while(s.y_mul * 10 <= obj.max)
+                    s.y_mul += (s.y_mul < 100) ? 10 : 100
+                s.y_step = Math.ceil(obj.max / s.y_mul)
+                s.y_max = s.y_mul * s.y_step
+                s.y_max = Math.ceil(s.y_max * 1.1)
+                if(s.y_max < 100) s.y_max = 100
+                return s
+            }
+
+            function setupSvgYldHour(id, obj) {
+                let scale = calcHourScale(obj)
+                let n = 24
+
+                return mlNs("svg", {class: "container", id: id+"_svg", viewBox: "0 0 "+String(n*21+50)+" "+String(height+20), width: "100%", height: "100%", "data-id": id, onmousemove: function(e) {
+                        const pt = this.createSVGPoint()
+                        pt.x = e.clientX
+                        pt.y = e.clientY
+                        const cursorPt = pt.matrixTransform(this.getScreenCTM().inverse())
+                        if(cursorPt.x < 30) cursorPt.x = 30
+                        else if(cursorPt.x >= (n*21 + 29)) cursorPt.x = (n*21 + 28)
+
+                        let hourIdx = Math.floor((cursorPt.x - 30) / 21)
+                        if(hourIdx < 0) hourIdx = 0
+                        if(hourIdx >= 24) hourIdx = 23
+
+                        let value = obj.value[hourIdx] || 0
+
+                        const ptr = document.getElementById(this.dataset.id+"_ptr")
+                        const val = document.getElementById(id+"_val")
+                        let y = height+5-Math.round(value/scale.y_max*height)
+                        ptr.setAttribute('cx', 30 + hourIdx * 21 + 10)
+                        ptr.setAttribute('cy', y)
+
+                        let timeStr = ("0" + hourIdx).slice(-2) + "-" + ("0" + (hourIdx + 1)).slice(-2)
+                        let valueStr = `${value} Wh`
+
+                        val.innerHTML = `<tspan x="${cursorPt.x - 15}" dy="0">${timeStr}</tspan><tspan x="${cursorPt.x - 15}" dy="1.2em">${valueStr}</tspan>`
+                        val.setAttribute('x', cursorPt.x - 15)
+                        val.setAttribute('y', (y < 16 ? y + 18 : y-18))
+                    }}, [
+                    mlNs("defs", {}, [
+                        mlNs("linearGradient", {id: "gFillYieldHour", x1: 0, y1: 0, x2: 0, y2: "100%"}, [
+                            mlNs("stop", {offset: 0, "stop-color": "#FFD700"}),
+                            mlNs("stop", {offset: "50%", "stop-color": "#FFA500"}),
+                            mlNs("stop", {offset: "100%", "stop-color": "#e0e0e0"})
+                        ])
+                    ]),
+                    ...gridTextHour(n*21, scale),
+                    mlNs("g", {transform: "translate(30, 5)"}, [
+                        ...gridHour(n*21, scale),
+                        ...polyYldHour(n*21, obj, scale)
+                    ]),
+                    mlNs("circle", {id: id+"_ptr", cx: 0, cy: 0, r: 3, fill: "red"}),
+                    mlNs("text", {id: id+"_val", x: 50, y: 20, fill: "black"})
+                ])
+            }
+
+            function gridTextHour(x2, scale) {
+                let g = []
+                let div = height / scale.y_max
+                for(let i = 0; i <= scale.y_max; i += scale.y_mul) {
+                    g.push(mlNs("text", {x: 0, y: height-(i*div)+9}, String(i)))
+                }
+                for(let hour = 0; hour <= 24; hour += 3) {
+                    let xPos = (hour / 24) * x2
+                    let label = (hour === 24) ? "24:00" : ("0" + hour).slice(-2) + ":00"
+                    g.push(mlNs("text", {x: xPos + 17, y: height + 20}, label))
+                }
+                return g
+            }
+
+            function gridHour(x2, scale) {
+                let g = []
+                let div = height / scale.y_max
+                for(let i = 0; i <= scale.y_max; i += scale.y_mul) {
+                    g.push(mlNs("line", {x1: 0, x2: x2, y1: height-i*div, y2: height-i*div, "stroke-width": 1, "stroke-dasharray": "1,3", stroke: "#aaa"}))
+                }
+                for(let hour = 0; hour <= 24; hour++) {
+                    let x = (hour / 24) * x2
+                    g.push(mlNs("line", {x1: x, x2: x, y1: 0, y2: height, "stroke-width": 1, "stroke-dasharray": "1,3", stroke: "#aaa"}))
+                }
+                return g
+            }
+
+            function polyYldHour(x2, obj, scale) {
+                let bars = []
+                let div = scale.y_max / height
+                if(div == 0) div = 1
+
+                let barWidth = (x2 / 24) - 2
+                let now = new Date()
+                let currentHour = now.getHours()
+
+                for (let displayHour = 0; displayHour < 24; displayHour++) {
+                    if (displayHour <= currentHour) {
+                        let val = obj.value[displayHour] || 0
+
+                        let barHeight = Math.max(val / div, 0.5)
+                        let x = (displayHour / 24) * x2
+                        let barColor = val > 0 ? "url(#gFillYieldHour)" : "#e0e0e0"
+
+                        bars.push(mlNs("rect", {
+                            x: x + 1,
+                            y: height - barHeight,
+                            width: barWidth,
+                            height: barHeight,
+                            fill: barColor,
+                            stroke: val > 0 ? "#FFA500" : "#ccc",
+                            "stroke-width": 0.5
+                        }))
+                    }
+                }
+
+                return bars
+            }
+
         </script>
     </body>
 </html>

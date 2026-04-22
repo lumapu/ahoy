@@ -275,6 +275,7 @@ void WebServer::setup(Settings::Config *config
                         webSocket.emplace_back(WebsocketType::History, clientId);
                         this->ws.text(clientId, "{}");
                         historyEvent(HistoryData::StorageType::PowerDay);
+                        historyEvent(HistoryData::StorageType::YieldHour);
                     }
                 }
                 #endif
@@ -600,6 +601,9 @@ void WebServer::historyEvent(HistoryData::StorageType type) {
             [[fallthrough]];
         case HistoryData::StorageType::PowerDay:
             obj["type"] = "power_day";
+            break;
+        case HistoryData::StorageType::YieldHour:
+            obj["type"] = "yield_hour";
             break;
     }
 

@@ -3870,6 +3870,12 @@
                     "fr": "Puissance totale aujourd'hui"
                 },
                 {
+                    "token": "TOTAL_YIELD_PER_HOUR",
+                    "en": "Total Yield per Hour",
+                    "de": "Gesamtertrag pro Stunde",
+                    "fr": "Rendement total par heure"
+                },
+                {
                     "token": "TOTAL_YIELD_PER_DAY",
                     "en": "Total Yield per day",
                     "de": "Gesamtertrag pro Tag",
@@ -3892,6 +3898,12 @@
                     "en": "Yield day",
                     "de": "Tagesertrag",
                     "fr": "production du jour"
+                },
+                {
+                    "token": "LAST_DATA",
+                    "en": "Last Data",
+                    "de": "Letzte Daten",
+                    "fr": "Derni&egrave;res donn&eacute;es"
                 }
             ]
         },

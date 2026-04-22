@@ -12,6 +12,23 @@
 
 //#include "mbedtls/base64.h"
 
+namespace {
+    constexpr uint16_t kHistoryVersion = 2;
+
+    struct HistoryFileHeader {
+        uint16_t version;
+    };
+
+    static bool readExact(File &fp, uint8_t *data, size_t len) {
+        return fp.read(data, len) == static_cast<int>(len);
+    }
+
+    static bool writeExact(File &fp, const uint8_t *data, size_t len) {
+        return fp.write(data, len) == static_cast<int>(len);
+    }
+}
+
+
 HistoryData::HistoryData(IApp *app, HmSystem *sys, OnUpdateEvent onUpdateEvent)
     : app {app}
     , sys {sys}
@@ -19,12 +36,13 @@ HistoryData::HistoryData(IApp *app, HmSystem *sys, OnUpdateEvent onUpdateEvent)
     , subscriber { [this](std::map<SubscriptionTopic, DataManagement::DataPoint>& data) { onDataUpdate(data); }}
 
     , curPwrDay {}
-    #if defined(ENABLE_PLUGIN_HISTORY_YIELD_PER_DAY)
-    , yieldDay {}
-    #endif
+    , yieldHour {}
 
     , yieldDaySum {0.0}
-    , dayStored {false}
+    , lastHistoryTs {0}
+    , yieldHourDayKey {0}
+    , yieldHourCurrentHour {255}
+    , yieldHourStartValue {0.0f}
 
     , powerGraphState {GraphState::NoTimeSync}
     , pwrGraphStartTime {0}
@@ -39,16 +57,54 @@ HistoryData::HistoryData(IApp *app, HmSystem *sys, OnUpdateEvent onUpdateEvent)
 
 void HistoryData::setup(SettingDtu *config) {
     this->curPwrDay.refreshCycle = config->sendInterval;
-    #if defined(ENABLE_PLUGIN_HISTORY_YIELD_PER_DAY)
-    this->yieldDay.refreshCycle = 60;
-    #endif
+    this->yieldHour.refreshCycle = 3600;
+    this->yieldHour.reset();
 
     auto lock = LittleFs::instance().lock(2000);
     if (lock) {
         File fp = LittleFS.open(StoragePath, "rb");
         if(fp) {
-            uint8_t* ptr = reinterpret_cast<uint8_t*>(this->curPwrDay.data.data());
-            fp.read(ptr, DataLength * sizeof(uint16_t));
+            bool loaded = false;
+            HistoryFileHeader header {};
+            if(readExact(fp, reinterpret_cast<uint8_t*>(&header), sizeof(header))
+                && (header.version == kHistoryVersion)) {
+                loaded = readExact(fp,
+                                   reinterpret_cast<uint8_t*>(this->curPwrDay.data.data()),
+                                   DataLength * sizeof(uint16_t));
+
+                loaded = loaded && readExact(fp,
+                    reinterpret_cast<uint8_t*>(this->yieldHour.data.data()),
+                    24 * sizeof(uint16_t));
+
+                loaded = loaded && readExact(fp,
+                    reinterpret_cast<uint8_t*>(&this->curPwrDay.lastTimestamp),
+                    sizeof(this->curPwrDay.lastTimestamp));
+                loaded = loaded && readExact(fp,
+                    reinterpret_cast<uint8_t*>(&this->lastHistoryTs),
+                    sizeof(this->lastHistoryTs));
+                loaded = loaded && readExact(fp,
+                    reinterpret_cast<uint8_t*>(&this->yieldDaySum),
+                    sizeof(this->yieldDaySum));
+                loaded = loaded && readExact(fp,
+                    reinterpret_cast<uint8_t*>(&this->yieldHourDayKey),
+                    sizeof(this->yieldHourDayKey));
+                loaded = loaded && readExact(fp,
+                    reinterpret_cast<uint8_t*>(&this->yieldHourCurrentHour),
+                    sizeof(this->yieldHourCurrentHour));
+                loaded = loaded && readExact(fp,
+                    reinterpret_cast<uint8_t*>(&this->yieldHourStartValue),
+                    sizeof(this->yieldHourStartValue));
+            }
+
+            if(!loaded) {
+                this->yieldHour.reset();
+                this->lastHistoryTs = 0;
+                this->yieldDaySum = 0.0f;
+                this->yieldHourDayKey = 0;
+                this->yieldHourCurrentHour = 255;
+                this->yieldHourStartValue = 0.0f;
+            }
+
             fp.close();
             LittleFS.remove(StoragePath);
         }
@@ -60,11 +116,32 @@ void HistoryData::setup(SettingDtu *config) {
 
 void HistoryData::getHistoryValues(StorageType type, JsonObject obj) {
     obj["refresh"] = getPeriod(type);
-    obj["lastValueTs"] = this->pwrGraphEndTime;
+    obj["lastValueTs"] = (type == StorageType::PowerDay) ? this->curPwrDay.lastTimestamp : this->lastHistoryTs;
     obj["yieldDay"] = ah::round2(this->yieldDaySum);
+
+    if(type == StorageType::PowerDay) {
+        obj["startTime"] = this->pwrGraphStartTime;
+        obj["endTime"] = this->pwrGraphEndTime;
+    }
 
     JsonArray data = obj.createNestedArray("value");
     getValues(type, data);
+}
+
+
+bool HistoryData::getLocalTime(uint32_t utcTs, struct tm &outTm) const {
+    time_t ts = static_cast<time_t>(utcTs);
+#if defined(ESP32) || defined(ESP8266) || defined(__unix__) || defined(__APPLE__)
+    if(nullptr != localtime_r(&ts, &outTm))
+        return true;
+#endif
+
+    time_t localTs = static_cast<time_t>(utcTs + this->app->getTimezoneOffset());
+    struct tm *tmPtr = gmtime(&localTs);
+    if(nullptr == tmPtr)
+        return false;
+    outTm = *tmPtr;
+    return true;
 }
 
 bool HistoryData::isDataValid(void) {
@@ -76,10 +153,40 @@ void HistoryData::backupToFile() {
     if (lock) {
         File fp = LittleFS.open(StoragePath, "wb");
         if(fp) {
-            uint8_t* ptr = reinterpret_cast<uint8_t*>(this->curPwrDay.data.data());
-            fp.write(ptr, DataLength * sizeof(uint16_t));
-            fp.close();
+            const HistoryFileHeader header {
+                kHistoryVersion
+            };
+
+            bool ok = writeExact(fp, reinterpret_cast<const uint8_t*>(&header), sizeof(header));
+            ok = ok && writeExact(fp,
+                reinterpret_cast<const uint8_t*>(this->curPwrDay.data.data()),
+                DataLength * sizeof(uint16_t));
+            ok = ok && writeExact(fp,
+                reinterpret_cast<const uint8_t*>(this->yieldHour.data.data()),
+                24 * sizeof(uint16_t));
+            ok = ok && writeExact(fp,
+                reinterpret_cast<const uint8_t*>(&this->curPwrDay.lastTimestamp),
+                sizeof(this->curPwrDay.lastTimestamp));
+            ok = ok && writeExact(fp,
+                reinterpret_cast<const uint8_t*>(&this->lastHistoryTs),
+                sizeof(this->lastHistoryTs));
+            ok = ok && writeExact(fp,
+                reinterpret_cast<const uint8_t*>(&this->yieldDaySum),
+                sizeof(this->yieldDaySum));
+            ok = ok && writeExact(fp,
+                reinterpret_cast<const uint8_t*>(&this->yieldHourDayKey),
+                sizeof(this->yieldHourDayKey));
+            ok = ok && writeExact(fp,
+                reinterpret_cast<const uint8_t*>(&this->yieldHourCurrentHour),
+                sizeof(this->yieldHourCurrentHour));
+            ok = ok && writeExact(fp,
+                reinterpret_cast<const uint8_t*>(&this->yieldHourStartValue),
+                sizeof(this->yieldHourStartValue));
             fp.flush(); // write cached data to disk
+            fp.close();
+
+            if(!ok)
+                Log.error("history.bin write failed");
         }
     } else
         Log.error("LFS lock timeout.");
@@ -93,6 +200,8 @@ void HistoryData::onDataUpdate(std::map<SubscriptionTopic, DataManagement::DataP
     if(!this->initialCalcDone)
         calcPeriodDay();
 
+    uint32_t nowTs = Timer.getTimestamp();
+
     for(auto& [topic, point] : data) {
         if(topic.field == static_cast<uint8_t>(AhoyLib::InverterField::Power)) {
             if((Timer.getTimestamp() - this->curPwrDay.lastTimestamp) >= this->curPwrDay.refreshCycle) {
@@ -105,20 +214,43 @@ void HistoryData::onDataUpdate(std::map<SubscriptionTopic, DataManagement::DataP
         }
         else if(topic.field == static_cast<uint8_t>(AhoyLib::InverterField::YieldDay)) {
             this->yieldDaySum = point.value;
-            #if defined(ENABLE_PLUGIN_HISTORY_YIELD_PER_DAY)
-            if(((++(this->yieldDay.loopCnt)) % this->yieldDay.refreshCycle) == 0) {
-                this->yieldDay.loopCnt = 0;
-                if (*this->ts > this->app->getSunset()) {
-                    if ((!this->dayStored) && (yldDay > 0)) {
-                        addValue(&this->yieldDay, roundf(yldDay));
-                        this->dayStored = true;
-                        if(nullptr != onUpdateEvent)
-                            onUpdateEvent(StorageType::Yield);
-                    }
-                } else if (*this->ts > this->app->getSunrise())
-                    this->dayStored = false;
+            this->lastHistoryTs = nowTs;
+
+            struct tm tmNow {};
+            if(getLocalTime(nowTs, tmNow)) {
+                uint32_t dayKey = (static_cast<uint32_t>(tmNow.tm_year + 1900) * 1000u) + static_cast<uint32_t>(tmNow.tm_yday);
+                uint8_t hour = static_cast<uint8_t>(tmNow.tm_hour);
+
+                if(this->yieldHourDayKey != dayKey) {
+                    this->yieldHour.reset();
+                    this->yieldHourDayKey = dayKey;
+                    this->yieldHourCurrentHour = hour;
+                    this->yieldHourStartValue = point.value;
+                }
+                else if(this->yieldHourCurrentHour == 255) {
+                    float storedHourValue = this->yieldHour.data[hour];
+                    this->yieldHourCurrentHour = hour;
+                    this->yieldHourStartValue = point.value - storedHourValue;
+
+                    if(this->yieldHourStartValue < 0.0f)
+                        this->yieldHourStartValue = point.value;
+                }
+
+                if(this->yieldHourCurrentHour != hour) {
+                    this->yieldHourCurrentHour = hour;
+                    this->yieldHourStartValue = point.value;
+                }
+
+                float curHourYield = point.value - this->yieldHourStartValue;
+                if(curHourYield < 0.0f)
+                    curHourYield = 0.0f;
+
+                uint16_t newHourValue = static_cast<uint16_t>(roundf(curHourYield));
+                this->yieldHour.data[hour] = std::max(this->yieldHour.data[hour], newHourValue);
+
+                if(nullptr != onUpdateEvent)
+                    onUpdateEvent(StorageType::YieldHour);
             }
-            #endif
         }
     }
 }
@@ -127,8 +259,35 @@ void HistoryData::addValueDay(Storage *s, uint16_t value) {
     bool storeStartEndTimes = false;
     bool store_entry = false;
     uint32_t timestamp = Timer.getTimestamp();
-    uint32_t pGraphStartTime = (this->periodDay24h) ? (timestamp - (timestamp % 86400)) : this->app->getSunrise();
-    uint32_t pGraphEndTime = (this->periodDay24h) ? (this->pwrGraphStartTime + 86400) : this->app->getSunset();
+    uint32_t pGraphStartTime = 0;
+    uint32_t pGraphEndTime = 0;
+    uint32_t localSecondsSinceMidnight = 0;
+
+    struct tm tmNow {};
+    if(getLocalTime(timestamp, tmNow)) {
+        localSecondsSinceMidnight =
+            (static_cast<uint32_t>(tmNow.tm_hour) * 3600u) +
+            (static_cast<uint32_t>(tmNow.tm_min) * 60u) +
+            static_cast<uint32_t>(tmNow.tm_sec);
+
+        struct tm tmMidnight = tmNow;
+        tmMidnight.tm_hour = 0;
+        tmMidnight.tm_min = 0;
+        tmMidnight.tm_sec = 0;
+
+        time_t localMidnightTs = mktime(&tmMidnight);
+        if(localMidnightTs != static_cast<time_t>(-1)) {
+            pGraphStartTime = static_cast<uint32_t>(localMidnightTs);
+            pGraphEndTime = pGraphStartTime + 86400u;
+        } else {
+            pGraphStartTime = timestamp - localSecondsSinceMidnight;
+            pGraphEndTime = pGraphStartTime + 86400u;
+        }
+    } else {
+        pGraphStartTime = timestamp - (timestamp % 86400u);
+        pGraphEndTime = pGraphStartTime + 86400u;
+    }
+
     switch (this->powerGraphState) {
         case GraphState::NoTimeSync:
             if ((pGraphStartTime > 0)
@@ -168,11 +327,8 @@ void HistoryData::addValueDay(Storage *s, uint16_t value) {
 
     if (store_entry) {
         Log.debug(DebugPrint::Function::History, "addValueDay store_entry %d", value);
-        if (this->pwrGraphPeriod) {
-            uint16_t pgPos = static_cast<uint16_t>((timestamp - this->pwrGraphStartTime) * (DataLength - 1) / this->pwrGraphPeriod);
-            s->listIdx = std::min(pgPos, (uint16_t)(DataLength - 1));
-        } else
-            s->listIdx = 0;
+        uint16_t pgPos = static_cast<uint16_t>(localSecondsSinceMidnight * (DataLength - 1) / 86400u);
+        s->listIdx = std::min(pgPos, static_cast<uint16_t>(DataLength - 1));
         Log.debug(DebugPrint::Function::History, "addValueDay store_entry idx=%d", s->listIdx);
         s->data[s->listIdx] = std::max(s->data[s->listIdx], value);  // update current datapoint to maximum of all seen values
         for(int i = ((s->listIdx + 1) % DataLength); i < (DataLength - 1); i++) {
@@ -187,14 +343,32 @@ void HistoryData::calcPeriodDay() {
     if(this->app->getSunrise() > 0)
         this->initialCalcDone = true;
 
-    if(this->periodDay24h) {
-        this->pwrGraphStartTime = timestamp - (timestamp % 86400);
-        this->pwrGraphEndTime = this->pwrGraphStartTime + 86400;
+    struct tm tmNow {};
+    if(getLocalTime(timestamp, tmNow)) {
+        struct tm tmMidnight = tmNow;
+        tmMidnight.tm_hour = 0;
+        tmMidnight.tm_min = 0;
+        tmMidnight.tm_sec = 0;
+
+        time_t localMidnightTs = mktime(&tmMidnight);
+        if(localMidnightTs != static_cast<time_t>(-1)) {
+            this->pwrGraphStartTime = static_cast<uint32_t>(localMidnightTs);
+            this->pwrGraphEndTime = this->pwrGraphStartTime + 86400u;
+        } else {
+            uint32_t secondsSinceLocalMidnight =
+                (static_cast<uint32_t>(tmNow.tm_hour) * 3600u) +
+                (static_cast<uint32_t>(tmNow.tm_min) * 60u) +
+                static_cast<uint32_t>(tmNow.tm_sec);
+
+            this->pwrGraphStartTime = timestamp - secondsSinceLocalMidnight;
+            this->pwrGraphEndTime = this->pwrGraphStartTime + 86400u;
+        }
     } else {
-        this->pwrGraphStartTime = this->app->getSunrise();
-        this->pwrGraphEndTime = this->app->getSunset();
+        this->pwrGraphStartTime = timestamp - (timestamp % 86400u);
+        this->pwrGraphEndTime = this->pwrGraphStartTime + 86400u;
     }
-    this->pwrGraphPeriod = this->pwrGraphEndTime - this->pwrGraphStartTime;
+
+    this->pwrGraphPeriod = 86400u;
 
     if(this->pwrGraphPeriod > 0)
         this->curPwrDay.refreshCycle = static_cast<uint16_t>(this->pwrGraphPeriod / DataLength);
@@ -204,10 +378,8 @@ uint32_t HistoryData::getPeriod(StorageType type) {
     switch (type) {
         case StorageType::PowerDay:
             return this->curPwrDay.refreshCycle;
-            break;
-        case StorageType::Yield:
-            return (60 * 60 * 24);  // 1 day
-            break;
+        case StorageType::YieldHour:
+            return 3600;
     }
     return 0;
 }
@@ -220,18 +392,17 @@ void HistoryData::getValues(StorageType type, JsonArray data) {
             [[fallthrough]];
         case StorageType::PowerDay:
             storage = &this->curPwrDay;
-            break;
-        #if defined(ENABLE_PLUGIN_HISTORY_YIELD_PER_DAY)
-        case StorageType::Yield:
-            storage = &this->yieldDay;
-            offs = storage->listIdx;
-            break;
-        #endif
-    }
-
-    data[0] = storage->data[(0 + offs) % DataLength]; // first value stays absolute
-    for (uint16_t i = 1; i < DataLength; i++) {
-        data[i] = storage->data[(i + offs) % DataLength] - storage->data[(i - 1 + offs) % DataLength];
+            data[0] = storage->data[0]; // first value stays absolute
+            for (uint16_t i = 1; i < DataLength; i++) {
+                data[i] = storage->data[i] - storage->data[i - 1];
+            }
+            return;
+        case StorageType::YieldHour:
+            storage = &this->yieldHour;
+            for (uint16_t i = 0; i < 24; i++) {
+                data[i] = storage->data[i];
+            }
+            return;
     }
 }
 

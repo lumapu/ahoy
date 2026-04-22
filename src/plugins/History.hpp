@@ -25,7 +25,7 @@ class HistoryData {
 
         enum class StorageType : uint8_t {
             PowerDay,
-            Yield
+            YieldHour
         };
 
     public: /*types*/
@@ -72,6 +72,7 @@ class HistoryData {
         void calcPeriodDay();
         uint32_t getPeriod(StorageType type);
         void getValues(StorageType type, JsonArray data);
+        bool getLocalTime(uint32_t utcTs, struct tm &outTm) const;
 
     private:
         IApp *app;
@@ -80,12 +81,13 @@ class HistoryData {
         DataManagement::HistorySubscriber subscriber;
 
         Storage curPwrDay;
-        #if defined(ENABLE_PLUGIN_HISTORY_YIELD_PER_DAY)
-        Storage mYieldDay;
-        #endif
+        Storage yieldHour;
 
         float yieldDaySum;
-        bool dayStored;
+        uint32_t lastHistoryTs;
+        uint32_t yieldHourDayKey;
+        uint8_t yieldHourCurrentHour;
+        float yieldHourStartValue;
 
         GraphState powerGraphState;
         uint32_t pwrGraphStartTime;
