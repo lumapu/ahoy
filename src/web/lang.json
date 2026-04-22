@@ -34,6 +34,18 @@
                     "fr": "console web"
                 },
                 {
+                    "token": "NAV_SYSTEM_INFO",
+                    "en": "System Info",
+                    "de": "System Info",
+                    "fr": "System Info"
+                },
+                {
+                    "token": "NAV_UPDATE",
+                    "en": "Update",
+                    "de": "Update",
+                    "fr": "Update"
+                },
+                {
                     "token": "NAV_SETTINGS",
                     "en": "Settings",
                     "de": "Einstellungen",

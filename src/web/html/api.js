@@ -302,8 +302,8 @@ function parseNav(obj) {
         ["history", "{#NAV_HISTORY}", iconHistory, 0x40, obj.hist],
         /*ENDIF_ENABLE_PLUGIN_HISTORY*/
         ["-"],
-        ["system", "System Info", iconSystem, 0x20],
-        ["update", "Update", iconUpdate, 0x10],
+        ["system", "{#NAV_SYSTEM_INFO}", iconSystem, 0x20],
+        ["update", "{#NAV_UPDATE}", iconUpdate, 0x10],
         ["setup", "{#NAV_SETTINGS}", iconGear, 0x08],
         ["serial", "{#NAV_WEBSERIAL}", iconConsole, 0x04],
         ["-"],

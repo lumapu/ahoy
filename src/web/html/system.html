@@ -280,8 +280,6 @@
                     sysRow("{#NIGHT_BEHAVIOR}", badge(obj.disNightComm, ((obj.disNightComm) ? "{#NOT}" : "") + " {#COMMUNICATING}", "warning")),
                 ]
 
-
-
                 return ml("div", {}, [
                     ml("h2", {}, "{#SUN}"),
                     ...lines
@@ -290,7 +288,7 @@
 
             function parseButtons(obj) {
                 let lines = [
-                    sysRow("{#REBOOT}", ml("input", {type: "button", style: "width:100%", value: "{#BTN_REBOOT}", onclick: reboot})),
+                    sysRow("{#REBOOT}", ml("input", {type: "button", style: "width:100%", value: decode("{#BTN_REBOOT}"), onclick: reboot})),
                     sysRow("{#DES_FACTORY}", ml("input", {type: "button", style: "width:100%", onclick: factory, value: decode("{#BTN_FACTORY}")}))
                 ]
 
