@@ -27,7 +27,7 @@ void InverterProcessor::setup(bool serialDebug, bool showAlarm223) {
     this->showAlarm223 = showAlarm223;
 }
 
-bool InverterProcessor::processPayload(Inverter* iv, const uint8_t cmd, const uint8_t* payload, const uint8_t len, const int8_t rssi, const uint32_t ts) {
+bool InverterProcessor::processPayload(Inverter* iv, const uint8_t cmd, const uint8_t* payload, const uint8_t len, const int8_t rssi, uint32_t ts) {
     if(GridOnProFilePara == cmd) {
         iv->addGridProfile(payload, len);
         return true; // do not place info in central data class
@@ -161,7 +161,7 @@ bool InverterProcessor::processPayload(Inverter* iv, const uint8_t cmd, const ui
 
             if(assignment.divisor == CommandCalc) {
                 Calculation c = static_cast<Calculation>(assignment.offset);
-                value = runCalculation(c, iv, parser, payload, static_cast<InverterCategory>(assignment.length));
+                std::tie(value, ts) = runCalculation(c, iv, parser, payload, static_cast<InverterCategory>(assignment.length), ts);
             } else if (InverterField::YieldTotal == assignment.field) {
                 if(iv->evtZeroRealtime)
                     continue; // do not reset yield total
@@ -190,19 +190,19 @@ bool InverterProcessor::processPayload(Inverter* iv, const uint8_t cmd, const ui
     return true;
 }
 
-float InverterProcessor::runCalculation(Calculation c, Inverter* iv, Parser& parser, const uint8_t* payload, InverterCategory category) {
+std::pair<float, uint32_t> InverterProcessor::runCalculation(Calculation c, Inverter* iv, Parser& parser, const uint8_t* payload, InverterCategory category, uint32_t timestamp) {
     for (const auto& e : calcFunctions) {
         if (e.type == c) {
-            return (this->*e.func)(iv, parser, payload, category);
+            return (this->*e.func)(iv, parser, payload, category, timestamp);
         }
     }
-    return NAN;
+    return {NAN, timestamp};
 }
 
-float InverterProcessor::calcYieldTotalAc(Inverter *iv, Parser& parser, const uint8_t* payload, InverterCategory category) {
+std::pair<float, uint32_t> InverterProcessor::calcYieldTotalAc(Inverter *iv, Parser& parser, const uint8_t* payload, InverterCategory category, uint32_t timestamp) {
     Log.verbose(DebugPrint::Function::Inverter, "hmInverter.h:calcYieldTotalAc");
     if(NULL == iv)
-        return 0.0;
+        return {0.0, 0};
 
     float realYield = 0;
     float correction = 0;
@@ -211,108 +211,110 @@ float InverterProcessor::calcYieldTotalAc(Inverter *iv, Parser& parser, const ui
         correction += iv->getYieldTotalCorrection(channel - 1);
     }
 
-    return (realYield != 0) ? realYield + correction : 0;
+    return {((realYield != 0) ? realYield + correction : 0), timestamp};
 }
 
-float InverterProcessor::calcYieldDayAc(Inverter *iv, Parser& parser, const uint8_t* payload, InverterCategory category) {
+std::pair<float, uint32_t> InverterProcessor::calcYieldDayAc(Inverter *iv, Parser& parser, const uint8_t* payload, InverterCategory category, uint32_t timestamp) {
     Log.verbose(DebugPrint::Function::Inverter, "hmInverter.h:calcYieldDayAc");
     if(NULL == iv)
-        return 0.0;
+        return {0.0, 0};
 
     float yield = 0;
     for(uint8_t channel = 1; channel <= iv->info.numCh; channel++) {
         yield += ParserHelper::getValue(parser, InverterField::YieldDay, static_cast<InverterCategory>(channel), payload);
         yield += iv->getYieldDayOffset(channel - 1);
     }
-    return yield;
+    return {yield, timestamp};
 }
 
-float InverterProcessor::calcUdcCh(Inverter *iv, Parser& parser, const uint8_t* payload, InverterCategory category) {
+std::pair<float, uint32_t> InverterProcessor::calcUdcCh(Inverter *iv, Parser& parser, const uint8_t* payload, InverterCategory category, uint32_t timestamp) {
     Log.verbose(DebugPrint::Function::Inverter, "hmInverter.h:calcUdcCh");
     // arg0 = channel of source
-    return ParserHelper::getValue(parser, InverterField::Voltage, category, payload);
+    return {ParserHelper::getValue(parser, InverterField::Voltage, category, payload), timestamp};
 }
 
-float InverterProcessor::calcPowerDcSumAc(Inverter *iv, Parser& parser, const uint8_t* payload, InverterCategory category) {
+std::pair<float, uint32_t> InverterProcessor::calcPowerDcSumAc(Inverter *iv, Parser& parser, const uint8_t* payload, InverterCategory category, uint32_t timestamp) {
     Log.verbose(DebugPrint::Function::Inverter, "hmInverter.h:calcPowerDcSumAc");
     if(NULL != iv) {
         float dcPower = 0;
         for(uint8_t channel = 1; channel <= iv->info.numCh; channel++) {
             dcPower += ParserHelper::getValue(parser, InverterField::Power, static_cast<InverterCategory>(channel), payload);
         }
-        return dcPower;
+        return {dcPower, timestamp};
     }
-    return 0.0;
+    return {0.0, 0};
 }
 
-float InverterProcessor::calcEffiencyAc(Inverter *iv, Parser& parser, const uint8_t* payload, InverterCategory category) {
+std::pair<float, uint32_t> InverterProcessor::calcEffiencyAc(Inverter *iv, Parser& parser, const uint8_t* payload, InverterCategory category, uint32_t timestamp) {
     Log.verbose(DebugPrint::Function::Inverter, "hmInverter.h:calcEfficiencyAc");
     if(NULL != iv) {
         float acPower = ParserHelper::getValue(parser, InverterField::Power, InverterCategory::AcChannel, payload);
-        float dcPower = calcPowerDcSumAc(iv, parser, payload, category);
+        auto [dcPower, ts] = calcPowerDcSumAc(iv, parser, payload, category, timestamp);
         if(dcPower > 0)
-            return acPower / dcPower * 100.0f;
+            return {(acPower / dcPower * 100.0f), timestamp};
     }
-    return 0.0;
+    return {0.0, 0};
 }
 
-float InverterProcessor::calcIrradiation(Inverter *iv, Parser& parser, const uint8_t* payload, InverterCategory category) {
+std::pair<float, uint32_t> InverterProcessor::calcIrradiation(Inverter *iv, Parser& parser, const uint8_t* payload, InverterCategory category, uint32_t timestamp) {
     Log.verbose(DebugPrint::Function::Inverter, "hmInverter.h:calcIrradiation");
     // arg0 = channel
     if(NULL != iv) {
-        if(iv->channelMaxPower[static_cast<uint8_t>(category) - 1] > 0)
-            return ParserHelper::getValue(parser, InverterField::Power, category, payload) / iv->channelMaxPower[static_cast<uint8_t>(category) - 1] * 100.0f;
+        if(iv->channelMaxPower[static_cast<uint8_t>(category) - 1] > 0) {
+            float value = ParserHelper::getValue(parser, InverterField::Power, category, payload) / iv->channelMaxPower[static_cast<uint8_t>(category) - 1] * 100.0f;
+            return {value, timestamp};
+        }
     }
-    return 0.0;
+    return {0.0, 0};
 }
 
-float InverterProcessor::calcMaxPowerAc(Inverter *iv, Parser& parser, const uint8_t* payload, InverterCategory category) {
+std::pair<float, uint32_t> InverterProcessor::calcMaxPowerAc(Inverter *iv, Parser& parser, const uint8_t* payload, InverterCategory category, uint32_t timestamp) {
     Log.verbose(DebugPrint::Function::Inverter, "hmInverter.h:calcMaxPowerAc");
     if(NULL != iv) {
         float acPower = ParserHelper::getValue(parser, InverterField::Power, InverterCategory::AcChannel, payload);
-        return iv->stats.testPowerAc(acPower).second;
+        return iv->stats.testPowerAc(acPower);
     }
-    return 0;
+    return {0.0, 0};
 }
 
-float InverterProcessor::calcMaxPowerDc(Inverter *iv, Parser& parser, const uint8_t* payload, InverterCategory category) {
+std::pair<float, uint32_t> InverterProcessor::calcMaxPowerDc(Inverter *iv, Parser& parser, const uint8_t* payload, InverterCategory category, uint32_t timestamp) {
     Log.verbose(DebugPrint::Function::Inverter, "hmInverter.h:calcMaxPowerDc");
     // arg0 = channel
     if(NULL != iv) {
         float dcPower = ParserHelper::getValue(parser, InverterField::Power, category, payload);
-        return iv->stats.testPowerDc(static_cast<uint8_t>(category), dcPower).second;
+        return iv->stats.testPowerDc(static_cast<uint8_t>(category), dcPower);
     }
-    return 0;
+    return {0.0, 0};
 }
 
-float InverterProcessor::calcMaxTemperature(Inverter *iv, Parser& parser, const uint8_t* payload, InverterCategory category) {
+std::pair<float, uint32_t> InverterProcessor::calcMaxTemperature(Inverter *iv, Parser& parser, const uint8_t* payload, InverterCategory category, uint32_t timestamp) {
     Log.verbose(DebugPrint::Function::Inverter, "hmInverter.h:calcMaxTemperature");
     // arg0 = channel
     if(NULL != iv) {
         float temp = ParserHelper::getValue(parser, InverterField::Temperature, InverterCategory::Status, payload);
-        return iv->stats.testTemperature(temp).second;
+        return iv->stats.testTemperature(temp);
     }
-    return 0;
+    return {0.0, 0};
 }
 
-float InverterProcessor::calcVoltageAc(Inverter* iv, AhoyLib::Parser& parser, const uint8_t* payload, AhoyLib::InverterCategory category) {
+std::pair<float, uint32_t> InverterProcessor::calcVoltageAc(Inverter* iv, AhoyLib::Parser& parser, const uint8_t* payload, AhoyLib::InverterCategory category, uint32_t timestamp) {
     if(NULL != iv) {
         float voltage = ParserHelper::getValue(parser, InverterField::Voltage_1N, InverterCategory::AcChannel, payload);
         voltage += ParserHelper::getValue(parser, InverterField::Voltage_2N, InverterCategory::AcChannel, payload);
         voltage += ParserHelper::getValue(parser, InverterField::Voltage_3N, InverterCategory::AcChannel, payload);
-        return voltage / 3.0f;
+        return {voltage / 3.0f, timestamp};
     }
-    return 0;
+    return {0.0, 0};
 }
 
-float InverterProcessor::calcCurrentAc(Inverter* iv, AhoyLib::Parser& parser, const uint8_t* payload, AhoyLib::InverterCategory category) {
+std::pair<float, uint32_t> InverterProcessor::calcCurrentAc(Inverter* iv, AhoyLib::Parser& parser, const uint8_t* payload, AhoyLib::InverterCategory category, uint32_t timestamp) {
     if(NULL != iv) {
         float current = ParserHelper::getValue(parser, InverterField::Current_1, InverterCategory::AcChannel, payload);
         current += ParserHelper::getValue(parser, InverterField::Current_2, InverterCategory::AcChannel, payload);
         current += ParserHelper::getValue(parser, InverterField::Current_3, InverterCategory::AcChannel, payload);
-        return current / 3.0f;
+        return {current / 3.0f, timestamp};
     }
-    return 0;
+    return {0.0, 0};
 }
 
 } // namespace

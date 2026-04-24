@@ -220,6 +220,7 @@ void HmSystem::aggregation(std::map<DataManagement::SubscriptionTopic, DataManag
     DataManagement::SubscriptionTopic lastTopic(255, 255, 255, 255);
 
     float sum = 0;
+    uint32_t sumTimestamp = 0;
     uint8_t inverterCount = 0;
     bool updateInverterNum = false;
     for(const auto& [topic, point] : data) {
@@ -229,15 +230,19 @@ void HmSystem::aggregation(std::map<DataManagement::SubscriptionTopic, DataManag
             else {
                 // publish
                 if(topic.field != static_cast<uint8_t>(AhoyLib::InverterField::PowerState))
-                    Data.setAggregationData(lastTopic, sum, 1);
+                    Data.setAggregationData(lastTopic, sum, sumTimestamp);
             }
             sum = point.value;
+            sumTimestamp = point.timestamp;
         } else {
             if(topic.field == static_cast<uint8_t>(AhoyLib::InverterField::Rssi)) {
                 if(point.value < sum) // find worst
                     sum = point.value;
             } else
                 sum += point.value;
+
+            if(point.timestamp > sumTimestamp) // always use newest timestamp
+                sumTimestamp = point.timestamp;
         }
 
         if(topic.field == static_cast<uint8_t>(AhoyLib::InverterField::PowerState)) {
