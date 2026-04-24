@@ -94,17 +94,17 @@ void Communication::zeroInverterData(Inverter* iv) {
     Log.debug(DebugPrint::Function::Inverter, "zero inverter (#%d)", iv->getIndex());
     payload.fill(0);
 
-    if(!iv->wasZeroed) {
+    if(!iv->wasZeroed) { // only once after boot of Ahoy
+        iv->wasZeroed = true;
         inverterProcessor.processPayload(iv, InverterDevInform_Simple, payload.data(), iv->getParser(InverterDevInform_Simple).pyldLen, 0, 0);
         inverterProcessor.processPayload(iv, InverterDevInform_All, payload.data(), iv->getParser(InverterDevInform_All).pyldLen, 0, 0);
-
         inverterProcessor.processPayload(iv, SystemConfigPara, payload.data(), iv->getParser(SystemConfigPara).pyldLen, 0, 0);
         Data.setInverterData(iv->getIndex(), AhoyLib::InverterCategory::Status, AhoyLib::InverterField::PowerState, 0, 0);
     }
-    iv->stats.clear();
+
+    iv->reset();
     inverterProcessor.processPayload(iv, RealTimeRunData_Debug, payload.data(), iv->getParser(RealTimeRunData_Debug).pyldLen, 0, 0);
 
-    iv->wasZeroed = true;
     iv->evtZeroRealtime = false;
 }
 

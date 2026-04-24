@@ -72,13 +72,6 @@ void Inverter::reset() {
 
     channelHoppingPosition = 0;
 
-    #warning find procedure to reset max values!
-    /*record_t *rec = getRecordStruct(RealTimeRunData_Debug);
-    setValue(getPosByChFld(CH0, FLD_MT, rec), rec, -50.0);
-    setValue(getPosByChFld(CH0, FLD_T, rec), rec, -50.0);
-    rec = getRecordStruct(SystemConfigPara);
-    setValue(getPosByChFld(CH0, FLD_ACT_ACTIVE_PWR_LIMIT, rec), rec, -1.0);*/
-
     powerLimitSetPoint[0] = 0;
     powerLimitSetPoint[1] = AbsolutNonPersistent;
 
