@@ -105,7 +105,7 @@ void DbgSyslog::callback(Level level, uint64_t timestampMs, const char* text) {
         return;
     }
 
-    uint8_t severity = 5;
+    uint8_t severity = 7;
     switch (level) {
         case Level::Error:
             severity = 3;
@@ -114,16 +114,15 @@ void DbgSyslog::callback(Level level, uint64_t timestampMs, const char* text) {
             severity = 4;
             break;
         case Level::Info:
-            severity = 6;
+            severity = 5;
             break;
         case Level::Debug:
-            severity = 7;
+            severity = 6;
             break;
         default:
             // Verbose / Notice
             break;
     }
-
     LogMessage msg;
     msg.severity = severity;
     size_t len = std::min(strlen(text), LogMsgLength - 1);
@@ -138,8 +137,50 @@ void DbgSyslog::log(uint8_t facility, uint8_t severity, const char* msg) {
         return;
 
     int pri = facility * 8 + severity;
-    std::string syslogMsg = "<" + std::to_string(pri) + ">";
-    syslogMsg += this->deviceName + ": ";
+
+    time_t now = time(nullptr);
+    struct tm tm;
+    gmtime_r(&now, &tm);
+
+    char timestamp[64];
+    strftime(timestamp, sizeof(timestamp), "%Y-%m-%dT%H:%M:%SZ", &tm);
+
+    String AppName = "";
+    const char* colon = strchr(msg, ':');
+    if (colon != nullptr) {
+        AppName = String(msg).substring(0, colon - msg);
+    }
+
+    std::string syslogMsg;
+
+    // PRI + VERSION (RFC5424 version=1)
+    syslogMsg  = "<" + std::to_string(pri) + ">1";
+    syslogMsg += " ";
+
+    // TIMESTAMP
+    syslogMsg += timestamp;
+    syslogMsg += " ";
+
+    // HOSTNAME
+    syslogMsg += this->deviceName;
+    syslogMsg += " ";
+
+    // APP-NAME
+    syslogMsg += AppName.c_str();
+    syslogMsg += " ";
+
+    // PROCID
+    syslogMsg += String(severity).c_str();
+    syslogMsg += " ";
+
+    // MSGID
+    syslogMsg += "0";
+    syslogMsg += " ";
+
+    // STRUCTURED DATA
+    syslogMsg += "- ";
+
+    // MESSAGE
     syslogMsg += msg;
 
     udp.write((const uint8_t*)syslogMsg.c_str(), syslogMsg.length());
