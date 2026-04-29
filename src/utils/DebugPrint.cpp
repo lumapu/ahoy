@@ -96,6 +96,13 @@ void DebugPrint::error(const char* format, ...) {
     va_end(args);
 }
 
+void DebugPrint::error(Function filter, const char* format, ...) {
+    va_list args;
+    va_start(args, format);
+    addLogMessage(Level::Info, filter, format, args);
+    va_end(args);
+}
+
 void DebugPrint::warn(const char* format, ...) {
     #if (COMP_LOG_LEVEL >= LOG_WARN)
     if(static_cast<uint8_t>(this->logLevel) >= static_cast<uint8_t>(Level::Warning)) {
@@ -107,12 +114,34 @@ void DebugPrint::warn(const char* format, ...) {
     #endif
 }
 
+void DebugPrint::warn(Function filter, const char* format, ...) {
+    #if (COMP_LOG_LEVEL >= LOG_WARN)
+    if(static_cast<uint8_t>(this->logLevel) >= static_cast<uint8_t>(Level::Warning)) {
+        va_list args;
+        va_start(args, format);
+        addLogMessage(Level::Info, filter, format, args);
+        va_end(args);
+    }
+    #endif
+}
+
 void DebugPrint::info(const char* format, ...) {
     #if (COMP_LOG_LEVEL >= LOG_INFO)
     if(static_cast<uint8_t>(this->logLevel) >= static_cast<uint8_t>(Level::Info)) {
         va_list args;
         va_start(args, format);
         addLogMessage(Level::Info, Function::Unfiltered, format, args);
+        va_end(args);
+    }
+    #endif
+}
+
+void DebugPrint::info(Function filter, const char* format, ...) {
+    #if (COMP_LOG_LEVEL >= LOG_INFO)
+    if(static_cast<uint8_t>(this->logLevel) >= static_cast<uint8_t>(Level::Info)) {
+        va_list args;
+        va_start(args, format);
+        addLogMessage(Level::Debug, filter, format, args);
         va_end(args);
     }
     #endif

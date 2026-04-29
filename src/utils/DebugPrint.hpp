@@ -128,8 +128,11 @@ class DebugPrint : public Component {
         void moduleList(JsonObject obj) const;
 
         void error(const char* format, ...);
+        void error(Function filter, const char* format, ...);
         void warn(const char* format, ...);
+        void warn(Function filter, const char* format, ...);
         void info(const char* format, ...);
+        void info(Function filter, const char* format, ...);
         void debug(Function filter, const char* format, ...);
         void verbose(Function filter, const char* format, ...);
 
