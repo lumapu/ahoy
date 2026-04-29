@@ -37,13 +37,13 @@
                     "token": "NAV_SYSTEM_INFO",
                     "en": "System Info",
                     "de": "System Info",
-                    "fr": "System Info"
+                    "fr": "Informations syst&egrave;me"
                 },
                 {
                     "token": "NAV_UPDATE",
                     "en": "Update",
                     "de": "Update",
-                    "fr": "Update"
+                    "fr": "Mise &agrave; jour"
                 },
                 {
                     "token": "NAV_SETTINGS",

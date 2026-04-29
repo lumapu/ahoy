@@ -2032,9 +2032,9 @@
                                     ])),
                                     ml("div", {class: "col"}, ml("div", {class: "row", style: "justify-content: space-between"}, ml("div", {class: "flex"}, [
                                         mlNs("svg", {viewBox: "0 0 16 16", class: "mr-4", width: 20, height: 20, "data-pos": cfg.pos, style: "fill: var(--fg); cursor: pointer", onclick: function() { zeModal(this.dataset.pos) }}, getSvgPathes(iconGear)),
-                                        mlNs("svg", {viewBox: "0 0 16 16", class: "mr-2", width: 20, height: 20, "data-pos": cfg.pos, style: "fill: var(--fg); cursor: pointer", onclick: function() { move(settings.ze.groups, parseInt(this.dataset.pos), "down", "ze", getZeroexportCfgs()) }}, getSvgPathes(iconExpand)),
-                                        mlNs("svg", {viewBox: "0 0 16 16", class: "mr-4", width: 20, height: 20, "data-pos": cfg.pos, style: "fill: var(--fg); cursor: pointer", onclick: function() { move(settings.ze.groups, parseInt(this.dataset.pos), "up", "ze", getZeroexportCfgs()) }}, getSvgPathes(iconColapse)),
-                                        mlNs("svg", {viewBox: "0 0 16 16", width: 20, height: 20, "data-pos": cfg.pos, style: "fill: red; cursor: pointer", onclick: function() { move(settings.ze.groups, parseInt(this.dataset.pos), "del", "ze", getZeroexportCfgs()) }}, getSvgPathes(iconDel)),
+                                        mlNs("svg", {viewBox: "0 0 16 16", class: "mr-2", width: 20, height: 20, "data-pos": cfg.pos, style: "fill: var(--fg); cursor: pointer", onclick: function() { move(settings.ze.groups, parseInt(this.dataset.pos), "down", "ze", getZeroexportCfgs) }}, getSvgPathes(iconExpand)),
+                                        mlNs("svg", {viewBox: "0 0 16 16", class: "mr-4", width: 20, height: 20, "data-pos": cfg.pos, style: "fill: var(--fg); cursor: pointer", onclick: function() { move(settings.ze.groups, parseInt(this.dataset.pos), "up", "ze", getZeroexportCfgs) }}, getSvgPathes(iconColapse)),
+                                        mlNs("svg", {viewBox: "0 0 16 16", width: 20, height: 20, "data-pos": cfg.pos, style: "fill: red; cursor: pointer", onclick: function() { move(settings.ze.groups, parseInt(this.dataset.pos), "del", "ze", getZeroexportCfgs) }}, getSvgPathes(iconDel)),
                                     ])))
                                 ])
                             )
@@ -2214,7 +2214,7 @@
                     }
 
                     if(undefined !== id)
-                        settings.ze.groups.splice(id, 1, cfg)
+                        settings.ze.groups.splice(pos, 1, cfg)
                     else
                         settings.ze.groups.push(cfg)
 
@@ -2386,8 +2386,8 @@ invPmGetPower: 1
                                     ml("div", {class: "col-2"}, checkbox("invEn"+inv, "", el.enabled)),
                                     ml("div", {class: "col-6", style: "justify-content: space-between"}, ml("div", {class: "flex"}, [
                                         // mlNs("svg", {viewBox: "0 0 16 16", class: "mr-4", width: 20, height: 20, "data-id": cfg.id, style: "fill: var(--fg); cursor: pointer", onclick: function() { zeModal(this.dataset.id) }}, getSvgPathes(iconGear)),
-                                        mlNs("svg", {viewBox: "0 0 16 16", class: "mr-2", width: 20, height: 20, "data-pos": cfg.pos, style: "fill: var(--fg); cursor: pointer", onclick: function() { move(settings.ze.groups, parseInt(this.dataset.pos), "down", "ze", getZeroexportCfgs()) }}, getSvgPathes(iconExpand)),
-                                        mlNs("svg", {viewBox: "0 0 16 16", class: "mr-4", width: 20, height: 20, "data-pos": cfg.pos, style: "fill: var(--fg); cursor: pointer", onclick: function() { move(settings.ze.groups, parseInt(this.dataset.pos), "up", "ze", getZeroexportCfgs()) }}, getSvgPathes(iconColapse)),
+                                        mlNs("svg", {viewBox: "0 0 16 16", class: "mr-2", width: 20, height: 20, "data-pos": cfg.pos, style: "fill: var(--fg); cursor: pointer", onclick: function() { move(settings.ze.groups, parseInt(this.dataset.pos), "down", "ze", getZeroexportCfgs) }}, getSvgPathes(iconExpand)),
+                                        mlNs("svg", {viewBox: "0 0 16 16", class: "mr-4", width: 20, height: 20, "data-pos": cfg.pos, style: "fill: var(--fg); cursor: pointer", onclick: function() { move(settings.ze.groups, parseInt(this.dataset.pos), "up", "ze", getZeroexportCfgs) }}, getSvgPathes(iconColapse)),
                                         mlNs("svg", {viewBox: "0 0 16 16", width: 20, height: 20, "data-id": el.id, style: "fill: red; cursor: pointer", onclick: function() { zeIvDel(this.dataset.grp, this.dataset.id) }}, getSvgPathes(iconDel)),
                                     ]))
                                 ]),

@@ -48,6 +48,8 @@ class RTCmemory {
             SemaphoreLock lock(this->mutex, this->mutexTimeout);
             if (!lock) return false;
 
+            if (!isValid()) return false;
+
             func(RTCMEM);
             return true;
         }

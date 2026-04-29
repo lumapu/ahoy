@@ -9,11 +9,18 @@
 #include <LittleFS.h>
 #include "utils/LittleFs.hpp"
 #include "utils/Scheduler.hpp"
+#if defined(ENABLE_UTIL_RTCMEMORY)
+#include "utils/RTCmemory.h"
+#endif
 
 //#include "mbedtls/base64.h"
 
 namespace {
     constexpr uint16_t kHistoryVersion = 2;
+#if defined(ENABLE_UTIL_RTCMEMORY)
+    constexpr uint32_t kRtcSaveIntervalPowerDayMs = 5UL * 60UL * 1000UL;
+    constexpr uint32_t kRtcSaveIntervalYieldHourMs = 5UL * 60UL * 1000UL;
+#endif
 
     struct HistoryFileHeader {
         uint16_t version;
@@ -59,6 +66,22 @@ void HistoryData::setup(SettingDtu *config) {
     this->curPwrDay.refreshCycle = config->sendInterval;
     this->yieldHour.refreshCycle = 3600;
     this->yieldHour.reset();
+
+#if defined(ENABLE_UTIL_RTCMEMORY)
+    this->rtcRestored = restoreFromRtc();
+    this->rtcBootLogAtMs = millis() + 30000;
+    this->rtcDelayedLogDone = false;
+
+    if (this->rtcRestored) {
+        this->lastRtcSavePowerMs = millis();
+        this->lastRtcSaveYieldMs = millis();
+        Log.debug(DebugPrint::Function::History, "RTC, restore successful");
+        Data.subscribe(&this->subscriber);
+        return;
+    }
+
+    Log.debug(DebugPrint::Function::History, "RTC, no valid data");
+#endif
 
     auto lock = LittleFs::instance().lock(2000);
     if (lock) {
@@ -201,6 +224,9 @@ void HistoryData::onDataUpdate(std::map<SubscriptionTopic, DataManagement::DataP
         calcPeriodDay();
 
     uint32_t nowTs = Timer.getTimestamp();
+#if defined(ENABLE_UTIL_RTCMEMORY)
+    uint32_t nowMs = millis();
+#endif
 
     for(auto& [topic, point] : data) {
         if(topic.field == static_cast<uint8_t>(AhoyLib::InverterField::Power)) {
@@ -208,6 +234,9 @@ void HistoryData::onDataUpdate(std::map<SubscriptionTopic, DataManagement::DataP
                 this->curPwrDay.lastTimestamp = Timer.getTimestamp();
 
                 addValueDay(&this->curPwrDay, static_cast<uint16_t>(point.value));
+#if defined(ENABLE_UTIL_RTCMEMORY)
+                this->rtcPowerDirty = true;
+#endif
                 if(nullptr != onUpdateEvent)
                     onUpdateEvent(StorageType::PowerDay);
             }
@@ -215,6 +244,7 @@ void HistoryData::onDataUpdate(std::map<SubscriptionTopic, DataManagement::DataP
         else if(topic.field == static_cast<uint8_t>(AhoyLib::InverterField::YieldDay)) {
             this->yieldDaySum = point.value;
             this->lastHistoryTs = nowTs;
+            this->yieldHour.lastTimestamp = nowTs;
 
             struct tm tmNow {};
             if(getLocalTime(nowTs, tmNow)) {
@@ -248,11 +278,30 @@ void HistoryData::onDataUpdate(std::map<SubscriptionTopic, DataManagement::DataP
                 uint16_t newHourValue = static_cast<uint16_t>(roundf(curHourYield));
                 this->yieldHour.data[hour] = std::max(this->yieldHour.data[hour], newHourValue);
 
+#if defined(ENABLE_UTIL_RTCMEMORY)
+                this->rtcYieldDirty = true;
+#endif
                 if(nullptr != onUpdateEvent)
                     onUpdateEvent(StorageType::YieldHour);
             }
         }
     }
+
+#if defined(ENABLE_UTIL_RTCMEMORY)
+    if (!this->rtcDelayedLogDone && millis() >= this->rtcBootLogAtMs)
+        this->rtcDelayedLogDone = true;
+
+    if (this->rtcPowerDirty && ((nowMs - this->lastRtcSavePowerMs) >= kRtcSaveIntervalPowerDayMs)) {
+        savePowerDayToRtc("cyclic_power_day");
+        this->lastRtcSavePowerMs = nowMs;
+        this->rtcPowerDirty = false;
+    }
+    if (this->rtcYieldDirty && ((nowMs - this->lastRtcSaveYieldMs) >= kRtcSaveIntervalYieldHourMs)) {
+        saveYieldHourToRtc("cyclic_yield_hour");
+        this->lastRtcSaveYieldMs = nowMs;
+        this->rtcYieldDirty = false;
+    }
+#endif
 }
 
 void HistoryData::addValueDay(Storage *s, uint16_t value) {
@@ -405,5 +454,32 @@ void HistoryData::getValues(StorageType type, JsonArray data) {
             return;
     }
 }
+
+
+#if defined(ENABLE_UTIL_RTCMEMORY)
+bool HistoryData::restoreFromRtc() {
+    bool restored = false;
+    RTCmemory::instance().read([this, &restored](const RTCstorage& data) {
+        std::copy_n(data.historyPowerDay.begin(), DataLength, this->curPwrDay.data.begin());
+        std::copy_n(data.historyYieldHour.begin(), 24, this->yieldHour.data.begin());
+
+        restored = true;
+    });
+
+    return restored;
+}
+
+void HistoryData::savePowerDayToRtc(const char *reason) {
+    RTCmemory::instance().modify([this, reason](RTCstorage& data) {
+        std::copy_n(this->curPwrDay.data.begin(), DataLength, data.historyPowerDay.begin());
+    });
+}
+
+void HistoryData::saveYieldHourToRtc(const char *reason) {
+    RTCmemory::instance().modify([this, reason](RTCstorage& data) {
+        std::copy_n(this->yieldHour.data.begin(), 24, data.historyYieldHour.begin());
+    });
+}
+#endif
 
 #endif

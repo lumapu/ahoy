@@ -8,26 +8,20 @@
 #ifndef __UTIL_RTCSTORAGE_H__
 #define __UTIL_RTCSTORAGE_H__
 
-
-
 #pragma once
-
-
 
 #define UTIL_RTCSTORAGE_VERSION    1
 
-
-
 #include <Arduino.h>
+#include <array>
+#include <cstring>
 
 #include "defines.h"
 
-
-
 static constexpr uint8_t MaxRtcStorageInverter = 10;
 static constexpr uint8_t MaxRtcStorageBattery = 10;
-
-
+static constexpr uint8_t MaxRtcHistoryYieldHourSamples = 24;
+static constexpr uint16_t MaxRtcHistoryPowerSamples = 256;
 
 struct RTCstorage {
     uint32_t magic = 0;
@@ -39,9 +33,11 @@ struct RTCstorage {
 
     // Plugins - Battery
     std::array<tristate, MaxRtcStorageBattery> state {};
+
+    // Plugins - History
+    std::array<uint16_t, MaxRtcHistoryPowerSamples> historyPowerDay {};
+    std::array<uint16_t, MaxRtcHistoryYieldHourSamples> historyYieldHour {};
 };
-
-
 
 #endif /*__UTIL_RTCSTORAGE_H__*/
 
