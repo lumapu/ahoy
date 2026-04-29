@@ -69,17 +69,17 @@ WireGuard::WireGuard(IApp *app, HmSystem *sys)
 void WireGuard::setup(SettingWireGuard *cfg) {
     this->cfg = cfg;
 
-    Log.info("wg: setup() ...");
+    Log.info(DebugPrint::Function::WireGuard, "wg:setup() ...");
 
     if (this->isConnected()) {
-        Log.info("wg: setup(): currently connected, disconnecting first...");
+        Log.info(DebugPrint::Function::WireGuard, "setup(): currently connected, disconnecting first...");
         if (this->disconnect()) {
-            Log.info("wg: setup(): disconnected successfully");
+            Log.info(DebugPrint::Function::WireGuard, "setup(): disconnected successfully");
         }
     }
 
     if (this->cfg->enabled) {
-        Log.info("wg: setup(): initializing...");
+        Log.info(DebugPrint::Function::WireGuard, "wg:setup(): initializing...");
 
         // Interface
         this->Address = this->cfg->interface_address.c_str();
@@ -99,7 +99,7 @@ void WireGuard::setup(SettingWireGuard *cfg) {
 
     }
 
-    Log.info("wg: setup() completed");
+    Log.info(DebugPrint::Function::WireGuard, "wg:setup() completed");
 
     this->initialized = true;
 }
@@ -132,18 +132,18 @@ bool WireGuard::connect() {
     }
     this->LastConnectAttempt = now;
 
-    Log.info("wg: connect()");
+    Log.info(DebugPrint::Function::WireGuard, "wg:connect()");
 
     if (!this->Endpoint_Fqdn_Resolved) {
 
         // Endpoint -> Endpoint_Fqdn and Endpoint_Port
-        Log.info("wg: connect(): Endpoint '%s'", this->Endpoint.c_str());
+        Log.info(DebugPrint::Function::WireGuard, "wg:connect(): Endpoint '%s'", this->Endpoint.c_str());
         if (!splitHostPort(this->Endpoint.c_str(), this->Endpoint_Fqdn, this->Endpoint_Port)) {
-            Log.error("wg: Invalid host:port format for endpoint");
+            Log.error(DebugPrint::Function::WireGuard, "Invalid host:port format for endpoint");
             return false;
         }
-        Log.info("wg: connect(): Endpoint -> fqdn '%s'", this->Endpoint_Fqdn.c_str());
-        Log.info("wg: connect(): Endpoint -> port '%d'", this->Endpoint_Port);
+        Log.info(DebugPrint::Function::WireGuard, "wg:connect(): Endpoint -> fqdn '%s'", this->Endpoint_Fqdn.c_str());
+        Log.info(DebugPrint::Function::WireGuard, "wg:connect(): Endpoint -> port '%d'", this->Endpoint_Port);
 
         // Endpoint_Fqdn -> Endpoint_Ip
         if (now - this->Endpoint_Fqdn_LastResolveAttempt < WGC_DNS_RETRY_INTERVAL) {
@@ -152,29 +152,29 @@ bool WireGuard::connect() {
         this->Endpoint_Fqdn_LastResolveAttempt = now;
 
         if (!this->resolveEndpoint(this->Endpoint_Fqdn.c_str(), this->Endpoint_Ip)) {
-            Log.error("wg: connect(): resolveEndpoint() failed for fqdn '%s'", this->Endpoint_Fqdn.c_str());
+            Log.error(DebugPrint::Function::WireGuard, "connect(): resolveEndpoint() failed for fqdn '%s'", this->Endpoint_Fqdn.c_str());
             return false;
         }
 
         this->Endpoint_Fqdn_Resolved = true;
-        Log.info("wg: connect(): Endpoint -> ip %s", ipaddr_ntoa(&this->Endpoint_Ip));
+        Log.info(DebugPrint::Function::WireGuard, "wg:connect(): Endpoint -> ip %s", ipaddr_ntoa(&this->Endpoint_Ip));
         return false;
     }
 
     // Tunnel Network configuration
-    Log.info("wg: connect(): network '%s'", this->cfg->interface_address.c_str());
+    Log.info(DebugPrint::Function::WireGuard, "wg:connect(): network '%s'", this->cfg->interface_address.c_str());
     if (!parseCIDR(this->Address.c_str(), this->Address_Ip, this->Address_Mask)) {
-        Log.error("wg: Invalid CIDR format for interface_address");
+        Log.error(DebugPrint::Function::WireGuard, "Invalid CIDR format for interface_address");
         return false;
     }
     if (!ipaddr_aton(this->cfg->interface_gateway.c_str(), &this->Address_Gateway)) {
-        Log.error("wg: Invalid IP format for interface_gateway");
+        Log.error(DebugPrint::Function::WireGuard, "Invalid IP format for interface_gateway");
         return false;
     }
 
-    Log.info("wg: connect(): network -> ip '%s'", ipaddr_ntoa(&this->Address_Ip));
-    Log.info("wg: connect(): network -> mask '%s'", ipaddr_ntoa(&this->Address_Mask));
-    Log.info("wg: connect(): network -> gateway '%s'", ipaddr_ntoa(&this->Address_Gateway));
+    Log.info(DebugPrint::Function::WireGuard, "wg:connect(): network -> ip '%s'", ipaddr_ntoa(&this->Address_Ip));
+    Log.info(DebugPrint::Function::WireGuard, "wg:connect(): network -> mask '%s'", ipaddr_ntoa(&this->Address_Mask));
+    Log.info(DebugPrint::Function::WireGuard, "wg:connect(): network -> gateway '%s'", ipaddr_ntoa(&this->Address_Gateway));
 
 	// Setup the WireGuard device structure
     struct wireguardif_init_data wg;
@@ -182,7 +182,7 @@ bool WireGuard::connect() {
 
     // privatKey
     if (!this->PrivateKey || this->PrivateKey.length() != 44) {
-        Log.error("wg: connect(): Invalid private key");
+        Log.error(DebugPrint::Function::WireGuard, "connect(): Invalid private key");
         return false;
     }
     wg.private_key = this->PrivateKey.c_str();
@@ -198,7 +198,7 @@ bool WireGuard::connect() {
     // Register the new WireGuard network interface with lwIP
 	this->wg_netif = netif_add(&this->wg_netif_struct, ip_2_ip4(&this->Address_Ip), ip_2_ip4(&this->Address_Mask), ip_2_ip4(&this->Address_Gateway), &wg, &wireguardif_init, &ip_input);
 	if (this->wg_netif == nullptr) {
-		Log.info("wg: failed to initialize WG netif.");
+		Log.info(DebugPrint::Function::WireGuard, "wg:failed to initialize WG netif.");
 		return false;
 	}
 	// Mark the interface as administratively up, link up flag is set automatically when peer connects
@@ -207,20 +207,20 @@ bool WireGuard::connect() {
 
 	peer.public_key = this->PublicKey.c_str();
     if (peer.public_key == NULL || strlen(peer.public_key) != 44) {
-        Log.error("wg: Invalid public key");
+        Log.error(DebugPrint::Function::WireGuard, "Invalid public key");
         return false;
     }
 
 	peer.preshared_key = NULL;
 
     // AllowedIPs
-    Log.info("wg: connect(): allowedIPs '%s'", this->AllowedIPs.c_str());
+    Log.info(DebugPrint::Function::WireGuard, "wg:connect(): allowedIPs '%s'", this->AllowedIPs.c_str());
     if (!parseCIDR(this->AllowedIPs.c_str(), peer.allowed_ip, peer.allowed_mask)) {
-        Log.error("wg: Invalid CIDR format for AllowedIPs");
+        Log.error(DebugPrint::Function::WireGuard, "Invalid CIDR format for AllowedIPs");
         return false;
     }
-    Log.info("wg: connect(): allowedIPs -> ip '%s'", ipaddr_ntoa(&peer.allowed_ip));
-    Log.info("wg: connect(): allowedIPs -> mask '%s'", ipaddr_ntoa(&peer.allowed_mask));
+    Log.info(DebugPrint::Function::WireGuard, "wg:connect(): allowedIPs -> ip '%s'", ipaddr_ntoa(&peer.allowed_ip));
+    Log.info(DebugPrint::Function::WireGuard, "wg:connect(): allowedIPs -> mask '%s'", ipaddr_ntoa(&peer.allowed_mask));
 
 	peer.endpoint_ip = this->Endpoint_Ip;
 	peer.endport_port = this->Endpoint_Port;
@@ -230,10 +230,10 @@ bool WireGuard::connect() {
 
     // Register the new WireGuard peer with the netwok interface
 	wireguardif_add_peer(wg_netif, &peer, &wg_netif_peer_index);
-    Log.info("wg: connect(): peer index: %d", wg_netif_peer_index);
+    Log.info(DebugPrint::Function::WireGuard, "wg:connect(): peer index: %d", wg_netif_peer_index);
 	if ((wg_netif_peer_index != WIREGUARDIF_INVALID_INDEX) && !ip_addr_isany(&peer.endpoint_ip)) {
 		// Start outbound connection to peer
-        Log.info("wg: connect(): connecting wireguard...");
+        Log.info(DebugPrint::Function::WireGuard, "wg:connect(): connecting wireguard...");
 		wireguardif_connect(wg_netif, wg_netif_peer_index);
     	// Save the current default interface for restoring when shutting down the WG interface.
 		wg_netif_prev_default = netif_default;
@@ -250,13 +250,13 @@ bool WireGuard::connect() {
         ip4addr_ntoa_r(ip_2_ip4(&n->netmask),  mask_str, sizeof(mask_str));
         ip4addr_ntoa_r(ip_2_ip4(&n->gw),       gw_str,   sizeof(gw_str));
 
-        Log.info("wg: connect(): netif Interface: %c%c%d, IP: %s, Mask: %s, Gateway: %s",
+        Log.info(DebugPrint::Function::WireGuard, "wg:connect(): netif Interface: %c%c%d, IP: %s, Mask: %s, Gateway: %s",
             n->name[0], n->name[1], n->num,
             ip_str, mask_str, gw_str
         );
     }
 
-    Log.info("wg: connect(): done");
+    Log.info(DebugPrint::Function::WireGuard, "wg:connect(): done");
 
 	this->connected = true;
 	return true;
