@@ -122,7 +122,7 @@ void Forecast::loop() {
                     #endif /* defined(ENABLE_PLUGIN_FORECAST_ENABLE_TYPE_METEOMATICS) */
 
                     default:
-                        Log.error("fc: loop: cfg: %d state: %d error: service not available/configured.", cfg.id, cfg.state);
+                        Log.error(DebugPrint::Function::Forecast, "loop: cfg: %d state: %d error: service not available/configured.", cfg.id, cfg.state);
 //                        cfg.state = ForecastCfg::ForecastState::ERROR;
                         cfg.wait = ForecastCfg::refreshInit + 60;
                         break;
@@ -190,7 +190,7 @@ void Forecast::loop() {
                     cfg.errorState--;
                 }
 
-                // Log.info("fc: loop: cfg: %d power: P: %f W, P1: %f W, P2: %f W, P3: %f W", cfg.id, cfg.powerSum, cfg.powerL1, cfg.powerL2, cfg.powerL3);
+                // Log.info(DebugPrint::Function::Forecast, "loop: cfg: %d power: P: %f W, P1: %f W, P2: %f W, P3: %f W", cfg.id, cfg.powerSum, cfg.powerL1, cfg.powerL2, cfg.powerL3);
 
                 Log.debug(DebugPrint::Function::Forecast, "fc: loop: cfg: %d - Request successful - state: %d -> %d", cfg.id, cfg.state, ForecastCfg::ForecastState::SLEEP);
                 cfg.state = ForecastCfg::ForecastState::SLEEP;
@@ -198,7 +198,7 @@ void Forecast::loop() {
                 break;
 
             case ForecastCfg::ForecastState::WAIT:
-                Log.error("fc: loop: cfg: %d - Request timeout", cfg.id);
+                Log.error(DebugPrint::Function::Forecast, "loop: cfg: %d - Request timeout", cfg.id);
     //           httpQueue->del(cfg.url);
 
                 Log.debug(DebugPrint::Function::Forecast, "fc: loop: cfg: %d state: %d -> %d", cfg.id, cfg.state, ForecastCfg::ForecastState::FAILED);
@@ -213,14 +213,14 @@ void Forecast::loop() {
                     Log.debug(DebugPrint::Function::Forecast, "fc: loop: cfg: %d - Request received response", cfg->id);
 
                     if (!cfg || (cfg->generation != cfgGeneration)) {
-                        Log.error("fc: cfg %d - Request cfg not found", cfg->id);
+                        Log.error(DebugPrint::Function::Forecast, "cfg %d - Request cfg not found", cfg->id);
                         cfg->state = ForecastCfg::ForecastState::FAILED;
                         cfg->wait = ForecastCfg::refreshDisabled;
                         return;
                     }
 
                     if (returnCode == 422) {
-                        Log.error("fc: loop: cfg: %d - %d Request payload: %s", cfg->id, returnCode, payload.c_str());
+                        Log.error(DebugPrint::Function::Forecast, "loop: cfg: %d - %d Request payload: %s", cfg->id, returnCode, payload.c_str());
                         cfg->state = ForecastCfg::ForecastState::SLEEP;
 //                        cfg->wait = ForecastCfg::refreshDisabled;
 // TODO: Fehlerhandling ungültige Daten
@@ -229,7 +229,7 @@ void Forecast::loop() {
                     }
 
                     if (returnCode == 429) {
-                        Log.error("fc: loop: cfg: %d - %d Request payload: %s", cfg->id, returnCode, payload.c_str());
+                        Log.error(DebugPrint::Function::Forecast, "loop: cfg: %d - %d Request payload: %s", cfg->id, returnCode, payload.c_str());
                         cfg->state = ForecastCfg::ForecastState::SLEEP;
 //                        cfg->wait = ForecastCfg::refreshDisabled;
 // TODO: Fehlerhandling Unzureichendes Kontingent
@@ -238,26 +238,26 @@ void Forecast::loop() {
                     }
 
                     if (returnCode != this->HttpCodeOk) {
-                        Log.error("fc: loop: cfg: %d - %d Request received error - payload: %s", cfg->id, returnCode, payload.c_str());
+                        Log.error(DebugPrint::Function::Forecast, "loop: cfg: %d - %d Request received error - payload: %s", cfg->id, returnCode, payload.c_str());
                         cfg->state = ForecastCfg::ForecastState::FAILED;
                         cfg->wait = ForecastCfg::refreshDisabled;
                         return;
                     }
 
                     if (payload.length() == 0) {
-                        Log.error("fc: loop: cfg: %d - Request received empty payload", cfg->id);
+                        Log.error(DebugPrint::Function::Forecast, "loop: cfg: %d - Request received empty payload", cfg->id);
                         cfg->state = ForecastCfg::ForecastState::FAILED;
                         cfg->wait = ForecastCfg::refreshDisabled;
                         return;
                     }
 
-Log.info("fc: loop: cfg: %d - Request payload: %s", cfg->id, payload.c_str());
+Log.info(DebugPrint::Function::Forecast, "loop: cfg: %d - Request payload: %s", cfg->id, payload.c_str());
 
                     size_t capacity = payload.length() * 2;
                     size_t freeHeapBlock = ESP.getMaxAllocHeap();
 
                     if (capacity > freeHeapBlock) {
-                        Log.error("fc: loop: cfg: %d - Request memory: required: %d, max allocatable block: %d", cfg->id, capacity, freeHeapBlock);
+                        Log.error(DebugPrint::Function::Forecast, "loop: cfg: %d - Request memory: required: %d, max allocatable block: %d", cfg->id, capacity, freeHeapBlock);
                         cfg->state = ForecastCfg::ForecastState::FAILED;
                         cfg->wait = ForecastCfg::refreshDisabled;
                         return;
@@ -274,7 +274,7 @@ Log.info("fc: loop: cfg: %d - Request payload: %s", cfg->id, payload.c_str());
                     DeserializationError error = deserializeJson(*doc, payload);
 
                     if (error) {
-                        Log.error("fc: loop: cfg: %d error: request deserializeJson: %s", cfg->id, error.c_str());
+                        Log.error(DebugPrint::Function::Forecast, "loop: cfg: %d error: request deserializeJson: %s", cfg->id, error.c_str());
                         cfg->state = ForecastCfg::ForecastState::FAILED;
                         cfg->wait = ForecastCfg::refreshDisabled;
                         return;
@@ -289,9 +289,9 @@ Log.info("fc: loop: cfg: %d - Request payload: %s", cfg->id, payload.c_str());
 //cfg->forecastData[timeKey] = wattHours;  // Speichere in Map
                             Log.debug(DebugPrint::Function::Forecast, "fc: cfg: %d - Zeit: %s, Wert: %.2f Wh", cfg->id, timeKey.c_str(), wattHours);
                         }
-//                        Log.info("fc: cfg: %d - %d Forecast-Datensätze verarbeitet", cfg->id, cfg->forecastData.size());
+//                        Log.info(DebugPrint::Function::Forecast, "cfg: %d - %d Forecast-Datensätze verarbeitet", cfg->id, cfg->forecastData.size());
                     } else {
-                        Log.error("fc: cfg: %d - 'result' nicht gefunden in Payload", cfg->id);
+                        Log.error(DebugPrint::Function::Forecast, "cfg: %d - 'result' nicht gefunden in Payload", cfg->id);
                     }
     //                 cfg->powerSum = evaluateJsonExpression(*doc, cfg->jsonPathPowerSum);
     //                 cfg->powerL1 = evaluateJsonExpression(*doc, cfg->jsonPathPowerL1);
@@ -337,7 +337,7 @@ Log.info("fc: loop: cfg: %d - Request payload: %s", cfg->id, payload.c_str());
 
             case ForecastCfg::ForecastState::SLEEP:
                 if (cfg.refresh == 0) {
-                    Log.error("fc: loop: cfg: %d refresh is 0", cfg.id);
+                    Log.error(DebugPrint::Function::Forecast, "loop: cfg: %d refresh is 0", cfg.id);
                     cfg.state = ForecastCfg::ForecastState::ERROR;
                     cfg.wait = ForecastCfg::refreshInit;
                 } else {
