@@ -197,7 +197,7 @@ void Powermeter::loop_Type_Shelly(PowermeterCfg& cfg, uint8_t cfgId, uint8_t cfg
             if (cfg.errorState < 255) {
                 cfg.errorState++;
             }
-            Log.info("pm: loop: cfg: %d - Request failed, retrying ...", cfg.id);
+            Log.info(DebugPrint::Function::Powermeter, "loop: cfg: %d - Request failed, retrying ...", cfg.id);
             cfg.state = PowermeterCfg::state_t::ERROR;
             cfg.wait = noWaitTime;
             break;
@@ -207,7 +207,7 @@ void Powermeter::loop_Type_Shelly(PowermeterCfg& cfg, uint8_t cfgId, uint8_t cfg
                 cfg.errorState--;
             }
 
-            Log.info("pm: loop: cfg: %d power: P: %.1f W, P1: %.1f W, P2: %.1f W, P3: %.1f W", cfg.id, cfg.powerSum, cfg.powerL1, cfg.powerL2, cfg.powerL3);
+            Log.info(DebugPrint::Function::Powermeter, "loop: cfg: %d power: P: %.1f W, P1: %.1f W, P2: %.1f W, P3: %.1f W", cfg.id, cfg.powerSum, cfg.powerL1, cfg.powerL2, cfg.powerL3);
 
             Log.debug(DebugPrint::Function::Powermeter, "pm: loop: cfg: %d - Request successful - state: %d", cfg.id, cfg.errorState);
             cfg.state = PowermeterCfg::state_t::SEND_REQUEST;
@@ -215,7 +215,7 @@ void Powermeter::loop_Type_Shelly(PowermeterCfg& cfg, uint8_t cfgId, uint8_t cfg
             break;
 
         case PowermeterCfg::state_t::WAIT_FOR_RESPONSE:
-            Log.error("pm: loop: cfg: %d - Request timeout", cfg.id);
+            Log.error(DebugPrint::Function::Powermeter, "loop: cfg: %d - Request timeout", cfg.id);
 //            httpQueue->del(cfg.url);
             cfg.state = PowermeterCfg::state_t::FAILED;
             cfg.wait = noWaitTime;
@@ -228,21 +228,21 @@ void Powermeter::loop_Type_Shelly(PowermeterCfg& cfg, uint8_t cfgId, uint8_t cfg
                 Log.debug(DebugPrint::Function::Powermeter, "pm: loop: cfg: %d - Request received response", cfg->id);
 
                 if (!cfg || (cfg->generation != cfgGeneration)) {
-                    Log.error("pm: cfg %d - Request cfg not found", cfg->id);
+                    Log.error(DebugPrint::Function::Powermeter, "cfg %d - Request cfg not found", cfg->id);
                     cfg->state = PowermeterCfg::state_t::FAILED;
                     cfg->wait = minWaitTime;
                     return;
                 }
 
                 if (returnCode != this->HttpCodeOk) {
-                    Log.error("pm: loop: cfg: %d - Request received error: %d", cfg->id, returnCode);
+                    Log.error(DebugPrint::Function::Powermeter, "loop: cfg: %d - Request received error: %d", cfg->id, returnCode);
                     cfg->state = PowermeterCfg::state_t::FAILED;
                     cfg->wait = minWaitTime;
                     return;
                 }
 
                 if (payload.length() == 0) {
-                    Log.error("pm: loop: cfg: %d - Request received empty payload", cfg->id);
+                    Log.error(DebugPrint::Function::Powermeter, "loop: cfg: %d - Request received empty payload", cfg->id);
                     cfg->state = PowermeterCfg::state_t::FAILED;
                     cfg->wait = minWaitTime;
                     return;
@@ -252,7 +252,7 @@ void Powermeter::loop_Type_Shelly(PowermeterCfg& cfg, uint8_t cfgId, uint8_t cfg
                 size_t freeHeapBlock = ESP.getMaxAllocHeap();
 
                 if (capacity > freeHeapBlock) {
-                    Log.error("pm: loop: cfg: %d - Request memory: required: %d, max allocatable block: %d", cfg->id, capacity, freeHeapBlock);
+                    Log.error(DebugPrint::Function::Powermeter, "loop: cfg: %d - Request memory: required: %d, max allocatable block: %d", cfg->id, capacity, freeHeapBlock);
                     cfg->state = PowermeterCfg::state_t::FAILED;
                     cfg->wait = minWaitTime;
                     return;
@@ -269,7 +269,7 @@ void Powermeter::loop_Type_Shelly(PowermeterCfg& cfg, uint8_t cfgId, uint8_t cfg
                 DeserializationError error = deserializeJson(*doc, payload);
 
                 if (error) {
-                    Log.error("pm: loop: cfg: %d error: request deserializeJson: %s", cfg->id, error.c_str());
+                    Log.error(DebugPrint::Function::Powermeter, "loop: cfg: %d error: request deserializeJson: %s", cfg->id, error.c_str());
                     cfg->state = PowermeterCfg::state_t::FAILED;
                     cfg->wait = minWaitTime;
                     return;
@@ -340,7 +340,7 @@ void Powermeter::loop_Type_Tasmota(PowermeterCfg& cfg, uint8_t cfgId, uint8_t cf
 // TODO:
             if (cfg.enabled) {
                                 if (this->cfg->debug) {
-                                    Log.info("pm: loop: cfg: %d state: %d -> %d", cfg.id, cfg.state, PowermeterCfg::state_t::ENABLED);
+                                    Log.info(DebugPrint::Function::Powermeter, "loop: cfg: %d state: %d -> %d", cfg.id, cfg.state, PowermeterCfg::state_t::ENABLED);
                                 }
                 cfg.state = PowermeterCfg::state_t::ENABLED;
             }
@@ -364,7 +364,7 @@ void Powermeter::loop_Type_Mqtt(PowermeterCfg& cfg, uint8_t cfgId, uint8_t cfgGe
 //                                    this->mqtt->subscribeExtern(cfg.url, PubMqtt::QOS_2);
 //                                    // log
 //                                    if (this->cfg->debug) {
-//                                        Log.info("pm: loop: cfg: %d state: %d -> %d", cfg.id, cfg.state, PowermeterCfg::state_t::MQTT);
+//                                        Log.info(DebugPrint::Function::Powermeter, "loop: cfg: %d state: %d -> %d", cfg.id, cfg.state, PowermeterCfg::state_t::MQTT);
 //                                    }
 //                                    // next state
 //                                    cfg.state = PowermeterCfg::state_t::MQTT;
@@ -374,7 +374,7 @@ void Powermeter::loop_Type_Mqtt(PowermeterCfg& cfg, uint8_t cfgId, uint8_t cfgGe
 // TODO:
 //            if (cfg.enabled) {
 //                if (this->cfg->debug) {
-//                    Log.info("pm: loop: cfg: %d state: %d -> %d", cfg.id, cfg.state, PowermeterCfg::state_t::ENABLED);
+//                    Log.info(DebugPrint::Function::Powermeter, "loop: cfg: %d state: %d -> %d", cfg.id, cfg.state, PowermeterCfg::state_t::ENABLED);
 //                }
 //                cfg.state = PowermeterCfg::state_t::ENABLED;
 //            }
@@ -396,7 +396,7 @@ void Powermeter::loop_Type_Hichi(PowermeterCfg& cfg, uint8_t cfgId, uint8_t cfgG
 // TODO:
             if (cfg.enabled) {
                                 if (this->cfg->debug) {
-                                    Log.info("pm: loop: cfg: %d state: %d -> %d", cfg.id, cfg.state, PowermeterCfg::state_t::ENABLED);
+                                    Log.info(DebugPrint::Function::Powermeter, "loop: cfg: %d state: %d -> %d", cfg.id, cfg.state, PowermeterCfg::state_t::ENABLED);
                                 }
                 cfg.state = PowermeterCfg::state_t::ENABLED;
             }
@@ -428,7 +428,7 @@ void Powermeter::loop_Type_Tibber(PowermeterCfg& cfg, uint8_t cfgId, uint8_t cfg
             if (cfg.errorState < 255) {
                 cfg.errorState++;
             }
-            Log.info("pm: loop: cfg: %d - Request failed, retrying ...", cfg.id);
+            Log.info(DebugPrint::Function::Powermeter, "loop: cfg: %d - Request failed, retrying ...", cfg.id);
             cfg.state = PowermeterCfg::state_t::ERROR;
             cfg.wait = 0;
             break;
@@ -438,7 +438,7 @@ void Powermeter::loop_Type_Tibber(PowermeterCfg& cfg, uint8_t cfgId, uint8_t cfg
                 cfg.errorState--;
             }
 
-            Log.info("pm: loop: cfg: %d power: P: %.1f W, P1: %.1f W, P2: %.1f W, P3: %.1f W", cfg.id, cfg.powerSum, cfg.powerL1, cfg.powerL2, cfg.powerL3);
+            Log.info(DebugPrint::Function::Powermeter, "loop: cfg: %d power: P: %.1f W, P1: %.1f W, P2: %.1f W, P3: %.1f W", cfg.id, cfg.powerSum, cfg.powerL1, cfg.powerL2, cfg.powerL3);
 
             Log.debug(DebugPrint::Function::Powermeter, "pm: loop: cfg: %d - Request successful - state: %d", cfg.id, cfg.errorState);
             cfg.state = PowermeterCfg::state_t::SEND_REQUEST;
@@ -446,7 +446,7 @@ void Powermeter::loop_Type_Tibber(PowermeterCfg& cfg, uint8_t cfgId, uint8_t cfg
             break;
 
         case PowermeterCfg::state_t::WAIT_FOR_RESPONSE:
-            Log.error("pm: loop: cfg: %d - Request timeout", cfg.id);
+            Log.error(DebugPrint::Function::Powermeter, "loop: cfg: %d - Request timeout", cfg.id);
             cfg.state = PowermeterCfg::state_t::FAILED;
             cfg.wait = 0;
             break;
@@ -455,15 +455,15 @@ void Powermeter::loop_Type_Tibber(PowermeterCfg& cfg, uint8_t cfgId, uint8_t cfg
             httpQueue->add(cfg.url, "", [this, cfgId, cfgGeneration](int returnCode, std::string payload) {
                 PowermeterCfg* cfg = findCfgById(cfgId);
 
-                Log.info("pm: loop: cfg: %d - Request received response", cfg->id);
+                Log.info(DebugPrint::Function::Powermeter, "loop: cfg: %d - Request received response", cfg->id);
 
                 if (!cfg || (cfg->generation != cfgGeneration)) {
-                    Log.info("pm: cfg %d - Request cfg not found", cfg->id);
+                    Log.info(DebugPrint::Function::Powermeter, "cfg %d - Request cfg not found", cfg->id);
                     return;
                 }
 
                 if (returnCode != this->HttpCodeOk) {
-                    Log.info("pm: loop: cfg: %d - Request received error: %d", cfg->id, returnCode);
+                    Log.info(DebugPrint::Function::Powermeter, "loop: cfg: %d - Request received error: %d", cfg->id, returnCode);
                     cfg->state = PowermeterCfg::state_t::FAILED;
                     cfg->wait = 1;
                     cfg->errorState++;
@@ -471,7 +471,7 @@ void Powermeter::loop_Type_Tibber(PowermeterCfg& cfg, uint8_t cfgId, uint8_t cfg
                 }
 
                 if (payload.length() == 0) {
-                    Log.info("pm: loop: cfg: %d - Request received empty payload", cfg->id);
+                    Log.info(DebugPrint::Function::Powermeter, "loop: cfg: %d - Request received empty payload", cfg->id);
                     cfg->state = PowermeterCfg::state_t::FAILED;
                     cfg->wait = 1;
                     cfg->errorState++;
@@ -588,7 +588,7 @@ void Powermeter::loop_Type_Shrdzm(PowermeterCfg& cfg, uint8_t cfgId, uint8_t cfg
             if (cfg.errorState < 255) {
                 cfg.errorState++;
             }
-            Log.info("pm: loop: cfg: %d - Request failed, retrying ...", cfg.id);
+            Log.info(DebugPrint::Function::Powermeter, "loop: cfg: %d - Request failed, retrying ...", cfg.id);
             cfg.state = PowermeterCfg::state_t::ERROR;
             cfg.wait = 0;
             break;
@@ -598,7 +598,7 @@ void Powermeter::loop_Type_Shrdzm(PowermeterCfg& cfg, uint8_t cfgId, uint8_t cfg
                 cfg.errorState--;
             }
 
-            Log.info("pm: loop: cfg: %d power: P: %.1f W, P1: %.1f W, P2: %.1f W, P3: %.1f W", cfg.id, cfg.powerSum, cfg.powerL1, cfg.powerL2, cfg.powerL3);
+            Log.info(DebugPrint::Function::Powermeter, "loop: cfg: %d power: P: %.1f W, P1: %.1f W, P2: %.1f W, P3: %.1f W", cfg.id, cfg.powerSum, cfg.powerL1, cfg.powerL2, cfg.powerL3);
 
             Log.debug(DebugPrint::Function::Powermeter, "pm: loop: cfg: %d - Request successful - state: %d", cfg.id, cfg.errorState);
             cfg.state = PowermeterCfg::state_t::SEND_REQUEST;
@@ -606,7 +606,7 @@ void Powermeter::loop_Type_Shrdzm(PowermeterCfg& cfg, uint8_t cfgId, uint8_t cfg
             break;
 
         case PowermeterCfg::state_t::WAIT_FOR_RESPONSE:
-            Log.error("pm: loop: cfg: %d - Request timeout", cfg.id);
+            Log.error(DebugPrint::Function::Powermeter, "loop: cfg: %d - Request timeout", cfg.id);
             cfg.state = PowermeterCfg::state_t::FAILED;
             cfg.wait = 0;
             break;
@@ -615,15 +615,15 @@ void Powermeter::loop_Type_Shrdzm(PowermeterCfg& cfg, uint8_t cfgId, uint8_t cfg
             httpQueue->add(cfg.url, "", [this, cfgId, cfgGeneration](int returnCode, std::string payload) {
                 PowermeterCfg* cfg = findCfgById(cfgId);
 
-                Log.info("pm: loop: cfg: %d - Request received response", cfg->id);
+                Log.info(DebugPrint::Function::Powermeter, "loop: cfg: %d - Request received response", cfg->id);
 
                 if (!cfg || (cfg->generation != cfgGeneration)) {
-                    Log.info("pm: cfg %d - Request cfg not found", cfg->id);
+                    Log.info(DebugPrint::Function::Powermeter, "cfg %d - Request cfg not found", cfg->id);
                     return;
                 }
 
                 if (returnCode != this->HttpCodeOk) {
-                    Log.info("pm: loop: cfg: %d - Request received error: %d", cfg->id, returnCode);
+                    Log.info(DebugPrint::Function::Powermeter, "loop: cfg: %d - Request received error: %d", cfg->id, returnCode);
                     cfg->state = PowermeterCfg::state_t::FAILED;
                     cfg->wait = 1;
                     cfg->errorState++;
@@ -631,7 +631,7 @@ void Powermeter::loop_Type_Shrdzm(PowermeterCfg& cfg, uint8_t cfgId, uint8_t cfg
                 }
 
                 if (payload.length() == 0) {
-                    Log.info("pm: loop: cfg: %d - Request received empty payload", cfg->id);
+                    Log.info(DebugPrint::Function::Powermeter, "loop: cfg: %d - Request received empty payload", cfg->id);
                     cfg->state = PowermeterCfg::state_t::FAILED;
                     cfg->wait = 1;
                     cfg->errorState++;
@@ -642,7 +642,7 @@ void Powermeter::loop_Type_Shrdzm(PowermeterCfg& cfg, uint8_t cfgId, uint8_t cfg
                 size_t freeHeapBlock = ESP.getMaxAllocHeap();
 
                 if (capacity > freeHeapBlock) {
-                    Log.info("pm: loop: cfg: %d - Request memory: required: %d, max allocatable block: %d", cfg->id, capacity, freeHeapBlock);
+                    Log.info(DebugPrint::Function::Powermeter, "loop: cfg: %d - Request memory: required: %d, max allocatable block: %d", cfg->id, capacity, freeHeapBlock);
                     cfg->state = PowermeterCfg::state_t::FAILED;
                     cfg->wait = 2;
                     cfg->errorState++;
@@ -653,7 +653,7 @@ void Powermeter::loop_Type_Shrdzm(PowermeterCfg& cfg, uint8_t cfgId, uint8_t cfg
                 DeserializationError error = deserializeJson(*doc, payload);
 
                 if (error) {
-                    Log.info("pm: loop: cfg: %d error: request deserializeJson: %s", cfg->id, error.c_str());
+                    Log.info(DebugPrint::Function::Powermeter, "loop: cfg: %d error: request deserializeJson: %s", cfg->id, error.c_str());
                     cfg->state = PowermeterCfg::state_t::FAILED;
                     cfg->wait = 1;
                     cfg->errorState++;
@@ -738,7 +738,7 @@ bool Powermeter::onMqttMessage(const std::string& topic, const std::string& payl
             }
 
             if (cfg.url.empty()) {
-                Log.error("pm: cfg %u: topic %s ignored, cfg url is empty", cfg.id, topic.c_str());
+                Log.error(DebugPrint::Function::Powermeter, "cfg %u: topic %s ignored, cfg url is empty", cfg.id, topic.c_str());
                 return true; // continue forEachCfg
             }
 
@@ -752,7 +752,7 @@ bool Powermeter::onMqttMessage(const std::string& topic, const std::string& payl
             }
 
             if(payload.empty()) {
-                Log.error("pm: cfg %u: topic %s ignored, payload is empty", cfg.id, topic.c_str());
+                Log.error(DebugPrint::Function::Powermeter, "cfg %u: topic %s ignored, payload is empty", cfg.id, topic.c_str());
                 return true; // continue forEachCfg
             }
 
@@ -762,7 +762,7 @@ bool Powermeter::onMqttMessage(const std::string& topic, const std::string& payl
                 size_t freeHeapBlock = ESP.getMaxAllocHeap();
 
                 if (capacity > freeHeapBlock) {
-                    Log.error("pm: loop: cfg: %d - Request memory: required: %d, max allocatable block: %d", cfg.id, capacity, freeHeapBlock);
+                    Log.error(DebugPrint::Function::Powermeter, "loop: cfg: %d - Request memory: required: %d, max allocatable block: %d", cfg.id, capacity, freeHeapBlock);
                     cfg.state = PowermeterCfg::state_t::FAILED;
                     cfg.wait = 2;
                     cfg.errorState++;
@@ -773,7 +773,7 @@ bool Powermeter::onMqttMessage(const std::string& topic, const std::string& payl
                 DeserializationError error = deserializeJson(*doc, payload);
 
                 if (error) {
-                    Log.error("pm: loop: cfg: %d error: request deserializeJson: %s", cfg.id, error.c_str());
+                    Log.error(DebugPrint::Function::Powermeter, "loop: cfg: %d error: request deserializeJson: %s", cfg.id, error.c_str());
 //                    cfg.state = PowermeterCfg::state_t::FAILED;
 //                    cfg.wait = 1;
 //                    cfg.errorState++;
@@ -866,7 +866,7 @@ void Powermeter::handlePowerPayload(const std::string& topic, const std::string&
     this->newData = true;
 
     if (this->cfg->debug)
-        Log.info("pm: cfg %u: topic %s accepted, payload: %s accepted, %s=%.1fW", cfg.id, topic.c_str(), payload.c_str(), mqttKey.c_str(), value);
+        Log.info(DebugPrint::Function::Powermeter, "cfg %u: topic %s accepted, payload: %s accepted, %s=%.1fW", cfg.id, topic.c_str(), payload.c_str(), mqttKey.c_str(), value);
 
     handleMqttSendData(cfg, mqttKey, value, 1);
 }
@@ -890,7 +890,7 @@ void Powermeter::handleEnergyTopic(const std::string& topic, const std::string& 
     this->newData = true;
 
     if (this->cfg->debug)
-        Log.info("pm: cfg %u: topic %s accepted, payload: %s accepted, %s=%.3fkWh", cfg.id, topic.c_str(), payload.c_str(), mqttKey.c_str(), value);
+        Log.info(DebugPrint::Function::Powermeter, "cfg %u: topic %s accepted, payload: %s accepted, %s=%.3fkWh", cfg.id, topic.c_str(), payload.c_str(), mqttKey.c_str(), value);
 
     handleMqttSendData(cfg, mqttKey, value, 3);
 }
@@ -917,7 +917,7 @@ void Powermeter::handleMqttSendData(PowermeterCfg& cfg, const std::string& mqttK
         this->mqtt->publish(txTopic.c_str(), txPayload.c_str(), false);
 
         if (this->cfg->debug) {
-            Log.info("pm: cfg %u: state%s sent.", cfg.id, this->mqttSendDataAsJSON ? " (json)" : "");
+            Log.info(DebugPrint::Function::Powermeter, "cfg %u: state%s sent.", cfg.id, this->mqttSendDataAsJSON ? " (json)" : "");
         }
     }
 }
