@@ -109,15 +109,15 @@ void Battery::loop() {
 
         switch (batCfg.type) {
             case Battery_Type::None: {
-                Log.error("bat: loop: cfg %d config error, no source available", batCfg.id);
+                Log.error(DebugPrint::Function::Battery, "loop: cfg %d config error, no source available", batCfg.id);
                 break;
             }
             case Battery_Type::Hoymiles: {
 //                 Inverter *iv = this->sys->findInverterById(batCfg.ivId);
 //                 if (iv == nullptr) {
 // //                    if (this->setting->debug)
-// //                        Log.error("bat: loop: cfg %d switch: %d, iv cfg %d not found", batCfg.id, (uint8_t)batCfg.mainSwitch, batCfg.ivId);
-//                         Log.error("bat: loop: cfg %d switch: %d, iv cfg %d not found", batCfg.id, (uint8_t)batCfg.mainSwitch, 1);
+// //                        Log.error(DebugPrint::Function::Battery, "loop: cfg %d switch: %d, iv cfg %d not found", batCfg.id, (uint8_t)batCfg.mainSwitch, batCfg.ivId);
+//                         Log.error(DebugPrint::Function::Battery, "loop: cfg %d switch: %d, iv cfg %d not found", batCfg.id, (uint8_t)batCfg.mainSwitch, 1);
 //                     return true; // skip cfg when inverter not found
 //                 }
 //                 batCfg.SoC = 0.0;
@@ -145,7 +145,7 @@ void Battery::loop() {
                             data.state[batCfg.id] = batCfg.state;
                         }
                     });
-                    Log.info("bat: loop(): cfg: %d switch to Off", batCfg.id);
+                    Log.info(DebugPrint::Function::Battery, "loop(): cfg: %d switch to Off", batCfg.id);
                     this->newData = true;
                 }
                 break;
@@ -158,7 +158,7 @@ void Battery::loop() {
                             data.state[batCfg.id] = batCfg.state;
                         }
                     });
-                    Log.info("bat: loop(): cfg: %d switch to On", batCfg.id);
+                    Log.info(DebugPrint::Function::Battery, "loop(): cfg: %d switch to On", batCfg.id);
                     this->newData = true;
                 }
                 break;
@@ -168,18 +168,18 @@ void Battery::loop() {
                     RTCmemory::instance().read([this, &batCfg](const RTCstorage& data) {
                         if (batCfg.id < MaxRtcStorageBattery) {
                             batCfg.state = data.state[batCfg.id];
-                            Log.info("bat: loop: cfg: %d, state from RTCmemory: %d", batCfg.id, (uint8_t)batCfg.state);
+                            Log.info(DebugPrint::Function::Battery, "loop: cfg: %d, state from RTCmemory: %d", batCfg.id, (uint8_t)batCfg.state);
                             this->newData = true;
                         } else {
                             batCfg.state = tristate::False;
-                            Log.warn("bat: loop: cfg: %d, error: id out of range for RTCmemory", batCfg.id);
+                            Log.warn(DebugPrint::Function::Battery, "loop: cfg: %d, error: id out of range for RTCmemory", batCfg.id);
                             this->newData = true;
                         }
                     });
                 #endif
                 if (batCfg.state == tristate::Invalid) {
                     batCfg.state = tristate::False;
-                    Log.info("bat: loop: cfg: %d, state set to Off because Invalid read from RTCmemory", batCfg.id);
+                    Log.info(DebugPrint::Function::Battery, "loop: cfg: %d, state set to Off because Invalid read from RTCmemory", batCfg.id);
                     this->newData = true;
                 }
                 break;
@@ -227,7 +227,7 @@ bool Battery::onMqttMessage(const std::string& topic, const std::string& payload
                 if (checkIntegerProperty(topic, cfg.topicSoC, payload, &cfg.SoC, &this->log)) {
                     topicHasTargetReached = true;
                     if (cfg.SoC != oldSoC) {
-                        Log.info("bat: mqtt SoC %.2f %", cfg.SoC);
+                        Log.info(DebugPrint::Function::Battery, "mqtt SoC %.2f %", cfg.SoC);
                     } else {
                         Log.debug(DebugPrint::Function::Battery, "bat: onMqttMessage(): cfg: %d SoC no change %.2f %", cfg.id, cfg.SoC);
                     }
@@ -240,7 +240,7 @@ bool Battery::onMqttMessage(const std::string& topic, const std::string& payload
                 if (checkIntegerProperty(topic, cfg.topicU, payload, &cfg.U, &this->log)) {
                     topicHasTargetReached = true;
                     if (cfg.U != oldU) {
-                        Log.info("bat: mqtt U %.2f V", cfg.U);
+                        Log.info(DebugPrint::Function::Battery, "mqtt U %.2f V", cfg.U);
                     } else {
                         Log.debug(DebugPrint::Function::Battery, "bat: onMqttMessage(): cfg: %d U no change %.2f V", cfg.id, cfg.U);
                     }
@@ -253,7 +253,7 @@ bool Battery::onMqttMessage(const std::string& topic, const std::string& payload
                 if (checkIntegerProperty(topic, cfg.topicP, payload, &cfg.P, &this->log)) {
                     topicHasTargetReached = true;
                     if (cfg.P != oldP) {
-                        Log.info("bat: mqtt P %.2f W", cfg.P);
+                        Log.info(DebugPrint::Function::Battery, "mqtt P %.2f W", cfg.P);
                     } else {
                         Log.debug(DebugPrint::Function::Battery, "bat: onMqttMessage(): cfg: %d P no change %.2f W", cfg.id, cfg.P);
                     }
