@@ -20,6 +20,8 @@ ZeroExport_Cfg_Inverter::ZeroExport_Cfg_Inverter(uint8_t id)
     , invPmTarget {0}
     , invPmNewValues {1}
     , invPmGetPower {0}
+    , ivBatEnabled {false}
+    , ivBatId {0}
 
     , action {ZeroExport_Cfg_Inverter_Action::doNone}
     // , actionTimer {0}
@@ -32,6 +34,11 @@ ZeroExport_Cfg_Inverter::ZeroExport_Cfg_Inverter(uint8_t id)
     , waitAck {0}
 
     , dcVoltage {0}
+
+    // , temperature {0}
+    // , temperatureMax {70}
+    // , powerMaxTemperatureProzent {100}
+    // , powerMaxTemperature {0}
 {
 
 }

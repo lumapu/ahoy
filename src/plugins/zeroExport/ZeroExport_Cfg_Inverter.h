@@ -31,6 +31,8 @@ class ZeroExport_Cfg_Inverter {
         Powermeter_DataField invPmTarget;
         uint8_t invPmNewValues;
         ZeroExport_PowerFunction invPmGetPower;
+        bool ivBatEnabled;
+        uint8_t ivBatId;
 
         // runtime members
         ZeroExport_Cfg_Inverter_Action action;
@@ -42,6 +44,11 @@ class ZeroExport_Cfg_Inverter {
         uint8_t waitAck;
 
         float dcVoltage;
+
+        // int16_t temperature;
+        // int16_t temperatureMax;
+        // uint8_t powerMaxTemperatureProzent;
+        // uint16_t powerMaxTemperature;
 };
 
 #endif /*__ZEROEXPORT_CFG_INVERTER_H__*/

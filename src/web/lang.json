@@ -800,18 +800,6 @@
                     "fr": "Ligne 1-4"
                 },
                 {
-                    "token": "BTN_SAVE",
-                    "en": "save",
-                    "de": "speichern",
-                    "fr": "sauvegarder"
-                },
-                {
-                    "token": "BTN_ADD",
-                    "en": "add",
-                    "de": "hinzuf&uuml;gen",
-                    "fr": "ajouter"
-                },
-                {
                     "token": "BTN_RESET_CHANGES",
                     "en": "undo changes",
                     "de": "&Auml;nderungen zur&uuml;cksetzen",
@@ -1040,18 +1028,6 @@
                     "fr": "Supprimer"
                 },
                 {
-                    "token": "ENABLED",
-                    "en": "enabled",
-                    "de": "aktiviert",
-                    "fr": "activ&eacute;"
-                },
-                {
-                    "token": "DISABLED",
-                    "en": "disabled",
-                    "de": "deaktiviert",
-                    "fr": "d&eacute;sactiv&eacute;"
-                },
-                {
                     "token": "NRF_NOT_AVAIL",
                     "en": "NRF Radio not configured",
                     "de": "NRF Funkmodul nicht konfiguriert",
@@ -1166,22 +1142,10 @@
                     "fr": "commencer"
                 },
                 {
-                    "token": "BTN_CANCEL",
-                    "en": "cancel",
-                    "de": "abbrechen",
-                    "fr": "Annuler"
-                },
-                {
                     "token": "BTN_DONE",
                     "en": "add",
                     "de": "hinzuf&uuml;gen",
                     "fr": "ajouter"
-                },
-                {
-                    "token": "BTN_CLOSE",
-                    "en": "close",
-                    "de": "schlie&szlig;en",
-                    "fr": "fermer"
                 },
                 {
                     "token": "INV_ADD_MODAL",
@@ -1651,198 +1615,16 @@
                     "de": "Debug",
                     "fr": "D&eacute;boguer"
                 },
-                {
-                    "token": "ZE",
-                    "en": "Demand-optimized power control",
-                    "de": "Bedarfsorientierte Leistungsregelung",
-                    "fr": "Contr&ocirc;le de puissance optimis&eacute; en fonction de la demande"
-                },
-                {
-                    "token": "ZE_GROUPS",
-                    "en": "Groups",
-                    "de": "Gruppen",
-                    "fr": "Groupes"
-                },
-                {
-                    "token": "BTN_ZE_GRP_ADD",
-                    "en": "add group",
-                    "de": "Gruppe hinzuf&uuml;gen",
-                    "fr": "ajouter un groupe"
-                },
-                {
-                    "token": "ZE_ENABLED",
-                    "en": "Enabled",
-                    "de": "Aktiviert",
-                    "fr": "Activ&eacute;"
-                },
-                {
-                    "token": "ZE_LOG_OVER_WEBSERIAL",
-                    "en": "Log over Webserial",
-                    "de": "Log in Webserial",
-                    "fr": "Connectez-vous au Webserial"
-                },
-                {
-                    "token": "ZE_LOG_OVER_MQTT",
-                    "en": "Log over MQTT",
-                    "de": "Log in MQTT",
-                    "fr": "Connectez-vous &agrave; MQTT"
-                },
-                {
-                    "token": "ZE_DEBUG",
-                    "en": "Debug",
-                    "de": "Debug",
-                    "fr": "D&eacute;boguer"
-                },
-                {
-                    "token": "ZE_GROUP_ENABLED",
-                    "en": "State",
-                    "de": "Status",
-                    "fr": "&eacute;tat"
-                },
-                {
-                    "token": "ZE_GROUP_ID",
-                    "en": "Id:",
-                    "de": "Id:",
-                    "fr": "Identifiant:"
-                },
-                {
-                    "token": "ZE_GROUP_NAME",
-                    "en": "Name:",
-                    "de": "Name:",
-                    "fr": "Nom:"
-                },
-                {
-                    "token": "ZE_GROUP_EDIT",
-                    "en": "Edit",
-                    "de": "Bearbeiten",
-                    "fr": "Modifier"
-                },
-                {
-                    "token": "ZE_GROUP_DELETE",
-                    "en": "Delete",
-                    "de": "L&ouml;schen",
-                    "fr": "Supprimer"
-                },
-                {
-                    "token": "ZE_GROUP_EDIT_MODAL",
-                    "en": "Edit group",
-                    "de": "Gruppe bearbeiten",
-                    "fr": "Modifier le groupe"
-                },
-                {
-                    "token": "ZE_GROUP_TAB_GENERAL",
-                    "en": "General",
-                    "de": "Allgemein",
-                    "fr": "G&eacute;n&eacute;ral"
-                },
-                {
-                    "token": "ZE_GROUP_TAB_GENERAL_GRUPPE",
-                    "en": "Group",
-                    "de": "Gruppe",
-                    "fr": "Groupe"
-                },
-                {
-                    "token": "ZE_GROUP_TAB_GENERAL_ENABLE",
-                    "en": "Enabled",
-                    "de": "Aktiviert",
-                    "fr": "Activ&eacute;"
-                },
-                {
-                    "token": "ZE_GROUP_TAB_GENERAL_NAME",
-                    "en": "Name",
-                    "de": "Name",
-                    "fr": "Nom"
-                },
-                {
-                    "token": "ZE_GROUP_TAB_POWERMETER",
-                    "en": "Powermeter",
-                    "de": "Leistungsmessung",
-                    "fr": "Powerm&egrave;tre"
-                },
-                {
-                    "token": "ZE_GROUP_TAB_POWERMETER_ID",
-                    "en": "Id - Name",
-                    "de": "Id - Name",
-                    "fr": "Identifiant - Nom"
-                },
-                {
-                    "token": "ZE_GROUP_TAB_POWERMETER_TARGET",
-                    "en": "Target",
-                    "de": "Ziel",
-                    "fr": "Cible"
-                },
-                {
-                    "token": "ZE_GROUP_TAB_INVERTER",
-                    "en": "Inverter",
-                    "de": "Wechselrichter",
-                    "fr": "Onduleur"
-                },
-                {
-                    "token": "ZE_GROUP_TAB_INVERTER_ENABLED",
-                    "en": "Enabled",
-                    "de": "Aktiviert",
-                    "fr": "Activ&eacute;"
-                },
-                {
-                    "token": "ZE_GROUP_TAB_INVERTER_NAME",
-                    "en": "Name",
-                    "de": "Name",
-                    "fr": "Nom"
-                },
-                {
-                    "token": "ZE_GROUP_TAB_INVERTER_POWERMIN",
-                    "en": "Power (Min)",
-                    "de": "Leistung (Min)",
-                    "fr": "Puissance (min.)"
-                },
-                {
-                    "token": "ZE_GROUP_TAB_INVERTER_POWERMAX",
-                    "en": "Power (Max)",
-                    "de": "Leistung (Max)",
-                    "fr": "Puissance (Max)"
-                },
-                {
-                    "token": "ZE_GROUP_TAB_INVERTER_TURNOFF",
-                    "en": "Turn On/Off",
-                    "de": "Schalte Ein/Aus",
-                    "fr": "Allumer/&eacute;teindre"
-                },
-                {
-                    "token": "ZE_GROUP_TAB_INVERTER_PMTARGET",
-                    "en": "Target",
-                    "de": "Ziel",
-                    "fr": "Cible"
-                },
-                {
-                    "token": "ZE_GROUP_TAB_INVERTER_NEWVALUES",
-                    "en": "New Values",
-                    "de": "Neue Messwerte",
-                    "fr": "Nouvelles valeurs"
-                },
-                {
-                    "token": "ZE_GROUP_TAB_INVERTER_PMFUNCTION",
-                    "en": "Function",
-                    "de": "Funktion",
-                    "fr": "Fonction"
-                },
-                {
-                    "token": "ZE_GROUP_TAB_BATTERY",
-                    "en": "Battery",
-                    "de": "Batterie",
-                    "fr": "Batterie"
-                },
-                {
-                    "token": "ZE_GROUP_TAB_BATTERY_ENABLED",
-                    "en": "Enabled",
-                    "de": "Aktiviert",
-                    "fr": "Activ&eacute;"
-                },
-                {
-                    "token": "ZE_GROUP_TAB_BATTERY_ID",
-                    "en": "Id - Name",
-                    "de": "Id - Name",
-                    "fr": "Identifiant - Nom"
-                },
+
+
+
+
+
+
+
+
+
+
                 {
                     "token": "FO",
                     "en": "Forecast",
@@ -2137,78 +1919,11 @@
                     "de": "Löschen",
                     "fr": "Supprimer"
                 },
-                {
-                    "token": "ZE_GROUP_TAB_ADVANCED",
-                    "en": "Advanced",
-                    "de": "Erweitert",
-                    "fr": "Avanc&eacute;"
-                },
-                {
-                    "token": "ZE_GROUP_TAB_ADVANCED_SETPOINT",
-                    "en": "SetPoint (Watt):",
-                    "de": "Zielpunkt (Watt):",
-                    "fr": "Point de consigne (Watts):"
-                },
-                {
-                    "token": "ZE_GROUP_TAB_ADVANCED_MINIMUM",
-                    "en": "Minimum:",
-                    "de": "Minimum (Grundlast):",
-                    "fr": "Minimum:"
-                },
-                {
-                    "token": "ZE_GROUP_TAB_ADVANCED_POWERTOLERANCE",
-                    "en": "Power tolerances (Watt):",
-                    "de": "Leistung Toleranz (Watt)",
-                    "fr": "Tol&eacute;rances de puissance (Watt):"
-                },
-                {
-                    "token": "ZE_GROUP_TAB_ADVANCED_POWERMAX",
-                    "en": "Group Power max (Watt):",
-                    "de": "Gruppe Leistung Max (Watt):",
-                    "fr": "Puissance maximale du groupe (Watt):"
-                },
-                {
-                    "token": "ZE_GROUP_TAB_ADVANCED_KP",
-                    "en": "Kp:",
-                    "de": "Kp:",
-                    "fr": "Kp:"
-                },
-                {
-                    "token": "ZE_GROUP_TAB_ADVANCED_KI",
-                    "en": "Ki:",
-                    "de": "Ki:",
-                    "fr": "Ki:"
-                },
-                {
-                    "token": "ZE_GROUP_TAB_ADVANCED_KD",
-                    "en": "Kd:",
-                    "de": "Kd:",
-                    "fr": "Kd:"
-                },
-                {
-                    "token": "ZE_GROUP_EDIT_BTN_SAVE",
-                    "en": "save",
-                    "de": "speichern",
-                    "fr": "sauvegarder"
-                },
-                {
-                    "token": "ZE_GROUP_DELETE_MODAL",
-                    "en": "Delete group",
-                    "de": "Gruppe l&ouml;schen ",
-                    "fr": "Supprimer le groupe"
-                },
-                {
-                    "token": "ZE_GROUP_DELETE_SURE",
-                    "en": "do you really want to delete group?",
-                    "de": "Willst du die Gruppe wirklich l&ouml;schen?",
-                    "fr": "veux-tu vraiment supprimer le groupe?"
-                },
-                {
-                    "token": "ZE_GROUP_DELETE_BTN_YES",
-                    "en": "yes",
-                    "de": "ja",
-                    "fr": "Oui"
-                },
+
+
+
+
+
                 {
                     "token": "CON",
                     "en": "Consumer",
@@ -2437,6 +2152,306 @@
                     "de": "Debug",
                     "fr": "D&eacute;boguer"
                 },
+
+
+
+
+
+
+
+
+
+
+                {
+                    "token": "ZE",
+                    "en": "Demand-optimized power control",
+                    "de": "Bedarfsorientierte Leistungsregelung",
+                    "fr": "Contr&ocirc;le de puissance optimis&eacute; en fonction de la demande"
+                },
+
+
+
+
+
+                {
+                    "token": "ZE_ENABLED",
+                    "en": "Enabled",
+                    "de": "Aktiviert",
+                    "fr": "Activ&eacute;"
+                },
+                {
+                    "token": "ZE_LOG_OVER_WEBSERIAL",
+                    "en": "Log over Webserial",
+                    "de": "Log in Webserial",
+                    "fr": "Connectez-vous au Webserial"
+                },
+                {
+                    "token": "ZE_LOG_OVER_MQTT",
+                    "en": "Log over MQTT",
+                    "de": "Log in MQTT",
+                    "fr": "Connectez-vous &agrave; MQTT"
+                },
+                {
+                    "token": "ZE_DEBUG",
+                    "en": "Debug",
+                    "de": "Debug",
+                    "fr": "D&eacute;boguer"
+                },
+
+
+
+
+
+                {
+                    "token": "ZE_CFGS",
+                    "en": "Configs",
+                    "de": "Konfigurationen",
+                    "fr": "Configs"
+                },
+                {
+                    "token": "ZE_CFGS_INFO",
+                    "en": "...",
+                    "de": "...",
+                    "fr": "..."
+                },
+                {
+                    "token": "ZE_CFG_ID",
+                    "en": "Id:",
+                    "de": "Id:",
+                    "fr": "Identifiant:"
+                },
+                {
+                    "token": "ZE_CFG_NAME",
+                    "en": "Name:",
+                    "de": "Name:",
+                    "fr": "Nom:"
+                },
+                {
+                    "token": "ZE_CFG_STATE",
+                    "en": "State:",
+                    "de": "Status:",
+                    "fr": "&eacute;tat:"
+                },
+                {
+                    "token": "ZE_CFG_ACTION",
+                    "en": "Action:",
+                    "de": "Aktionen:",
+                    "fr": "Action:"
+                },
+                {
+                    "token": "ZE_CFG_TAB_GENERAL",
+                    "en": "General",
+                    "de": "Allgemein",
+                    "fr": "G&eacute;n&eacute;ral"
+                },
+                {
+                    "token": "ZE_CFG_TAB_GENERAL_ENABLE",
+                    "en": "Enabled",
+                    "de": "Aktiviert",
+                    "fr": "Activ&eacute;"
+                },
+                {
+                    "token": "ZE_CFG_TAB_GENERAL_NAME",
+                    "en": "Name",
+                    "de": "Name",
+                    "fr": "Nom"
+                },
+                {
+                    "token": "ZE_CFG_TAB_POWERMETER",
+                    "en": "Powermeter",
+                    "de": "Leistungsmessung",
+                    "fr": "Powerm&egrave;tre"
+                },
+                {
+                    "token": "ZE_CFG_TAB_POWERMETER_ID",
+                    "en": "Id - Name",
+                    "de": "Id - Name",
+                    "fr": "Identifiant - Nom"
+                },
+                {
+                    "token": "ZE_CFG_TAB_POWERMETER_TARGET",
+                    "en": "Target",
+                    "de": "Ziel",
+                    "fr": "Cible"
+                },
+                {
+                    "token": "ZE_CFG_TAB_POWERMETER_VALUES",
+                    "en": "Values",
+                    "de": "Values",
+                    "fr": "Values"
+                },
+                {
+                    "token": "ZE_CFG_TAB_POWERMETER_FUNCTION",
+                    "en": "Function",
+                    "de": "Function",
+                    "fr": "Function"
+                },
+                {
+                    "token": "ZE_CFG_TAB_IV",
+                    "en": "Inverter",
+                    "de": "Wechselrichter",
+                    "fr": "Onduleur"
+                },
+                {
+                    "token": "ZE_CFG_TAB_IV_ID",
+                    "en": "Id",
+                    "de": "Id",
+                    "fr": "Id"
+                },
+                {
+                    "token": "ZE_CFG_TAB_IV_ENABLED",
+                    "en": "Enabled",
+                    "de": "Aktiviert",
+                    "fr": "Activ&eacute;"
+                },
+                {
+                    "token": "ZE_CFG_TAB_IV_NAME",
+                    "en": "Name",
+                    "de": "Name",
+                    "fr": "Nom"
+                },
+                {
+                    "token": "ZE_CFG_TAB_IV_PROPERTIES",
+                    "en": "Attributes",
+                    "de": "Eigenschaften",
+                    "fr": "Attributes"
+                },
+                {
+                    "token": "ZE_CFG_TAB_IV_POWERMIN",
+                    "en": "Power (Min)",
+                    "de": "Leistung (Min)",
+                    "fr": "Puissance (min.)"
+                },
+                {
+                    "token": "ZE_CFG_TAB_IV_POWERMAX",
+                    "en": "Power (Max)",
+                    "de": "Leistung (Max)",
+                    "fr": "Puissance (Max)"
+                },
+                {
+                    "token": "ZE_CFG_TAB_IV_TURNOFF",
+                    "en": "Turn On/Off",
+                    "de": "Schalte Ein/Aus",
+                    "fr": "Allumer/&eacute;teindre"
+                },
+                {
+                    "token": "ZE_CFG_TAB_IV_PMTARGET",
+                    "en": "Target",
+                    "de": "Ziel",
+                    "fr": "Cible"
+                },
+                {
+                    "token": "ZE_CFG_TAB_IV_NEWVALUES",
+                    "en": "New Values",
+                    "de": "Neue Messwerte",
+                    "fr": "Nouvelles valeurs"
+                },
+                {
+                    "token": "ZE_CFG_TAB_IV_PMFUNCTION",
+                    "en": "Function",
+                    "de": "Funktion",
+                    "fr": "Fonction"
+                },
+                {
+                    "token": "ZE_CFG_TAB_IV_BAT_ENABLED",
+                    "en": "Battery enabled",
+                    "de": "Battery enabled",
+                    "fr": "Battery enabled"
+                },
+                {
+                    "token": "ZE_CFG_TAB_IV_BAT_ID",
+                    "en": "Battery",
+                    "de": "Battery",
+                    "fr": "Battery"
+                },
+                {
+                    "token": "ZE_CFG_TAB_IV_ACTION",
+                    "en": "Action:",
+                    "de": "Aktionen:",
+                    "fr": "Action:"
+                },
+                {
+                    "token": "ZE_CFG_TAB_BATTERY",
+                    "en": "Battery",
+                    "de": "Batterie",
+                    "fr": "Batterie"
+                },
+                {
+                    "token": "ZE_CFG_TAB_BATTERY_ENABLED",
+                    "en": "Enabled",
+                    "de": "Aktiviert",
+                    "fr": "Activ&eacute;"
+                },
+                {
+                    "token": "ZE_CFG_TAB_BATTERY_ID",
+                    "en": "Id - Name",
+                    "de": "Id - Name",
+                    "fr": "Identifiant - Nom"
+                },
+                {
+                    "token": "ZE_CFG_TAB_ADVANCED",
+                    "en": "Advanced",
+                    "de": "Erweitert",
+                    "fr": "Avanc&eacute;"
+                },
+                {
+                    "token": "ZE_CFG_TAB_ADVANCED_SETPOINT",
+                    "en": "SetPoint (Watt):",
+                    "de": "Zielpunkt (Watt):",
+                    "fr": "Point de consigne (Watts):"
+                },
+                {
+                    "token": "ZE_CFG_TAB_ADVANCED_MINIMUM",
+                    "en": "Minimum:",
+                    "de": "Minimum (Grundlast):",
+                    "fr": "Minimum:"
+                },
+                {
+                    "token": "ZE_CFG_TAB_ADVANCED_POWERTOLERANCE",
+                    "en": "Power tolerances (Watt):",
+                    "de": "Leistung Toleranz (Watt)",
+                    "fr": "Tol&eacute;rances de puissance (Watt):"
+                },
+                {
+                    "token": "ZE_CFG_TAB_ADVANCED_POWERMAX",
+                    "en": "Group Power max (Watt):",
+                    "de": "Gruppe Leistung Max (Watt):",
+                    "fr": "Puissance maximale du groupe (Watt):"
+                },
+                {
+                    "token": "ZE_CFG_TAB_ADVANCED_KP",
+                    "en": "Kp:",
+                    "de": "Kp:",
+                    "fr": "Kp:"
+                },
+                {
+                    "token": "ZE_CFG_TAB_ADVANCED_KI",
+                    "en": "Ki:",
+                    "de": "Ki:",
+                    "fr": "Ki:"
+                },
+                {
+                    "token": "ZE_CFG_TAB_ADVANCED_KD",
+                    "en": "Kd:",
+                    "de": "Kd:",
+                    "fr": "Kd:"
+                },
+                {
+                    "token": "ZE_CFG_TAB_ADVANCED_PRIORITY",
+                    "en": "Priorität:",
+                    "de": "Priorität:",
+                    "fr": "Priorität:"
+                },
+
+
+
+
+
+
+
+
+
+
                 {
                     "token": "WG",
                     "en": "WireGuard",
@@ -2514,6 +2529,80 @@
                     "en": "KeepAlive",
                     "de": "KeepAlive",
                     "fr": "Maintien de connexion"
+                },
+
+
+
+
+
+
+
+
+
+
+                {
+                    "token": "BTN_ADD",
+                    "en": "add",
+                    "de": "hinzuf&uuml;gen",
+                    "fr": "ajouter"
+                },
+                {
+                    "token": "BTN_CANCEL",
+                    "en": "Cancel",
+                    "de": "Abbrechen",
+                    "fr": "Annuler"
+                },
+                {
+                    "token": "BTN_CLOSE",
+                    "en": "Close",
+                    "de": "Schlie&szlig;en",
+                    "fr": "Fermer"
+                },
+                {
+                    "token": "BTN_EDIT",
+                    "en": "Edit",
+                    "de": "Bearbeiten",
+                    "fr": "Modifier"
+                },
+                {
+                    "token": "BTN_SAVE",
+                    "en": "Save",
+                    "de": "Speichern",
+                    "fr": "Sauvegarder"
+                },
+
+
+
+
+
+
+
+
+
+
+                {
+                    "token": "ENABLED",
+                    "en": "Enabled",
+                    "de": "Aktiviert",
+                    "fr": "Activ&eacute;"
+                },
+                {
+                    "token": "DISABLED",
+                    "en": "Disabled",
+                    "de": "Deaktiviert",
+                    "fr": "D&eacute;sactiv&eacute;"
+                },
+                {
+                    "token": "ACTIVE",
+                    "en": "Active",
+                    "de": "Active",
+                    "fr": "Active;"
+                },
+                {
+                    "token": "SLEEP",
+                    "en": "Sleep",
+                    "de": "Sleep",
+                    "fr": "Sleep"
                 }
             ]
         },
