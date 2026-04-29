@@ -84,7 +84,7 @@ void Cashflow::loop() {
     this->previousTsp = millis();
 
 //    if (this->cfg->debug) {
-//        Log.debug(DebugPrint::Function::Cashflow, "pm: loop");
+//        Log.debug(DebugPrint::Function::Cashflow, "loop");
 //    }
 
     this->cleanDeferredCfgDeletes();
@@ -95,7 +95,7 @@ void Cashflow::loop() {
 //        cfg.previousTsp = millis();
 
 //        if (this->cfg->debug) {
-//            Log.info("pm: loop: cfg: %d state: %d", cfg.id, cfg.state);
+//            Log.info(DebugPrint::Function::Cashflow, "loop: cfg: %d state: %d", cfg.id, cfg.state);
 //        }
 
 //        uint8_t cfgId = cfg->id;
