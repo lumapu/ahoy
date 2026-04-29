@@ -73,6 +73,11 @@ class HistoryData {
         uint32_t getPeriod(StorageType type);
         void getValues(StorageType type, JsonArray data);
         bool getLocalTime(uint32_t utcTs, struct tm &outTm) const;
+#if defined(ENABLE_UTIL_RTCMEMORY)
+        bool restoreFromRtc();
+        void savePowerDayToRtc(const char *reason);
+        void saveYieldHourToRtc(const char *reason);
+#endif
 
     private:
         IApp *app;
@@ -88,6 +93,7 @@ class HistoryData {
         uint32_t yieldHourDayKey;
         uint8_t yieldHourCurrentHour;
         float yieldHourStartValue;
+        uint16_t yieldHourCurrentValue = 0;
 
         GraphState powerGraphState;
         uint32_t pwrGraphStartTime;
@@ -95,6 +101,16 @@ class HistoryData {
         uint32_t pwrGraphPeriod;  // seconds
         bool initialCalcDone;
         bool periodDay24h;
+
+#if defined(ENABLE_UTIL_RTCMEMORY)
+        uint32_t lastRtcSavePowerMs = 0;
+        uint32_t lastRtcSaveYieldMs = 0;
+        bool rtcPowerDirty = false;
+        bool rtcYieldDirty = false;
+        bool rtcRestored = false;
+        uint32_t rtcBootLogAtMs = 0;
+        bool rtcDelayedLogDone = false;
+#endif
 
         OnUpdateEvent onUpdateEvent;
 };
