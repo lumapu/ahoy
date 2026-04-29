@@ -66,7 +66,7 @@ void Consumer::loop() {
     this->previousTsp = Tsp + 1000;
 
     if (this->cfg->debug)
-        Log.info("con: %s", F("loop:"));
+        Log.info(DebugPrint::Function::Consumer, "%s", F("loop:"));
 
     if(!this->networkConnected)
         return; // skip when no network connection
@@ -76,16 +76,16 @@ void Consumer::loop() {
             return true; // skip cfg
 
         if (this->cfg->debug)
-            Log.info("con: loop: cfg: %d", cfg.id);
+            Log.info(DebugPrint::Function::Consumer, "loop: cfg: %d", cfg.id);
 
         // get PowermeterCfg (Zugriff auf Daten)
         PowermeterCfg *pmCfg = this->pm->findCfgById(cfg.pmId);
         if(pmCfg->enabled != true) {
             // TODO: Errorhandling
-            Log.error("con: loop: cfg: %d pm: %d disabled ", cfg.id, pmCfg->id);
+            Log.error(DebugPrint::Function::Consumer, "loop: cfg: %d pm: %d disabled ", cfg.id, pmCfg->id);
             return true; // skip cfg
         }
-        Log.info("con: loop: cfg: %d pm: %f ", cfg.id, pmCfg->powerSum);
+        Log.info(DebugPrint::Function::Consumer, "loop: cfg: %d pm: %f ", cfg.id, pmCfg->powerSum);
 
         // get Price
 cfg.costEnabled = false;
@@ -192,7 +192,7 @@ cfg.costMax = 0.20;
 
                             size_t capacity = payload.length() * 1.5;
                             if (capacity > ESP.getMaxAllocHeap()) {
-                                Log.error("con: loop: cfg: %d error: JSON too large to parse (%u bytes)", cfg->id, capacity);
+                                Log.error(DebugPrint::Function::Consumer, "loop: cfg: %d error: JSON too large to parse (%u bytes)", cfg->id, capacity);
                                 return;
                             } else {
 
@@ -219,7 +219,7 @@ cfg.costMax = 0.20;
                                 }
                             }
 
-                            Log.info("con: loop: cfg: %d istwert: %d ", cfg->id, cfg->istwertValue);
+                            Log.info(DebugPrint::Function::Consumer, "loop: cfg: %d istwert: %d ", cfg->id, cfg->istwertValue);
 
                         } else {
                             cfg->error++;
