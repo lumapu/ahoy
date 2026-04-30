@@ -108,6 +108,12 @@ void Communication::zeroInverterData(Inverter* iv) {
     iv->evtZeroRealtime = false;
 }
 
+#if defined(ENABLE_SIMULATOR)
+bool Communication::processPayload(Inverter* iv, const uint8_t cmd, const uint8_t* payload, const uint8_t len) {
+    return inverterProcessor.processPayload(iv, cmd, payload, len, -67, Timer.getTimestamp());
+}
+#endif
+
 inline void Communication::innerLoop(QueueElement *q) {
     switch(this->state) {
         default:

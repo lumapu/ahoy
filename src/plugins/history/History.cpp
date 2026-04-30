@@ -68,19 +68,15 @@ void HistoryData::setup(SettingDtu *config) {
     this->yieldHour.reset();
 
 #if defined(ENABLE_UTIL_RTCMEMORY)
-    this->rtcRestored = restoreFromRtc();
-    this->rtcBootLogAtMs = millis() + 30000;
-    this->rtcDelayedLogDone = false;
-
-    if (this->rtcRestored) {
+    if (restoreFromRtc()) {
         this->lastRtcSavePowerMs = millis();
         this->lastRtcSaveYieldMs = millis();
-        Log.debug(DebugPrint::Function::History, "RTC, restore successful");
+        Log.info(DebugPrint::Function::History, "RTC, restore successful");
         Data.subscribe(&this->subscriber);
         return;
     }
 
-    Log.debug(DebugPrint::Function::History, "RTC, no valid data");
+    Log.info(DebugPrint::Function::History, "RTC, no valid data");
 #endif
 
     auto lock = LittleFs::instance().lock(2000);
@@ -89,6 +85,7 @@ void HistoryData::setup(SettingDtu *config) {
         if(fp) {
             bool loaded = false;
             HistoryFileHeader header {};
+            Log.info(DebugPrint::Function::Simulator, "read history.bin");
             if(readExact(fp, reinterpret_cast<uint8_t*>(&header), sizeof(header))
                 && (header.version == kHistoryVersion)) {
                 loaded = readExact(fp,
@@ -288,16 +285,13 @@ void HistoryData::onDataUpdate(std::map<SubscriptionTopic, DataManagement::DataP
     }
 
 #if defined(ENABLE_UTIL_RTCMEMORY)
-    if (!this->rtcDelayedLogDone && millis() >= this->rtcBootLogAtMs)
-        this->rtcDelayedLogDone = true;
-
     if (this->rtcPowerDirty && ((nowMs - this->lastRtcSavePowerMs) >= kRtcSaveIntervalPowerDayMs)) {
-        savePowerDayToRtc("cyclic_power_day");
+        savePowerDayToRtc();
         this->lastRtcSavePowerMs = nowMs;
         this->rtcPowerDirty = false;
     }
     if (this->rtcYieldDirty && ((nowMs - this->lastRtcSaveYieldMs) >= kRtcSaveIntervalYieldHourMs)) {
-        saveYieldHourToRtc("cyclic_yield_hour");
+        saveYieldHourToRtc();
         this->lastRtcSaveYieldMs = nowMs;
         this->rtcYieldDirty = false;
     }
@@ -435,7 +429,6 @@ uint32_t HistoryData::getPeriod(StorageType type) {
 
 void HistoryData::getValues(StorageType type, JsonArray data) {
     Storage *storage;
-    uint16_t offs = 0;
     switch (type) {
         default:
             [[fallthrough]];
@@ -469,14 +462,14 @@ bool HistoryData::restoreFromRtc() {
     return restored;
 }
 
-void HistoryData::savePowerDayToRtc(const char *reason) {
-    RTCmemory::instance().modify([this, reason](RTCstorage& data) {
+void HistoryData::savePowerDayToRtc() {
+    RTCmemory::instance().modify([this](RTCstorage& data) {
         std::copy_n(this->curPwrDay.data.begin(), DataLength, data.historyPowerDay.begin());
     });
 }
 
-void HistoryData::saveYieldHourToRtc(const char *reason) {
-    RTCmemory::instance().modify([this, reason](RTCstorage& data) {
+void HistoryData::saveYieldHourToRtc() {
+    RTCmemory::instance().modify([this](RTCstorage& data) {
         std::copy_n(this->yieldHour.data.begin(), 24, data.historyYieldHour.begin());
     });
 }

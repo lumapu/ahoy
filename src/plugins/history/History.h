@@ -75,8 +75,8 @@ class HistoryData {
         bool getLocalTime(uint32_t utcTs, struct tm &outTm) const;
 #if defined(ENABLE_UTIL_RTCMEMORY)
         bool restoreFromRtc();
-        void savePowerDayToRtc(const char *reason);
-        void saveYieldHourToRtc(const char *reason);
+        void savePowerDayToRtc();
+        void saveYieldHourToRtc();
 #endif
 
     private:
@@ -107,9 +107,6 @@ class HistoryData {
         uint32_t lastRtcSaveYieldMs = 0;
         bool rtcPowerDirty = false;
         bool rtcYieldDirty = false;
-        bool rtcRestored = false;
-        uint32_t rtcBootLogAtMs = 0;
-        bool rtcDelayedLogDone = false;
 #endif
 
         OnUpdateEvent onUpdateEvent;

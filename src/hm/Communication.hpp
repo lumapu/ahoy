@@ -64,6 +64,10 @@ class Communication : public CommQueue, public Component {
         void loop();
         void zeroInverterData(Inverter* iv);
 
+        #if defined(ENABLE_SIMULATOR)
+        bool processPayload(Inverter* iv, const uint8_t cmd, const uint8_t* payload, const uint8_t len);
+        #endif
+
     private:
         inline void innerLoop(QueueElement *q);
 

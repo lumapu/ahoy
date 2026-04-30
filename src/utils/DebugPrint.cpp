@@ -13,7 +13,7 @@ DebugPrint::DebugPrint(uint32_t baud)
     , app {nullptr}
     , logLevel {Level::Info}
     , callback {nullptr}
-    , functionFilter {Function::Default}
+    , functionFilter {Function::Unfiltered}
     , lostCnt {0}
     , buffer {}
 {
@@ -66,6 +66,11 @@ void DebugPrint::setFunctionFilter(JsonArray filterArray) {
             }
         }
     }
+    this->functionFilter.store(filter);
+}
+
+
+void DebugPrint::setFunctionFilter(Function filter) {
     this->functionFilter.store(filter);
 }
 

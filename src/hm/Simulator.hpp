@@ -26,20 +26,15 @@ class Simulator {
         Simulator(HmSystem *sys)
             : mSys {sys}
             , mIvId (0)
-            , mCbPayload (nullptr)
             , payloadCtrl (0)
             , cycle (0)
         {}
 
         void setup(uint8_t ivId = 0) {
-            mIvId      = ivId;
+            mIvId = ivId;
         }
 
-        void addPayloadListener(payloadListenerType cb) {
-            mCbPayload = cb;
-        }
-
-        void tick() {
+        void tick(Communication& communication) {
             uint8_t cmd, len;
             uint8_t *payload;
             getPayload(&cmd, &payload, &len);
@@ -48,23 +43,14 @@ class Simulator {
             if (nullptr == iv)
                 return;
 
-            Log.info("%4d: add payload with cmd: 0x%02X", cycle++, cmd);
+            Log.verbose(DebugPrint::Function::Simulator, "%4d: add payload with cmd: 0x%02X", cycle++, cmd);
 
             if(GridOnProFilePara == cmd) {
                 iv->addGridProfile(payload, len);
                 return;
             }
 
-            record_t *rec = iv->getRecordStruct(cmd);
-            rec->ts = Timer.getTimestamp();
-            for (uint8_t i = 0; i < rec->length; i++) {
-                iv->addValue(i, payload, rec);
-                yield();
-            }
-            iv->doCalculations();
-
-            if((nullptr != mCbPayload) && (GridOnProFilePara != cmd))
-                (mCbPayload)(cmd, iv);
+            communication.processPayload(iv, cmd, payload, len);
         }
 
     private:

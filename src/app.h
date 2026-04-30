@@ -93,8 +93,8 @@ typedef PubSerial<HmSystem> PubSerialType;
 
 // PLUGINS
 #if defined(ENABLE_PLUGIN_DISPLAY)
-#include "plugins/Display/Display.hpp"
-#include "plugins/Display/Display_data.h"
+#include "plugins/display/Display.hpp"
+#include "plugins/display/Display_data.h"
 #endif
 
 // Plugin ZeroExport

@@ -436,6 +436,10 @@ void app::setup() {
 
     esp_task_wdt_reset();
     regularTickers();
+
+    // change from unfiltered to default to show setup messages during boot up
+    Log.setFunctionFilter(DebugPrint::Function::Default);
+    //Log.setLogLevel(DebugPrint::Level::Debug);
 }
 
 void app::loop(void) {
@@ -481,7 +485,7 @@ void app::regularTickers(void) {
     //everySec([this]() { mImprov.tickSerial(); }, "impro");
 
     #if defined(ENABLE_SIMULATOR)
-    Timer.every([this]() {this->simulator.tick(); }, 2, Scheduler::Type::Simulator);
+    Timer.every([this]() {this->simulator.tick(mCommunication); }, 2, Scheduler::Type::Simulator);
     #endif
 }
 

@@ -195,7 +195,7 @@ void WebServer::setup(Settings::Config *config
         //if (type == WS_EVT_CONNECT) {
         //} else
         if (type == WS_EVT_DISCONNECT) {
-            Log.debug(DebugPrint::Function::Web, "Client disconnected");
+            Log.verbose(DebugPrint::Function::Web, "Client disconnected");
             uint32_t idToDelete = client->id();
             webSocket.erase(
                 std::remove_if(webSocket.begin(), webSocket.end(), [idToDelete](const auto& pair) {

@@ -210,8 +210,6 @@ class RestApi {
         }
 
         void onApiPostBody(AsyncWebServerRequest *request, uint8_t *data, size_t len, size_t index, size_t total) {
-            Log.debug(DebugPrint::Function::Web, "onApiPostBody: request->onDisconnect(nullptr) gesetzt");
-
             Log.verbose(DebugPrint::Function::Web, "onApiPostBody");
             String path = request->url().substring(5);
 
@@ -233,8 +231,8 @@ class RestApi {
             delete[] mTmpBuf;
             mTmpBuf = nullptr;
             json.shrinkToFit();
-            Log.debug(DebugPrint::Function::Web, "total size: %d", total);
-            Log.debug(DebugPrint::Function::Web, "json size:", json.memoryUsage());
+            Log.verbose(DebugPrint::Function::Web, "total size: %d", total);
+            Log.verbose(DebugPrint::Function::Web, "json size: %d", json.memoryUsage());
 
 #warning("getMaxAllocHeap used here, ensure sufficient memory is available!")
             DynamicJsonDocument* doc;

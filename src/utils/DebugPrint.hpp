@@ -59,6 +59,7 @@ class DebugPrint : public Component {
             History     = 0x0800,
             Mqtt        = 0x1000,
             HttpQueue   = 0x2000,
+            Simulator   = 0x4000,
             Default     = 0x0001 | 0x0002
         };
         using Callback = std::function<void(Level, uint64_t, const char*)>;
@@ -74,7 +75,7 @@ class DebugPrint : public Component {
             {}
         };
 
-        std::array<FunctionInfo, 14> functionInfo {{
+        std::array<FunctionInfo, 15> functionInfo {{
             { Function::System, "System" },
             { Function::Inverter, "Inverter" },
             { Function::Web, "Web" },
@@ -88,7 +89,8 @@ class DebugPrint : public Component {
             { Function::Display, "Display" },
             { Function::History, "History" },
             { Function::Mqtt, "Mqtt" },
-            { Function::HttpQueue, "HttpQueue" }
+            { Function::HttpQueue, "HttpQueue" },
+            { Function::Simulator, "Simulator" }
         }};
 
         static constexpr uint8_t TaskPriority = 1; // 1 = low prio
@@ -125,6 +127,8 @@ class DebugPrint : public Component {
 
         void setLogLevel(Level level);
         void setFunctionFilter(JsonArray filterArray);
+        void setFunctionFilter(Function filter);
+
         static String levelToString(Level level);
 
         void moduleList(JsonObject obj) const;

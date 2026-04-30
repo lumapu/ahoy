@@ -102,7 +102,6 @@ uint32_t RTCmemory::calcCRC() {
     RTCMEM.crc = 0; // set to 0 for crc calculation
     uint32_t calcCrc = ah::crc32((uint8_t*)&RTCMEM, sizeof(RTCMEM));
     RTCMEM.crc = crc; // restore crc
-    Log.debug(DebugPrint::Function::System, "RTCmemory: calcCRC(): crc: %d", calcCrc);
     return calcCrc;
 }
 
