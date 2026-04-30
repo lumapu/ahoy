@@ -11,7 +11,7 @@
 #include <atomic>
 #include "../../core/Component.hpp"
 
-#include "../../config/SettingDisplay.h"
+#include "../../config/plugins/display/SettingDisplay.h"
 
 #include "../../dataManager/Subscriber/DisplaySubscriber.hpp"
 

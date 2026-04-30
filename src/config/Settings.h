@@ -34,36 +34,38 @@
 #include "SettingSun.h"
 #include "SettingSerial.h"
 #include "SettingLed.h"
-#include "SettingDisplay.h"
+#if defined(ENABLE_PLUGIN_DISPLAY)
+    #include "plugins/display/SettingDisplay.h"
+#endif
 #include "SettingDtu.h"
 #include "SettingWeb.h"
 
 #if defined(ENABLE_PLUGIN_POWERMETER)
-    #include "plugin/powermeter/SettingPowermeter.h"
+    #include "plugins/powermeter/SettingPowermeter.h"
 #endif
 
 #if defined(ENABLE_PLUGIN_CONSUMER)
-    #include "plugin/consumer/SettingConsumer.h"
+    #include "plugins/consumer/SettingConsumer.h"
 #endif
 
 #if defined(ENABLE_PLUGIN_ZEROEXPORT)
-    #include "plugin/zeroExport/SettingZeroExport.h"
+    #include "plugins/zeroExport/SettingZeroExport.h"
 #endif
 
 #if defined(ENABLE_PLUGIN_BATTERY)
-    #include "plugin/battery/SettingBattery.h"
+    #include "plugins/battery/SettingBattery.h"
 #endif
 
 #if defined(ENABLE_PLUGIN_FORECAST)
-    #include "plugin/forecast/SettingForecast.h"
+    #include "plugins/forecast/SettingForecast.h"
 #endif
 
 #if defined(ENABLE_PLUGIN_CASHFLOW)
-    #include "plugin/cashflow/SettingCashflow.h"
+    #include "plugins/cashflow/SettingCashflow.h"
 #endif
 
 #if defined(ENABLE_PLUGIN_WIREGUARD)
-    #include "plugin/wireguard/SettingWireGuard.h"
+    #include "plugins/wireguard/SettingWireGuard.h"
 #endif
 
 class Settings {

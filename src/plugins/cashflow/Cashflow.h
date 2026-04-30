@@ -18,7 +18,7 @@
 
 #include "CashflowCfg.h"
 
-#include "../../config/plugin/cashflow/SettingCashflow.h"
+#include "../../config/plugins/cashflow/SettingCashflow.h"
 
 #if defined(ENABLE_MQTT)
 //    #include "../../utils/mqttHelper.h"

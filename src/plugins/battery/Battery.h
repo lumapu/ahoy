@@ -21,7 +21,7 @@
 
 //#include "utils/store.hpp"
 
-#include "../../config/plugin/battery/SettingBattery.h"
+#include "../../config/plugins/battery/SettingBattery.h"
 
 #include "../../config/SettingMqtt.h"
 #include "../../publisher/mqtt/PubMqtt.hpp"

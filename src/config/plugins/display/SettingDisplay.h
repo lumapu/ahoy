@@ -8,7 +8,7 @@
 
 #pragma once
 
-#include "SettingBase.h"
+#include "./../../SettingBase.h"
 
 class SettingDisplay : public SettingBase {
     private: /*types*/

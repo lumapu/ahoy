@@ -20,7 +20,7 @@
 #include "../../utils/ConfigRegistry.hpp"
 #include "../../utils/mqttHelper.h"
 #include "utils/DynamicJsonHandler.h"
-#include "../../config/plugin/zeroExport/SettingZeroExport.h"
+#include "../../config/plugins/zeroExport/SettingZeroExport.h"
 #include "../powermeter/Powermeter_Type.h"
 // #include "../battery/Battery.hpp"
 // #include "../battery/BatteryCfg.hpp"

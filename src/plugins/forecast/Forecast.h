@@ -18,7 +18,7 @@
 
 #include "ForecastCfg.h"
 
-#include "../../config/plugin/forecast/SettingForecast.h"
+#include "../../config/plugins/forecast/SettingForecast.h"
 
 #if defined(ENABLE_MQTT)
 //    #include "../../utils/mqttHelper.h"

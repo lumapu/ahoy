@@ -20,7 +20,7 @@
 
 #include "PowermeterCfg.hpp"
 
-#include "../../config/plugin/powermeter/SettingPowermeter.h"
+#include "../../config/plugins/powermeter/SettingPowermeter.h"
 
 #include "../../dataManager/DataStore.hpp"
 
