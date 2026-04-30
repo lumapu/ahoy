@@ -919,10 +919,10 @@
                                 /*IF_ENABLE_PLUGIN_ZEROEXPORT*/
                                 grp("{#ZE}", "ze", [
                                     ["{#ZE_ENABLED}", checkbox("ze_enabled", "", o.ze.enabled), ...cbClass],
-                                    ["{#ZE_LOG_OVER_WEBSERIAL}", checkbox("ze_log_over_webserial", "", o.ze.log_over_webserial), ...cbClass],
-                                    ["{#ZE_LOG_OVER_MQTT}", checkbox("ze_log_over_mqtt", "", o.ze.log_over_mqtt), ...cbClass],
+                                    // ["{#ZE_LOG_OVER_WEBSERIAL}", checkbox("ze_log_over_webserial", "", o.ze.log_over_webserial), ...cbClass],
+                                    // ["{#ZE_LOG_OVER_MQTT}", checkbox("ze_log_over_mqtt", "", o.ze.log_over_mqtt), ...cbClass],
                                     ["{#ZE_DEBUG}", checkbox("ze_debug", "", o.ze.debug), ...cbClass],
-                                    [ml("h3", {}, "{#ZE_CFGS}"), "", "col-11 a-c", "col-1", false],
+                                    [ml("h2", {}, "{#ZE_CFGS}"), "", "col-11 mt-3 a-c", "col-1 mt-3", false],
                                     ["{#ZE_CFGS_INFO}", getZeroexportCfgs(), "col-12 a-c", "col-12 my-2"]
                                 ]),
                                 /*ENDIF_ENABLE_PLUGIN_ZEROEXPORT*/
@@ -1398,8 +1398,8 @@
                     /*IF_ENABLE_PLUGIN_ZEROEXPORT*/
                     ,ze: {
                         enabled: get("ze_enabled"),
-                        log_over_webserial: get("ze_log_over_webserial"),
-                        log_over_mqtt: get("ze_log_over_mqtt"),
+                        // log_over_webserial: get("ze_log_over_webserial"),
+                        // log_over_mqtt: get("ze_log_over_mqtt"),
                         debug: get("ze_debug"),
                         groups: settings.ze.groups
                     }

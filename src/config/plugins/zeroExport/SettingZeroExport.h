@@ -24,8 +24,8 @@ class SettingZeroExport : public SettingBase {
     public:
         bool enabled;
         bool sleep;
-        bool log_over_webserial;
-        bool log_over_mqtt;
+        // bool log_over_webserial;
+        // bool log_over_mqtt;
         bool debug;
 };
 

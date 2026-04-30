@@ -12,8 +12,8 @@
 SettingZeroExport::SettingZeroExport()
     : enabled {false}
     , sleep {}
-    , log_over_webserial {}
-    , log_over_mqtt {}
+    // , log_over_webserial {}
+    // , log_over_mqtt {}
     , debug {}
 {}
 
@@ -28,8 +28,8 @@ SettingChanges::SettingChange SettingZeroExport::getChangeFlag() const {
 
 void SettingZeroExport::toJson(JsonObject obj, bool includePassword) {
     obj["enabled"] = this->enabled;
-    obj["log_over_webserial"] = this->log_over_webserial;
-    obj["log_over_mqtt"] = this->log_over_mqtt;
+    // obj["log_over_webserial"] = this->log_over_webserial;
+    // obj["log_over_mqtt"] = this->log_over_mqtt;
     obj["debug"] = this->debug;
     JsonArray grpArr = obj.createNestedArray("groups");
     if(nullptr != this->ze) {
@@ -87,8 +87,8 @@ void SettingZeroExport::toJson(JsonObject obj, bool includePassword) {
 
 void SettingZeroExport::fromJson(JsonObject obj, bool fromFile) {
     getVal<bool>(obj, "enabled", &this->enabled);
-    getVal<bool>(obj, "log_over_webserial", &this->log_over_webserial);
-    getVal<bool>(obj, "log_over_mqtt", &this->log_over_mqtt);
+    // getVal<bool>(obj, "log_over_webserial", &this->log_over_webserial);
+    // getVal<bool>(obj, "log_over_mqtt", &this->log_over_mqtt);
     getVal<bool>(obj, "debug", &this->debug);
     if (obj.containsKey("groups")) {
         int8_t pos = -2;
