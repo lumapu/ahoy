@@ -211,7 +211,7 @@ void SH1106_Display::drawPixel(int16_t x, int16_t y, uint16_t color) {
 
     if (x < 0 || y < 0 || x >= width() || y >= height()) {
         #ifdef ENABLE_PLUGIN_DISPLAY_DEBUG
-        Log.info("SH1106: Pixel out of bounds: (%d,%d), rotation=%d", x, y, getRotation());
+        Log.info(DebugPrint::Function::Display, "SH1106: Pixel out of bounds: (%d,%d), rotation=%d", x, y, getRotation());
         #endif
         return;
     }
@@ -227,7 +227,7 @@ void SH1106_Display::drawPixel(int16_t x, int16_t y, uint16_t color) {
 
     if (x < 0 || y < 0 || x >= SH1106_DISPLAY_WIDTH || y >= SH1106_DISPLAY_HEIGHT) {
         #ifdef ENABLE_PLUGIN_DISPLAY_DEBUG
-        Log.info("SH1106: Rotated pixel out of bounds: (%d,%d), rotation=%d", x, y, getRotation());
+        Log.info(DebugPrint::Function::Display, "SH1106: Rotated pixel out of bounds: (%d,%d), rotation=%d", x, y, getRotation());
         #endif
         return;
     }
@@ -235,7 +235,7 @@ void SH1106_Display::drawPixel(int16_t x, int16_t y, uint16_t color) {
     uint16_t index = static_cast<uint16_t>(x + (y / 8) * SH1106_DISPLAY_WIDTH);
     if (index >= SH1106_BUFFER_SIZE) {
         #ifdef ENABLE_PLUGIN_DISPLAY_DEBUG
-        Log.info("SH1106: Buffer index overflow: %d >= %d", index, SH1106_BUFFER_SIZE);
+        Log.info(DebugPrint::Function::Display, "SH1106: Buffer index overflow: %d >= %d", index, SH1106_BUFFER_SIZE);
         #endif
         return;
     }
@@ -358,7 +358,7 @@ void DisplaySH1106::init(uint8_t displayType, int8_t pin1, int8_t pin2, int8_t p
     }
 
     #ifdef ENABLE_PLUGIN_DISPLAY_DEBUG
-    Log.info("SH1106: init called with type=%d, pin1=%d, pin2=%d (0x%02X)", displayType, pin1, pin2, pin3);
+    Log.info(DebugPrint::Function::Display, "SH1106: init called with type=%d, pin1=%d, pin2=%d (0x%02X)", displayType, pin1, pin2, pin3);
     #endif
 
     if (displayType == DISP_TYPE_T2_SH1106_128X64) {
@@ -1018,7 +1018,7 @@ void DisplaySH1106::calculatePixelShift() {
                 mLastPixelShiftTime = currentTime;
 
                 #ifdef ENABLE_PLUGIN_DISPLAY_DEBUG
-                Log.info("SH1106: PixelShift (%d,%d) -> Clean redraw",
+                Log.info(DebugPrint::Function::Display, "SH1106: PixelShift (%d,%d) -> Clean redraw",
                          mPixelShiftX, mPixelShiftY);
                 #endif
             }
@@ -1164,10 +1164,10 @@ void DisplaySH1106::printPerformanceStats() const {
         float avgUpdateTime = updateCount > 0 ? (float)totalUpdateTime / updateCount : 0;
         float updatesPerMin = updateCount;
 
-        Log.info("SH1106: Updates/min: %.1f | Avg time: %.1fms | Active: %s",
+        Log.info(DebugPrint::Function::Display, "SH1106: Updates/min: %.1f | Avg time: %.1fms | Active: %s",
                  updatesPerMin, avgUpdateTime, mDisplayActive ? "YES" : "NO");
 
-        Log.info("SH1106: PixelShift: %d,%d | Motion Pin: %d | PowerSave: %s",
+        Log.info(DebugPrint::Function::Display, "SH1106: PixelShift: %d,%d | Motion Pin: %d | PowerSave: %s",
                  mPixelShiftX, mPixelShiftY, mPirPin, mPowerSaveEnabled ? "ON" : "OFF");
 
         // Reset counters

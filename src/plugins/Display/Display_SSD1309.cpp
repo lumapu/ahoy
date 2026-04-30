@@ -250,7 +250,7 @@ void SSD1309_Display::drawPixel(int16_t x, int16_t y, uint16_t color) {
     if (!mBuffer || x < 0 || y < 0 || x >= width() || y >= height()) {
         #ifdef ENABLE_PLUGIN_DISPLAY_DEBUG
         if (x < 0 || y < 0 || x >= width() || y >= height()) {
-            Log.info("SSD1309: Pixel out of bounds: (%d,%d)", x, y);
+            Log.info(DebugPrint::Function::Display, "SSD1309: Pixel out of bounds: (%d,%d)", x, y);
         }
         #endif
         return;
@@ -270,7 +270,7 @@ void SSD1309_Display::drawPixel(int16_t x, int16_t y, uint16_t color) {
     // Index-Bounds-Check
     if (index >= SSD1309_BUFFER_SIZE) {
         #ifdef ENABLE_PLUGIN_DISPLAY_DEBUG
-        Log.info("SSD1309: Buffer index overflow: %d >= %d", index, SSD1309_BUFFER_SIZE);
+        Log.info(DebugPrint::Function::Display, "SSD1309: Buffer index overflow: %d >= %d", index, SSD1309_BUFFER_SIZE);
         #endif
         return;
     }
@@ -1068,7 +1068,7 @@ void DisplaySSD1309::calculatePixelShift() {
                 mLastPixelShiftTime = currentTime;
 
                 #ifdef ENABLE_PLUGIN_DISPLAY_DEBUG
-                Log.info("SSD1309: PixelShift (%d,%d) -> Clean redraw",
+                Log.info(DebugPrint::Function::Display, "SSD1309: PixelShift (%d,%d) -> Clean redraw",
                          mPixelShiftX, mPixelShiftY);
                 #endif
             }
@@ -1207,10 +1207,10 @@ void DisplaySSD1309::printPerformanceStats() const {
         float avgUpdateTime = updateCount > 0 ? (float)totalUpdateTime / updateCount : 0;
         float updatesPerMin = updateCount;
 
-        Log.info("SSD1309: Updates/min: %.1f | Avg time: %.1fms | Active: %s",
+        Log.info(DebugPrint::Function::Display, "SSD1309: Updates/min: %.1f | Avg time: %.1fms | Active: %s",
                  updatesPerMin, avgUpdateTime, mDisplayActive ? "YES" : "NO");
 
-        Log.info("SSD1309: PixelShift: %d,%d | Motion Pin: %d | PowerSave: %s",
+        Log.info(DebugPrint::Function::Display, "SSD1309: PixelShift: %d,%d | Motion Pin: %d | PowerSave: %s",
                  mPixelShiftX, mPixelShiftY, mPirPin, mPowerSaveEnabled ? "ON" : "OFF");
 
         // Reset counters
