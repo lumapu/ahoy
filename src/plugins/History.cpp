@@ -132,7 +132,7 @@ void HistoryData::setup(SettingDtu *config) {
             LittleFS.remove(StoragePath);
         }
     } else
-        Log.error("LFS lock timeout.");
+        Log.error(DebugPrint::Function::History, "LFS lock timeout.");
 
     Data.subscribe(&this->subscriber);
 }
@@ -209,10 +209,10 @@ void HistoryData::backupToFile() {
             fp.close();
 
             if(!ok)
-                Log.error("history.bin write failed");
+                Log.error(DebugPrint::Function::History, "history.bin write failed");
         }
     } else
-        Log.error("LFS lock timeout.");
+        Log.error(DebugPrint::Function::History, "LFS lock timeout.");
 }
 
 void HistoryData::tickMidnight() {
