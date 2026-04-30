@@ -83,7 +83,7 @@ void HeuristicInverter::setNextTxChannel() {
             this->txRfQuality[this->testChId] = this->txRfQuality[this->txRfChId];
             this->txRfChId = this->testChId;
             this->testChId = TxTestChannel1stUse; // mark the chan as a test and as 1st use during new test period
-            Log.info("Test CH %d"), id2Ch(this->txRfChId);
+            Log.info(DebugPrint::Function::Inverter, "Test CH %d"), id2Ch(this->txRfChId);
         }
 
         // start new test period
@@ -127,7 +127,7 @@ void HeuristicInverter::evalTxChQuality(bool crcPass, uint8_t retransmits, bool 
         else if(!retransmits || isNewTxCh()) { // nothing received: send probably lost
             if(TxTestChannel1stUse == this->testChId) {
                 // switch back to original quality
-                Log.info("Test failed (-2)");
+                Log.info(DebugPrint::Function::Inverter, "Test failed (-2)");
                 this->txRfQuality[this->txRfChId] = this->saveOldTestQuality;
             }
             updateQuality(RfTxChannelQualityBad);
@@ -155,7 +155,7 @@ void HeuristicInverter::evalTxChQuality(bool crcPass, uint8_t retransmits, bool 
         } else if((this->iv.getFragmentCnt() - this->lastRxFragments) < 2) {
             if(TxTestChannel1stUse == this->testChId) {
                 // switch back to original quality
-                Log.info("Test failed (-1)");
+                Log.info(DebugPrint::Function::Inverter, "Test failed (-1)");
                 this->txRfQuality[this->txRfChId] = this->saveOldTestQuality;
             }
             updateQuality(RfTxChannelQualityLow);
@@ -203,7 +203,7 @@ void HeuristicInverter::setRetriesBad() {
 
 void HeuristicInverter::printStatus(uint8_t inverterId) const {
     if(this->enabled)
-        Log.info("(#%d) Radio infos: %d %d %d %d %d", inverterId, this->txRfQuality[0], this->txRfQuality[1], this->txRfQuality[2], this->txRfQuality[3], this->txRfQuality[4]);
+        Log.info(DebugPrint::Function::Inverter, "(#%d) Radio infos: %d %d %d %d %d", inverterId, this->txRfQuality[0], this->txRfQuality[1], this->txRfQuality[2], this->txRfQuality[3], this->txRfQuality[4]);
 }
 
 inline uint8_t HeuristicInverter::id2Ch(uint8_t id) {

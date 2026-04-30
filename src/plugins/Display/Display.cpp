@@ -210,7 +210,7 @@ void Display::setup(SettingDisplay *cfg) {
         #endif
 
         default:
-            Log.error("Display: Unknown display type %d\n", this->cfg->type);
+            Log.error(DebugPrint::Function::Display, "Display: Unknown display type %d\n", this->cfg->type);
             break;
     }
 
@@ -303,7 +303,7 @@ void Display::loop() {
         #if ENABLE_PLUGIN_DISPLAY_DEBUG
             if (payloadTimeout) {
                 uint32_t timeSincePayload = millis() - this->lastPayloadTime;
-                Log.info("Display: Payload timeout triggered after %lu ms\n", timeSincePayload);
+                Log.info(DebugPrint::Function::Display, "Display: Payload timeout triggered after %lu ms\n", timeSincePayload);
             }
         #endif
 
@@ -479,7 +479,7 @@ void Display::loop() {
     // Debug-Output alle 30 Sekunden
     #if ENABLE_PLUGIN_DISPLAY_DEBUG
         if (++debugCounter >= (30000 / delayTime)) {
-            Log.info("Display Task Stats: %lu active loops, avg delay: %lu ms, processing: %lu ms\n",
+            Log.info(DebugPrint::Function::Display, "Display Task Stats: %lu active loops, avg delay: %lu ms, processing: %lu ms\n",
                         totalActiveLoops, delayTime, processingTime);
             debugCounter = 0;
             totalActiveLoops = 0;
@@ -747,7 +747,7 @@ int8_t Display::updateWifiRssi(int8_t newRssi) {
     // Ungültige Werte SOFORT abweisen
     if (newRssi > 0 || newRssi < -100) {
         #if DISPLAY_WIFI_RSSI
-        Log.info("Display: Invalid WiFi RSSI %d - ignoring", newRssi);
+        Log.info(DebugPrint::Function::Display, "Display: Invalid WiFi RSSI %d - ignoring", newRssi);
         #endif
         return wifiRssiLastSent;
     }
@@ -775,7 +775,7 @@ int8_t Display::updateWifiRssi(int8_t newRssi) {
     wifiRssiAverage = static_cast<int8_t>(sum / WIFI_RSSI_SAMPLES);
 
     #if DISPLAY_WIFI_RSSI
-    Log.info("Display: WiFi RSSI samples: %d, %d, %d, %d, %d, %d, %d, %d, %d, %d, avg: %d\n",
+    Log.info(DebugPrint::Function::Display, "Display: WiFi RSSI samples: %d, %d, %d, %d, %d, %d, %d, %d, %d, %d, avg: %d\n",
              wifiRssiSamples[0], wifiRssiSamples[1], wifiRssiSamples[1], wifiRssiSamples[3], wifiRssiSamples[4],
              wifiRssiSamples[5], wifiRssiSamples[6], wifiRssiSamples[7], wifiRssiSamples[8], wifiRssiSamples[9], wifiRssiAverage);
     #endif
@@ -802,7 +802,7 @@ int8_t Display::updateRadioRssi(int8_t newRssi) {
     // Ungültige Werte SOFORT abweisen
     if (newRssi > 0 || newRssi < -100) {
         #if DISPLAY_RADIO_RSSI
-        Log.info("Display: Invalid Radio RSSI %d - ignoring", newRssi);
+        Log.info(DebugPrint::Function::Display, "Display: Invalid Radio RSSI %d - ignoring", newRssi);
         #endif
         return radioRssiLastSent;  // Letzten gültigen Wert zurückgeben
     }
@@ -830,7 +830,7 @@ int8_t Display::updateRadioRssi(int8_t newRssi) {
     radioRssiAverage = static_cast<int8_t>(sum / RADIO_RSSI_SAMPLES);
 
     #if DISPLAY_RADIO_RSSI
-    Log.info("Display: Radio RSSI samples: %d, %d, %d, %d, %d, %d, %d, %d, %d, %d, avg: %d\n",
+    Log.info(DebugPrint::Function::Display, "Display: Radio RSSI samples: %d, %d, %d, %d, %d, %d, %d, %d, %d, %d, avg: %d\n",
              radioRssiSamples[0], radioRssiSamples[1], radioRssiSamples[2], radioRssiSamples[3], radioRssiSamples[4],
              radioRssiSamples[5], radioRssiSamples[6], radioRssiSamples[7], radioRssiSamples[8], radioRssiSamples[9],
              radioRssiAverage);

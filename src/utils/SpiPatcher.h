@@ -94,7 +94,7 @@ class SpiPatcher {
             #endif
 
             if((mHost2Cnt > 3) || (mHost3Cnt > 3)) {
-                Log.error("maximum number of SPI devices reached (3)");
+                Log.error(DebugPrint::Function::System, "maximum number of SPI devices reached (3)");
             }
 
             ESP_ERROR_CHECK(spi_bus_add_device(host_id, dev_config, handle));

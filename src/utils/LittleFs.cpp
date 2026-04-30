@@ -31,18 +31,18 @@ void LittleFs::init() {
         #define LITTLFS_FALSE false
     #endif
 
-    Log.info("init LittleFS");
+    Log.info(DebugPrint::Function::System, "init LittleFS");
 
     if (!LittleFS.begin(LITTLFS_FALSE)) {
-        Log.info(".. format ..");
+        Log.info(DebugPrint::Function::System, ".. format ..");
         LittleFS.format();
         if (LittleFS.begin(LITTLFS_TRUE)) {
-            Log.info(".. success");
+            Log.info(DebugPrint::Function::System, ".. success");
         } else {
-            Log.info(".. failed");
+            Log.info(DebugPrint::Function::System, ".. failed");
         }
     } else {
-        Log.info(" .. done");
+        Log.info(DebugPrint::Function::System, " .. done");
     }
 }
 

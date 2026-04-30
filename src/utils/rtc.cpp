@@ -25,11 +25,11 @@ bool RTC::init() {
     if (I2C::instance().lock(portMAX_DELAY)) {
         uint8_t result = this->_rtc.begin();
         I2C::instance().unlock();
-        Log.error("RTC.init: %s.", (result == true) ? "ok" : "failed");
+        Log.error(DebugPrint::Function::System, "RTC.init: %s.", (result == true) ? "ok" : "failed");
         if (result == true) this->useRtc = true;
         return result;
     }
-    Log.error("RTC.init: I2C lock timeout.");
+    Log.error(DebugPrint::Function::System, "RTC.init: I2C lock timeout.");
     return false;
 }
 
@@ -42,16 +42,16 @@ uint32_t RTC::getTimestamp() {
         bool lostPower = this->_rtc.lostPower();
         if (lostPower) {
             I2C::instance().unlock();
-            Log.info("RTC.getTimestamp: no valid time.");
+            Log.info(DebugPrint::Function::System, "RTC.getTimestamp: no valid time.");
             return 0;
         }
         DateTime now = this->_rtc.now();
         I2C::instance().unlock();
         uint32_t timestamp = now.unixtime();
-        Log.info("RTC.getTimestamp: %d", timestamp);
+        Log.info(DebugPrint::Function::System, "RTC.getTimestamp: %d", timestamp);
         return timestamp;
     }
-    Log.error("RTC.getTimestamp: I2C lock timeout.");
+    Log.error(DebugPrint::Function::System, "RTC.getTimestamp: I2C lock timeout.");
     return 0;
 }
 
@@ -63,10 +63,10 @@ bool RTC::setTimestamp(const uint32_t timestamp) {
     if (I2C::instance().lock(portMAX_DELAY)) {
         this->_rtc.adjust(DateTime(timestamp));
         I2C::instance().unlock();
-        Log.info("RTC.setTimestamp: %d", timestamp);
+        Log.info(DebugPrint::Function::System, "RTC.setTimestamp: %d", timestamp);
         return true;
     }
-    Log.error("RTC.setTimestamp: I2C lock timeout.");
+    Log.error(DebugPrint::Function::System, "RTC.setTimestamp: I2C lock timeout.");
     return false;
 }
 
@@ -80,7 +80,7 @@ tm RTC::getTime() {
         bool lostPower = this->_rtc.lostPower();
         if (lostPower) {
             I2C::instance().unlock();
-            Log.info("RTC.getTimestamp: no valid time.");
+            Log.info(DebugPrint::Function::System, "RTC.getTimestamp: no valid time.");
             return timeinfo;
         }
         DateTime now = this->_rtc.now();
@@ -91,10 +91,10 @@ tm RTC::getTime() {
         timeinfo.tm_hour = now.hour();
         timeinfo.tm_min  = now.minute();
         timeinfo.tm_sec  = now.second();
-        Log.info("RTC.getTimestamp: %d-%d-%d %d:%d:%d", timeinfo.tm_year, timeinfo.tm_mon, timeinfo.tm_mday, timeinfo.tm_hour, timeinfo.tm_min, timeinfo.tm_sec);
+        Log.info(DebugPrint::Function::System, "RTC.getTimestamp: %d-%d-%d %d:%d:%d", timeinfo.tm_year, timeinfo.tm_mon, timeinfo.tm_mday, timeinfo.tm_hour, timeinfo.tm_min, timeinfo.tm_sec);
         return timeinfo;
     }
-    Log.error("RTC.getTime: I2C lock timeout.");
+    Log.error(DebugPrint::Function::System, "RTC.getTime: I2C lock timeout.");
     return timeinfo;
 }
 
@@ -114,10 +114,10 @@ bool RTC::setTime(const struct tm *timeinfo) {
     if (I2C::instance().lock(portMAX_DELAY)) {
         this->_rtc.adjust(dt);
         I2C::instance().unlock();
-        Log.info("RTC.getTimestamp: %d-%d-%d %d:%d:%d", timeinfo->tm_year, timeinfo->tm_mon, timeinfo->tm_mday, timeinfo->tm_hour, timeinfo->tm_min, timeinfo->tm_sec);
+        Log.info(DebugPrint::Function::System, "RTC.getTimestamp: %d-%d-%d %d:%d:%d", timeinfo->tm_year, timeinfo->tm_mon, timeinfo->tm_mday, timeinfo->tm_hour, timeinfo->tm_min, timeinfo->tm_sec);
         return true;
     }
-    Log.error("RTC.setTime: I2C lock timeout.");
+    Log.error(DebugPrint::Function::System, "RTC.setTime: I2C lock timeout.");
     return false;
 }
 
@@ -129,10 +129,10 @@ float RTC::getTemperature() {
     if (I2C::instance().lock(portMAX_DELAY)) {
         float temperature = this->_rtc.getTemperature();
         I2C::instance().unlock();
-        Log.info("RTC.getTemperature: %.2f", temperature);
+        Log.info(DebugPrint::Function::System, "RTC.getTemperature: %.2f", temperature);
         return temperature;
     }
-    Log.error("RTC.getTemperature: I2C lock timeout.");
+    Log.error(DebugPrint::Function::System, "RTC.getTemperature: I2C lock timeout.");
     return -273.15f;
 }
 

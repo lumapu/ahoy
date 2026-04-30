@@ -37,7 +37,7 @@ void WifiEsp32::begin() {
         WiFi.persistent(false);
         this->wifiConnecting = true;
 
-        Log.info("connect to network '%s'", this->config.stationSSID.c_str());
+        Log.info(DebugPrint::Function::System, "connect to network '%s'", this->config.stationSSID.c_str());
     #endif
 }
 

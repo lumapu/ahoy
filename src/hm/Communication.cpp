@@ -63,7 +63,7 @@ void Communication::loop() {
             if(!valid) {
                 if(this->printSequenceDuration) {
                     this->printSequenceDuration = false;
-                    Log.info("communication loop duration: %dms", millis() - this->lastEmptyQueueMillis);
+                    Log.info(DebugPrint::Function::Inverter, "communication loop duration: %dms", millis() - this->lastEmptyQueueMillis);
                 }
                 return; // empty
             }
@@ -165,7 +165,7 @@ inline void Communication::innerLoop(QueueElement *q) {
 
             if((buffer.empty() && !this->isRetransmit) ) {
                 if(this->serialDebug)
-                    Log.warn("(#%d) request timeout", q->iv->getIndex());
+                    Log.warn(DebugPrint::Function::Inverter, "(#%d) request timeout", q->iv->getIndex());
 
                 if(!q->iv->hasFragment()) {
                     if(q->iv->isRadioType(Radio::Type::CMT)) {
@@ -173,7 +173,7 @@ inline void Communication::innerLoop(QueueElement *q) {
                         if(q->iv->autoCatch++ > 5) {
                             q->iv->autoCatch = 0;
                             if(!q->iv->getRadio()->switchFrequencyFromBootCh(q->iv, q->iv->getCmtFrequencyIndex()))
-                                Log.error("(#%d) switch frequency failed!", q->iv->getIndex());
+                                Log.error(DebugPrint::Function::Inverter, "(#%d) switch frequency failed!", q->iv->getIndex());
                             // send the command on the current channel, too
                             q->iv->getRadio()->switchFrequencyCh(q->iv, q->iv->getCmtFrequencyIndex(), q->iv->getCmtFrequencyIndex());
                         }
@@ -257,7 +257,7 @@ inline void Communication::innerLoop(QueueElement *q) {
                         miComplete(q->iv);
                     }
                     if(this->serialDebug) {
-                        Log.info("(#%d) Payload (MI got all)", q->iv->getIndex());
+                        Log.info(DebugPrint::Function::Inverter, "(#%d) Payload (MI got all)", q->iv->getIndex());
                     }
                     closeRequest(q, true);
                 }
@@ -287,14 +287,14 @@ inline void Communication::innerLoop(QueueElement *q) {
             // check last fragment
             if(!this->lastFragmentReceived && (fragmentNr == 0)) {
                 if(this->serialDebug)
-                    Log.warn("(#%d) last fragment not received, request retransmit", q->iv->getIndex());
+                    Log.warn(DebugPrint::Function::Inverter, "(#%d) last fragment not received, request retransmit", q->iv->getIndex());
 
                 fragmentNr = this->maxFragmentId + 1;
             }
 
             if(fragmentNr) {
                 if(0 == q->attempts) {
-                    Log.info("(#%d) timeout, no attempts left", q->iv->getIndex());
+                    Log.info(DebugPrint::Function::Inverter, "(#%d) timeout, no attempts left", q->iv->getIndex());
                     closeRequest(q, false);
                     return;
                 }
@@ -307,7 +307,7 @@ inline void Communication::innerLoop(QueueElement *q) {
                     }
                     if(missedFrames > 3 || (q->cmd == RealTimeRunData_Debug && missedFrames > 1) || ((missedFrames > 1) && ((missedFrames + 2) > q->attempts))) {
                         if(this->serialDebug)
-                            Log.info("(#%d) %d frames missing -> complete retransmit", q->iv->getIndex(), missedFrames);
+                            Log.info(DebugPrint::Function::Inverter, "(#%d) %d frames missing -> complete retransmit", q->iv->getIndex(), missedFrames);
 
                         q->iv->heuristics.evalTxChQuality(false, (q->attemptsMax - 1 - q->attempts), true);
                         q->iv->radioStatistics.txCnt--;
@@ -317,7 +317,7 @@ inline void Communication::innerLoop(QueueElement *q) {
                         cmdReset(q);
 
                         if(this->serialDebug)
-                            Log.info("-----");
+                            Log.info(DebugPrint::Function::Inverter, "-----");
                         return;
                     }
                 }
@@ -325,7 +325,7 @@ inline void Communication::innerLoop(QueueElement *q) {
                 q->setAttempt();
 
                 if(this->serialDebug)
-                    Log.warn("(#%d) frame %d missing: request retransmit (%d attempts left)", q->iv->getIndex(), fragmentNr, q->attempts);
+                    Log.warn(DebugPrint::Function::Inverter, "(#%d) frame %d missing: request retransmit (%d attempts left)", q->iv->getIndex(), fragmentNr, q->attempts);
 
                 if (!this->isRetransmit)
                     q->iv->registerSingleFragmentMissingRequest();
@@ -344,7 +344,7 @@ inline void Communication::innerLoop(QueueElement *q) {
                 } else
                     closeRequest(q, false);
             } else {
-                Log.info("(#%d) timeout, nothing received", q->iv->getIndex());
+                Log.info(DebugPrint::Function::Inverter, "(#%d) timeout, nothing received", q->iv->getIndex());
                 closeRequest(q, false);
             }
 
@@ -383,7 +383,7 @@ inline void Communication::printRxInfo(QueueElement *q, packet_t *p) {
             ah::dumpBuf(&msg[pos], 300 - pos, p->packet, p->len);
     } else
         pos += snprintf(&msg[pos], 300 - pos, "%02X %02x", p->packet[0], p->packet[9]);
-    Log.info(msg);
+    Log.info(DebugPrint::Function::System, msg);
 }
 
 
@@ -467,16 +467,16 @@ inline bool Communication::checkFrameCrc(uint8_t buf[], uint8_t len) {
 inline bool Communication::parseFrame(QueueElement *q, packet_t *p) {
     uint8_t *frameId = &p->packet[9];
     if(0x00 == *frameId) {
-        Log.warn("invalid frameId 0x00");
+        Log.warn(DebugPrint::Function::Inverter, "invalid frameId 0x00");
         return false; // skip current packet
     }
     if((*frameId & 0x7f) > MaxPayloadEntries) {
-        Log.warn("local buffer to small for payload fragments");
+        Log.warn(DebugPrint::Function::Inverter, "local buffer to small for payload fragments");
         return false; // local storage is to small for id
     }
 
     if(!checkFrameCrc(p->packet, p->len)) {
-        Log.warn("frame CRC is wrong");
+        Log.warn(DebugPrint::Function::Inverter, "frame CRC is wrong");
         return false; // CRC8 is wrong, frame invalid
     }
 
@@ -518,7 +518,7 @@ inline bool Communication::parseDevCtrl(const packet_t *p, QueueElement *q) {
             break;
 
         default:
-            Log.warn("unknown dev ctrl: 0x%02X", p->packet[12]);
+            Log.warn(DebugPrint::Function::Inverter, "unknown dev ctrl: 0x%02X", p->packet[12]);
             break;
     }
 
@@ -528,7 +528,7 @@ inline bool Communication::parseDevCtrl(const packet_t *p, QueueElement *q) {
     else
         accepted = false;
 
-    Log.info("(#%d) has %s accepted power limit set point %.1f with Active Power Control ", q->iv->getIndex(), ((!accepted) ? "not" : ""), (float)q->iv->powerLimitSetPoint[0]/10.0, q->iv->powerLimitSetPoint[1]);
+    Log.info(DebugPrint::Function::Inverter, "(#%d) has %s accepted power limit set point %.1f with Active Power Control ", q->iv->getIndex(), ((!accepted) ? "not" : ""), (float)q->iv->powerLimitSetPoint[0]/10.0, q->iv->powerLimitSetPoint[1]);
     q->iv->stats.activePowerLimit.first = 0xffff; // unknown, readback current value
     if (NULL != this->cbPwrAck)
         (this->cbPwrAck)(q->iv);
@@ -548,7 +548,7 @@ inline bool Communication::compilePayload(QueueElement *q) {
     }
 
     if(crc != crcRcv) {
-        Log.error("(#%d) CRC Error %s", q->iv->getIndex(), ((q->attempts == 0) ? "-> Fail" : "-> complete retransmit"));
+        Log.error(DebugPrint::Function::Inverter, "(#%d) CRC Error %s", q->iv->getIndex(), ((q->attempts == 0) ? "-> Fail" : "-> complete retransmit"));
         this->completeRetry = true;
         this->state = States::IDLE;
         return false;
@@ -560,7 +560,7 @@ inline bool Communication::compilePayload(QueueElement *q) {
 
     for(uint8_t i = 0; i < this->maxFragmentId; i++) {
         if(this->localPayloadBuffer[i].len + len > BufferSize) {
-            Log.error("payload buffer to small!");
+            Log.error(DebugPrint::Function::Inverter, "payload buffer to small!");
             return true;
         }
         memcpy(&this->payload[len], this->localPayloadBuffer[i].buf, this->localPayloadBuffer[i].len);
@@ -583,7 +583,7 @@ inline bool Communication::compilePayload(QueueElement *q) {
         if(this->printWholeTrace) {
             ah::dumpBuf(&msg[pos], (300 - pos), this->payload.data(), len);
         }
-        Log.info(msg);
+        Log.info(DebugPrint::Function::System, msg);
     }
 
     return inverterProcessor.processPayload(q->iv, q->cmd, payload.data(), len, rssi, q->ts);
@@ -624,7 +624,7 @@ void Communication::closeRequest(QueueElement *q, bool crcPass) {
     this->state = States::IDLE;
 
     if(this->serialDebug)
-        Log.info("-----");
+        Log.info(DebugPrint::Function::Inverter, "-----");
 }
 
 // approximate RSSI in dB by invQuality levels from heuristic function (very unscientific but better than nothing :-) )
@@ -715,8 +715,8 @@ inline void Communication::miHwDecode(packet_t *p, QueueElement *q) {
             q->iv->setValue(i, rec, (float) ((p->packet[(12+2*i)] << 8) + p->packet[(13+2*i)])/1);
         }
         if(this->serialDebug) {
-            Log.info("(#%d)", q->iv->getIndex());
-            Log.info("HW_VER is %d", (p->packet[24] << 8) + p->packet[25]);
+            Log.info(DebugPrint::Function::Inverter, "(#%d)", q->iv->getIndex());
+            Log.info(DebugPrint::Function::Inverter, "HW_VER is %d", (p->packet[24] << 8) + p->packet[25]);
         }
         rec = q->iv->getRecordStruct(InverterDevInform_Simple);  // choose the record structure
         rec->ts = q->ts;
@@ -725,9 +725,9 @@ inline void Communication::miHwDecode(packet_t *p, QueueElement *q) {
         rec->mqttSentStatus = MqttSentStatus::NEW_DATA;
 
     } else if ( p->packet[9] == 0x01 || p->packet[9] == 0x10 ) {//second frame for MI, 3rd gen. answers in 0x10
-        Log.info("(#%d)", q->iv->getIndex());
+        Log.info(DebugPrint::Function::Inverter, "(#%d)", q->iv->getIndex());
         if ( p->packet[9] == 0x01 ) {
-            Log.info("got 2nd frame (hw info)");
+            Log.info(DebugPrint::Function::Inverter, "got 2nd frame (hw info)");
             /* according to xlsx (different start byte -1!)
             byte[11] to	 byte[14] HW_PN
             byte[15]	 byte[16] HW_FB_TLmValue
@@ -735,29 +735,29 @@ inline void Communication::miHwDecode(packet_t *p, QueueElement *q) {
             byte[19]	 byte[20] HW_GridSamp_ResValule
             byte[21]	 byte[22] HW_ECapValue
             byte[23] to	 byte[26] Matching_APPFW_PN*/
-            Log.info("HW_PartNo 0x%08X", (uint32_t) (((p->packet[10] << 8) | p->packet[11]) << 8 | p->packet[12]) << 8 | p->packet[13]);
+            Log.info(DebugPrint::Function::Inverter, "HW_PartNo 0x%08X", (uint32_t) (((p->packet[10] << 8) | p->packet[11]) << 8 | p->packet[12]) << 8 | p->packet[13]);
             rec = q->iv->getRecordStruct(InverterDevInform_Simple);  // choose the record structure
             rec->ts = q->ts;
             q->iv->setValue(0, rec, (uint32_t) ((((p->packet[10] << 8) | p->packet[11]) << 8 | p->packet[12]) << 8 | p->packet[13])/1);
             rec->mqttSentStatus = MqttSentStatus::NEW_DATA;
 
             if(this->serialDebug) {
-                Log.info("HW_FB_TLmValue %d", (p->packet[14] << 8) + p->packet[15]);
-                Log.info("HW_FB_ReSPRT %d", (p->packet[16] << 8) + p->packet[17]);
-                Log.info("HW_GridSamp_ResValule %d", (p->packet[18] << 8) + p->packet[19]);
-                Log.info("HW_ECapValue %d", (p->packet[20] << 8) + p->packet[21]);
-                Log.info("Matching_APPFW_PN %d", ((uint32_t) (((p->packet[22] << 8) | p->packet[23]) << 8 | p->packet[24]) << 8 | p->packet[25]));
+                Log.info(DebugPrint::Function::Inverter, "HW_FB_TLmValue %d", (p->packet[14] << 8) + p->packet[15]);
+                Log.info(DebugPrint::Function::Inverter, "HW_FB_ReSPRT %d", (p->packet[16] << 8) + p->packet[17]);
+                Log.info(DebugPrint::Function::Inverter, "HW_GridSamp_ResValule %d", (p->packet[18] << 8) + p->packet[19]);
+                Log.info(DebugPrint::Function::Inverter, "HW_ECapValue %d", (p->packet[20] << 8) + p->packet[21]);
+                Log.info(DebugPrint::Function::Inverter, "Matching_APPFW_PN %d", ((uint32_t) (((p->packet[22] << 8) | p->packet[23]) << 8 | p->packet[24]) << 8 | p->packet[25]));
             }
             if(NULL != this->cbPayload)
                 (this->cbPayload)(InverterDevInform_All, q->iv);
             q->iv->miMultiParts +=2;
 
         } else {
-            Log.info("3rd gen. inverter!");
+            Log.info(DebugPrint::Function::Inverter, "3rd gen. inverter!");
         }
 
     } else if ( p->packet[9] == 0x12 ) {//3rd frame
-        Log.info("(#%d) got 3rd frame (hw info)", q->iv->getIndex());
+        Log.info(DebugPrint::Function::Inverter, "(#%d) got 3rd frame (hw info)", q->iv->getIndex());
         /* according to xlsx (different start byte -1!)
             byte[11]	 byte[12] APPFW_MINVER
             byte[13]	 byte[14] HWInfoAddr
@@ -765,9 +765,9 @@ inline void Communication::miHwDecode(packet_t *p, QueueElement *q) {
             byte[15]	 byte[16] PNInfoCRC_gusv (this really is double mentionned in xlsx...)
         */
         if(this->serialDebug) {
-            Log.info("APPFW_MINVER %d", (p->packet[10] << 8) + p->packet[11]);
-            Log.info("HWInfoAddr %d", (p->packet[12] << 8) + p->packet[13]);
-            Log.info("PNInfoCRC_gusv %d", (p->packet[14] << 8) + p->packet[15]);
+            Log.info(DebugPrint::Function::Inverter, "APPFW_MINVER %d", (p->packet[10] << 8) + p->packet[11]);
+            Log.info(DebugPrint::Function::Inverter, "HWInfoAddr %d", (p->packet[12] << 8) + p->packet[13]);
+            Log.info(DebugPrint::Function::Inverter, "PNInfoCRC_gusv %d", (p->packet[14] << 8) + p->packet[15]);
         }
         if(NULL != this->cbPayload)
             (this->cbPayload)(InverterDevInform_Simple, q->iv);
@@ -866,7 +866,7 @@ void Communication::miNextRequest(uint8_t cmd, QueueElement *q) {
     q->iv->miMultiParts = 0;
     q->iv->mGotFragment = 0;
     if(this->serialDebug) {
-        Log.info("(#%d) next: (%d attempts left): 0x%02X", q->iv->getIndex(), q->attempts, cmd);
+        Log.info(DebugPrint::Function::Inverter, "(#%d) next: (%d attempts left): 0x%02X", q->iv->getIndex(), q->attempts, cmd);
     }
     this->isRetransmit = true;
     q->changeCmd(cmd);
@@ -879,7 +879,7 @@ void Communication::miRepeatRequest(QueueElement *q) {
     q->iv->radioStatistics.retransmits++;
     q->iv->getRadio()->mRadioWaitTime.startTimeMonitor(DURATION_TXFRAME + DURATION_ONEFRAME + DurationReserve[(int)q->iv->getRadioType()]);
     if(this->serialDebug) {
-        Log.info("(#%d) resend request (%d attempts left): 0x%02X", q->iv->getIndex(), q->attempts, q->cmd);
+        Log.info(DebugPrint::Function::Inverter, "(#%d) resend request (%d attempts left): 0x%02X", q->iv->getIndex(), q->attempts, q->cmd);
     }
     //this->isRetransmit = false;
 }
@@ -955,14 +955,14 @@ void Communication::miStsConsolidate(QueueElement *q, uint8_t stschan,  record_t
         if (NULL != this->cbAlarm)
             (this->cbAlarm)(q->iv);
         if(this->serialDebug) {
-            Log.warn("New state on CH%d (%d); %d", stschan, prntsts, q->iv->getAlarmStr(prntsts));
+            Log.warn(DebugPrint::Function::Inverter, "New state on CH%d (%d); %d", stschan, prntsts, q->iv->getAlarmStr(prntsts));
         }
     }
 
     if (q->iv->alarmMesIndex < rec->record[q->iv->getPosByChFld(0, FLD_EVT, rec)]) {
         q->iv->alarmMesIndex = rec->record[q->iv->getPosByChFld(0, FLD_EVT, rec)]; // seems there's no status per channel in 3rd gen. models?!?
         if (this->serialDebug) {
-            Log.info("(#%d) alarm ID incremented to %d", q->iv->getIndex(), q->iv->alarmMesIndex);
+            Log.info(DebugPrint::Function::Inverter, "(#%d) alarm ID incremented to %d", q->iv->getIndex(), q->iv->alarmMesIndex);
         }
     }
     if(!q->iv->miMultiParts)
@@ -977,9 +977,9 @@ void Communication::miComplete(Inverter *iv) {
         iv->radioStatistics.dtuLoss = iv->mIvTxCnt; // this is somehow the requests w/o answers in that periode
         iv->radioStatistics.dtuSent = iv->mDtuTxCnt;
         if (this->serialDebug) {
-            Log.info("(#%d) DTU loss: %d/%d frames for %d requests", iv->getIndex(), iv->radioStatistics.ivLoss, iv->radioStatistics.ivSent, iv->radioStatistics.dtuSent);
+            Log.info(DebugPrint::Function::Inverter, "(#%d) DTU loss: %d/%d frames for %d requests", iv->getIndex(), iv->radioStatistics.ivLoss, iv->radioStatistics.ivSent, iv->radioStatistics.dtuSent);
             if(iv->mAckCount) {
-                Log.info("ACKs: %d", iv->mAckCount);
+                Log.info(DebugPrint::Function::Inverter, "ACKs: %d", iv->mAckCount);
                 iv->mAckCount = 0;
             }
         }

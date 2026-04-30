@@ -38,7 +38,7 @@ namespace mqttHelper {
 //                log->addProperty("v", *cfg);
             return true;
         }
-        Log.warn(F("Payload is not a valid boolean value"));
+        Log.warn(DebugPrint::Function::Mqtt, F("Payload is not a valid boolean value"));
 //                log->addProperty("v", "payload error");
         return false;
     }
@@ -85,7 +85,7 @@ namespace mqttHelper {
                 *cfg = false;
                 log->addProperty("v", *cfg);
             } else {
-                Log.warn(F("Payload is not a valid boolean value"));
+                Log.warn(DebugPrint::Function::Mqtt, F("Payload is not a valid boolean value"));
                 log->addProperty("v", "payload error");
             }
             return true;

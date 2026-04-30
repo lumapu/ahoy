@@ -503,7 +503,7 @@ void WebServer::payloadEventBattery() {
         cfgObj[F("id")] = cfg.id;
         cfgObj[F("valueIsValid")] = cfg.valueIsValid;
         cfgObj[F("state")] = toBool(cfg.state);
-        Log.info("isValid: %d, State: %d", (uint8_t)cfg.valueIsValid, (uint8_t)cfg.state);
+        Log.info(DebugPrint::Function::Battery, "isValid: %d, State: %d", (uint8_t)cfg.valueIsValid, (uint8_t)cfg.state);
         cfgObj[F("SoC")] = cfg.SoC;
         cfgObj[F("U")] = cfg.U;
         cfgObj[F("P")] = cfg.P;
@@ -623,7 +623,7 @@ void WebServer::historyEvent(HistoryData::StorageType type) {
 void WebServer::doUpdateBody(String filename, size_t index, uint8_t *data, size_t len, bool final) {
     if (!index) {
         mApp->setUpdateState();
-        Log.info("Update Start: %s", filename.c_str());
+        Log.info(DebugPrint::Function::System, "Update Start: %s", filename.c_str());
         #ifndef ESP32
         Update.runAsync(true);
         #endif
@@ -637,7 +637,7 @@ void WebServer::doUpdateBody(String filename, size_t index, uint8_t *data, size_
     }
     if (final) {
         if (Update.end(true))
-            Log.info("Update Success: %uB\n", index + len);
+            Log.info(DebugPrint::Function::System, "Update Success: %uB\n", index + len);
         else
             Update.printError(Serial);
     }
@@ -645,7 +645,7 @@ void WebServer::doUpdateBody(String filename, size_t index, uint8_t *data, size_
 
 void WebServer::doUploadBody(String filename, size_t index, uint8_t *data, size_t len, bool final) {
     if(filename.isEmpty()) {
-        Log.error("no file upload file given!");
+        Log.error(DebugPrint::Function::System, "no file upload file given!");
         mUploadFail = true;
         mUploadFp.close();
         return;
@@ -657,7 +657,7 @@ void WebServer::doUploadBody(String filename, size_t index, uint8_t *data, size_
         if(lock) {
             mUploadFp = LittleFS.open("/tmp.json", "w");
             if (!mUploadFp) {
-                Log.error("can't open file!");
+                Log.error(DebugPrint::Function::System, "can't open file!");
                 mUploadFail = true;
                 mUploadFp.close();
             }
@@ -670,7 +670,7 @@ void WebServer::doUploadBody(String filename, size_t index, uint8_t *data, size_
         strncpy(pwd, mConfig->wifi.stationPwd, SettingSystem::MaxPasswordLength); // backup WiFi PWD
         if (!mApp->readSettings("/tmp.json")) {
             mUploadFail = true;
-            Log.error("upload JSON error!");
+            Log.error(DebugPrint::Function::System, "upload JSON error!");
         } else {
             {
                 auto lock = LittleFs::instance().lock(portMAX_DELAY);
@@ -682,7 +682,7 @@ void WebServer::doUploadBody(String filename, size_t index, uint8_t *data, size_
         }
 
         if (!mUploadFail)
-            Log.info("upload finished!");
+            Log.info(DebugPrint::Function::System, "upload finished!");
     }
 }
 
@@ -958,7 +958,7 @@ void WebServer::onDebug(AsyncWebServerRequest *request) {
 
         Timer.everySec([this]() {
             for(int i = 0; i < messNum; i++) {
-                Log.info("Long debug Log-Message to check webserial or stress it ... number #%3d", i);
+                Log.info(DebugPrint::Function::System, "Long debug Log-Message to check webserial or stress it ... number #%3d", i);
                 yield();
             }
         }, "mess");

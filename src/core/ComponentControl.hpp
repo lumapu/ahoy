@@ -88,7 +88,7 @@ class ComponentControl {
                             component->setSetupTime(millis() - startTime);
                         }
                     }
-                    //Log.info("Registered component: %s, free heap: %u bytes", component->getName().c_str(), ESP.getFreeHeap());
+                    //Log.info(DebugPrint::Function::System, "Registered component: %s, free heap: %u bytes", component->getName().c_str(), ESP.getFreeHeap());
                 }
             }
         }
@@ -98,7 +98,7 @@ class ComponentControl {
             if (lock) {
                 for (auto& component : components) {
                     if (component && component->getType() == type) {
-                        Log.info("Reconfiguring component: %s", type2String(component->getType()).data());
+                        Log.info(DebugPrint::Function::System, "Reconfiguring component: %s", type2String(component->getType()).data());
                         if (nullptr != component->setupCallback) {
                             uint32_t startTime = millis();
                             (component->setupCallback)();
@@ -161,7 +161,7 @@ class ComponentControl {
                 if (lock) {
                     for(auto& comp : components) {
                         if (comp == component) {
-                            Log.warn("Component already registered: %s", type2String(component->getType()).data());
+                            Log.warn(DebugPrint::Function::System, "Component already registered: %s", type2String(component->getType()).data());
                             return;
                         }
                     }
@@ -182,7 +182,7 @@ class ComponentControl {
             if (lock) {
                 for(auto it = components.begin(); it != components.end(); ++it) {
                     if ((*it)->getType() == type) {
-                        Log.info("Unregistering component: %s", type2String((*it)->getType()).data());
+                        Log.info(DebugPrint::Function::System, "Unregistering component: %s", type2String((*it)->getType()).data());
                         components.erase(it);
                         return;
                     }
@@ -210,7 +210,7 @@ class ComponentControl {
                                         [&](const Type t){ return t == type; });
 
                 if (!keep) {
-                    Log.info("Unregistering component: %s", type2String((*it)->getType()).data());
+                    Log.info(DebugPrint::Function::System, "Unregistering component: %s", type2String((*it)->getType()).data());
                     it = components.erase(it); // erase returns the next iterator
                 } else
                     ++it; // skip to next

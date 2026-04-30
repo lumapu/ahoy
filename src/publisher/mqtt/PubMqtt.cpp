@@ -331,7 +331,7 @@ void PubMqtt::onConnect(bool sessionPreset) {
 
     for(const auto& [topic, qos, cnt] : this->subscribedTopics) {
         this->client.subscribe(topic.c_str(), qos);
-        Log.info("subscribe topic: %s", topic.c_str());
+        Log.info(DebugPrint::Function::Mqtt, "subscribe topic: %s", topic.c_str());
     }
 
     this->dataSubscriber.getAllData();

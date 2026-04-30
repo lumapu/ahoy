@@ -263,7 +263,7 @@ class Cmt2300a {
         CmtStatus tx(uint8_t buf[], uint8_t len) {
             if(this->txPending) {
                 if(CmtTimeoutMs < (millis() - this->lastMillis))
-                    Log.error("CMT, last TX timeout: %dms", (millis() - this->lastMillis));
+                    Log.error(DebugPrint::Function::Inverter, "CMT, last TX timeout: %dms", (millis() - this->lastMillis));
 
                 while(this->txPending && (CmtTimeoutMs > (millis() - this->lastMillis))) {
                     vTaskDelay(10);
@@ -297,7 +297,7 @@ class Cmt2300a {
                 this->currentChannel = this->requestedChannel;
                 this->requestedChannel = 0xff;
             }
-            //Log.info("set TX ch: %d", this->currentChannel);
+            //Log.info(DebugPrint::Function::Inverter, "set TX ch: %d", this->currentChannel);
             this->spi.writeReg(CMT2300A_CUS_FREQ_CHNL, this->currentChannel);
 
             if(!cmtSwitchStatus(CMT2300A_GO_TX, CMT2300A_STA_TX))

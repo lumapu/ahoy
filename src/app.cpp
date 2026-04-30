@@ -121,9 +121,9 @@ void app::setup() {
         size_t RTCmemorySizeTotal = RTCmemory::instance().getTotalRTCmemory();
         size_t RTCmemorySizeUsed = RTCmemory::instance().getUsedRTCmemory();
         if (RTCmemorySizeTotal > 0)
-            Log.info("RTCmemory: %u of %u Bytes available", (RTCmemorySizeTotal - RTCmemorySizeUsed), RTCmemorySizeTotal);
+            Log.info(DebugPrint::Function::System, "RTCmemory: %u of %u Bytes available", (RTCmemorySizeTotal - RTCmemorySizeUsed), RTCmemorySizeTotal);
         else
-            Log.error("RTCmemory: not found");
+            Log.error(DebugPrint::Function::System, "RTCmemory: not found");
 
         esp_task_wdt_reset();
     #endif /*ENABLE_UTIL_RTCMEMORY*/
@@ -133,9 +133,9 @@ void app::setup() {
         size_t sizeTotal = PSRAM::instance().getTotalPSRAM();
         size_t sizeUsed = PSRAM::instance().getUsedPSRAM();
         if (sizeTotal > 0)
-            Log.info("PSRAM: %u of %u Bytes available", (sizeTotal - sizeUsed), sizeTotal);
+            Log.info(DebugPrint::Function::System, "PSRAM: %u of %u Bytes available", (sizeTotal - sizeUsed), sizeTotal);
         else
-            Log.error("PSRAM: not found");
+            Log.error(DebugPrint::Function::System, "PSRAM: not found");
 
         esp_task_wdt_reset();
     #endif /*ENABLE_UTIL_PSRAM*/
@@ -487,12 +487,12 @@ void app::regularTickers(void) {
 
 void app::onNtpUpdate(uint32_t utcTimestamp) {
     if(0 == utcTimestamp) {
-        Log.info("ntp try again");
+        Log.info(DebugPrint::Function::System, "ntp try again");
         // try again in 5s
         Timer.once([this]() { this->ntp.updateTime(this->mNetwork->isWiredConnection()); }, 5, Scheduler::Type::Ntp);
     } else {
         Timer.setTimestamp(utcTimestamp);
-        Log.info("[NTP]: %s UTC", ah::getDateTimeStr(utcTimestamp).c_str());
+        Log.info(DebugPrint::Function::System, "[NTP]: %s UTC", ah::getDateTimeStr(utcTimestamp).c_str());
 
         struct timeval tv;
         tv.tv_sec = utcTimestamp;
@@ -534,8 +534,8 @@ void app::tickRtc(void) {
 
     if (rtcTime != espTime) {
         uint32_t div = rtcTime - espTime;
-        Log.error("tickRtc: time differs rtc; %d timer: %d div: %d", rtcTime, espTime, div);
-//            Log.info("RTC tick: updated time to %s UTC", ah::getDateTimeStr(rtcTime).c_str());
+        Log.error(DebugPrint::Function::System, "tickRtc: time differs rtc; %d timer: %d div: %d", rtcTime, espTime, div);
+//            Log.info(DebugPrint::Function::System, "RTC tick: updated time to %s UTC", ah::getDateTimeStr(rtcTime).c_str());
 //            Timer.setTimestamp(rtcTime);
     }
 }
@@ -567,7 +567,7 @@ void app::tickSend(void) {
     uint8_t fill = mCommunication.getFillState();
     uint8_t max = mCommunication.getMaxFill();
     if((max-mSys.getNumInverters()) <= fill) {
-        Log.warn("send queue almost full, consider to increase interval, %d of %d entries used", fill, max);
+        Log.warn(DebugPrint::Function::System, "send queue almost full, consider to increase interval, %d of %d entries used", fill, max);
     }
 
     mSys.loopThroughInverters([this](Inverter* iv) {
@@ -584,7 +584,7 @@ void app::sendIv(Inverter *iv) {
         }
 
         if(!iv->commEnabled) {
-            Log.info("(#%d) no communication to the inverter (night time)", iv->getIndex());
+            Log.info(DebugPrint::Function::System, "(#%d) no communication to the inverter (night time)", iv->getIndex());
             if(InverterStatus::Off != iv->getStatus())
                 iv->checkProducing(); // update status
         } else {
@@ -604,7 +604,7 @@ void app::sendIv(Inverter *iv) {
 #if defined(ENABLE_MQTT)
 void app::mqttSubRxCb(const std::string& topic, const std::string& payload, size_t index, size_t total) {
     if (mConfig->serial.debug)
-        Log.info("got topic: %s", topic.c_str());
+        Log.info(DebugPrint::Function::Mqtt, "got topic: %s", topic.c_str());
 
     for(auto& listener : this->mqttMessageListeners) {
         if(listener(topic, payload))
@@ -636,7 +636,7 @@ void app::mqttSubRxCb(const std::string& topic, const std::string& payload, size
 
             // /limit/id
             if (msgTopicParts[0] == "limit") {
-                Log.info("mqtt: limit #%d to %s", IvID, payload.c_str());
+                Log.info(DebugPrint::Function::Mqtt, "mqtt: limit #%d to %s", IvID, payload.c_str());
                 if (!payload.empty()) {
                     iv->powerLimitSetPoint[0] = static_cast<uint16_t>(std::stoi(payload) * 10.0);
                     if (payload.back() == 'W') iv->powerLimitSetPoint[1] = AbsolutNonPersistent;
@@ -647,7 +647,7 @@ void app::mqttSubRxCb(const std::string& topic, const std::string& payload, size
 
             // /power/id
             if (msgTopicParts[0] == "power") {
-                Log.info("mqtt: power #%d to %s", IvID, payload.c_str());
+                Log.info(DebugPrint::Function::Mqtt, "mqtt: power #%d to %s", IvID, payload.c_str());
                 if (payload == "1" || payload == "true") {
                     if (iv->setDevControlRequest(TurnOn)) triggerTickSend(iv->getIndex());
                 }
@@ -660,7 +660,7 @@ void app::mqttSubRxCb(const std::string& topic, const std::string& payload, size
 
             // /restart/id
             if (msgTopicParts[0] == "restart") {
-                Log.info("mqtt: restart #%d", IvID);
+                Log.info(DebugPrint::Function::Mqtt, "mqtt: restart #%d", IvID);
                 if (payload == "1" || payload == "true") {
                     if (iv->setDevControlRequest(Restart)) triggerTickSend(iv->getIndex());
                     mMqtt.publish(topic.c_str(), "received", false, PubMqtt::QOS_2);
@@ -672,7 +672,7 @@ void app::mqttSubRxCb(const std::string& topic, const std::string& payload, size
         if (msgTopicParts.size() == 1) { // restart Ahoy
             // /restart
             if (msgTopicParts[0] == "restart") {
-                Log.info("mqtt: restart Ahoy");
+                Log.info(DebugPrint::Function::Mqtt, "mqtt: restart Ahoy");
                 if (payload == "1" || payload == "true") {
                     mMqtt.publish(topic.c_str(), "received", false, PubMqtt::QOS_2);
                     setRebootFlag();

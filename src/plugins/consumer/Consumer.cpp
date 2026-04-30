@@ -179,16 +179,16 @@ cfg.costMax = 0.20;
                 #if defined(ENABLE_PLUGIN_CONSUMER_TYPE_SHELLY)
                 case ConsumerCfg::consumerType::Shelly:
                     if (this->cfg->debug)
-                        Log.info("http request");
+                        Log.info(DebugPrint::Function::Consumer, "http request");
 
                     httpQueue->add(cfg.urlState, "", [this, cfgId, cfgGeneration](int returnCode, std::string payload) {
                         ConsumerCfg* cfg = findCfgById(cfgId);
                         if (this->cfg->debug)
-                            Log.info("http result %d", returnCode);
+                            Log.info(DebugPrint::Function::Consumer, "http result %d", returnCode);
 
                         if (returnCode == HttpCodeOk) {
                             if (this->cfg->debug)
-                                Log.info("http ok");
+                                Log.info(DebugPrint::Function::Consumer, "http ok");
 
                             size_t capacity = payload.length() * 1.5;
                             if (capacity > ESP.getMaxAllocHeap()) {
@@ -200,12 +200,12 @@ cfg.costMax = 0.20;
                                 DeserializationError error = deserializeJson(doc, payload);
 
                                 if (error) {
-                                    Log.error("pm: loop: cfg: %d error: deserializeJson: %s", cfg->id, error.c_str());
+                                    Log.error(DebugPrint::Function::Consumer, "pm: loop: cfg: %d error: deserializeJson: %s", cfg->id, error.c_str());
                                     //retval = false;
                                 } else {
                                     if (this->cfg->debug) {
-                                        Log.info("ison: %s %d", parseJsonString(doc, cfg->jsonPathState.c_str()), parseJsonBool(doc, cfg->jsonPathState));
-                                        Log.info("brightness %s %i", parseJsonString(doc, cfg->jsonPathPercent), parseJsonInt(doc, cfg->jsonPathPercent));
+                                        Log.info(DebugPrint::Function::Consumer, "ison: %s %d", parseJsonString(doc, cfg->jsonPathState.c_str()), parseJsonBool(doc, cfg->jsonPathState));
+                                        Log.info(DebugPrint::Function::Consumer, "brightness %s %i", parseJsonString(doc, cfg->jsonPathPercent), parseJsonInt(doc, cfg->jsonPathPercent));
                                     }
 
                                     if(parseJsonBool(doc, cfg->jsonPathState) == false)
@@ -261,16 +261,16 @@ cfg.costMax = 0.20;
                             url += "=on&" + cfg.varPercent + "=" + std::to_string(cfg.sollwertValue);
 
                         if (this->cfg->debug)
-                            Log.info("http request");
+                            Log.info(DebugPrint::Function::Consumer, "http request");
 
                         httpQueue->add(url, "", [this, cfgId, cfgGeneration](int returnCode, std::string payload) {
                             ConsumerCfg* cfg = findCfgById(cfgId);
                             if (this->cfg->debug)
-                                Log.info("http result %d", returnCode);
+                                Log.info(DebugPrint::Function::Consumer, "http result %d", returnCode);
 
                             if (returnCode == HttpCodeOk) {
                                 if (this->cfg->debug)
-                                    Log.info("http ok");
+                                    Log.info(DebugPrint::Function::Consumer, "http ok");
                                 this->newData = true;
                             } else {
                                 cfg->error++;

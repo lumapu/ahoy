@@ -311,7 +311,7 @@ class RestApi {
 
             File fp = LittleFS.open("/settings.json", "r");
             if(!fp) {
-                Log.error("failed to load settings");
+                Log.error(DebugPrint::Function::System, "failed to load settings");
                 response = request->beginResponse(200, F("application/json; charset=utf-8"), "{}");
             }
             else {
@@ -362,7 +362,7 @@ class RestApi {
                         maxLen = size - index;
 
                     if (ESP_OK != esp_partition_read(partition, index, buffer, maxLen))
-                        Log.error("can't read partition");
+                        Log.error(DebugPrint::Function::System, "can't read partition");
 
                     return maxLen;
                 });
@@ -394,7 +394,7 @@ class RestApi {
                         maxLen = size - index;
 
                     if (ESP_OK != esp_partition_read(partition, index, buffer, maxLen))
-                        Log.error("can't read partition");
+                        Log.error(DebugPrint::Function::System, "can't read partition");
 
                     return maxLen;
                 });
@@ -1119,7 +1119,7 @@ class RestApi {
 
                             accepted = iv->setDevControlRequest(ActivePowerContr);
                         } else if(cmd == "dev") {
-                            Log.info("dev cmd");
+                            Log.info(DebugPrint::Function::System, "dev cmd");
                             iv->setDevCommand(jsonIn[F("val")].as<int>());
                         } else {
                             jsonOut[F("error")] = F("ERR_UNKNOWN_CMD");

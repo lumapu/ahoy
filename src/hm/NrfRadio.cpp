@@ -79,11 +79,11 @@ void NrfRadio::setup(SPIClass *spi, uint8_t pinCe, uint8_t pinCs, uint8_t pinIrq
     this->nrf24->setPALevel(1); // low is default
 
     if(this->nrf24->isChipConnected()) {
-        Log.info("Radio Config:");
+        Log.info(DebugPrint::Function::Inverter, "Radio Config:");
         //this->nrf24->printPrettyDetails();
-        //Log.info("DTU_SN: 0x%08X", this->dtuSn);
+        //Log.info(DebugPrint::Function::Inverter, "DTU_SN: 0x%08X", this->dtuSn);
     } else
-        Log.warn("WARNING! your NRF24 module can't be reached, check the wiring");
+        Log.warn(DebugPrint::Function::Inverter, "WARNING! your NRF24 module can't be reached, check the wiring");
 
 
     xTaskCreatePinnedToCore(
@@ -168,7 +168,7 @@ void NrfRadio::innerLoop() {
             this->nrf24->flush_tx(); // empty TX FIFO
 
             if(this->nrfIsInRxMode) {
-                Log.warn("unexpected tx irq!");
+                Log.warn(DebugPrint::Function::Inverter, "unexpected tx irq!");
                 this->updateTimeInfo(millis() - start);
                 return;
             }
@@ -231,7 +231,7 @@ bool NrfRadio::isChipConnected(void) const {
 
 void NrfRadio::sendControlPacket(Inverter *iv, uint8_t cmd, uint16_t *data, bool isRetransmit, uint16_t timeout) {
     this->radioWaitTime.startTimeMonitor(timeout);
-    Log.info("(#%d) sendControlPacket cmd: 0x%02X", iv->getIndex(), cmd);
+    Log.info(DebugPrint::Function::Inverter, "(#%d) sendControlPacket cmd: 0x%02X", iv->getIndex(), cmd);
     initPacket(iv->info.radioId.u64, TX_REQ_DEVCONTROL, SINGLE_FRAME);
     uint8_t cnt = 10;
     if (AhoyLib::Generation::MI != iv->info.generation) {
@@ -358,7 +358,7 @@ inline bool NrfRadio::getReceived(void) {
 
             if (p.packet[0] != 0x00) {
                 if(!checkIvSerial(p.packet, this->lastIv))
-                    Log.warn("RX other inverter ");
+                    Log.warn(DebugPrint::Function::Inverter, "RX other inverter ");
                 else {
                     this->lastIv->registerFragment();
                     mBufCtrl.push(p);
@@ -415,7 +415,7 @@ void NrfRadio::sendPacket(Inverter *iv, uint8_t len, bool isRetransmit, bool app
         } else
             snprintf(&msg[pos], 300 - pos, "%02X %02X %02X", mTxBuf[0], mTxBuf[10], mTxBuf[9]);
 
-        Log.info(msg);
+        Log.info(DebugPrint::Function::Inverter, msg);
     }
 
     this->nrf24->stopListening();

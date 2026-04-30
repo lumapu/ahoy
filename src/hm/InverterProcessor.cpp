@@ -64,7 +64,7 @@ bool InverterProcessor::processPayload(Inverter* iv, const uint8_t cmd, const ui
 
     if((parser.pyldLen != len) && (0 != parser.pyldLen)) {
         if(this->serialDebug) {
-            Log.error("(#%d) plausibility check failed, expected %d bytes", iv->getIndex(), parser.pyldLen);
+            Log.error(DebugPrint::Function::Inverter, "(#%d) plausibility check failed, expected %d bytes", iv->getIndex(), parser.pyldLen);
         }
 
         return false;
@@ -146,7 +146,7 @@ bool InverterProcessor::processPayload(Inverter* iv, const uint8_t cmd, const ui
             iv->getIndex()
         ), 1.0f);
 
-        Log.info("(#%d) Inverter actual power limit: %d (read back)", iv->getIndex(), iv->stats.activePowerLimit.first);
+        Log.info(DebugPrint::Function::Inverter, "(#%d) Inverter actual power limit: %d (read back)", iv->getIndex(), iv->stats.activePowerLimit.first);
     }
 
 

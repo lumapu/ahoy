@@ -63,13 +63,13 @@ bool RTCmemory::isValid() {
 
     // check magic
     if (RTCMEM.magic != MAGIC_VALUE) {
-        Log.error("RTCmemory: isValid(): magic failed (rtc: %d, value: %d)", RTCMEM.magic, MAGIC_VALUE);
+        Log.error(DebugPrint::Function::System, "RTCmemory: isValid(): magic failed (rtc: %d, value: %d)", RTCMEM.magic, MAGIC_VALUE);
         return false;
     }
 
     // check version
     if (RTCMEM.version != UTIL_RTCSTORAGE_VERSION) {
-        Log.error("RTCmemory: isValid(): version failed (rtc: %d, value: %d)", RTCMEM.version, UTIL_RTCSTORAGE_VERSION);
+        Log.error(DebugPrint::Function::System, "RTCmemory: isValid(): version failed (rtc: %d, value: %d)", RTCMEM.version, UTIL_RTCSTORAGE_VERSION);
         return false;
     }
 
@@ -77,7 +77,7 @@ bool RTCmemory::isValid() {
     uint32_t crc = RTCMEM.crc;
     uint32_t calcCrc = this->calcCRC();
     if (crc != calcCrc) {
-        Log.info("RTCmemory: isValid(): crc failed (rtc: %d, value: %d)", crc, calcCrc);
+        Log.info(DebugPrint::Function::System, "RTCmemory: isValid(): crc failed (rtc: %d, value: %d)", crc, calcCrc);
         return false;
     }
 

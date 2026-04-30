@@ -87,7 +87,7 @@ void NtpUpdate::dnsCallback(const char *name, const ip_addr_t *ipaddr, void *pCl
 }
 
 void NtpUpdate::startNtpUpdate() {
-    Log.info("get time from: %s", this->ntpIp.toString().c_str());
+    Log.info(DebugPrint::Function::System, "get time from: %s", this->ntpIp.toString().c_str());
     if (!this->udp.connected()) {
         if (!this->udp.connect(this->ntpIp, this->port)) {
             this->onTimeCB(0);

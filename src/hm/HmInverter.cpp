@@ -90,7 +90,7 @@ void Inverter::tickSend(std::function<void(uint8_t cmd, bool isDevControl)> cb) 
             cb(devControlCmd, true);
             devControlCmd = InitDataState;
         } else if(InverterStatus::Standby != status)
-            Log.warn("Inverter is not avail");
+            Log.warn(DebugPrint::Function::Inverter, "Inverter is not avail");
     } else if (AhoyLib::Generation::MI != info.generation) { // HM / HMS / HMT
         mGetLossInterval++;
         if(this->radio->isSupported(AhoyLib::Generation::HM)) {
@@ -206,7 +206,7 @@ void Inverter::printHeuristicsStatus() const {
     if(this->radio->isSupported(AhoyLib::Generation::HMS))
         powerLevel -= 10;
 
-    Log.info("(#%d) Radio infos: t: %d, s: %d, f: %d, n: %d | p: %d", this->index, this->radioStatistics.txCnt, this->radioStatistics.rxSuccess, this->radioStatistics.rxFail, this->radioStatistics.rxFailNoAnswer, powerLevel);
+    Log.info(DebugPrint::Function::Inverter, "(#%d) Radio infos: t: %d, s: %d, f: %d, n: %d | p: %d", this->index, this->radioStatistics.txCnt, this->radioStatistics.rxSuccess, this->radioStatistics.rxFail, this->radioStatistics.rxFailNoAnswer, powerLevel);
 }
 
 void Inverter::sendControlPacket(uint8_t cmd, bool isRetransmit, uint16_t timeout) {
@@ -440,11 +440,11 @@ bool Inverter::parseGetLossRate(const uint8_t pyld[], uint8_t len) {
 
             #warning serial debug switch needed
             //if(serialDebug)
-                Log.info("(#%d) Inv loss: %d of %d, DTU loss: %d", this->index, radioStatistics.ivLoss, radioStatistics.ivSent, radioStatistics.dtuLoss, radioStatistics.dtuSent);
+                Log.info(DebugPrint::Function::Inverter, "(#%d) Inv loss: %d of %d, DTU loss: %d", this->index, radioStatistics.ivLoss, radioStatistics.ivSent, radioStatistics.dtuLoss, radioStatistics.dtuSent);
 
             if(mAckCount) {
                 //if(serialDebug)
-                    Log.info("Acks: %d", mAckCount);
+                    Log.info(DebugPrint::Function::Inverter, "Acks: %d", mAckCount);
                 mAckCount = 0;
             }
         }

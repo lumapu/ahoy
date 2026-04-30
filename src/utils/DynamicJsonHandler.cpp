@@ -21,7 +21,7 @@ size_t DynamicJsonHandler::size() const {
 
 void DynamicJsonHandler::resizeDocument(size_t requiredSize) {
     if (requiredSize > max_size) {
-        Log.warn("DynamicJsonHandler::resizeDocument: Error requiredSize %d > max_size %d", requiredSize, max_size);
+        Log.warn(DebugPrint::Function::System, "DynamicJsonHandler::resizeDocument: Error requiredSize %d > max_size %d", requiredSize, max_size);
         return;
     }
     size_t newCapacity = std::min(std::max(static_cast<size_t>(requiredSize * 1.5), min_size), max_size);

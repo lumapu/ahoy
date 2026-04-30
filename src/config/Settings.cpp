@@ -84,7 +84,7 @@ bool Settings::readSettings(const char* path) {
     bool retval = false;
     auto lock = LittleFs::instance().lock(portMAX_DELAY);
     if (!lock) {
-        Log.error("LFS lock timeout.");
+        Log.error(DebugPrint::Function::System, "LFS lock timeout.");
         return false;
     }
 
@@ -101,9 +101,9 @@ bool Settings::readSettings(const char* path) {
     DynamicJsonDocument root(capacity);
     DeserializationError err = deserializeJson(root, raw);
     if (err)
-        Log.error("deserializeJson failed: %s", err.c_str());
+        Log.error(DebugPrint::Function::System, "deserializeJson failed: %s", err.c_str());
     else if (root.isNull() || root.as<JsonObject>().size() == 0)
-        Log.error("empty json");
+        Log.error(DebugPrint::Function::System, "empty json");
     else {
         root.shrinkToFit();
         retval = true;
@@ -126,7 +126,7 @@ bool Settings::saveSettings() {
     for (const auto& elm : settings) {
         elm->toJson(obj[elm->getKey()].to<JsonObject>(), true);
         if(root->overflowed()) {
-            Log.error("buffer too small!");
+            Log.error(DebugPrint::Function::System, "buffer too small!");
             retval = false;
             break;
         }
@@ -144,27 +144,27 @@ bool Settings::saveSettings() {
         if (lock) {
             File fp = LittleFS.open("/settings.json.tmp", "w");
             if(!fp) {
-                Log.error("can't open settings file!");
+                Log.error(DebugPrint::Function::System, "can't open settings file!");
                 retval = false;
             }
 
             if(0 == serializeJson(obj, fp)) {
-                Log.error("can't write settings file!");
+                Log.error(DebugPrint::Function::System, "can't write settings file!");
                 retval = false;
             }
 
             fp.close();
             fp.flush(); // write cached data to disk
             if(retval && !LittleFS.rename("/settings.json.tmp", "/settings.json")) {
-                Log.error("can't finalize stettings");
+                Log.error(DebugPrint::Function::System, "can't finalize stettings");
                 retval = false;
             }
         } else
-            Log.error("LFS lock timeout.");
+            Log.error(DebugPrint::Function::System, "LFS lock timeout.");
     }
 
     if(retval)
-        Log.info("settings saved");
+        Log.info(DebugPrint::Function::System, "settings saved");
 
     return retval;
 }

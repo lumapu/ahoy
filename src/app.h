@@ -359,7 +359,7 @@ class app : public IApp, ComponentControl {
             mHistory.backupToFile();
             #endif
             Timer.once([this]() {
-                Log.warn("Rebooting...");
+                Log.warn(DebugPrint::Function::System, "Rebooting...");
                 componentLastWill();
                 Timer.resetTicker();
                 LittleFS.end();

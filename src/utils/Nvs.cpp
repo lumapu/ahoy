@@ -42,7 +42,7 @@ void Nvs::cleanup() {
 }
 
 bool Nvs::init(Mode mode, size_t size, uint8_t i2c_address) {
-    Log.info("Nvs: initialize");
+    Log.info(DebugPrint::Function::System, "Nvs: initialize");
     this->_initialized = false;
 
     cleanup();
@@ -50,13 +50,13 @@ bool Nvs::init(Mode mode, size_t size, uint8_t i2c_address) {
     this->_size = size;
 
     if (this->_size == 0) {
-        Log.error("Nvs: .. failed (size = 0 not allowed!).");
+        Log.error(DebugPrint::Function::System, "Nvs: .. failed (size = 0 not allowed!).");
         return false;
     }
 
     if (this->_mode == Mode::I2c) {
         if ((i2c_address == 0) || (i2c_address == 0x7F)) {
-            Log.error("Nvs: .. failed (Invalid I2C address).");
+            Log.error(DebugPrint::Function::System, "Nvs: .. failed (Invalid I2C address).");
             return false;
         }
         this->_i2c_address = i2c_address;
@@ -66,23 +66,23 @@ bool Nvs::init(Mode mode, size_t size, uint8_t i2c_address) {
             bool found = (Wire.endTransmission() == 0);
             if (found != true) {
                 I2C::instance().unlock();
-                Log.error("Nvs: .. failed (EEPROM not found).");
+                Log.error(DebugPrint::Function::System, "Nvs: .. failed (EEPROM not found).");
                 return false;
             }
             I2C::instance().unlock();
 
             if (this->read_byte(STORE_STATE) != STORE_STATE__OK) {
-                Log.info("Nvs: .. formating EEPROM.");
+                Log.info(DebugPrint::Function::System, "Nvs: .. formating EEPROM.");
                 for (uint16_t addr = 0; addr < this->_size; addr++) {
                     this->write_byte(addr, 0x00);
                     esp_task_wdt_reset();
                 }
                 this->write_byte(STORE_VERSION, STORE_VERSION__001);
                 this->write_byte(STORE_STATE, STORE_STATE__OK);
-                Log.info("Nvs: .. done.");
+                Log.info(DebugPrint::Function::System, "Nvs: .. done.");
             }
         } else {
-            Log.info("Nvs: .. failed (can't lock).");
+            Log.info(DebugPrint::Function::System, "Nvs: .. failed (can't lock).");
             return false;
         }
     } else if (this->_mode == Mode::File) {
@@ -90,25 +90,25 @@ bool Nvs::init(Mode mode, size_t size, uint8_t i2c_address) {
 
         this->_buffer = (uint8_t*)malloc(this->_size);
         if (!this->_buffer) {
-            Log.error("Nvs: .. failed (malloc failed).");
+            Log.error(DebugPrint::Function::System, "Nvs: .. failed (malloc failed).");
             return false;
         }
         memset(this->_buffer, 0xFF, this->_size);
 
         auto lock = LittleFs::instance().lock(portMAX_DELAY);
         if (lock) {
-            Log.info("Nvs: .. read /store.bin.");
+            Log.info(DebugPrint::Function::System, "Nvs: .. read /store.bin.");
             File file = LittleFS.open("/store.bin", "r");
             if (file) {
                 file.read(this->_buffer, this->_size);
                 file.close();
-                Log.info("Nvs: .. done.");
+                Log.info(DebugPrint::Function::System, "Nvs: .. done.");
             } else
-                Log.error("Nvs: .. failed (/store.bin not found).");
+                Log.error(DebugPrint::Function::System, "Nvs: .. failed (/store.bin not found).");
         }
 
         if (this->_buffer[STORE_STATE] != STORE_STATE__OK) {
-            Log.info("Nvs: .. formating /store.bin");
+            Log.info(DebugPrint::Function::System, "Nvs: .. formating /store.bin");
             for (uint16_t addr = 0; addr < this->_size; addr++) {
                 this->_buffer[addr] = 0x00;
             }
@@ -119,20 +119,20 @@ bool Nvs::init(Mode mode, size_t size, uint8_t i2c_address) {
             if (lock) {
                 File file = LittleFS.open("/store.bin", "w");
                 if (!file) {
-                    Log.info("Nvs: .... failed (can't save).");
+                    Log.info(DebugPrint::Function::System, "Nvs: .... failed (can't save).");
                     return false;
                 }
                 file.write(this->_buffer, this->_size);
                 file.close();
             }
-            Log.info("Nvs: .... done.");
+            Log.info(DebugPrint::Function::System, "Nvs: .... done.");
         }
     } else {
-        Log.error("Nvs: .. failed (Unknown mode).");
+        Log.error(DebugPrint::Function::System, "Nvs: .. failed (Unknown mode).");
         return false;
     }
 
-    Log.info("Nvs: .. done.");
+    Log.info(DebugPrint::Function::System, "Nvs: .. done.");
     this->_initialized = true;
     return true;
 }
@@ -162,7 +162,7 @@ uint8_t Nvs::read_byte(uint16_t addr) {
         if (lock)
             result = this->_buffer[addr];
     } else
-        Log.error("Nvs: .. failed (Unknown mode).");
+        Log.error(DebugPrint::Function::System, "Nvs: .. failed (Unknown mode).");
 
     return result;
 }
@@ -196,7 +196,7 @@ bool Nvs::write_byte(uint16_t addr, uint8_t value) {
             result = true;
         }
     } else
-        Log.error("Nvs: .. failed (Unknown mode).");
+        Log.error(DebugPrint::Function::System, "Nvs: .. failed (Unknown mode).");
 
     return result;
 }

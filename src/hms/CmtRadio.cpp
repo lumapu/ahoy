@@ -102,9 +102,9 @@ void CmtRadio::sendControlPacket(Inverter *iv, uint8_t cmd, uint16_t *data, bool
         mTxBuf[cnt++] = (data[1] >> 8) & 0xff; // setting for persistens handlings
         mTxBuf[cnt++] = (data[1]     ) & 0xff; // setting for persistens handling
 
-        Log.info("(#%d) sendControlPacket cmd: 0x%02X, limit: %.1f (type: 0x%04X)", iv->getIndex(), cmd, data[0]/10.0f, data[1]);
+        Log.info(DebugPrint::Function::Inverter, "(#%d) sendControlPacket cmd: 0x%02X, limit: %.1f (type: 0x%04X)", iv->getIndex(), cmd, data[0]/10.0f, data[1]);
     } else
-        Log.info("(#%d) sendControlPacket cmd: 0x%02X", iv->getIndex(), cmd);
+        Log.info(DebugPrint::Function::Inverter, "(#%d) sendControlPacket cmd: 0x%02X", iv->getIndex(), cmd);
 
     sendPacket(iv, cnt, isRetransmit);
 }
@@ -134,7 +134,7 @@ void CmtRadio::catchInverterFromCh(Inverter *iv, uint8_t fromCh, uint8_t toCh) {
     if(!isChipConnected())
         return;
 
-    Log.info("from ch: %d, to ch: %d", fromCh, toCh);
+    Log.info(DebugPrint::Function::Inverter, "from ch: %d, to ch: %d", fromCh, toCh);
     this->catchForceChannel = true; // prevent switching automatically during send
     this->cmt.switchChannel(fromCh);
     sendSwitchChCmd(iv, toCh);
@@ -195,7 +195,7 @@ void CmtRadio::sendPacket(Inverter *iv, uint8_t len, bool isRetransmit, bool app
         } else
             snprintf(&msg[pos], 300 - pos, "%02X %02X %02X", mTxBuf[0], mTxBuf[10], mTxBuf[9]);
 
-        Log.info(msg);
+        Log.info(DebugPrint::Function::Inverter, msg);
     }
 
     if(iv->hasChannelHopping) {
@@ -211,7 +211,7 @@ void CmtRadio::sendPacket(Inverter *iv, uint8_t len, bool isRetransmit, bool app
     CmtStatus status = this->cmt.tx(mTxBuf.data(), len);
     this->sendMillis = millis();
     if(CmtStatus::SUCCESS != status) {
-        Log.error("CMT TX failed, code: %d", static_cast<uint8_t>(status));
+        Log.error(DebugPrint::Function::Inverter, "CMT TX failed, code: %d", static_cast<uint8_t>(status));
         if(CmtStatus::ERR_RX_IN_FIFO == status)
             this->irqRcvd = true;
     }
@@ -221,7 +221,7 @@ void CmtRadio::sendPacket(Inverter *iv, uint8_t len, bool isRetransmit, bool app
 void CmtRadio::reset(RegionCfg region) {
     if(!this->cmt.reset(region)) {
         this->cmtAvail = false;
-        Log.warn("Initializing CMT2300A failed!");
+        Log.warn(DebugPrint::Function::Inverter, "Initializing CMT2300A failed!");
     } else {
         this->cmtAvail = true;
         this->cmt.goRx();

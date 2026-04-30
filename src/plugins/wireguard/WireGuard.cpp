@@ -293,7 +293,7 @@ bool WireGuard::resolveEndpoint(const char* fqdn, ip_addr_t& resolved_ip) {
 
     int err = lwip_getaddrinfo(fqdn, NULL, &hint, &res);
     if (err != 0) {
-        Log.error("wgc: DNS resolution failed for %s, error: %d", fqdn, err);
+        Log.error(DebugPrint::Function::WireGuard, "DNS resolution failed for %s, error: %d", fqdn, err);
         return false;
     }
 

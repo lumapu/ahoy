@@ -104,10 +104,10 @@ class HttpClientQueue : public Component {
 
                         if (ctx->isOtaRequest) {
                             if (ctx->otaBytes > 0 && Update.end(true)) {
-                                Log.info("Update success, wrote: %u bytes", ctx->otaBytes);
+                                Log.info(DebugPrint::Function::HttpQueue, "Update success, wrote: %u bytes", ctx->otaBytes);
                                 ctx->request.callback(0, "9999999");
                             } else {
-                                Log.error("Update failed: %s", Update.errorString());
+                                Log.error(DebugPrint::Function::HttpQueue, "Update failed: %s", Update.errorString());
                                 ctx->request.callback(-3, Update.errorString());
                             }
                         } else {
@@ -131,7 +131,7 @@ class HttpClientQueue : public Component {
                     uint32_t timeout = ctx->timeout.load();
                     if(timeout && (timeout < millis())) {
                         ctx->hasError.store(true);
-                        Log.warn("HTTP timer fired, closing client for URL: %s", ctx->request.url.c_str());
+                        Log.warn(DebugPrint::Function::HttpQueue, "HTTP timer fired, closing client for URL: %s", ctx->request.url.c_str());
                     }
                 }
                 yield();
@@ -153,7 +153,7 @@ class HttpClientQueue : public Component {
                 if (!exists)
                     requestQueue.emplace_back(url, std::move(auth), std::move(callback));
                 else {
-                    Log.warn("HTTP Client: detected duplicate: %s", url.c_str());
+                    Log.warn(DebugPrint::Function::HttpQueue, "HTTP Client: detected duplicate: %s", url.c_str());
                 }
 
                 return true;
@@ -230,7 +230,7 @@ class HttpClientQueue : public Component {
                     host = hostpart;
                 }
             } else {
-                Log.error("Unsupported URL scheme: %s", req.url.c_str());
+                Log.error(DebugPrint::Function::HttpQueue, "Unsupported URL scheme: %s", req.url.c_str());
                 return;
             }
 
@@ -253,7 +253,7 @@ class HttpClientQueue : public Component {
                 auto sharedClient = weakClient.lock();
 
                 if (context) {
-                    Log.error("AsyncClient error: %d for URL: %s", error, context->request.url.c_str());
+                    Log.error(DebugPrint::Function::HttpQueue, "AsyncClient error: %d for URL: %s", error, context->request.url.c_str());
 
                     context->hasError.store(true);
                 }
@@ -283,7 +283,7 @@ class HttpClientQueue : public Component {
                         int totalSize = context->contentLength > 0 ? context->contentLength : 0xffffffff;
 
                         if (!Update.begin(totalSize)) {
-                            Log.error("Update.begin() failed, not enough space?");
+                            Log.error(DebugPrint::Function::HttpQueue, "Update.begin() failed, not enough space?");
                             context->hasError.store(true);
                             return;
                         }
@@ -347,7 +347,7 @@ class HttpClientQueue : public Component {
             Log.debug(DebugPrint::Function::HttpQueue, "[HTTP] GET: %s:%u%s", host.c_str(), port, path.c_str());
 
             if (!client->connect(host.c_str(), port)) {
-                Log.error("Failed to start HTTP connection to: %s", host.c_str());
+                Log.error(DebugPrint::Function::HttpQueue, "Failed to start HTTP connection to: %s", host.c_str());
                 context->hasError.store(true);
                 return;
             }

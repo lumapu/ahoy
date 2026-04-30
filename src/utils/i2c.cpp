@@ -20,9 +20,9 @@ I2C::I2C() {
 }
 
 void I2C::init(uint8_t pinSDA, uint8_t pinSCL, uint32_t freq) {
-    Log.info("I2C begin");
+    Log.info(DebugPrint::Function::System, "I2C begin");
     Wire.begin(pinSDA, pinSCL, freq);
-    Log.info("... done.");
+    Log.info(DebugPrint::Function::System, "... done.");
     delay(10);
 }
 
