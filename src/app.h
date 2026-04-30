@@ -60,7 +60,7 @@
 #include "web/Protection.h"
 #include "plugins/SunEvents.hpp"
 #if defined(ENABLE_PLUGIN_HISTORY)
-#include "plugins/History.hpp"
+#include "plugins/history/History.h"
 #endif /*ENABLE_PLUGIN_HISTORY*/
 #include "web/WebServer.hpp"
 #include "hm/Communication.hpp"

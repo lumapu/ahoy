@@ -21,7 +21,7 @@
 #include "../utils/HttpClient/HttpClientQueue.hpp"
 #include "ESPAsyncWebServer.h"
 #if defined(ENABLE_PLUGIN_HISTORY)
-#include "../plugins/History.hpp"
+#include "../plugins/history/History.h"
 #endif
 
 #include "../dataManager/Subscriber/WebSubscriber.hpp"

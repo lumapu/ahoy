@@ -5,7 +5,7 @@
 
 #if defined(ENABLE_PLUGIN_HISTORY)
 
-#include "History.hpp"
+#include "History.h"
 #include <LittleFS.h>
 #include "utils/LittleFs.hpp"
 #include "utils/Scheduler.hpp"

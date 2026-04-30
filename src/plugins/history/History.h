@@ -9,14 +9,14 @@
 #if defined(ENABLE_PLUGIN_HISTORY)
 
 #include <array>
-#include "../appInterface.h"
-#include "../hm/HmSystem.hpp"
-#include "../utils/helper.h"
-#include "../config/SettingDtu.h"
+#include "../../appInterface.h"
+#include "../../hm/HmSystem.hpp"
+#include "../../utils/helper.h"
+#include "../../config/SettingDtu.h"
 #include "AsyncJson.h"
 
 
-#include "../dataManager/Subscriber/HistorySubscriber.hpp"
+#include "../../dataManager/Subscriber/HistorySubscriber.hpp"
 
 class HistoryData {
     public: /*types*/
