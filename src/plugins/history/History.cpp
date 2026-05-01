@@ -67,69 +67,18 @@ void HistoryData::setup(SettingDtu *config) {
     this->yieldHour.refreshCycle = 3600;
     this->yieldHour.reset();
 
-#if defined(ENABLE_UTIL_RTCMEMORY)
+    #if defined(ENABLE_UTIL_RTCMEMORY)
     if (restoreFromRtc()) {
         this->lastRtcSavePowerMs = millis();
         this->lastRtcSaveYieldMs = millis();
         Log.info(DebugPrint::Function::History, "RTC, restore successful");
+        this->lastHistoryTs = Timer.getTimestamp();
         Data.subscribe(&this->subscriber);
         return;
     }
 
     Log.info(DebugPrint::Function::History, "RTC, no valid data");
-#endif
-
-    auto lock = LittleFs::instance().lock(2000);
-    if (lock) {
-        File fp = LittleFS.open(StoragePath, "rb");
-        if(fp) {
-            bool loaded = false;
-            HistoryFileHeader header {};
-            Log.info(DebugPrint::Function::Simulator, "read history.bin");
-            if(readExact(fp, reinterpret_cast<uint8_t*>(&header), sizeof(header))
-                && (header.version == kHistoryVersion)) {
-                loaded = readExact(fp,
-                                   reinterpret_cast<uint8_t*>(this->curPwrDay.data.data()),
-                                   DataLength * sizeof(uint16_t));
-
-                loaded = loaded && readExact(fp,
-                    reinterpret_cast<uint8_t*>(this->yieldHour.data.data()),
-                    24 * sizeof(uint16_t));
-
-                loaded = loaded && readExact(fp,
-                    reinterpret_cast<uint8_t*>(&this->curPwrDay.lastTimestamp),
-                    sizeof(this->curPwrDay.lastTimestamp));
-                loaded = loaded && readExact(fp,
-                    reinterpret_cast<uint8_t*>(&this->lastHistoryTs),
-                    sizeof(this->lastHistoryTs));
-                loaded = loaded && readExact(fp,
-                    reinterpret_cast<uint8_t*>(&this->yieldDaySum),
-                    sizeof(this->yieldDaySum));
-                loaded = loaded && readExact(fp,
-                    reinterpret_cast<uint8_t*>(&this->yieldHourDayKey),
-                    sizeof(this->yieldHourDayKey));
-                loaded = loaded && readExact(fp,
-                    reinterpret_cast<uint8_t*>(&this->yieldHourCurrentHour),
-                    sizeof(this->yieldHourCurrentHour));
-                loaded = loaded && readExact(fp,
-                    reinterpret_cast<uint8_t*>(&this->yieldHourStartValue),
-                    sizeof(this->yieldHourStartValue));
-            }
-
-            if(!loaded) {
-                this->yieldHour.reset();
-                this->lastHistoryTs = 0;
-                this->yieldDaySum = 0.0f;
-                this->yieldHourDayKey = 0;
-                this->yieldHourCurrentHour = 255;
-                this->yieldHourStartValue = 0.0f;
-            }
-
-            fp.close();
-            LittleFS.remove(StoragePath);
-        }
-    } else
-        Log.error(DebugPrint::Function::History, "LFS lock timeout.");
+    #endif
 
     Data.subscribe(&this->subscriber);
 }
@@ -168,50 +117,6 @@ bool HistoryData::isDataValid(void) {
     return ((0 != this->pwrGraphStartTime) && (0 != this->pwrGraphEndTime));
 }
 
-void HistoryData::backupToFile() {
-    auto lock = LittleFs::instance().lock(2000);
-    if (lock) {
-        File fp = LittleFS.open(StoragePath, "wb");
-        if(fp) {
-            const HistoryFileHeader header {
-                kHistoryVersion
-            };
-
-            bool ok = writeExact(fp, reinterpret_cast<const uint8_t*>(&header), sizeof(header));
-            ok = ok && writeExact(fp,
-                reinterpret_cast<const uint8_t*>(this->curPwrDay.data.data()),
-                DataLength * sizeof(uint16_t));
-            ok = ok && writeExact(fp,
-                reinterpret_cast<const uint8_t*>(this->yieldHour.data.data()),
-                24 * sizeof(uint16_t));
-            ok = ok && writeExact(fp,
-                reinterpret_cast<const uint8_t*>(&this->curPwrDay.lastTimestamp),
-                sizeof(this->curPwrDay.lastTimestamp));
-            ok = ok && writeExact(fp,
-                reinterpret_cast<const uint8_t*>(&this->lastHistoryTs),
-                sizeof(this->lastHistoryTs));
-            ok = ok && writeExact(fp,
-                reinterpret_cast<const uint8_t*>(&this->yieldDaySum),
-                sizeof(this->yieldDaySum));
-            ok = ok && writeExact(fp,
-                reinterpret_cast<const uint8_t*>(&this->yieldHourDayKey),
-                sizeof(this->yieldHourDayKey));
-            ok = ok && writeExact(fp,
-                reinterpret_cast<const uint8_t*>(&this->yieldHourCurrentHour),
-                sizeof(this->yieldHourCurrentHour));
-            ok = ok && writeExact(fp,
-                reinterpret_cast<const uint8_t*>(&this->yieldHourStartValue),
-                sizeof(this->yieldHourStartValue));
-            fp.flush(); // write cached data to disk
-            fp.close();
-
-            if(!ok)
-                Log.error(DebugPrint::Function::History, "history.bin write failed");
-        }
-    } else
-        Log.error(DebugPrint::Function::History, "LFS lock timeout.");
-}
-
 void HistoryData::tickMidnight() {
     addValueDay(&this->curPwrDay, 0);
 }
@@ -245,7 +150,8 @@ void HistoryData::onDataUpdate(std::map<SubscriptionTopic, DataManagement::DataP
 
             struct tm tmNow {};
             if(getLocalTime(nowTs, tmNow)) {
-                uint32_t dayKey = (static_cast<uint32_t>(tmNow.tm_year + 1900) * 1000u) + static_cast<uint32_t>(tmNow.tm_yday);
+                // each day has an unique key which is the day of the year
+                uint8_t dayKey = static_cast<uint8_t>(tmNow.tm_yday);
                 uint8_t hour = static_cast<uint8_t>(tmNow.tm_hour);
 
                 if(this->yieldHourDayKey != dayKey) {
@@ -456,6 +362,8 @@ bool HistoryData::restoreFromRtc() {
         std::copy_n(data.historyPowerDay.begin(), DataLength, this->curPwrDay.data.begin());
         std::copy_n(data.historyYieldHour.begin(), 24, this->yieldHour.data.begin());
 
+        this->yieldHourDayKey = data.historyYieldHourDayKey;
+
         restored = true;
     });
 
@@ -471,6 +379,7 @@ void HistoryData::savePowerDayToRtc() {
 void HistoryData::saveYieldHourToRtc() {
     RTCmemory::instance().modify([this](RTCstorage& data) {
         std::copy_n(this->yieldHour.data.begin(), 24, data.historyYieldHour.begin());
+        data.historyYieldHourDayKey = this->yieldHourDayKey;
     });
 }
 #endif

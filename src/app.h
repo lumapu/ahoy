@@ -355,9 +355,6 @@ class app : public IApp, ComponentControl {
         }
 
         void setRebootFlag() override {
-            #if defined(ENABLE_PLUGIN_HISTORY)
-            mHistory.backupToFile();
-            #endif
             Timer.once([this]() {
                 Log.warn(DebugPrint::Function::System, "Rebooting...");
                 componentLastWill();

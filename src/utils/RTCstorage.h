@@ -37,6 +37,7 @@ struct RTCstorage {
     // Plugins - History
     std::array<uint16_t, MaxRtcHistoryPowerSamples> historyPowerDay {};
     std::array<uint16_t, MaxRtcHistoryYieldHourSamples> historyYieldHour {};
+    uint8_t historyYieldHourDayKey = 0;
 };
 
 #endif /*__UTIL_RTCSTORAGE_H__*/

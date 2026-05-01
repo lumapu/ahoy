@@ -63,7 +63,6 @@ class HistoryData {
 
         void getHistoryValues(StorageType type, JsonObject obj);
         bool isDataValid(void);
-        void backupToFile();
         void tickMidnight();
 
     private:
@@ -90,7 +89,7 @@ class HistoryData {
 
         float yieldDaySum;
         uint32_t lastHistoryTs;
-        uint32_t yieldHourDayKey;
+        uint8_t yieldHourDayKey;
         uint8_t yieldHourCurrentHour;
         float yieldHourStartValue;
         uint16_t yieldHourCurrentValue = 0;
