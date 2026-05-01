@@ -2277,14 +2277,14 @@
                 {
                     "token": "ZE_CFG_TAB_POWERMETER_VALUES",
                     "en": "Values",
-                    "de": "Values",
-                    "fr": "Values"
+                    "de": "Werte",
+                    "fr": "Valeurs"
                 },
                 {
                     "token": "ZE_CFG_TAB_POWERMETER_FUNCTION",
                     "en": "Function",
-                    "de": "Function",
-                    "fr": "Function"
+                    "de": "Funktion",
+                    "fr": "Fonction"
                 },
                 {
                     "token": "ZE_CFG_TAB_IV",
@@ -2314,7 +2314,7 @@
                     "token": "ZE_CFG_TAB_IV_PROPERTIES",
                     "en": "Attributes",
                     "de": "Eigenschaften",
-                    "fr": "Attributes"
+                    "fr": "Attributs"
                 },
                 {
                     "token": "ZE_CFG_TAB_IV_POWERMIN",
@@ -2355,14 +2355,14 @@
                 {
                     "token": "ZE_CFG_TAB_IV_BAT_ENABLED",
                     "en": "Battery enabled",
-                    "de": "Battery enabled",
+                    "de": "Batterie eingeschaltet",
                     "fr": "Battery enabled"
                 },
                 {
                     "token": "ZE_CFG_TAB_IV_BAT_ID",
                     "en": "Battery",
-                    "de": "Battery",
-                    "fr": "Battery"
+                    "de": "Batterie",
+                    "fr": "Batterie"
                 },
                 {
                     "token": "ZE_CFG_TAB_IV_ACTION",
@@ -2438,9 +2438,9 @@
                 },
                 {
                     "token": "ZE_CFG_TAB_ADVANCED_PRIORITY",
-                    "en": "Priorität:",
-                    "de": "Priorität:",
-                    "fr": "Priorität:"
+                    "en": "Priority:",
+                    "de": "Priorit&auml;t:",
+                    "fr": "Priorit&eacute;:"
                 },
 
 
@@ -2595,8 +2595,8 @@
                 {
                     "token": "ACTIVE",
                     "en": "Active",
-                    "de": "Active",
-                    "fr": "Active;"
+                    "de": "Aktiv",
+                    "fr": "Actif;"
                 },
                 {
                     "token": "SLEEP",
