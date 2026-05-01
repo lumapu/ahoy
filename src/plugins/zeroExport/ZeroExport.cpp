@@ -264,9 +264,9 @@ void ZeroExport::loop() {
                                 if (max > zeCfgInv->MaxPower) {
                                     max = zeCfgInv->MaxPower;
                                 }
-                                if (max > zeCfgInv->powerMaxTemperature) {
-                                    max = zeCfgInv->powerMaxTemperature;
-                                }
+                                //if (max > zeCfgInv->powerMaxTemperature) {
+                                //    max = zeCfgInv->powerMaxTemperature;
+                                //}
                                 Log.debug(DebugPrint::Function::ZeroExport, "ze: loop: cfg: %d, invId: %d, powerMax: %dW, MaxPower: %dW", zeCfg.id, zeCfgInv->id, zeCfgInv->powerMax, zeCfgInv->MaxPower);
                                 if ((zeCfgInv->limit + y) <= max) {
                                     zeCfgInv->limitNew = zeCfgInv->limit + y;
@@ -1138,7 +1138,7 @@ void ZeroExport::eventInverterDataUpdate(const uint8_t index, const AhoyLib::Inv
 //             // }
 
             switch (field) {
-                case AhoyLib::InverterField::Temperature:
+                /*case AhoyLib::InverterField::Temperature:
                     zeCfgInv->temperature = (int16_t)point.value;
                     Log.debug(DebugPrint::Function::ZeroExport, "ze: eventInverterDataUpdate: cfg: %d, field: %d, value: %d", zeCfg.id, (uint8_t)field, (int16_t)point.value);
                     if (zeCfgInv->temperature > zeCfgInv->temperatureMax) {
@@ -1153,7 +1153,7 @@ void ZeroExport::eventInverterDataUpdate(const uint8_t index, const AhoyLib::Inv
                     }
                     zeCfgInv->powerMaxTemperature = zeCfgInv->MaxPower * zeCfgInv->powerMaxTemperatureProzent / 100;
                     Log.debug(DebugPrint::Function::ZeroExport, "ze: eventInverterDataUpdate: cfg: %d, iv: %d, powerMaxTemperature: %d", zeCfg.id, zeCfgInv->id, zeCfgInv->powerMaxTemperature);
-                    break;
+                    break;*/
 //                 case AhoyLib::InverterField::Power:
 //                     zeCfgInv->power = (uint16_t)point.value;
 //                     Log.debug(DebugPrint::Function::ZeroExport, "ze: eventInverterDataUpdate: cfg: %d, iv: %d, power: %d", zeCfg.id, zeCfgInv->id, zeCfgInv->power);

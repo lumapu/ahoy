@@ -8,6 +8,8 @@
 
 #if defined(ENABLE_SIMULATOR)
 
+#include <math.h>
+
 #include "HmSystem.hpp"
 #include "HmInverter.hpp"
 #include "Communication.hpp"
@@ -16,7 +18,10 @@
 #include "../utils/helper.h"
 #include "../utils/Scheduler.hpp"
 
-/* overrides payload of 1st configured inverter! Inverter does not need to be enabled */
+/*
+*   overrides payload of 1st configured inverter! Inverter does not need to be enabled
+*   it assumes to be an HM1200, serial needs to start with 1162
+*/
 
 class Simulator {
     public: /* types */
@@ -28,6 +33,8 @@ class Simulator {
             , mIvId (0)
             , payloadCtrl (0)
             , cycle (0)
+            , accumulator (0.0f)
+            , seconds (0)
         {}
 
         void setup(uint8_t ivId = 0) {
@@ -51,6 +58,8 @@ class Simulator {
             }
 
             communication.processPayload(iv, cmd, payload, len);
+
+            seconds += 2; // the tick functions is called in a 2s interval
         }
 
     private:
@@ -71,6 +80,7 @@ class Simulator {
                 case RealTimeRunData_Debug:
                     *payload = plRealtime;
                     modifyAcPwr();
+                    modifyDcYieldDay();
                     *len = 62;
                     break;
                 case InverterDevInform_All:
@@ -96,21 +106,30 @@ class Simulator {
             }
         }
 
-        inline void modifyAcPwr() {
-            uint16_t cur = (plRealtime[50] << 8) | plRealtime[51];
-            uint16_t change = cur ^ 0xa332;
-            if(0 == change)
-                change = 140;
-            else if(change > 200)
-                change = (change % 200) + 1;
+        void modifyAcPwr() {
+            uint16_t* val = (uint16_t*)&plRealtime[50];
+            const uint16_t P_MAX = 12000;
+            const float SIGMA = 10000.0f;
+            const float PEAK_TIME = 21600.0f; // peak time after seconds
 
-            if(cur > 7000)
-                cur -= change;
-            else
-                cur += change;
+            // Gauß-Formel: P(t) = Pmax * exp(-((t - peak)^2) / (2 * sigma^2))
+            float exponent = -powf(seconds - PEAK_TIME, 2.0f) / (2.0f * powf(SIGMA, 2.0f));
+            float power = P_MAX * expf(exponent);
 
-            plRealtime[50] = (cur >> 8) & 0xff;
-            plRealtime[51] = (cur     ) & 0xff;
+            (*val) = __builtin_bswap16((uint16_t)power);
+        }
+
+        void modifyDcYieldDay() {
+            uint16_t* val = (uint16_t*)&plRealtime[20];
+            uint16_t* pwr = (uint16_t*)&plRealtime[50];
+
+            // Add current power (0.1W) to yield.
+            // Calculation: (Power / 10) * (2 seconds / 3600 seconds)
+            // To keep it as 0.1Wh: (currentPowerFixed * 2) / 3600
+            accumulator += (float)(*pwr) / 10.0f * 2.0f / 3600.0f;
+
+            // Return as uint16_t in 0.1 Wh units
+            (*val) = __builtin_bswap16((uint16_t)accumulator);
         }
 
     private:
@@ -119,12 +138,14 @@ class Simulator {
         payloadListenerType mCbPayload;
         uint8_t payloadCtrl;
         uint32_t cycle;
+        float accumulator; // internal accumulator in Wh * 100 to maintain precision during small additions
+        uint32_t seconds;
 
     private:
         uint8_t plRealtime[62] = {
             0x00, 0x01, 0x01, 0x24, 0x00, 0x22, 0x00, 0x23,
             0x00, 0x63, 0x00, 0x65, 0x00, 0x08, 0x5c, 0xbb,
-            0x00, 0x09, 0x6f, 0x08, 0x00, 0x0c, 0x00, 0x0c,
+            0x00, 0x09, 0x6f, 0x08, 0x00, 0x00, 0x00, 0x0c,
             0x01, 0x1e, 0x00, 0x22, 0x00, 0x21, 0x00, 0x60,
             0x00, 0x5f, 0x00, 0x08, 0xdd, 0x84, 0x00, 0x09,
             0x13, 0x6f, 0x00, 0x0b, 0x00, 0x0b, 0x09, 0x27,

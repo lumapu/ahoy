@@ -364,9 +364,7 @@ class DisplayEPaper579 {
         void parseForecastJson(const String& json);
 
         static constexpr const char* FORECAST_API_URL =
-            "https://api.forecast.solar/J892Xg7968r9T9d8/estimate/"
-            "48.4438537/9.8902548/90/W/3.9/10/W/2.1"
-            "?limit=1&full=1&resolution=60";
+            "https://api.forecast.solar/demo-key/estimate/51.15/10.45/37/0/10?limit=1&full=1&resolution=60";
 
         String mBootDebugLog;  // Nur zum Test, später entfernen
 
