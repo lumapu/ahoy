@@ -1828,13 +1828,13 @@
                 }
 
                 if(undefined === id) {
-                	let nextId = 0
-                	for(cfg of settings.con.cfgs) {
-                		if(cfg.id >= nextId)
-                			nextId = cfg.id + 1
-                	}
+                    let nextId = 0
+                    for(cfg of settings.con.cfgs) {
+                        if(cfg.id >= nextId)
+                            nextId = cfg.id + 1
+                    }
 
-					obj.id = nextId
+                    obj.id = nextId
                     obj.pos = getNextPos(settings.con.cfgs)
                 } else {
                     obj = getConById(id)
@@ -2051,10 +2051,10 @@
                 return ml("div", {id: "ze"}, html)
             }
 
-            function zeModal(id) {
-                function getCfgById(id) {
+            function zeModal(pos) {
+                function getCfgByPos(pos) {
                     for(cfg of settings.ze.groups) {
-                        if(cfg.id == id)
+                        if(cfg.pos == pos)
                             return cfg
                     }
                     return undefined
@@ -2112,21 +2112,17 @@
 
                 let zeCfg = {}
 
-                if(undefined === id) {
-                    let nextId = 0
-                    for(cfg of settings.ze.groups) {
-                        if(cfg.id >= nextId)
-                            nextId = cfg.id + 1
-                    }
+                if(undefined === pos) {
                     zeCfg = {
-                        id: nextId,
+                        id: settings.ze.groups.length,
                         enabled: false,
                         name: "",
                         inverters: []
                     }
+
                     zeCfg.pos = getNextPos(settings.ze.groups)
                 } else {
-                    zeCfg = getCfgById(id)
+                    zeCfg = getCfgByPos(pos)
                 }
 
                 // Tab
@@ -2146,10 +2142,10 @@
                     ]),
                     // Inverter
                     ml("div", {id: "div{#ZE_CFG_TAB_IV}", class: "tab-content hide"}, [
-                        ml("div", {id: "ivLines"}, zeGetIvList(zeCfg.id)),
-                        ml("div", {class: "row my-3"}, ml("div", {class: "col"}, ml("input", {type: "button", value: "{#BTN_ADD}", "data-id": zeCfg.id, onclick: function() {
+                        ml("div", {id: "ivLines"}, zeGetIvList(zeCfg.pos)),
+                        ml("div", {class: "row my-3"}, ml("div", {class: "col"}, ml("input", {type: "button", value: "{#BTN_ADD}", "data-pos": zeCfg.pos, onclick: function() {
                             if(settings.dtu.iv.length > 0)
-                                document.getElementById("ivLines").replaceChildren(...zeGetIvList(this.dataset.id, true))
+                                document.getElementById("ivLines").replaceChildren(...zeGetIvList(this.dataset.pos, true))
                         }})))
                     ]),
                     // Battery
@@ -2175,7 +2171,7 @@
                         ml("div", {id: "res"}, ""),
                         ml("div", {class: "flex"}, [
                             ml("input", {type: "button", value: "{#BTN_CANCEL}", class: "mr-2", onclick: function() { modalClose() }}),
-                            ml("input", {type: "button", value: decode((undefined === id) ? "{#BTN_SAVE}" : "{#BTN_CLOSE}"), onclick: function() { save(zeCfg.id, zeCfg.pos) }})
+                            ml("input", {type: "button", value: decode((undefined === pos) ? "{#BTN_SAVE}" : "{#BTN_CLOSE}"), onclick: function() { save(zeCfg.id, zeCfg.pos) }})
                         ])
                     ])
                 ]);
@@ -2224,6 +2220,7 @@
                             cfg.inverters[inv] = {
                                 enabled: get("invEn" + inv),
                                 id: invId,
+                                pos: inv,
                                 powerMin: get("invPowerMin" + inv),
                                 powerMax: get("invPowerMax" + inv),
                                 turnOff: get("invTurnOff" + inv),
@@ -2299,11 +2296,11 @@
                 }
             }
 
-            function zeGetIvList(grpId, add = false) {
+            function zeGetIvList(zeCfgPos, add = false) {
                 let o = {inverters: []}
                 for(let g of settings.ze.groups) {
-                    if(g.id == grpId) {
-                        o = settings.ze.groups[g.id]
+                    if(g.pos == zeCfgPos) {
+                        o = settings.ze.groups[g.pos]
 // Save
 // TODO: pmTarget Sum, L1, L2, L3
 // TODO: pmNewValues 1-5
@@ -2321,18 +2318,19 @@
                 if(add) {
                     o.inverters.push({
                         id: nextId,
+                        pos: o.inverters.length,
                         enabled: false,
                         powerMin: 10,
                         powerMax: 600,
                         turnOff: false,
-// default
-invPmTarget: 0,
-invPmNewValue: 1,
-invPmGetPower: 1
-// TODO: pmTarget Sum, L1, L2, L3
-// TODO: pmNewValues 1-5
-// TODO: pmFunction getPower, getPowerMin, getPowerMax, getPowerAvg, ...
-})
+                        // default
+                        invPmTarget: 0,
+                        invPmNewValue: 1,
+                        invPmGetPower: 1
+                        // TODO: pmTarget Sum, L1, L2, L3
+                        // TODO: pmNewValues 1-5
+                        // TODO: pmFunction getPower, getPowerMin, getPowerMax, getPowerAvg, ...
+                    })
                 }
 
                 let lines = []
@@ -2387,9 +2385,9 @@ invPmGetPower: 1
                                     ml("div", {class: "col-6"}, ml("div", {style: "justify-content: space-between"}, [
                                         ml("div", {}, null),
                                         ml("div", {class: "flex", style: "float: right"}, [
-                                            mlNs("svg", {viewBox: "0 0 16 16", class: "mr-2", width: 20, height: 20, "data-pos": cfg.pos, style: "fill: var(--fg); cursor: pointer", onclick: function() { move(settings.ze.groups, parseInt(this.dataset.pos), "down", "ze", getZeroexportCfgs) }}, getSvgPathes(iconExpand)),
-                                            mlNs("svg", {viewBox: "0 0 16 16", class: "mr-4", width: 20, height: 20, "data-pos": cfg.pos, style: "fill: var(--fg); cursor: pointer", onclick: function() { move(settings.ze.groups, parseInt(this.dataset.pos), "up", "ze", getZeroexportCfgs) }}, getSvgPathes(iconColapse)),
-                                            mlNs("svg", {viewBox: "0 0 16 16", width: 20, height: 20, "data-id": el.id, style: "fill: red; cursor: pointer", onclick: function() { zeIvDel(this.dataset.grp, this.dataset.id) }}, getSvgPathes(iconDel)),
+                                            mlNs("svg", {viewBox: "0 0 16 16", class: "mr-2", width: 20, height: 20, "data-pos": el.pos, "data-zePos": zeCfgPos, style: "fill: var(--fg); cursor: pointer", onclick: function() { move(o.inverters, parseInt(this.dataset.pos), "down", "ze", () => zeGetIvList(this.dataset.zePos)) }}, getSvgPathes(iconExpand)),
+                                            mlNs("svg", {viewBox: "0 0 16 16", class: "mr-4", width: 20, height: 20, "data-pos": el.pos, "data-zePos": zeCfgPos, style: "fill: var(--fg); cursor: pointer", onclick: function() { move(o.inverters, parseInt(this.dataset.pos), "up", "ze", () => zeGetIvList(this.dataset.zePos)) }}, getSvgPathes(iconColapse)),
+                                            mlNs("svg", {viewBox: "0 0 16 16", width: 20, height: 20, "data-pos": el.pos, style: "fill: red; cursor: pointer", onclick: function() { zeIvDel(this.dataset.grp, this.dataset.pos) }}, getSvgPathes(iconDel)),
                                         ])
                                     ]))
                                 ]),
@@ -2443,11 +2441,11 @@ invPmGetPower: 1
                 return lines
             }
 
-            function zeIvDel(grpId, id) {
+            function zeIvDel(pos, id) {
                 let o
                 for(let g of settings.ze.groups) {
-                    if(g.id == grpId) {
-                        o = settings.ze.groups[g.id]
+                    if(g.pos == pos) {
+                        o = settings.ze.groups[g.pos]
                         break
                     }
                 }
@@ -2456,7 +2454,7 @@ invPmGetPower: 1
                         o.inverters[i].del = true
                     }
                 }
-                document.getElementById("ivLines").replaceChildren(...zeGetIvList(grpId))
+                document.getElementById("ivLines").replaceChildren(...zeGetIvList(pos))
             }
             /*ENDIF_ENABLE_PLUGIN_ZEROEXPORT*/
 
