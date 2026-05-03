@@ -261,7 +261,7 @@
 
             function divRow(item0, item1) {
                 return ml("div", {class: "row mb-3"}, [
-                    ml("div", {class: "col-3 mt-2"}, item0),
+                    ml("div", {class: "col-3 mt-2 a-c"}, item0),
                     ml("div", {class: "col-9"}, item1)
                 ])
             }
@@ -2145,7 +2145,7 @@
                         ml("div", {id: "ivLines"}, zeGetIvList(zeCfg.pos)),
                         ml("div", {class: "row my-3"}, ml("div", {class: "col"}, ml("input", {type: "button", value: "{#BTN_ADD}", "data-pos": zeCfg.pos, onclick: function() {
                             if(settings.dtu.iv.length > 0)
-                                document.getElementById("ivLines").replaceChildren(...zeGetIvList(this.dataset.pos, true))
+                                document.getElementById("ivLines").replaceChildren(zeGetIvList(this.dataset.pos, true))
                         }})))
                     ]),
                     // Battery
@@ -2310,9 +2310,14 @@
                 }
 
                 let nextId = 0
+                let idx = 0
                 for(let i of o.inverters) {
                     if(i.id >= nextId)
                         nextId = i.id + 1
+
+                    if(undefined === i.pos)
+                        i.pos = idx
+                    idx++
                 }
 
                 if(add) {
@@ -2385,50 +2390,56 @@
                                     ml("div", {class: "col-6"}, ml("div", {style: "justify-content: space-between"}, [
                                         ml("div", {}, null),
                                         ml("div", {class: "flex", style: "float: right"}, [
-                                            mlNs("svg", {viewBox: "0 0 16 16", class: "mr-2", width: 20, height: 20, "data-pos": el.pos, "data-zePos": zeCfgPos, style: "fill: var(--fg); cursor: pointer", onclick: function() { move(o.inverters, parseInt(this.dataset.pos), "down", "ze", () => zeGetIvList(this.dataset.zePos)) }}, getSvgPathes(iconExpand)),
-                                            mlNs("svg", {viewBox: "0 0 16 16", class: "mr-4", width: 20, height: 20, "data-pos": el.pos, "data-zePos": zeCfgPos, style: "fill: var(--fg); cursor: pointer", onclick: function() { move(o.inverters, parseInt(this.dataset.pos), "up", "ze", () => zeGetIvList(this.dataset.zePos)) }}, getSvgPathes(iconColapse)),
-                                            mlNs("svg", {viewBox: "0 0 16 16", width: 20, height: 20, "data-pos": el.pos, style: "fill: red; cursor: pointer", onclick: function() { zeIvDel(this.dataset.grp, this.dataset.pos) }}, getSvgPathes(iconDel)),
+                                            mlNs("svg", {viewBox: "0 0 16 16", class: "mr-2", width: 20, height: 20, "data-pos": el.pos, "data-zepos": zeCfgPos, style: "fill: var(--fg); cursor: pointer", onclick: function() {
+                                                const zePos = this.dataset.zepos
+                                                move(o.inverters, parseInt(this.dataset.pos), "down", "ivLines", () => zeGetIvList(zePos))
+                                            }}, getSvgPathes(iconExpand)),
+                                            mlNs("svg", {viewBox: "0 0 16 16", class: "mr-4", width: 20, height: 20, "data-pos": el.pos, "data-zepos": zeCfgPos, style: "fill: var(--fg); cursor: pointer", onclick: function() {
+                                                const zePos = this.dataset.zepos
+                                                move(o.inverters, parseInt(this.dataset.pos), "up", "ivLines", () => zeGetIvList(zePos))
+                                            }}, getSvgPathes(iconColapse)),
+                                            mlNs("svg", {viewBox: "0 0 16 16", width: 20, height: 20, "data-zepos": zeCfgPos, "data-id": el.id, style: "fill: red; cursor: pointer", onclick: function() { zeIvDel(this.dataset.zepos, this.dataset.id) }}, getSvgPathes(iconDel)),
                                         ])
                                     ]))
                                 ]),
                                 ml("div", {class: "row my-3"}, [
-                                    ml("div", {class: "col-4"}, "{#ZE_CFG_TAB_IV_NAME}"),
+                                    ml("div", {class: "col-4 a-c"}, "{#ZE_CFG_TAB_IV_NAME}"),
                                     ml("div", {class: "col-8"}, select("invId"+inv, el.id, ivList)),
                                 ]),
                                 ml("div", {class: "row my-3"}, [
-                                    ml("div", {class: "col-4"}, "{#ZE_CFG_TAB_IV_POWERMIN}"),
+                                    ml("div", {class: "col-4 a-c"}, "{#ZE_CFG_TAB_IV_POWERMIN}"),
                                     ml("div", {class: "col-8"}, ml("input", {id: "invPowerMin"+inv, class: "text", type: "number", min: "0", max: "65535", value: el.powerMin}, null)),
                                 ]),
                                 ml("div", {class: "row my-3"}, [
-                                    ml("div", {class: "col-4"}, "{#ZE_CFG_TAB_IV_POWERMAX}"),
+                                    ml("div", {class: "col-4 a-c"}, "{#ZE_CFG_TAB_IV_POWERMAX}"),
                                     ml("div", {class: "col-8"}, ml("input", {id: "invPowerMax"+inv, class: "text", type: "number", min: "0", max: "65535", value: el.powerMax}, null)),
                                 ]),
                                 ml("div", {class: "row my-3"}, [
-                                    ml("div", {class: "col-4"}, "{#ZE_CFG_TAB_IV_TURNOFF}"),
+                                    ml("div", {class: "col-4 a-c"}, "{#ZE_CFG_TAB_IV_TURNOFF}"),
                                     ml("div", {class: "col-8"}, checkbox("invTurnOff"+inv, "", el.turnOff)),
                                 ]),
                                 ml("div", {class: "row my-3"}, [
-                                    ml("div", {class: "col-4"}, "{#ZE_CFG_TAB_IV_PMTARGET}"),
+                                    ml("div", {class: "col-4 a-c"}, "{#ZE_CFG_TAB_IV_PMTARGET}"),
                                     ml("div", {class: "col-8"}, select("invPmTarget"+inv, el.invPmTarget, invPmTargetList)),
                                 ]),
                                 ml("div", {class: "row my-3"}, [
-                                    ml("div", {class: "col-4"}, "{#ZE_CFG_TAB_IV_NEWVALUES}"),
+                                    ml("div", {class: "col-4 a-c"}, "{#ZE_CFG_TAB_IV_NEWVALUES}"),
                                     ml("div", {class: "col-8"}, ml("input", {id: "invPmNewValues"+inv, class: "text", type: "number", min: "1", max: "5", step: "1", value: el.invPmNewValues}, null)),
                                 ]),
                                 ml("div", {class: "row my-3"}, [
-                                    ml("div", {class: "col-4"}, "{#ZE_CFG_TAB_IV_PMFUNCTION}"),
+                                    ml("div", {class: "col-4 a-c"}, "{#ZE_CFG_TAB_IV_PMFUNCTION}"),
                                     ml("div", {class: "col-8"}, select("invPmGetPower"+inv, el.invPmGetPower, invPmGetPowerList)),
                                 ]),
                                 ml("div", {class: "row my-3"}, [
-                                    ml("div", {class: "col-4"}, "{#ZE_CFG_TAB_IV_BAT_ENABLED}"),
+                                    ml("div", {class: "col-4 a-c"}, "{#ZE_CFG_TAB_IV_BAT_ENABLED}"),
                                     ml("div", {class: "col-8"}, checkbox("ivBatEnabled"+inv, "", el.ivBatEnabled)),
                                 ]),
                                 ml("div", {class: "row my-3"}, [
-                                    ml("div", {class: "col-4"}, "{#ZE_CFG_TAB_IV_BAT_ID}"),
+                                    ml("div", {class: "col-4 a-c"}, "{#ZE_CFG_TAB_IV_BAT_ID}"),
                                     ml("div", {class: "col-8"}, select("ivBatId"+inv, el.ivBatId, ivBatIds)),
                                 ]),
                                 ml("div", {class: "row my-3"}, [
-                                    ml("div", {class: "col-4"}, "{#ZE_CFG_TAB_IV_ACTION}"),
+                                    ml("div", {class: "col-4 a-c"}, "{#ZE_CFG_TAB_IV_ACTION}"),
                                     ml("div", {class: "col-8"},
                                 )
                                 ])
@@ -2438,7 +2449,9 @@
                     inv++
                 }
 
-                return lines
+                const fragment = document.createDocumentFragment()
+                fragment.append(...lines)
+                return fragment
             }
 
             function zeIvDel(pos, id) {
@@ -2451,10 +2464,10 @@
                 }
                 for(let i = 0; i < o.inverters.length; i++) {
                     if(o.inverters[i].id == id) {
-                        o.inverters[i].del = true
+                        o.inverters[i].pos = -1
                     }
                 }
-                document.getElementById("ivLines").replaceChildren(...zeGetIvList(pos))
+                document.getElementById("ivLines").replaceChildren(zeGetIvList(pos))
             }
             /*ENDIF_ENABLE_PLUGIN_ZEROEXPORT*/
 
