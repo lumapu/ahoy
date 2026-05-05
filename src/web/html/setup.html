@@ -2061,15 +2061,15 @@
                 }
 
                 let pmId = []
-                // for (var i = 0; i < settings.pm.cfgs.length; i++) {
-                //     if (settings.pm.cfgs[i].enabled != true) continue;
-                //     if (settings.pm.cfgs[i].id !== undefined && settings.pm.cfgs[i].name) {
-                //         pmId.push([
-                //             settings.pm.cfgs[i].id,
-                //             `${settings.pm.cfgs[i].id} - ${settings.pm.cfgs[i].name}`
-                //         ]);
-                //     }
-                // }
+                for (var i = 0; i < settings.pm.cfgs.length; i++) {
+                    if (settings.pm.cfgs[i].enabled != true) continue;
+                    if (settings.pm.cfgs[i].id !== undefined) {
+                        pmId.push([
+                            settings.pm.cfgs[i].id,
+                            `${settings.pm.cfgs[i].id} - ${settings.pm.cfgs[i].name}`
+                        ]);
+                    }
+                }
 
                 let pmTarget = [
                     [0, "Sum"],
