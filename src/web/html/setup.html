@@ -2143,7 +2143,7 @@
                     // Inverter
                     ml("div", {id: "div{#ZE_CFG_TAB_IV}", class: "tab-content hide"}, [
                         ml("div", {id: "ivLines"}, zeGetIvList(zeCfg.pos)),
-                        ml("div", {class: "row my-3"}, ml("div", {class: "col"}, ml("input", {type: "button", value: "{#BTN_ADD}", "data-pos": zeCfg.pos, onclick: function() {
+                        ml("div", {class: "row my-3"}, ml("div", {class: "col"}, ml("input", {type: "button", value: decode("{#BTN_ADD}"), "data-pos": zeCfg.pos, onclick: function() {
                             if(settings.dtu.iv.length > 0)
                                 document.getElementById("ivLines").replaceChildren(zeGetIvList(this.dataset.pos, true))
                         }})))
