@@ -27,7 +27,7 @@ void InverterProcessor::setup(bool serialDebug, bool showAlarm223) {
     this->showAlarm223 = showAlarm223;
 }
 
-bool InverterProcessor::processPayload(Inverter* iv, const uint8_t cmd, const uint8_t* payload, const uint8_t len, const int8_t rssi, uint32_t ts) {
+bool InverterProcessor::processPayload(Inverter* iv, const uint8_t cmd, const uint8_t* payload, const uint8_t len, const int8_t rssi, const uint32_t ts) {
     if(GridOnProFilePara == cmd) {
         iv->addGridProfile(payload, len);
         return true; // do not place info in central data class
@@ -151,6 +151,7 @@ bool InverterProcessor::processPayload(Inverter* iv, const uint8_t cmd, const ui
 
 
     for (uint8_t i = 0; i < parser.length; i++) {
+        uint32_t tmpTs = ts;
         const DataAssignment& assignment = parser.assign[i];
         float value = ParserHelper::assignment2Value<float>(assignment, payload);
 
@@ -161,7 +162,7 @@ bool InverterProcessor::processPayload(Inverter* iv, const uint8_t cmd, const ui
 
             if(assignment.divisor == CommandCalc) {
                 Calculation c = static_cast<Calculation>(assignment.offset);
-                std::tie(value, ts) = runCalculation(c, iv, parser, payload, static_cast<InverterCategory>(assignment.length), ts);
+                std::tie(value, tmpTs) = runCalculation(c, iv, parser, payload, static_cast<InverterCategory>(assignment.length), tmpTs);
             } else if (InverterField::YieldTotal == assignment.field) {
                 if(iv->evtZeroRealtime)
                     continue; // do not reset yield total
@@ -181,7 +182,7 @@ bool InverterProcessor::processPayload(Inverter* iv, const uint8_t cmd, const ui
             }
         }
 
-        Data.setInverterData(iv->getIndex(), assignment.category, assignment.field, value, ts);
+        Data.setInverterData(iv->getIndex(), assignment.category, assignment.field, value, tmpTs);
     }
 
     Data.setInverterData(iv->getIndex(), InverterCategory::Status, InverterField::Rssi, rssi, ts);

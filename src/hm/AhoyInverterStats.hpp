@@ -48,7 +48,7 @@ class AhoyInverterStats {
         void clear() {
             this->maxTemperature = {0, 0};
             this->maxPowerAc = {0, 0};
-            for(auto& e : maxPowerDc) {
+            for(auto& e : this->maxPowerDc) {
                 e = {0, 0};
             }
             this->activePowerLimit = {0xffff, false};

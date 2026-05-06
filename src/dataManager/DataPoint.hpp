@@ -13,7 +13,7 @@ struct DataPoint {
     uint32_t timestamp;           // Last update
     uint32_t lastChangeTimestamp; // Last actual value change
     uint16_t ttl;                 // Time-to-live in s
-    bool wasResent;               // shows if value was automatically resent becaue now update happend
+    bool wasResent;               // shows if value was automatically resent becaue no update happend
 
     DataPoint()
         : value(0.0f)

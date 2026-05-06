@@ -27,7 +27,7 @@ class InverterProcessor {
 
         void setup(bool serialDebug, bool showAlarm223);
 
-        bool processPayload(Inverter* iv, const uint8_t cmd, const uint8_t* payload, const uint8_t len, const int8_t rssi, uint32_t ts);
+        bool processPayload(Inverter* iv, const uint8_t cmd, const uint8_t* payload, const uint8_t len, const int8_t rssi, const uint32_t ts);
 
     private:
         std::pair<float, uint32_t> runCalculation(AhoyLib::Calculation c, Inverter* iv, AhoyLib::Parser& parser, const uint8_t* payload, AhoyLib::InverterCategory category, uint32_t timestamp);
