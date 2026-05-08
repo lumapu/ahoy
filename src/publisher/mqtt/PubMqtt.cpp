@@ -126,17 +126,16 @@ void PubMqtt::tickerSun(uint32_t sunrise, uint32_t sunset, int16_t offsM, int16_
     if(!this->enabled)
         return;
 
-    snprintf(this->val.data(), this->val.size(), "%u", sunrise);
-    publish("sunrise", this->val.data(), true);
+    #warning FIXME these messages appear on second trigger of the sun events, the first one is prior the mqtt connect!
 
-    snprintf(this->val.data(), this->val.size(), "%u", sunset);
-    publish("sunset", this->val.data(), true);
-
-    snprintf(this->val.data(), this->val.size(), "%u", sunrise + offsM);
-    publish("comm_start", this->val.data(), true);
-
-    snprintf(this->val.data(), this->val.size(), "%u", sunset + offsE);
-    publish("comm_stop", this->val.data(), true);
+    if(!publishMetric("sunrise", sunrise, true))
+        return;
+    if(!publishMetric("sunset", sunset, true))
+        return;
+    if(!publishMetric("comm_start", sunrise + offsM, true))
+        return;
+    if(!publishMetric("comm_stop", sunset + offsE), true)
+        return;
 
     this->sys->loopThroughInverters([this](Inverter* iv) {
         snprintf(this->subTopic.data(), this->subTopic.size(), "%s/dis_night_comm", iv->name.c_str());
@@ -144,18 +143,19 @@ void PubMqtt::tickerSun(uint32_t sunrise, uint32_t sunset, int16_t offsM, int16_
     });
 
     uint32_t timestamp = Timer.getTimestamp();
-    snprintf(this->subTopic.data(), this->subTopic.size(), "comm_disabled");
-    publish(this->subTopic.data(), (((timestamp > (sunset + offsE)) || (timestamp < (sunrise + offsM))) ? "true" : "false"), true);
+    publishWithDevName("comm_disabled", (((timestamp > (sunset + offsE)) || (timestamp < (sunrise + offsM))) ? "true" : "false"), true);
 }
 
 void PubMqtt::tickerComm(bool disabled) {
     if(!this->enabled)
         return;
 
-    publish("comm_disabled", ((disabled) ? "true" : "false"), true);
+    snprintf(this->subTopic.data(), this->subTopic.size(), "%s/comm_disabled", deviceName.c_str());
+    publish(this->subTopic.data(), ((disabled) ? "true" : "false"), true);
 
+    snprintf(this->subTopic.data(), this->subTopic.size(), "%s/comm_dis_ts", deviceName.c_str());
     snprintf(this->val.data(), this->val.size(), "%u", Timer.getTimestamp());
-    publish("comm_dis_ts", this->val.data(), true);
+    publish(this->subTopic.data(), this->val.data(), true);
 }
 
 bool PubMqtt::isConnected() const {
@@ -192,6 +192,17 @@ bool PubMqtt::publish(const char *subTopic, const char *payload, bool retained, 
         return (qos == QOS_0) ? false : true; // return false only for QoS0 if publish took too long
 
     return true;
+}
+
+bool PubMqtt::publishMetric(const char* suffix, uint32_t value, bool retained) {
+    snprintf(this->val.data(), this->val.size(), "%u", value);
+    snprintf(this->subTopic.data(), this->subTopic.size(), "%s/%s", this->deviceName.c_str(), suffix);
+    return publish(this->subTopic.data(), this->val.data(), retained);
+}
+
+bool PubMqtt::publishWithDevName(const char* suffix, const char* payload, bool retained) {
+    snprintf(this->subTopic.data(), this->subTopic.size(), "%s/%s", this->deviceName.c_str(), suffix);
+    return publish(this->subTopic.data(), payload, retained);
 }
 
 void PubMqtt::subscribe(const std::string& subTopic, uint8_t qos) {
@@ -264,8 +275,8 @@ void PubMqtt::setPowerLimitAck(Inverter *iv) {
 void PubMqtt::setLastWill() {
     if(nullptr != this->lwtTopic)
         delete[] this->lwtTopic;
-    this->lwtTopic = new char[this->config->topic.length() + 8];
-    sprintf(this->lwtTopic, "%s/status", this->config->topic.c_str());
+    this->lwtTopic = new char[this->config->topic.length() + deviceName.length() + 8];
+    sprintf(this->lwtTopic, "%s/%s/status", this->config->topic.c_str(), deviceName.c_str());
     this->client.setWill(this->lwtTopic, QOS_1, true, lwtPayload);
 }
 
@@ -288,11 +299,11 @@ void PubMqtt::onConnect(bool sessionPreset) {
     Data.subscribe(&this->dataSubscriber);
 
     publish(this->lwtTopic, "online", true, false, QOS_1);
-    publish("version", VERSION_STRING, false);
-    publish("device", this->deviceName.c_str(), false);
-    publish("ip_addr", this->app->getIp().c_str(), true);
 
-    snprintf(this->val.data(), this->val.size(), "ctrl/#");
+    publishWithDevName("version", VERSION_STRING);
+    publishWithDevName("ip_addr", this->app->getIp().c_str(), true);
+
+    snprintf(this->val.data(), this->val.size(), "%s/ctrl/#", deviceName.c_str());
     subscribe(this->val.data(), QOS_2);
     subscribe(SubscriptionSetTime);
 
@@ -300,13 +311,8 @@ void PubMqtt::onConnect(bool sessionPreset) {
         DynamicJsonDocument doc(2000);
         JsonObject obj = doc.to<JsonObject>();
 
-        snprintf(this->val.data(), this->val.size(), "%u", Timer.getUptime());
-        if(!publish("uptime", this->val.data()))
-            return;
-
-        snprintf(this->val.data(), this->val.size(), "%d", WiFi.RSSI());
-        if(!publish("wifi_rssi", this->val.data()))
-            return;
+        publishMetric("uptime", Timer.getUptime());
+        publishWithDevName("wifi_rssi", String(WiFi.RSSI()).c_str());
 
         JsonObject heap = obj.createNestedObject("heap");
         heap["free"] = ESP.getFreeHeap();
@@ -321,12 +327,10 @@ void PubMqtt::onConnect(bool sessionPreset) {
         #endif
 
         serializeJson(obj, this->val.data(), this->val.size());
-        if(!publish("memory", this->val.data()))
-            return;
+        publishWithDevName("memory", this->val.data());
 
-        snprintf(this->val.data(), this->val.size(), "%.2f", ah::readTemperature());
-        if(!publish("cpu_temp", this->val.data()))
-            return;
+        snprintf(this->val.data(), this->val.size(), "%.1f", ah::readTemperature());
+        publishWithDevName("cpu_temp", this->val.data());
     }, Scheduler::Type::MqttMinute);
 
     for(const auto& [topic, qos, cnt] : this->subscribedTopics) {
@@ -382,7 +386,7 @@ void PubMqtt::onDataUpdate(std::map<DataManagement::SubscriptionTopic, DataManag
                 continue;
             subtopic = iv->name + "/";
         } else
-            subtopic = "DTU/";
+            subtopic = this->deviceName + "/";
 
         subtopic += std::string(AhoyLib::ParserHelper::categoryToChar(static_cast<AhoyLib::InverterCategory>(topic.subCategory))) + "/"
             + std::string(AhoyLib::ParserHelper::fieldToChar(static_cast<AhoyLib::InverterField>(topic.field)));

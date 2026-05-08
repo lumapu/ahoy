@@ -62,6 +62,8 @@ class PubMqtt : public Component {
         void getInfos(std::function<void(bool connected, uint8_t reason, const uint32_t rx, const uint32_t tx, const uint32_t notConnected, const uint32_t publishDelay[])> cb) const;
 
         bool publish(const char *subTopic, const char *payload, bool retained = false, bool addTopic = true, uint8_t qos = QOS_0);
+        bool publishMetric(const char* suffix, uint32_t value, bool retained = false);
+        bool publishWithDevName(const char* suffix, const char* payload, bool retained = false);
         void subscribe(const std::string& subTopic, uint8_t qos = QOS_0);
         void subscribeExtern(const std::string& subTopic, uint8_t qos = QOS_0);
         void unsubscribeExtern(const std::string subTopic);
