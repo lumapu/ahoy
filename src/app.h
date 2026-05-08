@@ -300,10 +300,18 @@ class app : public IApp, ComponentControl {
             return mNetwork->isConnected();
         }
 
-        void setWifiCredentials(JsonObject obj) {
+        void setWifiCredentials(JsonObject obj) override {
             mConfig->wifi.fromJson(obj, false);
             this->credentialsChanged = true;
             this->mNetwork->updateWifiCredentials(this->mConfig->wifi.stationSsid, this->mConfig->wifi.stationPwd);
+        }
+
+        bool setDtuPassword(const std::string pwd) override {
+            if(pwd.length() >= 8) {
+                mConfig->sys.adminPwd = pwd;
+                return mSettings.saveSettings();
+            } else
+                return false;
         }
 
         bool getWasInCh12to14(void) const override {

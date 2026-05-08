@@ -15,14 +15,30 @@
             </div>
         </div>
         <script type="text/javascript">
-            window.onload = () => {
-                document.title = "{#LOGIN}"
-                document.getElementById("form").append(
-                    ml("div", {class: "row"}, ml("div", {class: "col"}, ml("h2", {}, "Ahoy DTU - {#LOGIN}"))),
+            const form = document.getElementById("form");
+
+            function render(...nodes) {
+                form.replaceChildren(...nodes)
+            }
+
+            function login() {
+                render(
+                    ml("h2", {}, "Ahoy DTU - {#LOGIN}"),
                     ml("div", {class: "row my-2"}, ml("div", {class: "col"}, inputPwd({name: "pwd", autofocus: true}))),
-                    ml("div", {class: "row my-2"}, ml("div", {class: "col flex"}, ml("input", {class: "grow", type: "submit", value: "{#LOGIN}"})))
+                    ml("div", {class: "row my-2"}, ml("div", {class: "col flex"}, ml("input", {class: "grow", type: "submit", value: "{#LOGIN}"}))),
+                    ml("div", {class: "row mt-5"}, ml("div", {class: "col"}, ml("input", {type: "button", value: decode("{#LOST_PWD}"), onclick: lostPwd})))
                 )
             }
+
+            function lostPwd() {
+                render(
+                    ml("h2", {}, "Ahoy DTU - {#LOGIN}"),
+                    ml("div", {class: "row my-5"}, ml("div", {class: "col"}, "{#FIRST_INVERTER}")),
+                    ml("div", {class: "row mt-2"}, ml("div", {class: "col"}, ml("input", {type: "button", value: decode("{#BACK}"), onclick: login})))
+                )
+            }
+
+            window.onload = () => { login() }
         </script>
     </body>
 </html>

@@ -64,7 +64,7 @@
                 state.ssid = ssid
                 render(
                     ml("h2", {}, "{#SET_PASSWORD_FOR} '" + ssid + "'"),
-                    ml("div", {class: "row my-3"}, inputPwd({id: "pwd"})),
+                    ml("div", {class: "row my-3"}, inputPwd({id: "pwd", autofocus: true})),
                     ml("div", {class: "row my-3"}, ml("div", {class: "col flex"}, [
                         btn("{#BACK}", showNetworks, "grow mr-2"),
                         btn("{#NEXT}", () => {connect(document.getElementById("pwd").value)})
@@ -104,7 +104,7 @@
                                 ]),
                                 ml("div", {class: "row my-3"}, ml("div", {class: "col flex"}, [
                                     btn("{#EXIT_WIZARD}", exit, "grow mr-2"),
-                                    btn("{#NEXT}", privacy)
+                                    btn("{#NEXT}", setPassword)
                                 ]))
                             )
                         } else {
@@ -153,6 +153,43 @@
                 })
             }
 
+            function setPassword(err = "") {
+                let errmsg = ml("div", {})
+                if (err && typeof err === "string" && err.trim() !== "") {
+                    errmsg = ml("div", {class: "row my-2"}, [
+                        ml("div", {class: "col-5 a-c p-2"}, "{#ERROR}"),
+                        ml("div", {class: "col-7 p-2"}, badge(false, err))
+                    ])
+                }
+
+                render(
+                    ml("h2", {}, "{#DTU_PASSWORD}"),
+                    errmsg,
+                    ml("div", {class: "row my-2"}, [
+                        ml("div", {class: "col-5 a-c p-2"}, "{#PASSWORD}"),
+                        ml("div", {class: "col-7 p-2"}, inputPwd({id: "pwd1", autofocus: true})),
+                        ml("div", {class: "col-5 a-c p-2"}, "{#PASSWORD_CONFIRM}"),
+                        ml("div", {class: "col-7 p-2"}, inputPwd({id: "pwd2"}))
+                    ]),
+                    ml("div", {class: "row my-3"}, ml("div", {class: "col flex"}, [
+                        btn("{#EXIT_WIZARD}", exit, "grow mr-2"),
+                        btn("{#NEXT}", checkPassword)
+                    ]))
+                )
+            }
+
+            function checkPassword() {
+                const pwd1 = document.getElementById("pwd1").value
+                const pwd2 = document.getElementById("pwd2").value
+
+                if(pwd1 != pwd2)
+                    setPassword("{#PASSWORD_NOT_MATCH}")
+                else if(pwd1.length < 8)
+                    setPassword("{#PASSWORD_2_SHORT}")
+                else
+                    api("api/setup", "set_dtu_pwd", { pwd: pwd1 }, privacy)
+            }
+
             function privacy() {
                 render(
                     ml("h2", {}, "{#PRIVACY_SETTINGS}"),
@@ -186,9 +223,7 @@
                 api("/api/ctrl", "disable_ap", {delay: 10}, null)
             }
 
-            window.onload = () => {
-                showNetworks()
-            }
+            window.onload = () => { showNetworks() }
         </script>
     </body>
 </html>

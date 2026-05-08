@@ -513,12 +513,14 @@ class RestApi {
             obj[F("ts_ref")] = Timer.getTimestamp();
             JsonArray invArr = obj.createNestedArray(F("inverter"));
 
-            this->sys->loopThroughInverters([this, invArr](Inverter* iv) {
+            bool prot = this->app->isProtected(request->client()->remoteIP().toString().c_str(), "", true);
+
+            this->sys->loopThroughInverters([this, invArr, prot](Inverter* iv) {
                 JsonObject obj2 = invArr.createNestedObject();
                 obj2[F("id")]       = iv->getIndex();
                 obj2[F("enabled")]  = (bool)iv->enable;
                 obj2[F("name")]     = iv->name;
-                obj2[F("serial")]   = String(iv->info.serial.u64, HEX);
+                obj2[F("serial")]   = (prot) ? "-" : String(iv->info.serial.u64, HEX);
                 obj2[F("version")]  = String(iv->info.firmwareVersion);
                 obj2[F("channels")] = iv->info.numCh;
                 obj2[F("freq")]     = iv->getCmtFrequencyIndex();
@@ -1175,6 +1177,8 @@ class RestApi {
             #endif
                 else if(cmd == F("save_wifi")) {
                     this->app->setWifiCredentials(jsonIn);
+                } else if(cmd == "set_dtu_pwd") {
+                    retval = this->app->setDtuPassword(jsonIn["pwd"]);
                 } else if(cmd == "set_privacy") {
                     mConfig->sys.onlineUpdate = jsonIn["online"];
                     mConfig->sys.anonymousStatistics = jsonIn["stats"];

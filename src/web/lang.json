@@ -265,6 +265,42 @@
                     "en": "Ahoy will be accessible with this IP address:",
                     "de": "Ahoy ist unter dieser IP Adresse erreichbar:",
                     "fr": "Ahoy est joignable &aacute; cette adresse IP:"
+                },
+                {
+                    "token": "DTU_PASSWORD",
+                    "en": "DTU Password",
+                    "de": "DUT Passwort",
+                    "fr": "Mot de passe DTU"
+                },
+                {
+                    "token": "PASSWORD",
+                    "en": "Password",
+                    "de": "Passwort",
+                    "fr": "Mot de passe"
+                },
+                {
+                    "token": "PASSWORD_CONFIRM",
+                    "en": "Confirm Password",
+                    "de": "Passwort best&auml;tigen",
+                    "fr": "Confirmer le mot de passe"
+                },
+                {
+                    "token": "ERROR",
+                    "en": "Error",
+                    "de": "Fehler",
+                    "fr": "Erreur"
+                },
+                {
+                    "token": "PASSWORD_NOT_MATCH",
+                    "en": "Passwords do not match",
+                    "de": "Passw&ooml;rter nicht identisch",
+                    "fr": "Les mots de passe ne correspondent pas"
+                },
+                {
+                    "token": "PASSWORD_2_SHORT",
+                    "en": "Passord to short",
+                    "de": "Passwort zu kurz",
+                    "fr": "Mot de passe trop court"
                 }
             ]
         },
@@ -3952,6 +3988,24 @@
                     "en": "login",
                     "de": "anmelden",
                     "fr": "se connecter"
+                },
+                {
+                    "token": "LOST_PWD",
+                    "en": "Lost Password",
+                    "de": "Passwort vergessen",
+                    "fr": "Mot de passe oubli&eacute;"
+                },
+                {
+                    "token": "FIRST_INVERTER",
+                    "en": "login using the 12-digit serial number of the first configured inverter",
+                    "de": "Nutze die 12 Zeichen lange Seriennummer des ersten konfigurierten Wechselrichters",
+                    "fr": "Utilisez le num&eacute;ro de s&eacute;rie &agrave; 12 caract&egrave;res du premier onduleur configur&eacute;"
+                },
+                {
+                    "token": "BACK",
+                    "en": "back",
+                    "de": "zur&uuml;ck",
+                    "fr": "dos"
                 }
             ]
         },

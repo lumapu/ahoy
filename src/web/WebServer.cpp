@@ -769,6 +769,15 @@ void WebServer::onLogin(AsyncWebServerRequest *request) {
             mApp->unlock(request->client()->remoteIP().toString().c_str(), true);
             request->redirect("/index");
             return;
+        } else {
+            Inverter* iv = mSys->findInverterById(0);
+            if(nullptr != iv) {
+                if(String(iv->info.serial.u64, HEX) == request->arg("pwd").c_str()) {
+                    mApp->unlock(request->client()->remoteIP().toString().c_str(), true);
+                    request->redirect("/index");
+                    return;
+                }
+            }
         }
     }
 
