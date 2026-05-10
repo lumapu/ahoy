@@ -14,7 +14,7 @@ namespace AhoyLib
 
 class InverterProcessor {
     private: /* types */
-        using CalculationFunction = std::pair<float, uint32_t> (InverterProcessor::*)(Inverter*, AhoyLib::Parser&, const uint8_t*, AhoyLib::InverterCategory, uint32_t timestamp);
+        using CalculationFunction = std::tuple<float, uint32_t, uint16_t> (InverterProcessor::*)(Inverter*, AhoyLib::Parser&, const uint8_t*, AhoyLib::InverterCategory, uint32_t timestamp);
 
         struct CalculationFunc {
             AhoyLib::Calculation type; // unique id
@@ -30,19 +30,19 @@ class InverterProcessor {
         bool processPayload(Inverter* iv, const uint8_t cmd, const uint8_t* payload, const uint8_t len, const int8_t rssi, const uint32_t ts);
 
     private:
-        std::pair<float, uint32_t> runCalculation(AhoyLib::Calculation c, Inverter* iv, AhoyLib::Parser& parser, const uint8_t* payload, AhoyLib::InverterCategory category, uint32_t timestamp);
+        std::tuple<float, uint32_t, uint16_t> runCalculation(AhoyLib::Calculation c, Inverter* iv, AhoyLib::Parser& parser, const uint8_t* payload, AhoyLib::InverterCategory category, uint32_t timestamp);
 
-        std::pair<float, uint32_t> calcYieldTotalAc(Inverter *iv, AhoyLib::Parser& parser, const uint8_t* payload, AhoyLib::InverterCategory category, uint32_t timestamp);
-        std::pair<float, uint32_t> calcYieldDayAc(Inverter *iv, AhoyLib::Parser& parser, const uint8_t* payload, AhoyLib::InverterCategory category, uint32_t timestamp);
-        std::pair<float, uint32_t> calcUdcCh(Inverter *iv, AhoyLib::Parser& parser, const uint8_t* payload, AhoyLib::InverterCategory category, uint32_t timestamp);
-        std::pair<float, uint32_t> calcPowerDcSumAc(Inverter *iv, AhoyLib::Parser& parser, const uint8_t* payload, AhoyLib::InverterCategory category, uint32_t timestamp);
-        std::pair<float, uint32_t> calcEffiencyAc(Inverter *iv, AhoyLib::Parser& parser, const uint8_t* payload, AhoyLib::InverterCategory category, uint32_t timestamp);
-        std::pair<float, uint32_t> calcIrradiation(Inverter *iv, AhoyLib::Parser& parser, const uint8_t* payload, AhoyLib::InverterCategory category, uint32_t timestamp);
-        std::pair<float, uint32_t> calcMaxPowerAc(Inverter *iv, AhoyLib::Parser& parser, const uint8_t* payload, AhoyLib::InverterCategory category, uint32_t timestamp);
-        std::pair<float, uint32_t> calcMaxPowerDc(Inverter *iv, AhoyLib::Parser& parser, const uint8_t* payload, AhoyLib::InverterCategory category, uint32_t timestamp);
-        std::pair<float, uint32_t> calcMaxTemperature(Inverter *iv, AhoyLib::Parser& parser, const uint8_t* payload, AhoyLib::InverterCategory category, uint32_t timestamp);
-        std::pair<float, uint32_t> calcVoltageAc(Inverter* iv, AhoyLib::Parser& parser, const uint8_t* payload, AhoyLib::InverterCategory category, uint32_t timestamp);
-        std::pair<float, uint32_t> calcCurrentAc(Inverter* iv, AhoyLib::Parser& parser, const uint8_t* payload, AhoyLib::InverterCategory category, uint32_t timestamp);
+        std::tuple<float, uint32_t, uint16_t> calcYieldTotalAc(Inverter *iv, AhoyLib::Parser& parser, const uint8_t* payload, AhoyLib::InverterCategory category, uint32_t timestamp);
+        std::tuple<float, uint32_t, uint16_t> calcYieldDayAc(Inverter *iv, AhoyLib::Parser& parser, const uint8_t* payload, AhoyLib::InverterCategory category, uint32_t timestamp);
+        std::tuple<float, uint32_t, uint16_t> calcUdcCh(Inverter *iv, AhoyLib::Parser& parser, const uint8_t* payload, AhoyLib::InverterCategory category, uint32_t timestamp);
+        std::tuple<float, uint32_t, uint16_t> calcPowerDcSumAc(Inverter *iv, AhoyLib::Parser& parser, const uint8_t* payload, AhoyLib::InverterCategory category, uint32_t timestamp);
+        std::tuple<float, uint32_t, uint16_t> calcEffiencyAc(Inverter *iv, AhoyLib::Parser& parser, const uint8_t* payload, AhoyLib::InverterCategory category, uint32_t timestamp);
+        std::tuple<float, uint32_t, uint16_t> calcIrradiation(Inverter *iv, AhoyLib::Parser& parser, const uint8_t* payload, AhoyLib::InverterCategory category, uint32_t timestamp);
+        std::tuple<float, uint32_t, uint16_t> calcMaxPowerAc(Inverter *iv, AhoyLib::Parser& parser, const uint8_t* payload, AhoyLib::InverterCategory category, uint32_t timestamp);
+        std::tuple<float, uint32_t, uint16_t> calcMaxPowerDc(Inverter *iv, AhoyLib::Parser& parser, const uint8_t* payload, AhoyLib::InverterCategory category, uint32_t timestamp);
+        std::tuple<float, uint32_t, uint16_t> calcMaxTemperature(Inverter *iv, AhoyLib::Parser& parser, const uint8_t* payload, AhoyLib::InverterCategory category, uint32_t timestamp);
+        std::tuple<float, uint32_t, uint16_t> calcVoltageAc(Inverter* iv, AhoyLib::Parser& parser, const uint8_t* payload, AhoyLib::InverterCategory category, uint32_t timestamp);
+        std::tuple<float, uint32_t, uint16_t> calcCurrentAc(Inverter* iv, AhoyLib::Parser& parser, const uint8_t* payload, AhoyLib::InverterCategory category, uint32_t timestamp);
 
     private:
         // list of all available functions, mapped in hmDefines.h

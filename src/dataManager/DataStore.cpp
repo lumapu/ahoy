@@ -44,9 +44,9 @@ void DataStore::set(const SubscriptionTopic& topic, float value, uint16_t ttl) {
     registry.update(topic, value, ttl, DataRegistry::Now);
 }
 
-void DataStore::setInverterData(uint8_t inverterId, AhoyLib::InverterCategory category, AhoyLib::InverterField field, float value, uint32_t ts) {
+void DataStore::setInverterData(uint8_t inverterId, AhoyLib::InverterCategory category, AhoyLib::InverterField field, float value, uint32_t ts, uint16_t ttl) {
     SubscriptionTopic topic = SubscriptionTopic::makeInverter(inverterId, category, field);
-    registry.update(topic, value, DataRegistry::DefaultTtlInverterData, ts);
+    registry.update(topic, value, ttl, ts);
 }
 
 void DataStore::setAggregationData(const SubscriptionTopic& topic, float value, uint32_t ts) {
