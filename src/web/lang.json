@@ -268,9 +268,9 @@
                 },
                 {
                     "token": "DTU_PASSWORD",
-                    "en": "DTU Password",
-                    "de": "DUT Passwort",
-                    "fr": "Mot de passe DTU"
+                    "en": "DTU Password (min 8 characters)",
+                    "de": "DTU Passwort (min 8 Zeichen)",
+                    "fr": "Mot de passe DTU (min 8 caract&egrave;res)"
                 },
                 {
                     "token": "PASSWORD",

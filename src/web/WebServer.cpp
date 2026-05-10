@@ -772,7 +772,9 @@ void WebServer::onLogin(AsyncWebServerRequest *request) {
         } else {
             Inverter* iv = mSys->findInverterById(0);
             if(nullptr != iv) {
-                if(String(iv->info.serial.u64, HEX) == request->arg("pwd").c_str()) {
+                String arg = request->arg("pwd");
+                arg.toLowerCase();
+                if(String(iv->info.serial.u64, HEX) == arg.c_str()) {
                     mApp->unlock(request->client()->remoteIP().toString().c_str(), true);
                     request->redirect("/index");
                     return;
