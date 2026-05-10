@@ -39,9 +39,6 @@ bool DataRegistry::update(const SubscriptionTopic& topic, float value, uint32_t 
         } else
             valueChanged = (existing.value != value);
 
-        if(topic.field == 32)
-            Log.info(DebugPrint::Function::System, "max power update #%d: %.1f @ %d", topic.index, value, currentTime);
-
         existing.timestamp = currentTime;
         existing.ttl = ttl;
 
