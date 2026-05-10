@@ -60,7 +60,7 @@ bool InverterProcessor::processPayload(Inverter* iv, const uint8_t cmd, const ui
 
     Parser parser = iv->getParser(cmd);
     iv->setHeartbeat(ts);
-    Data.setInverterData(iv->getIndex(), InverterCategory::Status, InverterField::LastHeartbeat, 1.0f, ts);
+    Data.setInverterData(iv->getIndex(), InverterCategory::Status, InverterField::LastHeartbeat, 1.0f, ts, DataManagement::DataPoint::Infinity);
 
     if((parser.pyldLen != len) && (0 != parser.pyldLen)) {
         if(this->serialDebug) {
