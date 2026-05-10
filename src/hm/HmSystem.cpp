@@ -57,9 +57,11 @@ bool HmSystem::addRadio(std::unique_ptr<Radio> radio) {
 
     if(retval) {
         loopThroughInverters([this](Inverter* iv) {
-            if(iv->getRadio() == nullptr) {
-                Radio *radio = getRadio(this->radios.back()->getRadioType());
-                if(radio->isSupported(iv->getGeneration()))
+            if(!iv->getRadio()) {
+
+                auto radio = getRadio(this->radios.back()->getRadioType());
+
+                if(radio && radio->isSupported(iv->getGeneration()))
                     iv->setRadio(radio);
             }
         });
@@ -88,12 +90,16 @@ bool HmSystem::removeRadio(Radio::Type type) {
     return retval;
 }
 
-Radio* HmSystem::getRadio(Radio::Type type) {
-    Radio* retval = nullptr;
-    if (auto lookup = std::find_if(this->radios.begin(), this->radios.end(), [type](const auto &radio) -> bool { return radio->getRadioType() == type; }); lookup != this->radios.end())
-        retval = lookup->get();
+std::shared_ptr<Radio> HmSystem::getRadio(Radio::Type type) {
+    if (auto lookup = std::find_if(this->radios.begin(), this->radios.end(), [type](const auto& radio) {
+                return radio->getRadioType() == type;
+        });
+        lookup != this->radios.end())
+    {
+        return *lookup;
+    }
 
-    return retval;
+    return nullptr;
 }
 
 void HmSystem::loopThroughRadios(std::function<void(Radio* radio)> cb) {
@@ -109,12 +115,12 @@ Inverter* HmSystem::addInverter(const HmSerial &serial) {
 
     std::unique_ptr<Inverter> inverter {new Inverter {serial}};
     Generation inverterGerneration = inverter->getGeneration();
-    Radio *radio = nullptr;
+    std::shared_ptr<Radio> radio;
 
     if (inverterGerneration != Generation::UNKOWN)
     if (auto lookup = std::find_if(this->radios.begin(), this->radios.end(), [inverterGerneration](const auto &radio) -> bool { return radio->isSupported(inverterGerneration); }); lookup != this->radios.end())
     {
-        radio = lookup->get();
+        radio = *lookup;
         assert(radio);
     }
 

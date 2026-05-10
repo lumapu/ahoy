@@ -40,7 +40,7 @@ class HmSystem : public Component {
 
         bool addRadio(std::unique_ptr<Radio> radio);
         bool removeRadio(Radio::Type type);
-        Radio* getRadio(Radio::Type type);
+        std::shared_ptr<Radio> getRadio(Radio::Type type);
         void loopThroughRadios(std::function<void(Radio* radio)> cb);
 
         Inverter* addInverter(const HmSerial &serial);
@@ -62,7 +62,7 @@ class HmSystem : public Component {
 
     private:
         IApp* app;
-        std::vector<std::unique_ptr<Radio>> radios;
+        std::vector<std::shared_ptr<Radio>> radios;
         std::vector<std::unique_ptr<Inverter>> inverters;
         DataManagement::AggregatorSubscriber aggregatorSubscriber;
 

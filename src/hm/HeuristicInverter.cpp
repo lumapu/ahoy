@@ -95,7 +95,11 @@ void HeuristicInverter::setNextTxChannel() {
         this->testPeriodFailCnt = 0;
     }
 
-    ((NrfRadio*)(this->iv.getRadio()))->setRetriesNext(getRetries());
+    auto r = this->iv.getRadio();
+    if(r && r->getRadioType() == Radio::Type::NRF) {
+        auto nrf = static_cast<NrfRadio*>(r.get());
+        nrf->setRetriesNext(getRetries());
+    }
 }
 
 uint8_t HeuristicInverter::getMaxRfQuality() {

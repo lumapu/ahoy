@@ -43,7 +43,7 @@ Inverter::Inverter(const AhoyLib::HmSerial &serial)
     , index {NoIndex}
     , powerLevel {0}
     , status {InverterStatus::Off}
-    , radio {nullptr}
+    , radio {}
 
     , mDevControlRequest {false}
     , gridLen {0}
@@ -81,7 +81,8 @@ void Inverter::reset() {
 }
 
 void Inverter::tickSend(std::function<void(uint8_t cmd, bool isDevControl)> cb) {
-    if(!this->radio)
+    auto r = this->radio.lock();
+    if(!r)
         return;
 
     if(mDevControlRequest) {
@@ -93,7 +94,8 @@ void Inverter::tickSend(std::function<void(uint8_t cmd, bool isDevControl)> cb) 
             Log.warn(DebugPrint::Function::Inverter, "Inverter is not avail");
     } else if (AhoyLib::Generation::MI != info.generation) { // HM / HMS / HMT
         mGetLossInterval++;
-        if(this->radio->isSupported(AhoyLib::Generation::HM)) {
+        auto r = radio.lock();
+        if(r->isSupported(AhoyLib::Generation::HM)) {
             // get live data until quality reaches maximum
             if(!heuristics.isTxAtMax()) {
                 cb(RealTimeRunData_Debug, false);    // get live data
@@ -166,25 +168,28 @@ AhoyLib::Generation Inverter::getGeneration() {
 }
 
 bool Inverter::hasRadio() const {
-    return this->radio != nullptr;
+    auto r = this->radio.lock();
+    return (r) ? true : false;
 }
 
-Radio* Inverter::getRadio() const {
-    return this->radio;
+std::shared_ptr<Radio> Inverter::getRadio() const {
+    return radio.lock();
 }
 
-void Inverter::setRadio(Radio *radio) {
+void Inverter::setRadio(const std::shared_ptr<Radio>& r) {
     this->radio = radio;
 }
 
 Radio::Type Inverter::getRadioType() {
-    return this->radio ? this->radio->getRadioType() : Radio::Type::UNKNOWN;
+    auto r = radio.lock();
+    return (r) ? r->getRadioType() : Radio::Type::UNKNOWN;
 }
 
 bool Inverter::isRadioType(Radio::Type type) const {
-    if(!this->radio)
+    auto r = radio.lock();
+    if(!r)
         return false;
-    return (this->radio->getRadioType() == type);
+    return (r->getRadioType() == type);
 }
 
 const AhoyLib::HmSerial& Inverter::getRadioId() const {
@@ -192,18 +197,22 @@ const AhoyLib::HmSerial& Inverter::getRadioId() const {
 }
 
 bool Inverter::isRadioTimeout() const {
-    if(!this->radio)
+    auto r = radio.lock();
+
+    if(!r)
         return true;
-    return this->radio->isTimeout();
+
+    return r->isTimeout();
 }
 
 void Inverter::printHeuristicsStatus() const {
     this->heuristics.printStatus(this->index);
 
     uint8_t powerLevel = this->powerLevel;
-    if(!this->radio)
+    auto r = radio.lock();
+    if(!r)
         return;
-    if(this->radio->isSupported(AhoyLib::Generation::HMS))
+    if(r->isSupported(AhoyLib::Generation::HMS))
         powerLevel -= 10;
 
     Log.info(DebugPrint::Function::Inverter, "(#%d) Radio infos: t: %d, s: %d, f: %d, n: %d | p: %d", this->index, this->radioStatistics.txCnt, this->radioStatistics.rxSuccess, this->radioStatistics.rxFail, this->radioStatistics.rxFailNoAnswer, powerLevel);
@@ -213,13 +222,15 @@ void Inverter::sendControlPacket(uint8_t cmd, bool isRetransmit, uint16_t timeou
     if(ActivePowerContr == cmd)
         this->stats.activePowerLimit.second = false;
 
-    if(this->radio)
-        this->radio->sendControlPacket(this, cmd, this->powerLimitSetPoint, isRetransmit, timeout);
+    auto r = radio.lock();
+    if(r)
+        r->sendControlPacket(this, cmd, this->powerLimitSetPoint, isRetransmit, timeout);
 }
 
 void Inverter::prepareDevInformCmd(uint8_t cmd, uint32_t ts, bool isRetransmit, uint16_t timeout, uint8_t reqfld) {
-    if(this->radio)
-        this->radio->prepareDevInformCmd(this, cmd, ts, this->alarmLastProcessedIndex, isRetransmit, timeout, reqfld);
+    auto r = radio.lock();
+    if(r)
+        r->prepareDevInformCmd(this, cmd, ts, this->alarmLastProcessedIndex, isRetransmit, timeout, reqfld);
 }
 
 void Inverter::setChannelHoppingMode(bool enable) {
@@ -307,8 +318,9 @@ bool Inverter::checkAvailable() {
                 newState = InverterStatus::Off;
                 stats.activePowerLimit = {0xffff, false}; // power limit will be read once inverter becomes available
                 alarmLastReceivedIndex = 0;
-                if(this->radio) {
-                    if(this->radio->isSupported(this->info.generation))
+                auto r = radio.lock();
+                if(r) {
+                    if(r->isSupported(this->info.generation))
                         heuristics.clear();
                 }
             }

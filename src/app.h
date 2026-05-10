@@ -218,16 +218,16 @@ class app : public IApp, ComponentControl {
             mSys.handleRadioIntr(Radio::Type::NRF);
         }
 
-        void* getRadioObj(bool nrf) override {
-            if(nrf)
-                return (void*)mSys.getRadio(Radio::Type::NRF);
-            else {
-                #ifdef ESP32
-                return (void*)mSys.getRadio(Radio::Type::CMT);
-                #else
-                return NULL;
-                #endif
+        std::shared_ptr<Radio> getRadioObj(bool useNrf) override {
+            if(useNrf) {
+                return mSys.getRadio(Radio::Type::NRF);
             }
+
+        #ifdef ESP32
+            return mSys.getRadio(Radio::Type::CMT);
+        #else
+            return nullptr;
+        #endif
         }
 
         #ifdef ESP32
@@ -449,9 +449,11 @@ class app : public IApp, ComponentControl {
             #if defined(ESP32)
             mSys.loopThroughInverters([this, index, toCh, &retval](Inverter* iv) {
                 if(iv->getIndex() == index) {
-                    Radio* radio = mSys.getRadio(Radio::Type::CMT);
-                    radio->catchInverter(iv, toCh);
-                    retval = true;
+                    auto cmt = mSys.getRadio(Radio::Type::CMT);
+                    if(cmt) {
+                        cmt->catchInverter(iv, toCh);
+                        retval = true;
+                    }
                 }
             });
             #endif
@@ -463,8 +465,9 @@ class app : public IApp, ComponentControl {
             #if defined(ESP32)
             mSys.loopThroughInverters([this, index, fromCh](Inverter* iv) {
                 if(iv->getIndex() == index) {
-                    Radio* radio = mSys.getRadio(Radio::Type::CMT);
-                    radio->catchInverterFromCh(iv, fromCh, iv->getCmtFrequencyIndex());
+                    auto cmt = mSys.getRadio(Radio::Type::CMT);
+                    if(cmt)
+                        cmt->catchInverterFromCh(iv, fromCh, iv->getCmtFrequencyIndex());
                 }
             });
             #endif

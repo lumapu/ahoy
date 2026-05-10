@@ -795,7 +795,7 @@ class RestApi {
         #if defined(ESP32)
         void getRadioCmtInfo(JsonObject obj) {
             obj[F("en")] = (bool) mConfig->cmt.enabled;
-            Radio* cmt = this->sys->getRadio(Radio::Type::CMT);
+            auto cmt = this->sys->getRadio(Radio::Type::CMT);
             if(nullptr != cmt) {
                 obj[F("isconnected")] = cmt->isChipConnected();
                 obj[F("sn")]          = String(cmt->getDTUSn(), HEX);
@@ -926,7 +926,7 @@ class RestApi {
 
         void getRadioNrf(JsonObject obj) {
             obj[F("en")] = (bool) mConfig->nrf.enabled;
-            Radio* nrf = this->sys->getRadio(Radio::Type::NRF);
+            auto nrf = this->sys->getRadio(Radio::Type::NRF);
             if(nullptr != nrf) {
                 obj[F("isconnected")] = nrf->isChipConnected();
                 obj[F("dataRate")]    = nrf->getDataRate();

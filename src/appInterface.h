@@ -15,6 +15,8 @@
 
 // abstract interface to App. Make members of App accessible from child class
 // like web or API without forward declaration
+class Radio; // forward declaration
+
 class IApp {
     public:
         virtual ~IApp() {}
@@ -93,7 +95,7 @@ class IApp {
             virtual void addValueToHistory(uint8_t historyType, uint8_t valueType, uint32_t value) = 0;
             #endif
         #endif
-        virtual void* getRadioObj(bool nrf) = 0;
+        virtual std::shared_ptr<Radio> getRadioObj(bool nrf) = 0;
 };
 
 #endif /*__IAPP_H__*/

@@ -63,8 +63,8 @@ class Inverter : public HmInverterCommunication, AhoyInverterStats {
         AhoyLib::Generation getGeneration();
 
         bool hasRadio() const;
-        Radio* getRadio() const;
-        void setRadio(Radio *radio);
+        std::shared_ptr<Radio> getRadio() const;
+        void setRadio(const std::shared_ptr<Radio>& r);
         Radio::Type getRadioType();
         bool isRadioType(Radio::Type type) const;
         const AhoyLib::HmSerial& getRadioId() const;
@@ -167,7 +167,7 @@ class Inverter : public HmInverterCommunication, AhoyInverterStats {
         uint8_t powerLevel;
 
         InverterStatus status;
-        Radio* radio;
+        std::weak_ptr<Radio> radio;
 
         std::array<float, 6> yieldDayOffset;
         std::array<float, 6> yieldDayLast;
