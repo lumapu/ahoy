@@ -30,6 +30,13 @@ class IApp;
 
 #define COMP_LOG_LEVEL      LOG_VERBOSE
 
+
+#if defined(ENABLE_SIMULATOR)
+#define FUNCTION_INFO_COUNT     15
+#else
+#define FUNCTION_INFO_COUNT     14
+#endif
+
 class DebugPrint : public Component {
     public: /*types*/
         static constexpr TickType_t LogTimeout = 100; // ms
@@ -75,7 +82,7 @@ class DebugPrint : public Component {
             {}
         };
 
-        std::array<FunctionInfo, 15> functionInfo {{
+        std::array<FunctionInfo, FUNCTION_INFO_COUNT> functionInfo {{
             { Function::System, "System" },
             { Function::Inverter, "Inverter" },
             { Function::Web, "Web" },
@@ -89,8 +96,10 @@ class DebugPrint : public Component {
             { Function::Display, "Display" },
             { Function::History, "History" },
             { Function::Mqtt, "Mqtt" },
-            { Function::HttpQueue, "HttpQueue" },
-            { Function::Simulator, "Simulator" }
+            { Function::HttpQueue, "HttpQueue" }
+            #if defined(ENABLE_SIMULATOR)
+            ,{ Function::Simulator, "Simulator" }
+            #endif
         }};
 
         static constexpr uint8_t TaskPriority = 1; // 1 = low prio
