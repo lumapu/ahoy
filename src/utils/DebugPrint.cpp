@@ -104,7 +104,7 @@ void DebugPrint::moduleList(JsonObject obj) const {
 void DebugPrint::error(Function filter, const char* format, ...) {
     va_list args;
     va_start(args, format);
-    addLogMessage(Level::Info, filter, format, args);
+    addLogMessage(Level::Error, filter, format, args);
     va_end(args);
 }
 
@@ -124,7 +124,7 @@ void DebugPrint::warn(Function filter, const char* format, ...) {
     if(static_cast<uint8_t>(this->logLevel) >= static_cast<uint8_t>(Level::Warning)) {
         va_list args;
         va_start(args, format);
-        addLogMessage(Level::Info, filter, format, args);
+        addLogMessage(Level::Warning, filter, format, args);
         va_end(args);
     }
     #endif
@@ -146,7 +146,7 @@ void DebugPrint::info(Function filter, const char* format, ...) {
     if(static_cast<uint8_t>(this->logLevel) >= static_cast<uint8_t>(Level::Info)) {
         va_list args;
         va_start(args, format);
-        addLogMessage(Level::Debug, filter, format, args);
+        addLogMessage(Level::Info, filter, format, args);
         va_end(args);
     }
     #endif

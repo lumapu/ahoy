@@ -62,7 +62,6 @@ class Inverter : public HmInverterCommunication, AhoyInverterStats {
 
         AhoyLib::Generation getGeneration();
 
-        bool hasRadio() const;
         std::shared_ptr<Radio> getRadio() const;
         void setRadio(const std::shared_ptr<Radio>& r);
         Radio::Type getRadioType();

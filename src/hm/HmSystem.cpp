@@ -58,7 +58,6 @@ bool HmSystem::addRadio(std::unique_ptr<Radio> radio) {
     if(retval) {
         loopThroughInverters([this](Inverter* iv) {
             if(!iv->getRadio()) {
-
                 auto radio = getRadio(this->radios.back()->getRadioType());
 
                 if(radio && radio->isSupported(iv->getGeneration()))

@@ -713,8 +713,7 @@ void app::onSettingsChanged(const SettingChanges& changes) {
 
     if(changes.isSet(SettingChange::Nrf)) {
         if(mConfig->nrf.enabled) {
-            std::unique_ptr<Radio> radio {new NrfRadio()};
-            NrfRadio* nrfRadio = static_cast<NrfRadio*>(radio.get());
+            auto nrfRadio = std::make_unique<NrfRadio>();
 
             #if defined(SPI_HAL)
             nrfRadio->setup(
@@ -741,7 +740,7 @@ void app::onSettingsChanged(const SettingChanges& changes) {
                 #endif
             #endif
 
-            mSys.addRadio(std::move(radio));
+            mSys.addRadio(std::move(nrfRadio));
         } else {
             mSys.removeRadio(Radio::Type::NRF);
         }
@@ -749,11 +748,10 @@ void app::onSettingsChanged(const SettingChanges& changes) {
 
     if(changes.isSet(SettingChange::Cmt)) {
         if(mConfig->cmt.enabled) {
-            std::unique_ptr<Radio> radio {new CmtRadio(&mConfig->cmt)};
-            static_cast<CmtRadio*>(radio.get())->setup();
-            radio->setDebugOptions(mConfig->serial.debug, mConfig->serial.privacyLog, mConfig->serial.printWholeTrace);
+            auto cmtRadio = std::make_unique<NrfRadio>();
+            cmtRadio->setDebugOptions(mConfig->serial.debug, mConfig->serial.privacyLog, mConfig->serial.printWholeTrace);
 
-            mSys.addRadio(std::move(radio));
+            mSys.addRadio(std::move(cmtRadio));
         } else {
             mSys.removeRadio(Radio::Type::CMT);
         }

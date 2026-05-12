@@ -94,7 +94,6 @@ void Inverter::tickSend(std::function<void(uint8_t cmd, bool isDevControl)> cb) 
             Log.warn(DebugPrint::Function::Inverter, "Inverter is not avail");
     } else if (AhoyLib::Generation::MI != info.generation) { // HM / HMS / HMT
         mGetLossInterval++;
-        auto r = radio.lock();
         if(r->isSupported(AhoyLib::Generation::HM)) {
             // get live data until quality reaches maximum
             if(!heuristics.isTxAtMax()) {
@@ -167,17 +166,12 @@ AhoyLib::Generation Inverter::getGeneration() {
     return this->info.generation;
 }
 
-bool Inverter::hasRadio() const {
-    auto r = this->radio.lock();
-    return (r) ? true : false;
-}
-
 std::shared_ptr<Radio> Inverter::getRadio() const {
     return radio.lock();
 }
 
 void Inverter::setRadio(const std::shared_ptr<Radio>& r) {
-    this->radio = radio;
+    this->radio = r;
 }
 
 Radio::Type Inverter::getRadioType() {
