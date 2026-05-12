@@ -24,7 +24,7 @@ def merge_bins():
     PARTITIONS_OFFSET = 0x8000
     FIRMWARE_OFFSET   = 0x10000
 
-    if env['PIOENV'][:13] == "esp32-wroom32":
+    if env['PIOENV'][:13] == "esp32_wroom32":
         BOOTLOADER_OFFSET = 0x1000
 
     flash_size = int(env.BoardConfig().get("upload.maximum_size", "1310720")) # 0x140000
