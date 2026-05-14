@@ -536,6 +536,8 @@ def main():
         lang = "de"
     elif env['PIOENV'].endswith("-fr"):
         lang = "fr"
+    elif env['PIOENV'].endswith("-nl"):
+        lang = "nl"
     else:
         lang = "en"
 
