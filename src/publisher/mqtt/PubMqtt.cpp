@@ -67,8 +67,10 @@ PubMqtt::~PubMqtt() {
 
 void PubMqtt::setup(const SettingMqtt& config, const std::string devName, uint16_t communicationInterval) {
     this->enabled = false; // interrupt loop calls until setup is done
-    if (nullptr != this->config) // disconnect to avoid issues with re-setup
+    if (nullptr != this->config) { // disconnect to avoid issues with re-setup
         this->client.disconnect();
+        unsubscribeAll();
+    }
 
     this->config = &config;
     this->deviceName = devName;
@@ -239,12 +241,22 @@ void PubMqtt::unsubscribeExtern(const std::string subTopic) {
     }
 }
 
-void PubMqtt::sendDiscoveryConfig() {
+void PubMqtt::unsubscribeAll() {
+    for(auto t : this->subscribedTopics) {
+        this->client.unsubscribe(std::get<0>(t).c_str());
+    }
+    this->subscribedTopics.clear();
+}
+
+bool PubMqtt::sendDiscoveryConfig() {
     if(!this->enabled)
-        return;
+        return false;
+    if(!this->client.connected())
+        return false;
     this->dataSubscriber.getAllData([this](std::map<DataManagement::SubscriptionTopic, DataManagement::DataPoint>&& data) {
         this->discovery.sendConfig(this->deviceName, this->config->topic, data);
     });
+    return true;
 }
 
 void PubMqtt::getSubscriptionList(JsonObject obj) {
@@ -275,7 +287,7 @@ void PubMqtt::setPowerLimitAck(Inverter *iv) {
 void PubMqtt::setLastWill() {
     if(nullptr != this->lwtTopic)
         delete[] this->lwtTopic;
-    this->lwtTopic = new char[this->config->topic.length() + deviceName.length() + 8];
+    this->lwtTopic = new char[this->config->topic.length() + deviceName.length() + 10];
     sprintf(this->lwtTopic, "%s/%s/status", this->config->topic.c_str(), deviceName.c_str());
     this->client.setWill(this->lwtTopic, QOS_1, true, lwtPayload);
 }
