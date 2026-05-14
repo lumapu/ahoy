@@ -748,8 +748,9 @@ void app::onSettingsChanged(const SettingChanges& changes) {
 
     if(changes.isSet(SettingChange::Cmt)) {
         if(mConfig->cmt.enabled) {
-            auto cmtRadio = std::make_unique<NrfRadio>();
+            auto cmtRadio = std::make_unique<CmtRadio>(&mConfig->cmt);
             cmtRadio->setDebugOptions(mConfig->serial.debug, mConfig->serial.privacyLog, mConfig->serial.printWholeTrace);
+            cmtRadio->setup();
 
             mSys.addRadio(std::move(cmtRadio));
         } else {

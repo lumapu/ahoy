@@ -120,10 +120,11 @@ bool CmtRadio::switchFrequencyFromBootCh(Inverter *iv, uint8_t toCh) {
 }
 
 bool CmtRadio::switchFrequencyCh(Inverter *iv, uint8_t fromCh, uint8_t toCh) {
-    if((0xff == fromCh) || (0xff == toCh))
+    const uint8_t maxCh = this->cmt.getMaxChannels();
+    if(fromCh >= maxCh || toCh >= maxCh) {
+        Log.error(DebugPrint::Function::Inverter, "Channel %d/%d exceeds max %d", fromCh, toCh, maxCh);
         return false;
-    if(!isChipConnected())
-        return false;
+    }
 
     this->cmt.switchChannel(fromCh);
     sendSwitchChCmd(iv, toCh);

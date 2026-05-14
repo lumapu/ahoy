@@ -383,7 +383,10 @@ class Cmt2300a {
             if((freqKhz < (range.first * 1000)) || (freqKhz > (range.second * 1000)))
                 return 0xff; // error
 
-            return (freqKhz - (getBaseFreqMhz() * 1000)) / FREQ_STEP_KHZ;
+            uint8_t ch = (freqKhz - (getBaseFreqMhz() * 1000)) / FREQ_STEP_KHZ;
+            if(ch >= this->getMaxChannels())
+                return 0xFF;
+            return ch;
         }
 
         inline void switchChannel(uint8_t ch) {
@@ -491,6 +494,10 @@ class Cmt2300a {
                     return std::make_pair(915, 928);
             }
             return std::make_pair(860, 870); // Europe
+        }
+
+        uint8_t getMaxChannels() {
+            return 0x28;
         }
 
     private:

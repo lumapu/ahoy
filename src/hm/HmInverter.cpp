@@ -94,7 +94,7 @@ void Inverter::tickSend(std::function<void(uint8_t cmd, bool isDevControl)> cb) 
             Log.warn(DebugPrint::Function::Inverter, "Inverter is not avail");
     } else if (AhoyLib::Generation::MI != info.generation) { // HM / HMS / HMT
         mGetLossInterval++;
-        if(r->isSupported(AhoyLib::Generation::HM)) {
+        if(r && r->isSupported(AhoyLib::Generation::HM)) {
             // get live data until quality reaches maximum
             if(!heuristics.isTxAtMax()) {
                 cb(RealTimeRunData_Debug, false);    // get live data

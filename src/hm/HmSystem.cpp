@@ -50,8 +50,9 @@ bool HmSystem::addRadio(std::unique_ptr<Radio> radio) {
         if (auto lookup = std::find_if(this->radios.begin(), this->radios.end(), [type](const auto &radio) -> bool { return radio->getRadioType() == type; }); lookup != this->radios.end())
             retval = false; // radio already exists
         else {
-            this->app->registerComponent(radio.get());
-            this->radios.emplace_back(std::move(radio));
+            this->radios.push_back(std::move(radio));
+            auto r = getRadio(this->radios.back()->getRadioType());
+            this->app->registerComponent(r.get());
         }
     }
 
