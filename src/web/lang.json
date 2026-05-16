@@ -50,7 +50,7 @@
                     "en": "Update",
                     "de": "Update",
                     "fr": "Mise &agrave; jour",
-                    "nl": "Bijwerken"
+                    "nl": "Update"
                 },
                 {
                     "token": "NAV_SETTINGS",
@@ -132,35 +132,35 @@
                     "en": "scanning ...",
                     "de": "suche ...",
                     "fr": "recherche ...",
-                    "nl": "scanning ..."
+                    "nl": "scannen ..."
                 },
                 {
                     "token": "SET_SSID_MANUALLY",
                     "en": "Set SSID manually",
                     "de": "SSID eingeben",
                     "fr": "Entrez le SSID",
-                    "nl": "Set SSID manually"
+                    "nl": "SSID invullen"
                 },
                 {
                     "token": "SSID_OF_LOCAL_NETWORK",
                     "en": "SSID of your local network",
                     "de": "SSID des lokalen Netzwerks",
                     "fr": "SSID du r&eacute;seau local",
-                    "nl": "SSID of your local network"
+                    "nl": "SSID van lokale netwerk"
                 },
                 {
                     "token": "SSID_IS_HIDDEN",
                     "en": "SSID is hidden",
                     "de": "versteckte SSID",
                     "fr": "SSID cach&eacute;",
-                    "nl": "SSID is hidden"
+                    "nl": "SSID is verborgen"
                 },
                 {
                     "token": "SET_PASSWORD_FOR",
                     "en": "set password for",
                     "de": "Passwort setzen f&uuml;r",
                     "fr": "D&eacute;finir le mot de passe pour",
-                    "nl": "set password for"
+                    "nl": "zet wachtwoord voor"
                 },
                 {
                     "token": "WAIT_FOR_CONNECTION",
@@ -202,7 +202,7 @@
                     "en": "cancel wizard",
                     "de": "Einrichtung abbrechen",
                     "fr": "Annuler la configuration",
-                    "nl": "annuleren wizard"
+                    "nl": "wizard annuleren"
                 },
                 {
                     "token": "NEXT",
@@ -237,14 +237,14 @@
                     "en": "Setup WiFi connection",
                     "de": "WiFi einrichten",
                     "fr": "Configurer le Wi-Fi",
-                    "nl": "Installatie WiFi connection"
+                    "nl": "WiFi verbinding instellen"
                 },
                 {
                     "token": "RESCAN",
                     "en": "rescan",
                     "de": "neu suchen",
                     "fr": "chercher",
-                    "nl": "rescan"
+                    "nl": "opnieuw scannen"
                 },
                 {
                     "token": "HIDDEN_SSID",
@@ -265,14 +265,14 @@
                     "en": "Enable Online Update / Version check",
                     "de": "Online Update / Versionspr&uuml;fung aktivieren",
                     "fr": "Activer la mise &aacute; jour en ligne / la v&eacute;rification de version",
-                    "nl": "Enable Online Bijwerken / Version check"
+                    "nl": "Online bijwerken inschakelen / Versie check"
                 },
                 {
                     "token": "ANONYMOUS_STATISTICS",
                     "en": "Send anonymous statistics",
                     "de": "anonyme Statistiken senden",
                     "fr": "envoyer des statistiques anonymes",
-                    "nl": "Send anonymous statistics"
+                    "nl": "Verzend anonieme statistieken"
                 },
                 {
                     "token": "FINISH",
@@ -286,35 +286,35 @@
                     "en": "Ahoy is ready",
                     "de": "Ahoy ist einsatzbereit",
                     "fr": "Ahoy est pret &aacute; l'emploi",
-                    "nl": "Ahoy is ready"
+                    "nl": "Ahoy is er klaar voor"
                 },
                 {
                     "token": "AP_DISABLE",
                     "en": "AP will be disabled in 10 seconds",
                     "de": "AP wird in 10 Sekunden deaktiviert",
                     "fr": "Le point d'acc&eacute;s sera d&eacute;sactiv&eacute; dans 10 secondes",
-                    "nl": "AP will be disabled in 10 seconds"
+                    "nl": "AP zal over 10 seconden uitgeschakeld worden"
                 },
                 {
                     "token": "PAGE_CLOSE",
                     "en": "this page can be closed now",
                     "de": "diese Seite kann geschlossen werden",
                     "fr": "Cette page peut etre ferm&eacute;e",
-                    "nl": "this page can be closed now"
+                    "nl": "deze pagina kan nu gesloten worden"
                 },
                 {
                     "token": "AHOY_ACCESSIBLE",
                     "en": "Ahoy will be accessible with this IP address:",
                     "de": "Ahoy ist unter dieser IP Adresse erreichbar:",
                     "fr": "Ahoy est joignable &aacute; cette adresse IP:",
-                    "nl": "Ahoy will be accessible with this IP address:"
+                    "nl": "Ahoy is bereikbaar op dit IP adres:"
                 },
                 {
                     "token": "DTU_PASSWORD",
                     "en": "DTU Password (min 8 characters)",
                     "de": "DTU Passwort (min 8 Zeichen)",
                     "fr": "Mot de passe DTU (min 8 caract&egrave;res)",
-                    "nl": "DTU Wachtwoord (min 8 characters)"
+                    "nl": "DTU Wachtwoord (min 8 karakters)"
                 },
                 {
                     "token": "PASSWORD",
@@ -342,14 +342,14 @@
                     "en": "Passwords do not match",
                     "de": "Passw&ooml;rter nicht identisch",
                     "fr": "Les mots de passe ne correspondent pas",
-                    "nl": "Passwords do not match"
+                    "nl": "Wachtwoorden komen niet overeen"
                 },
                 {
                     "token": "PASSWORD_2_SHORT",
                     "en": "Passord to short",
                     "de": "Passwort zu kurz",
                     "fr": "Mot de passe trop court",
-                    "nl": "Passord to short"
+                    "nl": "Wachtwoord te kort"
                 }
             ]
         },
@@ -368,14 +368,14 @@
                     "en": "You have unsaved changes. Consider saving them before leaving this page.",
                     "de": "Es wurden &Auml;nderungen gemacht, die noch nicht gespeichert wurden.",
                     "fr": "Vous avez des modifications non enregistr&eacute;es. Pensez &acirc; les sauvegarder avant de quitter cette page.",
-                    "nl": "You have unsaved changes. Consider saving them before leaving this page."
+                    "nl": "Je hebt niet-opgeslagen aanpassingen. Overweeg om ze op te slaan voordat je de pagina verlaat."
                 },
                 {
                     "token": "UNSAVED_CHANGES",
                     "en": "You have unsaved changes. Do you want to leave without saving them?",
                     "de": "&Auml;nderungen gehen verloren, Seite wirklich verlassen?",
                     "fr": "Vous avez des modifications non enregistr&eacute;es. Voulez-vous partir sans les sauvegarder ?",
-                    "nl": "You have unsaved changes. Do you want to leave without saving them?"
+                    "nl": "Je hebt niet-opgeslagen aanpassingen. Wil je verder gaan zonder op te slaan?"
                 },
                 {
                     "token": "SAVING",
@@ -431,14 +431,14 @@
                     "en": "Device Host Name",
                     "de": "Name der DTU",
                     "fr": "Nom d'hôte de l'appareil",
-                    "nl": "Apparaathostnaam"
+                    "nl": "Apparaatnaam"
                 },
                 {
                     "token": "REBOOT_AT_MIDNIGHT",
                     "en": "Reboot Ahoy at midnight",
                     "de": "mitternachts neu starten",
                     "fr": "Red&eacute;marrage Ahoy &acirc; minuit",
-                    "nl": "Reboot Ahoy at midnight"
+                    "nl": "Herstart Ahoy op middernacht"
                 },
                 {
                     "token": "DARK_MODE",
@@ -452,7 +452,7 @@
                     "en": "(empty browser cache or use CTRL + F5 after reboot to apply this setting)",
                     "de": "(der Browser-Cache muss geleert oder STRG + F5 gedr&uuml;ckt werden, um diese Einstellung zu aktivieren)",
                     "fr": "(videz le cache du navigateur ou utilisez CTRL + F5 apr&egrave;s le red&eacute;marrage pour appliquer ce param&egrave;tre)",
-                    "nl": "(empty browser cache or use CTRL + F5 after reboot to apply this setting)"
+                    "nl": "(leeg browser cache of gebruik CTRL + F5 na het herstarten om deze instellingen toe te passen)"
                 },
                 {
                     "token": "REGION",
@@ -494,35 +494,35 @@
                     "en": "Enable Online Update / Version check",
                     "de": "Online Update / Versionspr&uuml;fung aktivieren",
                     "fr": "Activer la mise &aacute; jour en ligne / la v&eacute;rification de version",
-                    "nl": "Enable Online Bijwerken / Version check"
+                    "nl": "Online Bijwerken / Versie check aanzetten"
                 },
                 {
                     "token": "ANONYMOUS_STATISTICS",
                     "en": "Send anonymous statistics",
                     "de": "anonyme Statistiken senden",
                     "fr": "envoyer des statistiques anonymes",
-                    "nl": "Send anonymous statistics"
+                    "nl": "Verzend anonieme statistieken"
                 },
                 {
                     "token": "CUSTOM_LINK",
                     "en": "Custom link (leave empty to hide element in navigation)",
                     "de": "benutzerspezifischer Link (leer lassen, um Element in Navigation auszublenden)",
                     "fr": "Lien personnalis&eacute; (laisser vide pour masquer l'&eacute;l&eacute;ment dans la navigation)",
-                    "nl": "Custom link (leave empty to hide element in navigation)"
+                    "nl": "Aangepaste link (Laat leeg om niet weer te geven in navigatie)"
                 },
                 {
                     "token": "CUSTOM_LINK_TEXT",
                     "en": "Custom link Text",
                     "de": "Beschriftung des Links",
                     "fr": "Texte du lien personnalis&eacute;",
-                    "nl": "Custom link Text"
+                    "nl": "Aangepaste link tekst"
                 },
                 {
                     "token": "PINOUT_CONFIG",
                     "en": "Pinout Configuration",
                     "de": "Anschlusseinstellungen",
                     "fr": "Configuration du brochage",
-                    "nl": "Pinout Configuratieuration"
+                    "nl": "Pinout Configuratie"
                 },
                 {
                     "token": "RADIO",
@@ -543,14 +543,14 @@
                     "en": "DTU / Inverter",
                     "de": "DTU / Wechselrichter",
                     "fr": "DTU / Onduleur",
-                    "nl": "DTU / Inverter"
+                    "nl": "DTU / Omvormer"
                 },
                 {
                     "token": "LOG_PRINT_INVERTER_DATA",
                     "en": "print inverter data",
                     "de": "Inverterwerte ausgeben",
                     "fr": "imprimer les donn&eacute;es de l&#39;onduleur",
-                    "nl": "print inverter data"
+                    "nl": "print omvormer data"
                 },
                 {
                     "token": "LOG_SERIAL_DEBUG",
@@ -578,14 +578,14 @@
                     "en": "Send Serial debug over MQTT",
                     "de": "sende serielles Log &uuml;ber MQTT",
                     "fr": "Envoyer le d&eacute;bogage s&eacute;rie via MQTT",
-                    "nl": "Send Serieel debug over MQTT"
+                    "nl": "Verzend Serieel debug over MQTT"
                 },
                 {
                     "token": "FUNCTION_FILTER",
                     "en": "Filter by Function",
                     "de": "nach Funktion filtern",
                     "fr": "Filtrer par fonction",
-                    "nl": "Filter by Function"
+                    "nl": "Filter op Functie"
                 },
                 {
                     "token": "BTN_FILTER",
@@ -599,21 +599,21 @@
                     "en": "check which function should be logged in the level 'info', 'debug' and 'verbose'",
                     "de": "ausw&auml;hlen, welche Funktion in den Stufen 'info', 'debug' und 'verbose' loggen soll",
                     "fr": "v&eacute;rifiez quelle fonction doit être enregistr&eacute;e au niveau 'info', 'debug' et 'verbose'",
-                    "nl": "check which function should be logged in the level 'info', 'debug' and 'verbose'"
+                    "nl": "Check welke functies gelogged moet worden in de levels 'info', 'debug' and 'verbose'"
                 },
                 {
                     "token": "LOG_SYSSERVER",
                     "en": "use external syslog server",
                     "de": "Syslog server verwenden",
                     "fr": "utiliser un serveur syslog externe",
-                    "nl": "use external syslog server"
+                    "nl": "Gebruik externe syslog server"
                 },
                 {
                     "token": "LOG_SYSSERVER_IP",
                     "en": "syslog server IP address",
                     "de": "Syslog server IP-Adresse",
                     "fr": "adresse IP du serveur Syslog",
-                    "nl": "syslog server IP address"
+                    "nl": "syslog server IP adres"
                 },
                 {
                     "token": "LOG_SYSSERVER_PORT",
@@ -655,7 +655,7 @@
                     "en": "SSID is hidden",
                     "de": "SSID ist versteckt",
                     "fr": "Le SSID est masqu&eacute;",
-                    "nl": "SSID is hidden"
+                    "nl": "SSID is verborgen"
                 },
                 {
                     "token": "PASSWORD",
@@ -676,7 +676,7 @@
                     "en": "Leave fields blank for DHCP<br/>The following fields are parsed in this format: 192.168.4.1",
                     "de": "Felder leer lassen um in den DHCP Modus zu wechseln.<br/>Das Format der IP Adressen ist: 192.168.4.1",
                     "fr": "Laissez les champs vides pour DHCP<br/>Les champs suivants sont analys&eacute;s dans ce format: 192.168.4.1",
-                    "nl": "Leave fields blank for DHCP<br/>The following fields are parsed in this format: 192.168.4.1"
+                    "nl": "Laat velden leeg voor DHCP<br/>De volgende velden worden in dit formaar doorgestuurd: 192.168.4.1"
                 },
                 {
                     "token": "IP_ADDRESS",
@@ -718,14 +718,14 @@
                     "en": "Delete Admin Password",
                     "de": "Administratorpasswort l&ouml;schen",
                     "fr": "Supprimer le mot de passe administrateur",
-                    "nl": "Verwijderen Admin Wachtwoord"
+                    "nl": "Admin Wachtwoord verwijderen"
                 },
                 {
                     "token": "PROTECTION_NOTE",
                     "en": "Select pages which should be protected by password",
                     "de": "Ausw&auml;hlen, welche Bereiche passwortgesch&uuml;tzt werden sollen",
                     "fr": "S&eacute;lectionnez les pages qui doivent &ecirc;tre prot&eacute;g&eacute;es par mot de passe",
-                    "nl": "Select pages which should be protected by password"
+                    "nl": "Pagina's selecteren die met wachtwoord beveiligd moeten worden"
                 },
                 {
                     "token": "INVERTER",
@@ -739,21 +739,21 @@
                     "en": "Loop Interval",
                     "de": "Abfrage-Intervall",
                     "fr": "Intervalle de boucle",
-                    "nl": "Interval"
+                    "nl": "Herhalingsinterval"
                 },
                 {
                     "token": "INV_RESET_HOUR",
                     "en": "Reset values hour",
                     "de": "Werte zur&uuml;cksetzen Stunde",
                     "fr": "R&eacute;initialiser les valeurs Heure",
-                    "nl": "reset values hour"
+                    "nl": "reset waardes uur"
                 },
                 {
                     "token": "INV_RESET_MINUTE",
                     "en": "Reset values minute",
                     "de": "Werte zur&uuml;cksetzen Minute",
                     "fr": "R&eacute;initialiser les valeurs minutes",
-                    "nl": "reset values minute"
+                    "nl": "reset waardes minuut"
                 },
                 {
                     "token": "INV_START_WITHOUT_TIME",
@@ -767,35 +767,35 @@
                     "en": "Read Grid Profile",
                     "de": "Grid-Profil auslesen",
                     "fr": "Lire le profil de r&eacute;seau",
-                    "nl": "Read Grid Profile"
+                    "nl": "Lees Grid Profiel"
                 },
                 {
                     "token": "SHOW_ALARM_223",
                     "en": "Show Alarm with code 223",
                     "de": "Alarm mit Code 223 anzeigen",
                     "fr": "Afficher l'alarme avec le code 223",
-                    "nl": "Show Alarm with code 223"
+                    "nl": "Laat Alarm met code 223 zien"
                 },
                 {
                     "token": "NTP_INTERVAL",
                     "en": "NTP Interval (in minutes, min. 5 minutes)",
                     "de": "NTP Intervall (in Minuten, min. 5 Minuten)",
                     "fr": "Intervalle NTP (en minutes, min. 5 minutes)",
-                    "nl": "NTP Interval (in minutes, min. 5 minutes)"
+                    "nl": "NTP Interval (in minuten, min. 5 minuten)"
                 },
                 {
                     "token": "NTP_SET_SYS_TIME",
                     "en": "set system time",
                     "de": "Systemzeit setzen",
                     "fr": "r&eacute;gler l'heure du syst&egrave;me",
-                    "nl": "set system time"
+                    "nl": "Zet systeem tijd"
                 },
                 {
                     "token": "BTN_FROM_BROWSER",
                     "en": "from browser",
                     "de": "vom Browser &uuml;bernehmen",
                     "fr": "depuis le navigateur",
-                    "nl": "from browser"
+                    "nl": "Van browser"
                 },
                 {
                     "token": "BTN_SYNC_NTP",
@@ -809,14 +809,14 @@
                     "en": "System Time",
                     "de": "Systemzeit",
                     "fr": "Heure syst&egrave;me",
-                    "nl": "System Time"
+                    "nl": "Systeemtijd"
                 },
                 {
                     "token": "SUNRISE_SUNSET",
                     "en": "Sunrise & Sunset",
                     "de": "Sonnenaufgang & -untergang",
                     "fr": "Lever et coucher du soleil",
-                    "nl": "Sunrise & Sunset"
+                    "nl": "Zonsopkomst & Zonsondergang"
                 },
                 {
                     "token": "LATITUDE",
@@ -837,14 +837,14 @@
                     "en": "Offset (sunrise)",
                     "de": "Zeitversatz (Sonnenaufgang)",
                     "fr": "D&eacute;calage (lever du soleil)",
-                    "nl": "Offset (sunrise)"
+                    "nl": "Offset (zondsopkomst)"
                 },
                 {
                     "token": "OFFSET_SUNSET",
                     "en": "Offset (sunset)",
                     "de": "Zeitversatz (Sonnenuntergang)",
                     "fr": "D&eacute;calage (coucher du soleil)",
-                    "nl": "Offset (sunset)"
+                    "nl": "Offset (zonsondergang)"
                 },
                 {
                     "token": "MQTT_ENABLE",
@@ -872,14 +872,14 @@
                     "en": "Payload as JSON",
                     "de": "Ausgabe als JSON",
                     "fr": "Charge utile en JSON",
-                    "nl": "Payload as JSON"
+                    "nl": "Payload als JSON"
                 },
                 {
                     "token": "MQTT_NOTE",
                     "en": "Send Inverter data in a fixed interval, even if there is no change. A value of '0' disables the fixed interval. The data is published once it was successfully received from inverter. (default: 0)",
                     "de": "Wechselrichterdaten in fixem Intervall schicken, auch wenn es keine &Auml;nderung gab. Ein Wert von '0' deaktiviert das fixe Intervall, die Wechselrichterdaten werden &uuml;bertragen, sobald neue zur Verf&uuml;gung stehen. (Standard: 0)",
                     "fr": "Envoyez les donn&eacute;es de  l&#39;onduleur &agrave; intervalle fixe, m&ecirc;me s'il n'y a aucun changement. Une valeur de &laquo; 0 &raquo; d&eacute;sactive l'intervalle fixe. Les donn&eacute;es sont publi&eacute;es une fois qu'elles ont &eacute;t&eacute; re&ccedil;ues avec succ&egrave;s de l'onduleur. (par d&eacute;faut : 0)",
-                    "nl": "Send Inverter data in a fixed interval, even if there is no change. A value of '0' disables the fixed interval. The data is published once it was successfully received from inverter. (default: 0)"
+                    "nl": "Verzend omvormer data met een vaste interval, zelfs als er geen verandering is. Een waarde van '0' schakelt de vaste interval uit. De data wordt gepubliceerd als het succesvol ontvangen wordt van de omvormer. (default: 0)"
                 },
                 {
                     "token": "RETAIN",
@@ -900,14 +900,14 @@
                     "en": "Turn off while inverters are offline",
                     "de": "Schalte das Display aus, w&auml;hrend die Wechselrichter aus sind",
                     "fr": "&eacute;teindre lorsque les onduleurs sont hors ligne",
-                    "nl": "Turn off while inverters are offline"
+                    "nl": "Zet uit als de omvormers niet beschikbaar zijn"
                 },
                 {
                     "token": "DISP_LUMINANCE",
                     "en": "Luminance",
                     "de": "Helligkeit",
                     "fr": "Intensité Lumineuse",
-                    "nl": "Luminance"
+                    "nl": "Helderheid"
                 },
                 {
                     "token": "DISP_PINOUT",
@@ -935,7 +935,7 @@
                     "en": "Graph pos (from/to)",
                     "de": "Graph Position (von/bis)",
                     "fr": "Position du graphique (de/&agrave;)",
-                    "nl": "Grafiek pos (from/to)"
+                    "nl": "Grafiek pos (van/tot)"
                 },
                 {
                     "token": "GRAPH_LINES_1_2",
@@ -977,21 +977,21 @@
                     "en": "undo changes",
                     "de": "&Auml;nderungen zur&uuml;cksetzen",
                     "fr": "annuler les modifications",
-                    "nl": "undo changes"
+                    "nl": "annuleer wijzigingen"
                 },
                 {
                     "token": "BTN_SEND",
                     "en": "send",
                     "de": "senden",
                     "fr": "envoyer",
-                    "nl": "send"
+                    "nl": "verzenden"
                 },
                 {
                     "token": "BTN_REBOOT_SUCCESSFUL_SAVE",
                     "en": "Reboot device after successful save",
                     "de": "Nach erfolgreichem Speichern AhoyDTU neu starten",
                     "fr": "Red&eacute;marrez l'appareil apr&egrave;s une sauvegarde r&eacute;ussie",
-                    "nl": "Reboot device after successful save"
+                    "nl": "Herstart apparaat na succesvolle save"
                 },
                 {
                     "token": "FACTORY_RESET",
@@ -1033,21 +1033,21 @@
                     "en": "are you sure to clear all settings?",
                     "de": "Alle Einstellungen zur&uuml;ckzusetzen?",
                     "fr": "es-tu s&ucirc;r de vouloir effacer tous les param&egrave;tres?",
-                    "nl": "are you sure to clear all settings?"
+                    "nl": "Weet je zeker dat je alle instellingen wilt verwijderen?"
                 },
                 {
                     "token": "FACTORY_DONE",
                     "en": "Factory reset done",
                     "de": "Einstellungen erfolgreich zur&uuml;ckgesetzt",
                     "fr": "R&eacute;initialisation d'usine effectu&eacute;e",
-                    "nl": "Fabrieks reset done"
+                    "nl": "Fabrieks reset uitgevoerd"
                 },
                 {
                     "token": "FACTORY_NOTE",
                     "en": "Search for an open WiFi access point 'AHOY-DTU-XXXXXX' and connect to it to start configuration. This page can be closed now.",
                     "de": "Suche nach einem offenen WLAN mit dem Namen 'AHOY-DTU-XXXXXX' und verbinde dich mit diesem. Diese Seite kann jetzt geschlossen werden.",
                     "fr": "Recherchez un point d'acc&egrave;s WiFi ouvert &laquo; AHOY-DTU-XXXXXX &raquo; et connectez-vous-y pour d&eacute;marrer la configuration. Cette page peut &ecirc;tre ferm&eacute;e maintenant.",
-                    "nl": "Search for an open WiFi access point 'AHOY-DTU-XXXXXX' and connect to it to start configuration. This page can be closed now."
+                    "nl": "Zoek een WiFi access point zonder wachtwoord met de naam 'AHOY-DTU-XXXXXX' en verbind ermee om de configuratie te beginnen. Deze pagina kan nu gesloten worden."
                 },
                 {
                     "token": "IM_EXPORT",
@@ -1068,14 +1068,14 @@
                     "en": "Import and reboot",
                     "de": "Importieren und neustarten",
                     "fr": "Importer et red&eacute;marrer",
-                    "nl": "Importeren and reboot"
+                    "nl": "Importeren en opnieuw opstarten"
                 },
                 {
                     "token": "WAIT_BACK_ONLINE",
                     "en": "wait until Ahoy is back online",
                     "de": "Warte, bis Ahoy wieder verbunden ist",
                     "fr": "attendez qu'Ahoy soit de nouveau en ligne",
-                    "nl": "wait until Ahoy is terug online"
+                    "nl": "Wacht tot Ahoy weer online is"
                 },
                 {
                     "token": "SUCCESS",
@@ -1110,77 +1110,77 @@
                     "en": "Export settings (JSON file)",
                     "de": "Einstellungen exportieren (JSON Datei)",
                     "fr": "Param&egrave;tres d'exportation (fichier JSON)",
-                    "nl": "Exporteren settings (JSON file)"
+                    "nl": "Instellingen exporteren (JSON file)"
                 },
                 {
                     "token": "EXPORT_NOTE",
                     "en": "(only values, passwords will be skipped!)",
                     "de": "(nur Werte, Passw&ouml;rter werden nicht mit exportiert!)",
                     "fr": "(uniquement les valeurs, les mots de passe seront ignor&eacute;s!)",
-                    "nl": "(only values, passwords will be skipped!)"
+                    "nl": "(alleen waardes, wachtwoorden worden overgeslagen!)"
                 },
                 {
                     "token": "PIN_OFF",
                     "en": "off / default",
                     "de": "aus / Standard",
                     "fr": "d&eacute;sactiv&eacute; / par d&eacute;faut",
-                    "nl": "off / default"
+                    "nl": "uit / standaard"
                 },
                 {
                     "token": "PIN_NO_IRQ",
                     "en": "no IRQ!",
                     "de": "kein Interrupt!",
                     "fr": "pas d'IRQ !",
-                    "nl": "no IRQ!"
+                    "nl": "geen IRQ!"
                 },
                 {
                     "token": "PIN_INPUT_ONLY",
                     "en": "in only",
                     "de": "nur Eingang",
                     "fr": "en entrée seulement",
-                    "nl": "in only"
+                    "nl": "alleen in"
                 },
                 {
                     "token": "PIN_DONT_USE",
                     "en": "DONT USE",
                     "de": "nicht benutzen",
                     "fr": "NE PAS UTILISER",
-                    "nl": "DONT USE"
+                    "nl": "NIET GEBRUIKEN"
                 },
                 {
                     "token": "PIN_NOT_AVAIL",
                     "en": "not available",
                     "de": "nicht verf&uuml;gbar",
                     "fr": "pas disponible",
-                    "nl": "not available"
+                    "nl": "niet beschikbaar"
                 },
                 {
                     "token": "PIN_RECOMMENDED",
                     "en": "recommended",
                     "de": "empfohlen",
                     "fr": "recommand&eacute;",
-                    "nl": "recommended"
+                    "nl": "aanbevolen"
                 },
                 {
                     "token": "PIN_EXPERIMENTAL",
                     "en": "experimental",
                     "de": "experimentell",
                     "fr": "exp&eacute;rimental",
-                    "nl": "experimental"
+                    "nl": "experimenteel"
                 },
                 {
                     "token": "PIN_HIGH_ACTIVE",
                     "en": "high active",
                     "de": "high aktiv",
                     "fr": "hautement actif",
-                    "nl": "high active"
+                    "nl": "hoog actief"
                 },
                 {
                     "token": "NETWORK_SCANNING",
                     "en": "scanning ...",
                     "de": "suche ...",
                     "fr": "recherche...",
-                    "nl": "scanning ..."
+                    "nl": "scannen ..."
                 },
                 {
                     "token": "ERROR",
@@ -1194,21 +1194,21 @@
                     "en": "command executed, set new time ...",
                     "de": "Befehl ausgef&uuml;hrt, setze neue Zeit ...",
                     "fr": "commande ex&eacute;cut&eacute;e, d&eacute;finir une nouvelle heure...",
-                    "nl": "opdracht uitgevoerd, set new time ..."
+                    "nl": "opdracht uitgevoerd, zet nieuwe tijd ..."
                 },
                 {
                     "token": "NTP_SYNCED_AT",
                     "en": "synced at",
                     "de": "synchronisiert um",
                     "fr": "synchronis&eacute; &agrave;",
-                    "nl": "synced at"
+                    "nl": "synced om"
                 },
                 {
                     "token": "NTP_DIFF",
                     "en": "difference",
                     "de": "Unterschied",
                     "fr": "diff&eacute;rence",
-                    "nl": "difference"
+                    "nl": "verschil"
                 },
                 {
                     "token": "MQTT_EXE",
@@ -1243,21 +1243,21 @@
                     "en": "NRF Radio not configured",
                     "de": "NRF Funkmodul nicht konfiguriert",
                     "fr": "Radio NRF non configur&eacute;e",
-                    "nl": "NRF Radio not configured"
+                    "nl": "NRF Radio niet geconfigureerd"
                 },
                 {
                     "token": "CMT_NOT_AVAIL",
                     "en": "CMT Radio not configured",
                     "de": "CMT Funkmodul nicht konfiguriert",
                     "fr": "Radio CMT non configur&eacute;e",
-                    "nl": "CMT Radio not configured"
+                    "nl": "CMT Radio niet geconfigureerd"
                 },
                 {
                     "token": "BTN_INV_ADD",
                     "en": "add Inverter",
                     "de": "Wechselrichter hinzuf&uuml;gen",
                     "fr": "ajouter un onduleur",
-                    "nl": "add Inverter"
+                    "nl": "Omvormer toevoegen"
                 },
                 {
                     "token": "INV_INPUT",
@@ -1278,7 +1278,7 @@
                     "en": "Yield Correction",
                     "de": "Ertragskorrektur",
                     "fr": "Correction du rendement",
-                    "nl": "Yield Correction"
+                    "nl": "Opbrengst correctie"
                 },
                 {
                     "token": "TAB_GENERAL",
@@ -1348,21 +1348,21 @@
                     "en": "Pause communication during night",
                     "de": "Kommunikation w&auml;hrend der Nacht pausieren",
                     "fr": "Suspendre la communication pendant la nuit",
-                    "nl": "Pause communication during night"
+                    "nl": "Pauzeer communicatie tijdens nacht"
                 },
                 {
                     "token": "INV_RESTART_AT_MIDNIGHT",
                     "en": "Restart Inverter at Midnight",
                     "de": "Wechselrichter um Mitternacht neustarten",
                     "fr": "Red&eacute;marrer l&#39;onduleur &agrave; minuit",
-                    "nl": "Restart Inverter at Midnight"
+                    "nl": "Herstart omvormer om middernacht"
                 },
                 {
                     "token": "INV_SEARCH",
                     "en": "Catch Inverter",
                     "de": "Wechselrichter suchen",
                     "fr": "Attraper l'onduleur",
-                    "nl": "Catch Inverter"
+                    "nl": "Vang omvormer"
                 },
                 {
                     "token": "BTN_SEARCH",
@@ -1397,7 +1397,7 @@
                     "en": "do you really want to delete inverter?",
                     "de": "Willst du den Wechselrichter wirklich l&ouml;schen?",
                     "fr": "voulez-vous vraiment supprimer l&#39;onduleur&nbsp;?",
-                    "nl": "do you really want to delete inverter?"
+                    "nl": "wil je de omvormer echt verwijderen?"
                 },
                 {
                     "token": "BTN_YES",
@@ -1425,28 +1425,28 @@
                     "en": "At least one inverter is producing",
                     "de": "mindestens ein Wechselrichter produziert",
                     "fr": "Au moins un onduleur produit",
-                    "nl": "At least one inverter is producing"
+                    "nl": "Tenminste een omvormer is aan het produceren"
                 },
                 {
                     "token": "LED_MQTT_CONNECTED",
                     "en": "MQTT connected",
                     "de": "MQTT verbunden",
                     "fr": "MQTT connect&eacute;",
-                    "nl": "MQTT connected"
+                    "nl": "MQTT verbonden"
                 },
                 {
                     "token": "LED_NIGHT_TIME",
                     "en": "Night time",
                     "de": "Nachtschaltung",
                     "fr": "La nuit",
-                    "nl": "Night time"
+                    "nl": "Nacht tijd"
                 },
                 {
                     "token": "LED_POLARITY",
                     "en": "LED polarity",
                     "de": "LED Polarit&auml;t",
                     "fr": "Polarit&eacute; des LEDs",
-                    "nl": "LED polarity"
+                    "nl": "LED polariteit"
                 },
                 {
                     "token": "LED_LUMINANCE",
@@ -1460,21 +1460,21 @@
                     "en": "NRF24 radio enable",
                     "de": "NRF24 Funkmodul aktivieren",
                     "fr": "Activation radio NRF24",
-                    "nl": "NRF24 radio enable"
+                    "nl": "NRF24 radio aanzeten"
                 },
                 {
                     "token": "CMT_ENABLE",
                     "en": "CMT2300A radio enable",
                     "de": "CMT2300A Funkmodul aktivieren",
                     "fr": "Activation radio CMT2300A",
-                    "nl": "CMT2300A radio enable"
+                    "nl": "CMT2300A radio aanzeten"
                 },
                 {
                     "token": "ETH_ENABLE",
                     "en": "Ethernet enable",
                     "de": "Ethernet aktivieren",
                     "fr": "Activation Ethernet",
-                    "nl": "Ethernet enable"
+                    "nl": "Ethernet aanzeten"
                 },
                 {
                     "token": "DISP_NONE",
@@ -1516,28 +1516,28 @@
                     "en": "motion sensor",
                     "de": "Bewegungssensor",
                     "fr": "capteur de mouvement",
-                    "nl": "motion sensor"
+                    "nl": "bewegingssensor sensor"
                 },
                 {
                     "token": "DISP_SCREENSAVER",
                     "en": "Screensaver (OLED only)",
                     "de": "Bildschirmschoner (nur OLED)",
                     "fr": "&eacute;conomiseur d'&eacute;cran (OLED uniquement)",
-                    "nl": "Screensaver (OLED only)"
+                    "nl": "Screensaver (alleen OLED)"
                 },
                 {
                     "token": "NETWORK_PLEASE_SELECT",
                     "en": "please select network",
                     "de": "bitte Netzwerk ausw&auml;hlen",
                     "fr": "veuillez s&eacute;lectionner le r&eacute;seau",
-                    "nl": "please select network"
+                    "nl": "Selecteer netwerk"
                 },
                 {
                     "token": "NO_NETWORK_FOUND",
                     "en": "no network found",
                     "de": "kein Netzwerk gefunden",
                     "fr": "aucun r&eacute;seau trouv&eacute;",
-                    "nl": "no network found"
+                    "nl": "geen netwerk gevonden"
                 },
                 {
                     "token": "I2C",
@@ -1586,7 +1586,7 @@
                     "en": "Enable additonal storage",
                     "de": "Erweiterten Speicher aktivieren",
                     "fr": "Activer le stockage suppl&eacute;mentaire",
-                    "nl": "Inschakelen additonal storage"
+                    "nl": "Additionele opslag inschakelen"
                 },
                 {
                     "token": "STORE_MODE",
@@ -1621,7 +1621,7 @@
                     "en": "Power meter configurations",
                     "de": "Leistungsmesser Konfigurationen",
                     "fr": "Configurations du wattm&egrave;tre",
-                    "nl": "Vermogen meter configurations"
+                    "nl": "Vermogen meter configuraties"
                 },
                 {
                     "token": "PM_CFG_TAB_GENERAL",
@@ -1737,10 +1737,10 @@
                 },
                 {
                     "token": "PM_BTN_CFG_ADD",
-                    "en": "add power meter ",
+                    "en": "add power meter",
                     "de": "Leistungsmesser hinzuf&uuml;gen",
                     "fr": "ajouter un wattm&egrave;tre",
-                    "nl": "add power meter "
+                    "nl": "power meter toevoegen"
                 },
                 {
                     "token": "PM_BTN_CFG_EDIT",
@@ -1761,7 +1761,7 @@
                     "en": "Log over Webserial",
                     "de": "Log in Webserial",
                     "fr": "Connectez-vous au Webserial",
-                    "nl": "Log over Webserial"
+                    "nl": "Log over webconsole"
                 },
                 {
                     "token": "PM_LOG_OVER_MQTT",
@@ -1796,7 +1796,7 @@
                     "en": "Battery configurations",
                     "de": "Batterie Konfigurationen",
                     "fr": "Configurations de batterie",
-                    "nl": "Batterij configurations"
+                    "nl": "Batterij configuraties"
                 },
                 {
                     "token": "BAT_CFG_TAB_GENERAL",
@@ -1845,7 +1845,7 @@
                     "en": "Inverter Id",
                     "de": "Wechselrichter Id",
                     "fr": "Identifiant de l'onduleur",
-                    "nl": "Inverter Id"
+                    "nl": "Omvormer Id"
                 },
                 {
                     "token": "BAT_CFG_TOPIC_SOC",
@@ -1887,14 +1887,14 @@
                     "en": "add battery ",
                     "de": "Batterie hinzuf&uuml;gen",
                     "fr": "ajouter une batterie",
-                    "nl": "add battery "
+                    "nl": "Batterij toevoegen"
                 },
                 {
                     "token": "BAT_BTN_CFG_EDIT",
                     "en": "edit battery",
                     "de": "Batterie bearbeiten",
                     "fr": "modifier la batterie",
-                    "nl": "edit battery"
+                    "nl": "Batterij bewerken"
                 },
                 {
                     "token": "BAT_ENABLED",
@@ -1908,7 +1908,7 @@
                     "en": "Log over Webserial",
                     "de": "Log in Webserial",
                     "fr": "Connectez-vous au Webserial",
-                    "nl": "Log over Webserial"
+                    "nl": "Log over webconsole"
                 },
                 {
                     "token": "BAT_LOG_OVER_MQTT",
@@ -1936,7 +1936,7 @@
                     "en": "Forecast configurations",
                     "de": "Prognose Konfigurationen",
                     "fr": "Configurations de pr&eacute;visions",
-                    "nl": "Voorspelling configurations"
+                    "nl": "Voorspelling configuraties"
                 },
                 {
                     "token": "FO_CFG_ID",
@@ -2027,70 +2027,70 @@
                     "en": "disabled",
                     "de": "deaktiviert",
                     "fr": "d&eacute;sactiv&eacute;",
-                    "nl": "disabled"
+                    "nl": "uitgeschakeld"
                 },
                 {
                     "token": "FO_CFG_REFRESH_15m",
                     "en": "15 minutes",
                     "de": "15 Minuten",
                     "fr": "15 minutes",
-                    "nl": "15 minutes"
+                    "nl": "15 minuten"
                 },
                 {
                     "token": "FO_CFG_REFRESH_30m",
                     "en": "30 minutes",
                     "de": "30 Minuten",
                     "fr": "30 minutes",
-                    "nl": "30 minutes"
+                    "nl": "30 minuten"
                 },
                 {
                     "token": "FO_CFG_REFRESH_1h",
                     "en": "1 hour",
                     "de": "1 Stunde",
                     "fr": "1 heure",
-                    "nl": "1 hour"
+                    "nl": "1 uur"
                 },
                 {
                     "token": "FO_CFG_REFRESH_2h",
                     "en": "2 hours",
                     "de": "2 Stunden",
                     "fr": "2 heures",
-                    "nl": "2 hours"
+                    "nl": "2 uur"
                 },
                 {
                     "token": "FO_CFG_REFRESH_3h",
                     "en": "3 hours",
                     "de": "3 Stunden",
                     "fr": "3 heures",
-                    "nl": "3 hours"
+                    "nl": "3 uur"
                 },
                 {
                     "token": "FO_CFG_REFRESH_4h",
                     "en": "4 hours",
                     "de": "4 Stunden",
                     "fr": "4 heures",
-                    "nl": "4 hours"
+                    "nl": "4 uur"
                 },
                 {
                     "token": "FO_CFG_REFRESH_6h",
                     "en": "6 hours",
                     "de": "6 Stunden",
                     "fr": "6 heures",
-                    "nl": "6 hours"
+                    "nl": "6 uur"
                 },
                 {
                     "token": "FO_CFG_REFRESH_12h",
                     "en": "12 hours",
                     "de": "12 Stunden",
                     "fr": "12 heures",
-                    "nl": "12 hours"
+                    "nl": "12 uur"
                 },
                 {
                     "token": "FO_CFG_REFRESH_24h",
                     "en": "24 hours",
                     "de": "24 Stunden",
                     "fr": "24 heures",
-                    "nl": "24 hours"
+                    "nl": "24 uur"
                 },
                 {
                     "token": "FO_CFG_SERVICE",
@@ -2111,7 +2111,7 @@
                     "en": "add forecast ",
                     "de": "Prognose hinzuf&uuml;gen",
                     "fr": "ajouter des pr&eacute;visions",
-                    "nl": "add forecast "
+                    "nl": "voorspelling toevoegen"
                 },
                 {
                     "token": "FO_BTN_CFG_EDIT",
@@ -2132,7 +2132,7 @@
                     "en": "Log over Webserial",
                     "de": "Log in Webserial",
                     "fr": "Connectez-vous au site Webserial",
-                    "nl": "Log over Webserial"
+                    "nl": "Log over webconsole"
                 },
                 {
                     "token": "xPM_LOG_OVER_MQTT",
@@ -2209,7 +2209,7 @@
                     "en": "add cashflow ",
                     "de": "Cashflow hinzuf&uuml;gen",
                     "fr": "ajouter des flux de tr&eacute;sorerie",
-                    "nl": "add cashflow "
+                    "nl": "Cashflow toevoegen"
                 },
                 {
                     "token": "CF_BTN_CFG_EDIT",
@@ -2230,7 +2230,7 @@
                     "en": "Log over Webserial",
                     "de": "Log in Webserial",
                     "fr": "Connectez-vous au site Webserial",
-                    "nl": "Log over Webserial"
+                    "nl": "Log over webconsole"
                 },
                 {
                     "token": "xPM_LOG_OVER_MQTT",
@@ -2279,7 +2279,7 @@
                     "en": "Consumer configurations",
                     "de": "Verbraucher Konfigurationen",
                     "fr": "Configurations du consommateur",
-                    "nl": "Verbruiker configurations"
+                    "nl": "Verbruiker configuraties"
                 },
                 {
                     "token": "CON_CFG_TAB_GENERAL",
@@ -2307,7 +2307,7 @@
                     "en": "Target",
                     "de": "Ziel",
                     "fr": "Cible",
-                    "nl": "Target"
+                    "nl": "Doel"
                 },
                 {
                     "token": "CON_CFG_TAB_PROPERTIES",
@@ -2321,7 +2321,7 @@
                     "en": "Properties cost",
                     "de": "Eigenschaften Kosten",
                     "fr": "Co&ucirc;t des propri&eacute;t&eacute;s",
-                    "nl": "Eigenschappen cost"
+                    "nl": "Eigenschappen kosten"
                 },
                 {
                     "token": "CON_CFG_TAB_PROPERTIES_POWER",
@@ -2335,7 +2335,7 @@
                     "en": "Properties state",
                     "de": "Eigenschaften Status",
                     "fr": "&eacute;tat des propri&eacute;t&eacute;s",
-                    "nl": "Eigenschappen state"
+                    "nl": "Eigenschappen staat"
                 },
                 {
                     "token": "CON_CFG_TAB_PROPERTIES_SET",
@@ -2391,42 +2391,42 @@
                     "en": "cost opt",
                     "de": "Kosten optimal",
                     "fr": "option de co&ucirc;t",
-                    "nl": "cost opt"
+                    "nl": "kosten opt"
                 },
                 {
                     "token": "CON_CFG_COST_MIN",
                     "en": "cost min",
                     "de": "Kosten minimal",
                     "fr": "co&ucirc;t minimum",
-                    "nl": "cost min"
+                    "nl": "kosten min"
                 },
                 {
                     "token": "CON_CFG_COST_MAX",
                     "en": "cost max",
                     "de": "Kosten maximal",
                     "fr": "co&ucirc;t maximum",
-                    "nl": "cost max"
+                    "nl": "kosten max"
                 },
                 {
                     "token": "CON_CFG_POWER_ENABLED",
                     "en": "enabled",
                     "de": "Aktiviert",
                     "fr": "activ&eacute;",
-                    "nl": "enabled"
+                    "nl": "ingeschakeld"
                 },
                 {
                     "token": "CON_CFG_POWER_MIN",
                     "en": "power min",
                     "de": "Leistung minimal",
                     "fr": "puissance minimale",
-                    "nl": "power min"
+                    "nl": "vermogen min"
                 },
                 {
                     "token": "CON_CFG_POWER_MAX",
                     "en": "power max",
                     "de": "Leistung maximal",
                     "fr": "puissance maximale",
-                    "nl": "power max"
+                    "nl": "vermogen max"
                 },
                 {
                     "token": "CON_CFG_URLSTATE",
@@ -2468,14 +2468,14 @@
                     "en": "Variable state",
                     "de": "Variable Status",
                     "fr": "&eacute;tat variable",
-                    "nl": "Variable state"
+                    "nl": "Variabele staat"
                 },
                 {
                     "token": "CON_CFG_VARPERCENT",
                     "en": "Variable percent",
                     "de": "Variable Prozent",
                     "fr": "Pourcentage variable",
-                    "nl": "Variable percent"
+                    "nl": "Variabele percentage"
                 },
                 {
                     "token": "xCON_CFG_USER",
@@ -2496,7 +2496,7 @@
                     "en": "add consumer ",
                     "de": "Verbraucher hinzuf&uuml;gen",
                     "fr": "ajouter un consommateur",
-                    "nl": "add consumer "
+                    "nl": "verbruiker toevoegen"
                 },
                 {
                     "token": "CON_BTN_CFG_EDIT",
@@ -2517,7 +2517,7 @@
                     "en": "Log over Webserial",
                     "de": "Log in Webserial",
                     "fr": "Connectez-vous au site Webserial",
-                    "nl": "Log over Webserial"
+                    "nl": "Log over webconsole"
                 },
                 {
                     "token": "CON_LOG_OVER_MQTT",
@@ -2538,7 +2538,7 @@
                     "en": "Demand-optimized power control",
                     "de": "Bedarfsorientierte Leistungsregelung",
                     "fr": "Contr&ocirc;le de puissance optimis&eacute; en fonction de la demande",
-                    "nl": "Demand-optimized power control"
+                    "nl": "Vraag-geoptimaliseerd vermogens controle"
                 },
                 {
                     "token": "ZE_ENABLED",
@@ -2552,7 +2552,7 @@
                     "en": "Log over Webserial",
                     "de": "Log in Webserial",
                     "fr": "Connectez-vous au Webserial",
-                    "nl": "Log over Webserial"
+                    "nl": "Log over webconsole"
                 },
                 {
                     "token": "ZE_LOG_OVER_MQTT",
@@ -2608,7 +2608,7 @@
                     "en": "Action:",
                     "de": "Aktionen:",
                     "fr": "Action:",
-                    "nl": "Action:"
+                    "nl": "Actie:"
                 },
                 {
                     "token": "ZE_CFG_TAB_GENERAL",
@@ -2657,14 +2657,14 @@
                     "en": "Values",
                     "de": "Werte",
                     "fr": "Valeurs",
-                    "nl": "Values"
+                    "nl": "Waardes"
                 },
                 {
                     "token": "ZE_CFG_TAB_POWERMETER_FUNCTION",
                     "en": "Function",
                     "de": "Funktion",
                     "fr": "Fonction",
-                    "nl": "Function"
+                    "nl": "Functie"
                 },
                 {
                     "token": "ZE_CFG_TAB_IV",
@@ -2720,35 +2720,35 @@
                     "en": "Turn On/Off",
                     "de": "Schalte Ein/Aus",
                     "fr": "Allumer/&eacute;teindre",
-                    "nl": "Turn On/Off"
+                    "nl": "Zet Aan/Uit"
                 },
                 {
                     "token": "ZE_CFG_TAB_IV_PMTARGET",
                     "en": "Target",
                     "de": "Ziel",
                     "fr": "Cible",
-                    "nl": "Target"
+                    "nl": "Doel"
                 },
                 {
                     "token": "ZE_CFG_TAB_IV_NEWVALUES",
                     "en": "New Values",
                     "de": "Neue Messwerte",
                     "fr": "Nouvelles valeurs",
-                    "nl": "New Values"
+                    "nl": "Nieuwe waardes"
                 },
                 {
                     "token": "ZE_CFG_TAB_IV_PMFUNCTION",
                     "en": "Function",
                     "de": "Funktion",
                     "fr": "Fonction",
-                    "nl": "Function"
+                    "nl": "Functie"
                 },
                 {
                     "token": "ZE_CFG_TAB_IV_BAT_ENABLED",
                     "en": "Battery enabled",
                     "de": "Batterie eingeschaltet",
                     "fr": "Battery enabled",
-                    "nl": "Batterij enabled"
+                    "nl": "Batterij ingeschakeld"
                 },
                 {
                     "token": "ZE_CFG_TAB_IV_BAT_ID",
@@ -2762,7 +2762,7 @@
                     "en": "Action:",
                     "de": "Aktionen:",
                     "fr": "Action:",
-                    "nl": "Action:"
+                    "nl": "Actie:"
                 },
                 {
                     "token": "ZE_CFG_TAB_BATTERY",
@@ -2811,14 +2811,14 @@
                     "en": "Power tolerances (Watt):",
                     "de": "Leistung Toleranz (Watt)",
                     "fr": "Tol&eacute;rances de puissance (Watt):",
-                    "nl": "Vermogen tolerances (Watt):"
+                    "nl": "Vermogen tolerancies (Watt):"
                 },
                 {
                     "token": "ZE_CFG_TAB_ADVANCED_POWERMAX",
                     "en": "Group Power max (Watt):",
                     "de": "Gruppe Leistung Max (Watt):",
                     "fr": "Puissance maximale du groupe (Watt):",
-                    "nl": "Group Vermogen max (Watt):"
+                    "nl": "Groep Vermogen max (Watt):"
                 },
                 {
                     "token": "ZE_CFG_TAB_ADVANCED_KP",
@@ -2846,7 +2846,7 @@
                     "en": "Priority:",
                     "de": "Priorit&auml;t:",
                     "fr": "Priorit&eacute;:",
-                    "nl": "Priority:"
+                    "nl": "Prioriteit:"
                 },
                 {
                     "token": "WG",
@@ -2874,7 +2874,7 @@
                     "en": "Address",
                     "de": "Addresse",
                     "fr": "Addresse",
-                    "nl": "Address"
+                    "nl": "Adres"
                 },
                 {
                     "token": "WG_INTERFACE_GATEWAY",
@@ -2958,7 +2958,7 @@
                     "en": "Close",
                     "de": "Schlie&szlig;en",
                     "fr": "Fermer",
-                    "nl": "Close"
+                    "nl": "Sluiten"
                 },
                 {
                     "token": "BTN_EDIT",
@@ -2993,7 +2993,7 @@
                     "en": "Active",
                     "de": "Aktiv",
                     "fr": "Actif;",
-                    "nl": "Active"
+                    "nl": "Actief"
                 },
                 {
                     "token": "SLEEP",
@@ -3012,14 +3012,14 @@
                     "en": "unknown",
                     "de": "unbekannt",
                     "fr": "inconnu",
-                    "nl": "unknown"
+                    "nl": "onbekend"
                 },
                 {
                     "token": "CONNECTED",
                     "en": "connected",
                     "de": "verbunden",
                     "fr": "connect&eacute;",
-                    "nl": "connected"
+                    "nl": "verbonden"
                 },
                 {
                     "token": "FAIL",
@@ -3033,7 +3033,7 @@
                     "en": "not",
                     "de": "nicht",
                     "fr": "pas",
-                    "nl": "not"
+                    "nl": "niet"
                 },
                 {
                     "token": "IRQ_WORKING",
@@ -3054,7 +3054,7 @@
                     "en": "not enabled",
                     "de": "nicht aktiviert",
                     "fr": "non activ&eacute;",
-                    "nl": "not enabled"
+                    "nl": "niet ingeschakeld"
                 },
                 {
                     "token": "NRF24_RADIO",
@@ -3075,70 +3075,70 @@
                     "en": "true",
                     "de": "ja",
                     "fr": "vrai",
-                    "nl": "true"
+                    "nl": "ja"
                 },
                 {
                     "token": "FALSE",
                     "en": "false",
                     "de": "nein",
                     "fr": "FAUX",
-                    "nl": "false"
+                    "nl": "nee"
                 },
                 {
                     "token": "ENABLED",
                     "en": "enabled",
                     "de": "aktiviert",
                     "fr": "activ&eacute;",
-                    "nl": "enabled"
+                    "nl": "geactiveerd"
                 },
                 {
                     "token": "SUN",
                     "en": "Sun",
                     "de": "Sonne",
                     "fr": "Soleil",
-                    "nl": "Sun"
+                    "nl": "Zon"
                 },
                 {
                     "token": "SUNRISE",
                     "en": "sunrise",
                     "de": "Sonnenaufgang",
                     "fr": "lever du soleil",
-                    "nl": "sunrise"
+                    "nl": "zonsopkomst"
                 },
                 {
                     "token": "SUNSET",
                     "en": "sunset",
                     "de": "Sonnenuntergang",
                     "fr": "coucher de soleil",
-                    "nl": "sunset"
+                    "nl": "zonsondergang"
                 },
                 {
                     "token": "COMMUNICATION_START",
                     "en": "Communication start",
                     "de": "Start der Kommunikation",
                     "fr": "D&eacute;but de la communication",
-                    "nl": "Communication start"
+                    "nl": "Communicatie start"
                 },
                 {
                     "token": "COMMUNICATION_STOP",
                     "en": "Communication stop",
                     "de": "Ende der Kommunikation",
                     "fr": "Arr&ecirc;t des communications",
-                    "nl": "Communication stop"
+                    "nl": "Communicatie stop"
                 },
                 {
                     "token": "NIGHT_BEHAVE",
                     "en": "Night behaviour",
                     "de": "Verhalten bei Nacht",
                     "fr": "Comportement nocturne",
-                    "nl": "Night behaviour"
+                    "nl": "Nacht gedragingen"
                 },
                 {
                     "token": "COMMUNICATING",
                     "en": "communicating",
                     "de": "aktiv",
                     "fr": "communicant",
-                    "nl": "communicating"
+                    "nl": "communiceren"
                 },
                 {
                     "token": "NETWORK",
@@ -3173,7 +3173,7 @@
                     "en": "Device name",
                     "de": "Ger&auml;tename",
                     "fr": "Nom d&#39;h&ocirc;te de l&#39;appareil",
-                    "nl": "Device name"
+                    "nl": "Apparaatnaam"
                 },
                 {
                     "token": "UPTIME",
@@ -3187,14 +3187,14 @@
                     "en": "Reboot reason",
                     "de": "Grund des Neustarts",
                     "fr": "Raison du red&eacute;marrage",
-                    "nl": "Reboot reason"
+                    "nl": "Herstart reden"
                 },
                 {
                     "token": "ENVIRONMENT",
                     "en": "Environment",
                     "de": "Umgebung",
                     "fr": "Environnement",
-                    "nl": "Environment"
+                    "nl": "Omgeving"
                 },
                 {
                     "token": "LOAD_AVERAGES",
@@ -3208,49 +3208,49 @@
                     "en": "1 minute",
                     "de": "1 Minute",
                     "fr": "1 minute",
-                    "nl": "1 minute"
+                    "nl": "1 minuut"
                 },
                 {
                     "token": "5_MIN",
                     "en": "5 minutes",
                     "de": "5 Minuten",
                     "fr": "5 minutes",
-                    "nl": "5 minutes"
+                    "nl": "5 minuten"
                 },
                 {
                     "token": "15_MIN",
                     "en": "15 minutes",
                     "de": "15 Minuten",
                     "fr": "15 minutes",
-                    "nl": "15 minutes"
+                    "nl": "15 minuten"
                 },
                 {
                     "token": "1_HOUR",
                     "en": "1 hour",
                     "de": "1 Stunde",
                     "fr": "1 heure",
-                    "nl": "1 hour"
+                    "nl": "1 uur"
                 },
                 {
                     "token": "12_HOURS",
                     "en": "12 hours",
                     "de": "12 Stunden",
                     "fr": "12 heures",
-                    "nl": "12 hours"
+                    "nl": "12 uren"
                 },
                 {
                     "token": "24_HOURS",
                     "en": "24 hours",
                     "de": "24 Stunden",
                     "fr": "24 heures",
-                    "nl": "24 hours"
+                    "nl": "24 uren"
                 },
                 {
                     "token": "LOOPS_PER_SECOND",
                     "en": "Loops per second",
                     "de": "Durchl&auml;ufe pro Sekunde",
                     "fr": "Boucles par seconde",
-                    "nl": "Loops per second"
+                    "nl": "Herhalingen per seconden"
                 },
                 {
                     "token": "STALL_COUNT",
@@ -3299,14 +3299,14 @@
                     "en": "Config Partition",
                     "de": "Konfiguration",
                     "fr": "Partition de configuration",
-                    "nl": "Configuratie Partition"
+                    "nl": "Configuratie partitie"
                 },
                 {
                     "token": "FIRMWARE_PARTITION",
                     "en": "Firmware Partition",
                     "de": "Firmware",
                     "fr": "Partition du micrologiciel",
-                    "nl": "Firmware Partition"
+                    "nl": "Firmware partitie"
                 },
                 {
                     "token": "INTR_PIN_WORKING",
@@ -3334,21 +3334,21 @@
                     "en": "not",
                     "de": "nicht",
                     "fr": "pas",
-                    "nl": "not"
+                    "nl": "niet"
                 },
                 {
                     "token": "ENABLED",
                     "en": "enabled",
                     "de": "aktiviert",
                     "fr": "activ&eacute;",
-                    "nl": "enabled"
+                    "nl": "ingeschakeld"
                 },
                 {
                     "token": "CONNECTION",
                     "en": "connection",
                     "de": "Verbindung",
                     "fr": "connexion",
-                    "nl": "connection"
+                    "nl": "verbinding"
                 },
                 {
                     "token": "FLASH_SIZE",
@@ -3369,28 +3369,28 @@
                     "en": "sunrise",
                     "de": "Sonnenaufgang",
                     "fr": "lever du soleil",
-                    "nl": "sunrise"
+                    "nl": "zonsopkomst"
                 },
                 {
                     "token": "SUNSET",
                     "en": "sunset",
                     "de": "Sonnenuntergang",
                     "fr": "coucher de soleil",
-                    "nl": "sunset"
+                    "nl": "zonsondergang"
                 },
                 {
                     "token": "COMMUNICATION_START",
                     "en": "Communication start",
                     "de": "Start der Kommunikation",
                     "fr": "D&eacute;but de la communication",
-                    "nl": "Communication start"
+                    "nl": "Communicatie start"
                 },
                 {
                     "token": "COMMUNICATION_STOP",
                     "en": "Communication stop",
                     "de": "Ende der Kommunikation",
                     "fr": "Arr&ecirc;t des communications",
-                    "nl": "Communication stop"
+                    "nl": "Communicatie stop"
                 },
                 {
                     "token": "NIGHT_BEHAVIOR",
@@ -3404,21 +3404,21 @@
                     "en": "communicating",
                     "de": "kommunizierend",
                     "fr": "communicant",
-                    "nl": "communicating"
+                    "nl": "communiceren"
                 },
                 {
                     "token": "SUN",
                     "en": "Sun",
                     "de": "Sonne",
                     "fr": "Soleil",
-                    "nl": "Sun"
+                    "nl": "Zon"
                 },
                 {
                     "token": "REBOOT",
                     "en": "reboot",
                     "de": "Ahoy neu starten",
                     "fr": "red&eacute;marrer",
-                    "nl": "reboot"
+                    "nl": "herstarten"
                 },
                 {
                     "token": "COREDUMP",
@@ -3432,21 +3432,21 @@
                     "en": "reboot",
                     "de": "neustarten",
                     "fr": "red&eacute;marrer",
-                    "nl": "reboot"
+                    "nl": "herstarten"
                 },
                 {
                     "token": "REBOOTING",
                     "en": "System rebooting",
                     "de": "System startet neu",
                     "fr": "Red&eacute;marrage du syst&egrave;me",
-                    "nl": "System rebooting"
+                    "nl": "Systeem opnieuw op aan het starten"
                 },
                 {
                     "token": "WAIT_BACK_ONLINE",
                     "en": "wait until Ahoy is back online",
                     "de": "Warte, bis Ahoy wieder verbunden ist",
                     "fr": "attendez qu'Ahoy soit de nouveau en ligne",
-                    "nl": "wait until Ahoy is terug online"
+                    "nl": "wacht tot Ahoy weer online is"
                 },
                 {
                     "token": "DES_FACTORY",
@@ -3460,7 +3460,7 @@
                     "en": "execute",
                     "de": "ausf&uuml;hren",
                     "fr": "ex&eacute;cuter",
-                    "nl": "execute"
+                    "nl": "uitvoeren"
                 },
                 {
                     "token": "RESET",
@@ -3481,21 +3481,21 @@
                     "en": "are you sure to clear all settings?",
                     "de": "Willst alle Einstellungen zur&uuml;ckzusetzen?",
                     "fr": "es-tu s&ucirc;r de vouloir effac&eacute; tous les param&egrave;tres ?",
-                    "nl": "are you sure to clear all settings?"
+                    "nl": "Weet je zeker dat je alle instellingen wilt verwijderen?"
                 },
                 {
                     "token": "FACTORY_DONE",
                     "en": "Factory reset done",
                     "de": "Einstellungen erfolgreich zur&uuml;ckgesetzt",
                     "fr": "R&eacute;initialisation d'usine effectu&eacute;e",
-                    "nl": "Fabrieks reset done"
+                    "nl": "Fabrieks reset uitgevoerd"
                 },
                 {
                     "token": "FACTORY_NOTE",
                     "en": "Search for an open WiFi access point 'AHOY-DTU-XXXXXX' and connect to it to start configuration. This page can be closed now.",
                     "de": "Suche nach einem offenen WLAN mit dem Namen 'AHOY-DTU-XXXXXX' und verbinde dich mit diesem. Diese Seite kann jetzt geschlossen werden.",
                     "fr": "Recherchez un point d'acc&egrave;s WiFi ouvert &laquo; AHOY-DTU-XXXXXX &raquo; et connectez-vous-y pour d&eacute;marrer la configuration. Cette page peut &ecirc;tre ferm&eacute;e maintenant.",
-                    "nl": "Search for an open WiFi access point 'AHOY-DTU-XXXXXX' and connect to it to start configuration. This page can be closed now."
+                    "nl": "Zoek een WiFi access point zonder wachtwoord met de naam 'AHOY-DTU-XXXXXX' en verbind ermee om de configuratie te beginnen. Deze pagina kan nu gesloten worden."
                 },
                 {
                     "token": "MQTT_INFO",
@@ -3565,7 +3565,7 @@
                     "en": "not authorized",
                     "de": "nicht angemeldet",
                     "fr": "non autoris&eacute;",
-                    "nl": "not authorized"
+                    "nl": "niet geauthoriseerd"
                 },
                 {
                     "token": "TLS_BAD_FINGERPRINT",
@@ -3579,7 +3579,7 @@
                     "en": "TCP disconnected",
                     "de": "TCP nicht verbunden",
                     "fr": "TCP d&eacute;connect&eacute;",
-                    "nl": "TCP disconnected"
+                    "nl": "TCP niet verbonden"
                 },
                 {
                     "token": "SUBSCRIPTIONS",
@@ -3593,7 +3593,7 @@
                     "en": "RX counter",
                     "de": "Empfangsz&auml;hler",
                     "fr": "Compteur de r&eacute;ception",
-                    "nl": "RX counter"
+                    "nl": "RX teller"
                 },
                 {
                     "token": "COMPONENTS",
@@ -3607,21 +3607,21 @@
                     "en": "Total (of Runtime)",
                     "de": "Gesamt (der Laufzeit)",
                     "fr": "Total (du temps d'ex&eacute;cution)",
-                    "nl": "Total (of Runtime)"
+                    "nl": "Totaal (van Runtime)"
                 },
                 {
                     "token": "MAX_DURATION",
                     "en": "Max duration",
                     "de": "Maximale Laufzeit",
                     "fr": "Dur&eacute;e maximale",
-                    "nl": "Max duration"
+                    "nl": "Max duratie"
                 },
                 {
                     "token": "SETUP_TIME",
                     "en": "Setup time",
                     "de": "Init-Dauer",
                     "fr": "Temps d'installation",
-                    "nl": "Installatie time"
+                    "nl": "Installatie tijd"
                 },
                 {
                     "token": "TIMERS",
@@ -3642,14 +3642,14 @@
                     "en": "auto reload value",
                     "de": "auto. Auffrischung",
                     "fr": "valeur de rechargement automatique",
-                    "nl": "auto reload value"
+                    "nl": "auto reload waarde"
                 },
                 {
                     "token": "NO_RELOAD",
                     "en": "no reload",
                     "de": "falsch",
                     "fr": "pas de rechargement",
-                    "nl": "no reload"
+                    "nl": "niet herladen"
                 }
             ]
         },
@@ -3668,21 +3668,21 @@
                     "en": "search / regular expression",
                     "de": "Suche / regular expression",
                     "fr": "recherche/expression r&eacute;guli&egrave;re",
-                    "nl": "search / regular expression"
+                    "nl": "zoeken / regular expression"
                 },
                 {
                     "token": "CLEAR",
                     "en": "clear log",
                     "de": "Log leeren",
                     "fr": "effacer le journal",
-                    "nl": "clear log"
+                    "nl": "log leegmaken"
                 },
                 {
                     "token": "CLIPBOARD",
                     "en": "copy to clipboard",
                     "de": "in Zwischenablage kopieren",
                     "fr": "copier dans le presse-papier",
-                    "nl": "copy to clipboard"
+                    "nl": "naar klembord kopieren"
                 },
                 {
                     "token": "AUTOSCROLL",
@@ -3696,7 +3696,7 @@
                     "en": "Copied to clipboard",
                     "de": "in die Zwischenablage kopiert",
                     "fr": "Copi&eacute; dans le presse-papiers",
-                    "nl": "Copied to clipboard"
+                    "nl": "Naar klembord gekopieerd"
                 }
             ]
         },
@@ -3708,91 +3708,91 @@
                     "en": "Status of Inverters",
                     "de": "Status der Wechselrichter",
                     "fr": "Statut des onduleurs",
-                    "nl": "Status of Inverters"
+                    "nl": "Status van omvormers"
                 },
                 {
                     "token": "SYSTEM_NOTIFICATIONS",
                     "en": "System notifications",
                     "de": "Systembenachrichtigungen",
                     "fr": "Notifications syst&egrave;me",
-                    "nl": "System notifications"
+                    "nl": "Systeem meldingen"
                 },
                 {
                     "token": "NO_INVERTERS_CONFIGURED",
                     "en": "no inverters configured",
                     "de": "noch keine Wechselrichter eingerichtet",
                     "fr": "aucun onduleur configur&eacute;",
-                    "nl": "no inverters configured"
+                    "nl": "geen omvormers geconfigureerd"
                 },
                 {
                     "token": "CONFIG_CRC_INVALID",
                     "en": "settings maybe corrupt, please check the configuration",
                     "de": "Einstellungen evtl. fehlerhaft, bitte die Konfiguration &uuml;berpr&uuml;fen",
                     "fr": "les param&egrave;tres sont peut-&ecirc;tre corrompus, veuillez v&eacute;rifier la configuration",
-                    "nl": "settings maybe corrupt, please check the configuration"
+                    "nl": "instellingen mogelijk corrupt, controleer de configuratie"
                 },
                 {
                     "token": "DEV_FIRMWARE",
                     "en": "development firmware",
                     "de": "Entwicklerversionen der Firmware",
                     "fr": "firmware de d&eacute;veloppement",
-                    "nl": "development firmware"
+                    "nl": "ontwikkelaarsfirmware"
                 },
                 {
                     "token": "UPDATE_AVAIL",
                     "en": "Update available, current released version",
                     "de": "Update verf&uuml;gbar, aktuell ver&ouml;ffentlichte Version",
                     "fr": "Mise &agrave; jour disponible, version actuellement publi&eacute;e",
-                    "nl": "Bijwerken available, current released version"
+                    "nl": "Update beschikbaar, huidige stabiele versie"
                 },
                 {
                     "token": "USING_DEV_VERSION",
                     "en": "You are using development version",
                     "de": "Du verwendest eine Entwicklerversion",
                     "fr": "Vous utilisez la version de d&eacute;veloppement",
-                    "nl": "You are using development version"
+                    "nl": "Je gebruikt een ontwikkelaarsversie"
                 },
                 {
                     "token": "DEV_ISSUE_RELEASE_VERSION",
                     "en": "In case of issues you may want to try the current stable release",
                     "de": "Wenn du Fehler feststellst solltest du die aktuelle Releaseversion verwenden",
                     "fr": "En cas de probl&egrave;mes, vous pouvez essayer la version stable actuelle",
-                    "nl": "In case of issues you may want to try the current stable release"
+                    "nl": "Als je problemen ervaart kan je de stabiele versie proberen"
                 },
                 {
                     "token": "RELEASE_INSTALLED",
                     "en": "You are using the current stable release",
                     "de": "Du verwendest das aktuelle Release",
                     "fr": "Vous utilisez la version stable actuelle",
-                    "nl": "You are using the current stable release"
+                    "nl": "Je gebruikt de meest recente stabiele versie"
                 },
                 {
                     "token": "ON_INVERTER",
                     "en": "on inverter",
                     "de": "bei Wechselrichter",
                     "fr": "sur onduleur",
-                    "nl": "on inverter"
+                    "nl": "op omvormer"
                 },
                 {
                     "token": "THERE_ARE",
                     "en": "there are",
                     "de": "insgesamt",
                     "fr": "il y a",
-                    "nl": "there are"
+                    "nl": "er zijn"
                 },
                 {
                     "token": "ALARMS",
                     "en": "alarm(s) in total",
                     "de": "Alarm(e)",
                     "fr": "alarme(s) au total",
-                    "nl": "alarm(s) in total"
+                    "nl": "alarm(en) in totaal"
                 },
                 {
                     "token": "DAY",
                     "en": "day",
                     "de": "Tag",
                     "fr": "jour",
-                    "nl": "day"
+                    "nl": "dag"
                 },
                 {
                     "token": "S",
@@ -3806,63 +3806,63 @@
                     "en": "time",
                     "de": "Zeit",
                     "fr": "temps",
-                    "nl": "time"
+                    "nl": "tijd"
                 },
                 {
                     "token": "LAST_SUCCESS",
                     "en": "last successful transmission",
                     "de": "letzte erfolgreiche &Uuml;bertragung",
                     "fr": "derni&egrave;re transmission r&eacute;ussie",
-                    "nl": "last successful transmission"
+                    "nl": "laatste succesvolle transmissie"
                 },
                 {
                     "token": "NEVER_SEEN",
                     "en": "no communication so far",
                     "de": "bisher keine Kommunikation",
                     "fr": "aucune communication pour l'instant",
-                    "nl": "no communication so far"
+                    "nl": "nog geen communicatie"
                 },
                 {
                     "token": "NIGHT_DISABLE",
                     "en": "sleeping",
                     "de": "Nachtschaltung",
                     "fr": "dormir",
-                    "nl": "sleeping"
+                    "nl": "slapen"
                 },
                 {
                     "token": "NOT_ENABLED",
                     "en": "not enabled",
                     "de": "nicht aktiviert",
                     "fr": "non activ&eacute;",
-                    "nl": "not enabled"
+                    "nl": "niet ingeschakeld"
                 },
                 {
                     "token": "COMM_STOP",
                     "en": "communication will stop at",
                     "de": "Kommunikation wird unterbrochen um",
                     "fr": "la communication s'arr&ecirc;tera &agrave;",
-                    "nl": "communication will stop at"
+                    "nl": "communicatie zal stoppen om"
                 },
                 {
                     "token": "COMM_START",
                     "en": "communication will start at",
                     "de": "Kommunikation wird beginnen um",
                     "fr": "la communication commencera &agrave;",
-                    "nl": "communication will start at"
+                    "nl": "communicatie zal starten om"
                 },
                 {
                     "token": "TOTAL",
                     "en": "Current Power",
                     "de": "Leistung aktuell",
                     "fr": "Puissance actuelle;",
-                    "nl": "Current Vermogen"
+                    "nl": "Huidig vermogen"
                 },
                 {
                     "token": "YIELD",
                     "en": "Yield Today",
                     "de": "Tagesertrag",
                     "fr": "Rendement du jour;",
-                    "nl": "Yield Today"
+                    "nl": "Opbrengst vandaag"
                 }
             ]
         },
@@ -3881,7 +3881,7 @@
                     "en": "Select firmware file",
                     "de": "Firmware Datei ausw&auml;hlen",
                     "fr": "S&eacute;lectionnez le fichier du micrologiciel",
-                    "nl": "Select firmware file"
+                    "nl": "Selecteer firmware bestand"
                 },
                 {
                     "token": "FIRMWARE_UPDATE",
@@ -3902,21 +3902,21 @@
                     "en": "Installed Version",
                     "de": "Installierte Version",
                     "fr": "Version install&eacute;e",
-                    "nl": "Installed Version"
+                    "nl": "Geinstalleerde versie"
                 },
                 {
                     "token": "NEW_VERSION",
                     "en": "New Version",
                     "de": "neue Version",
                     "fr": "nouvelle version",
-                    "nl": "New Version"
+                    "nl": "Nieuwe versie"
                 },
                 {
                     "token": "LANGUAGE",
                     "en": "Language",
                     "de": "Sprache",
                     "fr": "Langue",
-                    "nl": "Language"
+                    "nl": "Taal"
                 },
                 {
                     "token": "BTN_UPDATE",
@@ -3930,42 +3930,42 @@
                     "en": "Download latest Release versions (without login)",
                     "de": "Lade die letzte Releaseversion herunter (ohne Login)",
                     "fr": "T&eacute;l&eacute;chargez les derni&egrave;res versions de release (sans connexion)",
-                    "nl": "Download latest Release versions (without login)"
+                    "nl": "Download meest recente release versie (zonder login)"
                 },
                 {
                     "token": "INSTALLED_VERSION",
                     "en": "installed version (original filename)",
                     "de": "aktuell installierte Version",
                     "fr": "version install&eacute;e (nom de fichier d'origine)",
-                    "nl": "installed version (original filename)"
+                    "nl": "geinstaleerde versie (originele bestandsnaam)"
                 },
                 {
                     "token": "UPDATE_STARTED",
                     "en": "update started",
                     "de": "Aktualisierung gestartet",
                     "fr": "la mise &agrave; jour a commenc&eacute;",
-                    "nl": "update started"
+                    "nl": "update gestart"
                 },
                 {
                     "token": "UPDATE_MODAL",
                     "en": "Warning",
                     "de": "Warnung",
                     "fr": "Avertissement",
-                    "nl": "Warning"
+                    "nl": "Waarschuwing"
                 },
                 {
                     "token": "WARN_DIFF_ENV",
                     "en": "your environment may not match the update file!",
                     "de": "Die ausgew&auml;hlte Firmware passt u.U. nicht zum Chipsatz!",
                     "fr": "votre environnement peut ne pas correspondre au fichier de mise &agrave; jour!",
-                    "nl": "your environment may not match the update file!"
+                    "nl": "Jouw omgeving komt mogelijk niet overeen met het update bestand!"
                 },
                 {
                     "token": "CONTIUE",
                     "en": "continue",
                     "de": "fortfahren",
                     "fr": "continuer",
-                    "nl": "continue"
+                    "nl": "verder"
                 },
                 {
                     "token": "CANCEL",
@@ -3979,14 +3979,14 @@
                     "en": "Installing Update",
                     "de": "Update wird installiert",
                     "fr": "Installation de la mise &agrave; jour",
-                    "nl": "Installing Bijwerken"
+                    "nl": "Update aan het installeren"
                 },
                 {
                     "token": "WAIT_BACK_ONLINE",
                     "en": "wait until Ahoy is back online",
                     "de": "Warte, bis Ahoy wieder verbunden ist",
                     "fr": "attendez qu'Ahoy soit de nouveau en ligne",
-                    "nl": "wait until Ahoy is terug online"
+                    "nl": "Wacht tot Ahoy weer online is"
                 },
                 {
                     "token": "SUCCESS",
@@ -4012,21 +4012,21 @@
                     "en": "Every",
                     "de": "Alle",
                     "fr": "Chaque",
-                    "nl": "Every"
+                    "nl": "Elke"
                 },
                 {
                     "token": "UPDATE_SECS",
                     "en": "seconds the values are updated",
                     "de": "Sekunden werden die Daten aktualisiert",
                     "fr": "secondes, les valeurs sont mises &agrave; jour",
-                    "nl": "seconds the values are updated"
+                    "nl": "seconde worden de waardes bijgewerkt"
                 },
                 {
                     "token": "TOTAL",
                     "en": "TOTAL",
                     "de": "GESAMT",
                     "fr": "TOTAL",
-                    "nl": "TOTAL"
+                    "nl": "TOTAAL"
                 },
                 {
                     "token": "AC_POWER",
@@ -4040,14 +4040,14 @@
                     "en": "Yield Day",
                     "de": "Tagesertrag",
                     "fr": "rendement du jour ",
-                    "nl": "Yield Day"
+                    "nl": "Opbrengst dag"
                 },
                 {
                     "token": "YIELD_TOTAL",
                     "en": "Yield Total",
                     "de": "Gesamtertrag",
                     "fr": "rendement total",
-                    "nl": "Yield Total"
+                    "nl": "Opbrengst totaal"
                 },
                 {
                     "token": "MAX_POWER",
@@ -4068,35 +4068,35 @@
                     "en": "Reactive Power",
                     "de": "Blindleistung",
                     "fr": "Puissance r&eacute;active",
-                    "nl": "Reactive Vermogen"
+                    "nl": "Reactieve Vermogen"
                 },
                 {
                     "token": "ACTIVE_INVERTERS",
                     "en": "active inverters",
                     "de": "aktive Wechselrichter",
                     "fr": "onduleurs actifs",
-                    "nl": "active inverters"
+                    "nl": "actieve omvormers"
                 },
                 {
                     "token": "ACTIVE_POWER_CONTROL",
                     "en": "Active Power Control",
                     "de": "Leistungsbegrenzung",
                     "fr": "Contr&ocirc;le de la puissance active",
-                    "nl": "Active Vermogen Control"
+                    "nl": "Actief Vermogen Controle"
                 },
                 {
                     "token": "APC",
                     "en": "APC",
                     "de": "Limit",
                     "fr": "APC",
-                    "nl": "APC"
+                    "nl": "AVC"
                 },
                 {
                     "token": "ALARMS",
                     "en": "Alarms",
                     "de": "Meldungen",
                     "fr": "Alarmes",
-                    "nl": "Alarms"
+                    "nl": "Alarmen"
                 },
                 {
                     "token": "MAX_AC_POWER",
@@ -4145,7 +4145,7 @@
                     "en": "Efficiency",
                     "de": "Effizienz",
                     "fr": "Efficacit&eacute;",
-                    "nl": "Efficiency"
+                    "nl": "Efficientie"
                 },
                 {
                     "token": "POWER_FACTOR",
@@ -4180,21 +4180,21 @@
                     "en": "Last received data requested at",
                     "de": "Zuletzt empfangene Daten wurden angefragt am",
                     "fr": "Derni&egrave;res donn&eacute;es demand&eacute;es re&ccedil;ues &agrave;",
-                    "nl": "Last received data requested at"
+                    "nl": "Laatst ontvangen data verzoek om"
                 },
                 {
                     "token": "NOTHING_RECEIVED",
                     "en": "nothing received",
                     "de": "nichts empfangen",
                     "fr": "rien re&ccedil;u",
-                    "nl": "nothing received"
+                    "nl": "niks ontvangen"
                 },
                 {
                     "token": "ALARMS_MODAL",
                     "en": "Alarms of inverter",
                     "de": "Meldungen von Wechselrichter",
                     "fr": "Alarmes de l'onduleur",
-                    "nl": "Alarms of inverter"
+                    "nl": "Alarmen van omvormers"
                 },
                 {
                     "token": "SERIAL",
@@ -4208,7 +4208,7 @@
                     "en": "show",
                     "de": "anzeigen",
                     "fr": "montrer",
-                    "nl": "show"
+                    "nl": "tonen"
                 },
                 {
                     "token": "EVENT",
@@ -4222,7 +4222,7 @@
                     "en": "End",
                     "de": "Ende",
                     "fr": "Fin",
-                    "nl": "End"
+                    "nl": "Einde"
                 },
                 {
                     "token": "HW_NUMBER",
@@ -4236,42 +4236,42 @@
                     "en": "Info for inverter",
                     "de": "Info f&uuml;r Wechselrichter",
                     "fr": "Info pour l'onduleur",
-                    "nl": "Info for inverter"
+                    "nl": "Info van omvormer"
                 },
                 {
                     "token": "VALUE",
                     "en": "Value",
                     "de": "Wert",
                     "fr": "Valeur",
-                    "nl": "Value"
+                    "nl": "Waarde"
                 },
                 {
                     "token": "RANGE",
                     "en": "Range",
                     "de": "Bereich",
                     "fr": "Gamme",
-                    "nl": "Range"
+                    "nl": "Bereik"
                 },
                 {
                     "token": "DEFAULT",
                     "en": "Default",
                     "de": "Standard",
                     "fr": "D&eacute;faut",
-                    "nl": "Default"
+                    "nl": "Standaard"
                 },
                 {
                     "token": "PROFILE_NOT_READ",
                     "en": "Profile was not read until now, maybe turned off",
                     "de": "Grid-Profil wurde bis jetzt noch nicht gelesen oder das Auslesen ist nicht aktiv",
                     "fr": "Le profil n'a pas &eacute;t&eacute; lu jusqu'&agrave; pr&eacute;sent, peut-&ecirc;tre d&eacute;sactiv&eacute;",
-                    "nl": "Profile was not read until now, maybe turned off"
+                    "nl": "Profiel was niet gelezen tot nu, mogelijk uitgeschakeld"
                 },
                 {
                     "token": "UNKNOWN_PROFILE",
                     "en": "Unknown Profile",
                     "de": "Unbekanntes Profil",
                     "fr": "Profil inconnu",
-                    "nl": "Unknown Profile"
+                    "nl": "Onbekend profiel"
                 },
                 {
                     "token": "OPEN_ISSUE",
@@ -4285,14 +4285,14 @@
                     "en": "Grid Profile for inverter",
                     "de": "Grid-Profil f&uuml;r Wechselrichter",
                     "fr": "Profil de r&eacute;seau pour onduleur",
-                    "nl": "Grid Profile for inverter"
+                    "nl": "Grid Profiel voor omvormer"
                 },
                 {
                     "token": "TX_COUNT",
                     "en": "TX count",
                     "de": "Sendez&auml;hler",
                     "fr": "Nombre d'&eacute;missions",
-                    "nl": "TX count"
+                    "nl": "TX teller"
                 },
                 {
                     "token": "RX_SUCCESS",
@@ -4313,14 +4313,14 @@
                     "en": "RX no answer",
                     "de": "keine Antwort",
                     "fr": "r&eacute;ception RX pas de r&eacute;ponse",
-                    "nl": "RX no answer"
+                    "nl": "RX geen antwoord"
                 },
                 {
                     "token": "RX_FRAGMENTS",
                     "en": "RX fragments",
                     "de": "empfangene Fragmente",
                     "fr": "Fragments RX",
-                    "nl": "RX fragments"
+                    "nl": "RX fragmenten"
                 },
                 {
                     "token": "TX_RETRANSMITS",
@@ -4334,21 +4334,21 @@
                     "en": "Inverter loss rate",
                     "de": "Wechselrichter Verlustrate",
                     "fr": "Taux de perte de l'onduleur",
-                    "nl": "Inverter loss rate"
+                    "nl": "Omvormer verlies ratio"
                 },
                 {
                     "token": "DTU_LOSS_RATE",
                     "en": "DTU loss rate",
                     "de": "DTU Verlustrate",
                     "fr": "Taux de perte de DTU",
-                    "nl": "DTU loss rate"
+                    "nl": "DTU verlies ratio"
                 },
                 {
                     "token": "RADIO_STAT_MODAL",
                     "en": "Radio statistics for inverter",
                     "de": "Funkstatistik f&uuml;r Wechselrichter",
                     "fr": "Statistiques radio pour onduleur",
-                    "nl": "Radio statistics for inverter"
+                    "nl": "Radio statistieken voor omvormer"
                 },
                 {
                     "token": "LOST_1",
@@ -4383,14 +4383,14 @@
                     "en": "Keep limit over inverter restart",
                     "de": "Leistungsbegrenzung dauerhaft im Wechselrichter speichern",
                     "fr": "Conserver la limite lors du red&eacute;marrage de l'onduleur",
-                    "nl": "Keep limit over inverter herstarten"
+                    "nl": "Behoud limiet na herstarten"
                 },
                 {
                     "token": "BTN_APPLY",
                     "en": "Apply",
                     "de": "anwenden",
                     "fr": "Appliquer",
-                    "nl": "Apply"
+                    "nl": "Toepassen"
                 },
                 {
                     "token": "CONTROL",
@@ -4411,21 +4411,21 @@
                     "en": "turn off",
                     "de": "ausschalten",
                     "fr": "&eacute;teindre",
-                    "nl": "turn off"
+                    "nl": "uitschakelen"
                 },
                 {
                     "token": "TURN_ON",
                     "en": "turn on",
                     "de": "anschalten",
                     "fr": "allumer",
-                    "nl": "turn on"
+                    "nl": "inschakelen"
                 },
                 {
                     "token": "RESULT",
                     "en": "Result",
                     "de": "Status",
                     "fr": "R&eacute;sultat",
-                    "nl": "Result"
+                    "nl": "Resultaat"
                 },
                 {
                     "token": "MIN_AGO",
@@ -4453,21 +4453,21 @@
                     "en": "Active Power Control for inverter",
                     "de": "Leistungsbegrenzung f&uuml;r Wechselrichter",
                     "fr": "Contr&ocirc;le de puissance active pour onduleur",
-                    "nl": "Active Vermogen Control for inverter"
+                    "nl": "Active Vermogen Control voor omvormer"
                 },
                 {
                     "token": "CMD_RECEIVED_WAIT_ACK",
                     "en": "received command, waiting for inverter acknowledge ...",
                     "de": "Befehl erhalten, warte auf Best&auml;tigung vom Wechselrichter ...",
                     "fr": "commande re&ccedil;ue, en attente d'accus&eacute; de r&eacute;ception de l'onduleur...",
-                    "nl": "received command, waiting for inverter acknowledge ..."
+                    "nl": "commando ontvangen, wachten op omvormer bevestiging ..."
                 },
                 {
                     "token": "COMMAND_RECEIVED",
                     "en": "command received",
                     "de": "Befehl erhalten",
                     "fr": "commande re&ccedil;ue",
-                    "nl": "command received"
+                    "nl": "commando ontvangen"
                 },
                 {
                     "token": "ERROR",
@@ -4481,28 +4481,28 @@
                     "en": "inverter acknowledged active power control command",
                     "de": "Wechselrichter hat die Leistungsbegrenzung akzeptiert",
                     "fr": "l'onduleur a reconnu la commande de contr&ocirc;le de puissance active",
-                    "nl": "inverter acknowledged active power control command"
+                    "nl": "Omvormer heeft actieve vermogens controle erkend"
                 },
                 {
                     "token": "ERR_AUTH",
                     "en": "authentication error",
                     "de": "Authentifizierungsfehler",
                     "fr": "erreur d'authentification",
-                    "nl": "authentication error"
+                    "nl": "authenticatie fout"
                 },
                 {
                     "token": "ERR_INDEX",
                     "en": "inverter index invalid",
                     "de": "Wechselrichterindex ungültig",
                     "fr": "index de l'onduleur invalide",
-                    "nl": "inverter index invalid"
+                    "nl": "omvormer index niet toegestaan"
                 },
                 {
                     "token": "ERR_UNKNOWN_CMD",
                     "en": "unknown cmd",
                     "de": "unbekanntes Kommando",
                     "fr": "commande inconnu",
-                    "nl": "unknown cmd"
+                    "nl": "onbekend cmd"
                 },
                 {
                     "token": "ERR_LIMIT_NOT_ACCEPT",
@@ -4516,7 +4516,7 @@
                     "en": "not logged in, command not possible!",
                     "de": "nicht angemeldet, Kommando nicht m&ouml;glich!",
                     "fr": "non connect&eacute;, commande impossible!",
-                    "nl": "not logged in, command not possible!"
+                    "nl": "niet ingelogd, commando niet mogelijk!"
                 }
             ]
         },
@@ -4528,21 +4528,21 @@
                     "en": "Saving settings...",
                     "de": "Einstellungen werden gespeichert ...",
                     "fr": "Enregistrement des param&egrave;tres...",
-                    "nl": "Saving settings..."
+                    "nl": "Instellingen opslaan..."
                 },
                 {
                     "token": "SUCCESS_SAVED_RELOAD",
                     "en": "Settings successfully saved. Automatic page reload in 3 seconds.",
                     "de": "Einstellungen erfolgreich gespeichert. Automatische Weiterleitung in 3 Sekunden",
                     "fr": "Param&egrave;tres enregistr&eacute;s avec succ&egrave;s. Rechargement automatique de la page en 3 secondes.",
-                    "nl": "Instellingen successfully saved. Automatic page reload in 3 seconds."
+                    "nl": "Instellingen succesvol opgeslagen. Automatisch pagina herlanden over 3 seconcden."
                 },
                 {
                     "token": "SUCCESS_SAVED_REBOOT",
                     "en": "Settings successfully saved. Rebooting. Automatic redirect in",
                     "de": "Einstellungen erfolgreich gespeichert. Automatische Weiterleitung nach Reboot in",
                     "fr": "Param&egrave;tres enregistr&eacute;s avec succ&egrave;s. Red&eacute;marrage. Redirection automatique vers",
-                    "nl": "Instellingen successfully saved. Rebooting. Automatic redirect in"
+                    "nl": "Instellingen succesvol opgeslagen. Opnieuw opstarten. Automatic redirect in"
                 },
                 {
                     "token": "SECONDS",
@@ -4556,7 +4556,7 @@
                     "en": "Failed saving settings",
                     "de": "Fehler beim Speichern",
                     "fr": "&eacute;chec de l'enregistrement des param&egrave;tres",
-                    "nl": "Failed saving settings"
+                    "nl": "Kan instellingen niet opslaan"
                 }
             ]
         },
@@ -4575,14 +4575,14 @@
                     "en": "Lost Password",
                     "de": "Passwort vergessen",
                     "fr": "Mot de passe oubli&eacute;",
-                    "nl": "Lost Wachtwoord"
+                    "nl": "Wachtwoord vergeten"
                 },
                 {
                     "token": "FIRST_INVERTER",
                     "en": "login using the 12-digit serial number of the first configured inverter",
                     "de": "Nutze die 12 Zeichen lange Seriennummer des ersten konfigurierten Wechselrichters",
                     "fr": "Utilisez le num&eacute;ro de s&eacute;rie &agrave; 12 caract&egrave;res du premier onduleur configur&eacute;",
-                    "nl": "login using the 12-digit serial number of the first configured inverter"
+                    "nl": "Inloggen door middel van 12 cijferig serienummer van de eerste geconfigureerde omvormer"
                 },
                 {
                     "token": "BACK",
@@ -4601,28 +4601,28 @@
                     "en": "Total Power",
                     "de": "Gesamtleistung",
                     "fr": "Puissance totale",
-                    "nl": "Total Vermogen"
+                    "nl": "Totaal Vermogen"
                 },
                 {
                     "token": "TOTAL_POWER_DAY",
                     "en": "Total Power Today",
                     "de": "Gesamtleistung heute",
                     "fr": "Puissance totale aujourd'hui",
-                    "nl": "Total Vermogen Today"
+                    "nl": "Totaal Vermogen Vandaag"
                 },
                 {
                     "token": "TOTAL_YIELD_PER_HOUR",
                     "en": "Total Yield per Hour",
                     "de": "Gesamtertrag pro Stunde",
                     "fr": "Rendement total par heure",
-                    "nl": "Total Yield per Hour"
+                    "nl": "Total opgebracht per uur"
                 },
                 {
                     "token": "TOTAL_YIELD_PER_DAY",
                     "en": "Total Yield per day",
                     "de": "Gesamtertrag pro Tag",
                     "fr": "Production totale par jour",
-                    "nl": "Total Yield per day"
+                    "nl": "Totale opbrengst per dag"
                 },
                 {
                     "token": "MAXIMUM",
@@ -4636,21 +4636,21 @@
                     "en": "Last value",
                     "de": "Letzter Wert",
                     "fr": "Derni&egrave;re valeur",
-                    "nl": "Last value"
+                    "nl": "Laatste waarde"
                 },
                 {
                     "token": "YIELD_DAY",
                     "en": "Yield day",
                     "de": "Tagesertrag",
                     "fr": "production du jour",
-                    "nl": "Yield day"
+                    "nl": "Opbrengst vandaag"
                 },
                 {
                     "token": "LAST_DATA",
                     "en": "Last Data",
                     "de": "Letzte Daten",
                     "fr": "Derni&egrave;res donn&eacute;es",
-                    "nl": "Last Data"
+                    "nl": "Laatste data"
                 }
             ]
         },
@@ -4697,14 +4697,14 @@
                     "en": "enabled",
                     "de": "aktiviert",
                     "fr": "activ&eacute;",
-                    "nl": "enabled"
+                    "nl": "ingeschakeld"
                 },
                 {
                     "token": "DISABLED",
                     "en": "disabled",
                     "de": "deaktiviert",
                     "fr": "d&eacute;sactiv&eacute;",
-                    "nl": "disabled"
+                    "nl": "uitgeschakeld"
                 }
             ]
         },
@@ -4744,14 +4744,14 @@
                     "en": "normal",
                     "de": "Normal",
                     "fr": "normale",
-                    "nl": "normal"
+                    "nl": "normaal"
                 },
                 {
                     "token": "BAT_STATE_NORMAL",
                     "en": "normal",
                     "de": "Normal",
                     "fr": "normale",
-                    "nl": "normal"
+                    "nl": "normaal"
                 },
                 {
                     "token": "BAT_CFG_SWITCH",
@@ -4779,14 +4779,14 @@
                     "en": "On",
                     "de": "Ein",
                     "fr": "Sur",
-                    "nl": "On"
+                    "nl": "Aan"
                 },
                 {
                     "token": "BTN_OFF",
                     "en": "Off",
                     "de": "Aus",
                     "fr": "D&eacute;sactiv&eacute;",
-                    "nl": "Off"
+                    "nl": "Uit"
                 }
             ]
         },
@@ -4798,28 +4798,28 @@
                     "en": "On",
                     "de": "Ein",
                     "fr": "allumer",
-                    "nl": "On"
+                    "nl": "Aan"
                 },
                 {
                     "token": "BTN_OFF",
                     "en": "Off",
                     "de": "Aus",
                     "fr": "D&eacute;sactiv&eacute;",
-                    "nl": "Off"
+                    "nl": "Uit"
                 },
                 {
                     "token": "ZE_MODE_SLEEP",
                     "en": "sleep",
                     "de": "Standby",
                     "fr": "dormir",
-                    "nl": "sleep"
+                    "nl": "slaap"
                 },
                 {
                     "token": "ZE_MODE_NORMAL",
                     "en": "normal",
                     "de": "Normal",
                     "fr": "normale",
-                    "nl": "normal"
+                    "nl": "normaal"
                 },
                 {
                     "token": "ZE_GROUP_MODE",
@@ -4866,14 +4866,14 @@
                     "en": "target value",
                     "de": "Soll-Wert",
                     "fr": "valeur cible",
-                    "nl": "target value"
+                    "nl": "doelwaarde"
                 },
                 {
                     "token": "CON_CFG_ISTWERTVALUE",
                     "en": "current value",
                     "de": "Ist-Wert",
                     "fr": "valeur actuelle",
-                    "nl": "current value"
+                    "nl": "huidige waarde"
                 },
                 {
                     "token": "CON_CFG_POWER",
@@ -4894,14 +4894,14 @@
                     "en": "enabled",
                     "de": "aktiviert",
                     "fr": "activ&eacute;",
-                    "nl": "enabled"
+                    "nl": "ingeschakeld"
                 },
                 {
                     "token": "DISABLED",
                     "en": "disabled",
                     "de": "deaktiviert",
                     "fr": "d&eacute;sactiv&eacute;",
-                    "nl": "disabled"
+                    "nl": "uitgeschakeld"
                 }
             ]
         },
@@ -4948,14 +4948,14 @@
                     "en": "enabled",
                     "de": "aktiviert",
                     "fr": "activ&eacute;",
-                    "nl": "enabled"
+                    "nl": "ingeschakeld"
                 },
                 {
                     "token": "DISABLED",
                     "en": "disabled",
                     "de": "deaktiviert",
                     "fr": "d&eacute;sactiv&eacute;",
-                    "nl": "disabled"
+                    "nl": "uitgeschakeld"
                 }
             ]
         },
@@ -5002,14 +5002,14 @@
                     "en": "enabled",
                     "de": "aktiviert",
                     "fr": "activ&eacute;",
-                    "nl": "enabled"
+                    "nl": "ingeschakeld"
                 },
                 {
                     "token": "DISABLED",
                     "en": "disabled",
                     "de": "deaktiviert",
                     "fr": "d&eacute;sactiv&eacute;",
-                    "nl": "disabled"
+                    "nl": "uitgeschakeld"
                 }
             ]
         }
