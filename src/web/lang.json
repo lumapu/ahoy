@@ -438,7 +438,7 @@
                     "en": "Reboot Ahoy at midnight",
                     "de": "mitternachts neu starten",
                     "fr": "Red&eacute;marrage Ahoy &acirc; minuit",
-                    "nl": "Herstart Ahoy op middernacht"
+                    "nl": "Herstart Ahoy om middernacht"
                 },
                 {
                     "token": "DARK_MODE",
@@ -3750,7 +3750,7 @@
                     "en": "You are using development version",
                     "de": "Du verwendest eine Entwicklerversion",
                     "fr": "Vous utilisez la version de d&eacute;veloppement",
-                    "nl": "Je gebruikt een ontwikkelaarsversie"
+                    "nl": "Je gebruikt ontwikkelaarsversie"
                 },
                 {
                     "token": "DEV_ISSUE_RELEASE_VERSION",
@@ -3827,7 +3827,7 @@
                     "en": "sleeping",
                     "de": "Nachtschaltung",
                     "fr": "dormir",
-                    "nl": "slapen"
+                    "nl": "slaapstand"
                 },
                 {
                     "token": "NOT_ENABLED",
@@ -4173,7 +4173,7 @@
                     "en": "Max Temperature",
                     "de": "Maximale Temperatur",
                     "fr": "Temp&eacute;rature maximale",
-                    "nl": "Max Temperature"
+                    "nl": "Max Temperatuur"
                 },
                 {
                     "token": "LAST_RECEIVED",
