@@ -172,14 +172,17 @@ bool PubMqtt::publish(const char *subTopic, const char *payload, bool retained, 
     if(!this->enabled)
         return false;
 
+    std::string sTopic = subTopic;
+    SettingBase::cleanMqttTopic(sTopic);
+
     if((!this->config->enableRetain) && (this->config->topic != this->lwtTopic))
         retained = false;
 
     std::string fullTopic;
     if (addTopic)
-        fullTopic = this->config->topic + "/" + subTopic;
+        fullTopic = this->config->topic + "/" + sTopic;
     else
-        fullTopic = subTopic;
+        fullTopic = sTopic;
 
     uint32_t time = millis();
     this->client.publish(fullTopic.c_str(), qos, retained, payload);
