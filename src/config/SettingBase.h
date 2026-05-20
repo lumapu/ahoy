@@ -154,6 +154,7 @@ class SettingBase {
         // note: char *str needs to be at least 16 bytes long
         void ip2Char(uint8_t ip[], char *str);
         void ip2Arr(uint8_t ip[], const char *ipStr);
+        void cleanMqttTopic(std::string& str);
 
         double round1(double value);
         double round3(double value);

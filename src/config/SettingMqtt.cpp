@@ -49,4 +49,6 @@ void SettingMqtt::fromJson(JsonObject obj, bool fromFile) {
     getString(obj, F("topic"), this->topic);
     getVal<bool>(obj, F("json"), &this->json);
     getVal<bool>(obj, F("retain"), &this->enableRetain);
+
+    cleanMqttTopic(this->topic);
 }

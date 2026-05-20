@@ -8,6 +8,8 @@
 #else
 #include <ESP8266WiFi.h> // get MAC address
 #endif
+#include <algorithm>
+
 #include "SettingBase.h"
 #include "config.h"
 
@@ -78,6 +80,23 @@ void SettingBase::ip2Arr(uint8_t ip[], const char *ipStr) {
             ip[0] = static_cast<uint8_t>(atoi(ipStr));
         else if(ipStr[i] == '.')
             ip[p++] = static_cast<uint8_t>(atoi(&ipStr[i+1]));
+    }
+}
+
+void SettingBase::cleanMqttTopic(std::string& str) {
+    if (str.empty()) return;
+
+    // check all characters expect the last one
+    for (size_t i = 0; i < str.length() - 1; ++i) {
+        if (str[i] == ' ' || str[i] == '+' || str[i] == '#') {
+            str[i] = '-';
+        }
+    }
+
+    // check the last character - it is allowed to be '#'
+    char& lastChar = str.back();
+    if (lastChar == ' ' || lastChar == '+') {
+        lastChar = '-';
     }
 }
 

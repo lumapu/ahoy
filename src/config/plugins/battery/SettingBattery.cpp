@@ -97,6 +97,10 @@ void SettingBattery::fromJson(JsonObject obj, bool fromFile) {
                     getVal<float>(objCfg, "limitOn", (float*)(&cfg->limitOn));
                     getVal<float>(objCfg, "limitOff", (float*)(&cfg->limitOff));
 
+                    cleanMqttTopic(cfg->topicSoC);
+                    cleanMqttTopic(cfg->topicU);
+                    cleanMqttTopic(cfg->topicP);
+
                     // Replace the old configuration with the new one
                     if (oldCfg != nullptr)
                         this->bat->replaceCfg(std::move(cfg));
