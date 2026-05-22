@@ -42,17 +42,21 @@ SettingChanges::SettingChange SettingWireGuard::getChangeFlag() const {
 
 void SettingWireGuard::toJson(JsonObject obj, bool includePassword) {
     obj["enabled"] = this->enabled;
+
     // Interface
     obj[F("interface_address")] = this->interface_address;
     obj[F("interface_gateway")] = this->interface_gateway;
-    obj[F("interface_private_key")] = this->interface_private_key;
     obj[F("interface_dns")] = this->interface_dns;
     obj[F("interface_mtu")] = this->interface_mtu;
+    if(includePassword)
+        obj[F("interface_private_key")] = this->interface_private_key;
+
     // Peer
-    obj[F("peer_public_key")] = this->peer_public_key;
     obj[F("peer_allowed_ips")] = this->peer_allowed_ips;
     obj[F("peer_endpoint")] = this->peer_endpoint;
     obj[F("peer_persistent_keepalive")] = this->peer_persistent_keepalive;
+    if(includePassword)
+        obj[F("peer_public_key")] = this->peer_public_key;
 }
 
 

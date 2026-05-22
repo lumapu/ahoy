@@ -2940,6 +2940,13 @@
                     "nl": "KeepAlive"
                 },
                 {
+                    "token": "KEY_UNCHANGED",
+                    "en": "Key unchanged",
+                    "de": "Schl&uuml;ssel unverändert",
+                    "fr": "Cl&eacute; inchang&eacute;e",
+                    "nl": "Sleutel ongewijzigd"
+                },
+                {
                     "token": "BTN_ADD",
                     "en": "add",
                     "de": "hinzuf&uuml;gen",

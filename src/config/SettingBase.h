@@ -125,12 +125,16 @@ class SettingBase {
                 return;
 
             // Special password handling
-            if ((strncmp(key, "pwd", 4) == 0) || (strncmp(key, "ap_pwd", 7) == 0)) {
+            size_t len = strlen(key);
+            if ((strncmp(key, "pwd", 4) == 0)
+                || (strncmp(key, "ap_pwd", 7) == 0)
+                || (len >= 4 && strcmp(key + len - 4, "_key") == 0))
+            {
                 if (raw[0] == '\0')
-                    return; // empty password
+                    return; // empty password / key, do not change destination
 
                 if (strcmp(raw, "del") == 0) {
-                    dst.clear(); // clear / delete password
+                    dst.clear(); // clear / delete password / key
                     return;
                 }
             }
