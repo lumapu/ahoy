@@ -59,7 +59,7 @@ AhoyInverterInfo::AhoyInverterInfo(const HmSerial &serial)
         case 0x14:
             this->generation = Generation::HMS;
             if(this->serial.b[4] == 0x10)
-                this->numCh = 2; // HMS1000-2T
+                this->numCh = 2; // HMS1000-2T / HMS800-2T
             break;
         default:   this->generation = Generation::UNKOWN; break;
     }
