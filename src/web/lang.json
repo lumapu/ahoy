@@ -2872,7 +2872,7 @@
                 {
                     "token": "WG_INTERFACE_ADDRESS",
                     "en": "Address",
-                    "de": "Addresse",
+                    "de": "Adresse",
                     "fr": "Addresse",
                     "nl": "Adres"
                 },
@@ -2886,7 +2886,7 @@
                 {
                     "token": "WG_INTERFACE_PRIVATE_KEY",
                     "en": "PrivateKey",
-                    "de": "PrivateKey",
+                    "de": "Privater Schl&uuml;ssel",
                     "fr": "Cl&eacute; priv&eacute;e",
                     "nl": "PrivateKey"
                 },
@@ -2920,10 +2920,10 @@
                 },
                 {
                     "token": "WG_PEER_ALLOWED_IPS",
-                    "en": "AllowedIPs",
-                    "de": "ErlaubteIPs",
-                    "fr": "autoris&eacute;IPs",
-                    "nl": "AllowedIPs"
+                    "en": "Allowed IPs",
+                    "de": "Erlaubte IPs",
+                    "fr": "autoris&eacute; IPs",
+                    "nl": "Allowed IPs"
                 },
                 {
                     "token": "WG_PEER_ENDPOINT",
@@ -2942,7 +2942,7 @@
                 {
                     "token": "KEY_UNCHANGED",
                     "en": "Key unchanged",
-                    "de": "Schl&uuml;ssel unverändert",
+                    "de": "Schl&uuml;ssel unver&auml;ndert",
                     "fr": "Cl&eacute; inchang&eacute;e",
                     "nl": "Sleutel ongewijzigd"
                 },
