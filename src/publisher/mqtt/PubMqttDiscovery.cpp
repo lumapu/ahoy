@@ -15,7 +15,7 @@ PubMqttDiscovery::PubMqttDiscovery(IApp* app, HmSystem* sys, PublishFunc publish
 {
 }
 
-void PubMqttDiscovery::sendConfig(std::string devName, std::string mqttTopic, std::map<DataManagement::SubscriptionTopic, DataManagement::DataPoint>& data) {
+void PubMqttDiscovery::sendConfig(const std::string devName, const std::string mqttTopic, std::map<DataManagement::SubscriptionTopic, DataManagement::DataPoint>& data) {
     char buf[100];
 
     for(auto& [topic, point] : data) {
@@ -92,6 +92,56 @@ void PubMqttDiscovery::sendConfig(std::string devName, std::string mqttTopic, st
 
         yield();
     }
+
+    this->sys->loopThroughInverters([this, devName, mqttTopic](Inverter* iv) {
+        sendPowerLimitConfig(devName, mqttTopic, iv);
+    });
+}
+
+void PubMqttDiscovery::sendPowerLimitConfig(const std::string devName, const std::string mqttTopic, Inverter* iv) {
+    if(nullptr == iv)
+        return;
+
+    char buf[128];
+
+    StaticJsonDocument<768> doc;
+    JsonObject obj = doc.to<JsonObject>();
+
+    snprintf(buf, sizeof(buf), "%llx", iv->info.serial.u64);
+    std::string ids = buf;
+
+    snprintf(buf, sizeof(buf), "%s_power_limit", devName.c_str());
+    std::string uniqueId = buf;
+    obj["unique_id"] = uniqueId;
+
+    obj["name"] = iv->name + " active power control";
+
+    snprintf(buf, sizeof(buf), "%s/%s/Status/ActivePowerControl", mqttTopic.c_str(), iv->name.c_str());
+    obj["stat_t"] = String(buf);
+
+    snprintf(buf, sizeof(buf), "%s/%s/control/limit", mqttTopic.c_str(), iv->name.c_str());
+    obj["cmd_t"] = String(buf);
+
+    obj["min"] = 0.0;
+    obj["max"] = 100.0;
+    obj["step"] = 0.1;
+
+    obj["unit_of_meas"] = "%";
+    obj["mode"] = "slider";
+    obj["retain"] = false;
+
+
+    JsonObject dev = obj.createNestedObject("dev");
+    dev["ids"] = ids;
+    dev["name"] = iv->name;
+    dev["mdl"] = iv->name;
+    dev["mf"] = "Hoymiles";
+
+    String json;
+    serializeJson(doc, json);
+
+    snprintf(buf, sizeof(buf), "%s/number/%s/power_limit/config", MQTT_DISCOVERY_PREFIX, iv->name.c_str());
+    publish(buf, json.c_str(), true, false);
 }
 
 const char* PubMqttDiscovery::fieldToDeviceClass(const AhoyLib::InverterField& field) {

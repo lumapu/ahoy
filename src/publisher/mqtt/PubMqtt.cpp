@@ -318,10 +318,6 @@ void PubMqtt::onConnect(bool sessionPreset) {
     publishWithDevName("version", VERSION_STRING);
     publishWithDevName("ip_addr", this->app->getIp().c_str(), true);
 
-    snprintf(this->val.data(), this->val.size(), "%s/ctrl/#", deviceName.c_str());
-    subscribe(this->val.data(), QOS_2);
-    subscribe(SubscriptionSetTime);
-
     Timer.everyMin([this]() {
         DynamicJsonDocument doc(2000);
         JsonObject obj = doc.to<JsonObject>();

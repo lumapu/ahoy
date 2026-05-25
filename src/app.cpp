@@ -273,6 +273,15 @@ void app::setup() {
             if(this->mqttEnabled)
                 this->mMqtt.onNetworkConnectionChanged(connected);
         });
+
+        std::string topic;
+        mSys.loopThroughInverters([this, &topic](Inverter* iv) {
+            topic = iv->name + "/control/#";
+            mMqtt.subscribe(topic, PubMqtt::QOS_2);
+        });
+
+        topic = mConfig->sys.deviceName + "/control/reboot";
+        mMqtt.subscribe(topic, PubMqtt::QOS_2);
     });
     #endif
 
@@ -615,73 +624,55 @@ void app::mqttSubRxCb(const std::string& topic, const std::string& payload, size
             return;
     }
 
-    std::string baseTopic = mConfig->mqtt.topic + "/ctrl";
+    std::string baseTopic = mConfig->mqtt.topic + "/";
 
-    if (topic.compare(0, baseTopic.length(), baseTopic) == 0){
-        // tmpTopic ist der Rest nach baseTopic
-        std::string tmpTopic = topic.substr(baseTopic.length());
+    if (topic.compare(0, baseTopic.length(), baseTopic) != 0)
+        return; // not Ahoy
 
-        auto msgTopicParts = splitTopic(tmpTopic, '/');
+    auto part = splitTopic(topic, '/');
 
-        if (msgTopicParts.size() == 2) {
-            // /cmd/id
-            uint8_t IvID = 0xff;
-            try {
-                IvID = static_cast<uint8_t>(std::stoi(msgTopicParts[1]));
-            } catch (...) {
-                return;
-            }
+    if (part.size() >= 4) {
+        if(part[2] != "control")
+            return;
 
-            Inverter *iv = mSys.findInverterById(IvID);
-            if (iv == nullptr) {
-                // TODO: Log
-                return;
-            }
-
-            // /limit/id
-            if (msgTopicParts[0] == "limit") {
-                Log.info(DebugPrint::Function::Mqtt, "mqtt: limit #%d to %s", IvID, payload.c_str());
-                if (!payload.empty()) {
-                    iv->powerLimitSetPoint[0] = static_cast<uint16_t>(std::stoi(payload) * 10.0);
-                    if (payload.back() == 'W') iv->powerLimitSetPoint[1] = AbsolutNonPersistent;
-                    else if (payload.back() == '%') iv->powerLimitSetPoint[1] = RelativNonPersistent;
-                    if (iv->setDevControlRequest(ActivePowerContr)) triggerTickSend(iv->getIndex());
-                }
-            }
-
-            // /power/id
-            if (msgTopicParts[0] == "power") {
-                Log.info(DebugPrint::Function::Mqtt, "mqtt: power #%d to %s", IvID, payload.c_str());
-                if (payload == "1" || payload == "true") {
-                    if (iv->setDevControlRequest(TurnOn)) triggerTickSend(iv->getIndex());
-                }
-                else if (payload == "0" || payload == "false") {
-                    if (iv->setDevControlRequest(TurnOff)) triggerTickSend(iv->getIndex());
-                }
-                return;
-            }
-
-
-            // /restart/id
-            if (msgTopicParts[0] == "restart") {
-                Log.info(DebugPrint::Function::Mqtt, "mqtt: restart #%d", IvID);
-                if (payload == "1" || payload == "true") {
-                    if (iv->setDevControlRequest(Restart)) triggerTickSend(iv->getIndex());
-                    mMqtt.publish(topic.c_str(), "received", false, PubMqtt::QOS_2);
-                }
-            }
-
-        }
-
-        if (msgTopicParts.size() == 1) { // restart Ahoy
-            // /restart
-            if (msgTopicParts[0] == "restart") {
-                Log.info(DebugPrint::Function::Mqtt, "mqtt: restart Ahoy");
-                if (payload == "1" || payload == "true") {
+        if(part[1].compare(mConfig->sys.deviceName) == 0) {
+            // restart Ahoy
+            if (part[3] == "restart") {
+                if ((payload == "1") || (payload == "true")) {
                     mMqtt.publish(topic.c_str(), "received", false, PubMqtt::QOS_2);
                     setRebootFlag();
                 }
             }
+        } else {
+            mSys.loopThroughInverters([this, part, payload, topic](Inverter* iv) {
+                if(part[1].compare(iv->name) == 0) {
+                    Log.info(DebugPrint::Function::Mqtt, "%s #%d to %s", part[3].c_str(), iv->getIndex(), payload.c_str());
+                    if(part[3] == "limit") {
+                        if (!payload.empty()) {
+                            iv->powerLimitSetPoint[0] = static_cast<uint16_t>(std::stof(payload) * 10.0);
+                            iv->powerLimitSetPoint[1] = RelativNonPersistent;
+                            if (payload.back() == 'W')
+                                iv->powerLimitSetPoint[1] = AbsolutNonPersistent;
+
+                            if (iv->setDevControlRequest(ActivePowerContr))
+                                triggerTickSend(iv->getIndex());
+                        }
+                    } else if(part[3] == "power") {
+                        if ((payload == "1") || (payload == "true")) {
+                            if (iv->setDevControlRequest(TurnOn))
+                                triggerTickSend(iv->getIndex());
+                        } else if ((payload == "0") || (payload == "false")) {
+                            if (iv->setDevControlRequest(TurnOff))
+                                triggerTickSend(iv->getIndex());
+                        }
+                    } else if(part[3] == "restart") {
+                        if ((payload == "1") || (payload == "true")) {
+                            if (iv->setDevControlRequest(Restart)) triggerTickSend(iv->getIndex());
+                            mMqtt.publish(topic.c_str(), "received", false, PubMqtt::QOS_2);
+                        }
+                    }
+                }
+            });
         }
     }
 }

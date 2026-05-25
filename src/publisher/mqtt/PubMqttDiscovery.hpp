@@ -52,9 +52,10 @@ class PubMqttDiscovery {
         PubMqttDiscovery(IApp* app, HmSystem* sys, PublishFunc publish);
         virtual ~PubMqttDiscovery() = default;
 
-        void sendConfig(std::string devName, std::string mqttTopic, std::map<DataManagement::SubscriptionTopic, DataManagement::DataPoint>& data);
+        void sendConfig(const std::string devName, const std::string mqttTopic, std::map<DataManagement::SubscriptionTopic, DataManagement::DataPoint>& data);
 
     private:
+        void sendPowerLimitConfig(const std::string devName, const std::string mqttTopic, Inverter* iv);
         const char* fieldToDeviceClass(const AhoyLib::InverterField& field);
 
     private:
