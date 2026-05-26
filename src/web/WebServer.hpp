@@ -82,7 +82,7 @@ class WebServer : public Component {
         void loop();
         void lastWill();
 
-        void debugLogCallback(DebugPrint::Level level, uint64_t timestamp, const char* msg);
+        void debugLogCallback(const DebugPrint::Level& level, const uint64_t& timestamp, const DebugPrint::Function& function, const char* msg);
         void setNetworkState(bool connected);
 
         AsyncWebServer *getWebSrvPtr(void);

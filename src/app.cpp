@@ -92,12 +92,12 @@ void app::setup() {
     registerComponent(&Timer, []() { Timer.setup(); });
 
     registerComponent(&Log, nullptr, [this]() { Log.loop(); });
-    Log.setup(this, [this](DebugPrint::Level level, uint64_t timestamp, const char* msg) {
+    Log.setup(this, [this](const DebugPrint::Level& level, const uint64_t& timestamp, const DebugPrint::Function& function, const char* msg) {
         #if defined(ENABLE_SYSLOG)
-        this->syslog.callback(level, timestamp, msg);
+        this->syslog.callback(level, timestamp, function, msg);
         #endif
         #if defined(FEATURE_WEBSERIAL)
-        this->web.debugLogCallback(level, timestamp, msg);
+        this->web.debugLogCallback(level, timestamp, function, msg);
         #endif
     });
 

@@ -38,7 +38,7 @@ void DebugPrint::loop() {
 
             #if defined (FEATURE_WEBSERIAL) || defined(ENABLE_SYSLOG)
             if(nullptr != this->callback)
-                (callback)(msg.level, msg.timestamp, msg.text);
+                (callback)(msg.level, msg.timestamp, msg.function, msg.text);
             #endif
 
             yield();
@@ -58,7 +58,7 @@ void DebugPrint::setLogLevel(Level level) {
 void DebugPrint::setFunctionFilter(JsonArray filterArray) {
     Function filter = Function::None;
     for (const auto& item : filterArray) {
-        std::string moduleName = item.as<std::string>();
+        std::string_view moduleName = item.as<std::string_view>();
         for (const auto& info : this->functionInfo) {
             if (moduleName == info.name) {
                 filter = static_cast<Function>(static_cast<uint16_t>(filter) | static_cast<uint16_t>(info.function));
@@ -87,6 +87,15 @@ String DebugPrint::levelToString(Level level) {
     }
 }
 
+const char* DebugPrint::getFunctionStr(Function function) {
+    for(const auto& elm : functionInfo) {
+        if(elm.function == function)
+            return elm.name.data();
+    }
+
+    return "n/a";
+}
+
 void DebugPrint::moduleList(JsonObject obj) const {
     JsonArray arr = obj.createNestedArray("modules");
     for (const auto& info : this->functionInfo) {
@@ -94,30 +103,12 @@ void DebugPrint::moduleList(JsonObject obj) const {
     }
 }
 
-// void DebugPrint::error(const char* format, ...) {
-//     va_list args;
-//     va_start(args, format);
-//     addLogMessage(Level::Error, Function::Unfiltered, format, args);
-//     va_end(args);
-// }
-
 void DebugPrint::error(Function filter, const char* format, ...) {
     va_list args;
     va_start(args, format);
     addLogMessage(Level::Error, filter, format, args);
     va_end(args);
 }
-
-// void DebugPrint::warn(const char* format, ...) {
-//     #if (COMP_LOG_LEVEL >= LOG_WARN)
-//     if(static_cast<uint8_t>(this->logLevel) >= static_cast<uint8_t>(Level::Warning)) {
-//         va_list args;
-//         va_start(args, format);
-//         addLogMessage(Level::Warning, Function::Unfiltered, format, args);
-//         va_end(args);
-//     }
-//     #endif
-// }
 
 void DebugPrint::warn(Function filter, const char* format, ...) {
     #if (COMP_LOG_LEVEL >= LOG_WARN)
@@ -129,17 +120,6 @@ void DebugPrint::warn(Function filter, const char* format, ...) {
     }
     #endif
 }
-
-// void DebugPrint::info(const char* format, ...) {
-//     #if (COMP_LOG_LEVEL >= LOG_INFO)
-//     if(static_cast<uint8_t>(this->logLevel) >= static_cast<uint8_t>(Level::Info)) {
-//         va_list args;
-//         va_start(args, format);
-//         addLogMessage(Level::Info, Function::Unfiltered, format, args);
-//         va_end(args);
-//     }
-//     #endif
-// }
 
 void DebugPrint::info(Function filter, const char* format, ...) {
     #if (COMP_LOG_LEVEL >= LOG_INFO)
@@ -174,12 +154,12 @@ void DebugPrint::verbose(Function filter, const char* format, ...) {
     #endif
 }
 
-void DebugPrint::addLogMessage(Level level, Function filter, const char* format, va_list args) {
+void DebugPrint::addLogMessage(Level level, Function function, const char* format, va_list args) {
     if(nullptr != this->app) {
-        Function currentFilter = this->functionFilter.load();
+        uint16_t currentFilter = static_cast<uint16_t>(this->functionFilter.load());
 
-        if ((Level::Error == level) || (Level::Warning == level) || (Level::Info == level)
-            || ((static_cast<uint16_t>(currentFilter) & static_cast<uint16_t>(filter)) == static_cast<uint16_t>(filter)))
+        if ((Level::Error == level) || (Level::Warning == level)
+            || ((currentFilter & static_cast<uint16_t>(function)) == static_cast<uint16_t>(function)))
         {
             va_list argsCopy;
             va_copy(argsCopy, args);
@@ -200,7 +180,7 @@ void DebugPrint::addLogMessage(Level level, Function filter, const char* format,
             size_t offset = 0;
             while (offset < static_cast<size_t>(len)) {
                 size_t chunkLen = std::min<size_t>(LogMsgLength - 1, len - offset);
-                LogMessage msg{Timer.getTimestampMs(), (offset == 0) ? level : Level::Splitted};
+                LogMessage msg{Timer.getTimestampMs(), (offset == 0) ? level : Level::Splitted, function};
 
                 memcpy(msg.text, fullMessage.get() + offset, chunkLen);
                 msg.text[chunkLen] = '\0';
@@ -211,6 +191,7 @@ void DebugPrint::addLogMessage(Level level, Function filter, const char* format,
         }
     }
 }
+
 #else
 void DebugPrint::setup(IApp *app, Callback callback, uint32_t baud) { }
 void DebugPrint::loop() {}

@@ -42,6 +42,7 @@
 class DbgSyslog : public Component {
     public: /*types*/
         using Level = DebugPrint::Level;
+        using Function = DebugPrint::Function;
 
         static constexpr TickType_t LogTimeout = 100; // ms
 
@@ -67,7 +68,7 @@ class DbgSyslog : public Component {
 
         void setNetworkState(bool connected);
 
-        void callback(Level level, uint64_t timestampMs, const char* text);
+        void callback(const Level& level, const uint64_t& timestampMs, const Function& function, const char* text);
 
     private:
         void log(uint8_t facility, uint8_t severity, const char* msg);

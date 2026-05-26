@@ -87,7 +87,7 @@ void DbgSyslog::loop(void) {
         this->lostCnt = lostCnt;
         char warn[20];
         snprintf(warn, 20, "lostCnt: %d", this->lostCnt);
-        callback(Level::Warning, 0, warn);
+        callback(Level::Warning, 0, Function::System, warn);
     }
 }
 
@@ -100,7 +100,7 @@ void DbgSyslog::setNetworkState(bool connected) {
     }
 }
 
-void DbgSyslog::callback(Level level, uint64_t timestampMs, const char* text) {
+void DbgSyslog::callback(const Level& level, const uint64_t& timestampMs, const Function& function, const char* text) {
     if (!this->networkConnected || !this->enabled) {
         return;
     }

@@ -612,7 +612,7 @@ button.close {
     margin: 0 0.7rem 0.7rem
 }
 
-.ts {
+.ts, .func {
     color: #aaa;
 }
 
@@ -1001,7 +1001,7 @@ div.chartdivContainer span {
     }
 
     #console-content {
-        grid-template-columns: auto auto auto 1fr !important;
+        grid-template-columns: auto auto auto auto 1fr !important;
     }
 
     #nav {

@@ -35,6 +35,7 @@ void WebSerial::loop() {
             JsonObject it = arr.createNestedObject();
             it["level"] = DebugPrint::levelToString(msg.level);
             it["ts"] = msg.timestamp;
+            it["func"] = DebugPrint::getFunctionStr(msg.function);
             it["msg"] = String(msg.text);
             if(ThesholdSend > (JsonBufSize - doc.memoryUsage())) {
                 serializeJson(doc, json);
@@ -55,6 +56,7 @@ void WebSerial::loop() {
             JsonObject it = arr.createNestedObject();
             it["level"] = "Warning";
             it["ts"] = 0;
+            it["func"] = "System";
             it["msg"] = String("Lost ") + String(lostCnt) + String(" log messages in the buffer");
             serializeJson(doc, json);
             send2Websocket(json);

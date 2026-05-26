@@ -392,7 +392,7 @@ inline void Communication::printRxInfo(QueueElement *q, packet_t *p) {
             ah::dumpBuf(&msg[pos], 300 - pos, p->packet, p->len);
     } else
         pos += snprintf(&msg[pos], 300 - pos, "%02X %02x", p->packet[0], p->packet[9]);
-    Log.info(DebugPrint::Function::System, msg);
+    Log.info(DebugPrint::Function::Inverter, msg);
 }
 
 
@@ -592,7 +592,7 @@ inline bool Communication::compilePayload(QueueElement *q) {
         if(this->printWholeTrace) {
             ah::dumpBuf(&msg[pos], (300 - pos), this->payload.data(), len);
         }
-        Log.info(DebugPrint::Function::System, msg);
+        Log.info(DebugPrint::Function::Inverter, msg);
     }
 
     return inverterProcessor.processPayload(q->iv, q->cmd, payload.data(), len, rssi, q->ts);

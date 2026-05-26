@@ -69,38 +69,33 @@ class DebugPrint : public Component {
             Simulator   = 0x4000,
             Default     = 0x0001 | 0x0002
         };
-        using Callback = std::function<void(Level, uint64_t, const char*)>;
+        using Callback = std::function<void(const Level&, const uint64_t&, const Function&, const char*)>;
 
     private: /*types*/
             struct FunctionInfo {
-            Function function;
-            std::string_view name;
+                Function function;
+                std::string_view name;
+            };
 
-            constexpr FunctionInfo(Function f, std::string_view n)
-                : function(f)
-                , name(n)
-            {}
-        };
-
-        std::array<FunctionInfo, FUNCTION_INFO_COUNT> functionInfo {{
-            { Function::System, "System" },
-            { Function::Inverter, "Inverter" },
-            { Function::Web, "Web" },
-            { Function::ZeroExport, "ZeroExport" },
-            { Function::Powermeter, "Powermeter" },
-            { Function::Consumer, "Consumer" },
-            { Function::Battery, "Battery" },
-            { Function::Forecast, "Forecast" },
-            { Function::Cashflow, "Cashflow" },
-            { Function::WireGuard, "WireGuard" },
-            { Function::Display, "Display" },
-            { Function::History, "History" },
-            { Function::Mqtt, "Mqtt" },
-            { Function::HttpQueue, "HttpQueue" }
+        static constexpr auto functionInfo = std::array{
+            FunctionInfo{ Function::System, "System" },
+            FunctionInfo{ Function::Inverter, "Inverter" },
+            FunctionInfo{ Function::Web, "Web" },
+            FunctionInfo{ Function::ZeroExport, "ZeroExport" },
+            FunctionInfo{ Function::Powermeter, "Powermeter" },
+            FunctionInfo{ Function::Consumer, "Consumer" },
+            FunctionInfo{ Function::Battery, "Battery" },
+            FunctionInfo{ Function::Forecast, "Forecast" },
+            FunctionInfo{ Function::Cashflow, "Cashflow" },
+            FunctionInfo{ Function::WireGuard, "WireGuard" },
+            FunctionInfo{ Function::Display, "Display" },
+            FunctionInfo{ Function::History, "History" },
+            FunctionInfo{ Function::Mqtt, "Mqtt" },
+            FunctionInfo{ Function::HttpQueue, "HttpQueue" }
             #if defined(ENABLE_SIMULATOR)
-            ,{ Function::Simulator, "Simulator" }
+            ,FunctionInfo{ Function::Simulator, "Simulator" }
             #endif
-        }};
+        };
 
         static constexpr uint8_t TaskPriority = 1; // 1 = low prio
         static constexpr int TaskCoreNumber = 1; // core 1
@@ -111,15 +106,16 @@ class DebugPrint : public Component {
         struct LogMessage {
             Level level;
             uint64_t timestamp;
+            Function function;
             char text[LogMsgLength];
 
-            LogMessage(uint64_t ts, Level lvl)
-                : level(lvl), timestamp(ts)
+            LogMessage(const uint64_t& ts, const Level& lvl, const Function& function)
+                : level(lvl), timestamp(ts), function(function)
             {
             }
 
-            LogMessage(uint64_t ts, Level lvl, const char *msg)
-                : level(lvl), timestamp(ts)
+            LogMessage(const uint64_t& ts, const Level& lvl, const Function& function, const char *msg)
+                : level(lvl), timestamp(ts), function(function)
             {
                 size_t len = std::min(strlen(msg), static_cast<size_t>(LogMsgLength - 1));
                 strncpy(this->text, msg, len);
@@ -139,6 +135,7 @@ class DebugPrint : public Component {
         void setFunctionFilter(Function filter);
 
         static String levelToString(Level level);
+        static const char* getFunctionStr(Function function);
 
         void moduleList(JsonObject obj) const;
 

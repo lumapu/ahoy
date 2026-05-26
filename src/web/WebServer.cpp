@@ -214,7 +214,7 @@ void WebServer::setup(Settings::Config *config
                     #if defined (FEATURE_WEBSERIAL)
                     if (std::none_of(webSocket.begin(), webSocket.end(), [clientId](const auto& pair) { return pair.second == clientId; })) {
                         webSocket.emplace_back(WebsocketType::Console, clientId);
-                        this->ws.text(clientId, "[{\"level\":\"I\",\"ts\":0,\"msg\":\"connected\"}]");
+                        this->ws.text(clientId, "[{\"level\":\"I\",\"ts\":0,\"func\":\"System\",\"msg\":\"connected\"}]");
                     }
                     #endif
                 }
@@ -347,7 +347,7 @@ void WebServer::setup(Settings::Config *config
     Data.subscribe(&this->dashboardSubscriber);
 }
 
-void WebServer::debugLogCallback(DebugPrint::Level level, uint64_t timestamp, const char* msg) {
+void WebServer::debugLogCallback(const DebugPrint::Level& level, const uint64_t& timestamp, const DebugPrint::Function& function, const char* msg) {
     if(!this->networkConnected)
         return;
 
@@ -355,7 +355,7 @@ void WebServer::debugLogCallback(DebugPrint::Level level, uint64_t timestamp, co
     if (std::none_of(webSocket.begin(), webSocket.end(), [](const auto& pair) { return pair.first == WebsocketType::Console; }))
         return;
 
-    this->webSerial.add(WebSerial::LogMessage(timestamp, level, msg));
+    this->webSerial.add(WebSerial::LogMessage(timestamp, level, function, msg));
     #endif
 }
 
