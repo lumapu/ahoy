@@ -658,14 +658,14 @@ void app::mqttSubRxCb(const std::string& topic, const std::string& payload, size
                                 triggerTickSend(iv->getIndex());
                         }
                     } else if(part[3] == "power") {
-                        if ((payload == "1") || (payload == "true")) {
+                        if ((payload == "1") || (payload == "true") || (payload == "on")) {
                             if (iv->setDevControlRequest(TurnOn))
                                 triggerTickSend(iv->getIndex());
-                        } else if ((payload == "0") || (payload == "false")) {
+                        } else if ((payload == "0") || (payload == "false") || (payload == "off")) {
                             if (iv->setDevControlRequest(TurnOff))
                                 triggerTickSend(iv->getIndex());
                         }
-                    } else if(part[3] == "restart") {
+                    } else if(part[3] == "reboot") {
                         if ((payload == "1") || (payload == "true")) {
                             if (iv->setDevControlRequest(Restart)) triggerTickSend(iv->getIndex());
                             mMqtt.publish(topic.c_str(), "received", false, PubMqtt::QOS_2);

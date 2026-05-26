@@ -15,7 +15,7 @@ PubMqttDiscovery::PubMqttDiscovery(IApp* app, HmSystem* sys, PublishFunc publish
 {
 }
 
-void PubMqttDiscovery::sendConfig(const std::string devName, const std::string mqttTopic, std::map<DataManagement::SubscriptionTopic, DataManagement::DataPoint>& data) {
+void PubMqttDiscovery::sendConfig(const std::string devName, const std::string& mqttTopic, std::map<DataManagement::SubscriptionTopic, DataManagement::DataPoint>& data) {
     char buf[100];
 
     for(auto& [topic, point] : data) {
@@ -71,17 +71,7 @@ void PubMqttDiscovery::sendConfig(const std::string devName, const std::string m
             break;
         }
 
-        JsonObject dev = obj.createNestedObject("dev");
-
-        snprintf(buf, 100, "%s", devName.c_str());
-        dev["name"] = node;
-        dev["mdl"] = node;
-        dev["mf"] = String("Hoymiles");
-
-        dev["ids"] = ids;
-
-        snprintf(buf, 100, "http://%s", this->app->getIp().c_str());
-        dev["cu"] = String(buf);
+        genJsonDev(obj.createNestedObject("dev"), node.c_str(), ids.c_str());
 
         String json;
         serializeJson(doc, json);
@@ -94,25 +84,30 @@ void PubMqttDiscovery::sendConfig(const std::string devName, const std::string m
     }
 
     this->sys->loopThroughInverters([this, devName, mqttTopic](Inverter* iv) {
-        sendPowerLimitConfig(devName, mqttTopic, iv);
+        sendPowerLimitConfig(devName, mqttTopic, iv, true);  // slider
+        sendPowerLimitConfig(devName, mqttTopic, iv, false); // box
+        sendButtonConfig(iv, mqttTopic, "reboot", "1");
+        sendSwitchConfig(iv, mqttTopic, "power");
     });
 }
 
-void PubMqttDiscovery::sendPowerLimitConfig(const std::string devName, const std::string mqttTopic, Inverter* iv) {
+void PubMqttDiscovery::sendPowerLimitConfig(const std::string devName, const std::string& mqttTopic, Inverter* iv, bool slider) {
     if(nullptr == iv)
         return;
 
     char buf[128];
-
     StaticJsonDocument<768> doc;
     JsonObject obj = doc.to<JsonObject>();
 
     snprintf(buf, sizeof(buf), "%llx", iv->info.serial.u64);
     std::string ids = buf;
 
-    snprintf(buf, sizeof(buf), "%s_power_limit", devName.c_str());
-    std::string uniqueId = buf;
-    obj["unique_id"] = uniqueId;
+    obj["unit_of_meas"] = "%";
+    obj["mode"] = (slider) ? "slider" : "box";
+    obj["retain"] = false;
+
+    snprintf(buf, sizeof(buf), "%s_power_limit_%s", iv->name.c_str(), obj["mode"].as<const char*>());
+    obj["unique_id"] = String(buf);
 
     obj["name"] = iv->name + " active power control";
 
@@ -126,22 +121,91 @@ void PubMqttDiscovery::sendPowerLimitConfig(const std::string devName, const std
     obj["max"] = 100.0;
     obj["step"] = 0.1;
 
-    obj["unit_of_meas"] = "%";
-    obj["mode"] = "slider";
-    obj["retain"] = false;
-
-
-    JsonObject dev = obj.createNestedObject("dev");
-    dev["ids"] = ids;
-    dev["name"] = iv->name;
-    dev["mdl"] = iv->name;
-    dev["mf"] = "Hoymiles";
+    genJsonDev(obj.createNestedObject("dev"), iv->name.c_str(), ids.c_str());
 
     String json;
     serializeJson(doc, json);
 
-    snprintf(buf, sizeof(buf), "%s/number/%s/power_limit/config", MQTT_DISCOVERY_PREFIX, iv->name.c_str());
+    snprintf(buf, sizeof(buf), "%s/number/%s/power_limit_%s/config", MQTT_DISCOVERY_PREFIX, iv->name.c_str(), obj["mode"].as<const char*>());
     publish(buf, json.c_str(), true, false);
+}
+
+void PubMqttDiscovery::sendButtonConfig(Inverter* iv, const std::string& mqttTopic, const char* cmd, const char* payload) {
+    if(nullptr == iv)
+        return;
+
+    char buf[128];
+    StaticJsonDocument<512> doc;
+    JsonObject obj = doc.to<JsonObject>();
+
+    snprintf(buf, sizeof(buf), "%llx", iv->info.serial.u64);
+    std::string ids = buf;
+
+    obj["retain"] = false;
+    obj["payload_press"] = payload;
+
+    snprintf(buf, sizeof(buf), "%s_button_%s", iv->name.c_str(), cmd);
+    obj["unique_id"] = String(buf);
+    obj["name"] = String(cmd);
+
+    snprintf(buf, sizeof(buf), "%s/%s/control/%s", mqttTopic.c_str(), iv->name.c_str(), cmd);
+    obj["cmd_t"] = String(buf);
+
+    //snprintf(buf, sizeof(buf), "%s/%s/Ac/Power", mqttTopic.c_str(), iv->name.c_str());
+    //obj["stat_t"] = String(buf);
+
+    genJsonDev(obj.createNestedObject("dev"), iv->name.c_str(), ids.c_str());
+
+    String json;
+    serializeJson(doc, json);
+
+    snprintf(buf, sizeof(buf), "%s/button/%s/%s/config", MQTT_DISCOVERY_PREFIX, iv->name.c_str(), cmd);
+    publish(buf, json.c_str(), true, false);
+}
+
+void PubMqttDiscovery::sendSwitchConfig(Inverter* iv, const std::string& mqttTopic, const char* cmd) {
+    if(nullptr == iv)
+        return;
+
+    char buf[128];
+    StaticJsonDocument<512> doc;
+    JsonObject obj = doc.to<JsonObject>();
+
+    snprintf(buf, sizeof(buf), "%llx", iv->info.serial.u64);
+    std::string ids = buf;
+
+    obj["retain"] = false;
+    obj["pl_on"] = "on";
+    obj["pl_off"] = "off";
+
+    snprintf(buf, sizeof(buf), "%s_sw_%s", iv->name.c_str(), cmd);
+    obj["unique_id"] = String(buf);
+    obj["name"] = String(cmd);
+
+    snprintf(buf, sizeof(buf), "%s/%s/control/%s", mqttTopic.c_str(), iv->name.c_str(), cmd);
+    obj["cmd_t"] = String(buf);
+
+    //snprintf(buf, sizeof(buf), "%s/%s/Ac/Power", mqttTopic.c_str(), iv->name.c_str());
+    //obj["stat_t"] = String(buf);
+
+    genJsonDev(obj.createNestedObject("dev"), iv->name.c_str(), ids.c_str());
+
+    String json;
+    serializeJson(doc, json);
+
+    snprintf(buf, sizeof(buf), "%s/switch/%s/%s/config", MQTT_DISCOVERY_PREFIX, iv->name.c_str(), cmd);
+    publish(buf, json.c_str(), true, false);
+}
+
+void PubMqttDiscovery::genJsonDev(JsonObject json, const char* name, const char* ids) {
+    json["ids"] = ids;
+    json["name"] = name;
+    json["mdl"] = name;
+    json["mf"] = "Hoymiles";
+
+    char buf[50];
+    snprintf(buf, 50, "http://%s", this->app->getIp().c_str());
+    json["cu"] = String(buf);
 }
 
 const char* PubMqttDiscovery::fieldToDeviceClass(const AhoyLib::InverterField& field) {

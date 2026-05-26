@@ -52,11 +52,14 @@ class PubMqttDiscovery {
         PubMqttDiscovery(IApp* app, HmSystem* sys, PublishFunc publish);
         virtual ~PubMqttDiscovery() = default;
 
-        void sendConfig(const std::string devName, const std::string mqttTopic, std::map<DataManagement::SubscriptionTopic, DataManagement::DataPoint>& data);
+        void sendConfig(const std::string devName, const std::string& mqttTopic, std::map<DataManagement::SubscriptionTopic, DataManagement::DataPoint>& data);
 
     private:
-        void sendPowerLimitConfig(const std::string devName, const std::string mqttTopic, Inverter* iv);
+        void sendPowerLimitConfig(const std::string devName, const std::string& mqttTopic, Inverter* iv, bool slider);
+        void sendButtonConfig(Inverter* iv, const std::string& mqttTopic, const char* cmd, const char* payload);
+        void sendSwitchConfig(Inverter* iv, const std::string& mqttTopic, const char* cmd);
         const char* fieldToDeviceClass(const AhoyLib::InverterField& field);
+        void genJsonDev(JsonObject json, const char* name, const char* ids);
 
     private:
         IApp *app;
