@@ -112,7 +112,7 @@
                 const lang = document.getElementById("lang")
                 const html = ml("div", {class: "row my-3", id: "lang"}, [
                     ml("div", {class: "col-3 col-sm-12 a-c"}, "{#LANGUAGE}"),
-                    ml("div", {class: "col-4 col-sm-12"}, select("sl", "en", languages))
+                    ml("div", {class: "col-4 col-sm-12"}, select("sl", state.env.split('-')[1], languages))
                 ])
 
                 if(undefined == lang) {
