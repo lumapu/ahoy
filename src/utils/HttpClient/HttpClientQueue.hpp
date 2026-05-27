@@ -300,6 +300,7 @@ class HttpClientQueue : public Component {
                     } else {
                         Update.write((uint8_t*)data, len);
                         context->otaBytes += len;
+                        context->timeout.store(millis() + OTATimeout);
                         client->ack(len);
 
 
@@ -319,8 +320,10 @@ class HttpClientQueue : public Component {
                 if(context->isResponseComplete()) {
                     client->ack(len);
                     context->finalize.store(true);
-                } else if(context->isChunked)
+                } else if(context->isChunked) {
                     client->ackLater();
+                    context->timeout.store(millis() + HttpResponseTimeout);
+                }
             });
 
             client->onConnect([this, host, path, userpass, weakContext](void*, AsyncClient* client) {
