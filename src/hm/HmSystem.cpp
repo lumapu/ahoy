@@ -21,6 +21,9 @@ void HmSystem::setup(const uint16_t sendInterval, const uint8_t resetTimeHour, c
     this->resetTimeHour = resetTimeHour;
     this->resetTimeMinute = resetTimeMinute;
 
+    if((this->resetTimeHour == 0) && (this->resetTimeMinute == 0))
+        this->resetTimeHour = 24; // move to next day
+
     this->maxPower.setup(this->sendInterval);
 
     Timer.resetTickerByType(Scheduler::Type::ZeroValues);
