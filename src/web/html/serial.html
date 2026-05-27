@@ -46,6 +46,9 @@
                     ml("div", {class: "console-topbar"}, [
                         ml("select", {id: "level", onchange: function() {
                             ws.send(JSON.stringify({ "type": "console_settings", "level": this.value }))
+                            o = {id: buffer.length, level: "I", ts: Date.now(), func: "System", msg: "changed level to '" + this.options[this.value].text + "'" }
+                            buffer.push(o)
+                            dirty = true
                         }}, [
                             ml("option", {value: "0"}, "Error"),
                             ml("option", {value: "1"}, "Warning"),
@@ -63,6 +66,9 @@
                                         selected.push(cb.id.substring(cb.id.indexOf("-") + 1))
                                 })
                                 ws.send(JSON.stringify({ "type": "console_settings", "filter": selected }))
+                                o = {id: buffer.length, level: "I", ts: Date.now(), func: "System", msg: "changed filter to '" + selected + "'" }
+                                buffer.push(o)
+                                dirty = true
                             }
                         }),
 

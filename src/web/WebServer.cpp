@@ -205,7 +205,7 @@ void WebServer::setup(Settings::Config *config
             );
         } else if (type == WS_EVT_DATA) {
 #warning("getMaxAllocHeap used here, ensure sufficient memory is available!")
-            DynamicJsonDocument json(50);
+            DynamicJsonDocument json(512);
             DeserializationError error = deserializeJson(json, data, len);
             if (!error) {
                 uint32_t clientId = client->id();

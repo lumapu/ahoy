@@ -155,7 +155,7 @@ class DebugPrint : public Component {
         IApp *app;
         Level logLevel;
         Callback callback;
-        std::atomic<Function> functionFilter;
+        std::atomic<uint16_t> functionFilter;
         uint32_t lostCnt;
 
         SwapBuffer<LogMessage, LogTimeout> buffer;

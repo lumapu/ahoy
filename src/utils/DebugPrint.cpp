@@ -13,7 +13,7 @@ DebugPrint::DebugPrint(uint32_t baud)
     , app {nullptr}
     , logLevel {Level::Info}
     , callback {nullptr}
-    , functionFilter {Function::Unfiltered}
+    , functionFilter {static_cast<uint16_t>(Function::Unfiltered)}
     , lostCnt {0}
     , buffer {}
 {
@@ -56,12 +56,12 @@ void DebugPrint::setLogLevel(Level level) {
 }
 
 void DebugPrint::setFunctionFilter(JsonArray filterArray) {
-    Function filter = Function::None;
+    uint16_t filter = static_cast<uint16_t>(Function::None);
     for (const auto& item : filterArray) {
         std::string_view moduleName = item.as<std::string_view>();
         for (const auto& info : this->functionInfo) {
             if (moduleName == info.name) {
-                filter = static_cast<Function>(static_cast<uint16_t>(filter) | static_cast<uint16_t>(info.function));
+                filter |= static_cast<uint16_t>(info.function);
                 break;
             }
         }
@@ -69,9 +69,8 @@ void DebugPrint::setFunctionFilter(JsonArray filterArray) {
     this->functionFilter.store(filter);
 }
 
-
 void DebugPrint::setFunctionFilter(Function filter) {
-    this->functionFilter.store(filter);
+    this->functionFilter.store(static_cast<uint16_t>(filter));
 }
 
 String DebugPrint::levelToString(Level level) {
