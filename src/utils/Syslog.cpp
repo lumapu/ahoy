@@ -145,6 +145,7 @@ void DbgSyslog::log(uint8_t facility, uint8_t severity, const char* msg) {
     char timestamp[64];
     strftime(timestamp, sizeof(timestamp), "%Y-%m-%dT%H:%M:%SZ", &tm);
 
+    #warning AppName muss Function aus Log sein (kommt bereits in callback an)
     String AppName = "";
     const char* colon = strchr(msg, ':');
     if (colon != nullptr) {

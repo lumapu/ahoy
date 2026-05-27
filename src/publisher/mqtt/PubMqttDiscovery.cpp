@@ -86,7 +86,7 @@ void PubMqttDiscovery::sendConfig(const std::string devName, const std::string& 
     this->sys->loopThroughInverters([this, devName, mqttTopic](Inverter* iv) {
         sendPowerLimitConfig(devName, mqttTopic, iv, true);  // slider
         sendPowerLimitConfig(devName, mqttTopic, iv, false); // box
-        sendButtonConfig(iv, mqttTopic, "reboot", "1");
+        sendButtonConfig(iv, mqttTopic, "restart", "1");
         sendSwitchConfig(iv, mqttTopic, "power");
     });
 }

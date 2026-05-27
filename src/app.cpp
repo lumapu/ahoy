@@ -274,13 +274,7 @@ void app::setup() {
                 this->mMqtt.onNetworkConnectionChanged(connected);
         });
 
-        std::string topic;
-        mSys.loopThroughInverters([this, &topic](Inverter* iv) {
-            topic = iv->name + "/ctrl/#";
-            mMqtt.subscribe(topic, PubMqtt::QOS_2);
-        });
-
-        topic = mConfig->sys.deviceName + "/ctrl/reboot";
+        std::string topic = "+/ctrl/#";
         mMqtt.subscribe(topic, PubMqtt::QOS_2);
     });
     #endif
@@ -665,7 +659,7 @@ void app::mqttSubRxCb(const std::string& topic, const std::string& payload, size
                             if (iv->setDevControlRequest(TurnOff))
                                 triggerTickSend(iv->getIndex());
                         }
-                    } else if(part[3] == "reboot") {
+                    } else if(part[3] == "restart") {
                         if ((payload == "1") || (payload == "true")) {
                             if (iv->setDevControlRequest(Restart)) triggerTickSend(iv->getIndex());
                             mMqtt.publish(topic.c_str(), "received", false, PubMqtt::QOS_2);
