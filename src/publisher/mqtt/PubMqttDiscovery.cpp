@@ -114,7 +114,7 @@ void PubMqttDiscovery::sendPowerLimitConfig(const std::string devName, const std
     snprintf(buf, sizeof(buf), "%s/%s/Status/ActivePowerControl", mqttTopic.c_str(), iv->name.c_str());
     obj["stat_t"] = String(buf);
 
-    snprintf(buf, sizeof(buf), "%s/%s/control/limit", mqttTopic.c_str(), iv->name.c_str());
+    snprintf(buf, sizeof(buf), "%s/%s/ctrl/limit", mqttTopic.c_str(), iv->name.c_str());
     obj["cmd_t"] = String(buf);
 
     obj["min"] = 0.0;
@@ -148,7 +148,7 @@ void PubMqttDiscovery::sendButtonConfig(Inverter* iv, const std::string& mqttTop
     obj["unique_id"] = String(buf);
     obj["name"] = String(cmd);
 
-    snprintf(buf, sizeof(buf), "%s/%s/control/%s", mqttTopic.c_str(), iv->name.c_str(), cmd);
+    snprintf(buf, sizeof(buf), "%s/%s/ctrl/%s", mqttTopic.c_str(), iv->name.c_str(), cmd);
     obj["cmd_t"] = String(buf);
 
     //snprintf(buf, sizeof(buf), "%s/%s/Ac/Power", mqttTopic.c_str(), iv->name.c_str());
@@ -182,7 +182,7 @@ void PubMqttDiscovery::sendSwitchConfig(Inverter* iv, const std::string& mqttTop
     obj["unique_id"] = String(buf);
     obj["name"] = String(cmd);
 
-    snprintf(buf, sizeof(buf), "%s/%s/control/%s", mqttTopic.c_str(), iv->name.c_str(), cmd);
+    snprintf(buf, sizeof(buf), "%s/%s/ctrl/%s", mqttTopic.c_str(), iv->name.c_str(), cmd);
     obj["cmd_t"] = String(buf);
 
     //snprintf(buf, sizeof(buf), "%s/%s/Ac/Power", mqttTopic.c_str(), iv->name.c_str());

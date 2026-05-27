@@ -255,12 +255,6 @@ bool Inverter::setDevControlRequest(uint8_t cmd) {
     if(InverterStatus::Off != this->status) {
         mDevControlRequest = true;
         devControlCmd = cmd;
-        if(info.firmwareVersion >= 10112) {
-            if(powerLimitSetPoint[1] == AbsolutPersistent)
-                powerLimitSetPoint[1] = AbsolutPersistentPDL;
-            else if(powerLimitSetPoint[1] == RelativPersistent)
-                powerLimitSetPoint[1] = RelativPersistentPDL;
-        }
 
         if(Restart == cmd)
             reset();
@@ -271,6 +265,13 @@ bool Inverter::setDevControlRequest(uint8_t cmd) {
             this->status = InverterStatus::Off;
             this->activePowerLimit = {0xffff, false};
             Data.setInverterData(this->index, AhoyLib::InverterCategory::Status, AhoyLib::InverterField::PowerState, static_cast<uint8_t>(this->status), 0);
+        } else { // power limit
+            if(info.firmwareVersion >= 10112) {
+                if(powerLimitSetPoint[1] == AbsolutPersistent)
+                    powerLimitSetPoint[1] = AbsolutPersistentPDL;
+                else if(powerLimitSetPoint[1] == RelativPersistent)
+                    powerLimitSetPoint[1] = RelativPersistentPDL;
+            }
         }
 
         return true;

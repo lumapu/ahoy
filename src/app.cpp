@@ -276,11 +276,11 @@ void app::setup() {
 
         std::string topic;
         mSys.loopThroughInverters([this, &topic](Inverter* iv) {
-            topic = iv->name + "/control/#";
+            topic = iv->name + "/ctrl/#";
             mMqtt.subscribe(topic, PubMqtt::QOS_2);
         });
 
-        topic = mConfig->sys.deviceName + "/control/reboot";
+        topic = mConfig->sys.deviceName + "/ctrl/reboot";
         mMqtt.subscribe(topic, PubMqtt::QOS_2);
     });
     #endif
@@ -632,7 +632,7 @@ void app::mqttSubRxCb(const std::string& topic, const std::string& payload, size
     auto part = splitTopic(topic, '/');
 
     if (part.size() >= 4) {
-        if(part[2] != "control")
+        if(part[2] != "ctrl")
             return;
 
         if(part[1].compare(mConfig->sys.deviceName) == 0) {
