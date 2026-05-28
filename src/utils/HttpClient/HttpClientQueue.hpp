@@ -84,21 +84,15 @@ class HttpClientQueue : public Component {
                 }
             }
 
-            while (!localQueue.empty()) {
-                auto req = std::move(localQueue.front());
-                localQueue.pop_front();
-
-                if (!networkConnected.load()) continue;
-
-                if(this->remainingSlots > 0)
-                    startAsyncRequest(req);
-                yield();
-            }
-
             for(auto& ctx : activeRequests) {
                 if(!ctx) continue;
 
-                if (ctx->finalize.exchange(false)) {
+                if(ctx->hasError.load()) {
+                    ctx->client->close();
+                    ctx->request.callback(-1, ""); // error occured
+
+                    removeActiveRequest(ctx);
+                } else if (ctx->finalize.exchange(false)) {
                     if (ctx->client) { //ctx->connectionClose &&
                         ctx->client->close();
 
@@ -122,11 +116,6 @@ class HttpClientQueue : public Component {
 
                         removeActiveRequest(ctx);
                     }
-                } else if(ctx->hasError.load()) {
-                    ctx->client->close();
-                        ctx->request.callback(-1, ""); // error occured
-
-                    removeActiveRequest(ctx);
                 } else {
                     uint32_t timeout = ctx->timeout.load();
                     if(timeout && (timeout < millis())) {
@@ -136,7 +125,17 @@ class HttpClientQueue : public Component {
                 }
                 yield();
             }
-            yield();
+
+            while (!localQueue.empty()) {
+                auto req = std::move(localQueue.front());
+                localQueue.pop_front();
+
+                if (!networkConnected.load()) continue;
+
+                if(this->remainingSlots > 0)
+                    startAsyncRequest(req);
+                yield();
+            }
         }
 
         bool add(const std::string& url, const std::string& auth, Callback callback) {
@@ -198,7 +197,9 @@ class HttpClientQueue : public Component {
             if (it != activeRequests.end()) {
                 // erase will destroy the shared_ptr -> context dtor runs
                 activeRequests.erase(it);
+                Log.debug(DebugPrint::Function::HttpQueue, "removed request");
             }
+
         }
 
         void startAsyncRequest(const HttpClientRequest& req) {
@@ -253,8 +254,7 @@ class HttpClientQueue : public Component {
                 auto sharedClient = weakClient.lock();
 
                 if (context) {
-                    Log.error(DebugPrint::Function::HttpQueue, "AsyncClient error: %d for URL: %s", error, context->request.url.c_str());
-
+                    Log.error(DebugPrint::Function::HttpQueue, "AsyncClient error: %d for URL: %s, bytes received: %d timeout: %d", error, context->request.url.c_str(), context->response->size(), (context->timeout.load() - millis()));
                     context->hasError.store(true);
                 }
             });
@@ -283,7 +283,7 @@ class HttpClientQueue : public Component {
                         int totalSize = context->contentLength > 0 ? context->contentLength : 0xffffffff;
 
                         if (!Update.begin(totalSize)) {
-                            Log.error(DebugPrint::Function::HttpQueue, "Update.begin() failed, not enough space?");
+                            Log.error(DebugPrint::Function::HttpQueue, "Update.begin failed");
                             context->hasError.store(true);
                             return;
                         }
@@ -327,6 +327,8 @@ class HttpClientQueue : public Component {
             });
 
             client->onConnect([this, host, path, userpass, weakContext](void*, AsyncClient* client) {
+                Log.debug(DebugPrint::Function::HttpQueue, "onConnect");
+
                 auto context = weakContext.lock();
                 if (!context) return;
 
