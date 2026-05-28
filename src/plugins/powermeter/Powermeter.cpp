@@ -215,13 +215,10 @@ void Powermeter::loop_Type_Shelly(PowermeterCfg& cfg, uint8_t cfgId, uint8_t cfg
             break;
 
         case PowermeterCfg::state_t::WAIT_FOR_RESPONSE:
-            //Log.error(DebugPrint::Function::Powermeter, "loop: cfg: %d - Request timeout", cfg.id);
+            Log.error(DebugPrint::Function::Powermeter, "loop: cfg: %d - Request timeout", cfg.id);
 //            httpQueue->del(cfg.url);
-            //cfg.state = PowermeterCfg::state_t::FAILED;
-            //cfg.wait = noWaitTime;
-
-            // don't do anything unless the HTTPclient has answered
-            yield();
+            cfg.state = PowermeterCfg::state_t::FAILED;
+            cfg.wait = noWaitTime;
             break;
 
         case PowermeterCfg::state_t::SEND_REQUEST:
