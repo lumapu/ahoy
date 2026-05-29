@@ -3913,10 +3913,10 @@
                 },
                 {
                     "token": "NEW_VERSION",
-                    "en": "New Version",
-                    "de": "neue Version",
-                    "fr": "nouvelle version",
-                    "nl": "Nieuwe versie"
+                    "en": "version to install",
+                    "de": "zu installierende Version",
+                    "fr": "",
+                    "nl": ""
                 },
                 {
                     "token": "LANGUAGE",
