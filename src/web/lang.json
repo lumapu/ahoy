@@ -3915,8 +3915,8 @@
                     "token": "NEW_VERSION",
                     "en": "version to install",
                     "de": "zu installierende Version",
-                    "fr": "",
-                    "nl": ""
+                    "fr": "version &agrave; installer",
+                    "nl": "te installeren versie"
                 },
                 {
                     "token": "LANGUAGE",
