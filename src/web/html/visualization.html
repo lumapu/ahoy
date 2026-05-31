@@ -253,6 +253,7 @@
             function totals() {
                 var total = {
                     AcPower: 0,
+                    AcPowerMax: 0,
                     YieldDay: 0,
                     YieldTotal: 0,
                     PowerDc: 0,
@@ -268,13 +269,14 @@
                     }
 
                     total.AcPower += inverters[iv.id].Ac.Power
+                    total.AcPowerMax += inverters[iv.id].Ac.MaxPower
                     total.YieldDay += inverters[iv.id].Total.YieldDay
                     total.YieldTotal += inverters[iv.id].Total.YieldTotal
                     total.PowerDc += inverters[iv.id].Total.PowerDc
                     total.ReactivePower += inverters[iv.id].Ac.QAc
                 }
-                if(total.AcPower > totalMax.Power) {
-                    totalMax.Power = total.AcPower
+                if(total.AcPowerMax > totalMax.Power) {
+                    totalMax.Power = total.AcPowerMax
                     totalMax.Power_ts = toIsoDateStr(new Date())
                 }
 
