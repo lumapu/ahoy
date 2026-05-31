@@ -25,6 +25,7 @@
             var regex = null
             var buffer = []
             const MAX_LINES = 3000
+            const COLS = 5
             var renderIndex = 0
             var filterChanged = false
             var dirty = false
@@ -156,11 +157,10 @@
                     renderIndex++;
                 }
 
-                while (limit && log.children.length > MAX_LINES) {
-                    log.removeChild(log.firstChild)
-                    log.removeChild(log.firstChild)
-                    log.removeChild(log.firstChild)
-                    log.removeChild(log.firstChild)
+                while (limit && log.children.length > MAX_LINES * COLS) {
+                    for (let i = 0; i < COLS; i++) {
+                        log.firstChild?.remove();
+                    }
                 }
 
                 if (autoScroll) con.scrollTop = con.scrollHeight;
