@@ -50,6 +50,7 @@
             const content = document.getElementById("content")
             const state = {
                 env: null,
+                lang: "en",
                 installedVersion: "n/a",
                 versionInfo: {},
                 selectedVersion: null,
@@ -64,6 +65,10 @@
             function parseGeneric(obj) {
                 pageSettings(obj, "{#FIRMWARE_UPDATE}")
                 state.env = obj.env
+                state.lang = obj.env.split('-')[1]
+                if(undefined === state.lang)
+                    state.lang = "en"
+
                 state.installedVersion = obj.version
                 document.getElementById("version_name").innerHTML = `{#VERSION_FULL}_${obj.env}.bin`
 
@@ -99,7 +104,7 @@
                     ]),
                     ml("div", {class: "row my-3"}, [
                         ml("div", {class: "col-3 col-sm-12 a-c"}, "{#NEW_VERSION}"),
-                        ml("div", {class: "col-4 col-sm-12"}, select(null, state.installedVersion, versions, {id: "sv", onchange: (e) => {
+                        ml("div", {class: "col-4 col-sm-12"}, select(null, versions[0], versions, {id: "sv", onchange: (e) => {
                             parseLanguage(e.target.value);
                         }}))
                     ])
@@ -112,7 +117,7 @@
                 const lang = document.getElementById("lang")
                 const html = ml("div", {class: "row my-3", id: "lang"}, [
                     ml("div", {class: "col-3 col-sm-12 a-c"}, "{#LANGUAGE}"),
-                    ml("div", {class: "col-4 col-sm-12"}, select("sl", state.env.split('-')[1], languages))
+                    ml("div", {class: "col-4 col-sm-12"}, select("sl", state.lang, languages))
                 ])
 
                 if(undefined == lang) {
