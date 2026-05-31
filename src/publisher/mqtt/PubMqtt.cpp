@@ -7,6 +7,7 @@
 #include "PubMqtt.hpp"
 #include "../../version.h"
 #include "../../utils/Scheduler.hpp"
+#include "../../utils/mqttHelper.h"
 
 #include "../../hm/common/InverterDataFields.hpp"
 #include "../../hm/common/ParserHelper.hpp"
@@ -113,7 +114,8 @@ void PubMqtt::loop() {
     if(!rxBuf.empty()) {
         for(const auto& rxEntry : rxBuf) {
             for(auto& [topic, qos, cnt] : this->subscribedTopics) {
-                if(topic == rxEntry.topic)
+                //if(topic == rxEntry.topic)
+                if(mqttHelper::matchTopic(topic, rxEntry.topic))
                     cnt++;
             }
             if(nullptr != this->subscriptionCb) {
