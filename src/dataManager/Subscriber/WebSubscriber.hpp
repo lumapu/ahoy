@@ -25,20 +25,22 @@ class WebSubscriber : public IDataSubscriber {
             if(topic.field == static_cast<uint8_t>(AhoyLib::InverterField::PayloadComplete)) {
                 onUpdate(std::move(data));
                 data.clear();
-            } else if(topic.category ==  static_cast<uint8_t>(SubscriptionTopic::Category::Inverter))
+            } else if((topic.category ==  static_cast<uint8_t>(SubscriptionTopic::Category::Inverter))
+                    || (topic.category ==  static_cast<uint8_t>(SubscriptionTopic::Category::InverterSum))) {
                 data[topic] = point;
+            }
         }
 
         void getAllData() {
             std::map<SubscriptionTopic, DataPoint> collection;
 
-            SubscriptionTopic search = getSubscriptions().at(0);
-
-            Data.getAllData(search, [this, &collection](const SubscriptionTopic& topic, const DataPoint& point) {
-                if((topic.field != static_cast<uint8_t>(AhoyLib::InverterField::PayloadComplete))) {
-                    collection[topic] = point;
-                }
-            });
+            for(auto& search : getSubscriptions()) {
+                Data.getAllData(search, [this, &collection](const SubscriptionTopic& topic, const DataPoint& point) {
+                    if((topic.field != static_cast<uint8_t>(AhoyLib::InverterField::PayloadComplete))) {
+                        collection[topic] = point;
+                    }
+                });
+            }
 
             onUpdate(std::move(collection));
         }
@@ -53,6 +55,11 @@ class WebSubscriber : public IDataSubscriber {
                     static_cast<uint8_t>(SubscriptionTopic::Category::Inverter),
                     SubscriptionTopic::ALL,
                     SubscriptionTopic::ALL,
+                    SubscriptionTopic::ALL),
+                SubscriptionTopic(
+                    SubscriptionTopic::Category::InverterSum,
+                    static_cast<uint8_t>(AhoyLib::InverterCategory::AcChannel),
+                    static_cast<uint8_t>(AhoyLib::InverterField::MaxPower),
                     SubscriptionTopic::ALL)
             };
         }

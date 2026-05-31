@@ -51,11 +51,6 @@ class AggregatorSubscriber : public IDataSubscriber {
                     SubscriptionTopic::ALL),
                 SubscriptionTopic(
                     SubscriptionTopic::Category::Inverter,
-                    static_cast<uint8_t>(AhoyLib::InverterCategory::AcChannel),
-                    static_cast<uint8_t>(AhoyLib::InverterField::MaxPower),
-                    SubscriptionTopic::ALL),
-                SubscriptionTopic(
-                    SubscriptionTopic::Category::Inverter,
                     static_cast<uint8_t>(AhoyLib::InverterCategory::Total),
                     static_cast<uint8_t>(SubscriptionTopic::ALL), // YieldDay, YieldTotal, PowerDc
                     SubscriptionTopic::ALL),

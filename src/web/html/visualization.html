@@ -26,10 +26,6 @@
             let categoryMap = {};
             const inverters = {};
             let ids = new Set()
-            var totalMax = {
-                Power: 0,
-                Power_ts: "n/a",
-            }
 
             var content
             var ivList = []
@@ -253,7 +249,6 @@
             function totals() {
                 var total = {
                     AcPower: 0,
-                    AcPowerMax: 0,
                     YieldDay: 0,
                     YieldTotal: 0,
                     PowerDc: 0,
@@ -269,18 +264,13 @@
                     }
 
                     total.AcPower += inverters[iv.id].Ac.Power
-                    total.AcPowerMax += inverters[iv.id].Ac.MaxPower
                     total.YieldDay += inverters[iv.id].Total.YieldDay
                     total.YieldTotal += inverters[iv.id].Total.YieldTotal
                     total.PowerDc += inverters[iv.id].Total.PowerDc
                     total.ReactivePower += inverters[iv.id].Ac.QAc
                 }
-                if(total.AcPowerMax > totalMax.Power) {
-                    totalMax.Power = total.AcPowerMax
-                    totalMax.Power_ts = toIsoDateStr(new Date())
-                }
 
-
+                const maxAcPwrDate = (inverters.total.Ac.MaxPower_ts) ? toIsoDateStr(new Date(inverters.total.Ac.MaxPower_ts * 1000)) : "n/a"
                 document.getElementById("total").replaceChildren(
                     ml("div", {class: "p-2 mb-1 row total-h", style: "margin-left: 0.5rem; margin-right: 0.5rem;"}, ml("div", {class: "a-c"}, "{#TOTAL}")),
                     ml("div", {class: "p-2 total-bg", style: "margin-left: 0.5rem; margin-right: 0.5rem;"}, [
@@ -291,7 +281,7 @@
                     ]),
                     ml("div", {class: "hr row"}),
                     ml("div", {class: "row mt-1"}, [
-                        number(totalMax.Power, "W", "{#MAX_AC_POWER}", true, "tooltip", {data: totalMax.Power_ts}),
+                        number(inverters.total.Ac.MaxPower, "W", "{#MAX_AC_POWER}", true, "tooltip", {data: maxAcPwrDate}),
                         number(total.PowerDc, "W", "{#DC_POWER}"),
                         number(total.ReactivePower, "", "{#REACTIVE_POWER}"),
                         number(total.ActiveInverters, "", "{#ACTIVE_INVERTERS}")

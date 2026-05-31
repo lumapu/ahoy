@@ -1015,6 +1015,9 @@ void WebServer::onInverterUpdate(std::map<DataManagement::SubscriptionTopic, Dat
             }
 
             String idKey = String(topic.index);
+            if(topic.category == static_cast<uint8_t>(DataManagement::SubscriptionTopic::Category::InverterSum))
+                idKey = "total";
+
             JsonArray idArray;
             if (!dataObj.containsKey(idKey))
                 idArray = dataObj.createNestedArray(idKey);

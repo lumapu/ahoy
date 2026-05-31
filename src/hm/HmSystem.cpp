@@ -266,6 +266,20 @@ void HmSystem::aggregation(std::map<DataManagement::SubscriptionTopic, DataManag
         lastTopic.subCategory = static_cast<uint8_t>(AhoyLib::InverterCategory::Total);
         lastTopic.field = static_cast<uint8_t>(AhoyLib::InverterField::NumberOfActiveInverters);
         Data.setAggregationData(lastTopic, inverterCount, 1);
-    } else
-        Data.setAggregationData(lastTopic, sum, 1);
+    } else {
+        Data.setAggregationData(lastTopic, sum, sumTimestamp);
+
+        // max AC power
+        if(lastTopic.field == static_cast<uint8_t>(AhoyLib::InverterField::Power)) {
+            DataManagement::SubscriptionTopic maxPowerTopic(
+            static_cast<uint8_t>(DataManagement::SubscriptionTopic::Category::InverterSum),
+                static_cast<uint8_t>(AhoyLib::InverterCategory::AcChannel),
+                static_cast<uint8_t>(AhoyLib::InverterField::MaxPower),
+            0);
+            DataManagement::DataPoint current;
+            Data.getData(maxPowerTopic, current);
+            if(current.value < sum)
+                Data.set(maxPowerTopic, sum, DataManagement::DataRegistry::DefaultTtlInverterData);
+        }
+    }
 }
