@@ -576,8 +576,9 @@
                 var offs = new Date().getTimezoneOffset() * -60;
                 html.push(
                     ml("div", {class: "row"}, [
+                        ml("div", {class: "col"}, ml("strong", {}, "#")),
                         ml("div", {class: "col"}, ml("strong", {}, "{#EVENT}")),
-                        ml("div", {class: "col"}, ml("strong", {}, "ID")),
+                        ml("div", {class: "col"}, ml("strong", {}, "Code")),
                         ml("div", {class: "col"}, ml("strong", {}, "Start")),
                         ml("div", {class: "col"}, ml("strong", {}, "{#END}"))
                     ])
@@ -587,8 +588,9 @@
                     if(a.code != 0) {
                         html.push(
                             ml("div", {class: "row"}, [
+                                ml("div", {class: "col mt-1"}, String(a.id)),
                                 ml("div", {class: "col mt-3"}, String(a.str)),
-                                ml("div", {class: "col mt-3"}, String(a.code)),
+                                ml("div", {class: "col mt-2"}, String(a.code)),
                                 ml("div", {class: "col mt-3"}, String(toIsoTimeStr(new Date((a.start + offs) * 1000)))),
                                 ml("div", {class: "col mt-3"}, (a.end == 0) ? "-" : String(toIsoTimeStr(new Date((a.end + offs) * 1000))))
                             ])

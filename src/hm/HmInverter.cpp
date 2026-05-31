@@ -62,7 +62,7 @@ Inverter::Inverter(const AhoyLib::HmSerial &serial)
 void Inverter::reset() {
     memset(&radioStatistics, 0, sizeof(statistics_t));
 
-    lastAlarm.fill({0, 0, 0});
+    lastAlarm.fill({0, 0, 0, 0});
     alarmCnt = 0;
     mAlarmNxtWrPos = 0;
     alarmLastProcessedIndex = 0;
@@ -486,6 +486,8 @@ void Inverter::addAlarmEntry(AlarmEntry& alarm) {
 
     if(alarm.start > alarm.end)
         alarm.end = 0;
+
+    alarm.id = this->alarmCnt;
 
     this->alarmCnt++;
 

@@ -17,18 +17,21 @@
 class AhoyAlarmParser {
     public: /* types */
         struct AlarmEntry {
+            uint16_t id;
             uint16_t code;
             uint32_t start;
             uint32_t end;
 
             AlarmEntry()
-                : code {0}
+                : id {0}
+                , code {0}
                 , start {0}
                 , end {0}
             {}
 
-            AlarmEntry(uint16_t c, uint32_t s, uint32_t e)
-                : code {c}
+            AlarmEntry(uint16_t id, uint16_t c, uint32_t s, uint32_t e)
+                : id {id}
+                , code {c}
                 , start {s}
                 , end {e}
             {}

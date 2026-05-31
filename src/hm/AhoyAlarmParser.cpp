@@ -18,7 +18,7 @@ void AhoyAlarmParser::parseAlarmLog(const uint8_t* pyld, uint16_t len, AlarmCall
         start = (((uint16_t)pyld[startOff + 4] << 8) | ((uint16_t)pyld[startOff + 5])) + startTimeOffset;
         endTime = (((uint16_t)pyld[startOff + 6] << 8) | ((uint16_t)pyld[startOff + 7])) + endTimeOffset;
 
-        cb(AlarmEntry(pyld[startOff+1], start, endTime));
+        cb(AlarmEntry(0, pyld[startOff+1], start, endTime));
 
         idx++;
         startOff = 2 + idx * AhoyLib::AlarmDataLogEntryLength;

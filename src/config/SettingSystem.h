@@ -58,6 +58,7 @@ class SettingSystem : public SettingBase {
         SettingChange getChangeFlag() const override;
         void toJson(JsonObject obj, bool includePassword = false) override;
         void fromJson(JsonObject obj, bool fromFile) override;
+        String generateUUIDv4();
 
     public:
         std::string deviceName;
@@ -69,6 +70,7 @@ class SettingSystem : public SettingBase {
         std::string timezone;
         bool onlineUpdate;
         bool anonymousStatistics;
+        std::string uuid;
 };
 
 #endif /*__SETTING_SYSTEM_H__*/

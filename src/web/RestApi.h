@@ -621,6 +621,7 @@ class RestApi {
                 if((iv->lastAlarm[pos].start == 0) && (iv->lastAlarm[pos].end == 0))
                     continue;
 
+                alarm[arrIdx][F("id")]    = iv->lastAlarm[pos].id;
                 alarm[arrIdx][F("code")]  = iv->lastAlarm[pos].code;
                 alarm[arrIdx][F("str")]   = AhoyAlarmParser::getAlarmStr(iv->lastAlarm[pos].code);
                 alarm[arrIdx][F("start")] = iv->lastAlarm[pos].start;
