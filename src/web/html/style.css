@@ -602,10 +602,10 @@ button.close {
 
 #console-content {
     display: grid;
-    grid-template-columns: auto 1fr;
-    gap: 3px 20px;
+    grid-template-columns: auto auto 1fr;
+    gap: 3px 10px;
     align-items: baseline;
-    padding: 1rem;
+    padding: 0.5rem;
 }
 
 .console-ctrl {
