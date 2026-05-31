@@ -140,6 +140,11 @@ class SettingBase {
             }
 
             dst = raw;
+
+            // remove trailing spaces
+            while (!dst.empty() && isspace((unsigned char)dst.back())) {
+                dst.pop_back();
+            }
         }
 
         template<typename T=uint8_t>
