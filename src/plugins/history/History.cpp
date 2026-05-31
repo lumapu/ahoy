@@ -6,382 +6,334 @@
 #if defined(ENABLE_PLUGIN_HISTORY)
 
 #include "History.h"
-#include <LittleFS.h>
-#include "utils/LittleFs.hpp"
-#include "utils/Scheduler.hpp"
+
 #if defined(ENABLE_UTIL_RTCMEMORY)
 #include "utils/RTCmemory.h"
 #endif
 
-//#include "mbedtls/base64.h"
-
-namespace {
-    constexpr uint16_t kHistoryVersion = 2;
-#if defined(ENABLE_UTIL_RTCMEMORY)
-    constexpr uint32_t kRtcSaveIntervalPowerDayMs = 5UL * 60UL * 1000UL;
-    constexpr uint32_t kRtcSaveIntervalYieldHourMs = 5UL * 60UL * 1000UL;
-#endif
-
-    struct HistoryFileHeader {
-        uint16_t version;
-    };
-
-    static bool readExact(File &fp, uint8_t *data, size_t len) {
-        return fp.read(data, len) == static_cast<int>(len);
-    }
-
-    static bool writeExact(File &fp, const uint8_t *data, size_t len) {
-        return fp.write(data, len) == static_cast<int>(len);
-    }
-}
 
 
 HistoryData::HistoryData(IApp *app, HmSystem *sys, OnUpdateEvent onUpdateEvent)
-    : app {app}
+    : Component(Type::History)
+    , app {app}
     , sys {sys}
 
-    , subscriber { [this](std::map<SubscriptionTopic, DataManagement::DataPoint>& data) { onDataUpdate(data); }}
+    , subscriber { [this](std::map<SubscriptionTopic, DataManagement::DataPoint>& data) { onUpdateSolar(data); } }
 
-    , curPwrDay {}
-    , yieldHour {}
+    , isInitialized {false}
+    , lastRun {0}
 
-    , yieldDaySum {0.0}
-    , lastHistoryTs {0}
-    , yieldHourDayKey {0}
-    , yieldHourCurrentHour {255}
-    , yieldHourStartValue {0.0f}
+    , globalYieldDay {0.0}
+    , globalLastTimestamp {0}
 
-    , powerGraphState {GraphState::NoTimeSync}
-    , pwrGraphStartTime {0}
-    , pwrGraphEndTime {0}
-    , pwrGraphPeriod {0}
-    , initialCalcDone {false}
-    , periodDay24h {true}
+    , graphPower {}
+    , graphPowerLastTimeSlot {0}
+    , graphPowerLastValue {0}
+
+    , graphYield {}
+    , graphYieldLastTimeSlot {0}
+    , graphYieldConsFcLastValue {0}
+    , graphYieldSolarFcLastValue {0}
+    , graphYieldConsLastValue {0}
+    , graphYieldSolarLastValue {0}
 
     , onUpdateEvent {onUpdateEvent}
-{
-}
+{}
+
+
 
 void HistoryData::setup(SettingDtu *config) {
-    this->curPwrDay.refreshCycle = config->sendInterval;
-    this->yieldHour.refreshCycle = 3600;
-    this->yieldHour.reset();
+    Log.info(DebugPrint::Function::History, "setup().");
 
+    // graphPower
+    this->graphPower.reset();
     #if defined(ENABLE_UTIL_RTCMEMORY)
-    if (restoreFromRtc()) {
-        this->lastRtcSavePowerMs = millis();
-        this->lastRtcSaveYieldMs = millis();
-        Log.info(DebugPrint::Function::History, "RTC, restore successful");
-        this->lastHistoryTs = Timer.getTimestamp();
-        Data.subscribe(&this->subscriber);
-        return;
+    if (this->graphPowerRestoreFromRtc()) {
+        Log.info(DebugPrint::Function::History, "setup() - graphPower restore successful.");
+    } else {
+        Log.info(DebugPrint::Function::History, "setup() - graphPower restore failed.");
     }
+    #endif /*ENABLE_UTIL_RTCMEMORY*/
 
-    Log.info(DebugPrint::Function::History, "RTC, no valid data");
-    #endif
+    // graphYield
+    this->graphYield.reset();
+    #if defined(ENABLE_UTIL_RTCMEMORY)
+    if (this->graphYieldRestoreFromRtc()) {
+        Log.info(DebugPrint::Function::History, "setup() - graphYield restore successful.");
+    } else {
+        Log.info(DebugPrint::Function::History, "setup() - graphYield restore failed.");
+    }
+    #endif /*ENABLE_UTIL_RTCMEMORY*/
 
+    // Global
     Data.subscribe(&this->subscriber);
-}
 
-void HistoryData::getHistoryValues(StorageType type, JsonObject obj) {
-    obj["refresh"] = getPeriod(type);
-    obj["lastValueTs"] = (type == StorageType::PowerDay) ? this->curPwrDay.lastTimestamp : this->lastHistoryTs;
-    obj["yieldDay"] = ah::round2(this->yieldDaySum);
+    this->globalLastTimestamp = Timer.getTimestamp();
+    this->isInitialized = true;
 
-    if(type == StorageType::PowerDay) {
-        obj["startTime"] = this->pwrGraphStartTime;
-        obj["endTime"] = this->pwrGraphEndTime;
-    }
-
-    JsonArray data = obj.createNestedArray("value");
-    getValues(type, data);
+    Log.info(DebugPrint::Function::History, "setup() - done.");
 }
 
 
-bool HistoryData::getLocalTime(uint32_t utcTs, struct tm &outTm) const {
-    time_t ts = static_cast<time_t>(utcTs);
-#if defined(ESP32) || defined(ESP8266) || defined(__unix__) || defined(__APPLE__)
-    if(nullptr != localtime_r(&ts, &outTm))
-        return true;
-#endif
 
-    time_t localTs = static_cast<time_t>(utcTs + this->app->getTimezoneOffset());
-    struct tm *tmPtr = gmtime(&localTs);
-    if(nullptr == tmPtr)
-        return false;
-    outTm = *tmPtr;
-    return true;
-}
+void HistoryData::loop() {
+    if (!this->isInitialized) return;
 
-bool HistoryData::isDataValid(void) {
-    return ((0 != this->pwrGraphStartTime) && (0 != this->pwrGraphEndTime));
-}
-
-void HistoryData::tickMidnight() {
-    addValueDay(&this->curPwrDay, 0);
-}
-
-void HistoryData::onDataUpdate(std::map<SubscriptionTopic, DataManagement::DataPoint>& data) {
-    if(!this->initialCalcDone)
-        calcPeriodDay();
+    unsigned long tsp = millis();
+    if ((tsp - this->lastRun) < 5000) return;
+    this->lastRun = tsp;
 
     uint32_t nowTs = Timer.getTimestamp();
-#if defined(ENABLE_UTIL_RTCMEMORY)
-    uint32_t nowMs = millis();
-#endif
+    if (!nowTs) return;
 
-    for(auto& [topic, point] : data) {
-        if(topic.field == static_cast<uint8_t>(AhoyLib::InverterField::Power)) {
-            if((Timer.getTimestamp() - this->curPwrDay.lastTimestamp) >= this->curPwrDay.refreshCycle) {
-                this->curPwrDay.lastTimestamp = Timer.getTimestamp();
+    this->globalLastTimestamp = nowTs;
+    uint32_t secondsSinceMidnight = nowTs % 86400; // 0 - 86399
 
-                addValueDay(&this->curPwrDay, static_cast<uint16_t>(point.value));
-#if defined(ENABLE_UTIL_RTCMEMORY)
-                this->rtcPowerDirty = true;
-#endif
-                if(nullptr != onUpdateEvent)
-                    onUpdateEvent(StorageType::PowerDay);
-            }
-        }
-        else if(topic.field == static_cast<uint8_t>(AhoyLib::InverterField::YieldDay)) {
-            this->yieldDaySum = point.value;
-            this->lastHistoryTs = nowTs;
-            this->yieldHour.lastTimestamp = nowTs;
+    uint16_t timeSlot;
 
-            struct tm tmNow {};
-            if(getLocalTime(nowTs, tmNow)) {
-                // each day has an unique key which is the day of the year
-                uint8_t dayKey = static_cast<uint8_t>(tmNow.tm_yday);
-                uint8_t hour = static_cast<uint8_t>(tmNow.tm_hour);
-
-                if(this->yieldHourDayKey != dayKey) {
-                    this->yieldHour.reset();
-                    this->yieldHourDayKey = dayKey;
-                    this->yieldHourCurrentHour = hour;
-                    this->yieldHourStartValue = point.value;
-                }
-                else if(this->yieldHourCurrentHour == 255) {
-                    float storedHourValue = this->yieldHour.data[hour];
-                    this->yieldHourCurrentHour = hour;
-                    this->yieldHourStartValue = point.value - storedHourValue;
-
-                    if(this->yieldHourStartValue < 0.0f)
-                        this->yieldHourStartValue = point.value;
-                }
-
-                if(this->yieldHourCurrentHour != hour) {
-                    this->yieldHourCurrentHour = hour;
-                    this->yieldHourStartValue = point.value;
-                }
-
-                float curHourYield = point.value - this->yieldHourStartValue;
-                if(curHourYield < 0.0f)
-                    curHourYield = 0.0f;
-
-                uint16_t newHourValue = static_cast<uint16_t>(roundf(curHourYield));
-                this->yieldHour.data[hour] = std::max(this->yieldHour.data[hour], newHourValue);
-
-#if defined(ENABLE_UTIL_RTCMEMORY)
-                this->rtcYieldDirty = true;
-#endif
-                if(nullptr != onUpdateEvent)
-                    onUpdateEvent(StorageType::YieldHour);
-            }
-        }
-    }
-
-#if defined(ENABLE_UTIL_RTCMEMORY)
-    if (this->rtcPowerDirty && ((nowMs - this->lastRtcSavePowerMs) >= kRtcSaveIntervalPowerDayMs)) {
-        savePowerDayToRtc();
-        this->lastRtcSavePowerMs = nowMs;
-        this->rtcPowerDirty = false;
-    }
-    if (this->rtcYieldDirty && ((nowMs - this->lastRtcSaveYieldMs) >= kRtcSaveIntervalYieldHourMs)) {
-        saveYieldHourToRtc();
-        this->lastRtcSaveYieldMs = nowMs;
-        this->rtcYieldDirty = false;
-    }
-#endif
-}
-
-void HistoryData::addValueDay(Storage *s, uint16_t value) {
-    bool storeStartEndTimes = false;
-    bool store_entry = false;
-    uint32_t timestamp = Timer.getTimestamp();
-    uint32_t pGraphStartTime = 0;
-    uint32_t pGraphEndTime = 0;
-    uint32_t localSecondsSinceMidnight = 0;
-
-    struct tm tmNow {};
-    if(getLocalTime(timestamp, tmNow)) {
-        localSecondsSinceMidnight =
-            (static_cast<uint32_t>(tmNow.tm_hour) * 3600u) +
-            (static_cast<uint32_t>(tmNow.tm_min) * 60u) +
-            static_cast<uint32_t>(tmNow.tm_sec);
-
-        struct tm tmMidnight = tmNow;
-        tmMidnight.tm_hour = 0;
-        tmMidnight.tm_min = 0;
-        tmMidnight.tm_sec = 0;
-
-        time_t localMidnightTs = mktime(&tmMidnight);
-        if(localMidnightTs != static_cast<time_t>(-1)) {
-            pGraphStartTime = static_cast<uint32_t>(localMidnightTs);
-            pGraphEndTime = pGraphStartTime + 86400u;
-        } else {
-            pGraphStartTime = timestamp - localSecondsSinceMidnight;
-            pGraphEndTime = pGraphStartTime + 86400u;
-        }
+    // graphPower
+    // save
+    if (this->graphPower.data[this->graphPowerLastTimeSlot] == 0) {
+        this->graphPower.data.fill(this->graphPowerLastValue);
     } else {
-        pGraphStartTime = timestamp - (timestamp % 86400u);
-        pGraphEndTime = pGraphStartTime + 86400u;
-    }
-
-    switch (this->powerGraphState) {
-        case GraphState::NoTimeSync:
-            if ((pGraphStartTime > 0)
-                && (pGraphEndTime > 0)      // wait until period data is available ...
-                && (timestamp >= pGraphStartTime)
-                && (timestamp < pGraphEndTime)) // and current time is in period
-            {
-                storeStartEndTimes = true;  // period was received -> store
-                store_entry = true;
-                this->powerGraphState = GraphState::InPeriod;
-            }
-            break;
-        case GraphState::InPeriod:
-            if (timestamp > this->pwrGraphEndTime)                             // check if end of day is reached ...
-                this->powerGraphState = GraphState::Wait4NewPeriod;  // then wait for new period setting
-            else
-                store_entry = true;
-            break;
-        case GraphState::Wait4NewPeriod:
-            if ((this->pwrGraphStartTime != pGraphStartTime) || (this->pwrGraphEndTime != pGraphEndTime)) { // wait until new time period was received ...
-                storeStartEndTimes = true;                                            // and store it for next period
-                this->powerGraphState = GraphState::Wait4Restart;
-            }
-            break;
-        case GraphState::Wait4Restart:
-            if ((timestamp >= this->pwrGraphStartTime) && (timestamp < this->pwrGraphEndTime)) { // wait until current time is in period again ...
-                this->curPwrDay.reset();                                // then reset power graph data
-                store_entry = true;
-                this->powerGraphState = GraphState::InPeriod;
-            }
-            break;
-    }
-
-    // store start and end times of current time period and calculate period length
-    if (storeStartEndTimes)
-        calcPeriodDay();
-
-    if (store_entry) {
-        Log.debug(DebugPrint::Function::History, "addValueDay store_entry %d", value);
-        uint16_t pgPos = static_cast<uint16_t>(localSecondsSinceMidnight * (DataLength - 1) / 86400u);
-        s->listIdx = std::min(pgPos, static_cast<uint16_t>(DataLength - 1));
-        Log.debug(DebugPrint::Function::History, "addValueDay store_entry idx=%d", s->listIdx);
-        s->data[s->listIdx] = std::max(s->data[s->listIdx], value);  // update current datapoint to maximum of all seen values
-        for(int i = ((s->listIdx + 1) % DataLength); i < (DataLength - 1); i++) {
-            s->data[i] = 0; // clear all future values beginning from the most recent one
+        if (this->graphPowerLastValue > this->graphPower.data[this->graphPowerLastTimeSlot]) {
+            this->graphPower.data[this->graphPowerLastTimeSlot] = this->graphPowerLastValue;
         }
     }
-}
 
-void HistoryData::calcPeriodDay() {
-    uint32_t timestamp = Timer.getTimestamp();
+    timeSlot = (graphPowerDataLength * secondsSinceMidnight) / 86400;
+    if (timeSlot < graphPowerDataLength) {
+        if (timeSlot != this->graphPowerLastTimeSlot) {
+            // overflow
+            this->graphPower.data[timeSlot] = this->graphPowerLastValue;
 
-    if(this->app->getSunrise() > 0)
-        this->initialCalcDone = true;
+            // dirty
+            #if defined(ENABLE_UTIL_RTCMEMORY)
+            Log.verbose(DebugPrint::Function::System, "loop(): save graphPowerSaveToRtc");
+            if (this->graphPowerSaveToRtc()) {
+                Log.debug(DebugPrint::Function::System, "loop(): saved graphPowerSaveToRtc");
+            }
+            #endif /*ENABLE_UTIL_RTCMEMORY*/
 
-    struct tm tmNow {};
-    if(getLocalTime(timestamp, tmNow)) {
-        struct tm tmMidnight = tmNow;
-        tmMidnight.tm_hour = 0;
-        tmMidnight.tm_min = 0;
-        tmMidnight.tm_sec = 0;
-
-        time_t localMidnightTs = mktime(&tmMidnight);
-        if(localMidnightTs != static_cast<time_t>(-1)) {
-            this->pwrGraphStartTime = static_cast<uint32_t>(localMidnightTs);
-            this->pwrGraphEndTime = this->pwrGraphStartTime + 86400u;
-        } else {
-            uint32_t secondsSinceLocalMidnight =
-                (static_cast<uint32_t>(tmNow.tm_hour) * 3600u) +
-                (static_cast<uint32_t>(tmNow.tm_min) * 60u) +
-                static_cast<uint32_t>(tmNow.tm_sec);
-
-            this->pwrGraphStartTime = timestamp - secondsSinceLocalMidnight;
-            this->pwrGraphEndTime = this->pwrGraphStartTime + 86400u;
+            // slot
+            this->graphPowerLastTimeSlot = timeSlot;
         }
+    }
+
+    // event
+    if (nullptr != onUpdateEvent) {
+        onUpdateEvent(StorageType::graphPower);
+    }
+
+    // graphYield
+    // save
+    if (this->graphYield.solar[this->graphYieldLastTimeSlot] == 0) {
+        this->graphYield.consFc.fill(this->graphYieldConsFcLastValue);
+        this->graphYield.solarFc.fill(this->graphYieldSolarFcLastValue);
+        this->graphYield.cons.fill(this->graphYieldConsLastValue);
+        this->graphYield.solar.fill(this->graphYieldSolarLastValue);
     } else {
-        this->pwrGraphStartTime = timestamp - (timestamp % 86400u);
-        this->pwrGraphEndTime = this->pwrGraphStartTime + 86400u;
+        if (this->graphYieldConsFcLastValue > this->graphYield.consFc[this->graphYieldLastTimeSlot]) {
+            this->graphYield.consFc[this->graphYieldLastTimeSlot] = this->graphYieldConsFcLastValue;
+        }
+        if (this->graphYieldSolarFcLastValue > this->graphYield.solarFc[this->graphYieldLastTimeSlot]) {
+            this->graphYield.solarFc[this->graphYieldLastTimeSlot] = this->graphYieldSolarFcLastValue;
+        }
+        if (this->graphYieldConsLastValue > this->graphYield.cons[this->graphYieldLastTimeSlot]) {
+            this->graphYield.cons[this->graphYieldLastTimeSlot] = this->graphYieldConsLastValue;
+        }
+        if (this->graphYieldSolarLastValue > this->graphYield.solar[this->graphYieldLastTimeSlot]) {
+            this->graphYield.solar[this->graphYieldLastTimeSlot] = this->graphYieldSolarLastValue;
+        }
     }
 
-    this->pwrGraphPeriod = 86400u;
+    timeSlot = (graphYieldDataLength * secondsSinceMidnight) / 86400;
+    if (timeSlot < graphYieldDataLength) {
+        if (timeSlot != this->graphYieldLastTimeSlot) {
 
-    if(this->pwrGraphPeriod > 0)
-        this->curPwrDay.refreshCycle = static_cast<uint16_t>(this->pwrGraphPeriod / DataLength);
-}
+            // overflow
+            this->graphYield.consFc[timeSlot] = this->graphYieldConsFcLastValue;
+            this->graphYield.solarFc[timeSlot] = this->graphYieldSolarFcLastValue;
+            this->graphYield.cons[timeSlot] = this->graphYieldConsLastValue;
+            this->graphYield.solar[timeSlot] = this->graphYieldSolarLastValue;
 
-uint32_t HistoryData::getPeriod(StorageType type) {
-    switch (type) {
-        case StorageType::PowerDay:
-            return this->curPwrDay.refreshCycle;
-        case StorageType::YieldHour:
-            return 3600;
+            // dirty
+            #if defined(ENABLE_UTIL_RTCMEMORY)
+            Log.verbose(DebugPrint::Function::System, "loop(): save graphYieldSaveToRtc");
+            if (this->graphYieldSaveToRtc()) {
+                Log.debug(DebugPrint::Function::System, "loop(): saved graphYieldSaveToRtc");
+            }
+            #endif /*ENABLE_UTIL_RTCMEMORY*/
+
+            // slot
+            this->graphYieldLastTimeSlot = timeSlot;
+        }
     }
-    return 0;
+
+    // event
+    if (nullptr != onUpdateEvent) {
+        onUpdateEvent(StorageType::graphYield);
+    }
 }
 
-void HistoryData::getValues(StorageType type, JsonArray data) {
-    Storage *storage;
+
+
+void HistoryData::getHistoryValues(StorageType type, JsonObject obj) {
+    obj["lastValueTs"] = this->globalLastTimestamp;
+    obj["offsetHours"] = -2;
+
+    obj["globalYieldDay"] = ah::round2(this->globalYieldDay);
+
+    JsonArray data = obj.createNestedArray("value");
     switch (type) {
+        case StorageType::graphPower:
+            for (uint16_t i = 0; i < graphPowerDataLength; i++) {
+                data[i] = this->graphPower.data[i];
+            }
+            break;
+        case StorageType::graphYield:
+            for (uint8_t i = 0; i < graphYieldDataLength; i++) {
+                JsonObject obj = data.createNestedObject();
+                obj["consFc"]  = this->graphYield.consFc[i];
+                obj["solarFc"] = this->graphYield.solarFc[i];
+                obj["cons"]    = this->graphYield.cons[i];
+                obj["solar"]   = this->graphYield.solar[i];
+            }
+            break;
         default:
-            [[fallthrough]];
-        case StorageType::PowerDay:
-            storage = &this->curPwrDay;
-            data[0] = storage->data[0]; // first value stays absolute
-            for (uint16_t i = 1; i < DataLength; i++) {
-                data[i] = storage->data[i] - storage->data[i - 1];
-            }
-            return;
-        case StorageType::YieldHour:
-            storage = &this->yieldHour;
-            for (uint16_t i = 0; i < 24; i++) {
-                data[i] = storage->data[i];
-            }
-            return;
+            break;
     }
 }
 
 
+
+// bool HistoryData::getLocalTime(uint32_t utcTs, struct tm &outTm) const {
+//     time_t ts = static_cast<time_t>(utcTs);
+//     if (nullptr != localtime_r(&ts, &outTm)) {
+//         return true;
+//     }
+
+//     time_t localTs = static_cast<time_t>(utcTs + this->app->getTimezoneOffset());
+//     struct tm *tmPtr = gmtime(&localTs);
+//     if (nullptr == tmPtr) {
+//         return false;
+//     }
+//     outTm = *tmPtr;
+//     return true;
+// }
+
+
+
+void HistoryData::onUpdateConsFc(std::map<SubscriptionTopic, DataManagement::DataPoint>& data) {
+    if (!this->isInitialized) return;
+
+    for (auto& [topic, point] : data) {
+        if (topic.field == static_cast<uint8_t>(AhoyLib::InverterField::YieldTotal)) {
+//             if (!point.timestamp) return;
+// if (this->globalYieldDay <= (uint32_t)((point.value * 1000) + 0.5f) + 1000) return;
+            this->graphYieldConsFcLastValue = (uint32_t)((point.value * 1000) + 0.5f);
+        }
+    }
+}
+
+
+
+void HistoryData::onUpdateSolarFc(std::map<SubscriptionTopic, DataManagement::DataPoint>& data) {
+    if (!this->isInitialized) return;
+
+    for (auto& [topic, point] : data) {
+        if (topic.field == static_cast<uint8_t>(AhoyLib::InverterField::YieldTotal)) {
+//             if (!point.timestamp) return;
+// if (this->globalYieldDay <= (uint32_t)((point.value * 1000) + 0.5f) + 1000) return;
+            this->graphYieldSolarFcLastValue = (uint32_t)((point.value * 1000) + 0.5f);
+        }
+    }
+}
+
+
+
+void HistoryData::onUpdateCons(std::map<SubscriptionTopic, DataManagement::DataPoint>& data) {
+    if (!this->isInitialized) return;
+
+    for (auto& [topic, point] : data) {
+        if (topic.field == static_cast<uint8_t>(AhoyLib::InverterField::YieldTotal)) {
+//             if (!point.timestamp) return;
+// if (this->globalYieldDay <= (uint32_t)((point.value * 1000) + 0.5f) + 1000) return;
+            this->graphYieldConsLastValue = (uint32_t)((point.value * 1000) + 0.5f);
+        }
+    }
+}
+
+
+
+void HistoryData::onUpdateSolar(std::map<SubscriptionTopic, DataManagement::DataPoint>& data) {
+    if (!this->isInitialized) return;
+
+    for (auto& [topic, point] : data) {
+        if (topic.field == static_cast<uint8_t>(AhoyLib::InverterField::YieldTotal)) {
+//             if (!point.timestamp) return;
+// if (this->globalYieldDay <= (uint32_t)((point.value * 1000) + 0.5f) + 1000) return;
+            this->globalYieldDay = (uint32_t)((point.value * 1000) + 0.5f);
+            this->graphPowerLastValue = (uint32_t)((point.value * 1000) + 0.5f);
+            this->graphYieldSolarLastValue = (uint32_t)((point.value * 1000) + 0.5f);
+        }
+    }
+}
+
+
+
 #if defined(ENABLE_UTIL_RTCMEMORY)
-bool HistoryData::restoreFromRtc() {
-    bool restored = false;
-    RTCmemory::instance().read([this, &restored](const RTCstorage& data) {
-        std::copy_n(data.historyPowerDay.begin(), DataLength, this->curPwrDay.data.begin());
-        std::copy_n(data.historyYieldHour.begin(), 24, this->yieldHour.data.begin());
-
-        this->yieldHourDayKey = data.historyYieldHourDayKey;
-
-        restored = true;
-    });
-
-    return restored;
-}
-
-void HistoryData::savePowerDayToRtc() {
-    RTCmemory::instance().modify([this](RTCstorage& data) {
-        std::copy_n(this->curPwrDay.data.begin(), DataLength, data.historyPowerDay.begin());
+bool HistoryData::graphPowerRestoreFromRtc() {
+    return RTCmemory::instance().read([this](const RTCstorage& data) {
+        this->graphPower = data.graphPower;
+        // for (uint8_t i = 0; i < graphPowerDataLength; i++) {
+        //     if (this->graphPower.data[i] >= this->graphPowerLastValue)
+        //         this->graphPowerLastValue = this->graphPower.data[i];
+        // }
     });
 }
+#endif /*ENABLE_UTIL_RTCMEMORY*/
 
-void HistoryData::saveYieldHourToRtc() {
-    RTCmemory::instance().modify([this](RTCstorage& data) {
-        std::copy_n(this->yieldHour.data.begin(), 24, data.historyYieldHour.begin());
-        data.historyYieldHourDayKey = this->yieldHourDayKey;
+
+
+#if defined(ENABLE_UTIL_RTCMEMORY)
+bool HistoryData::graphPowerSaveToRtc() {
+    return RTCmemory::instance().modify([this](RTCstorage& data) {
+        data.graphPower = this->graphPower;
     });
 }
-#endif
+#endif /*ENABLE_UTIL_RTCMEMORY*/
 
-#endif
+
+
+#if defined(ENABLE_UTIL_RTCMEMORY)
+bool HistoryData::graphYieldRestoreFromRtc() {
+    return RTCmemory::instance().read([this](const RTCstorage& data) {
+        this->graphYield = data.graphYield;
+        // for (uint8_t i = 0; i < graphYieldDataLength; i++) {
+        //     if (this->graphYield.consFc[i] >= this->graphYieldConsFcLastValue)
+        //         this->graphYieldConsFcLastValue = this->graphYield.consFc[i];
+        //     if (this->graphYield.solarFc[i] >= this->graphYieldSolarFcLastValue)
+        //         this->graphYieldSolarFcLastValue = this->graphYield.solarFc[i];
+        //     if (this->graphYield.cons[i] >= this->graphYieldConsLastValue)
+        //         this->graphYieldConsLastValue = this->graphYield.cons[i];
+        //     if (this->graphYield.solar[i] >= this->graphYieldSolarLastValue)
+        //         this->graphYieldSolarLastValue = this->graphYield.solar[i];
+        // }
+    });
+}
+#endif /*ENABLE_UTIL_RTCMEMORY*/
+
+
+
+#if defined(ENABLE_UTIL_RTCMEMORY)
+bool HistoryData::graphYieldSaveToRtc() {
+    return RTCmemory::instance().modify([this](RTCstorage& data) {
+        data.graphYield = this->graphYield;
+    });
+}
+#endif /*ENABLE_UTIL_RTCMEMORY*/
+
+
+
+#endif /*ENABLE_PLUGIN_HISTORY*/

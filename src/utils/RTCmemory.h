@@ -3,10 +3,10 @@
 // Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
 //-----------------------------------------------------------------------------
 
-#if defined(ENABLE_UTIL_RTCMEMORY)
-
 #ifndef __UTIL_RTCMEMORY_H__
 #define __UTIL_RTCMEMORY_H__
+
+#if defined(ENABLE_UTIL_RTCMEMORY)
 
 #pragma once
 
@@ -31,7 +31,6 @@ class RTCmemory {
         static RTCmemory& instance();
 
         void init();
-        RTCstorage* getData();
 
         template<typename F>
         bool modify(F&& func) {
@@ -48,7 +47,7 @@ class RTCmemory {
             SemaphoreLock lock(this->mutex, this->mutexTimeout);
             if (!lock) return false;
 
-            if (!isValid()) return false;
+            if (!this->valid) return false;
 
             func(RTCMEM);
             return true;
@@ -70,12 +69,14 @@ class RTCmemory {
         uint32_t calcCRC();
         void updateCRC();
 
+        bool valid = false;
+
         SemaphoreHandle_t mutex;
         StaticSemaphore_t mutexBuffer;
 };
 
 
 
-#endif /*__UTIL_RTCMEMORY_H__*/
-
 #endif /*ENABLE_UTIL_RTCMEMORY*/
+
+#endif /*__UTIL_RTCMEMORY_H__*/

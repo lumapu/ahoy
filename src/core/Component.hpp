@@ -33,6 +33,7 @@ class Component {
             Battery,
             Forecast,
             Cashflow,
+            History,
             Led,
             COUNT
         };

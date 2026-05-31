@@ -1,3 +1,8 @@
+//-----------------------------------------------------------------------------
+// Ahoy, https://ahoydtu.de
+// Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
+//-----------------------------------------------------------------------------
+
 #ifndef __HISTORY_SUBSCRIBER_HPP__
 #define __HISTORY_SUBSCRIBER_HPP__
 
@@ -34,13 +39,8 @@ class HistorySubscriber : public IDataSubscriber {
             return {
                 SubscriptionTopic(
                     SubscriptionTopic::Category::InverterSum,
-                    static_cast<uint8_t>(AhoyLib::InverterCategory::AcChannel),
-                    static_cast<uint8_t>(AhoyLib::InverterField::Power),
-                    SubscriptionTopic::ALL),
-                SubscriptionTopic(
-                    SubscriptionTopic::Category::InverterSum,
                     static_cast<uint8_t>(AhoyLib::InverterCategory::Total),
-                    static_cast<uint8_t>(AhoyLib::InverterField::YieldDay),
+                    static_cast<uint8_t>(AhoyLib::InverterField::YieldTotal),
                     SubscriptionTopic::ALL)
             };
         }
@@ -51,4 +51,4 @@ class HistorySubscriber : public IDataSubscriber {
 
 } // namespace DataManagement
 
-#endif /* __HISTORY_SUBSCRIBER_HPP__ */
+#endif /*__HISTORY_SUBSCRIBER_HPP__*/

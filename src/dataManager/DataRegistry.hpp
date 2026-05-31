@@ -33,7 +33,7 @@ class DataRegistry {
         static constexpr float ChangeThresholdVolt = 0.5f;
         static constexpr float ChangeThresholdAmp = 0.1f;
         static constexpr float ChangeThresholdHz = 0.1f;
-        static constexpr float ChangeThresholdkWh = 0.1f;
+        static constexpr float ChangeThresholdkWh = 0.001f;
         static constexpr float ChangeThresholdWh = 10.0f;
         static constexpr float ChangeThresholdTemp = 0.5f;
         static constexpr float ChangeThresholdPct = 1.0f;

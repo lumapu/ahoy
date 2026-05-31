@@ -4604,60 +4604,74 @@
             "name": "history.html",
             "list": [
                 {
-                    "token": "TOTAL_POWER",
-                    "en": "Total Power",
-                    "de": "Gesamtleistung",
-                    "fr": "Puissance totale",
-                    "nl": "Totaal Vermogen"
+                    "token": "GRAPH_POWER",
+                    "en": "Power last 24h",
+                    "de": "Gesamtleistung letzte 24h",
+                    "fr": "Puissance totale des derni&egrave;res 24h",
+                    "nl": "Vermogen laatste 24 uur"
                 },
                 {
-                    "token": "TOTAL_POWER_DAY",
-                    "en": "Total Power Today",
-                    "de": "Gesamtleistung heute",
-                    "fr": "Puissance totale aujourd'hui",
-                    "nl": "Totaal Vermogen Vandaag"
+                    "token": "GRAPH_YIELD",
+                    "en": "Yield last 24h",
+                    "de": "Gesamtertrag letzte 24h",
+                    "fr": "Rendement total des derni&egrave;res 24h",
+                    "nl": "Opbrengst laatste 24 uur"
                 },
                 {
-                    "token": "TOTAL_YIELD_PER_HOUR",
-                    "en": "Total Yield per Hour",
-                    "de": "Gesamtertrag pro Stunde",
-                    "fr": "Rendement total par heure",
-                    "nl": "Total opgebracht per uur"
-                },
-                {
-                    "token": "TOTAL_YIELD_PER_DAY",
-                    "en": "Total Yield per day",
-                    "de": "Gesamtertrag pro Tag",
-                    "fr": "Production totale par jour",
-                    "nl": "Totale opbrengst per dag"
-                },
-                {
-                    "token": "MAXIMUM",
+                    "token": "GRAPH_INFOBOX_MAX",
                     "en": "Maximum",
                     "de": "Maximum",
                     "fr": "Maximum",
                     "nl": "Maximum"
                 },
                 {
-                    "token": "LAST_VALUE",
+                    "token": "GRAPH_INFOBOX_LAST",
                     "en": "Last value",
                     "de": "Letzter Wert",
                     "fr": "Derni&egrave;re valeur",
                     "nl": "Laatste waarde"
                 },
                 {
-                    "token": "YIELD_DAY",
-                    "en": "Yield day",
-                    "de": "Tagesertrag",
-                    "fr": "production du jour",
-                    "nl": "Opbrengst vandaag"
+                    "token": "GRAPH_INFOBOX_YIELD",
+                    "en": "Yield",
+                    "de": "Ertrag",
+                    "fr": "Production",
+                    "nl": "Opbrengst"
                 },
                 {
-                    "token": "LAST_DATA",
+                    "token": "GRAPH_INFOBOX_DATE",
                     "en": "Last Data",
                     "de": "Letzte Daten",
                     "fr": "Derni&egrave;res donn&eacute;es",
                     "nl": "Laatste data"
+                },
+                {
+                    "token": "GRAPH_YIELD_LEGEND_CONS_FC",
+                    "en": "Consum Forecast",
+                    "de": "Verbrauchsprognose",
+                    "fr": "Pr&eacute;vision de consommation",
+                    "nl": "Consum-prognose"
+                },
+                {
+                    "token": "GRAPH_YIELD_LEGEND_SOLAR_FC",
+                    "en": "Solar Forecast",
+                    "de": "Solar Vorhersage",
+                    "fr": "Pr&eacute;vision solaire",
+                    "nl": "Zonneprognose"
+                },
+                {
+                    "token": "GRAPH_YIELD_LEGEND_CONS",
+                    "en": "Consum",
+                    "de": "Verbrauch",
+                    "fr": "Consommation",
+                    "nl": "Consumptie"
+                },
+                {
+                    "token": "GRAPH_YIELD_LEGEND_SOLAR",
+                    "en": "Solar",
+                    "de": "Solar",
+                    "fr": "Solaire",
+                    "nl": "Zonne"
                 }
             ]
         },

@@ -58,6 +58,7 @@ class ComponentControl {
             { Type::Battery, "Battery" },
             { Type::Forecast, "Forecast" },
             { Type::Cashflow, "Cashflow" },
+            { Type::History, "History" },
             { Type::Led, "LED" }
         }};
 

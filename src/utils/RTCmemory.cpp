@@ -41,19 +41,14 @@ RTCmemory& RTCmemory::instance() {
 
 
 void RTCmemory::init() {
+    esp_reset_reason_t reason = esp_reset_reason();
+    Log.info(DebugPrint::Function::System, "RTCmemory: init(): reset_reason=%u (0=UNKNOWN, 1=POWER_ON, 2=EXT, 3=SW, 4=PANIC, 5=INT_WDT, 6=TASK_WDT, 7=WDT, 8=DEEPSLEEP, 9=BROWNOUT, 10=SDIO)", reason);
+
     if (!this->isValid()) {
         this->reset();
+    } else {
+        this->valid = true;
     }
-}
-
-
-
-RTCstorage* RTCmemory::getData() {
-    SemaphoreLock lock(this->mutex, this->mutexTimeout);
-    if (lock) {
-        return &RTCMEM;
-    }
-    return nullptr;
 }
 
 
@@ -63,13 +58,13 @@ bool RTCmemory::isValid() {
 
     // check magic
     if (RTCMEM.magic != MAGIC_VALUE) {
-        Log.error(DebugPrint::Function::System, "RTCmemory:magic failed");
+        Log.error(DebugPrint::Function::System, "RTCmemory: isValid(): magic failed (rtc: 0x%08X, value: 0x%08X)", RTCMEM.magic, MAGIC_VALUE);
         return false;
     }
 
     // check version
     if (RTCMEM.version != UTIL_RTCSTORAGE_VERSION) {
-        Log.error(DebugPrint::Function::System, "RTCmemory: version failed");
+        Log.error(DebugPrint::Function::System, "RTCmemory: isValid(): version failed (rtc: %u, value: %u)", RTCMEM.version, UTIL_RTCSTORAGE_VERSION);
         return false;
     }
 
@@ -77,7 +72,7 @@ bool RTCmemory::isValid() {
     uint32_t crc = RTCMEM.crc;
     uint32_t calcCrc = this->calcCRC();
     if (crc != calcCrc) {
-        Log.info(DebugPrint::Function::System, "RTCmemory: crc failed");
+        Log.info(DebugPrint::Function::System, "RTCmemory: isValid(): crc failed (rtc: %u, value: %u)", crc, calcCrc);
         return false;
     }
 
@@ -88,11 +83,12 @@ bool RTCmemory::isValid() {
 
 
 void RTCmemory::reset() {
+    Log.info(DebugPrint::Function::System, "RTCmemory: reset(): before reset, magic=0x%08X, version=%u, crc=%u", RTCMEM.magic, RTCMEM.version, RTCMEM.crc);
     RTCMEM = RTCstorage{};
     RTCMEM.magic = MAGIC_VALUE;
     RTCMEM.version = UTIL_RTCSTORAGE_VERSION;
     this->updateCRC();
-    Log.debug(DebugPrint::Function::System, "RTCmemory: reset");
+    Log.info(DebugPrint::Function::System, "RTCmemory: reset(): after reset, magic=0x%08X, version=%u, crc=%u", RTCMEM.magic, RTCMEM.version, RTCMEM.crc);
 }
 
 
@@ -109,14 +105,14 @@ uint32_t RTCmemory::calcCRC() {
 
 void RTCmemory::updateCRC() {
     RTCMEM.crc = this->calcCRC();
-    Log.debug(DebugPrint::Function::System, "RTCmemory: updateCRC(): %d", RTCMEM.crc);
+    Log.debug(DebugPrint::Function::System, "RTCmemory: updateCRC(): %u", RTCMEM.crc);
 }
 
 
 
 size_t RTCmemory::getTotalRTCmemory() {
     size_t total = 8192;    // ESP32 RTC memory size: 8KB
-    Log.verbose(DebugPrint::Function::System, "RTCmemory: getTotalRTCmemory(): %d Byte", total);
+    Log.verbose(DebugPrint::Function::System, "RTCmemory: getTotalRTCmemory(): %u Byte", total);
     return total;
 }
 
@@ -126,7 +122,7 @@ size_t RTCmemory::getUsedRTCmemory() {
     SemaphoreLock lock(this->mutex, this->mutexTimeout);
     size_t used = 0;
     if (lock) used = sizeof(RTCMEM);
-    Log.verbose(DebugPrint::Function::System, "RTCmemory: getUsedRTCmemory(): %d Byte", used);
+    Log.verbose(DebugPrint::Function::System, "RTCmemory: getUsedRTCmemory(): %u Byte", used);
     return used;
 }
 

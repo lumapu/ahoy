@@ -274,8 +274,8 @@ void WebServer::setup(Settings::Config *config
                     if (std::none_of(webSocket.begin(), webSocket.end(), [clientId](const auto& pair) { return pair.second == clientId; })) {
                         webSocket.emplace_back(WebsocketType::History, clientId);
                         this->ws.text(clientId, "{}");
-                        historyEvent(HistoryData::StorageType::PowerDay);
-                        historyEvent(HistoryData::StorageType::YieldHour);
+                        historyEvent(HistoryData::StorageType::graphPower);
+                        historyEvent(HistoryData::StorageType::graphYield);
                     }
                 }
                 #endif
@@ -597,13 +597,15 @@ void WebServer::historyEvent(HistoryData::StorageType type) {
 
     JsonObject obj = this->wsJson.to<JsonObject>();
     switch(type) {
-        default:
-            [[fallthrough]];
-        case HistoryData::StorageType::PowerDay:
-            obj["type"] = "power_day";
+        case HistoryData::StorageType::graphPower:
+            obj["type"] = "graphPower";
             break;
-        case HistoryData::StorageType::YieldHour:
-            obj["type"] = "yield_hour";
+        case HistoryData::StorageType::graphYield:
+            obj["type"] = "graphYield";
+            break;
+        default:
+            obj["type"] = "graphUnknown";
+            Log.error(DebugPrint::Function::History, "HistoryData::StorageType unknown.");
             break;
     }
 

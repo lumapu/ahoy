@@ -9,74 +9,61 @@
 #if defined(ENABLE_PLUGIN_HISTORY)
 
 #include <array>
+#include <AsyncJson.h>
+
+#include "History_Type.hpp"
+
+#include "../../core/Component.hpp"
 #include "../../appInterface.h"
 #include "../../hm/HmSystem.hpp"
 #include "../../utils/helper.h"
 #include "../../config/SettingDtu.h"
-#include "AsyncJson.h"
-
-
 #include "../../dataManager/Subscriber/HistorySubscriber.hpp"
 
-class HistoryData {
+class HistoryData : public Component {
     public: /*types*/
-        constexpr static uint16_t DataLength = 256;
-        constexpr static const char* const StoragePath = "/history.bin";
+        #if defined(ENABLE_UTIL_RTCMEMORY)
+        constexpr static uint32_t graphPowerRtcSaveIntervalMs = 5UL * 60UL * 1000UL;   // 5 min
+        constexpr static uint32_t graphYieldRtcSaveIntervalMs = 5UL * 60UL * 1000UL;   // 5 min
+        #endif /*ENABLE_UTIL_RTCMEMORY*/
 
         enum class StorageType : uint8_t {
-            PowerDay,
-            YieldHour
+            graphPower,
+            graphYield
         };
 
     public: /*types*/
         typedef std::function<void(StorageType type)> OnUpdateEvent;
 
     private: /*types*/
-        enum class GraphState {
-            NoTimeSync,
-            InPeriod,
-            Wait4NewPeriod,
-            Wait4Restart
-        };
         using SubscriptionTopic = DataManagement::SubscriptionTopic;
-
-    private:
-        struct Storage {
-            uint16_t refreshCycle = 0;
-            uint32_t lastTimestamp = 0;
-            uint16_t listIdx = 0; // index for next Element to write into WattArr
-            // ring buffer for watt history
-            std::array<uint16_t, (DataLength + 1)> data;
-
-            void reset() {
-                lastTimestamp = 0;
-                listIdx = 0;
-                data.fill(0);
-            }
-        };
 
     public:
         HistoryData(IApp *app, HmSystem *sys, OnUpdateEvent onUpdateEvent);
         virtual ~HistoryData() = default;
 
         void setup(SettingDtu *config);
+        void loop();
 
         void getHistoryValues(StorageType type, JsonObject obj);
-        bool isDataValid(void);
-        void tickMidnight();
+
+        void onUpdateConsFc(std::map<SubscriptionTopic, DataManagement::DataPoint>& data);
+        void onUpdateSolarFc(std::map<SubscriptionTopic, DataManagement::DataPoint>& data);
+        void onUpdateCons(std::map<SubscriptionTopic, DataManagement::DataPoint>& data);
+        void onUpdateSolar(std::map<SubscriptionTopic, DataManagement::DataPoint>& data);
 
     private:
-        void onDataUpdate(std::map<SubscriptionTopic, DataManagement::DataPoint>&);
-        void addValueDay(Storage *s, uint16_t value);
-        void calcPeriodDay();
-        uint32_t getPeriod(StorageType type);
-        void getValues(StorageType type, JsonArray data);
-        bool getLocalTime(uint32_t utcTs, struct tm &outTm) const;
-#if defined(ENABLE_UTIL_RTCMEMORY)
-        bool restoreFromRtc();
-        void savePowerDayToRtc();
-        void saveYieldHourToRtc();
-#endif
+        // bool getLocalTime(uint32_t utcTs, struct tm &outTm) const;
+
+        #if defined(ENABLE_UTIL_RTCMEMORY)
+        bool graphPowerRestoreFromRtc();
+        bool graphPowerSaveToRtc();
+        #endif /*ENABLE_UTIL_RTCMEMORY*/
+
+        #if defined(ENABLE_UTIL_RTCMEMORY)
+        bool graphYieldRestoreFromRtc();
+        bool graphYieldSaveToRtc();
+        #endif /*ENABLE_UTIL_RTCMEMORY*/
 
     private:
         IApp *app;
@@ -84,32 +71,27 @@ class HistoryData {
 
         DataManagement::HistorySubscriber subscriber;
 
-        Storage curPwrDay;
-        Storage yieldHour;
+        bool isInitialized;
 
-        float yieldDaySum;
-        uint32_t lastHistoryTs;
-        uint8_t yieldHourDayKey;
-        uint8_t yieldHourCurrentHour;
-        float yieldHourStartValue;
-        uint16_t yieldHourCurrentValue = 0;
+        unsigned long lastRun;
 
-        GraphState powerGraphState;
-        uint32_t pwrGraphStartTime;
-        uint32_t pwrGraphEndTime;
-        uint32_t pwrGraphPeriod;  // seconds
-        bool initialCalcDone;
-        bool periodDay24h;
+        float globalYieldDay;
+        uint32_t globalLastTimestamp;
 
-#if defined(ENABLE_UTIL_RTCMEMORY)
-        uint32_t lastRtcSavePowerMs = 0;
-        uint32_t lastRtcSaveYieldMs = 0;
-        bool rtcPowerDirty = false;
-        bool rtcYieldDirty = false;
-#endif
+        Storage_graphPower graphPower;
+        uint16_t graphPowerLastTimeSlot;
+        uint32_t graphPowerLastValue;
+
+        Storage_graphYield graphYield;
+        uint16_t graphYieldLastTimeSlot;
+        uint32_t graphYieldConsFcLastValue;
+        uint32_t graphYieldSolarFcLastValue;
+        uint32_t graphYieldConsLastValue;
+        uint32_t graphYieldSolarLastValue;
 
         OnUpdateEvent onUpdateEvent;
 };
 
 #endif /*ENABLE_PLUGIN_HISTORY*/
+
 #endif /*__HISTORY_DATA_H__*/

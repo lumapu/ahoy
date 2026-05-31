@@ -422,12 +422,15 @@ void app::setup() {
     #endif /*ENABLE_PLUGIN_WIREGUARD*/
 
 
+    #if defined(ENABLE_PLUGIN_HISTORY)
+    registerComponent(&this->mHistory, [this]() {
+        this->mHistory.setup(&mConfig->dtu);
+    });
+    #endif /*ENABLE_PLUGIN_HISTORY*/
+
+
     // call all registered component setups
     componentSetup();
-
-    #if defined(ENABLE_PLUGIN_HISTORY)
-    mHistory.setup(&mConfig->dtu);
-    #endif /*ENABLE_PLUGIN_HISTORY*/
 
     mPubSerial.setup(&mConfig->serial, &mSys);
 
@@ -560,10 +563,6 @@ void app::tickMidnight(void) {
         if(iv->restartAtMidnight)
             iv->setDevControlRequest(Restart);
     });
-
-    #if defined(ENABLE_PLUGIN_HISTORY)
-    mHistory.tickMidnight();
-    #endif
 
     #if defined(ENABLE_PLUGIN_ZEROEXPORT) && defined(ENABLE_MQTT)
         zeroExport.tickMidnight();
