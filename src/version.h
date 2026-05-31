@@ -8,7 +8,7 @@
 #define VERSION_MAJOR       0
 #define VERSION_MINOR       9
 #define VERSION_PATCH       0
-#define VERSION_DEV         479
+#define VERSION_DEV         480
 
 #define STRINGIFY(x)        #x
 #define TOSTRING(x)         STRINGIFY(x)
@@ -19,4 +19,4 @@
     TOSTRING(VERSION_PATCH) "." \
     TOSTRING(VERSION_DEV)
 
-#endif /* __VERSION_H__ */
+#endif /*__VERSION_H__*/
