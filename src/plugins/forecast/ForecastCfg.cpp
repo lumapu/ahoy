@@ -44,4 +44,4 @@ ForecastCfg::ForecastCfg(uint8_t id)
 
 
 
-#endif /* #if defined(ENABLE_PLUGIN_FORECAST) */
+#endif /*ENABLE_PLUGIN_FORECAST*/

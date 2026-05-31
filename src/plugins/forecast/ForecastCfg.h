@@ -3,10 +3,10 @@
 // Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
 //-----------------------------------------------------------------------------
 
-#if defined(ENABLE_PLUGIN_FORECAST)
+#ifndef __FORECAST_CFG_HPP__
+#define __FORECAST_CFG_HPP__
 
-#ifndef __ENABLE_PLUGIN_FORECAST_CFG_HPP__
-#define __ENABLE_PLUGIN_FORECAST_CFG_HPP__
+#if defined(ENABLE_PLUGIN_FORECAST)
 
 //#include <cstdint>
 //#include <vector>
@@ -85,6 +85,6 @@ class ForecastCfg {
 
 };
 
-#endif /*__ENABLE_PLUGIN_FORECAST_CFG_HPP__*/
-
 #endif /*ENABLE_PLUGIN_FORECAST*/
+
+#endif /*__FORECAST_CFG_HPP__*/

@@ -406,4 +406,4 @@ bool Forecast::onMqttMessage(const std::string& topic, const std::string& payloa
 
 
 
-#endif /* #if defined(ENABLE_PLUGIN_FORECAST) */
+#endif /*ENABLE_PLUGIN_FORECAST*/
