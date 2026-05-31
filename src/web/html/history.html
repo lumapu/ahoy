@@ -513,7 +513,7 @@ console.log(s.y_max);
                     y: obj.graph.y + 15,
                     // "font-size": 6,
                     "text-anchor": "middle"
-                }, String("Now")));
+                }, String("{#GRAPH_NOW}")));
 
                 return g;
             }
@@ -575,22 +575,22 @@ console.log(s.y_max);
                 }, String(formated.unit)));
 
                 // Y-Achse rechts
-                let divYright = obj.graph.grid.height / scale.y_max;
-                for (let iYright = 0; iYright <= scale.y_max; iYright += scale.y_mul) {
-                    formated = formatValue(iYright, unitRight);
-                    g.push(mlNs("text", {
-                        x: obj.graph.x + obj.graph.width - obj.graph.border.right + 5,
-                        y: obj.graph.grid.y + obj.graph.grid.height - (iYright * divYright) + 3,
-                        // "font-size": 6,
-                        "text-anchor": "right"
-                    }, String(formated.val)));
-                }
-                g.push(mlNs("text", {
-                    x: obj.graph.grid.x + obj.graph.grid.width,
-                    y: obj.graph.y + 15,
-                    // "font-size": 6,
-                    "text-anchor": "middle"
-                }, String(formated.unit)));
+                // let divYright = obj.graph.grid.height / scale.y_max;
+                // for (let iYright = 0; iYright <= scale.y_max; iYright += scale.y_mul) {
+                //     formated = formatValue(iYright, unitRight);
+                //     g.push(mlNs("text", {
+                //         x: obj.graph.x + obj.graph.width - obj.graph.border.right + 5,
+                //         y: obj.graph.grid.y + obj.graph.grid.height - (iYright * divYright) + 3,
+                //         // "font-size": 6,
+                //         "text-anchor": "right"
+                //     }, String(formated.val)));
+                // }
+                // g.push(mlNs("text", {
+                //     x: obj.graph.grid.x + obj.graph.grid.width,
+                //     y: obj.graph.y + 15,
+                //     // "font-size": 6,
+                //     "text-anchor": "middle"
+                // }, String(formated.unit)));
 
                 return g;
             }
@@ -1071,7 +1071,7 @@ function graphPowerPolyx(x2, obj, scale) {
 
                 // if (obj.drawSolarFc) {
                     legend.push(mlNs("rect", {
-                        x: obj.graph.x + obj.graph.border.left + 105,
+                        x: obj.graph.x + obj.graph.border.left + 155,
                         y: (obj.graph.y + obj.graph.height - 20),
                         width: 10,
                         height: 10,
@@ -1080,7 +1080,7 @@ function graphPowerPolyx(x2, obj, scale) {
                         "stroke-width": 0.5
                     }));
                     legend.push(mlNs("text", {
-                        x: obj.graph.x + obj.graph.border.left + 125,
+                        x: obj.graph.x + obj.graph.border.left + 175,
                         y: (obj.graph.y + obj.graph.height - 12),
                         // "font-size": 6,
                         "text-anchor": "right"
@@ -1089,14 +1089,14 @@ function graphPowerPolyx(x2, obj, scale) {
 
                 // if (obj.drawCons) {
                     legend.push(mlNs("rect", {
-                        x: obj.graph.x + obj.graph.border.left + 205,
+                        x: obj.graph.x + obj.graph.border.left + 305,
                         y: (obj.graph.y + obj.graph.height - 20),
                         width: 10,
                         height: 10,
                         fill: "rgb(250, 114, 111)"
                     }));
                     legend.push(mlNs("text", {
-                        x: obj.graph.x + obj.graph.border.left + 225,
+                        x: obj.graph.x + obj.graph.border.left + 325,
                         y: (obj.graph.y + obj.graph.height - 12),
                         // "font-size": 6,
                         "text-anchor": "right"
@@ -1105,14 +1105,14 @@ function graphPowerPolyx(x2, obj, scale) {
 
                 // if (obj.drawSolar) {
                     legend.push(mlNs("rect", {
-                        x: obj.graph.x + obj.graph.border.left + 305,
+                        x: obj.graph.x + obj.graph.border.left + 455,
                         y: (obj.graph.y + obj.graph.height - 20),
                         width: 10,
                         height: 10,
                         fill: "rgb(247, 171, 62)"
                     }));
                     legend.push(mlNs("text", {
-                        x: obj.graph.x + obj.graph.border.left + 325,
+                        x: obj.graph.x + obj.graph.border.left + 475,
                         y: (obj.graph.y + obj.graph.height - 12),
                         // "font-size": 6,
                         "text-anchor": "right"

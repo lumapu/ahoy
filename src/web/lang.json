@@ -4646,16 +4646,23 @@
                     "nl": "Laatste data"
                 },
                 {
+                    "token": "GRAPH_NOW",
+                    "en": "Now",
+                    "de": "Jetzt",
+                    "fr": "Maintenant",
+                    "nl": "Nu"
+                },
+                {
                     "token": "GRAPH_YIELD_LEGEND_CONS_FC",
                     "en": "Consum Forecast",
-                    "de": "Verbrauchsprognose",
+                    "de": "Verbrauchsvorhersage",
                     "fr": "Pr&eacute;vision de consommation",
                     "nl": "Consum-prognose"
                 },
                 {
                     "token": "GRAPH_YIELD_LEGEND_SOLAR_FC",
                     "en": "Solar Forecast",
-                    "de": "Solar Vorhersage",
+                    "de": "Solarvorhersage",
                     "fr": "Pr&eacute;vision solaire",
                     "nl": "Zonneprognose"
                 },
