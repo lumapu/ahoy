@@ -52,9 +52,11 @@ void SettingZeroExport::toJson(JsonObject obj, bool includePassword) {
 
             // Inverters
             JsonArray ivArr = objCfg.createNestedArray("inverters");
-            grp.loopThroughInverters([ivArr](ZeroExport_Cfg_Inverter* iv) {
+            uint8_t posIv = 0;
+            grp.loopThroughInverters([ivArr, &posIv](ZeroExport_Cfg_Inverter* iv) {
                 JsonObject oi = ivArr.createNestedObject();
                 oi["id"] = iv->id;
+                oi["pos"] = posIv++;
                 oi["enabled"] = iv->enabled;
                 oi["powerMin"] = iv->powerMin;
                 oi["powerMax"] = iv->powerMax;
@@ -131,16 +133,16 @@ void SettingZeroExport::fromJson(JsonObject obj, bool fromFile) {
                         for(uint8_t j = 0; j < grpObj["inverters"].size(); j++) {
                             JsonObject ivObj = grpObj["inverters"][j];
                             uint8_t idIv = grp->getNumberOfInverters();
+                            int8_t posIv = -2;
                             if(ivObj.containsKey("id"))
                                 getVal<uint8_t>(ivObj, "id", &idIv);
                             ZeroExport_Cfg_Inverter* iv = grp->addInverter(idIv);
+                            getVal<int8_t>(ivObj, "pos", &posIv);
 
-                            bool removeInverter = false;
-                            getVal<bool>(grpObj, "del", &removeInverter);
-
-                            if(removeInverter)
+                            if(-1 == posIv)
                                 grp->removeInverter(iv);
                             else {
+                                iv->pos = posIv;
                                 getVal<uint8_t>(ivObj, "id", &iv->id);
                                 getVal<bool>(ivObj, "enabled", &iv->enabled);
                                 getVal<uint16_t>(ivObj, "powerMin", &iv->powerMin);

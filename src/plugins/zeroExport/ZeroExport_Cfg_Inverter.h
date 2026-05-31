@@ -24,6 +24,7 @@ class ZeroExport_Cfg_Inverter {
     public:
         // json stored settings
         uint8_t id;
+        uint8_t pos;
         bool enabled;
         uint16_t powerMin;
         uint16_t powerMax;
