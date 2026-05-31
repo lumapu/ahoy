@@ -735,9 +735,9 @@
                     main.replaceChildren(
                         ml("div", {class: "row settings_warn hide mb-2", id: "warn"}, "{#UNSAVED}"),
                         ml("div", {class: "row", id: "settings_sel"}),
-                        ml("div", {class: "settings"}, [
-                            ml("div", {id: "submenu"}),
-                            ml("div", {class: "subcontent"}, [
+                        ml("div", {class: "row settings"}, [
+                            ml("div", {class: "col-3 col-sm-12", id: "submenu"}),
+                            ml("div", {class: "col-9 col-sm-12"}, [
                                 grp("{#DTU}", "dtu", [
                                     ["{#INVERTER}", getInverters(), "col-12 a-c", "col-12 my-2"],
                                     ["{#INTERVAL} [s]", ml("input", {id: "dtu_intvl", type: "number", min: 1, step: 1, value: o.dtu.intvl})],
@@ -788,16 +788,9 @@
                                 grp("NTP Server", "ntp", [
                                     ["NTP server", ml("input", {type: "text", id: "addr", value: o.ntp.addr})],
                                     ["Port", ml("input", {type: "text", id: "port", value: o.ntp.port})],
-                                    ["{#NTP_INTERVAL}", ml("input", {type: "text", id: "ntp_intvl", value: o.ntp.intvl})],
-                                    ["{#NTP_SET_SYS_TIME}",
-                                        ml("div", {class: "row"}, [
-                                            ml("input", {type: "button", class: "mr-2", value: decode("{#BTN_FROM_BROWSER}")}),
-                                            ml("input", {type: "button", value: decode("{#BTN_SYNC_NTP}")})
-                                        ]),
-                                        "col-4 col-sm-12 a-c", "col-8 col-sm-12 my-2"
-                                    ]
+                                    ["{#NTP_INTERVAL}", ml("input", {type: "text", id: "ntp_intvl", value: o.ntp.intvl})]
                                 ]),
-                                grp("MqTT", "mqtt", [
+                                grp("Mqtt", "mqtt", [
                                     ["{#MQTT_ENABLE}", checkbox("mqtt_en", "", o.mqtt.en), ...cbClass],
                                     ["Broker IP address", ml("input", {type: "text", id: "broker", value: o.mqtt.broker})],
                                     ["Port", ml("input", {type: "number", id: "mqtt_port", value: o.mqtt.port})],
@@ -895,7 +888,7 @@
                                     ["{#LED_POLARITY} {#PIN_HIGH_ACTIVE}", checkbox("act_high", "", o.led.act_high), ...cbClass],
                                     ["{#LED_LUMINANCE} (0-255)", ml("input", {id: "lum", type: "number", min: 0, max: 255, value: o.led.lum})]
                                 ]),
-                                grp("Web", "web", [
+                                grp("{#MENU}", "web", [
                                     ["{#CUSTOM_LINK}", ml("input", {id: "cst_lnk", type: "text", value: o.web.cst_lnk})],
                                     ["{#CUSTOM_LINK_TEXT}", ml("input", {id: "cst_lnk_txt", type: "text", value: o.web.cst_lnk_txt})]
                                 ]),

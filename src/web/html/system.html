@@ -182,21 +182,13 @@
                 let lines = []
 
                 obj.forEach(it => {
-                    lines.push(
-                        ml("span", {}, it.topic),
-                        ml("span", {}, String(it.qos)),
-                        ml("span", {}, String(it.cnt))
-                    )
+                    lines.push(sysRow(it.topic, String(it.cnt)))
                 })
 
                 return ml("div", {}, [
                     ml("h2", {}, "{#SUBSCRIPTIONS}"),
-                    ml("div", {class: "grid-3 mb-3"}, [
-                        ml("span", {class: "grid-head"}, "Topic"),
-                        ml("span", {class: "grid-head"}, "QoS"),
-                        ml("span", {class: "grid-head"}, "{#COUNT}"),
-                        ...lines
-                    ])
+                    sysRow(ml("span", {class: "grid-head"}, "Topic"), ml("span", {class: "grid-head"}, "{#COUNT}")),
+                    ...lines
                 ])
             }
             /*ENDIF_ENABLE_MQTT*/
@@ -333,22 +325,13 @@
                 obj.forEach(it => {
                     if(!it.isTime)
                         it.timeout = Date.now() / 1000 + it.timeout;
-                    let reload = (it.reload == 0) ? badge(true, "{#NO_RELOAD}") : String(it.reload) + "s"
-                    lines.push(
-                        ml("span", {}, it.name),
-                        ml("span", {}, new Date(it.timeout * 1000).toLocaleString('de-DE', dateOpts)),
-                        ml("span", {}, reload)
-                    )
+                    lines.push(sysRow(it.name, new Date(it.timeout * 1000).toLocaleString('de-DE', dateOpts)))
                 })
 
                 return ml("div", {}, [
                     ml("h2", {}, "{#TIMERS}"),
-                    ml("div", {class: "grid-3 mb-3"}, [
-                        ml("span", {class: "grid-head"}, "Name"),
-                        ml("span", {class: "grid-head"}, "{#NEXT_TRIGGER}"),
-                        ml("span", {class: "grid-head"}, "{#RELOAD_VALUE}"),
-                        ...lines
-                    ])
+                    sysRow(ml("span", {class: "grid-head"}, "Name"), ml("span", {class: "grid-head"}, "{#NEXT_TRIGGER}")),
+                    ...lines
                 ])
             }
 

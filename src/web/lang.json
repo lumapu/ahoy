@@ -539,6 +539,13 @@
                     "nl": "Serieel console / Debug"
                 },
                 {
+                    "token": "MENU",
+                    "en": "Menu",
+                    "de": "Men&uuml;",
+                    "fr": "Menu",
+                    "nl": "Menu"
+                },
+                {
                     "token": "DTU",
                     "en": "DTU / Inverter",
                     "de": "DTU / Wechselrichter",
