@@ -82,6 +82,9 @@ void SettingZeroExport::toJson(JsonObject obj, bool includePassword) {
             objCfg["Ki"] = grp.Ki;
             objCfg["Kd"] = grp.Kd;
 
+            // ...
+            objCfg["prioFunction"] = (uint8_t)grp.prioFunction;
+
             return true; // continue loopThroughGroups
         });
     }
@@ -169,6 +172,9 @@ void SettingZeroExport::fromJson(JsonObject obj, bool fromFile) {
                     getVal<uint8_t>(grpObj, "Kp", &grp->Kp);
                     getVal<uint8_t>(grpObj, "Ki", &grp->Ki);
                     getVal<uint8_t>(grpObj, "Kd", &grp->Kd);
+
+                    // ...
+                    getVal<uint8_t>(grpObj, "prioFunction", (uint8_t*)(&grp->prioFunction));
 
                     // Replace the old configuration with the new one
                     if (oldCfg != nullptr)

@@ -52,6 +52,12 @@ enum class ZeroExport_Cfg_Inverter_Action : uint8_t {
     waitForAck
 };
 
+enum class SortFilter : uint8_t {
+    LimitProzent = 0,
+    Priorize,
+    BattSoC
+};
+
 #endif /*__ZEROEXPORT_TYPE_H__*/
 
 #endif /*ENABLE_PLUGIN_ZEROEXPORT*/

@@ -60,7 +60,7 @@ void ZeroExport::setup(SettingZeroExport *cfg, Powermeter *pm, Battery *bat, con
     this->mqttTopic = mqttTopic;
     this->mqtt = mqtt;
 
-    this->mqtt->subscribe("ze/ctrl/#", PubMqtt::QOS_2);
+    // this->mqtt->subscribe("ze/ctrl/#", PubMqtt::QOS_2);
 
     this->isInitialized = true;
 
@@ -113,7 +113,7 @@ void ZeroExport::loop() {
                         zeCfg.pmIsBlocked = false;
                         Log.verbose(DebugPrint::Function::ZeroExport, "ze: loop: cfg: %d, state: %d, inv: *, state: -> None", zeCfg.id, (uint8_t)zeCfg.state);
                     }
-                    break; // break switch zeCfg.state
+                    break; // break switch zeCfg.state Done
 
                 case ZeroExport_State::Action:
                     {
@@ -213,7 +213,7 @@ void ZeroExport::loop() {
                         zeCfg.state = ZeroExport_State::Done;
                         Log.debug(DebugPrint::Function::ZeroExport, "ze: loop: cfg: %d, state: %d -> Done", zeCfg.id, (uint8_t)zeCfg.state);
                     }
-                    break; // break switch zeCfg.state
+                    break; // break switch zeCfg.state Action
 
                 case ZeroExport_State::Limit:
                     {
@@ -222,20 +222,20 @@ void ZeroExport::loop() {
                             case Powermeter_DataField::PowerL1:
                                 y = zeCfg.y.L1;
                                 Log.debug(DebugPrint::Function::ZeroExport, "ze: loop: cfg: %d, state: %d, L1 Stellgröße y: %dW", zeCfg.id, (uint8_t)zeCfg.state, y);
-                                break; // break switch zeCfg.pmTarget
+                                break; // break switch zeCfg.pmTarget PowerL1
                             case Powermeter_DataField::PowerL2:
                                 y = zeCfg.y.L2;
                                 Log.debug(DebugPrint::Function::ZeroExport, "ze: loop: cfg: %d, state: %d, L2 Stellgröße y: %dW", zeCfg.id, (uint8_t)zeCfg.state, y);
-                                break; // break switch zeCfg.pmTargetv
+                                break; // break switch zeCfg.pmTarget PowerL2
                             case Powermeter_DataField::PowerL3:
                                 y = zeCfg.y.L3;
                                 Log.debug(DebugPrint::Function::ZeroExport, "ze: loop: cfg: %d, state: %d, L3 Stellgröße y: %dW", zeCfg.id, (uint8_t)zeCfg.state, y);
-                                break; // break switch zeCfg.pmTarget
+                                break; // break switch zeCfg.pmTarget PowerL3
                             case Powermeter_DataField::PowerSum:
                             default:
                                 y = zeCfg.y.Sum;
                                 Log.debug(DebugPrint::Function::ZeroExport, "ze: loop: cfg: %d, state: %d, Sum Stellgröße y: %dW", zeCfg.id, (uint8_t)zeCfg.state, y);
-                                break; // break switch zeCfg.pmTarget
+                                break; // break switch zeCfg.pmTarget PowerSum
                         }
 
                         if (y == 0) {
@@ -264,9 +264,9 @@ void ZeroExport::loop() {
                                 if (max > zeCfgInv->MaxPower) {
                                     max = zeCfgInv->MaxPower;
                                 }
-                                //if (max > zeCfgInv->powerMaxTemperature) {
-                                //    max = zeCfgInv->powerMaxTemperature;
-                                //}
+                                // if (max > zeCfgInv->powerMaxTemperature) {
+                                //     max = zeCfgInv->powerMaxTemperature;
+                                // }
                                 Log.debug(DebugPrint::Function::ZeroExport, "ze: loop: cfg: %d, invId: %d, powerMax: %dW, MaxPower: %dW", zeCfg.id, zeCfgInv->id, zeCfgInv->powerMax, zeCfgInv->MaxPower);
                                 if ((zeCfgInv->limit + y) <= max) {
                                     zeCfgInv->limitNew = zeCfgInv->limit + y;
@@ -283,7 +283,7 @@ void ZeroExport::loop() {
                                 zeCfg.state = ZeroExport_State::Action;
                                 if (y == 0) return false; // break loopThroughInverters, work is done
                                 return true; // continue loopThroughInverters
-                            }, true);
+                            }, zeCfg.prioFunction, true);
                         }
 
                         if (y < 0) {
@@ -322,13 +322,13 @@ void ZeroExport::loop() {
                                 zeCfg.state = ZeroExport_State::Action;
                                 if (y == 0) return false; // break loopThroughInverters, work is done
                                 return true; // continue loopThroughInverters
-                            }, false);
+                            }, zeCfg.prioFunction, false);
                         }
                         if (zeCfg.state == ZeroExport_State::Limit) {
                             zeCfg.state = ZeroExport_State::None;
                         }
                     }
-                    break; // break switch zeCfg.state
+                    break; // break switch zeCfg.state Limit
 
                 case ZeroExport_State::Calc:
                     {
@@ -485,7 +485,7 @@ void ZeroExport::loop() {
 
                         zeCfg.state = ZeroExport_State::Limit;
                     }
-                    break; // break switch zeCfg.state
+                    break; // break switch zeCfg.state Calc
 
                 case ZeroExport_State::None:
                 default:
@@ -536,7 +536,7 @@ void ZeroExport::loop() {
                             zeCfg.pmIsBlocked = true;
                         }
                     }
-                    break; // break switch zeCfg.state
+                    break; // break switch zeCfg.state None
             }
 
         } while (zeCfg.state != ZeroExport_State::None);
@@ -1138,22 +1138,22 @@ void ZeroExport::eventInverterDataUpdate(const uint8_t index, const AhoyLib::Inv
 //             // }
 
             switch (field) {
-                /*case AhoyLib::InverterField::Temperature:
-                    zeCfgInv->temperature = (int16_t)point.value;
-                    Log.debug(DebugPrint::Function::ZeroExport, "ze: eventInverterDataUpdate: cfg: %d, field: %d, value: %d", zeCfg.id, (uint8_t)field, (int16_t)point.value);
-                    if (zeCfgInv->temperature > zeCfgInv->temperatureMax) {
-                        if (zeCfgInv->powerMaxTemperatureProzent > 0) {
-                            zeCfgInv->powerMaxTemperatureProzent--;
-                        }
-                    }
-                    if (zeCfgInv->temperature < zeCfgInv->temperatureMax) {
-                        if (zeCfgInv->powerMaxTemperatureProzent < 100) {
-                            zeCfgInv->powerMaxTemperatureProzent++;
-                        }
-                    }
-                    zeCfgInv->powerMaxTemperature = zeCfgInv->MaxPower * zeCfgInv->powerMaxTemperatureProzent / 100;
-                    Log.debug(DebugPrint::Function::ZeroExport, "ze: eventInverterDataUpdate: cfg: %d, iv: %d, powerMaxTemperature: %d", zeCfg.id, zeCfgInv->id, zeCfgInv->powerMaxTemperature);
-                    break;*/
+                // case AhoyLib::InverterField::Temperature:
+                //     zeCfgInv->temperature = (int16_t)point.value;
+                //     Log.debug(DebugPrint::Function::ZeroExport, "ze: eventInverterDataUpdate: cfg: %d, field: %d, value: %d", zeCfg.id, (uint8_t)field, (int16_t)point.value);
+                //     if (zeCfgInv->temperature > zeCfgInv->temperatureMax) {
+                //         if (zeCfgInv->powerMaxTemperatureProzent > 0) {
+                //             zeCfgInv->powerMaxTemperatureProzent--;
+                //         }
+                //     }
+                //     if (zeCfgInv->temperature < zeCfgInv->temperatureMax) {
+                //         if (zeCfgInv->powerMaxTemperatureProzent < 100) {
+                //             zeCfgInv->powerMaxTemperatureProzent++;
+                //         }
+                //     }
+                //     zeCfgInv->powerMaxTemperature = zeCfgInv->MaxPower * zeCfgInv->powerMaxTemperatureProzent / 100;
+                //     Log.debug(DebugPrint::Function::ZeroExport, "ze: eventInverterDataUpdate: cfg: %d, iv: %d, powerMaxTemperature: %d", zeCfg.id, zeCfgInv->id, zeCfgInv->powerMaxTemperature);
+                //     break;
 //                 case AhoyLib::InverterField::Power:
 //                     zeCfgInv->power = (uint16_t)point.value;
 //                     Log.debug(DebugPrint::Function::ZeroExport, "ze: eventInverterDataUpdate: cfg: %d, iv: %d, power: %d", zeCfg.id, zeCfgInv->id, zeCfgInv->power);

@@ -135,7 +135,7 @@ void ZeroExport_Cfg::loopThroughInverters(std::function<bool(ZeroExport_Cfg_Inve
 
 
 
-void ZeroExport_Cfg::loopThroughInvertersSorted(std::function<bool(ZeroExport_Cfg_Inverter* iv)> cb, bool ascending) {
+void ZeroExport_Cfg::loopThroughInvertersSorted(std::function<bool(ZeroExport_Cfg_Inverter* iv)> cb, SortFilter filter, bool ascending) {
     std::vector<ZeroExport_Cfg_Inverter*> sorted;
     sorted.reserve(this->inverters.size());
 
@@ -143,11 +143,26 @@ void ZeroExport_Cfg::loopThroughInvertersSorted(std::function<bool(ZeroExport_Cf
         sorted.push_back(iv.get());
     }
 
-    std::sort(sorted.begin(), sorted.end(), [ascending](ZeroExport_Cfg_Inverter* a, ZeroExport_Cfg_Inverter* b) {
-        if (ascending)
-            return a->limitProzent < b->limitProzent;
-        else
-            return a->limitProzent > b->limitProzent;
+    std::sort(sorted.begin(), sorted.end(), [filter, ascending](ZeroExport_Cfg_Inverter* a, ZeroExport_Cfg_Inverter* b) {
+        switch (filter) {
+            case SortFilter::Priorize:
+                if (ascending)
+                    return a->pos < b->pos;
+                else
+                    return a->pos > b->pos;
+                break;
+            // case SortFilter::BattSoC:
+            //     break;
+            case SortFilter::LimitProzent:
+            default:
+                if (ascending)
+                    return a->limitProzent < b->limitProzent;
+                else
+                    return a->limitProzent > b->limitProzent;
+                break;
+        }
+
+
     });
 
     for (auto* iv : sorted) {

@@ -57,7 +57,7 @@ class ZeroExport_Cfg {
         void clearInverters();
         ZeroExport_Cfg_Inverter* findInverterById(uint8_t id);
         void loopThroughInverters(std::function<bool(ZeroExport_Cfg_Inverter* iv)> cb);
-        void loopThroughInvertersSorted(std::function<bool(ZeroExport_Cfg_Inverter* iv)> cb, bool ascending);
+        void loopThroughInvertersSorted(std::function<bool(ZeroExport_Cfg_Inverter* iv)> cb, SortFilter filter, bool ascending);
 
         void setPower(Powermeter_DataField target = Powermeter_DataField::PowerSum, int16_t power = 0);
         int16_t getPower(Powermeter_DataField target = Powermeter_DataField::PowerSum);
@@ -102,6 +102,9 @@ class ZeroExport_Cfg {
         uint8_t Kp;
         uint8_t Ki;
         uint8_t Kd;
+
+        //
+        SortFilter prioFunction;
 
     public:
         // runtime members
