@@ -44,17 +44,19 @@ void RTCmemory::init() {
     esp_reset_reason_t reason = esp_reset_reason();
     Log.info(DebugPrint::Function::System, "RTCmemory: init(): reset_reason=%u (0=UNKNOWN, 1=POWER_ON, 2=EXT, 3=SW, 4=PANIC, 5=INT_WDT, 6=TASK_WDT, 7=WDT, 8=DEEPSLEEP, 9=BROWNOUT, 10=SDIO)", reason);
 
-    if (!this->isValid()) {
+    this->valid = this->isValid();
+    if (!this->valid)
         this->reset();
-    } else {
-        this->valid = true;
-    }
 }
 
 
 
 bool RTCmemory::isValid() {
     SemaphoreLock lock(this->mutex, this->mutexTimeout);
+    if (!lock) {
+        Log.error(DebugPrint::Function::System, "RTCmemory: SemaphoreLock failed.");
+        return false;
+    }
 
     // check magic
     if (RTCMEM.magic != MAGIC_VALUE) {
@@ -72,11 +74,11 @@ bool RTCmemory::isValid() {
     uint32_t crc = RTCMEM.crc;
     uint32_t calcCrc = this->calcCRC();
     if (crc != calcCrc) {
-        Log.info(DebugPrint::Function::System, "RTCmemory: isValid(): crc failed (rtc: %u, value: %u)", crc, calcCrc);
+        Log.error(DebugPrint::Function::System, "RTCmemory: isValid(): crc failed (rtc: %u, value: %u)", crc, calcCrc);
         return false;
     }
 
-    Log.debug(DebugPrint::Function::System, "RTCmemory: valid");
+    Log.info(DebugPrint::Function::System, "RTCmemory: valid");
     return true;
 }
 

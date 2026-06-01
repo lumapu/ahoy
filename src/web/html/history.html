@@ -67,7 +67,8 @@
                         const data = obj.value[i] || 0;
                         const lastData = obj.value[((i > 0) ? (i - 1) : (obj.value.length - 1))] || 0;
 
-                        const power = Math.round((data - lastData) * 3600 / 86400);
+                        let power = Math.round((data - lastData) * 12);   // 12 = 60 min / 5 min
+                        power = power > 0 ? power : 0;
                         obj.power[i] = power > 0 ? power : 0;
                         if (power > obj.powerMax) {
                             obj.powerMax = power;
@@ -654,11 +655,10 @@ console.log(s.y_max);
 
                     obj.graph.grid.data.indexX = Math.round((svgMausPoint.x - obj.graph.grid.data.x) / obj.graph.grid.data.divX);
 
-                    const value = obj.value[obj.graph.grid.data.indexX] || 0;
-                    const lastValue = obj.value[(obj.graph.grid.data.indexX > 0) ? obj.graph.grid.data.indexX - 1 : (obj.value.length - 1)] || 0;
+                    const value = obj.power[obj.graph.grid.data.indexX] || 0;
 
                     const displayX = obj.graph.grid.data.x + (obj.graph.grid.data.indexX * obj.graph.grid.data.divX);
-                    let displayY = obj.graph.grid.data.y + obj.graph.grid.data.height - (Math.round(((value - lastValue) * 3600 / 86400) / scale.y_max * obj.graph.grid.data.height));
+                    let displayY = obj.graph.grid.data.y + obj.graph.grid.data.height - (Math.round(value / scale.y_max * obj.graph.grid.data.height));
                     if (displayY < obj.graph.grid.data.y)
                         displayY = obj.graph.grid.data.y;
                     if (displayY > (obj.graph.grid.data.y + obj.graph.grid.data.height))
@@ -673,7 +673,7 @@ console.log(s.y_max);
 
                     // drawPoint Info
                     const val = document.getElementById(id+"_val");
-                    val.textContent = `${(("0"+d.getHours()).slice(-2)+":"+("0"+d.getMinutes()).slice(-2))} / ${value - lastValue}`;
+                    val.textContent = `${(("0"+d.getHours()).slice(-2)+":"+("0"+d.getMinutes()).slice(-2))} / ${value}`;
                     val.setAttribute('x', displayX - 25);
                     val.setAttribute('y', (displayY < 16 ? displayY + 11 : displayY - 5));
                 }}, [
@@ -720,16 +720,12 @@ console.log(s.y_max);
                 if (div == 0) div = 1;
 
                 for (let indexX = 0; indexX < obj.value.length; indexX++) {
-                    const valNow = obj.value[indexX];
-                    const valLast = obj.value[(indexX > 0) ? (indexX - 1) : (obj.value.length - 1)]
-                    const val = (valNow - valLast) * 3600 / 86400;
-// if (val != 0) console.log("id: " + String(indexX) + " valNow="+String(valNow)+"Wh " + "valLast="+String(valLast)+"Wh " + " div="+String(valNow - valLast) + "Wh " + "val="+String(val));
+                    const val = obj.power[indexX];
 
                     let x = obj.graph.grid.data.x + indexX * obj.graph.grid.data.divX;
                     if (x > obj.graph.grid.data.x + obj.graph.grid.data.width)
                         x = obj.graph.grid.data.x + obj.graph.grid.data.width;
 
-                    // let y = obj.graph.grid.data.height - val / div;
                     let y = obj.graph.grid.data.y + obj.graph.grid.data.height - (Math.round(val / div));
                     if (y > (obj.graph.grid.data.y + obj.graph.grid.data.height))
                         y = obj.graph.grid.data.y + obj.graph.grid.data.height;
