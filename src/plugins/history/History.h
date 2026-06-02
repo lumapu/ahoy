@@ -79,11 +79,11 @@ class HistoryData : public Component {
         uint32_t globalLastTimestamp;
 
         Storage_graphPower graphPower;
-        uint16_t graphPowerLastTimeSlot;
+        int16_t graphPowerLastTimeSlot;
         uint32_t graphPowerLastValue;
 
         Storage_graphYield graphYield;
-        uint16_t graphYieldLastTimeSlot;
+        int16_t graphYieldLastTimeSlot;
         uint32_t graphYieldConsFcLastValue;
         uint32_t graphYieldSolarFcLastValue;
         uint32_t graphYieldConsLastValue;

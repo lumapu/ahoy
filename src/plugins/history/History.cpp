@@ -27,11 +27,11 @@ HistoryData::HistoryData(IApp *app, HmSystem *sys, OnUpdateEvent onUpdateEvent)
     , globalLastTimestamp {0}
 
     , graphPower {}
-    , graphPowerLastTimeSlot {0}
+    , graphPowerLastTimeSlot {-1}
     , graphPowerLastValue {0}
 
     , graphYield {}
-    , graphYieldLastTimeSlot {0}
+    , graphYieldLastTimeSlot {-1}
     , graphYieldConsFcLastValue {0}
     , graphYieldSolarFcLastValue {0}
     , graphYieldConsLastValue {0}
@@ -92,6 +92,10 @@ void HistoryData::loop() {
     uint16_t timeSlot;
 
     // graphPower
+    timeSlot = (graphPowerDataLength * secondsSinceMidnight) / 86400;
+    if (this->graphPowerLastTimeSlot < 0)
+        this->graphPowerLastTimeSlot = timeSlot;
+
     if (this->graphPowerLastValue > 0) {
         // save
         if (this->graphPower.data[this->graphPowerLastTimeSlot] == 0) {
@@ -102,7 +106,6 @@ void HistoryData::loop() {
             }
         }
 
-        timeSlot = (graphPowerDataLength * secondsSinceMidnight) / 86400;
         if (timeSlot < graphPowerDataLength) {
             if (timeSlot != this->graphPowerLastTimeSlot) {
                 // overflow
@@ -128,36 +131,40 @@ void HistoryData::loop() {
     }
 
     // graphYield
-    if ((this->graphYieldConsFcLastValue > 0) && (this->graphYieldSolarFcLastValue > 0) && (this->graphYieldConsLastValue > 0) && (this->graphYieldSolarLastValue > 0)) {
+    timeSlot = (graphYieldDataLength * secondsSinceMidnight) / 86400;
+    if (this->graphPowerLastTimeSlot < 0)
+        this->graphPowerLastTimeSlot = timeSlot;
+
+        // if ((this->graphYieldConsFcLastValue > 0) && (this->graphYieldSolarFcLastValue > 0) && (this->graphYieldConsLastValue > 0) && (this->graphYieldSolarLastValue > 0)) {
+    if (this->graphYieldSolarLastValue > 0) {
         // save
         if (this->graphYield.solar[this->graphYieldLastTimeSlot] == 0) {
-            this->graphYield.consFc.fill(this->graphYieldConsFcLastValue);
-            this->graphYield.solarFc.fill(this->graphYieldSolarFcLastValue);
-            this->graphYield.cons.fill(this->graphYieldConsLastValue);
+            // this->graphYield.consFc.fill(this->graphYieldConsFcLastValue);
+            // this->graphYield.solarFc.fill(this->graphYieldSolarFcLastValue);
+            // this->graphYield.cons.fill(this->graphYieldConsLastValue);
             this->graphYield.solar.fill(this->graphYieldSolarLastValue);
         } else {
-            if (this->graphYield.consFc[this->graphYieldLastTimeSlot] < this->graphYieldConsFcLastValue) {
-                this->graphYield.consFc[this->graphYieldLastTimeSlot] = this->graphYieldConsFcLastValue;
-            }
-            if (this->graphYield.solarFc[this->graphYieldLastTimeSlot] < this->graphYieldSolarFcLastValue) {
-                this->graphYield.solarFc[this->graphYieldLastTimeSlot] = this->graphYieldSolarFcLastValue;
-            }
-            if (this->graphYield.cons[this->graphYieldLastTimeSlot] < this->graphYieldConsLastValue) {
-                this->graphYield.cons[this->graphYieldLastTimeSlot] = this->graphYieldConsLastValue;
-            }
+            // if (this->graphYield.consFc[this->graphYieldLastTimeSlot] < this->graphYieldConsFcLastValue) {
+            //     this->graphYield.consFc[this->graphYieldLastTimeSlot] = this->graphYieldConsFcLastValue;
+            // }
+            // if (this->graphYield.solarFc[this->graphYieldLastTimeSlot] < this->graphYieldSolarFcLastValue) {
+            //     this->graphYield.solarFc[this->graphYieldLastTimeSlot] = this->graphYieldSolarFcLastValue;
+            // }
+            // if (this->graphYield.cons[this->graphYieldLastTimeSlot] < this->graphYieldConsLastValue) {
+            //     this->graphYield.cons[this->graphYieldLastTimeSlot] = this->graphYieldConsLastValue;
+            // }
             if (this->graphYield.solar[this->graphYieldLastTimeSlot] < this->graphYieldSolarLastValue) {
                 this->graphYield.solar[this->graphYieldLastTimeSlot] = this->graphYieldSolarLastValue;
             }
         }
 
-        timeSlot = (graphYieldDataLength * secondsSinceMidnight) / 86400;
         if (timeSlot < graphYieldDataLength) {
             if (timeSlot != this->graphYieldLastTimeSlot) {
 
                 // overflow
-                this->graphYield.consFc[timeSlot] = this->graphYieldConsFcLastValue;
-                this->graphYield.solarFc[timeSlot] = this->graphYieldSolarFcLastValue;
-                this->graphYield.cons[timeSlot] = this->graphYieldConsLastValue;
+                // this->graphYield.consFc[timeSlot] = this->graphYieldConsFcLastValue;
+                // this->graphYield.solarFc[timeSlot] = this->graphYieldSolarFcLastValue;
+                // this->graphYield.cons[timeSlot] = this->graphYieldConsLastValue;
                 this->graphYield.solar[timeSlot] = this->graphYieldSolarLastValue;
 
                 // dirty
