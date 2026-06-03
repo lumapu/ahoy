@@ -30,16 +30,16 @@ namespace mqttHelper {
 
 
 
-    bool getBoolProperty(const std::string& payload, bool *cfg, int cfgSize, DynamicJsonHandler *log);
+    bool getBoolProperty(const std::string& payload, bool *cfg, int cfgSize);
 
 
 
-    bool getCharProperty(const std::string& payload, char *cfg, int cfgSize, DynamicJsonHandler *log);
+    bool getCharProperty(const std::string& payload, char *cfg, int cfgSize);
 
 
 
     template <typename T>
-    bool getIntProperty(const std::string& payload, T* cfg, int cfgSize, DynamicJsonHandler *log) {
+    bool getIntProperty(const std::string& payload, T* cfg, int cfgSize) {
             String sPayload = String(payload.c_str());
 
             T value;
@@ -62,12 +62,9 @@ namespace mqttHelper {
 
             if (conversionSuccess) {
                 *cfg = value;
-//                log->addProperty("v", value);  // Runden nur, wenn T nicht Ganzzahl ist
                 return true;
-//            } else {
-//                log->addProperty("v", F("Fehler: Der Wert passt nicht in den Ziel-Typ T"));
-//                return false;
             }
+        Log.warn(DebugPrint::Function::Mqtt, F("Fehler: Der Wert passt nicht in den Ziel-Typ T"));
         return false;
     }
 

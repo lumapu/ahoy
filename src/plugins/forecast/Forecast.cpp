@@ -116,25 +116,25 @@ void Forecast::loop() {
                 switch (cfg.service) {
 
                     #if defined(ENABLE_PLUGIN_FORECAST_ENABLE_TYPE_MQTT)
-                        case Forecast_Cfg::ForecastService::MQTT:
+                        case Forecast_Service::MQTT:
                             this->loop_Type_Mqtt(cfg, cfgId, cfgGeneration);
                             break;
                     #endif /* defined(ENABLE_PLUGIN_FORECAST_ENABLE_TYPE_MQTT) */
 
                     #if defined(ENABLE_PLUGIN_FORECAST_ENABLE_TYPE_FORECASTSOLAR)
-                        case Forecast_Cfg::ForecastService::ForecastSolar:
+                        case Forecast_Service::ForecastSolar:
                             this->loop_Type_ForecastSolar(cfg, cfgId, cfgGeneration);
                             break;
                     #endif /* defined(ENABLE_PLUGIN_FORECAST_ENABLE_TYPE_FORECASTSOLAR) */
 
                     #if defined(ENABLE_PLUGIN_FORECAST_ENABLE_TYPE_SOLCAST)
-                        case Forecast_Cfg::ForecastService::Solcast:
+                        case Forecast_Service::Solcast:
                             this->loop_Type_Solcast(cfg, cfgId, cfgGeneration);
                             break;
                     #endif /* defined(ENABLE_PLUGIN_FORECAST_ENABLE_TYPE_SOLCAST) */
 
                     #if defined(ENABLE_PLUGIN_FORECAST_ENABLE_TYPE_METEOMATICS)
-                        case Forecast_Cfg::ForecastService::Meteomatics:
+                        case Forecast_Service::Meteomatics:
                             this->loop_Type_Meteomatics(cfg, cfgId, cfgGeneration);
                             break;
                     #endif /* defined(ENABLE_PLUGIN_FORECAST_ENABLE_TYPE_METEOMATICS) */
@@ -416,7 +416,104 @@ bool Forecast::onMqttMessage(const std::string& topic, const std::string& payloa
 
     bool topicHasTargetReached = false;
 
-    // TODO:
+    // baseTopic:
+    std::string baseTopic = std::string(this->mqttTopic) + "/fc/ctrl";
+
+    if (topic.compare(0, baseTopic.length(), baseTopic) == 0) {
+
+        // tmpTopic ist der Rest nach baseTopic
+        std::string tmpTopic = topic.substr(baseTopic.length());
+
+        auto msgTopicParts = splitTopic(tmpTopic, '/');
+
+        if (msgTopicParts.size() == 1) {
+            // /enabled
+            if (msgTopicParts[0] == "enabled") {
+                if (getBoolProperty(payload, &this->cfg->enabled, sizeof(this->cfg->enabled))) {
+                    Log.info(DebugPrint::Function::Forecast, "mqtt set enabled = %u", this->cfg->enabled);
+                    return true;
+                }
+            }
+        }
+
+    }
+
+    // Fremdtopic:
+    String baseTopic2 = this->mqttTopic.c_str();
+    if (strncmp(topic.c_str(), baseTopic2.c_str(), baseTopic2.length()) != 0) {
+        this->forEachCfg([this, topic, payload, &topicHasTargetReached](Forecast_Cfg& cfg) {
+            if (!cfg.enabled)
+                return true; // continue forEachCfg
+
+            if (cfg.service != Forecast_Service::MQTT)
+                return true; // continue forEachCfg
+
+            // topic
+            if (mqttHelper::matchTopic(cfg.url, topic)) {
+                size_t capacity = payload.length() * 2 + 1024;
+                DynamicJsonDocument doc(capacity);
+                DeserializationError err = deserializeJson(doc, payload);
+                if (err) {
+                    Log.error(DebugPrint::Function::Forecast, "payload deserializeJson failed: %s", err.c_str());
+                } else {
+                    doc.shrinkToFit();
+
+
+
+// time_t parseTimestamp(const char* datetime, struct tm* outTm = nullptr) {
+//     struct tm tm = {};
+
+//     sscanf(datetime, "%d-%d-%d %d:%d:%d", &tm.tm_year, &tm.tm_mon, &tm.tm_mday, &tm.tm_hour, &tm.tm_min, &tm.tm_sec);
+//     tm.tm_year -= 1900;
+//     tm.tm_mon  -= 1;
+
+//     time_t ts = mktime(&tm);
+
+//     if (outTm) {
+//         *outTm = tm;
+//     }
+
+//     return ts;
+// }
+
+
+
+// for (uint8_t i = 0; i < 24; i++) {
+//     struct tm tm;
+//     time_t ts = parseTimestamp("2026-06-04 21:25:03", &tm);
+//     Log.info(DebugPrint::Function::Forecast, "Index: %d", tm.tm_hour);
+// }
+
+
+
+                }
+            //     float oldSoC = cfg.SoC;
+            //     if (checkIntegerProperty(topic, cfg.topicSoC, payload, &cfg.SoC, &this->log)) {
+            //         topicHasTargetReached = true;
+            //         if (cfg.SoC != oldSoC) {
+            //             Log.info(DebugPrint::Function::Battery, "mqtt SoC %.2f %", cfg.SoC);
+            //         } else {
+            //             Log.debug(DebugPrint::Function::Battery, "bat: onMqttMessage(): cfg: %d SoC no change %.2f %", cfg.id, cfg.SoC);
+            //         }
+            //     }
+            }
+
+            // switch(cfg.type) {
+            //     case Battery_Type::MqttSoC:
+            //         cfg.value = cfg.SoC;
+            //         cfg.valueIsValid = true;
+            //         break;
+            //     case Battery_Type::MqttU:
+            //         cfg.value = cfg.U;
+            //         cfg.valueIsValid = true;
+            //         break;
+            //     default:
+            //        break;
+            // }
+
+            return true; // continue forEachCfg
+        });
+    }
 
     return topicHasTargetReached;
 }

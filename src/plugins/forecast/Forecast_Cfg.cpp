@@ -29,7 +29,7 @@ Forecast_Cfg::Forecast_Cfg(uint8_t id)
     , ele {0.0f}
 
     , refresh {refreshDisabled}
-    , service {ForecastService::None}
+    , service {Forecast_Service::None}
     , apiKey {""}
 
     , state {ForecastState::NONE}

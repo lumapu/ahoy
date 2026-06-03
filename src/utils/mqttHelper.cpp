@@ -28,29 +28,24 @@ namespace mqttHelper {
 
 
 
-    bool getBoolProperty(const std::string& payload, bool *cfg, int cfgSize, DynamicJsonHandler *log) {
+    bool getBoolProperty(const std::string& payload, bool *cfg, int cfgSize) {
         if (payload == "1" || payload == "true") {
             *cfg = true;
-//                log->addProperty("v", *cfg);
             return true;
         } else if (payload == "0" || payload == "false") {
             *cfg = false;
-//                log->addProperty("v", *cfg);
             return true;
         }
         Log.warn(DebugPrint::Function::Mqtt, F("Payload is not a valid boolean value"));
-//                log->addProperty("v", "payload error");
         return false;
     }
 
 
 
-    bool getCharProperty(const std::string& payload, char *cfg, int cfgSize, DynamicJsonHandler *log) {
+    bool getCharProperty(const std::string& payload, char *cfg, int cfgSize) {
         cfg[0] = '\0';
         strncpy(cfg, payload.c_str(), cfgSize - 1);
         cfg[cfgSize - 1] = '\0';
-
-        log->addProperty("v", cfg);
 
         return true;
     }

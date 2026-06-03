@@ -22,8 +22,8 @@
 #include "../../config/plugins/forecast/SettingForecast.h"
 
 #if defined(ENABLE_MQTT)
-//    #include "../../utils/mqttHelper.h"
     #include "../../publisher/mqtt/PubMqtt.hpp"
+    #include "../../utils/mqttHelper.h"
 #endif
 
 #include "../../utils/ConfigRegistry.hpp"
@@ -31,6 +31,11 @@
 //#include "../JsonHelper.hpp"
 
 //using namespace jsonHelper;
+#if defined(ENABLE_MQTT)
+    using namespace mqttHelper;
+#endif
+
+
 
 class Forecast : public Component, public ConfigRegistry<Forecast_Cfg> {
     public: /* types */
@@ -76,7 +81,7 @@ class Forecast : public Component, public ConfigRegistry<Forecast_Cfg> {
         SettingForecast *cfg;
 
         #if defined(ENABLE_MQTT)
-           std::string mqttTopic;
+            std::string mqttTopic;
 //            bool mqttSendData;
 //            bool mqttSendDataAsJSON;
             PubMqtt *mqtt;

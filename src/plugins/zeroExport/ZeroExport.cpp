@@ -62,8 +62,6 @@ void ZeroExport::setup(SettingZeroExport *cfg, Powermeter *pm, Battery *bat, con
 
     // this->mqtt->subscribe("ze/ctrl/#", PubMqtt::QOS_2);
 
-    this->isInitialized = true;
-
     forEachCfg([this](ZeroExport_Cfg& zeCfg) {
         if (!zeCfg.enabled)
             return true; // continue forEachCfg
@@ -79,6 +77,8 @@ void ZeroExport::setup(SettingZeroExport *cfg, Powermeter *pm, Battery *bat, con
 
         return true; // continue forEachCfg
     });
+
+    this->isInitialized = true;
 }
 
 
@@ -1398,7 +1398,7 @@ bool ZeroExport::onMqttMessageZeroExport(const std::string& topic, const std::st
 
             // /enabled
             if (msgTopicParts[0] == "enabled") {
-                if (getBoolProperty(payload, &this->cfg->enabled, sizeof(this->cfg->enabled), &_log)) {
+                if (getBoolProperty(payload, &this->cfg->enabled, sizeof(this->cfg->enabled))) {
                     Log.info(DebugPrint::Function::ZeroExport, "mqtt set enabled = %u", this->cfg->enabled);
                     return true;
                 }
@@ -1406,7 +1406,7 @@ bool ZeroExport::onMqttMessageZeroExport(const std::string& topic, const std::st
 
             // /sleep
             if (msgTopicParts[0] == "sleep") {
-                if (getBoolProperty(payload, &this->cfg->sleep, sizeof(this->cfg->sleep), &_log)) {
+                if (getBoolProperty(payload, &this->cfg->sleep, sizeof(this->cfg->sleep))) {
                     Log.info(DebugPrint::Function::ZeroExport, "mqtt set sleep = %u", this->cfg->sleep);
                     return true;
                 }
@@ -1436,7 +1436,7 @@ bool ZeroExport::onMqttMessageZeroExport(const std::string& topic, const std::st
 
                     // /groups/?/enabled
                     if (msgTopicParts[2] == "enabled") {
-                        if (getBoolProperty(payload, &grp->enabled, sizeof(&grp->enabled), &_log)) {
+                        if (getBoolProperty(payload, &grp->enabled, sizeof(&grp->enabled))) {
                             Log.info(DebugPrint::Function::ZeroExport, "mqtt set group %u enabled = %u", grp->id, grp->enabled);
                             return true;
                         }
@@ -1444,7 +1444,7 @@ bool ZeroExport::onMqttMessageZeroExport(const std::string& topic, const std::st
 
                     // /groups/?/sleep
                     if (msgTopicParts[2] == "sleep") {
-                        if (getBoolProperty(payload, &grp->sleep, sizeof(&grp->sleep), &_log)) {
+                        if (getBoolProperty(payload, &grp->sleep, sizeof(&grp->sleep))) {
                             Log.info(DebugPrint::Function::ZeroExport, "mqtt set group %u sleep = %u", grp->id, grp->sleep);
                             return true;
                         }
@@ -1459,21 +1459,21 @@ bool ZeroExport::onMqttMessageZeroExport(const std::string& topic, const std::st
 
                         // /groups/?/advanced/setPoint
                         if (msgTopicParts[3] == "setPoint") {
-                            if (getIntProperty(payload, &grp->setPoint, sizeof(&grp->setPoint), &_log)) {
+                            if (getIntProperty(payload, &grp->setPoint, sizeof(&grp->setPoint))) {
                                 Log.info(DebugPrint::Function::ZeroExport, "mqtt set group %u advanced setPoint = %d", grp->id, grp->setPoint);
                                 return true;
                             }
                         }
                         // /groups/?/advanced/powerTolerance
                         if (msgTopicParts[3] == "powerTolerance") {
-                            if (getIntProperty(payload, &grp->powerTolerance, sizeof(&grp->powerTolerance), &_log)) {
+                            if (getIntProperty(payload, &grp->powerTolerance, sizeof(&grp->powerTolerance))) {
                                 Log.info(DebugPrint::Function::ZeroExport, "mqtt set group %u advanced powerTolerance = %d", grp->id, grp->powerTolerance);
                                 return true;
                             }
                         }
                         // /groups/?/advanced/powerMax
                         if (msgTopicParts[3] == "powerMax") {
-                            if (getIntProperty(payload, &grp->powerMax, sizeof(&grp->powerMax), &_log)) {
+                            if (getIntProperty(payload, &grp->powerMax, sizeof(&grp->powerMax))) {
                                 Log.info(DebugPrint::Function::ZeroExport, "mqtt set group %u advanced powerMax = %d", grp->id, grp->powerMax);
                                 return true;
                             }
@@ -1505,7 +1505,7 @@ bool ZeroExport::onMqttMessageZeroExport(const std::string& topic, const std::st
 
                             // /groups/?/inverter/?/enabled
                             if (msgTopicParts[4] == "enabled") {
-                                if (getBoolProperty(payload, &iv->enabled, sizeof(&iv->enabled), &_log)) {
+                                if (getBoolProperty(payload, &iv->enabled, sizeof(&iv->enabled))) {
                                     Log.info(DebugPrint::Function::ZeroExport, "matt set group %u inverter %u enabled = %u", grp->id, iv->id, iv->enabled);
                                     return true;
                                 }
@@ -1513,7 +1513,7 @@ bool ZeroExport::onMqttMessageZeroExport(const std::string& topic, const std::st
 
                             // /groups/?/inverter/?/powerMin
                             if (msgTopicParts[4] == "powerMin") {
-                                if (getIntProperty(payload, &iv->powerMin, sizeof(&iv->powerMin), &_log)) {
+                                if (getIntProperty(payload, &iv->powerMin, sizeof(&iv->powerMin))) {
                                     Log.info(DebugPrint::Function::ZeroExport, "matt set group %u inverter %u powerMin = %u", grp->id, iv->id, iv->powerMin);
                                     return true;
                                 }
@@ -1521,7 +1521,7 @@ bool ZeroExport::onMqttMessageZeroExport(const std::string& topic, const std::st
 
                             // /groups/?/inverter/?/powerMax
                             if (msgTopicParts[4] == "powerMax") {
-                                if (getIntProperty(payload, &iv->powerMax, sizeof(&iv->powerMax), &_log)) {
+                                if (getIntProperty(payload, &iv->powerMax, sizeof(&iv->powerMax))) {
                                     Log.info(DebugPrint::Function::ZeroExport, "matt set group %u inverter %u powerMax = %u", grp->id, iv->id, iv->powerMax);
                                     return true;
                                 }

@@ -14,24 +14,10 @@
 //#include <functional>
 #include <atomic>
 
+#include "Forecast_Type.hpp"
+
 class Forecast_Cfg {
     public: /*types*/
-        enum class ForecastService : uint8_t {
-            None = 0U
-            #if defined(ENABLE_PLUGIN_FORECAST_ENABLE_TYPE_MQTT)
-            , MQTT = 1U
-            #endif
-            #if defined(ENABLE_PLUGIN_FORECAST_ENABLE_TYPE_FORECASTSOLAR)
-            , ForecastSolar = 2U
-            #endif
-            #if defined(ENABLE_PLUGIN_FORECAST_ENABLE_TYPE_SOLCAST)
-            , Solcast = 3U
-            #endif
-            #if defined(ENABLE_PLUGIN_FORECAST_ENABLE_TYPE_METEOMATICS)
-            , Meteomatics = 4U
-            #endif
-        };
-
         static constexpr uint32_t refreshDisabled = 0; // seconds
         static constexpr uint32_t refreshInit = 30; // seconds
         static constexpr uint32_t refreshMin = 900; // seconds
@@ -72,7 +58,7 @@ class Forecast_Cfg {
         float ele;
 
         uint32_t refresh;
-        ForecastService service;
+        Forecast_Service service;
         std::string apiKey;
 
         ForecastState state;
