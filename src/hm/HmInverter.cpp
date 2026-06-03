@@ -493,7 +493,7 @@ void Inverter::addAlarmEntry(AlarmEntry& alarm) {
 
     #if !defined(ENABLE_DEBUG_ALARM)
     for (uint8_t i = 0; i < MaxAlarmNum; i++) {
-        if ((lastAlarm[searchPos].code == alarm.code) && (lastAlarm[searchPos].start == alarm.start)) {
+        if ((lastAlarm[searchPos].code != 0) && (lastAlarm[searchPos].code == alarm.code) && (lastAlarm[searchPos].start == alarm.start)) {
             if ((lastAlarm[searchPos].end == 0) || (lastAlarm[searchPos].end == alarm.end)) {
                 // update end time only
                 lastAlarm[searchPos].end = alarm.end;
