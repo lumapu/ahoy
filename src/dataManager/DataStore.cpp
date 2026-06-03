@@ -57,14 +57,13 @@ void DataStore::setAggregationData(const SubscriptionTopic& topic, float value, 
     registry.update(newTopic, value, DataRegistry::DefaultTtlInverterData, ts);
 }
 
-void DataStore::setForecastData(SubscriptionTopic::ForecastField field, float value) {
-    Topic topic = Topic::makeForecast(field);
-    registry.update(topic, value, DataRegistry::DefaultTtlForecast, DataRegistry::Now);
-}
+void DataStore::setForecastData(uint8_t hour, uint8_t field, float value, uint32_t ts) {
+    SubscriptionTopic topic;
 
-void DataStore::setSystemData(SubscriptionTopic::SystemField field, float value) {
-    Topic topic = Topic::makeSystem(field);
-    registry.update(topic, value, DataRegistry::DefaultTtlSystem, DataRegistry::Now);
+    topic.category = static_cast<uint8_t>(SubscriptionTopic::Category::Forecast);
+    topic.field = field;
+    topic.index = hour;
+    registry.update(topic, value, DataRegistry::DefaultTtlInverterData, ts);
 }
 
 bool DataStore::getData(const SubscriptionTopic& topic, DataPoint& out) const {

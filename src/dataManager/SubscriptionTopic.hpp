@@ -17,15 +17,6 @@ struct SubscriptionTopic {
         System
     };
 
-    enum class ForecastField : uint8_t {
-        All = 0xFF
-    };
-
-    enum class SystemField : uint8_t {
-        //Uptime = 1,
-        All = 0xFF
-    };
-
     static constexpr uint8_t ALL = 0xFF;
 
     uint8_t category;
@@ -122,24 +113,6 @@ struct SubscriptionTopic {
         );
     }
     #endif
-
-    static SubscriptionTopic makeForecast(ForecastField fld) {
-        return SubscriptionTopic(
-            static_cast<uint8_t>(Category::Forecast),
-            0,
-            static_cast<uint8_t>(fld),
-            0
-        );
-    }
-
-    static SubscriptionTopic makeSystem(SystemField fld) {
-        return SubscriptionTopic(
-            static_cast<uint8_t>(Category::System),
-            0,
-            static_cast<uint8_t>(fld),
-            0
-        );
-    }
 };
 
 } // namespace DataManagement

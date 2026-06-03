@@ -300,14 +300,40 @@ Log.info(DebugPrint::Function::Forecast, "loop(): cfg: %d - Request payload: %s"
 
                     JsonObject result = (*doc)["result"];
                     if (!result.isNull()) {
-//cfg->forecastData.clear();  // Vorherige Daten löschen
+                        String currentDocDate = "";
+                        float lastValue = 0;
+                        int targetHour = 0;
+
                         for (JsonPair kv : result) {
-                            std::string timeKey = kv.key().c_str();
-                            float wattHours = kv.value().as<float>();
-//cfg->forecastData[timeKey] = wattHours;  // Speichere in Map
-                            Log.debug(DebugPrint::Function::Forecast, "fc: cfg: %d - Zeit: %s, Wert: %.2f Wh", cfg->id, timeKey.c_str(), wattHours);
+                            String timestamp = kv.key().c_str();
+                            float value = kv.value().as<float>();
+
+                            Log.debug(DebugPrint::Function::Forecast, "cfg: %d - Zeit: %s, Wert: %.2f Wh", cfg->id, timestamp.c_str(), value);
+
+                            String jsonDate = timestamp.substring(0, 10);
+                            int jsonHour = timestamp.substring(11, 13).toInt();
+
+                            if (jsonDate != currentDocDate) {
+                                if (currentDocDate == "") {
+                                    // set all hours to '0' before the first JSON (-hour)
+                                    for (; targetHour < jsonHour; targetHour++) {
+                                        Data.setForecastData(targetHour, static_cast<uint8_t>(ForecastField::Hourly), 0, 1);
+                                    }
+                                } else
+                                    break;
+
+                                currentDocDate = jsonDate;
+                            }
+
+                            Data.setForecastData(jsonHour, static_cast<uint8_t>(ForecastField::Hourly), (value - lastValue), 1); // store diff
+                            lastValue = value;
+                            targetHour = jsonHour + 1;
                         }
-//                        Log.info(DebugPrint::Function::Forecast, "cfg: %d - %d Forecast-Datensätze verarbeitet", cfg->id, cfg->forecastData.size());
+
+                        // fill rest of the day with '0'
+                        for (; targetHour <= 23; targetHour++) {
+                            Data.setForecastData(targetHour, static_cast<uint8_t>(ForecastField::Hourly), 0, 1);
+                        }
                     } else {
                         Log.error(DebugPrint::Function::Forecast, "cfg: %d - 'result' nicht gefunden in Payload", cfg->id);
                     }

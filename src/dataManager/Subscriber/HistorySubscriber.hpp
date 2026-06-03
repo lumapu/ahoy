@@ -12,6 +12,8 @@
 #include "../DataStore.hpp"
 #include "../SubscriptionTopic.hpp"
 
+#include "../../plugins/forecast/Forecast.hpp"
+
 namespace DataManagement {
 
 class HistorySubscriber : public IDataSubscriber {
@@ -41,6 +43,11 @@ class HistorySubscriber : public IDataSubscriber {
                     SubscriptionTopic::Category::InverterSum,
                     static_cast<uint8_t>(AhoyLib::InverterCategory::Total),
                     static_cast<uint8_t>(AhoyLib::InverterField::YieldTotal),
+                    SubscriptionTopic::ALL),
+                SubscriptionTopic(
+                    SubscriptionTopic::Category::Forecast,
+                    SubscriptionTopic::ALL,
+                    static_cast<uint8_t>(Forecast::ForecastField::Hourly),
                     SubscriptionTopic::ALL)
             };
         }

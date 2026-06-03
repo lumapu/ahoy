@@ -42,6 +42,10 @@ class Forecast : public Component, public ConfigRegistry<Forecast_Cfg> {
         using NewDataCb = std::function<void(void)>;
         static constexpr uint32_t DeferedDeleteTimeout = 10 * 1000; // milliseconds
 
+        enum class ForecastField : uint8_t {
+            Hourly
+        };
+
     private: /* types */
         static constexpr uint16_t HttpCodeOk = 200;
         static constexpr uint16_t HttpCodeTooManyRequests = 429;
