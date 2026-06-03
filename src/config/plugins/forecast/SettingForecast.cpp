@@ -7,8 +7,8 @@
 
 #include "SettingForecast.h"
 
-#include "../../../plugins/forecast/Forecast.h"
-#include "../../../plugins/forecast/ForecastCfg.h"
+#include "../../../plugins/forecast/Forecast.hpp"
+#include "../../../plugins/forecast/Forecast_Cfg.hpp"
 
 SettingForecast::SettingForecast()
     : enabled {false}
@@ -35,9 +35,9 @@ void SettingForecast::toJson(JsonObject obj, bool includePassword) {
 //    obj["mqttSendData"] = this->mqttSendData;
     JsonArray cfgArr = obj.createNestedArray("cfgs");
     if(nullptr != this->fo) {
-        fo->sortBy(&ForecastCfg::pos);
+        fo->sortBy(&Forecast_Cfg::pos);
         uint8_t pos = 0;
-        this->fo->forEachCfg([cfgArr, &pos](ForecastCfg& cfg) {
+        this->fo->forEachCfg([cfgArr, &pos](Forecast_Cfg& cfg) {
             JsonObject objCfg = cfgArr.createNestedObject();
             // General
             objCfg["id"] = cfg.id;
@@ -83,7 +83,7 @@ void SettingForecast::fromJson(JsonObject obj, bool fromFile) {
             getVal<uint8_t>(objCfg, "id", &id);
             getVal<int8_t>(objCfg, "pos", &pos);
 
-            ForecastCfg* oldCfg = this->fo->findCfgById(id);
+            Forecast_Cfg* oldCfg = this->fo->findCfgById(id);
 
             if (-1 == pos) {
                 if (oldCfg != nullptr)
@@ -98,7 +98,7 @@ void SettingForecast::fromJson(JsonObject obj, bool fromFile) {
                         id = this->fo->getNextId();
 
                     // Create a new temporary configuration
-                    auto cfg = std::make_unique<ForecastCfg>(id);
+                    auto cfg = std::make_unique<Forecast_Cfg>(id);
                     cfg->pos = pos;
 
                     // General

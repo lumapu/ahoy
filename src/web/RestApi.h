@@ -34,7 +34,7 @@
 #include "../plugins/battery/Battery.h"
 #endif
 #if defined(ENABLE_PLUGIN_FORECAST)
-#include "../plugins/forecast/Forecast.h"
+#include "../plugins/forecast/Forecast.hpp"
 #endif
 #if defined(ENABLE_PLUGIN_CASHFLOW)
 #include "../plugins/cashflow/Cashflow.h"
@@ -765,7 +765,7 @@ class RestApi {
 
             JsonArray cfgArr = obj.createNestedArray(F("cfgs"));
 
-            this->fo->forEachCfg([cfgArr](ForecastCfg& cfg) {
+            this->fo->forEachCfg([cfgArr](Forecast_Cfg& cfg) {
                 JsonObject cfgObj = cfgArr.createNestedObject();
                 cfgObj[F("enabled")] = cfg.enabled;
                 cfgObj[F("name")] = cfg.name;

@@ -10,11 +10,11 @@
 #include <algorithm>
 #include <cstring>
 
-#include "ForecastCfg.h"
+#include "Forecast_Cfg.hpp"
 
 
 
-ForecastCfg::ForecastCfg(uint8_t id)
+Forecast_Cfg::Forecast_Cfg(uint8_t id)
     : id {id}
     , pos {0}
     , generation {0}
@@ -37,7 +37,7 @@ ForecastCfg::ForecastCfg(uint8_t id)
 
     , errorState {0}
 
-    , previousTsp {0}
+    , lastRun {0}
     , wait {0}
 {
 }

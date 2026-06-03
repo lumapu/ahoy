@@ -47,7 +47,7 @@
 #endif
 #if defined(ENABLE_PLUGIN_FORECAST)
     #include "html/h/forecast_html.h"
-    #include "../plugins/forecast/Forecast.h"
+    #include "../plugins/forecast/Forecast.hpp"
 #endif
 #if defined(ENABLE_PLUGIN_CASHFLOW)
     #include "html/h/cashflow_html.h"
@@ -531,7 +531,7 @@ void WebServer::payloadEventForecast() {
 
     JsonArray cfgArr = (this->wsJson).createNestedArray(F("cfgs"));
 
-    this->fc->forEachCfg([cfgArr](ForecastCfg& cfg) {
+    this->fc->forEachCfg([cfgArr](Forecast_Cfg& cfg) {
         JsonObject cfgObj = cfgArr.createNestedObject();
         cfgObj[F("id")] = cfg.id;
 //        cfgObj[F("state")] = cfg.state;

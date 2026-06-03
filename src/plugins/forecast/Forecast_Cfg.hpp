@@ -14,7 +14,7 @@
 //#include <functional>
 #include <atomic>
 
-class ForecastCfg {
+class Forecast_Cfg {
     public: /*types*/
         enum class ForecastService : uint8_t {
             None = 0U
@@ -50,12 +50,12 @@ class ForecastCfg {
         };
 
     public:
-        ForecastCfg(uint8_t id);
-        ForecastCfg(const ForecastCfg&) = delete; // copy constructor
-        ForecastCfg(ForecastCfg&&) = default; // move constructor
-        ForecastCfg& operator=(const ForecastCfg&) = delete; // copy assignment operator
-        ForecastCfg& operator=(ForecastCfg&&) = default; // move assignment operator
-        virtual ~ForecastCfg() = default;
+        Forecast_Cfg(uint8_t id);
+        Forecast_Cfg(const Forecast_Cfg&) = delete; // copy constructor
+        Forecast_Cfg(Forecast_Cfg&&) = default; // move constructor
+        Forecast_Cfg& operator=(const Forecast_Cfg&) = delete; // copy assignment operator
+        Forecast_Cfg& operator=(Forecast_Cfg&&) = default; // move assignment operator
+        virtual ~Forecast_Cfg() = default;
 
     public:
         uint8_t id;
@@ -80,7 +80,7 @@ class ForecastCfg {
 
         uint8_t errorState;
 
-        uint32_t previousTsp;
+        uint32_t lastRun;
         uint32_t wait;
 
 };

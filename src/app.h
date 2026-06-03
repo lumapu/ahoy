@@ -123,7 +123,7 @@ typedef PubSerial<HmSystem> PubSerialType;
 
 // Plugin Forecast
 #if defined(ENABLE_PLUGIN_FORECAST)
-#include "plugins/forecast/Forecast.h"
+#include "plugins/forecast/Forecast.hpp"
 #endif
 // Plugin Forecast - Ende
 

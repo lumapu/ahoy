@@ -16,7 +16,8 @@
 
 #include "../../core/Component.hpp"
 
-#include "ForecastCfg.h"
+#include "Forecast_Type.hpp"
+#include "Forecast_Cfg.hpp"
 
 #include "../../config/plugins/forecast/SettingForecast.h"
 
@@ -31,7 +32,7 @@
 
 //using namespace jsonHelper;
 
-class Forecast : public Component, public ConfigRegistry<ForecastCfg> {
+class Forecast : public Component, public ConfigRegistry<Forecast_Cfg> {
     public: /* types */
         using NewDataCb = std::function<void(void)>;
         static constexpr uint32_t DeferedDeleteTimeout = 10 * 1000; // milliseconds
@@ -51,16 +52,16 @@ class Forecast : public Component, public ConfigRegistry<ForecastCfg> {
         #endif
         void loop();
         #if defined(ENABLE_PLUGIN_FORECAST_ENABLE_TYPE_MQTT)
-            void loop_Type_Mqtt(ForecastCfg& cfg, uint8_t cfgId, uint8_t cfgGeneration);
+            void loop_Type_Mqtt(Forecast_Cfg& cfg, uint8_t cfgId, uint8_t cfgGeneration);
         #endif /* defined(ENABLE_PLUGIN_FORECAST_ENABLE_TYPE_MQTT) */
         #if defined(ENABLE_PLUGIN_FORECAST_ENABLE_TYPE_FORECASTSOLAR)
-            void loop_Type_ForecastSolar(ForecastCfg& cfg, uint8_t cfgId, uint8_t cfgGeneration);
+            void loop_Type_ForecastSolar(Forecast_Cfg& cfg, uint8_t cfgId, uint8_t cfgGeneration);
         #endif /* defined(ENABLE_PLUGIN_FORECAST_ENABLE_TYPE_FORECASTSOLAR) */
         #if defined(ENABLE_PLUGIN_FORECAST_ENABLE_TYPE_SOLCAST)
-            void loop_Type_Solcast(ForecastCfg& cfg, uint8_t cfgId, uint8_t cfgGeneration);
+            void loop_Type_Solcast(Forecast_Cfg& cfg, uint8_t cfgId, uint8_t cfgGeneration);
         #endif /* defined(ENABLE_PLUGIN_FORECAST_ENABLE_TYPE_SOLCAST) */
         #if defined(ENABLE_PLUGIN_FORECAST_ENABLE_TYPE_METEOMATICS)
-            void loop_Type_Meteomatics(ForecastCfg& cfg, uint8_t cfgId, uint8_t cfgGeneration);
+            void loop_Type_Meteomatics(Forecast_Cfg& cfg, uint8_t cfgId, uint8_t cfgGeneration);
         #endif /* defined(ENABLE_PLUGIN_FORECAST_ENABLE_TYPE_METEOMATICS) */
 
         void onNetworkConnectionChanged(bool connected);
@@ -75,7 +76,7 @@ class Forecast : public Component, public ConfigRegistry<ForecastCfg> {
         SettingForecast *cfg;
 
         #if defined(ENABLE_MQTT)
-//            std::string mqttTopic;
+           std::string mqttTopic;
 //            bool mqttSendData;
 //            bool mqttSendDataAsJSON;
             PubMqtt *mqtt;
@@ -83,7 +84,7 @@ class Forecast : public Component, public ConfigRegistry<ForecastCfg> {
 
         bool isInitialized;
 
-        uint32_t previousTsp;
+        uint32_t lastRun;
 
         HttpClientQueue* httpQueue;
 
@@ -91,8 +92,8 @@ class Forecast : public Component, public ConfigRegistry<ForecastCfg> {
         NewDataCb newDataCb;
 
     private:
-        std::vector<std::unique_ptr<ForecastCfg>> cfgs;
-        std::queue<std::pair<ForecastCfg*, uint32_t>> deferredCfgDeletes;
+        std::vector<std::unique_ptr<Forecast_Cfg>> cfgs;
+        std::queue<std::pair<Forecast_Cfg*, uint32_t>> deferredCfgDeletes;
 //        std::map<std::string, float> sumConsum;
 //        std::map<std::string, float> sumDeliver;
 
