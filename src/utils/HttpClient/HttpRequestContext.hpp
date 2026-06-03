@@ -18,11 +18,18 @@ class HttpClientRequest {
     public: /*types*/
         using Callback = std::function<void(int returnCode, const std::string& payload)>;
 
+        enum class AcceptType : uint8_t {
+            All,
+            Csv,
+            Json
+        };
+
     public:
-        HttpClientRequest(std::string url, std::string auth, Callback callback, bool isOta = false)
+        HttpClientRequest(std::string url, std::string auth, Callback callback, AcceptType accept, bool isOta = false)
             : url {std::move(url)}
             , auth {std::move(auth)}
             , callback {std::move(callback)}
+            , accept {std::move(accept)}
             , isOta {std::move(isOta)}
         {}
         virtual ~HttpClientRequest() = default;
@@ -31,6 +38,7 @@ class HttpClientRequest {
         std::string url;
         std::string auth;
         Callback callback;
+        AcceptType accept;
         bool isOta;
 };
 

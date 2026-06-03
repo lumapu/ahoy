@@ -181,7 +181,7 @@ cfg.costMax = 0.20;
                     if (this->cfg->debug)
                         Log.info(DebugPrint::Function::Consumer, "http request");
 
-                    httpQueue->add(cfg.urlState, "", [this, cfgId, cfgGeneration](int returnCode, std::string payload) {
+                    httpQueue->add(cfg.urlState, "", HttpClientQueue::AcceptType::All, [this, cfgId, cfgGeneration](int returnCode, std::string payload) {
                         ConsumerCfg* cfg = findCfgById(cfgId);
                         if (this->cfg->debug)
                             Log.info(DebugPrint::Function::Consumer, "http result %d", returnCode);
@@ -263,7 +263,7 @@ cfg.costMax = 0.20;
                         if (this->cfg->debug)
                             Log.info(DebugPrint::Function::Consumer, "http request");
 
-                        httpQueue->add(url, "", [this, cfgId, cfgGeneration](int returnCode, std::string payload) {
+                        httpQueue->add(url, "", HttpClientQueue::AcceptType::All, [this, cfgId, cfgGeneration](int returnCode, std::string payload) {
                             ConsumerCfg* cfg = findCfgById(cfgId);
                             if (this->cfg->debug)
                                 Log.info(DebugPrint::Function::Consumer, "http result %d", returnCode);

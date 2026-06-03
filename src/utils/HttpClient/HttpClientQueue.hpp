@@ -58,6 +58,7 @@ class HttpClientQueue : public Component {
         static constexpr uint16_t OTATimeout = 20000; // ms
 
         using Callback = HttpClientRequest::Callback;
+        using AcceptType = HttpClientRequest::AcceptType;
 
     public:
         HttpClientQueue()
@@ -139,7 +140,7 @@ class HttpClientQueue : public Component {
             }
         }
 
-        bool add(const std::string& url, const std::string& auth, Callback callback) {
+        bool add(const std::string& url, const std::string& auth, const AcceptType& accept, Callback callback) {
             if(!this->networkConnected.load())
                 return false; // do not accept requests when network is down
 
@@ -151,10 +152,9 @@ class HttpClientQueue : public Component {
                 );
 
                 if (!exists)
-                    requestQueue.emplace_back(url, std::move(auth), std::move(callback));
-                else {
+                    requestQueue.emplace_back(url, std::move(auth), std::move(callback), std::move(accept));
+                else
                     Log.warn(DebugPrint::Function::HttpQueue, "HTTP Client: detected duplicate: %s", url.c_str());
-                }
 
                 return true;
             }
@@ -168,7 +168,7 @@ class HttpClientQueue : public Component {
 
             SemaphoreLock lock(requestMutex, MutexTimeout);
             if (lock) {
-                requestQueue.emplace_back(url, "", std::move(callback), true);
+                requestQueue.emplace_back(url, "", std::move(callback), AcceptType::All, true);
                 return true;
             }
             return false;
@@ -341,10 +341,26 @@ class HttpClientQueue : public Component {
 
                 context->connected.store(true);
 
+                std::string accept = "*/*";
+                switch(context->request.accept) {
+                    default:
+                        [[fallthrough]];
+                    case AcceptType::All:
+                        break;
+
+                    case AcceptType::Csv:
+                        accept = "text/csv";
+                        break;
+
+                    case AcceptType::Json:
+                        accept = "application/json";
+                        break;
+                }
+
                 std::string request = std::string("GET ") + path.c_str() + " HTTP/1.1\r\n" +
                                 "Host: " + host.c_str() + "\r\n" +
                                 "User-Agent: Ahoy\r\n" +
-                                "Accept: */*\r\n";
+                                "Accept: " + accept + "\r\n";
 
                 const std::string& authHeader = !context->request.auth.empty() ? context->request.auth : userpass;
                 if (!authHeader.empty()) {
