@@ -157,8 +157,8 @@ void DebugPrint::addLogMessage(Level level, Function function, const char* forma
     if(nullptr != this->app) {
         uint16_t currentFilter = static_cast<uint16_t>(this->functionFilter.load());
 
-        if ((Level::Error == level) || (Level::Warning == level)
-            || ((currentFilter & static_cast<uint16_t>(function)) == static_cast<uint16_t>(function)))
+        if ((Level::Error == level)
+            || ((currentFilter & static_cast<uint16_t>(function)) == static_cast<uint16_t>(function))) // || (Level::Warning == level)
         {
             va_list argsCopy;
             va_copy(argsCopy, args);

@@ -16,6 +16,7 @@
 #include <cctype>
 
 #include <Arduino.h>
+#include <WiFi.h>
 #include "Update.h"
 
 #include <mbedtls/base64.h>
@@ -263,6 +264,12 @@ class HttpClientQueue : public Component {
                 auto context = weakContext.lock();
                 if (!context) return;
 
+                if (!context->connected.load()) {
+                    // was never connected
+                    context->hasError.store(true);
+                    return;
+                }
+
                 context->finalize.store(true);
             });
 
@@ -332,7 +339,7 @@ class HttpClientQueue : public Component {
                 auto context = weakContext.lock();
                 if (!context) return;
 
-                context->timeout.store(millis() + ((context->isOtaRequest) ? OTATimeout :  HttpResponseTimeout));
+                context->connected.store(true);
 
                 std::string request = std::string("GET ") + path.c_str() + " HTTP/1.1\r\n" +
                                 "Host: " + host.c_str() + "\r\n" +
@@ -351,11 +358,19 @@ class HttpClientQueue : public Component {
 
             Log.debug(DebugPrint::Function::HttpQueue, "[HTTP] GET: %s:%u%s", host.c_str(), port, path.c_str());
 
+            IPAddress resolvedIP;
+            if (!WiFi.hostByName(host.c_str(), resolvedIP)) {
+                Log.error(DebugPrint::Function::HttpQueue, "DNS failed for: %s", host.c_str());
+                context->hasError.store(true);
+                return;
+            }
             if (!client->connect(host.c_str(), port)) {
                 Log.error(DebugPrint::Function::HttpQueue, "Failed to start HTTP connection to: %s", host.c_str());
                 context->hasError.store(true);
                 return;
             }
+
+            context->timeout.store(millis() + ((context->isOtaRequest) ? OTATimeout :  HttpResponseTimeout));
         }
 
         static std::string base64Encode(const std::string& in) {

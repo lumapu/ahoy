@@ -64,6 +64,7 @@ class HttpRequestContext {
                         HttpClientRequest request
         )
             : client(std::move(client))
+            , connected {false}
             , slot(std::move(slot))
             , request(std::move(request))
             , response(std::make_shared<std::string>())
@@ -269,6 +270,7 @@ class HttpRequestContext {
 
     public:
         std::shared_ptr<AsyncClient> client;
+        std::atomic<bool> connected;
         std::shared_ptr<SlotGuard> slot;
         HttpClientRequest request;
         std::shared_ptr<std::string> response;
