@@ -482,31 +482,39 @@ String Inverter::getGridProfile(void) {
 }
 
 void Inverter::addAlarmEntry(AlarmEntry& alarm) {
-    uint8_t i = 0;
-
-    if(alarm.start > alarm.end)
+    if (alarm.start > alarm.end)
         alarm.end = 0;
 
     alarm.id = this->alarmCnt;
-
     this->alarmCnt++;
 
-    for(; i < MaxAlarmNum; i++) {
-        ++mAlarmNxtWrPos;
-        mAlarmNxtWrPos = mAlarmNxtWrPos % MaxAlarmNum;
+    bool duplicateFound = false;
+    uint8_t searchPos = mAlarmNxtWrPos;
 
-        if(lastAlarm[mAlarmNxtWrPos].code == alarm.code && lastAlarm[mAlarmNxtWrPos].start == alarm.start) {
-            // replace with same or update end time
-            if(lastAlarm[mAlarmNxtWrPos].end == 0 || lastAlarm[mAlarmNxtWrPos].end == alarm.end) {
-                this->alarmCnt--;
+    #if !defined(ENABLE_DEBUG_ALARM)
+    for (uint8_t i = 0; i < MaxAlarmNum; i++) {
+        if ((lastAlarm[searchPos].code == alarm.code) && (lastAlarm[searchPos].start == alarm.start)) {
+            if ((lastAlarm[searchPos].end == 0) || (lastAlarm[searchPos].end == alarm.end)) {
+                // update end time only
+                lastAlarm[searchPos].end = alarm.end;
+
+                this->alarmCnt--; // revert ID counter
+                duplicateFound = true;
                 break;
             }
         }
-    }
 
-    lastAlarm[mAlarmNxtWrPos] = std::move(alarm);
-    if(++mAlarmNxtWrPos >= MaxAlarmNum) // rolling buffer
-        mAlarmNxtWrPos = 0;
+        if (++searchPos >= MaxAlarmNum)
+            searchPos = 0;
+    }
+    #endif
+
+    if (!duplicateFound) {
+        lastAlarm[mAlarmNxtWrPos] = std::move(alarm);
+
+        if (++mAlarmNxtWrPos >= MaxAlarmNum)
+            mAlarmNxtWrPos = 0;
+    }
 }
 
 void Inverter::setAlarmReadFlag() {
