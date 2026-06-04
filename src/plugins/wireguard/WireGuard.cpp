@@ -236,9 +236,9 @@ bool WireGuard::connect() {
         Log.info(DebugPrint::Function::WireGuard, "wg:connect(): connecting wireguard...");
 		wireguardif_connect(wg_netif, wg_netif_peer_index);
     	// Save the current default interface for restoring when shutting down the WG interface.
-		wg_netif_prev_default = netif_default;
+		// wg_netif_prev_default = netif_default;
 		// Set default interface to WG device.
-        netif_set_default(wg_netif);
+        // netif_set_default(wg_netif);
 	}
 
     // Log
