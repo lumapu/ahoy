@@ -65,7 +65,7 @@ void SettingBase::setCashflow(Cashflow *cf) {
 #endif
 
 #if defined(ENABLE_PLUGIN_WIREGUARD)
-void SettingBase::setWireGuard(WireGuard *wg) {
+void SettingBase::setWireGuard(WireGuardWrapper *wg) {
     this->wg = wg;
 }
 #endif
@@ -142,5 +142,5 @@ Cashflow* SettingBase::cf = nullptr;
 #endif
 
 #if defined(ENABLE_PLUGIN_WIREGUARD)
-WireGuard* SettingBase::wg = nullptr;
+WireGuardWrapper* SettingBase::wg = nullptr;
 #endif

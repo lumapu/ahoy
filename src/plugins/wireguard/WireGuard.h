@@ -7,44 +7,43 @@
 
 #ifndef __WIREGUARD_H__
 #define __WIREGUARD_H__
+#pragma once
 
 #include <Arduino.h>
 #include <IPAddress.h>
-#include <lwip/netif.h>
+
+#include "lwip/netif.h"
 
 #include "../../config/plugins/wireguard/SettingWireGuard.h"
 
 #define WGC_RECONNECT_INTERVAL 10000
 #define WGC_DNS_RETRY_INTERVAL 5000
 
-//class WireGuard : public Component, public ConfigRegistry<WireGuard_Cfg> {
-class WireGuard : public Component {
-    private: /* types */
-        // constexpr static uint8_t GroupWrLimitMinDiff = 2;
 
+class WireGuardWrapper : public Component {
     public:
-        WireGuard(IApp *app, HmSystem *sys);
-        virtual ~WireGuard() = default;
+        WireGuardWrapper(IApp *app, HmSystem *sys);
+        virtual ~WireGuardWrapper() = default;
 
-        void setup(SettingWireGuard *cfg);
-        void loop();
+        void setup(SettingWireGuard *cfg, bool networkConnected);
+        void loop() override;
 
         bool isConnected();
-
-    private:
-        bool resolveEndpoint(const char* fqdn, ip_addr_t& resolved_ip);
-
         bool connect();
         bool disconnect();
 
+        void getInfos(JsonObject obj);
+
+    private:
+        struct netif* findPhysicalNetif();
+
+        bool resolveEndpoint(const char* fqdn, ip_addr_t& resolved_ip);
         bool parseCIDR(const String& cidr, ip_addr_t& ip, ip_addr_t& subnet);
-        bool parseCIDR(const String& cidr, IPAddress& ip, IPAddress& subnet);
         bool splitHostPort(const String& fqdn_port, String& fqdn, uint16_t& port);
 
     private:
         IApp *app;
         HmSystem *sys;
-
         SettingWireGuard *cfg;
 
         String Address;
@@ -66,7 +65,7 @@ class WireGuard : public Component {
         ip_addr_t Address_Mask;
         ip_addr_t Address_Gateway;
 
-        unsigned long LastConnectAttempt;
+        uint32_t LastConnectAttempt;
 
         struct netif wg_netif_struct;
         struct netif* wg_netif;

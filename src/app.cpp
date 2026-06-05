@@ -417,7 +417,11 @@ void app::setup() {
 
     #if defined(ENABLE_PLUGIN_WIREGUARD)
     registerComponent(&this->wireguard, [this]() {
-        this->wireguard.setup(&mConfig->wireguard_client);
+        this->wireguard.setup(&mConfig->wireguard_client, mNetwork->isConnected());
+        this->networkChangeListeners.push_back([this](bool connected) {
+            if(connected)
+                this->wireguard.connect();
+        });
     });
     #endif /*ENABLE_PLUGIN_WIREGUARD*/
 
@@ -579,7 +583,7 @@ void app::tickSend(void) {
     uint8_t fill = mCommunication.getFillState();
     uint8_t max = mCommunication.getMaxFill();
     if((max-mSys.getNumInverters()) <= fill) {
-        Log.warn(DebugPrint::Function::System, "send queue almost full, consider to increase interval, %d of %d entries used", fill, max);
+        Log.warn(DebugPrint::Function::Inverter, "send queue almost full, consider to increase interval, %d of %d entries used", fill, max);
     }
 
     mSys.loopThroughInverters([this](Inverter* iv) {
@@ -596,7 +600,7 @@ void app::sendIv(Inverter *iv) {
         }
 
         if(!iv->commEnabled) {
-            Log.info(DebugPrint::Function::System, "(#%d) no communication to the inverter (night time)", iv->getIndex());
+            Log.info(DebugPrint::Function::Inverter, "(#%d) no communication to the inverter (night time)", iv->getIndex());
             if(InverterStatus::Off != iv->getStatus())
                 iv->checkProducing(); // update status
         } else {
@@ -700,6 +704,12 @@ void app::onSettingsChanged(const SettingChanges& changes) {
         reconfigureComponent(Component::Type::Communication);
         reconfigureComponent(Component::Type::Dtu);
     }
+
+    #if defined(ENABLE_PLUGIN_WIREGUARD)
+    if(changes.isSet(SettingChange::WireGuard)) {
+        reconfigureComponent(Component::Type::WireGuard);
+    }
+    #endif
 
     if(changes.isSet(SettingChange::Nrf)) {
         if(mConfig->nrf.enabled) {

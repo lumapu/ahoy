@@ -37,7 +37,7 @@ class Cashflow;
 #endif
 
 #if defined(ENABLE_PLUGIN_WIREGUARD)
-class WireGuard;
+class WireGuardWrapper;
 #endif
 
 #if defined(F) && defined(ESP32)
@@ -87,7 +87,7 @@ class SettingBase {
         #endif
 
         #if defined(ENABLE_PLUGIN_WIREGUARD)
-        void setWireGuard(WireGuard *wg);
+        void setWireGuard(WireGuardWrapper *wg);
         #endif
 
     public:
@@ -197,7 +197,7 @@ class SettingBase {
         #endif
 
         #if defined(ENABLE_PLUGIN_WIREGUARD)
-        static WireGuard* wg;
+        static WireGuardWrapper* wg;
         #endif
     };
 

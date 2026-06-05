@@ -34,6 +34,9 @@
                     main.replaceChildren(
                         parseRadio(obj),
                         parseNetwork(obj.network, obj.generic),
+                        /*IF_ENABLE_PLUGIN_WIREGUARD*/
+                        parseWireGuard(obj.network.wg),
+                        /*ENDIF_ENABLE_PLUGIN_WIREGUARD*/
                         /*IF_ENABLE_MQTT*/
                         parseMqtt(obj.mqtt, obj.generic.ts_uptime),
                         /*ENDIF_ENABLE_MQTT*/
@@ -137,6 +140,23 @@
                     ...lines
                 ])
             }
+
+            /*IF_ENABLE_PLUGIN_WIREGUARD*/
+            function parseWireGuard(obj) {
+                const lines = obj.en ? [
+                    sysRow("{#ENABLED}", badge(true, "{#TRUE}")),
+                    sysRow("{#CONNECTED}", badge(obj.con, obj.con ? "{#TRUE}" : "{#FALSE}")),
+                    sysRow("IP {#ADDRESS}", obj.ip)
+                ] : [
+                    sysRow("Interface", badge(false, "{#NOT} {#ENABLED}"))
+                ];
+
+                return ml("div", {}, [
+                    ml("h2", {}, "WIREGUARD VPN"),
+                    ...lines
+                ]);
+            }
+            /*ENDIF_ENABLE_PLUGIN_WIREGUARD*/
 
             /*IF_ENABLE_MQTT*/
             function infoToStr(info) {

@@ -420,6 +420,12 @@ class app : public IApp, ComponentControl {
         }
         #endif
 
+        #if defined(ENABLE_PLUGIN_WIREGUARD)
+        virtual void getWireGuardInfos(JsonObject obj) override {
+            this->wireguard.getInfos(obj);
+        }
+        #endif
+
         void lock(bool fromWeb) override {
             this->protection->lock(fromWeb);
         }
@@ -637,7 +643,7 @@ class app : public IApp, ComponentControl {
 
         // Plugin WireGuard
         #if defined(ENABLE_PLUGIN_WIREGUARD)
-        WireGuard wireguard;
+        WireGuardWrapper wireguard;
         #endif
         // Plugin Cashflow - Ende
 

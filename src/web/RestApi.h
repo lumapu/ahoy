@@ -835,6 +835,10 @@ class RestApi {
             obj["mac"]     = this->app->getMac();
             obj["ip"]      = this->app->getIp();
             obj["con_cnt"] = this->app->getWifiConnectCount();
+
+            #if defined(ENABLE_PLUGIN_WIREGUARD)
+            this->app->getWireGuardInfos(obj.createNestedObject("wg"));
+            #endif
         }
 
         void getChipInfo(JsonObject obj) {

@@ -84,6 +84,10 @@ class IApp {
         virtual bool isWiredConnection() = 0;
         #endif
 
+        #if defined(ENABLE_PLUGIN_WIREGUARD)
+        virtual void getWireGuardInfos(JsonObject obj) = 0;
+        #endif
+
         virtual void lock(bool fromWeb) = 0;
         virtual char *unlock(const char *clientIp, bool loginFromWeb) = 0;
         virtual void resetLockTimeout(void) = 0;
