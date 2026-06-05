@@ -269,11 +269,10 @@ void Forecast::loop() {
                         return;
                     }
 
-Log.info(DebugPrint::Function::Forecast, "loop(): cfg: %d - Request payload: %s", cfg->id, payload.c_str());
+// Log.info(DebugPrint::Function::Forecast, "loop(): cfg: %d - Request payload: %s", cfg->id, payload.c_str());
 
                     size_t capacity = payload.length() * 2;
                     size_t freeHeapBlock = ESP.getMaxAllocHeap();
-
                     if (capacity > freeHeapBlock) {
                         Log.error(DebugPrint::Function::Forecast, "loop(): cfg: %d - Request memory: required: %d, max allocatable block: %d", cfg->id, capacity, freeHeapBlock);
                         cfg->state = Forecast_Cfg::ForecastState::FAILED;
@@ -290,7 +289,6 @@ Log.info(DebugPrint::Function::Forecast, "loop(): cfg: %d - Request payload: %s"
 
                     std::unique_ptr<DynamicJsonDocument> doc = std::make_unique<DynamicJsonDocument>(capacity);
                     DeserializationError error = deserializeJson(*doc, payload);
-
                     if (error) {
                         Log.error(DebugPrint::Function::Forecast, "loop(): cfg: %d error: request deserializeJson: %s", cfg->id, error.c_str());
                         cfg->state = Forecast_Cfg::ForecastState::FAILED;

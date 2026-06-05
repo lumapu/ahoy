@@ -18,7 +18,7 @@ HistoryData::HistoryData(IApp *app, HmSystem *sys, OnUpdateEvent onUpdateEvent)
     , app {app}
     , sys {sys}
 
-    , subscriber { [this](std::map<SubscriptionTopic, DataManagement::DataPoint>& data) { onUpdateSolar(data); } }
+    , subscriber { [this](std::map<SubscriptionTopic, DataManagement::DataPoint>& data) { onDataUpdate(data); } }
 
     , isInitialized {false}
     , lastRun {millis()}
@@ -27,10 +27,12 @@ HistoryData::HistoryData(IApp *app, HmSystem *sys, OnUpdateEvent onUpdateEvent)
     , globalLastTimestamp {0}
 
     , graphPower {}
+    , graphPowerIsDirty {false}
     , graphPowerLastTimeSlot {-1}
     , graphPowerLastValue {0}
 
     , graphYield {}
+    , graphYieldIsDirty {false}
     , graphYieldLastTimeSlot {-1}
     , graphYieldConsFcLastValue {0}
     , graphYieldSolarFcLastValue {0}
@@ -97,7 +99,6 @@ void HistoryData::loop() {
         this->graphPowerLastTimeSlot = timeSlot;
 
     if (this->graphPowerLastValue > 0) {
-        // save
         if (this->graphPower.data[this->graphPowerLastTimeSlot] == 0) {
             this->graphPower.data.fill(this->graphPowerLastValue);
         } else {
@@ -108,23 +109,22 @@ void HistoryData::loop() {
 
         if (timeSlot < graphPowerDataLength) {
             if (timeSlot != this->graphPowerLastTimeSlot) {
-                // overflow
                 this->graphPower.data[timeSlot] = this->graphPowerLastValue;
-
-                // dirty
-                #if defined(ENABLE_UTIL_RTCMEMORY)
-                Log.verbose(DebugPrint::Function::System, "loop(): save graphPowerSaveToRtc");
-                if (this->graphPowerSaveToRtc()) {
-                    Log.debug(DebugPrint::Function::System, "loop(): saved graphPowerSaveToRtc");
-                }
-                #endif /*ENABLE_UTIL_RTCMEMORY*/
-
-                // slot
                 this->graphPowerLastTimeSlot = timeSlot;
+                this->graphPowerIsDirty = true;
             }
         }
 
-        // event
+        if (this->graphPowerIsDirty) {
+            #if defined(ENABLE_UTIL_RTCMEMORY)
+            Log.verbose(DebugPrint::Function::System, "loop(): save graphPowerSaveToRtc");
+            if (this->graphPowerSaveToRtc()) {
+                this->graphPowerIsDirty = false;
+                Log.debug(DebugPrint::Function::System, "loop(): saved graphPowerSaveToRtc");
+            }
+            #endif /*ENABLE_UTIL_RTCMEMORY*/
+        }
+
         if (nullptr != onUpdateEvent) {
             onUpdateEvent(StorageType::graphPower);
         }
@@ -137,22 +137,15 @@ void HistoryData::loop() {
 
         // if ((this->graphYieldConsFcLastValue > 0) && (this->graphYieldSolarFcLastValue > 0) && (this->graphYieldConsLastValue > 0) && (this->graphYieldSolarLastValue > 0)) {
     if (this->graphYieldSolarLastValue > 0) {
-        // save
         if (this->graphYield.solar[this->graphYieldLastTimeSlot] == 0) {
-            // this->graphYield.consFc.fill(this->graphYieldConsFcLastValue);
-            // this->graphYield.solarFc.fill(this->graphYieldSolarFcLastValue);
-            // this->graphYield.cons.fill(this->graphYieldConsLastValue);
+            this->graphYield.consFc.fill(this->graphYieldConsFcLastValue);
+            this->graphYield.solarFc.fill(this->graphYieldSolarFcLastValue);
+            this->graphYield.cons.fill(this->graphYieldConsLastValue);
             this->graphYield.solar.fill(this->graphYieldSolarLastValue);
         } else {
-            // if (this->graphYield.consFc[this->graphYieldLastTimeSlot] < this->graphYieldConsFcLastValue) {
-            //     this->graphYield.consFc[this->graphYieldLastTimeSlot] = this->graphYieldConsFcLastValue;
-            // }
-            // if (this->graphYield.solarFc[this->graphYieldLastTimeSlot] < this->graphYieldSolarFcLastValue) {
-            //     this->graphYield.solarFc[this->graphYieldLastTimeSlot] = this->graphYieldSolarFcLastValue;
-            // }
-            // if (this->graphYield.cons[this->graphYieldLastTimeSlot] < this->graphYieldConsLastValue) {
-            //     this->graphYield.cons[this->graphYieldLastTimeSlot] = this->graphYieldConsLastValue;
-            // }
+            if (this->graphYield.cons[this->graphYieldLastTimeSlot] < this->graphYieldConsLastValue) {
+                this->graphYield.cons[this->graphYieldLastTimeSlot] = this->graphYieldConsLastValue;
+            }
             if (this->graphYield.solar[this->graphYieldLastTimeSlot] < this->graphYieldSolarLastValue) {
                 this->graphYield.solar[this->graphYieldLastTimeSlot] = this->graphYieldSolarLastValue;
             }
@@ -160,27 +153,23 @@ void HistoryData::loop() {
 
         if (timeSlot < graphYieldDataLength) {
             if (timeSlot != this->graphYieldLastTimeSlot) {
-
-                // overflow
-                // this->graphYield.consFc[timeSlot] = this->graphYieldConsFcLastValue;
-                // this->graphYield.solarFc[timeSlot] = this->graphYieldSolarFcLastValue;
-                // this->graphYield.cons[timeSlot] = this->graphYieldConsLastValue;
+                this->graphYield.cons[timeSlot] = this->graphYieldConsLastValue;
                 this->graphYield.solar[timeSlot] = this->graphYieldSolarLastValue;
-
-                // dirty
-                #if defined(ENABLE_UTIL_RTCMEMORY)
-                Log.verbose(DebugPrint::Function::System, "loop(): save graphYieldSaveToRtc");
-                if (this->graphYieldSaveToRtc()) {
-                    Log.debug(DebugPrint::Function::System, "loop(): saved graphYieldSaveToRtc");
-                }
-                #endif /*ENABLE_UTIL_RTCMEMORY*/
-
-                // slot
                 this->graphYieldLastTimeSlot = timeSlot;
+                this->graphYieldIsDirty = true;
             }
         }
 
-        // event
+        if (this->graphYieldIsDirty) {
+            #if defined(ENABLE_UTIL_RTCMEMORY)
+            Log.verbose(DebugPrint::Function::System, "loop(): save graphYieldSaveToRtc");
+            if (this->graphYieldSaveToRtc()) {
+                this->graphYieldIsDirty = false;
+                Log.debug(DebugPrint::Function::System, "loop(): saved graphYieldSaveToRtc");
+            }
+            #endif /*ENABLE_UTIL_RTCMEMORY*/
+        }
+
         if (nullptr != onUpdateEvent) {
             onUpdateEvent(StorageType::graphYield);
         }
@@ -218,67 +207,52 @@ void HistoryData::getHistoryValues(StorageType type, JsonObject obj) {
 
 
 
-void HistoryData::onUpdateConsFc(std::map<SubscriptionTopic, DataManagement::DataPoint>& data) {
+void HistoryData::onDataUpdate(std::map<SubscriptionTopic, DataManagement::DataPoint>& data) {
     if (!this->isInitialized) return;
 
     for (auto& [topic, point] : data) {
-        if (topic.field == static_cast<uint8_t>(AhoyLib::InverterField::YieldTotal)) {
-            if (!point.timestamp) return;
+        if (!point.timestamp) continue;
 
-            uint32_t value = (uint32_t)((point.value * 1000) + 0.5f);
-            if (this->graphYieldConsFcLastValue < value) this->graphYieldConsFcLastValue = value;
-        }
-    }
-}
-
-
-
-void HistoryData::onUpdateSolarFc(std::map<SubscriptionTopic, DataManagement::DataPoint>& data) {
-    if (!this->isInitialized) return;
-
-    for (auto& [topic, point] : data) {
-        if (topic.field == static_cast<uint8_t>(AhoyLib::InverterField::YieldTotal)) {
-            if (!point.timestamp) return;
-
-            uint32_t value = (uint32_t)((point.value * 1000) + 0.5f);
-            if (this->graphYieldSolarFcLastValue < value) this->graphYieldSolarFcLastValue = value;
-        }
-    }
-}
-
-
-
-void HistoryData::onUpdateCons(std::map<SubscriptionTopic, DataManagement::DataPoint>& data) {
-    if (!this->isInitialized) return;
-
-    for (auto& [topic, point] : data) {
-        if (topic.field == static_cast<uint8_t>(AhoyLib::InverterField::YieldTotal)) {
-            if (!point.timestamp) return;
-
-            uint32_t value = (uint32_t)((point.value * 1000) + 0.5f);
-            if (this->graphYieldConsLastValue < value) this->graphYieldConsLastValue = value;
-        }
-    }
-}
-
-
-
-void HistoryData::onUpdateSolar(std::map<SubscriptionTopic, DataManagement::DataPoint>& data) {
-    if (!this->isInitialized) return;
-
-    for (auto& [topic, point] : data) {
-        if(topic.category == static_cast<uint8_t>(SubscriptionTopic::Category::InverterSum)) {
+        // solar
+        if (topic.category == static_cast<uint8_t>(SubscriptionTopic::Category::InverterSum)) {
             if (topic.field == static_cast<uint8_t>(AhoyLib::InverterField::YieldTotal)) {
-                if (!point.timestamp) return;
-
                 uint32_t value = (uint32_t)((point.value * 1000) + 0.5f);
                 if (this->globalYieldDay < value) this->globalYieldDay = value;
                 if (this->graphPowerLastValue < value) this->graphPowerLastValue = value;
                 if (this->graphYieldSolarLastValue < value) this->graphYieldSolarLastValue = value;
+                Log.verbose(DebugPrint::Function::History, "onDataUpdate(): solar: yield: %.0f Wh", value);
             }
-        } else { // Forecast
-            Log.debug(DebugPrint::Function::Forecast, "got data point @ hour %d with %d", topic.index, point.value);
+            continue;
         }
+
+        // solarFc
+        if (topic.category == static_cast<uint8_t>(SubscriptionTopic::Category::Forecast)) {
+            if (topic.field == static_cast<uint8_t>(Forecast::ForecastField::Hourly)) {
+                if (topic.index >= graphYieldDataLength) continue;
+                uint32_t value = (uint32_t)((point.value * 1000) + 0.5f);
+                this->graphYield.solarFc[topic.index] = value;
+                Log.verbose(DebugPrint::Function::History, "onDataUpdate(): solarFc: hour: %d forecast: %.0f Wh.", topic.index, value);
+                this->graphYieldIsDirty = true;
+            }
+            continue;
+        }
+
+        // cons
+        if (topic.category == static_cast<uint8_t>(SubscriptionTopic::Category::Powermeter)) {
+            if (topic.field == static_cast<uint8_t>(Powermeter_DataField::EnergyImport)) {
+                if (topic.index >= graphYieldDataLength) continue;
+// TODO: Vergleich topic.index == Config.Powermeter.Cfg.Id == Verbrauchszähler
+                uint32_t value = (uint32_t)((point.value * 1000) + 0.5f);
+                this->graphYieldConsLastValue = value;
+                Log.verbose(DebugPrint::Function::History, "onDataUpdate(): cons: yield: %.0f Wh", value);
+            }
+            continue;
+        }
+
+        // consFc
+        // uint32_t value = (uint32_t)((point.value * 1000) + 0.5f);
+        // if (this->graphYieldConsFcLastValue < value) this->graphYieldConsFcLastValue = value;
+
     }
 }
 
