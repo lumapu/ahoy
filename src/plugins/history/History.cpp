@@ -133,8 +133,8 @@ void HistoryData::loop() {
 
     // graphYield
     timeSlot = (graphYieldDataLength * secondsSinceMidnight) / 86400;
-    if (this->graphPowerLastTimeSlot < 0)
-        this->graphPowerLastTimeSlot = timeSlot;
+    if (this->graphYieldLastTimeSlot < 0)
+        this->graphYieldLastTimeSlot = timeSlot;
 
     if (this->graphYieldSolarLastValue > 0) {
         if (this->graphYield.solar[this->graphYieldLastTimeSlot] == 0) {
