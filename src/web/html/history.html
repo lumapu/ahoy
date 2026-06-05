@@ -53,7 +53,7 @@
                 obj.value = rotateToLocalTime(obj.value, obj.offsetHours);
 
                 if (obj.type == "graphPower") {
-                    obj.debug = true;
+                    obj.debug = false;
 
                     obj.solarMin = 999999999;
                     obj.solarMax = 0;
@@ -149,7 +149,7 @@
                 }
 
                 if (obj.type == "graphYield") {
-                    obj.debug = true;
+                    obj.debug = false;
 
                     obj.dataMax = 0
 
@@ -654,6 +654,7 @@ console.log(s.y_max);
                         svgMausPoint.x = (obj.graph.grid.data.x + obj.graph.grid.data.width);
 
                     obj.graph.grid.data.indexX = Math.round((svgMausPoint.x - obj.graph.grid.data.x) / obj.graph.grid.data.divX);
+                    if (obj.graph.grid.data.indexX >= obj.value.length) obj.graph.grid.data.indexX = obj.value.length - 1;
 
                     const value = obj.power[obj.graph.grid.data.indexX] || 0;
 
@@ -664,16 +665,17 @@ console.log(s.y_max);
                     if (displayY > (obj.graph.grid.data.y + obj.graph.grid.data.height))
                         displayY = obj.graph.grid.data.y + obj.graph.grid.data.height;
 
-                    let d = new Date(((scale.ts_start + ((svgMausPoint.x-30)) * scale.ts_dur / (obj.graph.grid.data.width)).toFixed()) * 1000);
-
                     // drawPoint
                     const ptr = document.getElementById(this.dataset.id+"_ptr");
                     ptr.setAttribute('cx', displayX);
                     ptr.setAttribute('cy', displayY);
 
                     // drawPoint Info
+                    const minutes = Math.round(obj.graph.grid.data.indexX * 1440 / obj.power.length);
+                    const hh = Math.floor(minutes / 60);
+                    const mm = minutes % 60;
                     const val = document.getElementById(id+"_val");
-                    val.textContent = `${(("0"+d.getHours()).slice(-2)+":"+("0"+d.getMinutes()).slice(-2))} / ${value}`;
+                    val.textContent = `${("0"+hh).slice(-2)}:${("0"+mm).slice(-2)} / ${value} W`;
                     val.setAttribute('x', displayX - 25);
                     val.setAttribute('y', (displayY < 16 ? displayY + 11 : displayY - 5));
                 }}, [
@@ -882,13 +884,10 @@ function graphPowerPolyx(x2, obj, scale) {
                     obj.graph.grid.data.indexX = Math.round((svgMausPoint.x - obj.graph.grid.data.x) / obj.graph.grid.data.divX);
                     if (obj.graph.grid.data.indexX >= obj.value.length) obj.graph.grid.data.indexX = obj.value.length - 1;
 
-                    const value = obj.value[obj.graph.grid.data.indexX] || {};
-                    const lastValue = obj.value[(obj.graph.grid.data.indexX > 0) ? obj.graph.grid.data.indexX - 1 : (obj.value.length - 1)] || {};
+                    const value = Math.max((obj.solar[obj.graph.grid.data.indexX] || 0), 0);
 
                     const displayX = obj.graph.grid.data.x + (obj.graph.grid.data.indexX * obj.graph.grid.data.divX);
-                    const displayY = obj.graph.grid.y + obj.graph.grid.height - Math.round((value.solar - lastValue.solar) / scale.y_max * obj.graph.grid.height);
-
-                    let d = new Date(((scale.ts_start + ((svgMausPoint.x-30)) * scale.ts_dur / (obj.graph.grid.data.width)).toFixed()) * 1000);
+                    const displayY = obj.graph.grid.y + obj.graph.grid.height - Math.round(value / scale.y_max * obj.graph.grid.height);
 
                     // drawPoint
                     const ptr = document.getElementById(this.dataset.id+"_ptr");
@@ -897,16 +896,9 @@ function graphPowerPolyx(x2, obj, scale) {
 
                     // drawPoint Info
                     const val = document.getElementById(id+"_val");
-                    val.textContent = `${(("0"+d.getHours()).slice(-2)+":00")+" - "+("0"+d.getHours()).slice(-2)+":59"} / ${value.solar - lastValue.solar} Wh`;
+                    val.textContent = `${("0"+obj.graph.grid.data.indexX).slice(-2)}:00 - ${("0"+obj.graph.grid.data.indexX).slice(-2)}:59 / ${value} Wh`;
                     val.setAttribute('x', (displayX - 25));
                     val.setAttribute('y', (displayY < 16 ? displayY + 11 : displayY - 5));
-                    // let timeStr = ("0" + hourIdx).slice(-2) + "-" + ("0" + (hourIdx + 1)).slice(-2);
-                    // let valueStr = `Consum Forecast:${v.consFc || 0} Solar Forecast:${v.solarFc || 0} Consum:${v.cons || 0} Solar:${v.solar || 0} Wh`;
-
-                    // val.innerHTML = `<tspan x="${svgMausPoint.x - 15}" dy="0">${timeStr}</tspan><rect x=0 y=0 width=10,gridHeight=10 stroke="black" fill="none" stroke-width="2"/><tspan x="${svgMausPoint.x - 15}" dy="1.2em">${valueStr}</tspan><tspan x="${svgMausPoint.x - 15}" dy="1.2em">${valueStr}</tspan><tspan x="${svgMausPoint.x - 15}" dy="1.2em">${valueStr}</tspan><tspan x="${svgMausPoint.x - 15}" dy="1.2em">${valueStr}</tspan>`;
-                    // // val.innerHTML = `<table><tr><td>A1</td><td>B1</td></tr><tr><td>A2</td><td>Verbrauch</td></tr><tr><td>A3</td><td>Verbrauchsprognose</td></tr><tr><td>A4</td><td>Solar</td></tr><tr><td>A5</td><td>Solarprognose</td></tr></table>`;
-                    // val.setAttribute('x', svgMausPoint.x - 15);
-                    // val.setAttribute('y', (y < 16 ? y + 18 : y-18));
                 }}, [
                     mlNs("defs", {}, [
                         // mlNs("linearGradient", {id: "gFillYieldHour", x1: 0, y1: 0, x2: 0, y2: "100%"}, [
