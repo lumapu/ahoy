@@ -38,6 +38,7 @@ class IApp {
         virtual bool getShouldReboot() = 0;
         virtual void setRebootFlag() = 0;
         virtual void setUpdateState() = 0;
+        virtual void resetRtcMemory() = 0;
 
         virtual void scanNetworks() = 0;
         virtual void disableAP(uint8_t delaySeconds) = 0;

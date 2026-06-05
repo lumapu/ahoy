@@ -51,6 +51,17 @@ void RTCmemory::init() {
 
 
 
+void RTCmemory::reset() {
+    Log.info(DebugPrint::Function::System, "RTCmemory: reset(): before reset, magic=0x%08X, version=%u, crc=%u", RTCMEM.magic, RTCMEM.version, RTCMEM.crc);
+    RTCMEM = RTCstorage{};
+    RTCMEM.magic = MAGIC_VALUE;
+    RTCMEM.version = UTIL_RTCSTORAGE_VERSION;
+    this->updateCRC();
+    Log.info(DebugPrint::Function::System, "RTCmemory: reset(): after reset, magic=0x%08X, version=%u, crc=%u", RTCMEM.magic, RTCMEM.version, RTCMEM.crc);
+}
+
+
+
 bool RTCmemory::isValid() {
     SemaphoreLock lock(this->mutex, this->mutexTimeout);
     if (!lock) {
@@ -80,17 +91,6 @@ bool RTCmemory::isValid() {
 
     Log.info(DebugPrint::Function::System, "RTCmemory: valid");
     return true;
-}
-
-
-
-void RTCmemory::reset() {
-    Log.info(DebugPrint::Function::System, "RTCmemory: reset(): before reset, magic=0x%08X, version=%u, crc=%u", RTCMEM.magic, RTCMEM.version, RTCMEM.crc);
-    RTCMEM = RTCstorage{};
-    RTCMEM.magic = MAGIC_VALUE;
-    RTCMEM.version = UTIL_RTCSTORAGE_VERSION;
-    this->updateCRC();
-    Log.info(DebugPrint::Function::System, "RTCmemory: reset(): after reset, magic=0x%08X, version=%u, crc=%u", RTCMEM.magic, RTCMEM.version, RTCMEM.crc);
 }
 
 

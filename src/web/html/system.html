@@ -281,7 +281,8 @@
             function parseButtons(obj) {
                 let lines = [
                     sysRow("{#REBOOT}", ml("input", {type: "button", style: "width:100%", value: decode("{#BTN_REBOOT}"), onclick: reboot})),
-                    sysRow("{#DES_FACTORY}", ml("input", {type: "button", style: "width:100%", onclick: factory, value: decode("{#BTN_FACTORY}")}))
+                    sysRow("{#DES_FACTORY}", ml("input", {type: "button", style: "width:100%", value: decode("{#BTN_FACTORY}"), onclick: factory})),
+                    sysRow("{#RESET_RTC_MEM}", ml("input", {type: "button", style: "width:100%", value: decode("{#BTN_RESET_RTC_MEM}"), onclick: resetRtc}))
                 ]
 
                 if((obj.chip.reboot_reason != "Software") && (obj.chip.reboot_reason != "Power on"))
@@ -363,6 +364,10 @@
                         ])
                     ])
                 )
+            }
+
+            function resetRtc() {
+                getAjax("/api/ctrl", (o) => { modalStatus("{#SUCCESS}") }, "POST", JSON.stringify({cmd: "reset_rtc", token: "*"}))
             }
 
             function factory() {

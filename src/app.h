@@ -380,6 +380,10 @@ class app : public IApp, ComponentControl {
             componentSetUpdateState();
         }
 
+        void resetRtcMemory() override {
+            RTCmemory::instance().reset();
+        }
+
         uint32_t getSunrise() override {
             return this->sunEvents.getSunrise();
         }

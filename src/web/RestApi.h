@@ -1073,6 +1073,8 @@ class RestApi {
                     this->app->disableAP(jsonIn[F("delay")]);
                 else if(cmd == "restart_ahoy")
                     this->app->setRebootFlag();
+                else if(cmd == "reset_rtc")
+                    this->app->resetRtcMemory();
                 else if(cmd == "cmt_search") {
                     if(!this->app->cmtSearch(jsonIn[F("id")], jsonIn[F("to_ch")])) {
                         jsonOut[F("error")] = F("ERR_INVERTER_NOT_FOUND");

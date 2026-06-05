@@ -31,6 +31,7 @@ class RTCmemory {
         static RTCmemory& instance();
 
         void init();
+        void reset();
 
         template<typename F>
         bool modify(F&& func) {
@@ -64,7 +65,6 @@ class RTCmemory {
         RTCmemory();
         ~RTCmemory();
 
-        void reset();
 
         uint32_t calcCRC();
         void updateCRC();
