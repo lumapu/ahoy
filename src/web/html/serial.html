@@ -216,7 +216,7 @@
 
 
                     const ts = new Date(o.ts).toLocaleTimeString('de-DE') + millis(o.ts % 1000)
-                    const line = `${o.id} ${ts} ${levelStr} ${o.msg}`
+                    const line = `${o.id} ${ts} ${levelStr} ${o.func} ${o.msg}`
                     lines.push(line)
                 }
 
