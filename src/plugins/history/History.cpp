@@ -100,6 +100,7 @@ void HistoryData::loop() {
 
     if (this->graphPowerLastValue > 0) {
         if (this->graphPower.data[this->graphPowerLastTimeSlot] == 0) {
+            this->graphPower.reset();
             this->graphPower.data.fill(this->graphPowerLastValue);
         } else {
             if (this->graphPowerLastValue > this->graphPower.data[this->graphPowerLastTimeSlot]) {
@@ -132,14 +133,12 @@ void HistoryData::loop() {
 
     // graphYield
     timeSlot = (graphYieldDataLength * secondsSinceMidnight) / 86400;
-    if (this->graphPowerLastTimeSlot < 0)
-        this->graphPowerLastTimeSlot = timeSlot;
+    if (this->graphYieldLastTimeSlot < 0)
+        this->graphYieldLastTimeSlot = timeSlot;
 
-        // if ((this->graphYieldConsFcLastValue > 0) && (this->graphYieldSolarFcLastValue > 0) && (this->graphYieldConsLastValue > 0) && (this->graphYieldSolarLastValue > 0)) {
     if (this->graphYieldSolarLastValue > 0) {
         if (this->graphYield.solar[this->graphYieldLastTimeSlot] == 0) {
-            this->graphYield.consFc.fill(this->graphYieldConsFcLastValue);
-            this->graphYield.solarFc.fill(this->graphYieldSolarFcLastValue);
+            this->graphYield.reset();
             this->graphYield.cons.fill(this->graphYieldConsLastValue);
             this->graphYield.solar.fill(this->graphYieldSolarLastValue);
         } else {
