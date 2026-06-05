@@ -488,10 +488,11 @@ void Inverter::addAlarmEntry(AlarmEntry& alarm) {
     alarm.id = this->alarmCnt;
     this->alarmCnt++;
 
+    Log.debug(DebugPrint::Function::Inverter, "Alarm #%d, code: %d, start: %d, end: %d", alarm.id, alarm.code, alarm.start, alarm.end);
+
     bool duplicateFound = false;
     uint8_t searchPos = mAlarmNxtWrPos;
 
-    #if !defined(ENABLE_DEBUG_ALARM)
     for (uint8_t i = 0; i < MaxAlarmNum; i++) {
         if ((lastAlarm[searchPos].code != 0) && (lastAlarm[searchPos].code == alarm.code) && (lastAlarm[searchPos].start == alarm.start)) {
             if ((lastAlarm[searchPos].end == 0) || (lastAlarm[searchPos].end == alarm.end)) {
@@ -507,7 +508,6 @@ void Inverter::addAlarmEntry(AlarmEntry& alarm) {
         if (++searchPos >= MaxAlarmNum)
             searchPos = 0;
     }
-    #endif
 
     if (!duplicateFound) {
         lastAlarm[mAlarmNxtWrPos] = std::move(alarm);

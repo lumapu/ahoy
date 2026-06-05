@@ -493,6 +493,12 @@ void app::regularTickers(void) {
     #if defined(ENABLE_SIMULATOR)
     Timer.every([this]() {this->simulator.tick(mCommunication); }, 2, Scheduler::Type::Simulator);
     #endif
+
+    Timer.everyMin([this]() {
+        uint32_t uptime = Timer.getUptime();
+        Log.info(DebugPrint::Function::System, "uptime: %02d:%02d:%02d", (uptime / 3600), ((uptime / 60) % 60), uptime % 60);
+    }, Scheduler::Type::Heartbeat);
+
 }
 
 void app::onNtpUpdate(uint32_t utcTimestamp) {

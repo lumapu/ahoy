@@ -179,6 +179,7 @@ bool InverterProcessor::processPayload(Inverter* iv, const uint8_t cmd, const ui
                 value += iv->getYieldDayOffset(idx);
             } else if(InverterField::AlarmId == assignment.field) {
                 iv->alarmLastReceivedIndex = value;
+                //Log.debug(DebugPrint::Function::Inverter, "alarm ID: %d", iv->alarmLastReceivedIndex);
                 value = iv->alarmCnt;
             }
         }
