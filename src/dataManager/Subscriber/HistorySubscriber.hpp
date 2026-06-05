@@ -48,6 +48,12 @@ class HistorySubscriber : public IDataSubscriber {
                     SubscriptionTopic::Category::Forecast,
                     SubscriptionTopic::ALL,
                     static_cast<uint8_t>(Forecast::ForecastField::Hourly),
+                    SubscriptionTopic::ALL),
+                SubscriptionTopic(
+                    SubscriptionTopic::Category::Powermeter,
+                    SubscriptionTopic::ALL,
+                    SubscriptionTopic::ALL,
+                    // static_cast<uint8_t>(Powermeter_DataField::EnergyImport),
                     SubscriptionTopic::ALL)
             };
         }

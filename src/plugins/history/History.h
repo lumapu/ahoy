@@ -47,10 +47,7 @@ class HistoryData : public Component {
 
         void getHistoryValues(StorageType type, JsonObject obj);
 
-        void onUpdateConsFc(std::map<SubscriptionTopic, DataManagement::DataPoint>& data);
-        void onUpdateSolarFc(std::map<SubscriptionTopic, DataManagement::DataPoint>& data);
-        void onUpdateCons(std::map<SubscriptionTopic, DataManagement::DataPoint>& data);
-        void onUpdateSolar(std::map<SubscriptionTopic, DataManagement::DataPoint>& data);
+        void onDataUpdate(std::map<SubscriptionTopic, DataManagement::DataPoint>& data);
 
     private:
         // bool getLocalTime(uint32_t utcTs, struct tm &outTm) const;
@@ -79,10 +76,12 @@ class HistoryData : public Component {
         uint32_t globalLastTimestamp;
 
         Storage_graphPower graphPower;
+        bool graphPowerIsDirty;
         int16_t graphPowerLastTimeSlot;
         uint32_t graphPowerLastValue;
 
         Storage_graphYield graphYield;
+        bool graphYieldIsDirty;
         int16_t graphYieldLastTimeSlot;
         uint32_t graphYieldConsFcLastValue;
         uint32_t graphYieldSolarFcLastValue;
