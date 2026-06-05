@@ -34,31 +34,16 @@
 
 // @todo: add counters for statistics (requests, failures, timeouts, etc.)
 
-class HttpClientResponse {
-    public: /*types*/
-        using Callback = HttpClientRequest::Callback;
-
-        HttpClientResponse(int code, std::string payload, Callback callback)
-            : code {code}
-            , payload {std::move(payload)}
-            , callback {std::move(callback)}
-        {}
-        virtual ~HttpClientResponse() = default;
-
-    public:
-        int code;
-        std::string payload;
-        Callback callback;
-};
-
 class HttpClientQueue : public Component {
     public: /*types*/
         static constexpr TickType_t MutexTimeout = 2000; // ms
         static constexpr uint16_t HttpResponseTimeout = 5000; // ms
         static constexpr uint16_t OTATimeout = 20000; // ms
+        static constexpr uint16_t FailedClientRetainTime = 60000; // ms: keep AsyncClient alive after forced close
 
         using Callback = HttpClientRequest::Callback;
         using AcceptType = HttpClientRequest::AcceptType;
+        using RequestState = HttpRequestContext::RequestState;
 
     public:
         HttpClientQueue()
@@ -86,45 +71,91 @@ class HttpClientQueue : public Component {
                 }
             }
 
-            for(auto& ctx : activeRequests) {
-                if(!ctx) continue;
+            const uint32_t now = millis();
 
-                if(ctx->hasError.load()) {
-                    ctx->client->close();
-                    ctx->request.callback(-1, ""); // error occured
+            for (auto it = activeRequests.begin(); it != activeRequests.end(); ) {
+                auto ctx = *it;
 
-                    removeActiveRequest(ctx);
-                } else if (ctx->finalize.exchange(false)) {
-                    if (ctx->client) { //ctx->connectionClose &&
+                if (!ctx) {
+                    it = activeRequests.erase(it);
+                    continue;
+                }
+
+                // A failed request is kept alive for a grace period so AsyncTCP/lwIP
+                // cannot call back into an already destroyed AsyncClient.
+                if (ctx->state.load() == RequestState::Done) {
+                    uint32_t cleanupAt = ctx->cleanupAt.load();
+                    if (cleanupAt && (cleanupAt < now)) {
+                        it = activeRequests.erase(it);
+                        Log.debug(DebugPrint::Function::HttpQueue, "removed request");
+                        continue;
+                    }
+                    ++it;
+                    continue;
+                }
+
+                if (ctx->state.load() != RequestState::Running) {
+                    ctx->timeout.store(0);
+
+                    ctx->releaseSlot();
+
+                    if (ctx->state.exchange(RequestState::Done) != RequestState::Done)
+                        ctx->request.callback(-1, ctx->id, ""); // error occurred
+
+                    ctx->cleanupAt.store(millis() + FailedClientRetainTime);
+                    ++it;
+                    continue;
+                }
+
+                if (ctx->finalize.exchange(false)) {
+                    ctx->timeout.store(0);
+
+                    if (ctx->client && ctx->connected.load())
                         ctx->client->close();
 
+                    ctx->releaseSlot();
+
+                    if (ctx->state.exchange(RequestState::Done) != RequestState::Done) {
                         if (ctx->isOtaRequest) {
                             if (ctx->otaBytes > 0 && Update.end(true)) {
                                 Log.info(DebugPrint::Function::HttpQueue, "Update success, wrote: %u bytes", ctx->otaBytes);
-                                ctx->request.callback(0, "9999999");
+                                ctx->request.callback(0, ctx->id, "9999999");
                             } else {
                                 Log.error(DebugPrint::Function::HttpQueue, "Update failed: %s", Update.errorString());
-                                ctx->request.callback(-3, Update.errorString());
+                                ctx->request.callback(-3, ctx->id, Update.errorString());
                             }
                         } else {
                             ctx->parseHeaders();
                             if(ctx->responseComplete) {
                                 std::string body = ctx->response->substr(ctx->bodyStart);
-                                ctx->request.callback(ctx->httpCode, body);
+                                ctx->request.callback(ctx->httpCode, ctx->id, body);
                             } else {
-                                ctx->request.callback(-2, ""); // response not complete
+                                ctx->request.callback(-2, ctx->id, ""); // response not complete
                             }
                         }
+                    }
 
-                        removeActiveRequest(ctx);
-                    }
-                } else {
-                    uint32_t timeout = ctx->timeout.load();
-                    if(timeout && (timeout < millis())) {
-                        ctx->hasError.store(true);
-                        Log.warn(DebugPrint::Function::HttpQueue, "HTTP timer fired, closing client for URL: %s", ctx->request.url.c_str());
-                    }
+                    ctx->cleanupAt.store(millis() + FailedClientRetainTime);
+                    ++it;
+                    continue;
                 }
+
+                uint32_t timeout = ctx->timeout.load();
+                if(timeout && (timeout < now)) {
+                    ctx->finalize.store(false); // prevent zombie-finalize
+                    ctx->state = RequestState::Closing;
+                    Log.warn(DebugPrint::Function::HttpQueue, "HTTP timer fired for URL: %s", ctx->request.url.c_str());
+
+                    // Important: do not destroy the AsyncClient here. Also avoid close()
+                    // while the TCP connection is still pending
+                    if (ctx->client && ctx->connected.load())
+                        ctx->client->close();
+
+                    ++it;
+                    continue;
+                }
+
+                ++it;
                 yield();
             }
 
@@ -136,6 +167,8 @@ class HttpClientQueue : public Component {
 
                 if(this->remainingSlots > 0)
                     startAsyncRequest(req);
+                else
+                    Log.error(DebugPrint::Function::HttpQueue, "all slots are used! requestQ: %d, activeQ: %d", this->requestQueue.size(), this->activeRequests.size());
                 yield();
             }
         }
@@ -150,6 +183,15 @@ class HttpClientQueue : public Component {
                     std::begin(requestQueue), std::end(requestQueue),
                     [&](const HttpClientRequest& r){ return r.url == url; }
                 );
+
+                if (!exists) {
+                    exists = std::any_of(
+                        std::begin(activeRequests), std::end(activeRequests),
+                        [&](const std::shared_ptr<HttpRequestContext>& ctx){
+                            return ctx && (ctx->state.load() == RequestState::Running) && ctx->request.url == url;
+                        }
+                    );
+                }
 
                 if (!exists)
                     requestQueue.emplace_back(url, std::move(auth), std::move(callback), std::move(accept));
@@ -187,22 +229,6 @@ class HttpClientQueue : public Component {
         }
 
     private:
-        void removeActiveRequest(const std::shared_ptr<HttpRequestContext>& context) {
-            if (!context) return;
-
-            auto it = std::find_if(activeRequests.begin(), activeRequests.end(),
-                [&context](const std::shared_ptr<HttpRequestContext>& ptr) {
-                    return (ptr && (ptr.get() == context.get()));
-                });
-
-            if (it != activeRequests.end()) {
-                // erase will destroy the shared_ptr -> context dtor runs
-                activeRequests.erase(it);
-                Log.debug(DebugPrint::Function::HttpQueue, "removed request");
-            }
-
-        }
-
         void startAsyncRequest(const HttpClientRequest& req) {
             const std::string scheme = "http://";
             std::string host, path;
@@ -250,23 +276,35 @@ class HttpClientQueue : public Component {
             std::weak_ptr<HttpRequestContext> weakContext(context);
             std::weak_ptr<AsyncClient> weakClient(client);
 
-            client->onError([this, weakContext, weakClient](void*, AsyncClient* client, int8_t error) {
+            client->onError([this, weakContext](void*, AsyncClient* client, int8_t error) {
                 auto context = weakContext.lock();
-                auto sharedClient = weakClient.lock();
+                if (!context) return;
 
-                if (context) {
-                    Log.error(DebugPrint::Function::HttpQueue, "AsyncClient error: %d for URL: %s, bytes received: %d timeout: %d", error, context->request.url.c_str(), context->response->size(), (context->timeout.load() - millis()));
-                    context->hasError.store(true);
+                if (context->state.load() != RequestState::Running) {
+                    Log.debug(DebugPrint::Function::HttpQueue, "late onError: %d for ID: %d (already %s)", error, context->id, context->state.load() == RequestState::Done ? "done" : "closing");
+                    return;
                 }
+
+                uint32_t t = context->timeout.load();
+                uint32_t now = millis();
+                Log.error(DebugPrint::Function::HttpQueue, "AsyncClient error: %d for URL: %s, bytes: %d, timeout: %s %u ms",
+                    error, context->request.url.c_str(), context->response->size(),
+                    (t > now ? "in" : "expired"),
+                    (t > now ? t - now : now - t));
+
+                context->state = RequestState::Closing;
             });
 
             client->onDisconnect([this, weakContext](void*, AsyncClient* client) {
                 auto context = weakContext.lock();
                 if (!context) return;
 
+                if (context->state.load() != RequestState::Running)
+                    return;
+
                 if (!context->connected.load()) {
                     // was never connected
-                    context->hasError.store(true);
+                    context->state = RequestState::Closing;
                     return;
                 }
 
@@ -278,20 +316,27 @@ class HttpClientQueue : public Component {
                 if (!context)
                     return;
 
+                if (context->state.load() != RequestState::Running)
+                    return;
+
                 if (context->isOtaRequest) {
                     if (!context->headerParsed) {
                         context->response->append((char*)data, len);
                         if (!context->parseHeaders()) return;
                         context->isResponseComplete(); // get body start
 
-                        size_t bodyLen = len - context->bodyStart;
-                        const uint8_t* bodyPtr = (uint8_t*)data + (len - bodyLen);
+                        size_t headerEndInResponse = context->bodyStart;
+                        size_t alreadyBuffered = context->response->size() - len;
+                        size_t bodyOffsetInChunk = (headerEndInResponse > alreadyBuffered)
+                                                ? (headerEndInResponse - alreadyBuffered) : 0;
+                        size_t bodyLen = len - bodyOffsetInChunk;
+                        const uint8_t* bodyPtr = (uint8_t*)data + bodyOffsetInChunk;
 
                         int totalSize = context->contentLength > 0 ? context->contentLength : 0xffffffff;
 
                         if (!Update.begin(totalSize)) {
                             Log.error(DebugPrint::Function::HttpQueue, "Update.begin failed");
-                            context->hasError.store(true);
+                            context->state = RequestState::Closing;
                             return;
                         }
 
@@ -314,7 +359,7 @@ class HttpClientQueue : public Component {
                         if (context->contentLength > 0 && context->otaBytes >= (size_t)context->contentLength) {
                             context->finalize.store(true);
                         } else
-                            context->request.callback(context->contentLength, std::to_string(context->otaBytes));
+                            context->request.callback(context->contentLength, context->id, std::to_string(context->otaBytes));
                     }
                     return;
                 }
@@ -338,6 +383,9 @@ class HttpClientQueue : public Component {
 
                 auto context = weakContext.lock();
                 if (!context) return;
+
+                if (context->state.load() != RequestState::Running)
+                    return;
 
                 context->connected.store(true);
 
@@ -377,12 +425,12 @@ class HttpClientQueue : public Component {
             IPAddress resolvedIP;
             if (!WiFi.hostByName(host.c_str(), resolvedIP)) {
                 Log.error(DebugPrint::Function::HttpQueue, "DNS failed for: %s", host.c_str());
-                context->hasError.store(true);
+                context->state = RequestState::Closing;
                 return;
             }
-            if (!client->connect(host.c_str(), port)) {
+            if (!client->connect(resolvedIP, port)) {
                 Log.error(DebugPrint::Function::HttpQueue, "Failed to start HTTP connection to: %s", host.c_str());
-                context->hasError.store(true);
+                context->state = RequestState::Closing;
                 return;
             }
 

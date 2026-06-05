@@ -16,7 +16,7 @@
 
 class HttpClientRequest {
     public: /*types*/
-        using Callback = std::function<void(int returnCode, const std::string& payload)>;
+        using Callback = std::function<void(uint32_t uniqueId, int returnCode, const std::string& payload)>;
 
         enum class AcceptType : uint8_t {
             All,
@@ -30,7 +30,7 @@ class HttpClientRequest {
             , auth {std::move(auth)}
             , callback {std::move(callback)}
             , accept {std::move(accept)}
-            , isOta {std::move(isOta)}
+            , isOta {isOta}
         {}
         virtual ~HttpClientRequest() = default;
 
@@ -58,7 +58,12 @@ class SlotGuard {
             if (active && slots)
                 ++(*slots);
         }
-        void release() noexcept { active = false; }
+        void release() noexcept {
+            if (active && slots) {
+                ++(*slots);
+                active = false;
+            }
+        }
 
     private:
         std::atomic<uint8_t>* slots;
@@ -66,12 +71,20 @@ class SlotGuard {
 };
 
 class HttpRequestContext {
+    public: /* types */
+        enum class RequestState : uint8_t {
+            Running,
+            Closing,   // intentional close/abort, no callback yet
+            Done       // callback fired
+        };
+
     public:
         HttpRequestContext(std::shared_ptr<AsyncClient> client,
                         std::shared_ptr<SlotGuard> slot,
                         HttpClientRequest request
         )
-            : client(std::move(client))
+            : id (nextId++)
+            , client(std::move(client))
             , connected {false}
             , slot(std::move(slot))
             , request(std::move(request))
@@ -85,12 +98,12 @@ class HttpRequestContext {
             , isChunked(false)
             , isJson(false)
 
-            , hasError(false)
+            , state(RequestState::Running)
             , finalize(false)
             , timeout(0)
+            , cleanupAt(0)
 
             , isOtaRequest {false}
-            , otaSuccess {false}
             , otaBytes {0}
         {}
 
@@ -202,6 +215,10 @@ class HttpRequestContext {
             return false; // Not complete
         }
 
+        void releaseSlot() {
+            if (slot) { slot->release(); slot.reset(); }
+        }
+
     private:
         size_t getPosOfStr(const std::string& payload, const std::string& searchStr) {
             size_t pos = payload.find(searchStr);
@@ -277,6 +294,7 @@ class HttpRequestContext {
         }
 
     public:
+        uint32_t id;
         std::shared_ptr<AsyncClient> client;
         std::atomic<bool> connected;
         std::shared_ptr<SlotGuard> slot;
@@ -291,13 +309,17 @@ class HttpRequestContext {
         bool isChunked;
         bool isJson;
 
-        std::atomic<bool> hasError;
+        std::atomic<RequestState> state;
         std::atomic<bool> finalize;
         std::atomic<uint32_t> timeout;
+        // true while we intentionally close/abort the client, e.g. after timeout.
+        // onDisconnect must not turn that into a successful/finalized response.
+        std::atomic<uint32_t> cleanupAt;
 
         bool isOtaRequest;
-        bool otaSuccess;
         uint32_t otaBytes;
+
+        static inline uint32_t nextId = 0;
 };
 
 #endif /* __HTTP_REQUEST_CONTEXT_HPP__ */

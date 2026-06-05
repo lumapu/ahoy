@@ -225,7 +225,7 @@ void Forecast::loop() {
                 break;
 
             case Forecast_Cfg::ForecastState::REQUEST:
-                httpQueue->add(cfg.url, "", HttpClientQueue::AcceptType::Json, [this, cfgId, cfgGeneration](int returnCode, std::string payload) {
+                httpQueue->add(cfg.url, "", HttpClientQueue::AcceptType::Json, [this, cfgId, cfgGeneration](int returnCode, uint32_t queueId, std::string payload) {
                     Forecast_Cfg* cfg = findCfgById(cfgId);
 
                     Log.debug(DebugPrint::Function::Forecast, "loop(): cfg: %d - Request received response", cfg->id);
@@ -256,7 +256,7 @@ void Forecast::loop() {
                     }
 
                     if (returnCode != this->HttpCodeOk) {
-                        Log.error(DebugPrint::Function::Forecast, "loop(): cfg: %d - %d Request received error - payload: %s", cfg->id, returnCode, payload.c_str());
+                        Log.error(DebugPrint::Function::Forecast, "loop(): cfg: %d - %d Request %d received error - payload: %s", cfg->id, queueId, returnCode, payload.c_str());
                         cfg->state = Forecast_Cfg::ForecastState::FAILED;
                         cfg->wait = Forecast_Cfg::refreshDisabled;
                         return;
