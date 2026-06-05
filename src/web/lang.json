@@ -1022,20 +1022,6 @@
                     "nl": "Fabrieksreset"
                 },
                 {
-                    "token": "RESET_RTC_MEM",
-                    "en": "Erase RTC memory",
-                    "de": "RTC-Speicher l&ouml;schen",
-                    "fr": "Effacer la m&eacute;moire RTC",
-                    "nl": "RTC-geheugen wissen"
-                },
-                {
-                    "token": "BTN_RESET_RTC_MEM",
-                    "en": "Execute",
-                    "de": "Ausf&uuml;hren",
-                    "fr": "Ex&eacute;cuter",
-                    "nl": "Uitvoeren"
-                },
-                {
                     "token": "SUCCESS",
                     "en": "Success",
                     "de": "Erfolgreich",
@@ -3685,6 +3671,20 @@
                     "de": "falsch",
                     "fr": "pas de rechargement",
                     "nl": "niet herladen"
+                },
+                {
+                    "token": "RESET_RTC_MEM",
+                    "en": "Erase RTC memory",
+                    "de": "RTC-Speicher l&ouml;schen",
+                    "fr": "Effacer la m&eacute;moire RTC",
+                    "nl": "RTC-geheugen wissen"
+                },
+                {
+                    "token": "BTN_RESET_RTC_MEM",
+                    "en": "Execute",
+                    "de": "Ausf&uuml;hren",
+                    "fr": "Ex&eacute;cuter",
+                    "nl": "Uitvoeren"
                 }
             ]
         },

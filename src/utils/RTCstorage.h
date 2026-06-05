@@ -10,7 +10,7 @@
 
 #pragma once
 
-#define UTIL_RTCSTORAGE_VERSION    11    // 0-65535
+#define UTIL_RTCSTORAGE_VERSION    1    // 0-65535
 
 #include <Arduino.h>
 #include <array>
