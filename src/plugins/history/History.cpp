@@ -216,6 +216,7 @@ void HistoryData::onDataUpdate(std::map<SubscriptionTopic, DataManagement::DataP
         if (topic.category == static_cast<uint8_t>(SubscriptionTopic::Category::InverterSum)) {
             if (topic.field == static_cast<uint8_t>(AhoyLib::InverterField::YieldTotal)) {
                 uint32_t value = (uint32_t)((point.value * 1000) + 0.5f);
+                if (value == 0) continue;
                 if (this->globalYieldDay < value) this->globalYieldDay = value;
                 if (this->graphPowerLastValue < value) this->graphPowerLastValue = value;
                 if (this->graphYieldSolarLastValue < value) this->graphYieldSolarLastValue = value;
