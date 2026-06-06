@@ -381,7 +381,17 @@ class app : public IApp, ComponentControl {
         }
 
         void resetRtcMemory() override {
+            #if defined(ENABLE_PLUGIN_HISTORY)
+                unregisterComponent(Component::Type::History);
+            #endif
+            #if defined(ENABLE_PLUGIN_BATTERY)
+                unregisterComponent(Component::Type::Battery);
+            #endif
+            #if defined(ENABLE_PLUGIN_ZEROEXPORT)
+                unregisterComponent(Component::Type::ZeroExport);
+            #endif
             RTCmemory::instance().reset();
+            this->setRebootFlag();
         }
 
         uint32_t getSunrise() override {
