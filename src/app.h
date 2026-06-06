@@ -391,7 +391,6 @@ class app : public IApp, ComponentControl {
                 unregisterComponent(Component::Type::ZeroExport);
             #endif
             RTCmemory::instance().reset();
-            this->setRebootFlag();
         }
 
         uint32_t getSunrise() override {

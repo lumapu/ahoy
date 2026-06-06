@@ -1022,13 +1022,6 @@
                     "nl": "Fabrieksreset"
                 },
                 {
-                    "token": "SUCCESS",
-                    "en": "Success",
-                    "de": "Erfolgreich",
-                    "fr": "Succ&egrave;s",
-                    "nl": "Succes"
-                },
-                {
                     "token": "RESET",
                     "en": "yes",
                     "de": "ja",

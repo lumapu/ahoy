@@ -371,7 +371,7 @@
             }
 
             function reboot() {
-                connectWebSocket(() => {socket.send(JSON.stringify({"type": "reboot"}));})
+                connectWebSocket(() => { socket.send(JSON.stringify({"type": "reboot"})) })
                 main.replaceChildren(
                     ml("div", {}, [
                         ml("h2", {}, "{#REBOOTING}"),
@@ -387,7 +387,10 @@
             }
 
             function resetRtc() {
-                getAjax("/api/ctrl", (o) => { modalStatus("{#SUCCESS}") }, "POST", JSON.stringify({cmd: "reset_rtc", token: "*"}))
+                getAjax("/api/ctrl", (o) => {
+                    if(o.success == true)
+                        reboot()
+                }, "POST", JSON.stringify({cmd: "reset_rtc", token: "*"}))
             }
 
             function factory() {
