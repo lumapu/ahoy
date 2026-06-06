@@ -576,23 +576,23 @@
                 var offs = new Date().getTimezoneOffset() * -60;
                 html.push(
                     ml("div", {class: "row"}, [
-                        ml("div", {class: "col"}, ml("strong", {}, "#")),
-                        ml("div", {class: "col"}, ml("strong", {}, "{#EVENT}")),
-                        ml("div", {class: "col"}, ml("strong", {}, "Code")),
-                        ml("div", {class: "col"}, ml("strong", {}, "Start")),
-                        ml("div", {class: "col"}, ml("strong", {}, "{#END}"))
+                        ml("div", {class: "col-1"}, ml("strong", {}, "#")),
+                        ml("div", {class: "col-5"}, ml("strong", {}, "{#EVENT}")),
+                        ml("div", {class: "col-2"}, ml("strong", {}, "Code")),
+                        ml("div", {class: "col-2"}, ml("strong", {}, "Start")),
+                        ml("div", {class: "col-2"}, ml("strong", {}, "{#END}"))
                     ])
                 );
 
                 for(a of o.alarm) {
                     if(a.code != 0) {
                         html.push(
-                            ml("div", {class: "row"}, [
-                                ml("div", {class: "col mt-1"}, String(a.id)),
-                                ml("div", {class: "col mt-3"}, String(a.str)),
-                                ml("div", {class: "col mt-2"}, String(a.code)),
-                                ml("div", {class: "col mt-3"}, String(toIsoTimeStr(new Date((a.start + offs) * 1000)))),
-                                ml("div", {class: "col mt-3"}, (a.end == 0) ? "-" : String(toIsoTimeStr(new Date((a.end + offs) * 1000))))
+                            ml("div", {class: "row mt-3"}, [
+                                ml("div", {class: "col-1"}, String(a.id)),
+                                ml("div", {class: "col-5"}, String(a.str)),
+                                ml("div", {class: "col-2"}, String(a.code)),
+                                ml("div", {class: "col-2"}, String(toIsoTimeStr(new Date((a.start + offs) * 1000)))),
+                                ml("div", {class: "col-2"}, (a.end == 0) ? "-" : String(toIsoTimeStr(new Date((a.end + offs) * 1000))))
                             ])
                         );
                     }
