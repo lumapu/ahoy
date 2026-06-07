@@ -708,7 +708,8 @@ void DisplaySH1106::renderDailyEnergy() {
     setSmallFont();
     mDisplay->setTextColor(SH1106_WHITE);
     mDisplay->setCursor(static_cast<int16_t>(x + 2), static_cast<int16_t>(y + 1));
-    mDisplay->print("Day:");
+    mDisplay->print(STR_TODAY);
+    mDisplay->print(":");
 
     // Format value and unit separately
     char valueText[15];
@@ -753,7 +754,8 @@ void DisplaySH1106::renderTotalEnergy() {
     setSmallFont();
     mDisplay->setTextColor(SH1106_WHITE);
     mDisplay->setCursor(static_cast<int16_t>(x + 2), static_cast<int16_t>(y + 1));
-    mDisplay->print("Total:");
+    mDisplay->print(STR_TOTAL);
+    mDisplay->print(":");
 
     // Format value and unit separately
     char valueText[15];
