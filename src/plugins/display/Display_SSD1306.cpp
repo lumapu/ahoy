@@ -685,7 +685,8 @@ void DisplaySSD1306::renderDailyEnergy() {
     setSmallFont();
     mDisplay->setTextColor(SSD1306_WHITE);
     mDisplay->setCursor(static_cast<int16_t>(x + 2), static_cast<int16_t>(y + 1));
-    mDisplay->print("Day:");
+    mDisplay->print(STR_TODAY);
+    mDisplay->print(":");
 
     // Format value and unit separately
     char valueText[15];
@@ -730,7 +731,8 @@ void DisplaySSD1306::renderTotalEnergy() {
     setSmallFont();
     mDisplay->setTextColor(SSD1306_WHITE);
     mDisplay->setCursor(static_cast<int16_t>(x + 2), static_cast<int16_t>(y + 1));
-    mDisplay->print("Total:");
+    mDisplay->print(STR_TOTAL);
+    mDisplay->print(":");
 
     // Format value and unit separately
     char valueText[15];
