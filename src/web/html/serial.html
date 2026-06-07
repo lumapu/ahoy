@@ -31,10 +31,23 @@
             var dirty = false
             var debounceTimer
             var ws = null
+            let time = 5, heartbeat = null;
 
             window.onload = () => {
                 getAjax("/api/serial", parse)
             }
+
+            const beat = () => {
+                clearInterval(heartbeat)
+                time = 5
+                heartbeat = setInterval(() => {
+                    if (--time <= 0) {
+                        clearInterval(heartbeat)
+                        buffer.push({id: buffer.length, level: "E", ts: Date.now(), func: "Console", msg: "ESP connection lost!" })
+                        dirty = true
+                    }
+                }, 1000);
+            };
 
             function parse(obj) {
                 pageSettings(obj.generic, "{#NAV_WEBSERIAL}")
@@ -117,8 +130,10 @@
                 }, 200);
 
                 ws = initWebSocket({"type": "console"}, (e) => {
-                    if(e.data.length < 3)
+                    beat()
+                    if(e.data.length < 3) {
                         return
+                    }
 
                     let obj = JSON.parse(e.data)
                     for (const o of obj) {
@@ -130,8 +145,7 @@
                     }
                     dirty = true
                 }, () => {
-                    o = {id: buffer.length, level: "I", ts: Date.now(), func: "System", msg: "Websocket established" }
-                    buffer.push(o)
+                    buffer.push({id: buffer.length, level: "I", ts: Date.now(), func: "Console", msg: "Websocket established" })
                     dirty = true
                 })
             }

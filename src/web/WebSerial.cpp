@@ -6,13 +6,22 @@
 
 #include "WebSerial.hpp"
 #include "AsyncJson.h"
+#include "../utils/Scheduler.hpp"
 
 WebSerial::WebSerial(Callback send2Websocket)
     : Component(Type::Webserial)
     , lastAddTime {0}
     , send2Websocket {send2Websocket}
     , networkState {false}
-{}
+{ }
+
+void WebSerial::setup() {
+    // heartbeat
+    Timer.everySec([this]() {
+        if((millis() - this->lastAddTime) > HeartBeatTimeout)
+            this->send2Websocket("hb");
+    }, Scheduler::Type::Webserial);
+}
 
 void WebSerial::loop() {
     if((millis() - this->lastAddTime) < Timeout)

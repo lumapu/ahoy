@@ -345,6 +345,10 @@ void WebServer::setup(Settings::Config *config
 
     Data.subscribe(&this->liveSubscriber);
     Data.subscribe(&this->dashboardSubscriber);
+
+    #if defined (FEATURE_WEBSERIAL)
+    this->webSerial.setup();
+    #endif
 }
 
 void WebServer::debugLogCallback(const DebugPrint::Level& level, const uint64_t& timestamp, const DebugPrint::Function& function, const char* msg) {

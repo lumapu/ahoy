@@ -23,12 +23,14 @@ class WebSerial : public Component {
     private: /*types*/
         static constexpr TickType_t LogTimeout = DebugPrint::LogTimeout;
         static constexpr uint32_t Timeout = 200; // ms
+        static constexpr uint32_t HeartBeatTimeout = 1000; // ms
         static constexpr uint16_t JsonBufSize = 4096;
         static constexpr uint16_t ThesholdSend = 300;
 
     public:
         WebSerial(Callback send2Websocket);
 
+        void setup();
         void loop();
         void add(LogMessage msg);
         void setNetworkState(bool connected);
