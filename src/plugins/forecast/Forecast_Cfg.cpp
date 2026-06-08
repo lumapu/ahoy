@@ -39,6 +39,11 @@ Forecast_Cfg::Forecast_Cfg(uint8_t id)
 
     , lastRun {0}
     , wait {0}
+
+    , from {0}
+    , to {0}
+    , toEarn {0}
+    , sum {0}
 {
 }
 

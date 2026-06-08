@@ -220,7 +220,7 @@ void HistoryData::onDataUpdate(std::map<SubscriptionTopic, DataManagement::DataP
                 if (this->globalYieldDay < value) this->globalYieldDay = value;
                 if (this->graphPowerLastValue < value) this->graphPowerLastValue = value;
                 if (this->graphYieldSolarLastValue < value) this->graphYieldSolarLastValue = value;
-                Log.verbose(DebugPrint::Function::History, "onDataUpdate(): solar: yield: %.0f Wh", value);
+                Log.verbose(DebugPrint::Function::History, "onDataUpdate(): solar: yield: %d Wh", value);
             }
             continue;
         }
@@ -231,7 +231,7 @@ void HistoryData::onDataUpdate(std::map<SubscriptionTopic, DataManagement::DataP
                 if (topic.index >= graphYieldDataLength) continue;
                 uint32_t value = (uint32_t)((point.value * 1000) + 0.5f);
                 this->graphYield.solarFc[topic.index] = value;
-                Log.verbose(DebugPrint::Function::History, "onDataUpdate(): solarFc: hour: %d forecast: %.0f Wh.", topic.index, value);
+                Log.verbose(DebugPrint::Function::History, "onDataUpdate(): solarFc: hour: %d forecast: %d Wh.", topic.index, value);
                 this->graphYieldIsDirty = true;
             }
             continue;

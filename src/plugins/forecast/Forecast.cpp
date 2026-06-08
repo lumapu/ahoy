@@ -31,8 +31,8 @@ Forecast::Forecast(IApp *app, HmSystem *sys, HttpClientQueue* httpQueue, NewData
 
     , httpQueue {httpQueue}
 
-    // , newData {false}
-    // , newDataCb {newDataCb}
+    , newData {false}
+    , newDataCb {newDataCb}
 
 //    , val {}
 //    , txTopic {}
@@ -296,6 +296,12 @@ void Forecast::loop() {
                         return;
                     }
 
+time_t tspNow = Timer.getTimestamp();
+time_t from = 0;
+time_t to = 0;
+float toEarn = 0;
+float sum = 0;
+
                     JsonObject result = (*doc)["result"];
                     if (!result.isNull()) {
                         String currentDocDate = "";
@@ -305,6 +311,12 @@ void Forecast::loop() {
                         for (JsonPair kv : result) {
                             String timestamp = kv.key().c_str();
                             float value = kv.value().as<float>();
+
+struct tm tm;
+sscanf(timestamp.c_str(), "%d-%d-%d %d:%d:%d", &tm.tm_year, &tm.tm_mon, &tm.tm_mday, &tm.tm_hour, &tm.tm_min, &tm.tm_sec);
+tm.tm_year -= 1900;
+tm.tm_mon -= 1;
+time_t tsp = mktime(&tm);
 
                             Log.debug(DebugPrint::Function::Forecast, "cfg: %d - Zeit: %s, Wert: %.2f Wh", cfg->id, timestamp.c_str(), value);
 
@@ -323,6 +335,14 @@ void Forecast::loop() {
                                 currentDocDate = jsonDate;
                             }
 
+if ((to == 0) && (value == 0))
+    from = tsp;
+if ((to < tsp) && (value > 0))
+    to = tsp;
+if ((tspNow >= from) && (tspNow <= to))
+    toEarn = value;
+if (sum < value)
+    sum = value;
                             Data.setForecastData(jsonHour, static_cast<uint8_t>(ForecastField::Hourly), (value - lastValue), 1); // store diff
                             lastValue = value;
                             targetHour = jsonHour + 1;
@@ -335,17 +355,11 @@ void Forecast::loop() {
                     } else {
                         Log.error(DebugPrint::Function::Forecast, "cfg: %d - 'result' nicht gefunden in Payload", cfg->id);
                     }
-    //                 cfg->powerSum = evaluateJsonExpression(*doc, cfg->jsonPathPowerSum);
-    //                 cfg->powerL1 = evaluateJsonExpression(*doc, cfg->jsonPathPowerL1);
-    //                 cfg->powerL2 = evaluateJsonExpression(*doc, cfg->jsonPathPowerL2);
-    //                 cfg->powerL3 = evaluateJsonExpression(*doc, cfg->jsonPathPowerL3);
-    //                 cfg->consum = evaluateJsonExpression(*doc, cfg->jsonPathConsum);
-    //                 cfg->deliver = evaluateJsonExpression(*doc, cfg->jsonPathDeliver);
 
-    //                 cfg->setPower(cfg->powerSum, PowermeterCfg::TargetType::Sum);
-    //                 cfg->setPower(cfg->powerL1, PowermeterCfg::TargetType::L1);
-    //                 cfg->setPower(cfg->powerL2, PowermeterCfg::TargetType::L2);
-    //                 cfg->setPower(cfg->powerL3, PowermeterCfg::TargetType::L3);
+                    cfg->from = from;
+                    cfg->to = to;
+                    cfg->toEarn = toEarn;
+                    cfg->sum = sum;
 
                     this->newData = true;
 
@@ -363,14 +377,16 @@ void Forecast::loop() {
 
             case Forecast_Cfg::ForecastState::ENABLED:
                 cfg.url = "http://api.forecast.solar";
+                if (!cfg.apiKey.empty()) {
+                    cfg.url += "/" + cfg.apiKey;
+                }
                 cfg.url += "/estimate/watthours";
                 cfg.url += "/" + std::to_string(cfg.lat) + "/" + std::to_string(cfg.lon);
                 cfg.url += "/" + std::to_string(cfg.ele);
                 cfg.url += "/" + std::to_string(cfg.azi);
                 cfg.url += "/" + std::to_string(cfg.kwp);
-                //cfg.url += "&api_key=" + cfg.apiKey;
-//std::string url = "http://api.forecast.solar";
-// "/estimate/point?lat=" + std::to_string(cfg.lat) + "&lon=" + std::to_string(cfg.lon) + "&kwp=" + std::to_string(cfg.kwp) + "&azi=" + std::to_string(cfg.azi) + "&ele=" + std::to_string(cfg.ele) + "&api_key=" + cfg.apiKey;
+                cfg.url += "?limit=2";
+                cfg.url += "&resolution=60";
                 Log.verbose(DebugPrint::Function::Forecast, "fc: loop: cfg: %d - URL: %s", cfg.id, cfg.url.c_str());
                 Log.debug(DebugPrint::Function::Forecast, "fc: loop: cfg: %d state: %d -> %d", cfg.id, cfg.state, Forecast_Cfg::ForecastState::REQUEST);
                 cfg.state = Forecast_Cfg::ForecastState::REQUEST;

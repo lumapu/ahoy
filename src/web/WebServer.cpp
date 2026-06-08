@@ -538,12 +538,10 @@ void WebServer::payloadEventForecast() {
     this->fc->forEachCfg([cfgArr](Forecast_Cfg& cfg) {
         JsonObject cfgObj = cfgArr.createNestedObject();
         cfgObj[F("id")] = cfg.id;
-//        cfgObj[F("state")] = cfg.state;
-//        cfgObj[F("mainSwitch")] = cfg.mainSwitch;
-//        cfgObj[F("SoC")] = cfg.SoC;
-//        cfgObj[F("U")] = cfg.U;
-//        cfgObj[F("P")] = cfg.P;
-#warning ("@trick Forecast WebSocket payloadEventForecast not implemented yet")
+       cfgObj[F("from")] = cfg.from;
+       cfgObj[F("to")] = cfg.to;
+       cfgObj[F("toEarn")] = cfg.toEarn;
+       cfgObj[F("sum")] = cfg.sum;
         return true;
     });
 
