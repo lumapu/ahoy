@@ -4965,42 +4965,56 @@
                     "nl": "Naam"
                 },
                 {
-                    "token": "FO_CFG_ENABLED",
+                    "token": "xFO_CFG_ENABLED",
                     "en": "Enabled",
                     "de": "Aktiviert",
                     "fr": "Activ&eacute;",
                     "nl": "Ingeschakeld"
                 },
                 {
-                    "token": "xFO_CFG_POWER",
-                    "en": "Power",
-                    "de": "Leistung",
-                    "fr": "Puissance",
-                    "nl": "Vermogen"
+                    "token": "FO_CFG_TIME",
+                    "en": "Time",
+                    "de": "",
+                    "fr": "",
+                    "nl": ""
                 },
                 {
-                    "token": "xFO_CFG_CONSUM",
-                    "en": "Import",
-                    "de": "Verbrauch",
-                    "fr": "Importer",
-                    "nl": "Importeren"
+                    "token": "FO_CFG_TO_EARN",
+                    "en": "Today to Earn",
+                    "de": "",
+                    "fr": "",
+                    "nl": ""
                 },
                 {
-                    "token": "xFO_CFG_DELIVER",
-                    "en": "Export",
-                    "de": "&Uuml;berschuss",
-                    "fr": "Exporter",
-                    "nl": "Exporteren"
+                    "token": "FO_CFG_SUM",
+                    "en": "Today",
+                    "de": "",
+                    "fr": "",
+                    "nl": ""
                 },
                 {
-                    "token": "ENABLED",
-                    "en": "enabled",
-                    "de": "aktiviert",
-                    "fr": "activ&eacute;",
-                    "nl": "ingeschakeld"
+                    "token": "FO_FROM",
+                    "en": "from",
+                    "de": "von",
+                    "fr": "",
+                    "nl": ""
                 },
                 {
-                    "token": "DISABLED",
+                    "token": "FO_TO",
+                    "en": "to",
+                    "de": "bis",
+                    "fr": "",
+                    "nl": ""
+                },
+                {
+                    "token": "FO_SUM",
+                    "en": "Sum",
+                    "de": "Summe",
+                    "fr": "",
+                    "nl": ""
+                },
+                {
+                    "token": "xDISABLED",
                     "en": "disabled",
                     "de": "deaktiviert",
                     "fr": "d&eacute;sactiv&eacute;",

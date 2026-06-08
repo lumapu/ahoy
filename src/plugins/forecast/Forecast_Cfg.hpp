@@ -8,6 +8,7 @@
 
 #if defined(ENABLE_PLUGIN_FORECAST)
 
+#include <Arduino.h>
 //#include <cstdint>
 //#include <vector>
 #include <memory>
@@ -68,6 +69,11 @@ class Forecast_Cfg {
 
         uint32_t lastRun;
         uint32_t wait;
+
+        time_t from;
+        time_t to;
+        float toEarn;
+        float sum;
 
 };
 

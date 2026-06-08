@@ -42,9 +42,9 @@
                             ]))),
                             ml("div", {class: "row my-4"}, [
                                 ml("div", {class: "col-3 bold"}, "{#FO_CFG_NAME}"),
-                                ml("div", {class: "col-3 bold"}, "{#FO_CFG_POWER}"),
-                                ml("div", {class: "col-3 bold"}, "{#FO_CFG_CONSUM}"),
-                                ml("div", {class: "col-3 bold"}, "{#FO_CFG_DELIVER}")
+                                ml("div", {class: "col-3 bold"}, "{#FO_CFG_TIME}"),
+                                ml("div", {class: "col-3 bold"}, "{#FO_CFG_TO_EARN}"),
+                                ml("div", {class: "col-3 bold"}, "{#FO_CFG_SUM}")
                             ])
                         ]),
                         ml("div", {class: "col-12", id: "table"}, ml("div", {class: "row my-5", style:"justify-content: center"}, ml("div", {class: "dots"})))
@@ -59,26 +59,35 @@
                 let lines = []
                 let i = 0
 
-                for(let cfg of o.cfgs) {
+                let toEarn = 0;
+                let sum = 0;
+
+                for (let cfg of o.cfgs) {
+                    const date_from = new Date(cfg.from * 1000);
+                    const date_to = new Date(cfg.to * 1000);
+                    const pad = (n) => String(n).padStart(2, "0");
+                    const time = `${pad(date_from.getHours())}:${pad(date_from.getMinutes())} - ${pad(date_to.getHours())}:${pad(date_to.getMinutes())}`;
+                    toEarn += cfg.toEarn;
+                    sum += cfg.sum;
                     lines.push(
                         ml("div", {class: "row my-3 line"}, [
                             ml("div", {class: "col-3 a-c my-3"}, [badge(static[i].enabled, "&nbsp;"), String(" " + static[i].name)]),
-                            ml("div", {class: "col-3 a-r my-3"}, [
-// TODO: nur anzeigen, wenn der Wert konfiguriert ist. cfg.jsonPathPowerL1 1= ""
-                                ml("div", {class: "row"}, ml("div", {class: "col-12"}, "L1: " + String(Math.round(cfg.powerL1*10)/10) + "W")),
-// TODO: nur anzeigen, wenn der Wert konfiguriert ist. cfg.jsonPathPowerL2 1= ""
-                                ml("div", {class: "row"}, ml("div", {class: "col-12"}, "L2: " + String(Math.round(cfg.powerL2*10)/10) + "W")),
-// TODO: nur anzeigen, wenn der Wert konfiguriert ist. cfg.jsonPathPowerL3 1= ""
-                                ml("div", {class: "row"}, ml("div", {class: "col-12"}, "L3: " + String(Math.round(cfg.powerL3*10)/10) + "W")),
-// TODO: nur anzeigen, wenn der Wert konfiguriert ist. cfg.jsonPathPowerSum 1= ""
-                                ml("div", {class: "row"}, ml("div", {class: "col-12"}, "Sum: " + String(Math.round(cfg.powerSum*10)/10) + "W"))
-                            ]),
-                            ml("div", {class: "col-3 a-c"}, String(Math.round(cfg.consum * 10) / 10) + "kWh"),
-                            ml("div", {class: "col-3 a-c"}, String(Math.round(cfg.deliver * 10) / 10) + "kWh")
+                            ml("div", {class: "col-3 a-r my-3"}, String(time)),
+                            ml("div", {class: "col-3 a-c"}, String(Math.round(cfg.toEarn * 10) / 10) + " Wh"),
+                            ml("div", {class: "col-3 a-c"}, String(Math.round(cfg.sum * 10) / 10) + " Wh")
                         ])
                     )
                     i++
                 }
+
+                lines.push(
+                    ml("div", {class: "row my-3 line"}, [
+                        ml("div", {class: "col-3 a-c my-3"}, "{#FO_SUM}:"),
+                        ml("div", {class: "col-3 a-r my-3"}, ""),
+                        ml("div", {class: "col-3 a-c"}, String(Math.round(toEarn * 10) / 10) + " Wh"),
+                        ml("div", {class: "col-3 a-c"}, String(Math.round(sum * 10) / 10) + " Wh")
+                    ])
+                )
 
                 content.replaceChildren(...lines)
             }
