@@ -581,11 +581,18 @@
                     "nl": "Volledige logs opslaan"
                 },
                 {
-                    "token": "LOG_TO_MQTT",
-                    "en": "Send Serial debug over MQTT",
-                    "de": "sende serielles Log &uuml;ber MQTT",
-                    "fr": "Envoyer le d&eacute;bogage s&eacute;rie via MQTT",
-                    "nl": "Verzend Serieel debug over MQTT"
+                    "token": "LOG_MODULES_STARTUP",
+                    "en": "Modules logged by default",
+                    "de": "Module, die standardm&auml;&szlig;ig geloggt werden",
+                    "fr": "Modules enregistr&eacute;s par d&eacute;faut",
+                    "nl": "Modules die standaard worden gelogd"
+                },
+                {
+                    "token": "BTN_SEL_LOG_MODULES_STARTUP",
+                    "en": "Select modules",
+                    "de": "Module selektieren",
+                    "fr": "S&eacute;lectionner les modules",
+                    "nl": "Modules selecteren"
                 },
                 {
                     "token": "FUNCTION_FILTER",
@@ -607,6 +614,13 @@
                     "de": "ausw&auml;hlen, welche Funktion in den Stufen 'info', 'debug' und 'verbose' loggen soll",
                     "fr": "v&eacute;rifiez quelle fonction doit être enregistr&eacute;e au niveau 'info', 'debug' et 'verbose'",
                     "nl": "Check welke functies gelogged moet worden in de levels 'info', 'debug' and 'verbose'"
+                },
+                {
+                    "token": "SYSSERVER",
+                    "en": "Syslog Server",
+                    "de": "Syslog Server",
+                    "fr": "Serveur Syslog",
+                    "nl": "Syslog Server"
                 },
                 {
                     "token": "LOG_SYSSERVER",

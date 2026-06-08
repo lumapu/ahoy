@@ -436,8 +436,6 @@ void app::setup() {
     // call all registered component setups
     componentSetup();
 
-    mPubSerial.setup(&mConfig->serial, &mSys);
-
     //mImprov.setup(this, mConfig->sys.deviceName, mVersion);
 
     #if defined(ENABLE_SIMULATOR)
@@ -448,7 +446,7 @@ void app::setup() {
     regularTickers();
 
     // change from unfiltered to default to show setup messages during boot up
-    Log.setFunctionFilter(DebugPrint::Function::Default);
+    Log.setFunctionFilter(mConfig->serial.module_mask);
     //Log.setLogLevel(DebugPrint::Level::Debug);
 }
 
@@ -490,8 +488,6 @@ void app::regularTickers(void) {
             Timer.every([this]() { tickRtc(); }, 900, Scheduler::Type::Rtc);
     #endif /*UTIL_RTC*/
 
-    if(mConfig->serial.showIv)
-        Timer.every([this]() { mPubSerial.tick(); }, 5, Scheduler::Type::Uart);
     //everySec([this]() { mImprov.tickSerial(); }, "impro");
 
     #if defined(ENABLE_SIMULATOR)

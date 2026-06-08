@@ -65,9 +65,8 @@ class DebugPrint : public Component {
             Display     = 0x0400,
             History     = 0x0800,
             Mqtt        = 0x1000,
-            HttpQueue   = 0x2000,
-            Simulator   = 0x4000,
-            Default     = 0x0001 | 0x0002
+            HttpQueue   = 0x2000
+            //, Default     = 0x0001 | 0x0002
         };
         using Callback = std::function<void(const Level&, const uint64_t&, const Function&, const char*)>;
 
@@ -92,9 +91,6 @@ class DebugPrint : public Component {
             FunctionInfo{ Function::History, "History" },
             FunctionInfo{ Function::Mqtt, "Mqtt" },
             FunctionInfo{ Function::HttpQueue, "HttpQueue" }
-            #if defined(ENABLE_SIMULATOR)
-            ,FunctionInfo{ Function::Simulator, "Simulator" }
-            #endif
         };
 
         static constexpr uint8_t TaskPriority = 1; // 1 = low prio
@@ -131,13 +127,16 @@ class DebugPrint : public Component {
         void loop();
 
         void setLogLevel(Level level);
+        uint16_t parseFunctionFilter(JsonArray filterArray);
+        void setFunctionFilter(uint16_t filterMask);
         void setFunctionFilter(JsonArray filterArray);
         void setFunctionFilter(Function filter);
+        uint16_t getFunctionFilterMask();
 
         static String levelToString(Level level);
         static const char* getFunctionStr(Function function);
 
-        void moduleList(JsonObject obj) const;
+        void moduleList(JsonObject obj, const char* key = "modules") const;
 
         // void error(const char* format, ...);
         void error(Function filter, const char* format, ...);

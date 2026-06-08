@@ -496,6 +496,7 @@ class RestApi {
         void getSerial(AsyncWebServerRequest *request, JsonObject obj) {
             getGeneric(request, obj.createNestedObject(F("generic")));
             Log.moduleList(obj);
+            obj["mask"] = Log.getFunctionFilterMask();
         }
 
         void getIvPowerLimitAck(JsonObject obj, uint8_t id) {
@@ -1168,6 +1169,7 @@ class RestApi {
                 if(cmd == F("get_config")) {
                     jsonIn.clear();
                     this->app->getConfiguration(jsonOut);
+                    Log.moduleList(jsonOut, "serial_modules");
                 } else if(cmd == F("set_config"))
                     retval = this->app->setConfiguration(jsonIn);
                 else if(cmd == F("clear_config"))

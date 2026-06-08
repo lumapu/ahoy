@@ -22,12 +22,10 @@ class SettingSerial : public SettingBase {
         void fromJson(JsonObject obj, bool fromFile) override;
 
     public:
-        bool showIv;
         bool debug;
         bool privacyLog;
         bool printWholeTrace;
-        bool log2mqtt;
-        DebugPrint::Function functionFilter;
+        uint16_t module_mask;
 
         bool syslogEnabled;
         uint8_t syslogIp[4];

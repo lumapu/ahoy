@@ -52,7 +52,6 @@
 #include "publisher/mqtt/PubMqtt.hpp"
 #include "utils/mqttHelper.h"
 #endif /*ENABLE_MQTT*/
-#include "publisher/pubSerial.h"
 #include "utils/crc.h"
 #include "utils/DebugPrint.hpp"
 #include "utils/Syslog.hpp"
@@ -85,9 +84,6 @@
 #if (ARDUINO_USB_CDC_ON_BOOT == 1)
 #warning ESP32-S3 USB debug enabled
 #endif
-
-
-typedef PubSerial<HmSystem> PubSerialType;
 
 #include "plugins/Led.hpp"
 
@@ -587,7 +583,6 @@ class app : public IApp, ComponentControl {
 
         SunEvents sunEvents;
 
-        PubSerialType mPubSerial;
         //Improv mImprov;
 
         Settings mSettings;

@@ -6,12 +6,10 @@
 #include "SettingSerial.h"
 
 SettingSerial::SettingSerial()
-    : showIv {false}
-    , debug {false}
+    : debug {false}
     , privacyLog {true}
     , printWholeTrace {false}
-    , log2mqtt {false}
-    , functionFilter {DebugPrint::Function::None}
+    , module_mask {static_cast<uint16_t>(DebugPrint::Function::System) | static_cast<uint16_t>(DebugPrint::Function::Inverter)}
 
     , syslogEnabled {false}
     , syslogIp {0,0,0,0}
@@ -30,28 +28,26 @@ SettingChanges::SettingChange SettingSerial::getChangeFlag() const {
 void SettingSerial::toJson(JsonObject obj, bool includePassword) {
     char buf[16];
 
-    obj[F("show")]  = this->showIv;
-    obj[F("debug")] = this->debug;
-    obj[F("prv")] = (bool) this->privacyLog;
-    obj[F("trc")] = (bool) this->printWholeTrace;
-    obj[F("mqtt")] = (bool) this->log2mqtt;
+    obj["debug"] = this->debug;
+    obj["prv"] = (bool) this->privacyLog;
+    obj["trc"] = (bool) this->printWholeTrace;
+    obj["module_mask"] = this->module_mask;
 
-    obj[F("syslog")] = this->syslogEnabled;
+    obj["syslog"] = this->syslogEnabled;
 
     ip2Char(this->syslogIp, buf);
-    obj[F("syslog_ip")] = String(buf);
-    obj[F("syslog_port")] = this->syslogPort;
+    obj["syslog_ip"] = String(buf);
+    obj["syslog_port"] = this->syslogPort;
 }
 
 void SettingSerial::fromJson(JsonObject obj, bool fromFile) {
-    getVal<bool>(obj, F("show"), &this->showIv);
-    getVal<bool>(obj, F("debug"), &this->debug);
-    getVal<bool>(obj, F("prv"), &this->privacyLog);
-    getVal<bool>(obj, F("trc"), &this->printWholeTrace);
-    getVal<bool>(obj, F("mqtt"), &this->log2mqtt);
+    getVal<bool>(obj, "debug", &this->debug);
+    getVal<bool>(obj, "prv", &this->privacyLog);
+    getVal<bool>(obj, "trc", &this->printWholeTrace);
+    getVal<uint16_t>(obj, "module_mask", &this->module_mask);
 
-    getVal<bool>(obj, F("syslog"), &this->syslogEnabled);
-    if(obj.containsKey(F("syslog_ip")))
-        ip2Arr(this->syslogIp, obj[F("syslog_ip")].as<const char*>());
-    getVal<uint16_t>(obj, F("syslog_port"), &this->syslogPort);
+    getVal<bool>(obj, "syslog", &this->syslogEnabled);
+    if(obj.containsKey("syslog_ip"))
+        ip2Arr(this->syslogIp, obj["syslog_ip"].as<const char*>());
+    getVal<uint16_t>(obj, "syslog_port", &this->syslogPort);
 }

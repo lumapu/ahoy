@@ -242,6 +242,40 @@
                 modal("{#PROTECTION}", html)
             }
 
+            function getSerialModule(arr) {
+                var lst = []
+                for(i = 0; i < arr.length; i ++) {
+                    let chk = ((settings.serial.module_mask & (1 << i)) == (1 << i))
+                    lst.push(ml("div", {class: "row my-3"}, [
+                        ml("div", {class: "col-4"}, arr[i]),
+                        ml("div", {class: "col-8"}, checkbox("sermod" + i, "", chk))
+                    ]))
+                }
+
+                const html = ml("div", {}, [
+                    ...lst,
+                    ml("div", {class: "row my-3", style: "justify-content: space-between"}, [
+                        ml("div", {}),
+                        ml("input", {type: "button", value: "save", onclick: () => {
+                            let msk = 0
+
+                            for(var i = 0; i < arr.length; i++) {
+                                if(document.getElementById("sermod" + i).checked)
+                                    msk |= (1 << i)
+                            }
+                            settings.serial.module_mask = msk
+                            changes.push({path: "serial"})
+                            setHide("save", (changes.length == 0))
+                            setHide("warn", (changes.length == 0))
+                            document.getElementById("module_mask").value = msk
+                            modalClose()
+                        }})
+                    ])
+                ])
+
+                modal("{#PROTECTION}", html)
+            }
+
             function getPins() {
                 /*IF_ESP32*/
                 var pins = esp32pins
@@ -872,11 +906,14 @@
                                     ["{#GRAPH_POSITION}", select("graph_size", o.disp.graph_size, graph), ...dispSelClass]
                                 ]),
                                 grp("{#SERIAL_CONSOLE}", "serial", [
-                                    ["{#LOG_PRINT_INVERTER_DATA}", checkbox("serial_show", "", o.serial.show), ...cbClass],
                                     ["{#LOG_SERIAL_DEBUG}", checkbox("debug", "", o.serial.debug), ...cbClass],
                                     ["{#LOG_PRIVACY_MODE}", checkbox("prv", "", o.serial.prv), ...cbClass],
                                     ["{#LOG_PRINT_TRACES}", checkbox("trc", "", o.serial.trc), ...cbClass],
-                                    /*["{#LOG_TO_MQTT}", checkbox("serial_mqtt", "", o.serial.mqtt), ...cbClass],*/
+                                    ["{#LOG_MODULES_STARTUP}", [
+                                        ml("input", {type: "button", value: "{#BTN_SEL_LOG_MODULES_STARTUP}", onclick: () => {getSerialModule(o.serial_modules)}}),
+                                        ml("input", {type: "hidden", id: "module_mask", value: o.serial.module_mask})
+                                    ]],
+                                    [ml("h2", {}, "{#SYSSERVER}"), "", "col-11 a-c", "col-1", false],
                                     ["{#LOG_SYSSERVER}", checkbox("syslog", "", o.serial.syslog), ...cbClass],
                                     ["{#LOG_SYSSERVER_IP}", ml("input", {type: "text", id: "syslog_ip", value: o.serial.syslog_ip})],
                                     ["{#LOG_SYSSERVER_PORT}", ml("input", {type: "number", id: "syslog_port", value: o.serial.syslog_port, min: 0, max: 65535})]
@@ -1333,12 +1370,10 @@
                         offsEve: get("offsEve")
                     },
                     serial: {
-                        show: get("serial_show"),
                         debug: get("debug"),
                         prv: get("prv"),
                         trc: get("trc"),
-                        //mqtt: get("serial_mqtt"),
-                        filter: get("serial_filter"),
+                        module_mask: get("module_mask"),
                         syslog: get("syslog"),
                         syslog_ip: get("syslog_ip"),
                         syslog_port: get("syslog_port")

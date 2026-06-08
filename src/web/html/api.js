@@ -570,20 +570,6 @@ function checkbox(id, label, checked=false, c="") {
     return ml("label", {class: "checkbox" + c}, [label, cb, ml("span", {})])
 }
 
-function checkboxDropdown(id, label, opts, checked=[], callback=null) {
-    let list = []
-    for(const [i, v] of opts.entries()) {
-        list.push(checkbox(id + "-" + v, v, (checked && checked[i])))
-    }
-    return ml("div", {class: "checkbox-dropdown", id: id}, [
-        ml("div", {class: "checkbox-dropdown-label", onclick: function() {
-            this.nextSibling.classList.toggle("open")
-            if(callback) callback(this.nextSibling.classList.contains("open"))
-        }}, label),
-        ml("div", {class: "checkbox-dropdown-list"}, list)
-    ])
-}
-
 function progress(val, id = "progress") {
     return ml("div", {class: "progress"}, ml("div", {class: "progress-bar", style: "width: " + val + "%", id: id}, null))
 }

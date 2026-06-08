@@ -70,7 +70,7 @@
                             ml("option", {value: "3"}, "Debug"),
                             ml("option", {value: "4"}, "Verbose")
                         ]),
-                        checkboxDropdown("filter", "Module Filter", obj.modules, ["System", "Inverter"], (open) => {
+                        checkboxDropdown("filter", "Module Filter", obj.modules, obj.mask, (open) => {
                             if(!open) {
                                 const selected = []
                                 const container = document.getElementById("filter")
@@ -257,6 +257,27 @@
                     val = val + "0"
 
                 return val + ts
+            }
+
+            function checkboxDropdown(id, label, opts, mask, callback=null) {
+                let list = []
+                let mod = ""
+                for(const [i, v] of opts.entries()) {
+                    list.push(checkbox(id + "-" + v, v, ((mask & (1<< i)) == (1<< i))))
+                    if((mask & (1<< i)) == (1<< i))
+                        mod += v + ", "
+                }
+
+                buffer.push({id: buffer.length, level: "I", ts: Date.now(), func: "Console", msg: `Selected Modules to log: '${mod.slice(0, -2)}'` })
+                dirty = true
+
+                return ml("div", {class: "checkbox-dropdown", id: id}, [
+                    ml("div", {class: "checkbox-dropdown-label", onclick: function() {
+                        this.nextSibling.classList.toggle("open")
+                        if(callback) callback(this.nextSibling.classList.contains("open"))
+                    }}, label),
+                    ml("div", {class: "checkbox-dropdown-list"}, list)
+                ])
             }
         </script>
     </body>

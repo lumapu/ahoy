@@ -50,7 +50,7 @@ class Simulator {
             if (nullptr == iv)
                 return;
 
-            Log.verbose(DebugPrint::Function::Simulator, "%4d: add payload with cmd: 0x%02X", cycle++, cmd);
+            Log.verbose(DebugPrint::Function::Inverter, "%4d: add payload with cmd: 0x%02X", cycle++, cmd);
 
             if(GridOnProFilePara == cmd) {
                 iv->addGridProfile(payload, len);

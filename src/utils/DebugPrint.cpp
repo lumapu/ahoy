@@ -55,7 +55,7 @@ void DebugPrint::setLogLevel(Level level) {
     this->logLevel = level;
 }
 
-void DebugPrint::setFunctionFilter(JsonArray filterArray) {
+uint16_t DebugPrint::parseFunctionFilter(JsonArray filterArray) {
     uint16_t filter = static_cast<uint16_t>(Function::None);
     for (const auto& item : filterArray) {
         std::string_view moduleName = item.as<std::string_view>();
@@ -66,11 +66,23 @@ void DebugPrint::setFunctionFilter(JsonArray filterArray) {
             }
         }
     }
-    this->functionFilter.store(filter);
+    return filter;
+}
+
+void DebugPrint::setFunctionFilter(uint16_t filterMask) {
+    this->functionFilter.store(filterMask);
+}
+
+void DebugPrint::setFunctionFilter(JsonArray filterArray) {
+    this->functionFilter.store(parseFunctionFilter(filterArray));
 }
 
 void DebugPrint::setFunctionFilter(Function filter) {
     this->functionFilter.store(static_cast<uint16_t>(filter));
+}
+
+uint16_t DebugPrint::getFunctionFilterMask() {
+    return this->functionFilter.load();
 }
 
 String DebugPrint::levelToString(Level level) {
@@ -95,8 +107,8 @@ const char* DebugPrint::getFunctionStr(Function function) {
     return "n/a";
 }
 
-void DebugPrint::moduleList(JsonObject obj) const {
-    JsonArray arr = obj.createNestedArray("modules");
+void DebugPrint::moduleList(JsonObject obj, const char* key) const {
+    JsonArray arr = obj.createNestedArray(key);
     for (const auto& info : this->functionInfo) {
         arr.add(info.name);
     }
