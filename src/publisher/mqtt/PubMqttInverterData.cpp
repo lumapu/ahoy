@@ -53,7 +53,7 @@ bool PubMqttInverter::publishPayload() {
 
         if(InverterDevInform_All == cmd) {
             snprintf(this->subTopic.data(), this->subTopic.size(), "%s/firmware", iv->name.c_str());
-            snprintf(this->val.data(), this->val.size(), "{\"version\":%d,\"build_year\":\"%d\",\"build_month_day\":%d,\"build_hour_min\":%d,\"bootloader\":%d}",
+            snprintf(this->val.data(), this->val.size(), "{\"version\":%d,\"build_year\":%d,\"build_month_day\":%d,\"build_hour_min\":%d,\"bootloader\":%d}",
                 static_cast<int>(iv->info.firmwareVersion),
                 static_cast<int>(iv->info.firmwareBuild[0]),
                 static_cast<int>(iv->info.firmwareBuild[1]),

@@ -320,13 +320,33 @@ void PubMqtt::onConnect(bool sessionPreset) {
     publishWithDevName("version", VERSION_STRING);
     publishWithDevName("ip_addr", this->app->getIp().c_str(), true);
 
-    Timer.everyMin([this]() {
-        DynamicJsonDocument doc(2000);
+    this->sys->loopThroughInverters([this](Inverter* iv) {
+        DynamicJsonDocument doc(1000);
         JsonObject obj = doc.to<JsonObject>();
 
+        obj["serial"] = String(iv->info.serial.u64, HEX);
+        obj["night_communication"] = !iv->disableNightCommunication;
+        obj["restart_midnight"] = iv->restartAtMidnight;
+
+        JsonArray module = obj.createNestedArray("modules");
+        for(uint8_t i = 0; i < iv->info.numCh; i++) {
+            JsonObject sub = module.createNestedObject();
+            sub["name"] = iv->channelName[i].c_str();
+            sub["max_power"] = (uint16_t) iv->channelMaxPower[i];
+            sub["yield_corr"] = (float) iv->yieldTotalCorrection[i];
+        }
+
+        serializeJson(obj, this->val.data(), this->val.size());
+        snprintf(this->subTopic.data(), this->subTopic.size(), "%s/info", iv->name.c_str());
+        publish(this->subTopic.data(), this->val.data());
+    });
+
+    Timer.everyMin([this]() {
         publishMetric("uptime", Timer.getUptime());
         publishWithDevName("wifi_rssi", String(WiFi.RSSI()).c_str());
 
+        DynamicJsonDocument doc(2000);
+        JsonObject obj = doc.to<JsonObject>();
         JsonObject heap = obj.createNestedObject("heap");
         heap["free"] = ESP.getFreeHeap();
         heap["free_min"] = ESP.getMinFreeHeap();
