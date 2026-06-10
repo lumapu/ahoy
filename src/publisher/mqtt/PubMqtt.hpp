@@ -101,7 +101,7 @@ class PubMqtt : public Component {
         const char lwtPayload[8];
         DisconnectReason disconnectReason;
 
-        SwapBuffer<rxPubMqttMessage> rxBuffer;
+        SwapBuffer<rxPubMqttMessage, 10> rxBuffer;
 
         uint32_t rxCnt;
         uint32_t txCnt;

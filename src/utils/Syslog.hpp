@@ -85,7 +85,7 @@ class DbgSyslog : public Component {
 
         uint32_t lostCnt;
 
-        SwapBuffer<LogMessage, LogTimeout> buffer;
+        SwapBuffer<LogMessage, 20, LogTimeout> buffer;
 };
 
 #endif /* ENABLE_SYSLOG */

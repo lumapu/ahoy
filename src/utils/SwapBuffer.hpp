@@ -17,14 +17,18 @@
 
 // TODO: add optional max size and counter of violations for the buffer
 
-template <typename T, TickType_t TIMEOUT = portMAX_DELAY>
+template <typename T, size_t CAPACITY = 50, TickType_t TIMEOUT = portMAX_DELAY>
 class SwapBuffer {
 public:
     SwapBuffer()
         : wrBuf(&buffer[0])
         , rdBuf(&buffer[1])
         , timeoutCnt(0)
+        , overflowCnt(0)
     {
+        buffer[0].reserve(CAPACITY);
+        buffer[1].reserve(CAPACITY);
+
         mutex = xSemaphoreCreateBinaryStatic(&mutexBuffer);
         xSemaphoreGive(mutex);
     }
@@ -39,8 +43,11 @@ public:
         bool retval = false;
         SemaphoreLock lock(mutex, timeout);
         if (lock) {
-            wrBuf->push_back(std::move(data));
-            retval = true;
+            if (wrBuf->size() < CAPACITY) {
+                wrBuf->push_back(std::move(data));
+                retval = true;
+            } else
+                overflowCnt++;
         } else
             timeoutCnt++;
         return retval;
@@ -50,19 +57,23 @@ public:
         bool retval = false;
         SemaphoreLock lock(mutex, timeout);
         if (lock) {
-            wrBuf->push_back(data);
-            retval = true;
+            if(wrBuf->size() < CAPACITY) {
+                wrBuf->push_back(data);
+                retval = true;
+            } else
+                overflowCnt++;
         } else
             timeoutCnt++;
         return retval;
     }
 
-    std::pair<std::vector<T>&,uint32_t> consume(TickType_t timeout = TIMEOUT) {
-        rdBuf->clear();
+    std::tuple<std::vector<T>&,uint32_t,uint32_t> consume(TickType_t timeout = TIMEOUT) {
         SemaphoreLock lock(mutex, timeout);
-        if (lock)
+        if (lock) {
+            rdBuf->clear();
             std::swap(wrBuf, rdBuf);
-        return { *rdBuf, this->timeoutCnt.load() };
+        }
+        return { *rdBuf, this->timeoutCnt.exchange(0), this->overflowCnt.exchange(0) };
     }
 
 private:
@@ -71,6 +82,7 @@ private:
     std::vector<T>* rdBuf;
 
     std::atomic<uint32_t> timeoutCnt;
+    std::atomic<uint32_t> overflowCnt;
 
     SemaphoreHandle_t mutex;
     StaticSemaphore_t mutexBuffer;

@@ -40,6 +40,7 @@ class IApp;
 class DebugPrint : public Component {
     public: /*types*/
         static constexpr TickType_t LogTimeout = 100; // ms
+        static constexpr uint32_t LogBufferSize = 100;
 
         enum class Level : uint8_t {
             Error,
@@ -71,10 +72,10 @@ class DebugPrint : public Component {
         using Callback = std::function<void(const Level&, const uint64_t&, const Function&, const char*)>;
 
     private: /*types*/
-            struct FunctionInfo {
-                Function function;
-                std::string_view name;
-            };
+        struct FunctionInfo {
+            Function function;
+            std::string_view name;
+        };
 
         static constexpr auto functionInfo = std::array{
             FunctionInfo{ Function::System, "System" },
@@ -97,11 +98,11 @@ class DebugPrint : public Component {
         static constexpr int TaskCoreNumber = 1; // core 1
 
     public: /*types*/
-        static constexpr uint16_t LogMsgLength = 109;
+        static constexpr uint16_t LogMsgLength = 108;
 
         struct LogMessage {
-            Level level;
             uint64_t timestamp;
+            Level level;
             Function function;
             char text[LogMsgLength];
 
@@ -118,6 +119,8 @@ class DebugPrint : public Component {
                 this->text[len] = '\0';
             }
         };
+
+        static_assert(sizeof(LogMessage) == 120, "check alignment");
 
     public:
         DebugPrint(uint32_t baud = AHOY_SERIAL_BAUD);
@@ -155,9 +158,8 @@ class DebugPrint : public Component {
         Level logLevel;
         Callback callback;
         std::atomic<uint16_t> functionFilter;
-        uint32_t lostCnt;
 
-        SwapBuffer<LogMessage, LogTimeout> buffer;
+        SwapBuffer<LogMessage, LogBufferSize, LogTimeout> buffer;
 };
 
 extern DebugPrint Log;

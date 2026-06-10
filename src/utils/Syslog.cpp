@@ -68,7 +68,7 @@ void DbgSyslog::worker(DbgSyslog* self) {
 }
 
 void DbgSyslog::loop(void) {
-    auto [buf, lostCnt] = this->buffer.consume();
+    auto [buf, lostCnt, overflowCnt] = this->buffer.consume();
 
     if(!this->networkConnected)
         return;
@@ -83,10 +83,10 @@ void DbgSyslog::loop(void) {
         log(16, msg.severity, msg.text);
     }
 
-    if(lostCnt != this->lostCnt) {
+    if(lostCnt || overflowCnt) {
         this->lostCnt = lostCnt;
         char warn[20];
-        snprintf(warn, 20, "lostCnt: %d", this->lostCnt);
+        snprintf(warn, 50, "lostCnt: %d, overflow %d", lostCnt, overflowCnt);
         callback(Level::Warning, 0, Function::System, warn);
     }
 }

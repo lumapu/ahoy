@@ -110,7 +110,7 @@ void PubMqtt::loop() {
     this->inverterData.loop();
 
     // handle rxMessages (subscriptions) asynchronously
-    auto [rxBuf, rxLostCnt] = this->rxBuffer.consume();
+    auto [rxBuf, rxLostCnt, rxOverflowCnt] = this->rxBuffer.consume();
     if(!rxBuf.empty()) {
         for(const auto& rxEntry : rxBuf) {
             for(auto& [topic, qos, cnt] : this->subscribedTopics) {
@@ -124,6 +124,9 @@ void PubMqtt::loop() {
             }
         }
     }
+
+    if(rxLostCnt || rxOverflowCnt)
+        Log.warn(DebugPrint::Function::Mqtt, "rx buffer loss (%d mutex, %d overflow)", rxLostCnt, rxOverflowCnt);
 }
 
 void PubMqtt::tickerSun(uint32_t sunrise, uint32_t sunset, int16_t offsM, int16_t offsE, bool isSunrise) {

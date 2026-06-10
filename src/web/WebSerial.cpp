@@ -27,7 +27,7 @@ void WebSerial::loop() {
     if((millis() - this->lastAddTime) < Timeout)
         return;
 
-    auto [buf, lostCnt] = this->buffer.consume();
+    auto [buf, lostCnt, overflowCnt] = this->buffer.consume();
 
     if(!this->networkState)
         return;
@@ -59,14 +59,16 @@ void WebSerial::loop() {
             send2Websocket(json);
         }
 
-        if(lostCnt != 0) {
+        if(lostCnt || overflowCnt) {
+            char msg[100];
+            snprintf(msg, 100, "buffer loss (%d mutex, %d overflow)", lostCnt, overflowCnt);
             doc.clear();
             arr = doc.to<JsonArray>();
             JsonObject it = arr.createNestedObject();
             it["level"] = "Warning";
             it["ts"] = 0;
             it["func"] = "System";
-            it["msg"] = String("Lost ") + String(lostCnt) + String(" log messages in the buffer");
+            it["msg"] = msg;
             serializeJson(doc, json);
             send2Websocket(json);
         }

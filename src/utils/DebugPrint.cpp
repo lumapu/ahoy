@@ -14,7 +14,6 @@ DebugPrint::DebugPrint(uint32_t baud)
     , logLevel {Level::Info}
     , callback {nullptr}
     , functionFilter {static_cast<uint16_t>(Function::Unfiltered)}
-    , lostCnt {0}
     , buffer {}
 {
     Serial.begin(baud);
@@ -31,7 +30,7 @@ void DebugPrint::setup(IApp *app, Callback callback) {
 }
 
 void DebugPrint::loop() {
-    auto [buf, lostCnt] = this->buffer.consume();
+    auto [buf, lostCnt, overflowCnt] = this->buffer.consume();
     if(!buf.empty()) {
         for (const auto& msg : buf) {
             Serial.println(msg.text);
@@ -44,10 +43,8 @@ void DebugPrint::loop() {
             yield();
         }
 
-        if(lostCnt != this->lostCnt) {
-            this->lostCnt = lostCnt;
-            warn(DebugPrint::Function::System, "Lost %u log messages in the buffer", this->lostCnt);
-        }
+        if(lostCnt || overflowCnt)
+            warn(DebugPrint::Function::System, "Lost log messages (%d mutex, %d overflow)", lostCnt, overflowCnt);
     }
 }
 
