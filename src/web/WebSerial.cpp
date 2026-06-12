@@ -65,8 +65,8 @@ void WebSerial::loop() {
             doc.clear();
             arr = doc.to<JsonArray>();
             JsonObject it = arr.createNestedObject();
-            it["level"] = "Warning";
-            it["ts"] = 0;
+            it["level"] = "W";
+            it["ts"] = Timer.getTimestampMs();
             it["func"] = "System";
             it["msg"] = msg;
             serializeJson(doc, json);

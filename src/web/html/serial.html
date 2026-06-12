@@ -129,19 +129,24 @@
                     }
                 }, 200);
 
+
                 ws = initWebSocket({"type": "console"}, (e) => {
                     beat()
                     if(e.data.length < 3) {
                         return
                     }
 
-                    let obj = JSON.parse(e.data)
-                    for (const o of obj) {
-                        o.id = buffer.length
-                        if(o.level == "S")
-                            buffer[buffer.length - 1].msg += o.msg
-                        else
-                            buffer.push(o)
+                    const jsonChunks = e.data.replace(/\]\s*\[/g, ']\n[').split('\n')
+
+                    for (const chunk of jsonChunks) {
+                        let obj = JSON.parse(chunk)
+                        for (const o of obj) {
+                            o.id = buffer.length
+                            if(o.level == "S")
+                                buffer[buffer.length - 1].msg += o.msg
+                            else
+                                buffer.push(o)
+                        }
                     }
                     dirty = true
                 }, () => {

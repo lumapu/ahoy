@@ -50,7 +50,7 @@ class DbgSyslog : public Component {
         static constexpr uint8_t TaskPriority = 1; // 1 = low prio
         static constexpr int TaskCoreNumber = 1; // core 1
 
-        static constexpr size_t LogMsgLength = 109;
+        static constexpr size_t LogMsgLength = DebugPrint::LogMsgLength;
 
         struct LogMessage {
             uint8_t severity;

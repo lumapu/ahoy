@@ -39,8 +39,8 @@ class IApp;
 
 class DebugPrint : public Component {
     public: /*types*/
-        static constexpr TickType_t LogTimeout = 100; // ms
-        static constexpr uint32_t LogBufferSize = 30;
+        static constexpr TickType_t LogTimeout = 10; // ms
+        static constexpr uint32_t LogBufferSize = 25;
 
         enum class Level : uint8_t {
             Error,
@@ -98,7 +98,7 @@ class DebugPrint : public Component {
         static constexpr int TaskCoreNumber = 1; // core 1
 
     public: /*types*/
-        static constexpr uint16_t LogMsgLength = 108;
+        static constexpr uint16_t LogMsgLength = 62;
 
         struct LogMessage {
             uint64_t timestamp;
@@ -120,7 +120,8 @@ class DebugPrint : public Component {
             }
         };
 
-        static_assert(sizeof(LogMessage) == 120, "check alignment");
+        static_assert(sizeof(LogMessage) == 80, "check alignment");
+        static_assert((LogBufferSize * LogMsgLength) < 3000, "check heap");
 
     public:
         DebugPrint(uint32_t baud = AHOY_SERIAL_BAUD);
