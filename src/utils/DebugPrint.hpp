@@ -40,7 +40,7 @@ class IApp;
 class DebugPrint : public Component {
     public: /*types*/
         static constexpr TickType_t LogTimeout = 100; // ms
-        static constexpr uint32_t LogBufferSize = 100;
+        static constexpr uint32_t LogBufferSize = 30;
 
         enum class Level : uint8_t {
             Error,
@@ -107,12 +107,12 @@ class DebugPrint : public Component {
             char text[LogMsgLength];
 
             LogMessage(const uint64_t& ts, const Level& lvl, const Function& function)
-                : level(lvl), timestamp(ts), function(function)
+                : timestamp(ts), level(lvl), function(function)
             {
             }
 
             LogMessage(const uint64_t& ts, const Level& lvl, const Function& function, const char *msg)
-                : level(lvl), timestamp(ts), function(function)
+                : timestamp(ts), level(lvl), function(function)
             {
                 size_t len = std::min(strlen(msg), static_cast<size_t>(LogMsgLength - 1));
                 strncpy(this->text, msg, len);

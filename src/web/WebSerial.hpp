@@ -36,7 +36,7 @@ class WebSerial : public Component {
         void setNetworkState(bool connected);
 
     private:
-        SwapBuffer<LogMessage, 20, LogTimeout> buffer;
+        SwapBuffer<LogMessage, 15, LogTimeout> buffer;
         uint32_t lastAddTime;
         Callback send2Websocket;
         bool networkState;

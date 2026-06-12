@@ -15,8 +15,6 @@
 #include "freertos/FreeRTOS.h"
 #include "SemaphoreLock.hpp"
 
-// TODO: add optional max size and counter of violations for the buffer
-
 template <typename T, size_t CAPACITY = 50, TickType_t TIMEOUT = portMAX_DELAY>
 class SwapBuffer {
 public:
@@ -26,8 +24,10 @@ public:
         , timeoutCnt(0)
         , overflowCnt(0)
     {
-        buffer[0].reserve(CAPACITY);
-        buffer[1].reserve(CAPACITY);
+        if(CAPACITY) {
+            buffer[0].reserve(CAPACITY);
+            buffer[1].reserve(CAPACITY);
+        }
 
         mutex = xSemaphoreCreateBinaryStatic(&mutexBuffer);
         xSemaphoreGive(mutex);
@@ -43,7 +43,7 @@ public:
         bool retval = false;
         SemaphoreLock lock(mutex, timeout);
         if (lock) {
-            if (wrBuf->size() < CAPACITY) {
+            if ((CAPACITY == 0) || (wrBuf->size() < CAPACITY)) {
                 wrBuf->push_back(std::move(data));
                 retval = true;
             } else
@@ -57,7 +57,7 @@ public:
         bool retval = false;
         SemaphoreLock lock(mutex, timeout);
         if (lock) {
-            if(wrBuf->size() < CAPACITY) {
+            if ((CAPACITY == 0) || (wrBuf->size() < CAPACITY)) {
                 wrBuf->push_back(data);
                 retval = true;
             } else
