@@ -36,7 +36,7 @@ class Battery : public Component, public ConfigRegistry<BatteryCfg> {
         static constexpr uint32_t DeferedDeleteTimeout = 10 * 1000; // milliseconds
 
     public:
-        Battery(IApp *app, HmSystem *sys, HttpClientQueue* httpQueue, NewDataCb newDataCb = nullptr);
+        Battery(IApp *app, HmSystem *sys, std::shared_ptr<HttpClientQueue> httpQueue, NewDataCb newDataCb = nullptr);
         virtual ~Battery() = default;
 
         #if defined(ENABLE_MQTT)

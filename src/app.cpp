@@ -10,7 +10,7 @@ app::app()
     , mCommunication {}
     , mNetwork {nullptr}
     , ntp {[this](uint32_t gotTime) { this->onNtpUpdate(gotTime); }}
-    , web {this, &mSys, &this->httpQueue}
+    , web {this, &mSys, this->httpQueue}
     , api {this, &mSys, this->web.getWebSrvPtr()}
     , protection {nullptr}
     , mSettings(&mSys, [this](const SettingChanges& changes) { onSettingsChanged(changes); })
@@ -36,19 +36,19 @@ app::app()
     , zeroExport {this, &mSys}
     #endif
     #if defined(ENABLE_PLUGIN_POWERMETER)
-    , powermeter {this, &mSys, &this->httpQueue, [this]() { this->web.payloadEventPowermeter(); }}
+    , powermeter {this, &mSys, this->httpQueue, [this]() { this->web.payloadEventPowermeter(); }}
     #endif
     #if defined(ENABLE_PLUGIN_CONSUMER) && defined(ENABLE_MQTT)
-    , consumer {this, &mSys, &this->httpQueue, [this]() { this->web.payloadEventConsumer(); }}
+    , consumer {this, &mSys, this->httpQueue, [this]() { this->web.payloadEventConsumer(); }}
     #endif
     #if defined(ENABLE_PLUGIN_BATTERY)
-    , battery {this, &mSys, &this->httpQueue, [this]() { this->web.payloadEventBattery(); }}
+    , battery {this, &mSys, this->httpQueue, [this]() { this->web.payloadEventBattery(); }}
     #endif
     #if defined(ENABLE_PLUGIN_FORECAST)
-    , forecast {this, &mSys, &this->httpQueue, [this]() { this->web.payloadEventForecast(); }}
+    , forecast {this, &mSys, this->httpQueue, [this]() { this->web.payloadEventForecast(); }}
     #endif
     #if defined(ENABLE_PLUGIN_CASHFLOW)
-    , cashflow {this, &mSys, &this->httpQueue, [this]() { this->web.payloadEventCashflow(); }}
+    , cashflow {this, &mSys, this->httpQueue, [this]() { this->web.payloadEventCashflow(); }}
     #endif
     #if defined(ENABLE_PLUGIN_WIREGUARD)
     , wireguard {this, &mSys}
@@ -397,15 +397,7 @@ void app::setup() {
             this->cashflow.onNetworkConnectionChanged(connected);
         });
     });
-    #endif /*ENABLE_PLUGIN_CASHFLOW*/
-
-
-    registerComponent(&this->httpQueue, [this]() {
-        this->httpQueue.setup();
-    });
-    this->networkChangeListeners.push_back([this](bool connected) {
-        this->httpQueue.onNetworkConnectionChanged(connected);
-    });
+    #endif /*ENABLE_PLUGIN_CASHFLOW*/s
 
 
     registerComponent(&this->led, [this]() {
@@ -433,6 +425,11 @@ void app::setup() {
     #endif /*ENABLE_PLUGIN_HISTORY*/
 
 
+    this->httpQueue->setup();
+    this->networkChangeListeners.push_back([this](bool connected) {
+        this->httpQueue->onNetworkConnectionChanged(connected);
+    });
+
     // call all registered component setups
     componentSetup();
 
@@ -453,6 +450,7 @@ void app::setup() {
 void app::loop(void) {
     healthMonitor.onLoopStart();
     componentLoop();
+    this->httpQueue->loop();
     healthMonitor.onLoopEnd();
 }
 

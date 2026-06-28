@@ -73,7 +73,7 @@ class Powermeter : public Component, public ConfigRegistry<PowermeterCfg> {
         enum class Phase { Sum, L1, L2, L3 };
 
     public:
-        Powermeter(IApp *app, HmSystem *sys, HttpClientQueue* httpQueue, NewDataCb newDataCb = nullptr);
+        Powermeter(IApp *app, HmSystem *sys, std::shared_ptr<HttpClientQueue> httpQueue, NewDataCb newDataCb = nullptr);
         virtual ~Powermeter() = default;
 
         #if defined(ENABLE_MQTT)
@@ -132,7 +132,7 @@ class Powermeter : public Component, public ConfigRegistry<PowermeterCfg> {
 
         uint32_t previousTsp;
 
-        HttpClientQueue* httpQueue;
+        std::shared_ptr<HttpClientQueue> httpQueue;
 
         bool newData;
         NewDataCb newDataCb;

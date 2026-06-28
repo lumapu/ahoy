@@ -15,7 +15,7 @@
 
 
 
-Powermeter::Powermeter(IApp *app, HmSystem *sys, HttpClientQueue* httpQueue, NewDataCb newDataCb)
+Powermeter::Powermeter(IApp *app, HmSystem *sys, std::shared_ptr<HttpClientQueue> httpQueue, NewDataCb newDataCb)
     : Component(Type::Powermeter)
     , app {app}
     , sys {sys}
@@ -222,7 +222,7 @@ void Powermeter::loop_Type_Shelly(PowermeterCfg& cfg, uint8_t cfgId, uint8_t cfg
             break;
 
         case PowermeterCfg::state_t::SEND_REQUEST:
-            httpQueue->add(cfg.url, "", HttpClientQueue::AcceptType::All, [this, cfgId, cfgGeneration](int returnCode, uint32_t queueId, std::string payload) {
+            httpQueue->add(cfg.url, "", HttpClientQueue::AcceptType::All, [this, cfgId, cfgGeneration](uint32_t queueId, int returnCode, std::string payload) {
                 PowermeterCfg* cfg = findCfgById(cfgId);
 
                 Log.debug(DebugPrint::Function::Powermeter, "pm: loop: cfg: %d - Request received response", cfg->id);
@@ -248,7 +248,17 @@ void Powermeter::loop_Type_Shelly(PowermeterCfg& cfg, uint8_t cfgId, uint8_t cfg
                     return;
                 }
 
-                size_t capacity = payload.length() * 2;
+                size_t start = payload.find('{');
+                if (start == std::string::npos) {
+                    Log.error(DebugPrint::Function::Powermeter, "loop: cfg: %d - Request payload contains no JSON object", cfg->id);
+                    cfg->state = PowermeterCfg::state_t::FAILED;
+                    cfg->wait = minWaitTime;
+                    return;
+                }
+
+                const char* jsonPayload = payload.c_str() + start;
+                size_t jsonLen = payload.length() - start;
+                size_t capacity = jsonLen * 2;
                 size_t freeHeapBlock = ESP.getMaxAllocHeap();
 
                 if (capacity > freeHeapBlock) {
@@ -258,29 +268,31 @@ void Powermeter::loop_Type_Shelly(PowermeterCfg& cfg, uint8_t cfgId, uint8_t cfg
                     return;
                 }
 
-                // strip payload to JSON (Tasmota sends in cmnd format which has the number of bytes in front of JSON)
-                size_t start = payload.find('{');
-                size_t end   = payload.rfind('}');
-                if (start != std::string::npos && end != std::string::npos && end > start) {
-                    payload = payload.substr(start, end - start + 1);
-                }
+                DynamicJsonDocument doc(capacity);
+                DeserializationError error = deserializeJson(doc, jsonPayload, jsonLen);
 
-                std::unique_ptr<DynamicJsonDocument> doc = std::make_unique<DynamicJsonDocument>(capacity);
-                DeserializationError error = deserializeJson(*doc, payload);
-
-                if (error) {
-                    Log.error(DebugPrint::Function::Powermeter, "loop: cfg: %d error: request deserializeJson: %s", cfg->id, error.c_str());
+                if (error || doc.overflowed()) {
+                    Log.error(DebugPrint::Function::Powermeter,
+                        "loop: cfg: %d error: request deserializeJson: %s overflow=%u docCap=%u docMem=%u",
+                        cfg->id,
+                        error.c_str(),
+                        doc.overflowed(),
+                        doc.capacity(),
+                        doc.memoryUsage()
+                    );
                     cfg->state = PowermeterCfg::state_t::FAILED;
                     cfg->wait = minWaitTime;
                     return;
                 }
 
-                cfg->powerSum = evaluateJsonExpression(*doc, cfg->jsonPathPowerSum);
-                cfg->powerL1 = evaluateJsonExpression(*doc, cfg->jsonPathPowerL1);
-                cfg->powerL2 = evaluateJsonExpression(*doc, cfg->jsonPathPowerL2);
-                cfg->powerL3 = evaluateJsonExpression(*doc, cfg->jsonPathPowerL3);
-                cfg->consum = evaluateJsonExpression(*doc, cfg->jsonPathConsum);
-                cfg->deliver = evaluateJsonExpression(*doc, cfg->jsonPathDeliver);
+                cfg->powerSum = evaluateJsonExpression(doc, cfg->jsonPathPowerSum);
+                cfg->powerL1 = evaluateJsonExpression(doc, cfg->jsonPathPowerL1);
+                cfg->powerL2 = evaluateJsonExpression(doc, cfg->jsonPathPowerL2);
+                cfg->powerL3 = evaluateJsonExpression(doc, cfg->jsonPathPowerL3);
+                cfg->consum = evaluateJsonExpression(doc, cfg->jsonPathConsum);
+                cfg->deliver = evaluateJsonExpression(doc, cfg->jsonPathDeliver);
+
+                doc.clear();
 
                 Data.set(SubscriptionTopic::makePowermeter(cfg->id, Powermeter_DataField::PowerSum), cfg->powerSum, DataRegistry::DefaultTtlPowermeter);
                 Data.set(SubscriptionTopic::makePowermeter(cfg->id, Powermeter_DataField::PowerL1), cfg->powerL1, DataRegistry::DefaultTtlPowermeter);
@@ -452,7 +464,7 @@ void Powermeter::loop_Type_Tibber(PowermeterCfg& cfg, uint8_t cfgId, uint8_t cfg
             break;
 
         case PowermeterCfg::state_t::SEND_REQUEST:
-            httpQueue->add(cfg.url, "", HttpClientQueue::AcceptType::All, [this, cfgId, cfgGeneration](int returnCode, uint32_t queueId, std::string payload) {
+            httpQueue->add(cfg.url, "", HttpClientQueue::AcceptType::All, [this, cfgId, cfgGeneration](uint32_t queueId, int returnCode, std::string payload) {
                 PowermeterCfg* cfg = findCfgById(cfgId);
 
                 Log.info(DebugPrint::Function::Powermeter, "loop: cfg: %d - Request received response", cfg->id);
@@ -612,7 +624,7 @@ void Powermeter::loop_Type_Shrdzm(PowermeterCfg& cfg, uint8_t cfgId, uint8_t cfg
             break;
 
         case PowermeterCfg::state_t::SEND_REQUEST:
-            httpQueue->add(cfg.url, "", HttpClientQueue::AcceptType::All, [this, cfgId, cfgGeneration](int returnCode, uint32_t queueId, std::string payload) {
+            httpQueue->add(cfg.url, "", HttpClientQueue::AcceptType::All, [this, cfgId, cfgGeneration](uint32_t queueId, int returnCode, std::string payload) {
                 PowermeterCfg* cfg = findCfgById(cfgId);
 
                 Log.info(DebugPrint::Function::Powermeter, "loop: cfg: %d - Request received response", cfg->id);
@@ -638,7 +650,18 @@ void Powermeter::loop_Type_Shrdzm(PowermeterCfg& cfg, uint8_t cfgId, uint8_t cfg
                     return;
                 }
 
-                size_t capacity = payload.length() * 2;
+                size_t start = payload.find('{');
+                if (start == std::string::npos) {
+                    Log.info(DebugPrint::Function::Powermeter, "loop: cfg: %d - Request payload contains no JSON object", cfg->id);
+                    cfg->state = PowermeterCfg::state_t::FAILED;
+                    cfg->wait = 2;
+                    cfg->errorState++;
+                    return;
+                }
+
+                const char* jsonPayload = payload.c_str() + start;
+                size_t jsonLen = payload.length() - start;
+                size_t capacity = jsonLen * 2;
                 size_t freeHeapBlock = ESP.getMaxAllocHeap();
 
                 if (capacity > freeHeapBlock) {
@@ -649,18 +672,25 @@ void Powermeter::loop_Type_Shrdzm(PowermeterCfg& cfg, uint8_t cfgId, uint8_t cfg
                     return;
                 }
 
-                std::unique_ptr<DynamicJsonDocument> doc = std::make_unique<DynamicJsonDocument>(capacity);
-                DeserializationError error = deserializeJson(*doc, payload);
+                DynamicJsonDocument doc(capacity);
+                DeserializationError error = deserializeJson(doc, jsonPayload, jsonLen);
 
-                if (error) {
-                    Log.info(DebugPrint::Function::Powermeter, "loop: cfg: %d error: request deserializeJson: %s", cfg->id, error.c_str());
+                if (error || doc.overflowed()) {
+                    Log.info(DebugPrint::Function::Powermeter,
+                        "loop: cfg: %d error: request deserializeJson: %s overflow=%u docCap=%u docMem=%u",
+                        cfg->id,
+                        error.c_str(),
+                        doc.overflowed(),
+                        doc.capacity(),
+                        doc.memoryUsage()
+                    );
                     cfg->state = PowermeterCfg::state_t::FAILED;
                     cfg->wait = 1;
                     cfg->errorState++;
                     return;
                 }
 
-                cfg->powerSum = evaluateJsonExpression(*doc, cfg->jsonPathPowerSum);
+                cfg->powerSum = evaluateJsonExpression(doc, cfg->jsonPathPowerSum);
                 //cfg->powerL1 = evaluateJsonExpression(*doc, cfg->jsonPathPowerL1);
                 //cfg->powerL2 = evaluateJsonExpression(*doc, cfg->jsonPathPowerL2);
                 //cfg->powerL3 = evaluateJsonExpression(*doc, cfg->jsonPathPowerL3);
@@ -769,23 +799,32 @@ bool Powermeter::onMqttMessage(const std::string& topic, const std::string& payl
                     return true; // continue forEachCfg
                 }
 
-                std::unique_ptr<DynamicJsonDocument> doc = std::make_unique<DynamicJsonDocument>(capacity);
-                DeserializationError error = deserializeJson(*doc, payload);
+                DynamicJsonDocument doc(capacity);
+                DeserializationError error = deserializeJson(doc, payload);
 
-                if (error) {
-                    Log.error(DebugPrint::Function::Powermeter, "loop: cfg: %d error: request deserializeJson: %s", cfg.id, error.c_str());
+                if (error || doc.overflowed()) {
+                    Log.error(DebugPrint::Function::Powermeter,
+                        "loop: cfg: %d error: request deserializeJson: %s overflow=%u docCap=%u docMem=%u",
+                        cfg.id,
+                        error.c_str(),
+                        doc.overflowed(),
+                        doc.capacity(),
+                        doc.memoryUsage()
+                    );
 //                    cfg.state = PowermeterCfg::state_t::FAILED;
 //                    cfg.wait = 1;
 //                    cfg.errorState++;
                     return true; // continue forEachCfg
                 }
 
-                cfg.powerSum = evaluateJsonExpression(*doc, cfg.jsonPathPowerSum);
-                cfg.powerL1 = evaluateJsonExpression(*doc, cfg.jsonPathPowerL1);
-                cfg.powerL2 = evaluateJsonExpression(*doc, cfg.jsonPathPowerL2);
-                cfg.powerL3 = evaluateJsonExpression(*doc, cfg.jsonPathPowerL3);
-                cfg.consum = evaluateJsonExpression(*doc, cfg.jsonPathConsum);
-                cfg.deliver = evaluateJsonExpression(*doc, cfg.jsonPathDeliver);
+                cfg.powerSum = evaluateJsonExpression(doc, cfg.jsonPathPowerSum);
+                cfg.powerL1 = evaluateJsonExpression(doc, cfg.jsonPathPowerL1);
+                cfg.powerL2 = evaluateJsonExpression(doc, cfg.jsonPathPowerL2);
+                cfg.powerL3 = evaluateJsonExpression(doc, cfg.jsonPathPowerL3);
+                cfg.consum = evaluateJsonExpression(doc, cfg.jsonPathConsum);
+                cfg.deliver = evaluateJsonExpression(doc, cfg.jsonPathDeliver);
+
+                doc.clear();
 
                 Data.set(SubscriptionTopic::makePowermeter(cfg.id, Powermeter_DataField::PowerSum), cfg.powerSum, DataRegistry::DefaultTtlPowermeter);
                 Data.set(SubscriptionTopic::makePowermeter(cfg.id, Powermeter_DataField::PowerL1), cfg.powerL1, DataRegistry::DefaultTtlPowermeter);

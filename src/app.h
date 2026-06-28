@@ -571,6 +571,8 @@ class app : public IApp, ComponentControl {
         HmSystem mSys;
         Communication mCommunication;
 
+        std::shared_ptr<HttpClientQueue> httpQueue = HttpClientQueue::create();
+
         Network *mNetwork;
         NtpUpdate ntp;
         WebServer web;
@@ -651,7 +653,6 @@ class app : public IApp, ComponentControl {
         #endif
         // Plugin Cashflow - Ende
 
-        HttpClientQueue httpQueue;
 
         #if defined(ENABLE_SIMULATOR)
         Simulator simulator;

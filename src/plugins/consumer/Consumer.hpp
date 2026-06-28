@@ -31,7 +31,7 @@ class Consumer : public Component, public ConfigRegistry<ConsumerCfg> {
         static constexpr uint16_t HttpCodeOk = 200;
 
     public:
-        Consumer(IApp *app, HmSystem *sys, HttpClientQueue* httpQueue, NewDataCb newDataCb = nullptr);
+        Consumer(IApp *app, HmSystem *sys, std::shared_ptr<HttpClientQueue> httpQueue, NewDataCb newDataCb = nullptr);
         virtual ~Consumer() = default;
 
         void setup(SettingConsumer *cfg, Powermeter *pm, const std::string mqttTopic, PubMqtt *mqtt);
@@ -59,7 +59,7 @@ class Consumer : public Component, public ConfigRegistry<ConsumerCfg> {
 
         uint32_t previousTsp;
 
-        HttpClientQueue* httpQueue;
+        std::shared_ptr<HttpClientQueue> httpQueue;
 
         bool newData;
         NewDataCb newDataCb;

@@ -1,3 +1,8 @@
+//-----------------------------------------------------------------------------
+// Ahoy, https://ahoydtu.de
+// Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
+//-----------------------------------------------------------------------------
+
 #ifndef __HTTP_BUFFER_STREAM_HPP__
 #define __HTTP_BUFFER_STREAM_HPP__
 

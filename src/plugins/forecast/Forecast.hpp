@@ -51,7 +51,7 @@ class Forecast : public Component, public ConfigRegistry<Forecast_Cfg> {
         static constexpr uint16_t HttpCodeTooManyRequests = 429;
 
     public:
-        Forecast(IApp *app, HmSystem *sys, HttpClientQueue* httpQueue, NewDataCb newDataCb = nullptr);
+        Forecast(IApp *app, HmSystem *sys, std::shared_ptr<HttpClientQueue> httpQueue, NewDataCb newDataCb = nullptr);
         virtual ~Forecast() = default;
 
         #if defined(ENABLE_MQTT)
@@ -95,7 +95,7 @@ class Forecast : public Component, public ConfigRegistry<Forecast_Cfg> {
 
         uint32_t lastRun;
 
-        HttpClientQueue* httpQueue;
+        std::shared_ptr<HttpClientQueue> httpQueue;
 
         bool newData;
         NewDataCb newDataCb;

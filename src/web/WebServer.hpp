@@ -55,7 +55,7 @@ class WebServer : public Component {
         static constexpr uint16_t WebsocketJsonSize = 5000;
 
    public:
-        WebServer(IApp *app, HmSystem *sys, HttpClientQueue* httpQueue);
+        WebServer(IApp *app, HmSystem *sys, std::shared_ptr<HttpClientQueue> httpQueue);
 
         void setup(
             Settings::Config *config
@@ -463,7 +463,7 @@ class WebServer : public Component {
     private:
         IApp *mApp;
         HmSystem *mSys;
-        HttpClientQueue* httpQueue;
+        std::shared_ptr<HttpClientQueue> httpQueue;
         AsyncWebServer mWeb;
         AsyncWebSocket ws;
         std::vector<std::pair<WebsocketType, uint32_t>> webSocket;

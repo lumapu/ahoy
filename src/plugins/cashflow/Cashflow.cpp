@@ -11,7 +11,7 @@
 
 
 
-Cashflow::Cashflow(IApp *app, HmSystem *sys, HttpClientQueue* httpQueue, NewDataCb newDataCb)
+Cashflow::Cashflow(IApp *app, HmSystem *sys, std::shared_ptr<HttpClientQueue> httpQueue, NewDataCb newDataCb)
     : Component(Type::Cashflow)
     , app {app}
     , sys {sys}

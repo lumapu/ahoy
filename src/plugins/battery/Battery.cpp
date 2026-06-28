@@ -17,7 +17,7 @@
 
 
 
-Battery::Battery(IApp *app, HmSystem *sys, HttpClientQueue* httpQueue, NewDataCb newDataCb)
+Battery::Battery(IApp *app, HmSystem *sys, std::shared_ptr<HttpClientQueue> httpQueue, NewDataCb newDataCb)
     : Component(Type::Battery)
     , app {app}
     , sys {sys}

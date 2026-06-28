@@ -11,7 +11,7 @@
 
 
 
-Consumer::Consumer(IApp *app, HmSystem *sys, HttpClientQueue* httpQueue, NewDataCb newDataCb)
+Consumer::Consumer(IApp *app, HmSystem *sys, std::shared_ptr<HttpClientQueue> httpQueue, NewDataCb newDataCb)
     : Component(Type::Consumer)
     , app {app}
     , sys {sys}
@@ -181,7 +181,7 @@ cfg.costMax = 0.20;
                     if (this->cfg->debug)
                         Log.info(DebugPrint::Function::Consumer, "http request");
 
-                    httpQueue->add(cfg.urlState, "", HttpClientQueue::AcceptType::All, [this, cfgId, cfgGeneration](int returnCode, uint32_t queueId, std::string payload) {
+                    httpQueue->add(cfg.urlState, "", HttpClientQueue::AcceptType::All, [this, cfgId, cfgGeneration](uint32_t queueId, int returnCode, std::string payload) {
                         ConsumerCfg* cfg = findCfgById(cfgId);
                         if (this->cfg->debug)
                             Log.info(DebugPrint::Function::Consumer, "http result %d", returnCode);
@@ -263,7 +263,7 @@ cfg.costMax = 0.20;
                         if (this->cfg->debug)
                             Log.info(DebugPrint::Function::Consumer, "http request");
 
-                        httpQueue->add(url, "", HttpClientQueue::AcceptType::All, [this, cfgId, cfgGeneration](int returnCode, uint32_t queueId, std::string payload) {
+                        httpQueue->add(url, "", HttpClientQueue::AcceptType::All, [this, cfgId, cfgGeneration](uint32_t queueId, int returnCode, std::string payload) {
                             ConsumerCfg* cfg = findCfgById(cfgId);
                             if (this->cfg->debug)
                                 Log.info(DebugPrint::Function::Consumer, "http result %d", returnCode);

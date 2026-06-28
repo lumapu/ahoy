@@ -8,10 +8,11 @@
 
 
 #include "Forecast.hpp"
+#include <cstring>
 
 
 
-Forecast::Forecast(IApp *app, HmSystem *sys, HttpClientQueue* httpQueue, NewDataCb newDataCb)
+Forecast::Forecast(IApp *app, HmSystem *sys, std::shared_ptr<HttpClientQueue> httpQueue, NewDataCb newDataCb)
     : Component(Type::Forecast)
     , app {app}
     , sys {sys}
@@ -89,7 +90,7 @@ void Forecast::loop() {
     this->cleanDeferredCfgDeletes();
 
     uint32_t Tsp = millis();
-    if (Tsp - this->lastRun <= 60000) {
+    if (Tsp - this->lastRun <= 20000) {
         return; // skip when it is to fast
     }
     this->lastRun = Tsp;
@@ -142,7 +143,7 @@ void Forecast::loop() {
                     default:
                         Log.error(DebugPrint::Function::Forecast, "loop: cfg: %d state: %d error: service not available/configured.", cfg.id, cfg.state);
 //                        cfg.state = Forecast_Cfg::ForecastState::ERROR;
-                        cfg.wait = Forecast_Cfg::refreshInit + 60;
+                        cfg.wait = 2; //Forecast_Cfg::refreshInit + 60;
                         break;
                 } // end switch (cfg.type)
 
@@ -225,7 +226,7 @@ void Forecast::loop() {
                 break;
 
             case Forecast_Cfg::ForecastState::REQUEST:
-                httpQueue->add(cfg.url, "", HttpClientQueue::AcceptType::Json, [this, cfgId, cfgGeneration](int returnCode, uint32_t queueId, std::string payload) {
+                httpQueue->add(cfg.url, "", HttpClientQueue::AcceptType::Json, [this, cfgId, cfgGeneration](uint32_t queueId, int returnCode, std::string payload) {
                     Forecast_Cfg* cfg = findCfgById(cfgId);
 
                     Log.debug(DebugPrint::Function::Forecast, "loop(): cfg: %d - Request received response", cfg->id);
@@ -271,7 +272,22 @@ void Forecast::loop() {
 
 // Log.info(DebugPrint::Function::Forecast, "loop(): cfg: %d - Request payload: %s", cfg->id, payload.c_str());
 
-                    size_t capacity = payload.length() * 2;
+                    // ArduinoJson 6:
+                    // Parse from the first JSON object without creating an additional std::string via payload.substr(...).
+                    size_t start = payload.find('{');
+                    if (start == std::string::npos) {
+                        Log.error(DebugPrint::Function::Forecast, "loop(): cfg: %d - Request payload contains no JSON object", cfg->id);
+                        cfg->state = Forecast_Cfg::ForecastState::FAILED;
+                        cfg->wait = Forecast_Cfg::refreshDisabled;
+                        return;
+                    }
+
+                    const char* jsonPayload = payload.c_str() + start;
+                    size_t jsonLen = payload.length() - start;
+
+                    // Forecast.solar response is a flat object with timestamp keys.
+                    // Keep the previous safety margin, but allocate scoped and check overflow explicitly.
+                    size_t capacity = jsonLen * 2;
                     size_t freeHeapBlock = ESP.getMaxAllocHeap();
                     if (capacity > freeHeapBlock) {
                         Log.error(DebugPrint::Function::Forecast, "loop(): cfg: %d - Request memory: required: %d, max allocatable block: %d", cfg->id, capacity, freeHeapBlock);
@@ -280,17 +296,17 @@ void Forecast::loop() {
                         return;
                     }
 
-                    // strip payload to JSON (Tasmota sends in cmnd format which has the number of bytes in front of JSON)
-                    size_t start = payload.find('{');
-                    size_t end   = payload.rfind('}');
-                    if (start != std::string::npos && end != std::string::npos && end > start) {
-                        payload = payload.substr(start, end - start + 1);
-                    }
-
-                    std::unique_ptr<DynamicJsonDocument> doc = std::make_unique<DynamicJsonDocument>(capacity);
-                    DeserializationError error = deserializeJson(*doc, payload);
-                    if (error) {
-                        Log.error(DebugPrint::Function::Forecast, "loop(): cfg: %d error: request deserializeJson: %s", cfg->id, error.c_str());
+                    DynamicJsonDocument doc(capacity);
+                    DeserializationError error = deserializeJson(doc, jsonPayload, jsonLen);
+                    if (error || doc.overflowed()) {
+                        Log.error(DebugPrint::Function::Forecast,
+                            "loop(): cfg: %d error: request deserializeJson: %s overflow=%u docCap=%u docMem=%u",
+                            cfg->id,
+                            error.c_str(),
+                            doc.overflowed(),
+                            doc.capacity(),
+                            doc.memoryUsage()
+                        );
                         cfg->state = Forecast_Cfg::ForecastState::FAILED;
                         cfg->wait = Forecast_Cfg::refreshDisabled;
                         return;
@@ -302,37 +318,40 @@ time_t to = 0;
 float toEarn = 0;
 float sum = 0;
 
-                    JsonObject result = (*doc)["result"];
+                    JsonObject result = doc["result"].as<JsonObject>();
                     if (!result.isNull()) {
-                        String currentDocDate = "";
+                        char currentDocDate[11] = {0};
                         float lastValue = 0;
                         int targetHour = 0;
 
                         for (JsonPair kv : result) {
-                            String timestamp = kv.key().c_str();
+                            const char* timestamp = kv.key().c_str();
                             float value = kv.value().as<float>();
 
-struct tm tm;
-sscanf(timestamp.c_str(), "%d-%d-%d %d:%d:%d", &tm.tm_year, &tm.tm_mon, &tm.tm_mday, &tm.tm_hour, &tm.tm_min, &tm.tm_sec);
+struct tm tm = {};
+sscanf(timestamp, "%d-%d-%d %d:%d:%d", &tm.tm_year, &tm.tm_mon, &tm.tm_mday, &tm.tm_hour, &tm.tm_min, &tm.tm_sec);
 tm.tm_year -= 1900;
 tm.tm_mon -= 1;
 time_t tsp = mktime(&tm);
 
-                            Log.debug(DebugPrint::Function::Forecast, "cfg: %d - Zeit: %s, Wert: %.2f Wh", cfg->id, timestamp.c_str(), value);
+                            Log.debug(DebugPrint::Function::Forecast, "cfg: %d - Zeit: %s, Wert: %.2f Wh", cfg->id, timestamp, value);
 
-                            String jsonDate = timestamp.substring(0, 10);
-                            int jsonHour = timestamp.substring(11, 13).toInt();
+                            char jsonDate[11] = {0};
+                            memcpy(jsonDate, timestamp, 10);
+                            jsonDate[10] = '\0';
+                            int jsonHour = tm.tm_hour;
 
-                            if (jsonDate != currentDocDate) {
-                                if (currentDocDate == "") {
+                            if (strcmp(jsonDate, currentDocDate) != 0) {
+                                if (currentDocDate[0] == '\0') {
                                     // set all hours to '0' before the first JSON (-hour)
                                     for (; targetHour < jsonHour; targetHour++) {
                                         Data.setForecastData(targetHour, static_cast<uint8_t>(ForecastField::Hourly), 0, 1);
                                     }
-                                } else
+                                } else {
                                     break;
+                                }
 
-                                currentDocDate = jsonDate;
+                                memcpy(currentDocDate, jsonDate, sizeof(currentDocDate));
                             }
 
 if ((to == 0) && (value == 0))
@@ -355,6 +374,10 @@ if (sum < value)
                     } else {
                         Log.error(DebugPrint::Function::Forecast, "cfg: %d - 'result' nicht gefunden in Payload", cfg->id);
                     }
+
+                    doc.clear();
+                    payload.clear();
+                    payload.shrink_to_fit();
 
                     cfg->from = from;
                     cfg->to = to;

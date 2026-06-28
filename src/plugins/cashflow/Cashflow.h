@@ -39,7 +39,7 @@ class Cashflow : public Component, public ConfigRegistry<CashflowCfg> {
 //    private: /* types */
 
     public:
-        Cashflow(IApp *app, HmSystem *sys, HttpClientQueue* httpQueue, NewDataCb newDataCb = nullptr);
+        Cashflow(IApp *app, HmSystem *sys, std::shared_ptr<HttpClientQueue> httpQueue, NewDataCb newDataCb = nullptr);
         virtual ~Cashflow() = default;
 
         #if defined(ENABLE_MQTT)

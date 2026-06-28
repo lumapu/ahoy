@@ -54,7 +54,7 @@
     #include "../plugins/cashflow/Cashflow.h"
 #endif
 
-WebServer::WebServer(IApp *app, HmSystem *sys, HttpClientQueue* httpQueue)
+WebServer::WebServer(IApp *app, HmSystem *sys, std::shared_ptr<HttpClientQueue> httpQueue)
     : Component(Type::Webserver)
     , mApp {app}
     , mSys {sys}
@@ -251,7 +251,7 @@ void WebServer::setup(Settings::Config *config
                         std::string updateUrl = json["url"].as<std::string>();
                         mApp->setUpdateState();
 
-                        this->httpQueue->addOta("http://bin.ahoydtu.de/firmware/" + updateUrl, [this](int total, uint32_t queueId, const std::string& payload) {
+                        this->httpQueue->addOta("http://bin.ahoydtu.de/firmware/" + updateUrl, [this](uint32_t queueId, int total, const std::string& payload) {
                             if(payload.empty())
                                 return;
 
