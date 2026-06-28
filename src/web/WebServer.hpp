@@ -503,6 +503,7 @@ class WebServer : public Component {
         Settings::Config *mConfig = nullptr;
 
         StaticJsonDocument<WebsocketJsonSize> wsJson;
+        uint32_t wsLastCleanup;
         #if defined(ESP32)
         SemaphoreHandle_t wsMutex;
         StaticSemaphore_t wsMutexBuffer;

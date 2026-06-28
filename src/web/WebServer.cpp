@@ -77,6 +77,7 @@ WebServer::WebServer(IApp *app, HmSystem *sys, HttpClientQueue* httpQueue)
     #if defined(ENABLE_PLUGIN_ZEROEXPORT) && defined(ENABLE_MQTT)
     , ze {nullptr}
     #endif
+    , wsLastCleanup {0}
 {
     #if defined(ESP32)
         this->wsMutex = xSemaphoreCreateBinaryStatic(&wsMutexBuffer);
@@ -369,7 +370,11 @@ void WebServer::setNetworkState(bool connected) {
 }
 
 void WebServer::loop() {
-    ws.cleanupClients();
+    uint32_t now = millis();
+    if (now - this->wsLastCleanup >= 5000) {
+        this->wsLastCleanup = now;
+        ws.cleanupClients();
+    }
 }
 
 void WebServer::lastWill() {
