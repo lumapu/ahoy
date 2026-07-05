@@ -532,7 +532,7 @@ inline bool Communication::parseDevCtrl(const packet_t *p, QueueElement *q) {
     }
 
     bool accepted = true;
-    if((p->packet[10] == 0x00) && (p->packet[11] == 0x00))
+    if((p->packet[10] == 0x00 || p->packet[10] == 0x07) && (p->packet[11] == 0x00))
         q->iv->stats.activePowerLimit.second = true;
     else
         accepted = false;

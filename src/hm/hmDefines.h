@@ -45,8 +45,8 @@ typedef enum {
 } DevControlCmdType;
 
 // inverter generations
-enum {IV_MI = 0, IV_HM, IV_HMS, IV_HMT, IV_UNKNOWN};
-const char* const generationNames[] = {"MI", "HM", "HMS", "HMT", "UNKNOWN"};
+enum {IV_MI = 0, IV_HM, IV_HMS, IV_HMT, IV_MIT, IV_UNKNOWN};
+const char* const generationNames[] = {"MI", "HM", "HMS", "HMT", "MIT", "UNKNOWN"};
 
 const char* const fields[] = {"U_DC", "I_DC", "P_DC", "YieldDay", "YieldWeek", "YieldTotal",
         "U_AC", "U_AC_1N", "U_AC_2N", "U_AC_3N", "U_AC_12", "U_AC_23", "U_AC_31", "I_AC",

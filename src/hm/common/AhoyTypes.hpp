@@ -29,7 +29,8 @@ enum class Generation
     MI,
     HM,
     HMS,
-    HMT
+    HMT,
+    MIT
 };
 
 // static constexpr std::array<const __FlashStringHelper*, 5> GenerationNames =
@@ -38,7 +39,8 @@ enum class Generation
 //         F("MI"),
 //         F("HM"),
 //         F("HMS"),
-//         F("HMT")
+//         F("HMT"),
+//         F("MIT")
 //     };
 
 enum class ActivePowerControlType : uint16_t

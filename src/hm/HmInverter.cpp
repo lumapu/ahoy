@@ -51,6 +51,9 @@ Inverter::Inverter(const AhoyLib::HmSerial &serial)
     , mAlarmNxtWrPos {0}
     , isProducing { false }
 {
+    if(AhoyLib::Generation::MIT == this->info.generation)
+        this->hasChannelHopping = true;
+
     this->yieldTotalCorrection.fill(0);
     this->channelMaxPower.fill(0);
 
@@ -382,7 +385,8 @@ const AhoyLib::Parser& Inverter::getParser(uint8_t cmd) const {
 void Inverter::initSystemConfigParser() {
     parserConfig.length = AhoyLib::SystemConfigParaAssignmentListLength;
     parserConfig.assign = (AhoyLib::DataAssignment*) AhoyLib::SystemConfigParaAssignment;
-    if(this->info.firmwareVersion > 20000)// new firmware versions require a different payload length
+
+    if(this->info.firmwareVersion > 20000) // new firmware versions require a different payload length
         parserConfig.pyldLen = AhoyLib::SystemConfigParaAssignmentPayloadLengthNew;
     else
         parserConfig.pyldLen = AhoyLib::SystemConfigParaAssignmentPayloadLength;
@@ -418,6 +422,10 @@ void Inverter::initRealtimeDataParser() {
             parserRealtimeDebug.length  = AhoyLib::HmtSeries4InputAssignmentListLength;
             parserRealtimeDebug.assign  = (AhoyLib::DataAssignment*) AhoyLib::HmtSeries4InputAssignment;
             parserRealtimeDebug.pyldLen = AhoyLib::HmtSeries4InputAssignmentPayloadLength;
+        } else if(AhoyLib::Generation::MIT == info.generation) {
+            parserRealtimeDebug.length  = AhoyLib::MitSeries4InputAssignmentListLength;
+            parserRealtimeDebug.assign  = (AhoyLib::DataAssignment*) AhoyLib::MitSeries4InputAssignment;
+            parserRealtimeDebug.pyldLen = AhoyLib::MitSeries4InputAssignmentPayloadLength;
         }
     } else if (AhoyLib::AhoyInverterInfo::Type::INV_TYPE_6CH == info.getType()) {
         parserRealtimeDebug.length  = AhoyLib::HmtSeries6InputAssignmentListLength;

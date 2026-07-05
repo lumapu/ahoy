@@ -157,7 +157,8 @@ class RestApi {
             Log.verbose(DebugPrint::Function::Web, "onApi: %d", (uint16_t)request->method()); // 1 == Get, 3 == POST
 
             mHeapFree = ESP.getFreeHeap();
-            mHeapFreeBlk = heap_caps_get_largest_free_block(MALLOC_CAP_DEFAULT);
+            //mHeapFreeBlk = heap_caps_get_largest_free_block(MALLOC_CAP_DEFAULT);
+            mHeapFreeBlk = heap_caps_get_largest_free_block(MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT);
             if(mHeapFree > 0)
                 mHeapFrag = 100 - ((mHeapFreeBlk * 100) / mHeapFree);
             else
@@ -530,8 +531,8 @@ class RestApi {
                 obj2[F("max_pwr")]     = iv->info.powerCapacity;
                 #warning max power not avail!
                 if(0xff == iv->getPowerLevel()) {
-                    if((AhoyLib::Generation::HMT == iv->info.generation) || (AhoyLib::Generation::HMS == iv->info.generation))
-                        obj2[F("pa")] = 30; // 20dBm
+                    if((AhoyLib::Generation::HMT == iv->info.generation) || (AhoyLib::Generation::HMS == iv->info.generation) || (AhoyLib::Generation::MIT == iv->info.generation))
+                        obj2[F("pa")] = 10; // 0dBm
                     else
                         obj2[F("pa")] = 1; // low
                 } else

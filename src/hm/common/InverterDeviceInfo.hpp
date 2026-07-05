@@ -26,6 +26,7 @@ struct InverterPowerCapacity {
 //              1 = HM
 //              1, 2 = HMS (version)
 //              3 = HMT
+//              5 = MIT
 //      ^ ----- 0 = 1 Input
 //              1 = 2 Inputs
 //              2 = 4 Inputs
@@ -96,7 +97,11 @@ const InverterPowerCapacity inverterPowerCapacity[] = {
     { 0x103251, 1800 }, // -4T
     { 0x103271, 2000 }, // -4T
     { 0x103311, 1800 }, // -6T
-    { 0x103331, 2250 }  // -6T
+    { 0x103331, 2250 }, // -6T
+
+    // MIT
+    { 0x105331, 5000 }, // MIT-5000-8T
+    { 0x106491, 5000 }  // MIT-5000-8T
 };
 
 }// namespace

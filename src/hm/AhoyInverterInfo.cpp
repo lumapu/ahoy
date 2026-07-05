@@ -61,25 +61,35 @@ AhoyInverterInfo::AhoyInverterInfo(const HmSerial &serial)
             if(this->serial.b[4] == 0x10)
                 this->numCh = 2; // HMS1000-2T / HMS800-2T
             break;
+        case 0x15:
+            //if(this->serial.b[4] == 0x20) {
+                this->generation = Generation::MIT;
+                this->numCh = 4; // MIT-5000-8T
+            //}
+            break;
         default:   this->generation = Generation::UNKOWN; break;
     }
 
     // get number of channels / inputs
-    switch((this->serial.b[4] >> 4) & 0x0f) {
-        case 0x02:
-            this->numCh = 1;
-            break;
-        case 0x04:
-            this->numCh = 2;
-            break;
-        case 0x06:
-            this->numCh = 4;
-            break;
-        case 0x08:
-            this->numCh = 6;
-            break;
-        default:
-            break;
+    // Some inverter families use a serial prefix where the high nibble does not
+    // encode the RF channel count. Keep a value that was set explicitly above.
+    if(0 == this->numCh) {
+        switch((this->serial.b[4] >> 4) & 0x0f) {
+            case 0x02:
+                this->numCh = 1;
+                break;
+            case 0x04:
+                this->numCh = 2;
+                break;
+            case 0x06:
+                this->numCh = 4;
+                break;
+            case 0x08:
+                this->numCh = 6;
+                break;
+            default:
+                break;
+        }
     }
 
     // get production year

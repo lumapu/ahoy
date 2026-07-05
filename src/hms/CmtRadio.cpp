@@ -79,7 +79,7 @@ Radio::Type CmtRadio::getRadioType() const {
 }
 
 bool CmtRadio::isSupported(Generation generation) const {
-    return (generation == Generation::HMS) || (generation == Generation::HMT);
+    return (generation == Generation::HMS) || (generation == Generation::HMT) || (generation == Generation::MIT);
 }
 
 bool CmtRadio::isChipConnected(void) const {

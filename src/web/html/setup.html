@@ -427,7 +427,7 @@
                         chName: [],
                         yield: [],
                         freq: 12,
-                        pa: 30
+                        pa: 10
                     }
                 } else {
                     obj = getIvByPos(pos)
@@ -551,6 +551,8 @@
                         }
                         if((sn & 0xffff) == 0x1410)
                             channels = 2;
+                        if((sn & 0xffff) == 0x1520)
+                            channels = 4;
                         for(var i = 0; i < 6; i++) {
                             setHide("ch"+i, (i >= channels));
                         }
@@ -567,9 +569,13 @@
                                 break;
                             case 0x1300: isNrf = false; break;
                             case 0x1400: isNrf = false; break;
+                            case 0x1500: isNrf = false; break;
                         }
                         setHide("setcmt", isNrf)
                         setHide("setnrf", !isNrf)
+
+                        if(newIv && !isNrf && ((sn & 0xffff) == 0x1520))
+                            document.getElementById("hop").checked = true;
                     })
                 });
 

@@ -459,6 +459,71 @@ constexpr uint8_t HmsSeries4InputAssignmentListLength = arrayLength(HmsSeries4In
 constexpr uint8_t HmsSeries4InputAssignmentPayloadLength = 66;
 
 
+
+//-------------------------------------
+// MIT-5000-8T
+// Reports 4 MPPT channels; each MPPT aggregates two physical panel inputs.
+//-------------------------------------
+inline constexpr DataAssignment MitSeries4InputAssignment[] = {
+    { InverterField::Voltage,     InverterCategory::DcChannel1,  2, 2,   10 },
+    { InverterField::Current,     InverterCategory::DcChannel1,  4, 2,  100 },
+    { InverterField::Power,       InverterCategory::DcChannel1,  6, 2,   10 },
+    { InverterField::YieldTotal,  InverterCategory::DcChannel1,  8, 4, 1000 },
+    { InverterField::YieldDay,    InverterCategory::DcChannel1, 12, 2,    1 },
+    { InverterField::Irradiation, InverterCategory::DcChannel1, static_cast<uint8_t>(Calculation::IrradiationDc), static_cast<uint8_t>(InverterCategory::DcChannel1), CommandCalc },
+    { InverterField::MaxPower,    InverterCategory::DcChannel1, static_cast<uint8_t>(Calculation::MaxPowerDc), static_cast<uint8_t>(InverterCategory::DcChannel1), CommandCalc },
+
+    { InverterField::Voltage,     InverterCategory::DcChannel2, 14, 2,   10 },
+    { InverterField::Current,     InverterCategory::DcChannel2, 16, 2,  100 },
+    { InverterField::Power,       InverterCategory::DcChannel2, 18, 2,   10 },
+    { InverterField::YieldTotal,  InverterCategory::DcChannel2, 20, 4, 1000 },
+    { InverterField::YieldDay,    InverterCategory::DcChannel2, 24, 2,    1 },
+    { InverterField::Irradiation, InverterCategory::DcChannel2, static_cast<uint8_t>(Calculation::IrradiationDc), static_cast<uint8_t>(InverterCategory::DcChannel2), CommandCalc },
+    { InverterField::MaxPower,    InverterCategory::DcChannel2, static_cast<uint8_t>(Calculation::MaxPowerDc), static_cast<uint8_t>(InverterCategory::DcChannel2), CommandCalc },
+
+    { InverterField::Voltage,     InverterCategory::DcChannel3, 26, 2,   10 },
+    { InverterField::Current,     InverterCategory::DcChannel3, 28, 2,  100 },
+    { InverterField::Power,       InverterCategory::DcChannel3, 30, 2,   10 },
+    { InverterField::YieldTotal,  InverterCategory::DcChannel3, 32, 4, 1000 },
+    { InverterField::YieldDay,    InverterCategory::DcChannel3, 36, 2,    1 },
+    { InverterField::Irradiation, InverterCategory::DcChannel3, static_cast<uint8_t>(Calculation::IrradiationDc), static_cast<uint8_t>(InverterCategory::DcChannel3), CommandCalc },
+    { InverterField::MaxPower,    InverterCategory::DcChannel3, static_cast<uint8_t>(Calculation::MaxPowerDc), static_cast<uint8_t>(InverterCategory::DcChannel3), CommandCalc },
+
+    { InverterField::Voltage,     InverterCategory::DcChannel4, 38, 2,   10 },
+    { InverterField::Current,     InverterCategory::DcChannel4, 40, 2,  100 },
+    { InverterField::Power,       InverterCategory::DcChannel4, 42, 2,   10 },
+    { InverterField::YieldTotal,  InverterCategory::DcChannel4, 44, 4, 1000 },
+    { InverterField::YieldDay,    InverterCategory::DcChannel4, 48, 2,    1 },
+    { InverterField::Irradiation, InverterCategory::DcChannel4, static_cast<uint8_t>(Calculation::IrradiationDc), static_cast<uint8_t>(InverterCategory::DcChannel4), CommandCalc },
+    { InverterField::MaxPower,    InverterCategory::DcChannel4, static_cast<uint8_t>(Calculation::MaxPowerDc), static_cast<uint8_t>(InverterCategory::DcChannel4), CommandCalc },
+
+    { InverterField::Voltage_1N,     InverterCategory::AcChannel, 50, 2,   10 },
+    { InverterField::Voltage_2N,     InverterCategory::AcChannel, 52, 2,   10 },
+    { InverterField::Voltage_3N,     InverterCategory::AcChannel, 54, 2,   10 },
+    { InverterField::Voltage_12,     InverterCategory::AcChannel, 56, 2,   10 },
+    { InverterField::Voltage_23,     InverterCategory::AcChannel, 58, 2,   10 },
+    { InverterField::Voltage_31,     InverterCategory::AcChannel, 60, 2,   10 },
+    { InverterField::Voltage,        InverterCategory::AcChannel, static_cast<uint8_t>(Calculation::VoltageAc), 0, CommandCalc },
+    { InverterField::Frequency,      InverterCategory::AcChannel, 62, 2,  100 },
+    { InverterField::Power,          InverterCategory::AcChannel, 66, 2,   10 },
+    { InverterField::QAc,            InverterCategory::AcChannel, 64, 2,   10 }, // signed!
+    { InverterField::Current_1,      InverterCategory::AcChannel, 72, 2,  100 },
+    { InverterField::Current_2,      InverterCategory::AcChannel, 74, 2,  100 },
+    { InverterField::Current_3,      InverterCategory::AcChannel, 76, 2,  100 },
+    { InverterField::Current,        InverterCategory::AcChannel, static_cast<uint8_t>(Calculation::CurrentAc), 0, CommandCalc },
+    { InverterField::Powerfactor,    InverterCategory::AcChannel, 78, 2, 1000 }, // signed!
+    { InverterField::Temperature,    InverterCategory::Status,    80, 2,   10 }, // signed!
+    { InverterField::AlarmId,        InverterCategory::Status,    82, 2,    1 },
+    { InverterField::YieldDay,       InverterCategory::Total,  static_cast<uint8_t>(Calculation::YieldDayAc),     0, CommandCalc },
+    { InverterField::YieldTotal,     InverterCategory::Total,  static_cast<uint8_t>(Calculation::YieldTotalAc),   0, CommandCalc },
+    { InverterField::PowerDc,        InverterCategory::Total,  static_cast<uint8_t>(Calculation::PowerSumDc),     0, CommandCalc },
+    { InverterField::Efficiency,     InverterCategory::Status, static_cast<uint8_t>(Calculation::EfficiencyAc),   0, CommandCalc },
+    { InverterField::MaxPower,       InverterCategory::AcChannel, static_cast<uint8_t>(Calculation::MaxPowerAc),   0, CommandCalc },
+    { InverterField::MaxTemperature, InverterCategory::Status, static_cast<uint8_t>(Calculation::MaxTemperature), 0, CommandCalc }
+};
+constexpr uint8_t MitSeries4InputAssignmentListLength = arrayLength(MitSeries4InputAssignment);
+constexpr uint8_t MitSeries4InputAssignmentPayloadLength = 90;
+
 //-------------------------------------
 // HMT-1600, HMT-1800, HMT-2000
 //-------------------------------------

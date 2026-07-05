@@ -253,8 +253,11 @@ std::tuple<float, uint32_t, uint16_t> InverterProcessor::calcEffiencyAc(Inverter
     if(NULL != iv) {
         float acPower = ParserHelper::getValue(parser, InverterField::Power, InverterCategory::AcChannel, payload);
         auto [dcPower, ts, ttl] = calcPowerDcSumAc(iv, parser, payload, category, timestamp);
-        if(dcPower > 0)
-            return {(acPower / dcPower * 100.0f), timestamp, ttl};
+        if(dcPower > 0) {
+            float eff = (acPower / dcPower * 100.0f);
+            if(eff > 100.0f) eff = 100.0f;
+            return {eff, timestamp, ttl};
+        }
     }
     return {0.0, 0, DataManagement::DataRegistry::DefaultTtlInverterData};
 }

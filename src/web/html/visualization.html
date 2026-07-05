@@ -192,8 +192,10 @@
 
                 rssi = (iv.generation <= 2) ? ((val.Status.Rssi == 0) ? 0 : ((val.Status.Rssi == 63) ? "> -64" : "< -64")) : val.Status.Rssi
 
-                let voltage = (iv.channels == 6) ? (val.Ac.Voltage_1N + " / " + val.Ac.Voltage_2N + " / " + val.Ac.Voltage_3N) : val.Ac.Voltage;
-                let current = (iv.channels == 6) ? (val.Ac.Current_1 + " / " + val.Ac.Current_2 + " / " + val.Ac.Current_3) : val.Ac.Current;
+                const has3phaseAc = (val.Ac.Voltage_1N !== undefined) && (val.Ac.Voltage_2N !== undefined) && (val.Ac.Voltage_3N !== undefined)
+                    && (val.Ac.Current_1 !== undefined) && (val.Ac.Current_2 !== undefined) && (val.Ac.Current_3 !== undefined);
+                let voltage = has3phaseAc ? (val.Ac.Voltage_1N + " / " + val.Ac.Voltage_2N + " / " + val.Ac.Voltage_3N) : val.Ac.Voltage;
+                let current = has3phaseAc ? (val.Ac.Current_1 + " / " + val.Ac.Current_2 + " / " + val.Ac.Current_3) : val.Ac.Current;
 
                 return ml("div", {class: "p-2 iv-bg" + dis, style: "margin-left: 0.5rem; margin-right: 0.5rem; position: relative;"}, [
                     ml("div", {class: "row"}, [
