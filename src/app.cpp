@@ -481,10 +481,10 @@ void app::regularTickers(void) {
 
     Timer.every([this]() { tickSend(); }, mConfig->dtu.sendInterval, Scheduler::Type::InverterInterval);
 
-    #if defined(UTIL_RTC)
+    #if defined(ENABLE_UTIL_RTC)
         if(RTC::instance().isAvailable())
             Timer.every([this]() { tickRtc(); }, 900, Scheduler::Type::Rtc);
-    #endif /*UTIL_RTC*/
+    #endif /*ENABLE_UTIL_RTC*/
 
     //everySec([this]() { mImprov.tickSerial(); }, "impro");
 
@@ -534,7 +534,7 @@ void app::onNtpUpdate(uint32_t utcTimestamp) {
     }
 }
 
-#if defined(UTIL_RTC)
+#if defined(ENABLE_UTIL_RTC)
 void app::tickRtc(void) {
     Log.debug(DebugPrint::Function::System, "tickRtc");
     uint32_t rtcTime = RTC::instance().getTimestamp();
@@ -553,7 +553,7 @@ void app::tickRtc(void) {
 //            Timer.setTimestamp(rtcTime);
     }
 }
-#endif /*UTIL_RTC*/
+#endif /*ENABLE_UTIL_RTC*/
 
 void app::tickMidnight(void) {
     uint32_t utcTimestamp = Timer.getTimestamp();
