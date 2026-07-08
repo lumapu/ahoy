@@ -17,8 +17,8 @@ DebugPrint::DebugPrint(uint32_t baud)
     , buffer {}
 {
     Serial.begin(baud);
-    while (!Serial)
-        yield();
+//    while (!Serial)
+//        yield();
 }
 
 #if defined (FEATURE_LOG)
