@@ -855,7 +855,6 @@
                                 ]),
                                 /*IF_ESP32*/
                                 grp("{#RADIO} CMT2300A", "cmt", [
-                                    [ml("h2", {}, "{#SYSSERVER}"), "", "col-11 a-c", "col-1", false],
                                     ["{#CMT_ENABLE}", checkbox("cmt_en", "", o.cmt.en), ...cbClass],
                                     ["Chip select (CSB)", select("cmt_csb", o.cmt.csb, getPins())],
                                     ["Chip select (FCSB)", select("cmt_fcsb", o.cmt.fcsb, getPins())],
