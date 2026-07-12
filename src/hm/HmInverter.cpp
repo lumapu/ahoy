@@ -553,7 +553,14 @@ void Inverter::setYieldDayLastValue(uint8_t channel, float value) {
 }
 
 void Inverter::setAcPower(float value) {
+    bool wasProducing = this->isProducing;
     this->isProducing = (value > InactivePowerthresholdWatt);
+
+    // setHeartbeat() runs before the realtime AC power field is parsed.
+    // Re-evaluate the PowerState immediately when production changes, otherwise
+    // the DataStore can keep "Producing" until the next payload/timeout.
+    if(wasProducing != this->isProducing)
+        checkProducing();
 }
 
 
