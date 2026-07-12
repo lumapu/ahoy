@@ -36,6 +36,8 @@ void HmSystem::loop() {
     for(auto&& radio : this->radios) {
         radio->loop();
     }
+
+    this->aggregatorSubscriber.processPending();
 }
 
 void HmSystem::handleRadioIntr(Radio::Type type) {

@@ -1,8 +1,10 @@
 #ifndef __AGGREGATOR_SUBSCRIBER_HPP__
 #define __AGGREGATOR_SUBSCRIBER_HPP__
 
+#include <algorithm>
 #include <functional>
 #include <map>
+#include <vector>
 
 #include "IDataSubscriber.hpp"
 #include "../DataStore.hpp"
@@ -22,20 +24,34 @@ class AggregatorSubscriber : public IDataSubscriber {
         virtual ~AggregatorSubscriber() = default;
 
         void onDataUpdate(const SubscriptionTopic& topic, const DataPoint& point) override {
-            // collect field from all inverters to calculate sum
-            std::map<SubscriptionTopic, DataPoint> collection;
-
             SubscriptionTopic search = SubscriptionTopic::makeInverter(
                 SubscriptionTopic::ALL,
                 static_cast<AhoyLib::InverterCategory>(topic.subCategory),
                 static_cast<AhoyLib::InverterField>(topic.field)
             );
 
-            Data.getAllData(search, [this, &collection](const SubscriptionTopic& topic, const DataPoint& point) {
-                collection[topic] = point;
-            });
+            if(std::find(pendingAggregations.begin(), pendingAggregations.end(), search) == pendingAggregations.end())
+                pendingAggregations.push_back(search);
+        }
 
-            onUpdate(std::move(collection));
+        void processPending() {
+            if(pendingAggregations.empty())
+                return;
+
+            std::vector<SubscriptionTopic> pending;
+            pending.swap(pendingAggregations);
+
+            for(const auto& search : pending) {
+                // collect field from all inverters to calculate sum
+                std::map<SubscriptionTopic, DataPoint> collection;
+
+                Data.getAllData(search, [&collection](const SubscriptionTopic& topic, const DataPoint& point) {
+                    collection[topic] = point;
+                });
+
+                if(!collection.empty())
+                    onUpdate(std::move(collection));
+            }
         }
 
         SubscriberPriority getPriority() const override {
@@ -74,6 +90,7 @@ class AggregatorSubscriber : public IDataSubscriber {
 
     private:
         SubscriptionCallback onUpdate;
+        std::vector<SubscriptionTopic> pendingAggregations;
 };
 
 } // namespace DataManagement
