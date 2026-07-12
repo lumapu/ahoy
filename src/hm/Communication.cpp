@@ -520,6 +520,13 @@ inline bool Communication::parseDevCtrl(const packet_t *p, QueueElement *q) {
             break;
 
         case Restart:
+            if(q->iv->midnightRestartPending) {
+                Log.info(DebugPrint::Function::Inverter, "(#%d) midnight restart ACK: zero realtime data", q->iv->getIndex());
+                q->iv->midnightRestartPending = false;
+                q->iv->evtZeroRealtime = true;
+                q->iv->reset();
+            }
+
             if (NULL != this->cbPwrRebootAck) {
                 (this->cbPwrRebootAck)(q->iv);
             }

@@ -39,6 +39,7 @@ Inverter::Inverter(const AhoyLib::HmSerial &serial)
     , lastHeartbeat { 0 }
     , wasZeroed { false }
     , evtZeroRealtime { false }
+    , midnightRestartPending { false }
 
     , index {NoIndex}
     , powerLevel {0}
@@ -259,9 +260,11 @@ bool Inverter::setDevControlRequest(uint8_t cmd) {
         mDevControlRequest = true;
         devControlCmd = cmd;
 
-        if(Restart == cmd)
-            reset();
-        else if(TurnOff == cmd) {
+        if(Restart == cmd) {
+            // do not reset if the restart was triggered on midnight
+            if(!this->midnightRestartPending)
+                reset();
+        } else if(TurnOff == cmd) {
             this->status = InverterStatus::Standby;
             Data.setInverterData(this->index, AhoyLib::InverterCategory::Status, AhoyLib::InverterField::PowerState, static_cast<uint8_t>(this->status), 0);
         } else if((TurnOn == cmd) && (InverterStatus::Standby == this->status)) {

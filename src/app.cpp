@@ -564,8 +564,12 @@ void app::tickMidnight(void) {
     Timer.onceAt([this]() { tickMidnight(); }, nextMidnight, Scheduler::Type::Midnight);
 
     mSys.loopThroughInverters([this](Inverter* iv) {
-        if(iv->restartAtMidnight)
-            iv->setDevControlRequest(Restart);
+        if(iv->restartAtMidnight) {
+            // mark reset (triggered on midnight), after ack of restart the values are reset
+            iv->midnightRestartPending = true;
+            if(!iv->setDevControlRequest(Restart))
+                iv->midnightRestartPending = false;
+        }
     });
 
     #if defined(ENABLE_PLUGIN_ZEROEXPORT) && defined(ENABLE_MQTT)
