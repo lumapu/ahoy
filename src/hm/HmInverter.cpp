@@ -157,13 +157,13 @@ void Inverter::checkNightTime(SunEvents& sun) {
     const uint32_t sunset = sun.getSunsetWithOffset();
     const uint32_t timestamp = Timer.getTimestamp();
 
-    // Night communication disabled in the settings: keep polling all day.
+    // Night communication disabled in the settings: keep polling all day
     if (!disableNightCommunication) {
         commEnabled = true;
         return;
     }
 
-    // Normal daytime window.
+    // Normal daytime window
     if ((timestamp > sunrise) && (timestamp < sunset)) {
         commEnabled = true;
         return;
@@ -171,13 +171,13 @@ void Inverter::checkNightTime(SunEvents& sun) {
 
     // After sunset, keep communicating as long as the inverter still answers.
     // This gives it enough time to send its natural final 0 W values. Once no
-    // heartbeat has been received for StatusOffThresholdSeconds, polling stops.
-    if ((timestamp >= sunset) && (lastHeartbeat != 0) && ((timestamp - lastHeartbeat) <= StatusOffThresholdSeconds)) {
+    // heartbeat has been received for StatusOffThresholdSeconds, polling stops
+    if ((lastHeartbeat != 0) && ((timestamp - lastHeartbeat) <= StatusOffThresholdSeconds)) {
         commEnabled = true;
         return;
     }
 
-    // Before sunrise, or after the inverter has stopped answering at night.
+    // No valid answer for the complete offline timeout outside daytime
     commEnabled = false;
 }
 
@@ -338,38 +338,19 @@ bool Inverter::checkAvailable() {
                 // resets other realtime values such as YieldDay.
                 const uint32_t zeroTimestamp = Timer.getTimestamp();
                 for(uint8_t channel = 1; channel <= info.numCh; channel++) {
-                    Data.setInverterData(
-                        this->index,
-                        static_cast<AhoyLib::InverterCategory>(channel),
-                        AhoyLib::InverterField::Power,
-                        0.0f,
-                        zeroTimestamp
-                    );
+                    Data.setInverterData(this->index, static_cast<AhoyLib::InverterCategory>(channel), AhoyLib::InverterField::Power, 0.0f, zeroTimestamp);
                 }
                 // Also clear stale AC power. If the inverter disappears without
                 // sending a final 0 W frame, the last AC value would otherwise stay
                 // visible and published through MQTT overnight.
-                Data.setInverterData(
-                    this->index,
-                    AhoyLib::InverterCategory::AcChannel,
-                    AhoyLib::InverterField::Power,
-                    0.0f,
-                    zeroTimestamp
-                );
-
+                Data.setInverterData(this->index, AhoyLib::InverterCategory::AcChannel, AhoyLib::InverterField::Power, 0.0f, zeroTimestamp );
                 Data.setInverterData(this->index, AhoyLib::InverterCategory::Total, AhoyLib::InverterField::PowerDc, 0.0f, zeroTimestamp);
                 Data.setInverterData(this->index, AhoyLib::InverterCategory::Status, AhoyLib::InverterField::Efficiency, 0.0f, zeroTimestamp);
 
                 // Flush the synthetic zero values immediately. MQTT batches inverter
                 // updates until PayloadComplete is received; without this marker,
                 // the last non-zero DC value can remain published overnight.
-                Data.setInverterData(
-                    this->index,
-                    AhoyLib::InverterCategory::Status,
-                    AhoyLib::InverterField::PayloadComplete,
-                    1.0f,
-                    zeroTimestamp
-                );
+                Data.setInverterData(this->index, AhoyLib::InverterCategory::Status, AhoyLib::InverterField::PayloadComplete, 1.0f, zeroTimestamp );
 
                 stats.activePowerLimit = {0xffff, false}; // power limit will be read once inverter becomes available
                 alarmLastReceivedIndex = 0;

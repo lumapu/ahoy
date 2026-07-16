@@ -585,8 +585,9 @@ void app::tickSend(void) {
     }
 
     mSys.loopThroughInverters([this](Inverter* iv) {
-        sendIv(iv);
+        // Update the day/night communication state before deciding whether this polling cycle may be queued.
         iv->checkNightTime(this->sunEvents);
+        sendIv(iv);
         this->led.updateLed(iv);
     });
 }
