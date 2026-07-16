@@ -153,17 +153,32 @@ void Inverter::tickSend(std::function<void(uint8_t cmd, bool isDevControl)> cb) 
 }
 
 void Inverter::checkNightTime(SunEvents& sun) {
-    uint32_t sunrise = sun.getSunriseWithOffset();
-    uint32_t sunset = sun.getSunsetWithOffset();
-    uint32_t timestamp = Timer.getTimestamp();
+    const uint32_t sunrise = sun.getSunriseWithOffset();
+    const uint32_t sunset = sun.getSunsetWithOffset();
+    const uint32_t timestamp = Timer.getTimestamp();
 
-    commEnabled = !disableNightCommunication; // if sun.disNightCom is false, communication is always on
-    if (!commEnabled) {  // inverter communication only during the day
-        if (timestamp > sunrise) {
-            if (timestamp < sunset)
-                commEnabled = true;
-        }
+    // Night communication disabled in the settings: keep polling all day.
+    if (!disableNightCommunication) {
+        commEnabled = true;
+        return;
     }
+
+    // Normal daytime window.
+    if ((timestamp > sunrise) && (timestamp < sunset)) {
+        commEnabled = true;
+        return;
+    }
+
+    // After sunset, keep communicating as long as the inverter still answers.
+    // This gives it enough time to send its natural final 0 W values. Once no
+    // heartbeat has been received for StatusOffThresholdSeconds, polling stops.
+    if ((timestamp >= sunset) && (lastHeartbeat != 0) && ((timestamp - lastHeartbeat) <= StatusOffThresholdSeconds)) {
+        commEnabled = true;
+        return;
+    }
+
+    // Before sunrise, or after the inverter has stopped answering at night.
+    commEnabled = false;
 }
 
 AhoyLib::Generation Inverter::getGeneration() {
@@ -317,6 +332,45 @@ bool Inverter::checkAvailable() {
         if(timeDiff > StatusOffThresholdSeconds) {
             if(this->status != InverterStatus::Off) {
                 newState = InverterStatus::Off;
+
+                // Clear stale realtime DC values once the inverter is definitely
+                // offline. Do not use evtZeroRealtime here, because that path also
+                // resets other realtime values such as YieldDay.
+                const uint32_t zeroTimestamp = Timer.getTimestamp();
+                for(uint8_t channel = 1; channel <= info.numCh; channel++) {
+                    Data.setInverterData(
+                        this->index,
+                        static_cast<AhoyLib::InverterCategory>(channel),
+                        AhoyLib::InverterField::Power,
+                        0.0f,
+                        zeroTimestamp
+                    );
+                }
+                // Also clear stale AC power. If the inverter disappears without
+                // sending a final 0 W frame, the last AC value would otherwise stay
+                // visible and published through MQTT overnight.
+                Data.setInverterData(
+                    this->index,
+                    AhoyLib::InverterCategory::AcChannel,
+                    AhoyLib::InverterField::Power,
+                    0.0f,
+                    zeroTimestamp
+                );
+
+                Data.setInverterData(this->index, AhoyLib::InverterCategory::Total, AhoyLib::InverterField::PowerDc, 0.0f, zeroTimestamp);
+                Data.setInverterData(this->index, AhoyLib::InverterCategory::Status, AhoyLib::InverterField::Efficiency, 0.0f, zeroTimestamp);
+
+                // Flush the synthetic zero values immediately. MQTT batches inverter
+                // updates until PayloadComplete is received; without this marker,
+                // the last non-zero DC value can remain published overnight.
+                Data.setInverterData(
+                    this->index,
+                    AhoyLib::InverterCategory::Status,
+                    AhoyLib::InverterField::PayloadComplete,
+                    1.0f,
+                    zeroTimestamp
+                );
+
                 stats.activePowerLimit = {0xffff, false}; // power limit will be read once inverter becomes available
                 alarmLastReceivedIndex = 0;
                 auto r = radio.lock();

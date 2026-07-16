@@ -230,16 +230,6 @@ void HmSystem::zeroIvValues() {
 void HmSystem::aggregation(std::map<DataManagement::SubscriptionTopic, DataManagement::DataPoint>&& data) {
     DataManagement::SubscriptionTopic lastTopic(255, 255, 255, 255);
 
-    // check if all inverters are communicating, only aggregate valid data
-    bool valid = true;
-    loopThroughInverters([&valid](Inverter* iv) {
-        if(iv->enable)
-            if(Inverter::InverterStatus::Off == iv->getStatus())
-                valid = false;
-    });
-
-    if(!valid)
-        return;
 
     float sum = 0;
     uint32_t sumTimestamp = 0;

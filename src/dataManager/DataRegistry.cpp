@@ -259,6 +259,13 @@ void DataRegistry::sortSubscribers() {
 bool DataRegistry::hasValueChanged(AhoyLib::InverterField field, float oldValue, float newValue) {
     using Field = AhoyLib::InverterField;
 
+    if ((field == Field::YieldTotal) && (oldValue > 0.0f) && (newValue < oldValue))
+        return false;
+
+    // Always propagate an explicit reset to zero
+    if ((newValue == 0.0f) && (oldValue != 0.0f))
+        return true;
+
     float delta = std::abs(newValue - oldValue);
 
     switch (field) {

@@ -33,8 +33,8 @@ class Inverter : public HmInverterCommunication, AhoyInverterStats {
     public: /*types*/
         static constexpr uint8_t NoIndex = 255;
         static constexpr uint8_t MaxAlarmNum = 30;
-        static constexpr uint16_t InactiveThresholdSeconds = 5*60;
-        static constexpr uint16_t StatusOffThresholdSeconds = 10*60;
+        static constexpr uint16_t InactiveThresholdSeconds = 3*60;
+        static constexpr uint16_t StatusOffThresholdSeconds = 5*60;
         static constexpr uint16_t InactivePowerthresholdWatt = 0;
         static constexpr uint16_t GetLossRateInterval = 10;
 
