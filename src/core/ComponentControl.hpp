@@ -128,6 +128,11 @@ class ComponentControl {
                         uint32_t startTime = millis();
                         component->loop();
                         component->updateTimeInfo(millis() - startTime);
+#warning "TempFix für Fehlersuche Watchdog"
+uint32_t loopTime = millis() - startTime;
+if(loopTime > 4000) {
+Log.info(DebugPrint::Function::System, "LoopTime: %dms, Component: %d", loopTime, component->getType());
+}
                         yield();
                     }
 
