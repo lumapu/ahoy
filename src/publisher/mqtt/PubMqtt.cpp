@@ -33,6 +33,8 @@ PubMqtt::PubMqtt(IApp* app, HmSystem* sys, SubscriptionCb subscriptionCb)
     , disconnectReason {DisconnectReason::USER_OK}
 
     , rxBuffer {}
+    , txQueue {}
+    , txQueueNextPublish {0}
 
     , rxCnt {0}
     , txCnt {0}
@@ -54,6 +56,7 @@ PubMqtt::PubMqtt(IApp* app, HmSystem* sys, SubscriptionCb subscriptionCb)
         this->disconnectReason = reason;
         Timer.resetTickerByType(Scheduler::Type::MqttMinute);
         Data.unsubscribe(&this->dataSubscriber);
+        clearTxQueue();
         if(this->enabled && this->networkConnected)
             this->client.connect();
     });
@@ -109,6 +112,10 @@ void PubMqtt::loop() {
     // stage inverter data
     this->inverterData.loop();
 
+    // Send at most one queued measurement per component loop. This keeps
+    // slow network writes from blocking an entire inverter data batch.
+    processTxQueue();
+
     // handle rxMessages (subscriptions) asynchronously
     auto [rxBuf, rxLostCnt, rxOverflowCnt] = this->rxBuffer.consume();
     if(!rxBuf.empty()) {
@@ -127,6 +134,52 @@ void PubMqtt::loop() {
 
     if(rxLostCnt || rxOverflowCnt)
         Log.warn(DebugPrint::Function::Mqtt, "rx buffer loss (%d mutex, %d overflow)", rxLostCnt, rxOverflowCnt);
+}
+
+
+void PubMqtt::enqueueDataPublish(std::string&& topic, const char* payload, bool retained, bool addTopic, uint8_t qos) {
+    // Measurement topics represent state. If the same topic is already
+    // waiting, only the newest value is relevant.
+    auto existing = std::find_if(this->txQueue.begin(), this->txQueue.end(),
+        [&topic, addTopic](const TxQueueEntry& entry) {
+            return (entry.addTopic == addTopic) && (entry.topic == topic);
+        });
+
+    if(existing != this->txQueue.end()) {
+        existing->payload = payload;
+        existing->retained = retained;
+        existing->qos = qos;
+        return;
+    }
+
+    if(this->txQueue.size() >= TxQueueMaxSize) {
+        // Drop the oldest state update
+        this->txQueue.pop_front();
+    }
+
+    this->txQueue.push_back({std::move(topic), payload, retained, addTopic, qos});
+}
+
+void PubMqtt::processTxQueue() {
+    if(this->txQueue.empty() || !this->enabled || !this->client.connected())
+        return;
+
+    const uint32_t now = millis();
+    if(static_cast<int32_t>(now - this->txQueueNextPublish) < 0)
+        return;
+
+    TxQueueEntry entry = std::move(this->txQueue.front());
+    this->txQueue.pop_front();
+
+    // A failed/very slow QoS0 publish is not put back. A newer value for the
+    // same topic will normally arrive and replace it, avoiding queue buildup.
+    publish(entry.topic.c_str(), entry.payload.c_str(), entry.retained, entry.addTopic, entry.qos);
+    this->txQueueNextPublish = millis() + TxQueuePublishPauseMs;
+}
+
+void PubMqtt::clearTxQueue() {
+    this->txQueue.clear();
+    this->txQueueNextPublish = 0;
 }
 
 void PubMqtt::tickerSun(uint32_t sunrise, uint32_t sunset, int16_t offsM, int16_t offsE, bool isSunrise) {
@@ -444,8 +497,7 @@ void PubMqtt::onDataUpdate(std::map<DataManagement::SubscriptionTopic, DataManag
         if((topic.subCategory == static_cast<uint8_t>(AhoyLib::InverterField::ActivePowerControl)))
             qos = QOS_2;
 
-        if(!publish(subtopic.c_str(), payload, retained, true, qos))
-            break;
+        enqueueDataPublish(std::move(subtopic), payload, retained, true, qos);
     }
 }
 

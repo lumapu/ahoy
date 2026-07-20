@@ -9,6 +9,7 @@
 #if defined(ENABLE_MQTT)
 
 #include <queue>
+#include <algorithm>
 #include <deque>
 #include <array>
 
@@ -42,6 +43,16 @@ class PubMqtt : public Component {
         static constexpr const char* const SubscriptionSetTime = "setup/set_time";
         static constexpr uint16_t MaxAgePublishMessageMs = 10000;
         static constexpr uint16_t MutexTimeout = 500;
+        static constexpr size_t TxQueueMaxSize = 128;
+        static constexpr uint16_t TxQueuePublishPauseMs = 5;
+
+        struct TxQueueEntry {
+            std::string topic;
+            std::string payload;
+            bool retained;
+            bool addTopic;
+            uint8_t qos;
+        };
 
         enum class Status : uint8_t {
             Offline,
@@ -81,6 +92,9 @@ class PubMqtt : public Component {
         void onConnect(bool sessionPreset);
         bool doesSubscriptionExist(const std::string& topic, uint8_t qos);
         void onDataUpdate(std::map<DataManagement::SubscriptionTopic, DataManagement::DataPoint>&& data);
+        void enqueueDataPublish(std::string&& topic, const char* payload, bool retained, bool addTopic, uint8_t qos);
+        void processTxQueue();
+        void clearTxQueue();
 
     protected:
         IApp* app;
@@ -102,6 +116,8 @@ class PubMqtt : public Component {
         DisconnectReason disconnectReason;
 
         SwapBuffer<rxPubMqttMessage, 10> rxBuffer;
+        std::deque<TxQueueEntry> txQueue;
+        uint32_t txQueueNextPublish;
 
         uint32_t rxCnt;
         uint32_t txCnt;
