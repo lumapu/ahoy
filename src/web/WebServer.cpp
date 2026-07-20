@@ -250,6 +250,7 @@ void WebServer::setup(Settings::Config *config
 
                         std::string updateUrl = json["url"].as<std::string>();
                         mApp->setUpdateState();
+                        this->httpQueue->prepareForOta();
 
                         this->httpQueue->addOta("http://bin.ahoydtu.de/firmware/" + updateUrl, [this](uint32_t queueId, int total, const std::string& payload) {
                             if(payload.empty())
@@ -632,6 +633,7 @@ void WebServer::historyEvent(HistoryData::StorageType type) {
 void WebServer::doUpdateBody(String filename, size_t index, uint8_t *data, size_t len, bool final) {
     if (!index) {
         mApp->setUpdateState();
+        this->httpQueue->prepareForOta();
         Log.info(DebugPrint::Function::System, "Update Start: %s", filename.c_str());
         #ifndef ESP32
         Update.runAsync(true);

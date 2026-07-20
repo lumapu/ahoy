@@ -197,22 +197,40 @@ class HttpRequestContext {
                 response->shrink_to_fit();
 
                 if (bodyLen > 0) {
-                    ota->write(bodyPtr, bodyLen);
-                    otaBytes += bodyLen;
-                    conn->ack(len);
+                    const size_t written = ota->write(bodyPtr, bodyLen);
+                    if (written != bodyLen) {
+                        state.store(RequestState::Closing);
+                        return;
+                    }
+                    otaBytes += written;
                 }
+
+                timeout.store(now + OTATimeout);
+                conn->ack(len);
+
+                if ((contentLength > 0) && (otaBytes >= contentLength))
+                    finalize.store(true);
             } else {
                 // Subsequent chunks: pure body data
-                if (ota) ota->write(data, len);
-                otaBytes += len;
+                if (!ota) {
+                    state.store(RequestState::Closing);
+                    return;
+                }
+
+                const size_t written = ota->write(data, len);
+                if (written != len) {
+                    state.store(RequestState::Closing);
+                    return;
+                }
+
+                otaBytes += written;
                 timeout.store(now + OTATimeout);
                 conn->ack(len);
 
                 if (contentLength > 0 && otaBytes >= contentLength) {
                     finalize.store(true);
                 } else {
-                    request.callback(id, static_cast<int>(contentLength),
-                                     std::to_string(otaBytes));
+                    request.callback(id, static_cast<int>(contentLength), std::to_string(otaBytes));
                 }
             }
         }

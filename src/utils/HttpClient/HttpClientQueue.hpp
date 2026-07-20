@@ -52,6 +52,7 @@ class HttpClientQueue : public Component, public std::enable_shared_from_this<Ht
             : Component {Type::HttpQueue}
             , networkConnected {false}
             , remainingSlots {CONFIG_LWIP_MAX_ACTIVE_TCP}
+            , otaExclusive {false}
         {
             requestMutex = xSemaphoreCreateBinaryStatic(&requestMutexBuffer);
             xSemaphoreGive(requestMutex);
@@ -62,6 +63,7 @@ class HttpClientQueue : public Component, public std::enable_shared_from_this<Ht
             : Component {Type::HttpQueue}
             , networkConnected {false}
             , remainingSlots {CONFIG_LWIP_MAX_ACTIVE_TCP}
+            , otaExclusive {false}
             , mTimer(&timer)
             , mDns(&dns)
             , mOta(ota)
@@ -98,6 +100,18 @@ class HttpClientQueue : public Component, public std::enable_shared_from_this<Ht
             }
 
             const uint32_t now = mTimer ? mTimer->now() : millis();
+
+            // OTA runs exclusively: existing non-OTA requests are aborted from the
+            // queue loop, never directly from an AsyncTCP/WebSocket callback.
+            if (otaExclusive.load()) {
+                for (const auto& ctx : activeRequests) {
+                    if (ctx && !ctx->isOtaRequest
+                        && ctx->state.load() == RequestState::Running) {
+                        ctx->finalize.store(false);
+                        ctx->state.store(RequestState::Closing);
+                    }
+                }
+            }
 
             for (auto it = activeRequests.begin(); it != activeRequests.end(); ) {
                 auto ctx = *it;
@@ -207,16 +221,13 @@ class HttpClientQueue : public Component, public std::enable_shared_from_this<Ht
                 uint32_t timeout = ctx->timeout.load();
                 if(timeout && (timeout < now)) {
                     ctx->finalize.store(false); // prevent zombie-finalize
-                    clearCallbacks(ctx);
-                    ctx->conn.reset();
                     ctx->state = RequestState::Closing;
                     Log.warn(DebugPrint::Function::HttpQueue,
                         "HTTP timer fired for URL: %s", ctx->request.url.c_str());
 
-                    // Important: do not destroy the connection here. Also avoid close()
-                    // while the TCP connection is still pending.
-                    if (ctx->conn && ctx->connected.load())
-                        ctx->conn->close();
+                    // Closing and destruction are handled by the Closing branch on
+                    // the next loop iteration. This keeps the lifetime change in one
+                    // place and avoids resetting the connection before close().
 
                     ++it;
                     continue;
@@ -231,6 +242,7 @@ class HttpClientQueue : public Component, public std::enable_shared_from_this<Ht
                 localQueue.pop_front();
 
                 if (!networkConnected.load()) continue;
+                if (otaExclusive.load() && !req.isOta) continue;
 
                 if(this->remainingSlots > 0)
                     startAsyncRequest(std::move(req));
@@ -243,8 +255,8 @@ class HttpClientQueue : public Component, public std::enable_shared_from_this<Ht
         }
 
         bool add(const std::string& url, const std::string& auth, const AcceptType& accept, Callback callback) {
-            if(!this->networkConnected.load())
-                return false; // do not accept requests when network is down
+            if(!this->networkConnected.load() || otaExclusive.load())
+                return false; // do not accept requests when network is down or OTA is active
 
             SemaphoreLock lock(requestMutex, MutexTimeout);
             if (lock) {
@@ -272,6 +284,24 @@ class HttpClientQueue : public Component, public std::enable_shared_from_this<Ht
             }
 
             return false;
+        }
+
+        void prepareForOta() {
+            otaExclusive.store(true);
+
+            // Remove queued requests immediately. Active requests are moved to
+            // Closing by loop(), where their AsyncTCP objects can be released safely.
+            SemaphoreLock lock(requestMutex, MutexTimeout);
+            if (lock) {
+                std::deque<HttpClientRequest> otaRequests;
+                while (!requestQueue.empty()) {
+                    auto req = std::move(requestQueue.front());
+                    requestQueue.pop_front();
+                    if (req.isOta)
+                        otaRequests.emplace_back(std::move(req));
+                }
+                std::swap(requestQueue, otaRequests);
+            }
         }
 
         bool addOta(const std::string& url, Callback callback) {
@@ -402,6 +432,7 @@ class HttpClientQueue : public Component, public std::enable_shared_from_this<Ht
 
         std::atomic<bool>    networkConnected;
         std::atomic<uint8_t> remainingSlots;
+        std::atomic<bool>    otaExclusive;
 
         EspOtaFlasher mDefaultOtaFlasher; // used when mOta is nullptr
 
