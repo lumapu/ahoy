@@ -19,12 +19,28 @@ namespace AhoyLib
 
 InverterProcessor::InverterProcessor()
     : serialDebug { false }
-    , showAlarm223 { true }
+    , alarmFilterEnabled { false }
+    , alarmFilterCodes {}
+    , alarmFilterCount { 0 }
 { }
 
-void InverterProcessor::setup(bool serialDebug, bool showAlarm223) {
+void InverterProcessor::setup(bool serialDebug, bool alarmFilterEnabled, const uint16_t* alarmFilterCodes, uint8_t alarmFilterCount) {
     this->serialDebug = serialDebug;
-    this->showAlarm223 = showAlarm223;
+    this->alarmFilterEnabled = alarmFilterEnabled;
+    this->alarmFilterCount = min(alarmFilterCount, MaxAlarmFilterCodes);
+    for(uint8_t i = 0; i < this->alarmFilterCount; i++)
+        this->alarmFilterCodes[i] = alarmFilterCodes[i];
+}
+
+bool InverterProcessor::isAlarmFiltered(uint16_t code) const {
+    if(!this->alarmFilterEnabled)
+        return false;
+
+    for(uint8_t i = 0; i < this->alarmFilterCount; i++) {
+        if(this->alarmFilterCodes[i] == code)
+            return true;
+    }
+    return false;
 }
 
 bool InverterProcessor::processPayload(Inverter* iv, const uint8_t cmd, const uint8_t* payload, const uint8_t len, const int8_t rssi, const uint32_t ts) {
@@ -37,8 +53,11 @@ bool InverterProcessor::processPayload(Inverter* iv, const uint8_t cmd, const ui
     } else if(AlarmData == cmd) {
         bool foundAlarms = false;
         AhoyAlarmParser::parseAlarmLog(payload, len, [this, iv, &foundAlarms](AhoyAlarmParser::AlarmEntry entry) {
-            if((!this->showAlarm223) && (entry.code == 223))
+            if(this->isAlarmFiltered(entry.code)) {
+                if(this->serialDebug)
+                    Log.debug(DebugPrint::Function::Inverter, "(#%d) alarm %d hidden by user filter", iv->getIndex(), entry.code);
                 return;
+            }
             iv->addAlarmEntry(entry);
             foundAlarms = true;
 

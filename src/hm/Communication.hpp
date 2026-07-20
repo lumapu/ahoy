@@ -55,7 +55,7 @@ class Communication : public CommQueue, public Component {
         Communication();
         virtual ~Communication() = default;
 
-        void setup(bool serialDebug, bool privacyMode, bool printWholeTrace, bool showAlarm223);
+        void setup(bool serialDebug, bool privacyMode, bool printWholeTrace, bool alarmFilterEnabled, const uint16_t* alarmFilterCodes, uint8_t alarmFilterCount);
 
         void setPowerLimitAckListener(Listener cb);
         void setPowerPowerAckListener(Listener cb);

@@ -37,12 +37,12 @@ Communication::Communication()
     , printSequenceDuration {false}
 {}
 
-void Communication::setup(bool serialDebug, bool privacyMode, bool printWholeTrace, bool showAlarm223) {
+void Communication::setup(bool serialDebug, bool privacyMode, bool printWholeTrace, bool alarmFilterEnabled, const uint16_t* alarmFilterCodes, uint8_t alarmFilterCount) {
     this->privacyMode = privacyMode;
     this->serialDebug = serialDebug;
     this->printWholeTrace = printWholeTrace;
 
-    inverterProcessor.setup(serialDebug, showAlarm223);
+    inverterProcessor.setup(serialDebug, alarmFilterEnabled, alarmFilterCodes, alarmFilterCount);
 }
 
 void Communication::setPowerLimitAckListener(Listener cb) {
@@ -971,7 +971,7 @@ void Communication::miStsConsolidate(QueueElement *q, uint8_t stschan,  record_t
         if (NULL != this->cbAlarm)
             (this->cbAlarm)(q->iv);
         if(this->serialDebug) {
-            Log.warn(DebugPrint::Function::Inverter, "New state on CH%d (%d); %d", stschan, prntsts, q->iv->getAlarmStr(prntsts));
+            Log.warn(DebugPrint::Function::Inverter, "New state on CH%d (%d); %s", stschan, prntsts, AhoyAlarmParser::getAlarmStr(prntsts, q->iv->getGeneration()).c_str());
         }
     }
 

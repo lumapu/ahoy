@@ -25,7 +25,8 @@ class InverterProcessor {
         explicit InverterProcessor();
         virtual ~InverterProcessor() = default;
 
-        void setup(bool serialDebug, bool showAlarm223);
+        static constexpr uint8_t MaxAlarmFilterCodes = 16;
+        void setup(bool serialDebug, bool alarmFilterEnabled, const uint16_t* alarmFilterCodes, uint8_t alarmFilterCount);
 
         bool processPayload(Inverter* iv, const uint8_t cmd, const uint8_t* payload, const uint8_t len, const int8_t rssi, const uint32_t ts);
 
@@ -62,7 +63,11 @@ class InverterProcessor {
 
     private:
         bool serialDebug;
-        bool showAlarm223;
+        bool isAlarmFiltered(uint16_t code) const;
+
+        bool alarmFilterEnabled;
+        uint16_t alarmFilterCodes[MaxAlarmFilterCodes];
+        uint8_t alarmFilterCount;
 };
 
 } // namespace

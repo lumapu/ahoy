@@ -13,6 +13,7 @@
 #include <Arduino.h>
 
 #include "hmDefines.h"
+#include "common/AhoyTypes.hpp"
 
 class AhoyAlarmParser {
     public: /* types */
@@ -41,7 +42,7 @@ class AhoyAlarmParser {
 
     public:
         static void parseAlarmLog(const uint8_t* pyld, uint16_t len, AlarmCallback cb);
-        static String getAlarmStr(uint16_t alarmCode);
+        static String getAlarmStr(uint16_t alarmCode, AhoyLib::Generation generation = AhoyLib::Generation::UNKOWN);
 };
 
 #endif /*__AHOY_ALARM_PARSER_HPP__*/

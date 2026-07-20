@@ -625,7 +625,7 @@ class RestApi {
 
                 alarm[arrIdx][F("id")]    = iv->lastAlarm[pos].id;
                 alarm[arrIdx][F("code")]  = iv->lastAlarm[pos].code;
-                alarm[arrIdx][F("str")]   = AhoyAlarmParser::getAlarmStr(iv->lastAlarm[pos].code);
+                alarm[arrIdx][F("str")]   = AhoyAlarmParser::getAlarmStr(iv->lastAlarm[pos].code, iv->getGeneration());
                 alarm[arrIdx][F("start")] = iv->lastAlarm[pos].start;
                 alarm[arrIdx][F("end")]   = iv->lastAlarm[pos].end;
                 arrIdx++;
@@ -998,7 +998,7 @@ class RestApi {
                         continue;
 
                     char info[50];
-                    snprintf(info, 50, "%s (%d)", AhoyAlarmParser::getAlarmStr(iv->lastAlarm[pos].code).c_str(), iv->lastAlarm[pos].code);
+                    snprintf(info, 50, "%s (%d)", AhoyAlarmParser::getAlarmStr(iv->lastAlarm[pos].code, iv->getGeneration()).c_str(), iv->lastAlarm[pos].code);
                     JsonObject noteObj = note.createNestedObject();
                     noteObj[F("type")] = String("alarm");
                     noteObj[F("iv_name")] = iv->name;

@@ -25,7 +25,7 @@ void AhoyAlarmParser::parseAlarmLog(const uint8_t* pyld, uint16_t len, AlarmCall
     }
 }
 
-String AhoyAlarmParser::getAlarmStr(uint16_t alarmCode) {
+String AhoyAlarmParser::getAlarmStr(uint16_t alarmCode, AhoyLib::Generation generation) {
     switch (alarmCode) { // breaks are intentionally missing!
         case 1:    return String("Inverter start");
         case 2:    return String("Time calibration");
@@ -44,16 +44,13 @@ String AhoyAlarmParser::getAlarmStr(uint16_t alarmCode) {
         case 61:   return String("Calibration parameter error");
         case 62:   return String("System configuration parameter error");
         case 63:   return String("Abnormal power generation data");
-
         case 71:   return String("Grid overvoltage load reduction (VW) function enable");
         case 72:   return String("Power grid over-frequency load reduction (FW) function enable");
         case 73:   return String("Over-temperature load reduction (TW) function enable");
-
         case 95:   return String("PV-1: Module in suspected shadow");
         case 96:   return String("PV-2: Module in suspected shadow");
         case 97:   return String("PV-3: Module in suspected shadow");
         case 98:   return String("PV-4: Module in suspected shadow");
-
         case 121:  return String("Over temperature protection");
         case 122:  return String("Microinverter is suspected of being stolen");
         case 123:  return String("Locked by remote control");
@@ -73,9 +70,7 @@ String AhoyAlarmParser::getAlarmStr(uint16_t alarmCode) {
         case 147:  return String("Grid: Power grid outage");
         case 148:  return String("Grid: Grid disconnection");
         case 149:  return String("Grid: Island detected");
-
         case 150:  return String("DCI exceeded");
-
         case 171:  return String("Grid: Abnormal phase difference between phase to phase");
         case 181:  return String("Abnormal insulation impedance");
         case 182:  return String("Abnormal grounding");
@@ -89,15 +84,15 @@ String AhoyAlarmParser::getAlarmStr(uint16_t alarmCode) {
         case 212:  return String("PV-4: No input");
         case 213:  return String("MPPT-A: PV-1 & PV-2 abnormal wiring");
         case 214:  return String("MPPT-B: PV-3 & PV-4 abnormal wiring");
-        case 215:  return String("MPPT-C: Input overvoltage");
-        case 216:  return String("PV-1: Input undervoltage");
-        case 217:  return String("PV-2: Input overvoltage");
-        case 218:  return String("PV-2: Input undervoltage");
-        case 219:  return String("PV-3: Input overvoltage");
+        case 215:  return (AhoyLib::Generation::HMT == generation) ? String("MPPT-C: Input overvoltage") : String("PV-1: Input overvoltage");
+        case 216:  return (AhoyLib::Generation::HMT == generation) ? String("MPPT-C: Input undervoltage") : String("PV-1: Input undervoltage");
+        case 217:  return (AhoyLib::Generation::HMT == generation) ? String("PV-5: No input") : String("PV-2: Input overvoltage");
+        case 218:  return (AhoyLib::Generation::HMT == generation) ? String("PV-6: No input") : String("PV-2: Input undervoltage");
+        case 219:  return (AhoyLib::Generation::HMT == generation) ? String("MPPT-C: PV-5 & PV-6 abnormal wiring") : String("PV-3: Input overvoltage");
         case 220:  return String("PV-3: Input undervoltage");
-        case 221:  return String("PV-4: Input overvoltage");
+        case 221:  return (AhoyLib::Generation::HMT == generation) ? String("Abnormal wiring of grid neutral line") : String("PV-4: Input overvoltage");
         case 222:  return String("PV-4: Input undervoltage");
-
+        case 223:  return String("Unknown - low Light");
         case 301:  return String("FB short circuit failure");
         case 302:  return String("FB short circuit failure");
         case 303:  return String("FB overcurrent protection failure");
@@ -112,18 +107,15 @@ String AhoyAlarmParser::getAlarmStr(uint16_t alarmCode) {
         case 312:  return String("Hardware error code 312");
         case 313:  return String("Hardware error code 313");
         case 314:  return String("Hardware error code 314");
-
         case 5011: return String("PV-1: MOSFET overcurrent (II)");
         case 5012: return String("PV-2: MOSFET overcurrent (II)");
         case 5013: return String("PV-3: MOSFET overcurrent (II)");
         case 5014: return String("PV-4: MOSFET overcurrent (II)");
         case 5020: return String("H-bridge MOSFET overcurrent or H-bridge overvoltage");
-
         case 5041: return String("PV-1: current overcurrent (II)");
         case 5042: return String("PV-2: current overcurrent (II)");
         case 5043: return String("PV-3: current overcurrent (II)");
         case 5044: return String("PV-4: current overcurrent (II)");
-
         case 5051: return String("PV Input 1 Overvoltage/Undervoltage");
         case 5052: return String("PV Input 2 Overvoltage/Undervoltage");
         case 5053: return String("PV Input 3 Overvoltage/Undervoltage");
@@ -138,8 +130,7 @@ String AhoyAlarmParser::getAlarmStr(uint16_t alarmCode) {
         case 5141:
         case 5142:
         case 5143:
-        case 5144:
-                   return String("FB clamp overvoltage");
+        case 5144: return String("FB clamp overvoltage");
         case 5150: return String("10 min value grid overvoltage");
         case 5160: return String("Grid transient fluctuation");
         case 5200: return String("Firmware error");

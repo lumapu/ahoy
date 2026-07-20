@@ -11,6 +11,9 @@
 #include "SettingBase.h"
 
 class SettingDtu : public SettingBase {
+    public:	
+        static constexpr uint8_t MaxAlarmFilterCodes = 16;
+
     public:
         SettingDtu();
         virtual ~SettingDtu() = default;
@@ -25,7 +28,9 @@ class SettingDtu : public SettingBase {
         uint8_t resetTimeHour;
         uint8_t resetTimeMinute;
         bool readGrid;
-        bool showAlarm223;
+        bool alarmFilterEnabled;
+        uint16_t alarmFilterCodes[MaxAlarmFilterCodes];
+        uint8_t alarmFilterCount;
 };
 
 #endif /*__SETTING_DTU_H__*/

@@ -791,11 +791,18 @@
                     "nl": "Lees Grid Profiel"
                 },
                 {
-                    "token": "SHOW_ALARM_223",
-                    "en": "Show Alarm with code 223",
-                    "de": "Alarm mit Code 223 anzeigen",
-                    "fr": "Afficher l'alarme avec le code 223",
-                    "nl": "Laat Alarm met code 223 zien"
+                    "token": "ALARM_FILTER_ENABLED",
+                    "en": "Enable custom alarm filter",
+                    "de": "Alarmfilter aktivieren",
+                    "fr": "Activer le filtre d'alarme personnalis&eacute;",
+                    "nl": "Aangepast alarmfilter inschakelen"
+                },
+                {
+                    "token": "ALARM_FILTER_CODES",
+                    "en": "Supress alarm codes (comma-separated, max. 16)",
+                    "de": "Alarmcodes ausblenden (kommagetrennt, max. 16)",
+                    "fr": "Codes d'alarme masqu&eacute;s (s&eacute;par&eacute;s par des virgules, max. 16)",
+                    "nl": "Verborgen alarmcodes (komma-gescheiden, max. 16)"
                 },
                 {
                     "token": "NTP_INTERVAL",

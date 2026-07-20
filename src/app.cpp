@@ -223,7 +223,8 @@ void app::setup() {
 
 
     registerComponent(&mCommunication, [this]() {
-        mCommunication.setup(mConfig->serial.debug, mConfig->serial.privacyLog, mConfig->serial.printWholeTrace, mConfig->dtu.showAlarm223);
+        mCommunication.setup(mConfig->serial.debug, mConfig->serial.privacyLog, mConfig->serial.printWholeTrace,
+            mConfig->dtu.alarmFilterEnabled, mConfig->dtu.alarmFilterCodes, mConfig->dtu.alarmFilterCount);
         #if defined(ENABLE_PLUGIN_ZEROEXPORT) || defined(ENABLE_MQTT)
         mCommunication.setPowerLimitAckListener([this] (Inverter *iv) {
             #if defined(ENABLE_PLUGIN_ZEROEXPORT) && defined(ENABLE_MQTT)

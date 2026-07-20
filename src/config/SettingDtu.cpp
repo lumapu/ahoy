@@ -11,7 +11,9 @@ SettingDtu::SettingDtu()
     , resetTimeHour {23}
     , resetTimeMinute {59}
     , readGrid {true}
-    , showAlarm223 {true}
+    , alarmFilterEnabled {false}
+    , alarmFilterCodes {}
+    , alarmFilterCount {0}
 {}
 
 const char* SettingDtu::getKey() {
@@ -28,7 +30,10 @@ void SettingDtu::toJson(JsonObject obj, bool includePassword) {
     obj["resetTimeHour"]   = this->resetTimeHour;
     obj["resetTimeMinute"] = this->resetTimeMinute;
     obj["rdGrid"]          = (bool) this->readGrid;
-    obj["showAlarm223"]    = (bool) this->showAlarm223;
+    obj["alarmFilterEnabled"] = (bool) this->alarmFilterEnabled;
+    JsonArray alarmFilter = obj.createNestedArray("alarmFilterCodes");
+    for(uint8_t i = 0; i < this->alarmFilterCount; i++)
+        alarmFilter.add(this->alarmFilterCodes[i]);
 
     JsonArray ivArr;
     ivArr = obj.createNestedArray("iv");
@@ -64,7 +69,27 @@ void SettingDtu::fromJson(JsonObject obj, bool fromFile) {
     getVal<uint8_t>(obj, "resetTimeHour", &this->resetTimeHour);
     getVal<uint8_t>(obj, "resetTimeMinute", &this->resetTimeMinute);
     getVal<bool>(obj, "rdGrid", &this->readGrid);
-    getVal<bool>(obj, "showAlarm223", &this->showAlarm223);
+    getVal<bool>(obj, "alarmFilterEnabled", &this->alarmFilterEnabled);
+
+    if(obj.containsKey("alarmFilterCodes")) {
+        this->alarmFilterCount = 0;
+        for(JsonVariant value : obj["alarmFilterCodes"].as<JsonArray>()) {
+            const uint32_t code = value.as<uint32_t>();
+            if((code == 0) || (code > UINT16_MAX))
+                continue;
+
+            bool duplicate = false;
+            for(uint8_t i = 0; i < this->alarmFilterCount; i++) {
+                if(this->alarmFilterCodes[i] == code) {
+                    duplicate = true;
+                    break;
+                }
+            }
+
+            if(!duplicate && (this->alarmFilterCount < MaxAlarmFilterCodes))
+                this->alarmFilterCodes[this->alarmFilterCount++] = static_cast<uint16_t>(code);
+        }
+    }
 
     Inverter::readGrid = this->readGrid;
     int8_t pos = -2;

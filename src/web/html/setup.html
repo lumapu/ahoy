@@ -784,7 +784,8 @@
                                     ["{#INV_RESET_HOUR}", select("", o.dtu.resetTimeHour, hours, {id: "resetTimeHour", style: "width: initial !important;"})],
                                     ["{#INV_RESET_MINUTE}", select("", o.dtu.resetTimeMinute, mintues, {id: "resetTimeMinute", style: "width: initial !important;"})],
                                     ["{#INV_READ_GRID_PROFILE}", checkbox("rdGrid", "", o.dtu.rdGrid), ...cbClass],
-                                    ["{#SHOW_ALARM_223}", checkbox("showAlarm223", "", o.dtu.showAlarm223), ...cbClass]
+                                    ["{#ALARM_FILTER_ENABLED}", checkbox("alarmFilterEnabled", "", o.dtu.alarmFilterEnabled), ...cbClass],
+                                    ["{#ALARM_FILTER_CODES}", ml("input", {type: "text", id: "alarmFilterCodes", maxlength: 95, value: (o.dtu.alarmFilterCodes || []).join(","), placeholder: "223"})]
                                 ]),
                                 grp("System", "sys", [
                                     ["{#DEVICE_NAME}", ml("input", {type: "text", id: "sys_name", value: o.sys.name})],
@@ -1389,7 +1390,8 @@
                         resetTimeHour: get("resetTimeHour"),
                         resetTimeMinute: get("resetTimeMinute"),
                         rdGrid: get("rdGrid"),
-                        showAlarm223: get("showAlarm223"),
+                        alarmFilterEnabled: get("alarmFilterEnabled"),
+                        alarmFilterCodes: [...new Set(get("alarmFilterCodes").split(",").map(v => Number.parseInt(v.trim(), 10)).filter(v => Number.isInteger(v) && v > 0 && v <= 9999))].slice(0, 16),
                         iv: settings.dtu.iv
                     },
                     disp: {
