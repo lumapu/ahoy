@@ -3,6 +3,7 @@
 // Creative Commons - http://creativecommons.org/licenses/by-nc-sa/4.0/deed
 //-----------------------------------------------------------------------------
 
+#include <cassert>
 #include <algorithm>
 #include "Syslog.hpp"
 
@@ -10,53 +11,78 @@
 
 DbgSyslog::DbgSyslog()
     : Component(Type::Syslog)
+    , enabled(false)
     , deviceName("Ahoy")
     , syslogServerIP(0, 0, 0, 0)
     , syslogPort(514)
     , networkConnected(false)
-    , taskHandle (nullptr)
+    , udpMutex(xSemaphoreCreateMutex())
+    , taskHandle(nullptr)
     , lostCnt(0)
 {
+    assert(udpMutex != nullptr && "Failed to create udpMutex");
     this->preventLoopCall = true; // prevent loop call from component control
 }
 
-void DbgSyslog::setup(const std::string devName, bool enabled, uint8_t syslogIp[4], uint16_t syslogPort) {
-    this->enabled = enabled;
+DbgSyslog::~DbgSyslog() {
+    this->enabled = false;
 
-    if(this->taskHandle != nullptr) {
-        if(!enabled) {
-            // clear buffer
-            this->buffer.consume(); //auto [buf, lostCnt] =
-        } else {
-            // end old task
-            vTaskDelete(this->taskHandle);
+    while (this->taskHandle != nullptr) {
+        vTaskDelay(1);
+    }
+
+    if (this->networkConnected) {
+        udp.stop();
+    }
+
+    vSemaphoreDelete(udpMutex);
+}
+
+void DbgSyslog::setup(const std::string devName, bool enabled, uint8_t syslogIp[4], uint16_t syslogPort) {
+    if (this->taskHandle != nullptr) {
+        this->enabled = false;
+        while (this->taskHandle != nullptr) {
+            vTaskDelay(1);
         }
     }
 
+    if (this->networkConnected)
+        udp.stop();
+
+    this->buffer.consume();
+
+    this->enabled = enabled;
     this->deviceName = devName;
     this->syslogServerIP = IPAddress(syslogIp[0], syslogIp[1], syslogIp[2], syslogIp[3]);
     this->syslogPort = syslogPort;
 
+    if (!this->enabled)
+        return;
+
+    TaskHandle_t handle = nullptr;
     xTaskCreatePinnedToCore(
         (TaskFunction_t)worker,
         "Syslog",
         4096,
         this,
         TaskPriority,
-        &this->taskHandle,
+        &handle,
         TaskCoreNumber
     );
+    this->taskHandle = handle;
 }
 
-void DbgSyslog::worker(DbgSyslog* self) {
+void DbgSyslog::worker(void* pvParameters) {
+    DbgSyslog* self = static_cast<DbgSyslog*>(pvParameters);
+
     #if defined(SYSLOG_CLIENT_USE_WATCHDOG)
         esp_task_wdt_add(NULL);
-    #endif /* defined(SYSLOG_CLIENT_USE_WATCHDOG) */
+    #endif /*defined(SYSLOG_CLIENT_USE_WATCHDOG)*/
 
-    while(self->enabled) {
+    while (self->enabled) {
         #if defined(SYSLOG_CLIENT_USE_WATCHDOG)
             esp_task_wdt_reset();
-        #endif /* defined(SYSLOG_CLIENT_USE_WATCHDOG) */
+        #endif /*defined(SYSLOG_CLIENT_USE_WATCHDOG)*/
 
         self->loop();
 
@@ -70,73 +96,89 @@ void DbgSyslog::worker(DbgSyslog* self) {
 void DbgSyslog::loop(void) {
     auto [buf, lostCnt, overflowCnt] = this->buffer.consume();
 
-    if(!this->networkConnected)
-        return;
-
-    if (buf.empty()) {
-        vTaskDelay(1);
-        return;
-    }
-
-    for (const auto& msg : buf) {
-        // Facility 16 = local0
-        log(16, msg.severity, msg.text);
+    if (!buf.empty()) {
+        for (const auto& msg : buf) {
+            sendLog(FACILITY_LOCAL0, msg.severity, msg.appName, msg.text);
+        }
     }
 
     if(lostCnt || overflowCnt) {
         this->lostCnt = lostCnt;
-        char warn[20];
-        snprintf(warn, 50, "lostCnt: %d, overflow %d", lostCnt, overflowCnt);
-        callback(Level::Warning, 0, Function::System, warn);
+        char appName[LogAppNameLength];
+        snprintf(appName, sizeof(appName), "Syslog");
+        char text[64];
+        snprintf(text, sizeof(text), "lostCnt: %lu, overflow %lu", static_cast<unsigned long>(lostCnt), static_cast<unsigned long>(overflowCnt));
+        this->sendLog(FACILITY_LOCAL0, PRIORITY_WARNING, appName, text);
     }
 }
 
 void DbgSyslog::setNetworkState(bool connected) {
-    if (connected && this->enabled)
-        this->networkConnected = udp.begin(this->syslogPort);
-    else {
-        this->networkConnected = false;
+    xSemaphoreTake(udpMutex, portMAX_DELAY);
+
+    if (!connected)
         udp.stop();
-    }
+
+    this->networkConnected = connected;
+
+    xSemaphoreGive(udpMutex);
 }
 
 void DbgSyslog::callback(const Level& level, const uint64_t& timestampMs, const Function& function, const char* text) {
-    if (!this->networkConnected || !this->enabled) {
+    if (!this->enabled)
         return;
-    }
 
-    uint8_t severity = 7;
+    uint8_t severity = PRIORITY_DEBUG;
     switch (level) {
         case Level::Error:
-            severity = 3;
+            severity = PRIORITY_ERROR;
             break;
         case Level::Warning:
-            severity = 4;
+            severity = PRIORITY_WARNING;
             break;
         case Level::Info:
-            severity = 5;
+            severity = PRIORITY_NOTICE;
             break;
         case Level::Debug:
-            severity = 6;
+            severity = PRIORITY_INFO;
             break;
         default:
-            // Verbose / Notice
+            // Verbose
             break;
     }
+
     LogMessage msg;
+
     msg.severity = severity;
-    size_t len = std::min(strlen(text), LogMsgLength - 1);
-    strncpy(msg.text, text, len);
-    msg.text[len] = '\0';
+
+    // if (function == Function::None) {
+    //     strncpy(msg.appName, "-", LogAppNameLength - 1);
+    //     msg.appName[LogAppNameLength - 1] = '\0';
+    // } else {
+        snprintf(msg.appName, LogAppNameLength, "0x%04X", static_cast<uint16_t>(function));
+    // }
+
+    size_t lenText = std::min(strlen(text), LogMsgLength - 1);
+    strncpy(msg.text, text, lenText);
+    msg.text[lenText] = '\0';
 
     this->buffer.add(std::move(msg));
 }
 
-void DbgSyslog::log(uint8_t facility, uint8_t severity, const char* msg) {
-    if (!udp.beginPacket(this->syslogServerIP, this->syslogPort))
-        return;
+bool DbgSyslog::sendLog(uint8_t facility, uint8_t severity, const char* appName, const char* text) {
+    if (xSemaphoreTake(udpMutex, pdMS_TO_TICKS(100)) != pdTRUE)
+        return false;
 
-    int pri = facility * 8 + severity;
+    if (!this->networkConnected) {
+        xSemaphoreGive(udpMutex);
+        return false;
+    }
+
+    if (!udp.beginPacket(this->syslogServerIP, this->syslogPort)) {
+        xSemaphoreGive(udpMutex);
+        return false;
+    }
+
+    int priority = facility * 8 + severity;
 
     time_t now = time(nullptr);
     struct tm tm;
@@ -145,17 +187,10 @@ void DbgSyslog::log(uint8_t facility, uint8_t severity, const char* msg) {
     char timestamp[64];
     strftime(timestamp, sizeof(timestamp), "%Y-%m-%dT%H:%M:%SZ", &tm);
 
-    #warning AppName muss Function aus Log sein (kommt bereits in callback an)
-    String AppName = "";
-    const char* colon = strchr(msg, ':');
-    if (colon != nullptr) {
-        AppName = String(msg).substring(0, colon - msg);
-    }
-
     std::string syslogMsg;
 
-    // PRI + VERSION (RFC5424 version=1)
-    syslogMsg  = "<" + std::to_string(pri) + ">1";
+    // PRIORITY + VERSION (RFC5424 version=1)
+    syslogMsg  = "<" + std::to_string(priority) + ">1";
     syslogMsg += " ";
 
     // TIMESTAMP
@@ -167,7 +202,7 @@ void DbgSyslog::log(uint8_t facility, uint8_t severity, const char* msg) {
     syslogMsg += " ";
 
     // APP-NAME
-    syslogMsg += AppName.c_str();
+    syslogMsg += appName;
     syslogMsg += " ";
 
     // PROCID
@@ -175,17 +210,20 @@ void DbgSyslog::log(uint8_t facility, uint8_t severity, const char* msg) {
     syslogMsg += " ";
 
     // MSGID
-    syslogMsg += "0";
+    syslogMsg += "-";
     syslogMsg += " ";
 
     // STRUCTURED DATA
     syslogMsg += "- ";
 
     // MESSAGE
-    syslogMsg += msg;
+    syslogMsg += text;
 
     udp.write((const uint8_t*)syslogMsg.c_str(), syslogMsg.length());
-    udp.endPacket();
+    bool ok = udp.endPacket() == 1;
+
+    xSemaphoreGive(udpMutex);
+    return ok;
 }
 
-#endif /* ENABLE_SYSLOG */
+#endif /*ENABLE_SYSLOG*/

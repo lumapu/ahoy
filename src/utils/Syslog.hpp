@@ -20,24 +20,24 @@
 
 #define SYSLOG_BUF_SIZE 255
 
-#define PRI_EMERGENCY 0
-#define PRI_ALERT     1
-#define PRI_CRITICAL  2
-#define PRI_ERROR     3
-#define PRI_WARNING   4
-#define PRI_NOTICE    5
-#define PRI_INFO      6
-#define PRI_DEBUG     7
+#define PRIORITY_EMERGENCY 0
+#define PRIORITY_ALERT     1
+#define PRIORITY_CRITICAL  2
+#define PRIORITY_ERROR     3
+#define PRIORITY_WARNING   4
+#define PRIORITY_NOTICE    5
+#define PRIORITY_INFO      6
+#define PRIORITY_DEBUG     7
 
-#define FAC_USER   1
-#define FAC_LOCAL0 16
-#define FAC_LOCAL1 17
-#define FAC_LOCAL2 18
-#define FAC_LOCAL3 19
-#define FAC_LOCAL4 20
-#define FAC_LOCAL5 21
-#define FAC_LOCAL6 22
-#define FAC_LOCAL7 23
+#define FACILITY_USER   1
+#define FACILITY_LOCAL0 16
+#define FACILITY_LOCAL1 17
+#define FACILITY_LOCAL2 18
+#define FACILITY_LOCAL3 19
+#define FACILITY_LOCAL4 20
+#define FACILITY_LOCAL5 21
+#define FACILITY_LOCAL6 22
+#define FACILITY_LOCAL7 23
 
 class DbgSyslog : public Component {
     public: /*types*/
@@ -50,20 +50,22 @@ class DbgSyslog : public Component {
         static constexpr uint8_t TaskPriority = 1; // 1 = low prio
         static constexpr int TaskCoreNumber = 1; // core 1
 
+        static constexpr size_t LogAppNameLength = 16;
         static constexpr size_t LogMsgLength = DebugPrint::LogMsgLength;
 
         struct LogMessage {
             uint8_t severity;
+            char appName[LogAppNameLength];
             // Syslog-Spezifikation (RFC3164 / RFC5424) emergency=0, alert=1, critical=2, error=3, warning=4, notice=5, info=6, debug=7
             char text[LogMsgLength];
         };
 
     public:
         DbgSyslog();
-        virtual ~DbgSyslog() = default;
+        ~DbgSyslog();
 
         void setup (const std::string devName, bool enabled, uint8_t syslogIp[4], uint16_t syslogPort);
-        static void worker(DbgSyslog* self);
+        static void worker(void* pvParameters);
         void loop(void);
 
         void setNetworkState(bool connected);
@@ -71,23 +73,25 @@ class DbgSyslog : public Component {
         void callback(const Level& level, const uint64_t& timestampMs, const Function& function, const char* text);
 
     private:
-        void log(uint8_t facility, uint8_t severity, const char* msg);
+        bool sendLog(uint8_t facility, uint8_t severity, const char* appName, const char* text);
 
     private:
-        bool enabled;
+        volatile bool enabled;
         std::string deviceName;
         IPAddress syslogServerIP;
         uint16_t syslogPort;
-        bool networkConnected;
+        volatile bool networkConnected;
+        SemaphoreHandle_t udpMutex;
+
         WiFiUDP udp;
 
-        TaskHandle_t taskHandle;
+        volatile TaskHandle_t taskHandle;
 
         uint32_t lostCnt;
 
         SwapBuffer<LogMessage, 15, LogTimeout> buffer;
 };
 
-#endif /* ENABLE_SYSLOG */
+#endif /*ENABLE_SYSLOG*/
 
-#endif /* __SYSLOG_H__ */
+#endif /*__SYSLOG_H__*/
