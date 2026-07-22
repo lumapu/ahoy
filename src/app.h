@@ -55,7 +55,9 @@
 #endif /*ENABLE_MQTT*/
 #include "utils/crc.h"
 #include "utils/DebugPrint.hpp"
-#include "utils/Syslog.hpp"
+#if defined(ENABLE_PLUGIN_SYSLOG)
+#include "plugins/syslog/Syslog.h"
+#endif
 #include "web/RestApi.h"
 #include "web/Protection.h"
 #include "plugins/SunEvents.hpp"
@@ -579,7 +581,7 @@ class app : public IApp, ComponentControl {
         WebServer web;
         RestApi api;
         Protection *protection;
-        #ifdef ENABLE_SYSLOG
+        #ifdef ENABLE_PLUGIN_SYSLOG
         DbgSyslog syslog;
         #endif
         std::vector<OnNetworkChange> networkChangeListeners;

@@ -38,6 +38,7 @@ class SettingChanges {
             Forecast    = 1 << 21,
             Cashflow    = 1 << 22,
             WireGuard   = 1 << 23,
+            Syslog      = 1 << 24,
         };
 
     public:

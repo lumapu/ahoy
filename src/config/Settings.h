@@ -33,6 +33,9 @@
 #include "SettingCmt.h"
 #include "SettingSun.h"
 #include "SettingSerial.h"
+#if defined(ENABLE_PLUGIN_SYSLOG)
+    #include "plugins/syslog/SettingSyslog.h"
+#endif
 #include "SettingLed.h"
 #if defined(ENABLE_PLUGIN_DISPLAY)
     #include "plugins/display/SettingDisplay.h"
@@ -93,6 +96,9 @@ class Settings {
             #endif
             SettingSun sun;
             SettingSerial serial;
+            #if defined(ENABLE_PLUGIN_SYSLOG)
+            SettingSyslog syslog;
+            #endif
             SettingLed led;
             SettingDtu dtu;
             SettingDisplay display;
@@ -210,8 +216,14 @@ class Settings {
         constexpr static bool HasWireGuardClient = false;
         #endif
 
+        #if defined(ENABLE_PLUGIN_SYSLOG)
+        constexpr static bool HasSyslog = true;
+        #else
+        constexpr static bool HasSyslog = false;
+        #endif
+
     private:
-        std::array<SettingBase*, 12 + HasUtilI2C + HasUtilStore + IsESP32 + HasEthernet + HasPowermeter + HasConsumer + HasZeroExport + HasBattery + HasForecast + HasCashflow + HasWireGuardClient> settings;
+        std::array<SettingBase*, 12 + HasUtilI2C + HasUtilStore + IsESP32 + HasEthernet + HasPowermeter + HasConsumer + HasZeroExport + HasBattery + HasForecast + HasCashflow + HasWireGuardClient + HasSyslog> settings;
         HmSystem *sys;
         SettingsUpdatedNotifier settingsUpdatedNotifier;
         bool bootDone;

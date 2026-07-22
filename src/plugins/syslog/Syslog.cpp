@@ -5,9 +5,9 @@
 
 #include <cassert>
 #include <algorithm>
-#include "Syslog.hpp"
+#include "Syslog.h"
 
-#ifdef ENABLE_SYSLOG
+#ifdef ENABLE_PLUGIN_SYSLOG
 
 DbgSyslog::DbgSyslog()
     : Component(Type::Syslog)
@@ -226,4 +226,4 @@ bool DbgSyslog::sendLog(uint8_t facility, uint8_t severity, const char* appName,
     return ok;
 }
 
-#endif /*ENABLE_SYSLOG*/
+#endif /*ENABLE_PLUGIN_SYSLOG*/

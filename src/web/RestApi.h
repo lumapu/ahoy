@@ -483,6 +483,9 @@ class RestApi {
             getRadioNrf(obj.createNestedObject(F("radioNrf")));
             getMqttInfo(obj.createNestedObject(F("mqtt")));
             getNetworkInfo(obj.createNestedObject(F("network")));
+            #if defined(ENABLE_PLUGIN_SYSLOG)
+            getSyslogInfo(obj.createNestedObject(F("syslog")));
+            #endif
             getMemoryInfo(obj.createNestedObject(F("memory")));
             #if defined(ESP32)
             getRadioCmtInfo(obj.createNestedObject(F("radioCmt")));
@@ -806,6 +809,18 @@ class RestApi {
             } else
                 obj[F("isconnected")] = false;
 
+        }
+        #endif
+
+        #if defined(ENABLE_PLUGIN_SYSLOG)
+        void getSyslogInfo(JsonObject obj) {
+            char ip[16];
+            snprintf(ip, sizeof(ip), "%u.%u.%u.%u", mConfig->syslog.ip[0], mConfig->syslog.ip[1], mConfig->syslog.ip[2], mConfig->syslog.ip[3]);
+
+            obj[F("en")] = mConfig->syslog.enabled;
+            obj[F("ip")] = ip;
+            obj[F("port")] = mConfig->syslog.port;
+            obj[F("hostname")] = mConfig->syslog.hostname.empty() ? mConfig->sys.deviceName : mConfig->syslog.hostname;
         }
         #endif
 

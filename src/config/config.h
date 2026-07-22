@@ -59,9 +59,6 @@
 // inverter simulation
 //#define ENABLE_SIMULATOR
 
-// to enable the syslog logging (will disable web-serial)
-//#define ENABLE_SYSLOG
-
 
 
 //-------------------------------------
@@ -249,14 +246,6 @@
 // maximum custom link length
 #define MAX_CUSTOM_LINK_LEN         100
 #define MAX_CUSTOM_LINK_TEXT_LEN    32
-// syslog settings
-#ifdef ENABLE_SYSLOG
-#define SYSLOG_HOST "<hostname-or-ip-address-of-syslog-server>"
-#define SYSLOG_APP  "ahoy"
-#define SYSLOG_FACILITY FAC_USER
-#define SYSLOG_PORT 514
-#endif
-
 #if __has_include("config_override.h")
     #include "config_override.h"
 #endif

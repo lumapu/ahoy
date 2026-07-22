@@ -31,6 +31,9 @@ Settings::Settings(HmSystem *sys, SettingsUpdatedNotifier notifier)
         #endif
         &this->cfg.sun,
         &this->cfg.serial,
+        #if defined(ENABLE_PLUGIN_SYSLOG)
+            &this->cfg.syslog,
+        #endif
         &this->cfg.led,
         &this->cfg.dtu,
         &this->cfg.display,
@@ -177,6 +180,11 @@ void Settings::toJson(JsonObject obj) {
 
 bool Settings::fromJson(JsonObject obj, bool fromFile) {
     SettingChanges changes;
+    #if defined(ENABLE_PLUGIN_SYSLOG)
+    if(fromFile && !obj.containsKey("syslog") && obj.containsKey("serial"))
+        this->cfg.syslog.fromLegacySerialJson(obj["serial"]);
+    #endif
+
     for (const auto& elm : settings) {
         if(obj.containsKey(elm->getKey())) {
             String before = getJsonString(elm);

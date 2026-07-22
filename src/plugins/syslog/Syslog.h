@@ -10,11 +10,11 @@
 
 #include <WiFi.h>
 #include <WiFiUdp.h>
-#include "DebugPrint.hpp"
+#include "../../utils/DebugPrint.hpp"
 
 //#include "../core/Component.hpp"
 
-#ifdef ENABLE_SYSLOG
+#ifdef ENABLE_PLUGIN_SYSLOG
 
 // #define SYSLOG_CLIENT_USE_WATCHDOG
 
@@ -92,6 +92,6 @@ class DbgSyslog : public Component {
         SwapBuffer<LogMessage, 15, LogTimeout> buffer;
 };
 
-#endif /*ENABLE_SYSLOG*/
+#endif /*ENABLE_PLUGIN_SYSLOG*/
 
 #endif /*__SYSLOG_H__*/

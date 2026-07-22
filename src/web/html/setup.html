@@ -920,11 +920,15 @@
                                         ml("input", {type: "button", value: "{#BTN_SEL_LOG_MODULES_STARTUP}", onclick: () => {getSerialModule(o.serial_modules)}}),
                                         ml("input", {type: "hidden", id: "module_mask", value: o.serial.module_mask})
                                     ]],
-                                    [ml("h2", {}, "{#SYSSERVER}"), "", "col-11 a-c", "col-1", false],
-                                    ["{#LOG_SYSSERVER}", checkbox("syslog", "", o.serial.syslog), ...cbClass],
-                                    ["{#LOG_SYSSERVER_IP}", ml("input", {type: "text", id: "syslog_ip", value: o.serial.syslog_ip})],
-                                    ["{#LOG_SYSSERVER_PORT}", ml("input", {type: "number", id: "syslog_port", value: o.serial.syslog_port, min: 0, max: 65535})]
                                 ]),
+                                /*IF_ENABLE_PLUGIN_SYSLOG*/
+                                grp("{#SYSSERVER}", "syslog", [
+                                    ["{#LOG_SYSSERVER}", checkbox("syslog_en", "", o.syslog.en), ...cbClass],
+                                    ["{#LOG_SYSSERVER_IP}", ml("input", {type: "text", id: "syslog_ip", value: o.syslog.ip})],
+                                    ["{#LOG_SYSSERVER_PORT}", ml("input", {type: "number", id: "syslog_port", value: o.syslog.port, min: 0, max: 65535})],
+                                    ["{#LOG_SYSSERVER_HOSTNAME}", ml("input", {type: "text", id: "syslog_hostname", value: o.syslog.hostname, placeholder: "{#LOG_SYSSERVER_HOSTNAME_HINT}"})]
+                                ]),
+                                /*ENDIF_ENABLE_PLUGIN_SYSLOG*/
                                 grp("Status LEDs", "led", [
                                     ["{#LED_AT_LEAST_ONE_PRODUCING}", select("led_d0", o.led.d0, getPins())],
                                     ["{#LED_MQTT_CONNECTED}", select("led_d1", o.led.d1, getPins())],
@@ -1380,11 +1384,16 @@
                         debug: get("debug"),
                         prv: get("prv"),
                         trc: get("trc"),
-                        module_mask: get("module_mask"),
-                        syslog: get("syslog"),
-                        syslog_ip: get("syslog_ip"),
-                        syslog_port: get("syslog_port")
+                        module_mask: get("module_mask")
                     },
+                    /*IF_ENABLE_PLUGIN_SYSLOG*/
+                    syslog: {
+                        en: get("syslog_en"),
+                        ip: get("syslog_ip"),
+                        port: get("syslog_port"),
+                        hostname: get("syslog_hostname")
+                    },
+                    /*ENDIF_ENABLE_PLUGIN_SYSLOG*/
                     dtu: {
                         intvl: get("dtu_intvl"),
                         resetTimeHour: get("resetTimeHour"),

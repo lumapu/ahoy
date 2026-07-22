@@ -93,7 +93,7 @@ void app::setup() {
 
     registerComponent(&Log, nullptr, [this]() { Log.loop(); });
     Log.setup(this, [this](const DebugPrint::Level& level, const uint64_t& timestamp, const DebugPrint::Function& function, const char* msg) {
-        #if defined(ENABLE_SYSLOG)
+        #if defined(ENABLE_PLUGIN_SYSLOG)
         this->syslog.callback(level, timestamp, function, msg);
         #endif
         #if defined(FEATURE_WEBSERIAL)
@@ -293,10 +293,10 @@ void app::setup() {
     this->protection = Protection::getInstance(mConfig->sys.adminPwd);
 
 
-    #ifdef ENABLE_SYSLOG
+    #ifdef ENABLE_PLUGIN_SYSLOG
     registerComponent(&syslog, [this]() {
-        this->syslog.setup(mConfig->sys.deviceName, mConfig->serial.syslogEnabled,
-                     mConfig->serial.syslogIp, mConfig->serial.syslogPort);
+        this->syslog.setup(mConfig->syslog.hostname.empty() ? mConfig->sys.deviceName : mConfig->syslog.hostname, mConfig->syslog.enabled,
+                     mConfig->syslog.ip, mConfig->syslog.port);
     });
     #endif
 
@@ -469,7 +469,7 @@ void app::onNetwork(bool connected) {
         }
     }
 
-    #if defined(ENABLE_SYSLOG)
+    #if defined(ENABLE_PLUGIN_SYSLOG)
     this->syslog.setNetworkState(connected);
     #endif
     #if defined(FEATURE_WEBSERIAL)
@@ -764,12 +764,14 @@ void app::onSettingsChanged(const SettingChanges& changes) {
         });
 
         reconfigureComponent(Component::Type::Communication);
-
-        #if defined(ENABLE_SYSLOG)
-        this->syslog.setup(mConfig->sys.deviceName, mConfig->serial.syslogEnabled,
-                     mConfig->serial.syslogIp, mConfig->serial.syslogPort);
-        #endif
     }
+
+    #if defined(ENABLE_PLUGIN_SYSLOG)
+    if (changes.isSet(SettingChange::Syslog)) {
+        this->syslog.setup(mConfig->syslog.hostname.empty() ? mConfig->sys.deviceName : mConfig->syslog.hostname, mConfig->syslog.enabled,
+                     mConfig->syslog.ip, mConfig->syslog.port);
+    }
+    #endif
 
     #if defined(ENABLE_MQTT)
     if(changes.isSet(SettingChange::Mqtt)) {

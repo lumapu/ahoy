@@ -27,9 +27,6 @@ class SettingSerial : public SettingBase {
         bool printWholeTrace;
         uint16_t module_mask;
 
-        bool syslogEnabled;
-        uint8_t syslogIp[4];
-        uint16_t syslogPort;
 };
 
 #endif /*__SETTING_SERIAL_H__*/

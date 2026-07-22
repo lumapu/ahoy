@@ -644,6 +644,20 @@
                     "nl": "syslog server port"
                 },
                 {
+                    "token": "LOG_SYSSERVER_HOSTNAME",
+                    "en": "Syslog hostname",
+                    "de": "Syslog-Hostname",
+                    "fr": "Nom d'h&ocirc;te Syslog",
+                    "nl": "Syslog-hostnaam"
+                },
+                {
+                    "token": "LOG_SYSSERVER_HOSTNAME_HINT",
+                    "en": "leave empty to use the DTU hostname",
+                    "de": "leer lassen, um den DTU-Hostnamen zu verwenden",
+                    "fr": "laisser vide pour utiliser le nom d'h&ocirc;te DTU",
+                    "nl": "leeg laten om de DTU-hostnaam te gebruiken"
+                },
+                {
                     "token": "NETWORK",
                     "en": "Network",
                     "de": "Netzwerk",
@@ -3699,6 +3713,34 @@
                     "de": "Ausf&uuml;hren",
                     "fr": "Ex&eacute;cuter",
                     "nl": "Uitvoeren"
+                },
+                {
+                    "token": "SYSSERVER",
+                    "en": "Syslog Server",
+                    "de": "Syslog Server",
+                    "fr": "Serveur Syslog",
+                    "nl": "Syslog Server"
+                },
+                {
+                    "token": "LOG_SYSSERVER_IP",
+                    "en": "syslog server IP address",
+                    "de": "Syslog-Server IP-Adresse",
+                    "fr": "adresse IP du serveur Syslog",
+                    "nl": "syslog server IP-adres"
+                },
+                {
+                    "token": "LOG_SYSSERVER_PORT",
+                    "en": "syslog server port",
+                    "de": "Syslog-Server Port",
+                    "fr": "port du serveur Syslog",
+                    "nl": "syslog serverpoort"
+                },
+                {
+                    "token": "LOG_SYSSERVER_HOSTNAME",
+                    "en": "Syslog hostname",
+                    "de": "Syslog-Hostname",
+                    "fr": "Nom d'h&ocirc;te Syslog",
+                    "nl": "Syslog-hostnaam"
                 }
             ]
         },

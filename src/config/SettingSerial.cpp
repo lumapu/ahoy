@@ -10,10 +10,6 @@ SettingSerial::SettingSerial()
     , privacyLog {true}
     , printWholeTrace {false}
     , module_mask {static_cast<uint16_t>(DebugPrint::Function::System) | static_cast<uint16_t>(DebugPrint::Function::Inverter)}
-
-    , syslogEnabled {false}
-    , syslogIp {0,0,0,0}
-    , syslogPort {514}
 {}
 
 const char* SettingSerial::getKey() {
@@ -26,18 +22,11 @@ SettingChanges::SettingChange SettingSerial::getChangeFlag() const {
 }
 
 void SettingSerial::toJson(JsonObject obj, bool includePassword) {
-    char buf[16];
-
     obj["debug"] = this->debug;
     obj["prv"] = (bool) this->privacyLog;
     obj["trc"] = (bool) this->printWholeTrace;
     obj["module_mask"] = this->module_mask;
 
-    obj["syslog"] = this->syslogEnabled;
-
-    ip2Char(this->syslogIp, buf);
-    obj["syslog_ip"] = String(buf);
-    obj["syslog_port"] = this->syslogPort;
 }
 
 void SettingSerial::fromJson(JsonObject obj, bool fromFile) {
@@ -46,8 +35,4 @@ void SettingSerial::fromJson(JsonObject obj, bool fromFile) {
     getVal<bool>(obj, "trc", &this->printWholeTrace);
     getVal<uint16_t>(obj, "module_mask", &this->module_mask);
 
-    getVal<bool>(obj, "syslog", &this->syslogEnabled);
-    if(obj.containsKey("syslog_ip"))
-        ip2Arr(this->syslogIp, obj["syslog_ip"].as<const char*>());
-    getVal<uint16_t>(obj, "syslog_port", &this->syslogPort);
 }

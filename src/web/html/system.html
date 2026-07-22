@@ -34,6 +34,9 @@
                     main.replaceChildren(
                         parseRadio(obj),
                         parseNetwork(obj.network, obj.generic),
+                        /*IF_ENABLE_PLUGIN_SYSLOG*/
+                        parseSyslog(obj.syslog),
+                        /*ENDIF_ENABLE_PLUGIN_SYSLOG*/
                         /*IF_ENABLE_PLUGIN_WIREGUARD*/
                         parseWireGuard(obj.network.wg),
                         /*ENDIF_ENABLE_PLUGIN_WIREGUARD*/
@@ -140,6 +143,24 @@
                     ...lines
                 ])
             }
+
+            /*IF_ENABLE_PLUGIN_SYSLOG*/
+            function parseSyslog(obj) {
+                const lines = obj.en ? [
+                    sysRow("{#ENABLED}", badge(true, "{#TRUE}")),
+                    sysRow("{#LOG_SYSSERVER_IP}", obj.ip),
+                    sysRow("{#LOG_SYSSERVER_PORT}", String(obj.port)),
+                    sysRow("{#LOG_SYSSERVER_HOSTNAME}", obj.hostname)
+                ] : [
+                    sysRow("{#SYSSERVER}", badge(false, "{#NOT} {#ENABLED}"))
+                ];
+
+                return ml("div", {}, [
+                    ml("h2", {}, "{#SYSSERVER}"),
+                    ...lines
+                ]);
+            }
+            /*ENDIF_ENABLE_PLUGIN_SYSLOG*/
 
             /*IF_ENABLE_PLUGIN_WIREGUARD*/
             function parseWireGuard(obj) {
