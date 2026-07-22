@@ -523,6 +523,7 @@ inline constexpr DataAssignment MitSeries4InputAssignment[] = {
 };
 constexpr uint8_t MitSeries4InputAssignmentListLength = arrayLength(MitSeries4InputAssignment);
 constexpr uint8_t MitSeries4InputAssignmentPayloadLength = 90;
+constexpr uint8_t MitSeries4InputAssignmentPayloadLengthNew = 94;
 
 //-------------------------------------
 // HMT-1600, HMT-1800, HMT-2000

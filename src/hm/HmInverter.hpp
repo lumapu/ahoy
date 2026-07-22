@@ -108,9 +108,10 @@ class Inverter : public HmInverterCommunication, AhoyInverterStats {
 
         void setAcPower(float value);
 
-        void initSystemConfigParser();
+        void refreshFirmwareDependentParsers();
 
     private:
+        void initSystemConfigParser();
         void initRealtimeDataParser();
 
     public:

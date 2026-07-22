@@ -420,14 +420,24 @@ const AhoyLib::Parser& Inverter::getParser(uint8_t cmd) const {
     }
 }
 
+void Inverter::refreshFirmwareDependentParsers() {
+    initSystemConfigParser();
+    initRealtimeDataParser();
+}
+
 void Inverter::initSystemConfigParser() {
     parserConfig.length = AhoyLib::SystemConfigParaAssignmentListLength;
     parserConfig.assign = (AhoyLib::DataAssignment*) AhoyLib::SystemConfigParaAssignment;
 
-    if(this->info.firmwareVersion > 20000) // new firmware versions require a different payload length
+    if((AhoyLib::Generation::MIT == this->info.generation) && (this->info.firmwareVersion >= 10400)) {
+        // MIT firmware versions >= 1.04.00 require the extended payload
         parserConfig.pyldLen = AhoyLib::SystemConfigParaAssignmentPayloadLengthNew;
-    else
+    } else if((AhoyLib::Generation::HMS == this->info.generation) && (this->info.firmwareVersion >= 20004)) {
+        // HMS firmware versions >= 2.00.04 require the extended payload
+        parserConfig.pyldLen = AhoyLib::SystemConfigParaAssignmentPayloadLengthNew;
+    } else {
         parserConfig.pyldLen = AhoyLib::SystemConfigParaAssignmentPayloadLength;
+    }
 }
 
 void Inverter::initRealtimeDataParser() {
@@ -463,7 +473,12 @@ void Inverter::initRealtimeDataParser() {
         } else if(AhoyLib::Generation::MIT == info.generation) {
             parserRealtimeDebug.length  = AhoyLib::MitSeries4InputAssignmentListLength;
             parserRealtimeDebug.assign  = (AhoyLib::DataAssignment*) AhoyLib::MitSeries4InputAssignment;
-            parserRealtimeDebug.pyldLen = AhoyLib::MitSeries4InputAssignmentPayloadLength;
+
+            // MIT firmware versions >= 1.04.00 use the extended realtime payload
+            if(info.firmwareVersion >= 10400)
+                parserRealtimeDebug.pyldLen = AhoyLib::MitSeries4InputAssignmentPayloadLengthNew;
+            else
+                parserRealtimeDebug.pyldLen = AhoyLib::MitSeries4InputAssignmentPayloadLength;
         }
     } else if (AhoyLib::AhoyInverterInfo::Type::INV_TYPE_6CH == info.getType()) {
         parserRealtimeDebug.length  = AhoyLib::HmtSeries6InputAssignmentListLength;

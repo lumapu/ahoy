@@ -151,7 +151,7 @@ bool InverterProcessor::processPayload(Inverter* iv, const uint8_t cmd, const ui
             iv->getIndex()
         ), 1.0f);
 
-        iv->initSystemConfigParser(); // firmware version dependent
+        iv->refreshFirmwareDependentParsers(); // firmware version dependent
 
         return true; // do not place info in central data class
     } else if(SystemConfigPara == cmd) {
