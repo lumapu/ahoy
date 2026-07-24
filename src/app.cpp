@@ -398,7 +398,7 @@ void app::setup() {
             this->cashflow.onNetworkConnectionChanged(connected);
         });
     });
-    #endif /*ENABLE_PLUGIN_CASHFLOW*/s
+    #endif /*ENABLE_PLUGIN_CASHFLOW*/
 
 
     registerComponent(&this->led, [this]() {
