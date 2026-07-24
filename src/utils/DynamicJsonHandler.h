@@ -32,7 +32,6 @@ public:
     size_t size() const;
 
 private:
-#warning("getMaxAllocHeap used here, ensure sufficient memory is available!")
     DynamicJsonDocument doc;
     static constexpr size_t min_size = 256;
     const size_t max_size = ah::getMaxAllocHeap() / 2; // Max RAM : 2 = da es für resizeDocument eng werden könnte?

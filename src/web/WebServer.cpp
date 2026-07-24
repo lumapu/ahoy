@@ -205,7 +205,6 @@ void WebServer::setup(Settings::Config *config
                 webSocket.end()
             );
         } else if (type == WS_EVT_DATA) {
-#warning("getMaxAllocHeap used here, ensure sufficient memory is available!")
             DynamicJsonDocument json(512);
             DeserializationError error = deserializeJson(json, data, len);
             if (!error) {

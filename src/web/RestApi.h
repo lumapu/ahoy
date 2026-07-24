@@ -235,7 +235,6 @@ class RestApi {
             Log.verbose(DebugPrint::Function::Web, "total size: %d", total);
             Log.verbose(DebugPrint::Function::Web, "json size: %d", json.memoryUsage());
 
-#warning("getMaxAllocHeap used here, ensure sufficient memory is available!")
             DynamicJsonDocument* doc;
             if(json.is<JsonObject>()) {
                 if(!err) {
@@ -247,7 +246,6 @@ class RestApi {
                     else if(path == "setup")
                         doc = apiSetup(obj, request->client()->remoteIP().toString().c_str());
                     else {
-#warning("getMaxAllocHeap used here, ensure sufficient memory is available!")
                         doc = new DynamicJsonDocument(1000);
                         JsonObject jsonOut = doc->to<JsonObject>();
                         jsonOut[F("success")] = false;
@@ -256,7 +254,6 @@ class RestApi {
                     // Ensure root JsonObject is initialized and retained (avoid compiler optimization side-effects)
 //                    JsonObject jsonOut = doc->as<JsonObject>();
                 } else {
-#warning("getMaxAllocHeap used here, ensure sufficient memory is available!")
                     doc = new DynamicJsonDocument(1000);
                     JsonObject jsonOut = doc->as<JsonObject>();
                     switch (err.code()) {
@@ -269,7 +266,6 @@ class RestApi {
                     jsonOut[F("success")] = false;
                 }
             } else {
-#warning("getMaxAllocHeap used here, ensure sufficient memory is available!")
                 doc = new DynamicJsonDocument(1000);
                 JsonObject jsonOut = doc->to<JsonObject>();
                 jsonOut[F("error")] = F(DESER_FAILED);
@@ -1025,7 +1021,6 @@ class RestApi {
         }
 
         DynamicJsonDocument* apiInfo(JsonObject jsonIn, const char *clientIP) {
-#warning("getMaxAllocHeap used here, ensure sufficient memory is available!")
             DynamicJsonDocument* doc = new DynamicJsonDocument(5000);
             JsonObject jsonOut = doc->to<JsonObject>();
 
@@ -1070,7 +1065,6 @@ class RestApi {
         }
 
         DynamicJsonDocument* apiCtrl(JsonObject jsonIn, const char *clientIP) {
-#warning("getMaxAllocHeap used here, ensure sufficient memory is available!")
             DynamicJsonDocument* doc = new DynamicJsonDocument(1000);
             JsonObject jsonOut = doc->to<JsonObject>();
 
@@ -1167,13 +1161,11 @@ class RestApi {
 
         DynamicJsonDocument* apiSetup(JsonObject jsonIn, const char *clientIP) {
             const String cmd = jsonIn["cmd"];
-#warning("getMaxAllocHeap used here, ensure sufficient memory is available!")
             DynamicJsonDocument* doc;
 
             if(cmd == F("get_config"))
                 doc = new DynamicJsonDocument(ah::getMaxAllocHeap());
             else
-#warning("getMaxAllocHeap used here, ensure sufficient memory is available!")
                 doc = new DynamicJsonDocument(1000);
 
             JsonObject jsonOut = doc->to<JsonObject>();
