@@ -45,8 +45,10 @@ struct RTCstorage {
     std::array<tristate, MaxRtcStorageBattery> state {};
 
     // Plugins - History
+    #if defined(ENABLE_PLUGIN_HISTORY)
     Storage_graphPower graphPower {};
     Storage_graphYield graphYield {};
+    #endif /*ENABLE_PLUGIN_HISTORY*/
 };
 
 #endif /*ENABLE_UTIL_RTCMEMORY*/

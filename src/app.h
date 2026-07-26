@@ -386,7 +386,9 @@ class app : public IApp, ComponentControl {
             #if defined(ENABLE_PLUGIN_ZEROEXPORT)
                 unregisterComponent(Component::Type::ZeroExport);
             #endif
+            #if defined(ENABLE_UTIL_RTCMEMORY)
             RTCmemory::instance().reset();
+            #endif /*ENABLE_UTIL_RTCMEMORY*/
         }
 
         uint32_t getSunrise() override {
