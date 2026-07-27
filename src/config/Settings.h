@@ -101,7 +101,9 @@ class Settings {
             #endif
             SettingLed led;
             SettingDtu dtu;
+            #if defined(ENABLE_PLUGIN_DISPLAY)
             SettingDisplay display;
+            #endif /*ENABLE_PLUGIN_DISPLAY*/
             SettingWeb web;
             #if defined(ENABLE_PLUGIN_POWERMETER)
             SettingPowermeter powermeter;

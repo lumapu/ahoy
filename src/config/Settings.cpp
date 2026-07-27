@@ -36,7 +36,9 @@ Settings::Settings(HmSystem *sys, SettingsUpdatedNotifier notifier)
         #endif
         &this->cfg.led,
         &this->cfg.dtu,
+        #if defined(ENABLE_PLUGIN_DISPLAY)
         &this->cfg.display,
+        #endif /*ENABLE_PLUGIN_DISPLAY*/
         &this->cfg.web
         #if defined(ENABLE_PLUGIN_POWERMETER)
             , &this->cfg.powermeter
