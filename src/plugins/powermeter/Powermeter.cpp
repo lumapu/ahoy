@@ -125,37 +125,37 @@ void Powermeter::loop() {
                         case PowermeterCfg::PowermeterType::Shelly:
                             this->loop_Type_Shelly(cfg, cfgId, cfgGeneration);
                             break;
-                    #endif /* defined(ENABLE_PLUGIN_POWERMETER_TYPE_SHELLY) */
+                    #endif /*ENABLE_PLUGIN_POWERMETER_TYPE_SHELLY*/
 
                     #if defined(ENABLE_PLUGIN_POWERMETER_TYPE_TASMOTA)
                         case PowermeterCfg::PowermeterType::Tasmota:
                             this->loop_Type_Tasmota(cfg, cfgId, cfgGeneration);
                             break;
-                    #endif /* defined(ENABLE_PLUGIN_POWERMETER_TYPE_TASMOTA) */
+                    #endif /*ENABLE_PLUGIN_POWERMETER_TYPE_TASMOTA*/
 
                     #if defined(ENABLE_PLUGIN_POWERMETER_TYPE_MQTT)
                         case PowermeterCfg::PowermeterType::Mqtt:
                             this->loop_Type_Mqtt(cfg, cfgId, cfgGeneration);
                             break;
-                    #endif /* defined(ENABLE_PLUGIN_POWERMETER_TYPE_MQTT) */
+                    #endif /*ENABLE_PLUGIN_POWERMETER_TYPE_MQTT*/
 
                     #if defined(ENABLE_PLUGIN_POWERMETER_TYPE_HICHI)
                         case PowermeterCfg::PowermeterType::Hichi:
                             this->loop_Type_Hichi(cfg, cfgId, cfgGeneration);
                             break;
-                    #endif /* defined(ENABLE_PLUGIN_POWERMETER_TYPE_HICHI) */
+                    #endif /*ENABLE_PLUGIN_POWERMETER_TYPE_HICHI*/
 
                     #if defined(ENABLE_PLUGIN_POWERMETER_TYPE_TIBBER)
                         case PowermeterCfg::PowermeterType::Tibber:
                             this->loop_Type_Tibber(cfg, cfgId, cfgGeneration);
                             break;
-                    #endif /* defined(ENABLE_PLUGIN_POWERMETER_TYPE_TIBBER) */
+                    #endif /*ENABLE_PLUGIN_POWERMETER_TYPE_TIBBER*/
 
                     #if defined(ENABLE_PLUGIN_POWERMETER_TYPE_SHRDZM)
                         case PowermeterCfg::PowermeterType::Shrdzm:
                             this->loop_Type_Shrdzm(cfg, cfgId, cfgGeneration);
                             break;
-                    #endif /* defined(ENABLE_PLUGIN_POWERMETER_TYPE_SHRDZM) */
+                    #endif /*ENABLE_PLUGIN_POWERMETER_TYPE_SHRDZM*/
 
                     default:
                         break;
@@ -225,14 +225,21 @@ void Powermeter::loop_Type_Shelly(PowermeterCfg& cfg, uint8_t cfgId, uint8_t cfg
             httpQueue->add(cfg.url, "", HttpClientQueue::AcceptType::All, [this, cfgId, cfgGeneration](uint32_t queueId, int returnCode, std::string payload) {
                 PowermeterCfg* cfg = findCfgById(cfgId);
 
-                Log.debug(DebugPrint::Function::Powermeter, "pm: loop: cfg: %d - Request received response", cfg->id);
-
-                if (!cfg || (cfg->generation != cfgGeneration)) {
+                if (!cfg) {
                     Log.error(DebugPrint::Function::Powermeter, "cfg %d - Request cfg not found", cfg->id);
                     cfg->state = PowermeterCfg::state_t::FAILED;
                     cfg->wait = minWaitTime;
                     return;
                 }
+
+                if (cfg->generation != cfgGeneration) {
+                    Log.error(DebugPrint::Function::Powermeter, "cfg %d - Request cfg-generation wrong", cfg->id);
+                    cfg->state = PowermeterCfg::state_t::FAILED;
+                    cfg->wait = minWaitTime;
+                    return;
+                }
+
+                Log.debug(DebugPrint::Function::Powermeter, "pm: loop: cfg: %d - Request received response", cfg->id);
 
                 if (returnCode != this->HttpCodeOk) {
                     Log.error(DebugPrint::Function::Powermeter, "loop: cfg: %d - Request %d received error: %d", cfg->id, queueId, returnCode);
@@ -337,7 +344,7 @@ void Powermeter::loop_Type_Shelly(PowermeterCfg& cfg, uint8_t cfgId, uint8_t cfg
 
     }
 }
-#endif /* defined(ENABLE_PLUGIN_POWERMETER_TYPE_SHELLY) */
+#endif /*ENABLE_PLUGIN_POWERMETER_TYPE_SHELLY*/
 
 
 
@@ -359,7 +366,7 @@ void Powermeter::loop_Type_Tasmota(PowermeterCfg& cfg, uint8_t cfgId, uint8_t cf
             break;
     }
 }
-#endif /* defined(ENABLE_PLUGIN_POWERMETER_TYPE_TASMOTA) */
+#endif /*ENABLE_PLUGIN_POWERMETER_TYPE_TASMOTA*/
 
 
 
@@ -393,7 +400,7 @@ void Powermeter::loop_Type_Mqtt(PowermeterCfg& cfg, uint8_t cfgId, uint8_t cfgGe
 //            break;
 //    }
 }
-#endif /* defined(ENABLE_PLUGIN_POWERMETER_TYPE_MQTT) */
+#endif /*ENABLE_PLUGIN_POWERMETER_TYPE_MQTT*/
 
 
 
@@ -415,7 +422,7 @@ void Powermeter::loop_Type_Hichi(PowermeterCfg& cfg, uint8_t cfgId, uint8_t cfgG
             break;
     }
 }
-#endif /* defined(ENABLE_PLUGIN_POWERMETER_TYPE_HICHI) */
+#endif /*ENABLE_PLUGIN_POWERMETER_TYPE_HICHI*/
 
 
 
@@ -467,12 +474,21 @@ void Powermeter::loop_Type_Tibber(PowermeterCfg& cfg, uint8_t cfgId, uint8_t cfg
             httpQueue->add(cfg.url, "", HttpClientQueue::AcceptType::All, [this, cfgId, cfgGeneration](uint32_t queueId, int returnCode, std::string payload) {
                 PowermeterCfg* cfg = findCfgById(cfgId);
 
-                Log.info(DebugPrint::Function::Powermeter, "loop: cfg: %d - Request received response", cfg->id);
-
-                if (!cfg || (cfg->generation != cfgGeneration)) {
-                    Log.info(DebugPrint::Function::Powermeter, "cfg %d - Request cfg not found", cfg->id);
+                if (!cfg) {
+                    Log.error(DebugPrint::Function::Powermeter, "cfg %d - Request cfg not found", cfg->id);
+                    cfg->state = PowermeterCfg::state_t::FAILED;
+                    cfg->wait = minWaitTime;
                     return;
                 }
+
+                if (cfg->generation != cfgGeneration) {
+                    Log.error(DebugPrint::Function::Powermeter, "cfg %d - Request cfg-generation wrong", cfg->id);
+                    cfg->state = PowermeterCfg::state_t::FAILED;
+                    cfg->wait = minWaitTime;
+                    return;
+                }
+
+                Log.info(DebugPrint::Function::Powermeter, "loop: cfg: %d - Request received response", cfg->id);
 
                 if (returnCode != this->HttpCodeOk) {
                     Log.info(DebugPrint::Function::Powermeter, "loop: cfg: %d - Request %d received error: %d", cfg->id, queueId, returnCode);
@@ -575,7 +591,7 @@ void Powermeter::loop_Type_Tibber(PowermeterCfg& cfg, uint8_t cfgId, uint8_t cfg
 
     }
 }
-#endif /* defined(ENABLE_PLUGIN_POWERMETER_TYPE_TIBBER) */
+#endif /*ENABLE_PLUGIN_POWERMETER_TYPE_TIBBER*/
 
 
 
@@ -627,12 +643,21 @@ void Powermeter::loop_Type_Shrdzm(PowermeterCfg& cfg, uint8_t cfgId, uint8_t cfg
             httpQueue->add(cfg.url, "", HttpClientQueue::AcceptType::All, [this, cfgId, cfgGeneration](uint32_t queueId, int returnCode, std::string payload) {
                 PowermeterCfg* cfg = findCfgById(cfgId);
 
-                Log.info(DebugPrint::Function::Powermeter, "loop: cfg: %d - Request received response", cfg->id);
-
-                if (!cfg || (cfg->generation != cfgGeneration)) {
-                    Log.info(DebugPrint::Function::Powermeter, "cfg %d - Request cfg not found", cfg->id);
+                if (!cfg) {
+                    Log.error(DebugPrint::Function::Powermeter, "cfg %d - Request cfg not found", cfg->id);
+                    cfg->state = PowermeterCfg::state_t::FAILED;
+                    cfg->wait = minWaitTime;
                     return;
                 }
+
+                if (cfg->generation != cfgGeneration) {
+                    Log.error(DebugPrint::Function::Powermeter, "cfg %d - Request cfg-generation wrong", cfg->id);
+                    cfg->state = PowermeterCfg::state_t::FAILED;
+                    cfg->wait = minWaitTime;
+                    return;
+                }
+
+                Log.info(DebugPrint::Function::Powermeter, "loop: cfg: %d - Request received response", cfg->id);
 
                 if (returnCode != this->HttpCodeOk) {
                     Log.info(DebugPrint::Function::Powermeter, "loop: cfg: %d - Request %d received error: %d", cfg->id, queueId, returnCode);
@@ -737,7 +762,7 @@ void Powermeter::loop_Type_Shrdzm(PowermeterCfg& cfg, uint8_t cfgId, uint8_t cfg
 
     }
 }
-#endif /* defined(ENABLE_PLUGIN_POWERMETER_TYPE_SHRDZM) */
+#endif /*ENABLE_PLUGIN_POWERMETER_TYPE_SHRDZM*/
 
 
 
@@ -909,7 +934,7 @@ void Powermeter::handlePowerPayload(const std::string& topic, const std::string&
 
     handleMqttSendData(cfg, mqttKey, value, 1);
 }
-#endif /* ENABLE_PLUGIN_POWERMETER_TYPE_MQTT */
+#endif /*ENABLE_PLUGIN_POWERMETER_TYPE_MQTT*/
 
 
 
@@ -933,7 +958,7 @@ void Powermeter::handleEnergyTopic(const std::string& topic, const std::string& 
 
     handleMqttSendData(cfg, mqttKey, value, 3);
 }
-#endif /* ENABLE_PLUGIN_POWERMETER_TYPE_MQTT */
+#endif /*ENABLE_PLUGIN_POWERMETER_TYPE_MQTT*/
 
 
 
@@ -960,7 +985,7 @@ void Powermeter::handleMqttSendData(PowermeterCfg& cfg, const std::string& mqttK
         }
     }
 }
-#endif /* ENABLE_PLUGIN_POWERMETER_TYPE_MQTT */
+#endif /*ENABLE_PLUGIN_POWERMETER_TYPE_MQTT*/
 
 
 
@@ -1009,8 +1034,8 @@ void Powermeter::sendData(PowermeterCfg* cfg) {
         }
     }
 }
-#endif /* ENABLE_PLUGIN_POWERMETER_TYPE_MQTT */
+#endif /*ENABLE_MQTT*/
 
 
 
-#endif /* #if defined(ENABLE_PLUGIN_POWERMETER) */
+#endif /*ENABLE_PLUGIN_POWERMETER*/
