@@ -25,13 +25,13 @@ CmtRadio::CmtRadio(SettingCmt *cfg)
     this->type = Component::Type::CmtRadio;
 }
 
-void CmtRadio::setup() {
+void CmtRadio::setup(uint8_t region) {
     if(!cfg->enabled)
         return;
     mTxBuf.fill(0);
 
     this->cmt.setup(cfg->pinSclk, cfg->pinSdio, cfg->pinCsb, cfg->pinFcsb);
-    reset(static_cast<RegionCfg>(0));
+    reset(static_cast<RegionCfg>(region));
 }
 
 void CmtRadio::loop() {
@@ -149,15 +149,23 @@ void CmtRadio::catchInverter(Inverter *iv, uint8_t toCh) {
     this->catchIvCh = 1;
     this->catchIvToCh = toCh;
 
+    Log.info(DebugPrint::Function::Inverter,
+        "Catch scan %.2f-%.2f MHz, target %.2f MHz",
+        this->cmt.channel2FreqMHz(0),
+        this->cmt.channel2FreqMHz(this->cmt.getMaxChannels() - 1),
+        this->cmt.channel2FreqMHz(toCh));
+
     this->cmt.switchChannel(0);
     sendSwitchChCmd(iv, toCh);
 }
 
 void CmtRadio::catchInverterLoop() {
+    const uint8_t scanEnd = this->cmt.getMaxChannels();
+
     this->cmt.switchChannel(this->catchIvCh);
     sendSwitchChCmd(this->catchIv, this->catchIvToCh);
 
-    if(++this->catchIvCh == 0x29) {
+    if(++this->catchIvCh >= scanEnd) {
         this->cmt.switchChannel(this->catchIvToCh);
         this->catchIv = nullptr;
     }

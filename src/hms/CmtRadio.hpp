@@ -18,7 +18,7 @@ class CmtRadio : public Radio {
         CmtRadio(SettingCmt *cfg);
         virtual ~CmtRadio() = default;
 
-        void setup();
+        void setup(uint8_t region = 0);
         void loop() override;
 
         void setRegion(uint8_t region = 0);

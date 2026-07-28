@@ -52,7 +52,9 @@ AhoyInverterInfo::AhoyInverterInfo(const HmSerial &serial)
             switch(this->serial.b[4] & 0x0f) {
                 default:
                 case 0x01: this->generation = Generation::HM; break;
-                case 0x04: this->generation = Generation::HMS; break;
+                case 0x04:
+                    [[fallthrough]];
+                case 0x06: this->generation = Generation::HMS; break; // HMS, including HMS-800 prefix 1146
             }
             break;
         case 0x13: this->generation = Generation::HMT;    break;
@@ -60,6 +62,8 @@ AhoyInverterInfo::AhoyInverterInfo(const HmSerial &serial)
             this->generation = Generation::HMS;
             if(this->serial.b[4] == 0x10)
                 this->numCh = 2; // HMS1000-2T / HMS800-2T
+            else if(this->serial.b[4] == 0x20)
+                this->numCh = 4; // HMS1600-4T with serial prefix 1420
             break;
         case 0x15:
             //if(this->serial.b[4] == 0x20) {
@@ -90,6 +94,14 @@ AhoyInverterInfo::AhoyInverterInfo(const HmSerial &serial)
             default:
                 break;
         }
+    }
+
+    // HMS-1600-4T serials with prefix 1420 do not follow the generic
+    // channel-count encoding in the high nibble of serial.b[4]. Force the
+    // correct number of DC inputs after the generic detection as a safeguard.
+    if((this->serial.b[5] == 0x14) && (this->serial.b[4] == 0x20)) {
+        this->generation = Generation::HMS;
+        this->numCh = 4;
     }
 
     // get production year

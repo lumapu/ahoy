@@ -497,7 +497,20 @@ class Cmt2300a {
         }
 
         uint8_t getMaxChannels() {
-            return 0x28;
+            // Number of valid 250 kHz channels, including both range limits.
+            // Europe:  860.00 .. 870.00 MHz -> channels 0 .. 40  (41)
+            // USA:     905.00 .. 925.00 MHz -> channels 0 .. 80  (81)
+            // Brazil:  915.00 .. 928.00 MHz -> channels 0 .. 52  (53)
+            switch(this->regionCfg) {
+                default:
+                    [[fallthrough]];
+                case RegionCfg::EUROPE:
+                    return 41;
+                case RegionCfg::USA:
+                    return 81;
+                case RegionCfg::BRAZIL:
+                    return 53;
+            }
         }
 
     private:

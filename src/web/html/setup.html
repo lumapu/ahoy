@@ -469,9 +469,18 @@
                     cmtPa.push([i, String(i-10) + " dBm"]);
                 }
 
+                var cmtFreqRanges = [
+                    [860, 870], // Europe
+                    [905, 925], // USA / Indonesia
+                    [915, 928]  // Brazil
+                ]
+                var cmtFreqRange = cmtFreqRanges[Number(settings.sys.region)] || cmtFreqRanges[0]
+                var cmtBaseFreq = cmtFreqRange[0]
+                var cmtMaxFreq = cmtFreqRange[1]
+
                 var i = 0
-                while(870 >= (860 + i * 0.25)) {
-                    cmtFreq.push([i, freqFmt.format(860 + i * 0.25) + " MHz"])
+                while(cmtMaxFreq >= (cmtBaseFreq + i * 0.25)) {
+                    cmtFreq.push([i, freqFmt.format(cmtBaseFreq + i * 0.25) + " MHz"])
                     i++
                 }
                 /*ENDIF_ESP32*/
@@ -551,6 +560,8 @@
                         }
                         if((sn & 0xffff) == 0x1410)
                             channels = 2;
+                        if((sn & 0xffff) == 0x1420)
+                            channels = 4;
                         if((sn & 0xffff) == 0x1520)
                             channels = 4;
                         for(var i = 0; i < 6; i++) {
@@ -563,7 +574,8 @@
                             case 0x1100:
                                 switch(sn & 0x000f) {
                                     case 0x0004:
-                                    case 0x0005: isNrf = false; break;
+                                    case 0x0005:
+                                    case 0x0006: isNrf = false; break;
                                     default:     isNrf = true; break;
                                 }
                                 break;

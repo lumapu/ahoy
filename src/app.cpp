@@ -697,6 +697,13 @@ void app::getSubscriptionList(JsonObject obj) {
 #endif
 
 void app::onSettingsChanged(const SettingChanges& changes) {
+    if(changes.isSet(SettingChange::System)) {
+        mSys.loopThroughRadios([this](Radio* radio) {
+            if(Radio::Type::CMT == radio->getRadioType())
+                static_cast<CmtRadio*>(radio)->setRegion(mConfig->sys.region);
+        });
+    }
+
     if(changes.isSet(SettingChange::Dtu)) {
         Timer.resetTickerByType(Scheduler::Type::InverterInterval);
         Timer.every([this]() { tickSend(); }, mConfig->dtu.sendInterval, Scheduler::Type::InverterInterval);
@@ -750,7 +757,7 @@ void app::onSettingsChanged(const SettingChanges& changes) {
         if(mConfig->cmt.enabled) {
             auto cmtRadio = std::make_unique<CmtRadio>(&mConfig->cmt);
             cmtRadio->setDebugOptions(mConfig->serial.debug, mConfig->serial.privacyLog, mConfig->serial.printWholeTrace);
-            cmtRadio->setup();
+            cmtRadio->setup(mConfig->sys.region);
 
             mSys.addRadio(std::move(cmtRadio));
         } else {
