@@ -226,14 +226,14 @@ void Powermeter::loop_Type_Shelly(PowermeterCfg& cfg, uint8_t cfgId, uint8_t cfg
                 PowermeterCfg* cfg = findCfgById(cfgId);
 
                 if (!cfg) {
-                    Log.error(DebugPrint::Function::Powermeter, "cfg %d - Request cfg not found", cfg->id);
+                    Log.error(DebugPrint::Function::Powermeter, "cfg %d - Request cfg not found", cfgId);
                     cfg->state = PowermeterCfg::state_t::FAILED;
                     cfg->wait = minWaitTime;
                     return;
                 }
 
                 if (cfg->generation != cfgGeneration) {
-                    Log.error(DebugPrint::Function::Powermeter, "cfg %d - Request cfg-generation wrong", cfg->id);
+                    Log.debug(DebugPrint::Function::Powermeter, "cfg %d - Ignoring response for outdated configuration", cfgId);
                     cfg->state = PowermeterCfg::state_t::FAILED;
                     cfg->wait = minWaitTime;
                     return;
@@ -475,14 +475,14 @@ void Powermeter::loop_Type_Tibber(PowermeterCfg& cfg, uint8_t cfgId, uint8_t cfg
                 PowermeterCfg* cfg = findCfgById(cfgId);
 
                 if (!cfg) {
-                    Log.error(DebugPrint::Function::Powermeter, "cfg %d - Request cfg not found", cfg->id);
+                    Log.error(DebugPrint::Function::Powermeter, "cfg %d - Request cfg not found", cfgId);
                     cfg->state = PowermeterCfg::state_t::FAILED;
                     cfg->wait = minWaitTime;
                     return;
                 }
 
                 if (cfg->generation != cfgGeneration) {
-                    Log.error(DebugPrint::Function::Powermeter, "cfg %d - Request cfg-generation wrong", cfg->id);
+                    Log.debug(DebugPrint::Function::Powermeter, "cfg %d - Ignoring response for outdated configuration", cfgId);
                     cfg->state = PowermeterCfg::state_t::FAILED;
                     cfg->wait = minWaitTime;
                     return;
@@ -644,14 +644,14 @@ void Powermeter::loop_Type_Shrdzm(PowermeterCfg& cfg, uint8_t cfgId, uint8_t cfg
                 PowermeterCfg* cfg = findCfgById(cfgId);
 
                 if (!cfg) {
-                    Log.error(DebugPrint::Function::Powermeter, "cfg %d - Request cfg not found", cfg->id);
+                    Log.error(DebugPrint::Function::Powermeter, "cfg %d - Request cfg not found", cfgId);
                     cfg->state = PowermeterCfg::state_t::FAILED;
                     cfg->wait = minWaitTime;
                     return;
                 }
 
                 if (cfg->generation != cfgGeneration) {
-                    Log.error(DebugPrint::Function::Powermeter, "cfg %d - Request cfg-generation wrong", cfg->id);
+                    Log.debug(DebugPrint::Function::Powermeter, "cfg %d - Ignoring response for outdated configuration", cfgId);
                     cfg->state = PowermeterCfg::state_t::FAILED;
                     cfg->wait = minWaitTime;
                     return;
