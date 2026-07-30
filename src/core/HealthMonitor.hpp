@@ -47,7 +47,7 @@ class HealthMonitor {
 
             obj["lps"] = currentLps;
 
-            JsonObject avg = obj.createNestedObject("us");
+            JsonObject avg = obj["us"].to<JsonObject>();
             avg["avg1"] = avg1;
             avg["avg5"] = avg5;
             avg["avg15"] = avg15;

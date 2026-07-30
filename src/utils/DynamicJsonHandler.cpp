@@ -1,8 +1,6 @@
 #include "DynamicJsonHandler.h"
 
-DynamicJsonHandler::DynamicJsonHandler()
-    : doc(min_size)
-{}
+DynamicJsonHandler::DynamicJsonHandler() = default;
 
 String DynamicJsonHandler::toString() {
     if (doc.isNull()) return "{}";
@@ -16,16 +14,5 @@ void DynamicJsonHandler::clear() {
 }
 
 size_t DynamicJsonHandler::size() const {
-    return doc.memoryUsage();
-}
-
-void DynamicJsonHandler::resizeDocument(size_t requiredSize) {
-    if (requiredSize > max_size) {
-        Log.warn(DebugPrint::Function::System, "DynamicJsonHandler::resizeDocument: Error requiredSize %d > max_size %d", requiredSize, max_size);
-        return;
-    }
-    size_t newCapacity = std::min(std::max(static_cast<size_t>(requiredSize * 1.5), min_size), max_size);
-    DynamicJsonDocument newDoc(newCapacity);
-    newDoc.set(doc); // Bestehende Daten kopieren
-    doc = std::move(newDoc);
+    return measureJson(doc);
 }

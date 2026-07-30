@@ -164,12 +164,8 @@ class RestApi {
             else
                 mHeapFrag = 0;
 
-            #if defined(CONFIG_IDF_TARGET_ESP32S3)
-            AsyncJsonResponse* response = new AsyncJsonResponse(false, 20000);
-            #else
-            AsyncJsonResponse* response = new AsyncJsonResponse(false, 12000);
-            #endif
-            JsonObject root = response->getRoot();
+            JsonDocument responseDoc;
+            JsonObject root = responseDoc.to<JsonObject>();
 
             String path = request->url().substring(5);
             if(path == "system") getSysInfo(request, root);
@@ -203,10 +199,12 @@ class RestApi {
                 handlePathWithId(path, "inverter/grid/",   [this, &root](uint8_t id) { getGridProfile(root, id); });
             }
 
-            //DPRINTLN(DBG_INFO, "API mem usage: " + String(root.memoryUsage()));
+            String responseBody;
+            serializeJson(responseDoc, responseBody);
+
+            AsyncWebServerResponse* response = request->beginResponse(200, "application/json", responseBody);
             response->addHeader("Access-Control-Allow-Origin", "*");
             response->addHeader("Access-Control-Allow-Headers", "content-type");
-            response->setLength();
             request->send(response);
         }
 
@@ -227,15 +225,14 @@ class RestApi {
             else
                 mTmpBuf[total] = '\0';
 
-            DynamicJsonDocument json(ah::getMaxAllocHeap());
+            JsonDocument json;
             DeserializationError err = deserializeJson(json, reinterpret_cast<const char*>(mTmpBuf), total);
             delete[] mTmpBuf;
             mTmpBuf = nullptr;
-            json.shrinkToFit();
             Log.verbose(DebugPrint::Function::Web, "total size: %d", total);
-            Log.verbose(DebugPrint::Function::Web, "json size: %d", json.memoryUsage());
+            Log.verbose(DebugPrint::Function::Web, "json serialized size: %u", static_cast<unsigned>(measureJson(json)));
 
-            DynamicJsonDocument* doc;
+            JsonDocument* doc = nullptr;
             if(json.is<JsonObject>()) {
                 if(!err) {
                     JsonObject obj = json.as<JsonObject>();
@@ -246,7 +243,7 @@ class RestApi {
                     else if(path == "setup")
                         doc = apiSetup(obj, request->client()->remoteIP().toString().c_str());
                     else {
-                        doc = new DynamicJsonDocument(1000);
+                        doc = new JsonDocument();
                         JsonObject jsonOut = doc->to<JsonObject>();
                         jsonOut[F("success")] = false;
                         jsonOut[F("error")]   = F(PATH_NOT_FOUND) + path;
@@ -254,7 +251,7 @@ class RestApi {
                     // Ensure root JsonObject is initialized and retained (avoid compiler optimization side-effects)
 //                    JsonObject jsonOut = doc->as<JsonObject>();
                 } else {
-                    doc = new DynamicJsonDocument(1000);
+                    doc = new JsonDocument();
                     JsonObject jsonOut = doc->as<JsonObject>();
                     switch (err.code()) {
                         case DeserializationError::Ok: break;
@@ -266,12 +263,10 @@ class RestApi {
                     jsonOut[F("success")] = false;
                 }
             } else {
-                doc = new DynamicJsonDocument(1000);
+                doc = new JsonDocument();
                 JsonObject jsonOut = doc->to<JsonObject>();
                 jsonOut[F("error")] = F(DESER_FAILED);
             }
-
-            doc->shrinkToFit();
 
             String jsonStr;
             serializeJson(*doc, jsonStr);
@@ -280,7 +275,7 @@ class RestApi {
         }
 
         void getNotFound(JsonObject obj, String url) {
-            JsonObject ep = obj.createNestedObject("avail_endpoints");
+            JsonObject ep = obj["avail_endpoints"].to<JsonObject>();
             ep[F("inverter/list")]    = url + F("inverter/list");
             ep[F("inverter/alarm/0")] = url + F("inverter/alarm/0");
             ep[F("inverter/version/0")] = url + F("inverter/version/0");
@@ -473,18 +468,18 @@ class RestApi {
 
             obj[F("disNightComm")] = disableNightCommunication;
 
-            getGeneric(request, obj.createNestedObject(F("generic")));
-            getLoadAverages(obj.createNestedObject(F("loadavg")));
-            getChipInfo(obj.createNestedObject(F("chip")));
-            getRadioNrf(obj.createNestedObject(F("radioNrf")));
-            getMqttInfo(obj.createNestedObject(F("mqtt")));
-            getNetworkInfo(obj.createNestedObject(F("network")));
+            getGeneric(request, obj[F("generic")].to<JsonObject>());
+            getLoadAverages(obj[F("loadavg")].to<JsonObject>());
+            getChipInfo(obj[F("chip")].to<JsonObject>());
+            getRadioNrf(obj[F("radioNrf")].to<JsonObject>());
+            getMqttInfo(obj[F("mqtt")].to<JsonObject>());
+            getNetworkInfo(obj[F("network")].to<JsonObject>());
             #if defined(ENABLE_PLUGIN_SYSLOG)
-            getSyslogInfo(obj.createNestedObject(F("syslog")));
+            getSyslogInfo(obj[F("syslog")].to<JsonObject>());
             #endif
-            getMemoryInfo(obj.createNestedObject(F("memory")));
+            getMemoryInfo(obj[F("memory")].to<JsonObject>());
             #if defined(ESP32)
-            getRadioCmtInfo(obj.createNestedObject(F("radioCmt")));
+            getRadioCmtInfo(obj[F("radioCmt")].to<JsonObject>());
             #endif
 
             #if defined (ENABLE_COMPONENT_TIMER)
@@ -494,7 +489,7 @@ class RestApi {
         }
 
         void getSerial(AsyncWebServerRequest *request, JsonObject obj) {
-            getGeneric(request, obj.createNestedObject(F("generic")));
+            getGeneric(request, obj[F("generic")].to<JsonObject>());
             Log.moduleList(obj);
             obj["mask"] = Log.getFunctionFilterMask();
         }
@@ -509,15 +504,15 @@ class RestApi {
         }
 
         void getInverterList(AsyncWebServerRequest *request, JsonObject obj) {
-            getGeneric(request, obj.createNestedObject(F("generic")));
+            getGeneric(request, obj[F("generic")].to<JsonObject>());
 
             obj[F("ts_ref")] = Timer.getTimestamp();
-            JsonArray invArr = obj.createNestedArray(F("inverter"));
+            JsonArray invArr = obj[F("inverter")].to<JsonArray>();
 
             bool prot = this->app->isProtected(request->client()->remoteIP().toString().c_str(), "", true);
 
             this->sys->loopThroughInverters([this, invArr, prot](Inverter* iv) {
-                JsonObject obj2 = invArr.createNestedObject();
+                JsonObject obj2 = invArr.add<JsonObject>();
                 obj2[F("id")]       = iv->getIndex();
                 obj2[F("enabled")]  = (bool)iv->enable;
                 obj2[F("name")]     = iv->name;
@@ -546,11 +541,11 @@ class RestApi {
 
 
 
-            JsonObject fields = obj.createNestedObject("fields");
+            JsonObject fields = obj["fields"].to<JsonObject>();
             for (auto& e : AhoyLib::inverterFields) {
                 fields[String(static_cast<uint8_t>(e.id))] = e.name;
             }
-            JsonObject categories = obj.createNestedObject("categories");
+            JsonObject categories = obj["categories"].to<JsonObject>();
             for (auto& e : AhoyLib::inverterCategories) {
                 categories[String(static_cast<uint8_t>(e.id))] = e.name;
             }
@@ -582,10 +577,10 @@ class RestApi {
 
                     String idCat(cat);
                     JsonObject objFld;
-                    if (!obj.containsKey(idCat))
-                        objFld = obj.createNestedObject(idCat);
-                    else
+                    if (obj[idCat].is<JsonObject>())
                         objFld = obj[idCat].as<JsonObject>();
+                    else
+                        objFld = obj[idCat].to<JsonObject>();
 
                     objFld[String(field)] = round(point.value * 1000) / 1000.0;
                 }
@@ -604,7 +599,7 @@ class RestApi {
             #warning the index is not the alarm count!
             obj[F("cnt")]     = iv->alarmLastProcessedIndex;
 
-            JsonArray alarm = obj.createNestedArray(F("alarm"));
+            JsonArray alarm = obj[F("alarm")].to<JsonArray>();
 
             // find oldest alarm
             uint8_t offset = 0;
@@ -673,16 +668,16 @@ class RestApi {
 
         #if defined(ENABLE_PLUGIN_POWERMETER)
         void getPowermeter(AsyncWebServerRequest *request, JsonObject obj) {
-            getGeneric(request, obj.createNestedObject(F("generic")));
+            getGeneric(request, obj[F("generic")].to<JsonObject>());
 
             obj[F("ts")] = Timer.getTimestamp();
 
             obj[F("enabled")] = this->mConfig->powermeter.enabled;
 
-            JsonArray cfgArr = obj.createNestedArray(F("cfgs"));
+            JsonArray cfgArr = obj[F("cfgs")].to<JsonArray>();
 
             this->pm->forEachCfg([cfgArr](PowermeterCfg& cfg) {
-                JsonObject cfgObj = cfgArr.createNestedObject();
+                JsonObject cfgObj = cfgArr.add<JsonObject>();
                 cfgObj[F("enabled")] = cfg.enabled;
                 cfgObj[F("name")] = cfg.name;
                 return true;
@@ -692,16 +687,16 @@ class RestApi {
 
         #if defined(ENABLE_PLUGIN_CONSUMER) && defined(ENABLE_MQTT)
         void getConsumer(AsyncWebServerRequest *request, JsonObject obj) {
-            getGeneric(request, obj.createNestedObject(F("generic")));
+            getGeneric(request, obj[F("generic")].to<JsonObject>());
 
             obj[F("ts")] = Timer.getTimestamp();
 
             obj[F("enabled")] = this->mConfig->consumer.enabled;
 
-            JsonArray cfgArr = obj.createNestedArray(F("cfgs"));
+            JsonArray cfgArr = obj[F("cfgs")].to<JsonArray>();
 
             this->con->forEachCfg([cfgArr](ConsumerCfg& cfg) {
-                JsonObject cfgObj = cfgArr.createNestedObject();
+                JsonObject cfgObj = cfgArr.add<JsonObject>();
                 cfgObj[F("enabled")] = cfg.enabled;
                 cfgObj[F("name")] = cfg.name;
                 return true;
@@ -711,22 +706,22 @@ class RestApi {
 
         #if defined(ENABLE_PLUGIN_ZEROEXPORT) && defined(ENABLE_MQTT)
         void getZeroExport(AsyncWebServerRequest *request, JsonObject obj) {
-            getGeneric(request, obj.createNestedObject(F("generic")));
+            getGeneric(request, obj[F("generic")].to<JsonObject>());
 
             obj[F("ts")] = Timer.getTimestamp();
 
             obj[F("enabled")] = this->mConfig->zeroExport.enabled;
 
-            JsonArray grpArr = obj.createNestedArray(F("groups"));
+            JsonArray grpArr = obj[F("groups")].to<JsonArray>();
 
             this->ze->forEachCfg([grpArr](ZeroExport_Cfg& grp) {
-                JsonObject grpObj = grpArr.createNestedObject();
+                JsonObject grpObj = grpArr.add<JsonObject>();
                 grpObj[F("enabled")] = grp.enabled;
                 grpObj[F("name")] = grp.name;
 
-                JsonArray ivArr = grpObj.createNestedArray(F("inverters"));
+                JsonArray ivArr = grpObj[F("inverters")].to<JsonArray>();
                 grp.loopThroughInverters([ivArr](ZeroExport_Cfg_Inverter *iv) {
-                    JsonObject ivObj = ivArr.createNestedObject();
+                    JsonObject ivObj = ivArr.add<JsonObject>();
                     ivObj[F("enabled")] = iv->enabled;
 
                     return true;
@@ -739,16 +734,16 @@ class RestApi {
 
         #if defined(ENABLE_PLUGIN_BATTERY)
         void getBattery(AsyncWebServerRequest *request, JsonObject obj) {
-            getGeneric(request, obj.createNestedObject(F("generic")));
+            getGeneric(request, obj[F("generic")].to<JsonObject>());
 
             obj[F("ts")] = Timer.getTimestamp();
 
             obj[F("enabled")] = this->mConfig->battery.enabled;
 
-            JsonArray cfgArr = obj.createNestedArray(F("cfgs"));
+            JsonArray cfgArr = obj[F("cfgs")].to<JsonArray>();
 
             this->bat->forEachCfg([cfgArr](BatteryCfg& cfg) {
-                JsonObject cfgObj = cfgArr.createNestedObject();
+                JsonObject cfgObj = cfgArr.add<JsonObject>();
                 cfgObj[F("enabled")] = cfg.enabled;
                 cfgObj[F("name")] = cfg.name;
                 return true;
@@ -758,16 +753,16 @@ class RestApi {
 
         #if defined(ENABLE_PLUGIN_FORECAST)
         void getForecast(AsyncWebServerRequest *request, JsonObject obj) {
-            getGeneric(request, obj.createNestedObject(F("generic")));
+            getGeneric(request, obj[F("generic")].to<JsonObject>());
 
             obj[F("ts")] = Timer.getTimestamp();
 
             obj[F("enabled")] = this->mConfig->forecast.enabled;
 
-            JsonArray cfgArr = obj.createNestedArray(F("cfgs"));
+            JsonArray cfgArr = obj[F("cfgs")].to<JsonArray>();
 
             this->fo->forEachCfg([cfgArr](Forecast_Cfg& cfg) {
-                JsonObject cfgObj = cfgArr.createNestedObject();
+                JsonObject cfgObj = cfgArr.add<JsonObject>();
                 cfgObj[F("enabled")] = cfg.enabled;
                 cfgObj[F("name")] = cfg.name;
                 return true;
@@ -777,16 +772,16 @@ class RestApi {
 
         #if defined(ENABLE_PLUGIN_CASHFLOW)
         void getCashflow(AsyncWebServerRequest *request, JsonObject obj) {
-            getGeneric(request, obj.createNestedObject(F("generic")));
+            getGeneric(request, obj[F("generic")].to<JsonObject>());
 
             obj[F("ts")] = Timer.getTimestamp();
 
             obj[F("enabled")] = this->mConfig->cashflow.enabled;
 
-            JsonArray cfgArr = obj.createNestedArray(F("cfgs"));
+            JsonArray cfgArr = obj[F("cfgs")].to<JsonArray>();
 
             this->cf->forEachCfg([cfgArr](CashflowCfg& cfg) {
-                JsonObject cfgObj = cfgArr.createNestedObject();
+                JsonObject cfgObj = cfgArr.add<JsonObject>();
                 cfgObj[F("enabled")] = cfg.enabled;
                 cfgObj[F("name")] = cfg.name;
                 return true;
@@ -850,7 +845,7 @@ class RestApi {
             obj["con_cnt"] = this->app->getWifiConnectCount();
 
             #if defined(ENABLE_PLUGIN_WIREGUARD)
-            this->app->getWireGuardInfos(obj.createNestedObject("wg"));
+            this->app->getWireGuardInfos(obj["wg"].to<JsonObject>());
             #endif
         }
 
@@ -963,7 +958,7 @@ class RestApi {
                 obj["tx_cnt"] = txCnt;
                 obj["rx_cnt"] = rxCnt;
                 obj["fail_cnt"] = failCnt;
-                JsonArray arr = obj.createNestedArray("delay");
+                JsonArray arr = obj["delay"].to<JsonArray>();
                 for(uint8_t i = 0; i < 3; i++)
                     arr.add(publishDelay[i]);
             });
@@ -977,14 +972,14 @@ class RestApi {
         }
 
         void getDashboard(JsonObject obj, const char *clientIP) {
-            getGeneric(nullptr, obj.createNestedObject(F("generic")), clientIP);
+            getGeneric(nullptr, obj[F("generic")].to<JsonObject>(), clientIP);
             obj[F("ts_sunrise")] = this->app->getSunrise() + mConfig->sun.offsetSecMorning;
             obj[F("ts_sunset")] = this->app->getSunset() + mConfig->sun.offsetSecEvening;
 
-            JsonArray note = obj.createNestedArray(F("notification"));
-            JsonArray ivArr = obj.createNestedArray(F("inverter"));
+            JsonArray note = obj[F("notification")].to<JsonArray>();
+            JsonArray ivArr = obj[F("inverter")].to<JsonArray>();
             this->sys->loopThroughInverters([this, ivArr, note](Inverter* iv) {
-                JsonObject ivObj = ivArr.createNestedObject();
+                JsonObject ivObj = ivArr.add<JsonObject>();
                 ivObj[F("id")] = iv->getIndex();
                 ivObj[F("enabled")] = (bool)iv->enable;
                 ivObj[F("name")] = iv->name;
@@ -1010,7 +1005,7 @@ class RestApi {
 
                     char info[50];
                     snprintf(info, 50, "%s (%d)", AhoyAlarmParser::getAlarmStr(iv->lastAlarm[pos].code, iv->getGeneration()).c_str(), iv->lastAlarm[pos].code);
-                    JsonObject noteObj = note.createNestedObject();
+                    JsonObject noteObj = note.add<JsonObject>();
                     noteObj[F("type")] = String("alarm");
                     noteObj[F("iv_name")] = iv->name;
                     noteObj[F("info")] = String(info);
@@ -1020,13 +1015,13 @@ class RestApi {
             });
         }
 
-        DynamicJsonDocument* apiInfo(JsonObject jsonIn, const char *clientIP) {
-            DynamicJsonDocument* doc = new DynamicJsonDocument(5000);
+        JsonDocument* apiInfo(JsonObject jsonIn, const char *clientIP) {
+            JsonDocument* doc = new JsonDocument();
             JsonObject jsonOut = doc->to<JsonObject>();
 
             bool retval = true;
 
-            if(jsonIn.containsKey(F("auth"))) {
+            if(!jsonIn[F("auth")].isNull()) {
                 if(mConfig->sys.adminPwd.compare(jsonIn[F("auth")].as<std::string>()) == 0) {
                     jsonOut[F("token")] = this->app->unlock(clientIP, false);
                     jsonIn[F("token")] = jsonOut[F("token")];
@@ -1036,7 +1031,7 @@ class RestApi {
                 }
             }
 
-            if(jsonIn.containsKey(F("cmd"))) {
+            if(!jsonIn[F("cmd")].isNull()) {
                 bool prot = false;
                 if(isProtected(jsonIn, jsonOut, clientIP))
                     prot = true;
@@ -1064,13 +1059,13 @@ class RestApi {
             return doc;
         }
 
-        DynamicJsonDocument* apiCtrl(JsonObject jsonIn, const char *clientIP) {
-            DynamicJsonDocument* doc = new DynamicJsonDocument(1000);
+        JsonDocument* apiCtrl(JsonObject jsonIn, const char *clientIP) {
+            JsonDocument* doc = new JsonDocument();
             JsonObject jsonOut = doc->to<JsonObject>();
 
             bool retval = true;
 
-            if(jsonIn.containsKey(F("auth"))) {
+            if(!jsonIn[F("auth")].isNull()) {
                 if(mConfig->sys.adminPwd.compare(jsonIn[F("auth")].as<std::string>()) == 0) {
                     jsonOut[F("token")] = this->app->unlock(clientIP, false);
                     jsonIn[F("token")] = jsonOut[F("token")];
@@ -1080,7 +1075,7 @@ class RestApi {
                 }
             }
 
-            if(retval && jsonIn.containsKey(F("cmd")) && !isProtected(jsonIn, jsonOut, clientIP)) {
+            if(retval && !jsonIn[F("cmd")].isNull() && !isProtected(jsonIn, jsonOut, clientIP)) {
                 const String cmd = jsonIn["cmd"];
                 if(cmd == "scan_networks")
                     this->app->scanNetworks();
@@ -1111,7 +1106,7 @@ class RestApi {
                 else {
                     Inverter *iv = nullptr;
                     bool accepted = true;
-                    if(jsonIn.containsKey(F("id"))) {
+                    if(!jsonIn[F("id")].isNull()) {
                         iv = this->sys->findInverterById(jsonIn[F("id")]);
                         jsonOut[F("id")] = jsonIn[F("id")];
                     }
@@ -1159,14 +1154,14 @@ class RestApi {
             return doc;
         }
 
-        DynamicJsonDocument* apiSetup(JsonObject jsonIn, const char *clientIP) {
+        JsonDocument* apiSetup(JsonObject jsonIn, const char *clientIP) {
             const String cmd = jsonIn["cmd"];
-            DynamicJsonDocument* doc;
+            JsonDocument* doc = nullptr;
 
             if(cmd == F("get_config"))
-                doc = new DynamicJsonDocument(ah::getMaxAllocHeap());
+                doc = new JsonDocument();
             else
-                doc = new DynamicJsonDocument(1000);
+                doc = new JsonDocument();
 
             JsonObject jsonOut = doc->to<JsonObject>();
             bool retval = true;
@@ -1214,7 +1209,7 @@ class RestApi {
             if(mConfig->sys.adminPwd.length() > 0) { // check if admin password is set
                 if(strncmp("*", clientIP, 1) != 0) { // no call from MqTT
                     const char* token = nullptr;
-                    if(jsonIn.containsKey(F("token")))
+                    if(!jsonIn[F("token")].isNull())
                         token = jsonIn["token"];
 
                     if(!this->app->isProtected(clientIP, token, false))

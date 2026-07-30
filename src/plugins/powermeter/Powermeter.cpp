@@ -275,17 +275,16 @@ void Powermeter::loop_Type_Shelly(PowermeterCfg& cfg, uint8_t cfgId, uint8_t cfg
                     return;
                 }
 
-                DynamicJsonDocument doc(capacity);
+                JsonDocument doc;
                 DeserializationError error = deserializeJson(doc, jsonPayload, jsonLen);
 
                 if (error || doc.overflowed()) {
                     Log.error(DebugPrint::Function::Powermeter,
-                        "loop: cfg: %d error: request deserializeJson: %s overflow=%u docCap=%u docMem=%u",
+                        "loop: cfg: %d error: request deserializeJson: %s overflow=%u jsonSize=%u",
                         cfg->id,
                         error.c_str(),
                         doc.overflowed(),
-                        doc.capacity(),
-                        doc.memoryUsage()
+                        measureJson(doc)
                     );
                     cfg->state = PowermeterCfg::state_t::FAILED;
                     cfg->wait = minWaitTime;
@@ -686,28 +685,17 @@ void Powermeter::loop_Type_Shrdzm(PowermeterCfg& cfg, uint8_t cfgId, uint8_t cfg
 
                 const char* jsonPayload = payload.c_str() + start;
                 size_t jsonLen = payload.length() - start;
-                size_t capacity = jsonLen * 2;
-                size_t freeHeapBlock = ESP.getMaxAllocHeap();
 
-                if (capacity > freeHeapBlock) {
-                    Log.info(DebugPrint::Function::Powermeter, "loop: cfg: %d - Request memory: required: %d, max allocatable block: %d", cfg->id, capacity, freeHeapBlock);
-                    cfg->state = PowermeterCfg::state_t::FAILED;
-                    cfg->wait = 2;
-                    cfg->errorState++;
-                    return;
-                }
-
-                DynamicJsonDocument doc(capacity);
+                JsonDocument doc;
                 DeserializationError error = deserializeJson(doc, jsonPayload, jsonLen);
 
                 if (error || doc.overflowed()) {
                     Log.info(DebugPrint::Function::Powermeter,
-                        "loop: cfg: %d error: request deserializeJson: %s overflow=%u docCap=%u docMem=%u",
+                        "loop: cfg: %d error: request deserializeJson: %s overflow=%u jsonSize=%u",
                         cfg->id,
                         error.c_str(),
                         doc.overflowed(),
-                        doc.capacity(),
-                        doc.memoryUsage()
+                        measureJson(doc)
                     );
                     cfg->state = PowermeterCfg::state_t::FAILED;
                     cfg->wait = 1;
@@ -812,29 +800,16 @@ bool Powermeter::onMqttMessage(const std::string& topic, const std::string& payl
             }
 
             if ((payload.front() == '{' && payload.back() == '}') || (payload.front() == '[' && payload.back() == ']')) {
-
-                size_t capacity = payload.length() * 2;
-                size_t freeHeapBlock = ESP.getMaxAllocHeap();
-
-                if (capacity > freeHeapBlock) {
-                    Log.error(DebugPrint::Function::Powermeter, "loop: cfg: %d - Request memory: required: %d, max allocatable block: %d", cfg.id, capacity, freeHeapBlock);
-                    cfg.state = PowermeterCfg::state_t::FAILED;
-                    cfg.wait = 2;
-                    cfg.errorState++;
-                    return true; // continue forEachCfg
-                }
-
-                DynamicJsonDocument doc(capacity);
+                JsonDocument doc;
                 DeserializationError error = deserializeJson(doc, payload);
 
                 if (error || doc.overflowed()) {
                     Log.error(DebugPrint::Function::Powermeter,
-                        "loop: cfg: %d error: request deserializeJson: %s overflow=%u docCap=%u docMem=%u",
+                        "loop: cfg: %d error: request deserializeJson: %s overflow=%u jsonSize=%u",
                         cfg.id,
                         error.c_str(),
                         doc.overflowed(),
-                        doc.capacity(),
-                        doc.memoryUsage()
+                        measureJson(doc)
                     );
 //                    cfg.state = PowermeterCfg::state_t::FAILED;
 //                    cfg.wait = 1;

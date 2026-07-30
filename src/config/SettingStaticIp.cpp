@@ -32,14 +32,14 @@ void SettingStaticIp::toJson(JsonObject obj, bool includePassword) {
 }
 
 void SettingStaticIp::fromJson(JsonObject obj, bool fromFile) {
-    if(obj.containsKey(F("ip")))
+    if(!obj[F("ip")].isNull())
         ip2Arr(this->ip, obj[F("ip")].as<const char*>());
-    if(obj.containsKey(F("mask")))
+    if(!obj[F("mask")].isNull())
         ip2Arr(this->mask, obj[F("mask")].as<const char*>());
-    if(obj.containsKey(F("dns1")))
+    if(!obj[F("dns1")].isNull())
         ip2Arr(this->dns1, obj[F("dns1")].as<const char*>());
-    if(obj.containsKey(F("dns2")))
+    if(!obj[F("dns2")].isNull())
         ip2Arr(this->dns2, obj[F("dns2")].as<const char*>());
-    if(obj.containsKey(F("gtwy")))
+    if(!obj[F("gtwy")].isNull())
         ip2Arr(this->gateway, obj[F("gtwy")].as<const char*>());
 }

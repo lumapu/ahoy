@@ -205,7 +205,7 @@ void WebServer::setup(Settings::Config *config
                 webSocket.end()
             );
         } else if (type == WS_EVT_DATA) {
-            DynamicJsonDocument json(512);
+            JsonDocument json;
             DeserializationError error = deserializeJson(json, data, len);
             if (!error) {
                 uint32_t clientId = client->id();
@@ -220,9 +220,9 @@ void WebServer::setup(Settings::Config *config
                 }
                 else if(wsType == "console_settings") {
                     #if defined (FEATURE_WEBSERIAL)
-                    if(json.containsKey("level"))
+                    if(!json["level"].isNull())
                         Log.setLogLevel(static_cast<DebugPrint::Level>(json["level"].as<uint8_t>()));
-                    if(json.containsKey("filter"))
+                    if(!json["filter"].isNull())
                         Log.setFunctionFilter(json["filter"].as<JsonArray>());
                     #endif
 
@@ -392,10 +392,10 @@ void WebServer::payloadEventZeroExport() {
     xSemaphoreTake(this->wsMutex, portMAX_DELAY);
     this->wsJson.clear();
 
-    JsonArray grpArr = (this->wsJson).createNestedArray(F("groups"));
+    JsonArray grpArr = (this->wsJson)[F("groups")].to<JsonArray>();
 
     this->ze->forEachCfg([grpArr](ZeroExport_Cfg& grp) {
-        JsonObject grpObj = grpArr.createNestedObject();
+        JsonObject grpObj = grpArr.add<JsonObject>();
         grpObj["id"] = grp.id;
         grpObj["sleep"] = grp.sleep;
         grpObj["RegelabweichungSum"] = grp.e.Sum;
@@ -412,9 +412,9 @@ void WebServer::payloadEventZeroExport() {
         grpObj["powerL3"] = grp.y.L3;
 #warning("TODO")
 
-        JsonArray ivArr = grpObj.createNestedArray(F("inverters"));
+        JsonArray ivArr = grpObj[F("inverters")].to<JsonArray>();
         grp.loopThroughInverters([ivArr](ZeroExport_Cfg_Inverter *iv) {
-            JsonObject ivObj = ivArr.createNestedObject();
+            JsonObject ivObj = ivArr.add<JsonObject>();
 //            ivObj[F("limit")] = iv->limit;
             ivObj[F("limit")] = 0;
 #warning("TODO")
@@ -442,10 +442,10 @@ void WebServer::payloadEventPowermeter() {
     xSemaphoreTake(this->wsMutex, portMAX_DELAY);
     this->wsJson.clear();
 
-    JsonArray cfgArr = (this->wsJson).createNestedArray(F("cfgs"));
+    JsonArray cfgArr = (this->wsJson)[F("cfgs")].to<JsonArray>();
 
     this->pm->forEachCfg([cfgArr](PowermeterCfg& cfg) {
-        JsonObject cfgObj = cfgArr.createNestedObject();
+        JsonObject cfgObj = cfgArr.add<JsonObject>();
         cfgObj[F("id")] = cfg.id;
         cfgObj[F("powerSum")] = cfg.powerSum;
         cfgObj[F("powerL1")] = cfg.powerL1;
@@ -475,10 +475,10 @@ void WebServer::payloadEventConsumer() {
     xSemaphoreTake(this->wsMutex, portMAX_DELAY);
     this->wsJson.clear();
 
-    JsonArray cfgArr = (this->wsJson).createNestedArray(F("cfgs"));
+    JsonArray cfgArr = (this->wsJson)[F("cfgs")].to<JsonArray>();
 
     this->con->forEachCfg([cfgArr](ConsumerCfg& cfg) {
-        JsonObject cfgObj = cfgArr.createNestedObject();
+        JsonObject cfgObj = cfgArr.add<JsonObject>();
         cfgObj[F("id")] = cfg.id;
         cfgObj[F("sollwertValue")] = cfg.sollwertValue;
         cfgObj[F("istwertValue")] = cfg.istwertValue;
@@ -505,10 +505,10 @@ void WebServer::payloadEventBattery() {
     xSemaphoreTake(this->wsMutex, portMAX_DELAY);
     this->wsJson.clear();
 
-    JsonArray cfgArr = (this->wsJson).createNestedArray(F("cfgs"));
+    JsonArray cfgArr = (this->wsJson)[F("cfgs")].to<JsonArray>();
 
     this->bat->forEachCfg([cfgArr](BatteryCfg& cfg) {
-        JsonObject cfgObj = cfgArr.createNestedObject();
+        JsonObject cfgObj = cfgArr.add<JsonObject>();
         cfgObj[F("id")] = cfg.id;
         cfgObj[F("valueIsValid")] = cfg.valueIsValid;
         cfgObj[F("state")] = toBool(cfg.state);
@@ -538,10 +538,10 @@ void WebServer::payloadEventForecast() {
     xSemaphoreTake(this->wsMutex, portMAX_DELAY);
     this->wsJson.clear();
 
-    JsonArray cfgArr = (this->wsJson).createNestedArray(F("cfgs"));
+    JsonArray cfgArr = (this->wsJson)[F("cfgs")].to<JsonArray>();
 
     this->fc->forEachCfg([cfgArr](Forecast_Cfg& cfg) {
-        JsonObject cfgObj = cfgArr.createNestedObject();
+        JsonObject cfgObj = cfgArr.add<JsonObject>();
         cfgObj[F("id")] = cfg.id;
        cfgObj[F("from")] = cfg.from;
        cfgObj[F("to")] = cfg.to;
@@ -568,10 +568,10 @@ void WebServer::payloadEventCashflow() {
     xSemaphoreTake(this->wsMutex, portMAX_DELAY);
     this->wsJson.clear();
 
-    JsonArray cfgArr = (this->wsJson).createNestedArray(F("cfgs"));
+    JsonArray cfgArr = (this->wsJson)[F("cfgs")].to<JsonArray>();
 
     this->cf->forEachCfg([cfgArr](CashflowCfg& cfg) {
-        JsonObject cfgObj = cfgArr.createNestedObject();
+        JsonObject cfgObj = cfgArr.add<JsonObject>();
         cfgObj[F("id")] = cfg.id;
 //        cfgObj[F("state")] = cfg.state;
 //        cfgObj[F("mainSwitch")] = cfg.mainSwitch;
@@ -1014,27 +1014,29 @@ void WebServer::onInverterUpdate(std::map<DataManagement::SubscriptionTopic, Dat
     auto it = data.begin();
     while (it != data.end()) {
         this->wsJson.clear();
-        JsonObject dataObj = this->wsJson.createNestedObject("data");
+        JsonObject dataObj = this->wsJson["data"].to<JsonObject>();
+        size_t entries = 0;
 
         while (it != data.end()) {
-            const auto& [topic, point] = *it;
-
-            if (this->wsJson.memoryUsage() > (WebsocketJsonSize-500)) {
+#warning  this value must be fine-tuned
+            if (entries >= 50) {
                 this->wsJson["junked"] = true;
                 break; // interrupt, send json
             }
+
+            const auto& [topic, point] = *it;
 
             String idKey = String(topic.index);
             if(topic.category == static_cast<uint8_t>(DataManagement::SubscriptionTopic::Category::InverterSum))
                 idKey = "total";
 
             JsonArray idArray;
-            if (!dataObj.containsKey(idKey))
-                idArray = dataObj.createNestedArray(idKey);
+            if (dataObj[idKey].isNull())
+                idArray = dataObj[idKey].to<JsonArray>();
             else
                 idArray = dataObj[idKey].as<JsonArray>();
 
-            JsonArray e = idArray.createNestedArray();
+            JsonArray e = idArray.add<JsonArray>();
             e.add(topic.field);
             e.add(topic.subCategory);
             e.add(round(point.value * 1000) / 1000.0);
@@ -1046,7 +1048,8 @@ void WebServer::onInverterUpdate(std::map<DataManagement::SubscriptionTopic, Dat
                 e.add(point.lastChangeTimestamp);
             }
 
-            it++;
+            ++entries;
+            ++it;
         }
         yield();
 

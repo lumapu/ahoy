@@ -23,7 +23,7 @@ void PubMqttDiscovery::sendConfig(const std::string devName, const std::string& 
             continue;
 
         bool isTotal = (topic.category == static_cast<uint8_t>(DataManagement::SubscriptionTopic::Category::InverterSum));
-        StaticJsonDocument<768> doc;
+        JsonDocument doc;
         JsonObject obj = doc.to<JsonObject>();
 
         Inverter* iv = sys->findInverterById(topic.index);
@@ -71,7 +71,7 @@ void PubMqttDiscovery::sendConfig(const std::string devName, const std::string& 
             break;
         }
 
-        genJsonDev(obj.createNestedObject("dev"), node.c_str(), ids.c_str());
+        genJsonDev(obj["dev"].to<JsonObject>(), node.c_str(), ids.c_str());
 
         String json;
         serializeJson(doc, json);
@@ -96,7 +96,7 @@ void PubMqttDiscovery::sendPowerLimitConfig(const std::string devName, const std
         return;
 
     char buf[128];
-    StaticJsonDocument<768> doc;
+    JsonDocument doc;
     JsonObject obj = doc.to<JsonObject>();
 
     snprintf(buf, sizeof(buf), "%llx", iv->info.serial.u64);
@@ -121,7 +121,7 @@ void PubMqttDiscovery::sendPowerLimitConfig(const std::string devName, const std
     obj["max"] = 100.0;
     obj["step"] = 0.1;
 
-    genJsonDev(obj.createNestedObject("dev"), iv->name.c_str(), ids.c_str());
+    genJsonDev(obj["dev"].to<JsonObject>(), iv->name.c_str(), ids.c_str());
 
     String json;
     serializeJson(doc, json);
@@ -135,7 +135,7 @@ void PubMqttDiscovery::sendButtonConfig(Inverter* iv, const std::string& mqttTop
         return;
 
     char buf[128];
-    StaticJsonDocument<512> doc;
+    JsonDocument doc;
     JsonObject obj = doc.to<JsonObject>();
 
     snprintf(buf, sizeof(buf), "%llx", iv->info.serial.u64);
@@ -154,7 +154,7 @@ void PubMqttDiscovery::sendButtonConfig(Inverter* iv, const std::string& mqttTop
     //snprintf(buf, sizeof(buf), "%s/%s/Ac/Power", mqttTopic.c_str(), iv->name.c_str());
     //obj["stat_t"] = String(buf);
 
-    genJsonDev(obj.createNestedObject("dev"), iv->name.c_str(), ids.c_str());
+    genJsonDev(obj["dev"].to<JsonObject>(), iv->name.c_str(), ids.c_str());
 
     String json;
     serializeJson(doc, json);
@@ -168,7 +168,7 @@ void PubMqttDiscovery::sendSwitchConfig(Inverter* iv, const std::string& mqttTop
         return;
 
     char buf[128];
-    StaticJsonDocument<512> doc;
+    JsonDocument doc;
     JsonObject obj = doc.to<JsonObject>();
 
     snprintf(buf, sizeof(buf), "%llx", iv->info.serial.u64);
@@ -188,7 +188,7 @@ void PubMqttDiscovery::sendSwitchConfig(Inverter* iv, const std::string& mqttTop
     //snprintf(buf, sizeof(buf), "%s/%s/Ac/Power", mqttTopic.c_str(), iv->name.c_str());
     //obj["stat_t"] = String(buf);
 
-    genJsonDev(obj.createNestedObject("dev"), iv->name.c_str(), ids.c_str());
+    genJsonDev(obj["dev"].to<JsonObject>(), iv->name.c_str(), ids.c_str());
 
     String json;
     serializeJson(doc, json);

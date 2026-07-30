@@ -36,17 +36,17 @@ void WebSerial::loop() {
         return;
 
     if(!buf.empty()) {
-        DynamicJsonDocument doc(JsonBufSize);
+        JsonDocument doc;
         JsonArray arr = doc.to<JsonArray>();
         String json;
 
         for (const auto& msg : buf) {
-            JsonObject it = arr.createNestedObject();
+            JsonObject it = arr.add<JsonObject>();
             it["level"] = DebugPrint::levelToString(msg.level);
             it["ts"] = msg.timestamp;
             it["func"] = DebugPrint::getFunctionStr(msg.function);
             it["msg"] = String(msg.text);
-            if(ThesholdSend > (JsonBufSize - doc.memoryUsage())) {
+            if(ThesholdSend > (JsonBufSize - measureJson(doc))) {
                 serializeJson(doc, json);
                 send2Websocket(json);
                 doc.clear();
@@ -64,7 +64,7 @@ void WebSerial::loop() {
             snprintf(msg, 100, "buffer loss (%d mutex, %d overflow)", lostCnt, overflowCnt);
             doc.clear();
             arr = doc.to<JsonArray>();
-            JsonObject it = arr.createNestedObject();
+            JsonObject it = arr.add<JsonObject>();
             it["level"] = "W";
             it["ts"] = Timer.getTimestampMs();
             it["func"] = "System";

@@ -183,7 +183,7 @@ void HistoryData::getHistoryValues(StorageType type, JsonObject obj) {
 
     obj["globalYieldDay"] = ah::round2(this->globalYieldDay);
 
-    JsonArray data = obj.createNestedArray("value");
+    JsonArray data = obj["value"].to<JsonArray>();
     switch (type) {
         case StorageType::graphPower:
             for (uint16_t i = 0; i < graphPowerDataLength; i++) {
@@ -192,7 +192,7 @@ void HistoryData::getHistoryValues(StorageType type, JsonObject obj) {
             break;
         case StorageType::graphYield:
             for (uint8_t i = 0; i < graphYieldDataLength; i++) {
-                JsonObject obj = data.createNestedObject();
+                JsonObject obj = data.add<JsonObject>();
                 obj["consFc"]  = this->graphYield.consFc[i];
                 obj["solarFc"] = this->graphYield.solarFc[i];
                 obj["cons"]    = this->graphYield.cons[i];

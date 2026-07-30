@@ -92,7 +92,7 @@ class SettingBase {
 
     public:
         static void getChar(JsonObject obj, const char *key, char *dst, int maxLen) {
-            if (!obj.containsKey(key))
+            if (obj[key].isNull())
                 return;
 
             const char* val = obj[key].as<const char*>();
@@ -117,7 +117,7 @@ class SettingBase {
         }
 
         static void getString(JsonObject obj, const char* key, std::string& dst) {
-            if (!obj.containsKey(key))
+            if (obj[key].isNull())
                 return;
 
             const char* raw = obj[key].as<const char*>();
@@ -149,13 +149,13 @@ class SettingBase {
 
         template<typename T=uint8_t>
         static void getVal(JsonObject obj, const char *key, T *dst) {
-            if(obj.containsKey(key))
+            if(!obj[key].isNull())
                 *dst = obj[key];
         }
 
         template<typename T=uint8_t>
         static void getVal(JsonObject obj, const char *key, std::function<void(T val)> cb) {
-            if(obj.containsKey(key))
+            if(!obj[key].isNull())
                 cb(obj[key]);
         }
 

@@ -105,7 +105,7 @@ const char* DebugPrint::getFunctionStr(Function function) {
 }
 
 void DebugPrint::moduleList(JsonObject obj, const char* key) const {
-    JsonArray arr = obj.createNestedArray(key);
+    JsonArray arr = obj[key].to<JsonArray>();
     for (const auto& info : this->functionInfo) {
         arr.add(info.name);
     }

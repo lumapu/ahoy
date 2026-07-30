@@ -2375,15 +2375,7 @@ bool DisplayEPaper579::fetchForecastData() {
 
 // JSON parsen
 void DisplayEPaper579::parseForecastJson(const String& json) {
-    size_t capacity = json.length() * 1.5;
-    if (capacity < ESP.getMaxAllocHeap()) {
-        #ifdef PLUGIN_FORECAST_DEBUG
-        Log.error(DebugPrint::Function::Display, "ePaper: Forecast: JSON too large to parse (%u bytes)", capacity);
-        #endif
-        return;
-    }
-
-    DynamicJsonDocument doc(capacity);
+    JsonDocument doc;
     DeserializationError error = deserializeJson(doc, json);
     if (error) {
         #ifdef PLUGIN_FORECAST_DEBUG

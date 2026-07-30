@@ -35,7 +35,7 @@ void SettingSyslog::toJson(JsonObject obj, bool includePassword) {
 
 void SettingSyslog::fromJson(JsonObject obj, bool fromFile) {
     getVal<bool>(obj, "en", &this->enabled);
-    if(obj.containsKey("ip"))
+    if(!obj["ip"].isNull())
         ip2Arr(this->ip, obj["ip"].as<const char*>());
     getVal<uint16_t>(obj, "port", &this->port);
     getString(obj, "hostname", this->hostname);
@@ -43,7 +43,7 @@ void SettingSyslog::fromJson(JsonObject obj, bool fromFile) {
 
 void SettingSyslog::fromLegacySerialJson(JsonObject obj) {
     getVal<bool>(obj, "syslog", &this->enabled);
-    if(obj.containsKey("syslog_ip"))
+    if(!obj["syslog_ip"].isNull())
         ip2Arr(this->ip, obj["syslog_ip"].as<const char*>());
     getVal<uint16_t>(obj, "syslog_port", &this->port);
     getString(obj, "syslog_hostname", this->hostname);

@@ -321,9 +321,9 @@ bool PubMqtt::sendDiscoveryConfig() {
 }
 
 void PubMqtt::getSubscriptionList(JsonObject obj) {
-    JsonArray arr = obj.createNestedArray("subscription");
+    JsonArray arr = obj["subscription"].to<JsonArray>();
     for(const auto& [topic, qos, cnt] : this->subscribedTopics) {
-        JsonObject sub = arr.createNestedObject();
+        JsonObject sub = arr.add<JsonObject>();
         sub["topic"] = topic.c_str();
         sub["qos"] = qos;
         sub["cnt"] = cnt;
@@ -377,16 +377,16 @@ void PubMqtt::onConnect(bool sessionPreset) {
     publishWithDevName("ip_addr", this->app->getIp().c_str(), true);
 
     this->sys->loopThroughInverters([this](Inverter* iv) {
-        DynamicJsonDocument doc(1000);
+        JsonDocument doc;
         JsonObject obj = doc.to<JsonObject>();
 
         obj["serial"] = String(iv->info.serial.u64, HEX);
         obj["night_communication"] = !iv->disableNightCommunication;
         obj["restart_midnight"] = iv->restartAtMidnight;
 
-        JsonArray module = obj.createNestedArray("modules");
+        JsonArray module = obj["modules"].to<JsonArray>();
         for(uint8_t i = 0; i < iv->info.numCh; i++) {
-            JsonObject sub = module.createNestedObject();
+            JsonObject sub = module.add<JsonObject>();
             sub["name"] = iv->channelName[i].c_str();
             sub["max_power"] = (uint16_t) iv->channelMaxPower[i];
             sub["yield_corr"] = (float) iv->yieldTotalCorrection[i];
@@ -401,15 +401,15 @@ void PubMqtt::onConnect(bool sessionPreset) {
         publishMetric("uptime", Timer.getUptime());
         publishWithDevName("wifi_rssi", String(WiFi.RSSI()).c_str());
 
-        DynamicJsonDocument doc(2000);
+        JsonDocument doc;
         JsonObject obj = doc.to<JsonObject>();
-        JsonObject heap = obj.createNestedObject("heap");
+        JsonObject heap = obj["heap"].to<JsonObject>();
         heap["free"] = ESP.getFreeHeap();
         heap["free_min"] = ESP.getMinFreeHeap();
         heap["free_max_blocksize"] = ESP.getMaxAllocHeap();
 
         #if defined(CONFIG_IDF_TARGET_ESP32S3)
-        JsonObject psram = obj.createNestedObject("psram");
+        JsonObject psram = obj["psram"].to<JsonObject>();
         psram["free"] = ESP.getFreePsram();
         psram["free_min"] = ESP.getMinFreePsram();
         psram["free_max_blocksize"] = ESP.getMaxAllocPsram();

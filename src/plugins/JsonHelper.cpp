@@ -4,7 +4,7 @@
 
 namespace jsonHelper {
 
-    // float getValueFromJson(DynamicJsonDocument& jsonDoc, const String& path) {
+    // float getValueFromJson(JsonDocument& jsonDoc, const String& path) {
     //     String trimmedPath = path;
     //     trimmedPath.trim();
     //     JsonVariant var = jsonDoc;
@@ -36,7 +36,7 @@ namespace jsonHelper {
     //     return 0.0; // Falls kein gültiger Wert gefunden wurde
     // }
 
-    float getValueFromJson(DynamicJsonDocument& jsonDoc, const std::string& path) {
+    float getValueFromJson(JsonDocument& jsonDoc, const std::string& path) {
         std::string trimmedPath = trim(path);
         JsonVariant var = jsonDoc;
         int pos;
@@ -71,7 +71,7 @@ namespace jsonHelper {
 
 
     // Parse Faktoren: Einzelwerte oder geklammerte Ausdrücke
-    // float parseFactor(DynamicJsonDocument& jsonDoc, const String& expr, int& index) {
+    // float parseFactor(JsonDocument& jsonDoc, const String& expr, int& index) {
     //     while (index < expr.length() && isspace(expr[index])) index++; // Leerzeichen überspringen
 
     //     if (expr[index] == '(') { // Falls der Ausdruck eine Klammer enthält
@@ -100,7 +100,7 @@ namespace jsonHelper {
     //     return getValueFromJson(jsonDoc, path);
     // }
 
-    float parseFactor(DynamicJsonDocument& jsonDoc, const std::string& expr, int& index) {
+    float parseFactor(JsonDocument& jsonDoc, const std::string& expr, int& index) {
         while (index < expr.length() && isspace(expr[index])) index++; // Leerzeichen überspringen
 
         if (expr[index] == '(') {  // Falls Klammer beginnt
@@ -127,7 +127,7 @@ namespace jsonHelper {
 
 
     // // Parse Terme: Multiplikation und Division
-    // float parseTerm(DynamicJsonDocument& jsonDoc, const String& expr, int& index) {
+    // float parseTerm(JsonDocument& jsonDoc, const String& expr, int& index) {
     //     float value = parseFactor(jsonDoc, expr, index);
 
     //     while (index < expr.length()) {
@@ -146,7 +146,7 @@ namespace jsonHelper {
     //     return value;
     // }
 
-    float parseTerm(DynamicJsonDocument& jsonDoc, const std::string& expr, int& index) {
+    float parseTerm(JsonDocument& jsonDoc, const std::string& expr, int& index) {
         float value = parseFactor(jsonDoc, expr, index);  // Erster Wert oder Klammerausdruck holen
 
         while (index < expr.length()) {
@@ -166,7 +166,7 @@ namespace jsonHelper {
     }
 
     // Parse Ausdruck: Addition und Subtraktion
-    float parseExpression(DynamicJsonDocument& jsonDoc, const std::string& expr, int& index) {
+    float parseExpression(JsonDocument& jsonDoc, const std::string& expr, int& index) {
         float value = parseTerm(jsonDoc, expr, index);
 
         while (index < expr.length()) {
@@ -186,7 +186,7 @@ namespace jsonHelper {
     }
 
     // Hauptfunktion zur Auswertung des JSON-Ausdrucks
-    float evaluateJsonExpression(DynamicJsonDocument& jsonDoc, const std::string& expr) {
+    float evaluateJsonExpression(JsonDocument& jsonDoc, const std::string& expr) {
         int index = 0;
         return parseExpression(jsonDoc, expr, index);
     }

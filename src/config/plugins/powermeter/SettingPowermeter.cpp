@@ -56,12 +56,12 @@ void SettingPowermeter::toJson(JsonObject obj, bool includePassword) {
     obj["log_over_mqtt"] = this->log_over_mqtt;
     obj["debug"] = this->debug;
     obj["mqttSendData"] = this->mqttSendData;
-    JsonArray cfgArr = obj.createNestedArray("cfgs");
+    JsonArray cfgArr = obj["cfgs"].to<JsonArray>();
     if(nullptr != this->pm) {
         pm->sortBy(&PowermeterCfg::pos);
         uint8_t pos = 0;
         this->pm->forEachCfg([cfgArr, &pos](PowermeterCfg& cfg) {
-            JsonObject objCfg = cfgArr.createNestedObject();
+            JsonObject objCfg = cfgArr.add<JsonObject>();
             // General
             objCfg["id"] = cfg.id;
             objCfg["pos"] = pos++;
@@ -91,7 +91,7 @@ void SettingPowermeter::fromJson(JsonObject obj, bool fromFile) {
     getVal<bool>(obj, "log_over_mqtt", &this->log_over_mqtt);
     getVal<bool>(obj, "debug", &this->debug);
     getVal<bool>(obj, "mqttSendData", &this->mqttSendData);
-    if (obj.containsKey("cfgs")) {
+    if (!obj["cfgs"].isNull()) {
         int8_t pos = -2;
         for (uint8_t i = 0; i < obj["cfgs"].size(); i++) {
             JsonObject objCfg = obj["cfgs"][i];

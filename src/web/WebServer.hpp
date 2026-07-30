@@ -52,8 +52,6 @@ class WebServer : public Component {
             Cashflow
         };
 
-        static constexpr uint16_t WebsocketJsonSize = 5000;
-
    public:
         WebServer(IApp *app, HmSystem *sys, std::shared_ptr<HttpClientQueue> httpQueue);
 
@@ -502,7 +500,7 @@ class WebServer : public Component {
 
         Settings::Config *mConfig = nullptr;
 
-        StaticJsonDocument<WebsocketJsonSize> wsJson;
+        JsonDocument wsJson;
         uint32_t wsLastCleanup;
         #if defined(ESP32)
         SemaphoreHandle_t wsMutex;

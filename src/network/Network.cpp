@@ -84,7 +84,7 @@ bool Network::getAvailNetworks(JsonObject obj) {
         return false;
 
     if(n > 0) {
-        JsonArray nets = obj.createNestedArray(F("networks"));
+        JsonArray nets = obj[F("networks")].to<JsonArray>();
         int sort[n];
         char bssidStr[18];
         sortRSSI(&sort[0], n);

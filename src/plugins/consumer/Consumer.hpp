@@ -37,10 +37,10 @@ class Consumer : public Component, public ConfigRegistry<ConsumerCfg> {
         void setup(SettingConsumer *cfg, Powermeter *pm, const std::string mqttTopic, PubMqtt *mqtt);
         void loop();
 
-        bool parseJsonBool(DynamicJsonDocument& jsonDoc, const std::string& jsonPath);
-        int parseJsonInt(DynamicJsonDocument& jsonDoc, const std::string& jsonPath);
-        float parseJsonFloat(DynamicJsonDocument& jsonDoc, const std::string& jsonPath);
-        std::string parseJsonString(DynamicJsonDocument& jsonDoc, const std::string& jsonPath);
+        bool parseJsonBool(JsonDocument& jsonDoc, const std::string& jsonPath);
+        int parseJsonInt(JsonDocument& jsonDoc, const std::string& jsonPath);
+        float parseJsonFloat(JsonDocument& jsonDoc, const std::string& jsonPath);
+        std::string parseJsonString(JsonDocument& jsonDoc, const std::string& jsonPath);
 
         void onNetworkConnectionChanged(bool connected);
         bool onMqttMessage(const std::string& topic, const std::string& payload);

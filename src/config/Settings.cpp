@@ -99,11 +99,8 @@ bool Settings::readSettings(const char* path) {
 
     String raw = fp.readString();
     fp.close();
-    //Serial.printf("%s\n", raw.c_str());
 
-    size_t capacity = raw.length() * 2 + 1024;
-
-    DynamicJsonDocument root(capacity);
+    JsonDocument root;
     DeserializationError err = deserializeJson(root, raw);
     if (err)
         Log.error(DebugPrint::Function::System, "deserializeJson failed: %s", err.c_str());
@@ -125,7 +122,7 @@ bool Settings::saveSettings() {
     bool retval = true;
     Log.debug(DebugPrint::Function::Unfiltered, "save settings");
 
-    std::unique_ptr<DynamicJsonDocument> root = std::make_unique<DynamicJsonDocument>(ah::getMaxAllocHeap());
+    std::unique_ptr<JsonDocument> root = std::make_unique<JsonDocument>();
     JsonObject obj = root->to<JsonObject>();
 
     for (const auto& elm : settings) {
@@ -137,8 +134,7 @@ bool Settings::saveSettings() {
         }
     }
 
-    Log.debug(DebugPrint::Function::System, "memory usage: %d", root->memoryUsage());
-    Log.debug(DebugPrint::Function::System, "capacity: %d", root->capacity());
+    Log.debug(DebugPrint::Function::System, "memory usage: %d", measureJson(*root));
 
     if(retval) {
         String raw;
@@ -176,19 +172,19 @@ bool Settings::saveSettings() {
 
 void Settings::toJson(JsonObject obj) {
     for (const auto& elm : settings) {
-        elm->toJson(obj.createNestedObject(elm->getKey()));
+        elm->toJson(obj[elm->getKey()].to<JsonObject>());
     }
 }
 
 bool Settings::fromJson(JsonObject obj, bool fromFile) {
     SettingChanges changes;
     #if defined(ENABLE_PLUGIN_SYSLOG)
-    if(fromFile && !obj.containsKey("syslog") && obj.containsKey("serial"))
+    if(fromFile && obj["syslog"].isNull() && !obj["serial"].isNull())
         this->cfg.syslog.fromLegacySerialJson(obj["serial"]);
     #endif
 
     for (const auto& elm : settings) {
-        if(obj.containsKey(elm->getKey())) {
+        if(!obj[elm->getKey()].isNull()) {
             String before = getJsonString(elm);
             elm->fromJson(obj[elm->getKey()], fromFile);
             if(this->bootDone) {
@@ -210,7 +206,7 @@ bool Settings::fromJson(JsonObject obj, bool fromFile) {
 }
 
 String Settings::getJsonString(SettingBase* setting) {
-    std::unique_ptr<DynamicJsonDocument> json = std::make_unique<DynamicJsonDocument>(2048);
+    std::unique_ptr<JsonDocument> json = std::make_unique<JsonDocument>();
     JsonObject obj = json->to<JsonObject>();
     setting->toJson(obj, true);
     String jsonString;

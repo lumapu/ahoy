@@ -190,33 +190,26 @@ cfg.costMax = 0.20;
                             if (this->cfg->debug)
                                 Log.info(DebugPrint::Function::Consumer, "http ok");
 
-                            size_t capacity = payload.length() * 1.5;
-                            if (capacity > ESP.getMaxAllocHeap()) {
-                                Log.error(DebugPrint::Function::Consumer, "loop: cfg: %d error: JSON too large to parse (%u bytes)", cfg->id, capacity);
-                                return;
+                            JsonDocument doc;
+                            DeserializationError error = deserializeJson(doc, payload);
+
+                            if (error) {
+                                Log.error(DebugPrint::Function::Consumer, "pm: loop: cfg: %d error: deserializeJson: %s", cfg->id, error.c_str());
+                                //retval = false;
                             } else {
-
-                                DynamicJsonDocument doc(capacity);
-                                DeserializationError error = deserializeJson(doc, payload);
-
-                                if (error) {
-                                    Log.error(DebugPrint::Function::Consumer, "pm: loop: cfg: %d error: deserializeJson: %s", cfg->id, error.c_str());
-                                    //retval = false;
-                                } else {
-                                    if (this->cfg->debug) {
-                                        Log.info(DebugPrint::Function::Consumer, "ison: %s %d", parseJsonString(doc, cfg->jsonPathState.c_str()), parseJsonBool(doc, cfg->jsonPathState));
-                                        Log.info(DebugPrint::Function::Consumer, "brightness %s %i", parseJsonString(doc, cfg->jsonPathPercent), parseJsonInt(doc, cfg->jsonPathPercent));
-                                    }
-
-                                    if(parseJsonBool(doc, cfg->jsonPathState) == false)
-                                        cfg->istwertValue = 0;
-                                    else
-                                        cfg->istwertValue = parseJsonInt(doc, cfg->jsonPathPercent);
-
-                                    cfg->power = parseJsonFloat(doc, cfg->jsonPathPower);
-                                    cfg->istwertTsp = millis();
-                                    this->newData = true;
+                                if (this->cfg->debug) {
+                                    Log.info(DebugPrint::Function::Consumer, "ison: %s %d", parseJsonString(doc, cfg->jsonPathState.c_str()), parseJsonBool(doc, cfg->jsonPathState));
+                                    Log.info(DebugPrint::Function::Consumer, "brightness %s %i", parseJsonString(doc, cfg->jsonPathPercent), parseJsonInt(doc, cfg->jsonPathPercent));
                                 }
+
+                                if(parseJsonBool(doc, cfg->jsonPathState) == false)
+                                    cfg->istwertValue = 0;
+                                else
+                                    cfg->istwertValue = parseJsonInt(doc, cfg->jsonPathPercent);
+
+                                cfg->power = parseJsonFloat(doc, cfg->jsonPathPower);
+                                cfg->istwertTsp = millis();
+                                this->newData = true;
                             }
 
                             Log.info(DebugPrint::Function::Consumer, "loop: cfg: %d istwert: %d ", cfg->id, cfg->istwertValue);
@@ -326,7 +319,7 @@ cfg.costMax = 0.20;
 
 
 
-bool Consumer::parseJsonBool(DynamicJsonDocument& jsonDoc, const std::string& jsonPath) {
+bool Consumer::parseJsonBool(JsonDocument& jsonDoc, const std::string& jsonPath) {
     if (jsonPath.length() == 0) return false;
 
     JsonVariantConst value = jsonDoc;
@@ -372,7 +365,7 @@ bool Consumer::parseJsonBool(DynamicJsonDocument& jsonDoc, const std::string& js
 
 
 
-int Consumer::parseJsonInt(DynamicJsonDocument& jsonDoc, const std::string& jsonPath) {
+int Consumer::parseJsonInt(JsonDocument& jsonDoc, const std::string& jsonPath) {
     if (jsonPath.length() == 0) return 0;
 
     JsonVariantConst value = jsonDoc;
@@ -409,7 +402,7 @@ int Consumer::parseJsonInt(DynamicJsonDocument& jsonDoc, const std::string& json
 
 
 
-float Consumer::parseJsonFloat(DynamicJsonDocument& jsonDoc, const std::string& jsonPath) {
+float Consumer::parseJsonFloat(JsonDocument& jsonDoc, const std::string& jsonPath) {
     if (jsonPath.length() == 0) return 0.0;
 
     JsonVariantConst value = jsonDoc;
@@ -446,7 +439,7 @@ float Consumer::parseJsonFloat(DynamicJsonDocument& jsonDoc, const std::string& 
 
 
 
-std::string Consumer::parseJsonString(DynamicJsonDocument& jsonDoc, const std::string& jsonPath) {
+std::string Consumer::parseJsonString(JsonDocument& jsonDoc, const std::string& jsonPath) {
     if (jsonPath.length() == 0) return "";
 
     JsonVariantConst value = jsonDoc;

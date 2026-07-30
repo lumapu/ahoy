@@ -287,25 +287,15 @@ void Forecast::loop() {
 
                     // Forecast.solar response is a flat object with timestamp keys.
                     // Keep the previous safety margin, but allocate scoped and check overflow explicitly.
-                    size_t capacity = jsonLen * 2;
-                    size_t freeHeapBlock = ESP.getMaxAllocHeap();
-                    if (capacity > freeHeapBlock) {
-                        Log.error(DebugPrint::Function::Forecast, "loop(): cfg: %d - Request memory: required: %d, max allocatable block: %d", cfg->id, capacity, freeHeapBlock);
-                        cfg->state = Forecast_Cfg::ForecastState::FAILED;
-                        cfg->wait = Forecast_Cfg::refreshDisabled;
-                        return;
-                    }
-
-                    DynamicJsonDocument doc(capacity);
+                    JsonDocument doc;
                     DeserializationError error = deserializeJson(doc, jsonPayload, jsonLen);
                     if (error || doc.overflowed()) {
                         Log.error(DebugPrint::Function::Forecast,
-                            "loop(): cfg: %d error: request deserializeJson: %s overflow=%u docCap=%u docMem=%u",
+                            "loop(): cfg: %d error: request deserializeJson: %s overflow=%u jsonSize=%u",
                             cfg->id,
                             error.c_str(),
                             doc.overflowed(),
-                            doc.capacity(),
-                            doc.memoryUsage()
+                            measureJson(doc)
                         );
                         cfg->state = Forecast_Cfg::ForecastState::FAILED;
                         cfg->wait = Forecast_Cfg::refreshDisabled;
@@ -513,8 +503,7 @@ bool Forecast::onMqttMessage(const std::string& topic, const std::string& payloa
 
             // topic
             if (mqttHelper::matchTopic(cfg.url, topic)) {
-                size_t capacity = payload.length() * 2 + 1024;
-                DynamicJsonDocument doc(capacity);
+                JsonDocument doc;
                 DeserializationError err = deserializeJson(doc, payload);
                 if (err) {
                     Log.error(DebugPrint::Function::Forecast, "payload deserializeJson failed: %s", err.c_str());

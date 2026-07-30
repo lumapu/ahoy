@@ -31,19 +31,19 @@ void SettingDtu::toJson(JsonObject obj, bool includePassword) {
     obj["resetTimeMinute"] = this->resetTimeMinute;
     obj["rdGrid"]          = (bool) this->readGrid;
     obj["alarmFilterEnabled"] = (bool) this->alarmFilterEnabled;
-    JsonArray alarmFilter = obj.createNestedArray("alarmFilterCodes");
+    JsonArray alarmFilter = obj["alarmFilterCodes"].to<JsonArray>();
     for(uint8_t i = 0; i < this->alarmFilterCount; i++)
         alarmFilter.add(this->alarmFilterCodes[i]);
 
     JsonArray ivArr;
-    ivArr = obj.createNestedArray("iv");
+    ivArr = obj["iv"].to<JsonArray>();
 
     if(nullptr != this->sys) {
         this->sys->sortInverters();
         uint8_t pos = 0;
         this->sys->loopThroughInverters([ivArr, includePassword, &pos](Inverter* iv) {
             if(iv->info.serial.u64 != 0ULL) {
-                JsonObject o = ivArr.createNestedObject();
+                JsonObject o = ivArr.add<JsonObject>();
                 iv->setIndex(pos);
                 o["pos"] = pos++;
                 o["en"] = iv->enable;
@@ -71,7 +71,7 @@ void SettingDtu::fromJson(JsonObject obj, bool fromFile) {
     getVal<bool>(obj, "rdGrid", &this->readGrid);
     getVal<bool>(obj, "alarmFilterEnabled", &this->alarmFilterEnabled);
 
-    if(obj.containsKey("alarmFilterCodes")) {
+    if(!obj["alarmFilterCodes"].isNull()) {
         this->alarmFilterCount = 0;
         for(JsonVariant value : obj["alarmFilterCodes"].as<JsonArray>()) {
             const uint32_t code = value.as<uint32_t>();
@@ -122,14 +122,14 @@ void SettingDtu::fromJson(JsonObject obj, bool fromFile) {
                 getVal<bool>(ivObj, "restartAtMidnight", &iv->restartAtMidnight);
                 getVal<bool>(ivObj, "hop", [&iv](bool val) { iv->setChannelHoppingMode(val); });
 
-                if(ivObj.containsKey("pwr")) {
+                if(!ivObj["pwr"].isNull()) {
                     uint8_t size = static_cast<uint8_t>(ivObj["pwr"].size());
                     for(uint8_t ch = 0; ch < size; ch++) {
-                        if(ivObj.containsKey("yield"))
+                        if(!ivObj["yield"].isNull())
                             iv->yieldTotalCorrection[ch] = ivObj["yield"][ch];
-                        if(ivObj.containsKey("pwr"))
+                        if(!ivObj["pwr"].isNull())
                             iv->channelMaxPower[ch] = ivObj["pwr"][ch];
-                        if(ivObj.containsKey("chName"))
+                        if(!ivObj["chName"].isNull())
                             iv->channelName[ch] = ivObj["chName"][ch].as<std::string>();
                     }
                 }

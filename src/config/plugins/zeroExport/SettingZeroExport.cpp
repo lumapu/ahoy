@@ -31,12 +31,12 @@ void SettingZeroExport::toJson(JsonObject obj, bool includePassword) {
     // obj["log_over_webserial"] = this->log_over_webserial;
     // obj["log_over_mqtt"] = this->log_over_mqtt;
     obj["debug"] = this->debug;
-    JsonArray grpArr = obj.createNestedArray("groups");
+    JsonArray grpArr = obj["groups"].to<JsonArray>();
     if(nullptr != this->ze) {
         ze->sortBy(&ZeroExport_Cfg::pos);
         uint8_t pos = 0;
         ze->forEachCfg([grpArr, &pos](ZeroExport_Cfg& grp) {
-            JsonObject objCfg = grpArr.createNestedObject();
+            JsonObject objCfg = grpArr.add<JsonObject>();
 
             // General
             objCfg["id"] = grp.id;
@@ -51,10 +51,10 @@ void SettingZeroExport::toJson(JsonObject obj, bool includePassword) {
             objCfg["pmFunction"] = (uint8_t)grp.pmFunction;
 
             // Inverters
-            JsonArray ivArr = objCfg.createNestedArray("inverters");
+            JsonArray ivArr = objCfg["inverters"].to<JsonArray>();
             uint8_t posIv = 0;
             grp.loopThroughInverters([ivArr, &posIv](ZeroExport_Cfg_Inverter* iv) {
-                JsonObject oi = ivArr.createNestedObject();
+                JsonObject oi = ivArr.add<JsonObject>();
                 oi["id"] = iv->id;
                 oi["pos"] = posIv++;
                 oi["enabled"] = iv->enabled;
@@ -95,7 +95,7 @@ void SettingZeroExport::fromJson(JsonObject obj, bool fromFile) {
     // getVal<bool>(obj, "log_over_webserial", &this->log_over_webserial);
     // getVal<bool>(obj, "log_over_mqtt", &this->log_over_mqtt);
     getVal<bool>(obj, "debug", &this->debug);
-    if (obj.containsKey("groups")) {
+    if (!obj["groups"].isNull()) {
         int8_t pos = -2;
         for(uint8_t i = 0; i < obj["groups"].size(); i++) {
             JsonObject grpObj = obj["groups"][i];
@@ -132,12 +132,12 @@ void SettingZeroExport::fromJson(JsonObject obj, bool fromFile) {
 
                     // Inverters
                     grp->clearInverters(); // hard but effective ;-)
-                    if (grpObj.containsKey("inverters")) {
+                    if (!grpObj["inverters"].isNull()) {
                         for(uint8_t j = 0; j < grpObj["inverters"].size(); j++) {
                             JsonObject ivObj = grpObj["inverters"][j];
                             uint8_t idIv = grp->getNumberOfInverters();
                             int8_t posIv = -2;
-                            if(ivObj.containsKey("id"))
+                            if(!ivObj["id"].isNull())
                                 getVal<uint8_t>(ivObj, "id", &idIv);
                             ZeroExport_Cfg_Inverter* iv = grp->addInverter(idIv);
                             getVal<int8_t>(ivObj, "pos", &posIv);

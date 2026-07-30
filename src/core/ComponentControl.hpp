@@ -225,7 +225,7 @@ Log.info(DebugPrint::Function::System, "LoopTime: %dms, Component: %d", loopTime
 
         #if defined(ENABLE_COMPONENT_TIMER)
         void getComponentTimings(JsonObject obj) {
-            JsonArray arr = obj.createNestedArray("components");
+            JsonArray arr = obj["components"].to<JsonArray>();
             uint32_t millisNow = millis();
             std::vector<Component*> sortedComponents;
             {
@@ -240,7 +240,7 @@ Log.info(DebugPrint::Function::System, "LoopTime: %dms, Component: %d", loopTime
             });
             for(auto& component : sortedComponents) {
                 int setuptime = (component->setupCallback == nullptr) ? -1 : component->getSetupTime();
-                JsonObject compObj = arr.createNestedObject();
+                JsonObject compObj = arr.add<JsonObject>();
                 compObj["name"] = type2String(component->getType()).data();
                 compObj["total"] = (component->getPreventLoop()) ? -1 : (double)component->getTotalLoopTime() * 100.0f / (double)millisNow;
                 compObj["max"] = (int)((component->getPreventLoop()) ? -1 : component->getMaxLoopTime());
