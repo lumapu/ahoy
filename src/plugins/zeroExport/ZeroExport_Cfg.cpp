@@ -59,7 +59,7 @@ ZeroExport_Cfg::ZeroExport_Cfg(uint8_t id)
 
     , eSum {0, 0, 0, 0}
     , eOld {0, 0, 0, 0}
-    , y {0}
+    , y {0, 0, 0, 0}
 
     , batType {Battery_DataField::None}
     , batValue {0}

@@ -53,8 +53,7 @@ void RTCmemory::init() {
 
 void RTCmemory::reset() {
     Log.info(DebugPrint::Function::System, "RTCmemory: reset(): before reset, magic=0x%08X, version=%u, crc=%u", RTCMEM.magic, RTCMEM.version, RTCMEM.crc);
-    // RTCMEM = RTCstorage{};
-    memset(&RTCMEM, 0, sizeof(RTCMEM));
+    RTCMEM = RTCstorage{};
     RTCMEM.magic = MAGIC_VALUE;
     RTCMEM.version = UTIL_RTCSTORAGE_VERSION;
     #ifdef ENABLE_PLUGIN_HISTORY

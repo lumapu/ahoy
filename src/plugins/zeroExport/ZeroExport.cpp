@@ -516,9 +516,10 @@ void ZeroExport::loop() {
                             #if defined(ENABLE_UTIL_RTCMEMORY)
                             else {
                                 RTCmemory::instance().read([&zeCfg, &zeCfgInv, iv](const RTCstorage& data) {
-                                    if(iv->getIndex() < MaxRtcStorageInverter)
+                                    if(iv->getIndex() < MaxRtcStorageInverter) {
                                         zeCfgInv->MaxPower = data.ivMaxCapacity[iv->getIndex()];
                                         Log.info(DebugPrint::Function::ZeroExport, "loop: cfg: %d, inv: %d, powerCapacity from RTCmemory: %dW", zeCfg.id, zeCfgInv->id, zeCfgInv->MaxPower);
+                                    }
                                 });
                             }
                             #endif /*ENABLE_UTIL_RTCMEMORY*/

@@ -10,8 +10,6 @@
 #include <math.h>
 #include "time.h"
 
-#define dt_SHORT_STR_LEN_i18n  3 // the length of short strings
-static char buffer_i18n[dt_SHORT_STR_LEN_i18n + 1];  // must be big enough for longest string and the terminating null
 const char monthShortNames_P[] PROGMEM = STR_MONTHNAME_3_CHAR_LIST;
 const char dayShortNames_P[] PROGMEM = STR_DAYNAME_3_CHAR_LIST;
 
@@ -50,23 +48,20 @@ namespace ah {
     }
 
     String getDateTimeStr(time_t t) {
-        char str[20];
-        struct tm local_tm = *localtime(&t);
-
-        if(0 == t)
-            sprintf(str, "n/a");
-        else
-            snprintf(str, 20, "%04d-%02d-%02d %02d:%02d:%02d", local_tm.tm_year + 1900, local_tm.tm_mon+1, local_tm.tm_mday, local_tm.tm_hour, local_tm.tm_min, local_tm.tm_sec);
+        char str[20] = "n/a";
+        if(0 != t) {
+            struct tm local_tm = *localtime(&t);
+            strftime(str, sizeof(str), "%Y-%m-%d %H:%M:%S", &local_tm);
+        }
         return String(str);
     }
 
     String getDateTimeStrFile(time_t t) {
-        char str[20];
-        struct tm local_tm = *localtime(&t);
-        if(0 == t)
-            sprintf(str, "na");
-        else
-            snprintf(str, 20, "%04d-%02d-%02d_%02d-%02d-%02d", local_tm.tm_year + 1900, local_tm.tm_mon+1, local_tm.tm_mday, local_tm.tm_hour, local_tm.tm_min, local_tm.tm_sec);
+        char str[20] = "na";
+        if(0 != t) {
+            struct tm local_tm = *localtime(&t);
+            strftime(str, sizeof(str), "%Y-%m-%d_%H-%M-%S", &local_tm);
+        }
         return String(str);
     }
 
