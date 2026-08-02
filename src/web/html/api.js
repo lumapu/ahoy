@@ -202,6 +202,8 @@ function ml(tagName, ...args) {
     var el = document.createElement(tagName);
     if(args[0]) {
         for(var name in args[0]) {
+            if(args[0][name] === undefined || args[0][name] === null)
+                continue;
             if(name.indexOf("on") === 0) {
                 el.addEventListener(name.substr(2).toLowerCase(), args[0][name], false)
             } else {
@@ -219,6 +221,8 @@ function mlNs(tagName, ...args) {
     var el = document.createElementNS("http://www.w3.org/2000/svg", tagName);
     if(args[0]) {
         for(var name in args[0]) {
+            if(args[0][name] === undefined || args[0][name] === null)
+                continue;
             if(name.indexOf("on") === 0) {
                 el.addEventListener(name.substr(2).toLowerCase(), args[0][name], false)
             } else {

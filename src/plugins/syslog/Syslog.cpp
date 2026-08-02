@@ -5,7 +5,9 @@
 
 #include <cassert>
 #include <algorithm>
+#include <cerrno>
 #include "Syslog.h"
+#include "lwip/ip4.h"
 
 #ifdef ENABLE_PLUGIN_SYSLOG
 
@@ -16,7 +18,25 @@ DbgSyslog::DbgSyslog()
     , syslogServerIP(0, 0, 0, 0)
     , syslogPort(514)
     , networkConnected(false)
+    , socketReady(false)
+    , bindingMode(BindingMode::Any)
     , udpMutex(xSemaphoreCreateMutex())
+#if defined(ENABLE_PLUGIN_SYSLOG_DIAGNOSTICS)
+    , sendAttempts(0)
+    , sendMutexTimeouts(0)
+    , sendNoNetworkSkips(0)
+    , sendNoSocketSkips(0)
+    , sendBeginFailures(0)
+    , sendWriteFailures(0)
+    , sendEndFailures(0)
+    , sendOk(0)
+    , callbackDrops(0)
+    , lastSendErrno(0)
+    , routeWgSends(0)
+    , routeNonWgSends(0)
+    , routeNoRouteSends(0)
+    , lastRouteIfCode(0)
+#endif
     , taskHandle(nullptr)
     , lostCnt(0)
 {
@@ -55,6 +75,8 @@ void DbgSyslog::setup(const std::string devName, bool enabled, uint8_t syslogIp[
     this->deviceName = devName;
     this->syslogServerIP = IPAddress(syslogIp[0], syslogIp[1], syslogIp[2], syslogIp[3]);
     this->syslogPort = syslogPort;
+    this->socketReady = false;
+    this->bindingMode = BindingMode::Any;
 
     if (!this->enabled)
         return;
@@ -115,8 +137,13 @@ void DbgSyslog::loop(void) {
 void DbgSyslog::setNetworkState(bool connected) {
     xSemaphoreTake(udpMutex, portMAX_DELAY);
 
-    if (!connected)
+    if (!connected) {
         udp.stop();
+        socketReady = false;
+        bindingMode = BindingMode::Any;
+    } else if (!socketReady) {
+        socketReady = openSocketForCurrentRoute();
+    }
 
     this->networkConnected = connected;
 
@@ -161,19 +188,112 @@ void DbgSyslog::callback(const Level& level, const uint64_t& timestampMs, const 
     strncpy(msg.text, text, lenText);
     msg.text[lenText] = '\0';
 
-    this->buffer.add(std::move(msg));
+    if (!this->buffer.add(std::move(msg))) {
+#if defined(ENABLE_PLUGIN_SYSLOG_DIAGNOSTICS)
+        this->callbackDrops++;
+#endif
+    }
+}
+
+void DbgSyslog::getInfos(JsonObject obj) const {
+    struct netif* selectedNetif = nullptr;
+    bool bindWg = shouldBindWireGuard(selectedNetif);
+
+    obj["network_connected"] = this->networkConnected;
+    obj["server_ip"] = this->syslogServerIP.toString();
+    obj["server_port"] = this->syslogPort;
+    obj["enabled"] = this->enabled;
+    obj["socket_ready"] = this->socketReady;
+    obj["binding_mode"] = (this->bindingMode == BindingMode::WireGuard) ? "wg" : "any";
+    obj["route_mode"] = bindWg ? "wg" : "any";
+    if (selectedNetif != nullptr) {
+        obj["route_if"] = String(selectedNetif->name[0]) + String(selectedNetif->name[1]) + String(selectedNetif->num);
+    } else {
+        obj["route_if"] = "none";
+    }
+#if defined(ENABLE_PLUGIN_SYSLOG_DIAGNOSTICS)
+    obj["attempts"] = this->sendAttempts.load();
+    obj["mutex_timeouts"] = this->sendMutexTimeouts.load();
+    obj["no_network_skips"] = this->sendNoNetworkSkips.load();
+    obj["no_socket_skips"] = this->sendNoSocketSkips.load();
+    obj["begin_failures"] = this->sendBeginFailures.load();
+    obj["write_failures"] = this->sendWriteFailures.load();
+    obj["end_failures"] = this->sendEndFailures.load();
+    obj["ok"] = this->sendOk.load();
+    obj["callback_drops"] = this->callbackDrops.load();
+    obj["last_errno"] = this->lastSendErrno.load();
+    obj["route_wg_sends"] = this->routeWgSends.load();
+    obj["route_non_wg_sends"] = this->routeNonWgSends.load();
+    obj["route_no_route_sends"] = this->routeNoRouteSends.load();
+
+    uint32_t routeCode = this->lastRouteIfCode.load();
+    if (routeCode == 0) {
+        obj["last_route_if"] = "none";
+    } else {
+        char ifName[4];
+        ifName[0] = static_cast<char>((routeCode >> 24) & 0xFF);
+        ifName[1] = static_cast<char>((routeCode >> 16) & 0xFF);
+        ifName[2] = static_cast<char>((routeCode >> 8) & 0xFF);
+        ifName[3] = '\0';
+        obj["last_route_if"] = ifName;
+    }
+#endif
 }
 
 bool DbgSyslog::sendLog(uint8_t facility, uint8_t severity, const char* appName, const char* text) {
-    if (xSemaphoreTake(udpMutex, pdMS_TO_TICKS(100)) != pdTRUE)
+#if defined(ENABLE_PLUGIN_SYSLOG_DIAGNOSTICS)
+    this->sendAttempts++;
+#endif
+
+    if (xSemaphoreTake(udpMutex, pdMS_TO_TICKS(100)) != pdTRUE) {
+#if defined(ENABLE_PLUGIN_SYSLOG_DIAGNOSTICS)
+        this->sendMutexTimeouts++;
+#endif
         return false;
+    }
+
+    struct netif* selectedRouteNetif = nullptr;
+    bool routeViaWg = shouldBindWireGuard(selectedRouteNetif);
+#if defined(ENABLE_PLUGIN_SYSLOG_DIAGNOSTICS)
+    if (selectedRouteNetif == nullptr) {
+        this->routeNoRouteSends++;
+        this->lastRouteIfCode = 0;
+    } else {
+        uint32_t ifCode = (static_cast<uint32_t>(selectedRouteNetif->name[0]) << 24)
+                        | (static_cast<uint32_t>(selectedRouteNetif->name[1]) << 16)
+                        | (static_cast<uint32_t>(selectedRouteNetif->num) << 8);
+        this->lastRouteIfCode = ifCode;
+        if (routeViaWg) {
+            this->routeWgSends++;
+        } else {
+            this->routeNonWgSends++;
+        }
+    }
+#endif
 
     if (!this->networkConnected) {
+#if defined(ENABLE_PLUGIN_SYSLOG_DIAGNOSTICS)
+        this->sendNoNetworkSkips++;
+#endif
+        xSemaphoreGive(udpMutex);
+        return false;
+    }
+
+    if (!openSocketForCurrentRoute()) {
+#if defined(ENABLE_PLUGIN_SYSLOG_DIAGNOSTICS)
+        this->sendNoSocketSkips++;
+        this->sendBeginFailures++;
+        this->lastSendErrno = errno;
+#endif
         xSemaphoreGive(udpMutex);
         return false;
     }
 
     if (!udp.beginPacket(this->syslogServerIP, this->syslogPort)) {
+#if defined(ENABLE_PLUGIN_SYSLOG_DIAGNOSTICS)
+        this->sendBeginFailures++;
+        this->lastSendErrno = errno;
+#endif
         xSemaphoreGive(udpMutex);
         return false;
     }
@@ -219,11 +339,96 @@ bool DbgSyslog::sendLog(uint8_t facility, uint8_t severity, const char* appName,
     // MESSAGE
     syslogMsg += text;
 
-    udp.write((const uint8_t*)syslogMsg.c_str(), syslogMsg.length());
+    size_t written = udp.write((const uint8_t*)syslogMsg.c_str(), syslogMsg.length());
+    if (written != syslogMsg.length()) {
+#if defined(ENABLE_PLUGIN_SYSLOG_DIAGNOSTICS)
+        this->sendWriteFailures++;
+        this->lastSendErrno = errno;
+#endif
+        xSemaphoreGive(udpMutex);
+        return false;
+    }
+
     bool ok = udp.endPacket() == 1;
+    if (ok) {
+#if defined(ENABLE_PLUGIN_SYSLOG_DIAGNOSTICS)
+        this->sendOk++;
+        this->lastSendErrno = 0;
+#endif
+    } else {
+#if defined(ENABLE_PLUGIN_SYSLOG_DIAGNOSTICS)
+        this->sendEndFailures++;
+        this->lastSendErrno = errno;
+#endif
+    }
 
     xSemaphoreGive(udpMutex);
     return ok;
+}
+
+bool DbgSyslog::openSocketForCurrentRoute() {
+    struct netif* selectedNetif = nullptr;
+    bool bindWg = shouldBindWireGuard(selectedNetif);
+    BindingMode requiredMode = bindWg ? BindingMode::WireGuard : BindingMode::Any;
+
+    if (this->socketReady && (this->bindingMode == requiredMode)) {
+        return true;
+    }
+
+    udp.stop();
+    this->socketReady = false;
+
+    if (requiredMode == BindingMode::WireGuard) {
+        IPAddress wgIp;
+        if (!findWireGuardTunnelIp(wgIp)) {
+            this->bindingMode = BindingMode::Any;
+            return false;
+        }
+
+        this->socketReady = udp.begin(wgIp, 0);
+        if (this->socketReady) {
+            this->bindingMode = BindingMode::WireGuard;
+            return true;
+        }
+
+        this->bindingMode = BindingMode::Any;
+        return false;
+    }
+
+    this->socketReady = udp.begin(0);
+    this->bindingMode = BindingMode::Any;
+    return this->socketReady;
+}
+
+bool DbgSyslog::shouldBindWireGuard(struct netif* &selectedRouteNetif) const {
+    selectedRouteNetif = nullptr;
+
+    ip4_addr_t dest4;
+    IP4_ADDR(&dest4, this->syslogServerIP[0], this->syslogServerIP[1], this->syslogServerIP[2], this->syslogServerIP[3]);
+    selectedRouteNetif = ip4_route(&dest4);
+    if (selectedRouteNetif == nullptr) {
+        return false;
+    }
+
+    return (selectedRouteNetif->name[0] == 'w' && selectedRouteNetif->name[1] == 'r');
+}
+
+bool DbgSyslog::findWireGuardTunnelIp(IPAddress& wgIp) const {
+    for (struct netif* n = netif_list; n != nullptr; n = n->next) {
+        if (!(n->name[0] == 'w' && n->name[1] == 'g')) {
+            continue;
+        }
+
+        const ip4_addr_t* ip4 = ip_2_ip4(&n->ip_addr);
+        if (ip4 == nullptr || ip4_addr_isany(ip4)) {
+            continue;
+        }
+
+        wgIp = IPAddress(ip4_addr1(ip4), ip4_addr2(ip4), ip4_addr3(ip4), ip4_addr4(ip4));
+        return true;
+    }
+
+    return false;
 }
 
 #endif /*ENABLE_PLUGIN_SYSLOG*/

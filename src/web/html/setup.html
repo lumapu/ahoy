@@ -1286,6 +1286,8 @@
                     return undefined
                 if(e.type === "checkbox")
                     return e.checked
+                if(e.value === "undefined" || e.value === "null")
+                    return ""
                 return e.value
             }
 

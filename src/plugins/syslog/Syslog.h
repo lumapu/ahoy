@@ -10,6 +10,8 @@
 
 #include <WiFi.h>
 #include <WiFiUdp.h>
+#include <atomic>
+#include "lwip/netif.h"
 #include "../../utils/DebugPrint.hpp"
 
 //#include "../core/Component.hpp"
@@ -47,6 +49,11 @@ class DbgSyslog : public Component {
         static constexpr TickType_t LogTimeout = 100; // ms
 
     private: /*types*/
+        enum class BindingMode : uint8_t {
+            Any,
+            WireGuard
+        };
+
         static constexpr uint8_t TaskPriority = 1; // 1 = low prio
         static constexpr int TaskCoreNumber = 1; // core 1
 
@@ -72,8 +79,13 @@ class DbgSyslog : public Component {
 
         void callback(const Level& level, const uint64_t& timestampMs, const Function& function, const char* text);
 
+        void getInfos(JsonObject obj) const;
+
     private:
         bool sendLog(uint8_t facility, uint8_t severity, const char* appName, const char* text);
+        bool openSocketForCurrentRoute();
+        bool shouldBindWireGuard(struct netif* &selectedRouteNetif) const;
+        bool findWireGuardTunnelIp(IPAddress& wgIp) const;
 
     private:
         volatile bool enabled;
@@ -81,7 +93,26 @@ class DbgSyslog : public Component {
         IPAddress syslogServerIP;
         uint16_t syslogPort;
         volatile bool networkConnected;
+        bool socketReady;
+        BindingMode bindingMode;
         SemaphoreHandle_t udpMutex;
+
+#if defined(ENABLE_PLUGIN_SYSLOG_DIAGNOSTICS)
+        std::atomic<uint32_t> sendAttempts;
+        std::atomic<uint32_t> sendMutexTimeouts;
+        std::atomic<uint32_t> sendNoNetworkSkips;
+        std::atomic<uint32_t> sendNoSocketSkips;
+        std::atomic<uint32_t> sendBeginFailures;
+        std::atomic<uint32_t> sendWriteFailures;
+        std::atomic<uint32_t> sendEndFailures;
+        std::atomic<uint32_t> sendOk;
+        std::atomic<uint32_t> callbackDrops;
+        std::atomic<int32_t> lastSendErrno;
+        std::atomic<uint32_t> routeWgSends;
+        std::atomic<uint32_t> routeNonWgSends;
+        std::atomic<uint32_t> routeNoRouteSends;
+        std::atomic<uint32_t> lastRouteIfCode;
+#endif
 
         WiFiUDP udp;
 

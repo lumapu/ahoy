@@ -27,8 +27,7 @@ Die Einstellungen in Ahoy müssen dann so übernommen werden:
 
     Peer
     - PublicKey             YOUR_PUBLIC_KEY                 aus Configdatei
-    - AllowedIPs            172.16.0.0/12                   Muss so gewählt werden, dass beide Netze aus Configdatei geroutet werden
-                                                            (Kleinster gemeinsamer Nenner der Subnetze)
-                                                            Einschränkung durch WireGuardLib
+    - AllowedIPs            172.30.0.0/24,172.16.64.0/24    Mehrere CIDR-Einträge möglich (Komma oder Leerzeichen getrennt)
+                                                            Alle Einträge werden als exakte Routen hinterlegt
     - Endpoint              connect.ahoydtu.de:51820        aus Configdatei
     - PersistentKeepalive   15                              aus Configdatei

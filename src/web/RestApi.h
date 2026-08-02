@@ -829,6 +829,7 @@ class RestApi {
             obj[F("ip")] = ip;
             obj[F("port")] = mConfig->syslog.port;
             obj[F("hostname")] = mConfig->syslog.hostname.empty() ? mConfig->sys.deviceName : mConfig->syslog.hostname;
+            this->app->getSyslogInfos(obj[F("runtime")].to<JsonObject>());
         }
         #endif
 

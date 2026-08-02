@@ -7,6 +7,7 @@
 
 #ifndef __WIREGUARD_H__
 #define __WIREGUARD_H__
+
 #pragma once
 
 #include <Arduino.h>
@@ -18,6 +19,7 @@
 
 #define WGC_RECONNECT_INTERVAL 10000
 #define WGC_DNS_RETRY_INTERVAL 5000
+#define WGC_MAX_ALLOWED_IP_ROUTES 8
 
 
 class WireGuardWrapper : public Component {
@@ -39,6 +41,7 @@ class WireGuardWrapper : public Component {
 
         bool resolveEndpoint(const char* fqdn, ip_addr_t& resolved_ip);
         bool parseCIDR(const String& cidr, ip_addr_t& ip, ip_addr_t& subnet);
+        bool parseAllowedIPs(const String& allowedIps, String routes[], uint8_t maxRoutes, uint8_t& routeCount);
         bool splitHostPort(const String& fqdn_port, String& fqdn, uint16_t& port);
 
     private:
@@ -70,6 +73,10 @@ class WireGuardWrapper : public Component {
         struct netif wg_netif_struct;
         struct netif* wg_netif;
         struct netif* wg_netif_prev_default;
+
+        struct netif wg_route_netif_structs[WGC_MAX_ALLOWED_IP_ROUTES];
+        struct netif* wg_route_netifs[WGC_MAX_ALLOWED_IP_ROUTES];
+        uint8_t wg_route_netif_count;
 
         uint8_t wg_netif_peer_index;
 

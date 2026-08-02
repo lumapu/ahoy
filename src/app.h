@@ -350,6 +350,12 @@ class app : public IApp, ComponentControl {
             mSettings.toJson(obj);
         }
 
+        #if defined(ENABLE_PLUGIN_SYSLOG)
+        void getSyslogInfos(JsonObject obj) override {
+            this->syslog.getInfos(obj);
+        }
+        #endif
+
         bool setConfiguration(JsonObject obj) {
             bool retval = mSettings.fromJson(obj, false);
             if(retval)

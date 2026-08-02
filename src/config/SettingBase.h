@@ -99,6 +99,9 @@ class SettingBase {
             if (!val)
                 return;
 
+            if ((strcmp(val, "undefined") == 0) || (strcmp(val, "null") == 0))
+                return;
+
             // Use strncmp for safer comparison
             bool isPwdKey = (strncmp(key, "pwd", 4) == 0) || (strncmp(key, "ap_pwd", 7) == 0);
 
@@ -122,6 +125,9 @@ class SettingBase {
 
             const char* raw = obj[key].as<const char*>();
             if (!raw)
+                return;
+
+            if ((strcmp(raw, "undefined") == 0) || (strcmp(raw, "null") == 0))
                 return;
 
             // Special password handling

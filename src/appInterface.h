@@ -33,6 +33,9 @@ class IApp {
         virtual bool readSettings(const char* path) = 0;
         virtual bool eraseSettings() = 0;
         virtual void getConfiguration(JsonObject obj) = 0;
+            #if defined(ENABLE_PLUGIN_SYSLOG)
+            virtual void getSyslogInfos(JsonObject obj) = 0;
+            #endif
         virtual bool setConfiguration(JsonObject obj) = 0;
         virtual bool getSavePending() = 0;
         virtual bool getShouldReboot() = 0;
