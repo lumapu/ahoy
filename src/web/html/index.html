@@ -85,6 +85,8 @@
                             ml("div", {id: "notes"}, ...notes)
                         ])
                     )
+                    parseIv()
+
                     initWebSocket({"type": "dashboard"},
                         (e) => {
                             let gotData = false
