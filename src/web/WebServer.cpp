@@ -1081,7 +1081,7 @@ void WebServer::onDashboardUpdate(std::map<DataManagement::SubscriptionTopic, Da
         else if(topic.field == (uint8_t)AhoyLib::InverterField::YieldDay) type = 'y';
         else if(topic.field == (uint8_t)AhoyLib::InverterField::PowerState) type = 's';
 
-        snprintf(key, sizeof(key), "%c%.2d", type, topic.index);
+        snprintf(key, sizeof(key), "%c%.d", type, topic.index);
 
         if(type != 'h')
             this->wsJson[key] = round(point.value * 1000) / 1000.0;
