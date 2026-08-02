@@ -52,6 +52,7 @@ class AhoyInverterInfo {
 
         uint16_t powerCapacity;
 
+        uint16_t radioPID;
         uint32_t radioHardwareVersion;
         uint32_t radioFirmwareVersion;
 };

@@ -43,6 +43,7 @@ enum class InverterField : uint8_t {
     FirmwareBuildHourMinute,
     BootloaderVersion,
 
+    PID,
     RfHwVersion,
     RfFwVersion,
 
@@ -134,6 +135,7 @@ constexpr EnumMapField inverterFields[] = {
     { InverterField::FirmwareBuildHourMinute, "FirmwareBuildHourMinute", "" },
     { InverterField::BootloaderVersion, "BootloaderVersion", "" },
 
+    { InverterField::PID, "PID", "" },
     { InverterField::RfHwVersion, "RfHwVersion", "" },
     { InverterField::RfFwVersion, "RfFwVersion", "" },
 
@@ -225,8 +227,8 @@ constexpr uint8_t SimpleInfoAssignmentPayloadLength = 14;
 
 
 inline constexpr DataAssignment RfVersionAssignment[] = {
- /* { InverterField::PID,         InverterCategory::Status,   0, 2, 1 }
-    { InverterField::IvSN,        InverterCategory::Status,   2, 4, 1 } */
+    { InverterField::PID,         InverterCategory::Status,   0, 2, 1 },
+ /* { InverterField::IvSN,        InverterCategory::Status,   2, 4, 1 }, */
     { InverterField::RfHwVersion, InverterCategory::Version,  6, 4, 1 },
     { InverterField::RfFwVersion, InverterCategory::Version, 10, 4, 1 }
 };
