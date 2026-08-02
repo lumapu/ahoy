@@ -16,6 +16,7 @@ typedef enum {
     HardWareConfig           = 3,  // 0x03
     SimpleCalibrationPara    = 4,  // 0x04
     SystemConfigPara         = 5,  // 0x05
+    GetRFVersion             = 6,  // 0x06, is not part of 'status and data' aka TX_REQ_INFO, but used for better integration
     RealTimeRunData_Debug    = 11, // 0x0b
     RealTimeRunData_Reality  = 12, // 0x0c
     RealTimeRunData_A_Phase  = 13, // 0x0d

@@ -79,6 +79,7 @@ class Communication : public CommQueue, public Component {
         inline bool checkFrameCrc(uint8_t buf[], uint8_t len);
         inline bool parseFrame(QueueElement *q, packet_t *p);
         inline bool parseDevCtrl(const packet_t *p, QueueElement *q);
+        inline bool parseRfVersion(const packet_t *p, QueueElement *q);
         inline bool compilePayload(QueueElement *q);
         void sendRetransmit(QueueElement *q, uint8_t i);
         void closeRequest(QueueElement *q, bool crcPass);

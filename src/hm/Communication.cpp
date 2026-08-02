@@ -147,6 +147,8 @@ inline void Communication::innerLoop(QueueElement *q) {
             uint16_t timeout = DURATION_TXFRAME + getFramesExpected(q) * DURATION_ONEFRAME + DurationReserve[(int)q->iv->getRadioType()];
             if(q->isDevControl)
                 q->iv->sendControlPacket(q->cmd, false, timeout);
+            else if(q->cmd == GetRFVersion)
+                q->iv->prepareDevInformCmd(0x00, q->ts, false, timeout, GetRFVersion);
             else
                 q->iv->prepareDevInformCmd(q->cmd, q->ts, false, timeout);
 
@@ -232,6 +234,11 @@ inline void Communication::innerLoop(QueueElement *q) {
                         else
                             closeRequest(q, false);
                         return; // don't wait for empty buffer
+                    } else if(p->packet[0] == (TX_GET_RF_VERSION + ALL_FRAMES)) {
+                        buffer.pop();
+                        parseRfVersion(p, q);
+                        closeRequest(q, true);
+                        return;
                     }
                     #if defined(GENERATION_MI_SUPPORT)
                     else if(AhoyLib::Generation::MI == q->iv->info.generation) {
@@ -550,6 +557,13 @@ inline bool Communication::parseDevCtrl(const packet_t *p, QueueElement *q) {
         (this->cbPwrAck)(q->iv);
 
     return accepted;
+}
+
+inline bool Communication::parseRfVersion(const packet_t *p, QueueElement *q) {
+    if(p->packet[9] == 0x02)
+        return inverterProcessor.processPayload(q->iv, q->cmd, &p->packet[10], 14, -128, q->ts);
+    else
+        return false;
 }
 
 inline bool Communication::compilePayload(QueueElement *q) {

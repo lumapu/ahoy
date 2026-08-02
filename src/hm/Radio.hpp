@@ -6,6 +6,7 @@
 #ifndef __RADIO_H__
 #define __RADIO_H__
 
+#define TX_GET_RF_VERSION   0x06
 #define TX_REQ_INFO         0x15
 #define TX_REQ_DEVCONTROL   0x51
 #define ALL_FRAMES          0x80

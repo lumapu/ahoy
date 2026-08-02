@@ -654,6 +654,21 @@ class RestApi {
             obj[F("fw_ver")]     = String(buf);
             obj[F("boot_ver")]   = iv->info.bootloaderVersion;
 
+            val = iv->info.radioHardwareVersion;
+            snprintf(buf, sizeof(buf), "%u.%u.%u.%u",
+                static_cast<unsigned>((val >> 24) & 0xff),
+                static_cast<unsigned>((val >> 16) & 0xff),
+                static_cast<unsigned>((val >> 8) & 0xff),
+                static_cast<unsigned>(val & 0xff));
+            obj["rfhwver"] = String(buf);
+            val = iv->info.radioFirmwareVersion;
+            snprintf(buf, sizeof(buf), "%u.%u.%u.%u",
+                static_cast<unsigned>((val >> 24) & 0xff),
+                static_cast<unsigned>((val >> 16) & 0xff),
+                static_cast<unsigned>((val >> 8) & 0xff),
+                static_cast<unsigned>(val & 0xff));
+            obj["rffwver"] = String(buf);
+
             obj[F("rx_success")]     = iv->radioStatistics.rxSuccess;
             obj[F("rx_fail")]        = iv->radioStatistics.rxFail;
             obj[F("rx_fail_answer")] = iv->radioStatistics.rxFailNoAnswer;

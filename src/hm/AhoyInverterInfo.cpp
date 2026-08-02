@@ -31,6 +31,9 @@ AhoyInverterInfo::AhoyInverterInfo(const HmSerial &serial)
     , gridProfileVersion {0}
 
     , powerCapacity {0}
+
+    , radioHardwareVersion {0}
+    , radioFirmwareVersion {0}
 {
     // generate radio ID
     this->radioId.b[4] = this->serial.b[0];

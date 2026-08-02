@@ -119,6 +119,8 @@ void Inverter::tickSend(std::function<void(uint8_t cmd, bool isDevControl)> cb) 
             cb(AlarmData, false);                // get last alarms
         }  else if(0 == info.hardwareVersion) {
             cb(InverterDevInform_Simple, false); // get hardware version
+        } else if(0 == info.radioHardwareVersion) {
+            cb(GetRFVersion, false);
         } else if((0 == this->gridLen) && this->readGrid) { // read grid profile
             cb(GridOnProFilePara, false);
         } else if (mGetLossInterval > GetLossRateInterval) { // get loss rate
@@ -416,6 +418,7 @@ const AhoyLib::Parser& Inverter::getParser(uint8_t cmd) const {
         case InverterDevInform_All:    return parserInfo;          //  1 = 0x01
         case SystemConfigPara:         return parserConfig;        //  5 = 0x05
         case AlarmData:                return parserAlarm;         // 17 = 0x11
+        case GetRFVersion:             return parserRfVersion;     //  6 = 0x06
         default:                       return parserEmtpy;
     }
 }

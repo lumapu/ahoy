@@ -43,6 +43,9 @@ enum class InverterField : uint8_t {
     FirmwareBuildHourMinute,
     BootloaderVersion,
 
+    RfHwVersion,
+    RfFwVersion,
+
     ActivePowerControl,
     Partnumber,
     HardwareVersion,
@@ -131,6 +134,9 @@ constexpr EnumMapField inverterFields[] = {
     { InverterField::FirmwareBuildHourMinute, "FirmwareBuildHourMinute", "" },
     { InverterField::BootloaderVersion, "BootloaderVersion", "" },
 
+    { InverterField::RfHwVersion, "RfHwVersion", "" },
+    { InverterField::RfFwVersion, "RfFwVersion", "" },
+
     { InverterField::ActivePowerControl, "ActivePowerControl", "" },
     { InverterField::Partnumber, "Partnumber", "" },
     { InverterField::HardwareVersion, "HardwareVersion", "" },
@@ -216,6 +222,16 @@ inline constexpr DataAssignment SimpleInfoAssignment[] = {
 };
 constexpr uint8_t SimpleInfoAssignmentListLength = arrayLength(SimpleInfoAssignment);
 constexpr uint8_t SimpleInfoAssignmentPayloadLength = 14;
+
+
+inline constexpr DataAssignment RfVersionAssignment[] = {
+ /* { InverterField::PID,         InverterCategory::Status,   0, 2, 1 }
+    { InverterField::IvSN,        InverterCategory::Status,   2, 4, 1 } */
+    { InverterField::RfHwVersion, InverterCategory::Version,  6, 4, 1 },
+    { InverterField::RfFwVersion, InverterCategory::Version, 10, 4, 1 }
+};
+constexpr uint8_t RfVersionAssignmentListLength = arrayLength(RfVersionAssignment);
+constexpr uint8_t RfVersionAssignmentPayloadLength = 14;
 
 
 inline constexpr DataAssignment SystemConfigParaAssignment[] = {

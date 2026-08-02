@@ -51,6 +51,9 @@ class AhoyInverterInfo {
         uint16_t gridProfileVersion;
 
         uint16_t powerCapacity;
+
+        uint32_t radioHardwareVersion;
+        uint32_t radioFirmwareVersion;
 };
 
 } // namespace

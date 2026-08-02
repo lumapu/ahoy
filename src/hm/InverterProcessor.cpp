@@ -166,6 +166,21 @@ bool InverterProcessor::processPayload(Inverter* iv, const uint8_t cmd, const ui
         ), 1.0f);
 
         Log.info(DebugPrint::Function::Inverter, "(#%d) Inverter actual power limit: %d (read back)", iv->getIndex(), iv->stats.activePowerLimit.first);
+    } else if(GetRFVersion == cmd) {
+        for(uint8_t i = 0; i < parser.length; i++) {
+            const DataAssignment& assignment = parser.assign[i];
+            uint32_t value = ParserHelper::assignment2Value<uint32_t>(assignment, payload);
+
+            switch(assignment.field) {
+                case InverterField::RfHwVersion:
+                    iv->info.radioHardwareVersion = value;
+                    break;
+
+                case InverterField::RfFwVersion:
+                    iv->info.radioFirmwareVersion = value;
+                    break;
+            }
+        }
     }
 
 

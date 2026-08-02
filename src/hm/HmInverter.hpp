@@ -186,6 +186,7 @@ class Inverter : public HmInverterCommunication, AhoyInverterStats {
         static constexpr AhoyLib::Parser parserInfo {AhoyLib::InfoAssignment, AhoyLib::InfoAssignmentListLength, AhoyLib::InfoAssignmentPayloadLength};
         static constexpr AhoyLib::Parser parserSimpleInfo {AhoyLib::SimpleInfoAssignment, AhoyLib::SimpleInfoAssignmentListLength, AhoyLib::SimpleInfoAssignmentPayloadLength};
         static constexpr AhoyLib::Parser parserAlarm {AhoyLib::AlarmDataAssignment, AhoyLib::AlarmDataAssignmentListLength, AhoyLib::AlarmDataAssignmentPayloadLength};
+        static constexpr AhoyLib::Parser parserRfVersion {AhoyLib::RfVersionAssignment, AhoyLib::RfVersionAssignmentListLength, AhoyLib::RfVersionAssignmentPayloadLength};
 };
 
 #endif /*__HM_INVERTER_H__*/
