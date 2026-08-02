@@ -327,7 +327,12 @@ inline void Communication::innerLoop(QueueElement *q) {
                         q->iv->radioStatistics.retransmits++;
                         this->completeRetry = true;
                         this->state = States::IDLE;
-                        cmdReset(q);
+
+                        // Re-run the complete request without restoring the
+                        // retry counter. cmdReset() would set it back to five
+                        // and could keep a request alive indefinitely when the
+                        // radio link repeatedly loses several fragments.
+                        cmdRequeue(q);
 
                         if(this->serialDebug)
                             Log.info(DebugPrint::Function::Inverter, "-----");

@@ -117,6 +117,7 @@ class CommQueue {
         void add(QueueElement *q, bool rstAttempts = false);
         void get(std::function<void(bool valid, QueueElement *q)> cb);
         void cmdReset(QueueElement *q);
+        void cmdRequeue(QueueElement *q);
 
     private:
         void inc(uint8_t *ptr);

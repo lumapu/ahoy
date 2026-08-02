@@ -91,6 +91,11 @@ void CommQueue::cmdReset(QueueElement *q) {
     add(q); // add to the end again
 }
 
+void CommQueue::cmdRequeue(QueueElement *q) {
+    // do not restore DefaultAttempts, but add again
+    add(q, false);
+}
+
 void CommQueue::inc(uint8_t *ptr) {
     if(++(*ptr) >= QueueSize)
         *ptr = 0;
