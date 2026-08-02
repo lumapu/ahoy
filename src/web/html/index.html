@@ -90,9 +90,13 @@
                             let gotData = false
                             for(const [key, val] of Object.entries(JSON.parse(e.data))) {
                                 const field = fieldMap[key.charAt(0)]
-                                const id = key.substring(1)
-                                ivList[id][field] = val
-                                gotData = true
+                                const id = Number(key.substring(1))
+                                const iv = ivList.find(item => item.id === id)
+
+                                if(field && iv) {
+                                    iv[field] = val
+                                    gotData = true
+                                }
                             }
 
                             if(gotData)
