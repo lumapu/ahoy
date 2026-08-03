@@ -51,6 +51,27 @@ void* PSRAM::allocatePSRAM(size_t size) {
 
 
 
+void* PSRAM::reallocatePSRAM(void* ptr, size_t new_size) {
+    if (!this->usePSRAM || !this->psramMutex) {
+        return nullptr;
+    }
+
+    if (new_size == 0) {
+        if (ptr) freePSRAM(ptr);  // realloc(ptr, 0) verhält sich wie free
+        return nullptr;
+    }
+
+    if (xSemaphoreTake(this->psramMutex, portMAX_DELAY) == pdTRUE) {
+        void* newPtr = ps_realloc(ptr, new_size);
+        xSemaphoreGive(this->psramMutex);
+        return newPtr;
+    }
+
+    return nullptr;
+}
+
+
+
 void PSRAM::freePSRAM(void* ptr) {
     if (ptr == nullptr || !this->psramMutex) {
         return;

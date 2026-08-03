@@ -24,6 +24,7 @@ class PSRAM {
     void init();
 
     void* allocatePSRAM(size_t size);
+    void* reallocatePSRAM(void* ptr, size_t new_size);
     void freePSRAM(void* ptr);
 
     bool isPSRAMAvailable() const;
@@ -41,6 +42,20 @@ class PSRAM {
     SemaphoreHandle_t psramMutex;
 
     bool usePSRAM;
+};
+
+
+
+struct PSRAMAllocator {
+    void* allocate(size_t size) {
+        return PSRAM::instance().allocatePSRAM(size);
+    }
+    void deallocate(void* ptr) {
+        PSRAM::instance().freePSRAM(ptr);
+    }
+    void* reallocate(void* ptr, size_t new_size) {
+        return PSRAM::instance().reallocatePSRAM(ptr, new_size);
+    }
 };
 
 
