@@ -227,6 +227,7 @@ void HistoryData::onDataUpdate(std::map<SubscriptionTopic, DataManagement::DataP
 
         // solarFc
         if (topic.category == static_cast<uint8_t>(SubscriptionTopic::Category::Forecast)) {
+#if defined(ENABLE_PLUGIN_FORECAST)
             if (topic.field == static_cast<uint8_t>(Forecast::ForecastField::Hourly)) {
                 if (topic.index >= graphYieldDataLength) continue;
                 uint32_t value = (uint32_t)((point.value * 1000) + 0.5f);
@@ -234,11 +235,13 @@ void HistoryData::onDataUpdate(std::map<SubscriptionTopic, DataManagement::DataP
                 Log.verbose(DebugPrint::Function::History, "onDataUpdate(): solarFc: hour: %d forecast: %d Wh.", topic.index, value);
                 this->graphYieldIsDirty = true;
             }
+#endif /*ENABLE_PLUGIN_FORECAST*/
             continue;
         }
 
         // cons
         if (topic.category == static_cast<uint8_t>(SubscriptionTopic::Category::Powermeter)) {
+#if defined(ENABLE_PLUGIN_POWERMETER)
             if (topic.field == static_cast<uint8_t>(Powermeter_DataField::EnergyImport)) {
                 if (topic.index >= graphYieldDataLength) continue;
 // TODO: Vergleich topic.index == Config.Powermeter.Cfg.Id == Verbrauchszähler
@@ -246,6 +249,7 @@ void HistoryData::onDataUpdate(std::map<SubscriptionTopic, DataManagement::DataP
                 this->graphYieldConsLastValue = value;
                 Log.verbose(DebugPrint::Function::History, "onDataUpdate(): cons: yield: %.0f Wh", value);
             }
+#endif /*ENABLE_PLUGIN_POWERMETER*/
             continue;
         }
 
