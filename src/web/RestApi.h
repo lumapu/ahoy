@@ -655,7 +655,6 @@ class RestApi {
             obj[F("boot_ver")]   = iv->info.bootloaderVersion;
 
 
-            obj["rfpid"] = iv->info.radioPID;
             val = iv->info.radioHardwareVersion;
             snprintf(buf, sizeof(buf), "%u.%u.%u.%u",
                 static_cast<unsigned>((val >> 24) & 0xff),

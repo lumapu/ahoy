@@ -32,7 +32,7 @@ AhoyInverterInfo::AhoyInverterInfo(const HmSerial &serial)
 
     , powerCapacity {0}
 
-    , radioPID {0}
+    //, radioPID {0}
     , radioHardwareVersion {0}
     , radioFirmwareVersion {0}
 {

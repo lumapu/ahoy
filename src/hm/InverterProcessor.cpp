@@ -174,9 +174,9 @@ bool InverterProcessor::processPayload(Inverter* iv, const uint8_t cmd, const ui
             switch(assignment.field) {
                 default:
                     [[fallthrough]];
-                case InverterField::PID:
-                    iv->info.radioPID = value;
-                    break;
+                //case InverterField::PID:
+                //    iv->info.radioPID = value;
+                //    break;
 
                 case InverterField::RfHwVersion:
                     iv->info.radioHardwareVersion = value;
