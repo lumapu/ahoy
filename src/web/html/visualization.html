@@ -380,7 +380,6 @@
                         row2("Hardware Version / Build", (o.hw_ver/100).toFixed(2) + " (build: " + String(o.prod_cw) + "/" + String(o.prod_year) + ")"),
                         row2("{#HW_NUMBER}", o.part_num.toString(16)),
                         row2("Bootloader Version", (o.boot_ver/100).toFixed(2)),
-                        row2("RF PID", String(o.rfpid)),
                         row2("RF Hardware Version", String(o.rfhwver)),
                         row2("RF Firmware Version", String(o.rffwver)),
                         row2("Grid Profile", ml("input", {type: "button", value: decode("{#BTN_SHOW}"), class: "btn", onclick: function() {
