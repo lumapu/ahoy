@@ -44,12 +44,14 @@ class HistorySubscriber : public IDataSubscriber {
                     static_cast<uint8_t>(AhoyLib::InverterCategory::Total),
                     static_cast<uint8_t>(AhoyLib::InverterField::YieldTotal),
                     SubscriptionTopic::ALL),
+#if defined(ENABLE_PLUGIN_FORECAST)
                 SubscriptionTopic(
                     SubscriptionTopic::Category::Forecast,
                     SubscriptionTopic::ALL,
                     static_cast<uint8_t>(Forecast::ForecastField::Hourly),
                     SubscriptionTopic::ALL),
-                SubscriptionTopic(
+#endif /*ENABLE_PLUGIN_FORECAST*/
+                    SubscriptionTopic(
                     SubscriptionTopic::Category::Powermeter,
                     SubscriptionTopic::ALL,
                     SubscriptionTopic::ALL,
