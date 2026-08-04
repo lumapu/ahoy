@@ -189,6 +189,8 @@
                 const c = { class: "mono" }
                 const msg = o.msg
 
+                if(msg.includes("Link OK")) c.style = "color: #9f9";
+                else
                 if(msg.includes("Payload")) c.style = "color: #0d0";
                 else if(msg.includes("timeout")) c.style = "color: #c00";
                 else if(msg.includes("missing")) c.style = "color: #f90";

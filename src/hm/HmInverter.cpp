@@ -509,7 +509,11 @@ bool Inverter::parseGetLossRate(const uint8_t pyld[], uint8_t len) {
 
             radioStatistics.dtuLoss = radioStatistics.dtuSent - mDtuRxCnt;
 
-            Log.info(DebugPrint::Function::Inverter, "(#%d) Inv loss: %d of %d, DTU loss: %d", this->index, radioStatistics.ivLoss, radioStatistics.ivSent, radioStatistics.dtuLoss, radioStatistics.dtuSent);
+            if((radioStatistics.ivLoss == 0) && (radioStatistics.dtuLoss == 0)) {
+                Log.info(DebugPrint::Function::Inverter,"(#%d) Link OK: Inv loss: 0 of %d, DTU loss: 0 of %d", this->index, radioStatistics.ivSent, radioStatistics.dtuSent);
+            } else {
+                Log.info(DebugPrint::Function::Inverter,"(#%d) Inv loss: %d of %d, DTU loss: %d of %d", this->index, radioStatistics.ivLoss, radioStatistics.ivSent, radioStatistics.dtuLoss, radioStatistics.dtuSent);
+            }
 
             if(mAckCount) {
                 Log.info(DebugPrint::Function::Inverter, "Acks: %d", mAckCount);
