@@ -1058,7 +1058,9 @@
                         ])
                     )
 
+                    /*IF_ENABLE_PLUGIN_DISPLAY*/
                     hideDispSettings(document.getElementById("type"))
+                    /*ENDIF_ENABLE_PLUGIN_DISPLAY*/
                     document.getElementById("submenu").append(ml("ul", {}, submenu))
                     subMenu(curPage)
                     document.getElementById("settings_sel").append(
@@ -1114,6 +1116,7 @@
                         socket.onerror = function(error) { socket.close() }
                     }
 
+                    /*IF_ENABLE_PLUGIN_DISPLAY*/
                     function hideDispSettings(e) {
                         function change(map, p, v) {
                             for(var i = 0; i < p.length; i++) {
@@ -1172,6 +1175,7 @@
                         change(optMap, opts, e.value)
                         hideShow("pirPin", (optMap.get(parseInt(e.value))[3] && (document.getElementById("screenSaver").value == "2")))
                     }
+                    /*ENDIF_ENABLE_PLUGIN_DISPLAY*/
 
                 }, "POST", JSON.stringify({cmd: "get_config", token: "*"}))
             }

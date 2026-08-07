@@ -224,8 +224,15 @@ class Settings {
         constexpr static bool HasSyslog = false;
         #endif
 
+
+        #if defined(ENABLE_PLUGIN_DISPLAY)
+        constexpr static bool HasDisplay = true;
+        #else
+        constexpr static bool HasDisplay = false;
+        #endif
+
     private:
-        std::array<SettingBase*, 12 + HasUtilI2C + HasUtilStore + IsESP32 + HasEthernet + HasPowermeter + HasConsumer + HasZeroExport + HasBattery + HasForecast + HasCashflow + HasWireGuardClient + HasSyslog> settings;
+        std::array<SettingBase*, 11 + HasUtilI2C + HasUtilStore + IsESP32 + HasEthernet + HasPowermeter + HasConsumer + HasZeroExport + HasBattery + HasForecast + HasCashflow + HasWireGuardClient + HasSyslog + HasDisplay> settings;
         HmSystem *sys;
         SettingsUpdatedNotifier settingsUpdatedNotifier;
         bool bootDone;
