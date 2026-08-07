@@ -8,6 +8,8 @@
 
 #pragma once
 
+#if defined(ENABLE_PLUGIN_DISPLAY)
+
 #include "./../../SettingBase.h"
 
 class SettingDisplay : public SettingBase {
@@ -41,5 +43,7 @@ class SettingDisplay : public SettingBase {
         uint8_t disp_dc;
         uint8_t pirPin;
 };
+
+#endif /*ENABLE_PLUGIN_DISPLAY*/
 
 #endif /*__SETTING_DISPLAY_H__*/

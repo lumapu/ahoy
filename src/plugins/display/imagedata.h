@@ -3,6 +3,8 @@
 #ifndef __IMAGEDATA_H__
 #define __IMAGEDATA_H__
 
+#if defined(ENABLE_PLUGIN_DISPLAY)
+
 #if defined(__AVR__) || defined(ARDUINO_ARCH_SAMD)
 #include <avr/pgmspace.h>
 #elif defined(ESP8266) || defined(ESP32)
@@ -681,5 +683,7 @@ const unsigned char logo[] PROGMEM = {
 	0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff,
 	0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff
 };
+
+#endif /*ENABLE_PLUGIN_DISPLAY*/
 
 #endif /*__IMAGEDATA_H__*/

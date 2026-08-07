@@ -727,6 +727,7 @@
                 ]
                 /*ENDIF_ENABLE_UTIL_STORE*/
 
+                /*IF_ENABLE_PLUGIN_DISPLAY*/
                 var displays = [
                     [0, "{#DISP_NONE}"],
 //                    [3, "PCD8544 84x48 (1.6\" Nokia 5110)"],
@@ -758,6 +759,7 @@
 
                 var screensaver = [[0, "{#DISP_SCREENSAVER_OFF}"], [1, "{#DISP_PIXEL_SHIFT}"], [2, "{#DISP_MOTION_SENS}"]]
                 var graph = [[0, "{#GRAPH_LINES_1_2}"], [1, "{#GRAPH_LINES_2_3}"], [2, "{#GRAPH_LINES_1_3}"], [3, "{#GRAPH_LINES_2_4}"], [4, "{#GRAPH_LINES_1_4}"]]
+                /*ENDIF_ENABLE_PLUGIN_DISPLAY*/
 
                 submenu = []
                 subSelOpt = []
@@ -908,6 +910,7 @@
                                     ["{#STORE_I2C_ADDRESS}", select("store_i2cAddress", o.store.i2cAddress, store_i2cAddresss)],
                                     ]),
                                 /*ENDIF_ENABLE_UTIL_STORE*/
+                                /*IF_ENABLE_PLUGIN_DISPLAY*/
                                 grp("{#DISPLAY_CONFIG}", "disp", [
                                     ["{#DISP_TYPE}", select(null, o.disp.type, displays, {id: "type", onchange: function() {hideDispSettings(this)}})],
                                     ["{#DISP_ROTATION}", select("rotation", o.disp.rotation, rotation)],
@@ -924,6 +927,7 @@
                                     ["{#GRAPH_SHOW_RATIO}", ml("input", {id: "graph_ratio", type: "number", min: 0, max: 255, value: o.disp.graph_ratio}), ...dispSelClass],
                                     ["{#GRAPH_POSITION}", select("graph_size", o.disp.graph_size, graph), ...dispSelClass]
                                 ]),
+                                /*ENDIF_ENABLE_PLUGIN_DISPLAY*/
                                 grp("{#SERIAL_CONSOLE}", "serial", [
                                     ["{#LOG_SERIAL_DEBUG}", checkbox("debug", "", o.serial.debug), ...cbClass],
                                     ["{#LOG_PRIVACY_MODE}", checkbox("prv", "", o.serial.prv), ...cbClass],
@@ -1599,23 +1603,29 @@
 
                 let pmTypes = [
                     [0, "None"]
-                    /*IF_ENABLE_PLUGIN_POWERMETER_TYPE_SHELLY*/
-                    , [1, "Shelly"]
-                    /*ENDIF_ENABLE_PLUGIN_POWERMETER_TYPE_SHELLY*/
+                    /*IF_ENABLE_PLUGIN_POWERMETER_TYPE_SHELLY_3EM*/
+                    , [1, "Shelly 3EM (http)"]
+                    /*ENDIF_ENABLE_PLUGIN_POWERMETER_TYPE_SHELLY_3EM*/
+                    /*IF_ENABLE_PLUGIN_POWERMETER_TYPE_SHELLY_PRO_3EM*/
+                    , [2, "Shelly Pro 3EM (http)"]
+                    /*ENDIF_ENABLE_PLUGIN_POWERMETER_TYPE_SHELLY_PRO_3EM*/
                     /*IF_ENABLE_PLUGIN_POWERMETER_TYPE_TASMOTA*/
-                    , [2, "Tasmota"]
+                    , [3, "Tasmota (http)"]
                     /*ENDIF_ENABLE_PLUGIN_POWERMETER_TYPE_TASMOTA*/
+// Tasmota Otello
+// Ecotracker
                     /*IF_ENABLE_PLUGIN_POWERMETER_TYPE_MQTT*/
-                    , [3, "Mqtt"]
+                    , [4, "Mqtt"]
                     /*ENDIF_ENABLE_PLUGIN_POWERMETER_TYPE_MQTT*/
                     /*IF_ENABLE_PLUGIN_POWERMETER_TYPE_HICHI*/
-                    , [4, "Hichi"]
+// entfällt
+                    , [5, "Hichi"]
                     /*ENDIF_ENABLE_PLUGIN_POWERMETER_TYPE_HICHI*/
                     /*IF_ENABLE_PLUGIN_POWERMETER_TYPE_TIBBER*/
-                    , [5, "Tibber"]
+                    , [6, "Tibber (http)"]
                     /*ENDIF_ENABLE_PLUGIN_POWERMETER_TYPE_TIBBER*/
                     /*IF_ENABLE_PLUGIN_POWERMETER_TYPE_SHRDZM*/
-                    , [6, "Shrdzm"]
+                    , [7, "Shrdzm (http)"]
                     /*ENDIF_ENABLE_PLUGIN_POWERMETER_TYPE_SHRDZM*/
                 ]
 

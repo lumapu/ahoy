@@ -1,6 +1,8 @@
 #ifndef __DISPLAY_SUBSCRIBER_HPP__
 #define __DISPLAY_SUBSCRIBER_HPP__
 
+#if defined(ENABLE_PLUGIN_DISPLAY)
+
 #include <functional>
 
 #include "IDataSubscriber.hpp"
@@ -81,4 +83,6 @@ class DisplaySubscriber : public IDataSubscriber {
 
 } // namespace DataManagement
 
-#endif /* __DISPLAY_SUBSCRIBER_HPP__ */
+#endif /*ENABLE_PLUGIN_DISPLAY*/
+
+#endif /*__DISPLAY_SUBSCRIBER_HPP__*/

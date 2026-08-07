@@ -6,6 +6,8 @@
 #ifndef __DISPLAY_SSD1306__
 #define __DISPLAY_SSD1306__
 
+#if defined(ENABLE_PLUGIN_DISPLAY)
+
 #if defined(ENABLE_PLUGIN_DISPLAY_TYPE_I2C_SSD1306_128X64)
 
 //-----------------------------------------------------------------------------
@@ -270,7 +272,8 @@ private:
 #define SSD1306_BLACK   0
 #define SSD1306_WHITE   1
 
-#endif /*#if defined(ENABLE_PLUGIN_DISPLAY_TYPE_I2C_SSD1306_128X64)
-*/
+#endif /*#if defined(ENABLE_PLUGIN_DISPLAY_TYPE_I2C_SSD1306_128X64)*/
+
+#endif /*ENABLE_PLUGIN_DISPLAY*/
 
 #endif /*__DISPLAY_SSD1306__*/

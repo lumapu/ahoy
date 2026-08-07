@@ -6,6 +6,8 @@
 #ifndef __DISPLAY_SH1106__
 #define __DISPLAY_SH1106__
 
+#if defined(ENABLE_PLUGIN_DISPLAY)
+
 #if defined(ENABLE_PLUGIN_DISPLAY_TYPE_I2C_SH1106_128X64)
 
 //-----------------------------------------------------------------------------
@@ -291,5 +293,7 @@ private:
 #define SH1106_WHITE   1
 
 #endif /*ENABLE_PLUGIN_DISPLAY_TYPE_I2C_SH1106_128X64*/
+
+#endif /*ENABLE_PLUGIN_DISPLAY*/
 
 #endif /*__DISPLAY_SH1106__*/

@@ -6,6 +6,8 @@
 #ifndef __DISPLAY_SHARP__
 #define __DISPLAY_SHARP__
 
+#if defined(ENABLE_PLUGIN_DISPLAY)
+
 #if defined(ENABLE_PLUGIN_DISPLAY_TYPE_SPI_SHARP)
 
 #if defined(ESP32)
@@ -225,5 +227,7 @@ class DisplaySHARP {
 #endif  // ESP32
 
 #endif /*ENABLE_PLUGIN_DISPLAY_TYPE_SPI_SHARP*/
+
+#endif /*ENABLE_PLUGIN_DISPLAY*/
 
 #endif /*__DISPLAY_SHARP__*/

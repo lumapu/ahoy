@@ -3,6 +3,8 @@
 // Creative Commons - http://creativecommons.org/licenses/by-nc-sa/4.0/deed
 //-----------------------------------------------------------------------------
 
+#if defined(ENABLE_PLUGIN_DISPLAY)
+
 #if defined(ENABLE_PLUGIN_DISPLAY_TYPE_I2C_SSD1306_128X64)
 
 //-----------------------------------------------------------------------------
@@ -1151,3 +1153,5 @@ void DisplaySSD1306::printPerformanceStats() const {
 #endif
 
 #endif /*ENABLE_PLUGIN_DISPLAY_TYPE_I2C_SSD1306_128X64*/
+
+#endif /*ENABLE_PLUGIN_DISPLAY*/

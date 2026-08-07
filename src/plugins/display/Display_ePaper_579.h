@@ -6,6 +6,8 @@
 #ifndef __DISPLAY_EPAPER_579__
 #define __DISPLAY_EPAPER_579__
 
+#if defined(ENABLE_PLUGIN_DISPLAY)
+
 #if defined(ENABLE_PLUGIN_DISPLAY_TYPE_SPI_EPAPER_579)
 
 #if defined(ESP32)
@@ -380,5 +382,7 @@ void resetBusyStats579();
 #endif  // ESP32
 
 #endif /*ENABLE_PLUGIN_DISPLAY_TYPE_SPI_EPAPER_579*/
+
+#endif /*ENABLE_PLUGIN_DISPLAY*/
 
 #endif /*__DISPLAY_EPAPER_579__*/

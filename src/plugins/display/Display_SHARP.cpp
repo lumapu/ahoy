@@ -3,6 +3,8 @@
 // Creative Commons - http://creativecommons.org/licenses/by-nc-sa/4.0/deed
 //-----------------------------------------------------------------------------
 
+#if defined(ENABLE_PLUGIN_DISPLAY)
+
 #if defined(ENABLE_PLUGIN_DISPLAY_TYPE_SPI_SHARP)
 
 #include "Display_SHARP.h"
@@ -1284,3 +1286,5 @@ void DisplaySHARP::drawWifiSignalBars(int16_t x, int16_t y, int16_t rssi) {
 #endif  // ESP32
 
 #endif /*ENABLE_PLUGIN_DISPLAY_TYPE_SPI_SHARP*/
+
+#endif /*ENABLE_PLUGIN_DISPLAY*/

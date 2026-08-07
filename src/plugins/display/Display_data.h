@@ -3,6 +3,8 @@
 #ifndef __DISPLAY_DATA__
 #define __DISPLAY_DATA__
 
+#if defined(ENABLE_PLUGIN_DISPLAY)
+
 struct DisplayData {
     float totalPower=0.0f;      // indicate current power (W)
     float totalYieldDay=0.0f;   // indicate day yield (Wh)
@@ -18,5 +20,7 @@ struct DisplayData {
     int8_t RadioRSSI=SCHAR_MIN; // indicate RSSI value for radio
     IPAddress ipAddress;        // indicate ip adress of ahoy
 };
+
+#endif /*ENABLE_PLUGIN_DISPLAY*/
 
 #endif /*__DISPLAY_DATA__*/

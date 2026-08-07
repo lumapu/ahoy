@@ -3,6 +3,8 @@
 // Creative Commons - http://creativecommons.org/licenses/by-nc-sa/4.0/deed
 //-----------------------------------------------------------------------------
 
+#if defined(ENABLE_PLUGIN_DISPLAY)
+
 #if defined(ENABLE_PLUGIN_DISPLAY_TYPE_SPI_EPAPER_579)
 
 #include "Display_ePaper_579.h"
@@ -2768,3 +2770,5 @@ void DisplayEPaper579::saveChartsToRTC() {
 #endif  // ESP32
 
 #endif /*ENABLE_PLUGIN_DISPLAY_TYPE_SPI_EPAPER_579*/
+
+#endif /*ENABLE_PLUGIN_DISPLAY*/

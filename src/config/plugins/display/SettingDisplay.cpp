@@ -3,6 +3,8 @@
 // Creative Commons - http://creativecommons.org/licenses/by-nc-sa/4.0/deed
 //-----------------------------------------------------------------------------
 
+#if defined(ENABLE_PLUGIN_DISPLAY)
+
 #include "SettingDisplay.h"
 
 SettingDisplay::SettingDisplay()
@@ -70,3 +72,5 @@ void SettingDisplay::fromJson(JsonObject obj, bool fromFile) {
     getVal<uint8_t>(obj, F("dc"), &this->disp_dc);
     getVal<uint8_t>(obj, F("pirPin"), &this->pirPin);
 }
+
+#endif /*ENABLE_PLUGIN_DISPLAY*/
