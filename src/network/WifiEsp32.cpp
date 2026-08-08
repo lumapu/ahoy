@@ -92,7 +92,7 @@ void WifiEsp32::OnEvent(WiFiEvent_t event) {
                 this->connected = false;
                 this->onNetworkCB(false);
                 MDNS.end();
-                begin();
+                Timer.once([this]() { begin(); }, 1, Scheduler::Type::WifiReconnect);
             }
             break;
 

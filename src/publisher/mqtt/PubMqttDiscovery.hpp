@@ -37,7 +37,7 @@ class PubMqttDiscovery {
             { AhoyLib::InverterField::Voltage_23, "voltage" },
             { AhoyLib::InverterField::Voltage_31, "voltage" },
             { AhoyLib::InverterField::Current_1, "current" },
-            { AhoyLib::InverterField::Current_2, "Current" },
+            { AhoyLib::InverterField::Current_2, "current" },
             { AhoyLib::InverterField::Current_3, "current" },
             { AhoyLib::InverterField::Frequency, "frequency" },
             { AhoyLib::InverterField::Temperature, "temperature" },
