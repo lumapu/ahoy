@@ -27,11 +27,17 @@ class Communication : public CommQueue, public Component {
 
     private: /* types */
         using InverterStatus = Inverter::InverterStatus;
+        using FrameHandler = bool (Communication::*)(packet_t*, QueueElement*);
+        struct FrameHandlerAssign {
+            uint8_t cmd;
+            FrameHandler handler;
+        };
+
         static constexpr uint8_t BufferSize = 200;
         static constexpr uint8_t MaxPayloadEntries = 20;
 
         enum class States : uint8_t {
-            IDLE, INIT, START, WAIT, CHECK_FRAMES, CHECK_PACKAGE
+            Idle, Init, Start, Wait, CheckFrames, CheckPackage
         };
 
         struct frame {
@@ -71,6 +77,16 @@ class Communication : public CommQueue, public Component {
     private:
         inline void innerLoop(QueueElement *q);
 
+        void stateInit(QueueElement *q);
+        void stateStart(QueueElement *q);
+        void stateCheckFrames(QueueElement *q);
+        void stateCheckPackage(QueueElement *q);
+
+        bool onGetInfoResponse(packet_t* p, QueueElement* q);
+        bool onDevCtrlResponse(packet_t* p, QueueElement* q);
+        bool onRfVersionResponse(packet_t* p, QueueElement* q);
+        bool onGridProfileResponse(packet_t* p, QueueElement* q);
+
         void reset(Inverter* iv);
 
         inline void printRxInfo(QueueElement *q, packet_t *p);
@@ -86,16 +102,13 @@ class Communication : public CommQueue, public Component {
         void closeRequest(QueueElement *q, bool crcPass);
         int8_t ivQuality2RadioRSSI(int8_t invQuality);
 
-        #if defined(GENERATION_MI_SUPPORT)
-        inline void parseMiFrame(packet_t *p, QueueElement *q) ;
-        inline void miHwDecode(packet_t *p, QueueElement *q);
-        inline void miGPFDecode(packet_t *p, QueueElement *q);
-        inline void miDataDecode(packet_t *p, QueueElement *q);
-        void miNextRequest(uint8_t cmd, QueueElement *q);
-        void miRepeatRequest(QueueElement *q);
-        void miStsConsolidate(QueueElement *q, uint8_t stschan,  record_t *rec, uint8_t uState, uint8_t uEnum, uint8_t lState = 0, uint8_t lEnum = 0);
-        void miComplete(Inverter *iv);
-        #endif /* defined(GENERATION_MI_SUPPORT)*/
+    private:
+        static constexpr FrameHandlerAssign responseHandlers[] = {
+            { TX_REQ_INFO             + ALL_FRAMES, &Communication::onGetInfoResponse     },
+            { TX_REQ_DEVCONTROL       + ALL_FRAMES, &Communication::onDevCtrlResponse     },
+            { TX_GET_RF_VERSION       + ALL_FRAMES, &Communication::onRfVersionResponse   },
+            { TX_REQ_SET_GRID_PROFILE + ALL_FRAMES, &Communication::onGridProfileResponse },
+        };
 
     private:
         States state;

@@ -12,7 +12,7 @@ Communication::Communication()
     : CommQueue()
     , Component(Type::Communication)
 
-    , state {States::IDLE}
+    , state {States::Idle}
     , el {}
 
     , inverterProcessor {}
@@ -58,7 +58,7 @@ void Communication::setPowerRebootAckListener(Listener cb) {
 }
 
 void Communication::loop() {
-    if(States::IDLE == this->state) {
+    if(States::Idle == this->state) {
         get([this](bool valid, QueueElement *q) {
             if(!valid) {
                 if(this->printSequenceDuration) {
@@ -69,7 +69,7 @@ void Communication::loop() {
             }
 
             el = std::move(*q);
-            this->state = States::INIT;
+            this->state = States::Init;
             if(!this->printSequenceDuration) // entry was added to the queue
                 this->lastEmptyQueueMillis = millis();
             this->printSequenceDuration = true;
@@ -80,7 +80,7 @@ void Communication::loop() {
         if(el.nextTryTs != 0) {
             if(millis() < el.nextTryTs) {
                 cmdReset(&el);
-                this->state = States::IDLE;
+                this->state = States::Idle;
                 return;
             } else
                 el.nextTryTs = 0;
@@ -116,234 +116,258 @@ bool Communication::processPayload(Inverter* iv, const uint8_t cmd, const uint8_
 
 inline void Communication::innerLoop(QueueElement *q) {
     switch(this->state) {
-        default:
-        case States::IDLE:
+        default: //States::Idle:
             break;
 
-        case States::INIT:
-            if (!this->waitTime.isTimeout())
-                return;
-
-            if(this->serialDebug)
-                q->iv->printHeuristicsStatus();
-            q->iv->heuristics.setNextTxChannel();
-            q->iv->resetCommunicationRegisters();
-            q->iv->radioStatistics.txCnt++;
-            reset(q->iv);
-
-            this->firstTry = (q->iv->isRadioType(Radio::Type::NRF) && q->iv->isNotOff());
-            this->state = States::START;
+        case States::Init:
+            stateInit(q);
             break;
 
-        case States::START: {
-            q->setTs(Timer.getTimestamp());
-
-            uint16_t timeout = DURATION_TXFRAME + getFramesExpected(q) * DURATION_ONEFRAME + DurationReserve[(int)q->iv->getRadioType()];
-            if(q->isDevControl)
-                q->iv->sendControlPacket(q->cmd, false, timeout);
-            else if(q->cmd == SetGridProfile) {
-                uint8_t gpLen = 0;
-                const uint8_t *gpBuf = q->iv->getGridProfileWriteBuffer(&gpLen);
-                uint8_t frameCnt = (gpLen + Radio::MultiFrameRequest::ChunkSize - 1) / Radio::MultiFrameRequest::ChunkSize;
-                timeout += frameCnt * DURATION_TXFRAME + 2500;
-                q->iv->getRadio()->startMultiFramePacket(q->iv, TX_REQ_SET_GRID_PROFILE, gpBuf, gpLen, timeout);
-            } else if(q->cmd == GetRFVersion)
-                q->iv->prepareDevInformCmd(0x00, q->ts, false, timeout, GetRFVersion);
-            else
-                q->iv->prepareDevInformCmd(q->cmd, q->ts, false, timeout);
-
-            if((!this->isRetransmit) && ((q->cmd == AlarmData) || (q->cmd == GridOnProFilePara)))
-                q->incrAttempt((q->cmd == AlarmData) ? CommQueue::MoreAttemptsAlarmData : CommQueue::MoreAttemptsGridProfile);
-
-            this->isRetransmit = false;
-            q->setAttempt();
-            this->state = States::WAIT;
-            }
+        case States::Start:
+            stateStart(q);
             break;
 
-        case States::WAIT:
+        case States::Wait:
             if (!q->iv->isRadioTimeout())
                 return;
-            this->state = States::CHECK_FRAMES;
+            this->state = States::CheckFrames;
             break;
 
-        case States::CHECK_FRAMES: {
-            std::queue<packet_t> buffer;
-            std::swap(q->iv->getRadio()->mBufCtrl, buffer);
-
-            if((buffer.empty() && !this->isRetransmit) ) {
-                if(this->serialDebug)
-                    Log.warn(DebugPrint::Function::Inverter, "(#%d) request timeout", q->iv->getIndex());
-
-                if(!q->iv->hasFragment()) {
-                    if(q->iv->isRadioType(Radio::Type::CMT)) {
-                        #if defined(ESP32)
-                        if(q->iv->autoCatch++ > 5) {
-                            q->iv->autoCatch = 0;
-                            if(!q->iv->getRadio()->switchFrequencyFromBootCh(q->iv, q->iv->getCmtFrequencyIndex()))
-                                Log.error(DebugPrint::Function::Inverter, "(#%d) switch frequency failed!", q->iv->getIndex());
-                            // send the command on the current channel, too
-                            q->iv->getRadio()->switchFrequencyCh(q->iv, q->iv->getCmtFrequencyIndex(), q->iv->getCmtFrequencyIndex());
-                        }
-
-                        this->waitTime.startTimeMonitor(1000);
-                        #endif
-                    } else {
-                        q->iv->heuristics.setRetriesBad();
-                        if(AhoyLib::Generation::MI == q->iv->info.generation)
-                            q->iv->mIvTxCnt++;
-
-                        if(this->firstTry) {
-                            if(q->attempts < 3 || !(InverterStatus::Producing != q->iv->getStatus()))
-                                this->firstTry = false;
-                            q->iv->heuristics.evalTxChQuality(false, 0);
-                            q->iv->heuristics.setNextTxChannel();
-                            q->iv->radioStatistics.retransmits++;
-                            //q->iv->getRadio()->mRadioWaitTime.stopTimeMonitor();
-                            this->state = States::START;
-                            return;
-                        }
-                    }
-                }
-                closeRequest(q, false);
-                break;
-            }
-            this->firstTry = false; // for correct reset
-            if((AhoyLib::Generation::MI != q->iv->info.generation) || (0 == q->attempts))
-                this->isRetransmit = false;
-
-            while(!buffer.empty()) {
-                packet_t *p = &buffer.front();
-                q->iv->autoCatch = 0; // reset because submission was successful
-
-                if(validateIvSerial(&p->packet[1], q->iv)) {
-                    if(this->serialDebug)
-                        printRxInfo(q, p);
-                    q->iv->radioStatistics.frmCnt++;
-                    q->iv->mDtuRxCnt++;
-
-                    if (p->packet[0] == (TX_REQ_INFO + ALL_FRAMES)) {  // response from get information command
-                        if(parseFrame(q, p)) {
-                            if(!this->isRetransmit && ((p->packet[9] == 0x02) || (p->packet[9] == 0x82)) && (p->millis < LIMIT_FAST_IV))
-                                q->iv->heuristics.setRetriesGood(p->millis < LIMIT_VERYFAST_IV);
-                        }
-                    } else if (p->packet[0] == (TX_REQ_DEVCONTROL + ALL_FRAMES)) { // response from dev control command
-                        buffer.pop();
-                        if(parseDevCtrl(p, q))
-                            closeRequest(q, true);
-                        else
-                            closeRequest(q, false);
-                        return; // don't wait for empty buffer
-                    } else if(p->packet[0] == (TX_GET_RF_VERSION + ALL_FRAMES)) {
-                        buffer.pop();
-                        parseRfVersion(p, q);
-                        closeRequest(q, true);
-                        return;
-                    } else if(p->packet[0] == (TX_REQ_SET_GRID_PROFILE + ALL_FRAMES)) {
-                        buffer.pop();
-                        closeRequest(q, parseGridProfileAck(p, q));
-                        return; // don't wait for empty buffer
-                    }
-                } //else -> serial does not match
-
-                buffer.pop();
-                yield();
-            }
-
-            if(AhoyLib::Generation::MI != q->iv->info.generation) {
-                this->state = States::CHECK_PACKAGE;
-            }
-            }
+        case States::CheckFrames:
+            stateCheckFrames(q);
             break;
 
-        case States::CHECK_PACKAGE:
-            uint8_t fragmentNr = 0;
-            if(0 != this->maxFragmentId) {
-                uint8_t i = 0;
-                while(i < MaxPayloadEntries) {
-                    if(this->localPayloadBuffer[i].len == 0) {
-                        fragmentNr = i+1;
-                        break;
-                    }
-                    i++;
-                }
-            }
-
-            // no gaps in received fragments
-            if(this->maxFragmentId == (fragmentNr - 1))
-                fragmentNr = 0;
-
-            // check last fragment
-            if(!this->lastFragmentReceived && (fragmentNr == 0)) {
-                if(this->serialDebug)
-                    Log.warn(DebugPrint::Function::Inverter, "(#%d) last fragment not received, request retransmit", q->iv->getIndex());
-
-                fragmentNr = this->maxFragmentId + 1;
-            }
-
-            if(fragmentNr) {
-                if(0 == q->attempts) {
-                    Log.info(DebugPrint::Function::Inverter, "(#%d) timeout, no attempts left", q->iv->getIndex());
-                    closeRequest(q, false);
-                    return;
-                }
-                //count missing frames
-                if(!q->iv->hasSingleFragmentMissingRequest() && (Radio::Type::NRF == q->iv->getRadioType())) {  // already checked?
-                    uint8_t missedFrames = 0;
-                    for(uint8_t i = 0; i < q->iv->getRadio()->getExpectedFrames(); i++) {
-                        if(this->localPayloadBuffer[i].len == 0)
-                            missedFrames++;
-                    }
-                    if(missedFrames > 3 || (q->cmd == RealTimeRunData_Debug && missedFrames > 1) || ((missedFrames > 1) && ((missedFrames + 2) > q->attempts))) {
-                        if(this->serialDebug)
-                            Log.info(DebugPrint::Function::Inverter, "(#%d) %d frames missing -> complete retransmit", q->iv->getIndex(), missedFrames);
-
-                        q->iv->heuristics.evalTxChQuality(false, (q->attemptsMax - 1 - q->attempts), true);
-                        q->iv->radioStatistics.txCnt--;
-                        q->iv->radioStatistics.retransmits++;
-                        this->completeRetry = true;
-                        this->state = States::IDLE;
-
-                        // Re-run the complete request without restoring the
-                        // retry counter. cmdReset() would set it back to five
-                        // and could keep a request alive indefinitely when the
-                        // radio link repeatedly loses several fragments.
-                        cmdRequeue(q);
-
-                        if(this->serialDebug)
-                            Log.info(DebugPrint::Function::Inverter, "-----");
-                        return;
-                    }
-                }
-
-                q->setAttempt();
-
-                if(this->serialDebug)
-                    Log.warn(DebugPrint::Function::Inverter, "(#%d) frame %d missing: request retransmit (%d attempts left)", q->iv->getIndex(), fragmentNr, q->attempts);
-
-                if (!this->isRetransmit)
-                    q->iv->registerSingleFragmentMissingRequest();
-
-                sendRetransmit(q, (fragmentNr-1));
-                this->isRetransmit = true;
-                return;
-            }
-
-            if(this->maxFragmentId) {
-                if(compilePayload(q)) {
-                    if((NULL != this->cbPayload) && (GridOnProFilePara != q->cmd) && (GetLossRate != q->cmd))
-                        (this->cbPayload)(q->cmd, q->iv);
-
-                    closeRequest(q, true);
-                } else
-                    closeRequest(q, false);
-            } else {
-                Log.info(DebugPrint::Function::Inverter, "(#%d) timeout, nothing received", q->iv->getIndex());
-                closeRequest(q, false);
-            }
-
+        case States::CheckPackage:
+            stateCheckPackage(q);
             break;
     }
+}
+
+void Communication::stateInit(QueueElement *q) {
+    if (!this->waitTime.isTimeout())
+        return;
+
+    if(this->serialDebug)
+        q->iv->printHeuristicsStatus();
+    q->iv->heuristics.setNextTxChannel();
+    q->iv->resetCommunicationRegisters();
+    q->iv->radioStatistics.txCnt++;
+    reset(q->iv);
+
+    this->firstTry = (q->iv->isRadioType(Radio::Type::NRF) && q->iv->isNotOff());
+    this->state = States::Start;
+}
+
+void Communication::stateStart(QueueElement *q) {
+    q->setTs(Timer.getTimestamp());
+
+    uint16_t timeout = DURATION_TXFRAME + getFramesExpected(q) * DURATION_ONEFRAME + DurationReserve[(int)q->iv->getRadioType()];
+    if(q->isDevControl)
+        q->iv->sendControlPacket(q->cmd, false, timeout);
+    else if(q->cmd == SetGridProfile) {
+        uint8_t gpLen = 0;
+        const uint8_t *gpBuf = q->iv->getGridProfileWriteBuffer(&gpLen);
+        uint8_t frameCnt = (gpLen + Radio::MultiFrameRequest::ChunkSize - 1) / Radio::MultiFrameRequest::ChunkSize;
+        timeout += frameCnt * DURATION_TXFRAME + 2500;
+        q->iv->getRadio()->startMultiFramePacket(q->iv, TX_REQ_SET_GRID_PROFILE, gpBuf, gpLen, timeout);
+    } else if(q->cmd == GetRFVersion)
+        q->iv->prepareDevInformCmd(0x00, q->ts, false, timeout, GetRFVersion);
+    else
+        q->iv->prepareDevInformCmd(q->cmd, q->ts, false, timeout);
+
+    if((!this->isRetransmit) && ((q->cmd == AlarmData) || (q->cmd == GridOnProFilePara)))
+        q->incrAttempt((q->cmd == AlarmData) ? CommQueue::MoreAttemptsAlarmData : CommQueue::MoreAttemptsGridProfile);
+
+    this->isRetransmit = false;
+    q->setAttempt();
+    this->state = States::Wait;
+}
+
+void Communication::stateCheckFrames(QueueElement *q) {
+    std::queue<packet_t> buffer;
+    std::swap(q->iv->getRadio()->mBufCtrl, buffer);
+
+    if((buffer.empty() && !this->isRetransmit) ) {
+        if(this->serialDebug)
+            Log.warn(DebugPrint::Function::Inverter, "(#%d) request timeout", q->iv->getIndex());
+
+        if(!q->iv->hasFragment()) {
+            if(q->iv->isRadioType(Radio::Type::CMT)) {
+                #if defined(ESP32)
+                if(q->iv->autoCatch++ > 5) {
+                    q->iv->autoCatch = 0;
+                    if(!q->iv->getRadio()->switchFrequencyFromBootCh(q->iv, q->iv->getCmtFrequencyIndex()))
+                        Log.error(DebugPrint::Function::Inverter, "(#%d) switch frequency failed!", q->iv->getIndex());
+                    // send the command on the current channel, too
+                    q->iv->getRadio()->switchFrequencyCh(q->iv, q->iv->getCmtFrequencyIndex(), q->iv->getCmtFrequencyIndex());
+                }
+
+                this->waitTime.startTimeMonitor(1000);
+                #endif
+            } else {
+                q->iv->heuristics.setRetriesBad();
+
+                if(this->firstTry) {
+                    if(q->attempts < 3 || !(InverterStatus::Producing != q->iv->getStatus()))
+                        this->firstTry = false;
+                    q->iv->heuristics.evalTxChQuality(false, 0);
+                    q->iv->heuristics.setNextTxChannel();
+                    q->iv->radioStatistics.retransmits++;
+                    //q->iv->getRadio()->mRadioWaitTime.stopTimeMonitor();
+                    this->state = States::Start;
+                    return;
+                }
+            }
+        }
+        closeRequest(q, false);
+        return;
+    }
+    this->firstTry = false; // for correct reset
+    if(0 == q->attempts)
+        this->isRetransmit = false;
+
+    while(!buffer.empty()) {
+        packet_t *p = &buffer.front();
+        q->iv->autoCatch = 0; // reset because submission was successful
+
+        if(validateIvSerial(&p->packet[1], q->iv)) {
+            if(this->serialDebug)
+                printRxInfo(q, p);
+            q->iv->radioStatistics.frmCnt++;
+            q->iv->mDtuRxCnt++;
+
+            bool stopLoop = false;
+            for (const auto& entry : responseHandlers) {
+                if (entry.cmd == p->packet[0]) {
+                    stopLoop = (this->*entry.handler)(p, q);
+                    //buffer.pop();
+                    break; // only run one function
+                }
+            }
+
+            if(stopLoop)
+                return; // don't wait for empty buffer
+        } //else -> serial does not match
+
+        buffer.pop();
+        yield();
+    }
+
+    this->state = States::CheckPackage;
+}
+
+void Communication::stateCheckPackage(QueueElement *q) {
+    uint8_t fragmentNr = 0;
+    if(0 != this->maxFragmentId) {
+        uint8_t i = 0;
+        while(i < MaxPayloadEntries) {
+            if(this->localPayloadBuffer[i].len == 0) {
+                fragmentNr = i+1;
+                break;
+            }
+            i++;
+        }
+    }
+
+    // no gaps in received fragments
+    if(this->maxFragmentId == (fragmentNr - 1))
+        fragmentNr = 0;
+
+    // check last fragment
+    if(!this->lastFragmentReceived && (fragmentNr == 0)) {
+        if(this->serialDebug)
+            Log.warn(DebugPrint::Function::Inverter, "(#%d) last fragment not received, request retransmit", q->iv->getIndex());
+
+        fragmentNr = this->maxFragmentId + 1;
+    }
+
+    if(fragmentNr) {
+        if(0 == q->attempts) {
+            Log.info(DebugPrint::Function::Inverter, "(#%d) timeout, no attempts left", q->iv->getIndex());
+            closeRequest(q, false);
+            return;
+        }
+        //count missing frames
+        if(!q->iv->hasSingleFragmentMissingRequest() && (Radio::Type::NRF == q->iv->getRadioType())) {  // already checked?
+            uint8_t missedFrames = 0;
+            for(uint8_t i = 0; i < q->iv->getRadio()->getExpectedFrames(); i++) {
+                if(this->localPayloadBuffer[i].len == 0)
+                    missedFrames++;
+            }
+            if(missedFrames > 3 || (q->cmd == RealTimeRunData_Debug && missedFrames > 1) || ((missedFrames > 1) && ((missedFrames + 2) > q->attempts))) {
+                if(this->serialDebug)
+                    Log.info(DebugPrint::Function::Inverter, "(#%d) %d frames missing -> complete retransmit", q->iv->getIndex(), missedFrames);
+
+                q->iv->heuristics.evalTxChQuality(false, (q->attemptsMax - 1 - q->attempts), true);
+                q->iv->radioStatistics.txCnt--;
+                q->iv->radioStatistics.retransmits++;
+                this->completeRetry = true;
+                this->state = States::Idle;
+
+                // Re-run the complete request without restoring the
+                // retry counter. cmdReset() would set it back to five
+                // and could keep a request alive indefinitely when the
+                // radio link repeatedly loses several fragments.
+                cmdRequeue(q);
+
+                if(this->serialDebug)
+                    Log.info(DebugPrint::Function::Inverter, "-----");
+                return;
+            }
+        }
+
+        q->setAttempt();
+
+        if(this->serialDebug)
+            Log.warn(DebugPrint::Function::Inverter, "(#%d) frame %d missing: request retransmit (%d attempts left)", q->iv->getIndex(), fragmentNr, q->attempts);
+
+        if (!this->isRetransmit)
+            q->iv->registerSingleFragmentMissingRequest();
+
+        sendRetransmit(q, (fragmentNr-1));
+        this->isRetransmit = true;
+        return;
+    }
+
+    if(this->maxFragmentId) {
+        if(compilePayload(q)) {
+            if((NULL != this->cbPayload) && (GridOnProFilePara != q->cmd) && (GetLossRate != q->cmd))
+                (this->cbPayload)(q->cmd, q->iv);
+
+            closeRequest(q, true);
+        } else
+            closeRequest(q, false);
+    } else {
+        Log.info(DebugPrint::Function::Inverter, "(#%d) timeout, nothing received", q->iv->getIndex());
+        closeRequest(q, false);
+    }
+}
+
+bool Communication::onGetInfoResponse(packet_t* p, QueueElement* q) {
+    if(parseFrame(q, p)) {
+        if(!this->isRetransmit && ((p->packet[9] == 0x02) || (p->packet[9] == 0x82)) && (p->millis < LIMIT_FAST_IV))
+            q->iv->heuristics.setRetriesGood(p->millis < LIMIT_VERYFAST_IV);
+    }
+    return false;
+}
+
+bool Communication::onDevCtrlResponse(packet_t* p, QueueElement* q) {
+    if(parseDevCtrl(p, q))
+        closeRequest(q, true);
+    else
+        closeRequest(q, false);
+    return true; // don't wait for empty buffer
+}
+
+bool Communication::onRfVersionResponse(packet_t* p, QueueElement* q) {
+    parseRfVersion(p, q);
+    closeRequest(q, true);
+    return true; // don't wait for empty buffer
+}
+
+bool Communication::onGridProfileResponse(packet_t* p, QueueElement* q) {
+    closeRequest(q, parseGridProfileAck(p, q));
+    return true; // don't wait for empty buffer
 }
 
 void Communication::reset(Inverter* iv) {
@@ -388,44 +412,42 @@ inline uint8_t Communication::getFramesExpected(QueueElement *q) {
     if(q->isDevControl || q->cmd == SetGridProfile)
         return 1;
 
-    if(AhoyLib::Generation::MI != q->iv->info.generation) {
-        if (q->cmd == RealTimeRunData_Debug) {
-            uint8_t framecnt[4] = {2, 3, 4, 7};
-            return framecnt[(uint8_t)q->iv->info.getType()];
-        }
-
-        uint8_t retval = 8;
-        switch (q->cmd) {
-            case InverterDevInform_All:
-                [[fallthrough]];
-            case GetLossRate:
-                [[fallthrough]];
-            case SystemConfigPara:
-                retval = 1;
-                break;
-            case AlarmData:
-                retval = 0x0c;
-                break;
-            case GridOnProFilePara:
-                retval = 6;
-                break;
-
-            /*HardWareConfig           = 3,  // 0x03
-            SimpleCalibrationPara    = 4,  // 0x04
-            RealTimeRunData_Reality  = 12, // 0x0c
-            RealTimeRunData_A_Phase  = 13, // 0x0d
-            RealTimeRunData_B_Phase  = 14, // 0x0e
-            RealTimeRunData_C_Phase  = 15, // 0x0f
-            AlarmUpdate              = 18, // 0x12, Alarm data - all pending alarms
-            RecordData               = 19, // 0x13
-            InternalData             = 20, // 0x14
-            GetSelfCheckState        = 30, // 0x1e
-            */
-
-            default: break; // for the moment, this should result in sth. like a default timeout of 500ms
-        }
-        return retval;
+    if (q->cmd == RealTimeRunData_Debug) {
+        uint8_t framecnt[4] = {2, 3, 4, 7};
+        return framecnt[(uint8_t)q->iv->info.getType()];
     }
+
+    uint8_t retval = 8;
+    switch (q->cmd) {
+        case InverterDevInform_All:
+            [[fallthrough]];
+        case GetLossRate:
+            [[fallthrough]];
+        case SystemConfigPara:
+            retval = 1;
+            break;
+        case AlarmData:
+            retval = 0x0c;
+            break;
+        case GridOnProFilePara:
+            retval = 6;
+            break;
+
+        /*HardWareConfig           = 3,  // 0x03
+        SimpleCalibrationPara    = 4,  // 0x04
+        RealTimeRunData_Reality  = 12, // 0x0c
+        RealTimeRunData_A_Phase  = 13, // 0x0d
+        RealTimeRunData_B_Phase  = 14, // 0x0e
+        RealTimeRunData_C_Phase  = 15, // 0x0f
+        AlarmUpdate              = 18, // 0x12, Alarm data - all pending alarms
+        RecordData               = 19, // 0x13
+        InternalData             = 20, // 0x14
+        GetSelfCheckState        = 30, // 0x1e
+        */
+
+        default: break; // for the moment, this should result in sth. like a default timeout of 500ms
+    }
+    return retval;
 
     return 1;
 }
@@ -555,7 +577,7 @@ inline bool Communication::compilePayload(QueueElement *q) {
     if(crc != crcRcv) {
         Log.error(DebugPrint::Function::Inverter, "(#%d) CRC Error %s", q->iv->getIndex(), ((q->attempts == 0) ? "-> Fail" : "-> complete retransmit"));
         this->completeRetry = true;
-        this->state = States::IDLE;
+        this->state = States::Idle;
         return false;
     }
 
@@ -600,7 +622,7 @@ void Communication::sendRetransmit(QueueElement *q, uint8_t i) {
     q->iv->getRadio()->sendCmdPacket(q->iv, TX_REQ_INFO, (SINGLE_FRAME + i), true, timeout);
     q->iv->radioStatistics.retransmits++;
 
-    this->state = States::WAIT;
+    this->state = States::Wait;
 }
 
 void Communication::closeRequest(QueueElement *q, bool crcPass) {
@@ -623,7 +645,7 @@ void Communication::closeRequest(QueueElement *q, bool crcPass) {
         cmdReset(q); // q will be zero'ed after that command
 
     this->completeRetry = false;
-    this->state = States::IDLE;
+    this->state = States::Idle;
 
     if(this->serialDebug)
         Log.info(DebugPrint::Function::Inverter, "-----");
