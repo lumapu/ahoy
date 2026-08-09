@@ -147,7 +147,13 @@ inline void Communication::innerLoop(QueueElement *q) {
             uint16_t timeout = DURATION_TXFRAME + getFramesExpected(q) * DURATION_ONEFRAME + DurationReserve[(int)q->iv->getRadioType()];
             if(q->isDevControl)
                 q->iv->sendControlPacket(q->cmd, false, timeout);
-            else if(q->cmd == GetRFVersion)
+            else if(q->cmd == SetGridProfile) {
+                uint8_t gpLen = 0;
+                const uint8_t *gpBuf = q->iv->getGridProfileWriteBuffer(&gpLen);
+                uint8_t frameCnt = (gpLen + Radio::MultiFrameRequest::ChunkSize - 1) / Radio::MultiFrameRequest::ChunkSize;
+                timeout += frameCnt * DURATION_TXFRAME + 2500;
+                q->iv->getRadio()->startMultiFramePacket(q->iv, TX_REQ_SET_GRID_PROFILE, gpBuf, gpLen, timeout);
+            } else if(q->cmd == GetRFVersion)
                 q->iv->prepareDevInformCmd(0x00, q->ts, false, timeout, GetRFVersion);
             else
                 q->iv->prepareDevInformCmd(q->cmd, q->ts, false, timeout);
@@ -239,6 +245,10 @@ inline void Communication::innerLoop(QueueElement *q) {
                         parseRfVersion(p, q);
                         closeRequest(q, true);
                         return;
+                    } else if(p->packet[0] == (TX_REQ_SET_GRID_PROFILE + ALL_FRAMES)) {
+                        buffer.pop();
+                        closeRequest(q, parseGridProfileAck(p, q));
+                        return; // don't wait for empty buffer
                     }
                     #if defined(GENERATION_MI_SUPPORT)
                     else if(AhoyLib::Generation::MI == q->iv->info.generation) {
@@ -409,7 +419,7 @@ inline void Communication::printRxInfo(QueueElement *q, packet_t *p) {
 
 
 inline uint8_t Communication::getFramesExpected(QueueElement *q) {
-    if(q->isDevControl)
+    if(q->isDevControl || q->cmd == SetGridProfile)
         return 1;
 
     if(AhoyLib::Generation::MI != q->iv->info.generation) {
@@ -569,6 +579,11 @@ inline bool Communication::parseRfVersion(const packet_t *p, QueueElement *q) {
         return inverterProcessor.processPayload(q->iv, q->cmd, &p->packet[10], 14, -128, q->ts);
     else
         return false;
+}
+
+inline bool Communication::parseGridProfileAck(const packet_t *p, QueueElement *q) {
+    #warning are the returned 6 bytes an echo of the sent grid profile?
+    return true;
 }
 
 inline bool Communication::compilePayload(QueueElement *q) {

@@ -96,6 +96,8 @@ class Inverter : public HmInverterCommunication, AhoyInverterStats {
         bool parseGetLossRate(const uint8_t pyld[], uint8_t len);
         void addGridProfile(const uint8_t* buf, uint8_t length);
         String getGridProfile(void);
+        bool setGridProfileWriteRequest();
+        const uint8_t* getGridProfileWriteBuffer(uint8_t *length) const;
 
         void addAlarmEntry(AlarmEntry& alarm);
         void setAlarmReadFlag();
@@ -172,9 +174,10 @@ class Inverter : public HmInverterCommunication, AhoyInverterStats {
 
         std::array<float, 6> yieldDayOffset;
         std::array<float, 6> yieldDayLast;
-        bool mDevControlRequest = false; // true if change needed
+        bool mDevControlRequest;
         uint8_t gridLen;
         std::array<uint8_t, MaxGridArrayLength> gridProfile;
+        bool writeGridRequest;
         uint8_t mAlarmNxtWrPos; // indicates the position in array (rolling buffer)
 
         bool isProducing;

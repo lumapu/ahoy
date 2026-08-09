@@ -70,6 +70,21 @@ void Radio::prepareDevInformCmd(Inverter *iv, uint8_t cmd, uint32_t ts, uint16_t
     sendPacket(iv, 24, isRetransmit, true);
 }
 
+void Radio::startMultiFramePacket(Inverter *iv, uint8_t mid, const uint8_t *payload, uint16_t len, uint16_t timeout) {
+    this->radioWaitTime.startTimeMonitor(timeout);
+
+    this->mfReq.iv      = iv;
+    this->mfReq.payload  = payload;
+    this->mfReq.len      = len;
+    this->mfReq.offset   = 0;
+    this->mfReq.mid      = mid;
+    this->mfReq.crc      = 0xffff;
+    this->mfReq.frameId  = 1;
+    this->mfReq.phase    = MultiFrameRequest::Phase::Data;
+
+    sendMultiFrameDataChunk();
+}
+
 uint32_t Radio::getDTUSn(void) const {
     return this->dtuSn;
 }
@@ -127,4 +142,54 @@ uint32_t Radio::generateDtuSn() {
     retval |= 0x80000000; // the first digit is an 8 for DTU production year 2022, the rest is filled with the ESP chipID in decimal
 
     return retval;
+}
+
+bool Radio::continueMultiFramePacket() {
+    if(!this->mfReq.isActive())
+        return true; // nothing running -> treat as "done", caller proceeds normally
+
+    if(MultiFrameRequest::Phase::Data == this->mfReq.phase) {
+        this->mfReq.frameId++;
+        if(this->mfReq.offset < this->mfReq.len) {
+            sendMultiFrameDataChunk();
+            return false; // more data frames to go
+        }
+        this->mfReq.phase = MultiFrameRequest::Phase::Terminator;
+        sendMultiFrameTerminator();
+        return false; // still waiting for the terminator's own ACK
+    }
+
+    // terminator was ACKed -> sequence complete
+    this->mfReq.phase = MultiFrameRequest::Phase::Idle;
+    return true;
+}
+
+void Radio::abortMultiFramePacket() {
+    this->mfReq.phase = MultiFrameRequest::Phase::Idle;
+}
+
+void Radio::sendMultiFrameDataChunk() {
+    initPacket(this->mfReq.iv->info.radioId.u64, this->mfReq.mid, this->mfReq.frameId);
+
+    uint8_t chunk[MultiFrameRequest::ChunkSize];
+    memset(chunk, 0x00, sizeof(chunk));
+    uint16_t remaining = this->mfReq.len - this->mfReq.offset;
+    uint8_t chunkLen = (remaining > MultiFrameRequest::ChunkSize) ? MultiFrameRequest::ChunkSize : static_cast<uint8_t>(remaining);
+    memcpy(chunk, &this->mfReq.payload[this->mfReq.offset], chunkLen);
+    memcpy(&mTxBuf[10], chunk, MultiFrameRequest::ChunkSize);
+
+    // running CRC16 over the *actual* payload bytes only, zero-padding excluded
+    this->mfReq.crc = ah::crc16(chunk, chunkLen, this->mfReq.crc);
+    this->mfReq.offset += chunkLen;
+
+    sendPacket(this->mfReq.iv, 10 + MultiFrameRequest::ChunkSize, false, false); // CRC8 only, no per-frame CRC16
+}
+
+void Radio::sendMultiFrameTerminator() {
+    initPacket(this->mfReq.iv->info.radioId.u64, this->mfReq.mid, this->mfReq.frameId | ALL_FRAMES);
+
+    mTxBuf[10] = (this->mfReq.crc >> 8) & 0xff;
+    mTxBuf[11] = (this->mfReq.crc     ) & 0xff;
+
+    sendPacket(this->mfReq.iv, 12, false, false); // CRC8 only; CRC16 bytes were written manually above
 }

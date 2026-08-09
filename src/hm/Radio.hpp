@@ -6,11 +6,12 @@
 #ifndef __RADIO_H__
 #define __RADIO_H__
 
-#define TX_GET_RF_VERSION   0x06
-#define TX_REQ_INFO         0x15
-#define TX_REQ_DEVCONTROL   0x51
-#define ALL_FRAMES          0x80
-#define SINGLE_FRAME        0x81
+#define TX_GET_RF_VERSION        0x06
+#define TX_REQ_SET_GRID_PROFILE  0x0A
+#define TX_REQ_INFO              0x15
+#define TX_REQ_DEVCONTROL        0x51
+#define ALL_FRAMES               0x80
+#define SINGLE_FRAME             0x81
 
 #include <array>
 #include <atomic>
@@ -40,6 +41,22 @@ class Radio : public Component {
         enum class Type : int8_t { UNKNOWN = -1, NRF, CMT };
         enum class IrqStatus : uint8_t { Unknown = 0, Ok, Error };
 
+        struct MultiFrameRequest {
+            static constexpr uint8_t ChunkSize = 16;
+            enum class Phase : uint8_t { Idle, Data, Terminator };
+
+            Inverter *iv = nullptr;
+            const uint8_t *payload = nullptr;
+            uint16_t len = 0;
+            uint16_t offset = 0;
+            uint8_t mid = 0;
+            uint16_t crc = 0xffff;
+            uint8_t frameId = 0;
+            Phase phase = Phase::Idle;
+
+            bool isActive() const { return Phase::Idle != phase; }
+        };
+
     public:
         Radio();
         virtual ~Radio() = default;
@@ -63,8 +80,8 @@ class Radio : public Component {
         IrqStatus getIrqStatus() const;
 
         void sendCmdPacket(Inverter *iv, uint8_t mid, uint8_t pid, bool isRetransmit, uint16_t timeout, bool appendCrc16=true);
-
         void prepareDevInformCmd(Inverter *iv, uint8_t cmd, uint32_t ts, uint16_t alarmMesId, bool isRetransmit, uint16_t timeout, uint8_t reqfld=TX_REQ_INFO);
+        void startMultiFramePacket(Inverter *iv, uint8_t mid, const uint8_t *payload, uint16_t len, uint16_t timeout);
 
         uint32_t getDTUSn(void) const;
 
@@ -79,6 +96,14 @@ class Radio : public Component {
         void updateCrcs(uint8_t *len, bool appendCrc16=true);
 
         uint32_t generateDtuSn();
+
+        bool continueMultiFramePacket();  // call after each per-frame TX ACK; true = sequence (incl. terminator) done
+        void abortMultiFramePacket();     // call on tx_fail mid-sequence -> no per-frame retry, whole request fails
+        bool isMultiFrameActive() const { return this->mfReq.isActive(); }
+
+    private:
+        void sendMultiFrameDataChunk();
+        void sendMultiFrameTerminator();
 
 
     public:
@@ -98,6 +123,7 @@ class Radio : public Component {
         TimeMonitor radioWaitTime;  // start as expired
 
         std::array<uint8_t, MAX_RF_PAYLOAD_SIZE> mTxBuf;
+        MultiFrameRequest mfReq;
 };
 
 #endif /*__RADIO_H__*/

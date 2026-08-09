@@ -48,6 +48,7 @@ Inverter::Inverter(const AhoyLib::HmSerial &serial)
 
     , mDevControlRequest {false}
     , gridLen {0}
+    , writeGridRequest {false}
 
     , mAlarmNxtWrPos {0}
     , isProducing { false }
@@ -127,6 +128,9 @@ void Inverter::tickSend(std::function<void(uint8_t cmd, bool isDevControl)> cb) 
             mGetLossInterval = 1;
             cb(GetLossRate, false);
             return;
+        } else if(this->writeGridRequest) {
+            this->writeGridRequest = false;
+            cb(SetGridProfile, false);
         }
 
         cb(RealTimeRunData_Debug, false); // get live data
@@ -544,6 +548,20 @@ String Inverter::getGridProfile(void) {
     }
     buf[this->gridLen*3] = 0;
     return String(buf);
+}
+
+bool Inverter::setGridProfileWriteRequest() {
+    if(InverterStatus::Off == this->status)
+        return false;
+
+    this->writeGridRequest = true;
+
+    return true;
+}
+
+const uint8_t* Inverter::getGridProfileWriteBuffer(uint8_t *length) const {
+    *length = this->gridLen;
+    return this->gridProfile.data();
 }
 
 void Inverter::addAlarmEntry(AlarmEntry& alarm) {

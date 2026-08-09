@@ -173,6 +173,16 @@ void NrfRadio::innerLoop() {
                 return;
             }
 
+            if(this->isMultiFrameActive()) {
+                if(tx_fail) {
+                    this->abortMultiFramePacket(); // no per-frame retry, whole request fails -> normal timeout handling takes over
+                } else if(!this->continueMultiFramePacket()) {
+                    this->updateTimeInfo(millis() - start);
+                    return; // next TX frame just went out, stay in TX-wait, do NOT switch to RX yet
+                }
+                // terminator ACKed (or aborted) -> fall through into the normal RX-switch below
+            }
+
             this->nrfIsInRxMode = true;
             if(tx_ok)
                 this->lastIv->mAckCount++;

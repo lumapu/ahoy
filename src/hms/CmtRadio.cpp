@@ -41,6 +41,12 @@ void CmtRadio::loop() {
     uint32_t start = millis();
     this->cmt.loop();
 
+    if(this->isMultiFrameActive() && this->cmt.isTxReady()) {
+        this->continueMultiFramePacket();
+        this->updateTimeInfo(millis() - start);
+        return;
+    }
+
     if(this->hoppingActive && this->cmt.isTxReady()) {
         if(this->hoppingMillis < millis()) {
             if(nullptr != this->channelHoppingPosition) {
