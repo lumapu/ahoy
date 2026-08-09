@@ -14,11 +14,8 @@
 #include <Arduino.h>
 #include "../utils/crc.h"
 #include "../utils/timemonitor.h"
-
-#include "../hm/NrfRadio.hpp"
-#if defined(ESP32)
-#include "../hms/CmtRadio.hpp"
-#endif
+#include "../hm/Radio.hpp"
+#include "../dataManager/DataStore.hpp"
 
 class Communication : public CommQueue, public Component {
     public: /* types */
@@ -54,8 +51,6 @@ class Communication : public CommQueue, public Component {
                 rssi = 0;
             }
         };
-
-        static constexpr uint8_t DurationReserve[2] = {65, 115}; // NRF, CMT
 
     public:
         Communication();

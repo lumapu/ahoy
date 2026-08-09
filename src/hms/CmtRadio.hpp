@@ -20,8 +20,9 @@ class CmtRadio : public Radio {
 
         void setup(uint8_t region = 0);
         void loop() override;
-
-        void setRegion(uint8_t region = 0);
+        uint8_t getDurationReserve() const override {
+            return 115;
+        }
 
         Radio::Type getRadioType() const;
         bool isSupported(Generation generation) const;
@@ -35,7 +36,9 @@ class CmtRadio : public Radio {
         void catchInverter(Inverter *iv, uint8_t toCh) override;
         void catchInverterLoop();
         std::pair<uint16_t,uint16_t> getFreqRangeMhz(void) override;
-        float channel2FreqMHz(uint8_t ch);
+        void setRegion(uint8_t region) override;
+
+        String describeRxChannel(uint8_t ch, int8_t rssi) override;
 
     private:
         uint8_t getBootCh(void);

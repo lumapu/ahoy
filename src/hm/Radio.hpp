@@ -71,8 +71,11 @@ class Radio : public Component {
         virtual void catchInverterFromCh(Inverter *iv, uint8_t fromCh, uint8_t toCh) {}
         virtual bool isChipConnected(void) const { return false; }
         virtual uint8_t getDataRate() const { return 0; }
+        virtual void setRegion(uint8_t region) { }
         virtual std::pair<uint16_t,uint16_t> getFreqRangeMhz(void) { return std::make_pair(0, 0); }
         virtual void loop(void) = 0;
+        virtual uint8_t getDurationReserve() const = 0;
+        virtual String describeRxChannel(uint8_t ch, int8_t rssi) = 0;
 
         void setDebugOptions(bool serialDebug, bool privacyMode, bool printWholeTrace);
 
@@ -87,6 +90,7 @@ class Radio : public Component {
 
         void setExpectedFrames(uint8_t framesExpected);
         uint8_t getExpectedFrames(void) const;
+        std::queue<packet_t> takeReceivedFrames();
         bool isTimeout() const;
 
     protected:
@@ -99,16 +103,11 @@ class Radio : public Component {
 
         bool continueMultiFramePacket();  // call after each per-frame TX ACK; true = sequence (incl. terminator) done
         void abortMultiFramePacket();     // call on tx_fail mid-sequence -> no per-frame retry, whole request fails
-        bool isMultiFrameActive() const { return this->mfReq.isActive(); }
+        bool isMultiFrameActive() const { return this->multiFrameRequest.isActive(); }
 
     private:
         void sendMultiFrameDataChunk();
         void sendMultiFrameTerminator();
-
-
-    public:
-        std::queue<packet_t> mBufCtrl;
-
 
     protected:
         IrqStatus irqOk;
@@ -122,8 +121,9 @@ class Radio : public Component {
         uint8_t framesExpected;
         TimeMonitor radioWaitTime;  // start as expired
 
+        std::queue<packet_t> bufCtrl;
         std::array<uint8_t, MAX_RF_PAYLOAD_SIZE> mTxBuf;
-        MultiFrameRequest mfReq;
+        MultiFrameRequest multiFrameRequest;
 };
 
 #endif /*__RADIO_H__*/

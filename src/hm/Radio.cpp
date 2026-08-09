@@ -9,6 +9,7 @@
 
 Radio::Radio()
     : Component {Component::Type::Radio}
+
     , irqOk {IrqStatus::Unknown}
     , serialDebug {false}
     , privacyMode {true}
@@ -19,6 +20,10 @@ Radio::Radio()
     , txRetriesNext {15}
     , framesExpected {0x0c}
     , radioWaitTime {TimeMonitor(0, true)}
+
+    , bufCtrl {}
+    , mTxBuf {}
+    , multiFrameRequest {}
 {
     this->preventLoopCall = true; // prevent loop call from component control
     mTxBuf.fill(0);
@@ -73,14 +78,14 @@ void Radio::prepareDevInformCmd(Inverter *iv, uint8_t cmd, uint32_t ts, uint16_t
 void Radio::startMultiFramePacket(Inverter *iv, uint8_t mid, const uint8_t *payload, uint16_t len, uint16_t timeout) {
     this->radioWaitTime.startTimeMonitor(timeout);
 
-    this->mfReq.iv      = iv;
-    this->mfReq.payload  = payload;
-    this->mfReq.len      = len;
-    this->mfReq.offset   = 0;
-    this->mfReq.mid      = mid;
-    this->mfReq.crc      = 0xffff;
-    this->mfReq.frameId  = 1;
-    this->mfReq.phase    = MultiFrameRequest::Phase::Data;
+    this->multiFrameRequest.iv      = iv;
+    this->multiFrameRequest.payload  = payload;
+    this->multiFrameRequest.len      = len;
+    this->multiFrameRequest.offset   = 0;
+    this->multiFrameRequest.mid      = mid;
+    this->multiFrameRequest.crc      = 0xffff;
+    this->multiFrameRequest.frameId  = 1;
+    this->multiFrameRequest.phase    = MultiFrameRequest::Phase::Data;
 
     sendMultiFrameDataChunk();
 }
@@ -95,6 +100,12 @@ void Radio::setExpectedFrames(uint8_t framesExpected) {
 
 uint8_t Radio::getExpectedFrames(void) const {
     return this->framesExpected;
+}
+
+std::queue<packet_t> Radio::takeReceivedFrames() {
+    std::queue<packet_t> buffer;
+    std::swap(bufCtrl, buffer);
+    return buffer;
 }
 
 bool Radio::isTimeout() const {
@@ -145,51 +156,51 @@ uint32_t Radio::generateDtuSn() {
 }
 
 bool Radio::continueMultiFramePacket() {
-    if(!this->mfReq.isActive())
+    if(!this->multiFrameRequest.isActive())
         return true; // nothing running -> treat as "done", caller proceeds normally
 
-    if(MultiFrameRequest::Phase::Data == this->mfReq.phase) {
-        this->mfReq.frameId++;
-        if(this->mfReq.offset < this->mfReq.len) {
+    if(MultiFrameRequest::Phase::Data == this->multiFrameRequest.phase) {
+        this->multiFrameRequest.frameId++;
+        if(this->multiFrameRequest.offset < this->multiFrameRequest.len) {
             sendMultiFrameDataChunk();
             return false; // more data frames to go
         }
-        this->mfReq.phase = MultiFrameRequest::Phase::Terminator;
+        this->multiFrameRequest.phase = MultiFrameRequest::Phase::Terminator;
         sendMultiFrameTerminator();
         return false; // still waiting for the terminator's own ACK
     }
 
     // terminator was ACKed -> sequence complete
-    this->mfReq.phase = MultiFrameRequest::Phase::Idle;
+    this->multiFrameRequest.phase = MultiFrameRequest::Phase::Idle;
     return true;
 }
 
 void Radio::abortMultiFramePacket() {
-    this->mfReq.phase = MultiFrameRequest::Phase::Idle;
+    this->multiFrameRequest.phase = MultiFrameRequest::Phase::Idle;
 }
 
 void Radio::sendMultiFrameDataChunk() {
-    initPacket(this->mfReq.iv->info.radioId.u64, this->mfReq.mid, this->mfReq.frameId);
+    initPacket(this->multiFrameRequest.iv->info.radioId.u64, this->multiFrameRequest.mid, this->multiFrameRequest.frameId);
 
     uint8_t chunk[MultiFrameRequest::ChunkSize];
     memset(chunk, 0x00, sizeof(chunk));
-    uint16_t remaining = this->mfReq.len - this->mfReq.offset;
+    uint16_t remaining = this->multiFrameRequest.len - this->multiFrameRequest.offset;
     uint8_t chunkLen = (remaining > MultiFrameRequest::ChunkSize) ? MultiFrameRequest::ChunkSize : static_cast<uint8_t>(remaining);
-    memcpy(chunk, &this->mfReq.payload[this->mfReq.offset], chunkLen);
+    memcpy(chunk, &this->multiFrameRequest.payload[this->multiFrameRequest.offset], chunkLen);
     memcpy(&mTxBuf[10], chunk, MultiFrameRequest::ChunkSize);
 
     // running CRC16 over the *actual* payload bytes only, zero-padding excluded
-    this->mfReq.crc = ah::crc16(chunk, chunkLen, this->mfReq.crc);
-    this->mfReq.offset += chunkLen;
+    this->multiFrameRequest.crc = ah::crc16(chunk, chunkLen, this->multiFrameRequest.crc);
+    this->multiFrameRequest.offset += chunkLen;
 
-    sendPacket(this->mfReq.iv, 10 + MultiFrameRequest::ChunkSize, false, false); // CRC8 only, no per-frame CRC16
+    sendPacket(this->multiFrameRequest.iv, 10 + MultiFrameRequest::ChunkSize, false, false); // CRC8 only, no per-frame CRC16
 }
 
 void Radio::sendMultiFrameTerminator() {
-    initPacket(this->mfReq.iv->info.radioId.u64, this->mfReq.mid, this->mfReq.frameId | ALL_FRAMES);
+    initPacket(this->multiFrameRequest.iv->info.radioId.u64, this->multiFrameRequest.mid, this->multiFrameRequest.frameId | ALL_FRAMES);
 
-    mTxBuf[10] = (this->mfReq.crc >> 8) & 0xff;
-    mTxBuf[11] = (this->mfReq.crc     ) & 0xff;
+    mTxBuf[10] = (this->multiFrameRequest.crc >> 8) & 0xff;
+    mTxBuf[11] = (this->multiFrameRequest.crc     ) & 0xff;
 
-    sendPacket(this->mfReq.iv, 12, false, false); // CRC8 only; CRC16 bytes were written manually above
+    sendPacket(this->multiFrameRequest.iv, 12, false, false); // CRC8 only; CRC16 bytes were written manually above
 }

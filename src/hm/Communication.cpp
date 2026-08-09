@@ -161,7 +161,7 @@ void Communication::stateInit(QueueElement *q) {
 void Communication::stateStart(QueueElement *q) {
     q->setTs(Timer.getTimestamp());
 
-    uint16_t timeout = DURATION_TXFRAME + getFramesExpected(q) * DURATION_ONEFRAME + DurationReserve[(int)q->iv->getRadioType()];
+    uint16_t timeout = DURATION_TXFRAME + getFramesExpected(q) * DURATION_ONEFRAME + q->iv->getRadio()->getDurationReserve();
     if(q->isDevControl)
         q->iv->sendControlPacket(q->cmd, false, timeout);
     else if(q->cmd == SetGridProfile) {
@@ -184,8 +184,7 @@ void Communication::stateStart(QueueElement *q) {
 }
 
 void Communication::stateCheckFrames(QueueElement *q) {
-    std::queue<packet_t> buffer;
-    std::swap(q->iv->getRadio()->mBufCtrl, buffer);
+    std::queue<packet_t> buffer = q->iv->getRadio()->takeReceivedFrames();
 
     if((buffer.empty() && !this->isRetransmit) ) {
         if(this->serialDebug)
@@ -371,8 +370,7 @@ bool Communication::onGridProfileResponse(packet_t* p, QueueElement* q) {
 }
 
 void Communication::reset(Inverter* iv) {
-    std::queue<packet_t> empty;
-    std::swap(iv->getRadio()->mBufCtrl, empty);
+    iv->getRadio()->takeReceivedFrames(); // buffer is swapped with empty one
 
     this->maxFragmentId = 0;
     this->lastFragmentReceived = false;
@@ -386,16 +384,7 @@ inline void Communication::printRxInfo(QueueElement *q, packet_t *p) {
     char msg[300];
     uint8_t pos = 0;
 
-
-    if(Radio::Type::NRF == q->iv->getRadioType())
-        pos = snprintf(msg, 300, "(#%d) RX  %3dms | %d CH %02d | ", q->iv->getIndex(), p->millis, p->len, p->ch);
-    else {
-        auto r = q->iv->getRadio();
-        if(r && r->getRadioType() == Radio::Type::CMT) {
-            auto cmt = static_cast<CmtRadio*>(r.get());
-            pos = snprintf(msg, 300, "(#%d) RX %.2fMHz %3dms | %d %ddBm | ", q->iv->getIndex(), cmt->channel2FreqMHz(p->ch),  p->millis, p->len, p->rssi);
-        }
-    }
+    pos = snprintf(msg, 300, "(#%d) RX  %3dms | %d | %s | ", q->iv->getIndex(), p->millis, p->len, q->iv->getRadio()->describeRxChannel(p->ch, p->rssi).c_str());
 
     if(this->printWholeTrace) {
         if(this->privacyMode)
@@ -617,7 +606,7 @@ inline bool Communication::compilePayload(QueueElement *q) {
 }
 
 void Communication::sendRetransmit(QueueElement *q, uint8_t i) {
-    uint16_t timeout = DURATION_TXFRAME + DURATION_ONEFRAME + DurationReserve[(int)q->iv->getRadioType()];
+    uint16_t timeout = DURATION_TXFRAME + DURATION_ONEFRAME + q->iv->getRadio()->getDurationReserve();
     q->iv->getRadio()->setExpectedFrames(1);
     q->iv->getRadio()->sendCmdPacket(q->iv, TX_REQ_INFO, (SINGLE_FRAME + i), true, timeout);
     q->iv->radioStatistics.retransmits++;

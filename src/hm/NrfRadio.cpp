@@ -339,6 +339,12 @@ bool NrfRadio::isPVariant(void) const {
     return false;
 }
 
+String NrfRadio::describeRxChannel(uint8_t ch, int8_t rssi) {
+    char buf[10];
+    snprintf(buf, 10, "CH %02d", ch);
+    return String(buf);
+};
+
 void NrfRadio::setRetriesNext(uint8_t retries) {
     this->txRetriesNext = retries;
 }
@@ -371,7 +377,7 @@ inline bool NrfRadio::getReceived(void) {
                     Log.warn(DebugPrint::Function::Inverter, "RX other inverter ");
                 else {
                     this->lastIv->registerFragment();
-                    mBufCtrl.push(p);
+                    this->bufCtrl.push(p);
 
                     if (p.packet[0] == (TX_REQ_INFO + ALL_FRAMES)) {  // response from get information command
                         isLastPackage = (p.packet[9] > ALL_FRAMES); // > ALL_FRAMES indicates last packet received

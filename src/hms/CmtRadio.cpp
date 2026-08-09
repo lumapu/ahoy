@@ -76,10 +76,6 @@ void CmtRadio::loop() {
     this->updateTimeInfo(millis() - start);
 }
 
-void CmtRadio::setRegion(uint8_t region) {
-    reset(static_cast<RegionCfg>(region));
-}
-
 Radio::Type CmtRadio::getRadioType() const {
     return Type::CMT;
 }
@@ -181,9 +177,16 @@ std::pair<uint16_t,uint16_t> CmtRadio::getFreqRangeMhz(void) {
     return this->cmt.getFreqRangeMhz();
 }
 
-float CmtRadio::channel2FreqMHz(uint8_t ch) {
-    return this->cmt.channel2FreqMHz(ch);
+void CmtRadio::setRegion(uint8_t region) {
+    reset(static_cast<RegionCfg>(region));
 }
+
+String CmtRadio::describeRxChannel(uint8_t ch, int8_t rssi) {
+    char buf[20];
+    snprintf(buf, 20, "%.2FMHz | %ddBm", this->cmt.channel2FreqMHz(ch), rssi);
+
+    return String(buf);
+};
 
 uint8_t CmtRadio::getBootCh(void) {
     return this->cmt.getBootCh();
@@ -271,7 +274,7 @@ void CmtRadio::getRx(void) {
     if(CmtStatus::SUCCESS == this->cmt.getRx(p.packet, &p.len, 28, &p.rssi)) {
         p.millis = millis() - this->sendMillis;
         p.ch = this->cmt.getCurrentChannel();
-        mBufCtrl.push(p);
+        this->bufCtrl.push(p);
     }
 
     if(p.packet[9] > ALL_FRAMES) { // indicates last frame

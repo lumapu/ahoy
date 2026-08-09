@@ -3,6 +3,7 @@
 
 #include <ArduinoJson.h>
 #include "app.h"
+#include "hms/CmtRadio.hpp"
 
 app::app()
     : failsafe {}
@@ -699,8 +700,7 @@ void app::getSubscriptionList(JsonObject obj) {
 void app::onSettingsChanged(const SettingChanges& changes) {
     if(changes.isSet(SettingChange::System)) {
         mSys.loopThroughRadios([this](Radio* radio) {
-            if(Radio::Type::CMT == radio->getRadioType())
-                static_cast<CmtRadio*>(radio)->setRegion(mConfig->sys.region);
+            radio->setRegion(mConfig->sys.region);
         });
     }
 
