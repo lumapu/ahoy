@@ -101,6 +101,7 @@ class CommQueue {
                 std::swap(this->attemptsMax, other.attemptsMax);
                 std::swap(this->ts, other.ts);
                 std::swap(this->isDevControl, other.isDevControl);
+                std::swap(this->nextTryTs, other.nextTryTs);
             }
         };
 
