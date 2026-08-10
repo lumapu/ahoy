@@ -60,17 +60,28 @@ public:
     void ack(size_t len) override   { if (mClient) mClient->ack(len); }
     void ackLater() override        { if (mClient) mClient->ackLater(); }
 
-    void unregisterCallbacks() override { clearAll(); }
-
-    void clearAll() {
+    void unregisterCallbacks() override {
         if (!mClient) return;
+
         mClient->onData(nullptr);
         mClient->onConnect(nullptr);
         mClient->onError(nullptr);
         mClient->onDisconnect(nullptr);
 
+        mOnData = nullptr;
+        mOnConnect = nullptr;
+        mOnError = nullptr;
+        mOnDisconnect = nullptr;
+    }
+
+    void clearAll() {
+        if (!mClient)
+            return;
+
+        unregisterCallbacks();
+
         if (mClient->connected() || mClient->connecting()) {
-            mClient->abort(); // tcp_abort → PCB immediatly free, no further lwIP-Callbacks
+            mClient->abort(); // destructor fallback; normal queue cleanup waits for disconnect
         }
 
         delete mClient;
