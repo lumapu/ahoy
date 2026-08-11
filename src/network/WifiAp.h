@@ -27,6 +27,7 @@ class WifiAp {
         bool enabled;
         uint8_t lastClientCnt;
         bool shouldDisable;
+        uint32_t lastDnsProcess;
 };
 
 #endif /*__WIFI_AP_H__*/

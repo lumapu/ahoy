@@ -11,6 +11,7 @@ WifiAp::WifiAp()
     , enabled { false }
     , lastClientCnt { 0 }
     , shouldDisable { false }
+    , lastDnsProcess { 0 }
 {
 
 }
@@ -20,8 +21,13 @@ void WifiAp::setup(const NetworkConfig *config) {
 }
 
 void WifiAp::loop() {
-    if(this->enabled)
-        this->dns.processNextRequest();
+    if(this->enabled) {
+        const uint32_t now = millis();
+        if((now - this->lastDnsProcess) >= 5) {
+            this->lastDnsProcess = now;
+            this->dns.processNextRequest();
+        }
+    }
 
     if (WiFi.softAPgetStationNum() != this->lastClientCnt) {
         this->lastClientCnt = WiFi.softAPgetStationNum();
