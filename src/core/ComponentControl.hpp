@@ -104,12 +104,12 @@ class ComponentControl {
                             uint32_t startTime = millis();
                             (component->setupCallback)();
                             component->setSetupTime(millis() - startTime);
-                            yield();
                         }
                         return;
                     }
                 }
             }
+            yield();
         }
 
         void componentLoop() {
@@ -133,11 +133,11 @@ uint32_t loopTime = millis() - startTime;
 if(loopTime > 4000) {
 Log.info(DebugPrint::Function::System, "LoopTime: %dms, Component: %d", loopTime, component->getType());
 }
-                        yield();
                     }
 
                 }
             }
+            yield();
         }
 
         void componentLastWill() {
@@ -154,11 +154,10 @@ Log.info(DebugPrint::Function::System, "LoopTime: %dms, Component: %d", loopTime
 
                     if (component && (nullptr != component->lastWillCallback)) {
                         (component->lastWillCallback)();
-                        yield();
                     }
-
                 }
             }
+            yield();
         }
 
         void registerComponent(Component* component, SetupCb setupCb = nullptr, LastWillCb lastWillCb = nullptr) {
