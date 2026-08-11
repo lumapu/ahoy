@@ -68,6 +68,9 @@ void WifiAp::disable(bool force) {
         }
     }
 
+    this->shouldDisable = false;
+    this->lastClientCnt = 0;
+
     Log.info(DebugPrint::Function::System, "disabled AP");
 
     WiFi.softAPdisconnect();

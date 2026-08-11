@@ -84,8 +84,13 @@ void EthernetEsp32::OnEvent(WiFiEvent_t event) {
         case ARDUINO_EVENT_ETH_GOT_IP:
             this->status = NetworkState::GOT_IP;
             this->mode = Mode::WIRED;
+
+            if(this->ap.isEnabled()) {
+                Log.info(DebugPrint::Function::System, "Ethernet got IP - disabling AP");
+                this->ap.disable(true);
+            }
+
             if(!this->connected) {
-                this->ap.disable(false);
                 this->connected = true;
                 welcome(ETH.localIP().toString(), "Ethernet");
                 MDNS.begin(this->config.deviceName.c_str());
