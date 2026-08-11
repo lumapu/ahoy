@@ -11,6 +11,7 @@
 WebSerial::WebSerial(Callback send2Websocket)
     : Component(Type::Webserial)
     , lastAddTime {0}
+    , lastConsumeTime {0}
     , send2Websocket {send2Websocket}
     , networkState {false}
 { }
@@ -24,8 +25,15 @@ void WebSerial::setup() {
 }
 
 void WebSerial::loop() {
-    if((millis() - this->lastAddTime) < Timeout)
+    const uint32_t now = millis();
+
+    if((now - this->lastAddTime) < Timeout)
         return;
+
+    if((now - this->lastConsumeTime) < Timeout)
+        return;
+
+    this->lastConsumeTime = now;
 
     auto [buf, lostCnt, overflowCnt] = this->buffer.consume();
 
