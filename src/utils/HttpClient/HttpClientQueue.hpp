@@ -113,6 +113,15 @@ class HttpClientQueue : public Component, public std::enable_shared_from_this<Ht
                 }
             }
 
+            if (!networkConnected.load()) {
+                for (const auto& ctx : activeRequests) {
+                    if (ctx && ctx->state.load() == RequestState::Running) {
+                        ctx->finalize.store(false);
+                        ctx->state.store(RequestState::Closing);
+                    }
+                }
+            }
+
             for (auto it = activeRequests.begin(); it != activeRequests.end(); ) {
                 auto ctx = *it;
 
@@ -150,11 +159,8 @@ class HttpClientQueue : public Component, public std::enable_shared_from_this<Ht
                         ctx->request.callback(ctx->id, -1, payload); // error occurred
                     }
 
-                    clearCallbacks(ctx);
-                    if (ctx->conn) {
+                    if (ctx->conn)
                         ctx->conn->close();
-                        ctx->conn.reset();
-                    }
 
                     if (ctx->response) {
                         ctx->response->clear();

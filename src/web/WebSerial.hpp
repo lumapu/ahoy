@@ -38,6 +38,7 @@ class WebSerial : public Component {
     private:
         SwapBuffer<LogMessage, DebugPrint::LogBufferSize, LogTimeout> buffer;
         uint32_t lastAddTime;
+        uint32_t lastConsumeTime;
         Callback send2Websocket;
         bool networkState;
 };
