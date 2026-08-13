@@ -70,6 +70,7 @@ class Communication : public CommQueue, public Component {
         #endif
 
     private:
+
         inline void innerLoop(QueueElement *q);
 
         void stateInit(QueueElement *q);

@@ -122,7 +122,9 @@ void NrfRadio::innerLoop() {
     if(NULL == this->lastIv) // prevent reading on NULL object!
         return;
 
-    uint32_t start = millis();
+    #if defined(ENABLE_COMPONENT_TIMER)
+    uint32_t startTimeUs = micros();
+    #endif
     if(!this->irqRcvd) {     // no news from nRF, check timers
         if ((millis() - this->timeslotStart) < this->innerLoopTimeout)
             return; // nothing to do, still waiting
@@ -130,7 +132,9 @@ void NrfRadio::innerLoop() {
         if (this->radioWaitTime.isTimeout()) { // timeout reached!
             this->nrfIsInRxMode = false;
             this->rxReady = false;
-            this->updateTimeInfo(millis() - start);
+            #if defined(ENABLE_COMPONENT_TIMER)
+            this->updateTimeInfo(micros() - startTimeUs);
+            #endif
             return;
         }
         // otherwise switch to next RX channel
@@ -169,7 +173,9 @@ void NrfRadio::innerLoop() {
 
             if(this->nrfIsInRxMode) {
                 Log.warn(DebugPrint::Function::Inverter, "unexpected tx irq!");
-                this->updateTimeInfo(millis() - start);
+                #if defined(ENABLE_COMPONENT_TIMER)
+                this->updateTimeInfo(micros() - startTimeUs);
+                #endif
                 return;
             }
 
@@ -177,7 +183,9 @@ void NrfRadio::innerLoop() {
                 if(tx_fail) {
                     this->abortMultiFramePacket(); // no per-frame retry, whole request fails -> normal timeout handling takes over
                 } else if(!this->continueMultiFramePacket()) {
-                    this->updateTimeInfo(millis() - start);
+                    #if defined(ENABLE_COMPONENT_TIMER)
+                    this->updateTimeInfo(micros() - startTimeUs);
+                    #endif
                     return; // next TX frame just went out, stay in TX-wait, do NOT switch to RX yet
                 }
                 // terminator ACKed (or aborted) -> fall through into the normal RX-switch below
@@ -224,7 +232,9 @@ void NrfRadio::innerLoop() {
             this->rxReady = false; // reset
         }
     }
-    this->updateTimeInfo(millis() - start);
+    #if defined(ENABLE_COMPONENT_TIMER)
+    this->updateTimeInfo(micros() - startTimeUs);
+    #endif
 }
 
 Radio::Type NrfRadio::getRadioType() const {

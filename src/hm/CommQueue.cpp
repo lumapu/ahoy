@@ -8,6 +8,7 @@
 CommQueue::CommQueue()
     : wrPtr {0}
     , rdPtr {0}
+    , pendingCount {0}
 {
     #if defined(ESP32)
     this->mutex = xSemaphoreCreateBinaryStatic(&this->mutex_buffer);
@@ -25,6 +26,7 @@ void CommQueue::addImportant(Inverter *iv, uint8_t cmd) {
     if(!isIncluded(&q)) {
         dec(&this->rdPtr);
         this->queue[this->rdPtr] = std::move(q); // place it at the very front
+        ++this->pendingCount;
     }
     xSemaphoreGive(this->mutex);
 }
@@ -35,13 +37,13 @@ void CommQueue::add(Inverter *iv, uint8_t cmd) {
     if(!isIncluded(&q)) {
         this->queue[this->wrPtr] = std::move(q); // place it at the end
         inc(&this->wrPtr);
+        ++this->pendingCount;
     }
     xSemaphoreGive(this->mutex);
 }
 
 uint8_t CommQueue::getFillState(void) const {
-    //DPRINTLN(DBG_INFO, "wr: " + String(this->wrPtr) + ", rd: " + String(this->rdPtr));
-    return static_cast<uint8_t>(abs(this->rdPtr - this->wrPtr));
+    return this->pendingCount;
 }
 
 uint8_t CommQueue::getMaxFill(void) const {
@@ -52,6 +54,7 @@ void CommQueue::add(QueueElement q) {
     xSemaphoreTake(this->mutex, portMAX_DELAY);
     this->queue[this->wrPtr] = std::move(q);
     inc(&this->wrPtr);
+    ++this->pendingCount;
     xSemaphoreGive(this->mutex);
 }
 
@@ -63,6 +66,7 @@ void CommQueue::add(QueueElement *q, bool rstAttempts) {
     }
     this->queue[this->wrPtr] = std::move(*q);
     inc(&this->wrPtr);
+    ++this->pendingCount;
     xSemaphoreGive(this->mutex);
 }
 
@@ -74,6 +78,8 @@ void CommQueue::get(std::function<void(bool valid, QueueElement *q)> cb) {
     } else {
         QueueElement el = std::move(this->queue[this->rdPtr]);
         inc(&this->rdPtr);
+        if(this->pendingCount > 0)
+            --this->pendingCount;
         xSemaphoreGive(this->mutex);
         cb(true, &el);
     }

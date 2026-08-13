@@ -114,6 +114,10 @@ class CommQueue {
         uint8_t getMaxFill(void) const;
 
     protected:
+        inline bool hasPending(void) const {
+            return this->pendingCount != 0;
+        }
+
         void add(QueueElement q);
         void add(QueueElement *q, bool rstAttempts = false);
         void get(std::function<void(bool valid, QueueElement *q)> cb);
@@ -132,6 +136,9 @@ class CommQueue {
     private:
         uint8_t wrPtr;
         uint8_t rdPtr;
+        // Updated only while holding mutex. Reading this byte is used as a
+        // cheap hint in Communication::loop() to avoid locking an empty queue.
+        volatile uint8_t pendingCount;
         #if defined(ESP32)
         SemaphoreHandle_t mutex;
         StaticSemaphore_t mutex_buffer;
