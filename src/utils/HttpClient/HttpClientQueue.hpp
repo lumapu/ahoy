@@ -135,10 +135,9 @@ class HttpClientQueue : public Component, public std::enable_shared_from_this<Ht
                 if (ctx->state.load() == RequestState::Done) {
                     uint32_t cleanupAt = ctx->cleanupAt.load();
                     if (cleanupAt && (cleanupAt < now)) {
-                        bool tcpSafe = ctx->tcpDisconnected.load() || (cleanupAt + 2000 < now); // with timeout (2s)
-                        if (!tcpSafe) {
+                        if (!ctx->tcpDisconnected.load()) {
                             ++it;
-                            continue; // wait for asyncTCP
+                            continue; // keep AsyncClient alive until AsyncTCP confirms disconnect
                         }
                         clearCallbacks(ctx);
                         ctx->conn.reset();

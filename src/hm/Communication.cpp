@@ -59,7 +59,11 @@ void Communication::setPowerRebootAckListener(Listener cb) {
 
 void Communication::loop() {
     if(States::Idle == this->state) {
+        if(!hasPending()) {
+            return;
+        }
         get([this](bool valid, QueueElement *q) {
+
             if(!valid) {
                 if(this->printSequenceDuration) {
                     this->printSequenceDuration = false;
@@ -88,6 +92,7 @@ void Communication::loop() {
         innerLoop(&el);
     }
 }
+
 
 void Communication::zeroInverterData(Inverter* iv) {
     // initialize data class with empty data
@@ -625,8 +630,18 @@ void Communication::closeRequest(QueueElement *q, bool crcPass) {
     this->waitTime.startTimeMonitor(1); // maybe remove, side effects unknown
 
     bool keep = false;
-    if(q->isDevControl)
-        keep = !crcPass;
+    if(q->isDevControl && !crcPass) {
+        const uint32_t now = Timer.getTimestamp();
+        const uint32_t lastHeartbeat = q->iv->lastHeartbeat;
+        const uint32_t heartbeatAge = ((lastHeartbeat != 0) && (now >= lastHeartbeat)) ? (now - lastHeartbeat) : 0;
+        const bool recentlyAvailable = (lastHeartbeat != 0) && ((now < lastHeartbeat) || (heartbeatAge < DevControlCommunicationTimeoutSeconds));
+
+        keep = recentlyAvailable;
+        if(!keep) {
+            Log.warn(DebugPrint::Function::Inverter, "(#%d) dev control aborted, inverter did not respond for at least %u seconds",
+                q->iv->getIndex(), DevControlCommunicationTimeoutSeconds);
+        }
+    }
 
     q->iv->resetCommunicationRegisters();
 

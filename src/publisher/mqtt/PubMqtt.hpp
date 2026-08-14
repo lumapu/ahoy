@@ -12,6 +12,10 @@
 #include <algorithm>
 #include <deque>
 #include <array>
+#include <atomic>
+
+#include <freertos/FreeRTOS.h>
+#include <freertos/semphr.h>
 
 #include <espMqttClient.h>
 #include <ArduinoJson.h>
@@ -117,7 +121,10 @@ class PubMqtt : public Component {
 
         SwapBuffer<rxPubMqttMessage, 10> rxBuffer;
         std::deque<TxQueueEntry> txQueue;
+        SemaphoreHandle_t txQueueMutex;
         uint32_t txQueueNextPublish;
+        std::atomic<bool> txPending;
+        std::atomic<bool> rxPending;
 
         uint32_t rxCnt;
         uint32_t txCnt;

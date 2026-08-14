@@ -8,6 +8,9 @@
 #include "../../version.h"
 #include "../../utils/Scheduler.hpp"
 #include "../../utils/mqttHelper.h"
+#if defined(ENABLE_COMPONENT_TIMER)
+#include <esp_timer.h>
+#endif
 
 #include "../../hm/common/InverterDataFields.hpp"
 #include "../../hm/common/ParserHelper.hpp"
@@ -34,7 +37,10 @@ PubMqtt::PubMqtt(IApp* app, HmSystem* sys, SubscriptionCb subscriptionCb)
 
     , rxBuffer {}
     , txQueue {}
+    , txQueueMutex {xSemaphoreCreateMutex()}
     , txQueueNextPublish {0}
+    , txPending {false}
+    , rxPending {false}
 
     , rxCnt {0}
     , txCnt {0}
@@ -63,10 +69,15 @@ PubMqtt::PubMqtt(IApp* app, HmSystem* sys, SubscriptionCb subscriptionCb)
     this->client.onMessage([this](const espMqttClientTypes::MessageProperties& properties, const char* topic, const uint8_t* payload, size_t len, size_t index, size_t total) {
         std::string payload_str(reinterpret_cast<const char*>(payload), len);
         this->rxBuffer.add(std::move(rxPubMqttMessage(topic, std::move(payload_str), index, total)));
+        this->rxPending.store(true, std::memory_order_release);
     });
 }
 
 PubMqtt::~PubMqtt() {
+    if(nullptr != this->txQueueMutex) {
+        vSemaphoreDelete(this->txQueueMutex);
+        this->txQueueMutex = nullptr;
+    }
 }
 
 void PubMqtt::setup(const SettingMqtt& config, const std::string devName, uint16_t communicationInterval) {
@@ -112,32 +123,43 @@ void PubMqtt::loop() {
     // stage inverter data
     this->inverterData.loop();
 
-    // Send at most one queued measurement per component loop. This keeps
-    // slow network writes from blocking an entire inverter data batch.
-    processTxQueue();
+    const uint32_t now = millis();
 
-    // handle rxMessages (subscriptions) asynchronously
-    auto [rxBuf, rxLostCnt, rxOverflowCnt] = this->rxBuffer.consume();
-    if(!rxBuf.empty()) {
-        for(const auto& rxEntry : rxBuf) {
-            for(auto& [topic, qos, cnt] : this->subscribedTopics) {
-                //if(topic == rxEntry.topic)
-                if(mqttHelper::matchTopic(topic, rxEntry.topic))
-                    cnt++;
-            }
-            if(nullptr != this->subscriptionCb) {
-                (this->subscriptionCb)(rxEntry.topic, rxEntry.payload, rxEntry.index, rxEntry.total);
-                this->rxCnt++;
+    if(this->txPending.load(std::memory_order_acquire)
+        && static_cast<int32_t>(now - this->txQueueNextPublish) >= 0)
+        processTxQueue();
+
+    // The MQTT callback signals RX work after adding it to the SwapBuffer.
+    // exchange(false) also makes a message arriving during processing schedule
+    // another consume pass instead of being lost.
+    if(this->rxPending.exchange(false, std::memory_order_acq_rel)) {
+        auto [rxBuf, rxLostCnt, rxOverflowCnt] = this->rxBuffer.consume();
+        if(!rxBuf.empty()) {
+            for(const auto& rxEntry : rxBuf) {
+                for(auto& [topic, qos, cnt] : this->subscribedTopics) {
+                    //if(topic == rxEntry.topic)
+                    if(mqttHelper::matchTopic(topic, rxEntry.topic))
+                        cnt++;
+                }
+                if(nullptr != this->subscriptionCb) {
+                    (this->subscriptionCb)(rxEntry.topic, rxEntry.payload, rxEntry.index, rxEntry.total);
+                    this->rxCnt++;
+                }
             }
         }
-    }
 
-    if(rxLostCnt || rxOverflowCnt)
-        Log.warn(DebugPrint::Function::Mqtt, "rx buffer loss (%d mutex, %d overflow)", rxLostCnt, rxOverflowCnt);
+        if(rxLostCnt || rxOverflowCnt)
+            Log.warn(DebugPrint::Function::Mqtt, "rx buffer loss (%d mutex, %d overflow)", rxLostCnt, rxOverflowCnt);
+    }
 }
 
 
 void PubMqtt::enqueueDataPublish(std::string&& topic, const char* payload, bool retained, bool addTopic, uint8_t qos) {
+    if(nullptr == this->txQueueMutex || pdTRUE != xSemaphoreTake(this->txQueueMutex, pdMS_TO_TICKS(MutexTimeout))) {
+        Log.warn(DebugPrint::Function::Mqtt, "tx queue mutex timeout while enqueueing");
+        return;
+    }
+
     // Measurement topics represent state. If the same topic is already
     // waiting, only the newest value is relevant.
     auto existing = std::find_if(this->txQueue.begin(), this->txQueue.end(),
@@ -149,28 +171,44 @@ void PubMqtt::enqueueDataPublish(std::string&& topic, const char* payload, bool 
         existing->payload = payload;
         existing->retained = retained;
         existing->qos = qos;
-        return;
+    } else {
+        if(this->txQueue.size() >= TxQueueMaxSize) {
+            // Drop the oldest state update
+            this->txQueue.pop_front();
+        }
+
+        this->txQueue.push_back({std::move(topic), payload, retained, addTopic, qos});
     }
 
-    if(this->txQueue.size() >= TxQueueMaxSize) {
-        // Drop the oldest state update
-        this->txQueue.pop_front();
-    }
-
-    this->txQueue.push_back({std::move(topic), payload, retained, addTopic, qos});
+    this->txPending.store(true, std::memory_order_release);
+    xSemaphoreGive(this->txQueueMutex);
 }
 
 void PubMqtt::processTxQueue() {
-    if(this->txQueue.empty() || !this->enabled || !this->client.connected())
+    if(!this->enabled || !this->client.connected())
         return;
 
     const uint32_t now = millis();
     if(static_cast<int32_t>(now - this->txQueueNextPublish) < 0)
         return;
 
+    if(nullptr == this->txQueueMutex || pdTRUE != xSemaphoreTake(this->txQueueMutex, pdMS_TO_TICKS(MutexTimeout))) {
+        Log.warn(DebugPrint::Function::Mqtt, "tx queue mutex timeout while publishing");
+        return;
+    }
+
+    if(this->txQueue.empty()) {
+        this->txPending.store(false, std::memory_order_release);
+        xSemaphoreGive(this->txQueueMutex);
+        return;
+    }
+
     TxQueueEntry entry = std::move(this->txQueue.front());
     this->txQueue.pop_front();
+    this->txPending.store(!this->txQueue.empty(), std::memory_order_release);
+    xSemaphoreGive(this->txQueueMutex);
 
+    // Do not hold the queue mutex while calling into the MQTT client.
     // A failed/very slow QoS0 publish is not put back. A newer value for the
     // same topic will normally arrive and replace it, avoiding queue buildup.
     publish(entry.topic.c_str(), entry.payload.c_str(), entry.retained, entry.addTopic, entry.qos);
@@ -178,8 +216,15 @@ void PubMqtt::processTxQueue() {
 }
 
 void PubMqtt::clearTxQueue() {
+    if(nullptr == this->txQueueMutex || pdTRUE != xSemaphoreTake(this->txQueueMutex, pdMS_TO_TICKS(MutexTimeout))) {
+        Log.warn(DebugPrint::Function::Mqtt, "tx queue mutex timeout while clearing");
+        return;
+    }
+
     this->txQueue.clear();
     this->txQueueNextPublish = 0;
+    this->txPending.store(false, std::memory_order_release);
+    xSemaphoreGive(this->txQueueMutex);
 }
 
 void PubMqtt::tickerSun(uint32_t sunrise, uint32_t sunset, int16_t offsM, int16_t offsE, bool isSunrise) {

@@ -71,6 +71,7 @@ String AhoyAlarmParser::getAlarmStr(uint16_t alarmCode, AhoyLib::Generation gene
         case 148:  return String("Grid: Grid disconnection");
         case 149:  return String("Grid: Island detected");
         case 150:  return String("DCI exceeded");
+        case 151:  return String("Grid: Severe grid wave distortion");
         case 171:  return String("Grid: Abnormal phase difference between phase to phase");
         case 181:  return String("Abnormal insulation impedance");
         case 182:  return String("Abnormal grounding");

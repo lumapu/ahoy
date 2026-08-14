@@ -14,6 +14,7 @@ DebugPrint::DebugPrint(uint32_t baud)
     , logLevel {Level::Info}
     , callback {nullptr}
     , functionFilter {static_cast<uint16_t>(Function::Unfiltered)}
+    , logPending {false}
     , buffer {}
 {
     Serial.begin(baud);
@@ -30,6 +31,9 @@ void DebugPrint::setup(IApp *app, Callback callback) {
 }
 
 void DebugPrint::loop() {
+    if(!this->logPending.exchange(false, std::memory_order_acq_rel))
+        return;
+
     auto [buf, lostCnt, overflowCnt] = this->buffer.consume();
     if(!buf.empty()) {
         for (const auto& msg : buf) {
@@ -195,6 +199,7 @@ void DebugPrint::addLogMessage(Level level, Function function, const char* forma
 
                 offset += chunkLen;
                 this->buffer.add(std::move(msg));
+                this->logPending.store(true, std::memory_order_release);
             }
         }
     }

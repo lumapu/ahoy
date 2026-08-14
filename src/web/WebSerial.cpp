@@ -12,6 +12,7 @@ WebSerial::WebSerial(Callback send2Websocket)
     : Component(Type::Webserial)
     , lastAddTime {0}
     , lastConsumeTime {0}
+    , logPending {false}
     , send2Websocket {send2Websocket}
     , networkState {false}
 { }
@@ -25,6 +26,9 @@ void WebSerial::setup() {
 }
 
 void WebSerial::loop() {
+    if(!this->logPending.load(std::memory_order_acquire))
+        return;
+
     const uint32_t now = millis();
 
     if((now - this->lastAddTime) < Timeout)
@@ -35,6 +39,7 @@ void WebSerial::loop() {
 
     this->lastConsumeTime = now;
 
+    this->logPending.store(false, std::memory_order_release);
     auto [buf, lostCnt, overflowCnt] = this->buffer.consume();
 
     if(!this->networkState)
@@ -87,6 +92,7 @@ void WebSerial::add(LogMessage msg) {
     if(this->networkState) {
         this->buffer.add(std::move(msg));
         this->lastAddTime = millis();
+        this->logPending.store(true, std::memory_order_release);
     }
 }
 

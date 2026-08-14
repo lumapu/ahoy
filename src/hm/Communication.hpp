@@ -30,6 +30,7 @@ class Communication : public CommQueue, public Component {
             FrameHandler handler;
         };
 
+        static constexpr uint32_t DevControlCommunicationTimeoutSeconds = 60;
         static constexpr uint8_t BufferSize = 200;
         static constexpr uint8_t MaxPayloadEntries = 20;
 
@@ -70,6 +71,7 @@ class Communication : public CommQueue, public Component {
         #endif
 
     private:
+
         inline void innerLoop(QueueElement *q);
 
         void stateInit(QueueElement *q);

@@ -50,7 +50,25 @@ bool EthernetEsp32::isWiredConnection() {
 }
 
 void EthernetEsp32::OnEvent(WiFiEvent_t event) {
-    WifiEsp32::OnEvent(event);
+    // While Ethernet is the active interface, WiFi STA disconnect events are
+    // expected (e.g. after WiFi.disconnect()) and must not trigger the base
+    // WiFi reconnect/AP fallback logic.
+    bool forwardToWifi = true;
+    if(Mode::WIRED == this->mode) {
+        switch(event) {
+            case ARDUINO_EVENT_WIFI_STA_LOST_IP:
+            case ARDUINO_EVENT_WIFI_STA_STOP:
+            case SYSTEM_EVENT_STA_DISCONNECTED:
+                forwardToWifi = false;
+                break;
+
+            default:
+                break;
+        }
+    }
+
+    if(forwardToWifi)
+        WifiEsp32::OnEvent(event);
 
     switch(event) {
         case ARDUINO_EVENT_ETH_CONNECTED:
@@ -84,6 +102,10 @@ void EthernetEsp32::OnEvent(WiFiEvent_t event) {
         case ARDUINO_EVENT_ETH_GOT_IP:
             this->status = NetworkState::GOT_IP;
             this->mode = Mode::WIRED;
+
+            // Ethernet is online. Stop the WiFi reconnect ticker that was
+            // created during startup, otherwise it re-enables the AP every 30s.
+            Timer.resetTickerByType(Scheduler::Type::WifiReconnect);
 
             if(this->ap.isEnabled()) {
                 Log.info(DebugPrint::Function::System, "Ethernet got IP - disabling AP");

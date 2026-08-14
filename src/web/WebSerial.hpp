@@ -12,6 +12,7 @@
 #if defined (FEATURE_WEBSERIAL)
 
 #include <functional>
+#include <atomic>
 #include "../core/Component.hpp"
 #include "../utils/DebugPrint.hpp"
 
@@ -39,6 +40,7 @@ class WebSerial : public Component {
         SwapBuffer<LogMessage, DebugPrint::LogBufferSize, LogTimeout> buffer;
         uint32_t lastAddTime;
         uint32_t lastConsumeTime;
+        std::atomic<bool> logPending;
         Callback send2Websocket;
         bool networkState;
 };

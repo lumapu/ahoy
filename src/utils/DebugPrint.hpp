@@ -159,6 +159,7 @@ class DebugPrint : public Component {
         Level logLevel;
         Callback callback;
         std::atomic<uint16_t> functionFilter;
+        std::atomic<bool> logPending;
 
         SwapBuffer<LogMessage, LogBufferSize, LogTimeout> buffer;
 };

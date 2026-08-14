@@ -11,6 +11,9 @@ DataStore::DataStore(uint8_t maxInverters)
 }
 
 void DataStore::loop() {
+    if(this->refreshCallbacks.empty())
+        return;
+
     uint32_t currentTime = millis();
 
     for (const auto& pair : refreshCallbacks) {

@@ -25,6 +25,7 @@ class Led : public Component {
             , app { app }
             , config {}
             , timeout {0}
+            , loopDivider {0}
         {
         }
 
@@ -43,10 +44,18 @@ class Led : public Component {
         }
 
         void loop() {
-            if(this->timeout < millis()) {
-                this->timeout = millis() + Timeout;
+            if(this->config.led[0] == DEF_PIN_OFF)
+                return;
+
+            
+            if((++loopDivider & 0x3f) != 0)
+                return;
+
+            const uint32_t now = millis();
+            if(this->timeout < now) {
+                this->timeout = now + Timeout;
                 uint8_t led_off = (this->config.highActive) ? 0 : 255;
-                // turn of when no update was published within defined 'Timeout'
+                // turn off when no update was published within defined 'Timeout'
                 analogWrite(this->config.led[0], led_off);
             }
         }
@@ -90,6 +99,7 @@ class Led : public Component {
         SettingLed config;
 
         uint32_t timeout;
+	uint8_t loopDivider;
 };
 
 #endif /* __LED_HPP__ */

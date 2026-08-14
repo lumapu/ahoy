@@ -204,6 +204,10 @@ class Cmt2300a {
             return !this->txPending;
         }
 
+        bool hasPendingTx() const {
+            return this->txPending;
+        }
+
         CmtStatus goRx(void) {
             if(this->txPending)
                 return CmtStatus::ERR_TX_PENDING;

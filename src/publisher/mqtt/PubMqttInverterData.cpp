@@ -29,6 +29,9 @@ void PubMqttInverter::setup(bool sendJson, uint8_t communicationInterval) {
 }
 
 void PubMqttInverter::loop() {
+    if(this->payloadQueue.empty() && this->alarmQueue.empty())
+        return;
+
     // handle publish asynchronously
     if(!publishPayload())
         return;
