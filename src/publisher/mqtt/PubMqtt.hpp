@@ -13,9 +13,6 @@
 #include <deque>
 #include <array>
 
-#include <freertos/FreeRTOS.h>
-#include <freertos/semphr.h>
-
 #include <espMqttClient.h>
 #include <ArduinoJson.h>
 
@@ -48,11 +45,6 @@ class PubMqtt : public Component {
         static constexpr uint16_t MutexTimeout = 500;
         static constexpr size_t TxQueueMaxSize = 128;
         static constexpr uint16_t TxQueuePublishPauseMs = 5;
-        // Avoid taking the TX queue mutex on every component loop while the queue is idle.
-        static constexpr uint16_t TxQueuePollIntervalMs = 2;
-        // MQTT commands are asynchronous; polling every 5 ms keeps latency low while avoiding
-        // thousands of empty SwapBuffer consume operations per second.
-        static constexpr uint16_t RxBufferPollIntervalMs = 5;
 
         struct TxQueueEntry {
             std::string topic;
@@ -125,10 +117,7 @@ class PubMqtt : public Component {
 
         SwapBuffer<rxPubMqttMessage, 10> rxBuffer;
         std::deque<TxQueueEntry> txQueue;
-        SemaphoreHandle_t txQueueMutex;
         uint32_t txQueueNextPublish;
-        uint32_t txQueueNextCheck;
-        uint32_t rxBufferNextConsume;
 
         uint32_t rxCnt;
         uint32_t txCnt;

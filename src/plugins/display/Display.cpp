@@ -259,10 +259,6 @@ void Display::loopStart(Display* c) {
 }
 
 void Display::loop() {
-    #if defined(ENABLE_COMPONENT_TIMER)
-        const uint32_t profileStartTimeUs = micros();
-    #endif
-
     #if defined(ESP32)
         if (nullptr != this->cfg) {
             switch (this->cfg->type)
@@ -299,6 +295,8 @@ void Display::loop() {
         wasActive = true;
         totalActiveLoops++;
         tickSec = false;
+        uint32_t start = millis();
+
         // Prüfe ob zu lange kein Payload kam (Timeout)
         bool payloadTimeout = (millis() - this->lastPayloadTime) > PAYLOAD_TIMEOUT;
 
@@ -434,6 +432,7 @@ void Display::loop() {
             #endif
         }
 
+        updateTimeInfo(millis() - start);
     }
 
     uint32_t processingTime = millis() - loopStartTime;
@@ -485,12 +484,6 @@ void Display::loop() {
             debugCounter = 0;
             totalActiveLoops = 0;
         }
-    #endif
-
-    #if defined(ENABLE_COMPONENT_TIMER)
-        // Measure active Display task processing only. The task sleep below
-        // must not be counted as CPU runtime.
-        updateTimeInfo(micros() - profileStartTimeUs);
     #endif
 
     vTaskDelay(delayTime);

@@ -38,16 +38,12 @@ void CmtRadio::loop() {
     if(!this->cfg->enabled)
         return;
 
-    #if defined(ENABLE_COMPONENT_TIMER)
-    uint32_t startTimeUs = micros();
-    #endif
+    uint32_t start = millis();
     this->cmt.loop();
 
     if(this->isMultiFrameActive() && this->cmt.isTxReady()) {
         this->continueMultiFramePacket();
-        #if defined(ENABLE_COMPONENT_TIMER)
-        this->updateTimeInfo(micros() - startTimeUs);
-        #endif
+        this->updateTimeInfo(millis() - start);
         return;
     }
 
@@ -67,9 +63,7 @@ void CmtRadio::loop() {
     }
 
     if((!this->irqRcvd) && (!this->rqstGetRx)) {
-        #if defined(ENABLE_COMPONENT_TIMER)
-        this->updateTimeInfo(micros() - startTimeUs);
-        #endif
+        this->updateTimeInfo(millis() - start);
         return;
     }
 
@@ -79,9 +73,7 @@ void CmtRadio::loop() {
         this->irqRcvd   = false;
         this->rqstGetRx = false;
     }
-    #if defined(ENABLE_COMPONENT_TIMER)
-    this->updateTimeInfo(micros() - startTimeUs);
-    #endif
+    this->updateTimeInfo(millis() - start);
 }
 
 Radio::Type CmtRadio::getRadioType() const {

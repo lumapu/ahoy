@@ -8,9 +8,6 @@
 #include <string_view>
 
 #include <esp_task_wdt.h>
-#if defined(ENABLE_COMPONENT_TIMER)
-#include <esp_timer.h>
-#endif
 
 #include "Component.hpp"
 #include "../utils/SemaphoreLock.hpp"
@@ -128,25 +125,14 @@ class ComponentControl {
                     }
 
                     if (component && !component->getPreventLoop()) {
-                        #if defined(ENABLE_COMPONENT_TIMER)
-                        uint32_t startTimeUs = micros();
-                        #else
                         uint32_t startTime = millis();
-                        #endif
                         component->loop();
-                        #if defined(ENABLE_COMPONENT_TIMER)
-                        const uint32_t loopTimeUs = micros() - startTimeUs;
-                        component->updateTimeInfo(loopTimeUs);
-                        if(loopTimeUs > 4000000) {
-                            Log.info(DebugPrint::Function::System, "LoopTime: %dms, Component: %d", loopTimeUs / 1000, component->getType());
-                        }
-                        #else
+                        component->updateTimeInfo(millis() - startTime);
 #warning "TempFix für Fehlersuche Watchdog"
-                        uint32_t loopTime = millis() - startTime;
-                        if(loopTime > 4000) {
-                            Log.info(DebugPrint::Function::System, "LoopTime: %dms, Component: %d", loopTime, component->getType());
-                        }
-                        #endif
+uint32_t loopTime = millis() - startTime;
+if(loopTime > 4000) {
+Log.info(DebugPrint::Function::System, "LoopTime: %dms, Component: %d", loopTime, component->getType());
+}
                     }
 
                 }
@@ -237,8 +223,7 @@ class ComponentControl {
         #if defined(ENABLE_COMPONENT_TIMER)
         void getComponentTimings(JsonObject obj) {
             JsonArray arr = obj["components"].to<JsonArray>();
-            const uint64_t uptimeUs = esp_timer_get_time();
-            const double uptimeSeconds = static_cast<double>(uptimeUs) / 1000000.0;
+            uint32_t millisNow = millis();
             std::vector<Component*> sortedComponents;
             {
                 SemaphoreLock lock(mutex, MutexTimeout);
@@ -253,16 +238,9 @@ class ComponentControl {
             for(auto& component : sortedComponents) {
                 int setuptime = (component->setupCallback == nullptr) ? -1 : component->getSetupTime();
                 JsonObject compObj = arr.add<JsonObject>();
-                const uint64_t callCount = component->getLoopCallCount();
-                const bool hasTiming = callCount > 0;
                 compObj["name"] = type2String(component->getType()).data();
-                compObj["total"] = hasTiming && uptimeUs > 0
-                    ? static_cast<double>(component->getTotalLoopTimeUs()) * 100.0 / static_cast<double>(uptimeUs)
-                    : -1.0;
-                compObj["calls_s"] = hasTiming && uptimeSeconds > 0.0
-                    ? static_cast<double>(callCount) / uptimeSeconds
-                    : -1.0;
-                compObj["max_us"] = hasTiming ? static_cast<int>(component->getMaxLoopTimeUs()) : -1;
+                compObj["total"] = (component->getPreventLoop()) ? -1 : (double)component->getTotalLoopTime() * 100.0f / (double)millisNow;
+                compObj["max"] = (int)((component->getPreventLoop()) ? -1 : component->getMaxLoopTime());
                 compObj["setup"] = setuptime;
             }
         }

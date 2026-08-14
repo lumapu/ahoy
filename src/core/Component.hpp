@@ -43,11 +43,8 @@ class Component {
             : preventLoopCall {false}
             , type {type}
             , setupTime {0}
-            #if defined(ENABLE_COMPONENT_TIMER)
-            , totalLoopTimeUs {0}
-            , loopCallCount {0}
-            , maxLoopTimeUs {0}
-            #endif
+            , totalLoopTime {0}
+            , maxLoopTime {0}
             , setupCallback {nullptr}
             , lastWillCallback {nullptr}
         {
@@ -70,41 +67,31 @@ class Component {
                 this->setupTime = time;
         }
 
-        #if defined(ENABLE_COMPONENT_TIMER)
-        void updateTimeInfo(uint32_t loopTimeUs) {
-            this->totalLoopTimeUs += loopTimeUs;
-            ++this->loopCallCount;
-            if (loopTimeUs > this->maxLoopTimeUs) {
-                this->maxLoopTimeUs = loopTimeUs;
+        void updateTimeInfo(uint32_t loopTime) {
+            this->totalLoopTime += loopTime;
+            if (loopTime > this->maxLoopTime) {
+                this->maxLoopTime = loopTime;
             }
         }
 
-        uint64_t getTotalLoopTimeUs() const {
-            return this->totalLoopTimeUs;
-        }
-
-        uint64_t getLoopCallCount() const {
-            return this->loopCallCount;
-        }
-
-        uint32_t getMaxLoopTimeUs() const {
-            return this->maxLoopTimeUs;
-        }
-        #endif
-
         uint32_t getSetupTime() const {
             return this->setupTime;
+        }
+
+        uint32_t getTotalLoopTime() const {
+            return this->totalLoopTime;
+        }
+
+        uint32_t getMaxLoopTime() const {
+            return this->maxLoopTime;
         }
 
     protected:
         bool preventLoopCall;
         Type type;
         uint32_t setupTime;
-        #if defined(ENABLE_COMPONENT_TIMER)
-        uint64_t totalLoopTimeUs;
-        uint64_t loopCallCount;
-        uint32_t maxLoopTimeUs;
-        #endif
+        uint32_t totalLoopTime;
+        uint32_t maxLoopTime;
 
     public:
         std::function<void()> setupCallback;

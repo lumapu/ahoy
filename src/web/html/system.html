@@ -342,19 +342,17 @@
                 obj.forEach(it => {
                     lines.push(
                         ml("span", {}, it.name),
-                        ml("span", {}, (it.total == -1) ? "n/a" : Math.round(it.total*100)/100 + "%" ),
-                        ml("span", {}, (it.calls_s == -1) ? "n/a" : String(Math.round(it.calls_s*10)/10) ),
-                        ml("span", {}, (it.max_us == -1) ? "n/a" : String(it.max_us) + " us" ),
+                        ml("span", {}, (it.total == -1) ? "n/a" : Math.round(it.total*10)/10 + "%" ),
+                        ml("span", {}, (it.max == -1) ? "n/a" : String(it.max) + "ms" ),
                         ml("span", {}, (it.setup == -1) ? "n/a" : String(it.setup) + "ms" )
                     )
                 })
 
                 return ml("div", {}, [
                     ml("h2", {}, "{#COMPONENTS}"),
-                    ml("div", {class: "grid-5 mb-4"}, [
+                    ml("div", {class: "grid-4 mb-4"}, [
                         ml("span", {class: "grid-head"}, "Name"),
                         ml("span", {class: "grid-head"}, "{#TOTAL_RUNTIME}"),
-                        ml("span", {class: "grid-head"}, "Calls/s"),
                         ml("span", {class: "grid-head"}, "{#MAX_DURATION}"),
                         ml("span", {class: "grid-head"}, "{#SETUP_TIME}"),
                         ...lines

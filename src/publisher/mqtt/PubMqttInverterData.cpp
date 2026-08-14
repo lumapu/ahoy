@@ -29,11 +29,6 @@ void PubMqttInverter::setup(bool sendJson, uint8_t communicationInterval) {
 }
 
 void PubMqttInverter::loop() {
-    // Most component-loop iterations have no inverter MQTT work pending.
-    // Avoid walking/clearing both containers thousands of times per second.
-    if(this->payloadQueue.empty() && this->alarmQueue.empty())
-        return;
-
     // handle publish asynchronously
     if(!publishPayload())
         return;

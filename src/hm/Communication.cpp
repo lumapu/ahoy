@@ -59,11 +59,7 @@ void Communication::setPowerRebootAckListener(Listener cb) {
 
 void Communication::loop() {
     if(States::Idle == this->state) {
-        if(!hasPending()) {
-            return;
-        }
         get([this](bool valid, QueueElement *q) {
-
             if(!valid) {
                 if(this->printSequenceDuration) {
                     this->printSequenceDuration = false;
@@ -92,7 +88,6 @@ void Communication::loop() {
         innerLoop(&el);
     }
 }
-
 
 void Communication::zeroInverterData(Inverter* iv) {
     // initialize data class with empty data
