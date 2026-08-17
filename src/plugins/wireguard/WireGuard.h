@@ -10,6 +10,8 @@
 
 #pragma once
 
+// #define ENABLE_PLUGIN_WIREGUARD_DIAGNOSTICS
+
 #include <Arduino.h>
 #include <IPAddress.h>
 
