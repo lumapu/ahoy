@@ -8,6 +8,8 @@
 
 #pragma once
 
+// #define ENABLE_PLUGIN_SYSLOG_DIAGNOSTICS
+
 #include <WiFi.h>
 #include <WiFiUdp.h>
 #include <atomic>
