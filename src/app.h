@@ -47,6 +47,8 @@
 
 #include "appInterface.h"
 #include "utils/Scheduler.hpp"
+#include "hms/CmtRadio.hpp"
+#include "hm/NrfRadio.hpp"
 #include "hm/HmSystem.hpp"
 #include "dataManager/DataStore.hpp"
 #if defined(ENABLE_MQTT)

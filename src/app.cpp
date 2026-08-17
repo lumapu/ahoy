@@ -1,9 +1,7 @@
 // Ahoy, https://ahoydtu.de
 // Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
 
-#include <ArduinoJson.h>
 #include "app.h"
-#include "hms/CmtRadio.hpp"
 
 app::app()
     : failsafe {}
