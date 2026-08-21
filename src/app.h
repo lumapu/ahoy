@@ -55,7 +55,6 @@
 #include "publisher/mqtt/PubMqtt.hpp"
 #include "utils/mqttHelper.h"
 #endif /*ENABLE_MQTT*/
-#include "utils/crc.h"
 #include "utils/DebugPrint.hpp"
 #if defined(ENABLE_PLUGIN_SYSLOG)
 #include "plugins/syslog/Syslog.h"

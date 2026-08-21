@@ -28,7 +28,7 @@ class InverterProcessor {
         static constexpr uint8_t MaxAlarmFilterCodes = 16;
         void setup(bool serialDebug, bool alarmFilterEnabled, const uint16_t* alarmFilterCodes, uint8_t alarmFilterCount);
 
-        bool processPayload(Inverter* iv, const uint8_t cmd, const uint8_t* payload, const uint8_t len, const int8_t rssi, const uint32_t ts);
+        bool processPayload(Inverter* iv, const HmPacketId pid, const HmSubCmd cmd, const uint8_t* payload, const uint8_t len, const int8_t rssi, const uint32_t ts);
 
     private:
         std::tuple<float, uint32_t, uint16_t> runCalculation(AhoyLib::Calculation c, Inverter* iv, AhoyLib::Parser& parser, const uint8_t* payload, AhoyLib::InverterCategory category, uint32_t timestamp);

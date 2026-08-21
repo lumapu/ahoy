@@ -567,7 +567,7 @@ void app::tickMidnight(void) {
         if(iv->restartAtMidnight) {
             // mark reset (triggered on midnight), after ack of restart the values are reset
             iv->midnightRestartPending = true;
-            if(!iv->setDevControlRequest(Restart))
+            if(!iv->setDevControlRequest(HmSubControlCmd::Restart))
                 iv->midnightRestartPending = false;
         }
     });
@@ -605,11 +605,11 @@ void app::sendIv(Inverter *iv) {
         } else {
             iv->checkProducing(); // update status
 
-            iv->tickSend([this, iv](uint8_t cmd, bool isDevControl) {
-                if(isDevControl)
-                    mCommunication.addImportant(iv, cmd);
+            iv->tickSend([this, iv](const HmPacketId pid, const uint8_t sub) {
+                if(pid == HmPacketId::ControlCommand)
+                    mCommunication.addPriorityCommand(iv, pid, sub);
                 else
-                    mCommunication.add(iv, cmd);
+                    mCommunication.addCommand(iv, pid, sub);
             });
         }
     }
@@ -656,20 +656,20 @@ void app::mqttSubRxCb(const std::string& topic, const std::string& payload, size
                             if (payload.back() == 'W')
                                 iv->powerLimitSetPoint[1] = AbsolutNonPersistent;
 
-                            if (iv->setDevControlRequest(ActivePowerContr))
+                            if (iv->setDevControlRequest(HmSubControlCmd::ActivePowerContr))
                                 triggerTickSend(iv->getIndex());
                         }
                     } else if(part[3] == "power") {
                         if ((payload == "1") || (payload == "true") || (payload == "on")) {
-                            if (iv->setDevControlRequest(TurnOn))
+                            if (iv->setDevControlRequest(HmSubControlCmd::TurnOn))
                                 triggerTickSend(iv->getIndex());
                         } else if ((payload == "0") || (payload == "false") || (payload == "off")) {
-                            if (iv->setDevControlRequest(TurnOff))
+                            if (iv->setDevControlRequest(HmSubControlCmd::TurnOff))
                                 triggerTickSend(iv->getIndex());
                         }
                     } else if(part[3] == "restart") {
                         if ((payload == "1") || (payload == "true")) {
-                            if (iv->setDevControlRequest(Restart)) triggerTickSend(iv->getIndex());
+                            if (iv->setDevControlRequest(HmSubControlCmd::Restart)) triggerTickSend(iv->getIndex());
                             mMqtt.publish(topic.c_str(), "received", false, PubMqtt::QOS_2);
                         }
                     }

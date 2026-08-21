@@ -264,7 +264,7 @@ class Cmt2300a {
             return CmtStatus::SUCCESS;
         }
 
-        CmtStatus tx(uint8_t buf[], uint8_t len) {
+        CmtStatus tx(const uint8_t* buf, const uint8_t len) {
             if(this->txPending) {
                 if(CmtTimeoutMs < (millis() - this->lastMillis))
                     Log.error(DebugPrint::Function::Inverter, "CMT, last TX timeout: %dms", (millis() - this->lastMillis));

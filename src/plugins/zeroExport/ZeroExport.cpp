@@ -137,7 +137,7 @@ void ZeroExport::loop() {
 
                                 case ZeroExport_Cfg_Inverter_Action::doTurnOff:
                                     Log.debug(DebugPrint::Function::ZeroExport, "ze: loop: cfg: %d, state: %d, inv: %d, action: doTurnOff", zeCfg.id, (uint8_t)zeCfg.state, zeCfgInv->id);
-                                    if (iv->setDevControlRequest(TurnOff)) {
+                                    if (iv->setDevControlRequest(HmSubControlCmd::TurnOff)) {
                                         this->app->triggerTickSend(iv->getIndex());
                                         zeCfgInv->waitAck = 120;
                                         zeCfgInv->action = ZeroExport_Cfg_Inverter_Action::waitForAck;
@@ -147,7 +147,7 @@ void ZeroExport::loop() {
 
                                 case ZeroExport_Cfg_Inverter_Action::doTurnOn:
                                     Log.debug(DebugPrint::Function::ZeroExport, "ze: loop: cfg: %d, state: %d, inv: %d, action: doTurnOn", zeCfg.id, (uint8_t)zeCfg.state, zeCfgInv->id);
-                                    if (iv->setDevControlRequest(TurnOn)) {
+                                    if (iv->setDevControlRequest(HmSubControlCmd::TurnOn)) {
                                         this->app->triggerTickSend(iv->getIndex());
                                         zeCfgInv->waitAck = 120;
                                         zeCfgInv->action = ZeroExport_Cfg_Inverter_Action::waitForAck;
@@ -157,7 +157,7 @@ void ZeroExport::loop() {
 
                                 case ZeroExport_Cfg_Inverter_Action::doRestart:
                                     Log.debug(DebugPrint::Function::ZeroExport, "ze: loop: cfg: %d, state: %d, inv: %d, action: doRestart", zeCfg.id, (uint8_t)zeCfg.state, zeCfgInv->id);
-                                    if (iv->setDevControlRequest(Restart)) {
+                                    if (iv->setDevControlRequest(HmSubControlCmd::Restart)) {
                                         this->app->triggerTickSend(iv->getIndex());
                                         zeCfgInv->waitAck = 120;
                                         zeCfgInv->action = ZeroExport_Cfg_Inverter_Action::waitForAck;
@@ -193,7 +193,7 @@ void ZeroExport::loop() {
 // }
                                     iv->powerLimitSetPoint[0] = static_cast<uint16_t>(std::round(zeCfgInv->limitNew * 10.0));
                                     iv->powerLimitSetPoint[1] = AbsolutNonPersistent;
-                                    if (iv->setDevControlRequest(ActivePowerContr)) {
+                                    if (iv->setDevControlRequest(HmSubControlCmd::ActivePowerContr)) {
                                         this->app->triggerTickSend(iv->getIndex());
                                         zeCfgInv->waitAck = 60;
                                         zeCfgInv->action = ZeroExport_Cfg_Inverter_Action::waitForAck;

@@ -11,7 +11,7 @@
 #include <esp32/rtc.h>
 
 #include "RTCmemory.h"
-
+#include "Util.hpp"
 #include "DebugPrint.hpp"
 
 
@@ -102,7 +102,7 @@ bool RTCmemory::isValid() {
 uint32_t RTCmemory::calcCRC() {
     uint32_t crc = RTCMEM.crc;
     RTCMEM.crc = 0; // set to 0 for crc calculation
-    uint32_t calcCrc = ah::crc32((uint8_t*)&RTCMEM, sizeof(RTCMEM));
+    uint32_t calcCrc = Util::crc32((uint8_t*)&RTCMEM, sizeof(RTCMEM));
     RTCMEM.crc = crc; // restore crc
     return calcCrc;
 }

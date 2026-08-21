@@ -57,6 +57,7 @@ enum class InverterField : uint8_t {
     MaxPower,
     MaxTemperature,
     Rssi,
+    RssiIv,
 
     PowerState,
     LastHeartbeat,
@@ -149,6 +150,7 @@ constexpr EnumMapField inverterFields[] = {
     { InverterField::MaxPower, "MaxPower", "W" },
     { InverterField::MaxTemperature, "MaxTemperature", "°C" },
     { InverterField::Rssi, "Rssi", "dBm" },
+    { InverterField::RssiIv, "RssiIv", "dBm" },
     { InverterField::PowerState, "PowerState", "" },
     { InverterField::LastHeartbeat, "LastHeartbeat", "" },
     { InverterField::PayloadComplete, "PayloadComplete", "" },
@@ -234,6 +236,13 @@ inline constexpr DataAssignment RfVersionAssignment[] = {
 };
 constexpr uint8_t RfVersionAssignmentListLength = arrayLength(RfVersionAssignment);
 constexpr uint8_t RfVersionAssignmentPayloadLength = 14;
+
+inline constexpr DataAssignment RssiAssignment[] = {
+    { InverterField::RssiIv, InverterCategory::Status, 1, 1, 1 }
+};
+constexpr uint8_t RssiAssignmentListLength = arrayLength(RssiAssignment);
+constexpr uint8_t RssiAssignmentPayloadLength = 2;
+
 
 
 inline constexpr DataAssignment SystemConfigParaAssignment[] = {

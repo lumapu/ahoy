@@ -28,7 +28,9 @@ class CmtRadio : public Radio {
         bool isSupported(Generation generation) const;
         bool isChipConnected(void) const override;
 
-        void sendControlPacket(Inverter *iv, uint8_t cmd, uint16_t *data, bool isRetransmit, uint16_t timeout) override;
+        void send(Inverter *iv, const HmPacketId pid, const uint8_t sub, const uint32_t sub2) override;
+        void stopListen() override;
+
         bool switchFrequencyFromBootCh(Inverter *iv, uint8_t toCh) override;
         bool switchFrequencyCh(Inverter *iv, uint8_t fromCh, uint8_t toCh) override;
 
@@ -42,10 +44,8 @@ class CmtRadio : public Radio {
 
     private:
         uint8_t getBootCh(void);
-        void sendPacket(Inverter *iv, uint8_t len, bool isRetransmit, bool appendCrc16=true) override;
 
         inline void reset(RegionCfg region);
-        inline void sendSwitchChCmd(Inverter *iv, uint8_t ch);
         inline void getRx(void);
 
     private:

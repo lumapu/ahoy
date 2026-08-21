@@ -19,14 +19,12 @@ Radio::Radio()
 
     , txRetriesNext {15}
     , framesExpected {0x0c}
-    , radioWaitTime {TimeMonitor(0, true)}
 
     , bufCtrl {}
-    , mTxBuf {}
     , multiFrameRequest {}
 {
     this->preventLoopCall = true; // prevent loop call from component control
-    mTxBuf.fill(0);
+    request.setDtuSn(dtuSn);
 }
 
 void Radio::setDebugOptions(bool serialDebug, bool privacyMode, bool printWholeTrace) {
@@ -44,38 +42,7 @@ Radio::IrqStatus Radio::getIrqStatus() const {
     return this->irqOk;
 }
 
-void Radio::sendCmdPacket(Inverter *iv, uint8_t mid, uint8_t pid, bool isRetransmit, uint16_t timeout, bool appendCrc16) {
-    this->radioWaitTime.startTimeMonitor(timeout);
-    initPacket(iv->info.radioId.u64, mid, pid);
-    sendPacket(iv, 10, isRetransmit, appendCrc16);
-}
-
-void Radio::prepareDevInformCmd(Inverter *iv, uint8_t cmd, uint32_t ts, uint16_t alarmMesId, bool isRetransmit, uint16_t timeout, uint8_t reqfld) { // might not be necessary to add additional arg.
-    this->radioWaitTime.startTimeMonitor(timeout);
-    #if defined(GENERATION_MI_SUPPORT)
-    if(AhoyLib::Generation::MI == iv->info.generation) {
-        if(this->serialDebug)
-            Log.debug("legacy cmd 0x%02X", cmd);
-
-        sendCmdPacket(iv, cmd, cmd, false, false);
-        return;
-    }
-    #endif
-
-    if(this->serialDebug)
-        Log.debug(DebugPrint::Function::Inverter, "prepareDevInformCmd 0x%02X", cmd);
-
-    initPacket(iv->info.radioId.u64, reqfld, ALL_FRAMES);
-    mTxBuf[10] = cmd;
-    CP_U32_LittleEndian(&mTxBuf[12], ts);
-    if (cmd == AlarmData ) { //cmd == RealTimeRunData_Debug ||
-        mTxBuf[18] = (alarmMesId >> 8) & 0xff;
-        mTxBuf[19] = (alarmMesId     ) & 0xff;
-    }
-    sendPacket(iv, 24, isRetransmit, true);
-}
-
-void Radio::startMultiFramePacket(Inverter *iv, uint8_t mid, const uint8_t *payload, uint16_t len, uint16_t timeout) {
+/*void Radio::startMultiFramePacket(Inverter *iv, uint8_t mid, const uint8_t *payload, uint16_t len, uint16_t timeout) {
     this->radioWaitTime.startTimeMonitor(timeout);
 
     this->multiFrameRequest.iv      = iv;
@@ -88,7 +55,7 @@ void Radio::startMultiFramePacket(Inverter *iv, uint8_t mid, const uint8_t *payl
     this->multiFrameRequest.phase    = MultiFrameRequest::Phase::Data;
 
     sendMultiFrameDataChunk();
-}
+}*/
 
 uint32_t Radio::getDTUSn(void) const {
     return this->dtuSn;
@@ -106,33 +73,6 @@ std::queue<packet_t> Radio::takeReceivedFrames() {
     std::queue<packet_t> buffer;
     std::swap(bufCtrl, buffer);
     return buffer;
-}
-
-bool Radio::isTimeout() const {
-    return this->radioWaitTime.isTimeout();
-}
-
-void Radio::initPacket(uint64_t ivId, uint8_t mid, uint8_t pid) {
-    mTxBuf[0] = mid;
-    CP_U32_BigEndian(&mTxBuf[1], ivId >> 8);
-    CP_U32_LittleEndian(&mTxBuf[5], this->dtuSn);
-    mTxBuf[9] = pid;
-    memset(&mTxBuf[10], 0x00, (MAX_RF_PAYLOAD_SIZE-10));
-    if(IrqStatus::Unknown == this->irqOk)
-        this->irqOk = IrqStatus::Error;
-}
-
-void Radio::updateCrcs(uint8_t *len, bool appendCrc16) {
-    // append crc's
-    if (appendCrc16 && ((*len) > 10)) {
-        // crc control data
-        uint16_t crc = ah::crc16(&mTxBuf[10], (*len) - 10);
-        mTxBuf[(*len)++] = (crc >> 8) & 0xff;
-        mTxBuf[(*len)++] = (crc     ) & 0xff;
-    }
-    // crc over all
-    mTxBuf[*len] = ah::crc8(mTxBuf.data(), *len);
-    (*len)++;
 }
 
 uint32_t Radio::generateDtuSn() {
@@ -155,6 +95,8 @@ uint32_t Radio::generateDtuSn() {
     return retval;
 }
 
+
+/*
 bool Radio::continueMultiFramePacket() {
     if(!this->multiFrameRequest.isActive())
         return true; // nothing running -> treat as "done", caller proceeds normally
@@ -203,4 +145,4 @@ void Radio::sendMultiFrameTerminator() {
     mTxBuf[11] = (this->multiFrameRequest.crc     ) & 0xff;
 
     sendPacket(this->multiFrameRequest.iv, 12, false, false); // CRC8 only; CRC16 bytes were written manually above
-}
+}*/

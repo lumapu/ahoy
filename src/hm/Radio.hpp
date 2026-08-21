@@ -6,23 +6,19 @@
 #ifndef __RADIO_H__
 #define __RADIO_H__
 
-#define TX_GET_RF_VERSION        0x06
-#define TX_REQ_SET_GRID_PROFILE  0x0A
-#define TX_REQ_INFO              0x15
-#define TX_REQ_DEVCONTROL        0x51
-#define ALL_FRAMES               0x80
-#define SINGLE_FRAME             0x81
+#define ALL_FRAMES      0x80
+#define SINGLE_FRAME    0x81
 
 #include <array>
 #include <atomic>
 #include <queue>
 #include <memory>
 
+#include "HmPacket.hpp"
 #include "../core/Component.hpp"
 #include "../utils/DebugPrint.hpp"
 #include "../defines.h"
 #include "../config/config.h"
-#include "../utils/crc.h"
 #include "../utils/helper.h"
 #include "../utils/timemonitor.h"
 
@@ -64,7 +60,7 @@ class Radio : public Component {
         virtual Type getRadioType() const = 0;
         virtual bool isSupported(Generation generation) const = 0;
 
-        virtual void sendControlPacket(Inverter *iv, uint8_t cmd, uint16_t *data, bool isRetransmit, uint16_t timeout) = 0;
+        //virtual void sendControlPacket(Inverter *iv, uint8_t cmd, uint16_t *data, bool isRetransmit, uint16_t timeout) = 0;
         virtual bool switchFrequencyFromBootCh(Inverter *iv, uint8_t toCh) { return true; }
         virtual bool switchFrequencyCh(Inverter *iv, uint8_t fromCh, uint8_t toCh) { return true; }
         virtual void catchInverter(Inverter *iv, uint8_t toCh) {}
@@ -82,35 +78,37 @@ class Radio : public Component {
         void handleIntr();
         IrqStatus getIrqStatus() const;
 
-        void sendCmdPacket(Inverter *iv, uint8_t mid, uint8_t pid, bool isRetransmit, uint16_t timeout, bool appendCrc16=true);
-        void prepareDevInformCmd(Inverter *iv, uint8_t cmd, uint32_t ts, uint16_t alarmMesId, bool isRetransmit, uint16_t timeout, uint8_t reqfld=TX_REQ_INFO);
-        void startMultiFramePacket(Inverter *iv, uint8_t mid, const uint8_t *payload, uint16_t len, uint16_t timeout);
+        virtual void send(Inverter *iv, const HmPacketId pid, const uint8_t sub, const uint32_t sub2) = 0;
+        virtual void stopListen() = 0;
+        //void sendCmdPacket(Inverter *iv, uint8_t mid, uint8_t pid, bool isRetransmit, uint16_t timeout, bool appendCrc16=true);
+        //void prepareDevInformCmd(Inverter *iv, uint8_t cmd, uint32_t ts, uint16_t alarmMesId, bool isRetransmit, uint16_t timeout, uint8_t reqfld=TX_REQ_INFO);
+        //void startMultiFramePacket(Inverter *iv, uint8_t mid, const uint8_t *payload, uint16_t len, uint16_t timeout);
 
         uint32_t getDTUSn(void) const;
 
         void setExpectedFrames(uint8_t framesExpected);
         uint8_t getExpectedFrames(void) const;
         std::queue<packet_t> takeReceivedFrames();
-        bool isTimeout() const;
 
     protected:
-        virtual void sendPacket(Inverter *iv, uint8_t len, bool isRetransmit, bool appendCrc16=true) = 0;
+        //virtual void sendPacket(Inverter *iv, uint8_t len, bool isRetransmit, bool appendCrc16=true) = 0;
 
-        void initPacket(uint64_t ivId, uint8_t mid, uint8_t pid);
-        void updateCrcs(uint8_t *len, bool appendCrc16=true);
+        //void initPacket(uint64_t ivId, uint8_t mid, uint8_t pid);
+        //void updateCrcs(uint8_t *len, bool appendCrc16=true);
 
         uint32_t generateDtuSn();
 
-        bool continueMultiFramePacket();  // call after each per-frame TX ACK; true = sequence (incl. terminator) done
+        /*bool continueMultiFramePacket();  // call after each per-frame TX ACK; true = sequence (incl. terminator) done
         void abortMultiFramePacket();     // call on tx_fail mid-sequence -> no per-frame retry, whole request fails
-        bool isMultiFrameActive() const { return this->multiFrameRequest.isActive(); }
+        bool isMultiFrameActive() const { return this->multiFrameRequest.isActive(); }*/
 
     private:
-        void sendMultiFrameDataChunk();
-        void sendMultiFrameTerminator();
+        //void sendMultiFrameDataChunk();
+        //void sendMultiFrameTerminator();
 
     protected:
         IrqStatus irqOk;
+        HmPacket request;
         bool serialDebug;
         bool privacyMode;
         bool printWholeTrace;
@@ -119,10 +117,9 @@ class Radio : public Component {
 
         uint8_t txRetriesNext; // let heuristics tell us the next reties count (for nRF type radios only)
         uint8_t framesExpected;
-        TimeMonitor radioWaitTime;  // start as expired
+        //TimeMonitor radioWaitTime;  // start as expired
 
         std::queue<packet_t> bufCtrl;
-        std::array<uint8_t, MAX_RF_PAYLOAD_SIZE> mTxBuf;
         MultiFrameRequest multiFrameRequest;
 };
 

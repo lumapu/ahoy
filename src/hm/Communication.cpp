@@ -5,6 +5,7 @@
 
 #include "Communication.hpp"
 #include "utils/Scheduler.hpp"
+#include "utils/Util.hpp"
 
 #include "AhoyAlarmParser.hpp"
 
@@ -99,16 +100,18 @@ void Communication::zeroInverterData(Inverter* iv) {
     Log.debug(DebugPrint::Function::Inverter, "zero inverter (#%d)", iv->getIndex());
     payload.fill(0);
 
+    const HmPacketId pid = HmPacketId::StatusAndCommand;
+
     if(!iv->wasZeroed) { // only once after boot of Ahoy
         iv->wasZeroed = true;
-        inverterProcessor.processPayload(iv, InverterDevInform_Simple, payload.data(), iv->getParser(InverterDevInform_Simple).pyldLen, 0, 0);
-        inverterProcessor.processPayload(iv, InverterDevInform_All, payload.data(), iv->getParser(InverterDevInform_All).pyldLen, 0, 0);
-        inverterProcessor.processPayload(iv, SystemConfigPara, payload.data(), iv->getParser(SystemConfigPara).pyldLen, 0, 0);
+        inverterProcessor.processPayload(iv, pid, HmSubCmd::InverterDevInform_Simple, payload.data(), iv->getParser(pid, HmSubCmd::InverterDevInform_Simple).pyldLen, 0, 0);
+        inverterProcessor.processPayload(iv, pid, HmSubCmd::InverterDevInform_All, payload.data(), iv->getParser(pid, HmSubCmd::InverterDevInform_All).pyldLen, 0, 0);
+        inverterProcessor.processPayload(iv, pid, HmSubCmd::SystemConfigPara, payload.data(), iv->getParser(pid, HmSubCmd::SystemConfigPara).pyldLen, 0, 0);
         Data.setInverterData(iv->getIndex(), AhoyLib::InverterCategory::Status, AhoyLib::InverterField::PowerState, 0, 0);
     }
 
     iv->reset();
-    inverterProcessor.processPayload(iv, RealTimeRunData_Debug, payload.data(), iv->getParser(RealTimeRunData_Debug).pyldLen, 0, 0);
+    inverterProcessor.processPayload(iv, pid, HmSubCmd::RealTimeRunData_Debug, payload.data(), iv->getParser(pid, HmSubCmd::RealTimeRunData_Debug).pyldLen, 0, 0);
 
     iv->evtZeroRealtime = false;
 }
@@ -133,8 +136,9 @@ inline void Communication::innerLoop(QueueElement *q) {
             break;
 
         case States::Wait:
-            if (!q->iv->isRadioTimeout())
+            if(!this->radioWaitTime.isTimeout())
                 return;
+            q->iv->stopListen();
             this->state = States::CheckFrames;
             break;
 
@@ -165,23 +169,19 @@ void Communication::stateInit(QueueElement *q) {
 
 void Communication::stateStart(QueueElement *q) {
     q->setTs(Timer.getTimestamp());
-
-    uint16_t timeout = DURATION_TXFRAME + getFramesExpected(q) * DURATION_ONEFRAME + q->iv->getRadio()->getDurationReserve();
-    if(q->isDevControl)
-        q->iv->sendControlPacket(q->cmd, false, timeout);
-    else if(q->cmd == SetGridProfile) {
+    q->timeout = DURATION_TXFRAME + getFramesExpected(q) * DURATION_ONEFRAME + q->iv->getRadio()->getDurationReserve();
+    radioWaitTime.startTimeMonitor(q->timeout);
+    q->iv->send(q->pid, q->sub);
+    /*else if(q->cmd == SetGridProfile) {
         uint8_t gpLen = 0;
         const uint8_t *gpBuf = q->iv->getGridProfileWriteBuffer(&gpLen);
         uint8_t frameCnt = (gpLen + Radio::MultiFrameRequest::ChunkSize - 1) / Radio::MultiFrameRequest::ChunkSize;
         timeout += frameCnt * DURATION_TXFRAME + 2500;
         q->iv->getRadio()->startMultiFramePacket(q->iv, TX_REQ_SET_GRID_PROFILE, gpBuf, gpLen, timeout);
-    } else if(q->cmd == GetRFVersion)
-        q->iv->prepareDevInformCmd(0x00, q->ts, false, timeout, GetRFVersion);
-    else
-        q->iv->prepareDevInformCmd(q->cmd, q->ts, false, timeout);
+    } */
 
-    if((!this->isRetransmit) && ((q->cmd == AlarmData) || (q->cmd == GridOnProFilePara)))
-        q->incrAttempt((q->cmd == AlarmData) ? CommQueue::MoreAttemptsAlarmData : CommQueue::MoreAttemptsGridProfile);
+    if((!this->isRetransmit) && ((q->sub == static_cast<uint8_t>(HmSubCmd::AlarmData)) || (q->sub == static_cast<uint8_t>(HmSubCmd::GridOnProFilePara))))
+        q->incrAttempt((q->sub == static_cast<uint8_t>(HmSubCmd::AlarmData)) ? CommQueue::MoreAttemptsAlarmData : CommQueue::MoreAttemptsGridProfile);
 
     this->isRetransmit = false;
     q->setAttempt();
@@ -200,10 +200,13 @@ void Communication::stateCheckFrames(QueueElement *q) {
                 #if defined(ESP32)
                 if(q->iv->autoCatch++ > 5) {
                     q->iv->autoCatch = 0;
-                    if(!q->iv->getRadio()->switchFrequencyFromBootCh(q->iv, q->iv->getCmtFrequencyIndex()))
+                    uint8_t toChannel = q->iv->getCmtFrequencyIndex();
+
+                    if(!q->iv->getRadio()->switchFrequencyFromBootCh(q->iv, toChannel))
                         Log.error(DebugPrint::Function::Inverter, "(#%d) switch frequency failed!", q->iv->getIndex());
+
                     // send the command on the current channel, too
-                    q->iv->getRadio()->switchFrequencyCh(q->iv, q->iv->getCmtFrequencyIndex(), q->iv->getCmtFrequencyIndex());
+                    q->iv->getRadio()->switchFrequencyCh(q->iv, toChannel, toChannel);
                 }
 
                 this->waitTime.startTimeMonitor(1000);
@@ -244,7 +247,6 @@ void Communication::stateCheckFrames(QueueElement *q) {
             for (const auto& entry : responseHandlers) {
                 if (entry.cmd == p->packet[0]) {
                     stopLoop = (this->*entry.handler)(p, q);
-                    //buffer.pop();
                     break; // only run one function
                 }
             }
@@ -298,7 +300,7 @@ void Communication::stateCheckPackage(QueueElement *q) {
                 if(this->localPayloadBuffer[i].len == 0)
                     missedFrames++;
             }
-            if(missedFrames > 3 || (q->cmd == RealTimeRunData_Debug && missedFrames > 1) || ((missedFrames > 1) && ((missedFrames + 2) > q->attempts))) {
+            if(missedFrames > 3 || (q->sub == static_cast<uint8_t>(HmSubCmd::RealTimeRunData_Debug) && missedFrames > 1) || ((missedFrames > 1) && ((missedFrames + 2) > q->attempts))) {
                 if(this->serialDebug)
                     Log.info(DebugPrint::Function::Inverter, "(#%d) %d frames missing -> complete retransmit", q->iv->getIndex(), missedFrames);
 
@@ -335,8 +337,8 @@ void Communication::stateCheckPackage(QueueElement *q) {
 
     if(this->maxFragmentId) {
         if(compilePayload(q)) {
-            if((NULL != this->cbPayload) && (GridOnProFilePara != q->cmd) && (GetLossRate != q->cmd))
-                (this->cbPayload)(q->cmd, q->iv);
+            if((NULL != this->cbPayload) && (static_cast<uint8_t>(HmSubCmd::GridOnProFilePara) != q->sub) && (static_cast<uint8_t>(HmSubCmd::GetLossRate) != q->sub))
+                (this->cbPayload)(q->sub, q->iv);
 
             closeRequest(q, true);
         } else
@@ -374,6 +376,12 @@ bool Communication::onGridProfileResponse(packet_t* p, QueueElement* q) {
     return true; // don't wait for empty buffer
 }
 
+bool Communication::onIvRssiResponse(packet_t* p, QueueElement* q) {
+    parseIvRssi(p, q);
+    closeRequest(q, true);
+    return true; // don't wait for empty buffer
+}
+
 void Communication::reset(Inverter* iv) {
     iv->getRadio()->takeReceivedFrames(); // buffer is swapped with empty one
 
@@ -391,39 +399,36 @@ inline void Communication::printRxInfo(QueueElement *q, packet_t *p) {
 
     pos = snprintf(msg, 300, "(#%d) RX  %3dms | %d | %s | ", q->iv->getIndex(), p->millis, p->len, q->iv->getRadio()->describeRxChannel(p->ch, p->rssi).c_str());
 
-    if(this->printWholeTrace) {
-        if(this->privacyMode)
-            ah::dumpBuf(&msg[pos], 300 - pos, p->packet, p->len, 1, 8);
-        else
-            ah::dumpBuf(&msg[pos], 300 - pos, p->packet, p->len);
-    } else
+    if(this->printWholeTrace)
+        Util::dumpPayload(&msg[pos], 300 - pos, p->packet, p->len, ((this->privacyMode) ? Util::DumpMode::PrivateSerial : Util::DumpMode::Serial));
+    else
         pos += snprintf(&msg[pos], 300 - pos, "%02X %02x", p->packet[0], p->packet[9]);
     Log.info(DebugPrint::Function::Inverter, msg);
 }
 
 
 inline uint8_t Communication::getFramesExpected(QueueElement *q) {
-    if(q->isDevControl || q->cmd == SetGridProfile)
-        return 1;
+    //if(q->isDevControl || q->cmd == HmSubCmd::SetGridProfile)
+    //    return 1;
 
-    if (q->cmd == RealTimeRunData_Debug) {
+    if (q->sub == static_cast<uint8_t>(HmSubCmd::RealTimeRunData_Debug)) {
         uint8_t framecnt[4] = {2, 3, 4, 7};
         return framecnt[(uint8_t)q->iv->info.getType()];
     }
 
     uint8_t retval = 8;
-    switch (q->cmd) {
-        case InverterDevInform_All:
+    switch (static_cast<HmSubCmd>(q->sub)) {
+        case HmSubCmd::InverterDevInform_All:
             [[fallthrough]];
-        case GetLossRate:
+        case HmSubCmd::GetLossRate:
             [[fallthrough]];
-        case SystemConfigPara:
+        case HmSubCmd::SystemConfigPara:
             retval = 1;
             break;
-        case AlarmData:
+        case HmSubCmd::AlarmData:
             retval = 0x0c;
             break;
-        case GridOnProFilePara:
+        case HmSubCmd::GridOnProFilePara:
             retval = 6;
             break;
 
@@ -463,7 +468,7 @@ inline bool Communication::validateIvSerial(const uint8_t buf[], Inverter *iv) {
 }
 
 inline bool Communication::checkFrameCrc(uint8_t buf[], uint8_t len) {
-    return (ah::crc8(buf, len - 1) == buf[len-1]);
+    return (Util::crc8(buf, len - 1) == buf[len-1]);
 }
 
 inline bool Communication::parseFrame(QueueElement *q, packet_t *p) {
@@ -498,21 +503,21 @@ inline bool Communication::parseFrame(QueueElement *q, packet_t *p) {
 }
 
 inline bool Communication::parseDevCtrl(const packet_t *p, QueueElement *q) {
-    switch(p->packet[12]) {
-        case ActivePowerContr:
+    switch(static_cast<HmSubControlCmd>(p->packet[12])) {
+        case HmSubControlCmd::ActivePowerContr:
             if(p->packet[13] != 0x00)
                 return false;
             break;
 
-        case TurnOn: [[fallthrough]];
-        case TurnOff: //[[fallthrough]];
+        case HmSubControlCmd::TurnOn: [[fallthrough]];
+        case HmSubControlCmd::TurnOff: //[[fallthrough]];
             if (NULL != this->cbPwrPowerAck) {
                 (this->cbPwrPowerAck)(q->iv);
             }
             return true;
             break;
 
-        case Restart:
+        case HmSubControlCmd::Restart:
             if(q->iv->midnightRestartPending) {
                 Log.info(DebugPrint::Function::Inverter, "(#%d) midnight restart ACK: zero realtime data", q->iv->getIndex());
                 q->iv->midnightRestartPending = false;
@@ -547,9 +552,13 @@ inline bool Communication::parseDevCtrl(const packet_t *p, QueueElement *q) {
 
 inline bool Communication::parseRfVersion(const packet_t *p, QueueElement *q) {
     if(p->packet[9] == 0x02)
-        return inverterProcessor.processPayload(q->iv, q->cmd, &p->packet[10], 14, -128, q->ts);
+        return inverterProcessor.processPayload(q->iv, q->pid, static_cast<HmSubCmd>(q->sub), &p->packet[10], 14, p->rssi, q->ts);
     else
         return false;
+}
+
+inline bool Communication::parseIvRssi(const packet_t *p, QueueElement *q) {
+    return inverterProcessor.processPayload(q->iv, q->pid, HmSubCmd::InitDataState, &p->packet[9], 2, p->rssi, q->ts);
 }
 
 inline bool Communication::parseGridProfileAck(const packet_t *p, QueueElement *q) {
@@ -561,11 +570,11 @@ inline bool Communication::compilePayload(QueueElement *q) {
     uint16_t crc = 0xffff, crcRcv = 0x0000;
     for(uint8_t i = 0; i < this->maxFragmentId; i++) {
         if(i == (this->maxFragmentId - 1)) {
-            crc = ah::crc16(this->localPayloadBuffer[i].buf, this->localPayloadBuffer[i].len - 2, crc);
+            crc = Util::crc16(this->localPayloadBuffer[i].buf, this->localPayloadBuffer[i].len - 2, crc);
             crcRcv = (this->localPayloadBuffer[i].buf[this->localPayloadBuffer[i].len-2] << 8);
             crcRcv |= this->localPayloadBuffer[i].buf[this->localPayloadBuffer[i].len-1];
         } else
-            crc = ah::crc16(this->localPayloadBuffer[i].buf, this->localPayloadBuffer[i].len, crc);
+            crc = Util::crc16(this->localPayloadBuffer[i].buf, this->localPayloadBuffer[i].len, crc);
     }
 
     if(crc != crcRcv) {
@@ -602,18 +611,18 @@ inline bool Communication::compilePayload(QueueElement *q) {
         char msg[300];
         uint8_t pos = snprintf(msg, 300, "(#%d) Payload, len: %d | ", q->iv->getIndex(), len);
         if(this->printWholeTrace) {
-            ah::dumpBuf(&msg[pos], (300 - pos), this->payload.data(), len);
+            Util::dumpPayload(&msg[pos], (300 - pos), this->payload.data(), len, Util::DumpMode::Unformated);
         }
         Log.info(DebugPrint::Function::Inverter, msg);
     }
 
-    return inverterProcessor.processPayload(q->iv, q->cmd, payload.data(), len, rssi, q->ts);
+    return inverterProcessor.processPayload(q->iv, q->pid, static_cast<HmSubCmd>(q->sub), payload.data(), len, rssi, q->ts);
 }
 
 void Communication::sendRetransmit(QueueElement *q, uint8_t i) {
     uint16_t timeout = DURATION_TXFRAME + DURATION_ONEFRAME + q->iv->getRadio()->getDurationReserve();
     q->iv->getRadio()->setExpectedFrames(1);
-    q->iv->getRadio()->sendCmdPacket(q->iv, TX_REQ_INFO, (SINGLE_FRAME + i), true, timeout);
+    q->iv->send(HmPacketId::StatusAndCommand, (SINGLE_FRAME + i));
     q->iv->radioStatistics.retransmits++;
 
     this->state = States::Wait;
@@ -630,7 +639,7 @@ void Communication::closeRequest(QueueElement *q, bool crcPass) {
     this->waitTime.startTimeMonitor(1); // maybe remove, side effects unknown
 
     bool keep = false;
-    if(q->isDevControl && !crcPass) {
+    if((q->pid == HmPacketId::ControlCommand) && !crcPass) {
         const uint32_t now = Timer.getTimestamp();
         const uint32_t lastHeartbeat = q->iv->lastHeartbeat;
         const uint32_t heartbeatAge = ((lastHeartbeat != 0) && (now >= lastHeartbeat)) ? (now - lastHeartbeat) : 0;

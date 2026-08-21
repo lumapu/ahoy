@@ -12,7 +12,6 @@
 #include "CommQueue.hpp"
 #include "InverterProcessor.hpp"
 #include <Arduino.h>
-#include "../utils/crc.h"
 #include "../utils/timemonitor.h"
 #include "../hm/Radio.hpp"
 #include "../dataManager/DataStore.hpp"
@@ -83,6 +82,7 @@ class Communication : public CommQueue, public Component {
         bool onDevCtrlResponse(packet_t* p, QueueElement* q);
         bool onRfVersionResponse(packet_t* p, QueueElement* q);
         bool onGridProfileResponse(packet_t* p, QueueElement* q);
+        bool onIvRssiResponse(packet_t* p, QueueElement* q);
 
         void reset(Inverter* iv);
 
@@ -93,6 +93,7 @@ class Communication : public CommQueue, public Component {
         inline bool parseFrame(QueueElement *q, packet_t *p);
         inline bool parseDevCtrl(const packet_t *p, QueueElement *q);
         inline bool parseRfVersion(const packet_t *p, QueueElement *q);
+        inline bool parseIvRssi(const packet_t* p, QueueElement* q);
         inline bool parseGridProfileAck(const packet_t *p, QueueElement *q);
         inline bool compilePayload(QueueElement *q);
         void sendRetransmit(QueueElement *q, uint8_t i);
@@ -101,10 +102,11 @@ class Communication : public CommQueue, public Component {
 
     private:
         static constexpr FrameHandlerAssign responseHandlers[] = {
-            { TX_REQ_INFO             + ALL_FRAMES, &Communication::onGetInfoResponse     },
-            { TX_REQ_DEVCONTROL       + ALL_FRAMES, &Communication::onDevCtrlResponse     },
-            { TX_GET_RF_VERSION       + ALL_FRAMES, &Communication::onRfVersionResponse   },
-            { TX_REQ_SET_GRID_PROFILE + ALL_FRAMES, &Communication::onGridProfileResponse },
+            { static_cast<uint8_t>(HmPacketId::StatusAndCommand) + ALL_FRAMES, &Communication::onGetInfoResponse     },
+            { static_cast<uint8_t>(HmPacketId::ControlCommand)   + ALL_FRAMES, &Communication::onDevCtrlResponse     },
+            { static_cast<uint8_t>(HmPacketId::GetIvRFVersion)   + ALL_FRAMES, &Communication::onRfVersionResponse   },
+            { static_cast<uint8_t>(HmPacketId::WriteGridProfile) + ALL_FRAMES, &Communication::onGridProfileResponse },
+            { static_cast<uint8_t>(HmPacketId::IvRssi)           + ALL_FRAMES, &Communication::onIvRssiResponse      },
         };
 
     private:
@@ -117,6 +119,7 @@ class Communication : public CommQueue, public Component {
         bool serialDebug;
         bool printWholeTrace;
 
+        TimeMonitor radioWaitTime;
         TimeMonitor waitTime;
         std::array<frame, MaxPayloadEntries> localPayloadBuffer;
         bool firstTry;      // see, if we should do a second try

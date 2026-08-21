@@ -13,8 +13,6 @@
 
 
 #include "RTCstorage.h"
-
-#include "crc.h"
 #include "SemaphoreLock.hpp"
 
 

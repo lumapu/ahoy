@@ -496,20 +496,11 @@ void PubMqtt::onDataUpdate(std::map<DataManagement::SubscriptionTopic, DataManag
             if(nullptr == iv)
                 continue;
 
-            switch(topic.field) {
-                case SystemConfigPara:
-                    this->inverterData.onPayloadEvent(SystemConfigPara, iv);
-                    break;
-                case InverterDevInform_Simple:
-                    this->inverterData.onPayloadEvent(InverterDevInform_Simple, iv);
-                    break;
-                case InverterDevInform_All:
-                    this->inverterData.onPayloadEvent(InverterDevInform_All, iv);
-                    break;
-                case AlarmData:
-                    this->inverterData.alarmEvent(iv);
-                    break;
-            }
+            if(topic.field == static_cast<uint8_t>(HmSubCmd::AlarmData))
+                this->inverterData.alarmEvent(iv);
+            else
+                this->inverterData.onPayloadEvent(topic.field, iv);
+
             continue;
         }
 

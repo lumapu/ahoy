@@ -1133,9 +1133,9 @@ class RestApi {
                         retval = false;
                     } else {
                         if(cmd == "power") {
-                            accepted = iv->setDevControlRequest((jsonIn[F("val")] == 1) ? TurnOn : TurnOff);
+                            accepted = iv->setDevControlRequest((jsonIn[F("val")] == 1) ? HmSubControlCmd::TurnOn : HmSubControlCmd::TurnOff);
                         } else if(cmd == "restart") {
-                            accepted = iv->setDevControlRequest(Restart);
+                            accepted = iv->setDevControlRequest(HmSubControlCmd::Restart);
                         } else if(cmd.startsWith("limit_")) {
                             iv->powerLimitSetPoint[0] = static_cast<uint16_t>(std::round(jsonIn["val"].as<float>() * 10.0));
                             if(cmd == "limit_persistent_relative")
@@ -1147,7 +1147,7 @@ class RestApi {
                             else if(cmd == "limit_nonpersistent_absolute")
                                 iv->powerLimitSetPoint[1] = AbsolutNonPersistent;
 
-                            accepted = iv->setDevControlRequest(ActivePowerContr);
+                            accepted = iv->setDevControlRequest(HmSubControlCmd::ActivePowerContr);
                         } else if(cmd == "dev") {
                             Log.info(DebugPrint::Function::System, "dev cmd");
                             iv->setDevCommand(jsonIn[F("val")].as<int>());

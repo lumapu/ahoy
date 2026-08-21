@@ -132,17 +132,6 @@ namespace ah {
         return ret;
     }
 
-    uint8_t dumpBuf(char msgBuf[], uint16_t maxLength, uint8_t buf[], uint8_t len, uint8_t firstRepl, uint8_t lastRepl) {
-        uint8_t pos = 0;
-        for(uint8_t i = 0; i < len; i++) {
-            if((i < firstRepl) || (i > lastRepl) || (0 == firstRepl))
-                pos+= snprintf(&msgBuf[pos], maxLength - pos, "%02X ", buf[i]);
-            else
-                pos+= snprintf(&msgBuf[pos], maxLength - pos, " * ");
-        }
-        return maxLength-pos;
-    }
-
     uint32_t getMaxAllocHeap(int reserve) {
         uint32_t maxAllocHeap = 0;
         #if defined(ESP32)
