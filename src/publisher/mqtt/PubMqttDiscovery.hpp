@@ -55,7 +55,6 @@ class PubMqttDiscovery {
         void sendConfig(const std::string devName, const std::string& mqttTopic, std::map<DataManagement::SubscriptionTopic, DataManagement::DataPoint>& data);
 
     private:
-        void sendSystemConfig(const std::string& devName, const std::string& mqttTopic);
         void sendPowerLimitConfig(const std::string devName, const std::string& mqttTopic, Inverter* iv, bool slider);
         void sendButtonConfig(Inverter* iv, const std::string& mqttTopic, const char* cmd, const char* payload);
         void sendSwitchConfig(Inverter* iv, const std::string& mqttTopic, const char* cmd);
