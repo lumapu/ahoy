@@ -60,7 +60,7 @@ class Inverter : public HmInverterCommunication, AhoyInverterStats {
         void reset();
 
         void tickSend(SendCallback cb);
-        void checkNightTime(SunEvents& sun);
+        void checkNightTime(const std::pair<uint32_t, uint32_t> sunEvents);
 
         AhoyLib::Generation getGeneration();
 

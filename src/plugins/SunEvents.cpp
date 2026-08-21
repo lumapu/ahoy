@@ -58,6 +58,13 @@ uint32_t SunEvents::getSunriseWithOffset() const {
 uint32_t SunEvents::getSunsetWithOffset() const {
     return this->sunset + this->offsetSecEvening;
 }
+std::pair<uint32_t,uint32_t> SunEvents::getSunriseSunSetWithOffset() const {
+    return {this->sunrise + this->offsetSecMorning, this->sunset + this->offsetSecEvening};
+}
+
+std::pair<uint32_t,uint32_t> SunEvents::getSunriseSunSet() const {
+    return {this->sunrise, this->sunset};
+}
 
 void SunEvents::tickCalcSunrise() {
     uint32_t timestamp = Timer.getTimestamp();

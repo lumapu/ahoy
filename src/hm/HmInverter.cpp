@@ -159,9 +159,8 @@ void Inverter::tickSend(SendCallback cb) {
     #endif
 }
 
-void Inverter::checkNightTime(SunEvents& sun) {
-    const uint32_t sunrise = sun.getSunriseWithOffset();
-    const uint32_t sunset = sun.getSunsetWithOffset();
+void Inverter::checkNightTime(const std::pair<uint32_t, uint32_t> sunEvents) {
+    const auto [sunrise, sunset] = sunEvents;
     const uint32_t timestamp = Timer.getTimestamp();
 
     // Night communication disabled in the settings: keep polling all day

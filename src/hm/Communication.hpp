@@ -7,9 +7,11 @@
 #define __COMMUNICATION_H__
 
 #include <array>
+#include "../appInterface.h"
 #include "../core/Component.hpp"
 #include "common/AhoyTypes.hpp" // e.g. AhoyLib::Serial
 #include "CommQueue.hpp"
+#include "HmSystem.hpp"
 #include "InverterProcessor.hpp"
 #include <Arduino.h>
 #include "../utils/timemonitor.h"
@@ -58,16 +60,22 @@ class Communication : public CommQueue, public Component {
         };
 
     public:
-        Communication();
+        Communication(IApp& app, HmSystem& sys);
         virtual ~Communication() = default;
 
-        void setup(bool serialDebug, bool privacyMode, bool printWholeTrace, bool alarmFilterEnabled, const uint16_t* alarmFilterCodes, uint8_t alarmFilterCount);
+        // delete copy constructor
+        Communication(const Communication&) = delete;
+        Communication& operator=(const Communication&) = delete;
+
+        void setup(uint16_t sendInterval, bool serialDebug, bool privacyMode, bool printWholeTrace, bool alarmFilterEnabled, const uint16_t* alarmFilterCodes, uint8_t alarmFilterCount);
 
         void setPowerLimitAckListener(Listener cb);
         void setPowerPowerAckListener(Listener cb);
         void setPowerRebootAckListener(Listener cb);
 
         void loop();
+
+        bool setControlRequest(Inverter* iv, HmSubControlCmd cmd);
         void zeroInverterData(Inverter* iv);
 
         #if defined(ENABLE_SIMULATOR)
@@ -75,7 +83,8 @@ class Communication : public CommQueue, public Component {
         #endif
 
     private:
-
+        void getInverterRequests();
+        void requestInverter(Inverter *iv);
         inline void innerLoop(QueueElement *q);
 
         void stateInit(QueueElement *q);
@@ -117,6 +126,8 @@ class Communication : public CommQueue, public Component {
         };
 
     private:
+        IApp& app;
+        HmSystem& sys;
         States state;
         QueueElement el;
 

@@ -42,11 +42,11 @@ void CommQueue::addCommand(Inverter *iv,  HmPacketId pid, uint8_t sub) {
     xSemaphoreGive(this->mutex);
 }
 
-uint8_t CommQueue::getFillState(void) const {
+uint8_t CommQueue::getPendingCount() const {
     return this->pendingCount;
 }
 
-uint8_t CommQueue::getMaxFill(void) const {
+uint8_t CommQueue::getQueueSize() const {
     return QueueSize;
 }
 

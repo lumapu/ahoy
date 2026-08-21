@@ -16,6 +16,7 @@
 // abstract interface to App. Make members of App accessible from child class
 // like web or API without forward declaration
 class Radio; // forward declaration
+class Inverter; // forward declaration
 
 class IApp {
     public:
@@ -57,13 +58,14 @@ class IApp {
         virtual String getDeviceName() = 0;
         virtual bool isApActive(void) = 0;
 
-        virtual uint32_t getSunrise() = 0;
-        virtual uint32_t getSunset() = 0;
-        virtual std::pair<uint32_t, uint32_t> getSunEventsWithOffset() = 0;
+        //virtual uint32_t getSunrise() = 0;
+        //virtual uint32_t getSunset() = 0;
+        virtual std::pair<uint32_t,uint32_t> getSunriseSunSet() const = 0;
+        virtual std::pair<uint32_t, uint32_t> getSunriseSunSetWithOffset() const = 0;
         virtual void setTimestamp(uint32_t newTime) = 0;
         virtual uint32_t getTimezoneOffset() = 0;
 
-        virtual void triggerTickSend(uint8_t id) = 0;
+        virtual bool setControlRequest(Inverter* iv, uint8_t cmd) = 0;
 
         virtual bool getRebootRequestState() = 0;
 
