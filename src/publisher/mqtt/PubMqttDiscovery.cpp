@@ -5,6 +5,7 @@
 
 #if defined(ENABLE_MQTT)
 #include "PubMqttDiscovery.hpp"
+#include "../../version.h"
 #include "../../hm/HmInverter.hpp"
 #include "../../hm/common/ParserHelper.hpp"
 
@@ -71,7 +72,13 @@ void PubMqttDiscovery::sendConfig(const std::string devName, const std::string& 
             break;
         }
 
-        genJsonDev(obj["dev"].to<JsonObject>(), node.c_str(), ids.c_str());
+        JsonObject dev = obj["dev"].to<JsonObject>();
+        genJsonDev(dev, node.c_str(), ids.c_str());
+        if(isTotal) {
+            dev["mf"] = "AhoyDTU";
+            dev["mdl"] = "AhoyDTU";
+            dev["sw"] = VERSION_STRING;
+        }
 
         String json;
         serializeJson(doc, json);
@@ -83,12 +90,78 @@ void PubMqttDiscovery::sendConfig(const std::string devName, const std::string& 
         yield();
     }
 
+    sendSystemConfig(devName, mqttTopic);
+
     this->sys->loopThroughInverters([this, devName, mqttTopic](Inverter* iv) {
         sendPowerLimitConfig(devName, mqttTopic, iv, true);  // slider
         sendPowerLimitConfig(devName, mqttTopic, iv, false); // box
         sendButtonConfig(iv, mqttTopic, "restart", "1");
         sendSwitchConfig(iv, mqttTopic, "power");
     });
+}
+
+
+void PubMqttDiscovery::sendSystemConfig(const std::string& devName, const std::string& mqttTopic) {
+    struct SystemSensor {
+        const char* id;
+        const char* name;
+        const char* stateTopic;
+        const char* unit;
+        const char* deviceClass;
+        const char* stateClass;
+        const char* valueTemplate;
+    };
+
+    static constexpr SystemSensor sensors[] = {
+        { "uptime", "Uptime", "uptime", "s", "duration", "total_increasing", nullptr },
+        { "wifi_rssi", "WiFi Signal", "wifi_rssi", "dBm", "signal_strength", "measurement", nullptr },
+        { "cpu_temp", "CPU Temperature", "cpu_temp", "°C", "temperature", "measurement", nullptr },
+        { "heap_free", "Free Heap", "memory", "B", "data_size", "measurement", "{{ value_json.heap.free }}" },
+        { "heap_free_min", "Minimum Free Heap", "memory", "B", "data_size", "measurement", "{{ value_json.heap.free_min }}" },
+        { "heap_max_block", "Largest Free Heap Block", "memory", "B", "data_size", "measurement", "{{ value_json.heap.free_max_blocksize }}" },
+        { "version", "Version", "version", nullptr, nullptr, nullptr, nullptr },
+        { "ip_addr", "IP Address", "ip_addr", nullptr, nullptr, nullptr, nullptr }
+    };
+
+    const std::string node = devName + "-TOTAL";
+    char buf[160];
+
+    for(const auto& sensor : sensors) {
+        JsonDocument doc;
+        JsonObject obj = doc.to<JsonObject>();
+
+        obj["name"] = sensor.name;
+        snprintf(buf, sizeof(buf), "%s/%s/%s", mqttTopic.c_str(), devName.c_str(), sensor.stateTopic);
+        obj["stat_t"] = String(buf);
+
+        snprintf(buf, sizeof(buf), "%s_%s", node.c_str(), sensor.id);
+        obj["uniq_id"] = String(buf);
+        obj["ent_cat"] = "diagnostic";
+
+        if(sensor.unit)
+            obj["unit_of_meas"] = sensor.unit;
+        if(sensor.deviceClass)
+            obj["dev_cla"] = sensor.deviceClass;
+        if(sensor.stateClass)
+            obj["stat_cla"] = sensor.stateClass;
+        if(sensor.valueTemplate)
+            obj["val_tpl"] = sensor.valueTemplate;
+
+        JsonObject dev = obj["dev"].to<JsonObject>();
+        genJsonDev(dev, node.c_str(), node.c_str());
+        dev["mf"] = "AhoyDTU";
+        dev["mdl"] = "AhoyDTU";
+        dev["sw"] = VERSION_STRING;
+
+        String json;
+        serializeJson(doc, json);
+
+        snprintf(buf, sizeof(buf), "%s/sensor/%s/system_%s/config", MQTT_DISCOVERY_PREFIX, node.c_str(), sensor.id);
+        if(!publish(buf, json.c_str(), true, false))
+            return;
+        yield();
+    }
+
 }
 
 void PubMqttDiscovery::sendPowerLimitConfig(const std::string devName, const std::string& mqttTopic, Inverter* iv, bool slider) {

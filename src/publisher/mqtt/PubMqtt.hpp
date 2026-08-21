@@ -17,8 +17,10 @@
 #include <freertos/FreeRTOS.h>
 #include <freertos/semphr.h>
 
-#include <espMqttClient.h>
+#include <espMqttClientAsync.h>
+#include <WiFi.h>
 #include <ArduinoJson.h>
+
 
 #include "../../core/Component.hpp"
 
@@ -110,7 +112,7 @@ class PubMqtt : public Component {
         bool enabled;
         bool networkConnected;
 
-        espMqttClient client;
+        espMqttClientAsync client;
         char clientId[24]; // number of chars is limited to 23 up to v3.1 of MQTT
         const SettingMqtt* config;
         std::string  deviceName;
@@ -125,6 +127,7 @@ class PubMqtt : public Component {
         uint32_t txQueueNextPublish;
         std::atomic<bool> txPending;
         std::atomic<bool> rxPending;
+        std::atomic<bool> connectPending;
 
         uint32_t rxCnt;
         uint32_t txCnt;
