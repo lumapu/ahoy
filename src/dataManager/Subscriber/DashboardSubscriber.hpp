@@ -1,11 +1,18 @@
-#ifndef __DASHBOARD_SUBSCRIBER_HPP__
-#define __DASHBOARD_SUBSCRIBER_HPP__
+//-----------------------------------------------------------------------------
+// Ahoy, https://ahoydtu.de
+// Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
+//-----------------------------------------------------------------------------
+
+#pragma once
+
+#ifndef __DASHBOARDSUBSCRIBER_HPP__
+#define __DASHBOARDSUBSCRIBER_HPP__
 
 #include <functional>
 
-#include "IDataSubscriber.hpp"
-#include "../DataStore.hpp"
-#include "../SubscriptionTopic.hpp"
+#include "dataManager/Subscriber/IDataSubscriber.hpp"
+#include "dataManager/DataStore.hpp"
+#include "dataManager/SubscriptionTopic.hpp"
 
 namespace DataManagement {
 
@@ -85,4 +92,4 @@ class DashboardSubscriber : public IDataSubscriber {
 
 } // namespace DataManagement
 
-#endif /* __DASHBOARD_SUBSCRIBER_HPP__ */
+#endif /*__DASHBOARDSUBSCRIBER_HPP__*/

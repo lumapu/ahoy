@@ -1,10 +1,12 @@
 //-----------------------------------------------------------------------------
-// 2023 Ahoy, https://ahoydtu.de
-// Creative Commons - http://creativecommons.org/licenses/by-nc-sa/3.0/de/
+// Ahoy, https://ahoydtu.de
+// Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
 //-----------------------------------------------------------------------------
 
-#ifndef __HELPER_H__
-#define __HELPER_H__
+#pragma once
+
+#ifndef __HELPER_HPP__
+#define __HELPER_HPP__
 
 #include <Arduino.h>
 #include <cstdint>
@@ -50,4 +52,4 @@ namespace ah {
     float readTemperature();
 }
 
-#endif /*__HELPER_H__*/
+#endif /*__HELPER_HPP__*/

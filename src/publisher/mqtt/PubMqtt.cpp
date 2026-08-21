@@ -4,16 +4,17 @@
 //-----------------------------------------------------------------------------
 
 #if defined(ENABLE_MQTT)
-#include "PubMqtt.hpp"
-#include "../../version.h"
-#include "../../utils/Scheduler.hpp"
-#include "../../utils/mqttHelper.h"
+
+#include "publisher/mqtt/PubMqtt.hpp"
+#include "version.h"
+#include "utils/Scheduler.hpp"
+#include "utils/mqttHelper.h"
 #if defined(ENABLE_COMPONENT_TIMER)
 #include <esp_timer.h>
-#endif
+#endif /*ENABLE_COMPONENT_TIMER*/
 
-#include "../../hm/common/InverterDataFields.hpp"
-#include "../../hm/common/ParserHelper.hpp"
+#include "hm/common/InverterDataFields.hpp"
+#include "hm/common/ParserHelper.hpp"
 
 PubMqtt::PubMqtt(IApp* app, HmSystem* sys, SubscriptionCb subscriptionCb)
     : Component(Type::Mqtt)
@@ -546,4 +547,4 @@ void PubMqtt::onDataUpdate(std::map<DataManagement::SubscriptionTopic, DataManag
     }
 }
 
-#endif // ENABLE_MQTT
+#endif /*ENABLE_MQTT*/

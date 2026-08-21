@@ -5,6 +5,9 @@
 
 #pragma once
 
+#ifndef __HTTPHEADERPARSER_HPP__
+#define __HTTPHEADERPARSER_HPP__
+
 #include <string>
 #include <optional>
 #include <algorithm>
@@ -95,3 +98,5 @@ inline std::optional<ParsedHeaders> tryParse(const std::string& response) {
 }
 
 } // namespace HttpHeaderParser
+
+#endif /*__HTTPHEADERPARSER_HPP__*/

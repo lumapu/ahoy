@@ -1,9 +1,14 @@
-#include "DataRegistry.hpp"
+//-----------------------------------------------------------------------------
+// Ahoy, https://ahoydtu.de
+// Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
+//-----------------------------------------------------------------------------
+
+#include "dataManager/DataRegistry.hpp"
 #include <Arduino.h>
 #include <algorithm>
 
-#include "../utils/Scheduler.hpp"
-#include "../utils/DebugPrint.hpp"
+#include "utils/Scheduler.hpp"
+#include "utils/DebugPrint.hpp"
 
 namespace DataManagement {
 

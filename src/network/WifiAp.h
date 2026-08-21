@@ -3,10 +3,12 @@
 // Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
 //-----------------------------------------------------------------------------
 
-#ifndef __WIFI_AP_H__
-#define __WIFI_AP_H__
+#pragma once
 
-#include "NetworkConfig.h"
+#ifndef __WIFIAP_HPP__
+#define __WIFIAP_HPP__
+
+#include "network/NetworkConfig.h"
 
 class WifiAp {
     public:
@@ -30,4 +32,4 @@ class WifiAp {
         uint32_t lastDnsProcess;
 };
 
-#endif /*__WIFI_AP_H__*/
+#endif /*__WIFIAP_HPP__*/

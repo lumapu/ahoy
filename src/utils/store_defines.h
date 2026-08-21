@@ -3,10 +3,12 @@
 // Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
 //-----------------------------------------------------------------------------
 
-#if defined(ENABLE_UTIL_STORE)
+#pragma once
 
-#ifndef STORE_DEFINES
-#define STORE_DEFINES
+#ifndef __STORE_DEFINES_HPP__
+#define __STORE_DEFINES_HPP__
+
+#if defined(ENABLE_UTIL_STORE)
 
 #define STORE_STATE 0x00
 #define STORE_STATE__OK 0x01
@@ -21,6 +23,6 @@
 
 #define STORE_END 0x255
 
-#endif /*STORE_DEFINES*/
-
 #endif /*ENABLE_UTIL_STORE*/
+
+#endif /*__STORE_DEFINES_HPP__*/

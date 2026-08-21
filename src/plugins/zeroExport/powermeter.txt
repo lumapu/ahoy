@@ -1,12 +1,10 @@
-//TODO:
-//- setup.html (Power + Sleep-Spalte Value) refresh einbauen (ticker)
-
-
-
 //-----------------------------------------------------------------------------
-// 2024 Ahoy, https://ahoydtu.de
+// Ahoy, https://ahoydtu.de
 // Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
 //-----------------------------------------------------------------------------
+
+//TODO:
+//- setup.html (Power + Sleep-Spalte Value) refresh einbauen (ticker)
 
 Shelly
 ======

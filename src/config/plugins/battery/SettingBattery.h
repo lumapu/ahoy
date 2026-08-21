@@ -1,16 +1,16 @@
 //-----------------------------------------------------------------------------
 // Ahoy, https://ahoydtu.de
-// Creative Commons - http://creativecommons.org/licenses/by-nc-sa/4.0/deed
+// Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
 //-----------------------------------------------------------------------------
-
-#if defined(ENABLE_PLUGIN_BATTERY)
-
-#ifndef __SETTING_ENABLE_PLUGIN_BATTERY_H__
-#define __SETTING_ENABLE_PLUGIN_BATTERY_H__
 
 #pragma once
 
-#include "../../SettingBase.h"
+#ifndef __SETTINGSBATTERY_HPP__
+#define __SETTINGSBATTERY_HPP__
+
+#if defined(ENABLE_PLUGIN_BATTERY)
+
+#include "config/SettingBase.h"
 
 class SettingBattery : public SettingBase {
     public:
@@ -29,6 +29,6 @@ class SettingBattery : public SettingBase {
         bool debug;
 };
 
-#endif /*__SETTING_ENABLE_PLUGIN_BATTERY_H__*/
+#endif /*ENABLE_PLUGIN_BATTERY*/
 
-#endif /*#if defined(ENABLE_PLUGIN_BATTERY)*/
+#endif /*__SETTINGSBATTERY_HPP__*/

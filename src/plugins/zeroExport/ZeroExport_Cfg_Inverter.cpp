@@ -7,7 +7,7 @@
 
 
 
-#include "ZeroExport_Cfg_Inverter.h"
+#include "plugins/zeroExport/ZeroExport_Cfg_Inverter.h"
 
 
 
@@ -52,4 +52,4 @@ uint8_t ZeroExport_Cfg_Inverter::getId() {
 
 
 
-#endif /* #if defined(ENABLE_PLUGIN_ZEROEXPORT) */
+#endif /*ENABLE_PLUGIN_ZEROEXPORT*/

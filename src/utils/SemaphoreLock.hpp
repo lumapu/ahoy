@@ -3,12 +3,12 @@
 // Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
 //-----------------------------------------------------------------------------
 
-#ifndef __SEMAPHORE_LOCK_HPP__
-#define __SEMAPHORE_LOCK_HPP__
-
 #pragma once
 
-#include "freertos/semphr.h"
+#ifndef __SEMAPHORELOCK_HPP__
+#define __SEMAPHORELOCK_HPP__
+
+#include <freertos/semphr.h>
 
 // RAII guard
 class SemaphoreLock {
@@ -34,4 +34,4 @@ class SemaphoreLock {
         bool acquired;
 };
 
-#endif /* __SEMAPHORE_LOCK_HPP__ */
+#endif /*__SEMAPHORELOCK_HPP__*/

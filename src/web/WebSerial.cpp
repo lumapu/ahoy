@@ -1,12 +1,15 @@
 //-----------------------------------------------------------------------------
-// Ahoy, https://github.com/lumpapu/ahoy
-// Creative Commons - http://creativecommons.org/licenses/by-nc-sa/4.0/deed
+// Ahoy, https://ahoydtu.de
+// Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
 //-----------------------------------------------------------------------------
-#if defined (FEATURE_WEBSERIAL)
 
-#include "WebSerial.hpp"
-#include "AsyncJson.h"
-#include "../utils/Scheduler.hpp"
+#if defined(FEATURE_WEBSERIAL)
+
+#include "web/WebSerial.hpp"
+
+#include <AsyncJson.h>
+
+#include "utils/Scheduler.hpp"
 
 WebSerial::WebSerial(Callback send2Websocket)
     : Component(Type::Webserial)
@@ -100,4 +103,4 @@ void WebSerial::setNetworkState(bool connected) {
     this->networkState = connected;
 }
 
-#endif
+#endif /*FEATURE_WEBSERIAL*/

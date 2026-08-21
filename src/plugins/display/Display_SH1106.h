@@ -1,10 +1,12 @@
 //-----------------------------------------------------------------------------
-// Ahoy, https://github.com/lumpapu/ahoy
-// Creative Commons - http://creativecommons.org/licenses/by-nc-sa/4.0/deed
+// Ahoy, https://ahoydtu.de
+// Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
 //-----------------------------------------------------------------------------
 
-#ifndef __DISPLAY_SH1106__
-#define __DISPLAY_SH1106__
+#pragma once
+
+#ifndef __DISPLAY_SH1106_HPP__
+#define __DISPLAY_SH1106_HPP__
 
 #if defined(ENABLE_PLUGIN_DISPLAY)
 
@@ -27,8 +29,8 @@
 #endif
 
 #include <Wire.h>
-#include "../../appInterface.h"
-#include "../../config/Settings.h"
+#include "appInterface.h"
+#include "config/Settings.h"
 
 #define SH1106_DISPLAY_WIDTH    128
 #define SH1106_DISPLAY_HEIGHT   64
@@ -296,4 +298,4 @@ private:
 
 #endif /*ENABLE_PLUGIN_DISPLAY*/
 
-#endif /*__DISPLAY_SH1106__*/
+#endif /*__DISPLAY_SH1106_HPP__*/

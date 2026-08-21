@@ -5,8 +5,11 @@
 
 #pragma once
 
-#include "Update.h"
-#include "../IOtaFlasher.hpp"
+#ifndef __ESPOTAFLASHER_HPP__
+#define __ESPOTAFLASHER_HPP__
+
+#include <Update.h>
+#include "utils/HttpClient/platform/IOtaFlasher.hpp"
 
 class EspOtaFlasher : public IOtaFlasher {
 public:
@@ -26,3 +29,5 @@ public:
         return Update.errorString();
     }
 };
+
+#endif /*__ESPOTAFLASHER_HPP__*/

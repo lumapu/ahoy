@@ -1,10 +1,12 @@
 //-----------------------------------------------------------------------------
-// Ahoy, https://github.com/lumpapu/ahoy
-// Creative Commons - http://creativecommons.org/licenses/by-nc-sa/4.0/deed
+// Ahoy, https://ahoydtu.de
+// Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
 //-----------------------------------------------------------------------------
 
-#ifndef __RADIO_H__
-#define __RADIO_H__
+#pragma once
+
+#ifndef __RADIO_HPP__
+#define __RADIO_HPP__
 
 #define TX_GET_RF_VERSION        0x06
 #define TX_REQ_SET_GRID_PROFILE  0x0A
@@ -18,15 +20,15 @@
 #include <queue>
 #include <memory>
 
-#include "../core/Component.hpp"
-#include "../utils/DebugPrint.hpp"
-#include "../defines.h"
-#include "../config/config.h"
-#include "../utils/crc.h"
-#include "../utils/helper.h"
-#include "../utils/timemonitor.h"
+#include "core/Component.hpp"
+#include "utils/DebugPrint.hpp"
+#include "defines.h"
+#include "config/config.h"
+#include "utils/crc.h"
+#include "utils/helper.h"
+#include "utils/timemonitor.h"
 
-#include "common/AhoyTypes.hpp"
+#include "hm/common/AhoyTypes.hpp"
 
 
 // forward declaration of inverter class
@@ -126,4 +128,4 @@ class Radio : public Component {
         MultiFrameRequest multiFrameRequest;
 };
 
-#endif /*__RADIO_H__*/
+#endif /*__RADIO_HPP__*/

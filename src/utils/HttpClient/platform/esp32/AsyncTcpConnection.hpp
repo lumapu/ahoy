@@ -5,8 +5,11 @@
 
 #pragma once
 
+#ifndef __ASYNCTCPCONNECTION_HPP__
+#define __ASYNCTCPCONNECTION_HPP__
+
 #include <AsyncTCP.h>
-#include "../ITcpConnection.hpp"
+#include "utils/HttpClient/platform/ITcpConnection.hpp"
 
 // Wraps an AsyncClient* as ITcpConnection.
 // Owns the AsyncClient via raw pointer; clears all callbacks in destructor
@@ -95,3 +98,5 @@ private:
     ErrorCallback      mOnError;
     DisconnectCallback mOnDisconnect;
 };
+
+#endif /*__ASYNCTCPCONNECTION_HPP__*/

@@ -1,7 +1,12 @@
-#ifndef __COMPONENT_HPP__
-#define __COMPONENT_HPP__
+//-----------------------------------------------------------------------------
+// Ahoy, https://ahoydtu.de
+// Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
+//-----------------------------------------------------------------------------
 
 #pragma once
+
+#ifndef __COMPONENT_HPP__
+#define __COMPONENT_HPP__
 
 #include <cstdint>
 #include <Arduino.h>
@@ -111,4 +116,4 @@ class Component {
         std::function<void()> lastWillCallback;
 };
 
-#endif
+#endif /*__COMPONENT_HPP__*/

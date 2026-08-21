@@ -3,16 +3,18 @@
 // Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
 //-----------------------------------------------------------------------------
 
-#if defined(ENABLE_PLUGIN_ZEROEXPORT)
+#pragma once
 
-#ifndef __ZEROEXPORT_CFG_INVERTER_H__
-#define __ZEROEXPORT_CFG_INVERTER_H__
+#ifndef __ZEROEXPORT_CFG_INVERTER_HPP__
+#define __ZEROEXPORT_CFG_INVERTER_HPP__
+
+#if defined(ENABLE_PLUGIN_ZEROEXPORT)
 
 #include <cstdint>
 
-#include "../powermeter/Powermeter_Type.h"
-#include "../powermeter/PowermeterCfg.hpp"
-#include "ZeroExport_Type.h"
+#include "plugins/powermeter/Powermeter_Type.h"
+#include "plugins/powermeter/PowermeterCfg.hpp"
+#include "plugins/zeroExport/ZeroExport_Type.h"
 
 class ZeroExport_Cfg_Inverter {
     public:
@@ -52,6 +54,6 @@ class ZeroExport_Cfg_Inverter {
         // uint16_t powerMaxTemperature;
 };
 
-#endif /*__ZEROEXPORT_CFG_INVERTER_H__*/
-
 #endif /*ENABLE_PLUGIN_ZEROEXPORT*/
+
+#endif /*__ZEROEXPORT_CFG_INVERTER_HPP__*/

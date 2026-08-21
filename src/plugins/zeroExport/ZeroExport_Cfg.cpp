@@ -9,7 +9,7 @@
 
 #include <algorithm>
 #include <cstring>
-#include "ZeroExport_Cfg.h"
+#include "plugins/zeroExport/ZeroExport_Cfg.h"
 #include <esp_task_wdt.h>
 
 
@@ -287,4 +287,4 @@ uint8_t ZeroExport_Cfg::getPowerNewValues(Powermeter_DataField target) {
 
 
 
-#endif /* #if defined(ENABLE_PLUGIN_ZEROEXPORT) */
+#endif /*ENABLE_PLUGIN_ZEROEXPORT*/

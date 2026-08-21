@@ -3,10 +3,12 @@
 // Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
 //-----------------------------------------------------------------------------
 
-#if defined(ENABLE_PLUGIN_CASHFLOW)
+#pragma once
 
-#ifndef __ENABLE_PLUGIN_CASHFLOW_HPP__
-#define __ENABLE_PLUGIN_CASHFLOW_HPP__
+#ifndef __CASHFLOW_HPP__
+#define __CASHFLOW_HPP__
+
+#if defined(ENABLE_PLUGIN_CASHFLOW)
 
 //#include <vector>
 //#include <memory>
@@ -14,20 +16,20 @@
 #include <array>
 #include <map>
 
-#include "../../core/Component.hpp"
+#include "core/Component.hpp"
 
 #include "CashflowCfg.h"
 
-#include "../../config/plugins/cashflow/SettingCashflow.h"
+#include "config/plugins/cashflow/SettingCashflow.h"
 
 #if defined(ENABLE_MQTT)
-//    #include "../../utils/mqttHelper.h"
-    #include "../../publisher/mqtt/PubMqtt.hpp"
+//    #include "utils/mqttHelper.h"
+    #include "publisher/mqtt/PubMqtt.hpp"
 #endif
 
-#include "../../utils/ConfigRegistry.hpp"
-#include "../../utils/HttpClient/HttpClientQueue.hpp"
-//#include "../JsonHelper.hpp"
+#include "utils/ConfigRegistry.hpp"
+#include "utils/HttpClient/HttpClientQueue.hpp"
+//#include "plugins/JsonHelper.hpp"
 
 //using namespace jsonHelper;
 
@@ -90,6 +92,6 @@ class Cashflow : public Component, public ConfigRegistry<CashflowCfg> {
 
 };
 
-#endif /*__ENABLE_PLUGIN_CASHFLOW_HPP__*/
+#endif /*ENABLE_PLUGIN_CASHFLOW*/
 
-#endif /*#if defined(ENABLE_PLUGIN_CASHFLOW)*/
+#endif /*__CASHFLOW_HPP__*/

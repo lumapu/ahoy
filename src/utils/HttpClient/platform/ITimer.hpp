@@ -5,6 +5,9 @@
 
 #pragma once
 
+#ifndef __ITIMER_HPP__
+#define __ITIMER_HPP__
+
 #include <cstdint>
 
 // Abstraction over millis() and yield() — injectable for deterministic tests.
@@ -14,3 +17,5 @@ public:
     virtual uint32_t now() const = 0;
     virtual void yield() = 0;
 };
+
+#endif /*__ITIMER_HPP__*/

@@ -1,14 +1,14 @@
 //-----------------------------------------------------------------------------
-// 2025 Ahoy, https://ahoydtu.de
-// Creative Commons - http://creativecommons.org/licenses/by-nc-sa/4.0/deed
+// Ahoy, https://ahoydtu.de
+// Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
 //-----------------------------------------------------------------------------
 
-#ifndef __SETTING_SUN_H__
-#define __SETTING_SUN_H__
-
-#include "SettingBase.h"
-
 #pragma once
+
+#ifndef __SETTINGSUN_HPP__
+#define __SETTINGSUN_HPP__
+
+#include "config/SettingBase.h"
 
 class SettingSun : public SettingBase {
     private: /*types*/
@@ -31,4 +31,4 @@ class SettingSun : public SettingBase {
         int16_t offsetSecEvening;
 };
 
-#endif /*__SETTING_SUN_H__*/
+#endif /*__SETTINGSUN_HPP__*/

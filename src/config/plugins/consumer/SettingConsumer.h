@@ -1,16 +1,16 @@
 //-----------------------------------------------------------------------------
 // Ahoy, https://ahoydtu.de
-// Creative Commons - http://creativecommons.org/licenses/by-nc-sa/4.0/deed
+// Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
 //-----------------------------------------------------------------------------
-
-#if defined(ENABLE_PLUGIN_CONSUMER) && defined(ENABLE_MQTT)
-
-#ifndef __SETTING_ENABLE_PLUGIN_CONSUMER_H__
-#define __SETTING_ENABLE_PLUGIN_CONSUMER_H__
 
 #pragma once
 
-#include "../../SettingBase.h"
+#ifndef __SETTINGSCONSUMER_HPP__
+#define __SETTINGSCONSUMER_HPP__
+
+#if defined(ENABLE_PLUGIN_CONSUMER) && defined(ENABLE_MQTT)
+
+#include "config/SettingBase.h"
 
 class SettingConsumer : public SettingBase {
     public:
@@ -29,6 +29,6 @@ class SettingConsumer : public SettingBase {
         bool debug;
 };
 
-#endif /*__SETTING_ENABLE_PLUGIN_CONSUMER_H__*/
+#endif /*ENABLE_PLUGIN_CONSUMER*/
 
-#endif /*#if defined(ENABLE_PLUGIN_CONSUMER)*/
+#endif /*__SETTINGSCONSUMER_HPP__*/

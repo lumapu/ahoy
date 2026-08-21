@@ -3,11 +3,14 @@
 // Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
 //-----------------------------------------------------------------------------
 
-#ifndef __APP_H__
-#define __APP_H__
+#pragma once
+
+#ifndef __APP_HPP__
+#define __APP_HPP__
 
 #include <Arduino.h>
 #include <ArduinoJson.h>
+
 #if defined(ESP32)
 #include <esp_task_wdt.h>
 #warning "TempFix für Fehlersuche Watchdog"
@@ -667,6 +670,6 @@ class app : public IApp, ComponentControl {
         #if defined(ENABLE_SIMULATOR)
         Simulator simulator;
         #endif /*ENABLE_SIMULATOR*/
-    };
+};
 
-#endif /*__APP_H__*/
+#endif /*__APP_HPP__*/

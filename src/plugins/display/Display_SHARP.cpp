@@ -1,23 +1,23 @@
 //-----------------------------------------------------------------------------
-// Ahoy, https://github.com/lumpapu/ahoy
-// Creative Commons - http://creativecommons.org/licenses/by-nc-sa/4.0/deed
+// Ahoy, https://ahoydtu.de
+// Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
 //-----------------------------------------------------------------------------
 
 #if defined(ENABLE_PLUGIN_DISPLAY)
 
 #if defined(ENABLE_PLUGIN_DISPLAY_TYPE_SPI_SHARP)
 
-#include "Display_SHARP.h"
+#include "plugins/display/Display_SHARP.h"
 
 #if defined(ESP32)
-#include "../../utils/helper.h"
-#include "../../utils/Scheduler.hpp"
-#include "imagedata.h"
-#include "../../defines.h"
-#include "../../version.h"
-#include "../plugin_lang.h"
+#include "utils/helper.h"
+#include "utils/Scheduler.hpp"
+#include "plugins/display/imagedata.h"
+#include "defines.h"
+#include "version.h"
+#include "plugins/plugin_lang.h"
 // Für IApp-Interface Zugriff
-#include "../../appInterface.h"
+#include "appInterface.h"
 
 // LANDSCAPE Layout (400x240) - Wie bisher
 const DisplaySHARP::DisplayRegion DisplaySHARP::HEADER_REGION_LANDSCAPE = {0, 0, 400, 30};

@@ -3,10 +3,12 @@
 // Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
 //-----------------------------------------------------------------------------
 
-#if defined(ENABLE_PLUGIN_POWERMETER)
+#pragma once
 
-#ifndef __POWERMETER_TYPE_H__
-#define __POWERMETER_TYPE_H__
+#ifndef __POWERMETER_TYPE_HPP__
+#define __POWERMETER_TYPE_HPP__
+
+#if defined(ENABLE_PLUGIN_POWERMETER)
 
 #include <cstdint>
 
@@ -21,6 +23,6 @@ enum class Powermeter_DataField : uint8_t {
     All = 0xFF
 };
 
-#endif /*__POWERMETER_TYPE_H__*/
-
 #endif /*ENABLE_PLUGIN_POWERMETER*/
+
+#endif /*__POWERMETER_TYPE_HPP__*/

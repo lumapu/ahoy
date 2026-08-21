@@ -1,12 +1,12 @@
 //-----------------------------------------------------------------------------
-// Ahoy, https://github.com/lumpapu/ahoy
-// Creative Commons - http://creativecommons.org/licenses/by-nc-sa/4.0/deed
+// Ahoy, https://ahoydtu.de
+// Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
 //-----------------------------------------------------------------------------
 
-#include "Communication.hpp"
+#include "hm/Communication.hpp"
 #include "utils/Scheduler.hpp"
 
-#include "AhoyAlarmParser.hpp"
+#include "hm/AhoyAlarmParser.hpp"
 
 Communication::Communication()
     : CommQueue()

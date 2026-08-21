@@ -3,30 +3,32 @@
 // Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
 //-----------------------------------------------------------------------------
 
-#if defined(ENABLE_PLUGIN_BATTERY)
+#pragma once
 
-#ifndef __BATTERY_H__
-#define __BATTERY_H__
+#ifndef __BATTERY_HPP__
+#define __BATTERY_HPP__
+
+#if defined(ENABLE_PLUGIN_BATTERY)
 
 #include <vector>
 #include <memory>
 #include <functional>
 
-#include "../../core/Component.hpp"
+#include "core/Component.hpp"
 
-#include "Battery_Cfg.h"
-#include "../../utils/ConfigRegistry.hpp"
-#include "../../utils/HttpClient/HttpClientQueue.hpp"
-#include "../../utils/mqttHelper.h"
+#include "config/SettingMqtt.h"
+#include "config/plugins/battery/SettingBattery.h"
+
+#include "plugins/battery/Battery_Cfg.h"
+#include "plugins/JsonHelper.hpp"
+
+#include "utils/ConfigRegistry.hpp"
+#include "utils/HttpClient/HttpClientQueue.hpp"
+#include "utils/mqttHelper.h"
+
+#include "publisher/mqtt/PubMqtt.hpp"
 
 //#include "utils/store.hpp"
-
-#include "../../config/plugins/battery/SettingBattery.h"
-
-#include "../../config/SettingMqtt.h"
-#include "../../publisher/mqtt/PubMqtt.hpp"
-
-#include "../JsonHelper.hpp"
 
 using namespace mqttHelper;
 
@@ -77,6 +79,6 @@ class Battery : public Component, public ConfigRegistry<BatteryCfg> {
 //        StaticSemaphore_t mutex_buffer;
 };
 
-#endif /*__BATTERY_H__*/
+#endif /*ENABLE_PLUGIN_BATTERY*/
 
-#endif /* #if defined(ENABLE_PLUGIN_BATTERY) */
+#endif /*__BATTERY_HPP__*/

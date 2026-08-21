@@ -1,9 +1,9 @@
 //-----------------------------------------------------------------------------
-// 2025 Ahoy, https://github.com/lumpapu/ahoy
-// Creative Commons - http://creativecommons.org/licenses/by-nc-sa/4.0/deed
+// Ahoy, https://ahoydtu.de
+// Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
 //-----------------------------------------------------------------------------
 
-#include "crc.h"
+#include "utils/crc.h"
 
 namespace ah {
     uint8_t crc8(uint8_t buf[], uint8_t len) {

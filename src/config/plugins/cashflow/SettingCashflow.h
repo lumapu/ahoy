@@ -1,16 +1,16 @@
 //-----------------------------------------------------------------------------
 // Ahoy, https://ahoydtu.de
-// Creative Commons - http://creativecommons.org/licenses/by-nc-sa/4.0/deed
+// Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
 //-----------------------------------------------------------------------------
-
-#if defined(ENABLE_PLUGIN_CASHFLOW)
-
-#ifndef __SETTING_ENABLE_PLUGIN_CASHFLOW_H__
-#define __SETTING_ENABLE_PLUGIN_CASHFLOW_H__
 
 #pragma once
 
-#include "../../SettingBase.h"
+#ifndef __SETTINGSCASHFLOW_HPP__
+#define __SETTINGSCASHFLOW_HPP__
+
+#if defined(ENABLE_PLUGIN_CASHFLOW)
+
+#include "config/SettingBase.h"
 
 class SettingCashflow : public SettingBase {
     public:
@@ -30,6 +30,6 @@ class SettingCashflow : public SettingBase {
 //        bool mqttSendData;
 };
 
-#endif /*__SETTING_ENABLE_PLUGIN_CASHFLOW_H__*/
+#endif /*ENABLE_PLUGIN_CASHFLOW*/
 
-#endif /*#if defined(ENABLE_PLUGIN_CASHFLOW)*/
+#endif /*__SETTINGSCASHFLOW_HPP__*/

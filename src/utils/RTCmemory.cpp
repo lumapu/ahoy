@@ -10,9 +10,9 @@
 #include <Arduino.h>
 #include <esp32/rtc.h>
 
-#include "RTCmemory.h"
+#include "utils/RTCmemory.h"
 
-#include "DebugPrint.hpp"
+#include "utils/DebugPrint.hpp"
 
 
 

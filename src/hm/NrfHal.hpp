@@ -1,14 +1,14 @@
 //-----------------------------------------------------------------------------
-// Ahoy, https://github.com/lumpapu/ahoy
-// Creative Commons - http://creativecommons.org/licenses/by-nc-sa/4.0/deed
+// Ahoy, https://ahoydtu.de
+// Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
 //-----------------------------------------------------------------------------
-
-#ifndef __NRF_HAL_H__
-#define __NRF_HAL_H__
 
 #pragma once
 
-#include "../utils/SpiPatcher.h"
+#ifndef __NRFHAL_HPP__
+#define __NRFHAL_HPP__
+
+#include "utils/SpiPatcher.h"
 #include <esp_rom_gpio.h>
 #include <RF24.h>
 
@@ -233,4 +233,4 @@ class NrfHal: public RF24_hal, public SpiPatcherHandle {
         bool initialized;
 };
 
-#endif /*__NRF_HAL_H__*/
+#endif /*__NRFHAL_HPP__*/

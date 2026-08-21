@@ -1,21 +1,23 @@
 //-----------------------------------------------------------------------------
-// Ahoy, https://github.com/lumpapu/ahoy
-// Creative Commons - http://creativecommons.org/licenses/by-nc-sa/4.0/deed
+// Ahoy, https://ahoydtu.de
+// Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
 //-----------------------------------------------------------------------------
 
-#ifndef __COMMUNICATION_H__
-#define __COMMUNICATION_H__
+#pragma once
+
+#ifndef __COMMUNICATION_HPP__
+#define __COMMUNICATION_HPP__
 
 #include <array>
-#include "../core/Component.hpp"
-#include "common/AhoyTypes.hpp" // e.g. AhoyLib::Serial
-#include "CommQueue.hpp"
-#include "InverterProcessor.hpp"
+#include "core/Component.hpp"
+#include "hm/common/AhoyTypes.hpp" // e.g. AhoyLib::Serial
+#include "hm/CommQueue.hpp"
+#include "hm/InverterProcessor.hpp"
 #include <Arduino.h>
-#include "../utils/crc.h"
-#include "../utils/timemonitor.h"
-#include "../hm/Radio.hpp"
-#include "../dataManager/DataStore.hpp"
+#include "utils/crc.h"
+#include "utils/timemonitor.h"
+#include "hm/Radio.hpp"
+#include "dataManager/DataStore.hpp"
 
 class Communication : public CommQueue, public Component {
     public: /* types */
@@ -134,4 +136,4 @@ class Communication : public CommQueue, public Component {
         bool printSequenceDuration;
 };
 
-#endif /*__COMMUNICATION_H__*/
+#endif /*__COMMUNICATION_HPP__*/

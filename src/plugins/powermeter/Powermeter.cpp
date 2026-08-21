@@ -7,7 +7,7 @@
 
 
 
-#include "Powermeter.hpp"
+#include "plugins/powermeter/Powermeter.hpp"
 
 #if defined(ENABLE_PLUGIN_POWERMETER_TYPE_TIBBER)
     #include <sml.h>

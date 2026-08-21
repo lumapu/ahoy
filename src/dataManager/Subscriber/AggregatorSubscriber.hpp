@@ -1,14 +1,21 @@
-#ifndef __AGGREGATOR_SUBSCRIBER_HPP__
-#define __AGGREGATOR_SUBSCRIBER_HPP__
+//-----------------------------------------------------------------------------
+// Ahoy, https://ahoydtu.de
+// Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
+//-----------------------------------------------------------------------------
+
+#pragma once
+
+#ifndef __AGGREGATORSUBSCRIBER_HPP__
+#define __AGGREGATORSUBSCRIBER_HPP__
 
 #include <algorithm>
 #include <functional>
 #include <map>
 #include <vector>
 
-#include "IDataSubscriber.hpp"
-#include "../DataStore.hpp"
-#include "../SubscriptionTopic.hpp"
+#include "dataManager/Subscriber/IDataSubscriber.hpp"
+#include "dataManager/DataStore.hpp"
+#include "dataManager/SubscriptionTopic.hpp"
 
 namespace DataManagement {
 
@@ -95,4 +102,4 @@ class AggregatorSubscriber : public IDataSubscriber {
 
 } // namespace DataManagement
 
-#endif /* __AGGREGATOR_SUBSCRIBER_HPP__ */
+#endif /*__AGGREGATORSUBSCRIBER_HPP__*/

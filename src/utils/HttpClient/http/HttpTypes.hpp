@@ -5,6 +5,9 @@
 
 #pragma once
 
+#ifndef __HTTPTYPES_HPP__
+#define __HTTPTYPES_HPP__
+
 #include <functional>
 #include <string>
 #include <atomic>
@@ -65,3 +68,5 @@ class SlotGuard {
         std::atomic<uint8_t>* slots;
         bool active;
 };
+
+#endif /*__HTTPTYPES_HPP__*/

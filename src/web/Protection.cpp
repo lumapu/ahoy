@@ -1,9 +1,10 @@
 //-----------------------------------------------------------------------------
-// Ahoy, https://github.com/lumpapu/ahoy
+// Ahoy, https://ahoydtu.de
 // Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
 //-----------------------------------------------------------------------------
 
-#include "Protection.h"
+#include "web/Protection.h"
+
 Protection *Protection::instance = nullptr;
 
 Protection::Protection(const std::string pwd)

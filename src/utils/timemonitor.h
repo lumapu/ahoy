@@ -12,8 +12,11 @@
  * Class declaration for TimeMonitor
  */
 
-#ifndef __TIMEMONITOR_H__
-#define __TIMEMONITOR_H__
+
+#pragma once
+
+#ifndef __TIMEMONITOR_HPP__
+#define __TIMEMONITOR_HPP__
 
 #include <Arduino.h>
 
@@ -128,4 +131,4 @@ class TimeMonitor {
         bool     started;   // start/stop state of the TimeMonitor
 };
 
-#endif
+#endif /*__TIMEMONITOR_HPP__*/

@@ -3,10 +3,10 @@
 // Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
 //-----------------------------------------------------------------------------
 
-#ifndef __CONFIG_REGISTRY_HPP__
-#define __CONFIG_REGISTRY_HPP__
-
 #pragma once
+
+#ifndef __CONFIGREGISTRY_HPP__
+#define __CONFIGREGISTRY_HPP__
 
 #include <vector>
 #include <queue>
@@ -122,4 +122,4 @@ class ConfigRegistry {
         std::queue<std::pair<std::unique_ptr<T>, uint32_t>> deferredCfgDeletes;
 };
 
-#endif /* __CONFIG_REGISTRY_HPP__ */
+#endif /*__CONFIGREGISTRY_HPP__*/

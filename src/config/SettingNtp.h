@@ -1,14 +1,14 @@
 //-----------------------------------------------------------------------------
-// 2025 Ahoy, https://ahoydtu.de
-// Creative Commons - http://creativecommons.org/licenses/by-nc-sa/4.0/deed
+// Ahoy, https://ahoydtu.de
+// Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
 //-----------------------------------------------------------------------------
 
-#ifndef __SETTING_NTP_H__
-#define __SETTING_NTP_H__
-
-#include "SettingBase.h"
-
 #pragma once
+
+#ifndef __SETTINGNTP_HPP__
+#define __SETTINGNTP_HPP__
+
+#include "config/SettingBase.h"
 
 class SettingNtp : public SettingBase {
     public:
@@ -26,4 +26,4 @@ class SettingNtp : public SettingBase {
         uint16_t interval; // in minutes
 };
 
-#endif /*__SETTING_NTP_H__*/
+#endif /*__SETTINGNTP_HPP__*/

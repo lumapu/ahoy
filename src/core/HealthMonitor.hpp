@@ -1,4 +1,13 @@
+//-----------------------------------------------------------------------------
+// Ahoy, https://ahoydtu.de
+// Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
+//-----------------------------------------------------------------------------
+
 #pragma once
+
+#ifndef __HEALTHMONITOR_HPP__
+#define __HEALTHMONITOR_HPP__
+
 #include <Arduino.h>
 #include <ArduinoJson.h>
 
@@ -113,3 +122,5 @@ class HealthMonitor {
         uint32_t lastLpsCalcMillis;
         uint32_t currentLps;
 };
+
+#endif /*__HEALTHMONITOR_HPP__*/

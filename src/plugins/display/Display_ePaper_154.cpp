@@ -1,22 +1,22 @@
 //-----------------------------------------------------------------------------
-// Ahoy, https://github.com/lumpapu/ahoy
-// Creative Commons - http://creativecommons.org/licenses/by-nc-sa/4.0/deed
+// Ahoy, https://ahoydtu.de
+// Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
 //-----------------------------------------------------------------------------
 
 #if defined(ENABLE_PLUGIN_DISPLAY)
 
 #if defined(ENABLE_PLUGIN_DISPLAY_TYPE_SPI_EPAPER_154)
 
-#include "Display_ePaper_154.h"
+#include "plugins/display/Display_ePaper_154.h"
 
 #if defined(ESP32)
-#include "../../utils/helper.h"
-#include "../../utils/Scheduler.hpp"
-#include "imagedata.h"
-#include "../../defines.h"
-#include "../../version.h"
-#include "../plugin_lang.h"
-#include "esp_task_wdt.h"
+#include "utils/helper.h"
+#include "utils/Scheduler.hpp"
+#include "plugins/display/imagedata.h"
+#include "defines.h"
+#include "version.h"
+#include "plugins/plugin_lang.h"
+#include <esp_task_wdt.h>
 
 static const uint32_t spiClk = 4000000;  // 4 MHz
 

@@ -1,16 +1,16 @@
 //-----------------------------------------------------------------------------
 // Ahoy, https://ahoydtu.de
-// Creative Commons - http://creativecommons.org/licenses/by-nc-sa/4.0/deed
+// Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
 //-----------------------------------------------------------------------------
 
 #if defined(ENABLE_PLUGIN_POWERMETER)
 
-#include "SettingPowermeter.h"
-#include <mbedtls/sha256.h>
-// TODO: Warum wird diese Bibliothek nicht in SettingPowermeter.h includiert?
+#include "config/plugins/powermeter/SettingPowermeter.h"
 
-#include "../../../plugins/powermeter/Powermeter.hpp"
-#include "../../../plugins/powermeter/PowermeterCfg.hpp"
+#include <mbedtls/sha256.h>
+
+#include "plugins/powermeter/Powermeter.hpp"
+#include "plugins/powermeter/PowermeterCfg.hpp"
 
 SettingPowermeter::SettingPowermeter()
     : enabled {false}
@@ -154,4 +154,4 @@ void SettingPowermeter::fromJson(JsonObject obj, bool fromFile) {
     }
 }
 
-#endif /* #if defined(ENABLE_PLUGIN_POWERMETER) */
+#endif /*ENABLE_PLUGIN_POWERMETER*/

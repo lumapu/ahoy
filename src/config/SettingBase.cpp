@@ -1,6 +1,6 @@
 //-----------------------------------------------------------------------------
 // Ahoy, https://ahoydtu.de
-// Creative Commons - http://creativecommons.org/licenses/by-nc-sa/4.0/deed
+// Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
 //-----------------------------------------------------------------------------
 
 #if defined(ESP32)
@@ -10,8 +10,8 @@
 #endif
 #include <algorithm>
 
-#include "SettingBase.h"
-#include "config.h"
+#include "config/SettingBase.h"
+#include "config/config.h"
 
 SettingBase::SettingBase() {}
 

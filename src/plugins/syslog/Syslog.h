@@ -1,26 +1,26 @@
 //-----------------------------------------------------------------------------
-// Ahoy, https://github.com/lumpapu/ahoy
-// Creative Commons - http://creativecommons.org/licenses/by-nc-sa/4.0/deed
+// Ahoy, https://ahoydtu.de
+// Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
 //-----------------------------------------------------------------------------
-
-#ifndef __SYSLOG_H__
-#define __SYSLOG_H__
 
 #pragma once
 
+#ifndef __SYSLOG_HPP__
+#define __SYSLOG_HPP__
+
+#ifdef ENABLE_PLUGIN_SYSLOG
+
 // #define ENABLE_PLUGIN_SYSLOG_DIAGNOSTICS
+
+// #define SYSLOG_CLIENT_USE_WATCHDOG
 
 #include <WiFi.h>
 #include <WiFiUdp.h>
 #include <atomic>
-#include "lwip/netif.h"
-#include "../../utils/DebugPrint.hpp"
+#include <lwip/netif.h>
+#include "utils/DebugPrint.hpp"
 
-//#include "../core/Component.hpp"
-
-#ifdef ENABLE_PLUGIN_SYSLOG
-
-// #define SYSLOG_CLIENT_USE_WATCHDOG
+// #include "core/Component.hpp"
 
 #define SYSLOG_BUF_SIZE 255
 
@@ -127,4 +127,4 @@ class DbgSyslog : public Component {
 
 #endif /*ENABLE_PLUGIN_SYSLOG*/
 
-#endif /*__SYSLOG_H__*/
+#endif /*__SYSLOG_HPP__*/

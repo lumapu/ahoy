@@ -3,21 +3,21 @@
 // Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
 //-----------------------------------------------------------------------------
 
-#ifndef __HTTP_REQUEST_CONTEXT_HPP__
-#define __HTTP_REQUEST_CONTEXT_HPP__
-
 #pragma once
+
+#ifndef __HTTPREQUESTCONTEXT_HPP__
+#define __HTTPREQUESTCONTEXT_HPP__
 
 #include <string>
 #include <atomic>
 #include <memory>
 
-#include "http/HttpTypes.hpp"
-#include "http/HttpHeaderParser.hpp"
-#include "http/HttpChunkedDecoder.hpp"
-#include "http/HttpRequestBuilder.hpp"
-#include "platform/ITcpConnection.hpp"
-#include "platform/IOtaFlasher.hpp"
+#include "utils/HttpClient/http/HttpTypes.hpp"
+#include "utils/HttpClient/http/HttpHeaderParser.hpp"
+#include "utils/HttpClient/http/HttpChunkedDecoder.hpp"
+#include "utils/HttpClient/http/HttpRequestBuilder.hpp"
+#include "utils/HttpClient/platform/ITcpConnection.hpp"
+#include "utils/HttpClient/platform/IOtaFlasher.hpp"
 
 class HttpRequestContext {
     public: /* types */
@@ -264,4 +264,4 @@ class HttpRequestContext {
         static inline std::atomic<uint32_t> nextId = 0;
 };
 
-#endif /* __HTTP_REQUEST_CONTEXT_HPP__ */
+#endif /*__HTTPREQUESTCONTEXT_HPP__*/

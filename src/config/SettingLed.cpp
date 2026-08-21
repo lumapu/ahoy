@@ -1,9 +1,9 @@
 //-----------------------------------------------------------------------------
-// 2025 Ahoy, https://ahoydtu.de
-// Creative Commons - http://creativecommons.org/licenses/by-nc-sa/4.0/deed
+// Ahoy, https://ahoydtu.de
+// Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
 //-----------------------------------------------------------------------------
 
-#include "SettingLed.h"
+#include "config/SettingLed.h"
 
 SettingLed::SettingLed()
     : led {LedOff, LedOff, LedOff}

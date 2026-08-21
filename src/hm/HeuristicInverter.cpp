@@ -1,14 +1,14 @@
 //-----------------------------------------------------------------------------
-// Ahoy, https://github.com/lumpapu/ahoy
-// Creative Commons - http://creativecommons.org/licenses/by-nc-sa/4.0/deed
+// Ahoy, https://ahoydtu.de
+// Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
 //-----------------------------------------------------------------------------
 
 #include <cstring>
-#include "HeuristicInverter.hpp"
-#include "HmInverter.hpp"
-#include "../utils/DebugPrint.hpp"
-#include "hmDefines.h"
-#include "NrfRadio.hpp"
+#include "hm/HeuristicInverter.hpp"
+#include "hm/HmInverter.hpp"
+#include "utils/DebugPrint.hpp"
+#include "hm/hmDefines.h"
+#include "hm/NrfRadio.hpp"
 
 HeuristicInverter::HeuristicInverter(Inverter& iv, bool enabled)
     : iv {iv}

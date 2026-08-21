@@ -1,14 +1,14 @@
 //-----------------------------------------------------------------------------
 // Ahoy, https://ahoydtu.de
-// Creative Commons - http://creativecommons.org/licenses/by-nc-sa/4.0/deed
+// Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
 //-----------------------------------------------------------------------------
 
 #if defined(ENABLE_PLUGIN_CASHFLOW)
 
-#include "SettingCashflow.h"
+#include "config/plugins/cashflow/SettingCashflow.h"
 
-#include "../../../plugins/cashflow/Cashflow.h"
-#include "../../../plugins/cashflow/CashflowCfg.h"
+#include "plugins/cashflow/Cashflow.h"
+#include "plugins/cashflow/CashflowCfg.h"
 
 SettingCashflow::SettingCashflow()
     : enabled {false}
@@ -128,4 +128,4 @@ void SettingCashflow::fromJson(JsonObject obj, bool fromFile) {
 //    }
 }
 
-#endif /*#if defined(ENABLE_PLUGIN_CASHFLOW)*/
+#endif /*ENABLE_PLUGIN_CASHFLOW*/

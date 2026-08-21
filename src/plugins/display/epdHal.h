@@ -1,12 +1,10 @@
 //-----------------------------------------------------------------------------
-// 2025 Ahoy, https://github.com/lumpapu/ahoy
-// Creative Commons - http://creativecommons.org/licenses/by-nc-sa/4.0/deed
+// Ahoy, https://ahoydtu.de
+// Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
 //-----------------------------------------------------------------------------
 
-#ifndef __EPD_HAL_H__
-#define __EPD_HAL_H__
-
 #pragma once
+
 #include "../../utils/SpiPatcher.h"
 #include <esp_rom_gpio.h>
 #include <GxEPD2_BW.h>
@@ -300,5 +298,3 @@ class epdHal: public GxEPD2_HalInterface, public SpiPatcherHandle {
         spi_device_handle_t spi;
         SpiPatcher *mSpiPatcher;
 };
-
-#endif /*__EPD_HAL_H__*/

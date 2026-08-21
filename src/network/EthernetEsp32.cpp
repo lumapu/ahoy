@@ -3,10 +3,10 @@
 // Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
 //-----------------------------------------------------------------------------
 
-#include "EthernetEsp32.h"
-#include "../utils/Scheduler.hpp"
-
 #if defined(ETHERNET)
+
+#include "network/EthernetEsp32.h"
+#include "utils/Scheduler.hpp"
 
 EthernetEsp32::EthernetEsp32()
     : mode { Mode::WIRELESS }

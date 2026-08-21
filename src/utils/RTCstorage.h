@@ -3,12 +3,12 @@
 // Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
 //-----------------------------------------------------------------------------
 
-#ifndef __UTIL_RTCSTORAGE_H__
-#define __UTIL_RTCSTORAGE_H__
+#pragma once
+
+#ifndef __RTCSTORAGE_HPP__
+#define __RTCSTORAGE_HPP__
 
 #if defined(ENABLE_UTIL_RTCMEMORY)
-
-#pragma once
 
 #define UTIL_RTCSTORAGE_VERSION    1    // 0-65535
 
@@ -18,7 +18,7 @@
 
 #include "defines.h"
 
-#include "./../plugins/history/History_Type.hpp"
+#include "plugins/history/History_Type.hpp"
 
 // Plugins - ZeroExport
 static constexpr uint8_t MaxRtcStorageInverter = 10;
@@ -53,4 +53,4 @@ struct RTCstorage {
 
 #endif /*ENABLE_UTIL_RTCMEMORY*/
 
-#endif /*__UTIL_RTCSTORAGE_H__*/
+#endif /*__RTCSTORAGE_HPP__*/

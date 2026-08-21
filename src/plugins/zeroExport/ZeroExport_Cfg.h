@@ -3,10 +3,12 @@
 // Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
 //-----------------------------------------------------------------------------
 
-#if defined(ENABLE_PLUGIN_ZEROEXPORT)
+#pragma once
 
-#ifndef __ZEROEXPORT_CFG_H__
-#define __ZEROEXPORT_CFG_H__
+#ifndef __ZEROEXPORT_CFG_HPP__
+#define __ZEROEXPORT_CFG_HPP__
+
+#if defined(ENABLE_PLUGIN_ZEROEXPORT)
 
 #include <Arduino.h>
 #include <cstdint>
@@ -14,10 +16,10 @@
 #include <memory>
 #include <functional>
 
-#include "ZeroExport_Type.h"
-#include "ZeroExport_Cfg_Inverter.h"
-#include "../powermeter/Powermeter_Type.h"
-#include "../battery/Battery_Type.h"
+#include "plugins/zeroExport/ZeroExport_Type.h"
+#include "plugins/zeroExport/ZeroExport_Cfg_Inverter.h"
+#include "plugins/powermeter/Powermeter_Type.h"
+#include "plugins/battery/Battery_Type.h"
 
 class ZeroExport_Cfg {
 //    public: /*types*/
@@ -142,6 +144,6 @@ class ZeroExport_Cfg {
 
 };
 
-#endif /*__ZEROEXPORT_CFG_H__*/
-
 #endif /*ENABLE_PLUGIN_ZEROEXPORT*/
+
+#endif /*__ZEROEXPORT_CFG_HPP__*/

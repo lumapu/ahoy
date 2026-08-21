@@ -1,10 +1,12 @@
 //-----------------------------------------------------------------------------
-// Ahoy, https://github.com/lumpapu/ahoy
-// Creative Commons - http://creativecommons.org/licenses/by-nc-sa/4.0/deed
+// Ahoy, https://ahoydtu.de
+// Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
 //-----------------------------------------------------------------------------
 
-#ifndef __DISPLAY_SHARP__
-#define __DISPLAY_SHARP__
+#pragma once
+
+#ifndef __DISPLAY_SHARP_HPP__
+#define __DISPLAY_SHARP_HPP__
 
 #if defined(ENABLE_PLUGIN_DISPLAY)
 
@@ -224,10 +226,10 @@ class DisplaySHARP {
         void updateExtraInfoFromApp();
 };
 
-#endif  // ESP32
+#endif /*ESP32*/
 
 #endif /*ENABLE_PLUGIN_DISPLAY_TYPE_SPI_SHARP*/
 
 #endif /*ENABLE_PLUGIN_DISPLAY*/
 
-#endif /*__DISPLAY_SHARP__*/
+#endif /*__DISPLAY_SHARP_HPP__*/

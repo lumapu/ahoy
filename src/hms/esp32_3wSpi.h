@@ -1,16 +1,18 @@
 //-----------------------------------------------------------------------------
-// 2023 Ahoy, https://github.com/lumpapu/ahoy
-// Creative Commons - http://creativecommons.org/licenses/by-nc-sa/3.0/de/
+// Ahoy, https://ahoydtu.de
+// Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
 //-----------------------------------------------------------------------------
 
-#ifndef __ESP32_3WSPI_H__
-#define __ESP32_3WSPI_H__
+#pragma once
 
-#include "Arduino.h"
+#ifndef __ESP32_3WSPI_HPP__
+#define __ESP32_3WSPI_HPP__
+
+#include <Arduino.h>
 #if defined(ESP32)
-#include "driver/spi_master.h"
-#include "esp_rom_gpio.h" // for esp_rom_gpio_connect_out_signal
-#include "../config/config.h"
+#include <driver/spi_master.h>
+#include <esp_rom_gpio.h> // for esp_rom_gpio_connect_out_signal
+#include "config/config.h"
 
 #define SPI_CLK     1 * 1000 * 1000 // 1MHz
 
@@ -181,4 +183,4 @@ class esp32_3wSpi {
     };
 #endif
 
-#endif /*__ESP32_3WSPI_H__*/
+#endif /*__ESP32_3WSPI_HPP__*/

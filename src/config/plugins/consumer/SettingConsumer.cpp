@@ -1,14 +1,14 @@
 //-----------------------------------------------------------------------------
 // Ahoy, https://ahoydtu.de
-// Creative Commons - http://creativecommons.org/licenses/by-nc-sa/4.0/deed
+// Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
 //-----------------------------------------------------------------------------
 
 #if defined(ENABLE_PLUGIN_CONSUMER) && defined(ENABLE_MQTT)
 
-#include "SettingConsumer.h"
+#include "config/plugins/consumer/SettingConsumer.h"
 
-#include "../../../plugins/consumer/Consumer.hpp"
-#include "../../../plugins/consumer/ConsumerCfg.hpp"
+#include "plugins/consumer/Consumer.hpp"
+#include "plugins/consumer/ConsumerCfg.hpp"
 
 SettingConsumer::SettingConsumer()
     : enabled {false}
@@ -124,4 +124,4 @@ void SettingConsumer::fromJson(JsonObject obj, bool fromFile) {
     }
 }
 
-#endif /*#if defined(ENABLE_PLUGIN_CONSUMER)*/
+#endif /*ENABLE_PLUGIN_CONSUMER*/

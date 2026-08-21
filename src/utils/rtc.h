@@ -3,13 +3,15 @@
 // Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
 //-----------------------------------------------------------------------------
 
+#pragma once
+
+#ifndef __RTC_HPP__
+#define __RTC_HPP__
+
 #if defined(ENABLE_UTIL_RTC)
 
-#ifndef RTC_H
-#define RTC_H
-
 #include <Arduino.h>
-#include "freertos/semphr.h"
+#include <freertos/semphr.h>
 
 #include <RTClib.h>
 
@@ -28,6 +30,6 @@ class RTC {
         bool useRtc = false;
 };
 
-#endif /*RTC_H*/
-
 #endif /*ENABLE_UTIL_RTC*/
+
+#endif /*__RTC_HPP__*/

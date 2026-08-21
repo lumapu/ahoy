@@ -1,11 +1,11 @@
 //-----------------------------------------------------------------------------
-// Ahoy, https://github.com/lumpapu/ahoy
-// Creative Commons - http://creativecommons.org/licenses/by-nc-sa/4.0/deed
+// Ahoy, https://ahoydtu.de
+// Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
 //-----------------------------------------------------------------------------
 
-#include "Radio.hpp"
-#include "../hm/hmDefines.h"
-#include "../hm/HmInverter.hpp"
+#include "hm/Radio.hpp"
+#include "hm/hmDefines.h"
+#include "hm/HmInverter.hpp"
 
 Radio::Radio()
     : Component {Component::Type::Radio}

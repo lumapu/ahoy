@@ -1,10 +1,15 @@
-#ifndef __SETTING_STATIC_IP_H__
-#define __SETTING_STATIC_IP_H__
+//-----------------------------------------------------------------------------
+// Ahoy, https://ahoydtu.de
+// Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
+//-----------------------------------------------------------------------------
 
 #pragma once
 
-#include "SettingBase.h"
-#include "../network/NetworkConfig.h"
+#ifndef __SETTINGSTATICIP_HPP__
+#define __SETTINGSTATICIP_HPP__
+
+#include "config/SettingBase.h"
+#include "network/NetworkConfig.h"
 
 class SettingStaticIp : public SettingBase, public NetworkConfig::StaticIp {
     public:
@@ -17,4 +22,4 @@ class SettingStaticIp : public SettingBase, public NetworkConfig::StaticIp {
         void fromJson(JsonObject obj, bool fromFile) override;
 };
 
-#endif /*__SETTING_STATIC_IP_H__*/
+#endif /*__SETTINGSTATICIP_HPP__*/

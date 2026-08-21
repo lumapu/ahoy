@@ -1,12 +1,12 @@
 //-----------------------------------------------------------------------------
 // Ahoy, https://ahoydtu.de
-// Creative Commons - http://creativecommons.org/licenses/by-nc-sa/4.0/deed
+// Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
 //-----------------------------------------------------------------------------
 
-#ifndef __SETTING_CHANGES_HPP__
-#define __SETTING_CHANGES_HPP__
-
 #pragma once
+
+#ifndef __SETTINGCHANGES_HPP__
+#define __SETTINGCHANGES_HPP__
 
 #include <cstdint>
 
@@ -71,5 +71,4 @@ class SettingChanges {
         uint32_t bits_ = 0;
 };
 
-
-#endif /*__SETTING_CHANGES_HPP__*/
+#endif /*__SETTINGCHANGES_HPP__*/

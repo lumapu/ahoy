@@ -3,25 +3,27 @@
 // Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
 //-----------------------------------------------------------------------------
 
-#if defined(ENABLE_PLUGIN_CONSUMER) && defined(ENABLE_MQTT)
+#pragma once
 
-#ifndef __ENABLE_PLUGIN_CONSUMER_HPP__
-#define __ENABLE_PLUGIN_CONSUMER_HPP__
+#ifndef __CONSUMER_HPP__
+#define __CONSUMER_HPP__
+
+#if defined(ENABLE_PLUGIN_CONSUMER) && defined(ENABLE_MQTT)
 
 #include <vector>
 #include <memory>
 #include <functional>
 
-#include "../../core/Component.hpp"
+#include "core/Component.hpp"
 
-#include "ConsumerCfg.hpp"
-#include "../../utils/ConfigRegistry.hpp"
-#include "../../utils/HttpClient/HttpClientQueue.hpp"
+#include "plugins/consumer/ConsumerCfg.hpp"
+#include "utils/ConfigRegistry.hpp"
+#include "utils/HttpClient/HttpClientQueue.hpp"
 
-#include "../../config/plugins/consumer/SettingConsumer.h"
-#include "../powermeter/Powermeter.hpp"
-#include "../powermeter/PowermeterCfg.hpp"
-#include "../../publisher/mqtt/PubMqtt.hpp"
+#include "config/plugins/consumer/SettingConsumer.h"
+#include "plugins/powermeter/Powermeter.hpp"
+#include "plugins/powermeter/PowermeterCfg.hpp"
+#include "publisher/mqtt/PubMqtt.hpp"
 
 class Consumer : public Component, public ConfigRegistry<ConsumerCfg> {
     public: /* types */
@@ -69,6 +71,6 @@ class Consumer : public Component, public ConfigRegistry<ConsumerCfg> {
         bool networkConnected;
 };
 
-#endif /*__ENABLE_PLUGIN_CONSUMER_HPP__*/
+#endif /*ENABLE_PLUGIN_CONSUMER*/
 
-#endif /*#if defined(ENABLE_PLUGIN_CONSUMER)*/
+#endif /*__CONSUMER_HPP__*/

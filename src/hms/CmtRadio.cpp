@@ -1,9 +1,9 @@
 //-----------------------------------------------------------------------------
-// Ahoy, https://github.com/lumpapu/ahoy
+// Ahoy, https://ahoydtu.de
 // Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
 //-----------------------------------------------------------------------------
 
-#include "CmtRadio.hpp"
+#include "hms/CmtRadio.hpp"
 
 CmtRadio::CmtRadio(SettingCmt *cfg)
     : Radio { }

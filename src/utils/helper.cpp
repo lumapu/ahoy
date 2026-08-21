@@ -1,14 +1,15 @@
 //-----------------------------------------------------------------------------
-// 2023 Ahoy, https://github.com/lumpapu/ahoy
-// Creative Commons - http://creativecommons.org/licenses/by-nc-sa/3.0/de/
+// Ahoy, https://ahoydtu.de
+// Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
 //-----------------------------------------------------------------------------
+
 #include <Arduino.h>
-#include "helper.h"
-#include "DebugPrint.hpp"
-#include "../plugins/plugin_lang.h"
+#include "utils/helper.h"
+#include "utils/DebugPrint.hpp"
+#include "plugins/plugin_lang.h"
 #include <iomanip> // std::setprecision
 #include <math.h>
-#include "time.h"
+#include <time.h>
 
 const char monthShortNames_P[] PROGMEM = STR_MONTHNAME_3_CHAR_LIST;
 const char dayShortNames_P[] PROGMEM = STR_DAYNAME_3_CHAR_LIST;

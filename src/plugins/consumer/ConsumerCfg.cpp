@@ -10,7 +10,7 @@
 #include <algorithm>
 #include <cstring>
 
-#include "ConsumerCfg.hpp"
+#include "plugins/consumer/ConsumerCfg.hpp"
 
 
 
@@ -63,4 +63,4 @@ ConsumerCfg::ConsumerCfg(uint8_t id)
 
 
 
-#endif /* #if defined(ENABLE_PLUGIN_CONSUMER) */
+#endif /*ENABLE_PLUGIN_CONSUMER*/

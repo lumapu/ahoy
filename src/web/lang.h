@@ -1,10 +1,12 @@
 //-----------------------------------------------------------------------------
-// 2025 Ahoy, https://ahoydtu.de
-// Creative Commons - http://creativecommons.org/licenses/by-nc-sa/4.0/deed
+// Ahoy, https://ahoydtu.de
+// Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
 //-----------------------------------------------------------------------------
 
-#ifndef __LANG_H__
-#define __LANG_H__
+#pragma once
+
+#ifndef __LANG_HPP__
+#define __LANG_HPP__
 
 #ifdef LANG_DE
     #define REBOOT_ESP_APPLY_CHANGES "starte AhoyDTU neu, um die Änderungen zu speichern"
@@ -96,4 +98,4 @@
     #define BTN_COREDUMP "download CoreDump"
 #endif
 
-#endif /*__LANG_H__*/
+#endif /*__LANG_HPP__*/

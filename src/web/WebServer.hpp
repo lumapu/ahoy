@@ -1,31 +1,32 @@
 //-----------------------------------------------------------------------------
-// Ahoy, https://github.com/lumpapu/ahoy
-// Creative Commons - http://creativecommons.org/licenses/by-nc-sa/4.0/deed
+// Ahoy, https://ahoydtu.de
+// Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
 //-----------------------------------------------------------------------------
 
-#ifndef __WEB_SERVER_H__
-#define __WEB_SERVER_H__
 #pragma once
+
+#ifndef __WEBSERVER_HPP__
+#define __WEBSERVER_HPP__
 
 #include <vector>
 #include <algorithm>
-#include "Update.h"
+#include <ESPAsyncWebServer.h>
 
-#include "WebSerial.hpp"
-#include "../core/Component.hpp"
-#include "../appInterface.h"
-#include "../utils/DebugPrint.hpp"
-#include "../utils/helper.h"
-#include "../config/Settings.h"
-#include "../hm/HmSystem.hpp"
-#include "../utils/HttpClient/HttpClientQueue.hpp"
-#include "ESPAsyncWebServer.h"
+#include <Update.h>
+#include "web/WebSerial.hpp"
+#include "core/Component.hpp"
+#include "appInterface.h"
+#include "utils/DebugPrint.hpp"
+#include "utils/helper.h"
+#include "config/Settings.h"
+#include "hm/HmSystem.hpp"
+#include "utils/HttpClient/HttpClientQueue.hpp"
 #if defined(ENABLE_PLUGIN_HISTORY)
-#include "../plugins/history/History.h"
-#endif
+#include "plugins/history/History.h"
+#endif /*ENABLE_PLUGIN_HISTORY*/
 
-#include "../dataManager/Subscriber/WebSubscriber.hpp"
-#include "../dataManager/Subscriber/DashboardSubscriber.hpp"
+#include "dataManager/Subscriber/WebSubscriber.hpp"
+#include "dataManager/Subscriber/DashboardSubscriber.hpp"
 
 const char* const pinArgNames[] = {
     "pinCs", "pinCe", "pinIrq", "pinSclk", "pinMosi", "pinMiso", "pinLed0",
@@ -517,4 +518,4 @@ class WebServer : public Component {
         constexpr static uint8_t dcList[] = {FLD_UDC, FLD_IDC, FLD_PDC, FLD_YD, FLD_YT, FLD_IRR, FLD_MP};*/
 };
 
-#endif /*__WEB_SERVER_H__*/
+#endif /*__WEBSERVER_HPP__*/

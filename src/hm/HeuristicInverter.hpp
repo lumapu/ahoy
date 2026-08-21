@@ -1,13 +1,15 @@
 //-----------------------------------------------------------------------------
-// Ahoy, https://github.com/lumpapu/ahoy
-// Creative Commons - http://creativecommons.org/licenses/by-nc-sa/4.0/deed
+// Ahoy, https://ahoydtu.de
+// Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
 //-----------------------------------------------------------------------------
 
-#ifndef __HEURISTIC_INVERTER_H__
-#define __HEURISTIC_INVERTER_H__
+#pragma once
+
+#ifndef __HEURISTICSINVERTER_HPP__
+#define __HEURISTICSINVERTER_HPP__
 
 #include <cstdint>
-#include "Radio.hpp"
+#include "hm/Radio.hpp"
 
 class Inverter;
 
@@ -68,4 +70,4 @@ class HeuristicInverter {
         uint8_t rxSpeedCnt[2]; // count how many messages had been received very fast respective fast (10 max)
 };
 
-#endif /*__HEURISTIC_INVERTER_H__*/
+#endif /*__HEURISTICSINVERTER_HPP__*/

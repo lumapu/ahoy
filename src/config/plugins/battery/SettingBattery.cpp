@@ -1,14 +1,14 @@
 //-----------------------------------------------------------------------------
 // Ahoy, https://ahoydtu.de
-// Creative Commons - http://creativecommons.org/licenses/by-nc-sa/4.0/deed
+// Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
 //-----------------------------------------------------------------------------
 
 #if defined(ENABLE_PLUGIN_BATTERY)
 
-#include "SettingBattery.h"
+#include "config/plugins/battery/SettingBattery.h"
 
-#include "../../../plugins/battery/Battery.h"
-#include "../../../plugins/battery/Battery_Cfg.h"
+#include "plugins/battery/Battery.h"
+#include "plugins/battery/Battery_Cfg.h"
 
 SettingBattery::SettingBattery()
     : enabled {false}
@@ -113,4 +113,4 @@ void SettingBattery::fromJson(JsonObject obj, bool fromFile) {
     }
 }
 
-#endif /*#if defined(ENABLE_PLUGIN_BATTERY)*/
+#endif /*ENABLE_PLUGIN_BATTERY*/

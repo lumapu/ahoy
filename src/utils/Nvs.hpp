@@ -3,13 +3,15 @@
 // Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
 //-----------------------------------------------------------------------------
 
+#pragma once
+
+#ifndef __NVS_HPP__
+#define __NVS_HPP__
+
 #if defined(ENABLE_UTIL_STORE)
 
-#ifndef __NVS_H__
-#define __NVS_H__
-
 #include <Arduino.h>
-#include "freertos/semphr.h"
+#include <freertos/semphr.h>
 
 class Nvs {// non volatile storage
     public: /*types*/
@@ -63,6 +65,6 @@ class Nvs {// non volatile storage
         bool _initialized;
 };
 
-#endif /*__NVS_H__*/
-
 #endif /*ENABLE_UTIL_STORE*/
+
+#endif /*__NVS_HPP__*/

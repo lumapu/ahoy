@@ -1,4 +1,9 @@
-#include "HmInverterCommunication.hpp"
+//-----------------------------------------------------------------------------
+// Ahoy, https://ahoydtu.de
+// Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
+//-----------------------------------------------------------------------------
+
+#include "hm/HmInverterCommunication.hpp"
 
 HmInverterCommunication::HmInverterCommunication()
     : fragmentCnt {0}

@@ -1,6 +1,6 @@
 //-----------------------------------------------------------------------------
-// Ahoy, https://github.com/lumpapu/ahoy
-// Creative Commons - http://creativecommons.org/licenses/by-nc-sa/4.0/deed
+// Ahoy, https://ahoydtu.de
+// Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
 //-----------------------------------------------------------------------------
 
 #if defined(ENABLE_PLUGIN_DISPLAY)
@@ -13,11 +13,11 @@
 // Adapted from SSD1309 for SH1106 controller with page addressing
 //-----------------------------------------------------------------------------
 
-#include "Display_SH1106.h"
-#include "imagedata.h"
-#include "../../utils/helper.h"
-#include "../../version.h"
-#include "../plugin_lang.h"
+#include "plugins/display/Display_SH1106.h"
+#include "plugins/display/imagedata.h"
+#include "utils/helper.h"
+#include "version.h"
+#include "plugins/plugin_lang.h"
 
 // Include Adafruit GFX Fonts
 #include <Fonts/FreeSans12pt7b.h>

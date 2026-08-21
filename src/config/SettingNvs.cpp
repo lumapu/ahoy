@@ -1,11 +1,11 @@
 //-----------------------------------------------------------------------------
 // Ahoy, https://ahoydtu.de
-// Creative Commons - http://creativecommons.org/licenses/by-nc-sa/4.0/deed
+// Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
 //-----------------------------------------------------------------------------
 
 #if defined(ENABLE_UTIL_STORE)
 
-#include "SettingNvs.hpp"
+#include "config/SettingNvs.hpp"
 
 SettingNvs::SettingNvs()
     : /*enabled {false}

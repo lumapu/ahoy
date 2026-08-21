@@ -4,9 +4,9 @@
 //-----------------------------------------------------------------------------
 
 #if defined(ENABLE_MQTT)
-#include "PubMqttDiscovery.hpp"
-#include "../../hm/HmInverter.hpp"
-#include "../../hm/common/ParserHelper.hpp"
+#include "publisher/mqtt/PubMqttDiscovery.hpp"
+#include "hm/HmInverter.hpp"
+#include "hm/common/ParserHelper.hpp"
 
 PubMqttDiscovery::PubMqttDiscovery(IApp* app, HmSystem* sys, PublishFunc publish)
     : app {app}

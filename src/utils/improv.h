@@ -1,22 +1,25 @@
 //-----------------------------------------------------------------------------
-// Ahoy, https://github.com/lumpapu/ahoy
-// Creative Commons - http://creativecommons.org/licenses/by-nc-sa/4.0/deed
+// Ahoy, https://ahoydtu.de
+// Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
 //-----------------------------------------------------------------------------
 
-#ifndef __IMPROV_H__
-#define __IMPROV_H__
+#pragma once
+
+#ifndef __IMPROV_HPP__
+#define __IMPROV_HPP__
 
 #include <cstring>
 #include <functional>
-#include "DebugPrint.hpp"
-#include "AsyncJson.h"
-#include "../appInterface.h"
+#include "utils/DebugPrint.hpp"
+#include <AsyncJson.h>
+#include "appInterface.h"
 
 // https://www.improv-wifi.com/serial/
 // https://github.com/jnthas/improv-wifi-demo/blob/main/src/esp32-wifiimprov/esp32-wifiimprov.ino
 
 // configure ESP through Serial interface
 #if !defined(ETHERNET)
+
 class Improv {
     public:
         void setup(IApp *app, const char *devName, const char *version) {
@@ -220,6 +223,7 @@ class Improv {
         const char *mVersion = nullptr;
         bool mScanRunning = false;
 };
-#endif
 
-#endif /*__IMPROV_H__*/
+#endif /*ETHERNET*/
+
+#endif /*__IMPROV_HPP__*/

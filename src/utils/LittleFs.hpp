@@ -3,12 +3,12 @@
 // Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
 //-----------------------------------------------------------------------------
 
-#if defined(UTIL_LFS)
+#pragma once
 
 #ifndef __LITTLEFS_HPP__
 #define __LITTLEFS_HPP__
 
-#pragma once
+#if defined(UTIL_LFS)
 
 #include <Arduino.h>
 #include "freertos/semphr.h"
@@ -29,6 +29,6 @@ class LittleFs {
         SemaphoreHandle_t _mutex;
 };
 
-#endif /*__LITTLEFS_HPP__*/
-
 #endif /*UTIL_LFS*/
+
+#endif /*__LITTLEFS_HPP__*/

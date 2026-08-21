@@ -1,6 +1,6 @@
 //-----------------------------------------------------------------------------
-// Ahoy, https://github.com/lumpapu/ahoy
-// Creative Commons - http://creativecommons.org/licenses/by-nc-sa/4.0/deed
+// Ahoy, https://ahoydtu.de
+// Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
 //-----------------------------------------------------------------------------
 
 #include <cstdint>
@@ -8,7 +8,7 @@
 #include <cstdlib>
 #include <stdio.h>
 
-#include "AhoyInverterInfo.hpp"
+#include "hm/AhoyInverterInfo.hpp"
 
 namespace AhoyLib
 {

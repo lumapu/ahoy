@@ -1,10 +1,12 @@
 //-----------------------------------------------------------------------------
-// Ahoy, https://github.com/lumpapu/ahoy
-// Creative Commons - http://creativecommons.org/licenses/by-nc-sa/4.0/deed
+// Ahoy, https://ahoydtu.de
+// Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
 //-----------------------------------------------------------------------------
 
-#ifndef __DISPLAY_SSD1309__
-#define __DISPLAY_SSD1309__
+#pragma once
+
+#ifndef __DISPLAY_SSD1309_HPP__
+#define __DISPLAY_SSD1309_HPP__
 
 #if defined(ENABLE_PLUGIN_DISPLAY)
 
@@ -26,8 +28,8 @@
 #endif
 
 #include <Wire.h>
-#include "../../appInterface.h"
-#include "../../config/Settings.h"
+#include "appInterface.h"
+#include "config/Settings.h"
 
 #define SSD1309_DISPLAY_WIDTH    128
 #define SSD1309_DISPLAY_HEIGHT   64
@@ -309,4 +311,4 @@ private:
 
 #endif /*ENABLE_PLUGIN_DISPLAY*/
 
-#endif /*__DISPLAY_SSD1309__*/
+#endif /*__DISPLAY_SSD1309_HPP__*/

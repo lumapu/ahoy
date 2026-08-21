@@ -3,33 +3,35 @@
 // Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
 //-----------------------------------------------------------------------------
 
-#if defined(ENABLE_PLUGIN_ZEROEXPORT) && defined(ENABLE_MQTT)
+#pragma once
 
-#ifndef __ZEROEXPORT_H__
-#define __ZEROEXPORT_H__
+#ifndef __ZEROEXPORT_HPP__
+#define __ZEROEXPORT_HPP__
+
+#if defined(ENABLE_PLUGIN_ZEROEXPORT) && defined(ENABLE_MQTT)
 
 #include <vector>
 #include <memory>
 #include <functional>
 
-#include "../../core/Component.hpp"
+#include "core/Component.hpp"
 
-#include "ZeroExport_Type.h"
-#include "ZeroExport_Cfg.h"
+#include "plugins/zeroExport/ZeroExport_Type.h"
+#include "plugins/zeroExport/ZeroExport_Cfg.h"
 
-#include "../../utils/ConfigRegistry.hpp"
-#include "../../utils/mqttHelper.h"
+#include "utils/ConfigRegistry.hpp"
+#include "utils/mqttHelper.h"
 #include "utils/DynamicJsonHandler.h"
-#include "../../config/plugins/zeroExport/SettingZeroExport.h"
-#include "../powermeter/Powermeter_Type.h"
-// #include "../battery/Battery.hpp"
-// #include "../battery/BatteryCfg.hpp"
-#include "../battery/Battery_Type.h"
+#include "config/plugins/zeroExport/SettingZeroExport.h"
+#include "plugins/powermeter/Powermeter_Type.h"
+// #include "plugins/battery/Battery.hpp"
+// #include "plugins/battery/BatteryCfg.hpp"
+#include "plugins/battery/Battery_Type.h"
 
-#include "../../config/SettingMqtt.h"
-#include "../../publisher/mqtt/PubMqtt.hpp"
+#include "config/SettingMqtt.h"
+#include "publisher/mqtt/PubMqtt.hpp"
 
-#include "../../dataManager/Subscriber/ZeroExportSubscriber.hpp"
+#include "dataManager/Subscriber/ZeroExportSubscriber.hpp"
 
 using namespace mqttHelper;
 
@@ -84,6 +86,6 @@ class ZeroExport : public Component, public ConfigRegistry<ZeroExport_Cfg> {
 
 };
 
-#endif /*__ZEROEXPORT_H__*/
-
 #endif /*ENABLE_PLUGIN_ZEROEXPORT*/
+
+#endif /*__ZEROEXPORT_HPP__*/

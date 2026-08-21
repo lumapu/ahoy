@@ -3,9 +3,10 @@
 // Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
 //-----------------------------------------------------------------------------
 
-#ifndef __SPI_PATCHER_HANDLE_H__
-#define __SPI_PATCHER_HANDLE_H__
 #pragma once
+
+#ifndef __SPIPATCHERHANDLE_HPP__
+#define __SPIPATCHERHANDLE_HPP__
 
 class SpiPatcherHandle {
     public:
@@ -14,4 +15,4 @@ class SpiPatcherHandle {
         virtual void unpatch() = 0;
 };
 
-#endif /*__SPI_PATCHER_HANDLE_H__*/
+#endif /*__SPIPATCHERHANDLE_HPP__*/

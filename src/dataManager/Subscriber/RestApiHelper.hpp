@@ -1,11 +1,18 @@
-#ifndef __REST_API_HELPER_HPP__
-#define __REST_API_HELPER_HPP__
+//-----------------------------------------------------------------------------
+// Ahoy, https://ahoydtu.de
+// Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
+//-----------------------------------------------------------------------------
+
+#pragma once
+
+#ifndef __RESTAPIHELPER_HPP__
+#define __RESTAPIHELPER_HPP__
 
 #include <functional>
 #include <map>
 
-#include "../DataStore.hpp"
-#include "../SubscriptionTopic.hpp"
+#include "dataManager/DataStore.hpp"
+#include "dataManager/SubscriptionTopic.hpp"
 
 namespace DataManagement {
 
@@ -36,4 +43,4 @@ class RestApiHelper {
 
 } // namespace DataManagement
 
-#endif /* __REST_API_HELPER_HPP__ */
+#endif /*__RESTAPIHELPER_HPP__*/

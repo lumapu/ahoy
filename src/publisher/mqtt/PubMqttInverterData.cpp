@@ -5,10 +5,10 @@
 
 #if defined(ENABLE_MQTT)
 
-#include "PubMqttInverterData.hpp"
-#include "../../utils/DebugPrint.hpp"
-#include "../../utils/Scheduler.hpp"
-#include "../../hm/AhoyAlarmParser.hpp"
+#include "publisher/mqtt/PubMqttInverterData.hpp"
+#include "utils/DebugPrint.hpp"
+#include "utils/Scheduler.hpp"
+#include "hm/AhoyAlarmParser.hpp"
 
 PubMqttInverter::PubMqttInverter(IApp *app, HmSystem *sys, PublishFunc publish)
     : app {app}
@@ -126,4 +126,4 @@ bool PubMqttInverter::publishAlarm() {
     return true;
 }
 
-#endif // ENABLE_MQTT
+#endif /*ENABLE_MQTT*/

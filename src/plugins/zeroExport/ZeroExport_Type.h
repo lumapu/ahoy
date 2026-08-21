@@ -3,10 +3,12 @@
 // Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
 //-----------------------------------------------------------------------------
 
-#if defined(ENABLE_PLUGIN_ZEROEXPORT)
+#pragma once
 
-#ifndef __ZEROEXPORT_TYPE_H__
-#define __ZEROEXPORT_TYPE_H__
+#ifndef __ZEROEXPORT_TYPE_HPP__
+#define __ZEROEXPORT_TYPE_HPP__
+
+#if defined(ENABLE_PLUGIN_ZEROEXPORT)
 
 #include <cstdint>
 
@@ -58,6 +60,6 @@ enum class SortFilter : uint8_t {
     BattSoC
 };
 
-#endif /*__ZEROEXPORT_TYPE_H__*/
-
 #endif /*ENABLE_PLUGIN_ZEROEXPORT*/
+
+#endif /*__ZEROEXPORT_TYPE_HPP__*/

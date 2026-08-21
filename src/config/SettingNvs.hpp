@@ -1,16 +1,16 @@
 //-----------------------------------------------------------------------------
 // Ahoy, https://ahoydtu.de
-// Creative Commons - http://creativecommons.org/licenses/by-nc-sa/4.0/deed
+// Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
 //-----------------------------------------------------------------------------
-
-#if defined(ENABLE_UTIL_STORE)
-
-#ifndef __SETTING_STORE_H__
-#define __SETTING_STORE_H__
 
 #pragma once
 
-#include "SettingBase.h"
+#ifndef __SETTINGNVS_HPP__
+#define __SETTINGNVS_HPP__
+
+#if defined(ENABLE_UTIL_STORE)
+
+#include "config/SettingBase.h"
 #include "utils/Nvs.hpp"
 
 class SettingNvs : public SettingBase { // NVS = non volatile storage
@@ -30,6 +30,6 @@ class SettingNvs : public SettingBase { // NVS = non volatile storage
         uint8_t i2cAddress;
 };
 
-#endif /*__SETTING_STORE_H__*/
-
 #endif /*ENABLE_UTIL_STORE*/
+
+#endif /*__SETTINGNVS_HPP__*/

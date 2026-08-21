@@ -5,9 +5,12 @@
 
 #pragma once
 
+#ifndef __FREERTOSMUTEX_HPP__
+#define __FREERTOSMUTEX_HPP__
+
 #include <freertos/timers.h>
 #include <freertos/semphr.h>
-#include "../IMutex.hpp"
+#include "utils/HttpClient/platform/IMutex.hpp"
 
 class FreeRtosMutex : public IMutex {
 public:
@@ -36,3 +39,5 @@ private:
     SemaphoreHandle_t mHandle;
     StaticSemaphore_t mBuffer;
 };
+
+#endif /*__FREERTOSMUTEX_HPP__*/

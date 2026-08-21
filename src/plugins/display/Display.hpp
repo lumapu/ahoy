@@ -1,58 +1,58 @@
 //-----------------------------------------------------------------------------
-// Ahoy, https://github.com/lumpapu/ahoy
-// Creative Commons - http://creativecommons.org/licenses/by-nc-sa/4.0/deed
+// Ahoy, https://ahoydtu.de
+// Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
 //-----------------------------------------------------------------------------
 
-#ifndef __DISPLAY__
-#define __DISPLAY__
+#pragma once
+
+#ifndef __DISPLAY_HPP__
+#define __DISPLAY_HPP__
 
 #if defined(ENABLE_PLUGIN_DISPLAY)
 
+// #define DISPLAY_CLIENT_USE_WATCHDOG
+
 #include <atomic>
-#include "../../core/Component.hpp"
+#include "core/Component.hpp"
 
-#include "../../config/plugins/display/SettingDisplay.h"
+#include "config/plugins/display/SettingDisplay.h"
 
-#include "../../dataManager/Subscriber/DisplaySubscriber.hpp"
+#include "dataManager/Subscriber/DisplaySubscriber.hpp"
 
 #if defined(ENABLE_UTIL_I2C)
     #include "utils/i2c.h"
 #endif /*ENABLE_UTIL_I2C*/
 
-#include "../../hm/HmSystem.hpp"
-#include "../../hm/NrfRadio.hpp"
-#include "../../utils/helper.h"
-#include "../plugin_lang.h"
+#include "hm/HmSystem.hpp"
+#include "hm/NrfRadio.hpp"
+#include "utils/helper.h"
+#include "plugins/plugin_lang.h"
 
 #if defined(ENABLE_PLUGIN_DISPLAY_TYPE_I2C_SSD1306_128X64)
-    #include "Display_SSD1306.h"
+    #include "plugins/display/Display_SSD1306.h"
 #endif /*ENABLE_PLUGIN_DISPLAY_TYPE_I2C_SSD1306_128X64*/
 #if defined(ENABLE_PLUGIN_DISPLAY_TYPE_I2C_SH1106_128X64)
-    #include "Display_SH1106.h"
+    #include "plugins/display/Display_SH1106.h"
 #endif /*ENABLE_PLUGIN_DISPLAY_TYPE_I2C_SH1106_128X64*/
 #if defined(ENABLE_PLUGIN_DISPLAY_TYPE_I2C_SSD1309_128X64) || defined(ENABLE_PLUGIN_DISPLAY_TYPE_SPI_SSD1309_128X64)
-    #include "Display_SSD1309.h"
+    #include "plugins/display/Display_SSD1309.h"
 #endif /*ENABLE_PLUGIN_DISPLAY_TYPE_I2C_SSD1309_128X64 || ENABLE_PLUGIN_DISPLAY_TYPE_SPI_SSD1309_128X64*/
-#if defined(ENABLE_PLUGIN_DISPLAY_TYPE_I2C_SSD1309_128X64)
-#endif /*ENABLE_PLUGIN_DISPLAY_TYPE_I2C_SSD1309_128X64*/
 #if defined(ESP32)
     #if defined(ENABLE_PLUGIN_DISPLAY_TYPE_SPI_EPAPER_154)
-        #include "Display_ePaper_154.h"
+        #include "plugins/display/Display_ePaper_154.h"
     #endif /*ENABLE_PLUGIN_DISPLAY_TYPE_SPI_EPAPER_154*/
     #if defined(ENABLE_PLUGIN_DISPLAY_TYPE_SPI_EPAPER_370)
-        #include "Display_ePaper_370.h"
+        #include "plugins/display/Display_ePaper_370.h"
     #endif /*ENABLE_PLUGIN_DISPLAY_TYPE_SPI_EPAPER_370*/
     #if defined(ENABLE_PLUGIN_DISPLAY_TYPE_SPI_EPAPER_579)
-        #include "Display_ePaper_579.h"
+        #include "plugins/display/Display_ePaper_579.h"
     #endif /*ENABLE_PLUGIN_DISPLAY_TYPE_SPI_EPAPER_579*/
     #if defined(ENABLE_PLUGIN_DISPLAY_TYPE_SPI_SHARP)
-        #include "Display_SHARP.h"
+        #include "plugins/display/Display_SHARP.h"
     #endif /*ENABLE_PLUGIN_DISPLAY_TYPE_SPI_SHARP*/
 #endif /*ESP32*/
 
-#include "Display_data.h"
-
-// #define DISPLAY_CLIENT_USE_WATCHDOG
+#include "plugins/display/Display_data.h"
 
 // Forward declaration
 class app;
@@ -167,4 +167,4 @@ class Display : public Component {
 
 #endif /*ENABLE_PLUGIN_DISPLAY*/
 
-#endif /*__DISPLAY__*/
+#endif /*__DISPLAY_HPP__*/

@@ -3,17 +3,18 @@
 // Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
 //-----------------------------------------------------------------------------
 
-#ifndef __SPI_PATCHER_H__
-#define __SPI_PATCHER_H__
 #pragma once
+
+#ifndef __SPIPATCHER_HPP__
+#define __SPIPATCHER_HPP__
 
 #if defined(ESP32)
 
-#include "SpiPatcherHandle.h"
+#include "utils/SpiPatcherHandle.h"
 
 #include <driver/spi_master.h>
 #include <freertos/semphr.h>
-#include "../utils/DebugPrint.hpp"
+#include "utils/DebugPrint.hpp"
 
 #if (SOC_SPI_PERIPH_NUM > 2)
     #define SPI_HOST_OTHER SPI3_HOST
@@ -137,4 +138,4 @@ class SpiPatcher {
 
 #endif /*ESP32*/
 
-#endif /*__SPI_PATCHER_H__*/
+#endif /*__SPIPATCHER_HPP__*/

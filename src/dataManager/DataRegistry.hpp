@@ -1,8 +1,15 @@
-#ifndef __DATA_REGISTRY_HPP__
-#define __DATA_REGISTRY_HPP__
+//-----------------------------------------------------------------------------
+// Ahoy, https://ahoydtu.de
+// Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
+//-----------------------------------------------------------------------------
 
-#include "DataPoint.hpp"
-#include "Subscriber/IDataSubscriber.hpp"
+#pragma once
+
+#ifndef __DATAREGISTRY_HPP__
+#define __DATAREGISTRY_HPP__
+
+#include "dataManager/DataPoint.hpp"
+#include "dataManager/Subscriber/IDataSubscriber.hpp"
 #include <map>
 #include <vector>
 #include <functional>
@@ -75,4 +82,4 @@ class DataRegistry {
 
 } // namespace DataManagement
 
-#endif // __DATA_REGISTRY_HPP__
+#endif /*__DATAREGISTRY_HPP__*/

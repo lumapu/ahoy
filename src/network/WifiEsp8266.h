@@ -3,16 +3,19 @@
 // Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
 //-----------------------------------------------------------------------------
 
-#ifndef __AHOY_WIFI_ESP8266_H__
-#define __AHOY_WIFI_ESP8266_H__
+#pragma once
+
+#ifndef __WIFIESP8266_HPP__
+#define __WIFIESP8266_HPP__
 
 #if defined(ESP8266)
+
 #include <functional>
 #include <list>
 #include <WiFiUdp.h>
-#include "Network.h"
-#include "ESPAsyncWebServer.h"
-#include "../utils/timemonitor.h"
+#include "network/Network.h"
+#include <ESPAsyncWebServer.h>
+#include "utils/timemonitor.h"
 
 class WifiEsp8266 : public Network {
 private: /*types*/
@@ -187,4 +190,5 @@ private: /*types*/
 };
 
 #endif /*ESP8266*/
-#endif /*__AHOY_WIFI_ESP8266_H__*/
+
+#endif /*__WIFIESP8266_HPP__*/

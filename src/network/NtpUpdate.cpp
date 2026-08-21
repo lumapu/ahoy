@@ -5,10 +5,10 @@
 
 #include <Arduino.h>
 #include <lwip/dns.h>
-#include "NtpUpdate.h"
+#include "network/NtpUpdate.h"
 
-#include "../utils/DebugPrint.hpp"
-#include "Network.h"
+#include "utils/DebugPrint.hpp"
+#include "network/Network.h"
 
 NtpUpdate::NtpUpdate(OnTimeCB onTimeCB)
     : Component(Type::NtpUpdate)

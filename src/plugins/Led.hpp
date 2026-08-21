@@ -3,17 +3,18 @@
 // Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
 //-----------------------------------------------------------------------------
 
-#ifndef __LED_HPP__
-#define __LED_HPP__
 #pragma once
 
-#include <cstdint>
-#include "../core/Component.hpp"
-#include "../config/SettingLed.h"
+#ifndef __LED_HPP__
+#define __LED_HPP__
 
-#include "../appInterface.h"
-#include "../hm/HmInverter.hpp"
-#include "../publisher/mqtt/PubMqtt.hpp"
+#include <cstdint>
+#include "core/Component.hpp"
+#include "config/SettingLed.h"
+
+#include "appInterface.h"
+#include "hm/HmInverter.hpp"
+#include "publisher/mqtt/PubMqtt.hpp"
 
 class Led : public Component {
     private: /* types */
@@ -47,7 +48,7 @@ class Led : public Component {
             if(this->config.led[0] == DEF_PIN_OFF)
                 return;
 
-            
+
             if((++loopDivider & 0x3f) != 0)
                 return;
 
@@ -102,4 +103,4 @@ class Led : public Component {
 	uint8_t loopDivider;
 };
 
-#endif /* __LED_HPP__ */
+#endif /*__LED_HPP__*/

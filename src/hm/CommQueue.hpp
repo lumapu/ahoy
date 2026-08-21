@@ -1,15 +1,17 @@
 //-----------------------------------------------------------------------------
-// Ahoy, https://github.com/lumpapu/ahoy
-// Creative Commons - http://creativecommons.org/licenses/by-nc-sa/4.0/deed
+// Ahoy, https://ahoydtu.de
+// Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
 //-----------------------------------------------------------------------------
 
-#ifndef __COMM_QUEUE_H__
-#define __COMM_QUEUE_H__
+#pragma once
+
+#ifndef __COMMQUEUE_HPP__
+#define __COMMQUEUE_HPP__
 
 #include <array>
 #include <functional>
-#include "HmInverter.hpp"
-#include "../utils/DebugPrint.hpp"
+#include "hm/HmInverter.hpp"
+#include "utils/DebugPrint.hpp"
 
 #if !defined(ESP32)
     #if !defined(vSemaphoreDelete)
@@ -145,5 +147,4 @@ class CommQueue {
         #endif
 };
 
-
-#endif /*__COMM_QUEUE_H__*/
+#endif /*__COMMQUEUE_HPP__*/

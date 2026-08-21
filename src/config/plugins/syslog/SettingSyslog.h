@@ -1,16 +1,16 @@
 //-----------------------------------------------------------------------------
-// 2025 Ahoy, https://ahoydtu.de
-// Creative Commons - http://creativecommons.org/licenses/by-nc-sa/4.0/deed
+// Ahoy, https://ahoydtu.de
+// Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
 //-----------------------------------------------------------------------------
-
-#if defined(ENABLE_PLUGIN_SYSLOG)
-
-#ifndef __SETTING_SYSLOG_H__
-#define __SETTING_SYSLOG_H__
 
 #pragma once
 
-#include "../../SettingBase.h"
+#ifndef __SETTINGSSYSLOG_HPP__
+#define __SETTINGSSYSLOG_HPP__
+
+#if defined(ENABLE_PLUGIN_SYSLOG)
+
+#include "config/SettingBase.h"
 
 class SettingSyslog : public SettingBase {
     public:
@@ -30,6 +30,6 @@ class SettingSyslog : public SettingBase {
         std::string hostname;
 };
 
-#endif /*__SETTING_SYSLOG_H__*/
-
 #endif /*ENABLE_PLUGIN_SYSLOG*/
+
+#endif /*__SETTINGSSYSLOG_HPP__*/

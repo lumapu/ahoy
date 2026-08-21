@@ -1,17 +1,24 @@
-#ifndef __DATA_STORE_HPP__
-#define __DATA_STORE_HPP__
+//-----------------------------------------------------------------------------
+// Ahoy, https://ahoydtu.de
+// Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
+//-----------------------------------------------------------------------------
 
-#include "DataRegistry.hpp"
+#pragma once
+
+#ifndef __DATASTORE_HPP__
+#define __DATASTORE_HPP__
+
+#include "dataManager/DataRegistry.hpp"
 //#include "AggregationEngine.hpp"
 #include <functional>
 #include <map>
 #include <vector>
 
-#include "SubscriptionTopic.hpp"
-#include "../hm/common/InverterDataFields.hpp"
-#include "../hm/HmInverter.hpp"
+#include "dataManager/SubscriptionTopic.hpp"
+#include "hm/common/InverterDataFields.hpp"
+#include "hm/HmInverter.hpp"
 
-#include "../core/Component.hpp"
+#include "core/Component.hpp"
 
 namespace DataManagement {
 
@@ -68,4 +75,4 @@ class DataStore : public Component {
 
 extern DataManagement::DataStore Data;
 
-#endif // __DATA_STORE_HPP__
+#endif /*__DATASTORE_HPP__*/

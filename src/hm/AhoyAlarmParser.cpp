@@ -1,5 +1,10 @@
-#include "AhoyAlarmParser.hpp"
-#include "common/InverterDataFields.hpp"
+//-----------------------------------------------------------------------------
+// Ahoy, https://ahoydtu.de
+// Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
+//-----------------------------------------------------------------------------
+
+#include "hm/AhoyAlarmParser.hpp"
+#include "hm/common/InverterDataFields.hpp"
 
 
 void AhoyAlarmParser::parseAlarmLog(const uint8_t* pyld, uint16_t len, AlarmCallback cb) {

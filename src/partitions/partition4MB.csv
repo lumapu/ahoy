@@ -1,3 +1,8 @@
+#-----------------------------------------------------------------------------
+# Ahoy, https://ahoydtu.de
+# Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
+#-----------------------------------------------------------------------------
+
 # Name,   Type, SubType, Offset,  Size, Flags
 nvs,      data, nvs,     0x9000,  0x5000,
 otadata,  data, ota,     0xe000,  0x2000,

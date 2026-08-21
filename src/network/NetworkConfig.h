@@ -3,10 +3,10 @@
 // Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
 //-----------------------------------------------------------------------------
 
-#ifndef __NETWORK_CONFIG_H__
-#define __NETWORK_CONFIG_H__
-
 #pragma once
+
+#ifndef __NETWORKCONFIG_HPP__
+#define __NETWORKCONFIG_HPP__
 
 #include <Arduino.h>
 #include <utility>
@@ -14,13 +14,13 @@
 #include <cstring>
 
 #if defined(ESP32)
-    #include "ESPAsyncWebServer.h"
+    #include <ESPAsyncWebServer.h>
     #include <WiFiType.h>
     #include <ESPmDNS.h>
 #else
     #include <ESP8266WiFi.h>
     #include <ESP8266mDNS.h>
-    #include "ESPAsyncUDP.h"
+    #include <ESPAsyncUDP.h>
 
     enum {
         SYSTEM_EVENT_STA_CONNECTED = 1,
@@ -35,7 +35,7 @@
     };
 #endif
 #include <DNSServer.h>
-#include "../utils/DebugPrint.hpp"
+#include "utils/DebugPrint.hpp"
 
 class NetworkConfig {
     public: /* types */
@@ -101,4 +101,4 @@ class NetworkConfig {
         #endif
 };
 
-#endif /*__NETWORK_CONFIG_H__*/
+#endif /*__NETWORKCONFIG_HPP__*/

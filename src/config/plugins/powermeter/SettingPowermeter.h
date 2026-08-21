@@ -1,16 +1,16 @@
 //-----------------------------------------------------------------------------
 // Ahoy, https://ahoydtu.de
-// Creative Commons - http://creativecommons.org/licenses/by-nc-sa/4.0/deed
+// Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
 //-----------------------------------------------------------------------------
-
-#if defined(ENABLE_PLUGIN_POWERMETER)
-
-#ifndef __SETTING_PLUGIN_POWERMETER_H__
-#define __SETTING_PLUGIN_POWERMETER_H__
 
 #pragma once
 
-#include "../../SettingBase.h"
+#ifndef __SETTINGSPOWERMETER_HPP__
+#define __SETTINGSPOWERMETER_HPP__
+
+#if defined(ENABLE_PLUGIN_POWERMETER)
+
+#include "config/SettingBase.h"
 
 class SettingPowermeter : public SettingBase {
     public:
@@ -30,6 +30,6 @@ class SettingPowermeter : public SettingBase {
         bool mqttSendData;
 };
 
-#endif /* __SETTING_PLUGIN_POWERMETER_H__ */
+#endif /*ENABLE_PLUGIN_POWERMETER*/
 
-#endif /* #if defined(ENABLE_PLUGIN_POWERMETER) */
+#endif /*__SETTINGSPOWERMETER_HPP__*/

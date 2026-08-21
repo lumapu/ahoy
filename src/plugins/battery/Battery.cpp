@@ -7,13 +7,12 @@
 
 
 
-#include "Battery.h"
-
-#include "Battery_Type.h"
+#include "plugins/battery/Battery.h"
+#include "plugins/battery/Battery_Type.h"
 
 #if defined(ENABLE_UTIL_RTCMEMORY)
-#include "../../utils/RTCmemory.h"
-#endif
+#include "utils/RTCmemory.h"
+#endif /*ENABLE_UTIL_RTCMEMORY*/
 
 
 
@@ -283,4 +282,4 @@ bool Battery::onMqttMessage(const std::string& topic, const std::string& payload
 
 
 
-#endif /* #if defined(ENABLE_PLUGIN_BATTERY) */
+#endif /*ENABLE_PLUGIN_BATTERY*/

@@ -3,14 +3,18 @@
 // Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
 //-----------------------------------------------------------------------------
 
-#ifndef __NETWORK_H__
-#define __NETWORK_H__
+#pragma once
 
-#include "../core/Component.hpp"
-#include "NetworkConfig.h"
-#include "WifiAp.h"
-#include "AsyncJson.h"
+#ifndef __NETWORK_HPP__
+#define __NETWORK_HPP__
+
+#include "core/Component.hpp"
+
+#include "network/NetworkConfig.h"
+#include "network/WifiAp.h"
+
 #include <WiFi.h>
+#include <AsyncJson.h>
 
 class Network : public Component {
     public: /*types*/
@@ -77,4 +81,4 @@ class Network : public Component {
         #endif
 };
 
-#endif /*__NETWORK_H__*/
+#endif /*__NETWORK_HPP__*/

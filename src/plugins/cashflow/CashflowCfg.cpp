@@ -10,7 +10,7 @@
 #include <algorithm>
 #include <cstring>
 
-#include "CashflowCfg.h"
+#include "plugins/cashflow/CashflowCfg.h"
 
 
 
@@ -27,4 +27,4 @@ CashflowCfg::CashflowCfg(uint8_t id)
 
 
 
-#endif /* #if defined(ENABLE_PLUGIN_CASHFLOW) */
+#endif /*ENABLE_PLUGIN_CASHFLOW*/

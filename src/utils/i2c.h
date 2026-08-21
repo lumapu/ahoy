@@ -3,13 +3,15 @@
 // Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
 //-----------------------------------------------------------------------------
 
+#pragma once
+
+#ifndef __I2C_HPP__
+#define __I2C_HPP__
+
 #if defined(ENABLE_UTIL_I2C)
 
-#ifndef I2C_H
-#define I2C_H
-
 #include <Arduino.h>
-#include "freertos/semphr.h"
+#include <freertos/semphr.h>
 
 class I2C {
     public:
@@ -22,6 +24,6 @@ class I2C {
         SemaphoreHandle_t _mutex;
 };
 
-#endif /*I2C_H*/
-
 #endif /*ENABLE_UTIL_I2C*/
+
+#endif /*__I2C_HPP__*/

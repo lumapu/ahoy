@@ -1,15 +1,15 @@
 //-----------------------------------------------------------------------------
-// Ahoy, https://github.com/lumpapu/ahoy
-// Creative Commons - http://creativecommons.org/licenses/by-nc-sa/4.0/deed
+// Ahoy, https://ahoydtu.de
+// Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
 //-----------------------------------------------------------------------------
+
+#ifdef ENABLE_PLUGIN_SYSLOG
 
 #include <cassert>
 #include <algorithm>
 #include <cerrno>
-#include "Syslog.h"
-#include "lwip/ip4.h"
-
-#ifdef ENABLE_PLUGIN_SYSLOG
+#include "plugins/syslog/Syslog.h"
+#include <lwip/ip4.h>
 
 DbgSyslog::DbgSyslog()
     : Component(Type::Syslog)

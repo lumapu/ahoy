@@ -1,13 +1,20 @@
-#ifndef __ONLINE_STATISTICS_SUBSCRIBER_HPP__
-#define __ONLINE_STATISTICS_SUBSCRIBER_HPP__
+//-----------------------------------------------------------------------------
+// Ahoy, https://ahoydtu.de
+// Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
+//-----------------------------------------------------------------------------
+
+#pragma once
+
+#ifndef __ONLINESTATISTICSSUBSCRIBER_HPP__
+#define __ONLINESTATISTICSSUBSCRIBER_HPP__
 
 #if defined(ENABLE_UTIL_ONLINESTATISTICS)
 
 #include <functional>
 
-#include "IDataSubscriber.hpp"
-#include "../DataStore.hpp"
-#include "../SubscriptionTopic.hpp"
+#include "dataManager/Subscriber/IDataSubscriber.hpp"
+#include "dataManager/DataStore.hpp"
+#include "dataManager/SubscriptionTopic.hpp"
 
 namespace DataManagement {
 
@@ -54,4 +61,4 @@ class OnlineStatisticsSubscriber : public IDataSubscriber {
 
 #endif /* ENABLE_UTIL_ONLINESTATISTICS */
 
-#endif /* __ONLINE_STATISTICS_SUBSCRIBER_HPP__ */
+#endif /*__ONLINESTATISTICSSUBSCRIBER_HPP__*/

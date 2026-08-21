@@ -5,10 +5,10 @@
 
 #if defined(UTIL_LFS)
 
-#include "LittleFs.hpp"
+#include "utils/LittleFs.hpp"
 
 #include <LittleFS.h>
-#include "DebugPrint.hpp"
+#include "utils/DebugPrint.hpp"
 
 LittleFs& LittleFs::instance() {
     static LittleFs instance;

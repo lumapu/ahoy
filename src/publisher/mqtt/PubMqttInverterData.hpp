@@ -3,8 +3,10 @@
 // Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
 //-----------------------------------------------------------------------------
 
-#ifndef __PUB_MQTT_INVERTER_DATA_HPP__
-#define __PUB_MQTT_INVERTER_DATA_HPP__
+#pragma once
+
+#ifndef __PUBMQTTINVERTERDATA_HPP__
+#define __PUBMQTTINVERTERDATA_HPP__
 
 #if defined(ENABLE_MQTT)
 
@@ -13,8 +15,8 @@
 #include <unordered_set>
 #include <variant>
 
-#include "../../hm/HmInverter.hpp"
-#include "../../hm/HmSystem.hpp"
+#include "hm/HmInverter.hpp"
+#include "hm/HmSystem.hpp"
 
 class PubMqttInverter {
     public: /*types*/
@@ -64,4 +66,5 @@ class PubMqttInverter {
 };
 
 #endif /*ENABLE_MQTT*/
-#endif /*__PUB_MQTT_INVERTER_DATA_HPP__*/
+
+#endif /*__PUBMQTTINVERTERDATA_HPP__*/

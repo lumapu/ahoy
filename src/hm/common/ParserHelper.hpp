@@ -1,14 +1,14 @@
 //-----------------------------------------------------------------------------
-// Ahoy, https://github.com/lumpapu/ahoy
-// Creative Commons - http://creativecommons.org/licenses/by-nc-sa/4.0/deed
+// Ahoy, https://ahoydtu.de
+// Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
 //-----------------------------------------------------------------------------
-
-#ifndef __PARSER_HELPER_HPP__
-#define __PARSER_HELPER_HPP__
 
 #pragma once
 
-#include "InverterDataFields.hpp"
+#ifndef __PARSERHELPER_HPP__
+#define __PARSERHELPER_HPP__
+
+#include "hm/common/InverterDataFields.hpp"
 
 namespace AhoyLib
 {
@@ -79,7 +79,6 @@ class ParserHelper {
         }
 };
 
-
-#endif /* __PARSER_HELPER_HPP */
-
 } // namespace
+
+#endif /*__PARSERHELPER_HPP__*/

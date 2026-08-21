@@ -1,22 +1,24 @@
 //-----------------------------------------------------------------------------
-// Ahoy, https://github.com/lumpapu/ahoy
-// Creative Commons - http://creativecommons.org/licenses/by-nc-sa/4.0/deed
+// Ahoy, https://ahoydtu.de
+// Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
 //-----------------------------------------------------------------------------
 
-#ifndef __SIMULATOR_H__
-#define __SIMULATOR_H__
+#pragma once
+
+#ifndef __SIMULATOR_HPP__
+#define __SIMULATOR_HPP__
 
 #if defined(ENABLE_SIMULATOR)
 
 #include <math.h>
 
-#include "HmSystem.hpp"
-#include "HmInverter.hpp"
-#include "Communication.hpp"
-#include "../defines.h"
-#include "../utils/DebugPrint.hpp"
-#include "../utils/helper.h"
-#include "../utils/Scheduler.hpp"
+#include "hm/HmSystem.hpp"
+#include "hm/HmInverter.hpp"
+#include "hm/Communication.hpp"
+#include "defines.h"
+#include "utils/DebugPrint.hpp"
+#include "utils/helper.h"
+#include "utils/Scheduler.hpp"
 
 /*
 *   overrides payload of 1st configured inverter! Inverter does not need to be enabled
@@ -189,4 +191,5 @@ class Simulator {
 };
 
 #endif /*ENABLE_SIMULATOR*/
-#endif /*__SIMULATOR_H__*/
+
+#endif /*__SIMULATOR_HPP__*/

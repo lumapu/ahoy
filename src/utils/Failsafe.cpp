@@ -3,7 +3,7 @@
 // Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
 //-----------------------------------------------------------------------------
 
-#include "Failsafe.hpp"
+#include "utils/Failsafe.hpp"
 
 Failsafe::Failsafe()
     : bootErrorCount { 0 }

@@ -1,14 +1,14 @@
 //-----------------------------------------------------------------------------
-// 2025 Ahoy, https://ahoydtu.de
-// Creative Commons - http://creativecommons.org/licenses/by-nc-sa/4.0/deed
+// Ahoy, https://ahoydtu.de
+// Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
 //-----------------------------------------------------------------------------
-
-#ifndef __SETTING_MQTT_H__
-#define __SETTING_MQTT_H__
 
 #pragma once
 
-#include "SettingBase.h"
+#ifndef __SETTINGMQTT_HPP__
+#define __SETTINGMQTT_HPP__
+
+#include "config/SettingBase.h"
 
 class SettingMqtt : public SettingBase {
     public: /*types*/
@@ -40,4 +40,4 @@ class SettingMqtt : public SettingBase {
         bool enableRetain;
 };
 
-#endif /*__SETTING_MQTT_H__*/
+#endif /*__SETTINGMQTT_HPP__*/

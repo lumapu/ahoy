@@ -1,10 +1,12 @@
 //-----------------------------------------------------------------------------
-// 2025 Ahoy, https://ahoydtu.de
-// Creative Commons - http://creativecommons.org/licenses/by-nc-sa/4.0/deed
+// Ahoy, https://ahoydtu.de
+// Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
 //-----------------------------------------------------------------------------
 
-#ifndef __PLUGIN_LANG_H__
-#define __PLUGIN_LANG_H__
+#pragma once
+
+#ifndef __PLUGINLANG_HPP__
+#define __PLUGINLANG_HPP__
 
 #ifdef LANG_DE
     #define STR_MONTHNAME_3_CHAR_LIST "ErrJanFebMrzAprMaiJunJulAugSepOktNovDez"
@@ -52,4 +54,4 @@
     #define STR_TOTAL                 "Total"
 #endif
 
-#endif /*__PLUGIN_LANG_H__*/
+#endif /*__PLUGINLANG_HPP__*/

@@ -1,12 +1,12 @@
 //-----------------------------------------------------------------------------
-// Ahoy, https://github.com/lumpapu/ahoy
-// Creative Commons - http://creativecommons.org/licenses/by-nc-sa/4.0/deed
+// Ahoy, https://ahoydtu.de
+// Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
 //-----------------------------------------------------------------------------
 
-#ifndef __AHOY_INVERTER_DATA_FIELDS_HPP__
-#define __AHOY_INVERTER_DATA_FIELDS_HPP__
-
 #pragma once
+
+#ifndef __INVERTERDATAFIELDS_HPP__
+#define __INVERTERDATAFIELDS_HPP__
 
 #include <cstdint>
 #include <strings.h>
@@ -686,4 +686,4 @@ constexpr uint8_t HmtSeries6InputAssignmentPayloadLength = 98;
 
 }// namespace
 
-#endif /* __AHOY_INVERTER_DATA_FIELDS_HPP__ */
+#endif /*__INVERTERDATAFIELDS_HPP__*/

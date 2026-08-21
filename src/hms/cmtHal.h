@@ -1,17 +1,16 @@
 //-----------------------------------------------------------------------------
-// Ahoy, https://github.com/lumpapu/ahoy
-// Creative Commons - http://creativecommons.org/licenses/by-nc-sa/4.0/deed
+// Ahoy, https://ahoydtu.de
+// Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
 //-----------------------------------------------------------------------------
-
-
-#ifndef __CMT_HAL_H__
-#define __CMT_HAL_H__
 
 #pragma once
 
-#include "esp_rom_gpio.h"
+#ifndef __CMTHAL_HPP__
+#define __CMTHAL_HPP__
+
+#include <esp_rom_gpio.h>
 #include <driver/gpio.h>
-#include "../utils/SpiPatcher.h"
+#include "utils/SpiPatcher.h"
 
 #define CMT_DEFAULT_SPI_SPEED 4000000 // 4 MHz
 
@@ -220,4 +219,4 @@ class cmtHal : public SpiPatcherHandle {
         bool initialized;
 };
 
-#endif /*__CMT_HAL_H__*/
+#endif /*__CMTHAL_HPP__*/

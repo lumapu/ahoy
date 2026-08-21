@@ -1,7 +1,14 @@
-#include "../../utils/helper.h"
+//-----------------------------------------------------------------------------
+// Ahoy, https://ahoydtu.de
+// Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
+//-----------------------------------------------------------------------------
 
-#ifndef __DISPLAY_DATA__
-#define __DISPLAY_DATA__
+#pragma once
+
+#ifndef __DISPLAY_DATA_HPP__
+#define __DISPLAY_DATA_HPP__
+
+#include "utils/helper.h"
 
 #if defined(ENABLE_PLUGIN_DISPLAY)
 
@@ -23,4 +30,4 @@ struct DisplayData {
 
 #endif /*ENABLE_PLUGIN_DISPLAY*/
 
-#endif /*__DISPLAY_DATA__*/
+#endif /*__DISPLAY_DATA_HPP__*/

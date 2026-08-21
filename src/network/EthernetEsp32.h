@@ -3,16 +3,18 @@
 // Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
 //-----------------------------------------------------------------------------
 
-#ifndef __ETHERNET_H__
-#define __ETHERNET_H__
+#pragma once
+
+#ifndef __ETHERNETESP32_HPP__
+#define __ETHERNETESP32_HPP__
 
 #if defined(ETHERNET)
 #include <functional>
 #include <AsyncUDP.h>
 #include <ETH.h>
-#include "EthernetEsp32Spi.h"
-#include "Network.h"
-#include "WifiEsp32.h"
+#include "network/EthernetEsp32Spi.h"
+#include "network/Network.h"
+#include "network/WifiEsp32.h"
 
 class EthernetEsp32 : public WifiEsp32 {
     private:
@@ -41,4 +43,5 @@ class EthernetEsp32 : public WifiEsp32 {
 };
 
 #endif /*ETHERNET*/
-#endif /*__ETHERNET_H__*/
+
+#endif /*__ETHERNETESP32_HPP__*/

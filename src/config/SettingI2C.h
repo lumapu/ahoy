@@ -1,16 +1,16 @@
 //-----------------------------------------------------------------------------
-// 2025 Ahoy, https://ahoydtu.de
-// Creative Commons - http://creativecommons.org/licenses/by-nc-sa/4.0/deed
+// Ahoy, https://ahoydtu.de
+// Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
 //-----------------------------------------------------------------------------
-
-#if defined(ENABLE_UTIL_I2C)
-
-#ifndef __SETTING_I2C_H__
-#define __SETTING_I2C_H__
 
 #pragma once
 
-#include "SettingBase.h"
+#ifndef __SETTINGI2C_HPP__
+#define __SETTINGI2C_HPP__
+
+#if defined(ENABLE_UTIL_I2C)
+
+#include "config/SettingBase.h"
 
 class SettingI2C : public SettingBase {
     private: /*types*/
@@ -32,6 +32,6 @@ class SettingI2C : public SettingBase {
         uint32_t freq;
 };
 
-#endif /*__SETTING_I2C_H__*/
-
 #endif /*ENABLE_UTIL_I2C*/
+
+#endif /*__SETTINGI2C_HPP__*/

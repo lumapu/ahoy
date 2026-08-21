@@ -1,13 +1,13 @@
 //-----------------------------------------------------------------------------
-// 2025 Ahoy, https://ahoydtu.de
-// Creative Commons - http://creativecommons.org/licenses/by-nc-sa/4.0/deed
+// Ahoy, https://ahoydtu.de
+// Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
 //-----------------------------------------------------------------------------
 
 #if defined(ENABLE_PLUGIN_WIREGUARD)
 
 
 
-#include "SettingWireGuard.h"
+#include "config/plugins/wireguard/SettingWireGuard.h"
 
 
 

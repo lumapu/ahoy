@@ -3,17 +3,17 @@
 // Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
 //-----------------------------------------------------------------------------
 
-#ifndef __DOUBLE_BUFFER_HPP__
-#define __DOUBLE_BUFFER_HPP__
-
 #pragma once
+
+#ifndef __SWAPBUFFER_HPP__
+#define __SWAPBUFFER_HPP__
 
 #include <array>
 #include <vector>
 #include <utility>
 #include <atomic>
-#include "freertos/FreeRTOS.h"
-#include "SemaphoreLock.hpp"
+#include <freertos/FreeRTOS.h>
+#include "utils/SemaphoreLock.hpp"
 
 template <typename T, size_t CAPACITY = 50, TickType_t TIMEOUT = portMAX_DELAY>
 class SwapBuffer {
@@ -88,4 +88,4 @@ private:
     StaticSemaphore_t mutexBuffer;
 };
 
-#endif // __DOUBLE_BUFFER_HPP__
+#endif /*__SWAPBUFFER_HPP__*/

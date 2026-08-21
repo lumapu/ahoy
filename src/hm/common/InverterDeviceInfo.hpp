@@ -1,12 +1,12 @@
 //-----------------------------------------------------------------------------
-// Ahoy, https://github.com/lumpapu/ahoy
-// Creative Commons - http://creativecommons.org/licenses/by-nc-sa/4.0/deed
+// Ahoy, https://ahoydtu.de
+// Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
 //-----------------------------------------------------------------------------
 
-#ifndef __AHOY_INVERTER_DEVICE_INFO_HPP__
-#define __AHOY_INVERTER_DEVICE_INFO_HPP__
-
 #pragma once
+
+#ifndef __INVERTERDEVICEINFO_HPP__
+#define __INVERTERDEVICEINFO_HPP__
 
 #include <cstdint>
 
@@ -106,4 +106,4 @@ const InverterPowerCapacity inverterPowerCapacity[] = {
 
 }// namespace
 
-#endif /* __AHOY_INVERTER_DEVICE_INFO_HPP__ */
+#endif /*__INVERTERDEVICEINFO_HPP__*/

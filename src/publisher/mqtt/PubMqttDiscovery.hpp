@@ -3,14 +3,16 @@
 // Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
 //-----------------------------------------------------------------------------
 
-#ifndef __PUB_MQTT_DISCOVERY_HPP__
-#define __PUB_MQTT_DISCOVERY_HPP__
+#pragma once
+
+#ifndef __PUBMQTTDISCOVERY_HPP__
+#define __PUBMQTTDISCOVERY_HPP__
 
 #include <functional>
 
 #include <ArduinoJson.h>
 
-#include "../../hm/HmSystem.hpp"
+#include "hm/HmSystem.hpp"
 
 #if defined(ENABLE_MQTT)
 
@@ -67,6 +69,6 @@ class PubMqttDiscovery {
         PublishFunc publish;
 };
 
-
 #endif /*ENABLE_MQTT*/
-#endif /*__PUB_MQTT_DISCOVERY_HPP__*/
+
+#endif /*__PUBMQTTDISCOVERY_HPP__*/

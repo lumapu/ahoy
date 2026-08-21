@@ -1,11 +1,11 @@
 //-----------------------------------------------------------------------------
 // Ahoy, https://ahoydtu.de
-// Creative Commons - http://creativecommons.org/licenses/by-nc-sa/4.0/deed
+// Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
 //-----------------------------------------------------------------------------
 
 #if defined(ENABLE_UTIL_I2C)
 
-#include "SettingI2C.h"
+#include "config/SettingI2C.h"
 
 SettingI2C::SettingI2C()
     : enabled {false}

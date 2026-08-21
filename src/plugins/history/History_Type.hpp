@@ -3,8 +3,10 @@
 // Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
 //-----------------------------------------------------------------------------
 
-#ifndef __HISTORY_TYPE_H__
-#define __HISTORY_TYPE_H__
+#pragma once
+
+#ifndef __HISTORY_TYPE_HPP__
+#define __HISTORY_TYPE_HPP__
 
 #if defined(ENABLE_PLUGIN_HISTORY)
 
@@ -40,4 +42,4 @@ struct Storage_graphYield {
 
 #endif /*ENABLE_PLUGIN_HISTORY*/
 
-#endif /*__HISTORY_TYPE_H__*/
+#endif /*__HISTORY_TYPE_HPP__*/

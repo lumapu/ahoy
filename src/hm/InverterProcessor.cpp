@@ -1,16 +1,16 @@
 //-----------------------------------------------------------------------------
-// Ahoy, https://github.com/lumpapu/ahoy
-// Creative Commons - http://creativecommons.org/licenses/by-nc-sa/4.0/deed
+// Ahoy, https://ahoydtu.de
+// Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
 //-----------------------------------------------------------------------------
 
-#include "InverterProcessor.hpp"
-#include "common/InverterDataFields.hpp"
-#include "common/InverterDeviceInfo.hpp"
-#include "common/ParserHelper.hpp"
-#include "../dataManager/DataStore.hpp"
+#include "hm/InverterProcessor.hpp"
+#include "hm/common/InverterDataFields.hpp"
+#include "hm/common/InverterDeviceInfo.hpp"
+#include "hm/common/ParserHelper.hpp"
+#include "dataManager/DataStore.hpp"
 
 #if defined(ENABLE_UTIL_RTCMEMORY)
-#include "../utils/RTCmemory.h"
+#include "utils/RTCmemory.h"
 #endif
 
 

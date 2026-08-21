@@ -3,8 +3,10 @@
 // Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
 //-----------------------------------------------------------------------------
 
-#ifndef __DEBUG_PRINT_HPP__
-#define __DEBUG_PRINT_HPP__
+#pragma once
+
+#ifndef __DEBUGPRINT_HPP__
+#define __DEBUGPRINT_HPP__
 
 #include <Arduino.h>
 #include <ArduinoJson.h>
@@ -12,8 +14,8 @@
 #include <atomic>
 #include <functional>
 
-#include "../core/Component.hpp"
-#include "SwapBuffer.hpp"
+#include "core/Component.hpp"
+#include "utils/SwapBuffer.hpp"
 
 #ifndef AHOY_SERIAL_BAUD
 #define AHOY_SERIAL_BAUD 115200
@@ -166,4 +168,4 @@ class DebugPrint : public Component {
 
 extern DebugPrint Log;
 
-#endif /*__DEBUG_PRINT_HPP__*/
+#endif /*__DEBUGPRINT_HPP__*/

@@ -5,6 +5,9 @@
 
 #pragma once
 
+#ifndef __HTTPURLPARSER_HPP__
+#define __HTTPURLPARSER_HPP__
+
 #include <string>
 #include <optional>
 #include <cstdlib>  // atoi
@@ -56,3 +59,5 @@ inline std::optional<ParsedUrl> parse(const std::string& url) {
 }
 
 } // namespace HttpUrlParser
+
+#endif /*__HTTPURLPARSER_HPP__*/

@@ -3,10 +3,9 @@
 // Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
 //-----------------------------------------------------------------------------
 
-
-#include "DebugPrint.hpp"
-#include "../appInterface.h"
-#include "Scheduler.hpp"
+#include "utils/DebugPrint.hpp"
+#include "appInterface.h"
+#include "utils/Scheduler.hpp"
 
 DebugPrint::DebugPrint(uint32_t baud)
     : Component (Type::DebugPrint)

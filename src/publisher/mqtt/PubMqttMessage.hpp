@@ -3,15 +3,16 @@
 // Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
 //-----------------------------------------------------------------------------
 
-#ifndef __PUB_MQTT_MESSAGE_H__
-#define __PUB_MQTT_MESSAGE_H__
 #pragma once
+
+#ifndef __PUBMQTTMESSAGE_HPP__
+#define __PUBMQTTMESSAGE_HPP__
 
 #include <cstdint>
 #include <cstring>
 #include <vector>
 
-#include "PubMqtt.hpp"
+#include "publisher/mqtt/PubMqtt.hpp"
 
 class rxPubMqttMessage {
     public:
@@ -77,4 +78,4 @@ class txPubMqttMessage {
         uint32_t maxAge;
 };
 
-#endif /*__PUB_MQTT_MESSAGE_H__*/
+#endif /*__PUBMQTTMESSAGE_HPP__*/

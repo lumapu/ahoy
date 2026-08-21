@@ -10,7 +10,7 @@
 #include <algorithm>
 #include <cstring>
 
-#include "Forecast_Cfg.hpp"
+#include "plugins/forecast/Forecast_Cfg.hpp"
 
 
 

@@ -1,4 +1,9 @@
-#include "DynamicJsonHandler.h"
+//-----------------------------------------------------------------------------
+// Ahoy, https://ahoydtu.de
+// Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
+//-----------------------------------------------------------------------------
+
+#include "utils/DynamicJsonHandler.h"
 
 DynamicJsonHandler::DynamicJsonHandler() = default;
 

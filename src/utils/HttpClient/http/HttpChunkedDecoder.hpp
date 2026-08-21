@@ -5,6 +5,9 @@
 
 #pragma once
 
+#ifndef __HTTPCHUNKEDDECODER_HPP__
+#define __HTTPCHUNKEDDECODER_HPP__
+
 #include <string>
 
 struct ChunkedDecodeResult {
@@ -77,3 +80,5 @@ inline ChunkedDecodeResult decode(const std::string& response, size_t bodyStart,
 }
 
 } // namespace HttpChunkedDecoder
+
+#endif /*__HTTPCHUNKEDDECODER_HPP__*/

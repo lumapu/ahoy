@@ -1,10 +1,12 @@
 //-----------------------------------------------------------------------------
 // Ahoy, https://ahoydtu.de
-// Creative Commons - http://creativecommons.org/licenses/by-nc-sa/4.0/deed
+// Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
 //-----------------------------------------------------------------------------
 
-#ifndef __HM_INVERTER_COMMUNICATION_HPP__
-#define __HM_INVERTER_COMMUNICATION_HPP__
+#pragma once
+
+#ifndef __HMINVERTERCOMMUNICATION_HPP__
+#define __HMINVERTERCOMMUNICATION_HPP__
 
 #include <cstdint>
 
@@ -30,4 +32,4 @@ class HmInverterCommunication {
 
 };
 
-#endif /*__HM_INVERTER_COMMUNICATION_HPP__*/
+#endif /*__HMINVERTERCOMMUNICATION_HPP__*/

@@ -1,10 +1,12 @@
 //-----------------------------------------------------------------------------
-// Ahoy, https://github.com/lumpapu/ahoy
-// Creative Commons - http://creativecommons.org/licenses/by-nc-sa/4.0/deed
+// Ahoy, https://ahoydtu.de
+// Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
 //-----------------------------------------------------------------------------
 
-#ifndef __DISPLAY_EPAPER_370__
-#define __DISPLAY_EPAPER_370__
+#pragma once
+
+#ifndef __DISPLAY_EPAPER_370_HPP__
+#define __DISPLAY_EPAPER_370_HPP__
 
 #if defined(ENABLE_PLUGIN_DISPLAY)
 
@@ -296,10 +298,10 @@ class DisplayEPaper370 {
 void IRAM_ATTR displayBusyCallback370(const void* p);
 void resetBusyStats370();
 
-#endif  // ESP32
+#endif /*ESP32*/
 
 #endif /*ENABLE_PLUGIN_DISPLAY_TYPE_SPI_EPAPER_370*/
 
 #endif /*ENABLE_PLUGIN_DISPLAY*/
 
-#endif /*__DISPLAY_EPAPER_370__*/
+#endif /*__DISPLAY_EPAPER_370_HPP__*/

@@ -1,11 +1,11 @@
 //-----------------------------------------------------------------------------
 // Ahoy, https://ahoydtu.de
-// Creative Commons - http://creativecommons.org/licenses/by-nc-sa/4.0/deed
+// Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
 //-----------------------------------------------------------------------------
 
 #include <LittleFS.h>
 #include <cstring>
-#include "Settings.h"
+#include "config/Settings.h"
 #include "utils/LittleFs.hpp"
 
 

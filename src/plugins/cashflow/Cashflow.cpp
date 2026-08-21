@@ -7,7 +7,7 @@
 
 
 
-#include "Cashflow.h"
+#include "plugins/cashflow/Cashflow.h"
 
 
 
@@ -133,4 +133,4 @@ bool Cashflow::onMqttMessage(const std::string& topic, const std::string& payloa
 
 
 
-#endif /* #if defined(ENABLE_PLUGIN_CASHFLOW) */
+#endif /*ENABLE_PLUGIN_CASHFLOW*/

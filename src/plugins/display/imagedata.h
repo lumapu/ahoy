@@ -1,7 +1,12 @@
-// GxEPD2_ESP32_ESP8266_WifiData_V1_und_V2
+//-----------------------------------------------------------------------------
+// Ahoy, https://ahoydtu.de
+// Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
+//-----------------------------------------------------------------------------
 
-#ifndef __IMAGEDATA_H__
-#define __IMAGEDATA_H__
+#pragma once
+
+#ifndef __IMAGEDATA_HPP__
+#define __IMAGEDATA_HPP__
 
 #if defined(ENABLE_PLUGIN_DISPLAY)
 
@@ -686,4 +691,4 @@ const unsigned char logo[] PROGMEM = {
 
 #endif /*ENABLE_PLUGIN_DISPLAY*/
 
-#endif /*__IMAGEDATA_H__*/
+#endif /*__IMAGEDATA_HPP__*/

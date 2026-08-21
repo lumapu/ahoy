@@ -1,16 +1,16 @@
 //-----------------------------------------------------------------------------
 // Ahoy, https://ahoydtu.de
-// Creative Commons - http://creativecommons.org/licenses/by-nc-sa/4.0/deed
+// Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
 //-----------------------------------------------------------------------------
-
-#if defined(ENABLE_PLUGIN_FORECAST)
-
-#ifndef __SETTING_ENABLE_PLUGIN_FORECAST_H__
-#define __SETTING_ENABLE_PLUGIN_FORECAST_H__
 
 #pragma once
 
-#include "../../SettingBase.h"
+#ifndef __SETTINGSFORECAST_HPP__
+#define __SETTINGSFORECAST_HPP__
+
+#if defined(ENABLE_PLUGIN_FORECAST)
+
+#include "config/SettingBase.h"
 
 class SettingForecast : public SettingBase {
     public:
@@ -30,6 +30,6 @@ class SettingForecast : public SettingBase {
 //        bool mqttSendData;
 };
 
-#endif /*__SETTING_ENABLE_PLUGIN_FORECAST_H__*/
+#endif /*ENABLE_PLUGIN_FORECAST*/
 
-#endif /*#if defined(ENABLE_PLUGIN_FORECAST)*/
+#endif /*__SETTINGSFORECAST_HPP__*/

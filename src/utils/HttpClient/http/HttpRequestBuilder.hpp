@@ -5,9 +5,12 @@
 
 #pragma once
 
+#ifndef __HTTPREQUESTBUILDER_HPP__
+#define __HTTPREQUESTBUILDER_HPP__
+
 #include <string>
 #include <mbedtls/base64.h>
-#include "HttpTypes.hpp"
+#include "utils/HttpClient/http/HttpTypes.hpp"
 
 // mbedtls/base64.h is the only non-STL dependency, available on both
 // ESP32 and PC (libmbedtls-dev).
@@ -57,3 +60,5 @@ inline std::string buildGetRequest(
 }
 
 } // namespace HttpRequestBuilder
+
+#endif /*__HTTPREQUESTBUILDER_HPP__*/

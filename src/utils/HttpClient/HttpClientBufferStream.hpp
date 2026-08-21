@@ -3,8 +3,10 @@
 // Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
 //-----------------------------------------------------------------------------
 
-#ifndef __HTTP_BUFFER_STREAM_HPP__
-#define __HTTP_BUFFER_STREAM_HPP__
+#pragma once
+
+#ifndef __HTTPCLIENTBUFFERSTREAM_HPP__
+#define __HTTPCLIENTBUFFERSTREAM_HPP__
 
 #include <Stream.h>
 #include <algorithm>
@@ -46,4 +48,4 @@ class BufferStream : public Stream {
         size_t pos;
 };
 
-#endif
+#endif /*__HTTPCLIENTBUFFERSTREAM_HPP__*/

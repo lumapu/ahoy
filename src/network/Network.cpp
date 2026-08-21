@@ -3,8 +3,8 @@
 // Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
 //-----------------------------------------------------------------------------
 
-#include "Network.h"
-#include "../utils/Scheduler.hpp"
+#include "network/Network.h"
+#include "utils/Scheduler.hpp"
 
 Network::Network()
     : Component(Type::Network)

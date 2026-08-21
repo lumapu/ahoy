@@ -1,19 +1,19 @@
 //-----------------------------------------------------------------------------
-// Ahoy, https://github.com/lumpapu/ahoy
-// Creative Commons - http://creativecommons.org/licenses/by-nc-sa/4.0/deed
+// Ahoy, https://ahoydtu.de
+// Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
 //-----------------------------------------------------------------------------
 
-#ifndef __AHOY_ALARM_PARSER_HPP__
-#define __AHOY_ALARM_PARSER_HPP__
-
 #pragma once
+
+#ifndef __AHOYALARMPARSER_HPP__
+#define __AHOYALARMPARSER_HPP__
 
 #include <cstdint>
 #include <functional>
 #include <Arduino.h>
 
-#include "hmDefines.h"
-#include "common/AhoyTypes.hpp"
+#include "hm/hmDefines.h"
+#include "hm/common/AhoyTypes.hpp"
 
 class AhoyAlarmParser {
     public: /* types */
@@ -45,4 +45,4 @@ class AhoyAlarmParser {
         static String getAlarmStr(uint16_t alarmCode, AhoyLib::Generation generation = AhoyLib::Generation::UNKOWN);
 };
 
-#endif /*__AHOY_ALARM_PARSER_HPP__*/
+#endif /*__AHOYALARMPARSER_HPP__*/

@@ -3,8 +3,10 @@
 // Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
 //-----------------------------------------------------------------------------
 
-#ifndef __HTTP_CLIENT_QUEUE_HPP__
-#define __HTTP_CLIENT_QUEUE_HPP__
+#pragma once
+
+#ifndef __HTTPCLIENTQUEUE_HPP__
+#define __HTTPCLIENTQUEUE_HPP__
 
 #include <algorithm>
 #include <vector>
@@ -16,18 +18,18 @@
 
 #include <freertos/timers.h>
 
-#include "../../core/Component.hpp"
-#include "../../utils/SemaphoreLock.hpp"
-#include "../../utils/DebugPrint.hpp"
+#include "core/Component.hpp"
+#include "utils/SemaphoreLock.hpp"
+#include "utils/DebugPrint.hpp"
 
-#include "HttpRequestContext.hpp"
-#include "http/HttpUrlParser.hpp"
-#include "http/HttpRequestBuilder.hpp"
-#include "platform/ITimer.hpp"
-#include "platform/IDnsResolver.hpp"
-#include "platform/IOtaFlasher.hpp"
-#include "platform/esp32/AsyncTcpConnection.hpp"
-#include "platform/esp32/EspOtaFlasher.hpp"
+#include "utils/HttpClient/HttpRequestContext.hpp"
+#include "utils/HttpClient/http/HttpUrlParser.hpp"
+#include "utils/HttpClient/http/HttpRequestBuilder.hpp"
+#include "utils/HttpClient/platform/ITimer.hpp"
+#include "utils/HttpClient/platform/IDnsResolver.hpp"
+#include "utils/HttpClient/platform/IOtaFlasher.hpp"
+#include "utils/HttpClient/platform/esp32/AsyncTcpConnection.hpp"
+#include "utils/HttpClient/platform/esp32/EspOtaFlasher.hpp"
 
 
 
@@ -447,4 +449,4 @@ class HttpClientQueue : public Component, public std::enable_shared_from_this<Ht
         IOtaFlasher*  mOta   = nullptr;
 };
 
-#endif /*__HTTP_CLIENT_QUEUE_HPP__*/
+#endif /*__HTTPCLIENTQUEUE_HPP__*/

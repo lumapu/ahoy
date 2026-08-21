@@ -3,10 +3,12 @@
 // Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
 //-----------------------------------------------------------------------------
 
-#if defined(ENABLE_PLUGIN_BATTERY)
+#pragma once
 
-#ifndef __BATTERY_TYPE_H__
-#define __BATTERY_TYPE_H__
+#ifndef __BATTERY_TYPE_HPP__
+#define __BATTERY_TYPE_HPP__
+
+#if defined(ENABLE_PLUGIN_BATTERY)
 
 #include <cstdint>
 
@@ -36,6 +38,6 @@ enum class Battery_Type : uint8_t {
     #endif
 };
 
-#endif /*__BATTERY_TYPE_H__*/
-
 #endif /*ENABLE_PLUGIN_BATTERY*/
+
+#endif /*__BATTERY_TYPE_HPP__*/

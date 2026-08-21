@@ -3,13 +3,16 @@
 // Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
 //-----------------------------------------------------------------------------
 
-#ifndef __IAPP_H__
-#define __IAPP_H__
+#pragma once
+
+#ifndef __APP_INTERFACE_HPP__
+#define __APP_INTERFACE_HPP__
 
 #include "defines.h"
-#include "ESPAsyncWebServer.h"
+
+#include <ESPAsyncWebServer.h>
 #include <functional>
-#include "AsyncJson.h"
+#include <AsyncJson.h>
 
 #include "core/ComponentControl.hpp"
 
@@ -106,4 +109,4 @@ class IApp {
         virtual std::shared_ptr<Radio> getRadioObj(bool nrf) = 0;
 };
 
-#endif /*__IAPP_H__*/
+#endif /*__APP_INTERFACE_HPP__*/

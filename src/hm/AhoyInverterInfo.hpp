@@ -1,19 +1,19 @@
 //-----------------------------------------------------------------------------
-// Ahoy, https://github.com/lumpapu/ahoy
-// Creative Commons - http://creativecommons.org/licenses/by-nc-sa/4.0/deed
+// Ahoy, https://ahoydtu.de
+// Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
 //-----------------------------------------------------------------------------
+
+#pragma once
 
 #ifndef __AHOYINVERTERINFO_HPP__
 #define __AHOYINVERTERINFO_HPP__
-
-#pragma once
 
 #include <cstdint>
 #include <cstring>
 #include <cstdlib>
 #include <stdio.h>
 
-#include "common/AhoyTypes.hpp"
+#include "hm/common/AhoyTypes.hpp"
 
 namespace AhoyLib {
 

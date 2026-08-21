@@ -11,7 +11,7 @@
 #include <cstring>
 
 #include "defines.h"
-#include "Battery_Cfg.h"
+#include "plugins/battery/Battery_Cfg.h"
 
 
 
@@ -44,4 +44,4 @@ BatteryCfg::BatteryCfg(uint8_t id)
 
 
 
-#endif /* #if defined(ENABLE_PLUGIN_BATTERY) */
+#endif /*ENABLE_PLUGIN_BATTERY*/

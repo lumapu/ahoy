@@ -3,21 +3,21 @@
 // Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
 //-----------------------------------------------------------------------------
 
-#if defined(ENABLE_PLUGIN_WIREGUARD)
-
-#ifndef __WIREGUARD_H__
-#define __WIREGUARD_H__
-
 #pragma once
+
+#ifndef __WIREGUARD_HPP__
+#define __WIREGUARD_HPP__
+
+#if defined(ENABLE_PLUGIN_WIREGUARD)
 
 // #define ENABLE_PLUGIN_WIREGUARD_DIAGNOSTICS
 
 #include <Arduino.h>
 #include <IPAddress.h>
 
-#include "lwip/netif.h"
+#include <lwip/netif.h>
 
-#include "../../config/plugins/wireguard/SettingWireGuard.h"
+#include "config/plugins/wireguard/SettingWireGuard.h"
 
 #define WGC_RECONNECT_INTERVAL 10000
 #define WGC_DNS_RETRY_INTERVAL 5000
@@ -86,6 +86,6 @@ class WireGuardWrapper : public Component {
         bool connected;
 };
 
-#endif /*__WIREGUARD_H__*/
-
 #endif /*ENABLE_PLUGIN_WIREGUARD*/
+
+#endif /*__WIREGUARD_HPP__*/

@@ -1,10 +1,10 @@
 //-----------------------------------------------------------------------------
 // Ahoy, https://ahoydtu.de
-// Creative Commons - http://creativecommons.org/licenses/by-nc-sa/4.0/deed
+// Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
 //-----------------------------------------------------------------------------
 
-#include "SettingCmt.h"
-#include "../hms/CmtRadio.hpp"
+#include "config/SettingCmt.h"
+#include "hms/CmtRadio.hpp"
 
 SettingCmt::SettingCmt()
     : enabled {false}

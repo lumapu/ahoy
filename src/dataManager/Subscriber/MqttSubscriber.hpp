@@ -1,12 +1,19 @@
-#ifndef __MQTT_SUBSCRIBER_HPP__
-#define __MQTT_SUBSCRIBER_HPP__
+//-----------------------------------------------------------------------------
+// Ahoy, https://ahoydtu.de
+// Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
+//-----------------------------------------------------------------------------
+
+#pragma once
+
+#ifndef __MQTTSUBSCRIBER_HPP__
+#define __MQTTSUBSCRIBER_HPP__
 
 #include <functional>
 #include <map>
 
-#include "IDataSubscriber.hpp"
-#include "../DataStore.hpp"
-#include "../SubscriptionTopic.hpp"
+#include "dataManager/Subscriber/IDataSubscriber.hpp"
+#include "dataManager/DataStore.hpp"
+#include "dataManager/SubscriptionTopic.hpp"
 
 namespace DataManagement {
 
@@ -91,4 +98,4 @@ class MqttSubscriber : public IDataSubscriber {
 
 } // namespace DataManagement
 
-#endif /* __MQTT_SUBSCRIBER_HPP__ */
+#endif /*__MQTTSUBSCRIBER_HPP__*/

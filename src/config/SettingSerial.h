@@ -1,15 +1,15 @@
 //-----------------------------------------------------------------------------
-// 2025 Ahoy, https://ahoydtu.de
-// Creative Commons - http://creativecommons.org/licenses/by-nc-sa/4.0/deed
+// Ahoy, https://ahoydtu.de
+// Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
 //-----------------------------------------------------------------------------
-
-#ifndef __SETTING_SERIAL_H__
-#define __SETTING_SERIAL_H__
 
 #pragma once
 
-#include "SettingBase.h"
-#include "../utils/DebugPrint.hpp"
+#ifndef __SETTINGSERIAL_HPP__
+#define __SETTINGSERIAL_HPP__
+
+#include "config/SettingBase.h"
+#include "utils/DebugPrint.hpp"
 
 class SettingSerial : public SettingBase {
     public:
@@ -29,4 +29,4 @@ class SettingSerial : public SettingBase {
 
 };
 
-#endif /*__SETTING_SERIAL_H__*/
+#endif /*__SETTINGSERIAL_HPP__*/

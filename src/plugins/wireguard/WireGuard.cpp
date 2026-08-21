@@ -7,17 +7,17 @@
 
 
 
-#include "WireGuard.h"
+#include "plugins/wireguard/WireGuard.h"
 
-#include "lwip/err.h"
-#include "lwip/sys.h"
-#include "lwip/ip.h"
-#include "lwip/ip4.h"
-#include "lwip/netdb.h"
+#include <lwip/err.h>
+#include <lwip/sys.h>
+#include <lwip/ip.h>
+#include <lwip/ip4.h>
+#include <lwip/netdb.h>
 
 extern "C" {
-    #include "wireguardif.h"
-    #include "wireguard-platform.h"
+    #include <wireguardif.h>
+    #include <wireguard-platform.h>
 }
 
 struct WgRouteNetifInitData {

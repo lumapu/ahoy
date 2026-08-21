@@ -3,8 +3,8 @@
 // Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
 //-----------------------------------------------------------------------------
 
-#include "SunEvents.hpp"
-#include "../utils/Scheduler.hpp"
+#include "plugins/SunEvents.hpp"
+#include "utils/Scheduler.hpp"
 
 // convert degrees and radians for sun calculation
 #define SIN(x) (sin(radians(x)))

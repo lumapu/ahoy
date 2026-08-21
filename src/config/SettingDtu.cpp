@@ -1,10 +1,10 @@
 //-----------------------------------------------------------------------------
 // Ahoy, https://ahoydtu.de
-// Creative Commons - http://creativecommons.org/licenses/by-nc-sa/4.0/deed
+// Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
 //-----------------------------------------------------------------------------
 
-#include "SettingDtu.h"
-#include "../hm/HmInverter.hpp"
+#include "config/SettingDtu.h"
+#include "hm/HmInverter.hpp"
 
 SettingDtu::SettingDtu()
     : sendInterval {5}

@@ -1,10 +1,10 @@
 //-----------------------------------------------------------------------------
-// 2025 Ahoy, https://ahoydtu.de
-// Creative Commons - http://creativecommons.org/licenses/by-nc-sa/4.0/deed
+// Ahoy, https://ahoydtu.de
+// Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
 //-----------------------------------------------------------------------------
 
-#include "SettingSystem.h"
-#include "../web/Protection.h"
+#include "config/SettingSystem.h"
+#include "web/Protection.h"
 
 
 SettingSystem::SettingSystem()

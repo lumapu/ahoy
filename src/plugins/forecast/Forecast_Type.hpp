@@ -3,6 +3,8 @@
 // Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
 //-----------------------------------------------------------------------------
 
+#pragma once
+
 #ifndef __FORECAST_TYPE_HPP__
 #define __FORECAST_TYPE_HPP__
 

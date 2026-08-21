@@ -3,15 +3,16 @@
 // Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
 //-----------------------------------------------------------------------------
 
-#ifndef __ETH_SPI_H__
-#define __ETH_SPI_H__
 #pragma once
+
+#ifndef __ETHERNETESP32SPI_HPP__
+#define __ETHERNETESP32SPI_HPP__
 
 #if defined(ETHERNET)
 #include <Arduino.h>
 #include <esp_netif.h>
 #include <WiFiGeneric.h>
-#include "../utils/SpiPatcher.h"
+#include "utils/SpiPatcher.h"
 
 // Functions from WiFiGeneric
 void tcpipInit();
@@ -139,4 +140,5 @@ class EthernetEsp32Spi {
 };
 
 #endif /*ETHERNET_W5500*/
-#endif /*__ETH_SPI_H__*/
+
+#endif /*__ETHERNETESP32SPI_HPP__*/

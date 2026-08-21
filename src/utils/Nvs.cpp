@@ -5,8 +5,8 @@
 
 #if defined(ENABLE_UTIL_STORE)
 
-#include "Nvs.hpp"
-#include "store_defines.h"
+#include "utils/Nvs.hpp"
+#include "utils/store_defines.h"
 
 #include <esp_task_wdt.h>
 #include <Wire.h>

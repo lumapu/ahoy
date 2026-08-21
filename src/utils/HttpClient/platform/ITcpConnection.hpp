@@ -5,6 +5,9 @@
 
 #pragma once
 
+#ifndef __ITCPCONNECTION_HPP__
+#define __ITCPCONNECTION_HPP__
+
 #include <functional>
 #include <cstdint>
 #include <cstdlib>
@@ -31,3 +34,5 @@ public:
     virtual void ackLater() = 0;
     virtual void unregisterCallbacks() = 0;
 };
+
+#endif /*__ITCPCONNECTION_HPP__*/

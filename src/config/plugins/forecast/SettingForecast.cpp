@@ -1,14 +1,14 @@
 //-----------------------------------------------------------------------------
 // Ahoy, https://ahoydtu.de
-// Creative Commons - http://creativecommons.org/licenses/by-nc-sa/4.0/deed
+// Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
 //-----------------------------------------------------------------------------
 
 #if defined(ENABLE_PLUGIN_FORECAST)
 
-#include "SettingForecast.h"
+#include "config/plugins/forecast/SettingForecast.h"
 
-#include "../../../plugins/forecast/Forecast.hpp"
-#include "../../../plugins/forecast/Forecast_Cfg.hpp"
+#include "plugins/forecast/Forecast.hpp"
+#include "plugins/forecast/Forecast_Cfg.hpp"
 
 SettingForecast::SettingForecast()
     : enabled {false}
@@ -137,4 +137,4 @@ void SettingForecast::fromJson(JsonObject obj, bool fromFile) {
     }
 }
 
-#endif /*#if defined(ENABLE_PLUGIN_FORECAST)*/
+#endif /*ENABLE_PLUGIN_FORECAST*/

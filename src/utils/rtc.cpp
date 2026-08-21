@@ -5,7 +5,7 @@
 
 #if defined(ENABLE_UTIL_RTC)
 
-#include "rtc.h"
+#include "utils/rtc.h"
 
 #include <Wire.h>
 

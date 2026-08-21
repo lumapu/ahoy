@@ -3,10 +3,12 @@
 // Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
 //-----------------------------------------------------------------------------
 
-#if defined(ENABLE_PLUGIN_POWERMETER)
+#pragma once
 
-#ifndef __PLUGIN_POWERMETER_HPP__
-#define __PLUGIN_POWERMETER_HPP__
+#ifndef __POWERMETER_HPP__
+#define __POWERMETER_HPP__
+
+#if defined(ENABLE_PLUGIN_POWERMETER)
 
 
 
@@ -16,22 +18,22 @@
 #include <array>
 #include <map>
 
-#include "../../core/Component.hpp"
+#include "core/Component.hpp"
 
-#include "PowermeterCfg.hpp"
+#include "dataManager/DataStore.hpp"
 
-#include "../../config/plugins/powermeter/SettingPowermeter.h"
+#include "config/plugins/powermeter/SettingPowermeter.h"
 
-#include "../../dataManager/DataStore.hpp"
+#include "plugins/powermeter/PowermeterCfg.hpp"
 
-#include "../../utils/ConfigRegistry.hpp"
-#include "../../utils/HttpClient/HttpClientQueue.hpp"
+#include "utils/ConfigRegistry.hpp"
+#include "utils/HttpClient/HttpClientQueue.hpp"
 #if defined(ENABLE_MQTT)
-    #include "../../utils/mqttHelper.h"
-    #include "../../publisher/mqtt/PubMqtt.hpp"
+    #include "utils/mqttHelper.h"
+    #include "publisher/mqtt/PubMqtt.hpp"
 #endif
 
-#include "../JsonHelper.hpp"
+#include "plugins/JsonHelper.hpp"
 
 #if defined(ENABLE_PLUGIN_POWERMETER_TYPE_TIBBER)
 #include <string.h>
@@ -42,7 +44,7 @@ typedef struct {
     void (*Fn)(double &);
     float *Arg;
 } OBISHandler;
-#endif /*#if defined(ENABLE_PLUGIN_POWERMETER_TYPE_TIBBER)*/
+#endif /*ENABLE_PLUGIN_POWERMETER_TYPE_TIBBER*/
 
 
 
@@ -154,6 +156,6 @@ class Powermeter : public Component, public ConfigRegistry<PowermeterCfg> {
 
 
 
-#endif /* __PLUGIN_POWERMETER_HPP__ */
+#endif /*ENABLE_PLUGIN_POWERMETER*/
 
-#endif /* #if defined(ENABLE_PLUGIN_POWERMETER) */
+#endif /*__POWERMETER_HPP__*/

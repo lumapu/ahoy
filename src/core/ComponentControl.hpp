@@ -1,7 +1,12 @@
-#ifndef __COMPONENT_CONTROL_HPP__
-#define __COMPONENT_CONTROL_HPP__
+//-----------------------------------------------------------------------------
+// Ahoy, https://ahoydtu.de
+// Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
+//-----------------------------------------------------------------------------
 
 #pragma once
+
+#ifndef __COMPONENTCONTROL_HPP__
+#define __COMPONENTCONTROL_HPP__
 
 #include <array>
 #include <vector>
@@ -12,9 +17,9 @@
 #include <esp_timer.h>
 #endif
 
-#include "Component.hpp"
-#include "../utils/SemaphoreLock.hpp"
-#include "../utils/DebugPrint.hpp"
+#include "core/Component.hpp"
+#include "utils/SemaphoreLock.hpp"
+#include "utils/DebugPrint.hpp"
 
 class ComponentControl {
     public: /* types */
@@ -277,4 +282,4 @@ class ComponentControl {
         unsigned long wdtLastFeed;
 };
 
-#endif /* __COMPONENT_CONTROL_HPP__ */
+#endif /*__COMPONENTCONTROL_HPP__*/

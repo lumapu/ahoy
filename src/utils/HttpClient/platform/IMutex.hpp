@@ -5,6 +5,9 @@
 
 #pragma once
 
+#ifndef __IMUTEX_HPP__
+#define __IMUTEX_HPP__
+
 #include <cstdint>
 
 // Abstraction over FreeRTOS binary semaphore — injectable for tests.
@@ -23,3 +26,5 @@ struct MutexLock {
     ~MutexLock() { if (held) m.unlock(); }
     explicit operator bool() const { return held; }
 };
+
+#endif /*__IMUTEX_HPP__*/

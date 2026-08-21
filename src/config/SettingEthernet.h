@@ -1,14 +1,14 @@
 //-----------------------------------------------------------------------------
-// 2025 Ahoy, https://ahoydtu.de
-// Creative Commons - http://creativecommons.org/licenses/by-nc-sa/4.0/deed
+// Ahoy, https://ahoydtu.de
+// Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
 //-----------------------------------------------------------------------------
-
-#ifndef __SETTING_ETHERNET_H__
-#define __SETTING_ETHERNET_H__
 
 #pragma once
 
-#include "SettingBase.h"
+#ifndef __SETTINGETHERNET_HPP__
+#define __SETTINGETHERNET_HPP__
+
+#include "config/SettingBase.h"
 
 class SettingEthernet : public SettingBase {
     public:
@@ -30,4 +30,4 @@ class SettingEthernet : public SettingBase {
         uint8_t pinRst;
 };
 
-#endif /*__SETTING_ETHERNET_H__*/
+#endif /*__SETTINGETHERNET_HPP__*/

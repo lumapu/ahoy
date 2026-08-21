@@ -5,7 +5,7 @@
 
 #if defined(ENABLE_UTIL_I2C)
 
-#include "i2c.h"
+#include "utils/i2c.h"
 
 #include <Wire.h>
 #include "utils/DebugPrint.hpp"

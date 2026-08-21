@@ -3,8 +3,8 @@
 // Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
 //-----------------------------------------------------------------------------
 
-#include "WifiAp.h"
-#include "Network.h" // welcome(..)
+#include "network/WifiAp.h"
+#include "network/Network.h" // welcome(..)
 
 WifiAp::WifiAp()
     : ip (192, 168, 4, 1)

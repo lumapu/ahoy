@@ -3,10 +3,12 @@
 // Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
 //-----------------------------------------------------------------------------
 
-#if defined(ENABLE_PLUGIN_BATTERY)
+#pragma once
 
-#ifndef __ENABLE_PLUGIN_BATTERY_CFG_H__
-#define __ENABLE_PLUGIN_BATTERY_CFG_H__
+#ifndef __BATTERY_CFG_HPP__
+#define __BATTERY_CFG_HPP__
+
+#if defined(ENABLE_PLUGIN_BATTERY)
 
 #include <Arduino.h>
 #include <cstdint>
@@ -15,7 +17,7 @@
 #include <functional>
 
 #include "defines.h"
-#include "Battery_Type.h"
+#include "plugins/battery/Battery_Type.h"
 
 class BatteryCfg {
     public: /*types*/
@@ -56,6 +58,6 @@ class BatteryCfg {
         float P;
 };
 
-#endif /*__ENABLE_PLUGIN_BATTERY_CFG_H__*/
-
 #endif /*ENABLE_PLUGIN_BATTERY*/
+
+#endif /*__BATTERY_CFG_HPP__*/

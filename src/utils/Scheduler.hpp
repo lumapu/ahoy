@@ -1,7 +1,9 @@
 //-----------------------------------------------------------------------------
 // Ahoy, https://ahoydtu.de
-// Creative Commons - http://creativecommons.org/licenses/by-nc-sa/4.0/deed
+// Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
 //-----------------------------------------------------------------------------
+
+#pragma once
 
 #ifndef __SCHEDULER_HPP__
 #define __SCHEDULER_HPP__
@@ -10,9 +12,9 @@
 #include <array>
 #include <string>
 
-#include "AsyncJson.h"
+#include <AsyncJson.h>
 
-#include "../core/Component.hpp"
+#include "core/Component.hpp"
 
 class Scheduler : public Component {
     public: /* types */

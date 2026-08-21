@@ -1,12 +1,14 @@
 //-----------------------------------------------------------------------------
-// 2025 Ahoy, https://github.com/lumpapu/ahoy
-// Creative Commons - http://creativecommons.org/licenses/by-nc-sa/4.0/deed
+// Ahoy, https://ahoydtu.de
+// Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
 //-----------------------------------------------------------------------------
 
-#ifndef __HM_DEFINES_H__
-#define __HM_DEFINES_H__
+#pragma once
 
-#include "../utils/DebugPrint.hpp"
+#ifndef __HMDEFINES_HPP__
+#define __HMDEFINES_HPP__
+
+#include "utils/DebugPrint.hpp"
 #include <cstdint>
 
 typedef enum {
@@ -110,4 +112,4 @@ enum {INV_RADIO_TYPE_UNKNOWN = 0, INV_RADIO_TYPE_NRF, INV_RADIO_TYPE_CMT};
 #define MI_REQ_CH2 0x11
 #define MI_REQ_4CH 0x36
 
-#endif /*__HM_DEFINES_H__*/
+#endif /*__HMDEFINES_HPP__*/

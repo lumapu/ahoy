@@ -1,9 +1,9 @@
 //-----------------------------------------------------------------------------
 // Ahoy, https://ahoydtu.de
-// Creative Commons - http://creativecommons.org/licenses/by-nc-sa/4.0/deed
+// Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
 //-----------------------------------------------------------------------------
 
-#include "SettingNtp.h"
+#include "config/SettingNtp.h"
 
 SettingNtp::SettingNtp()
     : addr{"pool.ntp.org"} // default NTP server

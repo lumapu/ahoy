@@ -1,7 +1,9 @@
 //-----------------------------------------------------------------------------
 // Ahoy, https://ahoydtu.de
-// Creative Commons - http://creativecommons.org/licenses/by-nc-sa/4.0/deed
+// Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
 //-----------------------------------------------------------------------------
+
+#pragma once
 
 #ifndef __HMSYSTEM_HPP__
 #define __HMSYSTEM_HPP__
@@ -9,16 +11,16 @@
 #include <memory>
 #include <functional>
 
-#include "../core/Component.hpp"
-#include "../plugins/MaxPower.hpp"
+#include "core/Component.hpp"
+#include "plugins/MaxPower.hpp"
 
-#include "../dataManager/Subscriber/AggregatorSubscriber.hpp"
+#include "dataManager/Subscriber/AggregatorSubscriber.hpp"
 
-#include "common/AhoyTypes.hpp"
-#include "AhoyInverterInfo.hpp"
+#include "hm/common/AhoyTypes.hpp"
+#include "hm/AhoyInverterInfo.hpp"
 
-#include "Radio.hpp"
-#include "HmInverter.hpp"
+#include "hm/Radio.hpp"
+#include "hm/HmInverter.hpp"
 
 
 class HmSystem : public Component {
@@ -73,4 +75,4 @@ class HmSystem : public Component {
         MaxPower maxPower;
 };
 
-#endif /*__HMSYSTEM_HPP__ */
+#endif /*__HMSYSTEM_HPP__*/

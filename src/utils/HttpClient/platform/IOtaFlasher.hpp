@@ -5,6 +5,9 @@
 
 #pragma once
 
+#ifndef __IOTAFLASHER_HPP__
+#define __IOTAFLASHER_HPP__
+
 #include <cstdint>
 #include <cstdlib>
 
@@ -17,3 +20,5 @@ public:
     virtual bool end(bool evenIfPartial) = 0;
     virtual const char* errorString() = 0;
 };
+
+#endif /*__IOTAFLASHER_HPP__*/

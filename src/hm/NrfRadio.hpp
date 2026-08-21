@@ -1,18 +1,20 @@
 //-----------------------------------------------------------------------------
-// Ahoy, https://github.com/lumpapu/ahoy
-// Creative Commons - http://creativecommons.org/licenses/by-nc-sa/4.0/deed
+// Ahoy, https://ahoydtu.de
+// Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
 //-----------------------------------------------------------------------------
 
-#ifndef __HM_RADIO_H__
-#define __HM_RADIO_H__
+#pragma once
+
+#ifndef __NRFRADIO_HPP__
+#define __NRFRADIO_HPP__
 
 #include <RF24.h>
-#include "SPI.h"
+#include <SPI.h>
 
-#include "HmInverter.hpp"
-#include "Radio.hpp"
+#include "hm/HmInverter.hpp"
+#include "hm/Radio.hpp"
 #if defined(SPI_HAL)
-#include "NrfHal.hpp"
+#include "hm/NrfHal.hpp"
 #endif
 #include <memory>
 #include <freertos/task.h>
@@ -109,4 +111,4 @@ class NrfRadio : public Radio {
         Inverter *lastIv;
 };
 
-#endif /*__HM_RADIO_H__*/
+#endif /*__NRFRADIO_HPP__*/

@@ -3,16 +3,18 @@
 // Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
 //-----------------------------------------------------------------------------
 
-#ifndef __NTP_UPDATE_H__
-#define __NTP_UPDATE_H__
+#pragma once
+
+#ifndef __NTPUPDATE_HPP__
+#define __NTPUPDATE_HPP__
 
 #if defined(ESP32)
 #include <AsyncUDP.h>
 #else
-#include "ESPAsyncUDP.h"
+#include <ESPAsyncUDP.h>
 #endif
 
-#include "../core/Component.hpp"
+#include "core/Component.hpp"
 
 #if defined(ETHERNET)
 #include <ETH.h>
@@ -48,4 +50,4 @@ class NtpUpdate : public Component {
         uint16_t port;
 };
 
-#endif /*__NTP_UPDATE_H__*/
+#endif /*__NTPUPDATE_HPP__*/

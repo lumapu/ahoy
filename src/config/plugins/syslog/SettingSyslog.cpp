@@ -1,11 +1,11 @@
 //-----------------------------------------------------------------------------
-// 2025 Ahoy, https://ahoydtu.de
-// Creative Commons - http://creativecommons.org/licenses/by-nc-sa/4.0/deed
+// Ahoy, https://ahoydtu.de
+// Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
 //-----------------------------------------------------------------------------
 
 #if defined(ENABLE_PLUGIN_SYSLOG)
 
-#include "SettingSyslog.h"
+#include "config/plugins/syslog/SettingSyslog.h"
 
 SettingSyslog::SettingSyslog()
     : enabled {false}

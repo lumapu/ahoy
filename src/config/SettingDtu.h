@@ -1,17 +1,17 @@
 //-----------------------------------------------------------------------------
 // Ahoy, https://ahoydtu.de
-// Creative Commons - http://creativecommons.org/licenses/by-nc-sa/4.0/deed
+// Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
 //-----------------------------------------------------------------------------
-
-#ifndef __SETTING_DTU_H__
-#define __SETTING_DTU_H__
 
 #pragma once
 
-#include "SettingBase.h"
+#ifndef __SETTINGDTU_HPP__
+#define __SETTINGDTU_HPP__
+
+#include "config/SettingBase.h"
 
 class SettingDtu : public SettingBase {
-    public:	
+    public:
         static constexpr uint8_t MaxAlarmFilterCodes = 16;
 
     public:
@@ -33,4 +33,4 @@ class SettingDtu : public SettingBase {
         uint8_t alarmFilterCount;
 };
 
-#endif /*__SETTING_DTU_H__*/
+#endif /*__SETTINGDTU_HPP__*/

@@ -1,9 +1,16 @@
-#ifndef __SUBSCRIPTION_TOPIC_HPP__
-#define __SUBSCRIPTION_TOPIC_HPP__
+//-----------------------------------------------------------------------------
+// Ahoy, https://ahoydtu.de
+// Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
+//-----------------------------------------------------------------------------
+
+#pragma once
+
+#ifndef __SUBSCRIPTIONTOPIC_HPP__
+#define __SUBSCRIPTIONTOPIC_HPP__
 
 #include <cstdint>
-#include "../hm/common/InverterDataFields.hpp"
-#include "../plugins/powermeter/Powermeter_Type.h"
+#include "hm/common/InverterDataFields.hpp"
+#include "plugins/powermeter/Powermeter_Type.h"
 
 namespace DataManagement {
 
@@ -117,4 +124,4 @@ struct SubscriptionTopic {
 
 } // namespace DataManagement
 
-#endif // __SUBSCRIPTION_TOPIC_HPP__
+#endif /*__SUBSCRIPTIONTOPIC_HPP__*/

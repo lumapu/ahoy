@@ -1,18 +1,18 @@
 //-----------------------------------------------------------------------------
-// Ahoy, https://github.com/lumpapu/ahoy
-// Creative Commons - http://creativecommons.org/licenses/by-nc-sa/4.0/deed
+// Ahoy, https://ahoydtu.de
+// Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
 //-----------------------------------------------------------------------------
 
-#ifndef __AHOY_INVERTER_STATS_HPP__
-#define __AHOY_INVERTER_STATS_HPP__
-
 #pragma once
+
+#ifndef __AHOYINVERTERSTATS_HPP__
+#define __AHOYINVERTERSTATS_HPP__
 
 #include <Arduino.h>
 #include <utility>
 #include <cstdint>
 
-#include "../utils/Scheduler.hpp"
+#include "utils/Scheduler.hpp"
 
 class AhoyInverterStats {
     public:
@@ -64,4 +64,4 @@ class AhoyInverterStats {
         std::pair<uint16_t, bool> activePowerLimit;
 };
 
-#endif /* __AHOY_INVERTER_STATS_HPP__ */
+#endif /*__AHOYINVERTERSTATS_HPP__*/

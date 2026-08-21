@@ -1,14 +1,14 @@
 //-----------------------------------------------------------------------------
 // Ahoy, https://ahoydtu.de
-// Creative Commons - http://creativecommons.org/licenses/by-nc-sa/4.0/deed
+// Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
 //-----------------------------------------------------------------------------
-
-#ifndef __SETTING_NRF_H__
-#define __SETTING_NRF_H__
 
 #pragma once
 
-#include "SettingBase.h"
+#ifndef __SETTINGNRF_HPP__
+#define __SETTINGNRF_HPP__
+
+#include "config/SettingBase.h"
 
 class SettingNrf : public SettingBase {
     public:
@@ -30,4 +30,4 @@ class SettingNrf : public SettingBase {
         uint8_t pinIrq;
 };
 
-#endif /*__SETTING_NRF_H__*/
+#endif /*__SETTINGNRF_HPP__*/

@@ -3,42 +3,45 @@
 // Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
 //-----------------------------------------------------------------------------
 
-#ifndef __WEB_API_H__
-#define __WEB_API_H__
+#pragma once
+
+#ifndef __RESTAPI_HPP__
+#define __RESTAPI_HPP__
 
 #include <LittleFS.h>
-#include "../utils/DebugPrint.hpp"
-#include "../appInterface.h"
-#include "../hm/HmSystem.hpp"
-#include "../hm/AhoyAlarmParser.hpp"
-#include "../utils/helper.h"
-#include "../utils/Scheduler.hpp"
+#include <AsyncJson.h>
+#include <ESPAsyncWebServer.h>
+
+#include "utils/DebugPrint.hpp"
+#include "appInterface.h"
+#include "hm/HmSystem.hpp"
+#include "hm/AhoyAlarmParser.hpp"
+#include "utils/helper.h"
+#include "utils/Scheduler.hpp"
 #include "lang.h"
-#include "AsyncJson.h"
-#include "ESPAsyncWebServer.h"
-#include "../version.h"
-#include "../dataManager/Subscriber/RestApiHelper.hpp"
-#include "../hm/common/ParserHelper.hpp"
+#include "version.h"
+#include "dataManager/Subscriber/RestApiHelper.hpp"
+#include "hm/common/ParserHelper.hpp"
 
 
 #if defined(ENABLE_PLUGIN_ZEROEXPORT)
-#include "../plugins/zeroExport/ZeroExport.h"
-#endif
+#include "plugins/zeroExport/ZeroExport.h"
+#endif /*ENABLE_PLUGIN_ZEROEXPORT*/
 #if defined(ENABLE_PLUGIN_POWERMETER)
-#include "../plugins/powermeter/Powermeter.hpp"
-#endif
+#include "plugins/powermeter/Powermeter.hpp"
+#endif /*ENABLE_PLUGIN_POWERMETER*/
 #if defined(ENABLE_PLUGIN_CONSUMER)
-#include "../plugins/consumer/Consumer.hpp"
-#endif
+#include "plugins/consumer/Consumer.hpp"
+#endif /*ENABLE_PLUGIN_CONSUMER*/
 #if defined(ENABLE_PLUGIN_BATTERY)
-#include "../plugins/battery/Battery.h"
-#endif
+#include "plugins/battery/Battery.h"
+#endif /*ENABLE_PLUGIN_BATTERY*/
 #if defined(ENABLE_PLUGIN_FORECAST)
-#include "../plugins/forecast/Forecast.hpp"
-#endif
+#include "plugins/forecast/Forecast.hpp"
+#endif /*ENABLE_PLUGIN_FORECAST*/
 #if defined(ENABLE_PLUGIN_CASHFLOW)
-#include "../plugins/cashflow/Cashflow.h"
-#endif
+#include "plugins/cashflow/Cashflow.h"
+#endif /*ENABLE_PLUGIN_CASHFLOW*/
 
 #if defined(F) && defined(ESP32)
 #undef F
@@ -1292,6 +1295,6 @@ class RestApi {
         #if defined(ENABLE_PLUGIN_CASHFLOW)
         Cashflow *cf;
         #endif
-   };
+};
 
-#endif /*__WEB_API_H__*/
+#endif /*__RESTAPI_HPP__*/

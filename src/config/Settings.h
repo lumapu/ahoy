@@ -1,74 +1,74 @@
 //-----------------------------------------------------------------------------
 // Ahoy, https://ahoydtu.de
-// Creative Commons - http://creativecommons.org/licenses/by-nc-sa/4.0/deed
+// Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
 //-----------------------------------------------------------------------------
 
-#ifndef __SETTINGS_H__
-#define __SETTINGS_H__
-
 #pragma once
+
+#ifndef __SETTINGS_HPP__
+#define __SETTINGS_HPP__
 
 #include <Arduino.h>
 #include <ArduinoJson.h>
 #include <algorithm>
 #include <array>
 
-#include "../defines.h"
+#include "defines.h"
 
 #if defined(ENABLE_UTIL_I2C)
-    #include "SettingI2C.h"
+    #include "config/SettingI2C.h"
 #endif
 
 #if defined(ENABLE_UTIL_STORE)
-    #include "SettingNvs.hpp"
+    #include "config/SettingNvs.hpp"
 #endif
 
-#include "SettingNtp.h"
-#include "SettingMqtt.h"
-#include "SettingSystem.h"
-#include "SettingWifi.h"
-#include "SettingEthernet.h"
-#include "SettingStaticIp.h"
-#include "SettingNrf.h"
-#include "SettingCmt.h"
-#include "SettingSun.h"
-#include "SettingSerial.h"
+#include "config/SettingNtp.h"
+#include "config/SettingMqtt.h"
+#include "config/SettingSystem.h"
+#include "config/SettingWifi.h"
+#include "config/SettingEthernet.h"
+#include "config/SettingStaticIp.h"
+#include "config/SettingNrf.h"
+#include "config/SettingCmt.h"
+#include "config/SettingSun.h"
+#include "config/SettingSerial.h"
 #if defined(ENABLE_PLUGIN_SYSLOG)
-    #include "plugins/syslog/SettingSyslog.h"
+    #include "config/plugins/syslog/SettingSyslog.h"
 #endif
-#include "SettingLed.h"
+#include "config/SettingLed.h"
 #if defined(ENABLE_PLUGIN_DISPLAY)
-    #include "plugins/display/SettingDisplay.h"
+    #include "config/plugins/display/SettingDisplay.h"
 #endif
-#include "SettingDtu.h"
-#include "SettingWeb.h"
+#include "config/SettingDtu.h"
+#include "config/SettingWeb.h"
 
 #if defined(ENABLE_PLUGIN_POWERMETER)
-    #include "plugins/powermeter/SettingPowermeter.h"
+    #include "config/plugins/powermeter/SettingPowermeter.h"
 #endif
 
 #if defined(ENABLE_PLUGIN_CONSUMER)
-    #include "plugins/consumer/SettingConsumer.h"
+    #include "config/plugins/consumer/SettingConsumer.h"
 #endif
 
 #if defined(ENABLE_PLUGIN_ZEROEXPORT)
-    #include "plugins/zeroExport/SettingZeroExport.h"
+    #include "config/plugins/zeroExport/SettingZeroExport.h"
 #endif
 
 #if defined(ENABLE_PLUGIN_BATTERY)
-    #include "plugins/battery/SettingBattery.h"
+    #include "config/plugins/battery/SettingBattery.h"
 #endif
 
 #if defined(ENABLE_PLUGIN_FORECAST)
-    #include "plugins/forecast/SettingForecast.h"
+    #include "config/plugins/forecast/SettingForecast.h"
 #endif
 
 #if defined(ENABLE_PLUGIN_CASHFLOW)
-    #include "plugins/cashflow/SettingCashflow.h"
+    #include "config/plugins/cashflow/SettingCashflow.h"
 #endif
 
 #if defined(ENABLE_PLUGIN_WIREGUARD)
-    #include "plugins/wireguard/SettingWireGuard.h"
+    #include "config/plugins/wireguard/SettingWireGuard.h"
 #endif
 
 class Settings {
@@ -239,4 +239,4 @@ class Settings {
 
 };
 
-#endif /*__SETTINGS_H__*/
+#endif /*__SETTINGS_HPP__*/

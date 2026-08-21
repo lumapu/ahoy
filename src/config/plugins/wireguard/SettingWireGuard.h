@@ -1,16 +1,16 @@
 //-----------------------------------------------------------------------------
-// 2025 Ahoy, https://ahoydtu.de
-// Creative Commons - http://creativecommons.org/licenses/by-nc-sa/4.0/deed
+// Ahoy, https://ahoydtu.de
+// Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
 //-----------------------------------------------------------------------------
+
+#pragma once
+
+#ifndef __SETTINGSWIREGUARD_HPP__
+#define __SETTINGSWIREGUARD_HPP__
 
 #if defined(ENABLE_PLUGIN_WIREGUARD)
 
-#ifndef __SETTING_WIREGUARD_H__
-#define __SETTING_WIREGUARD_H__
-
-#include "../../SettingBase.h"
-
-#pragma once
+#include "config/SettingBase.h"
 
 class SettingWireGuard : public SettingBase {
     public: /* types */
@@ -37,6 +37,6 @@ class SettingWireGuard : public SettingBase {
         uint8_t peer_persistent_keepalive;
 };
 
-#endif /*__SETTING_WIREGUARD_H__*/
-
 #endif /*ENABLE_PLUGIN_WIREGUARD*/
+
+#endif /*__SETTINGSWIREGUARD_HPP__*/

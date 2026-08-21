@@ -3,10 +3,13 @@
 // Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
 //-----------------------------------------------------------------------------
 
-#ifndef __DEFINES_H__
-#define __DEFINES_H__
+#pragma once
+
+#ifndef __DEFINES_HPP__
+#define __DEFINES_HPP__
 
 #include <cstdint>
+
 #include "config/config.h"
 
 typedef struct {
@@ -80,4 +83,4 @@ inline tristate toTristate(bool v) {
     return v ? tristate::True : tristate::False;
 }
 
-#endif /*__DEFINES_H__*/
+#endif /*__DEFINES_HPP__*/

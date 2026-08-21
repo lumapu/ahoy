@@ -1,10 +1,12 @@
 //-----------------------------------------------------------------------------
-// Ahoy, https://github.com/lumpapu/ahoy
-// Creative Commons - http://creativecommons.org/licenses/by-nc-sa/4.0/deed
+// Ahoy, https://ahoydtu.de
+// Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
 //-----------------------------------------------------------------------------
 
-#ifndef __DISPLAY_EPAPER_154__
-#define __DISPLAY_EPAPER_154__
+#pragma once
+
+#ifndef __DISPLAY_EPAPER_154_HPP__
+#define __DISPLAY_EPAPER_154_HPP__
 
 #if defined(ENABLE_PLUGIN_DISPLAY)
 
@@ -22,7 +24,7 @@
 
 #include <GxEPD2_BW.h>
 #if defined(SPI_HAL)
-#include "epdHal.h"
+#include "plugins/display/epdHal.h"
 #else
 #include <SPI.h>
 #endif
@@ -195,10 +197,10 @@ class DisplayEPaper154 {
 void IRAM_ATTR displayBusyCallback154(const void* p);
 void resetBusyStats154();
 
-#endif  // ESP32
+#endif /*ESP32*/
 
 #endif /*ENABLE_PLUGIN_DISPLAY_TYPE_SPI_EPAPER_154*/
 
 #endif /*ENABLE_PLUGIN_DISPLAY*/
 
-#endif /*__DISPLAY_EPAPER_154__*/
+#endif /*__DISPLAY_EPAPER_154_HPP__*/

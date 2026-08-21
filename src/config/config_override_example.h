@@ -1,10 +1,12 @@
 //-----------------------------------------------------------------------------
-// 2022 Ahoy, https://www.mikrocontroller.net/topic/525778
-// Creative Commons - http://creativecommons.org/licenses/by-nc-sa/3.0/de/
+// Ahoy, https://ahoydtu.de
+// Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
 //-----------------------------------------------------------------------------
 
-#ifndef __CONFIG_OVERRIDE_H__
-#define __CONFIG_OVERRIDE_H__
+#pragma once
+
+#ifndef __CONFIG_OVERRIDE_EXAMPLE_HPP__
+#define __CONFIG_OVERRIDE_EXAMPLE_HPP__
 
 // each override must be preceded with an #undef statement
 #undef FB_WIFI_SSID
@@ -31,6 +33,4 @@
 // To enable the endpoint for prometheus to scrape data from at /metrics
 // #define ENABLE_PROMETHEUS_EP
 
-
-
-#endif /*__CONFIG_OVERRIDE_H__*/
+#endif /*__CONFIG_OVERRIDE_EXAMPLE_HPP__*/

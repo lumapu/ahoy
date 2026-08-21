@@ -1,10 +1,12 @@
 //-----------------------------------------------------------------------------
-// Ahoy, https://github.com/lumpapu/ahoy
-// Creative Commons - http://creativecommons.org/licenses/by-nc-sa/4.0/deed
+// Ahoy, https://ahoydtu.de
+// Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
 //-----------------------------------------------------------------------------
 
-#ifndef __DISPLAY_EPAPER_579__
-#define __DISPLAY_EPAPER_579__
+#pragma once
+
+#ifndef __DISPLAY_EPAPER_579_HPP__
+#define __DISPLAY_EPAPER_579_HPP__
 
 #if defined(ENABLE_PLUGIN_DISPLAY)
 
@@ -385,4 +387,4 @@ void resetBusyStats579();
 
 #endif /*ENABLE_PLUGIN_DISPLAY*/
 
-#endif /*__DISPLAY_EPAPER_579__*/
+#endif /*__DISPLAY_EPAPER_579_HPP__*/

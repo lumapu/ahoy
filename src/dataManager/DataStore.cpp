@@ -1,7 +1,12 @@
-#include "DataStore.hpp"
+//-----------------------------------------------------------------------------
+// Ahoy, https://ahoydtu.de
+// Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
+//-----------------------------------------------------------------------------
+
+#include "dataManager/DataStore.hpp"
 #include <Arduino.h>
 
-#include "../utils/DebugPrint.hpp"
+#include "utils/DebugPrint.hpp"
 
 namespace DataManagement {
 

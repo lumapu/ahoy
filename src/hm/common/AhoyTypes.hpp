@@ -1,9 +1,12 @@
 //-----------------------------------------------------------------------------
-// Ahoy, https://github.com/lumpapu/ahoy
-// Creative Commons - http://creativecommons.org/licenses/by-nc-sa/4.0/deed
+// Ahoy, https://ahoydtu.de
+// Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
 //-----------------------------------------------------------------------------
 
 #pragma once
+
+#ifndef __AHOYTYPES_HPP__
+#define __AHOYTYPES_HPP__
 
 #include <Arduino.h>
 
@@ -53,3 +56,5 @@ enum class ActivePowerControlType : uint16_t
 
 
 } // namespace AhoyLib
+
+#endif /*__AHOYTYPES_HPP__*/

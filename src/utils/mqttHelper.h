@@ -1,13 +1,20 @@
-#ifndef __MQTT_HELPER_H__
-#define __MQTT_HELPER_H__
+//-----------------------------------------------------------------------------
+// Ahoy, https://ahoydtu.de
+// Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
+//-----------------------------------------------------------------------------
+
+#pragma once
+
+#ifndef __MQTTHELPER_HPP__
+#define __MQTTHELPER_HPP__
 
 #include <Arduino.h>
 #include <cstdint>
 #include <cstring>
 #include <stdio.h>
 #include <stdlib.h>
-#include "DynamicJsonHandler.h"
-#include "helper.h"
+#include "utils/DynamicJsonHandler.h"
+#include "utils/helper.h"
 #include <limits>
 
 #include <string>
@@ -15,10 +22,6 @@
 #include <type_traits>
 #include <algorithm>
 #include <cctype>
-
-#ifdef ARDUINO
-  #include <Arduino.h>
-#endif
 
 
 
@@ -128,4 +131,4 @@ namespace mqttHelper {
 
 } /*EMD namespace*/
 
-#endif /*__MQTT_HELPER_H__*/
+#endif /*__MQTTHELPER_HPP__*/

@@ -1,13 +1,20 @@
-#ifndef __DISPLAY_SUBSCRIBER_HPP__
-#define __DISPLAY_SUBSCRIBER_HPP__
+//-----------------------------------------------------------------------------
+// Ahoy, https://ahoydtu.de
+// Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
+//-----------------------------------------------------------------------------
+
+#pragma once
+
+#ifndef __DISPLAYSUBSCRIBER_HPP__
+#define __DISPLAYSUBSCRIBER_HPP__
 
 #if defined(ENABLE_PLUGIN_DISPLAY)
 
 #include <functional>
 
-#include "IDataSubscriber.hpp"
-#include "../DataStore.hpp"
-#include "../SubscriptionTopic.hpp"
+#include "dataManager/Subscriber/IDataSubscriber.hpp"
+#include "dataManager/DataStore.hpp"
+#include "dataManager/SubscriptionTopic.hpp"
 
 namespace DataManagement {
 
@@ -85,4 +92,4 @@ class DisplaySubscriber : public IDataSubscriber {
 
 #endif /*ENABLE_PLUGIN_DISPLAY*/
 
-#endif /*__DISPLAY_SUBSCRIBER_HPP__*/
+#endif /*__DISPLAYSUBSCRIBER_HPP__*/

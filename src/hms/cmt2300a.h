@@ -1,15 +1,17 @@
 //-----------------------------------------------------------------------------
-// 2025 Ahoy, https://github.com/lumpapu/ahoy
+// Ahoy, https://ahoydtu.de
 // Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
 //-----------------------------------------------------------------------------
 
-#ifndef __CMT2300A_H__
-#define __CMT2300A_H__
+#pragma once
+
+#ifndef __CMT2300A_HPP__
+#define __CMT2300A_HPP__
 
 #if defined(SPI_HAL)
-#include "cmtHal.h"
+#include "hms/cmtHal.h"
 #else
-#include "esp32_3wSpi.h"
+#include "hms/esp32_3wSpi.h"
 #endif
 
 #include <utility>
@@ -633,4 +635,4 @@ class Cmt2300a {
         uint32_t lastMillis;
 };
 
-#endif /*__CMT2300A_H__*/
+#endif /*__CMT2300A_HPP__*/

@@ -7,13 +7,13 @@
 
 
 
-#include "ZeroExport.h"
-#include "ZeroExport_Cfg.h"
-#include "../powermeter/Powermeter_Type.h"
+#include "plugins/zeroExport/ZeroExport.h"
+#include "plugins/zeroExport/ZeroExport_Cfg.h"
+#include "plugins/powermeter/Powermeter_Type.h"
 
 #if defined(ENABLE_UTIL_RTCMEMORY)
-#include "../../utils/RTCmemory.h"
-#endif
+#include "utils/RTCmemory.h"
+#endif /*ENABLE_UTIL_RTCMEMORY*/
 
 
 
@@ -1628,4 +1628,4 @@ bool ZeroExport::onMqttMessageZeroExport(const std::string& topic, const std::st
 
 
 
-#endif /* #if defined(ENABLE_PLUGIN_ZEROEXPORT) */
+#endif /*ENABLE_PLUGIN_ZEROEXPORT*/

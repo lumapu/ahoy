@@ -4,8 +4,8 @@
 //-----------------------------------------------------------------------------
 
 #if defined(ESP32)
-#include "WifiEsp32.h"
-#include "../utils/Scheduler.hpp"
+#include "network/WifiEsp32.h"
+#include "utils/Scheduler.hpp"
 
 WifiEsp32::WifiEsp32()
     : wifiWasConnected {false}

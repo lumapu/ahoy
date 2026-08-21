@@ -1,13 +1,13 @@
 //-----------------------------------------------------------------------------
 // Ahoy, https://ahoydtu.de
-// Creative Commons - http://creativecommons.org/licenses/by-nc-sa/4.0/deed
+// Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
 //-----------------------------------------------------------------------------
 
 #if defined(ENABLE_PLUGIN_ZEROEXPORT) && defined(ENABLE_MQTT)
 
-#include "SettingZeroExport.h"
-#include "../../../plugins/zeroExport/ZeroExport.h"
-#include "../../../plugins/zeroExport/ZeroExport_Cfg.h"
+#include "config/plugins/zeroExport/SettingZeroExport.h"
+#include "plugins/zeroExport/ZeroExport.h"
+#include "plugins/zeroExport/ZeroExport_Cfg.h"
 
 SettingZeroExport::SettingZeroExport()
     : enabled {false}
@@ -188,4 +188,4 @@ void SettingZeroExport::fromJson(JsonObject obj, bool fromFile) {
     }
 }
 
-#endif
+#endif /*ENABLE_PLUGIN_ZEROEXPORT*/

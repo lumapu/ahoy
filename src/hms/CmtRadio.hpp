@@ -1,14 +1,16 @@
 //-----------------------------------------------------------------------------
-// Ahoy, https://github.com/lumpapu/ahoy
+// Ahoy, https://ahoydtu.de
 // Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
 //-----------------------------------------------------------------------------
 
-#ifndef __HMS_RADIO_H__
-#define __HMS_RADIO_H__
+#pragma once
 
-#include "cmt2300a.h"
-#include "../hm/Radio.hpp"
-#include "../config/SettingCmt.h"
+#ifndef __CMTRADIO_HPP__
+#define __CMTRADIO_HPP__
+
+#include "hms/cmt2300a.h"
+#include "hm/Radio.hpp"
+#include "config/SettingCmt.h"
 
 class CmtRadio : public Radio {
     private: /* types */
@@ -67,4 +69,4 @@ class CmtRadio : public Radio {
         uint8_t channelHoppingPattern[3];
 };
 
-#endif /*__HMS_RADIO_H__*/
+#endif /*__CMTRADIO_HPP__*/

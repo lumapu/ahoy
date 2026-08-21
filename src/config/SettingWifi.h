@@ -1,14 +1,14 @@
 //-----------------------------------------------------------------------------
-// 2025 Ahoy, https://ahoydtu.de
-// Creative Commons - http://creativecommons.org/licenses/by-nc-sa/4.0/deed
+// Ahoy, https://ahoydtu.de
+// Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
 //-----------------------------------------------------------------------------
 
-#ifndef __SETTING_WIFI_H__
-#define __SETTING_WIFI_H__
-
-#include "SettingBase.h"
-
 #pragma once
+
+#ifndef __SETTINGWIFI_HPP__
+#define __SETTINGWIFI_HPP__
+
+#include "config/SettingBase.h"
 
 class SettingWifi : public SettingBase {
     public: /*types*/
@@ -32,4 +32,4 @@ class SettingWifi : public SettingBase {
         char apPwd[MaxPasswordLength];
 };
 
-#endif /*__SETTING_WIFI_H__*/
+#endif /*__SETTINGWIFI_HPP__*/

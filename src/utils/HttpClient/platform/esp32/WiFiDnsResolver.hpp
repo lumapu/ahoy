@@ -5,8 +5,11 @@
 
 #pragma once
 
+#ifndef __WIFIDNSRESOLVER_HPP__
+#define __WIFIDNSRESOLVER_HPP__
+
 #include <WiFi.h>
-#include "../IDnsResolver.hpp"
+#include "utils/HttpClient/platform/IDnsResolver.hpp"
 
 class WiFiDnsResolver : public IDnsResolver {
 public:
@@ -18,3 +21,5 @@ public:
         return true;
     }
 };
+
+#endif /*__WIFIDNSRESOLVER_HPP__*/

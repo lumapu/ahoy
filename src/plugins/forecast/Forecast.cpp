@@ -7,7 +7,7 @@
 
 
 
-#include "Forecast.hpp"
+#include "plugins/forecast/Forecast.hpp"
 #include <cstring>
 
 

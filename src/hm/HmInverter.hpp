@@ -1,10 +1,12 @@
 //-----------------------------------------------------------------------------
 // Ahoy, https://ahoydtu.de
-// Creative Commons - http://creativecommons.org/licenses/by-nc-sa/4.0/deed
+// Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
 //-----------------------------------------------------------------------------
 
-#ifndef __HM_INVERTER_H__
-#define __HM_INVERTER_H__
+#pragma once
+
+#ifndef __HMINVERTER_HPP__
+#define __HMINVERTER_HPP__
 
 #if defined(ESP32) && defined(F)
   #undef F
@@ -15,19 +17,19 @@
 #include <queue>
 #include <functional>
 
-#include "../appInterface.h"
+#include "appInterface.h"
 
-#include "hmDefines.h"
-#include "HeuristicInverter.hpp"
-#include "HmInverterCommunication.hpp"
-#include "common/AhoyTypes.hpp"
-#include "common/InverterDataFields.hpp"
-#include "AhoyInverterInfo.hpp"
-#include "AhoyInverterStats.hpp"
-#include "AhoyAlarmParser.hpp"
-#include "../plugins/SunEvents.hpp"
+#include "hm/hmDefines.h"
+#include "hm/HeuristicInverter.hpp"
+#include "hm/HmInverterCommunication.hpp"
+#include "hm/common/AhoyTypes.hpp"
+#include "hm/common/InverterDataFields.hpp"
+#include "hm/AhoyInverterInfo.hpp"
+#include "hm/AhoyInverterStats.hpp"
+#include "hm/AhoyAlarmParser.hpp"
+#include "plugins/SunEvents.hpp"
 
-#include "Radio.hpp"
+#include "hm/Radio.hpp"
 
 class Inverter : public HmInverterCommunication, AhoyInverterStats {
     public: /*types*/
@@ -192,4 +194,4 @@ class Inverter : public HmInverterCommunication, AhoyInverterStats {
         static constexpr AhoyLib::Parser parserRfVersion {AhoyLib::RfVersionAssignment, AhoyLib::RfVersionAssignmentListLength, AhoyLib::RfVersionAssignmentPayloadLength};
 };
 
-#endif /*__HM_INVERTER_H__*/
+#endif /*__HMINVERTER_HPP__*/

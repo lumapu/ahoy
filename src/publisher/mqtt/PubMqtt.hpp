@@ -3,8 +3,10 @@
 // Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
 //-----------------------------------------------------------------------------
 
-#ifndef __PUB_MQTT_HPP__
-#define __PUB_MQTT_HPP__
+#pragma once
+
+#ifndef __PUBMQTT_HPP__
+#define __PUBMQTT_HPP__
 
 #if defined(ENABLE_MQTT)
 
@@ -20,20 +22,20 @@
 #include <espMqttClient.h>
 #include <ArduinoJson.h>
 
-#include "../../core/Component.hpp"
+#include "core/Component.hpp"
 
-#include "../../utils/SemaphoreLock.hpp"
-#include "../../utils/DebugPrint.hpp"
-#include "../../config/SettingMqtt.h"
-#include "../../hm/HmSystem.hpp"
+#include "utils/SemaphoreLock.hpp"
+#include "utils/DebugPrint.hpp"
+#include "config/SettingMqtt.h"
+#include "hm/HmSystem.hpp"
 
-#include "../../dataManager/Subscriber/MqttSubscriber.hpp"
+#include "dataManager/Subscriber/MqttSubscriber.hpp"
 
-#include "PubMqttInverterData.hpp"
-#include "PubMqttDiscovery.hpp"
-#include "PubMqttMessage.hpp"
+#include "publisher/mqtt/PubMqttInverterData.hpp"
+#include "publisher/mqtt/PubMqttDiscovery.hpp"
+#include "publisher/mqtt/PubMqttMessage.hpp"
 
-#include "../../utils/SwapBuffer.hpp"
+#include "utils/SwapBuffer.hpp"
 
 class PubMqtt : public Component {
     public: /*types*/
@@ -142,4 +144,5 @@ class PubMqtt : public Component {
 };
 
 #endif /*ENABLE_MQTT*/
-#endif /*__PUB_MQTT_HPP__*/
+
+#endif /*__PUBMQTT_HPP__*/

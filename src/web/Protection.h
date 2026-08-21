@@ -1,18 +1,19 @@
 //-----------------------------------------------------------------------------
-// Ahoy, https://github.com/lumpapu/ahoy
+// Ahoy, https://ahoydtu.de
 // Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
 //-----------------------------------------------------------------------------
 
-#ifndef __PROTECTION_H__
-#define __PROTECTION_H__
 #pragma once
+
+#ifndef __PROTECTION_HPP__
+#define __PROTECTION_HPP__
 
 #include <array>
 #include <cstdint>
 
-#include "../config/config.h"
-#include "../utils/helper.h"
-#include "../utils/Scheduler.hpp"
+#include "config/config.h"
+#include "utils/helper.h"
+#include "utils/Scheduler.hpp"
 
 class Protection {
     protected:
@@ -46,4 +47,4 @@ class Protection {
         std::string token;
 };
 
-#endif /*__PROTECTION_H__*/
+#endif /*__PROTECTION_HPP__*/

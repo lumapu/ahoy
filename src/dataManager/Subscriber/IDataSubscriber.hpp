@@ -1,8 +1,15 @@
-#ifndef __DATA_SUBSCRIBER_HPP__
-#define __DATA_SUBSCRIBER_HPP__
+//-----------------------------------------------------------------------------
+// Ahoy, https://ahoydtu.de
+// Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
+//-----------------------------------------------------------------------------
+
+#pragma once
+
+#ifndef __IDATASUBSCRIBER_HPP__
+#define __IDATASUBSCRIBER_HPP__
 
 #include <vector>
-#include "../DataPoint.hpp"
+#include "dataManager/DataPoint.hpp"
 
 namespace DataManagement {
 
@@ -22,4 +29,4 @@ inline bool compareSubscriberPriority(const IDataSubscriber* a, const IDataSubsc
 
 } // namespace DataManagement
 
-#endif // __DATA_SUBSCRIBER_HPP__
+#endif /*__IDATASUBSCRIBER_HPP__*/

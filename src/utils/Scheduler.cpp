@@ -1,10 +1,10 @@
 //-----------------------------------------------------------------------------
 // Ahoy, https://ahoydtu.de
-// Creative Commons - http://creativecommons.org/licenses/by-nc-sa/4.0/deed
+// Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
 //-----------------------------------------------------------------------------
 
-#include "Scheduler.hpp"
-#include "DebugPrint.hpp"
+#include "utils/Scheduler.hpp"
+#include "utils/DebugPrint.hpp"
 
 
 Scheduler::Scheduler()

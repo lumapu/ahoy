@@ -1,11 +1,12 @@
 //-----------------------------------------------------------------------------
-// Ahoy, https://github.com/lumpapu/ahoy
-// Creative Commons - http://creativecommons.org/licenses/by-nc-sa/4.0/deed
+// Ahoy, https://ahoydtu.de
+// Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
 //-----------------------------------------------------------------------------
 
+#pragma once
 
-#ifndef __CONFIG_H__
-#define __CONFIG_H__
+#ifndef __CONFIG_HPP__
+#define __CONFIG_HPP__
 
 // set EMC_ALLOW_NOT_CONNECTED_PUBLISH flag to 0
 // (https://www.emelis.net/espMqttClient/#compile-time-configuration) to avoid the memory exhaustion when disconnected.
@@ -250,4 +251,4 @@
     #include "config_override.h"
 #endif
 
-#endif /*__CONFIG_H__*/
+#endif /*__CONFIG_HPP__*/

@@ -1,13 +1,15 @@
 //-----------------------------------------------------------------------------
-// 2022 Ahoy, https://github.com/lumpapu/ahoy
-// Creative Commons - http://creativecommons.org/licenses/by-nc-sa/3.0/de/
+// Ahoy, https://ahoydtu.de
+// Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
 //-----------------------------------------------------------------------------
 
-#ifndef __CRC_H__
-#define __CRC_H__
+#pragma once
 
+#ifndef __CRC_HPP__
+#define __CRC_HPP__
+
+#include <Arduino.h>
 #include <cstdint>
-#include "Arduino.h"
 
 #define CRC8_INIT               0x00
 #define CRC8_POLY               0x01
@@ -19,4 +21,5 @@ namespace ah {
     uint16_t crc16(uint8_t buf[], uint8_t len, uint16_t start = 0xffff);
     uint32_t crc32(const uint8_t* buf, uint32_t length);
 }
-#endif /*__CRC_H__*/
+
+#endif /*__CRC_HPP__*/

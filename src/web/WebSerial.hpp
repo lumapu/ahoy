@@ -1,20 +1,19 @@
 //-----------------------------------------------------------------------------
-// Ahoy, https://github.com/lumpapu/ahoy
-// Creative Commons - http://creativecommons.org/licenses/by-nc-sa/4.0/deed
+// Ahoy, https://ahoydtu.de
+// Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
 //-----------------------------------------------------------------------------
-
-#ifndef __WEBSERIAL_H__
-#define __WEBSERIAL_H__
 
 #pragma once
 
+#ifndef __WEBSERIAL_HPP__
+#define __WEBSERIAL_HPP__
 
-#if defined (FEATURE_WEBSERIAL)
+#if defined(FEATURE_WEBSERIAL)
 
 #include <functional>
 #include <atomic>
-#include "../core/Component.hpp"
-#include "../utils/DebugPrint.hpp"
+#include "core/Component.hpp"
+#include "utils/DebugPrint.hpp"
 
 class WebSerial : public Component {
     public: /*types*/
@@ -45,6 +44,6 @@ class WebSerial : public Component {
         bool networkState;
 };
 
-#endif
+#endif /*FEATURE_WEBSERIAL*/
 
-#endif /* __WEBSERIAL_H__ */
+#endif /*__WEBSERIAL_HPP__*/

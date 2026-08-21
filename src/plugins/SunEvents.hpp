@@ -3,14 +3,15 @@
 // Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
 //-----------------------------------------------------------------------------
 
-#ifndef __SUN_EVENTS_HPP__
-#define __SUN_EVENTS_HPP__
-
 #pragma once
+
+#ifndef __SUNEVENTS_HPP__
+#define __SUNEVENTS_HPP__
 
 #include <cstdint>
 #include <functional>
-#include "../core/Component.hpp"
+
+#include "core/Component.hpp"
 
 class SunEvents : public Component {
     public: /* types */
@@ -49,4 +50,4 @@ class SunEvents : public Component {
         OnSunEvent onSunriseCb;
 };
 
-#endif /*__SUN_EVENTS_HPP__*/
+#endif /*__SUNEVENTS_HPP__*/

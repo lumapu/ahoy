@@ -3,22 +3,24 @@
 // Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
 //-----------------------------------------------------------------------------
 
-#ifndef __HISTORY_DATA_H__
-#define __HISTORY_DATA_H__
+#pragma once
+
+#ifndef __HISTORY_HPP__
+#define __HISTORY_HPP__
 
 #if defined(ENABLE_PLUGIN_HISTORY)
 
 #include <array>
 #include <AsyncJson.h>
 
-#include "History_Type.hpp"
+#include "plugins/history/History_Type.hpp"
 
-#include "../../core/Component.hpp"
-#include "../../appInterface.h"
-#include "../../hm/HmSystem.hpp"
-#include "../../utils/helper.h"
-#include "../../config/SettingDtu.h"
-#include "../../dataManager/Subscriber/HistorySubscriber.hpp"
+#include "core/Component.hpp"
+#include "appInterface.h"
+#include "hm/HmSystem.hpp"
+#include "utils/helper.h"
+#include "config/SettingDtu.h"
+#include "dataManager/Subscriber/HistorySubscriber.hpp"
 
 class HistoryData : public Component {
     public: /*types*/
@@ -93,4 +95,4 @@ class HistoryData : public Component {
 
 #endif /*ENABLE_PLUGIN_HISTORY*/
 
-#endif /*__HISTORY_DATA_H__*/
+#endif /*__HISTORY_HPP__*/

@@ -3,16 +3,18 @@
 // Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
 //-----------------------------------------------------------------------------
 
-#ifndef __HISTORY_SUBSCRIBER_HPP__
-#define __HISTORY_SUBSCRIBER_HPP__
+#pragma once
+
+#ifndef __HISTORYSUBSCRIBER_HPP__
+#define __HISTORYSUBSCRIBER_HPP__
 
 #include <functional>
 
-#include "IDataSubscriber.hpp"
-#include "../DataStore.hpp"
-#include "../SubscriptionTopic.hpp"
+#include "dataManager/Subscriber/IDataSubscriber.hpp"
+#include "dataManager/DataStore.hpp"
+#include "dataManager/SubscriptionTopic.hpp"
 
-#include "../../plugins/forecast/Forecast.hpp"
+#include "plugins/forecast/Forecast.hpp"
 
 namespace DataManagement {
 
@@ -66,4 +68,4 @@ class HistorySubscriber : public IDataSubscriber {
 
 } // namespace DataManagement
 
-#endif /*__HISTORY_SUBSCRIBER_HPP__*/
+#endif /*__HISTORYSUBSCRIBER_HPP__*/

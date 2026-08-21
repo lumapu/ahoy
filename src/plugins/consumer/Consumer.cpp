@@ -7,7 +7,7 @@
 
 
 
-#include "Consumer.hpp"
+#include "plugins/consumer/Consumer.hpp"
 
 
 
@@ -527,4 +527,4 @@ bool Consumer::onMqttMessage(const char* topic, const uint8_t* payload, size_t l
 
 
 
-#endif /* #if defined(ENABLE_PLUGIN_CONSUMER) */
+#endif /*ENABLE_PLUGIN_CONSUMER*/

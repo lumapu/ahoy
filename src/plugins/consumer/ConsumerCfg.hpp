@@ -3,10 +3,12 @@
 // Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
 //-----------------------------------------------------------------------------
 
-#if defined(ENABLE_PLUGIN_CONSUMER)
+#pragma once
 
-#ifndef __ENABLE_PLUGIN_CONSUMER_CFG_HPP__
-#define __ENABLE_PLUGIN_CONSUMER_CFG_HPP__
+#ifndef __CONSUMERCFG_HPP__
+#define __CONSUMERCFG_HPP__
+
+#if defined(ENABLE_PLUGIN_CONSUMER)
 
 #include <cstdint>
 #include <vector>
@@ -113,6 +115,6 @@ uint8_t sollwertValue;
 //        consumerTarget con_target;
 };
 
-#endif /*__ENABLE_PLUGIN_CONSUMER_CFG_HPP__*/
-
 #endif /*ENABLE_PLUGIN_CONSUMER*/
+
+#endif /*__CONSUMERCFG_HPP__*/

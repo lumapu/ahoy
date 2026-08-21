@@ -1,14 +1,14 @@
 //-----------------------------------------------------------------------------
-// 2025 Ahoy, https://ahoydtu.de
-// Creative Commons - http://creativecommons.org/licenses/by-nc-sa/4.0/deed
+// Ahoy, https://ahoydtu.de
+// Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
 //-----------------------------------------------------------------------------
 
-#ifndef __SETTING_SYSTEM_H__
-#define __SETTING_SYSTEM_H__
-
-#include "SettingBase.h"
-
 #pragma once
+
+#ifndef __SETTINGSYSTEM_HPP__
+#define __SETTINGSYSTEM_HPP__
+
+#include "config/SettingBase.h"
 
 class SettingSystem : public SettingBase {
     public: /* types */
@@ -73,4 +73,4 @@ class SettingSystem : public SettingBase {
         std::string uuid;
 };
 
-#endif /*__SETTING_SYSTEM_H__*/
+#endif /*__SETTINGSYSTEM_HPP__*/

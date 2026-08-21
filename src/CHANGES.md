@@ -1,3 +1,8 @@
+<!--
+Ahoy, https://ahoydtu.de
+Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
+-->
+
 # Development Changes
 
 ## 0.8.152 - 2024-10-07

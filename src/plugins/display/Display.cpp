@@ -1,13 +1,13 @@
 //-----------------------------------------------------------------------------
-// Ahoy, https://github.com/lumpapu/ahoy
-// Creative Commons - http://creativecommons.org/licenses/by-nc-sa/4.0/deed
+// Ahoy, https://ahoydtu.de
+// Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
 //-----------------------------------------------------------------------------
 
 #if defined(ENABLE_PLUGIN_DISPLAY)
 
-#include "Display.hpp"
-#include "../../hm/HeuristicInverter.hpp"
-#include "../../utils/Scheduler.hpp"
+#include "plugins/display/Display.hpp"
+#include "hm/HeuristicInverter.hpp"
+#include "utils/Scheduler.hpp"
 
 #include <WiFi.h>
 

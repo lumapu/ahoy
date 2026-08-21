@@ -3,17 +3,19 @@
 // Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
 //-----------------------------------------------------------------------------
 
-#if defined(ENABLE_UTIL_PSRAM)
+#pragma once
 
-#ifndef __UTIL_PSRAM_H__
-#define __UTIL_PSRAM_H__
+#ifndef __PSRAM_HPP__
+#define __PSRAM_HPP__
+
+#if defined(ENABLE_UTIL_PSRAM)
 
 
 
 #include <Arduino.h>
 #include <freertos/FreeRTOS.h>
 
-#include "freertos/semphr.h"
+#include <freertos/semphr.h>
 
 
 
@@ -60,6 +62,6 @@ struct PSRAMAllocator {
 
 
 
-#endif /*__UTIL_PSRAM_H__*/
-
 #endif /*ENABLE_UTIL_PSRAM*/
+
+#endif /*__PSRAM_HPP__*/

@@ -1,14 +1,15 @@
 //-----------------------------------------------------------------------------
-// Ahoy, https://github.com/lumpapu/ahoy
-// Creative Commons - http://creativecommons.org/licenses/by-nc-sa/4.0/deed
+// Ahoy, https://ahoydtu.de
+// Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
 //-----------------------------------------------------------------------------
-
-#ifndef __INVERTER_PROCESSOR_HPP__
-#define __INVERTER_PROCESSOR_HPP__
 
 #pragma once
 
-#include "HmInverter.hpp"
+#ifndef __INVERTERPROCESSOR_HPP__
+#define __INVERTERPROCESSOR_HPP__
+
+#include "hm/HmInverter.hpp"
+
 namespace AhoyLib
 {
 
@@ -72,4 +73,4 @@ class InverterProcessor {
 
 } // namespace
 
-#endif /* __INVERTER_PROCESSOR_HPP__ */
+#endif /*__INVERTERPROCESSOR_HPP__*/

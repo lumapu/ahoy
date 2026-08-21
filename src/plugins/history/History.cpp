@@ -5,11 +5,11 @@
 
 #if defined(ENABLE_PLUGIN_HISTORY)
 
-#include "History.h"
+#include "plugins/history/History.h"
 
 #if defined(ENABLE_UTIL_RTCMEMORY)
 #include "utils/RTCmemory.h"
-#endif
+#endif /*ENABLE_UTIL_RTCMEMORY*/
 
 
 

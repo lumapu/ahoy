@@ -1,15 +1,14 @@
 //-----------------------------------------------------------------------------
 // Ahoy, https://ahoydtu.de
-// Creative Commons - http://creativecommons.org/licenses/by-nc-sa/4.0/deed
+// Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
 //-----------------------------------------------------------------------------
-
-#ifndef __SETTING_ZERO_EXPORT_H__
-#define __SETTING_ZERO_EXPORT_H__
 
 #pragma once
 
-#include "../../SettingBase.h"
+#ifndef __SETTINGSZEROEXPORT_HPP__
+#define __SETTINGSZEROEXPORT_HPP__
 
+#include "config/SettingBase.h"
 
 class SettingZeroExport : public SettingBase {
     public:
@@ -29,4 +28,4 @@ class SettingZeroExport : public SettingBase {
         bool debug;
 };
 
-#endif /*__SETTING_ZERO_EXPORT_H__*/
+#endif /*__SETTINGSZEROEXPORT_HPP__*/

@@ -3,19 +3,19 @@
 // Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
 //-----------------------------------------------------------------------------
 
-#ifndef __UTIL_RTCMEMORY_H__
-#define __UTIL_RTCMEMORY_H__
+#pragma once
+
+#ifndef __RTCMEMORY_HPP__
+#define __RTCMEMORY_HPP__
 
 #if defined(ENABLE_UTIL_RTCMEMORY)
 
-#pragma once
 
 
+#include "utils/RTCstorage.h"
 
-#include "RTCstorage.h"
-
-#include "crc.h"
-#include "SemaphoreLock.hpp"
+#include "utils/crc.h"
+#include "utils/SemaphoreLock.hpp"
 
 
 
@@ -79,4 +79,4 @@ class RTCmemory {
 
 #endif /*ENABLE_UTIL_RTCMEMORY*/
 
-#endif /*__UTIL_RTCMEMORY_H__*/
+#endif /*__RTCMEMORY_HPP__*/

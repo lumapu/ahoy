@@ -3,6 +3,8 @@
 // Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
 //-----------------------------------------------------------------------------
 
+#pragma once
+
 #ifndef __FORECAST_CFG_HPP__
 #define __FORECAST_CFG_HPP__
 
@@ -15,7 +17,7 @@
 //#include <functional>
 #include <atomic>
 
-#include "Forecast_Type.hpp"
+#include "plugins/forecast/Forecast_Type.hpp"
 
 class Forecast_Cfg {
     public: /*types*/

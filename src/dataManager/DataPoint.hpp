@@ -1,7 +1,14 @@
-#ifndef __DATA_POINT_HPP__
-#define __DATA_POINT_HPP__
+//-----------------------------------------------------------------------------
+// Ahoy, https://ahoydtu.de
+// Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
+//-----------------------------------------------------------------------------
 
-#include "SubscriptionTopic.hpp"
+#pragma once
+
+#ifndef __DATAPOINT_HPP__
+#define __DATAPOINT_HPP__
+
+#include "dataManager/SubscriptionTopic.hpp"
 #include <cstdint>
 
 namespace DataManagement {
@@ -59,4 +66,4 @@ struct DcStringData {
 
 } // namespace DataManagement
 
-#endif // __DATA_POINT_HPP__
+#endif /*__DATAPOINT_HPP__*/

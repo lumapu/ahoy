@@ -1,15 +1,14 @@
 //-----------------------------------------------------------------------------
-// 2025 Ahoy, https://ahoydtu.de
-// Creative Commons - http://creativecommons.org/licenses/by-nc-sa/4.0/deed
+// Ahoy, https://ahoydtu.de
+// Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
 //-----------------------------------------------------------------------------
-
-#ifndef __SETTING_WEB_H__
-#define __SETTING_WEB_H__
 
 #pragma once
 
-#include "SettingBase.h"
+#ifndef __SETTINGWEB_HPP__
+#define __SETTINGWEB_HPP__
 
+#include "config/SettingBase.h"
 
 class SettingWeb : public SettingBase {
     public:
@@ -26,4 +25,4 @@ class SettingWeb : public SettingBase {
         std::string customLinkText;
 };
 
-#endif /*__SETTING_WEB_H__*/
+#endif /*__SETTINGWEB_HPP__*/

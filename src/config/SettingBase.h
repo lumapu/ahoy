@@ -1,16 +1,16 @@
 //-----------------------------------------------------------------------------
 // Ahoy, https://ahoydtu.de
-// Creative Commons - http://creativecommons.org/licenses/by-nc-sa/4.0/deed
+// Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
 //-----------------------------------------------------------------------------
-
-#ifndef __SETTING_INTERFACE_H__
-#define __SETTING_INTERFACE_H__
 
 #pragma once
 
+#ifndef __SETTINGBASE_HPP__
+#define __SETTINGBASE_HPP__
+
 #include <ArduinoJson.h>
-#include "../hm/HmSystem.hpp"
-#include "SettingChanges.hpp"
+#include "hm/HmSystem.hpp"
+#include "config/SettingChanges.hpp"
 
 #if defined(ENABLE_PLUGIN_ZEROEXPORT)
 class ZeroExport;
@@ -205,6 +205,6 @@ class SettingBase {
         #if defined(ENABLE_PLUGIN_WIREGUARD)
         static WireGuardWrapper* wg;
         #endif
-    };
+};
 
-#endif /* __SETTING_INTERFACE_H__ */
+#endif /*__SETTINGBASE_HPP__*/

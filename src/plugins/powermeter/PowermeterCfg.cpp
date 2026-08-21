@@ -10,7 +10,7 @@
 #include <algorithm>
 #include <cstring>
 
-#include "PowermeterCfg.hpp"
+#include "plugins/powermeter/PowermeterCfg.hpp"
 
 
 
@@ -58,4 +58,4 @@ PowermeterCfg::PowermeterCfg(uint8_t id)
 
 
 
-#endif /* #if defined(ENABLE_PLUGIN_POWERMETER) */
+#endif /*ENABLE_PLUGIN_POWERMETER*/

@@ -1,10 +1,10 @@
 //-----------------------------------------------------------------------------
 // Ahoy, https://ahoydtu.de
-// Creative Commons - http://creativecommons.org/licenses/by-nc-sa/4.0/deed
+// Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
 //-----------------------------------------------------------------------------
 
 #if defined(ESP32)
-#include "SettingEthernet.h"
+#include "config/SettingEthernet.h"
 
 SettingEthernet::SettingEthernet()
     : enabled {false}

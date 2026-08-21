@@ -1,58 +1,58 @@
 //-----------------------------------------------------------------------------
-// Ahoy, https://github.com/lumpapu/ahoy
-// Creative Commons - http://creativecommons.org/licenses/by-nc-sa/4.0/deed
+// Ahoy, https://ahoydtu.de
+// Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
 //-----------------------------------------------------------------------------
 
-#include "WebServer.hpp"
+#include "web/WebServer.hpp"
 
 #include <LittleFS.h>
 
-#include "../utils/LittleFs.hpp"
-#include "../utils/Scheduler.hpp"
+#include "utils/LittleFs.hpp"
+#include "utils/Scheduler.hpp"
 
-#include "html/h/api_js.h"
-#include "html/h/colorBright_css.h"
-#include "html/h/colorDark_css.h"
-#include "html/h/favicon_ico.h"
-#include "html/h/grid_info_json.h"
-#include "html/h/index_html.h"
-#include "html/h/login_html.h"
-#include "html/h/serial_html.h"
-#include "html/h/setup_html.h"
-#include "html/h/zones_json.h"
-#include "html/h/style_css.h"
-#include "html/h/system_html.h"
-#include "html/h/update_html.h"
-#include "html/h/visualization_html.h"
-#include "html/h/about_html.h"
-#include "html/h/wizard_html.h"
+#include "web/html/h/api_js.h"
+#include "web/html/h/colorBright_css.h"
+#include "web/html/h/colorDark_css.h"
+#include "web/html/h/favicon_ico.h"
+#include "web/html/h/grid_info_json.h"
+#include "web/html/h/index_html.h"
+#include "web/html/h/login_html.h"
+#include "web/html/h/serial_html.h"
+#include "web/html/h/setup_html.h"
+#include "web/html/h/zones_json.h"
+#include "web/html/h/style_css.h"
+#include "web/html/h/system_html.h"
+#include "web/html/h/update_html.h"
+#include "web/html/h/visualization_html.h"
+#include "web/html/h/about_html.h"
+#include "web/html/h/wizard_html.h"
 #if defined(ENABLE_PLUGIN_HISTORY)
-    #include "html/h/history_html.h"
-#endif
+    #include "web/html/h/history_html.h"
+#endif /*ENABLE_PLUGIN_HISTORY*/
 #if defined(ENABLE_PLUGIN_ZEROEXPORT)
-    #include "html/h/zeroexport_html.h"
-    #include "../plugins/zeroExport/ZeroExport.h"
-#endif
+    #include "web/html/h/zeroexport_html.h"
+    #include "plugins/zeroExport/ZeroExport.h"
+#endif /*ENABLE_PLUGIN_ZEROEXPORT*/
 #if defined(ENABLE_PLUGIN_POWERMETER)
-    #include "html/h/powermeter_html.h"
-    #include "../plugins/powermeter/Powermeter.hpp"
-#endif
+    #include "web/html/h/powermeter_html.h"
+    #include "plugins/powermeter/Powermeter.hpp"
+#endif /*ENABLE_PLUGIN_POWERMETER*/
 #if defined(ENABLE_PLUGIN_CONSUMER)
-    #include "html/h/consumer_html.h"
-    #include "../plugins/consumer/Consumer.hpp"
-#endif
+    #include "web/html/h/consumer_html.h"
+    #include "plugins/consumer/Consumer.hpp"
+#endif /*ENABLE_PLUGIN_CONSUMER*/
 #if defined(ENABLE_PLUGIN_BATTERY)
-    #include "html/h/battery_html.h"
-    #include "../plugins/battery/Battery.h"
-#endif
+    #include "web/html/h/battery_html.h"
+    #include "plugins/battery/Battery.h"
+#endif /*ENABLE_PLUGIN_BATTERY*/
 #if defined(ENABLE_PLUGIN_FORECAST)
-    #include "html/h/forecast_html.h"
-    #include "../plugins/forecast/Forecast.hpp"
-#endif
+    #include "web/html/h/forecast_html.h"
+    #include "plugins/forecast/Forecast.hpp"
+#endif /*ENABLE_PLUGIN_FORECAST*/
 #if defined(ENABLE_PLUGIN_CASHFLOW)
-    #include "html/h/cashflow_html.h"
-    #include "../plugins/cashflow/Cashflow.h"
-#endif
+    #include "web/html/h/cashflow_html.h"
+    #include "plugins/cashflow/Cashflow.h"
+#endif /*ENABLE_PLUGIN_CASHFLOW*/
 
 WebServer::WebServer(IApp *app, HmSystem *sys, std::shared_ptr<HttpClientQueue> httpQueue)
     : Component(Type::Webserver)
@@ -1097,4 +1097,3 @@ void WebServer::onDashboardUpdate(std::map<DataManagement::SubscriptionTopic, Da
 
     xSemaphoreGive(this->wsMutex);
 }
-

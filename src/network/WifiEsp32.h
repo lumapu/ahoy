@@ -3,13 +3,16 @@
 // Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
 //-----------------------------------------------------------------------------
 
-#ifndef __WIFI_ESP32_H__
-#define __WIFI_ESP32_H__
+#pragma once
+
+#ifndef __WIFIESP32_HPP__
+#define __WIFIESP32_HPP__
 
 #if defined(ESP32)
+
 #include <functional>
 #include <AsyncUDP.h>
-#include "Network.h"
+#include "network/Network.h"
 
 class WifiEsp32 : public Network {
     public:
@@ -31,4 +34,5 @@ class WifiEsp32 : public Network {
 };
 
 #endif /*ESP32*/
-#endif /*__WIFI_ESP32_H__*/
+
+#endif /*__WIFIESP32_HPP__*/

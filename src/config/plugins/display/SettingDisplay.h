@@ -1,16 +1,16 @@
 //-----------------------------------------------------------------------------
-// 2025 Ahoy, https://ahoydtu.de
-// Creative Commons - http://creativecommons.org/licenses/by-nc-sa/4.0/deed
+// Ahoy, https://ahoydtu.de
+// Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
 //-----------------------------------------------------------------------------
-
-#ifndef __SETTING_DISPLAY_H__
-#define __SETTING_DISPLAY_H__
 
 #pragma once
 
+#ifndef __SETTINGSDISPLAY_HPP__
+#define __SETTINGSDISPLAY_HPP__
+
 #if defined(ENABLE_PLUGIN_DISPLAY)
 
-#include "./../../SettingBase.h"
+#include "config/SettingBase.h"
 
 class SettingDisplay : public SettingBase {
     private: /*types*/
@@ -46,4 +46,4 @@ class SettingDisplay : public SettingBase {
 
 #endif /*ENABLE_PLUGIN_DISPLAY*/
 
-#endif /*__SETTING_DISPLAY_H__*/
+#endif /*__SETTINGSDISPLAY_HPP__*/

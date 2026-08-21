@@ -1,17 +1,18 @@
 //-----------------------------------------------------------------------------
-// Ahoy, https://github.com/lumpapu/ahoy
-// Creative Commons - http://creativecommons.org/licenses/by-nc-sa/4.0/deed
+// Ahoy, https://ahoydtu.de
+// Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
 //-----------------------------------------------------------------------------
 
-#ifndef __MAX_VALUE__
-#define __MAX_VALUE__
 #pragma once
+
+#ifndef __MAXPOWER_HPP__
+#define __MAXPOWER_HPP__
 
 #include <utility>
 #include <tuple>
-#include "../hm/hmDefines.h"
-#include "../hm/HmInverter.hpp"
-#include "../utils/Scheduler.hpp"
+#include "hm/hmDefines.h"
+#include "hm/HmInverter.hpp"
+#include "utils/Scheduler.hpp"
 
 class MaxPower {
     public:
@@ -55,4 +56,4 @@ class MaxPower {
         float lastValue;
 };
 
-#endif
+#endif /*__MAXPOWER_HPP__*/

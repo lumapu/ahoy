@@ -1,14 +1,14 @@
 //-----------------------------------------------------------------------------
-// 2025 Ahoy, https://ahoydtu.de
-// Creative Commons - http://creativecommons.org/licenses/by-nc-sa/4.0/deed
+// Ahoy, https://ahoydtu.de
+// Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
 //-----------------------------------------------------------------------------
-
-#ifndef __SETTING_LED_H__
-#define __SETTING_LED_H__
 
 #pragma once
 
-#include "SettingBase.h"
+#ifndef __SETTINGLED_HPP__
+#define __SETTINGLED_HPP__
+
+#include "config/SettingBase.h"
 
 class SettingLed : public SettingBase {
     private: /*types*/
@@ -29,4 +29,4 @@ class SettingLed : public SettingBase {
         uint8_t luminance;
 };
 
-#endif /*__SETTING_LED_H__*/
+#endif /*__SETTINGLED_HPP__*/

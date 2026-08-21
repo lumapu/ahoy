@@ -3,6 +3,8 @@
 // Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
 //-----------------------------------------------------------------------------
 
+#pragma once
+
 #ifndef __FORECAST_HPP__
 #define __FORECAST_HPP__
 
@@ -14,21 +16,21 @@
 #include <array>
 #include <map>
 
-#include "../../core/Component.hpp"
+#include "core/Component.hpp"
 
-#include "Forecast_Type.hpp"
-#include "Forecast_Cfg.hpp"
+#include "plugins/forecast/Forecast_Type.hpp"
+#include "plugins/forecast/Forecast_Cfg.hpp"
 
-#include "../../config/plugins/forecast/SettingForecast.h"
+#include "config/plugins/forecast/SettingForecast.h"
 
 #if defined(ENABLE_MQTT)
-    #include "../../publisher/mqtt/PubMqtt.hpp"
-    #include "../../utils/mqttHelper.h"
+    #include "publisher/mqtt/PubMqtt.hpp"
+    #include "utils/mqttHelper.h"
 #endif
 
-#include "../../utils/ConfigRegistry.hpp"
-#include "../../utils/HttpClient/HttpClientQueue.hpp"
-//#include "../JsonHelper.hpp"
+#include "utils/ConfigRegistry.hpp"
+#include "utils/HttpClient/HttpClientQueue.hpp"
+//#include "plugins/JsonHelper.hpp"
 
 //using namespace jsonHelper;
 #if defined(ENABLE_MQTT)
