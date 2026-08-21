@@ -9,9 +9,12 @@
 
 #include "AhoyAlarmParser.hpp"
 
-Communication::Communication()
+Communication::Communication(IApp& app, HmSystem& sys)
     : CommQueue()
     , Component(Type::Communication)
+
+    , app {app}
+    , sys {sys}
 
     , state {States::Idle}
     , el {}
@@ -38,10 +41,13 @@ Communication::Communication()
     , printSequenceDuration {false}
 {}
 
-void Communication::setup(bool serialDebug, bool privacyMode, bool printWholeTrace, bool alarmFilterEnabled, const uint16_t* alarmFilterCodes, uint8_t alarmFilterCount) {
+void Communication::setup(uint16_t sendInterval, bool serialDebug, bool privacyMode, bool printWholeTrace, bool alarmFilterEnabled, const uint16_t* alarmFilterCodes, uint8_t alarmFilterCount) {
     this->privacyMode = privacyMode;
     this->serialDebug = serialDebug;
     this->printWholeTrace = printWholeTrace;
+
+    Timer.resetTickerByType(Scheduler::Type::InverterInterval);
+    Timer.every([this]() { getInverterRequests(); }, sendInterval, Scheduler::Type::InverterInterval);
 
     inverterProcessor.setup(serialDebug, alarmFilterEnabled, alarmFilterCodes, alarmFilterCount);
 }
@@ -88,7 +94,50 @@ void Communication::loop() {
         innerLoop(&el);
     }
 }
+void Communication::getInverterRequests() {
+    uint8_t pendingCount = getPendingCount();
+    uint8_t size = getQueueSize();
+    if(size == pendingCount)
+        Log.warn(DebugPrint::Function::Inverter, "send queue overflow!");
 
+    this->sys.loopThroughInverters([this](Inverter* iv) {
+        // Update the day/night communication state before deciding whether this polling cycle may be queued.
+        iv->checkNightTime(this->app.getSunriseSunSet());
+        requestInverter(iv);
+    });
+}
+
+void Communication::requestInverter(Inverter *iv) {
+    if(iv->enable) {
+        if(!iv->wasZeroed || iv->evtZeroRealtime) {
+            zeroInverterData(iv);
+        }
+
+        if(!iv->commEnabled) {
+            Log.info(DebugPrint::Function::Inverter, "(#%d) no communication to the inverter (night time)", iv->getIndex());
+            if(InverterStatus::Off != iv->getStatus())
+                iv->checkProducing(); // update status
+        } else {
+            iv->checkProducing(); // update status
+
+            iv->tickSend([this, iv](const HmPacketId pid, const uint8_t sub) {
+                if(pid == HmPacketId::ControlCommand)
+                    addPriorityCommand(iv, pid, sub);
+                else
+                    addCommand(iv, pid, sub);
+            });
+        }
+    }
+}
+
+bool Communication::setControlRequest(Inverter* iv, HmSubControlCmd cmd) {
+    if(iv->setDevControlRequest(cmd)) {
+        requestInverter(iv);
+        return true;
+    }
+
+    return false;
+}
 
 void Communication::zeroInverterData(Inverter* iv) {
     // initialize data class with empty data

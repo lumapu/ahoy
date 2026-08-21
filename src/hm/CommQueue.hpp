@@ -113,10 +113,10 @@ class CommQueue {
         ~CommQueue();
         void addPriorityCommand(Inverter *iv,  HmPacketId pid, uint8_t sub);
         void addCommand(Inverter *iv,  HmPacketId pid, uint8_t sub);
-        uint8_t getFillState(void) const;
-        uint8_t getMaxFill(void) const;
 
     protected:
+        uint8_t getPendingCount() const;
+        uint8_t getQueueSize() const;
         inline bool hasPending(void) const {
             return this->pendingCount != 0;
         }

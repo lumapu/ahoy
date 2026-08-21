@@ -137,8 +137,7 @@ void ZeroExport::loop() {
 
                                 case ZeroExport_Cfg_Inverter_Action::doTurnOff:
                                     Log.debug(DebugPrint::Function::ZeroExport, "ze: loop: cfg: %d, state: %d, inv: %d, action: doTurnOff", zeCfg.id, (uint8_t)zeCfg.state, zeCfgInv->id);
-                                    if (iv->setDevControlRequest(HmSubControlCmd::TurnOff)) {
-                                        this->app->triggerTickSend(iv->getIndex());
+                                    if(this->app->setControlRequest(iv, static_cast<uint8_t>(HmSubControlCmd::TurnOff))) {
                                         zeCfgInv->waitAck = 120;
                                         zeCfgInv->action = ZeroExport_Cfg_Inverter_Action::waitForAck;
                                         Log.debug(DebugPrint::Function::ZeroExport, "ze: loop: cfg: %d, state: %d, inv: %d, action: doTurnOff -> waitForAck", zeCfg.id, (uint8_t)zeCfg.state, zeCfgInv->id);
@@ -147,8 +146,7 @@ void ZeroExport::loop() {
 
                                 case ZeroExport_Cfg_Inverter_Action::doTurnOn:
                                     Log.debug(DebugPrint::Function::ZeroExport, "ze: loop: cfg: %d, state: %d, inv: %d, action: doTurnOn", zeCfg.id, (uint8_t)zeCfg.state, zeCfgInv->id);
-                                    if (iv->setDevControlRequest(HmSubControlCmd::TurnOn)) {
-                                        this->app->triggerTickSend(iv->getIndex());
+                                    if(this->app->setControlRequest(iv, static_cast<uint8_t>(HmSubControlCmd::TurnOn))) {
                                         zeCfgInv->waitAck = 120;
                                         zeCfgInv->action = ZeroExport_Cfg_Inverter_Action::waitForAck;
                                         Log.debug(DebugPrint::Function::ZeroExport, "ze: loop: cfg: %d, state: %d, inv: %d, action: doTurnOn -> waitForAck", zeCfg.id, (uint8_t)zeCfg.state, zeCfgInv->id);
@@ -157,8 +155,7 @@ void ZeroExport::loop() {
 
                                 case ZeroExport_Cfg_Inverter_Action::doRestart:
                                     Log.debug(DebugPrint::Function::ZeroExport, "ze: loop: cfg: %d, state: %d, inv: %d, action: doRestart", zeCfg.id, (uint8_t)zeCfg.state, zeCfgInv->id);
-                                    if (iv->setDevControlRequest(HmSubControlCmd::Restart)) {
-                                        this->app->triggerTickSend(iv->getIndex());
+                                    if(this->app->setControlRequest(iv, static_cast<uint8_t>(HmSubControlCmd::Restart))) {
                                         zeCfgInv->waitAck = 120;
                                         zeCfgInv->action = ZeroExport_Cfg_Inverter_Action::waitForAck;
                                         Log.debug(DebugPrint::Function::ZeroExport, "ze: loop: cfg: %d, state: %d, inv: %d, action: doRestart -> waitForAck", zeCfg.id, (uint8_t)zeCfg.state, zeCfgInv->id);
@@ -193,8 +190,7 @@ void ZeroExport::loop() {
 // }
                                     iv->powerLimitSetPoint[0] = static_cast<uint16_t>(std::round(zeCfgInv->limitNew * 10.0));
                                     iv->powerLimitSetPoint[1] = AbsolutNonPersistent;
-                                    if (iv->setDevControlRequest(HmSubControlCmd::ActivePowerContr)) {
-                                        this->app->triggerTickSend(iv->getIndex());
+                                    if(this->app->setControlRequest(iv, static_cast<uint8_t>(HmSubControlCmd::ActivePowerContr))) {
                                         zeCfgInv->waitAck = 60;
                                         zeCfgInv->action = ZeroExport_Cfg_Inverter_Action::waitForAck;
                                         Log.debug(DebugPrint::Function::ZeroExport, "ze: loop: cfg: %d, state: %d, inv: %d, action: doActivePowerContr (%dW) -> waitForAck", zeCfg.id, (uint8_t)zeCfg.state, zeCfgInv->id, static_cast<uint16_t>(std::round(zeCfgInv->limitNew)));

@@ -454,9 +454,10 @@ class RestApi {
         }
 
         void getSysInfo(AsyncWebServerRequest *request, JsonObject obj) {
+            const auto [sunrise, sunset] = this->app->getSunriseSunSet();
             obj[F("device_name")]  = mConfig->sys.deviceName;
-            obj[F("ts_sunrise")] = this->app->getSunrise();
-            obj[F("ts_sunset")]  = this->app->getSunset();
+            obj[F("ts_sunrise")] = sunrise;
+            obj[F("ts_sunset")]  = sunset;
             obj[F("ts_offsSr")]  = mConfig->sun.offsetSecMorning;
             obj[F("ts_offsSs")]  = mConfig->sun.offsetSecEvening;
 
@@ -990,8 +991,9 @@ class RestApi {
 
         void getDashboard(JsonObject obj, const char *clientIP) {
             getGeneric(nullptr, obj[F("generic")].to<JsonObject>(), clientIP);
-            obj[F("ts_sunrise")] = this->app->getSunrise() + mConfig->sun.offsetSecMorning;
-            obj[F("ts_sunset")] = this->app->getSunset() + mConfig->sun.offsetSecEvening;
+            const auto [sunrise, sunset] = this->app->getSunriseSunSet();
+            obj[F("ts_sunrise")] = sunrise;
+            obj[F("ts_sunset")]  = sunset;
 
             JsonArray note = obj[F("notification")].to<JsonArray>();
             JsonArray ivArr = obj[F("inverter")].to<JsonArray>();
@@ -1122,7 +1124,6 @@ class RestApi {
                 #endif /*ENABLE_PLUGIN_BATTERY*/
                 else {
                     Inverter *iv = nullptr;
-                    bool accepted = true;
                     if(!jsonIn[F("id")].isNull()) {
                         iv = this->sys->findInverterById(jsonIn[F("id")]);
                         jsonOut[F("id")] = jsonIn[F("id")];
@@ -1132,10 +1133,11 @@ class RestApi {
                         jsonOut[F("error")] = F("ERR_INDEX");
                         retval = false;
                     } else {
+                        HmSubControlCmd devCtrl = HmSubControlCmd::Init;
                         if(cmd == "power") {
-                            accepted = iv->setDevControlRequest((jsonIn[F("val")] == 1) ? HmSubControlCmd::TurnOn : HmSubControlCmd::TurnOff);
+                            devCtrl = (jsonIn[F("val")] == 1) ? HmSubControlCmd::TurnOn : HmSubControlCmd::TurnOff;
                         } else if(cmd == "restart") {
-                            accepted = iv->setDevControlRequest(HmSubControlCmd::Restart);
+                            devCtrl = HmSubControlCmd::Restart;
                         } else if(cmd.startsWith("limit_")) {
                             iv->powerLimitSetPoint[0] = static_cast<uint16_t>(std::round(jsonIn["val"].as<float>() * 10.0));
                             if(cmd == "limit_persistent_relative")
@@ -1147,7 +1149,7 @@ class RestApi {
                             else if(cmd == "limit_nonpersistent_absolute")
                                 iv->powerLimitSetPoint[1] = AbsolutNonPersistent;
 
-                            accepted = iv->setDevControlRequest(HmSubControlCmd::ActivePowerContr);
+                            devCtrl = HmSubControlCmd::ActivePowerContr;
                         } else if(cmd == "dev") {
                             Log.info(DebugPrint::Function::System, "dev cmd");
                             iv->setDevCommand(jsonIn[F("val")].as<int>());
@@ -1156,11 +1158,12 @@ class RestApi {
                             retval = false;
                         }
 
-                        if(!accepted) {
-                            jsonOut[F("error")] = F("ERR_LIMIT_NOT_ACCEPT");
-                            retval = false;
-                        } else
-                            app->triggerTickSend(iv->getIndex());
+                        if(HmSubControlCmd::Init != devCtrl) {
+                            if(!app->setControlRequest(iv, static_cast<uint8_t>(devCtrl))) {
+                                jsonOut[F("error")] = F("ERR_LIMIT_NOT_ACCEPT");
+                                retval = false;
+                            }
+                        }
                     }
                 }
             } else
