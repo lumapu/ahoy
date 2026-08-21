@@ -61,18 +61,13 @@ void Communication::setPowerRebootAckListener(Listener cb) {
 void Communication::loop() {
     if(States::Idle == this->state) {
         if(!hasPending()) {
+            if(this->printSequenceDuration) {
+                this->printSequenceDuration = false;
+                Log.info(DebugPrint::Function::Inverter, "communication loop duration: %dms", millis() - this->lastEmptyQueueMillis);
+            }
             return;
         }
-        get([this](bool valid, QueueElement *q) {
-
-            if(!valid) {
-                if(this->printSequenceDuration) {
-                    this->printSequenceDuration = false;
-                    Log.info(DebugPrint::Function::Inverter, "communication loop duration: %dms", millis() - this->lastEmptyQueueMillis);
-                }
-                return; // empty
-            }
-
+        get([this](QueueElement *q) {
             el = std::move(*q);
             this->state = States::Init;
             if(!this->printSequenceDuration) // entry was added to the queue
@@ -138,7 +133,6 @@ inline void Communication::innerLoop(QueueElement *q) {
         case States::Wait:
             if(!this->radioWaitTime.isTimeout())
                 return;
-            q->iv->stopListen();
             this->state = States::CheckFrames;
             break;
 
@@ -169,15 +163,19 @@ void Communication::stateInit(QueueElement *q) {
 
 void Communication::stateStart(QueueElement *q) {
     q->setTs(Timer.getTimestamp());
-    q->timeout = DURATION_TXFRAME + getFramesExpected(q) * DURATION_ONEFRAME + q->iv->getRadio()->getDurationReserve();
-    radioWaitTime.startTimeMonitor(q->timeout);
+    q->expectedFrames = getFramesExpected(q);
+    const std::shared_ptr<Radio> r = q->iv->getRadio();
+    r->setLastFrameCallback([this] (uint8_t frameNumber) { lastFrameCallback(frameNumber); });
+    uint16_t timeout = DurationTxFrame + q->expectedFrames * DurationRxFrame;
+    Log.debug(DebugPrint::Function::Inverter, "(#%d) frames expected: %d, set tmt: %d", q->iv->getIndex(), getFramesExpected(q), timeout);
+    radioWaitTime.startTimeMonitor(timeout);
     q->iv->send(q->pid, q->sub);
     /*else if(q->cmd == SetGridProfile) {
         uint8_t gpLen = 0;
         const uint8_t *gpBuf = q->iv->getGridProfileWriteBuffer(&gpLen);
         uint8_t frameCnt = (gpLen + Radio::MultiFrameRequest::ChunkSize - 1) / Radio::MultiFrameRequest::ChunkSize;
-        timeout += frameCnt * DURATION_TXFRAME + 2500;
-        q->iv->getRadio()->startMultiFramePacket(q->iv, TX_REQ_SET_GRID_PROFILE, gpBuf, gpLen, timeout);
+        timeout += frameCnt * DurationTxFrame + 2500;
+        r->startMultiFramePacket(q->iv, TX_REQ_SET_GRID_PROFILE, gpBuf, gpLen, timeout);
     } */
 
     if((!this->isRetransmit) && ((q->sub == static_cast<uint8_t>(HmSubCmd::AlarmData)) || (q->sub == static_cast<uint8_t>(HmSubCmd::GridOnProFilePara))))
@@ -220,7 +218,7 @@ void Communication::stateCheckFrames(QueueElement *q) {
                     q->iv->heuristics.evalTxChQuality(false, 0);
                     q->iv->heuristics.setNextTxChannel();
                     q->iv->radioStatistics.retransmits++;
-                    //q->iv->getRadio()->mRadioWaitTime.stopTimeMonitor();
+                    this->radioWaitTime.stopTimeMonitor();
                     this->state = States::Start;
                     return;
                 }
@@ -282,7 +280,7 @@ void Communication::stateCheckPackage(QueueElement *q) {
     // check last fragment
     if(!this->lastFragmentReceived && (fragmentNr == 0)) {
         if(this->serialDebug)
-            Log.warn(DebugPrint::Function::Inverter, "(#%d) last fragment not received, request retransmit", q->iv->getIndex());
+            Log.warn(DebugPrint::Function::Inverter, "(#%d) last fragment not received", q->iv->getIndex());
 
         fragmentNr = this->maxFragmentId + 1;
     }
@@ -296,7 +294,7 @@ void Communication::stateCheckPackage(QueueElement *q) {
         //count missing frames
         if(!q->iv->hasSingleFragmentMissingRequest() && (Radio::Type::NRF == q->iv->getRadioType())) {  // already checked?
             uint8_t missedFrames = 0;
-            for(uint8_t i = 0; i < q->iv->getRadio()->getExpectedFrames(); i++) {
+            for(uint8_t i = 0; i < q->expectedFrames; i++) {
                 if(this->localPayloadBuffer[i].len == 0)
                     missedFrames++;
             }
@@ -382,6 +380,11 @@ bool Communication::onIvRssiResponse(packet_t* p, QueueElement* q) {
     return true; // don't wait for empty buffer
 }
 
+void Communication::lastFrameCallback(uint8_t frameNumber) {
+    Log.debug(DebugPrint::Function::Inverter, "reduced waiting for %dms", this->radioWaitTime.getResidualTime());
+    this->radioWaitTime.clearTimeout();
+}
+
 void Communication::reset(Inverter* iv) {
     iv->getRadio()->takeReceivedFrames(); // buffer is swapped with empty one
 
@@ -411,44 +414,24 @@ inline uint8_t Communication::getFramesExpected(QueueElement *q) {
     //if(q->isDevControl || q->cmd == HmSubCmd::SetGridProfile)
     //    return 1;
 
-    if (q->sub == static_cast<uint8_t>(HmSubCmd::RealTimeRunData_Debug)) {
-        uint8_t framecnt[4] = {2, 3, 4, 7};
-        return framecnt[(uint8_t)q->iv->info.getType()];
+    HmSubCmd sub = static_cast<HmSubCmd>(q->sub);
+
+    // calculate expected frame count
+    uint8_t frameCnt = 8;
+    uint8_t len = 138;
+
+    if((HmPacketId::StatusAndCommand == q->pid) && (HmSubCmd::GridOnProFilePara == sub))
+        len = 138;
+    else if((HmPacketId::StatusAndCommand == q->pid) && (HmSubCmd::AlarmData == sub)) {
+        len = 8 * PayloadChunkSize;
+    } else {
+        AhoyLib::Parser parser = q->iv->getParser(q->pid, sub);
+        len = parser.pyldLen;
     }
 
-    uint8_t retval = 8;
-    switch (static_cast<HmSubCmd>(q->sub)) {
-        case HmSubCmd::InverterDevInform_All:
-            [[fallthrough]];
-        case HmSubCmd::GetLossRate:
-            [[fallthrough]];
-        case HmSubCmd::SystemConfigPara:
-            retval = 1;
-            break;
-        case HmSubCmd::AlarmData:
-            retval = 0x0c;
-            break;
-        case HmSubCmd::GridOnProFilePara:
-            retval = 6;
-            break;
+    frameCnt = (len + PayloadChunkSize - 1) / PayloadChunkSize;
 
-        /*HardWareConfig           = 3,  // 0x03
-        SimpleCalibrationPara    = 4,  // 0x04
-        RealTimeRunData_Reality  = 12, // 0x0c
-        RealTimeRunData_A_Phase  = 13, // 0x0d
-        RealTimeRunData_B_Phase  = 14, // 0x0e
-        RealTimeRunData_C_Phase  = 15, // 0x0f
-        AlarmUpdate              = 18, // 0x12, Alarm data - all pending alarms
-        RecordData               = 19, // 0x13
-        InternalData             = 20, // 0x14
-        GetSelfCheckState        = 30, // 0x1e
-        */
-
-        default: break; // for the moment, this should result in sth. like a default timeout of 500ms
-    }
-    return retval;
-
-    return 1;
+    return std::max(frameCnt, static_cast<uint8_t>(1)); // return at least 1 frame
 }
 
 inline bool Communication::validateIvSerial(const uint8_t buf[], Inverter *iv) {
@@ -613,6 +596,7 @@ inline bool Communication::compilePayload(QueueElement *q) {
         if(this->printWholeTrace) {
             Util::dumpPayload(&msg[pos], (300 - pos), this->payload.data(), len, Util::DumpMode::Unformated);
         }
+
         Log.info(DebugPrint::Function::Inverter, msg);
     }
 
@@ -620,8 +604,8 @@ inline bool Communication::compilePayload(QueueElement *q) {
 }
 
 void Communication::sendRetransmit(QueueElement *q, uint8_t i) {
-    uint16_t timeout = DURATION_TXFRAME + DURATION_ONEFRAME + q->iv->getRadio()->getDurationReserve();
-    q->iv->getRadio()->setExpectedFrames(1);
+    this->radioWaitTime.startTimeMonitor(DurationTxFrame + DurationRxFrame);
+    q->expectedFrames = 1;
     q->iv->send(HmPacketId::StatusAndCommand, (SINGLE_FRAME + i));
     q->iv->radioStatistics.retransmits++;
 
@@ -636,7 +620,8 @@ void Communication::closeRequest(QueueElement *q, bool crcPass) {
         q->iv->radioStatistics.rxFail++; // got no complete payload
     else
         q->iv->radioStatistics.rxFailNoAnswer++; // got nothing
-    this->waitTime.startTimeMonitor(1); // maybe remove, side effects unknown
+
+    this->waitTime.startTimeMonitor(InverterGapTime);
 
     bool keep = false;
     if((q->pid == HmPacketId::ControlCommand) && !crcPass) {

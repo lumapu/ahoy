@@ -84,7 +84,7 @@ void CmtRadio::loop() {
 
     getRx();
 
-    if(CmtStatus::SUCCESS == this->cmt.goRx()) {
+    if(CmtStatus::Success == this->cmt.goRx()) {
         this->irqRcvd   = false;
         this->rqstGetRx = false;
     }
@@ -139,17 +139,14 @@ void CmtRadio::send(Inverter *iv, const HmPacketId pid, const uint8_t sub, const
 
         CmtStatus status = this->cmt.tx(payload, len);
         this->sendMillis = millis();
-        if(CmtStatus::SUCCESS != status) {
+        if(CmtStatus::Success != status) {
             Log.error(DebugPrint::Function::Inverter, "CMT TX failed, code: %d", static_cast<uint8_t>(status));
-            if(CmtStatus::ERR_RX_IN_FIFO == status)
+            if(CmtStatus::ErrorRxInFifo == status)
                 this->irqRcvd = true;
         }
         iv->mDtuTxCnt++;
+        this->rqstGetRx = true;
     });
-}
-
-void CmtRadio::stopListen() {
-
 }
 
 bool CmtRadio::switchFrequencyFromBootCh(Inverter *iv, uint8_t toCh) {
@@ -250,15 +247,15 @@ void CmtRadio::reset(RegionCfg region) {
 void CmtRadio::getRx(void) {
     packet_t p;
 
-    if(CmtStatus::SUCCESS == this->cmt.getRx(p.packet, &p.len, 28, &p.rssi)) {
+    if(CmtStatus::Success == this->cmt.getRx(p.packet, &p.len, 28, &p.rssi)) {
         p.millis = millis() - this->sendMillis;
         p.ch = this->cmt.getCurrentChannel();
         this->bufCtrl.push(p);
     }
 
     if(p.packet[9] > ALL_FRAMES) { // indicates last frame
-        setExpectedFrames(p.packet[9] - ALL_FRAMES);
-        //this->radioWaitTime.startTimeMonitor(2); // let the inverter first get back to rx mode?
+        if(this->lastFrameCallback)
+            lastFrameCallback(p.packet[9] & ALL_FRAMES);
         this->hoppingActive = false;
     }
 }

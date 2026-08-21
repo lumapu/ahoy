@@ -24,14 +24,19 @@ class Communication : public CommQueue, public Component {
     private: /* types */
         using InverterStatus = Inverter::InverterStatus;
         using FrameHandler = bool (Communication::*)(packet_t*, QueueElement*);
+
         struct FrameHandlerAssign {
             uint8_t cmd;
             FrameHandler handler;
         };
 
+        static constexpr uint32_t DurationTxFrame = 85; // timeout for first transmission and first expected frame (time to first channel switch from tx start!) (ms)
+        static constexpr uint32_t DurationRxFrame = 50; // timeout for each expected frame (ms)
+
         static constexpr uint32_t DevControlCommunicationTimeoutSeconds = 60;
         static constexpr uint8_t BufferSize = 200;
         static constexpr uint8_t MaxPayloadEntries = 20;
+        static constexpr uint32_t InverterGapTime = 50;
 
         enum class States : uint8_t {
             Idle, Init, Start, Wait, CheckFrames, CheckPackage
@@ -83,6 +88,8 @@ class Communication : public CommQueue, public Component {
         bool onRfVersionResponse(packet_t* p, QueueElement* q);
         bool onGridProfileResponse(packet_t* p, QueueElement* q);
         bool onIvRssiResponse(packet_t* p, QueueElement* q);
+
+        void lastFrameCallback(uint8_t frameNumber);
 
         void reset(Inverter* iv);
 

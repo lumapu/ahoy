@@ -72,7 +72,6 @@ class Inverter : public HmInverterCommunication, AhoyInverterStats {
 
         void printHeuristicsStatus() const;
         void send(const HmPacketId pid, const uint8_t sub);
-        void stopListen();
         void setChannelHoppingMode(bool enable);
 
         bool hasIndex() const;

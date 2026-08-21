@@ -14,7 +14,7 @@ class SettingSystem : public SettingBase {
     public: /* types */
         constexpr static uint8_t MaxPasswordLength = 65;
         constexpr static uint8_t MaxDeviceNameLength = 65;
-        constexpr static uint8_t RegionEurope = 0;
+        constexpr static uint8_t RegionEurope = 0; // cmt2300a -> RegionCfg::Europe
         constexpr static const char* Timezone = "064_CET-1CEST,M3.5.0,M10.5.0/3";
 
         constexpr static uint16_t DefaultProtectionIndex =   0x0001;

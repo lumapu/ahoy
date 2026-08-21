@@ -25,10 +25,7 @@ class TimeMonitor {
         TimeMonitor()
             : startTime { 0UL }
             , timeout   { 0UL }
-            , started   { false }
-        {
-
-        }
+        {}
 
         /**
          * A constructor for initializing a TimeMonitor object
@@ -49,7 +46,6 @@ class TimeMonitor {
         void startTimeMonitor(uint32_t timeout) {
             this->startTime = millis();
             this->timeout = timeout;
-            this->started = true;
         }
 
         /**
@@ -59,7 +55,6 @@ class TimeMonitor {
          */
         void reStartTimeMonitor(void) {
             this->startTime = millis();
-            this->started = true;
         }
 
         /**
@@ -77,7 +72,7 @@ class TimeMonitor {
          * Stop the TimeMonitor
          */
         void stopTimeMonitor(void) {
-            this->started = false;
+            this->startTime = 0;
         }
 
         /**
@@ -87,10 +82,14 @@ class TimeMonitor {
          *         false: TimeMonitor still in time or TimeMonitor was stopped
          */
         bool isTimeout(void) const {
-            if ((this->started) && ((millis() - this->startTime) >= this->timeout))
+            if ((this->startTime) && ((millis() - this->startTime) >= this->timeout))
                 return true;
             else
                 return false;
+        }
+
+        void clearTimeout(void) {
+            this->timeout = 0;
         }
 
         /**
@@ -109,7 +108,7 @@ class TimeMonitor {
          */
         uint32_t getResidualTime(void) const {
             uint32_t delayed =  millis() - this->startTime;
-            return(this->started ? (delayed < this->timeout ? (this->timeout - delayed) : 0UL) : 0xFFFFFFFFUL);
+            return(this->startTime ? (delayed < this->timeout ? (this->timeout - delayed) : 0UL) : 0xFFFFFFFFUL);
         }
 
         /**
@@ -119,13 +118,12 @@ class TimeMonitor {
          *         in case of a timed out TimeMonitor residual time is always 0UL (zero)
          */
         uint32_t getRunTime(void) const {
-            return(this->started ? millis() - this->startTime : 0UL);
+            return(this->startTime ? millis() - this->startTime : 0UL);
         }
 
     private:
         uint32_t startTime; // start time of the TimeMonitor
         uint32_t timeout;   // timeout configuration of the TimeMonitor
-        bool     started;   // start/stop state of the TimeMonitor
 };
 
 #endif

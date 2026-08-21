@@ -249,12 +249,6 @@ void Inverter::send(const HmPacketId pid, const uint8_t sub) {
     }
 }
 
-void Inverter::stopListen() {
-    auto r = radio.lock();
-    if(r)
-        r->stopListen();
-}
-
 void Inverter::setChannelHoppingMode(bool enable) {
     this->hasChannelHopping = enable;
 }

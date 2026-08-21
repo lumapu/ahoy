@@ -16,15 +16,19 @@ Radio::Radio()
     , printWholeTrace {false}
     , irqRcvd {false}
     , dtuSn {generateDtuSn()}
+    , lastFrameCallback {nullptr}
 
     , txRetriesNext {15}
-    , framesExpected {0x0c}
 
     , bufCtrl {}
     , multiFrameRequest {}
 {
     this->preventLoopCall = true; // prevent loop call from component control
     request.setDtuSn(dtuSn);
+}
+
+void Radio::setLastFrameCallback(LastFrameCallback cb) {
+    this->lastFrameCallback = cb;
 }
 
 void Radio::setDebugOptions(bool serialDebug, bool privacyMode, bool printWholeTrace) {
@@ -59,14 +63,6 @@ Radio::IrqStatus Radio::getIrqStatus() const {
 
 uint32_t Radio::getDTUSn(void) const {
     return this->dtuSn;
-}
-
-void Radio::setExpectedFrames(uint8_t framesExpected) {
-    this->framesExpected = framesExpected;
-}
-
-uint8_t Radio::getExpectedFrames(void) const {
-    return this->framesExpected;
 }
 
 std::queue<packet_t> Radio::takeReceivedFrames() {

@@ -20,16 +20,12 @@ class CmtRadio : public Radio {
 
         void setup(uint8_t region = 0);
         void loop() override;
-        uint8_t getDurationReserve() const override {
-            return 115;
-        }
 
         Radio::Type getRadioType() const;
         bool isSupported(Generation generation) const;
         bool isChipConnected(void) const override;
 
         void send(Inverter *iv, const HmPacketId pid, const uint8_t sub, const uint32_t sub2) override;
-        void stopListen() override;
 
         bool switchFrequencyFromBootCh(Inverter *iv, uint8_t toCh) override;
         bool switchFrequencyCh(Inverter *iv, uint8_t fromCh, uint8_t toCh) override;

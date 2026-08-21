@@ -15,15 +15,11 @@
 #include <utility>
 
 enum class RegionCfg : uint8_t {
-    EUROPE, USA, BRAZIL, NUM
+    Europe, USA, Brazil, NUM
 };
 
 enum class CmtStatus : uint8_t {
-    SUCCESS = 0,
-    ERR_SWITCH_STATE,
-    ERR_TX_PENDING,
-    FIFO_EMPTY,
-    ERR_RX_IN_FIFO
+    Success, ErrorSwitchState, ErrorTxPending, FifoEmpty, ErrorRxInFifo
 };
 
 #define FREQ_STEP_KHZ       250    // channel step size in kHz
@@ -177,7 +173,7 @@ class Cmt2300a {
             , isInRxMode {false}
             , requestedChannel {0}
             , currentChannel {0}
-            , regionCfg {RegionCfg::EUROPE}
+            , regionCfg {RegionCfg::Europe}
             , lastMillis {0}
         {}
 
@@ -210,10 +206,10 @@ class Cmt2300a {
 
         CmtStatus goRx(void) {
             if(this->txPending)
-                return CmtStatus::ERR_TX_PENDING;
+                return CmtStatus::ErrorTxPending;
 
             if(this->isInRxMode)
-                return CmtStatus::SUCCESS;
+                return CmtStatus::Success;
 
             this->spi.readReg(CMT2300A_CUS_INT1_CTL);
             this->spi.writeReg(CMT2300A_CUS_INT1_CTL, CMT2300A_INT_SEL_TX_DONE);
@@ -234,34 +230,34 @@ class Cmt2300a {
             this->spi.writeReg(0x16, 0x0C); // [4:3]: RSSI_DET_SEL, [2:0]: RSSI_AVG_MODE
 
             if(!cmtSwitchStatus(CMT2300A_GO_RX, CMT2300A_STA_RX))
-                return CmtStatus::ERR_SWITCH_STATE;
+                return CmtStatus::ErrorSwitchState;
 
             this->isInRxMode = true;
 
-            return CmtStatus::SUCCESS;
+            return CmtStatus::Success;
         }
 
         CmtStatus getRx(uint8_t buf[], uint8_t *rxLen, uint8_t maxlen, int8_t *rssi) {
             if(0x1b != (this->spi.readReg(CMT2300A_CUS_INT_FLAG) & 0x1b))
-                return CmtStatus::FIFO_EMPTY;
+                return CmtStatus::FifoEmpty;
 
             // receive ok (pream, sync, node, crc)
             if(!cmtSwitchStatus(CMT2300A_GO_STBY, CMT2300A_STA_STBY))
-                return CmtStatus::ERR_SWITCH_STATE;
+                return CmtStatus::ErrorSwitchState;
 
             this->spi.readFifo(buf, rxLen, maxlen);
             *rssi = static_cast<int8_t>(this->spi.readReg(CMT2300A_CUS_RSSI_DBM) - 128);
 
             if(!cmtSwitchStatus(CMT2300A_GO_SLEEP, CMT2300A_STA_SLEEP))
-                return CmtStatus::ERR_SWITCH_STATE;
+                return CmtStatus::ErrorSwitchState;
 
             if(!cmtSwitchStatus(CMT2300A_GO_STBY, CMT2300A_STA_STBY))
-                return CmtStatus::ERR_SWITCH_STATE;
+                return CmtStatus::ErrorSwitchState;
 
             this->isInRxMode = false;
             this->spi.readReg(CMT2300A_CUS_INT_FLAG);
 
-            return CmtStatus::SUCCESS;
+            return CmtStatus::Success;
         }
 
         CmtStatus tx(const uint8_t* buf, const uint8_t len) {
@@ -274,12 +270,13 @@ class Cmt2300a {
                 }
                 this->txPending = false;
                 goRx();
+                return CmtStatus::ErrorTxPending;
             }
 
             if(this->isInRxMode) {
                 this->isInRxMode = false;
                 if(!cmtSwitchStatus(CMT2300A_GO_STBY, CMT2300A_STA_STBY))
-                    return CmtStatus::ERR_SWITCH_STATE;
+                    return CmtStatus::ErrorSwitchState;
             }
 
             this->spi.writeReg(CMT2300A_CUS_INT1_CTL, CMT2300A_INT_SEL_TX_DONE);
@@ -305,13 +302,13 @@ class Cmt2300a {
             this->spi.writeReg(CMT2300A_CUS_FREQ_CHNL, this->currentChannel);
 
             if(!cmtSwitchStatus(CMT2300A_GO_TX, CMT2300A_STA_TX))
-                return CmtStatus::ERR_SWITCH_STATE;
+                return CmtStatus::ErrorSwitchState;
             this->lastMillis = millis();
 
             // wait for tx done
             this->txPending = true;
 
-            return CmtStatus::SUCCESS;
+            return CmtStatus::Success;
         }
 
         // initialize CMT2300A, returns true on success
@@ -338,7 +335,7 @@ class Cmt2300a {
                 this->spi.writeReg(i, cmtConfig[i]);
             }
 
-            if(RegionCfg::EUROPE != region)
+            if(RegionCfg::Europe != region)
                 this->spi.writeReg(0x27, 0x0B);
 
 
@@ -449,14 +446,14 @@ class Cmt2300a {
                 default:
                     [[fallthrough]];
 
-                case RegionCfg::EUROPE:
+                case RegionCfg::Europe:
                     break;
 
                 case RegionCfg::USA:
                     retval = 905;
                     break;
 
-                case RegionCfg::BRAZIL:
+                case RegionCfg::Brazil:
                     retval = 915;
                     break;
             }
@@ -471,14 +468,14 @@ class Cmt2300a {
                 default:
                     [[fallthrough]];
 
-                case RegionCfg::EUROPE:
+                case RegionCfg::Europe:
                     break;
 
                 case RegionCfg::USA:
                     retval = 915;
                     break;
 
-                case RegionCfg::BRAZIL:
+                case RegionCfg::Brazil:
                     retval = 915;
                     break;
             }
@@ -490,11 +487,11 @@ class Cmt2300a {
             switch(this->regionCfg) {
                 default:
                     [[fallthrough]];
-                case RegionCfg::EUROPE:
+                case RegionCfg::Europe:
                     break;
                 case RegionCfg::USA:
                     return std::make_pair(905, 925);
-                case RegionCfg::BRAZIL:
+                case RegionCfg::Brazil:
                     return std::make_pair(915, 928);
             }
             return std::make_pair(860, 870); // Europe
@@ -508,11 +505,11 @@ class Cmt2300a {
             switch(this->regionCfg) {
                 default:
                     [[fallthrough]];
-                case RegionCfg::EUROPE:
+                case RegionCfg::Europe:
                     return 41;
                 case RegionCfg::USA:
                     return 81;
-                case RegionCfg::BRAZIL:
+                case RegionCfg::Brazil:
                     return 53;
             }
         }

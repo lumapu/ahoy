@@ -238,6 +238,8 @@ bool NrfRadio::isChipConnected(void) const {
 void NrfRadio::send(Inverter *iv, const HmPacketId pid, const uint8_t sub, const uint32_t sub2) {
     uint8_t* sn = iv->info.serial.b;
 
+    this->nrfIsInRxMode = false;
+    this->rxReady = false;
     this->request.begin(sn, pid, sub, sub2, [this, iv, pid, sub](const uint8_t* payload, const uint8_t len) {
         this->nrf24->setPALevel(iv->getPowerLevel() & 0x03);
         this->txChannelIndex = iv->heuristics.getRfTxChannelId();
@@ -278,14 +280,6 @@ void NrfRadio::send(Inverter *iv, const HmPacketId pid, const uint8_t sub, const
         iv->mDtuTxCnt++;
         this->nrfIsInRxMode = false;
     });
-}
-
-void NrfRadio::stopListen() {
-    this->nrfIsInRxMode = false;
-    this->rxReady = false;
-    #if defined(ENABLE_COMPONENT_TIMER)
-    this->updateTimeInfo(micros() - startTimeUs);
-    #endif
 }
 
 uint8_t NrfRadio::getDataRate(void) const {
@@ -344,9 +338,10 @@ inline bool NrfRadio::getReceived(void) {
                         isLastPackage = (p.packet[9] > ALL_FRAMES); // > ALL_FRAMES indicates last packet received
                         if(this->lastIv->hasSingleFragmentMissingRequest()) // we only expect one frame here...
                             isRetransmitAnswer = true;
-
-                        if(isLastPackage)
-                            setExpectedFrames(p.packet[9] - ALL_FRAMES);
+                        else if(isLastPackage) {
+                            if(this->lastFrameCallback)
+                                lastFrameCallback(p.packet[9] & ALL_FRAMES);
+                        }
                     }
 
                     this->rxReady = true; //reset in case we first read messages from other inverter or ACK zero payloads

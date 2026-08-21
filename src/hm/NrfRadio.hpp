@@ -50,9 +50,6 @@ class NrfRadio : public Radio {
         #endif
 
         void loop(void) override;
-        uint8_t getDurationReserve() const override {
-            return 65;
-        }
 
         Radio::Type getRadioType() const;
 
@@ -60,7 +57,6 @@ class NrfRadio : public Radio {
         bool isChipConnected(void) const override;
 
         void send(Inverter *iv, const HmPacketId pid, const uint8_t sub, const uint32_t sub2) override;
-        void stopListen() override;
 
         uint8_t getDataRate(void) const override;
         bool isPVariant(void) const;

@@ -70,18 +70,17 @@ void CommQueue::add(QueueElement *q, bool rstAttempts) {
     xSemaphoreGive(this->mutex);
 }
 
-void CommQueue::get(std::function<void(bool valid, QueueElement *q)> cb) {
+void CommQueue::get(std::function<void(QueueElement *q)> cb) {
     xSemaphoreTake(this->mutex, portMAX_DELAY);
     if(this->rdPtr == this->wrPtr) {
         xSemaphoreGive(this->mutex);
-        cb(false, nullptr); // empty
     } else {
         QueueElement el = std::move(this->queue[this->rdPtr]);
         inc(&this->rdPtr);
         if(this->pendingCount > 0)
             --this->pendingCount;
         xSemaphoreGive(this->mutex);
-        cb(true, &el);
+        cb(&el);
     }
 }
 

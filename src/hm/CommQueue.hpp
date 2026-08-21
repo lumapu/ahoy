@@ -35,7 +35,7 @@ class CommQueue {
             uint8_t attemptsMax;
             uint32_t ts;
             uint32_t nextTryTs; // used for newer firmwares which need some time to apply dev control commands
-            uint16_t timeout;
+            uint8_t expectedFrames;
 
             QueueElement()
                 : iv {nullptr}
@@ -45,7 +45,7 @@ class CommQueue {
                 , attemptsMax {0}
                 , ts {0}
                 , nextTryTs {0}
-                , timeout {0}
+                , expectedFrames {1}
             {}
 
             QueueElement(Inverter *iv, HmPacketId pid, uint8_t sub)
@@ -56,7 +56,7 @@ class CommQueue {
                 , attemptsMax {DefaultAttempts}
                 , ts {0}
                 , nextTryTs {0}
-                , timeout {0}
+                , expectedFrames {1}
             {}
 
             QueueElement(const QueueElement&) = delete;
@@ -104,7 +104,7 @@ class CommQueue {
                 std::swap(this->attemptsMax, other.attemptsMax);
                 std::swap(this->ts, other.ts);
                 std::swap(this->nextTryTs, other.nextTryTs);
-                std::swap(this->timeout, other.timeout);
+                std::swap(this->expectedFrames, other.expectedFrames);
             }
         };
 
@@ -123,7 +123,7 @@ class CommQueue {
 
         void add(QueueElement q);
         void add(QueueElement *q, bool rstAttempts = false);
-        void get(std::function<void(bool valid, QueueElement *q)> cb);
+        void get(std::function<void(QueueElement *q)> cb);
         void cmdReset(QueueElement *q);
         void cmdRequeue(QueueElement *q);
 
