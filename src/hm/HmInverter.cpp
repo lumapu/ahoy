@@ -77,8 +77,7 @@ void Inverter::reset() {
 
     channelHoppingPosition = 0;
 
-    powerLimitSetPoint[0] = 0;
-    powerLimitSetPoint[1] = AbsolutNonPersistent;
+    powerLimitSetPoint = {0, AbsolutNonPersistent};
 
     stats.clear();
 
@@ -241,7 +240,7 @@ void Inverter::send(const HmPacketId pid, const uint8_t sub) {
                     || (sub == static_cast<uint8_t>(HmSubControlCmd::ReactivePowerContr))
                     || (sub == static_cast<uint8_t>(HmSubControlCmd::PFSet)))
             {
-                sub2 = (this->powerLimitSetPoint[0] << 16) | (this->powerLimitSetPoint[1]);
+                sub2 = (this->powerLimitSetPoint.first << 16) | (this->powerLimitSetPoint.second);
             }
         }
         r->send(this, pid, sub, sub2);
@@ -290,10 +289,10 @@ bool Inverter::setDevControlRequest(HmSubControlCmd cmd) {
             Data.setInverterData(this->index, AhoyLib::InverterCategory::Status, AhoyLib::InverterField::PowerState, static_cast<uint8_t>(this->status), 0);
         } else { // power limit
             if(info.firmwareVersion >= 10112) {
-                if(powerLimitSetPoint[1] == AbsolutPersistent)
-                    powerLimitSetPoint[1] = AbsolutPersistentPDL;
-                else if(powerLimitSetPoint[1] == RelativPersistent)
-                    powerLimitSetPoint[1] = RelativPersistentPDL;
+                if(powerLimitSetPoint.second == AbsolutPersistent)
+                    powerLimitSetPoint.second = AbsolutPersistentPDL;
+                else if(powerLimitSetPoint.second == RelativPersistent)
+                    powerLimitSetPoint.second = RelativPersistentPDL;
             }
         }
 

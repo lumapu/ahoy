@@ -1139,16 +1139,18 @@ class RestApi {
                         } else if(cmd == "restart") {
                             devCtrl = HmSubControlCmd::Restart;
                         } else if(cmd.startsWith("limit_")) {
-                            iv->powerLimitSetPoint[0] = static_cast<uint16_t>(std::round(jsonIn["val"].as<float>() * 10.0));
-                            if(cmd == "limit_persistent_relative")
-                                iv->powerLimitSetPoint[1] = RelativPersistent;
-                            else if(cmd == "limit_persistent_absolute")
-                                iv->powerLimitSetPoint[1] = AbsolutPersistent;
-                            else if(cmd == "limit_nonpersistent_relative")
-                                iv->powerLimitSetPoint[1] = RelativNonPersistent;
-                            else if(cmd == "limit_nonpersistent_absolute")
-                                iv->powerLimitSetPoint[1] = AbsolutNonPersistent;
+                            PowerLimitControlType type = AbsolutNonPersistent;
 
+                            if(cmd == "limit_persistent_relative")
+                                type = RelativPersistent;
+                            else if(cmd == "limit_persistent_absolute")
+                                type = AbsolutPersistent;
+                            else if(cmd == "limit_nonpersistent_relative")
+                                type = RelativNonPersistent;
+                            else if(cmd == "limit_nonpersistent_absolute")
+                                type = AbsolutNonPersistent;
+
+                            iv->powerLimitSetPoint = {static_cast<uint16_t>(std::round(jsonIn["val"].as<float>() * 10.0)), type};
                             devCtrl = HmSubControlCmd::ActivePowerContr;
                         } else if(cmd == "dev") {
                             Log.info(DebugPrint::Function::System, "dev cmd");

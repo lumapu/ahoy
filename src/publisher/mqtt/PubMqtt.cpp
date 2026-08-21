@@ -386,7 +386,7 @@ void PubMqtt::onNetworkConnectionChanged(bool connected) {
 }
 void PubMqtt::setPowerLimitAck(Inverter *iv) {
     snprintf(this->subTopic.data(), this->subTopic.size(), "%s/%s", iv->name.c_str(), "ack_pwr_limit");
-    snprintf(this->val.data(), this->val.size(), "%.1f", iv->powerLimitSetPoint[0]/10.0);
+    snprintf(this->val.data(), this->val.size(), "%.1f", iv->powerLimitSetPoint.first/10.0);
     publish(this->subTopic.data(), this->val.data(), true, true, QOS_2);
 }
 

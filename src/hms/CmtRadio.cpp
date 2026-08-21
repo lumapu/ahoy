@@ -108,7 +108,7 @@ bool CmtRadio::isChipConnected(void) const {
 void CmtRadio::send(Inverter *iv, const HmPacketId pid, const uint8_t sub, const uint32_t sub2 = 0) {
     uint8_t* sn = iv->info.serial.b;
 
-    this->request.begin(sn, pid, sub, sub2, [this, iv](const uint8_t* payload, const uint8_t len) {
+    this->request.begin(sn, pid, sub, sub2, [this, iv, pid](const uint8_t* payload, const uint8_t len) {
         // inverters have maybe different settings regarding frequency, switch only while not searching for inverter
         if((nullptr == this->catchIv) && !this->catchForceChannel)
             this->cmt.switchChannel(iv->getCmtFrequencyIndex());
@@ -144,8 +144,11 @@ void CmtRadio::send(Inverter *iv, const HmPacketId pid, const uint8_t sub, const
             if(CmtStatus::ErrorRxInFifo == status)
                 this->irqRcvd = true;
         }
-        iv->mDtuTxCnt++;
         this->rqstGetRx = true;
+
+        // IvRssi is not included in the inverter GetLossRate receive counter, so it must not increase the DTU TX interval either
+        if(pid != HmPacketId::IvRssi)
+            iv->mDtuTxCnt++;
     });
 }
 

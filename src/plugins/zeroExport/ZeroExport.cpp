@@ -188,8 +188,7 @@ void ZeroExport::loop() {
 //         break; // break switch zeCfgInv->action
 //     }
 // }
-                                    iv->powerLimitSetPoint[0] = static_cast<uint16_t>(std::round(zeCfgInv->limitNew * 10.0));
-                                    iv->powerLimitSetPoint[1] = AbsolutNonPersistent;
+                                    iv->powerLimitSetPoint = {static_cast<uint16_t>(std::round(zeCfgInv->limitNew * 10.0)), AbsolutNonPersistent};
                                     if(this->app->setControlRequest(iv, static_cast<uint8_t>(HmSubControlCmd::ActivePowerContr))) {
                                         zeCfgInv->waitAck = 60;
                                         zeCfgInv->action = ZeroExport_Cfg_Inverter_Action::waitForAck;

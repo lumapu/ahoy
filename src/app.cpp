@@ -223,29 +223,34 @@ void app::setup() {
 
     registerComponent(&mCommunication, [this]() {
         mCommunication.setup(mConfig->dtu.sendInterval, mConfig->serial.debug, mConfig->serial.privacyLog, mConfig->serial.printWholeTrace,
-            mConfig->dtu.alarmFilterEnabled, mConfig->dtu.alarmFilterCodes, mConfig->dtu.alarmFilterCount);
-        #if defined(ENABLE_PLUGIN_ZEROEXPORT) || defined(ENABLE_MQTT)
-        mCommunication.setPowerLimitAckListener([this] (Inverter *iv) {
+            mConfig->dtu.alarmFilterEnabled, mConfig->dtu.alarmFilterCodes, mConfig->dtu.alarmFilterCount,
+            #if defined(ENABLE_PLUGIN_ZEROEXPORT) || defined(ENABLE_MQTT)
+            [this] (Inverter *iv) {
+                #if defined(ENABLE_PLUGIN_ZEROEXPORT) && defined(ENABLE_MQTT)
+                    zeroExport.eventAckSetLimit(iv);
+                #endif /*ENABLE_PLUGIN_ZEROEXPORT*/
+                #if defined(ENABLE_MQTT)
+                    if(this->mqttEnabled)
+                        mMqtt.setPowerLimitAck(iv);
+                #endif
+            },
+            #else
+            nullptr,
+            #endif /*defined(ENABLE_PLUGIN_ZEROEXPORT) || defined(ENABLE_MQTT)*/
+
             #if defined(ENABLE_PLUGIN_ZEROEXPORT) && defined(ENABLE_MQTT)
-                zeroExport.eventAckSetLimit(iv);
+            [this] (Inverter *iv) {
+                zeroExport.eventAckSetPower(iv);
+            },
+            [this] (Inverter *iv) {
+                zeroExport.eventAckSetReboot(iv);
+            }
+            #else
+            nullptr, nullptr
             #endif /*ENABLE_PLUGIN_ZEROEXPORT*/
-            #if defined(ENABLE_MQTT)
-                if(this->mqttEnabled)
-                    mMqtt.setPowerLimitAck(iv);
-            #endif
-        });
-        #endif /*defined(ENABLE_PLUGIN_ZEROEXPORT) || defined(ENABLE_MQTT)*/
+        );
 
-        #if defined(ENABLE_PLUGIN_ZEROEXPORT) && defined(ENABLE_MQTT)
-        mCommunication.setPowerPowerAckListener([this] (Inverter *iv) {
-            zeroExport.eventAckSetPower(iv);
-        });
-        mCommunication.setPowerRebootAckListener([this] (Inverter *iv) {
-            zeroExport.eventAckSetReboot(iv);
-        });
-        #endif /*ENABLE_PLUGIN_ZEROEXPORT*/
     });
-
 
     registerComponent(&this->sunEvents, [this]() {
         this->sunEvents.setup(mConfig->sun.lat, mConfig->sun.lon, mConfig->sun.offsetSecMorning, mConfig->sun.offsetSecEvening);
@@ -608,10 +613,9 @@ void app::mqttSubRxCb(const std::string& topic, const std::string& payload, size
                     Log.info(DebugPrint::Function::Mqtt, "%s #%d to %s", part[3].c_str(), iv->getIndex(), payload.c_str());
                     if(part[3] == "limit") {
                         if (!payload.empty()) {
-                            iv->powerLimitSetPoint[0] = static_cast<uint16_t>(std::stof(payload) * 10.0);
-                            iv->powerLimitSetPoint[1] = RelativNonPersistent;
+                            iv->powerLimitSetPoint = {static_cast<uint16_t>(std::stof(payload) * 10.0), RelativNonPersistent};
                             if (payload.back() == 'W')
-                                iv->powerLimitSetPoint[1] = AbsolutNonPersistent;
+                                iv->powerLimitSetPoint.second = AbsolutNonPersistent;
                             setControlRequest(iv, HmSubControlCmd::ActivePowerContr);
                         }
                     } else if(part[3] == "power") {

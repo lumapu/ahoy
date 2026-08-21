@@ -34,14 +34,14 @@ Communication::Communication(IApp& app, HmSystem& sys)
     , lastFragmentReceived {false}
     , payload {}
     , cbPayload {nullptr}
-    , cbPwrAck {nullptr}
+    , cbApcLimitAck {nullptr}
     , cbPwrPowerAck {nullptr}
     , cbPwrRebootAck {nullptr}
     , lastEmptyQueueMillis {0}
     , printSequenceDuration {false}
 {}
 
-void Communication::setup(uint16_t sendInterval, bool serialDebug, bool privacyMode, bool printWholeTrace, bool alarmFilterEnabled, const uint16_t* alarmFilterCodes, uint8_t alarmFilterCount) {
+void Communication::setup(uint16_t sendInterval, bool serialDebug, bool privacyMode, bool printWholeTrace, bool alarmFilterEnabled, const uint16_t* alarmFilterCodes, uint8_t alarmFilterCount, Listener cbApcAck, Listener cbPowerAck, Listener cbRebootAck) {
     this->privacyMode = privacyMode;
     this->serialDebug = serialDebug;
     this->printWholeTrace = printWholeTrace;
@@ -50,18 +50,10 @@ void Communication::setup(uint16_t sendInterval, bool serialDebug, bool privacyM
     Timer.every([this]() { getInverterRequests(); }, sendInterval, Scheduler::Type::InverterInterval);
 
     inverterProcessor.setup(serialDebug, alarmFilterEnabled, alarmFilterCodes, alarmFilterCount);
-}
 
-void Communication::setPowerLimitAckListener(Listener cb) {
-    this->cbPwrAck = cb;
-}
-
-void Communication::setPowerPowerAckListener(Listener cb) {
-    this->cbPwrPowerAck = cb;
-}
-
-void Communication::setPowerRebootAckListener(Listener cb) {
-    this->cbPwrRebootAck = cb;
+    this->cbApcLimitAck = cbApcAck;
+    this->cbPwrPowerAck = cbPowerAck;
+    this->cbPwrRebootAck = cbRebootAck;
 }
 
 void Communication::loop() {
@@ -288,7 +280,9 @@ void Communication::stateCheckFrames(QueueElement *q) {
             if(this->serialDebug)
                 printRxInfo(q, p);
             q->iv->radioStatistics.frmCnt++;
-            q->iv->mDtuRxCnt++;
+
+            if(q->pid != HmPacketId::IvRssi) // IvRssi is not part of the inverter GetLossRate counters -> exclude it from the DTU RX count
+                q->iv->mDtuRxCnt++;
 
             bool stopLoop = false;
             for (const auto& entry : responseHandlers) {
@@ -542,10 +536,10 @@ inline bool Communication::parseDevCtrl(const packet_t *p, QueueElement *q) {
             break;
 
         case HmSubControlCmd::TurnOn: [[fallthrough]];
-        case HmSubControlCmd::TurnOff: //[[fallthrough]];
-            if (NULL != this->cbPwrPowerAck) {
+        case HmSubControlCmd::TurnOff:
+            if (this->cbPwrPowerAck)
                 (this->cbPwrPowerAck)(q->iv);
-            }
+
             return true;
             break;
 
@@ -557,9 +551,9 @@ inline bool Communication::parseDevCtrl(const packet_t *p, QueueElement *q) {
                 q->iv->reset();
             }
 
-            if (NULL != this->cbPwrRebootAck) {
+            if (this->cbPwrRebootAck)
                 (this->cbPwrRebootAck)(q->iv);
-            }
+
             return true;
             break;
 
@@ -574,10 +568,10 @@ inline bool Communication::parseDevCtrl(const packet_t *p, QueueElement *q) {
     else
         accepted = false;
 
-    Log.info(DebugPrint::Function::Inverter, "(#%d) has %s accepted power limit set point %.1f with Active Power Control ", q->iv->getIndex(), ((!accepted) ? "not" : ""), (float)q->iv->powerLimitSetPoint[0]/10.0, q->iv->powerLimitSetPoint[1]);
+    Log.info(DebugPrint::Function::Inverter, "(#%d) has %s accepted power limit set point %.1f with Active Power Control ", q->iv->getIndex(), ((!accepted) ? "not" : ""), (float)q->iv->powerLimitSetPoint.first/10.0, q->iv->powerLimitSetPoint.second);
     q->iv->stats.activePowerLimit.first = 0xffff; // unknown, readback current value
-    if (NULL != this->cbPwrAck)
-        (this->cbPwrAck)(q->iv);
+    if (this->cbApcLimitAck)
+        (this->cbApcLimitAck)(q->iv);
 
     return accepted;
 }

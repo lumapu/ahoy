@@ -67,11 +67,8 @@ class Communication : public CommQueue, public Component {
         Communication(const Communication&) = delete;
         Communication& operator=(const Communication&) = delete;
 
-        void setup(uint16_t sendInterval, bool serialDebug, bool privacyMode, bool printWholeTrace, bool alarmFilterEnabled, const uint16_t* alarmFilterCodes, uint8_t alarmFilterCount);
-
-        void setPowerLimitAckListener(Listener cb);
-        void setPowerPowerAckListener(Listener cb);
-        void setPowerRebootAckListener(Listener cb);
+        void setup(uint16_t sendInterval, bool serialDebug, bool privacyMode, bool printWholeTrace, bool alarmFilterEnabled, const uint16_t* alarmFilterCodes, uint8_t alarmFilterCount,
+            Listener cbApcAck, Listener cbPowerAck, Listener cbRebootAck);
 
         void loop();
 
@@ -147,7 +144,7 @@ class Communication : public CommQueue, public Component {
         bool lastFragmentReceived;
         std::array<uint8_t, BufferSize> payload;
         PayloadListener cbPayload;
-        Listener cbPwrAck;
+        Listener cbApcLimitAck;
         Listener cbPwrPowerAck;
         Listener cbPwrRebootAck;
         uint32_t lastEmptyQueueMillis;

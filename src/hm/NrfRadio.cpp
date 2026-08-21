@@ -277,8 +277,11 @@ void NrfRadio::send(Inverter *iv, const HmPacketId pid, const uint8_t sub, const
         this->txMillis = millis();
 
         this->lastIv = iv;
-        iv->mDtuTxCnt++;
         this->nrfIsInRxMode = false;
+
+        // IvRssi is not included in the inverter GetLossRate receive counter, so it must not increase the DTU TX interval either
+        if(pid != HmPacketId::IvRssi)
+            iv->mDtuTxCnt++;
     });
 }
 

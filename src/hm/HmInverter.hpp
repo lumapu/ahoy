@@ -138,7 +138,7 @@ class Inverter : public HmInverterCommunication, AhoyInverterStats {
         std::array<AlarmEntry, MaxAlarmNum> lastAlarm;
         uint8_t alarmCnt;
 
-        uint16_t powerLimitSetPoint[2]; // limit power output (multiplied by 10)
+        std::pair<uint16_t,uint16_t> powerLimitSetPoint;
         uint8_t devControlCmd;
 
         HeuristicInverter heuristics;                        // heuristic information / logic
