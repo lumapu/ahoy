@@ -31,6 +31,8 @@ class SunEvents : public Component {
         uint32_t getSunset() const;
         uint32_t getSunriseWithOffset() const;
         uint32_t getSunsetWithOffset() const;
+        std::pair<uint32_t,uint32_t> getSunriseSunSetWithOffset() const;
+        std::pair<uint32_t,uint32_t> getSunriseSunSet() const;
 
     private:
         void tickCalcSunrise();

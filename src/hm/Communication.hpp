@@ -8,16 +8,20 @@
 #ifndef __COMMUNICATION_HPP__
 #define __COMMUNICATION_HPP__
 
+#include <Arduino.h>
 #include <array>
+
+#include "appInterface.h"
 #include "core/Component.hpp"
 #include "hm/common/AhoyTypes.hpp" // e.g. AhoyLib::Serial
 #include "hm/CommQueue.hpp"
 #include "hm/InverterProcessor.hpp"
-#include <Arduino.h>
-#include "utils/crc.h"
-#include "utils/timemonitor.h"
+#include "hm/HmSystem.hpp"
 #include "hm/Radio.hpp"
+
+#include "utils/timemonitor.h"
 #include "dataManager/DataStore.hpp"
+
 
 class Communication : public CommQueue, public Component {
     public: /* types */
@@ -27,14 +31,19 @@ class Communication : public CommQueue, public Component {
     private: /* types */
         using InverterStatus = Inverter::InverterStatus;
         using FrameHandler = bool (Communication::*)(packet_t*, QueueElement*);
+
         struct FrameHandlerAssign {
             uint8_t cmd;
             FrameHandler handler;
         };
 
+        static constexpr uint32_t DurationTxFrame = 85; // timeout for first transmission and first expected frame (time to first channel switch from tx start!) (ms)
+        static constexpr uint32_t DurationRxFrame = 50; // timeout for each expected frame (ms)
+
         static constexpr uint32_t DevControlCommunicationTimeoutSeconds = 60;
         static constexpr uint8_t BufferSize = 200;
         static constexpr uint8_t MaxPayloadEntries = 20;
+        static constexpr uint32_t InverterGapTime = 50;
 
         enum class States : uint8_t {
             Idle, Init, Start, Wait, CheckFrames, CheckPackage
@@ -56,16 +65,19 @@ class Communication : public CommQueue, public Component {
         };
 
     public:
-        Communication();
+        Communication(IApp& app, HmSystem& sys);
         virtual ~Communication() = default;
 
-        void setup(bool serialDebug, bool privacyMode, bool printWholeTrace, bool alarmFilterEnabled, const uint16_t* alarmFilterCodes, uint8_t alarmFilterCount);
+        // delete copy constructor
+        Communication(const Communication&) = delete;
+        Communication& operator=(const Communication&) = delete;
 
-        void setPowerLimitAckListener(Listener cb);
-        void setPowerPowerAckListener(Listener cb);
-        void setPowerRebootAckListener(Listener cb);
+        void setup(uint16_t sendInterval, bool serialDebug, bool privacyMode, bool printWholeTrace, bool alarmFilterEnabled, const uint16_t* alarmFilterCodes, uint8_t alarmFilterCount,
+            Listener cbApcAck, Listener cbPowerAck, Listener cbRebootAck);
 
         void loop();
+
+        bool setControlRequest(Inverter* iv, HmSubControlCmd cmd);
         void zeroInverterData(Inverter* iv);
 
         #if defined(ENABLE_SIMULATOR)
@@ -73,7 +85,8 @@ class Communication : public CommQueue, public Component {
         #endif
 
     private:
-
+        void getInverterRequests();
+        void requestInverter(Inverter *iv);
         inline void innerLoop(QueueElement *q);
 
         void stateInit(QueueElement *q);
@@ -85,6 +98,9 @@ class Communication : public CommQueue, public Component {
         bool onDevCtrlResponse(packet_t* p, QueueElement* q);
         bool onRfVersionResponse(packet_t* p, QueueElement* q);
         bool onGridProfileResponse(packet_t* p, QueueElement* q);
+        bool onIvRssiResponse(packet_t* p, QueueElement* q);
+
+        void lastFrameCallback(uint8_t frameNumber);
 
         void reset(Inverter* iv);
 
@@ -95,6 +111,7 @@ class Communication : public CommQueue, public Component {
         inline bool parseFrame(QueueElement *q, packet_t *p);
         inline bool parseDevCtrl(const packet_t *p, QueueElement *q);
         inline bool parseRfVersion(const packet_t *p, QueueElement *q);
+        inline bool parseIvRssi(const packet_t* p, QueueElement* q);
         inline bool parseGridProfileAck(const packet_t *p, QueueElement *q);
         inline bool compilePayload(QueueElement *q);
         void sendRetransmit(QueueElement *q, uint8_t i);
@@ -103,13 +120,16 @@ class Communication : public CommQueue, public Component {
 
     private:
         static constexpr FrameHandlerAssign responseHandlers[] = {
-            { TX_REQ_INFO             + ALL_FRAMES, &Communication::onGetInfoResponse     },
-            { TX_REQ_DEVCONTROL       + ALL_FRAMES, &Communication::onDevCtrlResponse     },
-            { TX_GET_RF_VERSION       + ALL_FRAMES, &Communication::onRfVersionResponse   },
-            { TX_REQ_SET_GRID_PROFILE + ALL_FRAMES, &Communication::onGridProfileResponse },
+            { static_cast<uint8_t>(HmPacketId::StatusAndCommand) + ALL_FRAMES, &Communication::onGetInfoResponse     },
+            { static_cast<uint8_t>(HmPacketId::ControlCommand)   + ALL_FRAMES, &Communication::onDevCtrlResponse     },
+            { static_cast<uint8_t>(HmPacketId::GetIvRFVersion)   + ALL_FRAMES, &Communication::onRfVersionResponse   },
+            { static_cast<uint8_t>(HmPacketId::WriteGridProfile) + ALL_FRAMES, &Communication::onGridProfileResponse },
+            { static_cast<uint8_t>(HmPacketId::IvRssi)           + ALL_FRAMES, &Communication::onIvRssiResponse      },
         };
 
     private:
+        IApp& app;
+        HmSystem& sys;
         States state;
         QueueElement el;
 
@@ -119,6 +139,7 @@ class Communication : public CommQueue, public Component {
         bool serialDebug;
         bool printWholeTrace;
 
+        TimeMonitor radioWaitTime;
         TimeMonitor waitTime;
         std::array<frame, MaxPayloadEntries> localPayloadBuffer;
         bool firstTry;      // see, if we should do a second try
@@ -128,7 +149,7 @@ class Communication : public CommQueue, public Component {
         bool lastFragmentReceived;
         std::array<uint8_t, BufferSize> payload;
         PayloadListener cbPayload;
-        Listener cbPwrAck;
+        Listener cbApcLimitAck;
         Listener cbPwrPowerAck;
         Listener cbPwrRebootAck;
         uint32_t lastEmptyQueueMillis;

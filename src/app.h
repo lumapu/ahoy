@@ -58,7 +58,6 @@
 #include "publisher/mqtt/PubMqtt.hpp"
 #include "utils/mqttHelper.h"
 #endif /*ENABLE_MQTT*/
-#include "utils/crc.h"
 #include "utils/DebugPrint.hpp"
 #if defined(ENABLE_PLUGIN_SYSLOG)
 #include "plugins/syslog/Syslog.h"
@@ -402,15 +401,20 @@ class app : public IApp, ComponentControl {
             #endif /*ENABLE_UTIL_RTCMEMORY*/
         }
 
-        uint32_t getSunrise() override {
+        /*uint32_t getSunrise() override {
             return this->sunEvents.getSunrise();
         }
 
         uint32_t getSunset() override {
             return this->sunEvents.getSunset();
+        }*/
+
+        std::pair<uint32_t,uint32_t> getSunriseSunSet() const {
+            return this->sunEvents.getSunriseSunSet();
         }
 
-        std::pair<uint32_t, uint32_t> getSunEventsWithOffset() {
+        std::pair<uint32_t, uint32_t> getSunriseSunSetWithOffset() const {
+            return this->sunEvents.getSunriseSunSetWithOffset();
             return {this->sunEvents.getSunriseWithOffset(), this->sunEvents.getSunsetWithOffset()};
         }
 
@@ -567,14 +571,15 @@ class app : public IApp, ComponentControl {
 
         void onNtpUpdate(uint32_t utcTimestamp);
 
-        void triggerTickSend(uint8_t id) override {
-            Timer.once([this, id]() {
-                sendIv(mSys.findInverterById(id));
-            }, 0, Scheduler::Type::DevControlCmd);
+
+        bool setControlRequest(Inverter* iv, HmSubControlCmd cmd) {
+            return mCommunication.setControlRequest(iv, cmd);
         }
 
-        void tickSend(void);
-        void sendIv(Inverter *iv);
+        bool setControlRequest(Inverter* iv, uint8_t cmd) override {
+            return mCommunication.setControlRequest(iv, static_cast<HmSubControlCmd>(cmd));
+        }
+
         void tickRtc(void);
         void tickMidnight(void);
 

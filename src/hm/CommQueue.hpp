@@ -31,31 +31,34 @@ class CommQueue {
     protected:
         struct QueueElement {
             Inverter *iv;
-            uint8_t cmd;
+            HmPacketId pid;
+            uint8_t sub;
             uint8_t attempts;
             uint8_t attemptsMax;
             uint32_t ts;
-            bool isDevControl;
             uint32_t nextTryTs; // used for newer firmwares which need some time to apply dev control commands
+            uint8_t expectedFrames;
 
             QueueElement()
                 : iv {nullptr}
-                , cmd {0}
+                , pid {HmPacketId::Undefined}
+                , sub {0}
                 , attempts {0}
                 , attemptsMax {0}
                 , ts {0}
-                , isDevControl {false}
                 , nextTryTs {0}
+                , expectedFrames {1}
             {}
 
-            QueueElement(Inverter *iv, uint8_t cmd, bool devCtrl)
+            QueueElement(Inverter *iv, HmPacketId pid, uint8_t sub)
                 : iv {iv}
-                , cmd {cmd}
+                , pid {pid}
+                , sub {sub}
                 , attempts {DefaultAttempts}
                 , attemptsMax {DefaultAttempts}
                 , ts {0}
-                , isDevControl {devCtrl}
                 , nextTryTs {0}
+                , expectedFrames {1}
             {}
 
             QueueElement(const QueueElement&) = delete;
@@ -64,9 +67,8 @@ class CommQueue {
                 this->swap(other);
             }
 
-            void changeCmd(uint8_t cmd) {
-                this->cmd = cmd;
-                this->isDevControl = false;
+            void changeCmd(uint8_t sub) {
+                this->sub = sub;
             }
 
             void setTs(const uint32_t ts) {
@@ -98,31 +100,32 @@ class CommQueue {
 
             void swap(QueueElement& other) {
                 std::swap(this->iv, other.iv);
-                std::swap(this->cmd, other.cmd);
+                std::swap(this->pid, other.pid);
+                std::swap(this->sub, other.sub);
                 std::swap(this->attempts, other.attempts);
                 std::swap(this->attemptsMax, other.attemptsMax);
                 std::swap(this->ts, other.ts);
-                std::swap(this->isDevControl, other.isDevControl);
                 std::swap(this->nextTryTs, other.nextTryTs);
+                std::swap(this->expectedFrames, other.expectedFrames);
             }
         };
 
     public:
         CommQueue();
         ~CommQueue();
-        void addImportant(Inverter *iv, uint8_t cmd);
-        void add(Inverter *iv, uint8_t cmd);
-        uint8_t getFillState(void) const;
-        uint8_t getMaxFill(void) const;
+        void addPriorityCommand(Inverter *iv,  HmPacketId pid, uint8_t sub);
+        void addCommand(Inverter *iv,  HmPacketId pid, uint8_t sub);
 
     protected:
+        uint8_t getPendingCount() const;
+        uint8_t getQueueSize() const;
         inline bool hasPending(void) const {
             return this->pendingCount != 0;
         }
 
         void add(QueueElement q);
         void add(QueueElement *q, bool rstAttempts = false);
-        void get(std::function<void(bool valid, QueueElement *q)> cb);
+        void get(std::function<void(QueueElement *q)> cb);
         void cmdReset(QueueElement *q);
         void cmdRequeue(QueueElement *q);
 

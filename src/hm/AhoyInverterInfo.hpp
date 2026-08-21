@@ -41,6 +41,8 @@ class AhoyInverterInfo {
         uint16_t prodYear;
         uint8_t prodKw;
 
+        int8_t rssi;
+
         uint16_t firmwareVersion;
         uint16_t firmwareBuild[3]; // year, month / day, hour / minute
         uint16_t bootloaderVersion;

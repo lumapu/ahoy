@@ -10,10 +10,11 @@
 #include <Arduino.h>
 #include <esp32/rtc.h>
 
+
 #include "utils/RTCmemory.h"
 
+#include "utils/Util.hpp"
 #include "utils/DebugPrint.hpp"
-
 
 
 RTC_NOINIT_ATTR RTCstorage RTCMEM;
@@ -102,7 +103,7 @@ bool RTCmemory::isValid() {
 uint32_t RTCmemory::calcCRC() {
     uint32_t crc = RTCMEM.crc;
     RTCMEM.crc = 0; // set to 0 for crc calculation
-    uint32_t calcCrc = ah::crc32((uint8_t*)&RTCMEM, sizeof(RTCMEM));
+    uint32_t calcCrc = Util::crc32((uint8_t*)&RTCMEM, sizeof(RTCMEM));
     RTCMEM.crc = crc; // restore crc
     return calcCrc;
 }

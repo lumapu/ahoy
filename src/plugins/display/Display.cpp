@@ -558,8 +558,9 @@ void Display::DataScreen() {
         this->displayData.utcTs = utc;
     else
         this->displayData.utcTs = 0;
-    this->displayData.pGraphStartTime = this->app->getSunrise();
-    this->displayData.pGraphEndTime = this->app->getSunset();
+    const auto [sunrise, sunset] = this->app->getSunriseSunSet();
+    this->displayData.pGraphStartTime = sunrise;
+    this->displayData.pGraphEndTime = sunset;
 
     switch (this->cfg->type) {
         #if defined(ENABLE_PLUGIN_DISPLAY_TYPE_I2C_SSD1306_128X64)

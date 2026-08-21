@@ -25,7 +25,7 @@ Inverter::Inverter(const AhoyLib::HmSerial &serial)
     , alarmCnt {0}
 
     , powerLimitSetPoint {0, AbsolutNonPersistent}
-    , devControlCmd {InitDataState}
+    , devControlCmd {static_cast<uint8_t>(HmSubCmd::InitDataState)}
 
     , heuristics {*this, (this->info.generation == AhoyLib::Generation::HM || this->info.generation == AhoyLib::Generation::MI)}
 
@@ -77,15 +77,14 @@ void Inverter::reset() {
 
     channelHoppingPosition = 0;
 
-    powerLimitSetPoint[0] = 0;
-    powerLimitSetPoint[1] = AbsolutNonPersistent;
+    powerLimitSetPoint = {0, AbsolutNonPersistent};
 
     stats.clear();
 
     this->status = InverterStatus::Off;
 }
 
-void Inverter::tickSend(std::function<void(uint8_t cmd, bool isDevControl)> cb) {
+void Inverter::tickSend(SendCallback cb) {
     auto r = this->radio.lock();
     if(!r)
         return;
@@ -93,8 +92,8 @@ void Inverter::tickSend(std::function<void(uint8_t cmd, bool isDevControl)> cb) 
     if(mDevControlRequest) {
         mDevControlRequest = false;
         if(InverterStatus::Off != status) {
-            cb(devControlCmd, true);
-            devControlCmd = InitDataState;
+            cb(HmPacketId::ControlCommand, devControlCmd);
+            devControlCmd = static_cast<uint8_t>(HmSubCmd::InitDataState);
         } else if(InverterStatus::Standby != status)
             Log.warn(DebugPrint::Function::Inverter, "Inverter is not avail");
     } else if (AhoyLib::Generation::MI != info.generation) { // HM / HMS / HMT
@@ -102,38 +101,39 @@ void Inverter::tickSend(std::function<void(uint8_t cmd, bool isDevControl)> cb) 
         if(r && r->isSupported(AhoyLib::Generation::HM)) {
             // get live data until quality reaches maximum
             if(!heuristics.isTxAtMax()) {
-                cb(RealTimeRunData_Debug, false);    // get live data
+                cb(HmPacketId::StatusAndCommand, static_cast<uint8_t>(HmSubCmd::RealTimeRunData_Debug));    // get live data
                 return;
             }
         }
 
         if(0 == info.firmwareVersion) {
-            cb(InverterDevInform_All, false);    // get firmware version
+            cb(HmPacketId::StatusAndCommand, static_cast<uint8_t>(HmSubCmd::InverterDevInform_All));    // get firmware version
         } else if(stats.activePowerLimit.first == 0xffff) { // firmware version has to be read first to determine the payload length
-            cb(SystemConfigPara, false);         // power limit info
-        } else if(InitDataState != devControlCmd) {
-            cb(devControlCmd, false);            // custom command which was received by API
-            devControlCmd = InitDataState;
+            cb(HmPacketId::StatusAndCommand, static_cast<uint8_t>(HmSubCmd::SystemConfigPara));         // power limit info
+        } else if(static_cast<uint8_t>(HmSubCmd::InitDataState) != devControlCmd) {
+            cb(HmPacketId::ControlCommand, devControlCmd);            // custom command which was received by API
+            devControlCmd = static_cast<uint8_t>(HmSubCmd::InitDataState);
             mGetLossInterval = 1;
             return;
         } else if((alarmLastProcessedIndex != alarmLastReceivedIndex) && (alarmLastReceivedIndex != 0)) {
-            cb(AlarmData, false);                // get last alarms
+            cb(HmPacketId::StatusAndCommand, static_cast<uint8_t>(HmSubCmd::AlarmData));                // get last alarms
         }  else if(0 == info.hardwareVersion) {
-            cb(InverterDevInform_Simple, false); // get hardware version
+            cb(HmPacketId::StatusAndCommand, static_cast<uint8_t>(HmSubCmd::InverterDevInform_Simple)); // get hardware version
         } else if(0 == info.radioHardwareVersion) {
-            cb(GetRFVersion, false);
+            cb(HmPacketId::GetIvRFVersion, 0);
         } else if((0 == this->gridLen) && this->readGrid) { // read grid profile
-            cb(GridOnProFilePara, false);
+            cb(HmPacketId::StatusAndCommand, static_cast<uint8_t>(HmSubCmd::GridOnProFilePara));
         } else if (mGetLossInterval > GetLossRateInterval) { // get loss rate
             mGetLossInterval = 1;
-            cb(GetLossRate, false);
+            cb(HmPacketId::StatusAndCommand, static_cast<uint8_t>(HmSubCmd::GetLossRate));
+            cb(HmPacketId::IvRssi, 0);
             return;
-        } else if(this->writeGridRequest) {
+        } /*else if(this->writeGridRequest) {
             this->writeGridRequest = false;
-            cb(SetGridProfile, false);
-        }
+            cb(static_cast<uint8_t>(HmSubCmd::SetGridProfile), false);
+        }*/
 
-        cb(RealTimeRunData_Debug, false); // get live data
+        cb(HmPacketId::StatusAndCommand, static_cast<uint8_t>(HmSubCmd::RealTimeRunData_Debug)); // get live data
     }
     #if defined(GENERATION_MI_SUPPORT)
     else { // MI
@@ -158,9 +158,8 @@ void Inverter::tickSend(std::function<void(uint8_t cmd, bool isDevControl)> cb) 
     #endif
 }
 
-void Inverter::checkNightTime(SunEvents& sun) {
-    const uint32_t sunrise = sun.getSunriseWithOffset();
-    const uint32_t sunset = sun.getSunsetWithOffset();
+void Inverter::checkNightTime(const std::pair<uint32_t, uint32_t> sunEvents) {
+    const auto [sunrise, sunset] = sunEvents;
     const uint32_t timestamp = Timer.getTimestamp();
 
     // Night communication disabled in the settings: keep polling all day
@@ -215,15 +214,6 @@ const AhoyLib::HmSerial& Inverter::getRadioId() const {
     return this->info.radioId;
 }
 
-bool Inverter::isRadioTimeout() const {
-    auto r = radio.lock();
-
-    if(!r)
-        return true;
-
-    return r->isTimeout();
-}
-
 void Inverter::printHeuristicsStatus() const {
     this->heuristics.printStatus(this->index);
 
@@ -237,19 +227,24 @@ void Inverter::printHeuristicsStatus() const {
     Log.info(DebugPrint::Function::Inverter, "(#%d) Radio infos: t: %d, s: %d, f: %d, n: %d | p: %d", this->index, this->radioStatistics.txCnt, this->radioStatistics.rxSuccess, this->radioStatistics.rxFail, this->radioStatistics.rxFailNoAnswer, powerLevel);
 }
 
-void Inverter::sendControlPacket(uint8_t cmd, bool isRetransmit, uint16_t timeout) {
-    if(ActivePowerContr == cmd)
-        this->stats.activePowerLimit.second = false;
-
+void Inverter::send(const HmPacketId pid, const uint8_t sub) {
     auto r = radio.lock();
-    if(r)
-        r->sendControlPacket(this, cmd, this->powerLimitSetPoint, isRetransmit, timeout);
-}
+    if(r) {
+        uint32_t sub2 = 0;
 
-void Inverter::prepareDevInformCmd(uint8_t cmd, uint32_t ts, bool isRetransmit, uint16_t timeout, uint8_t reqfld) {
-    auto r = radio.lock();
-    if(r)
-        r->prepareDevInformCmd(this, cmd, ts, this->alarmLastProcessedIndex, isRetransmit, timeout, reqfld);
+        if(HmPacketId::StatusAndCommand == pid) {
+            if(static_cast<uint8_t>(HmSubCmd::RealTimeRunData_Debug) == sub)
+                sub2 = this->alarmLastProcessedIndex;
+        } else if(HmPacketId::ControlCommand == pid) {
+            if((sub == static_cast<uint8_t>(HmSubControlCmd::ActivePowerContr))
+                    || (sub == static_cast<uint8_t>(HmSubControlCmd::ReactivePowerContr))
+                    || (sub == static_cast<uint8_t>(HmSubControlCmd::PFSet)))
+            {
+                sub2 = (this->powerLimitSetPoint.first << 16) | (this->powerLimitSetPoint.second);
+            }
+        }
+        r->send(this, pid, sub, sub2);
+    }
 }
 
 void Inverter::setChannelHoppingMode(bool enable) {
@@ -276,28 +271,28 @@ void Inverter::setPowerLevel(uint8_t powerLevel) {
     this->powerLevel = powerLevel;
 }
 
-bool Inverter::setDevControlRequest(uint8_t cmd) {
+bool Inverter::setDevControlRequest(HmSubControlCmd cmd) {
     if(InverterStatus::Off != this->status) {
         mDevControlRequest = true;
-        devControlCmd = cmd;
+        devControlCmd = static_cast<uint8_t>(cmd);
 
-        if(Restart == cmd) {
+        if(HmSubControlCmd::Restart == cmd) {
             // do not reset if the restart was triggered on midnight
             if(!this->midnightRestartPending)
                 reset();
-        } else if(TurnOff == cmd) {
+        } else if(HmSubControlCmd::TurnOff == cmd) {
             this->status = InverterStatus::Standby;
             Data.setInverterData(this->index, AhoyLib::InverterCategory::Status, AhoyLib::InverterField::PowerState, static_cast<uint8_t>(this->status), 0);
-        } else if((TurnOn == cmd) && (InverterStatus::Standby == this->status)) {
+        } else if((HmSubControlCmd::TurnOn == cmd) && (InverterStatus::Standby == this->status)) {
             this->status = InverterStatus::Off;
             this->activePowerLimit = {0xffff, false};
             Data.setInverterData(this->index, AhoyLib::InverterCategory::Status, AhoyLib::InverterField::PowerState, static_cast<uint8_t>(this->status), 0);
         } else { // power limit
             if(info.firmwareVersion >= 10112) {
-                if(powerLimitSetPoint[1] == AbsolutPersistent)
-                    powerLimitSetPoint[1] = AbsolutPersistentPDL;
-                else if(powerLimitSetPoint[1] == RelativPersistent)
-                    powerLimitSetPoint[1] = RelativPersistentPDL;
+                if(powerLimitSetPoint.second == AbsolutPersistent)
+                    powerLimitSetPoint.second = AbsolutPersistentPDL;
+                else if(powerLimitSetPoint.second == RelativPersistent)
+                    powerLimitSetPoint.second = RelativPersistentPDL;
             }
         }
 
@@ -415,16 +410,23 @@ bool Inverter::isNotOff() {
     return InverterStatus::Off != this->status;
 }
 
-const AhoyLib::Parser& Inverter::getParser(uint8_t cmd) const {
-    switch (cmd) {
-        case RealTimeRunData_Debug:    return parserRealtimeDebug; // 11 = 0x0b
-        case InverterDevInform_Simple: return parserSimpleInfo;    //  0 = 0x00
-        case InverterDevInform_All:    return parserInfo;          //  1 = 0x01
-        case SystemConfigPara:         return parserConfig;        //  5 = 0x05
-        case AlarmData:                return parserAlarm;         // 17 = 0x11
-        case GetRFVersion:             return parserRfVersion;     //  6 = 0x06
-        default:                       return parserEmtpy;
+const AhoyLib::Parser& Inverter::getParser(const HmPacketId pid, const HmSubCmd cmd) const {
+    if(HmPacketId::StatusAndCommand == pid) {
+        switch (cmd) {
+            case HmSubCmd::RealTimeRunData_Debug:    return parserRealtimeDebug; // 11 = 0x0b
+            case HmSubCmd::InverterDevInform_Simple: return parserSimpleInfo;    //  0 = 0x00
+            case HmSubCmd::InverterDevInform_All:    return parserInfo;          //  1 = 0x01
+            case HmSubCmd::SystemConfigPara:         return parserConfig;        //  5 = 0x05
+            case HmSubCmd::AlarmData:                return parserAlarm;         // 17 = 0x11
+            default:                                 return parserEmtpy;
+        }
+    } else if(HmPacketId::GetIvRFVersion == pid) {
+        return parserRfVersion;
+    } else if(HmPacketId::IvRssi == pid) {
+        return parserRssi;
     }
+
+    return parserEmtpy;
 }
 
 void Inverter::refreshFirmwareDependentParsers() {

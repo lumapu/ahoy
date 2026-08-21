@@ -218,8 +218,8 @@ void HmSystem::zeroIvValues() {
         if (!iv->enable)
             return;  // skip to next inverter
 
-        if (Inverter::InverterStatus::Off != iv->getStatus())
-            return; // only zero inactive inverters
+        if (iv->checkAvailable())
+            return; // inverter is still available
 
         iv->evtZeroRealtime = true;
     });

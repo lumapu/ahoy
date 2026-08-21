@@ -5,6 +5,8 @@
 
 #include "hm/NrfRadio.hpp"
 
+#include "../utils/Util.hpp"
+
 NrfRadio::NrfRadio()
     : Radio {}
     , dtuRadioId {0LL}
@@ -107,7 +109,7 @@ void NrfRadio::innerLoop() {
             this->nrf24->setChannel(mRfChLst[this->txChannelIndex]);
             this->nrf24->openWritingPipe(reinterpret_cast<uint8_t*>(&this->dtuSn));
             this->nrf24->setRetries(0, 0);
-            this->nrf24->startFastWrite(mTxBuf.data(), 1, false, true);
+            this->nrf24->startFastWrite(payload, 1, false, true);
         }
         return;
     } else if(this->findIrqMillis != 0) {
@@ -129,14 +131,6 @@ void NrfRadio::innerLoop() {
         if ((millis() - this->timeslotStart) < this->innerLoopTimeout)
             return; // nothing to do, still waiting
 
-        if (this->radioWaitTime.isTimeout()) { // timeout reached!
-            this->nrfIsInRxMode = false;
-            this->rxReady = false;
-            #if defined(ENABLE_COMPONENT_TIMER)
-            this->updateTimeInfo(micros() - startTimeUs);
-            #endif
-            return;
-        }
         // otherwise switch to next RX channel
         this->timeslotStart = millis();
         #if defined(GENERATION_MI_SUPPORT)
@@ -146,15 +140,7 @@ void NrfRadio::innerLoop() {
 
         this->rxPendular = !this->rxPendular;
         this->innerLoopTimeout = DURATION_LISTEN_MIN;
-
-        #if defined(GENERATION_MI_SUPPORT)
-        if(this->nrfLoopChannels)
-            this->tempRxChannelIndex = (this->tempRxChannelIndex + 4) % RfChannels;
-        else
-        #endif
-        {
-            this->tempRxChannelIndex = (this->rxChannelIndex + this->rxPendular*4) % RfChannels;
-        }
+        this->tempRxChannelIndex = (this->rxChannelIndex + this->rxPendular*4) % RfChannels;
 
         this->nrf24->setChannel(mRfChLst[this->tempRxChannelIndex]);
         this->isRxInit = false;
@@ -179,7 +165,7 @@ void NrfRadio::innerLoop() {
                 return;
             }
 
-            if(this->isMultiFrameActive()) {
+            /*if(this->isMultiFrameActive()) {
                 if(tx_fail) {
                     this->abortMultiFramePacket(); // no per-frame retry, whole request fails -> normal timeout handling takes over
                 } else if(!this->continueMultiFramePacket()) {
@@ -189,7 +175,7 @@ void NrfRadio::innerLoop() {
                     return; // next TX frame just went out, stay in TX-wait, do NOT switch to RX yet
                 }
                 // terminator ACKed (or aborted) -> fall through into the normal RX-switch below
-            }
+            }*/
 
             this->nrfIsInRxMode = true;
             if(tx_ok)
@@ -211,7 +197,7 @@ void NrfRadio::innerLoop() {
         if(this->rxReady) {
             if (getReceived()) { // check what we got, returns true for last package or success for single frame request
                 this->nrfIsInRxMode = false;
-                this->radioWaitTime.startTimeMonitor(DURATION_PAUSE_LASTFR); // let the inverter first end his transmissions
+                //this->radioWaitTime.startTimeMonitor(DURATION_PAUSE_LASTFR); // let the inverter first end his transmissions
                 this->nrf24->stopListening();
             } else {
                 this->innerLoopTimeout = DURATION_LISTEN_MIN;
@@ -249,92 +235,54 @@ bool NrfRadio::isChipConnected(void) const {
     return this->nrf24->isChipConnected();
 }
 
-void NrfRadio::sendControlPacket(Inverter *iv, uint8_t cmd, uint16_t *data, bool isRetransmit, uint16_t timeout) {
-    this->radioWaitTime.startTimeMonitor(timeout);
-    Log.info(DebugPrint::Function::Inverter, "(#%d) sendControlPacket cmd: 0x%02X", iv->getIndex(), cmd);
-    initPacket(iv->info.radioId.u64, TX_REQ_DEVCONTROL, SINGLE_FRAME);
-    uint8_t cnt = 10;
-    if (AhoyLib::Generation::MI != iv->info.generation) {
-        mTxBuf[cnt++] = cmd; // cmd -> 0 on, 1 off, 2 restart, 11 active power, 12 reactive power, 13 power factor
-        mTxBuf[cnt++] = 0x00;
-        if(cmd >= ActivePowerContr && cmd <= PFSet) { // ActivePowerContr, ReactivePowerContr, PFSet
-            mTxBuf[cnt++] = (data[0] >> 8) & 0xff; // power limit, multiplied by 10 (because of fraction)
-            mTxBuf[cnt++] = (data[0]     ) & 0xff; // power limit
-            mTxBuf[cnt++] = (data[1] >> 8) & 0xff; // setting for persistens handlings
-            mTxBuf[cnt++] = (data[1]     ) & 0xff; // setting for persistens handling
-        }
-    }
-    #if defined(GENERATION_MI_SUPPORT)
-    else { //MI 2nd gen. specific
-        uint16_t powerMax = ((iv->powerLimit[1] == RelativNonPersistent) ? 0 : iv->getMaxPower());
-        switch (cmd) {
-            case Restart:
-            case TurnOn:
-                mTxBuf[9]  = DRED_55;
-                mTxBuf[10] = DRED_AA;
-                break;
-            case TurnOff:
-                mTxBuf[9]  = DRED_AA;
-                mTxBuf[10] = DRED_55;
-                break;
-            case ActivePowerContr:
-                if (data[1]<256) { // non persistent
-                    mTxBuf[9]  = DRED_5A;
-                    mTxBuf[10] = DRED_5A;
-                    //Testing only! Original NRF24_DTUMIesp.ino code #L612-L613:
-                    //UsrData[0]=0x5A;UsrData[1]=0x5A;UsrData[2]=100;//0x0a;// 10% limit
-                    //UsrData[3]=((Limit*10) >> 8) & 0xFF;   UsrData[4]= (Limit*10)  & 0xFF;   //WR needs 1 dec= zB 100.1 W
-                    if (!data[1]) {   //     AbsolutNonPersistent
-                        mTxBuf[++cnt] = 100; //10% limit, seems to be necessary to send sth. at all, but for MI-1500 this has no effect
-                        //works (if ever!) only for absulute power limits!
-                        mTxBuf[++cnt] = ((data[0] * 10) >> 8) & 0xff; // power limit in W
-                        mTxBuf[++cnt] = ((data[0] * 10)     ) & 0xff; // power limit in W
-                    } else if (powerMax) {       //relative, but 4ch-MI (if ever) only accepts absolute values
-                        mTxBuf[++cnt] = data[0]; // simple power limit in %, might be necessary to multiply by 10?
-                        mTxBuf[++cnt] = ((data[0] * 10 * powerMax) >> 8) & 0xff; // power limit
-                        mTxBuf[++cnt] = ((data[0] * 10 * powerMax)     ) & 0xff; // power limit
-                    } else {   // might work for 1/2ch MI (if ever)
-                        mTxBuf[++cnt] = data[0]; // simple power limit in %, might be necessary to multiply by 10?
-                    }
-                } else {       // persistent power limit needs to be translated in DRED command (?)
-                    /* DRED instruction
-                    Order	 Function
-                    0x55AA	 Boot without DRM restrictions
-                    0xA5A5	 DRM0 shutdown
-                    0x5A5A	 DRM5 power limit 0%
-                    0xAA55	 DRM6 power limit 50%
-                    0x5A55	 DRM8 unlimited power operation
-                    */
-                    mTxBuf[0] = TxReqDredControl;
+void NrfRadio::send(Inverter *iv, const HmPacketId pid, const uint8_t sub, const uint32_t sub2) {
+    uint8_t* sn = iv->info.serial.b;
 
-                    if (data[1] == 256UL) {   //     AbsolutPersistent
-                        if (data[0] == 0 && !powerMax) {
-                            mTxBuf[9]  = DRED_A5;
-                            mTxBuf[10] = DRED_A5;
-                        } else if (data[0] == 0 || !powerMax || data[0] < powerMax/4 ) {
-                            mTxBuf[9]  = DRED_5A;
-                            mTxBuf[10] = DRED_5A;
-                        } else if (data[0] <=  powerMax/4*3) {
-                            mTxBuf[9]  = DRED_AA;
-                            mTxBuf[10] = DRED_55;
-                        } else if (data[0] <=  powerMax) {
-                            mTxBuf[9]  = DRED_5A;
-                            mTxBuf[10] = DRED_55;
-                        } else if (data[0] > powerMax*2) {
-                            mTxBuf[9]  = DRED_55;
-                            mTxBuf[10] = DRED_AA;
-                        }
-                    }
-                }
-                break;
-            default:
-                return;
-        }
-        cnt++;
-    }
-    #endif
+    this->nrfIsInRxMode = false;
+    this->rxReady = false;
+    this->request.begin(sn, pid, sub, sub2, [this, iv, pid, sub](const uint8_t* payload, const uint8_t len) {
+        this->nrf24->setPALevel(iv->getPowerLevel() & 0x03);
+        this->txChannelIndex = iv->heuristics.getRfTxChannelId();
 
-    sendPacket(iv, cnt, isRetransmit, (AhoyLib::Generation::MI != iv->info.generation));
+        // retransmits have sub commands greater than 0x80 and of packet type 0x15
+        bool isRetransmit = ((HmPacketId::StatusAndCommand == pid) && ((sub & ALL_FRAMES) == ALL_FRAMES));
+
+        if(this->serialDebug) {
+            /*if(!isRetransmit) {
+                DPRINT(DBG_INFO, "last tx setup: ");
+                DBGPRINT(String(mTxSetupTime));
+                DBGPRINTLN("ms");
+            }*/
+            char msg[300];
+            uint8_t pos = snprintf(msg, 300, "(#%d) TX %d CH %2d, %d ret. | ", iv->getIndex(), len, mRfChLst[this->txChannelIndex], this->txRetriesNext);
+
+
+            if(this->printWholeTrace)
+                Util::dumpPayload(&msg[pos], 300 - pos, payload, len, ((this->privacyMode) ? Util::DumpMode::PrivateSerial : Util::DumpMode::Serial));
+            else
+                snprintf(&msg[pos], 300 - pos, "%02X %02X %02X", payload[0], payload[10], payload[9]);
+
+            Log.info(DebugPrint::Function::Inverter, msg);
+        }
+
+        this->nrf24->stopListening();
+        this->nrf24->flush_rx();
+        if(!isRetransmit && (this->txRetries != this->txRetriesNext)) {
+            this->nrf24->setRetries(3, this->txRetriesNext);
+            this->txRetries = this->txRetriesNext;
+        }
+        this->nrf24->setChannel(mRfChLst[this->txChannelIndex]);
+        this->nrf24->openWritingPipe(reinterpret_cast<uint8_t*>(&iv->info.radioId.u64));
+        this->nrf24->startFastWrite(payload, len, false, true); // false (3) = request ACK response; true (4) reset CE to high after transmission
+        this->txMillis = millis();
+
+        this->lastIv = iv;
+        this->nrfIsInRxMode = false;
+
+        // IvRssi is not included in the inverter GetLossRate receive counter, so it must not increase the DTU TX interval either
+        if(pid != HmPacketId::IvRssi)
+            iv->mDtuTxCnt++;
+    });
 }
 
 uint8_t NrfRadio::getDataRate(void) const {
@@ -377,7 +325,7 @@ inline bool NrfRadio::getReceived(void) {
         if (len > 0) {
             packet_t p;
             p.ch   = mRfChLst[this->tempRxChannelIndex];
-            p.len  = (len > MAX_RF_PAYLOAD_SIZE) ? MAX_RF_PAYLOAD_SIZE : len;
+            p.len  = std::min(len, static_cast<uint8_t>(MAX_RF_PAYLOAD_SIZE));
             p.rssi = this->nrf24->testRPD() ? -63 : -65;
             p.millis = millis() - this->txMillis;
             this->nrf24->read(p.packet, p.len);
@@ -389,23 +337,16 @@ inline bool NrfRadio::getReceived(void) {
                     this->lastIv->registerFragment();
                     this->bufCtrl.push(p);
 
-                    if (p.packet[0] == (TX_REQ_INFO + ALL_FRAMES)) {  // response from get information command
+                    if (p.packet[0] == (static_cast<uint8_t>(HmPacketId::StatusAndCommand) + ALL_FRAMES)) {  // response from get information command
                         isLastPackage = (p.packet[9] > ALL_FRAMES); // > ALL_FRAMES indicates last packet received
                         if(this->lastIv->hasSingleFragmentMissingRequest()) // we only expect one frame here...
                             isRetransmitAnswer = true;
-
-                        if(isLastPackage)
-                            setExpectedFrames(p.packet[9] - ALL_FRAMES);
+                        else if(isLastPackage) {
+                            if(this->lastFrameCallback)
+                                lastFrameCallback(p.packet[9] & ALL_FRAMES);
+                        }
                     }
 
-                    #if defined(GENERATION_MI_SUPPORT)
-                    if(AhoyLib::Generation::MI == this->lastIv->info.generation) {
-                        if (p.packet[0] == (0x0f + ALL_FRAMES))                  // response from MI get information command
-                            isLastPackage = (p.packet[9] > 0x10);                // > 0x10 indicates last packet received
-                        else if ((p.packet[0] != 0x88) && (p.packet[0] != 0x92)) // ignore MI status messages //#0 was p.packet[0] != 0x00 &&
-                            isLastPackage = true;                                // response from dev control command
-                    }
-                    #endif
                     this->rxReady = true; //reset in case we first read messages from other inverter or ACK zero payloads
                 }
             }
@@ -414,50 +355,6 @@ inline bool NrfRadio::getReceived(void) {
     }
 
     return isLastPackage || isRetransmitAnswer;
-}
-
-void NrfRadio::sendPacket(Inverter *iv, uint8_t len, bool isRetransmit, bool appendCrc16) {
-    this->nrf24->setPALevel(iv->getPowerLevel() & 0x03);
-    updateCrcs(&len, appendCrc16);
-
-    // set TX and RX channels
-    this->txChannelIndex = iv->heuristics.getRfTxChannelId();
-
-    if(this->serialDebug) {
-        /*if(!isRetransmit) {
-            DPRINT(DBG_INFO, "last tx setup: ");
-            DBGPRINT(String(mTxSetupTime));
-            DBGPRINTLN("ms");
-        }*/
-        char msg[300];
-        uint8_t pos = snprintf(msg, 300, "(#%d) TX %d CH %2d, %d ret. | ", iv->getIndex(), len, mRfChLst[this->txChannelIndex], this->txRetriesNext);
-
-
-        if(this->printWholeTrace) {
-            if(this->privacyMode)
-                ah::dumpBuf(&msg[pos], 300 - pos, mTxBuf.data(), len, 1, 4);
-            else
-                ah::dumpBuf(&msg[pos], 300 - pos, mTxBuf.data(), len);
-        } else
-            snprintf(&msg[pos], 300 - pos, "%02X %02X %02X", mTxBuf[0], mTxBuf[10], mTxBuf[9]);
-
-        Log.info(DebugPrint::Function::Inverter, msg);
-    }
-
-    this->nrf24->stopListening();
-    this->nrf24->flush_rx();
-    if(!isRetransmit && (this->txRetries != this->txRetriesNext)) {
-        this->nrf24->setRetries(3, this->txRetriesNext);
-        this->txRetries = this->txRetriesNext;
-    }
-    this->nrf24->setChannel(mRfChLst[this->txChannelIndex]);
-    this->nrf24->openWritingPipe(reinterpret_cast<uint8_t*>(&iv->info.radioId.u64));
-    this->nrf24->startFastWrite(mTxBuf.data(), len, false, true); // false (3) = request ACK response; true (4) reset CE to high after transmission
-    this->txMillis = millis();
-
-    this->lastIv = iv;
-    iv->mDtuTxCnt++;
-    this->nrfIsInRxMode = false;
 }
 
 inline bool NrfRadio::checkIvSerial(const uint8_t buf[], Inverter *iv) {

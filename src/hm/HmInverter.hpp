@@ -33,6 +33,8 @@
 
 class Inverter : public HmInverterCommunication, AhoyInverterStats {
     public: /*types*/
+        using SendCallback = std::function<void(const HmPacketId pid, const uint8_t sub)>;
+
         static constexpr uint8_t NoIndex = 255;
         static constexpr uint8_t MaxAlarmNum = 30;
         static constexpr uint16_t InactiveThresholdSeconds = 3*60;
@@ -59,8 +61,8 @@ class Inverter : public HmInverterCommunication, AhoyInverterStats {
 
         void reset();
 
-        void tickSend(std::function<void(uint8_t cmd, bool isDevControl)> cb);
-        void checkNightTime(SunEvents& sun);
+        void tickSend(SendCallback cb);
+        void checkNightTime(const std::pair<uint32_t, uint32_t> sunEvents);
 
         AhoyLib::Generation getGeneration();
 
@@ -69,11 +71,9 @@ class Inverter : public HmInverterCommunication, AhoyInverterStats {
         Radio::Type getRadioType();
         bool isRadioType(Radio::Type type) const;
         const AhoyLib::HmSerial& getRadioId() const;
-        bool isRadioTimeout() const;
 
         void printHeuristicsStatus() const;
-        void sendControlPacket(uint8_t cmd, bool isRetransmit, uint16_t timeout);
-        void prepareDevInformCmd(uint8_t cmd, uint32_t ts, bool isRetransmit, uint16_t timeout, uint8_t reqfld=TX_REQ_INFO);
+        void send(const HmPacketId pid, const uint8_t sub);
         void setChannelHoppingMode(bool enable);
 
         bool hasIndex() const;
@@ -83,7 +83,7 @@ class Inverter : public HmInverterCommunication, AhoyInverterStats {
         uint8_t getPowerLevel();
         void setPowerLevel(uint8_t powerLevel);
 
-        bool setDevControlRequest(uint8_t cmd);
+        bool setDevControlRequest(HmSubControlCmd cmd);
         bool setDevCommand(uint8_t cmd);
 
         InverterStatus& setHeartbeat(uint32_t timestamp);
@@ -93,7 +93,7 @@ class Inverter : public HmInverterCommunication, AhoyInverterStats {
         void setStatusStandby();
         bool isNotOff();
 
-        const AhoyLib::Parser& getParser(uint8_t cmd) const;
+        const AhoyLib::Parser& getParser(const HmPacketId pid, const HmSubCmd cmd) const;
 
         bool parseGetLossRate(const uint8_t pyld[], uint8_t len);
         void addGridProfile(const uint8_t* buf, uint8_t length);
@@ -140,7 +140,7 @@ class Inverter : public HmInverterCommunication, AhoyInverterStats {
         std::array<AlarmEntry, MaxAlarmNum> lastAlarm;
         uint8_t alarmCnt;
 
-        uint16_t powerLimitSetPoint[2]; // limit power output (multiplied by 10)
+        std::pair<uint16_t,uint16_t> powerLimitSetPoint;
         uint8_t devControlCmd;
 
         HeuristicInverter heuristics;                        // heuristic information / logic
@@ -187,11 +187,12 @@ class Inverter : public HmInverterCommunication, AhoyInverterStats {
     private: /* parser */
         AhoyLib::Parser parserRealtimeDebug;
         AhoyLib::Parser parserConfig;
-        static constexpr AhoyLib::Parser parserEmtpy {AhoyLib::EmptyAssignment, 0, 0};
-        static constexpr AhoyLib::Parser parserInfo {AhoyLib::InfoAssignment, AhoyLib::InfoAssignmentListLength, AhoyLib::InfoAssignmentPayloadLength};
-        static constexpr AhoyLib::Parser parserSimpleInfo {AhoyLib::SimpleInfoAssignment, AhoyLib::SimpleInfoAssignmentListLength, AhoyLib::SimpleInfoAssignmentPayloadLength};
-        static constexpr AhoyLib::Parser parserAlarm {AhoyLib::AlarmDataAssignment, AhoyLib::AlarmDataAssignmentListLength, AhoyLib::AlarmDataAssignmentPayloadLength};
-        static constexpr AhoyLib::Parser parserRfVersion {AhoyLib::RfVersionAssignment, AhoyLib::RfVersionAssignmentListLength, AhoyLib::RfVersionAssignmentPayloadLength};
+        static constexpr AhoyLib::Parser parserEmtpy      { AhoyLib::EmptyAssignment,      0,                                       0                                          };
+        static constexpr AhoyLib::Parser parserInfo       { AhoyLib::InfoAssignment,       AhoyLib::InfoAssignmentListLength,       AhoyLib::InfoAssignmentPayloadLength       };
+        static constexpr AhoyLib::Parser parserSimpleInfo { AhoyLib::SimpleInfoAssignment, AhoyLib::SimpleInfoAssignmentListLength, AhoyLib::SimpleInfoAssignmentPayloadLength };
+        static constexpr AhoyLib::Parser parserAlarm      { AhoyLib::AlarmDataAssignment,  AhoyLib::AlarmDataAssignmentListLength,  AhoyLib::AlarmDataAssignmentPayloadLength  };
+        static constexpr AhoyLib::Parser parserRfVersion  { AhoyLib::RfVersionAssignment,  AhoyLib::RfVersionAssignmentListLength,  AhoyLib::RfVersionAssignmentPayloadLength  };
+        static constexpr AhoyLib::Parser parserRssi       { AhoyLib::RssiAssignment,       AhoyLib::RssiAssignmentListLength,       AhoyLib::RssiAssignmentPayloadLength       };
 };
 
 #endif /*__HMINVERTER_HPP__*/

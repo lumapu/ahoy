@@ -35,6 +35,10 @@ class HmSystem : public Component {
         HmSystem(IApp* app);
         virtual ~HmSystem() = default;
 
+        // delete copy constructor
+        HmSystem(const HmSystem&) = delete;
+        HmSystem& operator=(const HmSystem&) = delete;
+
         void setup(const uint16_t sendInterval, const uint8_t resetTimeHour, const uint8_t resetTimeMinute);
         void loop();
 

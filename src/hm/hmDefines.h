@@ -11,15 +11,15 @@
 #include "utils/DebugPrint.hpp"
 #include <cstdint>
 
-typedef enum {
+enum class HmSubCmd : uint8_t {
     InverterDevInform_Simple = 0,  // 0x00
     InverterDevInform_All    = 1,  // 0x01
     GridOnProFilePara        = 2,  // 0x02
     HardWareConfig           = 3,  // 0x03
     SimpleCalibrationPara    = 4,  // 0x04
     SystemConfigPara         = 5,  // 0x05
-    GetRFVersion             = 6,  // 0x06, is not part of 'status and data' aka TX_REQ_INFO, but used for better integration
-    SetGridProfile           = 10, // 0x0a, is not part of 'status and data' aka TX_REQ_INFO, but used for better integration
+    //GetRFVersion             = 6,  // 0x06, is not part of 'status and data' aka TX_REQ_INFO, but used for better integration
+    //SetGridProfile           = 10, // 0x0a, is not part of 'status and data' aka TX_REQ_INFO, but used for better integration
     RealTimeRunData_Debug    = 11, // 0x0b
     RealTimeRunData_Reality  = 12, // 0x0c
     RealTimeRunData_A_Phase  = 13, // 0x0d
@@ -32,9 +32,22 @@ typedef enum {
     GetLossRate              = 21, // 0x15
     GetSelfCheckState        = 30, // 0x1e
     InitDataState            = 0xff
-} InfoCmdType;
+} ;
 
-typedef enum {
+enum class HmPacketId : uint8_t {
+    GetIvRFVersion   = 0x06,
+  //GetDtuRFVersion  = 0x07,
+    WriteGridProfile = 0x0A,
+    StatusAndCommand = 0x15,
+    Unknown          = 0x41,
+    ControlCommand   = 0x51,
+    IvRssi           = 0x53,
+    ChannelChange    = 0x56,
+
+    Undefined        = 0xff,
+};
+
+enum class HmSubControlCmd : uint8_t {
     TurnOn                  = 0,  // 0x00
     TurnOff                 = 1,  // 0x01
     Restart                 = 2,  // 0x02
@@ -46,7 +59,9 @@ typedef enum {
     CleanState_LockAndAlarm = 20, // 0x14
     SelfInspection          = 40, // 0x28, self-inspection of grid-connected protection files
     Init                    = 0xff
-} DevControlCmdType;
+};
+
+static constexpr uint8_t PayloadChunkSize = 16;
 
 // inverter generations
 enum {IV_MI = 0, IV_HM, IV_HMS, IV_HMT, IV_MIT, IV_UNKNOWN};
@@ -93,9 +108,7 @@ enum {INV_TYPE_1CH = 0, INV_TYPE_2CH, INV_TYPE_4CH, INV_TYPE_6CH};
 enum {INV_RADIO_TYPE_UNKNOWN = 0, INV_RADIO_TYPE_NRF, INV_RADIO_TYPE_CMT};
 
 
-#define DURATION_ONEFRAME       50 // timeout parameter for each expected frame (ms)
 //#define DURATION_RESERVE  {90,120} // timeout parameter to still wait after last expected frame (ms)
-#define DURATION_TXFRAME        85 // timeout parameter for first transmission and first expected frame (time to first channel switch from tx start!) (ms)
 #define DURATION_LISTEN_MIN      5 // time to stay at least on a listening channel (ms)
 #define DURATION_PAUSE_LASTFR   45 // how long to pause after last frame (ms)
 

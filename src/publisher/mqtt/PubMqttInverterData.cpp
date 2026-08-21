@@ -52,9 +52,9 @@ void PubMqttInverter::alarmEvent(Inverter *iv) {
 bool PubMqttInverter::publishPayload() {
     for (const auto& item : this->payloadQueue) {
         Inverter *iv = item.first;
-        uint8_t cmd = item.second;
+        HmSubCmd cmd = static_cast<HmSubCmd>(item.second);
 
-        if(InverterDevInform_All == cmd) {
+        if(HmSubCmd::InverterDevInform_All == cmd) {
             snprintf(this->subTopic.data(), this->subTopic.size(), "%s/firmware", iv->name.c_str());
             snprintf(this->val.data(), this->val.size(), "{\"version\":%d,\"build_year\":%d,\"build_month_day\":%d,\"build_hour_min\":%d,\"bootloader\":%d}",
                 static_cast<int>(iv->info.firmwareVersion),
@@ -65,7 +65,7 @@ bool PubMqttInverter::publishPayload() {
                 if(!publish(this->subTopic.data(), this->val.data(), false, QOS_0))
                     return false;
 
-        } else if(InverterDevInform_Simple == cmd) {
+        } else if(HmSubCmd::InverterDevInform_Simple == cmd) {
             snprintf(this->subTopic.data(), this->subTopic.size(), "%s/hardware", iv->name.c_str());
             snprintf(this->val.data(), this->val.size(), "{\"part\":%d,\"version\":\"%d\",\"grid_profile_code\":%d,\"grid_profile_version\":%d}",
                 static_cast<int>(iv->info.partNumber),

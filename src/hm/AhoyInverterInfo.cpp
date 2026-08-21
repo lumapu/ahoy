@@ -21,6 +21,8 @@ AhoyInverterInfo::AhoyInverterInfo(const HmSerial &serial)
     , prodYear {0}
     , prodKw {0}
 
+    , rssi {-128}
+
     , firmwareVersion {0}
     , firmwareBuild {0, 0, 0}
     , bootloaderVersion {0}

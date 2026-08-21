@@ -8,7 +8,7 @@
 app::app()
     : failsafe {}
     , mSys(this)
-    , mCommunication {}
+    , mCommunication {*this, mSys}
     , mNetwork {nullptr}
     , ntp {[this](uint32_t gotTime) { this->onNtpUpdate(gotTime); }}
     , web {this, &mSys, this->httpQueue}
@@ -26,7 +26,7 @@ app::app()
         mqttSubRxCb(topic, payload, index, total);
     }}
     #endif
-    , led {this}
+    , led {*this, mSys}
     #if defined(ENABLE_PLUGIN_DISPLAY)
     , display {this, &mSys}
     #endif
@@ -224,30 +224,35 @@ void app::setup() {
 
 
     registerComponent(&mCommunication, [this]() {
-        mCommunication.setup(mConfig->serial.debug, mConfig->serial.privacyLog, mConfig->serial.printWholeTrace,
-            mConfig->dtu.alarmFilterEnabled, mConfig->dtu.alarmFilterCodes, mConfig->dtu.alarmFilterCount);
-        #if defined(ENABLE_PLUGIN_ZEROEXPORT) || defined(ENABLE_MQTT)
-        mCommunication.setPowerLimitAckListener([this] (Inverter *iv) {
+        mCommunication.setup(mConfig->dtu.sendInterval, mConfig->serial.debug, mConfig->serial.privacyLog, mConfig->serial.printWholeTrace,
+            mConfig->dtu.alarmFilterEnabled, mConfig->dtu.alarmFilterCodes, mConfig->dtu.alarmFilterCount,
+            #if defined(ENABLE_PLUGIN_ZEROEXPORT) || defined(ENABLE_MQTT)
+            [this] (Inverter *iv) {
+                #if defined(ENABLE_PLUGIN_ZEROEXPORT) && defined(ENABLE_MQTT)
+                    zeroExport.eventAckSetLimit(iv);
+                #endif /*ENABLE_PLUGIN_ZEROEXPORT*/
+                #if defined(ENABLE_MQTT)
+                    if(this->mqttEnabled)
+                        mMqtt.setPowerLimitAck(iv);
+                #endif
+            },
+            #else
+            nullptr,
+            #endif /*defined(ENABLE_PLUGIN_ZEROEXPORT) || defined(ENABLE_MQTT)*/
+
             #if defined(ENABLE_PLUGIN_ZEROEXPORT) && defined(ENABLE_MQTT)
-                zeroExport.eventAckSetLimit(iv);
+            [this] (Inverter *iv) {
+                zeroExport.eventAckSetPower(iv);
+            },
+            [this] (Inverter *iv) {
+                zeroExport.eventAckSetReboot(iv);
+            }
+            #else
+            nullptr, nullptr
             #endif /*ENABLE_PLUGIN_ZEROEXPORT*/
-            #if defined(ENABLE_MQTT)
-                if(this->mqttEnabled)
-                    mMqtt.setPowerLimitAck(iv);
-            #endif
-        });
-        #endif /*defined(ENABLE_PLUGIN_ZEROEXPORT) || defined(ENABLE_MQTT)*/
+        );
 
-        #if defined(ENABLE_PLUGIN_ZEROEXPORT) && defined(ENABLE_MQTT)
-        mCommunication.setPowerPowerAckListener([this] (Inverter *iv) {
-            zeroExport.eventAckSetPower(iv);
-        });
-        mCommunication.setPowerRebootAckListener([this] (Inverter *iv) {
-            zeroExport.eventAckSetReboot(iv);
-        });
-        #endif /*ENABLE_PLUGIN_ZEROEXPORT*/
     });
-
 
     registerComponent(&this->sunEvents, [this]() {
         this->sunEvents.setup(mConfig->sun.lat, mConfig->sun.lon, mConfig->sun.offsetSecMorning, mConfig->sun.offsetSecEvening);
@@ -403,7 +408,7 @@ void app::setup() {
 
 
     registerComponent(&this->led, [this]() {
-        this->led.setup(mConfig->led);
+        this->led.setup(mConfig->led, mConfig->dtu.sendInterval);
     });
 
     registerComponent(&Data, nullptr, [this]() { Data.loop(); });
@@ -462,8 +467,6 @@ void app::onNetwork(bool connected) {
     }
 
     if(connected) {
-        Timer.every([this]() { tickSend(); }, mConfig->dtu.sendInterval, Scheduler::Type::InverterInterval);
-
         if(this->credentialsChanged) {
             this->credentialsChanged = false;
             mSettings.saveSettings();
@@ -480,8 +483,6 @@ void app::onNetwork(bool connected) {
 
 void app::regularTickers(void) {
     Log.debug(DebugPrint::Function::System, "regularTickers");
-
-    Timer.every([this]() { tickSend(); }, mConfig->dtu.sendInterval, Scheduler::Type::InverterInterval);
 
     #if defined(ENABLE_UTIL_RTC)
         if(RTC::instance().isAvailable())
@@ -569,7 +570,7 @@ void app::tickMidnight(void) {
         if(iv->restartAtMidnight) {
             // mark reset (triggered on midnight), after ack of restart the values are reset
             iv->midnightRestartPending = true;
-            if(!iv->setDevControlRequest(Restart))
+            if(!iv->setDevControlRequest(HmSubControlCmd::Restart))
                 iv->midnightRestartPending = false;
         }
     });
@@ -578,45 +579,6 @@ void app::tickMidnight(void) {
         zeroExport.tickMidnight();
     #endif /*defined(ENABLE_PLUGIN_ZEROEXPORT)*/
 }
-
-void app::tickSend(void) {
-    uint8_t fill = mCommunication.getFillState();
-    uint8_t max = mCommunication.getMaxFill();
-    if((max-mSys.getNumInverters()) <= fill) {
-        Log.warn(DebugPrint::Function::Inverter, "send queue almost full, consider to increase interval, %d of %d entries used", fill, max);
-    }
-
-    mSys.loopThroughInverters([this](Inverter* iv) {
-        // Update the day/night communication state before deciding whether this polling cycle may be queued.
-        iv->checkNightTime(this->sunEvents);
-        sendIv(iv);
-        this->led.updateLed(iv);
-    });
-}
-
-void app::sendIv(Inverter *iv) {
-    if(iv->enable) {
-        if(!iv->wasZeroed || iv->evtZeroRealtime) {
-            mCommunication.zeroInverterData(iv);
-        }
-
-        if(!iv->commEnabled) {
-            Log.info(DebugPrint::Function::Inverter, "(#%d) no communication to the inverter (night time)", iv->getIndex());
-            if(InverterStatus::Off != iv->getStatus())
-                iv->checkProducing(); // update status
-        } else {
-            iv->checkProducing(); // update status
-
-            iv->tickSend([this, iv](uint8_t cmd, bool isDevControl) {
-                if(isDevControl)
-                    mCommunication.addImportant(iv, cmd);
-                else
-                    mCommunication.add(iv, cmd);
-            });
-        }
-    }
-}
-
 
 #if defined(ENABLE_MQTT)
 void app::mqttSubRxCb(const std::string& topic, const std::string& payload, size_t index, size_t total) {
@@ -653,26 +615,20 @@ void app::mqttSubRxCb(const std::string& topic, const std::string& payload, size
                     Log.info(DebugPrint::Function::Mqtt, "%s #%d to %s", part[3].c_str(), iv->getIndex(), payload.c_str());
                     if(part[3] == "limit") {
                         if (!payload.empty()) {
-                            iv->powerLimitSetPoint[0] = static_cast<uint16_t>(std::stof(payload) * 10.0);
-                            iv->powerLimitSetPoint[1] = RelativNonPersistent;
+                            iv->powerLimitSetPoint = {static_cast<uint16_t>(std::stof(payload) * 10.0), RelativNonPersistent};
                             if (payload.back() == 'W')
-                                iv->powerLimitSetPoint[1] = AbsolutNonPersistent;
-
-                            if (iv->setDevControlRequest(ActivePowerContr))
-                                triggerTickSend(iv->getIndex());
+                                iv->powerLimitSetPoint.second = AbsolutNonPersistent;
+                            setControlRequest(iv, HmSubControlCmd::ActivePowerContr);
                         }
                     } else if(part[3] == "power") {
-                        if ((payload == "1") || (payload == "true") || (payload == "on")) {
-                            if (iv->setDevControlRequest(TurnOn))
-                                triggerTickSend(iv->getIndex());
-                        } else if ((payload == "0") || (payload == "false") || (payload == "off")) {
-                            if (iv->setDevControlRequest(TurnOff))
-                                triggerTickSend(iv->getIndex());
-                        }
+                        if ((payload == "1") || (payload == "true") || (payload == "on"))
+                            setControlRequest(iv, HmSubControlCmd::TurnOn);
+                        else if ((payload == "0") || (payload == "false") || (payload == "off"))
+                            setControlRequest(iv, HmSubControlCmd::TurnOff);
                     } else if(part[3] == "restart") {
                         if ((payload == "1") || (payload == "true")) {
-                            if (iv->setDevControlRequest(Restart)) triggerTickSend(iv->getIndex());
-                            mMqtt.publish(topic.c_str(), "received", false, PubMqtt::QOS_2);
+                            if(setControlRequest(iv, HmSubControlCmd::Restart))
+                                mMqtt.publish(topic.c_str(), "received", false, PubMqtt::QOS_2);
                         }
                     }
                 }
@@ -705,11 +661,9 @@ void app::onSettingsChanged(const SettingChanges& changes) {
     }
 
     if(changes.isSet(SettingChange::Dtu)) {
-        Timer.resetTickerByType(Scheduler::Type::InverterInterval);
-        Timer.every([this]() { tickSend(); }, mConfig->dtu.sendInterval, Scheduler::Type::InverterInterval);
-
         reconfigureComponent(Component::Type::Communication);
         reconfigureComponent(Component::Type::Dtu);
+        reconfigureComponent(Component::Type::Led);
     }
 
     #if defined(ENABLE_PLUGIN_WIREGUARD)

@@ -43,14 +43,14 @@ bool InverterProcessor::isAlarmFiltered(uint16_t code) const {
     return false;
 }
 
-bool InverterProcessor::processPayload(Inverter* iv, const uint8_t cmd, const uint8_t* payload, const uint8_t len, const int8_t rssi, const uint32_t ts) {
-    if(GridOnProFilePara == cmd) {
+bool InverterProcessor::processPayload(Inverter* iv, const HmPacketId pid, const HmSubCmd cmd, const uint8_t* payload, const uint8_t len, const int8_t rssi, const uint32_t ts) {
+    if(HmSubCmd::GridOnProFilePara == cmd) {
         iv->addGridProfile(payload, len);
         return true; // do not place info in central data class
-    } else if(GetLossRate == cmd) {
+    } else if(HmSubCmd::GetLossRate == cmd) {
         iv->parseGetLossRate(payload, len);
         return true; // do not place info in central data class
-    } else if(AlarmData == cmd) {
+    } else if(HmSubCmd::AlarmData == cmd) {
         bool foundAlarms = false;
         AhoyAlarmParser::parseAlarmLog(payload, len, [this, iv, &foundAlarms](AhoyAlarmParser::AlarmEntry entry) {
             if(this->isAlarmFiltered(entry.code)) {
@@ -77,7 +77,7 @@ bool InverterProcessor::processPayload(Inverter* iv, const uint8_t cmd, const ui
         }
     }
 
-    Parser parser = iv->getParser(cmd);
+    Parser parser = iv->getParser(pid, cmd);
     iv->setHeartbeat(ts);
     Data.setInverterData(iv->getIndex(), InverterCategory::Status, InverterField::LastHeartbeat, 1.0f, ts, DataManagement::DataPoint::Infinity);
 
@@ -89,84 +89,86 @@ bool InverterProcessor::processPayload(Inverter* iv, const uint8_t cmd, const ui
         return false;
     }
 
-    if((InverterDevInform_Simple == cmd) || (InverterDevInform_All == cmd)) {
-        for (uint8_t i = 0; i < parser.length; i++) {
-            const DataAssignment& assignment = parser.assign[i];
-            uint32_t value;
-            if(assignment.length == 2)
-                value = ParserHelper::assignment2Value<uint16_t>(assignment, payload);
-            else
-                value = ParserHelper::assignment2Value<uint32_t>(assignment, payload);
+    if(HmPacketId::StatusAndCommand == pid) {
+        if((HmSubCmd::InverterDevInform_Simple == cmd) || (HmSubCmd::InverterDevInform_All == cmd)) {
+            for (uint8_t i = 0; i < parser.length; i++) {
+                const DataAssignment& assignment = parser.assign[i];
+                uint32_t value;
+                if(assignment.length == 2)
+                    value = ParserHelper::assignment2Value<uint16_t>(assignment, payload);
+                else
+                    value = ParserHelper::assignment2Value<uint32_t>(assignment, payload);
 
-            switch(assignment.field) {
-                case InverterField::FirmwareVersion:
-                    iv->info.firmwareVersion = value;
-                    break;
-                case InverterField::FirmwareBuildYear:
-                    iv->info.firmwareBuild[0] = value;
-                    break;
-                case InverterField::FirmwareBuildMonthDay:
-                    iv->info.firmwareBuild[1] = value;
-                    break;
-                case InverterField::FirmwareBuildHourMinute:
-                    iv->info.firmwareBuild[2] = value;
-                    break;
-                case InverterField::BootloaderVersion:
-                    iv->info.bootloaderVersion = value;
-                    break;
-                case InverterField::Partnumber:
-                    iv->info.partNumber = value;
-                    for(uint8_t i = 0; i < sizeof(inverterPowerCapacity) / sizeof(InverterPowerCapacity); i++) {
-                        if(inverterPowerCapacity[i].partNumber == (value >> 8)) {
-                            iv->info.powerCapacity = inverterPowerCapacity[i].capacity;
-                            #if defined(ENABLE_UTIL_RTCMEMORY)
-                            RTCmemory::instance().modify([iv](RTCstorage& data) {
-                                if(iv->getIndex() < MaxRtcStorageInverter)
-                                    data.ivMaxCapacity[iv->getIndex()] = iv->info.powerCapacity;
-                            });
-                            #endif
-                            break;
+                switch(assignment.field) {
+                    case InverterField::FirmwareVersion:
+                        iv->info.firmwareVersion = value;
+                        break;
+                    case InverterField::FirmwareBuildYear:
+                        iv->info.firmwareBuild[0] = value;
+                        break;
+                    case InverterField::FirmwareBuildMonthDay:
+                        iv->info.firmwareBuild[1] = value;
+                        break;
+                    case InverterField::FirmwareBuildHourMinute:
+                        iv->info.firmwareBuild[2] = value;
+                        break;
+                    case InverterField::BootloaderVersion:
+                        iv->info.bootloaderVersion = value;
+                        break;
+                    case InverterField::Partnumber:
+                        iv->info.partNumber = value;
+                        for(uint8_t i = 0; i < sizeof(inverterPowerCapacity) / sizeof(InverterPowerCapacity); i++) {
+                            if(inverterPowerCapacity[i].partNumber == (value >> 8)) {
+                                iv->info.powerCapacity = inverterPowerCapacity[i].capacity;
+                                #if defined(ENABLE_UTIL_RTCMEMORY)
+                                RTCmemory::instance().modify([iv](RTCstorage& data) {
+                                    if(iv->getIndex() < MaxRtcStorageInverter)
+                                        data.ivMaxCapacity[iv->getIndex()] = iv->info.powerCapacity;
+                                });
+                                #endif
+                                break;
+                            }
                         }
-                    }
 
-                    break;
-                case InverterField::HardwareVersion:
-                    iv->info.hardwareVersion = value;
-                    break;
-                case InverterField::GridProfileCode:
-                    iv->info.gridProfileCode = value;
-                    break;
-                case InverterField::GridProfileVersion:
-                    iv->info.gridProfileVersion = value;
-                    break;
+                        break;
+                    case InverterField::HardwareVersion:
+                        iv->info.hardwareVersion = value;
+                        break;
+                    case InverterField::GridProfileCode:
+                        iv->info.gridProfileCode = value;
+                        break;
+                    case InverterField::GridProfileVersion:
+                        iv->info.gridProfileVersion = value;
+                        break;
 
-                default: break;
+                    default: break;
+                }
             }
+
+            Data.set(DataManagement::SubscriptionTopic(
+                static_cast<uint8_t>(DataManagement::SubscriptionTopic::Category::InverterInfo),
+                static_cast<uint8_t>(DataManagement::SubscriptionTopic::ALL),
+                static_cast<uint8_t>(cmd),
+                iv->getIndex()
+            ), 1.0f);
+
+            iv->refreshFirmwareDependentParsers(); // firmware version dependent
+
+            return true; // do not place info in central data class
+        } else if(HmSubCmd::SystemConfigPara == cmd) {
+            const DataAssignment& assignment = parser.assign[0];
+            iv->stats.activePowerLimit.first = ParserHelper::assignment2Value<uint16_t>(assignment, payload);
+
+            Data.set(DataManagement::SubscriptionTopic(
+                static_cast<uint8_t>(DataManagement::SubscriptionTopic::Category::InverterInfo),
+                static_cast<uint8_t>(DataManagement::SubscriptionTopic::ALL),
+                static_cast<uint8_t>(cmd),
+                iv->getIndex()
+            ), 1.0f);
+
+            Log.info(DebugPrint::Function::Inverter, "(#%d) Inverter actual power limit: %d (read back)", iv->getIndex(), iv->stats.activePowerLimit.first);
         }
-
-        Data.set(DataManagement::SubscriptionTopic(
-            static_cast<uint8_t>(DataManagement::SubscriptionTopic::Category::InverterInfo),
-            static_cast<uint8_t>(DataManagement::SubscriptionTopic::ALL),
-            static_cast<uint8_t>(cmd),
-            iv->getIndex()
-        ), 1.0f);
-
-        iv->refreshFirmwareDependentParsers(); // firmware version dependent
-
-        return true; // do not place info in central data class
-    } else if(SystemConfigPara == cmd) {
-        const DataAssignment& assignment = parser.assign[0];
-        iv->stats.activePowerLimit.first = ParserHelper::assignment2Value<uint16_t>(assignment, payload);
-
-        Data.set(DataManagement::SubscriptionTopic(
-            static_cast<uint8_t>(DataManagement::SubscriptionTopic::Category::InverterInfo),
-            static_cast<uint8_t>(DataManagement::SubscriptionTopic::ALL),
-            static_cast<uint8_t>(cmd),
-            iv->getIndex()
-        ), 1.0f);
-
-        Log.info(DebugPrint::Function::Inverter, "(#%d) Inverter actual power limit: %d (read back)", iv->getIndex(), iv->stats.activePowerLimit.first);
-    } else if(GetRFVersion == cmd) {
+    } else if((HmPacketId::GetIvRFVersion == pid) || (HmPacketId::IvRssi == pid)) {
         for(uint8_t i = 0; i < parser.length; i++) {
             const DataAssignment& assignment = parser.assign[i];
             uint32_t value = ParserHelper::assignment2Value<uint32_t>(assignment, payload);
@@ -185,10 +187,14 @@ bool InverterProcessor::processPayload(Inverter* iv, const uint8_t cmd, const ui
                 case InverterField::RfFwVersion:
                     iv->info.radioFirmwareVersion = value;
                     break;
+
+                case InverterField::RssiIv:
+                    iv->info.rssi = static_cast<int8_t>(value);
+                    Log.info(DebugPrint::Function::Inverter, "Inverter RSSI: %ddBm", iv->info.rssi);
+                    break;
             }
         }
     }
-
 
     for (uint8_t i = 0; i < parser.length; i++) {
         uint16_t ttl = DataManagement::DataRegistry::DefaultTtlInverterData;
@@ -196,7 +202,7 @@ bool InverterProcessor::processPayload(Inverter* iv, const uint8_t cmd, const ui
         const DataAssignment& assignment = parser.assign[i];
         float value = ParserHelper::assignment2Value<float>(assignment, payload);
 
-        if(RealTimeRunData_Debug == cmd) {
+        if(HmSubCmd::RealTimeRunData_Debug == cmd) {
             if((InverterCategory::AcChannel == assignment.category) && (InverterField::Power == assignment.field)) {
                 iv->setAcPower(value); // used to check whether inverter is producing
             }

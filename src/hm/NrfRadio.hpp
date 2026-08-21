@@ -52,16 +52,14 @@ class NrfRadio : public Radio {
         #endif
 
         void loop(void) override;
-        uint8_t getDurationReserve() const override {
-            return 65;
-        }
 
         Radio::Type getRadioType() const;
 
         bool isSupported(Generation generation) const;
         bool isChipConnected(void) const override;
 
-        void sendControlPacket(Inverter *iv, uint8_t cmd, uint16_t *data, bool isRetransmit, uint16_t timeout) override;
+        void send(Inverter *iv, const HmPacketId pid, const uint8_t sub, const uint32_t sub2) override;
+
         uint8_t getDataRate(void) const override;
         bool isPVariant(void) const;
 
