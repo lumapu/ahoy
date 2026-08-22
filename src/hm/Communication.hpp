@@ -19,7 +19,6 @@
 #include "hm/HmSystem.hpp"
 #include "hm/Radio.hpp"
 
-#include "utils/timemonitor.h"
 #include "dataManager/DataStore.hpp"
 
 
@@ -139,8 +138,7 @@ class Communication : public CommQueue, public Component {
         bool serialDebug;
         bool printWholeTrace;
 
-        TimeMonitor radioWaitTime;
-        TimeMonitor waitTime;
+        uint8_t radioWaitTimeId;
         std::array<frame, MaxPayloadEntries> localPayloadBuffer;
         bool firstTry;      // see, if we should do a second try
         bool completeRetry; // remember if we did request a complete retransmission

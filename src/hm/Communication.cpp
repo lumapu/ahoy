@@ -25,7 +25,7 @@ Communication::Communication(IApp& app, HmSystem& sys)
     , serialDebug {false}
     , printWholeTrace {false}
 
-    , waitTime {TimeMonitor(0, true)} // start as expired (due to code in RESET state)
+    , radioWaitTimeId {Scheduler::InvalidTimerId}
     , localPayloadBuffer {}
     , firstTry {false}
     , completeRetry {false}
@@ -54,6 +54,8 @@ void Communication::setup(uint16_t sendInterval, bool serialDebug, bool privacyM
     this->cbApcLimitAck = cbApcAck;
     this->cbPwrPowerAck = cbPowerAck;
     this->cbPwrRebootAck = cbRebootAck;
+
+    this->radioWaitTimeId = Timer.registerMsTimer(0);
 }
 
 void Communication::loop() {
@@ -172,7 +174,7 @@ inline void Communication::innerLoop(QueueElement *q) {
             break;
 
         case States::Wait:
-            if(!this->radioWaitTime.isTimeout())
+            if(!Timer.isMsTimerElapsed(this->radioWaitTimeId))
                 return;
             this->state = States::CheckFrames;
             break;
@@ -188,7 +190,7 @@ inline void Communication::innerLoop(QueueElement *q) {
 }
 
 void Communication::stateInit(QueueElement *q) {
-    if (!this->waitTime.isTimeout())
+    if(!Timer.isMsTimerElapsed(this->radioWaitTimeId))
         return;
 
     if(this->serialDebug)
@@ -209,7 +211,7 @@ void Communication::stateStart(QueueElement *q) {
     r->setLastFrameCallback([this] (uint8_t frameNumber) { lastFrameCallback(frameNumber); });
     uint16_t timeout = DurationTxFrame + q->expectedFrames * DurationRxFrame;
     Log.debug(DebugPrint::Function::Inverter, "(#%d) frames expected: %d, set tmt: %d", q->iv->getIndex(), getFramesExpected(q), timeout);
-    radioWaitTime.startTimeMonitor(timeout);
+    Timer.startMsTimer(this->radioWaitTimeId, timeout);
     q->iv->send(q->pid, q->sub);
     /*else if(q->cmd == SetGridProfile) {
         uint8_t gpLen = 0;
@@ -247,8 +249,6 @@ void Communication::stateCheckFrames(QueueElement *q) {
                     // send the command on the current channel, too
                     q->iv->getRadio()->switchFrequencyCh(q->iv, toChannel, toChannel);
                 }
-
-                this->waitTime.startTimeMonitor(1000);
                 #endif
             } else {
                 q->iv->heuristics.setRetriesBad();
@@ -259,7 +259,7 @@ void Communication::stateCheckFrames(QueueElement *q) {
                     q->iv->heuristics.evalTxChQuality(false, 0);
                     q->iv->heuristics.setNextTxChannel();
                     q->iv->radioStatistics.retransmits++;
-                    this->radioWaitTime.stopTimeMonitor();
+                    Timer.stopMsTimer(this->radioWaitTimeId, true);
                     this->state = States::Start;
                     return;
                 }
@@ -424,8 +424,8 @@ bool Communication::onIvRssiResponse(packet_t* p, QueueElement* q) {
 }
 
 void Communication::lastFrameCallback(uint8_t frameNumber) {
-    Log.debug(DebugPrint::Function::Inverter, "reduced waiting for %dms", this->radioWaitTime.getResidualTime());
-    this->radioWaitTime.clearTimeout();
+    Log.debug(DebugPrint::Function::Inverter, "reduced waiting for %dms", Timer.getRemainingTimeMsTimer(this->radioWaitTimeId));
+    Timer.stopMsTimer(this->radioWaitTimeId, true);
 }
 
 void Communication::reset(Inverter* iv) {
@@ -647,7 +647,7 @@ inline bool Communication::compilePayload(QueueElement *q) {
 }
 
 void Communication::sendRetransmit(QueueElement *q, uint8_t i) {
-    this->radioWaitTime.startTimeMonitor(DurationTxFrame + DurationRxFrame);
+    Timer.startMsTimer(this->radioWaitTimeId, DurationTxFrame + DurationRxFrame);
     q->expectedFrames = 1;
     q->iv->send(HmPacketId::StatusAndCommand, (SINGLE_FRAME + i));
     q->iv->radioStatistics.retransmits++;
@@ -664,7 +664,6 @@ void Communication::closeRequest(QueueElement *q, bool crcPass) {
     else
         q->iv->radioStatistics.rxFailNoAnswer++; // got nothing
 
-    this->waitTime.startTimeMonitor(InverterGapTime);
 
     bool keep = false;
     if((q->pid == HmPacketId::ControlCommand) && !crcPass) {
@@ -686,6 +685,7 @@ void Communication::closeRequest(QueueElement *q, bool crcPass) {
         cmdReset(q); // q will be zero'ed after that command
 
     this->completeRetry = false;
+    Timer.startMsTimer(this->radioWaitTimeId, InverterGapTime);
     this->state = States::Idle;
 
     if(this->serialDebug)

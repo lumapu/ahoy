@@ -16,6 +16,8 @@ Scheduler::Scheduler()
 
     , ticker {}
     , tickerInUse {}
+    , msTicker {}
+    , msTickerInUse {}
     , localMillis {0}
     , prevMillis {0}
     , diff {0}
@@ -31,6 +33,10 @@ void Scheduler::setup() {
 
 void Scheduler::loop(void) {
     this->localMillis = millis();
+
+    // Millisecond-granularity tickers are checked every loop() iteration, independent of the second-tick logic below
+    checkMsTimer();
+
     this->diff = this->localMillis - this->prevMillis;
     if (this->diff < 1000) {
         if (this->fastTicker) {
@@ -97,6 +103,62 @@ uint8_t Scheduler::everyDay(Callback cb, Type type) {
     return every(cb, TimeStep::Day, type);
 }
 
+uint8_t Scheduler::registerMsTimer(Callback cb, uint32_t timeoutMs) {
+    return addMsTimer(cb, timeoutMs, false);
+}
+
+uint8_t Scheduler::registerMsTimer(uint32_t timeoutMs) {
+    // No callback: this slot is skipped by checkMsTimer() (manual=true)
+    return addMsTimer(nullptr, timeoutMs, true);
+}
+
+bool Scheduler::unregisterMsTimer(uint8_t id) {
+    if (id < MaxNumberOfMsTickers) {
+        this->msTickerInUse[id] = false;
+        return true;
+    }
+    return false;
+}
+
+bool Scheduler::startMsTimer(uint8_t id, uint32_t timeoutMs) {
+    if (id < MaxNumberOfMsTickers && this->msTickerInUse[id]) {
+        this->msTicker[id].active = true;
+        this->msTicker[id].elapsed = false;
+        this->msTicker[id].endTime = millis() + timeoutMs;
+        return true;
+    }
+    return false;
+}
+
+bool Scheduler::stopMsTimer(uint8_t id, bool fire) {
+    if (id < MaxNumberOfMsTickers && this->msTickerInUse[id]) {
+        if (fire) {
+            this->msTicker[id].endTime = this->localMillis;
+            this->msTicker[id].active = true;
+        } else {
+            this->msTicker[id].active = false;
+        }
+        return true;
+    }
+    return false;
+}
+
+bool Scheduler::isMsTimerElapsed(uint8_t id) {
+    if (id >= MaxNumberOfMsTickers || !this->msTickerInUse[id])
+        return false;
+
+    return this->msTicker[id].elapsed;
+}
+
+uint32_t Scheduler::getRemainingTimeMsTimer(uint8_t id) {
+    if (id < MaxNumberOfMsTickers && this->msTickerInUse[id] && this->msTicker[id].active) {
+        int32_t remaining = (int32_t)(this->msTicker[id].endTime - this->localMillis);
+        if (remaining > 0)
+            return (uint32_t)remaining;
+    }
+    return 0;
+}
+
 void Scheduler::setTimestamp(uint32_t ts) {
     this->timestamp = ts;
 }
@@ -129,6 +191,7 @@ uint64_t Scheduler::getTimestampMs() {
 
 void Scheduler::resetTicker() {
     this->tickerInUse.fill(false);
+    this->msTickerInUse.fill(false);
 }
 
 void Scheduler::getTimerList(JsonObject obj) {
@@ -159,7 +222,22 @@ uint8_t Scheduler::addTicker(Callback cb, uint32_t timeout, uint32_t reload, boo
             return i;
         }
     }
-    return 0xff;
+    return InvalidTimerId;
+}
+
+uint8_t Scheduler::addMsTimer(Callback cb, uint32_t timeout, bool manual) {
+    for (uint8_t i = 0; i < MaxNumberOfMsTickers; i++) {
+        if (!this->msTickerInUse[i]) {
+            this->msTickerInUse[i] = true;
+            this->msTicker[i].active = (timeout != 0);
+            this->msTicker[i].cb = cb;
+            this->msTicker[i].endTime = timeout + millis();
+            this->msTicker[i].manual = manual;
+            this->msTicker[i].elapsed = false;
+            return i;
+        }
+    }
+    return InvalidTimerId;
 }
 
 inline void Scheduler::checkTicker() {
@@ -175,10 +253,23 @@ inline void Scheduler::checkTicker() {
                     this->ticker[i].timeout = this->ticker[i].reload;
                 (this->ticker[i].cb)();
                 yield();
-            }
-            else // not expired
+            } else // not expired
                 if (!this->ticker[i].isTimestamp)
                     this->ticker[i].timeout -= this->diffSeconds;
+        }
+    }
+}
+
+inline void Scheduler::checkMsTimer() {
+    for (uint8_t i = 0; i < MaxNumberOfMsTickers; i++) {
+        if (this->msTickerInUse[i] && this->msTicker[i].active) {
+            if ((int32_t)(this->localMillis - this->msTicker[i].endTime) >= 0) {
+                this->msTicker[i].elapsed = true;
+                this->msTicker[i].active = false;
+                if (!this->msTicker[i].manual)
+                    (this->msTicker[i].cb)();
+                yield();
+            }
         }
     }
 }

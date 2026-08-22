@@ -18,6 +18,8 @@
 
 class Scheduler : public Component {
     public: /* types */
+        static constexpr uint8_t InvalidTimerId = 0xff;
+
         enum class Type {
             Sunrise,
             SunriseMqtt,
@@ -91,6 +93,7 @@ class Scheduler : public Component {
         }};
 
         constexpr static uint8_t MaxNumberOfTickers = 50;
+        constexpr static uint8_t MaxNumberOfMsTickers = 20;
 
         enum class TimeStep {
             Second = 1,
@@ -126,6 +129,22 @@ class Scheduler : public Component {
             {}
         };
 
+        struct msTickerEntry {
+            Callback cb;
+            uint32_t endTime;
+            bool manual; // true: not auto-fired by checkMsTicker(), only queried via isMsTickerElapsed()
+            bool active;
+            bool elapsed;
+
+            msTickerEntry()
+                : cb(NULL)
+                , endTime(0)
+                , manual(false)
+                , active(false)
+                , elapsed(false)
+            {}
+        };
+
     public:
         Scheduler();
         ~Scheduler() = default;
@@ -143,6 +162,14 @@ class Scheduler : public Component {
         uint8_t every12h(Callback cb, Type type);
         uint8_t everyDay(Callback cb, Type type);
 
+        uint8_t registerMsTimer(Callback cb, uint32_t timeoutMs);
+        uint8_t registerMsTimer(uint32_t timeoutMs);
+        bool unregisterMsTimer(uint8_t id);
+        bool startMsTimer(uint8_t id, uint32_t timeoutMs);
+        bool stopMsTimer(uint8_t id, bool fire);
+        bool isMsTimerElapsed(uint8_t id);
+        uint32_t getRemainingTimeMsTimer(uint8_t id);
+
         void setTimestamp(uint32_t ts);
         uint32_t getTimestamp();
         bool resetTickerByType(Type type);
@@ -155,6 +182,10 @@ class Scheduler : public Component {
     private:
         uint8_t addTicker(Callback c, uint32_t timeout, uint32_t reload, bool isTimestamp, Type type);
         inline void checkTicker();
+
+        uint8_t addMsTimer(Callback cb, uint32_t timeout, bool manual);
+        inline void checkMsTimer();
+
         constexpr std::string_view type2String(Type type) {
             for (auto&& c : timerInfo)
                 if (c.type == type)
@@ -169,6 +200,10 @@ class Scheduler : public Component {
 
         std::array<tickerEntry, MaxNumberOfTickers> ticker;
         std::array<bool, MaxNumberOfTickers> tickerInUse;
+
+        std::array<msTickerEntry, MaxNumberOfMsTickers> msTicker;
+        std::array<bool, MaxNumberOfMsTickers> msTickerInUse;
+
         uint32_t localMillis;
         uint32_t prevMillis;
         uint32_t diff;
