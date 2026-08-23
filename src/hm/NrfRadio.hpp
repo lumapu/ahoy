@@ -100,6 +100,7 @@ class NrfRadio : public Radio {
         bool nrfIsInRxMode;
 
         uint32_t innerLoopTimeout;
+        HmPacketId activePid;
 
         std::unique_ptr<SPIClass> spi;
         std::unique_ptr<RF24> nrf24;
