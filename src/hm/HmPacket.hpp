@@ -17,9 +17,9 @@
 
 class HmPacket {
     private: /* types */
-        static constexpr uint8_t ChunkSize = 16;
-        static constexpr uint8_t TxSize = 32;
-        static constexpr uint8_t AllFrames = 0x80;
+        static constexpr uint8_t ChunkSize   = 16;
+        static constexpr uint8_t TxBufSize   = 32;
+        static constexpr uint8_t AllFrames   = 0x80;
         static constexpr uint8_t SingleFrame = 0x81;
 
     public: /* types */
@@ -41,7 +41,7 @@ class HmPacket {
             uint8_t len = 0;
             bool appendCrc16 = false;
 
-            memset(&this->txBuf[9], 0, TxSize - 9);
+            memset(&this->txBuf[9], 0, TxBufSize - 9);
 
             switch(pid) {
                 case HmPacketId::GetIvRFVersion:
@@ -247,5 +247,5 @@ class HmPacket {
         }
 
     private:
-        uint8_t txBuf[TxSize];
+        uint8_t txBuf[TxBufSize];
 };

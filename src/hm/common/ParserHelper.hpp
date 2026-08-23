@@ -43,7 +43,10 @@ class ParserHelper {
                 val |= payload[ptr];
             } while(++ptr != end);
 
-            if ((InverterField::Temperature == assign.field) || (InverterField::QAc == assign.field) || (InverterField::Powerfactor == assign.field)) {
+            if (InverterField::RssiIv == assign.field) {
+                // inverter RSSI is transmitted as signed 8 bit value
+                return ((int8_t)val) / (T)(assign.divisor);
+            } else if ((InverterField::Temperature == assign.field) || (InverterField::QAc == assign.field) || (InverterField::Powerfactor == assign.field)) {
                 // signed fields - all of them are 16bits
                 return ((int16_t)val) / (T)(assign.divisor);
             } else {

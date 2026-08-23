@@ -684,6 +684,7 @@ class RestApi {
             obj[F("ivSent")]         = iv->radioStatistics.ivSent;
             obj[F("dtuLoss")]        = iv->radioStatistics.dtuLoss;
             obj[F("dtuSent")]        = iv->radioStatistics.dtuSent;
+            obj[F("iv_rssi")]        = iv->info.rssi;
         }
 
         #if defined(ENABLE_PLUGIN_POWERMETER)

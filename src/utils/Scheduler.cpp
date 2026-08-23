@@ -108,7 +108,6 @@ uint8_t Scheduler::registerMsTimer(Callback cb, uint32_t timeoutMs) {
 }
 
 uint8_t Scheduler::registerMsTimer(uint32_t timeoutMs) {
-    // No callback: this slot is skipped by checkMsTimer() (manual=true)
     return addMsTimer(nullptr, timeoutMs, true);
 }
 
@@ -233,7 +232,7 @@ uint8_t Scheduler::addMsTimer(Callback cb, uint32_t timeout, bool manual) {
             this->msTicker[i].cb = cb;
             this->msTicker[i].endTime = timeout + millis();
             this->msTicker[i].manual = manual;
-            this->msTicker[i].elapsed = false;
+            this->msTicker[i].elapsed = (timeout == 0);
             return i;
         }
     }

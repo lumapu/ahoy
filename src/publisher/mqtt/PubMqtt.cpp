@@ -42,6 +42,7 @@ PubMqtt::PubMqtt(IApp* app, HmSystem* sys, SubscriptionCb subscriptionCb)
     , txQueueNextPublish {0}
     , txPending {false}
     , rxPending {false}
+    , connectPending {false}
 
     , rxCnt {0}
     , txCnt {0}
@@ -58,8 +59,14 @@ PubMqtt::PubMqtt(IApp* app, HmSystem* sys, SubscriptionCb subscriptionCb)
         return publish(subTopic, payload, retained, false, qos);
     }}
 {
-    this->client.onConnect([this](bool sessionPreset) { onConnect(sessionPreset); });
+    this->client.onConnect([this](bool sessionPreset) {
+        // espMqttClientAsync callbacks run from the AsyncTCP context.
+        // Do not execute Ahoy/Data/Scheduler work there; defer it to loop().
+        (void)sessionPreset;
+        this->connectPending.store(true, std::memory_order_release);
+    });
     this->client.onDisconnect([this](DisconnectReason reason) {
+        this->connectPending.store(false, std::memory_order_release);
         this->disconnectReason = reason;
         Timer.resetTickerByType(Scheduler::Type::MqttMinute);
         Data.unsubscribe(&this->dataSubscriber);
@@ -120,6 +127,9 @@ void PubMqtt::setup(const SettingMqtt& config, const std::string devName, uint16
 void PubMqtt::loop() {
     if (!this->enabled)
         return;
+
+    if(this->connectPending.exchange(false, std::memory_order_acq_rel))
+        onConnect(false);
 
     // stage inverter data
     this->inverterData.loop();
@@ -419,7 +429,7 @@ void PubMqtt::onConnect(bool sessionPreset) {
 
     publish(this->lwtTopic, "online", true, false, QOS_1);
 
-    publishWithDevName("version", VERSION_STRING);
+    publishWithDevName("version", VERSION_STRING, true);
     publishWithDevName("ip_addr", this->app->getIp().c_str(), true);
 
     this->sys->loopThroughInverters([this](Inverter* iv) {
@@ -524,14 +534,14 @@ void PubMqtt::onDataUpdate(std::map<DataManagement::SubscriptionTopic, DataManag
             snprintf(payload, 20, "%g", ah::round3(point.timestamp));
 
         bool retained = false;
-        if((topic.subCategory == static_cast<uint8_t>(AhoyLib::InverterField::YieldDay))
-            || (topic.subCategory == static_cast<uint8_t>(AhoyLib::InverterField::YieldTotal)))
+        if((topic.field == static_cast<uint8_t>(AhoyLib::InverterField::YieldDay))
+            || (topic.field == static_cast<uint8_t>(AhoyLib::InverterField::YieldTotal)))
         {
             retained = true;
         }
 
         uint8_t qos = QOS_0;
-        if((topic.subCategory == static_cast<uint8_t>(AhoyLib::InverterField::ActivePowerControl)))
+        if((topic.field == static_cast<uint8_t>(AhoyLib::InverterField::ActivePowerControl)))
             qos = QOS_2;
 
         enqueueDataPublish(std::move(subtopic), payload, retained, true, qos);
