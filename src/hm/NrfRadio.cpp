@@ -33,6 +33,7 @@ NrfRadio::NrfRadio()
     , nrfIsInRxMode {false}
 
     , innerLoopTimeout {DURATION_LISTEN_MIN}
+    , activePid {HmPacketId::Undefined}
 
     , spi {}
     , nrf24 {}
@@ -138,9 +139,14 @@ void NrfRadio::innerLoop() {
             this->nrfLoopChannels = true;
         #endif
 
-        this->rxPendular = !this->rxPendular;
         this->innerLoopTimeout = DURATION_LISTEN_MIN;
-        this->tempRxChannelIndex = (this->rxChannelIndex + this->rxPendular*4) % RfChannels;
+
+        if(HmPacketId::GetIvRFVersion == this->activePid) {
+            this->tempRxChannelIndex = (this->tempRxChannelIndex + 1) % RfChannels;
+        } else {
+            this->rxPendular = !this->rxPendular;
+            this->tempRxChannelIndex = (this->rxChannelIndex + this->rxPendular*4) % RfChannels;
+        }
 
         this->nrf24->setChannel(mRfChLst[this->tempRxChannelIndex]);
         this->isRxInit = false;
@@ -240,6 +246,7 @@ void NrfRadio::send(Inverter *iv, const HmPacketId pid, const uint8_t sub, const
 
     this->nrfIsInRxMode = false;
     this->rxReady = false;
+    this->activePid = pid;
     this->request.begin(sn, pid, sub, sub2, [this, iv, pid, sub](const uint8_t* payload, const uint8_t len) {
         this->nrf24->setPALevel(iv->getPowerLevel() & 0x03);
         this->txChannelIndex = iv->heuristics.getRfTxChannelId();
