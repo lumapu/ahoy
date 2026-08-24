@@ -52,14 +52,18 @@ class Communication : public CommQueue, public Component {
             uint8_t buf[MAX_RF_PAYLOAD_SIZE];
             uint8_t len;
             int8_t rssi;
+            bool received;
             frame()
                 : buf {}
                 , len {0}
                 , rssi {0}
+                , received {false}
             {}
             void clear() {
+                memset(buf, 0, MAX_RF_PAYLOAD_SIZE);
                 len = 0;
                 rssi = 0;
+                received = false;
             }
         };
 

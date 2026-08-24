@@ -306,11 +306,13 @@ void Communication::stateCheckFrames(QueueElement *q) {
 }
 
 void Communication::stateCheckPackage(QueueElement *q) {
+    // search for missing fragments, fragmentNr be "maxFragmentId + 1" if all fragments are there
     uint8_t fragmentNr = 0;
-    if(0 != this->maxFragmentId) {
+    if(0 != this->maxFragmentId) { // some fragments are there
         uint8_t i = 0;
         while(i < MaxPayloadEntries) {
-            if(this->localPayloadBuffer[i].len == 0) {
+            // search for first empty buffer
+            if(!this->localPayloadBuffer[i].received) {
                 fragmentNr = i+1;
                 break;
             }
@@ -318,17 +320,11 @@ void Communication::stateCheckPackage(QueueElement *q) {
         }
     }
 
-    // no gaps in received fragments
-    if(this->maxFragmentId == (fragmentNr - 1))
+    // check last fragment, but have
+    if(this->serialDebug && (!this->lastFragmentReceived))
+        Log.warn(DebugPrint::Function::Inverter, "(#%d) last fragment not received", q->iv->getIndex());
+    else if(this->maxFragmentId == (fragmentNr - 1))
         fragmentNr = 0;
-
-    // check last fragment
-    if(!this->lastFragmentReceived && (fragmentNr == 0)) {
-        if(this->serialDebug)
-            Log.warn(DebugPrint::Function::Inverter, "(#%d) last fragment not received", q->iv->getIndex());
-
-        fragmentNr = this->maxFragmentId + 1;
-    }
 
     if(fragmentNr) {
         if(0 == q->attempts) {
@@ -336,11 +332,12 @@ void Communication::stateCheckPackage(QueueElement *q) {
             closeRequest(q, false);
             return;
         }
+
         //count missing frames
         if(!q->iv->hasSingleFragmentMissingRequest() && (Radio::Type::NRF == q->iv->getRadioType())) {  // already checked?
             uint8_t missedFrames = 0;
             for(uint8_t i = 0; i < q->expectedFrames; i++) {
-                if(this->localPayloadBuffer[i].len == 0)
+                if(!this->localPayloadBuffer[i].received)
                     missedFrames++;
             }
             if(missedFrames > 3 || (q->sub == static_cast<uint8_t>(HmSubCmd::RealTimeRunData_Debug) && missedFrames > 1) || ((missedFrames > 1) && ((missedFrames + 2) > q->attempts))) {
@@ -500,14 +497,14 @@ inline bool Communication::checkFrameCrc(uint8_t buf[], uint8_t len) {
 }
 
 inline bool Communication::parseFrame(QueueElement *q, packet_t *p) {
-    uint8_t *frameId = &p->packet[9];
-    if(0x00 == *frameId) {
+    const uint8_t frameId = p->packet[9];
+
+    if(0x00 == frameId) {
         Log.warn(DebugPrint::Function::Inverter, "invalid frameId 0x00");
         return false; // skip current packet
-    }
-    if((*frameId & 0x7f) > MaxPayloadEntries) {
+    } else if((frameId & 0x7f) > MaxPayloadEntries) {
         Log.warn(DebugPrint::Function::Inverter, "local buffer to small for payload fragments");
-        return false; // local storage is to small for id
+        return false;
     }
 
     if(!checkFrameCrc(p->packet, p->len)) {
@@ -515,16 +512,24 @@ inline bool Communication::parseFrame(QueueElement *q, packet_t *p) {
         return false; // CRC8 is wrong, frame invalid
     }
 
-    if((*frameId & ALL_FRAMES) == ALL_FRAMES)
-        lastFragmentReceived = true;
+    uint8_t fragmentId = (frameId & 0x7f);
+    if(fragmentId > this->maxFragmentId)
+        this->maxFragmentId = fragmentId;
 
-    this->maxFragmentId = (*frameId & 0x7f);
+    if((frameId & ALL_FRAMES) == ALL_FRAMES) {
+        lastFragmentReceived = true;
+        q->expectedFrames = fragmentId; // update expected frames
+    }
+
     if(this->maxFragmentId > 8) // large payloads, e.g. AlarmData
         q->incrAttempt(this->maxFragmentId - 6);
 
-    frame *f = &this->localPayloadBuffer[(*frameId & 0x7f) - 1];
-    memcpy(f->buf, &p->packet[10], p->len-11);
-    f->len  = p->len - 11;
+    frame *f = &this->localPayloadBuffer[fragmentId - 1];
+    f->received = true;
+    if(p->len > 11) {
+        memcpy(f->buf, &p->packet[10], p->len-11);
+        f->len  = p->len - 11;
+    }
     f->rssi = p->rssi;
 
     return true;
@@ -597,6 +602,9 @@ inline bool Communication::parseGridProfileAck(const packet_t *p, QueueElement *
 inline bool Communication::compilePayload(QueueElement *q) {
     uint16_t crc = 0xffff, crcRcv = 0x0000;
     for(uint8_t i = 0; i < this->maxFragmentId; i++) {
+        if(this->localPayloadBuffer[i].len == 0)
+            return false; // no payload available
+
         if(i == (this->maxFragmentId - 1)) {
             crc = Util::crc16(this->localPayloadBuffer[i].buf, this->localPayloadBuffer[i].len - 2, crc);
             crcRcv = (this->localPayloadBuffer[i].buf[this->localPayloadBuffer[i].len-2] << 8);
