@@ -210,6 +210,8 @@ void Communication::stateStart(QueueElement *q) {
     const std::shared_ptr<Radio> r = q->iv->getRadio();
     r->setLastFrameCallback([this] (uint8_t frameNumber) { lastFrameCallback(frameNumber); });
     uint16_t timeout = DurationTxFrame + q->expectedFrames * DurationRxFrame;
+    if(q->iv->isRadioType(Radio::Type::CMT))
+        timeout += 200;
     Log.debug(DebugPrint::Function::Inverter, "(#%d) frames expected: %d, set tmt: %d", q->iv->getIndex(), getFramesExpected(q), timeout);
     Timer.startMsTimer(this->radioWaitTimeId, timeout);
     q->iv->send(q->pid, q->sub);

@@ -194,7 +194,7 @@ Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
                 let maxAcPwrDate = (ts_max_ac_pwr) ? toIsoDateStr(new Date(ts_max_ac_pwr * 1000)) : "n/a"
                 let t = ml("span", {}, "&nbsp;&deg;C")
 
-                rssi = (iv.generation <= 2) ? ((val.Status.Rssi == 0) ? 0 : ((val.Status.Rssi == 63) ? "> -64" : "< -64")) : val.Status.Rssi
+                rssi = (iv.generation <= 2) ? ((val.Status.Rssi == 0) ? 0 : ((val.Status.Rssi > -64) ? "better ( -64 dbm)" : "weaker ( -64 dbm)")) : val.Status.Rssi
                 const ivRssi = (val.Status.RssiIv === undefined || val.Status.RssiIv <= -128) ? "n/a" : val.Status.RssiIv
 
                 const has3phaseAc = (val.Ac.Voltage_1N !== undefined) && (val.Ac.Voltage_2N !== undefined) && (val.Ac.Voltage_3N !== undefined)
@@ -219,8 +219,8 @@ Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
                         number(val.Status.Efficiency, "%", "{#EFFICIENCY}"),
                         number(val.Ac.QAc, "var", "{#REACTIVE_POWER}"),
                         number(val.Ac.Powerfactor, "", "{#POWER_FACTOR}"),
-                        number(rssi, "dBm", "DTU RSSI"),
-                        number(ivRssi, (ivRssi == "n/a") ? "" : "dBm", "Inverter RSSI"),
+                        number(rssi, (iv.generation <= 2) ? "" : "dbm", "DTU RX RSSI"),
+                        number(ivRssi, (ivRssi == "n/a") ? "" : "dbm", "Inverter RX RSSI"),
                         number(val.Status.MaxTemperature, t.innerHTML, "{#MAX_TEMPERATURE}")
                     ])
                 ])
@@ -376,7 +376,7 @@ Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
                 }
                 model += String(iv.max_pwr) + " ({#SERIAL}: " + iv.serial + ")";
 
-                rssi = (iv.generation <= 2) ? ((inverters[iv.id].Status.Rssi == 0) ? 0 : ((inverters[iv.id].Status.Rssi == 63) ? "> -64" : "< -64")) : inverters[iv.id].Status.Rssi
+                rssi = (iv.generation <= 2) ? ((inverters[iv.id].Status.Rssi == 0) ? 0 : ((inverters[iv.id].Status.Rssi > -64) ? "better (> -64 dbm)" : "weaker (< -64 dbm)")) : inverters[iv.id].Status.Rssi
                 const ivRssi = (o.iv_rssi === undefined || o.iv_rssi <= -128) ? "n/a" : o.iv_rssi
 
                 modal("{#INV_INFO}: " + iv.name,
@@ -395,8 +395,8 @@ Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
                             }}, null)),
 
                         ml("div", {class: "row mt-3"}, ml("div", {class: "col"}, ml("h2", {}, "{#RADIO_STAT_MODAL}"))),
-                        row3("DTU RX RSSI [dBm]", rssi, ""),
-                        row3("Inverter RX RSSI [dBm]", ivRssi, ""),
+                        row3("DTU RX RSSI", String(rssi) + ((iv.generation <= 2) ? "" : " dbm"), ""),
+                        row3("Inverter RX RSSI", String(ivRssi) + ((ivRssi == "n/a") ? "" : " dbm"), ""),
                         row3("{#TX_COUNT}", o.tx_cnt, ""),
                         row3("{#RX_SUCCESS}", o.rx_success, String(Math.round(o.rx_success / o.tx_cnt * 10000) / 100) + "&nbsp;%"),
                         row3("{#RX_FAIL}", o.rx_fail, String(Math.round(o.rx_fail / o.tx_cnt * 10000) / 100) + "&nbsp;%"),
