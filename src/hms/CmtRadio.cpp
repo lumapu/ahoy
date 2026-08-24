@@ -137,6 +137,11 @@ void CmtRadio::send(Inverter *iv, const HmPacketId pid, const uint8_t sub, const
             this->hoppingMillis = 0xffffffff;
         this->hoppingActive = iv->hasChannelHopping;
 
+        uint8_t txPowerLevel = iv->getPowerLevel();
+        if (txPowerLevel > 30)
+            txPowerLevel = 10;
+        this->cmt.setPaLevel(static_cast<int8_t>(txPowerLevel) - 10);
+
         CmtStatus status = this->cmt.tx(payload, len);
         this->sendMillis = millis();
         if(CmtStatus::Success != status) {
