@@ -209,9 +209,7 @@ void Communication::stateStart(QueueElement *q) {
     q->expectedFrames = getFramesExpected(q);
     const std::shared_ptr<Radio> r = q->iv->getRadio();
     r->setLastFrameCallback([this] (uint8_t frameNumber) { lastFrameCallback(frameNumber); });
-    uint16_t timeout = DurationTxFrame + q->expectedFrames * DurationRxFrame;
-    if(q->iv->isRadioType(Radio::Type::CMT))
-        timeout += 200;
+    uint16_t timeout = DurationTxFrame + q->expectedFrames * DurationRxFrame + DurationReserve;
     Log.debug(DebugPrint::Function::Inverter, "(#%d) frames expected: %d, set tmt: %d", q->iv->getIndex(), getFramesExpected(q), timeout);
     Timer.startMsTimer(this->radioWaitTimeId, timeout);
     q->iv->send(q->pid, q->sub);
@@ -657,7 +655,7 @@ inline bool Communication::compilePayload(QueueElement *q) {
 }
 
 void Communication::sendRetransmit(QueueElement *q, uint8_t i) {
-    Timer.startMsTimer(this->radioWaitTimeId, DurationTxFrame + DurationRxFrame);
+    Timer.startMsTimer(this->radioWaitTimeId, DurationTxFrame + DurationRxFrame + DurationReserve);
     q->expectedFrames = 1;
     q->iv->send(HmPacketId::StatusAndCommand, (SINGLE_FRAME + i));
     q->iv->radioStatistics.retransmits++;

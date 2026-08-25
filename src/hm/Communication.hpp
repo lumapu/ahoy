@@ -38,6 +38,7 @@ class Communication : public CommQueue, public Component {
 
         static constexpr uint32_t DurationTxFrame = 85; // timeout for first transmission and first expected frame (time to first channel switch from tx start!) (ms)
         static constexpr uint32_t DurationRxFrame = 50; // timeout for each expected frame (ms)
+        static constexpr uint32_t DurationReserve = 200; // ms
 
         static constexpr uint32_t DevControlCommunicationTimeoutSeconds = 60;
         static constexpr uint8_t BufferSize = 200;
