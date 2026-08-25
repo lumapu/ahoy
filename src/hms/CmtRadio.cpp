@@ -161,6 +161,7 @@ bool CmtRadio::switchFrequencyFromBootCh(Inverter *iv, uint8_t toCh) {
     if(!isChipConnected())
         return false;
 
+    this->catchForceChannel = true;
     this->cmt.switchChannel(this->cmt.getBootCh());
     send(iv, HmPacketId::ChannelChange, toCh);
     this->cmt.switchChannel(toCh);
@@ -174,6 +175,7 @@ bool CmtRadio::switchFrequencyCh(Inverter *iv, uint8_t fromCh, uint8_t toCh) {
         return false;
     }
 
+    this->catchForceChannel = true;
     this->cmt.switchChannel(fromCh);
     send(iv, HmPacketId::ChannelChange, toCh);
     return true;
