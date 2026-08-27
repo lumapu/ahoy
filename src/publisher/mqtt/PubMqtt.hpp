@@ -106,6 +106,7 @@ class PubMqtt : public Component {
     protected:
         IApp* app;
         HmSystem* sys;
+        uint8_t idTimerMinute;
 
         SubscriptionCb subscriptionCb;
         DataManagement::MqttSubscriber dataSubscriber;

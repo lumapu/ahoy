@@ -231,14 +231,14 @@ void WebServer::setup(Settings::Config *config
                         webSocket.emplace_back(WebsocketType::Live, clientId);
                         this->ws.text(clientId, "{}");
                         // asynchronous trigger
-                        Timer.once([this]() { this->liveSubscriber.getAllData(); }, 0, Scheduler::Type::Unknown);
+                        Timer.once([this]() { this->liveSubscriber.getAllData(); }, 0, "web live");
                     }
                 } else if (wsType == "dashboard") {
                     if (std::none_of(webSocket.begin(), webSocket.end(), [clientId](const auto& pair) { return pair.second == clientId; })) {
                         webSocket.emplace_back(WebsocketType::Dashboard, clientId);
                         this->ws.text(clientId, "{}");
                         // asynchronous trigger
-                        Timer.once([this]() { this->dashboardSubscriber.getAllData(); }, 0, Scheduler::Type::Unknown);
+                        Timer.once([this]() { this->dashboardSubscriber.getAllData(); }, 0, "web dash");
                     }
                 } else if(wsType == "reboot") {
                     this->ws.closeAll();
@@ -284,7 +284,7 @@ void WebServer::setup(Settings::Config *config
                 else if(wsType == "ze") {
                     if (std::none_of(webSocket.begin(), webSocket.end(), [clientId](const auto& pair) { return pair.second == clientId; })) {
                         webSocket.emplace_back(WebsocketType::ZeroExport, clientId);
-                        Timer.once([this]() { payloadEventZeroExport(); }, 0, Scheduler::Type::Unknown);
+                        Timer.once([this]() { payloadEventZeroExport(); }, 0, "web ze");
                     }
                 }
                 #endif

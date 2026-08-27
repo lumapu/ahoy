@@ -10,6 +10,7 @@
 WifiEsp32::WifiEsp32()
     : wifiWasConnected {false}
     , connectCnt {0}
+    , idTimerWifiReconnect {Scheduler::InvalidTimerId}
 {
 }
 
@@ -17,7 +18,8 @@ void WifiEsp32::begin() {
     if(!this->wifiWasConnected) // enable wifi AP only if there was no connection to STA since boot
         this->ap.enable();
 
-    Timer.every([this]() { begin(); }, 30, Scheduler::Type::WifiReconnect);
+    Timer.cancelTimer(this->idTimerWifiReconnect);
+    this->idTimerWifiReconnect = Timer.every([this]() { begin(); }, 30, "WiFi Reconnect");
 
     if(this->config.stationSSID.length() == 0)
         return; // no station wifi defined
@@ -65,7 +67,7 @@ void WifiEsp32::OnEvent(WiFiEvent_t event) {
                 this->wifiConnecting = false;
                 this->wifiWasConnected = true;
                 this->connectCnt ++;
-                Timer.resetTickerByType(Scheduler::Type::WifiReconnect);
+                Timer.cancelTimer(this->idTimerWifiReconnect);
             }
             break;
 
@@ -92,7 +94,8 @@ void WifiEsp32::OnEvent(WiFiEvent_t event) {
                 this->connected = false;
                 this->onNetworkCB(false);
                 MDNS.end();
-                Timer.once([this]() { begin(); }, 1, Scheduler::Type::WifiReconnect);
+                Timer.cancelTimer(this->idTimerWifiReconnect);
+                this->idTimerWifiReconnect = Timer.once([this]() { begin(); }, 1, "WiFi Reconnect");
             }
             break;
 

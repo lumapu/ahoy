@@ -269,7 +269,8 @@ class app : public IApp, ComponentControl {
             if(reboot) {
                 Timer.resetTicker();
             }
-            Timer.once(std::bind(&app::tickSave, this), 3, Scheduler::Type::Save);
+
+            Timer.once(std::bind(&app::tickSave, this), 3, "save");
             return true;
         }
 
@@ -288,7 +289,8 @@ class app : public IApp, ComponentControl {
         void disableAP(uint8_t delaySeconds) override {
             if(0 == delaySeconds)
                 delaySeconds = 1;
-            Timer.once([this]() { mNetwork->disableAP(true); }, delaySeconds, Scheduler::Type::DisableAp);
+            Timer.cancelTimer(this->idTimerDisableAp);
+            this->idTimerDisableAp = Timer.once([this]() { mNetwork->disableAP(true); }, delaySeconds, "Disable AP");
         }
 
         bool getAvailNetworks(JsonObject obj) override {
@@ -378,7 +380,7 @@ class app : public IApp, ComponentControl {
                 WiFi.disconnect();
                 delay(200);
                 ESP.restart();
-            }, 2, Scheduler::Type::Reboot);
+            }, 2, "Reboot");
         }
 
         void setUpdateState() override {
@@ -424,7 +426,8 @@ class app : public IApp, ComponentControl {
 
         #if defined(ENABLE_MQTT)
         void setMqttDiscoveryFlag() override {
-            Timer.once(std::bind(&PubMqtt::sendDiscoveryConfig, &mMqtt), 1, Scheduler::Type::MqttDiscovery);
+            Timer.cancelTimer(this->idTimerMqttDiscovery);
+            this->idTimerMqttDiscovery = Timer.once(std::bind(&PubMqtt::sendDiscoveryConfig, &mMqtt), 1, "Mqtt Discovery");
         }
 
         bool getMqttIsConnected() override {
@@ -604,6 +607,15 @@ class app : public IApp, ComponentControl {
         SunEvents sunEvents;
 
         //Improv mImprov;
+
+        uint8_t idTimerNtp;
+        uint8_t idTimerDisableAp;
+        uint8_t idTimerHeartbeat;
+        uint8_t idTimerMidnight;
+        uint8_t idTimerMqttDiscovery;
+        #if defined(ENABLE_UTIL_RTC)
+        uint8_t idTimerExternalRtc;
+        #endif
 
         Settings mSettings;
         Settings::Config *mConfig;

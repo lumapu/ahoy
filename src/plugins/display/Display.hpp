@@ -109,6 +109,7 @@ class Display : public Component {
     private:
         IApp *app;
         HmSystem *sys;
+        uint8_t idTimer;
 
         TaskHandle_t taskHandle;
         std::atomic<bool> tickSec;

@@ -26,6 +26,7 @@ class Led : public Component {
             , app { app }
             , sys { sys }
             , config {}
+            , idTimer {Scheduler::InvalidTimerId}
         {
             this->preventLoopCall = true; // has timer loop
         }
@@ -40,8 +41,10 @@ class Led : public Component {
             this->config = config;
 
             // run timer only every 3rd inverter loop
-            if(this->config.led[0] == DEF_PIN_OFF)
-                Timer.every([this]() { innerLoop(); }, interval * 3, Scheduler::Type::Led);
+            if(this->config.led[0] == DEF_PIN_OFF) {
+                Timer.cancelTimer(this->idTimer);
+                this->idTimer = Timer.every([this]() { innerLoop(); }, interval * 3, "Led");
+            }
 
             uint8_t led_off = (this->config.highActive) ? 0 : 255;
             for(uint8_t i = 0; i < 3; i ++) {
@@ -95,6 +98,7 @@ class Led : public Component {
         IApp& app;
         HmSystem& sys;
         SettingLed config;
+        uint8_t idTimer;
 };
 
 #endif /*__LED_HPP__*/

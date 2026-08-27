@@ -11,6 +11,7 @@
 #include <functional>
 #include <array>
 #include <string>
+#include <string_view>
 
 #include <AsyncJson.h>
 
@@ -20,78 +21,7 @@ class Scheduler : public Component {
     public: /* types */
         static constexpr uint8_t InvalidTimerId = 0xff;
 
-        enum class Type {
-            Sunrise,
-            SunriseMqtt,
-            Midnight,
-            Reboot,
-            Heartbeat,
-            Webserial,
-            Save,
-            Network,
-            WifiReconnect,
-            Ntp,
-            Rtc,
-            DisableAp,
-            InverterInterval,
-            InverterCommunication,
-            ZeroValues,
-            Protection,
-            Uart,
-            MqttMinute,
-            Led,
-            Display,
-            MqttDiscovery,
-            ZeroExport,
-            OnlineStatistics,
-            #if defined(ENABLE_SIMULATOR)
-            Simulator,
-            #endif
-            Unknown,
-            COUNT
-        };
-
     private: /* types */
-        struct TimerInfo {
-            Type type;
-            std::string_view name;
-
-            constexpr TimerInfo(Type t, std::string_view n)
-                : type(t)
-                , name(n)
-            {}
-        };
-
-        std::array<TimerInfo, static_cast<size_t>(Type::COUNT)> timerInfo {{
-            { Type::Sunrise, "Sunrise Update" },
-            { Type::SunriseMqtt, "Sunrise MQTT" },
-            { Type::Midnight, "Midnight" },
-            { Type::Reboot, "Reboot" },
-            { Type::Heartbeat, "Heartbeat" },
-            { Type::Webserial, "Webserial" },
-            { Type::Save, "Save" },
-            { Type::Network, "Network" },
-            { Type::WifiReconnect, "Wifi reconnect"},
-            { Type::Ntp, "Ntp" },
-            { Type::Rtc, "Rtc" },
-            { Type::DisableAp, "DisableAp" },
-            { Type::InverterInterval, "Inverter" },
-            { Type::InverterCommunication, "Inv. Communication"},
-            { Type::ZeroValues, "Zero Values" },
-            { Type::Protection, "Protection" },
-            { Type::Uart, "Uart" },
-            { Type::MqttMinute, "MQTT Minute" },
-            { Type::Led, "LED" },
-            { Type::Display, "Display" },
-            { Type::MqttDiscovery, "MQTT Discovery" },
-            { Type::ZeroExport, "Zero Export" },
-            { Type::OnlineStatistics, "Online Statistics" },
-            #if defined(ENABLE_SIMULATOR)
-            { Type::Simulator, "Simulator" },
-            #endif
-            { Type::Unknown, "Unknown" }
-        }};
-
         constexpr static uint8_t MaxNumberOfTickers = 50;
         constexpr static uint8_t MaxNumberOfMsTickers = 20;
 
@@ -110,22 +40,14 @@ class Scheduler : public Component {
             uint32_t timeout;
             uint32_t reload;
             bool isTimestamp;
-            Type type;
+            std::string name;
 
             tickerEntry()
                 : cb(NULL)
                 , timeout(0)
                 , reload(0)
                 , isTimestamp(false)
-                , type(Type::Unknown)
-            {}
-
-            tickerEntry(Callback cb, uint32_t tmt, uint32_t rl, bool its, Type type)
-                : cb(cb)
-                , timeout(tmt)
-                , reload(rl)
-                , isTimestamp(its)
-                , type {type}
+                , name()
             {}
         };
 
@@ -141,7 +63,7 @@ class Scheduler : public Component {
                 , endTime(0)
                 , manual(false)
                 , active(false)
-                , elapsed(false)
+                , elapsed(true)
             {}
         };
 
@@ -151,16 +73,20 @@ class Scheduler : public Component {
 
         void setup();
         void loop();
-        uint8_t once(Callback cb, uint32_t timeout, Type type);
-        uint8_t onceAt(Callback cb, uint32_t timestamp, Type type);
-        uint8_t every(Callback cb, uint32_t interval, Type type);
-        uint8_t every(Callback cb, TimeStep interval, Type type);
 
-        uint8_t everySec(Callback cb, Type type);
-        uint8_t everyMin(Callback cb, Type type);
-        uint8_t everyHour(Callback cb, Type type);
-        uint8_t every12h(Callback cb, Type type);
-        uint8_t everyDay(Callback cb, Type type);
+        // registering the same name twice creates two independent tickers
+        uint8_t once(Callback cb, uint32_t timeout, std::string_view name);
+        uint8_t onceAt(Callback cb, uint32_t timestamp, std::string_view name);
+        uint8_t every(Callback cb, uint32_t interval, std::string_view name);
+        uint8_t every(Callback cb, TimeStep interval, std::string_view name);
+
+        uint8_t everySec(Callback cb, std::string_view name);
+        uint8_t everyMin(Callback cb, std::string_view name);
+        uint8_t everyHour(Callback cb, std::string_view name);
+        uint8_t every12h(Callback cb, std::string_view name);
+        uint8_t everyDay(Callback cb, std::string_view name);
+
+        uint8_t cancelTimer(uint8_t id);
 
         uint8_t registerMsTimer(Callback cb, uint32_t timeoutMs);
         uint8_t registerMsTimer(uint32_t timeoutMs);
@@ -172,7 +98,6 @@ class Scheduler : public Component {
 
         void setTimestamp(uint32_t ts);
         uint32_t getTimestamp();
-        bool resetTickerByType(Type type);
         uint32_t getUptime();
         uint64_t getTimestampMs();
         void resetTicker();
@@ -180,18 +105,11 @@ class Scheduler : public Component {
         void getTimerList(JsonObject obj);
 
     private:
-        uint8_t addTicker(Callback c, uint32_t timeout, uint32_t reload, bool isTimestamp, Type type);
+        uint8_t addTicker(Callback c, uint32_t timeout, uint32_t reload, bool isTimestamp, std::string_view name);
         inline void checkTicker();
 
         uint8_t addMsTimer(Callback cb, uint32_t timeout, bool manual);
         inline void checkMsTimer();
-
-        constexpr std::string_view type2String(Type type) {
-            for (auto&& c : timerInfo)
-                if (c.type == type)
-                    return c.name;
-            return "Unknown";
-        }
 
     private:
         uint32_t timestamp;

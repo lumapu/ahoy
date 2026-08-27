@@ -12,6 +12,7 @@ HmSystem::HmSystem(IApp* app)
     , radios {}
     , inverters {}
     , aggregatorSubscriber { [this](std::map<DataManagement::SubscriptionTopic, DataManagement::DataPoint>&& data) { aggregation(std::move(data)); }}
+    , zeroValuesTimerId {Scheduler::InvalidTimerId}
 {
 }
 
@@ -26,7 +27,7 @@ void HmSystem::setup(const uint16_t sendInterval, const uint8_t resetTimeHour, c
 
     this->maxPower.setup(this->sendInterval);
 
-    Timer.resetTickerByType(Scheduler::Type::ZeroValues);
+    Timer.cancelTimer(this->zeroValuesTimerId);
     calcNextZeroTrigger();
 
     Data.subscribe(&this->aggregatorSubscriber);
@@ -207,7 +208,7 @@ void HmSystem::calcNextZeroTrigger() {
     uint32_t nextTrigger = midnightToday + (resetTimeHour * 3600) + (resetTimeMinute * 60);
     nextTrigger -= ah::getTimeOffset(utcTimestamp);
 
-    Timer.onceAt([this]() { zeroIvValues(); }, nextTrigger, Scheduler::Type::ZeroValues);
+    this->zeroValuesTimerId = Timer.onceAt([this]() { zeroIvValues(); }, nextTrigger, "Zero values");
 }
 
 void HmSystem::zeroIvValues() {

@@ -67,40 +67,49 @@ void Scheduler::loop(void) {
 
 }
 
-uint8_t Scheduler::once(Callback cb, uint32_t timeout, Type type) {
-    return addTicker(cb, timeout, 0, false, type);
+uint8_t Scheduler::once(Callback cb, uint32_t timeout, std::string_view name) {
+    return addTicker(cb, timeout, 0, false, name);
 }
 
-uint8_t Scheduler::onceAt(Callback cb, uint32_t timestamp, Type type) {
-    return addTicker(cb, timestamp, 0, true, type);
+uint8_t Scheduler::onceAt(Callback cb, uint32_t timestamp, std::string_view name) {
+    return addTicker(cb, timestamp, 0, true, name);
 }
 
-uint8_t Scheduler::every(Callback cb, uint32_t interval, Type type) {
-    return addTicker(cb, interval, interval, false, type);
+uint8_t Scheduler::every(Callback cb, uint32_t interval, std::string_view name) {
+    return addTicker(cb, interval, interval, false, name);
 }
 
-uint8_t Scheduler::every(Callback cb, TimeStep interval, Type type) {
-    return addTicker(cb, static_cast<uint32_t>(interval), static_cast<uint32_t>(interval), false, type);
+uint8_t Scheduler::every(Callback cb, TimeStep interval, std::string_view name) {
+    return addTicker(cb, static_cast<uint32_t>(interval), static_cast<uint32_t>(interval), false, name);
 }
 
-uint8_t Scheduler::everySec(Callback cb, Type type) {
-    return every(cb, TimeStep::Second, type);
+uint8_t Scheduler::everySec(Callback cb, std::string_view name) {
+    return every(cb, TimeStep::Second, name);
 }
 
-uint8_t Scheduler::everyMin(Callback cb, Type type)  {
-    return every(cb, TimeStep::Minute, type);
+uint8_t Scheduler::everyMin(Callback cb, std::string_view name)  {
+    return every(cb, TimeStep::Minute, name);
 }
 
-uint8_t Scheduler::everyHour(Callback cb, Type type) {
-    return every(cb, TimeStep::Hour, type);
+uint8_t Scheduler::everyHour(Callback cb, std::string_view name) {
+    return every(cb, TimeStep::Hour, name);
 }
 
-uint8_t Scheduler::every12h(Callback cb, Type type) {
-    return every(cb, TimeStep::HalfDay, type);
+uint8_t Scheduler::every12h(Callback cb, std::string_view name) {
+    return every(cb, TimeStep::HalfDay, name);
 }
 
-uint8_t Scheduler::everyDay(Callback cb, Type type) {
-    return every(cb, TimeStep::Day, type);
+uint8_t Scheduler::everyDay(Callback cb, std::string_view name) {
+    return every(cb, TimeStep::Day, name);
+}
+
+// returns InvalidId on success, if accidentally the id is written from return type
+uint8_t Scheduler::cancelTimer(uint8_t id) {
+    if (id < MaxNumberOfTickers && this->tickerInUse[id]) {
+        this->tickerInUse[id] = false;
+        return InvalidTimerId;
+    }
+    return id; // in failure return the provided ID
 }
 
 uint8_t Scheduler::registerMsTimer(Callback cb, uint32_t timeoutMs) {
@@ -166,20 +175,6 @@ uint32_t Scheduler::getTimestamp() {
     return this->timestamp;
 }
 
-bool Scheduler::resetTickerByType(Type type) {
-    for (uint8_t id = 0; id < MaxNumberOfTickers; id++) {
-        if (this->tickerInUse[id]) {
-            if(this->ticker[id].type == type) {
-                this->ticker[id].timeout = this->ticker[id].reload;
-                this->tickerInUse[id] = false;
-                return true;
-            }
-        }
-    }
-
-    return false;
-}
-
 uint32_t Scheduler::getUptime() {
     return this->uptime;
 }
@@ -198,7 +193,7 @@ void Scheduler::getTimerList(JsonObject obj) {
     for (uint8_t i = 0; i < MaxNumberOfTickers; i++) {
         if (this->tickerInUse[i]) {
             JsonObject sub = arr.add<JsonObject>();
-            sub["name"] = type2String(this->ticker[i].type).data();
+            sub["name"] = this->ticker[i].name.c_str();
             sub["timeout"] = this->ticker[i].timeout;
             sub["reload"] = this->ticker[i].reload;
             sub["isTime"] = this->ticker[i].isTimestamp;
@@ -206,8 +201,7 @@ void Scheduler::getTimerList(JsonObject obj) {
     }
 }
 
-uint8_t Scheduler::addTicker(Callback cb, uint32_t timeout, uint32_t reload, bool isTimestamp, Type type) {
-    resetTickerByType(type); // reset ticker of same type
+uint8_t Scheduler::addTicker(Callback cb, uint32_t timeout, uint32_t reload, bool isTimestamp, std::string_view name) {
     for (uint8_t i = 0; i < MaxNumberOfTickers; i++) {
         if (!this->tickerInUse[i]) {
             this->tickerInUse[i] = true;
@@ -215,8 +209,8 @@ uint8_t Scheduler::addTicker(Callback cb, uint32_t timeout, uint32_t reload, boo
             this->ticker[i].timeout = timeout;
             this->ticker[i].reload = reload;
             this->ticker[i].isTimestamp = isTimestamp;
-            this->ticker[i].type = type;
-            if (timeout == 0 && reload == false)
+            this->ticker[i].name = name;
+            if (timeout == 0 && reload == 0)
                 this->fastTicker = true;
             return i;
         }

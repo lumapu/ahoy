@@ -15,6 +15,7 @@ Display::Display(IApp *app, HmSystem *sys)
     : Component(Type::Display)
     , app {app}
     , sys {sys}
+    , idTimer {Scheduler::InvalidTimerId}
 
     , taskHandle {nullptr}
     , tickSec {false}
@@ -233,9 +234,7 @@ void Display::setup(SettingDisplay *cfg) {
         TaskCoreNumber
     );
 
-    Timer.everySec([this]() {
-        tickSec = true;
-    }, Scheduler::Type::Display);
+    this->idTimer = Timer.everySec([this]() { tickSec = true; }, "Display");
 
     Data.subscribe(&this->subscriber);
 }

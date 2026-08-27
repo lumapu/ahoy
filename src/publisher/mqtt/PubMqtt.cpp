@@ -20,6 +20,7 @@ PubMqtt::PubMqtt(IApp* app, HmSystem* sys, SubscriptionCb subscriptionCb)
     : Component(Type::Mqtt)
     , app {app}
     , sys {sys}
+    , idTimerMinute {Scheduler::InvalidTimerId}
 
     , subscriptionCb {subscriptionCb}
     , dataSubscriber {[this](std::map<DataManagement::SubscriptionTopic, DataManagement::DataPoint>&& data) { onDataUpdate(std::move(data)); }}
@@ -68,7 +69,7 @@ PubMqtt::PubMqtt(IApp* app, HmSystem* sys, SubscriptionCb subscriptionCb)
     this->client.onDisconnect([this](DisconnectReason reason) {
         this->connectPending.store(false, std::memory_order_release);
         this->disconnectReason = reason;
-        Timer.resetTickerByType(Scheduler::Type::MqttMinute);
+        Timer.cancelTimer(this->idTimerMinute);
         Data.unsubscribe(&this->dataSubscriber);
         clearTxQueue();
         if(this->enabled && this->networkConnected)
@@ -99,7 +100,7 @@ void PubMqtt::setup(const SettingMqtt& config, const std::string devName, uint16
     this->deviceName = devName;
 
     if (!this->config->enabled) {
-        Timer.resetTickerByType(Scheduler::Type::MqttMinute);
+        Timer.cancelTimer(this->idTimerMinute);
         return; // MQTT is disabled
     }
 
@@ -391,7 +392,7 @@ void PubMqtt::onNetworkConnectionChanged(bool connected) {
     if(connected && this->enabled)
         this->client.connect();
     else {
-        Timer.resetTickerByType(Scheduler::Type::MqttMinute);
+        Timer.cancelTimer(this->idTimerMinute);
         this->client.disconnect();
     }
 }
@@ -453,7 +454,8 @@ void PubMqtt::onConnect(bool sessionPreset) {
         publish(this->subTopic.data(), this->val.data());
     });
 
-    Timer.everyMin([this]() {
+    Timer.cancelTimer(this->idTimerMinute);
+    this->idTimerMinute = Timer.everyMin([this]() {
         publishMetric("uptime", Timer.getUptime());
         publishWithDevName("wifi_rssi", String(WiFi.RSSI()).c_str());
 
@@ -476,7 +478,7 @@ void PubMqtt::onConnect(bool sessionPreset) {
 
         snprintf(this->val.data(), this->val.size(), "%.1f", ah::readTemperature());
         publishWithDevName("cpu_temp", this->val.data());
-    }, Scheduler::Type::MqttMinute);
+    }, "Mqtt Minute");
 
     for(const auto& [topic, qos, cnt] : this->subscribedTopics) {
         this->client.subscribe(topic.c_str(), qos);

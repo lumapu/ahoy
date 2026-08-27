@@ -14,6 +14,16 @@ app::app()
     , web {this, &mSys, this->httpQueue}
     , api {this, &mSys, this->web.getWebSrvPtr()}
     , protection {nullptr}
+
+    , idTimerNtp {Scheduler::InvalidTimerId}
+    , idTimerDisableAp {Scheduler::InvalidTimerId}
+    , idTimerHeartbeat {Scheduler::InvalidTimerId}
+    , idTimerMidnight {Scheduler::InvalidTimerId}
+    , idTimerMqttDiscovery {Scheduler::InvalidTimerId}
+    #if defined(ENABLE_UTIL_RTC)
+    , idTimerExternalRtc {Scheduler::InvalidTimerId}
+    #endif
+
     , mSettings(&mSys, [this](const SettingChanges& changes) { onSettingsChanged(changes); })
     , mConfig {nullptr}
     , savePending {false}
@@ -219,7 +229,8 @@ void app::setup() {
             if(connected)
                 this->ntp.updateTime(this->mNetwork->isWiredConnection());
         });
-        Timer.every([this]() { this->ntp.updateTime(this->mNetwork->isWiredConnection()); }, mConfig->ntp.interval * 60, Scheduler::Type::Ntp);
+        Timer.cancelTimer(this->idTimerNtp);
+        this->idTimerNtp = Timer.every([this]() { this->ntp.updateTime(this->mNetwork->isWiredConnection()); }, mConfig->ntp.interval * 60, "NTP");
     });
 
 
@@ -368,9 +379,6 @@ void app::setup() {
         this->mqttMessageListeners.push_back([this](const std::string& topic, const std::string& payload) {
             return this->zeroExport.onMqttMessage(topic, payload);
         });
-
-        if(mConfig->zeroExport.enabled)
-            Timer.everySec(std::bind(&ZeroExport::tickSecond, &zeroExport), Scheduler::Type::ZeroExport);
     });
     #endif /*ENABLE_PLUGIN_ZEROEXPORT*/
 
@@ -485,20 +493,23 @@ void app::regularTickers(void) {
     Log.debug(DebugPrint::Function::System, "regularTickers");
 
     #if defined(ENABLE_UTIL_RTC)
-        if(RTC::instance().isAvailable())
-            Timer.every([this]() { tickRtc(); }, 900, Scheduler::Type::Rtc);
+        if(RTC::instance().isAvailable()) {
+            Timer.cancelTimer(this->idTimerExternalRtc);
+            this->idTimerExternalRtc = Timer.every([this]() { tickRtc(); }, 900, "ext. RTC");
+        }
     #endif /*ENABLE_UTIL_RTC*/
 
     //everySec([this]() { mImprov.tickSerial(); }, "impro");
 
     #if defined(ENABLE_SIMULATOR)
-    Timer.every([this]() {this->simulator.tick(mCommunication); }, 2, Scheduler::Type::Simulator);
+    Timer.every([this]() {this->simulator.tick(mCommunication); }, 2, "Simulator");
     #endif
 
-    Timer.everyMin([this]() {
+    Timer.cancelTimer(this->idTimerHeartbeat);
+    this->idTimerHeartbeat = Timer.everyMin([this]() {
         uint32_t uptime = Timer.getUptime();
         Log.info(DebugPrint::Function::System, "uptime: %02d:%02d:%02d", (uptime / 3600), ((uptime / 60) % 60), uptime % 60);
-    }, Scheduler::Type::Heartbeat);
+    }, "Heartbeat");
 
 }
 
@@ -506,7 +517,8 @@ void app::onNtpUpdate(uint32_t utcTimestamp) {
     if(0 == utcTimestamp) {
         Log.info(DebugPrint::Function::System, "ntp try again");
         // try again in 5s
-        Timer.once([this]() { this->ntp.updateTime(this->mNetwork->isWiredConnection()); }, 5, Scheduler::Type::Ntp);
+        Timer.cancelTimer(this->idTimerNtp);
+        this->idTimerNtp = Timer.once([this]() { this->ntp.updateTime(this->mNetwork->isWiredConnection()); }, 5, "Ntp");
     } else {
         Timer.setTimestamp(utcTimestamp);
         Log.info(DebugPrint::Function::System, "[NTP]: %s UTC", ah::getDateTimeStr(utcTimestamp).c_str());
@@ -526,11 +538,12 @@ void app::onNtpUpdate(uint32_t utcTimestamp) {
         uint32_t midnightToday = utcTimestamp + ah::getTimeOffset(utcTimestamp);
         midnightToday -= (midnightToday % 86400);
         uint32_t nextMidnight = midnightToday + 86400 - ah::getTimeOffset(utcTimestamp);
-        Timer.onceAt([this]() { tickMidnight(); }, nextMidnight, Scheduler::Type::Midnight);
+        Timer.cancelTimer(this->idTimerMidnight);
+        this->idTimerMidnight = Timer.onceAt([this]() { tickMidnight(); }, nextMidnight, "Midnight");
 
         if (mConfig->sys.schedReboot) {
             uint32_t rebootTrig = nextMidnight + 10;  // reboot 10 secs after midnght
-            Timer.onceAt([this]() { setRebootFlag(); }, rebootTrig, Scheduler::Type::Reboot);
+            Timer.onceAt([this]() { setRebootFlag(); }, rebootTrig, "Reboot");
         }
 
         this->sunEvents.onTimeUpdate(utcTimestamp);
@@ -564,7 +577,8 @@ void app::tickMidnight(void) {
     midnightToday -= (midnightToday % 86400);
     uint32_t nextMidnight = midnightToday + 86400 - ah::getTimeOffset(utcTimestamp);
 
-    Timer.onceAt([this]() { tickMidnight(); }, nextMidnight, Scheduler::Type::Midnight);
+    Timer.cancelTimer(this->idTimerMidnight);
+    this->idTimerMidnight = Timer.onceAt([this]() { tickMidnight(); }, nextMidnight, "Midnight");
 
     mSys.loopThroughInverters([this](Inverter* iv) {
         if(iv->restartAtMidnight) {
@@ -730,7 +744,7 @@ void app::onSettingsChanged(const SettingChanges& changes) {
     #if defined(ENABLE_PLUGIN_SYSLOG)
     if (changes.isSet(SettingChange::Syslog)) {
         this->syslog.setup(mConfig->syslog.hostname.empty() ? mConfig->sys.deviceName : mConfig->syslog.hostname, mConfig->syslog.enabled,
-                     mConfig->syslog.ip, mConfig->syslog.port);
+            mConfig->syslog.ip, mConfig->syslog.port);
     }
     #endif
 
@@ -741,8 +755,6 @@ void app::onSettingsChanged(const SettingChanges& changes) {
 
         #if defined(ENABLE_PLUGIN_ZEROEXPORT)
         reconfigureComponent(Component::Type::ZeroExport);
-        if(mConfig->zeroExport.enabled)
-            Timer.everySec(std::bind(&ZeroExport::tickSecond, &zeroExport), Scheduler::Type::ZeroExport);
         #endif
 
         #if defined(ENABLE_PLUGIN_POWERMETER)

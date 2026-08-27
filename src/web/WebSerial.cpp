@@ -18,14 +18,16 @@ WebSerial::WebSerial(Callback send2Websocket)
     , logPending {false}
     , send2Websocket {send2Websocket}
     , networkState {false}
+    , idTimer {Scheduler::InvalidTimerId}
 { }
 
 void WebSerial::setup() {
     // heartbeat
-    Timer.everySec([this]() {
+    Timer.cancelTimer(this->idTimer);
+    this->idTimer = Timer.everySec([this]() {
         if((millis() - this->lastAddTime) > HeartBeatTimeout)
             this->send2Websocket("hb");
-    }, Scheduler::Type::Webserial);
+    }, "Webserial");
 }
 
 void WebSerial::loop() {

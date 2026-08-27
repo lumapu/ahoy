@@ -20,6 +20,9 @@ SunEvents::SunEvents()
     , calculatedTimezoneOffset {0}
     , onUpdateCb {nullptr}
     , onSunriseCb {nullptr}
+
+    , idTimer {Scheduler::InvalidTimerId}
+    , idTimerMqtt {Scheduler::InvalidTimerId}
 {
     this->preventLoopCall = true; // no loop
 }
@@ -75,15 +78,18 @@ void SunEvents::tickCalcSunrise() {
         calculateSunriseSunset(timestamp + 86400, this->calculatedTimezoneOffset, this->lat, this->lon);
 
     uint32_t nxtTrig = this->sunset + this->offsetSecEvening + 60; // set next trigger to communication stop, +60 for safety that it is certain past communication stop
-    Timer.onceAt([this]() { tickCalcSunrise(); }, nxtTrig, Scheduler::Type::Sunrise);
+    Timer.cancelTimer(this->idTimer);
+    this->idTimer = Timer.onceAt([this]() { tickCalcSunrise(); }, nxtTrig, "Sunrise");
 
     if(nullptr != this->onUpdateCb)
         this->onUpdateCb(this->sunrise, this->sunset, this->offsetSecMorning, this->offsetSecEvening);
     nxtTrig = this->sunrise + this->offsetSecMorning + 1; // one second safety to trigger correctly
-    Timer.onceAt([this]() {
+
+    Timer.cancelTimer(this->idTimerMqtt);
+    this->idTimerMqtt = Timer.onceAt([this]() {
         if(nullptr != this->onSunriseCb)
             this->onSunriseCb(this->sunrise, this->sunset, this->offsetSecMorning, this->offsetSecEvening);
-    }, nxtTrig, Scheduler::Type::SunriseMqtt); // trigger on sunrise to update 'dis_night_comm'
+    }, nxtTrig, "Sunrise Mqtt"); // trigger on sunrise to update 'dis_night_comm'
 }
 
 void SunEvents::calculateSunriseSunset(uint32_t utcTs, uint32_t offset, float lat, float lon) {

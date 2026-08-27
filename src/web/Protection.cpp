@@ -13,9 +13,9 @@ Protection::Protection(const std::string pwd)
     , webIp {0, 0, 0, 0}
     , apiIp {0, 0, 0, 0}
     , token {}
-    {
-
-    Timer.everySec([this]() { tickSecond(); }, Scheduler::Type::Protection);
+    , idTimer {Scheduler::InvalidTimerId}
+{
+    this->idTimer = Timer.everySec([this]() { tickSecond(); }, "Protection");
 }
 
 Protection* Protection::getInstance(const std::string pwd) {

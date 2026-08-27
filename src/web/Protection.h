@@ -45,6 +45,7 @@ class Protection {
         std::array<uint8_t, 4> webIp;
         std::array<uint8_t, 4> apiIp;
         std::string token;
+        uint8_t idTimer;
 };
 
 #endif /*__PROTECTION_HPP__*/

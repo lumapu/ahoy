@@ -77,6 +77,8 @@ class HmSystem : public Component {
         uint8_t resetTimeMinute;
 
         MaxPower maxPower;
+
+        uint8_t zeroValuesTimerId;
 };
 
 #endif /*__HMSYSTEM_HPP__*/

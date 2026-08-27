@@ -69,6 +69,7 @@ class Network : public Component {
         bool wifiConnecting;
         bool scanFlag;
         bool initialScanDone;
+        uint8_t idTimerNetwork;
 
         OnNetworkCB onNetworkCB;
 

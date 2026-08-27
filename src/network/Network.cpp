@@ -13,6 +13,7 @@ Network::Network()
     , wifiConnecting { false }
     , scanFlag { true }
     , initialScanDone{ false }
+    , idTimerNetwork {Scheduler::InvalidTimerId}
     , status { NetworkState::DISCONNECTED }
 {
     //NETWORK_SERIAL_SETUP();
@@ -46,9 +47,8 @@ void Network::setup(NetworkConfig&& config, OnNetworkCB onNetworkCB) {
 
 void Network::updateWifiCredentials(const char stationSSID[], const char stationPwd[]) {
     this->config.updateWifiCredentials(std::string(stationSSID), std::string(stationPwd));
-    Timer.once([this]() {
-        begin();
-    }, 1, Scheduler::Type::Network);
+    Timer.cancelTimer(this->idTimerNetwork);
+    this->idTimerNetwork = Timer.once([this]() { begin(); }, 1, "Network");
 }
 
 void Network::loop() {

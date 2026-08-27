@@ -46,7 +46,6 @@ class ZeroExport : public Component, public ConfigRegistry<ZeroExport_Cfg> {
         void setup(SettingZeroExport *cfg, Powermeter *pm, Battery *bat, const std::string mqttTopic, PubMqtt *mqtt);
         void loop();
 
-        void tickSecond();
         void tickMidnight();
 
         void eventAckSetLimit(Inverter *iv);
@@ -56,6 +55,8 @@ class ZeroExport : public Component, public ConfigRegistry<ZeroExport_Cfg> {
         bool onMqttMessage(const std::string& topic, const std::string& payload);
 
     private:
+        void tickSecond();
+
         void eventInverterDataUpdate(const uint8_t index, const AhoyLib::InverterField field, const DataManagement::DataPoint point);
         void eventPowermeterDataUpdate(const uint8_t index, const Powermeter_DataField field, const DataManagement::DataPoint& point);
         void eventBatteryDataUpdate(const uint8_t index, const Battery_DataField field, const DataManagement::DataPoint& point);
@@ -76,6 +77,7 @@ class ZeroExport : public Component, public ConfigRegistry<ZeroExport_Cfg> {
 
         bool isInitialized;
         uint32_t lastRun;
+        uint8_t idTimerSecond;
 
         // Battery* bat;
 

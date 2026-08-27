@@ -34,6 +34,7 @@ ZeroExport::ZeroExport(IApp *app, HmSystem *sys)
     , isInitialized {false}
 
     , lastRun {0}
+    , idTimerSecond {Scheduler::InvalidTimerId}
 
     // , queue {}
     // , queueIdxWrite {0}
@@ -77,6 +78,9 @@ void ZeroExport::setup(SettingZeroExport *cfg, Powermeter *pm, Battery *bat, con
 
         return true; // continue forEachCfg
     });
+
+    Timer.cancelTimer(this->idTimerSecond);
+    this->idTimerSecond = Timer.everySec([this]() { tickSecond(); }, "ZeroExport");
 
     this->isInitialized = true;
 }

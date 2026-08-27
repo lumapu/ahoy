@@ -50,6 +50,9 @@ class SunEvents : public Component {
 
         OnSunEvent onUpdateCb;
         OnSunEvent onSunriseCb;
+
+        uint8_t idTimer;
+        uint8_t idTimerMqtt;
 };
 
 #endif /*__SUNEVENTS_HPP__*/

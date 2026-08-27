@@ -25,6 +25,7 @@ Communication::Communication(IApp& app, HmSystem& sys)
     , serialDebug {false}
     , printWholeTrace {false}
 
+    , inverterIntervalId {Scheduler::InvalidTimerId}
     , radioWaitTimeId {Scheduler::InvalidTimerId}
     , localPayloadBuffer {}
     , firstTry {false}
@@ -46,8 +47,8 @@ void Communication::setup(uint16_t sendInterval, bool serialDebug, bool privacyM
     this->serialDebug = serialDebug;
     this->printWholeTrace = printWholeTrace;
 
-    Timer.resetTickerByType(Scheduler::Type::InverterInterval);
-    Timer.every([this]() { getInverterRequests(); }, sendInterval, Scheduler::Type::InverterInterval);
+    Timer.cancelTimer(this->inverterIntervalId);
+    this->inverterIntervalId = Timer.every([this]() { getInverterRequests(); }, sendInterval, "Inverter Loop");
 
     inverterProcessor.setup(serialDebug, alarmFilterEnabled, alarmFilterCodes, alarmFilterCount);
 

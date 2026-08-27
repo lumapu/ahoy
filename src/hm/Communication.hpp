@@ -143,6 +143,7 @@ class Communication : public CommQueue, public Component {
         bool serialDebug;
         bool printWholeTrace;
 
+        uint8_t inverterIntervalId;
         uint8_t radioWaitTimeId;
         std::array<frame, MaxPayloadEntries> localPayloadBuffer;
         bool firstTry;      // see, if we should do a second try

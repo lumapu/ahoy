@@ -79,7 +79,7 @@ void EthernetEsp32::OnEvent(WiFiEvent_t event) {
             if(NetworkState::CONNECTED != this->status) {
                 if(ARDUINO_EVENT_ETH_CONNECTED == event)
                     WiFi.disconnect();
-                Timer.resetTickerByType(Scheduler::Type::WifiReconnect);
+                Timer.cancelTimer(this->idTimerWifiReconnect);
 
                 this->status = NetworkState::CONNECTED;
             }
@@ -105,7 +105,7 @@ void EthernetEsp32::OnEvent(WiFiEvent_t event) {
 
             // Ethernet is online. Stop the WiFi reconnect ticker that was
             // created during startup, otherwise it re-enables the AP every 30s.
-            Timer.resetTickerByType(Scheduler::Type::WifiReconnect);
+            Timer.cancelTimer(this->idTimerWifiReconnect);
 
             if(this->ap.isEnabled()) {
                 Log.info(DebugPrint::Function::System, "Ethernet got IP - disabling AP");

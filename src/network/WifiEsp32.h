@@ -31,6 +31,7 @@ class WifiEsp32 : public Network {
 
         bool wifiWasConnected;
         uint32_t connectCnt;
+        uint8_t idTimerWifiReconnect;
 };
 
 #endif /*ESP32*/

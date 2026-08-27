@@ -42,6 +42,7 @@ class WebSerial : public Component {
         std::atomic<bool> logPending;
         Callback send2Websocket;
         bool networkState;
+        uint8_t idTimer;
 };
 
 #endif /*FEATURE_WEBSERIAL*/
