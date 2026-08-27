@@ -194,7 +194,7 @@ Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
                 let maxAcPwrDate = (ts_max_ac_pwr) ? toIsoDateStr(new Date(ts_max_ac_pwr * 1000)) : "n/a"
                 let t = ml("span", {}, "&nbsp;&deg;C")
 
-                rssi = (iv.generation <= 2) ? ((val.Status.Rssi == 0) ? 0 : ((val.Status.Rssi > -64) ? "better ( -64 dbm)" : "weaker ( -64 dbm)")) : val.Status.Rssi
+                rssi = (iv.generation <= 2) ? ((val.Status.Rssi == 0) ? 0 : ((val.Status.Rssi > -64) ? "better (-64 dbm)" : "weaker (-64 dbm)")) : val.Status.Rssi
                 const ivRssi = (val.Status.RssiIv === undefined || val.Status.RssiIv <= -128) ? "n/a" : val.Status.RssiIv
 
                 const has3phaseAc = (val.Ac.Voltage_1N !== undefined) && (val.Ac.Voltage_2N !== undefined) && (val.Ac.Voltage_3N !== undefined)
