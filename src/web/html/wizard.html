@@ -199,9 +199,9 @@ Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
                     ml("h2", {}, "{#PRIVACY_SETTINGS}"),
                     ml("div", {class: "row my-2"}, [
                         ml("div", {class: "col-10 a-c p-2"}, "{#ONLINE_UPDATE}"),
-                        ml("div", {class: "col-2 p-2"}, checkbox("update", null, true)),
+                        ml("div", {class: "col-2 p-2"}, checkbox("update", null, true))/*,
                         ml("div", {class: "col-10 a-c p-2"}, "{#ANONYMOUS_STATISTICS}"),
-                        ml("div", {class: "col-2 p-2"}, checkbox("stats", null, true))
+                        ml("div", {class: "col-2 p-2"}, checkbox("stats", null, true))*/
                     ]),
                     ml("div", {class: "row my-2"}, btn("{#FINISH}", () => {
                         api("api/setup", "set_privacy", {

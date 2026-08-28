@@ -217,13 +217,28 @@ void WebServer::setup(Settings::Config *config
                         this->ws.text(clientId, "[{\"level\":\"I\",\"ts\":0,\"func\":\"System\",\"msg\":\"connected\"}]");
                     }
                     #endif
-                }
-                else if(wsType == "console_settings") {
+                } else if(wsType == "console_settings") {
                     #if defined (FEATURE_WEBSERIAL)
                     if(!json["level"].isNull())
                         Log.setLogLevel(static_cast<DebugPrint::Level>(json["level"].as<uint8_t>()));
                     if(!json["filter"].isNull())
                         Log.setFunctionFilter(json["filter"].as<JsonArray>());
+                    #endif
+
+                } else if(wsType == "command") {
+                    #if defined (FEATURE_WEBSERIAL)
+                    if(!json["cmd"].isNull()) {
+                        std::string_view cmd = json["cmd"].as<std::string_view>();
+                        if(cmd == "reboot") {
+                            this->ws.closeAll();
+                            mApp->setRebootFlag();
+                        } else if(cmd.substr(0, 5) == "catch") {
+                            uint8_t id = cmd[5] - '0';
+                            Inverter* iv = mSys->findInverterById(id);
+                            if(iv && !iv->cmtSearch.active)
+                                iv->cmtSearch.start(iv->getRadio()->getChannelRange());
+                        }
+                    }
                     #endif
 
                 } else if (wsType == "live") {
