@@ -247,11 +247,6 @@ void app::setup() {
                         mMqtt.setPowerLimitAck(iv);
                 #endif
             },
-            #else
-            nullptr,
-            #endif /*defined(ENABLE_PLUGIN_ZEROEXPORT) || defined(ENABLE_MQTT)*/
-
-            #if defined(ENABLE_PLUGIN_ZEROEXPORT) && defined(ENABLE_MQTT)
             [this] (Inverter *iv) {
                 zeroExport.eventAckSetPower(iv);
             },
@@ -259,10 +254,9 @@ void app::setup() {
                 zeroExport.eventAckSetReboot(iv);
             }
             #else
-            nullptr, nullptr
-            #endif /*ENABLE_PLUGIN_ZEROEXPORT*/
+            nullptr,nullptr, nullptr
+            #endif /*ENABLE_PLUGIN_ZEROEXPORT  || ENABLE_MQTT*/
         );
-
     });
 
     registerComponent(&this->sunEvents, [this]() {

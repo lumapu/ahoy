@@ -56,6 +56,37 @@ class Inverter : public HmInverterCommunication, AhoyInverterStats {
         static constexpr uint8_t MaxGridArrayLength = 150;
         using AlarmEntry = AhoyAlarmParser::AlarmEntry;
 
+        struct CmtSearch {
+            static constexpr uint32_t LoopInterval = 1000; // [ms]
+            CmtSearch()
+                : active { false }
+                , curChannel { 0 }
+                , stopChannel { 0 }
+            {}
+
+            void start(std::pair<uint8_t,uint8_t> range) {
+                this->active = true;
+                this->curChannel = range.first;
+                this->stopChannel = range.second;
+            }
+
+            void stop() {
+                this->active = false;
+            }
+
+            uint8_t getChannel() {
+                uint8_t retval = this->curChannel;
+                if(++this->curChannel > this->stopChannel)
+                    stop();
+
+                return std::min(retval, this->stopChannel); // prevent overflow
+            }
+
+            bool active;
+            uint8_t curChannel;
+            uint8_t stopChannel;
+        };
+
     public:
         Inverter(const AhoyLib::HmSerial &serial);
         virtual ~Inverter() = default;
@@ -74,7 +105,7 @@ class Inverter : public HmInverterCommunication, AhoyInverterStats {
         const AhoyLib::HmSerial& getRadioId() const;
 
         void printHeuristicsStatus() const;
-        void send(const HmPacketId pid, const uint8_t sub);
+        void send(const HmPacketId pid, uint8_t sub);
         void setChannelHoppingMode(bool enable);
 
         bool hasIndex() const;
@@ -152,6 +183,7 @@ class Inverter : public HmInverterCommunication, AhoyInverterStats {
         #endif
 
         static bool readGrid;
+        CmtSearch cmtSearch;
 
         uint16_t mDtuRxCnt = 0;
         uint16_t mDtuTxCnt = 0;

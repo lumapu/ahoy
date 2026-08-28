@@ -479,34 +479,6 @@ class app : public IApp, ComponentControl {
             #endif
         }
 
-        bool cmtSearch(uint8_t index, uint8_t toCh) override {
-            bool retval = false;
-            #if defined(ESP32)
-            mSys.loopThroughInverters([this, index, toCh, &retval](Inverter* iv) {
-                if(iv->getIndex() == index) {
-                    auto cmt = mSys.getRadio(Radio::Type::CMT);
-                    if(cmt) {
-                        cmt->catchInverter(iv, toCh);
-                        retval = true;
-                    }
-                }
-            });
-            #endif
-
-            return retval;
-        }
-
-        void cmtCatchFromCh(uint8_t index, uint8_t fromCh) override {
-            #if defined(ESP32)
-            mSys.loopThroughInverters([this, index, fromCh](Inverter* iv) {
-                if(iv->getIndex() == index) {
-                    auto cmt = mSys.getRadio(Radio::Type::CMT);
-                    if(cmt)
-                        cmt->catchInverterFromCh(iv, fromCh, iv->getCmtFrequencyIndex());
-                }
-            });
-            #endif
-        }
 
         uint8_t getNrfIrqPin(void) {
             return mConfig->nrf.pinIrq;

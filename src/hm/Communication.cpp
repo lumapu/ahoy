@@ -42,7 +42,9 @@ Communication::Communication(IApp& app, HmSystem& sys)
     , printSequenceDuration {false}
 {}
 
-void Communication::setup(uint16_t sendInterval, bool serialDebug, bool privacyMode, bool printWholeTrace, bool alarmFilterEnabled, const uint16_t* alarmFilterCodes, uint8_t alarmFilterCount, Listener cbApcAck, Listener cbPowerAck, Listener cbRebootAck) {
+void Communication::setup(uint16_t sendInterval, bool serialDebug, bool privacyMode, bool printWholeTrace, bool alarmFilterEnabled, const uint16_t* alarmFilterCodes, uint8_t alarmFilterCount,
+    Listener cbApcAck, Listener cbPowerAck, Listener cbRebootAck)
+{
     this->privacyMode = privacyMode;
     this->serialDebug = serialDebug;
     this->printWholeTrace = printWholeTrace;
@@ -239,18 +241,25 @@ void Communication::stateCheckFrames(QueueElement *q) {
 
         if(!q->iv->hasFragment()) {
             if(q->iv->isRadioType(Radio::Type::CMT)) {
-                #if defined(ESP32)
-                if(q->iv->autoCatch++ > 5) {
-                    q->iv->autoCatch = 0;
-                    uint8_t toChannel = q->iv->getCmtFrequencyIndex();
+                if(!q->iv->cmtSearch.active) {
+                    if(++q->iv->autoCatch > 5) {
+                        uint8_t toChannel = q->iv->getCmtFrequencyIndex();
 
-                    if(!q->iv->getRadio()->switchFrequencyFromBootCh(q->iv, toChannel))
-                        Log.error(DebugPrint::Function::Inverter, "(#%d) switch frequency failed!", q->iv->getIndex());
-
-                    // send the command on the current channel, too
-                    q->iv->getRadio()->switchFrequencyCh(q->iv, toChannel, toChannel);
+                        if(q->iv->autoCatch == 6) {
+                            Log.info(DebugPrint::Function::Inverter, "switch: boot");
+                            if(!q->iv->getRadio()->switchFrequencyFromBootCh(q->iv, toChannel))
+                                Log.error(DebugPrint::Function::Inverter, "(#%d) switch frequency failed!", q->iv->getIndex());
+                        } else {
+                            // send the command on the current channel, too
+                            Log.info(DebugPrint::Function::Inverter, "switch: %d, auto: %d", toChannel, q->iv->autoCatch);
+                            if(q->iv->getRadio()->switchFrequencyCh(q->iv, toChannel, toChannel))
+                                q->iv->autoCatch = 0;
+                        }
+                    }
+                } else {
+                    // add next search channel, to speed up -> the normal intervall can be quite slow
+                    requestInverter(q->iv);
                 }
-                #endif
             } else {
                 q->iv->heuristics.setRetriesBad();
 
@@ -411,8 +420,8 @@ bool Communication::onRfVersionResponse(packet_t* p, QueueElement* q) {
 }
 
 bool Communication::onChannelChange(packet_t* p, QueueElement* q) {
-    Log.info(DebugPrint::Function::Inverter, "got channel change response!");
     closeRequest(q, true);
+    q->iv->cmtSearch.stop();
     return true; // don't wait for empty buffer
 }
 

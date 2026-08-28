@@ -16,9 +16,6 @@ CmtRadio::CmtRadio(SettingCmt *cfg)
     , rqstGetRx {false}
     , sendMillis {0}
     , hoppingMillis {0}
-    , catchIv {nullptr}
-    , catchIvCh {0}
-    , catchIvToCh {0}
     , catchForceChannel {false}
     , hoppingActive {false}
     , channelHoppingPosition {nullptr}
@@ -42,7 +39,6 @@ void CmtRadio::loop() {
     if(!this->cmt.hasPendingTx()
         //&& !this->isMultiFrameActive()
         && !this->hoppingActive
-        && (nullptr == this->catchIv)
         && !this->irqRcvd
         && !this->rqstGetRx)
         return;
@@ -70,10 +66,6 @@ void CmtRadio::loop() {
         }
     }
 
-    if(nullptr != this->catchIv) {
-        if(this->cmt.isTxReady())
-            catchInverterLoop();
-    }
 
     if((!this->irqRcvd) && (!this->rqstGetRx)) {
         #if defined(ENABLE_COMPONENT_TIMER)
@@ -110,7 +102,7 @@ void CmtRadio::send(Inverter *iv, const HmPacketId pid, const uint8_t sub, const
 
     this->request.begin(sn, pid, sub, sub2, [this, iv, pid](const uint8_t* payload, const uint8_t len) {
         // inverters have maybe different settings regarding frequency, switch only while not searching for inverter
-        if((nullptr == this->catchIv) && !this->catchForceChannel)
+        if(!this->catchForceChannel)
             this->cmt.switchChannel(iv->getCmtFrequencyIndex());
 
         this->catchForceChannel = false;
@@ -161,14 +153,21 @@ bool CmtRadio::switchFrequencyFromBootCh(Inverter *iv, uint8_t toCh) {
     if(!isChipConnected())
         return false;
 
+    if(!this->cmt.isTxReady())
+        return false;
+
     this->catchForceChannel = true;
     this->cmt.switchChannel(this->cmt.getBootCh());
     send(iv, HmPacketId::ChannelChange, toCh);
     this->cmt.switchChannel(toCh);
+
     return true;
 }
 
 bool CmtRadio::switchFrequencyCh(Inverter *iv, uint8_t fromCh, uint8_t toCh) {
+    if(!this->cmt.isTxReady())
+        return false;
+
     const uint8_t maxCh = this->cmt.getMaxChannels();
     if(fromCh >= maxCh || toCh >= maxCh) {
         Log.error(DebugPrint::Function::Inverter, "Channel %d/%d exceeds max %d", fromCh, toCh, maxCh);
@@ -181,48 +180,19 @@ bool CmtRadio::switchFrequencyCh(Inverter *iv, uint8_t fromCh, uint8_t toCh) {
     return true;
 }
 
-void CmtRadio::catchInverterFromCh(Inverter *iv, uint8_t fromCh, uint8_t toCh) {
-    if(!isChipConnected())
-        return;
 
-    Log.info(DebugPrint::Function::Inverter, "from ch: %d, to ch: %d", fromCh, toCh);
-    this->catchForceChannel = true; // prevent switching automatically during send
-    this->cmt.switchChannel(fromCh);
-    send(iv, HmPacketId::ChannelChange, toCh);
+void CmtRadio::switchChannel(uint8_t channel, bool force) {
+    const uint8_t maxCh = this->cmt.getMaxChannels();
+    this->catchForceChannel = force;
+    this->cmt.switchChannel(std::min(channel, maxCh));
 }
 
-void CmtRadio::catchInverter(Inverter *iv, uint8_t toCh) {
-    if(!isChipConnected())
-        return;
-
-    this->catchIv = iv;
-    this->catchIvCh = 1;
-    this->catchIvToCh = toCh;
-
-    Log.info(DebugPrint::Function::Inverter,
-        "Catch scan %.2f-%.2f MHz, target %.2f MHz",
-        this->cmt.channel2FreqMHz(0),
-        this->cmt.channel2FreqMHz(this->cmt.getMaxChannels() - 1),
-        this->cmt.channel2FreqMHz(toCh));
-
-    this->cmt.switchChannel(0);
-    send(iv, HmPacketId::ChannelChange, toCh);
-}
-
-void CmtRadio::catchInverterLoop() {
-    const uint8_t scanEnd = this->cmt.getMaxChannels();
-
-    this->cmt.switchChannel(this->catchIvCh);
-    send(this->catchIv, HmPacketId::ChannelChange, catchIvToCh);
-
-    if(++this->catchIvCh >= scanEnd) {
-        this->cmt.switchChannel(this->catchIvToCh);
-        this->catchIv = nullptr;
-    }
-}
-
-std::pair<uint16_t,uint16_t> CmtRadio::getFreqRangeMhz(void) {
+std::pair<uint16_t,uint16_t> CmtRadio::getFreqRangeMhz() {
     return this->cmt.getFreqRangeMhz();
+}
+
+std::pair<uint8_t,uint8_t> CmtRadio::getChannelRange() {
+    return {0, this->cmt.getMaxChannels()};
 }
 
 void CmtRadio::setRegion(uint8_t region) {

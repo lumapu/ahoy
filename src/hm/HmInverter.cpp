@@ -106,7 +106,10 @@ void Inverter::tickSend(SendCallback cb) {
             }
         }
 
-        if(0 == info.firmwareVersion) {
+        if(isRadioType(Radio::Type::CMT) && this->cmtSearch.active) {
+            cb(HmPacketId::ChannelChange, this->cmtSearch.getChannel());
+            return; // do execute other commands while search is active
+        } else if(0 == info.firmwareVersion) {
             cb(HmPacketId::StatusAndCommand, static_cast<uint8_t>(HmSubCmd::InverterDevInform_All));    // get firmware version
         } else if(stats.activePowerLimit.first == 0xffff) { // firmware version has to be read first to determine the payload length
             cb(HmPacketId::StatusAndCommand, static_cast<uint8_t>(HmSubCmd::SystemConfigPara));         // power limit info
@@ -231,7 +234,7 @@ void Inverter::printHeuristicsStatus() const {
     Log.info(DebugPrint::Function::Inverter, "(#%d) Radio infos: t: %d, s: %d, f: %d, n: %d | p: %d", this->index, this->radioStatistics.txCnt, this->radioStatistics.rxSuccess, this->radioStatistics.rxFail, this->radioStatistics.rxFailNoAnswer, powerLevel);
 }
 
-void Inverter::send(const HmPacketId pid, const uint8_t sub) {
+void Inverter::send(const HmPacketId pid, uint8_t sub) {
     auto r = radio.lock();
     if(r) {
         uint32_t sub2 = 0;
@@ -246,7 +249,11 @@ void Inverter::send(const HmPacketId pid, const uint8_t sub) {
             {
                 sub2 = (this->powerLimitSetPoint.first << 16) | (this->powerLimitSetPoint.second);
             }
+        } else if(HmPacketId::ChannelChange == pid) {
+            r->switchChannel(sub, true); // change send channel
+            sub = getCmtFrequencyIndex(); // set channel to target for the payload
         }
+
         r->send(this, pid, sub, sub2);
     }
 }

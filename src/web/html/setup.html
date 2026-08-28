@@ -673,7 +673,6 @@ Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
                     o.cmd = "cmt_search"
                     o.token = "*"
                     o.id = obj.pos
-                    o.to_ch = document.getElementById("freq").value;
 
                     getAjax("/api/ctrl", (ob) => {
                         if(ob.success == true)

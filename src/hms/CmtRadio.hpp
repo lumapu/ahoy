@@ -32,10 +32,9 @@ class CmtRadio : public Radio {
         bool switchFrequencyFromBootCh(Inverter *iv, uint8_t toCh) override;
         bool switchFrequencyCh(Inverter *iv, uint8_t fromCh, uint8_t toCh) override;
 
-        void catchInverterFromCh(Inverter *iv, uint8_t fromCh, uint8_t toCh) override;
-        void catchInverter(Inverter *iv, uint8_t toCh) override;
-        void catchInverterLoop();
-        std::pair<uint16_t,uint16_t> getFreqRangeMhz(void) override;
+        void switchChannel(uint8_t channel, bool force) override;
+        std::pair<uint16_t,uint16_t> getFreqRangeMhz() override;
+        std::pair<uint8_t,uint8_t> getChannelRange() override;
         void setRegion(uint8_t region) override;
 
         String describeRxChannel(uint8_t ch, int8_t rssi) override;
@@ -56,9 +55,6 @@ class CmtRadio : public Radio {
         uint32_t sendMillis;
         uint32_t hoppingMillis;
 
-        Inverter *catchIv;
-        uint8_t catchIvCh;
-        uint8_t catchIvToCh;
         bool catchForceChannel;
         bool hoppingActive;
         uint8_t* channelHoppingPosition;

@@ -410,13 +410,15 @@ class RestApi {
                 obj[F("wired")]        = false;
             #endif
 
-            obj[F("wifi_rssi")]   = (WiFi.status() != WL_CONNECTED) ? 0 : WiFi.RSSI();
-            obj[F("ts_uptime")]   = Timer.getUptime();
-            obj[F("ts_now")]      = Timer.getTimestamp();
-            obj[F("version")]     = String(VERSION_STRING);
-            obj[F("build")]       = String(AUTO_GIT_HASH);
-            obj[F("env")]         = String(ENV_NAME);
-            obj[F("host")]        = mConfig->sys.deviceName;
+            const uint32_t utc = Timer.getTimestamp();
+            obj["wifi_rssi"]   = (WiFi.status() != WL_CONNECTED) ? 0 : WiFi.RSSI();
+            obj["ts_uptime"]   = Timer.getUptime();
+            obj["ts_now"]      = utc;
+            obj["ts_offs"]     = ah::getTimeOffset(utc);
+            obj["version"]     = String(VERSION_STRING);
+            obj["build"]       = String(AUTO_GIT_HASH);
+            obj["env"]         = String(ENV_NAME);
+            obj["host"]        = mConfig->sys.deviceName;
             if(nullptr != request)
                 obj["menu_prot"]   = this->app->isProtected(request->client()->remoteIP().toString().c_str(), "", true);
             else if(nullptr != ip)
@@ -426,7 +428,6 @@ class RestApi {
             obj["cst_lnk"]     = mConfig->web.customLink;
             obj["cst_lnk_txt"] = mConfig->web.customLinkText;
             obj["region"]      = mConfig->sys.region;
-            obj["timezone"]    = mConfig->sys.timezone;
             obj["online_update"]  = mConfig->sys.onlineUpdate;
 
             #if defined(ENABLE_PLUGIN_POWERMETER)
@@ -1109,12 +1110,13 @@ class RestApi {
                 else if(cmd == "reset_rtc")
                     this->app->resetRtcMemory();
                 else if(cmd == "cmt_search") {
-                    if(!this->app->cmtSearch(jsonIn[F("id")], jsonIn[F("to_ch")])) {
-                        jsonOut[F("error")] = F("ERR_INVERTER_NOT_FOUND");
+                    Inverter* iv = this->sys->findInverterById(jsonIn["id"]);
+                    if(iv && !iv->cmtSearch.active) {
+                        iv->cmtSearch.start(iv->getRadio()->getChannelRange());
+                    } else {
                         retval = false;
+                        jsonOut[F("error")] = F("ERROR_SEARCH");
                     }
-                } else if(cmd == "catch_from_ch") {
-                    this->app->cmtCatchFromCh(jsonIn[F("id")], jsonIn[F("from_channel")]);
                 }
                 #if defined(ENABLE_PLUGIN_BATTERY)
                 else if(cmd == "bat_state_toggle") {
