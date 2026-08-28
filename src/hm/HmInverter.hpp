@@ -41,6 +41,7 @@ class Inverter : public HmInverterCommunication, AhoyInverterStats {
         static constexpr uint16_t StatusOffThresholdSeconds = 5*60;
         static constexpr uint16_t InactivePowerthresholdWatt = 0;
         static constexpr uint16_t GetLossRateInterval = 10;
+        static constexpr uint32_t RfFwNoIvRssi = 0x00B0010A;
 
         enum class InverterStatus : uint8_t {
             Off,
