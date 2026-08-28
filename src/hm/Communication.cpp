@@ -410,6 +410,12 @@ bool Communication::onRfVersionResponse(packet_t* p, QueueElement* q) {
     return true; // don't wait for empty buffer
 }
 
+bool Communication::onChannelChange(packet_t* p, QueueElement* q) {
+    Log.info(DebugPrint::Function::Inverter, "got channel change response!");
+    closeRequest(q, true);
+    return true; // don't wait for empty buffer
+}
+
 bool Communication::onGridProfileResponse(packet_t* p, QueueElement* q) {
     closeRequest(q, parseGridProfileAck(p, q));
     return true; // don't wait for empty buffer

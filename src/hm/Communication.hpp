@@ -101,6 +101,7 @@ class Communication : public CommQueue, public Component {
         bool onGetInfoResponse(packet_t* p, QueueElement* q);
         bool onDevCtrlResponse(packet_t* p, QueueElement* q);
         bool onRfVersionResponse(packet_t* p, QueueElement* q);
+        bool onChannelChange(packet_t* p, QueueElement* q);
         bool onGridProfileResponse(packet_t* p, QueueElement* q);
         bool onIvRssiResponse(packet_t* p, QueueElement* q);
 
@@ -127,6 +128,7 @@ class Communication : public CommQueue, public Component {
             { static_cast<uint8_t>(HmPacketId::StatusAndCommand) + ALL_FRAMES, &Communication::onGetInfoResponse     },
             { static_cast<uint8_t>(HmPacketId::ControlCommand)   + ALL_FRAMES, &Communication::onDevCtrlResponse     },
             { static_cast<uint8_t>(HmPacketId::GetIvRFVersion)   + ALL_FRAMES, &Communication::onRfVersionResponse   },
+            { static_cast<uint8_t>(HmPacketId::ChannelChange)    + ALL_FRAMES, &Communication::onChannelChange       },
             { static_cast<uint8_t>(HmPacketId::WriteGridProfile) + ALL_FRAMES, &Communication::onGridProfileResponse },
             { static_cast<uint8_t>(HmPacketId::IvRssi)           + ALL_FRAMES, &Communication::onIvRssiResponse      },
         };

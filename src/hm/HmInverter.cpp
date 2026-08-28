@@ -128,8 +128,6 @@ void Inverter::tickSend(SendCallback cb) {
             cb(HmPacketId::StatusAndCommand, static_cast<uint8_t>(HmSubCmd::GetLossRate));
 
             // RF FW 0.176.1.10 does not answer the IvRssi request.
-            constexpr uint32_t RfFwNoIvRssi = 0x00B0010A;
-            #warning constexpr in header schieben!
             if(info.radioFirmwareVersion != RfFwNoIvRssi)
                 cb(HmPacketId::IvRssi, 0);
 
