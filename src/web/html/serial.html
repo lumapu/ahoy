@@ -276,7 +276,7 @@ Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
                 }
 
                 document.getElementById("match-count").textContent = regex ? `${matchCount}` : ""
-                document.getElementById("line-count").textContent = `${buffer.length} / ${totalReceived}`
+                document.getElementById("line-count").textContent = (limit) ? `${buffer.length} / ${MAX_LINES}` : `${totalReceived}`
 
 
                 if (limit && buffer.length > MAX_LINES) {
