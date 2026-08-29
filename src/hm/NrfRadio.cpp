@@ -241,18 +241,22 @@ bool NrfRadio::isChipConnected(void) const {
     return this->nrf24->isChipConnected();
 }
 
-void NrfRadio::send(Inverter *iv, const HmPacketId pid, const uint8_t sub, const uint32_t sub2) {
+void NrfRadio::send(Inverter *iv, const HmPacketId pid, const PacketArgs& args) {
     uint8_t* sn = iv->info.serial.b;
 
     this->nrfIsInRxMode = false;
     this->rxReady = false;
     this->activePid = pid;
-    this->request.begin(sn, pid, sub, sub2, [this, iv, pid, sub](const uint8_t* payload, const uint8_t len) {
+    this->request.begin(sn, pid, args, [&](const uint8_t* payload, const uint8_t len) {
         this->nrf24->setPALevel(iv->getPowerLevel() & 0x03);
         this->txChannelIndex = iv->heuristics.getRfTxChannelId();
 
         // retransmits have sub commands greater than 0x80 and of packet type 0x15
-        bool isRetransmit = ((HmPacketId::StatusAndCommand == pid) && ((sub & ALL_FRAMES) == ALL_FRAMES));
+        bool isRetransmit = false;
+        if(HmPacketId::StatusAndCommand == pid) {
+            const auto& p = std::get<HmPacket::StatusCommandArgs>(args);
+            isRetransmit = ((p.sub & ALL_FRAMES) == ALL_FRAMES);
+        }
 
         if(this->serialDebug) {
             /*if(!isRetransmit) {
@@ -260,14 +264,14 @@ void NrfRadio::send(Inverter *iv, const HmPacketId pid, const uint8_t sub, const
                 DBGPRINT(String(mTxSetupTime));
                 DBGPRINTLN("ms");
             }*/
-            char msg[300];
-            uint8_t pos = snprintf(msg, 300, "(#%d) TX %d CH %2d, %d ret. | ", iv->getIndex(), len, mRfChLst[this->txChannelIndex], this->txRetriesNext);
+            char msg[120];
+            uint8_t pos = snprintf(msg, 120, "(#%d) TX %d CH %2d, %d ret. | ", iv->getIndex(), len, mRfChLst[this->txChannelIndex], this->txRetriesNext);
 
 
             if(this->printWholeTrace)
-                Util::dumpPayload(&msg[pos], 300 - pos, payload, len, ((this->privacyMode) ? Util::DumpMode::PrivateSerial : Util::DumpMode::Serial));
+                Util::dumpPayload(&msg[pos], 120 - pos, payload, len, ((this->privacyMode) ? Util::DumpMode::PrivateSerial : Util::DumpMode::Serial));
             else
-                snprintf(&msg[pos], 300 - pos, "%02X %02X %02X", payload[0], payload[10], payload[9]);
+                snprintf(&msg[pos], 120 - pos, "%02X %02X %02X", payload[0], payload[10], payload[9]);
 
             Log.info(DebugPrint::Function::Inverter, msg);
         }

@@ -30,6 +30,8 @@ class Communication : public CommQueue, public Component {
     private: /* types */
         using InverterStatus = Inverter::InverterStatus;
         using FrameHandler = bool (Communication::*)(packet_t*, QueueElement*);
+        using TxAction = Inverter::TxAction;
+        using TxActionPair = Inverter::TxActionPair;
 
         struct FrameHandlerAssign {
             uint8_t cmd;

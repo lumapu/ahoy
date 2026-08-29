@@ -97,10 +97,10 @@ bool CmtRadio::isChipConnected(void) const {
     return this->cmtAvail;
 }
 
-void CmtRadio::send(Inverter *iv, const HmPacketId pid, const uint8_t sub, const uint32_t sub2 = 0) {
+void CmtRadio::send(Inverter *iv, const HmPacketId pid, const PacketArgs& args) {
     uint8_t* sn = iv->info.serial.b;
 
-    this->request.begin(sn, pid, sub, sub2, [this, iv, pid](const uint8_t* payload, const uint8_t len) {
+    this->request.begin(sn, pid, args, [&](const uint8_t* payload, const uint8_t len) {
         // inverters have maybe different settings regarding frequency, switch only while not searching for inverter
         if(!this->catchForceChannel)
             this->cmt.switchChannel(iv->getCmtFrequencyIndex());
@@ -108,13 +108,16 @@ void CmtRadio::send(Inverter *iv, const HmPacketId pid, const uint8_t sub, const
         this->catchForceChannel = false;
 
         if(this->serialDebug) {
-            char msg[300];
-            uint8_t pos = snprintf(msg, 300, "(#%d) TX %.2fMhz | %d ret. | ", iv->getIndex(), this->cmt.getFreqKhz()/1000.0f, this->txRetriesNext);
+            char msg[130];
+            uint32_t freqKhz = this->cmt.getFreqKhz();
+            uint32_t mhz = freqKhz / 1000;
+            uint32_t khzPart = (freqKhz % 1000) / 10;
+            uint8_t pos = snprintf(msg, 130, "(#%d) TX %u.%02uMHz | %d ret. | ", iv->getIndex(), mhz, khzPart, this->txRetriesNext);
 
             if(this->printWholeTrace)
-                Util::dumpPayload(&msg[pos], 300 - pos, payload, len, ((this->privacyMode) ? Util::DumpMode::PrivateSerial : Util::DumpMode::Serial));
+                Util::dumpPayload(&msg[pos], 130 - pos, payload, len, ((this->privacyMode) ? Util::DumpMode::PrivateSerial : Util::DumpMode::Serial));
             else
-                snprintf(&msg[pos], 300 - pos, "%02X %02X %02X", payload[0], payload[10], payload[9]);
+                snprintf(&msg[pos], 130 - pos, "%02X %02X %02X", payload[0], payload[10], payload[9]);
 
             Log.info(DebugPrint::Function::Inverter, msg);
         }
@@ -126,7 +129,7 @@ void CmtRadio::send(Inverter *iv, const HmPacketId pid, const uint8_t sub, const
             channelHoppingPattern[1] = iv->getCmtFrequencyIndex();
             channelHoppingPattern[2] = iv->getCmtFrequencyIndex() + 1;
         } else
-            this->hoppingMillis = 0xffffffff;
+            this->hoppingMillis = UINT32_MAX;
         this->hoppingActive = iv->hasChannelHopping;
 
         uint8_t txPowerLevel = iv->getPowerLevel();
@@ -158,7 +161,7 @@ bool CmtRadio::switchFrequencyFromBootCh(Inverter *iv, uint8_t toCh) {
 
     this->catchForceChannel = true;
     this->cmt.switchChannel(this->cmt.getBootCh());
-    send(iv, HmPacketId::ChannelChange, toCh);
+    send(iv, HmPacketId::ChannelChange, HmPacket::ChannelChangeArgs{toCh});
     this->cmt.switchChannel(toCh);
 
     return true;
@@ -176,7 +179,7 @@ bool CmtRadio::switchFrequencyCh(Inverter *iv, uint8_t fromCh, uint8_t toCh) {
 
     this->catchForceChannel = true;
     this->cmt.switchChannel(fromCh);
-    send(iv, HmPacketId::ChannelChange, toCh);
+    send(iv, HmPacketId::ChannelChange, HmPacket::ChannelChangeArgs{toCh});
     return true;
 }
 
@@ -201,7 +204,10 @@ void CmtRadio::setRegion(uint8_t region) {
 
 String CmtRadio::describeRxChannel(uint8_t ch, int8_t rssi) {
     char buf[20];
-    snprintf(buf, 20, "%.2FMHz | %ddBm", this->cmt.channel2FreqMHz(ch), rssi);
+    uint32_t freqKhz = this->cmt.getFreqKhz(ch);
+    uint32_t mhz = freqKhz / 1000;
+    uint32_t khzPart = (freqKhz % 1000) / 10;
+    snprintf(buf, 20, "%u.%02uMHz | %ddBm", mhz, khzPart, rssi);
 
     return String(buf);
 };

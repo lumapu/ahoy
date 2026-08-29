@@ -84,85 +84,69 @@ void Inverter::reset() {
     this->status = InverterStatus::Off;
 }
 
-void Inverter::tickSend(SendCallback cb) {
+Inverter::TxActionPair Inverter::getNextRequests() {
     auto r = this->radio.lock();
-    if(!r)
-        return;
+    if (!r) return {NoAction, NoAction};
 
-    if(mDevControlRequest) {
+    if (mDevControlRequest) {
         mDevControlRequest = false;
-        if(InverterStatus::Off != status) {
-            cb(HmPacketId::ControlCommand, devControlCmd);
+        if (InverterStatus::Off != status) {
+            uint8_t cmd = devControlCmd;
             devControlCmd = static_cast<uint8_t>(HmSubCmd::InitDataState);
-        } else if(InverterStatus::Standby != status)
+            return {{HmPacketId::ControlCommand, cmd}, NoAction};
+        }
+        if (InverterStatus::Standby != status) {
             Log.warn(DebugPrint::Function::Inverter, "Inverter is not avail");
-    } else if (AhoyLib::Generation::MI != info.generation) { // HM / HMS / HMT
-        mGetLossInterval++;
-        if(r && r->isSupported(AhoyLib::Generation::HM)) {
-            // get live data until quality reaches maximum
-            if(!heuristics.isTxAtMax()) {
-                cb(HmPacketId::StatusAndCommand, static_cast<uint8_t>(HmSubCmd::RealTimeRunData_Debug));    // get live data
-                return;
-            }
         }
-
-        if(isRadioType(Radio::Type::CMT) && this->cmtSearch.active) {
-            cb(HmPacketId::ChannelChange, this->cmtSearch.getChannel());
-            return; // do execute other commands while search is active
-        } else if(0 == info.firmwareVersion) {
-            cb(HmPacketId::StatusAndCommand, static_cast<uint8_t>(HmSubCmd::InverterDevInform_All));    // get firmware version
-        } else if(stats.activePowerLimit.first == 0xffff) { // firmware version has to be read first to determine the payload length
-            cb(HmPacketId::StatusAndCommand, static_cast<uint8_t>(HmSubCmd::SystemConfigPara));         // power limit info
-        } else if(static_cast<uint8_t>(HmSubCmd::InitDataState) != devControlCmd) {
-            cb(HmPacketId::ControlCommand, devControlCmd);            // custom command which was received by API
-            devControlCmd = static_cast<uint8_t>(HmSubCmd::InitDataState);
-            mGetLossInterval = 1;
-            return;
-        } else if((alarmLastProcessedIndex != alarmLastReceivedIndex) && (alarmLastReceivedIndex != 0)) {
-            cb(HmPacketId::StatusAndCommand, static_cast<uint8_t>(HmSubCmd::AlarmData));                // get last alarms
-        }  else if(0 == info.hardwareVersion) {
-            cb(HmPacketId::StatusAndCommand, static_cast<uint8_t>(HmSubCmd::InverterDevInform_Simple)); // get hardware version
-        } else if(0 == info.radioHardwareVersion) {
-            cb(HmPacketId::GetIvRFVersion, 0);
-        } else if((0 == this->gridLen) && this->readGrid) { // read grid profile
-            cb(HmPacketId::StatusAndCommand, static_cast<uint8_t>(HmSubCmd::GridOnProFilePara));
-        } else if (mGetLossInterval > GetLossRateInterval) { // get loss rate
-            mGetLossInterval = 1;
-            cb(HmPacketId::StatusAndCommand, static_cast<uint8_t>(HmSubCmd::GetLossRate));
-
-            // RF FW 0.176.1.10 does not answer the IvRssi request.
-            if(info.radioFirmwareVersion != RfFwNoIvRssi)
-                cb(HmPacketId::IvRssi, 0);
-
-            return;
-        } /*else if(this->writeGridRequest) {
-            this->writeGridRequest = false;
-            cb(static_cast<uint8_t>(HmSubCmd::SetGridProfile), false);
-        }*/
-
-        cb(HmPacketId::StatusAndCommand, static_cast<uint8_t>(HmSubCmd::RealTimeRunData_Debug)); // get live data
+        return {NoAction, NoAction};
     }
-    #if defined(GENERATION_MI_SUPPORT)
-    else { // MI
-        cb(((info.getType() == AhoyInverterInfo::Type::INV_TYPE_4CH) ? MI_REQ_4CH : MI_REQ_CH1), false);
-        mGetLossInterval++;
-        if (info.getType() != AhoyInverterInfo::Type::INV_TYPE_4CH)
-            mIvRxCnt++;  // statistics workaround...
-        if(isAvailable()) {
-            if(0 == getFwVersion()) {
-                mIvRxCnt +=2;
-                cb(0x0f, false);    // get firmware version; for MI, this makes part of polling the device software and hardware version number
-            } else {
-                record_t *rec = getRecordStruct(InverterDevInform_Simple);
-                if (getChannelFieldValue(CH0, FLD_PART_NUM, rec) == 0) {
-                    cb(0x0f, false); // hard- and firmware version for missing HW part nr, delivered by frame 1
-                    mIvRxCnt +=2;
-                } else if((getChannelFieldValue(CH0, FLD_GRID_PROFILE_CODE, rec) == 0) && this->readGrid) // read grid profile
-                    cb(0x10, false); // legacy GPF command
-            }
-        }
+
+    mGetLossInterval++;
+
+    if (r->isSupported(AhoyLib::Generation::HM) && !heuristics.isTxAtMax()) {
+        // train heuristic with live data
+        return {LiveData, NoAction};
     }
-    #endif
+
+    if (isRadioType(Radio::Type::CMT) && this->cmtSearch.active)
+        return {{HmPacketId::ChannelChange, this->cmtSearch.getChannel()}, NoAction};
+
+    const uint8_t initDataState = static_cast<uint8_t>(HmSubCmd::InitDataState);
+
+    if (0 == info.firmwareVersion)
+        return {DevInformAll, LiveData};
+
+    if (stats.activePowerLimit.first == 0xffff)
+        return {SystemConfigPara, LiveData};
+
+    if (initDataState != devControlCmd) {
+        uint8_t cmd = devControlCmd;
+        devControlCmd = initDataState;
+        mGetLossInterval = 1;
+        return {{HmPacketId::ControlCommand, cmd}, NoAction};
+    }
+    if ((alarmLastProcessedIndex != alarmLastReceivedIndex) && (alarmLastReceivedIndex != 0))
+        return {AlarmData, LiveData};
+
+    if (0 == info.hardwareVersion)
+        return {DevInformSimple, LiveData};
+
+    if (0 == info.radioHardwareVersion)
+        return {GetRfVersion, LiveData};
+
+    if ((0 == this->gridLen) && this->readGrid)
+        return {GetGrid, LiveData};
+
+    if (mGetLossInterval > GetLossRateInterval) {
+        mGetLossInterval = 1;
+        TxAction second = NoAction;
+        if (info.radioFirmwareVersion != RfFwNoIvRssi) // RF FW 0.176.1.10 does not answer the IvRssi request
+            second = GetIvRssi;
+
+        return {GetLoss, second};
+    }
+
+    return {LiveData, NoAction};
 }
 
 void Inverter::checkNightTime(const std::pair<uint32_t, uint32_t> sunEvents) {
@@ -234,27 +218,51 @@ void Inverter::printHeuristicsStatus() const {
     Log.info(DebugPrint::Function::Inverter, "(#%d) Radio infos: t: %d, s: %d, f: %d, n: %d | p: %d", this->index, this->radioStatistics.txCnt, this->radioStatistics.rxSuccess, this->radioStatistics.rxFail, this->radioStatistics.rxFailNoAnswer, powerLevel);
 }
 
-void Inverter::send(const HmPacketId pid, uint8_t sub) {
+void Inverter::send(const HmPacketId pid, const uint8_t sub) {
     auto r = radio.lock();
     if(r) {
-        uint32_t sub2 = 0;
+        HmPacket::PacketArgs args;
+
+        auto doMultiFrame = [this, &args]() {
+            uint8_t remaining = this->multiFrame.len - this->multiFrame.offset;
+            uint8_t chunkLen = (remaining > HmPacket::ChunkSize) ? HmPacket::ChunkSize : remaining;
+
+            bool lastFrame = (chunkLen + this->multiFrame.offset) == this->multiFrame.len;
+            if(lastFrame)
+                this->multiFrame.frameId |= ALL_FRAMES;
+
+            args = HmPacket::WriteMultiFrameArgs {
+                .frameId = this->multiFrame.frameId,
+                .payload = &this->multiFrame.payload[this->multiFrame.offset],
+                .len = chunkLen
+            };
+            this->multiFrame.frameId++;
+            this->multiFrame.offset += chunkLen;
+            this->multiFrame.active = !lastFrame;
+        };
 
         if(HmPacketId::StatusAndCommand == pid) {
-            if(static_cast<uint8_t>(HmSubCmd::RealTimeRunData_Debug) == sub)
-                sub2 = this->alarmLastProcessedIndex;
+            args = HmPacket::StatusCommandArgs{
+                .sub = sub,
+                .alarmId = static_cast<uint32_t>((static_cast<uint8_t>(HmSubCmd::RealTimeRunData_Debug) == sub) ? this->alarmLastProcessedIndex : 0)
+            };
         } else if(HmPacketId::ControlCommand == pid) {
-            if((sub == static_cast<uint8_t>(HmSubControlCmd::ActivePowerContr))
-                    || (sub == static_cast<uint8_t>(HmSubControlCmd::ReactivePowerContr))
-                    || (sub == static_cast<uint8_t>(HmSubControlCmd::PFSet)))
-            {
-                sub2 = (this->powerLimitSetPoint.first << 16) | (this->powerLimitSetPoint.second);
-            }
+            args = HmPacket::ControlCommandArgs{
+                .cmd = sub,
+                .control = static_cast<uint32_t>((this->powerLimitSetPoint.first << 16) | (this->powerLimitSetPoint.second))
+            };
         } else if(HmPacketId::ChannelChange == pid) {
             r->switchChannel(sub, true); // change send channel
-            sub = getCmtFrequencyIndex(); // set channel to target for the payload
+            // set channel to target for the payload
+            args = HmPacket::ChannelChangeArgs { .channel = getCmtFrequencyIndex() };
+        } else if(HmPacketId::WriteGridProfile == pid) {
+            if(!this->multiFrame.active)
+                this->multiFrame.start(this->gridProfile.data(), this->gridLen);
+
+            doMultiFrame();
         }
 
-        r->send(this, pid, sub, sub2);
+        r->send(this, pid, args);
     }
 }
 

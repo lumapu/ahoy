@@ -33,7 +33,8 @@
 
 class Inverter : public HmInverterCommunication, AhoyInverterStats {
     public: /*types*/
-        using SendCallback = std::function<void(const HmPacketId pid, const uint8_t sub)>;
+        using TxAction = std::pair<HmPacketId, uint8_t>;
+        using TxActionPair = std::pair<TxAction, TxAction>;
 
         static constexpr uint8_t NoIndex = 255;
         static constexpr uint8_t MaxAlarmNum = 30;
@@ -53,6 +54,17 @@ class Inverter : public HmInverterCommunication, AhoyInverterStats {
         };
 
     private: /*types*/
+        static constexpr TxAction NoAction         = {HmPacketId::Undefined, 0};
+        static constexpr TxAction LiveData         = {HmPacketId::StatusAndCommand, static_cast<uint8_t>(HmSubCmd::RealTimeRunData_Debug)};
+        static constexpr TxAction DevInformAll     = {HmPacketId::StatusAndCommand, static_cast<uint8_t>(HmSubCmd::InverterDevInform_All)};
+        static constexpr TxAction DevInformSimple  = {HmPacketId::StatusAndCommand, static_cast<uint8_t>(HmSubCmd::InverterDevInform_Simple)};
+        static constexpr TxAction SystemConfigPara = {HmPacketId::StatusAndCommand, static_cast<uint8_t>(HmSubCmd::SystemConfigPara)};
+        static constexpr TxAction AlarmData        = {HmPacketId::StatusAndCommand, static_cast<uint8_t>(HmSubCmd::AlarmData)};
+        static constexpr TxAction GetGrid          = {HmPacketId::StatusAndCommand, static_cast<uint8_t>(HmSubCmd::GridOnProFilePara)};
+        static constexpr TxAction GetLoss          = {HmPacketId::StatusAndCommand, static_cast<uint8_t>(HmSubCmd::GetLossRate)};
+        static constexpr TxAction GetRfVersion     = {HmPacketId::GetIvRFVersion, 0};
+        static constexpr TxAction GetIvRssi        = {HmPacketId::IvRssi, 0};
+
         static constexpr uint8_t MaxGridArrayLength = 150;
         using AlarmEntry = AhoyAlarmParser::AlarmEntry;
 
@@ -87,13 +99,37 @@ class Inverter : public HmInverterCommunication, AhoyInverterStats {
             uint8_t stopChannel;
         };
 
+        struct MultiFrame {
+            MultiFrame()
+                : active { false }
+                , offset { 0}
+                , len { 0 }
+                , payload { nullptr }
+                , frameId { 1 }
+            {}
+
+            void start(uint8_t* payload, uint8_t len) {
+                this->active = true;
+                this->offset = 0;
+                this->len = len;
+                this->payload = payload;
+                this->frameId = 1;
+            }
+
+            bool active;
+            uint8_t offset;
+            uint8_t len;
+            uint8_t* payload;
+            uint8_t frameId;
+        };
+
     public:
         Inverter(const AhoyLib::HmSerial &serial);
         virtual ~Inverter() = default;
 
         void reset();
 
-        void tickSend(SendCallback cb);
+        TxActionPair getNextRequests();
         void checkNightTime(const std::pair<uint32_t, uint32_t> sunEvents);
 
         AhoyLib::Generation getGeneration();
@@ -105,7 +141,7 @@ class Inverter : public HmInverterCommunication, AhoyInverterStats {
         const AhoyLib::HmSerial& getRadioId() const;
 
         void printHeuristicsStatus() const;
-        void send(const HmPacketId pid, uint8_t sub);
+        void send(const HmPacketId pid, const uint8_t sub);
         void setChannelHoppingMode(bool enable);
 
         bool hasIndex() const;
@@ -183,7 +219,7 @@ class Inverter : public HmInverterCommunication, AhoyInverterStats {
         #endif
 
         static bool readGrid;
-        CmtSearch cmtSearch;
+        static inline CmtSearch cmtSearch;
 
         uint16_t mDtuRxCnt = 0;
         uint16_t mDtuTxCnt = 0;
@@ -216,6 +252,7 @@ class Inverter : public HmInverterCommunication, AhoyInverterStats {
         uint8_t mAlarmNxtWrPos; // indicates the position in array (rolling buffer)
 
         bool isProducing;
+        static inline MultiFrame multiFrame;
 
     private: /* parser */
         AhoyLib::Parser parserRealtimeDebug;

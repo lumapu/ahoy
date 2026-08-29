@@ -27,7 +27,7 @@ class CmtRadio : public Radio {
         bool isSupported(Generation generation) const;
         bool isChipConnected(void) const override;
 
-        void send(Inverter *iv, const HmPacketId pid, const uint8_t sub, const uint32_t sub2) override;
+        void send(Inverter *iv, const HmPacketId pid, const PacketArgs& args) override;
 
         bool switchFrequencyFromBootCh(Inverter *iv, uint8_t toCh) override;
         bool switchFrequencyCh(Inverter *iv, uint8_t fromCh, uint8_t toCh) override;

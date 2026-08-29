@@ -117,12 +117,19 @@ void Communication::requestInverter(Inverter *iv) {
         } else {
             iv->checkProducing(); // update status
 
-            iv->tickSend([this, iv](const HmPacketId pid, const uint8_t sub) {
-                if(pid == HmPacketId::ControlCommand)
+            auto queueCommand = [this, iv](const TxAction& action) {
+                const auto& [pid, sub] = action;
+                if (pid == HmPacketId::Undefined) return;
+
+                if (pid == HmPacketId::ControlCommand)
                     addPriorityCommand(iv, pid, sub);
                 else
                     addCommand(iv, pid, sub);
-            });
+            };
+
+            auto [action0, action1] = iv->getNextRequests();
+            queueCommand(action0);
+            queueCommand(action1);
         }
     }
 }

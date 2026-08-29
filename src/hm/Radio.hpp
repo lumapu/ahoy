@@ -36,9 +36,10 @@ class Radio : public Component {
     public: /* types */
         enum class Type : int8_t { UNKNOWN = -1, NRF, CMT };
         enum class IrqStatus : uint8_t { Unknown = 0, Ok, Error };
+        using PacketArgs = HmPacket::PacketArgs;
         using LastFrameCallback = std::function<void(uint8_t frameNumber)>;
 
-        struct MultiFrameRequest {
+        /*struct MultiFrameRequest {
             static constexpr uint8_t ChunkSize = 16;
             enum class Phase : uint8_t { Idle, Data, Terminator };
 
@@ -52,7 +53,7 @@ class Radio : public Component {
             Phase phase = Phase::Idle;
 
             bool isActive() const { return Phase::Idle != phase; }
-        };
+        };*/
 
     public:
         Radio();
@@ -78,7 +79,7 @@ class Radio : public Component {
         void handleIntr();
         IrqStatus getIrqStatus() const;
 
-        virtual void send(Inverter *iv, const HmPacketId pid, const uint8_t sub, const uint32_t sub2) = 0;
+        virtual void send(Inverter *iv, const HmPacketId pid, const PacketArgs& args) = 0;
         //void startMultiFramePacket(Inverter *iv, uint8_t mid, const uint8_t *payload, uint16_t len, uint16_t timeout);
 
         uint32_t getDTUSn(void) const;
@@ -110,7 +111,7 @@ class Radio : public Component {
         uint8_t txRetriesNext; // let heuristics tell us the next reties count (for nRF type radios only)
 
         std::queue<packet_t> bufCtrl;
-        MultiFrameRequest multiFrameRequest;
+        //MultiFrameRequest multiFrameRequest;
 };
 
 #endif /*__RADIO_HPP__*/

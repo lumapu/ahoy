@@ -16,17 +16,32 @@
 
 
 class HmPacket {
-    private: /* types */
+    public: /* types */
         static constexpr uint8_t ChunkSize   = 16;
+        using RadioCallback = std::function<void(const uint8_t* payload, const uint8_t len)>;
+
+        struct WriteMultiFrameArgs { uint8_t frameId; uint8_t* payload; uint8_t len; };
+        struct StatusCommandArgs    { uint8_t sub; uint32_t alarmId; };
+        struct ControlCommandArgs   { uint8_t cmd; uint32_t control; };
+        struct ChannelChangeArgs    { uint8_t channel; };
+        struct EmptyArgs            {};
+        using PacketArgs = std::variant<
+            EmptyArgs,
+            WriteMultiFrameArgs,
+            StatusCommandArgs,
+            ControlCommandArgs,
+            ChannelChangeArgs
+        >;
+
+    private: /* types */
         static constexpr uint8_t TxBufSize   = 32;
         static constexpr uint8_t AllFrames   = 0x80;
         static constexpr uint8_t SingleFrame = 0x81;
 
-    public: /* types */
-        using Callback = std::function<void(const uint8_t* payload, const uint8_t len)>;
-
     public:
-        HmPacket() {}
+        HmPacket()
+            : txBuf {}
+        {}
 
         void setDtuSn(const uint32_t dtuSn) {
             this->txBuf[5] = (dtuSn >> 24) & 0xff;
@@ -37,41 +52,42 @@ class HmPacket {
 
         virtual ~HmPacket() = default;
 
-        bool begin(const uint8_t* ivSn, const HmPacketId pid, uint8_t sub, uint32_t sub2, Callback cb) {
-            uint8_t len = 0;
-            bool appendCrc16 = false;
-
+        bool begin(const uint8_t* ivSn, const HmPacketId pid, const PacketArgs& args, RadioCallback cb) {
             memset(&this->txBuf[9], 0, TxBufSize - 9);
 
-            switch(pid) {
-                case HmPacketId::GetIvRFVersion:
-                    std::tie(len, appendCrc16) = rqstIvRFVersion();
-                    break;
+            auto [len, appendCrc16] = [this, pid, &args]() -> std::pair<uint8_t, bool> {
+                switch(pid) {
+                    case HmPacketId::GetIvRFVersion:
+                        return rqstIvRFVersion();
 
-                /*case HmPacketId::WriteGridProfile:
-                    len = writeGrid();
-                    break;*/
+                    case HmPacketId::WriteGridProfile: {
+                        const auto& p = std::get<WriteMultiFrameArgs>(args);
+                        return writeMultiFrame(p.frameId, p.payload, p.len);
+                    }
 
-                case HmPacketId::StatusAndCommand:
-                    std::tie(len, appendCrc16) = rqstStatusAndCommand(sub, sub2);
-                    break;
+                    case HmPacketId::StatusAndCommand: {
+                        const auto& p = std::get<StatusCommandArgs>(args);
+                        return rqstStatusAndCommand(p.sub, p.alarmId);
+                    }
 
-                case HmPacketId::ControlCommand:
-                    std::tie(len, appendCrc16) = rqstIvControlCommand(sub, sub2);
-                    break;
+                    case HmPacketId::ControlCommand: {
+                        const auto& p = std::get<ControlCommandArgs>(args);
+                        return rqstIvControlCommand(p.cmd, p.control);
+                    }
 
-                case HmPacketId::IvRssi:
-                    std::tie(len, appendCrc16) = rqstIvRssi();
-                    break;
+                    case HmPacketId::IvRssi:
+                        return rqstIvRssi();
 
-                case HmPacketId::ChannelChange:
-                    std::tie(len, appendCrc16) = rqstIvChannelChange(sub); // sub = channel
-                    break;
+                    case HmPacketId::ChannelChange: {
+                        const auto& p = std::get<ChannelChangeArgs>(args);
+                        return rqstIvChannelChange(p.channel);
+                    }
 
-                default:
-                    Log.warn(DebugPrint::Function::Inverter, "unknown packet-id: %02X", static_cast<uint8_t>(pid));
-                    break;
-            }
+                    default:
+                        Log.warn(DebugPrint::Function::Inverter, "unknown packet-id: %02X", static_cast<uint8_t>(pid));
+                        return {0, false};
+                }
+            }();
 
             if(len == 0)
                 return false;
@@ -237,6 +253,25 @@ class HmPacket {
             this->txBuf[13] = 0x14;
 
             return {14, false};
+        }
+
+        std::pair<uint8_t, bool> writeMultiFrame(const uint8_t frameId, const uint8_t* payload, const uint8_t len) {
+            /* 0A: write grid profile
+             0  1        5        9 10   12   14   16   18   20   22   24   26
+            0A 11223344 F007BAA1 XX PPPP PPPP PPPP PPPP PPPP PPPP PPPP PPPP XX
+            ^^ --------------------------------------------------------------- PID
+               ^^^^^^^^ ------------------------------------------------------ Inveter SN
+                        ^^^^^^^^ --------------------------------------------- DTU SN
+                                 ^^ ------------------------------------------ Frame ID
+                                    ^^^^ ^^^^ ^^^^ ^^^^ ^^^^ ^^^^ ^^^^ ^^^^--- up to 16 Byte Payload
+                                                                       ^^^^ -- CRC16 in last frame
+                                                                            ^^ CRC8
+            */
+
+            this->txBuf[9] = frameId;
+            memcpy(&this->txBuf[10], payload, std::min(len, ChunkSize));
+
+            return {24, ((frameId & ALL_FRAMES) != 0)}; // append CRC16 in last frame
         }
 
         void setInverterSN(const uint8_t* ivSn) {

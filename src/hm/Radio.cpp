@@ -21,7 +21,7 @@ Radio::Radio()
     , txRetriesNext {15}
 
     , bufCtrl {}
-    , multiFrameRequest {}
+    //, multiFrameRequest {}
 {
     this->preventLoopCall = true; // prevent loop call from component control
     request.setDtuSn(dtuSn);

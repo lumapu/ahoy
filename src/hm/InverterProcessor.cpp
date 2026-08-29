@@ -190,7 +190,6 @@ bool InverterProcessor::processPayload(Inverter* iv, const HmPacketId pid, const
 
                 case InverterField::RssiIv:
                     iv->info.rssi = static_cast<int8_t>(value);
-                    Log.info(DebugPrint::Function::Inverter, "(#%d) Inverter RSSI: %ddBm", iv->getIndex(), iv->info.rssi);
                     break;
             }
         }
