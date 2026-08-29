@@ -826,6 +826,11 @@ div.chartdivContainer span {
     z-index: 999;
 }
 
+.tooltip-up:hover:after {
+    top: auto;
+    bottom: 45px;
+}
+
 .checkbox-dropdown {
     position: relative;
     display: inline-block;

@@ -80,13 +80,13 @@ Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
                             ws.send(JSON.stringify({ "type": "console_settings", "level": this.value }))
                             pushLog({level: "I", ts: Date.now(), func: "System", msg: "changed level to '" + this.options[this.value].text + "'" })
                         }}, [
-                            ml("option", {value: "0"}, "Error"),
-                            ml("option", {value: "1"}, "Warning"),
-                            ml("option", {value: "2", selected: true}, "Info"),
-                            ml("option", {value: "3"}, "Debug"),
-                            ml("option", {value: "4"}, "Verbose")
+                            ml("option", {value: "0"}, "{#ERROR}"),
+                            ml("option", {value: "1"}, "{#WARNING}"),
+                            ml("option", {value: "2", selected: true}, "{#INFO}"),
+                            ml("option", {value: "3"}, "{#DEBUG}"),
+                            ml("option", {value: "4"}, "{#VERBOSE}")
                         ]),
-                        checkboxDropdown("filter", "Module Filter", obj.modules, obj.mask, (open) => {
+                        checkboxDropdown("filter", "{#MODULE_FILTER}", obj.modules, obj.mask, (open) => {
                             if(!open) {
                                 const selected = []
                                 const container = document.getElementById("filter")
@@ -118,7 +118,7 @@ Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
                     ml("div", {id: "wrapper"}, ml("div", {id: "console"},ml("div", {id: "console-content"}))),
                     ml("div", {class: "row", style: "justify-content: space-between; margin: 0 0.75rem 0.5rem 0.75rem;"}, [
                         ml("div", {class: "flex", style: "flex-grow: 1"}, [
-                            ml("div", {class: "con-btn tooltip mr-2", data: "{#COMMAND_MODE}", id: "cmd-toggle", onclick: () => setCommandMode(!commandMode)}, mlNs("svg", {viewBox: "0 0 16 16", width: 24, height: 24}, getSvgPathes(iconConsole))),
+                            ml("div", {class: "con-btn tooltip tooltip-up mr-2", data: "{#COMMAND_MODE}", id: "cmd-toggle", onclick: () => setCommandMode(!commandMode)}, mlNs("svg", {viewBox: "0 0 16 16", width: 24, height: 24}, getSvgPathes(iconConsole))),
                             ml("div", {class: "mr-2", style: "flex-grow: 1"}, ml("input", {type: "text", id: "rgx", placeholder: "{#SEARCH}", oninput: function() {
                                 if (commandMode) return
                                 clearTimeout(debounceTimer);

@@ -3776,6 +3776,76 @@
                     "nl": "naar klembord kopieren"
                 },
                 {
+                    "token": "DOWNLOAD",
+                    "en": "download log",
+                    "de": "Log herunterladen",
+                    "fr": "t&eacute;l&eacute;charger le journal",
+                    "nl": "log downloaden"
+                },
+                {
+                    "token": "PAUSE",
+                    "en": "pause log",
+                    "de": "Log pausieren",
+                    "fr": "mettre le journal en pause",
+                    "nl": "log pauzeren"
+                },
+                {
+                    "token": "COMMAND_MODE",
+                    "en": "command mode",
+                    "de": "Befehlsmodus",
+                    "fr": "mode commande",
+                    "nl": "opdrachtmodus"
+                },
+                {
+                    "token": "COMMAND_PLACEHOLDER",
+                    "en": "enter command",
+                    "de": "Befehl eingeben",
+                    "fr": "saisir une commande",
+                    "nl": "opdracht invoeren"
+                },
+                {
+                    "token": "MODULE_FILTER",
+                    "en": "Module Filter",
+                    "de": "Modulfilter",
+                    "fr": "Filtre de modules",
+                    "nl": "Modulefilter"
+                },
+                {
+                    "token": "ERROR",
+                    "en": "Error",
+                    "de": "Fehler",
+                    "fr": "Erreur",
+                    "nl": "Fout"
+                },
+                {
+                    "token": "WARNING",
+                    "en": "Warning",
+                    "de": "Warnung",
+                    "fr": "Avertissement",
+                    "nl": "Waarschuwing"
+                },
+                {
+                    "token": "INFO",
+                    "en": "Info",
+                    "de": "Info",
+                    "fr": "Info",
+                    "nl": "Info"
+                },
+                {
+                    "token": "DEBUG",
+                    "en": "Debug",
+                    "de": "Debug",
+                    "fr": "D&eacute;bogage",
+                    "nl": "Debug"
+                },
+                {
+                    "token": "VERBOSE",
+                    "en": "Verbose",
+                    "de": "Ausf&uuml;hrlich",
+                    "fr": "D&eacute;taill&eacute;",
+                    "nl": "Uitgebreid"
+                },
+                {
                     "token": "AUTOSCROLL",
                     "en": "auto scroll",
                     "de": "automatisch scrollen",
