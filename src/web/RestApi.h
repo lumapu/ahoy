@@ -202,10 +202,8 @@ class RestApi {
                 handlePathWithId(path, "inverter/grid/",   [this, &root](uint8_t id) { getGridProfile(root, id); });
             }
 
-            String responseBody;
-            serializeJson(responseDoc, responseBody);
-
-            AsyncWebServerResponse* response = request->beginResponse(200, "application/json", responseBody);
+            AsyncResponseStream* response = request->beginResponseStream("application/json");
+            serializeJson(responseDoc, *response);
             response->addHeader("Access-Control-Allow-Origin", "*");
             response->addHeader("Access-Control-Allow-Headers", "content-type");
             request->send(response);
@@ -271,10 +269,10 @@ class RestApi {
                 jsonOut[F("error")] = F(DESER_FAILED);
             }
 
-            String jsonStr;
-            serializeJson(*doc, jsonStr);
+            AsyncResponseStream* response = request->beginResponseStream("application/json");
+            serializeJson(*doc, *response);
             delete doc;
-            request->send(200, "application/json", jsonStr);
+            request->send(response);
         }
 
         void getNotFound(JsonObject obj, String url) {

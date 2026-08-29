@@ -185,7 +185,7 @@ class HmPacket {
 
             uint8_t len = 12;
             this->txBuf[9]  = SingleFrame;
-            this->txBuf[10] = control & 0x03; // prevent unknown commands
+            this->txBuf[10] = cmd & 0x03; // prevent unknown commands
 
             if((cmd == static_cast<uint8_t>(HmSubControlCmd::ActivePowerContr))
                 || (cmd == static_cast<uint8_t>(HmSubControlCmd::ReactivePowerContr))

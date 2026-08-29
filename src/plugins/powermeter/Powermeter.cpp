@@ -222,7 +222,7 @@ void Powermeter::loop_Type_Shelly(PowermeterCfg& cfg, uint8_t cfgId, uint8_t cfg
             break;
 
         case PowermeterCfg::state_t::SEND_REQUEST:
-            httpQueue->add(cfg.url, "", HttpClientQueue::AcceptType::All, [this, cfgId, cfgGeneration](uint32_t queueId, int returnCode, std::string payload) {
+            httpQueue->add(cfg.url, "", HttpClientQueue::AcceptType::All, [this, cfgId, cfgGeneration](uint32_t queueId, int returnCode, const std::string& payload) {
                 PowermeterCfg* cfg = findCfgById(cfgId);
 
                 if (!cfg) {
@@ -470,7 +470,7 @@ void Powermeter::loop_Type_Tibber(PowermeterCfg& cfg, uint8_t cfgId, uint8_t cfg
             break;
 
         case PowermeterCfg::state_t::SEND_REQUEST:
-            httpQueue->add(cfg.url, "", HttpClientQueue::AcceptType::All, [this, cfgId, cfgGeneration](uint32_t queueId, int returnCode, std::string payload) {
+            httpQueue->add(cfg.url, "", HttpClientQueue::AcceptType::All, [this, cfgId, cfgGeneration](uint32_t queueId, int returnCode, const std::string& payload) {
                 PowermeterCfg* cfg = findCfgById(cfgId);
 
                 if (!cfg) {
@@ -639,7 +639,7 @@ void Powermeter::loop_Type_Shrdzm(PowermeterCfg& cfg, uint8_t cfgId, uint8_t cfg
             break;
 
         case PowermeterCfg::state_t::SEND_REQUEST:
-            httpQueue->add(cfg.url, "", HttpClientQueue::AcceptType::All, [this, cfgId, cfgGeneration](uint32_t queueId, int returnCode, std::string payload) {
+            httpQueue->add(cfg.url, "", HttpClientQueue::AcceptType::All, [this, cfgId, cfgGeneration](uint32_t queueId, int returnCode, const std::string& payload) {
                 PowermeterCfg* cfg = findCfgById(cfgId);
 
                 if (!cfg) {

@@ -97,11 +97,9 @@ bool Settings::readSettings(const char* path) {
     if(!fp)
         return false;
 
-    String raw = fp.readString();
-    fp.close();
-
     JsonDocument root;
-    DeserializationError err = deserializeJson(root, raw);
+    DeserializationError err = deserializeJson(root, fp);
+    fp.close();
     if (err)
         Log.error(DebugPrint::Function::System, "deserializeJson failed: %s", err.c_str());
     else if (root.isNull() || root.as<JsonObject>().size() == 0)
@@ -137,10 +135,10 @@ bool Settings::saveSettings() {
     Log.debug(DebugPrint::Function::System, "memory usage: %d", measureJson(*root));
 
     if(retval) {
-        String raw;
+        /*String raw;
         serializeJson(obj, raw);
-        //Serial.printf("%s\n", raw.c_str());
-        raw.clear();
+        Serial.printf("%s\n", raw.c_str());
+        raw.clear();*/
         auto lock = LittleFs::instance().lock(portMAX_DELAY);
         if (lock) {
             File fp = LittleFS.open("/settings.json.tmp", "w");

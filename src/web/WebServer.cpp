@@ -63,7 +63,7 @@ WebServer::WebServer(IApp *app, HmSystem *sys, std::shared_ptr<HttpClientQueue> 
     , ws {"/ws"}
     , networkConnected {false}
     #if defined (FEATURE_WEBSERIAL)
-    , webSerial {[this](String json) {
+    , webSerial {[this](const String& json) {
         for (const auto& [type, clientId] : this->webSocket) {
             if(WebsocketType::Console == type)
                 this->ws.text(clientId, json);

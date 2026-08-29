@@ -226,7 +226,7 @@ void Forecast::loop() {
                 break;
 
             case Forecast_Cfg::ForecastState::REQUEST:
-                httpQueue->add(cfg.url, "", HttpClientQueue::AcceptType::Json, [this, cfgId, cfgGeneration](uint32_t queueId, int returnCode, std::string payload) {
+                httpQueue->add(cfg.url, "", HttpClientQueue::AcceptType::Json, [this, cfgId, cfgGeneration](uint32_t queueId, int returnCode, const std::string& payload) {
                     Forecast_Cfg* cfg = findCfgById(cfgId);
 
                     Log.debug(DebugPrint::Function::Forecast, "loop(): cfg: %d - Request received response", cfg->id);
@@ -366,8 +366,6 @@ if (sum < value)
                     }
 
                     doc.clear();
-                    payload.clear();
-                    payload.shrink_to_fit();
 
                     cfg->from = from;
                     cfg->to = to;

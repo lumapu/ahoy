@@ -17,7 +17,7 @@
 
 class WebSerial : public Component {
     public: /*types*/
-        using Callback = std::function<void(String)>;
+        using Callback = std::function<void(const String&)>;
         using LogMessage = DebugPrint::LogMessage;
 
     private: /*types*/

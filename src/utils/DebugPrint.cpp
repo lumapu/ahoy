@@ -3,6 +3,7 @@
 // Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
 //-----------------------------------------------------------------------------
 
+#include <new>
 #include "utils/DebugPrint.hpp"
 #include "appInterface.h"
 #include "utils/Scheduler.hpp"
@@ -169,31 +170,41 @@ void DebugPrint::addLogMessage(Level level, Function function, const char* forma
     if(nullptr != this->app) {
         uint16_t currentFilter = static_cast<uint16_t>(this->functionFilter.load());
 
-        if ((Level::Error == level)
-            || ((currentFilter & static_cast<uint16_t>(function)) == static_cast<uint16_t>(function))) // || (Level::Warning == level)
+        if ((Level::Error == level) || ((currentFilter & static_cast<uint16_t>(function)) != 0))
         {
+            static constexpr size_t LocalMessageSize = 192;
+            char localMessage[LocalMessageSize];
+
             va_list argsCopy;
             va_copy(argsCopy, args);
-
-            // get length of the formatted string
-            int len = vsnprintf(nullptr, 0, format, argsCopy);
+            int len = vsnprintf(localMessage, sizeof(localMessage), format, argsCopy);
             va_end(argsCopy);
 
-            if (len <= 0) return; // return on error
+            if (len < 0) // return on failure or empty string
+                return;
 
-            std::unique_ptr<char[]> fullMessage(new char[len + 1]);
+            size_t totalLen = static_cast<size_t>(len);
+            std::unique_ptr<char[]> allocatedMessage;
+            const char* fullMessage = localMessage;
 
-            va_copy(argsCopy, args);
-            vsnprintf(fullMessage.get(), len + 1, format, argsCopy);
-            va_end(argsCopy);
+            if (totalLen >= sizeof(localMessage)) {
+                allocatedMessage.reset(new (std::nothrow) char[totalLen + 1]);
+                if (!allocatedMessage)
+                    return;
+
+                va_copy(argsCopy, args);
+                vsnprintf(allocatedMessage.get(), totalLen + 1, format, argsCopy);
+                va_end(argsCopy);
+                fullMessage = allocatedMessage.get();
+            }
 
             // send chunked
             size_t offset = 0;
-            while (offset < static_cast<size_t>(len)) {
-                size_t chunkLen = std::min<size_t>(LogMsgLength - 1, len - offset);
+            while (offset < totalLen) {
+                size_t chunkLen = std::min<size_t>(LogMsgLength - 1, totalLen - offset);
                 LogMessage msg{Timer.getTimestampMs(), (offset == 0) ? level : Level::Splitted, function};
 
-                memcpy(msg.text, fullMessage.get() + offset, chunkLen);
+                memcpy(msg.text, fullMessage + offset, chunkLen);
                 msg.text[chunkLen] = '\0';
 
                 offset += chunkLen;
