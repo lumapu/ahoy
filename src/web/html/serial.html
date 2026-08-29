@@ -294,7 +294,6 @@ Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
             function getLineColor(o) {
                 const msg = o.msg
                 let col = "#fff"
-                if(msg.includes("Link OK")) col = "#9f9";
                 if(msg.includes("Payload")) col = "#0d0";
                 if(msg.includes("timeout")) col = "#c00";
                 if(msg.includes("missing")) col = "#f90";
@@ -303,6 +302,7 @@ Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
                 if(msg.includes("TX")) col = "#570";
                 if(msg.includes("0x0B")) col = "#0ff";
                 if(msg.includes("loss")) col = "#f60";
+                if(msg.includes("Link OK")) col = "#9f9";
                 if(msg.includes("WiFi")) col = "#baf";
 
                 if(o.level === "E") col = "#f00";
