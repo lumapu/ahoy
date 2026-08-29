@@ -283,33 +283,33 @@ void Inverter::setPowerLevel(uint8_t powerLevel) {
 }
 
 bool Inverter::setDevControlRequest(HmSubControlCmd cmd) {
-    if(InverterStatus::Off != this->status) {
-        mDevControlRequest = true;
-        devControlCmd = static_cast<uint8_t>(cmd);
+    if(InverterStatus::Off == this->status)
+        return false;
 
-        if(HmSubControlCmd::Restart == cmd) {
-            // do not reset if the restart was triggered on midnight
-            if(!this->midnightRestartPending)
-                reset();
-        } else if(HmSubControlCmd::TurnOff == cmd) {
-            this->status = InverterStatus::Standby;
-            Data.setInverterData(this->index, AhoyLib::InverterCategory::Status, AhoyLib::InverterField::PowerState, static_cast<uint8_t>(this->status), 0);
-        } else if((HmSubControlCmd::TurnOn == cmd) && (InverterStatus::Standby == this->status)) {
-            this->status = InverterStatus::Off;
-            this->activePowerLimit = {0xffff, false};
-            Data.setInverterData(this->index, AhoyLib::InverterCategory::Status, AhoyLib::InverterField::PowerState, static_cast<uint8_t>(this->status), 0);
-        } else { // power limit
-            if(info.firmwareVersion >= 10112) {
-                if(powerLimitSetPoint.second == AbsolutPersistent)
-                    powerLimitSetPoint.second = AbsolutPersistentPDL;
-                else if(powerLimitSetPoint.second == RelativPersistent)
-                    powerLimitSetPoint.second = RelativPersistentPDL;
-            }
+    mDevControlRequest = true;
+    devControlCmd = static_cast<uint8_t>(cmd);
+
+    if(HmSubControlCmd::Restart == cmd) {
+        // do not reset if the restart was triggered on midnight
+        if(!this->midnightRestartPending)
+            reset();
+    } else if(HmSubControlCmd::TurnOff == cmd) {
+        this->status = InverterStatus::Standby;
+        Data.setInverterData(this->index, AhoyLib::InverterCategory::Status, AhoyLib::InverterField::PowerState, static_cast<uint8_t>(this->status), 0);
+    } else if((HmSubControlCmd::TurnOn == cmd) && (InverterStatus::Standby == this->status)) {
+        this->status = InverterStatus::Off;
+        this->activePowerLimit = {0xffff, false};
+        Data.setInverterData(this->index, AhoyLib::InverterCategory::Status, AhoyLib::InverterField::PowerState, static_cast<uint8_t>(this->status), 0);
+    } else { // power limit
+        if(info.firmwareVersion >= 10112) {
+            if(powerLimitSetPoint.second == AbsolutPersistent)
+                powerLimitSetPoint.second = AbsolutPersistentPDL;
+            else if(powerLimitSetPoint.second == RelativPersistent)
+                powerLimitSetPoint.second = RelativPersistentPDL;
         }
-
-        return true;
     }
-    return false;
+
+    return true;
 }
 
 bool Inverter::setDevCommand(uint8_t cmd) {

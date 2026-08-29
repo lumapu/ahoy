@@ -158,13 +158,13 @@ class HmPacket {
         std::pair<uint8_t, bool>  rqstIvControlCommand(uint8_t cmd, uint32_t control) {
             /* Control (Power on/off, restart)
              0  1        5        9 10 11 12   14
-            51 11223344 F007BAA1 81 02 XX XXXX XX
+            51 11223344 F007BAA1 81 XX 00 XXXX XX
             ^^ ---------------------------------- PID
                ^^^^^^^^ ------------------------- Inveter SN
                         ^^^^^^^^ ---------------- DTU SN
                                  ^^ ------------- All Frames
-                                    ^^ ---------- ?
-                                       ^^ ------- Sub Command (0 = on, 1 = off, 2 = restart)
+                                    ^^ ---------- Sub Command (0 = on, 1 = off, 2 = restart)
+                                       ^^ ------- ?
                                           ^^^^ -- CRC16
                                                ^^ CRC8
 
@@ -185,7 +185,7 @@ class HmPacket {
 
             uint8_t len = 12;
             this->txBuf[9]  = SingleFrame;
-            this->txBuf[10] = 0x02;
+            this->txBuf[10] = control & 0x03; // prevent unknown commands
 
             if((cmd == static_cast<uint8_t>(HmSubControlCmd::ActivePowerContr))
                 || (cmd == static_cast<uint8_t>(HmSubControlCmd::ReactivePowerContr))
