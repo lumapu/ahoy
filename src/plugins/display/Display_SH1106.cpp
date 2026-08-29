@@ -387,7 +387,6 @@ void DisplaySH1106::init(uint8_t displayType, int8_t pin1, int8_t pin2, int8_t p
     mDisplay->setRotation(mRotation);
     mDisplay->setContrast(mContrast);
 
-    mDisplay->clearDisplay();
     renderBootScreen();
 
 }

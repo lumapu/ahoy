@@ -364,7 +364,6 @@ void DisplaySSD1306::init(uint8_t displayType, int8_t pin1, int8_t pin2, int8_t 
     mDisplay->setRotation(mRotation);
     mDisplay->setContrast(mContrast);
 
-    mDisplay->clearDisplay();
     renderBootScreen();
 
 }
