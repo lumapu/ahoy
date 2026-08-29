@@ -22,6 +22,7 @@ Display::Display(IApp *app, HmSystem *sys)
     , displayData {}
     , newPayload {false}
     , lastPayloadTime {0}
+    , lastOledLoopTime {0}
     , cfg {nullptr}
     , refreshCycle {0}
     , wifiRssiIndex {0}
@@ -294,6 +295,39 @@ void Display::loop() {
 
     static uint32_t totalActiveLoops = 0;
 
+    // SSD1306/SSD1309/SH1106 used to run a second dedicated FreeRTOS task
+    // in addition to this Display task. Service their internal async/power/
+    // motion state here every ~100 ms instead, so only one display task owns
+    // the controller state.
+    if(this->cfg && ((loopStartTime - this->lastOledLoopTime) >= 100)) {
+        this->lastOledLoopTime = loopStartTime;
+        const bool motionDetected = motionSensorActive();
+
+        switch(this->cfg->type) {
+            #if defined(ENABLE_PLUGIN_DISPLAY_TYPE_I2C_SSD1306_128X64)
+                case DISP_TYPE_T1_SSD1306_128X64:
+                    this->ssd1306.loop(motionDetected);
+                    break;
+            #endif
+
+            #if defined(ENABLE_PLUGIN_DISPLAY_TYPE_I2C_SH1106_128X64)
+                case DISP_TYPE_T2_SH1106_128X64:
+                    this->sh1106.loop(motionDetected);
+                    break;
+            #endif
+
+            #if defined(ENABLE_PLUGIN_DISPLAY_TYPE_I2C_SSD1309_128X64) || defined(ENABLE_PLUGIN_DISPLAY_TYPE_SPI_SSD1309_128X64)
+                case DISP_TYPE_T7_SSD1309_128X64:
+                case DISP_TYPE_T8_SSD1309_128X64:
+                    this->ssd1309.loop(motionDetected);
+                    break;
+            #endif
+
+            default:
+                break;
+        }
+    }
+
     if(tickSec) {
         wasActive = true;
         totalActiveLoops++;
@@ -311,9 +345,6 @@ void Display::loop() {
         switch (this->cfg->type) {
             #if defined(ENABLE_PLUGIN_DISPLAY_TYPE_I2C_SSD1306_128X64)
                 case DISP_TYPE_T1_SSD1306_128X64:
-                    // SSD1306 Loop für Motion Detection und interne Timing-Logik
-                    this->ssd1306.loop(motionSensorActive());
-
                     // Nur bei newPayload oder Timeout die Daten aktualisieren
                     if (this->newPayload || payloadTimeout) {
                         DataScreen();  // Daten vorbereiten
@@ -329,9 +360,6 @@ void Display::loop() {
 
             #if defined(ENABLE_PLUGIN_DISPLAY_TYPE_I2C_SH1106_128X64)
                 case DISP_TYPE_T2_SH1106_128X64:
-                    // SH1106 Loop für Motion Detection und interne Timing-Logik
-                    this->sh1106.loop(motionSensorActive());
-
                     // Nur bei newPayload oder Timeout die Daten aktualisieren
                     if (this->newPayload || payloadTimeout) {
                         DataScreen();  // Daten vorbereiten
@@ -348,9 +376,6 @@ void Display::loop() {
             #if defined(ENABLE_PLUGIN_DISPLAY_TYPE_I2C_SSD1309_128X64) || defined(ENABLE_PLUGIN_DISPLAY_TYPE_SPI_SSD1309_128X64)
                 case DISP_TYPE_T7_SSD1309_128X64:
                 case DISP_TYPE_T8_SSD1309_128X64:
-                    // SSD1309 Loop für Motion Detection und interne Timing-Logik
-                    this->ssd1309.loop(motionSensorActive());
-
                     // Nur bei newPayload oder Timeout die Daten aktualisieren
                     if (this->newPayload || payloadTimeout) {
                         DataScreen();  // Daten vorbereiten

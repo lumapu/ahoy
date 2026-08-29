@@ -279,15 +279,6 @@ private:
     void setMediumFont();
     void setLargeFont();
 
-    // Threading (ESP32 only)
-#ifdef ESP32
-    TaskHandle_t mTaskHandle;
-    static void displayTaskWrapper(void* parameter);
-    void displayTask();
-    static constexpr uint8_t TASK_PRIORITY = 1;      // Low priority
-    static constexpr uint8_t TASK_CORE = 1;          // Core 1
-    static constexpr uint16_t TASK_STACK_SIZE = 4096;
-#endif
 };
 
 // Color definitions

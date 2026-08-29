@@ -116,6 +116,7 @@ class Display : public Component {
         DisplayData displayData;
         bool newPayload;
         uint32_t lastPayloadTime;
+        uint32_t lastOledLoopTime;
         SettingDisplay *cfg;
         uint16_t refreshCycle;
 

@@ -294,9 +294,6 @@ DisplaySSD1306::DisplaySSD1306()
     , mLastPixelShiftTime(0)
     , mApp(nullptr)
     , mLastUpdateTime(0)
-#ifdef ESP32
-    , mTaskHandle(nullptr)
-#endif
 {
     memset(&mUpdateFlags, 0, sizeof(mUpdateFlags));
 
@@ -307,11 +304,6 @@ DisplaySSD1306::DisplaySSD1306()
 
 DisplaySSD1306::~DisplaySSD1306() {
 #ifdef ESP32
-    if (mTaskHandle) {
-        vTaskDelete(mTaskHandle);
-        mTaskHandle = nullptr;
-    }
-
     if (mDisplayMutex) {
         vSemaphoreDelete(mDisplayMutex);
         mDisplayMutex = nullptr;
@@ -375,35 +367,8 @@ void DisplaySSD1306::init(uint8_t displayType, int8_t pin1, int8_t pin2, int8_t 
     mDisplay->clearDisplay();
     renderBootScreen();
 
-#ifdef ESP32
-    xTaskCreatePinnedToCore(
-        displayTaskWrapper,
-        "ssd1306_display",
-        TASK_STACK_SIZE,
-        this,
-        TASK_PRIORITY,
-        &mTaskHandle,
-        TASK_CORE
-    );
-#endif
 }
 
-#ifdef ESP32
-void DisplaySSD1306::displayTaskWrapper(void* parameter) {
-    static_cast<DisplaySSD1306*>(parameter)->displayTask();
-}
-
-void DisplaySSD1306::displayTask() {
-    TickType_t lastWakeTime = xTaskGetTickCount();
-
-    while (true) {
-        bool motionDetected = motionSensorActive();
-        loop(motionDetected);
-
-        vTaskDelayUntil(&lastWakeTime, pdMS_TO_TICKS(100));
-    }
-}
-#endif
 
 void DisplaySSD1306::config(uint8_t rotation, bool enPowerSave, bool enablePixelShift, uint8_t contrast) {
     mRotation = rotation;

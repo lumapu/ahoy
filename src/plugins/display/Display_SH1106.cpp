@@ -313,9 +313,6 @@ DisplaySH1106::DisplaySH1106()
     , mLastPixelShiftTime(0)
     , mApp(nullptr)
     , mLastUpdateTime(0)
-#ifdef ESP32
-    , mTaskHandle(nullptr)
-#endif
 {
     memset(&mUpdateFlags, 0, sizeof(mUpdateFlags));
 
@@ -326,11 +323,6 @@ DisplaySH1106::DisplaySH1106()
 
 DisplaySH1106::~DisplaySH1106() {
 #ifdef ESP32
-    if (mTaskHandle) {
-        vTaskDelete(mTaskHandle);
-        mTaskHandle = nullptr;
-    }
-
     if (mDisplayMutex) {
         vSemaphoreDelete(mDisplayMutex);
         mDisplayMutex = nullptr;
@@ -398,35 +390,8 @@ void DisplaySH1106::init(uint8_t displayType, int8_t pin1, int8_t pin2, int8_t p
     mDisplay->clearDisplay();
     renderBootScreen();
 
-#ifdef ESP32
-    xTaskCreatePinnedToCore(
-        displayTaskWrapper,
-        "sh1106_display",
-        TASK_STACK_SIZE,
-        this,
-        TASK_PRIORITY,
-        &mTaskHandle,
-        TASK_CORE
-    );
-#endif
 }
 
-#ifdef ESP32
-void DisplaySH1106::displayTaskWrapper(void* parameter) {
-    static_cast<DisplaySH1106*>(parameter)->displayTask();
-}
-
-void DisplaySH1106::displayTask() {
-    TickType_t lastWakeTime = xTaskGetTickCount();
-
-    while (true) {
-        bool motionDetected = motionSensorActive();
-        loop(motionDetected);
-
-        vTaskDelayUntil(&lastWakeTime, pdMS_TO_TICKS(100));
-    }
-}
-#endif
 
 void DisplaySH1106::config(uint8_t rotation, bool enPowerSave, bool enablePixelShift, uint8_t contrast) {
     mRotation = rotation;
