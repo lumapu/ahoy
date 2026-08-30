@@ -237,6 +237,11 @@ void WebServer::setup(Settings::Config *config
                             Inverter* iv = mSys->findInverterById(id);
                             if(iv && !iv->cmtSearch.active)
                                 iv->cmtSearch.start(iv->getRadio()->getChannelRange());
+                        } else if(cmd.substr(0, 6) == "wrgrid") {
+                            uint8_t id = cmd[6] - '0';
+                            Inverter* iv = mSys->findInverterById(id);
+                            if(iv)
+                                iv->setGridProfileWriteRequest();
                         }
                     }
                     #endif

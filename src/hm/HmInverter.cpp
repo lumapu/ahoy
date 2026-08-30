@@ -137,6 +137,11 @@ Inverter::TxActionPair Inverter::getNextRequests() {
     if ((0 == this->gridLen) && this->readGrid)
         return {GetGrid, LiveData};
 
+    if (this->writeGridRequest) {
+        this->writeGridRequest = false;
+        return {WriteGrid, NoAction};
+    }
+
     if (mGetLossInterval > GetLossRateInterval) {
         mGetLossInterval = 1;
         TxAction second = NoAction;
@@ -227,9 +232,13 @@ void Inverter::send(const HmPacketId pid, const uint8_t sub) {
             uint8_t remaining = this->multiFrame.len - this->multiFrame.offset;
             uint8_t chunkLen = (remaining > HmPacket::ChunkSize) ? HmPacket::ChunkSize : remaining;
 
-            bool lastFrame = (chunkLen + this->multiFrame.offset) == this->multiFrame.len;
-            if(lastFrame)
-                this->multiFrame.frameId |= ALL_FRAMES;
+            bool lastFrame = (chunkLen + this->multiFrame.offset) >= this->multiFrame.len;
+            if(lastFrame) {
+                if(chunkLen <= 14) // only last frame if payload is small enough to fit CRC16
+                    this->multiFrame.frameId |= ALL_FRAMES;
+                else
+                    lastFrame = false;
+            }
 
             args = HmPacket::WriteMultiFrameArgs {
                 .frameId = this->multiFrame.frameId,
@@ -257,7 +266,7 @@ void Inverter::send(const HmPacketId pid, const uint8_t sub) {
             args = HmPacket::ChannelChangeArgs { .channel = getCmtFrequencyIndex() };
         } else if(HmPacketId::WriteGridProfile == pid) {
             if(!this->multiFrame.active)
-                this->multiFrame.start(this->gridProfile.data(), this->gridLen);
+                this->multiFrame.start(this->gridProfile.data(), this->gridLen, pid, 3000);
 
             doMultiFrame();
         }

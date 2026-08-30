@@ -37,7 +37,7 @@ void CmtRadio::loop() {
         return;
 
     if(!this->cmt.hasPendingTx()
-        //&& !this->isMultiFrameActive()
+        && this->multiFrameInverter
         && !this->hoppingActive
         && !this->irqRcvd
         && !this->rqstGetRx)
@@ -48,13 +48,13 @@ void CmtRadio::loop() {
     #endif
     this->cmt.loop();
 
-    /*if(this->isMultiFrameActive() && this->cmt.isTxReady()) {
-        this->continueMultiFramePacket();
-        #if defined(ENABLE_COMPONENT_TIMER)
-        this->updateTimeInfo(micros() - startTimeUs);
-        #endif
-        return;
-    }*/
+    if(this->multiFrameInverter && this->cmt.isTxReady()) {
+        Inverter* iv = multiFrameInverter;
+        if(!iv->multiFrame.isElapsed())
+            iv->send(iv->multiFrame.pid, 0);
+        else
+            this->multiFrameInverter = nullptr;
+    }
 
     if(this->hoppingActive && this->cmt.isTxReady()) {
         if(this->hoppingMillis < millis()) {
@@ -106,6 +106,7 @@ void CmtRadio::send(Inverter *iv, const HmPacketId pid, const PacketArgs& args) 
             this->cmt.switchChannel(iv->getCmtFrequencyIndex());
 
         this->catchForceChannel = false;
+        this->multiFrameInverter = (iv->multiFrame.active) ? iv : nullptr;
 
         if(this->serialDebug) {
             char msg[130];

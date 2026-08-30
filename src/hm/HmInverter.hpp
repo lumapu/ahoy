@@ -64,6 +64,7 @@ class Inverter : public HmInverterCommunication, AhoyInverterStats {
         static constexpr TxAction GetLoss          = {HmPacketId::StatusAndCommand, static_cast<uint8_t>(HmSubCmd::GetLossRate)};
         static constexpr TxAction GetRfVersion     = {HmPacketId::GetIvRFVersion, 0};
         static constexpr TxAction GetIvRssi        = {HmPacketId::IvRssi, 0};
+        static constexpr TxAction WriteGrid        = {HmPacketId::WriteGridProfile, 0};
 
         static constexpr uint8_t MaxGridArrayLength = 150;
         using AlarmEntry = AhoyAlarmParser::AlarmEntry;
@@ -106,14 +107,28 @@ class Inverter : public HmInverterCommunication, AhoyInverterStats {
                 , len { 0 }
                 , payload { nullptr }
                 , frameId { 1 }
+                , pid { HmPacketId::Unknown }
+                , idTimerTimeout { Scheduler::InvalidTimerId}
             {}
 
-            void start(uint8_t* payload, uint8_t len) {
+            void start(uint8_t* payload, uint8_t len, HmPacketId pid, uint32_t timeout) {
                 this->active = true;
                 this->offset = 0;
                 this->len = len;
                 this->payload = payload;
                 this->frameId = 1;
+                this->pid = pid;
+                this->idTimerTimeout = Timer.registerMsTimer(timeout);
+            }
+
+            bool isElapsed() {
+                if(Timer.isMsTimerElapsed(this->idTimerTimeout)) {
+                    this->active = false;
+                    Timer.cancelTimer(this->idTimerTimeout);
+                    this->idTimerTimeout = Scheduler::InvalidTimerId;
+                    return true;
+                }
+                return false;
             }
 
             bool active;
@@ -121,6 +136,8 @@ class Inverter : public HmInverterCommunication, AhoyInverterStats {
             uint8_t len;
             uint8_t* payload;
             uint8_t frameId;
+            HmPacketId pid;
+            uint8_t idTimerTimeout;
         };
 
     public:
@@ -220,6 +237,7 @@ class Inverter : public HmInverterCommunication, AhoyInverterStats {
 
         static bool readGrid;
         static inline CmtSearch cmtSearch;
+        static inline MultiFrame multiFrame;
 
         uint16_t mDtuRxCnt = 0;
         uint16_t mDtuTxCnt = 0;
@@ -252,7 +270,6 @@ class Inverter : public HmInverterCommunication, AhoyInverterStats {
         uint8_t mAlarmNxtWrPos; // indicates the position in array (rolling buffer)
 
         bool isProducing;
-        static inline MultiFrame multiFrame;
 
     private: /* parser */
         AhoyLib::Parser parserRealtimeDebug;

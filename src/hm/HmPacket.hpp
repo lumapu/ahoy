@@ -41,6 +41,7 @@ class HmPacket {
     public:
         HmPacket()
             : txBuf {}
+            , multiFrameCrc {0xffff}
         {}
 
         void setDtuSn(const uint32_t dtuSn) {
@@ -263,15 +264,25 @@ class HmPacket {
                ^^^^^^^^ ------------------------------------------------------ Inveter SN
                         ^^^^^^^^ --------------------------------------------- DTU SN
                                  ^^ ------------------------------------------ Frame ID
-                                    ^^^^ ^^^^ ^^^^ ^^^^ ^^^^ ^^^^ ^^^^ ^^^^--- up to 16 Byte Payload
-                                                                       ^^^^ -- CRC16 in last frame
+                                    ^^^^ ^^^^ ^^^^ ^^^^ ^^^^ ^^^^ ^^^^ ^^^^ -- up to 16 Byte Payload, CRC16 in last frame
                                                                             ^^ CRC8
             */
 
+            bool lastFrame = ((frameId & ALL_FRAMES) != 0);
+
+            if(frameId == 0x01)
+                this->multiFrameCrc = 0xffff;
+
+            this->multiFrameCrc = Util::crc16(payload, len, this->multiFrameCrc);
+
             this->txBuf[9] = frameId;
             memcpy(&this->txBuf[10], payload, std::min(len, ChunkSize));
-
-            return {24, ((frameId & ALL_FRAMES) != 0)}; // append CRC16 in last frame
+            if(lastFrame) {
+                this->txBuf[10 + len] = (this->multiFrameCrc >> 8) & 0xff;
+                this->txBuf[11 + len] = (this->multiFrameCrc     ) & 0xff;
+                return {len + 12, false};
+            } else
+                return {26, false};
         }
 
         void setInverterSN(const uint8_t* ivSn) {
@@ -283,4 +294,5 @@ class HmPacket {
 
     private:
         uint8_t txBuf[TxBufSize];
+        uint16_t multiFrameCrc;
 };

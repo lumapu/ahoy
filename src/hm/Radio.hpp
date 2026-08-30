@@ -39,22 +39,6 @@ class Radio : public Component {
         using PacketArgs = HmPacket::PacketArgs;
         using LastFrameCallback = std::function<void(uint8_t frameNumber)>;
 
-        /*struct MultiFrameRequest {
-            static constexpr uint8_t ChunkSize = 16;
-            enum class Phase : uint8_t { Idle, Data, Terminator };
-
-            Inverter *iv = nullptr;
-            const uint8_t *payload = nullptr;
-            uint16_t len = 0;
-            uint16_t offset = 0;
-            uint8_t mid = 0;
-            uint16_t crc = 0xffff;
-            uint8_t frameId = 0;
-            Phase phase = Phase::Idle;
-
-            bool isActive() const { return Phase::Idle != phase; }
-        };*/
-
     public:
         Radio();
         virtual ~Radio() = default;
@@ -80,7 +64,6 @@ class Radio : public Component {
         IrqStatus getIrqStatus() const;
 
         virtual void send(Inverter *iv, const HmPacketId pid, const PacketArgs& args) = 0;
-        //void startMultiFramePacket(Inverter *iv, uint8_t mid, const uint8_t *payload, uint16_t len, uint16_t timeout);
 
         uint32_t getDTUSn(void) const;
 
@@ -89,14 +72,6 @@ class Radio : public Component {
 
     protected:
         uint32_t generateDtuSn();
-
-        /*bool continueMultiFramePacket();  // call after each per-frame TX ACK; true = sequence (incl. terminator) done
-        void abortMultiFramePacket();     // call on tx_fail mid-sequence -> no per-frame retry, whole request fails
-        bool isMultiFrameActive() const { return this->multiFrameRequest.isActive(); }*/
-
-    private:
-        //void sendMultiFrameDataChunk();
-        //void sendMultiFrameTerminator();
 
     protected:
         IrqStatus irqOk;
@@ -111,7 +86,7 @@ class Radio : public Component {
         uint8_t txRetriesNext; // let heuristics tell us the next reties count (for nRF type radios only)
 
         std::queue<packet_t> bufCtrl;
-        //MultiFrameRequest multiFrameRequest;
+        Inverter* multiFrameInverter;
 };
 
 #endif /*__RADIO_HPP__*/
