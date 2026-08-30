@@ -119,10 +119,10 @@ void NrfRadio::innerLoop() {
         this->findIrqMillis = 0;
     }*/
 
-    if (!this->irqRcvd && !this->nrfIsInRxMode)
+    if (!this->irqRcvd && !this->nrfIsInRxMode && (nullptr == this->multiFrameInverter))
         return; // first quick check => nothing to do at all here
 
-    if(NULL == this->lastIv) // prevent reading on NULL object!
+    if(nullptr == this->lastIv) // prevent reading on NULL object!
         return;
 
     #if defined(ENABLE_COMPONENT_TIMER)
@@ -171,17 +171,13 @@ void NrfRadio::innerLoop() {
                 return;
             }
 
-            /*if(this->isMultiFrameActive()) {
-                if(tx_fail) {
-                    this->abortMultiFramePacket(); // no per-frame retry, whole request fails -> normal timeout handling takes over
-                } else if(!this->continueMultiFramePacket()) {
-                    #if defined(ENABLE_COMPONENT_TIMER)
-                    this->updateTimeInfo(micros() - startTimeUs);
-                    #endif
-                    return; // next TX frame just went out, stay in TX-wait, do NOT switch to RX yet
-                }
-                // terminator ACKed (or aborted) -> fall through into the normal RX-switch below
-            }*/
+            if(nullptr != this->multiFrameInverter) {
+                Inverter* iv = multiFrameInverter;
+                if(!iv->multiFrame.isElapsed())
+                    iv->send(iv->multiFrame.pid, 0);
+                else
+                    this->multiFrameInverter = nullptr;
+            }
 
             this->nrfIsInRxMode = true;
             if(tx_ok)
@@ -250,6 +246,7 @@ void NrfRadio::send(Inverter *iv, const HmPacketId pid, const PacketArgs& args) 
     this->request.begin(sn, pid, args, [&](const uint8_t* payload, const uint8_t len) {
         this->nrf24->setPALevel(iv->getPowerLevel() & 0x03);
         this->txChannelIndex = iv->heuristics.getRfTxChannelId();
+        this->multiFrameInverter = (iv->multiFrame.active) ? iv : nullptr;
 
         // retransmits have sub commands greater than 0x80 and of packet type 0x15
         bool isRetransmit = false;
