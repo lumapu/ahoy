@@ -3907,6 +3907,13 @@
                     "nl": "Update beschikbaar, huidige stabiele versie"
                 },
                 {
+                    "token": "OTA_UPDATE_AVAILABLE",
+                    "en": "OTA update available",
+                    "de": "OTA Update vorhanden",
+                    "fr": "Mise &agrave; jour OTA disponible",
+                    "nl": "OTA-update beschikbaar"
+                },
+                {
                     "token": "USING_DEV_VERSION",
                     "en": "You are using development version",
                     "de": "Du verwendest eine Entwicklerversion",
