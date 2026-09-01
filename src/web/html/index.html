@@ -210,6 +210,56 @@ Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
                     notes.push(row(iconInfo, "{#RELEASE_INSTALLED}: " + release))
                 document.getElementById("notes").replaceChildren(...notes)
                 checkRelease = false
+                loadOtaVersion()
+            }
+
+            function loadOtaVersion() {
+                getAjax("/api/generic", async (obj) => {
+                    if(!obj.online_update)
+                        return
+
+                    try {
+                        const res = await fetch(`https://bin.ahoydtu.de/json/${obj.env.split('-')[0]}`)
+                        if(!res.ok)
+                            return
+
+                        const versionInfo = await res.json()
+                        const otaVersion = Object.keys(versionInfo)[0]
+                        if(otaVersion && isNewerVersion(obj.version, otaVersion)) {
+                            notes.push(otaRow(otaVersion))
+                            document.getElementById("notes").replaceChildren(...notes)
+                        }
+                    } catch(e) {}
+                })
+            }
+
+            function isNewerVersion(installed, available) {
+                const current = String(installed).split('.').map(Number)
+                const update = String(available).split('.').map(Number)
+                const len = Math.max(current.length, update.length)
+
+                for(let i = 0; i < len; i++) {
+                    const a = current[i] || 0
+                    const b = update[i] || 0
+                    if(b > a) return true
+                    if(b < a) return false
+                }
+                return false
+            }
+
+            function otaRow(version) {
+                return ml("div", {class: "row my-3"}, [
+                    ml("div", {class: "flex"}, [
+                        mlNs("svg", {viewBox: "0 0 16 16", width: 20, height: 20, class: "mr-2 icon-info"}, getSvgPathes(iconUpdate)),
+                        ml("span", {}, decode("{#OTA_UPDATE_AVAILABLE}") + " (Version " + version + ")")
+                    ]),
+                    ml("div", {}, ml("input", {
+                        type: "button",
+                        value: decode("{#NAV_UPDATE}"),
+                        style: "padding: 5px 12px;",
+                        onclick: () => window.location.href = "/update"
+                    }))
+                ])
             }
 
             function getVerInt(ver) {
