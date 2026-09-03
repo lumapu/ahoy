@@ -12,7 +12,7 @@ app::app()
     , mNetwork {nullptr}
     , ntp {[this](uint32_t gotTime) { this->onNtpUpdate(gotTime); }}
     , web {this, &mSys, this->httpQueue}
-    , api {this, &mSys, this->web.getWebSrvPtr()}
+    , api {this, &mSys, this->web.getWebSrvPtr(), this->httpQueue}
     , protection {nullptr}
 
     , idTimerNtp {Scheduler::InvalidTimerId}

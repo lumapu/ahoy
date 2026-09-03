@@ -245,6 +245,8 @@ void Communication::stateCheckFrames(QueueElement *q) {
     std::queue<packet_t> buffer = q->iv->getRadio()->takeReceivedFrames();
 
     if((buffer.empty() && !this->isRetransmit) ) {
+        if(q->pid == HmPacketId::WriteGridProfile)
+            q->iv->setGridProfileWriteResult(Inverter::GridProfileWriteResult::Error);
         if(this->serialDebug)
             Log.warn(DebugPrint::Function::Inverter, "(#%d) request timeout", q->iv->getIndex());
 
@@ -618,7 +620,60 @@ inline bool Communication::parseIvRssi(const packet_t *p, QueueElement *q) {
 }
 
 inline bool Communication::parseGridProfileAck(const packet_t *p, QueueElement *q) {
-    #warning are the returned 6 bytes an echo of the sent grid profile?
+    // Expected single-frame response:
+    // 8A <dtu> <iv> 81 00 00 <first 4 profile bytes> <crc16> <crc8>
+    if((nullptr == p) || (nullptr == q) || (nullptr == q->iv)) {
+        Log.error(DebugPrint::Function::Unfiltered, "GRID RX ACK invalid context");
+        return false;
+    }
+
+    if(19 != p->len) {
+        Log.warn(DebugPrint::Function::Unfiltered, "GRID (#%d) RX ACK invalid length: %u", q->iv->getIndex(), p->len);
+        return false;
+    }
+
+    if(p->packet[0] != (static_cast<uint8_t>(HmPacketId::WriteGridProfile) + ALL_FRAMES)) {
+        Log.warn(DebugPrint::Function::Unfiltered, "GRID (#%d) RX ACK invalid command: %02X", q->iv->getIndex(), p->packet[0]);
+        return false;
+    }
+
+    if(0x81 != p->packet[9]) {
+        Log.warn(DebugPrint::Function::Unfiltered, "GRID (#%d) RX ACK invalid frame: %02X", q->iv->getIndex(), p->packet[9]);
+        return false;
+    }
+
+    const uint8_t crc8 = Util::crc8(p->packet, p->len - 1);
+    if(crc8 != p->packet[p->len - 1]) {
+        Log.warn(DebugPrint::Function::Unfiltered, "GRID (#%d) RX ACK CRC8 mismatch: calc=%02X rx=%02X", q->iv->getIndex(), crc8, p->packet[p->len - 1]);
+        return false;
+    }
+
+    const uint16_t crc = Util::crc16(&p->packet[10], 6);
+    const uint16_t crcRcv = (static_cast<uint16_t>(p->packet[16]) << 8) | p->packet[17];
+    if(crc != crcRcv) {
+        Log.warn(DebugPrint::Function::Unfiltered, "GRID (#%d) RX ACK CRC16 mismatch: calc=%04X rx=%04X", q->iv->getIndex(), crc, crcRcv);
+        return false;
+    }
+
+    // The first two response payload bytes are the success status.
+    if((0x00 != p->packet[10]) || (0x00 != p->packet[11])) {
+        Log.warn(DebugPrint::Function::Unfiltered, "GRID (#%d) RX ACK status=%02X%02X", q->iv->getIndex(), p->packet[10], p->packet[11]);
+        return false;
+    }
+
+    // The remaining four response payload bytes echo the beginning of the profile.
+    uint8_t gridLen = 0;
+    const uint8_t* grid = q->iv->getGridProfileWriteBuffer(&gridLen);
+    if((nullptr == grid) || (gridLen < 4)) {
+        Log.warn(DebugPrint::Function::Unfiltered, "GRID (#%d) RX ACK no profile buffer", q->iv->getIndex());
+        return false;
+    }
+
+    if(0 != memcmp(&p->packet[12], grid, 4)) {
+        Log.warn(DebugPrint::Function::Unfiltered, "GRID (#%d) RX ACK profile echo mismatch", q->iv->getIndex());
+        return false;
+    }
+
     return true;
 }
 
@@ -689,6 +744,16 @@ void Communication::sendRetransmit(QueueElement *q, uint8_t i) {
 }
 
 void Communication::closeRequest(QueueElement *q, bool crcPass) {
+    if(q->pid == HmPacketId::WriteGridProfile) {
+        q->iv->setGridProfileWriteResult(crcPass ? Inverter::GridProfileWriteResult::Ok : Inverter::GridProfileWriteResult::Error);
+        if(crcPass)
+            Log.info(DebugPrint::Function::Unfiltered, "GRID (#%d): write finished: OK", q->iv->getIndex());
+        else
+            Log.error(DebugPrint::Function::Unfiltered,
+                "GRID (#%d): write finished: ERROR (fragments=%u last=%u attempts-left=%u)",
+                q->iv->getIndex(), this->maxFragmentId, this->lastFragmentReceived ? 1 : 0, q->attempts);
+    }
+
     q->iv->heuristics.evalTxChQuality(crcPass, (q->attemptsMax - 1 - q->attempts));
     if(crcPass)
         q->iv->radioStatistics.rxSuccess++;

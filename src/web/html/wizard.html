@@ -31,14 +31,6 @@ Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
                 form.replaceChildren(...nodes)
             }
 
-            function api(url, cmd, data, cb) {
-                return getAjax(url, cb, "POST", JSON.stringify({ cmd, ...data }))
-            }
-
-            function btn(label, onclick, cls="grow") {
-                return ml("input", {type: "button", value: decode(label), class: cls, onclick});
-            }
-
             function exit() {
                 window.location.replace("http://192.168.4.1/index")
             }

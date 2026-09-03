@@ -38,6 +38,7 @@ class Inverter : public HmInverterCommunication, AhoyInverterStats {
 
         static constexpr uint8_t NoIndex = 255;
         static constexpr uint8_t MaxAlarmNum = 30;
+        static constexpr uint8_t MaxGridArrayLength = 150;
         static constexpr uint16_t InactiveThresholdSeconds = 3*60;
         static constexpr uint16_t StatusOffThresholdSeconds = 5*60;
         static constexpr uint16_t InactivePowerthresholdWatt = 0;
@@ -66,7 +67,6 @@ class Inverter : public HmInverterCommunication, AhoyInverterStats {
         static constexpr TxAction GetIvRssi        = {HmPacketId::IvRssi, 0};
         static constexpr TxAction WriteGrid        = {HmPacketId::WriteGridProfile, 0};
 
-        static constexpr uint8_t MaxGridArrayLength = 150;
         using AlarmEntry = AhoyAlarmParser::AlarmEntry;
 
         struct CmtSearch {
@@ -181,10 +181,14 @@ class Inverter : public HmInverterCommunication, AhoyInverterStats {
         const AhoyLib::Parser& getParser(const HmPacketId pid, const HmSubCmd cmd) const;
 
         bool parseGetLossRate(const uint8_t pyld[], uint8_t len);
+        enum class GridProfileWriteResult : uint8_t { None, Pending, Ok, Error };
+
         void addGridProfile(const uint8_t* buf, uint8_t length);
         String getGridProfile(void);
         bool setGridProfileWriteRequest();
         const uint8_t* getGridProfileWriteBuffer(uint8_t *length) const;
+        void setGridProfileWriteResult(GridProfileWriteResult result);
+        GridProfileWriteResult getGridProfileWriteResult() const;
 
         void addAlarmEntry(AlarmEntry& alarm);
         void setAlarmReadFlag();
@@ -267,6 +271,7 @@ class Inverter : public HmInverterCommunication, AhoyInverterStats {
         uint8_t gridLen;
         std::array<uint8_t, MaxGridArrayLength> gridProfile;
         bool writeGridRequest;
+        GridProfileWriteResult gridProfileWriteResult;
         uint8_t mAlarmNxtWrPos; // indicates the position in array (rolling buffer)
 
         bool isProducing;

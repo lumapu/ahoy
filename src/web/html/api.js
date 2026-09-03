@@ -267,6 +267,10 @@ function nester(el, n) {
     return el;
 }
 
+function api(url, cmd, data, cb) {
+    return getAjax(url, cb, "POST", JSON.stringify({ cmd, ...data }))
+}
+
 function pageSettings(obj, title) {
     document.getElementById("name").replaceChildren(
         mlNs("svg", {viewBox: "0 0 16 16", width: 20, height: 20, style: "fill: #fff;"}, getSvgPathes(iconSun)),
@@ -463,6 +467,10 @@ const getJSON = async url => {
 /**
  * CREATE DOM FUNCTIONS
  */
+
+function btn(label, onclick, cls="grow") {
+    return ml("input", {type: "button", value: decode(label), class: cls, onclick});
+}
 
 function select(id, sel, opts, par={id: id}) {
     var lst = []

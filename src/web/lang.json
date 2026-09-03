@@ -4162,6 +4162,97 @@
                     "de": "fehlgeschlagen",
                     "fr": "&eacute;chec",
                     "nl": "mislukt"
+                },
+                {
+                    "token": "FAILED_TO_LOAD_PROFILES",
+                    "en": "Failed to load grid profiles",
+                    "de": "Laden der Grid-Profile fehlgeschlagen",
+                    "fr": "Impossible de charger les profils r&eacute;seau",
+                    "nl": "Laden van netprofielen mislukt"
+                },
+                {
+                    "token": "GRID_PROFILE_UPDATE",
+                    "en": "Grid Profile Update",
+                    "de": "Grid-Profil aktualisieren",
+                    "fr": "Mise &agrave; jour du profil r&eacute;seau",
+                    "nl": "Netprofiel bijwerken"
+                },
+                {
+                    "token": "GRID_INVERTER_SELECT",
+                    "en": "Inverter",
+                    "de": "Wechselrichter",
+                    "fr": "Onduleur",
+                    "nl": "Omvormer"
+                },
+                {
+                    "token": "GRID_PROFILE_SELECT",
+                    "en": "Grid Profile",
+                    "de": "Grid-Profil",
+                    "fr": "Profil r&eacute;seau",
+                    "nl": "Netprofiel"
+                },
+                {
+                    "token": "INV_GRID_PROFILE_APPLY",
+                    "en": "Apply Profile",
+                    "de": "Profil anwenden",
+                    "fr": "Appliquer le profil",
+                    "nl": "Profiel toepassen"
+                },
+                {
+                    "token": "GRID_PROFILE_CONFIRM",
+                    "en": "Confirmation",
+                    "de": "Best&auml;tigung",
+                    "fr": "Confirmation",
+                    "nl": "Bevestiging"
+                },
+                {
+                    "token": "GRID_INVERTER_TO_UPDATE",
+                    "en": "Update inverter",
+                    "de": "Wechselrichter",
+                    "fr": "Mettre &agrave; jour l&#39;onduleur",
+                    "nl": "Omvormer bijwerken"
+                },
+                {
+                    "token": "GRID_TO",
+                    "en": "to",
+                    "de": "auf",
+                    "fr": "vers",
+                    "nl": "naar"
+                },
+                {
+                    "token": "GRID_CONFIRM",
+                    "en": "Confirm",
+                    "de": "Best&auml;tigen",
+                    "fr": "Confirmer",
+                    "nl": "Bevestigen"
+                },
+                {
+                    "token": "GRID_UPDATE_RUNNING",
+                    "en": "Grid profile update running ...",
+                    "de": "Grid-Profil wird aktualisiert ...",
+                    "fr": "Mise &agrave; jour du profil r&eacute;seau en cours ...",
+                    "nl": "Netprofiel wordt bijgewerkt ..."
+                },
+                {
+                    "token": "GRID_PROFILE_ERROR",
+                    "en": "Grid profile update failed",
+                    "de": "Grid-Profil konnte nicht aktualisiert werden",
+                    "fr": "&Eacute;chec de la mise &agrave; jour du profil r&eacute;seau",
+                    "nl": "Bijwerken van netprofiel mislukt"
+                },
+                {
+                    "token": "GRID_PROFILE_STATUS",
+                    "en": "Status",
+                    "de": "Status",
+                    "fr": "&Eacute;tat",
+                    "nl": "Status"
+                },
+                {
+                    "token": "GRID_PROFILE_SUCCESS",
+                    "en": "Grid profile updated successfully",
+                    "de": "Grid-Profil erfolgreich aktualisiert",
+                    "fr": "Profil r&eacute;seau mis &agrave; jour avec succ&egrave;s",
+                    "nl": "Netprofiel succesvol bijgewerkt"
                 }
             ]
         },

@@ -39,8 +39,15 @@ Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
                                     <input type="submit" class="my-4" value="{#BTN_UPDATE}">
                                 </form>
                             </div>
-                            <div class="row mt-4">
+                            <div class="row my-4">
                                 <a href="https://fw.ahoydtu.de" target="_blank">{#DOWNLOADS}</a>
+                            </div>
+                            <div id="grid">
+                                <div class="col-12">
+                                    <div class="row my-5" style="justify-content: center">
+                                        <div class="dots"></div>
+                                    </div>
+                                </div>
                             </div>
                         </div>
                     </div>
@@ -52,6 +59,7 @@ Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
             const form = document.getElementById("form")
             const versionSelect = document.getElementById("version_select")
             const content = document.getElementById("content")
+            const grid = document.getElementById("grid");
             const state = {
                 env: null,
                 lang: "en",
@@ -61,9 +69,13 @@ Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
                 selectedLang: "en"
             };
             let socket
+            var inverter
 
             window.onload = () => {
-                getAjax("/api/generic", parseGeneric);
+                getAjax("/api/update", (o) => {
+                    parseGeneric(o.generic)
+                    inverter = o.inverter
+                });
             }
 
             function parseGeneric(obj) {
@@ -76,10 +88,13 @@ Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
                 state.installedVersion = obj.version
                 document.getElementById("version_name").innerHTML = `{#VERSION_FULL}_${obj.env}.bin`
 
-                if(obj.online_update)
-                    loadVersions();
-                else
+                if(obj.online_update) {
+                    loadVersions()
+                    loadGridProfiles()
+                } else {
                     versionSelect.replaceChildren()
+                    grid.replaceChildren()
+                }
             }
 
             async function loadVersions() {
@@ -89,7 +104,6 @@ Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
 
                     state.versionInfo = await res.json();
                     renderVersionSelect();
-
                 } catch (e) {
                     versionSelect.replaceChildren(
                         ml("div", {class: "row my-3"}, "{#FAILED_TO_LOAD_VERSIONS}")
@@ -240,6 +254,96 @@ Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
                 }
                 socket.onerror = function(error) { socket.close() }
             }
+
+            function row(e1, e2) {
+                return ml("div", {class: "row my-3"}, [
+                    ml("div", {class: "col-3 col-sm-12 a-c"}, e1),
+                    ml("div", {class: "col-9 col-sm-12 a-c"}, e2)
+                ])
+            }
+
+            async function loadGridProfiles() {
+                try {
+                    const res = await fetch(`https://bin.ahoydtu.de/gridprofile/`);
+                    if (!res.ok) throw new Error(res.status);
+
+                    const data = await res.json();
+                    renderProfiles(data);
+                } catch(e) {
+                    grid.replaceChildren(
+                        ml("div", {class: "row my-3"}, `{#FAILED_TO_LOAD_PROFILES}: ${e}`)
+                    );
+                }
+            }
+
+            function renderProfiles(data) {
+                const profiles = data.files.map((n, i) => [n, n])
+                const inv = inverter
+                    .filter(iv => iv.enabled)
+                    .map(iv => [iv.id, iv.name])
+
+
+                grid.replaceChildren(
+                    ml("h2", {}, "{#GRID_PROFILE_UPDATE}"),
+                    row("{#GRID_INVERTER_SELECT}", select(null, inv[0], inv, {id: "gridiv"})),
+                    row("{#GRID_PROFILE_SELECT}", select(null, "", profiles, {id: "profile"})),
+                    row("", ml("input", {type: "button", class: "btn", value: "{#INV_GRID_PROFILE_APPLY}", onclick: function() { setGridProfile(); }}))
+                )
+            }
+
+            async function setGridProfile() {
+                const iv = parseInt(document.getElementById("gridiv").value)
+                const profile = document.getElementById("profile").value
+
+                grid.replaceChildren(
+                    ml("h2", {}, "{#GRID_PROFILE_UPDATE}"),
+                    row("{#GRID_PROFILE_CONFIRM}", `{#GRID_INVERTER_TO_UPDATE} ${inverter[iv].name} {#GRID_TO} ${profile}?`),
+                    row("", [btn("{#CANCEL}", loadGridProfiles, "grow mr-2"), btn("{#GRID_CONFIRM}", () => { gridConfirm(iv, profile) })])
+                )
+            }
+
+            async function gridConfirm(iv, profile) {
+                api("/api/setup", "set_grid", {profile: profile, iv: iv}, (o) => {
+                    html =  [
+                            ml("div", {class: "flex"}, [
+                            ml("div", {class: "spinner"}),
+                            ml("div", {class: "p-2 a-c"}, "{#GRID_UPDATE_RUNNING}")
+                        ]),
+                        ml("div", {}, "")
+                    ]
+
+                    if(o.success !== true)
+                        html = [ml("span", {}, "{#GRID_PROFILE_ERROR}")]
+
+                    grid.replaceChildren(
+                        ml("h2", {}, "{#GRID_PROFILE_UPDATE}"),
+                        row("{#GRID_PROFILE_STATUS}", ml("div", {id: "gridstatus", class: "row", style: "justify-content: space-between"}, html))
+                    )
+                })
+
+                let ok = await waitGridProfileResult(iv)
+                document.getElementById("gridstatus").replaceChildren(badge(ok, (ok) ? "{#GRID_PROFILE_SUCCESS}" : "{#GRID_PROFILE_ERROR}"))
+            }
+
+            async function waitGridProfileResult(iv) {
+                for (let i = 0; i < 30; ++i) {
+                    await new Promise(resolve => setTimeout(resolve, 500));
+
+                    const result = await new Promise((resolve) => {
+                        api("/api/info", "grid_status", { iv: iv }, (o) => {
+                            if (o.status === "ok") resolve(true);
+                            else if (o.status === "error") resolve(false);
+                            else resolve(null);
+                        });
+                    });
+
+                    if (result === true) return true;
+                    if (result === false) return false;
+                }
+
+                return false;
+            }
+
         </script>
     </body>
 </html>

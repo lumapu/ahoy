@@ -51,6 +51,7 @@ Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
 
             function pushLog(entry) {
                 entry.id = totalReceived++
+                entry.ts = Date.now() + tsOffset*1000
                 buffer.push(entry)
                 dirty = true
             }
@@ -61,7 +62,7 @@ Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
                 heartbeat = setInterval(() => {
                     if (--time <= 0) {
                         clearInterval(heartbeat)
-                        pushLog({level: "E", ts: Date.now(), func: "Console", msg: "ESP connection lost!" })
+                        pushLog({level: "E", func: "Console", msg: "ESP connection lost!" })
                     }
                 }, 1000);
             };
@@ -78,7 +79,7 @@ Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
                     ml("div", {class: "console-topbar"}, [
                         ml("select", {id: "level", onchange: function() {
                             ws.send(JSON.stringify({ "type": "console_settings", "level": this.value }))
-                            pushLog({level: "I", ts: Date.now(), func: "System", msg: "changed level to '" + this.options[this.value].text + "'" })
+                            pushLog({level: "I", func: "System", msg: "changed level to '" + this.options[this.value].text + "'" })
                         }}, [
                             ml("option", {value: "0"}, "{#ERROR}"),
                             ml("option", {value: "1"}, "{#WARNING}"),
@@ -96,7 +97,7 @@ Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
                                         selected.push(cb.id.substring(cb.id.indexOf("-") + 1))
                                 })
                                 ws.send(JSON.stringify({ "type": "console_settings", "filter": selected }))
-                                pushLog({level: "I", ts: Date.now(), func: "System", msg: "changed filter to '" + selected + "'" })
+                                pushLog({level: "I", func: "System", msg: "changed filter to '" + selected + "'" })
                             }
                         }),
 
@@ -142,7 +143,7 @@ Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
                                     if (cmdHistory[cmdHistory.length - 1] !== cmd) cmdHistory.push(cmd)
                                     cmdHistoryIndex = cmdHistory.length
                                     ws.send(JSON.stringify({ "type": "command", "cmd": cmd }))
-                                    pushLog({level: "I", ts: Date.now(), func: "Command", msg: "> " + cmd })
+                                    pushLog({level: "I", func: "Command", msg: "> " + cmd })
                                     this.value = ""
                                 } else if (e.key === "ArrowUp") {
                                     e.preventDefault()
@@ -221,7 +222,7 @@ Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
                     }
                     dirty = true
                 }, () => {
-                    pushLog({level: "I", ts: Date.now(), func: "Console", msg: "Websocket established" })
+                    pushLog({level: "I", func: "Console", msg: "Websocket established" })
                 })
             }
 
@@ -238,7 +239,7 @@ Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
 
             function setPaused(val) {
                 if (paused === val) return
-                pushLog({level: "I", ts: Date.now(), func: "Console", msg: val ? "Rendering paused" : "Rendering resumed" })
+                pushLog({level: "I", func: "Console", msg: val ? "Rendering paused" : "Rendering resumed" })
                 if (val) {
                     render()
                     paused = true
@@ -429,7 +430,7 @@ Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
                         mod += v + ", "
                 }
 
-                pushLog({level: "I", ts: Date.now(), func: "Console", msg: `Selected Modules to log: '${mod.slice(0, -2)}'` })
+                pushLog({level: "I", func: "Console", msg: `Selected Modules to log: '${mod.slice(0, -2)}'` })
 
                 return ml("div", {class: "checkbox-dropdown", id: id}, [
                     ml("div", {class: "checkbox-dropdown-label", onclick: function() {

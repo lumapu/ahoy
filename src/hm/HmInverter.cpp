@@ -49,6 +49,7 @@ Inverter::Inverter(const AhoyLib::HmSerial &serial)
     , mDevControlRequest {false}
     , gridLen {0}
     , writeGridRequest {false}
+    , gridProfileWriteResult {GridProfileWriteResult::None}
 
     , mAlarmNxtWrPos {0}
     , isProducing { false }
@@ -101,6 +102,11 @@ Inverter::TxActionPair Inverter::getNextRequests() {
         return {NoAction, NoAction};
     }
 
+    if (this->writeGridRequest) {
+        this->writeGridRequest = false;
+        return {WriteGrid, NoAction};
+    }
+
     mGetLossInterval++;
 
     if (r->isSupported(AhoyLib::Generation::HM) && !heuristics.isTxAtMax()) {
@@ -136,11 +142,6 @@ Inverter::TxActionPair Inverter::getNextRequests() {
 
     if ((0 == this->gridLen) && this->readGrid)
         return {GetGrid, LiveData};
-
-    if (this->writeGridRequest) {
-        this->writeGridRequest = false;
-        return {WriteGrid, NoAction};
-    }
 
     if (mGetLossInterval > GetLossRateInterval) {
         mGetLossInterval = 1;
@@ -592,6 +593,14 @@ bool Inverter::setGridProfileWriteRequest() {
 const uint8_t* Inverter::getGridProfileWriteBuffer(uint8_t *length) const {
     *length = this->gridLen;
     return this->gridProfile.data();
+}
+
+void Inverter::setGridProfileWriteResult(GridProfileWriteResult result) {
+    this->gridProfileWriteResult = result;
+}
+
+Inverter::GridProfileWriteResult Inverter::getGridProfileWriteResult() const {
+    return this->gridProfileWriteResult;
 }
 
 void Inverter::addAlarmEntry(AlarmEntry& alarm) {

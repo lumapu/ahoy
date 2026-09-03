@@ -52,11 +52,12 @@
 
 class RestApi {
     public:
-        RestApi(IApp *app, HmSystem *sys, AsyncWebServer *server)
+        RestApi(IApp *app, HmSystem *sys, AsyncWebServer *server, std::shared_ptr<HttpClientQueue> httpQueue)
             : app {app}
             , sys {sys}
             , webServer {server}
             , settings {nullptr}
+            , httpQueue {httpQueue}
             , mConfig {nullptr}
             , dataClass {}
 
@@ -173,6 +174,7 @@ class RestApi {
             String path = request->url().substring(5);
             if(path == "system") getSysInfo(request, root);
             else if(path == "serial") getSerial(request, root);
+            else if(path == "update") getUpdate(request, root);
             else if(path == "generic") getGeneric(request, root);
             else if(path == "inverter/list") getInverterList(request, root);
             #if defined(ENABLE_PLUGIN_POWERMETER)
@@ -492,9 +494,21 @@ class RestApi {
         }
 
         void getSerial(AsyncWebServerRequest *request, JsonObject obj) {
-            getGeneric(request, obj[F("generic")].to<JsonObject>());
+            getGeneric(request, obj["generic"].to<JsonObject>());
             Log.moduleList(obj);
             obj["mask"] = Log.getFunctionFilterMask();
+        }
+
+        void getUpdate(AsyncWebServerRequest *request, JsonObject obj) {
+            getGeneric(request, obj["generic"].to<JsonObject>());
+
+            JsonArray invArr = obj["inverter"].to<JsonArray>();
+            this->sys->loopThroughInverters([this, invArr](Inverter* iv) {
+                JsonObject ivObj = invArr.add<JsonObject>();
+                ivObj["id"]       = iv->getIndex();
+                ivObj["enabled"]  = (bool)iv->enable;
+                ivObj["name"]     = iv->name;
+            });
         }
 
         void getIvPowerLimitAck(JsonObject obj, uint8_t id) {
@@ -1037,6 +1051,37 @@ class RestApi {
             });
         }
 
+        bool addGridWriteRequest(Inverter* iv, const std::string profile) {
+            const std::string profileUrl = "http://bin.ahoydtu.de/gridprofile/" + profile;
+            iv->setGridProfileWriteResult(Inverter::GridProfileWriteResult::Pending);
+
+            const bool queued = this->httpQueue->add(profileUrl.c_str(), "", HttpClientQueue::AcceptType::All,
+                [this, iv, profile](uint32_t queueId, int returnCode, const std::string& payload) {
+                    if(returnCode != 200) {
+                        iv->setGridProfileWriteResult(Inverter::GridProfileWriteResult::Error);
+                        return;
+                    }
+
+                    const size_t len = payload.size();
+                    if(len < 1 || len > Inverter::MaxGridArrayLength) {
+                        iv->setGridProfileWriteResult(Inverter::GridProfileWriteResult::Error);
+                        return;
+                    }
+
+                    iv->addGridProfile(reinterpret_cast<const uint8_t*>(payload.data()), static_cast<uint8_t>(len));
+                    const bool writeQueued = iv->setGridProfileWriteRequest();
+                    if(!writeQueued)
+                        iv->setGridProfileWriteResult(Inverter::GridProfileWriteResult::Error);
+                });
+
+            if(!queued) {
+                iv->setGridProfileWriteResult(Inverter::GridProfileWriteResult::Error);
+                return false;
+            }
+
+            return true;
+        }
+
         JsonDocument* apiInfo(JsonObject jsonIn, const char *clientIP) {
             JsonDocument* doc = new JsonDocument();
             JsonObject jsonOut = doc->to<JsonObject>();
@@ -1073,6 +1118,16 @@ class RestApi {
                             retval = false;
                     }
                     getDashboard(jsonOut, clientIP);
+                } else if(cmd == "grid_status") {
+                    Inverter* iv = this->sys->findInverterById(jsonIn["iv"]);
+                    if(nullptr != iv) {
+                        switch(iv->getGridProfileWriteResult()) {
+                            case Inverter::GridProfileWriteResult::Pending: jsonOut["status"] = "pending"; break;
+                            case Inverter::GridProfileWriteResult::Ok:      jsonOut["status"] = "ok"; break;
+                            default: [[fallthrough]];
+                            case Inverter::GridProfileWriteResult::Error:   jsonOut["status"] = "error"; break;
+                        }
+                    }
                 }
             }
 
@@ -1220,6 +1275,11 @@ class RestApi {
                 } else if(cmd == "set_privacy") {
                     mConfig->sys.onlineUpdate = jsonIn["online"];
                     mConfig->sys.anonymousStatistics = jsonIn["stats"];
+                } else if(cmd == "set_grid") {
+                    std::string profile = jsonIn["profile"];
+                    Inverter* iv = this->sys->findInverterById(jsonIn["iv"]);
+                    if(nullptr != iv)
+                        retval = addGridWriteRequest(iv, profile);
                 } else {
                     jsonOut[F("error")] = F("ERR_UNKNOWN_CMD");
                     retval = false;
@@ -1269,6 +1329,7 @@ class RestApi {
         HmSystem *sys;
         AsyncWebServer *webServer;
         Settings *settings;
+        std::shared_ptr<HttpClientQueue> httpQueue;
         Settings::Config *mConfig;
         DataManagement::RestApiHelper dataClass;
 

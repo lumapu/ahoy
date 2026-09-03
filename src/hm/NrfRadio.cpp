@@ -171,12 +171,18 @@ void NrfRadio::innerLoop() {
                 return;
             }
 
-            if(nullptr != this->multiFrameInverter) {
-                Inverter* iv = multiFrameInverter;
-                if(!iv->multiFrame.isElapsed())
-                    iv->send(iv->multiFrame.pid, 0);
-                else
+            if(this->multiFrameInverter) {
+                Inverter* iv = this->multiFrameInverter;
+                if(tx_fail || iv->multiFrame.isElapsed()) {
+                    iv->multiFrame.active = false;
                     this->multiFrameInverter = nullptr;
+                } else {
+                    iv->send(iv->multiFrame.pid, 0);
+                    #if defined(ENABLE_COMPONENT_TIMER)
+                    this->updateTimeInfo(micros() - startTimeUs);
+                    #endif
+                    return; // next frame is already in TX; do not enter RX yet
+                }
             }
 
             this->nrfIsInRxMode = true;
@@ -243,10 +249,10 @@ void NrfRadio::send(Inverter *iv, const HmPacketId pid, const PacketArgs& args) 
     this->nrfIsInRxMode = false;
     this->rxReady = false;
     this->activePid = pid;
+    this->multiFrameInverter = (iv->multiFrame.active) ? iv : nullptr;
     this->request.begin(sn, pid, args, [&](const uint8_t* payload, const uint8_t len) {
         this->nrf24->setPALevel(iv->getPowerLevel() & 0x03);
         this->txChannelIndex = iv->heuristics.getRfTxChannelId();
-        this->multiFrameInverter = (iv->multiFrame.active) ? iv : nullptr;
 
         // retransmits have sub commands greater than 0x80 and of packet type 0x15
         bool isRetransmit = false;
