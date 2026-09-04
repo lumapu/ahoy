@@ -56,26 +56,28 @@ Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
         </div>
 
         <script type="text/javascript">
+            const GRID_POLL_MAX_ATTEMPTS = 30
+            const GRID_POLL_INTERVAL_MS = 500
+            const REBOOT_RECONNECT_DELAY_MS = 3000
+
             const form = document.getElementById("form")
             const versionSelect = document.getElementById("version_select")
             const content = document.getElementById("content")
-            const grid = document.getElementById("grid");
+            const grid = document.getElementById("grid")
+
             const state = {
                 env: null,
                 lang: "en",
                 installedVersion: "n/a",
                 versionInfo: {},
-                selectedVersion: null,
-                selectedLang: "en"
-            };
-            let socket
-            var inverter
+                inverter: []
+            }
 
             window.onload = () => {
                 getAjax("/api/update", (o) => {
                     parseGeneric(o.generic)
-                    inverter = o.inverter
-                });
+                    state.inverter = o.inverter
+                })
             }
 
             function parseGeneric(obj) {
@@ -99,20 +101,34 @@ Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
 
             async function loadVersions() {
                 try {
-                    const res = await fetch(`https://bin.ahoydtu.de/json/${state.env.split('-')[0]}`);
-                    if (!res.ok) throw new Error(res.status);
+                    const res = await fetch(`https://bin.ahoydtu.de/json/${state.env.split('-')[0]}`)
+                    if (!res.ok) throw new Error(res.status)
 
-                    state.versionInfo = await res.json();
-                    renderVersionSelect();
+                    state.versionInfo = await res.json()
+                    renderVersionSelect()
                 } catch (e) {
                     versionSelect.replaceChildren(
                         ml("div", {class: "row my-3"}, "{#FAILED_TO_LOAD_VERSIONS}")
-                    );
+                    )
+                }
+            }
+
+            async function loadGridProfiles() {
+                try {
+                    const res = await fetch(`https://bin.ahoydtu.de/gridprofile/`)
+                    if (!res.ok) throw new Error(res.status)
+
+                    const data = await res.json()
+                    renderProfiles(data)
+                } catch(e) {
+                    grid.replaceChildren(
+                        ml("div", {class: "row my-3"}, `{#FAILED_TO_LOAD_PROFILES}: ${e}`)
+                    )
                 }
             }
 
             function renderVersionSelect() {
-                const versions = Object.keys(state.versionInfo).flatMap(v => [[v, v]]);
+                const versions = Object.keys(state.versionInfo).flatMap(v => [[v, v]])
 
                 versionSelect.replaceChildren(
                     ml("h2", {}, "{#ONLINE_UPDATE}"),
@@ -123,15 +139,15 @@ Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
                     ml("div", {class: "row my-3"}, [
                         ml("div", {class: "col-3 col-sm-12 a-c"}, "{#NEW_VERSION}"),
                         ml("div", {class: "col-4 col-sm-12"}, select(null, versions[0], versions, {id: "sv", onchange: (e) => {
-                            parseLanguage(e.target.value);
+                            renderLanguageSelect(e.target.value)
                         }}))
                     ])
                 )
-                parseLanguage(versions[0][0])
+                renderLanguageSelect(versions[0][0])
             }
 
-            function parseLanguage(v) {
-                const languages = Object.keys(state.versionInfo[v]).flatMap(l => [[l, l]]);
+            function renderLanguageSelect(v) {
+                const languages = Object.keys(state.versionInfo[v]).flatMap(l => [[l, l]])
                 const lang = document.getElementById("lang")
                 const html = ml("div", {class: "row my-3", id: "lang"}, [
                     ml("div", {class: "col-3 col-sm-12 a-c"}, "{#LANGUAGE}"),
@@ -143,15 +159,7 @@ Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
                         ml("div", {class: "row my-3"}, [
                             ml("div", {class: "col-3 col-sm-12 a-c"}, "&nbsp;"),
                             ml("div", {class: "col-4 col-sm-12 a-c"}, ml("input", {type: "submit", value: "{#BTN_UPDATE}", onclick: () => {
-                                const ver = document.getElementById("sv").value;
-                                initWebSocket({"type": "update", "url": ver + "/" + state.versionInfo[ver][document.getElementById("sl").value]}, (e) => {
-                                    const json = JSON.parse(e.data)
-                                    if(json.prog == 9999999)
-                                        showWaitReboot(true)
-                                    else
-                                        document.getElementById('progress').style.width = Math.round(json.prog * 100 / json.total) + "%"
-                                })
-                                showStart()
+                                startOnlineUpdate()
                             }}))
                         ])
                     )
@@ -159,21 +167,35 @@ Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
                     lang.replaceWith(html)
             }
 
+            function startOnlineUpdate() {
+                const ver = document.getElementById("sv").value
+                const url = ver + "/" + state.versionInfo[ver][document.getElementById("sl").value]
+
+                initWebSocket({"type": "update", "url": url}, (e) => {
+                    const json = JSON.parse(e.data)
+                    if(json.prog == 9999999)
+                        showWaitReboot(true)
+                    else
+                        document.getElementById('progress').style.width = Math.round(json.prog * 100 / json.total) + "%"
+                })
+                showUpdateProgress()
+            }
+
             function checkFile() {
-                const file = document.getElementById("file").files[0];
-                const name = file?.name || "";
-                const bin = name.slice(-state.env.length - 4, -4);
+                const file = document.getElementById("file").files[0]
+                const name = file?.name || ""
+                const bin = name.slice(-state.env.length - 4, -4)
                 if (bin !== state.env) {
-                    var html = [
+                    const html = [
                         ml("div", {class: "row my-3"}, "{#WARN_DIFF_ENV}"),
                         ml("div", {class: "row"}, [
-                            ml("input", {type: "button", value: "{#CANCEL}", class:"mr-2", onclick: () => { modalClose(); }}),
-                            ml("input", {type: "button", value: "{#CONTIUE}", onclick: () => { start(); modalClose(); }})
+                            ml("input", {type: "button", value: "{#CANCEL}", class:"mr-2", onclick: () => { modalClose() }}),
+                            ml("input", {type: "button", value: "{#CONTIUE}", onclick: () => { startFileUpload(); modalClose() }})
                         ])
                     ]
                     modal("{#UPDATE_MODAL}", html)
                 } else
-                    start()
+                    startFileUpload()
             }
 
             form.onsubmit = event => {
@@ -182,7 +204,29 @@ Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
                     checkFile()
             }
 
-            function showStart() {
+            function startFileUpload() {
+                showUpdateProgress()
+
+                const formData = new FormData(form)
+                const xhr = new XMLHttpRequest()
+                xhr.open('POST', form.action)
+                xhr.upload.addEventListener('progress', event => {
+                    const pct = (event.loaded < event.total)
+                        ? Math.round(event.loaded / event.total * 100)
+                        : 100
+                    document.getElementById('progress').style.width = pct + "%"
+                })
+
+                xhr.onreadystatechange = () => {
+                    if (xhr.readyState === 4) {
+                        const success = xhr.status === 200 && xhr.responseText.trim() === "success"
+                        showWaitReboot(success)
+                    }
+                }
+                xhr.send(formData)
+            }
+
+            function showUpdateProgress() {
                 content.replaceChildren(
                     ml("div", {class: "col"}, [
                         ml("div", {class: "row", style: "justify-content: space-between"}, [
@@ -213,46 +257,29 @@ Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
                 )
 
                 if(success)
-                    connectWebSocket(() => {socket.send(JSON.stringify({"type": "reboot"}))})
+                    triggerRebootThenReturnHome()
             }
 
-            function start() {
-                showStart()
-
-                let formData = new FormData(form);
-                let xhr = new XMLHttpRequest();
-                xhr.open('POST', form.action);
-                xhr.upload.addEventListener('progress', event => {
-                    var pct
-                    if(event.loaded < event.total)
-                        pct = Math.round(event.loaded / event.total * 100)
-                    else
-                        pct = 100
-
-                    document.getElementById('progress').style.width = pct + "%"
-                });
-
-                xhr.onreadystatechange = () => {
-                    if (xhr.readyState === 4) {
-                        const success = xhr.status === 200 && xhr.responseText.trim() === "success"
-                        showWaitReboot(success)
-                    }
+            function triggerRebootThenReturnHome() {
+                let socket = new WebSocket("ws://" + window.location.host + "/ws")
+                socket.onopen = () => {
+                    socket.send(JSON.stringify({"type": "reboot"}))
                 }
-                xhr.send(formData)
+                socket.onclose = () => {
+                    setTimeout(waitForDeviceBackOnline, REBOOT_RECONNECT_DELAY_MS)
+                }
+                socket.onerror = () => { socket.close() }
             }
 
-            function connectWebSocket(cbOpen) {
-                socket = new WebSocket("ws://" + window.location.host + "/ws")
-                socket.onopen = function() {
-                    if(undefined !== cbOpen)
-                        cbOpen()
-                    else
-                        window.location = "http://" + window.location.host + "/"
+            function waitForDeviceBackOnline() {
+                let socket = new WebSocket("ws://" + window.location.host + "/ws")
+                socket.onopen = () => {
+                    window.location = "http://" + window.location.host + "/"
                 }
-                socket.onclose = function() {
-                    setTimeout(connectWebSocket, 3000)
+                socket.onclose = () => {
+                    setTimeout(waitForDeviceBackOnline, REBOOT_RECONNECT_DELAY_MS)
                 }
-                socket.onerror = function(error) { socket.close() }
+                socket.onerror = () => { socket.close() }
             }
 
             function row(e1, e2) {
@@ -262,50 +289,35 @@ Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
                 ])
             }
 
-            async function loadGridProfiles() {
-                try {
-                    const res = await fetch(`https://bin.ahoydtu.de/gridprofile/`);
-                    if (!res.ok) throw new Error(res.status);
-
-                    const data = await res.json();
-                    renderProfiles(data);
-                } catch(e) {
-                    grid.replaceChildren(
-                        ml("div", {class: "row my-3"}, `{#FAILED_TO_LOAD_PROFILES}: ${e}`)
-                    );
-                }
-            }
-
             function renderProfiles(data) {
                 const profiles = data.files.map((n, i) => [n, n])
-                const inv = inverter
+                const inv = state.inverter
                     .filter(iv => iv.enabled)
                     .map(iv => [iv.id, iv.name])
-
 
                 grid.replaceChildren(
                     ml("h2", {}, "{#GRID_PROFILE_UPDATE}"),
                     row("{#GRID_INVERTER_SELECT}", select(null, inv[0], inv, {id: "gridiv"})),
                     row("{#GRID_PROFILE_SELECT}", select(null, "", profiles, {id: "profile"})),
-                    row("", ml("input", {type: "button", class: "btn", value: "{#INV_GRID_PROFILE_APPLY}", onclick: function() { setGridProfile(); }}))
+                    row("", ml("input", {type: "button", class: "btn", value: "{#INV_GRID_PROFILE_APPLY}", onclick: function() { confirmGridProfile() }}))
                 )
             }
 
-            async function setGridProfile() {
+            function confirmGridProfile() {
                 const iv = parseInt(document.getElementById("gridiv").value)
                 const profile = document.getElementById("profile").value
 
                 grid.replaceChildren(
                     ml("h2", {}, "{#GRID_PROFILE_UPDATE}"),
-                    row("{#GRID_PROFILE_CONFIRM}", `{#GRID_INVERTER_TO_UPDATE} ${inverter[iv].name} {#GRID_TO} ${profile}?`),
-                    row("", [btn("{#CANCEL}", loadGridProfiles, "grow mr-2"), btn("{#GRID_CONFIRM}", () => { gridConfirm(iv, profile) })])
+                    row("{#GRID_PROFILE_CONFIRM}", `{#GRID_INVERTER_TO_UPDATE} ${state.inverter[iv].name} {#GRID_TO} ${profile}?`),
+                    row("", [btn("{#CANCEL}", loadGridProfiles, "grow mr-2"), btn("{#GRID_CONFIRM}", () => { applyGridProfile(iv, profile) })])
                 )
             }
 
-            async function gridConfirm(iv, profile) {
+            async function applyGridProfile(iv, profile) {
                 api("/api/setup", "set_grid", {profile: profile, iv: iv}, (o) => {
-                    html =  [
-                            ml("div", {class: "flex"}, [
+                    let html = [
+                        ml("div", {class: "flex"}, [
                             ml("div", {class: "spinner"}),
                             ml("div", {class: "p-2 a-c"}, "{#GRID_UPDATE_RUNNING}")
                         ]),
@@ -321,27 +333,27 @@ Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
                     )
                 })
 
-                let ok = await waitGridProfileResult(iv)
+                const ok = await waitGridProfileResult(iv)
                 document.getElementById("gridstatus").replaceChildren(badge(ok, (ok) ? "{#GRID_PROFILE_SUCCESS}" : "{#GRID_PROFILE_ERROR}"))
             }
 
             async function waitGridProfileResult(iv) {
-                for (let i = 0; i < 30; ++i) {
-                    await new Promise(resolve => setTimeout(resolve, 500));
+                for (let i = 0; i < GRID_POLL_MAX_ATTEMPTS; ++i) {
+                    await new Promise(resolve => setTimeout(resolve, GRID_POLL_INTERVAL_MS))
 
                     const result = await new Promise((resolve) => {
                         api("/api/info", "grid_status", { iv: iv }, (o) => {
-                            if (o.status === "ok") resolve(true);
-                            else if (o.status === "error") resolve(false);
-                            else resolve(null);
-                        });
-                    });
+                            if (o.status === "ok") resolve(true)
+                            else if (o.status === "error") resolve(false)
+                            else resolve(null)
+                        })
+                    })
 
-                    if (result === true) return true;
-                    if (result === false) return false;
+                    if (result === true) return true
+                    if (result === false) return false
                 }
 
-                return false;
+                return false
             }
 
         </script>

@@ -297,8 +297,8 @@ function pageSettings(obj, title) {
 
 function parseNav(obj) {
     let lastSep = false
-    li = []
-    for(e of [
+    let li = []
+    for(let e of [
         ["index", "{#NAV_DASHBOARD}", iconSun, 0x01],
         ["live", "{#NAV_LIVE}", iconLive, 0x02],
         /*IF_ENABLE_PLUGIN_POWERMETER*/
@@ -371,7 +371,7 @@ function parseNav(obj) {
                     continue
             }
 
-            o = {}
+            let o = {}
             if(e[3] == 0x01)
                 o.class = "dashboard"
 
@@ -396,11 +396,11 @@ function parseNav(obj) {
 }
 
 function getErrStr(code) {
-    if("ERR_AUTH") return "{#ERR_AUTH}"
-    if("ERR_INDEX") return "{#ERR_INDEX}"
-    if("ERR_UNKNOWN_CMD") return "{#ERR_UNKNOWN_CMD}"
-    if("ERR_LIMIT_NOT_ACCEPT") return "{#ERR_LIMIT_NOT_ACCEPT}"
-    if("ERR_UNKNOWN_CMD") return "{#ERR_AUTH}"
+    if(code === "ERR_AUTH") return "{#ERR_AUTH}"
+    if(code === "ERR_INDEX") return "{#ERR_INDEX}"
+    if(code === "ERR_UNKNOWN_CMD") return "{#ERR_UNKNOWN_CMD}"
+    if(code === "ERR_LIMIT_NOT_ACCEPT") return "{#ERR_LIMIT_NOT_ACCEPT}"
+    if(code === "ERR_UNKNOWN_CMD") return "{#ERR_AUTH}"
     return "n/a"
 }
 
@@ -484,7 +484,7 @@ function select(id, sel, opts, par={id: id}) {
 }
 
 function getSvgPathes(icon) {
-    p = []
+    let p = []
     for(let e of icon)
         p.push(mlNs("path", {d: e}))
     return p
@@ -492,10 +492,6 @@ function getSvgPathes(icon) {
 
 function badge(success, text, second="error") {
     return ml("span", {class: "badge badge-" + ((success) ? "success" : second)}, text);
-}
-
-function progress(val) {
-    return ml("div", {class: "progress"}, ml("div", {class: "progress-bar", style: "width: " + val + "%"}, null))
 }
 
 function tabChange(id) {
@@ -519,7 +515,7 @@ function tabChange(id) {
 function tabs(items) {
     var li = [];
     var cl = " active";
-    for(it of items) {
+    for(let it of items) {
         li.push(ml("li", {class: "nav-item"},ml("a", {id: "tab"+it, class: "nav-link" + cl, href: "#", onclick: function(){tabChange(this.id)}}, it)))
         cl = "";
     }
