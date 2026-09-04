@@ -1,0 +1,22 @@
+LOGIN:
+  en: login
+  de: anmelden
+  fr: se connecter
+  nl: login
+LOST_PWD:
+  en: Lost Password
+  de: Passwort vergessen
+  fr: Mot de passe oubli&eacute;
+  nl: Wachtwoord vergeten
+FIRST_INVERTER:
+  en: login using the 12-digit serial number of the first configured inverter
+  de: Nutze die 12 Zeichen lange Seriennummer des ersten konfigurierten Wechselrichters
+  fr: Utilisez le num&eacute;ro de s&eacute;rie &agrave; 12 caract&egrave;res du premier
+    onduleur configur&eacute;
+  nl: Inloggen door middel van 12 cijferig serienummer van de eerste geconfigureerde
+    omvormer
+BACK:
+  en: back
+  de: zur&uuml;ck
+  fr: dos
+  nl: terug

@@ -1,0 +1,45 @@
+FO_CFG_NAME:
+  en: Name
+  de: Name
+  fr: Nom
+  nl: Naam
+xFO_CFG_ENABLED:
+  en: Enabled
+  de: Aktiviert
+  fr: Activ&eacute;
+  nl: Ingeschakeld
+FO_CFG_TIME:
+  en: Time
+  de: ''
+  fr: ''
+  nl: ''
+FO_CFG_TO_EARN:
+  en: Today to Earn
+  de: ''
+  fr: ''
+  nl: ''
+FO_CFG_SUM:
+  en: Today
+  de: ''
+  fr: ''
+  nl: ''
+FO_FROM:
+  en: from
+  de: von
+  fr: ''
+  nl: ''
+FO_TO:
+  en: to
+  de: bis
+  fr: ''
+  nl: ''
+FO_SUM:
+  en: Sum
+  de: Summe
+  fr: ''
+  nl: ''
+xDISABLED:
+  en: disabled
+  de: deaktiviert
+  fr: d&eacute;sactiv&eacute;
+  nl: uitgeschakeld

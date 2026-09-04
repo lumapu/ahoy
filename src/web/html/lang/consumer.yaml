@@ -1,0 +1,35 @@
+CON_CFG_NAME:
+  en: Name
+  de: Name
+  fr: Nom
+  nl: Naam
+CON_CFG_SOLLWERTVALUE:
+  en: target value
+  de: Soll-Wert
+  fr: valeur cible
+  nl: doelwaarde
+CON_CFG_ISTWERTVALUE:
+  en: current value
+  de: Ist-Wert
+  fr: valeur actuelle
+  nl: huidige waarde
+CON_CFG_POWER:
+  en: Power
+  de: Leistung
+  fr: Puissance
+  nl: Vermogen
+CON_CFG_ACTION:
+  en: Action
+  de: Aktion
+  fr: Action
+  nl: Action
+ENABLED:
+  en: enabled
+  de: aktiviert
+  fr: activ&eacute;
+  nl: ingeschakeld
+DISABLED:
+  en: disabled
+  de: deaktiviert
+  fr: d&eacute;sactiv&eacute;
+  nl: uitgeschakeld

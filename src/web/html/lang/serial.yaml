@@ -1,0 +1,80 @@
+BTN_LIMIT:
+  en: limit lines
+  de: Zeilenlimitierung
+  fr: lignes limites
+  nl: limit lines
+SEARCH:
+  en: search / regular expression
+  de: Suche / regular expression
+  fr: recherche/expression r&eacute;guli&egrave;re
+  nl: zoeken / regular expression
+CLEAR:
+  en: clear log
+  de: Log leeren
+  fr: effacer le journal
+  nl: log leegmaken
+CLIPBOARD:
+  en: copy to clipboard
+  de: in Zwischenablage kopieren
+  fr: copier dans le presse-papier
+  nl: naar klembord kopieren
+DOWNLOAD:
+  en: download log
+  de: Log herunterladen
+  fr: t&eacute;l&eacute;charger le journal
+  nl: log downloaden
+PAUSE:
+  en: pause log
+  de: Log pausieren
+  fr: mettre le journal en pause
+  nl: log pauzeren
+COMMAND_MODE:
+  en: command mode
+  de: Befehlsmodus
+  fr: mode commande
+  nl: opdrachtmodus
+COMMAND_PLACEHOLDER:
+  en: enter command
+  de: Befehl eingeben
+  fr: saisir une commande
+  nl: opdracht invoeren
+MODULE_FILTER:
+  en: Module Filter
+  de: Modulfilter
+  fr: Filtre de modules
+  nl: Modulefilter
+ERROR:
+  en: Error
+  de: Fehler
+  fr: Erreur
+  nl: Fout
+WARNING:
+  en: Warning
+  de: Warnung
+  fr: Avertissement
+  nl: Waarschuwing
+INFO:
+  en: Info
+  de: Info
+  fr: Info
+  nl: Info
+DEBUG:
+  en: Debug
+  de: Debug
+  fr: D&eacute;bogage
+  nl: Debug
+VERBOSE:
+  en: Verbose
+  de: Ausf&uuml;hrlich
+  fr: D&eacute;taill&eacute;
+  nl: Uitgebreid
+AUTOSCROLL:
+  en: auto scroll
+  de: automatisch scrollen
+  fr: d&eacute;filement automatique
+  nl: auto scroll
+COPIED_TO_CLIPBOARD:
+  en: Copied to clipboard
+  de: in die Zwischenablage kopiert
+  fr: Copi&eacute; dans le presse-papiers
+  nl: Naar klembord gekopieerd

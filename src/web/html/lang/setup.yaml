@@ -1,0 +1,1925 @@
+SETTINGS:
+  en: Settings
+  de: Einstellungen
+  fr: Param&egrave;tres
+  nl: Instellingen
+UNSAVED:
+  en: You have unsaved changes. Consider saving them before leaving this page.
+  de: Es wurden &Auml;nderungen gemacht, die noch nicht gespeichert wurden.
+  fr: Vous avez des modifications non enregistr&eacute;es. Pensez &acirc; les sauvegarder
+    avant de quitter cette page.
+  nl: Je hebt niet-opgeslagen aanpassingen. Overweeg om ze op te slaan voordat je
+    de pagina verlaat.
+UNSAVED_CHANGES:
+  en: You have unsaved changes. Do you want to leave without saving them?
+  de: '&Auml;nderungen gehen verloren, Seite wirklich verlassen?'
+  fr: Vous avez des modifications non enregistr&eacute;es. Voulez-vous partir sans
+    les sauvegarder ?
+  nl: Je hebt niet-opgeslagen aanpassingen. Wil je verder gaan zonder op te slaan?
+SAVING:
+  en: saving ...
+  de: speichern ...
+  fr: sauvegarde ...
+  nl: opslaan ...
+SUCCESSFUL_SAVED:
+  en: successful saved
+  de: erfolgreich gespeichert
+  fr: enregistr&eacute; avec succ&egrave;s
+  nl: succesvol opgeslagen
+SAVE_FAILED:
+  en: save failed
+  de: speichern fehlgeschlagen
+  fr: '&eacute;chec de la sauvegarde'
+  nl: opslaan mislukt
+SUCCESSFUL_EXECUTED:
+  en: successful executed
+  de: erfolgreich ausgef&uuml;hrt
+  fr: ex&eacute;cut&eacute; avec succ&egrave;s
+  nl: succesvol uitgevoerd
+FAILED:
+  en: failed
+  de: Fehler aufgetreten
+  fr: '&eacute;chec'
+  nl: mislukt
+PWD_UNCHANGED:
+  en: unchanged
+  de: unver&auml;ndert
+  fr: inchang&eacute;
+  nl: ongewijzigd
+SYSTEM_CONFIG:
+  en: System Config
+  de: Systemkonfiguration
+  fr: Configuration du syst&egrave;me
+  nl: Systeemconfiguratie
+DEVICE_NAME:
+  en: Device Host Name
+  de: Name der DTU
+  fr: Nom d'hôte de l'appareil
+  nl: Apparaatnaam
+REBOOT_AT_MIDNIGHT:
+  en: Reboot Ahoy at midnight
+  de: mitternachts neu starten
+  fr: Red&eacute;marrage Ahoy &acirc; minuit
+  nl: Herstart Ahoy om middernacht
+DARK_MODE:
+  en: Dark Mode
+  de: dunkler Modus
+  fr: Mode sombre
+  nl: Donkere modus
+DARK_MODE_NOTE:
+  en: (empty browser cache or use CTRL + F5 after reboot to apply this setting)
+  de: (der Browser-Cache muss geleert oder STRG + F5 gedr&uuml;ckt werden, um diese
+    Einstellung zu aktivieren)
+  fr: (videz le cache du navigateur ou utilisez CTRL + F5 apr&egrave;s le red&eacute;marrage
+    pour appliquer ce param&egrave;tre)
+  nl: (leeg browser cache of gebruik CTRL + F5 na het herstarten om deze instellingen
+    toe te passen)
+REGION:
+  en: Region
+  de: Region
+  fr: R&eacute;gion
+  nl: Regio
+EUROPE:
+  en: Europe
+  de: Europa
+  fr: Europe
+  nl: Europa
+USA_INDONESIA:
+  en: USA, Indonesia
+  de: USA, Indonesien
+  fr: Etats-Unis, Indon&eacute;sie
+  nl: USA, Indonesia
+BRAZIL:
+  en: Brazil
+  de: Brasilien
+  fr: Br&eacute;sil
+  nl: Brazilië
+TIMEZONE:
+  en: Timezone
+  de: Zeitzone
+  fr: Fuseau horaire
+  nl: Tijdzone
+ONLINE_UPDATE:
+  en: Enable Online Update / Version check
+  de: Online Update / Versionspr&uuml;fung aktivieren
+  fr: Activer la mise &aacute; jour en ligne / la v&eacute;rification de version
+  nl: Online Bijwerken / Versie check aanzetten
+ANONYMOUS_STATISTICS:
+  en: Send anonymous statistics
+  de: anonyme Statistiken senden
+  fr: envoyer des statistiques anonymes
+  nl: Verzend anonieme statistieken
+CUSTOM_LINK:
+  en: Custom link (leave empty to hide element in navigation)
+  de: benutzerspezifischer Link (leer lassen, um Element in Navigation auszublenden)
+  fr: Lien personnalis&eacute; (laisser vide pour masquer l'&eacute;l&eacute;ment
+    dans la navigation)
+  nl: Aangepaste link (Laat leeg om niet weer te geven in navigatie)
+CUSTOM_LINK_TEXT:
+  en: Custom link Text
+  de: Beschriftung des Links
+  fr: Texte du lien personnalis&eacute;
+  nl: Aangepaste link tekst
+PINOUT_CONFIG:
+  en: Pinout Configuration
+  de: Anschlusseinstellungen
+  fr: Configuration du brochage
+  nl: Pinout Configuratie
+RADIO:
+  en: Radio
+  de: Funkmodul
+  fr: Radio
+  nl: Radio
+SERIAL_CONSOLE:
+  en: Serial console / Debug
+  de: Serielle Konsole / Debug
+  fr: Console s&eacute;rie / D&eacute;bogage
+  nl: Serieel console / Debug
+MENU:
+  en: Menu
+  de: Men&uuml;
+  fr: Menu
+  nl: Menu
+DTU:
+  en: DTU / Inverter
+  de: DTU / Wechselrichter
+  fr: DTU / Onduleur
+  nl: DTU / Omvormer
+LOG_PRINT_INVERTER_DATA:
+  en: print inverter data
+  de: Inverterwerte ausgeben
+  fr: imprimer les donn&eacute;es de l&#39;onduleur
+  nl: print omvormer data
+LOG_SERIAL_DEBUG:
+  en: Serial Debug
+  de: Entwicklerinformationen ausgeben
+  fr: D&eacute;bogage s&eacute;rie
+  nl: Serieel Debug
+LOG_PRIVACY_MODE:
+  en: Privacy Mode
+  de: Privatsph&auml;renmodus
+  fr: Mode de confidentialit&eacute;;
+  nl: Privémodus
+LOG_PRINT_TRACES:
+  en: Print whole traces in Log
+  de: alle Informationen ins Log schreiben
+  fr: Imprimer toutes les traces dans le journal
+  nl: Volledige logs opslaan
+LOG_MODULES_STARTUP:
+  en: Modules logged by default
+  de: Module, die standardm&auml;&szlig;ig geloggt werden
+  fr: Modules enregistr&eacute;s par d&eacute;faut
+  nl: Modules die standaard worden gelogd
+BTN_SEL_LOG_MODULES_STARTUP:
+  en: Select modules
+  de: Module selektieren
+  fr: S&eacute;lectionner les modules
+  nl: Modules selecteren
+FUNCTION_FILTER:
+  en: Filter by Function
+  de: nach Funktion filtern
+  fr: Filtrer par fonction
+  nl: Filter op Functie
+BTN_FILTER:
+  en: configure
+  de: konfigurieren
+  fr: configurer
+  nl: configureren
+SERIAL_FILTER_NOTE:
+  en: check which function should be logged in the level 'info', 'debug' and 'verbose'
+  de: ausw&auml;hlen, welche Funktion in den Stufen 'info', 'debug' und 'verbose'
+    loggen soll
+  fr: v&eacute;rifiez quelle fonction doit être enregistr&eacute;e au niveau 'info',
+    'debug' et 'verbose'
+  nl: Check welke functies gelogged moet worden in de levels 'info', 'debug' and 'verbose'
+SYSSERVER:
+  en: Syslog Server
+  de: Syslog Server
+  fr: Serveur Syslog
+  nl: Syslog Server
+LOG_SYSSERVER:
+  en: use external syslog server
+  de: Syslog server verwenden
+  fr: utiliser un serveur syslog externe
+  nl: Gebruik externe syslog server
+LOG_SYSSERVER_IP:
+  en: syslog server IP address
+  de: Syslog server IP-Adresse
+  fr: adresse IP du serveur Syslog
+  nl: syslog server IP adres
+LOG_SYSSERVER_PORT:
+  en: syslog server port
+  de: Syslog server Port
+  fr: port du serveur Syslog
+  nl: syslog server port
+LOG_SYSSERVER_HOSTNAME:
+  en: Syslog hostname
+  de: Syslog-Hostname
+  fr: Nom d'h&ocirc;te Syslog
+  nl: Syslog-hostnaam
+LOG_SYSSERVER_HOSTNAME_HINT:
+  en: leave empty to use the DTU hostname
+  de: leer lassen, um den DTU-Hostnamen zu verwenden
+  fr: laisser vide pour utiliser le nom d'h&ocirc;te DTU
+  nl: leeg laten om de DTU-hostnaam te gebruiken
+NETWORK:
+  en: Network
+  de: Netzwerk
+  fr: ' R&eacute;seau'
+  nl: Netwerk
+AP_PWD:
+  en: 'Access Point Password (min. length: 8)'
+  de: 'Access Point Passwort (min. L&auml;nge: 8 Zeichen)'
+  fr: 'Mot de passe du point d&#39;acc&egrave;s (longueur min.: 8)'
+  nl: 'Access Point Wachtwoord (min. length: 8)'
+SEARCH_NETWORKS:
+  en: Search Networks
+  de: Netzwerke suchen
+  fr: Recherche de r&eacute;seaux
+  nl: Netwerken zoeken
+SCAN_WIFI:
+  en: scan for WiFi networks
+  de: nach WiFi Netzwerken suchen
+  fr: rechercher des r&eacute;seaux WiFi
+  nl: zoeken naar WiFi-netwerken
+SSID_HIDDEN:
+  en: SSID is hidden
+  de: SSID ist versteckt
+  fr: Le SSID est masqu&eacute;
+  nl: SSID is verborgen
+PASSWORD:
+  en: Password
+  de: Passwort
+  fr: Mot de passe
+  nl: Wachtwoord
+STATIC_IP:
+  en: Static IP
+  de: Statische IP
+  fr: IP statique
+  nl: Statisch IP
+NETWORK_HINT_BLANK:
+  en: 'Leave fields blank for DHCP<br/>The following fields are parsed in this format:
+    192.168.4.1'
+  de: 'Felder leer lassen um in den DHCP Modus zu wechseln.<br/>Das Format der IP
+    Adressen ist: 192.168.4.1'
+  fr: 'Laissez les champs vides pour DHCP<br/>Les champs suivants sont analys&eacute;s
+    dans ce format: 192.168.4.1'
+  nl: 'Laat velden leeg voor DHCP<br/>De volgende velden worden in dit formaar doorgestuurd:
+    192.168.4.1'
+IP_ADDRESS:
+  en: IP Address
+  de: IP Adresse
+  fr: Adresse IP
+  nl: IP-adres
+SUBMASK:
+  en: Submask
+  de: Subnetzmaske
+  fr: Sous-masque
+  nl: Subnetmasker
+PROTECTION:
+  en: Protection
+  de: Zugriffsschutz
+  fr: Protection
+  nl: Beveiliging
+BTN_PROTECTION:
+  en: configure
+  de: konfigurieren
+  fr: configurer
+  nl: configureren
+ADMIN_PASSWORD:
+  en: Admin Password
+  de: Administratorpasswort
+  fr: Mot de passe administrateur
+  nl: Beheerderswachtwoord
+DELETE_PASSWORD:
+  en: Delete Admin Password
+  de: Administratorpasswort l&ouml;schen
+  fr: Supprimer le mot de passe administrateur
+  nl: Admin Wachtwoord verwijderen
+PROTECTION_NOTE:
+  en: Select pages which should be protected by password
+  de: Ausw&auml;hlen, welche Bereiche passwortgesch&uuml;tzt werden sollen
+  fr: S&eacute;lectionnez les pages qui doivent &ecirc;tre prot&eacute;g&eacute;es
+    par mot de passe
+  nl: Pagina's selecteren die met wachtwoord beveiligd moeten worden
+INVERTER:
+  en: Inverter
+  de: Wechselrichter
+  fr: Onduleur
+  nl: Omvormer
+INTERVAL:
+  en: Loop Interval
+  de: Abfrage-Intervall
+  fr: Intervalle de boucle
+  nl: Herhalingsinterval
+INV_RESET_HOUR:
+  en: Reset values hour
+  de: Werte zur&uuml;cksetzen Stunde
+  fr: R&eacute;initialiser les valeurs Heure
+  nl: reset waardes uur
+INV_RESET_MINUTE:
+  en: Reset values minute
+  de: Werte zur&uuml;cksetzen Minute
+  fr: R&eacute;initialiser les valeurs minutes
+  nl: reset waardes minuut
+INV_START_WITHOUT_TIME:
+  en: Start without time sync (useful in AP-Only-Mode)
+  de: Kommunikation starten ohne g&uuml;ltige Zeit (sinnvoll im AP Modus)
+  fr: D&eacute;marrer sans synchronisation temporelle (utile en mode AP-Only)
+  nl: Start zonder tijdsynchronisatie (useful in AP-Only-Mode)
+INV_READ_GRID_PROFILE:
+  en: Read Grid Profile
+  de: Grid-Profil auslesen
+  fr: Lire le profil de r&eacute;seau
+  nl: Lees Grid Profiel
+ALARM_FILTER_ENABLED:
+  en: Enable custom alarm filter
+  de: Alarmfilter aktivieren
+  fr: Activer le filtre d'alarme personnalis&eacute;
+  nl: Aangepast alarmfilter inschakelen
+ALARM_FILTER_CODES:
+  en: Supress alarm codes (comma-separated, max. 16)
+  de: Alarmcodes ausblenden (kommagetrennt, max. 16)
+  fr: Codes d'alarme masqu&eacute;s (s&eacute;par&eacute;s par des virgules, max.
+    16)
+  nl: Verborgen alarmcodes (komma-gescheiden, max. 16)
+NTP_INTERVAL:
+  en: NTP Interval (in minutes, min. 5 minutes)
+  de: NTP Intervall (in Minuten, min. 5 Minuten)
+  fr: Intervalle NTP (en minutes, min. 5 minutes)
+  nl: NTP Interval (in minuten, min. 5 minuten)
+NTP_SET_SYS_TIME:
+  en: set system time
+  de: Systemzeit setzen
+  fr: r&eacute;gler l'heure du syst&egrave;me
+  nl: Zet systeem tijd
+BTN_FROM_BROWSER:
+  en: from browser
+  de: vom Browser &uuml;bernehmen
+  fr: depuis le navigateur
+  nl: Van browser
+BTN_SYNC_NTP:
+  en: sync NTP
+  de: NTP synchronisieren
+  fr: synchroniser NTP
+  nl: sync NTP
+NTP_SYS_TIME:
+  en: System Time
+  de: Systemzeit
+  fr: Heure syst&egrave;me
+  nl: Systeemtijd
+SUNRISE_SUNSET:
+  en: Sunrise & Sunset
+  de: Sonnenaufgang & -untergang
+  fr: Lever et coucher du soleil
+  nl: Zonsopkomst & Zonsondergang
+LATITUDE:
+  en: Latitude (decimal)
+  de: Breitengrad (dezimal)
+  fr: Latitude (d&eacute;cimale)
+  nl: Latitude (decimal)
+LONGITUDE:
+  en: Longitude (decimal)
+  de: L&auml;ngengrad (dezimal)
+  fr: Longitude (d&eacute;cimale)
+  nl: Longitude (decimal)
+OFFSET_SUNRISE:
+  en: Offset (sunrise)
+  de: Zeitversatz (Sonnenaufgang)
+  fr: D&eacute;calage (lever du soleil)
+  nl: Offset (zondsopkomst)
+OFFSET_SUNSET:
+  en: Offset (sunset)
+  de: Zeitversatz (Sonnenuntergang)
+  fr: D&eacute;calage (coucher du soleil)
+  nl: Offset (zonsondergang)
+MQTT_ENABLE:
+  en: enable
+  de: aktivieren
+  fr: activer
+  nl: inschakelen
+MQTT_USER:
+  en: Username (optional)
+  de: Benutzername (optional)
+  fr: Nom d'utilisateur (facultatif)
+  nl: Gebruikersnaam (optioneel)
+MQTT_PASSWORD:
+  en: Password (optional)
+  de: Passwort (optional)
+  fr: Mot de passe (facultatif)
+  nl: Wachtwoord (optioneel)
+MQTT_JSON:
+  en: Payload as JSON
+  de: Ausgabe als JSON
+  fr: Charge utile en JSON
+  nl: Payload als JSON
+MQTT_NOTE:
+  en: 'Send Inverter data in a fixed interval, even if there is no change. A value
+    of ''0'' disables the fixed interval. The data is published once it was successfully
+    received from inverter. (default: 0)'
+  de: 'Wechselrichterdaten in fixem Intervall schicken, auch wenn es keine &Auml;nderung
+    gab. Ein Wert von ''0'' deaktiviert das fixe Intervall, die Wechselrichterdaten
+    werden &uuml;bertragen, sobald neue zur Verf&uuml;gung stehen. (Standard: 0)'
+  fr: 'Envoyez les donn&eacute;es de  l&#39;onduleur &agrave; intervalle fixe, m&ecirc;me
+    s''il n''y a aucun changement. Une valeur de &laquo; 0 &raquo; d&eacute;sactive
+    l''intervalle fixe. Les donn&eacute;es sont publi&eacute;es une fois qu''elles
+    ont &eacute;t&eacute; re&ccedil;ues avec succ&egrave;s de l''onduleur. (par d&eacute;faut :
+    0)'
+  nl: 'Verzend omvormer data met een vaste interval, zelfs als er geen verandering
+    is. Een waarde van ''0'' schakelt de vaste interval uit. De data wordt gepubliceerd
+    als het succesvol ontvangen wordt van de omvormer. (default: 0)'
+RETAIN:
+  en: enable retain flag
+  de: '''Retain Flag'' aktivieren'
+  fr: activer la conservation du drapeau
+  nl: enable retain flag
+DISPLAY_CONFIG:
+  en: Display Config
+  de: Display Konfiguration
+  fr: Configuration d'affichage
+  nl: Displayconfiguratie
+DISP_OFF_INV:
+  en: Turn off while inverters are offline
+  de: Schalte das Display aus, w&auml;hrend die Wechselrichter aus sind
+  fr: '&eacute;teindre lorsque les onduleurs sont hors ligne'
+  nl: Zet uit als de omvormers niet beschikbaar zijn
+DISP_LUMINANCE:
+  en: Luminance
+  de: Helligkeit
+  fr: Intensité Lumineuse
+  nl: Helderheid
+DISP_PINOUT:
+  en: Pinout
+  de: Anschlusseinstellungen
+  fr: Brochage
+  nl: Pinout
+GRAPH_OPTIONS:
+  en: Graph options
+  de: Graph Einstellungen
+  fr: Options du graphique
+  nl: Grafiekopties
+GRAPH_SHOW_RATIO:
+  en: Graph show ratio (0-100%)
+  de: Graph Anzeigeverh&auml;ltnis (0-100%)
+  fr: Rapport d'affichage du graphique (0-100%)
+  nl: Grafiek show ratio (0-100%)
+GRAPH_POSITION:
+  en: Graph pos (from/to)
+  de: Graph Position (von/bis)
+  fr: Position du graphique (de/&agrave;)
+  nl: Grafiek pos (van/tot)
+GRAPH_LINES_1_2:
+  en: Line 1-2
+  de: Zeile 1-2
+  fr: Ligne 1-2
+  nl: Line 1-2
+GRAPH_LINES_2_3:
+  en: Line 2-3
+  de: Zeile 2-3
+  fr: Ligne 2-3
+  nl: Line 2-3
+GRAPH_LINES_1_3:
+  en: Line 1-3
+  de: Zeile 1-3
+  fr: Ligne 1-3
+  nl: Line 1-3
+GRAPH_LINES_2_4:
+  en: Line 2-4
+  de: Zeile 2-4
+  fr: Ligne 2-4
+  nl: Line 2-4
+GRAPH_LINES_1_4:
+  en: Line 1-4
+  de: Zeile 1-4
+  fr: Ligne 1-4
+  nl: Line 1-4
+BTN_RESET_CHANGES:
+  en: undo changes
+  de: '&Auml;nderungen zur&uuml;cksetzen'
+  fr: annuler les modifications
+  nl: annuleer wijzigingen
+BTN_SEND:
+  en: send
+  de: senden
+  fr: envoyer
+  nl: verzenden
+BTN_REBOOT_SUCCESSFUL_SAVE:
+  en: Reboot device after successful save
+  de: Nach erfolgreichem Speichern AhoyDTU neu starten
+  fr: Red&eacute;marrez l'appareil apr&egrave;s une sauvegarde r&eacute;ussie
+  nl: Herstart apparaat na succesvolle save
+FACTORY_RESET:
+  en: Factory Reset
+  de: Werkseinstellungen
+  fr: R&eacute;initialisation d'usine
+  nl: Fabrieksreset
+ERASE_ALL_SETTINGS:
+  en: Erase all settings
+  de: Alle Einstellungen l&ouml;schen
+  fr: Effacer tous les param&egrave;tres
+  nl: Alle instellingen wissen
+BTN_FACTORY:
+  en: Factory Reset
+  de: Auf Werkseinstellungen zur&uuml;cksetzen
+  fr: R&eacute;initialisation d'usine
+  nl: Fabrieksreset
+RESET:
+  en: 'yes'
+  de: ja
+  fr: Oui
+  nl: ja
+CANCEL:
+  en: cancel
+  de: abbrechen
+  fr: Annuler
+  nl: annuleren
+FACTORY_CONFIRM:
+  en: are you sure to clear all settings?
+  de: Alle Einstellungen zur&uuml;ckzusetzen?
+  fr: es-tu s&ucirc;r de vouloir effacer tous les param&egrave;tres?
+  nl: Weet je zeker dat je alle instellingen wilt verwijderen?
+FACTORY_DONE:
+  en: Factory reset done
+  de: Einstellungen erfolgreich zur&uuml;ckgesetzt
+  fr: R&eacute;initialisation d'usine effectu&eacute;e
+  nl: Fabrieks reset uitgevoerd
+FACTORY_NOTE:
+  en: Search for an open WiFi access point 'AHOY-DTU-XXXXXX' and connect to it to
+    start configuration. This page can be closed now.
+  de: Suche nach einem offenen WLAN mit dem Namen 'AHOY-DTU-XXXXXX' und verbinde dich
+    mit diesem. Diese Seite kann jetzt geschlossen werden.
+  fr: Recherchez un point d'acc&egrave;s WiFi ouvert &laquo; AHOY-DTU-XXXXXX &raquo;
+    et connectez-vous-y pour d&eacute;marrer la configuration. Cette page peut &ecirc;tre
+    ferm&eacute;e maintenant.
+  nl: Zoek een WiFi access point zonder wachtwoord met de naam 'AHOY-DTU-XXXXXX' en
+    verbind ermee om de configuratie te beginnen. Deze pagina kan nu gesloten worden.
+IM_EXPORT:
+  en: Import / Export Settings
+  de: 'Einstellungen importieren / exportieren '
+  fr: Param&egrave;tres d'importation/exportation
+  nl: Importeren / Exporteren Instellingen
+IMPORT:
+  en: Import
+  de: Import
+  fr: Importer
+  nl: Importeren
+BTN_IMPORT:
+  en: Import and reboot
+  de: Importieren und neustarten
+  fr: Importer et red&eacute;marrer
+  nl: Importeren en opnieuw opstarten
+WAIT_BACK_ONLINE:
+  en: wait until Ahoy is back online
+  de: Warte, bis Ahoy wieder verbunden ist
+  fr: attendez qu'Ahoy soit de nouveau en ligne
+  nl: Wacht tot Ahoy weer online is
+SUCCESS:
+  en: success
+  de: erfolgreich
+  fr: succ&egrave;s
+  nl: succes
+FAIL:
+  en: fail
+  de: fehlgeschlagen
+  fr: '&eacute;chec'
+  nl: mislukt
+EXPORT:
+  en: Export
+  de: Export
+  fr: Exporter
+  nl: Exporteren
+INCLUDE_PASSWORDS:
+  en: Include Passwords
+  de: Passw&ouml;rter mit exportieren
+  fr: Inclure les mots de passe
+  nl: Wachtwoorden opnemen
+BTN_EXPORT:
+  en: Export settings (JSON file)
+  de: Einstellungen exportieren (JSON Datei)
+  fr: Param&egrave;tres d'exportation (fichier JSON)
+  nl: Instellingen exporteren (JSON file)
+EXPORT_NOTE:
+  en: (only values, passwords will be skipped!)
+  de: (nur Werte, Passw&ouml;rter werden nicht mit exportiert!)
+  fr: (uniquement les valeurs, les mots de passe seront ignor&eacute;s!)
+  nl: (alleen waardes, wachtwoorden worden overgeslagen!)
+PIN_OFF:
+  en: off / default
+  de: aus / Standard
+  fr: d&eacute;sactiv&eacute; / par d&eacute;faut
+  nl: uit / standaard
+PIN_NO_IRQ:
+  en: no IRQ!
+  de: kein Interrupt!
+  fr: pas d'IRQ !
+  nl: geen IRQ!
+PIN_INPUT_ONLY:
+  en: in only
+  de: nur Eingang
+  fr: en entrée seulement
+  nl: alleen in
+PIN_DONT_USE:
+  en: DONT USE
+  de: nicht benutzen
+  fr: NE PAS UTILISER
+  nl: NIET GEBRUIKEN
+PIN_NOT_AVAIL:
+  en: not available
+  de: nicht verf&uuml;gbar
+  fr: pas disponible
+  nl: niet beschikbaar
+PIN_RECOMMENDED:
+  en: recommended
+  de: empfohlen
+  fr: recommand&eacute;
+  nl: aanbevolen
+PIN_EXPERIMENTAL:
+  en: experimental
+  de: experimentell
+  fr: exp&eacute;rimental
+  nl: experimenteel
+PIN_HIGH_ACTIVE:
+  en: high active
+  de: high aktiv
+  fr: hautement actif
+  nl: hoog actief
+NETWORK_SCANNING:
+  en: scanning ...
+  de: suche ...
+  fr: recherche...
+  nl: scannen ...
+ERROR:
+  en: 'Error:'
+  de: 'Fehler:'
+  fr: 'Erreur:'
+  nl: 'Error:'
+NTP_COMMAND_EXE:
+  en: command executed, set new time ...
+  de: Befehl ausgef&uuml;hrt, setze neue Zeit ...
+  fr: commande ex&eacute;cut&eacute;e, d&eacute;finir une nouvelle heure...
+  nl: opdracht uitgevoerd, zet nieuwe tijd ...
+NTP_SYNCED_AT:
+  en: synced at
+  de: synchronisiert um
+  fr: synchronis&eacute; &agrave;
+  nl: synced om
+NTP_DIFF:
+  en: difference
+  de: Unterschied
+  fr: diff&eacute;rence
+  nl: verschil
+MQTT_EXE:
+  en: command executed
+  de: Befehl ausgef&uuml;hrt
+  fr: commande ex&eacute;cut&eacute;e
+  nl: opdracht uitgevoerd
+IMPORT_UPLOAD_STARTED:
+  en: upload settings
+  de: lade Einstellungen hoch
+  fr: param&egrave;tres de t&eacute;l&eacute;chargement
+  nl: instellingen uploaden
+INV_EDIT:
+  en: Edit
+  de: Bearbeiten
+  fr: Modifier
+  nl: Bewerken
+INV_DELETE:
+  en: Delete
+  de: L&ouml;schen
+  fr: Supprimer
+  nl: Verwijderen
+NRF_NOT_AVAIL:
+  en: NRF Radio not configured
+  de: NRF Funkmodul nicht konfiguriert
+  fr: Radio NRF non configur&eacute;e
+  nl: NRF Radio niet geconfigureerd
+CMT_NOT_AVAIL:
+  en: CMT Radio not configured
+  de: CMT Funkmodul nicht konfiguriert
+  fr: Radio CMT non configur&eacute;e
+  nl: CMT Radio niet geconfigureerd
+BTN_INV_ADD:
+  en: add Inverter
+  de: Wechselrichter hinzuf&uuml;gen
+  fr: ajouter un onduleur
+  nl: Omvormer toevoegen
+INV_INPUT:
+  en: Input
+  de: Eingang
+  fr: Saisir
+  nl: Ingang
+INV_MAX_MODULE_POWER:
+  en: Max Module Power
+  de: Maximale Panelleistung
+  fr: Puissance maximale du module
+  nl: Max Module Vermogen
+INV_YIELD_CORR:
+  en: Yield Correction
+  de: Ertragskorrektur
+  fr: Correction du rendement
+  nl: Opbrengst correctie
+TAB_GENERAL:
+  en: General
+  de: Allgemein
+  fr: G&eacute;n&eacute;ral
+  nl: Algemeen
+TAB_INPUTS:
+  en: Inputs
+  de: Eing&auml;nge
+  fr: Entr&eacute;es
+  nl: Ingangen
+TAB_RADIO:
+  en: Radio
+  de: Funkmodul
+  fr: Radio
+  nl: Radio
+TAB_ADVANCED:
+  en: Advanced
+  de: Erweitert
+  fr: Avanc&eacute;
+  nl: Geavanceerd
+INV_ENABLE:
+  en: Enabled
+  de: aktiviert
+  fr: Activ&eacute;
+  nl: Ingeschakeld
+INV_SERIAL:
+  en: Serial
+  de: Seriennummer
+  fr: Numéros de s&eacute;rie
+  nl: Serienummer
+INV_FREQUENCY:
+  en: Frequency
+  de: Frequenz
+  fr: Fr&eacute;quence
+  nl: Frequentie
+INV_POWER_LEVEL:
+  en: Power Level
+  de: Sendeleistung
+  fr: Niveau de puissance
+  nl: Vermogen Level
+INV_CHANNEL_HOPPING:
+  en: Channel Hopping
+  de: Kanalspr&uuml;nge
+  fr: Saut de cha&icirc;ne
+  nl: Channel Hopping
+INV_PAUSE_DURING_NIGHT:
+  en: Pause communication during night
+  de: Kommunikation w&auml;hrend der Nacht pausieren
+  fr: Suspendre la communication pendant la nuit
+  nl: Pauzeer communicatie tijdens nacht
+INV_RESTART_AT_MIDNIGHT:
+  en: Restart Inverter at Midnight
+  de: Wechselrichter um Mitternacht neustarten
+  fr: Red&eacute;marrer l&#39;onduleur &agrave; minuit
+  nl: Herstart omvormer om middernacht
+INV_SEARCH:
+  en: Catch Inverter
+  de: Wechselrichter suchen
+  fr: Attraper l'onduleur
+  nl: Vang omvormer
+BTN_SEARCH:
+  en: start
+  de: starten
+  fr: commencer
+  nl: starten
+BTN_DONE:
+  en: add
+  de: hinzuf&uuml;gen
+  fr: ajouter
+  nl: toevoegen
+INV_ADD_MODAL:
+  en: Add inverter
+  de: Wechselrichter hinzuf&uuml;gen
+  fr: Ajouter un onduleur
+  nl: Omvormer toevoegen
+INV_EDIT_MODAL:
+  en: Edit inverter
+  de: Wechselrichter editieren
+  fr: Modifier l'onduleur
+  nl: Omvormer bewerken
+INV_DELETE_SURE:
+  en: do you really want to delete inverter?
+  de: Willst du den Wechselrichter wirklich l&ouml;schen?
+  fr: voulez-vous vraiment supprimer l&#39;onduleur&nbsp;?
+  nl: wil je de omvormer echt verwijderen?
+BTN_YES:
+  en: 'yes'
+  de: ja
+  fr: Oui
+  nl: ja
+INV_DELETE_MODAL:
+  en: Delete inverter
+  de: 'Wechselrichter l&ouml;schen '
+  fr: Supprimer l'onduleur
+  nl: Omvormer verwijderen
+NTP_MINUTES:
+  en: minutes
+  de: Minuten
+  fr: minutes
+  nl: minuten
+LED_AT_LEAST_ONE_PRODUCING:
+  en: At least one inverter is producing
+  de: mindestens ein Wechselrichter produziert
+  fr: Au moins un onduleur produit
+  nl: Tenminste een omvormer is aan het produceren
+LED_MQTT_CONNECTED:
+  en: MQTT connected
+  de: MQTT verbunden
+  fr: MQTT connect&eacute;
+  nl: MQTT verbonden
+LED_NIGHT_TIME:
+  en: Night time
+  de: Nachtschaltung
+  fr: La nuit
+  nl: Nacht tijd
+LED_POLARITY:
+  en: LED polarity
+  de: LED Polarit&auml;t
+  fr: Polarit&eacute; des LEDs
+  nl: LED polariteit
+LED_LUMINANCE:
+  en: LED luminance
+  de: LED Helligkeit
+  fr: Puissance des LEDs
+  nl: LED luminance
+NRF24_ENABLE:
+  en: NRF24 radio enable
+  de: NRF24 Funkmodul aktivieren
+  fr: Activation radio NRF24
+  nl: NRF24 radio aanzeten
+CMT_ENABLE:
+  en: CMT2300A radio enable
+  de: CMT2300A Funkmodul aktivieren
+  fr: Activation radio CMT2300A
+  nl: CMT2300A radio aanzeten
+ETH_ENABLE:
+  en: Ethernet enable
+  de: Ethernet aktivieren
+  fr: Activation Ethernet
+  nl: Ethernet aanzeten
+DISP_NONE:
+  en: None
+  de: keins
+  fr: Aucun
+  nl: Geen
+DISP_TYPE:
+  en: Type
+  de: Typ
+  fr: Type
+  nl: Type
+DISP_ROTATION:
+  en: Rotation
+  de: Drehung
+  fr: Rotation
+  nl: Rotatie
+DISP_SCREENSAVER_OFF:
+  en: 'off'
+  de: aus
+  fr: d&eacute;sactiv&eacute;
+  nl: uit
+DISP_PIXEL_SHIFT:
+  en: pixel shift
+  de: Bildversatz
+  fr: d&eacute;calage de pixels
+  nl: pixel shift
+DISP_MOTION_SENS:
+  en: motion sensor
+  de: Bewegungssensor
+  fr: capteur de mouvement
+  nl: bewegingssensor sensor
+DISP_SCREENSAVER:
+  en: Screensaver (OLED only)
+  de: Bildschirmschoner (nur OLED)
+  fr: '&eacute;conomiseur d''&eacute;cran (OLED uniquement)'
+  nl: Screensaver (alleen OLED)
+NETWORK_PLEASE_SELECT:
+  en: please select network
+  de: bitte Netzwerk ausw&auml;hlen
+  fr: veuillez s&eacute;lectionner le r&eacute;seau
+  nl: Selecteer netwerk
+NO_NETWORK_FOUND:
+  en: no network found
+  de: kein Netzwerk gefunden
+  fr: aucun r&eacute;seau trouv&eacute;
+  nl: geen netwerk gevonden
+I2C:
+  en: I2C
+  de: I2C
+  fr: I2C
+  nl: I2C
+I2C_ENABLE:
+  en: Enable
+  de: Aktiv
+  fr: Activer
+  nl: Inschakelen
+I2C_PIN_SDA:
+  en: Pin SDA
+  de: Pin SDA
+  fr: Broche SDA
+  nl: Pin SDA
+I2C_PIN_SCL:
+  en: Pin SCL
+  de: Pin SCL
+  fr: Broche SCL
+  nl: Pin SCL
+I2C_FREQ:
+  en: Frequency
+  de: Frequenz
+  fr: Fr&eacute;quence
+  nl: Frequentie
+STORE:
+  en: Storage
+  de: Speicher
+  fr: Stockage
+  nl: Opslag
+STORE_ENABLE:
+  en: Enable additonal storage
+  de: Erweiterten Speicher aktivieren
+  fr: Activer le stockage suppl&eacute;mentaire
+  nl: Additionele opslag inschakelen
+STORE_MODE:
+  en: Mode
+  de: Modus
+  fr: Mode
+  nl: Modus
+STORE_SIZE:
+  en: Size
+  de: Gr&ouml;&szlig;e
+  fr: Taille
+  nl: Grootte
+STORE_I2C_ADDRESS:
+  en: i2c address
+  de: i2c Adresse
+  fr: adresse i2c
+  nl: i2c address
+PM:
+  en: Power meter
+  de: Leistungsmesser
+  fr: Compteur de puissance
+  nl: Vermogensmeter
+PM_CFGS:
+  en: Power meter configurations
+  de: Leistungsmesser Konfigurationen
+  fr: Configurations du wattm&egrave;tre
+  nl: Vermogen meter configuraties
+PM_CFG_TAB_GENERAL:
+  en: General
+  de: Allgemein
+  fr: G&eacute;n&eacute;ral
+  nl: Algemeen
+PM_CFG_TAB_PROPERTIES:
+  en: Properties
+  de: Eigenschaften
+  fr: Propri&eacute;t&eacute;s
+  nl: Eigenschappen
+PM_CFG_ID:
+  en: Id
+  de: Id
+  fr: Identifiant
+  nl: Id
+PM_CFG_NAME:
+  en: Name
+  de: Name
+  fr: Nom
+  nl: Naam
+PM_CFG_ENABLED:
+  en: Enabled
+  de: Aktiviert
+  fr: Activ&eacute;
+  nl: Ingeschakeld
+PM_CFG_TYPE:
+  en: Type
+  de: Typ
+  fr: Type
+  nl: Type
+PM_CFG_REFRESH:
+  en: Refresh (s)
+  de: Zykluszeit (s)
+  fr: Actualiser(s)
+  nl: Vernieuwen (s)
+PM_CFG_URL:
+  en: IP / Topic
+  de: IP / Topic
+  fr: IP / Sujet
+  nl: IP / Topic
+PM_CFG_JSONPATHPOWERSUM:
+  en: JSON Path power sumary
+  de: JSON Pfad Leistung Gesamt
+  fr: R&eacute;sum&eacute; de la puissance du chemin JSON
+  nl: JSON Path power sumary
+PM_CFG_JSONPATHPOWERL1:
+  en: JSON Path power phase 1
+  de: JSON Pfad Leistung L1
+  fr: Phase d'alimentation 1 du chemin JSON
+  nl: JSON Path power phase 1
+PM_CFG_JSONPATHPOWERL2:
+  en: JSON Path power phase 2
+  de: JSON Pfad Leistung L2
+  fr: Phase d'alimentation du chemin JSON 2
+  nl: JSON Path power phase 2
+PM_CFG_JSONPATHPOWERL3:
+  en: JSON Path Power Phase 3
+  de: JSON Pfad Leistung L3
+  fr: Phase d'alimentation du chemin JSON 3
+  nl: JSON Path Vermogen Phase 3
+PM_CFG_JSONPATHCONSUM:
+  en: JSON Path energy consum
+  de: JSON Pfad Energie bezogen
+  fr: Consommation d'&eacute;nergie du chemin JSON
+  nl: JSON Path energy consum
+PM_CFG_JSONPATHDELIVER:
+  en: JSON Path energy deliver
+  de: JSON Pfad Energie geliefert
+  fr: Chemin JSON de la livraison d'&eacute;nergie
+  nl: JSON Path energy deliver
+PM_CFG_USER:
+  en: Username (optional)
+  de: Benutzername (optional)
+  fr: Nom d'utilisateur (facultatif)
+  nl: Gebruikersnaam (optioneel)
+PM_CFG_PASS:
+  en: Password (optional)
+  de: Passwort (optional)
+  fr: Mot de passe (facultatif)
+  nl: Wachtwoord (optioneel)
+PM_BTN_CFG_ADD:
+  en: add power meter
+  de: Leistungsmesser hinzuf&uuml;gen
+  fr: ajouter un wattm&egrave;tre
+  nl: power meter toevoegen
+PM_BTN_CFG_EDIT:
+  en: Edit
+  de: Bearbeiten
+  fr: Modifier
+  nl: Bewerken
+PM_ENABLED:
+  en: Enabled
+  de: Aktiviert
+  fr: Activ&eacute;
+  nl: Ingeschakeld
+PM_LOG_OVER_WEBSERIAL:
+  en: Log over Webserial
+  de: Log in Webserial
+  fr: Connectez-vous au Webserial
+  nl: Log over webconsole
+PM_LOG_OVER_MQTT:
+  en: Log over MQTT
+  de: Log in MQTT
+  fr: Connectez-vous &agrave; MQTT
+  nl: Log over MQTT
+PM_DEBUG:
+  en: Debug
+  de: Debug
+  fr: D&eacute;boguer
+  nl: Debug
+PM_MQTT_SEND_DATA:
+  en: Send Data over MQTT
+  de: Sende Daten &uuml;ber MQTT
+  fr: Envoyer des donn&eacute;es via MQTT
+  nl: Gegevens via MQTT verzenden
+BAT:
+  en: Battery
+  de: Batterie
+  fr: Batterie
+  nl: Batterij
+BAT_CFGS:
+  en: Battery configurations
+  de: Batterie Konfigurationen
+  fr: Configurations de batterie
+  nl: Batterij configuraties
+BAT_CFG_TAB_GENERAL:
+  en: General
+  de: Allgemein
+  fr: G&eacute;n&eacute;ral
+  nl: Algemeen
+BAT_CFG_TAB_PROPERTIES:
+  en: Properties
+  de: Eigenschaften
+  fr: Propri&eacute;t&eacute;s
+  nl: Eigenschappen
+BAT_CFG_ID:
+  en: Id
+  de: Id
+  fr: Identifiant
+  nl: Id
+BAT_CFG_ENABLED:
+  en: Enabled
+  de: Aktiviert
+  fr: Activ&eacute;
+  nl: Ingeschakeld
+BAT_CFG_NAME:
+  en: Name
+  de: Name
+  fr: Nom
+  nl: Naam
+BAT_CFG_TYPE:
+  en: Type
+  de: Typ
+  fr: Type
+  nl: Type
+BAT_CFG_IV_ID:
+  en: Inverter Id
+  de: Wechselrichter Id
+  fr: Identifiant de l'onduleur
+  nl: Omvormer Id
+BAT_CFG_TOPIC_SOC:
+  en: Topic SoC
+  de: Topic SoC
+  fr: Sujet SoC
+  nl: Topic SoC
+BAT_CFG_TOPIC_U:
+  en: Topic U
+  de: Topic U
+  fr: Sujet U
+  nl: Topic U
+BAT_CFG_TOPIC_P:
+  en: Topic P
+  de: Topic P
+  fr: Sujet P
+  nl: Topic P
+BAT_CFG_LIMITON:
+  en: Turn on >
+  de: Einschalten >
+  fr: Allumer >
+  nl: Turn on >
+BAT_CFG_LIMITOFF:
+  en: Turn off <
+  de: Ausschalten <
+  fr: '&eacute;teindre <'
+  nl: Turn off <
+BAT_BTN_CFG_ADD:
+  en: 'add battery '
+  de: Batterie hinzuf&uuml;gen
+  fr: ajouter une batterie
+  nl: Batterij toevoegen
+BAT_BTN_CFG_EDIT:
+  en: edit battery
+  de: Batterie bearbeiten
+  fr: modifier la batterie
+  nl: Batterij bewerken
+BAT_ENABLED:
+  en: Enabled
+  de: Aktiviert
+  fr: Activ&eacute;
+  nl: Ingeschakeld
+BAT_LOG_OVER_WEBSERIAL:
+  en: Log over Webserial
+  de: Log in Webserial
+  fr: Connectez-vous au Webserial
+  nl: Log over webconsole
+BAT_LOG_OVER_MQTT:
+  en: Log over MQTT
+  de: Log in MQTT
+  fr: Connectez-vous &agrave; MQTT
+  nl: Log over MQTT
+BAT_DEBUG:
+  en: Debug
+  de: Debug
+  fr: D&eacute;boguer
+  nl: Debug
+FO:
+  en: Forecast
+  de: Prognose
+  fr: Pr&eacute;vision
+  nl: Voorspelling
+FO_CFGS:
+  en: Forecast configurations
+  de: Prognose Konfigurationen
+  fr: Configurations de pr&eacute;visions
+  nl: Voorspelling configuraties
+FO_CFG_ID:
+  en: Id
+  de: Id
+  fr: Identifiant
+  nl: Id
+FO_CFG_TAB_GENERAL:
+  en: General
+  de: Allgemein
+  fr: G&eacute;n&eacute;ral
+  nl: Algemeen
+FO_CFG_ENABLED:
+  en: Enabled
+  de: Aktiviert
+  fr: Activ&eacute;
+  nl: Ingeschakeld
+FO_CFG_NAME:
+  en: Name
+  de: Name
+  fr: Nom
+  nl: Naam
+FO_CFG_TAB_PROPERTIES:
+  en: Properties
+  de: Eigenschaften
+  fr: Propri&eacute;t&eacute;s
+  nl: Eigenschappen
+FO_CFG_KWP:
+  en: kWp
+  de: kWp
+  fr: kWc
+  nl: kWp
+FO_CFG_LON:
+  en: Longitude
+  de: L&auml;ngengrad
+  fr: Longitude
+  nl: Lengtegraad
+FO_CFG_LAT:
+  en: Latitude
+  de: Breitengrad
+  fr: Latitude
+  nl: Breedtegraad
+FO_CFG_AZI:
+  en: Azimuth
+  de: Azimut
+  fr: Azimut
+  nl: Azimut
+FO_CFG_ELE:
+  en: Elevation
+  de: Neigung
+  fr: '&eacute;l&eacute;vation'
+  nl: Hellingshoek
+FO_CFG_TAB_SERVICE:
+  en: Service
+  de: Dienst
+  fr: Service
+  nl: Dienst
+FO_CFG_REFRESH:
+  en: Refresh
+  de: Aktualisierungsintervall
+  fr: Rafra&icirc;chir
+  nl: Vernieuwen
+FO_CFG_REFRESH_0:
+  en: disabled
+  de: deaktiviert
+  fr: d&eacute;sactiv&eacute;
+  nl: uitgeschakeld
+FO_CFG_REFRESH_15M:
+  en: 15 minutes
+  de: 15 Minuten
+  fr: 15 minutes
+  nl: 15 minuten
+FO_CFG_REFRESH_30M:
+  en: 30 minutes
+  de: 30 Minuten
+  fr: 30 minutes
+  nl: 30 minuten
+FO_CFG_REFRESH_1H:
+  en: 1 hour
+  de: 1 Stunde
+  fr: 1 heure
+  nl: 1 uur
+FO_CFG_REFRESH_2H:
+  en: 2 hours
+  de: 2 Stunden
+  fr: 2 heures
+  nl: 2 uur
+FO_CFG_REFRESH_3H:
+  en: 3 hours
+  de: 3 Stunden
+  fr: 3 heures
+  nl: 3 uur
+FO_CFG_REFRESH_4H:
+  en: 4 hours
+  de: 4 Stunden
+  fr: 4 heures
+  nl: 4 uur
+FO_CFG_REFRESH_6H:
+  en: 6 hours
+  de: 6 Stunden
+  fr: 6 heures
+  nl: 6 uur
+FO_CFG_REFRESH_12H:
+  en: 12 hours
+  de: 12 Stunden
+  fr: 12 heures
+  nl: 12 uur
+FO_CFG_REFRESH_24H:
+  en: 24 hours
+  de: 24 Stunden
+  fr: 24 heures
+  nl: 24 uur
+FO_CFG_SERVICE:
+  en: Service
+  de: Dienst
+  fr: Service
+  nl: Dienst
+FO_CFG_APIKEY:
+  en: API Key
+  de: API Schl&uuml;ssel
+  fr: Cl&eacute; API
+  nl: API-sleutel
+FO_BTN_CFG_ADD:
+  en: 'add forecast '
+  de: Prognose hinzuf&uuml;gen
+  fr: ajouter des pr&eacute;visions
+  nl: voorspelling toevoegen
+FO_BTN_CFG_EDIT:
+  en: Edit
+  de: Bearbeiten
+  fr: Modifier
+  nl: Bewerken
+FO_ENABLED:
+  en: Enabled
+  de: Aktiviert
+  fr: Activ&eacute;
+  nl: Ingeschakeld
+xPM_LOG_OVER_WEBSERIAL:
+  en: Log over Webserial
+  de: Log in Webserial
+  fr: Connectez-vous au site Webserial
+  nl: Log over webconsole
+xPM_LOG_OVER_MQTT:
+  en: Log over MQTT
+  de: Log in MQTT
+  fr: Connectez-vous &agrave; MQTT
+  nl: Log over MQTT
+xPM_DEBUG:
+  en: Debug
+  de: Debug
+  fr: D&eacute;boguer
+  nl: Debug
+xPM_MQTT_SEND_DATA:
+  en: Send Data over MQTT
+  de: Sende Daten über MQTT
+  fr: Envoyer des donn&eacute;es via MQTT
+  nl: Gegevens via MQTT verzenden
+CF:
+  en: Cashflow
+  de: Cashflow
+  fr: Des flux de tr&eacute;sorerie
+  nl: Cashflow
+CF_CFGS:
+  en: Cashflow configurations
+  de: Cashflow Konfigurationen
+  fr: Configurations de tr&eacute;sorerie
+  nl: Cashflow configurations
+CF_CFG_TAB_GENERAL:
+  en: General
+  de: Allgemein
+  fr: G&eacute;n&eacute;ral
+  nl: Algemeen
+CF_CFG_TAB_PROPERTIES:
+  en: Properties
+  de: Eigenschaften
+  fr: Propri&eacute;t&eacute;s
+  nl: Eigenschappen
+CF_CFG_ID:
+  en: Id
+  de: Id
+  fr: Identifiant
+  nl: Id
+CF_CFG_NAME:
+  en: Name
+  de: Name
+  fr: Nom
+  nl: Naam
+CF_CFG_ENABLED:
+  en: Enabled
+  de: Aktiviert
+  fr: Activ&eacute;
+  nl: Ingeschakeld
+CF_BTN_CFG_ADD:
+  en: 'add cashflow '
+  de: Cashflow hinzuf&uuml;gen
+  fr: ajouter des flux de tr&eacute;sorerie
+  nl: Cashflow toevoegen
+CF_BTN_CFG_EDIT:
+  en: Edit
+  de: Bearbeiten
+  fr: Modifier
+  nl: Bewerken
+CF_ENABLED:
+  en: Enabled
+  de: Aktiviert
+  fr: Activ&eacute;
+  nl: Ingeschakeld
+BTN_SAVE:
+  en: Save
+  de: Speichern
+  fr: Sauvegarder
+  nl: Opslaan
+BTN_DEL:
+  en: Delete
+  de: Löschen
+  fr: Supprimer
+  nl: Verwijderen
+CON:
+  en: Consumer
+  de: Verbraucher
+  fr: Consommateur
+  nl: Verbruiker
+CON_CFGS:
+  en: Consumer configurations
+  de: Verbraucher Konfigurationen
+  fr: Configurations du consommateur
+  nl: Verbruiker configuraties
+CON_CFG_TAB_GENERAL:
+  en: General
+  de: Allgemein
+  fr: G&eacute;n&eacute;ral
+  nl: Algemeen
+CON_GROUP_TAB_POWERMETER:
+  en: Powermeter
+  de: Leistungsmessung
+  fr: Powerm&egrave;tre
+  nl: Vermogensmeter
+CON_GROUP_TAB_POWERMETER_ID:
+  en: Id - Name
+  de: Id - Name
+  fr: Identifiant - Nom
+  nl: Id - Name
+CON_GROUP_TAB_POWERMETER_TARGET:
+  en: Target
+  de: Ziel
+  fr: Cible
+  nl: Doel
+CON_CFG_TAB_PROPERTIES:
+  en: Properties
+  de: Eigenschaften
+  fr: Propri&eacute;t&eacute;s
+  nl: Eigenschappen
+CON_CFG_TAB_PROPERTIES_POWER:
+  en: Properties power
+  de: Eigenschaften Leistung
+  fr: Pouvoir des propri&eacute;t&eacute;s
+  nl: Eigenschappen power
+CON_CFG_TAB_PROPERTIES_STATE:
+  en: Properties state
+  de: Eigenschaften Status
+  fr: '&eacute;tat des propri&eacute;t&eacute;s'
+  nl: Eigenschappen staat
+CON_CFG_TAB_PROPERTIES_SET:
+  en: Properties set
+  de: Eigenschaften Steuern
+  fr: Ensemble de propri&eacute;t&eacute;s
+  nl: Eigenschappen set
+CON_CFG_ID:
+  en: Id
+  de: Id
+  fr: Identifiant
+  nl: Id
+CON_CFG_NAME:
+  en: Name
+  de: Name
+  fr: Nom
+  nl: Naam
+CON_CFG_ENABLED:
+  en: Enabled
+  de: Aktiviert
+  fr: Activ&eacute;
+  nl: Ingeschakeld
+CON_CFG_TYPE:
+  en: Type
+  de: Typ
+  fr: Type
+  nl: Type
+CON_CFG_REFRESH:
+  en: Refresh (s)
+  de: Zykluszeit (s)
+  fr: Actualiser(s)
+  nl: Vernieuwen (s)
+CON_CFG_COST_ENABLED:
+  en: enabled
+  de: Aktiviert
+  fr: activ&eacute;
+  nl: enabled
+CON_CFG_COST_OPT:
+  en: cost opt
+  de: Kosten optimal
+  fr: option de co&ucirc;t
+  nl: kosten opt
+CON_CFG_COST_MIN:
+  en: cost min
+  de: Kosten minimal
+  fr: co&ucirc;t minimum
+  nl: kosten min
+CON_CFG_COST_MAX:
+  en: cost max
+  de: Kosten maximal
+  fr: co&ucirc;t maximum
+  nl: kosten max
+CON_CFG_POWER_ENABLED:
+  en: enabled
+  de: Aktiviert
+  fr: activ&eacute;
+  nl: ingeschakeld
+CON_CFG_POWER_MIN:
+  en: power min
+  de: Leistung minimal
+  fr: puissance minimale
+  nl: vermogen min
+CON_CFG_POWER_MAX:
+  en: power max
+  de: Leistung maximal
+  fr: puissance maximale
+  nl: vermogen max
+CON_CFG_URLSTATE:
+  en: Url
+  de: Url
+  fr: URL
+  nl: Url
+CON_CFG_JSONPATHSTATE:
+  en: JSON Path state
+  de: JSON Pfad Status
+  fr: '&eacute;tat du chemin JSON'
+  nl: JSON Path state
+CON_CFG_JSONPATHPERCENT:
+  en: JSON Path percent
+  de: JSON Pfad Prozent
+  fr: Pourcentage du chemin JSON
+  nl: JSON Path percent
+CON_CFG_JSONPATHPOWER:
+  en: JSON Path power
+  de: JSON Pfad Leistung
+  fr: Puissance du chemin JSON
+  nl: JSON Path power
+CON_CFG_URLSET:
+  en: Url set
+  de: Url steuern
+  fr: URL d&eacute;finie
+  nl: Url set
+CON_CFG_VARSTATE:
+  en: Variable state
+  de: Variable Status
+  fr: '&eacute;tat variable'
+  nl: Variabele staat
+CON_CFG_VARPERCENT:
+  en: Variable percent
+  de: Variable Prozent
+  fr: Pourcentage variable
+  nl: Variabele percentage
+xCON_CFG_USER:
+  en: Username (optional)
+  de: Benutzername (optional)
+  fr: Nom d'utilisateur (facultatif)
+  nl: Gebruikersnaam (optioneel)
+xCON_CFG_PASS:
+  en: Password (optional)
+  de: Passwort (optional)
+  fr: Mot de passe (facultatif)
+  nl: Wachtwoord (optioneel)
+CON_BTN_CFG_ADD:
+  en: 'add consumer '
+  de: Verbraucher hinzuf&uuml;gen
+  fr: ajouter un consommateur
+  nl: verbruiker toevoegen
+CON_BTN_CFG_EDIT:
+  en: Edit
+  de: Bearbeiten
+  fr: Modifier
+  nl: Bewerken
+CON_ENABLED:
+  en: Enabled
+  de: Aktiviert
+  fr: Activ&eacute;
+  nl: Ingeschakeld
+CON_LOG_OVER_WEBSERIAL:
+  en: Log over Webserial
+  de: Log in Webserial
+  fr: Connectez-vous au site Webserial
+  nl: Log over webconsole
+CON_LOG_OVER_MQTT:
+  en: Log over MQTT
+  de: Log in MQTT
+  fr: Connectez-vous &agrave; MQTT
+  nl: Log over MQTT
+CON_DEBUG:
+  en: Debug
+  de: Debug
+  fr: D&eacute;boguer
+  nl: Debug
+ZE:
+  en: Demand-optimized power control
+  de: Bedarfsorientierte Leistungsregelung
+  fr: Contr&ocirc;le de puissance optimis&eacute; en fonction de la demande
+  nl: Vraag-geoptimaliseerd vermogens controle
+ZE_ENABLED:
+  en: Enabled
+  de: Aktiviert
+  fr: Activ&eacute;
+  nl: Ingeschakeld
+ZE_LOG_OVER_WEBSERIAL:
+  en: Log over Webserial
+  de: Log in Webserial
+  fr: Connectez-vous au Webserial
+  nl: Log over webconsole
+ZE_LOG_OVER_MQTT:
+  en: Log over MQTT
+  de: Log in MQTT
+  fr: Connectez-vous &agrave; MQTT
+  nl: Log over MQTT
+ZE_DEBUG:
+  en: Debug
+  de: Debug
+  fr: D&eacute;boguer
+  nl: Debug
+ZE_CFGS:
+  en: Configs
+  de: Konfigurationen
+  fr: Configs
+  nl: Configuraties
+ZE_CFGS_INFO:
+  en: '...'
+  de: '...'
+  fr: '...'
+  nl: '...'
+ZE_CFG_ID:
+  en: 'Id:'
+  de: 'Id:'
+  fr: 'Identifiant:'
+  nl: 'Id:'
+ZE_CFG_NAME:
+  en: 'Name:'
+  de: 'Name:'
+  fr: 'Nom:'
+  nl: 'Name:'
+ZE_CFG_STATE:
+  en: 'State:'
+  de: 'Status:'
+  fr: '&eacute;tat:'
+  nl: 'Status:'
+ZE_CFG_ACTION:
+  en: 'Action:'
+  de: 'Aktionen:'
+  fr: 'Action:'
+  nl: 'Actie:'
+ZE_CFG_TAB_GENERAL:
+  en: General
+  de: Allgemein
+  fr: G&eacute;n&eacute;ral
+  nl: Algemeen
+ZE_CFG_TAB_GENERAL_ENABLE:
+  en: Enabled
+  de: Aktiviert
+  fr: Activ&eacute;
+  nl: Ingeschakeld
+ZE_CFG_TAB_GENERAL_NAME:
+  en: Name
+  de: Name
+  fr: Nom
+  nl: Naam
+ZE_CFG_TAB_POWERMETER:
+  en: Powermeter
+  de: Leistungsmessung
+  fr: Powerm&egrave;tre
+  nl: Vermogensmeter
+ZE_CFG_TAB_POWERMETER_ID:
+  en: Id - Name
+  de: Id - Name
+  fr: Identifiant - Nom
+  nl: Id - Name
+ZE_CFG_TAB_POWERMETER_TARGET:
+  en: Target
+  de: Ziel
+  fr: Cible
+  nl: Target
+ZE_CFG_TAB_POWERMETER_VALUES:
+  en: Values
+  de: Werte
+  fr: Valeurs
+  nl: Waardes
+ZE_CFG_TAB_POWERMETER_FUNCTION:
+  en: Function
+  de: Funktion
+  fr: Fonction
+  nl: Functie
+ZE_CFG_TAB_IV:
+  en: Inverter
+  de: Wechselrichter
+  fr: Onduleur
+  nl: Omvormer
+ZE_CFG_TAB_IV_ID:
+  en: Id
+  de: Id
+  fr: Id
+  nl: Id
+ZE_CFG_TAB_IV_ENABLED:
+  en: Enabled
+  de: Aktiviert
+  fr: Activ&eacute;
+  nl: Ingeschakeld
+ZE_CFG_TAB_IV_NAME:
+  en: Name
+  de: Name
+  fr: Nom
+  nl: Naam
+ZE_CFG_TAB_IV_PROPERTIES:
+  en: Attributes
+  de: Eigenschaften
+  fr: Attributs
+  nl: Attributes
+ZE_CFG_TAB_IV_POWERMIN:
+  en: Power (Min)
+  de: Leistung (Min)
+  fr: Puissance (min.)
+  nl: Vermogen (Min)
+ZE_CFG_TAB_IV_POWERMAX:
+  en: Power (Max)
+  de: Leistung (Max)
+  fr: Puissance (Max)
+  nl: Vermogen (Max)
+ZE_CFG_TAB_IV_TURNOFF:
+  en: Turn On/Off
+  de: Schalte Ein/Aus
+  fr: Allumer/&eacute;teindre
+  nl: Zet Aan/Uit
+ZE_CFG_TAB_IV_PMTARGET:
+  en: Target
+  de: Ziel
+  fr: Cible
+  nl: Doel
+ZE_CFG_TAB_IV_NEWVALUES:
+  en: New Values
+  de: Neue Messwerte
+  fr: Nouvelles valeurs
+  nl: Nieuwe waardes
+ZE_CFG_TAB_IV_PMFUNCTION:
+  en: Function
+  de: Funktion
+  fr: Fonction
+  nl: Functie
+ZE_CFG_TAB_IV_BAT_ENABLED:
+  en: Battery enabled
+  de: Batterie eingeschaltet
+  fr: Battery enabled
+  nl: Batterij ingeschakeld
+ZE_CFG_TAB_IV_BAT_ID:
+  en: Battery
+  de: Batterie
+  fr: Batterie
+  nl: Batterij
+ZE_CFG_TAB_IV_ACTION:
+  en: 'Action:'
+  de: 'Aktionen:'
+  fr: 'Action:'
+  nl: 'Actie:'
+ZE_CFG_TAB_BATTERY:
+  en: Battery
+  de: Batterie
+  fr: Batterie
+  nl: Batterij
+ZE_CFG_TAB_BATTERY_ENABLED:
+  en: Enabled
+  de: Aktiviert
+  fr: Activ&eacute;
+  nl: Ingeschakeld
+ZE_CFG_TAB_BATTERY_ID:
+  en: Id - Name
+  de: Id - Name
+  fr: Identifiant - Nom
+  nl: Id - Name
+ZE_CFG_TAB_ADVANCED:
+  en: Advanced
+  de: Erweitert
+  fr: Avanc&eacute;
+  nl: Geavanceerd
+ZE_CFG_TAB_ADVANCED_SETPOINT:
+  en: 'SetPoint (Watt):'
+  de: 'Zielpunkt (Watt):'
+  fr: 'Point de consigne (Watts):'
+  nl: 'SetPoint (Watt):'
+ZE_CFG_TAB_ADVANCED_MINIMUM:
+  en: 'Minimum:'
+  de: 'Minimum (Grundlast):'
+  fr: 'Minimum:'
+  nl: 'Minimum:'
+ZE_CFG_TAB_ADVANCED_POWERTOLERANCE:
+  en: 'Power tolerances (Watt):'
+  de: Leistung Toleranz (Watt)
+  fr: 'Tol&eacute;rances de puissance (Watt):'
+  nl: 'Vermogen tolerancies (Watt):'
+ZE_CFG_TAB_ADVANCED_POWERMAX:
+  en: 'Group Power max (Watt):'
+  de: 'Gruppe Leistung Max (Watt):'
+  fr: 'Puissance maximale du groupe (Watt):'
+  nl: 'Groep Vermogen max (Watt):'
+ZE_CFG_TAB_ADVANCED_KP:
+  en: 'Kp:'
+  de: 'Kp:'
+  fr: 'Kp:'
+  nl: 'Kp:'
+ZE_CFG_TAB_ADVANCED_KI:
+  en: 'Ki:'
+  de: 'Ki:'
+  fr: 'Ki:'
+  nl: 'Ki:'
+ZE_CFG_TAB_ADVANCED_KD:
+  en: 'Kd:'
+  de: 'Kd:'
+  fr: 'Kd:'
+  nl: 'Kd:'
+ZE_CFG_TAB_ADVANCED_PRIORITY:
+  en: 'Priority:'
+  de: 'Priorit&auml;t:'
+  fr: 'Priorit&eacute;:'
+  nl: 'Prioriteit:'
+WG:
+  en: WireGuard
+  de: WireGuard
+  fr: WireGuard
+  nl: WireGuard
+WG_ENABLED:
+  en: Enable
+  de: Aktiviert
+  fr: Activer
+  nl: Inschakelen
+WG_INTERFACE:
+  en: Interface
+  de: Schnittstelle
+  fr: Interface
+  nl: Interface
+WG_INTERFACE_ADDRESS:
+  en: Address
+  de: Adresse
+  fr: Addresse
+  nl: Adres
+WG_INTERFACE_GATEWAY:
+  en: Gateway
+  de: Gateway
+  fr: Porte
+  nl: Gateway
+WG_INTERFACE_PRIVATE_KEY:
+  en: PrivateKey
+  de: Privater Schl&uuml;ssel
+  fr: Cl&eacute; priv&eacute;e
+  nl: PrivateKey
+WG_INTERFACE_DNS:
+  en: DNS
+  de: DNS
+  fr: DNS
+  nl: DNS
+WG_INTERFACE_MTU:
+  en: MTU
+  de: MTU
+  fr: MTU
+  nl: MTU
+WG_PEER:
+  en: Peer
+  de: Peer
+  fr: Pair
+  nl: Peer
+WG_PEER_PUBLIC_KEY:
+  en: PublicKey
+  de: Oeffentl. Schl&uuml;ssel
+  fr: Cl&eacute; publique
+  nl: PublicKey
+WG_PEER_ALLOWED_IPS:
+  en: Allowed IPs
+  de: Erlaubte IPs
+  fr: autoris&eacute; IPs
+  nl: Allowed IPs
+WG_PEER_ENDPOINT:
+  en: Endpoint
+  de: Endpunkt
+  fr: Point de terminaison
+  nl: Endpoint
+WG_PEER_PERSISTENT_KEEPALIVE:
+  en: KeepAlive
+  de: KeepAlive
+  fr: Maintien de connexion
+  nl: KeepAlive
+KEY_UNCHANGED:
+  en: Key unchanged
+  de: Schl&uuml;ssel unver&auml;ndert
+  fr: Cl&eacute; inchang&eacute;e
+  nl: Sleutel ongewijzigd
+BTN_ADD:
+  en: add
+  de: hinzuf&uuml;gen
+  fr: ajouter
+  nl: toevoegen
+BTN_CANCEL:
+  en: Cancel
+  de: Abbrechen
+  fr: Annuler
+  nl: Annuleren
+BTN_CLOSE:
+  en: Close
+  de: Schlie&szlig;en
+  fr: Fermer
+  nl: Sluiten
+BTN_EDIT:
+  en: Edit
+  de: Bearbeiten
+  fr: Modifier
+  nl: Bewerken
+ENABLED:
+  en: Enabled
+  de: Aktiviert
+  fr: Activ&eacute;
+  nl: Ingeschakeld
+DISABLED:
+  en: Disabled
+  de: Deaktiviert
+  fr: D&eacute;sactiv&eacute;
+  nl: Uitgeschakeld
+ACTIVE:
+  en: Active
+  de: Aktiv
+  fr: Actif;
+  nl: Actief
+SLEEP:
+  en: Sleep
+  de: Sleep
+  fr: Sleep
+  nl: Sleep

@@ -3,7 +3,7 @@ import os
 import gzip
 import glob
 import shutil
-import json
+import yaml
 import hashlib
 import subprocess
 from datetime import date
@@ -13,11 +13,12 @@ from htmlPreprocessorDefines import conv as prepro_conv
 
 Import("env")
 
+pathVersion = "../../version.h"
 
+incHeader = "includes/header.html"
+incNav = "includes/nav.html"
+incFooter = "includes/footer.html"
 
-# -----------------------------
-# Configuration and Build Flags
-# -----------------------------
 
 def load_platformio_config():
     config = configparser.ConfigParser(interpolation=None)
@@ -80,32 +81,22 @@ def collect_defines():
 def collect_libs():
     libs = set()
 
-    # # -------- CPPDEFINES (wenn vorhanden)
-    # cppdefines = env.get("CPPDEFINES", [])
-    # for d in cppdefines:
-    #     if isinstance(d, tuple):
-    #         libs.add(str(d[0]).strip())
-    #         libs.add(f"{d[0]}={d[1]}".strip())
-    #     else:
-    #         libs.add(str(d).strip())
-
-    # -------- LIB_DEPS parsen
     raw = env.get("LIB_DEPS", [])
     if isinstance(raw, str):
         raw = raw.split()
 
     for flag in raw:
         flag = str(flag).strip()
-        # if flag.startswith("-D"):
-            # flag = flag[2:].strip()
         libs.add(flag)
-            # libs.add(flag.split("=")[0].strip())
 
     return libs
 
 
 
-def resolve_value(config, section, key, seen=None):
+def resolve_value(config, section, key, callCnt, seen=None):
+    if callCnt == 10:
+        return ""
+
     if seen is None:
         seen = set()
 
@@ -126,15 +117,13 @@ def resolve_value(config, section, key, seen=None):
         for p in parents.split(","):
             p = p.strip()
             if p:
-                parts.append(resolve_value(config, p, key, seen.copy()))
+                parts.append(resolve_value(config, p, key, callCnt + 1, seen.copy()))
 
-    # Variablenersetzung für PlatformIO-typische Syntax
     def substitute_vars(val):
         if not val:
             return val
 
-        # Ersetze alle ${env.X} und ${platformio.X} durch die Werte aus [env] oder [platformio]
-        import re
+        # replace all ${env.X} and ${platformio.X} with values from [env] or [platformio]
         pattern = re.compile(r"\$\{(env|platformio)\.([a-zA-Z0-9_]+)\}")
         while True:
             match = pattern.search(val)
@@ -176,23 +165,10 @@ def get_build_flags_and_libs():
     print("    Platform:   ", platform)
     print("    Board:      ", board)
 
-    # lib_deps
-    # libs = collect_libs()
-
-    # # Fallback wenn PlatformIO noch nicht fertig ist
-    # if len(libs) < 1:
-    #     print("\nFallback: parsing lib_deps from INI")
-    #     raw = resolve_value(config, env_section, "lib_deps")
-    #     for line in raw.splitlines():
-    #         line = line.strip()
-    #         # flag = line[2:]
-    #         libs.add(line)
-
-    # lib_deps = list(libs)
     lib_deps = []
 
     # --- Library dependencies ---
-    raw_libs = resolve_value(config, env_section, "lib_deps")
+    raw_libs = resolve_value(config, env_section, "lib_deps", 0)
     lib_deps = [
         l.strip()
         for l in raw_libs.split('\n')
@@ -204,28 +180,10 @@ def get_build_flags_and_libs():
     for l in sorted(lib_deps):
         print("   ", l)
 
-    # # build_flags
-    # defines = collect_defines()
-
-    # # Fallback wenn PlatformIO noch nicht fertig ist
-    # if len(defines) < 10:
-    #     print("Fallback: parsing build_flags from INI")
-    #     raw = resolve_value(config, env_section, "build_flags")
-    #     for line in raw.splitlines():
-    #         line = line.strip()
-    #         if line.startswith("-D"):
-    #             flag = line[2:]
-    #             defines.add(flag)
-    #             defines.add(flag.split("=")[0])
-
-    # build_flags = list(defines)
-
     build_flags = set()
 
     # Add board-specific flags
     board_flags = {
-        # "esp12e": ["ESP8266"],
-        # "esp8285": ["ESP8266"],
         "lolin_d32": ["ESP32"],
         "lolin_s2_mini": ["ESP32", "ESP32-S2"],
         "lolin_c3_mini": ["ESP32", "ESP32-C3"],
@@ -260,7 +218,7 @@ def get_build_flags_and_libs():
                         if include_id in seen_includes:
                             continue
                         seen_includes.add(include_id)
-                        included = resolve_value(config, sec, "build_flags")
+                        included = resolve_value(config, sec, "build_flags", 0)
                         _resolve_flags(included.splitlines(), seen_includes)
                         continue
 
@@ -271,13 +229,13 @@ def get_build_flags_and_libs():
                 if include_id in seen_includes:
                     continue
                 seen_includes.add(include_id)
-                included = resolve_value(config, sec, "build_flags")
+                included = resolve_value(config, sec, "build_flags", 0)
                 _resolve_flags(included.splitlines(), seen_includes)
                 continue
 
             build_flags.add(f)
 
-    raw_flags = resolve_value(config, env_section, "build_flags")
+    raw_flags = resolve_value(config, env_section, "build_flags", 0)
     _resolve_flags(raw_flags.split('\n'))
 
     print("\nDetected defines:")
@@ -286,11 +244,6 @@ def get_build_flags_and_libs():
 
     return sorted(build_flags), lib_deps
 
-
-
-# -----------------------------
-# Version handling
-# -----------------------------
 
 def get_git_sha():
     try:
@@ -324,11 +277,6 @@ def read_version(path, full=False):
 
     return version
 
-
-
-# -----------------------------
-# Library parsing
-# -----------------------------
 
 def parse_lib_dep(dep: str):
     dep = dep.strip()
@@ -365,40 +313,67 @@ def lib_deps_to_html(lib_deps):
     return "\n".join(html)
 
 
+def process_html_translations(html_file_path, lib_deps, target_lang="en"):
+    html_path = Path(html_file_path)
+    yaml_path = html_path.parent / "lang" / f"{html_path.stem}.yaml"
+    yaml_general = html_path.parent / "lang/general.yaml"
+    
+    html_content = html_parts(html_path, lib_deps)
 
-# -----------------------------
-# HTML processing
-# -----------------------------
+    if not yaml_path.exists():
+        print(f"[Warning] Translation file missing for: {html_path.name}")
+        return html_content
 
-def find_lang(file):
-    with open('../lang.json') as j:
-        lang_data = json.load(j)
-        for l in lang_data["files"]:
-            if l["name"] == file:
-                return l
-    return None
+    translations = {}
+    translationsGeneral = {}
+    if yaml_general.exists():
+        with open(yaml_general, "r", encoding="utf-8") as f:
+            translationsGeneral = yaml.load(f, Loader=yaml.SafeLoader) or {}
+            translations.update(translationsGeneral)
+
+    with open(yaml_path, "r", encoding="utf-8") as f:
+        specific_translations = yaml.load(f, Loader=yaml.SafeLoader) or {}
+        translations.update(specific_translations)
+
+    used_keys = set()
+    for key in translationsGeneral:
+        used_keys.add(key)
+    
+    placeholder_pattern = re.compile(r'\{\#([A-Z0-9_]+)\}')
+    
+    def replace_match(match):
+        key = match.group(1)
+        if key in translations:
+            used_keys.add(key)
+            # Fallback English
+            return translations[key].get(target_lang, translations[key].get("en", ""))
+        else:
+            print(f"🛑 [Error] '{yaml_path.name}', missing '{key}' for language '{target_lang}'")
+            return match.group(0)
+
+    translated_html = placeholder_pattern.sub(replace_match, html_content)
+
+    # check for unused keys
+    all_yaml_keys = set(translations.keys())
+    unused_keys = all_yaml_keys - used_keys
+    
+    if unused_keys:
+        print(f"\n⚠️ [Warning] '{yaml_path.name}' found unused keys :")
+        for key in unused_keys:
+            print(f"  - {key}")
+
+    return translated_html
 
 
 
-def translate(file, data, lang="de"):
-    lang_json = find_lang(file)
-    if lang_json:
-        for token in re.findall(r'\{\#([A-Z0-9_]+)\}', data):
-            for e in lang_json["list"]:
-                if token == e["token"]:
-                    data = data.replace(f"{{#{token}}}", e[lang])
-    return data
-
-
-
-def html_parts(file, header, nav, footer, version_path, build_flags, lib_deps, lang):
+def html_parts(file, lib_deps):
     with open(file) as f:
         lines = f.readlines()
-    with open(header) as f:
+    with open(incHeader) as f:
         header_lines = f.readlines()
-    with open(nav) as f:
+    with open(incNav) as f:
         nav_lines = f.readlines()
-    with open(footer) as f:
+    with open(incFooter) as f:
         footer_lines = f.readlines()
 
     processed_lines = []
@@ -412,32 +387,46 @@ def html_parts(file, header, nav, footer, version_path, build_flags, lib_deps, l
         else:
             processed_lines.append(line)
 
-    lines_mod = prepro_conv(processed_lines, build_flags)
-    content = "".join(lines_mod)
-    version_str = read_version(version_path)
+    #lines_mod = prepro_conv(processed_lines, build_flags)
+    #content = "".join(lines_mod)
+    content = "".join(processed_lines)
+    version_str = read_version(pathVersion)
     git_link = f'<a target="_blank" href="https://github.com/lumapu/ahoy/commits/{get_git_sha()}">{get_git_sha()} :: {version_str}</a>'
 
     placeholders = {
         "{#VERSION}": version_str,
-        "{#VERSION_FULL}": read_version(version_path, full=True),
+        "{#VERSION_FULL}": read_version(pathVersion, full=True),
         "{#VERSION_GIT}": git_link,
         "{#LIBS}": lib_deps_to_html(lib_deps)
     }
     for key, val in placeholders.items():
         content = content.replace(key, val)
 
-    content = translate(file, content, lang)
-    content = translate("general", content, lang)
     return content
 
 
+def convert_to_header(in_file, build_flags, lib_deps, target_lang):    
+    file_type = in_file.split(".")[1].lower()
 
-# -----------------------------
-# File conversion to header
-# -----------------------------
+    content = ""
+    if file_type == "css":
+        with open(in_file) as f:
+            content = f.read()
+        content = re.sub(r"(\;|\}|\:|\{)\s+", r'\1', content.replace('\n', ''))
+    elif file_type == "html" or file_type == "js":
+        content = process_html_translations(in_file, lib_deps, target_lang)
+        lines = content.splitlines(keepends=True)
+        content = "".join(prepro_conv(lines, build_flags))
+    elif file_type == "ico":
+        with open(in_file, "rb") as f:
+            content_bytes = f.read()
+    else:
+        with open(in_file) as f:
+            content = f.read()
+    
+    if file_type != "ico":
+        content_bytes = content.encode("utf-8")
 
-def convert_to_header(in_file, version_path, build_flags, lib_deps, lang):
-    file_type = in_file.split(".")[1]
     define = in_file.split(".")[0].upper()
     define2 = file_type.upper()
     in_file_var = in_file.replace(".", "_")
@@ -447,22 +436,6 @@ def convert_to_header(in_file, version_path, build_flags, lib_deps, lang):
     out_file = f"{out_dir}/{in_file_var}.h"
     tmp_file = f"{out_dir}/tmp/{in_file}"
 
-    # --- Read file content ---
-    content = ""
-    if file_type == "ico":
-        with open(in_file, "rb") as f:
-            content_bytes = f.read()
-    else:
-        if file_type in ("html", "js"):
-            content = html_parts(in_file, "includes/header.html", "includes/nav.html",
-                                 "includes/footer.html", version_path, build_flags, lib_deps, lang)
-        else:
-            with open(in_file) as f:
-                content = f.read()
-
-        if file_type == "css":
-            content = re.sub(r"(\;|\}|\:|\{)\s+", r'\1', content.replace('\n', ''))
-        content_bytes = content.encode('utf-8')
 
     sha256_hash = hashlib.sha256(content_bytes).hexdigest()
 
@@ -499,13 +472,8 @@ def convert_to_header(in_file, version_path, build_flags, lib_deps, lang):
         f.write(f"const uint8_t {in_file_var}[] PROGMEM = {{\n{zipped_str}}};\n")
         f.write(f"#endif /*__{define}_{define2}_H__*/\n")
 
-
-
-# -----------------------------
-# Main
-# -----------------------------
-
 def main():
+    env.Execute("$PYTHONEXE -m pip install pyyaml")
     build_flags, lib_deps = get_build_flags_and_libs()
 
     env_file = "web/html/h/env.txt"
@@ -547,9 +515,7 @@ def main():
     files = [f for pattern in file_types for f in glob.glob(pattern)]
 
     for f in files:
-        convert_to_header(f, "../../version.h", build_flags, lib_deps, lang)
-
-
+        convert_to_header(f, build_flags, lib_deps, lang)
 
 print(f"\n=== convertHtml.py ===")
 main()

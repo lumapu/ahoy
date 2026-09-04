@@ -1,0 +1,28 @@
+SAVE_SETTINGS:
+  en: Saving settings...
+  de: Einstellungen werden gespeichert ...
+  fr: Enregistrement des param&egrave;tres...
+  nl: Instellingen opslaan...
+SUCCESS_SAVED_RELOAD:
+  en: Settings successfully saved. Automatic page reload in 3 seconds.
+  de: Einstellungen erfolgreich gespeichert. Automatische Weiterleitung in 3 Sekunden
+  fr: Param&egrave;tres enregistr&eacute;s avec succ&egrave;s. Rechargement automatique
+    de la page en 3 secondes.
+  nl: Instellingen succesvol opgeslagen. Automatisch pagina herlanden over 3 seconcden.
+SUCCESS_SAVED_REBOOT:
+  en: Settings successfully saved. Rebooting. Automatic redirect in
+  de: Einstellungen erfolgreich gespeichert. Automatische Weiterleitung nach Reboot
+    in
+  fr: Param&egrave;tres enregistr&eacute;s avec succ&egrave;s. Red&eacute;marrage.
+    Redirection automatique vers
+  nl: Instellingen succesvol opgeslagen. Opnieuw opstarten. Automatic redirect in
+SECONDS:
+  en: seconds
+  de: Sekunden
+  fr: secondes
+  nl: seconds
+FAILED_SAVE:
+  en: Failed saving settings
+  de: Fehler beim Speichern
+  fr: '&eacute;chec de l''enregistrement des param&egrave;tres'
+  nl: Kan instellingen niet opslaan

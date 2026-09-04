@@ -1,0 +1,420 @@
+UNKNOWN:
+  en: unknown
+  de: unbekannt
+  fr: inconnu
+  nl: onbekend
+CONNECTED:
+  en: connected
+  de: verbunden
+  fr: connect&eacute;
+  nl: verbonden
+FAIL:
+  en: fail
+  de: fehlgeschlagen
+  fr: '&eacut,chec'
+  nl: mislukt
+NOT:
+  en: not
+  de: nicht
+  fr: pas
+  nl: niet
+NRF24_DATA_RATE:
+  en: NRF24 Data Rate
+  de: NRF24 Geschwindigkeit
+  fr: D&eacute;bit de donn&eacute;es NRF24
+  nl: NRF24 Data Rate
+CMT_RADIO:
+  en: Radio CMT
+  de: CMT2300A Funkmodul
+  fr: Radio CMT
+  nl: Radio CMT
+'TRUE':
+  en: 'true'
+  de: ja
+  fr: vrai
+  nl: ja
+'FALSE':
+  en: 'false'
+  de: nein
+  fr: FAUX
+  nl: nee
+ENABLED:
+  en: enabled
+  de: aktiviert
+  fr: activ&eacute;
+  nl: ingeschakeld
+SUN:
+  en: Sun
+  de: Sonne
+  fr: Soleil
+  nl: Zon
+SUNRISE:
+  en: sunrise
+  de: Sonnenaufgang
+  fr: lever du soleil
+  nl: zonsopkomst
+SUNSET:
+  en: sunset
+  de: Sonnenuntergang
+  fr: coucher de soleil
+  nl: zonsondergang
+COMMUNICATION_START:
+  en: Communication start
+  de: Start der Kommunikation
+  fr: D&eacute;but de la communication
+  nl: Communicatie start
+COMMUNICATION_STOP:
+  en: Communication stop
+  de: Ende der Kommunikation
+  fr: Arr&ecirc;t des communications
+  nl: Communicatie stop
+COMMUNICATING:
+  en: communicating
+  de: kommunizierend
+  fr: communicant
+  nl: communiceren
+NETWORK:
+  en: Network
+  de: Netzwerk
+  fr: R&eacute;seau
+  nl: Netwerk
+WIRED:
+  en: ethernet cable
+  de: Netzwerkkabel
+  fr: c&acirc;ble Ethernet
+  nl: ethernet cable
+WIFI:
+  en: WiFi
+  de: WiFi
+  fr: Wi-Fi
+  nl: WiFi
+DEVICE_NAME:
+  en: Device name
+  de: Ger&auml;tename
+  fr: Nom d&#39;h&ocirc;te de l&#39;appareil
+  nl: Apparaatnaam
+UPTIME:
+  en: Uptime
+  de: Laufzeit
+  fr: disponibilit&eacute;;
+  nl: Uptime
+REBOOT_REASON:
+  en: Reboot reason
+  de: Grund des Neustarts
+  fr: Raison du red&eacute;marrage
+  nl: Herstart reden
+ENVIRONMENT:
+  en: Environment
+  de: Umgebung
+  fr: Environnement
+  nl: Omgeving
+LOAD_AVERAGES:
+  en: Load averages
+  de: Systemauslastung
+  fr: Moyennes de charge
+  nl: Load averages
+1_MIN:
+  en: 1 minute
+  de: 1 Minute
+  fr: 1 minute
+  nl: 1 minuut
+5_MIN:
+  en: 5 minutes
+  de: 5 Minuten
+  fr: 5 minutes
+  nl: 5 minuten
+15_MIN:
+  en: 15 minutes
+  de: 15 Minuten
+  fr: 15 minutes
+  nl: 15 minuten
+1_HOUR:
+  en: 1 hour
+  de: 1 Stunde
+  fr: 1 heure
+  nl: 1 uur
+12_HOURS:
+  en: 12 hours
+  de: 12 Stunden
+  fr: 12 heures
+  nl: 12 uren
+24_HOURS:
+  en: 24 hours
+  de: 24 Stunden
+  fr: 24 heures
+  nl: 24 uren
+LOOPS_PER_SECOND:
+  en: Loops per second
+  de: Durchl&auml;ufe pro Sekunde
+  fr: Boucles par seconde
+  nl: Herhalingen per seconden
+STALL_COUNT:
+  en: Stall count (> 1s)
+  de: Anzahl der Blockaden (> 1s)
+  fr: Nombre de d&eacute;crochages (> 1s)
+  nl: Stall count (> 1s)
+MAX_STALL_DURATION:
+  en: Max stall duration
+  de: Maximale Blockade Dauer
+  fr: Dur&eacute;e maximale de d&eacute;crochage
+  nl: Max stall duration
+ADDRESS:
+  en: Address
+  de: Adresse
+  fr: Adresse
+  nl: Address
+MEMORY:
+  en: Memory
+  de: Speicher
+  fr: M&eacute;moire
+  nl: Memory
+CONFIG_PARTITION:
+  en: Config Partition
+  de: Konfiguration
+  fr: Partition de configuration
+  nl: Configuratie partitie
+FIRMWARE_PARTITION:
+  en: Firmware Partition
+  de: Firmware
+  fr: Partition du micrologiciel
+  nl: Firmware partitie
+INTR_PIN_WORKING:
+  en: Interrupt Pin working
+  de: Interrupt Pin funktioniert
+  fr: Interruption du fonctionnement de la broche
+  nl: Interrupt Pin working
+DATA_RATE:
+  en: Data Rate
+  de: Datenrate
+  fr: D&eacute;bit de donn&eacute;es
+  nl: Data Rate
+RADIO:
+  en: Radio
+  de: Funkmodul
+  fr: Radio
+  nl: Radio
+CONNECTION:
+  en: connection
+  de: Verbindung
+  fr: connexion
+  nl: verbinding
+FLASH_SIZE:
+  en: Flash size
+  de: Speichergr&ouml;&szlig;e
+  fr: Taille du flash
+  nl: Flash size
+MAX_FREE_BLOCK:
+  en: max free block
+  de: maximale freie Blockgr&ouml;&szlig;e
+  fr: bloc libre maximum
+  nl: max free block
+NIGHT_BEHAVIOR:
+  en: Night behavior
+  de: Verhalten bei Nacht
+  fr: Comportement nocturne
+  nl: Night behavior
+REBOOT:
+  en: reboot
+  de: Ahoy neu starten
+  fr: red&eacute;marrer
+  nl: herstarten
+COREDUMP:
+  en: coredump
+  de: coredump herunterladen
+  fr: vidage de m&eacute;moire
+  nl: coredump
+BTN_REBOOT:
+  en: reboot
+  de: neustarten
+  fr: red&eacute;marrer
+  nl: herstarten
+REBOOTING:
+  en: System rebooting
+  de: System startet neu
+  fr: Red&eacute;marrage du syst&egrave;me
+  nl: Systeem opnieuw op aan het starten
+WAIT_BACK_ONLINE:
+  en: wait until Ahoy is back online
+  de: Warte, bis Ahoy wieder verbunden ist
+  fr: attendez qu'Ahoy soit de nouveau en ligne
+  nl: wacht tot Ahoy weer online is
+DES_FACTORY:
+  en: Factory reset
+  de: Auf Werkseinstellungen zur&uuml;cksetzen
+  fr: R&eacute;initialisation d'usine
+  nl: Fabrieks reset
+BTN_FACTORY:
+  en: execute
+  de: ausf&uuml;hren
+  fr: ex&eacute;cuter
+  nl: uitvoeren
+RESET:
+  en: 'yes'
+  de: ja
+  fr: Oui
+  nl: ja
+CANCEL:
+  en: cancel
+  de: abbrechen
+  fr: Annuler
+  nl: annuleren
+FACTORY_CONFIRM:
+  en: are you sure to clear all settings?
+  de: Willst alle Einstellungen zur&uuml;ckzusetzen?
+  fr: es-tu s&ucirc;r de vouloir effac&eacute; tous les param&egrave;tres ?
+  nl: Weet je zeker dat je alle instellingen wilt verwijderen?
+FACTORY_DONE:
+  en: Factory reset done
+  de: Einstellungen erfolgreich zur&uuml;ckgesetzt
+  fr: R&eacute;initialisation d'usine effectu&eacute;e
+  nl: Fabrieks reset uitgevoerd
+FACTORY_NOTE:
+  en: Search for an open WiFi access point 'AHOY-DTU-XXXXXX' and connect to it to
+    start configuration. This page can be closed now.
+  de: Suche nach einem offenen WLAN mit dem Namen 'AHOY-DTU-XXXXXX' und verbinde dich
+    mit diesem. Diese Seite kann jetzt geschlossen werden.
+  fr: Recherchez un point d'acc&egrave;s WiFi ouvert &laquo; AHOY-DTU-XXXXXX &raquo;
+    et connectez-vous-y pour d&eacute;marrer la configuration. Cette page peut &ecirc;tre
+    ferm&eacute;e maintenant.
+  nl: Zoek een WiFi access point zonder wachtwoord met de naam 'AHOY-DTU-XXXXXX' en
+    verbind ermee om de configuratie te beginnen. Deze pagina kan nu gesloten worden.
+MQTT_INFO:
+  en: info
+  de: Info
+  fr: infos
+  nl: info
+MQTT_OK:
+  en: ok
+  de: ok
+  fr: ok
+  nl: ok
+DELAY100:
+  en: publish delay < 100ms
+  de: publish Verz&ouml;gerung < 100ms
+  fr: d&eacute;lai de publication < 100ms
+  nl: publish delay < 100ms
+DELAY500:
+  en: publish delay 100 - 500ms
+  de: publish Verz&ouml;gerung 100 - 500ms
+  fr: d&eacute;lai de publication 100 - 500ms
+  nl: publish delay 100 - 500ms
+DELAY500P:
+  en: publish delay >= 500ms
+  de: publish Verz&ouml;gerung >= 500ms
+  fr: d&eacute;lai de publication >= 500ms
+  nl: publish delay >= 500ms
+MQTT_UNACCEPTABLE_PROTOCOL_VERSION:
+  en: unacceptable protocol version
+  de: Protokollversion nicht aktzeptiert
+  fr: version de protocole non accept&eacute;
+  nl: unacceptable protocol version
+MQTT_IDENTIFIER_REJECTED:
+  en: identifier rejected
+  de: Identifizierung zur&uuml;ckgewiesen
+  fr: identifiant rejet&eacute;
+  nl: identifier rejected
+MQTT_SERVER_UNAVAILABLE:
+  en: server unavailable
+  de: Server nicht erreichbar
+  fr: serveur indisponible
+  nl: server unavailable
+MQTT_MALFORMED_CREDENTIALS:
+  en: malformed credentials
+  de: Benutzerdaten ung&uuml;ltig
+  fr: informations d'identification mal form&eacute;es
+  nl: malformed credentials
+MQTT_NOT_AUTHORIZED:
+  en: not authorized
+  de: nicht angemeldet
+  fr: non autoris&eacute;
+  nl: niet geauthoriseerd
+TLS_BAD_FINGERPRINT:
+  en: TLS bad fingerprint
+  de: TLS flascher Fingerabdruck
+  fr: Mauvaise empreinte digitale TLS
+  nl: TLS bad fingerprint
+TCP_DISCONNECTED:
+  en: TCP disconnected
+  de: TCP nicht verbunden
+  fr: TCP d&eacute;connect&eacute;
+  nl: TCP niet verbonden
+SUBSCRIPTIONS:
+  en: MQTT Subscriptions
+  de: MQTT Subscriptions
+  fr: Abonnements MQTT
+  nl: MQTT Subscriptions
+COUNT:
+  en: RX counter
+  de: Empfangsz&auml;hler
+  fr: Compteur de r&eacute;ception
+  nl: RX teller
+COMPONENTS:
+  en: Components
+  de: Komponenten
+  fr: Composants
+  nl: Components
+TOTAL_RUNTIME:
+  en: Total (of Runtime)
+  de: Gesamt (der Laufzeit)
+  fr: Total (du temps d'ex&eacute;cution)
+  nl: Totaal (van Runtime)
+MAX_DURATION:
+  en: Max duration
+  de: Maximale Laufzeit
+  fr: Dur&eacute;e maximale
+  nl: Max duratie
+TIMERS:
+  en: Timers
+  de: Zeitgeber
+  fr: Minuteries
+  nl: Timers
+NEXT_TRIGGER:
+  en: next trigger
+  de: n&auml;chste Ausf&uuml;hrung
+  fr: prochain d&eacute;clencheur
+  nl: volgende trigger
+RELOAD_VALUE:
+  en: auto reload value
+  de: auto. Auffrischung
+  fr: valeur de rechargement automatique
+  nl: auto reload waarde
+NO_RELOAD:
+  en: no reload
+  de: falsch
+  fr: pas de rechargement
+  nl: niet herladen
+RESET_RTC_MEM:
+  en: Erase RTC memory
+  de: RTC-Speicher l&ouml;schen
+  fr: Effacer la m&eacute;moire RTC
+  nl: RTC-geheugen wissen
+BTN_RESET_RTC_MEM:
+  en: Execute
+  de: Ausf&uuml;hren
+  fr: Ex&eacute;cuter
+  nl: Uitvoeren
+SYSSERVER:
+  en: Syslog Server
+  de: Syslog Server
+  fr: Serveur Syslog
+  nl: Syslog Server
+LOG_SYSSERVER_IP:
+  en: syslog server IP address
+  de: Syslog-Server IP-Adresse
+  fr: adresse IP du serveur Syslog
+  nl: syslog server IP-adres
+LOG_SYSSERVER_PORT:
+  en: syslog server port
+  de: Syslog-Server Port
+  fr: port du serveur Syslog
+  nl: syslog serverpoort
+LOG_SYSSERVER_HOSTNAME:
+  en: Syslog hostname
+  de: Syslog-Hostname
+  fr: Nom d'h&ocirc;te Syslog
+  nl: Syslog-hostnaam
+SETUP_TIME:
+  en: Setup time
+  de: Init-Dauer
+  fr: Temps d'installation
+  nl: Installatie tijd

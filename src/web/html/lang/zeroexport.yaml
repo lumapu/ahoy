@@ -1,0 +1,40 @@
+BTN_ON:
+  en: 'On'
+  de: Ein
+  fr: allumer
+  nl: Aan
+BTN_OFF:
+  en: 'Off'
+  de: Aus
+  fr: D&eacute;sactiv&eacute;
+  nl: Uit
+ZE_MODE_SLEEP:
+  en: sleep
+  de: Standby
+  fr: dormir
+  nl: slaap
+ZE_MODE_NORMAL:
+  en: normal
+  de: Normal
+  fr: normale
+  nl: normaal
+ZE_GROUP_MODE:
+  en: Mode
+  de: Modus
+  fr: Mode
+  nl: Modus
+ZE_GROUP_NAME:
+  en: Name
+  de: Name
+  fr: Nom
+  nl: Naam
+ZE_GROUP_DIVPOWER:
+  en: DivPower
+  de: DivLeistung
+  fr: DivPower
+  nl: DivPower
+ZE_GROUP_POWER:
+  en: Power
+  de: Leistung
+  fr: Puissance
+  nl: Vermogen

@@ -1,0 +1,35 @@
+CF_CFG_NAME:
+  en: Name
+  de: Name
+  fr: Nom
+  nl: Naam
+CF_CFG_ENABLED:
+  en: Enabled
+  de: Aktiviert
+  fr: Activ&eacute;
+  nl: Ingeschakeld
+xCF_CFG_POWER:
+  en: Power
+  de: Leistung
+  fr: Puissance
+  nl: Vermogen
+xCF_CFG_CONSUM:
+  en: Import
+  de: Verbrauch
+  fr: Importer
+  nl: Importeren
+xCF_CFG_DELIVER:
+  en: Export
+  de: '&Uuml;berschuss'
+  fr: Exporter
+  nl: Exporteren
+ENABLED:
+  en: enabled
+  de: aktiviert
+  fr: activ&eacute;
+  nl: ingeschakeld
+DISABLED:
+  en: disabled
+  de: deaktiviert
+  fr: d&eacute;sactiv&eacute;
+  nl: uitgeschakeld

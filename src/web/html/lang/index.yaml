@@ -1,0 +1,110 @@
+STATUS_OF_INVERTERS:
+  en: Status of Inverters
+  de: Status der Wechselrichter
+  fr: Statut des onduleurs
+  nl: Status van omvormers
+SYSTEM_NOTIFICATIONS:
+  en: System notifications
+  de: Systembenachrichtigungen
+  fr: Notifications syst&egrave;me
+  nl: Systeem meldingen
+NO_INVERTERS_CONFIGURED:
+  en: no inverters configured
+  de: noch keine Wechselrichter eingerichtet
+  fr: aucun onduleur configur&eacute;
+  nl: geen omvormers geconfigureerd
+UPDATE_AVAIL:
+  en: Update available, current released version
+  de: Update verf&uuml;gbar, aktuell ver&ouml;ffentlichte Version
+  fr: Mise &agrave; jour disponible, version actuellement publi&eacute;e
+  nl: Update beschikbaar, huidige stabiele versie
+OTA_UPDATE_AVAILABLE:
+  en: OTA update available
+  de: OTA Update vorhanden
+  fr: Mise &agrave; jour OTA disponible
+  nl: OTA-update beschikbaar
+USING_DEV_VERSION:
+  en: You are using development version
+  de: Du verwendest eine Entwicklerversion
+  fr: Vous utilisez la version de d&eacute;veloppement
+  nl: Je gebruikt ontwikkelaarsversie
+DEV_ISSUE_RELEASE_VERSION:
+  en: In case of issues you may want to try the current stable release
+  de: Wenn du Fehler feststellst solltest du die aktuelle Releaseversion verwenden
+  fr: En cas de probl&egrave;mes, vous pouvez essayer la version stable actuelle
+  nl: Als je problemen ervaart kan je de stabiele versie proberen
+RELEASE_INSTALLED:
+  en: You are using the current stable release
+  de: Du verwendest das aktuelle Release
+  fr: Vous utilisez la version stable actuelle
+  nl: Je gebruikt de meest recente stabiele versie
+ON_INVERTER:
+  en: on inverter
+  de: bei Wechselrichter
+  fr: sur onduleur
+  nl: op omvormer
+THERE_ARE:
+  en: there are
+  de: insgesamt
+  fr: il y a
+  nl: er zijn
+ALARMS:
+  en: alarm(s) in total
+  de: Alarm(e)
+  fr: alarme(s) au total
+  nl: alarm(en) in totaal
+DAY:
+  en: day
+  de: Tag
+  fr: jour
+  nl: dag
+S:
+  en: s
+  de: e
+  fr: s
+  nl: s
+TIME:
+  en: time
+  de: Zeit
+  fr: temps
+  nl: tijd
+LAST_SUCCESS:
+  en: last successful transmission
+  de: letzte erfolgreiche &Uuml;bertragung
+  fr: derni&egrave;re transmission r&eacute;ussie
+  nl: laatste succesvolle transmissie
+NEVER_SEEN:
+  en: no communication so far
+  de: bisher keine Kommunikation
+  fr: aucune communication pour l'instant
+  nl: nog geen communicatie
+NIGHT_DISABLE:
+  en: sleeping
+  de: Nachtschaltung
+  fr: dormir
+  nl: slaapstand
+NOT_ENABLED:
+  en: not enabled
+  de: nicht aktiviert
+  fr: non activ&eacute;
+  nl: niet ingeschakeld
+COMM_STOP:
+  en: communication will stop at
+  de: Kommunikation wird unterbrochen um
+  fr: la communication s'arr&ecirc;tera &agrave;
+  nl: communicatie zal stoppen om
+COMM_START:
+  en: communication will start at
+  de: Kommunikation wird beginnen um
+  fr: la communication commencera &agrave;
+  nl: communicatie zal starten om
+TOTAL:
+  en: Current Power
+  de: Leistung aktuell
+  fr: Puissance actuelle;
+  nl: Huidig vermogen
+YIELD:
+  en: Yield Today
+  de: Tagesertrag
+  fr: Rendement du jour;
+  nl: Opbrengst vandaag

@@ -1,0 +1,155 @@
+ONLINE_UPDATE:
+  en: Online Update / Switch Language
+  de: Online Update / Sprache &auml;ndern
+  fr: Mise &aacute; jour en ligne / Changement de langue
+  nl: Online Bijwerken / Switch Language
+SELECT_FILE:
+  en: Select firmware file
+  de: Firmware Datei ausw&auml;hlen
+  fr: S&eacute;lectionnez le fichier du micrologiciel
+  nl: Selecteer firmware bestand
+FIRMWARE_UPDATE:
+  en: Firmware Update
+  de: Firmware aktualisieren
+  fr: Mettre &aacute; jour le micrologiciel
+  nl: Firmware Bijwerken
+FAILED_TO_LOAD_VERSIONS:
+  en: Failed to load versions
+  de: Laden von Versionen fehlgeschlagen
+  fr: Le chargement de la version a &eacute;chou&eacute;
+  nl: Failed to load versions
+INSTALLED_VERSION:
+  en: installed version (original filename)
+  de: aktuell installierte Version
+  fr: version install&eacute;e (nom de fichier d'origine)
+  nl: geinstaleerde versie (originele bestandsnaam)
+NEW_VERSION:
+  en: version to install
+  de: zu installierende Version
+  fr: version &agrave; installer
+  nl: te installeren versie
+LANGUAGE:
+  en: Language
+  de: Sprache
+  fr: Langue
+  nl: Taal
+BTN_UPDATE:
+  en: Update
+  de: aktualisieren
+  fr: Mise &agrave; jour
+  nl: Bijwerken
+DOWNLOADS:
+  en: Download latest Release versions (without login)
+  de: Lade die letzte Releaseversion herunter (ohne Login)
+  fr: T&eacute;l&eacute;chargez les derni&egrave;res versions de release (sans connexion)
+  nl: Download meest recente release versie (zonder login)
+UPDATE_STARTED:
+  en: update started
+  de: Aktualisierung gestartet
+  fr: la mise &agrave; jour a commenc&eacute;
+  nl: update gestart
+UPDATE_MODAL:
+  en: Warning
+  de: Warnung
+  fr: Avertissement
+  nl: Waarschuwing
+WARN_DIFF_ENV:
+  en: your environment may not match the update file!
+  de: Die ausgew&auml;hlte Firmware passt u.U. nicht zum Chipsatz!
+  fr: votre environnement peut ne pas correspondre au fichier de mise &agrave; jour!
+  nl: Jouw omgeving komt mogelijk niet overeen met het update bestand!
+CONTIUE:
+  en: continue
+  de: fortfahren
+  fr: continuer
+  nl: verder
+CANCEL:
+  en: cancel
+  de: abbrechen
+  fr: Annuler
+  nl: annuleren
+INSTALL_UPDATE:
+  en: Installing Update
+  de: Update wird installiert
+  fr: Installation de la mise &agrave; jour
+  nl: Update aan het installeren
+WAIT_BACK_ONLINE:
+  en: wait until Ahoy is back online
+  de: Warte, bis Ahoy wieder verbunden ist
+  fr: attendez qu'Ahoy soit de nouveau en ligne
+  nl: Wacht tot Ahoy weer online is
+SUCCESS:
+  en: success
+  de: erfolgreich
+  fr: succ&egrave;s
+  nl: succes
+FAIL:
+  en: fail
+  de: fehlgeschlagen
+  fr: '&eacute;chec'
+  nl: mislukt
+FAILED_TO_LOAD_PROFILES:
+  en: Failed to load grid profiles
+  de: Laden der Grid-Profile fehlgeschlagen
+  fr: Impossible de charger les profils r&eacute;seau
+  nl: Laden van netprofielen mislukt
+GRID_PROFILE_UPDATE:
+  en: Grid Profile Update
+  de: Grid-Profil aktualisieren
+  fr: Mise &agrave; jour du profil r&eacute;seau
+  nl: Netprofiel bijwerken
+GRID_INVERTER_SELECT:
+  en: Inverter
+  de: Wechselrichter
+  fr: Onduleur
+  nl: Omvormer
+GRID_PROFILE_SELECT:
+  en: Grid Profile
+  de: Grid-Profil
+  fr: Profil r&eacute;seau
+  nl: Netprofiel
+INV_GRID_PROFILE_APPLY:
+  en: Apply Profile
+  de: Profil anwenden
+  fr: Appliquer le profil
+  nl: Profiel toepassen
+GRID_PROFILE_CONFIRM:
+  en: Confirmation
+  de: Best&auml;tigung
+  fr: Confirmation
+  nl: Bevestiging
+GRID_INVERTER_TO_UPDATE:
+  en: Update inverter
+  de: Wechselrichter
+  fr: Mettre &agrave; jour l&#39;onduleur
+  nl: Omvormer bijwerken
+GRID_TO:
+  en: to
+  de: auf
+  fr: vers
+  nl: naar
+GRID_CONFIRM:
+  en: Confirm
+  de: Best&auml;tigen
+  fr: Confirmer
+  nl: Bevestigen
+GRID_UPDATE_RUNNING:
+  en: Grid profile update running ...
+  de: Grid-Profil wird aktualisiert ...
+  fr: Mise &agrave; jour du profil r&eacute;seau en cours ...
+  nl: Netprofiel wordt bijgewerkt ...
+GRID_PROFILE_ERROR:
+  en: Grid profile update failed
+  de: Grid-Profil konnte nicht aktualisiert werden
+  fr: '&Eacute;chec de la mise &agrave; jour du profil r&eacute;seau'
+  nl: Bijwerken van netprofiel mislukt
+GRID_PROFILE_STATUS:
+  en: Status
+  de: Status
+  fr: '&Eacute;tat'
+  nl: Status
+GRID_PROFILE_SUCCESS:
+  en: Grid profile updated successfully
+  de: Grid-Profil erfolgreich aktualisiert
+  fr: Profil r&eacute;seau mis &agrave; jour avec succ&egrave;s
+  nl: Netprofiel succesvol bijgewerkt

@@ -1,0 +1,160 @@
+SCANNING:
+  en: scanning ...
+  de: suche ...
+  fr: recherche ...
+  nl: scannen ...
+SET_SSID_MANUALLY:
+  en: Set SSID manually
+  de: SSID eingeben
+  fr: Entrez le SSID
+  nl: SSID invullen
+SSID_OF_LOCAL_NETWORK:
+  en: SSID of your local network
+  de: SSID des lokalen Netzwerks
+  fr: SSID du r&eacute;seau local
+  nl: SSID van lokale netwerk
+SSID_IS_HIDDEN:
+  en: SSID is hidden
+  de: versteckte SSID
+  fr: SSID cach&eacute;
+  nl: SSID is verborgen
+SET_PASSWORD_FOR:
+  en: set password for
+  de: Passwort setzen f&uuml;r
+  fr: D&eacute;finir le mot de passe pour
+  nl: zet wachtwoord voor
+WAIT_FOR_CONNECTION:
+  en: Wait for connection
+  de: warte auf Verbindung
+  fr: en attente de connexion
+  nl: Wachten op verbinding
+CONNECTION_TO:
+  en: connecting to
+  de: verbinde zu
+  fr: se connecter &aacute;
+  nl: verbinden met
+CONNECTION_ESTABLISHED:
+  en: Connection established
+  de: Verbindung hergestellt
+  fr: Connexion &eacute;tablie
+  nl: Verbinding gemaakt
+CONNECTED_TO:
+  en: connected to
+  de: verbunden mit
+  fr: attach&eacute; &aacute;
+  nl: verbonden met
+IP_ADDRESS:
+  en: IP address
+  de: IP-Adresse
+  fr: Adresse IP
+  nl: IP address
+EXIT_WIZARD:
+  en: cancel wizard
+  de: Einrichtung abbrechen
+  fr: Annuler la configuration
+  nl: wizard annuleren
+NEXT:
+  en: next
+  de: weiter
+  fr: plus loin
+  nl: volgende
+BACK:
+  en: back
+  de: zur&uuml;ck
+  fr: dos
+  nl: terug
+CONNECTION_TIMEOUT:
+  en: connection timeout
+  de: Zeit&uuml;berschreitung
+  fr: D&eacute;lai de connexion
+  nl: connection timeout
+RESTART:
+  en: restart
+  de: von vorne beginnen
+  fr: recommencer
+  nl: herstarten
+SETUP_WIFI:
+  en: Setup WiFi connection
+  de: WiFi einrichten
+  fr: Configurer le Wi-Fi
+  nl: WiFi verbinding instellen
+RESCAN:
+  en: rescan
+  de: neu suchen
+  fr: chercher
+  nl: opnieuw scannen
+HIDDEN_SSID:
+  en: hidden SSID
+  de: versteckte SSID
+  fr: SSID cach&eacute;
+  nl: verborgen SSID
+PRIVACY_SETTINGS:
+  en: Privacy Settings
+  de: Privatsph&auml;reneinstellungen
+  fr: Param&eacute;tres de confidentialit&eacute;
+  nl: Privacy Instellingen
+ONLINE_UPDATE:
+  en: Enable Online Update / Version check
+  de: Online Update / Versionspr&uuml;fung aktivieren
+  fr: Activer la mise &aacute; jour en ligne / la v&eacute;rification de version
+  nl: Online bijwerken inschakelen / Versie check
+ANONYMOUS_STATISTICS:
+  en: Send anonymous statistics
+  de: anonyme Statistiken senden
+  fr: envoyer des statistiques anonymes
+  nl: Verzend anonieme statistieken
+FINISH:
+  en: finish
+  de: Abschlie&szlig;en
+  fr: complet
+  nl: voltooien
+AHOY_READY:
+  en: Ahoy is ready
+  de: Ahoy ist einsatzbereit
+  fr: Ahoy est pret &aacute; l'emploi
+  nl: Ahoy is er klaar voor
+AP_DISABLE:
+  en: AP will be disabled in 10 seconds
+  de: AP wird in 10 Sekunden deaktiviert
+  fr: Le point d'acc&eacute;s sera d&eacute;sactiv&eacute; dans 10 secondes
+  nl: AP zal over 10 seconden uitgeschakeld worden
+PAGE_CLOSE:
+  en: this page can be closed now
+  de: diese Seite kann geschlossen werden
+  fr: Cette page peut etre ferm&eacute;e
+  nl: deze pagina kan nu gesloten worden
+AHOY_ACCESSIBLE:
+  en: 'Ahoy will be accessible with this IP address:'
+  de: 'Ahoy ist unter dieser IP Adresse erreichbar:'
+  fr: 'Ahoy est joignable &aacute; cette adresse IP:'
+  nl: 'Ahoy is bereikbaar op dit IP adres:'
+DTU_PASSWORD:
+  en: DTU Password (min 8 characters)
+  de: DTU Passwort (min 8 Zeichen)
+  fr: Mot de passe DTU (min 8 caract&egrave;res)
+  nl: DTU Wachtwoord (min 8 karakters)
+PASSWORD:
+  en: Password
+  de: Passwort
+  fr: Mot de passe
+  nl: Wachtwoord
+PASSWORD_CONFIRM:
+  en: Confirm Password
+  de: Passwort best&auml;tigen
+  fr: Confirmer le mot de passe
+  nl: Wachtwoord bevestigen
+ERROR:
+  en: Error
+  de: Fehler
+  fr: Erreur
+  nl: Fout
+PASSWORD_NOT_MATCH:
+  en: Passwords do not match
+  de: Passw&ooml;rter nicht identisch
+  fr: Les mots de passe ne correspondent pas
+  nl: Wachtwoorden komen niet overeen
+PASSWORD_2_SHORT:
+  en: Passord to short
+  de: Passwort zu kurz
+  fr: Mot de passe trop court
+  nl: Wachtwoord te kort
