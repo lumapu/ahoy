@@ -15,11 +15,6 @@ Import("env")
 
 pathVersion = "../../version.h"
 
-incHeader = "includes/header.html"
-incNav = "includes/nav.html"
-incFooter = "includes/footer.html"
-
-
 def load_platformio_config():
     config = configparser.ConfigParser(interpolation=None)
     config.optionxform = str
@@ -318,7 +313,7 @@ def process_html_translations(html_file_path, lib_deps, target_lang="en"):
     yaml_path = html_path.parent / "lang" / f"{html_path.stem}.yaml"
     yaml_general = html_path.parent / "lang/general.yaml"
     
-    html_content = html_parts(html_path, lib_deps)
+    html_content = html_parts(html_file_path, lib_deps)
 
     if not yaml_path.exists():
         print(f"[Warning] Translation file missing for: {html_path.name}")
@@ -364,32 +359,32 @@ def process_html_translations(html_file_path, lib_deps, target_lang="en"):
 
     return translated_html
 
-
-
 def html_parts(file, lib_deps):
-    with open(file) as f:
+    with open(file, "r", encoding="utf-8") as f:
         lines = f.readlines()
-    with open(incHeader) as f:
-        header_lines = f.readlines()
-    with open(incNav) as f:
-        nav_lines = f.readlines()
-    with open(incFooter) as f:
-        footer_lines = f.readlines()
+
+    file_type = file.split(".")[1].lower()
 
     processed_lines = []
+    placeholder_pattern = re.compile(r"\{\*(.*?)\}")
+
     for line in lines:
-        if "{#HTML_HEADER}" in line:
-            processed_lines.extend(header_lines)
-        elif "{#HTML_NAV}" in line:
-            processed_lines.extend(nav_lines)
-        elif "{#HTML_FOOTER}" in line:
-            processed_lines.extend(footer_lines)
+        match = placeholder_pattern.search(line)
+
+        if match:
+            include_path = match.group(1)
+            if os.path.exists(include_path):
+                with open(include_path, "r", encoding="utf-8") as inc_f:
+                    processed_lines.extend(inc_f.readlines())
+            else:
+                processed_lines.append(
+                    f"🛑 [ERROR]: include '{include_path}' not found\n"
+                )
         else:
             processed_lines.append(line)
 
-    #lines_mod = prepro_conv(processed_lines, build_flags)
-    #content = "".join(lines_mod)
     content = "".join(processed_lines)
+
     version_str = read_version(pathVersion)
     git_link = f'<a target="_blank" href="https://github.com/lumapu/ahoy/commits/{get_git_sha()}">{get_git_sha()} :: {version_str}</a>'
 
@@ -401,6 +396,15 @@ def html_parts(file, lib_deps):
     }
     for key, val in placeholders.items():
         content = content.replace(key, val)
+
+
+    #if file_type == "js": 
+    #    content = re.sub(r"\/\*.*\*\/\n", "", content, flags=re.DOTALL)
+    #    #content = re.sub(r"\n\s+", "\n", content, flags=re.DOTALL)
+    #else:
+    #    content = re.sub(r"<!--.*?-->\s?", "", content, flags=re.DOTALL)
+    #    #content = re.sub(r"\n\s+<", "<", content, flags=re.DOTALL)
+    #   #content = re.sub(r"\n\s+", "\n", content, flags=re.DOTALL)
 
     return content
 
@@ -473,7 +477,6 @@ def convert_to_header(in_file, build_flags, lib_deps, target_lang):
         f.write(f"#endif /*__{define}_{define2}_H__*/\n")
 
 def main():
-    env.Execute("$PYTHONEXE -m pip install pyyaml")
     build_flags, lib_deps = get_build_flags_and_libs()
 
     env_file = "web/html/h/env.txt"
