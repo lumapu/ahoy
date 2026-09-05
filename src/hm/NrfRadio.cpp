@@ -173,7 +173,7 @@ void NrfRadio::innerLoop() {
 
             if(this->multiFrameInverter) {
                 Inverter* iv = this->multiFrameInverter;
-                if(tx_fail || iv->multiFrame.isElapsed()) {
+                if(iv->multiFrame.isElapsed()) {
                     iv->multiFrame.active = false;
                     this->multiFrameInverter = nullptr;
                 } else {
@@ -281,9 +281,14 @@ void NrfRadio::send(Inverter *iv, const HmPacketId pid, const PacketArgs& args) 
 
         this->nrf24->stopListening();
         this->nrf24->flush_rx();
-        if(!isRetransmit && (this->txRetries != this->txRetriesNext)) {
-            this->nrf24->setRetries(3, this->txRetriesNext);
-            this->txRetries = this->txRetriesNext;
+        if(HmPacketId::WriteGridProfile == pid) {
+            this->nrf24->setRetries(3, 15);
+            this->txRetries = 15;
+        } else {
+            if(!isRetransmit && (this->txRetries != this->txRetriesNext)) {
+                this->nrf24->setRetries(3, this->txRetriesNext);
+                this->txRetries = this->txRetriesNext;
+            }
         }
         this->nrf24->setChannel(mRfChLst[this->txChannelIndex]);
         this->nrf24->openWritingPipe(reinterpret_cast<uint8_t*>(&iv->info.radioId.u64));
