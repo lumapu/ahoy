@@ -247,15 +247,23 @@ void app::setup() {
                         mMqtt.setPowerLimitAck(iv);
                 #endif
             },
+            #else
+            nullptr,
+            #endif /*ENABLE_PLUGIN_ZEROEXPORT || ENABLE_MQTT*/
+            #if defined(ENABLE_PLUGIN_ZEROEXPORT) && defined(ENABLE_MQTT)
             [this] (Inverter *iv) {
                 zeroExport.eventAckSetPower(iv);
             },
+            #else
+            nullptr,
+            #endif /*ENABLE_PLUGIN_ZEROEXPORT*/
+            #if defined(ENABLE_PLUGIN_ZEROEXPORT) && defined(ENABLE_MQTT)
             [this] (Inverter *iv) {
                 zeroExport.eventAckSetReboot(iv);
             }
             #else
-            nullptr,nullptr, nullptr
-            #endif /*ENABLE_PLUGIN_ZEROEXPORT  || ENABLE_MQTT*/
+            nullptr
+            #endif /*ENABLE_PLUGIN_ZEROEXPORT*/
         );
     });
 
