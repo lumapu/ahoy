@@ -20,23 +20,7 @@ Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
                 </div>
                 <div id="wrapper">
                     <div id="content_wrapper">
-                        <div id="content">
-                            <div id="version_select">
-                                <div class="col-12">
-                                    <div class="row my-5" style="justify-content: center">
-                                        <div class="dots"></div>
-                                    </div>
-                                </div>
-                            </div>
-                            <div id="upload"></div>
-                            <div id="grid">
-                                <div class="col-12">
-                                    <div class="row my-5" style="justify-content: center">
-                                        <div class="dots"></div>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
+                        <div id="content"></div>
                     </div>
                 </div>
             </div>
@@ -47,9 +31,9 @@ Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
             const GRID_POLL_INTERVAL_MS = 500
             const REBOOT_RECONNECT_DELAY_MS = 3000
 
-            const versionSelect = document.getElementById("version_select")
             const content = document.getElementById("content")
-            const grid = document.getElementById("grid")
+            let submenu
+            let versionSelect
 
             const state = {
                 env: null,
@@ -61,8 +45,8 @@ Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
 
             window.onload = () => {
                 getAjax("/api/update", (o) => {
-                    parseGeneric(o.generic)
                     state.inverter = o.inverter
+                    parseGeneric(o.generic)
                 })
             }
 
@@ -75,6 +59,9 @@ Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
 
                 state.installedVersion = obj.version
 
+                renderLayout()
+                renderFirmwareUpload()
+
                 if(obj.online_update) {
                     loadVersions()
                     loadGridProfiles()
@@ -82,7 +69,59 @@ Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
                     versionSelect.replaceChildren()
                     grid.replaceChildren()
                 }
-                renderFirmwareUpload()
+            }
+
+            function renderLayout() {
+                let grid = []
+                for(iv of state.inverter) {
+                    if(iv.enabled)
+                        grid.push(ml("div", {id: "cfg_iv" + iv.id, class: "my-3 cfg"}, [
+                            ml("div", {id: "grid" + iv.id}, dots())
+                        ]))
+                }
+                content.replaceChildren(
+                    ml("div", {class: "row settings"}, [
+                        ml("div", {class: "col-3 col-sm-12", id: "submenu"}),
+                        ml("div", {class: "col-9 col-sm-12"}, [
+                            ml("div", {id: "cfg_dtu", class: "my-3 cfg"}, [
+                                ml("div", {id: "version_select"}, dots()),
+                                ml("div", {id: "upload"})
+                            ]),
+                            ...grid
+                        ])
+                    ])
+                )
+                submenu = document.getElementById("submenu")
+                versionSelect = document.getElementById("version_select")
+
+                renderSubmenu("dtu", true)
+            }
+
+            function subMenuItem(id, name) {
+                return ml("ul", {}, [
+                    ml("li", {}, ml("a", {id: "lnk_"+id, class: "clnk", onclick: () => { renderSubmenu(id) }}, name))
+                ])
+            }
+
+            function renderSubmenu(active, init=false) {
+                if(init) {
+                    let list = [subMenuItem("dtu", "DTU")]
+                    for(iv of state.inverter) {
+                        if(iv.enabled)
+                            list.push(subMenuItem("iv"+iv.id, iv.name))
+                    }
+                    state.inverter
+                    submenu.replaceChildren(...list)
+                }
+
+                for(let e of document.getElementsByClassName("cfg")) {
+                    setHide(e.id, (("cfg_"+active) != e.id))
+                }
+                for(let e of document.getElementsByClassName("clnk")) {
+                    e.classList.remove("selected")
+                    if(("lnk_"+active) == e.id)
+                        e.classList.add("selected")
+                }
             }
 
             async function loadVersions() {
@@ -113,11 +152,7 @@ Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
 
                     const data = await res.json()
                     renderProfiles(data)
-                } catch(e) {
-                    grid.replaceChildren(
-                        ml("div", {class: "row my-3"}, `{#FAILED_TO_LOAD_PROFILES}: ${e}`)
-                    )
-                }
+                } catch(e) { }
             }
 
             function renderVersionSelect() {
@@ -272,31 +307,30 @@ Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
 
             function renderProfiles(data) {
                 const profiles = data.files.map((n, i) => [n, n])
-                const inv = state.inverter
-                    .filter(iv => iv.enabled)
-                    .map(iv => [iv.id, iv.name])
+                for(iv of state.inverter) {
+                    if(!iv.enabled)
+                        continue
 
-                grid.replaceChildren(
-                    ml("h2", {}, "{#GRID_PROFILE_UPDATE}"),
-                    row("{#GRID_INVERTER_SELECT}", select(null, inv[0], inv, {id: "gridiv"})),
-                    row("{#GRID_PROFILE_SELECT}", select(null, "", profiles, {id: "profile"})),
-                    row("", ml("input", {type: "button", class: "btn", value: "{#INV_GRID_PROFILE_APPLY}", onclick: function() { confirmGridProfile() }}))
-                )
+                    document.getElementById("grid"+iv.id).replaceChildren(
+                        ml("h2", {}, "{#GRID_PROFILE_UPDATE} - " + iv.name),
+                        row("{#GRID_PROFILE_SELECT}", select(null, "", profiles, {id: "profile"+iv.id})),
+                        row("", ml("input", {type: "button", class: "btn", value: "{#INV_GRID_PROFILE_APPLY}", onclick: () => { confirmGridProfile(iv.id) }}))
+                    )
+                }
             }
 
-            function confirmGridProfile() {
-                const iv = parseInt(document.getElementById("gridiv").value)
-                const profile = document.getElementById("profile").value
+            function confirmGridProfile(id) {
+                const profile = document.getElementById("profile"+id).value
 
                 grid.replaceChildren(
                     ml("h2", {}, "{#GRID_PROFILE_UPDATE}"),
-                    row("{#GRID_PROFILE_CONFIRM}", `{#GRID_INVERTER_TO_UPDATE} ${state.inverter[iv].name} {#GRID_TO} ${profile}?`),
-                    row("", [btn("{#CANCEL}", loadGridProfiles, "grow mr-2"), btn("{#GRID_CONFIRM}", () => { applyGridProfile(iv, profile) })])
+                    row("{#GRID_PROFILE_CONFIRM}", `{#GRID_INVERTER_TO_UPDATE} ${state.inverter[id].name} {#GRID_TO} ${profile}?`),
+                    row("", [btn("{#CANCEL}", loadGridProfiles, "grow mr-2"), btn("{#GRID_CONFIRM}", () => { applyGridProfile(id, profile) })])
                 )
             }
 
             async function applyGridProfile(iv, profile) {
-                api("/api/setup", "set_grid", {profile: profile, iv: iv, token: "*"}, (o) => {
+                api("/api/setup", "set_grid", {profile: profile, iv: id, token: "*"}, (o) => {
                     let html = [
                         ml("div", {class: "flex"}, [
                             ml("div", {class: "spinner"}),
@@ -314,7 +348,7 @@ Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
                     )
                 })
 
-                const ok = await waitGridProfileResult(iv)
+                const ok = await waitGridProfileResult(id)
                 document.getElementById("gridstatus").replaceChildren(badge(ok, (ok) ? "{#GRID_PROFILE_SUCCESS}" : "{#GRID_PROFILE_ERROR}"))
             }
 

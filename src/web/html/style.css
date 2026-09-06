@@ -975,6 +975,7 @@ div.chartdivContainer span {
     border-radius: 4px;
     display: block;
     padding: 10px 7px;
+    cursor: pointer;
 }
 
 #submenu ul li a.selected {

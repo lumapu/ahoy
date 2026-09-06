@@ -483,6 +483,12 @@ function select(id, sel, opts, par={id: id}) {
     return ml("select", par, lst)
 }
 
+function dots() {
+    return ml("div", {class: "col-12"}, [
+        ml("div", {class: "row my-5", style: "justify-content: center"}, ml("div", {class: "dots"}))
+    ])
+}
+
 function getSvgPathes(icon) {
     let p = []
     for(let e of icon)

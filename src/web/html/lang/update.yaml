@@ -94,10 +94,10 @@ FAILED_TO_LOAD_PROFILES:
   fr: Impossible de charger les profils r&eacute;seau
   nl: Laden van netprofielen mislukt
 GRID_PROFILE_UPDATE:
-  en: Grid Profile Update
-  de: Grid-Profil aktualisieren
-  fr: Mise &agrave; jour du profil r&eacute;seau
-  nl: Netprofiel bijwerken
+  en: Grid Profile change
+  de: Grid-Profil wechseln
+  fr: Changer de profil de r&eacute;seau
+  nl: Netprofiel wijzigen
 GRID_INVERTER_SELECT:
   en: Inverter
   de: Wechselrichter
@@ -109,7 +109,7 @@ GRID_PROFILE_SELECT:
   fr: Profil r&eacute;seau
   nl: Netprofiel
 INV_GRID_PROFILE_APPLY:
-  en: Apply Profile
+  en: Write Profile
   de: Profil anwenden
   fr: Appliquer le profil
   nl: Profiel toepassen
