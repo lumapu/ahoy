@@ -315,7 +315,7 @@ Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
             }
 
             async function applyGridProfile(iv, profile) {
-                api("/api/setup", "set_grid", {profile: profile, iv: iv}, (o) => {
+                api("/api/setup", "set_grid", {profile: profile, iv: iv, token: "*"}, (o) => {
                     let html = [
                         ml("div", {class: "flex"}, [
                             ml("div", {class: "spinner"}),
@@ -342,7 +342,7 @@ Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
                     await new Promise(resolve => setTimeout(resolve, GRID_POLL_INTERVAL_MS))
 
                     const result = await new Promise((resolve) => {
-                        api("/api/info", "grid_status", { iv: iv }, (o) => {
+                        api("/api/info", "grid_status", { iv: iv, token: "*" }, (o) => {
                             if (o.status === "ok") resolve(true)
                             else if (o.status === "error") resolve(false)
                             else resolve(null)
