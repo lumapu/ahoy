@@ -928,6 +928,36 @@ I2C_FREQ:
   de: Frequenz
   fr: Fr&eacute;quence
   nl: Frequentie
+I2C_RTC_ENABLE:
+  en: Enable RTC
+  de: RTC aktivieren
+  fr: Activer RTC
+  nl: RTC inschakelen
+I2C_STORE_ENABLE:
+  en: Enable I2C storage
+  de: I2C-Speicher aktivieren
+  fr: Activer le stockage I2C
+  nl: I2C-opslag inschakelen
+I2C_STORE_MODE:
+  en: Storage mode
+  de: Speichermodus
+  fr: Mode de stockage
+  nl: Opslagmodus
+I2C_STORE_SIZE:
+  en: Storage size
+  de: Speichergr&ouml;&szlig;e
+  fr: Taille du stockage
+  nl: Opslaggrootte
+I2C_STORE_ADDRESS:
+  en: I2C address
+  de: I2C-Adresse
+  fr: Adresse I2C
+  nl: I2C-adres
+I2C_STORE_FILENAME:
+  en: Filename
+  de: Dateiname
+  fr: Nom du fichier
+  nl: Bestandsnaam
 STORE:
   en: Storage
   de: Speicher
@@ -973,6 +1003,11 @@ PM_CFG_TAB_PROPERTIES:
   de: Eigenschaften
   fr: Propri&eacute;t&eacute;s
   nl: Eigenschappen
+PM_POWERMETER_MODAL_TAB_PROPERTIES_TARGET:
+  en: Target
+  de: Ziel
+  fr: Cible
+  nl: Doel
 PM_CFG_ID:
   en: Id
   de: Id
@@ -1323,6 +1358,16 @@ FO_ENABLED:
   de: Aktiviert
   fr: Activ&eacute;
   nl: Ingeschakeld
+FO_LOG_OVER_WEBSERIAL:
+  en: Log over Webserial
+  de: Log in Webserial
+  fr: Connectez-vous au Webserial
+  nl: Log over webconsole
+FO_LOG_OVER_MQTT:
+  en: Log over MQTT
+  de: Log in MQTT
+  fr: Connectez-vous &agrave; MQTT
+  nl: Log over MQTT
 xPM_LOG_OVER_WEBSERIAL:
   en: Log over Webserial
   de: Log in Webserial
@@ -1393,6 +1438,21 @@ CF_ENABLED:
   de: Aktiviert
   fr: Activ&eacute;
   nl: Ingeschakeld
+CF_LOG_OVER_WEBSERIAL:
+  en: Log over Webserial
+  de: Log in Webserial
+  fr: Connectez-vous au Webserial
+  nl: Log over webconsole
+CF_LOG_OVER_MQTT:
+  en: Log over MQTT
+  de: Log in MQTT
+  fr: Connectez-vous &agrave; MQTT
+  nl: Log over MQTT
+CF_DEBUG:
+  en: Debug
+  de: Debug
+  fr: D&eacute;boguer
+  nl: Debug
 BTN_SAVE:
   en: Save
   de: Speichern
@@ -1438,6 +1498,16 @@ CON_CFG_TAB_PROPERTIES:
   de: Eigenschaften
   fr: Propri&eacute;t&eacute;s
   nl: Eigenschappen
+CON_CFG_TAB_PROPERTIES_COST:
+  en: Properties cost
+  de: Eigenschaften Kosten
+  fr: Co&ucirc;t des propri&eacute;t&eacute;s
+  nl: Eigenschappen kosten
+CON_CFG_TAB_ADVAMCED:
+  en: Advanced
+  de: Erweitert
+  fr: Avanc&eacute;
+  nl: Geavanceerd
 CON_CFG_TAB_PROPERTIES_POWER:
   en: Properties power
   de: Eigenschaften Leistung

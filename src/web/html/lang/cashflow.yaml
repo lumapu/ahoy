@@ -8,17 +8,17 @@ CF_CFG_ENABLED:
   de: Aktiviert
   fr: Activ&eacute;
   nl: Ingeschakeld
-xCF_CFG_POWER:
+CF_CFG_POWER:
   en: Power
   de: Leistung
   fr: Puissance
   nl: Vermogen
-xCF_CFG_CONSUM:
+CF_CFG_CONSUM:
   en: Import
   de: Verbrauch
   fr: Importer
   nl: Importeren
-xCF_CFG_DELIVER:
+CF_CFG_DELIVER:
   en: Export
   de: '&Uuml;berschuss'
   fr: Exporter

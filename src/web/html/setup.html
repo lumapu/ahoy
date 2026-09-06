@@ -26,7 +26,7 @@ Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
             </div>
         </div>
         <script type="text/javascript">
-            const main = document.getElementById("content")
+            const main;
             var settings
             var changes = []
             var submenu = []
@@ -34,154 +34,13 @@ Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
             var curPage = "dtu"
             let socket
 
-            /*IF_ESP32*/
-            var esp32pins = [
-                [255, "{#PIN_OFF}"],
-                [0,  "GPIO0"],
-                [1,  "TX (GPIO1)"],
-                [2,  "GPIO2 (LED)"],
-                [3,  "RX (GPIO3)"],
-                [4,  "GPIO4"],
-                [5,  "GPIO5"],
-                [12, "GPIO12 (HSPI MISO)"],
-                [13, "GPIO13 (HSPI MOSI)"],
-                [14, "GPIO14 (HSPI SCLK)"],
-                [15, "GPIO15"],
-                [16, "GPIO16"],
-                [17, "GPIO17"],
-                [18, "GPIO18 (VSPI SCLK)"],
-                [19, "GPIO19 (VSPI MISO)"],
-                [21, "GPIO21 (I2C - SDA)"],
-                [22, "GPIO22 (I2C - SCL)"],
-                [23, "GPIO23 (VSPI MOSI)"],
-                [25, "GPIO25"],
-                [26, "GPIO26"],
-                [27, "GPIO27"],
-                [32, "GPIO32"],
-                [33, "GPIO33"],
-                [34, "GPIO34 ({#PIN_INPUT_ONLY})"],
-                [35, "GPIO35 ({#PIN_INPUT_ONLY})"],
-                [36, "VP (GPIO36, {#PIN_INPUT_ONLY})"],
-                [39, "VN (GPIO39, {#PIN_INPUT_ONLY})"]
-            ];
-            /*IF_ESP32-S2*/
-            var esp32sXpins = [
-                [255, "off / default"],
-                [0,  "GPIO0 ({#PIN_DONT_USE} - BOOT)"],
-                [1,  "GPIO1"],
-                [2,  "GPIO2"],
-                [3,  "GPIO3"],
-                [4,  "GPIO4"],
-                [5,  "GPIO5"],
-                [6,  "GPIO6"],
-                [7,  "GPIO7"],
-                [8,  "GPIO8"],
-                [9,  "GPIO9"],
-                [10, "GPIO10"],
-                [11, "GPIO11"],
-                [12, "GPIO12"],
-                [13, "GPIO13"],
-                [14, "GPIO14"],
-                [15, "GPIO15"],
-                [16, "GPIO16"],
-                [17, "GPIO17"],
-                [18, "GPIO18"],
-                [19, "GPIO19 ({#PIN_DONT_USE} - USB-)"],
-                [20, "GPIO20 ({#PIN_DONT_USE} - USB+)"],
-                [21, "GPIO21"],
-                [33, "GPIO33 (not exposed on S3-WROOM modules)"],
-                [34, "GPIO34 (not exposed on S3-WROOM modules)"],
-                [35, "GPIO35"],
-                [36, "GPIO36"],
-                [37, "GPIO37"],
-                [38, "GPIO38"],
-                [39, "GPIO39"],
-                [40, "GPIO40"],
-                [41, "GPIO41"],
-                [42, "GPIO42"],
-                [43, "GPIO43"],
-                [44, "GPIO44"],
-                [45, "GPIO45 ({#PIN_DONT_USE} - STRAPPING PIN)"],
-                [46, "GPIO46 ({#PIN_DONT_USE} - STRAPPING PIN)"],
-                [47, "GPIO47"],
-                [48, "GPIO48"],
-            ];
-            /*ENDIF_ESP32-S2*/
-            /*IF_ESP32-S3*/
-            var esp32sXpins = [
-                [255, "off / default"],
-                [0,  "GPIO0 ({#PIN_DONT_USE} - BOOT)"],
-                [1,  "GPIO1 (I2C - SCL)"],
-                [2,  "GPIO2 (I2C - SDA)"],
-                [3,  "GPIO3"],
-                [4,  "GPIO4 (CMT - CSB)"],
-                [5,  "GPIO5 (CMT - SDIO)"],
-                [6,  "GPIO6 (CMT - SCLK)"],
-                [7,  "GPIO7"],
-                [8,  "GPIO8 (CMT - GPIO3)"],
-                [9,  "GPIO9 (display - DATA)"],
-                [10, "GPIO10 (display - SCK)"],
-                [11, "GPIO11 (display - CS)"],
-                [12, "GPIO12 (display - DC)"],
-                [13, "GPIO13 (display - RST)"],
-                [14, "GPIO14 (display - BUSY)"],
-                [15, "GPIO15"],
-                [16, "GPIO16"],
-                [17, "GPIO17"],
-                [18, "GPIO18"],
-                [19, "GPIO19 ({#PIN_DONT_USE} - USB-)"],
-                [20, "GPIO20 ({#PIN_DONT_USE} - USB+)"],
-                [21, "GPIO21 (CMT - FCSB)"],
-                [33, "GPIO33 (not exposed on S3-WROOM modules)"],
-                [34, "GPIO34 (not exposed on S3-WROOM modules)"],
-                [35, "GPIO35 (NRF24 - MOSI)"],
-                [36, "GPIO36 (NRF24 - SCK)"],
-                [37, "GPIO37 (NRF24 - CSN)"],
-                [38, "GPIO38 (NRF24 - CE)"],
-                [39, "GPIO39 (ETH - SCK)"],
-                [40, "GPIO40 (ETH - MOSI)"],
-                [41, "GPIO41 (ETH - MISO)"],
-                [42, "GPIO42 (ETH - CS)"],
-                [43, "GPIO43 (ETH - RST)"],
-                [44, "GPIO44 (ETH - INT)"],
-                [45, "GPIO45 ({#PIN_DONT_USE} - STRAPPING PIN)"],
-                [46, "GPIO46 ({#PIN_DONT_USE} - STRAPPING PIN)"],
-                [47, "GPIO47 (NRF24 - IRQ)"],
-                [48, "GPIO48 (NRF24 - MISO)"],
-            ];
-            /*ENDIF_ESP32-S3*/
-            /*IF_ESP32-C3*/
-            var esp32c3pins = [
-                [255, "off / default"],
-                [0,  "GPIO0"],
-                [1,  "GPIO1"],
-                [2,  "GPIO2"],
-                [3,  "GPIO3"],
-                [4,  "GPIO4"],
-                [5,  "GPIO5"],
-                [6,  "GPIO6"],
-                [7,  "GPIO7"],
-                [8,  "GPIO8"],
-                [9,  "GPIO9"],
-                [10, "GPIO10"],
-                [11, "GPIO11"],
-                [12, "GPIO12 (PSRAM/FLASH)"],
-                [13, "GPIO13 (PSRAM/FLASH)"],
-                [14, "GPIO14 (PSRAM/FLASH)"],
-                [15, "GPIO15 (PSRAM/FLASH)"],
-                [16, "GPIO16 (PSRAM/FLASH)"],
-                [17, "GPIO17 (PSRAM/FLASH)"],
-                [18, "GPIO18 ({#PIN_DONT_USE} - USB-)"],
-                [19, "GPIO19 ({#PIN_DONT_USE} - USB+)"],
-                [20, "GPIO20 (RX)"],
-                [21, "GPIO21 (TX)"],
-            ];
-            /*ENDIF_ESP32-C3*/
-            /*ENDIF_ESP32*/
+            {*includes/setup_pins_definitions.js}
 
             const timezone = []
 
             window.onload = () => {
+                main = document.getElementById("content")
+
                 getAjax("/api/generic", (o) => {
                     pageSettings(o, "{#NAV_SETTINGS}")
 
@@ -786,8 +645,8 @@ Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
                     settings.imex = {}
                     settings.imex.inclPasswords = 0
 
-                    let dispSelClass = ["col-4 col-sm-12 a-c hide", "col-8 col-sm-12 my-2 indicator hide"]
-                    let cbClass = ["col-4 col-md-7 a-c my-3", "col-8 col-md-5 my-3 a-c indicator"]
+                    const dispSelClass = ["col-4 col-sm-12 a-c hide", "col-8 col-sm-12 my-2 indicator hide"]
+                    const cbClass = ["col-4 col-md-7 a-c my-3", "col-8 col-md-5 my-3 a-c indicator"]
 
                     main.replaceChildren(
                         ml("div", {class: "row settings_warn hide mb-2", id: "warn"}, "{#UNSAVED}"),
