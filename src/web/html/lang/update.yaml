@@ -3,11 +3,16 @@ ONLINE_UPDATE:
   de: Online Update / Sprache &auml;ndern
   fr: Mise &aacute; jour en ligne / Changement de langue
   nl: Online Bijwerken / Switch Language
+UPLOAD_FIRMWARE_FILE:
+  en: Upload Firmware
+  de: Firmware hochladen
+  fr: Transf&eacute;rer le micrologiciel
+  nl: Firmware uploaden
 SELECT_FILE:
-  en: Select firmware file
-  de: Firmware Datei ausw&auml;hlen
-  fr: S&eacute;lectionnez le fichier du micrologiciel
-  nl: Selecteer firmware bestand
+  en: Select File
+  de: Datei ausw&auml;hlen
+  fr: S&eacute;lectionner un fichier
+  nl: Bestand selectieren
 FIRMWARE_UPDATE:
   en: Firmware Update
   de: Firmware aktualisieren
@@ -38,11 +43,6 @@ BTN_UPDATE:
   de: aktualisieren
   fr: Mise &agrave; jour
   nl: Bijwerken
-DOWNLOADS:
-  en: Download latest Release versions (without login)
-  de: Lade die letzte Releaseversion herunter (ohne Login)
-  fr: T&eacute;l&eacute;chargez les derni&egrave;res versions de release (sans connexion)
-  nl: Download meest recente release versie (zonder login)
 UPDATE_STARTED:
   en: update started
   de: Aktualisierung gestartet
