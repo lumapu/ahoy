@@ -423,7 +423,7 @@ Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
                         }
                         if((sn & 0xffff) == 0x1410)
                             channels = 2;
-                        if((sn & 0xffff) == 0x1420)
+                        if(((sn & 0xffff) == 0x1420) || ((sn & 0xffff) == 0x1421))
                             channels = 4;
                         if((sn & 0xffff) == 0x1520)
                             channels = 4;
