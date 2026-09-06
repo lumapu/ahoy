@@ -28,20 +28,7 @@ Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
                                     </div>
                                 </div>
                             </div>
-                            <h2 class="mt-5">{#SELECT_FILE} (*.bin)</h2>
-                            <div class="row my-3">
-                                {#INSTALLED_VERSION}:
-                                <span id="version_name"></span>
-                            </div>
-                            <div class="row my-3">
-                                <form id="form" method="POST" action="/do_update" enctype="multipart/form-data" accept-charset="utf-8">
-                                    <input type="file" id="file" name="firmware">
-                                    <input type="submit" class="my-4" value="{#BTN_UPDATE}">
-                                </form>
-                            </div>
-                            <div class="row my-4">
-                                <a href="https://fw.ahoydtu.de" target="_blank">{#DOWNLOADS}</a>
-                            </div>
+                            <div id="upload"></div>
                             <div id="grid">
                                 <div class="col-12">
                                     <div class="row my-5" style="justify-content: center">
@@ -60,7 +47,6 @@ Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
             const GRID_POLL_INTERVAL_MS = 500
             const REBOOT_RECONNECT_DELAY_MS = 3000
 
-            const form = document.getElementById("form")
             const versionSelect = document.getElementById("version_select")
             const content = document.getElementById("content")
             const grid = document.getElementById("grid")
@@ -88,7 +74,6 @@ Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
                     state.lang = "en"
 
                 state.installedVersion = obj.version
-                document.getElementById("version_name").innerHTML = `{#VERSION_FULL}_${obj.env}.bin`
 
                 if(obj.online_update) {
                     loadVersions()
@@ -97,6 +82,7 @@ Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
                     versionSelect.replaceChildren()
                     grid.replaceChildren()
                 }
+                renderFirmwareUpload()
             }
 
             async function loadVersions() {
@@ -111,6 +97,13 @@ Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
                         ml("div", {class: "row my-3"}, "{#FAILED_TO_LOAD_VERSIONS}")
                     )
                 }
+            }
+
+            function row(e1, e2) {
+                return ml("div", {class: "row my-3"}, [
+                    ml("div", {class: "col-3 col-sm-12 a-c"}, e1),
+                    ml("div", {class: "col-9 col-sm-12 a-c"}, e2)
+                ])
             }
 
             async function loadGridProfiles() {
@@ -132,16 +125,10 @@ Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
 
                 versionSelect.replaceChildren(
                     ml("h2", {}, "{#ONLINE_UPDATE}"),
-                    ml("div", {class: "row my-3"}, [
-                        ml("div", {class: "col-3 col-sm-12 a-c"}, "{#INSTALLED_VERSION}"),
-                        ml("div", {class: "col-4 col-sm-12 a-c"}, ml("input", {type: "text", readonly: true, value: state.installedVersion}))
-                    ]),
-                    ml("div", {class: "row my-3"}, [
-                        ml("div", {class: "col-3 col-sm-12 a-c"}, "{#NEW_VERSION}"),
-                        ml("div", {class: "col-4 col-sm-12"}, select(null, versions[0], versions, {id: "sv", onchange: (e) => {
-                            renderLanguageSelect(e.target.value)
-                        }}))
-                    ])
+                    row("{#INSTALLED_VERSION}", ml("input", {type: "text", readonly: true, value: state.installedVersion})),
+                    row("{#NEW_VERSION}", select(null, versions[0], versions, {id: "sv", onchange: (e) => {
+                        renderLanguageSelect(e.target.value)
+                    }}))
                 )
                 renderLanguageSelect(versions[0][0])
             }
@@ -149,22 +136,30 @@ Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
             function renderLanguageSelect(v) {
                 const languages = Object.keys(state.versionInfo[v]).flatMap(l => [[l, l]])
                 const lang = document.getElementById("lang")
-                const html = ml("div", {class: "row my-3", id: "lang"}, [
-                    ml("div", {class: "col-3 col-sm-12 a-c"}, "{#LANGUAGE}"),
-                    ml("div", {class: "col-4 col-sm-12"}, select("sl", state.lang, languages))
-                ])
+                const html = row("{#LANGUAGE}", select("sl", state.lang, languages))
 
                 if(undefined == lang) {
                     versionSelect.append(html,
-                        ml("div", {class: "row my-3"}, [
-                            ml("div", {class: "col-3 col-sm-12 a-c"}, "&nbsp;"),
-                            ml("div", {class: "col-4 col-sm-12 a-c"}, ml("input", {type: "submit", value: "{#BTN_UPDATE}", onclick: () => {
-                                startOnlineUpdate()
-                            }}))
-                        ])
+                        row("", ml("input", {type: "submit", value: "{#BTN_UPDATE}", onclick: () => { startOnlineUpdate() }}))
                     )
                 } else
                     lang.replaceWith(html)
+            }
+
+            function renderFirmwareUpload() {
+                document.getElementById("upload").replaceChildren(
+                    ml("h2", {class: "mt-5"}, "{#UPLOAD_FIRMWARE_FILE}"),
+                    row("{#INSTALLED_VERSION}", `{#VERSION_FULL}_${state.env}.bin`),
+                    ml("form", {id: "form", method: "POST", action: "/do_update", enctype: "multipart/form-data", "accept-charset": "utf-8", onsubmit: event => {
+                        const file = document.getElementById("file")
+                        event.preventDefault()
+                        if (file.files.length)
+                            checkFile(file.files[0])
+                    }}, [
+                        row("{#SELECT_FILE}", ml("input", {type: "file", id: "file", name: "firmware"})),
+                        row("", ml("input", {type: "submit", value: "{#BTN_UPDATE}"}))
+                    ])
+                )
             }
 
             function startOnlineUpdate() {
@@ -181,8 +176,7 @@ Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
                 showUpdateProgress()
             }
 
-            function checkFile() {
-                const file = document.getElementById("file").files[0]
+            function checkFile(file) {
                 const name = file?.name || ""
                 const bin = name.slice(-state.env.length - 4, -4)
                 if (bin !== state.env) {
@@ -198,18 +192,12 @@ Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
                     startFileUpload()
             }
 
-            form.onsubmit = event => {
-                event.preventDefault()
-                if (document.getElementById("file").files.length)
-                    checkFile()
-            }
-
             function startFileUpload() {
-                showUpdateProgress()
-
+                const form = document.getElementById("form")
                 const formData = new FormData(form)
                 const xhr = new XMLHttpRequest()
                 xhr.open('POST', form.action)
+                showUpdateProgress()
                 xhr.upload.addEventListener('progress', event => {
                     const pct = (event.loaded < event.total)
                         ? Math.round(event.loaded / event.total * 100)
@@ -280,13 +268,6 @@ Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
                     setTimeout(waitForDeviceBackOnline, REBOOT_RECONNECT_DELAY_MS)
                 }
                 socket.onerror = () => { socket.close() }
-            }
-
-            function row(e1, e2) {
-                return ml("div", {class: "row my-3"}, [
-                    ml("div", {class: "col-3 col-sm-12 a-c"}, e1),
-                    ml("div", {class: "col-9 col-sm-12 a-c"}, e2)
-                ])
             }
 
             function renderProfiles(data) {
