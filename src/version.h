@@ -14,7 +14,7 @@
 #define VERSION_MAJOR       0
 #define VERSION_MINOR       9
 #define VERSION_PATCH       0
-#define VERSION_DEV         605
+#define VERSION_DEV         606
 
 #define STRINGIFY(x)        #x
 #define TOSTRING(x)         STRINGIFY(x)

@@ -758,11 +758,6 @@ INV_POWER_LEVEL:
   de: Sendeleistung
   fr: Niveau de puissance
   nl: Vermogen Level
-INV_CHANNEL_HOPPING:
-  en: Channel Hopping
-  de: Kanalspr&uuml;nge
-  fr: Saut de cha&icirc;ne
-  nl: Channel Hopping
 INV_PAUSE_DURING_NIGHT:
   en: Pause communication during night
   de: Kommunikation w&auml;hrend der Nacht pausieren

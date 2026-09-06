@@ -382,7 +382,6 @@ Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
                         ml("div", {id: "setcmt"}, [
                             divRow("{#INV_FREQUENCY}", select("freq", obj.freq, cmtFreq)),
                             divRow("{#INV_POWER_LEVEL}", select("cmtPa", obj.pa, cmtPa)),
-                            divRow("{#INV_CHANNEL_HOPPING}", checkbox("hop", "", obj.hop)),
                             divRow("{#INV_SEARCH}", ml("input", {type: "button", value: "{#BTN_SEARCH}", class: "btn", onclick: function() { cmtSearch(); }}, null))
                         ]),
                         /*ENDIF_ESP32*/
@@ -449,8 +448,6 @@ Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
                         setHide("setcmt", isNrf)
                         setHide("setnrf", !isNrf)
 
-                        if(newIv && !isNrf && ((sn & 0xffff) == 0x1520))
-                            document.getElementById("hop").checked = true;
                     })
                 });
 
@@ -472,7 +469,6 @@ Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
                         sn: sn,
                         freq: get("freq"),
                         pa: ((isNrf) ? get("nrfPa") : get("cmtPa")),
-                        hop: ((isNrf) ? false : get("hop")),
                         dis: get("dis"),
                         restartAtMidnight: get("restartAtMidnight"),
                         yield: [],

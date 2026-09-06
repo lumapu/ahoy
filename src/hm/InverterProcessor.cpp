@@ -186,6 +186,8 @@ bool InverterProcessor::processPayload(Inverter* iv, const HmPacketId pid, const
 
                 case InverterField::RfFwVersion:
                     iv->info.radioFirmwareVersion = value;
+                    if(value >= 0x02030800)
+                        iv->setChannelHoppingMode(true);
                     break;
 
                 case InverterField::RssiIv:

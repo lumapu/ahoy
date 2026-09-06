@@ -119,6 +119,9 @@ Inverter::TxActionPair Inverter::getNextRequests() {
 
     const uint8_t initDataState = static_cast<uint8_t>(HmSubCmd::InitDataState);
 
+    if (0 == info.radioHardwareVersion)
+        return {GetRfVersion, LiveData};
+
     if (0 == info.firmwareVersion)
         return {DevInformAll, LiveData};
 
@@ -136,9 +139,6 @@ Inverter::TxActionPair Inverter::getNextRequests() {
 
     if (0 == info.hardwareVersion)
         return {DevInformSimple, LiveData};
-
-    if (0 == info.radioHardwareVersion)
-        return {GetRfVersion, LiveData};
 
     if ((0 == this->gridLen) && this->readGrid)
         return {GetGrid, LiveData};
