@@ -105,8 +105,11 @@ Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
 
             function renderSubmenu(active, init=false) {
                 if(init) {
-                    let list = [subMenuItem("dtu", "DTU")]
-                    for(iv of state.inverter) {
+                    let list = [
+                        subMenuItem("dtu", "DTU"),
+                        ml("div", {class: "mb-2 heading"}, "{#GRID_INVERTER_SELECT}")
+                    ]
+                    for(const iv of state.inverter) {
                         if(iv.enabled)
                             list.push(subMenuItem("iv"+iv.id, iv.name))
                     }
@@ -307,7 +310,7 @@ Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
 
             function renderProfiles(data) {
                 const profiles = data.files.map((n, i) => [n, n])
-                for(iv of state.inverter) {
+                for(const iv of state.inverter) {
                     if(!iv.enabled)
                         continue
 
@@ -322,7 +325,7 @@ Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
             function confirmGridProfile(id) {
                 const profile = document.getElementById("profile"+id).value
 
-                grid.replaceChildren(
+                document.getElementById("grid"+id).replaceChildren(
                     ml("h2", {}, "{#GRID_PROFILE_UPDATE}"),
                     row("{#GRID_PROFILE_CONFIRM}", `{#GRID_INVERTER_TO_UPDATE} ${state.inverter[id].name} {#GRID_TO} ${profile}?`),
                     row("", [btn("{#CANCEL}", loadGridProfiles, "grow mr-2"), btn("{#GRID_CONFIRM}", () => { applyGridProfile(id, profile) })])
@@ -342,7 +345,7 @@ Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
                     if(o.success !== true)
                         html = [ml("span", {}, "{#GRID_PROFILE_ERROR}")]
 
-                    grid.replaceChildren(
+                    document.getElementById("grid"+iv).replaceChildren(
                         ml("h2", {}, "{#GRID_PROFILE_UPDATE}"),
                         row("{#GRID_PROFILE_STATUS}", ml("div", {id: "gridstatus", class: "row", style: "justify-content: space-between"}, html))
                     )
