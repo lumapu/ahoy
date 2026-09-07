@@ -12,7 +12,8 @@ jobs:
   check:
     name: Check Repository
     runs-on: ubuntu-latest
-    if: github.repository == 'lumapu/ahoy' && github.ref_name == 'DataManager'
+    #github.repository == 'lumapu/ahoy' && 
+    if: github.ref_name == 'DataManager'
     continue-on-error: true
     steps:
       - uses: actions/checkout@v7
