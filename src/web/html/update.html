@@ -80,6 +80,7 @@ Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
                         ]))
                 }
                 content.replaceChildren(
+                    ml("div", {class: "row", id: "settings_sel"}),
                     ml("div", {class: "row settings"}, [
                         ml("div", {class: "col-3 col-sm-12", id: "submenu"}),
                         ml("div", {class: "col-9 col-sm-12"}, [
@@ -113,9 +114,21 @@ Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
                         if(iv.enabled)
                             list.push(subMenuItem("iv"+iv.id, iv.name))
                     }
-                    state.inverter
                     submenu.replaceChildren(...list)
+
+                    const mobileOptions = [["dtu", "DTU"]]
+                    for(const iv of state.inverter) {
+                        if(iv.enabled)
+                            mobileOptions.push(["iv" + iv.id, iv.name])
+                    }
+                    document.getElementById("settings_sel").replaceChildren(
+                        select(null, active, mobileOptions, {id: "mobilesel", onchange: (e) => { renderSubmenu(e.target.value) }})
+                    )
                 }
+
+                const mobileSelect = document.getElementById("mobilesel")
+                if(mobileSelect && mobileSelect.value != active)
+                    mobileSelect.value = active
 
                 for(let e of document.getElementsByClassName("cfg")) {
                     setHide(e.id, (("cfg_"+active) != e.id))
