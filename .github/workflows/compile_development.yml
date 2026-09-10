@@ -29,6 +29,7 @@ jobs:
         variant:
           - fusion_v2_0a
           - fusion_v2_1
+          - esp32_wroom32
     steps:
       - uses: actions/checkout@v7
 
@@ -90,6 +91,7 @@ jobs:
         variant:
           - fusion_v2_0a-de
           - fusion_v2_1-de
+          - esp32_wroom32-de
     steps:
       - uses: actions/checkout@v7
 
