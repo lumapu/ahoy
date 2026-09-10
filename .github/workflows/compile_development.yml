@@ -143,7 +143,7 @@ jobs:
  
       - name: Create Artifact (Gitea)
         if: github.server_url != 'https://github.com'
-        uses: https://gitea.com/actions/upload-artifact@v4
+        uses: https://gitea.com/actions/gitea-upload-artifact@v4
         with:
           name: dev-${{ matrix.variant }}
           path: firmware/*
