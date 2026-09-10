@@ -133,8 +133,17 @@ jobs:
       - name: Rename Firmware
         run: python scripts/getVersion.py ${{ matrix.variant }} >> $GITHUB_OUTPUT
 
-      - name: Create Artifact
-        uses: actions/upload-artifact@v7
+      - name: Create Artifact (GitHub)
+        if: github.server_url == 'https://github.com'
+        uses: actions/upload-artifact@v4
+        with:
+          name: dev-${{ matrix.variant }}
+          path: firmware/*
+          if-no-files-found: error
+ 
+      - name: Create Artifact (Gitea)
+        if: github.server_url != 'https://github.com'
+        uses: https://gitea.com/actions/upload-artifact@v4
         with:
           name: dev-${{ matrix.variant }}
           path: firmware/*
