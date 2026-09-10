@@ -346,7 +346,7 @@ Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
             }
 
             async function applyGridProfile(iv, profile) {
-                api("/api/setup", "set_grid", {profile: profile, iv: id, token: "*"}, (o) => {
+                api("/api/setup", "set_grid", {profile: profile, iv: iv, token: "*"}, (o) => {
                     let html = [
                         ml("div", {class: "flex"}, [
                             ml("div", {class: "spinner"}),
@@ -364,7 +364,7 @@ Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
                     )
                 })
 
-                const ok = await waitGridProfileResult(id)
+                const ok = await waitGridProfileResult(iv)
                 document.getElementById("gridstatus").replaceChildren(badge(ok, (ok) ? "{#GRID_PROFILE_SUCCESS}" : "{#GRID_PROFILE_ERROR}"))
             }
 
