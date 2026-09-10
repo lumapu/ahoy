@@ -54,22 +54,25 @@ def getVersion(path_define):
 
 def renameFw(path_define, env):
     version = getVersion(path_define)[0]
-    
-    os.mkdir("firmware/")
+
+    # exist_ok=True: makes this safe to call even if firmware/ already
+    # exists (e.g. re-run, leftover from a previous step/cache)
+    os.makedirs("firmware/", exist_ok=True)
+
     fwDir = ""
-    if env[:7] == "esp8266":
+    if env.startswith("esp8266"):
         fwDir = "ESP8266/"
-    elif env[:7] == "esp8285":
+    elif env.startswith("esp8285"):
         fwDir = "ESP8285/"
-    elif env[:7] == "esp32-w":
+    elif env.startswith("esp32-w") or env.startswith("esp32_wroom32"):
         fwDir = "ESP32/"
-    elif env[:8] == "esp32-s2":
+    elif env.startswith("esp32-s2"):
         fwDir = "ESP32-S2/"
-    elif env[:4] == "open":
+    elif env.startswith("open") or env.startswith("fusion"):
         fwDir = "ESP32-S3/"
-    elif env[:8] == "esp32-c3":
+    elif env.startswith("esp32-c3"):
         fwDir = "ESP32-C3/"
-    os.mkdir("firmware/" + fwDir)
+    os.makedirs("firmware/" + fwDir, exist_ok=True)
     sha = os.getenv("SHA",default="sha")
 
     dst = "firmware/" + fwDir
@@ -78,7 +81,7 @@ def renameFw(path_define, env):
     os.rename("src/.pio/build/" + env + "/firmware.bin", dst + fname)
     os.rename("src/.pio/build/" + env + "/firmware.elf.7z", dst + fname[:-3] + "elf.7z")
 
-    if env[:5] == "esp32" or env[:4] == "open":
+    if env.startswith("esp32") or env.startswith("open") or env.startswith("fusion"):
         os.rename("src/.pio/build/" + env + "/bootloader.bin", dst + "bootloader.bin")
         os.rename("src/.pio/build/" + env + "/partitions.bin", dst + "partitions.bin")
         genOtaBin(dst)
