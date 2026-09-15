@@ -14,24 +14,30 @@
 #include "../utils/DebugPrint.hpp"
 #include "../utils/Scheduler.hpp"
 
-
 class HmPacket {
     public: /* types */
-        static constexpr uint8_t ChunkSize   = 16;
-        using RadioCallback = std::function<void(const uint8_t* payload, const uint8_t len)>;
+        static constexpr uint8_t ChunkSize = 16;
+        using RadioCallback                = std::function<void(const uint8_t* payload, const uint8_t len)>;
 
-        struct WriteMultiFrameArgs { uint8_t frameId; uint8_t* payload; uint8_t len; };
-        struct StatusCommandArgs    { uint8_t sub; uint32_t alarmId; };
-        struct ControlCommandArgs   { uint8_t cmd; uint32_t control; };
-        struct ChannelChangeArgs    { uint8_t channel; };
-        struct EmptyArgs            {};
-        using PacketArgs = std::variant<
-            EmptyArgs,
-            WriteMultiFrameArgs,
-            StatusCommandArgs,
-            ControlCommandArgs,
-            ChannelChangeArgs
-        >;
+        struct WriteMultiFrameArgs {
+                uint8_t frameId;
+                uint8_t* payload;
+                uint8_t len;
+        };
+        struct StatusCommandArgs {
+                uint8_t sub;
+                uint32_t alarmId;
+        };
+        struct ControlCommandArgs {
+                uint8_t cmd;
+                uint32_t control;
+        };
+        struct ChannelChangeArgs {
+                uint8_t channel;
+        };
+        struct EmptyArgs {};
+        using PacketArgs =
+            std::variant<EmptyArgs, WriteMultiFrameArgs, StatusCommandArgs, ControlCommandArgs, ChannelChangeArgs>;
 
     private: /* types */
         static constexpr uint8_t TxBufSize   = 32;
@@ -41,14 +47,14 @@ class HmPacket {
     public:
         HmPacket()
             : txBuf {}
-            , multiFrameCrc {0xffff}
+            , multiFrameCrc {0xffff} //
         {}
 
         void setDtuSn(const uint32_t dtuSn) {
             this->txBuf[5] = (dtuSn >> 24) & 0xff;
             this->txBuf[6] = (dtuSn >> 16) & 0xff;
-            this->txBuf[7] = (dtuSn >>  8) & 0xff;
-            this->txBuf[8] = (dtuSn      ) & 0xff;
+            this->txBuf[7] = (dtuSn >> 8) & 0xff;
+            this->txBuf[8] = (dtuSn) & 0xff;
         }
 
         virtual ~HmPacket() = default;
@@ -57,7 +63,7 @@ class HmPacket {
             memset(&this->txBuf[9], 0, TxBufSize - 9);
 
             auto [len, appendCrc16] = [this, pid, &args]() -> std::pair<uint8_t, bool> {
-                switch(pid) {
+                switch (pid) {
                     case HmPacketId::GetIvRFVersion:
                         return rqstIvRFVersion();
 
@@ -90,16 +96,16 @@ class HmPacket {
                 }
             }();
 
-            if(len == 0)
+            if (len == 0)
                 return false;
 
             this->txBuf[0] = static_cast<uint8_t>(pid);
             setInverterSN(ivSn);
 
-            if(appendCrc16 && (len > 10)) {
-                uint16_t crc16 = Util::crc16(&this->txBuf[10], len - 10);
+            if (appendCrc16 && (len > 10)) {
+                uint16_t crc16       = Util::crc16(&this->txBuf[10], len - 10);
                 this->txBuf[len]     = (crc16 >> 8) & 0xff;
-                this->txBuf[len + 1] = (crc16     ) & 0xff;
+                this->txBuf[len + 1] = (crc16) & 0xff;
                 len += 2;
             }
 
@@ -152,27 +158,27 @@ class HmPacket {
             */
             uint8_t len = 10;
 
-            if((sub & ALL_FRAMES) == ALL_FRAMES) { // retransmit
-                this->txBuf[9] = sub; // frame ID
+            if ((sub & ALL_FRAMES) == ALL_FRAMES) { // retransmit
+                this->txBuf[9] = sub;               // frame ID
             } else {
-                len = 24;
+                len             = 24;
                 this->txBuf[9]  = AllFrames;
                 this->txBuf[10] = sub; // HmSubCmd
 
-                uint32_t ts = Timer.getTimestamp();
+                uint32_t ts     = Timer.getTimestamp();
                 this->txBuf[12] = (ts >> 24) & 0xff;
                 this->txBuf[13] = (ts >> 16) & 0xff;
-                this->txBuf[14] = (ts >>  8) & 0xff;
-                this->txBuf[15] = (ts      ) & 0xff;
+                this->txBuf[14] = (ts >> 8) & 0xff;
+                this->txBuf[15] = (ts) & 0xff;
 
                 this->txBuf[18] = (alarmId >> 8) & 0xff;
-                this->txBuf[19] = (alarmId     ) & 0xff;
+                this->txBuf[19] = (alarmId) & 0xff;
             }
 
             return {len, true};
         }
 
-        std::pair<uint8_t, bool>  rqstIvControlCommand(uint8_t cmd, uint32_t control) {
+        std::pair<uint8_t, bool> rqstIvControlCommand(uint8_t cmd, uint32_t control) {
             /* Control (Power on/off, restart)
              0  1        5        9 10 11 12   14
             51 11223344 F007BAA1 81 XX 00 XXXX XX
@@ -200,20 +206,19 @@ class HmPacket {
                                                          ^^ CRC8
             */
 
-            uint8_t len = 12;
+            uint8_t len     = 12;
             this->txBuf[9]  = SingleFrame;
             this->txBuf[10] = cmd & 0x03; // prevent unknown commands
 
-            if((cmd == static_cast<uint8_t>(HmSubControlCmd::ActivePowerContr))
-                || (cmd == static_cast<uint8_t>(HmSubControlCmd::ReactivePowerContr))
-                || (cmd == static_cast<uint8_t>(HmSubControlCmd::PFSet)))
-            {
+            if ((cmd == static_cast<uint8_t>(HmSubControlCmd::ActivePowerContr)) ||
+                (cmd == static_cast<uint8_t>(HmSubControlCmd::ReactivePowerContr)) ||
+                (cmd == static_cast<uint8_t>(HmSubControlCmd::PFSet))) {
                 this->txBuf[10] = 0x0b;
                 this->txBuf[12] = (control >> 24) & 0xff;
                 this->txBuf[13] = (control >> 16) & 0xff;
-                this->txBuf[14] = (control >>  8) & 0xff;
-                this->txBuf[15] = (control      ) & 0xff;
-                len = 16;
+                this->txBuf[14] = (control >> 8) & 0xff;
+                this->txBuf[15] = (control) & 0xff;
+                len             = 16;
             }
 
             return {len, true};
@@ -264,22 +269,23 @@ class HmPacket {
                ^^^^^^^^ ------------------------------------------------------ Inveter SN
                         ^^^^^^^^ --------------------------------------------- DTU SN
                                  ^^ ------------------------------------------ Frame ID
-                                    ^^^^ ^^^^ ^^^^ ^^^^ ^^^^ ^^^^ ^^^^ ^^^^ -- up to 16 Byte Payload, CRC16 in last frame
+                                    ^^^^ ^^^^ ^^^^ ^^^^ ^^^^ ^^^^ ^^^^ ^^^^ -- up to 16 Byte Payload, CRC16 in last
+            frame
                                                                             ^^ CRC8
             */
 
             bool lastFrame = ((frameId & ALL_FRAMES) != 0);
 
-            if(frameId == 0x01)
+            if (frameId == 0x01)
                 this->multiFrameCrc = 0xffff;
 
             this->multiFrameCrc = Util::crc16(payload, len, this->multiFrameCrc);
 
             this->txBuf[9] = frameId;
             memcpy(&this->txBuf[10], payload, std::min(len, ChunkSize));
-            if(lastFrame) {
+            if (lastFrame) {
                 this->txBuf[10 + len] = (this->multiFrameCrc >> 8) & 0xff;
-                this->txBuf[11 + len] = (this->multiFrameCrc     ) & 0xff;
+                this->txBuf[11 + len] = (this->multiFrameCrc) & 0xff;
                 return {len + 12, false};
             } else
                 return {26, false};
