@@ -23,7 +23,10 @@ void AhoyAlarmParser::parseAlarmLog(const uint8_t* pyld, uint16_t len, AlarmCall
         start = (((uint16_t)pyld[startOff + 4] << 8) | ((uint16_t)pyld[startOff + 5])) + startTimeOffset;
         endTime = (((uint16_t)pyld[startOff + 6] << 8) | ((uint16_t)pyld[startOff + 7])) + endTimeOffset;
 
-        cb(AlarmEntry(0, pyld[startOff+1], start, endTime));
+        // Bits 12/13 of wCode are AM/PM flags. The actual alarm/event ID
+        // occupies the lower 12 bits.
+        const uint16_t alarmCode = wCode & 0x0FFF;
+        cb(AlarmEntry(0, alarmCode, start, endTime));
 
         idx++;
         startOff = 2 + idx * AhoyLib::AlarmDataLogEntryLength;
@@ -99,20 +102,20 @@ String AhoyAlarmParser::getAlarmStr(uint16_t alarmCode, AhoyLib::Generation gene
         case 221:  return (AhoyLib::Generation::HMT == generation) ? String("Abnormal wiring of grid neutral line") : String("PV-4: Input overvoltage");
         case 222:  return String("PV-4: Input undervoltage");
         case 223:  return String("Unknown - low Light");
-        case 301:  return String("FB short circuit failure");
-        case 302:  return String("FB short circuit failure");
-        case 303:  return String("FB overcurrent protection failure");
-        case 304:  return String("FB overcurrent protection failure");
-        case 305:  return String("FB clamp circuit failure");
-        case 306:  return String("FB clamp circuit failure");
+        case 301:  return String("FB-A: internal short circuit failure");
+        case 302:  return String("FB-B: internal short circuit failure");
+        case 303:  return String("FB-A: overcurrent protection failure");
+        case 304:  return String("FB-B: overcurrent protection failure");
+        case 305:  return String("FB-A: clamp circuit failure");
+        case 306:  return String("FB-B: clamp circuit failure");
         case 307:  return String("INV power device failure");
         case 308:  return String("INV overcurrent or overvoltage protection failure");
-        case 309:  return String("Hardware error code 309");
-        case 310:  return String("Hardware error code 310");
-        case 311:  return String("Hardware error code 311");
-        case 312:  return String("Hardware error code 312");
-        case 313:  return String("Hardware error code 313");
-        case 314:  return String("Hardware error code 314");
+        case 309:  return String("FB-C: internal short circuit failure");
+        case 310:  return String("FB-C: overcurrent protection failure");
+        case 311:  return String("FB-C: clamp circuit failure");
+        case 312:  return String("FB-D: internal short circuit failure");
+        case 313:  return String("FB-D: overcurrent protection failure");
+        case 314:  return String("FB-D: clamp circuit failure");
         case 5011: return String("PV-1: MOSFET overcurrent (II)");
         case 5012: return String("PV-2: MOSFET overcurrent (II)");
         case 5013: return String("PV-3: MOSFET overcurrent (II)");

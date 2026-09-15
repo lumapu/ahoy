@@ -29,6 +29,7 @@ Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
             var regex = null
             var buffer = []
             const MAX_LINES = 3000
+            const MAX_RENDER_BATCH = 200
             const COLS = 5
             var renderIndex = 0
             var filterChanged = false
@@ -192,8 +193,17 @@ Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
                     limit = e.target.checked
                 }
 
+                document.addEventListener("visibilitychange", () => {
+                    if (document.hidden) return
+
+                    if (limit && buffer.length > MAX_LINES)
+                        buffer.splice(0, buffer.length - MAX_LINES)
+                    filterChanged = true
+                    dirty = true
+                })
+
                 setInterval(() => {
-                    if (dirty) {
+                    if (dirty && !document.hidden) {
                         dirty = false
                         render()
                     }
@@ -220,6 +230,8 @@ Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
                             buffer.push(o)
                         }
                     }
+                    if (document.hidden && limit && buffer.length > MAX_LINES)
+                        buffer.splice(0, buffer.length - MAX_LINES)
                     dirty = true
                 }, () => {
                     pushLog({level: "I", func: "Console", msg: "Websocket established" })
@@ -251,40 +263,37 @@ Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
             }
 
             function render() {
-                if (paused) return
+                if (paused || document.hidden) return
 
                 if (filterChanged) {
-                    log.innerHTML = ""
+                    log.replaceChildren()
                     renderIndex = Math.max(0, buffer.length - MAX_LINES)
                     matchCount = 0
                     filterChanged = false
                 }
 
-                for (let i = renderIndex; i < buffer.length; i++) {
-                    const o = buffer[i];
+                const fragment = document.createDocumentFragment()
+                const end = Math.min(buffer.length, renderIndex + MAX_RENDER_BATCH)
+                for (; renderIndex < end; renderIndex++) {
+                    const o = buffer[renderIndex]
 
                     if (!regex)
-                        log.append(...createLogEntry(o))
+                        fragment.append(...createLogEntry(o))
                     else {
                         let levelStr = getLevel(o.level)
                         if(regex.test(o.msg) || regex.test(levelStr)) {
-                            log.append(...createLogEntry(o))
+                            fragment.append(...createLogEntry(o))
                             matchCount++
                         }
                     }
-
-                    renderIndex++;
                 }
+                log.append(fragment)
 
                 document.getElementById("match-count").textContent = regex ? `${matchCount}` : ""
                 document.getElementById("line-count").textContent = (limit) ? `${buffer.length} / ${MAX_LINES}` : `${totalReceived}`
 
-
-                if (limit && buffer.length > MAX_LINES) {
-                    const drop = buffer.length - MAX_LINES
-                    buffer.splice(0, drop)
-                    renderIndex = Math.max(0, renderIndex - drop)
-                }
+                if (renderIndex < buffer.length)
+                    dirty = true
 
                 if (autoScroll) {
                     programmaticScroll = true

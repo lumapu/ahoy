@@ -311,9 +311,14 @@ class app : public IApp, ComponentControl {
         bool setDtuPassword(const std::string pwd) override {
             if(pwd.length() >= 8) {
                 mConfig->sys.adminPwd = pwd;
-                return mSettings.saveSettings();
-            } else
-                return false;
+                if(mSettings.saveSettings()) {
+                    // Keep the already running protection instance in sync with the
+                    // password written by the first-run wizard.
+                    Protection::getInstance(mConfig->sys.adminPwd)->updatePassword(mConfig->sys.adminPwd);
+                    return true;
+                }
+            }
+            return false;
         }
 
         bool getWasInCh12to14(void) const override {
