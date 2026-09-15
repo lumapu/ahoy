@@ -30,6 +30,8 @@ jobs:
           - fusion_v2_0a
           - fusion_v2_1
           - esp32_wroom32
+          - esp32_wroom32_factory
+          - fusion_v2_1_factory
     steps:
       - uses: actions/checkout@v7
 

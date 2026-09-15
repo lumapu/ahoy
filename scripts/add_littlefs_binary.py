@@ -2,10 +2,10 @@ import os
 import subprocess
 import shutil
 from SCons.Script import DefaultEnvironment
-Import("env")
 
+env = DefaultEnvironment() 
 
-def build_littlefs():
+def build_littlefs(env):
     if os.path.isfile('data/settings.json') == False:
         return # nothing to do
 
@@ -16,7 +16,7 @@ def build_littlefs():
     else:
         print("LittleFS build successful")
 
-def merge_bins():
+def merge_bins(env):
     if os.path.isfile('data/settings.json') == False:
         return # nothing to do
 
@@ -29,10 +29,6 @@ def merge_bins():
 
     flash_size = int(env.BoardConfig().get("upload.maximum_size", "1310720")) # 0x140000
     app0_offset = 0x10000
-    if env['PIOENV'][:7] == "esp8266":
-        app0_offset = 0
-    elif env['PIOENV'][:7] == "esp8285":
-        app0_offset = 0
 
     littlefs_offset = 0x3d0000 #4MB
     if flash_size == 0x3e0000: #8MB
@@ -72,9 +68,12 @@ def merge_bins():
     os.chdir(start)
 
 def main(target, source, env):
-    if env['PIOENV'][:7] != "esp8266" :
-        build_littlefs()
-        merge_bins()
+    build_littlefs(env)
+    merge_bins(env)
+
+def buildFactory(env):
+    build_littlefs(env)
+    merge_bins(env)
 
 # ensure that script is called once firmeware was compiled
 env.AddPostAction("$BUILD_DIR/${PROGNAME}.bin", main)
