@@ -4,45 +4,47 @@ Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
 -->
 <!doctype html>
 <html lang="en">
-    {*includes/header.html}
-    <body>
-        <div id="main">
-            <div id="container" class="wizard">
-                <div id="wrapper">
-                    <div id="content_wrapper">
-                        <div id="content">
-                            <form action="/login" method="post" id="form"></form>
-                        </div>
-                    </div>
+{*includes/header.html}
+
+<body>
+    <div id="main">
+        <div id="container" class="wizard">
+            <div id="wrapper">
+                <div id="content_wrapper">
+                    <div id="content">
+                        <form action="/login" method="post" id="form"></form>
                     </div>
                 </div>
             </div>
         </div>
-        <script type="text/javascript">
-            const form = document.getElementById("form");
+    </div>
+    </div>
+    <script type="text/javascript">
+        const form = document.getElementById("form");
 
-            function render(...nodes) {
-                form.replaceChildren(...nodes)
-            }
+        function render(...nodes) {
+            form.replaceChildren(...nodes)
+        }
 
-            function login() {
-                render(
-                    ml("h2", {}, "Ahoy DTU - {#LOGIN}"),
-                    ml("div", {class: "row my-2"}, ml("div", {class: "col"}, inputPwd({name: "pwd", autofocus: true}))),
-                    ml("div", {class: "row my-2"}, ml("div", {class: "col flex"}, ml("input", {class: "grow", type: "submit", value: "{#LOGIN}"}))),
-                    ml("div", {class: "row mt-5"}, ml("div", {class: "col"}, ml("input", {type: "button", value: decode("{#LOST_PWD}"), onclick: lostPwd})))
-                )
-            }
+        function login() {
+            render(
+                ml("h2", {}, "Ahoy DTU - {#LOGIN}"),
+                ml("div", { class: "row my-2" }, ml("div", { class: "col" }, inputPwd({ id: "pwd", name: "pwd", autofocus: true }))),
+                ml("div", { class: "row my-2" }, ml("div", { class: "col flex" }, ml("input", { class: "grow", type: "submit", value: "{#LOGIN}" }))),
+                ml("div", { class: "row mt-5" }, ml("div", { class: "col" }, ml("input", { type: "button", value: decode("{#LOST_PWD}"), onclick: lostPwd })))
+            )
+        }
 
-            function lostPwd() {
-                render(
-                    ml("h2", {}, "Ahoy DTU - {#LOGIN}"),
-                    ml("div", {class: "row my-5"}, ml("div", {class: "col"}, "{#FIRST_INVERTER}")),
-                    ml("div", {class: "row mt-2"}, ml("div", {class: "col"}, ml("input", {type: "button", value: decode("{#BACK}"), onclick: login})))
-                )
-            }
+        function lostPwd() {
+            render(
+                ml("h2", {}, "Ahoy DTU - {#LOGIN}"),
+                ml("div", { class: "row my-5" }, ml("div", { class: "col" }, "{#FIRST_INVERTER}")),
+                ml("div", { class: "row mt-2" }, ml("div", { class: "col" }, ml("input", { type: "button", value: decode("{#BACK}"), onclick: login })))
+            )
+        }
 
-            window.onload = () => { login() }
-        </script>
-    </body>
+        window.onload = () => { login() }
+    </script>
+</body>
+
 </html>

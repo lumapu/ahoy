@@ -4,222 +4,224 @@ Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
 -->
 <!doctype html>
 <html lang="en">
-    {*includes/header.html}
-    <body>
-        <div id="main">
-            <div id="container" class="wizard">
-                <div id="wrapper">
-                    <div id="content_wrapper">
-                        <div id="content">
-                            <div id="form"></div>
-                        </div>
+{*includes/header.html}
+
+<body>
+    <div id="main">
+        <div id="container" class="wizard">
+            <div id="wrapper">
+                <div id="content_wrapper">
+                    <div id="content">
+                        <div id="form"></div>
                     </div>
                 </div>
             </div>
         </div>
-        <script type="text/javascript">
-            const MAX_RETRY = 10
-            const MAX_RETRY_FAILSAFE = 25
-            const form = document.getElementById("form");
-            const state = {
-                ssid: null,
-                ip: "192.168.4.1",
-                retry: 0
-            }
+    </div>
+    <script type="text/javascript">
+        const MAX_RETRY = 10
+        const MAX_RETRY_FAILSAFE = 25
+        const form = document.getElementById("form");
+        const state = {
+            ssid: null,
+            ip: "192.168.4.1",
+            retry: 0
+        }
 
-            function render(...nodes) {
-                form.replaceChildren(...nodes)
-            }
+        function render(...nodes) {
+            form.replaceChildren(...nodes)
+        }
 
-            function exit() {
-                window.location.replace("http://192.168.4.1/index")
-            }
+        function exit() {
+            window.location.replace("http://192.168.4.1/index")
+        }
 
-            function scan() {
-                api("/api/ctrl", "scan_networks", {}, (o) => {
-                    if(o.success === true) {
-                        document.getElementById("btn_scan").value = "{#SCANNING}"
-                        setTimeout(() => { showNetworks() }, 5000)
-                    }
-                })
-            }
-
-            function manual() {
-                render(
-                    ml("h2", {}, "{#SET_SSID_MANUALLY}"),
-                    ml("div", {class: "row my-2"}, ml("input", {type: "text", id: "ssid", placeholder: "{#SSID_OF_LOCAL_NETWORK}", class: "my-2"})),
-                    ml("div", {class: "row my-4"}, checkbox("hidden", "{#SSID_IS_HIDDEN}", false)),
-                    ml("div", {class: "row my-2"}, [
-                        btn("{#BACK}", showNetworks, "grow mr-2"),
-                        btn("{#NEXT}", () => {setPwd(document.getElementById("ssid").value)})
-                    ])
-                )
-            }
-
-            function setPwd(ssid) {
-                state.ssid = ssid
-                render(
-                    ml("h2", {}, "{#SET_PASSWORD_FOR} '" + ssid + "'"),
-                    ml("div", {class: "row my-3"}, inputPwd({id: "pwd", autofocus: true})),
-                    ml("div", {class: "row my-3"}, ml("div", {class: "col flex"}, [
-                        btn("{#BACK}", showNetworks, "grow mr-2"),
-                        btn("{#NEXT}", () => {connect(document.getElementById("pwd").value)})
-                    ]))
-                )
-            }
-
-            function connect(pwd) {
-                state.retry = 3
-                render(
-                    ml("h2", {}, "{#WAIT_FOR_CONNECTION}"),
-                    ml("div", {class: "row my-2"}, [
-                        ml("div", {class: "col-2"}, ml("div", {class: "spinner"})),
-                        ml("div", {class: "col p-2"}, ml("span", {}, `{#CONNECTION_TO} '${state.ssid}'`))
-                    ])
-                )
-                api("/api/setup", "save_wifi", {ssid: state.ssid, pwd: pwd}, (o) => {
-                    if(o.success === true)
-                        setTimeout(() => { checkConnection() }, 3000)
-                    else
-                        setPwd(state.ssid)
-                })
-            }
-
-            function checkConnection() {
-                api("/api/info", "get_wifi_state", {}, (o) => {
-                    if (o.success === true) {
-                        if(o.connected) {
-                            state.ip = o.ip
-                            render(
-                                ml("h2", {}, "{#CONNECTION_ESTABLISHED}"),
-                                ml("div", {class: "row my-2"}, [
-                                    ml("div", {class: "col-1 p-2"}, mlNs("svg", {viewBox: "0 0 16 16", width: 20, height: 20, class: "mr-2 icon-success"}, getSvgPathes(iconSuccessFull))),
-                                    ml("div", {class: "col-11 p-2"}, ml("span", {}, "{#CONNECTED_TO} '" + state.ssid + "'")),
-                                    ml("div", {class: "col-1 p-2"}, mlNs("svg", {viewBox: "0 0 16 16", width: 20, height: 20, class: "mr-2 icon-info"}, getSvgPathes(iconInfo))),
-                                    ml("div", {class: "col-11 p-2"}, ml("span", {}, "{#IP_ADDRESS}: " + state.ip))
-                                ]),
-                                ml("div", {class: "row my-3"}, ml("div", {class: "col flex"}, [
-                                    btn("{#EXIT_WIZARD}", exit, "grow mr-2"),
-                                    btn("{#NEXT}", setPassword)
-                                ]))
-                            )
-                        } else {
-                            if(state.retry < MAX_RETRY)
-                                setTimeout(() => { state.retry++; checkConnection() }, 1000)
-                            else {
-                                render(
-                                    ml("div", {class: "row mt-2"}, ml("span", {}, "{#CONNECTION_TIMEOUT}")),
-                                    ml("div", {class: "row mb-2"}, ml("input", {type: "button", value: "{#RESTART}", class: "grow", onclick: showNetworks}))
-                                )
-                            }
-                        }
-                    } else if(state.retry < MAX_RETRY_FAILSAFE)
-                        setTimeout(() => { state.retry++; checkConnection() }, 1000)
-                })
-            }
-
-            function showNetworks() {
-                api("/api/info", "get_networks", {}, (o) => {
-                    var lines = [ml("h2", {}, "{#SETUP_WIFI}")]
-                    if(o.networks) {
-                        for(n of o.networks) {
-                            lines.push(
-                                ml("div", {class: "row box-li", "data-ssid": n.ssid, onclick: function() {setPwd(this.dataset.ssid)}}, [
-                                    ml("div", {class: "col-2"}, mlNs("svg", {viewBox: "0 0 16 16", width: 36, height: 36, style: "fill: var(--fg);"}, getSvgPathes(iconWifi3))),
-                                    ml("div", {class: "col-10"}, [
-                                        ml("div", {class: "row"}, [
-                                            ml("div", {class: "col-9 p-1"}, ml("h3", {}, n.ssid)),
-                                            ml("div", {class: "col-3 p-1"}, n.rssi + "dBm")
-                                        ]),
-                                        ml("div", {class: "row"}, ml("div", {class: "col-8 p-1"}, n.bssid))
-                                    ])
-                                ])
-                            )
-                        }
-                    }
-                    lines.push(
-                        ml("div", {class: "row my-2"}, [
-                            ml("input", {type: "button", value: "{#RESCAN}", id: "btn_scan", class: "grow mr-2", onclick: scan}),
-                            ml("input", {type: "button", value: "{#HIDDEN_SSID}", class: "grow", onclick: manual})
-                        ]),
-                        ml("div", {class: "row my-2"}, btn("{#EXIT_WIZARD}", exit))
-                    )
-                    render(...lines)
-
-                })
-            }
-
-            function setPassword(err = "") {
-                let errmsg = ml("div", {})
-                if (err && typeof err === "string" && err.trim() !== "") {
-                    errmsg = ml("div", {class: "row my-2"}, [
-                        ml("div", {class: "col-5 a-c p-2"}, "{#ERROR}"),
-                        ml("div", {class: "col-7 p-2"}, badge(false, err))
-                    ])
+        function scan() {
+            api("/api/ctrl", "scan_networks", {}, (o) => {
+                if (o.success === true) {
+                    document.getElementById("btn_scan").value = "{#SCANNING}"
+                    setTimeout(() => { showNetworks() }, 5000)
                 }
+            })
+        }
 
-                render(
-                    ml("h2", {}, "{#DTU_PASSWORD}"),
-                    errmsg,
-                    ml("div", {class: "row my-2"}, [
-                        ml("div", {class: "col-5 a-c p-2"}, "{#PASSWORD}"),
-                        ml("div", {class: "col-7 p-2"}, inputPwd({id: "pwd1", autofocus: true})),
-                        ml("div", {class: "col-5 a-c p-2"}, "{#PASSWORD_CONFIRM}"),
-                        ml("div", {class: "col-7 p-2"}, inputPwd({id: "pwd2"}))
-                    ]),
-                    ml("div", {class: "row my-3"}, ml("div", {class: "col flex"}, [
-                        btn("{#EXIT_WIZARD}", exit, "grow mr-2"),
-                        btn("{#NEXT}", checkPassword)
-                    ]))
-                )
-            }
+        function manual() {
+            render(
+                ml("h2", {}, "{#SET_SSID_MANUALLY}"),
+                ml("div", { class: "row my-2" }, ml("input", { type: "text", id: "ssid", placeholder: "{#SSID_OF_LOCAL_NETWORK}", class: "my-2" })),
+                ml("div", { class: "row my-4" }, checkbox("hidden", "{#SSID_IS_HIDDEN}", false)),
+                ml("div", { class: "row my-2" }, [
+                    btn("{#BACK}", showNetworks, "grow mr-2"),
+                    btn("{#NEXT}", () => { setPwd(document.getElementById("ssid").value) })
+                ])
+            )
+        }
 
-            function checkPassword() {
-                const pwd1 = document.getElementById("pwd1").value
-                const pwd2 = document.getElementById("pwd2").value
+        function setPwd(ssid) {
+            state.ssid = ssid
+            render(
+                ml("h2", {}, "{#SET_PASSWORD_FOR} '" + ssid + "'"),
+                ml("div", { class: "row my-3" }, inputPwd({ id: "pwd", autofocus: true })),
+                ml("div", { class: "row my-3" }, ml("div", { class: "col flex" }, [
+                    btn("{#BACK}", showNetworks, "grow mr-2"),
+                    btn("{#NEXT}", () => { connect(document.getElementById("pwd").value) })
+                ]))
+            )
+        }
 
-                if(pwd1 != pwd2)
-                    setPassword("{#PASSWORD_NOT_MATCH}")
-                else if(pwd1.length < 8)
-                    setPassword("{#PASSWORD_2_SHORT}")
+        function connect(pwd) {
+            state.retry = 3
+            render(
+                ml("h2", {}, "{#WAIT_FOR_CONNECTION}"),
+                ml("div", { class: "row my-2" }, [
+                    ml("div", { class: "col-2" }, ml("div", { class: "spinner" })),
+                    ml("div", { class: "col p-2" }, ml("span", {}, `{#CONNECTION_TO} '${state.ssid}'`))
+                ])
+            )
+            api("/api/setup", "save_wifi", { ssid: state.ssid, pwd: pwd }, (o) => {
+                if (o.success === true)
+                    setTimeout(() => { checkConnection() }, 3000)
                 else
-                    api("api/setup", "set_dtu_pwd", { pwd: pwd1 }, privacy)
+                    setPwd(state.ssid)
+            })
+        }
+
+        function checkConnection() {
+            api("/api/info", "get_wifi_state", {}, (o) => {
+                if (o.success === true) {
+                    if (o.connected) {
+                        state.ip = o.ip
+                        render(
+                            ml("h2", {}, "{#CONNECTION_ESTABLISHED}"),
+                            ml("div", { class: "row my-2" }, [
+                                ml("div", { class: "col-1 p-2" }, mlNs("svg", { viewBox: "0 0 16 16", width: 20, height: 20, class: "mr-2 icon-success" }, getSvgPathes(iconSuccessFull))),
+                                ml("div", { class: "col-11 p-2" }, ml("span", {}, "{#CONNECTED_TO} '" + state.ssid + "'")),
+                                ml("div", { class: "col-1 p-2" }, mlNs("svg", { viewBox: "0 0 16 16", width: 20, height: 20, class: "mr-2 icon-info" }, getSvgPathes(iconInfo))),
+                                ml("div", { class: "col-11 p-2" }, ml("span", {}, "{#IP_ADDRESS}: " + state.ip))
+                            ]),
+                            ml("div", { class: "row my-3" }, ml("div", { class: "col flex" }, [
+                                btn("{#EXIT_WIZARD}", exit, "grow mr-2"),
+                                btn("{#NEXT}", setPassword)
+                            ]))
+                        )
+                    } else {
+                        if (state.retry < MAX_RETRY)
+                            setTimeout(() => { state.retry++; checkConnection() }, 1000)
+                        else {
+                            render(
+                                ml("div", { class: "row mt-2" }, ml("span", {}, "{#CONNECTION_TIMEOUT}")),
+                                ml("div", { class: "row mb-2" }, ml("input", { type: "button", value: "{#RESTART}", class: "grow", onclick: showNetworks }))
+                            )
+                        }
+                    }
+                } else if (state.retry < MAX_RETRY_FAILSAFE)
+                    setTimeout(() => { state.retry++; checkConnection() }, 1000)
+            })
+        }
+
+        function showNetworks() {
+            api("/api/info", "get_networks", {}, (o) => {
+                var lines = [ml("h2", {}, "{#SETUP_WIFI}")]
+                if (o.networks) {
+                    for (n of o.networks) {
+                        lines.push(
+                            ml("div", { class: "row box-li", "data-ssid": n.ssid, onclick: function () { setPwd(this.dataset.ssid) } }, [
+                                ml("div", { class: "col-2" }, mlNs("svg", { viewBox: "0 0 16 16", width: 36, height: 36, style: "fill: var(--fg);" }, getSvgPathes(iconWifi3))),
+                                ml("div", { class: "col-10" }, [
+                                    ml("div", { class: "row" }, [
+                                        ml("div", { class: "col-9 p-1" }, ml("h3", {}, n.ssid)),
+                                        ml("div", { class: "col-3 p-1" }, n.rssi + "dBm")
+                                    ]),
+                                    ml("div", { class: "row" }, ml("div", { class: "col-8 p-1" }, n.bssid))
+                                ])
+                            ])
+                        )
+                    }
+                }
+                lines.push(
+                    ml("div", { class: "row my-2" }, [
+                        ml("input", { type: "button", value: "{#RESCAN}", id: "btn_scan", class: "grow mr-2", onclick: scan }),
+                        ml("input", { type: "button", value: "{#HIDDEN_SSID}", class: "grow", onclick: manual })
+                    ]),
+                    ml("div", { class: "row my-2" }, btn("{#EXIT_WIZARD}", exit))
+                )
+                render(...lines)
+
+            })
+        }
+
+        function setPassword(err = "") {
+            let errmsg = ml("div", {})
+            if (err && typeof err === "string" && err.trim() !== "") {
+                errmsg = ml("div", { class: "row my-2" }, [
+                    ml("div", { class: "col-5 a-c p-2" }, "{#ERROR}"),
+                    ml("div", { class: "col-7 p-2" }, badge(false, err))
+                ])
             }
 
-            function privacy() {
-                render(
-                    ml("h2", {}, "{#PRIVACY_SETTINGS}"),
-                    ml("div", {class: "row my-2"}, [
-                        ml("div", {class: "col-10 a-c p-2"}, "{#ONLINE_UPDATE}"),
-                        ml("div", {class: "col-2 p-2"}, checkbox("update", null, true))/*,
+            render(
+                ml("h2", {}, "{#DTU_PASSWORD}"),
+                errmsg,
+                ml("div", { class: "row my-2" }, [
+                    ml("div", { class: "col-5 a-c p-2" }, "{#PASSWORD}"),
+                    ml("div", { class: "col-7 p-2" }, inputPwd({ id: "pwd1", autofocus: true })),
+                    ml("div", { class: "col-5 a-c p-2" }, "{#PASSWORD_CONFIRM}"),
+                    ml("div", { class: "col-7 p-2" }, inputPwd({ id: "pwd2" }))
+                ]),
+                ml("div", { class: "row my-3" }, ml("div", { class: "col flex" }, [
+                    btn("{#EXIT_WIZARD}", exit, "grow mr-2"),
+                    btn("{#NEXT}", checkPassword)
+                ]))
+            )
+        }
+
+        function checkPassword() {
+            const pwd1 = document.getElementById("pwd1").value
+            const pwd2 = document.getElementById("pwd2").value
+
+            if (pwd1 != pwd2)
+                setPassword("{#PASSWORD_NOT_MATCH}")
+            else if (pwd1.length < 8)
+                setPassword("{#PASSWORD_2_SHORT}")
+            else
+                api("api/setup", "set_dtu_pwd", { pwd: pwd1 }, privacy)
+        }
+
+        function privacy() {
+            render(
+                ml("h2", {}, "{#PRIVACY_SETTINGS}"),
+                ml("div", { class: "row my-2" }, [
+                    ml("div", { class: "col-10 a-c p-2" }, "{#ONLINE_UPDATE}"),
+                    ml("div", { class: "col-2 p-2" }, checkbox("update", null, true))/*,
                         ml("div", {class: "col-10 a-c p-2"}, "{#ANONYMOUS_STATISTICS}"),
                         ml("div", {class: "col-2 p-2"}, checkbox("stats", null, true))*/
-                    ]),
-                    ml("div", {class: "row my-2"}, btn("{#FINISH}", () => {
-                        api("api/setup", "set_privacy", {
-                            online: document.getElementById("update").checked,
-                            stats: document.getElementById("stats").checked
-                        }, finish)
-                    }))
-                )
-            }
+                ]),
+                ml("div", { class: "row my-2" }, btn("{#FINISH}", () => {
+                    api("api/setup", "set_privacy", {
+                        online: document.getElementById("update").checked
+                        //,stats: document.getElementById("stats").checked
+                    }, finish)
+                }))
+            )
+        }
 
-            function finish() {
-                render(
-                    ml("h2", {}, "{#AHOY_READY}"),
-                    ml("div", {class: "row my-2"}, [
-                        ml("div", {class: "col-12  p-2"}, "{#AP_DISABLE}"),
-                        ml("div", {class: "col-12  p-2"}, "{#PAGE_CLOSE}"),
-                        ml("div", {class: "col-12  p-2"}, [
-                            ml("span", {}, "{#AHOY_ACCESSIBLE} "),
-                            ml("a", {href: "http://" + state.ip, target: "_blank"}, ml("span", {}, state.ip))
-                        ])
+        function finish() {
+            render(
+                ml("h2", {}, "{#AHOY_READY}"),
+                ml("div", { class: "row my-2" }, [
+                    ml("div", { class: "col-12  p-2" }, "{#AP_DISABLE}"),
+                    ml("div", { class: "col-12  p-2" }, "{#PAGE_CLOSE}"),
+                    ml("div", { class: "col-12  p-2" }, [
+                        ml("span", {}, "{#AHOY_ACCESSIBLE} "),
+                        ml("a", { href: "http://" + state.ip, target: "_blank" }, ml("span", {}, state.ip))
                     ])
-                )
-                api("/api/ctrl", "disable_ap", {delay: 10}, null)
-            }
+                ])
+            )
+            api("/api/ctrl", "disable_ap", { delay: 10 }, null)
+        }
 
-            window.onload = () => { showNetworks() }
-        </script>
-    </body>
+        window.onload = () => { showNetworks() }
+    </script>
+</body>
+
 </html>

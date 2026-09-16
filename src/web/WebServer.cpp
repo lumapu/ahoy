@@ -27,34 +27,34 @@
 #include "web/html/h/about_html.h"
 #include "web/html/h/wizard_html.h"
 #if defined(ENABLE_PLUGIN_HISTORY)
-    #include "web/html/h/history_html.h"
+#include "web/html/h/history_html.h"
 #endif /*ENABLE_PLUGIN_HISTORY*/
 #if defined(ENABLE_PLUGIN_ZEROEXPORT)
-    #include "web/html/h/zeroexport_html.h"
-    #include "plugins/zeroExport/ZeroExport.h"
+#include "web/html/h/zeroexport_html.h"
+#include "plugins/zeroExport/ZeroExport.h"
 #endif /*ENABLE_PLUGIN_ZEROEXPORT*/
 #if defined(ENABLE_PLUGIN_POWERMETER)
-    #include "web/html/h/powermeter_html.h"
-    #include "plugins/powermeter/Powermeter.hpp"
+#include "web/html/h/powermeter_html.h"
+#include "plugins/powermeter/Powermeter.hpp"
 #endif /*ENABLE_PLUGIN_POWERMETER*/
 #if defined(ENABLE_PLUGIN_CONSUMER)
-    #include "web/html/h/consumer_html.h"
-    #include "plugins/consumer/Consumer.hpp"
+#include "web/html/h/consumer_html.h"
+#include "plugins/consumer/Consumer.hpp"
 #endif /*ENABLE_PLUGIN_CONSUMER*/
 #if defined(ENABLE_PLUGIN_BATTERY)
-    #include "web/html/h/battery_html.h"
-    #include "plugins/battery/Battery.h"
+#include "web/html/h/battery_html.h"
+#include "plugins/battery/Battery.h"
 #endif /*ENABLE_PLUGIN_BATTERY*/
 #if defined(ENABLE_PLUGIN_FORECAST)
-    #include "web/html/h/forecast_html.h"
-    #include "plugins/forecast/Forecast.hpp"
+#include "web/html/h/forecast_html.h"
+#include "plugins/forecast/Forecast.hpp"
 #endif /*ENABLE_PLUGIN_FORECAST*/
 #if defined(ENABLE_PLUGIN_CASHFLOW)
-    #include "web/html/h/cashflow_html.h"
-    #include "plugins/cashflow/Cashflow.h"
+#include "web/html/h/cashflow_html.h"
+#include "plugins/cashflow/Cashflow.h"
 #endif /*ENABLE_PLUGIN_CASHFLOW*/
 
-WebServer::WebServer(IApp *app, HmSystem *sys, std::shared_ptr<HttpClientQueue> httpQueue)
+WebServer::WebServer(IApp* app, HmSystem* sys, std::shared_ptr<HttpClientQueue> httpQueue)
     : Component(Type::Webserver)
     , mApp {app}
     , mSys {sys}
@@ -62,294 +62,318 @@ WebServer::WebServer(IApp *app, HmSystem *sys, std::shared_ptr<HttpClientQueue> 
     , mWeb(80)
     , ws {"/ws"}
     , networkConnected {false}
-    #if defined (FEATURE_WEBSERIAL)
+#if defined(FEATURE_WEBSERIAL)
     , webSerial {[this](const String& json) {
         for (const auto& [type, clientId] : this->webSocket) {
-            if(WebsocketType::Console == type)
+            if (WebsocketType::Console == type)
                 this->ws.text(clientId, json);
         }
     }}
-    , mUploadFail { false }
+    , mUploadFail {false}
     , otaDiff {0}
-    , liveSubscriber { [this](std::map<DataManagement::SubscriptionTopic, DataManagement::DataPoint>&& data) { onInverterUpdate(std::move(data)); }}
-    , dashboardSubscriber { [this](std::map<DataManagement::SubscriptionTopic, DataManagement::DataPoint>&& data) { onDashboardUpdate(std::move(data)); }}
-    #endif
-    #if defined(ENABLE_PLUGIN_ZEROEXPORT) && defined(ENABLE_MQTT)
+    , liveSubscriber {[this](std::map<DataManagement::SubscriptionTopic, DataManagement::DataPoint>&& data) {
+        onInverterUpdate(std::move(data));
+    }}
+    , dashboardSubscriber {[this](std::map<DataManagement::SubscriptionTopic, DataManagement::DataPoint>&& data) {
+        onDashboardUpdate(std::move(data));
+    }}
+#endif
+#if defined(ENABLE_PLUGIN_ZEROEXPORT) && defined(ENABLE_MQTT)
     , ze {nullptr}
-    #endif
-    , wsLastCleanup {0}
-{
-    #if defined(ESP32)
-        this->wsMutex = xSemaphoreCreateBinaryStatic(&wsMutexBuffer);
-        xSemaphoreGive(this->wsMutex);
-    #else
-        this->wsMutex = false;
-    #endif
-
-    #if defined (FEATURE_WEBSERIAL)
-    app->registerComponent(&this->webSerial, nullptr, [this]() { this->webSerial.loop(); });
-    #endif
-}
-
-void WebServer::setup(Settings::Config *config
-    #if defined(ENABLE_PLUGIN_ZEROEXPORT) && defined(ENABLE_MQTT)
-    , ZeroExport* ze
-    #endif
-    #if defined(ENABLE_PLUGIN_POWERMETER)
-    , Powermeter* pm
-    #endif
-    #if defined(ENABLE_PLUGIN_CONSUMER) && defined(ENABLE_MQTT)
-    , Consumer* con
-    #endif
-    #if defined(ENABLE_PLUGIN_BATTERY)
-    , Battery* bat
-    #endif
-    #if defined(ENABLE_PLUGIN_FORECAST)
-    , Forecast* fc
-    #endif
-    #if defined(ENABLE_PLUGIN_CASHFLOW)
-    , Cashflow* cf
-    #endif
-) {
-    mConfig   = config;
-    #if defined(ENABLE_PLUGIN_ZEROEXPORT) && defined(ENABLE_MQTT)
-    this->ze = ze;
-    #endif
-    #if defined(ENABLE_PLUGIN_POWERMETER)
-    this->pm = pm;
-    #endif
-    #if defined(ENABLE_PLUGIN_CONSUMER) && defined(ENABLE_MQTT)
-    this->con = con;
-    #endif
-    #if defined(ENABLE_PLUGIN_BATTERY)
-    this->bat = bat;
-    #endif
-    #if defined(ENABLE_PLUGIN_FORECAST)
-    this->fc = fc;
-    #endif
-    #if defined(ENABLE_PLUGIN_CASHFLOW)
-    this->cf = cf;
-    #endif
-
-    Log.verbose(DebugPrint::Function::Web, "app::setup-on");
-    mWeb.on("/",               HTTP_GET,  [this](AsyncWebServerRequest* request) { onIndex(request, true); });
-    mWeb.on("/index",          HTTP_GET,  [this](AsyncWebServerRequest* request) { onIndex(request, false); });
-    mWeb.on("/health-check",   HTTP_HEAD, [](AsyncWebServerRequest* request) { request->send(200); });
-    mWeb.on("/login",          HTTP_ANY,  [this](AsyncWebServerRequest* request) { onLogin(request); });
-    mWeb.on("/logout",         HTTP_GET,  [this](AsyncWebServerRequest* request) { onLogout(request); });
-    mWeb.on("/colors.css",     HTTP_GET,  [this](AsyncWebServerRequest* request) { onColor(request); });
-    mWeb.on("/style.css",      HTTP_GET,  [this](AsyncWebServerRequest* request) { onCss(request); });
-    mWeb.on("/api.js",         HTTP_GET,  [this](AsyncWebServerRequest* request) { onApiJs(request); });
-    mWeb.on("/grid_info.json", HTTP_GET,  [this](AsyncWebServerRequest* request) { onGridInfoJson(request); });
-    mWeb.on("/zones.json",     HTTP_GET,  [this](AsyncWebServerRequest* request) { onZonesJson(request); });
-    mWeb.on("/favicon.ico",    HTTP_GET,  [this](AsyncWebServerRequest* request) { onFavicon(request); });
-    mWeb.onNotFound(                      [this](AsyncWebServerRequest* request) { showNotFound(request); });
-    mWeb.on("/reboot",         HTTP_ANY,  [this](AsyncWebServerRequest* request) { onReboot(request); });
-    mWeb.on("/system",         HTTP_ANY,  [this](AsyncWebServerRequest* request) { onSystem(request); });
-
-    mWeb.on("/setup",          HTTP_GET,  [this](AsyncWebServerRequest* request) { onSetup(request); });
-    mWeb.on("/wizard",         HTTP_GET,  [this](AsyncWebServerRequest* request) { onWizard(request); });
-    mWeb.on("/generate_204",   HTTP_GET,  [this](AsyncWebServerRequest* request) { onWizard(request); }); // Android captive portal
-
-    mWeb.on("/live",           HTTP_ANY,  [this](AsyncWebServerRequest* request) { onLive(request); });
-    #if defined(ENABLE_PLUGIN_HISTORY)
-    mWeb.on("/history",        HTTP_ANY,  [this](AsyncWebServerRequest* request) { onHistory(request); });
-    #endif
-    #if defined(ENABLE_PLUGIN_ZEROEXPORT)
-    mWeb.on("/zeroexport",     HTTP_ANY,  [this](AsyncWebServerRequest* request) { onZeroExport(request); });
-    #endif
-    #if defined(ENABLE_PLUGIN_POWERMETER)
-    mWeb.on("/powermeter",     HTTP_ANY,  [this](AsyncWebServerRequest* request) { onPowermeter(request); });
-    #endif
-    #if defined(ENABLE_PLUGIN_CONSUMER)
-    mWeb.on("/consumer",       HTTP_ANY,  [this](AsyncWebServerRequest* request) { onConsumer(request); });
-    #endif
-    #if defined(ENABLE_PLUGIN_BATTERY)
-    mWeb.on("/battery",        HTTP_ANY,  [this](AsyncWebServerRequest* request) { onBattery(request); });
-    #endif
-    #if defined(ENABLE_PLUGIN_FORECAST)
-    mWeb.on("/forecast",     HTTP_ANY,  [this](AsyncWebServerRequest* request) { onForecast(request); });
-    #endif
-    #if defined(ENABLE_PLUGIN_CASHFLOW)
-    mWeb.on("/cashflow",     HTTP_ANY,  [this](AsyncWebServerRequest* request) { onCashflow(request); });
-    #endif
-#ifdef ENABLE_PROMETHEUS_EP
-    mWeb.on("/metrics",        HTTP_ANY,  [this](AsyncWebServerRequest* request) { showMetrics(request); });
+#endif
+    , wsLastCleanup {0} {
+#if defined(ESP32)
+    this->wsMutex = xSemaphoreCreateBinaryStatic(&wsMutexBuffer);
+    xSemaphoreGive(this->wsMutex);
+#else
+    this->wsMutex = false;
 #endif
 
-    mWeb.on("/update", HTTP_GET, [this](AsyncWebServerRequest *request) { onUpdate(request); });
-    mWeb.on("/do_update", HTTP_POST,
-        [this](AsyncWebServerRequest *request) { doUpdate(request); },
-        [this](AsyncWebServerRequest *request, String filename, size_t index, uint8_t *data, size_t len, bool final) { doUpdateBody(filename, index, data, len, final); }
-    );
+#if defined(FEATURE_WEBSERIAL)
+    app->registerComponent(&this->webSerial, nullptr, [this]() { this->webSerial.loop(); });
+#endif
+}
 
-    mWeb.on("/upload", HTTP_POST,
-        [this](AsyncWebServerRequest *request) { doUpload(request); },
-        [this](AsyncWebServerRequest *request, String filename, size_t index, uint8_t *data, size_t len, bool final) { doUploadBody(filename, index, data, len, final); }
-    );
+void WebServer::setup(Settings::Config* config
+#if defined(ENABLE_PLUGIN_ZEROEXPORT) && defined(ENABLE_MQTT)
+                      ,
+                      ZeroExport* ze
+#endif
+#if defined(ENABLE_PLUGIN_POWERMETER)
+                      ,
+                      Powermeter* pm
+#endif
+#if defined(ENABLE_PLUGIN_CONSUMER) && defined(ENABLE_MQTT)
+                      ,
+                      Consumer* con
+#endif
+#if defined(ENABLE_PLUGIN_BATTERY)
+                      ,
+                      Battery* bat
+#endif
+#if defined(ENABLE_PLUGIN_FORECAST)
+                      ,
+                      Forecast* fc
+#endif
+#if defined(ENABLE_PLUGIN_CASHFLOW)
+                      ,
+                      Cashflow* cf
+#endif
+) {
+    mConfig = config;
+#if defined(ENABLE_PLUGIN_ZEROEXPORT) && defined(ENABLE_MQTT)
+    this->ze = ze;
+#endif
+#if defined(ENABLE_PLUGIN_POWERMETER)
+    this->pm = pm;
+#endif
+#if defined(ENABLE_PLUGIN_CONSUMER) && defined(ENABLE_MQTT)
+    this->con = con;
+#endif
+#if defined(ENABLE_PLUGIN_BATTERY)
+    this->bat = bat;
+#endif
+#if defined(ENABLE_PLUGIN_FORECAST)
+    this->fc = fc;
+#endif
+#if defined(ENABLE_PLUGIN_CASHFLOW)
+    this->cf = cf;
+#endif
 
-    mWeb.on("/serial", HTTP_GET, [this](AsyncWebServerRequest *request) { onSerial(request); });
-    mWeb.on("/about", HTTP_GET, [this](AsyncWebServerRequest *request) { onAbout(request); });
-    mWeb.on("/debug", HTTP_GET, [this](AsyncWebServerRequest *request) { onDebug(request); });
+    Log.verbose(DebugPrint::Function::Web, "app::setup-on");
+    mWeb.on("/", HTTP_GET, [this](AsyncWebServerRequest* request) { onIndex(request, true); });
+    mWeb.on("/index", HTTP_GET, [this](AsyncWebServerRequest* request) { onIndex(request, false); });
+    mWeb.on("/health-check", HTTP_HEAD, [](AsyncWebServerRequest* request) { request->send(200); });
+    mWeb.on("/login", HTTP_ANY, [this](AsyncWebServerRequest* request) { onLogin(request); });
+    mWeb.on("/logout", HTTP_GET, [this](AsyncWebServerRequest* request) { onLogout(request); });
+    mWeb.on("/colors.css", HTTP_GET, [this](AsyncWebServerRequest* request) { onColor(request); });
+    mWeb.on("/style.css", HTTP_GET, [this](AsyncWebServerRequest* request) { onCss(request); });
+    mWeb.on("/api.js", HTTP_GET, [this](AsyncWebServerRequest* request) { onApiJs(request); });
+    mWeb.on("/grid_info.json", HTTP_GET, [this](AsyncWebServerRequest* request) { onGridInfoJson(request); });
+    mWeb.on("/zones.json", HTTP_GET, [this](AsyncWebServerRequest* request) { onZonesJson(request); });
+    mWeb.on("/favicon.ico", HTTP_GET, [this](AsyncWebServerRequest* request) { onFavicon(request); });
+    mWeb.onNotFound([this](AsyncWebServerRequest* request) { showNotFound(request); });
+    mWeb.on("/reboot", HTTP_ANY, [this](AsyncWebServerRequest* request) { onReboot(request); });
+    mWeb.on("/system", HTTP_ANY, [this](AsyncWebServerRequest* request) { onSystem(request); });
 
-    this->ws.onEvent([this](AsyncWebSocket *server, AsyncWebSocketClient *client, AwsEventType type, void *arg, uint8_t *data, size_t len) {
-        //if (type == WS_EVT_CONNECT) {
-        //} else
+    mWeb.on("/setup", HTTP_GET, [this](AsyncWebServerRequest* request) { onSetup(request); });
+    mWeb.on("/wizard", HTTP_GET, [this](AsyncWebServerRequest* request) { onWizard(request); });
+    mWeb.on("/generate_204", HTTP_GET,
+            [this](AsyncWebServerRequest* request) { onWizard(request); }); // Android captive portal
+
+    mWeb.on("/live", HTTP_ANY, [this](AsyncWebServerRequest* request) { onLive(request); });
+#if defined(ENABLE_PLUGIN_HISTORY)
+    mWeb.on("/history", HTTP_ANY, [this](AsyncWebServerRequest* request) { onHistory(request); });
+#endif
+#if defined(ENABLE_PLUGIN_ZEROEXPORT)
+    mWeb.on("/zeroexport", HTTP_ANY, [this](AsyncWebServerRequest* request) { onZeroExport(request); });
+#endif
+#if defined(ENABLE_PLUGIN_POWERMETER)
+    mWeb.on("/powermeter", HTTP_ANY, [this](AsyncWebServerRequest* request) { onPowermeter(request); });
+#endif
+#if defined(ENABLE_PLUGIN_CONSUMER)
+    mWeb.on("/consumer", HTTP_ANY, [this](AsyncWebServerRequest* request) { onConsumer(request); });
+#endif
+#if defined(ENABLE_PLUGIN_BATTERY)
+    mWeb.on("/battery", HTTP_ANY, [this](AsyncWebServerRequest* request) { onBattery(request); });
+#endif
+#if defined(ENABLE_PLUGIN_FORECAST)
+    mWeb.on("/forecast", HTTP_ANY, [this](AsyncWebServerRequest* request) { onForecast(request); });
+#endif
+#if defined(ENABLE_PLUGIN_CASHFLOW)
+    mWeb.on("/cashflow", HTTP_ANY, [this](AsyncWebServerRequest* request) { onCashflow(request); });
+#endif
+#ifdef ENABLE_PROMETHEUS_EP
+    mWeb.on("/metrics", HTTP_ANY, [this](AsyncWebServerRequest* request) { showMetrics(request); });
+#endif
+
+    mWeb.on("/update", HTTP_GET, [this](AsyncWebServerRequest* request) { onUpdate(request); });
+    mWeb.on(
+        "/do_update", HTTP_POST, [this](AsyncWebServerRequest* request) { doUpdate(request); },
+        [this](AsyncWebServerRequest* request, String filename, size_t index, uint8_t* data, size_t len, bool final) {
+            doUpdateBody(filename, index, data, len, final);
+        });
+
+    mWeb.on(
+        "/upload", HTTP_POST, [this](AsyncWebServerRequest* request) { doUpload(request); },
+        [this](AsyncWebServerRequest* request, String filename, size_t index, uint8_t* data, size_t len, bool final) {
+            doUploadBody(filename, index, data, len, final);
+        });
+
+    mWeb.on("/serial", HTTP_GET, [this](AsyncWebServerRequest* request) { onSerial(request); });
+    mWeb.on("/about", HTTP_GET, [this](AsyncWebServerRequest* request) { onAbout(request); });
+    mWeb.on("/debug", HTTP_GET, [this](AsyncWebServerRequest* request) { onDebug(request); });
+
+    this->ws.onEvent([this](AsyncWebSocket* server, AsyncWebSocketClient* client, AwsEventType type, void* arg,
+                            uint8_t* data, size_t len) {
+        // if (type == WS_EVT_CONNECT) {
+        // } else
         if (type == WS_EVT_DISCONNECT) {
             Log.verbose(DebugPrint::Function::Web, "Client disconnected");
             uint32_t idToDelete = client->id();
-            webSocket.erase(
-                std::remove_if(webSocket.begin(), webSocket.end(), [idToDelete](const auto& pair) {
-                    return pair.second == idToDelete;
-                }),
-                webSocket.end()
-            );
+            webSocket.erase(std::remove_if(webSocket.begin(), webSocket.end(),
+                                           [idToDelete](const auto& pair) { return pair.second == idToDelete; }),
+                            webSocket.end());
         } else if (type == WS_EVT_DATA) {
             JsonDocument json;
             DeserializationError error = deserializeJson(json, data, len);
             if (!error) {
-                uint32_t clientId = client->id();
+                uint32_t clientId       = client->id();
                 std::string_view wsType = json["type"].as<std::string_view>();
                 if (wsType == "console") {
-                    #if defined (FEATURE_WEBSERIAL)
-                    if (std::none_of(webSocket.begin(), webSocket.end(), [clientId](const auto& pair) { return pair.second == clientId; })) {
+#if defined(FEATURE_WEBSERIAL)
+                    if (std::none_of(webSocket.begin(), webSocket.end(),
+                                     [clientId](const auto& pair) { return pair.second == clientId; })) {
                         webSocket.emplace_back(WebsocketType::Console, clientId);
-                        this->ws.text(clientId, "[{\"level\":\"I\",\"ts\":0,\"func\":\"System\",\"msg\":\"connected\"}]");
+                        this->ws.text(clientId,
+                                      "[{\"level\":\"I\",\"ts\":0,\"func\":\"System\",\"msg\":\"connected\"}]");
                     }
-                    #endif
-                } else if(wsType == "console_settings") {
-                    #if defined (FEATURE_WEBSERIAL)
-                    if(!json["level"].isNull())
+#endif
+                } else if (wsType == "console_settings") {
+#if defined(FEATURE_WEBSERIAL)
+                    if (!json["level"].isNull())
                         Log.setLogLevel(static_cast<DebugPrint::Level>(json["level"].as<uint8_t>()));
-                    if(!json["filter"].isNull())
+                    if (!json["filter"].isNull())
                         Log.setFunctionFilter(json["filter"].as<JsonArray>());
-                    #endif
+#endif
 
-                } else if(wsType == "command") {
-                    #if defined (FEATURE_WEBSERIAL)
-                    if(!json["cmd"].isNull()) {
+                } else if (wsType == "command") {
+#if defined(FEATURE_WEBSERIAL)
+                    if (!json["cmd"].isNull()) {
                         std::string_view cmd = json["cmd"].as<std::string_view>();
-                        if(cmd == "reboot") {
+                        if (cmd == "reboot") {
                             this->ws.closeAll();
                             mApp->setRebootFlag();
-                        } else if(cmd.substr(0, 5) == "catch") {
-                            uint8_t id = cmd[5] - '0';
+                        } else if (cmd.substr(0, 5) == "catch") {
+                            uint8_t id   = cmd[5] - '0';
                             Inverter* iv = mSys->findInverterById(id);
-                            if(iv && !iv->cmtSearch.active)
+                            if (iv && !iv->cmtSearch.active)
                                 iv->cmtSearch.start(iv->getRadio()->getChannelRange());
                         }
                     }
-                    #endif
+#endif
 
                 } else if (wsType == "live") {
-                    if (std::none_of(webSocket.begin(), webSocket.end(), [clientId](const auto& pair) { return pair.second == clientId; })) {
+                    if (std::none_of(webSocket.begin(), webSocket.end(),
+                                     [clientId](const auto& pair) { return pair.second == clientId; })) {
                         webSocket.emplace_back(WebsocketType::Live, clientId);
                         this->ws.text(clientId, "{}");
                         // asynchronous trigger
                         Timer.once([this]() { this->liveSubscriber.getAllData(); }, 0, "web live");
                     }
                 } else if (wsType == "dashboard") {
-                    if (std::none_of(webSocket.begin(), webSocket.end(), [clientId](const auto& pair) { return pair.second == clientId; })) {
+                    if (std::none_of(webSocket.begin(), webSocket.end(),
+                                     [clientId](const auto& pair) { return pair.second == clientId; })) {
                         webSocket.emplace_back(WebsocketType::Dashboard, clientId);
                         this->ws.text(clientId, "{}");
                         // asynchronous trigger
                         Timer.once([this]() { this->dashboardSubscriber.getAllData(); }, 0, "web dash");
                     }
-                } else if(wsType == "reboot") {
+                } else if (wsType == "reboot") {
                     this->ws.closeAll();
                     mApp->setRebootFlag();
-                } else if(wsType == "update") {
-                    if (std::none_of(webSocket.begin(), webSocket.end(), [clientId](const auto& pair) { return pair.second == clientId; })) {
+                } else if (wsType == "update") {
+                    if (std::none_of(webSocket.begin(), webSocket.end(),
+                                     [clientId](const auto& pair) { return pair.second == clientId; })) {
                         webSocket.emplace_back(WebsocketType::Update, clientId);
 
                         std::string updateUrl = json["url"].as<std::string>();
                         mApp->setUpdateState();
                         this->httpQueue->prepareForOta();
 
-                        this->httpQueue->addOta("http://bin.ahoydtu.de/firmware/" + updateUrl, [this](uint32_t queueId, int total, const std::string& payload) {
-                            if(payload.empty())
-                                return;
+                        this->httpQueue->addOta("http://bin.ahoydtu.de/firmware/" + updateUrl,
+                                                [this](uint32_t queueId, int total, const std::string& payload) {
+                                                    if (payload.empty())
+                                                        return;
 
-                            int prog = std::stoi(payload);
-                            if((this->otaDiff + 30000) < prog) {
-                                this->wsJson["total"] = total;
-                                this->wsJson["prog"] = prog;
-                                String json;
-                                serializeJson(this->wsJson, json);
-                                for (const auto& [type, clientId] : this->webSocket) {
-                                    if (WebsocketType::Update == type) this->ws.text(clientId, json);
-                                }
-                                this->otaDiff = prog;
-                            }
-                        });
+                                                    int prog = std::stoi(payload);
+                                                    if ((this->otaDiff + 30000) < prog) {
+                                                        this->wsJson["total"] = total;
+                                                        this->wsJson["prog"]  = prog;
+                                                        String json;
+                                                        serializeJson(this->wsJson, json);
+                                                        for (const auto& [type, clientId] : this->webSocket) {
+                                                            if (WebsocketType::Update == type)
+                                                                this->ws.text(clientId, json);
+                                                        }
+                                                        this->otaDiff = prog;
+                                                    }
+                                                });
                     }
                 }
 
-                #if defined(ENABLE_PLUGIN_HISTORY)
+#if defined(ENABLE_PLUGIN_HISTORY)
                 else if (wsType == "history") {
-                    if (std::none_of(webSocket.begin(), webSocket.end(), [clientId](const auto& pair) { return pair.second == clientId; })) {
+                    if (std::none_of(webSocket.begin(), webSocket.end(),
+                                     [clientId](const auto& pair) { return pair.second == clientId; })) {
                         webSocket.emplace_back(WebsocketType::History, clientId);
                         this->ws.text(clientId, "{}");
                         historyEvent(HistoryData::StorageType::graphPower);
                         historyEvent(HistoryData::StorageType::graphYield);
                     }
                 }
-                #endif
-                #if defined(ENABLE_PLUGIN_ZEROEXPORT) && defined(ENABLE_MQTT)
-                else if(wsType == "ze") {
-                    if (std::none_of(webSocket.begin(), webSocket.end(), [clientId](const auto& pair) { return pair.second == clientId; })) {
+#endif
+#if defined(ENABLE_PLUGIN_ZEROEXPORT) && defined(ENABLE_MQTT)
+                else if (wsType == "ze") {
+                    if (std::none_of(webSocket.begin(), webSocket.end(),
+                                     [clientId](const auto& pair) { return pair.second == clientId; })) {
                         webSocket.emplace_back(WebsocketType::ZeroExport, clientId);
                         Timer.once([this]() { payloadEventZeroExport(); }, 0, "web ze");
                     }
                 }
-                #endif
-                #if defined(ENABLE_PLUGIN_POWERMETER)
-                else if(wsType == "pm") {
-                    if (std::none_of(webSocket.begin(), webSocket.end(), [clientId](const auto& pair) { return pair.second == clientId; })) {
+#endif
+#if defined(ENABLE_PLUGIN_POWERMETER)
+                else if (wsType == "pm") {
+                    if (std::none_of(webSocket.begin(), webSocket.end(),
+                                     [clientId](const auto& pair) { return pair.second == clientId; })) {
                         webSocket.emplace_back(WebsocketType::Powermeter, clientId);
                         payloadEventPowermeter();
                     }
                 }
-                #endif
-                #if defined(ENABLE_PLUGIN_CONSUMER) && defined(ENABLE_MQTT)
-                else if(wsType == "con") {
-                    if (std::none_of(webSocket.begin(), webSocket.end(), [clientId](const auto& pair) { return pair.second == clientId; })) {
+#endif
+#if defined(ENABLE_PLUGIN_CONSUMER) && defined(ENABLE_MQTT)
+                else if (wsType == "con") {
+                    if (std::none_of(webSocket.begin(), webSocket.end(),
+                                     [clientId](const auto& pair) { return pair.second == clientId; })) {
                         webSocket.emplace_back(WebsocketType::Consumer, clientId);
                         payloadEventConsumer();
                     }
-                } else if(wsType == "con_act") {
+                } else if (wsType == "con_act") {
                     ConsumerCfg* cfg = this->con->findCfgById(json[F("id")].as<uint8_t>());
-                    if(nullptr != cfg) {
-                        cfg->sollwertTsp = millis();
+                    if (nullptr != cfg) {
+                        cfg->sollwertTsp   = millis();
                         cfg->sollwertValue = json[F("val")].as<uint8_t>();
                     }
                 }
-                #endif
-                #if defined(ENABLE_PLUGIN_BATTERY)
-                else if(wsType == "bat") {
-                    if (std::none_of(webSocket.begin(), webSocket.end(), [clientId](const auto& pair) { return pair.second == clientId; })) {
+#endif
+#if defined(ENABLE_PLUGIN_BATTERY)
+                else if (wsType == "bat") {
+                    if (std::none_of(webSocket.begin(), webSocket.end(),
+                                     [clientId](const auto& pair) { return pair.second == clientId; })) {
                         webSocket.emplace_back(WebsocketType::Battery, clientId);
                         payloadEventBattery();
                     }
                 }
-                #endif
-                #if defined(ENABLE_PLUGIN_FORECAST)
-                else if(wsType == "fo") {
-                    if (std::none_of(webSocket.begin(), webSocket.end(), [clientId](const auto& pair) { return pair.second == clientId; })) {
+#endif
+#if defined(ENABLE_PLUGIN_FORECAST)
+                else if (wsType == "fo") {
+                    if (std::none_of(webSocket.begin(), webSocket.end(),
+                                     [clientId](const auto& pair) { return pair.second == clientId; })) {
                         webSocket.emplace_back(WebsocketType::Forecast, clientId);
                         payloadEventForecast();
                     }
                 }
-                #endif
-                #if defined(ENABLE_PLUGIN_CASHFLOW)
-                else if(wsType == "cf") {
-                    if (std::none_of(webSocket.begin(), webSocket.end(), [clientId](const auto& pair) { return pair.second == clientId; })) {
+#endif
+#if defined(ENABLE_PLUGIN_CASHFLOW)
+                else if (wsType == "cf") {
+                    if (std::none_of(webSocket.begin(), webSocket.end(),
+                                     [clientId](const auto& pair) { return pair.second == clientId; })) {
                         webSocket.emplace_back(WebsocketType::Cashflow, clientId);
                         payloadEventCashflow();
                     }
                 }
-                #endif
-                //client->text("{}");
+#endif
+                // client->text("{}");
             }
         }
     });
@@ -362,21 +386,23 @@ void WebServer::setup(Settings::Config *config
     Data.subscribe(&this->liveSubscriber);
     Data.subscribe(&this->dashboardSubscriber);
 
-    #if defined (FEATURE_WEBSERIAL)
+#if defined(FEATURE_WEBSERIAL)
     this->webSerial.setup();
-    #endif
+#endif
 }
 
-void WebServer::debugLogCallback(const DebugPrint::Level& level, const uint64_t& timestamp, const DebugPrint::Function& function, const char* msg) {
-    if(!this->networkConnected)
+void WebServer::debugLogCallback(const DebugPrint::Level& level, const uint64_t& timestamp,
+                                 const DebugPrint::Function& function, const char* msg) {
+    if (!this->networkConnected)
         return;
 
-    #if defined (FEATURE_WEBSERIAL)
-    if (std::none_of(webSocket.begin(), webSocket.end(), [](const auto& pair) { return pair.first == WebsocketType::Console; }))
+#if defined(FEATURE_WEBSERIAL)
+    if (std::none_of(webSocket.begin(), webSocket.end(),
+                     [](const auto& pair) { return pair.first == WebsocketType::Console; }))
         return;
 
     this->webSerial.add(WebSerial::LogMessage(timestamp, level, function, msg));
-    #endif
+#endif
 }
 
 void WebServer::setNetworkState(bool connected) {
@@ -398,9 +424,7 @@ void WebServer::lastWill() {
     mWeb.end();
 }
 
-AsyncWebServer *WebServer::getWebSrvPtr(void) {
-    return &mWeb;
-}
+AsyncWebServer* WebServer::getWebSrvPtr(void) { return &mWeb; }
 
 #if defined(ENABLE_PLUGIN_ZEROEXPORT) && defined(ENABLE_MQTT)
 void WebServer::payloadEventZeroExport() {
@@ -410,29 +434,29 @@ void WebServer::payloadEventZeroExport() {
     JsonArray grpArr = (this->wsJson)[F("groups")].to<JsonArray>();
 
     this->ze->forEachCfg([grpArr](ZeroExport_Cfg& grp) {
-        JsonObject grpObj = grpArr.add<JsonObject>();
-        grpObj["id"] = grp.id;
-        grpObj["sleep"] = grp.sleep;
+        JsonObject grpObj            = grpArr.add<JsonObject>();
+        grpObj["id"]                 = grp.id;
+        grpObj["sleep"]              = grp.sleep;
         grpObj["RegelabweichungSum"] = grp.e.Sum;
-        grpObj["RegelabweichungL1"] = grp.e.L1;
-        grpObj["RegelabweichungL2"] = grp.e.L2;
-        grpObj["RegelabweichungL3"] = grp.e.L3;
+        grpObj["RegelabweichungL1"]  = grp.e.L1;
+        grpObj["RegelabweichungL2"]  = grp.e.L2;
+        grpObj["RegelabweichungL3"]  = grp.e.L3;
         // grpObj["powerSum"] = grp.powerSum;
         // grpObj["powerL1"] = grp.powerL1;
         // grpObj["powerL2"] = grp.powerL2;
         // grpObj["powerL3"] = grp.powerL3;
         grpObj["powerSum"] = grp.y.Sum;
-        grpObj["powerL1"] = grp.y.L1;
-        grpObj["powerL2"] = grp.y.L2;
-        grpObj["powerL3"] = grp.y.L3;
-#warning("TODO")
+        grpObj["powerL1"]  = grp.y.L1;
+        grpObj["powerL2"]  = grp.y.L2;
+        grpObj["powerL3"]  = grp.y.L3;
+#warning ("TODO")
 
         JsonArray ivArr = grpObj[F("inverters")].to<JsonArray>();
-        grp.loopThroughInverters([ivArr](ZeroExport_Cfg_Inverter *iv) {
+        grp.loopThroughInverters([ivArr](ZeroExport_Cfg_Inverter* iv) {
             JsonObject ivObj = ivArr.add<JsonObject>();
-//            ivObj[F("limit")] = iv->limit;
+            //            ivObj[F("limit")] = iv->limit;
             ivObj[F("limit")] = 0;
-#warning("TODO")
+#warning ("TODO")
             return true;
         });
 
@@ -442,7 +466,7 @@ void WebServer::payloadEventZeroExport() {
     String json;
     serializeJson(this->wsJson, json);
     for (const auto& [type, clientId] : this->webSocket) {
-        if(WebsocketType::ZeroExport == type)
+        if (WebsocketType::ZeroExport == type)
             this->ws.text(clientId, json);
     }
     xSemaphoreGive(this->wsMutex);
@@ -451,7 +475,8 @@ void WebServer::payloadEventZeroExport() {
 
 #if defined(ENABLE_PLUGIN_POWERMETER)
 void WebServer::payloadEventPowermeter() {
-    if (std::none_of(webSocket.begin(), webSocket.end(), [](const auto& pair) { return pair.first == WebsocketType::Powermeter; }))
+    if (std::none_of(webSocket.begin(), webSocket.end(),
+                     [](const auto& pair) { return pair.first == WebsocketType::Powermeter; }))
         return;
 
     xSemaphoreTake(this->wsMutex, portMAX_DELAY);
@@ -460,14 +485,14 @@ void WebServer::payloadEventPowermeter() {
     JsonArray cfgArr = (this->wsJson)[F("cfgs")].to<JsonArray>();
 
     this->pm->forEachCfg([cfgArr](PowermeterCfg& cfg) {
-        JsonObject cfgObj = cfgArr.add<JsonObject>();
-        cfgObj[F("id")] = cfg.id;
+        JsonObject cfgObj     = cfgArr.add<JsonObject>();
+        cfgObj[F("id")]       = cfg.id;
         cfgObj[F("powerSum")] = cfg.powerSum;
-        cfgObj[F("powerL1")] = cfg.powerL1;
-        cfgObj[F("powerL2")] = cfg.powerL2;
-        cfgObj[F("powerL3")] = cfg.powerL3;
-        cfgObj[F("consum")] = cfg.consum;
-        cfgObj[F("deliver")] = cfg.deliver;
+        cfgObj[F("powerL1")]  = cfg.powerL1;
+        cfgObj[F("powerL2")]  = cfg.powerL2;
+        cfgObj[F("powerL3")]  = cfg.powerL3;
+        cfgObj[F("consum")]   = cfg.consum;
+        cfgObj[F("deliver")]  = cfg.deliver;
 
         return true;
     });
@@ -475,7 +500,7 @@ void WebServer::payloadEventPowermeter() {
     String json;
     serializeJson(this->wsJson, json);
     for (const auto& [type, clientId] : this->webSocket) {
-        if(WebsocketType::Powermeter == type)
+        if (WebsocketType::Powermeter == type)
             this->ws.text(clientId, json);
     }
     xSemaphoreGive(this->wsMutex);
@@ -484,7 +509,8 @@ void WebServer::payloadEventPowermeter() {
 
 #if defined(ENABLE_PLUGIN_CONSUMER) && defined(ENABLE_MQTT)
 void WebServer::payloadEventConsumer() {
-    if (std::none_of(webSocket.begin(), webSocket.end(), [](const auto& pair) { return pair.first == WebsocketType::Consumer; }))
+    if (std::none_of(webSocket.begin(), webSocket.end(),
+                     [](const auto& pair) { return pair.first == WebsocketType::Consumer; }))
         return;
 
     xSemaphoreTake(this->wsMutex, portMAX_DELAY);
@@ -493,11 +519,11 @@ void WebServer::payloadEventConsumer() {
     JsonArray cfgArr = (this->wsJson)[F("cfgs")].to<JsonArray>();
 
     this->con->forEachCfg([cfgArr](ConsumerCfg& cfg) {
-        JsonObject cfgObj = cfgArr.add<JsonObject>();
-        cfgObj[F("id")] = cfg.id;
+        JsonObject cfgObj          = cfgArr.add<JsonObject>();
+        cfgObj[F("id")]            = cfg.id;
         cfgObj[F("sollwertValue")] = cfg.sollwertValue;
-        cfgObj[F("istwertValue")] = cfg.istwertValue;
-        cfgObj[F("power")] = cfg.power;
+        cfgObj[F("istwertValue")]  = cfg.istwertValue;
+        cfgObj[F("power")]         = cfg.power;
 
         return true;
     });
@@ -505,7 +531,7 @@ void WebServer::payloadEventConsumer() {
     String json;
     serializeJson(this->wsJson, json);
     for (const auto& [type, clientId] : this->webSocket) {
-        if(WebsocketType::Consumer == type)
+        if (WebsocketType::Consumer == type)
             this->ws.text(clientId, json);
     }
     xSemaphoreGive(this->wsMutex);
@@ -514,7 +540,8 @@ void WebServer::payloadEventConsumer() {
 
 #if defined(ENABLE_PLUGIN_BATTERY)
 void WebServer::payloadEventBattery() {
-    if (std::none_of(webSocket.begin(), webSocket.end(), [](const auto& pair) { return pair.first == WebsocketType::Battery; }))
+    if (std::none_of(webSocket.begin(), webSocket.end(),
+                     [](const auto& pair) { return pair.first == WebsocketType::Battery; }))
         return;
 
     xSemaphoreTake(this->wsMutex, portMAX_DELAY);
@@ -523,14 +550,15 @@ void WebServer::payloadEventBattery() {
     JsonArray cfgArr = (this->wsJson)[F("cfgs")].to<JsonArray>();
 
     this->bat->forEachCfg([cfgArr](BatteryCfg& cfg) {
-        JsonObject cfgObj = cfgArr.add<JsonObject>();
-        cfgObj[F("id")] = cfg.id;
+        JsonObject cfgObj         = cfgArr.add<JsonObject>();
+        cfgObj[F("id")]           = cfg.id;
         cfgObj[F("valueIsValid")] = cfg.valueIsValid;
-        cfgObj[F("state")] = toBool(cfg.state);
-        Log.info(DebugPrint::Function::Battery, "isValid: %d, State: %d", (uint8_t)cfg.valueIsValid, (uint8_t)cfg.state);
+        cfgObj[F("state")]        = toBool(cfg.state);
+        Log.info(DebugPrint::Function::Battery, "isValid: %d, State: %d", (uint8_t)cfg.valueIsValid,
+                 (uint8_t)cfg.state);
         cfgObj[F("SoC")] = cfg.SoC;
-        cfgObj[F("U")] = cfg.U;
-        cfgObj[F("P")] = cfg.P;
+        cfgObj[F("U")]   = cfg.U;
+        cfgObj[F("P")]   = cfg.P;
 
         return true;
     });
@@ -538,7 +566,7 @@ void WebServer::payloadEventBattery() {
     String json;
     serializeJson(this->wsJson, json);
     for (const auto& [type, clientId] : this->webSocket) {
-        if(WebsocketType::Battery == type)
+        if (WebsocketType::Battery == type)
             this->ws.text(clientId, json);
     }
     xSemaphoreGive(this->wsMutex);
@@ -547,7 +575,8 @@ void WebServer::payloadEventBattery() {
 
 #if defined(ENABLE_PLUGIN_FORECAST)
 void WebServer::payloadEventForecast() {
-    if (std::none_of(webSocket.begin(), webSocket.end(), [](const auto& pair) { return pair.first == WebsocketType::Forecast; }))
+    if (std::none_of(webSocket.begin(), webSocket.end(),
+                     [](const auto& pair) { return pair.first == WebsocketType::Forecast; }))
         return;
 
     xSemaphoreTake(this->wsMutex, portMAX_DELAY);
@@ -556,19 +585,19 @@ void WebServer::payloadEventForecast() {
     JsonArray cfgArr = (this->wsJson)[F("cfgs")].to<JsonArray>();
 
     this->fc->forEachCfg([cfgArr](Forecast_Cfg& cfg) {
-        JsonObject cfgObj = cfgArr.add<JsonObject>();
-        cfgObj[F("id")] = cfg.id;
-       cfgObj[F("from")] = cfg.from;
-       cfgObj[F("to")] = cfg.to;
-       cfgObj[F("toEarn")] = cfg.toEarn;
-       cfgObj[F("sum")] = cfg.sum;
+        JsonObject cfgObj   = cfgArr.add<JsonObject>();
+        cfgObj[F("id")]     = cfg.id;
+        cfgObj[F("from")]   = cfg.from;
+        cfgObj[F("to")]     = cfg.to;
+        cfgObj[F("toEarn")] = cfg.toEarn;
+        cfgObj[F("sum")]    = cfg.sum;
         return true;
     });
 
     String json;
     serializeJson(this->wsJson, json);
     for (const auto& [type, clientId] : this->webSocket) {
-        if(WebsocketType::Forecast == type)
+        if (WebsocketType::Forecast == type)
             this->ws.text(clientId, json);
     }
     xSemaphoreGive(this->wsMutex);
@@ -577,7 +606,8 @@ void WebServer::payloadEventForecast() {
 
 #if defined(ENABLE_PLUGIN_CASHFLOW)
 void WebServer::payloadEventCashflow() {
-    if (std::none_of(webSocket.begin(), webSocket.end(), [](const auto& pair) { return pair.first == WebsocketType::Cashflow; }))
+    if (std::none_of(webSocket.begin(), webSocket.end(),
+                     [](const auto& pair) { return pair.first == WebsocketType::Cashflow; }))
         return;
 
     xSemaphoreTake(this->wsMutex, portMAX_DELAY);
@@ -587,7 +617,7 @@ void WebServer::payloadEventCashflow() {
 
     this->cf->forEachCfg([cfgArr](CashflowCfg& cfg) {
         JsonObject cfgObj = cfgArr.add<JsonObject>();
-        cfgObj[F("id")] = cfg.id;
+        cfgObj[F("id")]   = cfg.id;
 //        cfgObj[F("state")] = cfg.state;
 //        cfgObj[F("mainSwitch")] = cfg.mainSwitch;
 //        cfgObj[F("SoC")] = cfg.SoC;
@@ -601,24 +631,24 @@ void WebServer::payloadEventCashflow() {
     String json;
     serializeJson(this->wsJson, json);
     for (const auto& [type, clientId] : this->webSocket) {
-        if(WebsocketType::Cashflow == type)
+        if (WebsocketType::Cashflow == type)
             this->ws.text(clientId, json);
     }
     xSemaphoreGive(this->wsMutex);
 }
 #endif
 
-
 #if defined(ENABLE_PLUGIN_HISTORY)
 void WebServer::historyEvent(HistoryData::StorageType type) {
-    if (std::none_of(webSocket.begin(), webSocket.end(), [](const auto& pair) { return pair.first == WebsocketType::History; }))
+    if (std::none_of(webSocket.begin(), webSocket.end(),
+                     [](const auto& pair) { return pair.first == WebsocketType::History; }))
         return;
 
     xSemaphoreTake(this->wsMutex, portMAX_DELAY);
     this->wsJson.clear();
 
     JsonObject obj = this->wsJson.to<JsonObject>();
-    switch(type) {
+    switch (type) {
         case HistoryData::StorageType::graphPower:
             obj["type"] = "graphPower";
             break;
@@ -636,7 +666,7 @@ void WebServer::historyEvent(HistoryData::StorageType type) {
     String json;
     serializeJson(this->wsJson, json);
     for (const auto& [type, clientId] : this->webSocket) {
-        if(WebsocketType::History == type)
+        if (WebsocketType::History == type)
             this->ws.text(clientId, json);
     }
 
@@ -644,14 +674,14 @@ void WebServer::historyEvent(HistoryData::StorageType type) {
 }
 #endif
 
-void WebServer::doUpdateBody(String filename, size_t index, uint8_t *data, size_t len, bool final) {
+void WebServer::doUpdateBody(String filename, size_t index, uint8_t* data, size_t len, bool final) {
     if (!index) {
         mApp->setUpdateState();
         this->httpQueue->prepareForOta();
         Log.info(DebugPrint::Function::System, "Update Start: %s", filename.c_str());
-        #ifndef ESP32
+#ifndef ESP32
         Update.runAsync(true);
-        #endif
+#endif
         if (!Update.begin((ESP.getFreeSketchSpace() - 0x1000) & 0xFFFFF000)) {
             Update.printError(Serial);
         }
@@ -668,8 +698,8 @@ void WebServer::doUpdateBody(String filename, size_t index, uint8_t *data, size_
     }
 }
 
-void WebServer::doUploadBody(String filename, size_t index, uint8_t *data, size_t len, bool final) {
-    if(filename.isEmpty()) {
+void WebServer::doUploadBody(String filename, size_t index, uint8_t* data, size_t len, bool final) {
+    if (filename.isEmpty()) {
         Log.error(DebugPrint::Function::System, "no file upload file given!");
         mUploadFail = true;
         mUploadFp.close();
@@ -678,8 +708,8 @@ void WebServer::doUploadBody(String filename, size_t index, uint8_t *data, size_
 
     if (!index) {
         mUploadFail = false; // reset
-        auto lock = LittleFs::instance().lock(portMAX_DELAY);
-        if(lock) {
+        auto lock   = LittleFs::instance().lock(portMAX_DELAY);
+        if (lock) {
             mUploadFp = LittleFS.open("/tmp.json", "w");
             if (!mUploadFp) {
                 Log.error(DebugPrint::Function::System, "can't open file!");
@@ -699,7 +729,7 @@ void WebServer::doUploadBody(String filename, size_t index, uint8_t *data, size_
         } else {
             {
                 auto lock = LittleFs::instance().lock(portMAX_DELAY);
-                if(lock)
+                if (lock)
                     LittleFS.remove("/tmp.json");
             }
             strncpy(mConfig->wifi.stationPwd, pwd, SettingWifi::MaxPasswordLength); // restore WiFi PWD
@@ -711,21 +741,25 @@ void WebServer::doUploadBody(String filename, size_t index, uint8_t *data, size_
     }
 }
 
-bool WebServer::checkProtection(AsyncWebServerRequest *request) {
-    if(mApp->isProtected(request->client()->remoteIP().toString().c_str(), "", true)) {
+bool WebServer::checkProtection(AsyncWebServerRequest* request) {
+    if (mApp->isProtected(request->client()->remoteIP().toString().c_str(), "", true)) {
         if ((mConfig->sys.protectionMask & SettingSystem::ProtectionMaskIndex) != SettingSystem::ProtectionMaskIndex) {
             request->redirect(F("/index"));
             return true;
-        } else if ((mConfig->sys.protectionMask & SettingSystem::ProtectionMaskLive) != SettingSystem::ProtectionMaskLive) {
+        } else if ((mConfig->sys.protectionMask & SettingSystem::ProtectionMaskLive) !=
+                   SettingSystem::ProtectionMaskLive) {
             request->redirect(F("/live"));
             return true;
-        } else if ((mConfig->sys.protectionMask & SettingSystem::ProtectionMaskHistory) != SettingSystem::ProtectionMaskHistory) {
+        } else if ((mConfig->sys.protectionMask & SettingSystem::ProtectionMaskHistory) !=
+                   SettingSystem::ProtectionMaskHistory) {
             request->redirect(F("/history"));
             return true;
-        } else if ((mConfig->sys.protectionMask & SettingSystem::ProtectionMaskSerial) != SettingSystem::ProtectionMaskSerial) {
+        } else if ((mConfig->sys.protectionMask & SettingSystem::ProtectionMaskSerial) !=
+                   SettingSystem::ProtectionMaskSerial) {
             request->redirect(F("/serial"));
             return true;
-        } else if ((mConfig->sys.protectionMask & SettingSystem::ProtectionMaskSystem) != SettingSystem::ProtectionMaskSystem) {
+        } else if ((mConfig->sys.protectionMask & SettingSystem::ProtectionMaskSystem) !=
+                   SettingSystem::ProtectionMaskSystem) {
             request->redirect(F("/system"));
             return true;
         } else {
@@ -737,56 +771,56 @@ bool WebServer::checkProtection(AsyncWebServerRequest *request) {
     return false;
 }
 
-void WebServer::getPage(AsyncWebServerRequest *request, uint16_t mask, const uint8_t *zippedHtml, uint32_t len) {
+void WebServer::getPage(AsyncWebServerRequest* request, uint16_t mask, const uint8_t* zippedHtml, uint32_t len) {
     if (CHECK_MASK(mConfig->sys.protectionMask, mask))
-        if(checkProtection(request))
+        if (checkProtection(request))
             return;
 
-    AsyncWebServerResponse *response = beginResponse(request, 200, F("text/html; charset=UTF-8"), zippedHtml, len);
+    AsyncWebServerResponse* response = beginResponse(request, 200, F("text/html; charset=UTF-8"), zippedHtml, len);
     response->addHeader(F("Content-Encoding"), "gzip");
     response->addHeader(F("content-type"), "text/html; charset=UTF-8");
-    if(request->hasParam("v"))
+    if (request->hasParam("v"))
         response->addHeader(F("Cache-Control"), F("max-age=604800"));
     request->send(response);
 }
 
-void WebServer::onUpdate(AsyncWebServerRequest *request) {
+void WebServer::onUpdate(AsyncWebServerRequest* request) {
     getPage(request, SettingSystem::ProtectionMaskUpdate, update_html, update_html_len);
 }
 
-void WebServer::doUpdate(AsyncWebServerRequest *request) {
+void WebServer::doUpdate(AsyncWebServerRequest* request) {
     String txt;
     if (Update.hasError())
         txt = "failed";
     else
         txt = "success";
 
-    AsyncWebServerResponse *response = request->beginResponse(200, F("text/plain"), txt);
+    AsyncWebServerResponse* response = request->beginResponse(200, F("text/plain"), txt);
     response->addHeader("Connection", "close");
     request->send(response);
 }
 
-void WebServer::doUpload(AsyncWebServerRequest *request) {
+void WebServer::doUpload(AsyncWebServerRequest* request) {
     String txt;
     if (mUploadFail)
         txt = "failed";
     else
         txt = "success";
 
-    AsyncWebServerResponse *response = request->beginResponse(200, F("text/plain"), txt);
+    AsyncWebServerResponse* response = request->beginResponse(200, F("text/plain"), txt);
     response->addHeader("Connection", "close");
     request->send(response);
 }
 
-void WebServer::onIndex(AsyncWebServerRequest *request, bool checkAp) {
-    if(!mApp->isNetworkConnected([](String ip) {}) && checkAp) {
+void WebServer::onIndex(AsyncWebServerRequest* request, bool checkAp) {
+    if (!mApp->isNetworkConnected([](String ip) {}) && checkAp) {
         onWizard(request);
         return;
     }
     getPage(request, SettingSystem::ProtectionMaskIndex, index_html, index_html_len);
 }
 
-void WebServer::onLogin(AsyncWebServerRequest *request) {
+void WebServer::onLogin(AsyncWebServerRequest* request) {
     Log.verbose(DebugPrint::Function::Web, "onLogin");
 
     if (request->args() > 0) {
@@ -796,10 +830,10 @@ void WebServer::onLogin(AsyncWebServerRequest *request) {
             return;
         } else {
             Inverter* iv = mSys->findInverterById(0);
-            if(nullptr != iv) {
+            if (nullptr != iv) {
                 String arg = request->arg("pwd");
                 arg.toLowerCase();
-                if(String(iv->info.serial.u64, HEX) == arg.c_str()) {
+                if (String(iv->info.serial.u64, HEX) == arg.c_str()) {
                     mApp->unlock(request->client()->remoteIP().toString().c_str(), true);
                     request->redirect("/index");
                     return;
@@ -808,25 +842,27 @@ void WebServer::onLogin(AsyncWebServerRequest *request) {
         }
     }
 
-    AsyncWebServerResponse *response = beginResponse(request, 200, F("text/html; charset=UTF-8"), login_html, login_html_len);
+    AsyncWebServerResponse* response =
+        beginResponse(request, 200, F("text/html; charset=UTF-8"), login_html, login_html_len);
     response->addHeader(F("Content-Encoding"), "gzip");
     request->send(response);
 }
 
-void WebServer::onLogout(AsyncWebServerRequest *request) {
+void WebServer::onLogout(AsyncWebServerRequest* request) {
     Log.verbose(DebugPrint::Function::Web, "onLogout");
 
     checkProtection(request);
     mApp->lock(true);
 
-    AsyncWebServerResponse *response = beginResponse(request, 200, F("text/html; charset=UTF-8"), visualization_html, visualization_html_len);
+    AsyncWebServerResponse* response =
+        beginResponse(request, 200, F("text/html; charset=UTF-8"), visualization_html, visualization_html_len);
     response->addHeader(F("Content-Encoding"), "gzip");
     request->send(response);
 }
 
-void WebServer::onColor(AsyncWebServerRequest *request) {
+void WebServer::onColor(AsyncWebServerRequest* request) {
     Log.verbose(DebugPrint::Function::Web, "onColor");
-    AsyncWebServerResponse *response;
+    AsyncWebServerResponse* response;
     if (mConfig->sys.darkMode)
         response = beginResponse(request, 200, F("text/css"), colorDark_css, colorDark_css_len);
     else
@@ -835,7 +871,7 @@ void WebServer::onColor(AsyncWebServerRequest *request) {
     /*response->addHeader(F("Accept-Ranges"), "bytes");
     response->addHeader(F("Cache-Control"), F("public, max-age=604800"));
     response->addHeader(F("etag"), (mConfig->sys.darkMode ? colorDark_css_sha256 : colorBright_css_sha256));*/
-    if(request->hasParam("v")) {
+    if (request->hasParam("v")) {
         response->addHeader(F("Cache-Control"), F("max-age=604800"));
     }
     request->send(response);
@@ -848,181 +884,188 @@ void WebServer::onColor(AsyncWebServerRequest *request) {
     }*/
 }
 
-void WebServer::onCss(AsyncWebServerRequest *request) {
+void WebServer::onCss(AsyncWebServerRequest* request) {
     Log.verbose(DebugPrint::Function::Web, "onCss");
-    AsyncWebServerResponse *response = beginResponse(request, 200, F("text/css"), style_css, style_css_len);
+    AsyncWebServerResponse* response = beginResponse(request, 200, F("text/css"), style_css, style_css_len);
     response->addHeader(F("Content-Encoding"), "gzip");
-    if(request->hasParam("v")) {
+    if (request->hasParam("v")) {
         response->addHeader(F("Cache-Control"), F("max-age=604800"));
     }
     request->send(response);
 }
 
-void WebServer::onApiJs(AsyncWebServerRequest *request) {
-    AsyncWebServerResponse *response = beginResponse(request, 200, F("text/javascript"), api_js, api_js_len);
+void WebServer::onApiJs(AsyncWebServerRequest* request) {
+    AsyncWebServerResponse* response = beginResponse(request, 200, F("text/javascript"), api_js, api_js_len);
     response->addHeader(F("Content-Encoding"), "gzip");
-    if(request->hasParam("v"))
+    if (request->hasParam("v"))
         response->addHeader(F("Cache-Control"), F("max-age=604800"));
     request->send(response);
 }
 
-void WebServer::onGridInfoJson(AsyncWebServerRequest *request) {
-    AsyncWebServerResponse *response = beginResponse(request, 200, F("application/json; charset=utf-8"), grid_info_json, grid_info_json_len);
+void WebServer::onGridInfoJson(AsyncWebServerRequest* request) {
+    AsyncWebServerResponse* response =
+        beginResponse(request, 200, F("application/json; charset=utf-8"), grid_info_json, grid_info_json_len);
     response->addHeader(F("Content-Encoding"), "gzip");
-    if(request->hasParam("v"))
+    if (request->hasParam("v"))
         response->addHeader(F("Cache-Control"), F("max-age=604800"));
     request->send(response);
 }
 
-void WebServer::onZonesJson(AsyncWebServerRequest *request) {
-    AsyncWebServerResponse *response = beginResponse(request, 200, F("application/json; charset=utf-8"), zones_json, zones_json_len);
+void WebServer::onZonesJson(AsyncWebServerRequest* request) {
+    AsyncWebServerResponse* response =
+        beginResponse(request, 200, F("application/json; charset=utf-8"), zones_json, zones_json_len);
     response->addHeader(F("Content-Encoding"), "gzip");
-    if(request->hasParam("v"))
+    if (request->hasParam("v"))
         response->addHeader(F("Cache-Control"), F("max-age=604800"));
     request->send(response);
 }
 
-void WebServer::onFavicon(AsyncWebServerRequest *request) {
+void WebServer::onFavicon(AsyncWebServerRequest* request) {
     static const char favicon_type[] PROGMEM = "image/x-icon";
-    AsyncWebServerResponse *response = beginResponse(request, 200, favicon_type, favicon_ico, favicon_ico_len);
+    AsyncWebServerResponse* response         = beginResponse(request, 200, favicon_type, favicon_ico, favicon_ico_len);
     response->addHeader(F("Content-Encoding"), "gzip");
     response->addHeader(F("Cache-Control"), F("max-age=604800"));
     request->send(response);
 }
 
-void WebServer::showNotFound(AsyncWebServerRequest *request) {
+void WebServer::showNotFound(AsyncWebServerRequest* request) {
     checkProtection(request);
-    //DBGPRINTLN(request->url());
+    // DBGPRINTLN(request->url());
     request->redirect("/wizard");
 }
 
-void WebServer::onReboot(AsyncWebServerRequest *request) {
+void WebServer::onReboot(AsyncWebServerRequest* request) {
     mApp->setRebootFlag();
-    AsyncWebServerResponse *response = beginResponse(request, 200, F("text/html; charset=UTF-8"), system_html, system_html_len);
+    AsyncWebServerResponse* response =
+        beginResponse(request, 200, F("text/html; charset=UTF-8"), system_html, system_html_len);
     response->addHeader(F("Content-Encoding"), "gzip");
     request->send(response);
 }
 
-void WebServer::showHtml(AsyncWebServerRequest *request) {
+void WebServer::showHtml(AsyncWebServerRequest* request) {
     checkProtection(request);
 
-    AsyncWebServerResponse *response = beginResponse(request, 200, F("text/html; charset=UTF-8"), system_html, system_html_len);
+    AsyncWebServerResponse* response =
+        beginResponse(request, 200, F("text/html; charset=UTF-8"), system_html, system_html_len);
     response->addHeader(F("Content-Encoding"), "gzip");
     request->send(response);
 }
 
-void WebServer::onSetup(AsyncWebServerRequest *request) {
+void WebServer::onSetup(AsyncWebServerRequest* request) {
     getPage(request, SettingSystem::ProtectionMaskSetup, setup_html, setup_html_len);
 }
 
-void WebServer::onWizard(AsyncWebServerRequest *request) {
-    #if defined(ETHERNET)
-    if(mConfig->eth.enabled) {
+void WebServer::onWizard(AsyncWebServerRequest* request) {
+#if defined(ETHERNET)
+    if (mConfig->eth.enabled) {
         getPage(request, SettingSystem::ProtectionMaskIndex, index_html, index_html_len);
         return;
     }
-    #endif
+#endif
 
-    AsyncWebServerResponse *response = beginResponse(request, 200, F("text/html; charset=UTF-8"), wizard_html, wizard_html_len);
+    AsyncWebServerResponse* response =
+        beginResponse(request, 200, F("text/html; charset=UTF-8"), wizard_html, wizard_html_len);
     response->addHeader(F("Content-Encoding"), "gzip");
     response->addHeader(F("content-type"), "text/html; charset=UTF-8");
     request->send(response);
 }
 
-void WebServer::onLive(AsyncWebServerRequest *request) {
+void WebServer::onLive(AsyncWebServerRequest* request) {
     getPage(request, SettingSystem::ProtectionMaskLive, visualization_html, visualization_html_len);
 }
 
 #if defined(ENABLE_PLUGIN_HISTORY)
-void WebServer::onHistory(AsyncWebServerRequest *request) {
+void WebServer::onHistory(AsyncWebServerRequest* request) {
     getPage(request, SettingSystem::ProtectionMaskHistory, history_html, history_html_len);
 }
 #endif
 
 #if defined(ENABLE_PLUGIN_ZEROEXPORT)
-void WebServer::onZeroExport(AsyncWebServerRequest *request) {
+void WebServer::onZeroExport(AsyncWebServerRequest* request) {
     getPage(request, SettingSystem::ProtectionMaskLive, zeroexport_html, zeroexport_html_len);
 }
 #endif
 
 #if defined(ENABLE_PLUGIN_POWERMETER)
-void WebServer::onPowermeter(AsyncWebServerRequest *request) {
+void WebServer::onPowermeter(AsyncWebServerRequest* request) {
     getPage(request, SettingSystem::ProtectionMaskLive, powermeter_html, powermeter_html_len);
 }
 #endif
 
 #if defined(ENABLE_PLUGIN_CONSUMER)
-void WebServer::onConsumer(AsyncWebServerRequest *request) {
+void WebServer::onConsumer(AsyncWebServerRequest* request) {
     getPage(request, SettingSystem::ProtectionMaskLive, consumer_html, consumer_html_len);
 }
 #endif
 
 #if defined(ENABLE_PLUGIN_BATTERY)
-void WebServer::onBattery(AsyncWebServerRequest *request) {
+void WebServer::onBattery(AsyncWebServerRequest* request) {
     getPage(request, SettingSystem::ProtectionMaskLive, battery_html, battery_html_len);
 }
 #endif
 
 #if defined(ENABLE_PLUGIN_FORECAST)
-void WebServer::onForecast(AsyncWebServerRequest *request) {
+void WebServer::onForecast(AsyncWebServerRequest* request) {
     getPage(request, SettingSystem::ProtectionMaskLive, forecast_html, forecast_html_len);
 }
 #endif
 
 #if defined(ENABLE_PLUGIN_CASHFLOW)
-void WebServer::onCashflow(AsyncWebServerRequest *request) {
+void WebServer::onCashflow(AsyncWebServerRequest* request) {
     getPage(request, SettingSystem::ProtectionMaskLive, cashflow_html, cashflow_html_len);
 }
 #endif
 
-void WebServer::onAbout(AsyncWebServerRequest *request) {
-    AsyncWebServerResponse *response = beginResponse(request, 200, F("text/html; charset=UTF-8"), about_html, about_html_len);
+void WebServer::onAbout(AsyncWebServerRequest* request) {
+    AsyncWebServerResponse* response =
+        beginResponse(request, 200, F("text/html; charset=UTF-8"), about_html, about_html_len);
     response->addHeader(F("Content-Encoding"), "gzip");
     response->addHeader(F("content-type"), "text/html; charset=UTF-8");
-    if(request->hasParam("v")) {
+    if (request->hasParam("v")) {
         response->addHeader(F("Cache-Control"), F("max-age=604800"));
     }
 
     request->send(response);
 }
 
-void WebServer::onDebug(AsyncWebServerRequest *request) {
-    AsyncWebServerResponse *response = request->beginResponse(200, F("text/html; charset=UTF-8"), "ok");
+void WebServer::onDebug(AsyncWebServerRequest* request) {
+    AsyncWebServerResponse* response = request->beginResponse(200, F("text/html; charset=UTF-8"), "ok");
     /*if(request->hasParam("n")) {
         messNum = request->getParam("n")->value().toInt();
         Timer.resetTickerByName("mess");
 
         Timer.everySec([this]() {
             for(int i = 0; i < messNum; i++) {
-                Log.info(DebugPrint::Function::System, "Long debug Log-Message to check webserial or stress it ... number #%3d", i);
-                yield();
+                Log.info(DebugPrint::Function::System, "Long debug Log-Message to check webserial or stress it ...
+    number #%3d", i); yield();
             }
         }, "mess");
     }*/
     request->send(response);
 }
 
-void WebServer::onSerial(AsyncWebServerRequest *request) {
+void WebServer::onSerial(AsyncWebServerRequest* request) {
     getPage(request, SettingSystem::ProtectionMaskSerial, serial_html, serial_html_len);
 }
 
-void WebServer::onSystem(AsyncWebServerRequest *request) {
+void WebServer::onSystem(AsyncWebServerRequest* request) {
     getPage(request, SettingSystem::ProtectionMaskSystem, system_html, system_html_len);
 }
 
-AsyncWebServerResponse* WebServer::beginResponse(AsyncWebServerRequest *request, int code, const String& contentType, const uint8_t * content, size_t len, AwsTemplateProcessor callback) {
-    #if defined(ESP32)
-        return request->beginResponse(code, contentType, content, len);
-    #else
-        return request->beginResponse_P(code, contentType, content, len);
-    #endif
+AsyncWebServerResponse* WebServer::beginResponse(AsyncWebServerRequest* request, int code, const String& contentType,
+                                                 const uint8_t* content, size_t len, AwsTemplateProcessor callback) {
+#if defined(ESP32)
+    return request->beginResponse(code, contentType, content, len);
+#else
+    return request->beginResponse_P(code, contentType, content, len);
+#endif
 }
 
 void WebServer::onInverterUpdate(std::map<DataManagement::SubscriptionTopic, DataManagement::DataPoint>&& data) {
     // check if websocket is active
-    if(this->webSocket.end() == std::find_if(this->webSocket.begin(), this->webSocket.end(), [](const auto& pair) {
-        return ((pair.first == WebsocketType::Live) || (pair.first == WebsocketType::ZeroExport));
-    }))
+    if (this->webSocket.end() == std::find_if(this->webSocket.begin(), this->webSocket.end(), [](const auto& pair) {
+            return ((pair.first == WebsocketType::Live) || (pair.first == WebsocketType::ZeroExport));
+        }))
         return;
 
     xSemaphoreTake(this->wsMutex, portMAX_DELAY);
@@ -1030,7 +1073,7 @@ void WebServer::onInverterUpdate(std::map<DataManagement::SubscriptionTopic, Dat
     while (it != data.end()) {
         this->wsJson.clear();
         JsonObject dataObj = this->wsJson["data"].to<JsonObject>();
-        size_t entries = 0;
+        size_t entries     = 0;
 
         while (it != data.end()) {
             if (entries > 100) { // ~1.5kB junks
@@ -1041,7 +1084,7 @@ void WebServer::onInverterUpdate(std::map<DataManagement::SubscriptionTopic, Dat
             const auto& [topic, point] = *it;
 
             String idKey = String(topic.index);
-            if(topic.category == static_cast<uint8_t>(DataManagement::SubscriptionTopic::Category::InverterSum))
+            if (topic.category == static_cast<uint8_t>(DataManagement::SubscriptionTopic::Category::InverterSum))
                 idKey = "total";
 
             JsonArray idArray;
@@ -1055,10 +1098,9 @@ void WebServer::onInverterUpdate(std::map<DataManagement::SubscriptionTopic, Dat
             e.add(topic.subCategory);
             e.add(round(point.value * 1000) / 1000.0);
 
-            if ((topic.field == static_cast<uint8_t>(AhoyLib::InverterField::MaxTemperature))
-                || (topic.field == static_cast<uint8_t>(AhoyLib::InverterField::MaxPower))
-                || (topic.field == static_cast<uint8_t>(AhoyLib::InverterField::LastHeartbeat)))
-            {
+            if ((topic.field == static_cast<uint8_t>(AhoyLib::InverterField::MaxTemperature)) ||
+                (topic.field == static_cast<uint8_t>(AhoyLib::InverterField::MaxPower)) ||
+                (topic.field == static_cast<uint8_t>(AhoyLib::InverterField::LastHeartbeat))) {
                 e.add(point.lastChangeTimestamp);
             }
 
@@ -1070,35 +1112,43 @@ void WebServer::onInverterUpdate(std::map<DataManagement::SubscriptionTopic, Dat
         String json;
         serializeJson(this->wsJson, json);
         for (const auto& [type, clientId] : this->webSocket) {
-            if (WebsocketType::Live == type) this->ws.text(clientId, json);
+            if (WebsocketType::Live == type)
+                this->ws.text(clientId, json);
         }
     }
 
     xSemaphoreGive(this->wsMutex);
 
-    #if defined(ENABLE_PLUGIN_ZEROEXPORT)
+#if defined(ENABLE_PLUGIN_ZEROEXPORT)
     payloadEventZeroExport();
-    #endif
+#endif
 }
 
 void WebServer::onDashboardUpdate(std::map<DataManagement::SubscriptionTopic, DataManagement::DataPoint>&& data) {
     // check if websocket is active
-    if(this->webSocket.end() == std::find_if(this->webSocket.begin(), this->webSocket.end(), [](const auto& pair) { return pair.first == WebsocketType::Dashboard; }))
+    if (this->webSocket.end() == std::find_if(this->webSocket.begin(), this->webSocket.end(),
+                                              [](const auto& pair) { return pair.first == WebsocketType::Dashboard; }))
+        return;
+
+    if (data.size() == 0)
         return;
 
     xSemaphoreTake(this->wsMutex, portMAX_DELAY);
 
     this->wsJson.clear();
-    for(auto& [topic, point] : data) {
+    for (auto& [topic, point] : data) {
         char key[16];
         char type = 'h'; // heartbeat, default
-        if(topic.field == (uint8_t)AhoyLib::InverterField::Power) type = 'p';
-        else if(topic.field == (uint8_t)AhoyLib::InverterField::YieldDay) type = 'y';
-        else if(topic.field == (uint8_t)AhoyLib::InverterField::PowerState) type = 's';
+        if (topic.field == (uint8_t)AhoyLib::InverterField::Power)
+            type = 'p';
+        else if (topic.field == (uint8_t)AhoyLib::InverterField::YieldDay)
+            type = 'y';
+        else if (topic.field == (uint8_t)AhoyLib::InverterField::PowerState)
+            type = 's';
 
         snprintf(key, sizeof(key), "%c%.d", type, topic.index);
 
-        if(type != 'h')
+        if (type != 'h')
             this->wsJson[key] = round(point.value * 1000) / 1000.0;
         else
             this->wsJson[key] = point.lastChangeTimestamp;
@@ -1107,7 +1157,8 @@ void WebServer::onDashboardUpdate(std::map<DataManagement::SubscriptionTopic, Da
     String json;
     serializeJson(this->wsJson, json);
     for (const auto& [type, clientId] : this->webSocket) {
-        if (WebsocketType::Dashboard == type) this->ws.text(clientId, json);
+        if (WebsocketType::Dashboard == type)
+            this->ws.text(clientId, json);
     }
 
     xSemaphoreGive(this->wsMutex);

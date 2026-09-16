@@ -11,18 +11,15 @@
 #include "defines.h"
 #include "config/config.h"
 
-#define VERSION_MAJOR       0
-#define VERSION_MINOR       9
-#define VERSION_PATCH       0
-#define VERSION_DEV         611
+#define VERSION_MAJOR 0
+#define VERSION_MINOR 9
+#define VERSION_PATCH 0
+#define VERSION_DEV 612
 
-#define STRINGIFY(x)        #x
-#define TOSTRING(x)         STRINGIFY(x)
+#define STRINGIFY(x) #x
+#define TOSTRING(x) STRINGIFY(x)
 
-#define VERSION_STRING \
-    TOSTRING(VERSION_MAJOR) "." \
-    TOSTRING(VERSION_MINOR) "." \
-    TOSTRING(VERSION_PATCH) "." \
-    TOSTRING(VERSION_DEV)
+#define VERSION_STRING                                                                                                 \
+    TOSTRING(VERSION_MAJOR) "." TOSTRING(VERSION_MINOR) "." TOSTRING(VERSION_PATCH) "." TOSTRING(VERSION_DEV)
 
 #endif /*__VERSION_HPP__*/
