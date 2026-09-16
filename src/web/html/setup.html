@@ -348,7 +348,7 @@ Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
                 }
                 /*ENDIF_ESP32*/
 
-                var ser = ml("input", {id: "sn", class: "text", type: "text", pattern: "[0-9a-fA-F]{12}", value: obj.sn});
+                var ser = ml("input", {id: "sn", class: "text", type: "text", pattern: "(?:[0-9a-fA-F]{12}|A[0-9A-HJ-NPR-Y]{8})", maxlength: 12, value: obj.sn});
 
                 let warn = []
                 let warnings = []
@@ -455,6 +455,11 @@ Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
                 ser.dispatchEvent(new Event('change'));
 
                 function save(pos, newIv) {
+                    if(!ser.checkValidity()) {
+                        ser.reportValidity()
+                        return
+                    }
+
                     let sn = get("sn")
                     if(sn[0] == 'A')
                         sn = convHerf(sn)

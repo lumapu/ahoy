@@ -16,7 +16,6 @@ def main(target, source, env):
         file_path.parent.mkdir(parents=True, exist_ok=True)
         file_path.write_text("{}")
         created_file = True
-        print(f"[BuildFactory] {file_path} wurde temporär angelegt.")
 
     try:
         buildFactory(env)
@@ -25,7 +24,6 @@ def main(target, source, env):
         if created_file:
             if file_path.exists():
                 file_path.unlink()
-                print(f"[BuildFactory] {file_path} wurde wieder gelöscht.")
             
             try:
                 file_path.parent.rmdir()

@@ -247,30 +247,31 @@ def get_git_sha():
         return "0000000"
 
 
-
 def read_version(path, full=False):
     with open(path, "r") as f:
-        lines = f.readlines()
+        content = f.read()
 
-    version = ""
-    search_keys = ["_MAJOR", "_MINOR", "_PATCH", "_DEV"]
+    major = re.search(r'#define\s+VERSION_MAJOR\s+(\d+)', content)
+    minor = re.search(r'#define\s+VERSION_MINOR\s+(\d+)', content)
+    patch = re.search(r'#define\s+VERSION_PATCH\s+(\d+)', content)
+    dev = re.search(r'#define\s+VERSION_DEV\s+(\d+)', content)
 
-    if full:
-        version = date.today().strftime("%y%m%d") + "_ahoy_"
+    v_major = major.group(1) if major else "0"
+    v_minor = minor.group(1) if minor else "0"
+    v_patch = patch.group(1) if patch else "0"
+    v_dev = dev.group(1) if dev else "0"
 
-    for line in lines:
-        if "VERSION_" in line:
-            for key in search_keys:
-                idx = line.find(key)
-                if idx != -1:
-                    version += line[idx + 13:].strip() + "."
-
-    version = version.rstrip(".")
+    version_parts = [v_major, v_minor, v_patch, v_dev]
+    version_core = ".".join(version_parts)
 
     if full:
-        version += f"_{get_git_sha()}"
+        today_str = date.today().strftime("%y%m%d")
+        version = f"{today_str}_ahoy_{version_core}_{get_git_sha()}"
+    else:
+        version = version_core
 
     return version
+
 
 
 def parse_lib_dep(dep: str):

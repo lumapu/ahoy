@@ -3,6 +3,7 @@ import shutil
 import gzip
 from datetime import date
 import sys
+import re
 
 def genOtaBin(path):
     arr = []
@@ -34,21 +35,24 @@ def gzip_bin(bin_file, gzip_file):
             shutil.copyfileobj(fp, f)
 
 def getVersion(path_define):
-    f = open(path_define, "r")
-    lines = f.readlines()
-    f.close()
+    with open(path_define, "r") as f:
+        content = f.read()
 
     today = date.today()
-    search = ["_MAJOR", "_MINOR", "_PATCH"]
     version = today.strftime("%y%m%d") + "_ahoy_"
     versionnumber = "ahoy_v"
-    for line in lines:
-        if(line.find("#define VERSION_") != -1):
-            for s in search:
-                p = line.find(s)
-                if(p != -1):
-                    version += line[p+13:].rstrip() + "."
-                    versionnumber += line[p+13:].rstrip() + "."
+
+    major = re.search(r'#define\s+VERSION_MAJOR\s+(\d+)', content)
+    minor = re.search(r'#define\s+VERSION_MINOR\s+(\d+)', content)
+    patch = re.search(r'#define\s+VERSION_PATCH\s+(\d+)', content)
+
+    if major and minor and patch:
+        v_str = f"{major.group(1)}.{minor.group(1)}.{patch.group(1)}."
+        version += v_str
+        versionnumber += v_str
+    else:
+        version += "0.0.0."
+        versionnumber += "0.0.0."
 
     return [version, versionnumber]
 
