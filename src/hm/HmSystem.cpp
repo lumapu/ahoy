@@ -225,6 +225,14 @@ void HmSystem::calcNextZeroTrigger() {
 void HmSystem::zeroIvValues() {
     this->maxPower.reset();
 
+    // reset aggregated daily max AC power independently of inverter availability
+    DataManagement::SubscriptionTopic maxPowerTopic(
+        static_cast<uint8_t>(DataManagement::SubscriptionTopic::Category::InverterSum),
+        static_cast<uint8_t>(AhoyLib::InverterCategory::AcChannel),
+        static_cast<uint8_t>(AhoyLib::InverterField::MaxPower),
+        0);
+    Data.set(maxPowerTopic, 0.0f, DataManagement::DataRegistry::DefaultTtlInverterData);
+
     // set values to zero, except yield total
     loopThroughInverters([this](Inverter* iv) {
         if (!iv->enable)

@@ -6,23 +6,27 @@ import shutil
 Import("env")
 
 def readVersion(defines):
-    f = open(defines, "r")
-    lines = f.readlines()
-    f.close()
+    with open(defines, "r") as f:
+        lines = f.readlines()
 
     today = date.today()
-    search = ["_MAJOR", "_MINOR", "_PATCH", "_DEV"]
-    version = today.strftime("%y%m%d") + "_ahoy_"
-    versionnumber = ""# "ahoy_v"
-    for line in lines:
-        if(line.find("#define VERSION_") != -1):
-            for s in search:
-                p = line.find(s)
-                if(p != -1):
-                    version += line[p+13:].rstrip() + "."
-                    versionnumber += line[p+13:].rstrip() + "."
+    values = {}
 
-    return [versionnumber[:-1], version[:-1]]
+    for line in lines:
+        parts = line.strip().split()
+        if len(parts) >= 3 and parts[0] == "#define":
+            if parts[1] in ("VERSION_MAJOR", "VERSION_MINOR", "VERSION_PATCH", "VERSION_DEV"):
+                values[parts[1]] = parts[2]
+
+    required = ("VERSION_MAJOR", "VERSION_MINOR", "VERSION_PATCH", "VERSION_DEV")
+    missing = [key for key in required if key not in values]
+    if missing:
+        raise RuntimeError("missing version defines: " + ", ".join(missing))
+
+    versionnumber = ".".join(values[key] for key in required)
+    version = today.strftime("%y%m%d") + "_ahoy_" + versionnumber
+
+    return [versionnumber, version]
 
 def get_git_sha():
     try:
