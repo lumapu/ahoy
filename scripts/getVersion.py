@@ -84,7 +84,7 @@ def renameFw(path_define, env):
 
     if env.endswith("_factory"):
         os.rename("src/.pio/build/" + fname, dst + fname)
-    else
+    else:
         os.rename("src/.pio/build/" + env + "/firmware.bin", dst + fname)
     os.rename("src/.pio/build/" + env + "/firmware.elf.7z", dst + fname[:-3] + "elf.7z")
 
