@@ -27,15 +27,6 @@ def merge_bins(env):
     if env['PIOENV'][:13] == "esp32_wroom32":
         BOOTLOADER_OFFSET = 0x1000
 
-    flash_size = int(env.BoardConfig().get("upload.maximum_size", "1310720")) # 0x140000
-    app0_offset = 0x10000
-
-    littlefs_offset = 0x3d0000 #4MB
-    if flash_size == 0x3e0000: #8MB
-        littlefs_offset = 0x7d0000
-    elif flash_size == 0x7e0000: # 16MB
-        littlefs_offset = 0xfd0000
-
     # save current wd
     start = os.getcwd()
     print(f"directory: {start}")
@@ -50,9 +41,6 @@ def merge_bins(env):
     with open("firmware.bin", "rb") as firmware_file:
         firmware_data = firmware_file.read()
 
-    with open("littlefs.bin", "rb") as littlefs_file:
-        littlefs_data = littlefs_file.read()
-
     with open("firmware.factory.bin", "wb") as merged_file:
         merged_file.write(b'\xFF' * BOOTLOADER_OFFSET)
         merged_file.write(bootloader_data)
@@ -63,17 +51,12 @@ def merge_bins(env):
         merged_file.write(b'\xFF' * (FIRMWARE_OFFSET - (PARTITIONS_OFFSET + len(partitions_data))))
         merged_file.write(firmware_data)
 
-        merged_file.write(b'\xFF' * (littlefs_offset - (FIRMWARE_OFFSET + len(firmware_data))))
-        merged_file.write(littlefs_data)
-
     os.chdir(start)
 
 def main(target, source, env):
-    build_littlefs(env)
     merge_bins(env)
 
 def buildFactory(env):
-    build_littlefs(env)
     merge_bins(env)
 
 # ensure that script is called once firmeware was compiled
