@@ -31,7 +31,7 @@ def copyFactoryArtifact(env):
     version = ".".join(values[key] for key in required)
     name = date.today().strftime("%y%m%d") + "_ahoy_" + version + "_" + sha + "_" + env["PIOENV"] + ".bin"
     source = Path(".pio/build") / env["PIOENV"] / "firmware.factory.bin"
-    target = Path(".pio") / name
+    target = Path(".pio/build") / name
 
     if not source.is_file():
         raise RuntimeError("factory binary not found: " + str(source))
