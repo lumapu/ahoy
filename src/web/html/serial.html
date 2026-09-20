@@ -317,6 +317,8 @@ Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
 
                 if(o.level === "E") col = "#f00";
                 if(o.level === "W") col = "#ff0";
+                if(msg.includes("ACK received")) col = "#9f9";
+                if(msg.includes("ACK missing")) col = "#f66";
                 return col
             }
 
