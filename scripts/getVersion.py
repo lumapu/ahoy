@@ -82,11 +82,11 @@ def renameFw(path_define, env):
     dst = "firmware/" + fwDir
     fname = version[:-1] + "_" + sha + "_" + env + ".bin"
 
-    if !env.endswith("factory.bin")
+    if not env.endswith("factory.bin")
         os.rename("src/.pio/build/" + env + "/firmware.bin", dst + fname)
     os.rename("src/.pio/build/" + env + "/firmware.elf.7z", dst + fname[:-3] + "elf.7z")
 
-    if !env.endswith("factory.bin"):
+    if not env.endswith("factory.bin"):
         if env.startswith("esp32") or env.startswith("open") or env.startswith("fusion"):
             os.rename("src/.pio/build/" + env + "/bootloader.bin", dst + "bootloader.bin")
             os.rename("src/.pio/build/" + env + "/partitions.bin", dst + "partitions.bin")
