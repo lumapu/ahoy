@@ -18,6 +18,7 @@
 #include "hm/AhoyAlarmParser.hpp"
 #include "utils/helper.h"
 #include "utils/Scheduler.hpp"
+#include "utils/HttpClient/HttpClientQueue.hpp"
 #include "lang.h"
 #include "version.h"
 #include "dataManager/Subscriber/RestApiHelper.hpp"

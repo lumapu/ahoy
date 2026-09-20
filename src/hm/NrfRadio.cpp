@@ -186,8 +186,15 @@ void NrfRadio::innerLoop() {
             }
 
             this->nrfIsInRxMode = true;
-            if(tx_ok)
+            const uint8_t hwAttempts = tx_ok ? std::min<uint8_t>(this->nrf24->getARC() + 1, 16) : 16;
+            if(tx_ok) {
                 this->lastIv->mAckCount++;
+                Log.info(DebugPrint::Function::Inverter, "(#%d) ACK received | ATT=%u/16 CH=%02u",
+                    this->lastIv->getIndex(), hwAttempts, mRfChLst[this->txChannelIndex]);
+            } else {
+                Log.warn(DebugPrint::Function::Inverter, "(#%d) ACK missing | ATT=%u/16 CH=%02u",
+                    this->lastIv->getIndex(), hwAttempts, mRfChLst[this->txChannelIndex]);
+            }
 
             this->rxOffset = this->lastIv->info.generation == AhoyLib::Generation::HM ? 3 : 2; // holds the default channel offset between tx and rx channel (nRF only)
             this->rxChannelIndex = (this->txChannelIndex + this->rxOffset) % RfChannels;
