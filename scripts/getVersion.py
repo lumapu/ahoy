@@ -82,16 +82,17 @@ def renameFw(path_define, env):
     dst = "firmware/" + fwDir
     fname = version[:-1] + "_" + sha + "_" + env + ".bin"
 
-    os.rename("src/.pio/build/" + env + "/firmware.bin", dst + fname)
+    if env.endswith("_factory"):
+        os.rename("src/.pio/" + fname, dst + fname)
+    else:
+        os.rename("src/.pio/build/" + env + "/firmware.bin", dst + fname)
     os.rename("src/.pio/build/" + env + "/firmware.elf.7z", dst + fname[:-3] + "elf.7z")
 
-    if env.startswith("esp32") or env.startswith("open") or env.startswith("fusion"):
-        os.rename("src/.pio/build/" + env + "/bootloader.bin", dst + "bootloader.bin")
-        os.rename("src/.pio/build/" + env + "/partitions.bin", dst + "partitions.bin")
-        genOtaBin(dst)
-
-    if env[:7] == "esp8285":
-        gzip_bin(dst + fname, dst + fname[:-4] + ".gz")
+    if not env.endswith("_factory"):
+        if env.startswith("esp32") or env.startswith("open") or env.startswith("fusion"):
+            os.rename("src/.pio/build/" + env + "/bootloader.bin", dst + "bootloader.bin")
+            os.rename("src/.pio/build/" + env + "/partitions.bin", dst + "partitions.bin")
+            genOtaBin(dst)
 
 if len(sys.argv) == 1:
     print("name=" + getVersion("src/version.h")[1][:-1])

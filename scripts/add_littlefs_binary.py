@@ -29,11 +29,7 @@ def merge_bins(env):
 
     # save current wd
     start = os.getcwd()
-    print(f"directory: {start}")
     os.chdir('.pio/build/' + env['PIOENV'] + '/')
-    
-    files = os.listdir('.')
-    print(f"Content of {os.getcwd()}: {files}")
 
     with open("bootloader.bin", "rb") as bootloader_file:
         bootloader_data = bootloader_file.read()
