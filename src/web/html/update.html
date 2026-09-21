@@ -179,22 +179,19 @@ Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
                     row("{#INSTALLED_VERSION}", ml("input", {type: "text", readonly: true, value: state.installedVersion})),
                     row("{#NEW_VERSION}", select(null, versions[0], versions, {id: "sv", onchange: (e) => {
                         renderLanguageSelect(e.target.value)
-                    }}))
+                    }})),
+                    ml("div", {id: "language_select"}),
+                    row("", ml("input", {type: "button", value: "{#BTN_UPDATE}", onclick: () => { startOnlineUpdate() }}))
                 )
                 renderLanguageSelect(versions[0][0])
             }
 
             function renderLanguageSelect(v) {
                 const languages = Object.keys(state.versionInfo[v]).flatMap(l => [[l, l]])
-                const lang = document.getElementById("lang")
-                const html = row("{#LANGUAGE}", select("sl", state.lang, languages))
-
-                if(undefined == lang) {
-                    versionSelect.append(html,
-                        row("", ml("input", {type: "submit", value: "{#BTN_UPDATE}", onclick: () => { startOnlineUpdate() }}))
-                    )
-                } else
-                    lang.replaceWith(html)
+                const languageSelect = document.getElementById("language_select")
+                languageSelect.replaceChildren(
+                    row("{#LANGUAGE}", select("sl", state.lang, languages))
+                )
             }
 
             function renderFirmwareUpload() {
@@ -215,7 +212,15 @@ Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
 
             function startOnlineUpdate() {
                 const ver = document.getElementById("sv").value
-                const url = ver + "/" + state.versionInfo[ver][document.getElementById("sl").value]
+                const lang = document.getElementById("sl")?.value
+                const file = state.versionInfo[ver]?.[lang]
+
+                if(!file) {
+                    modalStatus("{#FAILED_TO_LOAD_VERSIONS}", "error")
+                    return
+                }
+
+                const url = ver + "/" + file
 
                 initWebSocket({"type": "update", "url": url}, (e) => {
                     const json = JSON.parse(e.data)
