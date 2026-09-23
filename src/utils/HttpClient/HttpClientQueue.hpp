@@ -31,15 +31,13 @@
 #include "utils/HttpClient/platform/esp32/AsyncTcpConnection.hpp"
 #include "utils/HttpClient/platform/esp32/EspOtaFlasher.hpp"
 
-
-
 // @todo: add counters for statistics (requests, failures, timeouts, etc.)
 
 class HttpClientQueue : public Component, public std::enable_shared_from_this<HttpClientQueue> {
-    public: /*types*/
+    public: // types
         static constexpr TickType_t MutexTimeout         = 2000; // ms
-        static constexpr TickType_t MutexTimeoutLoop     = 500; // ms
-        static constexpr uint16_t   FailedClientRetainTime = 1500; // ms: keep conn alive after close
+        static constexpr TickType_t MutexTimeoutLoop     = 500;  // ms
+        static constexpr uint16_t FailedClientRetainTime = 1500; // ms: keep conn alive after close
 
         using Callback     = HttpClientRequest::Callback;
         using AcceptType   = HttpClientRequest::AcceptType;
@@ -54,7 +52,7 @@ class HttpClientQueue : public Component, public std::enable_shared_from_this<Ht
             : Component {Type::HttpQueue}
             , networkConnected {false}
             , remainingSlots {CONFIG_LWIP_MAX_ACTIVE_TCP}
-            , otaExclusive {false}
+            , otaExclusive {false} //
         {
             requestMutex = xSemaphoreCreateBinaryStatic(&requestMutexBuffer);
             xSemaphoreGive(requestMutex);
@@ -68,35 +66,28 @@ class HttpClientQueue : public Component, public std::enable_shared_from_this<Ht
             , otaExclusive {false}
             , mTimer(&timer)
             , mDns(&dns)
-            , mOta(ota)
+            , mOta(ota) //
         {
             requestMutex = xSemaphoreCreateBinaryStatic(&requestMutexBuffer);
             xSemaphoreGive(requestMutex);
         }
 
-        static std::shared_ptr<HttpClientQueue> create() {
-            return std::make_shared<HttpClientQueue>(PrivateTag{});
-        }
+        static std::shared_ptr<HttpClientQueue> create() { return std::make_shared<HttpClientQueue>(PrivateTag {}); }
 
         // Factory for tests: supply mock ITimer, IDnsResolver, IOtaFlasher.
-        static std::shared_ptr<HttpClientQueue> create(
-            ITimer& timer, IDnsResolver& dns, IOtaFlasher* ota = nullptr)
-        {
-            return std::make_shared<HttpClientQueue>(DITag{}, timer, dns, ota);
+        static std::shared_ptr<HttpClientQueue> create(ITimer& timer, IDnsResolver& dns, IOtaFlasher* ota = nullptr) {
+            return std::make_shared<HttpClientQueue>(DITag {}, timer, dns, ota);
         }
 
-        ~HttpClientQueue() {
-            vSemaphoreDelete(requestMutex);
-        };
+        ~HttpClientQueue() { vSemaphoreDelete(requestMutex); };
 
-        void setup() { }
+        void setup() {}
 
         void loop() {
-            std::deque<HttpClientRequest> localQueue;
             {
                 SemaphoreLock lock(requestMutex, MutexTimeoutLoop);
-                if(lock) {
-                    if(!requestQueue.empty())
+                if (lock) {
+                    if (!requestQueue.empty())
                         std::swap(localQueue, requestQueue);
                 }
             }
@@ -107,8 +98,7 @@ class HttpClientQueue : public Component, public std::enable_shared_from_this<Ht
             // queue loop, never directly from an AsyncTCP/WebSocket callback.
             if (otaExclusive.load()) {
                 for (const auto& ctx : activeRequests) {
-                    if (ctx && !ctx->isOtaRequest
-                        && ctx->state.load() == RequestState::Running) {
+                    if (ctx && !ctx->isOtaRequest && ctx->state.load() == RequestState::Running) {
                         ctx->finalize.store(false);
                         ctx->state.store(RequestState::Closing);
                     }
@@ -124,7 +114,7 @@ class HttpClientQueue : public Component, public std::enable_shared_from_this<Ht
                 }
             }
 
-            for (auto it = activeRequests.begin(); it != activeRequests.end(); ) {
+            for (auto it = activeRequests.begin(); it != activeRequests.end();) {
                 auto ctx = *it;
 
                 if (!ctx) {
@@ -189,19 +179,18 @@ class HttpClientQueue : public Component, public std::enable_shared_from_this<Ht
                         if (ctx->isOtaRequest) {
                             IOtaFlasher* ota = ctx->ota;
                             if (ota && ctx->otaBytes > 0 && ota->end(true)) {
-                                Log.info(DebugPrint::Function::HttpQueue,
-                                    "Update success, wrote: %u bytes", ctx->otaBytes);
+                                Log.info(DebugPrint::Function::HttpQueue, "Update success, wrote: %u bytes",
+                                         ctx->otaBytes);
                                 std::string payload = "9999999";
                                 ctx->request.callback(ctx->id, 0, payload);
                             } else {
                                 const char* errStr = ota ? ota->errorString() : "no OTA flasher";
-                                Log.error(DebugPrint::Function::HttpQueue,
-                                    "Update failed: %s", errStr);
+                                Log.error(DebugPrint::Function::HttpQueue, "Update failed: %s", errStr);
                                 ctx->request.callback(ctx->id, -3, errStr);
                             }
                         } else {
                             ctx->parseHeaders();
-                            if(ctx->responseComplete) {
+                            if (ctx->responseComplete) {
                                 std::string body = ctx->response->substr(ctx->bodyStart);
                                 ctx->request.callback(ctx->id, ctx->httpCode, body);
                             } else {
@@ -226,11 +215,10 @@ class HttpClientQueue : public Component, public std::enable_shared_from_this<Ht
                 }
 
                 uint32_t timeout = ctx->timeout.load();
-                if(timeout && (timeout < now)) {
+                if (timeout && (timeout < now)) {
                     ctx->finalize.store(false); // prevent zombie-finalize
                     ctx->state = RequestState::Closing;
-                    Log.warn(DebugPrint::Function::HttpQueue,
-                        "HTTP timer fired for URL: %s", ctx->request.url.c_str());
+                    Log.warn(DebugPrint::Function::HttpQueue, "HTTP timer fired for URL: %s", ctx->request.url.c_str());
 
                     // Closing and destruction are handled by the Closing branch on
                     // the next loop iteration. This keeps the lifetime change in one
@@ -248,44 +236,41 @@ class HttpClientQueue : public Component, public std::enable_shared_from_this<Ht
                 auto req = std::move(localQueue.front());
                 localQueue.pop_front();
 
-                if (!networkConnected.load()) continue;
-                if (otaExclusive.load() && !req.isOta) continue;
+                if (!networkConnected.load())
+                    continue;
+                if (otaExclusive.load() && !req.isOta)
+                    continue;
 
-                if(this->remainingSlots > 0)
+                if (this->remainingSlots > 0)
                     startAsyncRequest(std::move(req));
                 else
-                    Log.error(DebugPrint::Function::HttpQueue,
-                        "all slots are used! requestQ: %d, activeQ: %d",
-                        this->requestQueue.size(), this->activeRequests.size());
+                    Log.error(DebugPrint::Function::HttpQueue, "all slots are used! requestQ: %d, activeQ: %d",
+                              this->requestQueue.size(), this->activeRequests.size());
                 yield();
             }
         }
 
         bool add(const std::string& url, const std::string& auth, const AcceptType& accept, Callback callback) {
-            if(!this->networkConnected.load() || otaExclusive.load())
+            if (!this->networkConnected.load() || otaExclusive.load())
                 return false; // do not accept requests when network is down or OTA is active
 
             SemaphoreLock lock(requestMutex, MutexTimeout);
             if (lock) {
-                bool exists = std::any_of(
-                    std::begin(requestQueue), std::end(requestQueue),
-                    [&](const HttpClientRequest& r){ return r.url == url; }
-                );
+                bool exists = std::any_of(std::begin(requestQueue), std::end(requestQueue),
+                                          [&](const HttpClientRequest& r) { return r.url == url; });
 
                 if (!exists) {
-                    exists = std::any_of(
-                        std::begin(activeRequests), std::end(activeRequests),
-                        [&](const std::shared_ptr<HttpRequestContext>& ctx){
-                            return ctx && (ctx->state.load() == RequestState::Running) && ctx->request.url == url;
-                        }
-                    );
+                    exists = std::any_of(std::begin(activeRequests), std::end(activeRequests),
+                                         [&](const std::shared_ptr<HttpRequestContext>& ctx) {
+                                             return ctx && (ctx->state.load() == RequestState::Running) &&
+                                                    ctx->request.url == url;
+                                         });
                 }
 
                 if (!exists)
                     requestQueue.emplace_back(url, std::move(auth), std::move(callback), std::move(accept));
                 else
-                    Log.warn(DebugPrint::Function::HttpQueue,
-                        "HTTP Client: detected duplicate: %s", url.c_str());
+                    Log.warn(DebugPrint::Function::HttpQueue, "HTTP Client: detected duplicate: %s", url.c_str());
 
                 return true;
             }
@@ -338,23 +323,20 @@ class HttpClientQueue : public Component, public std::enable_shared_from_this<Ht
         void startAsyncRequest(HttpClientRequest req) {
             auto parsed = HttpUrlParser::parse(req.url);
             if (!parsed) {
-                Log.error(DebugPrint::Function::HttpQueue,
-                    "Unsupported URL scheme: %s", req.url.c_str());
+                Log.error(DebugPrint::Function::HttpQueue, "Unsupported URL scheme: %s", req.url.c_str());
                 return;
             }
             const std::string host     = parsed->host;
             const std::string path     = parsed->path;
             const std::string userpass = parsed->userpass;
-            const uint16_t    port     = parsed->port;
+            const uint16_t port        = parsed->port;
 
             // OTA flasher: use injected impl or fall back to the default ESP32 one.
             IOtaFlasher* ota = req.isOta ? (mOta ? mOta : &mDefaultOtaFlasher) : nullptr;
 
             auto tcpConn = std::make_unique<AsyncTcpConnection>(new AsyncClient());
             auto slot    = std::make_shared<SlotGuard>(&remainingSlots);
-            auto context = std::make_shared<HttpRequestContext>(
-                std::move(tcpConn), slot, std::move(req), ota
-            );
+            auto context = std::make_shared<HttpRequestContext>(std::move(tcpConn), slot, std::move(req), ota);
             activeRequests.emplace_back(context);
 
             // --- Bug 5 fix: only weakContext captured; no weakSelf / shared_from_this() ---
@@ -363,50 +345,51 @@ class HttpClientQueue : public Component, public std::enable_shared_from_this<Ht
 
             context->conn->onError([weakContext](int8_t error) {
                 auto ctx = weakContext.lock();
-                if (!ctx || ctx->state.load() != RequestState::Running) return;
-                Log.error(DebugPrint::Function::HttpQueue,
-                    "AsyncClient error %d for URL: %s", error, ctx->request.url.c_str());
+                if (!ctx || ctx->state.load() != RequestState::Running)
+                    return;
+                Log.error(DebugPrint::Function::HttpQueue, "AsyncClient error %d for URL: %s", error,
+                          ctx->request.url.c_str());
                 ctx->handleError(error);
             });
 
             context->conn->onDisconnect([weakContext]() {
                 auto ctx = weakContext.lock();
-                if (!ctx) return;
+                if (!ctx)
+                    return;
                 ctx->tcpDisconnected.store(true);
                 ctx->handleDisconnect();
             });
 
             context->conn->onData([weakContext, timer](const uint8_t* data, size_t len) {
                 auto ctx = weakContext.lock();
-                if (!ctx) return;
+                if (!ctx)
+                    return;
                 uint32_t now = timer ? timer->now() : millis();
                 ctx->handleData(data, len, now);
             });
 
             context->conn->onConnect([weakContext, host, path, userpass]() {
                 auto ctx = weakContext.lock();
-                if (!ctx) return;
+                if (!ctx)
+                    return;
                 Log.debug(DebugPrint::Function::HttpQueue, "onConnect");
                 ctx->handleConnect(host, path, userpass);
             });
 
-            Log.debug(DebugPrint::Function::HttpQueue,
-                "[HTTP] GET: %s:%u%s", host.c_str(), port, path.c_str());
+            Log.debug(DebugPrint::Function::HttpQueue, "[HTTP] GET: %s:%u%s", host.c_str(), port, path.c_str());
 
             // DNS resolution: use injected resolver or blocking WiFi fallback
             uint32_t resolvedIp = 0;
             if (mDns) {
                 if (!mDns->resolve(host, resolvedIp)) {
-                    Log.error(DebugPrint::Function::HttpQueue,
-                        "DNS failed for: %s", host.c_str());
+                    Log.error(DebugPrint::Function::HttpQueue, "DNS failed for: %s", host.c_str());
                     context->state = RequestState::Closing;
                     return;
                 }
             } else {
                 IPAddress ip;
                 if (!WiFi.hostByName(host.c_str(), ip)) {
-                    Log.error(DebugPrint::Function::HttpQueue,
-                        "DNS failed for: %s", host.c_str());
+                    Log.error(DebugPrint::Function::HttpQueue, "DNS failed for: %s", host.c_str());
                     context->state = RequestState::Closing;
                     return;
                 }
@@ -414,39 +397,39 @@ class HttpClientQueue : public Component, public std::enable_shared_from_this<Ht
             }
 
             uint32_t now = timer ? timer->now() : millis();
-            context->timeout.store(now + (context->isOtaRequest
-                ? HttpRequestContext::OTATimeout
-                : HttpRequestContext::HttpResponseTimeout));
+            context->timeout.store(now + (context->isOtaRequest ? HttpRequestContext::OTATimeout
+                                                                : HttpRequestContext::HttpResponseTimeout));
 
             if (!context->conn->connect(resolvedIp, port)) {
-                Log.error(DebugPrint::Function::HttpQueue,
-                    "Failed to start HTTP connection to: %s", host.c_str());
+                Log.error(DebugPrint::Function::HttpQueue, "Failed to start HTTP connection to: %s", host.c_str());
                 context->state = RequestState::Closing;
                 return;
             }
         }
 
         void clearCallbacks(std::shared_ptr<HttpRequestContext> ctx) {
-            if (ctx->conn) ctx->conn->unregisterCallbacks();
+            if (ctx->conn)
+                ctx->conn->unregisterCallbacks();
         }
 
     private:
         std::deque<HttpClientRequest> requestQueue;
+        std::deque<HttpClientRequest> localQueue;
         std::vector<std::shared_ptr<HttpRequestContext>> activeRequests;
 
         SemaphoreHandle_t requestMutex;
         StaticSemaphore_t requestMutexBuffer;
 
-        std::atomic<bool>    networkConnected;
+        std::atomic<bool> networkConnected;
         std::atomic<uint8_t> remainingSlots;
-        std::atomic<bool>    otaExclusive;
+        std::atomic<bool> otaExclusive;
 
         EspOtaFlasher mDefaultOtaFlasher; // used when mOta is nullptr
 
         // Injected platform dependencies (nullptr when using default ESP32 constructor).
-        ITimer*       mTimer = nullptr;
-        IDnsResolver* mDns   = nullptr;
-        IOtaFlasher*  mOta   = nullptr;
+        ITimer* mTimer     = nullptr;
+        IDnsResolver* mDns = nullptr;
+        IOtaFlasher* mOta  = nullptr;
 };
 
 #endif /*__HTTPCLIENTQUEUE_HPP__*/

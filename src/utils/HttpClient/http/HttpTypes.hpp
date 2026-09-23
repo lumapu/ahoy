@@ -16,11 +16,7 @@ class HttpClientRequest {
     public: /*types*/
         using Callback = std::function<void(uint32_t uniqueId, int returnCode, const std::string& payload)>;
 
-        enum class AcceptType : uint8_t {
-            All,
-            Csv,
-            Json
-        };
+        enum class AcceptType : uint8_t { All, Csv, Json };
 
     public:
         HttpClientRequest(std::string url, std::string auth, Callback callback, AcceptType accept, bool isOta = false)
@@ -28,8 +24,7 @@ class HttpClientRequest {
             , auth {std::move(auth)}
             , callback {std::move(callback)}
             , accept {std::move(accept)}
-            , isOta {isOta}
-        {}
+            , isOta {isOta} {}
         virtual ~HttpClientRequest() = default;
 
     public:
@@ -44,9 +39,9 @@ class SlotGuard {
     public:
         explicit SlotGuard(std::atomic<uint8_t>* slots)
             : slots(slots)
-            , active(false)
+            , active(false) //
         {
-            if(slots) {
+            if (slots) {
                 --(*slots);
                 active = true;
             }

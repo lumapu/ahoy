@@ -23,22 +23,21 @@ class HttpRequestContext {
     public: /* types */
         enum class RequestState : uint8_t {
             Running,
-            Closing,   // intentional close/abort, no callback yet
-            Done       // callback fired
+            Closing, // intentional close/abort, no callback yet
+            Done     // callback fired
         };
 
-        static constexpr uint16_t HttpResponseTimeout = 5000;   // ms
-        static constexpr uint16_t OTATimeout          = 20000;  // ms
-        static constexpr size_t   MaxResponseSize      = 64 * 1024; // 64 KB
+        static constexpr uint16_t HttpResponseTimeout = 5000;      // ms
+        static constexpr uint16_t OTATimeout          = 20000;     // ms
+        static constexpr size_t MaxResponseSize       = 64 * 1024; // 64 KB
+        static constexpr size_t OtaAckPacingBytes     = 4096;
 
     public:
-        HttpRequestContext(std::unique_ptr<ITcpConnection> conn,
-                           std::shared_ptr<SlotGuard>     slot,
-                           HttpClientRequest               request,
-                           IOtaFlasher*                    ota = nullptr)
+        HttpRequestContext(std::unique_ptr<ITcpConnection> conn, std::shared_ptr<SlotGuard> slot,
+                           HttpClientRequest request, IOtaFlasher* ota = nullptr)
             : id(nextId++)
             , conn(std::move(conn))
-            , connected{false}
+            , connected {false}
             , slot(std::move(slot))
             , request(std::move(request))
             , response(std::make_shared<std::string>())
@@ -54,32 +53,31 @@ class HttpRequestContext {
             , finalize(false)
             , timeout(0)
             , cleanupAt(0)
-            , tcpDisconnected{false}
+            , tcpDisconnected {false}
             , isOtaRequest(this->request.isOta)
             , otaBytes(0)
-            , ota(ota)
-        {}
+            , lastReportedOtaBytes(0)
+            , pendingAckBytes {0}
+            , ota(ota) {}
 
         virtual ~HttpRequestContext() = default;
 
         // ---- Callback handlers (called from one-liner lambdas in HttpClientQueue) ----
 
-        void handleConnect(const std::string& host, const std::string& path,
-                           const std::string& userpass)
-        {
+        void handleConnect(const std::string& host, const std::string& path, const std::string& userpass) {
             connected.store(true);
-            if (state.load() != RequestState::Running) return;
+            if (state.load() != RequestState::Running)
+                return;
             const std::string& authCred = !request.auth.empty() ? request.auth : userpass;
-            const std::string  accept   = HttpRequestBuilder::acceptTypeToString(request.accept);
+            const std::string accept    = HttpRequestBuilder::acceptTypeToString(request.accept);
             conn->write(HttpRequestBuilder::buildGetRequest(path, host, accept, authCred).c_str());
         }
 
-        void handleError(int8_t /*error*/) {
-            state = RequestState::Closing;
-        }
+        void handleError(int8_t /*error*/) { state = RequestState::Closing; }
 
         void handleDisconnect() {
-            if (state.load() != RequestState::Running) return;
+            if (state.load() != RequestState::Running)
+                return;
             if (!connected.load()) {
                 // TCP layer failed before logical connect completed
                 state = RequestState::Closing;
@@ -90,7 +88,8 @@ class HttpRequestContext {
 
         // `now` = millis() or ITimer::now() — passed in to keep context platform-agnostic.
         void handleData(const uint8_t* data, size_t len, uint32_t now) {
-            if (state.load() != RequestState::Running) return;
+            if (state.load() != RequestState::Running)
+                return;
 
             if (isOtaRequest) {
                 handleOtaData(data, len, now);
@@ -103,7 +102,8 @@ class HttpRequestContext {
             }
             response->append(reinterpret_cast<const char*>(data), len);
 
-            if (!parseHeaders()) return;
+            if (!parseHeaders())
+                return;
 
             if (isResponseComplete()) {
                 conn->ack(len);
@@ -117,10 +117,12 @@ class HttpRequestContext {
         // ---- Header / completion helpers ----
 
         bool parseHeaders() {
-            if (headerParsed) return true;
+            if (headerParsed)
+                return true;
 
             auto parsed = HttpHeaderParser::tryParse(*response);
-            if (!parsed) return false;
+            if (!parsed)
+                return false;
 
             headerParsed    = true;
             httpCode        = parsed->httpCode;
@@ -132,14 +134,18 @@ class HttpRequestContext {
         }
 
         bool isResponseComplete() {
-            if (!headerParsed)   return false;
-            if (responseComplete) return true;
+            if (!headerParsed)
+                return false;
+            if (responseComplete)
+                return true;
 
             bodyStart = response->find("\r\n\r\n");
-            if (bodyStart == std::string::npos) return false;
+            if (bodyStart == std::string::npos)
+                return false;
             bodyStart += 4; // skip \r\n\r\n
 
-            if (isChunked) return isChunkedResponseComplete();
+            if (isChunked)
+                return isChunkedResponseComplete();
 
             size_t receivedBodyLength = response->length() - bodyStart;
             if (contentLength > 0) {
@@ -156,20 +162,25 @@ class HttpRequestContext {
         }
 
         bool isChunkedResponseComplete() {
-            if (responseComplete) return true;
+            if (responseComplete)
+                return true;
 
             auto result = HttpChunkedDecoder::decode(*response, bodyStart, isJson);
-            if (!result.complete) return false;
+            if (!result.complete)
+                return false;
 
             responseComplete = true;
-            bodyStart = result.bodyStart;
+            bodyStart        = result.bodyStart;
             if (!result.extractedBody.empty())
                 *response = result.extractedBody;
             return true;
         }
 
         void releaseSlot() {
-            if (slot) { slot->release(); slot.reset(); }
+            if (slot) {
+                slot->release();
+                slot.reset();
+            }
         }
 
     private:
@@ -177,12 +188,12 @@ class HttpRequestContext {
             if (!headerParsed) {
                 // First chunk: may contain headers + start of body
                 response->append(reinterpret_cast<const char*>(data), len);
-                if (!parseHeaders()) return;
+                if (!parseHeaders())
+                    return;
                 isResponseComplete(); // computes bodyStart
 
                 size_t alreadyBuffered   = response->size() - len;
-                size_t bodyOffsetInChunk = (bodyStart > alreadyBuffered)
-                                           ? (bodyStart - alreadyBuffered) : 0;
+                size_t bodyOffsetInChunk = (bodyStart > alreadyBuffered) ? (bodyStart - alreadyBuffered) : 0;
                 size_t bodyLen           = len - bodyOffsetInChunk;
                 const uint8_t* bodyPtr   = data + bodyOffsetInChunk;
 
@@ -206,7 +217,7 @@ class HttpRequestContext {
                 }
 
                 timeout.store(now + OTATimeout);
-                conn->ack(len);
+                conn->ack(len); // first chunk: ack immediately, pacing starts afterwards
 
                 if ((contentLength > 0) && (otaBytes >= contentLength))
                     finalize.store(true);
@@ -225,12 +236,33 @@ class HttpRequestContext {
 
                 otaBytes += written;
                 timeout.store(now + OTATimeout);
-                conn->ack(len);
+
+                // Rate-limit: defer the TCP ack instead of firing it after every
+                // single chunk. This holds the receive window down, so the remote
+                // server/TCP stack backs off and sends less data per second
+                pendingAckBytes += len;
+                if (pendingAckBytes >= OtaAckPacingBytes) {
+                    conn->ack(pendingAckBytes);
+                    pendingAckBytes = 0;
+                } else {
+                    conn->ackLater();
+                }
 
                 if (contentLength > 0 && otaBytes >= contentLength) {
+                    if (pendingAckBytes > 0) { // don't leave anything un-acked before closing
+                        conn->ack(pendingAckBytes);
+                        pendingAckBytes = 0;
+                    }
                     finalize.store(true);
                 } else {
-                    request.callback(id, static_cast<int>(contentLength), std::to_string(otaBytes));
+                    const uint32_t stepBytes = (contentLength > 0)
+                                                   ? std::max<uint32_t>(static_cast<uint32_t>(contentLength) / 50, 4096)
+                                                   : 32768;
+
+                    if (otaBytes - lastReportedOtaBytes >= stepBytes) {
+                        lastReportedOtaBytes = otaBytes;
+                        request.callback(id, static_cast<int>(contentLength), std::to_string(otaBytes));
+                    }
                 }
             }
         }
@@ -238,27 +270,29 @@ class HttpRequestContext {
     public:
         uint32_t id;
         std::unique_ptr<ITcpConnection> conn;
-        std::atomic<bool>            connected;
-        std::shared_ptr<SlotGuard>   slot;
-        HttpClientRequest            request;
+        std::atomic<bool> connected;
+        std::shared_ptr<SlotGuard> slot;
+        HttpClientRequest request;
         std::shared_ptr<std::string> response;
-        size_t   contentLength;
-        size_t   bodyStart;
-        int      httpCode;
-        bool     headerParsed;
-        bool     responseComplete;
-        bool     connectionClose;
-        bool     isChunked;
-        bool     isJson;
+        size_t contentLength;
+        size_t bodyStart;
+        int httpCode;
+        bool headerParsed;
+        bool responseComplete;
+        bool connectionClose;
+        bool isChunked;
+        bool isJson;
 
         std::atomic<RequestState> state;
-        std::atomic<bool>         finalize;
-        std::atomic<uint32_t>     timeout;
-        std::atomic<uint32_t>     cleanupAt;
-        std::atomic<bool>         tcpDisconnected;
+        std::atomic<bool> finalize;
+        std::atomic<uint32_t> timeout;
+        std::atomic<uint32_t> cleanupAt;
+        std::atomic<bool> tcpDisconnected;
 
-        bool     isOtaRequest;
+        bool isOtaRequest;
         uint32_t otaBytes;
+        uint32_t lastReportedOtaBytes;
+        size_t pendingAckBytes;
         IOtaFlasher* ota; // nullable; non-null for OTA requests
 
         static inline std::atomic<uint32_t> nextId = 0;
