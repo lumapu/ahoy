@@ -63,6 +63,7 @@ class Radio : public Component {
         void handleIntr();
         IrqStatus getIrqStatus() const;
 
+        virtual void setExpectedRxFrames(uint8_t frames) { (void)frames; }
         virtual void send(Inverter *iv, const HmPacketId pid, const PacketArgs& args) = 0;
 
         uint32_t getDTUSn(void) const;

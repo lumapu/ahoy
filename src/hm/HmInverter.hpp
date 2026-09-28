@@ -240,7 +240,7 @@ class Inverter : public HmInverterCommunication, AhoyInverterStats {
         #endif
 
         static bool readGrid;
-        static inline CmtSearch cmtSearch;
+        CmtSearch cmtSearch;
         static inline MultiFrame multiFrame;
 
         uint16_t mDtuRxCnt = 0;

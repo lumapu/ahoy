@@ -136,6 +136,13 @@ void app::setup() {
         else
             Log.error(DebugPrint::Function::System, "RTCmemory: not found");
 
+        RTCmemory::instance().read([this](const RTCstorage& data) {
+            mSys.loopThroughInverters([&data](Inverter* iv) {
+                if((iv->getIndex() < MaxRtcStorageInverter) && (iv->info.powerCapacity == 0))
+                    iv->info.powerCapacity = data.ivMaxCapacity[iv->getIndex()];
+            });
+        });
+
         esp_task_wdt_reset();
     #endif /*ENABLE_UTIL_RTCMEMORY*/
 

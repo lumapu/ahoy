@@ -224,6 +224,7 @@ void Communication::stateStart(QueueElement *q) {
         timeout += 2500;
     Log.debug(DebugPrint::Function::Inverter, "(#%d) frames expected: %d, set tmt: %d", q->iv->getIndex(), getFramesExpected(q), timeout);
     Timer.startMsTimer(this->radioWaitTimeId, timeout);
+    r->setExpectedRxFrames(q->expectedFrames);
     q->iv->send(q->pid, q->sub);
 
     if((!this->isRetransmit) && ((q->sub == static_cast<uint8_t>(HmSubCmd::AlarmData)) || (q->sub == static_cast<uint8_t>(HmSubCmd::GridOnProFilePara))))
@@ -717,6 +718,7 @@ inline bool Communication::compilePayload(QueueElement *q) {
 void Communication::sendRetransmit(QueueElement *q, uint8_t i) {
     Timer.startMsTimer(this->radioWaitTimeId, DurationTxFrame + DurationRxFrame + DurationReserve);
     q->expectedFrames = 1;
+    q->iv->getRadio()->setExpectedRxFrames(1);
     q->iv->send(HmPacketId::StatusAndCommand, (SINGLE_FRAME + i));
     q->iv->radioStatistics.retransmits++;
 

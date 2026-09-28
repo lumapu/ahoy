@@ -16,6 +16,8 @@ CmtRadio::CmtRadio(SettingCmt *cfg)
     , rqstGetRx {false}
     , sendMillis {0}
     , hoppingMillis {0}
+    , hoppingExpectedFrames {0}
+    , hoppingSteps {0}
     , catchForceChannel {false}
     , hoppingActive {false}
     , channelHoppingPosition {nullptr}
@@ -62,6 +64,14 @@ void CmtRadio::loop() {
                 this->cmt.switchChannelImmediately(this->channelHoppingPattern[*this->channelHoppingPosition]);
                 *this->channelHoppingPosition = (*this->channelHoppingPosition + 1) % 3;
                 this->hoppingMillis += 50;
+
+                // Stop after the expected receive slots for this request.
+                // Otherwise a missing last frame can keep hopping through the
+                // timeout reserve and into the following request.
+                if(++this->hoppingSteps >= this->hoppingExpectedFrames) {
+                    this->hoppingActive = false;
+                    this->channelHoppingPosition = nullptr;
+                }
             }
         }
     }
@@ -97,6 +107,10 @@ bool CmtRadio::isChipConnected(void) const {
     return this->cmtAvail;
 }
 
+void CmtRadio::setExpectedRxFrames(uint8_t frames) {
+    this->hoppingExpectedFrames = frames;
+}
+
 void CmtRadio::send(Inverter *iv, const HmPacketId pid, const PacketArgs& args) {
     uint8_t* sn = iv->info.serial.b;
 
@@ -123,15 +137,19 @@ void CmtRadio::send(Inverter *iv, const HmPacketId pid, const PacketArgs& args) 
             Log.info(DebugPrint::Function::Inverter, msg);
         }
 
-        if(iv->hasChannelHopping) {
+        this->hoppingSteps = 0;
+        if(iv->hasChannelHopping && this->hoppingExpectedFrames > 0) {
             this->hoppingMillis = millis() + 40;
             this->channelHoppingPosition = &iv->channelHoppingPosition; // get pointer to position index of inverter
             channelHoppingPattern[0] = iv->getCmtFrequencyIndex() - 1;
             channelHoppingPattern[1] = iv->getCmtFrequencyIndex();
             channelHoppingPattern[2] = iv->getCmtFrequencyIndex() + 1;
-        } else
+            this->hoppingActive = true;
+        } else {
             this->hoppingMillis = UINT32_MAX;
-        this->hoppingActive = iv->hasChannelHopping;
+            this->hoppingActive = false;
+            this->channelHoppingPosition = nullptr;
+        }
 
         uint8_t txPowerLevel = iv->getPowerLevel();
         if (txPowerLevel > 30)
@@ -162,6 +180,7 @@ bool CmtRadio::switchFrequencyFromBootCh(Inverter *iv, uint8_t toCh) {
 
     this->catchForceChannel = true;
     this->cmt.switchChannel(this->cmt.getBootCh());
+    setExpectedRxFrames(0);
     send(iv, HmPacketId::ChannelChange, HmPacket::ChannelChangeArgs{toCh});
     this->cmt.switchChannel(toCh);
 
@@ -180,6 +199,7 @@ bool CmtRadio::switchFrequencyCh(Inverter *iv, uint8_t fromCh, uint8_t toCh) {
 
     this->catchForceChannel = true;
     this->cmt.switchChannel(fromCh);
+    setExpectedRxFrames(0);
     send(iv, HmPacketId::ChannelChange, HmPacket::ChannelChangeArgs{toCh});
     return true;
 }
@@ -232,17 +252,18 @@ void CmtRadio::reset(RegionCfg region) {
 }
 
 void CmtRadio::getRx(void) {
-    packet_t p;
+    packet_t p {};
 
     if(CmtStatus::Success == this->cmt.getRx(p.packet, &p.len, 28, &p.rssi)) {
         p.millis = millis() - this->sendMillis;
         p.ch = this->cmt.getCurrentChannel();
         this->bufCtrl.push(p);
-    }
 
-    if(p.packet[9] > ALL_FRAMES) { // indicates last frame
-        if(this->lastFrameCallback)
-            lastFrameCallback(p.packet[9] & ALL_FRAMES);
-        this->hoppingActive = false;
+        if(p.packet[9] > ALL_FRAMES) { // indicates last frame
+            if(this->lastFrameCallback)
+                lastFrameCallback(p.packet[9] & ALL_FRAMES);
+            this->hoppingActive = false;
+            this->channelHoppingPosition = nullptr;
+        }
     }
 }

@@ -27,6 +27,7 @@ class CmtRadio : public Radio {
         bool isSupported(Generation generation) const;
         bool isChipConnected(void) const override;
 
+        void setExpectedRxFrames(uint8_t frames) override;
         void send(Inverter *iv, const HmPacketId pid, const PacketArgs& args) override;
 
         bool switchFrequencyFromBootCh(Inverter *iv, uint8_t toCh) override;
@@ -54,6 +55,8 @@ class CmtRadio : public Radio {
         bool rqstGetRx;
         uint32_t sendMillis;
         uint32_t hoppingMillis;
+        uint8_t hoppingExpectedFrames;
+        uint8_t hoppingSteps;
 
         bool catchForceChannel;
         bool hoppingActive;
