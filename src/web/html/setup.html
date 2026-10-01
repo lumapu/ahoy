@@ -401,7 +401,10 @@ Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
                         ml("div", { class: "col-10" }, "{#INV_PAUSE_DURING_NIGHT}"),
                         ml("div", { class: "col-2" }, checkbox("dis", "", obj.dis))
                     ]),
-                    divRow("{#INV_ENCRYPTION}", checkbox("enc", "", obj.enc), ...cbClass),
+                    ml("div", { class: "row mb-3" }, [
+                        ml("div", { class: "col-10" }, "{#INV_ENCRYPTION}"),
+                        ml("div", { class: "col-2" }, checkbox("enc", "", obj.enc))
+                    ]),
                     ml("div", { class: "row mb-3" }, [
                         ml("div", { class: "col-10" }, "{#INV_RESTART_AT_MIDNIGHT}"),
                         ml("div", { class: "col-2" }, checkbox("restartAtMidnight", "", obj.restartAtMidnight))
@@ -484,7 +487,7 @@ Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
                     pa: ((isNrf) ? get("nrfPa") : get("cmtPa")),
                     dis: get("dis"),
                     restartAtMidnight: get("restartAtMidnight"),
-                    encMode: get("enc"),
+                    enc: get("enc"),
                     yield: [],
                     pwr: [],
                     chName: []

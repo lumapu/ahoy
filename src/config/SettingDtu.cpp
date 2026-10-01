@@ -119,7 +119,7 @@ void SettingDtu::fromJson(JsonObject obj, bool fromFile) {
                 getVal<bool>(ivObj, "dis", &iv->disableNightCommunication);
                 getVal<bool>(ivObj, "restartAtMidnight", &iv->restartAtMidnight);
                 if (!ivObj["enc"].isNull())
-                    getVal<bool>(ivObj, "enc", &iv->encryptionEnabled);
+                    getVal<bool>(ivObj, "enc", [&iv](bool val) { iv->enableEncryption(val); });
                 getVal<bool>(ivObj, "hop", [&iv](bool val) { iv->setChannelHoppingMode(val); });
 
                 if (!ivObj["pwr"].isNull()) {

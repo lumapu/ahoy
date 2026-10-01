@@ -72,7 +72,7 @@ void NrfRadio::setup(SPIClass* spi, uint8_t pinCe, uint8_t pinCs, uint8_t pinIrq
     this->nrf24.reset(new RF24(&this->nrfHal));
     this->nrf24->begin();
 #else
-    this->mNrf24.reset(new RF24());
+    this->nrf24.reset(new RF24());
     this->nrf24->begin(spi, pinCe, pinCs);
 #endif
     this->nrf24->setRetries(3, 15); // wait 3*250 = 750us, 16 * 250us -> 4000us = 4ms
