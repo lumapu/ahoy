@@ -13,6 +13,7 @@ Inverter::Inverter(const AhoyLib::HmSerial &serial)
     , commEnabled {true}
     , disableNightCommunication {false}
     , restartAtMidnight {false}
+    , encryptionEnabled {false}
     , hasChannelHopping {false}
     , channelHoppingPosition {0}
     , channelName {"", "", "", "", "", ""}
@@ -189,6 +190,12 @@ AhoyLib::Generation Inverter::getGeneration() {
 
 std::shared_ptr<Radio> Inverter::getRadio() const {
     return radio.lock();
+}
+
+
+void Inverter::enableEncryption(bool enable) {
+    this->encryptionEnabled = enable;
+    encryption.setEnabled(enable);
 }
 
 void Inverter::setRadio(const std::shared_ptr<Radio>& r) {

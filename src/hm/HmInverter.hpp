@@ -22,6 +22,7 @@
 #include "hm/hmDefines.h"
 #include "hm/HeuristicInverter.hpp"
 #include "hm/HmInverterCommunication.hpp"
+#include "hm/HmEncryption.hpp"
 #include "hm/common/AhoyTypes.hpp"
 #include "hm/common/InverterDataFields.hpp"
 #include "hm/AhoyInverterInfo.hpp"
@@ -208,12 +209,15 @@ class Inverter : public HmInverterCommunication, AhoyInverterStats {
         void initRealtimeDataParser();
 
     public:
+        void enableEncryption(bool enable);
+
         /*stored JSON settings*/
         bool enable;
         std::string name;
         bool commEnabled;
         bool disableNightCommunication;
         bool restartAtMidnight;
+        bool encryptionEnabled;
         bool hasChannelHopping;
         uint8_t channelHoppingPosition; // CMT
         std::array<float, 6> yieldTotalCorrection;
@@ -232,6 +236,7 @@ class Inverter : public HmInverterCommunication, AhoyInverterStats {
         std::pair<uint16_t,uint16_t> powerLimitSetPoint;
         uint8_t devControlCmd;
 
+        HmEncryption encryption;
         HeuristicInverter heuristics;                        // heuristic information / logic
 
         #if defined(GENERATION_MI_SUPPORT)

@@ -9,6 +9,7 @@
 #include <tuple>
 
 #include "hmDefines.h"
+#include "HmEncryption.hpp"
 
 #include "../utils/Util.hpp"
 #include "../utils/DebugPrint.hpp"
@@ -59,7 +60,8 @@ class HmPacket {
 
         virtual ~HmPacket() = default;
 
-        bool begin(const uint8_t* ivSn, const HmPacketId pid, const PacketArgs& args, RadioCallback cb) {
+        bool begin(const uint8_t* ivSn, const HmPacketId pid, const PacketArgs& args, HmEncryption* encryption,
+                   RadioCallback cb) {
             memset(&this->txBuf[9], 0, TxBufSize - 9);
 
             auto [len, appendCrc16] = [this, pid, &args]() -> std::pair<uint8_t, bool> {
@@ -71,6 +73,12 @@ class HmPacket {
                         const auto& p = std::get<WriteMultiFrameArgs>(args);
                         return writeMultiFrame(p.frameId, p.payload, p.len);
                     }
+
+                    case HmPacketId::SeedExchange:
+                        [[fallthrough]];
+                    case HmPacketId::ConfigExchange:
+                        this->txBuf[9] = SingleFrame;
+                        return {26, false};
 
                     case HmPacketId::StatusAndCommand: {
                         const auto& p = std::get<StatusCommandArgs>(args);
@@ -111,6 +119,9 @@ class HmPacket {
 
             this->txBuf[len] = Util::crc8(this->txBuf, len);
             len++;
+
+            if ((nullptr != encryption) && !encryption->prepareTx(pid, this->txBuf, len))
+                return false;
 
             cb(this->txBuf, len);
             return true;

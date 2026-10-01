@@ -763,6 +763,21 @@ INV_PAUSE_DURING_NIGHT:
   de: Kommunikation w&auml;hrend der Nacht pausieren
   fr: Suspendre la communication pendant la nuit
   nl: Pauzeer communicatie tijdens nacht
+INV_ENCRYPTION:
+  en: Encrypted inverter protocol
+  de: Verschlüsseltes Wechselrichter-Protokoll
+  fr: Protocole onduleur chiffré
+  nl: Versleuteld omvormerprotocol
+INV_ENCRYPTION_OFF:
+  en: Off (legacy)
+  de: Aus (Legacy)
+  fr: Désactivé (legacy)
+  nl: Uit (legacy)
+INV_ENCRYPTION_ON:
+  en: On (encrypted)
+  de: Ein (verschlüsselt)
+  fr: Activé (chiffré)
+  nl: Aan (versleuteld)
 INV_RESTART_AT_MIDNIGHT:
   en: Restart Inverter at Midnight
   de: Wechselrichter um Mitternacht neustarten

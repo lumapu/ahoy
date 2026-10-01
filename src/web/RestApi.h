@@ -539,6 +539,7 @@ class RestApi {
                 obj2[F("channels")] = iv->info.numCh;
                 obj2[F("freq")]     = iv->getCmtFrequencyIndex();
                 obj2[F("disnightcom")] = (bool)iv->disableNightCommunication;
+                obj2[F("encryption")] = (bool)iv->encryptionEnabled;
                 obj2[F("generation")]  = (uint8_t)iv->info.generation;
                 obj2[F("max_pwr")]     = iv->info.powerCapacity;
                 #warning max power not avail!
@@ -1022,6 +1023,7 @@ class RestApi {
                 ivObj[F("name")] = iv->name;
                 ivObj[F("serial")] = String(iv->info.serial.u64, HEX);
                 ivObj[F("disnightcom")] = (bool)iv->disableNightCommunication;
+                ivObj[F("encryption")] = (bool)iv->encryptionEnabled;
 
                 // find newest alarm
                 uint8_t offset = 0;

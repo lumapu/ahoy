@@ -100,6 +100,7 @@ class Communication : public CommQueue, public Component {
         void stateCheckFrames(QueueElement *q);
         void stateCheckPackage(QueueElement *q);
 
+        bool onHandshakeResponse(packet_t* p, QueueElement* q);
         bool onGetInfoResponse(packet_t* p, QueueElement* q);
         bool onDevCtrlResponse(packet_t* p, QueueElement* q);
         bool onRfVersionResponse(packet_t* p, QueueElement* q);
@@ -127,6 +128,8 @@ class Communication : public CommQueue, public Component {
 
     private:
         static constexpr FrameHandlerAssign responseHandlers[] = {
+            { static_cast<uint8_t>(HmPacketId::SeedExchange)     + ALL_FRAMES, &Communication::onHandshakeResponse   },
+            { static_cast<uint8_t>(HmPacketId::ConfigExchange)   + ALL_FRAMES, &Communication::onHandshakeResponse   },
             { static_cast<uint8_t>(HmPacketId::StatusAndCommand) + ALL_FRAMES, &Communication::onGetInfoResponse     },
             { static_cast<uint8_t>(HmPacketId::ControlCommand)   + ALL_FRAMES, &Communication::onDevCtrlResponse     },
             { static_cast<uint8_t>(HmPacketId::GetIvRFVersion)   + ALL_FRAMES, &Communication::onRfVersionResponse   },

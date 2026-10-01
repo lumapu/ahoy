@@ -39,6 +39,8 @@ enum class HmPacketId : uint8_t {
   //GetDtuRFVersion  = 0x07,
     WriteGridProfile = 0x0A,
     StatusAndCommand = 0x15,
+    SeedExchange     = 0x35,
+    ConfigExchange   = 0x36,
     Unknown          = 0x41,
     ControlCommand   = 0x51,
     IvRssi           = 0x53,
