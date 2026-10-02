@@ -8,15 +8,9 @@
 #ifndef __NRFRADIO_HPP__
 #define __NRFRADIO_HPP__
 
-#include <RF24.h>
-#include <SPI.h>
-
 #include "hm/HmInverter.hpp"
 #include "hm/Radio.hpp"
-#if defined(SPI_HAL)
-#include "hm/NrfHal.hpp"
-#endif
-#include <memory>
+#include "hm/Nrf24.hpp"
 #include <freertos/task.h>
 
 class NrfRadio : public Radio {
@@ -45,11 +39,7 @@ class NrfRadio : public Radio {
         NrfRadio();
         ~NrfRadio();
 
-        #if defined(SPI_HAL)
         void setup(uint8_t pinMosi, uint8_t pinMiso, uint8_t pinSclk, uint8_t pinCe, uint8_t pinCs, uint8_t pinIrq);
-        #else
-        void setup(SPIClass *spi, uint8_t pinCe, uint8_t pinCs, uint8_t pinIrq);
-        #endif
 
         void loop(void) override;
 
@@ -72,7 +62,6 @@ class NrfRadio : public Radio {
         void innerLoop();
 
         inline bool getReceived(void);
-        void sendPacket(Inverter *iv, uint8_t len, bool isRetransmit, bool appendCrc16=true);
         inline bool checkIvSerial(const uint8_t buf[], Inverter *iv);
 
     private:
@@ -85,7 +74,6 @@ class NrfRadio : public Radio {
 
         bool isRxInit;
         bool rxPendular;
-        uint8_t txRetries; // memorize last setting for mNrf24->setRetries(3, 15);
         uint8_t rxOffset; // holds the channel offset between tx and rx channel used for actual inverter
 
         uint32_t txMillis;
@@ -102,11 +90,7 @@ class NrfRadio : public Radio {
         uint32_t innerLoopTimeout;
         HmPacketId activePid;
 
-        std::unique_ptr<SPIClass> spi;
-        std::unique_ptr<RF24> nrf24;
-        #if defined(SPI_HAL)
-        NrfHal nrfHal;
-        #endif
+        mutable Nrf24 nrf24;
         Inverter *lastIv;
 };
 
