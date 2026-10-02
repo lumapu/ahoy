@@ -40,8 +40,8 @@ class HeuristicInverter {
         bool isTxAtMax(void) const;
 
         void setNextTxChannel();
-        uint8_t getMaxRfQuality();
-        uint8_t getRfTxChannelId();
+        uint8_t getMaxRfQuality() const;
+        uint8_t getRfTxChannelId() const;
         void evalTxChQuality(bool crcPass, uint8_t retransmits, bool quotaMissed = false);
         void setRetriesGood(bool veryGood);
         void setRetriesBad();

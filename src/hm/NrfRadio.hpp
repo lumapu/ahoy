@@ -23,7 +23,7 @@ class NrfRadio : public Radio {
         static constexpr int TaskCoreNumber = 1; // core 1
 
         static constexpr uint64_t DefaultDtuSn = 0x81001765;
-        static constexpr uint32_t SpiSpeed = 1000000;
+        static constexpr uint32_t SpiSpeed = 5000000;
         static constexpr uint8_t RfChannels = 5;
         static constexpr uint8_t mRfChLst[RfChannels] = {03, 23, 40, 61, 75}; // channel List:2403, 2423, 2440, 2461, 2475MHz
 
@@ -77,7 +77,6 @@ class NrfRadio : public Radio {
         uint8_t rxOffset; // holds the channel offset between tx and rx channel used for actual inverter
 
         uint32_t txMillis;
-        uint32_t findIrqMillis;
         bool rxReady;
         uint32_t timeslotStart;
         uint32_t lastIrqTime;
@@ -89,6 +88,7 @@ class NrfRadio : public Radio {
 
         uint32_t innerLoopTimeout;
         HmPacketId activePid;
+        int8_t irqPin;
 
         mutable Nrf24 nrf24;
         Inverter *lastIv;

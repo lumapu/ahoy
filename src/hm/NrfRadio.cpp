@@ -21,7 +21,6 @@ NrfRadio::NrfRadio()
     , rxOffset {3}
 
     , txMillis {0}
-    , findIrqMillis {Rf24TestInterruptTriggerMs}
     , rxReady {0}
     , timeslotStart {0}
     , lastIrqTime {0}
@@ -33,6 +32,7 @@ NrfRadio::NrfRadio()
 
     , innerLoopTimeout {DURATION_LISTEN_MIN}
     , activePid {HmPacketId::Undefined}
+    , irqPin {-1}
 
     , nrf24 {}
     , lastIv {nullptr} {
@@ -54,7 +54,7 @@ void NrfRadio::setup(uint8_t pinMosi, uint8_t pinMiso, uint8_t pinSclk, uint8_t 
     Log.verbose(DebugPrint::Function::Inverter, "NrfRadio::setup");
 
     pinMode(pinIrq, INPUT_PULLUP);
-
+    this->irqPin = static_cast<int8_t>(pinIrq);
 
     if (!this->nrf24.isInitialized())
         this->nrf24.init(pinMosi, pinMiso, pinSclk, pinCs, pinCe, SpiSpeed);
@@ -70,8 +70,12 @@ void NrfRadio::setup(uint8_t pinMosi, uint8_t pinMiso, uint8_t pinSclk, uint8_t 
 void NrfRadio::loop(void) {}
 
 void NrfRadio::innerLoop() {
-    if (!this->irqRcvd && !this->nrfIsInRxMode && (nullptr == this->multiFrameInverter))
-        return; // first quick check => nothing to do at all here
+    // IRQ is active low and level driven, recover an edge the ISR missed
+    if (!this->irqRcvd && (this->irqPin >= 0) && (0 == gpio_get_level(static_cast<gpio_num_t>(this->irqPin))))
+        this->irqRcvd = true;
+
+    if (!this->irqRcvd && !this->nrfIsInRxMode)
+        return; // first quick check => nothing to do at all here (idle or TX in flight)
 
     if (nullptr == this->lastIv) // prevent reading on NULL object!
         return;
@@ -138,17 +142,7 @@ void NrfRadio::innerLoop() {
                 }
             }
 
-            this->nrfIsInRxMode      = true;
-            const uint8_t hwAttempts = tx_ok ? std::min<uint8_t>(this->nrf24.getRetransmits() + 1, 16) : 16;
-            if (tx_ok) {
-                this->lastIv->mAckCount++;
-                Log.info(DebugPrint::Function::Inverter, "(#%d) ACK received | ATT=%u/16 CH=%02u",
-                         this->lastIv->getIndex(), hwAttempts, mRfChLst[this->txChannelIndex]);
-            } else {
-                Log.warn(DebugPrint::Function::Inverter, "(#%d) ACK missing | ATT=%u/16 CH=%02u",
-                         this->lastIv->getIndex(), hwAttempts, mRfChLst[this->txChannelIndex]);
-            }
-
+            this->nrfIsInRxMode  = true;
             this->rxOffset       = this->lastIv->info.generation == AhoyLib::Generation::HM
                                        ? 3
                                        : 2; // holds the default channel offset between tx and rx channel (nRF only)
@@ -161,6 +155,17 @@ void NrfRadio::innerLoop() {
             this->nrfLoopChannels = (this->lastIv->mCmd == MI_REQ_CH1 || this->lastIv->mCmd == MI_REQ_CH2);
 #endif
             this->innerLoopTimeout = DURATION_LISTEN_MIN;
+
+            // RX is already running, now the slow part
+            const uint8_t hwAttempts = tx_ok ? std::min<uint8_t>(this->nrf24.getRetransmits() + 1, 16) : 16;
+            if (tx_ok) {
+                this->lastIv->mAckCount++;
+                Log.info(DebugPrint::Function::Inverter, "(#%d) ACK received | ATT=%u/16 CH=%02u",
+                         this->lastIv->getIndex(), hwAttempts, mRfChLst[this->txChannelIndex]);
+            } else {
+                Log.warn(DebugPrint::Function::Inverter, "(#%d) ACK missing | ATT=%u/16 CH=%02u",
+                         this->lastIv->getIndex(), hwAttempts, mRfChLst[this->txChannelIndex]);
+            }
         }
 
         if (this->rxReady) {
@@ -209,9 +214,9 @@ void NrfRadio::send(Inverter* iv, const HmPacketId pid, const PacketArgs& args) 
     this->activePid          = pid;
     this->multiFrameInverter = (iv->multiFrame.active) ? iv : nullptr;
     this->request.begin(sn, pid, args, &iv->encryption, [&](const uint8_t* payload, const uint8_t len) {
-        this->nrf24.stop();
-        this->nrf24.setPower(iv->getPowerLevel());
         this->txChannelIndex = iv->heuristics.getRfTxChannelId();
+        const uint8_t ch     = mRfChLst[this->txChannelIndex];
+        const uint8_t* addr  = reinterpret_cast<const uint8_t*>(&iv->info.radioId.u64);
 
         // retransmits have sub commands greater than 0x80 and of packet type 0x15
         bool isRetransmit = false;
@@ -220,27 +225,17 @@ void NrfRadio::send(Inverter* iv, const HmPacketId pid, const PacketArgs& args) 
             isRetransmit  = ((p.sub & ALL_FRAMES) == ALL_FRAMES);
         }
 
-        if (this->serialDebug) {
-            char msg[120];
-            uint8_t pos = snprintf(msg, 120, "(#%d) TX %d CH %2d, %d ret. | ", iv->getIndex(), len,
-                                   mRfChLst[this->txChannelIndex], this->txRetriesNext);
-
-            if (this->printWholeTrace)
-                Util::dumpPayload(&msg[pos], 120 - pos, payload, len,
-                                  ((this->privacyMode) ? Util::DumpMode::PrivateSerial : Util::DumpMode::Serial));
-            else
-                snprintf(&msg[pos], 120 - pos, "%02X %02X %02X", payload[0], payload[10], payload[9]);
-
-            Log.info(DebugPrint::Function::Inverter, msg);
+        if (this->nrf24.isTxActive(ch, addr)) {
+            this->nrf24.transmitFast(payload, len); // follow-up frame, CE stays high
+        } else {
+            this->nrf24.stop();
+            this->nrf24.setPower(iv->getPowerLevel());
+            if (HmPacketId::WriteGridProfile == pid)
+                this->nrf24.setRetries(15);
+            else if (!isRetransmit)
+                this->nrf24.setRetries(this->txRetriesNext);
+            this->nrf24.transmit(ch, addr, payload, len);
         }
-
-        if (HmPacketId::WriteGridProfile == pid)
-            this->nrf24.setRetries(15);
-        else if (!isRetransmit)
-            this->nrf24.setRetries(this->txRetriesNext);
-
-        this->nrf24.transmit(mRfChLst[this->txChannelIndex], reinterpret_cast<const uint8_t*>(&iv->info.radioId.u64),
-                             payload, len);
         this->txMillis = millis();
 
         this->lastIv        = iv;
@@ -250,6 +245,20 @@ void NrfRadio::send(Inverter* iv, const HmPacketId pid, const PacketArgs& args) 
         // interval either
         if (pid != HmPacketId::IvRssi)
             iv->mDtuTxCnt++;
+
+        if (this->serialDebug) {
+            char msg[120];
+            uint8_t pos = snprintf(msg, 120, "(#%d) TX %d CH %2d, %d ret. | ", iv->getIndex(), len, ch,
+                                   this->txRetriesNext);
+
+            if (this->printWholeTrace)
+                Util::dumpPayload(&msg[pos], 120 - pos, payload, len,
+                                  ((this->privacyMode) ? Util::DumpMode::PrivateSerial : Util::DumpMode::Serial));
+            else
+                snprintf(&msg[pos], 120 - pos, "%02X %02X %02X", payload[0], payload[10], payload[9]);
+
+            Log.info(DebugPrint::Function::Inverter, msg);
+        }
     });
 }
 

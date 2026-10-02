@@ -69,6 +69,7 @@ class Nrf24 : public SpiPatcherHandle {
             , mChannel {0xFF}
             , mRetries {0x0F}
             , mPower {0xFF}
+            , mTxActive {false}
             , mTxAddr {}
         {}
 
@@ -148,6 +149,7 @@ class Nrf24 : public SpiPatcherHandle {
             mChannel = 0xFF;
             mRetries = 0x0F;
             mPower = 0xFF;
+            mTxActive = false;
             memset(mTxAddr, 0, AddrLen);
 
             writeReg(RegConfig, mConfig);
@@ -220,10 +222,21 @@ class Nrf24 : public SpiPatcherHandle {
             }
             cmd(CmdTxPayload, buf, nullptr, len);
             ce(true);
+            mTxActive = true;
+        }
+
+        // CE is still high after the previous transmit(), the next payload starts right away
+        bool isTxActive(uint8_t ch, const uint8_t* addr) const {
+            return mTxActive && (ch == mChannel) && (0 == memcmp(addr, mTxAddr, AddrLen));
+        }
+
+        void transmitFast(const uint8_t* buf, uint8_t len) {
+            cmd(CmdTxPayload, buf, nullptr, len);
         }
 
         void listen(uint8_t ch) {
             ce(false);
+            mTxActive = false;
             setMode(true);
             setChannel(ch);
             ce(true);
@@ -231,6 +244,7 @@ class Nrf24 : public SpiPatcherHandle {
 
         void stop() {
             ce(false);
+            mTxActive = false;
         }
 
         // returns the pending IRQ flags and clears them
@@ -348,6 +362,7 @@ class Nrf24 : public SpiPatcherHandle {
         uint8_t mChannel;
         uint8_t mRetries;
         uint8_t mPower;
+        bool mTxActive;
         uint8_t mTxAddr[AddrLen];
 };
 

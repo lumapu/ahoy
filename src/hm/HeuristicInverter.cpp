@@ -102,7 +102,7 @@ void HeuristicInverter::setNextTxChannel() {
     }
 }
 
-uint8_t HeuristicInverter::getMaxRfQuality() {
+uint8_t HeuristicInverter::getMaxRfQuality() const {
     int8_t maxQuality = txRfQuality[0];
     for(uint8_t ch = 1; ch < RfMaxChannelId; ch++) {
         int8_t quality = txRfQuality[ch];
@@ -113,7 +113,7 @@ uint8_t HeuristicInverter::getMaxRfQuality() {
     return maxQuality;
 }
 
-uint8_t HeuristicInverter::getRfTxChannelId() {
+uint8_t HeuristicInverter::getRfTxChannelId() const {
     return this->txRfChId;
 }
 
