@@ -353,7 +353,7 @@ Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
             function parseIvInfo(iv, o) {
                 function row2(e1, e2) {
                     return ml("div", {class: "row my-3"}, [
-                        ml("div", {class: "col-4"}, e1),
+                        ml("div", {class: "col-4 a-c"}, e1),
                         ml("div", {class: "col-8"}, e2)
                     ])
                 }
@@ -404,7 +404,17 @@ Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
                         row3("{#RX_FRAGMENTS}", o.frame_cnt, ""),
                         row3("{#TX_RETRANSMITS}", o.retransmits, String(Math.round(o.retransmits / o.frame_cnt * 10000) / 100) + "&nbsp;%"),
                         row3("{#INV_LOSS_RATE}", "{#LOST_1} " + o.ivLoss + " {#LOST_2} " + o.ivSent + " {#LOST_3}", String(Math.round(o.ivLoss / o.ivSent * 10000) / 100) + "&nbsp;%"),
-                        row3("{#DTU_LOSS_RATE}", "{#LOST_1} " + o.dtuLoss + " {#LOST_2} " + o.dtuSent + " {#LOST_3}", String(Math.round(o.dtuLoss / o.dtuSent * 10000) / 100) + "&nbsp;%")
+                        row3("{#DTU_LOSS_RATE}", "{#LOST_1} " + o.dtuLoss + " {#LOST_2} " + o.dtuSent + " {#LOST_3}", String(Math.round(o.dtuLoss / o.dtuSent * 10000) / 100) + "&nbsp;%"),
+                        row2("{#RESET_RADIO_STATS}", ml("input", {type: "button", value: decode("{#BTN_RESET_RADIO_STATS}"), class: "btn", onclick: function() {
+                            modalClose()
+                            getAjax("/api/inverter/rst_stat/" + o.id, (o) => {
+                                modalClose()
+                                if (o.success == true)
+                                    modalStatus("{#RESET_STAT_SUCCESSFUL}")
+                                else
+                                    modalStatus("{#RESET_STAT_FAIL}: " + o.error, "error", 5000)
+                            })
+                        }}), null),
                     ])
                 )
             }

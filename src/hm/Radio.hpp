@@ -60,7 +60,7 @@ class Radio : public Component {
         void setLastFrameCallback(LastFrameCallback cb);
         void setDebugOptions(bool serialDebug, bool privacyMode, bool printWholeTrace);
 
-        void handleIntr();
+        virtual void handleIntr();
         IrqStatus getIrqStatus() const;
 
         virtual void setExpectedRxFrames(uint8_t frames) { (void)frames; }

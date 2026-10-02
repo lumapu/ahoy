@@ -146,6 +146,7 @@ class Inverter : public HmInverterCommunication, AhoyInverterStats {
         virtual ~Inverter() = default;
 
         void reset();
+        void resetRadioStatistics();
 
         TxActionPair getNextRequests();
         void checkNightTime(const std::pair<uint32_t, uint32_t> sunEvents);

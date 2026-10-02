@@ -298,3 +298,23 @@ INV_ACK:
   de: Wechselrichter hat die Leistungsbegrenzung akzeptiert
   fr: l'onduleur a reconnu la commande de contr&ocirc;le de puissance active
   nl: Omvormer heeft actieve vermogens controle erkend
+RESET_RADIO_STATS:
+  en: reset radio statistics
+  de: Empfangsstatistik zur&uuml;cksetzen
+  fr: r&eacute;initialiser les statistiques de r&eacute;ception
+  nl: ontvangststatistieken resetten
+BTN_RESET_RADIO_STATS:
+  en: reset
+  de: zur&uuml;cksetzen
+  fr: r&eacute;initialiser
+  nl: resetten
+RESET_STAT_SUCCESSFUL:
+  en: reset succesful
+  de: zur&uuml;cksetzen erfolgreich
+  fr: r&eacute;initialisation r&eacute;ussie
+  nl: reset succesvol
+RESET_STAT_FAIL:
+  en: reset failed
+  de: zur&uuml;cksetzen fehlgeschlagen
+  fr: "&eacute;chec de la r&eacute;initialisation"
+  nl: reset mislukt

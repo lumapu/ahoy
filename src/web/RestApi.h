@@ -198,11 +198,12 @@ class RestApi {
             #endif
             else if(path == "setup/getip") getIp(root);
             else {
-                handlePathWithId(path, "inverter/id/",     [this, &root](uint8_t id) { getInverter(root, id); });
-                handlePathWithId(path, "inverter/alarm/",  [this, &root](uint8_t id) { getIvAlarms(root, id); });
-                handlePathWithId(path, "inverter/info/",   [this, &root](uint8_t id) { getIvInfo(root, id); });
-                handlePathWithId(path, "inverter/pwrack/", [this, &root](uint8_t id) { getIvPowerLimitAck(root, id); });
-                handlePathWithId(path, "inverter/grid/",   [this, &root](uint8_t id) { getGridProfile(root, id); });
+                handlePathWithId(path, "inverter/id/",       root, [this, &root](uint8_t id) { return getInverter(root, id); });
+                handlePathWithId(path, "inverter/alarm/",    root, [this, &root](uint8_t id) { return getIvAlarms(root, id); });
+                handlePathWithId(path, "inverter/info/",     root, [this, &root](uint8_t id) { return getIvInfo(root, id); });
+                handlePathWithId(path, "inverter/pwrack/",   root, [this, &root](uint8_t id) { return getIvPowerLimitAck(root, id); });
+                handlePathWithId(path, "inverter/grid/",     root, [this, &root](uint8_t id) { return getGridProfile(root, id); });
+                handlePathWithId(path, "inverter/rst_stat/", root, [this, &root](uint8_t id) { return resetInverterStats(root, id); });
             }
 
             AsyncResponseStream* response = request->beginResponseStream("application/json");
@@ -512,13 +513,13 @@ class RestApi {
             });
         }
 
-        void getIvPowerLimitAck(JsonObject obj, uint8_t id) {
+        bool getIvPowerLimitAck(JsonObject obj, uint8_t id) {
             Inverter *iv = this->sys->findInverterById(id);
-            if(NULL == iv) {
-                obj[F("error")] = F(INV_NOT_FOUND);
-                return;
-            }
+            if(NULL == iv)
+                return false;
+
             obj["ack"] = iv->stats.activePowerLimit.second;
+            return true;
         }
 
         void getInverterList(AsyncWebServerRequest *request, JsonObject obj) {
@@ -570,22 +571,31 @@ class RestApi {
             }
         }
 
-        void getGridProfile(JsonObject obj, uint8_t id) {
+        bool getGridProfile(JsonObject obj, uint8_t id) {
             Inverter *iv = this->sys->findInverterById(id);
             if(NULL == iv)
-                return;
+                return false;
 
             obj[F("name")] = iv->name;
             obj[F("grid")] = iv->getGridProfile();
+            return true;
         }
 
 
-        void getInverter(JsonObject obj, uint8_t id) {
+        bool resetInverterStats(JsonObject obj, uint8_t id) {
             Inverter *iv = this->sys->findInverterById(id);
-            if(NULL == iv) {
-                obj["error"] = F(INV_NOT_FOUND);
-                return;
-            }
+            if(NULL == iv)
+                return false;
+
+            iv->resetRadioStatistics();
+            return true;
+        }
+
+
+        bool getInverter(JsonObject obj, uint8_t id) {
+            Inverter *iv = this->sys->findInverterById(id);
+            if(NULL == iv)
+                return false;
 
             obj["id"] = id;
 
@@ -604,13 +614,13 @@ class RestApi {
                     objFld[String(field)] = round(point.value * 1000) / 1000.0;
                 }
             });
+            return true;
         }
 
-        void getIvAlarms(JsonObject obj, uint8_t id) {
+        bool getIvAlarms(JsonObject obj, uint8_t id) {
             Inverter *iv = this->sys->findInverterById(id);
             if(NULL == iv) {
-                obj[F("error")] = F(INV_NOT_FOUND);
-                return;
+                return false;
             }
 
             obj[F("iv_id")]   = id;
@@ -643,14 +653,14 @@ class RestApi {
                 alarm[arrIdx][F("end")]   = iv->lastAlarm[pos].end;
                 arrIdx++;
             }
+
+            return true;
         }
 
-        void getIvInfo(JsonObject obj, uint8_t id) {
+        bool getIvInfo(JsonObject obj, uint8_t id) {
             Inverter *iv = this->sys->findInverterById(id);
-            if(NULL == iv) {
-                obj[F("error")] = F(INV_NOT_FOUND);
-                return;
-            }
+            if(NULL == iv)
+                return false;
 
             obj[F("id")]         = id;
             obj[F("part_num")]   = iv->info.partNumber;
@@ -700,6 +710,8 @@ class RestApi {
             obj[F("dtuLoss")]        = iv->radioStatistics.dtuLoss;
             obj[F("dtuSent")]        = iv->radioStatistics.dtuSent;
             obj[F("iv_rssi")]        = iv->info.rssi;
+
+            return true;
         }
 
         #if defined(ENABLE_PLUGIN_POWERMETER)
@@ -1312,20 +1324,15 @@ class RestApi {
             return false;
         }
 
-        void handlePathWithId(const String& path, const String& prefix, std::function<void(uint8_t)> handler) {
+        void handlePathWithId(const String& path, const String& prefix, JsonObject jsonOut, std::function<bool(uint8_t)> handler) {
+            bool retval = false;
             if (path.startsWith(prefix)) {
                 uint8_t id = static_cast<uint8_t>(path.substring(prefix.length()).toInt());
-                handler(id);
+                retval = handler(id);
             }
-        }
 
-    private:
-        /*constexpr static uint8_t acList[] = {FLD_UAC, FLD_IAC, FLD_PAC, FLD_F, FLD_PF, FLD_T, FLD_YT,
-            FLD_YD, FLD_PDC, FLD_EFF, FLD_Q, FLD_MP, FLD_MT};
-        constexpr static uint8_t acListHmt[] = {FLD_UAC_1N, FLD_IAC_1, FLD_PAC, FLD_F, FLD_PF, FLD_T,
-            FLD_YT, FLD_YD, FLD_PDC, FLD_EFF, FLD_Q, FLD_MP, FLD_MT};
-        constexpr static uint8_t dcList[] = {FLD_UDC, FLD_IDC, FLD_PDC, FLD_YD, FLD_YT, FLD_IRR, FLD_MP};
-*/
+            jsonOut["success"] = retval;
+        }
 
     private:
         IApp *app;

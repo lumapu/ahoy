@@ -19,7 +19,7 @@ class NrfRadio : public Radio {
         static constexpr uint32_t Rf24TestInterruptTriggerMs = 500; // [ms] after booting
 
     private: /*types*/
-        static constexpr uint8_t TaskPriority = 1; // 1 = low prio
+        static constexpr uint8_t TaskPriority = 2; // above the Arduino loop task, so the IRQ wake-up can preempt it
         static constexpr int TaskCoreNumber = 1; // core 1
 
         static constexpr uint64_t DefaultDtuSn = 0x81001765;
@@ -42,6 +42,7 @@ class NrfRadio : public Radio {
         void setup(uint8_t pinMosi, uint8_t pinMiso, uint8_t pinSclk, uint8_t pinCe, uint8_t pinCs, uint8_t pinIrq);
 
         void loop(void) override;
+        void handleIntr() override;
 
         Radio::Type getRadioType() const;
 

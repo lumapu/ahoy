@@ -116,5 +116,3 @@ if (env['PIOENV'][:5] == "esp32") or (env['PIOENV'][:6] == "fusion"):
     # VLA-Fix-Patch mit Signatur-String (nur im gefixten Code)
     applyPatch("GxEPD2", "../patches/GxEPD2_VLA_fix.patch",
                signatureString="Use chunked writes with fixed-size buffer instead of VLA")
-
-    applyPatch("RF24", "../patches/RF24_Hal.patch")

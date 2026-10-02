@@ -67,7 +67,7 @@ Inverter::Inverter(const AhoyLib::HmSerial &serial)
 }
 
 void Inverter::reset() {
-    memset(&radioStatistics, 0, sizeof(statistics_t));
+    resetRadioStatistics();
 
     lastAlarm.fill({0, 0, 0, 0});
     alarmCnt = 0;
@@ -84,6 +84,10 @@ void Inverter::reset() {
     stats.clear();
 
     this->status = InverterStatus::Off;
+}
+
+void Inverter::resetRadioStatistics() {
+    memset(&radioStatistics, 0, sizeof(statistics_t));
 }
 
 Inverter::TxActionPair Inverter::getNextRequests() {

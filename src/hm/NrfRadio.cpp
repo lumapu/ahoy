@@ -69,6 +69,17 @@ void NrfRadio::setup(uint8_t pinMosi, uint8_t pinMiso, uint8_t pinSclk, uint8_t 
 
 void NrfRadio::loop(void) {}
 
+void NrfRadio::handleIntr() {
+    Radio::handleIntr();
+    if (nullptr == this->taskHandle)
+        return;
+
+    BaseType_t woken = pdFALSE;
+    vTaskNotifyGiveFromISR(this->taskHandle, &woken);
+    if (pdTRUE == woken)
+        portYIELD_FROM_ISR();
+}
+
 void NrfRadio::innerLoop() {
     // IRQ is active low and level driven, recover an edge the ISR missed
     if (!this->irqRcvd && (this->irqPin >= 0) && (0 == gpio_get_level(static_cast<gpio_num_t>(this->irqPin))))
@@ -281,7 +292,7 @@ void NrfRadio::setRetriesNext(uint8_t retries) { this->txRetriesNext = retries; 
 void NrfRadio::startLoop(NrfRadio* c) {
     for (;;) {
         c->innerLoop();
-        vTaskDelay(1);
+        ulTaskNotifyTake(pdTRUE, 1); // wake up immediately on IRQ, otherwise after one tick
     }
 }
 
