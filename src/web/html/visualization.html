@@ -402,7 +402,7 @@ Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
                         row3("{#RX_FAIL}", o.rx_fail, String(Math.round(o.rx_fail / o.tx_cnt * 10000) / 100) + "&nbsp;%"),
                         row3("{#RX_NO_ANSWER}", o.rx_fail_answer, String(Math.round(o.rx_fail_answer / o.tx_cnt * 10000) / 100) + "&nbsp;%"),
                         row3("{#RX_FRAGMENTS}", o.frame_cnt, ""),
-                        row3("{#TX_RETRANSMITS}", o.retransmits, ""),
+                        row3("{#TX_RETRANSMITS}", o.retransmits, String(Math.round(o.retransmits / o.frame_cnt * 10000) / 100) + "&nbsp;%"),
                         row3("{#INV_LOSS_RATE}", "{#LOST_1} " + o.ivLoss + " {#LOST_2} " + o.ivSent + " {#LOST_3}", String(Math.round(o.ivLoss / o.ivSent * 10000) / 100) + "&nbsp;%"),
                         row3("{#DTU_LOSS_RATE}", "{#LOST_1} " + o.dtuLoss + " {#LOST_2} " + o.dtuSent + " {#LOST_3}", String(Math.round(o.dtuLoss / o.dtuSent * 10000) / 100) + "&nbsp;%")
                     ])
