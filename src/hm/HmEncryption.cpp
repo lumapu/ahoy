@@ -261,8 +261,11 @@ bool HmEncryption::prepareRx(uint8_t* frame, uint8_t len, uint32_t timestamp) {
         if (!aesCbcDecrypt(plain, configKey, configIv))
             return false;
         const uint16_t rx = (static_cast<uint16_t>(plain[4]) << 8) | plain[5];
-        if (Util::crc16(plain, 4) != rx)
-            return false;
+        if (Util::crc16(plain, 4) != rx) {
+            Log.warn(DebugPrint::Function::Inverter, "B6 payload validation failed, awaiting encrypted session confirmation");
+            state = State::PendingConfirmation;
+            return true;
+        }
         state  = State::Confirmed;
         bucket = UINT32_MAX;
         Log.info(DebugPrint::Function::Inverter, "encryption session confirmed");

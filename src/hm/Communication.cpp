@@ -225,8 +225,10 @@ void Communication::stateInit(QueueElement* q) {
     q->iv->radioStatistics.txCnt++;
     reset(q->iv);
 
-    this->firstTry = (q->iv->isRadioType(Radio::Type::NRF) && q->iv->isNotOff());
-    this->state    = States::Start;
+    // allow immediate retry for encryption protocol
+    const bool encryptionHandshake = (q->pid == HmPacketId::SeedExchange) || (q->pid == HmPacketId::ConfigExchange);
+    this->firstTry = q->iv->isRadioType(Radio::Type::NRF) && (q->iv->isNotOff() || (q->iv->encryptionEnabled && encryptionHandshake));
+    this->state = States::Start;
 }
 
 void Communication::stateStart(QueueElement* q) {
@@ -853,8 +855,8 @@ void Communication::sendRetransmit(QueueElement* q, uint8_t i) {
 
 void Communication::closeRequest(QueueElement* q, bool crcPass) {
     // Re-handshake after repeated encrypted request failures.
-    if (q->iv->encryptionEnabled && (q->pid == HmPacketId::StatusAndCommand) ||
-        (q->pid == HmPacketId::ControlCommand)) {
+    if (q->iv->encryptionEnabled &&
+        ((q->pid == HmPacketId::StatusAndCommand) || (q->pid == HmPacketId::ControlCommand))) {
         if (crcPass)
             q->iv->encryption.registerRequestSuccess();
         else if (q->iv->encryption.registerRequestFailure())
