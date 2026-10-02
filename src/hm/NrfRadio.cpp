@@ -55,9 +55,9 @@ void NrfRadio::setup(uint8_t pinMosi, uint8_t pinMiso, uint8_t pinSclk, uint8_t 
 
     pinMode(pinIrq, INPUT_PULLUP);
 
+
     if (!this->nrf24.isInitialized())
         this->nrf24.init(pinMosi, pinMiso, pinSclk, pinCs, pinCe, SpiSpeed);
-
     if (this->nrf24.begin(reinterpret_cast<uint8_t*>(&this->dtuRadioId)))
         Log.info(DebugPrint::Function::Inverter, "Radio Config:");
     else
