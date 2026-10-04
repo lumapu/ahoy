@@ -30,6 +30,7 @@ Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
             var buffer = []
             const MAX_LINES = 3000
             const MAX_RENDER_BATCH = 200
+            const FOREGROUND_TAIL_LINES = 250
             const COLS = 5
             var renderIndex = 0
             var filterChanged = false
@@ -41,6 +42,7 @@ Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
             var programmaticScroll = false
             var totalReceived = 0
             var matchCount = 0
+            var foregroundResync = false
             var paused = false
             var commandMode = false
             var cmdHistory = []
@@ -198,7 +200,7 @@ Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
 
                     if (limit && buffer.length > MAX_LINES)
                         buffer.splice(0, buffer.length - MAX_LINES)
-                    filterChanged = true
+                    foregroundResync = true
                     dirty = true
                 })
 
@@ -265,7 +267,14 @@ Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
             function render() {
                 if (paused || document.hidden) return
 
-                if (filterChanged) {
+                const resyncTail = foregroundResync
+                if (resyncTail) {
+                    log.replaceChildren()
+                    renderIndex = Math.max(0, buffer.length - FOREGROUND_TAIL_LINES)
+                    matchCount = 0
+                    foregroundResync = false
+                    filterChanged = false
+                } else if (filterChanged) {
                     log.replaceChildren()
                     renderIndex = Math.max(0, buffer.length - MAX_LINES)
                     matchCount = 0
@@ -273,7 +282,7 @@ Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
                 }
 
                 const fragment = document.createDocumentFragment()
-                const end = Math.min(buffer.length, renderIndex + MAX_RENDER_BATCH)
+                const end = resyncTail ? buffer.length : Math.min(buffer.length, renderIndex + MAX_RENDER_BATCH)
                 for (; renderIndex < end; renderIndex++) {
                     const o = buffer[renderIndex]
 
