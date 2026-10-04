@@ -88,6 +88,7 @@ class cmtHal : public SpiPatcherHandle {
                 .post_cb = nullptr
             };
             mSpiPatcher->addDevice(mHostDevice, &devcfg_reg, &spi_reg);
+            mSpiPatcher->registerDevice(SpiPatcher::Device::Cmt2300a);
             release_spi();
 
             gpio_reset_pin(mPinFcs);

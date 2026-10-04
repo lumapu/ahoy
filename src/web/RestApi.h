@@ -18,6 +18,9 @@
 #include "hm/AhoyAlarmParser.hpp"
 #include "utils/helper.h"
 #include "utils/Scheduler.hpp"
+#if defined(ESP32)
+#include "utils/SpiPatcher.h"
+#endif
 #include "utils/HttpClient/HttpClientQueue.hpp"
 #include "lang.h"
 #include "version.h"
@@ -478,6 +481,16 @@ class RestApi {
             getGeneric(request, obj[F("generic")].to<JsonObject>());
             getLoadAverages(obj[F("loadavg")].to<JsonObject>());
             getChipInfo(obj[F("chip")].to<JsonObject>());
+            #if defined(ESP32)
+            const uint8_t spi2Devices = SpiPatcher::registeredDevices(SPI2_HOST);
+            if(spi2Devices)
+                obj[F("spi2")] = spi2Devices;
+            #if (SOC_SPI_PERIPH_NUM > 2)
+            const uint8_t spi3Devices = SpiPatcher::registeredDevices(SPI3_HOST);
+            if(spi3Devices)
+                obj[F("spi3")] = spi3Devices;
+            #endif
+            #endif
             getRadioNrf(obj[F("radioNrf")].to<JsonObject>());
             getMqttInfo(obj[F("mqtt")].to<JsonObject>());
             getNetworkInfo(obj[F("network")].to<JsonObject>());

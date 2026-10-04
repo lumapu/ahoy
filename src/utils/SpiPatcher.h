@@ -23,6 +23,14 @@
 #endif
 
 class SpiPatcher {
+    public:
+        enum class Device : uint8_t {
+            Nrf24     = 0x01,
+            Cmt2300a  = 0x02,
+            W5500     = 0x04,
+            Epaper    = 0x08
+        };
+
     protected:
         explicit SpiPatcher(spi_host_device_t dev)
             : mCurHandle(nullptr)
@@ -33,6 +41,7 @@ class SpiPatcher {
             , mDev {SPI2_HOST}
             , mBusState {ESP_FAIL}
             , mBusConfig {}
+            , mDevices {0}
         {
             // Use binary semaphore instead of mutex for performance reasons
             mutex = xSemaphoreCreateBinaryStatic(&mutex_buffer);
@@ -84,6 +93,24 @@ class SpiPatcher {
         }
 
         ~SpiPatcher() { vSemaphoreDelete(mutex); }
+
+        inline void registerDevice(Device device) {
+            mDevices |= static_cast<uint8_t>(device);
+        }
+
+        inline void unregisterDevice(Device device) {
+            mDevices &= ~static_cast<uint8_t>(device);
+        }
+
+        static uint8_t registeredDevices(spi_host_device_t dev) {
+            if(SPI2_HOST == dev)
+                return (nullptr != InstanceHost2) ? InstanceHost2->mDevices : 0;
+            #if (SOC_SPI_PERIPH_NUM > 2)
+            if(SPI3_HOST == dev)
+                return (nullptr != InstanceHost3) ? InstanceHost3->mDevices : 0;
+            #endif
+            return 0;
+        }
 
         inline void addDevice(spi_host_device_t host_id, const spi_device_interface_config_t *dev_config, spi_device_handle_t *handle) {
             assert(mBusState == ESP_OK);
@@ -164,6 +191,7 @@ class SpiPatcher {
         spi_host_device_t mDev;
         esp_err_t mBusState;
         spi_bus_config_t mBusConfig;
+        uint8_t mDevices;
 };
 
 #endif /*ESP32*/

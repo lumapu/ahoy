@@ -78,6 +78,7 @@ class Nrf24 : public SpiPatcherHandle {
         ~Nrf24() override {
             if (nullptr != mSpiPatcher) {
                 mSpiPatcher->detach(this);
+                mSpiPatcher->unregisterDevice(SpiPatcher::Device::Nrf24);
                 mSpiPatcher->removeDevice(mHostDevice, mSpi);
             }
             mSpi = nullptr;
@@ -146,6 +147,7 @@ class Nrf24 : public SpiPatcherHandle {
                 .post_cb = nullptr
             };
             mSpiPatcher->addDevice(mHostDevice, &devcfg, &mSpi);
+            mSpiPatcher->registerDevice(SpiPatcher::Device::Nrf24);
             release_spi();
 
             gpio_reset_pin(mPinEn);

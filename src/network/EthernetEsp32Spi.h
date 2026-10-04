@@ -74,6 +74,7 @@ class EthernetEsp32Spi {
             };
 
             mSpiPatcher->addDevice(mHostDevice, &devcfg, &spi);
+            mSpiPatcher->registerDevice(SpiPatcher::Device::W5500);
 
             // Reset sequence
             if(-1 != pin_rst) {

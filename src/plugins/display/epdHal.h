@@ -71,6 +71,7 @@ class epdHal: public GxEPD2_HalInterface, public SpiPatcherHandle {
                 .post_cb = nullptr
             };
             mSpiPatcher->addDevice(mHostDevice, &devcfg, &spi);
+            mSpiPatcher->registerDevice(SpiPatcher::Device::Epaper);
 
             if(GPIO_NUM_NC != mPinRst) {
                 gpio_reset_pin(mPinRst);
