@@ -510,6 +510,17 @@ class RestApi {
                 ivObj["id"]       = iv->getIndex();
                 ivObj["enabled"]  = (bool)iv->enable;
                 ivObj["name"]     = iv->name;
+                #if defined(ENABLE_HM_FIRMWARE_UPDATE_EXPERIMENTAL)
+                const auto generation = iv->getGeneration();
+                const auto radio = iv->getRadioType();
+                const bool nrf = generation == AhoyLib::Generation::HM;
+                const bool cmt = radio == Radio::Type::CMT;
+                ivObj["serial"] = String(iv->info.serial.u64, HEX);
+                ivObj["generation"] = generation == AhoyLib::Generation::HM ? "HM" : generation == AhoyLib::Generation::HMS ? "HMS" : generation == AhoyLib::Generation::HMT ? "HMT" : generation == AhoyLib::Generation::MI ? "MI" : generation == AhoyLib::Generation::MIT ? "MIT" : "UNKNOWN";
+                ivObj["radio"] = radio == Radio::Type::NRF ? "NRF24" : radio == Radio::Type::CMT ? "CMT2300A" : "UNKNOWN";
+                ivObj["fw_selectable"] = nrf || cmt;
+                ivObj["fw_support"] = nrf ? "hm_nrf" : (cmt ? "hms_hmt_cmt" : "unsupported");
+                #endif
             });
         }
 

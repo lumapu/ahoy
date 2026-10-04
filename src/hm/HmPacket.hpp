@@ -7,6 +7,7 @@
 
 #include <memory>
 #include <tuple>
+#include <variant>
 
 #include "hmDefines.h"
 #include "HmEncryption.hpp"
@@ -22,7 +23,7 @@ class HmPacket {
 
         struct WriteMultiFrameArgs {
                 uint8_t frameId;
-                uint8_t* payload;
+                const uint8_t* payload;
                 uint8_t len;
         };
         struct StatusCommandArgs {
@@ -62,10 +63,23 @@ class HmPacket {
 
         bool begin(const uint8_t* ivSn, const HmPacketId pid, const PacketArgs& args, HmEncryption* encryption,
                    RadioCallback cb) {
+            if ((pid == HmPacketId::FirmwareDownload) && (nullptr == ivSn))
+                return false;
+
             memset(&this->txBuf[9], 0, TxBufSize - 9);
 
             auto [len, appendCrc16] = [this, pid, &args]() -> std::pair<uint8_t, bool> {
                 switch (pid) {
+                    case HmPacketId::FirmwareDownload: {
+                        const auto& p = std::get<WriteMultiFrameArgs>(args);
+                        this->txBuf[9] = p.frameId;
+                        if ((p.len > ChunkSize) || ((nullptr == p.payload) && (p.len != 0)))
+                            return {0, false};
+                        if (p.len > 0)
+                            memcpy(&this->txBuf[10], p.payload, p.len);
+                        return {static_cast<uint8_t>(10 + p.len), false};
+                    }
+
                     case HmPacketId::GetIvRFVersion:
                         return rqstIvRFVersion();
 
@@ -117,8 +131,16 @@ class HmPacket {
                 len += 2;
             }
 
-            this->txBuf[len] = Util::crc8(this->txBuf, len);
-            len++;
+            if (pid == HmPacketId::FirmwareDownload) {
+                uint8_t checksum = 0;
+                for (uint8_t i = 0; i < len; ++i)
+                    checksum ^= this->txBuf[i];
+                this->txBuf[len] = checksum;
+                ++len;
+            } else {
+                this->txBuf[len] = Util::crc8(this->txBuf, len);
+                len++;
+            }
 
             if ((nullptr != encryption) && !encryption->prepareTx(pid, this->txBuf, len))
                 return false;

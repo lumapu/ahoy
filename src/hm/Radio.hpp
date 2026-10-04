@@ -15,6 +15,7 @@
 #include <atomic>
 #include <queue>
 #include <memory>
+#include <mutex>
 
 #include "hm/common/AhoyTypes.hpp"
 #include "hm/HmPacket.hpp"
@@ -66,12 +67,22 @@ class Radio : public Component {
         virtual void setExpectedRxFrames(uint8_t frames) { (void)frames; }
         virtual void send(Inverter *iv, const HmPacketId pid, const PacketArgs& args) = 0;
 
+        #if defined(ENABLE_HM_FIRMWARE_UPDATE_EXPERIMENTAL)
+        virtual bool sendFirmware(Inverter *iv, uint8_t packetId, const uint8_t *payload, uint8_t len) = 0;
+        virtual bool firmwareTxReady() { return true; }
+        virtual uint8_t firmwareBootChannel() { return 0xffU; }
+        virtual bool firmwareLastTxAcked() const { return false; }
+        virtual bool startFirmwareBootstrapRx() { return false; }
+        virtual void endFirmwareUpdate() {}
+        #endif
+
         uint32_t getDTUSn(void) const;
 
         uint8_t getExpectedFrames(void) const;
         std::queue<packet_t> takeReceivedFrames();
 
     protected:
+        void pushReceivedFrame(const packet_t& packet);
         uint32_t generateDtuSn();
 
     protected:
@@ -87,6 +98,7 @@ class Radio : public Component {
         uint8_t txRetriesNext; // let heuristics tell us the next reties count (for nRF type radios only)
 
         std::queue<packet_t> bufCtrl;
+        std::mutex bufCtrlMutex;
         Inverter* multiFrameInverter;
 };
 

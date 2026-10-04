@@ -482,6 +482,14 @@ class app : public IApp, ComponentControl {
             #endif
         }
 
+        void setInverterFirmwareUpdateActive(bool active) override {
+            this->mCommunication.requestPause(active);
+        }
+
+        bool isInverterCommunicationPaused() const override {
+            return this->mCommunication.isPaused();
+        }
+
 
         uint8_t getNrfIrqPin(void) {
             return mConfig->nrf.pinIrq;

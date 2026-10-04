@@ -23,7 +23,8 @@ HmEncryption::HmEncryption()
     , sessionKey {}
     , sessionIv {}
     , bucket(UINT32_MAX)
-    , sessionFailures(0) //
+    , sessionFailures(0)
+    , firmwarePlaintext(false) //
 {}
 
 void HmEncryption::setEnabled(bool value) {
@@ -207,6 +208,29 @@ bool HmEncryption::prepareTx(HmPacketId pid, uint8_t* frame, uint8_t& len) {
         len       = 27;
         frame[26] = Util::crc8(frame, 26);
         state     = State::PendingConfirmation;
+        return true;
+    }
+
+    if (pid == HmPacketId::FirmwareDownload) {
+        if (firmwarePlaintext)
+            return true;
+        if (!canUseSession())
+            return false;
+        ensureSessionCrypto(packetId);
+        const uint8_t plainLen = len - 1;
+        if (plainLen < 10 || plainLen > 26)
+            return false;
+        const uint8_t used = plainLen - 10;
+        if (!used || used > 16)
+            return false;
+        const uint8_t pad = 16 - used;
+        if (pad)
+            memset(frame + plainLen, pad, pad);
+        if (!aesCbcEncrypt(frame + 10, sessionKey, sessionIv))
+            return false;
+        len       = 27;
+        frame[26] = Util::crc8(frame, 26);
+        Log.info(DebugPrint::Function::Inverter, "FW encrypted row");
         return true;
     }
 

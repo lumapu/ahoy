@@ -61,6 +61,10 @@ Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
 
                 renderLayout()
                 renderFirmwareUpload()
+                /*IF_ENABLE_HM_FIRMWARE_UPDATE_EXPERIMENTAL*/
+                renderFirmwareInverters()
+                pollFw()
+                /*ENDIF_ENABLE_HM_FIRMWARE_UPDATE_EXPERIMENTAL*/
 
                 if(obj.online_update) {
                     loadVersions()
@@ -76,12 +80,15 @@ Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
                 for(iv of state.inverter) {
                     if(iv.enabled)
                         grid.push(ml("div", {id: "cfg_iv" + iv.id, class: "my-3 cfg"}, [
-                            ml("div", {id: "grid" + iv.id}, dots())
+                            ml("div", {id: "grid" + iv.id}, dots()),
+                            /*IF_ENABLE_HM_FIRMWARE_UPDATE_EXPERIMENTAL*/
+                            ml("div", {id: "iv_fwupdate" + iv.id, class: "mt-5"})
+                            /*ENDIF_ENABLE_HM_FIRMWARE_UPDATE_EXPERIMENTAL*/
                         ]))
                 }
                 content.replaceChildren(
                     ml("div", {class: "row", id: "settings_sel"}),
-                    ml("div", {class: "row settings"}, [
+                    ml("div", {class: "row settings sticky-settings"}, [
                         ml("div", {class: "col-3 col-sm-12", id: "submenu"}),
                         ml("div", {class: "col-9 col-sm-12"}, [
                             ml("div", {id: "cfg_dtu", class: "my-3 cfg"}, [
@@ -391,6 +398,73 @@ Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
 
                 return false
             }
+
+            /*IF_ENABLE_HM_FIRMWARE_UPDATE_EXPERIMENTAL*/
+            let lastFwStatus = {}, fwUploadOk = false, fwPreflightOk = false, fwPreflightIv = -1, fwPollStarted = false, fwEta = {}
+            function tr(s){let e=document.createElement("textarea");e.innerHTML=s;return e.value}
+            async function fwJson(url,opt){let r=await fetch(url,opt);let t=await r.text();let o;try{o=JSON.parse(t)}catch(e){throw new Error(t||('HTTP '+r.status))}if(!r.ok)throw Object.assign(new Error(o.error||('HTTP '+r.status)),{data:o});return o}
+            function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+            function hex(v){return '0x'+Number(v||0).toString(16).toUpperCase()}
+            function kib(v){return Math.round(Number(v||0)/1024)}
+            function fwEl(id,name){return document.getElementById(name+id)}
+            function fwIv(id){return state.inverter.find(v=>Number(v.id)===Number(id))}
+            function fwEtaReset(id){fwEta[id]={bytes:0,time:0,rate:0,ready:false}}
+            function fwEtaFormat(sec){sec=Math.max(0,Math.round(sec));let m=Math.floor(sec/60),s=sec%60;return m+":"+String(s).padStart(2,'0')+" min"}
+            function fwEtaText(id,o,isTarget){
+                if(!isTarget)return ""
+                if(o.state==='completed'||Number(o.progress||0)>=100)return tr("{#IV_FW_REMAINING_TIME}")+": 0:00 min"
+                if(!o.active)return ""
+                const bytes=Number(o.bytes||0),total=Number(o.total||0),now=Date.now()
+                let e=fwEta[id];if(!e){fwEtaReset(id);e=fwEta[id]}
+                if(total<=0||bytes<=0||bytes<total*.02){e.bytes=bytes;e.time=now;return tr("{#IV_FW_REMAINING_TIME}")+": "+tr("{#IV_FW_ETA_CALCULATING}")}
+                if(e.time>0&&bytes>e.bytes){let dt=(now-e.time)/1000,db=bytes-e.bytes;if(dt>0&&db>0){let rate=db/dt;e.rate=e.rate>0?(e.rate*.8+rate*.2):rate;e.ready=true}}
+                e.bytes=bytes;e.time=now
+                if(!e.ready||e.rate<=0)return tr("{#IV_FW_REMAINING_TIME}")+": "+tr("{#IV_FW_ETA_CALCULATING}")
+                return tr("{#IV_FW_REMAINING_TIME}")+": "+tr("{#IV_FW_ETA_APPROX}")+" "+fwEtaFormat((total-bytes)/e.rate)
+            }
+            function fwUploadError(e){let k=(e&&e.data&&e.data.error)||e.message||'';if(k==='running_partition_unavailable'||k==='inactive_app_unavailable'||k==='inactive_app_too_small'||k==='inactive_app_begin_failed')return tr("{#IV_FW_PSRAM_UNAVAILABLE}");if(k==='inactive_app_write_failed'||k==='upload_offset_mismatch')return tr("{#IV_FW_PSRAM_ALLOC_FAILED}");if(k==='firmware_too_large')return tr("{#IV_FW_TOO_LARGE}");return k}
+            function fwPreflightError(k){if(k==='firmware_identity_missing')return tr("{#IV_FW_IDENTITY_MISSING}");if(k==='firmware_serial_unsupported')return tr("{#IV_FW_SERIAL_UNSUPPORTED}");if(k==='firmware_target_mismatch')return tr("{#IV_FW_TARGET_MISMATCH}");return k}
+            function fwSupportText(k){if(k==='hm_nrf')return tr("{#IV_FW_SUPPORT_HM_NRF}");if(k==='hms_hmt_cmt')return tr("{#IV_FW_SUPPORT_HMS_HMT_CMT}");return tr("{#IV_FW_SUPPORT_UNSUPPORTED}")}
+            function fwStateText(k){let m={idle:"{#IV_FW_STATE_IDLE}",preflight_ok:"{#IV_FW_STATE_PREFLIGHT_OK}",waiting_for_radio:"{#IV_FW_STATE_WAITING_RADIO}",waiting_boot_channel_ack:"{#IV_FW_STATE_WAITING_BOOT_ACK}",sending:"{#IV_FW_STATE_SENDING}",waiting_ack:"{#IV_FW_STATE_WAITING_ACK}",completed:"{#IV_FW_STATE_COMPLETED}",aborted:"{#IV_FW_STATE_ABORTED}",recovery_required:"{#IV_FW_STATE_RECOVERY}",error:"{#IV_FW_STATE_ERROR}"};return tr(m[k]||k||"{#IV_FW_STATE_UNKNOWN}")}
+            function fwErrorText(k){let m={busy:"{#IV_FW_ERR_BUSY}",firmware_buffer_missing:"{#IV_FW_ERR_BUFFER}",unsupported_generation:"{#IV_FW_ERR_GENERATION}",wrong_radio:"{#IV_FW_ERR_RADIO}",invalid_hex:"{#IV_FW_ERR_HEX}",hex_checksum:"{#IV_FW_ERR_CHECKSUM}",hex_record_type:"{#IV_FW_ERR_RECORD_TYPE}",hex_record_invalid:"{#IV_FW_ERR_RECORD}",hex_eof_missing:"{#IV_FW_ERR_EOF}",hex_after_eof:"{#IV_FW_ERR_AFTER_EOF}",hex_no_data:"{#IV_FW_ERR_NO_DATA}",firmware_too_large:"{#IV_FW_TOO_LARGE}",firmware_identity_missing:"{#IV_FW_IDENTITY_MISSING}",firmware_serial_unsupported:"{#IV_FW_SERIAL_UNSUPPORTED}",firmware_target_mismatch:"{#IV_FW_TARGET_MISMATCH}",radio_unavailable:"{#IV_FW_ERR_RADIO_UNAVAILABLE}",send_failed:"{#IV_FW_ERR_SEND}",ack_timeout:"{#IV_FW_ERR_ACK_TIMEOUT}",retry_limit:"{#IV_FW_ERR_RETRY}",exclusive_radio_timeout:"{#IV_FW_ERR_EXCLUSIVE_TIMEOUT}",boot_channel_change_failed:"{#IV_FW_ERR_BOOT_CHANGE}",boot_channel_change_timeout:"{#IV_FW_ERR_BOOT_TIMEOUT}",interrupted_previous_update:"{#IV_FW_ERR_INTERRUPTED}",recovery_marker_failed:"{#IV_FW_ERR_RECOVERY_MARKER}"};return tr(m[k]||k)}
+            function renderFirmwareInverters(){
+                for(const x of state.inverter){
+                    if(!x.enabled) continue
+                    const d=fwEl(x.id,'iv_fwupdate')
+                    if(!d) continue
+                    d.replaceChildren(
+                        ml("h2", {}, tr("{#IV_FW_TITLE}")),
+                        ml("div", {class:"my-3 warning", style:"display:block;padding:.75rem 0;font-size:1.125rem;line-height:1.3;text-align:left"}, [ml("b",{style:"font-size:1.15em"},tr("{#IV_FW_EXPERIMENTAL}")), ml("br"), tr("{#IV_FW_WARNING}")]),
+                        ml("div", {id:"recovery"+x.id, class:"row my-3 warning hide", style:"display:block;padding:1rem"}, [ml("b",{},tr("{#IV_FW_INTERRUPTED}")),ml("br"),tr("{#IV_FW_RECOVERY_TEXT}"),ml("br"),ml("input",{type:"button",class:"my-2",value:tr("{#IV_FW_CLEAR_RECOVERY}"),onclick:()=>clearRecovery()})]),
+                        ml("div", {id:"ivinfo"+x.id, class:"my-2"}),
+                        ml("h3", {class:"mt-4"}, "1. "+tr("{#IV_FW_FILE}")),
+                        ml("div", {class:"row my-2"}, ml("input",{id:"fw"+x.id,type:"file",accept:".hex,text/plain",onchange:()=>fwFileChanged(x.id)})),
+                        ml("div", {class:"row my-2"}, ml("input",{id:"uploadBtn"+x.id,type:"button",value:tr("{#IV_FW_UPLOAD_HEX}"),onclick:()=>uploadFw(x.id)})),
+                        ml("div", {id:"ivFwUploadStatus"+x.id,class:"my-2"}, tr("{#IV_FW_NO_UPLOAD}")),
+                        ml("div", {id:"psram"+x.id,class:"my-2"}, tr("{#IV_FW_PSRAM_CHECKING}")),
+                        ml("h3", {class:"mt-4"}, "2. "+tr("{#IV_FW_PREFLIGHT}")), ml("p",{},tr("{#IV_FW_PREFLIGHT_TEXT}")),
+                        ml("div", {class:"row my-2"}, ml("input",{id:"preflightBtn"+x.id,type:"button",value:tr("{#IV_FW_CHECK_FW}"),onclick:()=>preflightFw(x.id)})),
+                        ml("div", {id:"preflight"+x.id,class:"my-2"}, tr("{#IV_FW_NOT_CHECKED}")),
+                        ml("h3", {class:"mt-4"}, "3. "+tr("{#IV_FW_FLASH}")),
+                        ml("div",{class:"my-2",style:"display:flex;align-items:center;justify-content:flex-start;gap:1rem;text-align:left"},[ml("div",{style:"min-width:10.5rem;text-align:left;line-height:1.2"},[tr("{#IV_FW_ENTER_FLASH}")+" ",ml("b",{},"FLASH")]),ml("input",{id:"confirm"+x.id,type:"text",autocomplete:"off",maxlength:"5",style:"width:10ch;min-width:10ch;max-width:10ch;text-align:center;text-transform:uppercase",oninput:()=>refreshFwButtons()})]),
+                        ml("div", {class:"row my-2"}, [ml("input",{id:"startBtn"+x.id,class:"mr-2",type:"button",value:tr("{#IV_FW_START}"),onclick:()=>startFw(x.id),disabled:true}),ml("input",{id:"abortBtn"+x.id,type:"button",value:tr("{#IV_FW_ABORT}"),onclick:()=>abortFw(),disabled:true})]),
+                        ml("p",{},tr("{#IV_FW_RECHECK_TEXT}")), ml("h3",{class:"mt-4"},tr("{#IV_FW_STATUS}")),
+                        ml("div",{class:"progress my-2",style:"height:.8rem"},ml("div",{id:"bar"+x.id,class:"progress-bar",style:"width:0%"})),
+                        ml("div",{id:"status"+x.id,class:"my-2",style:"font-family:inherit;font-size:.9rem;white-space:normal;overflow-wrap:anywhere;line-height:1.4"},"idle")
+                    )
+                    fwEl(x.id,'ivinfo').innerHTML='<div style="display:grid;grid-template-columns:11rem minmax(0,1fr);gap:.25rem .75rem;margin:0;padding:0;text-align:left"><div>{#IV_FW_GENERATION}</div><div><b>'+esc(x.generation)+'</b></div><div>{#IV_FW_RADIO}</div><div><b>'+esc(x.radio)+'</b></div><div>{#IV_FW_SERIAL}</div><div>'+esc(x.serial)+'</div><div>{#IV_FW_UPDATE_PATH}</div><div>'+esc(fwSupportText(x.fw_support))+'</div></div>'
+                }
+                refreshFwButtons()
+            }
+            function fwFileChanged(id){fwUploadOk=false;fwPreflightOk=false;fwPreflightIv=-1;for(const x of state.inverter){if(!x.enabled)continue;let u=fwEl(x.id,'ivFwUploadStatus'),p=fwEl(x.id,'preflight');if(u)u.textContent=(Number(x.id)===Number(id))?tr("{#IV_FW_FILE_SELECTED}"):tr("{#IV_FW_NO_UPLOAD}");if(p)p.textContent=tr("{#IV_FW_NOT_CHECKED}")}refreshFwButtons()}
+            async function uploadFw(id){let f=fwEl(id,'fw').files[0];if(!f){alert(tr("{#IV_FW_CHOOSE_HEX}"));return}if(f.size>2097152){alert(tr("{#IV_FW_TOO_LARGE}"));return}try{let fd=new FormData();fd.append('firmware',f);let o=await fwJson('/api/iv_fwupdate/upload',{method:'POST',body:fd});fwUploadOk=!!o.ok;fwPreflightOk=false;fwPreflightIv=-1;for(const x of state.inverter){if(!x.enabled)continue;let u=fwEl(x.id,'ivFwUploadStatus'),p=fwEl(x.id,'preflight');if(u)u.innerHTML='<b>'+esc(o.name||f.name)+'</b> &ndash; '+Number(o.bytes||0)+' '+tr("{#IV_FW_BYTES_UPLOADED}");if(p)p.textContent=tr("{#IV_FW_NOT_CHECKED}")}}catch(e){fwUploadOk=false;fwPreflightOk=false;fwPreflightIv=-1;fwEl(id,'ivFwUploadStatus').textContent=tr("{#IV_FW_UPLOAD_FAILED}")+': '+fwUploadError(e)}refreshFwButtons()}
+            async function preflightFw(id){let x=fwIv(id);if(!x||!x.fw_selectable||!fwUploadOk)return;try{let o=await fwJson('/api/iv_fwupdate/preflight?id='+encodeURIComponent(x.id),{method:'POST'});fwPreflightOk=!!o.ok;fwPreflightIv=fwPreflightOk?Number(id):-1;fwEl(id,'preflight').textContent=tr("{#IV_FW_PREFLIGHT_OK}")+': '+o.records+' '+tr("{#IV_FW_RECORDS}")+', '+o.data_bytes+' '+tr("{#IV_FW_DATA_BYTES}")+', '+tr("{#IV_FW_ADDRESS_RANGE}")+' '+hex(o.first_address)+' .. '+hex(o.last_address)}catch(e){fwPreflightOk=false;fwPreflightIv=-1;let o=e.data||{};fwEl(id,'preflight').textContent=tr("{#IV_FW_PREFLIGHT_FAILED}")+': '+fwPreflightError(o.error||e.message)+(o.error_line?(' '+tr("{#IV_FW_IN_LINE}")+' '+o.error_line):'')}refreshFwButtons()}
+            async function startFw(id){let x=fwIv(id);if(!x){alert(tr("{#IV_FW_START_NO_INVERTER}"));return}if(!fwPreflightOk||fwPreflightIv!==Number(id)){alert(tr("{#IV_FW_START_PREFLIGHT_REQUIRED}"));return}if(fwEl(id,'confirm').value!=='FLASH'){alert(tr("{#IV_FW_START_CONFIRM_REQUIRED}"));return}fwEtaReset(id);fwEl(id,'startBtn').disabled=true;fwEl(id,'status').textContent=tr("{#IV_FW_START_REQUESTING}");try{let o=await fwJson('/api/iv_fwupdate/start?id='+encodeURIComponent(x.id)+'&confirm=FLASH',{method:'POST',cache:'no-store'});if(!o.ok)throw new Error(o.error||'start_failed');fwEl(id,'confirm').value='';lastFwStatus.active=true}catch(e){alert(tr("{#IV_FW_START_FAILED}")+': '+e.message)}refreshFwButtons()}
+            async function abortFw(){if(!confirm(tr("{#IV_FW_ABORT_CONFIRM}")))return;try{await fwJson('/api/iv_fwupdate/abort',{method:'POST'})}catch(e){alert(e.message)}}
+            async function clearRecovery(){if(!confirm(tr("{#IV_FW_RECOVERY_CONFIRM}")))return;try{await fwJson('/api/iv_fwupdate/clear_recovery',{method:'POST'});lastFwStatus.recovery_pending=false;for(const x of state.inverter){let r=fwEl(x.id,'recovery');if(r)r.classList.add('hide')}refreshFwButtons()}catch(e){alert(e.message)}}
+            function refreshFwButtons(){let active=!!lastFwStatus.active,recovery=!!lastFwStatus.recovery_pending;for(const x of state.inverter){if(!x.enabled)continue;let supported=!!x.fw_selectable,target=fwPreflightIv===Number(x.id);fwEl(x.id,'uploadBtn').disabled=active||recovery||!supported;fwEl(x.id,'preflightBtn').disabled=active||recovery||!fwUploadOk||!supported;fwEl(x.id,'startBtn').disabled=active||recovery||!fwPreflightOk||!target||!supported||fwEl(x.id,'confirm').value!=='FLASH';fwEl(x.id,'abortBtn').disabled=!active;fwEl(x.id,'fw').disabled=active||recovery||!supported}}
+            async function pollFw(){if(fwPollStarted)return;fwPollStarted=true;while(true){try{let o=await fwJson('/api/iv_fwupdate/status');lastFwStatus=o;if(o.uploaded>0&&!fwUploadOk)fwUploadOk=true;if(o.preflight_ok){fwPreflightOk=true;fwPreflightIv=Number(o.inverter)}else if(!o.active){fwPreflightOk=false;fwPreflightIv=-1}for(const x of state.inverter){if(!x.enabled)continue;let id=Number(x.id),isTarget=Number(o.inverter)===id,u=fwEl(id,'ivFwUploadStatus'),p=fwEl(id,'preflight');if(o.uploaded>0&&u)u.innerHTML='<b>'+esc(o.upload_name||'iv_firmware.hex')+'</b> &ndash; '+Number(o.uploaded)+' '+tr("{#IV_FW_BYTES_ON_DTU}");if(o.preflight_ok&&isTarget&&p)p.textContent=tr("{#IV_FW_PREFLIGHT_OK}")+': '+o.preflight_records+' '+tr("{#IV_FW_RECORDS}")+', '+o.preflight_data_bytes+' '+tr("{#IV_FW_DATA_BYTES}")+', '+tr("{#IV_FW_ADDRESS_RANGE}")+' '+hex(o.preflight_first_address)+' .. '+hex(o.preflight_last_address);else if(isTarget&&o.error&&o.error!=='none'&&!o.recovery_pending&&o.preflight_error_line&&p)p.textContent=tr("{#IV_FW_ERROR}")+': '+fwErrorText(o.error)+' '+tr("{#IV_FW_IN_LINE}")+' '+o.preflight_error_line;let r=fwEl(id,'recovery');if(r)r.classList.toggle('hide',!o.recovery_pending);let ps=fwEl(id,'psram');if(ps)ps.textContent=o.storage_ready?(tr("{#IV_FW_PSRAM_READY}")+': '+esc(o.storage_partition||'?')+' / '+kib(o.storage_capacity||0)+' KiB'):tr("{#IV_FW_PSRAM_UNAVAILABLE}");fwEl(id,'bar').style.width=(isTarget?(o.progress||0):0)+'%';let e=isTarget&&o.error&&o.error!=='none'?' / '+fwErrorText(o.error):'',eta=fwEtaText(id,o,isTarget),et=eta?' / '+eta:'';fwEl(id,'status').textContent=isTarget?(fwStateText(o.state)+' / '+(o.progress||0)+'% / '+(o.bytes||0)+'/'+(o.total||0)+' Byte / '+tr("{#IV_FW_ROWS}")+' '+(o.rows||0)+' / '+tr("{#IV_FW_TRY}")+' '+(o.attempt||0)+et+e):fwStateText('idle')}refreshFwButtons()}catch(e){for(const x of state.inverter){if(x.enabled&&fwEl(x.id,'status'))fwEl(x.id,'status').textContent=e.message}}await new Promise(resolve=>setTimeout(resolve,750))}}
+            /*ENDIF_ENABLE_HM_FIRMWARE_UPDATE_EXPERIMENTAL*/
 
         </script>
     </body>

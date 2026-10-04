@@ -82,6 +82,8 @@ class Communication : public CommQueue, public Component {
             Listener cbApcAck, Listener cbPowerAck, Listener cbRebootAck);
 
         void loop();
+        void requestPause(bool pause);
+        bool isPaused() const;
 
         bool setControlRequest(Inverter* iv, HmSubControlCmd cmd);
         void zeroInverterData(Inverter* iv);
@@ -164,6 +166,8 @@ class Communication : public CommQueue, public Component {
         Listener cbPwrPowerAck;
         Listener cbPwrRebootAck;
         uint32_t lastEmptyQueueMillis;
+        bool pauseRequested;
+        bool paused;
 
         bool printSequenceDuration;
 };

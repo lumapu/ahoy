@@ -41,6 +41,7 @@ Inverter::Inverter(const AhoyLib::HmSerial &serial)
     , wasZeroed { false }
     , evtZeroRealtime { false }
     , midnightRestartPending { false }
+    , firmwareLoaderActive { false }
 
     , index {NoIndex}
     , powerLevel {0}
@@ -84,6 +85,7 @@ void Inverter::reset() {
     stats.clear();
 
     this->status = InverterStatus::Off;
+    this->firmwareLoaderActive = false;
 }
 
 void Inverter::resetRadioStatistics() {
@@ -327,6 +329,7 @@ bool Inverter::setDevControlRequest(HmSubControlCmd cmd) {
         Data.setInverterData(this->index, AhoyLib::InverterCategory::Status, AhoyLib::InverterField::PowerState, static_cast<uint8_t>(this->status), 0);
     } else if((HmSubControlCmd::TurnOn == cmd) && (InverterStatus::Standby == this->status)) {
         this->status = InverterStatus::Off;
+    this->firmwareLoaderActive = false;
         this->activePowerLimit = {0xffff, false};
         Data.setInverterData(this->index, AhoyLib::InverterCategory::Status, AhoyLib::InverterField::PowerState, static_cast<uint8_t>(this->status), 0);
     } else { // power limit

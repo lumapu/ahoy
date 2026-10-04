@@ -239,7 +239,7 @@ void CmtRadio::getRx(void) {
     if (CmtStatus::Success == this->cmt.getRx(p.packet, &p.len, 28, &p.rssi)) {
         p.millis = millis() - this->sendMillis;
         p.ch     = this->cmt.getCurrentChannel();
-        this->bufCtrl.push(p);
+        this->pushReceivedFrame(p);
 
         if (p.packet[9] > ALL_FRAMES) { // indicates last frame
             if (this->lastFrameCallback)

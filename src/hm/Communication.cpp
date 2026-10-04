@@ -39,6 +39,8 @@ Communication::Communication(IApp& app, HmSystem& sys)
     , cbPwrPowerAck {nullptr}
     , cbPwrRebootAck {nullptr}
     , lastEmptyQueueMillis {0}
+    , pauseRequested {false}
+    , paused {false}
     , printSequenceDuration {false} {}
 
 void Communication::setup(uint16_t sendInterval, bool serialDebug, bool privacyMode, bool printWholeTrace,
@@ -60,7 +62,30 @@ void Communication::setup(uint16_t sendInterval, bool serialDebug, bool privacyM
     this->radioWaitTimeId = Timer.registerMsTimer(0);
 }
 
+void Communication::requestPause(bool pause) {
+    if (this->pauseRequested == pause)
+        return;
+
+    this->pauseRequested = pause;
+    Log.info(DebugPrint::Function::Inverter, "FW communication pause request=%d state=%u pending=%u",
+             pause ? 1 : 0, static_cast<unsigned>(this->state), static_cast<unsigned>(this->getPendingCount()));
+    if (!pause) {
+        this->paused = false;
+        Log.info(DebugPrint::Function::Inverter, "FW communication resumed");
+    }
+}
+
+bool Communication::isPaused() const { return this->paused; }
+
 void Communication::loop() {
+    if (this->pauseRequested && States::Idle == this->state) {
+        if (!this->paused)
+            Log.info(DebugPrint::Function::Inverter, "FW communication paused pending=%u",
+                     static_cast<unsigned>(this->getPendingCount()));
+        this->paused = true;
+        return;
+    }
+    this->paused = false;
     if (States::Idle == this->state) {
         if (!hasPending()) {
             if (this->printSequenceDuration) {
@@ -92,6 +117,9 @@ void Communication::loop() {
     }
 }
 void Communication::getInverterRequests() {
+    if (this->pauseRequested)
+        return;
+
     uint8_t pendingCount = getPendingCount();
     uint8_t size         = getQueueSize();
     if (size == pendingCount)

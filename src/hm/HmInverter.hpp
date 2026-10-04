@@ -211,6 +211,8 @@ class Inverter : public HmInverterCommunication, AhoyInverterStats {
 
     public:
         void enableEncryption(bool enable);
+        void setFirmwareLoaderActive(bool active) { firmwareLoaderActive = active; }
+        bool isFirmwareLoaderActive() const { return firmwareLoaderActive; }
 
         /*stored JSON settings*/
         bool enable;
@@ -261,6 +263,7 @@ class Inverter : public HmInverterCommunication, AhoyInverterStats {
         bool wasZeroed;
         bool evtZeroRealtime;
         bool midnightRestartPending;
+        bool firmwareLoaderActive;
 
 
     private:

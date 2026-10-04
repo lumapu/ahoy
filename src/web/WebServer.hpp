@@ -20,6 +20,11 @@
 #include "utils/helper.h"
 #include "config/Settings.h"
 #include "hm/HmSystem.hpp"
+#if defined(ENABLE_HM_FIRMWARE_UPDATE_EXPERIMENTAL)
+#include "hm/FirmwareUpdate/HmFirmwareUpdateService.hpp"
+#include <esp_ota_ops.h>
+#include <esp_partition.h>
+#endif
 #include "utils/HttpClient/HttpClientQueue.hpp"
 #if defined(ENABLE_PLUGIN_HISTORY)
 #include "plugins/history/History.h"
@@ -123,6 +128,17 @@ class WebServer : public Component {
         void getPage(AsyncWebServerRequest *request, uint16_t mask, const uint8_t *zippedHtml, uint32_t len);
 
         void onUpdate(AsyncWebServerRequest *request);
+        #if defined(ENABLE_HM_FIRMWARE_UPDATE_EXPERIMENTAL)
+        void onInverterFirmwareStatus(AsyncWebServerRequest *request);
+        void doInverterFirmwareUpload(AsyncWebServerRequest *request);
+        void doInverterFirmwareUploadBody(String filename, size_t index, uint8_t *data, size_t len, bool final);
+        void doInverterFirmwarePreflight(AsyncWebServerRequest *request);
+        void doInverterFirmwareStart(AsyncWebServerRequest *request);
+        void doInverterFirmwareAbort(AsyncWebServerRequest *request);
+        void doInverterFirmwareClearRecovery(AsyncWebServerRequest *request);
+        bool beginInverterFirmwareUpload();
+        void resetInverterFirmwareUpload();
+        #endif
         void doUpdate(AsyncWebServerRequest *request);
         void doUpload(AsyncWebServerRequest *request);
         void onIndex(AsyncWebServerRequest *request, bool checkAp = true);
@@ -478,6 +494,18 @@ class WebServer : public Component {
         bool mUploadFail;
         File mUploadFp;
         size_t otaDiff;
+
+        #if defined(ENABLE_HM_FIRMWARE_UPDATE_EXPERIMENTAL)
+        AhoyLib::HmFirmware::Service mInverterFirmwareService;
+        const esp_partition_t *mInverterFirmwareUploadPartition;
+        esp_ota_handle_t mInverterFirmwareUploadHandle;
+        bool mInverterFirmwareUploadHandleActive;
+        size_t mInverterFirmwareUploadCapacity;
+        bool mInverterFirmwareUploadFail;
+        String mInverterFirmwareUploadError;
+        size_t mInverterFirmwareUploadBytes;
+        String mInverterFirmwareUploadName;
+        #endif
 
         DataManagement::WebSubscriber liveSubscriber;
         DataManagement::DashboardSubscriber dashboardSubscriber;

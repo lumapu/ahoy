@@ -39,9 +39,9 @@ class Util {
             return crc;
         }
 
-        static constexpr uint16_t crc16(const uint8_t buf[], uint8_t len, uint16_t start = 0xFFFF) {
+        static constexpr uint16_t crc16(const uint8_t buf[], size_t len, uint16_t start = 0xFFFF) {
             uint16_t crc = start;
-            for(uint8_t i = 0; i < len; i++) {
+            for(size_t i = 0; i < len; i++) {
                 crc ^= buf[i];
                 for(uint8_t bit = 0; bit < 8; bit++) {
                     if (crc & 0x0001)

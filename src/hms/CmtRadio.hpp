@@ -29,6 +29,11 @@ class CmtRadio : public Radio {
 
         void setExpectedRxFrames(uint8_t frames) override;
         void send(Inverter *iv, const HmPacketId pid, const PacketArgs& args) override;
+        #if defined(ENABLE_HM_FIRMWARE_UPDATE_EXPERIMENTAL)
+        bool sendFirmware(Inverter *iv, uint8_t packetId, const uint8_t *payload, uint8_t len) override;
+        bool firmwareTxReady() override;
+        uint8_t firmwareBootChannel() override { return getBootCh(); }
+        #endif
 
         bool switchFrequencyFromBootCh(Inverter *iv, uint8_t toCh) override;
         bool switchFrequencyCh(Inverter *iv, uint8_t fromCh, uint8_t toCh) override;

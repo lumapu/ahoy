@@ -29,6 +29,8 @@ class HmEncryption {
         bool prepareTx(HmPacketId pid, uint8_t* frame, uint8_t& len);
         bool prepareRx(uint8_t* frame, uint8_t len, uint32_t timestamp);
         void resetSession();
+        void setFirmwarePlaintext(bool value) { this->firmwarePlaintext = value; }
+        bool isFirmwarePlaintext() const { return this->firmwarePlaintext; }
         bool registerRequestFailure();
         void registerRequestSuccess() { sessionFailures = 0; }
 
@@ -49,4 +51,5 @@ class HmEncryption {
         uint8_t sessionIv[16];
         uint32_t bucket;
         uint8_t sessionFailures;
+        bool firmwarePlaintext;
 };

@@ -75,6 +75,9 @@ class IApp {
         virtual bool getNrfEnabled() = 0;
         virtual bool getCmtEnabled() = 0;
 
+        virtual void setInverterFirmwareUpdateActive(bool active) = 0;
+        virtual bool isInverterCommunicationPaused() const = 0;
+
         #if defined(ENABLE_MQTT)
         virtual void setMqttDiscoveryFlag() = 0;
         virtual bool getMqttIsConnected() = 0;

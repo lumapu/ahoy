@@ -33,6 +33,9 @@ NrfRadio::NrfRadio()
     , innerLoopTimeout {DURATION_LISTEN_MIN}
     , activePid {HmPacketId::Undefined}
     , irqPin {-1}
+#if defined(ENABLE_HM_FIRMWARE_UPDATE_EXPERIMENTAL)
+    , firmware {nullptr}
+#endif
 
     , nrf24 {}
     , lastIv {nullptr} {
@@ -48,6 +51,9 @@ NrfRadio::~NrfRadio() {
         vTaskDelete(this->taskHandle);
         this->taskHandle = nullptr;
     }
+#if defined(ENABLE_HM_FIRMWARE_UPDATE_EXPERIMENTAL)
+    this->destroyFirmwareRadio();
+#endif
 }
 
 void NrfRadio::setup(uint8_t pinMosi, uint8_t pinMiso, uint8_t pinSclk, uint8_t pinCe, uint8_t pinCs, uint8_t pinIrq) {
@@ -62,6 +68,10 @@ void NrfRadio::setup(uint8_t pinMosi, uint8_t pinMiso, uint8_t pinSclk, uint8_t 
         Log.info(DebugPrint::Function::Inverter, "Radio Config:");
     else
         Log.warn(DebugPrint::Function::Inverter, "WARNING! your NRF24 module can't be reached, check the wiring");
+
+#if defined(ENABLE_HM_FIRMWARE_UPDATE_EXPERIMENTAL)
+    this->initFirmwareRadio();
+#endif
 
     xTaskCreatePinnedToCore((TaskFunction_t)startLoop, "nrf", 4096, this, TaskPriority, &this->taskHandle,
                             TaskCoreNumber);
@@ -81,6 +91,11 @@ void NrfRadio::handleIntr() {
 }
 
 void NrfRadio::innerLoop() {
+#if defined(ENABLE_HM_FIRMWARE_UPDATE_EXPERIMENTAL)
+    if (this->handleFirmwareRadioLoop())
+        return;
+#endif
+
     // IRQ is active low and level driven, recover an edge the ISR missed
     if (!this->irqRcvd && (this->irqPin >= 0) && (0 == gpio_get_level(static_cast<gpio_num_t>(this->irqPin))))
         this->irqRcvd = true;
@@ -219,6 +234,9 @@ bool NrfRadio::isChipConnected(void) const { return this->nrf24.isConnected(); }
 
 void NrfRadio::send(Inverter* iv, const HmPacketId pid, const PacketArgs& args) {
     uint8_t* sn = iv->info.serial.b;
+#if defined(ENABLE_HM_FIRMWARE_UPDATE_EXPERIMENTAL)
+    this->endFirmwareSession();
+#endif
 
     this->nrfIsInRxMode      = false;
     this->rxReady            = false;
@@ -314,7 +332,7 @@ inline bool NrfRadio::getReceived(void) {
                 Log.warn(DebugPrint::Function::Inverter, "RX other inverter ");
             else {
                 this->lastIv->registerFragment();
-                this->bufCtrl.push(p);
+                this->pushReceivedFrame(p);
 
                 if (p.packet[0] == (static_cast<uint8_t>(HmPacketId::StatusAndCommand) +
                                     ALL_FRAMES)) {              // response from get information command
@@ -336,7 +354,7 @@ inline bool NrfRadio::getReceived(void) {
     return isLastPackage || isRetransmitAnswer;
 }
 
-inline bool NrfRadio::checkIvSerial(const uint8_t buf[], Inverter* iv) {
+bool NrfRadio::checkIvSerial(const uint8_t buf[], Inverter* iv) {
     for (uint8_t i = 1; i < 5; i++) {
         if (buf[i] != iv->info.radioId.b[i])
             return false;

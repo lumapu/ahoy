@@ -81,6 +81,23 @@ bool InverterProcessor::processPayload(Inverter* iv, const HmPacketId pid, const
     iv->setHeartbeat(ts);
     Data.setInverterData(iv->getIndex(), InverterCategory::Status, InverterField::LastHeartbeat, 1.0f, ts, DataManagement::DataPoint::Infinity);
 
+    // A HM inverter left in the firmware bootloader after an interrupted RF
+    // update answers normal application requests with this short plaintext
+    // loader status. Remember it on the inverter so the firmware service can
+    // recover without requiring the normal crypto/application handshake.
+    if((HmPacketId::StatusAndCommand == pid) && (4 == len) &&
+       (payload[0] == 0x0B) && (payload[1] == 0x00) &&
+       (payload[2] == 0x08) && (payload[3] == 0x00)) {
+        if(!iv->isFirmwareLoaderActive())
+            Log.warn(DebugPrint::Function::Inverter,
+                     "(#%d) firmware loader detected (status 0B 00 08 00)", iv->getIndex());
+        iv->setFirmwareLoaderActive(true);
+        return false;
+    }
+
+    if((parser.pyldLen == len) || (0 == parser.pyldLen))
+        iv->setFirmwareLoaderActive(false);
+
     if((parser.pyldLen != len) && (0 != parser.pyldLen)) {
         if(this->serialDebug) {
             Log.error(DebugPrint::Function::Inverter, "(#%d) plausibility check failed, expected %d bytes", iv->getIndex(), parser.pyldLen);

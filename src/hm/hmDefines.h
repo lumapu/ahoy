@@ -38,6 +38,7 @@ enum class HmPacketId : uint8_t {
     GetIvRFVersion   = 0x06,
   //GetDtuRFVersion  = 0x07,
     WriteGridProfile = 0x0A,
+    FirmwareDownload = 0x0E,
     StatusAndCommand = 0x15,
     SeedExchange     = 0x35,
     ConfigExchange   = 0x36,

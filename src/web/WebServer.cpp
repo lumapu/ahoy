@@ -6,6 +6,10 @@
 #include "web/WebServer.hpp"
 
 #include <LittleFS.h>
+#if defined(ENABLE_HM_FIRMWARE_UPDATE_EXPERIMENTAL) && defined(ESP32)
+#include <esp_ota_ops.h>
+#include <esp_partition.h>
+#endif
 
 #include "utils/LittleFs.hpp"
 #include "utils/Scheduler.hpp"
@@ -77,6 +81,17 @@ WebServer::WebServer(IApp* app, HmSystem* sys, std::shared_ptr<HttpClientQueue> 
     , dashboardSubscriber {[this](std::map<DataManagement::SubscriptionTopic, DataManagement::DataPoint>&& data) {
         onDashboardUpdate(std::move(data));
     }}
+#endif
+#if defined(ENABLE_HM_FIRMWARE_UPDATE_EXPERIMENTAL)
+    , mInverterFirmwareService {app, sys}
+    , mInverterFirmwareUploadPartition {nullptr}
+    , mInverterFirmwareUploadHandle {0}
+    , mInverterFirmwareUploadHandleActive {false}
+    , mInverterFirmwareUploadCapacity {0}
+    , mInverterFirmwareUploadFail {false}
+    , mInverterFirmwareUploadError {}
+    , mInverterFirmwareUploadBytes {0}
+    , mInverterFirmwareUploadName {}
 #endif
 #if defined(ENABLE_PLUGIN_ZEROEXPORT) && defined(ENABLE_MQTT)
     , ze {nullptr}
@@ -188,6 +203,19 @@ void WebServer::setup(Settings::Config* config
 #endif
 
     mWeb.on("/update", HTTP_GET, [this](AsyncWebServerRequest* request) { onUpdate(request); });
+#if defined(ENABLE_HM_FIRMWARE_UPDATE_EXPERIMENTAL)
+    mWeb.on("/api/iv_fwupdate/status", HTTP_GET, [this](AsyncWebServerRequest* request) { onInverterFirmwareStatus(request); });
+    mWeb.on("/api/iv_fwupdate/preflight", HTTP_POST, [this](AsyncWebServerRequest* request) { doInverterFirmwarePreflight(request); });
+    mWeb.on("/api/iv_fwupdate/start", HTTP_POST, [this](AsyncWebServerRequest* request) { doInverterFirmwareStart(request); });
+    mWeb.on("/api/iv_fwupdate/abort", HTTP_POST, [this](AsyncWebServerRequest* request) { doInverterFirmwareAbort(request); });
+    mWeb.on("/api/iv_fwupdate/clear_recovery", HTTP_POST, [this](AsyncWebServerRequest* request) { doInverterFirmwareClearRecovery(request); });
+    mWeb.on(
+        "/api/iv_fwupdate/upload", HTTP_POST,
+        [this](AsyncWebServerRequest* request) { doInverterFirmwareUpload(request); },
+        [this](AsyncWebServerRequest* request, String filename, size_t index, uint8_t* data, size_t len, bool final) {
+            doInverterFirmwareUploadBody(filename, index, data, len, final);
+        });
+#endif
     mWeb.on(
         "/do_update", HTTP_POST, [this](AsyncWebServerRequest* request) { doUpdate(request); },
         [this](AsyncWebServerRequest* request, String filename, size_t index, uint8_t* data, size_t len, bool final) {
@@ -411,6 +439,10 @@ void WebServer::setNetworkState(bool connected) {
 }
 
 void WebServer::loop() {
+    #if defined(ENABLE_HM_FIRMWARE_UPDATE_EXPERIMENTAL)
+    this->mInverterFirmwareService.loop();
+    #endif
+
     uint32_t now = millis();
     if (now - this->wsLastCleanup >= 5000) {
         this->wsLastCleanup = now;
@@ -1163,3 +1195,302 @@ void WebServer::onDashboardUpdate(std::map<DataManagement::SubscriptionTopic, Da
 
     xSemaphoreGive(this->wsMutex);
 }
+
+
+#if defined(ENABLE_HM_FIRMWARE_UPDATE_EXPERIMENTAL)
+namespace {
+const char* fwGenerationName(AhoyLib::Generation generation) {
+    switch(generation) {
+        case AhoyLib::Generation::MI: return "MI";
+        case AhoyLib::Generation::HM: return "HM";
+        case AhoyLib::Generation::HMS: return "HMS";
+        case AhoyLib::Generation::HMT: return "HMT";
+        case AhoyLib::Generation::MIT: return "MIT";
+        default: return "UNKNOWN";
+    }
+}
+
+const char* fwRadioName(Radio::Type radio) {
+    switch(radio) {
+        case Radio::Type::NRF: return "NRF24";
+        case Radio::Type::CMT: return "CMT2300A";
+        default: return "UNKNOWN";
+    }
+}
+
+const esp_partition_t* inactiveInverterFirmwarePartition() {
+    const esp_partition_t* running = esp_ota_get_running_partition();
+    if(nullptr == running)
+        return nullptr;
+    const esp_partition_t* target = esp_ota_get_next_update_partition(running);
+    if(nullptr == target || target == running || ESP_PARTITION_TYPE_APP != target->type)
+        return nullptr;
+    return target;
+}
+}
+
+void WebServer::onInverterFirmwareStatus(AsyncWebServerRequest *request) {
+    if(CHECK_MASK(mConfig->sys.protectionMask, SettingSystem::ProtectionMaskUpdate))
+        if(checkProtection(request))
+            return;
+
+    JsonDocument json;
+    json["state"] = AhoyLib::HmFirmware::Service::stateName(mInverterFirmwareService.state());
+    json["error"] = AhoyLib::HmFirmware::Service::errorName(mInverterFirmwareService.error());
+    json["active"] = mInverterFirmwareService.active();
+    json["inverter"] = mInverterFirmwareService.inverterId();
+    json["progress"] = mInverterFirmwareService.progressPercent();
+    json["bytes"] = mInverterFirmwareService.bytesDone();
+    json["total"] = mInverterFirmwareService.bytesTotal();
+    json["rows"] = mInverterFirmwareService.rowsCompleted();
+    json["attempt"] = mInverterFirmwareService.rowAttempt();
+    json["uploaded"] = mInverterFirmwareUploadBytes;
+    json["upload_name"] = mInverterFirmwareUploadName;
+    const esp_partition_t* storagePartition = nullptr != mInverterFirmwareUploadPartition
+        ? mInverterFirmwareUploadPartition
+        : inactiveInverterFirmwarePartition();
+    const size_t storageCapacity = nullptr != storagePartition
+        ? (storagePartition->size < AhoyLib::HmFirmware::Service::MaxFirmwareFileSize
+            ? storagePartition->size
+            : AhoyLib::HmFirmware::Service::MaxFirmwareFileSize)
+        : 0;
+    json["storage"] = "inactive_app";
+    json["storage_ready"] = nullptr != storagePartition;
+    json["storage_capacity"] = static_cast<uint32_t>(storageCapacity);
+    json["storage_partition"] = nullptr != storagePartition ? storagePartition->label : "";
+    json["recovery_pending"] = mInverterFirmwareService.recoveryPending();
+    json["preflight_ok"] = mInverterFirmwareService.preflightOk();
+    json["preflight_records"] = mInverterFirmwareService.preflightRecords();
+    json["preflight_data_bytes"] = mInverterFirmwareService.preflightDataBytes();
+    json["preflight_first_address"] = mInverterFirmwareService.preflightFirstAddress();
+    json["preflight_last_address"] = mInverterFirmwareService.preflightLastAddress();
+    json["preflight_error_line"] = mInverterFirmwareService.preflightErrorLine();
+
+    String out;
+    serializeJson(json, out);
+    request->send(200, F("application/json; charset=UTF-8"), out);
+}
+
+void WebServer::doInverterFirmwareUpload(AsyncWebServerRequest *request) {
+    if(CHECK_MASK(mConfig->sys.protectionMask, SettingSystem::ProtectionMaskUpdate))
+        if(checkProtection(request))
+            return;
+
+    JsonDocument json;
+    json["ok"] = !mInverterFirmwareUploadFail && mInverterFirmwareUploadBytes > 0;
+    json["bytes"] = mInverterFirmwareUploadBytes;
+    json["name"] = mInverterFirmwareUploadName;
+    if(mInverterFirmwareUploadFail)
+        json["error"] = mInverterFirmwareUploadError.isEmpty() ? "upload_failed" : mInverterFirmwareUploadError;
+    else if(0 == mInverterFirmwareUploadBytes)
+        json["error"] = "empty_file";
+
+    String out;
+    serializeJson(json, out);
+    request->send(mInverterFirmwareUploadFail ? 400 : 200, F("application/json; charset=UTF-8"), out);
+}
+
+bool WebServer::beginInverterFirmwareUpload() {
+    if(mInverterFirmwareUploadHandleActive) {
+        esp_ota_abort(mInverterFirmwareUploadHandle);
+        mInverterFirmwareUploadHandleActive = false;
+        mInverterFirmwareUploadHandle = 0;
+    }
+
+    mInverterFirmwareUploadPartition = nullptr;
+    mInverterFirmwareUploadCapacity = 0;
+    mInverterFirmwareUploadBytes = 0;
+
+    const esp_partition_t* target = inactiveInverterFirmwarePartition();
+    if(nullptr == target) {
+        mInverterFirmwareUploadError = "inactive_app_unavailable";
+        return false;
+    }
+
+    const size_t capacity = target->size < AhoyLib::HmFirmware::Service::MaxFirmwareFileSize
+        ? target->size
+        : AhoyLib::HmFirmware::Service::MaxFirmwareFileSize;
+    if(0 == capacity) {
+        mInverterFirmwareUploadError = "inactive_app_too_small";
+        return false;
+    }
+
+    const esp_err_t err = esp_ota_begin(target, capacity, &mInverterFirmwareUploadHandle);
+    if(ESP_OK != err) {
+        Log.error(DebugPrint::Function::Inverter,
+                  "FW upload: esp_ota_begin partition=%s size=%lu failed err=%d",
+                  target->label, static_cast<unsigned long>(capacity), static_cast<int>(err));
+        mInverterFirmwareUploadError = "inactive_app_begin_failed";
+        return false;
+    }
+
+    mInverterFirmwareUploadPartition = target;
+    mInverterFirmwareUploadCapacity = capacity;
+    mInverterFirmwareUploadHandleActive = true;
+    Log.info(DebugPrint::Function::Inverter,
+             "FW upload storage: inactive APP partition=%s offset=0x%08lX capacity=%lu",
+             target->label, static_cast<unsigned long>(target->address),
+             static_cast<unsigned long>(capacity));
+    return true;
+}
+
+void WebServer::resetInverterFirmwareUpload() {
+    if(mInverterFirmwareUploadHandleActive) {
+        esp_ota_abort(mInverterFirmwareUploadHandle);
+        mInverterFirmwareUploadHandleActive = false;
+        mInverterFirmwareUploadHandle = 0;
+    }
+    mInverterFirmwareUploadPartition = nullptr;
+    mInverterFirmwareUploadCapacity = 0;
+    mInverterFirmwareUploadBytes = 0;
+}
+
+void WebServer::doInverterFirmwareUploadBody(String filename, size_t index, uint8_t *data, size_t len, bool final) {
+    if(0 == index) {
+        mInverterFirmwareUploadFail = false;
+        mInverterFirmwareUploadError = String();
+        resetInverterFirmwareUpload();
+        mInverterFirmwareUploadName = filename;
+        mInverterFirmwareService.invalidatePreflight();
+
+        String lower = filename;
+        lower.toLowerCase();
+        if(filename.isEmpty() || !lower.endsWith(".hex") || mInverterFirmwareService.active() || mInverterFirmwareService.recoveryPending()) {
+            mInverterFirmwareUploadFail = true;
+            mInverterFirmwareUploadError = "upload_rejected";
+            return;
+        }
+        if(!beginInverterFirmwareUpload()) {
+            mInverterFirmwareUploadFail = true;
+            if(mInverterFirmwareUploadError.isEmpty())
+                mInverterFirmwareUploadError = "inactive_app_unavailable";
+            return;
+        }
+    }
+
+    if(!mInverterFirmwareUploadFail) {
+        const size_t requiredBytes = index + len;
+        if(index != mInverterFirmwareUploadBytes) {
+            mInverterFirmwareUploadFail = true;
+            mInverterFirmwareUploadError = "upload_offset_mismatch";
+        } else if(requiredBytes > AhoyLib::HmFirmware::Service::MaxFirmwareFileSize ||
+                  requiredBytes > mInverterFirmwareUploadCapacity) {
+            mInverterFirmwareUploadFail = true;
+            mInverterFirmwareUploadError = "firmware_too_large";
+        } else if(nullptr == mInverterFirmwareUploadPartition || !mInverterFirmwareUploadHandleActive) {
+            mInverterFirmwareUploadFail = true;
+            mInverterFirmwareUploadError = "inactive_app_unavailable";
+        } else if(len > 0) {
+            const esp_err_t err = esp_ota_write_with_offset(mInverterFirmwareUploadHandle, data, len, index);
+            if(ESP_OK != err) {
+                Log.error(DebugPrint::Function::Inverter,
+                          "FW upload: partition write failed partition=%s offset=%lu len=%u err=%d",
+                          mInverterFirmwareUploadPartition->label,
+                          static_cast<unsigned long>(index), static_cast<unsigned>(len),
+                          static_cast<int>(err));
+                mInverterFirmwareUploadFail = true;
+                mInverterFirmwareUploadError = "inactive_app_write_failed";
+            } else {
+                mInverterFirmwareUploadBytes = requiredBytes;
+            }
+        }
+    }
+
+    if(final) {
+        if(mInverterFirmwareUploadFail) {
+            resetInverterFirmwareUpload();
+        } else {
+            Log.info(DebugPrint::Function::Inverter,
+                     "FW upload complete: partition=%s bytes=%lu",
+                     mInverterFirmwareUploadPartition ? mInverterFirmwareUploadPartition->label : "?",
+                     static_cast<unsigned long>(mInverterFirmwareUploadBytes));
+        }
+    }
+}
+
+void WebServer::doInverterFirmwarePreflight(AsyncWebServerRequest *request) {
+    if(CHECK_MASK(mConfig->sys.protectionMask, SettingSystem::ProtectionMaskUpdate))
+        if(checkProtection(request))
+            return;
+
+    JsonDocument json;
+    if(!request->hasParam("id")) {
+        json["ok"] = false;
+        json["error"] = "inverter_required";
+    } else if(0 == mInverterFirmwareUploadBytes || nullptr == mInverterFirmwareUploadPartition) {
+        json["ok"] = false;
+        json["error"] = "firmware_not_uploaded";
+    } else {
+        const uint8_t id = static_cast<uint8_t>(request->getParam("id")->value().toInt());
+        const bool ok = mInverterFirmwareService.preflight(id, mInverterFirmwareUploadPartition, mInverterFirmwareUploadBytes);
+        json["ok"] = ok;
+        json["error"] = AhoyLib::HmFirmware::Service::errorName(mInverterFirmwareService.error());
+        json["records"] = mInverterFirmwareService.preflightRecords();
+        json["data_bytes"] = mInverterFirmwareService.preflightDataBytes();
+        json["first_address"] = mInverterFirmwareService.preflightFirstAddress();
+        json["last_address"] = mInverterFirmwareService.preflightLastAddress();
+        json["error_line"] = mInverterFirmwareService.preflightErrorLine();
+    }
+
+    String out;
+    serializeJson(json, out);
+    request->send(json["ok"].as<bool>() ? 200 : 400, F("application/json; charset=UTF-8"), out);
+}
+
+void WebServer::doInverterFirmwareStart(AsyncWebServerRequest *request) {
+    Log.info(DebugPrint::Function::Inverter, "FW API start request");
+
+    if(CHECK_MASK(mConfig->sys.protectionMask, SettingSystem::ProtectionMaskUpdate)) {
+        if(checkProtection(request)) {
+            Log.warn(DebugPrint::Function::Inverter, "FW API start rejected: protection");
+            return;
+        }
+    }
+
+    JsonDocument json;
+    if(!request->hasParam("id") || !request->hasParam("confirm") || request->getParam("confirm")->value() != "FLASH") {
+        json["ok"] = false;
+        json["error"] = "confirmation_required";
+        Log.warn(DebugPrint::Function::Inverter, "FW API start rejected: confirmation_required");
+    } else if(0 == mInverterFirmwareUploadBytes || nullptr == mInverterFirmwareUploadPartition) {
+        json["ok"] = false;
+        json["error"] = "firmware_not_uploaded";
+        Log.warn(DebugPrint::Function::Inverter, "FW API start rejected: firmware_not_uploaded");
+    } else {
+        const uint8_t id = static_cast<uint8_t>(request->getParam("id")->value().toInt());
+        Log.info(DebugPrint::Function::Inverter, "FW API start iv=%u bytes=%lu",
+                 static_cast<unsigned>(id), static_cast<unsigned long>(mInverterFirmwareUploadBytes));
+        const bool ok = mInverterFirmwareService.start(id, mInverterFirmwareUploadPartition, mInverterFirmwareUploadBytes);
+        json["ok"] = ok;
+        json["error"] = AhoyLib::HmFirmware::Service::errorName(mInverterFirmwareService.error());
+        if(ok)
+            Log.info(DebugPrint::Function::Inverter, "FW API start accepted iv=%u", static_cast<unsigned>(id));
+        else
+            Log.warn(DebugPrint::Function::Inverter, "FW API start rejected by service: %s",
+                     AhoyLib::HmFirmware::Service::errorName(mInverterFirmwareService.error()));
+    }
+
+    String out;
+    serializeJson(json, out);
+    request->send(json["ok"].as<bool>() ? 200 : 400, F("application/json; charset=UTF-8"), out);
+}
+
+void WebServer::doInverterFirmwareAbort(AsyncWebServerRequest *request) {
+    if(CHECK_MASK(mConfig->sys.protectionMask, SettingSystem::ProtectionMaskUpdate))
+        if(checkProtection(request))
+            return;
+
+    mInverterFirmwareService.abort();
+    request->send(200, F("application/json; charset=UTF-8"), "{\"ok\":true}");
+}
+
+void WebServer::doInverterFirmwareClearRecovery(AsyncWebServerRequest *request) {
+    if(CHECK_MASK(mConfig->sys.protectionMask, SettingSystem::ProtectionMaskUpdate))
+        if(checkProtection(request))
+            return;
+
+    const bool ok = mInverterFirmwareService.clearRecovery();
+    request->send(ok ? 200 : 500, F("application/json; charset=UTF-8"),
+                  ok ? "{\"ok\":true}" : "{\"ok\":false,\"error\":\"recovery_clear_failed\"}");
+}
+#endif

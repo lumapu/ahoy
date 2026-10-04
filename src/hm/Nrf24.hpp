@@ -195,8 +195,10 @@ class Nrf24 : public SpiPatcherHandle {
             mPower = level;
         }
 
-        void setRetries(uint8_t count) {
-            const uint8_t v = (RetryDelay << 4) | (count & 0x0F);
+        void setRetries(uint8_t count) { setRetries(RetryDelay, count); }
+
+        void setRetries(uint8_t delay, uint8_t count) {
+            const uint8_t v = ((delay & 0x0F) << 4) | (count & 0x0F);
             if (v == mRetries)
                 return;
             writeReg(RegSetupRetr, v);
@@ -210,10 +212,12 @@ class Nrf24 : public SpiPatcherHandle {
             mChannel = ch;
         }
 
-        void transmit(uint8_t ch, const uint8_t* addr, const uint8_t* buf, uint8_t len) {
+        void transmit(uint8_t ch, const uint8_t* addr, const uint8_t* buf, uint8_t len, bool flushRxBefore = true) {
             ce(false);
+            mTxActive = false;
             setMode(false);
-            flushRx();
+            if (flushRxBefore)
+                flushRx();
             setChannel(ch);
             if (0 != memcmp(addr, mTxAddr, AddrLen)) {
                 memcpy(mTxAddr, addr, AddrLen);
@@ -233,6 +237,59 @@ class Nrf24 : public SpiPatcherHandle {
         void transmitFast(const uint8_t* buf, uint8_t len) {
             cmd(CmdTxPayload, buf, nullptr, len);
         }
+
+        #if defined(ENABLE_HM_FIRMWARE_UPDATE_EXPERIMENTAL)
+        bool waitForTxComplete(uint32_t timeoutUs = 60000, bool keepCeHigh = false) {
+            const uint32_t start = micros();
+            uint8_t status = 0;
+            while ((micros() - start) < timeoutUs) {
+                status = readReg(RegStatus);
+                if (status & (IrqTxDs | IrqMaxRt))
+                    break;
+                delayMicroseconds(50);
+            }
+
+            status |= readReg(RegStatus);
+            const bool ok = (status & IrqTxDs) != 0;
+            writeReg(RegStatus, IrqTxDs | IrqMaxRt);
+
+            if (!ok) {
+                stop();
+                flushTx();
+            } else if (!keepCeHigh) {
+                stop();
+            }
+
+            return ok;
+        }
+
+        bool transmitBlocking(uint8_t ch, const uint8_t* addr, const uint8_t* buf, uint8_t len,
+                              uint32_t timeoutUs = 60000, bool flushRxBefore = true,
+                              bool keepCeHigh = false) {
+            stop();
+            writeReg(RegStatus, IrqTxDs | IrqMaxRt);
+            flushTx();
+            transmit(ch, addr, buf, len, flushRxBefore);
+            return waitForTxComplete(timeoutUs, keepCeHigh);
+        }
+
+        bool transmitFastBlocking(const uint8_t* buf, uint8_t len, uint32_t timeoutUs = 60000,
+                                  bool keepCeHigh = false) {
+            if (!mTxActive)
+                return false;
+            writeReg(RegStatus, IrqTxDs | IrqMaxRt);
+            transmitFast(buf, len);
+            return waitForTxComplete(timeoutUs, keepCeHigh);
+        }
+
+        void recoverAfterFirmware() {
+            stop();
+            clearIrq();
+            flushTx();
+            flushRx();
+            setRetries(DefaultRetries);
+        }
+        #endif /*ENABLE_HM_FIRMWARE_UPDATE_EXPERIMENTAL*/
 
         void listen(uint8_t ch) {
             ce(false);

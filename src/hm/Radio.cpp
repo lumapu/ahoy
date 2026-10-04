@@ -51,9 +51,17 @@ uint32_t Radio::getDTUSn(void) const {
     return this->dtuSn;
 }
 
+void Radio::pushReceivedFrame(const packet_t& packet) {
+    std::lock_guard<std::mutex> lock(bufCtrlMutex);
+    bufCtrl.push(packet);
+}
+
 std::queue<packet_t> Radio::takeReceivedFrames() {
     std::queue<packet_t> buffer;
-    std::swap(bufCtrl, buffer);
+    {
+        std::lock_guard<std::mutex> lock(bufCtrlMutex);
+        std::swap(bufCtrl, buffer);
+    }
     return buffer;
 }
 
