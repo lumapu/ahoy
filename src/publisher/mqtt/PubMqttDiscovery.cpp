@@ -59,7 +59,10 @@ void PubMqttDiscovery::sendConfig(const std::string devName, const std::string& 
         obj["uniq_id"] = uniqueId;
         obj["unit_of_meas"] = AhoyLib::ParserHelper::fieldUnitToChar(static_cast<AhoyLib::InverterField>(topic.field));
         obj["exp_aft"] = 86400; // 1 day // MQTT_INTERVAL + 5;
-        obj["dev_cla"] = fieldToDeviceClass(static_cast<AhoyLib::InverterField>(topic.field));
+
+        const char* deviceClass = fieldToDeviceClass(static_cast<AhoyLib::InverterField>(topic.field));
+        if(nullptr != deviceClass)
+            obj["dev_cla"] = deviceClass;
 
         switch(static_cast<AhoyLib::InverterField>(topic.field)) {
             case AhoyLib::InverterField::YieldDay:
@@ -286,7 +289,7 @@ const char* PubMqttDiscovery::fieldToDeviceClass(const AhoyLib::InverterField& f
         if(static_cast<uint8_t>(fld.id) == static_cast<uint8_t>(field))
             return fld.cla;
     }
-    return "na";
+    return nullptr;
 }
 
 #endif // ENABLE_MQTT

@@ -1247,3 +1247,10 @@ div.chartdivContainer span {
     .fs-sm-7 { font-size: 1.25rem; }
     .fs-sm-8 { font-size: 1rem; }
 }
+
+.sticky-settings #submenu {
+    position: sticky;
+    top: 1.5rem;
+    align-self: flex-start;
+    height: fit-content;
+}

@@ -64,7 +64,9 @@ class Nrf24 : public SpiPatcherHandle {
 
     public:
         Nrf24()
-            : mInitialized {false}
+            : mSpi {nullptr}
+            , mSpiPatcher {nullptr}
+            , mInitialized {false}
             , mConfig {0}
             , mChannel {0xFF}
             , mRetries {0x0F}
@@ -72,6 +74,16 @@ class Nrf24 : public SpiPatcherHandle {
             , mTxActive {false}
             , mTxAddr {}
         {}
+
+        ~Nrf24() override {
+            if (nullptr != mSpiPatcher) {
+                mSpiPatcher->detach(this);
+                mSpiPatcher->removeDevice(mHostDevice, mSpi);
+            }
+            mSpi = nullptr;
+            mSpiPatcher = nullptr;
+            mInitialized = false;
+        }
 
         void patch() override {
             esp_rom_gpio_connect_out_signal(mPinMosi, spi_periph_signal[mHostDevice].spid_out, false, false);

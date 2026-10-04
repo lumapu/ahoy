@@ -30,6 +30,7 @@ class PubMqttDiscovery {
             { AhoyLib::InverterField::Voltage, "voltage" },
             { AhoyLib::InverterField::Current, "current" },
             { AhoyLib::InverterField::Power, "power" },
+            { AhoyLib::InverterField::PowerDc, "power" },
             { AhoyLib::InverterField::YieldDay, "energy" },
             { AhoyLib::InverterField::YieldTotal, "energy" },
             { AhoyLib::InverterField::Voltage_1N, "voltage" },
@@ -44,10 +45,11 @@ class PubMqttDiscovery {
             { AhoyLib::InverterField::Frequency, "frequency" },
             { AhoyLib::InverterField::Temperature, "temperature" },
             { AhoyLib::InverterField::Powerfactor, "power_factor" },
-            { AhoyLib::InverterField::Efficiency, "efficiency" },
-            { AhoyLib::InverterField::Irradiation, "percent" },
+            { AhoyLib::InverterField::QAc, "reactive_power" },
             { AhoyLib::InverterField::MaxPower, "power" },
-            { AhoyLib::InverterField::MaxTemperature, "temperature" }
+            { AhoyLib::InverterField::MaxTemperature, "temperature" },
+            { AhoyLib::InverterField::Rssi, "signal_strength" },
+            { AhoyLib::InverterField::RssiIv, "signal_strength" }
         };
 
     public:

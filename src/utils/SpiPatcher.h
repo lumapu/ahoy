@@ -121,6 +121,36 @@ class SpiPatcher {
             xSemaphoreGive(mutex);
         }
 
+        inline void detach(SpiPatcherHandle* handle) {
+            assert(mBusState == ESP_OK);
+            xSemaphoreTake(mutex, portMAX_DELAY);
+
+            if (mCurHandle == handle) {
+                mCurHandle->unpatch();
+                mCurHandle = nullptr;
+            }
+
+            xSemaphoreGive(mutex);
+        }
+
+        inline void removeDevice(spi_host_device_t host_id, spi_device_handle_t handle) {
+            if (nullptr == handle)
+                return;
+
+            assert(mBusState == ESP_OK);
+            xSemaphoreTake(mutex, portMAX_DELAY);
+
+            ESP_ERROR_CHECK(spi_bus_remove_device(handle));
+            if ((SPI2_HOST == host_id) && (mHost2Cnt > 0))
+                --mHost2Cnt;
+            #if (SOC_SPI_PERIPH_NUM > 2)
+            if ((SPI3_HOST == host_id) && (mHost3Cnt > 0))
+                --mHost3Cnt;
+            #endif
+
+            xSemaphoreGive(mutex);
+        }
+
     protected:
         inline static SpiPatcher *InstanceHost2 = nullptr;
         inline static SpiPatcher *InstanceHost3 = nullptr;
