@@ -11,6 +11,9 @@
 #include <LittleFS.h>
 #include <AsyncJson.h>
 #include <ESPAsyncWebServer.h>
+#if defined(ETHERNET)
+#include <ETH.h>
+#endif
 
 #include "utils/DebugPrint.hpp"
 #include "appInterface.h"
@@ -915,6 +918,20 @@ class RestApi {
             obj["hidd"]    = mConfig->wifi.isHidden;
             obj["mac"]     = this->app->getMac();
             obj["ip"]      = this->app->getIp();
+
+            #if defined(ETHERNET)
+            if(isWired) {
+                obj["netmask"] = ETH.subnetMask().toString();
+                obj["gateway"] = ETH.gatewayIP().toString();
+                obj["dns"]     = ETH.dnsIP().toString();
+            } else
+            #endif
+            {
+                obj["netmask"] = WiFi.subnetMask().toString();
+                obj["gateway"] = WiFi.gatewayIP().toString();
+                obj["dns"]     = WiFi.dnsIP().toString();
+            }
+
             obj["con_cnt"] = this->app->getWifiConnectCount();
 
             #if defined(ENABLE_PLUGIN_WIREGUARD)

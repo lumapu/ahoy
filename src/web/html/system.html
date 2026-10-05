@@ -136,6 +136,9 @@ Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
                     sysRow("{#CONNECTION}", ((obj.wired) ? "{#WIRED}" : "{#WIFI} (SSID: " + obj.ssid + ", RSSI: " + gen.wifi_rssi + ", CH: " + obj.wifi_channel + ", BSSID: " + obj.bssid + ")")),
                     sysRow("Hostname", gen.host),
                     sysRow("IP {#ADDRESS}", obj.ip),
+                    sysRow("Netmask", obj.netmask),
+                    sysRow("Gateway", obj.gateway),
+                    sysRow("DNS", obj.dns),
                     sysRow("MAC {#ADDRESS}", obj.mac)
                 ]
 
@@ -269,6 +272,15 @@ Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
                 ])
             }
 
+            function spiDevices(mask) {
+                let dev = []
+                if(mask & 1) dev.push("NRF24")
+                if(mask & 2) dev.push("CMT2300A")
+                if(mask & 4) dev.push("W5500")
+                if(mask & 8) dev.push("ePaper")
+                return dev.join(", ")
+            }
+
             function parseSysInfo(obj) {
                 let lines = [
                     sysRow("{#DEVICE_NAME}", obj.device_name),
@@ -279,6 +291,8 @@ Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
                     sysRow("Chip", "CPU: " + obj.chip.cpu_freq + "MHz, " + obj.chip.cores + " Core(s)"),
                     sysRow("Chip Model", obj.chip.model)
                     /*IF_ESP32*/
+                    ,...(obj.spi2 ? [sysRow("SPI2", spiDevices(obj.spi2))] : [])
+                    ,...(obj.spi3 ? [sysRow("SPI3", spiDevices(obj.spi3))] : [])
                     ,sysRow("Chip temp.", Math.round(obj.chip.temp_sensor_c * 10) / 10 + "&deg;C")
                     /*ENDIF_ESP32*/
                 ]
