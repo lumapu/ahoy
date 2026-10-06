@@ -537,7 +537,9 @@ void PubMqtt::onDataUpdate(std::map<DataManagement::SubscriptionTopic, DataManag
 
         bool retained = false;
         if((topic.field == static_cast<uint8_t>(AhoyLib::InverterField::YieldDay))
-            || (topic.field == static_cast<uint8_t>(AhoyLib::InverterField::YieldTotal)))
+            || (topic.field == static_cast<uint8_t>(AhoyLib::InverterField::YieldTotal))
+            || (topic.field == static_cast<uint8_t>(AhoyLib::InverterField::RfHwVersion))
+            || (topic.field == static_cast<uint8_t>(AhoyLib::InverterField::RfFwVersion)))
         {
             retained = true;
         }

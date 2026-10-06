@@ -50,7 +50,12 @@ void PubMqttDiscovery::sendConfig(const std::string devName, const std::string& 
         }
 
         snprintf(buf, 100, "%s_%s", cat, field);
-        obj["name"] = String(buf);
+        if(topic.field == static_cast<uint8_t>(AhoyLib::InverterField::Rssi))
+            obj["name"] = "DTU RX RSSI";
+        else if(topic.field == static_cast<uint8_t>(AhoyLib::InverterField::RssiIv))
+            obj["name"] = "Inverter RX RSSI";
+        else
+            obj["name"] = String(buf);
 
         snprintf(buf, 100, "%s/%s/%s/%s", mqttTopic.c_str(), statNode.c_str(), cat, field);
         obj["stat_t"] = String(buf);
