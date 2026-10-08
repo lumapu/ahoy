@@ -23,6 +23,10 @@ void PubMqttDiscovery::sendConfig(const std::string devName, const std::string& 
         if(topic.category == static_cast<uint8_t>(DataManagement::SubscriptionTopic::Category::InverterInfo))
             continue;
 
+        if((topic.field == static_cast<uint8_t>(AhoyLib::InverterField::RfHwVersion))
+            || (topic.field == static_cast<uint8_t>(AhoyLib::InverterField::RfFwVersion)))
+            continue;
+
         bool isTotal = (topic.category == static_cast<uint8_t>(DataManagement::SubscriptionTopic::Category::InverterSum));
         JsonDocument doc;
         JsonObject obj = doc.to<JsonObject>();

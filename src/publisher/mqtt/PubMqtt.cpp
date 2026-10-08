@@ -508,6 +508,10 @@ void PubMqtt::onDataUpdate(std::map<DataManagement::SubscriptionTopic, DataManag
         if(point.timestamp == 0) // invalid data, only used to fill data-class
             continue;
 
+        if((topic.field == static_cast<uint8_t>(AhoyLib::InverterField::RfHwVersion))
+            || (topic.field == static_cast<uint8_t>(AhoyLib::InverterField::RfFwVersion)))
+            continue;
+
         if(topic.category == static_cast<uint8_t>(DataManagement::SubscriptionTopic::Category::InverterInfo)) {
             Inverter* iv = sys->findInverterById(topic.index);
             if(nullptr == iv)
