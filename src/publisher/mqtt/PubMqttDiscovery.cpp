@@ -121,7 +121,7 @@ void PubMqttDiscovery::sendSystemConfig(const std::string& devName, const std::s
     };
 
     static constexpr SystemSensor sensors[] = {
-        { "uptime", "Uptime", "uptime", "s", "duration", "total_increasing", nullptr },
+        { "uptime", "Last Boot", "uptime", nullptr, "timestamp", nullptr, "{{ as_datetime(value) }}" },
         { "wifi_rssi", "WiFi Signal", "wifi_rssi", "dBm", "signal_strength", "measurement", nullptr },
         { "cpu_temp", "CPU Temperature", "cpu_temp", "°C", "temperature", "measurement", nullptr },
         { "heap_free", "Free Heap", "memory", "B", "data_size", "measurement", "{{ value_json.heap.free }}" },

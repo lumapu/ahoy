@@ -456,7 +456,11 @@ void PubMqtt::onConnect(bool sessionPreset) {
 
     Timer.cancelTimer(this->idTimerMinute);
     this->idTimerMinute = Timer.everyMin([this]() {
-        publishMetric("uptime", Timer.getUptime());
+        const uint32_t timestamp = Timer.getTimestamp();
+        const uint32_t uptime = Timer.getUptime();
+        if(timestamp > uptime)
+            publishMetric("uptime", timestamp - uptime);
+
         publishWithDevName("wifi_rssi", String(WiFi.RSSI()).c_str());
 
         JsonDocument doc;
@@ -533,13 +537,11 @@ void PubMqtt::onDataUpdate(std::map<DataManagement::SubscriptionTopic, DataManag
         snprintf(payload, 20, "%g", ah::round3(point.value));
 
         if(topic.field == static_cast<uint8_t>(AhoyLib::InverterField::LastHeartbeat))
-            snprintf(payload, 20, "%g", ah::round3(point.timestamp));
+            snprintf(payload, 20, "%u", static_cast<unsigned>(point.timestamp));
 
         bool retained = false;
         if((topic.field == static_cast<uint8_t>(AhoyLib::InverterField::YieldDay))
-            || (topic.field == static_cast<uint8_t>(AhoyLib::InverterField::YieldTotal))
-            || (topic.field == static_cast<uint8_t>(AhoyLib::InverterField::RfHwVersion))
-            || (topic.field == static_cast<uint8_t>(AhoyLib::InverterField::RfFwVersion)))
+            || (topic.field == static_cast<uint8_t>(AhoyLib::InverterField::YieldTotal)))
         {
             retained = true;
         }

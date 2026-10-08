@@ -220,10 +220,6 @@ bool InverterProcessor::processPayload(Inverter* iv, const HmPacketId pid, const
         uint32_t tmpTs = ts;
         const DataAssignment& assignment = parser.assign[i];
 
-        if((InverterField::RfHwVersion == assignment.field) ||
-           (InverterField::RfFwVersion == assignment.field))
-            ttl = DataManagement::DataPoint::Infinity;
-
         float value = ParserHelper::assignment2Value<float>(assignment, payload);
 
         if(HmSubCmd::RealTimeRunData_Debug == cmd) {
