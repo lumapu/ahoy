@@ -143,6 +143,9 @@ class Service {
         bool mNrfBootstrapWait;
         bool mLoaderRecovery;
         bool mRecoveryFromMarker;
+        uint8_t mRecoveryMarkerInverterId;
+        uint64_t mRecoveryMarkerSerial;
+        bool mRecoveryMarkerHasSerial;
         uint32_t mNrfBootstrapWaitMs;
         uint8_t mCmtWorkingChannel;
         uint8_t mCmtBootChannel;

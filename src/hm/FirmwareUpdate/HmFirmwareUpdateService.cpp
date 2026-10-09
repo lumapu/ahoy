@@ -45,6 +45,9 @@ Service::Service(IApp* app, HmSystem* system)
     , mNrfBootstrapWait {false}
     , mLoaderRecovery {false}
     , mRecoveryFromMarker {false}
+    , mRecoveryMarkerInverterId {0xffU}
+    , mRecoveryMarkerSerial {0}
+    , mRecoveryMarkerHasSerial {false}
     , mNrfBootstrapWaitMs {0}
     , mCmtWorkingChannel {0xffU}
     , mCmtBootChannel {0xffU}
@@ -69,22 +72,31 @@ void Service::detectInterruptedUpdate() {
     if (mRecoveryChecked || active())
         return;
 
-    mRecoveryChecked = true;
+    mRecoveryChecked          = true;
+    mRecoveryMarkerInverterId = 0xffU;
+    mRecoveryMarkerSerial     = 0;
+    mRecoveryMarkerHasSerial  = false;
     if (LittleFS.exists(ActiveMarkerPath)) {
         File marker = LittleFS.open(ActiveMarkerPath, "r");
         if (marker) {
             while (marker.available()) {
                 const String line = marker.readStringUntil('\n');
                 unsigned markerIv = 0xffU;
+                unsigned long long markerSerial = 0;
                 if (1 == sscanf(line.c_str(), "inverter=%u", &markerIv)) {
                     if (markerIv <= 0xffU)
-                        mInverterId = static_cast<uint8_t>(markerIv);
-                    break;
+                        mRecoveryMarkerInverterId = static_cast<uint8_t>(markerIv);
+                } else if (1 == sscanf(line.c_str(), "serial=%llx", &markerSerial)) {
+                    mRecoveryMarkerSerial    = static_cast<uint64_t>(markerSerial);
+                    mRecoveryMarkerHasSerial = true;
                 }
             }
             marker.close();
         }
 
+        // The marker only says that an earlier update did not finish cleanly.
+        // It is not proof that the inverter is still in the firmware loader.
+        // Only the short 0B 00 08 00 loader payload may set loaderActive.
         mRecoveryFromMarker = true;
         mState              = State::RecoveryRequired;
         mError              = Error::InterruptedPreviousUpdate;
@@ -98,10 +110,13 @@ bool Service::clearRecovery() {
     if (LittleFS.exists(ActiveMarkerPath) && !LittleFS.remove(ActiveMarkerPath))
         return false;
 
-    mMarkerOwned        = false;
-    mRecoveryChecked    = true;
-    mRecoveryFromMarker = false;
-    mState              = State::Idle;
+    mMarkerOwned              = false;
+    mRecoveryChecked          = true;
+    mRecoveryFromMarker       = false;
+    mRecoveryMarkerInverterId = 0xffU;
+    mRecoveryMarkerSerial     = 0;
+    mRecoveryMarkerHasSerial  = false;
+    mState                    = State::Idle;
     mError              = Error::None;
     return true;
 }
@@ -156,19 +171,28 @@ bool Service::attachAndPreflight(uint8_t inverterId, const esp_partition_t* firm
                                  bool keepAttached) {
     detectInterruptedUpdate();
     if (State::RecoveryRequired == mState) {
-        if (inverterId != mInverterId) {
-            mError = Error::InterruptedPreviousUpdate;
-            return false;
-        }
         Inverter* recoveryIv = mSystem ? mSystem->findInverterById(inverterId) : nullptr;
         if (nullptr == recoveryIv) {
             mError = Error::InterruptedPreviousUpdate;
             return false;
         }
-        // Interrupted loader sessions resume in plaintext firmware mode.
-        mRecoveryFromMarker = true;
-        Log.warn(DebugPrint::Function::Inverter, "FW recovery marker armed iv=%u -> plaintext loader recovery",
-                 static_cast<unsigned>(inverterId));
+
+        const bool markerMatchesId = (0xffU == mRecoveryMarkerInverterId) ||
+                                     (inverterId == mRecoveryMarkerInverterId);
+        const bool markerMatchesSerial = !mRecoveryMarkerHasSerial ||
+                                         (recoveryIv->info.serial.u64 == mRecoveryMarkerSerial);
+        if (markerMatchesId && markerMatchesSerial) {
+            Log.warn(DebugPrint::Function::Inverter,
+                     "FW interrupted update marker matches iv=%u; loader state must be confirmed by 0B 00 08 00",
+                     static_cast<unsigned>(inverterId));
+        } else {
+            Log.warn(DebugPrint::Function::Inverter,
+                     "FW interrupted update marker belongs to another inverter -> ignored for iv=%u",
+                     static_cast<unsigned>(inverterId));
+        }
+
+        // A marker is only a hint. Do not enter plaintext recovery from the
+        // marker alone; InverterProcessor must first observe 0B 00 08 00.
         mState = State::Idle;
         mError = Error::None;
     }
@@ -279,6 +303,8 @@ bool Service::writeActiveMarker() {
         return false;
 
     marker.printf("inverter=%u\n", static_cast<unsigned>(mInverterId));
+    if (mInverter)
+        marker.printf("serial=%012llX\n", static_cast<unsigned long long>(mInverter->info.serial.u64));
     marker.printf("bytes=%lu\n", static_cast<unsigned long>(mBytesTotal));
     marker.print("state=active\n");
     marker.close();
@@ -313,7 +339,10 @@ bool Service::start(uint8_t inverterId, const esp_partition_t* firmwarePartition
 
     mFirmwareStartMs = millis();
 
-    mLoaderRecovery = mRecoveryFromMarker || (mInverter && mInverter->isFirmwareLoaderActive());
+    // Recovery is allowed only after the inverter itself confirmed the loader
+    // with the short 0B 00 08 00 status payload. A LittleFS marker alone is
+    // never sufficient evidence.
+    mLoaderRecovery = mInverter && mInverter->isFirmwareLoaderActive();
     if (mInverter)
         mInverter->encryption.setFirmwarePlaintext(mLoaderRecovery);
 
@@ -358,15 +387,28 @@ uint8_t Service::progressPercent() const {
 void Service::loop() {
     detectInterruptedUpdate();
 
-    if (State::RecoveryRequired == mState && (0xffU != mInverterId) && mSystem) {
-        Inverter* recoveryIv = mSystem->findInverterById(mInverterId);
-        if (recoveryIv) {
-            mRecoveryFromMarker = true;
-            Log.warn(DebugPrint::Function::Inverter, "FW interrupted update marker iv=%u -> recovery enabled",
-                     static_cast<unsigned>(mInverterId));
-            mState = State::Idle;
-            mError = Error::None;
+    if (State::RecoveryRequired == mState) {
+        // The marker only identifies a possibly interrupted update. Recovery
+        // is confirmed exclusively by the 0B 00 08 00 loader payload, which
+        // InverterProcessor records as firmwareLoaderActive.
+        Inverter* recoveryIv = nullptr;
+        if (mSystem && (0xffU != mRecoveryMarkerInverterId))
+            recoveryIv = mSystem->findInverterById(mRecoveryMarkerInverterId);
+
+        const bool serialMatches = recoveryIv &&
+                                   (!mRecoveryMarkerHasSerial ||
+                                    recoveryIv->info.serial.u64 == mRecoveryMarkerSerial);
+        if (serialMatches && recoveryIv->isFirmwareLoaderActive()) {
+            Log.warn(DebugPrint::Function::Inverter,
+                     "FW interrupted update marker confirmed by loader payload iv=%u (0B 00 08 00)",
+                     static_cast<unsigned>(mRecoveryMarkerInverterId));
+        } else {
+            Log.warn(DebugPrint::Function::Inverter,
+                     "FW interrupted update marker found, but loader payload not confirmed");
         }
+
+        mState = State::Idle;
+        mError = Error::None;
     }
 
     switch (mState) {
@@ -757,7 +799,6 @@ void Service::checkAck() {
                 if (payloadLen >= 4U && payload[0] == 0x02U && payload[1] == 0x00U && payload[2] == 0x00U &&
                     payload[3] == 0x10U && mUpdater.handleAck(p.packet[0], payload, payloadLen)) {
                     mNrfBootstrapWait = false;
-                    mInverter->setFirmwareLoaderActive(true);
                     ++mRowsCompleted;
                     Log.info(DebugPrint::Function::Inverter, "FW RX ACK row=%lu type=10 ch=%u dt=%lums attempt=%u",
                              static_cast<unsigned long>(mRowsCompleted), static_cast<unsigned>(p.ch),
@@ -812,7 +853,6 @@ void Service::checkAck() {
 
             if (ackAccepted) {
                 if (waitingRecordType == 0x11U) {
-                    mInverter->setFirmwareLoaderActive(true);
                     if (mInverter->encryptionEnabled) {
                         mInverter->encryption.setFirmwarePlaintext(true);
                         Log.info(DebugPrint::Function::Inverter,
@@ -1023,13 +1063,11 @@ void Service::retryOrFail(Error timeoutError) {
 
 void Service::finish(State state, Error error) {
     mNrfBootstrapWait          = false;
-    const bool loaderWasActive = mInverter && (mLoaderRecovery || mInverter->isFirmwareLoaderActive());
+    const bool loaderWasActive = mInverter && mInverter->isFirmwareLoaderActive();
     if (mInverter) {
         mInverter->encryption.setFirmwarePlaintext(false);
         if (State::Completed == state)
             mInverter->setFirmwareLoaderActive(false);
-        else if (loaderWasActive)
-            mInverter->setFirmwareLoaderActive(true);
 
         if (loaderWasActive)
             mInverter->encryption.resetSession();
@@ -1066,7 +1104,10 @@ void Service::finish(State state, Error error) {
     if (mApp)
         mApp->setInverterFirmwareUpdateActive(false);
 
-    if (State::Completed == state || !loaderWasActive)
+    // A failed/aborted update keeps the marker as a hint because the inverter
+    // may have been left in the loader. The marker itself never sets
+    // loaderActive; that still requires observing 0B 00 08 00 afterwards.
+    if (State::Completed == state)
         removeActiveMarker();
     else
         mRecoveryFromMarker = true;
@@ -1079,7 +1120,7 @@ void Service::finish(State state, Error error) {
     mRadio.reset();
     mInverter       = nullptr;
     mLoaderRecovery = false;
-    if (State::Completed == state || !loaderWasActive)
+    if (State::Completed == state)
         mRecoveryFromMarker = false;
 }
 
