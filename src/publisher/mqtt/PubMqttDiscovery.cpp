@@ -84,6 +84,13 @@ void PubMqttDiscovery::sendConfig(const std::string devName, const std::string& 
             break;
         }
 
+        if(topic.field == static_cast<uint8_t>(AhoyLib::InverterField::LastHeartbeat)) {
+            obj.remove("unit_of_meas");
+            obj.remove("stat_cla");
+            obj["dev_cla"] = "timestamp";
+            obj["val_tpl"] = "{{ value | int | as_datetime }}";
+        }
+
         JsonObject dev = obj["dev"].to<JsonObject>();
         genJsonDev(dev, node.c_str(), ids.c_str());
         if(isTotal) {
