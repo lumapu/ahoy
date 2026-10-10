@@ -86,11 +86,6 @@ class AggregatorSubscriber : public IDataSubscriber {
                     SubscriptionTopic::Category::Inverter,
                     static_cast<uint8_t>(AhoyLib::InverterCategory::Status),
                     static_cast<uint8_t>(AhoyLib::InverterField::PayloadComplete),
-                    SubscriptionTopic::ALL),
-                SubscriptionTopic(
-                    SubscriptionTopic::Category::Inverter,
-                    static_cast<uint8_t>(AhoyLib::InverterCategory::Status),
-                    static_cast<uint8_t>(AhoyLib::InverterField::Rssi),
                     SubscriptionTopic::ALL)
             };
         }

@@ -23,7 +23,9 @@ PubMqtt::PubMqtt(IApp* app, HmSystem* sys, SubscriptionCb subscriptionCb)
     , idTimerMinute {Scheduler::InvalidTimerId}
 
     , subscriptionCb {subscriptionCb}
-    , dataSubscriber {[this](std::map<DataManagement::SubscriptionTopic, DataManagement::DataPoint>&& data) { onDataUpdate(std::move(data)); }}
+    , dataSubscriber {[this](std::map<DataManagement::SubscriptionTopic, DataManagement::DataPoint>&& data) {
+        onDataUpdate(std::move(data));
+    }}
 
     , enabled {false}
     , networkConnected {false}
@@ -51,15 +53,15 @@ PubMqtt::PubMqtt(IApp* app, HmSystem* sys, SubscriptionCb subscriptionCb)
     , val {}
     , topic {}
     , subTopic {}
-    , publishDelay {0,0,0}
+    , publishDelay {0, 0, 0}
 
-    , inverterData {app, sys, [this](const char *subTopic, const char *payload, bool retained, uint8_t qos) {
-        return publish(subTopic, payload, retained, true, qos);
-    }}
-    , discovery {app, sys, [this](const char *subTopic, const char *payload, bool retained, uint8_t qos) {
-        return publish(subTopic, payload, retained, false, qos);
-    }}
-{
+    , inverterData {app, sys,
+                    [this](const char* subTopic, const char* payload, bool retained, uint8_t qos) {
+                        return publish(subTopic, payload, retained, true, qos);
+                    }}
+    , discovery {app, sys, [this](const char* subTopic, const char* payload, bool retained, uint8_t qos) {
+                     return publish(subTopic, payload, retained, false, qos);
+                 }} {
     this->client.onConnect([this](bool sessionPreset) {
         // espMqttClientAsync callbacks run from the AsyncTCP context.
         // Do not execute Ahoy/Data/Scheduler work there; defer it to loop().
@@ -72,10 +74,11 @@ PubMqtt::PubMqtt(IApp* app, HmSystem* sys, SubscriptionCb subscriptionCb)
         Timer.cancelTimer(this->idTimerMinute);
         Data.unsubscribe(&this->dataSubscriber);
         clearTxQueue();
-        if(this->enabled && this->networkConnected)
+        if (this->enabled && this->networkConnected)
             this->client.connect();
     });
-    this->client.onMessage([this](const espMqttClientTypes::MessageProperties& properties, const char* topic, const uint8_t* payload, size_t len, size_t index, size_t total) {
+    this->client.onMessage([this](const espMqttClientTypes::MessageProperties& properties, const char* topic,
+                                  const uint8_t* payload, size_t len, size_t index, size_t total) {
         std::string payload_str(reinterpret_cast<const char*>(payload), len);
         this->rxBuffer.add(std::move(rxPubMqttMessage(topic, std::move(payload_str), index, total)));
         this->rxPending.store(true, std::memory_order_release);
@@ -83,20 +86,20 @@ PubMqtt::PubMqtt(IApp* app, HmSystem* sys, SubscriptionCb subscriptionCb)
 }
 
 PubMqtt::~PubMqtt() {
-    if(nullptr != this->txQueueMutex) {
+    if (nullptr != this->txQueueMutex) {
         vSemaphoreDelete(this->txQueueMutex);
         this->txQueueMutex = nullptr;
     }
 }
 
 void PubMqtt::setup(const SettingMqtt& config, const std::string devName, uint16_t communicationInterval) {
-    this->enabled = false; // interrupt loop calls until setup is done
+    this->enabled = false;         // interrupt loop calls until setup is done
     if (nullptr != this->config) { // disconnect to avoid issues with re-setup
         this->client.disconnect();
         unsubscribeAll();
     }
 
-    this->config = &config;
+    this->config     = &config;
     this->deviceName = devName;
 
     if (!this->config->enabled) {
@@ -121,7 +124,7 @@ void PubMqtt::setup(const SettingMqtt& config, const std::string devName, uint16
 
     this->enabled = true; // enable MQTT after setup is done;
 
-    if(this->networkConnected)
+    if (this->networkConnected)
         this->client.connect();
 }
 
@@ -129,7 +132,7 @@ void PubMqtt::loop() {
     if (!this->enabled)
         return;
 
-    if(this->connectPending.exchange(false, std::memory_order_acq_rel))
+    if (this->connectPending.exchange(false, std::memory_order_acq_rel))
         onConnect(false);
 
     // stage inverter data
@@ -137,54 +140,52 @@ void PubMqtt::loop() {
 
     const uint32_t now = millis();
 
-    if(this->txPending.load(std::memory_order_acquire)
-        && static_cast<int32_t>(now - this->txQueueNextPublish) >= 0)
+    if (this->txPending.load(std::memory_order_acquire) && static_cast<int32_t>(now - this->txQueueNextPublish) >= 0)
         processTxQueue();
 
     // The MQTT callback signals RX work after adding it to the SwapBuffer.
     // exchange(false) also makes a message arriving during processing schedule
     // another consume pass instead of being lost.
-    if(this->rxPending.exchange(false, std::memory_order_acq_rel)) {
+    if (this->rxPending.exchange(false, std::memory_order_acq_rel)) {
         auto [rxBuf, rxLostCnt, rxOverflowCnt] = this->rxBuffer.consume();
-        if(!rxBuf.empty()) {
-            for(const auto& rxEntry : rxBuf) {
-                for(auto& [topic, qos, cnt] : this->subscribedTopics) {
-                    //if(topic == rxEntry.topic)
-                    if(mqttHelper::matchTopic(topic, rxEntry.topic))
+        if (!rxBuf.empty()) {
+            for (const auto& rxEntry : rxBuf) {
+                for (auto& [topic, qos, cnt] : this->subscribedTopics) {
+                    // if(topic == rxEntry.topic)
+                    if (mqttHelper::matchTopic(topic, rxEntry.topic))
                         cnt++;
                 }
-                if(nullptr != this->subscriptionCb) {
+                if (nullptr != this->subscriptionCb) {
                     (this->subscriptionCb)(rxEntry.topic, rxEntry.payload, rxEntry.index, rxEntry.total);
                     this->rxCnt++;
                 }
             }
         }
 
-        if(rxLostCnt || rxOverflowCnt)
+        if (rxLostCnt || rxOverflowCnt)
             Log.warn(DebugPrint::Function::Mqtt, "rx buffer loss (%d mutex, %d overflow)", rxLostCnt, rxOverflowCnt);
     }
 }
 
-
 void PubMqtt::enqueueDataPublish(std::string&& topic, const char* payload, bool retained, bool addTopic, uint8_t qos) {
-    if(nullptr == this->txQueueMutex || pdTRUE != xSemaphoreTake(this->txQueueMutex, pdMS_TO_TICKS(MutexTimeout))) {
+    if (nullptr == this->txQueueMutex || pdTRUE != xSemaphoreTake(this->txQueueMutex, pdMS_TO_TICKS(MutexTimeout))) {
         Log.warn(DebugPrint::Function::Mqtt, "tx queue mutex timeout while enqueueing");
         return;
     }
 
     // Measurement topics represent state. If the same topic is already
     // waiting, only the newest value is relevant.
-    auto existing = std::find_if(this->txQueue.begin(), this->txQueue.end(),
-        [&topic, addTopic](const TxQueueEntry& entry) {
+    auto existing =
+        std::find_if(this->txQueue.begin(), this->txQueue.end(), [&topic, addTopic](const TxQueueEntry& entry) {
             return (entry.addTopic == addTopic) && (entry.topic == topic);
         });
 
-    if(existing != this->txQueue.end()) {
-        existing->payload = payload;
+    if (existing != this->txQueue.end()) {
+        existing->payload  = payload;
         existing->retained = retained;
-        existing->qos = qos;
+        existing->qos      = qos;
     } else {
-        if(this->txQueue.size() >= TxQueueMaxSize) {
+        if (this->txQueue.size() >= TxQueueMaxSize) {
             // Drop the oldest state update
             this->txQueue.pop_front();
         }
@@ -197,19 +198,19 @@ void PubMqtt::enqueueDataPublish(std::string&& topic, const char* payload, bool 
 }
 
 void PubMqtt::processTxQueue() {
-    if(!this->enabled || !this->client.connected())
+    if (!this->enabled || !this->client.connected())
         return;
 
     const uint32_t now = millis();
-    if(static_cast<int32_t>(now - this->txQueueNextPublish) < 0)
+    if (static_cast<int32_t>(now - this->txQueueNextPublish) < 0)
         return;
 
-    if(nullptr == this->txQueueMutex || pdTRUE != xSemaphoreTake(this->txQueueMutex, pdMS_TO_TICKS(MutexTimeout))) {
+    if (nullptr == this->txQueueMutex || pdTRUE != xSemaphoreTake(this->txQueueMutex, pdMS_TO_TICKS(MutexTimeout))) {
         Log.warn(DebugPrint::Function::Mqtt, "tx queue mutex timeout while publishing");
         return;
     }
 
-    if(this->txQueue.empty()) {
+    if (this->txQueue.empty()) {
         this->txPending.store(false, std::memory_order_release);
         xSemaphoreGive(this->txQueueMutex);
         return;
@@ -228,7 +229,7 @@ void PubMqtt::processTxQueue() {
 }
 
 void PubMqtt::clearTxQueue() {
-    if(nullptr == this->txQueueMutex || pdTRUE != xSemaphoreTake(this->txQueueMutex, pdMS_TO_TICKS(MutexTimeout))) {
+    if (nullptr == this->txQueueMutex || pdTRUE != xSemaphoreTake(this->txQueueMutex, pdMS_TO_TICKS(MutexTimeout))) {
         Log.warn(DebugPrint::Function::Mqtt, "tx queue mutex timeout while clearing");
         return;
     }
@@ -240,18 +241,18 @@ void PubMqtt::clearTxQueue() {
 }
 
 void PubMqtt::tickerSun(uint32_t sunrise, uint32_t sunset, int16_t offsM, int16_t offsE, bool isSunrise) {
-    if(!this->enabled)
+    if (!this->enabled)
         return;
 
-    #warning FIXME these messages appear on second trigger of the sun events, the first one is prior the mqtt connect!
+#warning FIXME these messages appear on second trigger of the sun events, the first one is prior the mqtt connect!
 
-    if(!publishMetric("sunrise", sunrise, true))
+    if (!publishMetric("sunrise", sunrise, true))
         return;
-    if(!publishMetric("sunset", sunset, true))
+    if (!publishMetric("sunset", sunset, true))
         return;
-    if(!publishMetric("comm_start", sunrise + offsM, true))
+    if (!publishMetric("comm_start", sunrise + offsM, true))
         return;
-    if(!publishMetric("comm_stop", sunset + offsE), true)
+    if (!publishMetric("comm_stop", sunset + offsE), true)
         return;
 
     this->sys->loopThroughInverters([this](Inverter* iv) {
@@ -260,11 +261,12 @@ void PubMqtt::tickerSun(uint32_t sunrise, uint32_t sunset, int16_t offsM, int16_
     });
 
     uint32_t timestamp = Timer.getTimestamp();
-    publishWithDevName("comm_disabled", (((timestamp > (sunset + offsE)) || (timestamp < (sunrise + offsM))) ? "true" : "false"), true);
+    publishWithDevName("comm_disabled",
+                       (((timestamp > (sunset + offsE)) || (timestamp < (sunrise + offsM))) ? "true" : "false"), true);
 }
 
 void PubMqtt::tickerComm(bool disabled) {
-    if(!this->enabled)
+    if (!this->enabled)
         return;
 
     snprintf(this->subTopic.data(), this->subTopic.size(), "%s/comm_disabled", deviceName.c_str());
@@ -275,22 +277,23 @@ void PubMqtt::tickerComm(bool disabled) {
     publish(this->subTopic.data(), this->val.data(), true);
 }
 
-bool PubMqtt::isConnected() const {
-    return this->client.connected();
+bool PubMqtt::isConnected() const { return this->client.connected(); }
+
+void PubMqtt::getInfos(std::function<void(bool connected, uint8_t reason, const uint32_t rx, const uint32_t tx,
+                                          const uint32_t notConnected, const uint32_t publishDelay[])>
+                           cb) const {
+    cb(this->client.connected(), static_cast<uint8_t>(this->disconnectReason), this->rxCnt, this->txCnt,
+       this->notConnectedCnt, this->publishDelay);
 }
 
-void PubMqtt::getInfos(std::function<void(bool connected, uint8_t reason, const uint32_t rx, const uint32_t tx, const uint32_t notConnected, const uint32_t publishDelay[])> cb) const {
-    cb(this->client.connected(), static_cast<uint8_t>(this->disconnectReason), this->rxCnt, this->txCnt, this->notConnectedCnt, this->publishDelay);
-}
-
-bool PubMqtt::publish(const char *subTopic, const char *payload, bool retained, bool addTopic, uint8_t qos) {
-    if(!this->enabled)
+bool PubMqtt::publish(const char* subTopic, const char* payload, bool retained, bool addTopic, uint8_t qos) {
+    if (!this->enabled)
         return false;
 
     std::string sTopic = subTopic;
     SettingBase::cleanMqttTopic(sTopic);
 
-    if((!this->config->enableRetain) && (this->config->topic != this->lwtTopic))
+    if ((!this->config->enableRetain) && (this->config->topic != this->lwtTopic))
         retained = false;
 
     std::string fullTopic;
@@ -303,12 +306,15 @@ bool PubMqtt::publish(const char *subTopic, const char *payload, bool retained, 
     this->client.publish(fullTopic.c_str(), qos, retained, payload);
     time = millis() - time;
 
-    if(time < 100) this->publishDelay[0]++;
-    else if(time < 500) this->publishDelay[1]++;
-    else this->publishDelay[2]++;
+    if (time < 100)
+        this->publishDelay[0]++;
+    else if (time < 500)
+        this->publishDelay[1]++;
+    else
+        this->publishDelay[2]++;
     this->txCnt++;
 
-    if(time > 500)
+    if (time > 500)
         return (qos == QOS_0) ? false : true; // return false only for QoS0 if publish took too long
 
     return true;
@@ -327,32 +333,32 @@ bool PubMqtt::publishWithDevName(const char* suffix, const char* payload, bool r
 
 void PubMqtt::subscribe(const std::string& subTopic, uint8_t qos) {
     std::string topic = this->config->topic + "/" + subTopic;
-    if(!doesSubscriptionExist(topic, qos))
+    if (!doesSubscriptionExist(topic, qos))
         this->subscribedTopics.emplace_back(std::make_tuple(topic, qos, 0));
 
-    if(!this->client.connected())
+    if (!this->client.connected())
         return;
 
     this->client.subscribe(topic.c_str(), qos);
 }
 
 void PubMqtt::subscribeExtern(const std::string& subTopic, uint8_t qos) {
-    if(!doesSubscriptionExist(subTopic, qos))
+    if (!doesSubscriptionExist(subTopic, qos))
         this->subscribedTopics.emplace_back(std::make_tuple(subTopic, qos, 0));
 
-    if(!this->client.connected())
+    if (!this->client.connected())
         return;
 
     this->client.subscribe(subTopic.c_str(), qos);
 }
 
 void PubMqtt::unsubscribeExtern(const std::string subTopic) {
-    if(!this->client.connected())
+    if (!this->client.connected())
         return;
 
-    this->client.unsubscribe(subTopic.c_str());  // add as many topics as you like
-    for(auto it = this->subscribedTopics.begin(); it != this->subscribedTopics.end(); ) {
-        if(std::get<0>(*it) == subTopic)
+    this->client.unsubscribe(subTopic.c_str()); // add as many topics as you like
+    for (auto it = this->subscribedTopics.begin(); it != this->subscribedTopics.end();) {
+        if (std::get<0>(*it) == subTopic)
             it = this->subscribedTopics.erase(it);
         else
             ++it;
@@ -360,50 +366,51 @@ void PubMqtt::unsubscribeExtern(const std::string subTopic) {
 }
 
 void PubMqtt::unsubscribeAll() {
-    for(auto t : this->subscribedTopics) {
+    for (auto t : this->subscribedTopics) {
         this->client.unsubscribe(std::get<0>(t).c_str());
     }
     this->subscribedTopics.clear();
 }
 
 bool PubMqtt::sendDiscoveryConfig() {
-    if(!this->enabled)
+    if (!this->enabled)
         return false;
-    if(!this->client.connected())
+    if (!this->client.connected())
         return false;
-    this->dataSubscriber.getAllData([this](std::map<DataManagement::SubscriptionTopic, DataManagement::DataPoint>&& data) {
-        this->discovery.sendConfig(this->deviceName, this->config->topic, data);
-    });
+    this->dataSubscriber.getAllData(
+        [this](std::map<DataManagement::SubscriptionTopic, DataManagement::DataPoint>&& data) {
+            this->discovery.sendConfig(this->deviceName, this->config->topic, data);
+        });
     return true;
 }
 
 void PubMqtt::getSubscriptionList(JsonObject obj) {
     JsonArray arr = obj["subscription"].to<JsonArray>();
-    for(const auto& [topic, qos, cnt] : this->subscribedTopics) {
+    for (const auto& [topic, qos, cnt] : this->subscribedTopics) {
         JsonObject sub = arr.add<JsonObject>();
-        sub["topic"] = topic.c_str();
-        sub["qos"] = qos;
-        sub["cnt"] = cnt;
+        sub["topic"]   = topic.c_str();
+        sub["qos"]     = qos;
+        sub["cnt"]     = cnt;
     }
 }
 
 void PubMqtt::onNetworkConnectionChanged(bool connected) {
     this->networkConnected = connected;
-    if(connected && this->enabled)
+    if (connected && this->enabled)
         this->client.connect();
     else {
         Timer.cancelTimer(this->idTimerMinute);
         this->client.disconnect();
     }
 }
-void PubMqtt::setPowerLimitAck(Inverter *iv) {
+void PubMqtt::setPowerLimitAck(Inverter* iv) {
     snprintf(this->subTopic.data(), this->subTopic.size(), "%s/%s", iv->name.c_str(), "ack_pwr_limit");
-    snprintf(this->val.data(), this->val.size(), "%.1f", iv->powerLimitSetPoint.first/10.0);
+    snprintf(this->val.data(), this->val.size(), "%.1f", iv->powerLimitSetPoint.first / 10.0);
     publish(this->subTopic.data(), this->val.data(), true, true, QOS_2);
 }
 
 void PubMqtt::setLastWill() {
-    if(nullptr != this->lwtTopic)
+    if (nullptr != this->lwtTopic)
         delete[] this->lwtTopic;
     this->lwtTopic = new char[this->config->topic.length() + deviceName.length() + 10];
     sprintf(this->lwtTopic, "%s/%s/status", this->config->topic.c_str(), deviceName.c_str());
@@ -411,14 +418,15 @@ void PubMqtt::setLastWill() {
 }
 
 void PubMqtt::setClientId() {
-    if(this->config->clientId.length() > 0)
+    if (this->config->clientId.length() > 0)
         snprintf(this->clientId, 24, "%s", this->config->clientId.c_str());
     else {
         String mac = WiFi.macAddress();
         mac.replace(":", "");
 
         uint8_t devLen = static_cast<uint8_t>(this->deviceName.length());
-        snprintf(this->clientId, 24, "%s-%s", this->deviceName.c_str(), mac.substring(0, std::min(23-devLen, 11)).c_str());
+        snprintf(this->clientId, 24, "%s-%s", this->deviceName.c_str(),
+                 mac.substring(0, std::min(23 - devLen, 11)).c_str());
     }
     this->client.setClientId(this->clientId);
 }
@@ -433,20 +441,28 @@ void PubMqtt::onConnect(bool sessionPreset) {
     publishWithDevName("version", VERSION_STRING, true);
     publishWithDevName("ip_addr", this->app->getIp().c_str(), true);
 
+    const uint32_t timestamp = Timer.getTimestamp();
+    const uint32_t uptime    = Timer.getUptime();
+    if (timestamp > uptime)
+        publishMetric("last_boot", timestamp - uptime);
+
+    const char* connectionType = (this->app->isWiredConnection()) ? "wired" : "wifi";
+    publishWithDevName("connection_type", connectionType, true);
+
     this->sys->loopThroughInverters([this](Inverter* iv) {
         JsonDocument doc;
         JsonObject obj = doc.to<JsonObject>();
 
-        obj["serial"] = String(iv->info.serial.u64, HEX);
+        obj["serial"]              = String(iv->info.serial.u64, HEX);
         obj["night_communication"] = !iv->disableNightCommunication;
-        obj["restart_midnight"] = iv->restartAtMidnight;
+        obj["restart_midnight"]    = iv->restartAtMidnight;
 
         JsonArray module = obj["modules"].to<JsonArray>();
-        for(uint8_t i = 0; i < iv->info.numCh; i++) {
-            JsonObject sub = module.add<JsonObject>();
-            sub["name"] = iv->channelName[i].c_str();
-            sub["max_power"] = (uint16_t) iv->channelMaxPower[i];
-            sub["yield_corr"] = (float) iv->yieldTotalCorrection[i];
+        for (uint8_t i = 0; i < iv->info.numCh; i++) {
+            JsonObject sub    = module.add<JsonObject>();
+            sub["name"]       = iv->channelName[i].c_str();
+            sub["max_power"]  = (uint16_t)iv->channelMaxPower[i];
+            sub["yield_corr"] = (float)iv->yieldTotalCorrection[i];
         }
 
         serializeJson(obj, this->val.data(), this->val.size());
@@ -455,36 +471,33 @@ void PubMqtt::onConnect(bool sessionPreset) {
     });
 
     Timer.cancelTimer(this->idTimerMinute);
-    this->idTimerMinute = Timer.everyMin([this]() {
-        const uint32_t timestamp = Timer.getTimestamp();
-        const uint32_t uptime = Timer.getUptime();
-        if(timestamp > uptime)
-            publishMetric("uptime", timestamp - uptime);
+    this->idTimerMinute = Timer.everyMin(
+        [this]() {
+            publishWithDevName("wifi_rssi", String(WiFi.RSSI()).c_str());
 
-        publishWithDevName("wifi_rssi", String(WiFi.RSSI()).c_str());
+            JsonDocument doc;
+            JsonObject obj             = doc.to<JsonObject>();
+            JsonObject heap            = obj["heap"].to<JsonObject>();
+            heap["free"]               = ESP.getFreeHeap();
+            heap["free_min"]           = ESP.getMinFreeHeap();
+            heap["free_max_blocksize"] = ESP.getMaxAllocHeap();
 
-        JsonDocument doc;
-        JsonObject obj = doc.to<JsonObject>();
-        JsonObject heap = obj["heap"].to<JsonObject>();
-        heap["free"] = ESP.getFreeHeap();
-        heap["free_min"] = ESP.getMinFreeHeap();
-        heap["free_max_blocksize"] = ESP.getMaxAllocHeap();
+#if defined(CONFIG_IDF_TARGET_ESP32S3)
+            JsonObject psram            = obj["psram"].to<JsonObject>();
+            psram["free"]               = ESP.getFreePsram();
+            psram["free_min"]           = ESP.getMinFreePsram();
+            psram["free_max_blocksize"] = ESP.getMaxAllocPsram();
+#endif
 
-        #if defined(CONFIG_IDF_TARGET_ESP32S3)
-        JsonObject psram = obj["psram"].to<JsonObject>();
-        psram["free"] = ESP.getFreePsram();
-        psram["free_min"] = ESP.getMinFreePsram();
-        psram["free_max_blocksize"] = ESP.getMaxAllocPsram();
-        #endif
+            serializeJson(obj, this->val.data(), this->val.size());
+            publishWithDevName("memory", this->val.data());
 
-        serializeJson(obj, this->val.data(), this->val.size());
-        publishWithDevName("memory", this->val.data());
+            snprintf(this->val.data(), this->val.size(), "%.1f", ah::readTemperature());
+            publishWithDevName("cpu_temp", this->val.data());
+        },
+        "Mqtt Minute");
 
-        snprintf(this->val.data(), this->val.size(), "%.1f", ah::readTemperature());
-        publishWithDevName("cpu_temp", this->val.data());
-    }, "Mqtt Minute");
-
-    for(const auto& [topic, qos, cnt] : this->subscribedTopics) {
+    for (const auto& [topic, qos, cnt] : this->subscribedTopics) {
         this->client.subscribe(topic.c_str(), qos);
         Log.info(DebugPrint::Function::Mqtt, "subscribe topic: %s", topic.c_str());
     }
@@ -493,31 +506,29 @@ void PubMqtt::onConnect(bool sessionPreset) {
 }
 
 bool PubMqtt::doesSubscriptionExist(const std::string& topic, uint8_t qos) {
-    return std::find_if(subscribedTopics.begin(), subscribedTopics.end(),
-        [&](const auto& entry) {
-            return std::get<0>(entry) == topic && std::get<1>(entry) == qos;
-        }) != subscribedTopics.end();
+    return std::find_if(subscribedTopics.begin(), subscribedTopics.end(), [&](const auto& entry) {
+               return std::get<0>(entry) == topic && std::get<1>(entry) == qos;
+           }) != subscribedTopics.end();
 }
 
-
 void PubMqtt::onDataUpdate(std::map<DataManagement::SubscriptionTopic, DataManagement::DataPoint>&& data) {
-    if(!this->client.connected() || !this->enabled)
+    if (!this->client.connected() || !this->enabled)
         return;
 
-    for(const auto& [topic, point] : data) {
-        if(point.timestamp == 0) // invalid data, only used to fill data-class
+    for (const auto& [topic, point] : data) {
+        if (point.timestamp == 0) // invalid data, only used to fill data-class
             continue;
 
-        if((topic.field == static_cast<uint8_t>(AhoyLib::InverterField::RfHwVersion))
-            || (topic.field == static_cast<uint8_t>(AhoyLib::InverterField::RfFwVersion)))
+        if ((topic.field == static_cast<uint8_t>(AhoyLib::InverterField::RfHwVersion)) ||
+            (topic.field == static_cast<uint8_t>(AhoyLib::InverterField::RfFwVersion)))
             continue;
 
-        if(topic.category == static_cast<uint8_t>(DataManagement::SubscriptionTopic::Category::InverterInfo)) {
+        if (topic.category == static_cast<uint8_t>(DataManagement::SubscriptionTopic::Category::InverterInfo)) {
             Inverter* iv = sys->findInverterById(topic.index);
-            if(nullptr == iv)
+            if (nullptr == iv)
                 continue;
 
-            if(topic.field == static_cast<uint8_t>(HmSubCmd::AlarmData))
+            if (topic.field == static_cast<uint8_t>(HmSubCmd::AlarmData))
                 this->inverterData.alarmEvent(iv);
             else
                 this->inverterData.onPayloadEvent(topic.field, iv);
@@ -526,32 +537,33 @@ void PubMqtt::onDataUpdate(std::map<DataManagement::SubscriptionTopic, DataManag
         }
 
         std::string subtopic;
-        if((topic.category == static_cast<uint8_t>(DataManagement::SubscriptionTopic::Category::Inverter))) {
+        if ((topic.category == static_cast<uint8_t>(DataManagement::SubscriptionTopic::Category::Inverter))) {
             Inverter* iv = sys->findInverterById(topic.index);
-            if(nullptr == iv)
+            if (nullptr == iv)
                 continue;
             subtopic = iv->name + "/";
         } else
             subtopic = this->deviceName + "/";
 
-        subtopic += std::string(AhoyLib::ParserHelper::categoryToChar(static_cast<AhoyLib::InverterCategory>(topic.subCategory))) + "/"
-            + std::string(AhoyLib::ParserHelper::fieldToChar(static_cast<AhoyLib::InverterField>(topic.field)));
+        subtopic +=
+            std::string(
+                AhoyLib::ParserHelper::categoryToChar(static_cast<AhoyLib::InverterCategory>(topic.subCategory))) +
+            "/" + std::string(AhoyLib::ParserHelper::fieldToChar(static_cast<AhoyLib::InverterField>(topic.field)));
 
         char payload[20];
         snprintf(payload, 20, "%g", ah::round3(point.value));
 
-        if(topic.field == static_cast<uint8_t>(AhoyLib::InverterField::LastHeartbeat))
+        if (topic.field == static_cast<uint8_t>(AhoyLib::InverterField::LastHeartbeat))
             snprintf(payload, 20, "%u", static_cast<unsigned>(point.timestamp));
 
         bool retained = false;
-        if((topic.field == static_cast<uint8_t>(AhoyLib::InverterField::YieldDay))
-            || (topic.field == static_cast<uint8_t>(AhoyLib::InverterField::YieldTotal)))
-        {
+        if ((topic.field == static_cast<uint8_t>(AhoyLib::InverterField::YieldDay)) ||
+            (topic.field == static_cast<uint8_t>(AhoyLib::InverterField::YieldTotal))) {
             retained = true;
         }
 
         uint8_t qos = QOS_0;
-        if((topic.field == static_cast<uint8_t>(AhoyLib::InverterField::ActivePowerControl)))
+        if ((topic.field == static_cast<uint8_t>(AhoyLib::InverterField::ActivePowerControl)))
             qos = QOS_2;
 
         enqueueDataPublish(std::move(subtopic), payload, retained, true, qos);
