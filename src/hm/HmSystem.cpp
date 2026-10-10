@@ -34,12 +34,14 @@ void HmSystem::setup(const uint16_t sendInterval, const uint8_t resetTimeHour, c
     Data.subscribe(&this->aggregatorSubscriber);
 }
 
-void HmSystem::loop() {
+uint32_t HmSystem::loop() {
     for (auto&& radio : this->radios) {
         radio->loop();
     }
 
     this->aggregatorSubscriber.processPending();
+
+    return 0;
 }
 
 void HmSystem::handleRadioIntr(Radio::Type type) {

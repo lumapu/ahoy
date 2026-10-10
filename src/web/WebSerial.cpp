@@ -30,17 +30,17 @@ void WebSerial::setup() {
     }, "Webserial");
 }
 
-void WebSerial::loop() {
+uint32_t WebSerial::loop() {
     if(!this->logPending.load(std::memory_order_acquire))
-        return;
+        return 0;
 
     const uint32_t now = millis();
 
     if((now - this->lastAddTime) < Timeout)
-        return;
+        return 0;
 
     if((now - this->lastConsumeTime) < Timeout)
-        return;
+        return 0;
 
     this->lastConsumeTime = now;
 
@@ -48,10 +48,10 @@ void WebSerial::loop() {
     auto [buf, lostCnt, overflowCnt] = this->buffer.consume();
 
     if(!this->networkState)
-        return;
+        return 0;
 
     if(ESP.getMaxAllocHeap() < JsonBufSize)
-        return;
+        return 0;
 
     if(!buf.empty()) {
         JsonDocument doc;
@@ -91,6 +91,8 @@ void WebSerial::loop() {
             send2Websocket(json);
         }
     }
+
+    return 0;
 }
 
 void WebSerial::add(LogMessage msg) {

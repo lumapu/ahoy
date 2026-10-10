@@ -51,7 +51,7 @@ void Network::updateWifiCredentials(const char stationSSID[], const char station
     this->idTimerNetwork = Timer.once([this]() { begin(); }, 1, "Network");
 }
 
-void Network::loop() {
+uint32_t Network::loop() {
     if(this->scanFlag) {
         this->scanFlag = false;
         if(!this->initialScanDone) {
@@ -63,6 +63,8 @@ void Network::loop() {
 
     if(this->ap.isEnabled())
         this->ap.loop();
+
+    return 0;
 }
 
 bool Network::isConnected() const {

@@ -122,7 +122,9 @@ void WireGuardWrapper::setup(SettingWireGuard *cfg, bool networkConnected) {
 }
 
 
-void WireGuardWrapper::loop() {}
+uint32_t WireGuardWrapper::loop() {
+    return 0;
+}
 
 
 bool WireGuardWrapper::isConnected() {

@@ -30,9 +30,9 @@ void DebugPrint::setup(IApp *app, Callback callback) {
     #endif
 }
 
-void DebugPrint::loop() {
+uint32_t DebugPrint::loop() {
     if(!this->logPending.exchange(false, std::memory_order_acq_rel))
-        return;
+        return 0;
 
     auto [buf, lostCnt, overflowCnt] = this->buffer.consume();
     if(!buf.empty()) {
@@ -50,6 +50,8 @@ void DebugPrint::loop() {
         if(lostCnt || overflowCnt)
             warn(DebugPrint::Function::System, "Lost log messages (%d mutex, %d overflow)", lostCnt, overflowCnt);
     }
+
+    return 0;
 }
 
 void DebugPrint::setLogLevel(Level level) {

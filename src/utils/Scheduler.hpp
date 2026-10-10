@@ -72,7 +72,7 @@ class Scheduler : public Component {
         ~Scheduler() = default;
 
         void setup();
-        void loop();
+        uint32_t loop();
 
         // registering the same name twice creates two independent tickers
         uint8_t once(Callback cb, uint32_t timeout, std::string_view name);

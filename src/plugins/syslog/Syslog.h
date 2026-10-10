@@ -75,7 +75,7 @@ class DbgSyslog : public Component {
 
         void setup (const std::string devName, bool enabled, uint8_t syslogIp[4], uint16_t syslogPort);
         static void worker(void* pvParameters);
-        void loop(void);
+        uint32_t loop(void);
 
         void setNetworkState(bool connected);
 

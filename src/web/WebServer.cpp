@@ -442,7 +442,7 @@ void WebServer::setNetworkState(bool connected) {
     this->webSerial.setNetworkState(connected);
 }
 
-void WebServer::loop() {
+uint32_t WebServer::loop() {
     #if defined(ENABLE_HM_FIRMWARE_UPDATE_EXPERIMENTAL)
     this->mInverterFirmwareService.loop();
     #endif
@@ -452,6 +452,7 @@ void WebServer::loop() {
         this->wsLastCleanup = now;
         ws.cleanupClients();
     }
+    return 0;
 }
 
 void WebServer::lastWill() {

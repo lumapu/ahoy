@@ -55,7 +55,7 @@ class Radio : public Component {
         virtual void setRegion(uint8_t region) { }
         virtual std::pair<uint16_t,uint16_t> getFreqRangeMhz(void) { return std::make_pair(0, 0); }
         virtual std::pair<uint8_t,uint8_t> getChannelRange(void) { return std::make_pair(0, 0); }
-        virtual void loop(void) = 0;
+        virtual uint32_t loop(void) = 0;
         virtual String describeRxChannel(uint8_t ch, int8_t rssi) = 0;
 
         void setLastFrameCallback(LastFrameCallback cb);

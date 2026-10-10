@@ -49,7 +49,7 @@ class Cashflow : public Component, public ConfigRegistry<CashflowCfg> {
         #else
             void setup(SettingCashflow *cfg);
         #endif
-        void loop();
+        uint32_t loop();
 
         void onNetworkConnectionChanged(bool connected);
         #if defined(ENABLE_MQTT)

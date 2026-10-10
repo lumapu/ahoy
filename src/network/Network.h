@@ -26,7 +26,7 @@ class Network : public Component {
 
         void setup(NetworkConfig&& config, OnNetworkCB onNetworkCB);
         void updateWifiCredentials(const char stationSSID[], const char stationPwd[]);
-        virtual void loop();
+        virtual uint32_t loop();
 
         bool isConnected() const;
         bool isApActive();

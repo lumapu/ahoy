@@ -31,7 +31,7 @@ void Scheduler::setup() {
     resetTicker();
 }
 
-void Scheduler::loop(void) {
+uint32_t Scheduler::loop(void) {
     this->localMillis = millis();
 
     // Millisecond-granularity tickers are checked every loop() iteration, independent of the second-tick logic below
@@ -44,7 +44,7 @@ void Scheduler::loop(void) {
             checkTicker();
             this->fastTicker = false;
         }
-        return;
+        return 0;
     }
 
     this->diffSeconds = 1;
@@ -54,7 +54,7 @@ void Scheduler::loop(void) {
         if (this->localMillis < this->prevMillis) { // overflow
             this->diff = this->localMillis;
             if (this->diff < 1000)
-                return;
+                return 0;
         }
         this->diffSeconds = this->diff / 1000;
         this->prevMillis += (this->diffSeconds * 1000);
@@ -65,6 +65,7 @@ void Scheduler::loop(void) {
     this->tsMillis  = this->prevMillis % 1000;
     checkTicker();
 
+    return 0;
 }
 
 uint8_t Scheduler::once(Callback cb, uint32_t timeout, std::string_view name) {

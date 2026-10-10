@@ -81,7 +81,7 @@ class Communication : public CommQueue, public Component {
         void setup(uint16_t sendInterval, bool serialDebug, bool privacyMode, bool printWholeTrace, bool alarmFilterEnabled, const uint16_t* alarmFilterCodes, uint8_t alarmFilterCount,
             Listener cbApcAck, Listener cbPowerAck, Listener cbRebootAck);
 
-        void loop();
+        uint32_t loop();
         void requestPause(bool pause);
         bool isPaused() const;
 

@@ -87,15 +87,15 @@ Powermeter::Powermeter(IApp *app, HmSystem *sys, std::shared_ptr<HttpClientQueue
 
 
 
-void Powermeter::loop() {
+uint32_t Powermeter::loop() {
     if ((!this->isInitialized) || (!this->cfg->enabled)) {
         // skip when not initialized and not enabled
-        return;
+        return 0;
     }
 
     if ((millis() - this->previousTsp) <= 1000) {
         // skip when it is to fast
-        return;
+        return 0;
     }
     this->previousTsp = millis();
 
@@ -172,6 +172,8 @@ void Powermeter::loop() {
         this->newData = false;
         (this->newDataCb)();
     }
+
+    return 0;
 }
 
 

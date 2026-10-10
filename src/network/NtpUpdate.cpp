@@ -28,7 +28,7 @@ void NtpUpdate::setup(const std::string dnsAddr, uint16_t port) {
     this->port = port;
 }
 
-void NtpUpdate::loop() {
+uint32_t NtpUpdate::loop() {
     if(this->dnsCallbackReady) {
         this->dnsCallbackReady = false;
         startNtpUpdate();
@@ -40,6 +40,8 @@ void NtpUpdate::loop() {
             this->onTimeCB(0); // timeout
         }
     }
+
+    return 0;
 }
 
 void NtpUpdate::updateTime(bool isWired) {

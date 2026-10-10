@@ -83,7 +83,7 @@ class WebServer : public Component {
             #endif
         );
 
-        void loop();
+        uint32_t loop();
         void lastWill();
 
         void debugLogCallback(const DebugPrint::Level& level, const uint64_t& timestamp, const DebugPrint::Function& function, const char* msg);

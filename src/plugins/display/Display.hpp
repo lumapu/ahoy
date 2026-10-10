@@ -88,7 +88,7 @@ class Display : public Component {
 
     private:
         static void loopStart(Display* c);
-        void loop();
+        uint32_t loop();
 
         void onDataUpdate(std::map<DataManagement::SubscriptionTopic, DataManagement::DataPoint>&& data);
 

@@ -41,7 +41,7 @@ class DataStore : public Component {
     public:
         explicit DataStore(uint8_t maxInverters = 255);
 
-        void loop();
+        uint32_t loop();
         void clear();
 
         void set(const SubscriptionTopic& topic, float value, uint16_t ttl = DataPoint::Infinity);

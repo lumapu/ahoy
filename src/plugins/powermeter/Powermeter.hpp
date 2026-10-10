@@ -83,7 +83,7 @@ class Powermeter : public Component, public ConfigRegistry<PowermeterCfg> {
         #else
             void setup(SettingPowermeter *cfg);
         #endif
-        void loop();
+        uint32_t loop();
         #if defined(ENABLE_PLUGIN_POWERMETER_TYPE_SHELLY)
             void loop_Type_Shelly(PowermeterCfg& cfg, uint8_t cfgId, uint8_t cfgGeneration);
         #endif /* defined(ENABLE_PLUGIN_POWERMETER_TYPE_SHELLY) */

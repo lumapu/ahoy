@@ -23,7 +23,7 @@ class SunEvents : public Component {
 
         void setup(const float lat, const float lon, const int16_t offsetSecMorning, const int16_t offsetSecEvening);
         void setCallbacks(OnSunEvent onUpdate, OnSunEvent onSunrise);
-        void loop() override {}
+        uint32_t loop() override { return 0; }
 
         void onTimeUpdate(uint32_t utcTimestamp);
 

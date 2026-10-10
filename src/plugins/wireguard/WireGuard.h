@@ -30,7 +30,7 @@ class WireGuardWrapper : public Component {
         virtual ~WireGuardWrapper() = default;
 
         void setup(SettingWireGuard *cfg, bool networkConnected);
-        void loop() override;
+        uint32_t loop() override;
 
         bool isConnected();
         bool connect();

@@ -53,6 +53,7 @@ class Component {
             , loopCallCount {0}
             , maxLoopTimeUs {0}
             #endif
+            , nextRun {0}
             , setupCallback {nullptr}
             , lastWillCallback {nullptr}
         {
@@ -60,7 +61,7 @@ class Component {
 
         virtual ~Component() = default;
 
-        virtual void loop() = 0;
+        virtual uint32_t loop() = 0;
 
         bool getPreventLoop() const {
             return this->preventLoopCall;
@@ -110,6 +111,9 @@ class Component {
         uint64_t loopCallCount;
         uint32_t maxLoopTimeUs;
         #endif
+
+    public:
+        uint32_t nextRun;
 
     public:
         std::function<void()> setupCallback;

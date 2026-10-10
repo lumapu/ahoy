@@ -40,7 +40,7 @@ class HmSystem : public Component {
         HmSystem& operator=(const HmSystem&) = delete;
 
         void setup(const uint16_t sendInterval, const uint8_t resetTimeHour, const uint8_t resetTimeMinute);
-        void loop();
+        uint32_t loop();
 
         void handleRadioIntr(Radio::Type type);
 

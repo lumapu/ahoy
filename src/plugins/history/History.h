@@ -45,7 +45,7 @@ class HistoryData : public Component {
         virtual ~HistoryData() = default;
 
         void setup(SettingDtu *config);
-        void loop();
+        uint32_t loop();
 
         void getHistoryValues(StorageType type, JsonObject obj);
 

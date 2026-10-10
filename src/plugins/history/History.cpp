@@ -78,15 +78,15 @@ void HistoryData::setup(SettingDtu *config) {
 
 
 
-void HistoryData::loop() {
-    if (!this->isInitialized) return;
+uint32_t HistoryData::loop() {
+    if (!this->isInitialized) return 0;
 
     unsigned long tsp = millis();
-    if ((tsp - this->lastRun) < 5000) return;
+    if ((tsp - this->lastRun) < 5000) return 0;
     this->lastRun = tsp;
 
     uint32_t nowTs = Timer.getTimestamp();
-    if (!nowTs) return;
+    if (!nowTs) return 0;
 
     this->globalLastTimestamp = nowTs;
     uint32_t secondsSinceMidnight = nowTs % 86400; // 0 - 86399
@@ -173,6 +173,8 @@ void HistoryData::loop() {
             onUpdateEvent(StorageType::graphYield);
         }
     }
+
+    return 0;
 }
 
 

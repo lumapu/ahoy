@@ -130,7 +130,7 @@ class DebugPrint : public Component {
         virtual ~DebugPrint() = default;
 
         void setup(IApp *app, Callback callback = nullptr);
-        void loop();
+        uint32_t loop();
 
         void setLogLevel(Level level);
         uint16_t parseFunctionFilter(JsonArray filterArray);

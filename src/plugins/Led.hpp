@@ -54,7 +54,7 @@ class Led : public Component {
                 }
             }
         }
-        void loop() {} // unused and not called
+        uint32_t loop() { return 0; } // unused and not called
 
         void innerLoop() {
             uint8_t led_off = (this->config.highActive) ? 0 : 255;

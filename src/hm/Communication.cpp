@@ -77,13 +77,13 @@ void Communication::requestPause(bool pause) {
 
 bool Communication::isPaused() const { return this->paused; }
 
-void Communication::loop() {
+uint32_t Communication::loop() {
     if (this->pauseRequested && States::Idle == this->state) {
         if (!this->paused)
             Log.info(DebugPrint::Function::Inverter, "FW communication paused pending=%u",
                      static_cast<unsigned>(this->getPendingCount()));
         this->paused = true;
-        return;
+        return 0;
     }
     this->paused = false;
     if (States::Idle == this->state) {
@@ -93,7 +93,7 @@ void Communication::loop() {
                 Log.info(DebugPrint::Function::Inverter, "communication loop duration: %dms",
                          millis() - this->lastEmptyQueueMillis);
             }
-            return;
+            return 0;
         }
         get([this](QueueElement* q) {
             el          = std::move(*q);
@@ -109,13 +109,15 @@ void Communication::loop() {
             if (millis() < el.nextTryTs) {
                 cmdReset(&el);
                 this->state = States::Idle;
-                return;
+                return 0;
             } else
                 el.nextTryTs = 0;
         }
         innerLoop(&el);
     }
+    return 0;
 }
+
 void Communication::getInverterRequests() {
     if (this->pauseRequested)
         return;

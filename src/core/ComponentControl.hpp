@@ -136,7 +136,11 @@ class ComponentControl {
                         #if defined(ENABLE_COMPONENT_TIMER)
                         uint32_t startTimeUs = micros();
                         #endif
-                        component->loop();
+                        if (component->nextRun <= now) {
+                            uint32_t ms = 0;
+                            ms = component->loop();
+                            component->nextRun = now + ms;
+                        }
                         #if defined(ENABLE_COMPONENT_TIMER)
                         const uint32_t loopTimeUs = micros() - startTimeUs;
                         component->updateTimeInfo(loopTimeUs);

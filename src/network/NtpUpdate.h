@@ -29,7 +29,7 @@ class NtpUpdate : public Component {
         virtual ~NtpUpdate() = default;
 
         void setup(const std::string dnsAddr, uint16_t port);
-        void loop();
+        uint32_t loop();
 
         void updateTime(bool isWired);
 

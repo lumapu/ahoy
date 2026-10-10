@@ -128,9 +128,9 @@ void PubMqtt::setup(const SettingMqtt& config, const std::string devName, uint16
         this->client.connect();
 }
 
-void PubMqtt::loop() {
+uint32_t PubMqtt::loop() {
     if (!this->enabled)
-        return;
+        return 0;
 
     if (this->connectPending.exchange(false, std::memory_order_acq_rel))
         onConnect(false);
@@ -165,6 +165,8 @@ void PubMqtt::loop() {
         if (rxLostCnt || rxOverflowCnt)
             Log.warn(DebugPrint::Function::Mqtt, "rx buffer loss (%d mutex, %d overflow)", rxLostCnt, rxOverflowCnt);
     }
+
+    return 0;
 }
 
 void PubMqtt::enqueueDataPublish(std::string&& topic, const char* payload, bool retained, bool addTopic, uint8_t qos) {

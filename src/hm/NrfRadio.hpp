@@ -41,7 +41,7 @@ class NrfRadio : public Radio {
 
         void setup(uint8_t pinMosi, uint8_t pinMiso, uint8_t pinSclk, uint8_t pinCe, uint8_t pinCs, uint8_t pinIrq);
 
-        void loop(void) override;
+        uint32_t loop(void) override;
         void handleIntr() override;
 
         Radio::Type getRadioType() const;

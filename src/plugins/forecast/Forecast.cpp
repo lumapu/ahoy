@@ -82,16 +82,16 @@ Forecast::Forecast(IApp *app, HmSystem *sys, std::shared_ptr<HttpClientQueue> ht
 
 
 
-void Forecast::loop() {
+uint32_t Forecast::loop() {
     if ((!this->isInitialized) || (!this->cfg->enabled)) {
-        return; // skip when not initialized and not enabled
+        return 0; // skip when not initialized and not enabled
     }
 
     this->cleanDeferredCfgDeletes();
 
     uint32_t Tsp = millis();
     if (Tsp - this->lastRun <= 20000) {
-        return; // skip when it is to fast
+        return 0; // skip when it is to fast
     }
     this->lastRun = Tsp;
 
@@ -166,6 +166,8 @@ void Forecast::loop() {
         this->newData = false;
         (this->newDataCb)();
     }
+
+    return 0;
 }
 
 

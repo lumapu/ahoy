@@ -33,13 +33,13 @@ void CmtRadio::setup(uint8_t region) {
     reset(static_cast<RegionCfg>(region));
 }
 
-void CmtRadio::loop() {
+uint32_t  CmtRadio::loop() {
     if (!this->cfg->enabled)
-        return;
+        return 0;
 
     if (!this->cmt.hasPendingTx() && this->multiFrameInverter && !this->hoppingActive && !this->irqRcvd &&
         !this->rqstGetRx)
-        return;
+        return 0;
 
 #if defined(ENABLE_COMPONENT_TIMER)
     uint32_t startTimeUs = micros();
@@ -76,7 +76,7 @@ void CmtRadio::loop() {
 #if defined(ENABLE_COMPONENT_TIMER)
         this->updateTimeInfo(micros() - startTimeUs);
 #endif
-        return;
+        return 0;
     }
 
     getRx();
@@ -88,6 +88,7 @@ void CmtRadio::loop() {
 #if defined(ENABLE_COMPONENT_TIMER)
     this->updateTimeInfo(micros() - startTimeUs);
 #endif
+    return 0;
 }
 
 Radio::Type CmtRadio::getRadioType() const { return Type::CMT; }

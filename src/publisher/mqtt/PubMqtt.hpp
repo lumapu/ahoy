@@ -72,7 +72,7 @@ class PubMqtt : public Component {
         ~PubMqtt();
 
         void setup(const SettingMqtt& config, const std::string devName, uint16_t communicationInterval);
-        void loop();
+        uint32_t loop();
         void tickerSun(uint32_t sunrise, uint32_t sunset, int16_t offsM, int16_t offsE, bool isSunrise = false);
         void tickerComm(bool disabled);
 

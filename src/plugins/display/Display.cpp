@@ -258,7 +258,7 @@ void Display::loopStart(Display* c) {
     }
 }
 
-void Display::loop() {
+uint32_t Display::loop() {
     #if defined(ENABLE_COMPONENT_TIMER)
         const uint32_t profileStartTimeUs = micros();
     #endif
@@ -518,6 +518,8 @@ void Display::loop() {
     #endif
 
     vTaskDelay(delayTime);
+
+    return 0;
 }
 
 void Display::onDataUpdate(std::map<DataManagement::SubscriptionTopic, DataManagement::DataPoint>&& data) {

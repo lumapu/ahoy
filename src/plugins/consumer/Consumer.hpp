@@ -37,7 +37,7 @@ class Consumer : public Component, public ConfigRegistry<ConsumerCfg> {
         virtual ~Consumer() = default;
 
         void setup(SettingConsumer *cfg, Powermeter *pm, const std::string mqttTopic, PubMqtt *mqtt);
-        void loop();
+        uint32_t loop();
 
         bool parseJsonBool(JsonDocument& jsonDoc, const std::string& jsonPath);
         int parseJsonInt(JsonDocument& jsonDoc, const std::string& jsonPath);

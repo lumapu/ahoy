@@ -87,16 +87,16 @@ void ZeroExport::setup(SettingZeroExport *cfg, Powermeter *pm, Battery *bat, con
 
 
 
-void ZeroExport::loop() {
+uint32_t ZeroExport::loop() {
     if ((!this->isInitialized) || (!this->cfg->enabled)) {
-        return; // skip when not initialized or not enabled
+        return 0; // skip when not initialized or not enabled
     }
 
     this->cleanDeferredCfgDeletes();
 
     uint32_t Tsp = millis();
     if (Tsp < this->lastRun) {
-        return; // skip when it is to fast
+        return 0; // skip when it is to fast
     }
     this->lastRun = Tsp + 1000;
 
@@ -912,7 +912,7 @@ void ZeroExport::loop() {
 //     sendLog();
 //     clearLog();
 
-    return;
+    return 0;
 }
 
 

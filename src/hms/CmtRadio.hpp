@@ -21,7 +21,7 @@ class CmtRadio : public Radio {
         virtual ~CmtRadio() = default;
 
         void setup(uint8_t region = 0);
-        void loop() override;
+        uint32_t loop() override;
 
         Radio::Type getRadioType() const;
         bool isSupported(Generation generation) const;

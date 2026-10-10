@@ -44,7 +44,7 @@ class ZeroExport : public Component, public ConfigRegistry<ZeroExport_Cfg> {
         virtual ~ZeroExport() = default;
 
         void setup(SettingZeroExport *cfg, Powermeter *pm, Battery *bat, const std::string mqttTopic, PubMqtt *mqtt);
-        void loop();
+        uint32_t loop();
 
         void tickMidnight();
 

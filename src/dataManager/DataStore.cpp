@@ -15,9 +15,9 @@ DataStore::DataStore(uint8_t maxInverters)
 {
 }
 
-void DataStore::loop() {
+uint32_t DataStore::loop() {
     if(this->refreshCallbacks.empty())
-        return;
+        return 0;
 
     uint32_t currentTime = millis();
 
@@ -42,6 +42,7 @@ void DataStore::loop() {
             lastRefreshTrigger[category] = currentTime;
         }
     }
+    return 0;
 }
 
 void DataStore::clear() {

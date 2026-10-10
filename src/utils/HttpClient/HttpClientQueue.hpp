@@ -83,7 +83,7 @@ class HttpClientQueue : public Component, public std::enable_shared_from_this<Ht
 
         void setup() {}
 
-        void loop() {
+        uint32_t loop() {
             {
                 SemaphoreLock lock(requestMutex, MutexTimeoutLoop);
                 if (lock) {
@@ -248,6 +248,8 @@ class HttpClientQueue : public Component, public std::enable_shared_from_this<Ht
                               this->requestQueue.size(), this->activeRequests.size());
                 yield();
             }
+
+            return 0;
         }
 
         bool add(const std::string& url, const std::string& auth, const AcceptType& accept, Callback callback) {

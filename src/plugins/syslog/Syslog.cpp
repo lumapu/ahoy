@@ -115,7 +115,7 @@ void DbgSyslog::worker(void* pvParameters) {
     vTaskDelete(nullptr);
 }
 
-void DbgSyslog::loop(void) {
+uint32_t DbgSyslog::loop(void) {
     auto [buf, lostCnt, overflowCnt] = this->buffer.consume();
 
     if (!buf.empty()) {
@@ -132,6 +132,8 @@ void DbgSyslog::loop(void) {
         snprintf(text, sizeof(text), "lostCnt: %lu, overflow %lu", static_cast<unsigned long>(lostCnt), static_cast<unsigned long>(overflowCnt));
         this->sendLog(FACILITY_LOCAL0, PRIORITY_WARNING, appName, text);
     }
+
+    return 0;
 }
 
 void DbgSyslog::setNetworkState(bool connected) {

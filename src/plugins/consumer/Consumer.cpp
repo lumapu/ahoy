@@ -53,14 +53,14 @@ void Consumer::setup(SettingConsumer *cfg, Powermeter *pm, const std::string mqt
 
 
 
-void Consumer::loop() {
+uint32_t Consumer::loop() {
     if ((!this->isInitialized) || (!this->cfg->enabled))
-        return; // skip when not initialized or not enabled
+        return 0; // skip when not initialized or not enabled
 
     this->cleanDeferredCfgDeletes();
 
     if (millis() < this->previousTsp)
-        return;  // skip when it is to fast
+        return 0; // skip when it is to fast
 
     uint32_t Tsp = millis();
     this->previousTsp = Tsp + 1000;
@@ -69,7 +69,7 @@ void Consumer::loop() {
         Log.info(DebugPrint::Function::Consumer, "%s", F("loop:"));
 
     if(!this->networkConnected)
-        return; // skip when no network connection
+        return 0; // skip when no network connection
 
     this->forEachCfg([this, Tsp](ConsumerCfg& cfg) {
         if (!cfg.enabled)
@@ -315,6 +315,8 @@ cfg.costMax = 0.20;
         this->newData = false;
         (this->newDataCb)();
     }
+
+    return 0;
 }
 
 

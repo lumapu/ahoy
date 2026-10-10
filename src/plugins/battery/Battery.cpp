@@ -83,14 +83,14 @@ Battery::Battery(IApp *app, HmSystem *sys, std::shared_ptr<HttpClientQueue> http
 
 
 
-void Battery::loop() {
+uint32_t Battery::loop() {
     if ((!this->isInitialized) || (!this->setting->enabled))
-        return; // skip when not initialized or not enabled
+        return 0; // skip when not initialized or not enabled
 
     this->cleanDeferredCfgDeletes();
 
     if (millis() < this->previousTsp)
-        return;  // skip when it is to fast
+        return 0;  // skip when it is to fast
 
     this->previousTsp = millis() + 15000;
 
@@ -194,6 +194,8 @@ void Battery::loop() {
         this->newData = false;
         (this->newDataCb)();
     }
+
+    return 0;
 }
 
 

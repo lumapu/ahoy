@@ -77,7 +77,9 @@ void NrfRadio::setup(uint8_t pinMosi, uint8_t pinMiso, uint8_t pinSclk, uint8_t 
                             TaskCoreNumber);
 }
 
-void NrfRadio::loop(void) {}
+uint32_t NrfRadio::loop(void) {
+    return 0;
+}
 
 void NrfRadio::handleIntr() {
     Radio::handleIntr();

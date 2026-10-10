@@ -61,7 +61,7 @@ class Forecast : public Component, public ConfigRegistry<Forecast_Cfg> {
         #else
             void setup(SettingForecast *cfg);
         #endif
-        void loop();
+        uint32_t loop();
         #if defined(ENABLE_PLUGIN_FORECAST_ENABLE_TYPE_MQTT)
             void loop_Type_Mqtt(Forecast_Cfg& cfg, uint8_t cfgId, uint8_t cfgGeneration);
         #endif /* defined(ENABLE_PLUGIN_FORECAST_ENABLE_TYPE_MQTT) */

@@ -31,7 +31,7 @@ class WebSerial : public Component {
         WebSerial(Callback send2Websocket);
 
         void setup();
-        void loop();
+        uint32_t loop();
         void add(LogMessage msg);
         void setNetworkState(bool connected);
 

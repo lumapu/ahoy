@@ -46,7 +46,7 @@ class Battery : public Component, public ConfigRegistry<BatteryCfg> {
         #else
             void setup(SettingBattery *setting);
         #endif
-        void loop();
+        uint32_t loop();
 
         void onNetworkConnectionChanged(bool connected);
 
