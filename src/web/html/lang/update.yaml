@@ -153,6 +153,11 @@ GRID_PROFILE_SUCCESS:
   de: Grid-Profil erfolgreich aktualisiert
   fr: Profil r&eacute;seau mis &agrave; jour avec succ&egrave;s
   nl: Netprofiel succesvol bijgewerkt
+IV_FW_DURATION:
+  en: Duration
+  de: Dauer
+  fr: Dur&eacute;e
+  nl: Duur
 IV_FW_TITLE:
   en: Inverter Firmware Update
   de: Wechselrichter-Firmware aktualisieren
@@ -163,11 +168,6 @@ IV_FW_PAGE_TITLE:
   de: Einstellungen - Wechselrichter - Firmwareupdate
   fr: Param&egrave;tres - Onduleur - Mise &agrave; jour firmware
   nl: Instellingen - Omvormer - Firmware-update
-IV_FW_EXPERIMENTAL:
-  en: Experimental test version.
-  de: Experimenteller Teststand.
-  fr: Version de test exp&eacute;rimentale.
-  nl: Experimentele testversie.
 IV_FW_WARNING:
   en: HM is updated via NRF24, HMS/HMT via CMT2300A. Do not interrupt power to the inverter or DTU during the update. A wrong but formally valid firmware cannot automatically
     be detected as the wrong model by the Intel HEX check.
@@ -429,25 +429,25 @@ IV_FW_ROWS:
   fr: lignes
   nl: regels
 IV_FW_PSRAM_CHECKING:
-  en: Checking inactive APP partition...
-  de: Inaktive APP-Partition wird gepr&uuml;ft...
-  fr: V&eacute;rification de la PSRAM...
-  nl: PSRAM controleren...
+  en: Checking firmware storage...
+  de: Firmware-Speicher wird gepr&uuml;ft...
+  fr: V&eacute;rification du stockage du firmware...
+  nl: Firmwareopslag controleren...
 IV_FW_PSRAM_READY:
-  en: 'Firmware storage: inactive APP partition ready'
-  de: 'Firmware-Speicher: inaktive APP-Partition bereit'
-  fr: 'Stockage firmware : PSRAM pr&ecirc;te'
-  nl: 'Firmwareopslag: PSRAM gereed'
+  en: 'Firmware storage ready'
+  de: 'Firmware-Speicher bereit'
+  fr: 'Stockage du firmware pr&ecirc;t'
+  nl: 'Firmwareopslag gereed'
 IV_FW_PSRAM_UNAVAILABLE:
-  en: No inactive APP partition is available for inverter firmware staging.
-  de: Keine inaktive APP-Partition f&uuml;r den Inverter-Firmwareupload verf&uuml;gbar.
-  fr: La PSRAM n'est pas disponible. Le t&eacute;l&eacute;chargement du firmware de l'onduleur est d&eacute;sactiv&eacute;.
-  nl: PSRAM is niet beschikbaar. Firmware-upload voor de omvormer is uitgeschakeld.
+  en: No suitable firmware storage (PSRAM or inactive APP partition) is available.
+  de: Kein geeigneter Firmware-Speicher (PSRAM oder inaktive APP-Partition) verf&uuml;gbar.
+  fr: Aucun stockage de firmware appropri&eacute; (PSRAM ou partition APP inactive) n'est disponible.
+  nl: Geen geschikte firmwareopslag (PSRAM of inactieve APP-partitie) beschikbaar.
 IV_FW_PSRAM_ALLOC_FAILED:
-  en: Writing the inverter firmware to the inactive APP partition failed
-  de: Schreiben der Inverter-Firmware in die inaktive APP-Partition fehlgeschlagen
-  fr: Pas assez de PSRAM libre pour ce fichier firmware
-  nl: Niet genoeg vrije PSRAM voor dit firmwarebestand
+  en: Writing the inverter firmware to firmware storage failed
+  de: Schreiben der Inverter-Firmware in den Firmware-Speicher fehlgeschlagen
+  fr: "&Eacute;chec de l'&eacute;criture du firmware de l'onduleur dans le stockage"
+  nl: Schrijven van de omvormerfirmware naar de firmwareopslag is mislukt
 IV_FW_FREE:
   en: free
   de: frei

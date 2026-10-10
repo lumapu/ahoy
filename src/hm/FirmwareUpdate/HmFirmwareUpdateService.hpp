@@ -61,7 +61,9 @@ class Service {
         Service(IApp* app, HmSystem* system);
 
         bool preflight(uint8_t inverterId, const esp_partition_t* firmwarePartition, size_t firmwareSize);
+        bool preflight(uint8_t inverterId, const uint8_t* firmwareBuffer, size_t firmwareSize);
         bool start(uint8_t inverterId, const esp_partition_t* firmwarePartition, size_t firmwareSize);
+        bool start(uint8_t inverterId, const uint8_t* firmwareBuffer, size_t firmwareSize);
         void abort();
         bool clearRecovery();
         void invalidatePreflight();
@@ -77,6 +79,7 @@ class Service {
         uint32_t bytesTotal() const { return mBytesTotal; }
         uint32_t rowsCompleted() const { return mRowsCompleted; }
         uint8_t rowAttempt() const { return mUpdater.attempt(); }
+        uint32_t durationSec() const { return mFirmwareDurationSec; }
         bool preflightOk() const { return mPreflightOk; }
         uint32_t preflightRecords() const { return mPreflightRecords; }
         uint32_t preflightDataBytes() const { return mPreflightDataBytes; }
@@ -90,8 +93,9 @@ class Service {
 
     private:
         bool validateTarget(uint8_t inverterId);
-        bool attachAndPreflight(uint8_t inverterId, const esp_partition_t* firmwarePartition, size_t firmwareSize,
-                                bool keepAttached);
+        bool attachAndPreflight(uint8_t inverterId, const esp_partition_t* firmwarePartition,
+                                const uint8_t* firmwareBuffer, size_t firmwareSize, bool keepAttached);
+        bool beginAttachedUpdate();
         bool readNextLine(String& line);
         bool runPreflight();
         bool validateFirmwareIdentity(const DecodedRow& row);
@@ -116,6 +120,7 @@ class Service {
         Inverter* mInverter;
         std::shared_ptr<Radio> mRadio;
         const esp_partition_t* mFirmwarePartition;
+        const uint8_t* mFirmwareBuffer;
         size_t mFirmwareSize;
         size_t mFirmwarePos;
         String mLineBuffer;
@@ -140,6 +145,7 @@ class Service {
         uint32_t mStateSinceMs;
         uint32_t mPacketSentMs;
         uint32_t mFirmwareStartMs;
+        uint32_t mFirmwareDurationSec;
         bool mNrfBootstrapWait;
         bool mLoaderRecovery;
         bool mRecoveryFromMarker;

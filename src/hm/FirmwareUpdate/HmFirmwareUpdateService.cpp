@@ -18,6 +18,7 @@ Service::Service(IApp* app, HmSystem* system)
     , mInverter {nullptr}
     , mRadio {nullptr}
     , mFirmwarePartition {nullptr}
+    , mFirmwareBuffer {nullptr}
     , mFirmwareSize {0}
     , mFirmwarePos {0}
     , mLineBuffer {}
@@ -42,6 +43,7 @@ Service::Service(IApp* app, HmSystem* system)
     , mStateSinceMs {0}
     , mPacketSentMs {0}
     , mFirmwareStartMs {0}
+    , mFirmwareDurationSec {0}
     , mNrfBootstrapWait {false}
     , mLoaderRecovery {false}
     , mRecoveryFromMarker {false}
@@ -167,8 +169,8 @@ bool Service::validateTarget(uint8_t inverterId) {
     return true;
 }
 
-bool Service::attachAndPreflight(uint8_t inverterId, const esp_partition_t* firmwarePartition, size_t firmwareSize,
-                                 bool keepAttached) {
+bool Service::attachAndPreflight(uint8_t inverterId, const esp_partition_t* firmwarePartition,
+                                 const uint8_t* firmwareBuffer, size_t firmwareSize, bool keepAttached) {
     detectInterruptedUpdate();
     if (State::RecoveryRequired == mState) {
         Inverter* recoveryIv = mSystem ? mSystem->findInverterById(inverterId) : nullptr;
@@ -202,6 +204,7 @@ bool Service::attachAndPreflight(uint8_t inverterId, const esp_partition_t* firm
     }
 
     mFirmwarePartition = nullptr;
+    mFirmwareBuffer    = nullptr;
     mFirmwareSize      = 0;
     mFirmwarePos       = 0;
     mInverter          = nullptr;
@@ -222,7 +225,8 @@ bool Service::attachAndPreflight(uint8_t inverterId, const esp_partition_t* firm
     if (!validateTarget(inverterId))
         return false;
 
-    if (nullptr == firmwarePartition || 0 == firmwareSize || firmwareSize > firmwarePartition->size) {
+    if (0 == firmwareSize || (nullptr == firmwarePartition && nullptr == firmwareBuffer) ||
+        (nullptr != firmwarePartition && firmwareSize > firmwarePartition->size)) {
         mState    = State::Error;
         mError    = Error::FirmwareBufferMissing;
         mInverter = nullptr;
@@ -230,13 +234,16 @@ bool Service::attachAndPreflight(uint8_t inverterId, const esp_partition_t* firm
         return false;
     }
 
-    // Inactive APP partition is storage only; boot selection is never changed.
+    // Firmware storage can either be PSRAM or the inactive APP partition.
+    // The APP partition is storage only; boot selection is never changed.
     mFirmwarePartition = firmwarePartition;
+    mFirmwareBuffer    = firmwareBuffer;
     mFirmwareSize      = firmwareSize;
     mFirmwarePos       = 0;
     mBytesTotal        = static_cast<uint32_t>(firmwareSize);
     if (!runPreflight()) {
         mFirmwarePartition = nullptr;
+        mFirmwareBuffer    = nullptr;
         mFirmwareSize      = 0;
         mFirmwarePos       = 0;
         mInverter          = nullptr;
@@ -248,6 +255,7 @@ bool Service::attachAndPreflight(uint8_t inverterId, const esp_partition_t* firm
         mFirmwarePos = 0;
     } else {
         mFirmwarePartition = nullptr;
+        mFirmwareBuffer    = nullptr;
         mFirmwareSize      = 0;
         mFirmwarePos       = 0;
         mInverter          = nullptr;
@@ -258,13 +266,17 @@ bool Service::attachAndPreflight(uint8_t inverterId, const esp_partition_t* firm
 }
 
 bool Service::preflight(uint8_t inverterId, const esp_partition_t* firmwarePartition, size_t firmwareSize) {
-    return attachAndPreflight(inverterId, firmwarePartition, firmwareSize, false);
+    return attachAndPreflight(inverterId, firmwarePartition, nullptr, firmwareSize, false);
+}
+
+bool Service::preflight(uint8_t inverterId, const uint8_t* firmwareBuffer, size_t firmwareSize) {
+    return attachAndPreflight(inverterId, nullptr, firmwareBuffer, firmwareSize, false);
 }
 
 bool Service::readNextLine(String& line) {
     // Keep the existing String capacity instead of replacing the buffer.
     line.remove(0);
-    if (nullptr == mFirmwarePartition || mFirmwarePos >= mFirmwareSize)
+    if ((nullptr == mFirmwarePartition && nullptr == mFirmwareBuffer) || mFirmwarePos >= mFirmwareSize)
         return false;
 
     static constexpr size_t ChunkSize = 256U;
@@ -274,7 +286,9 @@ bool Service::readNextLine(String& line) {
     while (mFirmwarePos < mFirmwareSize && !done) {
         const size_t remaining = mFirmwareSize - mFirmwarePos;
         const size_t toRead    = remaining < ChunkSize ? remaining : ChunkSize;
-        if (ESP_OK != esp_partition_read(mFirmwarePartition, mFirmwarePos, chunk, toRead)) {
+        if (nullptr != mFirmwareBuffer) {
+            memcpy(chunk, mFirmwareBuffer + mFirmwarePos, toRead);
+        } else if (ESP_OK != esp_partition_read(mFirmwarePartition, mFirmwarePos, chunk, toRead)) {
             Log.error(DebugPrint::Function::Inverter, "FW storage read failed partition=%s offset=%lu len=%u",
                       mFirmwarePartition->label, static_cast<unsigned long>(mFirmwarePos),
                       static_cast<unsigned>(toRead));
@@ -323,11 +337,21 @@ void Service::removeActiveMarker() {
 }
 
 bool Service::start(uint8_t inverterId, const esp_partition_t* firmwarePartition, size_t firmwareSize) {
-    if (!attachAndPreflight(inverterId, firmwarePartition, firmwareSize, true))
+    if (!attachAndPreflight(inverterId, firmwarePartition, nullptr, firmwareSize, true))
         return false;
+    return beginAttachedUpdate();
+}
 
+bool Service::start(uint8_t inverterId, const uint8_t* firmwareBuffer, size_t firmwareSize) {
+    if (!attachAndPreflight(inverterId, nullptr, firmwareBuffer, firmwareSize, true))
+        return false;
+    return beginAttachedUpdate();
+}
+
+bool Service::beginAttachedUpdate() {
     if (!writeActiveMarker()) {
         mFirmwarePartition = nullptr;
+        mFirmwareBuffer    = nullptr;
         mFirmwareSize      = 0;
         mFirmwarePos       = 0;
         mInverter          = nullptr;
@@ -338,6 +362,7 @@ bool Service::start(uint8_t inverterId, const esp_partition_t* firmwarePartition
     }
 
     mFirmwareStartMs = millis();
+    mFirmwareDurationSec = 0;
 
     // Recovery is allowed only after the inverter itself confirmed the loader
     // with the short 0B 00 08 00 status payload. A LittleFS marker alone is
@@ -351,9 +376,9 @@ bool Service::start(uint8_t inverterId, const esp_partition_t* firmwarePartition
                  static_cast<unsigned>(mInverterId));
     }
 
-    Log.info(DebugPrint::Function::Inverter, "FW start iv=%u serial=%012llX radio=%d bytes=%lu",
+    Log.info(DebugPrint::Function::Inverter, "FW start iv=%u serial=%012llX radio=%d bytes=%lu storage=%s",
              static_cast<unsigned>(mInverterId), mInverter->info.serial.u64, static_cast<int>(mRadio->getRadioType()),
-             static_cast<unsigned long>(mBytesTotal));
+             static_cast<unsigned long>(mBytesTotal), nullptr != mFirmwareBuffer ? "psram" : "inactive_app");
 
     mState        = State::WaitingForExclusiveRadio;
     mStateSinceMs = millis();
@@ -1073,6 +1098,7 @@ void Service::finish(State state, Error error) {
             mInverter->encryption.resetSession();
     }
     const uint32_t durationSec = mFirmwareStartMs ? static_cast<uint32_t>(millis() - mFirmwareStartMs) / 1000UL : 0UL;
+    mFirmwareDurationSec = durationSec;
     const uint32_t durationMin = durationSec / 60UL;
     const uint32_t durationRemSec = durationSec % 60UL;
 
@@ -1099,6 +1125,7 @@ void Service::finish(State state, Error error) {
         mRadio->endFirmwareUpdate();
 
     mFirmwarePartition = nullptr;
+    mFirmwareBuffer    = nullptr;
     mFirmwareSize      = 0;
     mFirmwarePos       = 0;
     if (mApp)

@@ -131,12 +131,13 @@ class WebServer : public Component {
         #if defined(ENABLE_HM_FIRMWARE_UPDATE_EXPERIMENTAL)
         void onInverterFirmwareStatus(AsyncWebServerRequest *request);
         void doInverterFirmwareUpload(AsyncWebServerRequest *request);
-        void doInverterFirmwareUploadBody(String filename, size_t index, uint8_t *data, size_t len, bool final);
+        void doInverterFirmwareUploadBody(AsyncWebServerRequest *request, String filename, size_t index,
+                                          uint8_t *data, size_t len, bool final);
         void doInverterFirmwarePreflight(AsyncWebServerRequest *request);
         void doInverterFirmwareStart(AsyncWebServerRequest *request);
         void doInverterFirmwareAbort(AsyncWebServerRequest *request);
         void doInverterFirmwareClearRecovery(AsyncWebServerRequest *request);
-        bool beginInverterFirmwareUpload();
+        bool beginInverterFirmwareUpload(size_t expectedSize);
         void resetInverterFirmwareUpload();
         #endif
         void doUpdate(AsyncWebServerRequest *request);
@@ -498,8 +499,10 @@ class WebServer : public Component {
         #if defined(ENABLE_HM_FIRMWARE_UPDATE_EXPERIMENTAL)
         AhoyLib::HmFirmware::Service mInverterFirmwareService;
         const esp_partition_t *mInverterFirmwareUploadPartition;
+        uint8_t *mInverterFirmwareUploadPsram;
         esp_ota_handle_t mInverterFirmwareUploadHandle;
         bool mInverterFirmwareUploadHandleActive;
+        bool mInverterFirmwareUploadStarted;
         size_t mInverterFirmwareUploadCapacity;
         bool mInverterFirmwareUploadFail;
         String mInverterFirmwareUploadError;
