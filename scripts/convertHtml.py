@@ -452,9 +452,6 @@ def convert_to_header(in_file, build_flags, lib_deps, target_lang):
             match = re.search(r'_sha256 "\\"([a-fA-F0-9]{64})\\""', old_content)
             if match:
                 read_sha = match.group(1)
-        # Always convert about_html.h
-        if out_file.endswith("about_html.h"):
-            read_sha = "abcdef"
 
     if sha256_hash == read_sha:
         print(f"Skipping {out_file} (no change since last compilation)")
@@ -470,7 +467,7 @@ def convert_to_header(in_file, build_flags, lib_deps, target_lang):
     # --- Write new header ---
     with open(out_file, "w") as f:
         f.write(f"#ifndef __{define}_{define2}_H__\n#define __{define}_{define2}_H__\n")
-        zipped = gzip.compress(content_bytes)
+        zipped = gzip.compress(content_bytes, mtime=0)
         zipped_str = ", ".join(f"0x{b:02x}" for b in zipped)
         f.write(f"#define {in_file_var}_len {len(zipped)}\n")
         f.write(f"#define {in_file_var}_sha256 \"\\\"{sha256_hash}\\\"\"\n")
