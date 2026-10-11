@@ -58,6 +58,10 @@ def rename(defines):
 
 
 def main(target, source, env):
+    # Factory images are exported by buildFactory.py after merging.
+    # Avoid copying firmware.factory.bin before it exists.
+    if env["PIOENV"].endswith("_factory"):
+        return
     rename("version.h")
 
 # ensure that script is called once firmeware was compiled

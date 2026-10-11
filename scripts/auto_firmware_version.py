@@ -20,7 +20,10 @@ def get_firmware_specifier_build_flag():
         build_version = "g0000000"
 
     build_flag = "-D AUTO_GIT_HASH=\\\"" + build_version[1:] + "\\\" "
-    build_flag += "-DENV_NAME=\\\"" + env["PIOENV"] + "\\\" ";
+    firmware_env = env["PIOENV"]
+    if firmware_env.endswith("_factory"):
+        firmware_env = firmware_env[:-len("_factory")]
+    build_flag += "-DENV_NAME=\\\"" + firmware_env + "\\\" ";
     print ("Firmware Revision: " + build_version)
     return (build_flag)
 
