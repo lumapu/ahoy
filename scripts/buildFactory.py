@@ -15,10 +15,10 @@ def copyFactoryArtifact(env):
         for line in f:
             parts = line.strip().split()
             if len(parts) >= 3 and parts[0] == "#define":
-                if parts[1] in ("VERSION_MAJOR", "VERSION_MINOR", "VERSION_PATCH"):
+                if parts[1] in ("VERSION_MAJOR", "VERSION_MINOR", "VERSION_PATCH", "VERSION_DEV"):
                     values[parts[1]] = parts[2]
 
-    required = ("VERSION_MAJOR", "VERSION_MINOR", "VERSION_PATCH")
+    required = ("VERSION_MAJOR", "VERSION_MINOR", "VERSION_PATCH", "VERSION_DEV")
     missing = [key for key in required if key not in values]
     if missing:
         raise RuntimeError("missing version defines: " + ", ".join(missing))
