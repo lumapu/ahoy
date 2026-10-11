@@ -64,8 +64,25 @@ jobs:
           python -m pip install setuptools --upgrade pip
           pip install --upgrade platformio
 
+      - name: Cache ccache
+        uses: actions/cache@v5
+        with:
+          path: ~/.cache/ccache
+          key: ${{ runner.os }}-ccache-${{ matrix.variant }}-${{ github.sha }}
+          restore-keys: |
+            ${{ runner.os }}-ccache-${{ matrix.variant }}-
+            ${{ runner.os }}-ccache-
+
+      - name: Install ccache
+        run: sudo apt-get update && sudo apt-get install -y ccache
+
+      - name: Configure ccache
+        run: ccache -M 1G
+
       - name: Run PlatformIO
         run: pio run -d src -e ${{ matrix.variant }}
+        env:
+          PLATFORMIO_BUILD_CACHE_DIR: ~/.cache/ccache
 
       - name: Compress .elf
         uses: edgarrc/action-7z@v1
@@ -135,8 +152,25 @@ jobs:
           python -m pip install setuptools --upgrade pip
           pip install --upgrade platformio
 
+      - name: Cache ccache
+        uses: actions/cache@v5
+        with:
+          path: ~/.cache/ccache
+          key: ${{ runner.os }}-ccache-${{ matrix.variant }}-${{ github.sha }}
+          restore-keys: |
+            ${{ runner.os }}-ccache-${{ matrix.variant }}-
+            ${{ runner.os }}-ccache-
+
+      - name: Install ccache
+        run: sudo apt-get update && sudo apt-get install -y ccache
+
+      - name: Configure ccache
+        run: ccache -M 1G
+
       - name: Run PlatformIO
         run: pio run -d src -e ${{ matrix.variant }}
+        env:
+          PLATFORMIO_BUILD_CACHE_DIR: ~/.cache/ccache
 
       - name: Compress .elf
         uses: edgarrc/action-7z@v1

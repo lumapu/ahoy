@@ -35,30 +35,29 @@ def get_git_sha():
         return "0000000"
 
 def rename(defines):
+    source = "/firmware.bin"
     version = readVersion(defines)
     sha = get_git_sha()
-#    newName = ".pio/build/" + env['PIOENV'] + "/" + version[1] + "_" + sha + "_" + env['PIOENV']
     newName = ".pio/" + version[1] + "_" + sha + "_" + env['PIOENV']
+
+    if env["PIOENV"].endswith("_factory"):
+        source = "/firmware.factory.bin"
 
     try:
         os.remove(newName + ".bin")
     except OSError:
         pass
-    shutil.copy(".pio/build/" + env['PIOENV'] + "/firmware.bin", newName + ".bin")
-    #os.rename(".pio/build/" + env['PIOENV'] + "/firmware.bin", newName + ".bin")
+    shutil.copy(".pio/build/" + env['PIOENV'] + source, newName + ".bin")
 
     try:
         os.remove(newName + ".elf")
     except OSError:
         pass
     shutil.copy(".pio/build/" + env['PIOENV'] + "/firmware.elf", newName + ".elf")
-    #os.rename(".pio/build/" + env['PIOENV'] + "/firmware.elf", newName + ".elf")
 
 
 
 def main(target, source, env):
-    if env["PIOENV"].endswith("_factory"):
-        return
     rename("version.h")
 
 # ensure that script is called once firmeware was compiled
