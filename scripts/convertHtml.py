@@ -367,13 +367,14 @@ def html_parts(file, lib_deps):
     file_type = file.split(".")[1].lower()
 
     processed_lines = []
-    placeholder_pattern = re.compile(r"\{\*(.*?)\}")
+    placeholder_pattern = re.compile(r"include\(\"(.*?)\"\)|\<include\ssrc\=\"(.*)\"\s\/\>")
 
     for line in lines:
         match = placeholder_pattern.search(line)
 
         if match:
-            include_path = match.group(1)
+            include_path = match.group(1) or match.group(2)
+            print(f"include path: {include_path}")
             if os.path.exists(include_path):
                 with open(include_path, "r", encoding="utf-8") as inc_f:
                     processed_lines.extend(inc_f.readlines())

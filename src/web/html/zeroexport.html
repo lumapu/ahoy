@@ -4,99 +4,101 @@ Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
 -->
 <!doctype html>
 <html lang="en">
-    {*includes/header.html}
-    <body>
-        <div id="main">
-            {*includes/nav.html}
-            <div id="container">
-                <div id="nav_list" class="mobile">
-                    <div id="nav_list_inner" ></div>
-                    <div id="version">
-                        <ul>
-                            <li><a href="https://creativecommons.org/licenses/by-nc-sa/4.0/deed" target="_blank" >CC BY-NC-SA 4.0</a></li>
-                            <li>{#VERSION_GIT}</li>
-                        </ul>
-                    </div>
+<include src="includes/header.html" />
+
+<body>
+    <div id="main">
+        <include src="includes/nav.html" />
+        <div id="container">
+            <div id="nav_list" class="mobile">
+                <div id="nav_list_inner"></div>
+                <div id="version">
+                    <ul>
+                        <li><a href="https://creativecommons.org/licenses/by-nc-sa/4.0/deed" target="_blank">CC BY-NC-SA 4.0</a></li>
+                        <li>{#VERSION_GIT}</li>
+                    </ul>
                 </div>
-                <div id="wrapper">
-                    <div id="content_wrapper">
-                        <div id="content"></div>
-                    </div>
+            </div>
+            <div id="wrapper">
+                <div id="content_wrapper">
+                    <div id="content"></div>
                 </div>
             </div>
         </div>
+    </div>
 
-        <script type="text/javascript">
-            var content
-            var static
+    <script type="text/javascript">
+        var content
+        var static
 
-            window.onload = () => {
-                getAjax("/api/zeroexport", (o) => {
-                    pageSettings(o.generic, "{#NAV_ZEROEXPORT}")
+        window.onload = () => {
+            getAjax("/api/zeroexport", (o) => {
+                pageSettings(o.generic, "{#NAV_ZEROEXPORT}")
 
-                    content = document.getElementById("content")
-                    static = o.groups
+                content = document.getElementById("content")
+                static = o.groups
 
-                    document.getElementById("content").replaceChildren(
-                        ml("div", {class: "col-12"}, [
-                            ml("div", {class: "row mb-3"}, ml("div", {class: "col"}, ml("h2", {}, [
-                                badge(o.enabled, "&nbsp;"),
-                                String(" "),
-                                String("{#NAV_ZEROEXPORT}")
-                            ]))),
-                            ml("div", {class: "row my-4"}, [
-                                ml("div", {class: "col-3 bold"}, "{#ZE_GROUP_NAME}"),
-                                ml("div", {class: "col-3 bold"}, "{#ZE_GROUP_MODE}"),
-                                ml("div", {class: "col-3 bold"}, "{#ZE_GROUP_DIVPOWER}"),
-                                ml("div", {class: "col-3 bold"}, "{#ZE_GROUP_POWER}"),
-                                ml("div", {class: "col-3"})
-                            ])
-                        ]),
-                        ml("div", {class: "col-12", id: "table"}, ml("div", {class: "row my-5", style:"justify-content: center"}, ml("div", {class: "dots"})))
-                    )
-                    content = document.getElementById("table")
-
-                    initWebSocket({"type": "ze"}, (e) => {
-                        if(e.data.length < 3)
-                            return
-                        build(JSON.parse(e.data))
-                    })
-                })
-            }
-
-            function build(o) {
-                let lines = []
-                let i = 0
-
-                for(let grp of o.groups) {
-                    lines.push(
-                        ml("div", {class: "row my-3 line"}, [
-                            ml("div", {class: "col-3 a-c my-3"}, [badge(static[i].enabled, "&nbsp;"), String(" " + static[i].name)]),
-                            ml("div", {class: "col-3 a-c"}, badge(!grp.sleep, ((grp.sleep) ? "{#ZE_MODE_SLEEP}" : "{#ZE_MODE_NORMAL}"), "warning")),
-                            ml("div", {class: "col-3 a-c"}, "L1: " + String(grp.RegelabweichungL1) + "W" + "<br/>" + "L2: " + String(grp.RegelabweichungL2) + "W" + "<br/>" + "L3: " + String(grp.RegelabweichungL3) + "W" + "<br/>" + "Sum: " + String(grp.RegelabweichungSum) + "W"),
-                            ml("div", {class: "col-3 a-c"}, "L1: " + String(grp.powerL1) + "W" + "<br/>" + "L2: " + String(grp.powerL2) + "W" + "<br/>" + "L3: " + String(grp.powerL3) + "W" + "<br/>" + "Sum: " + String(grp.powerSum) + "W"),
-                            // ml("div", {class: "col-3"}, ml("input", {id: "battSwitch"+grp.id, "data-grpid": String(grp.id), "data-status": String(grp.battSwitch), type: "button",  value: (grp.battSwitch ? "{#BTN_ON}" : "{#BTN_OFF}"), onclick: function() {
-                            //         getAjax("/api/ctrl", (o) => {
-                            //             if(o.success) {
-                            //                 let e = document.getElementById("battSwitch"+o.id)
-                            //                 e.value = o.val ? "{#BTN_ON}" : "{#BTN_OFF}"
-                            //                 e.dataset.status = String(o.val)
-                            //             }
-                            //         }, "POST", JSON.stringify({
-                            //             cmd: "ze_batt_toggle",
-                            //             token: "*",
-                            //             id: parseInt(this.dataset.grpid),
-                            //             val: (this.dataset.status === "true") ? false : true
-                            //         }));
-                            //     }
-                            // }))
+                document.getElementById("content").replaceChildren(
+                    ml("div", { class: "col-12" }, [
+                        ml("div", { class: "row mb-3" }, ml("div", { class: "col" }, ml("h2", {}, [
+                            badge(o.enabled, "&nbsp;"),
+                            String(" "),
+                            String("{#NAV_ZEROEXPORT}")
+                        ]))),
+                        ml("div", { class: "row my-4" }, [
+                            ml("div", { class: "col-3 bold" }, "{#ZE_GROUP_NAME}"),
+                            ml("div", { class: "col-3 bold" }, "{#ZE_GROUP_MODE}"),
+                            ml("div", { class: "col-3 bold" }, "{#ZE_GROUP_DIVPOWER}"),
+                            ml("div", { class: "col-3 bold" }, "{#ZE_GROUP_POWER}"),
+                            ml("div", { class: "col-3" })
                         ])
-                    )
-                    i++
-                }
+                    ]),
+                    ml("div", { class: "col-12", id: "table" }, ml("div", { class: "row my-5", style: "justify-content: center" }, ml("div", { class: "dots" })))
+                )
+                content = document.getElementById("table")
 
-                content.replaceChildren(...lines)
+                initWebSocket({ "type": "ze" }, (e) => {
+                    if (e.data.length < 3)
+                        return
+                    build(JSON.parse(e.data))
+                })
+            })
+        }
+
+        function build(o) {
+            let lines = []
+            let i = 0
+
+            for (let grp of o.groups) {
+                lines.push(
+                    ml("div", { class: "row my-3 line" }, [
+                        ml("div", { class: "col-3 a-c my-3" }, [badge(static[i].enabled, "&nbsp;"), String(" " + static[i].name)]),
+                        ml("div", { class: "col-3 a-c" }, badge(!grp.sleep, ((grp.sleep) ? "{#ZE_MODE_SLEEP}" : "{#ZE_MODE_NORMAL}"), "warning")),
+                        ml("div", { class: "col-3 a-c" }, "L1: " + String(grp.RegelabweichungL1) + "W" + "<br/>" + "L2: " + String(grp.RegelabweichungL2) + "W" + "<br/>" + "L3: " + String(grp.RegelabweichungL3) + "W" + "<br/>" + "Sum: " + String(grp.RegelabweichungSum) + "W"),
+                        ml("div", { class: "col-3 a-c" }, "L1: " + String(grp.powerL1) + "W" + "<br/>" + "L2: " + String(grp.powerL2) + "W" + "<br/>" + "L3: " + String(grp.powerL3) + "W" + "<br/>" + "Sum: " + String(grp.powerSum) + "W"),
+                        // ml("div", {class: "col-3"}, ml("input", {id: "battSwitch"+grp.id, "data-grpid": String(grp.id), "data-status": String(grp.battSwitch), type: "button",  value: (grp.battSwitch ? "{#BTN_ON}" : "{#BTN_OFF}"), onclick: function() {
+                        //         getAjax("/api/ctrl", (o) => {
+                        //             if(o.success) {
+                        //                 let e = document.getElementById("battSwitch"+o.id)
+                        //                 e.value = o.val ? "{#BTN_ON}" : "{#BTN_OFF}"
+                        //                 e.dataset.status = String(o.val)
+                        //             }
+                        //         }, "POST", JSON.stringify({
+                        //             cmd: "ze_batt_toggle",
+                        //             token: "*",
+                        //             id: parseInt(this.dataset.grpid),
+                        //             val: (this.dataset.status === "true") ? false : true
+                        //         }));
+                        //     }
+                        // }))
+                    ])
+                )
+                i++
             }
-        </script>
-    </body>
+
+            content.replaceChildren(...lines)
+        }
+    </script>
+</body>
+
 </html>

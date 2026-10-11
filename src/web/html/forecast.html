@@ -4,97 +4,99 @@ Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
 -->
 <!doctype html>
 <html lang="en">
-    {*includes/header.html}
-    <body>
-        <div id="main">
-            {*includes/nav.html}
-            <div id="container">
-                <div id="nav_list" class="mobile">
-                    <div id="nav_list_inner" ></div>
-                    <div id="version">
-                        <ul>
-                            <li><a href="https://creativecommons.org/licenses/by-nc-sa/4.0/deed" target="_blank" >CC BY-NC-SA 4.0</a></li>
-                            <li>{#VERSION_GIT}</li>
-                        </ul>
-                    </div>
+<include src="includes/header.html" />
+
+<body>
+    <div id="main">
+        <include src="includes/nav.html" />
+        <div id="container">
+            <div id="nav_list" class="mobile">
+                <div id="nav_list_inner"></div>
+                <div id="version">
+                    <ul>
+                        <li><a href="https://creativecommons.org/licenses/by-nc-sa/4.0/deed" target="_blank">CC BY-NC-SA 4.0</a></li>
+                        <li>{#VERSION_GIT}</li>
+                    </ul>
                 </div>
-                <div id="wrapper">
-                    <div id="content_wrapper">
-                        <div id="content"></div>
-                    </div>
+            </div>
+            <div id="wrapper">
+                <div id="content_wrapper">
+                    <div id="content"></div>
                 </div>
             </div>
         </div>
+    </div>
 
-        <script type="text/javascript">
-            var content
-            var static
+    <script type="text/javascript">
+        var content
+        var static
 
-            window.onload = () => {
-                getAjax("/api/forecast", (o) => {
-                    pageSettings(o.generic, "{#NAV_FORECAST}")
+        window.onload = () => {
+            getAjax("/api/forecast", (o) => {
+                pageSettings(o.generic, "{#NAV_FORECAST}")
 
-//                    content = document.getElementById("content")
-                    static = o.cfgs
+                //                    content = document.getElementById("content")
+                static = o.cfgs
 
-                    document.getElementById("content").replaceChildren(
-                        ml("div", {class: "col-12"}, [
-                            ml("div", {class: "row mb-3"}, ml("div", {class: "col"}, ml("h2", {}, [
-                                badge(o.enabled, "&nbsp;"),
-                                String(" "),
-                                String("{#NAV_FORECAST}")
-                            ]))),
-                            ml("div", {class: "row my-4"}, [
-                                ml("div", {class: "col-3 bold"}, "{#FO_CFG_NAME}"),
-                                ml("div", {class: "col-3 bold"}, "{#FO_CFG_TIME}"),
-                                ml("div", {class: "col-3 bold"}, "{#FO_CFG_TO_EARN}"),
-                                ml("div", {class: "col-3 bold"}, "{#FO_CFG_SUM}")
-                            ])
-                        ]),
-                        ml("div", {class: "col-12", id: "table"}, ml("div", {class: "row my-5", style:"justify-content: center"}, ml("div", {class: "dots"})))
-                    )
-                    content = document.getElementById("table")
-
-                    initWebSocket({"type": "fo"}, (e) => { build(JSON.parse(e.data)) })
-                })
-            }
-
-            function build(o) {
-                let lines = []
-                let i = 0
-
-                let toEarn = 0;
-                let sum = 0;
-
-                for (let cfg of o.cfgs) {
-                    const date_from = new Date(cfg.from * 1000);
-                    const date_to = new Date(cfg.to * 1000);
-                    const pad = (n) => String(n).padStart(2, "0");
-                    const time = `${pad(date_from.getHours())}:${pad(date_from.getMinutes())} - ${pad(date_to.getHours())}:${pad(date_to.getMinutes())}`;
-                    toEarn += cfg.toEarn;
-                    sum += cfg.sum;
-                    lines.push(
-                        ml("div", {class: "row my-3 line"}, [
-                            ml("div", {class: "col-3 a-c my-3"}, [badge(static[i].enabled, "&nbsp;"), String(" " + static[i].name)]),
-                            ml("div", {class: "col-3 a-r my-3"}, String(time)),
-                            ml("div", {class: "col-3 a-c"}, String(Math.round(cfg.toEarn * 10) / 10) + " Wh"),
-                            ml("div", {class: "col-3 a-c"}, String(Math.round(cfg.sum * 10) / 10) + " Wh")
+                document.getElementById("content").replaceChildren(
+                    ml("div", { class: "col-12" }, [
+                        ml("div", { class: "row mb-3" }, ml("div", { class: "col" }, ml("h2", {}, [
+                            badge(o.enabled, "&nbsp;"),
+                            String(" "),
+                            String("{#NAV_FORECAST}")
+                        ]))),
+                        ml("div", { class: "row my-4" }, [
+                            ml("div", { class: "col-3 bold" }, "{#FO_CFG_NAME}"),
+                            ml("div", { class: "col-3 bold" }, "{#FO_CFG_TIME}"),
+                            ml("div", { class: "col-3 bold" }, "{#FO_CFG_TO_EARN}"),
+                            ml("div", { class: "col-3 bold" }, "{#FO_CFG_SUM}")
                         ])
-                    )
-                    i++
-                }
+                    ]),
+                    ml("div", { class: "col-12", id: "table" }, ml("div", { class: "row my-5", style: "justify-content: center" }, ml("div", { class: "dots" })))
+                )
+                content = document.getElementById("table")
 
+                initWebSocket({ "type": "fo" }, (e) => { build(JSON.parse(e.data)) })
+            })
+        }
+
+        function build(o) {
+            let lines = []
+            let i = 0
+
+            let toEarn = 0;
+            let sum = 0;
+
+            for (let cfg of o.cfgs) {
+                const date_from = new Date(cfg.from * 1000);
+                const date_to = new Date(cfg.to * 1000);
+                const pad = (n) => String(n).padStart(2, "0");
+                const time = `${pad(date_from.getHours())}:${pad(date_from.getMinutes())} - ${pad(date_to.getHours())}:${pad(date_to.getMinutes())}`;
+                toEarn += cfg.toEarn;
+                sum += cfg.sum;
                 lines.push(
-                    ml("div", {class: "row my-3 line"}, [
-                        ml("div", {class: "col-3 a-c my-3"}, "{#FO_SUM}:"),
-                        ml("div", {class: "col-3 a-r my-3"}, ""),
-                        ml("div", {class: "col-3 a-c"}, String(Math.round(toEarn * 10) / 10) + " Wh"),
-                        ml("div", {class: "col-3 a-c"}, String(Math.round(sum * 10) / 10) + " Wh")
+                    ml("div", { class: "row my-3 line" }, [
+                        ml("div", { class: "col-3 a-c my-3" }, [badge(static[i].enabled, "&nbsp;"), String(" " + static[i].name)]),
+                        ml("div", { class: "col-3 a-r my-3" }, String(time)),
+                        ml("div", { class: "col-3 a-c" }, String(Math.round(cfg.toEarn * 10) / 10) + " Wh"),
+                        ml("div", { class: "col-3 a-c" }, String(Math.round(cfg.sum * 10) / 10) + " Wh")
                     ])
                 )
-
-                content.replaceChildren(...lines)
+                i++
             }
-        </script>
-    </body>
+
+            lines.push(
+                ml("div", { class: "row my-3 line" }, [
+                    ml("div", { class: "col-3 a-c my-3" }, "{#FO_SUM}:"),
+                    ml("div", { class: "col-3 a-r my-3" }, ""),
+                    ml("div", { class: "col-3 a-c" }, String(Math.round(toEarn * 10) / 10) + " Wh"),
+                    ml("div", { class: "col-3 a-c" }, String(Math.round(sum * 10) / 10) + " Wh")
+                ])
+            )
+
+            content.replaceChildren(...lines)
+        }
+    </script>
+</body>
+
 </html>

@@ -4,18 +4,17 @@ Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
 -->
 <!doctype html>
 <html lang="en">
-{*includes/header.html}
+<include src="includes/header.html" />
 
 <body>
     <div id="main">
-        {*includes/nav.html}
+        <include src="includes/nav.html" />
         <div id="container">
             <div id="nav_list" class="mobile">
                 <div id="nav_list_inner"></div>
                 <div id="version">
                     <ul>
-                        <li><a href="https://creativecommons.org/licenses/by-nc-sa/4.0/deed" target="_blank">CC BY-NC-SA
-                                4.0</a></li>
+                        <li><a href="https://creativecommons.org/licenses/by-nc-sa/4.0/deed" target="_blank">CC BY-NC-SA 4.0</a></li>
                         <li>{#VERSION_GIT}</li>
                     </ul>
                 </div>
@@ -36,7 +35,7 @@ Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
         var curPage = "dtu"
         let socket
 
-        {*includes/setup_pins_definitions.js}
+        include("includes/setup_pins_definitions.js")
 
         const timezone = []
 

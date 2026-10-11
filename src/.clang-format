@@ -32,3 +32,13 @@ IndentCaseLabels:      true
 ColumnLimit:     120
 SortIncludes:    false
 ...
+Language:        JavaScript
+BasedOnStyle:    LLVM
+
+IndentWidth:     4
+TabWidth:        4
+ColumnLimit:     0
+
+JavaScriptQuotes: Leave  # quotes like ' or " are kept
+JavaScriptWrapImports: true
+...

@@ -4,93 +4,96 @@ Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
 -->
 <!doctype html>
 <html lang="en">
-    {*includes/header.html}
-    <body>
-        <div id="main">
-            {*includes/nav.html}
-            <div id="container">
-                <div id="nav_list" class="mobile">
-                    <div id="nav_list_inner" ></div>
-                    <div id="version">
-                        <ul>
-                            <li><a href="https://creativecommons.org/licenses/by-nc-sa/4.0/deed" target="_blank" >CC BY-NC-SA 4.0</a></li>
-                            <li>{#VERSION_GIT}</li>
-                        </ul>
-                    </div>
+<include src="includes/header.html" />
+
+<body>
+    <div id="main">
+        <include src="includes/nav.html" />
+        <div id="container">
+            <div id="nav_list" class="mobile">
+                <div id="nav_list_inner"></div>
+                <div id="version">
+                    <ul>
+                        <li><a href="https://creativecommons.org/licenses/by-nc-sa/4.0/deed" target="_blank">CC BY-NC-SA 4.0</a></li>
+                        <li>{#VERSION_GIT}</li>
+                    </ul>
                 </div>
-                <div id="wrapper">
-                    <div id="content_wrapper">
-                        <div id="content"></div>
-                    </div>
+            </div>
+            <div id="wrapper">
+                <div id="content_wrapper">
+                    <div id="content"></div>
                 </div>
             </div>
         </div>
+    </div>
 
-        <script type="text/javascript">
-            var content
-            var static
-            var glSocket
+    <script type="text/javascript">
+        var content
+        var static
+        var glSocket
 
-            window.onload = () => {
-                getAjax("/api/consumer", (o) => {
-                    pageSettings(o.generic, "{#NAV_CONSUMER}")
+        window.onload = () => {
+            getAjax("/api/consumer", (o) => {
+                pageSettings(o.generic, "{#NAV_CONSUMER}")
 
-                    content = document.getElementById("content")
-                    static = o.cfgs
+                content = document.getElementById("content")
+                static = o.cfgs
 
-                    document.getElementById("content").replaceChildren(
-                        ml("div", {class: "col-12"}, [
-                            ml("div", {class: "row mb-3"}, ml("div", {class: "col"}, ml("h2", {}, [
-                                badge(o.enabled, "&nbsp;"),
-                                String(" "),
-                                String("{#NAV_CONSUMER}")
-                            ]))),
-                            ml("div", {class: "row my-4"}, [
-                                ml("div", {class: "col-3 bold"}, "{#CON_CFG_NAME}"),
-                                ml("div", {class: "col-2 bold"}, "{#CON_CFG_SOLLWERTVALUE}"),
-                                ml("div", {class: "col-2 bold"}, "{#CON_CFG_ISTWERTVALUE}"),
-                                ml("div", {class: "col-1 bold"}, "{#CON_CFG_POWER}"),
-                                ml("div", {class: "col-4 bold"}, "{#CON_CFG_ACTION}")
-                            ])
-                        ]),
-                        ml("div", {class: "col-12", id: "table"}, ml("div", {class: "row my-5", style:"justify-content: center"}, ml("div", {class: "dots"})))
-                    )
-                    content = document.getElementById("table")
-
-                    initWebSocket({"type": "con"}, (e) => {
-                        if(e.data.length < 3)
-                            return
-                        build(JSON.parse(e.data))
-                    }).then(socket => {
-                        glSocket = socket
-                    })
-                })
-            }
-
-            function build(o) {
-                let lines = []
-                let i = 0
-
-                for(let cfg of o.cfgs) {
-                    lines.push(
-                        ml("div", {class: "row my-3 line"}, [
-                            ml("div", {class: "col-3 a-c my-3"}, [badge(static[i].enabled, "&nbsp;"), String(" " + static[i].name)]),
-                            ml("div", {class: "col-2 a-c"}, String(cfg.sollwertValue) + " %"),
-                            ml("div", {class: "col-2 a-c"}, String(cfg.istwertValue) + " %"),
-                            ml("div", {class: "col-1 a-c"}, String(cfg.power) + " W"),
-                            ml("div", {class: "col-4 a-c"},
-                                ml("input", {type: "range", class: "slider", min: 0, max: 100, step: 1, value: cfg.sollwertValue, onchange: function(e) {
-                                        glSocket.send(JSON.stringify({type: "con_act", val: e.srcElement.value, id: cfg.id}))
-                                    }
-                                })
-                            )
+                document.getElementById("content").replaceChildren(
+                    ml("div", { class: "col-12" }, [
+                        ml("div", { class: "row mb-3" }, ml("div", { class: "col" }, ml("h2", {}, [
+                            badge(o.enabled, "&nbsp;"),
+                            String(" "),
+                            String("{#NAV_CONSUMER}")
+                        ]))),
+                        ml("div", { class: "row my-4" }, [
+                            ml("div", { class: "col-3 bold" }, "{#CON_CFG_NAME}"),
+                            ml("div", { class: "col-2 bold" }, "{#CON_CFG_SOLLWERTVALUE}"),
+                            ml("div", { class: "col-2 bold" }, "{#CON_CFG_ISTWERTVALUE}"),
+                            ml("div", { class: "col-1 bold" }, "{#CON_CFG_POWER}"),
+                            ml("div", { class: "col-4 bold" }, "{#CON_CFG_ACTION}")
                         ])
-                    )
-                    i++
-                }
+                    ]),
+                    ml("div", { class: "col-12", id: "table" }, ml("div", { class: "row my-5", style: "justify-content: center" }, ml("div", { class: "dots" })))
+                )
+                content = document.getElementById("table")
 
-                content.replaceChildren(...lines)
+                initWebSocket({ "type": "con" }, (e) => {
+                    if (e.data.length < 3)
+                        return
+                    build(JSON.parse(e.data))
+                }).then(socket => {
+                    glSocket = socket
+                })
+            })
+        }
+
+        function build(o) {
+            let lines = []
+            let i = 0
+
+            for (let cfg of o.cfgs) {
+                lines.push(
+                    ml("div", { class: "row my-3 line" }, [
+                        ml("div", { class: "col-3 a-c my-3" }, [badge(static[i].enabled, "&nbsp;"), String(" " + static[i].name)]),
+                        ml("div", { class: "col-2 a-c" }, String(cfg.sollwertValue) + " %"),
+                        ml("div", { class: "col-2 a-c" }, String(cfg.istwertValue) + " %"),
+                        ml("div", { class: "col-1 a-c" }, String(cfg.power) + " W"),
+                        ml("div", { class: "col-4 a-c" },
+                            ml("input", {
+                                type: "range", class: "slider", min: 0, max: 100, step: 1, value: cfg.sollwertValue, onchange: function (e) {
+                                    glSocket.send(JSON.stringify({ type: "con_act", val: e.srcElement.value, id: cfg.id }))
+                                }
+                            })
+                        )
+                    ])
+                )
+                i++
             }
-        </script>
-    </body>
+
+            content.replaceChildren(...lines)
+        }
+    </script>
+</body>
+
 </html>

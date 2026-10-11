@@ -14,6 +14,7 @@
     // `editor.tabSize` and `editor.insertSpaces` will be detected based on the file contents.
     // Set to false to keep the values you've explicitly set, above.
     "editor.detectIndentation": false,
+    "html.format.wrapLineLength": 0,
     "files.associations": {
         "typeinfo": "cpp",
         "string": "cpp",
