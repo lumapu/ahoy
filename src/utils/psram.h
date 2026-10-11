@@ -17,6 +17,8 @@
 
 #include <freertos/semphr.h>
 
+#include "ArduinoJson.h"
+
 
 
 class PSRAM {
@@ -48,14 +50,14 @@ class PSRAM {
 
 
 
-struct PSRAMAllocator {
-    void* allocate(size_t size) {
+struct PSRAMAllocator : ArduinoJson::Allocator {
+    void* allocate(size_t size) override {
         return PSRAM::instance().allocatePSRAM(size);
     }
-    void deallocate(void* ptr) {
+    void deallocate(void* ptr) override {
         PSRAM::instance().freePSRAM(ptr);
     }
-    void* reallocate(void* ptr, size_t new_size) {
+    void* reallocate(void* ptr, size_t new_size) override {
         return PSRAM::instance().reallocatePSRAM(ptr, new_size);
     }
 };
