@@ -12,8 +12,8 @@
 
 struct ChunkedDecodeResult {
     bool        complete      = false;
-    size_t      bodyStart     = 0; // updated bodyStart; 0 when extractedBody is set
-    std::string extractedBody;     // non-empty: caller should replace *response with this
+    size_t      bodyStart     = 0; // updated bodyStart; 0 when the response was decoded
+    std::string extractedBody;     // decoded body (may be empty when complete); caller replaces *response with it
 };
 
 namespace HttpChunkedDecoder {
@@ -42,24 +42,28 @@ inline ChunkedDecodeResult decode(const std::string& response, size_t bodyStart,
         }
 
         if (chunkSize == 0) {
+            // last chunk must be followed by the final \r\n
             if (crlfPos + 4 > body.size() || body.substr(crlfPos + 2, 2) != "\r\n")
                 return result;
 
             result.complete = true;
 
             if (isJson) {
+                // strip anything around the outermost JSON object
                 size_t jsonStart = assembledBody.find('{');
                 size_t jsonEnd   = assembledBody.rfind('}');
                 if (jsonStart != std::string::npos &&
                     jsonEnd   != std::string::npos &&
                     jsonEnd    > jsonStart)
                 {
-                    result.extractedBody = assembledBody.substr(jsonStart, jsonEnd - jsonStart + 1);
-                    result.bodyStart     = 0;
+                    assembledBody = assembledBody.substr(jsonStart, jsonEnd - jsonStart + 1);
                 }
-            } else {
-                result.extractedBody = "";
             }
+
+            // Always hand back the decoded body (also for non-JSON, e.g. SML/binary).
+            // The body is now the whole buffer, so bodyStart is 0.
+            result.extractedBody = std::move(assembledBody);
+            result.bodyStart     = 0;
             return result;
         }
 
@@ -70,7 +74,7 @@ inline ChunkedDecodeResult decode(const std::string& response, size_t bodyStart,
         if (body.substr(crlfPos + 2 + chunkSize, 2) != "\r\n")
             return result;
 
-        assembledBody.append(body.substr(crlfPos + 2, chunkSize));
+        assembledBody.append(body, crlfPos + 2, chunkSize);
 
         // jump behind the chunk and its \r\n
         pos = crlfPos + 2 + chunkSize + 2;

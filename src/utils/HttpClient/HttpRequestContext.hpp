@@ -170,9 +170,10 @@ class HttpRequestContext {
                 return false;
 
             responseComplete = true;
-            bodyStart        = result.bodyStart;
-            if (!result.extractedBody.empty())
-                *response = result.extractedBody;
+            // Always replace the raw (chunked) buffer with the decoded body,
+            // also for non-JSON content and empty bodies.
+            *response = std::move(result.extractedBody);
+            bodyStart = 0;
             return true;
         }
 
