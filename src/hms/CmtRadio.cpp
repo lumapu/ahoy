@@ -210,11 +210,11 @@ std::pair<uint8_t, uint8_t> CmtRadio::getChannelRange() { return {0, this->cmt.g
 void CmtRadio::setRegion(uint8_t region) { reset(static_cast<RegionCfg>(region)); }
 
 String CmtRadio::describeRxChannel(uint8_t ch, int8_t rssi) {
-    char buf[20];
+    char buf[22];
     uint32_t freqKhz = this->cmt.getFreqKhz(ch);
     uint32_t mhz     = freqKhz / 1000;
     uint32_t khzPart = (freqKhz % 1000) / 10;
-    snprintf(buf, 20, "%u.%02uMHz | %ddBm", mhz, khzPart, rssi);
+    snprintf(buf, sizeof(buf), "%u.%02uMHz | %ddBm", mhz, khzPart, rssi);
 
     return String(buf);
 };

@@ -57,6 +57,8 @@ def rename(defines):
 
 
 def main(target, source, env):
+    if env["PIOENV"].endswith("_factory"):
+        return
     rename("version.h")
 
 # ensure that script is called once firmeware was compiled
