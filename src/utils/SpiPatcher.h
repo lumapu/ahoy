@@ -28,7 +28,8 @@ class SpiPatcher {
             Nrf24     = 0x01,
             Cmt2300a  = 0x02,
             W5500     = 0x04,
-            Epaper    = 0x08
+            Epaper    = 0x08,
+            Oled      = 0x10
         };
 
     protected:
