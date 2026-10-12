@@ -5,7 +5,7 @@
 
 #pragma once
 
-#if defined(ENABLE_HM_FIRMWARE_UPDATE_EXPERIMENTAL)
+#if defined(ENABLE_IV_FIRMWARE_UPDATE)
 
 #include "HmFirmwareProtocol.hpp"
 
@@ -63,4 +63,4 @@ class Updater {
 
 } // namespace AhoyLib::HmFirmware
 
-#endif /* ENABLE_HM_FIRMWARE_UPDATE_EXPERIMENTAL */
+#endif /* ENABLE_IV_FIRMWARE_UPDATE */

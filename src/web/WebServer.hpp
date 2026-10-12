@@ -20,7 +20,7 @@
 #include "utils/helper.h"
 #include "config/Settings.h"
 #include "hm/HmSystem.hpp"
-#if defined(ENABLE_HM_FIRMWARE_UPDATE_EXPERIMENTAL)
+#if defined(ENABLE_IV_FIRMWARE_UPDATE)
 #include "hm/FirmwareUpdate/HmFirmwareUpdateService.hpp"
 #include <esp_ota_ops.h>
 #include <esp_partition.h>
@@ -128,7 +128,7 @@ class WebServer : public Component {
         void getPage(AsyncWebServerRequest *request, uint16_t mask, const uint8_t *zippedHtml, uint32_t len);
 
         void onUpdate(AsyncWebServerRequest *request);
-        #if defined(ENABLE_HM_FIRMWARE_UPDATE_EXPERIMENTAL)
+        #if defined(ENABLE_IV_FIRMWARE_UPDATE)
         void onInverterFirmwareStatus(AsyncWebServerRequest *request);
         void doInverterFirmwareUpload(AsyncWebServerRequest *request);
         void doInverterFirmwareUploadBody(AsyncWebServerRequest *request, String filename, size_t index,
@@ -496,7 +496,7 @@ class WebServer : public Component {
         File mUploadFp;
         size_t otaDiff;
 
-        #if defined(ENABLE_HM_FIRMWARE_UPDATE_EXPERIMENTAL)
+        #if defined(ENABLE_IV_FIRMWARE_UPDATE)
         AhoyLib::HmFirmware::Service mInverterFirmwareService;
         const esp_partition_t *mInverterFirmwareUploadPartition;
         uint8_t *mInverterFirmwareUploadPsram;

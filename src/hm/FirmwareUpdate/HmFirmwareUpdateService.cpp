@@ -5,7 +5,7 @@
 
 #include "HmFirmwareUpdateService.hpp"
 
-#if defined(ENABLE_HM_FIRMWARE_UPDATE_EXPERIMENTAL)
+#if defined(ENABLE_IV_FIRMWARE_UPDATE)
 
 #include <LittleFS.h>
 #include "../../utils/DebugPrint.hpp"
@@ -1237,4 +1237,4 @@ const char* Service::errorName(Error error) {
 
 } // namespace AhoyLib::HmFirmware
 
-#endif /* ENABLE_HM_FIRMWARE_UPDATE_EXPERIMENTAL */
+#endif /* ENABLE_IV_FIRMWARE_UPDATE */

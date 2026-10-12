@@ -67,7 +67,7 @@ class Radio : public Component {
         virtual void setExpectedRxFrames(uint8_t frames) { (void)frames; }
         virtual void send(Inverter *iv, const HmPacketId pid, const PacketArgs& args) = 0;
 
-        #if defined(ENABLE_HM_FIRMWARE_UPDATE_EXPERIMENTAL)
+        #if defined(ENABLE_IV_FIRMWARE_UPDATE)
         virtual bool sendFirmware(Inverter *iv, uint8_t packetId, const uint8_t *payload, uint8_t len) = 0;
         virtual bool firmwareTxReady() { return true; }
         virtual uint8_t firmwareBootChannel() { return 0xffU; }

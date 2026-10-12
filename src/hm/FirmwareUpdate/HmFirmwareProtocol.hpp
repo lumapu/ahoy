@@ -5,7 +5,7 @@
 
 #pragma once
 
-#if defined(ENABLE_HM_FIRMWARE_UPDATE_EXPERIMENTAL)
+#if defined(ENABLE_IV_FIRMWARE_UPDATE)
 
 #include <array>
 #include <cstddef>
@@ -52,4 +52,4 @@ bool isRowAck(uint8_t responseCommand, const uint8_t* responsePayload, size_t re
 
 } // namespace AhoyLib::HmFirmware
 
-#endif /*ENABLE_HM_FIRMWARE_UPDATE_EXPERIMENTAL*/
+#endif /*ENABLE_IV_FIRMWARE_UPDATE*/

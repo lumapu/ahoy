@@ -50,7 +50,7 @@ class NrfRadio : public Radio {
         bool isChipConnected(void) const override;
 
         void send(Inverter *iv, const HmPacketId pid, const PacketArgs& args) override;
-#if defined(ENABLE_HM_FIRMWARE_UPDATE_EXPERIMENTAL)
+#if defined(ENABLE_IV_FIRMWARE_UPDATE)
         bool sendFirmware(Inverter *iv, uint8_t packetId, const uint8_t *payload, uint8_t len) override;
         bool firmwareLastTxAcked() const override;
         bool startFirmwareBootstrapRx() override;
@@ -70,7 +70,7 @@ class NrfRadio : public Radio {
 
         inline bool getReceived(void);
         bool checkIvSerial(const uint8_t buf[], Inverter *iv);
-#if defined(ENABLE_HM_FIRMWARE_UPDATE_EXPERIMENTAL)
+#if defined(ENABLE_IV_FIRMWARE_UPDATE)
         struct FirmwareState;
         void initFirmwareRadio();
         void destroyFirmwareRadio();
@@ -106,7 +106,7 @@ class NrfRadio : public Radio {
         uint32_t innerLoopTimeout;
         HmPacketId activePid;
         int8_t irqPin;
-#if defined(ENABLE_HM_FIRMWARE_UPDATE_EXPERIMENTAL)
+#if defined(ENABLE_IV_FIRMWARE_UPDATE)
         FirmwareState* firmware;
 #endif
 

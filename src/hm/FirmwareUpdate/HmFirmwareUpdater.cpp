@@ -3,7 +3,7 @@
 // Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
 //-----------------------------------------------------------------------------
 
-#if defined(ENABLE_HM_FIRMWARE_UPDATE_EXPERIMENTAL)
+#if defined(ENABLE_IV_FIRMWARE_UPDATE)
 
 #include "HmFirmwareUpdater.hpp"
 
@@ -115,4 +115,4 @@ void Updater::fail(Error error) {
 
 } // namespace AhoyLib::HmFirmware
 
-#endif /* #if ENABLE_HM_FIRMWARE_UPDATE_EXPERIMENTAL */
+#endif /* #if ENABLE_IV_FIRMWARE_UPDATE */

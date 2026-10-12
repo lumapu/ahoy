@@ -33,7 +33,7 @@ NrfRadio::NrfRadio()
     , innerLoopTimeout {DURATION_LISTEN_MIN}
     , activePid {HmPacketId::Undefined}
     , irqPin {-1}
-#if defined(ENABLE_HM_FIRMWARE_UPDATE_EXPERIMENTAL)
+#if defined(ENABLE_IV_FIRMWARE_UPDATE)
     , firmware {nullptr}
 #endif
 
@@ -51,7 +51,7 @@ NrfRadio::~NrfRadio() {
         vTaskDelete(this->taskHandle);
         this->taskHandle = nullptr;
     }
-#if defined(ENABLE_HM_FIRMWARE_UPDATE_EXPERIMENTAL)
+#if defined(ENABLE_IV_FIRMWARE_UPDATE)
     this->destroyFirmwareRadio();
 #endif
 }
@@ -69,7 +69,7 @@ void NrfRadio::setup(uint8_t pinMosi, uint8_t pinMiso, uint8_t pinSclk, uint8_t 
     else
         Log.warn(DebugPrint::Function::Inverter, "WARNING! your NRF24 module can't be reached, check the wiring");
 
-#if defined(ENABLE_HM_FIRMWARE_UPDATE_EXPERIMENTAL)
+#if defined(ENABLE_IV_FIRMWARE_UPDATE)
     this->initFirmwareRadio();
 #endif
 
@@ -93,7 +93,7 @@ void NrfRadio::handleIntr() {
 }
 
 void NrfRadio::innerLoop() {
-#if defined(ENABLE_HM_FIRMWARE_UPDATE_EXPERIMENTAL)
+#if defined(ENABLE_IV_FIRMWARE_UPDATE)
     if (this->handleFirmwareRadioLoop())
         return;
 #endif
@@ -236,7 +236,7 @@ bool NrfRadio::isChipConnected(void) const { return this->nrf24.isConnected(); }
 
 void NrfRadio::send(Inverter* iv, const HmPacketId pid, const PacketArgs& args) {
     uint8_t* sn = iv->info.serial.b;
-#if defined(ENABLE_HM_FIRMWARE_UPDATE_EXPERIMENTAL)
+#if defined(ENABLE_IV_FIRMWARE_UPDATE)
     this->endFirmwareSession();
 #endif
 

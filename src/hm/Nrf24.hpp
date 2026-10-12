@@ -252,7 +252,7 @@ class Nrf24 : public SpiPatcherHandle {
             cmd(CmdTxPayload, buf, nullptr, len);
         }
 
-        #if defined(ENABLE_HM_FIRMWARE_UPDATE_EXPERIMENTAL)
+        #if defined(ENABLE_IV_FIRMWARE_UPDATE)
         bool waitForTxComplete(uint32_t timeoutUs = 60000, bool keepCeHigh = false) {
             const uint32_t start = micros();
             uint8_t status = 0;
@@ -303,7 +303,7 @@ class Nrf24 : public SpiPatcherHandle {
             flushRx();
             setRetries(DefaultRetries);
         }
-        #endif /*ENABLE_HM_FIRMWARE_UPDATE_EXPERIMENTAL*/
+        #endif /*ENABLE_IV_FIRMWARE_UPDATE*/
 
         void listen(uint8_t ch) {
             ce(false);

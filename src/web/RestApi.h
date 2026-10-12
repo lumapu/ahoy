@@ -526,7 +526,7 @@ class RestApi {
                 ivObj["id"]       = iv->getIndex();
                 ivObj["enabled"]  = (bool)iv->enable;
                 ivObj["name"]     = iv->name;
-                #if defined(ENABLE_HM_FIRMWARE_UPDATE_EXPERIMENTAL)
+                #if defined(ENABLE_IV_FIRMWARE_UPDATE)
                 const auto generation = iv->getGeneration();
                 const auto radio = iv->getRadioType();
                 const bool nrf = generation == AhoyLib::Generation::HM;

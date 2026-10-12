@@ -6,7 +6,7 @@
 #include "web/WebServer.hpp"
 
 #include <LittleFS.h>
-#if defined(ENABLE_HM_FIRMWARE_UPDATE_EXPERIMENTAL) && defined(ESP32)
+#if defined(ENABLE_IV_FIRMWARE_UPDATE) && defined(ESP32)
 #include <esp_ota_ops.h>
 #include <esp_partition.h>
 #include <esp_heap_caps.h>
@@ -84,7 +84,7 @@ WebServer::WebServer(IApp* app, HmSystem* sys, std::shared_ptr<HttpClientQueue> 
         onDashboardUpdate(std::move(data));
     }}
 #endif
-#if defined(ENABLE_HM_FIRMWARE_UPDATE_EXPERIMENTAL)
+#if defined(ENABLE_IV_FIRMWARE_UPDATE)
     , mInverterFirmwareService {app, sys}
     , mInverterFirmwareUploadPartition {nullptr}
     , mInverterFirmwareUploadPsram {nullptr}
@@ -207,7 +207,7 @@ void WebServer::setup(Settings::Config* config
 #endif
 
     mWeb.on("/update", HTTP_GET, [this](AsyncWebServerRequest* request) { onUpdate(request); });
-#if defined(ENABLE_HM_FIRMWARE_UPDATE_EXPERIMENTAL)
+#if defined(ENABLE_IV_FIRMWARE_UPDATE)
     mWeb.on("/api/iv_fwupdate/status", HTTP_GET, [this](AsyncWebServerRequest* request) { onInverterFirmwareStatus(request); });
     mWeb.on("/api/iv_fwupdate/preflight", HTTP_POST, [this](AsyncWebServerRequest* request) { doInverterFirmwarePreflight(request); });
     mWeb.on("/api/iv_fwupdate/start", HTTP_POST, [this](AsyncWebServerRequest* request) { doInverterFirmwareStart(request); });
@@ -443,7 +443,7 @@ void WebServer::setNetworkState(bool connected) {
 }
 
 uint32_t WebServer::loop() {
-    #if defined(ENABLE_HM_FIRMWARE_UPDATE_EXPERIMENTAL)
+    #if defined(ENABLE_IV_FIRMWARE_UPDATE)
     this->mInverterFirmwareService.loop();
     #endif
 
@@ -1202,7 +1202,7 @@ void WebServer::onDashboardUpdate(std::map<DataManagement::SubscriptionTopic, Da
 }
 
 
-#if defined(ENABLE_HM_FIRMWARE_UPDATE_EXPERIMENTAL)
+#if defined(ENABLE_IV_FIRMWARE_UPDATE)
 namespace {
 const char* fwGenerationName(AhoyLib::Generation generation) {
     switch(generation) {
