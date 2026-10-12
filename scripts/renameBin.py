@@ -34,7 +34,7 @@ def get_git_sha():
     except:
         return "0000000"
 
-def rename(defines):
+def rename(defines, env):
     source = "/firmware.bin"
     version = readVersion(defines)
     sha = get_git_sha()
@@ -58,7 +58,7 @@ def rename(defines):
 
 
 def main(target, source, env):
-    rename("version.h")
+    rename("version.h", env)
 
 # ensure that script is called once firmeware was compiled
 env.AddPostAction("$BUILD_DIR/${PROGNAME}.bin", main)
