@@ -48,41 +48,24 @@ jobs:
           restore-keys: |
             ${{ runner.os }}-pip-
 
-      - name: Cache PlatformIO
+      - name: Cache PlatformIO Build Cache
         uses: actions/cache@v5
         with:
-          path: ~/.platformio
-          key: ${{ runner.os }}-${{ hashFiles('**/lockfiles') }}
-
-      - name: Setup Python
-        uses: actions/setup-python@v7
-        with:
-          python-version: "3.x"
+          path: ~/.cache/platformio_cache
+          key: ${{ runner.os }}-pio-cache-${{ matrix.variant }}-${{ github.run_id }}
+          restore-keys: |
+            ${{ runner.os }}-pio-cache-${{ matrix.variant }}-
+            ${{ runner.os }}-pio-cache-
 
       - name: Install PlatformIO
         run: |
           python -m pip install setuptools --upgrade pip
           pip install --upgrade platformio
 
-      - name: Cache ccache
-        uses: actions/cache@v5
-        with:
-          path: ~/.cache/ccache
-          key: ${{ runner.os }}-ccache-${{ matrix.variant }}-${{ github.sha }}
-          restore-keys: |
-            ${{ runner.os }}-ccache-${{ matrix.variant }}-
-            ${{ runner.os }}-ccache-
-
-      - name: Install ccache
-        run: sudo apt-get update && sudo apt-get install -y ccache
-
-      - name: Configure ccache
-        run: ccache -M 1G
-
       - name: Run PlatformIO
         run: pio run -d src -e ${{ matrix.variant }}
         env:
-          PLATFORMIO_BUILD_CACHE_DIR: ~/.cache/ccache
+          PLATFORMIO_CACHED_DIR: ~/.cache/platformio_cache
 
       - name: Compress .elf
         uses: edgarrc/action-7z@v1
@@ -136,41 +119,24 @@ jobs:
           restore-keys: |
             ${{ runner.os }}-pip-
 
-      - name: Cache PlatformIO
+      - name: Cache PlatformIO Build Cache
         uses: actions/cache@v5
         with:
-          path: ~/.platformio
-          key: ${{ runner.os }}-${{ hashFiles('**/lockfiles') }}
-
-      - name: Setup Python
-        uses: actions/setup-python@v7
-        with:
-          python-version: "3.x"
+          path: ~/.cache/platformio_cache
+          key: ${{ runner.os }}-pio-cache-${{ matrix.variant }}-${{ github.run_id }}
+          restore-keys: |
+            ${{ runner.os }}-pio-cache-${{ matrix.variant }}-
+            ${{ runner.os }}-pio-cache-
 
       - name: Install PlatformIO
         run: |
           python -m pip install setuptools --upgrade pip
           pip install --upgrade platformio
 
-      - name: Cache ccache
-        uses: actions/cache@v5
-        with:
-          path: ~/.cache/ccache
-          key: ${{ runner.os }}-ccache-${{ matrix.variant }}-${{ github.sha }}
-          restore-keys: |
-            ${{ runner.os }}-ccache-${{ matrix.variant }}-
-            ${{ runner.os }}-ccache-
-
-      - name: Install ccache
-        run: sudo apt-get update && sudo apt-get install -y ccache
-
-      - name: Configure ccache
-        run: ccache -M 1G
-
       - name: Run PlatformIO
         run: pio run -d src -e ${{ matrix.variant }}
         env:
-          PLATFORMIO_BUILD_CACHE_DIR: ~/.cache/ccache
+          PLATFORMIO_CACHED_DIR: ~/.cache/platformio_cache
 
       - name: Compress .elf
         uses: edgarrc/action-7z@v1
