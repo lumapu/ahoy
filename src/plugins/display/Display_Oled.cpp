@@ -17,14 +17,11 @@
 // pixel shift offsets (x, y), burn-in protection
 static const int8_t Shift[9][2] = {{0, 0}, {1, 0}, {1, 1}, {0, 1}, {-1, 1}, {-1, 0}, {-1, -1}, {0, -1}, {1, -1}};
 
-bool DisplayOled::initI2c(bool sh1106, [[maybe_unused]] int8_t sda, [[maybe_unused]] int8_t scl, uint8_t addr) {
-    // with the I2C util the bus is already set up (pins, clock), do not start it again
-        #if !defined(ENABLE_UTIL_I2C)
+bool DisplayOled::initI2c(bool sh1106, int8_t sda, int8_t scl, uint8_t addr) {
     if ((sda >= 0) && (scl >= 0))
         Wire.begin(sda, scl);
     else
         Wire.begin();
-        #endif /*!ENABLE_UTIL_I2C*/
 
     mOk = mOled.beginI2c(Wire, addr, sh1106);
     finishInit();
