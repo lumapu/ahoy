@@ -116,11 +116,11 @@ class OledSpi : public SpiPatcherHandle {
             mDc   = static_cast<gpio_num_t>(dc);
 
             // same host selection as epdHal, so both end up on the same bus
-        #if defined(CONFIG_IDF_TARGET_ESP32S3)
+    #if defined(CONFIG_IDF_TARGET_ESP32S3)
             mHost = SPI3_HOST;
-        #else
+    #else
             mHost = (14 == clk) ? SPI2_HOST : SPI_HOST_OTHER;
-        #endif
+    #endif
             mPatcher = SpiPatcher::getInstance(mHost);
 
             gpio_reset_pin(mMosi);
@@ -173,7 +173,7 @@ class OledSpi : public SpiPatcherHandle {
             mPatcher->request(this);
             spi_device_acquire_bus(mDev, portMAX_DELAY);
             while (len) {
-                const size_t n = (len < Chunk) ? len : Chunk;
+                const size_t n      = (len < Chunk) ? len : Chunk;
                 spi_transaction_t t = {};
                 t.flags             = (len > n) ? SPI_TRANS_CS_KEEP_ACTIVE : 0;
                 t.length            = n * 8;
@@ -187,16 +187,15 @@ class OledSpi : public SpiPatcherHandle {
         }
 
     private:
-        gpio_num_t mMosi = GPIO_NUM_NC;
-        gpio_num_t mClk  = GPIO_NUM_NC;
-        gpio_num_t mDc   = GPIO_NUM_NC;
-        spi_host_device_t mHost = SPI_HOST_OTHER;
+        gpio_num_t mMosi         = GPIO_NUM_NC;
+        gpio_num_t mClk          = GPIO_NUM_NC;
+        gpio_num_t mDc           = GPIO_NUM_NC;
+        spi_host_device_t mHost  = SPI_HOST_OTHER;
         spi_device_handle_t mDev = nullptr;
         SpiPatcher* mPatcher     = nullptr;
 };
 
-bool OledDriver::beginI2c(TwoWire& wire, uint8_t addr, bool sh1106) {
-    mWire   = &wire;
+bool OledDriver::beginI2c(uint8_t addr, bool sh1106) {
     mAddr   = addr;
     mSh1106 = sh1106;
     return start();
@@ -206,7 +205,6 @@ bool OledDriver::beginSpi(int8_t cs, int8_t dc, int8_t rst, int8_t clk, int8_t m
     if (nullptr == mSpi)
         mSpi = new OledSpi();
 
-    mWire   = nullptr;
     mSh1106 = false;
     if (!mSpi->init(cs, dc, rst, clk, mosi))
         return false;
@@ -219,9 +217,16 @@ bool OledDriver::start() {
     if (nullptr == mBuf)
         return false;
 
-    if (mWire) {
-        mWire->beginTransmission(mAddr);
-        if (0 != mWire->endTransmission())
+    I2C i2c = I2C::instance();
+    if (!i2c.isInitialized())
+        return false;
+
+    if (i2c.lock(portMAX_DELAY)) {
+        Wire.beginTransmission(mAddr);
+        uint8_t retval = 0;
+        retval         = Wire.endTransmission();
+        i2c.unlock();
+        if (0 != retval)
             return false; // no ACK
     }
 
@@ -343,11 +348,18 @@ void OledDriver::cmd(std::initializer_list<uint8_t> list) {
         return;
     }
 
-    mWire->beginTransmission(mAddr);
-    mWire->write(static_cast<uint8_t>(0x00)); // control byte: commands
-    for (uint8_t c : list)
-        mWire->write(c);
-    mWire->endTransmission();
+    I2C i2c = I2C::instance();
+    if (!i2c.isInitialized())
+        return;
+
+    if (i2c.lock(portMAX_DELAY)) {
+        Wire.beginTransmission(mAddr);
+        Wire.write(static_cast<uint8_t>(0x00)); // control byte: commands
+        for (uint8_t c : list)
+            Wire.write(c);
+        Wire.endTransmission();
+        i2c.unlock();
+    }
 }
 
 void OledDriver::data(const uint8_t* buf, size_t len) {
@@ -356,12 +368,19 @@ void OledDriver::data(const uint8_t* buf, size_t len) {
         return;
     }
 
-    constexpr size_t Chunk = 32; // Wire buffer is 128 bytes
-    for (size_t i = 0; i < len; i += Chunk) {
-        mWire->beginTransmission(mAddr);
-        mWire->write(static_cast<uint8_t>(0x40)); // control byte: data
-        mWire->write(&buf[i], ((len - i) < Chunk) ? (len - i) : Chunk);
-        mWire->endTransmission();
+    I2C i2c = I2C::instance();
+    if (!i2c.isInitialized())
+        return;
+
+    if (i2c.lock(portMAX_DELAY)) {
+        constexpr size_t Chunk = 32; // Wire buffer is 128 bytes
+        for (size_t i = 0; i < len; i += Chunk) {
+            Wire.beginTransmission(mAddr);
+            Wire.write(static_cast<uint8_t>(0x40)); // control byte: data
+            Wire.write(&buf[i], ((len - i) < Chunk) ? (len - i) : Chunk);
+            Wire.endTransmission();
+        }
+        i2c.unlock();
     }
 }
 

@@ -103,11 +103,10 @@ void Display::setup(SettingDisplay* cfg) {
             if (lock.ok()) {
                 this->oled.config(this->cfg->rot, this->cfg->pwrSaveAtIvOffline, enablePixelShift, this->cfg->contrast);
 
-                // I2C: data = SDA, clk = SCL; SPI: data = MOSI
+                // SPI: data = MOSI
                 const bool ok = spi ? this->oled.initSpi(this->cfg->disp_cs, this->cfg->disp_dc, this->cfg->disp_reset,
                                                          this->cfg->disp_clk, this->cfg->disp_data)
-                                    : this->oled.initI2c((DISP_TYPE_T2_SH1106_128X64 == this->cfg->type),
-                                                         this->cfg->disp_data, this->cfg->disp_clk);
+                                    : this->oled.initI2c((DISP_TYPE_T2_SH1106_128X64 == this->cfg->type));
                 if (!ok)
                     Log.error(DebugPrint::Function::Display, "Display: OLED init failed\n");
             }

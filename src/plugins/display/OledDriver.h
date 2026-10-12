@@ -9,8 +9,9 @@
     #define __OLED_DRIVER_H__
 
     #include <Arduino.h>
-    #include <Wire.h>
     #include <initializer_list>
+
+    #include "utils/i2c.h"
 
 class OledSpi; // SPI transport, see OledDriver.cpp
 
@@ -38,7 +39,7 @@ class OledDriver {
         static constexpr uint8_t Width  = 128;
         static constexpr uint8_t Height = 64;
 
-        bool beginI2c(TwoWire& wire, uint8_t addr, bool sh1106);
+        bool beginI2c(uint8_t addr, bool sh1106);
         bool beginSpi(int8_t cs, int8_t dc, int8_t rst, int8_t clk, int8_t mosi); // SSD1309, bus shared via SpiPatcher
         void flush();
         void clear();
@@ -61,12 +62,11 @@ class OledDriver {
         void data(const uint8_t* buf, size_t len);
 
     private:
-        TwoWire* mWire = nullptr;
-        OledSpi* mSpi  = nullptr;
-        uint8_t* mBuf  = nullptr;
-        uint8_t mAddr  = 0x3C;
-        bool mSh1106   = false;
-        bool mFlip     = false;
+        OledSpi* mSpi = nullptr;
+        uint8_t* mBuf = nullptr;
+        uint8_t mAddr = 0x3C;
+        bool mSh1106  = false;
+        bool mFlip    = false;
 };
 
 #endif /*__OLED_DRIVER_H__*/
