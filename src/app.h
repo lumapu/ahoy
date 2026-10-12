@@ -13,8 +13,7 @@
 
 #if defined(ESP32)
 #include <esp_task_wdt.h>
-#warning "TempFix für Fehlersuche Watchdog"
-#define WDT_TIMEOUT_SECONDS 60 // Watchdog Timeout 8s
+#define WDT_TIMEOUT_SECONDS 8 // Watchdog Timeout 8s
 #endif
 
 #include "config/Settings.h"
