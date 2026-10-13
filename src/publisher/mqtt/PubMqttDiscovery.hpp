@@ -70,6 +70,7 @@ class PubMqttDiscovery {
         IApp *app;
         HmSystem *sys;
         PublishFunc publish;
+        std::string avtyTopic;
 };
 
 #endif /*ENABLE_MQTT*/

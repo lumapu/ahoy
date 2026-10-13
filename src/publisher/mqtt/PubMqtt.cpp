@@ -61,7 +61,9 @@ PubMqtt::PubMqtt(IApp* app, HmSystem* sys, SubscriptionCb subscriptionCb)
                     }}
     , discovery {app, sys, [this](const char* subTopic, const char* payload, bool retained, uint8_t qos) {
                      return publish(subTopic, payload, retained, false, qos);
-                 }} {
+                 }} 
+    , lastBootPending {true} //
+{
     this->client.onConnect([this](bool sessionPreset) {
         // espMqttClientAsync callbacks run from the AsyncTCP context.
         // Do not execute Ahoy/Data/Scheduler work there; defer it to loop().
@@ -254,7 +256,7 @@ void PubMqtt::tickerSun(uint32_t sunrise, uint32_t sunset, int16_t offsM, int16_
         return;
     if (!publishMetric("comm_start", sunrise + offsM, true))
         return;
-    if (!publishMetric("comm_stop", sunset + offsE), true)
+    if (!publishMetric("comm_stop", sunset + offsE, true))
         return;
 
     this->sys->loopThroughInverters([this](Inverter* iv) {
@@ -443,13 +445,11 @@ void PubMqtt::onConnect(bool sessionPreset) {
     publishWithDevName("version", VERSION_STRING, true);
     publishWithDevName("ip_addr", this->app->getIp().c_str(), true);
 
-    const uint32_t timestamp = Timer.getTimestamp();
-    const uint32_t uptime    = Timer.getUptime();
-    if (timestamp > uptime)
-        publishMetric("last_boot", timestamp - uptime);
-
     const char* connectionType = (this->app->isWiredConnection()) ? "wired" : "wifi";
     publishWithDevName("connection_type", connectionType, true);
+
+    this->lastBootPending = true;
+    publishLastBoot();
 
     this->sys->loopThroughInverters([this](Inverter* iv) {
         JsonDocument doc;
@@ -496,6 +496,10 @@ void PubMqtt::onConnect(bool sessionPreset) {
 
             snprintf(this->val.data(), this->val.size(), "%.1f", ah::readTemperature());
             publishWithDevName("cpu_temp", this->val.data());
+
+            // last_boot could not be sent on connect (e.g. NTP not synced yet)
+            if (this->lastBootPending)
+                publishLastBoot();
         },
         "Mqtt Minute");
 
@@ -505,6 +509,19 @@ void PubMqtt::onConnect(bool sessionPreset) {
     }
 
     this->dataSubscriber.getAllData();
+}
+
+void PubMqtt::publishLastBoot() {
+    const uint32_t timestamp = Timer.getTimestamp();
+    const uint32_t uptime    = Timer.getUptime();
+
+    // only publish with a valid (NTP synced) time, otherwise retry every minute
+    if ((timestamp <= PlausibleTimestamp) || (timestamp <= uptime))
+        return;
+
+    snprintf(this->val.data(), this->val.size(), "%u", timestamp - uptime);
+    const std::string topic = this->config->topic + "/" + this->deviceName + "/last_boot";
+    this->lastBootPending = !publish(topic.c_str(), this->val.data(), true, false);
 }
 
 bool PubMqtt::doesSubscriptionExist(const std::string& topic, uint8_t qos) {

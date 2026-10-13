@@ -52,6 +52,7 @@ class PubMqtt : public Component {
         static constexpr uint16_t MutexTimeout = 500;
         static constexpr size_t TxQueueMaxSize = 128;
         static constexpr uint16_t TxQueuePublishPauseMs = 5;
+        static constexpr uint32_t PlausibleTimestamp = 1577836800; // 2020-01-01, below = NTP not synced
 
         struct TxQueueEntry {
             std::string topic;
@@ -97,6 +98,7 @@ class PubMqtt : public Component {
         void setClientId();
 
         void onConnect(bool sessionPreset);
+        void publishLastBoot();
         bool doesSubscriptionExist(const std::string& topic, uint8_t qos);
         void onDataUpdate(std::map<DataManagement::SubscriptionTopic, DataManagement::DataPoint>&& data);
         void enqueueDataPublish(std::string&& topic, const char* payload, bool retained, bool addTopic, uint8_t qos);
@@ -144,6 +146,8 @@ class PubMqtt : public Component {
         PubMqttDiscovery discovery;
 
         std::vector<std::tuple<std::string, uint8_t, uint32_t>> subscribedTopics;
+
+        bool lastBootPending;
 };
 
 #endif /*ENABLE_MQTT*/
