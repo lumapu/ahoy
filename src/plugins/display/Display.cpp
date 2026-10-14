@@ -11,33 +11,6 @@
 
     #include <WiFi.h>
 
-// Holds the shared I2C bus while in scope (no-op without the I2C util or if not needed)
-class I2cLock {
-    public:
-        explicit I2cLock(TickType_t timeout, bool needed = true) {
-    #if defined(ENABLE_UTIL_I2C)
-            if (needed) {
-                mOk    = I2C::instance().lock(timeout);
-                mTaken = mOk;
-            }
-    #endif /*ENABLE_UTIL_I2C*/
-        }
-        ~I2cLock() {
-    #if defined(ENABLE_UTIL_I2C)
-            if (mTaken)
-                I2C::instance().unlock();
-    #endif /*ENABLE_UTIL_I2C*/
-        }
-        I2cLock(const I2cLock&)            = delete;
-        I2cLock& operator=(const I2cLock&) = delete;
-
-        bool ok() const { return mOk; }
-
-    private:
-        bool mOk    = true;
-        bool mTaken = false;
-};
-
 Display::Display(IApp* app, HmSystem* sys)
     : Component(Type::Display)
     , app {app}
@@ -99,17 +72,15 @@ void Display::setup(SettingDisplay* cfg) {
             this->refreshCycle = 0;
             const bool spi     = (DISP_TYPE_T8_SSD1309_128X64 == this->cfg->type);
 
-            I2cLock lock(portMAX_DELAY, !spi);
-            if (lock.ok()) {
-                this->oled.config(this->cfg->rot, this->cfg->pwrSaveAtIvOffline, enablePixelShift, this->cfg->contrast);
+            this->oled.config(this->cfg->rot, this->cfg->pwrSaveAtIvOffline, enablePixelShift, this->cfg->contrast);
 
-                // SPI: data = MOSI
-                const bool ok = spi ? this->oled.initSpi(this->cfg->disp_cs, this->cfg->disp_dc, this->cfg->disp_reset,
-                                                         this->cfg->disp_clk, this->cfg->disp_data)
-                                    : this->oled.initI2c((DISP_TYPE_T2_SH1106_128X64 == this->cfg->type));
-                if (!ok)
-                    Log.error(DebugPrint::Function::Display, "Display: OLED init failed\n");
-            }
+            // OledDriver handles I2C locking for each transaction.
+            // SPI: data = MOSI
+            const bool ok = spi ? this->oled.initSpi(this->cfg->disp_cs, this->cfg->disp_dc, this->cfg->disp_reset,
+                                                     this->cfg->disp_clk, this->cfg->disp_data)
+                                : this->oled.initI2c((DISP_TYPE_T2_SH1106_128X64 == this->cfg->type));
+            if (!ok)
+                Log.error(DebugPrint::Function::Display, "Display: OLED init failed\n");
 
             // motion sensor only if screenSaver == 2
             this->oled.setMotionSensor(enableMotionSensor ? this->cfg->pirPin : -1);
@@ -210,9 +181,7 @@ uint32_t Display::loop() {
 
         switch (this->cfg->type) {
             DISPLAY_OLED_CASES {
-                I2cLock lock(pdMS_TO_TICKS(100), (DISP_TYPE_T8_SSD1309_128X64 != this->cfg->type));
-                if (lock.ok())
-                    this->oled.loop();
+                this->oled.loop();
                 break;
             }
 

@@ -217,16 +217,18 @@ bool OledDriver::start() {
     if (nullptr == mBuf)
         return false;
 
-    I2C i2c = I2C::instance();
-    if (!i2c.isInitialized())
-        return false;
+    // SPI OLED must not require an initialized I2C bus.
+    if (!mSpi) {
+        I2C& i2c = I2C::instance();
+        if (!i2c.isInitialized())
+            return false;
 
-    if (i2c.lock(portMAX_DELAY)) {
+        if (!i2c.lock(portMAX_DELAY))
+            return false;
         Wire.beginTransmission(mAddr);
-        uint8_t retval = 0;
-        retval         = Wire.endTransmission();
+        const uint8_t retval = Wire.endTransmission();
         i2c.unlock();
-        if (0 != retval)
+        if (retval != 0)
             return false; // no ACK
     }
 
@@ -348,7 +350,7 @@ void OledDriver::cmd(std::initializer_list<uint8_t> list) {
         return;
     }
 
-    I2C i2c = I2C::instance();
+    I2C& i2c = I2C::instance();
     if (!i2c.isInitialized())
         return;
 
@@ -368,7 +370,7 @@ void OledDriver::data(const uint8_t* buf, size_t len) {
         return;
     }
 
-    I2C i2c = I2C::instance();
+    I2C& i2c = I2C::instance();
     if (!i2c.isInitialized())
         return;
 
