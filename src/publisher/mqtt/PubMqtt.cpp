@@ -297,7 +297,7 @@ bool PubMqtt::publish(const char* subTopic, const char* payload, bool retained, 
     std::string sTopic = subTopic;
     SettingBase::cleanMqttTopic(sTopic);
 
-    if ((!this->config->enableRetain) && (this->config->topic != this->lwtTopic))
+    if (!this->config->enableRetain && addTopic)
         retained = false;
 
     std::string fullTopic;

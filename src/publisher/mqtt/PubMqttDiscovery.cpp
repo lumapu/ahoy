@@ -49,7 +49,7 @@ void PubMqttDiscovery::sendConfig(const std::string devName, const std::string& 
             statNode = devName;
             node     = devName + "-TOTAL";
             ids      = node;
-            uniqueId = devName + node + "_dtu_" + std::string(field);
+            uniqueId = node + "_dtu_" + std::string(field);
         } else {
             statNode = iv->name;
             node     = iv->name;
