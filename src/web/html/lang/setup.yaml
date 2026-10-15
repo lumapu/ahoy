@@ -493,6 +493,11 @@ GRAPH_LINES_1_4:
   de: Zeile 1-4
   fr: Ligne 1-4
   nl: Line 1-4
+I2C_DISPLAY_LINK:
+  en: Configure SDA / SCL under Settings > I2C
+  de: SDA / SCL unter Einstellungen > I2C konfigurieren
+  fr: Configurer SDA / SCL dans Param&egrave;tres > I2C
+  nl: SDA / SCL instellen onder Instellingen > I2C
 BTN_RESET_CHANGES:
   en: undo changes
   de: '&Auml;nderungen zur&uuml;cksetzen'

@@ -462,7 +462,7 @@ def convert_to_header(in_file, build_flags, lib_deps, target_lang):
         if os.path.exists(out_file):
             os.remove(out_file)
 
-    with open(tmp_file, "w") as f:
+    with open(tmp_file, "w", encoding="utf-8") as f:
         f.write(content)
 
     # --- Write new header ---
