@@ -1005,7 +1005,7 @@ div.chartdivContainer span {
     color: #000;
 }
 
-@media only screen and (min-width: 1010px) {
+@media only screen and (min-width: 678px) {
     #nav_list {
         position: initial;
     }
@@ -1063,6 +1063,107 @@ div.chartdivContainer span {
     }
 }
 
+
+/* collapsible navigation */
+#nav_toggle {
+    display: none;
+}
+
+@media only screen and (min-width: 678px) {
+    #nav, #nav_list {
+        transition: width .2s ease;
+    }
+
+    #nav_toggle {
+        display: block;
+        border-top: 1px solid #666;
+    }
+
+    /* collapsed (manual and auto): only icons are visible */
+    html.nav-mini #nav,
+    html.nav-mini #nav_list {
+        width: 60px;
+    }
+
+    html.nav-mini #nav_list a,
+    html.nav-mini #nav .name a {
+        white-space: nowrap;
+        overflow: hidden;
+    }
+
+    html.nav-mini #nav_list a span,
+    html.nav-mini #nav .name a span {
+        opacity: 0;
+        transition: opacity .2s ease;
+    }
+
+    html.nav-mini #nav_list_inner {
+        overflow-x: hidden;
+    }
+
+    html.nav-mini #version {
+        overflow: hidden;
+    }
+
+    html.nav-mini #version ul {
+        opacity: 0;
+        white-space: nowrap;
+        pointer-events: none;
+        transition: opacity .2s ease;
+    }
+
+    /* auto hide, show on hover */
+    html.nav-auto #nav_toggle {
+        display: none;
+    }
+
+    html.nav-auto #nav_list {
+        position: relative;
+        z-index: 999;
+    }
+
+    html.nav-auto #nav_list > * {
+        width: 60px;
+        background-color: var(--nav-bg);
+        transition: width .2s ease;
+    }
+
+    html.nav-auto #nav {
+        position: relative;
+        z-index: 1000;
+    }
+
+    html.nav-auto #nav .name {
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 60px;
+        overflow: hidden;
+        background-color: var(--nav-bg);
+        transition: width .2s ease;
+    }
+
+    html.nav-auto.nav-open #nav_list > *,
+    html.nav-auto.nav-open #nav .name {
+        width: 250px;
+    }
+
+    html.nav-auto.nav-open #nav_list_inner,
+    html.nav-auto.nav-open #version,
+    html.nav-auto.nav-open #nav .name {
+        box-shadow: 6px 0 8px -4px rgba(0, 0, 0, .45);
+    }
+
+    html.nav-auto.nav-open #nav_list a span,
+    html.nav-auto.nav-open #nav .name a span,
+    html.nav-auto.nav-open #version ul {
+        opacity: 1;
+    }
+
+    html.nav-auto.nav-open #version ul {
+        pointer-events: auto;
+    }
+}
 
 @media(max-width: 585.98px) {
     .con-btns {
@@ -1184,7 +1285,7 @@ div.chartdivContainer span {
 }
 
 /* md */
-@media(max-width: 767.98px) {
+@media(max-width: 832px) {
     .col-md-0 { display: none; }
     .col-md-1 { width: 8.333333333%; }
     .col-md-2 { width: 16.66666667%; }
@@ -1223,7 +1324,7 @@ div.chartdivContainer span {
 }
 
 /* sm */
-@media(max-width: 585.98px) {
+@media(max-width: 586px) {
     .col-sm-0 { display: none; }
     .col-sm-1 { width: 8.333333333%; }
     .col-sm-2 { width: 16.66666667%; }

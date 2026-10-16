@@ -84,6 +84,16 @@ const iconLogin = [
     "M11.854 8.354a.5.5 0 0 0 0-.708l-3-3a.5.5 0 1 0-.708.708L10.293 7.5H1.5a.5.5 0 0 0 0 1h8.793l-2.147 2.146a.5.5 0 0 0 .708.708z"
 ]
 
+const iconNavCollapse = [
+    "M8.354 1.646a.5.5 0 0 1 0 .708L2.707 8l5.647 5.646a.5.5 0 0 1-.708.708l-6-6a.5.5 0 0 1 0-.708l6-6a.5.5 0 0 1 .708 0z",
+    "M12.354 1.646a.5.5 0 0 1 0 .708L6.707 8l5.647 5.646a.5.5 0 0 1-.708.708l-6-6a.5.5 0 0 1 0-.708l6-6a.5.5 0 0 1 .708 0z"
+]
+
+const iconNavExpand = [
+    "M3.646 1.646a.5.5 0 0 1 .708 0l6 6a.5.5 0 0 1 0 .708l-6 6a.5.5 0 0 1-.708-.708L9.293 8 3.646 2.354a.5.5 0 0 1 0-.708z",
+    "M7.646 1.646a.5.5 0 0 1 .708 0l6 6a.5.5 0 0 1 0 .708l-6 6a.5.5 0 0 1-.708-.708L13.293 8 7.646 2.354a.5.5 0 0 1 0-.708z"
+]
+
 const iconUpdate = [
     "M8 3a5 5 0 1 0 4.546 2.914.5.5 0 0 1 .908-.417A6 6 0 1 1 8 2z",
     "M8 4.466V.534a.25.25 0 0 1 .41-.192l2.36 1.966c.12.1.12.284 0 .384L8.41 4.658A.25.25 0 0 1 8 4.466"
@@ -393,6 +403,8 @@ function parseNav(obj) {
         }
     }
     document.getElementById("nav_list_inner").replaceChildren(ml("ul", {}, li))
+    navInitUi()
+    navApplyState()
 }
 
 function getErrStr(code) {
@@ -407,6 +419,118 @@ function getErrStr(code) {
 function nav() {
     toggle("nav_list", "mobile");
 }
+
+const NAV_DESKTOP_MIN = 678
+const NAV_AUTO_MAX = 1025
+const NAV_STORE_KEY = "ahoy_nav_collapsed"
+const NAV_HOVER_CLOSE_DELAY = 150
+
+let navAuto = false
+let navManual = false
+let navHoverTimer = null
+let navUiReady = false
+
+function navStoreGet() {
+    try {
+        return window.localStorage.getItem(NAV_STORE_KEY) === "1"
+    } catch(e) {
+        return false
+    }
+}
+
+function navStoreSet(v) {
+    try {
+        window.localStorage.setItem(NAV_STORE_KEY, v ? "1" : "0")
+    } catch(e) { }
+}
+
+function navApplyState() {
+    const cl = document.documentElement.classList
+    cl.toggle("nav-auto", navAuto)
+    cl.toggle("nav-mini", navAuto || navManual)
+    if(!navAuto)
+        cl.remove("nav-open")
+
+    const inner = document.getElementById("nav_list_inner")
+    if(null !== inner) {
+        for(const a of inner.getElementsByTagName("a")) {
+            const sp = a.getElementsByTagName("span")[0]
+            if(navManual && !navAuto && undefined !== sp)
+                a.setAttribute("title", sp.textContent)
+            else
+                a.removeAttribute("title")
+        }
+    }
+
+    const btn = document.getElementById("nav_toggle_btn")
+    if(null !== btn) {
+        btn.replaceChildren(
+            mlNs("svg", {viewBox: "0 0 16 16", width: 20, height: 20, style: "fill: #fff;"},
+                getSvgPathes(navManual ? iconNavExpand : iconNavCollapse))
+        )
+    }
+}
+
+function navToggleManual() {
+    navManual = !navManual
+    navStoreSet(navManual)
+    navApplyState()
+}
+
+function navHover(open) {
+    if(!navAuto)
+        return
+    clearTimeout(navHoverTimer)
+    if(open)
+        document.documentElement.classList.add("nav-open")
+    else
+        navHoverTimer = setTimeout(() => {
+            document.documentElement.classList.remove("nav-open")
+        }, NAV_HOVER_CLOSE_DELAY)
+}
+
+function navInitUi() {
+    if(navUiReady)
+        return
+    const list = document.getElementById("nav_list")
+    if(null === list)
+        return
+    navUiReady = true
+
+    list.appendChild(ml("div", {id: "nav_toggle"},
+        ml("a", {id: "nav_toggle_btn", href: "javascript:void(0)", onclick: navToggleManual})
+    ))
+
+    // the logo/name block in the header belongs to the menu, too
+    const els = [list, document.getElementById("nav")]
+    for(const el of els) {
+        if(null === el)
+            continue
+        el.addEventListener("mouseenter", () => navHover(true))
+        el.addEventListener("mouseleave", () => navHover(false))
+        el.addEventListener("focusin", () => navHover(true))
+        el.addEventListener("focusout", () => navHover(false))
+    }
+}
+
+function navInitState() {
+    navManual = navStoreGet()
+
+    const mq = window.matchMedia("(min-width: " + NAV_DESKTOP_MIN + "px) and (max-width: " + (NAV_AUTO_MAX - 0.02) + "px)")
+    navAuto = mq.matches
+    navApplyState()
+
+    const onChange = (e) => {
+        navAuto = e.matches
+        navApplyState()
+    }
+    if(mq.addEventListener)
+        mq.addEventListener("change", onChange)
+    else if(mq.addListener)
+        mq.addListener(onChange)    // old browsers
+}
+
+navInitState()
 
 function toIsoDateStr(d) {
     return new Date(d.getTime() + (d.getTimezoneOffset() * -60000)).toISOString().substring(0, 19).replace('T', ', ');

@@ -33,7 +33,8 @@ ColumnLimit:     120
 SortIncludes:    false
 
 IndentPPDirectives: BeforeHash
-...
+
+---
 Language:        JavaScript
 BasedOnStyle:    LLVM
 
