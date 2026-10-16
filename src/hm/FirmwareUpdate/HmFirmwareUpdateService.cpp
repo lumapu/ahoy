@@ -761,10 +761,23 @@ void Service::sendNextPacket() {
     const bool importantTx =
         (mUpdater.attempt() > 1U) || (recordType == 0x10U) || (recordType == 0x11U) || (recordType == 0x01U);
     if (importantTx) {
-        Log.info(DebugPrint::Function::Inverter, "FW TX iv=%u row=%lu try=%u pkt=%02X len=%u final=%u",
-                 static_cast<unsigned>(mInverterId), static_cast<unsigned long>(mRowsCompleted + 1),
-                 static_cast<unsigned>(mUpdater.attempt()), packet.packetId,
-                 static_cast<unsigned>(packet.payloadLength), packet.finalPacket ? 1U : 0U);
+        if (Radio::Type::CMT == mRadio->getRadioType()) {
+            // Firmware packets use the CMT boot channel; TX has no RSSI.
+            String txInfo = mRadio->describeRxChannel(mRadio->firmwareBootChannel(), 0);
+            const int separator = txInfo.indexOf(" | ");
+            if (separator >= 0)
+                txInfo.remove(separator);
+            Log.info(DebugPrint::Function::Inverter,
+                     "FW TX %s | iv=%u row=%lu try=%u pkt=%02X len=%u final=%u",
+                     txInfo.c_str(), static_cast<unsigned>(mInverterId), static_cast<unsigned long>(mRowsCompleted + 1),
+                     static_cast<unsigned>(mUpdater.attempt()), packet.packetId,
+                     static_cast<unsigned>(packet.payloadLength), packet.finalPacket ? 1U : 0U);
+        } else {
+            Log.info(DebugPrint::Function::Inverter, "FW TX iv=%u row=%lu try=%u pkt=%02X len=%u final=%u",
+                     static_cast<unsigned>(mInverterId), static_cast<unsigned long>(mRowsCompleted + 1),
+                     static_cast<unsigned>(mUpdater.attempt()), packet.packetId,
+                     static_cast<unsigned>(packet.payloadLength), packet.finalPacket ? 1U : 0U);
+        }
     }
 
     if (!mRadio->sendFirmware(mInverter, packet.packetId, packet.payload.data(),
@@ -890,10 +903,20 @@ void Service::checkAck() {
                                     (waitingRecordType == 0x01) || (waitingAttempt > 1U) ||
                                     ((mRowsCompleted % 25UL) == 0UL);
                 if (logAck) {
-                    Log.info(DebugPrint::Function::Inverter, "FW RX ACK row=%lu type=%02X ch=%u dt=%lums attempt=%u",
-                             static_cast<unsigned long>(mRowsCompleted), static_cast<unsigned>(waitingRecordType),
-                             static_cast<unsigned>(p.ch), static_cast<unsigned long>(ackDtMs),
-                             static_cast<unsigned>(waitingAttempt));
+                    if (Radio::Type::CMT == mRadio->getRadioType()) {
+                        const String rxInfo = mRadio->describeRxChannel(p.ch, p.rssi);
+                        Log.info(DebugPrint::Function::Inverter,
+                                 "FW RX ACK %s | row=%lu type=%02X ch=%u dt=%lums attempt=%u",
+                                 rxInfo.c_str(), static_cast<unsigned long>(mRowsCompleted), static_cast<unsigned>(waitingRecordType),
+                                 static_cast<unsigned>(p.ch), static_cast<unsigned long>(ackDtMs),
+                                 static_cast<unsigned>(waitingAttempt));
+                    } else {
+                        Log.info(DebugPrint::Function::Inverter,
+                                 "FW RX ACK row=%lu type=%02X ch=%u dt=%lums attempt=%u",
+                                 static_cast<unsigned long>(mRowsCompleted), static_cast<unsigned>(waitingRecordType),
+                                 static_cast<unsigned>(p.ch), static_cast<unsigned long>(ackDtMs),
+                                 static_cast<unsigned>(waitingAttempt));
+                    }
                 }
 
                 if ((mRowsCompleted % 25UL) == 0UL) {
@@ -989,7 +1012,7 @@ void Service::checkAck() {
 
     if (Radio::Type::CMT == mRadio->getRadioType()) {
         if ((mUpdater.row().recordType == 0x11U) || (mUpdater.row().recordType == 0x10U)) {
-            static constexpr uint32_t CmtBootstrapRetryMs = 100UL;
+            static constexpr uint32_t CmtBootstrapRetryMs = 800UL;
             if (static_cast<uint32_t>(millis() - mPacketSentMs) >= CmtBootstrapRetryMs)
                 retryOrFail(Error::AckTimeout);
             return;
@@ -1049,34 +1072,19 @@ void Service::retryOrFail(Error timeoutError) {
         }
     }
 
-    if ((retryAttempt == 5U) && (mUpdater.row().recordType != 0x10U) && (mUpdater.row().recordType != 0x11U)) {
-        if (Radio::Type::CMT == mRadio->getRadioType()) {
-            const uint8_t targetCh = mInverter->getCmtFrequencyIndex();
-            Log.warn(DebugPrint::Function::Inverter, "FW CMT recovery ChannelChange row=%lu attempt=%u targetCh=%u",
-                     static_cast<unsigned long>(mRowsCompleted + 1), static_cast<unsigned>(retryAttempt),
-                     static_cast<unsigned>(targetCh));
-            if (!mRadio->switchFrequencyFromBootCh(mInverter, targetCh)) {
-                finish(State::Error, Error::SendFailed);
-                return;
-            }
-
-            delay(150);
-            mRadio->takeReceivedFrames();
-        }
-    }
-
     mRadio->takeReceivedFrames();
     mCmtRetryPacketOrder.clear();
 
     if ((Radio::Type::CMT == mRadio->getRadioType()) && (mUpdater.row().recordType == 0x00U)) {
         const auto& packets = mUpdater.packets();
         if (!packets.empty()) {
-            if (retryAttempt == 2U) {
+            if (retryAttempt <= 10U) {
+                // Repeat the final fragment first; retry the complete row only after that.
                 mCmtRetryPacketOrder.push_back(packets.size() - 1U);
-            } else if (retryAttempt >= 3U) {
-                for (size_t i = packets.size() - 1U; i > 0U; --i)
-                    mCmtRetryPacketOrder.push_back(i - 1U);
-                mCmtRetryPacketOrder.push_back(packets.size() - 1U);
+            } else {
+                // Full retransmits preserve the original packet order: 01, 02, 83.
+                for (size_t i = 0U; i < packets.size(); ++i)
+                    mCmtRetryPacketOrder.push_back(i);
             }
         }
     }
