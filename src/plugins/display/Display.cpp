@@ -318,9 +318,6 @@ void Display::onDataUpdate(std::map<DataManagement::SubscriptionTopic, DataManag
             case static_cast<uint8_t>(AhoyLib::InverterField::YieldTotal):
                 this->yieldTotal = point.value;
                 break;
-            case static_cast<uint8_t>(AhoyLib::InverterField::Rssi):
-                this->worstRssi = point.value;
-                break;
             case static_cast<uint8_t>(AhoyLib::InverterField::NumberOfActiveInverters):
                 this->numActiveInverters = point.value;
                 break;
@@ -333,8 +330,28 @@ void Display::DataScreen() {
     if (DISP_TYPE_T0_NONE == this->cfg->type)
         return;
 
-    if (0 == this->numActiveInverters)
-        worstRssi = -95; // worst value  possible
+    // Average valid per-inverter RX RSSI values locally for the OLED only.
+    // No new aggregate value is published to MQTT.
+    worstRssi = -95;
+    if (this->numActiveInverters > 0) {
+        const auto search = DataManagement::SubscriptionTopic::makeInverter(
+            DataManagement::SubscriptionTopic::ALL,
+            AhoyLib::InverterCategory::Status,
+            AhoyLib::InverterField::Rssi);
+        const uint32_t now = Timer.getTimestamp();
+        float rssiSum = 0.0f;
+        uint16_t rssiCount = 0;
+        Data.getAllData(search, [now, &rssiSum, &rssiCount](const DataManagement::SubscriptionTopic& topic,
+                                                            const DataManagement::DataPoint& point) {
+            (void)topic;
+            if (!point.isValid(now) || point.value > 0 || point.value < -100)
+                return;
+            rssiSum += point.value;
+            ++rssiCount;
+        });
+        if (rssiCount > 0)
+            worstRssi = static_cast<int8_t>(rssiSum / rssiCount);
+    }
 
     // prepare display data
     this->displayData.nrProducing     = this->numActiveInverters;

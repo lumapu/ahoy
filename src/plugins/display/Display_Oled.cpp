@@ -200,7 +200,10 @@ void DisplayOled::render() {
 
 // four bars (1..4 px wide) stacked bottom up, growing towards the screen center
 void DisplayOled::drawBars(int16_t x, int16_t y, int8_t dBm, bool growLeft) {
-    const uint8_t active = (dBm > -50) ? 4 : (dBm > -60) ? 3 : (dBm > -70) ? 2 : (dBm > -80) ? 1 : 0;
+    // RX RSSI (right): thresholds adapted for CMT/NRF reception; keep WiFi unchanged.
+    const uint8_t active = growLeft
+        ? ((dBm >= -55) ? 4 : (dBm >= -65) ? 3 : (dBm >= -75) ? 2 : (dBm >= -85) ? 1 : 0)
+        : ((dBm > -50) ? 4 : (dBm > -60) ? 3 : (dBm > -70) ? 2 : (dBm > -80) ? 1 : 0);
 
     for (uint8_t i = 0; i < active; i++) {
         const int16_t w = i + 1;

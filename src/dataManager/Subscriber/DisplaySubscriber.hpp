@@ -71,8 +71,8 @@ class DisplaySubscriber : public IDataSubscriber {
                     static_cast<uint8_t>(AhoyLib::InverterCategory::Total),
                     static_cast<uint8_t>(AhoyLib::InverterField::YieldTotal),
                     SubscriptionTopic::ALL),
-                SubscriptionTopic(
-                    SubscriptionTopic::Category::InverterSum,
+                    SubscriptionTopic(
+                    SubscriptionTopic::Category::Inverter,
                     static_cast<uint8_t>(AhoyLib::InverterCategory::Status),
                     static_cast<uint8_t>(AhoyLib::InverterField::Rssi),
                     SubscriptionTopic::ALL),
