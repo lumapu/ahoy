@@ -999,6 +999,8 @@ svg {
         transform: translateY(-50%);
         cursor: pointer;
         transition: opacity .2s ease;
+        opacity: 0;
+        pointer-events: none;
         bottom: 0px;
         right: -11px;
         width: 30px;
@@ -1011,7 +1013,7 @@ svg {
         background-color: var(--primary-hover);
     }
 
-    /* collapsed (manual and auto): icons only, notch only while the mouse is over the menu */
+    /* collapsed (manual and auto): icons only */
     html.nav-mini #nav, html.nav-mini #nav_list {
         width: 60px;
     }
@@ -1037,12 +1039,7 @@ svg {
         pointer-events: none;
     }
 
-    html.nav-mini:not(.nav-auto) #nav_toggle {
-        opacity: 0;
-        pointer-events: none;
-    }
-
-    html.nav-mini #nav_list:hover #nav_toggle {
+    #nav_list:hover #nav_toggle {
         opacity: 1;
         pointer-events: auto;
     }
