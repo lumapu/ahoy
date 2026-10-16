@@ -85,13 +85,11 @@ const iconLogin = [
 ]
 
 const iconNavCollapse = [
-    "M8.354 1.646a.5.5 0 0 1 0 .708L2.707 8l5.647 5.646a.5.5 0 0 1-.708.708l-6-6a.5.5 0 0 1 0-.708l6-6a.5.5 0 0 1 .708 0z",
-    "M12.354 1.646a.5.5 0 0 1 0 .708L6.707 8l5.647 5.646a.5.5 0 0 1-.708.708l-6-6a.5.5 0 0 1 0-.708l6-6a.5.5 0 0 1 .708 0z"
+    "M11.354 1.646a.5.5 0 0 1 0 .708L5.707 8l5.647 5.646a.5.5 0 0 1-.708.708l-6-6a.5.5 0 0 1 0-.708l6-6a.5.5 0 0 1 .708 0z"
 ]
 
 const iconNavExpand = [
-    "M3.646 1.646a.5.5 0 0 1 .708 0l6 6a.5.5 0 0 1 0 .708l-6 6a.5.5 0 0 1-.708-.708L9.293 8 3.646 2.354a.5.5 0 0 1 0-.708z",
-    "M7.646 1.646a.5.5 0 0 1 .708 0l6 6a.5.5 0 0 1 0 .708l-6 6a.5.5 0 0 1-.708-.708L13.293 8 7.646 2.354a.5.5 0 0 1 0-.708z"
+    "M4.646 1.646a.5.5 0 0 1 .708 0l6 6a.5.5 0 0 1 0 .708l-6 6a.5.5 0 0 1-.708-.708L10.293 8 4.646 2.354a.5.5 0 0 1 0-.708z"
 ]
 
 const iconUpdate = [
@@ -462,10 +460,10 @@ function navApplyState() {
         }
     }
 
-    const btn = document.getElementById("nav_toggle_btn")
+    const btn = document.getElementById("nav_toggle")
     if(null !== btn) {
         btn.replaceChildren(
-            mlNs("svg", {viewBox: "0 0 16 16", width: 20, height: 20, style: "fill: #fff;"},
+            mlNs("svg", {viewBox: "0 0 16 16", width: 14, height: 14, style: "fill: #fff;"},
                 getSvgPathes(navManual ? iconNavExpand : iconNavCollapse))
         )
     }
@@ -497,9 +495,7 @@ function navInitUi() {
         return
     navUiReady = true
 
-    list.appendChild(ml("div", {id: "nav_toggle"},
-        ml("a", {id: "nav_toggle_btn", href: "javascript:void(0)", onclick: navToggleManual})
-    ))
+    list.appendChild(ml("a", {id: "nav_toggle", href: "javascript:void(0)", onclick: navToggleManual}))
 
     // the logo/name block in the header belongs to the menu, too
     const els = [list, document.getElementById("nav")]

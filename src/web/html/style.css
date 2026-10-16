@@ -2,6 +2,7 @@
 Ahoy, https://ahoydtu.de
 Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
 */
+
 * {
     box-sizing: border-box;
     margin: 0;
@@ -18,15 +19,6 @@ body {
     padding: 0;
     background-color: var(--bg2);
     color: var(--fg);
-}
-
-h1 {
-    font-weight: normal;
-    color: var(--fg);
-    margin-bottom: 2rem;
-    padding-left: 0.5rem;
-    font-size: 14pt;
-    text-transform: uppercase;
 }
 
 h2 {
@@ -116,6 +108,7 @@ a {
 }
 
 /* navigation */
+
 #nav .burger {
     padding: 15px;
     display: block;
@@ -131,19 +124,7 @@ a {
     border-radius: 2px;
 }
 
-#nav .name {
-    display: none;
-}
-
-#nav_list_inner .active {
-    background-color: var(--nav-active);
-}
-
-.mobile {
-    display: none;
-}
-
-#settings_sel {
+#nav .name, .mobile, #settings_sel {
     display: none;
 }
 
@@ -160,7 +141,7 @@ a {
     overflow: auto;
 }
 
-#nav_list a {
+#nav_list_inner a {
     color: #fff;
     font-size: 13pt;
     padding: 14px 20px;
@@ -168,12 +149,16 @@ a {
     align-items: center;
 }
 
-#nav_list a:hover {
-    background-color: var(--primary-hover) !important;
+#nav_list_inner a:hover {
+    background-color: var(--primary-hover);
     cursor: pointer;
 }
 
-#nav_list a svg {
+#nav_list_inner .active {
+    background-color: var(--nav-active);
+}
+
+#nav_list_inner a svg {
     margin-right: 0.75rem;
 }
 
@@ -188,23 +173,28 @@ a {
     padding: 0;
 }
 
-#nav_list li.title a {
-    padding: 18px 20px !important;
-    border-bottom: 1px solid #666;
-}
-
 #version {
-    align-items: flex-end;
     flex-grow: 1;
     display: flex;
+    align-items: flex-end;
+    overflow: hidden;
+    padding: 0 20px 12px;
+    color: #999;
+    font-size: 9pt;
+    line-height: 1.5;
+    white-space: nowrap;
 }
 
-#version a {
-    color: #aaa;
-    font-size: 11pt;
+#version a, #version a:hover {
+    color: inherit;
+}
+
+#nav_toggle {
+    display: none;
 }
 
 /* lists */
+
 .box-li:hover {
     border-color: var(--primary);
     background-color: var(--primary);
@@ -219,7 +209,6 @@ a {
     cursor: pointer;
 }
 
-
 input[type="button"], input[type="submit"] {
     background-color: var(--primary);
     color: #fff;
@@ -229,7 +218,6 @@ input[type="button"], input[type="submit"] {
     text-transform: uppercase;
     cursor: pointer;
 }
-
 
 input[type="text"], input[type="password"], input[type="number"], input[type="file"], select {
     width: 100%;
@@ -365,8 +353,8 @@ label.checkbox.console {
     mask-composite: subtract;
     animation: l3 1s infinite linear;
 }
-@keyframes l3 {to{transform: rotate(1turn)}}
 
+@keyframes l3 {to{transform: rotate(1turn)}}
 
 .dots {
     width: 60px;
@@ -379,6 +367,7 @@ label.checkbox.console {
     background-size: calc(100%/3) 100%;
     animation: l7 1s infinite linear;
 }
+
 @keyframes l7 {
     33%{background-size:calc(100%/3) 0%  ,calc(100%/3) 100%,calc(100%/3) 100%}
     50%{background-size:calc(100%/3) 100%,calc(100%/3) 0%  ,calc(100%/3) 100%}
@@ -612,10 +601,6 @@ button.close {
     padding: 0.5rem;
 }
 
-.console-ctrl {
-    margin: 0 0.7rem 0.7rem
-}
-
 .ts, .func {
     color: #aaa;
 }
@@ -627,14 +612,6 @@ button.close {
 
 .mono {
     font-family: monospace;
-}
-
-.con-btns {
-    position: absolute;
-    right: 50px;
-    top: 85px;
-    display: grid;
-    gap: 13px;
 }
 
 .con-btn {
@@ -672,14 +649,6 @@ button.close {
     gap: 0.6rem;
 }
 
-svg.icon {
-    vertical-align: middle;
-    display: inline-block;
-    margin-top:-4x;
-    padding: 5px 7px 5px 0;
-    flex-shrink: 0;
-}
-
 .icon-info {
     fill: var(--info);
 }
@@ -690,14 +659,6 @@ svg.icon {
 
 .icon-success {
     fill: var(--success);
-}
-
-.icon-fg {
-    fill: var(--fg);
-}
-
-.icon-fg2 {
-    fill: var(--fg2);
 }
 
 .hide {
@@ -719,15 +680,6 @@ svg {
     flex-shrink: 0;
 }
 
-div.chartDivContainer {
-    padding: 1px;
-    margin: 1px;
-}
-
-div.chartdivContainer span {
-    color: var(--fg2);
-}
-
 .chart-info {
     display: flex;
     justify-content: space-around;
@@ -740,16 +692,19 @@ div.chartdivContainer span {
     gap: 6px;
     flex-wrap: wrap;
 }
+
 .chart-info-item {
     text-align: center;
     padding: 4px 12px;
     min-width: 90px;
 }
+
 .chart-info-label {
     color: #666;
     font-size: 11px;
     margin-bottom: 4px;
 }
+
 .chart-info-value {
     font-weight: bold;
     font-size: 16px;
@@ -759,13 +714,6 @@ div.chartdivContainer span {
 .grid-3 {
     display: grid;
     grid-template-columns: repeat(3, auto);
-    gap: 0.75rem 0.5rem;
-    margin: 0 0.5rem;
-}
-
-.grid-4 {
-    display: grid;
-    grid-template-columns: repeat(4, auto);
     gap: 0.75rem 0.5rem;
     margin: 0 0.5rem;
 }
@@ -798,10 +746,6 @@ div.chartdivContainer span {
 
 .grow {
     flex-grow: 1;
-}
-
-.pointer {
-    cursor: pointer;
 }
 
 .tooltip:hover {
@@ -940,16 +884,6 @@ div.chartdivContainer span {
     color: var(--fg2) !important ;
 }
 
-.ts-h {
-    background-color: var(--ts-head);
-    color: var(--fg2);
-}
-
-.ts-bg {
-    background-color: var(--ts-bg);
-    color: var(--fg2);
-}
-
 .hr {
     border-top: 1px solid var(--fg2);
     margin: 1rem 0 1rem;
@@ -1005,16 +939,13 @@ div.chartdivContainer span {
     color: #000;
 }
 
+/* desktop layout, menu collapsible (auto: up to 1024px, above: user choice) */
 @media only screen and (min-width: 678px) {
-    #nav_list {
-        position: initial;
+    .mobile {
+        display: flex;
     }
 
-    #nav .burger {
-        display: none;
-    }
-
-    .dashboard {
+    .dashboard, #nav .burger {
         display: none;
     }
 
@@ -1026,106 +957,99 @@ div.chartdivContainer span {
         grid-template-columns: auto auto auto auto 1fr !important;
     }
 
+    #nav, #nav_list {
+        transition: width .2s ease;
+    }
+
     #nav {
         flex-shrink: 0;
         width: 250px;
     }
 
-    #nav .name, .mobile {
-        display: flex;
+    #nav_list {
+        position: relative;
     }
 
-    #container {
-        display: flex;
-        flex-direction: row;
+    #nav .name {
+        display: block;
+        border-bottom: 1px solid #666;
     }
 
-    div.name {
-        display:block !important;
-        border-bottom:1px solid #666;
+    #nav .name:hover {
+        background-color: var(--primary-hover) !important;
+        cursor: pointer;
     }
 
-    div.name a, div.name a:visited {
-        color:#fff;
-        text-decoration:none;
+    #nav .name a {
+        display: block;
+        color: #fff;
         margin-left: 5px;
         padding: 14px 0 14px 15px;
-        display: block;
     }
 
-    div.name svg {
+    #nav .name svg {
         margin-right: 0.75rem;
     }
 
-    div.name:hover {
-        background-color:var(--primary-hover) !important;
-        cursor:pointer;
-    }
-}
-
-
-/* collapsible navigation */
-#nav_toggle {
-    display: none;
-}
-
-@media only screen and (min-width: 678px) {
-    #nav, #nav_list {
-        transition: width .2s ease;
-    }
-
     #nav_toggle {
-        display: block;
-        border-top: 1px solid #666;
-    }
-
-    /* collapsed (manual and auto): only icons are visible */
-    html.nav-mini #nav,
-    html.nav-mini #nav_list {
-        width: 60px;
-    }
-
-    html.nav-mini #nav_list a,
-    html.nav-mini #nav .name a {
-        white-space: nowrap;
-        overflow: hidden;
-    }
-
-    html.nav-mini #nav_list a span,
-    html.nav-mini #nav .name a span {
-        opacity: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        position: absolute;
+        transform: translateY(-50%);
+        cursor: pointer;
         transition: opacity .2s ease;
+        bottom: 0px;
+        right: -11px;
+        width: 30px;
+        height: 46px;
+        border-radius: 40px;
+        background-color: var(--nav-bg);
+    }
+
+    #nav_toggle:hover {
+        background-color: var(--primary-hover);
+    }
+
+    /* collapsed (manual and auto): icons only, notch only while the mouse is over the menu */
+    html.nav-mini #nav, html.nav-mini #nav_list {
+        width: 60px;
     }
 
     html.nav-mini #nav_list_inner {
         overflow-x: hidden;
     }
 
-    html.nav-mini #version {
+    html.nav-mini #nav .name a, html.nav-mini #nav_list_inner a {
+        white-space: nowrap;
         overflow: hidden;
     }
 
-    html.nav-mini #version ul {
-        opacity: 0;
-        white-space: nowrap;
-        pointer-events: none;
+    #nav .name span, #nav_list_inner span, #version {
         transition: opacity .2s ease;
     }
 
-    /* auto hide, show on hover */
+    html.nav-mini #nav .name span, html.nav-mini #nav_list_inner span, html.nav-mini #version {
+        opacity: 0;
+    }
+
+    html.nav-mini #version {
+        pointer-events: none;
+    }
+
+    html.nav-mini:not(.nav-auto) #nav_toggle {
+        opacity: 0;
+        pointer-events: none;
+    }
+
+    html.nav-mini #nav_list:hover #nav_toggle {
+        opacity: 1;
+        pointer-events: auto;
+    }
+
+    /* auto: 60px strip, opens as overlay on hover (class nav-open is set by api.js) */
     html.nav-auto #nav_toggle {
         display: none;
-    }
-
-    html.nav-auto #nav_list {
-        position: relative;
-        z-index: 999;
-    }
-
-    html.nav-auto #nav_list > * {
-        width: 60px;
-        background-color: var(--nav-bg);
-        transition: width .2s ease;
     }
 
     html.nav-auto #nav {
@@ -1137,45 +1061,27 @@ div.chartdivContainer span {
         position: absolute;
         top: 0;
         left: 0;
-        width: 60px;
         overflow: hidden;
+    }
+
+    html.nav-auto #nav .name, html.nav-auto #nav_list_inner, html.nav-auto #version {
+        width: 60px;
         background-color: var(--nav-bg);
-        transition: width .2s ease;
+        transition: width .2s ease, opacity .2s ease;
     }
 
-    html.nav-auto.nav-open #nav_list > *,
-    html.nav-auto.nav-open #nav .name {
+    html.nav-open #nav .name, html.nav-open #nav_list_inner, html.nav-open #version {
         width: 250px;
-    }
-
-    html.nav-auto.nav-open #nav_list_inner,
-    html.nav-auto.nav-open #version,
-    html.nav-auto.nav-open #nav .name {
         box-shadow: 6px 0 8px -4px rgba(0, 0, 0, .45);
     }
 
-    html.nav-auto.nav-open #nav_list a span,
-    html.nav-auto.nav-open #nav .name a span,
-    html.nav-auto.nav-open #version ul {
+    html.nav-open #nav .name span, html.nav-open #nav_list_inner span, html.nav-open #version {
         opacity: 1;
-    }
-
-    html.nav-auto.nav-open #version ul {
         pointer-events: auto;
     }
 }
 
 @media(max-width: 585.98px) {
-    .con-btns {
-        right: 10px;
-        top: 60px;
-    }
-
-    .console-ctrl {
-        margin: 0.5rem
-    }
-
-
     #wrapper {
         margin: 0;
         border-radius: 0;
@@ -1195,6 +1101,7 @@ div.chartdivContainer span {
 }
 
 /* flex grid layout */
+
 .a-c {
     align-self: center;
 }
@@ -1209,11 +1116,10 @@ div.chartdivContainer span {
 }
 
 .row { display: flex; max-width: 100%; flex-wrap: wrap; }
+
 .col { flex: 1 0 0%; }
 
-.col-1, .col-2, .col-3, .col-4,
-.col-5, .col-6, .col-7, .col-8,
-.col-9, .col-10, .col-11, .col-12 { flex: 0 0 auto; }
+.col-1, .col-2, .col-3, .col-4, .col-5, .col-6, .col-7, .col-8, .col-9, .col-10, .col-11, .col-12 { flex: 0 0 auto; }
 
 .col-1 { width: 8.333333333%; }
 .col-2 { width: 16.66666667%; }
@@ -1280,11 +1186,8 @@ div.chartdivContainer span {
     padding-right: 0.5rem;
 }
 
-*, ::after, ::before {
-    box-sizing: border-box;
-}
-
 /* md */
+
 @media(max-width: 832px) {
     .col-md-0 { display: none; }
     .col-md-1 { width: 8.333333333%; }
@@ -1300,7 +1203,7 @@ div.chartdivContainer span {
     .col-md-11 { width: 91.66666667%; }
     .col-md-12 { width: 100%; }
 
-    .chart-info{
+    .chart-info {
         justify-content: space-between;
         padding:8px 6px;
         font-size:13px;
@@ -1308,22 +1211,23 @@ div.chartdivContainer span {
         flex-wrap:nowrap;
     }
 
-    .chart-info-item{
+    .chart-info-item {
         padding:2px 4px;
         min-width:0;
         flex:1 1 0;
     }
 
-    .chart-info-label{
+    .chart-info-label {
         font-size:10px;
     }
 
-    .chart-info-value{
+    .chart-info-value {
         font-size:14px;
     }
 }
 
 /* sm */
+
 @media(max-width: 586px) {
     .col-sm-0 { display: none; }
     .col-sm-1 { width: 8.333333333%; }
