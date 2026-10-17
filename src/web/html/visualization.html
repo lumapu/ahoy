@@ -130,11 +130,12 @@ Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
                 return
 
             let iv = state.ivList[id]
-            e.replaceChildren(
+            const off = (0 == state.inverters[id].Status.PowerState) ? " iv-dis" : ""
+            e.replaceChildren(ml("div", { class: "card" + off }, [
                 header(iv, state.inverters[id]),
                 body(iv, state.inverters[id]),
                 channels(iv, state.inverters[id])
-            )
+            ]))
             tick()
             collapse(id)
         }
@@ -159,43 +160,41 @@ Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
 
             state.lastSuccess[iv.id] = val.Status.LastHeartbeat_ts
             let lastSuccessStr = (val.Status.LastHeartbeat_ts == 0) ? "n/a" : toIsoDateStr(new Date((val.Status.LastHeartbeat_ts) * 1000))
-            let dis = (0 == val.Status.PowerState) ? " iv-dis" : ""
             let alarmCnt = (val.Status.AlarmId < 11) ? String(val.Status.AlarmId - 1) : ""
-            let alarmBadge = (val.Status.AlarmId > 1) ? ml("div", { class: "cnt" + dis }, alarmCnt) : ml("b", {})
+            let alarmBadge = (val.Status.AlarmId > 1) ? ml("div", { class: "cnt" }, alarmCnt) : ml("b", {})
 
-            return ml("div", { class: "p-2 mb-1 row iv-h" + dis, style: "justify-content: space-between; margin-left: 0.5rem; margin-right: 0.5rem;" }, [
-                ml("div", { class: "a-c" }, iv.name),
+            return ml("div", { class: "card-h" }, [
+                ml("div", { class: "card-name" }, iv.name),
                 ml("div", { class: "row col-sm-0" }, [
-                    ml("div", { class: "a-c col-md-0" }, mlNs("svg", { viewBox: "0 0 16 16", width: 24, height: 24, style: "fill: #fff;" }, getSvgPathes((val.Status.PowerState == 5) ? iconSnooze : iconClock))),
+                    ml("div", { class: "a-c col-md-0" }, mlNs("svg", { viewBox: "0 0 16 16", width: 24, height: 24 }, getSvgPathes((val.Status.PowerState == 5) ? iconSnooze : iconClock))),
                     ml("div", { class: "a-c tooltip", data: lastSuccessStr, id: "last" + iv.id })
                 ]),
                 ml("div", { class: "row col-sm-0 col-md-0 tooltip", data: ("Max: " + String(maxTemp) + t.innerText + "\n" + maxTempDate) }, [
-                    ml("div", { class: "a-c" }, mlNs("svg", { viewBox: "0 0 16 16", width: 24, height: 24, style: "fill: #fff;" }, getSvgPathes(iconTemp))),
+                    ml("div", { class: "a-c" }, mlNs("svg", { viewBox: "0 0 16 16", width: 24, height: 24 }, getSvgPathes(iconTemp))),
                     ml("div", { class: "a-c" }, String(temp) + t.innerText)
                 ]),
                 ml("div", { class: "flex" }, [
-                    ml("div", { class: "row iv-btn" + dis, onclick: () => { limitModal(iv) } }, [
-                        ml("div", { class: "a-c" }, mlNs("svg", { viewBox: "0 0 16 16", width: 24, height: 24, style: "fill: #fff;" }, getSvgPathes(iconLimit))),
+                    ml("div", { class: "row iv-btn", onclick: () => { limitModal(iv) } }, [
+                        ml("div", { class: "a-c" }, mlNs("svg", { viewBox: "0 0 16 16", width: 24, height: 24 }, getSvgPathes(iconLimit))),
                         ml("div", { class: "a-c" }, pwrLimit)
                     ]),
-                    ml("div", { class: "iv-btn" + dis, onclick: () => { getAjax("/api/inverter/alarm/" + iv.id, parseIvAlarm) } }, [
-                        mlNs("svg", { viewBox: "0 0 16 16", width: 24, height: 24, style: "fill: #fff;" }, getSvgPathes(iconBell)),
+                    ml("div", { class: "iv-btn", onclick: () => { getAjax("/api/inverter/alarm/" + iv.id, parseIvAlarm) } }, [
+                        mlNs("svg", { viewBox: "0 0 16 16", width: 24, height: 24 }, getSvgPathes(iconBell)),
                         alarmBadge
                     ]),
                     ml("div", {
-                        class: "iv-btn" + dis, onclick: () => {
+                        class: "iv-btn", onclick: () => {
                             getAjax("/api/inverter/info/" + iv.id, (obj) => {
                                 parseIvInfo(iv, obj)
                             })
                         }
-                    }, mlNs("svg", { viewBox: "0 0 16 16", width: 24, height: 24, style: "fill: #fff;" }, getSvgPathes(iconStat)))
+                    }, mlNs("svg", { viewBox: "0 0 16 16", width: 24, height: 24 }, getSvgPathes(iconStat)))
                 ])
             ])
         }
 
         function body(iv, val) {
             let ts_max_ac_pwr = val.Ac.MaxPower_ts
-            let dis = (0 == val.Status.PowerState) ? " iv-dis" : ""
             let maxAcPwrDate = (ts_max_ac_pwr) ? toIsoDateStr(new Date(ts_max_ac_pwr * 1000)) : "n/a"
             let t = ml("span", {}, "&nbsp;&deg;C")
 
@@ -207,12 +206,12 @@ Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
             let voltage = has3phaseAc ? (val.Ac.Voltage_1N + " / " + val.Ac.Voltage_2N + " / " + val.Ac.Voltage_3N) : val.Ac.Voltage
             let current = has3phaseAc ? (val.Ac.Current_1 + " / " + val.Ac.Current_2 + " / " + val.Ac.Current_3) : val.Ac.Current
 
-            return ml("div", { class: "p-2 iv-bg" + dis, style: "margin-left: 0.5rem; margin-right: 0.5rem; position: relative;" }, [
+            return ml("div", { style: "position: relative;" }, [
                 ml("div", { class: "row" }, [
                     numBig(val.Ac.Power, "W", "{#AC_POWER}", "4 col-sm-6"),
                     numBig(val.Total.YieldDay, "Wh", "{#YIELD_DAY}", "4 col-sm-6"),
                     numBig(val.Total.YieldTotal, "kWh", "{#YIELD_TOTAL}", "4 col-sm-6"),
-                    ml("div", { class: "excol", onclick: () => { collapse(iv.id, true) } }, mlNs("svg", { id: "excol" + iv.id, viewBox: "0 0 16 16", width: 24, height: 24, style: "fill: #fff;" }, getSvgPathes(iconExpand)))
+                    ml("div", { class: "excol", onclick: () => { collapse(iv.id, true) } }, mlNs("svg", { id: "excol" + iv.id, viewBox: "0 0 16 16", width: 24, height: 24 }, getSvgPathes(iconExpand)))
                 ]),
                 ml("div", { class: "hr row collapsible" + iv.id }),
                 ml("div", { class: "row mt-1 collapsible" + iv.id }, [
@@ -232,7 +231,6 @@ Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
         }
 
         function channels(iv, val) {
-            let dis = (0 == val.Status.PowerState) ? " iv-dis" : ""
             let ch = []
             for (let i = 0; i < iv.channels; i++) {
                 const key = 'Dc' + String(i + 1)
@@ -242,7 +240,7 @@ Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
                     name = "DC CHANNEL " + (i + 1)
                 if (state.ivList[iv.id].ch_max_pwr[i] > 0)
                     ch.push(ml("div", { class: "col-3 col-md-6 mt-2" }, [
-                        ml("div", { class: "p-2 ch-bg" + dis }, [
+                        ml("div", { class: "p-2 ch-bg" }, [
                             ml("div", { class: "row ah-c ch-h mb-2" }, ml("div", { class: "col" }, name)),
                             ml("div", { class: "row" }, [
                                 number(channel.Power, "W", "{#DC_POWER}", false),
@@ -284,9 +282,10 @@ Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
             }
 
             const maxAcPwrDate = (state.inverters.total.Ac.MaxPower_ts) ? toIsoDateStr(new Date(state.inverters.total.Ac.MaxPower_ts * 1000)) : "n/a"
-            document.getElementById("total").replaceChildren(
-                ml("div", { class: "p-2 mb-1 row total-h", style: "margin-left: 0.5rem; margin-right: 0.5rem;" }, ml("div", { class: "a-c" }, "{#TOTAL}")),
-                ml("div", { class: "p-2 total-bg", style: "margin-left: 0.5rem; margin-right: 0.5rem;" }, [
+            const off = (0 == total.ActiveInverters) ? "-dis" : ""
+            document.getElementById("total").replaceChildren(ml("div", { class: "card card-total" + off }, [
+                ml("div", { class: "card-h" }, ml("div", { class: "card-name" }, "{#TOTAL}")),
+                ml("div", {}, [
                     ml("div", { class: "row" }, [
                         numBig(total.AcPower, "W", "{#AC_POWER}", "4 col-sm-6"),
                         numBig(total.YieldDay, "Wh", "{#YIELD_DAY}", "4 col-sm-6"),
@@ -300,7 +299,7 @@ Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
                         number(total.ActiveInverters, "", "{#ACTIVE_INVERTERS}")
                     ])
                 ])
-            )
+            ]))
         }
 
         function numBig(val, unit, des, c) {
@@ -308,7 +307,7 @@ Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
                 ml("div", { class: "row" },
                     ml("div", { class: "col" }, [
                         ml("span", { class: "fs-4 fs-sm-6" }, String(Math.round(val * 100) / 100)),
-                        ml("span", { class: "fs-7 fs-sm-7" }, unit)
+                        ml("span", { class: "fs-7 fs-sm-7 unit" }, unit)
                     ])
                 ),
                 numDes(des)
@@ -323,7 +322,7 @@ Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
                 ml("div", { class: "row" },
                     ml("div", { class: "col" }, [
                         ml("span", { class: "fs-7 fs-sm-6" }, newVal),
-                        ml("span", { class: "fs-8" }, unit)
+                        ml("span", { class: "fs-8 unit" }, unit)
                     ])
                 ),
                 numDes(des)
@@ -333,7 +332,7 @@ Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
         function numDes(des) {
             return ml("div", { class: "row" },
                 ml("div", { class: "col" },
-                    ml("span", { class: "fs-9" }, des)
+                    ml("span", { class: "fs-9 des" }, des)
                 )
             )
         }

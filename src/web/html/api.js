@@ -46,8 +46,7 @@ const iconGear = [
 ];
 
 const iconDel = [
-    "M8 15A7 7 0 1 1 8 1a7 7 0 0 1 0 14zm0 1A8 8 0 1 0 8 0a8 8 0 0 0 0 16z",
-    "M4.646 4.646a.5.5 0 0 1 .708 0L8 7.293l2.646-2.647a.5.5 0 0 1 .708.708L8.707 8l2.647 2.646a.5.5 0 0 1-.708.708L8 8.707l-2.646 2.647a.5.5 0 0 1-.708-.708L7.293 8 4.646 5.354a.5.5 0 0 1 0-.708z"
+    "M2.146 2.854a.5.5 0 1 1 .708-.708L8 7.293l5.146-5.147a.5.5 0 0 1 .708.708L8.707 8l5.147 5.146a.5.5 0 0 1-.708.708L8 8.707l-5.146 5.147a.5.5 0 0 1-.708-.708L7.293 8z"
 ];
 
 const iconEyeSlash = [
@@ -216,16 +215,16 @@ const iconCashflow = [
 
 const dateOpts = { year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit' }
 
- /**
- * GENERIC FUNCTIONS
- */
+/**
+* GENERIC FUNCTIONS
+*/
 function ml(tagName, ...args) {
     var el = document.createElement(tagName);
-    if(args[0]) {
-        for(var name in args[0]) {
-            if(args[0][name] === undefined || args[0][name] === null)
+    if (args[0]) {
+        for (var name in args[0]) {
+            if (args[0][name] === undefined || args[0][name] === null)
                 continue;
-            if(name.indexOf("on") === 0) {
+            if (name.indexOf("on") === 0) {
                 el.addEventListener(name.substr(2).toLowerCase(), args[0][name], false)
             } else {
                 el.setAttribute(name, args[0][name]);
@@ -240,11 +239,11 @@ function ml(tagName, ...args) {
 
 function mlNs(tagName, ...args) {
     var el = document.createElementNS("http://www.w3.org/2000/svg", tagName);
-    if(args[0]) {
-        for(var name in args[0]) {
-            if(args[0][name] === undefined || args[0][name] === null)
+    if (args[0]) {
+        for (var name in args[0]) {
+            if (args[0][name] === undefined || args[0][name] === null)
                 continue;
-            if(name.indexOf("on") === 0) {
+            if (name.indexOf("on") === 0) {
                 el.addEventListener(name.substr(2).toLowerCase(), args[0][name], false)
             } else {
                 el.setAttribute(name, args[0][name]);
@@ -261,15 +260,15 @@ function nester(el, n) {
     if (typeof n === "string") {
         el.innerHTML = n;
     } else if (n instanceof Array) {
-        for(var i = 0; i < n.length; i++) {
+        for (var i = 0; i < n.length; i++) {
             if (typeof n[i] === "string") {
                 var t = document.createTextNode(n[i]);
                 el.appendChild(t);
-            } else if (n[i] instanceof Node){
+            } else if (n[i] instanceof Node) {
                 el.appendChild(n[i]);
             }
         }
-    } else if (n instanceof Node){
+    } else if (n instanceof Node) {
         el.appendChild(n)
     }
     return el;
@@ -281,32 +280,48 @@ function api(url, cmd, data, cb) {
 
 function pageSettings(obj, title) {
     document.getElementById("name").replaceChildren(
-        mlNs("svg", {viewBox: "0 0 16 16", width: 20, height: 20, style: "fill: #fff;"}, getSvgPathes(iconSun)),
+        mlNs("svg", { viewBox: "0 0 16 16", width: 20, height: 20, style: "fill: #fff;" }, getSvgPathes(iconSun)),
         ml("span", {}, "AhoyDTU")
     )
 
     parseNav(obj)
 
-    let s = 32
-    var icon = iconWifi3
-    if(obj.wired)
+    let icon = iconWifi3
+    let state = "ok"
+    if (obj.wired)
         icon = iconEth
-    else if(obj.wifi_rssi <= -80)
+    else if (obj.wifi_rssi <= -80) {
         icon = iconWifi1
-    else if(obj.wifi_rssi <= -70)
+        state = "err"
+    } else if (obj.wifi_rssi <= -70) {
         icon = iconWifi2
-    document.getElementById("wifiicon").replaceChildren(
-        mlNs("svg", {viewBox: "0 0 16 16", width: 32, height: 32, style: "fill: #fff;"}, getSvgPathes(icon))
-    )
+        state = "warn"
+    }
+    setStatus("net", icon, state, obj.wired ? "Ethernet" : "WiFi " + obj.wifi_rssi + " dBm")
 
     document.title = obj.host + " - " + decode(title)
     document.getElementById("page").innerHTML = title
 }
 
+function setStatus(id, icon, state = "", title = "") {
+    const bar = document.getElementById("status")
+    if (null === bar)
+        return
+
+    let el = document.getElementById("st_" + id)
+    if (null === el) {
+        el = ml("div", { id: "st_" + id })
+        bar.appendChild(el)
+    }
+    el.className = "status-icon " + state
+    el.title = title
+    el.replaceChildren(mlNs("svg", { viewBox: "0 0 16 16", width: 28, height: 28 }, getSvgPathes(icon)))
+}
+
 function parseNav(obj) {
     let lastSep = false
     let li = []
-    for(let e of [
+    for (let e of [
         ["index", "{#NAV_DASHBOARD}", iconSun, 0x01],
         ["live", "{#NAV_LIVE}", iconLive, 0x02],
         /*IF_ENABLE_PLUGIN_POWERMETER*/
@@ -341,59 +356,59 @@ function parseNav(obj) {
         ["#", "Custom Link", iconExternal],
         ["login", "Login", iconLogin]
     ]) {
-        if(e[0] === "#") {
-            if(obj.cst_lnk.length == 0)
+        if (e[0] === "#") {
+            if (obj.cst_lnk.length == 0)
                 continue
             else {
-                li.push(ml("li", {class: "sep"}))
+                li.push(ml("li", { class: "sep" }))
                 e[0] = obj.cst_lnk
                 e[1] = obj.cst_lnk_txt
             }
         }
 
-        if(e[0] === "-") {
-            if(!lastSep)
-                li.push(ml("li", {class: "sep"}))
+        if (e[0] === "-") {
+            if (!lastSep)
+                li.push(ml("li", { class: "sep" }))
             lastSep = true
-        } else if(e[0].substr(0, 4) === "http") {
-            li.push(ml("li", {}, ml("a", {href: e[0], target: "_blank"},[
-                mlNs("svg", {viewBox: "0 0 16 16", width: 20, height: 20, style: "fill: #fff;"}, getSvgPathes(e[2])),
+        } else if (e[0].substr(0, 4) === "http") {
+            li.push(ml("li", {}, ml("a", { href: e[0], target: "_blank" }, [
+                mlNs("svg", { viewBox: "0 0 16 16", width: 20, height: 20, style: "fill: #fff;" }, getSvgPathes(e[2])),
                 ml("span", {}, String(e[1]))
             ])))
             lastSep = false
         } else {
-            if(e[0] === "login") {
-                if(!obj.menu_protEn)
+            if (e[0] === "login") {
+                if (!obj.menu_protEn)
                     continue
                 else {
-                    li.push(ml("li", {class: "sep"}))
-                    if(!obj.menu_prot) {
+                    li.push(ml("li", { class: "sep" }))
+                    if (!obj.menu_prot) {
                         e[0] = "logout"
                         e[1] = "Logout"
                     }
                 }
             }
 
-            if(obj.menu_prot && e[3] !== undefined) {
-                if((obj.menu_mask & e[3]) === e[3])
+            if (obj.menu_prot && e[3] !== undefined) {
+                if ((obj.menu_mask & e[3]) === e[3])
                     continue
             }
 
             let o = {}
-            if(e[3] == 0x01)
+            if (e[3] == 0x01)
                 o.class = "dashboard"
 
             let st = ""
-            if(window.location.pathname == "/" + e[0])
+            if (window.location.pathname == "/" + e[0])
                 st = "active"
 
             let active = true
-            if(undefined !== e[4])
+            if (undefined !== e[4])
                 active = e[4]
 
-            if(active) {
-                li.push(ml("li", o, ml("a", {href: "/" + e[0] + "?v={#VERSION}", class: st}, [
-                    mlNs("svg", {viewBox: "0 0 16 16", width: 20, height: 20, style: "fill: #fff;"}, getSvgPathes(e[2])),
+            if (active) {
+                li.push(ml("li", o, ml("a", { href: "/" + e[0] + "?v={#VERSION}", class: st }, [
+                    mlNs("svg", { viewBox: "0 0 16 16", width: 20, height: 20, style: "fill: #fff;" }, getSvgPathes(e[2])),
                     ml("span", {}, String(e[1]))
                 ])))
                 lastSep = false
@@ -406,11 +421,11 @@ function parseNav(obj) {
 }
 
 function getErrStr(code) {
-    if(code === "ERR_AUTH") return "{#ERR_AUTH}"
-    if(code === "ERR_INDEX") return "{#ERR_INDEX}"
-    if(code === "ERR_UNKNOWN_CMD") return "{#ERR_UNKNOWN_CMD}"
-    if(code === "ERR_LIMIT_NOT_ACCEPT") return "{#ERR_LIMIT_NOT_ACCEPT}"
-    if(code === "ERR_UNKNOWN_CMD") return "{#ERR_AUTH}"
+    if (code === "ERR_AUTH") return "{#ERR_AUTH}"
+    if (code === "ERR_INDEX") return "{#ERR_INDEX}"
+    if (code === "ERR_UNKNOWN_CMD") return "{#ERR_UNKNOWN_CMD}"
+    if (code === "ERR_LIMIT_NOT_ACCEPT") return "{#ERR_LIMIT_NOT_ACCEPT}"
+    if (code === "ERR_UNKNOWN_CMD") return "{#ERR_AUTH}"
     return "n/a"
 }
 
@@ -431,7 +446,7 @@ let navUiReady = false
 function navStoreGet() {
     try {
         return window.localStorage.getItem(NAV_STORE_KEY) === "1"
-    } catch(e) {
+    } catch (e) {
         return false
     }
 }
@@ -439,21 +454,21 @@ function navStoreGet() {
 function navStoreSet(v) {
     try {
         window.localStorage.setItem(NAV_STORE_KEY, v ? "1" : "0")
-    } catch(e) { }
+    } catch (e) { }
 }
 
 function navApplyState() {
     const cl = document.documentElement.classList
     cl.toggle("nav-auto", navAuto)
     cl.toggle("nav-mini", navAuto || navManual)
-    if(!navAuto)
+    if (!navAuto)
         cl.remove("nav-open")
 
     const inner = document.getElementById("nav_list_inner")
-    if(null !== inner) {
-        for(const a of inner.getElementsByTagName("a")) {
+    if (null !== inner) {
+        for (const a of inner.getElementsByTagName("a")) {
             const sp = a.getElementsByTagName("span")[0]
-            if(navManual && !navAuto && undefined !== sp)
+            if (navManual && !navAuto && undefined !== sp)
                 a.setAttribute("title", sp.textContent)
             else
                 a.removeAttribute("title")
@@ -461,9 +476,9 @@ function navApplyState() {
     }
 
     const btn = document.getElementById("nav_toggle")
-    if(null !== btn) {
+    if (null !== btn) {
         btn.replaceChildren(
-            mlNs("svg", {viewBox: "0 0 16 16", width: 14, height: 14, style: "fill: #fff;"},
+            mlNs("svg", { viewBox: "0 0 16 16", width: 14, height: 14, style: "fill: #fff;" },
                 getSvgPathes(navManual ? iconNavExpand : iconNavCollapse))
         )
     }
@@ -476,10 +491,10 @@ function navToggleManual() {
 }
 
 function navHover(open) {
-    if(!navAuto)
+    if (!navAuto)
         return
     clearTimeout(navHoverTimer)
-    if(open)
+    if (open)
         document.documentElement.classList.add("nav-open")
     else
         navHoverTimer = setTimeout(() => {
@@ -488,19 +503,19 @@ function navHover(open) {
 }
 
 function navInitUi() {
-    if(navUiReady)
+    if (navUiReady)
         return
     const list = document.getElementById("nav_list")
-    if(null === list)
+    if (null === list)
         return
     navUiReady = true
 
-    list.appendChild(ml("a", {id: "nav_toggle", href: "javascript:void(0)", onclick: navToggleManual}))
+    list.appendChild(ml("a", { id: "nav_toggle", href: "", onclick: navToggleManual }))
 
     // the logo/name block in the header belongs to the menu, too
     const els = [list, document.getElementById("nav")]
-    for(const el of els) {
-        if(null === el)
+    for (const el of els) {
+        if (null === el)
             continue
         el.addEventListener("mouseenter", () => navHover(true))
         el.addEventListener("mouseleave", () => navHover(false))
@@ -520,9 +535,9 @@ function navInitState() {
         navAuto = e.matches
         navApplyState()
     }
-    if(mq.addEventListener)
+    if (mq.addEventListener)
         mq.addEventListener("change", onChange)
-    else if(mq.addListener)
+    else if (mq.addListener)
         mq.addListener(onChange)    // old browsers
 }
 
@@ -538,36 +553,36 @@ function toIsoTimeStr(d) { // UTC!
 
 function setHide(id, hide) {
     var elm = document.getElementById(id);
-    if(null == elm)
+    if (null == elm)
         return;
-    if(hide) {
-        if(!elm.classList.contains("hide"))
+    if (hide) {
+        if (!elm.classList.contains("hide"))
             elm.classList.add("hide");
     } else
         elm.classList.remove('hide');
 }
 
-function toggle(id, cl="hide") {
+function toggle(id, cl = "hide") {
     var e = document.getElementById(id);
-    if(!e.classList.contains(cl))
+    if (!e.classList.contains(cl))
         e.classList.add(cl);
     else
         e.classList.remove(cl);
 }
 
-function getAjax(url, ptr, method="GET", json=null) {
+function getAjax(url, ptr, method = "GET", json = null) {
     var xhr = new XMLHttpRequest();
-    if(xhr != null) {
-       xhr.open(method, url, true);
-       xhr.onreadystatechange = p;
-       if("POST" == method)
+    if (xhr != null) {
+        xhr.open(method, url, true);
+        xhr.onreadystatechange = p;
+        if ("POST" == method)
             xhr.setRequestHeader("Content-Type", "application/json;charset=UTF-8");
-       xhr.send(json);
+        xhr.send(json);
     }
     function p() {
-        if(xhr.readyState == 4) {
-            if(null != ptr) {
-                if(xhr.responseText.length > 0)
+        if (xhr.readyState == 4) {
+            if (null != ptr) {
+                if (xhr.responseText.length > 0)
                     ptr(JSON.parse(xhr.responseText));
                 else
                     ptr(JSON.parse("{}"))
@@ -578,7 +593,7 @@ function getAjax(url, ptr, method="GET", json=null) {
 
 const getJSON = async url => {
     const re = await fetch(url);
-    if(!re.ok)
+    if (!re.ok)
         throw new Error(re.statusText);
     const data = re.json();
     return data;
@@ -588,15 +603,15 @@ const getJSON = async url => {
  * CREATE DOM FUNCTIONS
  */
 
-function btn(label, onclick, cls="grow") {
-    return ml("input", {type: "button", value: decode(label), class: cls, onclick});
+function btn(label, onclick, cls = "grow") {
+    return ml("input", { type: "button", value: decode(label), class: cls, onclick });
 }
 
-function select(id, sel, opts, par={id: id}) {
+function select(id, sel, opts, par = { id: id }) {
     var lst = []
-    for(let o of opts) {
-        var opt = {value: o[0]}
-        if(sel == o[0])
+    for (let o of opts) {
+        var opt = { value: o[0] }
+        if (sel == o[0])
             opt.selected = "selected"
         lst.push(ml("option", opt, o[1]))
     }
@@ -604,34 +619,34 @@ function select(id, sel, opts, par={id: id}) {
 }
 
 function dots() {
-    return ml("div", {class: "col-12"}, [
-        ml("div", {class: "row my-5", style: "justify-content: center"}, ml("div", {class: "dots"}))
+    return ml("div", { class: "col-12" }, [
+        ml("div", { class: "row my-5", style: "justify-content: center" }, ml("div", { class: "dots" }))
     ])
 }
 
 function getSvgPathes(icon) {
     let p = []
-    for(let e of icon)
-        p.push(mlNs("path", {d: e}))
+    for (let e of icon)
+        p.push(mlNs("path", { d: e }))
     return p
 }
 
-function badge(success, text, second="error") {
-    return ml("span", {class: "badge badge-" + ((success) ? "success" : second)}, text);
+function badge(success, text, second = "error") {
+    return ml("span", { class: "badge badge-" + ((success) ? "success" : second) }, text);
 }
 
 function tabChange(id) {
     var els = document.getElementsByClassName("nav-link");
-    [].forEach.call(els, function(e) {
-        if(e.id != id)
+    [].forEach.call(els, function (e) {
+        if (e.id != id)
             e.classList.remove('active');
         else
             e.classList.add('active');
     });
 
     els = document.getElementsByClassName("tab-content");
-    [].forEach.call(els, function(e) {
-        if(e.id == ("div"+id.substring(3)))
+    [].forEach.call(els, function (e) {
+        if (e.id == ("div" + id.substring(3)))
             e.classList.remove('hide');
         else
             e.classList.add('hide');
@@ -641,25 +656,25 @@ function tabChange(id) {
 function tabs(items) {
     var li = [];
     var cl = " active";
-    for(let it of items) {
-        li.push(ml("li", {class: "nav-item"},ml("a", {id: "tab"+it, class: "nav-link" + cl, href: "#", onclick: function(){tabChange(this.id)}}, it)))
+    for (let it of items) {
+        li.push(ml("li", { class: "nav-item" }, ml("a", { id: "tab" + it, class: "nav-link" + cl, href: "#", onclick: function () { tabChange(this.id) } }, it)))
         cl = "";
     }
-    return ml("ul", {class: "nav nav-tabs mb-4"}, li);
+    return ml("ul", { class: "nav nav-tabs mb-4" }, li);
 }
 
 function modal(title, body) {
-    if(null == document.getElementById("modal")) {
+    if (null == document.getElementById("modal")) {
         document.getElementById("wrapper").append(
-            ml("div", {id: "modal-wrapper", onclick: modalClose}),
-            ml("div", {id: "modal", class: "modal"},
-                ml("div", {class: "modal-content"}, [
-                        ml("div", {class: "modal-header"}, [
-                            ml("h5", {}, title),
-                            ml("button", {class: "close", type: "button", onclick: modalClose}, "&times;")
-                        ]),
-                        ml("div", {class: "modal-body"}, body)
-                    ]
+            ml("div", { id: "modal-wrapper", onclick: modalClose }),
+            ml("div", { id: "modal", class: "modal" },
+                ml("div", { class: "modal-content" }, [
+                    ml("div", { class: "modal-header" }, [
+                        ml("h5", {}, title),
+                        ml("button", { class: "close", type: "button", onclick: modalClose }, "&times;")
+                    ]),
+                    ml("div", { class: "modal-body" }, body)
+                ]
                 )
             )
         );
@@ -668,57 +683,59 @@ function modal(title, body) {
 
 function modalClose() {
     var e = document.getElementById("modal")
-    if(null != e) {
+    if (null != e) {
         e.remove()
         document.getElementById("modal-wrapper").remove()
     }
 
     e = document.getElementById("modal-status")
-    if(null != e)
+    if (null != e)
         e.remove()
 }
 
-function modalStatus(status, color="success", timeout=3000) {
-    if(null == document.getElementById("modal-status")) {
+function modalStatus(status, color = "success", timeout = 3000) {
+    if (null == document.getElementById("modal-status")) {
         document.getElementById("wrapper").append(
-            ml("div", {id: "modal-status", style: "background-color: var(--" + color + ")"},
-                ml("div", {class: "content"}, status)
+            ml("div", { id: "modal-status", style: "background-color: var(--" + color + ")" },
+                ml("div", { class: "content" }, status)
             )
         );
     }
-    if(timeout > 0)
+    if (timeout > 0)
         setTimeout(() => {
             var e = document.getElementById("modal-status").remove()
         }, timeout)
 }
 
 function inputPwd(opt) {
-    return ml("div", {class: "input-group"}, [
-        ml("input", {type: "password", ...opt}),
-        ml("span", {onclick: () => {
-            var x = document.getElementById(opt.id)
-            var y = document.getElementById(opt.id + "-ico")
-            if (x.type === "password") {
-                x.type = "text"
-                y.replaceChildren(...getSvgPathes(iconEye))
-            } else {
-                x.type = "password"
-                y.replaceChildren(...getSvgPathes(iconEyeSlash))
+    return ml("div", { class: "input-group" }, [
+        ml("input", { type: "password", ...opt }),
+        ml("span", {
+            onclick: () => {
+                var x = document.getElementById(opt.id)
+                var y = document.getElementById(opt.id + "-ico")
+                if (x.type === "password") {
+                    x.type = "text"
+                    y.replaceChildren(...getSvgPathes(iconEye))
+                } else {
+                    x.type = "password"
+                    y.replaceChildren(...getSvgPathes(iconEyeSlash))
+                }
             }
-        }}, mlNs("svg", {viewBox: "0 0 16 16", width: 16, height: 16, style: "fill: var(--fg);", id: opt.id + "-ico"}, getSvgPathes(iconEyeSlash)))
+        }, mlNs("svg", { viewBox: "0 0 16 16", width: 16, height: 16, style: "fill: var(--fg);", id: opt.id + "-ico" }, getSvgPathes(iconEyeSlash)))
     ])
 }
 
-function checkbox(id, label, checked=false, c="") {
-    let cb = ml("input", {type: "checkbox", id: id})
-    if(checked)
+function checkbox(id, label, checked = false, c = "") {
+    let cb = ml("input", { type: "checkbox", id: id })
+    if (checked)
         cb.checked = true;
 
-    return ml("label", {class: "checkbox" + c}, [label, cb, ml("span", {})])
+    return ml("label", { class: "checkbox" + c }, [label, cb, ml("span", {})])
 }
 
 function progress(val, id = "progress") {
-    return ml("div", {class: "progress"}, ml("div", {class: "progress-bar", style: "width: " + val + "%", id: id}, null))
+    return ml("div", { class: "progress" }, ml("div", { class: "progress-bar", style: "width: " + val + "%", id: id }, null))
 }
 
 function decode(t) {
