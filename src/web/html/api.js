@@ -239,17 +239,23 @@ function ml(tagName, ...args) {
 
 function mlNs(tagName, ...args) {
     var el = document.createElementNS("http://www.w3.org/2000/svg", tagName);
+    var cls = "";
     if (args[0]) {
         for (var name in args[0]) {
             if (args[0][name] === undefined || args[0][name] === null)
                 continue;
             if (name.indexOf("on") === 0) {
                 el.addEventListener(name.substr(2).toLowerCase(), args[0][name], false)
+                // clickable icon: gets the hover effect (.clk), red icons are delete buttons (.del)
+                if (name === "onclick" && tagName === "svg")
+                    cls = (String(args[0].style).indexOf("red") !== -1) ? "clk del" : "clk"
             } else {
                 el.setAttribute(name, args[0][name]);
             }
         }
     }
+    if (cls)
+        el.classList.add(...cls.split(" "));
     if (!args[1]) {
         return el;
     }
@@ -444,10 +450,11 @@ let navHoverTimer = null
 let navUiReady = false
 
 function navStoreGet() {
+    // collapsed by default, only an explicit "0" (user expanded the menu) keeps it open
     try {
-        return window.localStorage.getItem(NAV_STORE_KEY) === "1"
+        return window.localStorage.getItem(NAV_STORE_KEY) !== "0"
     } catch (e) {
-        return false
+        return true
     }
 }
 
@@ -510,7 +517,15 @@ function navInitUi() {
         return
     navUiReady = true
 
-    list.appendChild(ml("a", { id: "nav_toggle", href: "", onclick: navToggleManual }))
+    list.appendChild(ml("div", {
+        id: "nav_toggle", role: "button", tabindex: 0, onclick: navToggleManual,
+        onkeydown: (e) => {
+            if (e.key === "Enter" || e.key === " ") {
+                e.preventDefault()
+                navToggleManual()
+            }
+        }
+    }))
 
     // the logo/name block in the header belongs to the menu, too
     const els = [list, document.getElementById("nav")]

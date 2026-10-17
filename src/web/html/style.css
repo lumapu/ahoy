@@ -155,7 +155,7 @@ a {
   opacity:1;
 }
 #nav_list li.sep {
-  border-bottom: 1px solid var(--border);
+  border-bottom:1px solid rgba(255, 255, 255, .14);
   margin:7px 0;
 }
 #nav_list ul {
@@ -242,8 +242,11 @@ select {
   padding:0.75rem;
 }
 input:focus,
-input:hover,
 select:focus,
+input[type="text"]:hover,
+input[type="password"]:hover,
+input[type="number"]:hover,
+input[type="file"]:hover,
 select:hover {
   outline:none;
   border-color:var(--primary);
@@ -764,6 +767,7 @@ svg {
 }
 .card-total {
   --accent:var(--head-total);
+  --head-fg:var(--head-total-fg);
   --num:var(--num-total);
 }
 
@@ -782,7 +786,7 @@ svg {
   padding:.6rem 1rem;
   border-radius:calc(var(--radius) - 1px) calc(var(--radius) - 1px) 0 0;
   background-color:var(--accent);
-  color:#fff;
+  color:var(--head-fg, #fff);
   min-height: 45px;
 }
 .card-h > b,
@@ -794,7 +798,7 @@ svg {
   fill:var(--fg3);
 }
 .card-h svg {
-  fill:#fff;
+  fill:currentColor;
 }
 .card .fs-4 {
   font-weight:600;
@@ -934,7 +938,7 @@ svg {
   }
   #nav .name {
     display:block;
-    border-bottom:1px solid #666;
+    border-bottom:1px solid rgba(255, 255, 255, .14);
   }
   #nav .name:hover {
     background-color:rgba(255, 255, 255, .08) !important;
@@ -994,9 +998,14 @@ svg {
   html.nav-mini #version {
     pointer-events:none;
   }
-  #nav_list:hover #nav_toggle {
+  #nav_list:hover #nav_toggle,
+  #nav_toggle:focus-visible {
     opacity:1;
     pointer-events:auto;
+  }
+  #nav_toggle:focus-visible {
+    outline:2px solid var(--primary);
+    outline-offset:2px;
   }
   /* auto:60px strip, opens as overlay on hover (class nav-open is set by api.js) */    html.nav-auto #nav_toggle {
     display:none;
@@ -1394,7 +1403,7 @@ svg {
   width:9px;
   height:9px;
   box-sizing:content-box;
-  border:2px solid var(--primary);
+  border:2px solid var(--title);
   border-radius:50%;
   background-color:var(--dot);
 }
@@ -1421,4 +1430,18 @@ svg {
     #content_wrapper {
         animation: none;
     }
+}
+/* clickable svg icons, class .clk is set by mlNs() for svgs with onclick (.del = delete icon) */
+svg.clk {
+  transition:transform var(--ease), fill var(--ease), filter var(--ease);
+}
+svg.clk:hover {
+  transform:scale(1.2);
+  fill:var(--primary) !important;
+}
+svg.clk.del {
+  fill:var(--error) !important;
+}
+svg.clk.del:hover {
+  filter:brightness(1.25);
 }
