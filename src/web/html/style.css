@@ -340,6 +340,9 @@ label.checkbox.console {
   margin-bottom:0 !important;
   align-self:center;
 }
+#modal .checkbox {
+  padding-right: 0;
+}
 .bold {
   font-weight:bold;
 }
@@ -432,7 +435,7 @@ label.checkbox.console {
   vertical-align:baseline;
   border-radius:.25rem;
 }
-#dtu .badge {
+.cfg .badge {
     border-radius: 7px;
     width: 14px;
     height: 14px;

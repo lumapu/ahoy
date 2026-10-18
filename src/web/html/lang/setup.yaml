@@ -303,10 +303,10 @@ PROTECTION_NOTE:
     par mot de passe
   nl: Pagina's selecteren die met wachtwoord beveiligd moeten worden
 INVERTER:
-  en: Inverter
-  de: Wechselrichter
-  fr: Onduleur
-  nl: Omvormer
+  en: List of inverters
+  de: Liste der Wechselrichter
+  fr: Liste des onduleurs
+  nl: Lijst van omvormers
 INTERVAL:
   en: Loop Interval
   de: Abfrage-Intervall
@@ -1703,11 +1703,6 @@ ZE_CFGS:
   de: Konfigurationen
   fr: Configs
   nl: Configuraties
-ZE_CFGS_INFO:
-  en: '...'
-  de: '...'
-  fr: '...'
-  nl: '...'
 ZE_CFG_ID:
   en: 'Id:'
   de: 'Id:'
@@ -1769,10 +1764,10 @@ ZE_CFG_TAB_POWERMETER_FUNCTION:
   fr: Fonction
   nl: Functie
 ZE_CFG_TAB_IV:
-  en: Inverter
+  en: Inverters
   de: Wechselrichter
-  fr: Onduleur
-  nl: Omvormer
+  fr: Onduleurs
+  nl: Omvormers
 ZE_CFG_TAB_IV_ID:
   en: Id
   de: Id

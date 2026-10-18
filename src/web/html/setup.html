@@ -657,17 +657,18 @@ Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
                         ml("div", { class: "col-3 col-sm-12", id: "submenu" }),
                         ml("div", { class: "col-9 col-sm-12 settings-content" }, [
                             ml("div", { id: "save", class: "hide" }, [
-                                ml("div", { class: "settings-btn", onclick: () => { build() } }, mlNs("svg", { viewBox: "0 0 16 16", width: 24, height: 24 }, getSvgPathes(iconUndo))),
-                                ml("div", { class: "settings-btn", onclick: () => { saveConfig() } }, mlNs("svg", { viewBox: "0 0 16 16", width: 24, height: 24 }, getSvgPathes(iconSave)))
+                                ml("div", { class: "settings-btn tooltip", data: "{#BTN_RESET_CHANGES}", onclick: () => { build() } }, mlNs("svg", { viewBox: "0 0 16 16", width: 24, height: 24 }, getSvgPathes(iconUndo))),
+                                ml("div", { class: "settings-btn tooltip", data: "{#BTN_SAVE}", onclick: () => { saveConfig() } }, mlNs("svg", { viewBox: "0 0 16 16", width: 24, height: 24 }, getSvgPathes(iconSave)))
                             ]),
                             grp("{#DTU}", "dtu", [
-                                ["{#INVERTER}", getInverters(), "col-12 a-c", "col-12 my-2"],
                                 ["{#INTERVAL} [s]", ml("input", { id: "dtu_intvl", type: "number", min: 1, step: 1, value: o.dtu.intvl })],
                                 ["{#INV_RESET_HOUR}", select("", o.dtu.resetTimeHour, hours, { id: "resetTimeHour" })],
                                 ["{#INV_RESET_MINUTE}", select("", o.dtu.resetTimeMinute, mintues, { id: "resetTimeMinute" })],
                                 ["{#INV_READ_GRID_PROFILE}", checkbox("rdGrid", "", o.dtu.rdGrid), ...cbClass],
                                 ["{#ALARM_FILTER_ENABLED}", checkbox("alarmFilterEnabled", "", o.dtu.alarmFilterEnabled), ...cbClass],
-                                ["{#ALARM_FILTER_CODES}", ml("input", { type: "text", id: "alarmFilterCodes", maxlength: 95, value: (o.dtu.alarmFilterCodes || []).join(","), placeholder: "223" })]
+                                ["{#ALARM_FILTER_CODES}", ml("input", { type: "text", id: "alarmFilterCodes", maxlength: 95, value: (o.dtu.alarmFilterCodes || []).join(","), placeholder: "223" })],
+                                [ml("h2", {}, "{#INVERTER}"), "", "col-12 mt-3 a-c", "hide", false],
+                                [null, getInverters(), "col-12 a-c", "col-12 mt-2"]
                             ]),
                             grp("System", "sys", [
                                 ["{#DEVICE_NAME}", ml("input", { type: "text", id: "sys_name", value: o.sys.name })],
@@ -831,12 +832,13 @@ Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
                             ]),
                             /*IF_ENABLE_PLUGIN_POWERMETER*/
                             grp("{#PM}", "pm", [
-                                ["{#PM_CFGS}", getPowermeterCfgs(), "col-12 a-c", "col-12 my-2"],
                                 ["{#PM_ENABLED}", checkbox("pm_enabled", "", o.pm.enabled), ...cbClass],
                                 ["{#PM_LOG_OVER_WEBSERIAL}", checkbox("pm_log_over_webserial", "", o.pm.log_over_webserial), ...cbClass],
                                 ["{#PM_LOG_OVER_MQTT}", checkbox("pm_log_over_mqtt", "", o.pm.log_over_mqtt), ...cbClass],
                                 ["{#PM_DEBUG}", checkbox("pm_debug", "", o.pm.debug), ...cbClass],
-                                ["{#PM_MQTT_SEND_DATA}", checkbox("pm_mqtt_send_data", "", o.pm.mqttSendData), ...cbClass]
+                                ["{#PM_MQTT_SEND_DATA}", checkbox("pm_mqtt_send_data", "", o.pm.mqttSendData), ...cbClass],
+                                [ml("h2", {}, "{#PM_CFGS}"), "", "col-12 mt-3 a-c", "hide", false],
+                                [null, getPowermeterCfgs(), "col-12 a-c", "col-12 mt-2"]
                             ]),
                             /*ENDIF_ENABLE_PLUGIN_POWERMETER*/
                             /*IF_ENABLE_PLUGIN_CONSUMER*/
@@ -854,23 +856,25 @@ Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
                                 // ["{#ZE_LOG_OVER_WEBSERIAL}", checkbox("ze_log_over_webserial", "", o.ze.log_over_webserial), ...cbClass],
                                 // ["{#ZE_LOG_OVER_MQTT}", checkbox("ze_log_over_mqtt", "", o.ze.log_over_mqtt), ...cbClass],
                                 ["{#ZE_DEBUG}", checkbox("ze_debug", "", o.ze.debug), ...cbClass],
-                                [ml("h2", {}, "{#ZE_CFGS}"), "", "col-11 mt-3 a-c", "col-1 mt-3", false],
-                                ["{#ZE_CFGS_INFO}", getZeroexportCfgs(), "col-12 a-c", "col-12 my-2"]
+                                [ml("h2", {}, "{#ZE_CFGS}"), "", "col-12 mt-3 a-c", "hide", false],
+                                [null, getZeroexportCfgs(), "col-12 a-c", "col-12 mt-2"]
                             ]),
                             /*ENDIF_ENABLE_PLUGIN_ZEROEXPORT*/
                             /*IF_ENABLE_PLUGIN_BATTERY*/
                             grp("{#BAT}", "bat", [
-                                ["{#BAT_CFGS}", getBatteryCfgs(), "col-12 a-c", "col-12 my-2"],
                                 ["{#BAT_ENABLED}", checkbox("bat_enabled", "", o.bat.enabled), ...cbClass],
                                 ["{#BAT_LOG_OVER_WEBSERIAL}", checkbox("bat_log_over_webserial", "", o.bat.log_over_webserial), ...cbClass],
                                 ["{#BAT_LOG_OVER_MQTT}", checkbox("bat_log_over_mqtt", "", o.bat.log_over_mqtt), ...cbClass],
-                                ["{#BAT_DEBUG}", checkbox("bat_debug", "", o.bat.debug), ...cbClass]
+                                ["{#BAT_DEBUG}", checkbox("bat_debug", "", o.bat.debug), ...cbClass],
+                                [ml("h2", {}, "{#BAT_CFGS}"), "", "col-12 mt-3 a-c", "hide", false],
+                                [null, getBatteryCfgs(), "col-12 a-c", "col-12 mt-2"]
                             ]),
                             /*ENDIF_ENABLE_PLUGIN_BATTERY*/
                             /*IF_ENABLE_PLUGIN_FORECAST*/
                             grp("{#FO}", "fo", [
-                                ["{#FO_CFGS}", getForecastCfgs(), "col-12 a-c", "col-12 my-2"],
-                                ["{#FO_ENABLED}", checkbox("fo_enabled", "", o.fo.enabled), ...cbClass]
+                                ["{#FO_ENABLED}", checkbox("fo_enabled", "", o.fo.enabled), ...cbClass],
+                                [ml("h2", {}, "{#FO_CFGS}"), "", "col-12 mt-3 a-c", "hide", false],
+                                [null, getForecastCfgs(), "col-12 a-c", "col-12 mt-2"]
                                 //                                    ["{#FO_LOG_OVER_WEBSERIAL}", checkbox("fo_log_over_webserial", "", o.fo.log_over_webserial), ...cbClass],
                                 //                                    ["{#FO_LOG_OVER_MQTT}", checkbox("fo_log_over_mqtt", "", o.fo.log_over_mqtt), ...cbClass],
                                 //                                    ["{#PM_DEBUG}", checkbox("pm_debug", "", o.pm.debug), ...cbClass],
@@ -879,8 +883,9 @@ Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
                             /*ENDIF_ENABLE_PLUGIN_FORECAST*/
                             /*IF_ENABLE_PLUGIN_CASHFLOW*/
                             grp("{#CF}", "cf", [
-                                ["{#CF_CFGS}", getCashflowCfgs(), "col-12 a-c", "col-12 my-2"],
-                                ["{#CF_ENABLED}", checkbox("cf_enabled", "", o.cf.enabled), ...cbClass]
+                                ["{#CF_ENABLED}", checkbox("cf_enabled", "", o.cf.enabled), ...cbClass],
+                                [ml("h2", {}, "{#CF_CFGS}"), "", "col-12 mt-3 a-c", "hide", false],
+                                [null, getCashflowCfgs(), "col-12 a-c", "col-12 mt-2"]
                                 //                                    ["{#CF_LOG_OVER_WEBSERIAL}", checkbox("cf_log_over_webserial", "", o.cf.log_over_webserial), ...cbClass],
                                 //                                    ["{#CF_LOG_OVER_MQTT}", checkbox("cf_log_over_mqtt", "", o.cf.log_over_mqtt), ...cbClass],
                                 //                                    ["{#CF_DEBUG}", checkbox("cf_debug", "", o.cf.debug), ...cbClass],
@@ -1136,7 +1141,9 @@ Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
                         }
                     })
                 }
-                html.push(ml("div", { class: cl1 }, e[0]), ml("div", { class: cl2 }, e[1]))
+                if (e[0])
+                    html.push(ml("div", { class: cl1 }, e[0]))
+                html.push(ml("div", { class: cl2 }, e[1]))
             }
 
             return ml("div", { class: "row cfg hide", id: "cfg_" + path }, [
@@ -1397,14 +1404,15 @@ Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
             let list = settings.pm.cfgs
             let html = []
 
-            html.push(
-                ml("div", { class: "row my-3" }, [
-                    ml("div", { class: "col bold" }, "{#PM_CFG_NAME}"),
-                    ml("div", { class: "col col-sm-0 bold" }, "{#PM_CFG_ENABLED}"),
-                    ml("div", { class: "col-1 col-sm-2 bold h-c" }),
-                    ml("div", { class: "col-1 col-sm-2 bold h-c" })
-                ])
-            )
+            if (list.length) {
+                html.push(
+                    ml("div", { class: "row my-3" }, [
+                        ml("div", { class: "col-1" }),
+                        ml("div", { class: "col-4 bold" }, "{#PM_CFG_NAME}"),
+                        ml("div", { class: "col-7" })
+                    ])
+                )
+            }
 
             if (undefined !== list) {
                 if (list.length) {
@@ -1418,9 +1426,9 @@ Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
 
                         html.push(
                             ml("div", { class: "row my-1 py-2 line" }, [
-                                ml("div", { class: "col" }, el.name),
-                                ml("div", { class: "col col-sm-0" }, badge(el.enabled, ((el.enabled) ? "{#ENABLED}" : "{#DISABLED}"))),
-                                ml("div", { class: "col-3" }, ml("div", { class: "row", style: "justify-content: space-between" }, [
+                                ml("div", { class: "col-1" }, badge(el.enabled)),
+                                ml("div", { class: "col-4" }, el.name),
+                                ml("div", { class: "col-7" }, ml("div", { class: "row", style: "justify-content: space-between" }, [
                                     ml("div", {}),
                                     ml("div", { class: "flex" }, [
                                         mlNs("svg", { viewBox: "0 0 16 16", class: "mr-4", width: 20, height: 20, "data-id": el.id, style: "fill: var(--fg); cursor: pointer", onclick: function () { pmModal(this.dataset.id) } }, getSvgPathes(iconGear)),
@@ -1641,13 +1649,15 @@ Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
             let list = settings.con.cfgs
             let html = []
 
-            html.push(
-                ml("div", { class: "row my-3" }, [
-                    ml("div", { class: "col bold" }, "{#CON_CFG_NAME}"),
-                    ml("div", { class: "col col-sm-0 bold" }, "{#CON_CFG_ENABLED}"),
-                    ml("div", { class: "col-1 col-sm-2 bold h-c" })
-                ])
-            )
+            if (list.length) {
+                html.push(
+                    ml("div", { class: "row my-3" }, [
+                        ml("div", { class: "col-1" }),
+                        ml("div", { class: "col-4" }, "{#CON_CFG_NAME}"),
+                        ml("div", { class: "col-7 col-sm-2 bold h-c" })
+                    ])
+                )
+            }
 
             if (undefined !== list) {
                 if (list.length) {
@@ -1659,10 +1669,9 @@ Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
 
                         html.push(
                             ml("div", { class: "row my-1 py-2 line" }, [
-                                ml("div", { class: "col" }, el.name),
-                                ml("div", { class: "col col-sm-0" }, badge(el.enabled, ((el.enabled) ? "{#ENABLED}" : "{#DISABLED}"))),
-
-                                ml("div", { class: "col-3" }, ml("div", { class: "row", style: "justify-content: space-between" }, [
+                                ml("div", { class: "col-1" }, badge(el.enabled)),
+                                ml("div", { class: "col-4" }, el.name),
+                                ml("div", { class: "col-7" }, ml("div", { class: "row", style: "justify-content: space-between" }, [
                                     ml("div", {}),
                                     ml("div", { class: "flex" }, [
                                         mlNs("svg", { viewBox: "0 0 16 16", class: "mr-4", width: 20, height: 20, "data-id": el.id, style: "fill: var(--fg); cursor: pointer", onclick: function () { conModal(this.dataset.id) } }, getSvgPathes(iconGear)),
@@ -1928,14 +1937,16 @@ Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
             let cfgs = settings.ze.groups
             let html = []
 
-            html.push(
-                ml("div", { class: "row my-3" }, [
-                    ml("div", { class: "col bold" }, "{#ZE_CFG_ID}"),
-                    ml("div", { class: "col bold" }, "{#ZE_CFG_NAME}"),
-                    ml("div", { class: "col bold" }, "{#ZE_CFG_STATE}"),
-                    ml("div", { class: "col-3 bold" }, "{#ZE_CFG_ACTION}"),
-                ])
-            )
+            if (cfgs.length) {
+                html.push(
+                    ml("div", { class: "row my-3" }, [
+                        ml("div", { class: "col bold" }, "{#ZE_CFG_ID}"),
+                        ml("div", { class: "col bold" }, "{#ZE_CFG_NAME}"),
+                        ml("div", { class: "col bold" }, "{#ZE_CFG_STATE}"),
+                        ml("div", { class: "col-3 bold" }, "{#ZE_CFG_ACTION}"),
+                    ])
+                )
+            }
 
             if (undefined !== cfgs) {
                 if (cfgs.length) {
@@ -2405,14 +2416,15 @@ Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
             let list = settings.bat.cfgs
             let html = []
 
-            html.push(
-                ml("div", { class: "row my-3" }, [
-                    ml("div", { class: "col bold" }, "{#BAT_CFG_NAME}"),
-                    ml("div", { class: "col col-sm-0 bold" }, "{#BAT_CFG_ENABLED}"),
-                    ml("div", { class: "col-1 col-sm-2 bold h-c" }),
-                    ml("div", { class: "col-1 col-sm-2 bold h-c" })
-                ])
-            )
+            if (list.length) {
+                html.push(
+                    ml("div", { class: "row my-3" }, [
+                        ml("div", { class: "col-1" }),
+                        ml("div", { class: "col-4 bold" }, "{#BAT_CFG_NAME}"),
+                        ml("div", { class: "col-7" })
+                    ])
+                )
+            }
 
             if (undefined !== list) {
                 if (list.length) {
@@ -2424,9 +2436,9 @@ Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
 
                         html.push(
                             ml("div", { class: "row my-1 py-2 line" }, [
-                                ml("div", { class: "col" }, el.name),
-                                ml("div", { class: "col col-sm-0" }, badge(el.enabled, ((el.enabled) ? "{#ENABLED}" : "{#DISABLED}"))),
-                                ml("div", { class: "col-3" }, ml("div", { class: "row", style: "justify-content: space-between" }, [
+                                ml("div", { class: "col-1" }, badge(el.enabled)),
+                                ml("div", { class: "col-4" }, el.name),
+                                ml("div", { class: "col-7" }, ml("div", { class: "row", style: "justify-content: space-between" }, [
                                     ml("div", {}),
                                     ml("div", { class: "flex" }, [
                                         mlNs("svg", { viewBox: "0 0 16 16", class: "mr-4", width: 20, height: 20, "data-id": el.id, style: "fill: var(--fg); cursor: pointer", onclick: function () { batModal(this.dataset.id) } }, getSvgPathes(iconGear)),
@@ -2606,14 +2618,15 @@ Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
             let list = settings.fo.cfgs
             let html = []
 
-            html.push(
-                ml("div", { class: "row my-3" }, [
-                    ml("div", { class: "col bold" }, "{#FO_CFG_NAME}"),
-                    ml("div", { class: "col col-sm-0 bold" }, "{#FO_CFG_ENABLED}"),
-                    ml("div", { class: "col-1 col-sm-2 bold h-c" }),
-                    ml("div", { class: "col-1 col-sm-2 bold h-c" })
-                ])
-            )
+            if (list.length) {
+                html.push(
+                    ml("div", { class: "row my-3" }, [
+                        ml("div", { class: "col-1" }),
+                        ml("div", { class: "col-4 bold" }, "{#FO_CFG_NAME}"),
+                        ml("div", { class: "col-7" })
+                    ])
+                )
+            }
 
             if (undefined !== list) {
                 if (list.length) {
@@ -2625,9 +2638,9 @@ Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
 
                         html.push(
                             ml("div", { class: "row my-1 py-2 line" }, [
-                                ml("div", { class: "col" }, el.name),
-                                ml("div", { class: "col col-sm-0" }, badge(el.enabled, ((el.enabled) ? "{#ENABLED}" : "{#DISABLED}"))),
-                                ml("div", { class: "col-3" }, ml("div", { class: "row", style: "justify-content: space-between" }, [
+                                ml("div", { class: "col-1" }, badge(el.enabled)),
+                                ml("div", { class: "col-4" }, el.name),
+                                ml("div", { class: "col-7" }, ml("div", { class: "row", style: "justify-content: space-between" }, [
                                     ml("div", {}),
                                     ml("div", { class: "flex" }, [
                                         mlNs("svg", { viewBox: "0 0 16 16", class: "mr-4", width: 20, height: 20, "data-id": el.id, style: "fill: var(--fg); cursor: pointer", onclick: function () { foModal(this.dataset.id) } }, getSvgPathes(iconGear)),
