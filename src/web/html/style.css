@@ -891,6 +891,21 @@ svg {
   cursor:pointer;
   fill: var(--bg);
 }
+.settings-content {
+  position:relative;
+}
+
+#save {
+  position:absolute;
+  top:.75rem;
+  right:1rem;
+  display:flex;
+  z-index:1;
+}
+
+.settings-content .cfg > div:first-child > h2 {
+  padding-right:6rem;
+}
 #submenu {
   margin-top:1rem;
   padding-left: 0;
@@ -923,12 +938,6 @@ svg {
   border-top: 1px solid var(--border);
   margin-top:1rem;
   padding-top:1rem;
-}
-.settings_warn {
-  padding:0.5rem 1.5rem;
-  border-radius:4px;
-  background-color: var(--settings-warn);
-  color:#000;
 }
 #mobilesel {
     background-color: var(--primary-hover);
