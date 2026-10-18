@@ -4,6 +4,8 @@
 //-----------------------------------------------------------------------------
 
 #include "web/WebServer.hpp"
+#include "web/Theme.h"
+#include "version.h"
 
 #include <LittleFS.h>
 #if defined(ENABLE_IV_FIRMWARE_UPDATE) && defined(ESP32)
@@ -899,26 +901,28 @@ void WebServer::onLogout(AsyncWebServerRequest* request) {
 
 void WebServer::onColor(AsyncWebServerRequest* request) {
     Log.verbose(DebugPrint::Function::Web, "onColor");
+
+    // cookie of the browser overrides the device setting
+    const bool dark = themeIsDark(request, mConfig->sys.darkMode);
+
+    // No max-age but revalidation: the ETag differs per theme and per build, so a
+    // theme change or a new version always delivers the right file, otherwise a
+    // tiny "304 Not Modified" is sent.
+    const String etag = "\"" + String(VERSION_STRING) + "-" + String(AUTO_GIT_HASH) + (dark ? "-d\"" : "-b\"");
+
     AsyncWebServerResponse* response;
-    if (mConfig->sys.darkMode)
-        response = beginResponse(request, 200, F("text/css"), colorDark_css, colorDark_css_len);
-    else
-        response = beginResponse(request, 200, F("text/css"), colorBright_css, colorBright_css_len);
-    response->addHeader(F("Content-Encoding"), "gzip");
-    /*response->addHeader(F("Accept-Ranges"), "bytes");
-    response->addHeader(F("Cache-Control"), F("public, max-age=604800"));
-    response->addHeader(F("etag"), (mConfig->sys.darkMode ? colorDark_css_sha256 : colorBright_css_sha256));*/
-    if (request->hasParam("v")) {
-        response->addHeader(F("Cache-Control"), F("max-age=604800"));
+    if (etag == request->header("If-None-Match")) {
+        response = request->beginResponse(304);
+    } else {
+        if (dark)
+            response = beginResponse(request, 200, F("text/css"), colorDark_css, colorDark_css_len);
+        else
+            response = beginResponse(request, 200, F("text/css"), colorBright_css, colorBright_css_len);
+        response->addHeader(F("Content-Encoding"), "gzip");
     }
+    response->addHeader(F("ETag"), etag);
+    response->addHeader(F("Cache-Control"), F("no-cache"));
     request->send(response);
-
-    /*for(int i = 0; i < request->headers(); i++)
-        DPRINTLN(DBG_INFO, request->header(i));
-
-    if(request->hasHeader(F("If-None-Match"))) {
-        //request->getHeader(F("If-None-Match"))
-    }*/
 }
 
 void WebServer::onCss(AsyncWebServerRequest* request) {

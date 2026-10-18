@@ -27,6 +27,7 @@
 #include "utils/HttpClient/HttpClientQueue.hpp"
 #include "lang.h"
 #include "version.h"
+#include "web/Theme.h"
 #include "dataManager/Subscriber/RestApiHelper.hpp"
 #include "hm/common/ParserHelper.hpp"
 
@@ -435,6 +436,7 @@ class RestApi {
             obj["menu_protEn"] = mConfig->sys.adminPwd.length() > 0;
             obj["cst_lnk"]     = mConfig->web.customLink;
             obj["cst_lnk_txt"] = mConfig->web.customLinkText;
+            obj["dark"]        = themeIsDark(request, mConfig->sys.darkMode);
             obj["region"]      = mConfig->sys.region;
             obj["online_update"]  = mConfig->sys.onlineUpdate;
 

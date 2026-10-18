@@ -155,6 +155,10 @@ const iconSun = [
     "M12 8a4 4 0 1 1-8 0 4 4 0 0 1 8 0M8 0a.5.5 0 0 1 .5.5v2a.5.5 0 0 1-1 0v-2A.5.5 0 0 1 8 0m0 13a.5.5 0 0 1 .5.5v2a.5.5 0 0 1-1 0v-2A.5.5 0 0 1 8 13m8-5a.5.5 0 0 1-.5.5h-2a.5.5 0 0 1 0-1h2a.5.5 0 0 1 .5.5M3 8a.5.5 0 0 1-.5.5h-2a.5.5 0 0 1 0-1h2A.5.5 0 0 1 3 8m10.657-5.657a.5.5 0 0 1 0 .707l-1.414 1.415a.5.5 0 1 1-.707-.708l1.414-1.414a.5.5 0 0 1 .707 0m-9.193 9.193a.5.5 0 0 1 0 .707L3.05 13.657a.5.5 0 0 1-.707-.707l1.414-1.414a.5.5 0 0 1 .707 0m9.193 2.121a.5.5 0 0 1-.707 0l-1.414-1.414a.5.5 0 0 1 .707-.707l1.414 1.414a.5.5 0 0 1 0 .707M4.464 4.465a.5.5 0 0 1-.707 0L2.343 3.05a.5.5 0 1 1 .707-.707l1.414 1.414a.5.5 0 0 1 0 .708"
 ]
 
+const iconTheme = [
+    "M8 15A7 7 0 1 0 8 1zm0 1A8 8 0 1 1 8 0a8 8 0 0 1 0 16"
+]
+
 const iconSnooze = [
     "M8 15A7 7 0 1 1 8 1a7 7 0 0 1 0 14m0 1A8 8 0 1 0 8 0a8 8 0 0 0 0 16",
     "M 2.549 12.099 2.730 11.160 5.727 7.491 H 3.658 L 3.925 6.275 H 7.829 L 7.605 7.320 4.661 10.883 H 6.943 l -0.256 1.216 z",
@@ -314,6 +318,11 @@ function pageSettings(obj, title) {
         state = "warn"
     }
     setStatus("net", icon, state, obj.wired ? "Ethernet" : "WiFi " + obj.wifi_rssi + " dBm")
+    setStatus("theme", iconTheme, "", obj.dark ? "Bright mode" : "Dark mode")
+    document.getElementById("st_theme").onclick = () => {
+        document.cookie = "theme=" + (obj.dark ? "bright" : "dark") + ";path=/;max-age=31536000"
+        location.reload()
+    }
 
     document.title = obj.host + " - " + decode(title)
     document.getElementById("page").innerHTML = title
@@ -331,7 +340,7 @@ function setStatus(id, icon, state = "", title = "") {
     }
     el.className = "status-icon " + state
     el.title = title
-    el.replaceChildren(mlNs("svg", { viewBox: "0 0 16 16", width: 28, height: 28 }, getSvgPathes(icon)))
+    el.replaceChildren(mlNs("svg", { viewBox: "0 0 16 16", width: 20, height: 20 }, getSvgPathes(icon)))
 }
 
 function parseNav(obj) {
