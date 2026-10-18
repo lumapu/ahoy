@@ -287,13 +287,14 @@ label.checkbox {
   display:block;
   position:relative;
   padding-left:3rem;
-  margin-bottom:12px;
   min-height:22px;
   cursor:pointer;
   -webkit-user-select:none;
   -moz-user-select:none;
   -ms-user-select:none;
   user-select:none;
+  float: right;
+  padding-right: 1rem;
 }
 label.checkbox span {
   position:absolute;
@@ -430,6 +431,11 @@ label.checkbox.console {
   white-space:nowrap;
   vertical-align:baseline;
   border-radius:.25rem;
+}
+#dtu .badge {
+    border-radius: 7px;
+    width: 14px;
+    height: 14px;
 }
 .progress {
   display:flex;
@@ -871,8 +877,22 @@ svg {
   flex-direction:row;
   display:flex;
 }
+.settings-btn {
+  border-radius:var(--radius-sm);
+  margin-left:.35rem;
+  padding:.35rem;
+  position:relative;
+  display:inline-block;
+  background-color: var(--primary-hover);
+  fill: var(--fg2);
+}
+.settings-btn:hover {
+  background-color: var(--primary);
+  cursor:pointer;
+  fill: var(--bg);
+}
 #submenu {
-  margin-top:1.5rem;
+  margin-top:1rem;
   padding-left: 0;
   padding-right:1rem;
   border-right:1px solid var(--table-border);
@@ -896,7 +916,7 @@ svg {
   color:var(--bg);
 }
 #submenu a.changes {
-  border-left:4px solid #ffbb00;
+  border-left:4px solid var(--settings-warn);
 }
 #submenu .heading {
   text-transform:uppercase;
@@ -907,10 +927,15 @@ svg {
 .settings_warn {
   padding:0.5rem 1.5rem;
   border-radius:4px;
-  background-color:#ffbb00;
+  background-color: var(--settings-warn);
   color:#000;
 }
-/* desktop layout, menu collapsible (auto:up to 1024px, above:user choice) */@media only screen and (min-width:678px) {
+#mobilesel {
+    background-color: var(--primary-hover);
+    color: var(--fg2);
+}
+/* desktop layout, menu collapsible (auto:up to 1024px, above:user choice) */
+@media only screen and (min-width:678px) {
   .mobile {
     display:flex;
   }

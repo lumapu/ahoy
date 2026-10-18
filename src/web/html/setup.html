@@ -228,10 +228,10 @@ Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
             if (list.length) {
                 html.push(
                     ml("div", { class: "row my-3" }, [
-                        ml("div", { class: "col col-sm-0" }),
-                        ml("div", { class: "col bold" }, "Name"),
-                        ml("div", { class: "col bold" }, "Serial"),
-                        ml("div", { class: "col-3" })
+                        ml("div", { class: "col-1 col-sm-0" }),
+                        ml("div", { class: "col-3 bold" }, "Name"),
+                        ml("div", { class: "col-4 bold" }, "Serial"),
+                        ml("div", { class: "col-4" })
                     ])
                 )
 
@@ -243,10 +243,10 @@ Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
 
                     html.push(
                         ml("div", { class: "row my-1 py-2 line" }, [
-                            ml("div", { class: "col col-sm-0" }, badge(iv.en, ((iv.en) ? "{#ENABLED}" : "{#DISABLED}"))),
-                            ml("div", { class: "col" }, iv.name),
-                            ml("div", { class: "col num" }, iv.sn.toString(16).toUpperCase()),
-                            ml("div", { class: "col-3" }, ml("div", { class: "row", style: "justify-content: space-between" }, [
+                            ml("div", { class: "col-1" }, badge(iv.en)),
+                            ml("div", { class: "col-3" }, iv.name),
+                            ml("div", { class: "col-4 num" }, iv.sn.toString(16).toUpperCase()),
+                            ml("div", { class: "col-4 col-sm-4" }, ml("div", { class: "row", style: "justify-content: space-between" }, [
                                 ml("div", {}),
                                 ml("div", { class: "flex" }, [
                                     mlNs("svg", { viewBox: "0 0 16 16", class: "mr-4", width: 20, height: 20, "data-pos": iv.pos, style: "fill: var(--fg); cursor: pointer", onclick: function () { ivModal(this.dataset.pos) } }, getSvgPathes(iconGear)),
@@ -260,10 +260,9 @@ Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
                 }
             }
 
-            html.push(ml("div", { class: "row my-4", style: "justify-content: space-between" }, [
-                ml("div", {}),
-                ml("div", {}, ml("input", { type: "button", value: decode("{#BTN_INV_ADD}"), onclick: () => { ivModal() } }))
-            ]))
+            html.push(ml("div", { class: "row my-4" }, ml("div", { class: "col" },
+                ml("input", { type: "button", style: "float: right; margin-right: 0.5rem;", value: decode("{#BTN_INV_ADD}"), onclick: () => { ivModal() } })
+            )))
 
             return ml("div", { id: "dtu" }, html)
         }
@@ -654,19 +653,23 @@ Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
                 settings.imex.inclPasswords = 0
 
                 const dispSelClass = ["col-4 col-sm-12 a-c hide", "col-8 col-sm-12 my-2 indicator hide"]
-                const cbClass = ["col-4 col-md-7 a-c my-3", "col-8 col-md-5 my-3 a-c indicator"]
+                const cbClass = ["col-4 col-md-11 my-3", "col-8 col-md-1 my-3 indicator"]
 
                 main.replaceChildren(
                     ml("div", { class: "row settings_warn hide mb-2", id: "warn" }, "{#UNSAVED}"),
                     ml("div", { class: "row", id: "settings_sel" }),
+                    ml("div", { id: "save2", class: "flex" }, [
+                        ml("div", { class: "settings-btn", onclick: () => { } }, mlNs("svg", { viewBox: "0 0 16 16", width: 24, height: 24 }, getSvgPathes(iconUndo))),
+                        ml("div", { class: "settings-btn", onclick: () => { } }, mlNs("svg", { viewBox: "0 0 16 16", width: 24, height: 24 }, getSvgPathes(iconSave)))
+                    ]),
                     ml("div", { class: "row settings" }, [
                         ml("div", { class: "col-3 col-sm-12", id: "submenu" }),
                         ml("div", { class: "col-9 col-sm-12" }, [
                             grp("{#DTU}", "dtu", [
                                 ["{#INVERTER}", getInverters(), "col-12 a-c", "col-12 my-2"],
                                 ["{#INTERVAL} [s]", ml("input", { id: "dtu_intvl", type: "number", min: 1, step: 1, value: o.dtu.intvl })],
-                                ["{#INV_RESET_HOUR}", select("", o.dtu.resetTimeHour, hours, { id: "resetTimeHour", style: "width: initial !important;" })],
-                                ["{#INV_RESET_MINUTE}", select("", o.dtu.resetTimeMinute, mintues, { id: "resetTimeMinute", style: "width: initial !important;" })],
+                                ["{#INV_RESET_HOUR}", select("", o.dtu.resetTimeHour, hours, { id: "resetTimeHour" })],
+                                ["{#INV_RESET_MINUTE}", select("", o.dtu.resetTimeMinute, mintues, { id: "resetTimeMinute" })],
                                 ["{#INV_READ_GRID_PROFILE}", checkbox("rdGrid", "", o.dtu.rdGrid), ...cbClass],
                                 ["{#ALARM_FILTER_ENABLED}", checkbox("alarmFilterEnabled", "", o.dtu.alarmFilterEnabled), ...cbClass],
                                 ["{#ALARM_FILTER_CODES}", ml("input", { type: "text", id: "alarmFilterCodes", maxlength: 95, value: (o.dtu.alarmFilterCodes || []).join(","), placeholder: "223" })]
@@ -674,7 +677,7 @@ Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
                             grp("System", "sys", [
                                 ["{#DEVICE_NAME}", ml("input", { type: "text", id: "sys_name", value: o.sys.name })],
                                 ["{#ADMIN_PASSWORD}", inputPwd({ id: "sys_pwd", placeholder: decode("{#PWD_UNCHANGED}"), value: o.sys.pwd })],
-                                ["{#DELETE_PASSWORD}", checkbox("del_pwd", "", false)],
+                                ["{#DELETE_PASSWORD}", checkbox("del_pwd", "", false), ...cbClass],
                                 ["{#PROTECTION}", [
                                     ml("input", { type: "button", value: "{#BTN_PROTECTION}", onclick: () => { getProtect() } }),
                                     ml("input", { type: "hidden", id: "prot_mask", value: o.sys.prot_mask })
@@ -926,13 +929,12 @@ Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
                             ])
                         ])
                     ]),
-                    ml("div", { class: "row my-4 hide", style: "justify-content: space-between", id: "save" }, [
-                        ml("div", {}),
-                        ml("div", { class: "flex" }, [
+                    ml("div", { class: "row my-4 hide", id: "save" }, ml("div", { class: "col" },
+                        ml("div", { class: "flex", style: "float: right; margin-right: 1.5rem;" }, [
                             ml("div", {}, ml("input", { type: "button", class: "mr-2", onclick: build, value: decode("{#BTN_RESET_CHANGES}") })),
                             ml("div", {}, ml("input", { type: "button", onclick: saveConfig, value: decode("{#BTN_SAVE}") }))
-                        ])
-                    ])
+                        ]))
+                    )
                 )
 
                 /*IF_ENABLE_PLUGIN_DISPLAY*/
@@ -1136,7 +1138,7 @@ Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
                                 if (settings[path][id] != val) {
                                     if (evt == "input")
                                         changes.push({ path: path, id: id, val: val, des: this.parentElement.previousSibling.innerHTML })
-                                    this.parentElement.style.setProperty('--indicator-color', 'var(--primary-hover)');
+                                    this.parentElement.style.setProperty('--indicator-color', 'var(--indicator)');
                                 } else
                                     this.parentElement.style.removeProperty('--indicator-color');
 
@@ -1149,7 +1151,7 @@ Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
                 html.push(ml("div", { class: cl1 }, e[0]), ml("div", { class: cl2 }, e[1]))
             }
 
-            return ml("div", { class: "row my-3 cfg hide", id: "cfg_" + path }, [
+            return ml("div", { class: "row cfg hide", id: "cfg_" + path }, [
                 ml("div", { class: "col-12 my-2" }, ml("h2", {}, title)),
                 ...html
             ])
