@@ -6,67 +6,64 @@
 #pragma once
 
 #ifndef __PUBMQTT_HPP__
-#define __PUBMQTT_HPP__
+    #define __PUBMQTT_HPP__
 
-#if defined(ENABLE_MQTT)
+    #if defined(ENABLE_MQTT)
 
-#include <queue>
-#include <algorithm>
-#include <deque>
-#include <array>
-#include <atomic>
+        #include <queue>
+        #include <algorithm>
+        #include <deque>
+        #include <array>
+        #include <atomic>
 
-#include <freertos/FreeRTOS.h>
-#include <freertos/semphr.h>
+        #include <freertos/FreeRTOS.h>
+        #include <freertos/semphr.h>
 
-#include <espMqttClientAsync.h>
-#include <WiFi.h>
-#include <ArduinoJson.h>
+        #include <espMqttClientAsync.h>
+        #include <WiFi.h>
+        #include <ArduinoJson.h>
 
-#include "core/Component.hpp"
+        #include "core/Component.hpp"
 
-#include "utils/SemaphoreLock.hpp"
-#include "utils/DebugPrint.hpp"
-#include "config/SettingMqtt.h"
-#include "hm/HmSystem.hpp"
+        #include "utils/SemaphoreLock.hpp"
+        #include "utils/DebugPrint.hpp"
+        #include "config/SettingMqtt.h"
+        #include "hm/HmSystem.hpp"
 
-#include "dataManager/Subscriber/MqttSubscriber.hpp"
+        #include "dataManager/Subscriber/MqttSubscriber.hpp"
 
-#include "publisher/mqtt/PubMqttInverterData.hpp"
-#include "publisher/mqtt/PubMqttDiscovery.hpp"
-#include "publisher/mqtt/PubMqttMessage.hpp"
+        #include "publisher/mqtt/PubMqttInverterData.hpp"
+        #include "publisher/mqtt/PubMqttDiscovery.hpp"
+        #include "publisher/mqtt/PubMqttMessage.hpp"
 
-#include "utils/SwapBuffer.hpp"
+        #include "utils/SwapBuffer.hpp"
 
 class PubMqtt : public Component {
     public: /*types*/
-        using SubscriptionCb = std::function <void(const std::string&, const std::string&, size_t, size_t)>;
+        using SubscriptionCb   = std::function<void(const std::string&, const std::string&, size_t, size_t)>;
         using DisconnectReason = espMqttClientTypes::DisconnectReason;
-        using InverterStatus = Inverter::InverterStatus;
+        using InverterStatus   = Inverter::InverterStatus;
 
         enum QoS_t { QOS_0 = 0, QOS_1, QOS_2 };
 
     private: /*types*/
         static constexpr const char* const SubscriptionSetTime = "setup/set_time";
-        static constexpr uint16_t MaxAgePublishMessageMs = 10000;
-        static constexpr uint16_t MutexTimeout = 500;
-        static constexpr size_t TxQueueMaxSize = 128;
-        static constexpr uint16_t TxQueuePublishPauseMs = 5;
-        static constexpr uint32_t PlausibleTimestamp = 1577836800; // 2020-01-01, below = NTP not synced
+        static constexpr uint16_t MaxAgePublishMessageMs       = 10000;
+        static constexpr uint16_t MutexTimeout                 = 500;
+        static constexpr size_t TxQueueMaxSize                 = 128;
+        static constexpr uint16_t TxQueuePublishPauseMs        = 5;
+        static constexpr uint32_t ReconnectIntervalMs          = 10000;
+        static constexpr uint32_t PlausibleTimestamp           = 1577836800; // 2020-01-01, below = NTP not synced
 
         struct TxQueueEntry {
-            std::string topic;
-            std::string payload;
-            bool retained;
-            bool addTopic;
-            uint8_t qos;
+                std::string topic;
+                std::string payload;
+                bool retained;
+                bool addTopic;
+                uint8_t qos;
         };
 
-        enum class Status : uint8_t {
-            Offline,
-            Partial,
-            Online
-        };
+        enum class Status : uint8_t { Offline, Partial, Online };
 
     public:
         PubMqtt(IApp* app, HmSystem* sys, SubscriptionCb subscriptionCb);
@@ -78,11 +75,15 @@ class PubMqtt : public Component {
         void tickerComm(bool disabled);
 
         bool isConnected() const;
-        void getInfos(std::function<void(bool connected, uint8_t reason, const uint32_t rx, const uint32_t tx, const uint32_t notConnected, const uint32_t publishDelay[])> cb) const;
+        void getInfos(std::function<void(bool connected, uint8_t reason, const uint32_t rx, const uint32_t tx,
+                                         const uint32_t notConnected, const uint32_t publishDelay[])>
+                          cb) const;
 
-        bool publish(const char *subTopic, const char *payload, bool retained = false, bool addTopic = true, uint8_t qos = QOS_0);
+        bool publish(const char* subTopic, const char* payload, bool retained = false, bool addTopic = true,
+                     uint8_t qos = QOS_0);
         bool publishMetric(const char* suffix, uint32_t value, bool retained = false);
         bool publishWithDevName(const char* suffix, const char* payload, bool retained = false);
+        bool publishStaticWithDevName(const char* suffix, const char* payload);
         void subscribe(const std::string& subTopic, uint8_t qos = QOS_0);
         void subscribeExtern(const std::string& subTopic, uint8_t qos = QOS_0);
         void unsubscribeExtern(const std::string subTopic);
@@ -91,7 +92,7 @@ class PubMqtt : public Component {
         void getSubscriptionList(JsonObject obj);
 
         void onNetworkConnectionChanged(bool connected);
-        void setPowerLimitAck(Inverter *iv);
+        void setPowerLimitAck(Inverter* iv);
 
     private:
         void setLastWill();
@@ -114,14 +115,16 @@ class PubMqtt : public Component {
         DataManagement::MqttSubscriber dataSubscriber;
 
         bool enabled;
-        bool networkConnected;
+        std::atomic<bool> networkConnected;
+        uint32_t lastReconnectAttempt;
+        std::atomic<bool> reconnectRequested;
 
         espMqttClientAsync client;
         char clientId[24]; // number of chars is limited to 23 up to v3.1 of MQTT
         const SettingMqtt* config;
-        std::string  deviceName;
+        std::string deviceName;
 
-        char *lwtTopic;
+        char* lwtTopic;
         const char lwtPayload[8];
         DisconnectReason disconnectReason;
 
@@ -132,6 +135,7 @@ class PubMqtt : public Component {
         std::atomic<bool> txPending;
         std::atomic<bool> rxPending;
         std::atomic<bool> connectPending;
+        std::atomic<bool> disconnectPending;
 
         uint32_t rxCnt;
         uint32_t txCnt;
@@ -150,6 +154,6 @@ class PubMqtt : public Component {
         bool lastBootPending;
 };
 
-#endif /*ENABLE_MQTT*/
+    #endif /*ENABLE_MQTT*/
 
 #endif /*__PUBMQTT_HPP__*/

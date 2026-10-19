@@ -5,16 +5,16 @@
 
 #if defined(ENABLE_MQTT)
 
-#include "publisher/mqtt/PubMqtt.hpp"
-#include "version.h"
-#include "utils/Scheduler.hpp"
-#include "utils/mqttHelper.h"
-#if defined(ENABLE_COMPONENT_TIMER)
-#include <esp_timer.h>
-#endif /*ENABLE_COMPONENT_TIMER*/
+    #include "publisher/mqtt/PubMqtt.hpp"
+    #include "version.h"
+    #include "utils/Scheduler.hpp"
+    #include "utils/mqttHelper.h"
+    #if defined(ENABLE_COMPONENT_TIMER)
+        #include <esp_timer.h>
+    #endif /*ENABLE_COMPONENT_TIMER*/
 
-#include "hm/common/InverterDataFields.hpp"
-#include "hm/common/ParserHelper.hpp"
+    #include "hm/common/InverterDataFields.hpp"
+    #include "hm/common/ParserHelper.hpp"
 
 PubMqtt::PubMqtt(IApp* app, HmSystem* sys, SubscriptionCb subscriptionCb)
     : Component(Type::Mqtt)
@@ -29,6 +29,8 @@ PubMqtt::PubMqtt(IApp* app, HmSystem* sys, SubscriptionCb subscriptionCb)
 
     , enabled {false}
     , networkConnected {false}
+    , lastReconnectAttempt {0}
+    , reconnectRequested {true}
 
     , client {}
     , clientId {}
@@ -46,6 +48,7 @@ PubMqtt::PubMqtt(IApp* app, HmSystem* sys, SubscriptionCb subscriptionCb)
     , txPending {false}
     , rxPending {false}
     , connectPending {false}
+    , disconnectPending {false}
 
     , rxCnt {0}
     , txCnt {0}
@@ -59,9 +62,10 @@ PubMqtt::PubMqtt(IApp* app, HmSystem* sys, SubscriptionCb subscriptionCb)
                     [this](const char* subTopic, const char* payload, bool retained, uint8_t qos) {
                         return publish(subTopic, payload, retained, true, qos);
                     }}
-    , discovery {app, sys, [this](const char* subTopic, const char* payload, bool retained, uint8_t qos) {
+    , discovery {app, sys,
+                 [this](const char* subTopic, const char* payload, bool retained, uint8_t qos) {
                      return publish(subTopic, payload, retained, false, qos);
-                 }} 
+                 }}
     , lastBootPending {true} //
 {
     this->client.onConnect([this](bool sessionPreset) {
@@ -73,11 +77,7 @@ PubMqtt::PubMqtt(IApp* app, HmSystem* sys, SubscriptionCb subscriptionCb)
     this->client.onDisconnect([this](DisconnectReason reason) {
         this->connectPending.store(false, std::memory_order_release);
         this->disconnectReason = reason;
-        Timer.cancelTimer(this->idTimerMinute);
-        Data.unsubscribe(&this->dataSubscriber);
-        clearTxQueue();
-        if (this->enabled && this->networkConnected)
-            this->client.connect();
+        this->disconnectPending.store(true, std::memory_order_release);
     });
     this->client.onMessage([this](const espMqttClientTypes::MessageProperties& properties, const char* topic,
                                   const uint8_t* payload, size_t len, size_t index, size_t total) {
@@ -126,13 +126,28 @@ void PubMqtt::setup(const SettingMqtt& config, const std::string devName, uint16
 
     this->enabled = true; // enable MQTT after setup is done;
 
-    if (this->networkConnected)
-        this->client.connect();
+    this->reconnectRequested.store(true, std::memory_order_release);
 }
 
 uint32_t PubMqtt::loop() {
     if (!this->enabled)
         return 0;
+
+    const uint32_t reconnectNow = millis();
+    if (this->networkConnected && !this->client.connected()) {
+        const bool requested = this->reconnectRequested.exchange(false, std::memory_order_acq_rel);
+        if (requested || static_cast<uint32_t>(reconnectNow - this->lastReconnectAttempt) >= ReconnectIntervalMs) {
+            this->lastReconnectAttempt = reconnectNow;
+            this->notConnectedCnt++;
+            this->client.connect();
+        }
+    }
+
+    if (this->disconnectPending.exchange(false, std::memory_order_acq_rel)) {
+        Timer.cancelTimer(this->idTimerMinute);
+        Data.unsubscribe(&this->dataSubscriber);
+        clearTxQueue();
+    }
 
     if (this->connectPending.exchange(false, std::memory_order_acq_rel))
         onConnect(false);
@@ -248,7 +263,7 @@ void PubMqtt::tickerSun(uint32_t sunrise, uint32_t sunset, int16_t offsM, int16_
     if (!this->enabled)
         return;
 
-#warning FIXME these messages appear on second trigger of the sun events, the first one is prior the mqtt connect!
+    #warning FIXME these messages appear on second trigger of the sun events, the first one is prior the mqtt connect!
 
     if (!publishMetric("sunrise", sunrise, true))
         return;
@@ -335,6 +350,12 @@ bool PubMqtt::publishWithDevName(const char* suffix, const char* payload, bool r
     return publish(this->subTopic.data(), payload, retained);
 }
 
+bool PubMqtt::publishStaticWithDevName(const char* suffix, const char* payload) {
+    // full topic + addTopic=false: bypasses the enableRetain override in publish()
+    const std::string topic = this->config->topic + "/" + this->deviceName + "/" + suffix;
+    return publish(topic.c_str(), payload, true, false);
+}
+
 void PubMqtt::subscribe(const std::string& subTopic, uint8_t qos) {
     std::string topic = this->config->topic + "/" + subTopic;
     if (!doesSubscriptionExist(topic, qos))
@@ -400,11 +421,12 @@ void PubMqtt::getSubscriptionList(JsonObject obj) {
 
 void PubMqtt::onNetworkConnectionChanged(bool connected) {
     this->networkConnected = connected;
-    if (connected && this->enabled)
-        this->client.connect();
-    else {
+    if (connected) {
+        this->reconnectRequested.store(true, std::memory_order_release);
+    } else {
+        this->reconnectRequested.store(false, std::memory_order_release);
         Timer.cancelTimer(this->idTimerMinute);
-        this->client.disconnect();
+        this->client.disconnect(true);
     }
 }
 void PubMqtt::setPowerLimitAck(Inverter* iv) {
@@ -442,11 +464,11 @@ void PubMqtt::onConnect(bool sessionPreset) {
 
     publish(this->lwtTopic, "online", true, false, QOS_1);
 
-    publishWithDevName("version", VERSION_STRING, true);
-    publishWithDevName("ip_addr", this->app->getIp().c_str(), true);
+    publishStaticWithDevName("version", VERSION_STRING);
+    publishStaticWithDevName("ip_addr", this->app->getIp().c_str());
 
     const char* connectionType = (this->app->isWiredConnection()) ? "wired" : "wifi";
-    publishWithDevName("connection_type", connectionType, true);
+    publishStaticWithDevName("connection_type", connectionType);
 
     this->lastBootPending = true;
     publishLastBoot();
@@ -484,12 +506,12 @@ void PubMqtt::onConnect(bool sessionPreset) {
             heap["free_min"]           = ESP.getMinFreeHeap();
             heap["free_max_blocksize"] = ESP.getMaxAllocHeap();
 
-#if defined(CONFIG_IDF_TARGET_ESP32S3)
+    #if defined(CONFIG_IDF_TARGET_ESP32S3)
             JsonObject psram            = obj["psram"].to<JsonObject>();
             psram["free"]               = ESP.getFreePsram();
             psram["free_min"]           = ESP.getMinFreePsram();
             psram["free_max_blocksize"] = ESP.getMaxAllocPsram();
-#endif
+    #endif
 
             serializeJson(obj, this->val.data(), this->val.size());
             publishWithDevName("memory", this->val.data());
@@ -521,7 +543,7 @@ void PubMqtt::publishLastBoot() {
 
     snprintf(this->val.data(), this->val.size(), "%u", timestamp - uptime);
     const std::string topic = this->config->topic + "/" + this->deviceName + "/last_boot";
-    this->lastBootPending = !publish(topic.c_str(), this->val.data(), true, false);
+    this->lastBootPending   = !publish(topic.c_str(), this->val.data(), true, false);
 }
 
 bool PubMqtt::doesSubscriptionExist(const std::string& topic, uint8_t qos) {

@@ -287,6 +287,9 @@ void app::setup() {
             if (this->mqttEnabled)
                 this->mMqtt.onNetworkConnectionChanged(connected);
         });
+        // ETH maybe has already a IP before listener can trigger
+        if (this->mqttEnabled)
+            this->mMqtt.onNetworkConnectionChanged(mNetwork->isConnected());
 
         std::string topic = "+/ctrl/#";
         mMqtt.subscribe(topic, PubMqtt::QOS_2);
