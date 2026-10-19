@@ -12,7 +12,6 @@
 #define ASIN(x) (degrees(asin(x)))
 #define ACOS(x) (degrees(acos(x)))
 
-
 SunEvents::SunEvents()
     : Component(Component::Type::SunEvents)
     , sunrise {0}
@@ -22,20 +21,20 @@ SunEvents::SunEvents()
     , onSunriseCb {nullptr}
 
     , idTimer {Scheduler::InvalidTimerId}
-    , idTimerMqtt {Scheduler::InvalidTimerId}
-{
+    , idTimerMqtt {Scheduler::InvalidTimerId} {
     this->preventLoopCall = true; // no loop
 }
 
-void SunEvents::setup(const float lat, const float lon, const int16_t offsetSecMorning, const int16_t offsetSecEvening)  {
-    this->lat = lat;
-    this->lon = lon;
+void SunEvents::setup(const float lat, const float lon, const int16_t offsetSecMorning,
+                      const int16_t offsetSecEvening) {
+    this->lat              = lat;
+    this->lon              = lon;
     this->offsetSecMorning = offsetSecMorning;
     this->offsetSecEvening = offsetSecEvening;
 }
 
 void SunEvents::setCallbacks(OnSunEvent onUpdate, OnSunEvent onSunrise) {
-    this->onUpdateCb = onUpdate;
+    this->onUpdateCb  = onUpdate;
     this->onSunriseCb = onSunrise;
 }
 
@@ -46,50 +45,45 @@ void SunEvents::onTimeUpdate(uint32_t utcTimestamp) {
     }
 }
 
-uint32_t SunEvents::getSunrise() const {
-    return this->sunrise;
-}
+uint32_t SunEvents::getSunrise() const { return this->sunrise; }
 
-uint32_t SunEvents::getSunset() const {
-    return this->sunset;
-}
+uint32_t SunEvents::getSunset() const { return this->sunset; }
 
-uint32_t SunEvents::getSunriseWithOffset() const {
-    return this->sunrise + this->offsetSecMorning;
-}
+uint32_t SunEvents::getSunriseWithOffset() const { return this->sunrise + this->offsetSecMorning; }
 
-uint32_t SunEvents::getSunsetWithOffset() const {
-    return this->sunset + this->offsetSecEvening;
-}
-std::pair<uint32_t,uint32_t> SunEvents::getSunriseSunSetWithOffset() const {
+uint32_t SunEvents::getSunsetWithOffset() const { return this->sunset + this->offsetSecEvening; }
+std::pair<uint32_t, uint32_t> SunEvents::getSunriseSunSetWithOffset() const {
     return {this->sunrise + this->offsetSecMorning, this->sunset + this->offsetSecEvening};
 }
 
-std::pair<uint32_t,uint32_t> SunEvents::getSunriseSunSet() const {
-    return {this->sunrise, this->sunset};
-}
+std::pair<uint32_t, uint32_t> SunEvents::getSunriseSunSet() const { return {this->sunrise, this->sunset}; }
 
 void SunEvents::tickCalcSunrise() {
     uint32_t timestamp = Timer.getTimestamp();
     if (this->sunrise == 0) // on boot/reboot calc sun values for current time
         calculateSunriseSunset(timestamp, this->calculatedTimezoneOffset, this->lat, this->lon);
 
-    if (timestamp > (this->sunset + this->offsetSecEvening)) // current time is past communication stop, calc sun values for next day
+    if (timestamp > (this->sunset +
+                     this->offsetSecEvening)) // current time is past communication stop, calc sun values for next day
         calculateSunriseSunset(timestamp + 86400, this->calculatedTimezoneOffset, this->lat, this->lon);
 
-    uint32_t nxtTrig = this->sunset + this->offsetSecEvening + 60; // set next trigger to communication stop, +60 for safety that it is certain past communication stop
+    uint32_t nxtTrig =
+        this->sunset + this->offsetSecEvening +
+        60; // set next trigger to communication stop, +60 for safety that it is certain past communication stop
     Timer.cancelTimer(this->idTimer);
     this->idTimer = Timer.onceAt([this]() { tickCalcSunrise(); }, nxtTrig, "Sunrise");
 
-    if(nullptr != this->onUpdateCb)
+    if (nullptr != this->onUpdateCb)
         this->onUpdateCb(this->sunrise, this->sunset, this->offsetSecMorning, this->offsetSecEvening);
     nxtTrig = this->sunrise + this->offsetSecMorning + 1; // one second safety to trigger correctly
 
     Timer.cancelTimer(this->idTimerMqtt);
-    this->idTimerMqtt = Timer.onceAt([this]() {
-        if(nullptr != this->onSunriseCb)
-            this->onSunriseCb(this->sunrise, this->sunset, this->offsetSecMorning, this->offsetSecEvening);
-    }, nxtTrig, "Sunrise Mqtt"); // trigger on sunrise to update 'dis_night_comm'
+    this->idTimerMqtt = Timer.onceAt(
+        [this]() {
+            if (nullptr != this->onSunriseCb)
+                this->onSunriseCb(this->sunrise, this->sunset, this->offsetSecMorning, this->offsetSecEvening);
+        },
+        nxtTrig, "Sunrise MQTT"); // trigger on sunrise to update 'dis_night_comm'
 }
 
 void SunEvents::calculateSunriseSunset(uint32_t utcTs, uint32_t offset, float lat, float lon) {
@@ -113,8 +107,10 @@ void SunEvents::calculateSunriseSunset(uint32_t utcTs, uint32_t offset, float la
     double omega = ACOS((SIN(-0.83) - SIN(lat) * SIN(delta)) / (COS(lat) * COS(delta)));
     // Calculate sunrise and sunset
     double Jrise = Jtransit - omega / 360;
-    double Jset = Jtransit + omega / 360;
+    double Jset  = Jtransit + omega / 360;
     // Julian sunrise/sunset to UTC unix timestamp (days incl. fraction to seconds + unix offset 1.1.2000 12:00)
-    this->sunrise = static_cast<uint32_t>((Jrise - 2451545.0) * 86400) + 946728000;  // OPTIONAL: Add an offset of +-seconds to the end of the line
-    this->sunset  = static_cast<uint32_t>((Jset  - 2451545.0) * 86400) + 946728000;  // OPTIONAL: Add an offset of +-seconds to the end of the line
+    this->sunrise = static_cast<uint32_t>((Jrise - 2451545.0) * 86400) +
+                    946728000; // OPTIONAL: Add an offset of +-seconds to the end of the line
+    this->sunset  = static_cast<uint32_t>((Jset - 2451545.0) * 86400) +
+                    946728000; // OPTIONAL: Add an offset of +-seconds to the end of the line
 }

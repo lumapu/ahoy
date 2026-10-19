@@ -93,21 +93,15 @@ Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
                         ml("option", { value: "3" }, "{#DEBUG}"),
                         ml("option", { value: "4" }, "{#VERBOSE}")
                     ]),
-                    checkboxDropdown("filter", "{#MODULE_FILTER}", obj.modules, obj.mask, (open) => {
-                        if (!open) {
-                            const selected = []
-                            const container = document.getElementById("filter")
-                            const checkboxes = container.querySelectorAll("input[type='checkbox']")
-                            checkboxes.forEach((cb) => {
-                                if (cb.checked)
-                                    selected.push(cb.id.substring(cb.id.indexOf("-") + 1))
-                            })
-                            ws.send(JSON.stringify({ "type": "console_settings", "filter": selected }))
-                            pushLog({ level: "I", func: "System", msg: "changed filter to '" + selected + "'" })
-                        }
+                    checkboxDropdown("filter", "{#MODULE_FILTER}", obj.modules, obj.mask, () => {
+                        const container = document.getElementById("filter")
+                        const selected = Array.from(container.querySelectorAll("input[type='checkbox']:checked"),
+                            cb => cb.id.substring(cb.id.indexOf("-") + 1))
+                        ws.send(JSON.stringify({ "type": "console_settings", "filter": selected }))
+                        pushLog({ level: "I", func: "System", msg: "changed filter to '" + selected + "'" })
                     }),
 
-                    ml("div", { class: "topbar-btns", style: "display:flex; gap:0.6rem;" }, [
+                    ml("div", { class: "topbar-btns" }, [
                         ml("div", { class: "con-btn tooltip", data: "{#CLEAR}", onclick: function () { buffer = []; filterChanged = true; dirty = true } }, mlNs("svg", { viewBox: "0 0 16 16", width: 24, height: 24 }, getSvgPathes(iconTrash))),
                         ml("div", { class: "con-btn tooltip", data: "{#CLIPBOARD}", onclick: () => { copy() } }, mlNs("svg", { viewBox: "0 0 16 16", width: 24, height: 24 }, getSvgPathes(iconCopy))),
                         ml("div", { class: "con-btn tooltip", data: "{#DOWNLOAD}", onclick: () => { download() } }, mlNs("svg", { viewBox: "0 0 16 16", width: 24, height: 24 }, getSvgPathes(iconDownload))),
@@ -449,26 +443,39 @@ Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
         }
 
         function checkboxDropdown(id, label, opts, mask, callback = null) {
-            let list = []
+            const list = []
             let mod = ""
             for (const [i, v] of opts.entries()) {
-                list.push(checkbox(id + "-" + v, v, ((mask & (1 << i)) == (1 << i))))
+                const cb = checkbox(id + "-" + v, v, ((mask & (1 << i)) == (1 << i)))
+                cb.querySelector("input").addEventListener("change", () => {
+                    if (callback) callback()
+                })
+                list.push(cb)
                 if ((mask & (1 << i)) == (1 << i))
                     mod += v + ", "
             }
 
             pushLog({ level: "I", func: "Console", msg: `Selected Modules to log: '${mod.slice(0, -2)}'` })
 
-            return ml("div", { class: "checkbox-dropdown", id: id }, [
+            const dropdown = ml("div", { class: "checkbox-dropdown", id: id }, [
                 ml("div", {
                     class: "checkbox-dropdown-label", onclick: function () {
                         this.nextSibling.classList.toggle("open")
-                        if (callback) callback(this.nextSibling.classList.contains("open"))
                     }
                 }, label),
                 ml("div", { class: "checkbox-dropdown-list" }, list)
             ])
+            document.addEventListener("pointerdown", (e) => {
+                if (!dropdown.contains(e.target))
+                    dropdown.querySelector(".checkbox-dropdown-list").classList.remove("open")
+            })
+            document.addEventListener("keydown", (e) => {
+                if (e.key === "Escape")
+                    dropdown.querySelector(".checkbox-dropdown-list").classList.remove("open")
+            })
+            return dropdown
         }
+
     </script>
 </body>
 

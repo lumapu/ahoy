@@ -461,7 +461,7 @@ function nav() {
 const NAV_DESKTOP_MIN = 678
 const NAV_AUTO_MAX = 1025
 const NAV_STORE_KEY = "ahoy_nav_collapsed"
-const NAV_HOVER_CLOSE_DELAY = 150
+const NAV_HOVER_CLOSE_DELAY = 250
 
 let navAuto = false
 let navManual = false
@@ -487,8 +487,10 @@ function navApplyState() {
     const cl = document.documentElement.classList
     cl.toggle("nav-auto", navAuto)
     cl.toggle("nav-mini", navAuto || navManual)
-    if (!navAuto)
+    if (!navAuto) {
+        clearTimeout(navHoverTimer)
         cl.remove("nav-open")
+    }
 
     const inner = document.getElementById("nav_list_inner")
     if (null !== inner) {
@@ -524,7 +526,12 @@ function navHover(open) {
         document.documentElement.classList.add("nav-open")
     else
         navHoverTimer = setTimeout(() => {
-            document.documentElement.classList.remove("nav-open")
+            const active = document.activeElement
+            const list = document.getElementById("nav_list")
+            const header = document.getElementById("nav")
+            if (!(list && (list.matches(":hover") || list.contains(active))) &&
+                !(header && (header.matches(":hover") || header.contains(active))))
+                document.documentElement.classList.remove("nav-open")
         }, NAV_HOVER_CLOSE_DELAY)
 }
 
@@ -545,6 +552,28 @@ function navInitUi() {
             }
         }
     }))
+
+    const touchExpand = (e) => {
+        if (!navAuto || document.documentElement.classList.contains("nav-open") ||
+            !window.matchMedia("(hover: none)").matches)
+            return
+        e.preventDefault()
+        e.stopPropagation()
+        navHover(true)
+    }
+    list.addEventListener("click", touchExpand, true)
+    const headerName = document.querySelector("#nav .name")
+    if (headerName)
+        headerName.addEventListener("click", touchExpand, true)
+    document.addEventListener("pointerdown", (e) => {
+        if (!navAuto || !document.documentElement.classList.contains("nav-open"))
+            return
+        const header = document.getElementById("nav")
+        if (!list.contains(e.target) && !(header && header.contains(e.target))) {
+            clearTimeout(navHoverTimer)
+            document.documentElement.classList.remove("nav-open")
+        }
+    })
 
     // the logo/name block in the header belongs to the menu, too
     const els = [list, document.getElementById("nav")]

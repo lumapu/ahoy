@@ -624,6 +624,8 @@ button.close {
 .console-topbar {
   margin:1.2rem 1.2rem 0 1.2rem;
   display:flex;
+  flex-wrap:wrap;
+  align-items:center;
   gap:1rem;
 }
 .console-topbar select {
@@ -633,6 +635,7 @@ button.close {
 }
 .topbar-btns {
   display:flex;
+  flex-wrap:wrap;
   gap:0.6rem;
 }
 .icon-info {
@@ -759,7 +762,14 @@ svg {
   border:1px solid var(--bg2);
   border-radius:4px;
   padding:0.5rem;
+  min-width:max-content;
+  max-width:calc(100vw - 2rem);
   z-index:100;
+}
+
+.checkbox-dropdown-list label.checkbox {
+  float:none;
+  margin-bottom: 0.5rem;
 }
 .open {
   display:block;
@@ -1329,12 +1339,12 @@ svg {
     padding:8px 6px;
     font-size:13px;
     gap:4px;
-    flex-wrap:nowrap;
+    flex-wrap:wrap;
   }
   .chart-info-item {
     padding:2px 4px;
     min-width:0;
-    flex:1 1 0;
+    flex:1 1 calc(50% - 4px);
   }
   .chart-info-label {
     font-size:10px;
