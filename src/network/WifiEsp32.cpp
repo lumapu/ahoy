@@ -5,6 +5,7 @@
 
 #if defined(ESP32)
 #include "network/WifiEsp32.h"
+#include <esp_wifi.h>
 #include "utils/Scheduler.hpp"
 
 WifiEsp32::WifiEsp32()
@@ -34,7 +35,14 @@ void WifiEsp32::begin() {
 
         if(this->config.stationPwd.empty())
             return;
-        WiFi.begin(this->config.stationSSID.c_str(), this->config.stationPwd.c_str(), WIFI_ALL_CHANNEL_SCAN);
+        // Configure first, then set native IDF retries before connecting.
+        WiFi.begin(this->config.stationSSID.c_str(), this->config.stationPwd.c_str(), 0, nullptr, false);
+        wifi_config_t wifiConfig = {};
+        if(esp_wifi_get_config(WIFI_IF_STA, &wifiConfig) == ESP_OK) {
+            wifiConfig.sta.failure_retry_cnt = 3;
+            esp_wifi_set_config(WIFI_IF_STA, &wifiConfig);
+        }
+        esp_wifi_connect();
         WiFi.setAutoReconnect(true);
         WiFi.persistent(false);
         this->wifiConnecting = true;
@@ -72,6 +80,9 @@ void WifiEsp32::OnEvent(WiFiEvent_t event) {
             break;
 
         case SYSTEM_EVENT_STA_GOT_IP:
+            Log.info(DebugPrint::Function::System,
+                     "WiFi connected: BSSID=%s RSSI=%d dBm channel=%d",
+                     WiFi.BSSIDstr().c_str(), WiFi.RSSI(), WiFi.channel());
             this->status = NetworkState::GOT_IP;
             welcome(WiFi.localIP().toString(), "WiFi");
             if(this->ap.isEnabled())

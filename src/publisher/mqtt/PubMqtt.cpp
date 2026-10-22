@@ -306,7 +306,8 @@ void PubMqtt::getInfos(std::function<void(bool connected, uint8_t reason, const 
 }
 
 bool PubMqtt::publish(const char* subTopic, const char* payload, bool retained, bool addTopic, uint8_t qos) {
-    if (!this->enabled)
+    // Do not hand messages to AsyncTCP while the broker is unavailable.
+    if (!this->enabled || !this->client.connected())
         return false;
 
     std::string sTopic = subTopic;
@@ -322,8 +323,12 @@ bool PubMqtt::publish(const char* subTopic, const char* payload, bool retained, 
         fullTopic = sTopic;
 
     uint32_t time = millis();
-    this->client.publish(fullTopic.c_str(), qos, retained, payload);
+    const uint16_t packetId = this->client.publish(fullTopic.c_str(), qos, retained, payload);
     time = millis() - time;
+
+    // espMqttClientAsync returns 0 if the publish could not be queued.
+    if (packetId == 0)
+        return false;
 
     if (time < 100)
         this->publishDelay[0]++;
