@@ -1,1 +1,15 @@
-
+RADIO_NO_MEASUREMENT:
+  en: no measurement
+  de: keine Messung
+  fr: aucune mesure
+  nl: geen meting
+RADIO_TX_LOSS:
+  en: TX (inverter loss)
+  de: TX (WR-Verlust)
+  fr: TX (perte onduleur)
+  nl: TX (omvormerverlies)
+RADIO_RX_LOSS:
+  en: RX (DTU loss)
+  de: RX (DTU-Verlust)
+  fr: RX (perte DTU)
+  nl: RX (DTU-verlies)

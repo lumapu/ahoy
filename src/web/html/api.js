@@ -193,6 +193,11 @@ const iconSigma = [
     "M 4.013,12.76 4.333,11.187 7.867,7.893 5.773,4.76 6.093,3.24 h 5.893 L 11.64,4.893 H 8 L 10.07,8.03 6.813,11.093 h 3.88 l -0.347,1.667 z"
 ]
 
+const iconAntenna = [
+    "M7.5 13V6.8a2 2 0 1 1 1 0V13H10v1H6v-1zm.5-9a1 1 0 1 0 0 2 1 1 0 0 0 0-2",
+    "M4.8 3.8a4.5 4.5 0 0 0 0 6.4l.7-.7a3.5 3.5 0 0 1 0-5zm6.4 0-.7.7a3.5 3.5 0 0 1 0 5l.7.7a4.5 4.5 0 0 0 0-6.4M2.6 1.6a7.5 7.5 0 0 0 0 10.6l.7-.7a6.5 6.5 0 0 1 0-9.2zm10.8 0-.7.7a6.5 6.5 0 0 1 0 9.2l.7.7a7.5 7.5 0 0 0 0-10.6"
+]
+
 /*IF_ENABLE_PLUGIN_BATTERY*/
 const iconBattery = [
     "M2 6h10v4H2z",
@@ -318,6 +323,8 @@ function pageSettings(obj, title) {
         state = "warn"
     }
     setStatus("net", icon, state, obj.wired ? "Ethernet" : "WiFi " + obj.wifi_rssi + " dBm")
+    setupRadioIcons(obj.radio_nrf_enabled, obj.radio_cmt_enabled)
+    updateRadioStatus(obj.radio)
     setStatus("theme", iconTheme, "", obj.dark ? "Bright mode" : "Dark mode")
     document.getElementById("st_theme").onclick = () => {
         document.cookie = "theme=" + (obj.dark ? "bright" : "dark") + ";path=/;max-age=31536000"
@@ -341,6 +348,53 @@ function setStatus(id, icon, state = "", title = "") {
     el.className = "status-icon " + state
     el.title = title
     el.replaceChildren(mlNs("svg", { viewBox: "0 0 16 16", width: 20, height: 20 }, getSvgPathes(icon)))
+}
+
+// Separate GetLossRate direction indicators: TX / Inv loss, RX / DTU loss
+function setupRadioIcons(nrfEnabled, cmtEnabled) {
+    const bar = document.getElementById("status")
+    const enabled = { nrf: nrfEnabled === true, cmt: cmtEnabled === true }
+    for (const id of ["nrf", "cmt"]) {
+        if (!enabled[id]) {
+            document.getElementById("st_" + id)?.remove()
+            continue
+        }
+        setStatus(id, iconAntenna, "radio-quality", id.toUpperCase() + ": {#RADIO_NO_MEASUREMENT}")
+        const el = document.getElementById("st_" + id)
+        el.appendChild(ml("span", { class: "radio-quality-dots" }, [ml("i"), ml("b", {}, id === "nrf" ? "N" : "C"), ml("i")]))
+        el.tabIndex = 0
+        el.removeAttribute("title")
+        el.dataset.tip = id.toUpperCase() + "\n{#RADIO_TX_LOSS}: {#RADIO_NO_MEASUREMENT}\n{#RADIO_RX_LOSS}: {#RADIO_NO_MEASUREMENT}"
+    }
+    const net = document.getElementById("st_net")
+    if (bar && net)
+        for (const id of ["nrf", "cmt"])
+            if (document.getElementById("st_" + id))
+                bar.insertBefore(document.getElementById("st_" + id), net)
+}
+
+function updateRadioStatus(counters) {
+    if (!Array.isArray(counters) || counters.length !== 8) return
+    for (let i = 0; i < 2; i++) {
+        const id = i ? "cmt" : "nrf"
+        const el = document.getElementById("st_" + id)
+        if (!el) continue
+        const dots = el.querySelectorAll(".radio-quality-dots i")
+        const details = []
+        for (let j = 0; j < 2; j++) {
+            const lost = Number(counters[i * 4 + j * 2])
+            const sent = Number(counters[i * 4 + j * 2 + 1])
+            const valid = Number.isFinite(lost) && Number.isFinite(sent) && sent > 0 && lost >= 0 && lost <= sent
+            const rate = valid ? 100 * lost / sent : 0
+            dots[j].className = valid ? (rate <= 10 ? "ok" : rate <= 25 ? "warn" : "err") : ""
+            details.push((j ? "{#RADIO_RX_LOSS}: " : "{#RADIO_TX_LOSS}: ") + (valid ? rate.toFixed(1) + "% (" + lost + "/" + sent + ")" : "{#RADIO_NO_MEASUREMENT}"))
+        }
+        const heading = i ? "CMT2300A" : "NRF24"
+        const info = heading + "\n" + details.join("\n")
+        el.dataset.tip = info
+        el.setAttribute("aria-label", info)
+        el.removeAttribute("title")
+    }
 }
 
 function parseNav(obj) {

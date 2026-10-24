@@ -67,7 +67,11 @@ Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
             state.fieldMap = Object.fromEntries(Object.entries(o.fields).map(([k, v]) => [Number(k), v]))
             state.categoryMap = Object.fromEntries(Object.entries(o.categories).map(([k, v]) => [Number(k), v]))
 
-            initWebSocket({ "type": "live" }, (e) => { decodeValues(JSON.parse(e.data)) })
+            initWebSocket({ "type": "live" }, (e) => {
+                const payload = JSON.parse(e.data)
+                if (payload.radio) updateRadioStatus(payload.radio)
+                decodeValues(payload)
+            })
             window.setInterval(tick, 1000)
         }
 

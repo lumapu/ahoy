@@ -5,6 +5,7 @@
 
 #include "web/WebServer.hpp"
 #include "web/Theme.h"
+#include "web/RadioQuality.hpp"
 #include "version.h"
 
 #include <LittleFS.h>
@@ -1156,6 +1157,7 @@ void WebServer::onInverterUpdate(std::map<DataManagement::SubscriptionTopic, Dat
             ++entries;
             ++it;
         }
+        addRadioQuality(this->wsJson.as<JsonObject>(), this->mSys);
         yield();
 
         String json;
@@ -1202,6 +1204,8 @@ void WebServer::onDashboardUpdate(std::map<DataManagement::SubscriptionTopic, Da
         else
             this->wsJson[key] = point.lastChangeTimestamp;
     }
+
+    addRadioQuality(this->wsJson.as<JsonObject>(), this->mSys);
 
     String json;
     serializeJson(this->wsJson, json);

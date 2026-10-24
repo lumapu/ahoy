@@ -33,6 +33,7 @@ Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
         const MAX_RENDER_BATCH = 200
         const FOREGROUND_TAIL_LINES = 250
         const COLS = 5
+        const DOM_NODES_PER_LINE = 5
         var renderIndex = 0
         var filterChanged = false
         var dirty = false
@@ -53,10 +54,28 @@ Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
             getAjax("/api/serial", parse)
         }
 
+        function trimLogBuffer() {
+            if (!limit || buffer.length <= MAX_LINES) return
+            const removed = buffer.length - MAX_LINES
+            buffer.splice(0, removed)
+            
+            if (renderIndex < removed)
+                foregroundResync = true
+            renderIndex = Math.max(0, renderIndex - removed)
+        }
+
+        function trimRenderedLines() {
+            if (!limit) return
+            const excess = Math.floor(log.childElementCount / DOM_NODES_PER_LINE) - MAX_LINES
+            for (let i = 0; i < excess * DOM_NODES_PER_LINE; i++)
+                log.firstElementChild.remove()
+        }
+
         function pushLog(entry) {
             entry.id = totalReceived++
             entry.ts = Date.now() + tsOffset * 1000
             buffer.push(entry)
+            trimLogBuffer()
             dirty = true
         }
 
@@ -194,13 +213,16 @@ Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
 
             document.getElementById("cbLimit").onclick = (e) => {
                 limit = e.target.checked
+                trimLogBuffer()
+                if (limit) trimRenderedLines()
+                foregroundResync = true
+                dirty = true
             }
 
             document.addEventListener("visibilitychange", () => {
                 if (document.hidden) return
 
-                if (limit && buffer.length > MAX_LINES)
-                    buffer.splice(0, buffer.length - MAX_LINES)
+                trimLogBuffer()
                 foregroundResync = true
                 dirty = true
             })
@@ -233,8 +255,7 @@ Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
                         buffer.push(o)
                     }
                 }
-                if (document.hidden && limit && buffer.length > MAX_LINES)
-                    buffer.splice(0, buffer.length - MAX_LINES)
+                trimLogBuffer()
                 dirty = true
             }, () => {
                 pushLog({ level: "I", func: "Console", msg: "Websocket established" })
@@ -298,6 +319,7 @@ Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
                 }
             }
             log.append(fragment)
+            trimRenderedLines()
 
             document.getElementById("match-count").textContent = regex ? `${matchCount}` : ""
             document.getElementById("line-count").textContent = (limit) ? `${buffer.length} / ${MAX_LINES}` : `${totalReceived}`

@@ -28,6 +28,7 @@
 #include "lang.h"
 #include "version.h"
 #include "web/Theme.h"
+#include "web/RadioQuality.hpp"
 #include "dataManager/Subscriber/RestApiHelper.hpp"
 #include "hm/common/ParserHelper.hpp"
 
@@ -439,6 +440,13 @@ class RestApi {
             obj["dark"]        = themeIsDark(request, mConfig->sys.darkMode);
             obj["region"]      = mConfig->sys.region;
             obj["online_update"]  = mConfig->sys.onlineUpdate;
+            addRadioQuality(obj, this->sys);
+            obj["radio_nrf_enabled"] = (bool)mConfig->nrf.enabled;
+            #if defined(ESP32)
+            obj["radio_cmt_enabled"] = (bool)mConfig->cmt.enabled;
+            #else
+            obj["radio_cmt_enabled"] = false;
+            #endif
 
             #if defined(ENABLE_PLUGIN_POWERMETER)
             obj["pm"] = (bool)mConfig->powermeter.enabled;

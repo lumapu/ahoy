@@ -95,7 +95,9 @@ Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
                 initWebSocket({ "type": "dashboard" },
                     (e) => {
                         let gotData = false
-                        for (const [key, val] of Object.entries(JSON.parse(e.data))) {
+                        const payload = JSON.parse(e.data)
+                        if (payload.radio) updateRadioStatus(payload.radio)
+                        for (const [key, val] of Object.entries(payload)) {
                             const field = fieldMap[key.charAt(0)]
                             const id = Number(key.substring(1))
                             const iv = ivList.find(item => item.id === id)

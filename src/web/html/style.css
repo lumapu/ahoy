@@ -435,7 +435,7 @@ label.checkbox.console {
   vertical-align:baseline;
   border-radius:.25rem;
 }
-.cfg .badge {
+.cfg .badge:empty {
     border-radius: 7px;
     width: 14px;
     height: 14px;
@@ -1428,7 +1428,9 @@ svg {
   display:flex;
   align-items:center;
   gap:.25rem;
+  flex-shrink:0;
 }
+#page { min-width:0; }
 .status-icon {
   position:relative;
   width:38px;
@@ -1453,6 +1455,61 @@ svg {
   border:2px solid var(--title);
   border-radius:50%;
   background-color:var(--dot);
+}
+/* Separate TX/RX loss indicators, positioned like the WiFi status dot. */
+.radio-quality-dots {
+  position:absolute;
+  left:50%;
+  bottom:2px;
+  transform:translateX(-50%);
+  display:flex;
+  align-items:center;
+  gap:1px;
+}
+.radio-quality-dots b {
+  display:block;
+  flex:0 0 7px;
+  width:7px;
+  font-size:8px;
+  line-height:8px;
+  font-weight:700;
+  text-align:center;
+  color:#fff;
+  transform:translateY(2px);
+}
+.radio-quality-dots i {
+  display:block;
+  flex:none;
+  width:6px;
+  height:6px;
+  box-sizing:content-box;
+  border:2px solid var(--title);
+  border-radius:50%;
+  background:#738496;
+}
+.radio-quality-dots i.ok { background:#3ddc84; }
+.radio-quality-dots i.warn { background:#ffb02e; }
+.radio-quality-dots i.err { background:#ff5252; }
+/* Multiline localized radio loss tooltip, shared across pages. */
+.status-icon.radio-quality:hover::before,
+.status-icon.radio-quality:focus-visible::before {
+  content:attr(data-tip);
+  position:absolute;
+  z-index:100;
+  top:calc(100% + 4px);
+  right:0;
+  width:max-content;
+  max-width:min(88vw, 300px);
+  padding:.55rem .75rem;
+  border-radius:var(--radius-sm);
+  background:var(--title);
+  color:#fff;
+  font-size:.75rem;
+  line-height:1.6;
+  white-space:pre-line;
+  text-align:left;
+  pointer-events:none;
+  box-shadow:0 3px 10px #0004;
 }
 #st_theme {
   cursor:pointer;
@@ -1497,4 +1554,18 @@ svg.clk.del {
 }
 svg.clk.del:hover {
   filter:brightness(1.25);
+}
+
+/* ZeroExport configuration: labels and actions stay aligned */
+#ze .line > .col:nth-child(3) > .row {
+  align-items: center;
+  justify-content: flex-start !important;
+  gap: .5rem;
+}
+#ze .line > .col:nth-child(4) .flex {
+  flex-wrap: wrap;
+  gap: .65rem;
+}
+#ze .line > .col:nth-child(4) .flex svg {
+  margin: 0;
 }
