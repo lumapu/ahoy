@@ -5,6 +5,10 @@
 
 #include "plugins/JsonHelper.hpp"
 
+#include <cerrno>
+#include <climits>
+#include <cstdlib>
+
 
 
 namespace jsonHelper {
@@ -53,9 +57,17 @@ namespace jsonHelper {
             if (key.find_first_of(':') != std::string::npos) { // **Fix:** Nur wenn `:` ein Key-Teil ist, wird es behandelt
                 var = var[key];
             } else if (key[key.length()-1] == ']') { // Falls es ein Array ist (z. B. em:0)
-                int bracketPos = key.find_first_of('[');
+                const size_t bracketPos = key.find_first_of('[');
+                if (bracketPos == std::string::npos)
+                    return 0.0; // ungültiger Array-Pfad
                 std::string arrayKey = key.substr(0, bracketPos);
-                int index = std::stoi(key.substr(bracketPos + 1, key.length() - 1));
+                const std::string indexStr = key.substr(bracketPos + 1);
+                char* endPtr = nullptr;
+                errno = 0;
+                const long parsedIndex = std::strtol(indexStr.c_str(), &endPtr, 10);
+                if (endPtr == indexStr.c_str() || errno == ERANGE || parsedIndex < 0 || parsedIndex > INT_MAX)
+                    return 0.0; // ungültiger Array-Index
+                int index = static_cast<int>(parsedIndex);
 
                 var = var[arrayKey][index]; // Hole den Index-Wert aus dem Array
             } else {
@@ -122,9 +134,13 @@ namespace jsonHelper {
             index++;
         }
 
-        std::string path = expr.substr(start, index);
+        std::string path = expr.substr(start, index - start);
         if (path.length() > 0 && isdigit(path[0])) {  // Falls Zahl statt JSON-Pfad
-            return std::stof(path);
+            errno = 0;
+            const float number = std::strtof(path.c_str(), nullptr);
+            if (errno == ERANGE)
+                return 0.0f;
+            return number;
         }
 
         return getValueFromJson(jsonDoc, path);

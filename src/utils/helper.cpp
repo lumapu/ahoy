@@ -7,7 +7,7 @@
 #include "utils/helper.h"
 #include "utils/DebugPrint.hpp"
 #include "plugins/plugin_lang.h"
-#include <iomanip> // std::setprecision
+#include <cstdio> // snprintf
 #include <math.h>
 #include <time.h>
 
@@ -166,8 +166,12 @@ namespace ah {
     }
 
     std::string to_string_prec(float value, int decimals) {
-        std::ostringstream ss;
-        ss << std::fixed << std::setprecision(decimals) << value;
-        return ss.str();
+        const int count = std::snprintf(nullptr, 0, "%.*f", decimals, static_cast<double>(value));
+        if (count < 0)
+            return {};
+        std::string result(static_cast<size_t>(count) + 1, '\0');
+        std::snprintf(&result[0], result.size(), "%.*f", decimals, static_cast<double>(value));
+        result.pop_back(); // remove the terminating NUL
+        return result;
     }
 }

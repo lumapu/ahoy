@@ -5,7 +5,6 @@
 
 #include <vector>
 #include <string>
-#include <sstream>
 
 
 
@@ -20,12 +19,15 @@ namespace mqttHelper {
     std::vector<std::string> splitTopic(const std::string& topic, char delimiter)
     {
         std::vector<std::string> parts;
-        std::stringstream ss(topic);
-        std::string item;
-
-        while (std::getline(ss, item, delimiter)) {
-            if (!item.empty())  // optional: ignoriert leere Teile (z. B. doppelte '/')
-                parts.push_back(item);
+        size_t start = 0;
+        while (start < topic.size()) {
+            const size_t end = topic.find(delimiter, start);
+            const size_t length = (end == std::string::npos ? topic.size() : end) - start;
+            if (length != 0)
+                parts.emplace_back(topic.substr(start, length));
+            if (end == std::string::npos)
+                break;
+            start = end + 1;
         }
 
         return parts;

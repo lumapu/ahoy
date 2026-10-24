@@ -13,6 +13,9 @@
 #include <esp_partition.h>
 #include <esp_heap_caps.h>
 #include <esp32-hal-psram.h>
+#include <cerrno>
+#include <climits>
+#include <cstdlib>
 #endif
 
 #include "utils/LittleFs.hpp"
@@ -320,7 +323,12 @@ void WebServer::setup(Settings::Config* config
                                                     if (payload.empty())
                                                         return;
 
-                                                    int prog = std::stoi(payload);
+                                                    char* endPtr = nullptr;
+                                                    errno = 0;
+                                                    const long parsed = std::strtol(payload.c_str(), &endPtr, 10);
+                                                    if (endPtr == payload.c_str() || errno == ERANGE || parsed < INT_MIN || parsed > INT_MAX)
+                                                        return;
+                                                    int prog = static_cast<int>(parsed);
                                                     if ((this->otaDiff + 30000) < prog) {
                                                         this->wsJson["total"] = total;
                                                         this->wsJson["prog"]  = prog;

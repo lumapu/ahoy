@@ -5,6 +5,9 @@
 
 #include "app.h"
 
+#include <cerrno>
+#include <cstdlib>
+
 app::app()
     : failsafe {}
     , mSys(this)
@@ -610,11 +613,18 @@ void app::mqttSubRxCb(const std::string& topic, const std::string& payload, size
                              payload.c_str());
                     if (part[3] == "limit") {
                         if (!payload.empty()) {
-                            iv->powerLimitSetPoint = {static_cast<uint16_t>(std::stof(payload) * 10.0),
-                                                      RelativNonPersistent};
-                            if (payload.back() == 'W')
-                                iv->powerLimitSetPoint.second = AbsolutNonPersistent;
-                            setControlRequest(iv, HmSubControlCmd::ActivePowerContr);
+                            char* endPtr = nullptr;
+                            errno = 0;
+                            const float limit = std::strtof(payload.c_str(), &endPtr);
+                            if (endPtr == payload.c_str() || errno == ERANGE || !(limit >= 0.0f) || (limit * 10.0) > 65535.0) {
+                                Log.error(DebugPrint::Function::Mqtt, "limit #%d: invalid payload %s ignored", iv->getIndex(), payload.c_str());
+                            } else {
+                                iv->powerLimitSetPoint = {static_cast<uint16_t>(limit * 10.0),
+                                                          RelativNonPersistent};
+                                if (payload.back() == 'W')
+                                    iv->powerLimitSetPoint.second = AbsolutNonPersistent;
+                                setControlRequest(iv, HmSubControlCmd::ActivePowerContr);
+                            }
                         }
                     } else if (part[3] == "power") {
                         if ((payload == "1") || (payload == "true") || (payload == "on"))
