@@ -256,6 +256,31 @@ function ml(tagName, ...args) {
     return nester(el, args[1])
 }
 
+function attachFieldInfo(elm, help) {
+    const message = typeof help === "string" ? decode(help).trim() : ""
+    return ml("div", { class: "input-group" }, [
+        elm,
+        ml("span", {
+            class: "tip", "aria-expanded": "false", "aria-label": message, "data-tip": message,
+            onclick: function (ev) {
+                const wasOpen = this.classList.contains("field-info-open")
+                document.querySelectorAll(".field-info-open").forEach(el => {
+                    el.classList.remove("field-info-open")
+                    el.setAttribute("aria-expanded", "false")
+                })
+                if (!wasOpen) {
+                    this.classList.add("field-info-open")
+                    this.setAttribute("aria-expanded", "true")
+                }
+            },
+            onblur: function () {
+                this.classList.remove("field-info-open")
+                this.setAttribute("aria-expanded", "false")
+            }
+        }, mlNs("svg", { viewBox: "0 0 16 16", width: 16, height: 16, style: "fill: var(--fg);", id: "tmp-ico" }, getSvgPathes(iconInfo)))
+    ])
+}
+
 function mlNs(tagName, ...args) {
     var el = document.createElementNS("http://www.w3.org/2000/svg", tagName);
     var cls = "";

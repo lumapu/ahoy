@@ -261,21 +261,42 @@ input.invalid {
   flex-grow:1;
 }
 .input-group span {
-  padding:.85rem .75rem 0 .75rem;
+  padding:.75rem;
   border:1px solid var(--border);
   border-radius:var(--radius-sm);
   border-top-left-radius:0 !important;
   border-bottom-left-radius:0 !important;
   margin-left:-1px;
-  background-color:var(--bg2);
+  background-color:var(--input-bg);
   cursor:pointer;
 }
 .input-group span:hover {
   background-color:var(--bg);
 }
-.input-group input[type="password"] {
+.input-group input, .input-group select {
   border-top-right-radius:0 !important;
   border-bottom-right-radius:0 !important;
+}
+
+span.tip:hover::after,span.tip:focus-visible::after,
+span.tip.field-info-open::after {
+  content:attr(data-tip);
+  position:absolute;
+  z-index:1000;
+  top:calc(100% + 7px);
+  right:0;
+  width:min(280px,75vw);
+  white-space:normal;
+  text-align:left;
+  font-weight:400;
+  font-size:.85rem;
+  line-height:1.45;
+  padding:.65rem .8rem;
+  color:#fff;
+  background:#303840;
+  border-radius:.4rem;
+  box-shadow:0 3px 12px rgba(0,0,0,.3);
+  pointer-events:none;
 }
 input[type="checkbox"] {
   opacity:0;

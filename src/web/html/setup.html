@@ -758,9 +758,9 @@ Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
                             /*IF_ENABLE_UTIL_I2C*/
                             grp("{#I2C}", "i2c", [
                                 ["{#I2C_ENABLE}", checkbox("i2c_en", "", o.i2c.en), ...cbClass],
-                                ["{#I2C_PIN_SCL}", select("i2c_pinSCL", o.i2c.pinSCL, getPins())],
-                                ["{#I2C_PIN_SDA}", select("i2c_pinSDA", o.i2c.pinSDA, getPins())],
-                                ["{#I2C_FREQ}", select("i2c_freq", o.i2c.freq, i2c_freqs)],
+                                ["{#I2C_PIN_SCL}", select("i2c_pinSCL", o.i2c.pinSCL, getPins()), undefined, undefined, undefined, "{#I2C_HELP_SCL}"],
+                                ["{#I2C_PIN_SDA}", select("i2c_pinSDA", o.i2c.pinSDA, getPins()), undefined, undefined, undefined, "{#I2C_HELP_SDA}"],
+                                ["{#I2C_FREQ}", select("i2c_freq", o.i2c.freq, i2c_freqs), undefined, undefined, undefined, "{#I2C_HELP_FREQ}"],
                                 // /*IF_ENABLE_UTIL_RTC*/
                                 // ["{#I2C_RTC_ENABLE}", checkbox("i2c_rtc_en", "", o.i2c_rtc.en), ...cbClass],
                                 // /*ENDIF_ENABLE_UTIL_RTC*/
@@ -1143,7 +1143,10 @@ Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
                 }
                 if (e[0])
                     html.push(ml("div", { class: cl1 }, e[0]))
-                html.push(ml("div", { class: cl2 }, e[1]))
+                let fieldColumn = ml("div", { class: cl2 }, e[1])
+                if (e.length > 5)
+                    fieldColumn = ml("div", { class: cl2 }, attachFieldInfo(e[1], e[5]))
+                html.push(fieldColumn)
             }
 
             return ml("div", { class: "row cfg hide", id: "cfg_" + path }, [
