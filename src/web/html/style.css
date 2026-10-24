@@ -245,6 +245,7 @@ select {
 input[type="text"],
 input[type="password"],
 input[type="number"],
+input[type="file"],
 select {
   font-size:13pt;
   padding:0.75rem;
@@ -262,13 +263,30 @@ select:hover {
 }
 
 input[type="file"] {
-  padding:0;
+  padding: 0 12px 0 0;
 }
 input[type="file"]::file-selector-button {
   margin-right:12px;
   border-radius:calc(var(--radius-sm) - 1px) 0 0 calc(var(--radius-sm) - 1px);
   background-color: var(--input-bg);
   border-right: 1px solid var(--border);
+  font-size:inherit;
+  font-weight:400;
+  color:transparent;
+  white-space:nowrap;
+  overflow:hidden;
+  width:3rem;
+  padding:12px 0;
+  background-image:
+    radial-gradient(circle, var(--fg) 1.5px, transparent 2px),
+    radial-gradient(circle, var(--fg) 1.5px, transparent 2px),
+    radial-gradient(circle, var(--fg) 1.5px, transparent 2px);
+  background-repeat:no-repeat;
+  background-size:6px 6px;
+  background-position:calc(50% - 8px) center, center, calc(50% + 8px) center;
+}
+input[type="file"]::file-selector-button:hover {
+  background-color:var(--bg);
 }
 input.invalid {
   border:1px solid #f00 !important;
