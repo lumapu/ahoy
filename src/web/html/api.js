@@ -258,7 +258,7 @@ function ml(tagName, ...args) {
 
 function attachFieldInfo(elm, help) {
     const message = typeof help === "string" ? decode(help).trim() : ""
-    return ml("div", { class: "input-group" }, [
+    return ml("div", { class: "input-group" + (elm.classList.contains("checkbox") ? " cb" : "") }, [
         elm,
         ml("span", {
             class: "tip", "aria-expanded": "false", "aria-label": message, "data-tip": message,
