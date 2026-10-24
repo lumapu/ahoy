@@ -958,8 +958,7 @@ svg {
   padding:.35rem;
   position:relative;
   display:inline-block;
-  background-color: var(--primary-hover);
-  fill: var(--fg2);
+  background-color: var(--warn);
 }
 .settings-btn:hover {
   background-color: var(--primary);
@@ -1006,7 +1005,7 @@ svg {
   color:var(--bg);
 }
 #submenu a.changes {
-  border-left:4px solid var(--settings-warn);
+  border-left:4px solid var(--primary);
 }
 #submenu .heading {
   text-transform:uppercase;
