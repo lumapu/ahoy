@@ -216,8 +216,10 @@ Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
                             checkFile(file.files[0])
                     }
                 }, [
-                    row("{#SELECT_FILE}", ml("input", { type: "file", id: "file", name: "firmware" })),
-                    row("", ml("input", { type: "submit", value: "{#BTN_UPDATE}" }))
+                    row("{#SELECT_FILE}", ml("div", { class: "input-group" }, [
+                        ml("input", { type: "file", id: "file", name: "firmware" }),
+                        ml("input", { type: "submit", value: "{#BTN_UPDATE}" })
+                    ]))
                 ])
             )
         }

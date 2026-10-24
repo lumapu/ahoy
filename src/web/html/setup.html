@@ -915,16 +915,18 @@ Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
                             grp("{#IM_EXPORT}", "imex", [
                                 ["{#IMPORT}", ml("form", { id: "form_import", method: "POST", action: "/upload", enctype: "multipart/form-data", "accept-charset": "utf-8" }, [
                                     ml("div", { class: "row" }, [
-                                        ml("div", { class: "col-12 my-2" }, ml("input", { type: "file", name: "upload" })),
-                                        ml("div", { class: "col a-c" }, ml("input", { type: "button", value: decode("{#BTN_IMPORT}"), onclick: () => { startImport() } }))
+                                        ml("div", { class: "col-12 my-2" }, ml("div", { class: "input-group" }, [
+                                            ml("input", { type: "file", name: "upload" }),
+                                            ml("input", { type: "button", value: decode("{#BTN_IMPORT}"), onclick: () => { startImport() } })
+                                        ]))
                                     ])
-                                ])],
+                                ]), "col-4 col-md-12 a-c", "col-8 col-md-12 my-2"],
                                 ["{#EXPORT}", ml("div", { class: "row" }, ml("div", { class: "col" }, ml("input", {
                                     type: "button", value: decode("{#BTN_EXPORT}"), onclick: () => {
                                         let cb = document.getElementById("inclPasswords").checked
                                         window.open("/get_setup?passwords=" + cb, "_blank")
                                     }
-                                })))],
+                                }))), "col-4 col-md-12 a-c", "col-8 col-md-12 my-2"],
                                 ["{#INCLUDE_PASSWORDS}", checkbox("inclPasswords", "", false), ...cbClass, false]
                             ])
                         ])

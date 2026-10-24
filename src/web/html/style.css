@@ -260,6 +260,16 @@ select:hover {
   border-color:var(--primary);
   box-shadow:0 0 0 3px rgba(0, 110, 192, .25);
 }
+
+input[type="file"] {
+  padding:0;
+}
+input[type="file"]::file-selector-button {
+  margin-right:12px;
+  border-radius:calc(var(--radius-sm) - 1px) 0 0 calc(var(--radius-sm) - 1px);
+  background-color: var(--input-bg);
+  border-right: 1px solid var(--border);
+}
 input.invalid {
   border:1px solid #f00 !important;
   background-color:var(--invalid-bg) !important;
@@ -286,6 +296,13 @@ input.invalid {
   border-top-right-radius:0 !important;
   border-bottom-right-radius:0 !important;
 }
+
+.input-group > input[type="button"],
+.input-group > input[type="submit"] {
+  flex-shrink:0;
+  border-radius:0 var(--radius-sm) var(--radius-sm) 0 !important;
+}
+
 .input-group:not(.cb):hover,
 .input-group:not(.cb):focus-within {
   border-radius:var(--radius-sm);
