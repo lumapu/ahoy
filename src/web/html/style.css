@@ -1665,3 +1665,13 @@ svg.clk.del:hover {
 #ze .line > .col:nth-child(4) .flex svg {
   margin: 0;
 }
+
+/* Explicit anchoring for the optional inline field tooltip. */
+.input-group > span.tip { position:relative; }
+
+/* Compact tooltip in inverter captions; reuses the global info SVG and behavior. */
+.input-group.iv-help-label { display:inline-flex; flex-grow:0; width:auto; max-width:100%; align-items:center; gap:.35rem; vertical-align:middle; }
+.input-group.iv-help-label:hover, .input-group.iv-help-label:focus-within { box-shadow:none; }
+.input-group.iv-help-label > span { border:0 !important; margin:0; padding:0; background:transparent !important; border-radius:0 !important; }
+.input-group.iv-help-label > span.tip { flex:none; padding:.2rem; }
+.input-group.iv-help-label > span.tip:is(:hover,:focus-visible,.field-info-open)::after { left:0; right:auto; width:min(280px,65vw); }

@@ -943,6 +943,11 @@ I2C_FREQ:
   de: Frequenz
   fr: Fr&eacute;quence
   nl: Frequentie
+I2C_HELP_ENABLE:
+  en: 'Enables or disables the I2C bus for connected devices such as RTC, EEPROM and OLED displays'
+  de: 'Aktiviert oder deaktiviert den I2C-Bus für angeschlossene Geräte wie RTC, EEPROM und OLED-Displays'
+  fr: 'Active ou désactive le bus I2C pour les appareils connectés, comme la RTC, l’EEPROM et les écrans OLED'
+  nl: 'Schakelt de I2C-bus in of uit voor aangesloten apparaten zoals RTC, EEPROM en OLED-schermen'
 I2C_HELP_SCL:
   en: 'SCL is the I2C clock line. ESP32: GPIO-22; Fusion/ESP32-S3: GPIO-1'
   de: 'SCL ist die I2C-Taktleitung. ESP32: GPIO-22; Fusion/ESP32-S3: GPIO-1'
@@ -2018,3 +2023,154 @@ SLEEP:
   de: Sleep
   fr: Sleep
   nl: Sleep
+
+# Additional inverter help texts (shared helpLabel function)
+INV_HELP_SERIAL:
+  de: '12-stellige hexadezimale Hoymiles-Seriennummer eingeben (0-9, A-F). Die Seriennummer bestimmt die erkannten Eingänge und das verwendete Funkmodul (NRF/CMT). Alternativ wird das unterstützte 9-stellige A-Format akzeptiert.'
+  en: 'Enter the 12-digit hexadecimal Hoymiles serial number (0-9, A-F). It determines the detected inputs and radio type (NRF/CMT). The supported 9-character A format is also accepted.'
+  fr: 'Saisissez le numéro de série Hoymiles hexadécimal à 12 caractères (0-9, A-F). Il détermine les entrées et le type radio (NRF/CMT). Le format A à 9 caractères est aussi accepté.'
+  nl: 'Voer het 12-cijferige hexadecimale Hoymiles-serienummer in (0-9, A-F). Het bepaalt de ingangen en het radiotype (NRF/CMT). Het ondersteunde A-formaat met 9 tekens werkt ook.'
+INV_HELP_MODULE_POWER:
+  de: 'Maximale Modulleistung je Eingang in Wp. Bei 0 Wp wird der zugehörige Moduleingang in der Anzeige ausgeblendet. Andere Eingänge bleiben unverändert.'
+  en: 'Maximum panel power per input in Wp. Setting 0 Wp hides that module input in the display. Other inputs remain unchanged.'
+  fr: 'Puissance maximale par entrée en Wp. La valeur 0 Wp masque cette entrée de module dans l’affichage. Les autres entrées restent inchangées.'
+  nl: 'Maximaal paneelvermogen per ingang in Wp. Bij 0 Wp wordt die module-ingang verborgen in de weergave. Andere ingangen blijven ongewijzigd.'
+INV_HELP_POWER_CMT:
+  de: 'Sendeleistung des CMT2300A-Funkmoduls in dBm. Niedrigere Werte reduzieren die Funkleistung; nur so hoch wie für eine zuverlässige Verbindung nötig einstellen.'
+  en: 'CMT2300A radio transmit power in dBm. Lower values reduce RF output; use only as much power as needed for a reliable connection.'
+  fr: 'Puissance d’émission du module radio CMT2300A en dBm. Une valeur plus faible réduit la puissance radio ; utilisez le minimum nécessaire pour une liaison fiable.'
+  nl: 'Zendvermogen van de CMT2300A-radio in dBm. Lagere waarden verminderen het zendvermogen; gebruik niet meer dan nodig voor een betrouwbare verbinding.'
+INV_HELP_POWER_NRF:
+  de: 'Sendeleistung des NRF24L01-Funkmoduls. MIN ist empfohlen; höhere Stufen nur bei Verbindungsproblemen testen. MAX ist experimentell.'
+  en: 'NRF24L01 radio transmit power. MIN is recommended; try higher levels only if reception is unreliable. MAX is experimental.'
+  fr: 'Puissance d’émission du module NRF24L01. MIN est recommandé ; essayez une puissance plus élevée seulement en cas de problème de liaison. MAX est expérimental.'
+  nl: 'Zendvermogen van de NRF24L01-radio. MIN wordt aanbevolen; probeer hogere standen alleen bij verbindingsproblemen. MAX is experimenteel.'
+INV_HELP_NIGHT:
+  de: 'Wenn aktiviert, pausiert Ahoy die Kommunikation mit diesem Wechselrichter während der Nacht. Deaktivieren, wenn auch nachts eine Kommunikation benötigt wird.'
+  en: 'When enabled, Ahoy pauses communication with this inverter during the night. Disable it if nighttime communication is required.'
+  fr: 'Si activé, Ahoy suspend la communication avec cet onduleur pendant la nuit. Désactivez si une communication nocturne est nécessaire.'
+  nl: 'Indien ingeschakeld pauzeert Ahoy de communicatie met deze omvormer gedurende de nacht. Schakel uit als nachtcommunicatie nodig is.'
+INV_HELP_ENCRYPTION:
+  de: 'Aktiviert das verschlüsselte Wechselrichter-Protokoll für unterstützte Modelle. Nur einschalten, wenn der Wechselrichter dieses Protokoll verwendet.'
+  en: 'Enables the encrypted inverter protocol for supported models. Only enable it if your inverter uses this protocol.'
+  fr: 'Active le protocole chiffré pour les modèles compatibles. Ne l’activez que si votre onduleur utilise ce protocole.'
+  nl: 'Schakelt het versleutelde omvormerprotocol in voor ondersteunde modellen. Alleen inschakelen als je omvormer dit protocol gebruikt.'
+INV_HELP_RESTART:
+  de: 'Sendet dem Wechselrichter um Mitternacht einen Neustartbefehl. Die Ahoy-DTU selbst wird dadurch nicht neu gestartet.'
+  en: 'Sends a restart command to the inverter at midnight. This does not restart the Ahoy DTU.'
+  fr: 'Envoie une commande de redémarrage à l’onduleur à minuit. La DTU Ahoy ne redémarre pas.'
+  nl: 'Stuurt om middernacht een herstartopdracht naar de omvormer. De Ahoy-DTU wordt niet herstart.'
+
+ZE_HELP_ENABLE:
+  de: 'Aktiviert diese Nulleinspeisungsgruppe. Die globale Zeroexport-Funktion muss ebenfalls aktiviert sein.'
+  en: 'Enables this zero-export group. Global zero export must also be enabled.'
+  fr: 'Active ce groupe zéro injection. La fonction globale doit aussi être activée.'
+  nl: 'Schakelt deze nul-invoedingsgroep in. De globale functie moet ook actief zijn.'
+
+ZE_HELP_PM_ID:
+  de: 'Wählt den aktivierten Powermeter als Quelle für die Netzleistung.'
+  en: 'Selects the enabled power meter used for grid power measurements.'
+  fr: 'Sélectionne le compteur actif utilisé pour la puissance réseau.'
+  nl: 'Kiest de ingeschakelde meter voor het netvermogen.'
+
+ZE_HELP_PM_TARGET:
+  de: 'Wählt Summenleistung oder eine einzelne Phase L1, L2 oder L3 als Regelgröße.'
+  en: 'Selects total power or a single phase L1, L2 or L3 for control.'
+  fr: 'Sélectionne la puissance totale ou une phase L1, L2 ou L3.'
+  nl: 'Kiest totaalvermogen of een fase L1, L2 of L3.'
+
+ZE_HELP_PM_VALUES:
+  de: 'Anzahl der eingehenden Powermeter-Werte (1–5), die vor der nächsten Auswertung gesammelt werden.'
+  en: 'Number of incoming meter values (1–5) collected before the next evaluation.'
+  fr: 'Nombre de mesures reçues (1 à 5) collectées avant le calcul suivant.'
+  nl: 'Aantal ontvangen meterwaarden (1–5) vóór de volgende berekening.'
+
+ZE_HELP_PM_FUNCTION:
+  de: 'getPower: neuester Wert; getPowerMin: kleinster; getPowerMax: größter; getPowerAvg: Durchschnitt aus den gepufferten Messwerten.'
+  en: 'getPower: latest; getPowerMin: minimum; getPowerMax: maximum; getPowerAvg: average of buffered readings.'
+  fr: 'getPower : dernier ; getPowerMin : minimum ; getPowerMax : maximum ; getPowerAvg : moyenne des mesures en mémoire.'
+  nl: 'getPower: laatste; getPowerMin: minimum; getPowerMax: maximum; getPowerAvg: gemiddelde van gebufferde waarden.'
+
+ZE_HELP_BATTERY:
+  de: 'Schaltet die Batterie-Einbindung für diese Gruppe ein. Nur sinnvoll, wenn eine passende Batterie konfiguriert ist.'
+  en: 'Enables battery integration for this group, provided a compatible battery is configured.'
+  fr: 'Active la batterie pour ce groupe si une batterie compatible est configurée.'
+  nl: 'Schakelt batterij-integratie voor deze groep in als een geschikte batterij is ingesteld.'
+
+ZE_HELP_SETPOINT:
+  de: 'Zielwert der Netzleistung für diese Gruppe in Watt. 0 W bedeutet Nulleinspeisung als Regelziel; positive Werte bedeuten gewünschten Netzbezug, negative Werte eine gewünschte Einspeisung. Die Wechselrichter werden nach diesem Ziel geregelt.'
+  en: 'Target grid power for this group in watts. 0 W targets zero export; positive values target grid import, negative values target export. The inverters are controlled towards this target.'
+  fr: 'Puissance réseau cible du groupe en watts. 0 W vise une injection nulle ; une valeur positive vise un prélèvement, une valeur négative une injection. Les onduleurs sont régulés selon cette cible.'
+  nl: 'Gewenst netvermogen van deze groep in watt. 0 W is het doel voor nul-invoeding; positief betekent gewenste netafname, negatief gewenste teruglevering. De omvormers worden hierop geregeld.'
+
+ZE_HELP_MINIMUM:
+  de: 'Aktiviert die Minimum-Option der Gruppe. Die genaue Wirkung hängt von der Verteilung auf die Wechselrichter ab.'
+  en: 'Enables the group minimum option. Its effect depends on distribution among inverters.'
+  fr: 'Active l’option minimum du groupe. Son effet dépend de la répartition entre onduleurs.'
+  nl: 'Schakelt de minimumoptie van de groep in. Het effect hangt af van de verdeling over omvormers.'
+
+ZE_HELP_TOLERANCE:
+  de: 'Totband in Watt für die berechnete Stelländerung: Beträge innerhalb der Toleranz werden auf 0 gesetzt und nicht nachgeregelt.'
+  en: 'Deadband in watts for the calculated control change: changes within the tolerance are set to zero.'
+  fr: 'Zone morte en watts pour la correction calculée : les écarts dans cette plage sont annulés.'
+  nl: 'Dode band in watt voor de berekende bijsturing: wijzigingen binnen deze grens worden nul.'
+
+ZE_HELP_POWERMAX:
+  de: 'Konfigurierte maximale Gruppenleistung in Watt. Nicht mit der individuellen Leistungsgrenze jedes Wechselrichters verwechseln.'
+  en: 'Configured maximum group power in watts, distinct from each inverter’s individual limit.'
+  fr: 'Puissance maximale du groupe en watts, distincte de la limite de chaque onduleur.'
+  nl: 'Ingesteld maximaal groepsvermogen in watt, anders dan de limiet per omvormer.'
+
+ZE_HELP_KP:
+  de: 'Proportionalanteil des Reglers (0–100). Reagiert unmittelbar auf die aktuelle Abweichung; zu hohe Werte können Schwingen verursachen.'
+  en: 'Proportional gain (0–100). Responds to current error; excessive values may cause oscillation.'
+  fr: 'Gain proportionnel (0 à 100). Réagit à l’erreur actuelle ; trop élevé, il peut osciller.'
+  nl: 'Proportionele versterking (0–100). Reageert op actuele afwijking; te hoog kan oscillatie geven.'
+
+ZE_HELP_KI:
+  de: 'Integralanteil (0–100). Summiert Regelabweichungen über die Zeit und kann bleibende Abweichungen ausgleichen. 0 deaktiviert ihn.'
+  en: 'Integral gain (0–100). Accumulates error over time to correct persistent offsets; 0 disables it.'
+  fr: 'Gain intégral (0 à 100). Cumule l’erreur dans le temps ; 0 le désactive.'
+  nl: 'Integrale versterking (0–100). Telt afwijkingen door de tijd op; 0 schakelt uit.'
+
+ZE_HELP_KD:
+  de: 'Differentialanteil (0–100). Reagiert auf schnelle Änderungen der Abweichung. 0 deaktiviert ihn; Messrauschen kann verstärkt werden.'
+  en: 'Derivative gain (0–100). Responds to rapid error changes; 0 disables it. Can amplify measurement noise.'
+  fr: 'Gain dérivé (0 à 100). Réagit aux variations rapides ; 0 le désactive. Peut amplifier le bruit.'
+  nl: 'Differentiële versterking (0–100). Reageert op snelle afwijkingen; 0 schakelt uit. Kan ruis versterken.'
+
+ZE_HELP_PRIORITY:
+  de: 'Legt fest, in welcher Reihenfolge die Wechselrichter dieser Gruppe geregelt werden: iv order folgt der mit den Pfeilen festgelegten Reihenfolge; iv % sortiert nach aktuellem Leistungslimit in Prozent. Beim Erhöhen und Senken wird die Sortierrichtung umgekehrt. bat SoC ist im aktuellen Code nicht als eigene Sortierung implementiert.'
+  en: 'Sets the order in which group inverters are adjusted: iv order uses the arrow-defined order; iv % sorts by current percent power limit. The sort direction is reversed for increases and decreases. bat SoC has no separate sorting implementation in current code.'
+  fr: 'Définit l’ordre de réglage des onduleurs : iv order suit l’ordre défini par les flèches ; iv % trie selon la limite de puissance en pourcentage. Le sens du tri est inversé selon la hausse ou la baisse. bat SoC n’a pas de tri spécifique dans le code actuel.'
+  nl: 'Bepaalt de regelvolgorde van omvormers: iv order volgt de volgorde via de pijlen; iv % sorteert op huidig vermogenslimietpercentage. Bij verhogen of verlagen wordt de sorteerrichting omgekeerd. bat SoC heeft in de huidige code geen eigen sortering.'
+
+ZE_HELP_IV_ENABLED:
+  de: 'Aktiviert diesen Wechselrichter innerhalb der Zeroexport-Gruppe. Nur aktivierte Wechselrichter werden von dieser Gruppe geregelt.'
+  en: 'Enables this inverter within the zero-export group. Only enabled inverters are controlled by this group.'
+  fr: 'Active cet onduleur dans le groupe zéro injection. Seuls les onduleurs activés sont régulés par le groupe.'
+  nl: 'Schakelt deze omvormer in binnen de nul-invoedingsgroep. Alleen ingeschakelde omvormers worden geregeld.'
+
+ZE_HELP_IV_NAME:
+  de: 'Wählt den Wechselrichter aus den in Ahoy eingerichteten Geräten aus, den dieser Gruppeneintrag regeln soll.'
+  en: 'Selects the inverter configured in Ahoy that this group entry should control.'
+  fr: 'Sélectionne l’onduleur configuré dans Ahoy que cette entrée du groupe doit piloter.'
+  nl: 'Kiest de in Ahoy ingestelde omvormer die door deze groepsregel wordt geregeld.'
+
+ZE_HELP_IV_MIN:
+  de: 'Untere Leistungsgrenze für diesen Wechselrichter in Watt. Bei der Abregelung berücksichtigt der Code außerdem eine Untergrenze von ungefähr 2 % seiner Maximalleistung.'
+  en: 'Minimum power limit for this inverter in watts. When reducing power, the code also enforces a lower bound of roughly 2% of its maximum rated output.'
+  fr: 'Limite de puissance minimale de cet onduleur en watts. En réduction, le code applique aussi un minimum d’environ 2 % de sa puissance maximale.'
+  nl: 'Minimale vermogensgrens voor deze omvormer in watt. Bij terugregelen gebruikt de code bovendien een ondergrens van ongeveer 2% van het maximumvermogen.'
+
+ZE_HELP_IV_MAX:
+  de: 'Obere Leistungsgrenze für diesen Wechselrichter in Watt. Beim Hochregeln verwendet der Code den kleineren Wert aus dieser Grenze und der erkannten maximalen Wechselrichterleistung.'
+  en: 'Maximum power limit for this inverter in watts. When increasing output, the code uses the smaller of this value and the detected inverter maximum.'
+  fr: 'Limite de puissance maximale de cet onduleur en watts. Pour augmenter la puissance, le code retient la plus petite valeur entre cette limite et la puissance maximale détectée.'
+  nl: 'Maximale vermogensgrens voor deze omvormer in watt. Bij verhogen gebruikt de code de laagste waarde van deze grens en het herkende omvormermaximum.'
+
+ZE_HELP_IV_TURNOFF:
+  de: 'Erlaubt das Abschalten dieses Wechselrichters durch die Zeroexport-Regelung, wenn die entsprechende Abschaltbedingung erreicht wird.'
+  en: 'Allows zero-export control to switch off this inverter when its shutdown condition is met.'
+  fr: 'Autorise la régulation zéro injection à arrêter cet onduleur si la condition d’arrêt est remplie.'
+  nl: 'Staat toe dat de nul-invoedingsregeling deze omvormer uitschakelt zodra aan de uitschakelvoorwaarde is voldaan.'

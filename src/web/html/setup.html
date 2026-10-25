@@ -159,6 +159,14 @@ Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
             return pins
         }
 
+        // Compact caption variant of the existing global tooltip (no new icon/handler).
+        function inverterInfoLabel(text, help) {
+            const caption = ml("span", {}, text)
+            const group = attachFieldInfo(caption, help)
+            if (group !== caption) group.classList.add("iv-help-label")
+            return group
+        }
+
         function divRow(item0, item1) {
             return ml("div", { class: "row mb-3" }, [
                 ml("div", { class: "col-3 mt-2 a-c" }, item0),
@@ -301,7 +309,7 @@ Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
             let lines = [];
             lines.push(ml("tr", {}, [
                 ml("th", { style: "width: 10%;" }, "{#INV_INPUT}"),
-                ml("th", {}, "{#INV_MAX_MODULE_POWER} [Wp]"),
+                ml("th", {}, inverterInfoLabel("{#INV_MAX_MODULE_POWER} [Wp]", "{#INV_HELP_MODULE_POWER}")),
                 ml("th", {}, "Name (optional)"),
                 ml("th", {}, "{#INV_YIELD_CORR} [kWh] (optional)")
             ]));
@@ -370,7 +378,7 @@ Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
                 tabs(["{#TAB_GENERAL}", "{#TAB_INPUTS}", "{#TAB_RADIO}", "{#TAB_ADVANCED}"]),
                 ml("div", { id: "div{#TAB_GENERAL}", class: "tab-content" }, [
                     divRow("{#INV_ENABLE}", checkbox("ivEn", "", obj.en)),
-                    divRow("{#INV_SERIAL}", ser),
+                    divRow("{#INV_SERIAL}", attachFieldInfo(ser, "{#INV_HELP_SERIAL}")),
                     divRow("Name", ml("input", { id: "ivName", class: "text", type: "text", value: obj.name })),
                     ...warnings
                 ]),
@@ -383,26 +391,26 @@ Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
                     /*IF_ESP32*/
                     ml("div", { id: "setcmt" }, [
                         divRow("{#INV_FREQUENCY}", select("freq", obj.freq, cmtFreq)),
-                        divRow("{#INV_POWER_LEVEL}", select("cmtPa", obj.pa, cmtPa)),
+                        divRow("{#INV_POWER_LEVEL}", attachFieldInfo(select("cmtPa", obj.pa, cmtPa), "{#INV_HELP_POWER_CMT}")),
                         divRow("{#INV_SEARCH}", ml("input", { type: "button", value: "{#BTN_SEARCH}", class: "btn", onclick: function () { cmtSearch(); } }, null))
                     ]),
                     /*ENDIF_ESP32*/
                     ml("div", { id: "setnrf" },
-                        divRow("{#INV_POWER_LEVEL}", select("nrfPa", obj.pa, nrfPa))
+                        divRow("{#INV_POWER_LEVEL}", attachFieldInfo(select("nrfPa", obj.pa, nrfPa), "{#INV_HELP_POWER_NRF}"))
                     ),
                 ]),
                 ml("div", { id: "div{#TAB_ADVANCED}", class: "tab-content hide" }, [
                     ml("div", { class: "row mb-3" }, [
                         ml("div", { class: "col-10" }, "{#INV_PAUSE_DURING_NIGHT}"),
-                        ml("div", { class: "col-2" }, checkbox("dis", "", obj.dis))
+                        ml("div", { class: "col-2" }, attachFieldInfo(checkbox("dis", "", obj.dis), "{#INV_HELP_NIGHT}"))
                     ]),
                     ml("div", { class: "row mb-3" }, [
                         ml("div", { class: "col-10" }, "{#INV_ENCRYPTION}"),
-                        ml("div", { class: "col-2" }, checkbox("enc", "", obj.enc))
+                        ml("div", { class: "col-2" }, attachFieldInfo(checkbox("enc", "", obj.enc), "{#INV_HELP_ENCRYPTION}"))
                     ]),
                     ml("div", { class: "row mb-3" }, [
                         ml("div", { class: "col-10" }, "{#INV_RESTART_AT_MIDNIGHT}"),
-                        ml("div", { class: "col-2" }, checkbox("restartAtMidnight", "", obj.restartAtMidnight))
+                        ml("div", { class: "col-2" }, attachFieldInfo(checkbox("restartAtMidnight", "", obj.restartAtMidnight), "{#INV_HELP_RESTART}"))
                     ])
                 ]),
                 ml("div", { class: "row mt-5", style: "justify-content: space-between" }, [
@@ -2071,15 +2079,15 @@ Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
                 tabs(["{#ZE_CFG_TAB_GENERAL}", "{#ZE_CFG_TAB_POWERMETER}", "{#ZE_CFG_TAB_IV}", "{#ZE_CFG_TAB_BATTERY}", "{#ZE_CFG_TAB_ADVANCED}"]),
                 // General
                 ml("div", { id: "div{#ZE_CFG_TAB_GENERAL}", class: "tab-content" }, [
-                    divRow("{#ZE_CFG_TAB_GENERAL_ENABLE}", checkbox("zeCfg_enabled", "", zeCfg.enabled)),
+                    divRow("{#ZE_CFG_TAB_GENERAL_ENABLE}", attachFieldInfo(checkbox("zeCfg_enabled", "", zeCfg.enabled), "{#ZE_HELP_ENABLE}")),
                     divRow("{#ZE_CFG_TAB_GENERAL_NAME}", ml("input", { id: "zeCfg_name", class: "text", type: "text", value: zeCfg.name }, null)),
                 ]),
                 // Powermeter
                 ml("div", { id: "div{#ZE_CFG_TAB_POWERMETER}", class: "tab-content hide" }, [
-                    divRow("{#ZE_CFG_TAB_POWERMETER_ID}", select("zeCfg_pmId", zeCfg.pmId, pmId)),
-                    divRow("{#ZE_CFG_TAB_POWERMETER_TARGET}", select("zeCfg_pmTarget", zeCfg.pmTarget, pmTarget)),
-                    divRow("{#ZE_CFG_TAB_POWERMETER_VALUES}", select("zeCfg_pmValues", zeCfg.pmValues, pmValues)),
-                    divRow("{#ZE_CFG_TAB_POWERMETER_FUNCTION}", select("zeCfg_pmFunction", zeCfg.pmFunction, pmFunction)),
+                    divRow("{#ZE_CFG_TAB_POWERMETER_ID}", attachFieldInfo(select("zeCfg_pmId", zeCfg.pmId, pmId), "{#ZE_HELP_PM_ID}")),
+                    divRow("{#ZE_CFG_TAB_POWERMETER_TARGET}", attachFieldInfo(select("zeCfg_pmTarget", zeCfg.pmTarget, pmTarget), "{#ZE_HELP_PM_TARGET}")),
+                    divRow("{#ZE_CFG_TAB_POWERMETER_VALUES}", attachFieldInfo(select("zeCfg_pmValues", zeCfg.pmValues, pmValues), "{#ZE_HELP_PM_VALUES}")),
+                    divRow("{#ZE_CFG_TAB_POWERMETER_FUNCTION}", attachFieldInfo(select("zeCfg_pmFunction", zeCfg.pmFunction, pmFunction), "{#ZE_HELP_PM_FUNCTION}")),
                 ]),
                 // Inverter
                 ml("div", { id: "div{#ZE_CFG_TAB_IV}", class: "tab-content hide" }, [
@@ -2093,21 +2101,21 @@ Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
                 ]),
                 // Battery
                 ml("div", { id: "div{#ZE_CFG_TAB_BATTERY}", class: "tab-content hide" }, [
-                    divRow("{#ZE_CFG_TAB_BATTERY_ENABLED}", checkbox("zeCfg_batEnabled", "", zeCfg.batEnabled)),
+                    divRow("{#ZE_CFG_TAB_BATTERY_ENABLED}", attachFieldInfo(checkbox("zeCfg_batEnabled", "", zeCfg.batEnabled), "{#ZE_HELP_BATTERY}")),
                     divRow("{#ZE_CFG_TAB_BATTERY_ID}", select(null, zeCfg.batId, batIds, { id: "zeCfg_batId" })),
                 ]),
                 // Advanced
                 ml("div", { id: "div{#ZE_CFG_TAB_ADVANCED}", class: "tab-content hide" }, [
-                    divRow("{#ZE_CFG_TAB_ADVANCED_SETPOINT}", ml("input", { id: "setPoint", class: "text", type: "number", min: "-32768", max: "32767", step: "1", value: zeCfg.setPoint }, null)),
-                    divRow("{#ZE_CFG_TAB_ADVANCED_MINIMUM}", checkbox("minimum", "", zeCfg.minimum)),
-                    divRow("{#ZE_CFG_TAB_ADVANCED_POWERTOLERANCE}", ml("input", { id: "powerTolerance", class: "text", type: "number", min: "0", max: "255", value: zeCfg.powerTolerance }, null)),
-                    divRow("{#ZE_CFG_TAB_ADVANCED_POWERMAX}", ml("input", { id: "powerMax", class: "text", type: "number", min: "0", max: "65535", value: zeCfg.powerMax }, null)),
-                    divRow("{#ZE_CFG_TAB_ADVANCED_KP}", ml("input", { id: "Kp", class: "text", type: "number", min: "0", max: "100", step: "1", value: zeCfg.Kp }, null)),
-                    divRow("{#ZE_CFG_TAB_ADVANCED_KI}", ml("input", { id: "Ki", class: "text", type: "number", min: "0", max: "100", step: "1", value: zeCfg.Ki }, null)),
+                    divRow("{#ZE_CFG_TAB_ADVANCED_SETPOINT}", attachFieldInfo(ml("input", { id: "setPoint", class: "text", type: "number", min: "-32768", max: "32767", step: "1", value: zeCfg.setPoint }, null), "{#ZE_HELP_SETPOINT}")),
+                    divRow("{#ZE_CFG_TAB_ADVANCED_MINIMUM}", attachFieldInfo(checkbox("minimum", "", zeCfg.minimum), "{#ZE_HELP_MINIMUM}")),
+                    divRow("{#ZE_CFG_TAB_ADVANCED_POWERTOLERANCE}", attachFieldInfo(ml("input", { id: "powerTolerance", class: "text", type: "number", min: "0", max: "255", value: zeCfg.powerTolerance }, null), "{#ZE_HELP_TOLERANCE}")),
+                    divRow("{#ZE_CFG_TAB_ADVANCED_POWERMAX}", attachFieldInfo(ml("input", { id: "powerMax", class: "text", type: "number", min: "0", max: "65535", value: zeCfg.powerMax }, null), "{#ZE_HELP_POWERMAX}")),
+                    divRow("{#ZE_CFG_TAB_ADVANCED_KP}", attachFieldInfo(ml("input", { id: "Kp", class: "text", type: "number", min: "0", max: "100", step: "1", value: zeCfg.Kp }, null), "{#ZE_HELP_KP}")),
+                    divRow("{#ZE_CFG_TAB_ADVANCED_KI}", attachFieldInfo(ml("input", { id: "Ki", class: "text", type: "number", min: "0", max: "100", step: "1", value: zeCfg.Ki }, null), "{#ZE_HELP_KI}")),
                     // ml("input", {id: "Ki", class: "text", type: "hidden", min: "0", max: "100", step: "1", value: zeCfg.Ki}, null),
-                    divRow("{#ZE_CFG_TAB_ADVANCED_KD}", ml("input", { id: "Kd", class: "text", type: "number", min: "0", max: "100", step: "1", value: zeCfg.Kd }, null)),
+                    divRow("{#ZE_CFG_TAB_ADVANCED_KD}", attachFieldInfo(ml("input", { id: "Kd", class: "text", type: "number", min: "0", max: "100", step: "1", value: zeCfg.Kd }, null), "{#ZE_HELP_KD}")),
                     // ml("input", {id: "Kd", class: "text", type: "hidden", min: "0", max: "100", step: "1", value: zeCfg.Kd}, null),
-                    divRow("{#ZE_CFG_TAB_ADVANCED_PRIORITY}", select("zeCfg_prioFunction", zeCfg.prioFunction, prioFunction)),
+                    divRow("{#ZE_CFG_TAB_ADVANCED_PRIORITY}", attachFieldInfo(select("zeCfg_prioFunction", zeCfg.prioFunction, prioFunction), "{#ZE_HELP_PRIORITY}")),
                 ]),
                 // Global
                 ml("div", { class: "row mt-5", style: "justify-content: space-between" }, [
@@ -2328,7 +2336,7 @@ Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
                             ]),
                             ml("div", { class: "row my-3" }, [
                                 ml("div", { class: "col-4" }, "{#ZE_CFG_TAB_IV_ENABLED}"),
-                                ml("div", { class: "col-2" }, checkbox("invEn" + inv, "", el.enabled)),
+                                ml("div", { class: "col-2" }, attachFieldInfo(checkbox("invEn" + inv, "", el.enabled), "{#ZE_HELP_IV_ENABLED}")),
                                 ml("div", { class: "col-6" }, ml("div", { style: "justify-content: space-between" }, [
                                     ml("div", {}, null),
                                     ml("div", { class: "flex", style: "float: right" }, [
@@ -2350,19 +2358,19 @@ Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
                             ]),
                             ml("div", { class: "row my-3" }, [
                                 ml("div", { class: "col-4 a-c" }, "{#ZE_CFG_TAB_IV_NAME}"),
-                                ml("div", { class: "col-8" }, select("invId" + inv, el.id, ivList)),
+                                ml("div", { class: "col-8" }, attachFieldInfo(select("invId" + inv, el.id, ivList), "{#ZE_HELP_IV_NAME}")),
                             ]),
                             ml("div", { class: "row my-3" }, [
                                 ml("div", { class: "col-4 a-c" }, "{#ZE_CFG_TAB_IV_POWERMIN}"),
-                                ml("div", { class: "col-8" }, ml("input", { id: "invPowerMin" + inv, class: "text", type: "number", min: "0", max: "65535", value: el.powerMin }, null)),
+                                ml("div", { class: "col-8" }, attachFieldInfo(ml("input", { id: "invPowerMin" + inv, class: "text", type: "number", min: "0", max: "65535", value: el.powerMin }, null), "{#ZE_HELP_IV_MIN}")),
                             ]),
                             ml("div", { class: "row my-3" }, [
                                 ml("div", { class: "col-4 a-c" }, "{#ZE_CFG_TAB_IV_POWERMAX}"),
-                                ml("div", { class: "col-8" }, ml("input", { id: "invPowerMax" + inv, class: "text", type: "number", min: "0", max: "65535", value: el.powerMax }, null)),
+                                ml("div", { class: "col-8" }, attachFieldInfo(ml("input", { id: "invPowerMax" + inv, class: "text", type: "number", min: "0", max: "65535", value: el.powerMax }, null), "{#ZE_HELP_IV_MAX}")),
                             ]),
                             ml("div", { class: "row my-3" }, [
                                 ml("div", { class: "col-4 a-c" }, "{#ZE_CFG_TAB_IV_TURNOFF}"),
-                                ml("div", { class: "col-8" }, checkbox("invTurnOff" + inv, "", el.turnOff)),
+                                ml("div", { class: "col-8" }, attachFieldInfo(checkbox("invTurnOff" + inv, "", el.turnOff), "{#ZE_HELP_IV_TURNOFF}")),
                             ]),
                             ml("div", { class: "row my-3" }, [
                                 ml("div", { class: "col-4 a-c" }, "{#ZE_CFG_TAB_IV_PMTARGET}"),

@@ -258,10 +258,18 @@ function ml(tagName, ...args) {
 
 function attachFieldInfo(elm, help) {
     const message = typeof help === "string" ? decode(help).trim() : ""
+    if (!message) return elm
     return ml("div", { class: "input-group" + (elm.classList.contains("checkbox") ? " cb" : "") }, [
         elm,
         ml("span", {
-            class: "tip", "aria-expanded": "false", "aria-label": message, "data-tip": message,
+            class: "tip", role: "button", tabindex: "0", "aria-expanded": "false", "aria-label": message, "data-tip": message,
+            onkeydown: function (ev) {
+                if (ev.key === "Enter" || ev.key === " ") {
+                    ev.preventDefault()
+                    this.click()
+                }
+                if (ev.key === "Escape") this.blur()
+            },
             onclick: function (ev) {
                 const wasOpen = this.classList.contains("field-info-open")
                 document.querySelectorAll(".field-info-open").forEach(el => {
