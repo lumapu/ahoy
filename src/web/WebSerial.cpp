@@ -13,6 +13,7 @@
 
 WebSerial::WebSerial(Callback send2Websocket)
     : Component(Type::Webserial)
+    , buffer {false}
     , lastAddTime {0}
     , lastConsumeTime {0}
     , logPending {false}
@@ -63,7 +64,7 @@ uint32_t WebSerial::loop() {
             it["level"] = DebugPrint::levelToString(msg.level);
             it["ts"] = msg.timestamp;
             it["func"] = DebugPrint::getFunctionStr(msg.function);
-            it["msg"] = String(msg.text);
+            it["msg"] = static_cast<const char*>(msg.text);
             if(ThesholdSend > (JsonBufSize - measureJson(doc))) {
                 serializeJson(doc, json);
                 send2Websocket(json);
@@ -101,6 +102,15 @@ void WebSerial::add(LogMessage msg) {
         this->lastAddTime = millis();
         this->logPending.store(true, std::memory_order_release);
     }
+}
+
+void WebSerial::activate() {
+    this->buffer.allocate();
+}
+
+void WebSerial::deactivate() {
+    this->buffer.release();
+    this->logPending.store(false, std::memory_order_release);
 }
 
 void WebSerial::setNetworkState(bool connected) {

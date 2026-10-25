@@ -9,8 +9,10 @@
 #define __DATAREGISTRY_HPP__
 
 #include "dataManager/DataPoint.hpp"
+#include "dataManager/FlatMap.hpp"
 #include "dataManager/Subscriber/IDataSubscriber.hpp"
 #include <map>
+#include <memory>
 #include <vector>
 #include <functional>
 #include <freertos/FreeRTOS.h>
@@ -35,6 +37,7 @@ class DataRegistry {
             IDataSubscriber* subscriber;
             std::vector<SubscriptionTopic> subscriptions;
         };
+        using SubscriberList = std::vector<SubscriberEntry>;
 
         static constexpr float ChangeThresholdWatt = 1.0f;
         static constexpr float ChangeThresholdVolt = 0.5f;
@@ -71,12 +74,12 @@ class DataRegistry {
 
     private:
         void notifySubscribers(const SubscriptionTopic& topic, const DataPoint& data, bool withMutex = true) const;
-        void sortSubscribers();
+        static void sortSubscribers(SubscriberList& list);
         bool hasValueChanged(AhoyLib::InverterField field, float oldValue, float newValue);
 
     private:
-        std::map<SubscriptionTopic, DataPoint> data;
-        std::vector<SubscriberEntry> subscribers;
+        FlatMap<SubscriptionTopic, DataPoint> data;
+        std::shared_ptr<const SubscriberList> subscribers;
         mutable SemaphoreHandle_t mutex;
 };
 

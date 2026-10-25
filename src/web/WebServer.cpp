@@ -252,6 +252,11 @@ void WebServer::setup(Settings::Config* config
             webSocket.erase(std::remove_if(webSocket.begin(), webSocket.end(),
                                            [idToDelete](const auto& pair) { return pair.second == idToDelete; }),
                             webSocket.end());
+#if defined(FEATURE_WEBSERIAL)
+            if (std::none_of(webSocket.begin(), webSocket.end(),
+                             [](const auto& pair) { return pair.first == WebsocketType::Console; }))
+                this->webSerial.deactivate();
+#endif
         } else if (type == WS_EVT_DATA) {
             JsonDocument json;
             DeserializationError error = deserializeJson(json, data, len);
@@ -262,6 +267,7 @@ void WebServer::setup(Settings::Config* config
 #if defined(FEATURE_WEBSERIAL)
                     if (std::none_of(webSocket.begin(), webSocket.end(),
                                      [clientId](const auto& pair) { return pair.second == clientId; })) {
+                        this->webSerial.activate();
                         webSocket.emplace_back(WebsocketType::Console, clientId);
                         this->ws.text(clientId,
                                       "[{\"level\":\"I\",\"ts\":0,\"func\":\"System\",\"msg\":\"connected\"}]");

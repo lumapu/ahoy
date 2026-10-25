@@ -13,6 +13,7 @@
 namespace DataManagement {
 
 DataRegistry::DataRegistry()
+    : subscribers {std::make_shared<const SubscriberList>()}
 {
     mutex = xSemaphoreCreateMutex();
 }
@@ -147,19 +148,23 @@ bool DataRegistry::addSubscriber(IDataSubscriber* subscriber) {
         return false;
 
     // Check if already registered
-    for (const auto& entry : subscribers) {
+    for (const auto& entry : *subscribers) {
         if (entry.subscriber == subscriber) {
             xSemaphoreGive(mutex);
             return false;
         }
     }
 
+    auto list = std::make_shared<SubscriberList>(*subscribers);
+    list->reserve(list->size() + 1);
+
     SubscriberEntry entry;
     entry.subscriber = subscriber;
     entry.subscriptions = subscriber->getSubscriptions();
 
-    subscribers.push_back(entry);
-    sortSubscribers();
+    list->push_back(std::move(entry));
+    sortSubscribers(*list);
+    subscribers = std::move(list);
 
     xSemaphoreGive(mutex);
 
@@ -173,15 +178,22 @@ bool DataRegistry::removeSubscriber(IDataSubscriber* subscriber) {
     if (xSemaphoreTake(mutex, portMAX_DELAY) != pdTRUE)
         return false;
 
-    auto it = std::find_if(subscribers.begin(), subscribers.end(),
+    auto it = std::find_if(subscribers->begin(), subscribers->end(),
         [subscriber](const SubscriberEntry& entry) {
             return entry.subscriber == subscriber;
         });
 
-    bool found = (it != subscribers.end());
+    bool found = (it != subscribers->end());
 
-    if (found)
-        subscribers.erase(it);
+    if (found) {
+        auto list = std::make_shared<SubscriberList>();
+        list->reserve(subscribers->size() - 1);
+        for (const auto& entry : *subscribers) {
+            if (entry.subscriber != subscriber)
+                list->push_back(entry);
+        }
+        subscribers = std::move(list);
+    }
 
     xSemaphoreGive(mutex);
 
@@ -238,12 +250,12 @@ void DataRegistry::notifySubscribers(const SubscriptionTopic& topic, const DataP
             return;
     }
 
-    std::vector<SubscriberEntry> subscribersCopy = subscribers;
+    std::shared_ptr<const SubscriberList> list = subscribers;
 
     if(withMutex)
         xSemaphoreGive(mutex);
 
-    for (const auto& entry : subscribersCopy) {
+    for (const auto& entry : *list) {
         for (const auto& subscription : entry.subscriptions) {
             if (topic.matches(subscription)) {
                 entry.subscriber->onDataUpdate(topic, data);
@@ -253,8 +265,8 @@ void DataRegistry::notifySubscribers(const SubscriptionTopic& topic, const DataP
     }
 }
 
-void DataRegistry::sortSubscribers() {
-    std::sort(subscribers.begin(), subscribers.end(),
+void DataRegistry::sortSubscribers(SubscriberList& list) {
+    std::sort(list.begin(), list.end(),
         [](const SubscriberEntry& a, const SubscriberEntry& b) {
             return compareSubscriberPriority(a.subscriber, b.subscriber);
         });

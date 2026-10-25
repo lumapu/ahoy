@@ -78,8 +78,12 @@ void DbgSyslog::setup(const std::string devName, bool enabled, uint8_t syslogIp[
     this->socketReady = false;
     this->bindingMode = BindingMode::Any;
 
-    if (!this->enabled)
+    if (!this->enabled) {
+        this->buffer.release();
         return;
+    }
+
+    this->buffer.allocate();
 
     TaskHandle_t handle = nullptr;
     xTaskCreatePinnedToCore(

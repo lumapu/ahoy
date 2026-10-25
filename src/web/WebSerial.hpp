@@ -34,6 +34,8 @@ class WebSerial : public Component {
         uint32_t loop();
         void add(LogMessage msg);
         void setNetworkState(bool connected);
+        void activate();
+        void deactivate();
 
     private:
         SwapBuffer<LogMessage, DebugPrint::LogBufferSize, LogTimeout> buffer;
