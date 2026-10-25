@@ -61,6 +61,9 @@ void Display::setup(SettingDisplay* cfg) {
     this->newPayload      = false;
     this->lastPayloadTime = millis(); // Initial setzen
 
+    if (this->app->isNetworkConnected([](String ip) {}))
+        this->networkUp = true;
+
     // screenSaver interpretieren: 0=off, 1=pixelShift, 2=motionSensor
     bool enablePixelShift   = (this->cfg->screenSaver == 1);
     bool enableMotionSensor = (this->cfg->screenSaver == 2);
@@ -70,17 +73,7 @@ void Display::setup(SettingDisplay* cfg) {
         DISPLAY_OLED_CASES // SSD1306 / SH1106 / SSD1309, I2C or SPI
         {
             this->refreshCycle = 0;
-            const bool spi     = (DISP_TYPE_T8_SSD1309_128X64 == this->cfg->type);
-
             this->oled.config(this->cfg->rot, this->cfg->pwrSaveAtIvOffline, enablePixelShift, this->cfg->contrast);
-
-            // OledDriver handles I2C locking for each transaction.
-            // SPI: data = MOSI
-            const bool ok = spi ? this->oled.initSpi(this->cfg->disp_cs, this->cfg->disp_dc, this->cfg->disp_reset,
-                                                     this->cfg->disp_clk, this->cfg->disp_data)
-                                : this->oled.initI2c((DISP_TYPE_T2_SH1106_128X64 == this->cfg->type));
-            if (!ok)
-                Log.error(DebugPrint::Function::Display, "Display: OLED init failed\n");
 
             // motion sensor only if screenSaver == 2
             this->oled.setMotionSensor(enableMotionSensor ? this->cfg->pirPin : -1);
@@ -93,8 +86,6 @@ void Display::setup(SettingDisplay* cfg) {
         case DISP_TYPE_T10_EPAPER:
             this->refreshCycle = 0;
             this->epaper154.config(this->cfg->rot, this->cfg->pwrSaveAtIvOffline);
-            this->epaper154.init(this->cfg->type, this->cfg->disp_cs, this->cfg->disp_dc, this->cfg->disp_reset,
-                                 this->cfg->disp_busy, this->cfg->disp_clk, this->cfg->disp_data);
             break;
         #endif /*ENABLE_PLUGIN_DISPLAY_TYPE_SPI_EPAPER_154*/
     #endif
@@ -120,14 +111,55 @@ void Display::setup(SettingDisplay* cfg) {
     Data.subscribe(&this->subscriber);
 }
 
+void Display::onNetworkConnectionChanged(bool connected) {
+    if (connected)
+        this->networkUp = true;
+}
+
 void Display::onPayloadEvent(uint8_t cmd) {
     this->newPayload      = true;
     this->lastPayloadTime = millis(); // Zeitstempel bei jedem Payload aktualisieren
 }
 
+void Display::initHardware() {
+    switch (this->cfg->type) {
+    #if defined(DISPLAY_OLED_USED)
+        DISPLAY_OLED_CASES // SSD1306 / SH1106 / SSD1309, I2C or SPI
+        {
+            const bool spi = (DISP_TYPE_T8_SSD1309_128X64 == this->cfg->type);
+
+            // OledDriver handles I2C locking for each transaction.
+            // SPI: data = MOSI
+            const bool ok = spi ? this->oled.initSpi(this->cfg->disp_cs, this->cfg->disp_dc, this->cfg->disp_reset,
+                                                     this->cfg->disp_clk, this->cfg->disp_data)
+                                : this->oled.initI2c((DISP_TYPE_T2_SH1106_128X64 == this->cfg->type));
+            if (!ok)
+                Log.error(DebugPrint::Function::Display, "Display: OLED init failed\n");
+            break;
+        }
+    #endif /*DISPLAY_OLED_USED*/
+
+    #if defined(ESP32)
+        #if defined(ENABLE_PLUGIN_DISPLAY_TYPE_SPI_EPAPER_154)
+        case DISP_TYPE_T10_EPAPER:
+            this->epaper154.init(this->cfg->type, this->cfg->disp_cs, this->cfg->disp_dc, this->cfg->disp_reset,
+                                 this->cfg->disp_busy, this->cfg->disp_clk, this->cfg->disp_data);
+            break;
+        #endif /*ENABLE_PLUGIN_DISPLAY_TYPE_SPI_EPAPER_154*/
+    #endif
+        default:
+            break;
+    }
+}
+
 void Display::loopStart(Display* c) {
     #if defined(DISPLAY_CLIENT_USE_WATCHDOG)
     esp_task_wdt_add(NULL);
+    #endif
+
+    c->initHardware();
+    #if defined(DISPLAY_CLIENT_USE_WATCHDOG)
+    esp_task_wdt_reset();
     #endif
 
     for (;;) {
@@ -190,6 +222,12 @@ uint32_t Display::loop() {
         }
     }
     #endif /*DISPLAY_OLED_USED*/
+
+    if (this->networkUp.exchange(false)) {
+        wasActive = true;
+        DataScreen();
+        this->lastPayloadTime = millis();
+    }
 
     if (tickSec) {
         wasActive = true;

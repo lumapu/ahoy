@@ -37,6 +37,7 @@ void DisplayOled::finishInit() {
     mOled.setContrast(mContrast);
     mLastMotion = mLastOnline = millis();
     boot();
+    mOled.setPower(mActive);
 }
 
 void DisplayOled::config(uint8_t rotation, bool powerSave, bool pixelShift, uint8_t contrast) {

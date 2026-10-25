@@ -239,8 +239,6 @@ bool OledDriver::start() {
         cmd({0x20, 0x00}); // horizontal addressing
 
     clear();
-    flush();
-    setPower(true);
     return true;
 }
 

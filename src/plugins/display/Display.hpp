@@ -53,6 +53,7 @@ class Display : public Component {
 
         void setup(SettingDisplay* cfg);
         void onPayloadEvent(uint8_t cmd);
+        void onNetworkConnectionChanged(bool connected);
 
 // SHARP Display Wrapper-Methoden
 #if defined(ESP32)
@@ -71,6 +72,7 @@ class Display : public Component {
 
     private:
         static void loopStart(Display* c);
+        void initHardware();
         uint32_t loop();
 
         void onDataUpdate(std::map<DataManagement::SubscriptionTopic, DataManagement::DataPoint>&& data);
@@ -98,6 +100,7 @@ class Display : public Component {
         DisplayData displayData;
         bool newPayload;
         uint32_t lastPayloadTime;
+        std::atomic<bool> networkUp {false};
         uint32_t lastOledLoopTime;
         SettingDisplay* cfg;
         uint16_t refreshCycle;

@@ -318,8 +318,11 @@ void app::setup() {
 
 #if defined(ENABLE_PLUGIN_DISPLAY)
     registerComponent(&this->display, [this]() {
-        if (DISP_TYPE_T0_NONE != mConfig->display.type)
+        if (DISP_TYPE_T0_NONE != mConfig->display.type) {
             this->display.setup(&mConfig->display);
+            this->networkChangeListeners.push_back(
+                [this](bool connected) { this->display.onNetworkConnectionChanged(connected); });
+        }
     });
 #endif
 

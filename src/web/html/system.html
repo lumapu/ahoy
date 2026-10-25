@@ -254,11 +254,13 @@ Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
                     ml("div", { class: "row my-1" }, progress(obj.par_used_app0 / obj.par_size_app0 * 100))
                 ]),
                 /*IF_ENABLE_UTIL_PSRAM*/
-                sysRow("PSRAM", [
-                    ml("div", { class: "row my-1" }, Math.round(obj.psram_used / 1024) + "kB of " + Math.round(obj.psram_total / 1024) + "kB"),
-                    ml("div", { class: "row my-1" }, progress(obj.psram_used / obj.psram_total * 100))
-                ]),
-                sysRow("PSRAM {#MAX_FREE_BLOCK}", Math.round(obj.psram_max_free_blk / 1024) + "kB (Fragmentation: " + obj.psram_frag + ")"),
+                ...((obj.psram_total > 0) ? [
+                    sysRow("PSRAM", [
+                        ml("div", { class: "row my-1" }, Math.round(obj.psram_used / 1024) + "kB of " + Math.round(obj.psram_total / 1024) + "kB"),
+                        ml("div", { class: "row my-1" }, progress(obj.psram_used / obj.psram_total * 100))
+                    ]),
+                    sysRow("PSRAM {#MAX_FREE_BLOCK}", Math.round(obj.psram_max_free_blk / 1024) + "kB (Fragmentation: " + obj.psram_frag + ")")
+                ] : []),
                 /*ENDIF_ENABLE_UTIL_PSRAM*/
                 sysRow("Heap", [
                     ml("div", { class: "row my-1" }, Math.round((obj.heap_total - obj.heap_free) / 1024) + "kB of " + Math.round(obj.heap_total / 1024) + "kB"),
