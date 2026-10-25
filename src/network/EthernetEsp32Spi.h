@@ -11,6 +11,7 @@
 #if defined(ETHERNET)
 #include <Arduino.h>
 #include <esp_netif.h>
+#include <esp_log.h>
 #include <WiFiGeneric.h>
 #include "utils/SpiPatcher.h"
 
@@ -28,6 +29,10 @@ class EthernetEsp32Spi {
         void begin(int8_t pin_miso, int8_t pin_mosi, int8_t pin_sclk, int8_t pin_cs, int8_t pin_int, int8_t pin_rst) {
             if(nullptr != eth_handle)
                 return;
+
+            // Prevent W5500 SPI error logging from entering console locks in the TCP/IP thread.
+            // This masks the error log only; it does not fix SPI transmission failures.
+            esp_log_level_set("w5500.mac", ESP_LOG_NONE);
 
             if(-1 != pin_rst) {
                 gpio_reset_pin(static_cast<gpio_num_t>(pin_rst));
@@ -78,9 +83,9 @@ class EthernetEsp32Spi {
 
             // Reset sequence
             if(-1 != pin_rst) {
-                delayMicroseconds(500);
+                delay(2); // W5500: RESET low for at least 2 ms
                 gpio_set_level(static_cast<gpio_num_t>(pin_rst), 1);
-                delayMicroseconds(1000);
+                delay(10); // W5500: allow 10 ms after reset release
             }
 
             // Arduino function to start networking stack if not already started
