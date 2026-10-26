@@ -60,7 +60,7 @@ void SettingPowermeter::toJson(JsonObject obj, bool includePassword) {
     if(nullptr != this->pm) {
         pm->sortBy(&PowermeterCfg::pos);
         uint8_t pos = 0;
-        this->pm->forEachCfg([cfgArr, &pos](PowermeterCfg& cfg) {
+        this->pm->forEachCfg([cfgArr, &pos, includePassword](PowermeterCfg& cfg) {
             JsonObject objCfg = cfgArr.add<JsonObject>();
             // General
             objCfg["id"] = cfg.id;
@@ -70,16 +70,10 @@ void SettingPowermeter::toJson(JsonObject obj, bool includePassword) {
             // Properties
             objCfg["type"] = (uint8_t)cfg.type;
             objCfg["refresh"] = cfg.refresh;
-            objCfg["url"] = cfg.url;
-            objCfg["jsonPathPowerSum"] = cfg.jsonPathPowerSum;
-            objCfg["jsonPathPowerL1"] = cfg.jsonPathPowerL1;
-            objCfg["jsonPathPowerL2"] = cfg.jsonPathPowerL2;
-            objCfg["jsonPathPowerL3"] = cfg.jsonPathPowerL3;
-            objCfg["jsonPathConsum"] = cfg.jsonPathConsum;
-            objCfg["jsonPathDeliver"] = cfg.jsonPathDeliver;
-            objCfg["user"] = cfg.user;
-            objCfg["pass"] = cfg.pass; // do not include password
-            objCfg["cred"] = cfg.cred; // do not include cred
+            objCfg["cfg"].set(cfg.config);
+            #warning passwort wird noch nicht geloescht ...?!
+            if(!includePassword)
+                objCfg["cfg"]["pass"] = "";
             return true; // continue forEachCfg
         });
     }
@@ -122,25 +116,10 @@ void SettingPowermeter::fromJson(JsonObject obj, bool fromFile) {
                     // Properties
                     getVal<uint8_t>(objCfg, "type", (uint8_t*)(&cfg->type));
                     getVal<uint8_t>(objCfg, "refresh", (uint8_t*)(&cfg->refresh));
-                    getString(objCfg, "url", cfg->url);
-                    getString(objCfg, "user", cfg->user);
-                    getString(objCfg, "pass", cfg->pass);
-                    getString(objCfg, "cred", cfg->cred);
-                    getString(objCfg, "jsonPathPowerSum", cfg->jsonPathPowerSum);
-                    getString(objCfg, "jsonPathPowerL1", cfg->jsonPathPowerL1);
-                    getString(objCfg, "jsonPathPowerL2", cfg->jsonPathPowerL2);
-                    getString(objCfg, "jsonPathPowerL3", cfg->jsonPathPowerL3);
-                    getString(objCfg, "jsonPathConsum", cfg->jsonPathConsum);
-                    getString(objCfg, "jsonPathDeliver", cfg->jsonPathDeliver);
-
-                    #if defined(ENABLE_PLUGIN_POWERMETER_TYPE_SHELLY)
-                    if (cfg->type == PowermeterCfg::PowermeterType::Shelly) {
-                        if (!cfg->pass.empty()) {
-                            cfg->cred = calculateSHA256(cfg->user + ":" + cfg->cred + ":" + cfg->pass);  // Store the hash as cred
-                            cfg->pass.clear(); // Clear the password
-                        }
+                    if(!objCfg["cfg"].isNull()) {
+                        cfg->config.clear();
+                        cfg->config.set(objCfg["cfg"]);
                     }
-                    #endif /*ENABLE_PLUGIN_POWERMETER_TYPE_SHELLY*/
 
                     // Replace the old configuration with the new one
                     if (oldCfg != nullptr)

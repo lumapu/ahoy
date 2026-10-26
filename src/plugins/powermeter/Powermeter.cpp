@@ -72,8 +72,9 @@ Powermeter::Powermeter(IApp *app, HmSystem *sys, std::shared_ptr<HttpClientQueue
                 if (pmCfg.enabled) {
                     #if defined(ENABLE_MQTT) && defined(ENABLE_PLUGIN_POWERMETER_TYPE_MQTT)
                         if (pmCfg.type == PowermeterCfg::PowermeterType::Mqtt) {
-                            if (!pmCfg.url.empty()) {
-                                this->mqtt->subscribeExtern(pmCfg.url, PubMqtt::QOS_2);
+                            std::string topic = pmCfg.config["topic"].as<std::string>();
+                            if (!topic.empty()) {
+                                this->mqtt->subscribeExtern(topic, PubMqtt::QOS_2);
                             }
                         }
                     #endif /*ENABLE_MQTT && ENABLE_PLUGIN_POWERMETER_TYPE_MQTT*/
@@ -223,8 +224,9 @@ void Powermeter::loop_Type_Shelly(PowermeterCfg& cfg, uint8_t cfgId, uint8_t cfg
             cfg.wait = noWaitTime;
             break;
 
-        case PowermeterCfg::state_t::SEND_REQUEST:
-            httpQueue->add(cfg.url, "", HttpClientQueue::AcceptType::All, [this, cfgId, cfgGeneration](uint32_t queueId, int returnCode, const std::string& payload) {
+        case PowermeterCfg::state_t::SEND_REQUEST: {
+            const std::string url = cfg.config["url"].as<std::string>();
+            httpQueue->add(url, "", HttpClientQueue::AcceptType::All, [this, cfgId, cfgGeneration](uint32_t queueId, int returnCode, const std::string& payload) {
                 PowermeterCfg* cfg = findCfgById(cfgId);
 
                 if (!cfg) {
@@ -293,12 +295,13 @@ void Powermeter::loop_Type_Shelly(PowermeterCfg& cfg, uint8_t cfgId, uint8_t cfg
                     return;
                 }
 
-                cfg->powerSum = evaluateJsonExpression(doc, cfg->jsonPathPowerSum);
+                #warning nächsten Zeilen auskommentiert, da nicht mehr kompatibel
+                /*cfg->powerSum = evaluateJsonExpression(doc, cfg->jsonPathPowerSum);
                 cfg->powerL1 = evaluateJsonExpression(doc, cfg->jsonPathPowerL1);
                 cfg->powerL2 = evaluateJsonExpression(doc, cfg->jsonPathPowerL2);
                 cfg->powerL3 = evaluateJsonExpression(doc, cfg->jsonPathPowerL3);
                 cfg->consum = evaluateJsonExpression(doc, cfg->jsonPathConsum);
-                cfg->deliver = evaluateJsonExpression(doc, cfg->jsonPathDeliver);
+                cfg->deliver = evaluateJsonExpression(doc, cfg->jsonPathDeliver);*/
 
                 doc.clear();
 
@@ -324,6 +327,7 @@ void Powermeter::loop_Type_Shelly(PowermeterCfg& cfg, uint8_t cfgId, uint8_t cfg
             if (cfg.wait < minWaitTime) {
                 cfg.wait = minWaitTime; // minimum wait time to receive response
             }
+        }
             break;
 
         case PowermeterCfg::state_t::ENABLED:
@@ -471,8 +475,9 @@ void Powermeter::loop_Type_Tibber(PowermeterCfg& cfg, uint8_t cfgId, uint8_t cfg
             cfg.wait = 0;
             break;
 
-        case PowermeterCfg::state_t::SEND_REQUEST:
-            httpQueue->add(cfg.url, "", HttpClientQueue::AcceptType::All, [this, cfgId, cfgGeneration](uint32_t queueId, int returnCode, const std::string& payload) {
+        case PowermeterCfg::state_t::SEND_REQUEST: {
+            const std::string url = cfg.config["url"].as<std::string>();
+            httpQueue->add(url, "", HttpClientQueue::AcceptType::All, [this, cfgId, cfgGeneration](uint32_t queueId, int returnCode, const std::string& payload) {
                 PowermeterCfg* cfg = findCfgById(cfgId);
 
                 if (!cfg) {
@@ -571,6 +576,7 @@ void Powermeter::loop_Type_Tibber(PowermeterCfg& cfg, uint8_t cfgId, uint8_t cfg
             Log.verbose(DebugPrint::Function::Powermeter, "pm: loop: cfg: %d state: %d -> %d", cfg.id, cfg.state, PowermeterCfg::state_t::WAIT_FOR_RESPONSE);
             cfg.state = PowermeterCfg::state_t::WAIT_FOR_RESPONSE;
             cfg.wait = 2;
+        }
             break;
 
         case PowermeterCfg::state_t::ENABLED:
@@ -640,8 +646,9 @@ void Powermeter::loop_Type_Shrdzm(PowermeterCfg& cfg, uint8_t cfgId, uint8_t cfg
             cfg.wait = 0;
             break;
 
-        case PowermeterCfg::state_t::SEND_REQUEST:
-            httpQueue->add(cfg.url, "", HttpClientQueue::AcceptType::All, [this, cfgId, cfgGeneration](uint32_t queueId, int returnCode, const std::string& payload) {
+        case PowermeterCfg::state_t::SEND_REQUEST: {
+            const std::string url = cfg.config["url"].as<std::string>();
+            httpQueue->add(url, "", HttpClientQueue::AcceptType::All, [this, cfgId, cfgGeneration](uint32_t queueId, int returnCode, const std::string& payload) {
                 PowermeterCfg* cfg = findCfgById(cfgId);
 
                 if (!cfg) {
@@ -705,7 +712,8 @@ void Powermeter::loop_Type_Shrdzm(PowermeterCfg& cfg, uint8_t cfgId, uint8_t cfg
                     return;
                 }
 
-                cfg->powerSum = evaluateJsonExpression(doc, cfg->jsonPathPowerSum);
+                #warning nächste zeile auskommentiert wegen inkompatibilität
+                //cfg->powerSum = evaluateJsonExpression(doc, cfg->jsonPathPowerSum);
                 //cfg->powerL1 = evaluateJsonExpression(*doc, cfg->jsonPathPowerL1);
                 //cfg->powerL2 = evaluateJsonExpression(*doc, cfg->jsonPathPowerL2);
                 //cfg->powerL3 = evaluateJsonExpression(*doc, cfg->jsonPathPowerL3);
@@ -731,6 +739,7 @@ void Powermeter::loop_Type_Shrdzm(PowermeterCfg& cfg, uint8_t cfgId, uint8_t cfg
             Log.verbose(DebugPrint::Function::Powermeter, "pm: loop: cfg: %d state: %d -> %d", cfg.id, cfg.state, PowermeterCfg::state_t::WAIT_FOR_RESPONSE);
             cfg.state = PowermeterCfg::state_t::WAIT_FOR_RESPONSE;
             cfg.wait = 2;
+        }
             break;
 
         case PowermeterCfg::state_t::ENABLED:
@@ -782,13 +791,14 @@ bool Powermeter::onMqttMessage(const std::string& topic, const std::string& payl
                 return true; // continue forEachCfg
             }
 
-            if (cfg.url.empty()) {
+            const std::string cfgTopic = cfg.config["cfgTopic"].as<std::string>();
+            if (cfgTopic.empty()) {
                 Log.error(DebugPrint::Function::Powermeter, "cfg %u: topic %s ignored, cfg url is empty", cfg.id, topic.c_str());
                 return true; // continue forEachCfg
             }
 
-            if (!mqttHelper::matchTopic(cfg.url, topic)) {
-                Log.debug(DebugPrint::Function::Powermeter, "pm: cfg %u: topic %s ignored, topic %s does not match", cfg.id, topic.c_str(), cfg.url.c_str());
+            if (!mqttHelper::matchTopic(cfgTopic, topic)) {
+                Log.debug(DebugPrint::Function::Powermeter, "pm: cfg %u: topic %s ignored, topic %s does not match", cfg.id, topic.c_str(), cfgTopic.c_str());
                 return true; // continue forEachCfg
             }
 
@@ -819,13 +829,14 @@ bool Powermeter::onMqttMessage(const std::string& topic, const std::string& payl
                     return true; // continue forEachCfg
                 }
 
-                cfg.powerSum = evaluateJsonExpression(doc, cfg.jsonPathPowerSum);
+                #warning nächste Zeilen auskommentiert wegen inkompatibilität
+                /*cfg.powerSum = evaluateJsonExpression(doc, cfg.jsonPathPowerSum);
                 cfg.powerL1 = evaluateJsonExpression(doc, cfg.jsonPathPowerL1);
                 cfg.powerL2 = evaluateJsonExpression(doc, cfg.jsonPathPowerL2);
                 cfg.powerL3 = evaluateJsonExpression(doc, cfg.jsonPathPowerL3);
                 cfg.consum = evaluateJsonExpression(doc, cfg.jsonPathConsum);
                 cfg.deliver = evaluateJsonExpression(doc, cfg.jsonPathDeliver);
-
+*/
                 doc.clear();
 
                 Data.set(SubscriptionTopic::makePowermeter(cfg.id, Powermeter_DataField::PowerSum), cfg.powerSum, DataRegistry::DefaultTtlPowermeter);
@@ -843,7 +854,8 @@ bool Powermeter::onMqttMessage(const std::string& topic, const std::string& payl
                     this->sendData(&cfg);
                 #endif /*ENABLE_MQTT*/
             } else {
-                if (topic == cfg.jsonPathPowerSum)
+                #warning nächste Zeilen auskommentiert wegen inkompatibiltiät
+                /*if (topic == cfg.jsonPathPowerSum)
                     handlePowerPayload(topic, payload, cfg, Phase::Sum);
                 if (topic == cfg.jsonPathPowerL1)
                     handlePowerPayload(topic, payload, cfg, Phase::L1);
@@ -853,7 +865,7 @@ bool Powermeter::onMqttMessage(const std::string& topic, const std::string& payl
                     handlePowerPayload(topic, payload, cfg, Phase::L3);
 
                 handleEnergyTopic(topic, payload, cfg.jsonPathConsum, this->sumConsum, cfg.consum, "Wc", cfg);
-                handleEnergyTopic(topic, payload, cfg.jsonPathDeliver, this->sumDeliver, cfg.deliver, "Wd", cfg);
+                handleEnergyTopic(topic, payload, cfg.jsonPathDeliver, this->sumDeliver, cfg.deliver, "Wd", cfg);*/
            }
 
             topicHasTargetReached = true;
@@ -899,10 +911,11 @@ void Powermeter::handlePowerPayload(const std::string& topic, const std::string&
 
     Data.set(SubscriptionTopic::makePowermeter(cfg.id, target), value, DataRegistry::DefaultTtlPowermeter);
 
-    if (phase != Phase::Sum && !cfg.jsonPathPowerSum.empty()) {
+    #warning nächste Zeilen auskommentiert wegen inkompatiblität
+    /*if (phase != Phase::Sum && !cfg.jsonPathPowerSum.empty()) {
         cfg.powerSum = cfg.powerL1 + cfg.powerL2 + cfg.powerL3;
         Data.set(SubscriptionTopic::makePowermeter(cfg.id, Powermeter_DataField::PowerSum), cfg.powerSum, DataRegistry::DefaultTtlPowermeter);
-    }
+    }*/
 
     this->newData = true;
 

@@ -1069,10 +1069,20 @@ PM_CFG_REFRESH:
   fr: Actualiser(s)
   nl: Vernieuwen (s)
 PM_CFG_URL:
-  en: IP / Topic
-  de: IP / Topic
-  fr: IP / Sujet
-  nl: IP / Topic
+  en: URL
+  de: URL
+  fr: URL
+  nl: URL
+PM_CFG_TOPIC:
+  en: Topic
+  de: Topic
+  fr: Topic
+  nl: Topic
+PM_CFG_NODE_ID:
+  en: Node ID
+  de: Node ID
+  fr: Node ID
+  nl: Node ID
 PM_CFG_JSONPATHPOWERSUM:
   en: JSON Path power sumary
   de: JSON Pfad Leistung Gesamt

@@ -15,6 +15,7 @@
 #include <memory>
 #include <functional>
 #include <atomic>
+#include <ArduinoJson.h>
 
 class PowermeterCfg {
     public: /*types*/
@@ -76,23 +77,13 @@ class PowermeterCfg {
         state_t state;
         uint8_t errorState;
 
-        PowermeterType type;
-        uint8_t refresh;
         uint32_t previousTsp;
         uint8_t wait;
 
-        std::string url;
+        PowermeterType type;
+        uint8_t refresh;
+        JsonDocument config;
 
-        std::string user;
-        std::string pass;
-        std::string cred;
-
-        std::string jsonPathPowerSum;
-        std::string jsonPathPowerL1;
-        std::string jsonPathPowerL2;
-        std::string jsonPathPowerL3;
-        std::string jsonPathConsum;
-        std::string jsonPathDeliver;
 
         float powerSum;
         float powerL1;

@@ -25,24 +25,12 @@ PowermeterCfg::PowermeterCfg(uint8_t id)
 
     , state {state_t::NONE}
     , errorState {0}
-
-    , type {PowermeterType::None}
-    , refresh {5}
     , previousTsp {0}
     , wait {0}
 
-    , url {""}
-
-    , user {""}
-    , pass {""}
-    , cred {""}
-
-    , jsonPathPowerSum {""}
-    , jsonPathPowerL1 {""}
-    , jsonPathPowerL2 {""}
-    , jsonPathPowerL3 {""}
-    , jsonPathConsum {""}
-    , jsonPathDeliver {""}
+    , type {PowermeterType::None}
+    , refresh {5}
+    , config {}
 
     , powerSum {0}
     , powerL1 {0}
