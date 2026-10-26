@@ -605,7 +605,7 @@ void app::mqttSubRxCb(const std::string& topic, const std::string& payload, size
             // restart Ahoy
             if (part[3] == "restart") {
                 if ((payload == "1") || (payload == "true")) {
-                    mMqtt.publish(topic.c_str(), "received", false, PubMqtt::QOS_2);
+                    mMqtt.publish(topic.c_str(), "received", false, false, PubMqtt::QOS_2);
                     setRebootFlag();
                 }
             }
@@ -637,7 +637,7 @@ void app::mqttSubRxCb(const std::string& topic, const std::string& payload, size
                     } else if (part[3] == "restart") {
                         if ((payload == "1") || (payload == "true")) {
                             if (setControlRequest(iv, HmSubControlCmd::Restart))
-                                mMqtt.publish(topic.c_str(), "received", false, PubMqtt::QOS_2);
+                                mMqtt.publish(topic.c_str(), "received", false, false, PubMqtt::QOS_2);
                         }
                     }
                 }
