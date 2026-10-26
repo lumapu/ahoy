@@ -1,28 +1,23 @@
+/*
+Ahoy, https://ahoydtu.de
+Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
+*/
+
 /*IF_ENABLE_PLUGIN_CASHFLOW*/
+const cfList = new CfgList({
+    path: "cf",
+    items: () => settings.cf.cfgs,
+    nameLabel: "{#CF_CFG_NAME}",
+    addLabel: "{#CF_BTN_CFG_ADD}",
+    modal: (id) => cfModal(id)
+})
+
 function getCashflowCfgs() {
-    let list = settings.cf.cfgs
-    let html = []
-
-    html.push(
-        ml("div", { class: "row my-3" }, [
-            ml("div", { class: "col bold" }, "{#CF_CFG_NAME}"),
-            ml("div", { class: "col col-sm-0 bold" }, "{#CF_CFG_ENABLED}"),
-            ml("div", { class: "col-1 col-sm-2 bold h-c" }),
-            ml("div", { class: "col-1 col-sm-2 bold h-c" })
-        ])
-    )
-
-    // TODO
-
-    html.push(ml("div", { class: "row my-4", style: "justify-content: space-between" }, [
-        ml("div", {}),
-        ml("div", {}, ml("input", { type: "button", value: decode("{#CF_BTN_CFG_ADD}"), onclick: () => { cfModal() } }))
-    ]))
-
-    return ml("div", { id: "cf" }, html)
+    return cfList.render()
 }
 
 function cfModal(id) {
-
+    // TODO: not implemented yet, same pattern as batModal() / foModal():
+    // cfList.open(id, defaults) -> CfgList.tabbedBody(...) -> cfList.commit(el, isNew)
 }
 /*ENDIF_ENABLE_PLUGIN_CASHFLOW*/

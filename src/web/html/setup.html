@@ -95,8 +95,7 @@ Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
                                     msk |= (1 << i)
                             }
                             settings.sys.prot_mask = msk
-                            changes.push({ path: "sys" })
-                            setHide("save", (changes.length == 0))
+                            markChanged("sys")
                             document.getElementById("prot_mask").value = msk
                             modalClose()
                         }
@@ -130,8 +129,7 @@ Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
                                     msk |= (1 << i)
                             }
                             settings.serial.module_mask = msk
-                            changes.push({ path: "serial" })
-                            setHide("save", (changes.length == 0))
+                            markChanged("serial")
                             document.getElementById("module_mask").value = msk
                             modalClose()
                         }
@@ -174,57 +172,7 @@ Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
             ])
         }
 
-        function findPrevActive(arr, start) {
-            for (let i = start - 1; i >= 0; i--) {
-                if (arr[i].pos !== -1) return i;
-            }
-            return -1;
-        }
-
-        function findNextActive(arr, start) {
-            for (let i = start + 1; i < arr.length; i++) {
-                if (arr[i].pos !== -1) return i;
-            }
-            return -1;
-
-        }
-
-        function move(arr, index, mode, path, cb) {
-            if (mode === "del")
-                arr[index].pos = -1;
-            else {
-                if (arr[index].pos === -1) return;
-
-                const target = ("up" === mode) ? findPrevActive(arr, index) : findNextActive(arr, index);
-                if (target === -1) return;
-
-                [arr[index], arr[target]] = [arr[target], arr[index]];
-                arr[index].pos = index
-                arr[target].pos = target
-            }
-
-            changes.push({ path: path })
-            setHide("save", (changes.length == 0))
-
-            document.getElementById(path).replaceChildren(cb())
-        }
-
-        function getNextPos(cfg) {
-            let nextPos = -1
-            let found
-            do {
-                found = false
-                nextPos++
-                for (c of cfg) {
-                    if (c.pos == nextPos) {
-                        found = true;
-                        break;
-                    }
-                }
-            } while (found);
-
-            return nextPos
-        }
+        include("includes/setup_cfglist.js")
 
         include("includes/setup_inverter.js")
 

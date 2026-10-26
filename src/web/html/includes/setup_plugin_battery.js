@@ -1,73 +1,22 @@
+/*
+Ahoy, https://ahoydtu.de
+Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
+*/
+
 /*IF_ENABLE_PLUGIN_BATTERY*/
+const batList = new CfgList({
+    path: "bat",
+    items: () => settings.bat.cfgs,
+    nameLabel: "{#BAT_CFG_NAME}",
+    addLabel: "{#BAT_BTN_CFG_ADD}",
+    modal: (id) => batModal(id)
+})
+
 function getBatteryCfgs() {
-    let list = settings.bat.cfgs
-    let html = []
-
-    if (list.length) {
-        html.push(
-            ml("div", { class: "row my-3" }, [
-                ml("div", { class: "col-1" }),
-                ml("div", { class: "col-4 bold" }, "{#BAT_CFG_NAME}"),
-                ml("div", { class: "col-7" })
-            ])
-        )
-    }
-
-    if (undefined !== list) {
-        if (list.length) {
-            for (el of list) {
-                if (el.pos === -1) // deleted
-                    continue
-                if (undefined === el.modified)
-                    el.modified = false;
-
-                html.push(
-                    ml("div", { class: "row my-1 py-2 line" }, [
-                        ml("div", { class: "col-1" }, badge(el.enabled)),
-                        ml("div", { class: "col-4" }, el.name),
-                        ml("div", { class: "col-7" }, ml("div", { class: "row", style: "justify-content: space-between" }, [
-                            ml("div", {}),
-                            ml("div", { class: "flex" }, [
-                                mlNs("svg", { viewBox: "0 0 16 16", class: "mr-4", width: 20, height: 20, "data-id": el.id, style: "fill: var(--fg); cursor: pointer", onclick: function () { batModal(this.dataset.id) } }, getSvgPathes(iconGear)),
-                                mlNs("svg", { viewBox: "0 0 16 16", class: "mr-2", width: 20, height: 20, "data-pos": el.pos, style: "fill: var(--fg); cursor: pointer", onclick: function () { move(settings.bat.cfgs, parseInt(this.dataset.pos), "down", "bat", getBatteryCfgs) } }, getSvgPathes(iconExpand)),
-                                mlNs("svg", { viewBox: "0 0 16 16", class: "mr-4", width: 20, height: 20, "data-pos": el.pos, style: "fill: var(--fg); cursor: pointer", onclick: function () { move(settings.bat.cfgs, parseInt(this.dataset.pos), "up", "bat", getBatteryCfgs) } }, getSvgPathes(iconColapse)),
-                                mlNs("svg", { viewBox: "0 0 16 16", width: 20, height: 20, "data-pos": el.pos, style: "fill: red; cursor: pointer", onclick: function () { move(settings.bat.cfgs, parseInt(this.dataset.pos), "del", "bat", getBatteryCfgs) } }, getSvgPathes(iconDel)),
-                            ])
-                        ]))
-                    ])
-                )
-            }
-        }
-    }
-
-    html.push(ml("div", { class: "row my-4", style: "justify-content: space-between" }, [
-        ml("div", {}),
-        ml("div", {}, ml("input", { type: "button", value: decode("{#BAT_BTN_CFG_ADD}"), onclick: () => { batModal() } }))
-    ]))
-
-    return ml("div", { id: "bat" }, html)
+    return batList.render()
 }
 
 function batModal(id) {
-
-    function getBatById(id) {
-        for (bat of settings.bat.cfgs) {
-            if (bat.id == id)
-                return bat
-        }
-        return undefined
-    }
-
-    function getBatPosById(id) {
-        let i = 0
-        for (bat of settings.bat.cfgs) {
-            if (bat.id == id)
-                return i
-            i++
-        }
-        return undefined
-    }
-
     let batTypes = [
         [0, "None"]
         /*IF_ENABLE_PLUGIN_BATTERY_TYPE_HOYMILES*/
@@ -90,8 +39,7 @@ function batModal(id) {
         }
     }
 
-    let obj = {
-        //id: 0,
+    const { obj, isNew } = batList.open(id, {
         enabled: false,
         name: "",
         type: 0,
@@ -100,43 +48,22 @@ function batModal(id) {
         topicU: "",
         topicP: "",
         limitOn: 100,
-        limitOff: 0,
-        isNew: (undefined === id)
-    }
+        limitOff: 0
+    })
 
-    if (undefined === id) {
-        let nextId = 0
-        for (cfg of settings.bat.cfgs) {
-            if (cfg.id >= nextId)
-                nextId = cfg.id + 1
-        }
-
-        obj.id = nextId
-        obj.pos = getNextPos(settings.bat.cfgs)
-    } else {
-        obj = getBatById(id)
-    }
-
-    var html = ml("div", {}, [
-        tabs(["{#BAT_CFG_TAB_GENERAL}", "{#BAT_CFG_TAB_PROPERTIES}"]),
-        // General
-        ml("div", { id: "div{#BAT_CFG_TAB_GENERAL}", class: "tab-content" }, [
-            // enabled
+    var html = CfgList.tabbedBody([
+        ["{#BAT_CFG_TAB_GENERAL}", [
             divRow("{#BAT_CFG_ENABLED}:",
                 checkbox("batCfg_enabled", "", obj.enabled)
             ),
-            // name
             divRow("{#BAT_CFG_NAME}:",
                 ml("input", { id: "batCfg_name", class: "text", type: "text", value: obj.name }, null)
             ),
-        ]),
-        // Properties
-        ml("div", { id: "div{#BAT_CFG_TAB_PROPERTIES}", class: "tab-content hide" }, [
-            // type
+        ]],
+        ["{#BAT_CFG_TAB_PROPERTIES}", [
             divRow("{#BAT_CFG_TYPE}:",
                 select(null, obj.type, batTypes, { id: "batCfg_type" })
-                //                            select(null, obj.type, pmTypes, {id: "pmCfg_type", onchange: function() {hidePmTypeSettings(this)}})
-                // TODO: überflüssige Elemente ausblenden wenn nicht benötigt ... warten bis alle Elemente vorhanden sind
+                // TODO: hide unused elements depending on the type ... wait until all types are available
             ),
             divRow("{#BAT_CFG_IV_ID}",
                 select(null, obj.ivId, ivIds, { id: "batCfg_ivId" })
@@ -156,24 +83,16 @@ function batModal(id) {
             divRow("{#BAT_CFG_LIMITOFF}",
                 ml("input", { id: "batCfg_LimitOff", class: "text", type: "number", min: "0", max: "100", step: "0.01", value: obj.limitOff }, null)
             )
-        ]),
-        // Global
-        ml("div", { class: "row mt-5", style: "justify-content: space-between" }, [
-            ml("div", { id: "res" }, ""),
-            ml("div", { class: "flex" }, [
-                ml("input", { type: "button", value: "{#BTN_CANCEL}", class: "mr-2", onclick: function () { modalClose() } }),
-                ml("input", { type: "button", value: decode((undefined === id) ? "{#BTN_ADD}" : "{#BTN_CLOSE}"), onclick: function () { save(obj.id, obj.isNew, obj.pos) } })
-            ])
-        ])
-    ]);
+        ]]
+    ], CfgList.footer(() => save(), decode(isNew ? "{#BTN_ADD}" : "{#BTN_CLOSE}")))
 
     modal("{#BAT_BTN_CFG_EDIT}: " + obj.name, html)
 
-    function save(id, isNew, pos) {
-        let el = {
+    function save() {
+        batList.commit({
             // General
-            id: id,
-            pos: pos,
+            id: obj.id,
+            pos: obj.pos,
             modified: true,
             enabled: get("batCfg_enabled"),
             name: get("batCfg_name"),
@@ -185,17 +104,7 @@ function batModal(id) {
             topicP: get("batCfg_TopicP"),
             limitOn: get("batCfg_LimitOn"),
             limitOff: get("batCfg_LimitOff")
-        }
-
-        if (!isNew)
-            settings.bat.cfgs.splice(getBatPosById(id), 1, el)
-        else
-            settings.bat.cfgs.push(el)
-
-        document.getElementById("bat").replaceChildren(getBatteryCfgs())
-        changes.push({ path: "bat" })
-        setHide("save", (changes.length == 0))
-        modalClose()
+        }, isNew)
     }
 }
 /*ENDIF_ENABLE_PLUGIN_BATTERY*/

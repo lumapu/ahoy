@@ -1,3 +1,8 @@
+/*
+Ahoy, https://ahoydtu.de
+Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
+*/
+
 /*IF_ENABLE_PLUGIN_POWERMETER*/
 function getPowermeterCfgs() {
     let list = settings.pm.cfgs

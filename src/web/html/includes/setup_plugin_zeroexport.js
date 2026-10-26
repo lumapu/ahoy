@@ -1,3 +1,8 @@
+/*
+Ahoy, https://ahoydtu.de
+Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
+*/
+
 /*IF_ENABLE_PLUGIN_ZEROEXPORT*/
 function getZeroexportCfgs() {
     let cfgs = settings.ze.groups
