@@ -28,28 +28,18 @@ function batModal(id) {
         /*ENDIF_ENABLE_PLUGIN_BATTERY_TYPE_MQTT*/
     ]
 
-    let ivIds = []
-    for (var i = 0; i < settings.dtu.iv.length; i++) {
-        if (settings.dtu.iv[i].en != true) continue;
-        if (settings.dtu.iv[i].id !== undefined && settings.dtu.iv[i].name) {
-            ivIds.push([
-                settings.dtu.iv[i].id,
-                `${settings.dtu.iv[i].id} - ${settings.dtu.iv[i].name}`
-            ]);
-        }
-    }
-
     const { obj, isNew } = batList.open(id, {
         enabled: false,
         name: "",
         type: 0,
-        ivId: 0,
         topicSoC: "",
         topicU: "",
         topicP: "",
         limitOn: 100,
         limitOff: 0
     })
+
+    const ivIds = ivOptions(obj.ivId)
 
     var html = CfgList.tabbedBody([
         ["{#BAT_CFG_TAB_GENERAL}", [
@@ -98,7 +88,7 @@ function batModal(id) {
             name: get("batCfg_name"),
             // Properties
             type: get("batCfg_type"),
-            ivId: get("batCfg_ivId"),
+            ivId: Number(get("batCfg_ivId")),
             topicSoC: get("batCfg_TopicSoC"),
             topicU: get("batCfg_TopicU"),
             topicP: get("batCfg_TopicP"),

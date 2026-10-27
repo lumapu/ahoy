@@ -4,76 +4,19 @@ Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
 */
 
 /*IF_ENABLE_PLUGIN_POWERMETER*/
+const pmList = new CfgList({
+    path: "pm",
+    items: () => settings.pm.cfgs,
+    nameLabel: "{#PM_CFG_NAME}",
+    addLabel: "{#PM_BTN_CFG_ADD}",
+    modal: (id) => pmModal(id)
+})
+
 function getPowermeterCfgs() {
-    let list = settings.pm.cfgs
-    let html = []
-
-    if (list.length) {
-        html.push(
-            ml("div", { class: "row my-3" }, [
-                ml("div", { class: "col-1" }),
-                ml("div", { class: "col-4 bold" }, "{#PM_CFG_NAME}"),
-                ml("div", { class: "col-7" })
-            ])
-        )
-    }
-
-    if (undefined !== list) {
-        if (list.length) {
-            let pos = -1
-            for (el of list) {
-                pos++
-                if (el.pos === -1) // deleted
-                    continue
-                if (undefined === el.modified)
-                    el.modified = false;
-
-                html.push(
-                    ml("div", { class: "row my-1 py-2 line" }, [
-                        ml("div", { class: "col-1" }, badge(el.enabled)),
-                        ml("div", { class: "col-4" }, el.name),
-                        ml("div", { class: "col-7" }, ml("div", { class: "row", style: "justify-content: space-between" }, [
-                            ml("div", {}),
-                            ml("div", { class: "flex" }, [
-                                mlNs("svg", { viewBox: "0 0 16 16", class: "mr-4", width: 20, height: 20, "data-id": el.id, style: "fill: var(--fg); cursor: pointer", onclick: function () { pmModal(this.dataset.id) } }, getSvgPathes(iconGear)),
-                                mlNs("svg", { viewBox: "0 0 16 16", class: "mr-2", width: 20, height: 20, "data-pos": pos, style: "fill: var(--fg); cursor: pointer", onclick: function () { move(settings.pm.cfgs, parseInt(this.dataset.pos), "down", "pm", getPowermeterCfgs) } }, getSvgPathes(iconExpand)),
-                                mlNs("svg", { viewBox: "0 0 16 16", class: "mr-4", width: 20, height: 20, "data-pos": pos, style: "fill: var(--fg); cursor: pointer", onclick: function () { move(settings.pm.cfgs, parseInt(this.dataset.pos), "up", "pm", getPowermeterCfgs) } }, getSvgPathes(iconColapse)),
-                                mlNs("svg", { viewBox: "0 0 16 16", width: 20, height: 20, "data-pos": el.pos, style: "fill: red; cursor: pointer", onclick: function () { move(settings.pm.cfgs, parseInt(this.dataset.pos), "del", "pm", getPowermeterCfgs) } }, getSvgPathes(iconDel)),
-                            ])
-                        ]))
-                    ])
-                )
-            }
-        }
-    }
-
-    html.push(ml("div", { class: "row my-4", style: "justify-content: space-between" }, [
-        ml("div", {}),
-        ml("div", {}, ml("input", { type: "button", value: decode("{#PM_BTN_CFG_ADD}"), onclick: () => { pmModal() } }))
-    ]))
-
-    return ml("div", { id: "pm" }, html)
+    return pmList.render()
 }
 
 function pmModal(id) {
-    function getPmById(id) {
-        for (pm of settings.pm.cfgs) {
-            if (pm.id == id)
-                return pm
-        }
-        return undefined
-    }
-
-    function getPmPosById(id) {
-        let i = 0
-        for (pm of settings.pm.cfgs) {
-            if (pm.id == id)
-                return i
-            i++
-        }
-        return undefined
-    }
-
     const pmTypes = [
         [0, "None"]
         /*IF_ENABLE_PLUGIN_POWERMETER_TYPE_SHELLY*/
@@ -104,17 +47,6 @@ function pmModal(id) {
         , [242, "Userdefined Json (mqtt)"]
     ]
 
-    let obj = {
-        enabled: false,
-        name: "",
-        type: 0,
-        refresh: 5,
-
-        isNew: (undefined === id)
-    }
-
-    obj.pass = ""
-
     function hidePmCfgs(e) {
         function change(map, p, v) {
             const configuration = map.get(parseInt(v)) || [1, 0, 0, 0, 0];
@@ -140,20 +72,19 @@ function pmModal(id) {
         change(pmMap, opts, e.value)
     }
 
-    if (undefined === id) {
-        let nextId = 0
-        for (cfg of settings.pm.cfgs) {
-            if (cfg.id >= nextId)
-                nextId = cfg.id + 1
-        }
+    const { obj: cfgObj, isNew } = pmList.open(id, {
+        enabled: false,
+        name: "",
+        type: 0,
+        refresh: 5
+    })
 
-        obj.id = nextId
-        obj.pos = getNextPos(settings.pm.cfgs)
-    } else
-        obj = getPmById(id)
-
-    if(obj.cfg)
-        Object.assign(obj, JSON.parse(obj.cfg));
+    // The dialog works on a copy: the type specific settings (fqdn, topic, ...) are merged into it,
+    // the live entry in settings stays untouched until the dialog is saved.
+    // cfg is a JSON string when it was created by this page, the backend may deliver an object.
+    const obj = Object.assign({ pass: "" }, cfgObj)
+    if (obj.cfg)
+        Object.assign(obj, ("string" === typeof obj.cfg) ? JSON.parse(obj.cfg) : obj.cfg)
 
     var html = ml("div", {}, [
         divRow("{#PM_CFG_ENABLED}:", checkbox("pmCfg_enabled", "", obj.enabled)),
@@ -167,19 +98,19 @@ function pmModal(id) {
         divRow("{#PM_CFG_PASS}", inputPwd({ id: "pmCfg_pass", placeholder: decode("{#PWD_UNCHANGED}") })),
         divRow("{#PM_CFG_NODE_ID}", ml("input", { id: "pmCfg_nodeid", type: "number", min: 0, step: 1, value: obj.node_id })),
 
-        ml("div", { class: "row mt-5", style: "justify-content: space-between" }, [
-            ml("div", { id: "res" }, ""),
-            ml("div", { class: "flex" }, [
-                ml("input", { type: "button", value: "{#BTN_CANCEL}", class: "mr-2", onclick: function () { modalClose() } }),
-                ml("input", { type: "button", value: decode((undefined === id) ? "{#BTN_ADD}" : "{#BTN_CLOSE}"), onclick: function () { save(obj.id, obj.isNew, obj.pos) } })
-            ])
-        ])
+        CfgList.footer(() => save(), decode(isNew ? "{#BTN_ADD}" : "{#BTN_CLOSE}"))
     ]);
 
     modal("{#PM_BTN_CFG_EDIT}: " + obj.name, html)
     hidePmCfgs(document.getElementById("pmCfg_type"))
 
-    function save(id, isNew, pos) {
+    // The password is never sent to the browser. It is only sent back when the user touched the field:
+    // typed text sets it, a field that was emptied again deletes it. Untouched = key is not sent,
+    // the backend keeps the stored password.
+    let passTouched = false
+    document.getElementById("pmCfg_pass").addEventListener("input", () => { passTouched = true })
+
+    function save() {
         const keyMapping = {
             "pmCfg_url": "fqdn",
             "pmCfg_topic": "topic",
@@ -191,6 +122,11 @@ function pmModal(id) {
         let res = {};
         Object.entries(keyMapping).forEach(([domId, key]) => {
             const element = document.getElementById(domId);
+            if (key === "pass") {
+                if (passTouched)
+                    res.pass = element.value.trim(); // empty string = delete the stored password
+                return;
+            }
             if (element && element.value !== undefined && element.value.trim() !== "") {
                 let val = element.value.trim();
                 if (key === "node_id")
@@ -200,9 +136,9 @@ function pmModal(id) {
             }
         });
 
-        let el = {
-            id: id,
-            pos: pos,
+        pmList.commit({
+            id: obj.id,
+            pos: obj.pos,
             modified: true,
             enabled: get("pmCfg_enabled"),
             name: get("pmCfg_name"),
@@ -210,17 +146,7 @@ function pmModal(id) {
             type: get("pmCfg_type"),
             refresh: get("pmCfg_refresh"),
             cfg: JSON.stringify(res)
-        }
-
-        if (!isNew)
-            settings.pm.cfgs.splice(getPmPosById(id), 1, el)
-        else
-            settings.pm.cfgs.push(el)
-
-        document.getElementById("pm").replaceChildren(getPowermeterCfgs())
-        changes.push({ path: "pm" })
-        setHide("save", (changes.length == 0))
-        modalClose()
+        }, isNew)
     }
 }
 /*ENDIF_ENABLE_PLUGIN_POWERMETER*/

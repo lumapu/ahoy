@@ -3,85 +3,91 @@ Ahoy, https://ahoydtu.de
 Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
 */
 
+// Inverter list: the identity of an inverter is its serial number (sn), pos is the sort key / delete marker.
+class IvList extends CfgList {
+    headerRow() {
+        return ml("div", { class: "row my-3" }, [
+            ml("div", { class: "col-1 col-sm-0" }),
+            ml("div", { class: "col-3 bold" }, "Name"),
+            ml("div", { class: "col-4 bold" }, "Serial"),
+            ml("div", { class: "col-4" })
+        ])
+    }
+
+    itemRow(iv, index) {
+        return ml("div", { class: "row my-1 py-2 line" }, [
+            ml("div", { class: "col-1" }, badge(iv.en)),
+            ml("div", { class: "col-3" }, iv.name),
+            ml("div", { class: "col-4 num" }, iv.sn.toString(16).toUpperCase()),
+            ml("div", { class: "col-4 col-sm-4" }, this.actions(iv, index))
+        ])
+    }
+
+    addRow() {
+        return ml("div", { class: "row my-4" }, ml("div", { class: "col" },
+            ml("input", { type: "button", style: "float: right; margin-right: 0.5rem;", value: decode("{#BTN_INV_ADD}"), onclick: () => { this.modal() } })
+        ))
+    }
+}
+
+const ivList = new IvList({
+    path: "dtu",
+    items: () => settings.dtu.iv,
+    key: "sn",
+    modal: (sn) => ivModal(sn)
+})
+
 function getInverters() {
-    let list = settings.dtu.iv
-    let html = []
-
-    if (list.length) {
-        html.push(
-            ml("div", { class: "row my-3" }, [
-                ml("div", { class: "col-1 col-sm-0" }),
-                ml("div", { class: "col-3 bold" }, "Name"),
-                ml("div", { class: "col-4 bold" }, "Serial"),
-                ml("div", { class: "col-4" })
-            ])
-        )
-
-        for (iv of list) {
-            if (iv.pos === -1) // deleted
-                continue
-            if (undefined === iv.modified)
-                iv.modified = false;
-
-            html.push(
-                ml("div", { class: "row my-1 py-2 line" }, [
-                    ml("div", { class: "col-1" }, badge(iv.en)),
-                    ml("div", { class: "col-3" }, iv.name),
-                    ml("div", { class: "col-4 num" }, iv.sn.toString(16).toUpperCase()),
-                    ml("div", { class: "col-4 col-sm-4" }, ml("div", { class: "row", style: "justify-content: space-between" }, [
-                        ml("div", {}),
-                        ml("div", { class: "flex" }, [
-                            mlNs("svg", { viewBox: "0 0 16 16", class: "mr-4", width: 20, height: 20, "data-pos": iv.pos, style: "fill: var(--fg); cursor: pointer", onclick: function () { ivModal(this.dataset.pos) } }, getSvgPathes(iconGear)),
-                            mlNs("svg", { viewBox: "0 0 16 16", class: "mr-2", width: 20, height: 20, "data-pos": iv.pos, style: "fill: var(--fg); cursor: pointer", onclick: function () { move(settings.dtu.iv, parseInt(this.dataset.pos), "down", "dtu", getInverters) } }, getSvgPathes(iconExpand)),
-                            mlNs("svg", { viewBox: "0 0 16 16", class: "mr-4", width: 20, height: 20, "data-pos": iv.pos, style: "fill: var(--fg); cursor: pointer", onclick: function () { move(settings.dtu.iv, parseInt(this.dataset.pos), "up", "dtu", getInverters) } }, getSvgPathes(iconColapse)),
-                            mlNs("svg", { viewBox: "0 0 16 16", width: 20, height: 20, "data-pos": iv.pos, style: "fill: red; cursor: pointer", onclick: function () { move(settings.dtu.iv, parseInt(this.dataset.pos), "del", "dtu", getInverters) } }, getSvgPathes(iconDel)),
-                        ])
-                    ]))
-                ])
-            )
-        }
-    }
-
-    html.push(ml("div", { class: "row my-4" }, ml("div", { class: "col" },
-        ml("input", { type: "button", style: "float: right; margin-right: 0.5rem;", value: decode("{#BTN_INV_ADD}"), onclick: () => { ivModal() } })
-    )))
-
-    return ml("div", { id: "dtu" }, html)
+    return ivList.render()
 }
 
-function getIvByPos(pos) {
-    for (iv of settings.dtu.iv) {
-        if (iv.pos == pos)
-            return iv
-    }
-    return undefined
+// Plugins reference an inverter by its serial number, so reordering or deleting inverters
+// never changes which inverter a plugin uses.
+function ivRef(iv) {
+    return iv.sn
 }
 
-function ivModal(pos) {
+// Text for a stored inverter reference. A reference that points to no inverter
+// (deleted, or a legacy index) is shown as "? <ref>" instead of silently selecting another inverter.
+function ivLabel(ref) {
+    const iv = settings.dtu.iv.find((e) => e.pos !== -1 && ivRef(e) == ref)
+    if (undefined !== iv)
+        return iv.name || iv.sn.toString(16).toUpperCase()
+    return "? " + Number(ref).toString(16).toUpperCase()
+}
+
+// Options [[ref, label], ...] for a select. current = reference stored in the config (optional).
+function ivOptions(current) {
+    const opts = []
+    for (const iv of settings.dtu.iv) {
+        if (iv.pos !== -1) // not deleted
+            opts.push([ivRef(iv), ivLabel(ivRef(iv))])
+    }
+    if (undefined !== current && "" !== current && !opts.some((o) => o[0] == current))
+        opts.push([current, ivLabel(current)])
+    return opts
+}
+
+function ivModal(sn) {
     let isNrf = true
     let channels = 1
 
-    let obj = {}
+    const { obj: found, isNew } = ivList.open(sn, {
+        sn: "",
+        name: "",
+        en: true,
+        pwr: [400, 400, 400, 400, 400, 400],
+        chName: [],
+        yield: [],
+        freq: 12,
+        pa: 10
+    })
 
-    const newIv = (undefined === pos);
-
-    if (newIv) {
-        pos = getNextPos(settings.dtu.iv)
-        obj = {
-            pos: pos,
-            sn: "",
-            name: "",
-            en: true,
-            pwr: [400, 400, 400, 400, 400, 400],
-            chName: [],
-            yield: [],
-            freq: 12,
-            pa: 10
-        }
-    } else {
-        obj = getIvByPos(pos)
-        obj.sn = obj.sn.toString(16)
-    }
+    // The dialog works on a copy (the serial is shown as hex string), the live entry is only
+    // replaced when the dialog is saved.
+    const obj = Object.assign({}, found)
+    if (!isNew)
+        obj.sn = found.sn.toString(16)
 
     let lines = [];
     lines.push(ml("tr", {}, [
@@ -150,21 +156,19 @@ function ivModal(pos) {
         )
     }
 
-    const cbClass = ["col-10 a-c", "col-2 col-md-5 my-3 a-c indicator"]
-    var html = ml("div", {}, [
-        tabs(["{#TAB_GENERAL}", "{#TAB_INPUTS}", "{#TAB_RADIO}", "{#TAB_ADVANCED}"]),
-        ml("div", { id: "div{#TAB_GENERAL}", class: "tab-content" }, [
+    var html = CfgList.tabbedBody([
+        ["{#TAB_GENERAL}", [
             divRow("{#INV_ENABLE}", checkbox("ivEn", "", obj.en)),
             divRow("{#INV_SERIAL}", attachFieldInfo(ser, "{#INV_HELP_SERIAL}")),
             divRow("Name", ml("input", { id: "ivName", class: "text", type: "text", value: obj.name })),
             ...warnings
-        ]),
-        ml("div", { id: "div{#TAB_INPUTS}", class: "tab-content hide" }, [
+        ]],
+        ["{#TAB_INPUTS}", [
             ml("div", { class: "row mb-3" },
                 ml("table", { class: "table" }, ml("tbody", {}, lines))
             )
-        ]),
-        ml("div", { id: "div{#TAB_RADIO}", class: "tab-content hide" }, [
+        ]],
+        ["{#TAB_RADIO}", [
             /*IF_ESP32*/
             ml("div", { id: "setcmt" }, [
                 divRow("{#INV_FREQUENCY}", select("freq", obj.freq, cmtFreq)),
@@ -175,8 +179,8 @@ function ivModal(pos) {
             ml("div", { id: "setnrf" },
                 divRow("{#INV_POWER_LEVEL}", attachFieldInfo(select("nrfPa", obj.pa, nrfPa), "{#INV_HELP_POWER_NRF}"))
             ),
-        ]),
-        ml("div", { id: "div{#TAB_ADVANCED}", class: "tab-content hide" }, [
+        ]],
+        ["{#TAB_ADVANCED}", [
             ml("div", { class: "row mb-3" }, [
                 ml("div", { class: "col-10" }, "{#INV_PAUSE_DURING_NIGHT}"),
                 ml("div", { class: "col-2" }, attachFieldInfo(checkbox("dis", "", obj.dis), "{#INV_HELP_NIGHT}"))
@@ -189,15 +193,8 @@ function ivModal(pos) {
                 ml("div", { class: "col-10" }, "{#INV_RESTART_AT_MIDNIGHT}"),
                 ml("div", { class: "col-2" }, attachFieldInfo(checkbox("restartAtMidnight", "", obj.restartAtMidnight), "{#INV_HELP_RESTART}"))
             ])
-        ]),
-        ml("div", { class: "row mt-5", style: "justify-content: space-between" }, [
-            ml("div", { id: "res" }, ""),
-            ml("div", { class: "flex" }, [
-                ml("input", { type: "button", value: "{#BTN_CANCEL}", class: "mr-2", onclick: function () { modalClose() } }),
-                ml("input", { id: "btnDone", type: "button", value: decode((undefined === pos) ? "{#BTN_DONE}" : "{#BTN_CLOSE}"), onclick: function () { save(pos, newIv) } })
-            ])
-        ])
-    ]);
+        ]]
+    ], CfgList.footer(() => save(), decode(isNew ? "{#BTN_DONE}" : "{#BTN_CLOSE}"), "btnDone"));
 
     ['keyup', 'change'].forEach(function (evt) {
         ser.addEventListener(evt, (e) => {
@@ -242,10 +239,10 @@ function ivModal(pos) {
         })
     });
 
-    modal((undefined === pos) ? "{#INV_ADD_MODAL} " : "{#INV_EDIT_MODAL}: " + obj.name, html)
+    modal(isNew ? "{#INV_ADD_MODAL} " : "{#INV_EDIT_MODAL}: " + obj.name, html)
     ser.dispatchEvent(new Event('change'));
 
-    function save(pos, newIv) {
+    function save() {
         if (!ser.checkValidity()) {
             ser.reportValidity()
             return
@@ -256,12 +253,11 @@ function ivModal(pos) {
             sn = convHerf(sn)
         sn = parseInt(sn, 16)
 
-        iv = {
-            pos: pos,
+        const iv = {
+            pos: obj.pos,
             modified: true,
             en: get("ivEn"),
             name: get("ivName"),
-            modified: true,
             sn: sn,
             freq: get("freq"),
             pa: ((isNrf) ? get("nrfPa") : get("cmtPa")),
@@ -278,21 +274,14 @@ function ivModal(pos) {
             iv.chName[i] = get("ch_n" + i)
         }
 
-        if (!newIv) {
-            if (settings.dtu.iv[pos].sn == iv.sn.toString(16)) // edit
-                settings.dtu.iv.splice(pos, 1, iv)
-            else { // change sn
-                settings.dtu.iv[pos].sn = parseInt(settings.dtu.iv[pos].sn, 16)
-                settings.dtu.iv[pos].pos = -1
-                settings.dtu.iv.push(iv)
-            }
-        } else
-            settings.dtu.iv.push(iv)
-
-        document.getElementById("dtu").replaceChildren(getInverters())
-        changes.push({ path: "dtu" })
-        setHide("save", (changes.length == 0))
-        modalClose()
+        if (isNew)
+            ivList.commit(iv, true)
+        else if (found.sn == sn) // edit
+            ivList.commit(iv, false)
+        else { // change sn: the serial is the identity, so the old inverter is deleted and a new one is created
+            found.pos = -1
+            ivList.commit(iv, true)
+        }
     }
 
     function convHerf(sn) {

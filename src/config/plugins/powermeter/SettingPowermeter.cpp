@@ -71,9 +71,8 @@ void SettingPowermeter::toJson(JsonObject obj, bool includePassword) {
             objCfg["type"] = (uint8_t)cfg.type;
             objCfg["refresh"] = cfg.refresh;
             objCfg["cfg"].set(cfg.config);
-            #warning passwort wird noch nicht geloescht ...?!
             if(!includePassword)
-                objCfg["cfg"]["pass"] = "";
+                objCfg["cfg"].remove("pass");
             return true; // continue forEachCfg
         });
     }
@@ -118,7 +117,16 @@ void SettingPowermeter::fromJson(JsonObject obj, bool fromFile) {
                     getVal<uint8_t>(objCfg, "refresh", (uint8_t*)(&cfg->refresh));
                     if(!objCfg["cfg"].isNull()) {
                         cfg->config.clear();
-                        cfg->config.set(objCfg["cfg"]);
+                        JsonVariant cfgIn = objCfg["cfg"];
+                        if(cfgIn.is<const char*>())
+                            deserializeJson(cfg->config, cfgIn.as<const char*>());
+                        else
+                            cfg->config.set(cfgIn);
+
+                        // pass: key missing -> keep the stored password
+                        //       key present -> take it, an empty string deletes the password
+                        if(oldCfg != nullptr && cfg->config["pass"].isNull() && !oldCfg->config["pass"].isNull())
+                            cfg->config["pass"] = oldCfg->config["pass"].as<std::string>(); // copy, oldCfg is destroyed by replaceCfg
                     }
 
                     // Replace the old configuration with the new one
