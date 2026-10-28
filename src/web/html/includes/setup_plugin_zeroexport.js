@@ -38,148 +38,116 @@ function getZeroexportCfgs() {
     return zeList.render()
 }
 
-function zeModal(id) {
-    let pmId = []
-    for (const pm of settings.pm.cfgs) {
-        if (pm.enabled != true) continue;
-        if (pm.id !== undefined) {
-            pmId.push([
-                pm.id,
-                `${pm.id} - ${pm.name}`
-            ]);
-        }
-    }
+const zePmTargets = [
+    [0, "Sum"],
+    [1, "L1"],
+    [2, "L2"],
+    [3, "L3"],
+]
 
-    let pmTarget = [
-        [0, "Sum"],
-        [1, "L1"],
-        [2, "L2"],
-        [3, "L3"],
-    ]
+const zePmValues = [
+    [1, "1"],
+    [2, "2"],
+    [3, "3"],
+    [4, "4"],
+    [5, "5"],
+]
 
-    let pmValues = [
-        [1, "1"],
-        [2, "2"],
-        [3, "3"],
-        [4, "4"],
-        [5, "5"],
-    ]
+const zePmFunctions = [
+    [0, "getPower"],
+    [1, "getPowerMin"],
+    [2, "getPowerMax"],
+    [3, "getPowerAvg"],
+]
 
-    let pmFunction = [
-        [0, "getPower"],
-        [1, "getPowerMin"],
-        [2, "getPowerMax"],
-        [3, "getPowerAvg"],
-    ]
+const zePrioFunctions = [
+    [0, "iv %"],
+    [1, "iv order"],
+    [2, "bat SoC"],
+]
 
-    // TODO: fill with the enabled battery configs (settings.bat.cfgs) as soon as the battery selection is implemented
-    let batIds = []
+// TODO: fill with the enabled battery configs (settings.bat.cfgs) as soon as the battery selection is implemented
+const zeBatIds = []
 
-    let prioFunction = [
-        [0, "iv %"],
-        [1, "iv order"],
-        [2, "bat SoC"],
-    ]
+const zeFields = [
+    ...CfgList.tab("{#ZE_CFG_TAB_GENERAL}", [
+        { key: "enabled", id: "zeCfg_enabled", label: "{#ZE_CFG_TAB_GENERAL_ENABLE}", type: "checkbox", help: "{#ZE_HELP_ENABLE}", def: false },
+        { key: "name", id: "zeCfg_name", label: "{#ZE_CFG_TAB_GENERAL_NAME}", type: "text", def: "" }
+    ]),
+    ...CfgList.tab("{#ZE_CFG_TAB_POWERMETER}", [
+        { key: "pmId", id: "zeCfg_pmId", label: "{#ZE_CFG_TAB_POWERMETER_ID}", type: "select", help: "{#ZE_HELP_PM_ID}", options: (o) => pmOptions(o.pmId) },
+        { key: "pmTarget", id: "zeCfg_pmTarget", label: "{#ZE_CFG_TAB_POWERMETER_TARGET}", type: "select", help: "{#ZE_HELP_PM_TARGET}", options: zePmTargets },
+        { key: "pmValues", id: "zeCfg_pmValues", label: "{#ZE_CFG_TAB_POWERMETER_VALUES}", type: "select", help: "{#ZE_HELP_PM_VALUES}", options: zePmValues },
+        { key: "pmFunction", id: "zeCfg_pmFunction", label: "{#ZE_CFG_TAB_POWERMETER_FUNCTION}", type: "select", help: "{#ZE_HELP_PM_FUNCTION}", options: zePmFunctions }
+    ]),
+    ...CfgList.tab("{#ZE_CFG_TAB_IV}", [
+        {
+            key: "inverters", type: "custom", def: () => [],
+            // inverter lines, grp is the working copy of the group
+            render: (grp) => [
+                ml("div", { id: "ivLines" }, zeGetIvList(grp)),
+                ml("div", { class: "row my-3" }, ml("div", { class: "col" }, ml("input", {
+                    type: "button", value: decode("{#BTN_ADD}"), onclick: function () {
+                        if (settings.dtu.iv.length > 0)
+                            document.getElementById("ivLines").replaceChildren(zeGetIvList(grp, true))
+                    }
+                })))
+            ],
+            collect: (grp) => {
+                const inverters = []
 
-    const { obj: found, isNew } = zeList.open(id, {
-        enabled: false,
-        name: "",
-        inverters: []
-    })
-
-    // The dialog works on a deep copy, so adding, moving or deleting inverter lines does not touch
-    // the live entry until the dialog is saved.
-    const zeCfg = JSON.parse(JSON.stringify(found))
-    if (undefined === zeCfg.inverters)
-        zeCfg.inverters = []
-
-    var html = CfgList.tabbedBody([
-        ["{#ZE_CFG_TAB_GENERAL}", [
-            divRow("{#ZE_CFG_TAB_GENERAL_ENABLE}", attachFieldInfo(checkbox("zeCfg_enabled", "", zeCfg.enabled), "{#ZE_HELP_ENABLE}")),
-            divRow("{#ZE_CFG_TAB_GENERAL_NAME}", ml("input", { id: "zeCfg_name", class: "text", type: "text", value: zeCfg.name }, null)),
-        ]],
-        ["{#ZE_CFG_TAB_POWERMETER}", [
-            divRow("{#ZE_CFG_TAB_POWERMETER_ID}", attachFieldInfo(select("zeCfg_pmId", zeCfg.pmId, pmId), "{#ZE_HELP_PM_ID}")),
-            divRow("{#ZE_CFG_TAB_POWERMETER_TARGET}", attachFieldInfo(select("zeCfg_pmTarget", zeCfg.pmTarget, pmTarget), "{#ZE_HELP_PM_TARGET}")),
-            divRow("{#ZE_CFG_TAB_POWERMETER_VALUES}", attachFieldInfo(select("zeCfg_pmValues", zeCfg.pmValues, pmValues), "{#ZE_HELP_PM_VALUES}")),
-            divRow("{#ZE_CFG_TAB_POWERMETER_FUNCTION}", attachFieldInfo(select("zeCfg_pmFunction", zeCfg.pmFunction, pmFunction), "{#ZE_HELP_PM_FUNCTION}")),
-        ]],
-        ["{#ZE_CFG_TAB_IV}", [
-            ml("div", { id: "ivLines" }, zeGetIvList(zeCfg)),
-            ml("div", { class: "row my-3" }, ml("div", { class: "col" }, ml("input", {
-                type: "button", value: decode("{#BTN_ADD}"), onclick: function () {
-                    if (settings.dtu.iv.length > 0)
-                        document.getElementById("ivLines").replaceChildren(zeGetIvList(zeCfg, true))
+                // one DOM line per not deleted inverter, numbered 0..n-1 (see zeGetIvList)
+                const lines = grp.inverters.filter((el) => el.pos >= 0).length
+                for (let inv = 0; inv < lines; inv++) {
+                    const invId = get("invId" + inv)
+                    if (invId >= 0) {
+                        inverters[inv] = {
+                            enabled: get("invEn" + inv),
+                            id: Number(invId),
+                            pos: inv,
+                            powerMin: get("invPowerMin" + inv),
+                            powerMax: get("invPowerMax" + inv),
+                            turnOff: get("invTurnOff" + inv),
+                            invPmTarget: get("invPmTarget" + inv),
+                            invPmNewValues: get("invPmNewValues" + inv),
+                            invPmGetPower: get("invPmGetPower" + inv)
+                        }
+                    }
                 }
-            })))
-        ]],
-        ["{#ZE_CFG_TAB_BATTERY}", [
-            divRow("{#ZE_CFG_TAB_BATTERY_ENABLED}", attachFieldInfo(checkbox("zeCfg_batEnabled", "", zeCfg.batEnabled), "{#ZE_HELP_BATTERY}")),
-            divRow("{#ZE_CFG_TAB_BATTERY_ID}", select(null, zeCfg.batId, batIds, { id: "zeCfg_batId" })),
-        ]],
-        ["{#ZE_CFG_TAB_ADVANCED}", [
-            divRow("{#ZE_CFG_TAB_ADVANCED_SETPOINT}", attachFieldInfo(ml("input", { id: "setPoint", class: "text", type: "number", min: "-32768", max: "32767", step: "1", value: zeCfg.setPoint }, null), "{#ZE_HELP_SETPOINT}")),
-            divRow("{#ZE_CFG_TAB_ADVANCED_MINIMUM}", attachFieldInfo(checkbox("minimum", "", zeCfg.minimum), "{#ZE_HELP_MINIMUM}")),
-            divRow("{#ZE_CFG_TAB_ADVANCED_POWERTOLERANCE}", attachFieldInfo(ml("input", { id: "powerTolerance", class: "text", type: "number", min: "0", max: "255", value: zeCfg.powerTolerance }, null), "{#ZE_HELP_TOLERANCE}")),
-            divRow("{#ZE_CFG_TAB_ADVANCED_POWERMAX}", attachFieldInfo(ml("input", { id: "powerMax", class: "text", type: "number", min: "0", max: "65535", value: zeCfg.powerMax }, null), "{#ZE_HELP_POWERMAX}")),
-            divRow("{#ZE_CFG_TAB_ADVANCED_KP}", attachFieldInfo(ml("input", { id: "Kp", class: "text", type: "number", min: "0", max: "100", step: "1", value: zeCfg.Kp }, null), "{#ZE_HELP_KP}")),
-            divRow("{#ZE_CFG_TAB_ADVANCED_KI}", attachFieldInfo(ml("input", { id: "Ki", class: "text", type: "number", min: "0", max: "100", step: "1", value: zeCfg.Ki }, null), "{#ZE_HELP_KI}")),
-            divRow("{#ZE_CFG_TAB_ADVANCED_KD}", attachFieldInfo(ml("input", { id: "Kd", class: "text", type: "number", min: "0", max: "100", step: "1", value: zeCfg.Kd }, null), "{#ZE_HELP_KD}")),
-            divRow("{#ZE_CFG_TAB_ADVANCED_PRIORITY}", attachFieldInfo(select("zeCfg_prioFunction", zeCfg.prioFunction, prioFunction), "{#ZE_HELP_PRIORITY}")),
-        ]]
-    ], CfgList.footer(() => save(), decode(isNew ? "{#BTN_SAVE}" : "{#BTN_CLOSE}")))
 
-    modal("{#BTN_EDIT}: " + zeCfg.name, html);
-
-    function save() {
-        const cfg = {
-            id: zeCfg.id,
-            pos: zeCfg.pos,
-            modified: true,
-            enabled: get("zeCfg_enabled"),
-            name: get("zeCfg_name"),
-
-            pmId: get("zeCfg_pmId"),
-            pmTarget: get("zeCfg_pmTarget"),
-            pmValues: get("zeCfg_pmValues"),
-            pmFunction: get("zeCfg_pmFunction"),
-
-            inverters: [],
-
-            batEnabled: get("zeCfg_batEnabled"),
-            batId: get("zeCfg_batId"),
-
-            setPoint: get("setPoint"),
-            minimum: get("minimum"),
-            powerTolerance: get("powerTolerance"),
-            powerMax: get("powerMax"),
-            Kp: get("Kp"),
-            Ki: get("Ki"),
-            Kd: get("Kd"),
-            prioFunction: get("zeCfg_prioFunction")
-        }
-
-        // one DOM line per not deleted inverter, numbered 0..n-1 (see zeGetIvList)
-        const lines = zeCfg.inverters.filter((el) => el.pos >= 0).length
-        for (let inv = 0; inv < lines; inv++) {
-            const invId = get("invId" + inv)
-            if (invId >= 0) {
-                cfg.inverters[inv] = {
-                    enabled: get("invEn" + inv),
-                    id: Number(invId),
-                    pos: inv,
-                    powerMin: get("invPowerMin" + inv),
-                    powerMax: get("invPowerMax" + inv),
-                    turnOff: get("invTurnOff" + inv),
-                    invPmTarget: get("invPmTarget" + inv),
-                    invPmNewValues: get("invPmNewValues" + inv),
-                    invPmGetPower: get("invPmGetPower" + inv)
-                }
+                return { inverters: inverters }
             }
         }
+    ]),
+    ...CfgList.tab("{#ZE_CFG_TAB_BATTERY}", [
+        { key: "batEnabled", id: "zeCfg_batEnabled", label: "{#ZE_CFG_TAB_BATTERY_ENABLED}", type: "checkbox", help: "{#ZE_HELP_BATTERY}" },
+        { key: "batId", id: "zeCfg_batId", label: "{#ZE_CFG_TAB_BATTERY_ID}", type: "select", options: zeBatIds }
+    ]),
+    ...CfgList.tab("{#ZE_CFG_TAB_ADVANCED}", [
+        { key: "setPoint", id: "setPoint", label: "{#ZE_CFG_TAB_ADVANCED_SETPOINT}", type: "number", help: "{#ZE_HELP_SETPOINT}", attrs: { min: "-32768", max: "32767", step: "1" } },
+        { key: "minimum", id: "minimum", label: "{#ZE_CFG_TAB_ADVANCED_MINIMUM}", type: "checkbox", help: "{#ZE_HELP_MINIMUM}" },
+        { key: "powerTolerance", id: "powerTolerance", label: "{#ZE_CFG_TAB_ADVANCED_POWERTOLERANCE}", type: "number", help: "{#ZE_HELP_TOLERANCE}", attrs: { min: "0", max: "255" } },
+        { key: "powerMax", id: "powerMax", label: "{#ZE_CFG_TAB_ADVANCED_POWERMAX}", type: "number", help: "{#ZE_HELP_POWERMAX}", attrs: { min: "0", max: "65535" } },
+        { key: "Kp", id: "Kp", label: "{#ZE_CFG_TAB_ADVANCED_KP}", type: "number", help: "{#ZE_HELP_KP}", attrs: { min: "0", max: "100", step: "1" } },
+        { key: "Ki", id: "Ki", label: "{#ZE_CFG_TAB_ADVANCED_KI}", type: "number", help: "{#ZE_HELP_KI}", attrs: { min: "0", max: "100", step: "1" } },
+        { key: "Kd", id: "Kd", label: "{#ZE_CFG_TAB_ADVANCED_KD}", type: "number", help: "{#ZE_HELP_KD}", attrs: { min: "0", max: "100", step: "1" } },
+        { key: "prioFunction", id: "zeCfg_prioFunction", label: "{#ZE_CFG_TAB_ADVANCED_PRIORITY}", type: "select", help: "{#ZE_HELP_PRIORITY}", options: zePrioFunctions }
+    ])
+]
 
-        zeList.commit(cfg, isNew)
-    }
+function zeModal(id) {
+    zeList.edit(id, zeFields, {
+        title: "{#BTN_EDIT}",
+        newLabel: "{#BTN_SAVE}",
+        // The dialog works on a deep copy, so adding, moving or deleting inverter lines does not touch
+        // the live entry until the dialog is saved.
+        copy: (found) => {
+            const grp = JSON.parse(JSON.stringify(found))
+            if (undefined === grp.inverters)
+                grp.inverters = []
+            return grp
+        }
+    })
 }
 
 // Inverter lines of one zeroexport group. grp is the working copy of the group, add appends a new line.
@@ -216,20 +184,6 @@ function zeGetIvList(grp, add = false) {
 
     let lines = []
 
-    let invPmTargetList = [
-        [0, "Sum"],
-        [1, "L1"],
-        [2, "L2"],
-        [3, "L3"],
-    ]
-
-    let invPmGetPowerList = [
-        [0, "getPower"],
-        [1, "getPowerMin"],
-        [2, "getPowerMax"],
-        [3, "getPowerAvg"],
-    ]
-
     let ivBatIds = [
         [0, "TODO"],
     ]
@@ -249,7 +203,7 @@ function zeGetIvList(grp, add = false) {
             ml("div", { class: "row mt-3" }, [
                 ml("div", { class: "col" }, [
                     ml("div", { class: "row my-3" }, [
-                        ml("div", { class: "col" }, ml("h2", {}, "{#ZE_CFG_TAB_IV_ID} " + ivLabel(el.id))),
+                        ml("div", { class: "col" }, ml("h2", {}, "{#ZE_CFG_TAB_IV_NAME}: " + ivLabel(el.id))),
                     ]),
                     ml("div", { class: "row my-3" }, [
                         ml("div", { class: "col-4" }, "{#ZE_CFG_TAB_IV_ENABLED}"),
@@ -281,7 +235,7 @@ function zeGetIvList(grp, add = false) {
                     ]),
                     ml("div", { class: "row my-3" }, [
                         ml("div", { class: "col-4 a-c" }, "{#ZE_CFG_TAB_IV_PMTARGET}"),
-                        ml("div", { class: "col-8" }, select("invPmTarget" + inv, el.invPmTarget, invPmTargetList)),
+                        ml("div", { class: "col-8" }, select("invPmTarget" + inv, el.invPmTarget, zePmTargets)),
                     ]),
                     ml("div", { class: "row my-3" }, [
                         ml("div", { class: "col-4 a-c" }, "{#ZE_CFG_TAB_IV_NEWVALUES}"),
@@ -289,7 +243,7 @@ function zeGetIvList(grp, add = false) {
                     ]),
                     ml("div", { class: "row my-3" }, [
                         ml("div", { class: "col-4 a-c" }, "{#ZE_CFG_TAB_IV_PMFUNCTION}"),
-                        ml("div", { class: "col-8" }, select("invPmGetPower" + inv, el.invPmGetPower, invPmGetPowerList)),
+                        ml("div", { class: "col-8" }, select("invPmGetPower" + inv, el.invPmGetPower, zePmFunctions)),
                     ]),
                     ml("div", { class: "row my-3" }, [
                         ml("div", { class: "col-4 a-c" }, "{#ZE_CFG_TAB_IV_BAT_ENABLED}"),

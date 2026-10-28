@@ -4,6 +4,34 @@ Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
 */
 
 /*IF_ENABLE_PLUGIN_BATTERY*/
+const batTypes = [
+    [0, "None"]
+    /*IF_ENABLE_PLUGIN_BATTERY_TYPE_HOYMILES*/
+    , [1, "Hoymiles PV Input"]
+    /*ENDIF_ENABLE_PLUGIN_BATTERY_TYPE_HOYMILES*/
+    /*IF_ENABLE_PLUGIN_BATTERY_TYPE_MQTT*/
+    , [2, "MQTT U"]
+    , [3, "MQTT SoC"]
+    /*ENDIF_ENABLE_PLUGIN_BATTERY_TYPE_MQTT*/
+]
+
+const batFields = [
+    ...CfgList.tab("{#BAT_CFG_TAB_GENERAL}", [
+        { key: "enabled", id: "batCfg_enabled", label: "{#BAT_CFG_ENABLED}:", type: "checkbox", def: false },
+        { key: "name", id: "batCfg_name", label: "{#BAT_CFG_NAME}:", type: "text", def: "" }
+    ]),
+    ...CfgList.tab("{#BAT_CFG_TAB_PROPERTIES}", [
+        // TODO: hide unused elements depending on the type ... wait until all types are available
+        { key: "type", id: "batCfg_type", label: "{#BAT_CFG_TYPE}:", type: "select", options: batTypes, def: 0 },
+        { key: "ivId", id: "batCfg_ivId", label: "{#BAT_CFG_IV_ID}", type: "select", options: (o) => ivOptions(o.ivId), parse: Number },
+        { key: "topicSoC", id: "batCfg_TopicSoC", label: "{#BAT_CFG_TOPIC_SOC}", type: "text", def: "" },
+        { key: "topicU", id: "batCfg_TopicU", label: "{#BAT_CFG_TOPIC_U}", type: "text", def: "" },
+        { key: "topicP", id: "batCfg_TopicP", label: "{#BAT_CFG_TOPIC_P}", type: "text", def: "" },
+        { key: "limitOn", id: "batCfg_LimitOn", label: "{#BAT_CFG_LIMITON}", type: "number", attrs: { min: "0", max: "100", step: "0.01" }, def: 100 },
+        { key: "limitOff", id: "batCfg_LimitOff", label: "{#BAT_CFG_LIMITOFF}", type: "number", attrs: { min: "0", max: "100", step: "0.01" }, def: 0 }
+    ])
+]
+
 const batList = new CfgList({
     path: "bat",
     items: () => settings.bat.cfgs,
@@ -17,84 +45,6 @@ function getBatteryCfgs() {
 }
 
 function batModal(id) {
-    let batTypes = [
-        [0, "None"]
-        /*IF_ENABLE_PLUGIN_BATTERY_TYPE_HOYMILES*/
-        , [1, "Hoymiles PV Input"]
-        /*ENDIF_ENABLE_PLUGIN_BATTERY_TYPE_HOYMILES*/
-        /*IF_ENABLE_PLUGIN_BATTERY_TYPE_MQTT*/
-        , [2, "MQTT U"]
-        , [3, "MQTT SoC"]
-        /*ENDIF_ENABLE_PLUGIN_BATTERY_TYPE_MQTT*/
-    ]
-
-    const { obj, isNew } = batList.open(id, {
-        enabled: false,
-        name: "",
-        type: 0,
-        topicSoC: "",
-        topicU: "",
-        topicP: "",
-        limitOn: 100,
-        limitOff: 0
-    })
-
-    const ivIds = ivOptions(obj.ivId)
-
-    var html = CfgList.tabbedBody([
-        ["{#BAT_CFG_TAB_GENERAL}", [
-            divRow("{#BAT_CFG_ENABLED}:",
-                checkbox("batCfg_enabled", "", obj.enabled)
-            ),
-            divRow("{#BAT_CFG_NAME}:",
-                ml("input", { id: "batCfg_name", class: "text", type: "text", value: obj.name }, null)
-            ),
-        ]],
-        ["{#BAT_CFG_TAB_PROPERTIES}", [
-            divRow("{#BAT_CFG_TYPE}:",
-                select(null, obj.type, batTypes, { id: "batCfg_type" })
-                // TODO: hide unused elements depending on the type ... wait until all types are available
-            ),
-            divRow("{#BAT_CFG_IV_ID}",
-                select(null, obj.ivId, ivIds, { id: "batCfg_ivId" })
-            ),
-            divRow("{#BAT_CFG_TOPIC_SOC}",
-                ml("input", { id: "batCfg_TopicSoC", class: "text", type: "text", value: obj.topicSoC }, null)
-            ),
-            divRow("{#BAT_CFG_TOPIC_U}",
-                ml("input", { id: "batCfg_TopicU", class: "text", type: "text", value: obj.topicU }, null)
-            ),
-            divRow("{#BAT_CFG_TOPIC_P}",
-                ml("input", { id: "batCfg_TopicP", class: "text", type: "text", value: obj.topicP }, null)
-            ),
-            divRow("{#BAT_CFG_LIMITON}",
-                ml("input", { id: "batCfg_LimitOn", class: "text", type: "number", min: "0", max: "100", step: "0.01", value: obj.limitOn }, null)
-            ),
-            divRow("{#BAT_CFG_LIMITOFF}",
-                ml("input", { id: "batCfg_LimitOff", class: "text", type: "number", min: "0", max: "100", step: "0.01", value: obj.limitOff }, null)
-            )
-        ]]
-    ], CfgList.footer(() => save(), decode(isNew ? "{#BTN_ADD}" : "{#BTN_CLOSE}")))
-
-    modal("{#BAT_BTN_CFG_EDIT}: " + obj.name, html)
-
-    function save() {
-        batList.commit({
-            // General
-            id: obj.id,
-            pos: obj.pos,
-            modified: true,
-            enabled: get("batCfg_enabled"),
-            name: get("batCfg_name"),
-            // Properties
-            type: get("batCfg_type"),
-            ivId: Number(get("batCfg_ivId")),
-            topicSoC: get("batCfg_TopicSoC"),
-            topicU: get("batCfg_TopicU"),
-            topicP: get("batCfg_TopicP"),
-            limitOn: get("batCfg_LimitOn"),
-            limitOff: get("batCfg_LimitOff")
-        }, isNew)
-    }
+    batList.edit(id, batFields, { title: "{#BAT_BTN_CFG_EDIT}" })
 }
 /*ENDIF_ENABLE_PLUGIN_BATTERY*/

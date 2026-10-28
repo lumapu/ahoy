@@ -3,18 +3,6 @@ Ahoy, https://ahoydtu.de
 Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
 */
 
-// Shared helpers for the config lists of the setup page
-// (inverters, powermeter, consumer, zeroexport, battery, forecast, cashflow, ...).
-//
-// Data model (mirrors the C++ side, see SettingXxx::toJson / fromJson):
-//   - identity: a unique key per entry, "id" (plugins) or "sn" (inverters)
-//   - pos:      sort key AND delete marker. -1 = delete, otherwise the rank of the entry
-//               among the active entries. The backend sorts by pos, so pos must always
-//               follow the order shown in the list (see renumber()).
-//   - modified: false = backend only updates pos, true = backend replaces the entry
-// Deleted entries stay in the array (pos = -1) until the config was saved, the backend
-// needs them to delete the entry.
-
 function findPrevActive(arr, start) {
     for (let i = start - 1; i >= 0; i--) {
         if (arr[i].pos !== -1) return i;
@@ -62,20 +50,6 @@ function move(arr, index, mode, path, cb) {
     document.getElementById(path).replaceChildren(cb())
 }
 
-// List view + bookkeeping for one array of configs.
-//
-//   const batList = new CfgList({
-//       path: "bat",                         // DOM id of the list and key used in "changes"
-//       items: () => settings.bat.cfgs,      // lazy: settings is not loaded at include time
-//       nameLabel: "...",                    // header text of the name column (translation placeholder)
-//       addLabel: "...",                     // text of the add button (translation placeholder)
-//       modal: (key) => batModal(key),       // opens the edit dialog, key is undefined for a new entry
-//       key: "id"                            // optional, name of the identity property
-//   })
-//
-// Lists with a different layout derive from CfgList and override headerRow(), itemRow() and addRow().
-// Translation placeholders must stay complete string literals in the plugin files,
-// the translation step does not see strings that are assembled at runtime.
 class CfgList {
     constructor(o) {
         this.path = o.path
@@ -89,8 +63,6 @@ class CfgList {
     list() {
         return this.getItems() || []
     }
-
-    // --- list view -------------------------------------------------------
 
     static icon(paths, cls, fill, onclick) {
         const attr = { viewBox: "0 0 16 16" }
@@ -178,8 +150,6 @@ class CfgList {
         document.getElementById(this.path).replaceChildren(this.fragment())
     }
 
-    // --- bookkeeping -----------------------------------------------------
-
     indexOf(key) {
         return this.list().findIndex((e) => e[this.key] == key)
     }
@@ -229,9 +199,103 @@ class CfgList {
         modalClose()
     }
 
-    // --- dialog frame ----------------------------------------------------
+    static tab(label, fields) {
+        return fields.map((f) => Object.assign({ tab: label }, f))
+    }
 
-    // Bottom row (cancel + save). saveLabel is already decoded, saveId is optional.
+    static fieldElement(f, obj) {
+        let v = obj[f.key]
+        if (f.fmt)
+            v = f.fmt(v)
+
+        let el
+        switch (f.type) {
+            case "checkbox":
+                el = checkbox(f.id, "", v)
+                break
+            case "select": {
+                const opts = ("function" === typeof f.options) ? f.options(obj) : f.options
+                el = f.attrs ? select(null, v, opts, Object.assign({ id: f.id }, f.attrs)) : select(f.id, v, opts)
+                break
+            }
+            case "password":
+                el = inputPwd({ id: f.id, placeholder: decode(f.placeholder) })
+                break
+            default: { // text, number
+                const attr = Object.assign({ id: f.id, class: "text", type: f.type }, f.attrs)
+                attr.value = v
+                for (const k in attr) {
+                    if (null === attr[k])
+                        delete attr[k]
+                }
+                el = ml("input", attr, null)
+            }
+        }
+
+        return f.help ? attachFieldInfo(el, f.help) : el
+    }
+
+    static rows(fields, obj) {
+        const rows = []
+        for (const f of fields) {
+            if ("custom" === f.type) {
+                const r = f.render(obj)
+                rows.push(...(Array.isArray(r) ? r : [r]))
+            } else
+                rows.push(divRow(f.label, CfgList.fieldElement(f, obj)))
+        }
+        return rows
+    }
+
+    static sections(fields, obj) {
+        const labels = []
+        for (const f of fields) {
+            if (!labels.includes(f.tab))
+                labels.push(f.tab)
+        }
+        return labels.map((t) => [t, CfgList.rows(fields.filter((f) => f.tab === t), obj)])
+    }
+
+    static defaults(fields) {
+        const o = {}
+        for (const f of fields) {
+            if (undefined !== f.key && undefined !== f.def)
+                o[f.key] = ("function" === typeof f.def) ? f.def() : f.def
+        }
+        return o
+    }
+
+    static collect(fields, obj) {
+        const o = {}
+        for (const f of fields) {
+            if (false === f.save || f.into)
+                continue
+            if ("custom" === f.type) {
+                if (f.collect)
+                    Object.assign(o, f.collect(obj))
+            } else {
+                const v = get(f.id)
+                o[f.key] = f.parse ? f.parse(v) : v
+            }
+        }
+        return o
+    }
+
+    static entry(obj, fields) {
+        return Object.assign({ id: obj.id, pos: obj.pos, modified: true }, CfgList.collect(fields, obj))
+    }
+
+    edit(key, fields, o) {
+        const { obj: found, isNew } = this.open(key, CfgList.defaults(fields))
+        const obj = o.copy ? o.copy(found) : found
+
+        const footer = CfgList.footer(() => {
+            this.commit(CfgList.entry(obj, fields), isNew)
+        }, decode(isNew ? (o.newLabel || "{#BTN_ADD}") : "{#BTN_CLOSE}"))
+
+        modal(o.title + ": " + obj.name, CfgList.tabbedBody(CfgList.sections(fields, obj), footer))
+    }
+
     static footer(onSave, saveLabel, saveId) {
         const attr = { type: "button", value: saveLabel, onclick: onSave }
         if (saveId)
@@ -246,8 +310,6 @@ class CfgList {
         ])
     }
 
-    // sections: [[tabLabel, [rows...]], ...]. The first tab is visible, the others are hidden.
-    // The tab label is only written once, the "div<label>" content id is derived from it.
     static tabbedBody(sections, footer) {
         return ml("div", {}, [
             tabs(sections.map((s) => s[0])),

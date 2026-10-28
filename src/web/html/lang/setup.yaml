@@ -1114,15 +1114,15 @@ PM_CFG_JSONPATHDELIVER:
   fr: Chemin JSON de la livraison d'&eacute;nergie
   nl: JSON Path energy deliver
 PM_CFG_USER:
-  en: Username (optional)
-  de: Benutzername (optional)
-  fr: Nom d'utilisateur (facultatif)
-  nl: Gebruikersnaam (optioneel)
+  en: Username
+  de: Benutzername
+  fr: Nom d'utilisateur
+  nl: Gebruikersnaam
 PM_CFG_PASS:
-  en: Password (optional)
-  de: Passwort (optional)
-  fr: Mot de passe (facultatif)
-  nl: Wachtwoord (optioneel)
+  en: Password
+  de: Passwort
+  fr: Mot de passe
+  nl: Wachtwoord
 PM_BTN_CFG_ADD:
   en: add power meter
   de: Leistungsmesser hinzuf&uuml;gen
@@ -1798,11 +1798,6 @@ ZE_CFG_TAB_IV:
   de: Wechselrichter
   fr: Onduleurs
   nl: Omvormers
-ZE_CFG_TAB_IV_ID:
-  en: Id
-  de: Id
-  fr: Id
-  nl: Id
 ZE_CFG_TAB_IV_ENABLED:
   en: Enabled
   de: Aktiviert

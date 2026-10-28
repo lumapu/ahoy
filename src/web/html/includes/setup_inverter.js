@@ -3,7 +3,6 @@ Ahoy, https://ahoydtu.de
 Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
 */
 
-// Inverter list: the identity of an inverter is its serial number (sn), pos is the sort key / delete marker.
 class IvList extends CfgList {
     headerRow() {
         return ml("div", { class: "row my-3" }, [

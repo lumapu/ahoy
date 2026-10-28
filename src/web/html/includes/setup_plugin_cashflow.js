@@ -18,6 +18,6 @@ function getCashflowCfgs() {
 
 function cfModal(id) {
     // TODO: not implemented yet, same pattern as batModal() / foModal():
-    // cfList.open(id, defaults) -> CfgList.tabbedBody(...) -> cfList.commit(el, isNew)
+    // define a field list (cfFields) and call cfList.edit(id, cfFields, { title: "..." })
 }
 /*ENDIF_ENABLE_PLUGIN_CASHFLOW*/
