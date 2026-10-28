@@ -59,6 +59,7 @@ public:
     }
 
     void close() override  { if (mClient) mClient->close(); }
+    void abort() override  { if (mClient) mClient->abort(); }
     void write(const char* data) override { if (mClient) mClient->write(data); }
     void ack(size_t len) override   { if (mClient) mClient->ack(len); }
     void ackLater() override        { if (mClient) mClient->ackLater(); }

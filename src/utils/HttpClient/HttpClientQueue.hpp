@@ -170,7 +170,10 @@ class HttpClientQueue : public Component, public std::enable_shared_from_this<Ht
                 if (ctx->finalize.exchange(false)) {
                     ctx->timeout.store(0);
 
-                    if (ctx->conn && ctx->connected.load())
+                    const bool closeConnection = ctx->conn && ctx->connected.load();
+                    const bool abortConnection = closeConnection && ctx->responseComplete && !ctx->isOtaRequest;
+
+                    if (closeConnection && !abortConnection)
                         ctx->conn->close();
 
                     ctx->releaseSlot();
@@ -209,6 +212,12 @@ class HttpClientQueue : public Component, public std::enable_shared_from_this<Ht
                     ctx->request.auth.clear();
                     ctx->request.auth.shrink_to_fit();
                     ctx->request.callback = nullptr;
+
+                    // Aborted after the state is Done: abort() calls onError/onDisconnect
+                    // synchronously and both handlers ignore a request that is no longer Running.
+                    if (abortConnection)
+                        ctx->conn->abort();
+
                     ctx->cleanupAt.store(now + 100);
                     ++it;
                     continue;

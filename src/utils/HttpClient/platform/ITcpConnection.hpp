@@ -29,6 +29,8 @@ public:
 
     virtual bool connect(uint32_t ip, uint16_t port) = 0;
     virtual void close() = 0;
+    // Ends the connection with RST, no TIME_WAIT on our side. Default: close().
+    virtual void abort() { close(); }
     virtual void write(const char* data) = 0;
     virtual void ack(size_t len) = 0;
     virtual void ackLater() = 0;
