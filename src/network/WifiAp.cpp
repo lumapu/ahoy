@@ -47,7 +47,7 @@ void WifiAp::enable() {
         return;
 
     Log.info(DebugPrint::Function::System, "enabled AP");
-    Network::welcome(this->ip.toString(), "AP");
+    AhoyNetwork::welcome(this->ip.toString(), "AP");
 
     WiFi.mode(WIFI_AP_STA);
     WiFi.softAPConfig(this->ip, this->ip, IPAddress(255, 255, 255, 0));

@@ -69,7 +69,7 @@ void WifiEsp32::OnEvent(WiFiEvent_t event) {
             begin();
             break;
 
-        case SYSTEM_EVENT_STA_CONNECTED:
+        case ARDUINO_EVENT_WIFI_STA_CONNECTED:
             if(NetworkState::CONNECTED != this->status) {
                 this->status = NetworkState::CONNECTED;
                 this->wifiConnecting = false;
@@ -79,7 +79,7 @@ void WifiEsp32::OnEvent(WiFiEvent_t event) {
             }
             break;
 
-        case SYSTEM_EVENT_STA_GOT_IP:
+        case ARDUINO_EVENT_WIFI_STA_GOT_IP:
             Log.info(DebugPrint::Function::System,
                      "WiFi connected: BSSID=%s RSSI=%d dBm channel=%d",
                      WiFi.BSSIDstr().c_str(), WiFi.RSSI(), WiFi.channel());
@@ -99,7 +99,7 @@ void WifiEsp32::OnEvent(WiFiEvent_t event) {
             [[fallthrough]];
         case ARDUINO_EVENT_WIFI_STA_STOP:
             [[fallthrough]];
-        case SYSTEM_EVENT_STA_DISCONNECTED:
+        case ARDUINO_EVENT_WIFI_STA_DISCONNECTED:
             this->status = NetworkState::DISCONNECTED;
             if(this->connected) {
                 this->connected = false;

@@ -511,7 +511,7 @@ class app : public IApp, ComponentControl {
 
         std::shared_ptr<HttpClientQueue> httpQueue = HttpClientQueue::create();
 
-        Network* mNetwork;
+        AhoyNetwork* mNetwork;
         NtpUpdate ntp;
         WebServer web;
         RestApi api;

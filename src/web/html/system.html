@@ -415,7 +415,18 @@ Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
         }
 
         function reboot() {
-            connectWebSocket(() => { socket.send(JSON.stringify({ "type": "reboot" })) })
+            connectWebSocket(() => {
+                socket.send(JSON.stringify({ "type": "reboot" }))
+                const rebootSocket = socket
+                setTimeout(() => {
+                    if ((rebootSocket === socket) && (rebootSocket.readyState !== WebSocket.CLOSED)) {
+                        rebootSocket.onclose = null
+                        rebootSocket.onerror = null
+                        try { rebootSocket.close() } catch (e) {}
+                        connectWebSocket()
+                    }
+                }, 8000)
+            })
             main.replaceChildren(
                 ml("div", {}, [
                     ml("h2", {}, "{#REBOOTING}"),

@@ -286,7 +286,8 @@ void WebServer::setup(Settings::Config* config
                     if (!json["cmd"].isNull()) {
                         std::string_view cmd = json["cmd"].as<std::string_view>();
                         if (cmd == "reboot") {
-                            this->ws.closeAll();
+                            uint32_t closeId = client->id();
+                            Timer.once([this, closeId]() { this->ws.close(closeId); }, 0, "ws close");
                             mApp->setRebootFlag();
                         } else if (cmd.substr(0, 5) == "catch") {
                             uint8_t id   = cmd[5] - '0';
@@ -314,7 +315,8 @@ void WebServer::setup(Settings::Config* config
                         Timer.once([this]() { this->dashboardSubscriber.getAllData(); }, 0, "web dash");
                     }
                 } else if (wsType == "reboot") {
-                    this->ws.closeAll();
+                    uint32_t closeId = client->id();
+                    Timer.once([this, closeId]() { this->ws.close(closeId); }, 0, "ws close");
                     mApp->setRebootFlag();
                 } else if (wsType == "update") {
                     if (std::none_of(webSocket.begin(), webSocket.end(),
@@ -473,9 +475,7 @@ uint32_t WebServer::loop() {
 }
 
 void WebServer::lastWill() {
-    mWeb.removeHandler(&this->ws);
     ws.closeAll();
-    mWeb.end();
 }
 
 AsyncWebServer* WebServer::getWebSrvPtr(void) { return &mWeb; }

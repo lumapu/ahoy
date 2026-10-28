@@ -190,12 +190,12 @@ void app::setup() {
 #endif     /*ENABLE_UTIL_STORE*/
 
 #if defined(ETHERNET)
-    this->mNetwork = static_cast<Network*>(new EthernetEsp32());
+    this->mNetwork = static_cast<AhoyNetwork*>(new EthernetEsp32());
 #else
     #if defined(ESP32)
-    this->mNetwork = static_cast<Network*>(new WifiEsp32());
+    this->mNetwork = static_cast<AhoyNetwork*>(new WifiEsp32());
     #else
-    this->mNetwork = static_cast<Network*>(new WifiEsp8266());
+    this->mNetwork = static_cast<AhoyNetwork*>(new WifiEsp8266());
     #endif
 #endif
 

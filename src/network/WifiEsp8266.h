@@ -16,7 +16,7 @@
 #include "network/Network.h"
 #include <ESPAsyncWebServer.h>
 
-class WifiEsp8266 : public Network {
+class WifiEsp8266 : public AhoyNetwork {
 private: /*types*/
         constexpr static uint8_t Timeout = 20;
         constexpr static uint8_t ScanTimeout = 10;
@@ -39,7 +39,7 @@ private: /*types*/
         }
 
         void loop() override {
-            Network::loop();
+            AhoyNetwork::loop();
             this->cnt++;
 
             if(!this->secTicker.isTimeout())
