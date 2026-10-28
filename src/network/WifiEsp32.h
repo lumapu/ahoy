@@ -14,7 +14,7 @@
 #include <AsyncUDP.h>
 #include "network/Network.h"
 
-class WifiEsp32 : public Network {
+class WifiEsp32 : public AhoyNetwork {
     public:
         WifiEsp32();
         virtual ~WifiEsp32() = default;

@@ -5,6 +5,7 @@
 
 #include "utils/Scheduler.hpp"
 #include "utils/DebugPrint.hpp"
+#include "utils/SemaphoreLock.hpp"
 
 
 Scheduler::Scheduler()
@@ -23,7 +24,11 @@ Scheduler::Scheduler()
     , diff {0}
     , diffSeconds {0}
     , fastTicker {false}
-{}
+    , tickerMutexBuffer {}
+    , tickerMutex {nullptr}
+{
+    this->tickerMutex = xSemaphoreCreateMutexStatic(&this->tickerMutexBuffer);
+}
 
 void Scheduler::setup() {
     this->prevMillis = millis();
@@ -39,10 +44,15 @@ uint32_t Scheduler::loop(void) {
 
     this->diff = this->localMillis - this->prevMillis;
     if (this->diff < 1000) {
-        if (this->fastTicker) {
+        bool fast;
+        {
+            SemaphoreLock lock(this->tickerMutex);
+            fast = this->fastTicker;
+            this->fastTicker = false;
+        }
+        if (fast) {
             this->diffSeconds = 0;
             checkTicker();
-            this->fastTicker = false;
         }
         return 0;
     }
@@ -106,6 +116,7 @@ uint8_t Scheduler::everyDay(Callback cb, std::string_view name) {
 
 // returns InvalidId on success, if accidentally the id is written from return type
 uint8_t Scheduler::cancelTimer(uint8_t id) {
+    SemaphoreLock lock(this->tickerMutex);
     if (id < MaxNumberOfTickers && this->tickerInUse[id]) {
         this->tickerInUse[id] = false;
         return InvalidTimerId;
@@ -185,11 +196,13 @@ uint64_t Scheduler::getTimestampMs() {
 }
 
 void Scheduler::resetTicker() {
+    SemaphoreLock lock(this->tickerMutex);
     this->tickerInUse.fill(false);
     this->msTickerInUse.fill(false);
 }
 
 void Scheduler::getTimerList(JsonObject obj) {
+    SemaphoreLock lock(this->tickerMutex);
     JsonArray arr = obj["timer"].to<JsonArray>();
     for (uint8_t i = 0; i < MaxNumberOfTickers; i++) {
         if (this->tickerInUse[i]) {
@@ -203,6 +216,7 @@ void Scheduler::getTimerList(JsonObject obj) {
 }
 
 uint8_t Scheduler::addTicker(Callback cb, uint32_t timeout, uint32_t reload, bool isTimestamp, std::string_view name) {
+    SemaphoreLock lock(this->tickerMutex);
     for (uint8_t i = 0; i < MaxNumberOfTickers; i++) {
         if (!this->tickerInUse[i]) {
             this->tickerInUse[i] = true;
@@ -236,20 +250,40 @@ uint8_t Scheduler::addMsTimer(Callback cb, uint32_t timeout, bool manual) {
 
 inline void Scheduler::checkTicker() {
     bool inUse[MaxNumberOfTickers];
-    for (uint8_t i = 0; i < MaxNumberOfTickers; i++)
-        inUse[i] = this->tickerInUse[i];
+    {
+        SemaphoreLock lock(this->tickerMutex);
+        for (uint8_t i = 0; i < MaxNumberOfTickers; i++)
+            inUse[i] = this->tickerInUse[i];
+    }
+
     for (uint8_t i = 0; i < MaxNumberOfTickers; i++) {
-        if (inUse[i]) {
+        if (!inUse[i])
+            continue;
+
+        Callback cb;
+        {
+            SemaphoreLock lock(this->tickerMutex);
+            if (!this->tickerInUse[i])
+                continue;
+
             if (this->ticker[i].timeout <= ((this->ticker[i].isTimestamp) ? this->timestamp : this->diffSeconds)) { // expired
-                if(0 == this->ticker[i].reload)
+                if (0 == this->ticker[i].reload) {
+                    cb = std::move(this->ticker[i].cb);
+                    this->ticker[i].cb = nullptr;
                     this->tickerInUse[i] = false;
-                else
+                } else {
                     this->ticker[i].timeout = this->ticker[i].reload;
-                (this->ticker[i].cb)();
-                yield();
-            } else // not expired
+                    cb = this->ticker[i].cb;
+                }
+            } else {
                 if (!this->ticker[i].isTimestamp)
                     this->ticker[i].timeout -= this->diffSeconds;
+            }
+        }
+
+        if (cb) {
+            cb();
+            yield();
         }
     }
 }

@@ -16,13 +16,13 @@
 #include <WiFi.h>
 #include <AsyncJson.h>
 
-class Network : public Component {
+class AhoyNetwork : public Component {
     public: /*types*/
         typedef std::function<void(bool)> OnNetworkCB;
 
     public:
-        Network();
-        virtual ~Network() = default;
+        AhoyNetwork();
+        virtual ~AhoyNetwork() = default;
 
         void setup(NetworkConfig&& config, OnNetworkCB onNetworkCB);
         void updateWifiCredentials(const char stationSSID[], const char stationPwd[]);

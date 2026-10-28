@@ -6,7 +6,7 @@
 #include "network/Network.h"
 #include "utils/Scheduler.hpp"
 
-Network::Network()
+AhoyNetwork::AhoyNetwork()
     : Component(Type::Network)
     , connected { false }
     , scanActive { false }
@@ -19,7 +19,7 @@ Network::Network()
     //NETWORK_SERIAL_SETUP();
 }
 
-void Network::setup(NetworkConfig&& config, OnNetworkCB onNetworkCB) {
+void AhoyNetwork::setup(NetworkConfig&& config, OnNetworkCB onNetworkCB) {
     this->config = std::move(config);
     this->onNetworkCB = onNetworkCB;
 
@@ -45,13 +45,13 @@ void Network::setup(NetworkConfig&& config, OnNetworkCB onNetworkCB) {
     #endif
 }
 
-void Network::updateWifiCredentials(const char stationSSID[], const char stationPwd[]) {
+void AhoyNetwork::updateWifiCredentials(const char stationSSID[], const char stationPwd[]) {
     this->config.updateWifiCredentials(std::string(stationSSID), std::string(stationPwd));
     Timer.cancelTimer(this->idTimerNetwork);
     this->idTimerNetwork = Timer.once([this]() { begin(); }, 1, "Network");
 }
 
-uint32_t Network::loop() {
+uint32_t AhoyNetwork::loop() {
     if(this->scanFlag) {
         this->scanFlag = false;
         if(!this->initialScanDone) {
@@ -67,20 +67,20 @@ uint32_t Network::loop() {
     return 0;
 }
 
-bool Network::isConnected() const {
+bool AhoyNetwork::isConnected() const {
     return ((this->status == NetworkState::CONNECTED) || (this->status == NetworkState::GOT_IP));
 }
 
-bool Network::isApActive() {
+bool AhoyNetwork::isApActive() {
     return this->ap.isEnabled();
 }
 
-void Network::disableAP(bool force) {
+void AhoyNetwork::disableAP(bool force) {
     this->ap.disable(force);
 }
 
 
-bool Network::getAvailNetworks(JsonObject obj) {
+bool AhoyNetwork::getAvailNetworks(JsonObject obj) {
     int n = WiFi.scanComplete();
     if (WIFI_SCAN_RUNNING == n)
         return false;
@@ -103,7 +103,7 @@ bool Network::getAvailNetworks(JsonObject obj) {
     return true;
 }
 
-void Network::scan(void) {
+void AhoyNetwork::scan(void) {
     if(this->scanActive)
         return;
     this->scanActive = true;
@@ -115,15 +115,15 @@ void Network::scan(void) {
     WiFi.scanNetworks(true, true);
 }
 
-bool Network::getWasInCh12to14() {
+bool AhoyNetwork::getWasInCh12to14() {
     return false;
 }
 
-bool Network::isWiredConnection() {
+bool AhoyNetwork::isWiredConnection() {
     return false;
 }
 
-void Network::welcome(String ip, String info) {
+void AhoyNetwork::welcome(String ip, String info) {
     Log.info(DebugPrint::Function::System, "\n\n-------------------");
     Log.info(DebugPrint::Function::System, "Welcome to AHOY!");
     Log.info(DebugPrint::Function::System, "\npoint your browser to http://%s (%s)", ip.c_str(), info.c_str());
@@ -131,7 +131,7 @@ void Network::welcome(String ip, String info) {
     Log.info(DebugPrint::Function::System, "-------------------\n");
 }
 
-void Network::setupIp(std::function<void(IPAddress ip, IPAddress gateway, IPAddress mask, IPAddress dns1, IPAddress dns2)> cb) {
+void AhoyNetwork::setupIp(std::function<void(IPAddress ip, IPAddress gateway, IPAddress mask, IPAddress dns1, IPAddress dns2)> cb) {
     if(this->config.staticIp != nullptr) {
         if(this->config.staticIp->ip[0] != 0) {
             IPAddress ip(this->config.staticIp->ip);
@@ -144,7 +144,7 @@ void Network::setupIp(std::function<void(IPAddress ip, IPAddress gateway, IPAddr
     }
 }
 
-void Network::sortRSSI(int *sort, int n) {
+void AhoyNetwork::sortRSSI(int *sort, int n) {
     for (int i = 0; i < n; i++)
         sort[i] = i;
     for (int i = 0; i < n; i++)

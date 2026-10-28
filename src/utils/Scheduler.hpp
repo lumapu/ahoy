@@ -15,6 +15,9 @@
 
 #include <AsyncJson.h>
 
+#include <freertos/FreeRTOS.h>
+#include <freertos/semphr.h>
+
 #include "core/Component.hpp"
 
 class Scheduler : public Component {
@@ -127,6 +130,9 @@ class Scheduler : public Component {
         uint32_t diff;
         uint8_t diffSeconds;
         bool fastTicker;
+
+        StaticSemaphore_t tickerMutexBuffer;
+        SemaphoreHandle_t tickerMutex;
 };
 
 extern Scheduler Timer;

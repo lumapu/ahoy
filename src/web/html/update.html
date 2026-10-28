@@ -31,6 +31,7 @@ Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
         const GRID_POLL_MAX_ATTEMPTS = 30
         const GRID_POLL_INTERVAL_MS = 500
         const REBOOT_RECONNECT_DELAY_MS = 3000
+        const REBOOT_FALLBACK_MS = 8000
 
         const content = document.getElementById("content")
         let submenu
@@ -319,13 +320,20 @@ Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
         }
 
         function triggerRebootThenReturnHome() {
+            let waiting = false
+            const startWaiting = () => {
+                if (waiting)
+                    return
+                waiting = true
+                setTimeout(waitForDeviceBackOnline, REBOOT_RECONNECT_DELAY_MS)
+            }
+
             let socket = new WebSocket("ws://" + window.location.host + "/ws")
             socket.onopen = () => {
                 socket.send(JSON.stringify({ "type": "reboot" }))
+                setTimeout(startWaiting, REBOOT_FALLBACK_MS)
             }
-            socket.onclose = () => {
-                setTimeout(waitForDeviceBackOnline, REBOOT_RECONNECT_DELAY_MS)
-            }
+            socket.onclose = startWaiting
             socket.onerror = () => { socket.close() }
         }
 

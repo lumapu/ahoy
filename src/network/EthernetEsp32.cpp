@@ -58,7 +58,7 @@ void EthernetEsp32::OnEvent(WiFiEvent_t event) {
         switch(event) {
             case ARDUINO_EVENT_WIFI_STA_LOST_IP:
             case ARDUINO_EVENT_WIFI_STA_STOP:
-            case SYSTEM_EVENT_STA_DISCONNECTED:
+            case ARDUINO_EVENT_WIFI_STA_DISCONNECTED:
                 forwardToWifi = false;
                 break;
 
@@ -74,7 +74,7 @@ void EthernetEsp32::OnEvent(WiFiEvent_t event) {
         case ARDUINO_EVENT_ETH_CONNECTED:
             this->mode = Mode::WIRED; // needed for static IP
             [[fallthrough]];
-        case SYSTEM_EVENT_STA_CONNECTED:
+        case ARDUINO_EVENT_WIFI_STA_CONNECTED:
             this->wifiConnecting = false;
             if(NetworkState::CONNECTED != this->status) {
                 if(ARDUINO_EVENT_ETH_CONNECTED == event)
@@ -85,7 +85,7 @@ void EthernetEsp32::OnEvent(WiFiEvent_t event) {
             }
             break;
 
-        case SYSTEM_EVENT_STA_GOT_IP:
+        case ARDUINO_EVENT_WIFI_STA_GOT_IP:
             this->status = NetworkState::GOT_IP;
             if(this->ap.isEnabled())
                 this->ap.disable(false);
@@ -138,7 +138,7 @@ void EthernetEsp32::OnEvent(WiFiEvent_t event) {
             [[fallthrough]];
         case ARDUINO_EVENT_WIFI_STA_STOP:
             [[fallthrough]];
-        case SYSTEM_EVENT_STA_DISCONNECTED:
+        case ARDUINO_EVENT_WIFI_STA_DISCONNECTED:
             this->status = NetworkState::DISCONNECTED;
             if(this->connected && (Mode::WIRELESS == this->mode)) {
                 this->connected = false;
