@@ -10,6 +10,7 @@ inline void addRadioQuality(JsonObject obj, HmSystem* sys) {
         if (!iv->enable) return;
         const auto type = iv->getRadioType();
         if (type != Radio::Type::NRF && type != Radio::Type::CMT) return;
+        if (Inverter::InverterStatus::Off == iv->getStatus()) return;
         const unsigned i = type == Radio::Type::NRF ? 0 : 4;
         const auto& s = iv->radioStatistics;
         if (s.ivSent > 0 && s.ivLoss <= s.ivSent) {
