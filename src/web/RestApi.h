@@ -524,7 +524,8 @@ class RestApi {
         void getSerial(AsyncWebServerRequest *request, JsonObject obj) {
             getGeneric(request, obj["generic"].to<JsonObject>());
             Log.moduleList(obj);
-            obj["mask"] = Log.getFunctionFilterMask();
+            obj["mask"]  = Log.getFunctionFilterMask();
+            obj["level"] = static_cast<uint8_t>(Log.getLogLevel());
         }
 
         void getUpdate(AsyncWebServerRequest *request, JsonObject obj) {

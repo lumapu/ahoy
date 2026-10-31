@@ -35,6 +35,7 @@ class DisplayOled {
         bool initSpi(int8_t cs, int8_t dc, int8_t rst, int8_t clk, int8_t mosi);
         void config(uint8_t rotation, bool powerSave, bool pixelShift, uint8_t contrast = 128);
         void setMotionSensor(int8_t pirPin);
+        void setDisplayTimeControl(bool enabled, uint16_t startMinutes, uint16_t endMinutes);
 
         void setData(float power, float yieldDay, float yieldTotal, uint8_t nrProducing, const String& ip, bool online,
                      const String& name, int8_t wifiRssi, int8_t radioRssi);
@@ -75,6 +76,9 @@ class DisplayOled {
         bool mFlip           = false;
         bool mPowerSave      = false;
         bool mPixelShift     = false;
+        bool mDisplayTimeControl       = false;
+        uint16_t mDisplayOffTime = 22 * 60;
+        uint16_t mDisplayOnTime   = 7 * 60;
         uint8_t mContrast    = 128;
         uint8_t mShiftStep   = 0;
         int8_t mPirPin       = -1;
