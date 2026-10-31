@@ -29,6 +29,9 @@ class SettingDisplay : public SettingBase {
         uint8_t type;
         bool pwrSaveAtIvOffline;
         uint8_t screenSaver;
+        bool displayTimeControl;
+        uint16_t displayOffTime; // minutes since midnight
+        uint16_t displayOnTime;
         uint8_t graph_ratio;
         uint8_t graph_size;
         uint8_t rot;
