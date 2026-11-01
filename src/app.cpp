@@ -302,8 +302,34 @@ void app::setup() {
     registerComponent(
         &this->web,
         [this]() {
-            this->web.setup(mConfig PLUGIN_ARGS);
-            this->api.setup(&mSettings PLUGIN_ARGS);
+            WebSocket::Dependencies dependencies;
+
+            #if defined(ENABLE_PLUGIN_ZEROEXPORT) && defined(ENABLE_MQTT)
+            dependencies.zeroExport = &this->zeroExport;
+            #endif
+
+            #if defined(ENABLE_PLUGIN_POWERMETER)
+            dependencies.powermeter = &this->powermeter;
+            #endif
+
+            #if defined(ENABLE_PLUGIN_CONSUMER) && defined(ENABLE_MQTT)
+            dependencies.consumer = &this->consumer;
+            #endif
+
+            #if defined(ENABLE_PLUGIN_BATTERY)
+            dependencies.battery = &this->battery;
+            #endif
+
+            #if defined(ENABLE_PLUGIN_FORECAST)
+            dependencies.forecast = &this->forecast;
+            #endif
+
+            #if defined(ENABLE_PLUGIN_CASHFLOW)
+            dependencies.cashflow = &this->cashflow;
+            #endif
+
+            this->web.setup(mConfig, dependencies);
+            this->api.setup(&mSettings, dependencies);
         },
         [this]() { this->web.lastWill(); });
 
