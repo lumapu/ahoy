@@ -32,21 +32,33 @@ WebSocket::WebSocket(IApp* app, HmSystem* sys, AsyncWebSocket& ws, std::shared_p
 
 #if defined(FEATURE_WEBSERIAL)
     , webSerial {[this](const String& json) {
-        for (const auto& [type, clientId] : this->subscribers) {
-            if (WebsocketType::Console == type)
-                this->ws.text(clientId, json);
+        std::vector<uint32_t> clientIds;
+
+        {
+            SemaphoreLock lock(this->subscriberMutex);
+            if (!lock) return;
+
+            for (const auto& [type, clientId] : this->subscribers) {
+                if (type == WebsocketType::Console)
+                    clientIds.push_back(clientId);
+            }
         }
+
+        for (const auto clientId : clientIds)
+            this->ws.text(clientId, json);
     }}
+#endif
     , liveSubscriber {[this](std::map<DataManagement::SubscriptionTopic, DataManagement::DataPoint>&& data) {
         onInverterUpdate(std::move(data));
     }}
     , dashboardSubscriber {[this](std::map<DataManagement::SubscriptionTopic, DataManagement::DataPoint>&& data) {
         onDashboardUpdate(std::move(data));
     }}
-#endif
 {
     this->mutex = xSemaphoreCreateBinaryStatic(&mutexBuffer);
     xSemaphoreGive(this->mutex);
+    this->subscriberMutex = xSemaphoreCreateBinaryStatic(&subscriberMutexBuffer);
+    xSemaphoreGive(this->subscriberMutex);
 
 #if defined(FEATURE_WEBSERIAL)
     this->app->registerComponent(&this->webSerial, nullptr, [this]() { this->webSerial.loop(); });
@@ -96,10 +108,8 @@ void WebSocket::onEvent(AsyncWebSocket* server, AsyncWebSocketClient* client, Aw
             std::string_view wsType = json["type"].as<std::string_view>();
             if (wsType == "console") {
 #if defined(FEATURE_WEBSERIAL)
-                if (std::none_of(subscribers.begin(), subscribers.end(),
-                                 [clientId](const auto& pair) { return pair.second == clientId; })) {
+                if(addSubscriber(WebsocketType::Console, clientId)) {
                     this->webSerial.activate();
-                    subscribers.emplace_back(WebsocketType::Console, clientId);
                     this->ws.text(clientId, "[{\"level\":\"I\",\"ts\":0,\"func\":\"System\",\"msg\":\"connected\"}]");
                 }
 #endif
@@ -157,14 +167,10 @@ void WebSocket::onEvent(AsyncWebSocket* server, AsyncWebSocketClient* client, Aw
                                                     return;
                                                 int prog = static_cast<int>(parsed);
                                                 if ((this->otaDiff + 30000) < prog) {
-                                                    this->wsJson["total"] = total;
-                                                    this->wsJson["prog"]  = prog;
-                                                    String json;
-                                                    serializeJson(this->wsJson, json);
-                                                    for (const auto& [type, clientId] : this->subscribers) {
-                                                        if (WebsocketType::Update == type)
-                                                            this->ws.text(clientId, json);
-                                                    }
+                                                    JsonDocument jsonDoc;
+                                                    jsonDoc["total"] = total;
+                                                    jsonDoc["prog"]  = prog;
+                                                    sendSubscriber(WebsocketType::Update, jsonDoc);
                                                     this->otaDiff = prog;
                                                 }
                                             });
@@ -227,6 +233,9 @@ void WebSocket::onEvent(AsyncWebSocket* server, AsyncWebSocketClient* client, Aw
 
 #if defined(ENABLE_PLUGIN_ZEROEXPORT) && defined(ENABLE_MQTT)
 void WebSocket::payloadEventZeroExport() {
+    if (!hasSubscriber(WebsocketType::ZeroExport))
+        return;
+
     SemaphoreLock lock(this->mutex);
     if (!lock) return;
 
@@ -264,14 +273,13 @@ void WebSocket::payloadEventZeroExport() {
         return true;
     });
 
-    sendSubscriber(WebsocketType::ZeroExport);
+    sendSubscriber(WebsocketType::ZeroExport, this->wsJson);
 }
 #endif
 
 #if defined(ENABLE_PLUGIN_POWERMETER)
 void WebSocket::payloadEventPowermeter() {
-    if (std::none_of(subscribers.begin(), subscribers.end(),
-                     [](const auto& pair) { return pair.first == WebsocketType::Powermeter; }))
+    if(!hasSubscriber(WebsocketType::Powermeter))
         return;
 
     SemaphoreLock lock(this->mutex);
@@ -294,14 +302,13 @@ void WebSocket::payloadEventPowermeter() {
         return true;
     });
 
-    sendSubscriber(WebsocketType::Powermeter);
+    sendSubscriber(WebsocketType::Powermeter, this->wsJson);
 }
 #endif
 
 #if defined(ENABLE_PLUGIN_CONSUMER) && defined(ENABLE_MQTT)
 void WebSocket::payloadEventConsumer() {
-    if (std::none_of(subscribers.begin(), subscribers.end(),
-                     [](const auto& pair) { return pair.first == WebsocketType::Consumer; }))
+    if(!hasSubscriber(WebSocketType::Consumer))
         return;
 
     SemaphoreLock lock(this->mutex);
@@ -327,8 +334,7 @@ void WebSocket::payloadEventConsumer() {
 
 #if defined(ENABLE_PLUGIN_BATTERY)
 void WebSocket::payloadEventBattery() {
-    if (std::none_of(subscribers.begin(), subscribers.end(),
-                     [](const auto& pair) { return pair.first == WebsocketType::Battery; }))
+    if(!hasSubscriber(WebsocketType::Battery))
         return;
 
     SemaphoreLock lock(this->mutex);
@@ -352,14 +358,13 @@ void WebSocket::payloadEventBattery() {
         return true;
     });
 
-    sendSubscriber(WebsocketType::Battery);
+    sendSubscriber(WebsocketType::Battery, this->wsJson);
 }
 #endif
 
 #if defined(ENABLE_PLUGIN_FORECAST)
 void WebSocket::payloadEventForecast() {
-    if (std::none_of(subscribers.begin(), subscribers.end(),
-                     [](const auto& pair) { return pair.first == WebsocketType::Forecast; }))
+    if(!hasSubscriber(WebsocketType::Forecast))
         return;
 
     SemaphoreLock lock(this->mutex);
@@ -379,14 +384,13 @@ void WebSocket::payloadEventForecast() {
         return true;
     });
 
-    sendSubscriber(WebsocketType::Forecast);
+    sendSubscriber(WebsocketType::Forecast, this->wsJson);
 }
 #endif
 
 #if defined(ENABLE_PLUGIN_CASHFLOW)
 void WebSocket::payloadEventCashflow() {
-    if (std::none_of(subscribers.begin(), subscribers.end(),
-                     [](const auto& pair) { return pair.first == WebsocketType::Cashflow; }))
+    if(!hasSubscriber(WebSocketType::Cashflow))
         return;
 
     SemaphoreLock lock(this->mutex);
@@ -416,22 +420,14 @@ void WebSocket::payloadEventCashflow() {
 
 void WebSocket::debugLogCallback(const DebugPrint::Level& level, const uint64_t& timestamp, const DebugPrint::Function& function, const char* msg) {
     #if defined(FEATURE_WEBSERIAL)
-        if (std::none_of(subscribers.begin(), subscribers.end(),
-                        [](const auto& pair) { return pair.first == WebsocketType::Console; }))
-            return;
-
-        this->webSerial.add(WebSerial::LogMessage(timestamp, level, function, msg));
+        if(hasSubscriber(WebsocketType::Console))
+            this->webSerial.add(WebSerial::LogMessage(timestamp, level, function, msg));
     #endif
 }
 
 void WebSocket::onInverterUpdate(std::map<DataManagement::SubscriptionTopic, DataManagement::DataPoint>&& data) {
     // check if websocket is active
-    if (this->subscribers.end() == std::find_if(this->subscribers.begin(), this->subscribers.end(), [](const auto& pair) {
-            return ((pair.first == WebsocketType::Live) || (pair.first == WebsocketType::ZeroExport));
-        }))
-        return;
-
-    {
+    if(hasSubscriber(WebsocketType::Live) || hasSubscriber(WebsocketType::ZeroExport)) {
         SemaphoreLock lock(this->mutex);
         if (!lock) return;
 
@@ -476,7 +472,7 @@ void WebSocket::onInverterUpdate(std::map<DataManagement::SubscriptionTopic, Dat
             addRadioQuality(this->wsJson.as<JsonObject>(), this->sys);
             yield();
 
-            sendSubscriber(WebsocketType::Live);
+            sendSubscriber(WebsocketType::Live, this->wsJson);
         }
     }
 
@@ -487,11 +483,10 @@ void WebSocket::onInverterUpdate(std::map<DataManagement::SubscriptionTopic, Dat
 
 void WebSocket::onDashboardUpdate(std::map<DataManagement::SubscriptionTopic, DataManagement::DataPoint>&& data) {
     // check if websocket is active
-    if (this->subscribers.end() == std::find_if(this->subscribers.begin(), this->subscribers.end(),
-                                              [](const auto& pair) { return pair.first == WebsocketType::Dashboard; }))
+    if(!hasSubscriber(WebsocketType::Dashboard))
         return;
 
-    if (data.size() == 0)
+    if (data.empty())
         return;
 
     SemaphoreLock lock(this->mutex);
@@ -518,13 +513,12 @@ void WebSocket::onDashboardUpdate(std::map<DataManagement::SubscriptionTopic, Da
 
     addRadioQuality(this->wsJson.as<JsonObject>(), this->sys);
 
-    sendSubscriber(WebsocketType::Dashboard);
+    sendSubscriber(WebsocketType::Dashboard, this->wsJson);
 }
 
 #if defined(ENABLE_PLUGIN_HISTORY)
 void WebSocket::historyEvent(HistoryData::StorageType type) {
-    if (std::none_of(subscribers.begin(), subscribers.end(),
-                     [](const auto& pair) { return pair.first == WebsocketType::History; }))
+    if(!hasSubscriber(WebsocketType::History))
         return;
 
     SemaphoreLock lock(this->mutex);
@@ -548,44 +542,86 @@ void WebSocket::historyEvent(HistoryData::StorageType type) {
 
     this->app->getHistoryValues(static_cast<uint8_t>(type), obj);
 
-    sendSubscriber(WebsocketType::History);
+    sendSubscriber(WebsocketType::History, this->wsJson);
 }
 #endif
 
 bool WebSocket::addSubscriber(WebsocketType type, uint32_t clientId) {
-    const auto exists = std::any_of(
-        subscribers.begin(),
-        subscribers.end(),
-        [type, clientId](const auto& subscriber) {
-            return subscriber.first == type &&
-                   subscriber.second == clientId;
-        }
-    );
+    {
+        SemaphoreLock lock(this->subscriberMutex);
+        if (!lock)
+            return false;
 
-    if (exists)
-        return false;
+        const auto exists = std::any_of(subscribers.begin(), subscribers.end(),
+            [type, clientId](const auto& subscriber) {
+                return subscriber.first == type &&
+                       subscriber.second == clientId;
+            }
+        );
 
-    subscribers.emplace_back(type, clientId);
+        if (exists)
+            return false;
+
+        subscribers.emplace_back(type, clientId);
+    }
+
     this->ws.text(clientId, "{}");
     return true;
 }
 
 void WebSocket::removeSubscriber(uint32_t clientId) {
-    subscribers.erase(std::remove_if(subscribers.begin(), subscribers.end(),
-        [clientId](const auto& pair) { return pair.second == clientId; }),
-    subscribers.end());
+    bool consoleActive = false;
+
+    {
+        SemaphoreLock lock(this->subscriberMutex);
+        if (!lock)
+            return;
+
+        subscribers.erase(std::remove_if(subscribers.begin(), subscribers.end(),
+            [clientId](const auto& pair) { return pair.second == clientId; }),
+        subscribers.end());
+
+        consoleActive = std::any_of(
+            subscribers.begin(),
+            subscribers.end(),
+            [](const auto& subscriber) {
+                return subscriber.first == WebsocketType::Console;
+            }
+        );
+    }
+
+#if defined(FEATURE_WEBSERIAL)
+    if (!consoleActive)
+        this->webSerial.deactivate();
+#endif
 }
 
 bool WebSocket::hasSubscriber(WebsocketType type) const {
+    SemaphoreLock lock(this->subscriberMutex);
+    if (!lock) return false;
+
     return std::any_of(subscribers.begin(), subscribers.end(),
         [type](const auto& pair) { return pair.first == type; });
 }
 
-void WebSocket::sendSubscriber(WebsocketType sendType){
+void WebSocket::sendSubscriber(WebsocketType sendType, const JsonDocument& doc) {
     String payload;
-    serializeJson(this->wsJson, payload);
-    for (const auto& [type, clientId] : this->subscribers) {
-        if (sendType == type)
-            this->ws.text(clientId, payload);
+    serializeJson(doc, payload);
+
+    std::vector<uint32_t> clientIds;
+
+    {
+        SemaphoreLock lock(this->subscriberMutex);
+        if (!lock) return;
+
+        for (const auto& [type, clientId] : this->subscribers) {
+            if (sendType == type)
+                clientIds.push_back(clientId);
+        }
     }
+
+    for (const auto clientId : clientIds)
+        this->ws.text(clientId, payload);
+
+    return;
 }

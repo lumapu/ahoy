@@ -82,7 +82,7 @@ class WebSocket {
         bool addSubscriber(WebsocketType type, uint32_t clientId);
         void removeSubscriber(uint32_t clientId);
         bool hasSubscriber(WebsocketType type) const;
-        void sendSubscriber(WebsocketType sendType);
+        void sendSubscriber(WebsocketType sendType, const JsonDocument& doc);
 
     private:
         IApp *app;
@@ -93,6 +93,8 @@ class WebSocket {
         std::vector<std::pair<WebsocketType, uint32_t>> subscribers;
         SemaphoreHandle_t mutex;
         StaticSemaphore_t mutexBuffer;
+        SemaphoreHandle_t subscriberMutex;
+        StaticSemaphore_t subscriberMutexBuffer;
         JsonDocument wsJson;
         uint32_t wsLastCleanup;
         size_t otaDiff;

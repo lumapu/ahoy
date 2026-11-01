@@ -177,12 +177,13 @@ void WebServer::setup(Settings::Config* config, WebDependencies dependencies) {
         webSocket.onEvent(server, client, type, arg, data, len);
     });
 
+    this->webSocket.setup(dependencies);
+
     mWeb.addHandler(&this->ws);
     mWeb.begin();
 
     this->ws.textAll("{}");
 
-    this->webSocket.setup(dependencies);
 }
 
 void WebServer::debugLogCallback(const DebugPrint::Level& level, const uint64_t& timestamp,
