@@ -155,7 +155,6 @@ class WebServer : public Component {
         void onFavicon(AsyncWebServerRequest *request);
         void showNotFound(AsyncWebServerRequest *request);
         void onReboot(AsyncWebServerRequest *request);
-        void showHtml(AsyncWebServerRequest *request);
         void onSetup(AsyncWebServerRequest *request);
         void onWizard(AsyncWebServerRequest *request);
         void onLive(AsyncWebServerRequest *request);

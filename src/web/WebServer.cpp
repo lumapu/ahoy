@@ -164,29 +164,38 @@ void WebServer::setup(Settings::Config* config
 #if defined(ENABLE_PLUGIN_CASHFLOW)
     this->cf = cf;
 #endif
-
-    Log.verbose(DebugPrint::Function::Web, "app::setup-on");
-    mWeb.on("/", HTTP_GET, [this](AsyncWebServerRequest* request) { onIndex(request, true); });
-    mWeb.on("/index", HTTP_GET, [this](AsyncWebServerRequest* request) { onIndex(request, false); });
+    // public resources
     mWeb.on("/health-check", HTTP_HEAD, [](AsyncWebServerRequest* request) { request->send(200); });
+    mWeb.on("/generate_204", HTTP_GET, [this](AsyncWebServerRequest* request) { onWizard(request); });
+    mWeb.on("/favicon.ico", HTTP_GET, [this](AsyncWebServerRequest* request) { onFavicon(request); });
+    mWeb.onNotFound([this](AsyncWebServerRequest* request) { showNotFound(request); });
+
     mWeb.on("/login", HTTP_ANY, [this](AsyncWebServerRequest* request) { onLogin(request); });
     mWeb.on("/logout", HTTP_GET, [this](AsyncWebServerRequest* request) { onLogout(request); });
     mWeb.on("/colors.css", HTTP_GET, [this](AsyncWebServerRequest* request) { onColor(request); });
     mWeb.on("/style.css", HTTP_GET, [this](AsyncWebServerRequest* request) { onCss(request); });
     mWeb.on("/api.js", HTTP_GET, [this](AsyncWebServerRequest* request) { onApiJs(request); });
-    mWeb.on("/grid_info.json", HTTP_GET, [this](AsyncWebServerRequest* request) { onGridInfoJson(request); });
-    mWeb.on("/zones.json", HTTP_GET, [this](AsyncWebServerRequest* request) { onZonesJson(request); });
-    mWeb.on("/favicon.ico", HTTP_GET, [this](AsyncWebServerRequest* request) { onFavicon(request); });
-    mWeb.onNotFound([this](AsyncWebServerRequest* request) { showNotFound(request); });
+
+    // basic pages
+    mWeb.on("/", HTTP_GET, [this](AsyncWebServerRequest* request) { onIndex(request, true); });
+    mWeb.on("/index", HTTP_GET, [this](AsyncWebServerRequest* request) { onIndex(request, false); });
+    mWeb.on("/setup", HTTP_GET, [this](AsyncWebServerRequest* request) { onSetup(request); });
+    mWeb.on("/live", HTTP_ANY, [this](AsyncWebServerRequest* request) { onLive(request); });
+    mWeb.on("/wizard", HTTP_GET, [this](AsyncWebServerRequest* request) { onWizard(request); });
     mWeb.on("/reboot", HTTP_ANY, [this](AsyncWebServerRequest* request) { onReboot(request); });
     mWeb.on("/system", HTTP_ANY, [this](AsyncWebServerRequest* request) { onSystem(request); });
+    mWeb.on("/serial", HTTP_GET, [this](AsyncWebServerRequest* request) { onSerial(request); });
+    mWeb.on("/about", HTTP_GET, [this](AsyncWebServerRequest* request) { onAbout(request); });
+    mWeb.on("/debug", HTTP_GET, [this](AsyncWebServerRequest* request) { onDebug(request); });
 
-    mWeb.on("/setup", HTTP_GET, [this](AsyncWebServerRequest* request) { onSetup(request); });
-    mWeb.on("/wizard", HTTP_GET, [this](AsyncWebServerRequest* request) { onWizard(request); });
-    mWeb.on("/generate_204", HTTP_GET,
-            [this](AsyncWebServerRequest* request) { onWizard(request); }); // Android captive portal
+    // API & metrics
+    mWeb.on("/grid_info.json", HTTP_GET, [this](AsyncWebServerRequest* request) { onGridInfoJson(request); });
+    mWeb.on("/zones.json", HTTP_GET, [this](AsyncWebServerRequest* request) { onZonesJson(request); });
+    #ifdef ENABLE_PROMETHEUS_EP
+        mWeb.on("/metrics", HTTP_ANY, [this](AsyncWebServerRequest* request) { showMetrics(request); });
+    #endif
 
-    mWeb.on("/live", HTTP_ANY, [this](AsyncWebServerRequest* request) { onLive(request); });
+    // plugins
 #if defined(ENABLE_PLUGIN_HISTORY)
     mWeb.on("/history", HTTP_ANY, [this](AsyncWebServerRequest* request) { onHistory(request); });
 #endif
@@ -208,10 +217,8 @@ void WebServer::setup(Settings::Config* config
 #if defined(ENABLE_PLUGIN_CASHFLOW)
     mWeb.on("/cashflow", HTTP_ANY, [this](AsyncWebServerRequest* request) { onCashflow(request); });
 #endif
-#ifdef ENABLE_PROMETHEUS_EP
-    mWeb.on("/metrics", HTTP_ANY, [this](AsyncWebServerRequest* request) { showMetrics(request); });
-#endif
 
+    // update / uploads
     mWeb.on("/update", HTTP_GET, [this](AsyncWebServerRequest* request) { onUpdate(request); });
 #if defined(ENABLE_IV_FIRMWARE_UPDATE)
     mWeb.on("/api/iv_fwupdate/status", HTTP_GET, [this](AsyncWebServerRequest* request) { onInverterFirmwareStatus(request); });
@@ -238,9 +245,6 @@ void WebServer::setup(Settings::Config* config
             doUploadBody(filename, index, data, len, final);
         });
 
-    mWeb.on("/serial", HTTP_GET, [this](AsyncWebServerRequest* request) { onSerial(request); });
-    mWeb.on("/about", HTTP_GET, [this](AsyncWebServerRequest* request) { onAbout(request); });
-    mWeb.on("/debug", HTTP_GET, [this](AsyncWebServerRequest* request) { onDebug(request); });
 
     this->ws.onEvent([this](AsyncWebSocket* server, AsyncWebSocketClient* client, AwsEventType type, void* arg,
                             uint8_t* data, size_t len) {
@@ -992,15 +996,6 @@ void WebServer::showNotFound(AsyncWebServerRequest* request) {
 
 void WebServer::onReboot(AsyncWebServerRequest* request) {
     mApp->setRebootFlag();
-    AsyncWebServerResponse* response =
-        beginResponse(request, 200, F("text/html; charset=UTF-8"), system_html, system_html_len);
-    response->addHeader(F("Content-Encoding"), "gzip");
-    request->send(response);
-}
-
-void WebServer::showHtml(AsyncWebServerRequest* request) {
-    checkProtection(request);
-
     AsyncWebServerResponse* response =
         beginResponse(request, 200, F("text/html; charset=UTF-8"), system_html, system_html_len);
     response->addHeader(F("Content-Encoding"), "gzip");
