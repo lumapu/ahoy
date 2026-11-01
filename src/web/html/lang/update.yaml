@@ -44,10 +44,10 @@ BTN_UPDATE:
   fr: Mise &agrave; jour
   nl: Bijwerken
 UPDATE_STARTED:
-  en: update started
+  en: Update started
   de: Aktualisierung gestartet
   fr: la mise &agrave; jour a commenc&eacute;
-  nl: update gestart
+  nl: Update gestart
 UPDATE_MODAL:
   en: Warning
   de: Warnung
@@ -633,3 +633,33 @@ IV_FW_ERR_RECOVERY_MARKER:
   de: Wiederherstellungsmarker konnte nicht gespeichert werden
   fr: Le marqueur de r&eacute;cup&eacute;ration n'a pas pu &ecirc;tre enregistr&eacute;
   nl: Herstelmarkering kon niet worden opgeslagen
+UPDATE_TRANSFER_SUCCESS:
+  en: Firmware transferred successfully!
+  de: Firmware erfolgreich übertragen!
+  fr: Micrologiciel transféré avec succès !
+  nl: Firmware succesvol overgedragen!
+UPDATE_TRANSFER_FAILED:
+  en: Firmware update failed
+  de: Firmware-Update fehlgeschlagen
+  fr: Échec de la mise à jour du micrologiciel
+  nl: Firmware-update mislukt
+UPDATE_RESTART_INFO:
+  en: The update has been received. Ahoy is now restarting.
+  de: Update abgeschlossen. Ahoy wird jetzt neu gestartet.
+  fr: La mise à jour a été reçue. Ahoy redémarre maintenant.
+  nl: De update is ontvangen. Ahoy start nu opnieuw op.
+UPDATE_FAILED_INFO:
+  en: The firmware could not be transferred. Please check the connection and try again.
+  de: Die Firmware konnte nicht übertragen werden. Bitte Verbindung prüfen und erneut versuchen.
+  fr: Le micrologiciel n'a pas pu être transféré. Vérifiez la connexion et réessayez.
+  nl: De firmware kon niet worden overgedragen. Controleer de verbinding en probeer het opnieuw.
+UPDATE_RETRY:
+  en: Try again
+  de: Erneut versuchen
+  fr: Réessayer
+  nl: Opnieuw proberen
+UPDATE_PROGRESS:
+  en: Transfer progress
+  de: Übertragungsfortschritt
+  fr: Progression du transfert
+  nl: Voortgang van de overdracht

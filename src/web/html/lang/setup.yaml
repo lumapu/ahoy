@@ -443,6 +443,26 @@ DISP_OFF_INV:
   de: Schalte das Display aus, w&auml;hrend die Wechselrichter aus sind
   fr: '&eacute;teindre lorsque les onduleurs sont hors ligne'
   nl: Zet uit als de omvormers niet beschikbaar zijn
+DISP_TIME_CONTROL:
+  en: Enable display time control
+  de: Display-Zeitsteuerung aktivieren
+  fr: Activer la programmation de l'écran
+  nl: Display-tijdregeling inschakelen
+DISP_TIMER_HELP:
+  en: During the configured period, the display stays off regardless of motion or inverter power.
+  de: Im eingestellten Zeitraum bleibt das Display ausgeschaltet, unabhängig von Bewegung und Wechselrichterleistung.
+  fr: Pendant cette période, l’écran reste éteint, même en cas de mouvement ou de production de l’onduleur.
+  nl: Tijdens deze periode blijft het display uit, ongeacht beweging of omvormervermogen.
+DISP_OFF_TIME:
+  en: Display OFF from
+  de: Display AUS ab
+  fr: Écran ÉTEINT à partir de
+  nl: Display uit vanaf
+DISP_ON_TIME:
+  en: Display on from
+  de: Display EIN ab
+  fr: Écran ACTIF à partir de
+  nl: Display weer aan vanaf
 DISP_LUMINANCE:
   en: Luminance
   de: Helligkeit

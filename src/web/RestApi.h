@@ -27,6 +27,7 @@
 #include "utils/HttpClient/HttpClientQueue.hpp"
 #include "lang.h"
 #include "version.h"
+#include "web/WebDependencies.hpp"
 #include "web/Theme.h"
 #include "web/RadioQuality.hpp"
 #include "dataManager/Subscriber/RestApiHelper.hpp"
@@ -69,25 +70,7 @@ class RestApi {
             , httpQueue {httpQueue}
             , mConfig {nullptr}
             , dataClass {}
-
-            #if defined(ENABLE_PLUGIN_ZEROEXPORT)
-            , ze {nullptr}
-            #endif
-            #if defined(ENABLE_PLUGIN_POWERMETER)
-            , pm {nullptr}
-            #endif
-            #if defined(ENABLE_PLUGIN_CONSUMER)
-            , con {nullptr}
-            #endif
-            #if defined(ENABLE_PLUGIN_BATTERY)
-            , bat {nullptr}
-            #endif
-            #if defined(ENABLE_PLUGIN_FORECAST)
-            , fo {nullptr}
-            #endif
-            #if defined(ENABLE_PLUGIN_CASHFLOW)
-            , cf {nullptr}
-            #endif
+            , dependencies {} //
         {
             mTimezoneOffset = 0;
             mHeapFree       = 0;
@@ -95,46 +78,10 @@ class RestApi {
             mHeapFrag       = 0;
         }
 
-        void setup(Settings *settings
-            #if defined(ENABLE_PLUGIN_ZEROEXPORT) && defined(ENABLE_MQTT)
-            , ZeroExport* ze
-            #endif
-            #if defined(ENABLE_PLUGIN_POWERMETER)
-            , Powermeter* pm
-            #endif
-            #if defined(ENABLE_PLUGIN_CONSUMER) && defined(ENABLE_MQTT)
-            , Consumer* con
-            #endif
-            #if defined(ENABLE_PLUGIN_BATTERY)
-            , Battery* bat
-            #endif
-            #if defined(ENABLE_PLUGIN_FORECAST)
-            , Forecast* fo
-            #endif
-            #if defined(ENABLE_PLUGIN_CASHFLOW)
-            , Cashflow* cf
-            #endif
-        ) {
+        void setup(Settings *settings, WebDependencies dependencies) {
             this->settings = settings;
             mConfig   = &settings->cfg;
-            #if defined(ENABLE_PLUGIN_ZEROEXPORT) && defined(ENABLE_MQTT)
-            this->ze = ze;
-            #endif
-            #if defined(ENABLE_PLUGIN_POWERMETER)
-            this->pm = pm;
-            #endif
-            #if defined(ENABLE_PLUGIN_CONSUMER) && defined(ENABLE_MQTT)
-            this->con = con;
-            #endif
-            #if defined(ENABLE_PLUGIN_BATTERY)
-            this->bat = bat;
-            #endif
-            #if defined(ENABLE_PLUGIN_FORECAST)
-            this->fo = fo;
-            #endif
-            #if defined(ENABLE_PLUGIN_CASHFLOW)
-            this->cf = cf;
-            #endif
+            this->dependencies = dependencies;
             this->webServer->on("/api", HTTP_POST, [this](AsyncWebServerRequest *request) { })
                 .onBody([this](AsyncWebServerRequest *request, uint8_t *data, size_t len, size_t index, size_t total) {
                     onApiPostBody(request, data, len, index, total);
@@ -524,7 +471,8 @@ class RestApi {
         void getSerial(AsyncWebServerRequest *request, JsonObject obj) {
             getGeneric(request, obj["generic"].to<JsonObject>());
             Log.moduleList(obj);
-            obj["mask"] = Log.getFunctionFilterMask();
+            obj["mask"]  = Log.getFunctionFilterMask();
+            obj["level"] = static_cast<uint8_t>(Log.getLogLevel());
         }
 
         void getUpdate(AsyncWebServerRequest *request, JsonObject obj) {
@@ -761,7 +709,7 @@ class RestApi {
 
             JsonArray cfgArr = obj[F("cfgs")].to<JsonArray>();
 
-            this->pm->forEachCfg([cfgArr](PowermeterCfg& cfg) {
+            this->dependencies.powermeter->forEachCfg([cfgArr](PowermeterCfg& cfg) {
                 JsonObject cfgObj = cfgArr.add<JsonObject>();
                 cfgObj[F("enabled")] = cfg.enabled;
                 cfgObj[F("name")] = cfg.name;
@@ -799,7 +747,7 @@ class RestApi {
 
             JsonArray grpArr = obj[F("groups")].to<JsonArray>();
 
-            this->ze->forEachCfg([grpArr](ZeroExport_Cfg& grp) {
+            this->dependencies.zeroExport->forEachCfg([grpArr](ZeroExport_Cfg& grp) {
                 JsonObject grpObj = grpArr.add<JsonObject>();
                 grpObj[F("enabled")] = grp.enabled;
                 grpObj[F("name")] = grp.name;
@@ -827,7 +775,7 @@ class RestApi {
 
             JsonArray cfgArr = obj[F("cfgs")].to<JsonArray>();
 
-            this->bat->forEachCfg([cfgArr](BatteryCfg& cfg) {
+            this->dependencies.battery->forEachCfg([cfgArr](BatteryCfg& cfg) {
                 JsonObject cfgObj = cfgArr.add<JsonObject>();
                 cfgObj[F("enabled")] = cfg.enabled;
                 cfgObj[F("name")] = cfg.name;
@@ -846,7 +794,7 @@ class RestApi {
 
             JsonArray cfgArr = obj[F("cfgs")].to<JsonArray>();
 
-            this->fo->forEachCfg([cfgArr](Forecast_Cfg& cfg) {
+            this->dependencies.forecast->forEachCfg([cfgArr](Forecast_Cfg& cfg) {
                 JsonObject cfgObj = cfgArr.add<JsonObject>();
                 cfgObj[F("enabled")] = cfg.enabled;
                 cfgObj[F("name")] = cfg.name;
@@ -1240,7 +1188,7 @@ class RestApi {
                 #if defined(ENABLE_PLUGIN_BATTERY)
                 else if(cmd == "bat_state_toggle") {
                     jsonOut[F("id")] = jsonIn[F("id")];
-                    BatteryCfg* cfg = this->bat->findCfgById((uint8_t)jsonIn[F("id")]);
+                    BatteryCfg* cfg = this->dependencies.battery->findCfgById((uint8_t)jsonIn[F("id")]);
                     if(nullptr != cfg) {
                         cfg->state = toTristate(jsonIn[F("val")]);
                         jsonOut[F("val")] = toBool(cfg->state);
@@ -1400,29 +1348,7 @@ class RestApi {
         uint8_t *mTmpBuf = nullptr;
         uint32_t mTmpSize = 0;
 
-        #if defined(ENABLE_PLUGIN_ZEROEXPORT)
-        ZeroExport *ze;
-        #endif
-
-        #if defined(ENABLE_PLUGIN_POWERMETER)
-        Powermeter *pm;
-        #endif
-
-        #if defined(ENABLE_PLUGIN_CONSUMER)
-        Consumer *con;
-        #endif
-
-        #if defined(ENABLE_PLUGIN_BATTERY)
-        Battery *bat;
-        #endif
-
-        #if defined(ENABLE_PLUGIN_FORECAST)
-        Forecast *fo;
-        #endif
-
-        #if defined(ENABLE_PLUGIN_CASHFLOW)
-        Cashflow *cf;
-        #endif
+        WebDependencies dependencies;
 };
 
 #endif /*__RESTAPI_HPP__*/

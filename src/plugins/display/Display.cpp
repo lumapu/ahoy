@@ -77,6 +77,7 @@ void Display::setup(SettingDisplay* cfg) {
 
             // motion sensor only if screenSaver == 2
             this->oled.setMotionSensor(enableMotionSensor ? this->cfg->pirPin : -1);
+            this->oled.setDisplayTimeControl(this->cfg->displayTimeControl, this->cfg->displayOffTime, this->cfg->displayOnTime);
             break;
         }
     #endif /*DISPLAY_OLED_USED*/
@@ -213,6 +214,8 @@ uint32_t Display::loop() {
 
         switch (this->cfg->type) {
             DISPLAY_OLED_CASES {
+
+                this->oled.setDisplayTimeControl(this->cfg->displayTimeControl, this->cfg->displayOffTime, this->cfg->displayOnTime);
                 this->oled.loop();
                 break;
             }

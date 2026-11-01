@@ -58,7 +58,7 @@ Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
             if (!limit || buffer.length <= MAX_LINES) return
             const removed = buffer.length - MAX_LINES
             buffer.splice(0, removed)
-            
+
             if (renderIndex < removed)
                 foregroundResync = true
             renderIndex = Math.max(0, renderIndex - removed)
@@ -108,7 +108,7 @@ Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
                     }, [
                         ml("option", { value: "0" }, "{#ERROR}"),
                         ml("option", { value: "1" }, "{#WARNING}"),
-                        ml("option", { value: "2", selected: true }, "{#INFO}"),
+                        ml("option", { value: "2" }, "{#INFO}"),
                         ml("option", { value: "3" }, "{#DEBUG}"),
                         ml("option", { value: "4" }, "{#VERBOSE}")
                     ]),
@@ -135,6 +135,8 @@ Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
                     ])
                 ])
             );
+
+            document.getElementById("level").value = String(obj.level ?? 2)
 
             consoleContainer.append(
                 ml("div", { id: "wrapper" }, ml("div", { id: "console" }, ml("div", { id: "console-content" }))),

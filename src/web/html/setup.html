@@ -250,6 +250,7 @@ Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
             /*ENDIF_ESP32*/
 
             var screensaver = [[0, "{#DISP_SCREENSAVER_OFF}"], [1, "{#DISP_PIXEL_SHIFT}"], [2, "{#DISP_MOTION_SENS}"]]
+            var displayHours = Array.from({length: 48}, (_, i) => [i * 30, String(Math.floor(i / 2)).padStart(2, "0") + ":" + (i % 2 ? "30" : "00")])
             var graph = [[0, "{#GRAPH_LINES_1_2}"], [1, "{#GRAPH_LINES_2_3}"], [2, "{#GRAPH_LINES_1_3}"], [3, "{#GRAPH_LINES_2_4}"], [4, "{#GRAPH_LINES_1_4}"]]
             /*ENDIF_ENABLE_PLUGIN_DISPLAY*/
 
@@ -417,6 +418,9 @@ Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
                                 ["{#DISP_ROTATION}", select("rotation", o.disp.rotation, rotation)],
                                 ["{#DISP_OFF_INV}", checkbox("pwrSafe", "", o.disp.pwrSafe), ...cbClass],
                                 ["{#DISP_SCREENSAVER}", select(null, o.disp.screenSaver, screensaver, { id: "screenSaver", onchange: function () { hideDispSettings(document.getElementById("type")) } }), ...dispSelClass],
+                                ["{#DISP_TIME_CONTROL}", checkbox("displayTimeControl", "", o.disp.displayTimeControl), ...cbClass, undefined, "{#DISP_TIMER_HELP}", "inline-checkbox-tip"],
+                                ["{#DISP_ON_TIME}", select("displayOnTime", o.disp.displayOnTime, displayHours), ...dispSelClass],
+                                ["{#DISP_OFF_TIME}", select("displayOffTime", o.disp.displayOffTime, displayHours), ...dispSelClass],
                                 ["{#DISP_LUMINANCE} [0-255]", ml("input", { id: "contrast", type: "number", min: 0, max: 255, value: o.disp.contrast }), ...dispSelClass],
                                 ["Clock", select("disp_clock", o.disp.clock, getPins()), ...dispSelClass],
                                 ["Data", select("disp_data", o.disp.data, getPins()), ...dispSelClass],
@@ -641,13 +645,13 @@ Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
                     hideShow("disp_i2c_link", [1, 2, 7].includes(parseInt(e.value)))
                     /*ENDIF_ENABLE_UTIL_I2C*/
 
-                    var opts = ["graph_ratio", "graph_size", "contrast", "screenSaver"]
+                    var opts = ["graph_ratio", "graph_size", "contrast", "screenSaver", "displayTimeControl", "displayOffTime", "displayOnTime"]
                     const optMap = new Map([
-                        [0, [0, 0, 0, 0]], //none
-                        [1, [0, 0, 1, 1]], //SSD1306_128X64
-                        [2, [0, 0, 1, 1]], //SH1106_128X64
-                        [7, [0, 0, 1, 1]], //SSD1309_128x64 I2C
-                        [8, [0, 0, 1, 1]] //SSD1309_128x64 SPI
+                        [0, [0, 0, 0, 0, 0, 0, 0]], //none
+                        [1, [0, 0, 1, 1, 1, 1, 1]], //SSD1306_128X64
+                        [2, [0, 0, 1, 1, 1, 1, 1]], //SH1106_128X64
+                        [7, [0, 0, 1, 1, 1, 1, 1]], //SSD1309_128x64 I2C
+                        [8, [0, 0, 1, 1, 1, 1, 1]] //SSD1309_128x64 SPI
                     ])
                     change(optMap, opts, e.value)
                     hideShow("pirPin", (optMap.get(parseInt(e.value))[3] && (document.getElementById("screenSaver").value == "2")))
@@ -761,7 +765,18 @@ Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
                 if (e[0])
                     html.push(ml("div", { class: cl1 }, e[0]))
                 let fieldColumn = ml("div", { class: cl2 }, e[1])
-                if (e.length > 5)
+                if (e.length > 5 && e[6] === "inline-checkbox-tip") {
+
+                    const info = attachFieldInfo(ml("span", {}), e[5])
+                    const icon = info.querySelector(".tip")
+                    if (icon) {
+                        const iconBox = ml("div", { class: "input-group cb", style: "flex-grow:0;width:auto;" }, icon)
+                        fieldColumn.style.display = "flex"
+                        fieldColumn.style.alignItems = "center"
+                        fieldColumn.style.justifyContent = "flex-end"
+                        fieldColumn.appendChild(iconBox)
+                    }
+                } else if (e.length > 5)
                     fieldColumn = ml("div", { class: cl2 }, attachFieldInfo(e[1], e[5]))
                 html.push(fieldColumn)
             }
@@ -914,6 +929,9 @@ Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
                     rotation: get("rotation"),
                     pwrSafe: get("pwrSafe"),
                     screenSaver: get("screenSaver"),
+                    displayTimeControl: get("displayTimeControl"),
+                    displayOffTime: get("displayOffTime"),
+                    displayOnTime: get("displayOnTime"),
                     contrast: get("contrast"),
                     clock: get("disp_clock"),
                     data: get("disp_data"),

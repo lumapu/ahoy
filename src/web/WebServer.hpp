@@ -13,25 +13,21 @@
 #include <ESPAsyncWebServer.h>
 
 #include <Update.h>
-#include "web/WebSerial.hpp"
 #include "core/Component.hpp"
 #include "appInterface.h"
 #include "utils/DebugPrint.hpp"
 #include "utils/helper.h"
 #include "config/Settings.h"
 #include "hm/HmSystem.hpp"
+#include "web/WebDependencies.hpp"
+#include "web/WebSocket.hpp"
 #if defined(ENABLE_IV_FIRMWARE_UPDATE)
 #include "hm/FirmwareUpdate/HmFirmwareUpdateService.hpp"
 #include <esp_ota_ops.h>
 #include <esp_partition.h>
 #endif
 #include "utils/HttpClient/HttpClientQueue.hpp"
-#if defined(ENABLE_PLUGIN_HISTORY)
-#include "plugins/history/History.h"
-#endif /*ENABLE_PLUGIN_HISTORY*/
 
-#include "dataManager/Subscriber/WebSubscriber.hpp"
-#include "dataManager/Subscriber/DashboardSubscriber.hpp"
 
 const char* const pinArgNames[] = {
     "pinCs", "pinCe", "pinIrq", "pinSclk", "pinMosi", "pinMiso", "pinLed0",
@@ -43,45 +39,10 @@ const char* const pinArgNames[] = {
 };
 
 class WebServer : public Component {
-    private: /* types */
-        enum class WebsocketType {
-            Console,
-            Update,
-            Live,
-            Dashboard,
-            History,
-            ZeroExport,
-            Powermeter,
-            Consumer,
-            Battery,
-            Forecast,
-            Cashflow
-        };
-
    public:
         WebServer(IApp *app, HmSystem *sys, std::shared_ptr<HttpClientQueue> httpQueue);
 
-        void setup(
-            Settings::Config *config
-            #if defined(ENABLE_PLUGIN_ZEROEXPORT) && defined(ENABLE_MQTT)
-            , ZeroExport* ze
-            #endif
-            #if defined(ENABLE_PLUGIN_POWERMETER)
-            , Powermeter* pm
-            #endif
-            #if defined(ENABLE_PLUGIN_CONSUMER) && defined(ENABLE_MQTT)
-            , Consumer* con
-            #endif
-            #if defined(ENABLE_PLUGIN_BATTERY)
-            , Battery* bat
-            #endif
-            #if defined(ENABLE_PLUGIN_FORECAST)
-            , Forecast* fc
-            #endif
-            #if defined(ENABLE_PLUGIN_CASHFLOW)
-            , Cashflow* cf
-            #endif
-        );
+        void setup(Settings::Config *config, WebDependencies dependencies);
 
         uint32_t loop();
         void lastWill();
@@ -91,7 +52,10 @@ class WebServer : public Component {
 
         AsyncWebServer *getWebSrvPtr(void);
 
-        #if defined(ENABLE_PLUGIN_ZEROEXPORT)
+        void doUpdateBody(String filename, size_t index, uint8_t *data, size_t len, bool final);
+        void doUploadBody(String filename, size_t index, uint8_t *data, size_t len, bool final);
+
+        #if defined(ENABLE_PLUGIN_ZEROEXPORT) && defined(ENABLE_MQTT)
         void payloadEventZeroExport();
         #endif
 
@@ -99,7 +63,7 @@ class WebServer : public Component {
         void payloadEventPowermeter();
         #endif
 
-        #if defined(ENABLE_PLUGIN_CONSUMER)
+        #if defined(ENABLE_PLUGIN_CONSUMER) && defined(ENABLE_MQTT)
         void payloadEventConsumer();
         #endif
 
@@ -118,9 +82,6 @@ class WebServer : public Component {
         #if defined(ENABLE_PLUGIN_HISTORY)
         void historyEvent(HistoryData::StorageType type);
         #endif
-
-        void doUpdateBody(String filename, size_t index, uint8_t *data, size_t len, bool final);
-        void doUploadBody(String filename, size_t index, uint8_t *data, size_t len, bool final);
 
     private:
         bool checkProtection(AsyncWebServerRequest *request);
@@ -155,7 +116,6 @@ class WebServer : public Component {
         void onFavicon(AsyncWebServerRequest *request);
         void showNotFound(AsyncWebServerRequest *request);
         void onReboot(AsyncWebServerRequest *request);
-        void showHtml(AsyncWebServerRequest *request);
         void onSetup(AsyncWebServerRequest *request);
         void onWizard(AsyncWebServerRequest *request);
         void onLive(AsyncWebServerRequest *request);
@@ -194,10 +154,6 @@ class WebServer : public Component {
         void onSystem(AsyncWebServerRequest *request);
 
         AsyncWebServerResponse* beginResponse(AsyncWebServerRequest *request, int code, const String& contentType, const uint8_t * content, size_t len, AwsTemplateProcessor callback=nullptr);
-
-        void onInverterUpdate(std::map<DataManagement::SubscriptionTopic, DataManagement::DataPoint>&& data);
-        void onDashboardUpdate(std::map<DataManagement::SubscriptionTopic, DataManagement::DataPoint>&& data);
-
 
         #ifdef ENABLE_PROMETHEUS_EP
         // Note
@@ -483,18 +439,13 @@ class WebServer : public Component {
         HmSystem *mSys;
         std::shared_ptr<HttpClientQueue> httpQueue;
         AsyncWebServer mWeb;
+
         AsyncWebSocket ws;
-        std::vector<std::pair<WebsocketType, uint32_t>> webSocket;
-
+        WebSocket webSocket;
         bool networkConnected;
-        #if defined (FEATURE_WEBSERIAL)
-        WebSerial webSerial;
-        #endif
-
 
         bool mUploadFail;
         File mUploadFp;
-        size_t otaDiff;
 
         #if defined(ENABLE_IV_FIRMWARE_UPDATE)
         AhoyLib::HmFirmware::Service mInverterFirmwareService;
@@ -510,38 +461,7 @@ class WebServer : public Component {
         String mInverterFirmwareUploadName;
         #endif
 
-        DataManagement::WebSubscriber liveSubscriber;
-        DataManagement::DashboardSubscriber dashboardSubscriber;
-
-        #if defined(ENABLE_PLUGIN_ZEROEXPORT) && defined(ENABLE_MQTT)
-        ZeroExport *ze;
-        #endif
-        #if defined(ENABLE_PLUGIN_POWERMETER)
-        Powermeter *pm;
-        #endif
-        #if defined(ENABLE_PLUGIN_CONSUMER) && defined(ENABLE_MQTT)
-        Consumer *con;
-        #endif
-        #if defined(ENABLE_PLUGIN_BATTERY)
-        Battery *bat;
-        #endif
-        #if defined(ENABLE_PLUGIN_FORECAST)
-        Forecast *fc;
-        #endif
-        #if defined(ENABLE_PLUGIN_CASHFLOW)
-        Cashflow *cf;
-        #endif
-
         Settings::Config *mConfig = nullptr;
-
-        JsonDocument wsJson;
-        uint32_t wsLastCleanup;
-        #if defined(ESP32)
-        SemaphoreHandle_t wsMutex;
-        StaticSemaphore_t wsMutexBuffer;
-        #else
-        bool wsMutex;
-        #endif
 
     private:
         /*constexpr static uint8_t acList[] = {FLD_UAC, FLD_IAC, FLD_PAC, FLD_F, FLD_PF, FLD_T, FLD_YT,

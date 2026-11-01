@@ -59,6 +59,12 @@ void DisplayOled::setMotionSensor(int8_t pirPin) {
         pinMode(mPirPin, INPUT);
 }
 
+void DisplayOled::setDisplayTimeControl(bool enabled, uint16_t startMinutes, uint16_t endMinutes) {
+    mDisplayTimeControl = enabled;
+    mDisplayOffTime = startMinutes;
+    mDisplayOnTime = endMinutes;
+}
+
 void DisplayOled::setData(float power, float yieldDay, float yieldTotal, uint8_t nrProducing, const String& ip,
                           bool online, const String& name, int8_t wifiRssi, int8_t radioRssi) {
     if (mHasData && (power == mData.power) && (yieldDay == mData.yieldDay) && (yieldTotal == mData.yieldTotal) &&
@@ -76,6 +82,22 @@ void DisplayOled::loop() {
         return;
 
     const uint32_t now = millis();
+
+    if (mDisplayTimeControl && mDisplayOffTime != mDisplayOnTime) {
+        const time_t timestamp = time(nullptr);
+        if (timestamp > 1700000000) {
+            struct tm localTime;
+            localtime_r(&timestamp, &localTime);
+            const uint16_t minute = localTime.tm_hour * 60 + localTime.tm_min;
+            const bool inOffPeriod = (mDisplayOffTime < mDisplayOnTime)
+                ? (minute >= mDisplayOffTime && minute < mDisplayOnTime)
+                : (minute >= mDisplayOffTime || minute < mDisplayOnTime);
+            if (inOffPeriod) {
+                setActive(false);
+                return;
+            }
+        }
+    }
 
     // switch off after inverters were offline for a while
     if (mPowerSave) {
