@@ -19,6 +19,7 @@
 #include "utils/helper.h"
 #include "config/Settings.h"
 #include "hm/HmSystem.hpp"
+#include "web/WebDependencies.hpp"
 #include "web/WebSocket.hpp"
 #if defined(ENABLE_IV_FIRMWARE_UPDATE)
 #include "hm/FirmwareUpdate/HmFirmwareUpdateService.hpp"
@@ -41,7 +42,7 @@ class WebServer : public Component {
    public:
         WebServer(IApp *app, HmSystem *sys, std::shared_ptr<HttpClientQueue> httpQueue);
 
-        void setup(Settings::Config *config, WebSocket::Dependencies dependencies);
+        void setup(Settings::Config *config, WebDependencies dependencies);
 
         uint32_t loop();
         void lastWill();

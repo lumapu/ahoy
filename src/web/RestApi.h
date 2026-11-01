@@ -27,7 +27,7 @@
 #include "utils/HttpClient/HttpClientQueue.hpp"
 #include "lang.h"
 #include "version.h"
-#include "web/WebSocket.hpp"
+#include "web/WebDependencies.hpp"
 #include "web/Theme.h"
 #include "web/RadioQuality.hpp"
 #include "dataManager/Subscriber/RestApiHelper.hpp"
@@ -78,7 +78,7 @@ class RestApi {
             mHeapFrag       = 0;
         }
 
-        void setup(Settings *settings, WebSocket::Dependencies dependencies) {
+        void setup(Settings *settings, WebDependencies dependencies) {
             this->settings = settings;
             mConfig   = &settings->cfg;
             this->dependencies = dependencies;
@@ -1348,7 +1348,7 @@ class RestApi {
         uint8_t *mTmpBuf = nullptr;
         uint32_t mTmpSize = 0;
 
-        WebSocket::Dependencies dependencies;
+        WebDependencies dependencies;
 };
 
 #endif /*__RESTAPI_HPP__*/

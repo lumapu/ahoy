@@ -10,6 +10,7 @@
 
 #include "appInterface.h"
 #include <ESPAsyncWebServer.h>
+#include "web/WebDependencies.hpp"
 #include "web/WebSerial.hpp"
 
 #include "dataManager/Subscriber/WebSubscriber.hpp"
@@ -36,36 +37,11 @@ class WebSocket {
         };
 
     public: /* types */
-        struct Dependencies {
-            #if defined(ENABLE_PLUGIN_ZEROEXPORT) && defined(ENABLE_MQTT)
-                    ZeroExport* zeroExport = nullptr;
-            #endif
-
-            #if defined(ENABLE_PLUGIN_POWERMETER)
-                    Powermeter* powermeter = nullptr;
-            #endif
-
-            #if defined(ENABLE_PLUGIN_CONSUMER) && defined(ENABLE_MQTT)
-                    Consumer* consumer = nullptr;
-            #endif
-
-            #if defined(ENABLE_PLUGIN_BATTERY)
-                    Battery* battery = nullptr;
-            #endif
-
-            #if defined(ENABLE_PLUGIN_FORECAST)
-                    Forecast* forecast = nullptr;
-            #endif
-
-            #if defined(ENABLE_PLUGIN_CASHFLOW)
-                    Cashflow* cashflow = nullptr;
-            #endif
-        };
 
     public:
         WebSocket(IApp *app, HmSystem *sys, AsyncWebSocket& ws, std::shared_ptr<HttpClientQueue> httpQueue);
 
-        void setup(Dependencies dependencies);
+        void setup(WebDependencies dependencies);
         void loop();
         void setNetworkState(bool connected);
         void onEvent(AsyncWebSocket* server, AsyncWebSocketClient* client, AwsEventType type, void* arg, uint8_t* data, size_t len);
@@ -128,7 +104,7 @@ class WebSocket {
         DataManagement::WebSubscriber liveSubscriber;
         DataManagement::DashboardSubscriber dashboardSubscriber;
 
-        Dependencies dependencies;
+        WebDependencies dependencies;
 };
 
 #endif /* __WEBSOCKET_HPP__ */

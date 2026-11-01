@@ -302,31 +302,7 @@ void app::setup() {
     registerComponent(
         &this->web,
         [this]() {
-            WebSocket::Dependencies dependencies;
-
-            #if defined(ENABLE_PLUGIN_ZEROEXPORT) && defined(ENABLE_MQTT)
-            dependencies.zeroExport = &this->zeroExport;
-            #endif
-
-            #if defined(ENABLE_PLUGIN_POWERMETER)
-            dependencies.powermeter = &this->powermeter;
-            #endif
-
-            #if defined(ENABLE_PLUGIN_CONSUMER) && defined(ENABLE_MQTT)
-            dependencies.consumer = &this->consumer;
-            #endif
-
-            #if defined(ENABLE_PLUGIN_BATTERY)
-            dependencies.battery = &this->battery;
-            #endif
-
-            #if defined(ENABLE_PLUGIN_FORECAST)
-            dependencies.forecast = &this->forecast;
-            #endif
-
-            #if defined(ENABLE_PLUGIN_CASHFLOW)
-            dependencies.cashflow = &this->cashflow;
-            #endif
+            const WebDependencies dependencies = createWebDependencies();
 
             this->web.setup(mConfig, dependencies);
             this->api.setup(&mSettings, dependencies);
@@ -604,6 +580,36 @@ void app::tickMidnight(void) {
 #if defined(ENABLE_PLUGIN_ZEROEXPORT) && defined(ENABLE_MQTT)
     zeroExport.tickMidnight();
 #endif /*defined(ENABLE_PLUGIN_ZEROEXPORT)*/
+}
+
+WebDependencies app::createWebDependencies() {
+    WebDependencies dependencies;
+
+    #if defined(ENABLE_PLUGIN_ZEROEXPORT) && defined(ENABLE_MQTT)
+    dependencies.zeroExport = &this->zeroExport;
+    #endif
+
+    #if defined(ENABLE_PLUGIN_POWERMETER)
+    dependencies.powermeter = &this->powermeter;
+    #endif
+
+    #if defined(ENABLE_PLUGIN_CONSUMER) && defined(ENABLE_MQTT)
+    dependencies.consumer = &this->consumer;
+    #endif
+
+    #if defined(ENABLE_PLUGIN_BATTERY)
+    dependencies.battery = &this->battery;
+    #endif
+
+    #if defined(ENABLE_PLUGIN_FORECAST)
+    dependencies.forecast = &this->forecast;
+    #endif
+
+    #if defined(ENABLE_PLUGIN_CASHFLOW)
+    dependencies.cashflow = &this->cashflow;
+    #endif
+
+    return dependencies;
 }
 
 #if defined(ENABLE_MQTT)

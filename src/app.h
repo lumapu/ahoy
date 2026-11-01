@@ -503,6 +503,8 @@ class app : public IApp, ComponentControl {
         void tickRtc(void);
         void tickMidnight(void);
 
+        WebDependencies createWebDependencies();
+
     private:
         Failsafe failsafe;
         HealthMonitor healthMonitor;

@@ -87,7 +87,7 @@ WebServer::WebServer(IApp* app, HmSystem* sys, std::shared_ptr<HttpClientQueue> 
     {
 }
 
-void WebServer::setup(Settings::Config* config, WebSocket::Dependencies dependencies) {
+void WebServer::setup(Settings::Config* config, WebDependencies dependencies) {
     mConfig = config;
 
     // public resources

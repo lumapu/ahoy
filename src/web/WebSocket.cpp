@@ -53,7 +53,7 @@ WebSocket::WebSocket(IApp* app, HmSystem* sys, AsyncWebSocket& ws, std::shared_p
 #endif
 }
 
-void WebSocket::setup(WebSocket::Dependencies dependencies) {
+void WebSocket::setup(WebDependencies dependencies) {
     this->dependencies = dependencies;
 
     #if defined(FEATURE_WEBSERIAL)
@@ -196,7 +196,7 @@ void WebSocket::onEvent(AsyncWebSocket* server, AsyncWebSocketClient* client, Aw
                 if(addSubscriber(WebsocketType::Consumer, clientId))
                     payloadEventConsumer();
             } else if (wsType == "con_act") {
-                ConsumerCfg* cfg = this->con->findCfgById(json[F("id")].as<uint8_t>());
+                ConsumerCfg* cfg = this->dependencies.consumer->findCfgById(json[F("id")].as<uint8_t>());
                 if (nullptr != cfg) {
                     cfg->sollwertTsp   = millis();
                     cfg->sollwertValue = json[F("val")].as<uint8_t>();
@@ -431,54 +431,56 @@ void WebSocket::onInverterUpdate(std::map<DataManagement::SubscriptionTopic, Dat
         }))
         return;
 
-    SemaphoreLock lock(this->mutex);
-    if (!lock) return;
+    {
+        SemaphoreLock lock(this->mutex);
+        if (!lock) return;
 
-    auto it = data.begin();
-    while (it != data.end()) {
-        this->wsJson.clear();
-        JsonObject dataObj = this->wsJson["data"].to<JsonObject>();
-        size_t entries     = 0;
-
+        auto it = data.begin();
         while (it != data.end()) {
-            if (entries > 100) { // ~1.5kB junks
-                this->wsJson["junked"] = true;
-                break; // interrupt, send json
+            this->wsJson.clear();
+            JsonObject dataObj = this->wsJson["data"].to<JsonObject>();
+            size_t entries     = 0;
+
+            while (it != data.end()) {
+                if (entries > 100) { // ~1.5kB junks
+                    this->wsJson["junked"] = true;
+                    break; // interrupt, send json
+                }
+
+                const auto& [topic, point] = *it;
+
+                String idKey = String(topic.index);
+                if (topic.category == static_cast<uint8_t>(DataManagement::SubscriptionTopic::Category::InverterSum))
+                    idKey = "total";
+
+                JsonArray idArray;
+                if (dataObj[idKey].isNull())
+                    idArray = dataObj[idKey].to<JsonArray>();
+                else
+                    idArray = dataObj[idKey].as<JsonArray>();
+
+                JsonArray e = idArray.add<JsonArray>();
+                e.add(topic.field);
+                e.add(topic.subCategory);
+                e.add(round(point.value * 1000) / 1000.0);
+
+                if ((topic.field == static_cast<uint8_t>(AhoyLib::InverterField::MaxTemperature)) ||
+                    (topic.field == static_cast<uint8_t>(AhoyLib::InverterField::MaxPower)) ||
+                    (topic.field == static_cast<uint8_t>(AhoyLib::InverterField::LastHeartbeat))) {
+                    e.add(point.lastChangeTimestamp);
+                }
+
+                ++entries;
+                ++it;
             }
+            addRadioQuality(this->wsJson.as<JsonObject>(), this->sys);
+            yield();
 
-            const auto& [topic, point] = *it;
-
-            String idKey = String(topic.index);
-            if (topic.category == static_cast<uint8_t>(DataManagement::SubscriptionTopic::Category::InverterSum))
-                idKey = "total";
-
-            JsonArray idArray;
-            if (dataObj[idKey].isNull())
-                idArray = dataObj[idKey].to<JsonArray>();
-            else
-                idArray = dataObj[idKey].as<JsonArray>();
-
-            JsonArray e = idArray.add<JsonArray>();
-            e.add(topic.field);
-            e.add(topic.subCategory);
-            e.add(round(point.value * 1000) / 1000.0);
-
-            if ((topic.field == static_cast<uint8_t>(AhoyLib::InverterField::MaxTemperature)) ||
-                (topic.field == static_cast<uint8_t>(AhoyLib::InverterField::MaxPower)) ||
-                (topic.field == static_cast<uint8_t>(AhoyLib::InverterField::LastHeartbeat))) {
-                e.add(point.lastChangeTimestamp);
-            }
-
-            ++entries;
-            ++it;
+            sendSubscriber(WebsocketType::Live);
         }
-        addRadioQuality(this->wsJson.as<JsonObject>(), this->sys);
-        yield();
-
-        sendSubscriber(WebsocketType::Live);
     }
 
-#if defined(ENABLE_PLUGIN_ZEROEXPORT)
+#if defined(ENABLE_PLUGIN_ZEROEXPORT) && ENABLE_MQTT
     payloadEventZeroExport();
 #endif
 }
@@ -551,10 +553,17 @@ void WebSocket::historyEvent(HistoryData::StorageType type) {
 #endif
 
 bool WebSocket::addSubscriber(WebsocketType type, uint32_t clientId) {
-    if (std::any_of(subscribers.begin(), subscribers.end(),
-                    [clientId](const auto& pair) { return pair.second == clientId; })) {
+    const auto exists = std::any_of(
+        subscribers.begin(),
+        subscribers.end(),
+        [type, clientId](const auto& subscriber) {
+            return subscriber.first == type &&
+                   subscriber.second == clientId;
+        }
+    );
+
+    if (exists)
         return false;
-    }
 
     subscribers.emplace_back(type, clientId);
     this->ws.text(clientId, "{}");
@@ -573,10 +582,10 @@ bool WebSocket::hasSubscriber(WebsocketType type) const {
 }
 
 void WebSocket::sendSubscriber(WebsocketType sendType){
-    String json;
-    serializeJson(this->wsJson, json);
+    String payload;
+    serializeJson(this->wsJson, payload);
     for (const auto& [type, clientId] : this->subscribers) {
         if (sendType == type)
-            this->ws.text(clientId, json);
+            this->ws.text(clientId, payload);
     }
 }
