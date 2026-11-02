@@ -106,7 +106,22 @@ void WebSocket::onEvent(AsyncWebSocket* server, AsyncWebSocketClient* client, Aw
         if (!error) {
             uint32_t clientId       = client->id();
             std::string_view wsType = json["type"].as<std::string_view>();
-            if (wsType == "console") {
+            if (wsType == "ws_status") {
+                JsonDocument status;
+                JsonArray clients = status["ws_clients"].to<JsonArray>();
+                uint16_t total = 0;
+                for (const auto& wsClient : this->ws.getClients()) {
+                    if (wsClient.status() != WS_CONNECTED)
+                        continue;
+                    ++total;
+                    if (total <= 16)
+                        clients.add(wsClient.remoteIP().toString());
+                }
+                status["ws_count"] = total;
+                String reply;
+                serializeJson(status, reply);
+                this->ws.text(clientId, reply);
+            } else if (wsType == "console") {
 #if defined(FEATURE_WEBSERIAL)
                 if(addSubscriber(WebsocketType::Console, clientId)) {
                     this->webSerial.activate();
