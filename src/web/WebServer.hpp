@@ -39,6 +39,8 @@ const char* const pinArgNames[] = {
 };
 
 class WebServer : public Component {
+    private: /* types */
+        static constexpr uint32_t MaxUptimeForLoginWithSerial = 5 * 60; // in minutes
    public:
         WebServer(IApp *app, HmSystem *sys, std::shared_ptr<HttpClientQueue> httpQueue);
 

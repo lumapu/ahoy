@@ -364,21 +364,32 @@ void WebServer::onLogin(AsyncWebServerRequest* request) {
     Log.verbose(DebugPrint::Function::Web, "onLogin");
 
     if (request->args() > 0) {
-        if (mConfig->sys.adminPwd.compare(request->arg("pwd").c_str()) == 0) {
-            mApp->unlock(request->client()->remoteIP().toString().c_str(), true);
-            request->redirect("/index");
-            return;
-        } else {
-            Inverter* iv = mSys->findInverterById(0);
-            if (nullptr != iv) {
-                String arg = request->arg("pwd");
-                arg.toLowerCase();
-                if (String(iv->info.serial.u64, HEX) == arg.c_str()) {
-                    mApp->unlock(request->client()->remoteIP().toString().c_str(), true);
-                    request->redirect("/index");
+        if(request->hasArg("pwd")) {
+            bool unlock = false;
+            if (mConfig->sys.adminPwd.compare(request->arg("pwd").c_str()) == 0)
+                unlock = true;
+            else {
+                if(Timer.getUptime() > MaxUptimeForLoginWithSerial) {
+                    request->redirect("/login?error=auth_failed");
                     return;
                 }
+
+                Inverter* iv = mSys->findInverterById(0);
+                if (nullptr != iv) {
+                    String arg = request->arg("pwd");
+                    arg.toLowerCase();
+                    if (String(iv->info.serial.u64, HEX) == arg.c_str())
+                        unlock = true;
+
+                }
             }
+
+            if(unlock) {
+                mApp->unlock(request->client()->remoteIP().toString().c_str(), true);
+                request->redirect("/index");
+            } else
+                request->redirect("/login?error=wrong_pwd");
+            return;
         }
     }
 

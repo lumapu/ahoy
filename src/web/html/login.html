@@ -27,11 +27,22 @@ Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
         }
 
         function login() {
+            const urlParams = new URLSearchParams(window.location.search)
+            const errorType = urlParams.get('error')
+            let passwordInfo = ""
+
+            if(errorType) {
+                passwordInfo = ml("div", { class: "row my-2" },
+                    ml("div", {class: "col"}, badge(false, (errorType === "wrong_pwd") ? "{#WRONG_PASSWORD}" : "{#LOGIN_WITH_SN_NOT_POSSIBLE}"))
+                )
+            }
+
             render(
                 ml("h2", {}, "Ahoy DTU - {#LOGIN}"),
+                passwordInfo,
                 ml("div", { class: "row my-2" }, ml("div", { class: "col" }, inputPwd({ id: "pwd", name: "pwd", autofocus: true }))),
                 ml("div", { class: "row my-2" }, ml("div", { class: "col flex" }, ml("input", { class: "grow", type: "submit", value: "{#LOGIN}" }))),
-                ml("div", { class: "row mt-5" }, ml("div", { class: "col" }, ml("input", { type: "button", value: decode("{#LOST_PWD}"), onclick: lostPwd })))
+                ml("div", { class: "row mt-4" }, ml("div", { class: "col" }, ml("input", { type: "button", value: decode("{#LOST_PWD}"), onclick: lostPwd })))
             )
         }
 
