@@ -770,6 +770,15 @@ Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
                                 ["{#I2C_PIN_SCL}", select("i2c_pinSCL", o.i2c.pinSCL, getPins()), undefined, undefined, undefined, "{#I2C_HELP_SCL}"],
                                 ["{#I2C_PIN_SDA}", select("i2c_pinSDA", o.i2c.pinSDA, getPins()), undefined, undefined, undefined, "{#I2C_HELP_SDA}"],
                                 ["{#I2C_FREQ}", select("i2c_freq", o.i2c.freq, i2c_freqs), undefined, undefined, undefined, "{#I2C_HELP_FREQ}"],
+                                ["", ml("div", { id: "i2c_status_box", class: "row hide", style: "border: 1px solid var(--border); border-radius: 6px; padding: 8px 12px; margin: 8px 0" }, [
+                                    ml("div", { class: "col-4 col-sm-12 a-c hide i2c-oled" }, "{#I2C_DISPLAY_STATUS}"),
+                                    ml("div", { id: "i2c_display_status", class: "col-8 col-sm-12 my-2 hide i2c-oled" }, ""),
+                                    /*IF_ENABLE_UTIL_RTC*/
+                                    ml("div", { class: "col-4 col-sm-12 a-c hide i2c-rtc" }, "{#I2C_RTC_STATUS}"),
+                                    ml("div", { id: "i2c_rtc_status", class: "col-8 col-sm-12 my-2 hide i2c-rtc" }, ""),
+                                    /*ENDIF_ENABLE_UTIL_RTC*/
+                                ]), "", "col-12", false],
+
                                 // /*IF_ENABLE_UTIL_RTC*/
                                 // ["{#I2C_RTC_ENABLE}", checkbox("i2c_rtc_en", "", o.i2c_rtc.en), ...cbClass],
                                 // /*ENDIF_ENABLE_UTIL_RTC*/
@@ -1079,11 +1088,47 @@ Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
             )
         }
 
+        /*IF_ENABLE_UTIL_I2C*/
+        function refreshI2cStatus() {
+            const rtc = document.getElementById("i2c_rtc_status")
+            const oled = document.getElementById("i2c_display_status")
+            const statusBox = document.getElementById("i2c_status_box")
+            if (statusBox) statusBox.classList.add("hide")
+            for (const e of document.getElementsByClassName("i2c-rtc")) e.classList.add("hide")
+            for (const e of document.getElementsByClassName("i2c-oled")) e.classList.add("hide")
+            getAjax("/api/i2c/status", (o) => {
+                if (!o || curPage != "i2c") return
+                const addresses = []
+                if (o.display_3c) addresses.push("0x3C")
+                if (o.display_3d) addresses.push("0x3D")
+                if (oled && addresses.length) {
+                    oled.textContent = addresses.join(", ")
+                    for (const e of document.getElementsByClassName("i2c-oled")) e.classList.remove("hide")
+                    if (statusBox) statusBox.classList.remove("hide")
+                }
+                /*IF_ENABLE_UTIL_RTC*/
+                if (rtc && o.available) {
+                    const d = new Date(o.timestamp * 1000)
+                    const time = isNaN(d.getTime()) ? "{#I2C_RTC_INVALID_TIME}" : d.toISOString().replace("T", " ").slice(0, 19) + " UTC"
+                    rtc.textContent = "I2C 0x68 | " + (o.lost_power ? "{#I2C_RTC_OSC_STOPPED}" : "{#I2C_RTC_OSC_OK}") +
+                        " | " + time + " | " + Number(o.temperature).toFixed(2) + " °C" +
+                        " | {#I2C_RTC_EEPROM} 0x57: " + (o.eeprom ? "{#I2C_RTC_DETECTED}" : "{#I2C_RTC_NOT_FOUND}")
+                    for (const e of document.getElementsByClassName("i2c-rtc")) e.classList.remove("hide")
+                    if (statusBox) statusBox.classList.remove("hide")
+                }
+                /*ENDIF_ENABLE_UTIL_RTC*/
+            })
+        }
+        /*ENDIF_ENABLE_UTIL_I2C*/
+
         function subMenu(sel) {
             if (undefined === sel) {
                 sel = document.getElementById("mobilesel").value
             }
             curPage = sel
+            /*IF_ENABLE_UTIL_I2C*/
+            if (sel == "i2c") refreshI2cStatus()
+            /*ENDIF_ENABLE_UTIL_I2C*/
             for (let e of document.getElementsByClassName("cfg")) {
                 setHide(e.id, (("cfg_" + sel) != e.id))
             }

@@ -2194,3 +2194,44 @@ ZE_HELP_IV_TURNOFF:
   en: 'Allows zero-export control to switch off this inverter when its shutdown condition is met.'
   fr: 'Autorise la régulation zéro injection à arrêter cet onduleur si la condition d’arrêt est remplie.'
   nl: 'Staat toe dat de nul-invoedingsregeling deze omvormer uitschakelt zodra aan de uitschakelvoorwaarde is voldaan.'
+
+I2C_RTC_STATUS:
+  en: RTC DS3231
+  de: RTC DS3231
+  fr: RTC DS3231
+  nl: RTC DS3231
+I2C_RTC_INVALID_TIME:
+  en: invalid time
+  de: ungültige Zeit
+  fr: heure invalide
+  nl: ongeldige tijd
+I2C_RTC_OSC_STOPPED:
+  en: oscillator stopped
+  de: Oszillator gestoppt
+  fr: oscillateur arrêté
+  nl: oscillator gestopt
+I2C_RTC_OSC_OK:
+  en: oscillator OK
+  de: Oszillator OK
+  fr: oscillateur OK
+  nl: oscillator OK
+I2C_RTC_EEPROM:
+  en: EEPROM
+  de: EEPROM
+  fr: EEPROM
+  nl: EEPROM
+I2C_RTC_DETECTED:
+  en: detected
+  de: erkannt
+  fr: détectée
+  nl: gedetecteerd
+I2C_RTC_NOT_FOUND:
+  en: not found
+  de: nicht gefunden
+  fr: non détectée
+  nl: niet gevonden
+I2C_DISPLAY_STATUS:
+  en: OLED display (I2C)
+  de: OLED-Display (I2C)
+  fr: Écran OLED (I2C)
+  nl: OLED-display (I2C)
