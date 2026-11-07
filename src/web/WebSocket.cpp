@@ -141,9 +141,11 @@ void WebSocket::onEvent(AsyncWebSocket* server, AsyncWebSocketClient* client, Aw
                 if (!json["cmd"].isNull()) {
                     std::string_view cmd = json["cmd"].as<std::string_view>();
                     if (cmd == "reboot") {
-                        uint32_t closeId = client->id();
-                        Timer.once([this, closeId]() { this->ws.close(closeId); }, 0, "ws close");
-                        this->app->setRebootFlag();
+                        if (!this->app->isProtected(client->remoteIP().toString().c_str(), "", true)) {
+                            uint32_t closeId = client->id();
+                            Timer.once([this, closeId]() { this->ws.close(closeId); }, 0, "ws close");
+                            this->app->setRebootFlag();
+                        }
                     } else if (cmd.substr(0, 5) == "catch") {
                         uint8_t id   = cmd[5] - '0';
                         Inverter* iv = this->sys->findInverterById(id);
@@ -160,9 +162,11 @@ void WebSocket::onEvent(AsyncWebSocket* server, AsyncWebSocketClient* client, Aw
                 if(addSubscriber(WebsocketType::Dashboard, clientId))
                     Timer.once([this]() { this->dashboardSubscriber.getAllData(); }, 0, "web dash"); // asynchronous trigger
             } else if (wsType == "reboot") {
-                uint32_t closeId = client->id();
-                Timer.once([this, closeId]() { this->ws.close(closeId); }, 0, "ws close");
-                this->app->setRebootFlag();
+                if (!this->app->isProtected(client->remoteIP().toString().c_str(), "", true)) {
+                    uint32_t closeId = client->id();
+                    Timer.once([this, closeId]() { this->ws.close(closeId); }, 0, "ws close");
+                    this->app->setRebootFlag();
+                }
             } else if (wsType == "update") {
                 if(addSubscriber(WebsocketType::Update, clientId)) {
                     std::string updateUrl = json["url"].as<std::string>();

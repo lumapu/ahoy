@@ -488,6 +488,10 @@ void WebServer::showNotFound(AsyncWebServerRequest* request) {
 }
 
 void WebServer::onReboot(AsyncWebServerRequest* request) {
+    if (CHECK_MASK(mConfig->sys.protectionMask, SettingSystem::ProtectionMaskSystem))
+        if (checkProtection(request))
+            return;
+
     mApp->setRebootFlag();
     AsyncWebServerResponse* response =
         beginResponse(request, 200, F("text/html; charset=UTF-8"), system_html, system_html_len);

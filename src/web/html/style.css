@@ -521,7 +521,7 @@ label.checkbox.console {
   background-color:#ffc107;
 }
 .badge-error {
-  color:var(--fg2);
+  color: #fff;
   background-color:#dc3545;
 }
 .badge-dis {
@@ -530,7 +530,7 @@ label.checkbox.console {
 }
 .badge {
   display:inline-block;
-  padding:.3em .75em;
+  padding:.25rem;
   font-size:85%;
   font-weight:700;
   vertical-align:baseline;
