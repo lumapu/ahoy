@@ -101,6 +101,13 @@ Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
 
                 if (state.ivList.length > 1)
                     totals()
+                else if(state.ivList.length == 0) {
+                    document.getElementById("total").replaceChildren(
+                        ml("div", {class: "row"}, ml("div", {class: "col"}, ml("h2", {}, "{#NO_INVERTER_CONFIGURED}"))),
+                        ml("div", {class: "row"}, ml("div", {class: "col"}, ml("a", {href: "/setup"}, "{#GO_TO_CONFIGURATION}")))
+                    )
+                } else
+                    document.getElementById("total").replaceChildren("")
             }
         }
 

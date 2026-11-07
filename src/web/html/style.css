@@ -437,6 +437,9 @@ label.checkbox.console {
   margin-bottom:0 !important;
   align-self:center;
 }
+.wizard label.checkbox {
+  padding-left: 1rem;
+}
 #modal .checkbox {
   padding-right: 0;
 }
@@ -510,7 +513,7 @@ label.checkbox.console {
   width:calc(100% - 18px);
 }
 .badge-success {
-  color:#fff;
+  color: var(--fg2);
   background-color:#28a745;
 }
 .badge-warning {
@@ -518,8 +521,12 @@ label.checkbox.console {
   background-color:#ffc107;
 }
 .badge-error {
-  color:#fff;
+  color:var(--fg2);
   background-color:#dc3545;
+}
+.badge-dis {
+    color: var(--fg2);
+    background-color: var(--head-off);
 }
 .badge {
   display:inline-block;

@@ -129,10 +129,10 @@ AHOY_ACCESSIBLE:
   fr: 'Ahoy est joignable &aacute; cette adresse IP:'
   nl: 'Ahoy is bereikbaar op dit IP adres:'
 DTU_PASSWORD:
-  en: DTU Password (min 8 characters)
-  de: DTU Passwort (min 8 Zeichen)
-  fr: Mot de passe DTU (min 8 caract&egrave;res)
-  nl: DTU Wachtwoord (min 8 karakters)
+  en: DTU Password (optional)
+  de: DTU Passwort (optional)
+  fr: Mot de passe DTU (optionnel)
+  nl: DTU-wachtwoord (optioneel)
 PASSWORD:
   en: Password
   de: Passwort
