@@ -328,3 +328,13 @@ GO_TO_CONFIGURATION:
   de: "Wechselrichter einrichten"
   fr: "Aller &agrave; la configuration de l'onduleur"
   nl: "Ga naar omvormerconfiguratie"
+ALARM_MESSAGES:
+  en: messages
+  de: Meldungen
+  fr: messages
+  nl: meldingen
+ALARM_LAST:
+  en: Last
+  de: Zuletzt
+  fr: Derni&egrave;re
+  nl: Laatst

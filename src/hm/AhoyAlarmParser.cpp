@@ -10,14 +10,14 @@
 void AhoyAlarmParser::parseAlarmLog(const uint8_t* pyld, uint16_t len, AlarmCallback cb) {
     uint8_t idx = 1;
     uint16_t startOff = 2;
-    while(startOff < len) {
+    while(startOff + AhoyLib::AlarmDataLogEntryLength <= len) {
         uint16_t wCode = ((uint16_t)pyld[startOff]) << 8 | pyld[startOff+1];
         uint32_t startTimeOffset = 0, endTimeOffset = 0;
         uint32_t start, endTime;
 
         // check if is AM or PM
         startTimeOffset = ((wCode >> 13) & 0x01) * 12 * 60 * 60;
-        if (((wCode >> 12) & 0x03) != 0)
+        if (((wCode >> 12) & 0x01) != 0)
             endTimeOffset = 12 * 60 * 60;
 
         start = (((uint16_t)pyld[startOff + 4] << 8) | ((uint16_t)pyld[startOff + 5])) + startTimeOffset;
@@ -26,7 +26,8 @@ void AhoyAlarmParser::parseAlarmLog(const uint8_t* pyld, uint16_t len, AlarmCall
         // Bits 12/13 of wCode are AM/PM flags. The actual alarm/event ID
         // occupies the lower 12 bits.
         const uint16_t alarmCode = wCode & 0x0FFF;
-        cb(AlarmEntry(0, alarmCode, start, endTime));
+        uint16_t seqIdx = ((uint16_t)pyld[startOff + 2] << 8) | pyld[startOff + 3];
+        cb(AlarmEntry(0, alarmCode, start, endTime, seqIdx));
 
         idx++;
         startOff = 2 + idx * AhoyLib::AlarmDataLogEntryLength;

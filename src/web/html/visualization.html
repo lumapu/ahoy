@@ -624,33 +624,57 @@ Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
         }
 
         function parseIvAlarm(o) {
-            const html = []
             const offs = new Date().getTimezoneOffset() * -60
-            html.push(
-                ml("div", { class: "row" }, [
-                    ml("div", { class: "col-1" }, ml("strong", {}, "#")),
-                    ml("div", { class: "col-5 col-sm-4" }, ml("strong", {}, "{#EVENT}")),
-                    ml("div", { class: "col-2" }, ml("strong", {}, "Code")),
-                    ml("div", { class: "col-2 col-sm-3" }, ml("strong", {}, "Start")),
-                    ml("div", { class: "col-2" }, ml("strong", {}, "{#END}"))
-                ])
-            )
+            const formatTime = (ts) => ts ? toIsoTimeStr(new Date((ts + offs) * 1000)) : "-"
+            const sorted = o.alarm.filter(a => a.code != 0).sort((a, b) =>
+                (a.seqIdx ?? 0) - (b.seqIdx ?? 0))
+            const groups = []
+            for (const a of sorted) {
+                const last = groups[groups.length - 1]
+                if (last && last[0].code === a.code)
+                    last.push(a)
+                else
+                    groups.push([a])
+            }
 
-            for (let a of o.alarm) {
-                if (a.code != 0) {
-                    html.push(
-                        ml("div", { class: "row mt-3" }, [
-                            ml("div", { class: "col-1" }, String(a.id)),
-                            ml("div", { class: "col-5 col-sm-4" }, String(a.str)),
-                            ml("div", { class: "col-2" }, String(a.code)),
-                            ml("div", { class: "col-2 col-sm-3" }, String(toIsoTimeStr(new Date((a.start + offs) * 1000)))),
-                            ml("div", { class: "col-2" }, (a.end == 0) ? "-" : String(toIsoTimeStr(new Date((a.end + offs) * 1000))))
-                        ])
-                    )
+            const html = [ml("div", { class: "row" }, [
+                ml("div", { class: "col-1" }, ml("strong", {}, "#")),
+                ml("div", { class: "col-6 col-sm-4" }, ml("strong", {}, "{#EVENT}")),
+                ml("div", { class: "col-1 col-sm-2" }, ml("strong", {}, "Code")),
+                ml("div", { class: "col-2 col-sm-3" }, ml("strong", {}, "Start")),
+                ml("div", { class: "col-2" }, ml("strong", {}, "{#END}"))
+            ])]
+            const row = (a, name) => ml("div", { class: "row mt-3" }, [
+                ml("div", { class: "col-1" }, String(a.seqIdx ?? "-")),
+                ml("div", { class: "col-6 col-sm-4" }, name || String(a.str)),
+                ml("div", { class: "col-1 col-sm-2" }, String(a.code)),
+                ml("div", { class: "col-2 col-sm-3" }, formatTime(a.start)),
+                ml("div", { class: "col-2" }, formatTime(a.end))
+            ])
+
+            for (const alarms of groups) {
+                const latest = alarms[0]
+                if (alarms.length === 1) {
+                    html.push(row(latest))
+                } else {
+                    html.push(ml("details", { class: "alarm-group" }, [
+                        ml("summary", { class: "row mt-3" }, [
+                            ml("div", { class: "col-1" }, String(latest.seqIdx ?? "-")),
+                            ml("div", { class: "col-6 col-sm-4" }, [
+                                ml("span", { class: "alarm-toggle" }, String(latest.str)),
+                                ml("span", { class: "fs-9" }, ` (${alarms.length} {#ALARM_MESSAGES})`)
+                            ]),
+                            ml("div", { class: "col-1 col-sm-2" }, String(latest.code)),
+                            ml("div", { class: "col-2 col-sm-3" }, formatTime(latest.start)),
+                            ml("div", { class: "col-2" }, formatTime(latest.end))
+                        ]),
+                        ...alarms.slice(1).map(a => row(a))
+                    ]))
                 }
             }
             modal("{#ALARMS_MODAL}: " + o.iv_name, ml("div", {}, html))
         }
+
     </script>
 </body>
 
