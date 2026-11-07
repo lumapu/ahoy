@@ -363,34 +363,33 @@ void WebServer::onIndex(AsyncWebServerRequest* request, bool checkAp) {
 void WebServer::onLogin(AsyncWebServerRequest* request) {
     Log.verbose(DebugPrint::Function::Web, "onLogin");
 
-    if (request->args() > 0) {
-        if(request->hasArg("pwd")) {
-            bool unlock = false;
-            if (mConfig->sys.adminPwd.compare(request->arg("pwd").c_str()) == 0)
-                unlock = true;
-            else {
-                if(Timer.getUptime() > MaxUptimeForLoginWithSerial) {
-                    request->redirect("/login?error=auth_failed");
-                    return;
-                }
+    if (request->args() > 0 && request->hasArg("pwd")) {
+        String pwdArg = request->arg("pwd");
+        bool unlock = false;
 
-                Inverter* iv = mSys->findInverterById(0);
-                if (nullptr != iv) {
-                    String arg = request->arg("pwd");
-                    arg.toLowerCase();
-                    if (String(iv->info.serial.u64, HEX) == arg.c_str())
-                        unlock = true;
-
+        if (mConfig->sys.adminPwd.compare(pwdArg.c_str()) == 0)
+            unlock = true;
+        else {
+            Inverter* iv = mSys->findInverterById(0);
+            if (iv) {
+                pwdArg.toLowerCase();
+                if (String(iv->info.serial.u64, HEX) == pwdArg.c_str()) {
+                    if (Timer.getUptime() > MaxUptimeForLoginWithSerial) {
+                        request->redirect("/login?error=auth_failed");
+                        return;
+                    }
+                    unlock = true;
                 }
             }
-
-            if(unlock) {
-                mApp->unlock(request->client()->remoteIP().toString().c_str(), true);
-                request->redirect("/index");
-            } else
-                request->redirect("/login?error=wrong_pwd");
-            return;
         }
+
+        if (unlock) {
+            mApp->unlock(request->client()->remoteIP().toString().c_str(), true);
+            request->redirect("/index");
+        } else
+            request->redirect("/login?error=wrong_pwd");
+
+        return;
     }
 
     AsyncWebServerResponse* response =
