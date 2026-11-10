@@ -60,7 +60,7 @@ class PubMqttDiscovery {
 
     private:
         void sendSystemConfig(const std::string& devName, const std::string& mqttTopic);
-        void sendPowerLimitConfig(const std::string devName, const std::string& mqttTopic, Inverter* iv, bool slider);
+        void sendPowerLimitConfig(const std::string devName, const std::string& mqttTopic, Inverter* iv);
         void sendButtonConfig(Inverter* iv, const std::string& mqttTopic, const char* cmd, const char* payload);
         void sendSwitchConfig(Inverter* iv, const std::string& mqttTopic, const char* cmd);
         const char* fieldToDeviceClass(const AhoyLib::InverterField& field);
