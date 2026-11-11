@@ -106,7 +106,22 @@ void WebSocket::onEvent(AsyncWebSocket* server, AsyncWebSocketClient* client, Aw
         if (!error) {
             uint32_t clientId       = client->id();
             std::string_view wsType = json["type"].as<std::string_view>();
-            if (wsType == "console") {
+            if (wsType == "ws_status") {
+                JsonDocument status;
+                JsonArray clients = status["ws_clients"].to<JsonArray>();
+                uint16_t total = 0;
+                for (const auto& wsClient : this->ws.getClients()) {
+                    if (wsClient.status() != WS_CONNECTED)
+                        continue;
+                    ++total;
+                    if (total <= 16)
+                        clients.add(wsClient.remoteIP().toString());
+                }
+                status["ws_count"] = total;
+                String reply;
+                serializeJson(status, reply);
+                this->ws.text(clientId, reply);
+            } else if (wsType == "console") {
 #if defined(FEATURE_WEBSERIAL)
                 if(addSubscriber(WebsocketType::Console, clientId)) {
                     this->webSerial.activate();
@@ -126,9 +141,11 @@ void WebSocket::onEvent(AsyncWebSocket* server, AsyncWebSocketClient* client, Aw
                 if (!json["cmd"].isNull()) {
                     std::string_view cmd = json["cmd"].as<std::string_view>();
                     if (cmd == "reboot") {
-                        uint32_t closeId = client->id();
-                        Timer.once([this, closeId]() { this->ws.close(closeId); }, 0, "ws close");
-                        this->app->setRebootFlag();
+                        if (!this->app->isProtected(client->remoteIP().toString().c_str(), "", true)) {
+                            uint32_t closeId = client->id();
+                            Timer.once([this, closeId]() { this->ws.close(closeId); }, 0, "ws close");
+                            this->app->setRebootFlag();
+                        }
                     } else if (cmd.substr(0, 5) == "catch") {
                         uint8_t id   = cmd[5] - '0';
                         Inverter* iv = this->sys->findInverterById(id);
@@ -145,9 +162,11 @@ void WebSocket::onEvent(AsyncWebSocket* server, AsyncWebSocketClient* client, Aw
                 if(addSubscriber(WebsocketType::Dashboard, clientId))
                     Timer.once([this]() { this->dashboardSubscriber.getAllData(); }, 0, "web dash"); // asynchronous trigger
             } else if (wsType == "reboot") {
-                uint32_t closeId = client->id();
-                Timer.once([this, closeId]() { this->ws.close(closeId); }, 0, "ws close");
-                this->app->setRebootFlag();
+                if (!this->app->isProtected(client->remoteIP().toString().c_str(), "", true)) {
+                    uint32_t closeId = client->id();
+                    Timer.once([this, closeId]() { this->ws.close(closeId); }, 0, "ws close");
+                    this->app->setRebootFlag();
+                }
             } else if (wsType == "update") {
                 if(addSubscriber(WebsocketType::Update, clientId)) {
                     std::string updateUrl = json["url"].as<std::string>();

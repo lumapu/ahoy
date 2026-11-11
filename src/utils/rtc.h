@@ -25,6 +25,7 @@ class RTC {
         bool setTime(const struct tm *timeinfo);
         float getTemperature();
         bool isAvailable() const;
+        bool readDiagnostics(uint32_t& timestamp, float& temperature, bool& lostPower, bool& eepromFound);
     private:
         RTC_DS3231 _rtc;
         bool useRtc = false;

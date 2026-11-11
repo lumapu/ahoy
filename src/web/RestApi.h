@@ -21,6 +21,12 @@
 #include "hm/AhoyAlarmParser.hpp"
 #include "utils/helper.h"
 #include "utils/Scheduler.hpp"
+#if defined(ENABLE_UTIL_RTC)
+#include "utils/rtc.h"
+#endif
+#if defined(ENABLE_UTIL_I2C)
+#include "utils/i2c.h"
+#endif
 #if defined(ESP32)
 #include "utils/SpiPatcher.h"
 #endif
@@ -150,6 +156,32 @@ class RestApi {
             #endif
             #if defined(ENABLE_PLUGIN_CASHFLOW)
             else if(path == "cashflow") getCashflow(request, root);
+            #endif
+            #if defined(ENABLE_UTIL_I2C)
+            else if(path == "i2c/status") {
+                root["display_3c"] = false;
+                root["display_3d"] = false;
+                if (I2C::instance().isInitialized() && I2C::instance().lock(pdMS_TO_TICKS(200))) {
+                    Wire.beginTransmission(0x3C);
+                    root["display_3c"] = (Wire.endTransmission() == 0);
+                    Wire.beginTransmission(0x3D);
+                    root["display_3d"] = (Wire.endTransmission() == 0);
+                    I2C::instance().unlock();
+                }
+                #if defined(ENABLE_UTIL_RTC)
+                uint32_t timestamp = 0;
+                float temperature = 0;
+                bool lostPower = false, eepromFound = false;
+                const bool available = RTC::instance().readDiagnostics(timestamp, temperature, lostPower, eepromFound);
+                root["available"] = available;
+                if (available) {
+                    root["timestamp"] = timestamp;
+                    root["temperature"] = temperature;
+                    root["lost_power"] = lostPower;
+                    root["eeprom"] = eepromFound;
+                }
+                #endif
+            }
             #endif
             else if(path == "setup/getip") getIp(root);
             else {
@@ -633,6 +665,7 @@ class RestApi {
 
                 alarm[arrIdx][F("id")]    = iv->lastAlarm[pos].id;
                 alarm[arrIdx][F("code")]  = iv->lastAlarm[pos].code;
+                alarm[arrIdx][F("seqIdx")] = iv->lastAlarm[pos].seqIdx;
                 alarm[arrIdx][F("str")]   = AhoyAlarmParser::getAlarmStr(iv->lastAlarm[pos].code, iv->getGeneration());
                 alarm[arrIdx][F("start")] = iv->lastAlarm[pos].start;
                 alarm[arrIdx][F("end")]   = iv->lastAlarm[pos].end;

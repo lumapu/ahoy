@@ -88,6 +88,11 @@ const iconExternal = [
     "M9 5.5a3 3 0 0 0-2.83 4h1.098A2 2 0 0 1 9 6.5h3a2 2 0 1 1 0 4h-1.535a4 4 0 0 1-.82 1H12a3 3 0 1 0 0-6z"
 ]
 
+const iconWebSocket = [
+    "M8 2.5a1.5 1.5 0 1 1 0 3a1.5 1.5 0 0 1 0-3m-4.5 8a1.5 1.5 0 1 1 0 3a1.5 1.5 0 0 1 0-3m9 0a1.5 1.5 0 1 1 0 3a1.5 1.5 0 0 1 0-3",
+    "M7.5 5.25v2.1L5.28 9.02a.5.5 0 1 0 .44.9L8 8.79l2.28 1.13a.5.5 0 0 0 .44-.9L8.5 7.35v-2.1a.5.5 0 0 0-1 0"
+]
+
 const iconLogin = [
     "M6 3.5a.5.5 0 0 1 .5-.5h8a.5.5 0 0 1 .5.5v9a.5.5 0 0 1-.5.5h-8a.5.5 0 0 1-.5-.5v-2a.5.5 0 0 0-1 0v2A1.5 1.5 0 0 0 6.5 14h8a1.5 1.5 0 0 0 1.5-1.5v-9A1.5 1.5 0 0 0 14.5 2h-8A1.5 1.5 0 0 0 5 3.5v2a.5.5 0 0 0 1 0z",
     "M11.854 8.354a.5.5 0 0 0 0-.708l-3-3a.5.5 0 1 0-.708.708L10.293 7.5H1.5a.5.5 0 0 0 0 1h8.793l-2.147 2.146a.5.5 0 0 0 .708.708z"
@@ -358,6 +363,10 @@ function pageSettings(obj, title) {
     setStatus("net", icon, state, obj.wired ? "Ethernet" : "WiFi " + obj.wifi_rssi + " dBm")
     setupRadioIcons(obj.radio_nrf_enabled, obj.radio_cmt_enabled)
     updateRadioStatus(obj.radio)
+    setTimeout(() => {
+        if (!window.ahoyHasWebSocket)
+            initWebSocket({ type: "ws_status" })
+    }, 0)
     setStatus("theme", iconTheme, "", obj.dark ? "Bright mode" : "Dark mode")
     document.getElementById("st_theme").onclick = () => {
         document.cookie = "theme=" + (obj.dark ? "bright" : "dark") + ";path=/;max-age=31536000"
@@ -404,6 +413,21 @@ function setupRadioIcons(nrfEnabled, cmtEnabled) {
         for (const id of ["nrf", "cmt"])
             if (document.getElementById("st_" + id))
                 bar.insertBefore(document.getElementById("st_" + id), net)
+}
+
+function updateWebSocketStatus(count, clients) {
+    if (!Number.isInteger(count) || !Array.isArray(clients)) return
+    setStatus("ws", iconWebSocket, "radio-quality")
+    const el = document.getElementById("st_ws")
+    if (!el) return
+    el.appendChild(ml("span", { class: "ws-number" }, String(count)))
+    const tip = "{#WS_CONNECTIONS}: " + count + (clients.length ? "\n" + clients.join("\n") : "") + (count > clients.length ? "\n…" : "")
+    el.dataset.tip = tip
+    el.setAttribute("aria-label", tip)
+    el.removeAttribute("title")
+    el.tabIndex = 0
+    const net = document.getElementById("st_net")
+    if (net) el.parentNode.insertBefore(el, net)
 }
 
 function updateRadioStatus(counters) {
@@ -893,11 +917,13 @@ function decode(t) {
 }
 
 function initWebSocket(o, cbMsg, cbOpen, debug = false) {
+    window.ahoyHasWebSocket = true
     let socket = null
     let reconnectTimer = null
     let reconnectMsgShown = false
     let stableChecks = 0
     let lossTimer = null
+    let statusTimer = null
 
     function connect() {
         socket = new WebSocket("ws://" + window.location.host + "/ws")
@@ -911,6 +937,10 @@ function initWebSocket(o, cbMsg, cbOpen, debug = false) {
             }
 
             socket.send(JSON.stringify(o))
+            if (o.type !== "ws_status") socket.send('{"type":"ws_status"}')
+            statusTimer = setInterval(() => {
+                if (socket.readyState === WebSocket.OPEN) socket.send('{"type":"ws_status"}')
+            }, 10000)
 
             // Wait for first valid message to confirm it's really alive
             const confirmTimeout = setTimeout(() => {
@@ -925,10 +955,21 @@ function initWebSocket(o, cbMsg, cbOpen, debug = false) {
         }
 
         socket.onmessage = (e) => {
+            if (typeof e.data === "string" && e.data.startsWith('{') && e.data.includes('"ws_count"')) {
+                try {
+                    const value = JSON.parse(e.data)
+                    if (value.ws_count !== undefined) {
+                        updateWebSocketStatus(value.ws_count, value.ws_clients)
+                        return
+                    }
+                } catch (error) { }
+            }
             if (cbMsg) cbMsg(e)
         }
 
         socket.onclose = () => {
+            if (statusTimer) clearInterval(statusTimer)
+            statusTimer = null
             scheduleReconnect()
         }
 

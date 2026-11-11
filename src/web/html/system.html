@@ -106,7 +106,7 @@ Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
                     sysRow("DTU {#RADIO} ID", obj.radioNrf.sn)
                 ]
             } else
-                lines = [sysRow("NRF24L01", badge(false, "{#NOT} {#ENABLED}"))]
+                lines = [sysRow("NRF24L01", badge(false, "{#NOT} {#ENABLED}", "dis"))]
 
             /*IF_ESP32*/
             if (obj.radioCmt.en) {
@@ -116,7 +116,7 @@ Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
                     sysRow("DTU {#RADIO} ID", obj.radioCmt.sn)
                 ];
             } else
-                cmt = [sysRow("CMT2300A", badge(false, "{#NOT} {#ENABLED}"))];
+                cmt = [sysRow("CMT2300A", badge(false, "{#NOT} {#ENABLED}", "dis"))];
 
             return ml("div", {}, [
                 ml("h2", {}, "{#RADIO} NRF24"),
@@ -160,7 +160,7 @@ Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
                 sysRow("{#LOG_SYSSERVER_PORT}", String(obj.port)),
                 sysRow("{#LOG_SYSSERVER_HOSTNAME}", obj.hostname)
             ] : [
-                sysRow("{#SYSSERVER}", badge(false, "{#NOT} {#ENABLED}"))
+                sysRow("{#SYSSERVER}", badge(false, "{#NOT} {#ENABLED}", "dis"))
             ];
 
             return ml("div", {}, [
@@ -177,7 +177,7 @@ Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
                 sysRow("{#CONNECTED}", badge(obj.con, obj.con ? "{#TRUE}" : "{#FALSE}")),
                 sysRow("IP {#ADDRESS}", obj.ip)
             ] : [
-                sysRow("Interface", badge(false, "{#NOT} {#ENABLED}"))
+                sysRow("Interface", badge(false, "{#NOT} {#ENABLED}", "dis"))
             ];
 
             return ml("div", {}, [
@@ -218,7 +218,7 @@ Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
                 ]
 
             } else
-                lines = [sysRow("{#ENABLED}", badge(false, "{#FALSE}"))]
+                lines = [sysRow("{#ENABLED}", badge(false, "{#FALSE}", "dis"))]
 
             return ml("div", {}, [
                 ml("h2", {}, "MQTT"),

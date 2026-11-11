@@ -111,6 +111,9 @@ AhoyInverterInfo::AhoyInverterInfo(const HmSerial &serial)
         this->numCh = 4;
     }
 
+    if((this->serial.b[5] == 0x11) && (this->serial.b[4] == 0x42))
+        this->numCh = 4;
+
     // get production year
     this->prodYear = static_cast<uint16_t>(((this->serial.b[3] >> 4) & 0x0f) + 2014);
 

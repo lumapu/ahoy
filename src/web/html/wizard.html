@@ -61,7 +61,7 @@ Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
             state.ssid = ssid
             render(
                 ml("h2", {}, "{#SET_PASSWORD_FOR} '" + ssid + "'"),
-                ml("div", { class: "row my-3" }, inputPwd({ id: "pwd", autofocus: true })),
+                ml("div", { class: "row my-3" }, ml("div", {class: "col"}, inputPwd({ id: "pwd", autofocus: true }))),
                 ml("div", { class: "row my-3" }, ml("div", { class: "col flex" }, [
                     btn("{#BACK}", showNetworks, "grow mr-2"),
                     btn("{#NEXT}", () => { connect(document.getElementById("pwd").value) })
@@ -181,8 +181,6 @@ Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
 
             if (pwd1 != pwd2)
                 setPassword("{#PASSWORD_NOT_MATCH}")
-            else if (pwd1.length < 8)
-                setPassword("{#PASSWORD_2_SHORT}")
             else
                 api("api/setup", "set_dtu_pwd", { pwd: pwd1 }, privacy)
         }
@@ -190,16 +188,13 @@ Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
         function privacy() {
             render(
                 ml("h2", {}, "{#PRIVACY_SETTINGS}"),
-                ml("div", { class: "row my-2" }, [
-                    ml("div", { class: "col-10 a-c p-2" }, "{#ONLINE_UPDATE}"),
-                    ml("div", { class: "col-2 p-2" }, checkbox("update", null, true))/*,
-                        ml("div", {class: "col-10 a-c p-2"}, "{#ANONYMOUS_STATISTICS}"),
-                        ml("div", {class: "col-2 p-2"}, checkbox("stats", null, true))*/
+                ml("div", { class: "row my-4" }, [
+                    ml("div", { class: "col-10 a-c" }, "{#ONLINE_UPDATE}"),
+                    ml("div", { class: "col-2" }, checkbox("update", null, true))
                 ]),
                 ml("div", { class: "row my-2" }, btn("{#FINISH}", () => {
                     api("api/setup", "set_privacy", {
                         online: document.getElementById("update").checked
-                        //,stats: document.getElementById("stats").checked
                     }, finish)
                 }))
             )

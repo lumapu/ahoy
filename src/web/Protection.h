@@ -16,6 +16,9 @@
 #include "utils/Scheduler.hpp"
 
 class Protection {
+    private: /* types */
+        static constexpr uint32_t LogoutTimeout = 20 * 60; // in minutes
+
     protected:
         explicit Protection(const std::string pwd);
 
