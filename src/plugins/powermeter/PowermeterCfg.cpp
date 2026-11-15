@@ -9,6 +9,11 @@
 
 #include <algorithm>
 #include <cstring>
+#include <map>
+#include <string>
+#include <variant>
+#include <sstream>
+#include <iomanip>
 
 #include "plugins/powermeter/PowermeterCfg.hpp"
 
@@ -23,26 +28,31 @@ PowermeterCfg::PowermeterCfg(uint8_t id)
 
     , name {""}
 
-    , state {state_t::NONE}
+    , properties {""}
+    , values {}
+
+    , state {Powermeter_State::NONE}
+    , nextState {Powermeter_State::NONE}
     , errorState {0}
 
-    , type {PowermeterType::None}
+    , type {Powermeter_Type::NONE}
     , refresh {5}
-    , previousTsp {0}
+    , lastRun {0}
     , wait {0}
+    , nextWait{0}
 
     , url {""}
 
     , user {""}
-    , pass {""}
-    , cred {""}
+    // , pass {""}
+    // , cred {""}
 
-    , jsonPathPowerSum {""}
-    , jsonPathPowerL1 {""}
-    , jsonPathPowerL2 {""}
-    , jsonPathPowerL3 {""}
-    , jsonPathConsum {""}
-    , jsonPathDeliver {""}
+    // , jsonPathPowerSum {""}
+    // , jsonPathPowerL1 {""}
+    // , jsonPathPowerL2 {""}
+    // , jsonPathPowerL3 {""}
+    // , jsonPathConsum {""}
+    // , jsonPathDeliver {""}
 
     , powerSum {0}
     , powerL1 {0}
@@ -55,6 +65,25 @@ PowermeterCfg::PowermeterCfg(uint8_t id)
     , error {0}
 {
 }
+
+
+
+// std::string PowermeterCfg::getValue(const std::string& key) const {
+//     std::string value = "---";
+
+//     auto it = values.find(key);
+//     if (it != values.end()) {
+//         if (const float* f = std::get_if<float>(&it->second)) {
+//             std::ostringstream oss;
+//             oss << std::fixed << std::setprecision(2) << *f;
+//             value = oss.str();
+//         } else if (const std::string* s = std::get_if<std::string>(&it->second)) {
+//             value = *s;
+//         }
+//     }
+
+//     return value;
+// }
 
 
 

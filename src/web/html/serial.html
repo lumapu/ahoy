@@ -58,7 +58,7 @@ Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
             if (!limit || buffer.length <= MAX_LINES) return
             const removed = buffer.length - MAX_LINES
             buffer.splice(0, removed)
-            
+
             if (renderIndex < removed)
                 foregroundResync = true
             renderIndex = Math.max(0, renderIndex - removed)
@@ -312,7 +312,7 @@ Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
                     fragment.append(...createLogEntry(o))
                 else {
                     let levelStr = getLevel(o.level)
-                    if (regex.test(o.msg) || regex.test(levelStr)) {
+                    if (regex.test(o.msg) || regex.test(levelStr) || regex.test(o.func)) {
                         fragment.append(...createLogEntry(o))
                         matchCount++
                     }

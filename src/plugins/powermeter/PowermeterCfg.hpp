@@ -15,6 +15,11 @@
 #include <memory>
 #include <functional>
 #include <atomic>
+#include <map>
+#include <variant>
+#include <ArduinoJson.h>
+
+#include "Powermeter_Type.h"
 
 class PowermeterCfg {
     public: /*types*/
@@ -25,38 +30,6 @@ class PowermeterCfg {
         constexpr static uint8_t MaxLengthCred = 64 + 1;    // Ein vollständiger SHA256-Hash ist 64 Zeichen lang, also muss MaxLengthCred mindestens 65 Zeichen sein (inkl. \0).
         constexpr static uint8_t MaxLengthJsonPath = 100;
 
-        typedef enum {
-            NONE = 0U,
-            ENABLED,
-            SEND_REQUEST,
-            WAIT_FOR_RESPONSE,
-            OK,
-            FAILED,
-            ERROR
-        } state_t;
-
-        enum class PowermeterType : uint8_t {
-            None = 0U
-            #if defined(ENABLE_PLUGIN_POWERMETER_TYPE_SHELLY)
-            , Shelly = 1U
-            #endif
-            #if defined(ENABLE_PLUGIN_POWERMETER_TYPE_TASMOTA)
-            , Tasmota = 2U
-            #endif
-            #if defined(ENABLE_PLUGIN_POWERMETER_TYPE_MQTT)
-            , Mqtt = 3U
-            #endif
-            #if defined(ENABLE_PLUGIN_POWERMETER_TYPE_HICHI)
-            , Hichi = 4U
-            #endif
-            #if defined(ENABLE_PLUGIN_POWERMETER_TYPE_TIBBER)
-            , Tibber = 5U
-            #endif
-            #if defined(ENABLE_PLUGIN_POWERMETER_TYPE_SHRDZM)
-            , Shrdzm = 6U
-            #endif
-        };
-
     public:
         PowermeterCfg(uint8_t id);
         PowermeterCfg(const PowermeterCfg&) = delete; // copy constructor
@@ -64,6 +37,33 @@ class PowermeterCfg {
         PowermeterCfg& operator=(const PowermeterCfg&) = delete; // copy assignment operator
         PowermeterCfg& operator=(PowermeterCfg&&) = default; // move assignment operator
         virtual ~PowermeterCfg() = default;
+
+        template<typename T>
+        bool getProperty(const char* key, T& out) const {
+            JsonDocument doc;
+            if (deserializeJson(doc, this->user)) return false;
+
+            JsonVariant v = doc[key];
+            if (v.isNull()) return false;
+
+            if constexpr (std::is_enum<T>::value) {
+                using U = std::underlying_type_t<T>;
+                out = static_cast<T>(v.as<U>());
+            } else {
+                out = v.as<T>();
+            }
+            return true;
+        }
+
+        template <typename T>
+        std::optional<T> getValue(const std::string& key) const {
+            auto it = values.find(key);
+            if (it == values.end()) return std::nullopt;
+            if (const T* p = std::get_if<T>(&it->second)) return *p;
+            return std::nullopt;
+        }
+
+        // std::string getValue(const std::string& key) const;
 
     public:
         uint8_t id;
@@ -73,26 +73,31 @@ class PowermeterCfg {
         bool enabled;
         std::string name;
 
-        state_t state;
+        std::string properties;
+        std::map<std::string, std::variant<float, std::string>> values;
+
+        Powermeter_State state;
+        Powermeter_State nextState;
         uint8_t errorState;
 
-        PowermeterType type;
+        Powermeter_Type type;
         uint8_t refresh;
-        uint32_t previousTsp;
+        uint32_t lastRun;
         uint8_t wait;
+        uint8_t nextWait;
 
         std::string url;
 
         std::string user;
-        std::string pass;
-        std::string cred;
+        // std::string pass;
+        // std::string cred;
 
-        std::string jsonPathPowerSum;
-        std::string jsonPathPowerL1;
-        std::string jsonPathPowerL2;
-        std::string jsonPathPowerL3;
-        std::string jsonPathConsum;
-        std::string jsonPathDeliver;
+        // std::string jsonPathPowerSum;
+        // std::string jsonPathPowerL1;
+        // std::string jsonPathPowerL2;
+        // std::string jsonPathPowerL3;
+        // std::string jsonPathConsum;
+        // std::string jsonPathDeliver;
 
         float powerSum;
         float powerL1;

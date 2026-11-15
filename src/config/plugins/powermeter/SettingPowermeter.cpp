@@ -68,18 +68,26 @@ void SettingPowermeter::toJson(JsonObject obj, bool includePassword) {
             objCfg["enabled"] = cfg.enabled;
             objCfg["name"] = cfg.name;
             // Properties
+//            objCfg["properties"] = cfg.user;
+// ArduinoJson kann direkt in eine JsonVariant-Referenz deserialisieren
+DeserializationError err = deserializeJson(objCfg["properties"], cfg.user);
+if (err) {
+    // Fallback: falls user (noch) kein gültiges JSON enthält,
+    // z.B. leerer String oder Altbestand -> als leeres Objekt/String ablegen
+    objCfg["properties"].to<JsonObject>();
+}
             objCfg["type"] = (uint8_t)cfg.type;
             objCfg["refresh"] = cfg.refresh;
             objCfg["url"] = cfg.url;
-            objCfg["jsonPathPowerSum"] = cfg.jsonPathPowerSum;
-            objCfg["jsonPathPowerL1"] = cfg.jsonPathPowerL1;
-            objCfg["jsonPathPowerL2"] = cfg.jsonPathPowerL2;
-            objCfg["jsonPathPowerL3"] = cfg.jsonPathPowerL3;
-            objCfg["jsonPathConsum"] = cfg.jsonPathConsum;
-            objCfg["jsonPathDeliver"] = cfg.jsonPathDeliver;
+            // objCfg["jsonPathPowerSum"] = cfg.jsonPathPowerSum;
+            // objCfg["jsonPathPowerL1"] = cfg.jsonPathPowerL1;
+            // objCfg["jsonPathPowerL2"] = cfg.jsonPathPowerL2;
+            // objCfg["jsonPathPowerL3"] = cfg.jsonPathPowerL3;
+            // objCfg["jsonPathConsum"] = cfg.jsonPathConsum;
+            // objCfg["jsonPathDeliver"] = cfg.jsonPathDeliver;
             objCfg["user"] = cfg.user;
-            objCfg["pass"] = cfg.pass; // do not include password
-            objCfg["cred"] = cfg.cred; // do not include cred
+            // objCfg["pass"] = cfg.pass; // do not include password
+            // objCfg["cred"] = cfg.cred; // do not include cred
             return true; // continue forEachCfg
         });
     }
@@ -120,27 +128,35 @@ void SettingPowermeter::fromJson(JsonObject obj, bool fromFile) {
                     getVal<bool>(objCfg, "enabled", &cfg->enabled);
                     getString(objCfg, "name", cfg->name);
                     // Properties
+//                    getString(objCfg, "properties", cfg->user);
+if (!objCfg["properties"].isNull()) {
+    cfg->user.clear();
+    serializeJson(objCfg["properties"], cfg->user); // schreibt direkt in std::string
+} else {
+    cfg->user.clear();
+}
                     getVal<uint8_t>(objCfg, "type", (uint8_t*)(&cfg->type));
                     getVal<uint8_t>(objCfg, "refresh", (uint8_t*)(&cfg->refresh));
                     getString(objCfg, "url", cfg->url);
                     getString(objCfg, "user", cfg->user);
-                    getString(objCfg, "pass", cfg->pass);
-                    getString(objCfg, "cred", cfg->cred);
-                    getString(objCfg, "jsonPathPowerSum", cfg->jsonPathPowerSum);
-                    getString(objCfg, "jsonPathPowerL1", cfg->jsonPathPowerL1);
-                    getString(objCfg, "jsonPathPowerL2", cfg->jsonPathPowerL2);
-                    getString(objCfg, "jsonPathPowerL3", cfg->jsonPathPowerL3);
-                    getString(objCfg, "jsonPathConsum", cfg->jsonPathConsum);
-                    getString(objCfg, "jsonPathDeliver", cfg->jsonPathDeliver);
+                    // getString(objCfg, "pass", cfg->pass);
+                    // getString(objCfg, "cred", cfg->cred);
+                    // getString(objCfg, "jsonPathPowerSum", cfg->jsonPathPowerSum);
+                    // getString(objCfg, "jsonPathPowerL1", cfg->jsonPathPowerL1);
+                    // getString(objCfg, "jsonPathPowerL2", cfg->jsonPathPowerL2);
+                    // getString(objCfg, "jsonPathPowerL3", cfg->jsonPathPowerL3);
+                    // getString(objCfg, "jsonPathConsum", cfg->jsonPathConsum);
+                    // getString(objCfg, "jsonPathDeliver", cfg->jsonPathDeliver);
 
-                    #if defined(ENABLE_PLUGIN_POWERMETER_TYPE_SHELLY)
-                    if (cfg->type == PowermeterCfg::PowermeterType::Shelly) {
-                        if (!cfg->pass.empty()) {
-                            cfg->cred = calculateSHA256(cfg->user + ":" + cfg->cred + ":" + cfg->pass);  // Store the hash as cred
-                            cfg->pass.clear(); // Clear the password
-                        }
-                    }
-                    #endif /*ENABLE_PLUGIN_POWERMETER_TYPE_SHELLY*/
+                    // #if defined(ENABLE_PLUGIN_POWERMETER_TYPE_SHELLY)
+                    // if (cfg->type == Powermeter_Type::Shelly) {
+                    //     if (!cfg->pass.empty()) {
+                    //         cfg->cred = calculateSHA256(cfg->user + ":" + cfg->cred + ":" + cfg->pass);  // Store the hash as cred
+                    //         cfg->pass.clear(); // Clear the password
+                    //     }
+                    // }
+                    // #endif /*ENABLE_PLUGIN_POWERMETER_TYPE_SHELLY*/
+// #warning("todo")
 
                     // Replace the old configuration with the new one
                     if (oldCfg != nullptr)

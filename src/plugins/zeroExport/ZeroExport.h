@@ -6,32 +6,34 @@
 #pragma once
 
 #ifndef __ZEROEXPORT_HPP__
-#define __ZEROEXPORT_HPP__
+    #define __ZEROEXPORT_HPP__
 
-#if defined(ENABLE_PLUGIN_ZEROEXPORT) && defined(ENABLE_MQTT)
+    #if defined(ENABLE_PLUGIN_ZEROEXPORT)
 
-#include <vector>
-#include <memory>
-#include <functional>
+    // #define ENABLE_PLUGIN_ZEROEXPORT_DIAGNOSTICS
 
-#include "core/Component.hpp"
+        #include <vector>
+        #include <memory>
+        #include <functional>
 
-#include "plugins/zeroExport/ZeroExport_Type.h"
-#include "plugins/zeroExport/ZeroExport_Cfg.h"
+        #include "core/Component.hpp"
 
-#include "utils/ConfigRegistry.hpp"
-#include "utils/mqttHelper.h"
-#include "utils/DynamicJsonHandler.h"
-#include "config/plugins/zeroExport/SettingZeroExport.h"
-#include "plugins/powermeter/Powermeter_Type.h"
-// #include "plugins/battery/Battery.hpp"
-// #include "plugins/battery/BatteryCfg.hpp"
-#include "plugins/battery/Battery_Type.h"
+        #include "plugins/zeroExport/ZeroExport_Type.h"
+        #include "plugins/zeroExport/ZeroExport_Cfg.h"
 
-#include "config/SettingMqtt.h"
-#include "publisher/mqtt/PubMqtt.hpp"
+        #include "utils/ConfigRegistry.hpp"
+        #include "utils/mqttHelper.h"
+        // #include "utils/DynamicJsonHandler.h"
+        #include "config/plugins/zeroExport/SettingZeroExport.h"
+        #include "plugins/powermeter/Powermeter_Type.h"
+        // #include "plugins/battery/Battery.hpp"
+        // #include "plugins/battery/BatteryCfg.hpp"
+        #include "plugins/battery/Battery_Type.h"
 
-#include "dataManager/Subscriber/ZeroExportSubscriber.hpp"
+        #include "config/SettingMqtt.h"
+        #include "publisher/mqtt/PubMqtt.hpp"
+
+        #include "dataManager/Subscriber/ZeroExportSubscriber.hpp"
 
 using namespace mqttHelper;
 
@@ -40,54 +42,69 @@ class ZeroExport : public Component, public ConfigRegistry<ZeroExport_Cfg> {
         constexpr static uint8_t GroupWrLimitMinDiff = 2;
 
     public:
-        ZeroExport(IApp *app, HmSystem *sys);
+        ZeroExport(IApp* app, HmSystem* sys);
         virtual ~ZeroExport() = default;
 
-        void setup(SettingZeroExport *cfg, Powermeter *pm, Battery *bat, const std::string mqttTopic, PubMqtt *mqtt);
+        #if defined(ENABLE_MQTT)
+        void setup(SettingZeroExport* cfg, const std::string mqttTopic, PubMqtt* mqtt);
+        #else
+        void setup(SettingZeroExport* cfg);
+        #endif
         uint32_t loop();
 
         void tickMidnight();
 
-        void eventAckSetLimit(Inverter *iv);
-        void eventAckSetPower(Inverter *iv);
-        void eventAckSetReboot(Inverter *iv);
+        void eventAckSetLimit(Inverter* iv);
+        void eventAckSetPower(Inverter* iv);
+        void eventAckSetReboot(Inverter* iv);
 
+        #if defined(ENABLE_MQTT)
         bool onMqttMessage(const std::string& topic, const std::string& payload);
+        #endif
 
     private:
         void tickSecond();
 
-        void eventInverterDataUpdate(const uint8_t index, const AhoyLib::InverterField field, const DataManagement::DataPoint point);
-        void eventPowermeterDataUpdate(const uint8_t index, const Powermeter_DataField field, const DataManagement::DataPoint& point);
-        void eventBatteryDataUpdate(const uint8_t index, const Battery_DataField field, const DataManagement::DataPoint& point);
+        void eventInverterDataUpdate(const uint8_t index, const AhoyLib::InverterField field,
+                                     const DataManagement::DataPoint point);
+        void eventPowermeterDataUpdate(const uint8_t index, const Powermeter_DataField field,
+                                       const DataManagement::DataPoint& point);
+        #if defined(ENABLE_PLUGIN_BATTERY)
+        void eventBatteryDataUpdate(const uint8_t index, const Battery_DataField field,
+                                    const DataManagement::DataPoint& point);
+        #endif /*ENABLE_PLUGIN_BATTERY*/
 
         void mqttSubscribe(String gr, String payload);
         void mqttPublish(String gr, String payload, bool retain = false);
+        #if defined(ENABLE_MQTT)
         bool onMqttMessageZeroExport(const std::string& topic, const std::string& payload);
+        #endif
 
     private:
-        IApp *app;
-        HmSystem *sys;
+        IApp* app;
+        HmSystem* sys;
 
-        SettingZeroExport *cfg;
+        SettingZeroExport* cfg;
         DataManagement::ZeroExportSubscriber subscriber;
 
+        #if defined(ENABLE_MQTT)
         std::string mqttTopic;
-        PubMqtt *mqtt;
+        PubMqtt* mqtt;
+        #endif
 
         bool isInitialized;
-        uint32_t lastRun;
+
+        uint32_t nextExec;
         uint8_t idTimerSecond;
 
         // Battery* bat;
 
-        DynamicJsonHandler _log;
+        // DynamicJsonHandler _log;
 
     private:
         std::vector<std::unique_ptr<ZeroExport_Cfg>> groups;
-
 };
 
-#endif /*ENABLE_PLUGIN_ZEROEXPORT*/
+    #endif /*ENABLE_PLUGIN_ZEROEXPORT*/
 
 #endif /*__ZEROEXPORT_HPP__*/

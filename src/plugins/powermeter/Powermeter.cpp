@@ -5,17 +5,22 @@
 
 #if defined(ENABLE_PLUGIN_POWERMETER)
 
+    #include "plugins/powermeter/Powermeter.hpp"
 
+    #include "plugins/JsonHelper.hpp"
+using namespace jsonHelper;
 
-#include "plugins/powermeter/Powermeter.hpp"
+    #include "utils/psram.h"
 
-#if defined(ENABLE_PLUGIN_POWERMETER_TYPE_TIBBER)
-    #include <sml.h>
-#endif /*ENABLE_PLUGIN_POWERMETER_TYPE_TIBBER*/
+    #if defined(ENABLE_MQTT)
+        #include "utils/mqttHelper.h"
+    #endif /*ENABLE_MQTT*/
 
+    #if defined(ENABLE_PLUGIN_POWERMETER_TYPE_TIBBER_HTTP)
+        #include <sml.h>
+    #endif /*ENABLE_PLUGIN_POWERMETER_TYPE_TIBBER_HTTP*/
 
-
-Powermeter::Powermeter(IApp *app, HmSystem *sys, std::shared_ptr<HttpClientQueue> httpQueue, NewDataCb newDataCb)
+Powermeter::Powermeter(IApp* app, HmSystem* sys, std::shared_ptr<HttpClientQueue> httpQueue, NewDataCb newDataCb)
     : Component(Type::Powermeter)
     , app {app}
     , sys {sys}
@@ -23,14 +28,14 @@ Powermeter::Powermeter(IApp *app, HmSystem *sys, std::shared_ptr<HttpClientQueue
     , cfg {nullptr}
 
     #if defined(ENABLE_MQTT)
-        , mqttTopic {}
-        , mqttSendDataAsJSON {false}
-        , mqtt {nullptr}
+    , mqttTopic {}
+    , mqttSendDataAsJSON {false}
+    , mqtt {nullptr}
     #endif /*ENABLE_MQTT*/
 
     , isInitialized {false}
 
-    , previousTsp {0}
+    , nextExec {millis() + 10000}
 
     , httpQueue {httpQueue}
 
@@ -44,126 +49,600 @@ Powermeter::Powermeter(IApp *app, HmSystem *sys, std::shared_ptr<HttpClientQueue
     , txTopic {}
     , txPayload {}
 
-    , networkConnected {false}
-{}
+    , networkConnected {false} {
+}
 
+    #if defined(ENABLE_MQTT)
+void Powermeter::setup(SettingPowermeter* cfg, const std::string mqttBaseTopic, bool mqttSendDataAsJSON,
+                       PubMqtt* mqtt) {
+    #else  /*ENABLE_MQTT*/
+void Powermeter::setup(SettingPowermeter* cfg) {
+    #endif /*ENABLE_MQTT*/
+    Log.info(DebugPrint::Function::Powermeter, "setup()");
 
+    this->cfg = cfg;
+    #if defined(ENABLE_MQTT)
+    this->mqttTopic          = mqttBaseTopic;
+    this->mqttSendDataAsJSON = mqttSendDataAsJSON;
+    this->mqtt               = mqtt;
+    #endif /*ENABLE_MQTT*/
 
-#if defined(ENABLE_MQTT)
-    void Powermeter::setup(SettingPowermeter *cfg, const std::string mqttBaseTopic, bool mqttSendDataAsJSON, PubMqtt *mqtt) {
-#else /*ENABLE_MQTT*/
-    void Powermeter::setup(SettingPowermeter *cfg) {
-#endif /*ENABLE_MQTT*/
-        this->cfg = cfg;
-        #if defined(ENABLE_MQTT)
-            this->mqttTopic = mqttBaseTopic;
-            this->mqttSendDataAsJSON = mqttSendDataAsJSON;
-            this->mqtt = mqtt;
-        #endif /*ENABLE_MQTT*/
+    this->isInitialized = true;
 
-        Log.verbose(DebugPrint::Function::Powermeter, "pm: setup");
-
-        #if defined(ENABLE_MQTT)
-            this->mqtt->subscribe("pm/ctrl/#", PubMqtt::QOS_2);
-        #endif /*ENABLE_MQTT*/
-
-        if (this->cfg->enabled) {
-            forEachCfg([this](PowermeterCfg& pmCfg) {
-                if (pmCfg.enabled) {
-                    #if defined(ENABLE_MQTT) && defined(ENABLE_PLUGIN_POWERMETER_TYPE_MQTT)
-                        if (pmCfg.type == PowermeterCfg::PowermeterType::Mqtt) {
-                            if (!pmCfg.url.empty()) {
-                                this->mqtt->subscribeExtern(pmCfg.url, PubMqtt::QOS_2);
-                            }
-                        }
-                    #endif /*ENABLE_MQTT && ENABLE_PLUGIN_POWERMETER_TYPE_MQTT*/
-                }
-                return true; // continue forEachCfg
-            });
-        }
-
-        this->isInitialized = true;
-    }
-
-
+    Log.info(DebugPrint::Function::Powermeter, "setup() done");
+}
 
 uint32_t Powermeter::loop() {
     if ((!this->isInitialized) || (!this->cfg->enabled)) {
-        // skip when not initialized and not enabled
-        return 0;
+        return 0; // skip when not initialized or not enabled
     }
 
-    if ((millis() - this->previousTsp) <= 1000) {
-        // skip when it is to fast
-        return 0;
+    uint32_t Tsp = millis();
+    if (Tsp < this->nextExec) {
+        return 0; // skip when it is to fast
     }
-    this->previousTsp = millis();
+    this->nextExec = Tsp + 1000;
 
-    Log.verbose(DebugPrint::Function::Powermeter, "pm: loop");
+    if (this->cfg->debug) {
+        Log.verbose(DebugPrint::Function::Powermeter, "loop()");
+    }
 
     this->cleanDeferredCfgDeletes();
 
-    this->forEachCfg([this](PowermeterCfg& cfg) {
-        if ((millis() - cfg.previousTsp) < ((uint32_t)cfg.wait * 1000)) {
-            // skip when it is not time yet
-            return true; // continue forEachCfg
+    this->forEachCfg([this, Tsp](PowermeterCfg& pmCfg) {
+        if (Tsp < (pmCfg.lastRun + ((uint32_t)pmCfg.wait * 1000))) {
+            return true; // skip when it is not time yet -> continue forEachCfg
         }
-        cfg.previousTsp = millis();
+        pmCfg.lastRun = Tsp;
 
-        uint8_t cfgId = cfg.id;
-        uint8_t cfgGeneration = cfg.generation;
+        if (this->cfg->debug) {
+            Log.debug(DebugPrint::Function::Powermeter, "loop(): cfg: %d, state: %d", pmCfg.id,
+                      static_cast<uint8_t>(pmCfg.state));
+        }
 
-//        switch (this->state) {
-//            case NONE:
-//                break;
-//            case INIT:
-//                break;
-//            case RUN:
-                switch (cfg.type) {
+        uint8_t pmCfgId         = pmCfg.id;
+        uint8_t pmCfgGeneration = pmCfg.generation;
 
-                    #if defined(ENABLE_PLUGIN_POWERMETER_TYPE_SHELLY)
-                        case PowermeterCfg::PowermeterType::Shelly:
-                            this->loop_Type_Shelly(cfg, cfgId, cfgGeneration);
-                            break;
-                    #endif /*ENABLE_PLUGIN_POWERMETER_TYPE_SHELLY*/
+        //        switch (this->state) {
 
-                    #if defined(ENABLE_PLUGIN_POWERMETER_TYPE_TASMOTA)
-                        case PowermeterCfg::PowermeterType::Tasmota:
-                            this->loop_Type_Tasmota(cfg, cfgId, cfgGeneration);
-                            break;
-                    #endif /*ENABLE_PLUGIN_POWERMETER_TYPE_TASMOTA*/
+        //            case NONE: {
+        //                break;
+        //            }
 
-                    #if defined(ENABLE_PLUGIN_POWERMETER_TYPE_MQTT)
-                        case PowermeterCfg::PowermeterType::Mqtt:
-                            this->loop_Type_Mqtt(cfg, cfgId, cfgGeneration);
-                            break;
-                    #endif /*ENABLE_PLUGIN_POWERMETER_TYPE_MQTT*/
+        //            case INIT: {
+        //                break;
+        //            }
 
-                    #if defined(ENABLE_PLUGIN_POWERMETER_TYPE_HICHI)
-                        case PowermeterCfg::PowermeterType::Hichi:
-                            this->loop_Type_Hichi(cfg, cfgId, cfgGeneration);
-                            break;
-                    #endif /*ENABLE_PLUGIN_POWERMETER_TYPE_HICHI*/
+        //            case RUN: {
 
-                    #if defined(ENABLE_PLUGIN_POWERMETER_TYPE_TIBBER)
-                        case PowermeterCfg::PowermeterType::Tibber:
-                            this->loop_Type_Tibber(cfg, cfgId, cfgGeneration);
-                            break;
-                    #endif /*ENABLE_PLUGIN_POWERMETER_TYPE_TIBBER*/
+        switch (pmCfg.state) {
 
-                    #if defined(ENABLE_PLUGIN_POWERMETER_TYPE_SHRDZM)
-                        case PowermeterCfg::PowermeterType::Shrdzm:
-                            this->loop_Type_Shrdzm(cfg, cfgId, cfgGeneration);
-                            break;
-                    #endif /*ENABLE_PLUGIN_POWERMETER_TYPE_SHRDZM*/
+            case Powermeter_State::ERROR: {
+    #warning ("TODO: Errorhandling implementieren.")
+                // Statusseite Powermeter blinkt mit gelbem Ausrufezeichen
+                // Status über MQTT melden
+                //            if (cfg.errorState < 3) {
+                //            } else {}
 
-                    default:
+                pmCfg.nextState = Powermeter_State::SEND_REQUEST;
+                pmCfg.nextWait  = minWaitTime;
+                break;
+            }
+
+            case Powermeter_State::FAILED: {
+    #warning ("TODO: Errorhandling implementieren.")
+                //             if (cfg.errorState < 255) {
+                //                 cfg.errorState++;
+                //             }
+
+                Log.info(DebugPrint::Function::Powermeter, "loop: cfg: %d - Request failed, retrying ...", pmCfg.id);
+                pmCfg.nextState = Powermeter_State::ERROR;
+                pmCfg.nextWait  = noWaitTime;
+                break;
+            }
+
+            case Powermeter_State::OK: {
+    #warning ("TODO: Errorhandling implementieren.")
+                //             if (cfg.errorState > 0) {
+                //                 cfg.errorState--;
+                //             }
+
+                Log.info(DebugPrint::Function::Powermeter,
+                         "loop: cfg: %d power: P: %.1f W, P1: %.1f W, P2: %.1f W, P3: %.1f W", pmCfg.id, pmCfg.powerSum,
+                         pmCfg.powerL1, pmCfg.powerL2, pmCfg.powerL3);
+
+                Log.debug(DebugPrint::Function::Powermeter, "pm: loop: cfg: %d - Request successful - state: %d",
+                          pmCfg.id, pmCfg.errorState);
+                pmCfg.nextState = Powermeter_State::SEND_REQUEST;
+                pmCfg.nextWait  = pmCfg.refresh;
+                break;
+            }
+
+            case Powermeter_State::WAIT_FOR_RESPONSE: {
+                Log.error(DebugPrint::Function::Powermeter, "loop(): cfg: %d - Request timeout", pmCfg.id);
+                pmCfg.nextState = Powermeter_State::FAILED;
+                pmCfg.nextWait  = noWaitTime;
+                break;
+            }
+
+            case Powermeter_State::SEND_REQUEST: {
+                if (this->cfg->debug) {
+                    Log.debug(DebugPrint::Function::Powermeter, "loop(): cfg: %d - url %s", pmCfg.id,
+                              pmCfg.url.c_str());
+                }
+
+    #warning ("TODO: isNetworkConnected implementieren")
+                if (!this->isConnected()) {
+    #warning ("TODO: Errorhandling implementieren.")
+                }
+
+                httpQueue->add(
+                    pmCfg.url, "", HttpClientQueue::AcceptType::All,
+                    [this, pmCfgId, pmCfgGeneration](uint32_t queueId, int returnCode, const std::string& payload) {
+                        PowermeterCfg* pmCfg = findCfgById(pmCfgId);
+
+                        if (!pmCfg) {
+                            Log.error(DebugPrint::Function::Powermeter,
+                                      "httpCallback(): cfg %d - Request pmCfg not found", pmCfgId);
+                            // Request -> Timeout
+                            return;
+                        }
+
+                        if (pmCfg->generation != pmCfgGeneration) {
+                            Log.debug(DebugPrint::Function::Powermeter,
+                                      "httpCallback(): cfg %d - Request pmCfgGeneration not found", pmCfgId);
+                            // Request -> Timeout
+                            return;
+                        }
+
+    #if defined(ENABLE_PLUGIN_POWERMETER_DIAGNOSTICS)
+    // if (this->cfg->debug) {
+    // Log.debug(DebugPrint::Function::Powermeter, "loop(): httpCallback cfg: %d - Request received response",
+    // pmCfg->id);
+    // }
+    #endif /*ENABLE_PLUGIN_POWERMETER_DIAGNOSTICS*/
+
+                        if (returnCode != this->HttpCodeOk) {
+                            Log.error(DebugPrint::Function::Powermeter,
+                                      "loop(): cfg: %d - Request %d received error: %d", pmCfg->id, queueId,
+                                      returnCode);
+                        // Request -> Timeout
+    #warning ("TODO: Errorhandling implementieren.")
+                            // pmCfg->nextState = Powermeter_State::FAILED;
+                            // pmCfg->nextWait = minWaitTime;
+                            return;
+                        }
+
+                        if (payload.length() == 0) {
+                            Log.error(DebugPrint::Function::Powermeter,
+                                      "loop(): cfg: %d - Request received empty payload", pmCfg->id);
+                        // Request -> Timeout
+    #warning ("TODO: Errorhandling implementieren.")
+                            // pmCfg->nextState = Powermeter_State::FAILED;
+                            // pmCfg->nextWait = minWaitTime;
+                            return;
+                        }
+
+                        parseResult(*pmCfg, "", payload);
+
+                        if (this->cfg->debug) {
+                            Log.debug(DebugPrint::Function::Powermeter,
+                                      "loop(): cfg: %d, state: %d -> %d, wait: %d -> %d", pmCfg->id,
+                                      static_cast<uint8_t>(pmCfg->state), static_cast<uint8_t>(pmCfg->nextState),
+                                      pmCfg->wait, pmCfg->nextWait);
+                        }
+                        pmCfg->state = pmCfg->nextState;
+                        pmCfg->wait  = pmCfg->nextWait;
+                    });
+
+                pmCfg.nextState = Powermeter_State::WAIT_FOR_RESPONSE;
+                pmCfg.nextWait  = pmCfg.refresh;
+                if (pmCfg.nextWait < minWaitTime) {
+                    pmCfg.nextWait = minWaitTime;
+                }
+                break;
+            }
+
+            case Powermeter_State::INIT: {
+                switch (pmCfg.type) {
+
+    #if defined(ENABLE_PLUGIN_POWERMETER_TYPE_SHELLY_3EM_HTTP)
+                    case Powermeter_Type::Shelly_3EM_http: {
+        #warning ("TODO: Shelly_3EM_http ... untested")
+        #warning ("TODO: Shelly_3EM_http ... check fqdn")
+        #warning ("TODO: Shelly_3EM_http ... fqdn -> values")
+                        std::string fqdn;
+                        pmCfg.getProperty("fqdn", fqdn);
+                        pmCfg.url       = "http://" + fqdn + "/status";
+                        pmCfg.nextState = Powermeter_State::SEND_REQUEST;
+                        pmCfg.nextWait  = noWaitTime;
                         break;
-                } // end switch (cfg.type)
+                    }
+    #endif /*ENABLE_PLUGIN_POWERMETER_TYPE_SHELLY_3EM_HTTP*/
 
-//            default:
-//                break;
-//        } // end switch (this->state)
+    #if defined(ENABLE_PLUGIN_POWERMETER_TYPE_SHELLY_3EM_MQTT) && defined(ENABLE_MQTT)
+                    case Powermeter_Type::Shelly_3EM_mqtt: {
+        #warning ("TODO: Shelly_3EM_mqtt ... untested")
+        #warning ("TODO: Shelly_3EM_mqtt ... check topic")
+        #warning ("TODO: Shelly_3EM_mqtt ... topic -> values")
+                        std::string topic;
+                        pmCfg.getProperty("topic", topic);
+                        if (!topic.empty()) {
+                            pmCfg.url = topic;
+                            this->mqtt->subscribeExtern(topic + "/emeter/+/power", PubMqtt::QOS_2);
+                            this->mqtt->subscribeExtern(topic + "/emeter/+/total", PubMqtt::QOS_2);
+                            this->mqtt->subscribeExtern(topic + "/emeter/+/total_returned", PubMqtt::QOS_2);
+                        }
+                        pmCfg.nextState = Powermeter_State::DO_NOTHING;
+                        pmCfg.nextWait  = maxWaitTime;
+                        break;
+                    }
+    #endif /*ENABLE_PLUGIN_POWERMETER_TYPE_SHELLY_3EM_MQTT*/
+
+    #if defined(ENABLE_PLUGIN_POWERMETER_TYPE_SHELLY_PRO_3EM_HTTP)
+                    case Powermeter_Type::Shelly_Pro_3EM_http: {
+        #warning ("TODO: Shelly_Pro_3EM_http ... untested")
+        #warning ("TODO: Shelly_Pro_3EM_http ... check fqdn")
+        #warning ("TODO: Shelly_Pro_3EM_http ... fqdn -> values")
+                        std::string fqdn;
+                        pmCfg.getProperty("fqdn", fqdn);
+                        pmCfg.url       = "http://" + fqdn + "/rpc/Shelly.GetStatus?id=0";
+                        pmCfg.nextState = Powermeter_State::SEND_REQUEST;
+                        pmCfg.nextWait  = noWaitTime;
+                        break;
+                    }
+    #endif /*ENABLE_PLUGIN_POWERMETER_TYPE_SHELLY_PRO_3EM_HTTP*/
+
+    #if defined(ENABLE_PLUGIN_POWERMETER_TYPE_SHELLY_PRO_3EM_MQTT) && defined(ENABLE_MQTT)
+                    case Powermeter_Type::Shelly_Pro_3EM_mqtt: {
+        #warning ("TODO: Shelly_Pro_3EM_mqtt ... untested")
+        #warning ("TODO: Shelly_Pro_3EM_mqtt ... check topic")
+        #warning ("TODO: Shelly_Pro_3EM_mqtt ... topic -> values")
+                        std::string topic;
+                        pmCfg.getProperty("topic", topic);
+                        if (!topic.empty()) {
+                            pmCfg.url = topic;
+                            this->mqtt->subscribeExtern(topic + "/status/em:0", PubMqtt::QOS_2);
+                            this->mqtt->subscribeExtern(topic + "/status/emdata:0", PubMqtt::QOS_2);
+                        }
+                        pmCfg.nextState = Powermeter_State::DO_NOTHING;
+                        pmCfg.nextWait  = maxWaitTime;
+                        break;
+                    }
+    #endif /*ENABLE_PLUGIN_POWERMETER_TYPE_SHELLY_PRO_3EM_MQTT*/
+
+    #if defined(ENABLE_PLUGIN_POWERMETER_TYPE_SHELLY_PRO_3EM_AHOYSCRIPT_HTTP)
+                    case Powermeter_Type::Shelly_Pro_3EM_ahoyscript_http: {
+        #warning ("TODO: Shelly_Pro_3EM_ahoyscript_http ... untested")
+        #warning ("TODO: Shelly_Pro_3EM_ahoyscript_http ... check fqdn, scriptId")
+        #warning ("TODO: Shelly_Pro_3EM_ahoyscript_http ... fqdn, scriptId -> values")
+                        std::string fqdn, scriptId;
+                        pmCfg.getProperty("fqdn", fqdn);
+                        pmCfg.getProperty("scriptId", scriptId);
+                        pmCfg.url       = "http://" + fqdn + "/script/" + scriptId + "/ahoy";
+                        pmCfg.nextState = Powermeter_State::SEND_REQUEST;
+                        pmCfg.nextWait  = noWaitTime;
+                        break;
+                    }
+    #endif /*ENABLE_PLUGIN_POWERMETER_TYPE_SHELLY_PRO_3EM_AHOYSCRIPT_HTTP*/
+
+    #if defined(ENABLE_PLUGIN_POWERMETER_TYPE_SHELLY_PRO_3EM_AHOYSCRIPT_MQTT) && defined(ENABLE_MQTT)
+                    case Powermeter_Type::Shelly_Pro_3EM_ahoyscript_mqtt: {
+        #warning ("TODO: Shelly_Pro_3EM_ahoyscript_mqtt ... untested")
+        #warning ("TODO: Shelly_Pro_3EM_ahoyscript_mqtt ... check topic")
+        #warning ("TODO: Shelly_Pro_3EM_ahoyscript_mqtt ... topic -> values")
+                        std::string topic;
+                        pmCfg.getProperty("topic", topic);
+                        if (!topic.empty()) {
+                            pmCfg.url = topic;
+                            this->mqtt->subscribeExtern(topic + "/status/em:0", PubMqtt::QOS_2);
+                            this->mqtt->subscribeExtern(topic + "/status/emdata:0", PubMqtt::QOS_2);
+                        }
+                        pmCfg.nextState = Powermeter_State::DO_NOTHING;
+                        pmCfg.nextWait  = maxWaitTime;
+                        break;
+                    }
+    #endif /*ENABLE_PLUGIN_POWERMETER_TYPE_SHELLY_PRO_3EM_AHOYSCRIPT_MQTT*/
+
+    #if defined(ENABLE_PLUGIN_POWERMETER_TYPE_TASMOTA_HTTP)
+                    case Powermeter_Type::Tasmota_http: {
+        #warning ("TODO: Tasmota_http ... untested")
+        #warning ("TODO: Tasmota_http ... check fqdn")
+        #warning ("TODO: Tasmota_http ... fqdn -> values")
+                        std::string fqdn;
+                        pmCfg.getProperty("fqdn", fqdn);
+                        pmCfg.url       = "http://" + fqdn + "/cm?cmnd=status%2010";
+                        pmCfg.nextState = Powermeter_State::SEND_REQUEST;
+                        pmCfg.nextWait  = noWaitTime;
+                        break;
+                    }
+    #endif /*ENABLE_PLUGIN_POWERMETER_TYPE_TASMOTA_HTTP*/
+
+    #if defined(ENABLE_PLUGIN_POWERMETER_TYPE_TASMOTA_MQTT) && defined(ENABLE_MQTT)
+                    case Powermeter_Type::Tasmota_mqtt: {
+        #warning ("TODO: Tasmota_mqtt ... untested")
+        #warning ("TODO: Tasmota_mqtt ... check topic")
+        #warning ("TODO: Tasmota_mqtt ... topic -> values")
+                        std::string topic;
+                        pmCfg.getProperty("topic", topic);
+                        if (!topic.empty()) {
+                            pmCfg.url = topic;
+                            this->mqtt->subscribeExtern(topic + "/SENSOR", PubMqtt::QOS_2);
+                        }
+                        pmCfg.nextState = Powermeter_State::DO_NOTHING;
+                        pmCfg.nextWait  = maxWaitTime;
+                        break;
+                    }
+    #endif /*ENABLE_PLUGIN_POWERMETER_TYPE_TASMOTA_MQTT*/
+
+    #if defined(ENABLE_PLUGIN_POWERMETER_TYPE_TASMOTA_OTTELO_TAS_HTTP)
+                    case Powermeter_Type::Tasmota_Ottelo_Tas_http: {
+        #warning ("TODO: Tasmota_Ottelo_Tas_http ... untested")
+        #warning ("TODO: Tasmota_Ottelo_Tas_http ... check fqdn")
+        #warning ("TODO: Tasmota_Ottelo_Tas_http ... fqdn -> values")
+                        std::string fqdn;
+                        pmCfg.getProperty("fqdn", fqdn);
+                        pmCfg.url = "http://" + fqdn + "/cm?cmnd=script?sml[1];sml[2];sml[3];sml[4];sml[5];sml[6]";
+                        pmCfg.nextState = Powermeter_State::SEND_REQUEST;
+                        pmCfg.nextWait  = noWaitTime;
+                        break;
+                    }
+    #endif /*ENABLE_PLUGIN_POWERMETER_TYPE_TASMOTA_OTTELO_TAS_HTTP*/
+
+    #if defined(ENABLE_PLUGIN_POWERMETER_TYPE_TASMOTA_OTTELO_TAS_MQTT) && defined(ENABLE_MQTT)
+                    case Powermeter_Type::Tasmota_Ottelo_Tas_mqtt: {
+        #warning ("TODO: Tasmota_Ottelo_Tas_mqtt ... untested")
+        #warning ("TODO: Tasmota_Ottelo_Tas_mqtt ... check topic")
+        #warning ("TODO: Tasmota_Ottelo_Tas_mqtt ... topic -> values")
+                        break;
+                    }
+    #endif /*ENABLE_PLUGIN_POWERMETER_TYPE_TASMOTA_OTTELO_TAS_MQTT*/
+
+    #if defined(ENABLE_PLUGIN_POWERMETER_TYPE_TASMOTA_OTTELO_TC_HTTP)
+                    case Powermeter_Type::Tasmota_Ottelo_Tc_http: {
+        #warning ("TODO: Tasmota_Ottelo_Tc_http ... untested")
+        #warning ("TODO: Tasmota_Ottelo_Tc_http ... check fqdn")
+        #warning ("TODO: Tasmota_Ottelo_Tc_http ... fqdn -> values")
+                        std::string fqdn;
+                        pmCfg.getProperty("fqdn", fqdn);
+                        pmCfg.url       = "http://" + fqdn + "/pwr";
+                        pmCfg.nextState = Powermeter_State::SEND_REQUEST;
+                        pmCfg.nextWait  = noWaitTime;
+                        break;
+                    }
+    #endif /*ENABLE_PLUGIN_POWERMETER_TYPE_TASMOTA_OTTELO_TC_HTTP*/
+
+    #if defined(ENABLE_PLUGIN_POWERMETER_TYPE_TASMOTA_OTTELO_TC_MQTT) && defined(ENABLE_MQTT)
+                    case Powermeter_Type::Tasmota_Ottelo_Tc_mqtt: {
+        #warning ("TODO: Tasmota_Ottelo_Tc_mqtt ... untested")
+        #warning ("TODO: Tasmota_Ottelo_Tc_mqtt ... check topic")
+        #warning ("TODO: Tasmota_Ottelo_Tc_mqtt ... topic -> values")
+                        std::string topic;
+                        pmCfg.getProperty("topic", topic);
+                        if (!topic.empty()) {
+                            pmCfg.url = topic;
+                            this->mqtt->subscribeExtern(topic + "/SENSOR", PubMqtt::QOS_2);
+                        }
+                        pmCfg.nextState = Powermeter_State::DO_NOTHING;
+                        pmCfg.nextWait  = maxWaitTime;
+                        break;
+                    }
+    #endif /*ENABLE_PLUGIN_POWERMETER_TYPE_TASMOTA_OTTELO_TC_MQTT*/
+
+    #if defined(ENABLE_PLUGIN_POWERMETER_TYPE_TIBBER_HTTP)
+                    case Powermeter_Type::Tibber_http: {
+        #warning ("TODO: Tibber_http ... untested")
+        #warning ("TODO: Tibber_http ... check fqdn, nodeId, user, pass")
+        #warning ("TODO: Tibber_http ... fqdn, nodeId, user, pass -> values")
+                        std::string fqdn, nodeId, user, pass;
+                        pmCfg.getProperty("fqdn", fqdn);
+                        pmCfg.getProperty("node_id", nodeId);
+                        pmCfg.getProperty("user", user);
+                        pmCfg.getProperty("pass", pass);
+                        // alt
+                        // pmCfg.url = "http://" + user + ":" + pass + "@" + fqdn + "/data.json?node_id=" + nodeId;
+                        // version #261-79bc02af
+                        pmCfg.url = "http://" + user + ":" + pass + "@" + fqdn + "/node_data.json?node_id=" + nodeId;
+                        pmCfg.nextState = Powermeter_State::SEND_REQUEST;
+                        pmCfg.nextWait  = noWaitTime;
+                        break;
+                    }
+    #endif /*ENABLE_PLUGIN_POWERMETER_TYPE_TIBBER_HTTP*/
+
+    #if defined(ENABLE_PLUGIN_POWERMETER_TYPE_SHRDZM_HTTP)
+                    case Powermeter_Type::Shrdzm_http: {
+        #warning ("TODO: Shrdzm_http ... untested")
+        #warning ("TODO: Shrdzm_http ... check fqdn, user, pass")
+        #warning ("TODO: Shrdzm_http ... fqdn, user, pass -> values")
+                        std::string fqdn, user, pass;
+                        pmCfg.getProperty("fqdn", fqdn);
+                        pmCfg.getProperty("user", user);
+                        pmCfg.getProperty("pass", pass);
+                        pmCfg.url       = "http://" + fqdn + "/getLastData?user=" + user + "&password=" + pass;
+                        pmCfg.nextState = Powermeter_State::SEND_REQUEST;
+                        pmCfg.nextWait  = noWaitTime;
+                        break;
+                    }
+    #endif /*ENABLE_PLUGIN_POWERMETER_TYPE_SHRDZM_HTTP*/
+
+    #if defined(ENABLE_PLUGIN_POWERMETER_TYPE_ECOTRACKER_HTTP)
+                    case Powermeter_Type::Ecotracker_http: {
+        #warning ("TODO: Ecotracker_http ... untested")
+        #warning ("TODO: Ecotracker_http ... check fqdn")
+        #warning ("TODO: Ecotracker_http ... fqdn -> values")
+                        std::string fqdn;
+                        pmCfg.getProperty("fqdn", fqdn);
+                        pmCfg.url       = "http://" + fqdn + "/pwr";
+                        pmCfg.nextState = Powermeter_State::SEND_REQUEST;
+                        pmCfg.nextWait  = noWaitTime;
+                        //     url = "http://" + pmCfg.url + "/v1/json";
+                        break;
+                    }
+    #endif /*ENABLE_PLUGIN_POWERMETER_TYPE_ECOTRACKER_HTTP*/
+
+    #if defined(ENABLE_PLUGIN_POWERMETER_TYPE_USERDEFINED_MQTT) && defined(ENABLE_MQTT)
+                    case Powermeter_Type::Userdefined_mqtt: {
+        #warning ("TODO: Userdefined_mqtt ... untested")
+        #warning ("TODO: Userdefined_mqtt ... check topic")
+        #warning ("TODO: Userdefined_mqtt ... topic -> values")
+                        //     url = "";
+                        break;
+                    }
+    #endif /*ENABLE_PLUGIN_POWERMETER_TYPE_USERDEFINED_MQTT*/
+
+    #if defined(ENABLE_PLUGIN_POWERMETER_TYPE_USERDEFINED_JSON_HTTP)
+                    case Powermeter_Type::Userdefined_Json_http: {
+        #warning ("TODO: Userdefined_Json_http ... untested")
+        #warning ("TODO: Userdefined_Json_http ... check url")
+        #warning ("TODO: Userdefined_Json_http ... url -> values")
+                        std::string url;
+                        pmCfg.getProperty("url", url);
+                        pmCfg.url       = "http://" + url;
+                        pmCfg.nextState = Powermeter_State::SEND_REQUEST;
+                        pmCfg.nextWait  = noWaitTime;
+                        //     url = "";
+                        break;
+                    }
+    #endif /*ENABLE_PLUGIN_POWERMETER_TYPE_USERDEFINED_JSON_HTTP*/
+
+    #if defined(ENABLE_PLUGIN_POWERMETER_TYPE_USERDEFINED_JSON_MQTT) && defined(ENABLE_MQTT)
+                    case Powermeter_Type::Userdefined_Json_mqtt: {
+        #warning ("TODO: Userdefined_Json_mqtt ... untested")
+        #warning ("TODO: Userdefined_Json_mqtt ... check topic")
+        #warning ("TODO: Userdefined_Json_mqtt ... topic -> values")
+                        //     url = "";
+                        break;
+                    }
+    #endif /*ENABLE_PLUGIN_POWERMETER_TYPE_USERDEFINED_JSON_MQTT*/
+
+                    default: {
+                        pmCfg.nextState = Powermeter_State::ERROR;
+                        pmCfg.nextWait  = maxWaitTime;
+                        break;
+                    }
+                }
+                break;
+            }
+
+            case Powermeter_State::ENABLED: {
+                switch (pmCfg.type) {
+
+    #if defined(ENABLE_PLUGIN_POWERMETER_TYPE_SHELLY_3EM_HTTP)
+                    case Powermeter_Type::Shelly_3EM_http:
+    #endif /*ENABLE_PLUGIN_POWERMETER_TYPE_SHELLY_3EM_HTTP*/
+
+    #if defined(ENABLE_PLUGIN_POWERMETER_TYPE_SHELLY_3EM_MQTT) && defined(ENABLE_MQTT)
+                    case Powermeter_Type::Shelly_3EM_mqtt:
+    #endif /*ENABLE_PLUGIN_POWERMETER_TYPE_SHELLY_3EM_MQTT*/
+
+    #if defined(ENABLE_PLUGIN_POWERMETER_TYPE_SHELLY_PRO_3EM_HTTP)
+                    case Powermeter_Type::Shelly_Pro_3EM_http:
+    #endif /*ENABLE_PLUGIN_POWERMETER_TYPE_SHELLY_PRO_3EM_HTTP*/
+
+    #if defined(ENABLE_PLUGIN_POWERMETER_TYPE_SHELLY_PRO_3EM_MQTT) && defined(ENABLE_MQTT)
+                    case Powermeter_Type::Shelly_Pro_3EM_mqtt:
+    #endif /*ENABLE_PLUGIN_POWERMETER_TYPE_SHELLY_PRO_3EM_MQTT*/
+
+    #if defined(ENABLE_PLUGIN_POWERMETER_TYPE_SHELLY_PRO_3EM_AHOYSCRIPT_HTTP)
+                    case Powermeter_Type::Shelly_Pro_3EM_ahoyscript_http:
+    #endif /*ENABLE_PLUGIN_POWERMETER_TYPE_SHELLY_PRO_3EM_AHOYSCRIPT_HTTP*/
+
+    #if defined(ENABLE_PLUGIN_POWERMETER_TYPE_SHELLY_PRO_3EM_AHOYSCRIPT_MQTT) && defined(ENABLE_MQTT)
+                    case Powermeter_Type::Shelly_Pro_3EM_ahoyscript_mqtt:
+    #endif /*ENABLE_PLUGIN_POWERMETER_TYPE_SHELLY_PRO_3EM_AHOYSCRIPT_MQTT*/
+
+    #if defined(ENABLE_PLUGIN_POWERMETER_TYPE_TASMOTA_HTTP)
+                    case Powermeter_Type::Tasmota_http:
+    #endif /*ENABLE_PLUGIN_POWERMETER_TYPE_TASMOTA_HTTP*/
+
+    #if defined(ENABLE_PLUGIN_POWERMETER_TYPE_TASMOTA_MQTT) && defined(ENABLE_MQTT)
+                    case Powermeter_Type::Tasmota_mqtt:
+    #endif /*ENABLE_PLUGIN_POWERMETER_TYPE_TASMOTA_MQTT*/
+
+    #if defined(ENABLE_PLUGIN_POWERMETER_TYPE_TASMOTA_OTTELO_TAS_HTTP)
+                    case Powermeter_Type::Tasmota_Ottelo_Tas_http:
+    #endif /*ENABLE_PLUGIN_POWERMETER_TYPE_TASMOTA_OTTELO_TAS_HTTP*/
+
+    #if defined(ENABLE_PLUGIN_POWERMETER_TYPE_TASMOTA_OTTELO_TAS_MQTT) && defined(ENABLE_MQTT)
+                    case Powermeter_Type::Tasmota_Ottelo_Tas_mqtt:
+    #endif /*ENABLE_PLUGIN_POWERMETER_TYPE_TASMOTA_OTTELO_TAS_MQTT*/
+
+    #if defined(ENABLE_PLUGIN_POWERMETER_TYPE_TASMOTA_OTTELO_TC_HTTP)
+                    case Powermeter_Type::Tasmota_Ottelo_Tc_http:
+    #endif /*ENABLE_PLUGIN_POWERMETER_TYPE_TASMOTA_OTTELO_TC_HTTP*/
+
+    #if defined(ENABLE_PLUGIN_POWERMETER_TYPE_TASMOTA_OTTELO_TC_MQTT) && defined(ENABLE_MQTT)
+                    case Powermeter_Type::Tasmota_Ottelo_Tc_mqtt:
+    #endif /*ENABLE_PLUGIN_POWERMETER_TYPE_TASMOTA_OTTELO_TC_MQTT*/
+
+    #if defined(ENABLE_PLUGIN_POWERMETER_TYPE_TIBBER_HTTP)
+                    case Powermeter_Type::Tibber_http:
+    #endif /*ENABLE_PLUGIN_POWERMETER_TYPE_TIBBER_HTTP*/
+
+    #if defined(ENABLE_PLUGIN_POWERMETER_TYPE_SHRDZM_HTTP)
+                    case Powermeter_Type::Shrdzm_http:
+    #endif /*ENABLE_PLUGIN_POWERMETER_TYPE_SHRDZM_HTTP*/
+
+    #if defined(ENABLE_PLUGIN_POWERMETER_TYPE_ECOTRACKER_HTTP)
+                    case Powermeter_Type::Ecotracker_http:
+    #endif /*ENABLE_PLUGIN_POWERMETER_TYPE_ECOTRACKER_HTTP*/
+
+    #if defined(ENABLE_PLUGIN_POWERMETER_TYPE_USERDEFINED_MQTT) && defined(ENABLE_MQTT)
+                    case Powermeter_Type::Userdefined_mqtt:
+    #endif /*ENABLE_PLUGIN_POWERMETER_TYPE_USERDEFINED_MQTT*/
+
+    #if defined(ENABLE_PLUGIN_POWERMETER_TYPE_USERDEFINED_JSON_HTTP)
+                    case Powermeter_Type::Userdefined_Json_http:
+    #endif /*ENABLE_PLUGIN_POWERMETER_TYPE_USERDEFINED_JSON_HTTP*/
+
+    #if defined(ENABLE_PLUGIN_POWERMETER_TYPE_USERDEFINED_JSON_MQTT) && defined(ENABLE_MQTT)
+                    case Powermeter_Type::Userdefined_Json_mqtt:
+    #endif /*ENABLE_PLUGIN_POWERMETER_TYPE_USERDEFINED_JSON_MQTT*/
+
+    #warning ("TODO: Errorhandling implementieren.")
+    #warning "TODO: compiler error when no pm is enabled ?"
+                        pmCfg.nextState = Powermeter_State::INIT;
+                        pmCfg.nextWait  = noWaitTime;
+                        break;
+                    case Powermeter_Type::NONE:
+                    default: {
+    #warning ("TODO: Errorhandling implementieren.")
+                        // pmCfg.nextState = Powermeter_State::ERROR;
+                        // pmCfg.nextWait = maxWaitTime;
+                        break;
+                    }
+                }
+                break;
+            }
+
+            case Powermeter_State::NONE:
+            default: {
+                pmCfg.nextWait = maxWaitTime;
+                if (pmCfg.enabled) {
+                    pmCfg.nextState = Powermeter_State::ENABLED;
+                    pmCfg.nextWait  = noWaitTime;
+                }
+                break;
+            }
+
+        } // end switch (pmCfg.state)
+
+        //                break;
+        //            }
+
+        //            default: {
+        //                break;
+        //            }
+
+        //        } // end switch (this->state)
+
+        if (this->cfg->debug) {
+            Log.debug(DebugPrint::Function::Powermeter, "loop(): cfg: %d, state: %d -> %d, wait: %d -> %d", pmCfg.id,
+                      static_cast<uint8_t>(pmCfg.state), static_cast<uint8_t>(pmCfg.nextState), pmCfg.wait,
+                      pmCfg.nextWait);
+        }
+        pmCfg.state = pmCfg.nextState;
+        pmCfg.wait  = pmCfg.nextWait;
 
         return true; // continue forEachCfg
     });
@@ -176,593 +655,909 @@ uint32_t Powermeter::loop() {
     return 0;
 }
 
-
-
-#if defined(ENABLE_PLUGIN_POWERMETER_TYPE_SHELLY)
-void Powermeter::loop_Type_Shelly(PowermeterCfg& cfg, uint8_t cfgId, uint8_t cfgGeneration) {
-
-    Log.debug(DebugPrint::Function::Powermeter, "pm: loop: cfg: %d state: %d", cfg.id, cfg.state);
-
-    switch (cfg.state) {
-
-        case PowermeterCfg::state_t::ERROR:
-#warning("TODO: Errorhandling implementieren")
-// Statusseite Powermeter blinkt mit gelbem Ausrufezeichen
-// Status über MQTT melden
-//            if (cfg.errorState < 3) {
-//            } else {}
-            cfg.state = PowermeterCfg::state_t::SEND_REQUEST;
-            cfg.wait = minWaitTime;
-            break;
-
-        case PowermeterCfg::state_t::FAILED:
-            if (cfg.errorState < 255) {
-                cfg.errorState++;
-            }
-            Log.info(DebugPrint::Function::Powermeter, "loop: cfg: %d - Request failed, retrying ...", cfg.id);
-            cfg.state = PowermeterCfg::state_t::ERROR;
-            cfg.wait = noWaitTime;
-            break;
-
-        case PowermeterCfg::state_t::OK:
-            if (cfg.errorState > 0) {
-                cfg.errorState--;
-            }
-
-            Log.info(DebugPrint::Function::Powermeter, "loop: cfg: %d power: P: %.1f W, P1: %.1f W, P2: %.1f W, P3: %.1f W", cfg.id, cfg.powerSum, cfg.powerL1, cfg.powerL2, cfg.powerL3);
-
-            Log.debug(DebugPrint::Function::Powermeter, "pm: loop: cfg: %d - Request successful - state: %d", cfg.id, cfg.errorState);
-            cfg.state = PowermeterCfg::state_t::SEND_REQUEST;
-            cfg.wait = cfg.refresh;
-            break;
-
-        case PowermeterCfg::state_t::WAIT_FOR_RESPONSE:
-            Log.error(DebugPrint::Function::Powermeter, "loop: cfg: %d - Request timeout", cfg.id);
-//            httpQueue->del(cfg.url);
-            cfg.state = PowermeterCfg::state_t::FAILED;
-            cfg.wait = noWaitTime;
-            break;
-
-        case PowermeterCfg::state_t::SEND_REQUEST:
-            httpQueue->add(cfg.url, "", HttpClientQueue::AcceptType::All, [this, cfgId, cfgGeneration](uint32_t queueId, int returnCode, const std::string& payload) {
-                PowermeterCfg* cfg = findCfgById(cfgId);
-
-                if (!cfg) {
-                    Log.error(DebugPrint::Function::Powermeter, "cfg %d - Request cfg not found", cfgId);
-                    cfg->state = PowermeterCfg::state_t::FAILED;
-                    cfg->wait = minWaitTime;
-                    return;
-                }
-
-                if (cfg->generation != cfgGeneration) {
-                    Log.debug(DebugPrint::Function::Powermeter, "cfg %d - Ignoring response for outdated configuration", cfgId);
-                    cfg->state = PowermeterCfg::state_t::FAILED;
-                    cfg->wait = minWaitTime;
-                    return;
-                }
-
-                Log.debug(DebugPrint::Function::Powermeter, "pm: loop: cfg: %d - Request received response", cfg->id);
-
-                if (returnCode != this->HttpCodeOk) {
-                    Log.error(DebugPrint::Function::Powermeter, "loop: cfg: %d - Request %d received error: %d", cfg->id, queueId, returnCode);
-                    cfg->state = PowermeterCfg::state_t::FAILED;
-                    cfg->wait = minWaitTime;
-                    return;
-                }
-
-                if (payload.length() == 0) {
-                    Log.error(DebugPrint::Function::Powermeter, "loop: cfg: %d - Request received empty payload", cfg->id);
-                    cfg->state = PowermeterCfg::state_t::FAILED;
-                    cfg->wait = minWaitTime;
-                    return;
-                }
-
-                size_t start = payload.find('{');
-                if (start == std::string::npos) {
-                    Log.error(DebugPrint::Function::Powermeter, "loop: cfg: %d - Request payload contains no JSON object", cfg->id);
-                    cfg->state = PowermeterCfg::state_t::FAILED;
-                    cfg->wait = minWaitTime;
-                    return;
-                }
-
-                const char* jsonPayload = payload.c_str() + start;
-                size_t jsonLen = payload.length() - start;
-                size_t capacity = jsonLen * 2;
-                size_t freeHeapBlock = ESP.getMaxAllocHeap();
-
-                if (capacity > freeHeapBlock) {
-                    Log.error(DebugPrint::Function::Powermeter, "loop: cfg: %d - Request memory: required: %d, max allocatable block: %d", cfg->id, capacity, freeHeapBlock);
-                    cfg->state = PowermeterCfg::state_t::FAILED;
-                    cfg->wait = minWaitTime;
-                    return;
-                }
-
-                JsonDocument doc;
-                DeserializationError error = deserializeJson(doc, jsonPayload, jsonLen);
-
-                if (error || doc.overflowed()) {
-                    Log.error(DebugPrint::Function::Powermeter,
-                        "loop: cfg: %d error: request deserializeJson: %s overflow=%u jsonSize=%u",
-                        cfg->id,
-                        error.c_str(),
-                        doc.overflowed(),
-                        measureJson(doc)
-                    );
-                    cfg->state = PowermeterCfg::state_t::FAILED;
-                    cfg->wait = minWaitTime;
-                    return;
-                }
-
-                cfg->powerSum = evaluateJsonExpression(doc, cfg->jsonPathPowerSum);
-                cfg->powerL1 = evaluateJsonExpression(doc, cfg->jsonPathPowerL1);
-                cfg->powerL2 = evaluateJsonExpression(doc, cfg->jsonPathPowerL2);
-                cfg->powerL3 = evaluateJsonExpression(doc, cfg->jsonPathPowerL3);
-                cfg->consum = evaluateJsonExpression(doc, cfg->jsonPathConsum);
-                cfg->deliver = evaluateJsonExpression(doc, cfg->jsonPathDeliver);
-
-                doc.clear();
-
-                Data.set(SubscriptionTopic::makePowermeter(cfg->id, Powermeter_DataField::PowerSum), cfg->powerSum, DataRegistry::DefaultTtlPowermeter);
-                Data.set(SubscriptionTopic::makePowermeter(cfg->id, Powermeter_DataField::PowerL1), cfg->powerL1, DataRegistry::DefaultTtlPowermeter);
-                Data.set(SubscriptionTopic::makePowermeter(cfg->id, Powermeter_DataField::PowerL2), cfg->powerL2, DataRegistry::DefaultTtlPowermeter);
-                Data.set(SubscriptionTopic::makePowermeter(cfg->id, Powermeter_DataField::PowerL3), cfg->powerL3, DataRegistry::DefaultTtlPowermeter);
-                Data.set(SubscriptionTopic::makePowermeter(cfg->id, Powermeter_DataField::EnergyImport), cfg->consum, DataManagement::DataPoint::Infinity);
-                Data.set(SubscriptionTopic::makePowermeter(cfg->id, Powermeter_DataField::EnergyExport), cfg->deliver, DataManagement::DataPoint::Infinity);
-
-                this->newData = true;
-
-                #if defined(ENABLE_MQTT)
-                    this->sendData(cfg);
-                #endif /*ENABLE_MQTT*/
-
-                cfg->state = PowermeterCfg::state_t::OK;
-                cfg->wait = noWaitTime;
-            });
-            Log.verbose(DebugPrint::Function::Powermeter, "pm: loop: cfg: %d state: %d -> %d", cfg.id, cfg.state, PowermeterCfg::state_t::WAIT_FOR_RESPONSE);
-            cfg.state = PowermeterCfg::state_t::WAIT_FOR_RESPONSE;
-            cfg.wait = cfg.refresh;
-            if (cfg.wait < minWaitTime) {
-                cfg.wait = minWaitTime; // minimum wait time to receive response
-            }
-            break;
-
-        case PowermeterCfg::state_t::ENABLED:
-            Log.verbose(DebugPrint::Function::Powermeter, "pm: loop: cfg: %d state: %d -> %d", cfg.id, cfg.state, PowermeterCfg::state_t::SEND_REQUEST);
-            cfg.state = PowermeterCfg::state_t::SEND_REQUEST;
-            cfg.wait = noWaitTime;
-            break;
-
-        case PowermeterCfg::state_t::NONE:
-        default:
-            Log.verbose(DebugPrint::Function::Powermeter, "pm: loop: cfg: %d state: %d", cfg.id, cfg.state);
-            cfg.wait = maxWaitTime;
-            if (cfg.enabled) {
-                Log.verbose(DebugPrint::Function::Powermeter, "pm: loop: cfg: %d state: %d -> %d", cfg.id, cfg.state, PowermeterCfg::state_t::ENABLED);
-                cfg.state = PowermeterCfg::state_t::ENABLED;
-                cfg.wait = noWaitTime;
-            }
-            break;
-
+bool Powermeter::payloadIsJson(const std::string& payload) {
+    const auto first = payload.find_first_not_of(" \t\r\n");
+    if (first == std::string::npos) {
+        return false;
     }
+    const auto last  = payload.find_last_not_of(" \t\r\n");
+    const char open  = payload[first];
+    const char close = payload[last];
+
+    return (open == '{' && close == '}') || (open == '[' && close == ']');
 }
-#endif /*ENABLE_PLUGIN_POWERMETER_TYPE_SHELLY*/
 
-
-
-#if defined(ENABLE_PLUGIN_POWERMETER_TYPE_TASMOTA)
-void Powermeter::loop_Type_Tasmota(PowermeterCfg& cfg, uint8_t cfgId, uint8_t cfgGeneration) {
-    switch (cfg.state) {
-        case PowermeterCfg::state_t::ENABLED:
-// TODO:
-            break;
-        case PowermeterCfg::state_t::NONE:
-        default:
-// TODO:
-            if (cfg.enabled) {
-                                if (this->cfg->debug) {
-                                    Log.info(DebugPrint::Function::Powermeter, "loop: cfg: %d state: %d -> %d", cfg.id, cfg.state, PowermeterCfg::state_t::ENABLED);
-                                }
-                cfg.state = PowermeterCfg::state_t::ENABLED;
-            }
-            break;
+std::string Powermeter::toHex(const std::string& s, size_t maxBytes) {
+    static const char* digits = "0123456789ABCDEF";
+    #warning ("TODO: move function to utils?")
+    std::string out;
+    for (size_t i = 0; i < s.size() && i < maxBytes; ++i) {
+        uint8_t b = static_cast<uint8_t>(s[i]);
+        out += digits[b >> 4];
+        out += digits[b & 0x0F];
+        out += ' ';
     }
+
+    return out;
 }
-#endif /*ENABLE_PLUGIN_POWERMETER_TYPE_TASMOTA*/
 
+bool Powermeter::payloadIsSml(const std::string& payload) {
+    static const uint8_t startSequence[8] = {0x1B, 0x1B, 0x1B, 0x1B, 0x01, 0x01, 0x01, 0x01};
 
-
-#if defined(ENABLE_PLUGIN_POWERMETER_TYPE_MQTT)
-void Powermeter::loop_Type_Mqtt(PowermeterCfg& cfg, uint8_t cfgId, uint8_t cfgGeneration) {
-//    switch (cfg.state) {
-//                        case PowermeterCfg::state_t::MQTT:
-// TODO:
-//                            // nothing to do, everything is handled in onMqttMessage
-//                            break;
-//        case PowermeterCfg::state_t::ENABLED:
-// TODO:
-//                                    // subscribe topic
-//                                    this->mqtt->subscribeExtern(cfg.url, PubMqtt::QOS_2);
-//                                    // log
-//                                    if (this->cfg->debug) {
-//                                        Log.info(DebugPrint::Function::Powermeter, "loop: cfg: %d state: %d -> %d", cfg.id, cfg.state, PowermeterCfg::state_t::MQTT);
-//                                    }
-//                                    // next state
-//                                    cfg.state = PowermeterCfg::state_t::MQTT;
-//            break;
-//        case PowermeterCfg::state_t::NONE:
-//        default:
-// TODO:
-//            if (cfg.enabled) {
-//                if (this->cfg->debug) {
-//                    Log.info(DebugPrint::Function::Powermeter, "loop: cfg: %d state: %d -> %d", cfg.id, cfg.state, PowermeterCfg::state_t::ENABLED);
-//                }
-//                cfg.state = PowermeterCfg::state_t::ENABLED;
-//            }
-//            break;
-//    }
-}
-#endif /*ENABLE_PLUGIN_POWERMETER_TYPE_MQTT*/
-
-
-
-#if defined(ENABLE_PLUGIN_POWERMETER_TYPE_HICHI)
-void Powermeter::loop_Type_Hichi(PowermeterCfg& cfg, uint8_t cfgId, uint8_t cfgGeneration) {
-    switch (cfg.state) {
-        case PowermeterCfg::state_t::ENABLED:
-// TODO:
-            break;
-        case PowermeterCfg::state_t::NONE:
-        default:
-// TODO:
-            if (cfg.enabled) {
-                                if (this->cfg->debug) {
-                                    Log.info(DebugPrint::Function::Powermeter, "loop: cfg: %d state: %d -> %d", cfg.id, cfg.state, PowermeterCfg::state_t::ENABLED);
-                                }
-                cfg.state = PowermeterCfg::state_t::ENABLED;
-            }
-            break;
+    if (payload.size() < sizeof(startSequence)) {
+        return false;
     }
+
+    return std::memcmp(payload.data(), startSequence, sizeof(startSequence)) == 0;
 }
-#endif /*ENABLE_PLUGIN_POWERMETER_TYPE_HICHI*/
 
+void Powermeter::onNetworkConnectionChanged(bool connected) { this->networkConnected = connected; }
 
+bool Powermeter::isConnected() { return this->networkConnected; }
 
-#if defined(ENABLE_PLUGIN_POWERMETER_TYPE_TIBBER)
-void Powermeter::loop_Type_Tibber(PowermeterCfg& cfg, uint8_t cfgId, uint8_t cfgGeneration) {
-
-    Log.debug(DebugPrint::Function::Powermeter, "pm: loop: cfg: %d state: %d", cfg.id, cfg.state);
-
-    switch (cfg.state) {
-
-        case PowermeterCfg::state_t::ERROR:
-#warning("TODO: Errorhandling implementieren")
-// Statusseite Powermeter blinkt mit gelbem Ausrufezeichen
-// Status über MQTT melden
-//            if (cfg.errorState < 3) {
-//            } else {}
-            cfg.state = PowermeterCfg::state_t::SEND_REQUEST;
-            cfg.wait = 1;
-            break;
-
-        case PowermeterCfg::state_t::FAILED:
-            if (cfg.errorState < 255) {
-                cfg.errorState++;
+bool Powermeter::parseResultJson(PowermeterCfg& pmCfg, JsonDocument& doc) {
+    #if defined(ENABLE_PLUGIN_POWERMETER_DIAGNOSTICS)
+    if (this->cfg->debug) {
+        const size_t jsonLen = measureJson(doc) + 1;
+        char* jsonStr        = nullptr;
+        bool usedPsram       = false;
+        const bool hasPsram  = psramFound();
+        if (hasPsram) {
+            jsonStr   = static_cast<char*>(PSRAM::instance().allocatePSRAM(jsonLen));
+            usedPsram = (jsonStr != nullptr);
+        }
+        if (!jsonStr) {
+            jsonStr = static_cast<char*>(malloc(jsonLen));
+            if (jsonStr) {
+                if (hasPsram) {
+                    Log.debug(DebugPrint::Function::Powermeter,
+                              "loop: cfg: %d parseDoc: PSRAM alloc failed, fallback to HEAP", pmCfg.id);
+                } else {
+                    Log.debug(DebugPrint::Function::Powermeter,
+                              "loop: cfg: %d parseDoc: PSRAM not available, using HEAP", pmCfg.id);
+                }
             }
-            Log.info(DebugPrint::Function::Powermeter, "loop: cfg: %d - Request failed, retrying ...", cfg.id);
-            cfg.state = PowermeterCfg::state_t::ERROR;
-            cfg.wait = 0;
-            break;
+        }
+        if (jsonStr) {
+            serializeJson(doc, jsonStr, jsonLen);
+            Log.debug(DebugPrint::Function::Powermeter, "loop: cfg: %d parseDoc payload (%s): %s", pmCfg.id,
+                      usedPsram ? "PSRAM" : "HEAP", jsonStr);
 
-        case PowermeterCfg::state_t::OK:
-            if (cfg.errorState > 0) {
-                cfg.errorState--;
+            if (usedPsram) {
+                PSRAM::instance().freePSRAM(jsonStr);
+            } else {
+                free(jsonStr);
             }
+        } else {
+            Log.error(DebugPrint::Function::Powermeter, "loop: cfg: %d parseDoc payload allocation failed (len: %u)",
+                      pmCfg.id, static_cast<unsigned int>(jsonLen));
+        }
+    }
+    #endif /*ENABLE_PLUGIN_POWERMETER_DIAGNOSTICS*/
 
-            Log.info(DebugPrint::Function::Powermeter, "loop: cfg: %d power: P: %.1f W, P1: %.1f W, P2: %.1f W, P3: %.1f W", cfg.id, cfg.powerSum, cfg.powerL1, cfg.powerL2, cfg.powerL3);
+    switch (pmCfg.type) {
 
-            Log.debug(DebugPrint::Function::Powermeter, "pm: loop: cfg: %d - Request successful - state: %d", cfg.id, cfg.errorState);
-            cfg.state = PowermeterCfg::state_t::SEND_REQUEST;
-            cfg.wait = cfg.refresh;
+    #if defined(ENABLE_PLUGIN_POWERMETER_TYPE_SHELLY_3EM_HTTP)
+        case Powermeter_Type::Shelly_3EM_http: {
+        #warning "TODO: Shelly_3EM_http - untested"
+        #warning "TODO: Shelly_3EM_http - parsen"
+            pmCfg.powerSum = evaluateJsonExpression(static_cast<JsonDocument&>(doc), "total_power");
+            pmCfg.powerL1  = evaluateJsonExpression(static_cast<JsonDocument&>(doc), "emeters[0].power");
+            pmCfg.powerL2  = evaluateJsonExpression(static_cast<JsonDocument&>(doc), "emeters[1].power");
+            pmCfg.powerL3  = evaluateJsonExpression(static_cast<JsonDocument&>(doc), "emeters[2].power");
+            float consum   = 0;
+            consum += evaluateJsonExpression(static_cast<JsonDocument&>(doc), "emeters[0].total");
+            consum += evaluateJsonExpression(static_cast<JsonDocument&>(doc), "emeters[1].total");
+            consum += evaluateJsonExpression(static_cast<JsonDocument&>(doc), "emeters[2].total");
+            pmCfg.consum  = consum / 1000;
+            float deliver = 0;
+            deliver += evaluateJsonExpression(static_cast<JsonDocument&>(doc), "emeters[0].total_returned");
+            deliver += evaluateJsonExpression(static_cast<JsonDocument&>(doc), "emeters[1].total_returned");
+            deliver += evaluateJsonExpression(static_cast<JsonDocument&>(doc), "emeters[2].total_returned");
+            pmCfg.deliver = deliver / 1000;
             break;
+        }
+    #endif /*ENABLE_PLUGIN_POWERMETER_TYPE_SHELLY_3EM_HTTP*/
 
-        case PowermeterCfg::state_t::WAIT_FOR_RESPONSE:
-            Log.error(DebugPrint::Function::Powermeter, "loop: cfg: %d - Request timeout", cfg.id);
-            cfg.state = PowermeterCfg::state_t::FAILED;
-            cfg.wait = 0;
+    #if defined(ENABLE_PLUGIN_POWERMETER_TYPE_SHELLY_PRO_3EM_HTTP)
+        case Powermeter_Type::Shelly_Pro_3EM_http: {
+        #warning "TODO: Shelly_Pro_3EM_http - untested"
+        #warning "TODO: Shelly_Pro_3EM_http - parsen"
+            float value;
+            if (evaluateJsonExpression(static_cast<JsonDocument&>(doc), "em:0.total_act_power", value)) {
+                pmCfg.powerSum = value;
+            }
+            if (evaluateJsonExpression(static_cast<JsonDocument&>(doc), "em:0.a_act_power", value)) {
+                pmCfg.powerL1 = value;
+            }
+            if (evaluateJsonExpression(static_cast<JsonDocument&>(doc), "em:0.b_act_power", value)) {
+                pmCfg.powerL2 = value;
+            }
+            if (evaluateJsonExpression(static_cast<JsonDocument&>(doc), "em:0.c_act_power", value)) {
+                pmCfg.powerL3 = value;
+            }
+            if (evaluateJsonExpression(static_cast<JsonDocument&>(doc), "emdata:0.total_act", value)) {
+                pmCfg.consum = value / 1000;
+            }
+            if (evaluateJsonExpression(static_cast<JsonDocument&>(doc), "emdata:0.total_act_ret", value)) {
+                pmCfg.deliver = value / 1000;
+            }
             break;
+        }
+    #endif /*ENABLE_PLUGIN_POWERMETER_TYPE_SHELLY_PRO_3EM_HTTP*/
 
-        case PowermeterCfg::state_t::SEND_REQUEST:
-            httpQueue->add(cfg.url, "", HttpClientQueue::AcceptType::All, [this, cfgId, cfgGeneration](uint32_t queueId, int returnCode, const std::string& payload) {
-                PowermeterCfg* cfg = findCfgById(cfgId);
+    #if defined(ENABLE_PLUGIN_POWERMETER_TYPE_SHELLY_PRO_3EM_MQTT) && defined(ENABLE_MQTT)
+        case Powermeter_Type::Shelly_Pro_3EM_mqtt: {
+        #warning "TODO: Shelly_Pro_3EM_mqtt - untested"
+        #warning "TODO: Shelly_Pro_3EM_mqtt - parsen"
+            float value;
+            if (evaluateJsonExpression(static_cast<JsonDocument&>(doc), "total_act_power", value)) {
+                pmCfg.powerSum = value;
+            }
+            if (evaluateJsonExpression(static_cast<JsonDocument&>(doc), "a_act_power", value)) {
+                pmCfg.powerL1 = value;
+            }
+            if (evaluateJsonExpression(static_cast<JsonDocument&>(doc), "b_act_power", value)) {
+                pmCfg.powerL2 = value;
+            }
+            if (evaluateJsonExpression(static_cast<JsonDocument&>(doc), "c_act_power", value)) {
+                pmCfg.powerL3 = value;
+            }
+            if (evaluateJsonExpression(static_cast<JsonDocument&>(doc), "total_act", value)) {
+                pmCfg.consum = value / 1000;
+            }
+            if (evaluateJsonExpression(static_cast<JsonDocument&>(doc), "total_act_ret", value)) {
+                pmCfg.deliver = value / 1000;
+            }
+            break;
+        }
+    #endif /*ENABLE_PLUGIN_POWERMETER_TYPE_SHELLY_PRO_3EM_MQTT*/
 
-                if (!cfg) {
-                    Log.error(DebugPrint::Function::Powermeter, "cfg %d - Request cfg not found", cfgId);
-                    cfg->state = PowermeterCfg::state_t::FAILED;
-                    cfg->wait = minWaitTime;
-                    return;
-                }
+    #if defined(ENABLE_PLUGIN_POWERMETER_TYPE_SHELLY_PRO_3EM_AHOYSCRIPT_HTTP)
+        case Powermeter_Type::Shelly_Pro_3EM_ahoyscript_http: {
+        #warning "TODO: Shelly_Pro_3EM_ahoyscript_http - untested"
+        #warning "TODO: Shelly_Pro_3EM_ahoyscript_http - parsen"
+            float value;
+            if (evaluateJsonExpression(static_cast<JsonDocument&>(doc), "em:0.total_act_power", value)) {
+                pmCfg.powerSum = value;
+            }
+            if (evaluateJsonExpression(static_cast<JsonDocument&>(doc), "em:0.a_act_power", value)) {
+                pmCfg.powerL1 = value;
+            }
+            if (evaluateJsonExpression(static_cast<JsonDocument&>(doc), "em:0.b_act_power", value)) {
+                pmCfg.powerL2 = value;
+            }
+            if (evaluateJsonExpression(static_cast<JsonDocument&>(doc), "em:0.c_act_power", value)) {
+                pmCfg.powerL3 = value;
+            }
+            if (evaluateJsonExpression(static_cast<JsonDocument&>(doc), "emdata:0.total_act", value)) {
+                pmCfg.consum = value / 1000;
+            }
+            if (evaluateJsonExpression(static_cast<JsonDocument&>(doc), "emdata:0.total_act_ret", value)) {
+                pmCfg.deliver = value / 1000;
+            }
+            break;
+        }
+    #endif /*ENABLE_PLUGIN_POWERMETER_TYPE_SHELLY_PRO_3EM_AHOYSCRIPT_HTTP*/
 
-                if (cfg->generation != cfgGeneration) {
-                    Log.debug(DebugPrint::Function::Powermeter, "cfg %d - Ignoring response for outdated configuration", cfgId);
-                    cfg->state = PowermeterCfg::state_t::FAILED;
-                    cfg->wait = minWaitTime;
-                    return;
-                }
+    #if defined(ENABLE_PLUGIN_POWERMETER_TYPE_SHELLY_PRO_3EM_AHOYSCRIPT_MQTT) && defined(ENABLE_MQTT)
+        case Powermeter_Type::Shelly_Pro_3EM_ahoyscript_mqtt: {
+        #warning "TODO: Shelly_Pro_3EM_ahoyscript_mqtt - untested"
+        #warning "TODO: Shelly_Pro_3EM_ahoyscript_mqtt - parsen"
+            float value;
+            if (evaluateJsonExpression(static_cast<JsonDocument&>(doc), "total_act_power", value)) {
+                pmCfg.powerSum = value;
+            }
+            if (evaluateJsonExpression(static_cast<JsonDocument&>(doc), "a_act_power", value)) {
+                pmCfg.powerL1 = value;
+            }
+            if (evaluateJsonExpression(static_cast<JsonDocument&>(doc), "b_act_power", value)) {
+                pmCfg.powerL2 = value;
+            }
+            if (evaluateJsonExpression(static_cast<JsonDocument&>(doc), "c_act_power", value)) {
+                pmCfg.powerL3 = value;
+            }
+            if (evaluateJsonExpression(static_cast<JsonDocument&>(doc), "total_act", value)) {
+                pmCfg.consum = value / 1000;
+            }
+            if (evaluateJsonExpression(static_cast<JsonDocument&>(doc), "total_act_ret", value)) {
+                pmCfg.deliver = value / 1000;
+            }
+            break;
+        }
+    #endif /*ENABLE_PLUGIN_POWERMETER_TYPE_SHELLY_PRO_3EM_AHOYSCRIPT_MQTT*/
 
-                Log.info(DebugPrint::Function::Powermeter, "loop: cfg: %d - Request received response", cfg->id);
+    #if defined(ENABLE_PLUGIN_POWERMETER_TYPE_TASMOTA_HTTP)
+        case Powermeter_Type::Tasmota_http: {
+        #warning "TODO: Tibber_http - untested"
+        #warning "TODO: Tibber_http - parsen"
+            float value;
+            if (evaluateJsonExpression(static_cast<JsonDocument&>(doc), "StatusSNS.ENERGY.Power", value)) {
+                pmCfg.powerSum = value;
+            }
+            if (evaluateJsonExpression(static_cast<JsonDocument&>(doc), "StatusSNS.ENERGY.Voltage", value)) {
+                pmCfg.values["U1"] = value;
+            }
+            if (evaluateJsonExpression(static_cast<JsonDocument&>(doc), "StatusSNS.ENERGY.Current", value)) {
+                pmCfg.values["I1"] = value;
+            }
+            if (evaluateJsonExpression(static_cast<JsonDocument&>(doc), "StatusSNS.ENERGY.phase_angle_L1", value)) {
+                pmCfg.values["c1"] = value;
+            }
+            // pmCfg.powerL1 = pmCfg.values["U1"] * pmCfg.values["I1"] * pmCfg.values["c1"];
+            if (evaluateJsonExpression(static_cast<JsonDocument&>(doc), "StatusSNS.ENERGY.Voltage", value)) {
+                pmCfg.values["U2"] = value;
+            }
+            if (evaluateJsonExpression(static_cast<JsonDocument&>(doc), "StatusSNS.ENERGY.Current", value)) {
+                pmCfg.values["I2"] = value;
+            }
+            if (evaluateJsonExpression(static_cast<JsonDocument&>(doc), "StatusSNS.ENERGY.phase_angle_L1", value)) {
+                pmCfg.values["c2"] = value;
+            }
+            // pmCfg.powerL2 = pmCfg.values["U2"] * pmCfg.values["I2"] * pmCfg.values["c2"];
+            if (evaluateJsonExpression(static_cast<JsonDocument&>(doc), "StatusSNS.ENERGY.Voltage", value)) {
+                pmCfg.values["U3"] = value;
+            }
+            if (evaluateJsonExpression(static_cast<JsonDocument&>(doc), "StatusSNS.ENERGY.Current", value)) {
+                pmCfg.values["I3"] = value;
+            }
+            if (evaluateJsonExpression(static_cast<JsonDocument&>(doc), "StatusSNS.ENERGY.phase_angle_L1", value)) {
+                pmCfg.values["c3"] = value;
+            }
+            // pmCfg.powerL3 = pmCfg.values["U3"] * pmCfg.values["I3"] * pmCfg.values["c3"];
+            if (evaluateJsonExpression(static_cast<JsonDocument&>(doc), "StatusSNS.ENERGY.Total", value)) {
+                pmCfg.consum = value;
+            }
+            if (evaluateJsonExpression(static_cast<JsonDocument&>(doc), "StatusSNS.ENERGY.Supply", value)) {
+                pmCfg.deliver = value;
+            }
+            break;
+        }
+    #endif /*ENABLE_PLUGIN_POWERMETER_TYPE_TASMOTA_HTTP*/
 
-                if (returnCode != this->HttpCodeOk) {
-                    Log.info(DebugPrint::Function::Powermeter, "loop: cfg: %d - Request %d received error: %d", cfg->id, queueId, returnCode);
-                    cfg->state = PowermeterCfg::state_t::FAILED;
-                    cfg->wait = 1;
-                    cfg->errorState++;
-                    return;
-                }
+    #if defined(ENABLE_PLUGIN_POWERMETER_TYPE_TASMOTA_MQTT) && defined(ENABLE_MQTT)
+        case Powermeter_Type::Tasmota_mqtt: {
+        #warning "TODO: Tasmota_mqtt - untested"
+        #warning "TODO: Tasmota_mqtt - parsen"
+            float value;
+            if (evaluateJsonExpression(static_cast<JsonDocument&>(doc), "ENERGY.Power", value)) {
+                pmCfg.powerSum = value;
+            }
+            if (evaluateJsonExpression(static_cast<JsonDocument&>(doc), "ENERGY.Voltage", value)) {
+                pmCfg.values["U1"] = value;
+            }
+            if (evaluateJsonExpression(static_cast<JsonDocument&>(doc), "ENERGY.Current", value)) {
+                pmCfg.values["I1"] = value;
+            }
+            if (evaluateJsonExpression(static_cast<JsonDocument&>(doc), "ENERGY.Phaseangle_L1", value)) {
+                pmCfg.values["c1"] = value;
+            }
+            // pmCfg.powerL1 = pmCfg.values["U1"] * pmCfg.values["I1"] * pmCfg.values["c1"];
+            if (evaluateJsonExpression(static_cast<JsonDocument&>(doc), "ENERGY.Voltage", value)) {
+                pmCfg.values["U2"] = value;
+            }
+            if (evaluateJsonExpression(static_cast<JsonDocument&>(doc), "ENERGY.Current", value)) {
+                pmCfg.values["I2"] = value;
+            }
+            if (evaluateJsonExpression(static_cast<JsonDocument&>(doc), "ENERGY.Phaseangle_L2", value)) {
+                pmCfg.values["c2"] = value;
+            }
+            // pmCfg.powerL2 = pmCfg.values["U2"] * pmCfg.values["I2"] * pmCfg.values["c2"];
+            if (evaluateJsonExpression(static_cast<JsonDocument&>(doc), "ENERGY.Voltage", value)) {
+                pmCfg.values["U3"] = value;
+            }
+            if (evaluateJsonExpression(static_cast<JsonDocument&>(doc), "ENERGY.Current", value)) {
+                pmCfg.values["I3"] = value;
+            }
+            if (evaluateJsonExpression(static_cast<JsonDocument&>(doc), "ENERGY.Phaseangle_L3", value)) {
+                pmCfg.values["c3"] = value;
+            }
+            // pmCfg.powerL3 = pmCfg.values["U3"] * pmCfg.values["I3"] * pmCfg.values["c3"];
+            if (evaluateJsonExpression(static_cast<JsonDocument&>(doc), "ENERGY.Total", value)) {
+                pmCfg.consum = value;
+            }
+            if (evaluateJsonExpression(static_cast<JsonDocument&>(doc), "ENERGY.Supply", value)) {
+                pmCfg.deliver = value;
+            }
+            break;
+        }
+    #endif /*ENABLE_PLUGIN_POWERMETER_TYPE_TASMOTA_MQTT*/
 
-                if (payload.length() == 0) {
-                    Log.info(DebugPrint::Function::Powermeter, "loop: cfg: %d - Request received empty payload", cfg->id);
-                    cfg->state = PowermeterCfg::state_t::FAILED;
-                    cfg->wait = 1;
-                    cfg->errorState++;
-                    return;
-                }
+    #if defined(ENABLE_PLUGIN_POWERMETER_TYPE_TASMOTA_OTTELO_TAS_HTTP)
+        case Powermeter_Type::Tasmota_Ottelo_Tas_http: {
+        #warning "TODO: Tasmota_Ottelo_Tas_http - untested"
+        #warning "TODO: Tasmota_Ottelo_Tas_http - parsen"
+            float value;
+            if (evaluateJsonExpression(static_cast<JsonDocument&>(doc), "script.sml[1]", value)) {
+                pmCfg.powerSum = value;
+            }
+            if (evaluateJsonExpression(static_cast<JsonDocument&>(doc), "script.sml[4]", value)) {
+                pmCfg.powerL1 = value;
+            }
+            if (evaluateJsonExpression(static_cast<JsonDocument&>(doc), "script.sml[5]", value)) {
+                pmCfg.powerL2 = value;
+            }
+            if (evaluateJsonExpression(static_cast<JsonDocument&>(doc), "script.sml[6]", value)) {
+                pmCfg.powerL3 = value;
+            }
+            if (evaluateJsonExpression(static_cast<JsonDocument&>(doc), "script.sml[2]", value)) {
+                pmCfg.consum = value;
+            }
+            if (evaluateJsonExpression(static_cast<JsonDocument&>(doc), "script.sml[3]", value)) {
+                pmCfg.deliver = value;
+            }
+            break;
+        }
+    #endif /*ENABLE_PLUGIN_POWERMETER_TYPE_TASMOTA_OTTELO_TAS_HTTP*/
 
-                float _powerMeterTotal = 0.0;
-                float _powerMeter1Power = 0.0;
-                float _powerMeter2Power = 0.0;
-                float _powerMeter3Power = 0.0;
-                float _powerMeterImport = 0.0;
-                float _powerMeterExport = 0.0;
+    #if defined(ENABLE_PLUGIN_POWERMETER_TYPE_TASMOTA_OTTELO_TAS_MQTT) && defined(ENABLE_MQTT)
+        case Powermeter_Type::Tasmota_Ottelo_Tas_mqtt: {
+        #warning "TODO: Tasmota_Ottelo_Tas_mqtt - untested"
+        #warning "TODO: Tasmota_Ottelo_Tas_mqtt - parsen"
+            float value;
+            if (evaluateJsonExpression(static_cast<JsonDocument&>(doc), "script.sml[1]", value)) {
+                pmCfg.powerSum = value;
+            }
+            if (evaluateJsonExpression(static_cast<JsonDocument&>(doc), "script.sml[4]", value)) {
+                pmCfg.powerL1 = value;
+            }
+            if (evaluateJsonExpression(static_cast<JsonDocument&>(doc), "script.sml[5]", value)) {
+                pmCfg.powerL2 = value;
+            }
+            if (evaluateJsonExpression(static_cast<JsonDocument&>(doc), "script.sml[6]", value)) {
+                pmCfg.powerL3 = value;
+            }
+            if (evaluateJsonExpression(static_cast<JsonDocument&>(doc), "script.sml[2]", value)) {
+                pmCfg.consum = value;
+            }
+            if (evaluateJsonExpression(static_cast<JsonDocument&>(doc), "script.sml[3]", value)) {
+                pmCfg.deliver = value;
+            }
+            break;
+        }
+    #endif /*ENABLE_PLUGIN_POWERMETER_TYPE_TASMOTA_OTTELO_TAS_MQTT*/
 
-                const std::list<OBISHandler> smlHandlerList{
-                    {{0x01, 0x00, 0x10, 0x07, 0x00, 0xff}, &smlOBISW, &_powerMeterTotal},   // OBIS-Kennzahl für momentane Wirkleistung Gesamt
-                    {{0x01, 0x00, 0x24, 0x07, 0x00, 0xff}, &smlOBISW, &_powerMeter1Power},  // OBIS-Kennzahl für momentane Wirkleistung in Phase L1
-                    {{0x01, 0x00, 0x38, 0x07, 0x00, 0xff}, &smlOBISW, &_powerMeter2Power},  // OBIS-Kennzahl für momentane Wirkleistung in Phase L2
-                    {{0x01, 0x00, 0x4c, 0x07, 0x00, 0xff}, &smlOBISW, &_powerMeter3Power},  // OBIS-Kennzahl für momentane Wirkleistung in Phase L3
-                    {{0x01, 0x00, 0x01, 0x08, 0x00, 0xff}, &smlOBISWh, &_powerMeterImport},
-                    {{0x01, 0x00, 0x02, 0x08, 0x00, 0xff}, &smlOBISWh, &_powerMeterExport}
-                };
+    #if defined(ENABLE_PLUGIN_POWERMETER_TYPE_TASMOTA_OTTELO_TC_HTTP)
+        case Powermeter_Type::Tasmota_Ottelo_Tc_http: {
+        #warning "TODO: Tasmota_Ottelo_Tc_http - untested"
+        #warning "TODO: Tasmota_Ottelo_Tc_http - parsen"
+            float value;
+            if (evaluateJsonExpression(static_cast<JsonDocument&>(doc), "sml1", value)) {
+                pmCfg.powerSum = value;
+            }
+            if (evaluateJsonExpression(static_cast<JsonDocument&>(doc), "sml4", value)) {
+                pmCfg.powerL1 = value;
+            }
+            if (evaluateJsonExpression(static_cast<JsonDocument&>(doc), "sml5", value)) {
+                pmCfg.powerL2 = value;
+            }
+            if (evaluateJsonExpression(static_cast<JsonDocument&>(doc), "sml6", value)) {
+                pmCfg.powerL3 = value;
+            }
+            if (evaluateJsonExpression(static_cast<JsonDocument&>(doc), "sml2", value)) {
+                pmCfg.consum = value;
+            }
+            if (evaluateJsonExpression(static_cast<JsonDocument&>(doc), "sml3", value)) {
+                pmCfg.deliver = value;
+            }
+            break;
+        }
+    #endif /*ENABLE_PLUGIN_POWERMETER_TYPE_TASMOTA_OTTELO_TC_HTTP*/
 
-                double readVal = 0;
-                unsigned char c;
+    #if defined(ENABLE_PLUGIN_POWERMETER_TYPE_TASMOTA_OTTELO_TC_MQTT) && defined(ENABLE_MQTT)
+        case Powermeter_Type::Tasmota_Ottelo_Tc_mqtt: {
+        #warning "TODO: Tasmota_Ottelo_Tc_mqtt - untested"
+        #warning "TODO: Tasmota_Ottelo_Tc_mqtt - parsen"
+            float value;
+            if (evaluateJsonExpression(static_cast<JsonDocument&>(doc), "LK13BE.Power", value)) {
+                pmCfg.values["P"] = value;
+                pmCfg.powerSum    = value;
+            }
+            if (evaluateJsonExpression(static_cast<JsonDocument&>(doc), "LK13BE.power_L1", value)) {
+                pmCfg.values["P1"] = value;
+                pmCfg.powerL1      = value;
+            }
+            if (evaluateJsonExpression(static_cast<JsonDocument&>(doc), "LK13BE.power_L2", value)) {
+                pmCfg.values["P2"] = value;
+                pmCfg.powerL2      = value;
+            }
+            if (evaluateJsonExpression(static_cast<JsonDocument&>(doc), "LK13BE.power_L3", value)) {
+                pmCfg.values["P3"] = value;
+                pmCfg.powerL3      = value;
+            }
+            if (evaluateJsonExpression(static_cast<JsonDocument&>(doc), "LK13BE.ImportActive", value)) {
+                pmCfg.values["Wc"] = value;
+                pmCfg.consum       = value;
+            }
+            if (evaluateJsonExpression(static_cast<JsonDocument&>(doc), "LK13BE.ExportActive", value)) {
+                pmCfg.values["Wd"] = value;
+                pmCfg.deliver      = value;
+            }
+            break;
+        }
+    #endif /*ENABLE_PLUGIN_POWERMETER_TYPE_TASMOTA_OTTELO_TC_MQTT*/
 
-                for (int i = 0; i < payload.length(); ++i) {
-                    c = payload[i];
-                    sml_states_t smlCurrentState = smlState(c);
+    #if defined(ENABLE_PLUGIN_POWERMETER_TYPE_SHRDZM_HTTP)
+        case Powermeter_Type::Shrdzm_http: {
+        #warning "TODO: Shrdzm_http - untested"
+        #warning "TODO: Shrdzm_http - parsen"
+            float value;
+            // U = Spannung, I = Strom, P = Leistung, S = Scheinleistung, Q = Blindleistung, W = Arbeit, c = consum, d =
+            // deliver 1.7.0 = +P 2.7.0 = -P 1.8.0 = WPc kWh Bezug 2.8.0 = WPd kWh Einspeisung 3.8.0 = WQc kVAr Bezug
+            // 4.8.0 = WQd kVAr Einspeisung
+            // 16.7.0 = P
+            if (evaluateJsonExpression(static_cast<JsonDocument&>(doc), "16.7.0", value)) {
+                pmCfg.values["P"] = value;
+            }
+            // 32.7.0 = U1
+            if (evaluateJsonExpression(static_cast<JsonDocument&>(doc), "32.7.0", value)) {
+                pmCfg.values["U1"] = value;
+            }
+            // 31.7.0 = I1
+            if (evaluateJsonExpression(static_cast<JsonDocument&>(doc), "31.7.0", value)) {
+                pmCfg.values["I1"] = value;
+            }
+            // S1 = U1 * I1
+            if ((pmCfg.getValue<float>("U1").value_or(0.0f) != 0.0f) &&
+                (pmCfg.getValue<float>("I1").value_or(0.0f) != 0.0f)) {
+                pmCfg.values["S1"] =
+                    pmCfg.getValue<float>("U1").value_or(0.0f) * pmCfg.getValue<float>("I1").value_or(0.0f);
+            }
+            // 52.7.0 = U2
+            if (evaluateJsonExpression(static_cast<JsonDocument&>(doc), "52.7.0", value)) {
+                pmCfg.values["U2"] = value;
+            }
+            // I2 = 51.7.0
+            if (evaluateJsonExpression(static_cast<JsonDocument&>(doc), "51.7.0", value)) {
+                pmCfg.values["I2"] = value;
+            }
+            // S2 = U2 * I2
+            if ((pmCfg.getValue<float>("U2").value_or(0.0f) != 0.0f) &&
+                (pmCfg.getValue<float>("I2").value_or(0.0f) != 0.0f)) {
+                pmCfg.values["S2"] =
+                    pmCfg.getValue<float>("U2").value_or(0.0f) * pmCfg.getValue<float>("I2").value_or(0.0f);
+            }
+            // U3 = 72.7.0
+            if (evaluateJsonExpression(static_cast<JsonDocument&>(doc), "72.7.0", value)) {
+                pmCfg.values["U3"] = value;
+            }
+            // I3 = 71.7.0
+            if (evaluateJsonExpression(static_cast<JsonDocument&>(doc), "71.7.0", value)) {
+                pmCfg.values["I3"] = value;
+            }
+            // S3 = U3 * I3
+            if ((pmCfg.getValue<float>("U3").value_or(0.0f) != 0.0f) &&
+                (pmCfg.getValue<float>("I3").value_or(0.0f) != 0.0f)) {
+                pmCfg.values["S3"] =
+                    pmCfg.getValue<float>("U3").value_or(0.0f) * pmCfg.getValue<float>("I3").value_or(0.0f);
+            }
+            pmCfg.values["S"] = pmCfg.getValue<float>("S1").value_or(0.0f) +
+                                pmCfg.getValue<float>("S2").value_or(0.0f) + pmCfg.getValue<float>("S3").value_or(0.0f);
+            pmCfg.values["consPhi"] =
+                pmCfg.getValue<float>("P").value_or(0.0f) / pmCfg.getValue<float>("S").value_or(0.0f);
+            pmCfg.values["P1"] = pmCfg.getValue<float>("U1").value_or(0.0f) *
+                                 pmCfg.getValue<float>("I1").value_or(0.0f) *
+                                 pmCfg.getValue<float>("cosPhi").value_or(0.0f);
+            pmCfg.values["P2"] = pmCfg.getValue<float>("U2").value_or(0.0f) *
+                                 pmCfg.getValue<float>("I2").value_or(0.0f) *
+                                 pmCfg.getValue<float>("cosPhi").value_or(0.0f);
+            pmCfg.values["P3"] = pmCfg.getValue<float>("U3").value_or(0.0f) *
+                                 pmCfg.getValue<float>("I3").value_or(0.0f) *
+                                 pmCfg.getValue<float>("cosPhi").value_or(0.0f);
 
-                    switch (smlCurrentState) {
-                        case SML_LISTEND:
-                            for (auto &handler : smlHandlerList) {
-                                if (smlOBISCheck(handler.OBIS)) {
-                                    handler.Fn(readVal);
-                                    *handler.Arg = readVal;
-                                }
+            if (evaluateJsonExpression(static_cast<JsonDocument&>(doc), "16.7.0", value)) {
+                pmCfg.values["P"] = value;
+                pmCfg.powerSum    = value;
+            }
+            // pmCfg.powerSum = evaluateJsonExpression(static_cast<JsonDocument&>(doc), "16.7.0");
+            // if (evaluateJsonExpression(static_cast<JsonDocument&>(doc), "16.7.0", value)) {
+            //     pmCfg.powerL1 = value;
+            // }
+            // pmCfg.powerL1 = evaluateJsonExpression(static_cast<JsonDocument&>(doc), "L1");
+            // pmCfg.powerL2 = evaluateJsonExpression(static_cast<JsonDocument&>(doc), "L2");
+            // pmCfg.powerL3 = evaluateJsonExpression(static_cast<JsonDocument&>(doc), "L3");
+            if (evaluateJsonExpression(static_cast<JsonDocument&>(doc), "1.8.0", value)) {
+                pmCfg.values["WPc"] = value;
+                pmCfg.consum        = value;
+            }
+            // pmCfg.consum = evaluateJsonExpression(static_cast<JsonDocument&>(doc), "1.8.0");
+            if (evaluateJsonExpression(static_cast<JsonDocument&>(doc), "2.8.0", value)) {
+                pmCfg.values["WPd"] = value;
+                pmCfg.deliver       = value;
+            }
+            // pmCfg.deliver = evaluateJsonExpression(static_cast<JsonDocument&>(doc), "2.8.0");
+
+            if (pmCfg.getValue<float>("P1").value_or(0.0f) == 0) {
+                //     P1 = P × S1 / (S1 + S2 + S3)
+            }
+            if (pmCfg.getValue<float>("P2").value_or(0.0f) == 0) {
+                //     P2 = P × S1 / (S1 + S2 + S3)
+            }
+            if (pmCfg.getValue<float>("P3").value_or(0.0f) == 0) {
+                //     P3 = P × S1 / (S1 + S2 + S3)
+            }
+            break;
+        }
+    #endif /*ENABLE_PLUGIN_POWERMETER_TYPE_SHRDZM_HTTP*/
+
+    #if defined(ENABLE_PLUGIN_POWERMETER_TYPE_ECOTRACKER_HTTP)
+        case Powermeter_Type::Ecotracker_http: {
+        #warning "TODO: Ecotracker_http - untested"
+        #warning "TODO: Ecotracker_http - parsen"
+            // pmCfg.powerSum = evaluateJsonExpression(static_cast<JsonDocument&>(doc), "power");
+            // pmCfg.powerL1 = evaluateJsonExpression(static_cast<JsonDocument&>(doc), "powerPhase1");
+            // pmCfg.powerL2 = evaluateJsonExpression(static_cast<JsonDocument&>(doc), "powerPhase2");
+            // pmCfg.powerL3 = evaluateJsonExpression(static_cast<JsonDocument&>(doc), "powerPhase3");
+            // float consum = 0;
+            // consum += evaluateJsonExpression(static_cast<JsonDocument&>(doc), "energyCounterIn");
+            // pmCfg.consum = consum / 1000;
+            // float deliver = 0;
+            // deliver += evaluateJsonExpression(static_cast<JsonDocument&>(doc), "energyCounterOut");
+            // pmCfg.deliver = deliver / 1000;
+            break;
+        }
+    #endif /*ENABLE_PLUGIN_POWERMETER_TYPE_ECOTRACKER_HTTP*/
+
+    #if defined(ENABLE_PLUGIN_POWERMETER_TYPE_USERDEFINED_JSON_HTTP)
+        case Powermeter_Type::Userdefined_Json_http: {
+        #warning "TODO: Userdefined_Json_http - untested"
+        #warning "TODO: Userdefined_Json_http - parsen"
+            //                                         // pmCfg.powerSum =
+            //                                         evaluateJsonExpression(static_cast<JsonDocument&>(doc),
+            //                                         "StatusSNS.ENERGY.Power");
+            //                                         // // pmCfg.powerL1 =
+            //                                         evaluateJsonExpression(static_cast<JsonDocument&>(doc),
+            //                                         pmCfg.jsonPathPowerL1);
+            //                                         // // pmCfg.powerL2 =
+            //                                         evaluateJsonExpression(static_cast<JsonDocument&>(doc),
+            //                                         pmCfg.jsonPathPowerL2);
+            //                                         // // pmCfg.powerL3 =
+            //                                         evaluateJsonExpression(static_cast<JsonDocument&>(doc),
+            //                                         pmCfg.jsonPathPowerL3);
+            //                                         // pmCfg.consum =
+            //                                         evaluateJsonExpression(static_cast<JsonDocument&>(doc),
+            //                                         "StatusSNS.ENERGY.Total");
+            //                                         // pmCfg.deliver =
+            //                                         evaluateJsonExpression(static_cast<JsonDocument&>(doc),
+            //                                         "StatusSNS.ENERGY.Supply");
+            break;
+        }
+    #endif /*ENABLE_PLUGIN_POWERMETER_TYPE_USERDEFINED_JSON_HTTP*/
+
+    #if defined(ENABLE_PLUGIN_POWERMETER_TYPE_USERDEFINED_JSON_MQTT) && defined(ENABLE_MQTT)
+        case Powermeter_Type::Userdefined_Json_mqtt: {
+        #warning "TODO: Userdefined_Json_mqtt - untested"
+        #warning "TODO: Userdefined_Json_mqtt - parsen"
+            //                                         // pmCfg.powerSum =
+            //                                         evaluateJsonExpression(static_cast<JsonDocument&>(doc),
+            //                                         "StatusSNS.ENERGY.Power");
+            //                                         // // pmCfg.powerL1 =
+            //                                         evaluateJsonExpression(static_cast<JsonDocument&>(doc),
+            //                                         pmCfg.jsonPathPowerL1);
+            //                                         // // pmCfg.powerL2 =
+            //                                         evaluateJsonExpression(static_cast<JsonDocument&>(doc),
+            //                                         pmCfg.jsonPathPowerL2);
+            //                                         // // pmCfg.powerL3 =
+            //                                         evaluateJsonExpression(static_cast<JsonDocument&>(doc),
+            //                                         pmCfg.jsonPathPowerL3);
+            //                                         // pmCfg.consum =
+            //                                         evaluateJsonExpression(static_cast<JsonDocument&>(doc),
+            //                                         "StatusSNS.ENERGY.Total");
+            //                                         // pmCfg.deliver =
+            //                                         evaluateJsonExpression(static_cast<JsonDocument&>(doc),
+            //                                         "StatusSNS.ENERGY.Supply");
+            break;
+        }
+    #endif /*ENABLE_PLUGIN_POWERMETER_TYPE_USERDEFINED_JSON_MQTT*/
+
+        case Powermeter_Type::NONE:
+        default: {
+            pmCfg.powerSum = 0.6f;
+            pmCfg.powerL1  = 0.1f;
+            pmCfg.powerL2  = 0.2f;
+            pmCfg.powerL3  = 0.3f;
+            pmCfg.consum   = 1.0f;
+            pmCfg.deliver  = 11.0f;
+            break;
+        }
+    }
+
+    this->acceptResult(pmCfg);
+
+    return false;
+}
+
+bool Powermeter::parseResultSml(PowermeterCfg& pmCfg, const std::string& payload) {
+    switch (pmCfg.type) {
+
+    #if defined(ENABLE_PLUGIN_POWERMETER_TYPE_TIBBER_HTTP)
+        case Powermeter_Type::Tibber_http: {
+        #warning "TODO: Tibber_http - untested"
+        #warning "TODO: Tibber_http - parsen"
+            float _powerMeterTotal  = 0.0;
+            float _powerMeter1Power = 0.0;
+            float _powerMeter2Power = 0.0;
+            float _powerMeter3Power = 0.0;
+            float _powerMeterImport = 0.0;
+            float _powerMeterExport = 0.0;
+
+            const std::list<OBISHandler> smlHandlerList {
+                {{0x01, 0x00, 0x10, 0x07, 0x00, 0xff},
+                 &smlOBISW,
+                 &_powerMeterTotal}, // OBIS-Kennzahl für momentane Wirkleistung Gesamt
+                {{0x01, 0x00, 0x24, 0x07, 0x00, 0xff},
+                 &smlOBISW,
+                 &_powerMeter1Power}, // OBIS-Kennzahl für momentane Wirkleistung in Phase L1
+                {{0x01, 0x00, 0x38, 0x07, 0x00, 0xff},
+                 &smlOBISW,
+                 &_powerMeter2Power}, // OBIS-Kennzahl für momentane Wirkleistung in Phase L2
+                {{0x01, 0x00, 0x4c, 0x07, 0x00, 0xff},
+                 &smlOBISW,
+                 &_powerMeter3Power}, // OBIS-Kennzahl für momentane Wirkleistung in Phase L3
+                {{0x01, 0x00, 0x01, 0x08, 0x00, 0xff}, &smlOBISWh, &_powerMeterImport},
+                {{0x01, 0x00, 0x02, 0x08, 0x00, 0xff}, &smlOBISWh, &_powerMeterExport}};
+
+            double readVal = 0;
+            unsigned char c;
+
+            for (int i = 0; i < payload.length(); ++i) {
+                c                            = payload[i];
+                sml_states_t smlCurrentState = smlState(c);
+
+                switch (smlCurrentState) {
+                    case SML_LISTEND:
+                        for (auto& handler : smlHandlerList) {
+                            if (smlOBISCheck(handler.OBIS)) {
+                                handler.Fn(readVal);
+                                *handler.Arg = readVal;
                             }
-                            break;
-                        case SML_FINAL:
-                            cfg->powerSum = _powerMeterTotal;
-                            cfg->powerL1 = _powerMeter1Power;
-                            cfg->powerL2 = _powerMeter2Power;
-                            cfg->powerL3 = _powerMeter3Power;
-                            cfg->consum = _powerMeterImport / 1000.0f; // Wh -> kWh
-                            cfg->deliver = _powerMeterExport / 1000.0f; // Wh -> kWh
-
-                            Data.set(SubscriptionTopic::makePowermeter(cfg->id, Powermeter_DataField::PowerSum), cfg->powerSum, DataRegistry::DefaultTtlPowermeter);
-                            Data.set(SubscriptionTopic::makePowermeter(cfg->id, Powermeter_DataField::PowerL1), cfg->powerL1, DataRegistry::DefaultTtlPowermeter);
-                            Data.set(SubscriptionTopic::makePowermeter(cfg->id, Powermeter_DataField::PowerL2), cfg->powerL2, DataRegistry::DefaultTtlPowermeter);
-                            Data.set(SubscriptionTopic::makePowermeter(cfg->id, Powermeter_DataField::PowerL3), cfg->powerL3, DataRegistry::DefaultTtlPowermeter);
-                            Data.set(SubscriptionTopic::makePowermeter(cfg->id, Powermeter_DataField::EnergyImport), cfg->consum, DataManagement::DataPoint::Infinity);
-                            Data.set(SubscriptionTopic::makePowermeter(cfg->id, Powermeter_DataField::EnergyExport), cfg->deliver, DataManagement::DataPoint::Infinity);
-
-                            this->newData = true;
-
-                            #if defined(ENABLE_MQTT)
-                                this->sendData(cfg);
-                            #endif /*ENABLE_MQTT*/
-
-                            cfg->state = PowermeterCfg::state_t::OK;
-                            cfg->wait = 0;
-                            break;
-                        default:
-                            break;
-                    }
+                        }
+                        break;
+                    case SML_FINAL:
+                        pmCfg.powerSum = _powerMeterTotal;
+                        pmCfg.powerL1  = _powerMeter1Power;
+                        pmCfg.powerL2  = _powerMeter2Power;
+                        pmCfg.powerL3  = _powerMeter3Power;
+                        pmCfg.consum   = _powerMeterImport / 1000.0f; // Wh -> kWh
+                        pmCfg.deliver  = _powerMeterExport / 1000.0f; // Wh -> kWh
+                        break;
+                    default:
+                        break;
                 }
-            });
-            Log.verbose(DebugPrint::Function::Powermeter, "pm: loop: cfg: %d state: %d -> %d", cfg.id, cfg.state, PowermeterCfg::state_t::WAIT_FOR_RESPONSE);
-            cfg.state = PowermeterCfg::state_t::WAIT_FOR_RESPONSE;
-            cfg.wait = 2;
-            break;
-
-        case PowermeterCfg::state_t::ENABLED:
-            Log.verbose(DebugPrint::Function::Powermeter, "pm: loop: cfg: %d state: %d -> %d", cfg.id, cfg.state, PowermeterCfg::state_t::SEND_REQUEST);
-            cfg.state = PowermeterCfg::state_t::SEND_REQUEST;
-            cfg.wait = 0;
-            break;
-
-        case PowermeterCfg::state_t::NONE:
-        default:
-            Log.verbose(DebugPrint::Function::Powermeter, "pm: loop: cfg: %d state: %d", cfg.id, cfg.state);
-            cfg.wait = 60;
-            if (cfg.enabled) {
-                Log.verbose(DebugPrint::Function::Powermeter, "pm: loop: cfg: %d state: %d -> %d", cfg.id, cfg.state, PowermeterCfg::state_t::ENABLED);
-                cfg.state = PowermeterCfg::state_t::ENABLED;
-                cfg.wait = 0;
             }
             break;
+        }
+    #endif /*ENABLE_PLUGIN_POWERMETER_TYPE_TIBBER_HTTP*/
 
+        case Powermeter_Type::NONE:
+        default: {
+            pmCfg.powerSum = 0.6f;
+            pmCfg.powerL1  = 0.1f;
+            pmCfg.powerL2  = 0.2f;
+            pmCfg.powerL3  = 0.3f;
+            pmCfg.consum   = 1.0f;
+            pmCfg.deliver  = 22.0f;
+            break;
+        }
     }
+
+    this->acceptResult(pmCfg);
+
+    return false;
 }
-#endif /*ENABLE_PLUGIN_POWERMETER_TYPE_TIBBER*/
 
+bool Powermeter::parseStringToFloat(const std::string& strIn, float& floatOut) {
+    const char* begin = strIn.c_str();
+    char* endPtr      = nullptr;
 
+    errno             = 0;
+    const float value = std::strtof(begin, &endPtr);
 
-#if defined(ENABLE_PLUGIN_POWERMETER_TYPE_SHRDZM)
-void Powermeter::loop_Type_Shrdzm(PowermeterCfg& cfg, uint8_t cfgId, uint8_t cfgGeneration) {
+    if (endPtr == begin) // nichts konvertiert
+        return false;
+    if (errno == ERANGE) // Überlauf/Unterlauf
+        return false;
+    if (!std::isfinite(value)) // inf/nan
+        return false;
 
-    Log.debug(DebugPrint::Function::Powermeter, "pm: loop: cfg: %d state: %d", cfg.id, cfg.state);
-
-    switch (cfg.state) {
-
-        case PowermeterCfg::state_t::ERROR:
-#warning("TODO: Errorhandling implementieren")
-// Statusseite Powermeter blinkt mit gelbem Ausrufezeichen
-// Status über MQTT melden
-//            if (cfg.errorState < 3) {
-//            } else {}
-            cfg.state = PowermeterCfg::state_t::SEND_REQUEST;
-            cfg.wait = 1;
-            break;
-
-        case PowermeterCfg::state_t::FAILED:
-            if (cfg.errorState < 255) {
-                cfg.errorState++;
-            }
-            Log.info(DebugPrint::Function::Powermeter, "loop: cfg: %d - Request failed, retrying ...", cfg.id);
-            cfg.state = PowermeterCfg::state_t::ERROR;
-            cfg.wait = 0;
-            break;
-
-        case PowermeterCfg::state_t::OK:
-            if (cfg.errorState > 0) {
-                cfg.errorState--;
-            }
-
-            Log.info(DebugPrint::Function::Powermeter, "loop: cfg: %d power: P: %.1f W, P1: %.1f W, P2: %.1f W, P3: %.1f W", cfg.id, cfg.powerSum, cfg.powerL1, cfg.powerL2, cfg.powerL3);
-
-            Log.debug(DebugPrint::Function::Powermeter, "pm: loop: cfg: %d - Request successful - state: %d", cfg.id, cfg.errorState);
-            cfg.state = PowermeterCfg::state_t::SEND_REQUEST;
-            cfg.wait = cfg.refresh;
-            break;
-
-        case PowermeterCfg::state_t::WAIT_FOR_RESPONSE:
-            Log.error(DebugPrint::Function::Powermeter, "loop: cfg: %d - Request timeout", cfg.id);
-            cfg.state = PowermeterCfg::state_t::FAILED;
-            cfg.wait = 0;
-            break;
-
-        case PowermeterCfg::state_t::SEND_REQUEST:
-            httpQueue->add(cfg.url, "", HttpClientQueue::AcceptType::All, [this, cfgId, cfgGeneration](uint32_t queueId, int returnCode, const std::string& payload) {
-                PowermeterCfg* cfg = findCfgById(cfgId);
-
-                if (!cfg) {
-                    Log.error(DebugPrint::Function::Powermeter, "cfg %d - Request cfg not found", cfgId);
-                    cfg->state = PowermeterCfg::state_t::FAILED;
-                    cfg->wait = minWaitTime;
-                    return;
-                }
-
-                if (cfg->generation != cfgGeneration) {
-                    Log.debug(DebugPrint::Function::Powermeter, "cfg %d - Ignoring response for outdated configuration", cfgId);
-                    cfg->state = PowermeterCfg::state_t::FAILED;
-                    cfg->wait = minWaitTime;
-                    return;
-                }
-
-                Log.info(DebugPrint::Function::Powermeter, "loop: cfg: %d - Request received response", cfg->id);
-
-                if (returnCode != this->HttpCodeOk) {
-                    Log.info(DebugPrint::Function::Powermeter, "loop: cfg: %d - Request %d received error: %d", cfg->id, queueId, returnCode);
-                    cfg->state = PowermeterCfg::state_t::FAILED;
-                    cfg->wait = 1;
-                    cfg->errorState++;
-                    return;
-                }
-
-                if (payload.length() == 0) {
-                    Log.info(DebugPrint::Function::Powermeter, "loop: cfg: %d - Request received empty payload", cfg->id);
-                    cfg->state = PowermeterCfg::state_t::FAILED;
-                    cfg->wait = 1;
-                    cfg->errorState++;
-                    return;
-                }
-
-                size_t start = payload.find('{');
-                if (start == std::string::npos) {
-                    Log.info(DebugPrint::Function::Powermeter, "loop: cfg: %d - Request payload contains no JSON object", cfg->id);
-                    cfg->state = PowermeterCfg::state_t::FAILED;
-                    cfg->wait = 2;
-                    cfg->errorState++;
-                    return;
-                }
-
-                const char* jsonPayload = payload.c_str() + start;
-                size_t jsonLen = payload.length() - start;
-
-                JsonDocument doc;
-                DeserializationError error = deserializeJson(doc, jsonPayload, jsonLen);
-
-                if (error || doc.overflowed()) {
-                    Log.info(DebugPrint::Function::Powermeter,
-                        "loop: cfg: %d error: request deserializeJson: %s overflow=%u jsonSize=%u",
-                        cfg->id,
-                        error.c_str(),
-                        doc.overflowed(),
-                        measureJson(doc)
-                    );
-                    cfg->state = PowermeterCfg::state_t::FAILED;
-                    cfg->wait = 1;
-                    cfg->errorState++;
-                    return;
-                }
-
-                cfg->powerSum = evaluateJsonExpression(doc, cfg->jsonPathPowerSum);
-                //cfg->powerL1 = evaluateJsonExpression(*doc, cfg->jsonPathPowerL1);
-                //cfg->powerL2 = evaluateJsonExpression(*doc, cfg->jsonPathPowerL2);
-                //cfg->powerL3 = evaluateJsonExpression(*doc, cfg->jsonPathPowerL3);
-                //cfg->consum = evaluateJsonExpression(*doc, cfg->jsonPathConsum);
-                //cfg->deliver = evaluateJsonExpression(*doc, cfg->jsonPathDeliver);
-
-                Data.set(SubscriptionTopic::makePowermeter(cfg->id, Powermeter_DataField::PowerSum), cfg->powerSum, DataRegistry::DefaultTtlPowermeter);
-                /*Data.set(SubscriptionTopic::makePowermeter(cfg->id, Powermeter_DataField::PowerL1), cfg->powerL1);
-                Data.set(SubscriptionTopic::makePowermeter(cfg->id, Powermeter_DataField::PowerL2), cfg->powerL2);
-                Data.set(SubscriptionTopic::makePowermeter(cfg->id, Powermeter_DataField::PowerL3), cfg->powerL3);
-                Data.set(SubscriptionTopic::makePowermeter(cfg->id, Powermeter_DataField::EnergyImport), cfg->consum);
-                Data.set(SubscriptionTopic::makePowermeter(cfg->id, Powermeter_DataField::EnergyExport), cfg->deliver);*/
-
-                this->newData = true;
-
-                #if defined(ENABLE_MQTT)
-                    this->sendData(cfg);
-                #endif /*ENABLE_MQTT*/
-
-                cfg->state = PowermeterCfg::state_t::OK;
-                cfg->wait = 0;
-            });
-            Log.verbose(DebugPrint::Function::Powermeter, "pm: loop: cfg: %d state: %d -> %d", cfg.id, cfg.state, PowermeterCfg::state_t::WAIT_FOR_RESPONSE);
-            cfg.state = PowermeterCfg::state_t::WAIT_FOR_RESPONSE;
-            cfg.wait = 2;
-            break;
-
-        case PowermeterCfg::state_t::ENABLED:
-            Log.verbose(DebugPrint::Function::Powermeter, "pm: loop: cfg: %d state: %d -> %d", cfg.id, cfg.state, PowermeterCfg::state_t::SEND_REQUEST);
-            cfg.state = PowermeterCfg::state_t::SEND_REQUEST;
-            cfg.wait = 0;
-            break;
-
-        case PowermeterCfg::state_t::NONE:
-        default:
-            Log.verbose(DebugPrint::Function::Powermeter, "pm: loop: cfg: %d state: %d", cfg.id, cfg.state);
-            cfg.wait = 60;
-            if (cfg.enabled) {
-                Log.verbose(DebugPrint::Function::Powermeter, "pm: loop: cfg: %d state: %d -> %d", cfg.id, cfg.state, PowermeterCfg::state_t::ENABLED);
-                cfg.state = PowermeterCfg::state_t::ENABLED;
-                cfg.wait = 0;
-            }
-            break;
-
+    // Nur Whitespace am Ende erlauben (z. B. "12.5\n"), sonst Müll -> ablehnen
+    while (*endPtr != '\0') {
+        if (!std::isspace(static_cast<unsigned char>(*endPtr)))
+            return false;
+        ++endPtr;
     }
-}
-#endif /*ENABLE_PLUGIN_POWERMETER_TYPE_SHRDZM*/
 
-
-
-void Powermeter::onNetworkConnectionChanged(bool connected) {
-    this->networkConnected = connected;
+    floatOut = value;
+    return true;
 }
 
+bool Powermeter::parsePayloadToFloat(const PowermeterCfg& pmCfg, const std::string& topic, const std::string& payload,
+                                     float& out) {
+    if (this->parseStringToFloat(payload, out))
+        return true;
+    if (this->cfg->debug)
+        Log.info(DebugPrint::Function::Powermeter, "cfg %u: topic %s ignored, payload: %s invalid or out of range",
+                 pmCfg.id, topic.c_str(), payload.c_str());
+    return false;
+}
 
+bool Powermeter::parseResultValue(PowermeterCfg& pmCfg, const std::string& topic, const std::string& payload) {
+    float value = 0.0f;
 
-#if defined(ENABLE_MQTT)
+    switch (pmCfg.type) {
+
+    #if defined(ENABLE_PLUGIN_POWERMETER_TYPE_SHELLY_3EM_MQTT) && defined(ENABLE_MQTT)
+        case Powermeter_Type::Shelly_3EM_mqtt: {
+        #warning "TODO: mqtt_Shelly_3EM - parsen"
+        #warning "TODO: mqtt_Shelly_3EM - Wir benötigen hier einen Zwischenspeicher für die Daten"
+            if (mqttHelper::matchTopic(pmCfg.url + "/emeter/0/power", topic.c_str())) {
+                if (!parsePayloadToFloat(pmCfg, topic, payload, value))
+                    return false;
+                pmCfg.powerL1  = value;
+                pmCfg.powerSum = pmCfg.powerL1 + pmCfg.powerL2 + pmCfg.powerL3;
+            }
+            if (mqttHelper::matchTopic(pmCfg.url + "/emeter/1/power", topic.c_str())) {
+                if (!parsePayloadToFloat(pmCfg, topic, payload, value))
+                    return false;
+                pmCfg.powerL2  = value;
+                pmCfg.powerSum = pmCfg.powerL1 + pmCfg.powerL2 + pmCfg.powerL3;
+            }
+            if (mqttHelper::matchTopic(pmCfg.url + "/emeter/2/power", topic.c_str())) {
+                if (!parsePayloadToFloat(pmCfg, topic, payload, value))
+                    return false;
+                pmCfg.powerL3  = value;
+                pmCfg.powerSum = pmCfg.powerL1 + pmCfg.powerL2 + pmCfg.powerL3;
+            }
+            if (mqttHelper::matchTopic(pmCfg.url + "/emeter/0/total", topic.c_str())) {
+                if (!parsePayloadToFloat(pmCfg, topic, payload, value))
+                    return false;
+                // pmCfg.values["W1c"] = value;
+            }
+            if (mqttHelper::matchTopic(pmCfg.url + "/emeter/0/total_returned", topic.c_str())) {
+                if (!parsePayloadToFloat(pmCfg, topic, payload, value))
+                    return false;
+                // pmCfg.values["W1d"] = value;
+            }
+            if (mqttHelper::matchTopic(pmCfg.url + "/emeter/1/total", topic.c_str())) {
+                if (!parsePayloadToFloat(pmCfg, topic, payload, value))
+                    return false;
+                // pmCfg.values["W2c"] = value;
+            }
+            if (mqttHelper::matchTopic(pmCfg.url + "/emeter/1/total_returned", topic.c_str())) {
+                if (!parsePayloadToFloat(pmCfg, topic, payload, value))
+                    return false;
+                // pmCfg.values["W2d"] = value;
+            }
+            if (mqttHelper::matchTopic(pmCfg.url + "/emeter/2/total", topic.c_str())) {
+                if (!parsePayloadToFloat(pmCfg, topic, payload, value))
+                    return false;
+                // pmCfg.values["W3c"] = value;
+            }
+            if (mqttHelper::matchTopic(pmCfg.url + "/emeter/2/total_returned", topic.c_str())) {
+                if (!parsePayloadToFloat(pmCfg, topic, payload, value))
+                    return false;
+                // pmCfg.values["W3d"] = value;
+            }
+            break;
+        }
+    #endif /*ENABLE_PLUGIN_POWERMETER_TYPE_SHELLY_3EM_MQTT*/
+
+    #if defined(ENABLE_PLUGIN_POWERMETER_TYPE_USERDEFINED_MQTT) && defined(ENABLE_MQTT)
+        case Powermeter_Type::Userdefined_mqtt: {
+        #warning "TODO: Userdefined_mqtt - untested"
+        #warning "TODO: Userdefined_mqtt - parsen"
+            // if (mqttHelper::matchTopic(pmCfg.getValue("topicSum"), topic.c_str())) {
+            //     pmCfg.powerSum = std::stof(payload);
+            // }
+            // if (mqttHelper::matchTopic(pmCfg.getValue("topicL1"), topic.c_str())) {
+            //     pmCfg.powerL1 = std::stof(payload);
+            // }
+            // if (mqttHelper::matchTopic(pmCfg.getValue("topicL2"), topic.c_str())) {
+            //     pmCfg.powerL2 = std::stof(payload);
+            // }
+            // if (mqttHelper::matchTopic(pmCfg.getValue("topicL3"), topic.c_str())) {
+            //     pmCfg.powerL3 = std::stof(payload);
+            // }
+            // if (mqttHelper::matchTopic(pmCfg.getValue("topicEc"), topic.c_str())) {
+            //     pmCfg.consum = std::stof(payload);
+            // }
+            // if (mqttHelper::matchTopic(pmCfg.getValue("topicEd"), topic.c_str())) {
+            //     pmCfg.deliver = std::stof(payload);
+            // }
+            break;
+        }
+    #endif /*ENABLE_PLUGIN_POWERMETER_TYPE_USERDEFINED_MQTT*/
+
+        case Powermeter_Type::NONE:
+        default: {
+            pmCfg.powerSum = 0.6f;
+            pmCfg.powerL1  = 0.1f;
+            pmCfg.powerL2  = 0.2f;
+            pmCfg.powerL3  = 0.3f;
+            pmCfg.consum   = 1.0f;
+            pmCfg.deliver  = 33.0f;
+            break;
+        }
+    }
+
+    this->acceptResult(pmCfg);
+
+    return false;
+}
+
+bool Powermeter::parseResult(PowermeterCfg& pmCfg, const std::string& topic, const std::string& payload) {
+    if (this->cfg->debug) {
+        Log.debug(DebugPrint::Function::Powermeter, this->toHex(payload, 16).c_str());
+    }
+
+    // Json
+    if (payloadIsJson(payload)) {
+        size_t neededMemory = payload.length() * 2;
+        DeserializationError error;
+        if (psramFound()) {
+            // PSRAM-Pfad
+            if (ESP.getFreePsram() >= neededMemory) {
+                PSRAMAllocator allocator;
+                std::unique_ptr<JsonDocument> doc = std::make_unique<JsonDocument>(&allocator);
+                error                             = deserializeJson(*doc, payload);
+                if (error) {
+                    Log.error(DebugPrint::Function::Powermeter, "loop: cfg: %d error: request deserializeJson: %s",
+                              pmCfg.id, error.c_str());
+                    // Request -> Timeout
+                    return false;
+                }
+    #if defined(ENABLE_PLUGIN_POWERMETER_DIAGNOSTICS)
+                if (this->cfg->debug) {
+                    Log.debug(DebugPrint::Function::Powermeter, "loop: cfg: %d PSRAM payload: %s", pmCfg.id,
+                              payload.c_str());
+                }
+    #endif /*ENABLE_PLUGIN_POWERMETER_DIAGNOSTICS*/
+                return parseResultJson(pmCfg, *doc);
+            } else {
+                Log.error(DebugPrint::Function::Powermeter, "loop: cfg: %d - No PSRAM memory: required: %d", pmCfg.id,
+                          neededMemory);
+                // Request -> Timeout
+                return false;
+            }
+        } else {
+            // Fallback: normaler Heap
+            if (ESP.getMaxAllocHeap() >= neededMemory) {
+                std::unique_ptr<JsonDocument> doc = std::make_unique<JsonDocument>();
+                error                             = deserializeJson(*doc, payload);
+                if (error) {
+                    Log.error(DebugPrint::Function::Powermeter, "loop: cfg: %d error: request deserializeJson: %s (%s)",
+                              pmCfg.id, error.c_str(), payload.c_str());
+                    // Request -> Timeout
+                    return false;
+                }
+    #if defined(ENABLE_PLUGIN_POWERMETER_DIAGNOSTICS)
+                if (this->cfg->debug) {
+                    Log.debug(DebugPrint::Function::Powermeter, "loop: cfg: %d HEAP payload: %s", pmCfg.id,
+                              payload.c_str());
+                }
+    #endif /*ENABLE_PLUGIN_POWERMETER_DIAGNOSTICS*/
+                return parseResultJson(pmCfg, *doc);
+            } else {
+                Log.error(DebugPrint::Function::Powermeter, "loop: cfg: %d - No HEAP memory: required: %d", pmCfg.id,
+                          neededMemory);
+                // Request -> Timeout
+                return false;
+            }
+        }
+        return false;
+    }
+
+    // Sml
+    if (payloadIsSml(payload)) {
+        return parseResultSml(pmCfg, payload);
+    }
+
+    // value
+    return parseResultValue(pmCfg, topic, payload);
+}
+
+    // xxxxx
+    #if defined(ENABLE_MQTT)
 bool Powermeter::onMqttMessage(const std::string& topic, const std::string& payload) {
     if (!this->isInitialized) {
         return false;
@@ -771,248 +1566,446 @@ bool Powermeter::onMqttMessage(const std::string& topic, const std::string& payl
     bool topicHasTargetReached = false;
 
     this->forEachCfg([this, topic, payload, &topicHasTargetReached](PowermeterCfg& cfg) {
-        #if defined(ENABLE_PLUGIN_POWERMETER_TYPE_MQTT)
-            if (!cfg.enabled) {
-                Log.verbose(DebugPrint::Function::Powermeter, "pm: cfg %u: topic %s ignored, cfg is disabled", cfg.id, topic.c_str());
-                return true; // continue forEachCfg
+        if (!cfg.enabled) {
+            if (this->cfg->debug) {
+                Log.verbose(DebugPrint::Function::Powermeter, "pm: cfg %u: topic %s ignored, cfg is disabled", cfg.id,
+                            topic.c_str());
             }
+            return true; // continue forEachCfg
+        }
 
-            if (cfg.type != PowermeterCfg::PowermeterType::Mqtt) {
-                Log.verbose(DebugPrint::Function::Powermeter, "pm: cfg %u: topic %s ignored, cfg pm is not mqtt", cfg.id, topic.c_str());
-                return true; // continue forEachCfg
+        #ifdef ENABLE_PLUGIN_POWERMETER_TYPE_SHELLY_3EM_MQTT
+        if (cfg.type == Powermeter_Type::Shelly_3EM_mqtt) {
+            #if defined(ENABLE_PLUGIN_POWERMETER_DIAGNOSTICS)
+            if (this->cfg->debug) {
+                Log.verbose(DebugPrint::Function::Powermeter, "pm: cfg %u: topic %s cfg pm is (mqtt) Shelly 3EM",
+                            cfg.id, topic.c_str());
             }
-
             if (cfg.url.empty()) {
-                Log.error(DebugPrint::Function::Powermeter, "cfg %u: topic %s ignored, cfg url is empty", cfg.id, topic.c_str());
+                Log.error(DebugPrint::Function::Powermeter, "cfg %u: topic %s ignored, cfg url is empty", cfg.id,
+                          topic.c_str());
                 return true; // continue forEachCfg
             }
+            #endif /*ENABLE_PLUGIN_POWERMETER_DIAGNOSTICS*/
+
+            if (!mqttHelper::matchTopic(cfg.url + "/#", topic.c_str())) {
+                return true; // continue forEachCfg
+            }
+
+            #if defined(ENABLE_PLUGIN_POWERMETER_DIAGNOSTICS)
+            if (this->cfg->debug) {
+                Log.debug(DebugPrint::Function::Powermeter, "pm: cfg %u: topic %s does match", cfg.id, topic.c_str());
+            }
+            if (this->cfg->debug) {
+                Log.debug(DebugPrint::Function::Powermeter, "pm: cfg %u: topic %s accepted, try to decode payload: %s",
+                          cfg.id, topic.c_str(), payload.c_str());
+            }
+            #endif /*ENABLE_PLUGIN_POWERMETER_DIAGNOSTICS*/
+
+            if (payload.empty()) {
+                if (this->cfg->debug) {
+                    Log.error(DebugPrint::Function::Powermeter, "cfg %u: topic %s ignored, payload is empty", cfg.id,
+                              topic.c_str());
+                }
+                return true; // continue forEachCfg
+            }
+            topicHasTargetReached = parseResult(cfg, topic, payload);
+        }
+        #endif /*ENABLE_PLUGIN_POWERMETER_TYPE_SHELLY_3EM_MQTT*/
+
+        #ifdef ENABLE_PLUGIN_POWERMETER_TYPE_SHELLY_PRO_3EM_MQTT
+        if (cfg.type == Powermeter_Type::Shelly_Pro_3EM_mqtt) {
+            if (this->cfg->debug) {
+                Log.verbose(DebugPrint::Function::Powermeter, "pm: cfg %u: topic %s cfg pm is (mqtt) Shelly Pro 3EM",
+                            cfg.id, topic.c_str());
+            }
+
+            //             if (cfg.url.empty()) {
+            //                 Log.error(DebugPrint::Function::Powermeter, "cfg %u: topic %s ignored, cfg url is empty",
+            //                 cfg.id, topic.c_str()); return true; // continue forEachCfg
+            //             }
+
+            if (!mqttHelper::matchTopic(cfg.url + "/status/em:0", topic) &&
+                !mqttHelper::matchTopic(cfg.url + "/status/emdata:0", topic)) {
+                return true; // continue forEachCfg
+            }
+            if (this->cfg->debug) {
+                Log.debug(DebugPrint::Function::Powermeter, "pm: cfg %u: topic %s does match", cfg.id, topic.c_str());
+            }
+
+            //             if (this->cfg->debug) {
+            //                 Log.debug(DebugPrint::Function::Powermeter, "pm: cfg %u: topic %s accepted, try to decode
+            //                 payload: %s", cfg.id, topic.c_str(), payload.c_str());
+            //             }
+
+            if (payload.empty()) {
+                if (this->cfg->debug) {
+                    Log.error(DebugPrint::Function::Powermeter, "cfg %u: topic %s ignored, payload is empty", cfg.id,
+                              topic.c_str());
+                }
+                return true; // continue forEachCfg
+            }
+
+            topicHasTargetReached = parseResult(cfg, topic, payload);
+        }
+        #endif /*ENABLE_PLUGIN_POWERMETER_TYPE_SHELLY_PRO_3EM_MQTT*/
+
+        #if defined(ENABLE_PLUGIN_POWERMETER_TYPE_TASMOTA_OTTELO_TC_MQTT)
+        if (cfg.type == Powermeter_Type::Tasmota_Ottelo_Tc_mqtt) {
+            if (this->cfg->debug) {
+                Log.verbose(DebugPrint::Function::Powermeter,
+                            "pm: cfg %u: topic %s cfg pm is (mqtt) Tasmota Otello TinyC", cfg.id, topic.c_str());
+            }
+
+            //             if (cfg.url.empty()) {
+            //                 Log.error(DebugPrint::Function::Powermeter, "cfg %u: topic %s ignored, cfg url is empty",
+            //                 cfg.id, topic.c_str()); return true; // continue forEachCfg
+            //             }
+
+            if (
+                // !mqttHelper::matchTopic(cfg.url + "/status/em:0", topic) &&
+                !mqttHelper::matchTopic(cfg.url + "/SENSOR", topic)) {
+                return true; // continue forEachCfg
+            }
+            if (this->cfg->debug) {
+                Log.debug(DebugPrint::Function::Powermeter, "pm: cfg %u: topic %s does match", cfg.id, topic.c_str());
+            }
+
+            //             if (this->cfg->debug) {
+            //                 Log.debug(DebugPrint::Function::Powermeter, "pm: cfg %u: topic %s accepted, try to decode
+            //                 payload: %s", cfg.id, topic.c_str(), payload.c_str());
+            //             }
+
+            if (payload.empty()) {
+                if (this->cfg->debug) {
+                    Log.error(DebugPrint::Function::Powermeter, "cfg %u: topic %s ignored, payload is empty", cfg.id,
+                              topic.c_str());
+                }
+                return true; // continue forEachCfg
+            }
+
+            topicHasTargetReached = parseResult(cfg, topic, payload);
+        }
+        #endif /*ENABLE_PLUGIN_POWERMETER_TYPE_TASMOTA_OTTELO_TC_MQTT*/
+
+        #if defined(ENABLE_PLUGIN_POWERMETER_TYPE_MQTT_USER)
+        if (cfg.type == Powermeter_Type::mqtt_User) {
+            if (this->cfg->debug) {
+                Log.verbose(DebugPrint::Function::Powermeter, "pm: cfg %u: topic %s cfg pm is (mqtt) User", cfg.id,
+                            topic.c_str());
+            }
+
+            //             if (cfg.url.empty()) {
+            //                 Log.error(DebugPrint::Function::Powermeter, "cfg %u: topic %s ignored, cfg url is empty",
+            //                 cfg.id, topic.c_str()); return true; // continue forEachCfg
+            //             }
 
             if (!mqttHelper::matchTopic(cfg.url, topic)) {
-                Log.debug(DebugPrint::Function::Powermeter, "pm: cfg %u: topic %s ignored, topic %s does not match", cfg.id, topic.c_str(), cfg.url.c_str());
                 return true; // continue forEachCfg
             }
-
             if (this->cfg->debug) {
-                Log.debug(DebugPrint::Function::Powermeter, "pm: cfg %u: topic %s accepted, try to decode payload: %s", cfg.id, topic.c_str(), payload.c_str());
+                Log.debug(DebugPrint::Function::Powermeter, "pm: cfg %u: topic %s does match", cfg.id, topic.c_str());
             }
 
-            if(payload.empty()) {
-                Log.error(DebugPrint::Function::Powermeter, "cfg %u: topic %s ignored, payload is empty", cfg.id, topic.c_str());
+            //             if (this->cfg->debug) {
+            //                 Log.debug(DebugPrint::Function::Powermeter, "pm: cfg %u: topic %s accepted, try to decode
+            //                 payload: %s", cfg.id, topic.c_str(), payload.c_str());
+            //             }
+
+            if (payload.empty()) {
+                if (this->cfg->debug) {
+                    Log.error(DebugPrint::Function::Powermeter, "cfg %u: topic %s ignored, payload is empty", cfg.id,
+                              topic.c_str());
+                }
                 return true; // continue forEachCfg
             }
 
-            if ((payload.front() == '{' && payload.back() == '}') || (payload.front() == '[' && payload.back() == ']')) {
-                JsonDocument doc;
-                DeserializationError error = deserializeJson(doc, payload);
+            topicHasTargetReached = parseResult(cfg, topic, payload);
 
-                if (error || doc.overflowed()) {
-                    Log.error(DebugPrint::Function::Powermeter,
-                        "loop: cfg: %d error: request deserializeJson: %s overflow=%u jsonSize=%u",
-                        cfg.id,
-                        error.c_str(),
-                        doc.overflowed(),
-                        measureJson(doc)
-                    );
-//                    cfg.state = PowermeterCfg::state_t::FAILED;
-//                    cfg.wait = 1;
-//                    cfg.errorState++;
-                    return true; // continue forEachCfg
+            //// ->
+            //             if ((payload.front() == '{' && payload.back() == '}') || (payload.front() == '[' &&
+            //             payload.back() == ']')) {
+            //                 JsonDocument doc;
+            //                 DeserializationError error = deserializeJson(doc, payload);
+
+            //                 if (capacity > freeHeapBlock) {
+            //                     Log.error(DebugPrint::Function::Powermeter, "loop: cfg: %d - Request memory:
+            //                     required: %d, max allocatable block: %d", cfg.id, capacity, freeHeapBlock); cfg.state
+            //                     = Powermeter_State::FAILED; cfg.wait = 2; cfg.errorState++; return true; // continue
+            //                     forEachCfg
+            //                 }
+
+            //                 std::unique_ptr<DynamicJsonDocument> doc =
+            //                 std::make_unique<DynamicJsonDocument>(capacity); DeserializationError error =
+            //                 deserializeJson(*doc, payload);
+
+            //                 if (error) {
+            //                     Log.error(DebugPrint::Function::Powermeter, "loop: cfg: %d error: request
+            //                     deserializeJson: %s", cfg.id, error.c_str());
+            // //                    cfg.state = Powermeter_State::FAILED;
+            // //                    cfg.wait = 1;
+            // //                    cfg.errorState++;
+            //                     return true; // continue forEachCfg
+            //                 }
+
+            //                 cfg.powerSum = evaluateJsonExpression(doc, cfg.jsonPathPowerSum);
+            //                 cfg.powerL1 = evaluateJsonExpression(doc, cfg.jsonPathPowerL1);
+            //                 cfg.powerL2 = evaluateJsonExpression(doc, cfg.jsonPathPowerL2);
+            //                 cfg.powerL3 = evaluateJsonExpression(doc, cfg.jsonPathPowerL3);
+            //                 cfg.consum = evaluateJsonExpression(doc, cfg.jsonPathConsum);
+            //                 cfg.deliver = evaluateJsonExpression(doc, cfg.jsonPathDeliver);
+
+            //                 doc.clear();
+
+            //                 Data.set(SubscriptionTopic::makePowermeter(cfg.id, Powermeter_DataField::PowerSum),
+            //                 cfg.powerSum, DataRegistry::DefaultTtlPowermeter);
+            //                 Data.set(SubscriptionTopic::makePowermeter(cfg.id, Powermeter_DataField::PowerL1),
+            //                 cfg.powerL1, DataRegistry::DefaultTtlPowermeter);
+            //                 Data.set(SubscriptionTopic::makePowermeter(cfg.id, Powermeter_DataField::PowerL2),
+            //                 cfg.powerL2, DataRegistry::DefaultTtlPowermeter);
+            //                 Data.set(SubscriptionTopic::makePowermeter(cfg.id, Powermeter_DataField::PowerL3),
+            //                 cfg.powerL3, DataRegistry::DefaultTtlPowermeter);
+            //                 Data.set(SubscriptionTopic::makePowermeter(cfg.id, Powermeter_DataField::EnergyImport),
+            //                 cfg.consum, DataManagement::DataPoint::Infinity);
+            //                 Data.set(SubscriptionTopic::makePowermeter(cfg.id, Powermeter_DataField::EnergyExport),
+            //                 cfg.deliver, DataManagement::DataPoint::Infinity);
+
+            //                 this->newData = true;
+
+            //                 Log.debug(DebugPrint::Function::Powermeter, "pm: cfg %u: topic %s accepted, payload: %s
+            //                 accepted, P=%.1fW, P1=%.1fW, P2=%.1fW, P3=%.1f, Wc=%.3fkWh, Wd=%.3fkWh", cfg.id,
+            //                 topic.c_str(), payload.c_str(), cfg.powerSum, cfg.powerL1, cfg.powerL2, cfg.powerL3,
+            //                 cfg.consum, cfg.deliver);
+
+            //                 #if defined(ENABLE_MQTT)
+            //                     this->sendData(&cfg);
+            //                 #endif /*ENABLE_MQTT*/
+            //             } else {
+            //                 if (topic == cfg.jsonPathPowerSum)
+            //                     handlePowerPayload(topic, payload, cfg, Phase::Sum);
+            //                 if (topic == cfg.jsonPathPowerL1)
+            //                     handlePowerPayload(topic, payload, cfg, Phase::L1);
+            //                 if (topic == cfg.jsonPathPowerL2)
+            //                     handlePowerPayload(topic, payload, cfg, Phase::L2);
+            //                 if (topic == cfg.jsonPathPowerL3)
+            //                     handlePowerPayload(topic, payload, cfg, Phase::L3);
+
+            //                 handleEnergyTopic(topic, payload, cfg.jsonPathConsum, this->sumConsum, cfg.consum, "Wc",
+            //                 cfg); handleEnergyTopic(topic, payload, cfg.jsonPathDeliver, this->sumDeliver,
+            //                 cfg.deliver, "Wd", cfg);
+            //            }
+
+            //             topicHasTargetReached = true;
+        }
+        #endif /*ENABLE_PLUGIN_POWERMETER_TYPE_MQTT_USER*/
+
+        #ifdef ENABLE_PLUGIN_POWERMETER_TYPE_MQTT_USER_JSON
+        if (cfg.type == Powermeter_Type::mqtt_User_Json) {
+            if (this->cfg->debug) {
+                Log.verbose(DebugPrint::Function::Powermeter, "pm: cfg %u: topic %s cfg pm is (mqtt) User Json", cfg.id,
+                            topic.c_str());
+            }
+
+            //             if (cfg.url.empty()) {
+            //                 Log.error(DebugPrint::Function::Powermeter, "cfg %u: topic %s ignored, cfg url is empty",
+            //                 cfg.id, topic.c_str()); return true; // continue forEachCfg
+            //             }
+
+            if (!mqttHelper::matchTopic(cfg.jsonPathPowerSum, topic) &&
+                !mqttHelper::matchTopic(cfg.jsonPathPowerL1, topic) &&
+                !mqttHelper::matchTopic(cfg.jsonPathPowerL2, topic) &&
+                !mqttHelper::matchTopic(cfg.jsonPathPowerL3, topic) &&
+                !mqttHelper::matchTopic(cfg.jsonPathConsum, topic) &&
+                !mqttHelper::matchTopic(cfg.jsonPathDeliver, topic)) {
+                return true; // continue forEachCfg
+            }
+            if (this->cfg->debug) {
+                Log.debug(DebugPrint::Function::Powermeter, "pm: cfg %u: topic %s does match", cfg.id, topic.c_str());
+            }
+
+            //             if (this->cfg->debug) {
+            //                 Log.debug(DebugPrint::Function::Powermeter, "pm: cfg %u: topic %s accepted, try to decode
+            //                 payload: %s", cfg.id, topic.c_str(), payload.c_str());
+            //             }
+
+            if (payload.empty()) {
+                if (this->cfg->debug) {
+                    Log.error(DebugPrint::Function::Powermeter, "cfg %u: topic %s ignored, payload is empty", cfg.id,
+                              topic.c_str());
                 }
+                return true; // continue forEachCfg
+            }
 
-                cfg.powerSum = evaluateJsonExpression(doc, cfg.jsonPathPowerSum);
-                cfg.powerL1 = evaluateJsonExpression(doc, cfg.jsonPathPowerL1);
-                cfg.powerL2 = evaluateJsonExpression(doc, cfg.jsonPathPowerL2);
-                cfg.powerL3 = evaluateJsonExpression(doc, cfg.jsonPathPowerL3);
-                cfg.consum = evaluateJsonExpression(doc, cfg.jsonPathConsum);
-                cfg.deliver = evaluateJsonExpression(doc, cfg.jsonPathDeliver);
+            topicHasTargetReached = parseResult(cfg, topic, payload);
+        }
+        #endif /*ENABLE_PLUGIN_POWERMETER_TYPE_MQTT_USER_JSON*/
 
-                doc.clear();
+        #if defined(ENABLE_PLUGIN_POWERMETER_TYPE_TASMOTA_MQTT)
+        if (cfg.type == Powermeter_Type::Tasmota_mqtt) {
+            if (this->cfg->debug) {
+                Log.verbose(DebugPrint::Function::Powermeter, "pm: cfg %u: topic %s cfg pm is (mqtt) Tasmota Json",
+                            cfg.id, topic.c_str());
+            }
 
-                Data.set(SubscriptionTopic::makePowermeter(cfg.id, Powermeter_DataField::PowerSum), cfg.powerSum, DataRegistry::DefaultTtlPowermeter);
-                Data.set(SubscriptionTopic::makePowermeter(cfg.id, Powermeter_DataField::PowerL1), cfg.powerL1, DataRegistry::DefaultTtlPowermeter);
-                Data.set(SubscriptionTopic::makePowermeter(cfg.id, Powermeter_DataField::PowerL2), cfg.powerL2, DataRegistry::DefaultTtlPowermeter);
-                Data.set(SubscriptionTopic::makePowermeter(cfg.id, Powermeter_DataField::PowerL3), cfg.powerL3, DataRegistry::DefaultTtlPowermeter);
-                Data.set(SubscriptionTopic::makePowermeter(cfg.id, Powermeter_DataField::EnergyImport), cfg.consum, DataManagement::DataPoint::Infinity);
-                Data.set(SubscriptionTopic::makePowermeter(cfg.id, Powermeter_DataField::EnergyExport), cfg.deliver, DataManagement::DataPoint::Infinity);
+            //             if (cfg.url.empty()) {
+            //                 Log.error(DebugPrint::Function::Powermeter, "cfg %u: topic %s ignored, cfg url is empty",
+            //                 cfg.id, topic.c_str()); return true; // continue forEachCfg
+            //             }
 
-                this->newData = true;
+            if (!mqttHelper::matchTopic(cfg.url + "/SENSOR", topic.c_str())) {
+                // if (!mqttHelper::matchTopic(cfg.url, topic)) {
+                return true; // continue forEachCfg
+            }
+            if (this->cfg->debug) {
+                Log.debug(DebugPrint::Function::Powermeter, "pm: cfg %u: topic %s does match", cfg.id, topic.c_str());
+            }
 
-                Log.debug(DebugPrint::Function::Powermeter, "pm: cfg %u: topic %s accepted, payload: %s accepted, P=%.1fW, P1=%.1fW, P2=%.1fW, P3=%.1f, Wc=%.3fkWh, Wd=%.3fkWh", cfg.id, topic.c_str(), payload.c_str(), cfg.powerSum, cfg.powerL1, cfg.powerL2, cfg.powerL3, cfg.consum, cfg.deliver);
+            //             if (this->cfg->debug) {
+            //                 Log.debug(DebugPrint::Function::Powermeter, "pm: cfg %u: topic %s accepted, try to decode
+            //                 payload: %s", cfg.id, topic.c_str(), payload.c_str());
+            //             }
 
-                #if defined(ENABLE_MQTT)
-                    this->sendData(&cfg);
-                #endif /*ENABLE_MQTT*/
-            } else {
-                if (topic == cfg.jsonPathPowerSum)
-                    handlePowerPayload(topic, payload, cfg, Phase::Sum);
-                if (topic == cfg.jsonPathPowerL1)
-                    handlePowerPayload(topic, payload, cfg, Phase::L1);
-                if (topic == cfg.jsonPathPowerL2)
-                    handlePowerPayload(topic, payload, cfg, Phase::L2);
-                if (topic == cfg.jsonPathPowerL3)
-                    handlePowerPayload(topic, payload, cfg, Phase::L3);
+            if (payload.empty()) {
+                if (this->cfg->debug) {
+                    Log.error(DebugPrint::Function::Powermeter, "cfg %u: topic %s ignored, payload is empty", cfg.id,
+                              topic.c_str());
+                }
+                return true; // continue forEachCfg
+            }
 
-                handleEnergyTopic(topic, payload, cfg.jsonPathConsum, this->sumConsum, cfg.consum, "Wc", cfg);
-                handleEnergyTopic(topic, payload, cfg.jsonPathDeliver, this->sumDeliver, cfg.deliver, "Wd", cfg);
-           }
+            topicHasTargetReached = parseResult(cfg, topic, payload);
+        }
+        #endif /*ENABLE_PLUGIN_POWERMETER_TYPE_TASMOTA_MQTT*/
 
-            topicHasTargetReached = true;
-
-        #endif /*ENABLE_PLUGIN_POWERMETER_TYPE_MQTT*/
-        return true;
+        return true; // continue forEachCfg
     });
 
     return topicHasTargetReached;
 }
-#endif /*ENABLE_MQTT*/
+    #endif /*ENABLE_MQTT*/
 
+void Powermeter::acceptResult(PowermeterCfg& pmCfg) {
+    bool isChanged = false;
 
+    if (1.0f != pmCfg.powerSum) {
+        Data.set(SubscriptionTopic::makePowermeter(pmCfg.id, Powermeter_DataField::PowerSum), pmCfg.powerSum,
+                 DataRegistry::DefaultTtlPowermeter);
+        isChanged = true;
 
-#if defined(ENABLE_PLUGIN_POWERMETER_TYPE_MQTT) && defined(ENABLE_MQTT)
-void Powermeter::handlePowerPayload(const std::string& topic, const std::string& payload, PowermeterCfg& cfg, Phase phase) {
-    float value = std::stof(payload);
-    std::string mqttKey;
-    Powermeter_DataField target = Powermeter_DataField::PowerSum;
+    #if defined(ENABLE_PLUGIN_POWERMETER_DIAGNOSTICS)
+        Log.info(DebugPrint::Function::Powermeter, "loop: cfg: %d parseDoc powerSum: %.3f", pmCfg.id, pmCfg.powerSum);
+    #endif /*ENABLE_PLUGIN_POWERMETER_DIAGNOSTICS*/
+    }
+    if (1.0f != pmCfg.powerL1) {
+        Data.set(SubscriptionTopic::makePowermeter(pmCfg.id, Powermeter_DataField::PowerL1), pmCfg.powerL1,
+                 DataRegistry::DefaultTtlPowermeter);
+        isChanged = true;
 
-    switch (phase) {
-        case Phase::Sum:
-            cfg.powerSum = value;
-            target = Powermeter_DataField::PowerSum;
-            mqttKey = "P";
-            break;
-        case Phase::L1:
-            cfg.powerL1 = value;
-            target = Powermeter_DataField::PowerL1;
-            mqttKey = "P1";
-            break;
-        case Phase::L2:
-            cfg.powerL2 = value;
-            target = Powermeter_DataField::PowerL2;
-            mqttKey = "P2";
-            break;
-        case Phase::L3:
-            cfg.powerL3 = value;
-            target = Powermeter_DataField::PowerL3;
-            mqttKey = "P3";
-            break;
+    #if defined(ENABLE_PLUGIN_POWERMETER_DIAGNOSTICS)
+        Log.info(DebugPrint::Function::Powermeter, "loop: cfg: %d parseDoc powerL1: %.3f", pmCfg.id, pmCfg.powerL1);
+    #endif /*ENABLE_PLUGIN_POWERMETER_DIAGNOSTICS*/
+    }
+    if (1.0f != pmCfg.powerL2) {
+        Data.set(SubscriptionTopic::makePowermeter(pmCfg.id, Powermeter_DataField::PowerL2), pmCfg.powerL2,
+                 DataRegistry::DefaultTtlPowermeter);
+        isChanged = true;
+
+    #if defined(ENABLE_PLUGIN_POWERMETER_DIAGNOSTICS)
+        Log.info(DebugPrint::Function::Powermeter, "loop: cfg: %d parseDoc powerL2: %.3f", pmCfg.id, pmCfg.powerL2);
+    #endif /*ENABLE_PLUGIN_POWERMETER_DIAGNOSTICS*/
+    }
+    if (1.0f != pmCfg.powerL3) {
+        Data.set(SubscriptionTopic::makePowermeter(pmCfg.id, Powermeter_DataField::PowerL3), pmCfg.powerL3,
+                 DataRegistry::DefaultTtlPowermeter);
+        isChanged = true;
+
+    #if defined(ENABLE_PLUGIN_POWERMETER_DIAGNOSTICS)
+        Log.info(DebugPrint::Function::Powermeter, "loop: cfg: %d parseDoc powerL3: %.3f", pmCfg.id, pmCfg.powerL3);
+    #endif /*ENABLE_PLUGIN_POWERMETER_DIAGNOSTICS*/
+    }
+    if (1.0f != pmCfg.consum) {
+        Data.set(SubscriptionTopic::makePowermeter(pmCfg.id, Powermeter_DataField::EnergyImport), pmCfg.consum,
+                 DataManagement::DataPoint::Infinity);
+        // isChanged = true;
+
+    #if defined(ENABLE_PLUGIN_POWERMETER_DIAGNOSTICS)
+        Log.info(DebugPrint::Function::Powermeter, "loop: cfg: %d parseDoc consum: %.3f", pmCfg.id, pmCfg.consum);
+    #endif /*ENABLE_PLUGIN_POWERMETER_DIAGNOSTICS*/
+    }
+    if (1.0f != pmCfg.deliver) {
+        Data.set(SubscriptionTopic::makePowermeter(pmCfg.id, Powermeter_DataField::EnergyExport), pmCfg.deliver,
+                 DataManagement::DataPoint::Infinity);
+        // isChanged = true;
+
+    #if defined(ENABLE_PLUGIN_POWERMETER_DIAGNOSTICS)
+        Log.info(DebugPrint::Function::Powermeter, "loop: cfg: %d parseDoc deliver: %.3f", pmCfg.id, pmCfg.deliver);
+    #endif /*ENABLE_PLUGIN_POWERMETER_DIAGNOSTICS*/
     }
 
-    Data.set(SubscriptionTopic::makePowermeter(cfg.id, target), value, DataRegistry::DefaultTtlPowermeter);
+    if (isChanged) {
+        this->newData = true;
 
-    if (phase != Phase::Sum && !cfg.jsonPathPowerSum.empty()) {
-        cfg.powerSum = cfg.powerL1 + cfg.powerL2 + cfg.powerL3;
-        Data.set(SubscriptionTopic::makePowermeter(cfg.id, Powermeter_DataField::PowerSum), cfg.powerSum, DataRegistry::DefaultTtlPowermeter);
-    }
+        // Log.debug(DebugPrint::Function::Powermeter, "acceptResult(): cfg %u: topic %s accepted, payload: %s accepted,
+        // P=%.1fW, P1=%.1fW, P2=%.1fW, P3=%.1f, Wc=%.3fkWh, Wd=%.3fkWh", pmCfg.id, topic.c_str(), payload.c_str(),
+        // pmCfg.powerSum, pmCfg.powerL1, pmCfg.powerL2, pmCfg.powerL3, pmCfg.consum, pmCfg.deliver);
 
-    this->newData = true;
+    #if defined(ENABLE_MQTT)
+        this->sendData(&pmCfg);
+    #endif /*ENABLE_MQTT*/
 
-    if (this->cfg->debug)
-        Log.info(DebugPrint::Function::Powermeter, "cfg %u: topic %s accepted, payload: %s accepted, %s=%.1fW", cfg.id, topic.c_str(), payload.c_str(), mqttKey.c_str(), value);
-
-    handleMqttSendData(cfg, mqttKey, value, 1);
-}
-#endif /*ENABLE_PLUGIN_POWERMETER_TYPE_MQTT*/
-
-
-
-#if defined(ENABLE_PLUGIN_POWERMETER_TYPE_MQTT) && defined(ENABLE_MQTT)
-void Powermeter::handleEnergyTopic(const std::string& topic, const std::string& payload, const std::string& jsonPath, std::map<std::string, float>& sumMap, float& value, const std::string& mqttKey, PowermeterCfg& cfg) {
-    if (!mqttHelper::matchTopic(jsonPath, topic))
-        return;
-
-    std::string key = mqttHelper::extractPlusPart(jsonPath, topic);
-    sumMap[key] = std::stof(payload);
-
-    value = 0;
-    for (const auto& pair : sumMap) {
-        value += (pair.second / 1000.0f);
-    }
-
-    this->newData = true;
-
-    if (this->cfg->debug)
-        Log.info(DebugPrint::Function::Powermeter, "cfg %u: topic %s accepted, payload: %s accepted, %s=%.3fkWh", cfg.id, topic.c_str(), payload.c_str(), mqttKey.c_str(), value);
-
-    handleMqttSendData(cfg, mqttKey, value, 3);
-}
-#endif /*ENABLE_PLUGIN_POWERMETER_TYPE_MQTT*/
-
-
-
-#if defined(ENABLE_PLUGIN_POWERMETER_TYPE_MQTT) && defined(ENABLE_MQTT)
-void Powermeter::handleMqttSendData(PowermeterCfg& cfg, const std::string& mqttKey, float value, uint8_t precision) {
-    if (this->cfg->mqttSendData) {
-//        std::string txTopic;
-//        std::string txPayload;
-
-        if (this->mqttSendDataAsJSON) {
-            txTopic = "pm/" + std::to_string(cfg.id) + "/state";
-            DynamicJsonHandler json;
-            json.addProperty(mqttKey, ah::to_string_prec(value, precision));
-            txPayload = json.toString().c_str();
-        } else {
-            txTopic = "pm/" + std::to_string(cfg.id) + "/" + mqttKey;
-            txPayload = ah::to_string_prec(value, precision);
-        }
-
-        this->mqtt->publish(txTopic.c_str(), txPayload.c_str(), false);
-
-        if (this->cfg->debug) {
-            Log.info(DebugPrint::Function::Powermeter, "cfg %u: state%s sent.", cfg.id, this->mqttSendDataAsJSON ? " (json)" : "");
-        }
+    #warning ("TODO: State bei mqtt nicht ändern bzw damit mqtt check realisieren.")
+        pmCfg.nextState = Powermeter_State::OK;
+        pmCfg.nextWait  = noWaitTime;
     }
 }
-#endif /*ENABLE_PLUGIN_POWERMETER_TYPE_MQTT*/
 
-
-
-#if defined(ENABLE_MQTT)
-void Powermeter::sendData(PowermeterCfg* cfg) {
+    #if defined(ENABLE_MQTT)
+void Powermeter::sendData(PowermeterCfg* pmCfg) {
     if (this->cfg->mqttSendData) {
         if (this->mqttSendDataAsJSON) {
-            txTopic = "pm/" + std::to_string(cfg->id) + "/state";
-            DynamicJsonHandler json;
-            json.addProperty("P", ah::to_string_prec(cfg->powerSum, 1));
-            json.addProperty("P1", ah::to_string_prec(cfg->powerL1, 1));
-            json.addProperty("P2", ah::to_string_prec(cfg->powerL2, 1));
-            json.addProperty("P3", ah::to_string_prec(cfg->powerL3, 1));
-            json.addProperty("Wc", ah::to_string_prec(cfg->consum, 3));
-            json.addProperty("Wd", ah::to_string_prec(cfg->deliver, 3));
-            txPayload = json.toString().c_str();
+            txTopic = "pm/" + std::to_string(pmCfg->id) + "/state";
+            JsonDocument jsonDoc;
+            jsonDoc["P"]            = ah::to_string_prec(pmCfg->powerSum, 1).c_str();
+            jsonDoc["P1"]           = ah::to_string_prec(pmCfg->powerL1, 1).c_str();
+            jsonDoc["P2"]           = ah::to_string_prec(pmCfg->powerL2, 1).c_str();
+            jsonDoc["P3"]           = ah::to_string_prec(pmCfg->powerL3, 1).c_str();
+            jsonDoc["Wc"]           = ah::to_string_prec(pmCfg->consum, 3).c_str();
+            jsonDoc["Wd"]           = ah::to_string_prec(pmCfg->deliver, 3).c_str();
+            char payloadBuffer[256] = {0};
+            const size_t written    = serializeJson(jsonDoc, payloadBuffer, sizeof(payloadBuffer));
+            txPayload.assign(payloadBuffer, written);
             this->mqtt->publish(txTopic.c_str(), txPayload.c_str(), false);
 
-            Log.debug(DebugPrint::Function::Powermeter, "pm: cfg %u: state (json) sent.", cfg->id);
+            Log.debug(DebugPrint::Function::Powermeter, "sendData(): cfg %u: state (json) sent.", pmCfg->id);
         } else {
-            txTopic = "pm/" + std::to_string(cfg->id) + "/P";
-            snprintf(this->val.data(), this->val.size(), "%.1f", cfg->powerSum);
+            txTopic = "pm/" + std::to_string(pmCfg->id) + "/P";
+            snprintf(this->val.data(), this->val.size(), "%.1f", pmCfg->powerSum);
             this->mqtt->publish(txTopic.c_str(), this->val.data(), false);
 
-            txTopic = "pm/" + std::to_string(cfg->id) + "/P1";
-            snprintf(this->val.data(), this->val.size(), "%.1f", cfg->powerL1);
+            txTopic = "pm/" + std::to_string(pmCfg->id) + "/P1";
+            snprintf(this->val.data(), this->val.size(), "%.1f", pmCfg->powerL1);
             this->mqtt->publish(txTopic.c_str(), this->val.data(), false);
 
-            txTopic = "pm/" + std::to_string(cfg->id) + "/P2";
-            snprintf(this->val.data(), this->val.size(), "%.1f", cfg->powerL2);
+            txTopic = "pm/" + std::to_string(pmCfg->id) + "/P2";
+            snprintf(this->val.data(), this->val.size(), "%.1f", pmCfg->powerL2);
             this->mqtt->publish(txTopic.c_str(), this->val.data(), false);
 
-            txTopic = "pm/" + std::to_string(cfg->id) + "/P3";
-            snprintf(this->val.data(), this->val.size(), "%.1f", cfg->powerL3);
+            txTopic = "pm/" + std::to_string(pmCfg->id) + "/P3";
+            snprintf(this->val.data(), this->val.size(), "%.1f", pmCfg->powerL3);
             this->mqtt->publish(txTopic.c_str(), this->val.data(), false);
 
-            txTopic = "pm/" + std::to_string(cfg->id) + "/Wc";
-            snprintf(this->val.data(), this->val.size(), "%.3f", cfg->consum);
+            txTopic = "pm/" + std::to_string(pmCfg->id) + "/Wc";
+            snprintf(this->val.data(), this->val.size(), "%.3f", pmCfg->consum);
             this->mqtt->publish(txTopic.c_str(), this->val.data(), false);
 
-            txTopic = "pm/" + std::to_string(cfg->id) + "/Wd";
-            snprintf(this->val.data(), this->val.size(), "%.3f", cfg->deliver);
+            txTopic = "pm/" + std::to_string(pmCfg->id) + "/Wd";
+            snprintf(this->val.data(), this->val.size(), "%.3f", pmCfg->deliver);
             this->mqtt->publish(txTopic.c_str(), this->val.data(), false);
 
-            Log.debug(DebugPrint::Function::Powermeter, "pm: cfg %u: state sent.", cfg->id);
+            Log.debug(DebugPrint::Function::Powermeter, "sendData(): cfg %u: state sent.", pmCfg->id);
         }
     }
 }
-#endif /*ENABLE_MQTT*/
-
-
+    #endif /*ENABLE_MQTT*/
 
 #endif /*ENABLE_PLUGIN_POWERMETER*/

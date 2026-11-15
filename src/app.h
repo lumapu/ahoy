@@ -6,182 +6,182 @@
 #pragma once
 
 #ifndef __APP_HPP__
-#define __APP_HPP__
+    #define __APP_HPP__
 
-#include <Arduino.h>
-#include <ArduinoJson.h>
+    #include <Arduino.h>
+    #include <ArduinoJson.h>
 
-#if defined(ESP32)
-#include <esp_task_wdt.h>
-#define WDT_TIMEOUT_SECONDS 8 // Watchdog Timeout 8s
-#endif
+    #if defined(ESP32)
+        #include <esp_task_wdt.h>
+        #define WDT_TIMEOUT_SECONDS 8 // Watchdog Timeout 8s
+    #endif
 
-#include "config/Settings.h"
-#include "defines.h"
-#include "core/HealthMonitor.hpp"
-#include "utils/Failsafe.hpp"
+    #include "config/Settings.h"
+    #include "defines.h"
+    #include "core/HealthMonitor.hpp"
+    #include "utils/Failsafe.hpp"
 
-#if defined(ENABLE_UTIL_RTCMEMORY)
-#include "utils/RTCmemory.h"
-#endif /*ENABLE_UTIL_RTCMEMORY*/
+    #if defined(ENABLE_UTIL_RTCMEMORY)
+        #include "utils/RTCmemory.h"
+    #endif /*ENABLE_UTIL_RTCMEMORY*/
 
-#if defined(ENABLE_UTIL_PSRAM)
-#include "utils/psram.h"
-#endif /*ENABLE_UTIL_PSRAM*/
+    #if defined(ENABLE_UTIL_PSRAM)
+        #include "utils/psram.h"
+    #endif /*ENABLE_UTIL_PSRAM*/
 
-#if defined(UTIL_LFS)
-#include "utils/LittleFs.hpp"
-#endif /*UTIL_LFS*/
+    #if defined(UTIL_LFS)
+        #include "utils/LittleFs.hpp"
+    #endif /*UTIL_LFS*/
 
-#if defined(ENABLE_UTIL_I2C)
-#include "utils/i2c.h"
-#if defined(ENABLE_UTIL_RTC)
-#include "utils/rtc.h"
-#endif /*ENABLE_UTIL_RTC*/
-#endif /*ENABLE_UTIL_I2C*/
+    #if defined(ENABLE_UTIL_I2C)
+        #include "utils/i2c.h"
+        #if defined(ENABLE_UTIL_RTC)
+            #include "utils/rtc.h"
+        #endif /*ENABLE_UTIL_RTC*/
+    #endif     /*ENABLE_UTIL_I2C*/
 
-#if defined(UTIL_LFS) || defined(ENABLE_UTIL_I2C)
-#if defined(ENABLE_UTIL_STORE)
-#include "utils/store_defines.h"
-#include "utils/Nvs.hpp"
-#endif /*ENABLE_UTIL_STORE*/
-#endif /*UTIL_LFS || ENABLE_UTIL_I2C*/
+    #if defined(UTIL_LFS) || defined(ENABLE_UTIL_I2C)
+        #if defined(ENABLE_UTIL_STORE)
+            #include "utils/store_defines.h"
+            #include "utils/Nvs.hpp"
+        #endif /*ENABLE_UTIL_STORE*/
+    #endif     /*UTIL_LFS || ENABLE_UTIL_I2C*/
 
-#include "appInterface.h"
-#include "utils/Scheduler.hpp"
-#include "hms/CmtRadio.hpp"
-#include "hm/NrfRadio.hpp"
-#include "hm/HmSystem.hpp"
-#include "dataManager/DataStore.hpp"
-#if defined(ENABLE_MQTT)
-#include "publisher/mqtt/PubMqtt.hpp"
-#include "utils/mqttHelper.h"
-#endif /*ENABLE_MQTT*/
-#include "utils/DebugPrint.hpp"
-#if defined(ENABLE_PLUGIN_SYSLOG)
-#include "plugins/syslog/Syslog.h"
-#endif
-#include "web/RestApi.h"
-#include "web/Protection.h"
-#include "plugins/SunEvents.hpp"
-#if defined(ENABLE_PLUGIN_HISTORY)
-#include "plugins/history/History.h"
-#endif /*ENABLE_PLUGIN_HISTORY*/
-#include "web/WebServer.hpp"
-#include "hm/Communication.hpp"
-#if defined(ETHERNET)
-#include "network/EthernetEsp32.h"
-#else /* defined(ETHERNET) */
-#if defined(ESP32)
-#include "network/WifiEsp32.h"
-#else
-#include "network/WifiEsp8266.h"
-#endif
-#endif /* defined(ETHERNET) */
-#include "network/NtpUpdate.h"
-#include "utils/improv.h"
+    #include "appInterface.h"
+    #include "utils/Scheduler.hpp"
+    #include "hms/CmtRadio.hpp"
+    #include "hm/NrfRadio.hpp"
+    #include "hm/HmSystem.hpp"
+    #include "dataManager/DataStore.hpp"
+    #if defined(ENABLE_MQTT)
+        #include "publisher/mqtt/PubMqtt.hpp"
+        #include "utils/mqttHelper.h"
+    #endif /*ENABLE_MQTT*/
+    #include "utils/DebugPrint.hpp"
+    #if defined(ENABLE_PLUGIN_SYSLOG)
+        #include "plugins/syslog/Syslog.h"
+    #endif
+    #include "web/RestApi.h"
+    #include "web/Protection.h"
+    #include "plugins/SunEvents.hpp"
+    #if defined(ENABLE_PLUGIN_HISTORY)
+        #include "plugins/history/History.h"
+    #endif /*ENABLE_PLUGIN_HISTORY*/
+    #include "web/WebServer.hpp"
+    #include "hm/Communication.hpp"
+    #if defined(ETHERNET)
+        #include "network/EthernetEsp32.h"
+    #else /* defined(ETHERNET) */
+        #if defined(ESP32)
+            #include "network/WifiEsp32.h"
+        #else
+            #include "network/WifiEsp8266.h"
+        #endif
+    #endif /* defined(ETHERNET) */
+    #include "network/NtpUpdate.h"
+    #include "utils/improv.h"
 
-#if defined(ENABLE_SIMULATOR)
-#include "hm/Simulator.hpp"
-#endif /*ENABLE_SIMULATOR*/
+    #if defined(ENABLE_SIMULATOR)
+        #include "hm/Simulator.hpp"
+    #endif /*ENABLE_SIMULATOR*/
 
-#include "plugins/Led.hpp"
+    #include "plugins/Led.hpp"
 
-// PLUGINS
-#if defined(ENABLE_PLUGIN_DISPLAY)
-#include "plugins/display/Display.hpp"
-#include "plugins/display/Display_data.h"
-#endif
+    // PLUGINS
+    #if defined(ENABLE_PLUGIN_DISPLAY)
+        #include "plugins/display/Display.hpp"
+        #include "plugins/display/Display_data.h"
+    #endif
 
-// Plugin ZeroExport
-#if defined(ENABLE_PLUGIN_ZEROEXPORT)
-#include "plugins/zeroExport/ZeroExport.h"
-#endif
-// Plugin ZeroExport - Ende
+    // Plugin ZeroExport
+    #if defined(ENABLE_PLUGIN_ZEROEXPORT)
+        #include "plugins/zeroExport/ZeroExport.h"
+    #endif
+    // Plugin ZeroExport - Ende
 
-// Plugin Powermeter
-#if defined(ENABLE_PLUGIN_POWERMETER)
-#include "plugins/powermeter/Powermeter.hpp"
-#endif
-// Plugin Powermeter - Ende
+    // Plugin Powermeter
+    #if defined(ENABLE_PLUGIN_POWERMETER)
+        #include "plugins/powermeter/Powermeter.hpp"
+    #endif
+    // Plugin Powermeter - Ende
 
-// Plugin Consumer
-#if defined(ENABLE_PLUGIN_CONSUMER)
-#include "plugins/consumer/Consumer.hpp"
-#endif
-// Plugin Consumer - Ende
+    // Plugin Consumer
+    #if defined(ENABLE_PLUGIN_CONSUMER)
+        #include "plugins/consumer/Consumer.hpp"
+    #endif
+    // Plugin Consumer - Ende
 
-// Plugin Battery
-#if defined(ENABLE_PLUGIN_BATTERY)
-#include "plugins/battery/Battery.h"
-#endif
-// Plugin Battery - Ende
+    // Plugin Battery
+    #if defined(ENABLE_PLUGIN_BATTERY)
+        #include "plugins/battery/Battery.h"
+    #endif
+    // Plugin Battery - Ende
 
-// Plugin Forecast
-#if defined(ENABLE_PLUGIN_FORECAST)
-#include "plugins/forecast/Forecast.hpp"
-#endif
-// Plugin Forecast - Ende
+    // Plugin Forecast
+    #if defined(ENABLE_PLUGIN_FORECAST)
+        #include "plugins/forecast/Forecast.hpp"
+    #endif
+    // Plugin Forecast - Ende
 
-// Plugin Cashflow
-#if defined(ENABLE_PLUGIN_CASHFLOW)
-#include "plugins/cashflow/Cashflow.h"
-#endif
-// Plugin Cashflow - Ende
+    // Plugin Cashflow
+    #if defined(ENABLE_PLUGIN_CASHFLOW)
+        #include "plugins/cashflow/Cashflow.h"
+    #endif
+    // Plugin Cashflow - Ende
 
-// Plugin WireGuard
-#if defined(ENABLE_PLUGIN_WIREGUARD)
-#include "plugins/wireguard/WireGuard.h"
-#endif
+    // Plugin WireGuard
+    #if defined(ENABLE_PLUGIN_WIREGUARD)
+        #include "plugins/wireguard/WireGuard.h"
+    #endif
 // Plugin WireGuard - Ende
 
-#define IFDEF_PLUGIN(PLUGIN, ...) IF_##PLUGIN(__VA_ARGS__)
+    #define IFDEF_PLUGIN(PLUGIN, ...) IF_##PLUGIN(__VA_ARGS__)
 
-#define PLUGIN_ARGS                                                                                                    \
-    /* optionales Komma beachten */                                                                                    \
-    IFDEF_PLUGIN(ENABLE_PLUGIN_ZEROEXPORT, , &this->zeroExport)                                                        \
-    IFDEF_PLUGIN(ENABLE_PLUGIN_POWERMETER, , &this->powermeter)                                                        \
-    IFDEF_PLUGIN(ENABLE_PLUGIN_CONSUMER, , &this->consumer)                                                            \
-    IFDEF_PLUGIN(ENABLE_PLUGIN_BATTERY, , &this->battery)                                                              \
-    IFDEF_PLUGIN(ENABLE_PLUGIN_FORECAST, , &this->forecast)                                                            \
-    IFDEF_PLUGIN(ENABLE_PLUGIN_CASHFLOW, , &this->cashflow)
+    #define PLUGIN_ARGS                                                                                                \
+        /* optionales Komma beachten */                                                                                \
+        IFDEF_PLUGIN(ENABLE_PLUGIN_ZEROEXPORT, , &this->zeroExport)                                                    \
+        IFDEF_PLUGIN(ENABLE_PLUGIN_POWERMETER, , &this->powermeter)                                                    \
+        IFDEF_PLUGIN(ENABLE_PLUGIN_CONSUMER, , &this->consumer)                                                        \
+        IFDEF_PLUGIN(ENABLE_PLUGIN_BATTERY, , &this->battery)                                                          \
+        IFDEF_PLUGIN(ENABLE_PLUGIN_FORECAST, , &this->forecast)                                                        \
+        IFDEF_PLUGIN(ENABLE_PLUGIN_CASHFLOW, , &this->cashflow)
 // IFDEF_PLUGIN(ENABLE_PLUGIN_WIREGUARD, , &this->wireguard)
 
-#if defined(ENABLE_PLUGIN_ZEROEXPORT) && defined(ENABLE_MQTT)
-#define IF_ENABLE_PLUGIN_ZEROEXPORT(...) __VA_ARGS__
-#else
-#define IF_ENABLE_PLUGIN_ZEROEXPORT(...)
-#endif
+    #if defined(ENABLE_PLUGIN_ZEROEXPORT)
+        #define IF_ENABLE_PLUGIN_ZEROEXPORT(...) __VA_ARGS__
+    #else
+        #define IF_ENABLE_PLUGIN_ZEROEXPORT(...)
+    #endif
 
-#if defined(ENABLE_PLUGIN_POWERMETER)
-#define IF_ENABLE_PLUGIN_POWERMETER(...) __VA_ARGS__
-#else
-#define IF_ENABLE_PLUGIN_POWERMETER(...)
-#endif
+    #if defined(ENABLE_PLUGIN_POWERMETER)
+        #define IF_ENABLE_PLUGIN_POWERMETER(...) __VA_ARGS__
+    #else
+        #define IF_ENABLE_PLUGIN_POWERMETER(...)
+    #endif
 
-#if defined(ENABLE_PLUGIN_CONSUMER) && defined(ENABLE_MQTT)
-#define IF_ENABLE_PLUGIN_CONSUMER(...) __VA_ARGS__
-#else
-#define IF_ENABLE_PLUGIN_CONSUMER(...)
-#endif
+    #if defined(ENABLE_PLUGIN_CONSUMER) && defined(ENABLE_MQTT)
+        #define IF_ENABLE_PLUGIN_CONSUMER(...) __VA_ARGS__
+    #else
+        #define IF_ENABLE_PLUGIN_CONSUMER(...)
+    #endif
 
-#if defined(ENABLE_PLUGIN_BATTERY)
-#define IF_ENABLE_PLUGIN_BATTERY(...) __VA_ARGS__
-#else
-#define IF_ENABLE_PLUGIN_BATTERY(...)
-#endif
+    #if defined(ENABLE_PLUGIN_BATTERY)
+        #define IF_ENABLE_PLUGIN_BATTERY(...) __VA_ARGS__
+    #else
+        #define IF_ENABLE_PLUGIN_BATTERY(...)
+    #endif
 
-#ifdef ENABLE_PLUGIN_FORECAST
-#define IF_ENABLE_PLUGIN_FORECAST(...) __VA_ARGS__
-#else
-#define IF_ENABLE_PLUGIN_FORECAST(...)
-#endif
+    #ifdef ENABLE_PLUGIN_FORECAST
+        #define IF_ENABLE_PLUGIN_FORECAST(...) __VA_ARGS__
+    #else
+        #define IF_ENABLE_PLUGIN_FORECAST(...)
+    #endif
 
-#ifdef ENABLE_PLUGIN_CASHFLOW
-#define IF_ENABLE_PLUGIN_CASHFLOW(...) __VA_ARGS__
-#else
-#define IF_ENABLE_PLUGIN_CASHFLOW(...)
-#endif
+    #ifdef ENABLE_PLUGIN_CASHFLOW
+        #define IF_ENABLE_PLUGIN_CASHFLOW(...) __VA_ARGS__
+    #else
+        #define IF_ENABLE_PLUGIN_CASHFLOW(...)
+    #endif
 
 // #ifdef ENABLE_PLUGIN_WIREGUARD
 // #define IF_ENABLE_PLUGIN_WIREGUARD(...) __VA_ARGS__
@@ -189,9 +189,9 @@
 // #define IF_ENABLE_PLUGIN_WIREGUARD(...)
 // #endif
 
-#if defined(ENABLE_MQTT)
+    #if defined(ENABLE_MQTT)
 using namespace mqttHelper;
-#endif
+    #endif
 
 class app : public IApp, ComponentControl {
     public: /* types */
@@ -216,16 +216,16 @@ class app : public IApp, ComponentControl {
                 return mSys.getRadio(Radio::Type::NRF);
             }
 
-#ifdef ESP32
+    #ifdef ESP32
             return mSys.getRadio(Radio::Type::CMT);
-#else
+    #else
             return nullptr;
-#endif
+    #endif
         }
 
-#ifdef ESP32
+    #ifdef ESP32
         void handleHmsIntr(void) { mSys.handleRadioIntr(Radio::Type::CMT); }
-#endif
+    #endif
 
         void registerComponent(Component* comp, std::function<void()> setupCb = nullptr,
                                std::function<void()> lastWillCb = nullptr) override {
@@ -234,9 +234,9 @@ class app : public IApp, ComponentControl {
 
         void unregisterComponent(Component::Type type) override { this->ComponentControl::unregisterComponent(type); }
 
-#if defined(ENABLE_COMPONENT_TIMER)
+    #if defined(ENABLE_COMPONENT_TIMER)
         void getComponentTimings(JsonObject obj) override { this->ComponentControl::getComponentTimings(obj); }
-#endif
+    #endif
 
         void componentLastWill() override { this->ComponentControl::componentLastWill(); }
 
@@ -296,11 +296,11 @@ class app : public IApp, ComponentControl {
         }
 
         bool getWasInCh12to14(void) const override {
-#if defined(ESP8266)
+    #if defined(ESP8266)
             return mNetwork->getWasInCh12to14();
-#else
+    #else
             return false;
-#endif
+    #endif
         }
 
         String getIp(void) override { return mNetwork->getIp(); }
@@ -319,9 +319,9 @@ class app : public IApp, ComponentControl {
 
         void getConfiguration(JsonObject obj) { mSettings.toJson(obj); }
 
-#if defined(ENABLE_PLUGIN_SYSLOG)
+    #if defined(ENABLE_PLUGIN_SYSLOG)
         void getSyslogInfos(JsonObject obj) override { this->syslog.getInfos(obj); }
-#endif
+    #endif
 
         bool setConfiguration(JsonObject obj) {
             bool retval = mSettings.fromJson(obj, false);
@@ -352,18 +352,18 @@ class app : public IApp, ComponentControl {
         }
 
         void resetRtcMemory() override {
-#if defined(ENABLE_PLUGIN_HISTORY)
+    #if defined(ENABLE_PLUGIN_HISTORY)
             unregisterComponent(Component::Type::History);
-#endif
-#if defined(ENABLE_PLUGIN_BATTERY)
+    #endif
+    #if defined(ENABLE_PLUGIN_BATTERY)
             unregisterComponent(Component::Type::Battery);
-#endif
-#if defined(ENABLE_PLUGIN_ZEROEXPORT)
+    #endif
+    #if defined(ENABLE_PLUGIN_ZEROEXPORT)
             unregisterComponent(Component::Type::ZeroExport);
-#endif
-#if defined(ENABLE_UTIL_RTCMEMORY)
+    #endif
+    #if defined(ENABLE_UTIL_RTCMEMORY)
             RTCmemory::instance().reset();
-#endif /*ENABLE_UTIL_RTCMEMORY*/
+    #endif /*ENABLE_UTIL_RTCMEMORY*/
         }
 
         /*uint32_t getSunrise() override {
@@ -383,7 +383,7 @@ class app : public IApp, ComponentControl {
 
         bool getRebootRequestState() override { return this->showRebootRequest; }
 
-#if defined(ENABLE_MQTT)
+    #if defined(ENABLE_MQTT)
         void setMqttDiscoveryFlag() override {
             Timer.cancelTimer(this->idTimerMqttDiscovery);
             this->idTimerMqttDiscovery =
@@ -398,15 +398,15 @@ class app : public IApp, ComponentControl {
                          cb) const override {
             mMqtt.getInfos(cb);
         }
-#endif
+    #endif
 
-#if defined(ETHERNET)
+    #if defined(ETHERNET)
         bool isWiredConnection() override { return mNetwork->isWiredConnection(); }
-#endif
+    #endif
 
-#if defined(ENABLE_PLUGIN_WIREGUARD)
+    #if defined(ENABLE_PLUGIN_WIREGUARD)
         virtual void getWireGuardInfos(JsonObject obj) override { this->wireguard.getInfos(obj); }
-#endif
+    #endif
 
         void lock(bool fromWeb) override { this->protection->lock(fromWeb); }
 
@@ -423,11 +423,11 @@ class app : public IApp, ComponentControl {
         bool getNrfEnabled(void) override { return mConfig->nrf.enabled; }
 
         bool getCmtEnabled(void) override {
-#if defined(ESP32)
+    #if defined(ESP32)
             return mConfig->cmt.enabled;
-#else
+    #else
             return false;
-#endif
+    #endif
         }
 
         void setInverterFirmwareUpdateActive(bool active) override { this->mCommunication.requestPause(active); }
@@ -437,11 +437,11 @@ class app : public IApp, ComponentControl {
         uint8_t getNrfIrqPin(void) { return mConfig->nrf.pinIrq; }
 
         uint8_t getCmtIrqPin(void) {
-#if defined(ESP32)
+    #if defined(ESP32)
             return mConfig->cmt.pinIrq;
-#else
+    #else
             return 255;
-#endif
+    #endif
         }
 
         uint32_t getTimezoneOffset() override { return this->api.getTimezoneOffset(); }
@@ -456,32 +456,32 @@ class app : public IApp, ComponentControl {
             }
         }
 
-#if defined(ENABLE_PLUGIN_HISTORY)
+    #if defined(ENABLE_PLUGIN_HISTORY)
         void historyEventListener(uint8_t type) override { this->web.historyEvent((HistoryData::StorageType)type); }
 
         void getHistoryValues(uint8_t type, JsonObject obj) override {
             return mHistory.getHistoryValues(static_cast<HistoryData::StorageType>(type), obj);
         }
 
-#if defined(ENABLE_PLUGIN_HISTORY_LOAD_DATA)
+        #if defined(ENABLE_PLUGIN_HISTORY_LOAD_DATA)
         void addValueToHistory(uint8_t historyType, uint8_t valueType, uint32_t value) override {
             return mHistory.addValue((HistoryStorageType)historyType, valueType, value);
         }
-#endif
-#endif
+        #endif
+    #endif
 
-#if defined(ENABLE_MQTT)
+    #if defined(ENABLE_MQTT)
         void subscribeExtern(const char* subTopic, uint8_t qos = PubMqtt::QOS_0) override;
         void unsubscribeExtern(const char* subTopic) override;
         void getSubscriptionList(JsonObject obj) override;
-#endif
+    #endif
 
         void onSettingsChanged(const SettingChanges& changes);
 
     private:
-#if defined(ENABLE_MQTT)
+    #if defined(ENABLE_MQTT)
         void mqttSubRxCb(const std::string& topic, const std::string& payload, size_t index, size_t total);
-#endif
+    #endif
 
         void tickSave(void) {
             if (!mSettings.saveSettings())
@@ -516,9 +516,9 @@ class app : public IApp, ComponentControl {
         WebServer web;
         RestApi api;
         Protection* protection;
-#ifdef ENABLE_PLUGIN_SYSLOG
+    #ifdef ENABLE_PLUGIN_SYSLOG
         DbgSyslog syslog;
-#endif
+    #endif
         std::vector<OnNetworkChange> networkChangeListeners;
 
         SunEvents sunEvents;
@@ -530,9 +530,9 @@ class app : public IApp, ComponentControl {
         uint8_t idTimerHeartbeat;
         uint8_t idTimerMidnight;
         uint8_t idTimerMqttDiscovery;
-#if defined(ENABLE_UTIL_RTC)
+    #if defined(ENABLE_UTIL_RTC)
         uint8_t idTimerExternalRtc;
-#endif
+    #endif
 
         Settings mSettings;
         Settings::Config* mConfig;
@@ -542,67 +542,67 @@ class app : public IApp, ComponentControl {
         bool credentialsChanged;
 
         bool mqttEnabled;
-#if defined(ENABLE_MQTT)
+    #if defined(ENABLE_MQTT)
         PubMqtt mMqtt;
-#endif
+    #endif
         std::vector<OnMqttMessage> mqttMessageListeners;
 
         Led led;
 
-// plugins
-#if defined(ENABLE_PLUGIN_DISPLAY)
+    // plugins
+    #if defined(ENABLE_PLUGIN_DISPLAY)
         Display display;
         DisplayData mDispData;
-#endif
-#if defined(ENABLE_PLUGIN_HISTORY)
+    #endif
+    #if defined(ENABLE_PLUGIN_HISTORY)
         HistoryData mHistory;
-#endif /*ENABLE_PLUGIN_HISTORY*/
+    #endif /*ENABLE_PLUGIN_HISTORY*/
 
-// Plugin ZeroExport
-#if defined(ENABLE_PLUGIN_ZEROEXPORT) && defined(ENABLE_MQTT)
+    // Plugin ZeroExport
+    #if defined(ENABLE_PLUGIN_ZEROEXPORT)
         ZeroExport zeroExport;
-#endif
-// Plugin ZeroExport - Ende
+    #endif
+    // Plugin ZeroExport - Ende
 
-// Plugin Powermeter
-#if defined(ENABLE_PLUGIN_POWERMETER)
+    // Plugin Powermeter
+    #if defined(ENABLE_PLUGIN_POWERMETER)
         Powermeter powermeter;
-#endif
-// Plugin Powermeter - Ende
+    #endif
+    // Plugin Powermeter - Ende
 
-// Plugin Consumer
-#if defined(ENABLE_PLUGIN_CONSUMER) && defined(ENABLE_MQTT)
+    // Plugin Consumer
+    #if defined(ENABLE_PLUGIN_CONSUMER) && defined(ENABLE_MQTT)
         Consumer consumer;
-#endif
-// Plugin Consumer - Ende
+    #endif
+    // Plugin Consumer - Ende
 
-// Plugin Battery
-#if defined(ENABLE_PLUGIN_BATTERY)
+    // Plugin Battery
+    #if defined(ENABLE_PLUGIN_BATTERY)
         Battery battery;
-#endif
-// Plugin Battery - Ende
+    #endif
+    // Plugin Battery - Ende
 
-// Plugin Forecast
-#if defined(ENABLE_PLUGIN_FORECAST)
+    // Plugin Forecast
+    #if defined(ENABLE_PLUGIN_FORECAST)
         Forecast forecast;
-#endif
-// Plugin Forecast - Ende
+    #endif
+    // Plugin Forecast - Ende
 
-// Plugin Cashflow
-#if defined(ENABLE_PLUGIN_CASHFLOW)
+    // Plugin Cashflow
+    #if defined(ENABLE_PLUGIN_CASHFLOW)
         Cashflow cashflow;
-#endif
-// Plugin Cashflow - Ende
+    #endif
+    // Plugin Cashflow - Ende
 
-// Plugin WireGuard
-#if defined(ENABLE_PLUGIN_WIREGUARD)
+    // Plugin WireGuard
+    #if defined(ENABLE_PLUGIN_WIREGUARD)
         WireGuardWrapper wireguard;
-#endif
+    #endif
         // Plugin Cashflow - Ende
 
-#if defined(ENABLE_SIMULATOR)
+    #if defined(ENABLE_SIMULATOR)
         Simulator simulator;
-#endif /*ENABLE_SIMULATOR*/
+    #endif /*ENABLE_SIMULATOR*/
 };
 
 #endif /*__APP_HPP__*/
