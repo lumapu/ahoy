@@ -40,6 +40,7 @@ using namespace mqttHelper;
 class ZeroExport : public Component, public ConfigRegistry<ZeroExport_Cfg> {
     private: /* types */
         constexpr static uint8_t GroupWrLimitMinDiff = 2;
+        constexpr static uint32_t Max_eSum = 100000;
 
     public:
         ZeroExport(IApp* app, HmSystem* sys);

@@ -556,22 +556,22 @@ uint32_t ZeroExport::loop() {
                         zeCfg.eSum.L2 += e.L2;
                         zeCfg.eSum.L3 += e.L3;
                         // Begrenzung eSum
-                        if (zeCfg.eSum.Sum > 300000)
-                            zeCfg.eSum.Sum = 300000;
-                        if (zeCfg.eSum.Sum < -300000)
-                            zeCfg.eSum.Sum = -300000;
-                        if (zeCfg.eSum.L1 > 100000)
-                            zeCfg.eSum.L1 = 100000;
-                        if (zeCfg.eSum.L1 < -100000)
-                            zeCfg.eSum.L1 = -100000;
-                        if (zeCfg.eSum.L2 > 100000)
-                            zeCfg.eSum.L2 = 100000;
-                        if (zeCfg.eSum.L2 < -100000)
-                            zeCfg.eSum.L2 = -100000;
-                        if (zeCfg.eSum.L3 > 100000)
-                            zeCfg.eSum.L3 = 100000;
-                        if (zeCfg.eSum.L3 < -100000)
-                            zeCfg.eSum.L3 = -100000;
+                        if (zeCfg.eSum.Sum > (3 * Max_eSum))
+                            zeCfg.eSum.Sum = (3 * Max_eSum);
+                        if (zeCfg.eSum.Sum < -(3 * Max_eSum))
+                            zeCfg.eSum.Sum = -(3 * Max_eSum);
+                        if (zeCfg.eSum.L1 > Max_eSum)
+                            zeCfg.eSum.L1 = Max_eSum;
+                        if (zeCfg.eSum.L1 < -Max_eSum)
+                            zeCfg.eSum.L1 = -Max_eSum;
+                        if (zeCfg.eSum.L2 > Max_eSum)
+                            zeCfg.eSum.L2 = Max_eSum;
+                        if (zeCfg.eSum.L2 < -Max_eSum)
+                            zeCfg.eSum.L2 = -Max_eSum;
+                        if (zeCfg.eSum.L3 > Max_eSum)
+                            zeCfg.eSum.L3 = Max_eSum;
+                        if (zeCfg.eSum.L3 < -Max_eSum)
+                            zeCfg.eSum.L3 = -Max_eSum;
                         Log.debug(
                             DebugPrint::Function::ZeroExport,
                             "loop(): cfg: %d, state: %d, eSum.Sum: %dW, eSum.L1: %dW, eSum.L2: %dW, eSum.L3 : %dW ",
@@ -1103,9 +1103,9 @@ void ZeroExport::eventPowermeterDataUpdate(const uint8_t index, const Powermeter
         return; // skip when not initialized or not enabled
 
     bool InUse[ZeroExport_Cfg::pmBufferFieldsMax];
-    memset(&InUse, ZeroExport_Cfg::pmBufferFieldsMax, false);
+    memset(&InUse, false, ZeroExport_Cfg::pmBufferFieldsMax);
 
-    if (static_cast<int>(field) > ZeroExport_Cfg::pmBufferFieldsMax)
+    if (static_cast<int>(field) >= ZeroExport_Cfg::pmBufferFieldsMax)
         return;
 
     forEachCfg([this, index, field, point, &InUse](ZeroExport_Cfg& zeCfg) {
