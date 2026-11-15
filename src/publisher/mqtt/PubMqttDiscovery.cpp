@@ -118,8 +118,7 @@ void PubMqttDiscovery::sendConfig(const std::string devName, const std::string& 
     sendSystemConfig(devName, mqttTopic);
 
     this->sys->loopThroughInverters([this, devName, mqttTopic](Inverter* iv) {
-        sendPowerLimitConfig(devName, mqttTopic, iv, true);  // slider
-        sendPowerLimitConfig(devName, mqttTopic, iv, false); // box
+        sendPowerLimitConfig(devName, mqttTopic, iv);
         sendButtonConfig(iv, mqttTopic, "restart", "1");
         sendSwitchConfig(iv, mqttTopic, "power");
     });
@@ -190,8 +189,7 @@ void PubMqttDiscovery::sendSystemConfig(const std::string& devName, const std::s
     }
 }
 
-void PubMqttDiscovery::sendPowerLimitConfig(const std::string devName, const std::string& mqttTopic, Inverter* iv,
-                                            bool slider) {
+void PubMqttDiscovery::sendPowerLimitConfig(const std::string devName, const std::string& mqttTopic, Inverter* iv) {
     if (nullptr == iv)
         return;
 
@@ -203,13 +201,15 @@ void PubMqttDiscovery::sendPowerLimitConfig(const std::string devName, const std
     std::string ids = buf;
 
     obj["unit_of_meas"] = "%";
-    obj["mode"]         = (slider) ? "slider" : "box";
+    obj["mode"]         = "slider";
     obj["retain"]       = false;
 
-    snprintf(buf, sizeof(buf), "%s_power_limit_%s", iv->name.c_str(), obj["mode"].as<const char*>());
+    // keep the former "_slider" suffix, so existing Home Assistant entities stay unchanged
+    snprintf(buf, sizeof(buf), "%s_power_limit_slider", iv->name.c_str());
     obj["unique_id"] = String(buf);
 
-    obj["name"] = iv->name + " active power control";
+    // Home Assistant prefixes the device name (= iv->name) itself
+    obj["name"] = "active power control";
 
     snprintf(buf, sizeof(buf), "%s/%s/Status/ActivePowerControl", mqttTopic.c_str(), iv->name.c_str());
     obj["stat_t"] = String(buf);
@@ -227,8 +227,7 @@ void PubMqttDiscovery::sendPowerLimitConfig(const std::string devName, const std
     String json;
     serializeJson(doc, json);
 
-    snprintf(buf, sizeof(buf), "%s/number/%s/power_limit_%s/config", MQTT_DISCOVERY_PREFIX, iv->name.c_str(),
-             obj["mode"].as<const char*>());
+    snprintf(buf, sizeof(buf), "%s/number/%s/power_limit_slider/config", MQTT_DISCOVERY_PREFIX, iv->name.c_str());
     publish(buf, json.c_str(), true, false);
 }
 

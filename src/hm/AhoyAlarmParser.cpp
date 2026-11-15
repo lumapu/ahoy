@@ -10,14 +10,14 @@
 void AhoyAlarmParser::parseAlarmLog(const uint8_t* pyld, uint16_t len, AlarmCallback cb) {
     uint8_t idx = 1;
     uint16_t startOff = 2;
-    while(startOff < len) {
+    while(startOff + AhoyLib::AlarmDataLogEntryLength <= len) {
         uint16_t wCode = ((uint16_t)pyld[startOff]) << 8 | pyld[startOff+1];
         uint32_t startTimeOffset = 0, endTimeOffset = 0;
         uint32_t start, endTime;
 
         // check if is AM or PM
         startTimeOffset = ((wCode >> 13) & 0x01) * 12 * 60 * 60;
-        if (((wCode >> 12) & 0x03) != 0)
+        if (((wCode >> 12) & 0x01) != 0)
             endTimeOffset = 12 * 60 * 60;
 
         start = (((uint16_t)pyld[startOff + 4] << 8) | ((uint16_t)pyld[startOff + 5])) + startTimeOffset;
@@ -26,7 +26,8 @@ void AhoyAlarmParser::parseAlarmLog(const uint8_t* pyld, uint16_t len, AlarmCall
         // Bits 12/13 of wCode are AM/PM flags. The actual alarm/event ID
         // occupies the lower 12 bits.
         const uint16_t alarmCode = wCode & 0x0FFF;
-        cb(AlarmEntry(0, alarmCode, start, endTime));
+        uint16_t seqIdx = ((uint16_t)pyld[startOff + 2] << 8) | pyld[startOff + 3];
+        cb(AlarmEntry(0, alarmCode, start, endTime, seqIdx));
 
         idx++;
         startOff = 2 + idx * AhoyLib::AlarmDataLogEntryLength;
@@ -39,22 +40,27 @@ String AhoyAlarmParser::getAlarmStr(uint16_t alarmCode, AhoyLib::Generation gene
         case 2:    return String("Time calibration");
         case 3:    return String("EEPROM reading and writing error during operation");
         case 4:    return String("Offline");
+        case 5:    return String("Internal communication error (SCI, DSP-radio link)");
         case 11:   return String("Grid voltage surge");
         case 12:   return String("Grid voltage sharp drop");
         case 13:   return String("Grid frequency mutation");
         case 14:   return String("Grid phase mutation");
         case 15:   return String("Grid transient fluctuation");
         case 36:   return String("INV overvoltage or overcurrent");
-        case 46:   return String("FB overvoltage");
-        case 47:   return String("FB overcurrent");
-        case 48:   return String("FB clamp overvoltage");
-        case 49:   return String("FB clamp overvoltage");
+        case 46:   return String("FB-A: overcurrent");
+        case 47:   return String("FB-B: overcurrent");
+        case 48:   return String("FB-A: clamp overvoltage");
+        case 49:   return String("FB-B: clamp overvoltage");
+        case 50:   return String("FB-C: overcurrent");
+        case 51:   return String("FB-C: clamp overvoltage");
         case 61:   return String("Calibration parameter error");
         case 62:   return String("System configuration parameter error");
         case 63:   return String("Abnormal power generation data");
         case 71:   return String("Grid overvoltage load reduction (VW) function enable");
         case 72:   return String("Power grid over-frequency load reduction (FW) function enable");
         case 73:   return String("Over-temperature load reduction (TW) function enable");
+        case 74:   return String("Load reduction curve 2 function enable");
+        case 75:   return String("Load reduction curve 3 function enable");
         case 95:   return String("PV-1: Module in suspected shadow");
         case 96:   return String("PV-2: Module in suspected shadow");
         case 97:   return String("PV-3: Module in suspected shadow");
@@ -111,8 +117,8 @@ String AhoyAlarmParser::getAlarmStr(uint16_t alarmCode, AhoyLib::Generation gene
         case 307:  return String("INV power device failure");
         case 308:  return String("INV overcurrent or overvoltage protection failure");
         case 309:  return String("FB-C: internal short circuit failure");
-        case 310:  return String("FB-C: overcurrent protection failure");
-        case 311:  return String("FB-C: clamp circuit failure");
+        case 310:  return (AhoyLib::Generation::HMT == generation) ? String("FB-C: overcurrent protection failure") : String("Hardware error code 310");
+        case 311:  return (AhoyLib::Generation::HMT == generation) ? String("FB-C: clamp circuit failure") : String("Hardware error code 311");
         case 312:  return String("FB-D: internal short circuit failure");
         case 313:  return String("FB-D: overcurrent protection failure");
         case 314:  return String("FB-D: clamp circuit failure");

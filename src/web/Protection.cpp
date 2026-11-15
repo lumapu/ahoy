@@ -45,7 +45,7 @@ void Protection::lock(bool fromWeb) {
 }
 
 char* Protection::unlock(const char *clientIp, bool loginFromWeb) {
-    this->logoutTimeout = LOGOUT_TIMEOUT;
+    this->logoutTimeout = LogoutTimeout;
 
     if(loginFromWeb)
         ah::ip2Arr(static_cast<uint8_t*>(this->webIp.data()), clientIp);
@@ -67,7 +67,7 @@ void Protection::updatePassword(const std::string newPwd) {
 
 void Protection::resetLockTimeout(void) {
     if(0 != this->logoutTimeout)
-        this->logoutTimeout = LOGOUT_TIMEOUT;
+        this->logoutTimeout = LogoutTimeout;
 }
 
 bool Protection::isProtected(const char *clientIp, const char *token, bool askedFromWeb) const {

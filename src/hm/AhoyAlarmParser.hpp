@@ -20,19 +20,22 @@ class AhoyAlarmParser {
         struct AlarmEntry {
             uint16_t id;
             uint16_t code;
+            uint16_t seqIdx;
             uint32_t start;
             uint32_t end;
 
             AlarmEntry()
                 : id {0}
                 , code {0}
+                , seqIdx {0}
                 , start {0}
                 , end {0}
             {}
 
-            AlarmEntry(uint16_t id, uint16_t c, uint32_t s, uint32_t e)
+            AlarmEntry(uint16_t id, uint16_t c, uint32_t s, uint32_t e, uint16_t seq = 0)
                 : id {id}
                 , code {c}
+                , seqIdx {seq}
                 , start {s}
                 , end {e}
             {}

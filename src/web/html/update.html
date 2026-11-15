@@ -242,7 +242,7 @@ Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
                 if (json.prog == 9999999)
                     showWaitReboot(true)
                 else
-                    document.getElementById('progress').style.width = Math.round(json.prog * 100 / json.total) + "%"
+                    setUpdateProgress(json.total > 0 ? Math.round(json.prog * 100 / json.total) : 0)
             })
             showUpdateProgress()
         }
@@ -273,7 +273,7 @@ Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
                 const pct = (event.loaded < event.total)
                     ? Math.round(event.loaded / event.total * 100)
                     : 100
-                document.getElementById('progress').style.width = pct + "%"
+                setUpdateProgress(pct)
             })
 
             xhr.onreadystatechange = () => {
@@ -285,33 +285,45 @@ Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
             xhr.send(formData)
         }
 
+        function setUpdateProgress(value) {
+            const pct = Math.max(0, Math.min(100, Number(value) || 0))
+            const bar = document.getElementById("progress")
+            const label = document.getElementById("progressValue")
+            const meter = document.getElementById("progressMeter")
+            if (bar) bar.style.width = pct + "%"
+            if (label) label.textContent = pct + "%"
+            if (meter) meter.setAttribute("aria-valuenow", String(pct))
+        }
+
         function showUpdateProgress() {
             content.replaceChildren(
-                ml("div", { class: "col" }, [
-                    ml("div", { class: "row", style: "justify-content: space-between" }, [
-                        ml("div", { class: "flex" }, [
-                            ml("div", { class: "spinner" }),
-                            ml("div", { class: "p-2 a-c" }, "{#UPDATE_STARTED}")
-                        ]),
-                        ml("div", {}, "")
+                ml("div", { class: "card update-result" }, [
+                    ml("div", { class: "my-3" }, ml("h2", {}, "{#UPDATE_STARTED}")),
+                    ml("div", { class: "flex my-3", style: "justify-content:space-between" }, [
+                        ml("span", {}, "{#UPDATE_PROGRESS}"),
+                        ml("span", { id: "progressValue" }, "0%")
                     ]),
-                    ml("div", { class: "row my-3" }, progress(0))
+                    ml("div", { id: "progressMeter", role: "progressbar", "aria-label": "{#UPDATE_PROGRESS}", "aria-valuemin": "0", "aria-valuemax": "100", "aria-valuenow": "0" }, progress(0))
                 ])
             )
         }
 
         function showWaitReboot(success) {
             content.replaceChildren(
-                ml("div", {}, [
-                    ml("h2", {}, "{#INSTALL_UPDATE}"),
-                    ml("div", { class: "row my-3" }, "status: " + (success ? "{#SUCCESS}" : "{#FAIL}")),
-                    ml("div", { class: "row", style: "justify-content: space-between" }, [
-                        ml("div", { class: "flex" }, [
-                            ml("div", { class: "spinner" }),
-                            ml("div", { class: "p-2 a-c" }, "{#WAIT_BACK_ONLINE}")
-                        ]),
-                        ml("div", {}, "")
-                    ])
+                ml("div", { class: "card update-result" }, [
+                    mlNs("svg", { viewBox: "0 0 16 16", width: 32, height: 32,
+                        style: "fill:var(--" + (success ? "success" : "error") + ");margin-bottom:14px",
+                        "aria-hidden": "true" }, getSvgPathes(success ? iconSuccessFull : iconDel)),
+                    ml("h2", {}, success ? "{#UPDATE_TRANSFER_SUCCESS}" : "{#UPDATE_TRANSFER_FAILED}"),
+                    ml("p", { class: "my-3", style: "color:var(--fg3)" },
+                        success ? "{#UPDATE_RESTART_INFO}" : "{#UPDATE_FAILED_INFO}"),
+                    ...(success ? [ml("div", { class: "flex my-3", style: "align-items:center;justify-content:center;gap:12px" }, [
+                        ml("div", { class: "spinner", style: "width:20px;flex:none" }),
+                        ml("span", {}, "{#WAIT_BACK_ONLINE}")
+                    ])] : [ml("input", {
+                        type: "button", class: "btn my-3", value: "{#UPDATE_RETRY}",
+                        onclick: () => { window.location.href = "/update" }
+                    })])
                 ])
             )
 
@@ -340,7 +352,7 @@ Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
         function waitForDeviceBackOnline() {
             let socket = new WebSocket("ws://" + window.location.host + "/ws")
             socket.onopen = () => {
-                window.location = "http://" + window.location.host + "/"
+                window.location = "/"
             }
             socket.onclose = () => {
                 setTimeout(waitForDeviceBackOnline, REBOOT_RECONNECT_DELAY_MS)

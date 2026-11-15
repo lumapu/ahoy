@@ -12,26 +12,21 @@
     #include <algorithm>
     #include <ESPAsyncWebServer.h>
 
-    #include <Update.h>
-    #include "web/WebSerial.hpp"
-    #include "core/Component.hpp"
-    #include "appInterface.h"
-    #include "utils/DebugPrint.hpp"
-    #include "utils/helper.h"
-    #include "config/Settings.h"
-    #include "hm/HmSystem.hpp"
-    #if defined(ENABLE_IV_FIRMWARE_UPDATE)
-        #include "hm/FirmwareUpdate/HmFirmwareUpdateService.hpp"
-        #include <esp_ota_ops.h>
-        #include <esp_partition.h>
-    #endif
-    #include "utils/HttpClient/HttpClientQueue.hpp"
-    #if defined(ENABLE_PLUGIN_HISTORY)
-        #include "plugins/history/History.h"
-    #endif /*ENABLE_PLUGIN_HISTORY*/
-
-    #include "dataManager/Subscriber/WebSubscriber.hpp"
-    #include "dataManager/Subscriber/DashboardSubscriber.hpp"
+#include <Update.h>
+#include "core/Component.hpp"
+#include "appInterface.h"
+#include "utils/DebugPrint.hpp"
+#include "utils/helper.h"
+#include "config/Settings.h"
+#include "hm/HmSystem.hpp"
+#include "web/WebDependencies.hpp"
+#include "web/WebSocket.hpp"
+#if defined(ENABLE_IV_FIRMWARE_UPDATE)
+#include "hm/FirmwareUpdate/HmFirmwareUpdateService.hpp"
+#include <esp_ota_ops.h>
+#include <esp_partition.h>
+#endif
+#include "utils/HttpClient/HttpClientQueue.hpp"
 
 const char* const pinArgNames[] = {"pinCs",
                                    "pinCe",
@@ -62,49 +57,11 @@ const char* const pinArgNames[] = {"pinCs",
 
 class WebServer : public Component {
     private: /* types */
-        enum class WebsocketType {
-            Console,
-            Update,
-            Live,
-            Dashboard,
-            History,
-            ZeroExport,
-            Powermeter,
-            Consumer,
-            Battery,
-            Forecast,
-            Cashflow
-        };
+        static constexpr uint32_t MaxUptimeForLoginWithSerial = 5 * 60; // in minutes
+   public:
+        WebServer(IApp *app, HmSystem *sys, std::shared_ptr<HttpClientQueue> httpQueue);
 
-    public:
-        WebServer(IApp* app, HmSystem* sys, std::shared_ptr<HttpClientQueue> httpQueue);
-
-        void setup(Settings::Config* config
-    #if defined(ENABLE_PLUGIN_ZEROEXPORT)
-                   ,
-                   ZeroExport* ze
-    #endif
-    #if defined(ENABLE_PLUGIN_POWERMETER)
-                   ,
-                   Powermeter* pm
-    #endif
-    #if defined(ENABLE_PLUGIN_CONSUMER) && defined(ENABLE_MQTT)
-                   ,
-                   Consumer* con
-    #endif
-    #if defined(ENABLE_PLUGIN_BATTERY)
-                   ,
-                   Battery* bat
-    #endif
-    #if defined(ENABLE_PLUGIN_FORECAST)
-                   ,
-                   Forecast* fc
-    #endif
-    #if defined(ENABLE_PLUGIN_CASHFLOW)
-                   ,
-                   Cashflow* cf
-    #endif
-        );
+        void setup(Settings::Config *config, WebDependencies dependencies);
 
         uint32_t loop();
         void lastWill();
@@ -114,6 +71,9 @@ class WebServer : public Component {
         void setNetworkState(bool connected);
 
         AsyncWebServer* getWebSrvPtr(void);
+
+        void doUpdateBody(String filename, size_t index, uint8_t *data, size_t len, bool final);
+        void doUploadBody(String filename, size_t index, uint8_t *data, size_t len, bool final);
 
     #if defined(ENABLE_PLUGIN_ZEROEXPORT)
         void payloadEventZeroExport();
@@ -143,9 +103,6 @@ class WebServer : public Component {
         void historyEvent(HistoryData::StorageType type);
     #endif
 
-        void doUpdateBody(String filename, size_t index, uint8_t* data, size_t len, bool final);
-        void doUploadBody(String filename, size_t index, uint8_t* data, size_t len, bool final);
-
     private:
         bool checkProtection(AsyncWebServerRequest* request);
 
@@ -163,26 +120,25 @@ class WebServer : public Component {
         void doInverterFirmwareClearRecovery(AsyncWebServerRequest* request);
         bool beginInverterFirmwareUpload(size_t expectedSize);
         void resetInverterFirmwareUpload();
-    #endif
-        void doUpdate(AsyncWebServerRequest* request);
-        void doUpload(AsyncWebServerRequest* request);
-        void onIndex(AsyncWebServerRequest* request, bool checkAp = true);
-        void onLogin(AsyncWebServerRequest* request);
-        void onLogout(AsyncWebServerRequest* request);
-        void onColor(AsyncWebServerRequest* request);
-        void onCss(AsyncWebServerRequest* request);
-        void onApiJs(AsyncWebServerRequest* request);
-        void onGridInfoJson(AsyncWebServerRequest* request);
-        void onGridProfileStatus(AsyncWebServerRequest* request);
-        void doGridProfileStart(AsyncWebServerRequest* request);
-        void onZonesJson(AsyncWebServerRequest* request);
-        void onFavicon(AsyncWebServerRequest* request);
-        void showNotFound(AsyncWebServerRequest* request);
-        void onReboot(AsyncWebServerRequest* request);
-        void showHtml(AsyncWebServerRequest* request);
-        void onSetup(AsyncWebServerRequest* request);
-        void onWizard(AsyncWebServerRequest* request);
-        void onLive(AsyncWebServerRequest* request);
+        #endif
+        void doUpdate(AsyncWebServerRequest *request);
+        void doUpload(AsyncWebServerRequest *request);
+        void onIndex(AsyncWebServerRequest *request, bool checkAp = true);
+        void onLogin(AsyncWebServerRequest *request);
+        void onLogout(AsyncWebServerRequest *request);
+        void onColor(AsyncWebServerRequest *request);
+        void onCss(AsyncWebServerRequest *request);
+        void onApiJs(AsyncWebServerRequest *request);
+        void onGridInfoJson(AsyncWebServerRequest *request);
+        void onGridProfileStatus(AsyncWebServerRequest *request);
+        void doGridProfileStart(AsyncWebServerRequest *request);
+        void onZonesJson(AsyncWebServerRequest *request);
+        void onFavicon(AsyncWebServerRequest *request);
+        void showNotFound(AsyncWebServerRequest *request);
+        void onReboot(AsyncWebServerRequest *request);
+        void onSetup(AsyncWebServerRequest *request);
+        void onWizard(AsyncWebServerRequest *request);
+        void onLive(AsyncWebServerRequest *request);
 
     #if defined(ENABLE_PLUGIN_HISTORY)
         void onHistory(AsyncWebServerRequest* request);
@@ -221,10 +177,7 @@ class WebServer : public Component {
                                               const uint8_t* content, size_t len,
                                               AwsTemplateProcessor callback = nullptr);
 
-        void onInverterUpdate(std::map<DataManagement::SubscriptionTopic, DataManagement::DataPoint>&& data);
-        void onDashboardUpdate(std::map<DataManagement::SubscriptionTopic, DataManagement::DataPoint>&& data);
-
-    #ifdef ENABLE_PROMETHEUS_EP
+        #ifdef ENABLE_PROMETHEUS_EP
         // Note
         // Prometheus exposition format is defined here:
         // https://github.com/prometheus/docs/blob/main/content/docs/instrumenting/exposition_formats.md NOTE: Grouping
@@ -577,17 +530,13 @@ class WebServer : public Component {
         HmSystem* mSys;
         std::shared_ptr<HttpClientQueue> httpQueue;
         AsyncWebServer mWeb;
-        AsyncWebSocket ws;
-        std::vector<std::pair<WebsocketType, uint32_t>> webSocket;
 
+        AsyncWebSocket ws;
+        WebSocket webSocket;
         bool networkConnected;
-    #if defined(FEATURE_WEBSERIAL)
-        WebSerial webSerial;
-    #endif
 
         bool mUploadFail;
         File mUploadFp;
-        size_t otaDiff;
 
     #if defined(ENABLE_IV_FIRMWARE_UPDATE)
         AhoyLib::HmFirmware::Service mInverterFirmwareService;
@@ -603,38 +552,7 @@ class WebServer : public Component {
         String mInverterFirmwareUploadName;
     #endif
 
-        DataManagement::WebSubscriber liveSubscriber;
-        DataManagement::DashboardSubscriber dashboardSubscriber;
-
-    #if defined(ENABLE_PLUGIN_ZEROEXPORT)
-        ZeroExport* ze;
-    #endif
-    #if defined(ENABLE_PLUGIN_POWERMETER)
-        Powermeter* pm;
-    #endif
-    #if defined(ENABLE_PLUGIN_CONSUMER) && defined(ENABLE_MQTT)
-        Consumer* con;
-    #endif
-    #if defined(ENABLE_PLUGIN_BATTERY)
-        Battery* bat;
-    #endif
-    #if defined(ENABLE_PLUGIN_FORECAST)
-        Forecast* fc;
-    #endif
-    #if defined(ENABLE_PLUGIN_CASHFLOW)
-        Cashflow* cf;
-    #endif
-
-        Settings::Config* mConfig = nullptr;
-
-        JsonDocument wsJson;
-        uint32_t wsLastCleanup;
-    #if defined(ESP32)
-        SemaphoreHandle_t wsMutex;
-        StaticSemaphore_t wsMutexBuffer;
-    #else
-        bool wsMutex;
-    #endif
+        Settings::Config *mConfig = nullptr;
 
     private:
         /*constexpr static uint8_t acList[] = {FLD_UAC, FLD_IAC, FLD_PAC, FLD_F, FLD_PF, FLD_T, FLD_YT,

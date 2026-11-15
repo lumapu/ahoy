@@ -29,6 +29,15 @@ Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
                                 <span class="grid-head">{#LINK}</span>
                                 <span class="grid-head">{#VERSION}</span>
                                 {#LIBS}
+                                <span>PlatformIO Espressif32</span>
+                                <span><a href="https://github.com/platformio/platform-espressif32" target="_blank" rel="noopener">https://github.com/platformio/platform-espressif32</a></span>
+                                <span>{#PIO_PLATFORM_VERSION}</span>
+                                <span>Arduino-ESP32</span>
+                                <span><a href="https://github.com/espressif/arduino-esp32" target="_blank" rel="noopener">https://github.com/espressif/arduino-esp32</a></span>
+                                <span>{#ARDUINO_CORE_VERSION}</span>
+                                <span>ESP-IDF</span>
+                                <span><a href="https://github.com/espressif/esp-idf" target="_blank" rel="noopener">https://github.com/espressif/esp-idf</a></span>
+                                <span id="esp_idf_version">-</span>
                             </div>
                         </div>
 
@@ -55,10 +64,15 @@ Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
     <script type="text/javascript">
         window.onload = () => {
             getAjax("/api/generic", parseGeneric);
+            getAjax("/api/system", parseSystem);
         }
 
         function parseGeneric(obj) {
             pageSettings(obj, "About")
+        }
+
+        function parseSystem(obj) {
+            document.getElementById("esp_idf_version").textContent = obj.chip?.sdk || "-"
         }
     </script>
 </body>

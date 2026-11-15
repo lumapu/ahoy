@@ -40,9 +40,6 @@
         #endif
     #endif
 
-    // timeout for automatic logoff (20 minutes)
-    #define LOGOUT_TIMEOUT (20 * 60)
-
     //-------------------------------------
     // MODULE SELECTOR - done by platform.ini
     //-------------------------------------

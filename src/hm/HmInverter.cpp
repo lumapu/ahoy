@@ -630,12 +630,18 @@ void Inverter::addAlarmEntry(AlarmEntry& alarm) {
     uint8_t searchPos = mAlarmNxtWrPos;
 
     for (uint8_t i = 0; i < MaxAlarmNum; i++) {
-        if ((lastAlarm[searchPos].code != 0) && (lastAlarm[searchPos].code == alarm.code) && (lastAlarm[searchPos].start == alarm.start)) {
-            if ((lastAlarm[searchPos].end == 0) || (lastAlarm[searchPos].end == alarm.end)) {
-                // update end time only
-                lastAlarm[searchPos].end = alarm.end;
-
-                this->alarmCnt--; // revert ID counter
+        AlarmEntry& previous = lastAlarm[searchPos];
+        if (previous.code != 0 && previous.code == alarm.code) {
+            const bool sameTime = previous.start == alarm.start;
+            const uint32_t timeDifference = previous.start > alarm.start ? previous.start - alarm.start : alarm.start - previous.start;
+            const bool sameSequence = alarm.seqIdx != 0 && previous.seqIdx == alarm.seqIdx && timeDifference <= 12UL * 60UL * 60UL;
+            if ((sameSequence || sameTime) && ((previous.end == 0) || (previous.end == alarm.end) || sameSequence)) {
+                if (sameSequence)
+                    previous.start = alarm.start;
+                previous.end = alarm.end;
+                if (alarm.seqIdx != 0)
+                    previous.seqIdx = alarm.seqIdx;
+                this->alarmCnt--;
                 duplicateFound = true;
                 break;
             }

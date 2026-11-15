@@ -124,6 +124,7 @@ class DebugPrint : public Component {
         uint32_t loop();
 
         void setLogLevel(Level level);
+        Level getLogLevel() const { return logLevel; }
         uint16_t parseFunctionFilter(JsonArray filterArray);
         void setFunctionFilter(uint16_t filterMask);
         void setFunctionFilter(JsonArray filterArray);

@@ -11,6 +11,9 @@ SettingDisplay::SettingDisplay()
     : type {0}
     , pwrSaveAtIvOffline {false}
     , screenSaver {1}
+    , displayTimeControl {false}
+    , displayOffTime {22 * 60}
+    , displayOnTime {7 * 60}
     , graph_ratio {0}
     , graph_size {2}
     , rot {0}
@@ -39,6 +42,9 @@ void SettingDisplay::toJson(JsonObject obj, bool includePassword) {
     obj[F("type")]     = this->type;
     obj[F("pwrSafe")]  = (bool) this->pwrSaveAtIvOffline;
     obj[F("screenSaver")] = this->screenSaver;
+    obj[F("displayTimeControl")] = this->displayTimeControl;
+    obj[F("displayOffTime")] = this->displayOffTime;
+    obj[F("displayOnTime")] = this->displayOnTime;
     obj[F("graph_ratio")] = this->graph_ratio;
     obj[F("graph_size")] = this->graph_size;
     obj[F("rotation")] = this->rot;
@@ -58,6 +64,20 @@ void SettingDisplay::fromJson(JsonObject obj, bool fromFile) {
     getVal<uint8_t>(obj, F("type"), &this->type);
     getVal<bool>(obj, F("pwrSafe"), &this->pwrSaveAtIvOffline);
     getVal<uint8_t>(obj, F("screenSaver"), &this->screenSaver);
+    if (!obj[F("displayTimeControl")].isNull())
+        getVal<bool>(obj, F("displayTimeControl"), &this->displayTimeControl);
+    else if (fromFile)
+        getVal<bool>(obj, F("nightOff"), &this->displayTimeControl);
+    if (!obj[F("displayOffTime")].isNull())
+        getVal<uint16_t>(obj, F("displayOffTime"), &this->displayOffTime);
+    else if (fromFile)
+        getVal<uint16_t>(obj, F("nightStart"), &this->displayOffTime);
+    if (!obj[F("displayOnTime")].isNull())
+        getVal<uint16_t>(obj, F("displayOnTime"), &this->displayOnTime);
+    else if (fromFile)
+        getVal<uint16_t>(obj, F("nightEnd"), &this->displayOnTime);
+    if (this->displayOffTime >= 1440) this->displayOffTime = 22 * 60;
+    if (this->displayOnTime >= 1440) this->displayOnTime = 7 * 60;
     getVal<uint8_t>(obj, F("graph_ratio"), &this->graph_ratio);
     getVal<uint8_t>(obj, F("graph_size"), &this->graph_size);
     getVal<uint8_t>(obj, F("rotation"), &this->rot);

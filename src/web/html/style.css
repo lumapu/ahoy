@@ -437,6 +437,9 @@ label.checkbox.console {
   margin-bottom:0 !important;
   align-self:center;
 }
+.wizard label.checkbox {
+  padding-left: 1rem;
+}
 #modal .checkbox {
   padding-right: 0;
 }
@@ -510,7 +513,7 @@ label.checkbox.console {
   width:calc(100% - 18px);
 }
 .badge-success {
-  color:#fff;
+  color: var(--fg2);
   background-color:#28a745;
 }
 .badge-warning {
@@ -518,17 +521,18 @@ label.checkbox.console {
   background-color:#ffc107;
 }
 .badge-error {
-  color:#fff;
+  color: #fff;
   background-color:#dc3545;
+}
+.badge-dis {
+    color: var(--fg2);
+    background-color: var(--head-off);
 }
 .badge {
   display:inline-block;
-  padding:.25em .4em;
+  padding:.25rem;
   font-size:85%;
   font-weight:700;
-  line-height:1;
-  text-align:center;
-  white-space:nowrap;
   vertical-align:baseline;
   border-radius:.25rem;
 }
@@ -1675,3 +1679,16 @@ svg.clk.del:hover {
 .input-group.iv-help-label > span { border:0 !important; margin:0; padding:0; background:transparent !important; border-radius:0 !important; }
 .input-group.iv-help-label > span.tip { flex:none; padding:.2rem; }
 .input-group.iv-help-label > span.tip:is(:hover,:focus-visible,.field-info-open)::after { left:0; right:auto; width:min(280px,65vw); }
+
+.update-result { max-width:540px; margin:32px auto; padding:32px 26px; text-align:center; }
+.update-result h2 { margin:0 0 12px; }
+#update-progress-meter .progress { height:20px; border-radius:999px; }
+#update-progress-meter .progress-bar { border-radius:inherit; transition:width 180ms ease-out; }
+@media(max-width:600px) { .update-result { margin:18px auto; padding:24px 14px; } }
+@media(prefers-reduced-motion:reduce) { #update-progress-meter .progress-bar { transition:none; } }
+
+#st_ws .ws-number { position:absolute; right:0; bottom:0; font-size:10px; font-weight:bold; color:var(--fg2); background:var(--title); border-radius:4px; padding:0 2px; }
+.alarm-group > summary { list-style:none; cursor:pointer; }
+.alarm-group > summary::-webkit-details-marker { display:none; }
+.alarm-toggle::before { content:"\25B8\00A0"; font-size:1.25em; }
+.alarm-group[open] .alarm-toggle::before { content:"\25BE\00A0"; }

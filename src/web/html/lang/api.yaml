@@ -13,3 +13,9 @@ RADIO_RX_LOSS:
   de: RX (DTU-Verlust)
   fr: RX (perte DTU)
   nl: RX (DTU-verlies)
+
+WS_CONNECTIONS:
+  en: WebSocket connections
+  de: WebSocket-Verbindungen
+  fr: Connexions WebSocket
+  nl: WebSocket-verbindingen

@@ -318,3 +318,23 @@ RESET_STAT_FAIL:
   de: zur&uuml;cksetzen fehlgeschlagen
   fr: "&eacute;chec de la r&eacute;initialisation"
   nl: reset mislukt
+NO_INVERTER_CONFIGURED:
+  en: "No Inverter configured"
+  de: "Kein Wechselrichter konfiguriert"
+  fr: "Aucun onduleur configur&eacute;"
+  nl: "Geen omvormer geconfigureerd"
+GO_TO_CONFIGURATION:
+  en: "Go to inverter configuration"
+  de: "Wechselrichter einrichten"
+  fr: "Aller &agrave; la configuration de l'onduleur"
+  nl: "Ga naar omvormerconfiguratie"
+ALARM_MESSAGES:
+  en: messages
+  de: Meldungen
+  fr: messages
+  nl: meldingen
+ALARM_LAST:
+  en: Last
+  de: Zuletzt
+  fr: Derni&egrave;re
+  nl: Laatst

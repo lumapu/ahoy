@@ -135,60 +135,6 @@
     #endif
 // Plugin WireGuard - Ende
 
-    #define IFDEF_PLUGIN(PLUGIN, ...) IF_##PLUGIN(__VA_ARGS__)
-
-    #define PLUGIN_ARGS                                                                                                \
-        /* optionales Komma beachten */                                                                                \
-        IFDEF_PLUGIN(ENABLE_PLUGIN_ZEROEXPORT, , &this->zeroExport)                                                    \
-        IFDEF_PLUGIN(ENABLE_PLUGIN_POWERMETER, , &this->powermeter)                                                    \
-        IFDEF_PLUGIN(ENABLE_PLUGIN_CONSUMER, , &this->consumer)                                                        \
-        IFDEF_PLUGIN(ENABLE_PLUGIN_BATTERY, , &this->battery)                                                          \
-        IFDEF_PLUGIN(ENABLE_PLUGIN_FORECAST, , &this->forecast)                                                        \
-        IFDEF_PLUGIN(ENABLE_PLUGIN_CASHFLOW, , &this->cashflow)
-// IFDEF_PLUGIN(ENABLE_PLUGIN_WIREGUARD, , &this->wireguard)
-
-    #if defined(ENABLE_PLUGIN_ZEROEXPORT)
-        #define IF_ENABLE_PLUGIN_ZEROEXPORT(...) __VA_ARGS__
-    #else
-        #define IF_ENABLE_PLUGIN_ZEROEXPORT(...)
-    #endif
-
-    #if defined(ENABLE_PLUGIN_POWERMETER)
-        #define IF_ENABLE_PLUGIN_POWERMETER(...) __VA_ARGS__
-    #else
-        #define IF_ENABLE_PLUGIN_POWERMETER(...)
-    #endif
-
-    #if defined(ENABLE_PLUGIN_CONSUMER) && defined(ENABLE_MQTT)
-        #define IF_ENABLE_PLUGIN_CONSUMER(...) __VA_ARGS__
-    #else
-        #define IF_ENABLE_PLUGIN_CONSUMER(...)
-    #endif
-
-    #if defined(ENABLE_PLUGIN_BATTERY)
-        #define IF_ENABLE_PLUGIN_BATTERY(...) __VA_ARGS__
-    #else
-        #define IF_ENABLE_PLUGIN_BATTERY(...)
-    #endif
-
-    #ifdef ENABLE_PLUGIN_FORECAST
-        #define IF_ENABLE_PLUGIN_FORECAST(...) __VA_ARGS__
-    #else
-        #define IF_ENABLE_PLUGIN_FORECAST(...)
-    #endif
-
-    #ifdef ENABLE_PLUGIN_CASHFLOW
-        #define IF_ENABLE_PLUGIN_CASHFLOW(...) __VA_ARGS__
-    #else
-        #define IF_ENABLE_PLUGIN_CASHFLOW(...)
-    #endif
-
-// #ifdef ENABLE_PLUGIN_WIREGUARD
-// #define IF_ENABLE_PLUGIN_WIREGUARD(...) __VA_ARGS__
-// #else
-// #define IF_ENABLE_PLUGIN_WIREGUARD(...)
-// #endif
-
     #if defined(ENABLE_MQTT)
 using namespace mqttHelper;
     #endif
@@ -502,6 +448,8 @@ class app : public IApp, ComponentControl {
 
         void tickRtc(void);
         void tickMidnight(void);
+
+        WebDependencies createWebDependencies();
 
     private:
         Failsafe failsafe;

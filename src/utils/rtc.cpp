@@ -25,7 +25,7 @@ bool RTC::init() {
     if (I2C::instance().lock(portMAX_DELAY)) {
         uint8_t result = this->_rtc.begin();
         I2C::instance().unlock();
-        Log.error(DebugPrint::Function::System, "RTC.init: %s.", (result == true) ? "ok" : "failed");
+        if (!result) Log.error(DebugPrint::Function::System, "RTC.init: failed.");
         if (result == true) this->useRtc = true;
         return result;
     }
@@ -48,7 +48,6 @@ uint32_t RTC::getTimestamp() {
         DateTime now = this->_rtc.now();
         I2C::instance().unlock();
         uint32_t timestamp = now.unixtime();
-        Log.info(DebugPrint::Function::System, "RTC.getTimestamp: %d", timestamp);
         return timestamp;
     }
     Log.error(DebugPrint::Function::System, "RTC.getTimestamp: I2C lock timeout.");
@@ -137,6 +136,20 @@ float RTC::getTemperature() {
 }
 
 
+
+// Read RTC diagnostics only on demand from the I2C settings page.
+bool RTC::readDiagnostics(uint32_t& timestamp, float& temperature, bool& lostPower, bool& eepromFound) {
+    if (!this->useRtc || !I2C::instance().lock(pdMS_TO_TICKS(200)))
+        return false;
+
+    lostPower = this->_rtc.lostPower();
+    timestamp = this->_rtc.now().unixtime();
+    temperature = this->_rtc.getTemperature();
+    Wire.beginTransmission(0x57); // Optional EEPROM: address ACK only, no read/write
+    eepromFound = (Wire.endTransmission() == 0);
+    I2C::instance().unlock();
+    return true;
+}
 
 bool RTC::isAvailable() const {
     return this->useRtc;

@@ -239,7 +239,7 @@ void app::setup() {
             mConfig->dtu.sendInterval, mConfig->serial.debug, mConfig->serial.privacyLog,
             mConfig->serial.printWholeTrace, mConfig->dtu.alarmFilterEnabled, mConfig->dtu.alarmFilterCodes,
             mConfig->dtu.alarmFilterCount,
-#if defined(ENABLE_PLUGIN_ZEROEXPORT) || defined(ENABLE_MQTT)
+#if defined(ENABLE_PLUGIN_ZEROEXPORT)
             [this](Inverter* iv) {
     #if defined(ENABLE_PLUGIN_ZEROEXPORT)
                 zeroExport.eventAckSetLimit(iv);
@@ -251,7 +251,7 @@ void app::setup() {
             },
 #else
             nullptr,
-#endif /*ENABLE_PLUGIN_ZEROEXPORT || ENABLE_MQTT*/
+#endif /*ENABLE_PLUGIN_ZEROEXPORT*/
 #if defined(ENABLE_PLUGIN_ZEROEXPORT)
             [this](Inverter* iv) { zeroExport.eventAckSetPower(iv); },
 #else
@@ -302,8 +302,10 @@ void app::setup() {
     registerComponent(
         &this->web,
         [this]() {
-            this->web.setup(mConfig PLUGIN_ARGS);
-            this->api.setup(&mSettings PLUGIN_ARGS);
+            const WebDependencies dependencies = createWebDependencies();
+
+            this->web.setup(mConfig, dependencies);
+            this->api.setup(&mSettings, dependencies);
         },
         [this]() { this->web.lastWill(); });
 
@@ -582,6 +584,36 @@ void app::tickMidnight(void) {
 #if defined(ENABLE_PLUGIN_ZEROEXPORT)
     zeroExport.tickMidnight();
 #endif /*defined(ENABLE_PLUGIN_ZEROEXPORT)*/
+}
+
+WebDependencies app::createWebDependencies() {
+    WebDependencies dependencies;
+
+    #if defined(ENABLE_PLUGIN_ZEROEXPORT)
+    dependencies.zeroExport = &this->zeroExport;
+    #endif
+
+    #if defined(ENABLE_PLUGIN_POWERMETER)
+    dependencies.powermeter = &this->powermeter;
+    #endif
+
+    #if defined(ENABLE_PLUGIN_CONSUMER)
+    dependencies.consumer = &this->consumer;
+    #endif
+
+    #if defined(ENABLE_PLUGIN_BATTERY)
+    dependencies.battery = &this->battery;
+    #endif
+
+    #if defined(ENABLE_PLUGIN_FORECAST)
+    dependencies.forecast = &this->forecast;
+    #endif
+
+    #if defined(ENABLE_PLUGIN_CASHFLOW)
+    dependencies.cashflow = &this->cashflow;
+    #endif
+
+    return dependencies;
 }
 
 #if defined(ENABLE_MQTT)

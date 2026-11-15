@@ -9,14 +9,22 @@ LOST_PWD:
   fr: Mot de passe oubli&eacute;
   nl: Wachtwoord vergeten
 FIRST_INVERTER:
-  en: login using the 12-digit serial number of the first configured inverter
-  de: Nutze die 12 Zeichen lange Seriennummer des ersten konfigurierten Wechselrichters
-  fr: Utilisez le num&eacute;ro de s&eacute;rie &agrave; 12 caract&egrave;res du premier
-    onduleur configur&eacute;
-  nl: Inloggen door middel van 12 cijferig serienummer van de eerste geconfigureerde
-    omvormer
+  en: "Use the serial number (12 characters) of the first configured inverter (only possible if Ahoy is on for less than 5 min)"
+  de: "Nutze die Seriennummer (12 Zeichen) des ersten konfigurierten Wechselrichters (nur m&ouml;glich wenn Ahoy weniger als 5min an ist)"
+  fr: "Utilisez le num&eacute;ro de s&eacute;rie (12 caract&egrave;res) du premier onduleur configur&eacute; (uniquement possible si Ahoy est allum&eacute; depuis moins de 5 min)"
+  nl: "Gebruik het serienummer (12 tekens) van de eerst geconfigureerde omvormer (alleen mogelijk als Ahoy korter dan 5 min aan staat)"
 BACK:
   en: back
   de: zur&uuml;ck
   fr: dos
   nl: terug
+WRONG_PASSWORD:
+  en: Wrong password
+  de: Falsches Passwort
+  fr: Mot de passe incorrect
+  nl: Verkeerd wachtwoord
+LOGIN_WITH_SN_NOT_POSSIBLE:
+  en: Login via serial number no longer possible (Uptime exceeded)
+  de: Login via Seriennummer nicht mehr m&ouml;glich (Uptime &uuml;ber-schritten)
+  fr: Connexion via num&eacute;ro de s&eacute;rie n'est plus possible (Uptime d&eacute;pass&eacute;)
+  nl: Inloggen via serienummer niet mehr mogelijk (Uptime overschreden)

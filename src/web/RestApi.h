@@ -15,22 +15,29 @@
         #include <ETH.h>
     #endif
 
-    #include "utils/DebugPrint.hpp"
-    #include "appInterface.h"
-    #include "hm/HmSystem.hpp"
-    #include "hm/AhoyAlarmParser.hpp"
-    #include "utils/helper.h"
-    #include "utils/Scheduler.hpp"
-    #if defined(ESP32)
-        #include "utils/SpiPatcher.h"
-    #endif
-    #include "utils/HttpClient/HttpClientQueue.hpp"
-    #include "lang.h"
-    #include "version.h"
-    #include "web/Theme.h"
-    #include "web/RadioQuality.hpp"
-    #include "dataManager/Subscriber/RestApiHelper.hpp"
-    #include "hm/common/ParserHelper.hpp"
+#include "utils/DebugPrint.hpp"
+#include "appInterface.h"
+#include "hm/HmSystem.hpp"
+#include "hm/AhoyAlarmParser.hpp"
+#include "utils/helper.h"
+#include "utils/Scheduler.hpp"
+#if defined(ENABLE_UTIL_RTC)
+#include "utils/rtc.h"
+#endif
+#if defined(ENABLE_UTIL_I2C)
+#include "utils/i2c.h"
+#endif
+#if defined(ESP32)
+#include "utils/SpiPatcher.h"
+#endif
+#include "utils/HttpClient/HttpClientQueue.hpp"
+#include "lang.h"
+#include "version.h"
+#include "web/WebDependencies.hpp"
+#include "web/Theme.h"
+#include "web/RadioQuality.hpp"
+#include "dataManager/Subscriber/RestApiHelper.hpp"
+#include "hm/common/ParserHelper.hpp"
 
     #if defined(ENABLE_PLUGIN_ZEROEXPORT)
         #include "plugins/zeroExport/ZeroExport.h"
@@ -68,25 +75,7 @@ class RestApi {
             , httpQueue {httpQueue}
             , mConfig {nullptr}
             , dataClass {}
-
-    #if defined(ENABLE_PLUGIN_ZEROEXPORT)
-            , ze {nullptr}
-    #endif
-    #if defined(ENABLE_PLUGIN_POWERMETER)
-            , pm {nullptr}
-    #endif
-    #if defined(ENABLE_PLUGIN_CONSUMER)
-            , con {nullptr}
-    #endif
-    #if defined(ENABLE_PLUGIN_BATTERY)
-            , bat {nullptr}
-    #endif
-    #if defined(ENABLE_PLUGIN_FORECAST)
-            , fo {nullptr}
-    #endif
-    #if defined(ENABLE_PLUGIN_CASHFLOW)
-            , cf {nullptr}
-    #endif
+            , dependencies {} //
         {
             mTimezoneOffset = 0;
             mHeapFree       = 0;
@@ -94,54 +83,12 @@ class RestApi {
             mHeapFrag       = 0;
         }
 
-        void setup(Settings* settings
-    #if defined(ENABLE_PLUGIN_ZEROEXPORT)
-                   ,
-                   ZeroExport* ze
-    #endif
-    #if defined(ENABLE_PLUGIN_POWERMETER)
-                   ,
-                   Powermeter* pm
-    #endif
-    #if defined(ENABLE_PLUGIN_CONSUMER) && defined(ENABLE_MQTT)
-                   ,
-                   Consumer* con
-    #endif
-    #if defined(ENABLE_PLUGIN_BATTERY)
-                   ,
-                   Battery* bat
-    #endif
-    #if defined(ENABLE_PLUGIN_FORECAST)
-                   ,
-                   Forecast* fo
-    #endif
-    #if defined(ENABLE_PLUGIN_CASHFLOW)
-                   ,
-                   Cashflow* cf
-    #endif
-        ) {
+        void setup(Settings *settings, WebDependencies dependencies) {
             this->settings = settings;
-            mConfig        = &settings->cfg;
-    #if defined(ENABLE_PLUGIN_ZEROEXPORT)
-            this->ze = ze;
-    #endif
-    #if defined(ENABLE_PLUGIN_POWERMETER)
-            this->pm = pm;
-    #endif
-    #if defined(ENABLE_PLUGIN_CONSUMER) && defined(ENABLE_MQTT)
-            this->con = con;
-    #endif
-    #if defined(ENABLE_PLUGIN_BATTERY)
-            this->bat = bat;
-    #endif
-    #if defined(ENABLE_PLUGIN_FORECAST)
-            this->fo = fo;
-    #endif
-    #if defined(ENABLE_PLUGIN_CASHFLOW)
-            this->cf = cf;
-    #endif
-            this->webServer->on("/api", HTTP_POST, [this](AsyncWebServerRequest* request) {})
-                .onBody([this](AsyncWebServerRequest* request, uint8_t* data, size_t len, size_t index, size_t total) {
+            mConfig   = &settings->cfg;
+            this->dependencies = dependencies;
+            this->webServer->on("/api", HTTP_POST, [this](AsyncWebServerRequest *request) { })
+                .onBody([this](AsyncWebServerRequest *request, uint8_t *data, size_t len, size_t index, size_t total) {
                     onApiPostBody(request, data, len, index, total);
                 });
             this->webServer->on("/api", HTTP_GET, [this](AsyncWebServerRequest* request) { onApi(request); });
@@ -187,42 +134,56 @@ class RestApi {
             JsonObject root = responseDoc.to<JsonObject>();
 
             String path = request->url().substring(5);
-            if (path == "system")
-                getSysInfo(request, root);
-            else if (path == "serial")
-                getSerial(request, root);
-            else if (path == "update")
-                getUpdate(request, root);
-            else if (path == "generic")
-                getGeneric(request, root);
-            else if (path == "inverter/list")
-                getInverterList(request, root);
-    #if defined(ENABLE_PLUGIN_POWERMETER)
-            else if (path == "powermeter")
-                getPowermeter(request, root);
-    #endif
-    #if defined(ENABLE_PLUGIN_CONSUMER) && defined(ENABLE_MQTT)
-            else if (path == "consumer")
-                getConsumer(request, root);
-    #endif
-    #if defined(ENABLE_PLUGIN_BATTERY)
-            else if (path == "battery")
-                getBattery(request, root);
-    #endif
-    #if defined(ENABLE_PLUGIN_ZEROEXPORT)
-            else if (path == "zeroexport")
-                getZeroExport(request, root);
-    #endif
-    #if defined(ENABLE_PLUGIN_FORECAST)
-            else if (path == "forecast")
-                getForecast(request, root);
-    #endif
-    #if defined(ENABLE_PLUGIN_CASHFLOW)
-            else if (path == "cashflow")
-                getCashflow(request, root);
-    #endif
-            else if (path == "setup/getip")
-                getIp(root);
+            if(path == "system") getSysInfo(request, root);
+            else if(path == "serial") getSerial(request, root);
+            else if(path == "update") getUpdate(request, root);
+            else if(path == "generic") getGeneric(request, root);
+            else if(path == "inverter/list") getInverterList(request, root);
+            #if defined(ENABLE_PLUGIN_POWERMETER)
+            else if(path == "powermeter") getPowermeter(request, root);
+            #endif
+            #if defined(ENABLE_PLUGIN_CONSUMER)
+            else if(path == "consumer") getConsumer(request, root);
+            #endif
+            #if defined(ENABLE_PLUGIN_BATTERY)
+            else if(path == "battery") getBattery(request, root);
+            #endif
+            #if defined(ENABLE_PLUGIN_ZEROEXPORT)
+            else if(path == "zeroexport") getZeroExport(request, root);
+            #endif
+            #if defined(ENABLE_PLUGIN_FORECAST)
+            else if(path == "forecast") getForecast(request, root);
+            #endif
+            #if defined(ENABLE_PLUGIN_CASHFLOW)
+            else if(path == "cashflow") getCashflow(request, root);
+            #endif
+            #if defined(ENABLE_UTIL_I2C)
+            else if(path == "i2c/status") {
+                root["display_3c"] = false;
+                root["display_3d"] = false;
+                if (I2C::instance().isInitialized() && I2C::instance().lock(pdMS_TO_TICKS(200))) {
+                    Wire.beginTransmission(0x3C);
+                    root["display_3c"] = (Wire.endTransmission() == 0);
+                    Wire.beginTransmission(0x3D);
+                    root["display_3d"] = (Wire.endTransmission() == 0);
+                    I2C::instance().unlock();
+                }
+                #if defined(ENABLE_UTIL_RTC)
+                uint32_t timestamp = 0;
+                float temperature = 0;
+                bool lostPower = false, eepromFound = false;
+                const bool available = RTC::instance().readDiagnostics(timestamp, temperature, lostPower, eepromFound);
+                root["available"] = available;
+                if (available) {
+                    root["timestamp"] = timestamp;
+                    root["temperature"] = temperature;
+                    root["lost_power"] = lostPower;
+                    root["eeprom"] = eepromFound;
+                }
+                #endif
+            }
+            #endif
+            else if(path == "setup/getip") getIp(root);
             else {
                 handlePathWithId(path, "inverter/id/", root,
                                  [this, &root](uint8_t id) { return getInverter(root, id); });
@@ -499,7 +460,7 @@ class RestApi {
     #if defined(ENABLE_PLUGIN_ZEROEXPORT)
             obj["ze"] = (bool)mConfig->zeroExport.enabled;
     #endif
-    #if defined(ENABLE_PLUGIN_CONSUMER) && defined(ENABLE_MQTT)
+    #if defined(ENABLE_PLUGIN_CONSUMER)
             obj["con"] = (bool)mConfig->consumer.enabled;
     #endif
     #if defined(ENABLE_PLUGIN_FORECAST)
@@ -564,7 +525,8 @@ class RestApi {
         void getSerial(AsyncWebServerRequest* request, JsonObject obj) {
             getGeneric(request, obj["generic"].to<JsonObject>());
             Log.moduleList(obj);
-            obj["mask"] = Log.getFunctionFilterMask();
+            obj["mask"]  = Log.getFunctionFilterMask();
+            obj["level"] = static_cast<uint8_t>(Log.getLogLevel());
         }
 
         void getUpdate(AsyncWebServerRequest* request, JsonObject obj) {
@@ -733,6 +695,7 @@ class RestApi {
 
                 alarm[arrIdx][F("id")]    = iv->lastAlarm[pos].id;
                 alarm[arrIdx][F("code")]  = iv->lastAlarm[pos].code;
+                alarm[arrIdx][F("seqIdx")] = iv->lastAlarm[pos].seqIdx;
                 alarm[arrIdx][F("str")]   = AhoyAlarmParser::getAlarmStr(iv->lastAlarm[pos].code, iv->getGeneration());
                 alarm[arrIdx][F("start")] = iv->lastAlarm[pos].start;
                 alarm[arrIdx][F("end")]   = iv->lastAlarm[pos].end;
@@ -803,8 +766,8 @@ class RestApi {
 
             JsonArray cfgArr = obj[F("cfgs")].to<JsonArray>();
 
-            this->pm->forEachCfg([cfgArr](PowermeterCfg& cfg) {
-                JsonObject cfgObj    = cfgArr.add<JsonObject>();
+            this->dependencies.powermeter->forEachCfg([cfgArr](PowermeterCfg& cfg) {
+                JsonObject cfgObj = cfgArr.add<JsonObject>();
                 cfgObj[F("enabled")] = cfg.enabled;
                 cfgObj[F("name")]    = cfg.name;
                 return true;
@@ -812,7 +775,7 @@ class RestApi {
         }
     #endif
 
-    #if defined(ENABLE_PLUGIN_CONSUMER) && defined(ENABLE_MQTT)
+    #if defined(ENABLE_PLUGIN_CONSUMER)
         void getConsumer(AsyncWebServerRequest* request, JsonObject obj) {
             getGeneric(request, obj[F("generic")].to<JsonObject>());
 
@@ -841,8 +804,8 @@ class RestApi {
 
             JsonArray grpArr = obj[F("groups")].to<JsonArray>();
 
-            this->ze->forEachCfg([grpArr](ZeroExport_Cfg& grp) {
-                JsonObject grpObj    = grpArr.add<JsonObject>();
+            this->dependencies.zeroExport->forEachCfg([grpArr](ZeroExport_Cfg& grp) {
+                JsonObject grpObj = grpArr.add<JsonObject>();
                 grpObj[F("enabled")] = grp.enabled;
                 grpObj[F("name")]    = grp.name;
 
@@ -869,8 +832,8 @@ class RestApi {
 
             JsonArray cfgArr = obj[F("cfgs")].to<JsonArray>();
 
-            this->bat->forEachCfg([cfgArr](BatteryCfg& cfg) {
-                JsonObject cfgObj    = cfgArr.add<JsonObject>();
+            this->dependencies.battery->forEachCfg([cfgArr](BatteryCfg& cfg) {
+                JsonObject cfgObj = cfgArr.add<JsonObject>();
                 cfgObj[F("enabled")] = cfg.enabled;
                 cfgObj[F("name")]    = cfg.name;
                 return true;
@@ -888,8 +851,8 @@ class RestApi {
 
             JsonArray cfgArr = obj[F("cfgs")].to<JsonArray>();
 
-            this->fo->forEachCfg([cfgArr](Forecast_Cfg& cfg) {
-                JsonObject cfgObj    = cfgArr.add<JsonObject>();
+            this->dependencies.forecast->forEachCfg([cfgArr](Forecast_Cfg& cfg) {
+                JsonObject cfgObj = cfgArr.add<JsonObject>();
                 cfgObj[F("enabled")] = cfg.enabled;
                 cfgObj[F("name")]    = cfg.name;
                 return true;
@@ -1293,9 +1256,9 @@ class RestApi {
     #if defined(ENABLE_PLUGIN_BATTERY)
                 else if (cmd == "bat_state_toggle") {
                     jsonOut[F("id")] = jsonIn[F("id")];
-                    BatteryCfg* cfg  = this->bat->findCfgById((uint8_t)jsonIn[F("id")]);
-                    if (nullptr != cfg) {
-                        cfg->state        = toTristate(jsonIn[F("val")]);
+                    BatteryCfg* cfg = this->dependencies.battery->findCfgById((uint8_t)jsonIn[F("id")]);
+                    if(nullptr != cfg) {
+                        cfg->state = toTristate(jsonIn[F("val")]);
                         jsonOut[F("val")] = toBool(cfg->state);
                     }
                 }
@@ -1455,29 +1418,7 @@ class RestApi {
         uint8_t* mTmpBuf  = nullptr;
         uint32_t mTmpSize = 0;
 
-    #if defined(ENABLE_PLUGIN_ZEROEXPORT)
-        ZeroExport* ze;
-    #endif
-
-    #if defined(ENABLE_PLUGIN_POWERMETER)
-        Powermeter* pm;
-    #endif
-
-    #if defined(ENABLE_PLUGIN_CONSUMER)
-        Consumer* con;
-    #endif
-
-    #if defined(ENABLE_PLUGIN_BATTERY)
-        Battery* bat;
-    #endif
-
-    #if defined(ENABLE_PLUGIN_FORECAST)
-        Forecast* fo;
-    #endif
-
-    #if defined(ENABLE_PLUGIN_CASHFLOW)
-        Cashflow* cf;
-    #endif
+        WebDependencies dependencies;
 };
 
 #endif /*__RESTAPI_HPP__*/

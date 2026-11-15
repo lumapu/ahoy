@@ -15,6 +15,23 @@ Import("env")
 
 pathVersion = "../../version.h"
 
+def arduino_core_version():
+    package_dir = env.PioPlatform().get_package_dir("framework-arduinoespressif32")
+    if not package_dir:
+        return "-"
+    header = Path(package_dir) / "cores" / "esp32" / "esp_arduino_version.h"
+    if not header.is_file():
+        return "-"
+    source = header.read_text(encoding="utf-8", errors="replace")
+    version = []
+    for part in ("MAJOR", "MINOR", "PATCH"):
+        match = re.search(r"^\s*#\s*define\s+ESP_ARDUINO_VERSION_" + part + r"\s+(\d+)", source, re.MULTILINE)
+        if not match:
+            return "-"
+        version.append(match.group(1))
+    return ".".join(version)
+
+
 def load_platformio_config():
     config = configparser.ConfigParser(interpolation=None)
     config.optionxform = str
@@ -394,7 +411,9 @@ def html_parts(file, lib_deps):
         "{#VERSION}": version_str,
         "{#VERSION_FULL}": read_version(pathVersion, full=True),
         "{#VERSION_GIT}": git_link,
-        "{#LIBS}": lib_deps_to_html(lib_deps)
+        "{#LIBS}": lib_deps_to_html(lib_deps),
+        "{#PIO_PLATFORM_VERSION}": str(env.PioPlatform().version),
+        "{#ARDUINO_CORE_VERSION}": arduino_core_version()
     }
     for key, val in placeholders.items():
         content = content.replace(key, val)
