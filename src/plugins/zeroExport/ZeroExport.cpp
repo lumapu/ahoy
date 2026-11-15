@@ -424,6 +424,9 @@ uint32_t ZeroExport::loop() {
                                 } else {
                                     zeCfgInv->limitNew = min;
                                     y                  = y - (zeCfgInv->limit - min);
+#warning("Dirk")
+// KI behauptet y = y + (zeCfgInv->limit - min);
+// Dirk wills wissen
                                     // zeCfgInv->limitProzent = 100 / zeCfgInv->MaxPower * min;
                                     zeCfgInv->limitProzent = 0;
                                 }
@@ -522,6 +525,7 @@ uint32_t ZeroExport::loop() {
                                   "loop(): cfg: %d, state: %d, Deviation from the rule is within tolerance limits, "
                                   "skip regulation ",
                                   zeCfg.id, (uint8_t)zeCfg.state);
+                        zeCfg.nextState = ZeroExport_State::None;
                         break;
                     }
 
@@ -1098,7 +1102,11 @@ void ZeroExport::eventPowermeterDataUpdate(const uint8_t index, const Powermeter
     if ((!this->isInitialized) || (!this->cfg->enabled))
         return; // skip when not initialized or not enabled
 
-    bool InUse[ZeroExport_Cfg::pmBufferFieldsMax] = {false};
+    bool InUse[ZeroExport_Cfg::pmBufferFieldsMax];
+    memset(&InUse, ZeroExport_Cfg::pmBufferFieldsMax, false);
+
+    if (static_cast<int>(field) > ZeroExport_Cfg::pmBufferFieldsMax)
+        return;
 
     forEachCfg([this, index, field, point, &InUse](ZeroExport_Cfg& zeCfg) {
         if (!zeCfg.enabled)

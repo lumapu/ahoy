@@ -239,7 +239,7 @@ void app::setup() {
             mConfig->dtu.sendInterval, mConfig->serial.debug, mConfig->serial.privacyLog,
             mConfig->serial.printWholeTrace, mConfig->dtu.alarmFilterEnabled, mConfig->dtu.alarmFilterCodes,
             mConfig->dtu.alarmFilterCount,
-#if defined(ENABLE_PLUGIN_ZEROEXPORT)
+#if defined(ENABLE_PLUGIN_ZEROEXPORT) || defined(ENABLE_MQTT)
             [this](Inverter* iv) {
     #if defined(ENABLE_PLUGIN_ZEROEXPORT)
                 zeroExport.eventAckSetLimit(iv);
@@ -251,7 +251,7 @@ void app::setup() {
             },
 #else
             nullptr,
-#endif /*ENABLE_PLUGIN_ZEROEXPORT*/
+#endif /*ENABLE_PLUGIN_ZEROEXPORT || ENABLE_MQTT*/
 #if defined(ENABLE_PLUGIN_ZEROEXPORT)
             [this](Inverter* iv) { zeroExport.eventAckSetPower(iv); },
 #else

@@ -15,7 +15,6 @@
 #include "utils/SemaphoreLock.hpp"
 
 #include "plugins/zeroExport/ZeroExport.h"
-#include "plugins/zeroExport/ZeroExport.h"
 #include "plugins/powermeter/Powermeter.hpp"
 #include "plugins/consumer/Consumer.hpp"
 #include "plugins/battery/Battery.h"

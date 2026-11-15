@@ -41,6 +41,7 @@ class IApp;
 class DebugPrint : public Component {
     public:                                           /*types*/
         static constexpr TickType_t LogTimeout  = 10; // ms
+#warning LogBufferSize = 25 nach tests
         static constexpr uint32_t LogBufferSize = 0;
 
         enum class Level : uint8_t { Error, Warning, Info, Debug, Verbose, Splitted };
