@@ -198,27 +198,30 @@ void WebSocket::onEvent(AsyncWebSocket* server, AsyncWebSocketClient* client, Aw
 #if defined(ENABLE_PLUGIN_HISTORY)
             else if (wsType == "history") {
                 if(addSubscriber(WebsocketType::History, clientId)) {
-                    historyEvent(HistoryData::StorageType::graphPower);
-                    historyEvent(HistoryData::StorageType::graphYield);
+                    Timer.once([this]() {
+                        historyEvent(HistoryData::StorageType::graphPower);
+                        historyEvent(HistoryData::StorageType::graphYield);
+                    }, 0, "ws hist");
+
                 }
             }
 #endif
 #if defined(ENABLE_PLUGIN_ZEROEXPORT)
             else if (wsType == "ze") {
                 if(addSubscriber(WebsocketType::ZeroExport, clientId))
-                    Timer.once([this]() { payloadEventZeroExport(); }, 0, "web ze");
+                    Timer.once([this]() { payloadEventZeroExport(); }, 0, "ws ze");
             }
 #endif
 #if defined(ENABLE_PLUGIN_POWERMETER)
             else if (wsType == "pm") {
                 if(addSubscriber(WebsocketType::Powermeter, clientId))
-                    payloadEventPowermeter();
+                    Timer.once([this]() { payloadEventPowermeter(); }, 0, "ws pm");
             }
 #endif
 #if defined(ENABLE_PLUGIN_CONSUMER) && defined(ENABLE_MQTT)
             else if (wsType == "con") {
                 if(addSubscriber(WebsocketType::Consumer, clientId))
-                    payloadEventConsumer();
+                    Timer.once([this]() { payloadEventConsumer(); }, 0, "ws con");
             } else if (wsType == "con_act") {
                 ConsumerCfg* cfg = this->dependencies.consumer->findCfgById(json[F("id")].as<uint8_t>());
                 if (nullptr != cfg) {
@@ -230,19 +233,19 @@ void WebSocket::onEvent(AsyncWebSocket* server, AsyncWebSocketClient* client, Aw
 #if defined(ENABLE_PLUGIN_BATTERY)
             else if (wsType == "bat") {
                 if(addSubscriber(WebsocketType::Battery, clientId))
-                    payloadEventBattery();
+                    Timer.once([this]() { payloadEventBattery(); }, 0, "ws bat");
             }
 #endif
 #if defined(ENABLE_PLUGIN_FORECAST)
             else if (wsType == "fo") {
                 if(addSubscriber(WebsocketType::Forecast, clientId))
-                    payloadEventForecast();
+                    Timer.once([this]() { payloadEventForecast(); }, 0, "ws fc");
             }
 #endif
 #if defined(ENABLE_PLUGIN_CASHFLOW)
             else if (wsType == "cf") {
                 if(addSubscriber(WebsocketType::Cashflow, clientId))
-                    payloadEventCashflow();
+                    Timer.once([this]() { payloadEventCashflow(); }, 0, "ws cf");
             }
 #endif
         }
