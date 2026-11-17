@@ -8,7 +8,6 @@
 
 
 void AhoyAlarmParser::parseAlarmLog(const uint8_t* pyld, uint16_t len, AlarmCallback cb) {
-    uint8_t idx = 1;
     uint16_t startOff = 2;
     while(startOff + AhoyLib::AlarmDataLogEntryLength <= len) {
         uint16_t wCode = ((uint16_t)pyld[startOff]) << 8 | pyld[startOff+1];
@@ -29,8 +28,7 @@ void AhoyAlarmParser::parseAlarmLog(const uint8_t* pyld, uint16_t len, AlarmCall
         uint16_t seqIdx = ((uint16_t)pyld[startOff + 2] << 8) | pyld[startOff + 3];
         cb(AlarmEntry(0, alarmCode, start, endTime, seqIdx));
 
-        idx++;
-        startOff = 2 + idx * AhoyLib::AlarmDataLogEntryLength;
+        startOff += AhoyLib::AlarmDataLogEntryLength;
     }
 }
 

@@ -27,6 +27,8 @@ void AhoyNetwork::setup(NetworkConfig&& config, OnNetworkCB onNetworkCB) {
 
     #if defined(ESP32)
     WiFi.onEvent([this](WiFiEvent_t event, arduino_event_info_t info) -> void {
+        if(this->rebootPending.load())
+            return;
         OnEvent(event);
     });
     #else

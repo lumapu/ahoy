@@ -15,6 +15,7 @@
 
 #include <WiFi.h>
 #include <AsyncJson.h>
+#include <atomic>
 
 class AhoyNetwork : public Component {
     public: /*types*/
@@ -31,6 +32,7 @@ class AhoyNetwork : public Component {
         bool isConnected() const;
         bool isApActive();
         void disableAP(bool force);
+        void prepareReboot() { this->rebootPending.store(true); }
 
         void scan(void);
         bool getAvailNetworks(JsonObject obj);
@@ -63,6 +65,7 @@ class AhoyNetwork : public Component {
 
 
     protected:
+        std::atomic<bool> rebootPending {false};
         NetworkConfig config;
         bool connected;
         bool scanActive;

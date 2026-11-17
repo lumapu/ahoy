@@ -282,11 +282,15 @@ class app : public IApp, ComponentControl {
                 [this]() {
                     Log.warn(DebugPrint::Function::System, "Rebooting...");
                     componentLastWill();
+                    mNetwork->prepareReboot();
                     Timer.resetTicker();
                     LittleFS.end();
                     LittleFs::instance().stop();
-                    WiFi.disconnect();
+                    WiFi.setAutoReconnect(false);
+                    WiFi.disconnect(false, false);
                     delay(200);
+                    WiFi.mode(WIFI_OFF);
+                    delay(800);
                     ESP.restart();
                 },
                 2, "Reboot");
