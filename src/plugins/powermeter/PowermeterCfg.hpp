@@ -38,7 +38,7 @@ class PowermeterCfg {
         PowermeterCfg& operator=(PowermeterCfg&&) = default; // move assignment operator
         virtual ~PowermeterCfg() = default;
 
-        template<typename T>
+        /*template<typename T>
         bool getProperty(const char* key, T& out) const {
             JsonDocument doc;
             if (deserializeJson(doc, this->user)) return false;
@@ -53,7 +53,7 @@ class PowermeterCfg {
                 out = v.as<T>();
             }
             return true;
-        }
+        }*/
 
         template <typename T>
         std::optional<T> getValue(const std::string& key) const {
@@ -80,24 +80,17 @@ class PowermeterCfg {
         Powermeter_State nextState;
         uint8_t errorState;
 
-        Powermeter_Type type;
-        uint8_t refresh;
-        uint32_t lastRun;
+        uint32_t previousTsp;
         uint8_t wait;
         uint8_t nextWait;
 
+        Powermeter_Type type;
+        uint8_t refresh;
+        uint32_t lastRun;
+
+        JsonDocument config;
+
         std::string url;
-
-        std::string user;
-        // std::string pass;
-        // std::string cred;
-
-        // std::string jsonPathPowerSum;
-        // std::string jsonPathPowerL1;
-        // std::string jsonPathPowerL2;
-        // std::string jsonPathPowerL3;
-        // std::string jsonPathConsum;
-        // std::string jsonPathDeliver;
 
         float powerSum;
         float powerL1;

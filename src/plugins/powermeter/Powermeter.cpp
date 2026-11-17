@@ -167,8 +167,7 @@ uint32_t Powermeter::loop() {
 
             case Powermeter_State::SEND_REQUEST: {
                 if (this->cfg->debug) {
-                    Log.debug(DebugPrint::Function::Powermeter, "loop(): cfg: %d - url %s", pmCfg.id,
-                              pmCfg.url.c_str());
+                    Log.debug(DebugPrint::Function::Powermeter, "loop(): cfg: %d - url %s", pmCfg.id, pmCfg.url);
                 }
 
     #warning ("TODO: isNetworkConnected implementieren")
@@ -251,9 +250,7 @@ uint32_t Powermeter::loop() {
         #warning ("TODO: Shelly_3EM_http ... untested")
         #warning ("TODO: Shelly_3EM_http ... check fqdn")
         #warning ("TODO: Shelly_3EM_http ... fqdn -> values")
-                        std::string fqdn;
-                        pmCfg.getProperty("fqdn", fqdn);
-                        pmCfg.url       = "http://" + fqdn + "/status";
+                        pmCfg.url       = "http://" + pmCfg.config["fqdn"].as<std::string>() + "/status";
                         pmCfg.nextState = Powermeter_State::SEND_REQUEST;
                         pmCfg.nextWait  = noWaitTime;
                         break;
@@ -266,9 +263,8 @@ uint32_t Powermeter::loop() {
         #warning ("TODO: Shelly_3EM_mqtt ... check topic")
         #warning ("TODO: Shelly_3EM_mqtt ... topic -> values")
                         std::string topic;
-                        pmCfg.getProperty("topic", topic);
                         if (!topic.empty()) {
-                            pmCfg.url = topic;
+                            pmCfg.url = pmCfg.config["topic"].as<std::string>();
                             this->mqtt->subscribeExtern(topic + "/emeter/+/power", PubMqtt::QOS_2);
                             this->mqtt->subscribeExtern(topic + "/emeter/+/total", PubMqtt::QOS_2);
                             this->mqtt->subscribeExtern(topic + "/emeter/+/total_returned", PubMqtt::QOS_2);
@@ -284,9 +280,7 @@ uint32_t Powermeter::loop() {
         #warning ("TODO: Shelly_Pro_3EM_http ... untested")
         #warning ("TODO: Shelly_Pro_3EM_http ... check fqdn")
         #warning ("TODO: Shelly_Pro_3EM_http ... fqdn -> values")
-                        std::string fqdn;
-                        pmCfg.getProperty("fqdn", fqdn);
-                        pmCfg.url       = "http://" + fqdn + "/rpc/Shelly.GetStatus?id=0";
+                        pmCfg.url       = "http://" + pmCfg.config["fqdn"].as<std::string>() + "/rpc/Shelly.GetStatus?id=0";
                         pmCfg.nextState = Powermeter_State::SEND_REQUEST;
                         pmCfg.nextWait  = noWaitTime;
                         break;
@@ -298,8 +292,7 @@ uint32_t Powermeter::loop() {
         #warning ("TODO: Shelly_Pro_3EM_mqtt ... untested")
         #warning ("TODO: Shelly_Pro_3EM_mqtt ... check topic")
         #warning ("TODO: Shelly_Pro_3EM_mqtt ... topic -> values")
-                        std::string topic;
-                        pmCfg.getProperty("topic", topic);
+                        std::string topic = pmCfg.config["topic"].as<std::string>();
                         if (!topic.empty()) {
                             pmCfg.url = topic;
                             this->mqtt->subscribeExtern(topic + "/status/em:0", PubMqtt::QOS_2);
@@ -316,10 +309,7 @@ uint32_t Powermeter::loop() {
         #warning ("TODO: Shelly_Pro_3EM_ahoyscript_http ... untested")
         #warning ("TODO: Shelly_Pro_3EM_ahoyscript_http ... check fqdn, scriptId")
         #warning ("TODO: Shelly_Pro_3EM_ahoyscript_http ... fqdn, scriptId -> values")
-                        std::string fqdn, scriptId;
-                        pmCfg.getProperty("fqdn", fqdn);
-                        pmCfg.getProperty("scriptId", scriptId);
-                        pmCfg.url       = "http://" + fqdn + "/script/" + scriptId + "/ahoy";
+                        pmCfg.url       = "http://" + pmCfg.config["fqdn"].as<std::string>() + "/script/" + pmCfg.config["script_id"].as<std::string>() + "/ahoy";
                         pmCfg.nextState = Powermeter_State::SEND_REQUEST;
                         pmCfg.nextWait  = noWaitTime;
                         break;
@@ -331,8 +321,7 @@ uint32_t Powermeter::loop() {
         #warning ("TODO: Shelly_Pro_3EM_ahoyscript_mqtt ... untested")
         #warning ("TODO: Shelly_Pro_3EM_ahoyscript_mqtt ... check topic")
         #warning ("TODO: Shelly_Pro_3EM_ahoyscript_mqtt ... topic -> values")
-                        std::string topic;
-                        pmCfg.getProperty("topic", topic);
+                        std::string topic = pmCfg.config["topic"].as<std::string>();
                         if (!topic.empty()) {
                             pmCfg.url = topic;
                             this->mqtt->subscribeExtern(topic + "/status/em:0", PubMqtt::QOS_2);
@@ -349,9 +338,7 @@ uint32_t Powermeter::loop() {
         #warning ("TODO: Tasmota_http ... untested")
         #warning ("TODO: Tasmota_http ... check fqdn")
         #warning ("TODO: Tasmota_http ... fqdn -> values")
-                        std::string fqdn;
-                        pmCfg.getProperty("fqdn", fqdn);
-                        pmCfg.url       = "http://" + fqdn + "/cm?cmnd=status%2010";
+                        pmCfg.url       = "http://" + pmCfg.config["fqdn"].as<std::string>() + "/cm?cmnd=status%2010";
                         pmCfg.nextState = Powermeter_State::SEND_REQUEST;
                         pmCfg.nextWait  = noWaitTime;
                         break;
@@ -363,8 +350,7 @@ uint32_t Powermeter::loop() {
         #warning ("TODO: Tasmota_mqtt ... untested")
         #warning ("TODO: Tasmota_mqtt ... check topic")
         #warning ("TODO: Tasmota_mqtt ... topic -> values")
-                        std::string topic;
-                        pmCfg.getProperty("topic", topic);
+                        std::string topic = pmCfg.config["topic"].as<std::string>();
                         if (!topic.empty()) {
                             pmCfg.url = topic;
                             this->mqtt->subscribeExtern(topic + "/SENSOR", PubMqtt::QOS_2);
@@ -380,9 +366,7 @@ uint32_t Powermeter::loop() {
         #warning ("TODO: Tasmota_Ottelo_Tas_http ... untested")
         #warning ("TODO: Tasmota_Ottelo_Tas_http ... check fqdn")
         #warning ("TODO: Tasmota_Ottelo_Tas_http ... fqdn -> values")
-                        std::string fqdn;
-                        pmCfg.getProperty("fqdn", fqdn);
-                        pmCfg.url = "http://" + fqdn + "/cm?cmnd=script?sml[1];sml[2];sml[3];sml[4];sml[5];sml[6]";
+                        pmCfg.url = "http://" + pmCfg.config["fqdn"].as<std::string>() + "/cm?cmnd=script?sml[1];sml[2];sml[3];sml[4];sml[5];sml[6]";
                         pmCfg.nextState = Powermeter_State::SEND_REQUEST;
                         pmCfg.nextWait  = noWaitTime;
                         break;
@@ -403,9 +387,7 @@ uint32_t Powermeter::loop() {
         #warning ("TODO: Tasmota_Ottelo_Tc_http ... untested")
         #warning ("TODO: Tasmota_Ottelo_Tc_http ... check fqdn")
         #warning ("TODO: Tasmota_Ottelo_Tc_http ... fqdn -> values")
-                        std::string fqdn;
-                        pmCfg.getProperty("fqdn", fqdn);
-                        pmCfg.url       = "http://" + fqdn + "/pwr";
+                        pmCfg.url       = "http://" + pmCfg.config["fqdn"].as<std::string>() + "/pwr";
                         pmCfg.nextState = Powermeter_State::SEND_REQUEST;
                         pmCfg.nextWait  = noWaitTime;
                         break;
@@ -417,8 +399,7 @@ uint32_t Powermeter::loop() {
         #warning ("TODO: Tasmota_Ottelo_Tc_mqtt ... untested")
         #warning ("TODO: Tasmota_Ottelo_Tc_mqtt ... check topic")
         #warning ("TODO: Tasmota_Ottelo_Tc_mqtt ... topic -> values")
-                        std::string topic;
-                        pmCfg.getProperty("topic", topic);
+                        std::string topic = pmCfg.config["topic"].as<std::string>();
                         if (!topic.empty()) {
                             pmCfg.url = topic;
                             this->mqtt->subscribeExtern(topic + "/SENSOR", PubMqtt::QOS_2);
@@ -434,11 +415,10 @@ uint32_t Powermeter::loop() {
         #warning ("TODO: Tibber_http ... untested")
         #warning ("TODO: Tibber_http ... check fqdn, nodeId, user, pass")
         #warning ("TODO: Tibber_http ... fqdn, nodeId, user, pass -> values")
-                        std::string fqdn, nodeId, user, pass;
-                        pmCfg.getProperty("fqdn", fqdn);
-                        pmCfg.getProperty("node_id", nodeId);
-                        pmCfg.getProperty("user", user);
-                        pmCfg.getProperty("pass", pass);
+                        std::string fqdn = pmCfg.config["fqdn"].as<std::string>();
+                        std::string nodeId = pmCfg.config["node_id"].as<std::string>();
+                        std::string user = pmCfg.config["user"].as<std::string>();
+                        std::string pass = pmCfg.config["pass"].as<std::string>();
                         // alt
                         // pmCfg.url = "http://" + user + ":" + pass + "@" + fqdn + "/data.json?node_id=" + nodeId;
                         // version #261-79bc02af
@@ -454,10 +434,9 @@ uint32_t Powermeter::loop() {
         #warning ("TODO: Shrdzm_http ... untested")
         #warning ("TODO: Shrdzm_http ... check fqdn, user, pass")
         #warning ("TODO: Shrdzm_http ... fqdn, user, pass -> values")
-                        std::string fqdn, user, pass;
-                        pmCfg.getProperty("fqdn", fqdn);
-                        pmCfg.getProperty("user", user);
-                        pmCfg.getProperty("pass", pass);
+                        std::string fqdn = pmCfg.config["fqdn"].as<std::string>();
+                        std::string user = pmCfg.config["user"].as<std::string>();
+                        std::string pass = pmCfg.config["pass"].as<std::string>();
                         pmCfg.url       = "http://" + fqdn + "/getLastData?user=" + user + "&password=" + pass;
                         pmCfg.nextState = Powermeter_State::SEND_REQUEST;
                         pmCfg.nextWait  = noWaitTime;
@@ -470,9 +449,7 @@ uint32_t Powermeter::loop() {
         #warning ("TODO: Ecotracker_http ... untested")
         #warning ("TODO: Ecotracker_http ... check fqdn")
         #warning ("TODO: Ecotracker_http ... fqdn -> values")
-                        std::string fqdn;
-                        pmCfg.getProperty("fqdn", fqdn);
-                        pmCfg.url       = "http://" + fqdn + "/pwr";
+                        pmCfg.url       = "http://" + pmCfg.config["fqdn"].as<std::string>() + "/pwr";
                         pmCfg.nextState = Powermeter_State::SEND_REQUEST;
                         pmCfg.nextWait  = noWaitTime;
                         //     url = "http://" + pmCfg.url + "/v1/json";
@@ -495,9 +472,7 @@ uint32_t Powermeter::loop() {
         #warning ("TODO: Userdefined_Json_http ... untested")
         #warning ("TODO: Userdefined_Json_http ... check url")
         #warning ("TODO: Userdefined_Json_http ... url -> values")
-                        std::string url;
-                        pmCfg.getProperty("url", url);
-                        pmCfg.url       = "http://" + url;
+                        pmCfg.url       = "http://" + pmCfg.config["fqdn"].as<std::string>();
                         pmCfg.nextState = Powermeter_State::SEND_REQUEST;
                         pmCfg.nextWait  = noWaitTime;
                         //     url = "";
@@ -1581,6 +1556,7 @@ bool Powermeter::onMqttMessage(const std::string& topic, const std::string& payl
                 Log.verbose(DebugPrint::Function::Powermeter, "pm: cfg %u: topic %s cfg pm is (mqtt) Shelly 3EM",
                             cfg.id, topic.c_str());
             }
+
             if (cfg.url.empty()) {
                 Log.error(DebugPrint::Function::Powermeter, "cfg %u: topic %s ignored, cfg url is empty", cfg.id,
                           topic.c_str());

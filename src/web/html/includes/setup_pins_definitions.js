@@ -1,3 +1,8 @@
+/*
+Ahoy, https://ahoydtu.de
+Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
+*/
+
 /*IF_ESP32*/
 var esp32pins = [
     [255, "{#PIN_OFF}"],

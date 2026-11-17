@@ -381,7 +381,6 @@ def html_parts(file, lib_deps):
     with open(file, "r", encoding="utf-8") as f:
         lines = f.readlines()
 
-    file_type = file.split(".")[1].lower()
 
     processed_lines = []
     placeholder_pattern = re.compile(r"include\(\"(.*?)\"\)|\<include\ssrc\=\"(.*)\"\s\/\>")
@@ -394,7 +393,11 @@ def html_parts(file, lib_deps):
             print(f"include path: {include_path}")
             if os.path.exists(include_path):
                 with open(include_path, "r", encoding="utf-8") as inc_f:
-                    processed_lines.extend(inc_f.readlines())
+                    inc_lines = inc_f.readlines()
+                    if inc_lines and not inc_lines[-1].endswith("\n"):
+                        inc_lines[-1] += "\n"
+
+                    processed_lines.extend(inc_lines)
             else:
                 processed_lines.append(
                     f"🛑 [ERROR]: include '{include_path}' not found\n"
@@ -418,7 +421,7 @@ def html_parts(file, lib_deps):
     for key, val in placeholders.items():
         content = content.replace(key, val)
 
-
+    #file_type = file.split(".")[1].lower()
     #if file_type == "js": 
     #    content = re.sub(r"\/\*.*\*\/\n", "", content, flags=re.DOTALL)
     #    #content = re.sub(r"\n\s+", "\n", content, flags=re.DOTALL)

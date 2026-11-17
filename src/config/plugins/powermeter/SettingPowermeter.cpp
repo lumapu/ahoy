@@ -60,7 +60,7 @@ void SettingPowermeter::toJson(JsonObject obj, bool includePassword) {
     if(nullptr != this->pm) {
         pm->sortBy(&PowermeterCfg::pos);
         uint8_t pos = 0;
-        this->pm->forEachCfg([cfgArr, &pos](PowermeterCfg& cfg) {
+        this->pm->forEachCfg([cfgArr, &pos, includePassword](PowermeterCfg& cfg) {
             JsonObject objCfg = cfgArr.add<JsonObject>();
             // General
             objCfg["id"] = cfg.id;
@@ -68,26 +68,11 @@ void SettingPowermeter::toJson(JsonObject obj, bool includePassword) {
             objCfg["enabled"] = cfg.enabled;
             objCfg["name"] = cfg.name;
             // Properties
-//            objCfg["properties"] = cfg.user;
-// ArduinoJson kann direkt in eine JsonVariant-Referenz deserialisieren
-DeserializationError err = deserializeJson(objCfg["properties"], cfg.user);
-if (err) {
-    // Fallback: falls user (noch) kein gültiges JSON enthält,
-    // z.B. leerer String oder Altbestand -> als leeres Objekt/String ablegen
-    objCfg["properties"].to<JsonObject>();
-}
             objCfg["type"] = (uint8_t)cfg.type;
             objCfg["refresh"] = cfg.refresh;
-            objCfg["url"] = cfg.url;
-            // objCfg["jsonPathPowerSum"] = cfg.jsonPathPowerSum;
-            // objCfg["jsonPathPowerL1"] = cfg.jsonPathPowerL1;
-            // objCfg["jsonPathPowerL2"] = cfg.jsonPathPowerL2;
-            // objCfg["jsonPathPowerL3"] = cfg.jsonPathPowerL3;
-            // objCfg["jsonPathConsum"] = cfg.jsonPathConsum;
-            // objCfg["jsonPathDeliver"] = cfg.jsonPathDeliver;
-            objCfg["user"] = cfg.user;
-            // objCfg["pass"] = cfg.pass; // do not include password
-            // objCfg["cred"] = cfg.cred; // do not include cred
+            objCfg["cfg"].set(cfg.config);
+            if(!includePassword)
+                objCfg["cfg"].remove("pass");
             return true; // continue forEachCfg
         });
     }
@@ -127,36 +112,22 @@ void SettingPowermeter::fromJson(JsonObject obj, bool fromFile) {
                     // General
                     getVal<bool>(objCfg, "enabled", &cfg->enabled);
                     getString(objCfg, "name", cfg->name);
-                    // Properties
-//                    getString(objCfg, "properties", cfg->user);
-if (!objCfg["properties"].isNull()) {
-    cfg->user.clear();
-    serializeJson(objCfg["properties"], cfg->user); // schreibt direkt in std::string
-} else {
-    cfg->user.clear();
-}
+                     // Properties
                     getVal<uint8_t>(objCfg, "type", (uint8_t*)(&cfg->type));
                     getVal<uint8_t>(objCfg, "refresh", (uint8_t*)(&cfg->refresh));
-                    getString(objCfg, "url", cfg->url);
-                    getString(objCfg, "user", cfg->user);
-                    // getString(objCfg, "pass", cfg->pass);
-                    // getString(objCfg, "cred", cfg->cred);
-                    // getString(objCfg, "jsonPathPowerSum", cfg->jsonPathPowerSum);
-                    // getString(objCfg, "jsonPathPowerL1", cfg->jsonPathPowerL1);
-                    // getString(objCfg, "jsonPathPowerL2", cfg->jsonPathPowerL2);
-                    // getString(objCfg, "jsonPathPowerL3", cfg->jsonPathPowerL3);
-                    // getString(objCfg, "jsonPathConsum", cfg->jsonPathConsum);
-                    // getString(objCfg, "jsonPathDeliver", cfg->jsonPathDeliver);
+                    if(!objCfg["cfg"].isNull()) {
+                        cfg->config.clear();
+                        JsonVariant cfgIn = objCfg["cfg"];
+                        if(cfgIn.is<const char*>())
+                            deserializeJson(cfg->config, cfgIn.as<const char*>());
+                        else
+                            cfg->config.set(cfgIn);
 
-                    // #if defined(ENABLE_PLUGIN_POWERMETER_TYPE_SHELLY)
-                    // if (cfg->type == Powermeter_Type::Shelly) {
-                    //     if (!cfg->pass.empty()) {
-                    //         cfg->cred = calculateSHA256(cfg->user + ":" + cfg->cred + ":" + cfg->pass);  // Store the hash as cred
-                    //         cfg->pass.clear(); // Clear the password
-                    //     }
-                    // }
-                    // #endif /*ENABLE_PLUGIN_POWERMETER_TYPE_SHELLY*/
-// #warning("todo")
+                        // pass: key missing -> keep the stored password
+                        //       key present -> take it, an empty string deletes the password
+                        if(oldCfg != nullptr && cfg->config["pass"].isNull() && !oldCfg->config["pass"].isNull())
+                            cfg->config["pass"] = oldCfg->config["pass"].as<std::string>(); // copy, oldCfg is destroyed by replaceCfg
+                    }
 
                     // Replace the old configuration with the new one
                     if (oldCfg != nullptr)
