@@ -5,6 +5,7 @@
 
 #include "utils/DynamicJsonHandler.h"
 
+#ifdef TEST
 DynamicJsonHandler::DynamicJsonHandler() = default;
 
 String DynamicJsonHandler::toString() {
@@ -21,3 +22,4 @@ void DynamicJsonHandler::clear() {
 size_t DynamicJsonHandler::size() const {
     return measureJson(doc);
 }
+#endif

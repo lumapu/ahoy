@@ -67,57 +67,57 @@ namespace mqttHelper {
                 *cfg = value;
                 return true;
             }
-        Log.warn(DebugPrint::Function::Mqtt, F("Fehler: Der Wert passt nicht in den Ziel-Typ T"));
+        Log.warn(DebugPrint::Function::Mqtt, "Fehler: Der Wert passt nicht in den Ziel-Typ T");
         return false;
     }
 
 
 
-    template <typename T>
-    bool checkIntegerProperty(const std::string& tmpTopic, const std::string& subTopic, const std::string& payload, T* cfg, DynamicJsonHandler *log) {
-        // Überprüfe, ob das Thema übereinstimmt
-        if(tmpTopic.compare(subTopic) == 0) {
-            // Konvertiere payload in einen String und dann in Zahl
-            String sPayload = String(payload.c_str());
+    // template <typename T>
+    // bool checkIntegerProperty(const std::string& tmpTopic, const std::string& subTopic, const std::string& payload, T* cfg, DynamicJsonHandler *log) {
+    //     // Überprüfe, ob das Thema übereinstimmt
+    //     if(tmpTopic.compare(subTopic) == 0) {
+    //         // Konvertiere payload in einen String und dann in Zahl
+    //         String sPayload = String(payload.c_str());
 
-            // Variablen zum Speichern des Werts
-            T value;
-            bool conversionSuccess = false;
+    //         // Variablen zum Speichern des Werts
+    //         T value;
+    //         bool conversionSuccess = false;
 
-            // Führe die Konvertierung durch abhängig vom Typ T
-            if constexpr (std::is_integral<T>::value) {
-                long tmpValue = sPayload.toInt();
-                if (tmpValue >= std::numeric_limits<T>::min() && tmpValue <= std::numeric_limits<T>::max()) {
-                    value = static_cast<T>(tmpValue);
-                    conversionSuccess = true;
-                }
-            } else if constexpr (std::is_floating_point<T>::value) {
-                float tmpValue = sPayload.toFloat();
-                if (tmpValue >= std::numeric_limits<T>::lowest() && tmpValue <= std::numeric_limits<T>::max()) {
-                    value = static_cast<T>(tmpValue);
-                    conversionSuccess = true;
-                }
-            }
+    //         // Führe die Konvertierung durch abhängig vom Typ T
+    //         if constexpr (std::is_integral<T>::value) {
+    //             long tmpValue = sPayload.toInt();
+    //             if (tmpValue >= std::numeric_limits<T>::min() && tmpValue <= std::numeric_limits<T>::max()) {
+    //                 value = static_cast<T>(tmpValue);
+    //                 conversionSuccess = true;
+    //             }
+    //         } else if constexpr (std::is_floating_point<T>::value) {
+    //             float tmpValue = sPayload.toFloat();
+    //             if (tmpValue >= std::numeric_limits<T>::lowest() && tmpValue <= std::numeric_limits<T>::max()) {
+    //                 value = static_cast<T>(tmpValue);
+    //                 conversionSuccess = true;
+    //             }
+    //         }
 
-            if (conversionSuccess) {
-                *cfg = value;
-                log->addProperty("v", value);  // Runden nur, wenn T nicht Ganzzahl ist
-                return true;
-            } else {
-                log->addProperty("v", F("Fehler: Der Wert passt nicht in den Ziel-Typ T"));
-                return false;
-            }
-        }
-        return false;
-    }
-
-
-
-    bool checkCharProperty(const std::string& tmpTopic, const std::string& subTopic, const std::string& payload, char* cfg, int cfgSize, DynamicJsonHandler* log);
+    //         if (conversionSuccess) {
+    //             *cfg = value;
+    //             log->addProperty("v", value);  // Runden nur, wenn T nicht Ganzzahl ist
+    //             return true;
+    //         } else {
+    //             log->addProperty("v", F("Fehler: Der Wert passt nicht in den Ziel-Typ T"));
+    //             return false;
+    //         }
+    //     }
+    //     return false;
+    // }
 
 
 
-    bool checkBoolProperty(const std::string& tmpTopic, const std::string& subTopic, const std::string& payload, bool *cfg, DynamicJsonHandler *log);
+    // bool checkCharProperty(const std::string& tmpTopic, const std::string& subTopic, const std::string& payload, char* cfg, int cfgSize, DynamicJsonHandler* log);
+
+
+
+    // bool checkBoolProperty(const std::string& tmpTopic, const std::string& subTopic, const std::string& payload, bool *cfg, DynamicJsonHandler *log);
 
 
 

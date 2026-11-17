@@ -48,10 +48,10 @@ class ZeroExport_Cfg_Inverter {
 
         float dcVoltage;
 
-        // int16_t temperature;
-        // int16_t temperatureMax;
-        // uint8_t powerMaxTemperatureProzent;
-        // uint16_t powerMaxTemperature;
+        int16_t temperature;
+        int16_t temperatureMax;
+        uint8_t powerMaxTemperatureProzent;
+        uint16_t powerMaxTemperature;
 };
 
 #endif /*ENABLE_PLUGIN_ZEROEXPORT*/

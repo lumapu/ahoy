@@ -1,13 +1,13 @@
 USED_LIBRARIES:
   en: Used libraries
   de: Verwendete Bibliotheken
-  fr: Bibliothèques utilisées
+  fr: Biblioth&egrave;ques utilis&eacute;es
   nl: Gebruikte bibliotheken
 
 LIBRARY:
   en: Library
   de: Bibliothek
-  fr: Bibliothèque
+  fr: Biblioth&egrave;que
   nl: Bibliotheek
 
 LINK:
@@ -19,5 +19,5 @@ LINK:
 CONTACT_INFORMATION:
   en: Contact information
   de: Kontaktinformationen
-  fr: Coordonnées
-  nl: Contactgegens
+  fr: Coordonn&eacute;es
+  nl: Contactgegevens

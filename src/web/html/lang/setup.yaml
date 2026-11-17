@@ -1103,6 +1103,11 @@ PM_CFG_NODE_ID:
   de: Node ID
   fr: Node ID
   nl: Node ID
+PM_CFG_SCRIPT_ID:
+  en: Script ID
+  de: Script ID
+  fr: Script ID
+  nl: Script ID
 PM_CFG_JSONPATHPOWERSUM:
   en: JSON Path power sumary
   de: JSON Pfad Leistung Gesamt

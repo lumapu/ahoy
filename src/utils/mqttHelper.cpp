@@ -43,7 +43,7 @@ namespace mqttHelper {
             *cfg = false;
             return true;
         }
-        Log.warn(DebugPrint::Function::Mqtt, F("Payload is not a valid boolean value"));
+        Log.warn(DebugPrint::Function::Mqtt, "Payload is not a valid boolean value");
         return false;
     }
 
@@ -59,41 +59,41 @@ namespace mqttHelper {
 
 
 
-    bool checkCharProperty(const std::string& tmpTopic, const std::string& subTopic, const std::string& payload, char *cfg, int cfgSize, DynamicJsonHandler *log) {
-        if(tmpTopic.compare(subTopic) == 0) {
-            String sPayload = String(payload.c_str());
+    // bool checkCharProperty(const std::string& tmpTopic, const std::string& subTopic, const std::string& payload, char *cfg, int cfgSize, DynamicJsonHandler *log) {
+    //     if(tmpTopic.compare(subTopic) == 0) {
+    //         String sPayload = String(payload.c_str());
 
-            strncpy(cfg, sPayload.c_str(), cfgSize - 1);
-            cfg[cfgSize - 1] = '\0';
+    //         strncpy(cfg, sPayload.c_str(), cfgSize - 1);
+    //         cfg[cfgSize - 1] = '\0';
 
-            log->addProperty("v", cfg);
+    //         log->addProperty("v", cfg);
 
-            return true;
-        }
+    //         return true;
+    //     }
 
-        return false;
-    }
+    //     return false;
+    // }
 
 
 
-    bool checkBoolProperty(const std::string& tmpTopic, const std::string& subTopic, const std::string& payload, bool *cfg, DynamicJsonHandler *log) {
-        if(tmpTopic.compare(subTopic) == 0) {
-            String sPayload = String(payload.c_str());
+    // bool checkBoolProperty(const std::string& tmpTopic, const std::string& subTopic, const std::string& payload, bool *cfg, DynamicJsonHandler *log) {
+    //     if(tmpTopic.compare(subTopic) == 0) {
+    //         String sPayload = String(payload.c_str());
 
-            if (sPayload == "1" || sPayload == "true") {
-                *cfg = true;
-                log->addProperty("v", *cfg);
-            } else if (sPayload == "0" || sPayload == "false") {
-                *cfg = false;
-                log->addProperty("v", *cfg);
-            } else {
-                Log.warn(DebugPrint::Function::Mqtt, F("Payload is not a valid boolean value"));
-                log->addProperty("v", "payload error");
-            }
-            return true;
-        }
-        return false;
-    }
+    //         if (sPayload == "1" || sPayload == "true") {
+    //             *cfg = true;
+    //             log->addProperty("v", *cfg);
+    //         } else if (sPayload == "0" || sPayload == "false") {
+    //             *cfg = false;
+    //             log->addProperty("v", *cfg);
+    //         } else {
+    //             Log.warn(DebugPrint::Function::Mqtt, F("Payload is not a valid boolean value"));
+    //             log->addProperty("v", "payload error");
+    //         }
+    //         return true;
+    //     }
+    //     return false;
+    // }
 
 
 

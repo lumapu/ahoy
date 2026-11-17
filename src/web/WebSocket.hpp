@@ -50,7 +50,7 @@ class WebSocket {
         void onInverterUpdate(std::map<DataManagement::SubscriptionTopic, DataManagement::DataPoint>&& data);
         void onDashboardUpdate(std::map<DataManagement::SubscriptionTopic, DataManagement::DataPoint>&& data);
 
-        #if defined(ENABLE_PLUGIN_ZEROEXPORT) && defined(ENABLE_MQTT)
+        #if defined(ENABLE_PLUGIN_ZEROEXPORT)
         void payloadEventZeroExport();
         #endif
 
@@ -58,7 +58,7 @@ class WebSocket {
         void payloadEventPowermeter();
         #endif
 
-        #if defined(ENABLE_PLUGIN_CONSUMER) && defined(ENABLE_MQTT)
+        #if defined(ENABLE_PLUGIN_CONSUMER)
         void payloadEventConsumer();
         #endif
 

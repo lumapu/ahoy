@@ -16,7 +16,7 @@
  class Cashflow;
 
 struct WebDependencies {
-    #if defined(ENABLE_PLUGIN_ZEROEXPORT) && defined(ENABLE_MQTT)
+    #if defined(ENABLE_PLUGIN_ZEROEXPORT)
             ZeroExport* zeroExport = nullptr;
     #endif
 
@@ -24,7 +24,7 @@ struct WebDependencies {
             Powermeter* powermeter = nullptr;
     #endif
 
-    #if defined(ENABLE_PLUGIN_CONSUMER) && defined(ENABLE_MQTT)
+    #if defined(ENABLE_PLUGIN_CONSUMER)
             Consumer* consumer = nullptr;
     #endif
 

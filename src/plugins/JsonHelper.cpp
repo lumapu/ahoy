@@ -225,4 +225,123 @@ namespace jsonHelper {
 
         return s.substr(start, end - start);
     }
+
+
+
+
+
+
+    // Pfad auflösen; true = Pfad existiert und enthält eine Zahl
+    bool getValueFromJson(JsonDocument& jsonDoc, const std::string& path, float& value) {
+        std::string trimmedPath = trim(path);
+        JsonVariantConst var = jsonDoc;   // read-only, legt keine Knoten an
+        size_t pos;
+
+        while ((pos = trimmedPath.find('.')) != std::string::npos) {
+            std::string key = trimmedPath.substr(0, pos);
+            trimmedPath = trimmedPath.substr(pos + 1);
+
+            if (key.find(':') != std::string::npos) {
+                var = var[key];
+            } else if (!key.empty() && key.back() == ']') { // Array, z. B. emeters[0]
+                size_t bracketPos = key.find('[');
+                if (bracketPos == std::string::npos) return false;
+                std::string arrayKey = key.substr(0, bracketPos);
+                int index = std::stoi(key.substr(bracketPos + 1, key.length() - bracketPos - 2));
+                var = var[arrayKey][index];
+            } else {
+                var = var[key];
+            }
+
+            if (var.isNull()) return false;   // Zwischenknoten fehlt
+        }
+
+        var = var[trimmedPath]; // Letztes Element im Pfad
+
+        if (var.is<float>() || var.is<int>()) {
+            value = var.as<float>();
+            return true;
+        }
+        return false; // nicht vorhanden oder keine Zahl
+    }
+
+    float parseFactor(JsonDocument& jsonDoc, const std::string& expr, int& index, bool& ok) {
+        while (index < expr.length() && isspace(expr[index])) index++;
+
+        if (expr[index] == '-') {           // unäres Minus (-x)
+            index++;
+            return -parseFactor(jsonDoc, expr, index, ok);
+        }
+
+        if (expr[index] == '(') {
+            index++;
+            float result = parseExpression(jsonDoc, expr, index, ok);
+            while (index < expr.length() && isspace(expr[index])) index++;
+            if (expr[index] == ')') index++;
+            return result;
+        }
+
+        int start = index;
+        while (index < expr.length() && (isalnum(expr[index]) || expr[index] == '.' || expr[index] == '_' ||
+                                        expr[index] == '[' || expr[index] == ']' || expr[index] == ':')) {
+            index++;
+        }
+
+        std::string path = expr.substr(start, index - start);   // Länge, nicht Endposition!
+        if (path.empty()) {
+            ok = false;
+            return 0.0f;
+        }
+
+        if (isdigit(path[0])) {             // Zahl statt JSON-Pfad
+            return std::stof(path);
+        }
+
+        float value = 0.0f;
+        if (!getValueFromJson(jsonDoc, path, value)) ok = false;
+        return value;
+    }
+
+    float parseTerm(JsonDocument& jsonDoc, const std::string& expr, int& index, bool& ok) {
+        float value = parseFactor(jsonDoc, expr, index, ok);
+
+        while (index < expr.length()) {
+            while (index < expr.length() && isspace(expr[index])) index++;
+
+            char op = expr[index];
+            if (op != '*' && op != '/') break;
+            index++;
+
+            float nextValue = parseFactor(jsonDoc, expr, index, ok);
+            if (op == '*') value *= nextValue;
+            else if (op == '/' && nextValue != 0) value /= nextValue;
+        }
+        return value;
+    }
+
+    float parseExpression(JsonDocument& jsonDoc, const std::string& expr, int& index, bool& ok) {
+        float value = parseTerm(jsonDoc, expr, index, ok);
+
+        while (index < expr.length()) {
+            while (index < expr.length() && isspace(expr[index])) index++;
+
+            char op = expr[index];
+            if (op != '+' && op != '-') break;
+            index++;
+
+            float nextValue = parseTerm(jsonDoc, expr, index, ok);
+            if (op == '+') value += nextValue;
+            else value -= nextValue;
+        }
+        return value;
+    }
+
+    // true = alle Pfade im Ausdruck gefunden, result ist gültig
+    bool evaluateJsonExpression(JsonDocument& jsonDoc, const std::string& expr, float& result) {
+        int index = 0;
+        bool ok = true;
+        result = parseExpression(jsonDoc, expr, index, ok);
+        return ok;
+    }
+
 }

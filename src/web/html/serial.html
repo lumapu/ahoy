@@ -314,7 +314,7 @@ Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
                     fragment.append(...createLogEntry(o))
                 else {
                     let levelStr = getLevel(o.level)
-                    if (regex.test(o.msg) || regex.test(levelStr)) {
+                    if (regex.test(o.msg) || regex.test(levelStr) || regex.test(o.func)) {
                         fragment.append(...createLogEntry(o))
                         matchCount++
                     }

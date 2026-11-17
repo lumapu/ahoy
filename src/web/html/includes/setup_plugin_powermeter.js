@@ -6,32 +6,60 @@ Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
 /*IF_ENABLE_PLUGIN_POWERMETER*/
 const pmTypes = [
     [0, "None"]
-    /*IF_ENABLE_PLUGIN_POWERMETER_TYPE_SHELLY*/
+    /*IF_ENABLE_PLUGIN_POWERMETER_TYPE_SHELLY_3EM_HTTP*/
     , [1, "Shelly 3EM (http)"]
+    /*ENDIF_ENABLE_PLUGIN_POWERMETER_TYPE_SHELLY_3EM_HTTP*/
+    /*IF_ENABLE_PLUGIN_POWERMETER_TYPE_SHELLY_3EM_MQTT*/
     , [2, "Shelly 3EM (mqtt)"]
+    /*ENDIF_ENABLE_PLUGIN_POWERMETER_TYPE_SHELLY_3EM_MQTT*/
+    /*IF_ENABLE_PLUGIN_POWERMETER_TYPE_SHELLY_PRO_3EM_HTTP*/
     , [3, "Shelly Pro 3EM (http)"]
+    /*ENDIF_ENABLE_PLUGIN_POWERMETER_TYPE_SHELLY_PRO_3EM_HTTP*/
+    /*IF_ENABLE_PLUGIN_POWERMETER_TYPE_SHELLY_PRO_3EM_MQTT*/
     , [4, "Shelly Pro 3EM (mqtt)"]
+    /*ENDIF_ENABLE_PLUGIN_POWERMETER_TYPE_SHELLY_PRO_3EM_MQTT*/
+    /*IF_ENABLE_PLUGIN_POWERMETER_TYPE_SHELLY_PRO_3EM_AHOYSCRIPT_HTTP*/
     , [5, "Shelly Pro 3EM mit Ahoyscript (http)"]
+    /*ENDIF_ENABLE_PLUGIN_POWERMETER_TYPE_SHELLY_PRO_3EM_AHOYSCRIPT_HTTP*/
+    /*IF_ENABLE_PLUGIN_POWERMETER_TYPE_SHELLY_PRO_3EM_AHOYSCRIPT_MQTT*/
     , [6, "Shelly Pro 3EM mit Ahoyscript (mqtt)"]
-    /*ENDIF_ENABLE_PLUGIN_POWERMETER_TYPE_SHELLY*/
-    /*IF_ENABLE_PLUGIN_POWERMETER_TYPE_TASMOTA*/
+    /*ENDIF_ENABLE_PLUGIN_POWERMETER_TYPE_SHELLY_PRO_3EM_AHOYSCRIPT_MQTT*/
+    /*IF_ENABLE_PLUGIN_POWERMETER_TYPE_TASMOTA_HTTP*/
     , [11, "Tasmota (http)"]
+    /*ENDIF_ENABLE_PLUGIN_POWERMETER_TYPE_TASMOTA_HTTP*/
+    /*IF_ENABLE_PLUGIN_POWERMETER_TYPE_TASMOTA_MQTT*/
     , [12, "Tasmota (mqtt)"]
+    /*ENDIF_ENABLE_PLUGIN_POWERMETER_TYPE_TASMOTA_MQTT*/
+    /*IF_ENABLE_PLUGIN_POWERMETER_TYPE_TASMOTA_OTTELO_TAS_HTTP*/
     , [13, "Tasmota Ottelo mit Tasmota-Scripter (http)"]
+    /*ENDIF_ENABLE_PLUGIN_POWERMETER_TYPE_TASMOTA_OTTELO_TAS_HTTP*/
+    /*IF_ENABLE_PLUGIN_POWERMETER_TYPE_TASMOTA_OTTELO_TAS_MQTT*/
     , [14, "Tasmota Ottelo mit Tasmota-Scripter (mqtt)"]
+    /*ENDIF_ENABLE_PLUGIN_POWERMETER_TYPE_TASMOTA_OTTELO_TAS_MQTT*/
+    /*IF_ENABLE_PLUGIN_POWERMETER_TYPE_TASMOTA_OTTELO_TC_HTTP*/
     , [15, "Tasmota Ottelo mit TinyC VM (http)"]
+    /*ENDIF_ENABLE_PLUGIN_POWERMETER_TYPE_TASMOTA_OTTELO_TC_HTTP*/
+    /*IF_ENABLE_PLUGIN_POWERMETER_TYPE_TASMOTA_OTTELO_TC_MQTT*/
     , [16, "Tasmota Ottelo mit TinyC VM (mqtt)"]
-    /*ENDIF_ENABLE_PLUGIN_POWERMETER_TYPE_TASMOTA*/
-    /*IF_ENABLE_PLUGIN_POWERMETER_TYPE_TIBBER*/
+    /*ENDIF_ENABLE_PLUGIN_POWERMETER_TYPE_TASMOTA_OTTELO_TC_MQTT*/
+    /*IF_ENABLE_PLUGIN_POWERMETER_TYPE_TIBBER_HTTP*/
     , [21, "Tibber (http)"]
-    /*ENDIF_ENABLE_PLUGIN_POWERMETER_TYPE_TIBBER*/
-    /*IF_ENABLE_PLUGIN_POWERMETER_TYPE_SHRDZM*/
+    /*ENDIF_ENABLE_PLUGIN_POWERMETER_TYPE_TIBBER_HTTP*/
+    /*IF_ENABLE_PLUGIN_POWERMETER_TYPE_SHRDZM_HTTP*/
     , [22, "Shrdzm (http)"]
-    /*ENDIF_ENABLE_PLUGIN_POWERMETER_TYPE_SHRDZM*/
+    /*ENDIF_ENABLE_PLUGIN_POWERMETER_TYPE_SHRDZM_HTTP*/
+    /*IF_ENABLE_PLUGIN_POWERMETER_TYPE_ECOTRACKER_HTTP*/
     , [23, "Ecotracker (http)"]
+    /*ENDIF_ENABLE_PLUGIN_POWERMETER_TYPE_ECOTRACKER_HTTP*/
+    /*IF_ENABLE_PLUGIN_POWERMETER_TYPE_USERDEFINED_MQTT*/
     , [240, "Userdefined (mqtt)"]
+    /*ENDIF_ENABLE_PLUGIN_POWERMETER_TYPE_USERDEFINED_MQTT*/
+    /*IF_ENABLE_PLUGIN_POWERMETER_TYPE_USERDEFINED_JSON_HTTP*/
     , [241, "Userdefined Json (http)"]
+    /*ENDIF_ENABLE_PLUGIN_POWERMETER_TYPE_USERDEFINED_JSON_HTTP*/
+    /*IF_ENABLE_PLUGIN_POWERMETER_TYPE_USERDEFINED_JSON_MQTT*/
     , [242, "Userdefined Json (mqtt)"]
+    /*ENDIF_ENABLE_PLUGIN_POWERMETER_TYPE_USERDEFINED_JSON_MQTT*/
 ]
 
 const pmFields = [
@@ -44,7 +72,8 @@ const pmFields = [
     { key: "topic", id: "pmCfg_topic", label: "{#PM_CFG_TOPIC}", type: "text", attrs: { maxlength: "200" }, into: "cfg" },
     { key: "user", id: "pmCfg_user", label: "{#PM_CFG_USER}", type: "text", into: "cfg" },
     { key: "pass", id: "pmCfg_pass", label: "{#PM_CFG_PASS}", type: "password", placeholder: "{#PWD_UNCHANGED}", into: "cfg" },
-    { key: "node_id", id: "pmCfg_nodeid", label: "{#PM_CFG_NODE_ID}", type: "number", attrs: { class: null, min: 0, step: 1 }, into: "cfg" }
+    { key: "node_id", id: "pmCfg_nodeid", label: "{#PM_CFG_NODE_ID}", type: "number", attrs: { class: null, min: 0, step: 1 }, into: "cfg" },
+    { kex: "script_id", id: "pmCfg_scriptid", label: "{#PM_CFG_SCRIPT_ID}", type: "text", into: "cfg" }
 ]
 
 const pmList = new CfgList({
@@ -83,18 +112,19 @@ function hidePmCfgs(e) {
         }
     }
 
-    const opts = ["pmCfg_url", "pmCfg_topic", "pmCfg_user", "pmCfg_pass", "pmCfg_nodeid"]
+    const opts = ["pmCfg_url", "pmCfg_topic", "pmCfg_user", "pmCfg_pass", "pmCfg_nodeid", "pmCfg_scriptid"]
 
     const pmMap = new Map([
-        // [1, 0, 0, 0, 0] => default
-        [0, [0, 0, 0, 0, 0]], // None
-        [2, [0, 1, 0, 0, 0]],
-        [4, [0, 1, 0, 0, 0]],
-        [6, [0, 1, 0, 0, 0]],
-        [12, [0, 1, 0, 0, 0]],
-        [14, [0, 1, 0, 0, 0]],
-        [16, [0, 1, 0, 0, 0]],
-        [21, [1, 1, 1, 1, 1]]
+        // [1, 0, 0, 0, 0, 0] => default
+        [0, [0, 0, 0, 0, 0, 0]], // None
+        [2, [0, 1, 0, 0, 0, 0]],
+        [4, [0, 1, 0, 0, 0, 0]],
+        [5, [1, 0, 0, 0, 0, 1]],
+        [6, [0, 1, 0, 0, 0, 0]],
+        [12, [0, 1, 0, 0, 0, 0]],
+        [14, [0, 1, 0, 0, 0, 0]],
+        [16, [0, 1, 0, 0, 0, 0]],
+        [21, [1, 1, 1, 1, 1, 0]]
     ])
 
     change(pmMap, opts, e.value)

@@ -174,3 +174,250 @@ wenn die Summe der Fehlerzähler 3
 
 Qualität des Powermeters =
 
+
+
+{
+    "id": 0,
+    "pos": 0,
+    "enabled": true,
+    "name": "Shelly 3EM (http)",
+    "properties": {
+        "type": 1,
+        "refresh": 1,
+        "url": "172.16.16.32"
+    }
+},
+{
+    "id": 1,
+    "pos": 1,
+    "enabled": true,
+    "name": = "Shelly 3EM (mqtt)",
+    "properties": {
+        "type": 2,
+        "topic": "shellies/shellyem3-244CAB436014"
+    }
+},
+{
+    "id": 2,
+    "pos": 2,
+    "enabled": true,
+    "name": = "Shelly Pro 3EM (http)",
+    "properties": {
+        "type": 3,
+        "refresh": 1,
+        "url": "172.16.15.30"
+    }
+},
+{
+    "id": 3,
+    "pos": 3,
+    "enabled": true,
+    "name": = "Shelly Pro 3EM (mqtt)",
+    "properties": {
+        "type": 4,
+        "topic": "shellies/shellypro3em-ece334edd4e4"
+    }
+},
+{
+    "id": 4,
+    "pos": 4,
+    "enabled": true,
+    "name": = "Shelly Pro 3EM (script-http)",
+    "properties": {
+        "type": 5,
+        "refresh": 1,
+        "url": ""
+    }
+},
+{
+    "id": 5,
+    "pos": 5,
+    "enabled": true,
+    "name": = "Shelly Pro 3EM (script-mqtt)",
+    "properties": {
+        "type": 6,
+        "topic": "",
+        "jsonPathPowerSum": "",
+        "jsonPathPowerL1": "",
+        "jsonPathPowerL2": "",
+        "jsonPathPowerL3": "",
+        "jsonPathConsum": "",
+        "jsonPathDeliver": ""
+    }
+},
+{
+    "id": 6,
+    "pos": 6,
+    "enabled": true,
+    "name": = "Tasmota (http)",
+    "properties": {
+        "type": 7,
+        "refresh": 1,
+        "url": "172.16.16.42"
+    }
+},
+{
+    "id": 7,
+    "pos": 7,
+    "enabled": true,
+    "name": = "Tasmota (mqtt)",
+    "properties": {
+        "type": 8,
+        "url":
+        "jsonPathPowerSum":
+        "jsonPathPowerL1":
+        "jsonPathPowerL2":
+        "jsonPathPowerL3":
+        "jsonPathConsum":
+        "jsonPathDeliver":
+        "user":
+        "pass":
+        "cred":
+    }
+},
+{
+    "id": 8,
+    "pos": 8,
+    "enabled": true,
+    "name": = "Tasmota Ottelo scripter (http)",
+    "properties": {
+        "type": 9,
+        "refresh": 1,
+        "url": "i3m5texd8aaoa13x.myfritz.net:25685"
+    }
+},
+{
+    "id": 9,
+    "pos": 9,
+    "enabled": true,
+    "name": = "Tasmota Ottelo scripter (mqtt)",
+    "properties": {
+        "type": 10
+        "url":
+        "jsonPathPowerSum":
+        "jsonPathPowerL1":
+        "jsonPathPowerL2":
+        "jsonPathPowerL3":
+        "jsonPathConsum":
+        "jsonPathDeliver":
+        "user":
+        "pass":
+        "cred":
+    }
+},
+{
+    "id": 10,
+    "pos": 10,
+    "enabled": true,
+    "name": = "Tasmota Ottelo tinyc (http)",
+    "properties": {
+        "type": 11
+        "refresh": 1
+        "url":
+    }
+},
+{
+    "id": 11,
+    "pos": 11,
+    "enabled": true,
+    "name": = "Tasmota Ottelo tinyc (mqtt)",
+    "properties": {
+        "type": 12
+        "url":
+        "jsonPathPowerSum":
+        "jsonPathPowerL1":
+        "jsonPathPowerL2":
+        "jsonPathPowerL3":
+        "jsonPathConsum":
+        "jsonPathDeliver":
+        "user":
+        "pass":
+        "cred":
+    }
+},
+{
+    "id": 12,
+    "pos": 12,
+    "enabled": true,
+    "name": = "Tibber sml (http)",
+    "properties": {
+        "type": 13,
+        "refresh": 3,
+        "url": "riker.dnshome.de:27000"
+    }
+},
+{
+    "id": 13,
+    "pos": 13,
+    "enabled": true,
+    "name": = "Tibber json (http)",
+    "properties": {
+        "type": 14
+        "refresh": 3
+        "url":
+    }
+},
+{
+    "id": 14,
+    "pos": 14,
+    "enabled": true,
+    "name": = "Shrdzm (http)",
+    "properties": {
+        "type": 15
+        "refresh": 1
+        "url":
+    }
+},
+{
+    "id": 15,
+    "pos": 15,
+    "enabled": true,
+    "name": = "Ecotracker (http)",
+    "properties": {
+        "type": 16,
+        "refresh": 1,
+        "url": "3rj3zdu1n8bad7yy.myfritz.net:25685"
+    }
+},
+{
+    "id": 252,
+    "pos": 252,
+    "enabled": true,
+    "name": = "Userdefined (http)",
+    "properties": {
+        "type": 253,
+        "refresh": 1,
+        "url": ""
+    }
+},
+{
+    "id": 253,
+    "pos": 253,
+    "enabled": true,
+    "name": = "Userdefined (mqtt)",
+    "properties": {
+        "type": 254,
+        "topicPowerSum": "shellies/shellyem3-244CAB436014/emeter/0/power",
+        "topicPowerL1": "shellies/shellyem3-244CAB436014/emeter/0/power",
+        "topicPowerL2": "shellies/shellyem3-244CAB436014/emeter/1/power",
+        "topicPowerL3": "shellies/shellyem3-244CAB436014/emeter/2/power",
+        "topicConsum": "shellies/shellyem3-244CAB436014/emeter/0/total_act",
+        "topicDeliver": "shellies/shellyem3-244CAB436014/emeter/0/total_act_returned"
+    }
+},
+{
+    "id": 254,
+    "pos": 254,
+    "enabled": true,
+    "name": = "Userdefined json (mqtt)",
+    "properties": {
+        "type": 254,
+        "topic": "shellies/shellypro3em-ece334edd4e4/status/em:0",
+        "jsonPathPowerSum": "total_act_power",
+        "jsonPathPowerL1": "a_act_power",
+        "jsonPathPowerL2": "b_act_power",
+        "jsonPathPowerL3": "c_act_power",
+        "jsonPathConsum": "total_act",
+        "jsonPathDeliver": "total_act_ret"
+    }
+}

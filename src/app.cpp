@@ -48,7 +48,7 @@ app::app()
     , mHistory {this, &mSys,
                 [this](HistoryData::StorageType type) { historyEventListener(static_cast<uint8_t>(type)); }}
 #endif
-#if defined(ENABLE_PLUGIN_ZEROEXPORT) && defined(ENABLE_MQTT)
+#if defined(ENABLE_PLUGIN_ZEROEXPORT)
     , zeroExport {this, &mSys}
 #endif
 #if defined(ENABLE_PLUGIN_POWERMETER)
@@ -82,7 +82,7 @@ app::app()
     mSettings.cfg.consumer.setConsumer(&this->consumer);
 #endif
 
-#if defined(ENABLE_PLUGIN_ZEROEXPORT) && defined(ENABLE_MQTT)
+#if defined(ENABLE_PLUGIN_ZEROEXPORT)
     mSettings.cfg.zeroExport.setZeroExport(&this->zeroExport);
 #endif
 
@@ -241,7 +241,7 @@ void app::setup() {
             mConfig->dtu.alarmFilterCount,
 #if defined(ENABLE_PLUGIN_ZEROEXPORT) || defined(ENABLE_MQTT)
             [this](Inverter* iv) {
-    #if defined(ENABLE_PLUGIN_ZEROEXPORT) && defined(ENABLE_MQTT)
+    #if defined(ENABLE_PLUGIN_ZEROEXPORT)
                 zeroExport.eventAckSetLimit(iv);
     #endif /*ENABLE_PLUGIN_ZEROEXPORT*/
     #if defined(ENABLE_MQTT)
@@ -252,12 +252,12 @@ void app::setup() {
 #else
             nullptr,
 #endif /*ENABLE_PLUGIN_ZEROEXPORT || ENABLE_MQTT*/
-#if defined(ENABLE_PLUGIN_ZEROEXPORT) && defined(ENABLE_MQTT)
+#if defined(ENABLE_PLUGIN_ZEROEXPORT)
             [this](Inverter* iv) { zeroExport.eventAckSetPower(iv); },
 #else
             nullptr,
 #endif /*ENABLE_PLUGIN_ZEROEXPORT*/
-#if defined(ENABLE_PLUGIN_ZEROEXPORT) && defined(ENABLE_MQTT)
+#if defined(ENABLE_PLUGIN_ZEROEXPORT)
             [this](Inverter* iv) { zeroExport.eventAckSetReboot(iv); }
 #else
             nullptr
@@ -369,12 +369,16 @@ void app::setup() {
     });
 #endif /*ENABLE_PLUGIN_CONSUMER*/
 
-#if defined(ENABLE_PLUGIN_ZEROEXPORT) && defined(ENABLE_MQTT)
+#if defined(ENABLE_PLUGIN_ZEROEXPORT)
     registerComponent(&this->zeroExport, [this]() {
-        zeroExport.setup(&mConfig->zeroExport, &this->powermeter, &this->battery, mConfig->mqtt.topic, &mMqtt);
+    #if defined(ENABLE_MQTT)
+        this->zeroExport.setup(&mConfig->zeroExport, mConfig->mqtt.topic, &mMqtt);
         this->mqttMessageListeners.push_back([this](const std::string& topic, const std::string& payload) {
             return this->zeroExport.onMqttMessage(topic, payload);
         });
+    #else
+        this->zeroExport.setup(&mConfig->zeroExport);
+    #endif
     });
 #endif /*ENABLE_PLUGIN_ZEROEXPORT*/
 
@@ -577,7 +581,7 @@ void app::tickMidnight(void) {
         }
     });
 
-#if defined(ENABLE_PLUGIN_ZEROEXPORT) && defined(ENABLE_MQTT)
+#if defined(ENABLE_PLUGIN_ZEROEXPORT)
     zeroExport.tickMidnight();
 #endif /*defined(ENABLE_PLUGIN_ZEROEXPORT)*/
 }
@@ -585,7 +589,7 @@ void app::tickMidnight(void) {
 WebDependencies app::createWebDependencies() {
     WebDependencies dependencies;
 
-    #if defined(ENABLE_PLUGIN_ZEROEXPORT) && defined(ENABLE_MQTT)
+    #if defined(ENABLE_PLUGIN_ZEROEXPORT)
     dependencies.zeroExport = &this->zeroExport;
     #endif
 
@@ -593,7 +597,7 @@ WebDependencies app::createWebDependencies() {
     dependencies.powermeter = &this->powermeter;
     #endif
 
-    #if defined(ENABLE_PLUGIN_CONSUMER) && defined(ENABLE_MQTT)
+    #if defined(ENABLE_PLUGIN_CONSUMER)
     dependencies.consumer = &this->consumer;
     #endif
 

@@ -112,7 +112,7 @@ void SettingPowermeter::fromJson(JsonObject obj, bool fromFile) {
                     // General
                     getVal<bool>(objCfg, "enabled", &cfg->enabled);
                     getString(objCfg, "name", cfg->name);
-                    // Properties
+                     // Properties
                     getVal<uint8_t>(objCfg, "type", (uint8_t*)(&cfg->type));
                     getVal<uint8_t>(objCfg, "refresh", (uint8_t*)(&cfg->refresh));
                     if(!objCfg["cfg"].isNull()) {

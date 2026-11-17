@@ -3,79 +3,75 @@
 // Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
 //-----------------------------------------------------------------------------
 
-#if defined(ENABLE_PLUGIN_ZEROEXPORT) && defined(ENABLE_MQTT)
+#if defined(ENABLE_PLUGIN_ZEROEXPORT)
 
-#include "config/plugins/zeroExport/SettingZeroExport.h"
-#include "plugins/zeroExport/ZeroExport.h"
-#include "plugins/zeroExport/ZeroExport_Cfg.h"
+    #include "config/plugins/zeroExport/SettingZeroExport.h"
+    #include "plugins/zeroExport/ZeroExport.h"
+    #include "plugins/zeroExport/ZeroExport_Cfg.h"
 
 SettingZeroExport::SettingZeroExport()
     : enabled {false}
-    , sleep {}
-    // , log_over_webserial {}
-    // , log_over_mqtt {}
-    , debug {}
-{}
+    , sleep {} // , log_over_webserial {}
+               // , log_over_mqtt {}
+    , debug {} {}
 
 const char* SettingZeroExport::getKey() {
     constexpr static const char* const key = "ze";
     return key;
 }
 
-SettingChanges::SettingChange SettingZeroExport::getChangeFlag() const {
-    return SettingChange::ZeroExport;
-}
+SettingChanges::SettingChange SettingZeroExport::getChangeFlag() const { return SettingChange::ZeroExport; }
 
 void SettingZeroExport::toJson(JsonObject obj, bool includePassword) {
     obj["enabled"] = this->enabled;
     // obj["log_over_webserial"] = this->log_over_webserial;
     // obj["log_over_mqtt"] = this->log_over_mqtt;
-    obj["debug"] = this->debug;
+    obj["debug"]     = this->debug;
     JsonArray grpArr = obj["groups"].to<JsonArray>();
-    if(nullptr != this->ze) {
+    if (nullptr != this->ze) {
         ze->sortBy(&ZeroExport_Cfg::pos);
         uint8_t pos = 0;
         ze->forEachCfg([grpArr, &pos](ZeroExport_Cfg& grp) {
             JsonObject objCfg = grpArr.add<JsonObject>();
 
             // General
-            objCfg["id"] = grp.id;
-            objCfg["pos"] = pos++;
+            objCfg["id"]      = grp.id;
+            objCfg["pos"]     = pos++;
             objCfg["enabled"] = grp.enabled;
-            objCfg["name"] = grp.name;
+            objCfg["name"]    = grp.name;
 
             // Powermeter
-            objCfg["pmId"] = grp.pmId;
-            objCfg["pmTarget"] = (uint8_t)grp.pmTarget;
-            objCfg["pmValues"] = grp.pmValues;
+            objCfg["pmId"]       = grp.pmId;
+            objCfg["pmTarget"]   = (uint8_t)grp.pmTarget;
+            objCfg["pmValues"]   = grp.pmValues;
             objCfg["pmFunction"] = (uint8_t)grp.pmFunction;
 
             // Inverters
             JsonArray ivArr = objCfg["inverters"].to<JsonArray>();
-            uint8_t posIv = 0;
+            uint8_t posIv   = 0;
             grp.loopThroughInverters([ivArr, &posIv](ZeroExport_Cfg_Inverter* iv) {
-                JsonObject oi = ivArr.add<JsonObject>();
-                oi["id"] = iv->id;
-                oi["pos"] = posIv++;
-                oi["enabled"] = iv->enabled;
-                oi["powerMin"] = iv->powerMin;
-                oi["powerMax"] = iv->powerMax;
-                oi["turnOff"] = iv->turnOff;
-                oi["invPmTarget"] = (uint8_t)iv->invPmTarget;
+                JsonObject oi        = ivArr.add<JsonObject>();
+                oi["id"]             = iv->id;
+                oi["pos"]            = posIv++;
+                oi["enabled"]        = iv->enabled;
+                oi["powerMin"]       = iv->powerMin;
+                oi["powerMax"]       = iv->powerMax;
+                oi["turnOff"]        = iv->turnOff;
+                oi["invPmTarget"]    = (uint8_t)iv->invPmTarget;
                 oi["invPmNewValues"] = iv->invPmNewValues;
-                oi["invPmGetPower"] = (uint8_t)iv->invPmGetPower;
+                oi["invPmGetPower"]  = (uint8_t)iv->invPmGetPower;
                 return true; // continue forEachCfg
             });
 
             // Battery
             objCfg["batEnabled"] = grp.batEnabled;
-            objCfg["batId"] = (uint8_t)grp.batId;
+            objCfg["batId"]      = (uint8_t)grp.batId;
 
             // Advanced
-            objCfg["setPoint"] = grp.setPoint;
-            objCfg["minimum"] = grp.minimum;
+            objCfg["setPoint"]       = grp.setPoint;
+            objCfg["minimum"]        = grp.minimum;
             objCfg["powerTolerance"] = grp.powerTolerance;
-            objCfg["powerMax"] = grp.powerMax;
+            objCfg["powerMax"]       = grp.powerMax;
 
             // PID controller
             objCfg["Kp"] = grp.Kp;
@@ -97,23 +93,23 @@ void SettingZeroExport::fromJson(JsonObject obj, bool fromFile) {
     getVal<bool>(obj, "debug", &this->debug);
     if (!obj["groups"].isNull()) {
         int8_t pos = -2;
-        for(uint8_t i = 0; i < obj["groups"].size(); i++) {
+        for (uint8_t i = 0; i < obj["groups"].size(); i++) {
             JsonObject grpObj = obj["groups"][i];
-            uint8_t id = 255;
+            uint8_t id        = 255;
             getVal<uint8_t>(grpObj, "id", &id);
             getVal<int8_t>(grpObj, "pos", &pos);
 
             ZeroExport_Cfg* oldCfg = this->ze->findCfgById(id);
 
-            if(-1 == pos) {
-                if(oldCfg != nullptr)
+            if (-1 == pos) {
+                if (oldCfg != nullptr)
                     this->ze->removeCfg(oldCfg);
             } else {
                 bool modified = true; // needed if config is read from LittleFS
                 getVal<bool>(grpObj, "modified", &modified);
 
-                if(modified) {
-                    if(255 == id)
+                if (modified) {
+                    if (255 == id)
                         id = this->ze->getNextId();
 
                     // Create a new temporary configuration
@@ -133,16 +129,16 @@ void SettingZeroExport::fromJson(JsonObject obj, bool fromFile) {
                     // Inverters
                     grp->clearInverters(); // hard but effective ;-)
                     if (!grpObj["inverters"].isNull()) {
-                        for(uint8_t j = 0; j < grpObj["inverters"].size(); j++) {
+                        for (uint8_t j = 0; j < grpObj["inverters"].size(); j++) {
                             JsonObject ivObj = grpObj["inverters"][j];
-                            uint8_t idIv = grp->getNumberOfInverters();
-                            int8_t posIv = -2;
-                            if(!ivObj["id"].isNull())
+                            uint8_t idIv     = grp->getNumberOfInverters();
+                            int8_t posIv     = -2;
+                            if (!ivObj["id"].isNull())
                                 getVal<uint8_t>(ivObj, "id", &idIv);
                             ZeroExport_Cfg_Inverter* iv = grp->addInverter(idIv);
                             getVal<int8_t>(ivObj, "pos", &posIv);
 
-                            if(-1 == posIv)
+                            if (-1 == posIv)
                                 grp->removeInverter(iv);
                             else {
                                 iv->pos = posIv;

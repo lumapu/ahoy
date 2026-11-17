@@ -17,6 +17,12 @@ namespace jsonHelper {
     float parseExpression(JsonDocument& jsonDoc, const std::string& expr, int& index);
 
     std::string trim(const std::string& s);
+
+    bool  getValueFromJson(JsonDocument& jsonDoc, const std::string& path, float& value);
+    float parseFactor(JsonDocument& jsonDoc, const std::string& expr, int& index, bool& ok);
+    float parseTerm(JsonDocument& jsonDoc, const std::string& expr, int& index, bool& ok);
+    float parseExpression(JsonDocument& jsonDoc, const std::string& expr, int& index, bool& ok);
+    bool  evaluateJsonExpression(JsonDocument& jsonDoc, const std::string& expr, float& result);
 }
 
 #endif /*__JSONHELPER_HPP__*/

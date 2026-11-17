@@ -9,6 +9,11 @@
 
 #include <algorithm>
 #include <cstring>
+#include <map>
+#include <string>
+#include <variant>
+#include <sstream>
+#include <iomanip>
 
 #include "plugins/powermeter/PowermeterCfg.hpp"
 
@@ -23,14 +28,23 @@ PowermeterCfg::PowermeterCfg(uint8_t id)
 
     , name {""}
 
-    , state {state_t::NONE}
+    , properties {""}
+    , values {}
+
+    , state {Powermeter_State::NONE}
+    , nextState {Powermeter_State::NONE}
     , errorState {0}
     , previousTsp {0}
     , wait {0}
+    , nextWait{0}
 
-    , type {PowermeterType::None}
+    , type {Powermeter_Type::NONE}
     , refresh {5}
+    , lastRun {0}
+
     , config {}
+
+    , url {}
 
     , powerSum {0}
     , powerL1 {0}
@@ -40,10 +54,8 @@ PowermeterCfg::PowermeterCfg(uint8_t id)
     , consum {0}
     , deliver {0}
 
-    , error {0}
-{
-}
-
+    , error {0} //
+{}
 
 
 #endif /*ENABLE_PLUGIN_POWERMETER*/
