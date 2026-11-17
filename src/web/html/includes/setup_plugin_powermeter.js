@@ -73,7 +73,7 @@ const pmFields = [
     { key: "user", id: "pmCfg_user", label: "{#PM_CFG_USER}", type: "text", into: "cfg" },
     { key: "pass", id: "pmCfg_pass", label: "{#PM_CFG_PASS}", type: "password", placeholder: "{#PWD_UNCHANGED}", into: "cfg" },
     { key: "node_id", id: "pmCfg_nodeid", label: "{#PM_CFG_NODE_ID}", type: "number", attrs: { class: null, min: 0, step: 1 }, into: "cfg" },
-    { kex: "script_id", id: "pmCfg_scriptid", label: "{#PM_CFG_SCRIPT_ID}", type: "text", into: "cfg" }
+    { key: "script_id", id: "pmCfg_scriptid", label: "{#PM_CFG_SCRIPT_ID}", type: "text", into: "cfg" }
 ]
 
 const pmList = new CfgList({
@@ -124,7 +124,8 @@ function hidePmCfgs(e) {
         [12, [0, 1, 0, 0, 0, 0]],
         [14, [0, 1, 0, 0, 0, 0]],
         [16, [0, 1, 0, 0, 0, 0]],
-        [21, [1, 1, 1, 1, 1, 0]]
+        [21, [1, 0, 1, 1, 1, 0]], // fqdn + user + pass + node_id
+        [22, [1, 0, 1, 1, 0, 0]] // fqdn + user + pass
     ])
 
     change(pmMap, opts, e.value)
