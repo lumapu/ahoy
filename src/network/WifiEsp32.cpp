@@ -16,6 +16,8 @@ WifiEsp32::WifiEsp32()
 }
 
 void WifiEsp32::begin() {
+    if(this->rebootPending.load())
+        return;
     if(!this->wifiWasConnected) // enable wifi AP only if there was no connection to STA since boot
         this->ap.enable();
 
