@@ -255,7 +255,8 @@ uint32_t Powermeter::loop() {
                     });
 
                 pmCfg.nextState = Powermeter_State::WAIT_FOR_RESPONSE;
-                pmCfg.nextWait  = pmCfg.refresh;
+                if (pmCfg.httpRequestId > 0)
+                    pmCfg.nextWait = pmCfg.refresh;
                 if (pmCfg.nextWait < minWaitTime) {
                     pmCfg.nextWait = minWaitTime;
                 }
