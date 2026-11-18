@@ -32,7 +32,7 @@
 
 #include "hm/Radio.hpp"
 
-class Inverter : public HmInverterCommunication, AhoyInverterStats {
+class Inverter : public HmInverterCommunication {
     public: /*types*/
         using TxAction = std::pair<HmPacketId, uint8_t>;
         using TxActionPair = std::pair<TxAction, TxAction>;

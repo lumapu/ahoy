@@ -330,7 +330,7 @@ bool Inverter::setDevControlRequest(HmSubControlCmd cmd) {
     } else if((HmSubControlCmd::TurnOn == cmd) && (InverterStatus::Standby == this->status)) {
         this->status = InverterStatus::Off;
     this->firmwareLoaderActive = false;
-        this->activePowerLimit = {0xffff, false};
+        stats.activePowerLimit = {0xffff, false};
         Data.setInverterData(this->index, AhoyLib::InverterCategory::Status, AhoyLib::InverterField::PowerState, static_cast<uint8_t>(this->status), 0);
     } else { // power limit
         if(info.firmwareVersion >= 10112) {
