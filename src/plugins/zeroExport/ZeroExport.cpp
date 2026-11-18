@@ -185,6 +185,58 @@ uint32_t ZeroExport::loop() {
                                           zeCfg.id, (uint8_t)zeCfg.state, zeCfgInv->id,
                                           static_cast<uint16_t>(std::round(zeCfgInv->limitNew)));
     #endif /*ENABLE_PLUGIN_ZEROEXPORT_DIAGNOSTICS*/
+                                // Turn Off
+                                if ((iv->checkProducing()) &&
+                                    ((zeCfgInv->limitNew == zeCfgInv->powerMin) ||
+                                     (zeCfgInv->limitNew == (zeCfgInv->MaxPower / 100 * 2)))) {
+                                    zeCfgInv->countTurnOnOff--;
+                                    if (zeCfgInv->countTurnOnOff < -5) {
+                                        zeCfgInv->countTurnOnOff = 0;
+
+                                        if (this->app->setControlRequest(
+                                                iv, static_cast<uint8_t>(HmSubControlCmd::TurnOff))) {
+                                            zeCfgInv->waitAck = 120;
+                                            zeCfgInv->action  = ZeroExport_Cfg_Inverter_Action::waitForAck;
+                                            Log.debug(DebugPrint::Function::ZeroExport,
+                                                      "loop(): cfg: %d, state: % d, inv: %d, action: doTurnOff -> "
+                                                      "waitForAck ",
+                                                      zeCfg.id, (uint8_t)zeCfg.state, zeCfgInv->id);
+                                        }
+
+                                        // zeCfgInv->waitAck        = 60;
+                                        // zeCfgInv->action         = ZeroExport_Cfg_Inverter_Action::doTurnOff;
+                                        // Log.info(DebugPrint::Function::ZeroExport,
+                                        //          "loop: cfg: %d, state: %d, inv: %d, action : doTurnOff ", zeCfg.id,
+                                        //          (uint8_t)zeCfg.state, zeCfgInv->id);
+                                        break; // break switch zeCfgInv->action
+                                    }
+                                }
+                                // Turn On
+                                if ((!iv->checkProducing()) && (zeCfgInv->limitNew > zeCfgInv->powerMin) &&
+                                    (zeCfgInv->limitNew > (zeCfgInv->MaxPower / 100 * 2))) {
+                                    zeCfgInv->countTurnOnOff++;
+                                    if (zeCfgInv->countTurnOnOff > 5) {
+                                        zeCfgInv->countTurnOnOff = 0;
+
+                                        if (this->app->setControlRequest(
+                                                iv, static_cast<uint8_t>(HmSubControlCmd::TurnOn))) {
+                                            zeCfgInv->waitAck = 120;
+                                            zeCfgInv->action  = ZeroExport_Cfg_Inverter_Action::waitForAck;
+                                            Log.debug(
+                                                DebugPrint::Function::ZeroExport,
+                                                "loop(): cfg: %d, state: %d, inv: %d, action: doTurnOn -> waitForAck",
+                                                zeCfg.id, (uint8_t)zeCfg.state, zeCfgInv->id);
+                                        }
+
+                                        // zeCfgInv->waitAck        = 60;
+                                        // zeCfgInv->action         = ZeroExport_Cfg_Inverter_Action::doTurnOn;
+                                        // Log.info(DebugPrint::Function::ZeroExport,
+                                        //          "loop: cfg: %d, state: %d, inv: %d, action: doTurnOn", zeCfg.id,
+                                        //          (uint8_t)zeCfg.state, zeCfgInv->id);
+                                        break; // break switch zeCfgInv->action
+                                    }
+                                }
+                                // Check Limit
                                 if (zeCfgInv->limitNew == zeCfgInv->limit) {
                                     zeCfgInv->action = ZeroExport_Cfg_Inverter_Action::doNone;
     #ifdef ENABLE_PLUGIN_ZEROEXPORT_DIAGNOSTICS
@@ -196,40 +248,6 @@ uint32_t ZeroExport::loop() {
     #endif                                 /*ENABLE_PLUGIN_ZEROEXPORT_DIAGNOSTICS*/
                                     break; // break switch zeCfgInv->action
                                 }
-                                // Turn Off
-                                //                             // if ((iv->checkProducing()) && ((zeCfgInv->limitNew ==
-                                //                             zeCfgInv->powerMin) ||
-                                //                             // (zeCfgInv->limitNew == (zeCfgInv->MaxPower / 100 *
-                                //                             2)))) {
-                                //                             //     zeCfgInv->countTurnOnOff--;
-                                //                             //     if (zeCfgInv->countTurnOnOff < -5) {
-                                //                             //         zeCfgInv->countTurnOnOff = 0;
-                                //                             //         zeCfgInv->action =
-                                //                             ZeroExport_Cfg_Inverter_Action::doTurnOff;
-                                //                             //         Log.info(DebugPrint::Function::ZeroExport,
-                                //                             "loop: cfg: %d, state: %d, inv:
-                                //                             //         %d, action: doTurnOff", zeCfg.id,
-                                //                             (uint8_t)zeCfg.state, zeCfgInv->id); break;
-                                //                             //         // break switch zeCfgInv->action
-                                //                             //     }
-                                //                             // }
-                                // Turn On
-                                //                             // if ((!iv->checkProducing()) && (zeCfgInv->limitNew >
-                                //                             zeCfgInv->powerMin) &&
-                                //                             // (zeCfgInv->limitNew > (zeCfgInv->MaxPower / 100 * 2)))
-                                //                             {
-                                //                             //     zeCfgInv->countTurnOnOff++;
-                                //                             //     if (zeCfgInv->countTurnOnOff > 5) {
-                                //                             //         zeCfgInv->countTurnOnOff = 0;
-                                //                             //         zeCfgInv->action =
-                                //                             ZeroExport_Cfg_Inverter_Action::doTurnOn;
-                                //                             //         Log.info(DebugPrint::Function::ZeroExport,
-                                //                             "loop: cfg: %d, state: %d, inv:
-                                //                             //         %d, action: doTurnOn", zeCfg.id,
-                                //                             (uint8_t)zeCfg.state, zeCfgInv->id); break;
-                                //                             //         // break switch zeCfgInv->action
-                                //                             //     }
-                                //                             // }
                                 // Set Limit
                                 iv->powerLimitSetPoint = {static_cast<uint16_t>(std::round(zeCfgInv->limitNew * 10.0)),
                                                           AbsolutNonPersistent};
@@ -237,12 +255,11 @@ uint32_t ZeroExport::loop() {
                                         iv, static_cast<uint8_t>(HmSubControlCmd::ActivePowerContr))) {
                                     zeCfgInv->waitAck = 60;
                                     zeCfgInv->action  = ZeroExport_Cfg_Inverter_Action::waitForAck;
-                                    Log.debug(
-                                        DebugPrint::Function::ZeroExport,
-                                        "ze: loop: cfg: %d, state: %d, inv: %d, action: doActivePowerContr (% dW) "
-                                        "-> waitForAck",
-                                        zeCfg.id, (uint8_t)zeCfg.state, zeCfgInv->id,
-                                        static_cast<uint16_t>(std::round(zeCfgInv->limitNew)));
+                                    Log.debug(DebugPrint::Function::ZeroExport,
+                                              "ze: loop: cfg: %d, state: %d, inv: %d, action: doActivePowerContr (%dW) "
+                                              "-> waitForAck",
+                                              zeCfg.id, (uint8_t)zeCfg.state, zeCfgInv->id,
+                                              static_cast<uint16_t>(std::round(zeCfgInv->limitNew)));
                                 }
                                 break; // break switch zeCfgInv->action
                             }
@@ -423,10 +440,7 @@ uint32_t ZeroExport::loop() {
                                     y                  = 0;
                                 } else {
                                     zeCfgInv->limitNew = min;
-                                    y                  = y - (zeCfgInv->limit - min);
-#warning("Dirk")
-// KI behauptet y = y + (zeCfgInv->limit - min);
-// Dirk wills wissen
+                                    y                  = y + (zeCfgInv->limit - min);
                                     // zeCfgInv->limitProzent = 100 / zeCfgInv->MaxPower * min;
                                     zeCfgInv->limitProzent = 0;
                                 }
@@ -1115,14 +1129,14 @@ void ZeroExport::eventPowermeterDataUpdate(const uint8_t index, const Powermeter
         if (zeCfg.pmId != index)
             return true; // continue forEachCfg
 
-        if (InUse[static_cast<int>(field)] != true) {
-            zeCfg.setPower(field, (int16_t)point.value);
-            Log.debug(DebugPrint::Function::ZeroExport, "eventPowermeterUpdate(): cfg: %d, field: %d, value: %d",
-                      zeCfg.id, (uint8_t)field, (int16_t)point.value);
-        } else {
-            Log.error(DebugPrint::Function::ZeroExport,
-                      "eventPowermeterUpdate(): cfg: %d, powermeter already in use, Cfg ignored.", zeCfg.id);
-        }
+        // if (InUse[static_cast<int>(field)] != true) {
+        zeCfg.setPower(field, (int16_t)point.value);
+        //     Log.debug(DebugPrint::Function::ZeroExport, "eventPowermeterUpdate(): cfg: %d, field: %d, value: %d",
+        //               zeCfg.id, (uint8_t)field, (int16_t)point.value);
+        // } else {
+        //     Log.error(DebugPrint::Function::ZeroExport,
+        //               "eventPowermeterUpdate(): cfg: %d, powermeter already in use, Cfg ignored.", zeCfg.id);
+        // }
 
         switch (field) {
             case Powermeter_DataField::PowerL1:

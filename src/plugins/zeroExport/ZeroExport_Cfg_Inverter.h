@@ -6,15 +6,15 @@
 #pragma once
 
 #ifndef __ZEROEXPORT_CFG_INVERTER_HPP__
-#define __ZEROEXPORT_CFG_INVERTER_HPP__
+    #define __ZEROEXPORT_CFG_INVERTER_HPP__
 
-#if defined(ENABLE_PLUGIN_ZEROEXPORT)
+    #if defined(ENABLE_PLUGIN_ZEROEXPORT)
 
-#include <cstdint>
+        #include <cstdint>
 
-#include "plugins/powermeter/Powermeter_Type.h"
-#include "plugins/powermeter/PowermeterCfg.hpp"
-#include "plugins/zeroExport/ZeroExport_Type.h"
+        #include "plugins/powermeter/Powermeter_Type.h"
+        #include "plugins/powermeter/PowermeterCfg.hpp"
+        #include "plugins/zeroExport/ZeroExport_Type.h"
 
 class ZeroExport_Cfg_Inverter {
     public:
@@ -45,6 +45,7 @@ class ZeroExport_Cfg_Inverter {
         uint8_t limitProzent;
         uint16_t limitNew;
         uint8_t waitAck;
+        int8_t countTurnOnOff;
 
         float dcVoltage;
 
@@ -54,6 +55,6 @@ class ZeroExport_Cfg_Inverter {
         uint16_t powerMaxTemperature;
 };
 
-#endif /*ENABLE_PLUGIN_ZEROEXPORT*/
+    #endif /*ENABLE_PLUGIN_ZEROEXPORT*/
 
 #endif /*__ZEROEXPORT_CFG_INVERTER_HPP__*/

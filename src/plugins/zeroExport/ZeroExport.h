@@ -10,7 +10,7 @@
 
     #if defined(ENABLE_PLUGIN_ZEROEXPORT)
 
-    // #define ENABLE_PLUGIN_ZEROEXPORT_DIAGNOSTICS
+    #define ENABLE_PLUGIN_ZEROEXPORT_DIAGNOSTICS
 
         #include <vector>
         #include <memory>
