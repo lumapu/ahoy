@@ -13,11 +13,9 @@ using namespace jsonHelper;
     #include "utils/psram.h"
 
 namespace {
-    // as<std::string>() returns "null" for a missing key and the JSON text for numbers ("1").
-    // Missing keys become an empty string, numbers keep their text (node_id is stored as number).
-    std::string cfgStr(JsonVariantConst v) {
-        return v.isNull() ? std::string() : v.as<std::string>();
-    }
+// as<std::string>() returns "null" for a missing key and the JSON text for numbers ("1").
+// Missing keys become an empty string, numbers keep their text (node_id is stored as number).
+std::string cfgStr(JsonVariantConst v) { return v.isNull() ? std::string() : v.as<std::string>(); }
 } // namespace
 
     #if defined(ENABLE_MQTT)
@@ -168,6 +166,10 @@ uint32_t Powermeter::loop() {
 
             case Powermeter_State::WAIT_FOR_RESPONSE: {
                 Log.error(DebugPrint::Function::Powermeter, "loop(): cfg: %d - Request timeout", pmCfg.id);
+                if (0 != pmCfg.httpRequestId) {
+                    httpQueue->cancel(pmCfg.httpRequestId);
+                    pmCfg.httpRequestId = 0;
+                }
                 pmCfg.nextState = Powermeter_State::FAILED;
                 pmCfg.nextWait  = noWaitTime;
                 break;
@@ -175,7 +177,8 @@ uint32_t Powermeter::loop() {
 
             case Powermeter_State::SEND_REQUEST: {
                 if (this->cfg->debug) {
-                    Log.debug(DebugPrint::Function::Powermeter, "loop(): cfg: %d - url %s", pmCfg.id, pmCfg.url.c_str());
+                    Log.debug(DebugPrint::Function::Powermeter, "loop(): cfg: %d - url %s", pmCfg.id,
+                              pmCfg.url.c_str());
                 }
 
     #warning ("TODO: isNetworkConnected implementieren")
@@ -183,9 +186,15 @@ uint32_t Powermeter::loop() {
     #warning ("TODO: Errorhandling implementieren.")
                 }
 
-                httpQueue->add(
+                pmCfg.httpRequestId = httpQueue->add(
                     pmCfg.url, "", HttpClientQueue::AcceptType::All,
                     [this, pmCfgId, pmCfgGeneration](uint32_t queueId, int returnCode, const std::string& payload) {
+                        if (static_cast<int>(HttpClientQueue::Result::Cancelled) == returnCode) {
+                            Log.debug(DebugPrint::Function::Powermeter, "httpCallback(): cfg %d - request %u cancelled",
+                                      pmCfgId, static_cast<unsigned>(queueId));
+                            return;
+                        }
+
                         PowermeterCfg* pmCfg = findCfgById(pmCfgId);
 
                         if (!pmCfg) {
@@ -201,6 +210,9 @@ uint32_t Powermeter::loop() {
                             // Request -> Timeout
                             return;
                         }
+
+                        if (pmCfg->httpRequestId == queueId)
+                            pmCfg->httpRequestId = 0;
 
     #if defined(ENABLE_PLUGIN_POWERMETER_DIAGNOSTICS)
     // if (this->cfg->debug) {
@@ -317,7 +329,8 @@ uint32_t Powermeter::loop() {
         #warning ("TODO: Shelly_Pro_3EM_ahoyscript_http ... untested")
         #warning ("TODO: Shelly_Pro_3EM_ahoyscript_http ... check fqdn, scriptId")
         #warning ("TODO: Shelly_Pro_3EM_ahoyscript_http ... fqdn, scriptId -> values")
-                        pmCfg.url       = "http://" + cfgStr(pmCfg.config["fqdn"]) + "/script/" + cfgStr(pmCfg.config["script_id"]) + "/ahoy";
+                        pmCfg.url       = "http://" + cfgStr(pmCfg.config["fqdn"]) + "/script/" +
+                                          cfgStr(pmCfg.config["script_id"]) + "/ahoy";
                         pmCfg.nextState = Powermeter_State::SEND_REQUEST;
                         pmCfg.nextWait  = noWaitTime;
                         break;
@@ -374,7 +387,8 @@ uint32_t Powermeter::loop() {
         #warning ("TODO: Tasmota_Ottelo_Tas_http ... untested")
         #warning ("TODO: Tasmota_Ottelo_Tas_http ... check fqdn")
         #warning ("TODO: Tasmota_Ottelo_Tas_http ... fqdn -> values")
-                        pmCfg.url = "http://" + cfgStr(pmCfg.config["fqdn"]) + "/cm?cmnd=script?sml[1];sml[2];sml[3];sml[4];sml[5];sml[6]";
+                        pmCfg.url       = "http://" + cfgStr(pmCfg.config["fqdn"]) +
+                                          "/cm?cmnd=script?sml[1];sml[2];sml[3];sml[4];sml[5];sml[6]";
                         pmCfg.nextState = Powermeter_State::SEND_REQUEST;
                         pmCfg.nextWait  = noWaitTime;
                         break;
@@ -423,10 +437,10 @@ uint32_t Powermeter::loop() {
         #warning ("TODO: Tibber_http ... untested")
         #warning ("TODO: Tibber_http ... check fqdn, nodeId, user, pass")
         #warning ("TODO: Tibber_http ... fqdn, nodeId, user, pass -> values")
-                        std::string fqdn = cfgStr(pmCfg.config["fqdn"]);
+                        std::string fqdn   = cfgStr(pmCfg.config["fqdn"]);
                         std::string nodeId = cfgStr(pmCfg.config["node_id"]);
-                        std::string user = cfgStr(pmCfg.config["user"]);
-                        std::string pass = cfgStr(pmCfg.config["pass"]);
+                        std::string user   = cfgStr(pmCfg.config["user"]);
+                        std::string pass   = cfgStr(pmCfg.config["pass"]);
                         // alt
                         // pmCfg.url = "http://" + user + ":" + pass + "@" + fqdn + "/data.json?node_id=" + nodeId;
                         // version #261-79bc02af
@@ -445,9 +459,9 @@ uint32_t Powermeter::loop() {
                         std::string fqdn = cfgStr(pmCfg.config["fqdn"]);
                         std::string user = cfgStr(pmCfg.config["user"]);
                         std::string pass = cfgStr(pmCfg.config["pass"]);
-                        pmCfg.url       = "http://" + fqdn + "/getLastData?user=" + user + "&password=" + pass;
-                        pmCfg.nextState = Powermeter_State::SEND_REQUEST;
-                        pmCfg.nextWait  = noWaitTime;
+                        pmCfg.url        = "http://" + fqdn + "/getLastData?user=" + user + "&password=" + pass;
+                        pmCfg.nextState  = Powermeter_State::SEND_REQUEST;
+                        pmCfg.nextWait   = noWaitTime;
                         break;
                     }
     #endif /*ENABLE_PLUGIN_POWERMETER_TYPE_SHRDZM_HTTP*/

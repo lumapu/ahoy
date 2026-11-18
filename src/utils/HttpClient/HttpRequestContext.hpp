@@ -6,18 +6,18 @@
 #pragma once
 
 #ifndef __HTTPREQUESTCONTEXT_HPP__
-#define __HTTPREQUESTCONTEXT_HPP__
+    #define __HTTPREQUESTCONTEXT_HPP__
 
-#include <string>
-#include <atomic>
-#include <memory>
+    #include <string>
+    #include <atomic>
+    #include <memory>
 
-#include "utils/HttpClient/http/HttpTypes.hpp"
-#include "utils/HttpClient/http/HttpHeaderParser.hpp"
-#include "utils/HttpClient/http/HttpChunkedDecoder.hpp"
-#include "utils/HttpClient/http/HttpRequestBuilder.hpp"
-#include "utils/HttpClient/platform/ITcpConnection.hpp"
-#include "utils/HttpClient/platform/IOtaFlasher.hpp"
+    #include "utils/HttpClient/http/HttpTypes.hpp"
+    #include "utils/HttpClient/http/HttpHeaderParser.hpp"
+    #include "utils/HttpClient/http/HttpChunkedDecoder.hpp"
+    #include "utils/HttpClient/http/HttpRequestBuilder.hpp"
+    #include "utils/HttpClient/platform/ITcpConnection.hpp"
+    #include "utils/HttpClient/platform/IOtaFlasher.hpp"
 
 class HttpRequestContext {
     public: /* types */
@@ -35,7 +35,7 @@ class HttpRequestContext {
     public:
         HttpRequestContext(std::unique_ptr<ITcpConnection> conn, std::shared_ptr<SlotGuard> slot,
                            HttpClientRequest request, IOtaFlasher* ota = nullptr)
-            : id(nextId++)
+            : id((0 != request.id) ? request.id : nextId++)
             , conn(std::move(conn))
             , connected {false}
             , slot(std::move(slot))
@@ -58,7 +58,8 @@ class HttpRequestContext {
             , otaBytes(0)
             , lastReportedOtaBytes(0)
             , pendingAckBytes {0}
-            , ota(ota) {}
+            , ota(ota)
+            , cancelled {false} {}
 
         virtual ~HttpRequestContext() = default;
 
@@ -295,6 +296,8 @@ class HttpRequestContext {
         uint32_t lastReportedOtaBytes;
         size_t pendingAckBytes;
         IOtaFlasher* ota; // nullable; non-null for OTA requests
+
+        std::atomic<bool> cancelled;
 
         static inline std::atomic<uint32_t> nextId = 0;
 };

@@ -6,35 +6,35 @@
 #pragma once
 
 #ifndef __HTTPCLIENTQUEUE_HPP__
-#define __HTTPCLIENTQUEUE_HPP__
+    #define __HTTPCLIENTQUEUE_HPP__
 
-#include <algorithm>
-#include <vector>
-#include <deque>
-#include <string>
+    #include <algorithm>
+    #include <vector>
+    #include <deque>
+    #include <string>
 
-#include <Arduino.h>
-#include <WiFi.h>
+    #include <Arduino.h>
+    #include <WiFi.h>
 
-#include <freertos/timers.h>
+    #include <freertos/timers.h>
 
-#include "core/Component.hpp"
-#include "utils/SemaphoreLock.hpp"
-#include "utils/DebugPrint.hpp"
+    #include "core/Component.hpp"
+    #include "utils/SemaphoreLock.hpp"
+    #include "utils/DebugPrint.hpp"
 
-#include "utils/HttpClient/HttpRequestContext.hpp"
-#include "utils/HttpClient/http/HttpUrlParser.hpp"
-#include "utils/HttpClient/http/HttpRequestBuilder.hpp"
-#include "utils/HttpClient/platform/ITimer.hpp"
-#include "utils/HttpClient/platform/IDnsResolver.hpp"
-#include "utils/HttpClient/platform/IOtaFlasher.hpp"
-#include "utils/HttpClient/platform/esp32/AsyncTcpConnection.hpp"
-#include "utils/HttpClient/platform/esp32/EspOtaFlasher.hpp"
+    #include "utils/HttpClient/HttpRequestContext.hpp"
+    #include "utils/HttpClient/http/HttpUrlParser.hpp"
+    #include "utils/HttpClient/http/HttpRequestBuilder.hpp"
+    #include "utils/HttpClient/platform/ITimer.hpp"
+    #include "utils/HttpClient/platform/IDnsResolver.hpp"
+    #include "utils/HttpClient/platform/IOtaFlasher.hpp"
+    #include "utils/HttpClient/platform/esp32/AsyncTcpConnection.hpp"
+    #include "utils/HttpClient/platform/esp32/EspOtaFlasher.hpp"
 
 // @todo: add counters for statistics (requests, failures, timeouts, etc.)
 
 class HttpClientQueue : public Component, public std::enable_shared_from_this<HttpClientQueue> {
-    public: // types
+    public:                                                      // types
         static constexpr TickType_t MutexTimeout         = 2000; // ms
         static constexpr TickType_t MutexTimeoutLoop     = 500;  // ms
         static constexpr uint16_t FailedClientRetainTime = 1500; // ms: keep conn alive after close
@@ -43,6 +43,13 @@ class HttpClientQueue : public Component, public std::enable_shared_from_this<Ht
         using AcceptType   = HttpClientRequest::AcceptType;
         using RequestState = HttpRequestContext::RequestState;
 
+        enum class Result : int {
+            Error      = -1, // connection error, timeout, network down
+            Incomplete = -2, // connection closed before the response was complete
+            OtaFailed  = -3, // OTA only
+            Cancelled  = -4  // request was cancelled with cancel()
+        };
+
     private:
         struct PrivateTag {}; // prevents direct construction; use create()
         struct DITag {};      // for DI constructor
@@ -50,6 +57,7 @@ class HttpClientQueue : public Component, public std::enable_shared_from_this<Ht
     public:
         HttpClientQueue(PrivateTag)
             : Component {Type::HttpQueue}
+            , nextRequestId {1}
             , networkConnected {false}
             , remainingSlots {CONFIG_LWIP_MAX_ACTIVE_TCP}
             , otaExclusive {false} //
@@ -61,6 +69,7 @@ class HttpClientQueue : public Component, public std::enable_shared_from_this<Ht
         // Testable constructor: inject platform dependencies.
         HttpClientQueue(DITag, ITimer& timer, IDnsResolver& dns, IOtaFlasher* ota = nullptr)
             : Component {Type::HttpQueue}
+            , nextRequestId {1}
             , networkConnected {false}
             , remainingSlots {CONFIG_LWIP_MAX_ACTIVE_TCP}
             , otaExclusive {false}
@@ -89,6 +98,8 @@ class HttpClientQueue : public Component, public std::enable_shared_from_this<Ht
                 if (lock) {
                     if (!requestQueue.empty())
                         std::swap(localQueue, requestQueue);
+                    if (!cancelRequests.empty())
+                        std::swap(localCancel, cancelRequests);
                 }
             }
 
@@ -110,6 +121,18 @@ class HttpClientQueue : public Component, public std::enable_shared_from_this<Ht
                     if (ctx && ctx->state.load() == RequestState::Running) {
                         ctx->finalize.store(false);
                         ctx->state.store(RequestState::Closing);
+                    }
+                }
+            }
+
+            if (!localCancel.empty()) {
+                for (const auto& ctx : activeRequests) {
+                    if (ctx && ctx->state.load() == RequestState::Running && isCancelled(ctx->id)) {
+                        ctx->cancelled.store(true);
+                        ctx->finalize.store(false); // a complete but not yet delivered response is dropped
+                        ctx->state.store(RequestState::Closing);
+                        Log.debug(DebugPrint::Function::HttpQueue, "request %u cancelled",
+                                  static_cast<unsigned>(ctx->id));
                     }
                 }
             }
@@ -147,7 +170,9 @@ class HttpClientQueue : public Component, public std::enable_shared_from_this<Ht
 
                     if (ctx->state.exchange(RequestState::Done) != RequestState::Done) {
                         std::string payload = "";
-                        ctx->request.callback(ctx->id, -1, payload); // error occurred
+                        const Result result = ctx->cancelled.load() ? Result::Cancelled : Result::Error;
+                        ctx->request.callback(ctx->id, static_cast<int>(result),
+                                              payload); // error occurred or cancelled
                     }
 
                     if (ctx->conn)
@@ -189,7 +214,7 @@ class HttpClientQueue : public Component, public std::enable_shared_from_this<Ht
                             } else {
                                 const char* errStr = ota ? ota->errorString() : "no OTA flasher";
                                 Log.error(DebugPrint::Function::HttpQueue, "Update failed: %s", errStr);
-                                ctx->request.callback(ctx->id, -3, errStr);
+                                ctx->request.callback(ctx->id, static_cast<int>(Result::OtaFailed), errStr);
                             }
                         } else {
                             ctx->parseHeaders();
@@ -197,7 +222,8 @@ class HttpClientQueue : public Component, public std::enable_shared_from_this<Ht
                                 std::string body = ctx->response->substr(ctx->bodyStart);
                                 ctx->request.callback(ctx->id, ctx->httpCode, body);
                             } else {
-                                ctx->request.callback(ctx->id, -2, ""); // response not complete
+                                ctx->request.callback(ctx->id, static_cast<int>(Result::Incomplete),
+                                                      ""); // response not complete
                             }
                         }
                     }
@@ -245,6 +271,14 @@ class HttpClientQueue : public Component, public std::enable_shared_from_this<Ht
                 auto req = std::move(localQueue.front());
                 localQueue.pop_front();
 
+                if (isCancelled(req.id)) { // cancelled before it was started
+                    Log.debug(DebugPrint::Function::HttpQueue, "request %u cancelled before start",
+                              static_cast<unsigned>(req.id));
+                    if (req.callback)
+                        req.callback(req.id, static_cast<int>(Result::Cancelled), "");
+                    continue;
+                }
+
                 if (!networkConnected.load())
                     continue;
                 if (otaExclusive.load() && !req.isOta)
@@ -258,35 +292,57 @@ class HttpClientQueue : public Component, public std::enable_shared_from_this<Ht
                 yield();
             }
 
+            localCancel.clear(); // ids of requests that are already finished are dropped
+
             return 0;
         }
 
-        bool add(const std::string& url, const std::string& auth, const AcceptType& accept, Callback callback) {
+        uint32_t add(const std::string& url, const std::string& auth, const AcceptType& accept, Callback callback) {
             if (!this->networkConnected.load() || otaExclusive.load())
-                return false; // do not accept requests when network is down or OTA is active
+                return 0; // do not accept requests when network is down or OTA is active
 
             SemaphoreLock lock(requestMutex, MutexTimeout);
             if (lock) {
-                bool exists = std::any_of(std::begin(requestQueue), std::end(requestQueue),
-                                          [&](const HttpClientRequest& r) { return r.url == url; });
-
-                if (!exists) {
-                    exists = std::any_of(std::begin(activeRequests), std::end(activeRequests),
-                                         [&](const std::shared_ptr<HttpRequestContext>& ctx) {
-                                             return ctx && (ctx->state.load() == RequestState::Running) &&
-                                                    ctx->request.url == url;
-                                         });
+                uint32_t existingId = 0;
+                auto queued         = std::find_if(std::begin(requestQueue), std::end(requestQueue),
+                                                   [&](const HttpClientRequest& r) { return r.url == url; });
+                if (queued != std::end(requestQueue)) {
+                    existingId = queued->id;
+                } else {
+                    auto active = std::find_if(std::begin(activeRequests), std::end(activeRequests),
+                                               [&](const std::shared_ptr<HttpRequestContext>& ctx) {
+                                                   return ctx && (ctx->state.load() == RequestState::Running) &&
+                                                          ctx->request.url == url;
+                                               });
+                    if (active != std::end(activeRequests))
+                        existingId = (*active)->id;
                 }
 
-                if (!exists)
-                    requestQueue.emplace_back(url, std::move(auth), std::move(callback), std::move(accept));
-                else
+                if (0 != existingId) {
                     Log.warn(DebugPrint::Function::HttpQueue, "HTTP Client: detected duplicate: %s", url.c_str());
+                    return existingId;
+                }
 
-                return true;
+                const uint32_t id = newRequestId();
+                requestQueue.emplace_back(url, std::move(auth), std::move(callback), std::move(accept));
+                requestQueue.back().id = id;
+                return id;
             }
 
-            return false;
+            return 0;
+        }
+
+        bool cancel(uint32_t id) {
+            if (0 == id)
+                return false;
+
+            SemaphoreLock lock(requestMutex, MutexTimeout);
+            if (!lock)
+                return false;
+
+            if (std::find(std::begin(cancelRequests), std::end(cancelRequests), id) == std::end(cancelRequests))
+                cancelRequests.push_back(id);
+            return true;
         }
 
         void prepareForOta() {
@@ -314,6 +370,7 @@ class HttpClientQueue : public Component, public std::enable_shared_from_this<Ht
             SemaphoreLock lock(requestMutex, MutexTimeout);
             if (lock) {
                 requestQueue.emplace_back(url, "", std::move(callback), AcceptType::All, true);
+                requestQueue.back().id = newRequestId();
                 return true;
             }
             return false;
@@ -423,10 +480,26 @@ class HttpClientQueue : public Component, public std::enable_shared_from_this<Ht
                 ctx->conn->unregisterCallbacks();
         }
 
+        uint32_t newRequestId() {
+            uint32_t id = nextRequestId.fetch_add(1);
+            if (0 == id) // 0 means "no request", skip it after an overflow
+                id = nextRequestId.fetch_add(1);
+            return id;
+        }
+
+        bool isCancelled(uint32_t id) const {
+            return (0 != id) &&
+                   (std::find(std::begin(localCancel), std::end(localCancel), id) != std::end(localCancel));
+        }
+
     private:
         std::deque<HttpClientRequest> requestQueue;
         std::deque<HttpClientRequest> localQueue;
         std::vector<std::shared_ptr<HttpRequestContext>> activeRequests;
+
+        std::vector<uint32_t> cancelRequests;
+        std::vector<uint32_t> localCancel;
+        std::atomic<uint32_t> nextRequestId;
 
         SemaphoreHandle_t requestMutex;
         StaticSemaphore_t requestMutexBuffer;

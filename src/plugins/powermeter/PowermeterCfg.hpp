@@ -6,37 +6,38 @@
 #pragma once
 
 #ifndef __POWERMETERCFG_HPP__
-#define __POWERMETERCFG_HPP__
+    #define __POWERMETERCFG_HPP__
 
-#if defined(ENABLE_PLUGIN_POWERMETER)
+    #if defined(ENABLE_PLUGIN_POWERMETER)
 
-#include <cstdint>
-#include <vector>
-#include <memory>
-#include <functional>
-#include <atomic>
-#include <map>
-#include <variant>
-#include <ArduinoJson.h>
+        #include <cstdint>
+        #include <vector>
+        #include <memory>
+        #include <functional>
+        #include <atomic>
+        #include <map>
+        #include <variant>
+        #include <ArduinoJson.h>
 
-#include "Powermeter_Type.h"
+        #include "Powermeter_Type.h"
 
 class PowermeterCfg {
     public: /*types*/
         constexpr static uint8_t MaxLengthName = 25;
-        constexpr static uint8_t MaxLengthUrl = 100;
+        constexpr static uint8_t MaxLengthUrl  = 100;
         constexpr static uint8_t MaxLengthUser = 25;
         constexpr static uint8_t MaxLengthPass = 25;
-        constexpr static uint8_t MaxLengthCred = 64 + 1;    // Ein vollständiger SHA256-Hash ist 64 Zeichen lang, also muss MaxLengthCred mindestens 65 Zeichen sein (inkl. \0).
+        constexpr static uint8_t MaxLengthCred = 64 + 1; // Ein vollständiger SHA256-Hash ist 64 Zeichen lang, also muss
+                                                         // MaxLengthCred mindestens 65 Zeichen sein (inkl. \0).
         constexpr static uint8_t MaxLengthJsonPath = 100;
 
     public:
         PowermeterCfg(uint8_t id);
-        PowermeterCfg(const PowermeterCfg&) = delete; // copy constructor
-        PowermeterCfg(PowermeterCfg&&) = default; // move constructor
-        PowermeterCfg& operator=(const PowermeterCfg&) = delete; // copy assignment operator
-        PowermeterCfg& operator=(PowermeterCfg&&) = default; // move assignment operator
-        virtual ~PowermeterCfg() = default;
+        PowermeterCfg(const PowermeterCfg&)            = delete;  // copy constructor
+        PowermeterCfg(PowermeterCfg&&)                 = default; // move constructor
+        PowermeterCfg& operator=(const PowermeterCfg&) = delete;  // copy assignment operator
+        PowermeterCfg& operator=(PowermeterCfg&&)      = default; // move assignment operator
+        virtual ~PowermeterCfg()                       = default;
 
         /*template<typename T>
         bool getProperty(const char* key, T& out) const {
@@ -55,11 +56,12 @@ class PowermeterCfg {
             return true;
         }*/
 
-        template <typename T>
-        std::optional<T> getValue(const std::string& key) const {
+        template <typename T> std::optional<T> getValue(const std::string& key) const {
             auto it = values.find(key);
-            if (it == values.end()) return std::nullopt;
-            if (const T* p = std::get_if<T>(&it->second)) return *p;
+            if (it == values.end())
+                return std::nullopt;
+            if (const T* p = std::get_if<T>(&it->second))
+                return *p;
             return std::nullopt;
         }
 
@@ -83,6 +85,7 @@ class PowermeterCfg {
         uint32_t previousTsp;
         uint8_t wait;
         uint8_t nextWait;
+        uint32_t httpRequestId;
 
         Powermeter_Type type;
         uint8_t refresh;
@@ -103,6 +106,6 @@ class PowermeterCfg {
         uint8_t error;
 };
 
-#endif /* ENABLE_PLUGIN_POWERMETER */
+    #endif /* ENABLE_PLUGIN_POWERMETER */
 
 #endif /*__POWERMETERCFG_HPP__*/

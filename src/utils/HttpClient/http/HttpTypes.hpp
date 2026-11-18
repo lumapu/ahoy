@@ -6,11 +6,11 @@
 #pragma once
 
 #ifndef __HTTPTYPES_HPP__
-#define __HTTPTYPES_HPP__
+    #define __HTTPTYPES_HPP__
 
-#include <functional>
-#include <string>
-#include <atomic>
+    #include <functional>
+    #include <string>
+    #include <atomic>
 
 class HttpClientRequest {
     public: /*types*/
@@ -24,7 +24,8 @@ class HttpClientRequest {
             , auth {std::move(auth)}
             , callback {std::move(callback)}
             , accept {std::move(accept)}
-            , isOta {isOta} {}
+            , isOta {isOta}
+            , id {0} {}
         virtual ~HttpClientRequest() = default;
 
     public:
@@ -33,6 +34,7 @@ class HttpClientRequest {
         Callback callback;
         AcceptType accept;
         bool isOta;
+        uint32_t id;
 };
 
 class SlotGuard {

@@ -5,19 +5,15 @@
 
 #if defined(ENABLE_PLUGIN_POWERMETER)
 
+    #include <algorithm>
+    #include <cstring>
+    #include <map>
+    #include <string>
+    #include <variant>
+    #include <sstream>
+    #include <iomanip>
 
-
-#include <algorithm>
-#include <cstring>
-#include <map>
-#include <string>
-#include <variant>
-#include <sstream>
-#include <iomanip>
-
-#include "plugins/powermeter/PowermeterCfg.hpp"
-
-
+    #include "plugins/powermeter/PowermeterCfg.hpp"
 
 PowermeterCfg::PowermeterCfg(uint8_t id)
     : id {id}
@@ -36,7 +32,8 @@ PowermeterCfg::PowermeterCfg(uint8_t id)
     , errorState {0}
     , previousTsp {0}
     , wait {0}
-    , nextWait{0}
+    , nextWait {0}
+    , httpRequestId {0}
 
     , type {Powermeter_Type::NONE}
     , refresh {5}
@@ -56,6 +53,5 @@ PowermeterCfg::PowermeterCfg(uint8_t id)
 
     , error {0} //
 {}
-
 
 #endif /*ENABLE_PLUGIN_POWERMETER*/
