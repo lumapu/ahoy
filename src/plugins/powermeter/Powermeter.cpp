@@ -882,23 +882,23 @@ bool Powermeter::parseResultJson(PowermeterCfg& pmCfg, JsonDocument& doc) {
                 pmCfg.values["c1"] = value;
             }
             // pmCfg.powerL1 = pmCfg.values["U1"] * pmCfg.values["I1"] * pmCfg.values["c1"];
-            if (evaluateJsonExpression(static_cast<JsonDocument&>(doc), "StatusSNS.ENERGY.Voltage", value)) {
+            if (evaluateJsonExpression(static_cast<JsonDocument&>(doc), "StatusSNS.ENERGY.Voltage_L2", value)) {
                 pmCfg.values["U2"] = value;
             }
-            if (evaluateJsonExpression(static_cast<JsonDocument&>(doc), "StatusSNS.ENERGY.Current", value)) {
+            if (evaluateJsonExpression(static_cast<JsonDocument&>(doc), "StatusSNS.ENERGY.Current_L2", value)) {
                 pmCfg.values["I2"] = value;
             }
-            if (evaluateJsonExpression(static_cast<JsonDocument&>(doc), "StatusSNS.ENERGY.phase_angle_L1", value)) {
+            if (evaluateJsonExpression(static_cast<JsonDocument&>(doc), "StatusSNS.ENERGY.phase_angle_L2", value)) {
                 pmCfg.values["c2"] = value;
             }
             // pmCfg.powerL2 = pmCfg.values["U2"] * pmCfg.values["I2"] * pmCfg.values["c2"];
-            if (evaluateJsonExpression(static_cast<JsonDocument&>(doc), "StatusSNS.ENERGY.Voltage", value)) {
+            if (evaluateJsonExpression(static_cast<JsonDocument&>(doc), "StatusSNS.ENERGY.Voltage_L3", value)) {
                 pmCfg.values["U3"] = value;
             }
-            if (evaluateJsonExpression(static_cast<JsonDocument&>(doc), "StatusSNS.ENERGY.Current", value)) {
+            if (evaluateJsonExpression(static_cast<JsonDocument&>(doc), "StatusSNS.ENERGY.Current_L3", value)) {
                 pmCfg.values["I3"] = value;
             }
-            if (evaluateJsonExpression(static_cast<JsonDocument&>(doc), "StatusSNS.ENERGY.phase_angle_L1", value)) {
+            if (evaluateJsonExpression(static_cast<JsonDocument&>(doc), "StatusSNS.ENERGY.phase_angle_L3", value)) {
                 pmCfg.values["c3"] = value;
             }
             // pmCfg.powerL3 = pmCfg.values["U3"] * pmCfg.values["I3"] * pmCfg.values["c3"];
@@ -1082,15 +1082,15 @@ bool Powermeter::parseResultJson(PowermeterCfg& pmCfg, JsonDocument& doc) {
             // U = Spannung, I = Strom, P = Leistung, S = Scheinleistung, Q = Blindleistung, W = Arbeit, c = consum, d =
             // deliver 1.7.0 = +P 2.7.0 = -P 1.8.0 = WPc kWh Bezug 2.8.0 = WPd kWh Einspeisung 3.8.0 = WQc kVAr Bezug
             // 4.8.0 = WQd kVAr Einspeisung
-            // 16.7.0 = P
+            // P = 16.7.0
             if (evaluateJsonExpression(static_cast<JsonDocument&>(doc), "16.7.0", value)) {
                 pmCfg.values["P"] = value;
             }
-            // 32.7.0 = U1
+            // U1 = 32.7.0
             if (evaluateJsonExpression(static_cast<JsonDocument&>(doc), "32.7.0", value)) {
                 pmCfg.values["U1"] = value;
             }
-            // 31.7.0 = I1
+            // I1 = 31.7.0
             if (evaluateJsonExpression(static_cast<JsonDocument&>(doc), "31.7.0", value)) {
                 pmCfg.values["I1"] = value;
             }
@@ -1100,7 +1100,7 @@ bool Powermeter::parseResultJson(PowermeterCfg& pmCfg, JsonDocument& doc) {
                 pmCfg.values["S1"] =
                     pmCfg.getValue<float>("U1").value_or(0.0f) * pmCfg.getValue<float>("I1").value_or(0.0f);
             }
-            // 52.7.0 = U2
+            // U2 = 52.7.0
             if (evaluateJsonExpression(static_cast<JsonDocument&>(doc), "52.7.0", value)) {
                 pmCfg.values["U2"] = value;
             }
@@ -1128,19 +1128,36 @@ bool Powermeter::parseResultJson(PowermeterCfg& pmCfg, JsonDocument& doc) {
                 pmCfg.values["S3"] =
                     pmCfg.getValue<float>("U3").value_or(0.0f) * pmCfg.getValue<float>("I3").value_or(0.0f);
             }
+            // S = S1 + S2 + S3
             pmCfg.values["S"] = pmCfg.getValue<float>("S1").value_or(0.0f) +
                                 pmCfg.getValue<float>("S2").value_or(0.0f) + pmCfg.getValue<float>("S3").value_or(0.0f);
-            pmCfg.values["consPhi"] =
-                pmCfg.getValue<float>("P").value_or(0.0f) / pmCfg.getValue<float>("S").value_or(0.0f);
-            pmCfg.values["P1"] = pmCfg.getValue<float>("U1").value_or(0.0f) *
-                                 pmCfg.getValue<float>("I1").value_or(0.0f) *
-                                 pmCfg.getValue<float>("cosPhi").value_or(0.0f);
-            pmCfg.values["P2"] = pmCfg.getValue<float>("U2").value_or(0.0f) *
-                                 pmCfg.getValue<float>("I2").value_or(0.0f) *
-                                 pmCfg.getValue<float>("cosPhi").value_or(0.0f);
-            pmCfg.values["P3"] = pmCfg.getValue<float>("U3").value_or(0.0f) *
-                                 pmCfg.getValue<float>("I3").value_or(0.0f) *
-                                 pmCfg.getValue<float>("cosPhi").value_or(0.0f);
+            // cosPhi = P / S
+            // if (pmCfg.getValue<float>("S").value_or(0.0f) != 0) {
+            //     pmCfg.values["cosPhi"] =
+            //         pmCfg.getValue<float>("P").value_or(0.0f) / pmCfg.getValue<float>("S").value_or(0.0f);
+            // } else {
+            //     if (pmCfg.getValue<float>("P").value_or(0.0f) < 0) {
+            //         pmCfg.values["cosPhi"] = -1.0f;
+            //     }
+            //     if (pmCfg.getValue<float>("P").value_or(0.0f) < 0) {
+            //         pmCfg.values["cosPhi"] = 0.0f;
+            //     }
+            //     if (pmCfg.getValue<float>("P").value_or(0.0f) > 0) {
+            //         pmCfg.values["cosPhi"] = 1.0f;
+            //     }
+            // }
+            // // P1
+            // pmCfg.values["P1"] = pmCfg.getValue<float>("U1").value_or(0.0f) *
+            //                      pmCfg.getValue<float>("I1").value_or(0.0f) *
+            //                      pmCfg.getValue<float>("cosPhi1").value_or(0.0f);
+            // // P1
+            // pmCfg.values["P2"] = pmCfg.getValue<float>("U2").value_or(0.0f) *
+            //                      pmCfg.getValue<float>("I2").value_or(0.0f) *
+            //                      pmCfg.getValue<float>("cosPhi2").value_or(0.0f);
+            // // P3
+            // pmCfg.values["P3"] = pmCfg.getValue<float>("U3").value_or(0.0f) *
+            //                      pmCfg.getValue<float>("I3").value_or(0.0f) *
+            //                      pmCfg.getValue<float>("cosPhi3").value_or(0.0f);
 
             if (evaluateJsonExpression(static_cast<JsonDocument&>(doc), "16.7.0", value)) {
                 pmCfg.values["P"] = value;
@@ -1647,6 +1664,32 @@ bool Powermeter::onMqttMessage(const std::string& topic, const std::string& payl
             topicHasTargetReached = parseResult(cfg, topic, payload);
         }
         #endif /*ENABLE_PLUGIN_POWERMETER_TYPE_SHELLY_PRO_3EM_MQTT*/
+
+        #ifdef ENABLE_PLUGIN_POWERMETER_TYPE_SHELLY_PRO_3EM_AHOYSCRIPT_MQTT
+        if (cfg.type == Powermeter_Type::Shelly_Pro_3EM_ahoyscript_mqtt) {
+            if (this->cfg->debug) {
+                Log.verbose(DebugPrint::Function::Powermeter,
+                            "pm: cfg %u: topic %s cfg pm is (mqtt) Shelly Pro 3EM Ahoy-Script", cfg.id, topic.c_str());
+            }
+
+            if (!mqttHelper::matchTopic(cfg.url + "/ahoy", topic)) {
+                return true; // continue forEachCfg
+            }
+            if (this->cfg->debug) {
+                Log.debug(DebugPrint::Function::Powermeter, "pm: cfg %u: topic %s does match", cfg.id, topic.c_str());
+            }
+
+            if (payload.empty()) {
+                if (this->cfg->debug) {
+                    Log.error(DebugPrint::Function::Powermeter, "cfg %u: topic %s ignored, payload is empty", cfg.id,
+                              topic.c_str());
+                }
+                return true; // continue forEachCfg
+            }
+
+            topicHasTargetReached = parseResult(cfg, topic, payload);
+        }
+        #endif /*ENABLE_PLUGIN_POWERMETER_TYPE_SHELLY_PRO_3EM_AHOYSCRIPT_MQTT*/
 
         #if defined(ENABLE_PLUGIN_POWERMETER_TYPE_TASMOTA_OTTELO_TC_MQTT)
         if (cfg.type == Powermeter_Type::Tasmota_Ottelo_Tc_mqtt) {
