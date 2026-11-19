@@ -346,8 +346,7 @@ uint32_t Powermeter::loop() {
                         std::string topic = cfgStr(pmCfg.config["topic"]);
                         if (!topic.empty()) {
                             pmCfg.url = topic;
-                            this->mqtt->subscribeExtern(topic + "/status/em:0", PubMqtt::QOS_2);
-                            this->mqtt->subscribeExtern(topic + "/status/emdata:0", PubMqtt::QOS_2);
+                            this->mqtt->subscribeExtern(topic + "/ahoy", PubMqtt::QOS_2);
                         }
                         pmCfg.nextState = Powermeter_State::DO_NOTHING;
                         pmCfg.nextWait  = maxWaitTime;
@@ -816,23 +815,23 @@ bool Powermeter::parseResultJson(PowermeterCfg& pmCfg, JsonDocument& doc) {
         #warning "TODO: Shelly_Pro_3EM_ahoyscript_http - untested"
         #warning "TODO: Shelly_Pro_3EM_ahoyscript_http - parsen"
             float value;
-            if (evaluateJsonExpression(static_cast<JsonDocument&>(doc), "em:0.total_act_power", value)) {
+            if (evaluateJsonExpression(static_cast<JsonDocument&>(doc), "total_act_power", value)) {
                 pmCfg.powerSum = value;
             }
-            if (evaluateJsonExpression(static_cast<JsonDocument&>(doc), "em:0.a_act_power", value)) {
+            if (evaluateJsonExpression(static_cast<JsonDocument&>(doc), "a_act_power", value)) {
                 pmCfg.powerL1 = value;
             }
-            if (evaluateJsonExpression(static_cast<JsonDocument&>(doc), "em:0.b_act_power", value)) {
+            if (evaluateJsonExpression(static_cast<JsonDocument&>(doc), "b_act_power", value)) {
                 pmCfg.powerL2 = value;
             }
-            if (evaluateJsonExpression(static_cast<JsonDocument&>(doc), "em:0.c_act_power", value)) {
+            if (evaluateJsonExpression(static_cast<JsonDocument&>(doc), "c_act_power", value)) {
                 pmCfg.powerL3 = value;
             }
-            if (evaluateJsonExpression(static_cast<JsonDocument&>(doc), "emdata:0.total_act", value)) {
-                pmCfg.consum = value / 1000;
+            if (evaluateJsonExpression(static_cast<JsonDocument&>(doc), "consumed_energy", value)) {
+                pmCfg.consum = value;
             }
-            if (evaluateJsonExpression(static_cast<JsonDocument&>(doc), "emdata:0.total_act_ret", value)) {
-                pmCfg.deliver = value / 1000;
+            if (evaluateJsonExpression(static_cast<JsonDocument&>(doc), "returned_energy", value)) {
+                pmCfg.deliver = value;
             }
             break;
         }
@@ -855,11 +854,11 @@ bool Powermeter::parseResultJson(PowermeterCfg& pmCfg, JsonDocument& doc) {
             if (evaluateJsonExpression(static_cast<JsonDocument&>(doc), "c_act_power", value)) {
                 pmCfg.powerL3 = value;
             }
-            if (evaluateJsonExpression(static_cast<JsonDocument&>(doc), "total_act", value)) {
-                pmCfg.consum = value / 1000;
+            if (evaluateJsonExpression(static_cast<JsonDocument&>(doc), "consumed_energy", value)) {
+                pmCfg.consum = value;
             }
-            if (evaluateJsonExpression(static_cast<JsonDocument&>(doc), "total_act_ret", value)) {
-                pmCfg.deliver = value / 1000;
+            if (evaluateJsonExpression(static_cast<JsonDocument&>(doc), "returned_energy", value)) {
+                pmCfg.deliver = value;
             }
             break;
         }
