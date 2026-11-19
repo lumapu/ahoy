@@ -15,6 +15,7 @@
 
     #include <Arduino.h>
     #include <WiFi.h>
+    #include <esp_heap_caps.h>
 
     #include <freertos/timers.h>
 
@@ -34,10 +35,11 @@
 // @todo: add counters for statistics (requests, failures, timeouts, etc.)
 
 class HttpClientQueue : public Component, public std::enable_shared_from_this<HttpClientQueue> {
-    public:                                                      // types
-        static constexpr TickType_t MutexTimeout         = 2000; // ms
-        static constexpr TickType_t MutexTimeoutLoop     = 500;  // ms
-        static constexpr uint16_t FailedClientRetainTime = 1500; // ms: keep conn alive after close
+    public:                                                       // types
+        static constexpr TickType_t MutexTimeout         = 2000;  // ms
+        static constexpr TickType_t MutexTimeoutLoop     = 500;   // ms
+        static constexpr uint16_t FailedClientRetainTime = 1500;  // ms: retain finished requests after close
+        static constexpr uint32_t DiagnosticsInterval    = 60000; // ms
 
         using Callback     = HttpClientRequest::Callback;
         using AcceptType   = HttpClientRequest::AcceptType;
@@ -103,7 +105,8 @@ class HttpClientQueue : public Component, public std::enable_shared_from_this<Ht
                 }
             }
 
-            const uint32_t now = mTimer ? mTimer->now() : millis();
+            const uint32_t now      = mTimer ? mTimer->now() : millis();
+            size_t retainedRequests = 0;
 
             // OTA runs exclusively: existing non-OTA requests are aborted from the
             // queue loop, never directly from an AsyncTCP/WebSocket callback.
@@ -145,17 +148,17 @@ class HttpClientQueue : public Component, public std::enable_shared_from_this<Ht
                     continue;
                 }
 
-                // A failed request is kept alive for a grace period so AsyncTCP/lwIP
-                // cannot call back into an already destroyed connection.
+                // close() may synchronously invoke onDisconnect, hence recursive locking.
+                std::lock_guard<std::recursive_mutex> callbackLock(ctx->callbackMutex);
+
                 if (ctx->state.load() == RequestState::Done) {
                     uint32_t cleanupAt = ctx->cleanupAt.load();
                     if (cleanupAt && (cleanupAt < now)) {
                         if (!ctx->tcpDisconnected.load()) {
+                            ++retainedRequests;
                             ++it;
-                            continue; // keep AsyncClient alive until AsyncTCP confirms disconnect
+                            continue; // wait for AsyncTCP to report the disconnect
                         }
-                        clearCallbacks(ctx);
-                        ctx->conn.reset();
                         it = activeRequests.erase(it);
                         Log.debug(DebugPrint::Function::HttpQueue, "removed request");
                         continue;
@@ -294,6 +297,20 @@ class HttpClientQueue : public Component, public std::enable_shared_from_this<Ht
 
             localCancel.clear(); // ids of requests that are already finished are dropped
 
+            if (hasStartedRequest && static_cast<uint32_t>(now - lastDiagnostics) >= DiagnosticsInterval) {
+                lastDiagnostics = now;
+                Log.debug(DebugPrint::Function::HttpQueue, "contexts: total=%u retained=%u slots=%u",
+                          static_cast<unsigned>(activeRequests.size()), static_cast<unsigned>(retainedRequests),
+                          static_cast<unsigned>(remainingSlots.load()));
+                Log.debug(
+                    DebugPrint::Function::HttpQueue, "internal heap: free=%u largest=%u",
+                    static_cast<unsigned>(heap_caps_get_free_size(MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT)),
+                    static_cast<unsigned>(heap_caps_get_largest_free_block(MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT)));
+                Log.debug(DebugPrint::Function::HttpQueue, "DMA heap: free=%u largest=%u",
+                          static_cast<unsigned>(heap_caps_get_free_size(MALLOC_CAP_DMA)),
+                          static_cast<unsigned>(heap_caps_get_largest_free_block(MALLOC_CAP_DMA)));
+            }
+
             return 0;
         }
 
@@ -406,6 +423,7 @@ class HttpClientQueue : public Component, public std::enable_shared_from_this<Ht
             auto slot    = std::make_shared<SlotGuard>(&remainingSlots);
             auto context = std::make_shared<HttpRequestContext>(std::move(tcpConn), slot, std::move(req), ota);
             activeRequests.emplace_back(context);
+            hasStartedRequest = true;
 
             // --- Bug 5 fix: only weakContext captured; no weakSelf / shared_from_this() ---
             std::weak_ptr<HttpRequestContext> weakContext(context);
@@ -413,10 +431,13 @@ class HttpClientQueue : public Component, public std::enable_shared_from_this<Ht
 
             context->conn->onError([weakContext](int8_t error) {
                 auto ctx = weakContext.lock();
-                if (!ctx || ctx->state.load() != RequestState::Running)
+                if (!ctx)
                     return;
-                Log.error(DebugPrint::Function::HttpQueue, "AsyncClient error %d for URL: %s", error,
-                          ctx->request.url.c_str());
+                std::lock_guard<std::recursive_mutex> lock(ctx->callbackMutex);
+                if (ctx->state.load() != RequestState::Running)
+                    return;
+                Log.error(DebugPrint::Function::HttpQueue, "AsyncClient error %d (%s) for URL: %s", error,
+                          AsyncClient::errorToString(error), ctx->request.url.c_str());
                 ctx->handleError(error);
             });
 
@@ -424,6 +445,7 @@ class HttpClientQueue : public Component, public std::enable_shared_from_this<Ht
                 auto ctx = weakContext.lock();
                 if (!ctx)
                     return;
+                std::lock_guard<std::recursive_mutex> lock(ctx->callbackMutex);
                 ctx->tcpDisconnected.store(true);
                 ctx->handleDisconnect();
             });
@@ -432,6 +454,7 @@ class HttpClientQueue : public Component, public std::enable_shared_from_this<Ht
                 auto ctx = weakContext.lock();
                 if (!ctx)
                     return;
+                std::lock_guard<std::recursive_mutex> lock(ctx->callbackMutex);
                 uint32_t now = timer ? timer->now() : millis();
                 ctx->handleData(data, len, now);
             });
@@ -440,6 +463,7 @@ class HttpClientQueue : public Component, public std::enable_shared_from_this<Ht
                 auto ctx = weakContext.lock();
                 if (!ctx)
                     return;
+                std::lock_guard<std::recursive_mutex> lock(ctx->callbackMutex);
                 Log.debug(DebugPrint::Function::HttpQueue, "onConnect");
                 ctx->handleConnect(host, path, userpass);
             });
@@ -451,6 +475,7 @@ class HttpClientQueue : public Component, public std::enable_shared_from_this<Ht
             if (mDns) {
                 if (!mDns->resolve(host, resolvedIp)) {
                     Log.error(DebugPrint::Function::HttpQueue, "DNS failed for: %s", host.c_str());
+                    context->tcpDisconnected.store(true);
                     context->state = RequestState::Closing;
                     return;
                 }
@@ -458,6 +483,7 @@ class HttpClientQueue : public Component, public std::enable_shared_from_this<Ht
                 IPAddress ip;
                 if (!WiFi.hostByName(host.c_str(), ip)) {
                     Log.error(DebugPrint::Function::HttpQueue, "DNS failed for: %s", host.c_str());
+                    context->tcpDisconnected.store(true);
                     context->state = RequestState::Closing;
                     return;
                 }
@@ -470,14 +496,15 @@ class HttpClientQueue : public Component, public std::enable_shared_from_this<Ht
 
             if (!context->conn->connect(resolvedIp, port)) {
                 Log.error(DebugPrint::Function::HttpQueue, "Failed to start HTTP connection to: %s", host.c_str());
+                Log.error(DebugPrint::Function::HttpQueue, "request %u: connect returned false; error code unavailable",
+                          static_cast<unsigned>(context->id));
+                Log.error(DebugPrint::Function::HttpQueue, "DMA heap: free=%u largest=%u",
+                          static_cast<unsigned>(heap_caps_get_free_size(MALLOC_CAP_DMA)),
+                          static_cast<unsigned>(heap_caps_get_largest_free_block(MALLOC_CAP_DMA)));
+                context->tcpDisconnected.store(true);
                 context->state = RequestState::Closing;
                 return;
             }
-        }
-
-        void clearCallbacks(std::shared_ptr<HttpRequestContext> ctx) {
-            if (ctx->conn)
-                ctx->conn->unregisterCallbacks();
         }
 
         uint32_t newRequestId() {
@@ -507,6 +534,8 @@ class HttpClientQueue : public Component, public std::enable_shared_from_this<Ht
         std::atomic<bool> networkConnected;
         std::atomic<uint8_t> remainingSlots;
         std::atomic<bool> otaExclusive;
+        bool hasStartedRequest   = false;
+        uint32_t lastDiagnostics = 0;
 
         EspOtaFlasher mDefaultOtaFlasher; // used when mOta is nullptr
 

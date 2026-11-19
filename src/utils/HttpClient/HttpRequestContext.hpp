@@ -11,6 +11,7 @@
     #include <string>
     #include <atomic>
     #include <memory>
+    #include <mutex>
 
     #include "utils/HttpClient/http/HttpTypes.hpp"
     #include "utils/HttpClient/http/HttpHeaderParser.hpp"
@@ -270,6 +271,7 @@ class HttpRequestContext {
         }
 
     public:
+        std::recursive_mutex callbackMutex;
         uint32_t id;
         std::unique_ptr<ITcpConnection> conn;
         std::atomic<bool> connected;
