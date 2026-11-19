@@ -555,8 +555,8 @@ void app::tickRtc(void) {
 
     if (rtcTime != espTime) {
         uint32_t div = rtcTime - espTime;
-        Log.error(DebugPrint::Function::System, "tickRtc: time differs rtc; %d timer: %d div: %d", rtcTime, espTime,
-                  div);
+        Log.info(DebugPrint::Function::System, "tickRtc: time differs rtc; %d timer: %d div: %d", rtcTime, espTime,
+                 div);
         //            Log.info(DebugPrint::Function::System, "RTC tick: updated time to %s UTC",
         //            ah::getDateTimeStr(rtcTime).c_str()); Timer.setTimestamp(rtcTime);
     }
@@ -589,29 +589,29 @@ void app::tickMidnight(void) {
 WebDependencies app::createWebDependencies() {
     WebDependencies dependencies;
 
-    #if defined(ENABLE_PLUGIN_ZEROEXPORT)
+#if defined(ENABLE_PLUGIN_ZEROEXPORT)
     dependencies.zeroExport = &this->zeroExport;
-    #endif
+#endif
 
-    #if defined(ENABLE_PLUGIN_POWERMETER)
+#if defined(ENABLE_PLUGIN_POWERMETER)
     dependencies.powermeter = &this->powermeter;
-    #endif
+#endif
 
-    #if defined(ENABLE_PLUGIN_CONSUMER)
+#if defined(ENABLE_PLUGIN_CONSUMER)
     dependencies.consumer = &this->consumer;
-    #endif
+#endif
 
-    #if defined(ENABLE_PLUGIN_BATTERY)
+#if defined(ENABLE_PLUGIN_BATTERY)
     dependencies.battery = &this->battery;
-    #endif
+#endif
 
-    #if defined(ENABLE_PLUGIN_FORECAST)
+#if defined(ENABLE_PLUGIN_FORECAST)
     dependencies.forecast = &this->forecast;
-    #endif
+#endif
 
-    #if defined(ENABLE_PLUGIN_CASHFLOW)
+#if defined(ENABLE_PLUGIN_CASHFLOW)
     dependencies.cashflow = &this->cashflow;
-    #endif
+#endif
 
     return dependencies;
 }
@@ -652,14 +652,15 @@ void app::mqttSubRxCb(const std::string& topic, const std::string& payload, size
                              payload.c_str());
                     if (part[3] == "limit") {
                         if (!payload.empty()) {
-                            char* endPtr = nullptr;
-                            errno = 0;
+                            char* endPtr      = nullptr;
+                            errno             = 0;
                             const float limit = std::strtof(payload.c_str(), &endPtr);
-                            if (endPtr == payload.c_str() || errno == ERANGE || !(limit >= 0.0f) || (limit * 10.0) > 65535.0) {
-                                Log.error(DebugPrint::Function::Mqtt, "limit #%d: invalid payload %s ignored", iv->getIndex(), payload.c_str());
+                            if (endPtr == payload.c_str() || errno == ERANGE || !(limit >= 0.0f) ||
+                                (limit * 10.0) > 65535.0) {
+                                Log.error(DebugPrint::Function::Mqtt, "limit #%d: invalid payload %s ignored",
+                                          iv->getIndex(), payload.c_str());
                             } else {
-                                iv->powerLimitSetPoint = {static_cast<uint16_t>(limit * 10.0),
-                                                          RelativNonPersistent};
+                                iv->powerLimitSetPoint = {static_cast<uint16_t>(limit * 10.0), RelativNonPersistent};
                                 if (payload.back() == 'W')
                                     iv->powerLimitSetPoint.second = AbsolutNonPersistent;
                                 setControlRequest(iv, HmSubControlCmd::ActivePowerContr);
