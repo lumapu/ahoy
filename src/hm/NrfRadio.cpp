@@ -188,10 +188,10 @@ void NrfRadio::innerLoop() {
             const uint8_t hwAttempts = tx_ok ? std::min<uint8_t>(this->nrf24.getRetransmits() + 1, 16) : 16;
             if (tx_ok) {
                 this->lastIv->mAckCount++;
-                Log.info(DebugPrint::Function::Inverter, "(#%d) ACK received | ATT=%u/16 CH=%02u",
+                Log.debug(DebugPrint::Function::Inverter, "(#%d) ACK received | ATT=%u/16 CH=%02u",
                          this->lastIv->getIndex(), hwAttempts, mRfChLst[this->txChannelIndex]);
             } else {
-                Log.warn(DebugPrint::Function::Inverter, "(#%d) ACK missing | ATT=%u/16 CH=%02u",
+                Log.debug(DebugPrint::Function::Inverter, "(#%d) ACK missing | ATT=%u/16 CH=%02u",
                          this->lastIv->getIndex(), hwAttempts, mRfChLst[this->txChannelIndex]);
             }
         }
