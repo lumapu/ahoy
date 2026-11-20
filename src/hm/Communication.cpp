@@ -129,7 +129,7 @@ void Communication::getInverterRequests() {
 
     this->sys.loopThroughInverters([this](Inverter* iv) {
         // Update the day/night communication state before deciding whether this polling cycle may be queued.
-        iv->checkNightTime(this->app.getSunriseSunSet());
+        iv->checkNightTime(this->app.getSunriseSunSetWithOffset());
         requestInverter(iv);
     });
 }

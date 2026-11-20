@@ -167,7 +167,8 @@ void Inverter::checkNightTime(const std::pair<uint32_t, uint32_t> sunEvents) {
     const uint32_t timestamp = Timer.getTimestamp();
 
     // Night communication disabled in the settings: keep polling all day
-    if (!disableNightCommunication) {
+    // start communication if time is not set
+    if (!disableNightCommunication || !timestamp || !sunrise || !sunset) {
         commEnabled = true;
         return;
     }

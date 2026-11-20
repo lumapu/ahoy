@@ -1080,19 +1080,21 @@ class RestApi {
         void getDashboard(JsonObject obj, const char* clientIP) {
             getGeneric(nullptr, obj[F("generic")].to<JsonObject>(), clientIP);
             const auto [sunrise, sunset] = this->app->getSunriseSunSet();
-            obj[F("ts_sunrise")]         = sunrise;
-            obj[F("ts_sunset")]          = sunset;
+            obj["ts_sunrise"]         = sunrise;
+            obj["ts_sunset"]          = sunset;
+            obj["ts_offsSr"]          = mConfig->sun.offsetSecMorning;
+            obj["ts_offsSs"]          = mConfig->sun.offsetSecEvening;
 
             JsonArray note  = obj[F("notification")].to<JsonArray>();
             JsonArray ivArr = obj[F("inverter")].to<JsonArray>();
             this->sys->loopThroughInverters([this, ivArr, note](Inverter* iv) {
                 JsonObject ivObj        = ivArr.add<JsonObject>();
-                ivObj[F("id")]          = iv->getIndex();
-                ivObj[F("enabled")]     = (bool)iv->enable;
-                ivObj[F("name")]        = iv->name;
-                ivObj[F("serial")]      = String(iv->info.serial.u64, HEX);
-                ivObj[F("disnightcom")] = (bool)iv->disableNightCommunication;
-                ivObj[F("encryption")]  = (bool)iv->encryptionEnabled;
+                ivObj["id"]          = iv->getIndex();
+                ivObj["enabled"]     = (bool)iv->enable;
+                ivObj["name"]        = iv->name;
+                ivObj["serial"]      = String(iv->info.serial.u64, HEX);
+                ivObj["disnightcom"] = (bool)iv->disableNightCommunication;
+                ivObj["encryption"]  = (bool)iv->encryptionEnabled;
 
                 // find newest alarm
                 uint8_t offset       = 0;
@@ -1116,10 +1118,10 @@ class RestApi {
                              AhoyAlarmParser::getAlarmStr(iv->lastAlarm[pos].code, iv->getGeneration()).c_str(),
                              iv->lastAlarm[pos].code);
                     JsonObject noteObj    = note.add<JsonObject>();
-                    noteObj[F("type")]    = String("alarm");
-                    noteObj[F("iv_name")] = iv->name;
-                    noteObj[F("info")]    = String(info);
-                    noteObj[F("cnt")]     = iv->alarmLastProcessedIndex;
+                    noteObj["type"]    = String("alarm");
+                    noteObj["iv_name"] = iv->name;
+                    noteObj["info"]    = String(info);
+                    noteObj["cnt"]     = iv->alarmLastProcessedIndex;
                     break;
                 }
             });

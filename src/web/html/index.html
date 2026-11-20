@@ -30,6 +30,8 @@ Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
     <script type="text/javascript">
         var up = 0
         var dtu_ts = 0
+        var ts_sunrise = 0
+        var ts_sunset = 0
         var ivList = []
         var total = []
         var notes = []
@@ -49,7 +51,8 @@ Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
                 ivList = o.inverter
                 up = o.generic.ts_uptime
                 dtu_ts = o.generic.ts_now
-                ts_sunset = o.ts_sunset
+                ts_sunrise = o.ts_sunrise ? o.ts_sunrise + o.ts_offsSr : 0
+                ts_sunset = o.ts_sunset ? o.ts_sunset + o.ts_offsSs : 0
 
                 if (dtu_ts == 0)
                     window.setTimeout(getAjax("/api/info", (o) => { dtu_ts = o.generic.ts_now }, "POST", JSON.stringify({ cmd: "get_dashboard", token: "*" })), 1000)
@@ -69,7 +72,7 @@ Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
                     lines.push(row(iconInfo, "{#NO_INVERTERS_CONFIGURED}"))
 
                 if (disnightcomTotal)
-                    notes.push(row(iconInfo, nightCom(o, o.generic.ts_now)))
+                    notes.push(row(iconInfo, nightCom(o.generic.ts_now)))
 
                 for (note of o.notification) {
                     if ("alarm" == note.type) {
@@ -121,11 +124,13 @@ Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
             }, "POST", JSON.stringify({ cmd: "get_dashboard", token: "*" }))
         }
 
-        function nightCom(o, now) {
-            if ((now > o.ts_sunrise) && (now < o.ts_sunset))
-                return "{#COMM_STOP} " + toIsoDateStr(new Date(o.ts_sunset * 1000))
+        function nightCom(now) {
+            if (!now || !ts_sunrise || !ts_sunset)
+                return "DTU {#TIME}: -"
+            if ((now > ts_sunrise) && (now < ts_sunset))
+                return "{#COMM_STOP} " + toIsoDateStr(new Date(ts_sunset * 1000))
             else
-                return "{#COMM_START} " + toIsoDateStr(new Date(o.ts_sunrise * 1000))
+                return "{#COMM_START} " + toIsoDateStr(new Date(ts_sunrise * 1000))
         }
 
         function tick() {
@@ -170,7 +175,8 @@ Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
                 } else if (iv.state == 2) {
                     icon = iconSuccessFull
                     cl = "success"
-                } else if ((iv.state == 0 && iv.disnightcom) || (5 == iv.state)) {
+                } else if ((iv.state == 0 && iv.disnightcom && dtu_ts && ts_sunrise && ts_sunset &&
+                    (dtu_ts <= ts_sunrise || dtu_ts >= ts_sunset)) || (5 == iv.state)) {
                     icon = iconSnooze
                     if (iv.heartbeat) {
                         msg = "{#LAST_SUCCESS}: " + toIsoDateStr(new Date((++iv.heartbeat) * 1000))

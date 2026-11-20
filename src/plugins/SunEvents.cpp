@@ -53,6 +53,8 @@ uint32_t SunEvents::getSunriseWithOffset() const { return this->sunrise + this->
 
 uint32_t SunEvents::getSunsetWithOffset() const { return this->sunset + this->offsetSecEvening; }
 std::pair<uint32_t, uint32_t> SunEvents::getSunriseSunSetWithOffset() const {
+    if (this->sunrise == 0 || this->sunset == 0)
+        return {0, 0};
     return {this->sunrise + this->offsetSecMorning, this->sunset + this->offsetSecEvening};
 }
 
