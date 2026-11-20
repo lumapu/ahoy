@@ -12,6 +12,8 @@
 #include <optional>
 #include <algorithm>
 #include <cctype>
+#include <charconv>
+#include <string_view>
 
 struct ParsedHeaders {
     int    httpCode        = 0;
@@ -52,21 +54,23 @@ namespace detail { // logically like private methods, but exposed for unit testi
         ++pos;
         size_t end = headers.find(' ', pos);
         if (end == std::string::npos) return 0;
-        try {
-            return std::stoi(headers.substr(pos, end - pos));
-        } catch (...) {
-            return 0;
-        }
+        const std::string_view code(headers.data() + pos, end - pos);
+        int value = 0;
+        const auto [ptr, ec] = std::from_chars(code.data(), code.data() + code.size(), value, 10);
+        if (ec != std::errc{} || ptr != code.data() + code.size())
+             return 0;
+        return value;
     }
 
     inline size_t parseContentLength(const std::string& headers) {
         size_t pos = findValueStart(headers, "Content-Length:");
         if (pos == std::string::npos) return 0;
-        try {
-            return std::stoul(headers.substr(pos));
-        } catch (...) {
-            return 0;
-        }
+        const std::string_view rest(headers.data() + pos, headers.size() - pos);
+        size_t value = 0;
+        const auto [ptr, ec] = std::from_chars(rest.data(), rest.data() + rest.size(), value, 10);
+        if (ec != std::errc{})
+             return 0;
+        return value;
     }
 
 } // namespace detail

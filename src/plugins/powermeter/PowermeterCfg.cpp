@@ -10,7 +10,6 @@
     #include <map>
     #include <string>
     #include <variant>
-    #include <sstream>
     #include <iomanip>
 
     #include "plugins/powermeter/PowermeterCfg.hpp"

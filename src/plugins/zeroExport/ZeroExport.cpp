@@ -1282,14 +1282,11 @@ bool ZeroExport::onMqttMessageZeroExport(const std::string& topic, const std::st
             // /groups/?/*
             if (msgTopicParts[0] == "groups") {
 
-                int topicGroup = -1;
-                try {
-                    topicGroup = std::stoi(msgTopicParts[1]);
-                } catch (...) {
-                    return false; // keine valide Gruppe
-                }
+                const auto topicGroup = parseTopicIndex(msgTopicParts[1]);
+                if (!topicGroup)
+                    return false; // no valid group
 
-                ZeroExport_Cfg* grp = this->findCfgById(topicGroup);
+                ZeroExport_Cfg* grp = this->findCfgById(*topicGroup);
                 if (grp == nullptr) {
                     // TODO: Log
                     return false;
@@ -1354,14 +1351,11 @@ bool ZeroExport::onMqttMessageZeroExport(const std::string& topic, const std::st
                     // /groups/?/inverter/*
                     if (msgTopicParts[2] == "inverter") {
 
-                        int topicInverter = -1;
-                        try {
-                            topicInverter = std::stoi(msgTopicParts[3]);
-                        } catch (...) {
-                            return false; // keine valider Inverter
-                        }
+                        const auto topicInverter = parseTopicIndex(msgTopicParts[3]);
+                        if (!topicInverter)
+                            return false; // no valid Inverter
 
-                        ZeroExport_Cfg_Inverter* iv = grp->findInverterById(topicInverter);
+                        ZeroExport_Cfg_Inverter* iv = grp->findInverterById(*topicInverter);
                         if (iv == nullptr) {
                             // TODO: Log
                             return false;
@@ -1408,5 +1402,13 @@ bool ZeroExport::onMqttMessageZeroExport(const std::string& topic, const std::st
     return false;
 }
     #endif
+
+std::optional<uint8_t> ZeroExport::parseTopicIndex(std::string_view token) {
+    uint8_t value = 0;
+    const auto [ptr, ec] = std::from_chars(token.data(), token.data() + token.size(), value, 10);
+    if (ec != std::errc{} || ptr != token.data() + token.size())
+        return std::nullopt;
+    return value;
+}
 
 #endif /*ENABLE_PLUGIN_ZEROEXPORT*/

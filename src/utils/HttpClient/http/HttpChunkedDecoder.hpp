@@ -9,6 +9,8 @@
 #define __HTTPCHUNKEDDECODER_HPP__
 
 #include <string>
+#include <string_view>
+#include <charconv>
 
 struct ChunkedDecodeResult {
     bool        complete      = false;
@@ -35,10 +37,11 @@ inline ChunkedDecodeResult decode(const std::string& response, size_t bodyStart,
         if (crlfPos == std::string::npos) return result;
 
         size_t chunkSize = 0;
-        try {
-            chunkSize = std::stoul(body.substr(pos, crlfPos - pos), nullptr, 16);
-        } catch (...) {
-            return result;
+        {
+            const std::string_view sizeLine(body.data() + pos, crlfPos - pos);
+            const auto [ptr, ec] = std::from_chars(sizeLine.data(), sizeLine.data() + sizeLine.size(), chunkSize, 16);
+            if (ec != std::errc{} || (ptr != sizeLine.data() + sizeLine.size() && *ptr != ';'))
+                return result;
         }
 
         if (chunkSize == 0) {

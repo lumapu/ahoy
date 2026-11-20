@@ -12,7 +12,6 @@
 #include <cstdint>
 #include <cstring>
 #include <stdio.h>
-#include <stdlib.h>
 
 #define CHECK_MASK(a,b) ((a & b) == b)
 

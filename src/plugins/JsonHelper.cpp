@@ -6,9 +6,8 @@
 #include "plugins/JsonHelper.hpp"
 
 #include <cerrno>
-#include <climits>
 #include <cstdlib>
-
+#include <charconv>
 
 
 namespace jsonHelper {
@@ -246,8 +245,15 @@ namespace jsonHelper {
             } else if (!key.empty() && key.back() == ']') { // Array, z. B. emeters[0]
                 size_t bracketPos = key.find('[');
                 if (bracketPos == std::string::npos) return false;
+
+                int index = 0;
+                const char* start = key.data() + bracketPos + 1;
+                const char* end   = key.data() + key.size() - 1;
+                const auto [ptr, ec] = std::from_chars(start, end, index, 10);
+                if (ec != std::errc{} || ptr != end || index < 0)
+                    return false; // ungültiger Array-Index
+
                 std::string arrayKey = key.substr(0, bracketPos);
-                int index = std::stoi(key.substr(bracketPos + 1, key.length() - bracketPos - 2));
                 var = var[arrayKey][index];
             } else {
                 var = var[key];
@@ -294,7 +300,14 @@ namespace jsonHelper {
         }
 
         if (isdigit(path[0])) {             // Zahl statt JSON-Pfad
-            return std::stof(path);
+            char* endPtr = nullptr;
+            errno = 0;
+            const float number = std::strtof(path.c_str(), &endPtr);
+            if (endPtr == path.c_str() || *endPtr != '\0' || errno == ERANGE) {
+                ok = false;
+                return 0.0f;
+            }
+            return number;
         }
 
         float value = 0.0f;

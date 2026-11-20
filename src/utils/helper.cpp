@@ -8,7 +8,6 @@
 #include "utils/DebugPrint.hpp"
 #include "plugins/plugin_lang.h"
 #include <cstdio> // snprintf
-#include <math.h>
 #include <time.h>
 
 const char monthShortNames_P[] PROGMEM = STR_MONTHNAME_3_CHAR_LIST;

@@ -15,6 +15,9 @@
         #include <vector>
         #include <memory>
         #include <functional>
+        #include <charconv>
+        #include <optional>
+        #include <string_view>
 
         #include "core/Component.hpp"
 
@@ -80,6 +83,8 @@ class ZeroExport : public Component, public ConfigRegistry<ZeroExport_Cfg> {
         #if defined(ENABLE_MQTT)
         bool onMqttMessageZeroExport(const std::string& topic, const std::string& payload);
         #endif
+
+        std::optional<uint8_t> parseTopicIndex(std::string_view token);
 
     private:
         IApp* app;
