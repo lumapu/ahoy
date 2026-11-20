@@ -25,6 +25,7 @@ BatteryCfg::BatteryCfg(uint8_t id)
 
     , type {Battery_Type::None}
     , ivId {0}
+    , ivSerial {0}
     , topicSoC {""}
     , topicU {""}
     , topicP {""}

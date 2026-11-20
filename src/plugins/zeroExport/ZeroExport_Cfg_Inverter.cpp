@@ -9,6 +9,7 @@
 
 ZeroExport_Cfg_Inverter::ZeroExport_Cfg_Inverter(uint8_t id)
     : id {id}
+    , serial {0}
     , pos {0}
     , enabled {false}
     , powerMin {10}

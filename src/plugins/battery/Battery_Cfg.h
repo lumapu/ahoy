@@ -42,6 +42,7 @@ class BatteryCfg {
 
         Battery_Type type;
         uint8_t ivId;
+        uint64_t ivSerial;
         std::string topicSoC;
         std::string topicU;
         std::string topicP;

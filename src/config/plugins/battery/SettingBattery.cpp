@@ -44,7 +44,7 @@ void SettingBattery::toJson(JsonObject obj, bool includePassword) {
             objCfg["name"] = cfg.name;
             // Properties
             objCfg["type"] = (uint8_t)cfg.type;
-            objCfg["ivId"] = cfg.ivId;
+            objCfg["ivId"] = inverterRef(cfg.ivId, cfg.ivSerial);
             objCfg["topicSoC"] = cfg.topicSoC;
             objCfg["topicU"] = cfg.topicU;
             objCfg["topicP"] = cfg.topicP;
@@ -90,7 +90,8 @@ void SettingBattery::fromJson(JsonObject obj, bool fromFile) {
                     getString(objCfg, "name", cfg->name);
                     // Properties
                     getVal<uint8_t>(objCfg, "type", (uint8_t*)(&cfg->type));
-                    getVal<uint8_t>(objCfg, "ivId", &cfg->ivId);
+                    if (!objCfg["ivId"].isNull())
+                        inverterFromRef(objCfg["ivId"].as<uint64_t>(), cfg->ivId, cfg->ivSerial);
                     getString(objCfg, "topicSoC", cfg->topicSoC);
                     getString(objCfg, "topicU", cfg->topicU);
                     getString(objCfg, "topicP", cfg->topicP);
@@ -110,6 +111,13 @@ void SettingBattery::fromJson(JsonObject obj, bool fromFile) {
                     oldCfg->pos = pos;
             }
         }
+    }
+
+    if (nullptr != this->bat) {
+        this->bat->forEachCfg([](BatteryCfg& cfg) {
+            inverterFromRef(inverterRef(cfg.ivId, cfg.ivSerial), cfg.ivId, cfg.ivSerial);
+            return true; // continue forEachCfg
+        });
     }
 }
 

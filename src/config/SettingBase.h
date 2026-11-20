@@ -49,6 +49,7 @@ class WireGuardWrapper;
 class SettingBase {
     protected: /* types */
         using SettingChange = SettingChanges::SettingChange;
+        static constexpr uint8_t InvalidInverterIndex = 0xFF;
 
     public:
         SettingBase();
@@ -174,6 +175,9 @@ class SettingBase {
 
         double round1(double value);
         double round3(double value);
+
+        static void inverterFromRef(uint64_t ref, uint8_t& index, uint64_t& serial);
+        static uint64_t inverterRef(uint8_t index, uint64_t serial);
 
     protected:
         static HmSystem* sys;

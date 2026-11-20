@@ -87,11 +87,11 @@ ZeroExport_Cfg_Inverter* ZeroExport_Cfg::addInverter(uint8_t id) {
 bool ZeroExport_Cfg::removeInverter(ZeroExport_Cfg_Inverter* inv) {
     bool retval = false;
 
-    uint8_t index = inv->id;
-    if (index < (uint8_t)this->inverters.size() && this->inverters[index].get() == inv) {
-        auto it = this->inverters.begin();
-        std::advance(it, index);
-        it = this->inverters.erase(it);
+    auto it = std::find_if(this->inverters.begin(), this->inverters.end(),
+                           [inv](const std::unique_ptr<ZeroExport_Cfg_Inverter>& entry) { return entry.get() == inv; });
+    if (it != this->inverters.end()) {
+        this->inverters.erase(it);
+        retval = true;
     }
 
     return retval;

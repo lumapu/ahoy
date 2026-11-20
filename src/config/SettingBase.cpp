@@ -117,6 +117,25 @@ double SettingBase::round3(double value) {
 
 HmSystem* SettingBase::sys = nullptr;
 
+void SettingBase::inverterFromRef(uint64_t ref, uint8_t& index, uint64_t& serial) {
+    if (ref <= InvalidInverterIndex) {
+        index        = static_cast<uint8_t>(ref);
+        Inverter* iv = (nullptr != sys) ? sys->findInverterById(index) : nullptr;
+        serial       = (nullptr != iv) ? iv->info.serial.u64 : 0;
+        return;
+    }
+
+    AhoyLib::HmSerial sn;
+    sn.u64       = ref;
+    serial       = ref;
+    Inverter* iv = (nullptr != sys) ? sys->findInverterBySerial(sn) : nullptr;
+    index        = (nullptr != iv) ? iv->getIndex() : InvalidInverterIndex;
+}
+
+uint64_t SettingBase::inverterRef(uint8_t index, uint64_t serial) {
+    return (0 != serial) ? serial : index;
+}
+
 #if defined(ENABLE_PLUGIN_ZEROEXPORT)
 ZeroExport* SettingBase::ze = nullptr;
 #endif

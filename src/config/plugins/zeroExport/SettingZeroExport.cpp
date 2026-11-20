@@ -51,7 +51,7 @@ void SettingZeroExport::toJson(JsonObject obj, bool includePassword) {
             uint8_t posIv   = 0;
             grp.loopThroughInverters([ivArr, &posIv](ZeroExport_Cfg_Inverter* iv) {
                 JsonObject oi        = ivArr.add<JsonObject>();
-                oi["id"]             = iv->id;
+                oi["id"]             = inverterRef(iv->id, iv->serial);
                 oi["pos"]            = posIv++;
                 oi["enabled"]        = iv->enabled;
                 oi["powerMin"]       = iv->powerMin;
@@ -132,17 +132,18 @@ void SettingZeroExport::fromJson(JsonObject obj, bool fromFile) {
                         for (uint8_t j = 0; j < grpObj["inverters"].size(); j++) {
                             JsonObject ivObj = grpObj["inverters"][j];
                             uint8_t idIv     = grp->getNumberOfInverters();
+                            uint64_t serialIv = 0;
                             int8_t posIv     = -2;
                             if (!ivObj["id"].isNull())
-                                getVal<uint8_t>(ivObj, "id", &idIv);
+                                inverterFromRef(ivObj["id"].as<uint64_t>(), idIv, serialIv);
                             ZeroExport_Cfg_Inverter* iv = grp->addInverter(idIv);
+                            iv->serial                  = serialIv;
                             getVal<int8_t>(ivObj, "pos", &posIv);
 
                             if (-1 == posIv)
                                 grp->removeInverter(iv);
                             else {
                                 iv->pos = posIv;
-                                getVal<uint8_t>(ivObj, "id", &iv->id);
                                 getVal<bool>(ivObj, "enabled", &iv->enabled);
                                 getVal<uint16_t>(ivObj, "powerMin", &iv->powerMin);
                                 getVal<uint16_t>(ivObj, "powerMax", &iv->powerMax);
@@ -181,6 +182,16 @@ void SettingZeroExport::fromJson(JsonObject obj, bool fromFile) {
                     oldCfg->pos = pos;
             }
         }
+    }
+
+    if (nullptr != this->ze) {
+        this->ze->forEachCfg([](ZeroExport_Cfg& grp) {
+            grp.loopThroughInverters([](ZeroExport_Cfg_Inverter* iv) {
+                inverterFromRef(inverterRef(iv->id, iv->serial), iv->id, iv->serial);
+                return true; // continue loopThroughInverters
+            });
+            return true; // continue forEachCfg
+        });
     }
 }
 
