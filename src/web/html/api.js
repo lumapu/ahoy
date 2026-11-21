@@ -557,11 +557,11 @@ function parseNav(obj) {
 }
 
 function getErrStr(code) {
+    if (code === "ERR_PROTECTED") return "{#ERR_PROTECTED}"
     if (code === "ERR_AUTH") return "{#ERR_AUTH}"
     if (code === "ERR_INDEX") return "{#ERR_INDEX}"
     if (code === "ERR_UNKNOWN_CMD") return "{#ERR_UNKNOWN_CMD}"
     if (code === "ERR_LIMIT_NOT_ACCEPT") return "{#ERR_LIMIT_NOT_ACCEPT}"
-    if (code === "ERR_UNKNOWN_CMD") return "{#ERR_AUTH}"
     return "n/a"
 }
 
