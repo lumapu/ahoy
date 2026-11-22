@@ -20,6 +20,8 @@
 #include "plugins/history/History.h"
 #endif /*ENABLE_PLUGIN_HISTORY*/
 
+class SettingSystem;
+
 class WebSocket {
     private: /* types */
         enum class WebsocketType {
@@ -41,7 +43,7 @@ class WebSocket {
     public:
         WebSocket(IApp *app, HmSystem *sys, AsyncWebSocket& ws, std::shared_ptr<HttpClientQueue> httpQueue);
 
-        void setup(WebDependencies dependencies);
+        void setup(WebDependencies dependencies, const SettingSystem& systemConfig);
         void loop();
         void setNetworkState(bool connected);
         void onEvent(AsyncWebSocket* server, AsyncWebSocketClient* client, AwsEventType type, void* arg, uint8_t* data, size_t len);
@@ -107,6 +109,7 @@ class WebSocket {
         DataManagement::DashboardSubscriber dashboardSubscriber;
 
         WebDependencies dependencies;
+        const SettingSystem* systemConfig = nullptr;
 };
 
 #endif /* __WEBSOCKET_HPP__ */

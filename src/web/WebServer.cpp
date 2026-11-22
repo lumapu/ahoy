@@ -167,7 +167,8 @@ void WebServer::setup(Settings::Config* config, WebDependencies dependencies) {
     mWeb.on(
         "/do_update", HTTP_POST, [this](AsyncWebServerRequest* request) { doUpdate(request); },
         [this](AsyncWebServerRequest* request, String filename, size_t index, uint8_t* data, size_t len, bool final) {
-            doUpdateBody(filename, index, data, len, final);
+            if (!isDtuUpdateProtected(request))
+                doUpdateBody(filename, index, data, len, final);
         });
 
     mWeb.on(
@@ -182,7 +183,7 @@ void WebServer::setup(Settings::Config* config, WebDependencies dependencies) {
         webSocket.onEvent(server, client, type, arg, data, len);
     });
 
-    this->webSocket.setup(dependencies);
+    this->webSocket.setup(dependencies, mConfig->sys);
 
     mWeb.addHandler(&this->ws);
     mWeb.begin();
@@ -331,7 +332,16 @@ void WebServer::onUpdate(AsyncWebServerRequest* request) {
     getPage(request, SettingSystem::ProtectionMaskUpdate, update_html, update_html_len);
 }
 
+bool WebServer::isDtuUpdateProtected(AsyncWebServerRequest* request) const {
+    return (mConfig->sys.protectionMask & SettingSystem::ProtectionMaskUpdate) &&
+           mApp->isProtected(request->client()->remoteIP().toString().c_str(), "", true);
+}
+
 void WebServer::doUpdate(AsyncWebServerRequest* request) {
+    if (isDtuUpdateProtected(request)) {
+        request->send(403);
+        return;
+    }
     String txt;
     if (Update.hasError())
         txt = "failed";

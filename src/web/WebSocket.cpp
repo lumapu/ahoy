@@ -4,6 +4,7 @@
 //-----------------------------------------------------------------------------
 
 #include "WebSocket.hpp"
+#include "config/SettingSystem.h"
 
 #include <freertos/semphr.h>
 
@@ -64,8 +65,9 @@ WebSocket::WebSocket(IApp* app, HmSystem* sys, AsyncWebSocket& ws, std::shared_p
 #endif
 }
 
-void WebSocket::setup(WebDependencies dependencies) {
+void WebSocket::setup(WebDependencies dependencies, const SettingSystem& systemConfig) {
     this->dependencies = dependencies;
+    this->systemConfig = &systemConfig;
 
     #if defined(FEATURE_WEBSERIAL)
         this->webSerial.setup();
@@ -167,6 +169,12 @@ void WebSocket::onEvent(AsyncWebSocket* server, AsyncWebSocketClient* client, Aw
                     this->app->setRebootFlag();
                 }
             } else if (wsType == "update") {
+                if (!systemConfig || !systemConfig->onlineUpdate ||
+                    ((systemConfig->protectionMask & SettingSystem::ProtectionMaskUpdate) &&
+                     this->app->isProtected(client->remoteIP().toString().c_str(), "", true))) {
+                    client->text("{\"failed\":true}");
+                    return;
+                }
                 if(addSubscriber(WebsocketType::Update, clientId)) {
                     std::string updateUrl = json["url"].as<std::string>();
                     this->app->setUpdateState();

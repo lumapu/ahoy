@@ -239,7 +239,9 @@ Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
 
             initWebSocket({ "type": "update", "url": url }, (e) => {
                 const json = JSON.parse(e.data)
-                if (json.prog == 9999999)
+                if (json.failed)
+                    showWaitReboot(false)
+                else if (json.prog == 9999999)
                     showWaitReboot(true)
                 else
                     setUpdateProgress(json.total > 0 ? Math.round(json.prog * 100 / json.total) : 0)

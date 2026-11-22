@@ -121,6 +121,7 @@ class WebServer : public Component {
         bool beginInverterFirmwareUpload(size_t expectedSize);
         void resetInverterFirmwareUpload();
         #endif
+        bool isDtuUpdateProtected(AsyncWebServerRequest* request) const;
         void doUpdate(AsyncWebServerRequest *request);
         void doUpload(AsyncWebServerRequest *request);
         void onIndex(AsyncWebServerRequest *request, bool checkAp = true);
