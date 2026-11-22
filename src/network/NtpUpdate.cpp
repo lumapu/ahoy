@@ -119,16 +119,13 @@ void NtpUpdate::sendNTPpacket(void) {
 }
 
 void NtpUpdate::handleNTPPacket(AsyncUDPPacket packet) {
-    char buf[80];
+    if (packet.length() < NtpPacketSize)
+        return;
 
-    memcpy(buf, packet.data(), sizeof(buf));
-
-    unsigned long highWord = word(buf[40], buf[41]);
-    unsigned long lowWord = word(buf[42], buf[43]);
-
-    // combine the four bytes (two words) into a long integer
-    // this is NTP time (seconds since Jan 1 1900):
-    unsigned long secsSince1900 = highWord << 16 | lowWord;
+    const uint8_t* data = packet.data();
+    const uint32_t secsSince1900 = (static_cast<uint32_t>(data[40]) << 24) |
+                                  (static_cast<uint32_t>(data[41]) << 16) |
+                                  (static_cast<uint32_t>(data[42]) << 8) | data[43];
 
     this->udp.close();
     this->timeoutMs = 0; // clear timeout
