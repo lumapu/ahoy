@@ -732,7 +732,7 @@ inline bool Communication::parseDevCtrl(const packet_t* p, QueueElement* q) {
         q->iv->stats.activePowerLimit.first = 0xffff; // unknown, readback current value
     }
 
-    if (this->cbApcLimitAck)
+    if (accepted && this->cbApcLimitAck)
         (this->cbApcLimitAck)(q->iv);
 
     return accepted;
