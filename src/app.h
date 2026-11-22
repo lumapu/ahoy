@@ -471,6 +471,16 @@ class app : public IApp, ComponentControl {
     #ifdef ENABLE_PLUGIN_SYSLOG
         DbgSyslog syslog;
     #endif
+        // A lambda expression has a distinct closure type at each registration site.
+        template <typename Listener, typename Callback>
+        void addListenerIfMissing(std::vector<Listener>& listeners, const Callback& callback) {
+            for (const auto& existing : listeners) {
+                if (existing.template target<Callback>() != nullptr)
+                    return;
+            }
+            listeners.emplace_back(callback);
+        }
+
         std::vector<OnNetworkChange> networkChangeListeners;
 
         SunEvents sunEvents;

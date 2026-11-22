@@ -225,7 +225,7 @@ void app::setup() {
 
     registerComponent(&ntp, [this]() {
         this->ntp.setup(mConfig->ntp.addr, mConfig->ntp.port);
-        this->networkChangeListeners.push_back([this](bool connected) {
+        this->addListenerIfMissing(this->networkChangeListeners, [this](bool connected) {
             if (connected)
                 this->ntp.updateTime(this->mNetwork->isWiredConnection());
         });
@@ -286,7 +286,7 @@ void app::setup() {
         mMqtt.setup(mConfig->mqtt, mConfig->sys.deviceName, mConfig->dtu.sendInterval);
         this->mqttEnabled = (mConfig->mqtt.enabled);
 
-        this->networkChangeListeners.push_back([this](bool connected) {
+        this->addListenerIfMissing(this->networkChangeListeners, [this](bool connected) {
             if (this->mqttEnabled)
                 this->mMqtt.onNetworkConnectionChanged(connected);
         });
@@ -322,7 +322,7 @@ void app::setup() {
     registerComponent(&this->display, [this]() {
         if (DISP_TYPE_T0_NONE != mConfig->display.type) {
             this->display.setup(&mConfig->display);
-            this->networkChangeListeners.push_back(
+            this->addListenerIfMissing(this->networkChangeListeners,
                 [this](bool connected) { this->display.onNetworkConnectionChanged(connected); });
         }
     });
@@ -332,13 +332,13 @@ void app::setup() {
     registerComponent(&this->powermeter, [this]() {
     #if defined(ENABLE_MQTT)
         this->powermeter.setup(&mConfig->powermeter, mConfig->mqtt.topic, mConfig->mqtt.json, &mMqtt);
-        this->mqttMessageListeners.push_back([this](const std::string& topic, const std::string& payload) {
+        this->addListenerIfMissing(this->mqttMessageListeners, [this](const std::string& topic, const std::string& payload) {
             return this->powermeter.onMqttMessage(topic, payload);
         });
     #else
             this->powermeter.setup(&mConfig->powermeter);
     #endif
-        this->networkChangeListeners.push_back(
+        this->addListenerIfMissing(this->networkChangeListeners,
             [this](bool connected) { this->powermeter.onNetworkConnectionChanged(connected); });
     });
 #endif /* ENABLE_PLUGIN_POWERMETER */
@@ -347,13 +347,13 @@ void app::setup() {
     registerComponent(&this->battery, [this]() {
     #if defined(ENABLE_MQTT)
         this->battery.setup(&mConfig->battery, mConfig->mqtt.topic, &mMqtt);
-        this->mqttMessageListeners.push_back([this](const std::string& topic, const std::string& payload) {
+        this->addListenerIfMissing(this->mqttMessageListeners, [this](const std::string& topic, const std::string& payload) {
             return this->battery.onMqttMessage(topic, payload);
         });
     #else
             this->battery.setup(&mConfig->battery);
     #endif
-        this->networkChangeListeners.push_back(
+        this->addListenerIfMissing(this->networkChangeListeners,
             [this](bool connected) { this->battery.onNetworkConnectionChanged(connected); });
     });
 #endif /*ENABLE_PLUGIN_BATTERY*/
@@ -361,10 +361,10 @@ void app::setup() {
 #if defined(ENABLE_PLUGIN_CONSUMER) && defined(ENABLE_MQTT)
     registerComponent(&this->consumer, [this]() {
         this->consumer.setup(&mConfig->consumer, &this->powermeter, mConfig->mqtt.topic, &mMqtt);
-        this->mqttMessageListeners.push_back([this](const std::string& topic, const std::string& payload) {
+        this->addListenerIfMissing(this->mqttMessageListeners, [this](const std::string& topic, const std::string& payload) {
             return this->consumer.onMqttMessage(topic, payload);
         });
-        this->networkChangeListeners.push_back(
+        this->addListenerIfMissing(this->networkChangeListeners,
             [this](bool connected) { this->consumer.onNetworkConnectionChanged(connected); });
     });
 #endif /*ENABLE_PLUGIN_CONSUMER*/
@@ -373,7 +373,7 @@ void app::setup() {
     registerComponent(&this->zeroExport, [this]() {
     #if defined(ENABLE_MQTT)
         this->zeroExport.setup(&mConfig->zeroExport, mConfig->mqtt.topic, &mMqtt);
-        this->mqttMessageListeners.push_back([this](const std::string& topic, const std::string& payload) {
+        this->addListenerIfMissing(this->mqttMessageListeners, [this](const std::string& topic, const std::string& payload) {
             return this->zeroExport.onMqttMessage(topic, payload);
         });
     #else
@@ -386,13 +386,13 @@ void app::setup() {
     registerComponent(&this->forecast, [this]() {
     #if defined(ENABLE_MQTT)
         this->forecast.setup(&mConfig->forecast, mConfig->mqtt.topic, mConfig->mqtt.json, &mMqtt);
-        this->mqttMessageListeners.push_back([this](const std::string& topic, const std::string& payload) {
+        this->addListenerIfMissing(this->mqttMessageListeners, [this](const std::string& topic, const std::string& payload) {
             return this->forecast.onMqttMessage(topic, payload);
         });
     #else
             this->forecast.setup(&mConfig->forecast);
     #endif
-        this->networkChangeListeners.push_back(
+        this->addListenerIfMissing(this->networkChangeListeners,
             [this](bool connected) { this->forecast.onNetworkConnectionChanged(connected); });
     });
 #endif /*ENABLE_PLUGIN_FORECAST*/
@@ -401,13 +401,13 @@ void app::setup() {
     registerComponent(&this->cashflow, [this]() {
     #if defined(ENABLE_MQTT)
         this->cashflow.setup(&mConfig->cashflow, mConfig->mqtt.topic, mConfig->mqtt.json, &mMqtt);
-        this->mqttMessageListeners.push_back([this](const std::string& topic, const std::string& payload) {
+        this->addListenerIfMissing(this->mqttMessageListeners, [this](const std::string& topic, const std::string& payload) {
             return this->cashflow.onMqttMessage(topic, payload);
         });
     #else
             this->cashflow.setup(&mConfig->cashflow);
     #endif
-        this->networkChangeListeners.push_back(
+        this->addListenerIfMissing(this->networkChangeListeners,
             [this](bool connected) { this->cashflow.onNetworkConnectionChanged(connected); });
     });
 #endif /*ENABLE_PLUGIN_CASHFLOW*/
@@ -419,7 +419,7 @@ void app::setup() {
 #if defined(ENABLE_PLUGIN_WIREGUARD)
     registerComponent(&this->wireguard, [this]() {
         this->wireguard.setup(&mConfig->wireguard_client, mNetwork->isConnected());
-        this->networkChangeListeners.push_back([this](bool connected) {
+        this->addListenerIfMissing(this->networkChangeListeners, [this](bool connected) {
             if (connected)
                 this->wireguard.connect();
         });
