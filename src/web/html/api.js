@@ -562,6 +562,7 @@ function getErrStr(code) {
     if (code === "ERR_INDEX") return "{#ERR_INDEX}"
     if (code === "ERR_UNKNOWN_CMD") return "{#ERR_UNKNOWN_CMD}"
     if (code === "ERR_LIMIT_NOT_ACCEPT") return "{#ERR_LIMIT_NOT_ACCEPT}"
+    if (code === "ERR_LIMIT_INVALID") return "{#ERR_LIMIT_INVALID}"
     return "n/a"
 }
 

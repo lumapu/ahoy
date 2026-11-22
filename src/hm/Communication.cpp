@@ -176,6 +176,8 @@ void Communication::requestInverter(Inverter* iv) {
 
 bool Communication::setControlRequest(Inverter* iv, HmSubControlCmd cmd) {
     if (iv->setDevControlRequest(cmd)) {
+        if (HmSubControlCmd::ActivePowerContr == cmd)
+            iv->stats.activePowerLimit.second = false;
         requestInverter(iv);
         return true;
     }

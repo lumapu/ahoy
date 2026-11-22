@@ -6,6 +6,7 @@
 #include "app.h"
 
 #include <cerrno>
+#include <cmath>
 #include <cstdlib>
 
 app::app()
@@ -655,14 +656,22 @@ void app::mqttSubRxCb(const std::string& topic, const std::string& payload, size
                             char* endPtr      = nullptr;
                             errno             = 0;
                             const float limit = std::strtof(payload.c_str(), &endPtr);
-                            if (endPtr == payload.c_str() || errno == ERANGE || !(limit >= 0.0f) ||
-                                (limit * 10.0) > 65535.0) {
+                            const bool parsedNumber = (endPtr != payload.c_str());
+                            while (*endPtr == ' ' || *endPtr == '\t')
+                                ++endPtr;
+                            const bool absolute = (*endPtr == 'W');
+                            if (*endPtr == 'W' || *endPtr == '%')
+                                ++endPtr;
+                            while (*endPtr == ' ' || *endPtr == '\t')
+                                ++endPtr;
+                            if (!parsedNumber || *endPtr != '\0' || errno == ERANGE ||
+                                !std::isfinite(limit) || limit < 1.0f ||
+                                limit > (absolute ? 6553.5f : 100.0f)) {
                                 Log.error(DebugPrint::Function::Mqtt, "limit #%d: invalid payload %s ignored",
                                           iv->getIndex(), payload.c_str());
                             } else {
-                                iv->powerLimitSetPoint = {static_cast<uint16_t>(limit * 10.0), RelativNonPersistent};
-                                if (payload.back() == 'W')
-                                    iv->powerLimitSetPoint.second = AbsolutNonPersistent;
+                                iv->powerLimitSetPoint = {static_cast<uint16_t>(std::round(limit * 10.0f)),
+                                                          absolute ? AbsolutNonPersistent : RelativNonPersistent};
                                 setControlRequest(iv, HmSubControlCmd::ActivePowerContr);
                             }
                         }

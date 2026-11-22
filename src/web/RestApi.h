@@ -9,6 +9,9 @@
     #define __RESTAPI_HPP__
 
     #include <LittleFS.h>
+    #include <cerrno>
+    #include <cmath>
+    #include <cstdlib>
     #include <AsyncJson.h>
     #include <ESPAsyncWebServer.h>
     #if defined(ETHERNET)
@@ -1282,20 +1285,35 @@ class RestApi {
                         } else if (cmd == "restart") {
                             devCtrl = HmSubControlCmd::Restart;
                         } else if (cmd.startsWith("limit_")) {
-                            PowerLimitControlType type = AbsolutNonPersistent;
+                            PowerLimitControlType type;
+                            bool relative = false;
+                            bool validCmd = true;
 
-                            if (cmd == "limit_persistent_relative")
-                                type = RelativPersistent;
-                            else if (cmd == "limit_persistent_absolute")
-                                type = AbsolutPersistent;
-                            else if (cmd == "limit_nonpersistent_relative")
-                                type = RelativNonPersistent;
-                            else if (cmd == "limit_nonpersistent_absolute")
-                                type = AbsolutNonPersistent;
+                            if (cmd == "limit_persistent_relative")         { type = RelativPersistent;    relative = true; }
+                            else if (cmd == "limit_nonpersistent_relative") { type = RelativNonPersistent; relative = true; }
+                            else if (cmd == "limit_persistent_absolute")    { type = AbsolutPersistent; }
+                            else if (cmd == "limit_nonpersistent_absolute") { type = AbsolutNonPersistent; }
+                            else {
+                                validCmd = false;
+                            }
 
-                            iv->powerLimitSetPoint = {
-                                static_cast<uint16_t>(std::round(jsonIn["val"].as<float>() * 10.0)), type};
-                            devCtrl = HmSubControlCmd::ActivePowerContr;
+                            if (!validCmd) {
+                                jsonOut[F("error")] = F("ERR_UNKNOWN_CMD");
+                                retval = false;
+                            } else {
+                                const JsonVariantConst value = jsonIn["val"];
+                                const float limit = value.as<float>();
+                                const float maxLimit = relative ? 100.0f : 6553.5f;
+
+                                if (!value.is<float>() || !std::isfinite(limit) || limit < 1.0f || limit > maxLimit) {
+                                    jsonOut[F("error")] = F("ERR_LIMIT_INVALID");
+                                    retval = false;
+                                } else {
+                                    iv->powerLimitSetPoint = {
+                                        static_cast<uint16_t>(std::round(limit * 10.0f)), type};
+                                    devCtrl = HmSubControlCmd::ActivePowerContr;
+                                }
+                            }
                         } else if (cmd == "dev") {
                             Log.info(DebugPrint::Function::System, "dev cmd");
                             iv->setDevCommand(jsonIn[F("val")].as<int>());

@@ -114,6 +114,11 @@ ERR_LIMIT_NOT_ACCEPT:
   fr: l'onduleur n'accepte pas la demande de contr&ocirc;le de d&eacute;veloppement
     pour le moment
   nl: inverter does not accept dev control request at this moment
+ERR_LIMIT_INVALID:
+  en: 'Invalid limit (percent: max. 100%, power: max. 6553.5 W)'
+  de: 'Ung&uuml;ltiges Limit (Prozent: max. 100 %, Leistung: max. 6553,5 W)'
+  fr: 'Limite invalide (pourcentage : max. 100 %, puissance : max. 6553,5 W)'
+  nl: 'Ongeldige limiet (procent: max. 100%, vermogen: max. 6553,5 W)'
 ERR_PROTECTED:
   en: not logged in, command not possible!
   de: nicht angemeldet, Kommando nicht m&ouml;glich!

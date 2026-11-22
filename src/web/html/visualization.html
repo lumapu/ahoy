@@ -529,8 +529,10 @@ Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
                     ]),
                     ml("div", { class: "row mb-3" }, [
                         ml("div", { class: "col-5 col-md-12" }, "{#LIMIT_VALUE}"),
-                        ml("div", { class: "col" }, ml("input", { name: "limit", type: "number", step: "0.1", min: 1 }, "")),
-                        ml("div", { class: "col" }, select("type", "pct", opt)),
+                        ml("div", { class: "col" }, ml("input", { name: "limit", type: "number", step: "0.1", min: 1, max: 100 }, "")),
+                        ml("div", { class: "col" }, select("type", "pct", opt, { id: "type", onchange: () => {
+                            document.getElementsByName("limit")[0].max = document.getElementById("type").value == "pct" ? 100 : 6553.5
+                        } })),
                         ml("div", { class: "col a-c" }, ml("input", {
                             type: "button", value: decode("{#BTN_APPLY}"), class: "btn", onclick: () => {
                                 applyLimit(iv.id)
@@ -577,9 +579,13 @@ Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
             else
                 cmd += "absolute"
 
-            let val = document.getElementsByName("limit")[0].value
-            if (isNaN(val))
-                val = 100
+            const input = document.getElementsByName("limit")[0]
+            const val = Number(input.value)
+            const max = document.getElementById("type").value == "pct" ? 100 : 6553.5
+            if (input.value.trim() === "" || !input.validity.valid || !Number.isFinite(val) || val < 1 || val > max) {
+                document.getElementsByName("pwrres")[0].innerHTML = "{#ERROR}: " + getErrStr("ERR_LIMIT_INVALID")
+                return
+            }
 
             const o = {}
             o.id = id
