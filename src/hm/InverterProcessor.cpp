@@ -56,6 +56,8 @@ bool InverterProcessor::processPayload(Inverter* iv, const HmPacketId pid, const
             if(this->isAlarmFiltered(entry.code)) {
                 if(this->serialDebug)
                     Log.debug(DebugPrint::Function::Inverter, "(#%d) alarm %d hidden by user filter", iv->getIndex(), entry.code);
+                if (entry.code == 124 && (entry.end == 0 || entry.start > entry.end))
+                    iv->setStatusStandby();
                 return;
             }
             iv->addAlarmEntry(entry);
