@@ -32,12 +32,22 @@ void WebSerial::setup() {
 }
 
 uint32_t WebSerial::loop() {
+    if (!this->requested.load(std::memory_order_acquire)) {
+        if (this->buffer.isActive())
+            this->buffer.release();
+        this->logPending.store(false, std::memory_order_release);
+        return 0;
+    }
+    if (!this->buffer.isActive() && !this->buffer.allocate())
+        return 0;
+
     if(!this->logPending.load(std::memory_order_acquire))
         return 0;
 
     const uint32_t now = millis();
 
-    if((now - this->lastAddTime) < Timeout)
+    if (now - this->lastAddTime.load(std::memory_order_relaxed) < Timeout &&
+        now - this->lastConsumeTime < MaxBatchDelay)
         return 0;
 
     if((now - this->lastConsumeTime) < Timeout)
@@ -105,12 +115,11 @@ void WebSerial::add(LogMessage msg) {
 }
 
 void WebSerial::activate() {
-    this->buffer.allocate();
+    this->requested.store(true, std::memory_order_release);
 }
 
 void WebSerial::deactivate() {
-    this->buffer.release();
-    this->logPending.store(false, std::memory_order_release);
+    this->requested.store(false, std::memory_order_release);
 }
 
 void WebSerial::setNetworkState(bool connected) {

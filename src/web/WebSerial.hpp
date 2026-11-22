@@ -23,6 +23,7 @@ class WebSerial : public Component {
     private: /*types*/
         static constexpr TickType_t LogTimeout = DebugPrint::LogTimeout;
         static constexpr uint32_t Timeout = 50; // ms
+        static constexpr uint32_t MaxBatchDelay = 250; // ms
         static constexpr uint32_t HeartBeatTimeout = 1000; // ms
         static constexpr uint16_t JsonBufSize = 4096;
         static constexpr uint16_t ThesholdSend = 300;
@@ -39,11 +40,12 @@ class WebSerial : public Component {
 
     private:
         SwapBuffer<LogMessage, DebugPrint::LogBufferSize, LogTimeout> buffer;
-        uint32_t lastAddTime;
+        std::atomic<uint32_t> lastAddTime;
+        std::atomic<bool> requested {false};
         uint32_t lastConsumeTime;
         std::atomic<bool> logPending;
         Callback send2Websocket;
-        bool networkState;
+        std::atomic<bool> networkState;
         uint8_t idTimer;
 };
 

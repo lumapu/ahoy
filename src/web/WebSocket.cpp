@@ -96,11 +96,6 @@ void WebSocket::onEvent(AsyncWebSocket* server, AsyncWebSocketClient* client, Aw
         Log.verbose(DebugPrint::Function::Web, "Client disconnected");
 
         removeSubscriber(client->id());
-
-#if defined(FEATURE_WEBSERIAL)
-        if(!hasSubscriber(WebsocketType::Console))
-            this->webSerial.deactivate();
-#endif
     } else if (type == WS_EVT_DATA) {
         JsonDocument json;
         DeserializationError error = deserializeJson(json, data, len);
@@ -125,7 +120,6 @@ void WebSocket::onEvent(AsyncWebSocket* server, AsyncWebSocketClient* client, Aw
             } else if (wsType == "console") {
 #if defined(FEATURE_WEBSERIAL)
                 if(addSubscriber(WebsocketType::Console, clientId)) {
-                    this->webSerial.activate();
                     this->ws.text(clientId, "[{\"level\":\"I\",\"ts\":0,\"func\":\"System\",\"msg\":\"connected\"}]");
                 }
 #endif
@@ -592,6 +586,10 @@ bool WebSocket::addSubscriber(WebsocketType type, uint32_t clientId) {
             return false;
 
         subscribers.emplace_back(type, clientId);
+#if defined(FEATURE_WEBSERIAL)
+        if (type == WebsocketType::Console)
+            this->webSerial.activate();
+#endif
     }
 
     this->ws.text(clientId, "{}");
@@ -599,27 +597,22 @@ bool WebSocket::addSubscriber(WebsocketType type, uint32_t clientId) {
 }
 
 void WebSocket::removeSubscriber(uint32_t clientId) {
-    bool consoleActive = false;
+    SemaphoreLock lock(this->subscriberMutex);
+    if (!lock)
+        return;
 
-    {
-        SemaphoreLock lock(this->subscriberMutex);
-        if (!lock)
-            return;
-
-        subscribers.erase(std::remove_if(subscribers.begin(), subscribers.end(),
-            [clientId](const auto& pair) { return pair.second == clientId; }),
+    subscribers.erase(std::remove_if(subscribers.begin(), subscribers.end(),
+        [clientId](const auto& pair) { return pair.second == clientId; }),
         subscribers.end());
 
-        consoleActive = std::any_of(
-            subscribers.begin(),
-            subscribers.end(),
-            [](const auto& subscriber) {
-                return subscriber.first == WebsocketType::Console;
-            }
-        );
-    }
-
 #if defined(FEATURE_WEBSERIAL)
+    const bool consoleActive = std::any_of(
+        subscribers.begin(),
+        subscribers.end(),
+        [](const auto& subscriber) {
+            return subscriber.first == WebsocketType::Console;
+        }
+    );
     if (!consoleActive)
         this->webSerial.deactivate();
 #endif
