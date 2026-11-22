@@ -66,6 +66,7 @@ PubMqtt::PubMqtt(IApp* app, HmSystem* sys, SubscriptionCb subscriptionCb)
                  [this](const char* subTopic, const char* payload, bool retained, uint8_t qos) {
                      return publish(subTopic, payload, retained, false, qos);
                  }}
+    , ownTopics {}
     , lastBootPending {true} //
 {
     this->client.onConnect([this](bool sessionPreset) {
@@ -98,7 +99,7 @@ void PubMqtt::setup(const SettingMqtt& config, const std::string devName, uint16
     this->enabled = false;         // interrupt loop calls until setup is done
     if (nullptr != this->config) { // disconnect to avoid issues with re-setup
         this->client.disconnect();
-        unsubscribeAll();
+        removeOwnSubscriptions();
     }
 
     this->config     = &config;
@@ -365,7 +366,8 @@ void PubMqtt::subscribe(const std::string& subTopic, uint8_t qos) {
     std::string topic = this->config->topic + "/" + subTopic;
     if (!doesSubscriptionExist(topic, qos))
         this->subscribedTopics.emplace_back(std::make_tuple(topic, qos, 0));
-
+    if (std::find(this->ownTopics.begin(), this->ownTopics.end(), topic) == this->ownTopics.end())
+        this->ownTopics.push_back(topic);
     if (!this->client.connected())
         return;
 
@@ -383,16 +385,24 @@ void PubMqtt::subscribeExtern(const std::string& subTopic, uint8_t qos) {
 }
 
 void PubMqtt::unsubscribeExtern(const std::string subTopic) {
-    if (!this->client.connected())
-        return;
-
-    this->client.unsubscribe(subTopic.c_str()); // add as many topics as you like
     for (auto it = this->subscribedTopics.begin(); it != this->subscribedTopics.end();) {
         if (std::get<0>(*it) == subTopic)
             it = this->subscribedTopics.erase(it);
         else
             ++it;
     }
+
+    if (this->client.connected())
+        this->client.unsubscribe(subTopic.c_str());
+}
+
+void PubMqtt::removeOwnSubscriptions() {
+    for (const auto& own : this->ownTopics) {
+        this->subscribedTopics.erase(std::remove_if(this->subscribedTopics.begin(), this->subscribedTopics.end(),
+                        [&own](const auto& entry) { return std::get<0>(entry) == own; }),
+            this->subscribedTopics.end());
+    }
+    this->ownTopics.clear();
 }
 
 void PubMqtt::unsubscribeAll() {
@@ -400,6 +410,7 @@ void PubMqtt::unsubscribeAll() {
         this->client.unsubscribe(std::get<0>(t).c_str());
     }
     this->subscribedTopics.clear();
+    this->ownTopics.clear();
 }
 
 bool PubMqtt::sendDiscoveryConfig() {

@@ -101,6 +101,7 @@ class PubMqtt : public Component {
         void onConnect(bool sessionPreset);
         void publishLastBoot();
         bool doesSubscriptionExist(const std::string& topic, uint8_t qos);
+        void removeOwnSubscriptions();
         void onDataUpdate(std::map<DataManagement::SubscriptionTopic, DataManagement::DataPoint>&& data);
         void enqueueDataPublish(std::string&& topic, const char* payload, bool retained, bool addTopic, uint8_t qos);
         void processTxQueue();
@@ -150,7 +151,8 @@ class PubMqtt : public Component {
         PubMqttDiscovery discovery;
 
         std::vector<std::tuple<std::string, uint8_t, uint32_t>> subscribedTopics;
-
+        std::vector<std::string> ownTopics;
+        
         bool lastBootPending;
 };
 
