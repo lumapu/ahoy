@@ -1803,11 +1803,6 @@ ZE_CFG_TAB_POWERMETER_ID:
   de: Id - Name
   fr: Identifiant - Nom
   nl: Id - Name
-ZE_CFG_TAB_POWERMETER_TARGET:
-  en: Target
-  de: Ziel
-  fr: Cible
-  nl: Target
 ZE_CFG_TAB_POWERMETER_VALUES:
   en: Values
   de: Werte

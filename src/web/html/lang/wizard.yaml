@@ -98,11 +98,6 @@ ONLINE_UPDATE:
   de: Online Update / Versionspr&uuml;fung aktivieren
   fr: Activer la mise &aacute; jour en ligne / la v&eacute;rification de version
   nl: Online bijwerken inschakelen / Versie check
-ANONYMOUS_STATISTICS:
-  en: Send anonymous statistics
-  de: anonyme Statistiken senden
-  fr: envoyer des statistiques anonymes
-  nl: Verzend anonieme statistieken
 FINISH:
   en: finish
   de: Abschlie&szlig;en
@@ -153,8 +148,3 @@ PASSWORD_NOT_MATCH:
   de: Passw&ooml;rter nicht identisch
   fr: Les mots de passe ne correspondent pas
   nl: Wachtwoorden komen niet overeen
-PASSWORD_2_SHORT:
-  en: Passord to short
-  de: Passwort zu kurz
-  fr: Mot de passe trop court
-  nl: Wachtwoord te kort

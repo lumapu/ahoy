@@ -18,16 +18,6 @@ NOT:
   de: nicht
   fr: pas
   nl: niet
-NRF24_DATA_RATE:
-  en: NRF24 Data Rate
-  de: NRF24 Geschwindigkeit
-  fr: D&eacute;bit de donn&eacute;es NRF24
-  nl: NRF24 Data Rate
-CMT_RADIO:
-  en: Radio CMT
-  de: CMT2300A Funkmodul
-  fr: Radio CMT
-  nl: Radio CMT
 'TRUE':
   en: 'true'
   de: ja

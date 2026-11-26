@@ -76,7 +76,6 @@ const zeFields = [
     ]),
     ...CfgList.tab("{#ZE_CFG_TAB_POWERMETER}", [
         { key: "pmId", id: "zeCfg_pmId", label: "{#ZE_CFG_TAB_POWERMETER_ID}", type: "select", help: "{#ZE_HELP_PM_ID}", options: (o) => pmOptions(o.pmId) },
-        { key: "pmTarget", id: "zeCfg_pmTarget", label: "{#ZE_CFG_TAB_POWERMETER_TARGET}", type: "select", help: "{#ZE_HELP_PM_TARGET}", options: zePmTargets },
         { key: "pmValues", id: "zeCfg_pmValues", label: "{#ZE_CFG_TAB_POWERMETER_VALUES}", type: "select", help: "{#ZE_HELP_PM_VALUES}", options: zePmValues },
         { key: "pmFunction", id: "zeCfg_pmFunction", label: "{#ZE_CFG_TAB_POWERMETER_FUNCTION}", type: "select", help: "{#ZE_HELP_PM_FUNCTION}", options: zePmFunctions }
     ]),
@@ -108,9 +107,7 @@ const zeFields = [
                             powerMin: get("invPowerMin" + inv),
                             powerMax: get("invPowerMax" + inv),
                             turnOff: get("invTurnOff" + inv),
-                            invPmTarget: get("invPmTarget" + inv),
-                            invPmNewValues: get("invPmNewValues" + inv),
-                            invPmGetPower: get("invPmGetPower" + inv)
+                            invPmTarget: get("invPmTarget" + inv)
                         }
                     }
                 }
@@ -176,9 +173,7 @@ function zeGetIvList(grp, add = false) {
             powerMax: 600,
             turnOff: false,
             // default
-            invPmTarget: 0,
-            invPmNewValues: 1,
-            invPmGetPower: 1
+            invPmTarget: 0
         })
     }
 
@@ -236,14 +231,6 @@ function zeGetIvList(grp, add = false) {
                     ml("div", { class: "row my-3" }, [
                         ml("div", { class: "col-4 a-c" }, "{#ZE_CFG_TAB_IV_PMTARGET}"),
                         ml("div", { class: "col-8" }, select("invPmTarget" + inv, el.invPmTarget, zePmTargets)),
-                    ]),
-                    ml("div", { class: "row my-3" }, [
-                        ml("div", { class: "col-4 a-c" }, "{#ZE_CFG_TAB_IV_NEWVALUES}"),
-                        ml("div", { class: "col-8" }, ml("input", { id: "invPmNewValues" + inv, class: "text", type: "number", min: "1", max: "5", step: "1", value: el.invPmNewValues }, null)),
-                    ]),
-                    ml("div", { class: "row my-3" }, [
-                        ml("div", { class: "col-4 a-c" }, "{#ZE_CFG_TAB_IV_PMFUNCTION}"),
-                        ml("div", { class: "col-8" }, select("invPmGetPower" + inv, el.invPmGetPower, zePmFunctions)),
                     ]),
                     ml("div", { class: "row my-3" }, [
                         ml("div", { class: "col-4 a-c" }, "{#ZE_CFG_TAB_IV_BAT_ENABLED}"),
