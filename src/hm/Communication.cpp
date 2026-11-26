@@ -700,16 +700,16 @@ inline bool Communication::parseDevCtrl(const packet_t* p, QueueElement* q) {
              ((!accepted) ? "not" : ""), (float)q->iv->powerLimitSetPoint.first / 10.0,
              q->iv->powerLimitSetPoint.second);
 
-    // HMS-4T FW 2.00.04 no longer echoes volatile limits via SystemConfigPara.
+    // HMS FW >= 2.00.00: use ACK for volatile limits.
     // For an accepted non-persistent command, use the acknowledged set point as
     // the live power-limit value instead of triggering a misleading readback of
     // the persistent limit. Persistent commands keep the normal readback path.
-    const bool hms4tFw20004  = (AhoyLib::Generation::HMS == q->iv->info.generation) && (4 == q->iv->info.numCh) &&
-                               (20004 == q->iv->info.firmwareVersion);
+    const bool hmsFw2 = (AhoyLib::Generation::HMS == q->iv->info.generation) &&
+                               (q->iv->info.firmwareVersion >= 20000);
     const bool volatileLimit = (AbsolutNonPersistent == q->iv->powerLimitSetPoint.second) ||
                                (RelativNonPersistent == q->iv->powerLimitSetPoint.second);
 
-    if (accepted && hms4tFw20004 && volatileLimit) {
+    if (accepted && hmsFw2 && volatileLimit) {
         float liveLimitPercent = -1.0f;
 
         if (RelativNonPersistent == q->iv->powerLimitSetPoint.second) {

@@ -485,8 +485,8 @@ void Inverter::initSystemConfigParser() {
     if((AhoyLib::Generation::MIT == this->info.generation) && (this->info.firmwareVersion >= 10400)) {
         // MIT firmware versions >= 1.04.00 require the extended payload
         parserConfig.pyldLen = AhoyLib::SystemConfigParaAssignmentPayloadLengthNew;
-    } else if((AhoyLib::Generation::HMS == this->info.generation) && (this->info.firmwareVersion >= 20004)) {
-        // HMS firmware versions >= 2.00.04 require the extended payload
+    } else if((AhoyLib::Generation::HMS == this->info.generation) && (this->info.firmwareVersion >= 20000)) {
+        // HMS firmware versions >= 2.00.00 require the extended payload
         parserConfig.pyldLen = AhoyLib::SystemConfigParaAssignmentPayloadLengthNew;
     } else {
         parserConfig.pyldLen = AhoyLib::SystemConfigParaAssignmentPayloadLength;
