@@ -1,1 +1,1 @@
-patches/GxEPD2_HAL.patch eol=lf
+patches/*.patch eol=lf

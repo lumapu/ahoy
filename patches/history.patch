@@ -3,17 +3,17 @@ index 55a082a..5d0fad6 100644
 --- a/src/plugins/history/History.cpp
 +++ b/src/plugins/history/History.cpp
 @@ -7,12 +7,68 @@
-
+ 
  #include "plugins/history/History.h"
-
+ 
 +#include <algorithm>
 +
  #if defined(ENABLE_UTIL_RTCMEMORY)
  #include "utils/RTCmemory.h"
  #endif /*ENABLE_UTIL_RTCMEMORY*/
-
-
-
+ 
+ 
+ 
 +// Aktualisiert den aktuellen Slot einer kumulativen Reihe und füllt beim
 +// Slotwechsel alle übersprungenen Slots flach mit dem letzten Wert.
 +// Rückgabe true, wenn der Slot gewechselt hat (Daten geändert -> speichern).
