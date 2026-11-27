@@ -16,8 +16,6 @@ ZeroExport_Cfg_Inverter::ZeroExport_Cfg_Inverter(uint8_t id)
     , powerMax {600}
     , turnOff {false}
     , invPmTarget {0}
-    , invPmNewValues {1}
-    , invPmGetPower {0}
     , ivBatEnabled {false}
     , ivBatId {0}
 

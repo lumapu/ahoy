@@ -21,7 +21,6 @@ ZeroExport_Cfg::ZeroExport_Cfg(uint8_t id)
 
     // Powermeter
     , pmId {0}
-    , pmTarget {Powermeter_DataField::PowerSum}
     , pmValues {1}
     , pmFunction {ZeroExport_PowerFunction::GetPower}
     , pmIsChanged {false}
@@ -51,11 +50,11 @@ ZeroExport_Cfg::ZeroExport_Cfg(uint8_t id)
     , lastRefresh {0}
     , wait {60000}
 
-    // , mainSwitch {false}
+// , mainSwitch {false}
 
-    , eSum {0, 0, 0, 0}
-    , eOld {0, 0, 0, 0}
-    , y {0, 0, 0, 0}
+// , eSum {0, 0, 0, 0}
+// , eOld {0, 0, 0, 0}
+// , y {0, 0, 0, 0}
 
     #if defined(ENABLE_PLUGIN_BATTERY)
     , batType {Battery_DataField::None}
@@ -68,6 +67,8 @@ ZeroExport_Cfg::ZeroExport_Cfg(uint8_t id)
     , pmBuffer {{0}}
     , pmBufferPos {0}
     , pmBufferValues {0}
+
+    , pid {}
 
     , inverters {} {
     memset(name, 0, MaxLengthName);

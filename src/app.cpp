@@ -324,7 +324,7 @@ void app::setup() {
         if (DISP_TYPE_T0_NONE != mConfig->display.type) {
             this->display.setup(&mConfig->display);
             this->addListenerIfMissing(this->networkChangeListeners,
-                [this](bool connected) { this->display.onNetworkConnectionChanged(connected); });
+                                       [this](bool connected) { this->display.onNetworkConnectionChanged(connected); });
         }
     });
 #endif
@@ -333,14 +333,15 @@ void app::setup() {
     registerComponent(&this->powermeter, [this]() {
     #if defined(ENABLE_MQTT)
         this->powermeter.setup(&mConfig->powermeter, mConfig->mqtt.topic, mConfig->mqtt.json, &mMqtt);
-        this->addListenerIfMissing(this->mqttMessageListeners, [this](const std::string& topic, const std::string& payload) {
-            return this->powermeter.onMqttMessage(topic, payload);
-        });
+        this->addListenerIfMissing(this->mqttMessageListeners,
+                                   [this](const std::string& topic, const std::string& payload) {
+                                       return this->powermeter.onMqttMessage(topic, payload);
+                                   });
     #else
             this->powermeter.setup(&mConfig->powermeter);
     #endif
         this->addListenerIfMissing(this->networkChangeListeners,
-            [this](bool connected) { this->powermeter.onNetworkConnectionChanged(connected); });
+                                   [this](bool connected) { this->powermeter.onNetworkConnectionChanged(connected); });
     });
 #endif /* ENABLE_PLUGIN_POWERMETER */
 
@@ -348,25 +349,27 @@ void app::setup() {
     registerComponent(&this->battery, [this]() {
     #if defined(ENABLE_MQTT)
         this->battery.setup(&mConfig->battery, mConfig->mqtt.topic, &mMqtt);
-        this->addListenerIfMissing(this->mqttMessageListeners, [this](const std::string& topic, const std::string& payload) {
-            return this->battery.onMqttMessage(topic, payload);
-        });
+        this->addListenerIfMissing(this->mqttMessageListeners,
+                                   [this](const std::string& topic, const std::string& payload) {
+                                       return this->battery.onMqttMessage(topic, payload);
+                                   });
     #else
             this->battery.setup(&mConfig->battery);
     #endif
         this->addListenerIfMissing(this->networkChangeListeners,
-            [this](bool connected) { this->battery.onNetworkConnectionChanged(connected); });
+                                   [this](bool connected) { this->battery.onNetworkConnectionChanged(connected); });
     });
 #endif /*ENABLE_PLUGIN_BATTERY*/
 
 #if defined(ENABLE_PLUGIN_CONSUMER) && defined(ENABLE_MQTT)
     registerComponent(&this->consumer, [this]() {
         this->consumer.setup(&mConfig->consumer, &this->powermeter, mConfig->mqtt.topic, &mMqtt);
-        this->addListenerIfMissing(this->mqttMessageListeners, [this](const std::string& topic, const std::string& payload) {
-            return this->consumer.onMqttMessage(topic, payload);
-        });
+        this->addListenerIfMissing(this->mqttMessageListeners,
+                                   [this](const std::string& topic, const std::string& payload) {
+                                       return this->consumer.onMqttMessage(topic, payload);
+                                   });
         this->addListenerIfMissing(this->networkChangeListeners,
-            [this](bool connected) { this->consumer.onNetworkConnectionChanged(connected); });
+                                   [this](bool connected) { this->consumer.onNetworkConnectionChanged(connected); });
     });
 #endif /*ENABLE_PLUGIN_CONSUMER*/
 
@@ -374,9 +377,10 @@ void app::setup() {
     registerComponent(&this->zeroExport, [this]() {
     #if defined(ENABLE_MQTT)
         this->zeroExport.setup(&mConfig->zeroExport, mConfig->mqtt.topic, &mMqtt);
-        this->addListenerIfMissing(this->mqttMessageListeners, [this](const std::string& topic, const std::string& payload) {
-            return this->zeroExport.onMqttMessage(topic, payload);
-        });
+        this->addListenerIfMissing(this->mqttMessageListeners,
+                                   [this](const std::string& topic, const std::string& payload) {
+                                       return this->zeroExport.onMqttMessage(topic, payload);
+                                   });
     #else
         this->zeroExport.setup(&mConfig->zeroExport);
     #endif
@@ -387,14 +391,15 @@ void app::setup() {
     registerComponent(&this->forecast, [this]() {
     #if defined(ENABLE_MQTT)
         this->forecast.setup(&mConfig->forecast, mConfig->mqtt.topic, mConfig->mqtt.json, &mMqtt);
-        this->addListenerIfMissing(this->mqttMessageListeners, [this](const std::string& topic, const std::string& payload) {
-            return this->forecast.onMqttMessage(topic, payload);
-        });
+        this->addListenerIfMissing(this->mqttMessageListeners,
+                                   [this](const std::string& topic, const std::string& payload) {
+                                       return this->forecast.onMqttMessage(topic, payload);
+                                   });
     #else
             this->forecast.setup(&mConfig->forecast);
     #endif
         this->addListenerIfMissing(this->networkChangeListeners,
-            [this](bool connected) { this->forecast.onNetworkConnectionChanged(connected); });
+                                   [this](bool connected) { this->forecast.onNetworkConnectionChanged(connected); });
     });
 #endif /*ENABLE_PLUGIN_FORECAST*/
 
@@ -402,14 +407,15 @@ void app::setup() {
     registerComponent(&this->cashflow, [this]() {
     #if defined(ENABLE_MQTT)
         this->cashflow.setup(&mConfig->cashflow, mConfig->mqtt.topic, mConfig->mqtt.json, &mMqtt);
-        this->addListenerIfMissing(this->mqttMessageListeners, [this](const std::string& topic, const std::string& payload) {
-            return this->cashflow.onMqttMessage(topic, payload);
-        });
+        this->addListenerIfMissing(this->mqttMessageListeners,
+                                   [this](const std::string& topic, const std::string& payload) {
+                                       return this->cashflow.onMqttMessage(topic, payload);
+                                   });
     #else
             this->cashflow.setup(&mConfig->cashflow);
     #endif
         this->addListenerIfMissing(this->networkChangeListeners,
-            [this](bool connected) { this->cashflow.onNetworkConnectionChanged(connected); });
+                                   [this](bool connected) { this->cashflow.onNetworkConnectionChanged(connected); });
     });
 #endif /*ENABLE_PLUGIN_CASHFLOW*/
 
@@ -581,10 +587,6 @@ void app::tickMidnight(void) {
                 iv->midnightRestartPending = false;
         }
     });
-
-#if defined(ENABLE_PLUGIN_ZEROEXPORT)
-    zeroExport.tickMidnight();
-#endif /*defined(ENABLE_PLUGIN_ZEROEXPORT)*/
 }
 
 WebDependencies app::createWebDependencies() {
@@ -653,9 +655,9 @@ void app::mqttSubRxCb(const std::string& topic, const std::string& payload, size
                              payload.c_str());
                     if (part[3] == "limit") {
                         if (!payload.empty()) {
-                            char* endPtr      = nullptr;
-                            errno             = 0;
-                            const float limit = std::strtof(payload.c_str(), &endPtr);
+                            char* endPtr            = nullptr;
+                            errno                   = 0;
+                            const float limit       = std::strtof(payload.c_str(), &endPtr);
                             const bool parsedNumber = (endPtr != payload.c_str());
                             while (*endPtr == ' ' || *endPtr == '\t')
                                 ++endPtr;
@@ -664,9 +666,8 @@ void app::mqttSubRxCb(const std::string& topic, const std::string& payload, size
                                 ++endPtr;
                             while (*endPtr == ' ' || *endPtr == '\t')
                                 ++endPtr;
-                            if (!parsedNumber || *endPtr != '\0' || errno == ERANGE ||
-                                !std::isfinite(limit) || limit < 1.0f ||
-                                limit > (absolute ? 6553.5f : 100.0f)) {
+                            if (!parsedNumber || *endPtr != '\0' || errno == ERANGE || !std::isfinite(limit) ||
+                                limit < 1.0f || limit > (absolute ? 6553.5f : 100.0f)) {
                                 Log.error(DebugPrint::Function::Mqtt, "limit #%d: invalid payload %s ignored",
                                           iv->getIndex(), payload.c_str());
                             } else {

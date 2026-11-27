@@ -1185,10 +1185,10 @@ bool Powermeter::parseResultJson(PowermeterCfg& pmCfg, JsonDocument& doc) {
                 //     P1 = P × S1 / (S1 + S2 + S3)
             }
             if (pmCfg.getValue<float>("P2").value_or(0.0f) == 0) {
-                //     P2 = P × S1 / (S1 + S2 + S3)
+                //     P2 = P × S2 / (S1 + S2 + S3)
             }
             if (pmCfg.getValue<float>("P3").value_or(0.0f) == 0) {
-                //     P3 = P × S1 / (S1 + S2 + S3)
+                //     P3 = P × S3 / (S1 + S2 + S3)
             }
             break;
         }

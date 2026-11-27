@@ -10,7 +10,7 @@
 
     #if defined(ENABLE_PLUGIN_ZEROEXPORT)
 
-    #define ENABLE_PLUGIN_ZEROEXPORT_DIAGNOSTICS
+        #define ENABLE_PLUGIN_ZEROEXPORT_DIAGNOSTICS
 
         #include <vector>
         #include <memory>
@@ -43,7 +43,7 @@ using namespace mqttHelper;
 class ZeroExport : public Component, public ConfigRegistry<ZeroExport_Cfg> {
     private: /* types */
         constexpr static uint8_t GroupWrLimitMinDiff = 2;
-        constexpr static uint32_t Max_eSum = 100000;
+        constexpr static uint32_t Max_eSum           = 100000;
 
     public:
         ZeroExport(IApp* app, HmSystem* sys);
@@ -55,8 +55,6 @@ class ZeroExport : public Component, public ConfigRegistry<ZeroExport_Cfg> {
         void setup(SettingZeroExport* cfg);
         #endif
         uint32_t loop();
-
-        void tickMidnight();
 
         void eventAckSetLimit(Inverter* iv);
         void eventAckSetPower(Inverter* iv);

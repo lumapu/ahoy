@@ -55,13 +55,13 @@ void ZeroExport::setup(SettingZeroExport* cfg) {
         if (!zeCfg.enabled)
             return true; // continue forEachCfg
 
-        // Fix: Nach Änderung der Konfiguration ist pm blockiert, da die ZeCfgs nicht neu initialisiert werden. Daher
-        // hier sicherheitshalber pmIsBlocked zurücksetzen, damit die ZeCfgs wieder normal funktionieren.
-        //        zeCfg.pmIsBlocked = false;
+        zeCfg.pid[0].setup(zeCfg.setPoint, zeCfg.powerTolerance, zeCfg.Kp, zeCfg.Ki, zeCfg.Kd);
+        zeCfg.pid[1].setup(zeCfg.setPoint, zeCfg.powerTolerance, zeCfg.Kp, zeCfg.Ki, zeCfg.Kd);
+        zeCfg.pid[2].setup(zeCfg.setPoint, zeCfg.powerTolerance, zeCfg.Kp, zeCfg.Ki, zeCfg.Kd);
+        zeCfg.pid[3].setup(zeCfg.setPoint, zeCfg.powerTolerance, zeCfg.Kp, zeCfg.Ki, zeCfg.Kd);
 
         zeCfg.loopThroughInverters([this, &zeCfg](ZeroExport_Cfg_Inverter* zeCfgInv) {
             this->subscriber.addInverter(zeCfgInv->getId());
-
             return true; // continue forEachCfg
         });
 
@@ -86,673 +86,329 @@ uint32_t ZeroExport::loop() {
     this->nextExec = Tsp + 1000;
 
     if (this->cfg->debug) {
-        Log.verbose(DebugPrint::Function::ZeroExport, "loop()");
+        Log.verbose(DebugPrint::Function::ZeroExport, "loop():");
     }
 
     this->cleanDeferredCfgDeletes();
 
     forEachCfg([this, Tsp](ZeroExport_Cfg& zeCfg) {
-        do {
-            switch (zeCfg.state) {
+        // enabled
+        if (!zeCfg.enabled) {
+            Log.debug(DebugPrint::Function::ZeroExport, "loop(): cfg(%d) disabled", zeCfg.id);
+            return true; // continue forEachCfg
+        }
 
-                case ZeroExport_State::Done: {
-                    //                 zeCfg.pmIsBlocked = false;
-                    zeCfg.nextState = ZeroExport_State::None;
-                    // Log.debug(DebugPrint::Function::ZeroExport, "loop(): cfg: %d, state: %d, inv: *, state: ->
-                    // None",
-                    //             zeCfg.id, (uint8_t)zeCfg.state);
-                    break; // break switch zeCfg.state Done
+        // pid
+        zeCfg.pid[0].loop();
+        zeCfg.pid[1].loop();
+        zeCfg.pid[2].loop();
+        zeCfg.pid[3].loop();
+
+        // sort inv
+        int64_t y = 0;
+        y += zeCfg.pid[0].getY();
+        y += zeCfg.pid[1].getY();
+        y += zeCfg.pid[2].getY();
+        y += zeCfg.pid[3].getY();
+
+        bool invSort = false;
+        if (y > 0) {
+            invSort = true;
+        }
+        Log.debug(DebugPrint::Function::ZeroExport, "loop(): invSort = %s", invSort ? "true" : "false");
+
+        if ((y > -zeCfg.powerTolerance) && (y < zeCfg.powerTolerance)) {
+            Log.debug(DebugPrint::Function::ZeroExport, "loop(): cfg(%d) y < tol", zeCfg.id);
+            return true; // continue forEachCfg
+        }
+
+        zeCfg.loopThroughInvertersSorted(
+            [this, &zeCfg, Tsp](ZeroExport_Cfg_Inverter* zeCfgInv) {
+                if (!zeCfgInv->enabled) {
+                    Log.debug(DebugPrint::Function::ZeroExport, "loop(): cfg(%d) inv(%d) not enabled", zeCfg.id,
+                              zeCfgInv->id);
+                    return true; // continue loopThroughInverters
                 }
 
-                case ZeroExport_State::Action: {
-                    zeCfg.loopThroughInverters([this, &zeCfg, Tsp](ZeroExport_Cfg_Inverter* zeCfgInv) {
-                        if (!zeCfgInv->enabled) {
-                            // Log.debug(DebugPrint::Function::ZeroExport,
-                            //             "loop(): cfg: %d, state: %d, inv: %d, error: not enabled ", zeCfg.id,
-                            //             (uint8_t)zeCfg.state, zeCfgInv->id);
-                            return true; // continue loopThroughInverters
-                        }
+                Inverter* iv = this->sys->findInverterById(zeCfgInv->id);
+                if (iv == nullptr) {
+                    Log.debug(DebugPrint::Function::ZeroExport, "loop(): cfg(%d) inv(%d) iv(nullptr)", zeCfg.id,
+                              zeCfgInv->id);
+                    return true; // continue loopThroughInverters
+                }
 
-                        Inverter* iv = this->sys->findInverterById(zeCfgInv->id);
-                        if (iv == nullptr) {
-                            // Log.warn(DebugPrint::Function::ZeroExport,
-                            //          "loop: cfg: %d, state: %d, inv: %d, error: nullptr ", zeCfg.id,
-                            //          (uint8_t)zeCfg.state, zeCfgInv->id);
-                            return true; // continue loopThroughInverters
-                        }
+                if (!iv->enable) {
+                    Log.debug(DebugPrint::Function::ZeroExport, "loop(): cfg(%d) inv(%d) iv(%s) not enabled", zeCfg.id,
+                              zeCfgInv->id, iv->name);
+                    return true; // continue loopThroughInverters
+                }
 
-                        switch (zeCfgInv->action) {
+                if (!iv->checkAvailable()) {
+                    Log.info(DebugPrint::Function::ZeroExport, "loop(): cfg(%d) inv(%d) iv(%s) not available", zeCfg.id,
+                             zeCfgInv->id, iv->name);
+                    return true; // continue loopThroughInverters
+                }
 
-                            case ZeroExport_Cfg_Inverter_Action::waitForAck: {
-                                Log.debug(DebugPrint::Function::ZeroExport,
-                                          "loop(): cfg: %d, state: %d, inv: %d, action: waitForAck(%d)", zeCfg.id,
-                                          (uint8_t)zeCfg.state, zeCfgInv->id, zeCfgInv->waitAck);
-                                break; // break switch zeCfgInv->action
-                            }
+                int32_t y = 0;
 
-                            case ZeroExport_Cfg_Inverter_Action::doTurnOff: {
+                switch (zeCfgInv->invPmTarget) {
+                    case Powermeter_DataField::PowerL1:
+                        y = zeCfg.pid[1].getY();
+                        break;
+                    case Powermeter_DataField::PowerL2:
+                        y = zeCfg.pid[2].getY();
+                        break;
+                    case Powermeter_DataField::PowerL3:
+                        y = zeCfg.pid[3].getY();
+                        break;
+                    case Powermeter_DataField::PowerSum:
+                    default:
+                        y = zeCfg.pid[0].getY();
+                        break;
+                }
+
+                // Begrenzung yMin (Toleranz)
+                if ((y > -zeCfg.powerTolerance) && (y < zeCfg.powerTolerance)) {
+                    Log.info(DebugPrint::Function::ZeroExport, "loop(): cfg(%d) inv(%d) iv(%s) skip(y < Tolerance)",
+                             zeCfg.id, zeCfgInv->id, iv->name);
+                    return true; // continue loopThroughInverters
+                }
+
+                // Begrenzung yMax
+                if (y > 300000)
+                    y = 300000;
+                if (y < -300000)
+                    y = -300000;
+    #warning todo
+                // zeCfg.y = y;
+                Log.info(DebugPrint::Function::ZeroExport, "loop(): cfg(%d) inv(%d) Stellgröße (y = %d W)", zeCfg.id,
+                         zeCfgInv->id, y);
+
+                // increment Power
+                if (y > 0) {
+
     #ifdef ENABLE_PLUGIN_ZEROEXPORT_DIAGNOSTICS
-                                Log.debug(DebugPrint::Function::ZeroExport,
-                                          "loop(): cfg: %d, state: %d, inv: %d, action: doTurnOff ", zeCfg.id,
-                                          (uint8_t)zeCfg.state, zeCfgInv->id);
+                    Log.info(DebugPrint::Function::ZeroExport, "loop(): cfg: %d, state: %d, inv: %d", zeCfg.id,
+                             (uint8_t)zeCfg.state, zeCfgInv->id);
     #endif /*ENABLE_PLUGIN_ZEROEXPORT_DIAGNOSTICS*/
-                                if (this->app->setControlRequest(iv, static_cast<uint8_t>(HmSubControlCmd::TurnOff))) {
-                                    zeCfgInv->waitAck = 120;
-                                    zeCfgInv->action  = ZeroExport_Cfg_Inverter_Action::waitForAck;
-                                    Log.debug(DebugPrint::Function::ZeroExport,
-                                              "loop(): cfg: %d, state: % d, inv: %d, action: doTurnOff -> waitForAck ",
-                                              zeCfg.id, (uint8_t)zeCfg.state, zeCfgInv->id);
-                                }
-                                break; // break switch zeCfgInv->action
-                            }
 
-                            case ZeroExport_Cfg_Inverter_Action::doTurnOn: {
+                    if (zeCfgInv->MaxPower == 0) {
     #ifdef ENABLE_PLUGIN_ZEROEXPORT_DIAGNOSTICS
-                                Log.debug(DebugPrint::Function::ZeroExport,
-                                          "loop(): cfg: %d, state: %d, inv: %d, action: doTurnOn", zeCfg.id,
-                                          (uint8_t)zeCfg.state, zeCfgInv->id);
-    #endif /*ENABLE_PLUGIN_ZEROEXPORT_DIAGNOSTICS*/
+                        Log.info(DebugPrint::Function::ZeroExport,
+                                 "loop(): cfg: %d, state: %d, inv: %d, no data -> not ready ", zeCfg.id,
+                                 (uint8_t)zeCfg.state, zeCfgInv->id);
+    #endif                           /*ENABLE_PLUGIN_ZEROEXPORT_DIAGNOSTICS*/
+                        return true; // continue loopThroughInverters
+                    }
+
+                    if (zeCfgInv->waitAck > 0) {
+    #ifdef ENABLE_PLUGIN_ZEROEXPORT_DIAGNOSTICS
+                        Log.debug(DebugPrint::Function::ZeroExport, "loop(): cfg: %d, state: %d, inv: %d, waitAck(%d) ",
+                                  zeCfg.id, (uint8_t)zeCfg.state, zeCfgInv->id, zeCfgInv->waitAck);
+    #endif                           /*ENABLE_PLUGIN_ZEROEXPORT_DIAGNOSTICS*/
+                        return true; // continue loopThroughInverters
+                    }
+
+                    // Pmin
+                    uint16_t min = zeCfgInv->powerMin;
+                    if (min < zeCfgInv->MaxPower / 100 * 2) {
+                        min = zeCfgInv->MaxPower / 100 * 2;
+                    }
+
+                    // Turn On
+                    if ((!iv->checkProducing()) && (y > min)) {
+                        zeCfgInv->countTurnOnOff++;
+                        if (zeCfgInv->countTurnOnOff > 5) {
+                            zeCfgInv->countTurnOnOff = 0;
+                            if (zeCfgInv->turnOff) {
                                 if (this->app->setControlRequest(iv, static_cast<uint8_t>(HmSubControlCmd::TurnOn))) {
                                     zeCfgInv->waitAck = 120;
-                                    zeCfgInv->action  = ZeroExport_Cfg_Inverter_Action::waitForAck;
+                                    // zeCfgInv->action  = ZeroExport_Cfg_Inverter_Action::waitForAck;
                                     Log.debug(DebugPrint::Function::ZeroExport,
                                               "loop(): cfg: %d, state: %d, inv: %d, action: doTurnOn -> waitForAck",
                                               zeCfg.id, (uint8_t)zeCfg.state, zeCfgInv->id);
                                 }
-                                break; // break switch zeCfgInv->action
-                            }
-
-                            case ZeroExport_Cfg_Inverter_Action::doRestart: {
-    #ifdef ENABLE_PLUGIN_ZEROEXPORT_DIAGNOSTICS
-                                Log.debug(DebugPrint::Function::ZeroExport,
-                                          "loop(): cfg: %d, state: %d, inv: %d, action : doRestart", zeCfg.id,
-                                          (uint8_t)zeCfg.state, zeCfgInv->id);
-    #endif /*ENABLE_PLUGIN_ZEROEXPORT_DIAGNOSTICS*/
-                                if (this->app->setControlRequest(iv, static_cast<uint8_t>(HmSubControlCmd::Restart))) {
-                                    zeCfgInv->waitAck = 120;
-                                    zeCfgInv->action  = ZeroExport_Cfg_Inverter_Action::waitForAck;
-                                    Log.debug(DebugPrint::Function::ZeroExport,
-                                              "loop(): cfg: %d, state: %d, inv: %d, action: doRestart -> waitForAck",
-                                              zeCfg.id, (uint8_t)zeCfg.state, zeCfgInv->id);
-                                }
-                                break; // break switch zeCfgInv->action
-                            }
-
-                            case ZeroExport_Cfg_Inverter_Action::doActivePowerContr: {
-    #ifdef ENABLE_PLUGIN_ZEROEXPORT_DIAGNOSTICS
-                                Log.debug(DebugPrint::Function::ZeroExport,
-                                          "loop(): cfg: %d, state: %d, inv: %d, action: doActivePowerContr(%dW)",
-                                          zeCfg.id, (uint8_t)zeCfg.state, zeCfgInv->id,
-                                          static_cast<uint16_t>(std::round(zeCfgInv->limitNew)));
-    #endif /*ENABLE_PLUGIN_ZEROEXPORT_DIAGNOSTICS*/
-                                // Turn Off
-                                if ((iv->checkProducing()) &&
-                                    ((zeCfgInv->limitNew == zeCfgInv->powerMin) ||
-                                     (zeCfgInv->limitNew == (zeCfgInv->MaxPower / 100 * 2)))) {
-                                    zeCfgInv->countTurnOnOff--;
-                                    if (zeCfgInv->countTurnOnOff < -5) {
-                                        zeCfgInv->countTurnOnOff = 0;
-
-                                        if (this->app->setControlRequest(
-                                                iv, static_cast<uint8_t>(HmSubControlCmd::TurnOff))) {
-                                            zeCfgInv->waitAck = 120;
-                                            zeCfgInv->action  = ZeroExport_Cfg_Inverter_Action::waitForAck;
-                                            Log.debug(DebugPrint::Function::ZeroExport,
-                                                      "loop(): cfg: %d, state: % d, inv: %d, action: doTurnOff -> "
-                                                      "waitForAck ",
-                                                      zeCfg.id, (uint8_t)zeCfg.state, zeCfgInv->id);
-                                        }
-
-                                        // zeCfgInv->waitAck        = 60;
-                                        // zeCfgInv->action         = ZeroExport_Cfg_Inverter_Action::doTurnOff;
-                                        // Log.info(DebugPrint::Function::ZeroExport,
-                                        //          "loop: cfg: %d, state: %d, inv: %d, action : doTurnOff ", zeCfg.id,
-                                        //          (uint8_t)zeCfg.state, zeCfgInv->id);
-                                        break; // break switch zeCfgInv->action
-                                    }
-                                }
-                                // Turn On
-                                if ((!iv->checkProducing()) && (zeCfgInv->limitNew > zeCfgInv->powerMin) &&
-                                    (zeCfgInv->limitNew > (zeCfgInv->MaxPower / 100 * 2))) {
-                                    zeCfgInv->countTurnOnOff++;
-                                    if (zeCfgInv->countTurnOnOff > 5) {
-                                        zeCfgInv->countTurnOnOff = 0;
-
-                                        if (this->app->setControlRequest(
-                                                iv, static_cast<uint8_t>(HmSubControlCmd::TurnOn))) {
-                                            zeCfgInv->waitAck = 120;
-                                            zeCfgInv->action  = ZeroExport_Cfg_Inverter_Action::waitForAck;
-                                            Log.debug(
-                                                DebugPrint::Function::ZeroExport,
-                                                "loop(): cfg: %d, state: %d, inv: %d, action: doTurnOn -> waitForAck",
-                                                zeCfg.id, (uint8_t)zeCfg.state, zeCfgInv->id);
-                                        }
-
-                                        // zeCfgInv->waitAck        = 60;
-                                        // zeCfgInv->action         = ZeroExport_Cfg_Inverter_Action::doTurnOn;
-                                        // Log.info(DebugPrint::Function::ZeroExport,
-                                        //          "loop: cfg: %d, state: %d, inv: %d, action: doTurnOn", zeCfg.id,
-                                        //          (uint8_t)zeCfg.state, zeCfgInv->id);
-                                        break; // break switch zeCfgInv->action
-                                    }
-                                }
-                                // Check Limit
-                                if (zeCfgInv->limitNew == zeCfgInv->limit) {
-                                    zeCfgInv->action = ZeroExport_Cfg_Inverter_Action::doNone;
-    #ifdef ENABLE_PLUGIN_ZEROEXPORT_DIAGNOSTICS
-                                    Log.debug(DebugPrint::Function::ZeroExport,
-                                              "loop(): cfg: %d, state: %d, inv: %d, action: doActivePowerContr(%dW) -> "
-                                              "doNone",
-                                              zeCfg.id, (uint8_t)zeCfg.state, zeCfgInv->id,
-                                              static_cast<uint16_t>(std::round(zeCfgInv->limitNew)));
-    #endif                                 /*ENABLE_PLUGIN_ZEROEXPORT_DIAGNOSTICS*/
-                                    break; // break switch zeCfgInv->action
-                                }
-                                // Set Limit
-                                iv->powerLimitSetPoint = {static_cast<uint16_t>(std::round(zeCfgInv->limitNew * 10.0)),
-                                                          AbsolutNonPersistent};
-                                if (this->app->setControlRequest(
-                                        iv, static_cast<uint8_t>(HmSubControlCmd::ActivePowerContr))) {
-                                    zeCfgInv->waitAck = 60;
-                                    zeCfgInv->action  = ZeroExport_Cfg_Inverter_Action::waitForAck;
-                                    Log.debug(DebugPrint::Function::ZeroExport,
-                                              "ze: loop: cfg: %d, state: %d, inv: %d, action: doActivePowerContr (%dW) "
-                                              "-> waitForAck",
-                                              zeCfg.id, (uint8_t)zeCfg.state, zeCfgInv->id,
-                                              static_cast<uint16_t>(std::round(zeCfgInv->limitNew)));
-                                }
-                                break; // break switch zeCfgInv->action
-                            }
-
-                            case ZeroExport_Cfg_Inverter_Action::doNone:
-                            default: {
-                                zeCfgInv->action = ZeroExport_Cfg_Inverter_Action::doNone;
-                                Log.debug(DebugPrint::Function::ZeroExport,
-                                          "loop(): cfg: %d, state: %d, inv: %d, action: doNone", zeCfg.id,
-                                          (uint8_t)zeCfg.state, zeCfgInv->id);
-                                break; // break switch zeCfgInv->action
                             }
                         }
                         return true; // continue loopThroughInverters
-                    });
-
-                    zeCfg.nextState = ZeroExport_State::Done;
-
-                    break; // break switch zeCfg.state Action
-                }
-
-                case ZeroExport_State::Limit: {
-                    int32_t y     = 0;
-                    std::string s = "";
-                    switch (zeCfg.pmTarget) {
-                        case Powermeter_DataField::PowerL1:
-                            y = zeCfg.y.L1;
-                            s = "L1";
-                            break; // break switch zeCfg.pmTarget PowerL1
-                        case Powermeter_DataField::PowerL2:
-                            y = zeCfg.y.L2;
-                            s = "L2";
-                            break; // break switch zeCfg.pmTarget PowerL2
-                        case Powermeter_DataField::PowerL3:
-                            y = zeCfg.y.L3;
-                            s = "L3";
-                            break; // break switch zeCfg.pmTarget PowerL3
-                        case Powermeter_DataField::PowerSum:
-                        default:
-                            y = zeCfg.y.Sum;
-                            s = "Sum";
-                            break; // break switch zeCfg.pmTarget PowerSum
                     }
 
-                    if (y > zeCfg.powerTolerance) {
-                        Log.debug(DebugPrint::Function::ZeroExport,
-                                  "loop(): cfg: %d, state: %d, %s Stellgröße y > %d (increase)", zeCfg.id,
-                                  (uint8_t)zeCfg.state, s.c_str(), zeCfg.powerTolerance);
-                        zeCfg.loopThroughInvertersSorted(
-                            [this, &zeCfg, &y](ZeroExport_Cfg_Inverter* zeCfgInv) {
-    #ifdef ENABLE_PLUGIN_ZEROEXPORT_DIAGNOSTICS
-                                Log.verbose(DebugPrint::Function::ZeroExport, "loop(): cfg: %d, state : %d, inv : %d ",
-                                            zeCfg.id, (uint8_t)zeCfg.state, zeCfgInv->id);
-    #endif /*ENABLE_PLUGIN_ZEROEXPORT_DIAGNOSTICS*/
-                                if (!zeCfgInv->enabled) {
-    #ifdef ENABLE_PLUGIN_ZEROEXPORT_DIAGNOSTICS
-                                    Log.verbose(DebugPrint::Function::ZeroExport,
-                                                "loop(): cfg: %d, state: %d, inv: %d, not enabled ", zeCfg.id,
-                                                (uint8_t)zeCfg.state, zeCfgInv->id);
-    #endif                                       /*ENABLE_PLUGIN_ZEROEXPORT_DIAGNOSTICS*/
-                                    return true; // continue loopThroughInverters
-                                }
-                                if (zeCfgInv->MaxPower == 0) {
-    #ifdef ENABLE_PLUGIN_ZEROEXPORT_DIAGNOSTICS
-                                    Log.verbose(DebugPrint::Function::ZeroExport,
-                                                "loop(): cfg: %d, state: %d, inv: %d, no data -> not ready ", zeCfg.id,
-                                                (uint8_t)zeCfg.state, zeCfgInv->id);
-    #endif                                       /*ENABLE_PLUGIN_ZEROEXPORT_DIAGNOSTICS*/
-                                    return true; // continue loopThroughInverters
-                                }
-                                if (zeCfgInv->waitAck > 0) {
-    #ifdef ENABLE_PLUGIN_ZEROEXPORT_DIAGNOSTICS
-                                    Log.verbose(DebugPrint::Function::ZeroExport,
-                                                "loop(): cfg: %d, state: %d, inv: %d, waitAck(% d) ", zeCfg.id,
-                                                (uint8_t)zeCfg.state, zeCfgInv->id, zeCfgInv->waitAck);
-    #endif                                       /*ENABLE_PLUGIN_ZEROEXPORT_DIAGNOSTICS*/
-                                    return true; // continue loopThroughInverters
-                                }
-                                if (zeCfgInv->action != ZeroExport_Cfg_Inverter_Action::doNone) {
-    #ifdef ENABLE_PLUGIN_ZEROEXPORT_DIAGNOSTICS
-                                    Log.verbose(DebugPrint::Function::ZeroExport,
-                                                "loop(): cfg: %d, state: %d, inv: %d, action != doNone", zeCfg.id,
-                                                (uint8_t)zeCfg.state, zeCfgInv->id);
-    #endif                                       /*ENABLE_PLUGIN_ZEROEXPORT_DIAGNOSTICS*/
-                                    return true; // continue loopThroughInverters
-                                }
-                                uint16_t max = zeCfgInv->powerMax;
-                                if (max > zeCfgInv->MaxPower) {
-                                    max = zeCfgInv->MaxPower;
-                                }
-                            //                             // if (max > zeCfgInv->powerMaxTemperature) {
-                            //                             //     max = zeCfgInv->powerMaxTemperature;
-                            //                             // }
-    #ifdef ENABLE_PLUGIN_ZEROEXPORT_DIAGNOSTICS
-                                Log.verbose(DebugPrint::Function::ZeroExport,
-                                            "loop(): cfg: %d, invId: %d, powerMax: %dW, MaxPower: %dW", zeCfg.id,
-                                            zeCfgInv->id, zeCfgInv->powerMax, zeCfgInv->MaxPower);
-    #endif /*ENABLE_PLUGIN_ZEROEXPORT_DIAGNOSTICS*/
-                                if ((zeCfgInv->limit + y) <= max) {
-                                    zeCfgInv->limitNew = zeCfgInv->limit + y;
-                                    y                  = 0;
-                                } else {
-                                    zeCfgInv->limitNew = max;
-                                    y                  = y - (max - zeCfgInv->limit);
-                                    // zeCfgInv->limitProzent = 100 / zeCfgInv->MaxPower * max;
-                                    zeCfgInv->limitProzent = 100;
-                                }
-    #ifdef ENABLE_PLUGIN_ZEROEXPORT_DIAGNOSTICS
-                                Log.verbose(DebugPrint::Function::ZeroExport,
-                                            "loop(): cfg: %d, invId: %d, limit: %d, limitNew: %d, y: %d", zeCfg.id,
-                                            zeCfgInv->id, zeCfgInv->limit, zeCfgInv->limitNew, y);
-    #endif /*ENABLE_PLUGIN_ZEROEXPORT_DIAGNOSTICS*/
-                                zeCfgInv->action = ZeroExport_Cfg_Inverter_Action::doActivePowerContr;
-                                Log.verbose(DebugPrint::Function::ZeroExport,
-                                            "loop(): cfg: %d, invId: %d, set limit %dW", zeCfg.id, zeCfgInv->id,
-                                            zeCfgInv->limitNew);
-                                zeCfg.nextState = ZeroExport_State::Action;
-                                if (y < zeCfg.powerTolerance)
-                                    return false; // break loopThroughInverters, work is done
-                                return true;      // continue loopThroughInverters
-                            },
-                            zeCfg.prioFunction, true);
+                    if (!iv->checkProducing()) {
+                        Log.info(DebugPrint::Function::ZeroExport, "loop() cfg(%d) inv(%d) iv() checkProducing",
+                                 zeCfg.id, zeCfgInv->id);
+                        return true; // continue loopThroughInverters
                     }
 
-                    if (y < -zeCfg.powerTolerance) {
-                        Log.debug(DebugPrint::Function::ZeroExport,
-                                  "loop(): cfg: %d, state: %d, %s Stellgröße y < -%d (reduce)", zeCfg.id,
-                                  (uint8_t)zeCfg.state, s.c_str(), zeCfg.powerTolerance);
-                        zeCfg.loopThroughInvertersSorted(
-                            [this, &zeCfg, &y](ZeroExport_Cfg_Inverter* zeCfgInv) {
-    #ifdef ENABLE_PLUGIN_ZEROEXPORT_DIAGNOSTICS
-                                Log.verbose(DebugPrint::Function::ZeroExport, "loop(): cfg: %d, state: %d, inv: %d",
-                                            zeCfg.id, (uint8_t)zeCfg.state, zeCfgInv->id);
-    #endif /*ENABLE_PLUGIN_ZEROEXPORT_DIAGNOSTICS*/
-                                if (!zeCfgInv->enabled) {
-    #ifdef ENABLE_PLUGIN_ZEROEXPORT_DIAGNOSTICS
-                                    Log.verbose(DebugPrint::Function::ZeroExport,
-                                                "loop(): cfg: %d, state: %d, inv: %d, not enabled", zeCfg.id,
-                                                (uint8_t)zeCfg.state, zeCfgInv->id);
-    #endif                                       /*ENABLE_PLUGIN_ZEROEXPORT_DIAGNOSTICS*/
-                                    return true; // continue loopThroughInverters
-                                }
-                                if (zeCfgInv->MaxPower == 0) {
-    #ifdef ENABLE_PLUGIN_ZEROEXPORT_DIAGNOSTICS
-                                    Log.verbose(DebugPrint::Function::ZeroExport,
-                                                "loop(): cfg: %d, state: %d, inv: %d, no data -> not ready ", zeCfg.id,
-                                                (uint8_t)zeCfg.state, zeCfgInv->id);
-    #endif                                       /*ENABLE_PLUGIN_ZEROEXPORT_DIAGNOSTICS*/
-                                    return true; // continue loopThroughInverters
-                                }
-                                if (zeCfgInv->waitAck > 0) {
-    #ifdef ENABLE_PLUGIN_ZEROEXPORT_DIAGNOSTICS
-                                    Log.verbose(DebugPrint::Function::ZeroExport,
-                                                "loop(): cfg: %d, state: %d, inv: %d, waitAck (%d)", zeCfg.id,
-                                                (uint8_t)zeCfg.state, zeCfgInv->id, zeCfgInv->waitAck);
-    #endif                                       /*ENABLE_PLUGIN_ZEROEXPORT_DIAGNOSTICS*/
-                                    return true; // continue loopThroughInverters
-                                }
-                                if (zeCfgInv->action != ZeroExport_Cfg_Inverter_Action::doNone) {
-    #ifdef ENABLE_PLUGIN_ZEROEXPORT_DIAGNOSTICS
-                                    Log.verbose(DebugPrint::Function::ZeroExport,
-                                                "loop(): cfg: %d, state: %d, inv: %d, action != doNone ", zeCfg.id,
-                                                (uint8_t)zeCfg.state, zeCfgInv->id);
-    #endif                                       /*ENABLE_PLUGIN_ZEROEXPORT_DIAGNOSTICS*/
-                                    return true; // continue loopThroughInverters
-                                }
-                                uint16_t min = zeCfgInv->powerMin;
-                                if (min < zeCfgInv->MaxPower / 100 * 2) {
-                                    min = zeCfgInv->MaxPower / 100 * 2;
-                                }
-    #ifdef ENABLE_PLUGIN_ZEROEXPORT_DIAGNOSTICS
-                                Log.verbose(DebugPrint::Function::ZeroExport,
-                                            "loop(): cfg: %d, invId: %d, powerMin: %dW, MinPower: %dW", zeCfg.id,
-                                            zeCfgInv->id, zeCfgInv->powerMin, (zeCfgInv->MaxPower / 100 * 2));
-    #endif /*ENABLE_PLUGIN_ZEROEXPORT_DIAGNOSTICS*/
-                                if ((zeCfgInv->limit + y) >= min) {
-                                    zeCfgInv->limitNew = zeCfgInv->limit + y;
-                                    y                  = 0;
-                                } else {
-                                    zeCfgInv->limitNew = min;
-                                    y                  = y + (zeCfgInv->limit - min);
-                                    // zeCfgInv->limitProzent = 100 / zeCfgInv->MaxPower * min;
-                                    zeCfgInv->limitProzent = 0;
-                                }
-    #ifdef ENABLE_PLUGIN_ZEROEXPORT_DIAGNOSTICS
-                                Log.verbose(DebugPrint::Function::ZeroExport,
-                                            "loop(): cfg: %d, invId: %d, limit: %d, limitNew: %d, y: %d", zeCfg.id,
-                                            zeCfgInv->id, zeCfgInv->limit, zeCfgInv->limitNew, y);
-    #endif /*ENABLE_PLUGIN_ZEROEXPORT_DIAGNOSTICS*/
-                                zeCfgInv->action = ZeroExport_Cfg_Inverter_Action::doActivePowerContr;
-                                Log.verbose(DebugPrint::Function::ZeroExport,
-                                            "loop(): cfg: %d, invId: %d, set limit %dW", zeCfg.id, zeCfgInv->id,
-                                            zeCfgInv->id, zeCfgInv->limitNew);
-                                zeCfg.nextState = ZeroExport_State::Action;
-                                if (y > -zeCfg.powerTolerance)
-                                    return false; // break loopThroughInverters, work is done
-                                return true;      // continue loopThroughInverters
-                            },
-                            zeCfg.prioFunction, false);
+                    uint16_t max = zeCfgInv->powerMax;
+                    if (max > zeCfgInv->MaxPower) {
+                        max = zeCfgInv->MaxPower;
                     }
-
-                    if (zeCfg.nextState == ZeroExport_State::Limit) {
-                        zeCfg.nextState = ZeroExport_State::Done;
-                    }
-                    break; // break switch zeCfg.state Limit
-                }
-
-                case ZeroExport_State::Calc: {
-                    // Führungsgröße w in Watt
-                    ZeroExport_PowerData w = {0, 0, 0, 0};
-                    w.Sum                  = zeCfg.setPoint;
-                    w.L1                   = zeCfg.setPoint;
-                    w.L2                   = zeCfg.setPoint;
-                    w.L3                   = zeCfg.setPoint;
+                // if (max > zeCfgInv->powerMaxTemperature) {
+                //     max = zeCfgInv->powerMaxTemperature;
+                // }
+    #ifdef ENABLE_PLUGIN_ZEROEXPORT_DIAGNOSTICS
                     Log.debug(DebugPrint::Function::ZeroExport,
-                              "loop(): cfg: %d, state: %d, Führungsgröße w (Sum: %dW, L1: %dW, L2: %dW, L3: %dW)",
-                              zeCfg.id, (uint8_t)zeCfg.state, w.Sum, w.L1, w.L2, w.L3);
-
-                    // Regelgröße x in Watt
-                    ZeroExport_PowerData x = {0, 0, 0, 0};
-                    switch (zeCfg.pmFunction) {
-                        case ZeroExport_PowerFunction::GetPowerMin:
-                            x.Sum = zeCfg.getPowerMin(Powermeter_DataField::PowerSum);
-                            x.L1  = zeCfg.getPowerMin(Powermeter_DataField::PowerL1);
-                            x.L2  = zeCfg.getPowerMin(Powermeter_DataField::PowerL2);
-                            x.L3  = zeCfg.getPowerMin(Powermeter_DataField::PowerL3);
-                            break;
-                        case ZeroExport_PowerFunction::GetPowerMax:
-                            x.Sum = zeCfg.getPowerMax(Powermeter_DataField::PowerSum);
-                            x.L1  = zeCfg.getPowerMax(Powermeter_DataField::PowerL1);
-                            x.L2  = zeCfg.getPowerMax(Powermeter_DataField::PowerL2);
-                            x.L3  = zeCfg.getPowerMax(Powermeter_DataField::PowerL3);
-                            break;
-                        case ZeroExport_PowerFunction::GetPowerAvg:
-                            x.Sum = zeCfg.getPowerAvg(Powermeter_DataField::PowerSum);
-                            x.L1  = zeCfg.getPowerAvg(Powermeter_DataField::PowerL1);
-                            x.L2  = zeCfg.getPowerAvg(Powermeter_DataField::PowerL2);
-                            x.L3  = zeCfg.getPowerAvg(Powermeter_DataField::PowerL3);
-                            break;
-                        case ZeroExport_PowerFunction::GetPower:
-                        default:
-                            x.Sum = zeCfg.getPower(Powermeter_DataField::PowerSum);
-                            x.L1  = zeCfg.getPower(Powermeter_DataField::PowerL1);
-                            x.L2  = zeCfg.getPower(Powermeter_DataField::PowerL2);
-                            x.L3  = zeCfg.getPower(Powermeter_DataField::PowerL3);
-                            break;
+                              "loop(): cfg: %d, invId: %d, powerMax: %dW, MaxPower: %dW", zeCfg.id, zeCfgInv->id,
+                              zeCfgInv->powerMax, zeCfgInv->MaxPower);
+    #endif /*ENABLE_PLUGIN_ZEROEXPORT_DIAGNOSTICS*/
+                    if ((zeCfgInv->limit + y) <= max) {
+                        zeCfgInv->limitNew = zeCfgInv->limit + y;
+                        y                  = 0;
+                    } else {
+                        zeCfgInv->limitNew = max;
+                        y                  = y - (max - zeCfgInv->limit);
+                        // zeCfgInv->limitProzent = 100 / zeCfgInv->MaxPower * max;
+                        zeCfgInv->limitProzent = 100;
                     }
-                    Log.debug(DebugPrint::Function::ZeroExport,
-                              "loop(): cfg: %d, state: %d, Regelgröße x (Sum: %dW, L1: %dW, L2: %dW, L3: %dW)",
-                              zeCfg.id, (uint8_t)zeCfg.state, x.Sum, x.L1, x.L2, x.L3);
+    #ifdef ENABLE_PLUGIN_ZEROEXPORT_DIAGNOSTICS
+                    Log.info(DebugPrint::Function::ZeroExport,
+                             "loop(): cfg: %d, invId: %d, limit: %d, limitNew: %d, y: %d", zeCfg.id, zeCfgInv->id,
+                             zeCfgInv->limit, zeCfgInv->limitNew, y);
+    #endif /*ENABLE_PLUGIN_ZEROEXPORT_DIAGNOSTICS*/
 
-                    // Regelabweichung e in Watt
-                    ZeroExport_PowerData e = {0, 0, 0, 0};
-                    e.Sum                  = w.Sum - x.Sum;
-                    e.L1                   = w.L1 - x.L1;
-                    e.L2                   = w.L2 - x.L2;
-                    e.L3                   = w.L3 - x.L3;
-                    zeCfg.e.Sum            = e.Sum;
-                    zeCfg.e.L1             = e.L1;
-                    zeCfg.e.L2             = e.L2;
-                    zeCfg.e.L3             = e.L3;
-                    Log.debug(DebugPrint::Function::ZeroExport,
-                              "loop(): cfg: %d, state: %d, Regelabweichung e (Sum: %dW, L1: %dW, L2: %dW, L3: %dW)",
-                              zeCfg.id, (uint8_t)zeCfg.state, e.Sum, e.L1, e.L2, e.L3);
-
-                    // Keine Regelung innerhalb der Toleranzgrenzen
-                    if ((e.Sum < zeCfg.powerTolerance) && (e.Sum > -zeCfg.powerTolerance))
-                        e.Sum = 0;
-                    if ((e.L1 < zeCfg.powerTolerance) && (e.L1 > -zeCfg.powerTolerance))
-                        e.L1 = 0;
-                    if ((e.L2 < zeCfg.powerTolerance) && (e.L2 > -zeCfg.powerTolerance))
-                        e.L2 = 0;
-                    if ((e.L3 < zeCfg.powerTolerance) && (e.L3 > -zeCfg.powerTolerance))
-                        e.L3 = 0;
-                    if ((e.Sum == 0) && (e.L1 == 0) && (e.L2 == 0) && (e.L3 == 0)) {
+                    // Check Limit
+                    if (zeCfgInv->limitNew == zeCfgInv->limit) {
+    #ifdef ENABLE_PLUGIN_ZEROEXPORT_DIAGNOSTICS
                         Log.debug(DebugPrint::Function::ZeroExport,
-                                  "loop(): cfg: %d, state: %d, Deviation from the rule is within tolerance limits, "
-                                  "skip regulation ",
-                                  zeCfg.id, (uint8_t)zeCfg.state);
-                        zeCfg.nextState = ZeroExport_State::None;
-                        break;
+                                  "loop(): cfg: %d, state: %d, inv: %d, action: doActivePowerContr(%dW) ->"
+                                  " doNone ",
+                                  zeCfg.id, (uint8_t)zeCfg.state, zeCfgInv->id,
+                                  static_cast<uint16_t>(std::round(zeCfgInv->limitNew)));
+    #endif                           /*ENABLE_PLUGIN_ZEROEXPORT_DIAGNOSTICS*/
+                        return true; // continue loopThroughInverters
                     }
 
-                    // Regelparameter
-                    float Kp          = zeCfg.Kp;
-                    float Ki          = zeCfg.Ki;
-                    float Kd          = zeCfg.Kd;
-                    unsigned long Ta  = Tsp - zeCfg.lastRefresh;
-                    zeCfg.lastRefresh = Tsp;
-                    if (Ta == 0) {
-                        Ta = 1;
-                        Log.debug(DebugPrint::Function::ZeroExport,
-                                  "loop(): cfg: %d, state: %d, Ta was 0, set to 1 to avoid division by zero", zeCfg.id,
-                                  (uint8_t)zeCfg.state);
-                    }
-                    Log.debug(DebugPrint::Function::ZeroExport,
-                              "loop(): cfg: %d, state: %d, Regelparameter (Kp: %.1f%, Ki: %.1f%, Kd: %.1f%, Ta: %dms)",
-                              zeCfg.id, (uint8_t)zeCfg.state, Kp, Ki, Kd, Ta);
-                    if (Kd > 0) {
-                        Log.debug(DebugPrint::Function::ZeroExport,
-                                  "loop(): cfg: %d, state: %d, eOld.Sum: %dW, eOld.L1: %dW, eOld.L2: %dW, eOld.L3: %dW",
-                                  zeCfg.id, (uint8_t)zeCfg.state, zeCfg.eOld.Sum, zeCfg.eOld.L1, zeCfg.eOld.L2,
-                                  zeCfg.eOld.L3);
-                    }
-                    if (Ki > 0) {
-                        zeCfg.eSum.Sum += e.Sum;
-                        zeCfg.eSum.L1 += e.L1;
-                        zeCfg.eSum.L2 += e.L2;
-                        zeCfg.eSum.L3 += e.L3;
-                        // Begrenzung eSum
-                        if (zeCfg.eSum.Sum > (3 * Max_eSum))
-                            zeCfg.eSum.Sum = (3 * Max_eSum);
-                        if (zeCfg.eSum.Sum < -(3 * Max_eSum))
-                            zeCfg.eSum.Sum = -(3 * Max_eSum);
-                        if (zeCfg.eSum.L1 > Max_eSum)
-                            zeCfg.eSum.L1 = Max_eSum;
-                        if (zeCfg.eSum.L1 < -Max_eSum)
-                            zeCfg.eSum.L1 = -Max_eSum;
-                        if (zeCfg.eSum.L2 > Max_eSum)
-                            zeCfg.eSum.L2 = Max_eSum;
-                        if (zeCfg.eSum.L2 < -Max_eSum)
-                            zeCfg.eSum.L2 = -Max_eSum;
-                        if (zeCfg.eSum.L3 > Max_eSum)
-                            zeCfg.eSum.L3 = Max_eSum;
-                        if (zeCfg.eSum.L3 < -Max_eSum)
-                            zeCfg.eSum.L3 = -Max_eSum;
+                    // Set Limit
+                    iv->powerLimitSetPoint = {static_cast<uint16_t>(std::round(zeCfgInv->limitNew * 10.0)),
+                                              AbsolutNonPersistent};
+                    if (this->app->setControlRequest(iv, static_cast<uint8_t>(HmSubControlCmd::ActivePowerContr))) {
+                        zeCfgInv->waitAck = 60;
                         Log.debug(
                             DebugPrint::Function::ZeroExport,
-                            "loop(): cfg: %d, state: %d, eSum.Sum: %dW, eSum.L1: %dW, eSum.L2: %dW, eSum.L3 : %dW ",
-                            zeCfg.id, (uint8_t)zeCfg.state, zeCfg.eSum.Sum, zeCfg.eSum.L1, zeCfg.eSum.L2,
-                            zeCfg.eSum.L3);
+                            "ze: loop: cfg: %d, state: %d, inv: %d, action: doActivePowerContr(%dW) -> waitForAck",
+                            zeCfg.id, (uint8_t)zeCfg.state, zeCfgInv->id,
+                            static_cast<uint16_t>(std::round(zeCfgInv->limitNew)));
                     }
 
-                    // Regler P
-                    ZeroExport_PowerData yP = {0, 0, 0, 0};
-                    if (Kp > 0) {
-                        yP.Sum = Kp * -0.01 * e.Sum;
-                        yP.L1  = Kp * -0.01 * e.L1;
-                        yP.L2  = Kp * -0.01 * e.L2;
-                        yP.L3  = Kp * -0.01 * e.L3;
-                        Log.debug(DebugPrint::Function::ZeroExport,
-                                  "loop(): cfg: %d, state: %d, Stellgröße yP (Sum: %dW, L1: %dW, L2: %dW, L3 : %dW)",
-                                  zeCfg.id, (uint8_t)zeCfg.state, yP.Sum, yP.L1, yP.L2, yP.L3);
+                    if (y < zeCfg.powerTolerance)
+                        return false; // break loopThroughInverters, work is done
+
+                    return true; // continue loopThroughInverters
+                }
+
+                // decrement Power
+                if (y < 0) {
+
+    #ifdef ENABLE_PLUGIN_ZEROEXPORT_DIAGNOSTICS
+                    Log.info(DebugPrint::Function::ZeroExport, "loop(): cfg: %d, state: %d, inv: %d", zeCfg.id,
+                             (uint8_t)zeCfg.state, zeCfgInv->id);
+    #endif /*ENABLE_PLUGIN_ZEROEXPORT_DIAGNOSTICS*/
+
+                    if (zeCfgInv->MaxPower == 0) {
+    #ifdef ENABLE_PLUGIN_ZEROEXPORT_DIAGNOSTICS
+                        Log.info(DebugPrint::Function::ZeroExport,
+                                 "loop(): cfg: %d, state: %d, inv: %d, no data -> not ready ", zeCfg.id,
+                                 (uint8_t)zeCfg.state, zeCfgInv->id);
+    #endif                           /*ENABLE_PLUGIN_ZEROEXPORT_DIAGNOSTICS*/
+                        return true; // continue loopThroughInverters
                     }
 
-                    // Regler I
-                    ZeroExport_PowerData yI = {0, 0, 0, 0};
-                    if (Ki > 0) {
-                        yI.Sum = Ki * -0.001 * Ta * zeCfg.eSum.Sum;
-                        yI.L1  = Ki * -0.001 * Ta * zeCfg.eSum.L1;
-                        yI.L2  = Ki * -0.001 * Ta * zeCfg.eSum.L2;
-                        yI.L3  = Ki * -0.001 * Ta * zeCfg.eSum.L3;
-                        Log.debug(DebugPrint::Function::ZeroExport,
-                                  "loop(): cfg: %d, state: %d, Stellgröße yI (Sum: %dW, L1: %dW, L2: %dW, L3 : %dW)",
-                                  zeCfg.id, (uint8_t)zeCfg.state, yI.Sum, yI.L1, yI.L2, yI.L3);
+                    if (zeCfgInv->waitAck > 0) {
+    #ifdef ENABLE_PLUGIN_ZEROEXPORT_DIAGNOSTICS
+                        Log.debug(DebugPrint::Function::ZeroExport, "loop(): cfg: %d, state: %d, inv: %d, waitAck(%d) ",
+                                  zeCfg.id, (uint8_t)zeCfg.state, zeCfgInv->id, zeCfgInv->waitAck);
+    #endif                           /*ENABLE_PLUGIN_ZEROEXPORT_DIAGNOSTICS*/
+                        return true; // continue loopThroughInverters
                     }
 
-                    // Regler D
-                    ZeroExport_PowerData yD = {0, 0, 0, 0};
-                    if (Kd > 0) {
-                        yD.Sum         = Kd * -0.001 * (e.Sum - zeCfg.eOld.Sum) / Ta;
-                        yD.L1          = Kd * -0.001 * (e.L1 - zeCfg.eOld.L1) / Ta;
-                        yD.L2          = Kd * -0.001 * (e.L2 - zeCfg.eOld.L2) / Ta;
-                        yD.L3          = Kd * -0.001 * (e.L3 - zeCfg.eOld.L3) / Ta;
-                        zeCfg.eOld.Sum = e.Sum;
-                        zeCfg.eOld.L1  = e.L1;
-                        zeCfg.eOld.L2  = e.L2;
-                        zeCfg.eOld.L3  = e.L3;
-                        Log.debug(DebugPrint::Function::ZeroExport,
-                                  "loop(): cfg: %d, state: %d, Stellgröße yD (Sum: %dW, L1: %dW, L2: %dW, L3 : %dW)",
-                                  zeCfg.id, (uint8_t)zeCfg.state, yD.Sum, yD.L1, yD.L2, yD.L3);
+                    // Pmin
+                    uint16_t min = zeCfgInv->powerMin;
+                    if (min < zeCfgInv->MaxPower / 100 * 2) {
+                        min = zeCfgInv->MaxPower / 100 * 2;
                     }
 
-                    // Stellgröße y in W
-                    ZeroExport_PowerData y = {0, 0, 0, 0};
-                    y.Sum                  = yP.Sum + yI.Sum + yD.Sum;
-                    y.L1                   = yP.L1 + yI.L1 + yD.L1;
-                    y.L2                   = yP.L2 + yI.L2 + yD.L2;
-                    y.L3                   = yP.L3 + yI.L3 + yD.L3;
-                    // Begrenzung yMin (Toleranz)
-                    // if ((y.Sum < zeCfg.powerTolerance) && (y.Sum > -zeCfg.powerTolerance))
-                    //     y.Sum = 0;
-                    // if ((y.L1 < zeCfg.powerTolerance) && (y.L1 > -zeCfg.powerTolerance))
-                    //     y.L1 = 0;
-                    // if ((y.L2 < zeCfg.powerTolerance) && (y.L2 > -zeCfg.powerTolerance))
-                    //     y.L2 = 0;
-                    // if ((y.L3 < zeCfg.powerTolerance) && (y.L3 > -zeCfg.powerTolerance))
-                    //     y.L3 = 0;
-                    // Begrenzung yMax
-                    // if (y.Sum > 300000)
-                    //     y.Sum = 300000;
-                    // if (y.Sum < -300000)
-                    //     y.Sum = -300000;
-                    // if (y.L1 > 100000)
-                    //     y.L1 = 100000;
-                    // if (y.L1 < -100000)
-                    //     y.L1 = -100000;
-                    // if (y.L2 > 100000)
-                    //     y.L2 = 100000;
-                    // if (y.L2 < -100000)
-                    //     y.L2 = -100000;
-                    // if (y.L3 > 100000)
-                    //     y.L3 = 100000;
-                    // if (y.L3 < -100000)
-                    //     y.L3 = -100000;
-                    zeCfg.y.Sum = y.Sum;
-                    zeCfg.y.L1  = y.L1;
-                    zeCfg.y.L2  = y.L2;
-                    zeCfg.y.L3  = y.L3;
+                    // Turn Off
+                    if ((iv->checkProducing()) && (y < -(zeCfgInv->limit - min))) {
+                        zeCfgInv->countTurnOnOff--;
+                        if (zeCfgInv->countTurnOnOff < -5) {
+                            zeCfgInv->countTurnOnOff = 0;
+                            if (zeCfgInv->turnOff) {
+                                if (this->app->setControlRequest(iv, static_cast<uint8_t>(HmSubControlCmd::TurnOff))) {
+                                    zeCfgInv->waitAck = 120;
+                                    // zeCfgInv->action  = ZeroExport_Cfg_Inverter_Action::waitForAck;
+                                    Log.debug(DebugPrint::Function::ZeroExport,
+                                              "loop(): cfg: %d, state: %d, inv: %d, action: doTurnOff -> "
+                                              "waitForAck ",
+                                              zeCfg.id, (uint8_t)zeCfg.state, zeCfgInv->id);
+                                }
+                            }
+                        }
+                        return true; // continue loopThroughInverters
+                    }
+
+                    if (!iv->checkProducing()) {
+                        Log.info(DebugPrint::Function::ZeroExport, "loop() cfg(%d) inv(%d) iv() checkProducing",
+                                 zeCfg.id, zeCfgInv->id);
+                        return true; // continue loopThroughInverters
+                    }
+
+                // if (max > zeCfgInv->powerMaxTemperature) {
+                //     max = zeCfgInv->powerMaxTemperature;
+                // }
+    #ifdef ENABLE_PLUGIN_ZEROEXPORT_DIAGNOSTICS
                     Log.debug(DebugPrint::Function::ZeroExport,
-                              "loop(): cfg: %d, state: %d, Stellgröße y (Sum: %dW, L1: %dW, L2: %dW, L3: %dW)",
-                              zeCfg.id, (uint8_t)zeCfg.state, y.Sum, y.L1, y.L2, y.L3);
+                              "loop(): cfg: %d, invId: %d, powerMin: %dW, Mi´nPower: %dW", zeCfg.id, zeCfgInv->id,
+                              zeCfgInv->powerMin, (zeCfgInv->MaxPower / 100 * 2));
+    #endif /*ENABLE_PLUGIN_ZEROEXPORT_DIAGNOSTICS*/
+                    if ((zeCfgInv->limit + y) >= min) {
+                        zeCfgInv->limitNew = zeCfgInv->limit + y;
+                        y                  = 0;
+                    } else {
+                        zeCfgInv->limitNew = min;
+                        y                  = y + (zeCfgInv->limit - min);
+                        // zeCfgInv->limitProzent = 100 / zeCfgInv->MaxPower * min;
+                        zeCfgInv->limitProzent = 0;
+                    }
+    #ifdef ENABLE_PLUGIN_ZEROEXPORT_DIAGNOSTICS
+                    Log.info(DebugPrint::Function::ZeroExport,
+                             "loop(): cfg: %d, invId: %d, limit: %d, limitNew: %d, y: %d", zeCfg.id, zeCfgInv->id,
+                             zeCfgInv->limit, zeCfgInv->limitNew, y);
+    #endif /*ENABLE_PLUGIN_ZEROEXPORT_DIAGNOSTICS*/
 
-                    zeCfg.nextState = ZeroExport_State::Limit;
-                    break; // break switch zeCfg.state Calc
-                }
-
-                case ZeroExport_State::None:
-                default: {
-                    if (!zeCfg.enabled) {
-                        return true; // continue forEachCfg
+                    // Check Limit
+                    if (zeCfgInv->limitNew == zeCfgInv->limit) {
+    #ifdef ENABLE_PLUGIN_ZEROEXPORT_DIAGNOSTICS
+                        Log.debug(DebugPrint::Function::ZeroExport,
+                                  "loop(): cfg: %d, state: %d, inv: %d, action: doActivePowerContr(%dW) ->"
+                                  " doNone ",
+                                  zeCfg.id, (uint8_t)zeCfg.state, zeCfgInv->id,
+                                  static_cast<uint16_t>(std::round(zeCfgInv->limitNew)));
+    #endif                           /*ENABLE_PLUGIN_ZEROEXPORT_DIAGNOSTICS*/
+                        return true; // continue loopThroughInverters
                     }
 
-                    //                 // Log.debug(DebugPrint::Function::ZeroExport, "ze: loop: cfg: %d, state:
-                    //                 None", zeCfg.id);
-                    //                 // bool init = false;
-                    //                 // zeCfg.loopThroughInverters([this, &zeCfg, &init](ZeroExport_Cfg_Inverter
-                    //                 *zeCfgInv) {
-
-                    //                 //     if (!zeCfgInv->enabled) {
-                    //                 //         return true; // continue loopThroughInverters
-                    //                 //     }
-
-                    //                 //     Inverter *iv = this->sys->findInverterById(zeCfgInv->id);
-                    //                 //     if (iv == nullptr) {
-                    //                 //         return true; // continue loopThroughInverters
-                    //                 //     }
-
-                    //                 // #warning("TODO: Ignore offline Inverters")
-                    //                 // if (!iv->checkAvailable()) {
-                    //                 //     zeCfgInv->waitAck = 255;
-                    //                 // }
-
-                    //                 //                 if (iv->info.powerCapacity > 0) {
-                    //                 //                     // Info: Es dauert bis info.powerCapacity des
-                    //                 Inverters verfügbar ist.
-                    //                 //                     zeCfgInv->MaxPower = iv->info.powerCapacity;
-                    //                 //                     Log.info(DebugPrint::Function::ZeroExport,
-                    //                 //                              "loop: cfg: %d, inv: %d, powerCapacity from
-                    //                 inverter info: %dW",
-                    //                 //                              zeCfg.id, zeCfgInv->id, zeCfgInv->MaxPower);
-                    //                 //                 }
-                    //                 // #if defined(ENABLE_UTIL_RTCMEMORY)
-                    //                 //                 else {
-                    //                 //                     RTCmemory::instance().read([&zeCfg, &zeCfgInv,
-                    //                 iv](const RTCstorage& data)
-                    //                 {
-                    //                 //                         if (iv->getIndex() < MaxRtcStorageInverter) {
-                    //                 //                             zeCfgInv->MaxPower =
-                    //                 data.ivMaxCapacity[iv->getIndex()];
-                    //                 //                             Log.info(DebugPrint::Function::ZeroExport,
-                    //                 //                                      "loop: cfg: %d, inv: %d,
-                    //                 powerCapacity from RTCmemory: %dW",
-                    //                 //                                      zeCfg.id, zeCfgInv->id,
-                    //                 zeCfgInv->MaxPower);
-                    //                 //                         }
-                    //                 //                     });
-                    //                 //                 }
-                    //                 // #endif /*ENABLE_UTIL_RTCMEMORY*/
-
-                    //                 //     if (iv->info.powerCapacity == 0) {
-                    //                 //         init = true;
-                    //                 //         Log.info(DebugPrint::Function::ZeroExport, "loop: cfg: %d, wait
-                    //                 for inverter: %d",
-                    //                 //         zeCfg.id, zeCfgInv->id);
-                    //                 //     }
-                    //                 //     return true; // continue loopThroughInverters
-                    //                 // });
-
-                    // if (zeCfg.pmIsChanged && !init) {
-                    if (zeCfg.pmIsChanged) {
-                        Log.verbose(DebugPrint::Function::ZeroExport, "loop(): cfg: %d, state: None->Calc", zeCfg.id);
-                        zeCfg.nextState = ZeroExport_State::Calc;
-                        //                     zeCfg.pmIsBlocked = true;
+                    // Set Limit
+                    iv->powerLimitSetPoint = {static_cast<uint16_t>(std::round(zeCfgInv->limitNew * 10.0)),
+                                              AbsolutNonPersistent};
+                    if (this->app->setControlRequest(iv, static_cast<uint8_t>(HmSubControlCmd::ActivePowerContr))) {
+                        zeCfgInv->waitAck = 60;
+                        Log.debug(
+                            DebugPrint::Function::ZeroExport,
+                            "ze: loop: cfg: %d, state: %d, inv: %d, action: doActivePowerContr(%dW) -> waitForAck",
+                            zeCfg.id, (uint8_t)zeCfg.state, zeCfgInv->id,
+                            static_cast<uint16_t>(std::round(zeCfgInv->limitNew)));
                     }
-                    break; // break switch zeCfg.state None | default
-                }
-            }
 
-            Log.verbose(DebugPrint::Function::ZeroExport, "loop(): cfg: %d, state: %d -> %d", zeCfg.id,
-                        static_cast<uint8_t>(zeCfg.state), static_cast<uint8_t>(zeCfg.nextState));
-            zeCfg.state = zeCfg.nextState;
-        } while (zeCfg.state != ZeroExport_State::None);
+                    if (y > -zeCfg.powerTolerance)
+                        return false; // break loopThroughInverters, work is done
+
+                    return true; // continue loopThroughInverters
+                }
+
+                return true; // continue loopThroughInverters
+            },
+            zeCfg.prioFunction, invSort //
+        );
 
         return true; // continue forEachCfg
     });
@@ -808,21 +464,15 @@ void ZeroExport::tickSecond() {
             // Finish doActivePowerContr or doPowerOn or doPowerOff or doReboot
             if (zeCfgInv->waitAck > 0) {
                 zeCfgInv->waitAck--;
-                Log.debug(DebugPrint::Function::ZeroExport, "ticSecond(): cfg: %d, invId: %d, waitAck: %d", zeCfg.id,
+                Log.debug(DebugPrint::Function::ZeroExport, "ticSecond(): cfg(%d) inv(%d) waitAck(%d)", zeCfg.id,
                           zeCfgInv->id, zeCfgInv->waitAck);
                 if (zeCfgInv->waitAck == 0) {
+    #warning limit korrigieren bei manuellem ACK
                     // zeCfgInv->limit        = zeCfgInv->limitNew;
                     // zeCfgInv->limitProzent = (uint8_t)((uint16_t)100 / zeCfgInv->MaxPower * zeCfgInv->limit);
-                    zeCfgInv->action = ZeroExport_Cfg_Inverter_Action::doNone;
 
-                    Log.debug(DebugPrint::Function::ZeroExport,
-                              "tickSecond(): cfg: %d, invId: %d, waitAck: %d (manuACK)", zeCfg.id, zeCfgInv->id,
-                              zeCfgInv->waitAck);
-                    // Log.info(DebugPrint::Function::ZeroExport,
-                    //          "tickSecond(): cfg: %d, invId: %d, manuACK waitAck: %d, limit: %d, "
-                    //          "limitProzent: %d, Action: %d",
-                    //          zeCfg.id, zeCfgInv->id, zeCfgInv->waitAck, zeCfgInv->limit, zeCfgInv->limitProzent,
-                    //          zeCfgInv->action);
+                    Log.debug(DebugPrint::Function::ZeroExport, "tickSecond(): cfg(%d) inv(%d) waitAck(%d) manual ACK",
+                              zeCfg.id, zeCfgInv->id, zeCfgInv->waitAck);
                 }
             }
 
@@ -831,30 +481,6 @@ void ZeroExport::tickSecond() {
 
         return true; // continue forEachCfg
     });
-}
-
-// TODO: Delete
-void ZeroExport::tickMidnight(void) {
-    // if ((!this->isInitialized) || (!this->cfg->enabled))
-    //     return;
-
-    // forEachCfg([](ZeroExportGroup& grp) {
-    //     if (!grp.enabled)
-    //         return true; // skip group
-
-    //     grp.loopThroughInverters([](ZeroExportGroupInverter *inv) {
-    //         if (inv == nullptr)
-    //             return true;
-
-    //         if (!inv->enabled)
-    //             return true;
-
-    //         inv->action = ZeroExport_Cfg_Inverter_Action::doRestart;
-    //         return true;
-    //     });
-
-    //     return true;
-    // });
 }
 
 void ZeroExport::eventAckSetLimit(Inverter* iv) {
@@ -883,15 +509,9 @@ void ZeroExport::eventAckSetLimit(Inverter* iv) {
             } else {
                 zeCfgInv->limitProzent = 0;
             }
-            zeCfgInv->action = ZeroExport_Cfg_Inverter_Action::doNone;
-            if (zeCfg.pmIsBlocked) {
-                zeCfg.pmIsBlocked = false;
-            }
             Log.debug(DebugPrint::Function::ZeroExport,
-                      "eventAckSetLimit(): cfg: %d, invId: %d, invACK waitAck: %d, limit: %d, limitProzent: %d, "
-                      "Action: %d",
-                      zeCfg.id, zeCfgInv->id, zeCfgInv->waitAck, zeCfgInv->limit, zeCfgInv->limitProzent,
-                      zeCfgInv->action);
+                      "eventAckSetLimit(): cfg(%d) inv(%d) iv(%s) ACK limit(%d) limitProzent(%d)", zeCfg.id,
+                      zeCfgInv->id, iv->name, zeCfgInv->limit, zeCfgInv->limitProzent);
 
             return true; // continue loopThroughInverters
         });
@@ -920,23 +540,20 @@ void ZeroExport::eventAckSetPower(Inverter* iv) {
 
             // Finish doPowerOn or do PowerOff
             zeCfgInv->waitAck = 0;
-            zeCfgInv->action  = ZeroExport_Cfg_Inverter_Action::doNone;
             Log.debug(DebugPrint::Function::ZeroExport,
-                      "eventAckSetPower: cfg: %d, invId: %d, invACK waitAck: %d, limit: %d, limitProzent: %d, "
-                      "Action: %d",
-                      zeCfg.id, zeCfgInv->id, zeCfgInv->waitAck, zeCfgInv->limit, zeCfgInv->limitProzent,
-                      zeCfgInv->action);
+                      "eventAckSetPower(): cfg(%d) inv(%d) iv(%s) ACK limit(%d) limitProzent(%d)", zeCfg.id,
+                      zeCfgInv->id, iv->name, zeCfgInv->limit, zeCfgInv->limitProzent);
 
-            // // After doPowerOn or doPowerOff do doActivePowerContr powerMin
-            zeCfgInv->limit        = zeCfgInv->powerMin;
+            // After doPowerOn or doPowerOff do doActivePowerContr powerMin
+            zeCfgInv->limit = zeCfgInv->powerMin;
+    #warning todo 2%
             iv->powerLimitSetPoint = {static_cast<uint16_t>(std::round(zeCfgInv->limitNew * 10.0)),
                                       AbsolutNonPersistent};
             if (this->app->setControlRequest(iv, static_cast<uint8_t>(HmSubControlCmd::ActivePowerContr))) {
                 zeCfgInv->waitAck = 60;
                 zeCfgInv->action  = ZeroExport_Cfg_Inverter_Action::waitForAck;
                 Log.debug(DebugPrint::Function::ZeroExport,
-                          "doPowerOn(): cfg: %d, state: %d, inv: %d, action: doActivePowerContr(%dW) "
-                          "-> waitForAck ",
+                          "doPowerOn(): cfg: %d, state: %d, inv: %d, action: doActivePowerContr(%dW) -> waitForAck ",
                           zeCfg.id, (uint8_t)zeCfg.state, zeCfgInv->id,
                           static_cast<uint16_t>(std::round(zeCfgInv->limitNew)));
             }
@@ -968,7 +585,7 @@ void ZeroExport::eventAckSetReboot(Inverter* iv) {
 
             // Finish doReboot
             zeCfgInv->waitAck = 0;
-            zeCfgInv->action  = ZeroExport_Cfg_Inverter_Action::doNone;
+            //         zeCfgInv->action  = ZeroExport_Cfg_Inverter_Action::doNone;
             Log.debug(DebugPrint::Function::ZeroExport,
                       "eventAckSetReboot(): cfg: %d, invId: %d, doReboot invACK waitAck: %d, limit: %d, "
                       "limitProzent: %d, Action: %d",
@@ -981,12 +598,12 @@ void ZeroExport::eventAckSetReboot(Inverter* iv) {
                                       AbsolutNonPersistent};
             if (this->app->setControlRequest(iv, static_cast<uint8_t>(HmSubControlCmd::ActivePowerContr))) {
                 zeCfgInv->waitAck = 60;
-                zeCfgInv->action  = ZeroExport_Cfg_Inverter_Action::waitForAck;
-                Log.debug(DebugPrint::Function::ZeroExport,
-                          "eventAckSetReboot(): cfg: %d, state: %d, inv: %d, action: doActivePowerContr(%dW) "
-                          "-> waitForAck ",
-                          zeCfg.id, (uint8_t)zeCfg.state, zeCfgInv->id,
-                          static_cast<uint16_t>(std::round(zeCfgInv->limitNew)));
+                //             zeCfgInv->action  = ZeroExport_Cfg_Inverter_Action::waitForAck;
+                Log.debug(
+                    DebugPrint::Function::ZeroExport,
+                    "eventAckSetReboot(): cfg: %d, state: %d, inv: %d, action: doActivePowerContr(%dW) -> waitForAck ",
+                    zeCfg.id, (uint8_t)zeCfg.state, zeCfgInv->id,
+                    static_cast<uint16_t>(std::round(zeCfgInv->limitNew)));
             }
 
             return true; // continue loopThroughInverters
@@ -1027,9 +644,10 @@ void ZeroExport::eventInverterDataUpdate(const uint8_t index, const AhoyLib::Inv
             switch (field) {
                 case AhoyLib::InverterField::Temperature:
                     //     zeCfgInv->temperature = (int16_t)point.value;
-                    //     Log.debug(DebugPrint::Function::ZeroExport, "ze: eventInverterDataUpdate:
-                    //     cfg: %d, field: %d, value: %d", zeCfg.id, (uint8_t)field,
-                    //     (int16_t)point.value); if (zeCfgInv->temperature > zeCfgInv->temperatureMax)
+                    Log.debug(DebugPrint::Function::ZeroExport,
+                              "eventInverterDataUpdate(): cfg(%d) inv(%d) field(%d) value(%d °C)", zeCfg.id,
+                              zeCfgInv->id, (uint8_t)field, (int16_t)point.value);
+                    //     if (zeCfgInv->temperature > zeCfgInv->temperatureMax)
                     //     {
                     //         if (zeCfgInv->powerMaxTemperatureProzent > 0) {
                     //             zeCfgInv->powerMaxTemperatureProzent--;
@@ -1048,9 +666,9 @@ void ZeroExport::eventInverterDataUpdate(const uint8_t index, const AhoyLib::Inv
                     break;
                 case AhoyLib::InverterField::Power:
                     //                     zeCfgInv->power = (uint16_t)point.value;
-                    //                     Log.debug(DebugPrint::Function::ZeroExport, "ze:
-                    //                     eventInverterDataUpdate: cfg: %d, iv: %d, power: %d",
-                    //                     zeCfg.id, zeCfgInv->id, zeCfgInv->power);
+                    Log.debug(DebugPrint::Function::ZeroExport,
+                              "eventInverterDataUpdate(): cfg(%d) inv(%d) power(%d W)", zeCfg.id, zeCfgInv->id,
+                              zeCfgInv->power);
                     // // Fallschirm
                     // if ((zeCfgInv->limit <= (zeCfgInv->power - 100)) || (zeCfgInv->limit >=
                     // (zeCfgInv->power + 100)))
@@ -1060,9 +678,9 @@ void ZeroExport::eventInverterDataUpdate(const uint8_t index, const AhoyLib::Inv
                     break;
                 case AhoyLib::InverterField::ActivePowerControl:
                     //                     // zeCfgInv->limitProzent = (uint16_t)point.value;
-                    //                     // Log.debug(DebugPrint::Function::ZeroExport, "ze:
-                    //                     eventInverterDataUpdate: cfg: %d, iv: %d, limitProzent: %d",
-                    //                     zeCfg.id, zeCfgInv->id, zeCfgInv->limitProzent);
+                    Log.debug(DebugPrint::Function::ZeroExport,
+                              "eventInverterDataUpdate(): cfg(%d) inv(%d) limitProzent(%d %)", zeCfg.id, zeCfgInv->id,
+                              zeCfgInv->limitProzent);
                     //                     // if (zeCfgInv->MaxPower > 0) {
                     //                     //     zeCfgInv->limit =
                     //                     (uint8_t)((uint16_t)zeCfgInv->MaxPower / (uint16_t)100 *
@@ -1116,13 +734,14 @@ void ZeroExport::eventPowermeterDataUpdate(const uint8_t index, const Powermeter
     if ((!this->isInitialized) || (!this->cfg->enabled))
         return; // skip when not initialized or not enabled
 
-    bool InUse[ZeroExport_Cfg::pmBufferFieldsMax];
-    memset(&InUse, false, ZeroExport_Cfg::pmBufferFieldsMax);
+    // bool InUse[ZeroExport_Cfg::pmBufferFieldsMax];
+    // memset(&InUse, false, ZeroExport_Cfg::pmBufferFieldsMax);
 
     if (static_cast<int>(field) >= ZeroExport_Cfg::pmBufferFieldsMax)
         return;
 
-    forEachCfg([this, index, field, point, &InUse](ZeroExport_Cfg& zeCfg) {
+    // forEachCfg([this, index, field, point, &InUse](ZeroExport_Cfg& zeCfg) {
+    forEachCfg([this, index, field, point](ZeroExport_Cfg& zeCfg) {
         if (!zeCfg.enabled)
             return true; // continue forEachCfg
 
@@ -1130,7 +749,7 @@ void ZeroExport::eventPowermeterDataUpdate(const uint8_t index, const Powermeter
             return true; // continue forEachCfg
 
         // if (InUse[static_cast<int>(field)] != true) {
-        zeCfg.setPower(field, (int16_t)point.value);
+        // zeCfg.setPower(field, (int16_t)point.value);
         //     Log.debug(DebugPrint::Function::ZeroExport, "eventPowermeterUpdate(): cfg: %d, field: %d, value: %d",
         //               zeCfg.id, (uint8_t)field, (int16_t)point.value);
         // } else {
@@ -1140,17 +759,25 @@ void ZeroExport::eventPowermeterDataUpdate(const uint8_t index, const Powermeter
 
         switch (field) {
             case Powermeter_DataField::PowerL1:
-            case Powermeter_DataField::PowerL2:
-            case Powermeter_DataField::PowerL3:
-                InUse[static_cast<int>(field)] = true;
+                zeCfg.pid[1].setX((int32_t)point.value);
                 break;
+            case Powermeter_DataField::PowerL2:
+                zeCfg.pid[2].setX((int32_t)point.value);
+                break;
+            case Powermeter_DataField::PowerL3:
+                zeCfg.pid[3].setX((int32_t)point.value);
+                break;
+                // InUse[static_cast<int>(field)] = true;
+                // break;
             case Powermeter_DataField::PowerSum:
             default:
-                InUse[static_cast<int>(Powermeter_DataField::PowerSum)] = true;
-                InUse[static_cast<int>(Powermeter_DataField::PowerL1)]  = true;
-                InUse[static_cast<int>(Powermeter_DataField::PowerL2)]  = true;
-                InUse[static_cast<int>(Powermeter_DataField::PowerL3)]  = true;
+                zeCfg.pid[0].setX((int32_t)point.value);
                 break;
+                // InUse[static_cast<int>(Powermeter_DataField::PowerSum)] = true;
+                // InUse[static_cast<int>(Powermeter_DataField::PowerL1)]  = true;
+                // InUse[static_cast<int>(Powermeter_DataField::PowerL2)]  = true;
+                // InUse[static_cast<int>(Powermeter_DataField::PowerL3)]  = true;
+                // break;
         }
 
         return true; // continue forEachCfg
@@ -1404,9 +1031,9 @@ bool ZeroExport::onMqttMessageZeroExport(const std::string& topic, const std::st
     #endif
 
 std::optional<uint8_t> ZeroExport::parseTopicIndex(std::string_view token) {
-    uint8_t value = 0;
+    uint8_t value        = 0;
     const auto [ptr, ec] = std::from_chars(token.data(), token.data() + token.size(), value, 10);
-    if (ec != std::errc{} || ptr != token.data() + token.size())
+    if (ec != std::errc {} || ptr != token.data() + token.size())
         return std::nullopt;
     return value;
 }

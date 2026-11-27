@@ -33,8 +33,6 @@ class ZeroExport_Cfg_Inverter {
         uint16_t powerMax;
         bool turnOff;
         Powermeter_DataField invPmTarget;
-        uint8_t invPmNewValues;
-        ZeroExport_PowerFunction invPmGetPower;
         bool ivBatEnabled;
         uint8_t ivBatId;
 

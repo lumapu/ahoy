@@ -18,6 +18,7 @@
 
         #include "plugins/zeroExport/ZeroExport_Type.h"
         #include "plugins/zeroExport/ZeroExport_Cfg_Inverter.h"
+        #include "plugins/zeroExport/Pid.hpp"
         #include "plugins/powermeter/Powermeter_Type.h"
         #include "plugins/battery/Battery_Type.h"
 
@@ -86,7 +87,6 @@ class ZeroExport_Cfg {
 
         // Powermeter
         uint8_t pmId;
-        Powermeter_DataField pmTarget;
         uint8_t pmValues;
         ZeroExport_PowerFunction pmFunction;
         bool pmIsChanged;
@@ -125,9 +125,9 @@ class ZeroExport_Cfg {
 
         // bool mainSwitch;
 
-        ZeroExport_PowerData eSum;
-        ZeroExport_PowerData eOld;
-        ZeroExport_PowerData y;
+        // ZeroExport_PowerData eSum;
+        // ZeroExport_PowerData eOld;
+        // ZeroExport_PowerData y;
 
         // Battery
         #if defined(ENABLE_PLUGIN_BATTERY)
@@ -137,6 +137,8 @@ class ZeroExport_Cfg {
         float batValueOn;
         float batValueOff;
         bool batSwitch;
+
+        Pid pid[4];
 
     private:
         // Powermeter

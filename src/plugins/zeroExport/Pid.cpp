@@ -1,0 +1,105 @@
+//-----------------------------------------------------------------------------
+// Ahoy, https://ahoydtu.de
+// Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
+//-----------------------------------------------------------------------------
+
+#include <freertos/FreeRTOS.h>
+#include <freertos/semphr.h>
+
+#include "plugins/zeroExport/Pid.hpp"
+
+#include "utils/DebugPrint.hpp"
+
+Pid::Pid()
+    : W {0}
+    , Wtol {0}
+    , X {0}
+    , E {0}
+    , Esum {0}
+    , Eold {0}
+    , Kp {0}
+    , Ki {0}
+    , Kd {0}
+    , Ta {0}
+    , LastTsp {0} // , Yp {0}
+                  // , Yi {0}
+                  // , Yd {0}
+    , Y {0}       //
+{
+    mutex = xSemaphoreCreateBinaryStatic(&mutexBuffer);
+    xSemaphoreGive(mutex);
+}
+
+void Pid::setup(int32_t w, int32_t wtol, float kp, float ki, float kd) {
+    this->E    = w;
+    this->Wtol = wtol;
+    this->Kp   = kp;
+    this->Ki   = ki;
+    this->Kd   = kd;
+    this->Ta   = 0;
+    this->E    = 0;
+    this->Esum = 0;
+    this->Eold = 0;
+}
+
+// , int32_t yMin, int32_t yMax
+void Pid::loop() {
+    int32_t x   = 0;
+    uint64_t ta = 0;
+
+    SemaphoreLock lock(mutex, MutexTimeoutGet);
+    if (lock) {
+        if (this->Ta == 0)
+            return;
+        x        = this->X;
+        ta       = this->Ta;
+        this->Ta = 0;
+        Log.info(DebugPrint::Function::ZeroExport, "loop() x = %d, ta = %d", x, ta);
+    }
+
+    if (ta > 0) {
+        this->E = this->W - X;
+        if ((this->E > -this->Wtol) && (this->E < this->Wtol))
+            this->E = 0;
+        // Log.info(DebugPrint::Function::ZeroExport, "loop() E = %d", this->E);
+        int32_t yp = 0;
+        if (this->Kp > 0)
+            yp = this->Kp * -0.01 * this->E;
+        // Log.info(DebugPrint::Function::ZeroExport, "loop() Yp = %d", yp);
+        int32_t yi = 0;
+        if (this->Ki > 0) {
+            this->Esum += E;
+            yi = this->Ki * -0.001 * this->Ta * this->Esum;
+        }
+        // Log.info(DebugPrint::Function::ZeroExport, "loop() Yi = %d", yi);
+        int32_t yd = 0;
+        if (this->Kd > 0) {
+            yd         = this->Kd * -0.001 * (this->E - this->Eold) / ta;
+            this->Eold = E;
+        }
+        // Log.info(DebugPrint::Function::ZeroExport, "loop() Yd = %d", yd);
+        this->Y = yp + yi + yd;
+        // if ((this->y > -yMin) && (this->y < yMin))
+        //     this->y = 0;
+        // if (this->y < -yMax)
+        //     this->y = -yMax;
+        // if (this->y > yMax)
+        //     this->y = yMax;
+        Log.info(DebugPrint::Function::ZeroExport, "loop() E = %d Yp = %d Yi = %d Yd = %d Y = %d", this->E, yp, yi, yd,
+                 this->Y);
+    }
+}
+
+void Pid::setX(int32_t x) {
+    SemaphoreLock lock(mutex, MutexTimeoutSet);
+    if (lock) {
+        this->X  = x;
+        this->Ta = millis() - this->LastTsp;
+        Log.info(DebugPrint::Function::ZeroExport, "setX() X = %d, Ta = %d", this->X, this->Ta);
+    }
+}
+
+int32_t Pid::getY() {
+    // Log.info(DebugPrint::Function::ZeroExport, "getY() Y = %d", this->Y);
+    return this->Y;
+}

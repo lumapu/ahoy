@@ -42,7 +42,6 @@ void SettingZeroExport::toJson(JsonObject obj, bool includePassword) {
 
             // Powermeter
             objCfg["pmId"]       = grp.pmId;
-            objCfg["pmTarget"]   = (uint8_t)grp.pmTarget;
             objCfg["pmValues"]   = grp.pmValues;
             objCfg["pmFunction"] = (uint8_t)grp.pmFunction;
 
@@ -50,16 +49,14 @@ void SettingZeroExport::toJson(JsonObject obj, bool includePassword) {
             JsonArray ivArr = objCfg["inverters"].to<JsonArray>();
             uint8_t posIv   = 0;
             grp.loopThroughInverters([ivArr, &posIv](ZeroExport_Cfg_Inverter* iv) {
-                JsonObject oi        = ivArr.add<JsonObject>();
-                oi["id"]             = inverterRef(iv->id, iv->serial);
-                oi["pos"]            = posIv++;
-                oi["enabled"]        = iv->enabled;
-                oi["powerMin"]       = iv->powerMin;
-                oi["powerMax"]       = iv->powerMax;
-                oi["turnOff"]        = iv->turnOff;
-                oi["invPmTarget"]    = (uint8_t)iv->invPmTarget;
-                oi["invPmNewValues"] = iv->invPmNewValues;
-                oi["invPmGetPower"]  = (uint8_t)iv->invPmGetPower;
+                JsonObject oi     = ivArr.add<JsonObject>();
+                oi["id"]          = inverterRef(iv->id, iv->serial);
+                oi["pos"]         = posIv++;
+                oi["enabled"]     = iv->enabled;
+                oi["powerMin"]    = iv->powerMin;
+                oi["powerMax"]    = iv->powerMax;
+                oi["turnOff"]     = iv->turnOff;
+                oi["invPmTarget"] = (uint8_t)iv->invPmTarget;
                 return true; // continue forEachCfg
             });
 
@@ -122,7 +119,6 @@ void SettingZeroExport::fromJson(JsonObject obj, bool fromFile) {
 
                     // Powermeter
                     getVal<uint8_t>(grpObj, "pmId", &grp->pmId);
-                    getVal<uint8_t>(grpObj, "pmTarget", (uint8_t*)(&grp->pmTarget));
                     getVal<uint8_t>(grpObj, "pmValues", &grp->pmValues);
                     getVal<uint8_t>(grpObj, "pmFunction", (uint8_t*)(&grp->pmFunction));
 
@@ -130,10 +126,10 @@ void SettingZeroExport::fromJson(JsonObject obj, bool fromFile) {
                     grp->clearInverters(); // hard but effective ;-)
                     if (!grpObj["inverters"].isNull()) {
                         for (uint8_t j = 0; j < grpObj["inverters"].size(); j++) {
-                            JsonObject ivObj = grpObj["inverters"][j];
-                            uint8_t idIv     = grp->getNumberOfInverters();
+                            JsonObject ivObj  = grpObj["inverters"][j];
+                            uint8_t idIv      = grp->getNumberOfInverters();
                             uint64_t serialIv = 0;
-                            int8_t posIv     = -2;
+                            int8_t posIv      = -2;
                             if (!ivObj["id"].isNull())
                                 inverterFromRef(ivObj["id"].as<uint64_t>(), idIv, serialIv);
                             ZeroExport_Cfg_Inverter* iv = grp->addInverter(idIv);
@@ -149,8 +145,6 @@ void SettingZeroExport::fromJson(JsonObject obj, bool fromFile) {
                                 getVal<uint16_t>(ivObj, "powerMax", &iv->powerMax);
                                 getVal<bool>(ivObj, "turnOff", &iv->turnOff);
                                 getVal<uint8_t>(ivObj, "invPmTarget", (uint8_t*)(&iv->invPmTarget));
-                                getVal<uint8_t>(ivObj, "invPmNewValues", &iv->invPmNewValues);
-                                getVal<uint8_t>(ivObj, "invPmGetPower", (uint8_t*)(&iv->invPmGetPower));
                             }
                         }
                     }
