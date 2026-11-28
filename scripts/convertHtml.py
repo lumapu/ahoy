@@ -9,6 +9,7 @@ from pathlib import Path
 import subprocess
 import configparser
 import hashlib
+import base64
 Import("env")
 build_flags = []
 
@@ -110,6 +111,29 @@ def assetVersion():
             h.update(f.read())
     return h.hexdigest()[:8]
 
+def minifyCss(data):
+    data = data.replace('\n', '')
+    return re.sub(r"(\;|\}|\:|\{)\s+", r'\1', data) # whitespaces inner css
+
+# INLINE_WEB_ASSETS: style.css, api.js and the favicon are copied into each
+# page, a page load needs only one connection to the ESP (low memory).
+# colors.css stays a separate (small, cached) request: it depends on the
+# dark mode setting.
+def inlineAssets(p):
+    def read(name, mode="r"):
+        with open(name, mode) as f:
+            return f.read()
+    p, n1 = re.subn(r'<script type="text/javascript" src="api\.js\?v=[0-9a-f]+"></script>',
+        lambda m: '<script type="text/javascript">\n' + read("api.js") + '\n</script>', p)
+    p, n2 = re.subn(r'<link rel="stylesheet" type="text/css" href="style\.css\?v=[0-9a-f]+"/>',
+        lambda m: '<style>' + minifyCss(read("style.css")) + '</style>', p)
+    p, n3 = re.subn(r'<link rel="icon" type="image/x-icon" href="/favicon\.ico">',
+        lambda m: '<link rel="icon" type="image/x-icon" href="data:image/x-icon;base64,' + base64.b64encode(read("favicon.ico", "rb")).decode() + '">', p)
+    if (n1, n2, n3) != (1, 1, 1):
+        print("ERROR: inlineAssets: header tags not found " + str((n1, n2, n3)))
+        exit(1)
+    return p
+
 def htmlParts(file, header, nav, footer, versionPath, lang):
     f = open(file, "r")
     lines = f.readlines()
@@ -154,6 +178,9 @@ def htmlParts(file, header, nav, footer, versionPath, lang):
 
     p = translate(file, p, lang)
     p = translate("general", p, lang) # menu / header / footer
+
+    if "INLINE_WEB_ASSETS" in build_flags: # all pages use includes/header.html
+        p = inlineAssets(p)
 
     f = open("tmp/" + file, "w")
     f.write(p);
@@ -210,8 +237,7 @@ def convert2Header(inFile, versionPath, lang):
             f.close()
 
     if fileType == "css":
-        data = data.replace('\n', '')
-        data = re.sub(r"(\;|\}|\:|\{)\s+", r'\1', data) # whitespaces inner css
+        data = minifyCss(data)
 
     length = len(data)
 

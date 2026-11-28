@@ -205,6 +205,12 @@ function toggle(id, cl="hide") {
 }
 
 function getAjax(url, ptr, method="GET", json=null, retry=3) {
+    // requests of the page start only when the page including css and js is
+    // loaded: the ESP has to serve less connections at the same time
+    if("complete" != document.readyState) {
+        window.addEventListener("load", () => { getAjax(url, ptr, method, json, retry) }, {once: true});
+        return;
+    }
     var xhr = new XMLHttpRequest();
     if(xhr != null) {
        xhr.open(method, url, true);
