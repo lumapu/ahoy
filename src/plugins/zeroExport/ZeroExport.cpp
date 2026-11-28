@@ -151,21 +151,10 @@ uint32_t ZeroExport::loop() {
 
                 int32_t y = 0;
 
-                switch (zeCfgInv->invPmTarget) {
-                    case Powermeter_DataField::PowerL1:
-                        y = zeCfg.pid[1].getY();
-                        break;
-                    case Powermeter_DataField::PowerL2:
-                        y = zeCfg.pid[2].getY();
-                        break;
-                    case Powermeter_DataField::PowerL3:
-                        y = zeCfg.pid[3].getY();
-                        break;
-                    case Powermeter_DataField::PowerSum:
-                    default:
-                        y = zeCfg.pid[0].getY();
-                        break;
-                }
+                if ((uint8_t)zeCfgInv->invPmTarget >= ZeroExport_Cfg::pmBufferFieldsMax)
+                    return true; // continue loopThroughInverters
+
+                y = zeCfg.pid[(uint8_t)zeCfgInv->invPmTarget].getY();
 
                 // Begrenzung yMin (Toleranz)
                 if ((y > -zeCfg.powerTolerance) && (y < zeCfg.powerTolerance)) {
@@ -260,7 +249,7 @@ uint32_t ZeroExport::loop() {
                         // zeCfgInv->limitProzent = 100 / zeCfgInv->MaxPower * max;
                         zeCfgInv->limitProzent = 100;
                     }
-                    zeCfg.pid->setY(y);
+                    zeCfg.pid[(uint8_t)zeCfgInv->invPmTarget].setY(y);
     #ifdef ENABLE_PLUGIN_ZEROEXPORT_DIAGNOSTICS
                     Log.info(DebugPrint::Function::ZeroExport,
                              "loop(): cfg: %d, invId: %d, limit: %d, limitNew: %d, y: %d", zeCfg.id, zeCfgInv->id,
@@ -370,7 +359,7 @@ uint32_t ZeroExport::loop() {
                         // zeCfgInv->limitProzent = 100 / zeCfgInv->MaxPower * min;
                         zeCfgInv->limitProzent = 0;
                     }
-                    zeCfg.pid->setY(y);
+                    zeCfg.pid[(uint8_t)zeCfgInv->invPmTarget].setY(y);
     #ifdef ENABLE_PLUGIN_ZEROEXPORT_DIAGNOSTICS
                     Log.info(DebugPrint::Function::ZeroExport,
                              "loop(): cfg: %d, invId: %d, limit: %d, limitNew: %d, y: %d", zeCfg.id, zeCfgInv->id,
