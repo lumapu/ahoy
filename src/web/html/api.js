@@ -373,6 +373,8 @@ function pageSettings(obj, title) {
         location.reload()
     }
 
+    localStorage.setItem("lang", obj.lang)
+
     document.title = obj.host + " - " + decode(title)
     document.getElementById("page").innerHTML = title
 }

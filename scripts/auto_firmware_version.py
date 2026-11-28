@@ -28,5 +28,5 @@ def get_firmware_specifier_build_flag():
     return (build_flag)
 
 env.Append(
-    BUILD_FLAGS=[get_firmware_specifier_build_flag()]
+    SRC_BUILD_FLAGS=[get_firmware_specifier_build_flag()]
 )

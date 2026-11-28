@@ -243,7 +243,11 @@ class RestApi {
                     else if (path == "ctrl")
                         doc = apiCtrl(obj, request->client()->remoteIP().toString().c_str());
                     else if (path == "setup")
-                        doc = apiSetup(obj, request->client()->remoteIP().toString().c_str());
+                        doc = apiSetup(obj, request->client()->remoteIP().toString().c_str()
+    #if defined(AHOY_MULTILINGUAL)
+                                       , request
+    #endif
+                        );
                     else {
                         doc                   = new JsonDocument();
                         JsonObject jsonOut    = doc->to<JsonObject>();
@@ -432,6 +436,7 @@ class RestApi {
             obj["ts_now"]      = utc;
             obj["ts_offs"]     = ah::getTimeOffset(utc);
             obj["version"]     = String(VERSION_STRING);
+            obj["lang"]        = mConfig->sys.language;
             obj["build"]       = String(AUTO_GIT_HASH);
             obj["env"]         = String(ENV_NAME);
             obj["host"]        = mConfig->sys.deviceName;
@@ -1338,7 +1343,11 @@ class RestApi {
             return doc;
         }
 
-        JsonDocument* apiSetup(JsonObject jsonIn, const char* clientIP) {
+        JsonDocument* apiSetup(JsonObject jsonIn, const char* clientIP
+    #if defined(AHOY_MULTILINGUAL)
+                               , AsyncWebServerRequest* request = nullptr
+    #endif
+        ) {
             const String cmd  = jsonIn["cmd"];
             JsonDocument* doc = nullptr;
 
@@ -1374,6 +1383,9 @@ class RestApi {
                 else if (cmd == F("save_wifi")) {
                     this->app->setWifiCredentials(jsonIn);
                 } else if (cmd == "set_dtu_pwd") {
+                    #if defined (AHOY_MULTILINGUAL)
+                    mConfig->sys.language = jsonIn["lang"].as<std::string>();
+                    #endif
                     retval = this->app->setDtuPassword(jsonIn["pwd"]);
                 } else if (cmd == "set_privacy") {
                     mConfig->sys.onlineUpdate        = jsonIn["online"];

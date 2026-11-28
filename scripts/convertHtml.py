@@ -2,7 +2,7 @@ import re
 import os
 import gzip
 import glob
-import shutil
+import json
 import yaml
 import hashlib
 import subprocess
@@ -10,8 +10,6 @@ from datetime import date
 from pathlib import Path
 import configparser
 from htmlPreprocessorDefines import conv as prepro_conv
-
-Import("env")
 
 pathVersion = "../../version.h"
 
@@ -433,113 +431,157 @@ def html_parts(file, lib_deps):
     return content
 
 
-def convert_to_header(in_file, build_flags, lib_deps, target_lang):    
-    file_type = in_file.split(".")[1].lower()
-
-    content = ""
-    if file_type == "css":
-        with open(in_file) as f:
-            content = f.read()
-        content = re.sub(r"(\;|\}|\:|\{)\s+", r'\1', content.replace('\n', ''))
-    elif file_type == "html" or file_type == "js":
-        content = process_html_translations(in_file, lib_deps, target_lang)
-        lines = content.splitlines(keepends=True)
-        content = "".join(prepro_conv(lines, build_flags))
-    elif file_type == "ico":
-        with open(in_file, "rb") as f:
-            content_bytes = f.read()
-    else:
-        with open(in_file) as f:
-            content = f.read()
-    
-    if file_type != "ico":
-        content_bytes = content.encode("utf-8")
-
-    define = in_file.split(".")[0].upper()
-    define2 = file_type.upper()
-    in_file_var = in_file.replace(".", "_")
-
-    out_dir = "html/h" if os.getcwd()[-4:] != "html" else "h"
-    Path(out_dir).mkdir(exist_ok=True)
-    out_file = f"{out_dir}/{in_file_var}.h"
-    tmp_file = f"{out_dir}/tmp/{in_file}"
-
-
-    sha256_hash = hashlib.sha256(content_bytes).hexdigest()
-
-    # --- Check existing SHA to skip unchanged files ---
-    read_sha = "abcdef"  # default to force conversion
-    if os.path.exists(out_file):
-        with open(out_file, "r") as f:
-            old_content = f.read()
-            match = re.search(r'_sha256 "\\"([a-fA-F0-9]{64})\\""', old_content)
-            if match:
-                read_sha = match.group(1)
-
-    if sha256_hash == read_sha:
-        print(f"Skipping {out_file} (no change since last compilation)")
+def write_unchanged(path, content):
+    if path.is_file() and path.read_bytes() == content:
         return
-    else:
-        print(f"Updating {out_file}")
-        if os.path.exists(out_file):
-            os.remove(out_file)
+    temporary = path.with_suffix(".tmp")
+    temporary.write_bytes(content)
+    temporary.replace(path)
 
-    with open(tmp_file, "w", encoding="utf-8") as f:
-        f.write(content)
 
-    # --- Write new header ---
-    with open(out_file, "w") as f:
-        f.write(f"#ifndef __{define}_{define2}_H__\n#define __{define}_{define2}_H__\n")
-        zipped = gzip.compress(content_bytes, mtime=0)
-        zipped_str = ", ".join(f"0x{b:02x}" for b in zipped)
-        f.write(f"#define {in_file_var}_len {len(zipped)}\n")
-        f.write(f"#define {in_file_var}_sha256 \"\\\"{sha256_hash}\\\"\"\n")
-        f.write(f"const uint8_t {in_file_var}[] PROGMEM = {{\n{zipped_str}}};\n")
-        f.write(f"#endif /*__{define}_{define2}_H__*/\n")
+def write_header(out_dir, filename, content):
+    name = filename.replace(".", "_")
+    guard = "__" + name.upper() + "_H__"
+    out_file = out_dir / (name + ".inc")
+    digest = hashlib.sha256(content).hexdigest()
+    tag = f'#define {name}_sha256 "\\"{digest}\\""'
+    #write_unchanged(out_dir / (name + ".html"), content)
+    if out_file.is_file() and tag in out_file.read_text(encoding="ascii"):
+        return
+
+    zipped = gzip.compress(content, mtime=0)
+    zipped_str = ", ".join(f"0x{b:02x}" for b in zipped)
+    header = (
+        f"#ifndef {guard}\n#define {guard}\n"
+        f"#define {name}_len {len(zipped)}\n{tag}\n"
+        f"const uint8_t {name}[] PROGMEM = {{\n{zipped_str}}};\n"
+        f"#endif /*{guard}*/\n"
+    )
+    write_unchanged(out_file, header.encode("ascii"))
+    print(f"Updated {out_file} ({len(zipped)} gzip bytes)")
+
+
+def prepare_asset(in_file, build_flags, lib_deps, target_lang):
+    path = Path(in_file)
+    if path.suffix in (".html", ".js"):
+        content = process_html_translations(in_file, lib_deps, target_lang)
+        return "".join(prepro_conv(content.splitlines(keepends=True), build_flags)).encode("utf-8")
+    if path.suffix == ".ico":
+        return path.read_bytes()
+    content = path.read_text(encoding="utf-8")
+    if path.suffix == ".css":
+        content = re.sub(r"([;}{:])\s+", r"\1", content.replace("\n", ""))
+    return content.encode("utf-8")
+
+
+LANGUAGES = ("en", "de", "fr", "nl")
+PLACEHOLDER = re.compile(r"\{#([A-Z0-9_]+)\}")
+
+
+def multilingual_assets(files, build_flags, lib_deps):
+    # ID order depends on the templates and feature flags only. Translation-only
+    # changes keep the schema, common resources and other languages stable.
+    entries = {}
+    catalogs = {
+        path.stem: yaml.safe_load(path.read_text(encoding="utf-8")) or {}
+        for path in Path("lang").glob("*.yaml")
+    }
+    general = catalogs["general"]
+    assets = {}
+    for file in files:
+        path = Path(file)
+        if path.suffix not in (".html", ".js"):
+            assets[file] = prepare_asset(file, build_flags, lib_deps, "en")
+            continue
+        content = html_parts(file, lib_deps)
+        content = "".join(prepro_conv(content.splitlines(keepends=True), build_flags))
+        specific = catalogs.get(path.stem, {})
+
+        def marker(match):
+            key = match[1]
+            scope = path.stem if key in specific else "general"
+            values = specific if key in specific else general
+            if key not in values or "en" not in values[key]:
+                raise ValueError(f"{file}: missing translation or English fallback for {key}")
+            entry = (scope, key)
+            return f"@{{{entries.setdefault(entry, len(entries))}}}@"
+
+        assets[file] = PLACEHOLDER.sub(marker, content).encode("utf-8")
+
+    language_label = entries.setdefault(("general", "UI_LANGUAGE"), len(entries))
+    automatic_label = entries.setdefault(("general", "UI_LANGUAGE_AUTO"), len(entries))
+    schema = hashlib.sha256(json.dumps(list(entries)).encode("ascii")).hexdigest()[:16]
+    dictionary_versions = {}
+    for lang in LANGUAGES:
+        words = []
+        for scope, key in entries:
+            values = catalogs[scope][key]
+            words.append(values.get(lang, values["en"]))
+        assets[f"i18n_{lang}.json"] = json.dumps([schema, words], ensure_ascii=False, separators=(",", ":")).encode("utf-8")
+        dictionary_versions[lang] = hashlib.sha256(assets[f"i18n_{lang}.json"]).hexdigest()[:16]
+
+    # HTML is revalidated on each navigation. Long-lived CSS/icon URLs need
+    # their own content hashes: a translation-only change must not bust CSS.
+    version = read_version(pathVersion)
+    version_query = f"?v={version}".encode("ascii")
+    static_versions = {
+        name: hashlib.sha256(content).hexdigest()[:16]
+        for name, content in assets.items()
+        if name in files and name.endswith((".css", ".ico", ".json"))
+    }
+    # The server selects the theme, so keep the shared colors.css version.
+    static_versions["colors.css"] = f"{version}-web-{schema}"
+
+    assets["i18n.js"] = Path("includes/i18n.js").read_bytes()
+    runtime_version = hashlib.sha256(assets["i18n.js"]).hexdigest()[:16]
+    api_version = hashlib.sha256(assets["api.js"]).hexdigest()[:16]
+    return assets
+
+
+def multilingual_enabled(build_flags):
+    for flag in build_flags:
+        if flag == "AHOY_MULTILINGUAL":
+            return True
+    return False
+
 
 def main():
     build_flags, lib_deps = get_build_flags_and_libs()
+    multilingual = multilingual_enabled(build_flags)
+    # The project-only include path keeps Arduino and library commands unchanged.
+    # .inc avoids adding generated .h paths to PlatformIO's project checksum.
+    # Each ENV owns its generated files, including legacy language builds.
+    build_dir = Path(env.subst("$BUILD_DIR")).resolve()
+    env.AppendUnique(SRC_BUILD_FLAGS=[f'-I"{build_dir.as_posix()}"'])
+    out_dir = build_dir / "ahoy_web"
+    out_dir.mkdir(parents=True, exist_ok=True)
 
-    env_file = "web/html/h/env.txt"
-    if os.path.exists(env_file):
-        with open(env_file) as f:
-            old_env = f.read().strip()
-        if old_env != env['PIOENV']:
-            shutil.rmtree('web/html/h', ignore_errors=True)
-
-    tmp_dir = "web/html/h/tmp"
-    Path(tmp_dir).mkdir(parents=True, exist_ok=True)
-    shutil.copyfile("web/html/style.css", f"{tmp_dir}/style.css")
-
-    version_str = read_version("version.h")
-    version_file = "web/html/h/version.txt"
-    if os.path.exists(version_file):
-        with open(version_file) as f:
-            old_version = f.read().strip()
-        if old_version != version_str:
-            shutil.rmtree("h", ignore_errors=True)
-    with open(version_file, "w") as f:
-        f.write(version_str)
-    with open(env_file, "w") as f:
-        f.write(env['PIOENV'])
-
-    # Language
-    if env['PIOENV'].endswith("-de"):
-        lang = "de"
-    elif env['PIOENV'].endswith("-fr"):
-        lang = "fr"
-    elif env['PIOENV'].endswith("-nl"):
-        lang = "nl"
-    else:
+    lang = env["PIOENV"].rsplit("-", 1)[-1]
+    if lang not in LANGUAGES:
         lang = "en"
 
-    # Process files
-    os.chdir('./web/html')
-    file_types = ('*.html', '*.css', '*.js', '*.ico', '*.json')
-    files = [f for pattern in file_types for f in glob.glob(pattern)]
+    os.chdir("./web/html")
+    file_types = ("*.html", "*.css", "*.js", "*.ico", "*.json")
+    files = sorted(f for pattern in file_types for f in glob.glob(pattern))
+    if multilingual:
+        assets = multilingual_assets(files, build_flags, lib_deps)
+    else:
+        assets = {f: prepare_asset(f, build_flags, lib_deps, lang) for f in files}
 
-    for f in files:
-        convert_to_header(f, build_flags, lib_deps, lang)
+    if not multilingual:
+        for filename in ("i18n_js", *(f"i18n_{lang}_json" for lang in LANGUAGES)):
+            (out_dir / f"{filename}.inc").unlink(missing_ok=True)
 
-print(f"\n=== convertHtml.py ===")
-main()
+    for name, content in assets.items():
+        write_header(out_dir, name, content)
+
+
+# SCons injects Import. An ordinary Python import exposes the generator to tests.
+try:
+    Import
+except NameError:
+    pass
+else:
+    Import("env")
+    print("\n=== convertHtml.py ===")
+    main()

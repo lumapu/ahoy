@@ -51,7 +51,11 @@ class Display : public Component {
         Display(IApp* app, HmSystem* sys);
         virtual ~Display() = default;
 
-        void setup(SettingDisplay* cfg);
+        void setup(SettingDisplay* cfg
+#if defined(AHOY_MULTILINGUAL) && defined(DISPLAY_OLED_USED)
+                   , const std::string& language
+#endif
+        );
         void onPayloadEvent(uint8_t cmd);
         void onNetworkConnectionChanged(bool connected);
 
@@ -103,6 +107,9 @@ class Display : public Component {
         std::atomic<bool> networkUp {false};
         uint32_t lastOledLoopTime;
         SettingDisplay* cfg;
+#if defined(AHOY_MULTILINGUAL) && defined(DISPLAY_OLED_USED)
+        const std::string* language;
+#endif
         uint16_t refreshCycle;
 
         int8_t wifiRssiSamples[WIFI_RSSI_SAMPLES];

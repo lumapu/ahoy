@@ -25,7 +25,8 @@ Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
         const state = {
             ssid: null,
             ip: "192.168.4.1",
-            retry: 0
+            retry: 0,
+            lang: "en"
         }
 
         function render(...nodes) {
@@ -120,6 +121,10 @@ Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
         }
 
         function showNetworks() {
+            /*IF_AHOY_MULTILINGUAL*/
+            const languages = [["en", "English"], ["de", "Deutsch"], ["fr", "Fran&ccedil;ais"], ["nl", "Nederlands"]]
+            const lang = detectedLanguage()
+            /*ENDIF_AHOY_MULTILINGUAL*/
             api("/api/info", "get_networks", {}, (o) => {
                 var lines = [ml("h2", {}, "{#SETUP_WIFI}")]
                 if (o.networks) {
@@ -143,7 +148,18 @@ Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
                         ml("input", { type: "button", value: "{#RESCAN}", id: "btn_scan", class: "grow mr-2", onclick: scan }),
                         ml("input", { type: "button", value: "{#HIDDEN_SSID}", class: "grow", onclick: manual })
                     ]),
-                    ml("div", { class: "row my-2" }, btn("{#EXIT_WIZARD}", exit))
+                    ml("div", { class: "row my-2" }, btn("{#EXIT_WIZARD}", exit)),
+
+                    /*IF_AHOY_MULTILINGUAL*/
+                    ml("div", { class: "row mt-4"}, [
+                        ml("div", { class: "col-4 p-1 a-c" }, "language"),
+                        ml("div", { class: "col-8 p-1" }, select("", "en", languages, {onchange: (e) => {
+                            localStorage.setItem("lang", e.target.value)
+                            state.lang = e.target.value
+                            location.reload()
+                        }})),
+                    ])
+                    /*ENDIF_AHOY_MULTILINGUAL*/
                 )
                 render(...lines)
 
@@ -182,7 +198,7 @@ Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
             if (pwd1 != pwd2)
                 setPassword("{#PASSWORD_NOT_MATCH}")
             else
-                api("api/setup", "set_dtu_pwd", { pwd: pwd1 }, privacy)
+                api("api/setup", "set_dtu_pwd", { pwd: pwd1, lang: state.lang }, privacy)
         }
 
         function privacy() {

@@ -9,6 +9,9 @@
 #define __PROTECTION_HPP__
 
 #include <array>
+#if defined(AHOY_MULTILINGUAL)
+#include <atomic>
+#endif
 #include <cstdint>
 
 #include "config/config.h"
@@ -30,6 +33,10 @@ class Protection {
         void tickSecond() ;
         void lock(bool fromWeb);
         char *unlock(const char *clientIp, bool loginFromWeb);
+#if defined(AHOY_MULTILINGUAL)
+        void unlockAdminWeb(const char* clientIp);
+        bool hasAdminWebSession(const char* clientIp) const;
+#endif
         void updatePassword(const std::string newPwd);
 
         void resetLockTimeout(void);
@@ -43,6 +50,9 @@ class Protection {
         static Protection *instance;
 
     private:
+#if defined(AHOY_MULTILINGUAL)
+        std::atomic<bool> adminWebSession {false};
+#endif
         std::string pwd;
         uint16_t logoutTimeout;
         std::array<uint8_t, 4> webIp;

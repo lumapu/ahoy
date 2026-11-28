@@ -21,44 +21,55 @@
 #include "utils/LittleFs.hpp"
 #include "utils/Scheduler.hpp"
 
-#include "web/html/h/api_js.h"
-#include "web/html/h/colorBright_css.h"
-#include "web/html/h/colorDark_css.h"
-#include "web/html/h/favicon_ico.h"
-#include "web/html/h/grid_info_json.h"
-#include "web/html/h/index_html.h"
-#include "web/html/h/login_html.h"
-#include "web/html/h/serial_html.h"
-#include "web/html/h/setup_html.h"
-#include "web/html/h/zones_json.h"
-#include "web/html/h/style_css.h"
-#include "web/html/h/system_html.h"
-#include "web/html/h/update_html.h"
-#include "web/html/h/visualization_html.h"
-#include "web/html/h/about_html.h"
-#include "web/html/h/wizard_html.h"
+#ifdef AHOY_MULTILINGUAL
+    #include <cstring>
+#endif
+#include "ahoy_web/api_js.inc"
+#include "ahoy_web/colorBright_css.inc"
+#include "ahoy_web/colorDark_css.inc"
+#include "ahoy_web/favicon_ico.inc"
+#include "ahoy_web/grid_info_json.inc"
+#include "ahoy_web/index_html.inc"
+#include "ahoy_web/login_html.inc"
+#include "ahoy_web/serial_html.inc"
+#include "ahoy_web/setup_html.inc"
+#include "ahoy_web/zones_json.inc"
+#include "ahoy_web/style_css.inc"
+#include "ahoy_web/system_html.inc"
+#include "ahoy_web/update_html.inc"
+#include "ahoy_web/visualization_html.inc"
+#include "ahoy_web/about_html.inc"
+#include "ahoy_web/wizard_html.inc"
 
 #if defined(ENABLE_PLUGIN_HISTORY)
-    #include "web/html/h/history_html.h"
+    #include "ahoy_web/history_html.inc"
 #endif /*ENABLE_PLUGIN_HISTORY*/
 #if defined(ENABLE_PLUGIN_ZEROEXPORT)
-    #include "web/html/h/zeroexport_html.h"
+    #include "ahoy_web/zeroexport_html.inc"
 #endif /*ENABLE_PLUGIN_ZEROEXPORT*/
 #if defined(ENABLE_PLUGIN_POWERMETER)
-    #include "web/html/h/powermeter_html.h"
+    #include "ahoy_web/powermeter_html.inc"
 #endif /*ENABLE_PLUGIN_POWERMETER*/
 #if defined(ENABLE_PLUGIN_CONSUMER)
-    #include "web/html/h/consumer_html.h"
+    #include "ahoy_web/consumer_html.inc"
 #endif /*ENABLE_PLUGIN_CONSUMER*/
 #if defined(ENABLE_PLUGIN_BATTERY)
-    #include "web/html/h/battery_html.h"
+    #include "ahoy_web/battery_html.inc"
 #endif /*ENABLE_PLUGIN_BATTERY*/
 #if defined(ENABLE_PLUGIN_FORECAST)
-    #include "web/html/h/forecast_html.h"
+    #include "ahoy_web/forecast_html.inc"
 #endif /*ENABLE_PLUGIN_FORECAST*/
 #if defined(ENABLE_PLUGIN_CASHFLOW)
-    #include "web/html/h/cashflow_html.h"
+    #include "ahoy_web/cashflow_html.inc"
 #endif /*ENABLE_PLUGIN_CASHFLOW*/
+
+#ifdef AHOY_MULTILINGUAL
+    #include "ahoy_web/i18n_js.inc"
+    #include "ahoy_web/i18n_en_json.inc"
+    #include "ahoy_web/i18n_de_json.inc"
+    #include "ahoy_web/i18n_fr_json.inc"
+    #include "ahoy_web/i18n_nl_json.inc"
+#endif
 
 WebServer::WebServer(IApp* app, HmSystem* sys, std::shared_ptr<HttpClientQueue> httpQueue)
     : Component(Type::Webserver)
@@ -93,59 +104,67 @@ void WebServer::setup(Settings::Config* config, WebDependencies dependencies) {
     // public resources
     mWeb.on("/health-check", HTTP_HEAD, [](AsyncWebServerRequest* request) { request->send(200); });
     mWeb.on("/generate_204", HTTP_GET, [this](AsyncWebServerRequest* request) { onWizard(request); });
-    mWeb.on("/favicon.ico", HTTP_GET, [this](AsyncWebServerRequest* request) { onFavicon(request); });
+    mWeb.on("/favicon.ico", HTTP_GET, [this](AsyncWebServerRequest* request) { getResource(request, TypeIcon, favicon_ico, favicon_ico_len); });
     mWeb.onNotFound([this](AsyncWebServerRequest* request) { showNotFound(request); });
 
     mWeb.on("/login", HTTP_ANY, [this](AsyncWebServerRequest* request) { onLogin(request); });
     mWeb.on("/logout", HTTP_GET, [this](AsyncWebServerRequest* request) { onLogout(request); });
     mWeb.on("/colors.css", HTTP_GET, [this](AsyncWebServerRequest* request) { onColor(request); });
-    mWeb.on("/style.css", HTTP_GET, [this](AsyncWebServerRequest* request) { onCss(request); });
-    mWeb.on("/api.js", HTTP_GET, [this](AsyncWebServerRequest* request) { onApiJs(request); });
+    mWeb.on("/style.css", HTTP_GET, [this](AsyncWebServerRequest* request) { getResource(request, TypeCss, style_css, style_css_len); });
+    mWeb.on("/api.js", HTTP_GET, [this](AsyncWebServerRequest* request) { getResource(request, TypeJavascript, api_js, api_js_len); });
+
+#ifdef AHOY_MULTILINGUAL
+    mWeb.on("/i18n.js", HTTP_GET, [this](AsyncWebServerRequest* request) { getResource(request, TypeJavascript, i18n_js, i18n_js_len); });
+    mWeb.on("/i18n/en.json", HTTP_GET, [this](AsyncWebServerRequest* request) { getResource(request, TypeJson, i18n_en_json, i18n_en_json_len); });
+    mWeb.on("/i18n/de.json", HTTP_GET, [this](AsyncWebServerRequest* request) { getResource(request, TypeJson, i18n_de_json, i18n_de_json_len); });
+    mWeb.on("/i18n/fr.json", HTTP_GET, [this](AsyncWebServerRequest* request) { getResource(request, TypeJson, i18n_fr_json, i18n_fr_json_len); });
+    mWeb.on("/i18n/nl.json", HTTP_GET, [this](AsyncWebServerRequest* request) { getResource(request, TypeJson, i18n_nl_json, i18n_nl_json_len); });
+#endif
 
     // basic pages
     mWeb.on("/", HTTP_GET, [this](AsyncWebServerRequest* request) { onIndex(request, true); });
     mWeb.on("/index", HTTP_GET, [this](AsyncWebServerRequest* request) { onIndex(request, false); });
-    mWeb.on("/setup", HTTP_GET, [this](AsyncWebServerRequest* request) { onSetup(request); });
-    mWeb.on("/live", HTTP_ANY, [this](AsyncWebServerRequest* request) { onLive(request); });
+    mWeb.on("/setup", HTTP_GET, [this](AsyncWebServerRequest* request) { getPage(request, SettingSystem::ProtectionMaskSetup, setup_html, setup_html_len); });
+    mWeb.on("/live", HTTP_ANY, [this](AsyncWebServerRequest* request) { getPage(request, SettingSystem::ProtectionMaskLive, visualization_html, visualization_html_len); });
     mWeb.on("/wizard", HTTP_GET, [this](AsyncWebServerRequest* request) { onWizard(request); });
     mWeb.on("/reboot", HTTP_ANY, [this](AsyncWebServerRequest* request) { onReboot(request); });
-    mWeb.on("/system", HTTP_ANY, [this](AsyncWebServerRequest* request) { onSystem(request); });
-    mWeb.on("/serial", HTTP_GET, [this](AsyncWebServerRequest* request) { onSerial(request); });
+    mWeb.on("/system", HTTP_ANY, [this](AsyncWebServerRequest* request) { getPage(request, SettingSystem::ProtectionMaskSystem, system_html, system_html_len); });
+    mWeb.on("/serial", HTTP_GET, [this](AsyncWebServerRequest* request) { getPage(request, SettingSystem::ProtectionMaskSerial, serial_html, serial_html_len); });
     mWeb.on("/about", HTTP_GET, [this](AsyncWebServerRequest* request) { onAbout(request); });
     mWeb.on("/debug", HTTP_GET, [this](AsyncWebServerRequest* request) { onDebug(request); });
 
     // API & metrics
-    mWeb.on("/grid_info.json", HTTP_GET, [this](AsyncWebServerRequest* request) { onGridInfoJson(request); });
-    mWeb.on("/zones.json", HTTP_GET, [this](AsyncWebServerRequest* request) { onZonesJson(request); });
+    mWeb.on("/grid_info.json", HTTP_GET, [this](AsyncWebServerRequest* request) { getResource(request, TypeJson, grid_info_json, grid_info_json_len); });
+    mWeb.on("/zones.json", HTTP_GET, [this](AsyncWebServerRequest* request) { getResource(request, TypeJson, zones_json, zones_json_len); });
     #ifdef ENABLE_PROMETHEUS_EP
         mWeb.on("/metrics", HTTP_ANY, [this](AsyncWebServerRequest* request) { showMetrics(request); });
     #endif
 
     // plugins
 #if defined(ENABLE_PLUGIN_HISTORY)
-    mWeb.on("/history", HTTP_ANY, [this](AsyncWebServerRequest* request) { onHistory(request); });
+    mWeb.on("/history", HTTP_ANY, [this](AsyncWebServerRequest* request) { getPage(request, SettingSystem::ProtectionMaskHistory, history_html, history_html_len); });
 #endif
 #if defined(ENABLE_PLUGIN_ZEROEXPORT)
-    mWeb.on("/zeroexport", HTTP_ANY, [this](AsyncWebServerRequest* request) { onZeroExport(request); });
+    mWeb.on("/zeroexport", HTTP_ANY, [this](AsyncWebServerRequest* request) { getPage(request, SettingSystem::ProtectionMaskLive, zeroexport_html, zeroexport_html_len); });
 #endif
 #if defined(ENABLE_PLUGIN_POWERMETER)
-    mWeb.on("/powermeter", HTTP_ANY, [this](AsyncWebServerRequest* request) { onPowermeter(request); });
+    mWeb.on("/powermeter", HTTP_ANY, [this](AsyncWebServerRequest* request) { getPage(request, SettingSystem::ProtectionMaskLive, powermeter_html, powermeter_html_len); });
 #endif
 #if defined(ENABLE_PLUGIN_CONSUMER)
-    mWeb.on("/consumer", HTTP_ANY, [this](AsyncWebServerRequest* request) { onConsumer(request); });
+    mWeb.on("/consumer", HTTP_ANY, [this](AsyncWebServerRequest* request) { getPage(request, SettingSystem::ProtectionMaskLive, consumer_html, consumer_html_len); });
 #endif
 #if defined(ENABLE_PLUGIN_BATTERY)
-    mWeb.on("/battery", HTTP_ANY, [this](AsyncWebServerRequest* request) { onBattery(request); });
+    mWeb.on("/battery", HTTP_ANY, [this](AsyncWebServerRequest* request) { getPage(request, SettingSystem::ProtectionMaskLive, battery_html, battery_html_len); });
 #endif
 #if defined(ENABLE_PLUGIN_FORECAST)
-    mWeb.on("/forecast", HTTP_ANY, [this](AsyncWebServerRequest* request) { onForecast(request); });
+    mWeb.on("/forecast", HTTP_ANY, [this](AsyncWebServerRequest* request) { getPage(request, SettingSystem::ProtectionMaskLive, forecast_html, forecast_html_len); });
 #endif
 #if defined(ENABLE_PLUGIN_CASHFLOW)
-    mWeb.on("/cashflow", HTTP_ANY, [this](AsyncWebServerRequest* request) { onCashflow(request); });
+    mWeb.on("/cashflow", HTTP_ANY, [this](AsyncWebServerRequest* request) { getPage(request, SettingSystem::ProtectionMaskLive, cashflow_html, cashflow_html_len); });
 #endif
 
     // update / uploads
-    mWeb.on("/update", HTTP_GET, [this](AsyncWebServerRequest* request) { onUpdate(request); });
+    mWeb.on("/update", HTTP_GET, [this](AsyncWebServerRequest* request) { getPage(request, SettingSystem::ProtectionMaskUpdate, update_html, update_html_len); });
 #if defined(ENABLE_IV_FIRMWARE_UPDATE)
     mWeb.on("/api/iv_fwupdate/status", HTTP_GET,
             [this](AsyncWebServerRequest* request) { onInverterFirmwareStatus(request); });
@@ -315,21 +334,20 @@ bool WebServer::checkProtection(AsyncWebServerRequest* request) {
     return false;
 }
 
-void WebServer::getPage(AsyncWebServerRequest* request, uint16_t mask, const uint8_t* zippedHtml, uint32_t len) {
+void WebServer::getPage(AsyncWebServerRequest* request, uint16_t mask, const uint8_t* zipped, uint32_t len) {
     if (CHECK_MASK(mConfig->sys.protectionMask, mask))
         if (checkProtection(request))
             return;
 
-    AsyncWebServerResponse* response = beginResponse(request, 200, F("text/html; charset=UTF-8"), zippedHtml, len);
+    getResource(request, TypeHtml, zipped, len);
+}
+
+void WebServer::getResource(AsyncWebServerRequest *request, const char* type, const uint8_t* zipped, uint32_t len) {
+    AsyncWebServerResponse* response = beginResponse(request, 200, type, zipped, len);
     response->addHeader(F("Content-Encoding"), "gzip");
-    response->addHeader(F("content-type"), "text/html; charset=UTF-8");
     if (request->hasParam("v"))
         response->addHeader(F("Cache-Control"), F("max-age=604800"));
     request->send(response);
-}
-
-void WebServer::onUpdate(AsyncWebServerRequest* request) {
-    getPage(request, SettingSystem::ProtectionMaskUpdate, update_html, update_html_len);
 }
 
 bool WebServer::isDtuUpdateProtected(AsyncWebServerRequest* request) const {
@@ -439,57 +457,13 @@ void WebServer::onColor(AsyncWebServerRequest* request) {
         response = request->beginResponse(304);
     } else {
         if (dark)
-            response = beginResponse(request, 200, F("text/css"), colorDark_css, colorDark_css_len);
+            response = beginResponse(request, 200, TypeCss, colorDark_css, colorDark_css_len);
         else
-            response = beginResponse(request, 200, F("text/css"), colorBright_css, colorBright_css_len);
+            response = beginResponse(request, 200, TypeCss, colorBright_css, colorBright_css_len);
         response->addHeader(F("Content-Encoding"), "gzip");
     }
     response->addHeader(F("ETag"), etag);
     response->addHeader(F("Cache-Control"), F("no-cache"));
-    request->send(response);
-}
-
-void WebServer::onCss(AsyncWebServerRequest* request) {
-    Log.verbose(DebugPrint::Function::Web, "onCss");
-    AsyncWebServerResponse* response = beginResponse(request, 200, F("text/css"), style_css, style_css_len);
-    response->addHeader(F("Content-Encoding"), "gzip");
-    if (request->hasParam("v")) {
-        response->addHeader(F("Cache-Control"), F("max-age=604800"));
-    }
-    request->send(response);
-}
-
-void WebServer::onApiJs(AsyncWebServerRequest* request) {
-    AsyncWebServerResponse* response = beginResponse(request, 200, F("text/javascript"), api_js, api_js_len);
-    response->addHeader(F("Content-Encoding"), "gzip");
-    if (request->hasParam("v"))
-        response->addHeader(F("Cache-Control"), F("max-age=604800"));
-    request->send(response);
-}
-
-void WebServer::onGridInfoJson(AsyncWebServerRequest* request) {
-    AsyncWebServerResponse* response =
-        beginResponse(request, 200, F("application/json; charset=utf-8"), grid_info_json, grid_info_json_len);
-    response->addHeader(F("Content-Encoding"), "gzip");
-    if (request->hasParam("v"))
-        response->addHeader(F("Cache-Control"), F("max-age=604800"));
-    request->send(response);
-}
-
-void WebServer::onZonesJson(AsyncWebServerRequest* request) {
-    AsyncWebServerResponse* response =
-        beginResponse(request, 200, F("application/json; charset=utf-8"), zones_json, zones_json_len);
-    response->addHeader(F("Content-Encoding"), "gzip");
-    if (request->hasParam("v"))
-        response->addHeader(F("Cache-Control"), F("max-age=604800"));
-    request->send(response);
-}
-
-void WebServer::onFavicon(AsyncWebServerRequest* request) {
-    static const char favicon_type[] PROGMEM = "image/x-icon";
-    AsyncWebServerResponse* response         = beginResponse(request, 200, favicon_type, favicon_ico, favicon_ico_len);
-    response->addHeader(F("Content-Encoding"), "gzip");
-    response->addHeader(F("Cache-Control"), F("max-age=604800"));
     request->send(response);
 }
 
@@ -511,10 +485,6 @@ void WebServer::onReboot(AsyncWebServerRequest* request) {
     request->send(response);
 }
 
-void WebServer::onSetup(AsyncWebServerRequest* request) {
-    getPage(request, SettingSystem::ProtectionMaskSetup, setup_html, setup_html_len);
-}
-
 void WebServer::onWizard(AsyncWebServerRequest* request) {
 #if defined(ETHERNET)
     if (mConfig->eth.enabled) {
@@ -529,52 +499,6 @@ void WebServer::onWizard(AsyncWebServerRequest* request) {
     response->addHeader(F("content-type"), "text/html; charset=UTF-8");
     request->send(response);
 }
-
-void WebServer::onLive(AsyncWebServerRequest* request) {
-    getPage(request, SettingSystem::ProtectionMaskLive, visualization_html, visualization_html_len);
-}
-
-#if defined(ENABLE_PLUGIN_HISTORY)
-void WebServer::onHistory(AsyncWebServerRequest* request) {
-    getPage(request, SettingSystem::ProtectionMaskHistory, history_html, history_html_len);
-}
-#endif
-
-#if defined(ENABLE_PLUGIN_ZEROEXPORT)
-void WebServer::onZeroExport(AsyncWebServerRequest* request) {
-    getPage(request, SettingSystem::ProtectionMaskLive, zeroexport_html, zeroexport_html_len);
-}
-#endif
-
-#if defined(ENABLE_PLUGIN_POWERMETER)
-void WebServer::onPowermeter(AsyncWebServerRequest* request) {
-    getPage(request, SettingSystem::ProtectionMaskLive, powermeter_html, powermeter_html_len);
-}
-#endif
-
-#if defined(ENABLE_PLUGIN_CONSUMER)
-void WebServer::onConsumer(AsyncWebServerRequest* request) {
-    getPage(request, SettingSystem::ProtectionMaskLive, consumer_html, consumer_html_len);
-}
-#endif
-
-#if defined(ENABLE_PLUGIN_BATTERY)
-void WebServer::onBattery(AsyncWebServerRequest* request) {
-    getPage(request, SettingSystem::ProtectionMaskLive, battery_html, battery_html_len);
-}
-#endif
-
-#if defined(ENABLE_PLUGIN_FORECAST)
-void WebServer::onForecast(AsyncWebServerRequest* request) {
-    getPage(request, SettingSystem::ProtectionMaskLive, forecast_html, forecast_html_len);
-}
-#endif
-
-#if defined(ENABLE_PLUGIN_CASHFLOW)
-void WebServer::onCashflow(AsyncWebServerRequest* request) {
-    getPage(request, SettingSystem::ProtectionMaskLive, cashflow_html, cashflow_html_len);
-}
-#endif
 
 void WebServer::onAbout(AsyncWebServerRequest* request) {
     AsyncWebServerResponse* response =
@@ -602,14 +526,6 @@ void WebServer::onDebug(AsyncWebServerRequest* request) {
         }, "mess");
     }*/
     request->send(response);
-}
-
-void WebServer::onSerial(AsyncWebServerRequest* request) {
-    getPage(request, SettingSystem::ProtectionMaskSerial, serial_html, serial_html_len);
-}
-
-void WebServer::onSystem(AsyncWebServerRequest* request) {
-    getPage(request, SettingSystem::ProtectionMaskSystem, system_html, system_html_len);
 }
 
 AsyncWebServerResponse* WebServer::beginResponse(AsyncWebServerRequest* request, int code, const String& contentType,
