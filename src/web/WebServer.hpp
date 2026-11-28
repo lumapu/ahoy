@@ -58,6 +58,12 @@ const char* const pinArgNames[] = {"pinCs",
 class WebServer : public Component {
     private: /* types */
         static constexpr uint32_t MaxUptimeForLoginWithSerial = 5 * 60; // in minutes
+        static constexpr const char* TypeJson = "application/json; charset=utf-8";
+        static constexpr const char* TypeJavascript = "text/javascript";
+        static constexpr const char* TypeCss = "text/css";
+        static constexpr const char* TypeIcon = "image/x-icon";
+        static constexpr const char* TypeHtml = "text/html; charset=UTF-8";
+
    public:
         WebServer(IApp *app, HmSystem *sys, std::shared_ptr<HttpClientQueue> httpQueue);
 
@@ -106,9 +112,9 @@ class WebServer : public Component {
     private:
         bool checkProtection(AsyncWebServerRequest* request);
 
-        void getPage(AsyncWebServerRequest* request, uint16_t mask, const uint8_t* zippedHtml, uint32_t len);
+        void getPage(AsyncWebServerRequest* request, uint16_t mask, const uint8_t* zipped, uint32_t len);
+        void getResource(AsyncWebServerRequest *request, const char* type, const uint8_t* zipped, uint32_t len);
 
-        void onUpdate(AsyncWebServerRequest* request);
     #if defined(ENABLE_IV_FIRMWARE_UPDATE)
         void onInverterFirmwareStatus(AsyncWebServerRequest* request);
         void doInverterFirmwareUpload(AsyncWebServerRequest* request);
@@ -128,51 +134,11 @@ class WebServer : public Component {
         void onLogin(AsyncWebServerRequest *request);
         void onLogout(AsyncWebServerRequest *request);
         void onColor(AsyncWebServerRequest *request);
-        void onCss(AsyncWebServerRequest *request);
-        void onApiJs(AsyncWebServerRequest *request);
-        void onGridInfoJson(AsyncWebServerRequest *request);
-        void onGridProfileStatus(AsyncWebServerRequest *request);
-        void doGridProfileStart(AsyncWebServerRequest *request);
-        void onZonesJson(AsyncWebServerRequest *request);
-        void onFavicon(AsyncWebServerRequest *request);
         void showNotFound(AsyncWebServerRequest *request);
         void onReboot(AsyncWebServerRequest *request);
-        void onSetup(AsyncWebServerRequest *request);
         void onWizard(AsyncWebServerRequest *request);
-        void onLive(AsyncWebServerRequest *request);
-
-    #if defined(ENABLE_PLUGIN_HISTORY)
-        void onHistory(AsyncWebServerRequest* request);
-    #endif
-
-    #if defined(ENABLE_PLUGIN_ZEROEXPORT)
-        void onZeroExport(AsyncWebServerRequest* request);
-    #endif
-
-    #if defined(ENABLE_PLUGIN_POWERMETER)
-        void onPowermeter(AsyncWebServerRequest* request);
-    #endif
-
-    #if defined(ENABLE_PLUGIN_CONSUMER)
-        void onConsumer(AsyncWebServerRequest* request);
-    #endif
-
-    #if defined(ENABLE_PLUGIN_BATTERY)
-        void onBattery(AsyncWebServerRequest* request);
-    #endif
-
-    #if defined(ENABLE_PLUGIN_FORECAST)
-        void onForecast(AsyncWebServerRequest* request);
-    #endif
-
-    #if defined(ENABLE_PLUGIN_CASHFLOW)
-        void onCashflow(AsyncWebServerRequest* request);
-    #endif
-
         void onAbout(AsyncWebServerRequest* request);
         void onDebug(AsyncWebServerRequest* request);
-        void onSerial(AsyncWebServerRequest* request);
-        void onSystem(AsyncWebServerRequest* request);
 
         AsyncWebServerResponse* beginResponse(AsyncWebServerRequest* request, int code, const String& contentType,
                                               const uint8_t* content, size_t len,

@@ -179,7 +179,10 @@ Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
         function build() {
             main.replaceChildren(ml("div", { class: "row my-5", style: "justify-content: center" }, ml("div", { class: "dots" })))
 
-            var region = [
+            /*IF_AHOY_MULTILINGUAL*/
+            const languages = [["de", "Deutsch"], ["en", "English"], ["fr", "Fran&ccedil;ais"], ["nl", "Nederlands"]]
+            /*ENDIF_AHOY_MULTILINGUAL*/
+            const region = [
                 [0, "{#EUROPE} (860 - 870 MHz)"],
                 [1, "{#USA_INDONESIA} (905 - 925 MHz)"],
                 [2, "{#BRAZIL} (915 - 928 MHz)"]
@@ -200,7 +203,7 @@ Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
                 offs.push([i, i + " {#NTP_MINUTES}"])
 
             /*IF_ENABLE_UTIL_I2C*/
-            var i2c_freqs = [
+            const i2c_freqs = [
                 [0, "Standard"],
                 [100000, "100 kHz"],
                 [400000, "400 kHz"],
@@ -208,17 +211,17 @@ Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
             /*ENDIF_ENABLE_UTIL_I2C*/
 
             /*IF_ENABLE_UTIL_STORE*/
-            var store_modes = [
+            const store_modes = [
                 [0, "-"],
                 [1, "EEPROM"],
                 [2, "File"]
             ]
 
-            var store_sizes = [
+            const store_sizes = [
                 [4096, "4 kByte"]
             ]
 
-            var store_i2cAddresss = [
+            const store_i2cAddresss = [
                 [0x57, "0x57 - AT24C32 - 256 kBit = 4 kByte"]
             ]
             /*ENDIF_ENABLE_UTIL_STORE*/
@@ -249,7 +252,7 @@ Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
             var rotation = [[0, "0&deg;"], [2, "180&deg;"]]
             /*ENDIF_ESP32*/
 
-            var screensaver = [[0, "{#DISP_SCREENSAVER_OFF}"], [1, "{#DISP_PIXEL_SHIFT}"], [2, "{#DISP_MOTION_SENS}"]]
+            const screensaver = [[0, "{#DISP_SCREENSAVER_OFF}"], [1, "{#DISP_PIXEL_SHIFT}"], [2, "{#DISP_MOTION_SENS}"]]
             var displayHours = Array.from({length: 48}, (_, i) => [i * 30, String(Math.floor(i / 2)).padStart(2, "0") + ":" + (i % 2 ? "30" : "00")])
             var graph = [[0, "{#GRAPH_LINES_1_2}"], [1, "{#GRAPH_LINES_2_3}"], [2, "{#GRAPH_LINES_1_3}"], [3, "{#GRAPH_LINES_2_4}"], [4, "{#GRAPH_LINES_1_4}"]]
             /*ENDIF_ENABLE_PLUGIN_DISPLAY*/
@@ -299,6 +302,9 @@ Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
                                 [null, getInverters(), "col-12 a-c", "col-12 mt-2"]
                             ]),
                             grp("System", "sys", [
+                                /*IF_AHOY_MULTILINGUAL*/
+                                ["{#WEB_INTERFACE_LANGUAGE}", select("lang", o.sys.lang, languages)],
+                                /*ENDIF_AHOY_MULTILINGUAL*/
                                 ["{#DEVICE_NAME}", ml("input", { type: "text", id: "sys_name", value: o.sys.name })],
                                 ["{#ADMIN_PASSWORD}", inputPwd({ id: "sys_pwd", placeholder: decode("{#PWD_UNCHANGED}"), value: o.sys.pwd })],
                                 ["{#DELETE_PASSWORD}", checkbox("del_pwd", "", false), ...cbClass],
@@ -849,6 +855,9 @@ Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
                 token: "*",
                 sys: {
                     name: get("sys_name"),
+                    /*IF_AHOY_MULTILINGUAL*/
+                    lang: get("lang"),
+                    /*ENDIF_AHOY_MULTILINGUAL*/
                     pwd: get("sys_pwd"),
                     prot_mask: get("prot_mask"),
                     dark: get("dark"),
@@ -1066,6 +1075,10 @@ Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
                 }
                 /*ENDIF_ENABLE_PLUGIN_WIREGUARD*/
             }
+
+            /*IF_AHOY_MULTILINGUAL*/
+            localStorage.setItem("lang", json.sys.lang)
+            /*ENDIF_AHOY_MULTILINGUAL*/
 
             if (get("del_pwd"))
                 json.sys.pwd = "del"

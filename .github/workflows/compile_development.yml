@@ -19,7 +19,7 @@ jobs:
       - uses: actions/checkout@v7
 
   build-en:
-    name: Build (EN)
+    name: Build
     needs: check
     runs-on: ubuntu-latest
     continue-on-error: true
@@ -27,87 +27,20 @@ jobs:
       fail-fast: false
       matrix:
         variant:
-          - fusion_v2_0a
-          - fusion_v2_1
           - esp32_wroom32
           - esp32_wroom32_factory
+          - fusion_v2_0a
+          - fusion_v2_0a_factory
+          - fusion_v2_0b
+          - fusion_v2_0b_factory
+          - fusion_v2_1
           - fusion_v2_1_factory
-    steps:
-      - uses: actions/checkout@v7
-
-      - uses: benjlevesque/short-sha@v3.0
-        id: short-sha
-        with:
-          length: 7
-
-      - name: Cache Pip
-        uses: actions/cache@v5
-        with:
-          path: ~/.cache/pip
-          key: ${{ runner.os }}-pip-${{ hashFiles('**/requirements.txt') }}
-          restore-keys: |
-            ${{ runner.os }}-pip-
-
-      - name: Setup Python
-        uses: actions/setup-python@v7
-        with:
-          python-version: "3.x"
-
-      - name: Cache PlatformIO Build Cache
-        uses: actions/cache@v5
-        with:
-          path: ~/.cache/platformio_cache
-          key: ${{ runner.os }}-pio-cache-${{ matrix.variant }}-${{ github.run_id }}
-          restore-keys: |
-            ${{ runner.os }}-pio-cache-${{ matrix.variant }}-
-            ${{ runner.os }}-pio-cache-
-
-      - name: Install PlatformIO
-        run: |
-          python -m pip install setuptools --upgrade pip
-          pip install --upgrade platformio
-
-      - name: Run PlatformIO
-        run: pio run -d src -e ${{ matrix.variant }}
-        env:
-          PLATFORMIO_CACHED_DIR: ~/.cache/platformio_cache
-
-      - name: Compress .elf
-        uses: edgarrc/action-7z@v1
-        with:
-          args: 7z a -t7z -mx=9 src/.pio/build/${{ matrix.variant }}/firmware.elf.7z ./src/.pio/build/${{ matrix.variant }}/firmware.elf
-
-      - name: Rename Firmware
-        run: python scripts/getVersion.py ${{ matrix.variant }} >> $GITHUB_OUTPUT
-
-      - name: Create Artifact (GitHub)
-        if: github.server_url == 'https://github.com'
-        uses: actions/upload-artifact@v4
-        with:
-          name: dev-${{ matrix.variant }}
-          path: firmware/*
-          if-no-files-found: error
- 
-      - name: Create Artifact (Gitea)
-        if: github.server_url != 'https://github.com'
-        uses: actions/upload-artifact@v3
-        with:
-          name: dev-${{ matrix.variant }}
-          path: firmware/*
-          if-no-files-found: error
-
-  build-de:
-    name: Build (DE)
-    needs: check
-    runs-on: ubuntu-latest
-    continue-on-error: true
-    strategy:
-      fail-fast: false
-      matrix:
-        variant:
-          - fusion_v2_0a-de
-          - fusion_v2_1-de
-          - esp32_wroom32-de
+          - fusion_v2_2a
+          - fusion_v2_2a_factory
+          - fusion_v2_2b
+          - fusion_v2_2b_factory
+          - fusion_v2_3
+          - fusion_v2_3_factory
     steps:
       - uses: actions/checkout@v7
 

@@ -37,7 +37,6 @@ class SettingSystem : public SettingBase {
         constexpr static uint16_t ProtectionMaskApi =     0x0080;
         constexpr static uint16_t ProtectionMaskMqtt =    0x0100;
 
-
         constexpr static uint8_t DefaultProtectionMask = 0x00
             | DefaultProtectionIndex
             | DefaultProtectionLive
@@ -63,6 +62,7 @@ class SettingSystem : public SettingBase {
     public:
         std::string deviceName;
         std::string adminPwd;
+        std::string language;
         uint16_t protectionMask;
         bool darkMode;
         bool schedReboot;

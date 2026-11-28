@@ -10,12 +10,9 @@
 
     #if defined(ENABLE_PLUGIN_DISPLAY)
 
-        #if defined(ENABLE_PLUGIN_DISPLAY_TYPE_I2C_SSD1306_128X64) ||                                                  \
-            defined(ENABLE_PLUGIN_DISPLAY_TYPE_I2C_SH1106_128X64) ||                                                   \
-            defined(ENABLE_PLUGIN_DISPLAY_TYPE_I2C_SSD1309_128X64) ||                                                  \
-            defined(ENABLE_PLUGIN_DISPLAY_TYPE_SPI_SSD1309_128X64)
+        #include "plugins/display/OledFeatures.h"
 
-            #define DISPLAY_OLED_USED
+        #if defined(DISPLAY_OLED_USED)
 
             // case labels of all display types handled by DisplayOled
             #define DISPLAY_OLED_CASES                                                                                 \
@@ -26,6 +23,7 @@
 
             #include <Arduino.h>
             #include "plugins/display/OledDriver.h"
+            #include "plugins/plugin_lang.h"
 
 // Inverter overview screen for 128x64 OLEDs (SSD1306, SH1106, SSD1309; I2C or SPI).
 // All methods must be called from the same task (display task).
@@ -34,6 +32,9 @@ class DisplayOled {
         bool initI2c(bool sh1106, uint8_t addr = 0x3C);
         bool initSpi(int8_t cs, int8_t dc, int8_t rst, int8_t clk, int8_t mosi);
         void config(uint8_t rotation, bool powerSave, bool pixelShift, uint8_t contrast = 128);
+    #ifdef AHOY_MULTILINGUAL
+        void setLanguage(const std::string& language);
+    #endif
         void setMotionSensor(int8_t pirPin);
         void setDisplayTimeControl(bool enabled, uint16_t startMinutes, uint16_t endMinutes);
 
@@ -68,6 +69,9 @@ class DisplayOled {
     private:
         OledDriver mOled;
         Data mData;
+    #ifdef AHOY_MULTILINGUAL
+        uint8_t mLanguageIndex = 0;
+    #endif
         bool mOk             = false;
         bool mHasData        = false;
         bool mDirty          = false;

@@ -35,6 +35,9 @@ void Protection::tickSecond() { // auto logout
 }
 
 void Protection::lock(bool fromWeb) {
+#if defined(AHOY_MULTILINGUAL)
+    this->adminWebSession = false;
+#endif
     this->webIp.fill(0);
     if(fromWeb)
         return;
@@ -47,16 +50,34 @@ void Protection::lock(bool fromWeb) {
 char* Protection::unlock(const char *clientIp, bool loginFromWeb) {
     this->logoutTimeout = LogoutTimeout;
 
-    if(loginFromWeb)
+    if(loginFromWeb) {
+#if defined(AHOY_MULTILINGUAL)
+        this->adminWebSession = false;
+#endif
         ah::ip2Arr(static_cast<uint8_t*>(this->webIp.data()), clientIp);
-    else {
+    } else {
         ah::ip2Arr(static_cast<uint8_t*>(this->apiIp.data()), clientIp);
         genToken();
     }
 
     return reinterpret_cast<char*>(this->token.data());
 }
+#if defined(AHOY_MULTILINGUAL)
+void Protection::unlockAdminWeb(const char* clientIp) {
+    unlock(clientIp, true);
+    this->adminWebSession = !this->pwd.empty();
+}
+
+bool Protection::hasAdminWebSession(const char* clientIp) const {
+    return this->adminWebSession && !isProtected(clientIp, nullptr, true);
+}
+#endif
+
 void Protection::updatePassword(const std::string newPwd) {
+#if defined(AHOY_MULTILINGUAL)
+    if (this->pwd != newPwd)
+        this->adminWebSession = false;
+#endif
     this->pwd = newPwd;
     if(newPwd.length() == 0) {
         // no password set, reset lock

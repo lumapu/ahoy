@@ -4,12 +4,12 @@ from SCons.Script import Import
 
 Import("env")
 
-REQUIRED_PACKAGES = ["pyyaml"]
+REQUIRED_PACKAGES = [("yaml", "pyyaml")]
 
 def install_missing_packages():
-    for package in REQUIRED_PACKAGES:
+    for module, package in REQUIRED_PACKAGES:
         try:
-            __import__(package)
+            __import__(module)
         except ImportError:
             print(f"[PlatformIO-Script] install missing package: {package}...")
 

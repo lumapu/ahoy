@@ -2240,3 +2240,8 @@ I2C_DISPLAY_STATUS:
   de: OLED-Display (I2C)
   fr: Écran OLED (I2C)
   nl: OLED-display (I2C)
+WEB_INTERFACE_LANGUAGE:
+  en: Web interface language
+  de: Sprache der Weboberfläche
+  fr: Langue de l’interface web
+  nl: Taal van de webinterface

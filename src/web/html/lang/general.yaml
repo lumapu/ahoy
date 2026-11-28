@@ -124,3 +124,18 @@ ERR_PROTECTED:
   de: nicht angemeldet, Kommando nicht m&ouml;glich!
   fr: non connect&eacute;, commande impossible!
   nl: niet ingelogd, commando niet mogelijk!
+UI_LANGUAGE:
+  en: Language
+  de: Sprache
+  fr: Langue
+  nl: Taal
+UI_LANGUAGE_AUTO:
+  en: Automatic
+  de: Automatisch
+  fr: Automatique
+  nl: Automatisch
+LANGUAGE_SAVE_FAILED:
+  en: The language could not be saved on the device. An administrator sign-in is required.
+  de: Die Sprache konnte auf dem Gerät nicht gespeichert werden. Eine Anmeldung als Administrator ist erforderlich.
+  fr: La langue n’a pas pu être enregistrée sur l’appareil. Une connexion administrateur est nécessaire.
+  nl: De taal kon niet op het apparaat worden opgeslagen. Aanmelden als beheerder is vereist.

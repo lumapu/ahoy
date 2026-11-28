@@ -148,3 +148,8 @@ PASSWORD_NOT_MATCH:
   de: Passw&ooml;rter nicht identisch
   fr: Les mots de passe ne correspondent pas
   nl: Wachtwoorden komen niet overeen
+SYSTEM_LANGUAGE:
+  en: System language
+  de: Systemsprache
+  fr: Langue du système
+  nl: Systeemtaal

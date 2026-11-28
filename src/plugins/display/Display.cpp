@@ -24,6 +24,9 @@ Display::Display(IApp* app, HmSystem* sys)
     , lastPayloadTime {0}
     , lastOledLoopTime {0}
     , cfg {nullptr}
+#if defined(AHOY_MULTILINGUAL) && defined(DISPLAY_OLED_USED)
+    , language {nullptr}
+#endif
     , refreshCycle {0}
     , wifiRssiIndex {0}
     , wifiRssiAverage {-99}
@@ -56,7 +59,15 @@ Display::Display(IApp* app, HmSystem* sys)
     this->preventLoopCall = true;
 }
 
-void Display::setup(SettingDisplay* cfg) {
+void Display::setup(SettingDisplay* cfg
+#if defined(AHOY_MULTILINGUAL) && defined(DISPLAY_OLED_USED)
+                   , const std::string& language
+#endif
+) {
+#if defined(AHOY_MULTILINGUAL) && defined(DISPLAY_OLED_USED)
+    this->language = &language;
+    this->oled.setLanguage(language);
+#endif
     this->cfg             = cfg;
     this->newPayload      = false;
     this->lastPayloadTime = millis(); // Initial setzen
@@ -216,6 +227,9 @@ uint32_t Display::loop() {
             DISPLAY_OLED_CASES {
 
                 this->oled.setDisplayTimeControl(this->cfg->displayTimeControl, this->cfg->displayOffTime, this->cfg->displayOnTime);
+                #ifdef AHOY_MULTILINGUAL
+                this->oled.setLanguage(*this->language);
+                #endif
                 this->oled.loop();
                 break;
             }

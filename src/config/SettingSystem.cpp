@@ -9,6 +9,7 @@
 
 SettingSystem::SettingSystem()
     : adminPwd {""}
+    , language {"en"}
     , protectionMask {DefaultProtectionMask}
     , darkMode {false}
     , schedReboot {false}
@@ -34,6 +35,7 @@ void SettingSystem::toJson(JsonObject obj, bool includePassword) {
     obj["name"] = this->deviceName;
     if(includePassword)
         obj["pwd"] = this->adminPwd;
+    obj["lang"] = this->language;
     obj["prot_mask"] = this->protectionMask;
     obj["dark"] = this->darkMode;
     obj["reb"] = (bool) this->schedReboot;
@@ -47,6 +49,7 @@ void SettingSystem::toJson(JsonObject obj, bool includePassword) {
 void SettingSystem::fromJson(JsonObject obj, bool fromFile) {
     getString(obj, "name", this->deviceName);
     getString(obj, "pwd", this->adminPwd);
+    getString(obj, "lang", this->language);
     getVal<uint16_t>(obj, "prot_mask", &this->protectionMask);
     getVal<bool>(obj, "dark", &this->darkMode);
     getVal<bool>(obj, "reb", &this->schedReboot);

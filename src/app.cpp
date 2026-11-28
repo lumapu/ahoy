@@ -322,7 +322,11 @@ void app::setup() {
 #if defined(ENABLE_PLUGIN_DISPLAY)
     registerComponent(&this->display, [this]() {
         if (DISP_TYPE_T0_NONE != mConfig->display.type) {
-            this->display.setup(&mConfig->display);
+            this->display.setup(&mConfig->display
+    #if defined(AHOY_MULTILINGUAL) && defined(DISPLAY_OLED_USED)
+                                , mConfig->sys.language
+    #endif
+            );
             this->addListenerIfMissing(this->networkChangeListeners,
                                        [this](bool connected) { this->display.onNetworkConnectionChanged(connected); });
         }
