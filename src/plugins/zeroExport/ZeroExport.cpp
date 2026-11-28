@@ -118,7 +118,7 @@ uint32_t ZeroExport::loop() {
         Log.debug(DebugPrint::Function::ZeroExport, "loop(): invSort = %s", invSort ? "true" : "false");
 
         if ((y > -zeCfg.powerTolerance) && (y < zeCfg.powerTolerance)) {
-            Log.debug(DebugPrint::Function::ZeroExport, "loop(): cfg(%d) y < tol", zeCfg.id);
+            Log.debug(DebugPrint::Function::ZeroExport, "loop(): cfg(%d) -tol < y < tol", zeCfg.id);
             return true; // continue forEachCfg
         }
 
@@ -260,6 +260,7 @@ uint32_t ZeroExport::loop() {
                         // zeCfgInv->limitProzent = 100 / zeCfgInv->MaxPower * max;
                         zeCfgInv->limitProzent = 100;
                     }
+                    zeCfg.pid->setY(y);
     #ifdef ENABLE_PLUGIN_ZEROEXPORT_DIAGNOSTICS
                     Log.info(DebugPrint::Function::ZeroExport,
                              "loop(): cfg: %d, invId: %d, limit: %d, limitNew: %d, y: %d", zeCfg.id, zeCfgInv->id,
@@ -369,6 +370,7 @@ uint32_t ZeroExport::loop() {
                         // zeCfgInv->limitProzent = 100 / zeCfgInv->MaxPower * min;
                         zeCfgInv->limitProzent = 0;
                     }
+                    zeCfg.pid->setY(y);
     #ifdef ENABLE_PLUGIN_ZEROEXPORT_DIAGNOSTICS
                     Log.info(DebugPrint::Function::ZeroExport,
                              "loop(): cfg: %d, invId: %d, limit: %d, limitNew: %d, y: %d", zeCfg.id, zeCfgInv->id,
@@ -734,13 +736,9 @@ void ZeroExport::eventPowermeterDataUpdate(const uint8_t index, const Powermeter
     if ((!this->isInitialized) || (!this->cfg->enabled))
         return; // skip when not initialized or not enabled
 
-    // bool InUse[ZeroExport_Cfg::pmBufferFieldsMax];
-    // memset(&InUse, false, ZeroExport_Cfg::pmBufferFieldsMax);
-
-    if (static_cast<int>(field) >= ZeroExport_Cfg::pmBufferFieldsMax)
+    if ((static_cast<int>(field) < 0) || (static_cast<int>(field) >= ZeroExport_Cfg::pmBufferFieldsMax))
         return;
 
-    // forEachCfg([this, index, field, point, &InUse](ZeroExport_Cfg& zeCfg) {
     forEachCfg([this, index, field, point](ZeroExport_Cfg& zeCfg) {
         if (!zeCfg.enabled)
             return true; // continue forEachCfg
@@ -748,39 +746,28 @@ void ZeroExport::eventPowermeterDataUpdate(const uint8_t index, const Powermeter
         if (zeCfg.pmId != index)
             return true; // continue forEachCfg
 
-        // if (InUse[static_cast<int>(field)] != true) {
-        // zeCfg.setPower(field, (int16_t)point.value);
-        //     Log.debug(DebugPrint::Function::ZeroExport, "eventPowermeterUpdate(): cfg: %d, field: %d, value: %d",
-        //               zeCfg.id, (uint8_t)field, (int16_t)point.value);
-        // } else {
-        //     Log.error(DebugPrint::Function::ZeroExport,
-        //               "eventPowermeterUpdate(): cfg: %d, powermeter already in use, Cfg ignored.", zeCfg.id);
-        // }
+        zeCfg.setPower(field, (int32_t)point.value);
 
-        switch (field) {
-            case Powermeter_DataField::PowerL1:
-                zeCfg.pid[1].setX((int32_t)point.value);
+        if (zeCfg.getPowerNewValues(field) < zeCfg.pmValues)
+            return false; // skip forEachCfg - done
+
+        switch (zeCfg.pmFunction) {
+            case ZeroExport_PowerFunction::GetPowerMin:
+                zeCfg.pid[(uint8_t)field].setX(zeCfg.getPowerMin(field));
                 break;
-            case Powermeter_DataField::PowerL2:
-                zeCfg.pid[2].setX((int32_t)point.value);
+            case ZeroExport_PowerFunction::GetPowerMax:
+                zeCfg.pid[(uint8_t)field].setX(zeCfg.getPowerMax(field));
                 break;
-            case Powermeter_DataField::PowerL3:
-                zeCfg.pid[3].setX((int32_t)point.value);
+            case ZeroExport_PowerFunction::GetPowerAvg:
+                zeCfg.pid[(uint8_t)field].setX(zeCfg.getPowerAvg(field));
                 break;
-                // InUse[static_cast<int>(field)] = true;
-                // break;
-            case Powermeter_DataField::PowerSum:
+            case ZeroExport_PowerFunction::GetPower:
             default:
-                zeCfg.pid[0].setX((int32_t)point.value);
+                zeCfg.pid[(uint8_t)field].setX(zeCfg.getPower(field));
                 break;
-                // InUse[static_cast<int>(Powermeter_DataField::PowerSum)] = true;
-                // InUse[static_cast<int>(Powermeter_DataField::PowerL1)]  = true;
-                // InUse[static_cast<int>(Powermeter_DataField::PowerL2)]  = true;
-                // InUse[static_cast<int>(Powermeter_DataField::PowerL3)]  = true;
-                // break;
         }
 
-        return true; // continue forEachCfg
+        return false; // skip forEachCfg - done
     });
 }
 

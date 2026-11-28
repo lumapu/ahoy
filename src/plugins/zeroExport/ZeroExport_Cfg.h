@@ -63,11 +63,11 @@ class ZeroExport_Cfg {
         void loopThroughInvertersSorted(std::function<bool(ZeroExport_Cfg_Inverter* iv)> cb, SortFilter filter,
                                         bool ascending);
 
-        void setPower(Powermeter_DataField target = Powermeter_DataField::PowerSum, int16_t power = 0);
-        int16_t getPower(Powermeter_DataField target = Powermeter_DataField::PowerSum);
-        int16_t getPowerMin(Powermeter_DataField target = Powermeter_DataField::PowerSum);
-        int16_t getPowerAvg(Powermeter_DataField target = Powermeter_DataField::PowerSum);
-        int16_t getPowerMax(Powermeter_DataField target = Powermeter_DataField::PowerSum);
+        void setPower(Powermeter_DataField target = Powermeter_DataField::PowerSum, int32_t power = 0);
+        int32_t getPower(Powermeter_DataField target = Powermeter_DataField::PowerSum);
+        int32_t getPowerMin(Powermeter_DataField target = Powermeter_DataField::PowerSum);
+        int32_t getPowerAvg(Powermeter_DataField target = Powermeter_DataField::PowerSum);
+        int32_t getPowerMax(Powermeter_DataField target = Powermeter_DataField::PowerSum);
         uint8_t getPowerNewValues(Powermeter_DataField target = Powermeter_DataField::PowerSum);
 
     private:
@@ -142,7 +142,7 @@ class ZeroExport_Cfg {
 
     private:
         // Powermeter
-        int16_t pmBuffer[pmBufferFieldsMax][pmBufferValuesMax];
+        int32_t pmBuffer[pmBufferFieldsMax][pmBufferValuesMax];
         uint8_t pmBufferPos[pmBufferFieldsMax];
         uint8_t pmBufferValues[pmBufferFieldsMax];
 
