@@ -100,40 +100,57 @@ function topnav() {
     toggle("topnav", "mobile");
 }
 
-function parseNav(obj) {
-    for(i = 0; i < 14; i++) {
-        if(i == 2)
-            continue;
-        var l = document.getElementById("nav"+i);
-        if(null == l)
-            continue
-        if(12 == i) {
-            if(obj.cst_lnk.length > 0) {
-                l.href = obj.cst_lnk
-                l.innerHTML = obj.cst_lnk_txt
-                l.classList.remove("hide");
-            }
-            continue;
-        }
-        if((l.host == window.location.host) && (l.pathname == window.location.pathname)) {
-            if((i != 8 )&& (i != 9))
-                l.classList.add("active");
-        }
+/**
+ * Menu: the entries are defined once in includes/nav.html and are visible by
+ * default. parseNav() only applies the protection state from /api/generic:
+ *   data-prot: bit in sys.protectionMask (PROT_MASK_*), hidden while locked
+ *   data-auth: "login" / "logout", shown only if an admin password is set
+ * Each page calls parseNav() with the "generic" part of its own API answer.
+ * If that did not happen (request failed), /api/generic is fetched here.
+ */
+var navDone = false;
 
-        if(obj["menu_protEn"]) {
-            if(obj["menu_prot"]) {
-                if(0 == i)
-                    l.classList.remove("hide");
-                else if(i > 2) {
-                    if(((obj["menu_mask"] >> (i-2)) & 0x01) == 0x00)
-                        l.classList.remove("hide");
-                }
-            } else if(0 != i)
-                l.classList.remove("hide");
-        } else if(i > 1)
-            l.classList.remove("hide");
+function parseNav(obj) {
+    if((null == obj) || (typeof obj != "object"))
+        return;
+    navDone = true;
+    var locked = (true == obj.menu_protEn) && (true == obj.menu_prot);
+    for(var l of document.querySelectorAll("#topnav a[data-prot]")) {
+        var bit = parseInt(l.dataset.prot);
+        l.classList.toggle("hide", locked && (((obj.menu_mask >> bit) & 0x01) == 0x01));
+    }
+    for(var l of document.querySelectorAll("#topnav a[data-auth]")) {
+        var show = (true == obj.menu_protEn) && ((l.dataset.auth == "login") == locked);
+        l.classList.toggle("hide", !show);
+    }
+    var l = document.getElementById("navCstLnk");
+    if((null != l) && (typeof obj.cst_lnk == "string") && (obj.cst_lnk.length > 0)) {
+        l.href = obj.cst_lnk;
+        l.innerHTML = obj.cst_lnk_txt;
+        l.classList.remove("hide");
     }
 }
+
+function markActiveNav() {
+    for(var l of document.querySelectorAll("#topnav a[data-path]"))
+        l.classList.toggle("active", window.location.pathname == l.dataset.path);
+}
+
+function navFallback(retry) {
+    if(navDone || (retry <= 0))
+        return;
+    // lowMemoryNav: a menu answer must not remove the low memory hint,
+    // retry 0: this function already retries, avoid parallel retry chains
+    getAjax("/api/generic", lowMemoryNav, "GET", null, 0);
+    setTimeout(() => { navFallback(retry - 1) }, 3000);
+}
+
+document.addEventListener("DOMContentLoaded", () => {
+    if(null == document.getElementById("topnav"))
+        return;
+    markActiveNav();
+    setTimeout(() => { navFallback(3) }, 3000);
+});
 
 function parseVersion(obj) {
     document.getElementById("version").appendChild(
@@ -188,6 +205,12 @@ function toggle(id, cl="hide") {
 }
 
 function getAjax(url, ptr, method="GET", json=null, retry=3) {
+    // requests of the page start only when the page including css and js is
+    // loaded: the ESP has to serve less connections at the same time
+    if("complete" != document.readyState) {
+        window.addEventListener("load", () => { getAjax(url, ptr, method, json, retry) }, {once: true});
+        return;
+    }
     var xhr = new XMLHttpRequest();
     if(xhr != null) {
        xhr.open(method, url, true);
@@ -209,10 +232,22 @@ function getAjax(url, ptr, method="GET", json=null, retry=3) {
             }
             if(lowMemoryNav != ptr)
                 lowMemoryHide();
-            if(null != xhr.responseText) {
-                if(null != ptr)
-                    ptr(JSON.parse(xhr.responseText));
+            // POST: error answers (e.g. 413 "too large") are JSON with
+            // success/error and are shown by the callback
+            if((null == ptr) || ((200 != xhr.status) && ("POST" != method)))
+                return;
+            var obj = null;
+            try {
+                obj = JSON.parse(xhr.responseText);
+            } catch(e) {
+                console.warn("getAjax " + url + ": invalid JSON");
+                return;
             }
+            if(null == obj) { // ESP answers 'null' if its JSON buffer could not be allocated
+                console.warn("getAjax " + url + ": empty answer");
+                return;
+            }
+            ptr(obj);
         }
     }
 }
@@ -229,7 +264,7 @@ function lowMemory(url) {
             c = document.body;
         c.insertBefore(e, c.firstChild);
     }
-    if(url != "/api/generic")
+    if((url != "/api/generic") && !navDone)
         getAjax("/api/generic", lowMemoryNav);
 }
 

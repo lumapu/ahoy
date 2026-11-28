@@ -391,7 +391,9 @@ class RestApi {
                 case 7:  getSerial(obj.createNestedObject(F("serial")));       break;
                 case 8:  getStaticIp(obj.createNestedObject(F("static_ip")));  break;
                 case 9:
+                    #if defined(PLUGIN_DISPLAY)
                     getDisplay(obj.createNestedObject(F("display")));
+                    #endif
                     part.post = "}"; // end of answer
                     break;
                 default: return false;
@@ -1499,6 +1501,7 @@ class RestApi {
             ah::ip2Char(mConfig->sys.ip.gateway, buf); obj[F("gateway")] = String(buf);
         }
 
+        #if defined(PLUGIN_DISPLAY)
         void getDisplay(JsonObject obj) {
             obj[F("disp_typ")]          = (uint8_t)mConfig->plugin.display.type;
             obj[F("disp_pwr")]          = (bool)mConfig->plugin.display.pwrSaveAtIvOffline;
@@ -1515,6 +1518,7 @@ class RestApi {
             obj[F("disp_bsy")]          = mConfig->plugin.display.disp_busy;
             obj[F("pir_pin")]           = mConfig->plugin.display.pirPin;
         }
+        #endif /*PLUGIN_DISPLAY*/
 
         #if defined(ENABLE_MQTT)
         void getMqttInfo(JsonObject obj) {
@@ -1600,7 +1604,9 @@ class RestApi {
             getRadioNrf(obj.createNestedObject(F("radioNrf")));
             getSerial(obj.createNestedObject(F("serial")));
             getStaticIp(obj.createNestedObject(F("static_ip")));
+            #if defined(PLUGIN_DISPLAY)
             getDisplay(obj.createNestedObject(F("display")));
+            #endif /*PLUGIN_DISPLAY*/
         }
 
         void getNetworks(JsonObject obj) {
@@ -1772,8 +1778,10 @@ class RestApi {
                 mApp->setTimestamp(0); // 0: update ntp flag
             else if(F("serial_utc_offset") == jsonIn[F("cmd")])
                 mTimezoneOffset = jsonIn[F("val")];
+            #if defined(ENABLE_MQTT)
             else if(F("discovery_cfg") == jsonIn[F("cmd")])
                 mApp->setMqttDiscoveryFlag(); // for homeassistant
+            #endif /*ENABLE_MQTT*/
             else if(F("save_wifi") == jsonIn[F("cmd")]) {
                 snprintf(mConfig->sys.stationSsid, SSID_LEN, "%s", jsonIn[F("ssid")].as<const char*>());
                 snprintf(mConfig->sys.stationPwd, PWD_LEN, "%s", jsonIn[F("pwd")].as<const char*>());
