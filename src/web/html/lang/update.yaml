@@ -169,13 +169,13 @@ IV_FW_PAGE_TITLE:
   fr: Param&egrave;tres - Onduleur - Mise &agrave; jour firmware
   nl: Instellingen - Omvormer - Firmware-update
 IV_FW_WARNING:
-  en: HM is updated via NRF24, HMS/HMT via CMT2300A. Do not interrupt power to the inverter or DTU during the update. A wrong but formally valid firmware cannot automatically
+  en: Do not interrupt power to the inverter or DTU during the update. A wrong but formally valid firmware cannot automatically
     be detected as the wrong model by the Intel HEX check.
-  de: HM wird &uuml;ber NRF24 aktualisiert, HMS/HMT &uuml;ber CMT2300A. Versorgung von Inverter und DTU w&auml;hrend des Updates nicht unterbrechen. Eine falsche,
+  de: Stromversorgung von Inverter und DTU w&auml;hrend des Updates nicht unterbrechen. Eine falsche,
     aber formal g&uuml;ltige Firmware kann durch die Intel-HEX-Pr&uuml;fung nicht automatisch als falsches Modell erkannt werden.
-  fr: HM est mis &agrave; jour via NRF24, HMS/HMT via CMT2300A. Ne coupez pas l'alimentation de l'onduleur ou de la DTU pendant la mise &agrave; jour. Un firmware
+  fr: Ne coupez pas l'alimentation de l'onduleur ou de la DTU pendant la mise &agrave; jour. Un firmware
     incorrect mais formellement valide ne peut pas &ecirc;tre identifi&eacute; automatiquement comme mauvais mod&egrave;le par le contr&ocirc;le Intel HEX.
-  nl: HM wordt bijgewerkt via NRF24, HMS/HMT via CMT2300A. Onderbreek de voeding van omvormer en DTU niet tijdens de update. Een verkeerde maar formeel geldige firmware
+  nl: Onderbreek de voeding van omvormer en DTU niet tijdens de update. Een verkeerde maar formeel geldige firmware
     kan door de Intel HEX-controle niet automatisch als verkeerd model worden herkend.
 IV_FW_INTERRUPTED:
   en: Interrupted update detected.
@@ -259,10 +259,10 @@ IV_FW_ABORT:
   fr: Annuler
   nl: Afbreken
 IV_FW_RECHECK_TEXT:
-  en: The complete preflight is repeated immediately before the first radio packet is sent.
-  de: Der Start f&uuml;hrt den kompletten Preflight unmittelbar vor dem ersten Funkpaket nochmals aus.
-  fr: Le pr&eacute;contr&ocirc;le complet est r&eacute;p&eacute;t&eacute; juste avant l'envoi du premier paquet radio.
-  nl: De volledige voorcontrole wordt vlak voor het eerste radiopakket opnieuw uitgevoerd.
+  en: The update is performed at your own risk.
+  de: Das Update geschieht auf eigene Gefahr.
+  fr: La mise &agrave; jour s'effectue &agrave; vos risques et p&eacute;rils.
+  nl: De update gebeurt op eigen risico.
 IV_FW_STATUS:
   en: Status
   de: Status
