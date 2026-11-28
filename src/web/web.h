@@ -21,9 +21,9 @@
 #include "html/h/grid_info_json.h"
 #include "html/h/index_html.h"
 #include "html/h/login_html.h"
-#if !defined(DISABLE_WEBSERIAL)
+#if defined(ENABLE_WEBSERIAL)
 #include "html/h/serial_html.h"
-#endif /*DISABLE_WEBSERIAL*/
+#endif /*ENABLE_WEBSERIAL*/
 #include "html/h/setup_html.h"
 #include "html/h/style_css.h"
 #include "html/h/system_html.h"
@@ -32,7 +32,9 @@
 #include "html/h/visualization_html.h"
 #include "html/h/about_html.h"
 #include "html/h/wizard_html.h"
+#if defined(ENABLE_HISTORY)
 #include "html/h/history_html.h"
+#endif /*ENABLE_HISTORY*/
 
 #define WEB_SERIAL_BUF_SIZE 2048
 
@@ -49,7 +51,7 @@ template <class HMSYSTEM>
 class Web {
    public:
         Web(void) : mWeb(80)
-            #if !defined(DISABLE_WEBSERIAL)
+            #if defined(ENABLE_WEBSERIAL)
             , mEvts("/events")
             #endif
         {}
@@ -83,7 +85,9 @@ class Web {
             mWeb.on("/save",           HTTP_POST, std::bind(&Web::showSave,       this, std::placeholders::_1));
 
             mWeb.on("/live",           HTTP_ANY,  std::bind(&Web::onLive,         this, std::placeholders::_1));
-            mWeb.on("/history",        HTTP_ANY, std::bind(&Web::onHistory,       this, std::placeholders::_1));
+            #if defined(ENABLE_HISTORY)
+            mWeb.on("/history",        HTTP_ANY,  std::bind(&Web::onHistory,      this, std::placeholders::_1));
+            #endif /*ENABLE_HISTORY*/
 
         #ifdef ENABLE_PROMETHEUS_EP
             mWeb.on("/metrics",        HTTP_ANY,  std::bind(&Web::showMetrics,    this, std::placeholders::_1));
@@ -94,29 +98,29 @@ class Web {
             mWeb.on("/update",         HTTP_GET,  std::bind(&Web::onUpdate,       this, std::placeholders::_1));
             mWeb.on("/upload",         HTTP_POST, std::bind(&Web::onUpload,       this, std::placeholders::_1),
                                                   std::bind(&Web::onUpload2,      this, std::placeholders::_1, std::placeholders::_2, std::placeholders::_3, std::placeholders::_4, std::placeholders::_5, std::placeholders::_6));
-            #if !defined(DISABLE_WEBSERIAL)
+            #if defined(ENABLE_WEBSERIAL)
             mWeb.on("/serial",         HTTP_GET,  std::bind(&Web::onSerial,       this, std::placeholders::_1));
-            #endif /*DISABLE_WEBSERIAL*/
+            #endif /*ENABLE_WEBSERIAL*/
             mWeb.on("/about",          HTTP_GET,  std::bind(&Web::onAbout,        this, std::placeholders::_1));
             mWeb.on("/debug",          HTTP_GET,  std::bind(&Web::onDebug,        this, std::placeholders::_1));
 
 
-            #if !defined(DISABLE_WEBSERIAL)
+            #if defined(ENABLE_WEBSERIAL)
             mEvts.onConnect(std::bind(&Web::onConnect, this, std::placeholders::_1));
             mWeb.addHandler(&mEvts);
-            #endif /*DISABLE_WEBSERIAL*/
+            #endif /*ENABLE_WEBSERIAL*/
 
             mWeb.begin();
 
-            #if !defined(DISABLE_WEBSERIAL)
+            #if defined(ENABLE_WEBSERIAL)
             registerDebugCb(std::bind(&Web::serialCb, this, std::placeholders::_1)); // dbg.h
-            #endif /*DISABLE_WEBSERIAL*/
+            #endif /*ENABLE_WEBSERIAL*/
 
             mUploadFail = false;
         }
 
         void tickSecond() {
-            #if !defined(DISABLE_WEBSERIAL)
+            #if defined(ENABLE_WEBSERIAL)
             if(mSerialClientConnnected && (0 == mEvts.count()))
                 mSerialClientConnnected = false; // the buffer is freed below
 
@@ -136,7 +140,7 @@ class Web {
                 mSerialBufFill = 0;
                 mSerialAddTime = true;
             }
-            #endif /*DISABLE_WEBSERIAL*/
+            #endif /*ENABLE_WEBSERIAL*/
         }
 
         AsyncWebServer *getWebSrvPtr(void) {
@@ -199,7 +203,7 @@ class Web {
             }
         }
 
-        #if !defined(DISABLE_WEBSERIAL)
+        #if defined(ENABLE_WEBSERIAL)
         void serialCb(String msg) {
             if (!mSerialClientConnnected)
                 return;
@@ -235,7 +239,7 @@ class Web {
                 mEvts.send("webSerial, buffer overflow!<rn>", "serial", millis());
             }
         }
-        #endif /*DISABLE_WEBSERIAL*/
+        #endif /*ENABLE_WEBSERIAL*/
 
     private:
         bool checkProtection(AsyncWebServerRequest *request) {
@@ -246,14 +250,16 @@ class Web {
                 } else if ((mConfig->sys.protectionMask & PROT_MASK_LIVE) != PROT_MASK_LIVE) {
                     request->redirect(F("/live"));
                     return true;
+                #if defined(ENABLE_HISTORY)
                 } else if ((mConfig->sys.protectionMask & PROT_MASK_HISTORY) != PROT_MASK_HISTORY) {
                     request->redirect(F("/history"));
                     return true;
-                #if !defined(DISABLE_WEBSERIAL)
+                #endif /*ENABLE_HISTORY*/
+                #if defined(ENABLE_WEBSERIAL)
                 } else if ((mConfig->sys.protectionMask & PROT_MASK_SERIAL) != PROT_MASK_SERIAL) {
                     request->redirect(F("/serial"));
                     return true;
-                #endif /*DISABLE_WEBSERIAL*/
+                #endif /*ENABLE_WEBSERIAL*/
                 } else if ((mConfig->sys.protectionMask & PROT_MASK_SYSTEM) != PROT_MASK_SYSTEM) {
                     request->redirect(F("/system"));
                     return true;
@@ -328,7 +334,7 @@ class Web {
             mApp->setRebootFlag();
         }
 
-        #if !defined(DISABLE_WEBSERIAL)
+        #if defined(ENABLE_WEBSERIAL)
         void onConnect(AsyncEventSourceClient *client) {
             DPRINTLN(DBG_VERBOSE, "onConnect");
 
@@ -343,7 +349,7 @@ class Web {
 
             client->send("hello!", NULL, millis(), 1000);
         }
-        #endif /*DISABLE_WEBSERIAL*/
+        #endif /*ENABLE_WEBSERIAL*/
 
         // the setup wizard is only useful as long as no network is configured,
         // an active AP alone (e.g. station not connected yet) is no reason
@@ -528,14 +534,14 @@ class Web {
                 request->arg("adminpwd").toCharArray(mConfig->sys.adminPwd, PWD_LEN);
                 mApp->lock(false);
             }
-            #if defined(DISABLE_WEBSERIAL)
-            mConfig->sys.protectionMask &= PROT_MASK_SERIAL; // not part of the form, keep it
-            #else
-            mConfig->sys.protectionMask = 0x0000;
-            #endif
+            // only change the bits whose checkbox was part of the form ('protShown'),
+            // keep all others, e.g. those of modules which are not built in
+            const uint16_t protShown = request->arg("protShown").toInt();
             for (uint8_t i = 0; i < 7; i++) {
                 if (request->arg("protMask" + String(i)) == "on")
                     mConfig->sys.protectionMask |= (1 << i);
+                else if (protShown & (1 << i))
+                    mConfig->sys.protectionMask &= ~(1 << i);
             }
 
             // static ip
@@ -577,7 +583,9 @@ class Web {
                     case 4:  mConfig->nrf.pinMosi  = ((pin != 0xff) ? pin : DEF_NRF_MOSI_PIN); break;
                     case 5:  mConfig->nrf.pinMiso  = ((pin != 0xff) ? pin : DEF_NRF_MISO_PIN); break;
                     case 6:  mConfig->led.led[0]   = pin; break;
-                    case 7:  mConfig->led.led[1]   = pin; break;
+                    #if defined(ENABLE_MQTT)
+                    case 7:  mConfig->led.led[1]   = pin; break;  // MQTT connected
+                    #endif /*ENABLE_MQTT*/
                     case 8:  mConfig->led.led[2]   = pin; break;
                     case 9:  mConfig->led.high_active = pin; break;  // this is not really a pin but a polarity, but handling it close to here makes sense
                     case 10:  mConfig->led.luminance = pin; break;  // this is not really a pin but a polarity, but handling it close to here makes sense
@@ -671,6 +679,7 @@ class Web {
             mConfig->serial.log2mqtt = (request->arg("log2mqtt") == "on");
             #endif /*ENABLE_MQTT*/
 
+            #if defined(PLUGIN_DISPLAY)
             // display
             mConfig->plugin.display.pwrSaveAtIvOffline = (request->arg("disp_pwr") == "on");
             mConfig->plugin.display.graph_size  = request->arg("disp_graph_size").toInt();
@@ -699,6 +708,7 @@ class Web {
             mConfig->plugin.display.disp_busy   = (mConfig->plugin.display.type != DISP_TYPE_T10_EPAPER) ? DEF_PIN_OFF : request->arg("disp_bsy").toInt();
             mConfig->plugin.display.pirPin      = (mConfig->plugin.display.screenSaver != DISP_TYPE_T2_SH1106_128X64) ? DEF_PIN_OFF : request->arg("pir_pin").toInt(); // pir pin only for motion screensaver
                                                                                                                                               // otherweise default value
+            #endif /*PLUGIN_DISPLAY*/
 
             mApp->saveSettings((request->arg("reboot") == "on"));
 
@@ -711,9 +721,11 @@ class Web {
             getPage(request, PROT_MASK_LIVE, visualization_html, visualization_html_len);
         }
 
+        #if defined(ENABLE_HISTORY)
         void onHistory(AsyncWebServerRequest *request) {
             getPage(request, PROT_MASK_HISTORY, history_html, history_html_len);
         }
+        #endif /*ENABLE_HISTORY*/
 
         void onAbout(AsyncWebServerRequest *request) {
             AsyncWebServerResponse *response = beginResponse(request, 200, F("text/html; charset=UTF-8"), about_html, about_html_len);
@@ -728,11 +740,11 @@ class Web {
             request->send(response);
         }
 
-        #if !defined(DISABLE_WEBSERIAL)
+        #if defined(ENABLE_WEBSERIAL)
         void onSerial(AsyncWebServerRequest *request) {
             getPage(request, PROT_MASK_SERIAL, serial_html, serial_html_len);
         }
-        #endif /*DISABLE_WEBSERIAL*/
+        #endif /*ENABLE_WEBSERIAL*/
 
         void onSystem(AsyncWebServerRequest *request) {
             getPage(request, PROT_MASK_SYSTEM, system_html, system_html_len);
@@ -1027,20 +1039,20 @@ class Web {
 #endif
     private:
         AsyncWebServer mWeb;
-        #if !defined(DISABLE_WEBSERIAL)
+        #if defined(ENABLE_WEBSERIAL)
         AsyncEventSource mEvts;
-        #endif /*DISABLE_WEBSERIAL*/
+        #endif /*ENABLE_WEBSERIAL*/
         IApp *mApp = nullptr;
         HMSYSTEM *mSys = nullptr;
 
         settings_t *mConfig = nullptr;
 
-        #if !defined(DISABLE_WEBSERIAL)
+        #if defined(ENABLE_WEBSERIAL)
         bool mSerialAddTime = true;
         char *mSerialBuf = nullptr;
         uint16_t mSerialBufFill = 0;
         bool mSerialClientConnnected = false;
-        #endif /*DISABLE_WEBSERIAL*/
+        #endif /*ENABLE_WEBSERIAL*/
 
         File mUploadFp;
         bool mUploadFail = false;

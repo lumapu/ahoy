@@ -54,13 +54,17 @@
 // for devices with little (fragmented) heap
 //#define ENABLE_API_STREAMING
 
-// remove the web-serial console (menu, page and its buffer) to save memory
-//#define DISABLE_WEBSERIAL
+// web-serial console (menu, page and its buffer)
+//#define ENABLE_WEBSERIAL
 
 // inverter simulation
 //#define ENABLE_SIMULATOR
 
-// to enable the syslog logging (will disable web-serial)
+// copy style.css, api.js and the favicon into each web page (set in
+// platformio.ini): one connection per page load, more flash
+//#define INLINE_WEB_ASSETS
+
+// to enable the syslog logging (not together with web-serial)
 //#define ENABLE_SYSLOG
 
 // SunSpec (read only) via Modbus TCP, see doc/sunspec.md
@@ -286,6 +290,11 @@
 
 #if __has_include("config_override.h")
     #include "config_override.h"
+#endif
+
+// there is only one receiver for the debug output
+#if defined(ENABLE_SYSLOG) && defined(ENABLE_WEBSERIAL)
+    #error "use either ENABLE_SYSLOG or ENABLE_WEBSERIAL"
 #endif
 
 #endif /*__CONFIG_H__*/
