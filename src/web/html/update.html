@@ -84,7 +84,7 @@ Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
                     grid.push(ml("div", { id: "cfg_iv" + iv.id, class: "my-3 cfg" }, [
                         ml("div", { id: "grid" + iv.id }, dots()),
                         /*IF_ENABLE_IV_FIRMWARE_UPDATE*/
-                        ml("div", { id: "iv_fwupdate" + iv.id, class: "mt-5" })
+                        ml("div", { id: "iv_fwupdate" + iv.id, class: "card p-3 mt-3" })
                         /*ENDIF_ENABLE_IV_FIRMWARE_UPDATE*/
                     ]))
             }
@@ -463,26 +463,39 @@ Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
                 const d = fwEl(x.id, 'iv_fwupdate')
                 if (!d) continue
                 d.replaceChildren(
-                    ml("h2", {}, tr("{#IV_FW_TITLE}")),
-                    ml("div", { class: "my-3 warning", style: "display:block;padding:.75rem 0;font-size:1.125rem;line-height:1.3;text-align:left" }, tr("{#IV_FW_WARNING}")),
-                    ml("div", { id: "recovery" + x.id, class: "row my-3 warning hide", style: "display:block;padding:1rem" }, [ml("b", {}, tr("{#IV_FW_INTERRUPTED}")), ml("br"), tr("{#IV_FW_RECOVERY_TEXT}"), ml("br"), ml("input", { type: "button", class: "my-2", value: tr("{#IV_FW_CLEAR_RECOVERY}"), onclick: () => clearRecovery() })]),
-                    ml("div", { id: "ivinfo" + x.id, class: "my-2" }),
-                    ml("h3", { class: "mt-4" }, "1. " + tr("{#IV_FW_FILE}")),
-                    ml("div", { class: "row my-2" }, ml("input", { id: "fw" + x.id, type: "file", accept: ".hex,text/plain", onchange: () => fwFileChanged(x.id) })),
-                    ml("div", { class: "row my-2" }, ml("input", { id: "uploadBtn" + x.id, type: "button", value: tr("{#IV_FW_UPLOAD_HEX}"), onclick: () => uploadFw(x.id) })),
+                    ml("h2", { class: "mb-3" }, tr("{#IV_FW_TITLE}")),
+                    ml("div", { id: "ivinfo" + x.id, class: "flex my-3", style: "flex-wrap:wrap;overflow-wrap:anywhere;row-gap:.25rem" }, [
+                        ml("div", { class: "col-6 col-md-12" }, [ml("b", {}, "{#IV_FW_TARGET}"), " · " + x.name]),
+                        ml("div", { class: "col-6 col-md-12" }, [ml("b", {}, "{#IV_FW_SERIAL}"), " · " + x.serial]),
+                        ml("div", { class: "col-6 col-sm-12" }, [ml("b", {}, "{#IV_FW_GENERATION}"), " · " + x.generation]),
+                        ml("div", { class: "col-6 col-sm-12" }, [ml("b", {}, "{#IV_FW_RADIO}"), " · " + x.radio]),
+                        ml("div", { class: "col-12" }, [ml("b", {}, "{#IV_FW_UPDATE_PATH}"), " · " + fwSupportText(x.fw_support)])
+                    ]),
+                    ml("p", { class: "my-4" }, [mlNs("svg", { viewBox: "0 0 16 16", width: 16, height: 16, class: "mr-1", style: "fill:var(--warn)", "aria-hidden": "true" }, getSvgPathes(iconWarn)), tr("{#IV_FW_WARNING}")]),
+                    ml("div", { id: "recovery" + x.id, class: "my-3 hide" }, [badge(false, "{#IV_FW_INTERRUPTED}", "warning"), ml("p", { class: "my-1" }, tr("{#IV_FW_RECOVERY_TEXT}")), ml("input", { type: "button", value: tr("{#IV_FW_CLEAR_RECOVERY}"), onclick: () => clearRecovery() })]),
+                    ml("h3", { class: "line mt-4 py-2" }, ml("label", { for: "fw" + x.id }, "1. " + tr("{#IV_FW_FILE}"))),
+                    ml("div", { class: "input-group my-2" }, [
+                        ml("input", { id: "fw" + x.id, type: "file", accept: ".hex,text/plain", onchange: () => fwFileChanged(x.id) }),
+                        ml("input", { id: "uploadBtn" + x.id, type: "button", value: tr("{#IV_FW_UPLOAD_HEX}"), onclick: () => uploadFw(x.id) })
+                    ]),
                     ml("div", { id: "ivFwUploadStatus" + x.id, class: "my-2" }, tr("{#IV_FW_NO_UPLOAD}")),
-                    ml("div", { id: "psram" + x.id, class: "my-2" }, tr("{#IV_FW_PSRAM_CHECKING}")),
-                    ml("h3", { class: "mt-4" }, "2. " + tr("{#IV_FW_PREFLIGHT}")), ml("p", {}, tr("{#IV_FW_PREFLIGHT_TEXT}")),
-                    ml("div", { class: "row my-2" }, ml("input", { id: "preflightBtn" + x.id, type: "button", value: tr("{#IV_FW_CHECK_FW}"), onclick: () => preflightFw(x.id) })),
-                    ml("div", { id: "preflight" + x.id, class: "my-2" }, tr("{#IV_FW_NOT_CHECKED}")),
-                    ml("h3", { class: "mt-4" }, "3. " + tr("{#IV_FW_FLASH}")),
-                    ml("div", { class: "my-2", style: "display:flex;align-items:center;justify-content:flex-start;gap:1rem;text-align:left" }, [ml("div", { style: "min-width:10.5rem;text-align:left;line-height:1.2" }, [tr("{#IV_FW_ENTER_FLASH}") + " ", ml("b", {}, "FLASH")]), ml("input", { id: "confirm" + x.id, type: "text", autocomplete: "off", maxlength: "5", style: "width:10ch;min-width:10ch;max-width:10ch;text-align:center;text-transform:uppercase", oninput: () => refreshFwButtons() })]),
-                    ml("div", { class: "row my-2" }, [ml("input", { id: "startBtn" + x.id, class: "mr-2", type: "button", value: tr("{#IV_FW_START}"), onclick: () => startFw(x.id), disabled: true }), ml("input", { id: "abortBtn" + x.id, type: "button", value: tr("{#IV_FW_ABORT}"), onclick: () => abortFw(), disabled: true })]),
-                    ml("p", {}, tr("{#IV_FW_RECHECK_TEXT}")), ml("h3", { class: "mt-4" }, tr("{#IV_FW_STATUS}")),
-                    ml("div", { class: "progress my-2", style: "height:.8rem" }, ml("div", { id: "bar" + x.id, class: "progress-bar", style: "width:0%" })),
-                    ml("div", { id: "status" + x.id, class: "my-2", style: "font-family:inherit;font-size:.9rem;white-space:normal;overflow-wrap:anywhere;line-height:1.4" }, "idle")
+                    ml("div", { id: "psram" + x.id, class: "my-1" }, tr("{#IV_FW_PSRAM_CHECKING}")),
+                    ml("h3", { class: "line mt-4 py-2" }, "2. " + tr("{#IV_FW_PREFLIGHT}")), ml("p", { class: "mb-2" }, tr("{#IV_FW_PREFLIGHT_TEXT}")),
+                    ml("div", { class: "row my-2", style: "gap:.25rem .5rem" }, [
+                        ml("input", { id: "preflightBtn" + x.id, type: "button", class: "a-c", value: tr("{#IV_FW_CHECK_FW}"), onclick: () => preflightFw(x.id) }),
+                        ml("div", { id: "preflight" + x.id, class: "a-c", style: "flex:1 1 12rem;padding:0" }, tr("{#IV_FW_NOT_CHECKED}"))
+                    ]),
+                    ml("h3", { class: "line mt-4 py-2" }, "3. " + tr("{#IV_FW_FLASH}")),
+                    ml("div", { class: "row my-2", style: "gap:.25rem .5rem" }, [
+                        ml("label", { for: "confirm" + x.id, class: "a-c", style: "padding:0" }, [tr("{#IV_FW_ENTER_FLASH}") + " ", ml("b", {}, "FLASH")]),
+                        ml("input", { id: "confirm" + x.id, type: "text", autocomplete: "off", maxlength: "5", style: "width:10ch;min-width:10ch;max-width:10ch;text-align:center;text-transform:uppercase;padding-block:.5rem", oninput: () => refreshFwButtons() }),
+                        ml("input", { id: "startBtn" + x.id, type: "button", class: "a-c", value: tr("{#IV_FW_START}"), onclick: () => startFw(x.id), disabled: true }),
+                        ml("input", { id: "abortBtn" + x.id, type: "button", class: "a-c", value: tr("{#IV_FW_ABORT}"), onclick: () => abortFw(), disabled: true })
+                    ]),
+                    ml("p", { class: "my-2" }, tr("{#IV_FW_RECHECK_TEXT}")), ml("h3", { class: "line mt-4 py-2" }, tr("{#IV_FW_STATUS}")),
+                    ml("div", { class: "progress my-3", style: "height:.8rem" }, ml("div", { id: "bar" + x.id, class: "progress-bar", style: "width:0%" })),
+                    ml("div", { id: "status" + x.id, style: "font-size:.9rem;overflow-wrap:anywhere;line-height:1.4" }, "idle")
                 )
-                fwEl(x.id, 'ivinfo').innerHTML = '<div style="display:grid;grid-template-columns:11rem minmax(0,1fr);gap:.25rem .75rem;margin:0;padding:0;text-align:left"><div>{#IV_FW_GENERATION}</div><div><b>' + esc(x.generation) + '</b></div><div>{#IV_FW_RADIO}</div><div><b>' + esc(x.radio) + '</b></div><div>{#IV_FW_SERIAL}</div><div>' + esc(x.serial) + '</div><div>{#IV_FW_UPDATE_PATH}</div><div>' + esc(fwSupportText(x.fw_support)) + '</div></div>'
             }
             refreshFwButtons()
         }

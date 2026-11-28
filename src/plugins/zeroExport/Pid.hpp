@@ -21,12 +21,13 @@ class Pid {
         Pid();
         ~Pid() = default;
 
-        void setup(int32_t w, int32_t wTol, float Kp, float Ki, float Kd);
+        void setup(int32_t w, int32_t wTol, uint8_t Kp, uint8_t Ki, uint8_t Kd);
         void loop(); // uint64_t Tsp, int32_t x, int32_t yMin, int32_t yMax
 
-        void setX(int32_t x);
+        void setX(int32_t x = 0);
 
         int32_t getY();
+        void setY(int32_t y = 0);
 
     private:
         int32_t W;

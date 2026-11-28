@@ -11,6 +11,7 @@
 #include "../../utils/DebugPrint.hpp"
 
 namespace AhoyLib::HmFirmware {
+uint8_t nrfFirmwareTxChannel();
 
 Service::Service(IApp* app, HmSystem* system)
     : mApp {app}
@@ -185,11 +186,11 @@ bool Service::attachAndPreflight(uint8_t inverterId, const esp_partition_t* firm
                                          (recoveryIv->info.serial.u64 == mRecoveryMarkerSerial);
         if (markerMatchesId && markerMatchesSerial) {
             Log.warn(DebugPrint::Function::Inverter,
-                     "FW interrupted update marker matches iv=%u; loader state must be confirmed by 0B 00 08 00",
+                     "(#%u) FirmwareUpdate interrupted update marker matches iv=%u; loader state must be confirmed by 0B 00 08 00", static_cast<unsigned>(inverterId),
                      static_cast<unsigned>(inverterId));
         } else {
             Log.warn(DebugPrint::Function::Inverter,
-                     "FW interrupted update marker belongs to another inverter -> ignored for iv=%u",
+                     "(#%u) FirmwareUpdate interrupted update marker belongs to another inverter -> ignored for iv=%u", static_cast<unsigned>(inverterId),
                      static_cast<unsigned>(inverterId));
         }
 
@@ -289,7 +290,7 @@ bool Service::readNextLine(String& line) {
         if (nullptr != mFirmwareBuffer) {
             memcpy(chunk, mFirmwareBuffer + mFirmwarePos, toRead);
         } else if (ESP_OK != esp_partition_read(mFirmwarePartition, mFirmwarePos, chunk, toRead)) {
-            Log.error(DebugPrint::Function::Inverter, "FW storage read failed partition=%s offset=%lu len=%u",
+            Log.error(DebugPrint::Function::Inverter, "(#%u) FirmwareUpdate storage read failed partition=%s offset=%lu len=%u", static_cast<unsigned>(mInverterId),
                       mFirmwarePartition->label, static_cast<unsigned long>(mFirmwarePos),
                       static_cast<unsigned>(toRead));
             return false;
@@ -372,11 +373,11 @@ bool Service::beginAttachedUpdate() {
         mInverter->encryption.setFirmwarePlaintext(mLoaderRecovery);
 
     if (mLoaderRecovery) {
-        Log.warn(DebugPrint::Function::Inverter, "FW recovery: loader already active iv=%u -> plaintext bootstrap",
+        Log.warn(DebugPrint::Function::Inverter, "(#%u) FirmwareUpdate recovery: loader already active iv=%u -> plaintext bootstrap", static_cast<unsigned>(mInverterId),
                  static_cast<unsigned>(mInverterId));
     }
 
-    Log.info(DebugPrint::Function::Inverter, "FW start iv=%u serial=%012llX radio=%d bytes=%lu storage=%s",
+    Log.info(DebugPrint::Function::Inverter, "(#%u) FirmwareUpdate start iv=%u serial=%012llX radio=%d bytes=%lu storage=%s", static_cast<unsigned>(mInverterId),
              static_cast<unsigned>(mInverterId), mInverter->info.serial.u64, static_cast<int>(mRadio->getRadioType()),
              static_cast<unsigned long>(mBytesTotal), nullptr != mFirmwareBuffer ? "psram" : "inactive_app");
 
@@ -425,11 +426,11 @@ void Service::loop() {
                                     recoveryIv->info.serial.u64 == mRecoveryMarkerSerial);
         if (serialMatches && recoveryIv->isFirmwareLoaderActive()) {
             Log.warn(DebugPrint::Function::Inverter,
-                     "FW interrupted update marker confirmed by loader payload iv=%u (0B 00 08 00)",
+                     "(#%u) FirmwareUpdate interrupted update marker confirmed by loader payload iv=%u (0B 00 08 00)", static_cast<unsigned>(mRecoveryMarkerInverterId),
                      static_cast<unsigned>(mRecoveryMarkerInverterId));
         } else {
             Log.warn(DebugPrint::Function::Inverter,
-                     "FW interrupted update marker found, but loader payload not confirmed");
+                     "(#%u) FirmwareUpdate interrupted update marker found, but loader payload not confirmed", static_cast<unsigned>(mRecoveryMarkerInverterId));
         }
 
         mState = State::Idle;
@@ -443,7 +444,7 @@ void Service::loop() {
                     finish(State::Error, Error::ExclusiveRadioTimeout);
                 return;
             }
-            Log.info(DebugPrint::Function::Inverter, "FW exclusive radio acquired iv=%u",
+            Log.info(DebugPrint::Function::Inverter, "(#%u) FirmwareUpdate exclusive radio acquired iv=%u", static_cast<unsigned>(mInverterId),
                      static_cast<unsigned>(mInverterId));
             mRadio->takeReceivedFrames();
 
@@ -506,7 +507,7 @@ bool Service::startCmtBootChannelChange() {
         return false;
     }
 
-    Log.info(DebugPrint::Function::Inverter, "FW CMT pre-bootstrap ChannelChange fromCh=%u toBootCh=%u",
+    Log.info(DebugPrint::Function::Inverter, "(#%u) FirmwareUpdate CMT pre-bootstrap ChannelChange fromCh=%u toBootCh=%u", static_cast<unsigned>(mInverterId),
              static_cast<unsigned>(mCmtWorkingChannel), static_cast<unsigned>(mCmtBootChannel));
 
     if (!mRadio->switchFrequencyCh(mInverter, mCmtWorkingChannel, mCmtBootChannel)) {
@@ -533,7 +534,7 @@ void Service::checkCmtBootChannelAck() {
     while (!frames.empty()) {
         const packet_t& p = frames.front();
         if ((p.len > 0U) && (p.packet[0] == 0xD6U) && frameMatchesInverter(p)) {
-            Log.info(DebugPrint::Function::Inverter, "FW CMT pre-bootstrap ChannelChange ACK ch=%u dt=%lums",
+            Log.info(DebugPrint::Function::Inverter, "(#%u) FirmwareUpdate CMT pre-bootstrap ChannelChange ACK ch=%u dt=%lums", static_cast<unsigned>(mInverterId),
                      static_cast<unsigned>(p.ch), static_cast<unsigned long>(millis() - mCmtChannelChangeMs));
 
             mRadio->takeReceivedFrames();
@@ -544,7 +545,7 @@ void Service::checkCmtBootChannelAck() {
         }
 
         if (p.len > 0U) {
-            Log.debug(DebugPrint::Function::Inverter, "FW CMT pre-bootstrap ignored cmd=%02X ch=%u len=%u",
+            Log.debug(DebugPrint::Function::Inverter, "(#%u) FirmwareUpdate CMT pre-bootstrap ignored cmd=%02X ch=%u len=%u", static_cast<unsigned>(mInverterId),
                       static_cast<unsigned>(p.packet[0]), static_cast<unsigned>(p.ch), static_cast<unsigned>(p.len));
         }
         frames.pop();
@@ -552,7 +553,7 @@ void Service::checkCmtBootChannelAck() {
 
     static constexpr uint32_t ChannelChangeAckTimeoutMs = 500UL;
     if (static_cast<uint32_t>(millis() - mCmtChannelChangeMs) >= ChannelChangeAckTimeoutMs) {
-        Log.warn(DebugPrint::Function::Inverter, "FW CMT pre-bootstrap ChannelChange timeout fromCh=%u toBootCh=%u",
+        Log.warn(DebugPrint::Function::Inverter, "(#%u) FirmwareUpdate CMT pre-bootstrap ChannelChange timeout fromCh=%u toBootCh=%u", static_cast<unsigned>(mInverterId),
                  static_cast<unsigned>(mCmtWorkingChannel), static_cast<unsigned>(mCmtBootChannel));
         finish(State::Error, Error::BootChannelChangeTimeout);
     }
@@ -591,18 +592,18 @@ bool Service::validateFirmwareIdentity(const DecodedRow& row) {
         }
     }
     if (nullptr == expected) {
-        Log.warn(DebugPrint::Function::Inverter, "FW preflight: serial prefix %04X is not in firmware allow-list",
+        Log.warn(DebugPrint::Function::Inverter, "(#%u) FirmwareUpdate preflight: serial prefix %04X is not in firmware allow-list", static_cast<unsigned>(mInverterId),
                  prefix);
         mError = Error::FirmwareSerialUnsupported;
         return false;
     }
 
     Log.info(DebugPrint::Function::Inverter,
-             "FW preflight: IV prefix=%04X identity phase=%u input=%u dsp=%u mib=%u version=%04X", prefix, phase, input,
+             "(#%u) FirmwareUpdate preflight: IV prefix=%04X identity phase=%u input=%u dsp=%u mib=%u version=%04X", static_cast<unsigned>(mInverterId), prefix, phase, input,
              dsp, mib, fwVersion);
 
     if (phase != expected->phase || input != expected->input || dsp != expected->dsp || mib != expected->mib) {
-        Log.error(DebugPrint::Function::Inverter, "FW target mismatch: expected %u/%u/%u/%u, image %u/%u/%u/%u",
+        Log.error(DebugPrint::Function::Inverter, "(#%u) FirmwareUpdate target mismatch: expected %u/%u/%u/%u, image %u/%u/%u/%u", static_cast<unsigned>(mInverterId),
                   expected->phase, expected->input, expected->dsp, expected->mib, phase, input, dsp, mib);
         mError = Error::FirmwareTargetMismatch;
         return false;
@@ -768,13 +769,8 @@ void Service::sendNextPacket() {
             if (separator >= 0)
                 txInfo.remove(separator);
             Log.info(DebugPrint::Function::Inverter,
-                     "FW TX %s | iv=%u row=%lu try=%u pkt=%02X len=%u final=%u",
-                     txInfo.c_str(), static_cast<unsigned>(mInverterId), static_cast<unsigned long>(mRowsCompleted + 1),
-                     static_cast<unsigned>(mUpdater.attempt()), packet.packetId,
-                     static_cast<unsigned>(packet.payloadLength), packet.finalPacket ? 1U : 0U);
-        } else {
-            Log.info(DebugPrint::Function::Inverter, "FW TX iv=%u row=%lu try=%u pkt=%02X len=%u final=%u",
-                     static_cast<unsigned>(mInverterId), static_cast<unsigned long>(mRowsCompleted + 1),
+                     "(#%u) FirmwareUpdate TX %s | row=%lu try=%u pkt=%02X len=%u final=%u", static_cast<unsigned>(mInverterId),
+                     txInfo.c_str(), static_cast<unsigned long>(mRowsCompleted + 1),
                      static_cast<unsigned>(mUpdater.attempt()), packet.packetId,
                      static_cast<unsigned>(packet.payloadLength), packet.finalPacket ? 1U : 0U);
         }
@@ -784,6 +780,14 @@ void Service::sendNextPacket() {
                               static_cast<uint8_t>(packet.payloadLength))) {
         finish(State::Error, Error::SendFailed);
         return;
+    }
+
+    if (importantTx && (Radio::Type::NRF == mRadio->getRadioType())) {
+        Log.info(DebugPrint::Function::Inverter,
+                 "(#%u) FirmwareUpdate TX CH=%u | row=%lu try=%u pkt=%02X len=%u final=%u", static_cast<unsigned>(mInverterId),
+                 static_cast<unsigned>(nrfFirmwareTxChannel()),
+                 static_cast<unsigned long>(mRowsCompleted + 1), static_cast<unsigned>(mUpdater.attempt()),
+                 packet.packetId, static_cast<unsigned>(packet.payloadLength), packet.finalPacket ? 1U : 0U);
     }
 
     mPacketSentMs = millis();
@@ -813,7 +817,7 @@ void Service::sendNextPacket() {
             mNrfBootstrapWait   = true;
             mNrfBootstrapWaitMs = millis();
             mState              = State::WaitingForAck;
-            Log.info(DebugPrint::Function::Inverter, "FW NRF bootstrap 0x10 hardware ACK -> wait protocol ACK");
+            Log.info(DebugPrint::Function::Inverter, "(#%u) FirmwareUpdate NRF bootstrap 0x10 hardware ACK -> wait protocol ACK", static_cast<unsigned>(mInverterId));
             return;
         }
 
@@ -838,8 +842,8 @@ void Service::checkAck() {
                     payload[3] == 0x10U && mUpdater.handleAck(p.packet[0], payload, payloadLen)) {
                     mNrfBootstrapWait = false;
                     ++mRowsCompleted;
-                    Log.info(DebugPrint::Function::Inverter, "FW RX ACK row=%lu type=10 ch=%u dt=%lums attempt=%u",
-                             static_cast<unsigned long>(mRowsCompleted), static_cast<unsigned>(p.ch),
+                    Log.info(DebugPrint::Function::Inverter, "(#%u) FirmwareUpdate RX CH=%u | row=%lu type=10 ACK-Time=%lums attempt=%u", static_cast<unsigned>(mInverterId),
+                             static_cast<unsigned>(p.ch), static_cast<unsigned long>(mRowsCompleted),
                              static_cast<unsigned long>(waitMs), static_cast<unsigned>(mUpdater.attempt()));
                     if (!prepareNextRow())
                         return;
@@ -854,7 +858,7 @@ void Service::checkAck() {
             return;
 
         mNrfBootstrapWait = false;
-        Log.warn(DebugPrint::Function::Inverter, "FW NRF bootstrap protocol ACK timeout -> retry 0x10");
+        Log.warn(DebugPrint::Function::Inverter, "(#%u) FirmwareUpdate NRF bootstrap protocol ACK timeout -> retry 0x10", static_cast<unsigned>(mInverterId));
         retryOrFail(Error::AckTimeout);
         return;
     }
@@ -876,7 +880,7 @@ void Service::checkAck() {
                 const uint32_t ackDtDiagMs = static_cast<uint32_t>(millis() - mPacketSentMs);
                 char diag[176];
                 int pos =
-                    snprintf(diag, sizeof(diag), "FW ACK MISMATCH row=%lu attempt=%u ch=%u dt=%lums got=",
+                    snprintf(diag, sizeof(diag), "(#%u) FirmwareUpdate ACK MISMATCH row=%lu attempt=%u ch=%u dt=%lums got=", static_cast<unsigned>(mInverterId),
                              static_cast<unsigned long>(mRowsCompleted + 1), static_cast<unsigned>(mUpdater.attempt()),
                              static_cast<unsigned>(p.ch), static_cast<unsigned long>(ackDtDiagMs));
                 for (size_t i = 0; i < payloadLen && i < 4U && pos > 0 && pos < static_cast<int>(sizeof(diag)); ++i)
@@ -894,7 +898,7 @@ void Service::checkAck() {
                     if (mInverter->encryptionEnabled) {
                         mInverter->encryption.setFirmwarePlaintext(true);
                         Log.info(DebugPrint::Function::Inverter,
-                                 "FW loader entered: 0x8E/0x11 received, firmware rows plaintext");
+                                 "(#%u) FirmwareUpdate loader entered: 0x8E/0x11 received, firmware rows plaintext", static_cast<unsigned>(mInverterId));
                     }
                 }
                 ++mRowsCompleted;
@@ -906,21 +910,21 @@ void Service::checkAck() {
                     if (Radio::Type::CMT == mRadio->getRadioType()) {
                         const String rxInfo = mRadio->describeRxChannel(p.ch, p.rssi);
                         Log.info(DebugPrint::Function::Inverter,
-                                 "FW RX ACK %s | row=%lu type=%02X ch=%u dt=%lums attempt=%u",
-                                 rxInfo.c_str(), static_cast<unsigned long>(mRowsCompleted), static_cast<unsigned>(waitingRecordType),
-                                 static_cast<unsigned>(p.ch), static_cast<unsigned long>(ackDtMs),
+                                 "(#%u) FirmwareUpdate RX %s | row=%lu type=%02X ACK-Time=%lums attempt=%u", static_cast<unsigned>(mInverterId),
+                                 rxInfo.c_str(), static_cast<unsigned long>(mRowsCompleted),
+                                 static_cast<unsigned>(waitingRecordType), static_cast<unsigned long>(ackDtMs),
                                  static_cast<unsigned>(waitingAttempt));
                     } else {
                         Log.info(DebugPrint::Function::Inverter,
-                                 "FW RX ACK row=%lu type=%02X ch=%u dt=%lums attempt=%u",
-                                 static_cast<unsigned long>(mRowsCompleted), static_cast<unsigned>(waitingRecordType),
-                                 static_cast<unsigned>(p.ch), static_cast<unsigned long>(ackDtMs),
+                                 "(#%u) FirmwareUpdate RX CH=%u | row=%lu type=%02X ACK-Time=%lums attempt=%u", static_cast<unsigned>(mInverterId),
+                                 static_cast<unsigned>(p.ch), static_cast<unsigned long>(mRowsCompleted),
+                                 static_cast<unsigned>(waitingRecordType), static_cast<unsigned long>(ackDtMs),
                                  static_cast<unsigned>(waitingAttempt));
                     }
                 }
 
                 if ((mRowsCompleted % 25UL) == 0UL) {
-                    Log.info(DebugPrint::Function::Inverter, "FW progress row=%lu bytes=%lu/%lu (%u%%)",
+                    Log.info(DebugPrint::Function::Inverter, "(#%u) FirmwareUpdate progress row=%lu bytes=%lu/%lu (%u%%)", static_cast<unsigned>(mInverterId),
                              static_cast<unsigned long>(mRowsCompleted), static_cast<unsigned long>(mBytesDone),
                              static_cast<unsigned long>(mBytesTotal), static_cast<unsigned>(progressPercent()));
                 }
@@ -938,7 +942,7 @@ void Service::checkAck() {
         if (p.len > 0 && p.packet[0] == 0xF1U) {
             if ((Radio::Type::NRF == mRadio->getRadioType()) && mInverter->encryptionEnabled &&
                 !mInverter->encryption.isFirmwarePlaintext() && (mUpdater.row().recordType == 0x11U)) {
-                Log.debug(DebugPrint::Function::Inverter, "FW encrypted 0x11 rejected by F1 attempt=%u",
+                Log.debug(DebugPrint::Function::Inverter, "(#%u) FirmwareUpdate encrypted 0x11 rejected by F1 attempt=%u", static_cast<unsigned>(mInverterId),
                           static_cast<unsigned>(mUpdater.attempt()));
                 retryOrFail(Error::AckMismatch);
                 return;
@@ -947,7 +951,7 @@ void Service::checkAck() {
             char diag[192];
             int pos = snprintf(
                 diag, sizeof(diag),
-                "FW RX F1 row=%lu attempt=%u ch=%u len=%u frame=", static_cast<unsigned long>(mRowsCompleted + 1),
+                "(#%u) FirmwareUpdate RX F1 row=%lu attempt=%u ch=%u len=%u frame=", static_cast<unsigned>(mInverterId), static_cast<unsigned long>(mRowsCompleted + 1),
                 static_cast<unsigned>(mUpdater.attempt()), static_cast<unsigned>(p.ch), static_cast<unsigned>(p.len));
             for (size_t i = 0; i < p.len && i < 28U && pos > 0 && pos < static_cast<int>(sizeof(diag)); ++i)
                 pos += snprintf(&diag[pos], sizeof(diag) - pos, "%02X ", p.packet[i]);
@@ -984,7 +988,7 @@ void Service::checkAck() {
                     mState       = State::SendingRow;
                     if (retryBoth) {
                         Log.info(DebugPrint::Function::Inverter,
-                                 "FW F1 selective retry row=%lu attempt=%u status=%02X %02X order=%02X,%02X,%02X",
+                                 "(#%u) FirmwareUpdate F1 selective retry row=%lu attempt=%u status=%02X %02X order=%02X,%02X,%02X", static_cast<unsigned>(mInverterId),
                                  static_cast<unsigned long>(mRowsCompleted + 1),
                                  static_cast<unsigned>(mUpdater.attempt()), static_cast<unsigned>(p.packet[23]),
                                  static_cast<unsigned>(p.packet[24]),
@@ -993,7 +997,7 @@ void Service::checkAck() {
                                  static_cast<unsigned>(packets[finalIndex].packetId));
                     } else {
                         Log.info(DebugPrint::Function::Inverter,
-                                 "FW F1 selective retry row=%lu attempt=%u status=%02X %02X order=%02X,%02X",
+                                 "(#%u) FirmwareUpdate F1 selective retry row=%lu attempt=%u status=%02X %02X order=%02X,%02X", static_cast<unsigned>(mInverterId),
                                  static_cast<unsigned long>(mRowsCompleted + 1),
                                  static_cast<unsigned>(mUpdater.attempt()), static_cast<unsigned>(p.packet[23]),
                                  static_cast<unsigned>(p.packet[24]),
@@ -1005,7 +1009,7 @@ void Service::checkAck() {
                 }
             }
         } else if (p.len > 0) {
-            Log.debug(DebugPrint::Function::Inverter, "FW RX ignored cmd=%02X len=%u", p.packet[0], p.len);
+            Log.debug(DebugPrint::Function::Inverter, "(#%u) FirmwareUpdate RX ignored cmd=%02X len=%u", static_cast<unsigned>(mInverterId), p.packet[0], p.len);
         }
         frames.pop();
     }
@@ -1050,12 +1054,12 @@ void Service::retryOrFail(Error timeoutError) {
         mInverter->encryption.setFirmwarePlaintext(true);
         mInverter->encryption.resetSession();
         Log.warn(DebugPrint::Function::Inverter,
-                 "FW encrypted 0x11 rejected repeatedly -> crypto session reset, retry plaintext");
+                 "(#%u) FirmwareUpdate encrypted 0x11 rejected repeatedly -> crypto session reset, retry plaintext", static_cast<unsigned>(mInverterId));
     }
 
     if ((retryAttempt == 2U) || (retryAttempt == 5U) || (retryAttempt == 10U) || (retryAttempt == 20U) ||
         (retryAttempt == 50U) || (retryAttempt == 100U)) {
-        Log.warn(DebugPrint::Function::Inverter, "FW retry row=%lu attempt=%u",
+        Log.warn(DebugPrint::Function::Inverter, "(#%u) FirmwareUpdate retry row=%lu attempt=%u", static_cast<unsigned>(mInverterId),
                  static_cast<unsigned long>(mRowsCompleted + 1), static_cast<unsigned>(retryAttempt));
 
         if (mUpdater.attempt() >= 5U) {
@@ -1063,7 +1067,7 @@ void Service::retryOrFail(Error timeoutError) {
             char diag[128];
             int pos =
                 snprintf(diag, sizeof(diag),
-                         "FW ACK WAIT row=%lu attempt=%u expected=", static_cast<unsigned long>(mRowsCompleted + 1),
+                         "(#%u) FirmwareUpdate ACK WAIT row=%lu attempt=%u expected=", static_cast<unsigned>(mInverterId), static_cast<unsigned long>(mRowsCompleted + 1),
                          static_cast<unsigned>(mUpdater.attempt()));
             for (size_t i = 0; i < waitingRowDiag.length && i < 4U && pos > 0 && pos < static_cast<int>(sizeof(diag));
                  ++i)
@@ -1111,19 +1115,19 @@ void Service::finish(State state, Error error) {
     const uint32_t durationRemSec = durationSec % 60UL;
 
     if (State::Completed == state) {
-        Log.info(DebugPrint::Function::Inverter, "FW SUCCESS iv=%u rows=%lu bytes=%lu/%lu (100%%) duration=%lum%02lus",
+        Log.info(DebugPrint::Function::Inverter, "(#%u) FirmwareUpdate SUCCESS iv=%u rows=%lu bytes=%lu/%lu (100%%) duration=%lum%02lus", static_cast<unsigned>(mInverterId),
                  static_cast<unsigned>(mInverterId), static_cast<unsigned long>(mRowsCompleted),
                  static_cast<unsigned long>(mBytesTotal), static_cast<unsigned long>(mBytesTotal),
                  static_cast<unsigned long>(durationMin), static_cast<unsigned long>(durationRemSec));
     } else if (State::Error == state) {
         Log.error(DebugPrint::Function::Inverter,
-                  "FW FAILED iv=%u row=%lu attempt=%u bytes=%lu/%lu error=%s duration=%lum%02lus",
+                  "(#%u) FirmwareUpdate FAILED iv=%u row=%lu attempt=%u bytes=%lu/%lu error=%s duration=%lum%02lus", static_cast<unsigned>(mInverterId),
                   static_cast<unsigned>(mInverterId), static_cast<unsigned long>(mRowsCompleted + 1),
                   static_cast<unsigned>(mUpdater.attempt()), static_cast<unsigned long>(mBytesDone),
                   static_cast<unsigned long>(mBytesTotal), errorName(error), static_cast<unsigned long>(durationMin),
                   static_cast<unsigned long>(durationRemSec));
     } else if (State::Aborted == state) {
-        Log.warn(DebugPrint::Function::Inverter, "FW ABORTED iv=%u row=%lu bytes=%lu/%lu duration=%lum%02lus",
+        Log.warn(DebugPrint::Function::Inverter, "(#%u) FirmwareUpdate ABORTED iv=%u row=%lu bytes=%lu/%lu duration=%lum%02lus", static_cast<unsigned>(mInverterId),
                  static_cast<unsigned>(mInverterId), static_cast<unsigned long>(mRowsCompleted + 1),
                  static_cast<unsigned long>(mBytesDone), static_cast<unsigned long>(mBytesTotal),
                  static_cast<unsigned long>(durationMin), static_cast<unsigned long>(durationRemSec));

@@ -30,8 +30,9 @@ Pid::Pid()
     xSemaphoreGive(mutex);
 }
 
-void Pid::setup(int32_t w, int32_t wtol, float kp, float ki, float kd) {
-    this->E    = w;
+void Pid::setup(int32_t w, int32_t wtol, uint8_t kp, uint8_t ki, uint8_t kd) {
+    this->Ta   = millis();
+    this->W    = w;
     this->Wtol = wtol;
     this->Kp   = kp;
     this->Ki   = ki;
@@ -59,8 +60,9 @@ void Pid::loop() {
 
     if (ta > 0) {
         this->E = this->W - X;
-        if ((this->E > -this->Wtol) && (this->E < this->Wtol))
-            this->E = 0;
+#warning error
+        // if ((this->E > -this->Wtol) && (this->E < this->Wtol))
+        //     this->E = 0;
         // Log.info(DebugPrint::Function::ZeroExport, "loop() E = %d", this->E);
         int32_t yp = 0;
         if (this->Kp > 0)
@@ -93,8 +95,10 @@ void Pid::loop() {
 void Pid::setX(int32_t x) {
     SemaphoreLock lock(mutex, MutexTimeoutSet);
     if (lock) {
-        this->X  = x;
-        this->Ta = millis() - this->LastTsp;
+        unsigned long tsp = millis();
+        this->X           = x;
+        this->Ta          = tsp - this->LastTsp;
+        this->LastTsp     = tsp;
         Log.info(DebugPrint::Function::ZeroExport, "setX() X = %d, Ta = %d", this->X, this->Ta);
     }
 }
@@ -103,3 +107,5 @@ int32_t Pid::getY() {
     // Log.info(DebugPrint::Function::ZeroExport, "getY() Y = %d", this->Y);
     return this->Y;
 }
+
+void Pid::setY(int32_t y) { this->Y = y; }
