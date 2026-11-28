@@ -1084,11 +1084,23 @@ Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
 
         function hideShow(p, show) {
             const el = document.getElementById(p)
-            const row = el.closest(".row") || el.parentNode.parentNode
-            if (show)
-                row.classList.remove("hide")
-            else
-                row.classList.add("hide")
+            if (null == el)
+                return
+            const row = el.closest(".row")
+            if (row && !row.classList.contains("cfg")) {
+                // field has its own row (e.g. divRow in dialogs)
+                row.classList.toggle("hide", !show)
+                return
+            }
+            // grp() layout: label and field columns sit flat inside "row cfg" -> toggle only these two cells,
+            // never the whole group container
+            let cell = el
+            while (cell.parentElement && !cell.parentElement.classList.contains("cfg"))
+                cell = cell.parentElement
+            cell.classList.toggle("hide", !show)
+            const label = cell.previousElementSibling
+            if (label && !label.classList.contains("col-12"))
+                label.classList.toggle("hide", !show)
         }
 
         include("includes/setup_plugin_powermeter.js")
