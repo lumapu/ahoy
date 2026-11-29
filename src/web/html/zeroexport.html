@@ -41,21 +41,10 @@ Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
                 document.getElementById("content").replaceChildren(
                     ml("div", { class: "col-12" }, [
                         ml("div", { class: "row mb-3" }, ml("div", { class: "col" }, ml("h2", {}, [
-                            badge(o.enabled, "&nbsp;"),
+                            badge(o.enabled),
                             String(" "),
                             String("{#NAV_ZEROEXPORT}")
-                        ]))),
-                        ml("div", { class: "row my-4" }, [
-                            ml("div", { class: "col-3 bold" }, "{#ZE_GROUP_NAME}"),
-                            ml("div", { class: "col-3 bold" }, "{#ZE_GROUP_MODE}"),
-                            ml("div", { class: "col-3 bold" }, "{#ZE_GROUP_DIVPOWER}"),
-                            ml("div", { class: "col-3 bold" }, "{#ZE_GROUP_POWER}"),
-                            ml("div", { class: "col-3 bold" }, "{#ZE_GROUP_TEMP}"),
-                            ml("div", { class: "col-3 bold" }, "{#ZE_GROUP_REDTEMP}"),
-                            ml("div", { class: "col-3 bold" }, "{#ZE_GROUP_U}"),
-                            ml("div", { class: "col-3 bold" }, "{#ZE_GROUP_REDU}"),
-                            ml("div", { class: "col-3" })
-                        ])
+                        ])))
                     ]),
                     ml("div", { class: "col-12", id: "table" }, ml("div", { class: "row my-5", style: "justify-content: center" }, ml("div", { class: "dots" })))
                 )
@@ -69,21 +58,42 @@ Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
             })
         }
 
+        function row(e1, e2) {
+            return ml("div", { class: "row my-3" }, [
+                ml("div", { class: "col-4 col-sm-6 a-c" }, e1),
+                ml("div", { class: "col-8 col-sm-6" }, e2)
+            ])
+        }
+
+        function row5(e1, e2, e3, e4, e5) {
+            return ml("div", { class: "row my-3" }, [
+                ml("div", { class: "col-4 a-c" }, e1),
+                ml("div", { class: "col-2" }, e2),
+                ml("div", { class: "col-2" }, e3),
+                ml("div", { class: "col-2" }, e4),
+                ml("div", { class: "col-2" }, e5)
+            ])
+        }
+
         function build(o) {
             let lines = []
             let i = 0
 
             for (let grp of o.groups) {
                 lines.push(
-                    ml("div", { class: "row my-3 line" }, [
-                        ml("div", { class: "col-3 a-c my-3" }, [badge(static[i].enabled, "&nbsp;"), String(" " + static[i].name)]),
-                        ml("div", { class: "col-3 a-c" }, badge(!grp.sleep, ((grp.sleep) ? "{#ZE_MODE_SLEEP}" : "{#ZE_MODE_NORMAL}"), "warning")),
-                        ml("div", { class: "col-3 a-c" }, "L1: " + String(grp.E_L1) + "W" + "<br/>" + "L2: " + String(grp.E_L2) + "W" + "<br/>" + "L3: " + String(grp.E_L3) + "W" + "<br/>" + "Sum: " + String(grp.E_Sum) + "W"),
-                        ml("div", { class: "col-3 a-c" }, "L1: " + String(grp.P_L1) + "W" + "<br/>" + "L2: " + String(grp.P_L2) + "W" + "<br/>" + "L3: " + String(grp.P_L3) + "W" + "<br/>" + "Sum: " + String(grp.P_Sum) + "W"),
-                        ml("div", { class: "col-3 a-c" }, "L1: " + String(grp.Temp_L1) + "°C" + "<br/>" + "L2: " + String(grp.Temp_L2) + "°C" + "<br/>" + "L3: " + String(grp.Temp_L3) + "°C" + "<br/>" + "Sum: " + String(grp.Temp_Sum) + "°C"),
-                        ml("div", { class: "col-3 a-c" }, "L1: " + String(grp.redTemp_L1) + "%" + "<br/>" + "L2: " + String(grp.redTemp_L2) + "%" + "<br/>" + "L3: " + String(grp.redTemp_L3) + "%" + "<br/>" + "Sum: " + String(grp.redTemp_Sum) + "%"),
-                        ml("div", { class: "col-3 a-c" }, "L1: " + String(grp.U_L1) + "V" + "<br/>" + "L2: " + String(grp.U_L2) + "V" + "<br/>" + "L3: " + String(grp.U_L3) + "V" + "<br/>" + "Sum: " + String(grp.U_Sum) + "V"),
-                        ml("div", { class: "col-3 a-c" }, "L1: " + String(grp.redU_L1) + "%" + "<br/>" + "L2: " + String(grp.redU_L2) + "%" + "<br/>" + "L3: " + String(grp.redU_L3) + "%" + "<br/>" + "Sum: " + String(grp.redU_Sum) + "%"),
+                    ml("div", {class: "row my-3 line"}, ml("div", {class: "col"}, ml("h2", {}, [badge(static[i].enabled), String(" " + static[i].name)]))),
+                    row("{#ZE_GROUP_MODE}", badge(!grp.sleep, ((grp.sleep) ? "{#ZE_MODE_SLEEP}" : "{#ZE_MODE_NORMAL}"), "warning")),
+                    row5("&nbsp;", "L1", "L2", "L3", "Sum"),
+                    row5("{#ZE_GROUP_DIVPOWER}", String(grp.E_L1) + "W", String(grp.E_L2) + "W", String(grp.E_L3) + "W", String(grp.E_Sum) + "W"),
+                    row5("{#ZE_GROUP_POWER}", String(grp.P_L1) + "W", String(grp.P_L2) + "W", String(grp.P_L3) + "W", String(grp.P_Sum) + "W"),
+                    row5("{#ZE_GROUP_TEMP}", String(grp.Temp_L1) + "°C", String(grp.Temp_L2) + "°C", String(grp.Temp_L3) + "°C", String(grp.Temp_Sum) + "°C"),
+                    row5("{#ZE_GROUP_REDTEMP}", String(grp.redTemp_L1) + "%", String(grp.redTemp_L2) + "%", String(grp.redTemp_L3) + "%", String(grp.redTemp_Sum) + "%"),
+                    row5("{#ZE_GROUP_U}", String(grp.U_L1) + "V", String(grp.U_L2) + "V", String(grp.U_L3) + "V", String(grp.U_Sum) + "V"),
+                    row5("{#ZE_GROUP_REDU}", String(grp.redU_L1) + "%", String(grp.redU_L2) + "%", String(grp.redU_L3) + "%", String(grp.redU_Sum) + "%")
+                )
+
+                //lines.push(
+                    //ml("div", { class: "row my-3 line" }, [
                         // ml("div", {class: "col-3"}, ml("input", {id: "battSwitch"+grp.id, "data-grpid": String(grp.id), "data-status": String(grp.battSwitch), type: "button",  value: (grp.battSwitch ? "{#BTN_ON}" : "{#BTN_OFF}"), onclick: function() {
                         //         getAjax("/api/ctrl", (o) => {
                         //             if(o.success) {
@@ -99,8 +109,8 @@ Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
                         //         }));
                         //     }
                         // }))
-                    ])
-                )
+                    //])
+                //)
                 i++
             }
 
