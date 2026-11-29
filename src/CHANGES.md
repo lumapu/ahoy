@@ -1,7 +1,7 @@
 # Development Changes
 
 ## 0.8.157 - 2026-11-29
-* **major changes: new SunSpec / Modbus TCP module (e.g. Victron Cerbo GX), fewer out of memory issues and reboots on ESP8266, more stable web UI**
+* **major changes: new SunSpec / Modbus TCP module (e.g. Victron Cerbo GX), add API Streaming for fewer out of memory issues and reboots on ESP8266, more stable web UI**
 * added SunSpec read-only Modbus TCP server (e.g. Victron Cerbo GX), optional with `ENABLE_SUNSPEC`, see `manual/sunspec.md`
 * added SunSpec test client `tools/sunspec_read.py` and host test `tools/sunspec_host`
 * web UI: menu is defined centrally and stays complete if an API request fails
