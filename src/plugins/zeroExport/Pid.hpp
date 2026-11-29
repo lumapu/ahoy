@@ -16,13 +16,16 @@ class Pid {
     private:
         static constexpr TickType_t MutexTimeoutGet = 100; // ms
         static constexpr TickType_t MutexTimeoutSet = 50;  // ms
+        static constexpr int32_t EsumMax            = 16000;
+        static constexpr int32_t Ymin               = 5;
+        static constexpr int32_t Ymax               = 16000;
 
     public:
         Pid();
         ~Pid() = default;
 
         void setup(int32_t w, int32_t wTol, uint8_t Kp, uint8_t Ki, uint8_t Kd);
-        void loop(); // uint64_t Tsp, int32_t x, int32_t yMin, int32_t yMax
+        void loop();
 
         void setX(int32_t x = 0);
 
@@ -41,9 +44,6 @@ class Pid {
         uint8_t Kd;
         unsigned long Ta;
         unsigned long LastTsp;
-        // int32_t Yp;
-        // int32_t Yi;
-        // int32_t Yd;
         int32_t Y;
 
         SemaphoreHandle_t mutex;
