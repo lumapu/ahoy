@@ -16,8 +16,8 @@ Do one of the following, then build and flash:
   local and not tracked by git.
 
 The build script also picks up the define from these two files. When it is set,
-the web UI shows the settings section. The firmware then lists the module
-letter `U` in System → build options.
+the web UI shows the settings section. The firmware then lists `-SunSpec`
+in System → build options.
 
 ### Optional models (compile time)
 
@@ -31,7 +31,13 @@ can be added with a define in the same place as `ENABLE_SUNSPEC`:
 | `SUNSPEC_MODEL_160` | 160 multiple MPPT | Current, voltage, power and yield of each PV input (separate mode only) | up to 130 registers |
 
 The register buffer is sized to the enabled models (124, 152 or 282
-registers). Measured sizes are in `doc/sunspec-plan-results.md`.
+registers).
+
+Measured build growth with `ENABLE_SUNSPEC` (2026-11-23): about +1.3 kB
+RAM on ESP32, +1.4 kB on ESP8266, and +8 to +9 kB flash. The
+`esp32-wroom32-prometheus` and `esp32-wroom32-prometheus-de` envs no longer fit
+into the app partition with the module enabled (flash overflow by 109 B and
+1333 B).
 
 Resources (static, without clients, minimal build): about 1.1 kB RAM and 8 kB flash on ESP8266. Each connected client
 uses about 0.3 kB of heap.

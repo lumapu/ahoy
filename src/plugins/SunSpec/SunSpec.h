@@ -21,7 +21,7 @@
 // HMT is included) the combined device is a three phase device (Model 103)
 // with per phase current and voltage.
 //
-// See doc/sunspec.md for details. Only compiled with ENABLE_SUNSPEC.
+// See manual/sunspec.md for details. Only compiled with ENABLE_SUNSPEC.
 //-----------------------------------------------------------------------------
 
 #ifndef __SUNSPEC_H__
