@@ -1,45 +1,41 @@
 Import("env")
+import atexit
 import os
 import subprocess
 
 PATCHES = ["history.patch"]
+project_dir = env.subst("$PROJECT_DIR")
+applied = []
 
-def run_git_apply(patch_name, reverse=False):
-    project_dir = env.subst("$PROJECT_DIR")
-    patch_file = os.path.join(project_dir, "../patches", patch_name)
+def git_apply(patch_file, *args):
+    return subprocess.run(["git", "apply", *args, patch_file],
+                          cwd=project_dir, capture_output=True, text=True)
 
+# Revert at process exit: runs after every build of this env, also when the
+# build was up to date, failed or was aborted. Only reverts what was applied here.
+def revert_patches():
+    while applied:
+        patch_file = applied.pop()
+        name = os.path.basename(patch_file)
+        res = git_apply(patch_file, "--reverse")
+        if res.returncode == 0:
+            print(f"[PATCH] Reverted: {name}")
+        else:
+            print(f"[PATCH] Failed (revert) {name}:\n{res.stderr}")
+
+atexit.register(revert_patches)
+
+for name in PATCHES:
+    patch_file = os.path.join(project_dir, "../patches", name)
     if not os.path.exists(patch_file):
         print(f"[PATCH] File not found: {patch_file}")
         env.Exit(1)
-
-    # Check if already in target state (applied if reverse=False, reverted if reverse=True)
-    check_args = ["git", "apply", "--check", patch_file]
-    if not reverse:
-        check_args.insert(2, "--reverse")
-
-    if subprocess.run(check_args, cwd=project_dir, capture_output=True).returncode == 0:
-        return
-
-    # Apply or revert
-    apply_args = ["git", "apply", patch_file]
-    if reverse:
-        apply_args.insert(2, "--reverse")
-
-    res = subprocess.run(apply_args, cwd=project_dir, capture_output=True, text=True)
-    if res.returncode == 0:
-        action = "Reverted" if reverse else "Applied"
-        print(f"[PATCH] {action}: {patch_name}")
-    else:
-        print(f"[PATCH] Failed ({'revert' if reverse else 'apply'}) {patch_name}:\n{res.stderr}")
+    if git_apply(patch_file, "--check", "--reverse").returncode == 0:
+        print(f"[PATCH] Already present, left untouched: {name}")
+        continue
+    res = git_apply(patch_file)
+    if res.returncode != 0:
+        print(f"[PATCH] Failed (apply) {name}:\n{res.stderr}")
         env.Exit(1)
-
-# 1. Apply immediately (runs in pre-phase)
-for p in PATCHES:
-    run_git_apply(p, reverse=False)
-
-# 2. Revert automatically after build finishes
-def revert_patches(source, target, env):
-    for p in reversed(PATCHES):
-        run_git_apply(p, reverse=True)
-
-env.AddPostAction("buildprog", revert_patches)
+    applied.append(patch_file)
+    print(f"[PATCH] Applied: {name}")
