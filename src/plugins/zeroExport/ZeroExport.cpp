@@ -220,13 +220,13 @@ uint32_t ZeroExport::loop() {
                                               zeCfg.id, (uint8_t)zeCfg.state, zeCfgInv->id);
                                 }
                             }
+                            return true; // continue loopThroughInverters
                         }
-                        return true; // continue loopThroughInverters
                     }
 
                     if (!iv->checkProducing()) {
-                        Log.info(DebugPrint::Function::ZeroExport, "loop() cfg(%d) inv(%d) iv() checkProducing",
-                                 zeCfg.id, zeCfgInv->id);
+                        Log.debug(DebugPrint::Function::ZeroExport, "loop() cfg(%d) inv(%d) iv() checkProducing",
+                                  zeCfg.id, zeCfgInv->id);
                         return true; // continue loopThroughInverters
                     }
 
@@ -251,7 +251,6 @@ uint32_t ZeroExport::loop() {
                         // zeCfgInv->limitProzent = 100 / zeCfgInv->MaxPower * max;
                         zeCfgInv->limitProzent = 100;
                     }
-                    zeCfg.pid[(uint8_t)zeCfgInv->invPmTarget].setY(y);
     #ifdef ENABLE_PLUGIN_ZEROEXPORT_DIAGNOSTICS
                     Log.info(DebugPrint::Function::ZeroExport,
                              "loop(): cfg: %d, invId: %d, limit: %d, limitNew: %d, y: %d", zeCfg.id, zeCfgInv->id,
@@ -281,6 +280,8 @@ uint32_t ZeroExport::loop() {
                             zeCfg.id, (uint8_t)zeCfg.state, zeCfgInv->id,
                             static_cast<uint16_t>(std::round(zeCfgInv->limitNew)));
                     }
+
+                    zeCfg.pid[(uint8_t)zeCfgInv->invPmTarget].setY(y);
 
                     if (y < zeCfg.powerTolerance)
                         return false; // break loopThroughInverters, work is done
@@ -333,13 +334,13 @@ uint32_t ZeroExport::loop() {
                                               zeCfg.id, (uint8_t)zeCfg.state, zeCfgInv->id);
                                 }
                             }
+                            return true; // continue loopThroughInverters
                         }
-                        return true; // continue loopThroughInverters
                     }
 
                     if (!iv->checkProducing()) {
-                        Log.info(DebugPrint::Function::ZeroExport, "loop() cfg(%d) inv(%d) iv() checkProducing",
-                                 zeCfg.id, zeCfgInv->id);
+                        Log.debug(DebugPrint::Function::ZeroExport, "loop() cfg(%d) inv(%d) iv() checkProducing",
+                                  zeCfg.id, zeCfgInv->id);
                         return true; // continue loopThroughInverters
                     }
 
@@ -360,7 +361,6 @@ uint32_t ZeroExport::loop() {
                         // zeCfgInv->limitProzent = 100 / zeCfgInv->MaxPower * min;
                         zeCfgInv->limitProzent = 0;
                     }
-                    zeCfg.pid[(uint8_t)zeCfgInv->invPmTarget].setY(y);
     #ifdef ENABLE_PLUGIN_ZEROEXPORT_DIAGNOSTICS
                     Log.info(DebugPrint::Function::ZeroExport,
                              "loop(): cfg: %d, invId: %d, limit: %d, limitNew: %d, y: %d", zeCfg.id, zeCfgInv->id,
@@ -390,6 +390,8 @@ uint32_t ZeroExport::loop() {
                             zeCfg.id, (uint8_t)zeCfg.state, zeCfgInv->id,
                             static_cast<uint16_t>(std::round(zeCfgInv->limitNew)));
                     }
+
+                    zeCfg.pid[(uint8_t)zeCfgInv->invPmTarget].setY(y);
 
                     if (y > -zeCfg.powerTolerance)
                         return false; // break loopThroughInverters, work is done
@@ -667,7 +669,7 @@ void ZeroExport::eventInverterDataUpdate(const uint8_t index, const AhoyLib::Inv
                 case AhoyLib::InverterField::ActivePowerControl:
                     //                     // zeCfgInv->limitProzent = (uint16_t)point.value;
                     Log.debug(DebugPrint::Function::ZeroExport,
-                              "eventInverterDataUpdate(): cfg(%d) inv(%d) limitProzent(%d %)", zeCfg.id, zeCfgInv->id,
+                              "eventInverterDataUpdate(): cfg(%d) inv(%d) limitProzent(%d %%)", zeCfg.id, zeCfgInv->id,
                               zeCfgInv->limitProzent);
                     //                     // if (zeCfgInv->MaxPower > 0) {
                     //                     //     zeCfgInv->limit =
