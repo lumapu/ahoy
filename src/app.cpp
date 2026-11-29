@@ -488,10 +488,6 @@ void app::resetSystem(void) {
         "P"
     #endif
 
-    #ifdef ENABLE_MQTT
-        "M"
-    #endif
-
     #ifdef PLUGIN_DISPLAY
         "D"
     #endif
@@ -500,16 +496,20 @@ void app::resetSystem(void) {
         "H"
     #endif
 
-    #ifdef ENABLE_SUNSPEC
-        "S"
-    #endif
-
     #ifdef AP_ONLY
         "A"
     #endif
 
     #ifdef ENABLE_SYSLOG
         "Y"
+    #endif
+
+    #ifdef ENABLE_MQTT
+        "-Mqtt"
+    #endif
+
+    #ifdef ENABLE_SUNSPEC
+        "-SunSpec"
     #endif
 
     #ifdef ENABLE_SIMULATOR

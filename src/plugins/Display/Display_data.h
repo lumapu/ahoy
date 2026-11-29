@@ -5,6 +5,7 @@
 
 struct DisplayData {
     const char *version=nullptr;
+    const char *website=nullptr; // boot screen: website or repository of a fork build
     float totalPower=0.0f;      // indicate current power (W)
     float totalYieldDay=0.0f;   // indicate day yield (Wh)
     float totalYieldTotal=0.0f; // indicate total yield (kWh)

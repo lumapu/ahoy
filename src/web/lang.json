@@ -1339,6 +1339,11 @@
                     "de": "Wenn du Fehler feststellst solltest du die aktuelle Releaseversion verwenden"
                 },
                 {
+                    "token": "CUSTOM_BUILD",
+                    "en": "Custom build (not an official release)",
+                    "de": "Eigener Build (kein offizielles Release)"
+                },
+                {
                     "token": "RELEASE_INSTALLED",
                     "en": "You are using the current stable release",
                     "de": "Du verwendest das aktuelle Release"

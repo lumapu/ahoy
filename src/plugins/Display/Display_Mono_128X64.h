@@ -63,7 +63,7 @@ class DisplayMono128X64 : public DisplayMono {
                 initPowerGraph(mDispWidth - 22 - widthShrink, mLineYOffsets[graph_last_line] - mLineYOffsets[graph_first_line - 1] - 2);
 
             printText("Ahoy!", l_Ahoy, 0xff);
-            printText("ahoydtu.de", l_Website, 0xff);
+            printText(mDisplayData->website, l_Website, 0xff);
             printText(mDisplayData->version, l_Version, 0xff);
             mDisplay->sendBuffer();
         }
@@ -258,7 +258,7 @@ class DisplayMono128X64 : public DisplayMono {
             uint8_t dispX;
             setLineFont(line);
             if (0xff == col)
-                dispX = (mDispWidth - mDisplay->getStrWidth(text)) / 2;  // center text
+                dispX = (mDisplay->getStrWidth(text) < mDispWidth) ? (mDispWidth - mDisplay->getStrWidth(text)) / 2 : 0;  // center text, too wide: left aligned
             else
                 dispX = col;
             dispX += mPixelshift;

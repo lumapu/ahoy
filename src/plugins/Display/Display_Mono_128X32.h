@@ -21,7 +21,7 @@ class DisplayMono128X32 : public DisplayMono {
             monoInit(new U8G2_SSD1306_128X32_UNIVISION_F_HW_I2C(rot, 0xff, mCfg->disp_clk, mCfg->disp_data), displayData);
             calcLinePositions();
             printText("Ahoy!", 0);
-            printText("ahoydtu.de", 2);
+            printText(mDisplayData->website, 2);
             printText(mDisplayData->version, 3);
             mDisplay->sendBuffer();
         }

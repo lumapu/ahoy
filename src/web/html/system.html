@@ -41,8 +41,9 @@
                     tr("{#DEVICE_NAME}", obj.device_name),
                     tr("{#UPTIME}", parseUptime(obj.generic.ts_uptime)),
                     tr("{#REBOOT_REASON}", obj.chip.reboot_reason),
-                    tr("{#ENVIRONMENT}", obj.generic.env + " ({#BUILD_OPTIONS}: " + obj.generic.modules + ")"),
+                    tr("{#ENVIRONMENT}", obj.generic.env + "<br>({#BUILD_OPTIONS}: " + obj.generic.modules + ")"),
                     tr("Version", obj.generic.version + " - " + obj.generic.build),
+                    tr("Build", [obj.generic.repo, obj.generic.branch, (obj.generic.tag != "") ? "tag " + obj.generic.tag : "", obj.generic.build_time].filter(x => x).join(" &middot; ")),
                     tr("Chip", "CPU: " + obj.chip.cpu_freq + "MHz, " + obj.chip.cores + " Core(s)"),
                     tr("Chip Model", obj.chip.model)
                     /*IF_ESP32*/

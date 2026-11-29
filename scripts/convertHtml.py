@@ -14,6 +14,10 @@ Import("env")
 build_flags = []
 
 import htmlPreprocessorDefines as prepro
+import gitInfo
+from html import escape
+
+git_info = gitInfo.getGitInfo() # once, before chdir to web/html
 
 def getFlagsOfEnv(env):
     config = configparser.ConfigParser()
@@ -178,7 +182,13 @@ def htmlParts(file, header, nav, footer, versionPath, lang):
 
     #placeholders
     version = readVersion(versionPath);
-    link = '<a target="_blank" href="https://github.com/lumapu/ahoy/commits/' + get_git_sha() + '">GIT SHA: ' + get_git_sha() + ' :: ' + version + '</a>'
+    # build info: fork/repository, branch/tag, commit and build time
+    gi = git_info
+    buildInfo = " &middot; ".join(escape(x) for x in [version, gi["repo"], gitInfo.refText(gi), gi["sha"], gi["build_time"]] if x != "")
+    if gi["commit_url"] != "":
+        link = '<a target="_blank" href="' + escape(gi["commit_url"]) + '">' + buildInfo + '</a>'
+    else:
+        link = buildInfo
     p = ""
     for line in linesMod:
         p += line
@@ -187,6 +197,17 @@ def htmlParts(file, header, nav, footer, versionPath, lang):
     p = p.replace("{#VERSION}", version)
     p = p.replace("{#VERSION_FULL}", readVersionFull(versionPath))
     p = p.replace("{#VERSION_GIT}", link)
+    p = p.replace("{#BUILD_INFO}", buildInfo)
+    # footer: link to the repository, for forks also to the parent project
+    upstreamLnk = '<li><a href="https://github.com/' + gitInfo.UPSTREAM + '" target="_blank">'
+    if gi["upstream"] or gi["url"] == "":
+        gitLinks = upstreamLnk + 'Github</a></li>'
+    else:
+        # one line: the footer has no space for another one
+        gitLinks = '<li><a href="' + escape(gi["url"]) + '" target="_blank">Github ' + escape(gi["repo"]) + '</a>'
+        gitLinks += ' (<a href="https://github.com/' + gitInfo.UPSTREAM + '" target="_blank">Upstream ' + gitInfo.UPSTREAM + '</a>)</li>'
+    p = p.replace("{#GIT_LINKS}", gitLinks)
+    p = p.replace("{#GIT_UPSTREAM}", "true" if gi["upstream"] else "false")
 
     p = translate(file, p, lang)
     p = translate("general", p, lang) # menu / header / footer
@@ -276,6 +297,23 @@ def convert2Header(inFile, versionPath, lang):
     f.close()
 
 
+# build info for the firmware (REST API), same values as in the web pages
+def writeBuildInfo(path):
+    def cstr(v):
+        return '"' + v.replace("\\", "\\\\").replace('"', '\\"') + '"'
+    gi = git_info
+    with open(path, "w") as f:
+        f.write("#ifndef __BUILDINFO_H__\n#define __BUILDINFO_H__\n")
+        f.write("#define AUTO_GIT_REPO "     + cstr(gi["repo"]) + "\n")
+        f.write("#define AUTO_GIT_REPO_URL " + cstr(gi["url"]) + "\n")
+        f.write("#define AUTO_GIT_BRANCH "   + cstr(gi["branch"]) + "\n")
+        f.write("#define AUTO_GIT_TAG "      + cstr(gi["tag"]) + "\n")
+        f.write("#define AUTO_GIT_UPSTREAM " + ("true" if gi["upstream"] else "false") + "\n")
+        # short form for displays: '*' marks uncommitted changes
+        f.write("#define AUTO_GIT_SHA_SHORT " + cstr(gi["sha_plain"] + ("*" if gi["sha"] != gi["sha_plain"] else "")) + "\n")
+        f.write("#define AUTO_BUILD_TIME "   + cstr(gi["build_time"]) + "\n")
+        f.write("#endif /*__BUILDINFO_H__*/\n")
+
 def main():
     get_build_flags()
 
@@ -306,6 +344,8 @@ def main():
     if env['PIOENV'][-3:] == "-de":
         lang = "de"
 
+
+    writeBuildInfo("h/buildinfo.h")
 
     # go throw the array
     for val in files_grabbed:

@@ -490,8 +490,8 @@ class app : public IApp, public ah::Scheduler {
         CmtRadio<> mCmtRadio;
         #endif
 
-        char mVersion[12];
-        char mVersionModules[12];
+        char mVersion[32];
+        char mVersionModules[32];
         settings mSettings;
         settings_t *mConfig = nullptr;
         bool mSavePending = false;

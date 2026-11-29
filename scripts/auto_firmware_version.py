@@ -5,23 +5,13 @@
 
 Import("env")
 
-try:
-    from dulwich import porcelain
-except ModuleNotFoundError:
-    env.Execute('"$PYTHONEXE" -m pip install dulwich')
-    from dulwich import porcelain
-
-from dulwich import porcelain
+import gitInfo
 
 def get_firmware_specifier_build_flag():
-    try:
-        build_version = porcelain.describe('../')  # refers to the repository root dir
-    except:
-        build_version = "g0000000"
-
-    build_flag = "-D AUTO_GIT_HASH=\\\"" + build_version[1:] + "\\\" "
+    info = gitInfo.getGitInfo()
+    build_flag = "-D AUTO_GIT_HASH=\\\"" + info["sha"] + "\\\" "
     build_flag += "-DENV_NAME=\\\"" + env["PIOENV"] + "\\\" ";
-    print ("Firmware Revision: " + build_version)
+    print ("Firmware Revision: " + info["repo"] + " " + gitInfo.refText(info) + " " + info["sha"])
     return (build_flag)
 
 env.Append(

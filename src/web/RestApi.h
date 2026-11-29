@@ -11,6 +11,7 @@
 #include "../hm/hmSystem.h"
 #include "../utils/helper.h"
 #include "lang.h"
+#include "html/h/buildinfo.h"
 #include <new>
 #include "AsyncJson.h"
 #include "ESPAsyncWebServer.h"
@@ -942,6 +943,12 @@ class RestApi {
             obj[F("version")]     = String(mApp->getVersion());
             obj[F("modules")]     = String(mApp->getVersionModules());
             obj[F("build")]       = String(AUTO_GIT_HASH);
+            obj[F("repo")]        = F(AUTO_GIT_REPO);
+            obj[F("repo_url")]    = F(AUTO_GIT_REPO_URL);
+            obj[F("branch")]      = F(AUTO_GIT_BRANCH);
+            obj[F("tag")]         = F(AUTO_GIT_TAG);
+            obj[F("upstream")]    = AUTO_GIT_UPSTREAM;
+            obj[F("build_time")]  = F(AUTO_BUILD_TIME);
             obj[F("env")]         = String(ENV_NAME);
             obj[F("host")]        = mConfig->sys.deviceName;
             obj[F("menu_prot")]   = mApp->isProtected(request->client()->remoteIP().toString().c_str(), "", true);
