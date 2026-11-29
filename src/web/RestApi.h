@@ -394,6 +394,11 @@ class RestApi {
                     #if defined(PLUGIN_DISPLAY)
                     getDisplay(obj.createNestedObject(F("display")));
                     #endif
+                    break;
+                case 10:
+                    #if defined(ENABLE_SUNSPEC)
+                    getSunSpec(obj.createNestedObject(F("sunspec")));
+                    #endif
                     part.post = "}"; // end of answer
                     break;
                 default: return false;

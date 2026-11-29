@@ -32,6 +32,6 @@ for FLAGS in "" "-DSUNSPEC_MODEL_120 -DSUNSPEC_MODEL_160"; do
     echo "--- combined, HM-800 on L1 + HMS on L2 ---"
     run 0 "" 2ph
     echo "--- separate ---"
-    run 1 "" "" --scan 1-4
+    run 1 "" "" --scan 120-135
 done
 rm -rf "$B"

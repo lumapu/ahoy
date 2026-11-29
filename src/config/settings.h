@@ -225,11 +225,14 @@ typedef struct {
 #else
     #define SUNSPEC_MAX_CLIENTS     2
 #endif
+// base unit id: separate mode uses base ... base + MAX_NUM_INVERTERS - 1
+#define SUNSPEC_UNIT_ID_DEF     126
+#define SUNSPEC_UNIT_ID_MAX     (248 - MAX_NUM_INVERTERS)
 typedef struct {
     bool enabled;
     uint16_t port;
     uint8_t mode;       // 0: combined (system total), 1: separate (one device per inverter)
-    uint8_t unitId;     // unit id of combined device
+    uint8_t unitId;     // base unit id (combined: base, separate: base + inverter number)
     uint8_t maxClients;
     char allow[SUNSPEC_ALLOW_LEN]; // comma separated IPs / networks, empty: all
 } cfgSunSpec_t;
@@ -542,7 +545,7 @@ class settings {
             mCfg.plugin.sunspec.enabled    = false;
             mCfg.plugin.sunspec.port       = 502;
             mCfg.plugin.sunspec.mode       = 0;   // combined
-            mCfg.plugin.sunspec.unitId     = 126;
+            mCfg.plugin.sunspec.unitId     = SUNSPEC_UNIT_ID_DEF;
             mCfg.plugin.sunspec.maxClients = 2;
             mCfg.plugin.sunspec.allow[0]   = '\0';
             #endif

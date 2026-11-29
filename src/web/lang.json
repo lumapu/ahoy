@@ -715,8 +715,13 @@
                 },
                 {
                     "token": "SUNSPEC_UNIT_ID",
-                    "en": "Unit ID (combined mode)",
-                    "de": "Unit ID (kombinierter Modus)"
+                    "en": "Unit ID",
+                    "de": "Unit ID"
+                },
+                {
+                    "token": "SUNSPEC_UNIT_HELP",
+                    "en": "Default 126 (expected by Victron GX). Combined: this ID. Separate: ID + inverter number (126, 127, ...).",
+                    "de": "Standard 126 (erwartet von Victron GX). Kombiniert: diese ID. Getrennt: ID + Wechselrichter-Nummer (126, 127, ...)."
                 },
                 {
                     "token": "SUNSPEC_MAX_CLIENTS",
@@ -730,8 +735,8 @@
                 },
                 {
                     "token": "SUNSPEC_NOTE",
-                    "en": "Read only. Separate mode: unit ID = inverter number + 1. Changes require a reboot.",
-                    "de": "Nur lesend. Getrennter Modus: Unit ID = Wechselrichter-Nummer + 1. &Auml;nderungen erfordern einen Neustart."
+                    "en": "Read only. Changes require a reboot.",
+                    "de": "Nur lesend. &Auml;nderungen erfordern einen Neustart."
                 },
                 {
                     "token": "INV_SUNSPEC_PHASE",

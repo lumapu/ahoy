@@ -279,7 +279,8 @@
                             </div>
                             <div class="row mb-3">
                                 <div class="col-12 col-sm-3 my-2">{#SUNSPEC_UNIT_ID}</div>
-                                <div class="col-12 col-sm-9"><input type="number" name="ssUnit" min="1" max="247"/></div>
+                                <div class="col-12 col-sm-9"><input type="number" name="ssUnit" min="1" max="247" value="126" placeholder="126"/>
+                                    <p class="des" id="ssUnitHelp">{#SUNSPEC_UNIT_HELP}</p></div>
                             </div>
                             <div class="row mb-3">
                                 <div class="col-12 col-sm-3 my-2">{#SUNSPEC_MAX_CLIENTS}</div>
@@ -789,6 +790,10 @@
 
             function parseIv(obj) {
                 maxInv = obj["max_num_inverters"];
+                /*IF_ENABLE_SUNSPEC*/
+                // separate mode: base + inverter number must stay <= 247
+                document.getElementsByName("ssUnit")[0].max = 248 - maxInv;
+                /*ENDIF_ENABLE_SUNSPEC*/
                 var lines = [];
                 lines.push(ml("tr", {}, [
                     ml("th", {style: "width: 10%; text-align: center;"}, ""),
@@ -1069,6 +1074,8 @@
 
             /*IF_ENABLE_SUNSPEC*/
             function parseSunSpec(obj) {
+                if(undefined === obj)
+                    return;
                 document.getElementsByName("ssEn")[0].checked = obj.en;
                 document.getElementsByName("ssMode")[0].value = obj.mode;
                 document.getElementsByName("ssPort")[0].value = obj.port;

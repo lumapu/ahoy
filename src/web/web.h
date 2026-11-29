@@ -659,7 +659,7 @@ class Web {
             mConfig->plugin.sunspec.mode = (request->arg("ssMode").toInt() == 1) ? 1 : 0;
             if (request->arg("ssUnit") != "") {
                 int unit = request->arg("ssUnit").toInt();
-                if ((unit >= 1) && (unit <= 247))
+                if ((unit >= 1) && (unit <= SUNSPEC_UNIT_ID_MAX))
                     mConfig->plugin.sunspec.unitId = unit;
             }
             if (request->arg("ssMaxCl") != "") {

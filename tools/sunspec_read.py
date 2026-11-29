@@ -11,7 +11,7 @@
 #
 # examples:
 #   python3 sunspec_read.py 192.168.1.50                  # unit 126 (combined)
-#   python3 sunspec_read.py 192.168.1.50 --scan 1-32      # separate mode
+#   python3 sunspec_read.py 192.168.1.50 --scan 126-129  # separate mode
 #   python3 sunspec_read.py 192.168.1.50 --negative       # exception tests
 # -----------------------------------------------------------------------------
 
@@ -225,7 +225,7 @@ def main():
     ap.add_argument("host")
     ap.add_argument("--port", type=int, default=502)
     ap.add_argument("--unit", type=int, default=126)
-    ap.add_argument("--scan", help="scan unit ids, e.g. 1-32 (separate mode)")
+    ap.add_argument("--scan", help="scan unit ids, e.g. 126-129 (separate mode)")
     ap.add_argument("--fc", type=int, default=3, choices=[3, 4])
     ap.add_argument("--negative", action="store_true", help="run exception tests")
     ap.add_argument("--timeout", type=float, default=3.0)

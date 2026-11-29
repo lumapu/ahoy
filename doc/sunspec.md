@@ -45,7 +45,7 @@ Settings → **SunSpec / Modbus TCP**:
 | Enable SunSpec Modbus TCP server | off | Starts the server once the network is up |
 | Mode | Combined | **Combined**: one device with the totals of the whole system. **Separate**: one device per inverter |
 | Port | 502 | TCP port |
-| Unit ID (combined mode) | 126 | Modbus unit ID of the combined device (1-247) |
+| Unit ID | 126 | Base Modbus unit ID of both modes, see [Modes and unit IDs](#modes-and-unit-ids). Max. 248 - number of inverter slots (ESP8266: 244) |
 | Max. connections | 2 | Simultaneous clients (ESP8266: 1-2, ESP32: 1-4). Extra connections are closed. ESP8266 has only 5 TCP connections for web UI, MQTT and Modbus |
 | Allowed clients | empty (all) | Up to 4 entries, IP or network in CIDR form, comma separated, e.g. `192.168.1.10, 192.168.2.0/24` |
 
@@ -91,7 +91,7 @@ Cerbo then detects the device again.
 | Mode | Unit IDs that answer | Content |
 |---|---|---|
 | Combined | `Unit ID` setting (default 126) | Totals of all included inverters |
-| Separate | inverter number + 1 (first inverter in the list = 1) | One device per included inverter |
+| Separate | `Unit ID` + inverter number (first inverter in the list = 126) | One device per included inverter |
 
 Any other unit ID gets Modbus exception `0x0B` (gateway target failed). In
 separate mode the combined device does not exist, so the values are never
@@ -224,9 +224,9 @@ has **not been tested on a real Cerbo yet**.
   [Phases](#phases).
 - **Separate mode**: the Cerbo only probes other unit IDs when they are listed
   as `port:unit` pairs in its `ModbusAlternates` setting (e.g.
-  `502:1,502:2,502:3`). Also, on one IP address it adds only one new device per
-  scan. How many inverters finally appear, and after how long, still has to be
-  tested.
+  `502:127,502:128`); the first inverter on 126 is found without it. Also,
+  on one IP address it adds only one new device per scan. How many
+  inverters finally appear, and after how long, still has to be tested.
 
 ## Security
 
@@ -236,7 +236,7 @@ network. Do not forward the port to the internet.
 
 ## Testing
 
-- `tools/sunspec_read.py <ip> [--unit 126] [--scan 1-32] [--negative]` reads
+- `tools/sunspec_read.py <ip> [--unit 126] [--scan 126-157] [--negative]` reads
   and checks the model chain the same way the Cerbo does. It needs only the
   Python 3 standard library.
 - `tools/sunspec_host/run.sh` compiles the module on a Linux PC with stubs

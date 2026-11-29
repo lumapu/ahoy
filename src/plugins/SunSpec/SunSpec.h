@@ -4,10 +4,11 @@
 //-----------------------------------------------------------------------------
 // SunSpec (read-only) over Modbus TCP
 //
-// Combined mode: one SunSpec device (unit id configurable, default 126)
+// The unit id setting (default 126) is the base unit id of both modes:
+// Combined mode: one SunSpec device (unit id = base)
 //                which holds the sum of all SunSpec enabled inverters
 // Separate mode: one SunSpec device per SunSpec enabled inverter,
-//                unit id = inverter slot + 1 (1 ... MAX_NUM_INVERTERS)
+//                unit id = base + inverter number (first inverter = base)
 //
 // Register map of each device starts at 40000:
 //   "SunS", Model 1 (common), Model 101 / 103 (inverter), end model
@@ -122,9 +123,9 @@ class SunSpec {
             uint16_t len = 0;
 
             if(SUNSPEC_MODE_SEPARATE == mCfg->mode) {
-                if((0 == unitId) || (unitId > MAX_NUM_INVERTERS))
+                if((unitId < mCfg->unitId) || ((unitId - mCfg->unitId) >= MAX_NUM_INVERTERS))
                     return MB_EX_GW_TARGET_FAILED;
-                Inverter<> *iv = mSys->getInverterByPos(unitId - 1);
+                Inverter<> *iv = mSys->getInverterByPos(unitId - mCfg->unitId);
                 if(!isIncluded(iv))
                     return MB_EX_GW_TARGET_FAILED;
                 len = buildInverterMap(iv);
@@ -514,7 +515,7 @@ class SunSpec {
             readAc(iv, &d);
 
             uint16_t pos = putHeader();
-            pos = putCommon(pos, "Hoymiles", model, iv->config->name, vr, sn, iv->id + 1);
+            pos = putCommon(pos, "Hoymiles", model, iv->config->name, vr, sn, mCfg->unitId + iv->id);
             pos = putInverter(pos, &d);
             #if defined(SUNSPEC_MODEL_120)
             pos = putNameplate(pos, (float)iv->getMaxPower());
