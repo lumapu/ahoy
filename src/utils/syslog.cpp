@@ -23,13 +23,14 @@ void DbgSyslog::setup(settings_t *config) {
 //-----------------------------------------------------------------------------
 void DbgSyslog::syslogCb (String msg)
 {
-    if (!mSyslogIP.isSet()) {
+    // 0: not resolved yet (IPAddress::isSet() is not available on ESP32)
+    if (static_cast<uint32_t>(mSyslogIP) == 0) {
         //  use WiFi.hostByName to  DNS lookup for IPAddress of syslog server
         if (WiFi.status() == WL_CONNECTED) {
             WiFi.hostByName(SYSLOG_HOST,mSyslogIP);
         }
     }
-    if (!mSyslogIP.isSet()) {
+    if (static_cast<uint32_t>(mSyslogIP) == 0) {
         return;
     }
     uint16_t msgLength = msg.length();
@@ -69,13 +70,16 @@ void DbgSyslog::syslogCb (String msg)
             int packetStart = 0;
             int packetSize = 122; // syslog payload depends also on hostname and app
             if (isEolFound) {
-                mSyslogBuffer[mSyslogBufFill-2]=0; // skip \r\n
+                mSyslogBufFill -= 2; // skip \r\n
+                mSyslogBuffer[mSyslogBufFill] = 0;
             }
             while(packetStart < mSyslogBufFill) {
-                char saveChar = mSyslogBuffer[packetStart+packetSize];
-                mSyslogBuffer[packetStart+packetSize] = 0;
+                // the last chunk ends with the buffer content, not behind the buffer
+                int packetEnd = std::min<int>(packetStart + packetSize, mSyslogBufFill);
+                char saveChar = mSyslogBuffer[packetEnd];
+                mSyslogBuffer[packetEnd] = 0;
                 log(mConfig->sys.deviceName,SYSLOG_FACILITY, mSyslogSeverity, &mSyslogBuffer[packetStart]);
-                mSyslogBuffer[packetStart+packetSize] = saveChar;
+                mSyslogBuffer[packetEnd] = saveChar;
                 packetStart += packetSize;
             }
             mSyslogBufFill = 0;
@@ -92,7 +96,7 @@ void DbgSyslog::log(const char *hostname, uint8_t facility, uint8_t severity, ch
 
     // This is a unit8 instead of a char because that's what udp.write() wants
     uint8_t buffer[SYSLOG_MAX_PACKET_SIZE];
-    int len = snprintf(static_cast<char*>(buffer), SYSLOG_MAX_PACKET_SIZE, "<%d>%s %s: %s", priority, hostname, SYSLOG_APP, msg);
+    int len = snprintf(reinterpret_cast<char*>(buffer), SYSLOG_MAX_PACKET_SIZE, "<%d>%s %s: %s", priority, hostname, SYSLOG_APP, msg);
     //printf("syslog::log %s\n",mSyslogIP.toString().c_str());
     //printf("syslog::log %d %s\n",len,buffer);
     // Send the raw UDP packet

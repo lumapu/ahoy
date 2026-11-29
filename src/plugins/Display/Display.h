@@ -17,6 +17,7 @@
 #include "Display_Mono_64X48.h"
 #include "Display_ePaper.h"
 #include "Display_data.h"
+#include "../../web/html/h/buildinfo.h"
 
 template <class HMSYSTEM, class RADIO>
 class Display {
@@ -35,7 +36,15 @@ class Display {
             mNewPayload = false;
             mLoopCnt = 0;
 
-            mDisplayData.version = app->getVersion();  // version never changes, so only set once
+            // version never changes, so only set once
+            if(AUTO_GIT_UPSTREAM) {
+                mDisplayData.version = app->getVersion();
+                mDisplayData.website = "ahoydtu.de";
+            } else { // build from a fork: show repository and exact commit
+                snprintf(mVersion, sizeof(mVersion), "%s %s", app->getVersion(), AUTO_GIT_SHA_SHORT);
+                mDisplayData.version = mVersion;
+                mDisplayData.website = AUTO_GIT_REPO;
+            }
 
             switch (mCfg->type) {
                 case DISP_TYPE_T0_NONE:             mMono = NULL; break;                    // None
@@ -245,6 +254,7 @@ class Display {
         // private member variables
         IApp *mApp = nullptr;
         DisplayData mDisplayData;
+        char mVersion[24];
         bool mNewPayload = false;
         uint8_t mLoopCnt = 0;
         uint32_t *mUtcTs = nullptr;

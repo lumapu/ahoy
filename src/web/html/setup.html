@@ -207,6 +207,7 @@
                         </fieldset>
                     </div>
 
+                    <!--IF_ENABLE_MQTT-->
                     <button type="button" class="s_collapsible">MQTT</button>
                     <div class="s_content">
                         <fieldset class="mb-4">
@@ -257,7 +258,47 @@
                             </div>
                         </fieldset>
                     </div>
+                    <!--ENDIF_ENABLE_MQTT-->
 
+                    <!--IF_ENABLE_SUNSPEC-->
+                    <button type="button" class="s_collapsible">SunSpec / Modbus TCP</button>
+                    <div class="s_content">
+                        <fieldset class="mb-4">
+                            <legend class="des">SunSpec / Modbus TCP</legend>
+                            <div class="row mb-3">
+                                <div class="col-8 col-sm-3">{#SUNSPEC_ENABLE}</div>
+                                <div class="col-4 col-sm-9"><input type="checkbox" name="ssEn"/></div>
+                            </div>
+                            <div class="row mb-3">
+                                <div class="col-12 col-sm-3 my-2">{#SUNSPEC_MODE}</div>
+                                <div class="col-12 col-sm-9"><select name="ssMode"><option value="0">{#SUNSPEC_MODE_COMBINED}</option><option value="1">{#SUNSPEC_MODE_SEPARATE}</option></select></div>
+                            </div>
+                            <div class="row mb-3">
+                                <div class="col-12 col-sm-3 my-2">Port</div>
+                                <div class="col-12 col-sm-9"><input type="number" name="ssPort" min="1" max="65535"/></div>
+                            </div>
+                            <div class="row mb-3">
+                                <div class="col-12 col-sm-3 my-2">{#SUNSPEC_UNIT_ID}</div>
+                                <div class="col-12 col-sm-9"><input type="number" name="ssUnit" min="1" max="247" value="126" placeholder="126"/>
+                                    <p class="des" id="ssUnitHelp">{#SUNSPEC_UNIT_HELP}</p></div>
+                            </div>
+                            <div class="row mb-3">
+                                <div class="col-12 col-sm-3 my-2">{#SUNSPEC_MAX_CLIENTS}</div>
+                                <!--IF_ESP32-->
+                                <div class="col-12 col-sm-9"><input type="number" name="ssMaxCl" min="1" max="4"/></div>
+                                <!--ELSE-->
+                                <div class="col-12 col-sm-9"><input type="number" name="ssMaxCl" min="1" max="2"/></div>
+                                <!--ENDIF_ESP32-->
+                            </div>
+                            <div class="row mb-3">
+                                <div class="col-12 col-sm-3 my-2">{#SUNSPEC_ALLOW}</div>
+                                <div class="col-12 col-sm-9"><input type="text" name="ssAllow" maxlength="79" pattern="[0-9\./,; ]*" placeholder="192.168.1.10, 192.168.2.0/24"/></div>
+                            </div>
+                            <p class="des">{#SUNSPEC_NOTE}</p>
+                        </fieldset>
+                    </div>
+
+                    <!--ENDIF_ENABLE_SUNSPEC-->
                     <button type="button" class="s_collapsible">{#PINOUT_CONFIG}</button>
                     <div class="s_content">
                         <fieldset class="mb-4">
@@ -592,6 +633,7 @@
                 e.innerHTML = "{#NTP_SYNCED_AT}: " + toIsoDateStr(date) + ", {#NTP_DIFF}: " + (ts - obj["ts_now"]) + "ms";
             }
 
+            /*IF_ENABLE_MQTT*/
             function apiCbMqtt(obj) {
                 var e = document.getElementById("apiResultMqtt");
                 if(obj["success"])
@@ -599,6 +641,7 @@
                 else
                     e.innerHTML = "{#ERROR} " + obj["error"];
             }
+            /*ENDIF_ENABLE_MQTT*/
 
             function setTime() {
                 var date = new Date()
@@ -613,10 +656,12 @@
                 setTimeout(function() {getAjax('/api/index', apiCbNtp2)}, 2000)
             }
 
+            /*IF_ENABLE_MQTT*/
             function sendDiscoveryConfig() {
                 var obj = {cmd: "discovery_cfg", token: "*"}
                 getAjax("/api/setup", apiCbMqtt, "POST", JSON.stringify(obj));
             }
+            /*ENDIF_ENABLE_MQTT*/
 
             document.addEventListener('DOMContentLoaded', () => {
                 const fileInput = document.querySelector('#importFileInput');
@@ -695,10 +740,23 @@
                 var d = document.getElementById("prot_mask");
                 var a = ["Index", "{#NAV_LIVE}", "{#NAV_WEBSERIAL}", "{#NAV_SETTINGS}", "Update", "System", "{#NAV_HISTORY}"];
                 var el = [];
+                var shown = 0; // bits which have a checkbox, only these are saved
                 for(var i = 0; i < 7; i++) {
+                    /*IF_ENABLE_WEBSERIAL*/
+                    /*ELSE*/
+                    if(2 == i) // WebSerial
+                        continue
+                    /*ENDIF_ENABLE_WEBSERIAL*/
+                    /*IF_ENABLE_HISTORY*/
+                    /*ELSE*/
+                    if(6 == i) // History
+                        continue
+                    /*ENDIF_ENABLE_HISTORY*/
                     var chk = ((obj.prot_mask & (1 << i)) == (1 << i));
                     el.push(mlCb("protMask" + i, a[i], chk))
+                    shown |= (1 << i);
                 }
+                el.push(ml("input", {name: "protShown", type: "hidden", value: shown}, null));
                 d.append(...el);
             }
 
@@ -732,6 +790,10 @@
 
             function parseIv(obj) {
                 maxInv = obj["max_num_inverters"];
+                /*IF_ENABLE_SUNSPEC*/
+                // separate mode: base + inverter number must stay <= 247
+                document.getElementsByName("ssUnit")[0].max = 248 - maxInv;
+                /*ENDIF_ENABLE_SUNSPEC*/
                 var lines = [];
                 lines.push(ml("tr", {}, [
                     ml("th", {style: "width: 10%; text-align: center;"}, ""),
@@ -799,6 +861,11 @@
                 var cbDisNightCom = ml("input", {name: "disnightcom", type: "checkbox"}, null);
                 cbEn.checked = (obj.enabled);
                 cbDisNightCom.checked = (obj.disnightcom);
+                /*IF_ENABLE_SUNSPEC*/
+                var cbSunSpec = ml("input", {name: "sunspec", type: "checkbox"}, null);
+                cbSunSpec.checked = (undefined === obj.sunspec) ? true : obj.sunspec;
+                var selSsPhase = sel("ss_phase", [[0, "L1"], [1, "L2"], [2, "L3"]], (undefined === obj.ss_phase) ? 0 : obj.ss_phase);
+                /*ENDIF_ENABLE_SUNSPEC*/
 
                 var ser = ml("input", {name: "ser", class: "text", type: "text", pattern: "[0-9a-fA-F]{12}", value: obj.serial}, null);
                 var html = ml("div", {}, [
@@ -829,6 +896,16 @@
                             ml("div", {class: "col-10"}, "{#INV_PAUSE_DURING_NIGHT}"),
                             ml("div", {class: "col-2"}, cbDisNightCom)
                         ])
+                        /*IF_ENABLE_SUNSPEC*/
+                        , ml("div", {class: "row mb-3"}, [
+                            ml("div", {class: "col-10"}, "{#INV_SUNSPEC}"),
+                            ml("div", {class: "col-2"}, cbSunSpec)
+                        ]),
+                        ml("div", {class: "row mb-3"}, [
+                            ml("div", {class: "col-12 col-sm-6 my-2"}, "{#INV_SUNSPEC_PHASE}"),
+                            ml("div", {class: "col-12 col-sm-6"}, selSsPhase)
+                        ])
+                        /*ENDIF_ENABLE_SUNSPEC*/
                     ]),
                     ml("div", {class: "row mt-5"}, [
                         ml("div", {class: "col-8", id: "res"}, ""),
@@ -900,6 +977,10 @@
                         o.pa   = document.getElementsByName("cmtpa")[0].value;
                     o.freq = document.getElementsByName("freq")[0].value;
                     o.disnightcom = document.getElementsByName("disnightcom")[0].checked;
+                    /*IF_ENABLE_SUNSPEC*/
+                    o.sunspec = document.getElementsByName("sunspec")[0].checked;
+                    o.ss_phase = parseInt(document.getElementsByName("ss_phase")[0].value);
+                    /*ENDIF_ENABLE_SUNSPEC*/
                     getAjax("/api/setup", cb, "POST", JSON.stringify(o));
                 }
 
@@ -982,13 +1063,28 @@
                 }
             }
 
+            /*IF_ENABLE_MQTT*/
             function parseMqtt(obj) {
                 for(var i of [["Addr", "broker"], ["Port", "port"], ["ClientId", "clientId"], ["User", "user"], ["Pwd", "pwd"], ["Topic", "topic"], ["Interval", "interval"]])
                     document.getElementsByName("mqtt"+i[0])[0].value = obj[i[1]];
                 document.getElementsByName("mqttJson")[0].checked = obj["json"];
                 document.getElementsByName("retain")[0].checked = obj.retain
             }
+            /*ENDIF_ENABLE_MQTT*/
 
+            /*IF_ENABLE_SUNSPEC*/
+            function parseSunSpec(obj) {
+                if(undefined === obj)
+                    return;
+                document.getElementsByName("ssEn")[0].checked = obj.en;
+                document.getElementsByName("ssMode")[0].value = obj.mode;
+                document.getElementsByName("ssPort")[0].value = obj.port;
+                document.getElementsByName("ssUnit")[0].value = obj.unit;
+                document.getElementsByName("ssMaxCl")[0].value = obj.maxCl;
+                document.getElementsByName("ssAllow")[0].value = obj.allow;
+            }
+
+            /*ENDIF_ENABLE_SUNSPEC*/
             function parseNtp(obj) {
                 for(var i of [["ntpAddr", "addr"], ["ntpPort", "port"], ["ntpIntvl", "interval"]])
                     document.getElementsByName(i[0])[0].value = obj[i[1]];
@@ -1021,7 +1117,11 @@
                 /*ELSE*/
                 var pinList = esp8266pins;
                 /*ENDIF_ESP32*/
-                pins = [['led0', 'pinLed0', '{#LED_AT_LEAST_ONE_PRODUCING}'], ['led1', 'pinLed1', '{#LED_MQTT_CONNECTED}'], ['led2', 'pinLed2', '{#LED_NIGHT_TIME}']];
+                pins = [['led0', 'pinLed0', '{#LED_AT_LEAST_ONE_PRODUCING}']];
+                /*IF_ENABLE_MQTT*/
+                pins.push(['led1', 'pinLed1', '{#LED_MQTT_CONNECTED}']);
+                /*ENDIF_ENABLE_MQTT*/
+                pins.push(['led2', 'pinLed2', '{#LED_NIGHT_TIME}']);
                 for(p of pins) {
                     e.append(
                         ml("div", {class: "row mb-3"}, [
@@ -1170,7 +1270,10 @@
 
             function parseSerial(obj) {
                 var e = document.getElementById("serialCb")
-                var l = [["serEn", "show_live_data", "{#LOG_PRINT_INVERTER_DATA}"], ["serDbg", "debug", "{#LOG_SERIAL_DEBUG}"], ["priv", "priv", "{#LOG_PRIVACY_MODE}"], ["wholeTrace", "wholeTrace", "{#LOG_PRINT_TRACES}"], ["log2mqtt", "log2mqtt", "{#LOG_TO_MQTT}"]]
+                var l = [["serEn", "show_live_data", "{#LOG_PRINT_INVERTER_DATA}"], ["serDbg", "debug", "{#LOG_SERIAL_DEBUG}"], ["priv", "priv", "{#LOG_PRIVACY_MODE}"], ["wholeTrace", "wholeTrace", "{#LOG_PRINT_TRACES}"]]
+                /*IF_ENABLE_MQTT*/
+                l.push(["log2mqtt", "log2mqtt", "{#LOG_TO_MQTT}"])
+                /*ENDIF_ENABLE_MQTT*/
                 for(var i of l) {
                     var cb = ml("input", {name: i[0], type: "checkbox"}, null)
                     cb.checked = obj[i[1]]
@@ -1344,7 +1447,12 @@
                     parseGeneric(root.generic);
                     parseSys(root.system);
                     parseStaticIp(root.static_ip);
+                    /*IF_ENABLE_MQTT*/
                     parseMqtt(root.mqtt);
+                    /*ENDIF_ENABLE_MQTT*/
+                    /*IF_ENABLE_SUNSPEC*/
+                    parseSunSpec(root.sunspec);
+                    /*ENDIF_ENABLE_SUNSPEC*/
                     parseNtp(root.ntp);
                     parseSun(root.sun);
                     parsePinout(root.pinout);

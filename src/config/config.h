@@ -50,11 +50,28 @@
 // history graph (WebUI)
 //#define ENABLE_HISTORY
 
+// send all API answers in small parts, which need only a 1 kB JSON buffer,
+// for devices with little (fragmented) heap
+//#define ENABLE_API_STREAMING
+
+// web-serial console (menu, page and its buffer)
+//#define ENABLE_WEBSERIAL
+
 // inverter simulation
 //#define ENABLE_SIMULATOR
 
-// to enable the syslog logging (will disable web-serial)
+// copy style.css, api.js and the favicon into each web page (set in
+// platformio.ini): one connection per page load, more flash
+//#define INLINE_WEB_ASSETS
+
+// to enable the syslog logging (not together with web-serial)
 //#define ENABLE_SYSLOG
+
+// SunSpec (read only) via Modbus TCP, see manual/sunspec.md
+//#define ENABLE_SUNSPEC
+// optional SunSpec models, not needed for basic data (power, voltage, current)
+#define SUNSPEC_MODEL_120   // nameplate: max. power of the inverter(s)
+#define SUNSPEC_MODEL_160   // MPPT: values of each PV input (separate mode only)
 
 
 
@@ -273,6 +290,11 @@
 
 #if __has_include("config_override.h")
     #include "config_override.h"
+#endif
+
+// there is only one receiver for the debug output
+#if defined(ENABLE_SYSLOG) && defined(ENABLE_WEBSERIAL)
+    #error "use either ENABLE_SYSLOG or ENABLE_WEBSERIAL"
 #endif
 
 #endif /*__CONFIG_H__*/
