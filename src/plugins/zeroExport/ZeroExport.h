@@ -80,9 +80,10 @@ class ZeroExport : public Component, public ConfigRegistry<ZeroExport_Cfg> {
         void mqttPublish(String gr, String payload, bool retain = false);
         #if defined(ENABLE_MQTT)
         bool onMqttMessageZeroExport(const std::string& topic, const std::string& payload);
-        #endif
-
+        #endif /*ENABLE_MQTT*/
+        #if defined(ENABLE_MQTT)
         std::optional<uint8_t> parseTopicIndex(std::string_view token);
+        #endif /*ENABLE_MQTT*/
 
     private:
         IApp* app;
@@ -94,7 +95,7 @@ class ZeroExport : public Component, public ConfigRegistry<ZeroExport_Cfg> {
         #if defined(ENABLE_MQTT)
         std::string mqttTopic;
         PubMqtt* mqtt;
-        #endif
+        #endif /*ENABLE_MQTT*/
 
         bool isInitialized;
 
@@ -106,7 +107,7 @@ class ZeroExport : public Component, public ConfigRegistry<ZeroExport_Cfg> {
         // DynamicJsonHandler _log;
 
     private:
-        std::vector<std::unique_ptr<ZeroExport_Cfg>> groups;
+        std::vector<std::unique_ptr<ZeroExport_Cfg>> cfgs;
 };
 
     #endif /*ENABLE_PLUGIN_ZEROEXPORT*/
