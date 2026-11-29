@@ -39,11 +39,13 @@ class Pid {
         int32_t E;
         int32_t Esum;
         int32_t Eold;
+
         uint8_t Kp;
         uint8_t Ki;
         uint8_t Kd;
-        unsigned long Ta;
+
         unsigned long LastTsp;
+        unsigned long Ta;
         int32_t Y;
 
         SemaphoreHandle_t mutex;

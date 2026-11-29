@@ -17,11 +17,13 @@ Pid::Pid()
     , E {0}
     , Esum {0}
     , Eold {0}
+
     , Kp {0}
     , Ki {0}
     , Kd {0}
-    , Ta {0}
     , LastTsp {0}
+
+    , Ta {0}
     , Y {0} //
 {
     mutex = xSemaphoreCreateBinaryStatic(&mutexBuffer);
@@ -29,17 +31,21 @@ Pid::Pid()
 }
 
 void Pid::setup(int32_t w, int32_t wtol, uint8_t kp, uint8_t ki, uint8_t kd) {
-    this->LastTsp = millis();
-    this->Ta      = this->LastTsp;
-    this->W       = w;
-    this->Wtol    = wtol;
-    this->Kp      = kp;
-    this->Ki      = ki;
-    this->Kd      = kd;
-    this->Ta      = 0;
-    this->E       = 0;
-    this->Esum    = 0;
-    this->Eold    = 0;
+    SemaphoreLock lock(mutex, MutexTimeoutGet);
+    if (lock) {
+        this->W       = w;
+        this->Wtol    = wtol;
+        this->E       = 0;
+        this->Esum    = 0;
+        this->Eold    = 0;
+
+        this->Kp      = kp;
+        this->Ki      = ki;
+        this->Kd      = kd;
+
+        this->LastTsp = millis();
+        this->Ta      = this->LastTsp;
+    }
 }
 
 void Pid::loop() {
@@ -55,9 +61,10 @@ void Pid::loop() {
         ta       = this->Ta;
         this->Ta = 0;
         Log.info(DebugPrint::Function::ZeroExport, "loop() x = %d, ta = %d", x, ta);
-    }
 
-    if (ta > 0) {
+        if (ta <= 0)
+            return;
+
         this->E = this->W - x;
 
         if ((-this->Wtol < this->E) && (this->E < this->Wtol)) {
@@ -95,7 +102,7 @@ void Pid::loop() {
         }
 
         Log.info(DebugPrint::Function::ZeroExport, "loop() E = %d Yp = %d Yi = %d Yd = %d Y = %d", this->E, yp, yi, yd,
-                 this->Y);
+                this->Y);
     }
 }
 
