@@ -25,12 +25,14 @@ def _parseRemote(url):
     return m.group(1), m.group(2)
 
 def _remoteUrl():
-    # remote of the tracked upstream branch, 'origin' otherwise
-    upstream = _git("rev-parse", "--abbrev-ref", "--symbolic-full-name", "@{u}")
-    remote = upstream.split("/")[0] if "/" in upstream else "origin"
-    url = _git("remote", "get-url", remote)
-    if url == "" and remote != "origin":
-        url = _git("remote", "get-url", "origin")
+    # 'origin' is the repository the checkout comes from (in a fork the
+    # fork, even if the branch tracks an 'upstream' remote), otherwise the
+    # remote of the tracked branch
+    url = _git("remote", "get-url", "origin")
+    if url == "":
+        upstream = _git("rev-parse", "--abbrev-ref", "--symbolic-full-name", "@{u}")
+        if "/" in upstream:
+            url = _git("remote", "get-url", upstream.split("/")[0])
     return url
 
 def getGitInfo():
