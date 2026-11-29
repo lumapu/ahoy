@@ -35,6 +35,9 @@
 #if defined(ENABLE_HISTORY)
 #include "plugins/history.h"
 #endif /*ENABLE_HISTORY*/
+#if defined(ENABLE_SUNSPEC)
+#include "plugins/SunSpec/SunSpec.h"
+#endif /*ENABLE_SUNSPEC*/
 #include "web/web.h"
 #include "hm/Communication.h"
 #if defined(ETHERNET)
@@ -74,6 +77,9 @@ typedef HistoryData<HmSystemType> HistoryType;
 #if defined (ENABLE_SIMULATOR)
 typedef Simulator<HmSystemType> SimulatorType;
 #endif /*ENABLE_SIMULATOR*/
+#if defined(ENABLE_SUNSPEC)
+typedef SunSpec<HmSystemType> SunSpecType;
+#endif /*ENABLE_SUNSPEC*/
 
 // PLUGINS
 #if defined(PLUGIN_DISPLAY)
@@ -484,8 +490,8 @@ class app : public IApp, public ah::Scheduler {
         CmtRadio<> mCmtRadio;
         #endif
 
-        char mVersion[12];
-        char mVersionModules[12];
+        char mVersion[32];
+        char mVersionModules[32];
         settings mSettings;
         settings_t *mConfig = nullptr;
         bool mSavePending = false;
@@ -514,6 +520,9 @@ class app : public IApp, public ah::Scheduler {
         #if defined(ENABLE_HISTORY)
         HistoryType mHistory;
         #endif /*ENABLE_HISTORY*/
+        #if defined(ENABLE_SUNSPEC)
+        SunSpecType mSunSpec;
+        #endif /*ENABLE_SUNSPEC*/
 
         #if defined(ENABLE_SIMULATOR)
         SimulatorType mSimulator;

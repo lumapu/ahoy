@@ -11,6 +11,7 @@
 #include "../hm/hmSystem.h"
 #include "../utils/helper.h"
 #include "lang.h"
+#include "html/h/buildinfo.h"
 #include <new>
 #include "AsyncJson.h"
 #include "ESPAsyncWebServer.h"
@@ -393,6 +394,11 @@ class RestApi {
                 case 9:
                     #if defined(PLUGIN_DISPLAY)
                     getDisplay(obj.createNestedObject(F("display")));
+                    #endif
+                    break;
+                case 10:
+                    #if defined(ENABLE_SUNSPEC)
+                    getSunSpec(obj.createNestedObject(F("sunspec")));
                     #endif
                     part.post = "}"; // end of answer
                     break;
@@ -937,6 +943,12 @@ class RestApi {
             obj[F("version")]     = String(mApp->getVersion());
             obj[F("modules")]     = String(mApp->getVersionModules());
             obj[F("build")]       = String(AUTO_GIT_HASH);
+            obj[F("repo")]        = F(AUTO_GIT_REPO);
+            obj[F("repo_url")]    = F(AUTO_GIT_REPO_URL);
+            obj[F("branch")]      = F(AUTO_GIT_BRANCH);
+            obj[F("tag")]         = F(AUTO_GIT_TAG);
+            obj[F("upstream")]    = AUTO_GIT_UPSTREAM;
+            obj[F("build_time")]  = F(AUTO_BUILD_TIME);
             obj[F("env")]         = String(ENV_NAME);
             obj[F("host")]        = mConfig->sys.deviceName;
             obj[F("menu_prot")]   = mApp->isProtected(request->client()->remoteIP().toString().c_str(), "", true);
@@ -1122,6 +1134,10 @@ class RestApi {
             obj2[F("channels")] = iv->channels;
             obj2[F("freq")]     = iv->config->frequency;
             obj2[F("disnightcom")] = (bool)iv->config->disNightCom;
+            #if defined(ENABLE_SUNSPEC)
+            obj2[F("sunspec")]  = (bool)iv->config->sunspec;
+            obj2[F("ss_phase")] = iv->config->ssPhase;
+            #endif
             if(0xff == iv->config->powerLevel) {
                 if((IV_HMT == iv->ivGen) || (IV_HMS == iv->ivGen))
                     obj2[F("pa")] = 30; // 20dBm
@@ -1607,7 +1623,21 @@ class RestApi {
             #if defined(PLUGIN_DISPLAY)
             getDisplay(obj.createNestedObject(F("display")));
             #endif /*PLUGIN_DISPLAY*/
+            #if defined(ENABLE_SUNSPEC)
+            getSunSpec(obj.createNestedObject(F("sunspec")));
+            #endif
         }
+
+        #if defined(ENABLE_SUNSPEC)
+        void getSunSpec(JsonObject obj) {
+            obj[F("en")]    = (bool)mConfig->plugin.sunspec.enabled;
+            obj[F("port")]  = mConfig->plugin.sunspec.port;
+            obj[F("mode")]  = mConfig->plugin.sunspec.mode;
+            obj[F("unit")]  = mConfig->plugin.sunspec.unitId;
+            obj[F("maxCl")] = mConfig->plugin.sunspec.maxClients;
+            obj[F("allow")] = String(mConfig->plugin.sunspec.allow);
+        }
+        #endif
 
         void getNetworks(JsonObject obj) {
             obj[F("success")] = mApp->getAvailNetworks(obj);
@@ -1828,6 +1858,14 @@ class RestApi {
                 iv->config->frequency   = jsonIn[F("freq")];
                 iv->config->powerLevel  = jsonIn[F("pa")];
                 iv->config->disNightCom = jsonIn[F("disnightcom")];
+                #if defined(ENABLE_SUNSPEC)
+                if(jsonIn.containsKey(F("sunspec")))
+                    iv->config->sunspec = jsonIn[F("sunspec")];
+                if(jsonIn.containsKey(F("ss_phase"))) {
+                    uint8_t ph = jsonIn[F("ss_phase")];
+                    iv->config->ssPhase = (ph > 2) ? 0 : ph;
+                }
+                #endif
                 mApp->saveSettings(false); // without reboot
             } else {
                 jsonOut[F("error")] = F("ERR_UNKNOWN_CMD");

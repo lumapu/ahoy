@@ -40,6 +40,7 @@
             var ts = 0;
             var commInfo = "";
             var release = null;
+            var gitUpstream = {#GIT_UPSTREAM}; // built from lumapu/ahoy
 
             function apiCb(obj) {
                 var e = document.getElementById("apiResult")
@@ -182,7 +183,11 @@
                 if(commInfo.length > 0)
                     p.append(svg(iconInfo, 30, 30, "icon icon-info"), span(commInfo), br());
 
-                if(null != release) {
+                // build from a fork / modified firmware: the version numbers
+                // of the upstream releases can't be compared
+                if(!gitUpstream)
+                    p.append(svg(iconInfo, 30, 30, "icon icon-info"), span("{#CUSTOM_BUILD}: {#BUILD_INFO}"), br());
+                else if(null != release) {
                     if(getVerInt("{#VERSION}") < getVerInt(release))
                         p.append(svg(iconInfo, 30, 30, "icon icon-info"), span("{#UPDATE_AVAIL}: " + release), br());
                     else if(getVerInt("{#VERSION}") > getVerInt(release))
@@ -214,7 +219,8 @@
                     if(exeOnce) {
                         window.setInterval("tick()", 1000);
                         exeOnce = false;
-                        getAjax("https://api.github.com/repos/lumapu/ahoy/releases/latest", parseRelease);
+                        if(gitUpstream)
+                            getAjax("https://api.github.com/repos/lumapu/ahoy/releases/latest", parseRelease);
                     }
                 }
             }
