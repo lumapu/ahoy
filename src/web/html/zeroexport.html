@@ -50,6 +50,10 @@ Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
                             ml("div", { class: "col-3 bold" }, "{#ZE_GROUP_MODE}"),
                             ml("div", { class: "col-3 bold" }, "{#ZE_GROUP_DIVPOWER}"),
                             ml("div", { class: "col-3 bold" }, "{#ZE_GROUP_POWER}"),
+                            ml("div", { class: "col-3 bold" }, "{#ZE_GROUP_TEMP}"),
+                            ml("div", { class: "col-3 bold" }, "{#ZE_GROUP_REDTEMP}"),
+                            ml("div", { class: "col-3 bold" }, "{#ZE_GROUP_U}"),
+                            ml("div", { class: "col-3 bold" }, "{#ZE_GROUP_REDU}"),
                             ml("div", { class: "col-3" })
                         ])
                     ]),
@@ -74,8 +78,12 @@ Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
                     ml("div", { class: "row my-3 line" }, [
                         ml("div", { class: "col-3 a-c my-3" }, [badge(static[i].enabled, "&nbsp;"), String(" " + static[i].name)]),
                         ml("div", { class: "col-3 a-c" }, badge(!grp.sleep, ((grp.sleep) ? "{#ZE_MODE_SLEEP}" : "{#ZE_MODE_NORMAL}"), "warning")),
-                        ml("div", { class: "col-3 a-c" }, "L1: " + String(grp.RegelabweichungL1) + "W" + "<br/>" + "L2: " + String(grp.RegelabweichungL2) + "W" + "<br/>" + "L3: " + String(grp.RegelabweichungL3) + "W" + "<br/>" + "Sum: " + String(grp.RegelabweichungSum) + "W"),
-                        ml("div", { class: "col-3 a-c" }, "L1: " + String(grp.powerL1) + "W" + "<br/>" + "L2: " + String(grp.powerL2) + "W" + "<br/>" + "L3: " + String(grp.powerL3) + "W" + "<br/>" + "Sum: " + String(grp.powerSum) + "W"),
+                        ml("div", { class: "col-3 a-c" }, "L1: " + String(grp.E_L1) + "W" + "<br/>" + "L2: " + String(grp.E_L2) + "W" + "<br/>" + "L3: " + String(grp.E_L3) + "W" + "<br/>" + "Sum: " + String(grp.E_Sum) + "W"),
+                        ml("div", { class: "col-3 a-c" }, "L1: " + String(grp.P_L1) + "W" + "<br/>" + "L2: " + String(grp.P_L2) + "W" + "<br/>" + "L3: " + String(grp.P_L3) + "W" + "<br/>" + "Sum: " + String(grp.P_Sum) + "W"),
+                        ml("div", { class: "col-3 a-c" }, "L1: " + String(grp.Temp_L1) + "°C" + "<br/>" + "L2: " + String(grp.Temp_L2) + "°C" + "<br/>" + "L3: " + String(grp.Temp_L3) + "°C" + "<br/>" + "Sum: " + String(grp.Temp_Sum) + "°C"),
+                        ml("div", { class: "col-3 a-c" }, "L1: " + String(grp.redTemp_L1) + "%" + "<br/>" + "L2: " + String(grp.redTemp_L2) + "%" + "<br/>" + "L3: " + String(grp.redTemp_L3) + "%" + "<br/>" + "Sum: " + String(grp.redTemp_Sum) + "%"),
+                        ml("div", { class: "col-3 a-c" }, "L1: " + String(grp.U_L1) + "V" + "<br/>" + "L2: " + String(grp.U_L2) + "V" + "<br/>" + "L3: " + String(grp.U_L3) + "V" + "<br/>" + "Sum: " + String(grp.U_Sum) + "V"),
+                        ml("div", { class: "col-3 a-c" }, "L1: " + String(grp.redU_L1) + "%" + "<br/>" + "L2: " + String(grp.redU_L2) + "%" + "<br/>" + "L3: " + String(grp.redU_L3) + "%" + "<br/>" + "Sum: " + String(grp.redU_Sum) + "%"),
                         // ml("div", {class: "col-3"}, ml("input", {id: "battSwitch"+grp.id, "data-grpid": String(grp.id), "data-status": String(grp.battSwitch), type: "button",  value: (grp.battSwitch ? "{#BTN_ON}" : "{#BTN_OFF}"), onclick: function() {
                         //         getAjax("/api/ctrl", (o) => {
                         //             if(o.success) {

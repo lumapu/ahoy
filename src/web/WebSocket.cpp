@@ -271,22 +271,33 @@ void WebSocket::payloadEventZeroExport() {
     JsonArray grpArr = (this->wsJson)["groups"].to<JsonArray>();
 
     this->dependencies.zeroExport->forEachCfg([grpArr](ZeroExport_Cfg& grp) {
-        JsonObject grpObj            = grpArr.add<JsonObject>();
-        grpObj["id"]                 = grp.id;
-        grpObj["sleep"]              = grp.sleep;
-        grpObj["RegelabweichungSum"] = grp.e.Sum;
-        grpObj["RegelabweichungL1"]  = grp.e.L1;
-        grpObj["RegelabweichungL2"]  = grp.e.L2;
-        grpObj["RegelabweichungL3"]  = grp.e.L3;
-        // grpObj["powerSum"] = grp.powerSum;
-        // grpObj["powerL1"] = grp.powerL1;
-        // grpObj["powerL2"] = grp.powerL2;
-        // grpObj["powerL3"] = grp.powerL3;
-        // grpObj["powerSum"] = grp.y.Sum;
-        // grpObj["powerL1"]  = grp.y.L1;
-        // grpObj["powerL2"]  = grp.y.L2;
-        // grpObj["powerL3"]  = grp.y.L3;
-    #warning ("TODO")
+        JsonObject grpObj     = grpArr.add<JsonObject>();
+        grpObj["id"]          = grp.id;
+        grpObj["sleep"]       = grp.sleep;
+        grpObj["E_Sum"]       = grp.pid[static_cast<uint8_t>(Powermeter_DataField::PowerSum)].getE();
+        grpObj["E_L1"]        = grp.pid[static_cast<uint8_t>(Powermeter_DataField::PowerL1)].getE();
+        grpObj["E_L2"]        = grp.pid[static_cast<uint8_t>(Powermeter_DataField::PowerL2)].getE();
+        grpObj["E_L3"]        = grp.pid[static_cast<uint8_t>(Powermeter_DataField::PowerL3)].getE();
+        grpObj["P_Sum"]       = grp.pid[static_cast<uint8_t>(Powermeter_DataField::PowerSum)].getX();
+        grpObj["P_L1"]        = grp.pid[static_cast<uint8_t>(Powermeter_DataField::PowerL1)].getX();
+        grpObj["P_L2"]        = grp.pid[static_cast<uint8_t>(Powermeter_DataField::PowerL2)].getX();
+        grpObj["PL3"]         = grp.pid[static_cast<uint8_t>(Powermeter_DataField::PowerL3)].getX();
+        grpObj["Temp_Sum"]    = grp.getTemp(Powermeter_DataField::PowerSum);
+        grpObj["Temp_L1"]     = grp.getTemp(Powermeter_DataField::PowerL1);
+        grpObj["Temp_L2"]     = grp.getTemp(Powermeter_DataField::PowerL2);
+        grpObj["Temp_L3"]     = grp.getTemp(Powermeter_DataField::PowerL3);
+        grpObj["redTemp_Sum"] = grp.getRedTemp(Powermeter_DataField::PowerSum);
+        grpObj["redTemp_L1"]  = grp.getRedTemp(Powermeter_DataField::PowerL1);
+        grpObj["redTemp_L2"]  = grp.getRedTemp(Powermeter_DataField::PowerL2);
+        grpObj["redTemp_L3"]  = grp.getRedTemp(Powermeter_DataField::PowerL3);
+        grpObj["U_Sum"]       = grp.getU(Powermeter_DataField::PowerSum);
+        grpObj["U_L1"]        = grp.getU(Powermeter_DataField::PowerL1);
+        grpObj["U_L2"]        = grp.getU(Powermeter_DataField::PowerL2);
+        grpObj["U_L3"]        = grp.getU(Powermeter_DataField::PowerL3);
+        grpObj["redU_Sum"]    = grp.getRedU(Powermeter_DataField::PowerSum);
+        grpObj["redU_L1"]     = grp.getRedU(Powermeter_DataField::PowerL1);
+        grpObj["redU_L2"]     = grp.getRedU(Powermeter_DataField::PowerL2);
+        grpObj["redU_L3"]     = grp.getRedU(Powermeter_DataField::PowerL3);
 
         JsonArray ivArr = grpObj[F("inverters")].to<JsonArray>();
         grp.loopThroughInverters([ivArr](ZeroExport_Cfg_Inverter* iv) {

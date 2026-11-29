@@ -38,3 +38,23 @@ ZE_GROUP_POWER:
   de: Leistung
   fr: Puissance
   nl: Vermogen
+ZE_GROUP_TEMP:
+  en: Temperature
+  de: Temperatur
+  fr: Temperature
+  nl: Temperature
+ZE_GROUP_REDTEMP:
+  en: Reduce
+  de: Reduziere
+  fr: Reduce
+  nl: Reduce
+ZE_GROUP_U:
+  en: Voltage
+  de: Spannung
+  fr: Voltage
+  nl: Voltage
+ZE_GROUP_REDU:
+  en: Reduce
+  de: Reduziere
+  fr: Reduce
+  nl: Reduce

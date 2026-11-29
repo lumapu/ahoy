@@ -253,4 +253,12 @@ uint8_t ZeroExport_Cfg::getPowerNewValues(Powermeter_DataField target) {
     return this->pmBufferValues[i];
 }
 
+uint8_t ZeroExport_Cfg::getTemp(Powermeter_DataField target) { return 0; }
+
+uint8_t ZeroExport_Cfg::getRedTemp(Powermeter_DataField target) { return 0; }
+
+uint8_t ZeroExport_Cfg::getU(Powermeter_DataField target) { return 230; }
+
+uint8_t ZeroExport_Cfg::getRedU(Powermeter_DataField target) { return 0; }
+
 #endif /*ENABLE_PLUGIN_ZEROEXPORT*/

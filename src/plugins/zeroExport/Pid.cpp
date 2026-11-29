@@ -106,6 +106,8 @@ void Pid::loop() {
     }
 }
 
+int32_t Pid::getX() { return this->X; }
+
 void Pid::setX(int32_t x) {
     SemaphoreLock lock(mutex, MutexTimeoutSet);
     if (lock) {
@@ -116,6 +118,8 @@ void Pid::setX(int32_t x) {
         Log.info(DebugPrint::Function::ZeroExport, "setX() X = %d, Ta = %d", this->X, this->Ta);
     }
 }
+
+int32_t Pid::getE() { return this->E; }
 
 int32_t Pid::getY() { return this->Y; }
 
