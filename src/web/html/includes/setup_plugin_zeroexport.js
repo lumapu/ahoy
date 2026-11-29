@@ -29,7 +29,7 @@ class ZeList extends CfgList {
 
 const zeList = new ZeList({
     path: "ze",
-    items: () => settings.ze.groups,
+    items: () => settings.ze.cfgs,
     addLabel: "{#BTN_ADD}",
     modal: (id) => zeModal(id)
 })

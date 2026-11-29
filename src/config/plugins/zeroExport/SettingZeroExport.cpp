@@ -27,12 +27,12 @@ void SettingZeroExport::toJson(JsonObject obj, bool includePassword) {
     // obj["log_over_webserial"] = this->log_over_webserial;
     // obj["log_over_mqtt"] = this->log_over_mqtt;
     obj["debug"]     = this->debug;
-    JsonArray grpArr = obj["groups"].to<JsonArray>();
+    JsonArray cfgs = obj["cfgs"].to<JsonArray>();
     if (nullptr != this->ze) {
         ze->sortBy(&ZeroExport_Cfg::pos);
         uint8_t pos = 0;
-        ze->forEachCfg([grpArr, &pos](ZeroExport_Cfg& grp) {
-            JsonObject objCfg = grpArr.add<JsonObject>();
+        ze->forEachCfg([cfgs, &pos](ZeroExport_Cfg& grp) {
+            JsonObject objCfg = cfgs.add<JsonObject>();
 
             // General
             objCfg["id"]      = grp.id;
@@ -88,13 +88,13 @@ void SettingZeroExport::fromJson(JsonObject obj, bool fromFile) {
     // getVal<bool>(obj, "log_over_webserial", &this->log_over_webserial);
     // getVal<bool>(obj, "log_over_mqtt", &this->log_over_mqtt);
     getVal<bool>(obj, "debug", &this->debug);
-    if (!obj["groups"].isNull()) {
+    if (!obj["cfgs"].isNull()) {
         int8_t pos = -2;
-        for (uint8_t i = 0; i < obj["groups"].size(); i++) {
-            JsonObject grpObj = obj["groups"][i];
+        for (uint8_t i = 0; i < obj["cfgs"].size(); i++) {
+            JsonObject cfg = obj["cfgs"][i];
             uint8_t id        = 255;
-            getVal<uint8_t>(grpObj, "id", &id);
-            getVal<int8_t>(grpObj, "pos", &pos);
+            getVal<uint8_t>(cfg, "id", &id);
+            getVal<int8_t>(cfg, "pos", &pos);
 
             ZeroExport_Cfg* oldCfg = this->ze->findCfgById(id);
 
@@ -103,7 +103,7 @@ void SettingZeroExport::fromJson(JsonObject obj, bool fromFile) {
                     this->ze->removeCfg(oldCfg);
             } else {
                 bool modified = true; // needed if config is read from LittleFS
-                getVal<bool>(grpObj, "modified", &modified);
+                getVal<bool>(cfg, "modified", &modified);
 
                 if (modified) {
                     if (255 == id)
@@ -114,19 +114,19 @@ void SettingZeroExport::fromJson(JsonObject obj, bool fromFile) {
                     grp->pos = pos;
 
                     // General
-                    getVal<bool>(grpObj, "enabled", &grp->enabled);
-                    getChar(grpObj, "name", grp->name, ZeroExport_Cfg::MaxLengthName);
+                    getVal<bool>(cfg, "enabled", &grp->enabled);
+                    getChar(cfg, "name", grp->name, ZeroExport_Cfg::MaxLengthName);
 
                     // Powermeter
-                    getVal<uint8_t>(grpObj, "pmId", &grp->pmId);
-                    getVal<uint8_t>(grpObj, "pmValues", &grp->pmValues);
-                    getVal<uint8_t>(grpObj, "pmFunction", (uint8_t*)(&grp->pmFunction));
+                    getVal<uint8_t>(cfg, "pmId", &grp->pmId);
+                    getVal<uint8_t>(cfg, "pmValues", &grp->pmValues);
+                    getVal<uint8_t>(cfg, "pmFunction", (uint8_t*)(&grp->pmFunction));
 
                     // Inverters
                     grp->clearInverters(); // hard but effective ;-)
-                    if (!grpObj["inverters"].isNull()) {
-                        for (uint8_t j = 0; j < grpObj["inverters"].size(); j++) {
-                            JsonObject ivObj  = grpObj["inverters"][j];
+                    if (!cfg["inverters"].isNull()) {
+                        for (uint8_t j = 0; j < cfg["inverters"].size(); j++) {
+                            JsonObject ivObj  = cfg["inverters"][j];
                             uint8_t idIv      = grp->getNumberOfInverters();
                             uint64_t serialIv = 0;
                             int8_t posIv      = -2;
@@ -150,22 +150,22 @@ void SettingZeroExport::fromJson(JsonObject obj, bool fromFile) {
                     }
 
                     // Battery
-                    getVal<bool>(grpObj, "batEnabled", &grp->batEnabled);
-                    getVal<uint8_t>(grpObj, "batId", &grp->batId);
+                    getVal<bool>(cfg, "batEnabled", &grp->batEnabled);
+                    getVal<uint8_t>(cfg, "batId", &grp->batId);
 
                     // Advanced
-                    getVal<int32_t>(grpObj, "setPoint", &grp->setPoint);
-                    getVal<bool>(grpObj, "minimum", &grp->minimum);
-                    getVal<uint16_t>(grpObj, "powerTolerance", &grp->powerTolerance);
-                    getVal<uint16_t>(grpObj, "powerMax", &grp->powerMax);
+                    getVal<int32_t>(cfg, "setPoint", &grp->setPoint);
+                    getVal<bool>(cfg, "minimum", &grp->minimum);
+                    getVal<uint16_t>(cfg, "powerTolerance", &grp->powerTolerance);
+                    getVal<uint16_t>(cfg, "powerMax", &grp->powerMax);
 
                     // PID controller
-                    getVal<uint8_t>(grpObj, "Kp", &grp->Kp);
-                    getVal<uint8_t>(grpObj, "Ki", &grp->Ki);
-                    getVal<uint8_t>(grpObj, "Kd", &grp->Kd);
+                    getVal<uint8_t>(cfg, "Kp", &grp->Kp);
+                    getVal<uint8_t>(cfg, "Ki", &grp->Ki);
+                    getVal<uint8_t>(cfg, "Kd", &grp->Kd);
 
                     // ...
-                    getVal<uint8_t>(grpObj, "prioFunction", (uint8_t*)(&grp->prioFunction));
+                    getVal<uint8_t>(cfg, "prioFunction", (uint8_t*)(&grp->prioFunction));
 
                     // Replace the old configuration with the new one
                     if (oldCfg != nullptr)
