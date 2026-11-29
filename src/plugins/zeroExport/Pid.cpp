@@ -31,7 +31,7 @@ Pid::Pid()
 }
 
 void Pid::setup(int32_t w, int32_t wtol, uint8_t kp, uint8_t ki, uint8_t kd) {
-    SemaphoreLock lock(mutex, MutexTimeoutGet);
+    SemaphoreLock lock(mutex, MutexTimeoutSet);
     if (lock) {
         this->W       = w;
         this->Wtol    = wtol;
