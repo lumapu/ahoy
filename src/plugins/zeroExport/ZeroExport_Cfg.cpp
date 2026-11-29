@@ -64,11 +64,11 @@ ZeroExport_Cfg::ZeroExport_Cfg(uint8_t id)
     , batValueOff {0}
     , batSwitch {false}
 
+    , pid {}
+
     , pmBuffer {{0}}
     , pmBufferPos {0}
     , pmBufferValues {0}
-
-    , pid {}
 
     , inverters {} {
     memset(name, 0, MaxLengthName);

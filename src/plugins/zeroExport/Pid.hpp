@@ -39,8 +39,8 @@ class Pid {
         uint8_t Kp;
         uint8_t Ki;
         uint8_t Kd;
-        uint64_t Ta;
-        uint64_t LastTsp;
+        unsigned long Ta;
+        unsigned long LastTsp;
         // int32_t Yp;
         // int32_t Yi;
         // int32_t Yd;
