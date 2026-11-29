@@ -779,8 +779,11 @@ void app::onSettingsChanged(const SettingChanges& changes) {
     }
 #endif
 
+    bool mqttChanged = false; // prevent double reconfigure if Mqtt is changed along with other module e.g. ZeroExport
 #if defined(ENABLE_MQTT)
     if (changes.isSet(SettingChange::Mqtt)) {
+        mqttChanged = true;
+
         reconfigureComponent(Component::Type::Mqtt);
         mMqtt.onNetworkConnectionChanged(mNetwork->isConnected());
 
@@ -799,6 +802,31 @@ void app::onSettingsChanged(const SettingChanges& changes) {
     #if defined(ENABLE_PLUGIN_BATTERY)
         reconfigureComponent(Component::Type::Battery);
     #endif
+    }
+#endif
+
+
+#if defined(ENABLE_PLUGIN_ZEROEXPORT)
+    if(changes.isSet(SettingChange::ZeroExport) && !mqttChanged) {
+        reconfigureComponent(Component::Type::ZeroExport);
+    }
+#endif
+
+#if defined(ENABLE_PLUGIN_POWERMETER)
+    if(changes.isSet(SettingChange::Powermeter) && !mqttChanged) {
+        reconfigureComponent(Component::Type::Powermeter);
+    }
+#endif
+
+#if defined(ENABLE_PLUGIN_CONSUMER)
+    if(changes.isSet(SettingChange::Consumer) && !mqttChanged) {
+        reconfigureComponent(Component::Type::Consumer);
+    }
+#endif
+
+#if defined(ENABLE_PLUGIN_BATTERY)
+    if(changes.isSet(SettingChange::Battery) && !mqttChanged) {
+        reconfigureComponent(Component::Type::Battery);
     }
 #endif
 
