@@ -33,18 +33,18 @@ Pid::Pid()
 void Pid::setup(int32_t w, int32_t wtol, uint8_t kp, uint8_t ki, uint8_t kd) {
     SemaphoreLock lock(mutex, MutexTimeoutSet);
     if (lock) {
-        this->W       = w;
-        this->Wtol    = wtol;
-        this->E       = 0;
-        this->Esum    = 0;
-        this->Eold    = 0;
+        this->W    = w;
+        this->Wtol = wtol;
+        this->E    = 0;
+        this->Esum = 0;
+        this->Eold = 0;
 
-        this->Kp      = kp;
-        this->Ki      = ki;
-        this->Kd      = kd;
+        this->Kp = kp;
+        this->Ki = ki;
+        this->Kd = kd;
 
         this->LastTsp = millis();
-        this->Ta      = this->LastTsp;
+        this->Ta      = 0;
     }
 }
 
@@ -102,7 +102,7 @@ void Pid::loop() {
         }
 
         Log.info(DebugPrint::Function::ZeroExport, "loop() E = %d Yp = %d Yi = %d Yd = %d Y = %d", this->E, yp, yi, yd,
-                this->Y);
+                 this->Y);
     }
 }
 

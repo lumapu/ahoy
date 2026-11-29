@@ -70,7 +70,8 @@ ZeroExport_Cfg::ZeroExport_Cfg(uint8_t id)
     , pmBufferPos {0}
     , pmBufferValues {0}
 
-    , inverters {} {
+    , inverters {} //
+{
     memset(name, 0, MaxLengthName);
 }
 

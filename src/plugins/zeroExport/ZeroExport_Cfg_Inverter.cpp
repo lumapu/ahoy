@@ -31,10 +31,9 @@ ZeroExport_Cfg_Inverter::ZeroExport_Cfg_Inverter(uint8_t id)
 
     , dcVoltage {0}
 
-    , temperature {0}
-    , temperatureMax {70}
-    , powerMaxTemperatureProzent {100}
-    , powerMaxTemperature {0} {}
+    , temperature {0.0f}        // , temperatureMax {70}
+    , powerMaxTempPercent {100} // , powerMaxTemperature {0} //
+{}
 
 uint8_t ZeroExport_Cfg_Inverter::getId() { return this->id; }
 

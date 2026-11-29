@@ -67,8 +67,8 @@ class ZeroExport : public Component, public ConfigRegistry<ZeroExport_Cfg> {
     private:
         void tickSecond();
 
-        void eventInverterDataUpdate(const uint8_t index, const AhoyLib::InverterField field,
-                                     const DataManagement::DataPoint point);
+        void eventInverterDataUpdate(const uint8_t index, const AhoyLib::InverterCategory category,
+                                     const AhoyLib::InverterField field, const DataManagement::DataPoint point);
         void eventPowermeterDataUpdate(const uint8_t index, const Powermeter_DataField field,
                                        const DataManagement::DataPoint& point);
         #if defined(ENABLE_PLUGIN_BATTERY)
