@@ -1,5 +1,20 @@
 # Development Changes
 
+## 0.8.157 - 2026-11-29
+* added SunSpec read-only Modbus TCP server (e.g. Victron Cerbo GX), optional with `ENABLE_SUNSPEC`, see `manual/sunspec.md`
+* added SunSpec test client `tools/sunspec_read.py` and host test `tools/sunspec_host`
+* web UI: menu is defined centrally and stays complete if an API request fails
+* web UI: settings of modules that are not built in are hidden and no longer overwritten on save
+* web: refuse API requests on low heap instead of rebooting, limit POST body size
+* web: new build flag `INLINE_WEB_ASSETS` (one connection per page, enabled for ESP8266)
+* web: web-serial buffer is freed, new build flag `ENABLE_WEBSERIAL`
+* web: setup wizard no longer shown or stays active although WiFi is configured / connected
+* web: fixed "NaN" errors on history page without data, "IP unset" on system page in AP mode
+* show repository, branch, commit hash and build time of the firmware (web UI, API, display)
+* fixed out of bounds write in `getGridProfile()`
+* fixed syslog: buffer overrun on last chunk, empty packets, ESP32 build
+* build: `app.cpp` and `main.cpp` are no longer recompiled on every build
+
 ## 0.8.153 - 2025-03-05
 * added update warning once 0.9.x should be installed -> not possible using OTA because of changed partition layout
 * improved CMT communication
