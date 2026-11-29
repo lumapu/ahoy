@@ -77,7 +77,7 @@ Settings → **SunSpec / Modbus TCP**:
 | Mode | Combined | **Combined**: one device with the totals of the whole system (one UnitID 126). **Separate**: one device per inverter (UnitID: 126,127,...)|
 | Port | 502 | TCP port |
 | Unit ID | 126 | Base Modbus unit ID of both modes, see [Modes and unit IDs](#modes-and-unit-ids). Max. 248 - number of inverter slots (ESP8266: 244) |
-| Max. connections | 2 | Simultaneous clients (ESP8266: 1-2, ESP32: 1-4). Extra connections are closed. ESP8266 has only 5 TCP connections for web UI, MQTT and Modbus |
+| Max. connections | 2 | Simultaneous clients (ESP8266: 1-2, ESP32: 1-4). Extra connections are closed. ESP8266 has only 5 TCP connections for web UI, MQTT and Modbus. In separate mode the Cerbo GX needs one connection per inverter, see [Victron Cerbo GX](#victron-cerbo-gx) |
 | Allowed clients | empty (all) | Up to 4 entries, IP or network in CIDR form, comma separated, e.g. `192.168.1.10, 192.168.2.0/24` |
 
 Changes take effect after a **reboot**.
@@ -272,6 +272,20 @@ The following was checked in Victron's driver source
   `502:127,502:128`); the first inverter on 126 is found without it. Also,
   on one IP address it adds only one new device per scan. How many
   inverters finally appear, and after how long, still has to be tested.
+
+> **Important: number of connections in separate mode.** The Cerbo keeps its
+> Modbus connections open. In separate mode it appears to open **one
+> connection per inverter** (unit ID). With two inverters on an ESP8266
+> (max. 2 connections), it used both connections permanently, and every other
+> Modbus client (e.g. `tools/sunspec_read.py`) was rejected until the
+> inverters were disabled on the Cerbo.
+>
+> - With more inverters than `Max. connections` (ESP8266: 2, ESP32: 4), the
+>   Cerbo can't reach all of them: extra connections are closed.
+> - Use **combined mode** in that case. It needs only one connection for
+>   the whole system.
+> - To read Ahoy with another Modbus client at the same time, keep one
+>   connection free: number of inverters < `Max. connections`.
 
 ## Security
 
