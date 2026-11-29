@@ -36,6 +36,31 @@ registers). Measured sizes are in `doc/sunspec-plan-results.md`.
 Resources (static, without clients, minimal build): about 1.1 kB RAM and 8 kB flash on ESP8266. Each connected client
 uses about 0.3 kB of heap.
 
+- `INLINE_WEB_ASSETS`:  avoids a lot of ram fragmentation and out of memory later (else would lead to not loading website or data correctly)
+- `ENABLE_API_STREAMING`; data are sent in small blocks (stream) instead building all in memory (else device is instable because of several allocations of 6kbyte instead of one 1kbyte)
+- Save RAM by disabling `MQTT and WEBSERIAL`. code was reworked to remove code completely. MQTT is not needed when using SunSpec with Victron Cerbo GX or similare devices, as those now can get data directly from Ahoy.
+- `ENABLE_SUNSPEC`: implements Modbus and all SunSpec registers, to allow devices like Victron Cerbo GX or other that support SunSpec to retrieve data. See configuration details below.
+~~~ini
+[env:esp8266-display]
+platform = espressif8266
+board = esp12e
+board_build.f_cpu = 80000000L
+lib_deps = ${env:esp8266.lib_deps}
+build_flags = ${env.build_flags}
+    -DEMC_MIN_FREE_MEMORY=4096
+    -DCONFIG_ASYNC_TCP_STACK_SIZE=4096
+    -DINLINE_WEB_ASSETS
+    # api streaming only requires 1k instead of 6k ram
+    -DENABLE_API_STREAMING
+    -DPLUGIN_DISPLAY
+    # no MQTT,WEBSERIAL, because very low memory. website will be instable or device crashes
+    #-DENABLE_MQTT
+    #-DENABLE_WEBSERIAL
+    -DENABLE_SUNSPEC
+monitor_filters =
+    esp8266_exception_decoder
+~~~
+
 ## Settings (web UI)
 
 Settings → **SunSpec / Modbus TCP**:
@@ -43,7 +68,7 @@ Settings → **SunSpec / Modbus TCP**:
 | Field | Default | Description |
 |---|---|---|
 | Enable SunSpec Modbus TCP server | off | Starts the server once the network is up |
-| Mode | Combined | **Combined**: one device with the totals of the whole system. **Separate**: one device per inverter |
+| Mode | Combined | **Combined**: one device with the totals of the whole system (one UnitID 126). **Separate**: one device per inverter (UnitID: 126,127,...)|
 | Port | 502 | TCP port |
 | Unit ID | 126 | Base Modbus unit ID of both modes, see [Modes and unit IDs](#modes-and-unit-ids). Max. 248 - number of inverter slots (ESP8266: 244) |
 | Max. connections | 2 | Simultaneous clients (ESP8266: 1-2, ESP32: 1-4). Extra connections are closed. ESP8266 has only 5 TCP connections for web UI, MQTT and Modbus |
@@ -59,6 +84,28 @@ For each inverter: Settings → Inverter → edit → **Advanced**:
   inverters in combined mode, see [Phases](#phases). HMT inverters always feed
   all three phases.
 
+Configuration Screenshots:
+Build config: \
+<img src="sunpec/build-config.png" alt="Build config" style="max-width:300px;" width="300">
+
+Victron Screen: \
+<img src="sunpec/Victron-CerboGx-Screen.png" alt="Victron Cerbo GX screen" style="max-width:300px;" width="300">
+<img src="sunpec/Victron-CerboGx-Screen-Devices.png" alt="Victron Cerbo GX Devices" style="max-width:300px;" width="300">
+<img src="sunpec/Victron-CerboGx-Screen-DeviceA.png" alt="Victron Cerbo GX device A" style="max-width:300px;" width="300">
+
+
+Victron Cerbo GX Configs: \
+<img src="sunpec/Victron-CerboGx-Config-Step1.png" alt="Victron Cerbo GX config step 1" style="max-width:300px;" width="300">
+<img src="sunpec/Victron-CerboGx-Config-Step2.png" alt="Victron Cerbo GX config step 2" style="max-width:300px;" width="300">
+<img src="sunpec/Victron-CerboGx-Config-Step3.png" alt="Victron Cerbo GX config step 3" style="max-width:300px;" width="300">
+<img src="sunpec/Victron-CerboGx-Config-Step4.png" alt="Victron Cerbo GX config step 4" style="max-width:300px;" width="300">
+<img src="sunpec/Victron-CerboGx-Config-Step5.png" alt="Victron Cerbo GX config step 5" style="max-width:300px;" width="300">
+
+Ahoy Configs: \
+<img src="sunpec/Ahoy-Config-Step1.png" alt="Ahoy config step 1" style="max-width:300px;" width="300">
+<img src="sunpec/Ahoy-Config-Step2.png" alt="Ahoy config step 2" style="max-width:300px;" width="300">
+<img src="sunpec/Ahoy-Config-Step3.png" alt="Ahoy config step 3" style="max-width:300px;" width="300">
+
 ## Phases
 
 Hoymiles single phase inverters (HM, HMS, MI) do **not** report which grid
@@ -73,13 +120,6 @@ phase, so Ahoy cannot find out the phase by itself. Set it per inverter
 | Separate | single phase inverter | Model 101 | Set the phase of each PV inverter on the Cerbo. The Ahoy phase setting is not used |
 | Separate | HMT | Model 103 | Phases from the inverter |
 
-Example: inverter A (HM-800) on L1 and inverter B (HMS-400) on L2, combined
-mode. Ahoy serves model 103 with A on L1, B on L2, 0 A / 0 V on L3. The
-Cerbo splits the total power over the phases by voltage × current of each
-phase (checked in dbus-fronius `DataProcessor::process`), so the per phase
-power matches the two inverters. A phase without a producing inverter is
-reported with 0 V instead of "not implemented", because the Cerbo would
-otherwise compute no per phase power at all.
 
 The model is chosen from the settings, not from which inverters are
 currently producing, so it does not change between day and night. Changing a
@@ -213,8 +253,7 @@ shows WH = 0.
 ## Victron Cerbo GX
 
 The following was checked in Victron's driver source
-([dbus-fronius](https://github.com/victronenergy/dbus-fronius), Nov 2026). It
-has **not been tested on a real Cerbo yet**.
+([dbus-fronius](https://github.com/victronenergy/dbus-fronius), Nov 2026). It was testet on Victron Cerbo GX.
 
 - The Cerbo looks for SunSpec devices on **port 502, unit 126**. It needs model
   1 with a serial number and model 101 or 103. It also uses model 120 and model
