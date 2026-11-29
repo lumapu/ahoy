@@ -120,8 +120,8 @@ counted twice.
 | 40000-40001 | `SunS` | SunSpec marker |
 | 40002 / 40003 | Model **1** ID / length (66) | |
 | 40004-40019 | Mn | Combined: `AhoyDTU`. Separate: `Hoymiles` |
-| 40020-40035 | Md | Combined: Ahoy device name. Separate: model, e.g. `HM-800`, `HMS-2000`, `HMT-2250` (generation + max. power) |
-| 40036-40043 | Opt | Combined: `total`. Separate: **inverter name** from the Ahoy settings |
+| 40020-40035 | Md | Combined: Ahoy device name. Separate: **inverter name** from the Ahoy settings (the Cerbo shows "Hoymiles <name>"), without name the model |
+| 40036-40043 | Opt | Combined: `total`. Separate: model, e.g. `HM-800`, `HMS-2000`, `HMT-2250` (generation + max. power, `HM-Inverter` until the inverter reported its max. power) |
 | 40044-40051 | Vr | Combined: Ahoy version. Separate: inverter firmware version |
 | 40052-40067 | SN | Combined: `AHOY` + MAC address. Separate: inverter **serial number** (12 hex digits) |
 | 40068 | DA | Unit ID |

@@ -515,7 +515,13 @@ class SunSpec {
             readAc(iv, &d);
 
             uint16_t pos = putHeader();
-            pos = putCommon(pos, "Hoymiles", model, iv->config->name, vr, sn, mCfg->unitId + iv->id);
+            // the GX shows "Mn Md": inverter name from the settings as Md,
+            // the model (e.g. HM-1500) as Opt, without name the model as Md
+            const char *name = iv->config->name;
+            if(0 == name[0])
+                pos = putCommon(pos, "Hoymiles", model, "", vr, sn, mCfg->unitId + iv->id);
+            else
+                pos = putCommon(pos, "Hoymiles", name, model, vr, sn, mCfg->unitId + iv->id);
             pos = putInverter(pos, &d);
             #if defined(SUNSPEC_MODEL_120)
             pos = putNameplate(pos, (float)iv->getMaxPower());
