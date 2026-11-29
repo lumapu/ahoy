@@ -328,7 +328,7 @@ def process_html_translations(html_file_path, lib_deps, target_lang="en"):
     html_path = Path(html_file_path)
     yaml_path = html_path.parent / "lang" / f"{html_path.stem}.yaml"
     yaml_general = html_path.parent / "lang/general.yaml"
-    
+
     html_content = html_parts(html_file_path, lib_deps)
 
     if not yaml_path.exists():
@@ -349,9 +349,9 @@ def process_html_translations(html_file_path, lib_deps, target_lang="en"):
     used_keys = set()
     for key in translationsGeneral:
         used_keys.add(key)
-    
+
     placeholder_pattern = re.compile(r'\{\#([A-Z0-9_]+)\}')
-    
+
     def replace_match(match):
         key = match.group(1)
         if key in translations:
@@ -367,7 +367,7 @@ def process_html_translations(html_file_path, lib_deps, target_lang="en"):
     # check for unused keys
     all_yaml_keys = set(translations.keys())
     unused_keys = all_yaml_keys - used_keys
-    
+
     if unused_keys:
         print(f"\n⚠️ [Warning] '{yaml_path.name}' found unused keys :")
         for key in unused_keys:
@@ -420,7 +420,7 @@ def html_parts(file, lib_deps):
         content = content.replace(key, val)
 
     #file_type = file.split(".")[1].lower()
-    #if file_type == "js": 
+    #if file_type == "js":
     #    content = re.sub(r"\/\*.*\*\/\n", "", content, flags=re.DOTALL)
     #    #content = re.sub(r"\n\s+", "\n", content, flags=re.DOTALL)
     #else:
@@ -493,6 +493,10 @@ def multilingual_assets(files, build_flags, lib_deps):
         if path.suffix not in (".html", ".js"):
             assets[file] = prepare_asset(file, build_flags, lib_deps, "en")
             continue
+        else:
+            #only for warnings and errors of missing / old translations
+            prepare_asset(file, build_flags, lib_deps, "en")
+
         content = html_parts(file, lib_deps)
         content = "".join(prepro_conv(content.splitlines(keepends=True), build_flags))
         specific = catalogs.get(path.stem, {})
@@ -502,7 +506,7 @@ def multilingual_assets(files, build_flags, lib_deps):
             scope = path.stem if key in specific else "general"
             values = specific if key in specific else general
             if key not in values or "en" not in values[key]:
-                raise ValueError(f"{file}: missing translation or English fallback for {key}")
+                return match[0]
             entry = (scope, key)
             return f"@{{{entries.setdefault(entry, len(entries))}}}@"
 
