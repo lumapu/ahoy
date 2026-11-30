@@ -725,8 +725,11 @@ inline bool Communication::parseDevCtrl(const packet_t* p, QueueElement* q) {
                                  AhoyLib::InverterField::ActivePowerControl, liveLimitPercent, Timer.getTimestamp());
 
             Log.info(DebugPrint::Function::Inverter,
-                     "(#%d) HMS-4T FW 2.00.04 volatile power limit: %.1f%% (from ACK set point)", q->iv->getIndex(),
-                     liveLimitPercent);
+                     "(#%d) HMS-%uT FW %u.%02u.%02u volatile power limit: %.1f%% (from ACK set point)", q->iv->getIndex(),
+                     static_cast<unsigned>(q->iv->info.numCh),
+                     static_cast<unsigned>(q->iv->info.firmwareVersion / 10000),
+                     static_cast<unsigned>((q->iv->info.firmwareVersion / 100) % 100),
+                     static_cast<unsigned>(q->iv->info.firmwareVersion % 100), liveLimitPercent);
         } else {
             q->iv->stats.activePowerLimit.first = 0xffff; // unknown, readback current value
         }

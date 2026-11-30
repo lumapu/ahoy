@@ -98,6 +98,16 @@ GRID_PROFILE_UPDATE:
   de: Grid-Profil wechseln
   fr: Changer de profil de r&eacute;seau
   nl: Netprofiel wijzigen
+GRID_PROFILE_WARNING:
+  en: I hereby confirm that I am an authorised qualified electrician and that the grid profile to be installed complies with the requirements of the local grid operator.
+  de: Hiermit best&auml;tige ich, dass ich eine zugelassene Elektrofachkraft bin und das zu installierende Netzprofil den Vorgaben des &ouml;rtlichen Netzbetreibers entspricht.
+  fr: Je confirme par la pr&eacute;sente que je suis un &eacute;lectricien qualifi&eacute; et habilit&eacute; et que le profil r&eacute;seau &agrave; installer est conforme aux exigences du gestionnaire de r&eacute;seau local.
+  nl: Hierbij bevestig ik dat ik een bevoegd elektrotechnisch installateur ben en dat het te installeren netprofiel voldoet aan de eisen van de lokale netbeheerder.
+GRID_PROFILE_LIABILITY:
+  en: I am aware that I am liable for any damage.
+  de: Mir ist bekannt, dass ich f&uuml;r etwaige Sch&auml;den haftbar bin.
+  fr: Je suis conscient que ma responsabilit&eacute; est engag&eacute;e pour tout dommage &eacute;ventuel.
+  nl: Ik ben mij ervan bewust dat ik aansprakelijk ben voor eventuele schade.
 GRID_INVERTER_SELECT:
   en: Inverter
   de: Wechselrichter

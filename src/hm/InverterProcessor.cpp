@@ -102,7 +102,12 @@ bool InverterProcessor::processPayload(Inverter* iv, const HmPacketId pid, const
 
     if((parser.pyldLen != len) && (0 != parser.pyldLen)) {
         if(this->serialDebug) {
-            Log.error(DebugPrint::Function::Inverter, "(#%d) plausibility check failed, expected %d bytes", iv->getIndex(), parser.pyldLen);
+            if((HmPacketId::StatusAndCommand == pid) && (HmSubCmd::InverterDevInform_All == cmd) &&
+               (14 == parser.pyldLen) && (4 == len) && (payload[0] == 0x01) &&
+               (payload[1] == 0x00) && (payload[2] == 0x00) && (payload[3] == 0x01))
+                Log.info(DebugPrint::Function::Inverter, "(#%d) inverter in bootloader mode", iv->getIndex());
+            else
+                Log.error(DebugPrint::Function::Inverter, "(#%d) plausibility check failed, expected %d bytes", iv->getIndex(), parser.pyldLen);
         }
 
         return false;

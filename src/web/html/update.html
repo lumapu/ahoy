@@ -381,7 +381,8 @@ Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
 
             document.getElementById("grid" + id).replaceChildren(
                 ml("h2", {}, "{#GRID_PROFILE_UPDATE}"),
-                row("{#GRID_PROFILE_CONFIRM}", `{#GRID_INVERTER_TO_UPDATE} ${state.inverter[id].name} {#GRID_TO} ${profile}?`),
+                ml("p", { class: "my-4" }, [mlNs("svg", { viewBox: "0 0 16 16", width: 24, height: 24, class: "mr-1", style: "fill:var(--warn)", "aria-hidden": "true" }, getSvgPathes(iconWarn)), ml("strong", {}, decode("{#GRID_PROFILE_WARNING}"))]),
+                ml("p", { class: "my-4" }, ml("strong", {}, decode("{#GRID_PROFILE_LIABILITY}"))),
                 row("", [btn("{#CANCEL}", loadGridProfiles, "grow mr-2"), btn("{#GRID_CONFIRM}", () => { applyGridProfile(id, profile) })])
             )
         }
@@ -447,7 +448,7 @@ Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
             const bytes = Number(o.bytes || 0), total = Number(o.total || 0), now = Date.now()
             let e = fwEta[id]; if (!e) { fwEtaReset(id); e = fwEta[id] }
             if (total <= 0 || bytes <= 0 || bytes < total * .02) { e.bytes = bytes; e.time = now; return tr("{#IV_FW_REMAINING_TIME}") + ": " + tr("{#IV_FW_ETA_CALCULATING}") }
-            if (e.time > 0 && bytes > e.bytes) { let dt = (now - e.time) / 1000, db = bytes - e.bytes; if (dt > 0 && db > 0) { let rate = db / dt; e.rate = e.rate > 0 ? (e.rate * .8 + rate * .2) : rate; e.ready = true } }
+            if (e.time > 0 && bytes > e.bytes) { let dt = (now - e.time) / 1000, db = bytes - e.bytes; if (dt > 0 && db > 0) { let rate = db / dt; e.rate = e.rate > 0 ? (e.rate * .95 + rate * .05) : rate; e.ready = true } }
             e.bytes = bytes; e.time = now
             if (!e.ready || e.rate <= 0) return tr("{#IV_FW_REMAINING_TIME}") + ": " + tr("{#IV_FW_ETA_CALCULATING}")
             return tr("{#IV_FW_REMAINING_TIME}") + ": " + tr("{#IV_FW_ETA_APPROX}") + " " + fwEtaFormat((total - bytes) / e.rate)
