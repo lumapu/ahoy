@@ -132,7 +132,7 @@ a {
 #nav_list_inner a {
   color:#fff;
   font-size:13pt;
-  padding:14px 20px;
+  padding:14px 19px;
   display:flex;
   align-items:center;
   transition:background-color var(--ease);
@@ -162,6 +162,11 @@ a {
   list-style-type:none;
   margin:0;
   padding:0;
+}
+.nav-icon {
+    fill: var(--fg2);
+    width: 22px;
+    height: 22px;
 }
 #version {
   flex-grow:1;

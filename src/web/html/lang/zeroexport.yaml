@@ -28,33 +28,34 @@ ZE_GROUP_NAME:
   de: Name
   fr: Nom
   nl: Naam
-ZE_GROUP_DIVPOWER:
-  en: DivPower
-  de: DivLeistung
-  fr: DivPower
-  nl: DivPower
 ZE_GROUP_POWER:
   en: Power
   de: Leistung
   fr: Puissance
   nl: Vermogen
+ZE_GROUP_DIVPOWER:
+  en: Inverter Power
+  de: Wechselrichter Leistung
+  fr: Puissance de l'onduleur
+  nl: Omvormervermogen
 ZE_GROUP_TEMP:
-  en: Temperature
-  de: Temperatur
-  fr: Temperature
-  nl: Temperature
+  en: Max. Inverter Temperature
+  de: Max. Wechselrichter Temperatur
+  fr: Temp&eacute;rature max. de l'onduleur
+  nl: Max. omvormertemperatuur
 ZE_GROUP_REDTEMP:
-  en: Reduce
-  de: Reduziere
-  fr: Reduce
-  nl: Reduce
+  en: Temperature Derating
+  de: Limitierung durch Temperatur
+  fr: Limitation par temp&eacute;rature
+  nl: Begrenzing door temperatuur
 ZE_GROUP_U:
-  en: Voltage
-  de: Spannung
-  fr: Voltage
-  nl: Voltage
+  en: Max. Voltage
+  de: Max. Spannung
+  fr: Tension max.
+  nl: Max. spanning
 ZE_GROUP_REDU:
-  en: Reduce
-  de: Reduziere
-  fr: Reduce
-  nl: Reduce
+  en: Voltage Derating
+  de: Limitierung durch Spannung
+  fr: Limitation par tension
+  nl: Begrenzing door spanning
+

@@ -74,13 +74,11 @@ const iconLive = [
 ]
 
 const iconHistory = [
-    "M8.515 1.019A7 7 0 0 0 8 1V0a8 8 0 0 1 .589.022zm2.004.45a7 7 0 0 0-.985-.299l.219-.976q.576.129 1.126.342zm1.37.71a7 7 0 0 0-.439-.27l.493-.87a8 8 0 0 1 .979.654l-.615.789a7 7 0 0 0-.418-.302zm1.834 1.79a7 7 0 0 0-.653-.796l.724-.69q.406.429.747.91zm.744 1.352a7 7 0 0 0-.214-.468l.893-.45a8 8 0 0 1 .45 1.088l-.95.313a7 7 0 0 0-.179-.483m.53 2.507a7 7 0 0 0-.1-1.025l.985-.17q.1.58.116 1.17zm-.131 1.538q.05-.254.081-.51l.993.123a8 8 0 0 1-.23 1.155l-.964-.267q.069-.247.12-.501m-.952 2.379q.276-.436.486-.908l.914.405q-.24.54-.555 1.038zm-.964 1.205q.183-.183.35-.378l.758.653a8 8 0 0 1-.401.432z",
-    "M8 1a7 7 0 1 0 4.95 11.95l.707.707A8.001 8.001 0 1 1 8 0z",
-    "M7.5 3a.5.5 0 0 1 .5.5v5.21l3.248 1.856a.5.5 0 0 1-.496.868l-3.5-2A.5.5 0 0 1 7 9V3.5a.5.5 0 0 1 .5-.5"
+    "M0 0h1v15h15v1H0zm14.817 3.113a.5.5 0 0 1 .07.704l-4.5 5.5a.5.5 0 0 1-.74.037L7.06 6.767l-3.656 5.027a.5.5 0 0 1-.808-.588l4-5.5a.5.5 0 0 1 .758-.06l2.609 2.61 4.15-5.073a.5.5 0 0 1 .704-.07"
 ]
 
 const iconSystem = [
-    "M5.854 4.854a.5.5 0 1 0-.708-.708l-3.5 3.5a.5.5 0 0 0 0 .708l3.5 3.5a.5.5 0 0 0 .708-.708L2.707 8zm4.292 0a.5.5 0 0 1 .708-.708l3.5 3.5a.5.5 0 0 1 0 .708l-3.5 3.5a.5.5 0 0 1-.708-.708L13.293 8z"
+    "M6 2a.5.5 0 0 1 .47.33L10 12.036l1.53-4.208A.5.5 0 0 1 12 7.5h3.5a.5.5 0 0 1 0 1h-3.15l-1.88 5.17a.5.5 0 0 1-.94 0L6 3.964 4.47 8.171A.5.5 0 0 1 4 8.5H.5a.5.5 0 0 1 0-1h3.15l1.88-5.17A.5.5 0 0 1 6 2"
 ]
 
 const iconExternal = [
@@ -202,6 +200,13 @@ const iconAntenna = [
     "M7.5 13V6.8a2 2 0 1 1 1 0V13H10v1H6v-1zm.5-9a1 1 0 1 0 0 2 1 1 0 0 0 0-2",
     "M4.8 3.8a4.5 4.5 0 0 0 0 6.4l.7-.7a3.5 3.5 0 0 1 0-5zm6.4 0-.7.7a3.5 3.5 0 0 1 0 5l.7.7a4.5 4.5 0 0 0 0-6.4M2.6 1.6a7.5 7.5 0 0 0 0 10.6l.7-.7a6.5 6.5 0 0 1 0-9.2zm10.8 0-.7.7a6.5 6.5 0 0 1 0 9.2l.7.7a7.5 7.5 0 0 0 0-10.6"
 ]
+
+/*IF_ENABLE_PLUGIN_POWERMETER*/
+const iconPwr = [
+    "M8 15A7 7 0 1 1 8 1a7 7 0 0 1 0 14m0 1A8 8 0 1 0 8 0a8 8 0 0 0 0 16",
+    "M9.5 3.5a.5.5 0 0 1 .43.75L8.36 7h2.14a.5.5 0 0 1 .38.82l-4 4.5a.5.5 0 0 1-.81-.57L7.64 9H5.5a.5.5 0 0 1-.38-.82l4-4.5a.5.5 0 0 1 .38-.18"
+]
+/*ENDIF_ENABLE_PLUGIN_POWERMETER*/
 
 /*IF_ENABLE_PLUGIN_BATTERY*/
 const iconBattery = [
@@ -463,7 +468,7 @@ function parseNav(obj) {
         ["index", "{#NAV_DASHBOARD}", iconSun, 0x01],
         ["live", "{#NAV_LIVE}", iconLive, 0x02],
         /*IF_ENABLE_PLUGIN_POWERMETER*/
-        ["powermeter", "{#NAV_POWERMETER}", iconLimit, 0x02, obj.pm],
+        ["powermeter", "{#NAV_POWERMETER}", iconPwr, 0x02, obj.pm],
         /*ENDIF_ENABLE_PLUGIN_POWERMETER*/
         /*IF_ENABLE_PLUGIN_BATTERY*/
         ["battery", "{#NAV_BATTERY}", iconBattery, 0x02, obj.bat],
@@ -510,7 +515,7 @@ function parseNav(obj) {
             lastSep = true
         } else if (e[0].substr(0, 4) === "http") {
             li.push(ml("li", {}, ml("a", { href: e[0], target: "_blank" }, [
-                mlNs("svg", { viewBox: "0 0 16 16", width: 20, height: 20, style: "fill: #fff;" }, getSvgPathes(e[2])),
+                mlNs("svg", { viewBox: "0 0 16 16", class: "nav-icon" }, getSvgPathes(e[2])),
                 ml("span", {}, String(e[1]))
             ])))
             lastSep = false
@@ -546,7 +551,7 @@ function parseNav(obj) {
 
             if (active) {
                 li.push(ml("li", o, ml("a", { href: "/" + e[0] + "?v={#VERSION}", class: st }, [
-                    mlNs("svg", { viewBox: "0 0 16 16", width: 20, height: 20, style: "fill: #fff;" }, getSvgPathes(e[2])),
+                    mlNs("svg", { viewBox: "0 0 16 16", class: "nav-icon" }, getSvgPathes(e[2])),
                     ml("span", {}, String(e[1]))
                 ])))
                 lastSep = false
