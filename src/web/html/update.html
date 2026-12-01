@@ -65,7 +65,6 @@ Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
             renderFirmwareUpload()
             /*IF_ENABLE_IV_FIRMWARE_UPDATE*/
             renderFirmwareInverters()
-            pollFw()
             /*ENDIF_ENABLE_IV_FIRMWARE_UPDATE*/
 
             if (obj.online_update) {
@@ -431,7 +430,7 @@ Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
 
         /*IF_ENABLE_IV_FIRMWARE_UPDATE*/
         let lastFwStatus = {}, fwUploadOk = false, fwPreflightOk = false, fwPreflightIv = -1, fwPollStarted = false, fwEta = {}
-        function tr(s) { let e = document.createElement("textarea"); e.innerHTML = s; return e.value }
+        function tr(s) { let e = document.createElement("textarea"); e.innerHTML = window.ahoyTranslate?.(s) ?? s; return e.value }
         async function fwJson(url, opt) { let r = await fetch(url, opt); let t = await r.text(); let o; try { o = JSON.parse(t) } catch (e) { throw new Error(t || ('HTTP ' + r.status)) } if (!r.ok) throw Object.assign(new Error(o.error || ('HTTP ' + r.status)), { data: o }); return o }
         function esc(s) { return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])) }
         function hex(v) { return '0x' + Number(v || 0).toString(16).toUpperCase() }
@@ -458,7 +457,8 @@ Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
         function fwSupportText(k) { if (k === 'hm_nrf') return tr("{#IV_FW_SUPPORT_HM_NRF}"); if (k === 'hms_hmt_cmt') return tr("{#IV_FW_SUPPORT_HMS_HMT_CMT}"); return tr("{#IV_FW_SUPPORT_UNSUPPORTED}") }
         function fwStateText(k) { let m = { idle: "{#IV_FW_STATE_IDLE}", preflight_ok: "{#IV_FW_STATE_PREFLIGHT_OK}", waiting_for_radio: "{#IV_FW_STATE_WAITING_RADIO}", waiting_boot_channel_ack: "{#IV_FW_STATE_WAITING_BOOT_ACK}", sending: "{#IV_FW_STATE_SENDING}", waiting_ack: "{#IV_FW_STATE_WAITING_ACK}", completed: "{#IV_FW_STATE_COMPLETED}", aborted: "{#IV_FW_STATE_ABORTED}", recovery_required: "{#IV_FW_STATE_RECOVERY}", error: "{#IV_FW_STATE_ERROR}" }; return tr(m[k] || k || "{#IV_FW_STATE_UNKNOWN}") }
         function fwErrorText(k) { let m = { busy: "{#IV_FW_ERR_BUSY}", firmware_buffer_missing: "{#IV_FW_ERR_BUFFER}", unsupported_generation: "{#IV_FW_ERR_GENERATION}", wrong_radio: "{#IV_FW_ERR_RADIO}", invalid_hex: "{#IV_FW_ERR_HEX}", hex_checksum: "{#IV_FW_ERR_CHECKSUM}", hex_record_type: "{#IV_FW_ERR_RECORD_TYPE}", hex_record_invalid: "{#IV_FW_ERR_RECORD}", hex_eof_missing: "{#IV_FW_ERR_EOF}", hex_after_eof: "{#IV_FW_ERR_AFTER_EOF}", hex_no_data: "{#IV_FW_ERR_NO_DATA}", firmware_too_large: "{#IV_FW_TOO_LARGE}", firmware_identity_missing: "{#IV_FW_IDENTITY_MISSING}", firmware_serial_unsupported: "{#IV_FW_SERIAL_UNSUPPORTED}", firmware_target_mismatch: "{#IV_FW_TARGET_MISMATCH}", radio_unavailable: "{#IV_FW_ERR_RADIO_UNAVAILABLE}", send_failed: "{#IV_FW_ERR_SEND}", ack_timeout: "{#IV_FW_ERR_ACK_TIMEOUT}", retry_limit: "{#IV_FW_ERR_RETRY}", exclusive_radio_timeout: "{#IV_FW_ERR_EXCLUSIVE_TIMEOUT}", boot_channel_change_failed: "{#IV_FW_ERR_BOOT_CHANGE}", boot_channel_change_timeout: "{#IV_FW_ERR_BOOT_TIMEOUT}", interrupted_previous_update: "{#IV_FW_ERR_INTERRUPTED}", recovery_marker_failed: "{#IV_FW_ERR_RECOVERY_MARKER}" }; return tr(m[k] || k) }
-        function renderFirmwareInverters() {
+        async function renderFirmwareInverters() {
+            if (window.ahoyI18nReady && !await window.ahoyI18nReady()) return
             for (const x of state.inverter) {
                 if (!x.enabled) continue
                 const d = fwEl(x.id, 'iv_fwupdate')
@@ -499,6 +499,7 @@ Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
                 )
             }
             refreshFwButtons()
+            pollFw()
         }
         function fwFileChanged(id) { fwUploadOk = false; fwPreflightOk = false; fwPreflightIv = -1; for (const x of state.inverter) { if (!x.enabled) continue; let u = fwEl(x.id, 'ivFwUploadStatus'), p = fwEl(x.id, 'preflight'); if (u) u.textContent = (Number(x.id) === Number(id)) ? tr("{#IV_FW_FILE_SELECTED}") : tr("{#IV_FW_NO_UPLOAD}"); if (p) p.textContent = tr("{#IV_FW_NOT_CHECKED}") } refreshFwButtons() }
         async function uploadFw(id) { let f = fwEl(id, 'fw').files[0]; if (!f) { alert(tr("{#IV_FW_CHOOSE_HEX}")); return } if (f.size > 2097152) { alert(tr("{#IV_FW_TOO_LARGE}")); return } try { let fd = new FormData(); fd.append('firmware', f); let o = await fwJson('/api/iv_fwupdate/upload', { method: 'POST', headers: { 'X-Firmware-Size': String(f.size) }, body: fd }); fwUploadOk = !!o.ok; fwPreflightOk = false; fwPreflightIv = -1; for (const x of state.inverter) { if (!x.enabled) continue; let u = fwEl(x.id, 'ivFwUploadStatus'), p = fwEl(x.id, 'preflight'); if (u) u.innerHTML = '<b>' + esc(o.name || f.name) + '</b> &ndash; ' + Number(o.bytes || 0) + ' ' + tr("{#IV_FW_BYTES_UPLOADED}"); if (p) p.textContent = tr("{#IV_FW_NOT_CHECKED}") } } catch (e) { fwUploadOk = false; fwPreflightOk = false; fwPreflightIv = -1; fwEl(id, 'ivFwUploadStatus').textContent = tr("{#IV_FW_UPLOAD_FAILED}") + ': ' + fwUploadError(e) } refreshFwButtons() }

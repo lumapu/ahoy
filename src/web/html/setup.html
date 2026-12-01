@@ -22,6 +22,7 @@ Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
             <div id="wrapper">
                 <div id="content_wrapper">
                     <div id="content"></div>
+                    <span id="msg-unsaved" hidden>{#UNSAVED_CHANGES}</span>
                 </div>
             </div>
         </div>
@@ -45,7 +46,7 @@ Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
             getAjax("/api/generic", (o) => {
                 pageSettings(o, "{#NAV_SETTINGS}")
 
-                getJSON("/zones.json").then(data => {
+                getJSON("/zones.json").then(async data => {
                     let cnt = 0
                     for (const [posix, ianaNames] of Object.entries(data)) {
                         for (const iana of ianaNames) {
@@ -57,11 +58,13 @@ Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
 
                     timezone.sort((a, b) => a[1].localeCompare(b[1]))
 
+                    const i18nReady = await window.ahoyI18nReady?.()
                     build()
                     document.querySelectorAll('a').forEach(link => {
                         link.addEventListener('click', (e) => {
                             if (changes.length > 0) {
-                                const userConfirmed = confirm(decode('{#UNSAVED_CHANGES}'))
+                                const msg = document.getElementById("msg-unsaved").textContent
+                                const userConfirmed = confirm(decode(msg))
                                 if (!userConfirmed)
                                     e.preventDefault()
                             }

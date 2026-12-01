@@ -123,7 +123,7 @@ Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
         function showNetworks() {
             /*IF_AHOY_MULTILINGUAL*/
             const languages = [["en", "English"], ["de", "Deutsch"], ["fr", "Fran&ccedil;ais"], ["nl", "Nederlands"]]
-            const lang = detectedLanguage()
+            state.lang = detectedLanguage()
             /*ENDIF_AHOY_MULTILINGUAL*/
             api("/api/info", "get_networks", {}, (o) => {
                 var lines = [ml("h2", {}, "{#SETUP_WIFI}")]
@@ -152,8 +152,8 @@ Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
 
                     /*IF_AHOY_MULTILINGUAL*/
                     ml("div", { class: "row mt-4"}, [
-                        ml("div", { class: "col-4 p-1 a-c" }, "language"),
-                        ml("div", { class: "col-8 p-1" }, select("", "en", languages, {onchange: (e) => {
+                        ml("div", { class: "col-4 p-1 a-c" }, "{#SYSTEM_LANGUAGE}"),
+                        ml("div", { class: "col-8 p-1" }, select("", state.lang, languages, {onchange: (e) => {
                             localStorage.setItem("lang", e.target.value)
                             state.lang = e.target.value
                             location.reload()

@@ -512,8 +512,6 @@ def multilingual_assets(files, build_flags, lib_deps):
 
         assets[file] = PLACEHOLDER.sub(marker, content).encode("utf-8")
 
-    language_label = entries.setdefault(("general", "UI_LANGUAGE"), len(entries))
-    automatic_label = entries.setdefault(("general", "UI_LANGUAGE_AUTO"), len(entries))
     schema = hashlib.sha256(json.dumps(list(entries)).encode("ascii")).hexdigest()[:16]
     dictionary_versions = {}
     for lang in LANGUAGES:
@@ -535,10 +533,6 @@ def multilingual_assets(files, build_flags, lib_deps):
     }
     # The server selects the theme, so keep the shared colors.css version.
     static_versions["colors.css"] = f"{version}-web-{schema}"
-
-    assets["i18n.js"] = Path("includes/i18n.js").read_bytes()
-    runtime_version = hashlib.sha256(assets["i18n.js"]).hexdigest()[:16]
-    api_version = hashlib.sha256(assets["api.js"]).hexdigest()[:16]
     return assets
 
 

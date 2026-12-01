@@ -130,7 +130,7 @@ void WebServer::setup(Settings::Config* config, WebDependencies dependencies) {
     mWeb.on("/reboot", HTTP_ANY, [this](AsyncWebServerRequest* request) { onReboot(request); });
     mWeb.on("/system", HTTP_ANY, [this](AsyncWebServerRequest* request) { getPage(request, SettingSystem::ProtectionMaskSystem, system_html, system_html_len); });
     mWeb.on("/serial", HTTP_GET, [this](AsyncWebServerRequest* request) { getPage(request, SettingSystem::ProtectionMaskSerial, serial_html, serial_html_len); });
-    mWeb.on("/about", HTTP_GET, [this](AsyncWebServerRequest* request) { onAbout(request); });
+    mWeb.on("/about", HTTP_GET, [this](AsyncWebServerRequest* request) { getResource(request, TypeHtml, about_html, about_html_len); });
     mWeb.on("/debug", HTTP_GET, [this](AsyncWebServerRequest* request) { onDebug(request); });
 
     // API & metrics
@@ -497,18 +497,6 @@ void WebServer::onWizard(AsyncWebServerRequest* request) {
         beginResponse(request, 200, F("text/html; charset=UTF-8"), wizard_html, wizard_html_len);
     response->addHeader(F("Content-Encoding"), "gzip");
     response->addHeader(F("content-type"), "text/html; charset=UTF-8");
-    request->send(response);
-}
-
-void WebServer::onAbout(AsyncWebServerRequest* request) {
-    AsyncWebServerResponse* response =
-        beginResponse(request, 200, F("text/html; charset=UTF-8"), about_html, about_html_len);
-    response->addHeader(F("Content-Encoding"), "gzip");
-    response->addHeader(F("content-type"), "text/html; charset=UTF-8");
-    if (request->hasParam("v")) {
-        response->addHeader(F("Cache-Control"), F("max-age=604800"));
-    }
-
     request->send(response);
 }
 
