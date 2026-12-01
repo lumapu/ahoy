@@ -772,11 +772,7 @@ svg {
   display:flex;
   justify-content:space-around;
   padding:12px;
-  background:#f5f5f5;
-  border-radius:5px;
   margin-bottom:10px;
-  font-size:14px;
-  box-shadow:0 2px 4px rgba(0,0,0,0.1);
   gap:6px;
   flex-wrap:wrap;
 }
@@ -784,16 +780,7 @@ svg {
   text-align:center;
   padding:4px 12px;
   min-width:90px;
-}
-.chart-info-label {
-  color:#666;
-  font-size:11px;
-  margin-bottom:4px;
-}
-.chart-info-value {
-  font-weight:bold;
-  font-size:16px;
-  color:#333;
+  color: var(--fg);
 }
 .grid-3 {
   display:grid;

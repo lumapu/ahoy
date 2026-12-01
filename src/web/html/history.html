@@ -329,20 +329,20 @@ Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
 
             return [
                 ml("div", { class: "chart-info-item" }, [
-                    ml("div", { class: "chart-info-label" }, "{#GRAPH_INFOBOX_MAX}"),
-                    ml("div", { class: "chart-info-value" }, String(maxFormated.val) + " " + String(maxFormated.unit))
+                    ml("div", { class: "fs-5 fs-sm-6" }, String(maxFormated.val) + " " + String(maxFormated.unit)),
+                    ml("div", { class: "fs-9" }, "{#GRAPH_INFOBOX_MAX}")
                 ]),
                 ml("div", { class: "chart-info-item" }, [
-                    ml("div", { class: "chart-info-label" }, "{#GRAPH_INFOBOX_LAST}"),
-                    ml("div", { class: "chart-info-value" }, String(lastFormated.val) + " " + String(lastFormated.unit))
+                    ml("div", { class: "fs-5 fs-sm-6" }, String(lastFormated.val) + " " + String(lastFormated.unit)),
+                    ml("div", { class: "fs-9" }, "{#GRAPH_INFOBOX_LAST}")
                 ]),
                 ml("div", { class: "chart-info-item" }, [
-                    ml("div", { class: "chart-info-label" }, "{#GRAPH_INFOBOX_YIELD}"),
-                    ml("div", { class: "chart-info-value" }, String(yieldDayFormated.val) + " " + String(yieldDayFormated.unit))
+                    ml("div", { class: "fs-5 fs-sm-6" }, String(yieldDayFormated.val) + " " + String(yieldDayFormated.unit)),
+                    ml("div", { class: "fs-9" }, "{#GRAPH_INFOBOX_YIELD}")
                 ]),
                 ml("div", { class: "chart-info-item" }, [
-                    ml("div", { class: "chart-info-label" }, "{#GRAPH_INFOBOX_DATE}"),
-                    ml("div", { class: "chart-info-value" }, String(lastDataStr))
+                    ml("div", { class: "fs-5 fs-sm-6" }, String(lastDataStr)),
+                    ml("div", { class: "fs-9" }, "{#GRAPH_INFOBOX_DATE}")
                 ])
             ];
         }

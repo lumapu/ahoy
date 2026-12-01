@@ -341,11 +341,7 @@ Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
         }
 
         function numDes(des) {
-            return ml("div", { class: "row" },
-                ml("div", { class: "col" },
-                    ml("span", { class: "fs-9 des" }, des)
-                )
-            )
+            return ml("div", { class: "row" }, ml("div", { class: "col fs-9 des"}, des))
         }
 
         function collapse(id, change = false) {
