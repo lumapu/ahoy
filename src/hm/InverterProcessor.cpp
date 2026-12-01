@@ -80,6 +80,12 @@ bool InverterProcessor::processPayload(Inverter* iv, const HmPacketId pid, const
     }
 
     Parser parser = iv->getParser(pid, cmd);
+
+    // HMS SysConfig can use either known payload length.
+    if((HmPacketId::StatusAndCommand == pid) && (HmSubCmd::SystemConfigPara == cmd) &&
+       (AhoyLib::Generation::HMS == iv->info.generation) &&
+       ((SystemConfigParaAssignmentPayloadLength == len) || (SystemConfigParaAssignmentPayloadLengthNew == len)))
+        parser.pyldLen = len;
     iv->setHeartbeat(ts);
     Data.setInverterData(iv->getIndex(), InverterCategory::Status, InverterField::LastHeartbeat, 1.0f, ts, DataManagement::DataPoint::Infinity);
 

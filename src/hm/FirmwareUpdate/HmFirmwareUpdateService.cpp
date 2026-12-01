@@ -1076,6 +1076,22 @@ void Service::retryOrFail(Error timeoutError) {
         }
     }
 
+    const bool cmtRecovery = (retryAttempt == 5U) && (Radio::Type::CMT == mRadio->getRadioType()) &&
+                             (mUpdater.row().recordType != 0x10U) && (mUpdater.row().recordType != 0x11U);
+    if (cmtRecovery) {
+        const uint8_t targetCh = mInverter->getCmtFrequencyIndex();
+        Log.warn(DebugPrint::Function::Inverter, "(#%u) FirmwareUpdate CMT recovery ChannelChange row=%lu attempt=%u targetCh=%u",
+                 static_cast<unsigned>(mInverterId),
+                 static_cast<unsigned long>(mRowsCompleted + 1), static_cast<unsigned>(retryAttempt),
+                 static_cast<unsigned>(targetCh));
+        if (!mRadio->switchFrequencyFromBootCh(mInverter, targetCh)) {
+            finish(State::Error, Error::SendFailed);
+            return;
+        }
+        delay(150);
+        mRadio->takeReceivedFrames();
+    }
+
     mRadio->takeReceivedFrames();
     mCmtRetryPacketOrder.clear();
 
@@ -1095,6 +1111,9 @@ void Service::retryOrFail(Error timeoutError) {
 
     mPacketIndex = 0;
     mState       = State::SendingRow;
+    // Let the radio loop complete the asynchronous ChannelChange TX first.
+    if (cmtRecovery)
+        return;
     sendNextPacket();
 }
 
