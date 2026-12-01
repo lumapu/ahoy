@@ -281,7 +281,7 @@ void WebSocket::payloadEventZeroExport() {
         grpObj["P_Sum"]       = grp.pid[static_cast<uint8_t>(Powermeter_DataField::PowerSum)].getX();
         grpObj["P_L1"]        = grp.pid[static_cast<uint8_t>(Powermeter_DataField::PowerL1)].getX();
         grpObj["P_L2"]        = grp.pid[static_cast<uint8_t>(Powermeter_DataField::PowerL2)].getX();
-        grpObj["PL3"]         = grp.pid[static_cast<uint8_t>(Powermeter_DataField::PowerL3)].getX();
+        grpObj["P_L3"]        = grp.pid[static_cast<uint8_t>(Powermeter_DataField::PowerL3)].getX();
         grpObj["Temp_Sum"]    = grp.getTemp(Powermeter_DataField::PowerSum);
         grpObj["Temp_L1"]     = grp.getTemp(Powermeter_DataField::PowerL1);
         grpObj["Temp_L2"]     = grp.getTemp(Powermeter_DataField::PowerL2);
