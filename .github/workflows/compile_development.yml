@@ -52,14 +52,14 @@ jobs:
           pio test -d src -e ahoytest --json-output-path test_results.json | \
           sed -E 's/^(.*: Failure\s+\[FAILED\])$/::error::\1/'
 
-      - name: Generate Test Summary
+            - name: Generate Test Summary
         if: always()
         run: |
           echo "### 🧪 PlatformIO Unit Test Results" >> $GITHUB_STEP_SUMMARY
           echo "| Test Case | Status | Duration |" >> $GITHUB_STEP_SUMMARY
           echo "| :--- | :---: | :---: |" >> $GITHUB_STEP_SUMMARY
           
-          python3 -c '
+          python3 - << 'EOF' >> $GITHUB_STEP_SUMMARY
           import json, os
 
           if not os.path.exists("test_results.json"):
@@ -71,11 +71,13 @@ jobs:
 
           for suite in data.get("suites", []):
               for case in suite.get("cases", []):
+                  name = case.get("name", "Unknown")
                   status = case.get("status", "UNKNOWN")
                   icon = "✅" if status == "PASSED" else "❌"
-                  duration = f"{case.get(\"duration\", 0):.3f}s"
-                  print(f"| `{case.get(\"name\")}` | {icon} {status} | {duration} |")
-          ' >> $GITHUB_STEP_SUMMARY
+                  duration = f"{case.get('duration', 0):.3f}s"
+                  print(f"| `{name}` | {icon} {status} | {duration} |")
+          EOF
+
 
       - name: Fail Job if Tests Failed
         if: steps.pio_test.outcome == 'failure'
