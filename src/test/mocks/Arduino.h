@@ -21,3 +21,4 @@ using boolean = bool;
 
 inline uint32_t micros() { return 0; }
 inline void delay(uint32_t) {}
+inline void yield() {}

@@ -16,19 +16,12 @@
 #include "../hm/HmPacket.hpp"
 #include "../utils/Util.hpp"
 
+Scheduler Timer;
+
 // Minimal stub for HmEncryption::prepareTx so HmPacket links cleanly
 bool HmEncryption::prepareTx(HmPacketId, uint8_t*, uint8_t&) {
     return true;
 }
-
-// ============================================================================
-// MINIMAL HARDWARE/GLOBAL STUBS (if not linked from project .cpp files)
-// ============================================================================
-Scheduler Timer;
-
-// ============================================================================
-// TEST FIXTURE
-// ============================================================================
 class HmPacketTest : public ::testing::Test {
 protected:
     HmPacket packet;
@@ -53,9 +46,6 @@ protected:
     }
 };
 
-// ============================================================================
-// UNIT TESTS
-// ============================================================================
 
 TEST_F(HmPacketTest, GetIvRFVersion_BuildsCorrectPacket) {
     bool result = packet.begin(testIvSn, HmPacketId::GetIvRFVersion, HmPacket::EmptyArgs{}, nullptr, getCallback());

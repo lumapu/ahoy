@@ -8,6 +8,7 @@
 #ifndef __COMMQUEUE_HPP__
 #define __COMMQUEUE_HPP__
 
+#include <Arduino.h>
 #include <array>
 #include <functional>
 #include "hm/HmInverter.hpp"
