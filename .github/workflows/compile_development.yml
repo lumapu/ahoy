@@ -52,7 +52,7 @@ jobs:
           pio test -d src -e ahoytest --json-output-path test_results.json | \
           sed -E 's/^(.*: Failure\s+\[FAILED\])$/::error::\1/'
 
-            - name: Generate Test Summary
+      - name: Generate Test Summary
         if: always()
         run: |
           echo "### 🧪 PlatformIO Unit Test Results" >> $GITHUB_STEP_SUMMARY
