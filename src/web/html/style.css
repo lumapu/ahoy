@@ -58,7 +58,7 @@ a {
   overflow:hidden;
 }
 #wrapper {
-  margin:1rem 1.25rem;
+  margin:1rem;
   flex:1;
   display:flex;
   overflow:hidden;
@@ -966,6 +966,11 @@ svg {
 .ch-bg {
   background-color:var(--ch-bg);
   border:1px solid var(--ch-border);
+  border-radius:var(--radius-sm);
+}
+.history-card > .history-chart-body {
+  background-color:var(--card);
+  border:1px solid var(--border);
   border-radius:var(--radius-sm);
 }
 .ch-h {

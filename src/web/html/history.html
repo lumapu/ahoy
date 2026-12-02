@@ -22,12 +22,20 @@ Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
             <div id="wrapper">
                 <div id="content_wrapper">
                     <div id="content">
-                        <h2>{#GRAPH_POWER}</h2>
-                        <div class="chart-info" id="graphPowerInfoBox"></div>
-                        <div class="chartDiv" id="graphPowerChart"></div>
-                        <h2 style="margin-top: 2em;">{#GRAPH_YIELD}</h2>
-                        <div class="chart-info" id="graphYieldInfoBox"></div>
-                        <div class="chartDiv" id="graphYieldChart"></div>
+                        <div class="history-card">
+                            <h2>{#GRAPH_POWER}</h2>
+                            <div class="history-chart-body p-2">
+                                <div class="chart-info" id="graphPowerInfoBox"></div>
+                                <div class="chartDiv" id="graphPowerChart"></div>
+                            </div>
+                        </div>
+                        <div class="history-card mt-4">
+                            <h2>{#GRAPH_YIELD}</h2>
+                            <div class="history-chart-body p-2">
+                                <div class="chart-info" id="graphYieldInfoBox"></div>
+                                <div class="chartDiv" id="graphYieldChart"></div>
+                            </div>
+                        </div>
                     </div>
                 </div>
             </div>
@@ -329,19 +337,19 @@ Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
 
             return [
                 ml("div", { class: "chart-info-item" }, [
-                    ml("div", { class: "fs-5 fs-sm-6" }, String(maxFormated.val) + " " + String(maxFormated.unit)),
+                    ml("div", { class: "fs-6 fs-sm-7" }, String(maxFormated.val) + " " + String(maxFormated.unit)),
                     ml("div", { class: "fs-9" }, "{#GRAPH_INFOBOX_MAX}")
                 ]),
                 ml("div", { class: "chart-info-item" }, [
-                    ml("div", { class: "fs-5 fs-sm-6" }, String(lastFormated.val) + " " + String(lastFormated.unit)),
+                    ml("div", { class: "fs-6 fs-sm-7" }, String(lastFormated.val) + " " + String(lastFormated.unit)),
                     ml("div", { class: "fs-9" }, "{#GRAPH_INFOBOX_LAST}")
                 ]),
                 ml("div", { class: "chart-info-item" }, [
-                    ml("div", { class: "fs-5 fs-sm-6" }, String(yieldDayFormated.val) + " " + String(yieldDayFormated.unit)),
+                    ml("div", { class: "fs-6 fs-sm-7" }, String(yieldDayFormated.val) + " " + String(yieldDayFormated.unit)),
                     ml("div", { class: "fs-9" }, "{#GRAPH_INFOBOX_YIELD}")
                 ]),
                 ml("div", { class: "chart-info-item" }, [
-                    ml("div", { class: "fs-5 fs-sm-6" }, String(lastDataStr)),
+                    ml("div", { class: "fs-6 fs-sm-7" }, String(lastDataStr)),
                     ml("div", { class: "fs-9" }, "{#GRAPH_INFOBOX_DATE}")
                 ])
             ];
