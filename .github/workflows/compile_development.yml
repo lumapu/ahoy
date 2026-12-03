@@ -6,7 +6,7 @@ on:
       - development*
       - DataManager
     paths-ignore:
-      - '**.md' # Do no build on *.md changes
+      - '**.md' # Do not build on *.md changes
 
 jobs:
   check:
@@ -18,7 +18,72 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-  build-en:
+  unit-test:
+    name: Unit Tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Cache Pip
+        uses: actions/cache@v5
+        with:
+          path: ~/.cache/pip
+          key: ${{ runner.os }}-pip-${{ hashFiles('**/requirements.txt') }}
+          restore-keys: |
+            ${{ runner.os }}-pip-
+
+      - name: Setup Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.x"
+
+      - name: Install PlatformIO
+        run: |
+          echo "::group::Installing PlatformIO dependencies"
+          python -m pip install setuptools --upgrade pip
+          pip install --upgrade platformio
+          echo "::endgroup::"
+
+      - name: Run Unit Tests
+        id: pio_test
+        continue-on-error: true
+        run: |
+          set -o pipefail
+          pio test -d src -e ahoytest --json-output-path test_results.json | \
+          sed -E 's/^(.*: Failure\s+\[FAILED\])$/::error::\1/'
+
+      - name: Generate Test Summary
+        if: always()
+        run: |
+          echo "### 🧪 PlatformIO Unit Test Results" >> $GITHUB_STEP_SUMMARY
+          echo "| Test Case | Status | Duration |" >> $GITHUB_STEP_SUMMARY
+          echo "| :--- | :---: | :---: |" >> $GITHUB_STEP_SUMMARY
+          
+          python3 - << 'EOF' >> $GITHUB_STEP_SUMMARY
+          import json, os
+
+          if not os.path.exists("test_results.json"):
+              print("| *No test results generated (Build or Setup Error)* | ⚠️ ERROR | - |")
+              exit(0)
+
+          with open("test_results.json") as f:
+              data = json.load(f)
+
+          for suite in data.get("suites", []):
+              for case in suite.get("cases", []):
+                  name = case.get("name", "Unknown")
+                  status = case.get("status", "UNKNOWN")
+                  icon = "✅" if status == "PASSED" else "❌"
+                  duration = f"{case.get('duration', 0):.3f}s"
+                  print(f"| `{name}` | {icon} {status} | {duration} |")
+          EOF
+
+
+      - name: Fail Job if Tests Failed
+        if: steps.pio_test.outcome == 'failure'
+        run: exit 1
+
+  build:
     name: Build
     needs: check
     runs-on: ubuntu-latest

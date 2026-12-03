@@ -12,9 +12,9 @@
 #include "hmDefines.h"
 #include "HmEncryption.hpp"
 
-#include "../utils/Util.hpp"
-#include "../utils/DebugPrint.hpp"
-#include "../utils/Scheduler.hpp"
+#include "utils/Util.hpp"
+#include "utils/DebugPrint.hpp"
+#include "utils/Scheduler.hpp"
 
 class HmPacket {
     public: /* types */
