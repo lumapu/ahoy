@@ -4,7 +4,7 @@ import os
 
 def main():
     summary_file = os.environ.get("GITHUB_STEP_SUMMARY")
-    json_path = "src/test_results.json"
+    json_path = "test_results.json"
 
     lines = [
         "### 🧪 PlatformIO Unit Test Results",
@@ -20,7 +20,7 @@ def main():
         with open(json_path, "r", encoding="utf-8") as f:
             data = json.load(f)
 
-        # PlatformIO nutzt je nach Version 'test_suites'/'test_cases' oder 'suites'/'cases'
+        # Deckt beide möglichen PlatformIO-JSON-Strukturen ab
         suites = data.get("test_suites") or data.get("suites") or []
         found_cases = 0
 
@@ -39,7 +39,7 @@ def main():
 
     output = "\n".join(lines) + "\n"
 
-    # Zusätzlich direkt ins Step-Log ausgeben zur Kontrolle
+    # Zusätzlich direkt ins Step-Log ausgeben
     print(output)
 
     if summary_file:
