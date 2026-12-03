@@ -137,7 +137,7 @@ TEST_F(PidTest, SetupResetsIntegralHistory) {
     EXPECT_EQ(pid.getY(), 0);
 }
 
-/*
+
 // Clamp positive output to Ymax (16000)
 TEST_F(PidTest, PositiveOutputIsClampedToYmax) {
     configure({.setpoint = 0, .kp = 1000});
@@ -174,4 +174,4 @@ TEST_F(PidTest, NegativeIntegralWindupIsClampedToNegativeEsumMax) {
     step(100, 1000);
 
     EXPECT_EQ(pid.getY(), 100);
-}*/
+}
