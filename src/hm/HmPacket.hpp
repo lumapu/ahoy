@@ -63,7 +63,8 @@ class HmPacket {
 
         bool begin(const uint8_t* ivSn, const HmPacketId pid, const PacketArgs& args, HmEncryption* encryption,
                    RadioCallback cb) {
-            if ((pid == HmPacketId::FirmwareDownload) && (nullptr == ivSn))
+
+            if (nullptr == ivSn)
                 return false;
 
             memset(&this->txBuf[9], 0, TxBufSize - 9);
@@ -71,21 +72,25 @@ class HmPacket {
             auto [len, appendCrc16] = [this, pid, &args]() -> std::pair<uint8_t, bool> {
                 switch (pid) {
                     case HmPacketId::FirmwareDownload: {
-                        const auto& p = std::get<WriteMultiFrameArgs>(args);
-                        this->txBuf[9] = p.frameId;
-                        if ((p.len > ChunkSize) || ((nullptr == p.payload) && (p.len != 0)))
+                        const auto* p = std::get_if<WriteMultiFrameArgs>(&args);
+                        if (!p) return {0, false};
+
+                        this->txBuf[9] = p->frameId;
+                        if ((p->len > ChunkSize) || ((nullptr == p->payload) && (p->len != 0)))
                             return {0, false};
-                        if (p.len > 0)
-                            memcpy(&this->txBuf[10], p.payload, p.len);
-                        return {static_cast<uint8_t>(10 + p.len), false};
+                        if (p->len > 0)
+                            memcpy(&this->txBuf[10], p->payload, p->len);
+                        return {static_cast<uint8_t>(10 + p->len), false};
                     }
 
                     case HmPacketId::GetIvRFVersion:
                         return rqstIvRFVersion();
 
                     case HmPacketId::WriteGridProfile: {
-                        const auto& p = std::get<WriteMultiFrameArgs>(args);
-                        return writeMultiFrame(p.frameId, p.payload, p.len);
+                        const auto* p = std::get_if<WriteMultiFrameArgs>(&args);
+                        if (!p) return {0, false};
+                        if (p->len > ChunkSize)  return {0, false};
+                        return writeMultiFrame(p->frameId, p->payload, p->len);
                     }
 
                     case HmPacketId::SeedExchange:
@@ -95,21 +100,24 @@ class HmPacket {
                         return {26, false};
 
                     case HmPacketId::StatusAndCommand: {
-                        const auto& p = std::get<StatusCommandArgs>(args);
-                        return rqstStatusAndCommand(p.sub, p.alarmId);
+                        const auto* p = std::get_if<StatusCommandArgs>(&args);
+                        if (!p) return {0, false};
+                        return rqstStatusAndCommand(p->sub, p->alarmId);
                     }
 
                     case HmPacketId::ControlCommand: {
-                        const auto& p = std::get<ControlCommandArgs>(args);
-                        return rqstIvControlCommand(p.cmd, p.control);
+                        const auto* p = std::get_if<ControlCommandArgs>(&args);
+                        if (!p) return {0, false};
+                        return rqstIvControlCommand(p->cmd, p->control);
                     }
 
                     case HmPacketId::IvRssi:
                         return rqstIvRssi();
 
                     case HmPacketId::ChannelChange: {
-                        const auto& p = std::get<ChannelChangeArgs>(args);
-                        return rqstIvChannelChange(p.channel);
+                        const auto* p = std::get_if<ChannelChangeArgs>(&args);
+                        if (!p) return {0, false};
+                        return rqstIvChannelChange(p->channel);
                     }
 
                     default:
@@ -241,7 +249,7 @@ class HmPacket {
 
             uint8_t len     = 12;
             this->txBuf[9]  = SingleFrame;
-            this->txBuf[10] = cmd & 0x03; // prevent unknown commands
+            this->txBuf[10] = cmd;
 
             if ((cmd == static_cast<uint8_t>(HmSubControlCmd::ActivePowerContr)) ||
                 (cmd == static_cast<uint8_t>(HmSubControlCmd::ReactivePowerContr)) ||
@@ -252,7 +260,8 @@ class HmPacket {
                 this->txBuf[14] = (control >> 8) & 0xff;
                 this->txBuf[15] = (control) & 0xff;
                 len             = 16;
-            }
+            } else if(cmd > 0x02) // prevent unknown commands
+                return {0, false};
 
             return {len, true};
         }

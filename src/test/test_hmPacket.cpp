@@ -16,12 +16,6 @@
 #include "../hm/HmPacket.hpp"
 #include "../utils/Util.hpp"
 
-Scheduler Timer;
-
-// Minimal stub for HmEncryption::prepareTx so HmPacket links cleanly
-bool HmEncryption::prepareTx(HmPacketId, uint8_t*, uint8_t&) {
-    return true;
-}
 class HmPacketTest : public ::testing::Test {
 protected:
     HmPacket packet;
@@ -216,3 +210,31 @@ TEST_F(HmPacketTest, UnknownPacketId_ReturnsFalse) {
     EXPECT_FALSE(callbackTriggered);
 }
 
+TEST_F(HmPacketTest, WriteGridProfile_OversizedPayload) {
+    uint8_t oversizedData[30] = {0xFF};
+    HmPacket::WriteMultiFrameArgs args{0x81, oversizedData, 25};
+
+    bool result = packet.begin(testIvSn, HmPacketId::WriteGridProfile, args, nullptr, getCallback());
+    EXPECT_FALSE(result);
+    EXPECT_FALSE(callbackTriggered);
+}
+
+TEST_F(HmPacketTest, AnyPacket_IvSnIsNull) {
+    bool result = packet.begin(nullptr, HmPacketId::GetIvRFVersion, HmPacket::EmptyArgs{}, nullptr, getCallback());
+    EXPECT_FALSE(result);
+}
+
+TEST_F(HmPacketTest, MismatchedVariantArgs) {
+    EXPECT_NO_THROW({
+        bool result = packet.begin(testIvSn, HmPacketId::ControlCommand, HmPacket::EmptyArgs{}, nullptr, getCallback());
+        EXPECT_FALSE(result);
+    });
+}
+
+TEST_F(HmPacketTest, ControlCommand_PowerOnOffTooHighCmd) {
+    HmPacket::ControlCommandArgs args{0x06, 0x12345678};
+
+    bool result = packet.begin(testIvSn, HmPacketId::ControlCommand, args, nullptr, getCallback());
+
+    ASSERT_FALSE(result);
+}
