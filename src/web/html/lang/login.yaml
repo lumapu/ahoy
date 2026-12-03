@@ -25,6 +25,6 @@ WRONG_PASSWORD:
   nl: Verkeerd wachtwoord
 LOGIN_WITH_SN_NOT_POSSIBLE:
   en: Login via serial number no longer possible (Uptime exceeded)
-  de: Login via Seriennummer nicht mehr m&ouml;glich (Uptime &uuml;ber-schritten)
+  de: Login via Seriennummer nicht mehr m&ouml;glich (Uptime &uuml;berschritten)
   fr: Connexion via num&eacute;ro de s&eacute;rie n'est plus possible (Uptime d&eacute;pass&eacute;)
-  nl: Inloggen via serienummer niet mehr mogelijk (Uptime overschreden)
+  nl: Inloggen via serienummer niet meer mogelijk (Uptime overschreden)

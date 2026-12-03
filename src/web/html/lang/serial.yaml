@@ -2,7 +2,7 @@ BTN_LIMIT:
   en: limit lines
   de: Zeilenlimitierung
   fr: lignes limites
-  nl: limit lines
+  nl: regels beperken
 SEARCH:
   en: search / regular expression
   de: Suche / regular expression
@@ -72,7 +72,7 @@ AUTOSCROLL:
   en: auto scroll
   de: automatisch scrollen
   fr: d&eacute;filement automatique
-  nl: auto scroll
+  nl: automatisch scrollen
 COPIED_TO_CLIPBOARD:
   en: Copied to clipboard
   de: in die Zwischenablage kopiert

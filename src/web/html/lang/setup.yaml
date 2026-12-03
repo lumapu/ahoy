@@ -6,7 +6,7 @@ SETTINGS:
 UNSAVED:
   en: You have unsaved changes. Consider saving them before leaving this page.
   de: Es wurden &Auml;nderungen gemacht, die noch nicht gespeichert wurden.
-  fr: Vous avez des modifications non enregistr&eacute;es. Pensez &acirc; les sauvegarder
+  fr: Vous avez des modifications non enregistr&eacute;es. Pensez &agrave; les sauvegarder
     avant de quitter cette page.
   nl: Je hebt niet-opgeslagen aanpassingen. Overweeg om ze op te slaan voordat je
     de pagina verlaat.
@@ -59,7 +59,7 @@ DEVICE_NAME:
 REBOOT_AT_MIDNIGHT:
   en: Reboot Ahoy at midnight
   de: mitternachts neu starten
-  fr: Red&eacute;marrage Ahoy &acirc; minuit
+  fr: Red&eacute;marrage Ahoy &agrave; minuit
   nl: Herstart Ahoy om middernacht
 DARK_MODE:
   en: Dark Mode
@@ -102,7 +102,7 @@ TIMEZONE:
 ONLINE_UPDATE:
   en: Enable Online Update / Version check
   de: Online Update / Versionspr&uuml;fung aktivieren
-  fr: Activer la mise &aacute; jour en ligne / la v&eacute;rification de version
+  fr: Activer la mise &agrave; jour en ligne / la v&eacute;rification de version
   nl: Online Bijwerken / Versie check aanzetten
 ANONYMOUS_STATISTICS:
   en: Send anonymous statistics
@@ -158,7 +158,7 @@ LOG_SERIAL_DEBUG:
 LOG_PRIVACY_MODE:
   en: Privacy Mode
   de: Privatsph&auml;renmodus
-  fr: Mode de confidentialit&eacute;;
+  fr: Mode de confidentialit&eacute;
   nl: Privémodus
 LOG_PRINT_TRACES:
   en: Print whole traces in Log
@@ -225,13 +225,13 @@ LOG_SYSSERVER_HOSTNAME_HINT:
 NETWORK:
   en: Network
   de: Netzwerk
-  fr: ' R&eacute;seau'
+  fr: 'R&eacute;seau'
   nl: Netwerk
 AP_PWD:
   en: 'Access Point Password (min. length: 8)'
   de: 'Access Point Passwort (min. L&auml;nge: 8 Zeichen)'
   fr: 'Mot de passe du point d&#39;acc&egrave;s (longueur min.: 8)'
-  nl: 'Access Point Wachtwoord (min. length: 8)'
+  nl: 'Access Point Wachtwoord (min. lengte: 8)'
 SEARCH_NETWORKS:
   en: Search Networks
   de: Netzwerke suchen
@@ -264,7 +264,7 @@ NETWORK_HINT_BLANK:
     Adressen ist: 192.168.4.1'
   fr: 'Laissez les champs vides pour DHCP<br/>Les champs suivants sont analys&eacute;s
     dans ce format: 192.168.4.1'
-  nl: 'Laat velden leeg voor DHCP<br/>De volgende velden worden in dit formaar doorgestuurd:
+  nl: 'Laat velden leeg voor DHCP<br/>De volgende velden worden in dit formaat doorgestuurd:
     192.168.4.1'
 IP_ADDRESS:
   en: IP Address
@@ -326,7 +326,7 @@ INV_START_WITHOUT_TIME:
   en: Start without time sync (useful in AP-Only-Mode)
   de: Kommunikation starten ohne g&uuml;ltige Zeit (sinnvoll im AP Modus)
   fr: D&eacute;marrer sans synchronisation temporelle (utile en mode AP-Only)
-  nl: Start zonder tijdsynchronisatie (useful in AP-Only-Mode)
+  nl: Start zonder tijdsynchronisatie (nuttig in AP-modus)
 INV_READ_GRID_PROFILE:
   en: Read Grid Profile
   de: Grid-Profil auslesen
@@ -338,7 +338,7 @@ ALARM_FILTER_ENABLED:
   fr: Activer le filtre d'alarme personnalis&eacute;
   nl: Aangepast alarmfilter inschakelen
 ALARM_FILTER_CODES:
-  en: Supress alarm codes (comma-separated, max. 16)
+  en: Suppress alarm codes (comma-separated, max. 16)
   de: Alarmcodes ausblenden (kommagetrennt, max. 16)
   fr: Codes d'alarme masqu&eacute;s (s&eacute;par&eacute;s par des virgules, max.
     16)
@@ -387,7 +387,7 @@ OFFSET_SUNRISE:
   en: Offset (sunrise)
   de: Zeitversatz (Sonnenaufgang)
   fr: D&eacute;calage (lever du soleil)
-  nl: Offset (zondsopkomst)
+  nl: Offset (zonsopkomst)
 OFFSET_SUNSET:
   en: Offset (sunset)
   de: Zeitversatz (Sonnenuntergang)
@@ -420,7 +420,7 @@ MQTT_NOTE:
   de: 'Wechselrichterdaten in fixem Intervall schicken, auch wenn es keine &Auml;nderung
     gab. Ein Wert von ''0'' deaktiviert das fixe Intervall, die Wechselrichterdaten
     werden &uuml;bertragen, sobald neue zur Verf&uuml;gung stehen. (Standard: 0)'
-  fr: 'Envoyez les donn&eacute;es de  l&#39;onduleur &agrave; intervalle fixe, m&ecirc;me
+  fr: 'Envoyez les donn&eacute;es de l&#39;onduleur &agrave; intervalle fixe, m&ecirc;me
     s''il n''y a aucun changement. Une valeur de &laquo; 0 &raquo; d&eacute;sactive
     l''intervalle fixe. Les donn&eacute;es sont publi&eacute;es une fois qu''elles
     ont &eacute;t&eacute; re&ccedil;ues avec succ&egrave;s de l''onduleur. (par d&eacute;faut :
@@ -492,27 +492,27 @@ GRAPH_LINES_1_2:
   en: Line 1-2
   de: Zeile 1-2
   fr: Ligne 1-2
-  nl: Line 1-2
+  nl: Regel 1-2
 GRAPH_LINES_2_3:
   en: Line 2-3
   de: Zeile 2-3
   fr: Ligne 2-3
-  nl: Line 2-3
+  nl: Regel 2-3
 GRAPH_LINES_1_3:
   en: Line 1-3
   de: Zeile 1-3
   fr: Ligne 1-3
-  nl: Line 1-3
+  nl: Regel 1-3
 GRAPH_LINES_2_4:
   en: Line 2-4
   de: Zeile 2-4
   fr: Ligne 2-4
-  nl: Line 2-4
+  nl: Regel 2-4
 GRAPH_LINES_1_4:
   en: Line 1-4
   de: Zeile 1-4
   fr: Ligne 1-4
-  nl: Line 1-4
+  nl: Regel 1-4
 I2C_DISPLAY_LINK:
   en: Configure SDA / SCL under Settings > I2C
   de: SDA / SCL unter Einstellungen > I2C konfigurieren
@@ -532,7 +532,7 @@ BTN_REBOOT_SUCCESSFUL_SAVE:
   en: Reboot device after successful save
   de: Nach erfolgreichem Speichern AhoyDTU neu starten
   fr: Red&eacute;marrez l'appareil apr&egrave;s une sauvegarde r&eacute;ussie
-  nl: Herstart apparaat na succesvolle save
+  nl: Herstart apparaat na succesvol opslaan
 FACTORY_RESET:
   en: Factory Reset
   de: Werkseinstellungen
@@ -560,7 +560,7 @@ CANCEL:
   nl: annuleren
 FACTORY_CONFIRM:
   en: are you sure to clear all settings?
-  de: Alle Einstellungen zur&uuml;ckzusetzen?
+  de: Alle Einstellungen zur&uuml;cksetzen?
   fr: es-tu s&ucirc;r de vouloir effacer tous les param&egrave;tres?
   nl: Weet je zeker dat je alle instellingen wilt verwijderen?
 FACTORY_DONE:
@@ -677,7 +677,7 @@ ERROR:
   en: 'Error:'
   de: 'Fehler:'
   fr: 'Erreur:'
-  nl: 'Error:'
+  nl: 'Fout:'
 NTP_COMMAND_EXE:
   en: command executed, set new time ...
   de: Befehl ausgef&uuml;hrt, setze neue Zeit ...
@@ -877,22 +877,22 @@ LED_LUMINANCE:
   en: LED luminance
   de: LED Helligkeit
   fr: Puissance des LEDs
-  nl: LED luminance
+  nl: LED-helderheid
 NRF24_ENABLE:
   en: NRF24 radio enable
   de: NRF24 Funkmodul aktivieren
   fr: Activation radio NRF24
-  nl: NRF24 radio aanzeten
+  nl: NRF24 radio aanzetten
 CMT_ENABLE:
   en: CMT2300A radio enable
   de: CMT2300A Funkmodul aktivieren
   fr: Activation radio CMT2300A
-  nl: CMT2300A radio aanzeten
+  nl: CMT2300A radio aanzetten
 ETH_ENABLE:
   en: Ethernet enable
   de: Ethernet aktivieren
   fr: Activation Ethernet
-  nl: Ethernet aanzeten
+  nl: Ethernet aanzetten
 DISP_NONE:
   en: None
   de: keins
@@ -922,7 +922,7 @@ DISP_MOTION_SENS:
   en: motion sensor
   de: Bewegungssensor
   fr: capteur de mouvement
-  nl: bewegingssensor sensor
+  nl: bewegingssensor
 DISP_SCREENSAVER:
   en: Screensaver (OLED only)
   de: Bildschirmschoner (nur OLED)
@@ -1019,7 +1019,7 @@ STORE:
   fr: Stockage
   nl: Opslag
 STORE_ENABLE:
-  en: Enable additonal storage
+  en: Enable additional storage
   de: Erweiterten Speicher aktivieren
   fr: Activer le stockage suppl&eacute;mentaire
   nl: Additionele opslag inschakelen
@@ -1109,7 +1109,7 @@ PM_CFG_SCRIPT_ID:
   fr: Script ID
   nl: Script ID
 PM_CFG_JSONPATHPOWERSUM:
-  en: JSON Path power sumary
+  en: JSON Path power summary
   de: JSON Pfad Leistung Gesamt
   fr: R&eacute;sum&eacute; de la puissance du chemin JSON
   nl: JSON Path power sumary
@@ -1247,12 +1247,12 @@ BAT_CFG_LIMITON:
   en: Turn on >
   de: Einschalten >
   fr: Allumer >
-  nl: Turn on >
+  nl: Inschakelen >
 BAT_CFG_LIMITOFF:
   en: Turn off <
   de: Ausschalten <
   fr: '&eacute;teindre <'
-  nl: Turn off <
+  nl: Uitschakelen <
 BAT_BTN_CFG_ADD:
   en: 'add battery '
   de: Batterie hinzuf&uuml;gen
@@ -1467,7 +1467,7 @@ CF_CFGS:
   en: Cashflow configurations
   de: Cashflow Konfigurationen
   fr: Configurations de tr&eacute;sorerie
-  nl: Cashflow configurations
+  nl: Cashflow configuraties
 CF_CFG_TAB_GENERAL:
   en: General
   de: Allgemein
@@ -1557,7 +1557,7 @@ CON_GROUP_TAB_POWERMETER_ID:
   en: Id - Name
   de: Id - Name
   fr: Identifiant - Nom
-  nl: Id - Name
+  nl: Id - Naam
 CON_GROUP_TAB_POWERMETER_TARGET:
   en: Target
   de: Ziel
@@ -1622,7 +1622,7 @@ CON_CFG_COST_ENABLED:
   en: enabled
   de: Aktiviert
   fr: activ&eacute;
-  nl: enabled
+  nl: ingeschakeld
 CON_CFG_COST_OPT:
   en: cost opt
   de: Kosten optimal
@@ -1767,7 +1767,7 @@ ZE_CFG_NAME:
   en: 'Name:'
   de: 'Name:'
   fr: 'Nom:'
-  nl: 'Name:'
+  nl: 'Naam:'
 ZE_CFG_STATE:
   en: 'State:'
   de: 'Status:'
@@ -1802,7 +1802,7 @@ ZE_CFG_TAB_POWERMETER_ID:
   en: Id - Name
   de: Id - Name
   fr: Identifiant - Nom
-  nl: Id - Name
+  nl: Id - Naam
 ZE_CFG_TAB_POWERMETER_VALUES:
   en: Values
   de: Werte
@@ -1832,7 +1832,7 @@ ZE_CFG_TAB_IV_PROPERTIES:
   en: Attributes
   de: Eigenschaften
   fr: Attributs
-  nl: Attributes
+  nl: Eigenschappen
 ZE_CFG_TAB_IV_POWERMIN:
   en: Power (Min)
   de: Leistung (Min)
@@ -1892,7 +1892,7 @@ ZE_CFG_TAB_BATTERY_ID:
   en: Id - Name
   de: Id - Name
   fr: Identifiant - Nom
-  nl: Id - Name
+  nl: Id - Naam
 ZE_CFG_TAB_ADVANCED:
   en: Advanced
   de: Erweitert
@@ -1956,7 +1956,7 @@ WG_INTERFACE:
 WG_INTERFACE_ADDRESS:
   en: Address
   de: Adresse
-  fr: Addresse
+  fr: Adresse
   nl: Adres
 WG_INTERFACE_GATEWAY:
   en: Gateway
@@ -2041,7 +2041,7 @@ DISABLED:
 ACTIVE:
   en: Active
   de: Aktiv
-  fr: Actif;
+  fr: Actif
   nl: Actief
 SLEEP:
   en: Sleep

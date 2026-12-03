@@ -51,7 +51,7 @@ NAV_SAVE:
 NAV_ABOUT:
   en: About
   de: '&Uuml;ber'
-  fr: '&acirc; propos'
+  fr: '&agrave; propos'
   nl: Over
 NAV_POWERMETER:
   en: Powermeter
@@ -113,7 +113,7 @@ ERR_LIMIT_NOT_ACCEPT:
   de: Leistungsbegrenzung / Ansteuerung aktuell nicht m&ouml;glich
   fr: l'onduleur n'accepte pas la demande de contr&ocirc;le de d&eacute;veloppement
     pour le moment
-  nl: inverter does not accept dev control request at this moment
+  nl: omvormer accepteert het stuurverzoek op dit moment niet
 ERR_LIMIT_INVALID:
   en: 'Invalid limit (percent: max. 100%, power: max. 6553.5 W)'
   de: 'Ung&uuml;ltiges Limit (Prozent: max. 100 %, Leistung: max. 6553,5 W)'

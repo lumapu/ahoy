@@ -27,17 +27,17 @@ BAT_CFG_SWITCH:
   en: Main Switch
   de: Hauptschalter
   fr: Interrupteur principal
-  nl: Main Switch
+  nl: Hoofdschakelaar
 ENABLED:
   en: enabled
   de: aktiviert
   fr: activ&eacute;
-  nl: enabled
+  nl: ingeschakeld
 DISABLED:
   en: disabled
   de: deaktiviert
   fr: d&eacute;sactiv&eacute;
-  nl: disabled
+  nl: uitgeschakeld
 BTN_ON:
   en: 'On'
   de: Ein

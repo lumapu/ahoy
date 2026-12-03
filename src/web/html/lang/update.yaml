@@ -1,8 +1,8 @@
 ONLINE_UPDATE:
   en: Online Update / Switch Language
   de: Online Update / Sprache &auml;ndern
-  fr: Mise &aacute; jour en ligne / Changement de langue
-  nl: Online Bijwerken / Switch Language
+  fr: Mise &agrave; jour en ligne / Changement de langue
+  nl: Online Bijwerken / Taal wijzigen
 UPLOAD_FIRMWARE_FILE:
   en: Upload Firmware
   de: Firmware hochladen
@@ -12,22 +12,22 @@ SELECT_FILE:
   en: Select File
   de: Datei ausw&auml;hlen
   fr: S&eacute;lectionner un fichier
-  nl: Bestand selectieren
+  nl: Bestand selecteren
 FIRMWARE_UPDATE:
   en: Firmware Update
   de: Firmware aktualisieren
-  fr: Mettre &aacute; jour le micrologiciel
+  fr: Mettre &agrave; jour le micrologiciel
   nl: Firmware Bijwerken
 FAILED_TO_LOAD_VERSIONS:
   en: Failed to load versions
   de: Laden von Versionen fehlgeschlagen
   fr: Le chargement de la version a &eacute;chou&eacute;
-  nl: Failed to load versions
+  nl: Laden van versies mislukt
 INSTALLED_VERSION:
   en: installed version (original filename)
   de: aktuell installierte Version
   fr: version install&eacute;e (nom de fichier d'origine)
-  nl: geinstaleerde versie (originele bestandsnaam)
+  nl: ge&iuml;nstalleerde versie (originele bestandsnaam)
 NEW_VERSION:
   en: version to install
   de: zu installierende Version

@@ -10,34 +10,34 @@ xFO_CFG_ENABLED:
   nl: Ingeschakeld
 FO_CFG_TIME:
   en: Time
-  de: ''
-  fr: ''
-  nl: ''
+  de: Zeit
+  fr: Heure
+  nl: Tijd
 FO_CFG_TO_EARN:
   en: Today to Earn
-  de: ''
-  fr: ''
-  nl: ''
+  de: Heute noch zu erwarten
+  fr: Reste aujourd'hui
+  nl: Vandaag nog te verwachten
 FO_CFG_SUM:
   en: Today
-  de: ''
-  fr: ''
-  nl: ''
+  de: Heute
+  fr: Aujourd'hui
+  nl: Vandaag
 FO_FROM:
   en: from
   de: von
-  fr: ''
-  nl: ''
+  fr: de
+  nl: van
 FO_TO:
   en: to
   de: bis
-  fr: ''
-  nl: ''
+  fr: '&agrave;'
+  nl: tot
 FO_SUM:
   en: Sum
   de: Summe
-  fr: ''
-  nl: ''
+  fr: Somme
+  nl: Som
 xDISABLED:
   en: disabled
   de: deaktiviert

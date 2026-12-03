@@ -31,7 +31,7 @@ WAIT_FOR_CONNECTION:
 CONNECTION_TO:
   en: connecting to
   de: verbinde zu
-  fr: se connecter &aacute;
+  fr: se connecter &agrave;
   nl: verbinden met
 CONNECTION_ESTABLISHED:
   en: Connection established
@@ -41,13 +41,13 @@ CONNECTION_ESTABLISHED:
 CONNECTED_TO:
   en: connected to
   de: verbunden mit
-  fr: attach&eacute; &aacute;
+  fr: attach&eacute; &agrave;
   nl: verbonden met
 IP_ADDRESS:
   en: IP address
   de: IP-Adresse
   fr: Adresse IP
-  nl: IP address
+  nl: IP-adres
 EXIT_WIZARD:
   en: cancel wizard
   de: Einrichtung abbrechen
@@ -67,7 +67,7 @@ CONNECTION_TIMEOUT:
   en: connection timeout
   de: Zeit&uuml;berschreitung
   fr: D&eacute;lai de connexion
-  nl: connection timeout
+  nl: verbinding time-out
 RESTART:
   en: restart
   de: von vorne beginnen
@@ -91,12 +91,12 @@ HIDDEN_SSID:
 PRIVACY_SETTINGS:
   en: Privacy Settings
   de: Privatsph&auml;reneinstellungen
-  fr: Param&eacute;tres de confidentialit&eacute;
+  fr: Param&egrave;tres de confidentialit&eacute;
   nl: Privacy Instellingen
 ONLINE_UPDATE:
   en: Enable Online Update / Version check
   de: Online Update / Versionspr&uuml;fung aktivieren
-  fr: Activer la mise &aacute; jour en ligne / la v&eacute;rification de version
+  fr: Activer la mise &agrave; jour en ligne / la v&eacute;rification de version
   nl: Online bijwerken inschakelen / Versie check
 FINISH:
   en: finish
@@ -106,22 +106,22 @@ FINISH:
 AHOY_READY:
   en: Ahoy is ready
   de: Ahoy ist einsatzbereit
-  fr: Ahoy est pret &aacute; l'emploi
+  fr: Ahoy est pr&ecirc;t &agrave; l'emploi
   nl: Ahoy is er klaar voor
 AP_DISABLE:
   en: AP will be disabled in 10 seconds
   de: AP wird in 10 Sekunden deaktiviert
-  fr: Le point d'acc&eacute;s sera d&eacute;sactiv&eacute; dans 10 secondes
+  fr: Le point d'acc&egrave;s sera d&eacute;sactiv&eacute; dans 10 secondes
   nl: AP zal over 10 seconden uitgeschakeld worden
 PAGE_CLOSE:
   en: this page can be closed now
   de: diese Seite kann geschlossen werden
-  fr: Cette page peut etre ferm&eacute;e
+  fr: Cette page peut &ecirc;tre ferm&eacute;e
   nl: deze pagina kan nu gesloten worden
 AHOY_ACCESSIBLE:
   en: 'Ahoy will be accessible with this IP address:'
   de: 'Ahoy ist unter dieser IP Adresse erreichbar:'
-  fr: 'Ahoy est joignable &aacute; cette adresse IP:'
+  fr: 'Ahoy est joignable &agrave; cette adresse IP:'
   nl: 'Ahoy is bereikbaar op dit IP adres:'
 DTU_PASSWORD:
   en: DTU Password (optional)
@@ -145,7 +145,7 @@ ERROR:
   nl: Fout
 PASSWORD_NOT_MATCH:
   en: Passwords do not match
-  de: Passw&ooml;rter nicht identisch
+  de: Passw&ouml;rter nicht identisch
   fr: Les mots de passe ne correspondent pas
   nl: Wachtwoorden komen niet overeen
 SYSTEM_LANGUAGE:

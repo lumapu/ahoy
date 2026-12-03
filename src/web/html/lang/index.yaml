@@ -101,12 +101,12 @@ COMM_START:
 TOTAL:
   en: Current Power
   de: Leistung aktuell
-  fr: Puissance actuelle;
+  fr: Puissance actuelle
   nl: Huidig vermogen
 YIELD:
   en: Yield Today
   de: Tagesertrag
-  fr: Rendement du jour;
+  fr: Rendement du jour
   nl: Opbrengst vandaag
 
 RADIO_NO_MEASUREMENT:

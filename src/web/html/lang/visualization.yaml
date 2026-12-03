@@ -107,7 +107,7 @@ EVENT:
   en: Event
   de: Ereignis
   fr: '&eacute;v&eacute;nement'
-  nl: Event
+  nl: Gebeurtenis
 END:
   en: End
   de: Ende
@@ -117,7 +117,7 @@ HW_NUMBER:
   en: Hardware Number
   de: Hardware Nummer
   fr: Num&eacute;ro de mat&eacute;riel
-  nl: Hardware Number
+  nl: Hardwarenummer
 INV_INFO:
   en: Info for inverter
   de: Info f&uuml;r Wechselrichter
@@ -156,8 +156,8 @@ OPEN_ISSUE:
     die Rohdaten hinein
   fr: Veuillez ouvrir un nouveau num&eacute;ro sur https://github.com/lumapu/ahoy
     et y copier les donn&eacute;es brutes
-  nl: Please open a new issue at https://github.com/lumapu/ahoy and copy the raw data
-    into it
+  nl: Open een nieuwe issue op https://github.com/lumapu/ahoy en kopieer de ruwe
+    gegevens erin
 PROFILE_MODAL:
   en: Grid Profile for inverter
   de: Grid-Profil f&uuml;r Wechselrichter
@@ -212,22 +212,22 @@ LOST_1:
   en: lost
   de: ''
   fr: perdu
-  nl: lost
+  nl: ''
 LOST_2:
   en: of
   de: von
   fr: de
-  nl: of
+  nl: van
 LOST_3:
   en: ''
   de: verloren
   fr: ''
-  nl: ''
+  nl: verloren
 LIMIT_VALUE:
   en: Limit Value
   de: Wert der Leistungsbegrenzung
   fr: Valeur limite
-  nl: Limit Value
+  nl: Limietwaarde
 KEEP_LIMIT:
   en: Keep limit over inverter restart
   de: Leistungsbegrenzung dauerhaft im Wechselrichter speichern
@@ -262,12 +262,12 @@ MIN_AGO:
   en: min ago
   de: Min. alt
   fr: Min. vieux
-  nl: min ago
+  nl: min. geleden
 LONG_TIME_AGO:
   en: long time ago
   de: lange Zeit her
   fr: il y a longtemps
-  nl: long time ago
+  nl: lang geleden
 AGO:
   en: ago
   de: alt
@@ -309,7 +309,7 @@ BTN_RESET_RADIO_STATS:
   fr: r&eacute;initialiser
   nl: resetten
 RESET_STAT_SUCCESSFUL:
-  en: reset succesful
+  en: reset successful
   de: zur&uuml;cksetzen erfolgreich
   fr: r&eacute;initialisation r&eacute;ussie
   nl: reset succesvol

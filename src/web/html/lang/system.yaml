@@ -11,7 +11,7 @@ CONNECTED:
 FAIL:
   en: fail
   de: fehlgeschlagen
-  fr: '&eacut,chec'
+  fr: '&eacute;chec'
   nl: mislukt
 NOT:
   en: not
@@ -72,7 +72,7 @@ WIRED:
   en: ethernet cable
   de: Netzwerkkabel
   fr: c&acirc;ble Ethernet
-  nl: ethernet cable
+  nl: ethernetkabel
 WIFI:
   en: WiFi
   de: WiFi
@@ -86,7 +86,7 @@ DEVICE_NAME:
 UPTIME:
   en: Uptime
   de: Laufzeit
-  fr: disponibilit&eacute;;
+  fr: disponibilit&eacute;
   nl: Uptime
 REBOOT_REASON:
   en: Reboot reason
@@ -152,12 +152,12 @@ ADDRESS:
   en: Address
   de: Adresse
   fr: Adresse
-  nl: Address
+  nl: Adres
 MEMORY:
   en: Memory
   de: Speicher
   fr: M&eacute;moire
-  nl: Memory
+  nl: Geheugen
 CONFIG_PARTITION:
   en: Config Partition
   de: Konfiguration
@@ -202,7 +202,7 @@ NIGHT_BEHAVIOR:
   en: Night behavior
   de: Verhalten bei Nacht
   fr: Comportement nocturne
-  nl: Night behavior
+  nl: Gedrag bij nacht
 REBOOT:
   en: reboot
   de: Ahoy neu starten
@@ -250,8 +250,8 @@ CANCEL:
   nl: annuleren
 FACTORY_CONFIRM:
   en: are you sure to clear all settings?
-  de: Willst alle Einstellungen zur&uuml;ckzusetzen?
-  fr: es-tu s&ucirc;r de vouloir effac&eacute; tous les param&egrave;tres ?
+  de: Willst du alle Einstellungen zur&uuml;cksetzen?
+  fr: es-tu s&ucirc;r de vouloir effacer tous les param&egrave;tres ?
   nl: Weet je zeker dat je alle instellingen wilt verwijderen?
 FACTORY_DONE:
   en: Factory reset done
@@ -295,7 +295,7 @@ DELAY500P:
   nl: publish delay >= 500ms
 MQTT_UNACCEPTABLE_PROTOCOL_VERSION:
   en: unacceptable protocol version
-  de: Protokollversion nicht aktzeptiert
+  de: Protokollversion nicht akzeptiert
   fr: version de protocole non accept&eacute;
   nl: unacceptable protocol version
 MQTT_IDENTIFIER_REJECTED:
@@ -320,7 +320,7 @@ MQTT_NOT_AUTHORIZED:
   nl: niet geauthoriseerd
 TLS_BAD_FINGERPRINT:
   en: TLS bad fingerprint
-  de: TLS flascher Fingerabdruck
+  de: TLS falscher Fingerabdruck
   fr: Mauvaise empreinte digitale TLS
   nl: TLS bad fingerprint
 TCP_DISCONNECTED:
@@ -342,7 +342,7 @@ COMPONENTS:
   en: Components
   de: Komponenten
   fr: Composants
-  nl: Components
+  nl: Componenten
 TOTAL_RUNTIME:
   en: Total (of Runtime)
   de: Gesamt (der Laufzeit)
