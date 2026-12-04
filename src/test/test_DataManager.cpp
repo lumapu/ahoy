@@ -7,6 +7,7 @@
 #include <string>
 #include <vector>
 #include "dataManager/FlatMap.hpp"
+#include "dataManager/SubscriptionTopic.hpp"
 
 using DataManagement::FlatMap;
 
@@ -128,3 +129,118 @@ TEST_F(FlatMapTest, Clear_EmptiesContainerAndAllowsReuse) {
     EXPECT_EQ(map.size(), 1u);
     EXPECT_EQ(map[5], "five");
 }
+
+using DataManagement::SubscriptionTopic;
+
+TEST(SubscriptionTopicTest, Constructors_InitializeFieldsProperly) {
+    // Default constructor
+    SubscriptionTopic defaultTopic;
+    EXPECT_EQ(defaultTopic.category, 0u);
+    EXPECT_EQ(defaultTopic.subCategory, 0u);
+    EXPECT_EQ(defaultTopic.field, 0u);
+    EXPECT_EQ(defaultTopic.index, 0u);
+
+    // Raw uint8_t constructor
+    SubscriptionTopic rawTopic(1, 2, 3, 4);
+    EXPECT_EQ(rawTopic.category, 1u);
+    EXPECT_EQ(rawTopic.subCategory, 2u);
+    EXPECT_EQ(rawTopic.field, 3u);
+    EXPECT_EQ(rawTopic.index, 4u);
+
+    // Enum Category constructor
+    SubscriptionTopic enumTopic(SubscriptionTopic::Category::Forecast, 5, 6, 7);
+    EXPECT_EQ(enumTopic.category, static_cast<uint8_t>(SubscriptionTopic::Category::Forecast));
+    EXPECT_EQ(enumTopic.subCategory, 5u);
+    EXPECT_EQ(enumTopic.field, 6u);
+    EXPECT_EQ(enumTopic.index, 7u);
+}
+
+TEST(SubscriptionTopicTest, Uint32Conversion_RoundTripsAllByteBoundaries) {
+    SubscriptionTopic original(0x12, 0x34, 0x56, 0x78);
+    const uint32_t packed = original.toUint32();
+    EXPECT_EQ(packed, 0x12345678u);
+
+    SubscriptionTopic unpacked = SubscriptionTopic::fromUint32(packed);
+    EXPECT_EQ(unpacked, original);
+
+    // Edge cases: all zeros and all 0xFF
+    EXPECT_EQ(SubscriptionTopic::fromUint32(0x00000000u), SubscriptionTopic(0, 0, 0, 0));
+    EXPECT_EQ(SubscriptionTopic::fromUint32(0xFFFFFFFFu), SubscriptionTopic(0xFF, 0xFF, 0xFF, 0xFF));
+}
+
+TEST(SubscriptionTopicTest, ComparisonOperators_FollowStrictLexicographicalOrder) {
+    SubscriptionTopic base(2, 3, 4, 5);
+
+    // Equality & Inequality (covering every short-circuit branch in operator==)
+    EXPECT_TRUE(base == SubscriptionTopic(2, 3, 4, 5));
+    EXPECT_FALSE(base != SubscriptionTopic(2, 3, 4, 5));
+
+    EXPECT_TRUE(base != SubscriptionTopic(1, 3, 4, 5)); // category differs
+    EXPECT_TRUE(base != SubscriptionTopic(2, 2, 4, 5)); // subCategory differs
+    EXPECT_TRUE(base != SubscriptionTopic(2, 3, 3, 5)); // field differs
+    EXPECT_TRUE(base != SubscriptionTopic(2, 3, 4, 4)); // index differs
+
+    // Less-than operator (testing every precedence level: category > subCategory > field > index)
+    EXPECT_TRUE(SubscriptionTopic(1, 9, 9, 9) < base);
+    EXPECT_FALSE(SubscriptionTopic(3, 0, 0, 0) < base);
+
+    EXPECT_TRUE(SubscriptionTopic(2, 2, 9, 9) < base);
+    EXPECT_FALSE(SubscriptionTopic(2, 4, 0, 0) < base);
+
+    EXPECT_TRUE(SubscriptionTopic(2, 3, 3, 9) < base);
+    EXPECT_FALSE(SubscriptionTopic(2, 3, 5, 0) < base);
+
+    EXPECT_TRUE(SubscriptionTopic(2, 3, 4, 4) < base);
+    EXPECT_FALSE(SubscriptionTopic(2, 3, 4, 5) < base); // Equal is not less
+    EXPECT_FALSE(SubscriptionTopic(2, 3, 4, 6) < base);
+}
+
+TEST(SubscriptionTopicTest, Matches_EvaluatesExactAndWildcardSubscriptions) {
+    constexpr uint8_t ALL = SubscriptionTopic::ALL;
+    SubscriptionTopic event(1, 2, 3, 4);
+
+    // Exact match
+    EXPECT_TRUE(event.matches(SubscriptionTopic(1, 2, 3, 4)));
+
+    // Category mismatch (never supports ALL wildcard)
+    EXPECT_FALSE(event.matches(SubscriptionTopic(2, 2, 3, 4)));
+    EXPECT_FALSE(event.matches(SubscriptionTopic(ALL, 2, 3, 4)));
+
+    // SubCategory wildcard vs mismatch
+    EXPECT_TRUE(event.matches(SubscriptionTopic(1, ALL, 3, 4)));
+    EXPECT_FALSE(event.matches(SubscriptionTopic(1, 99, 3, 4)));
+
+    // Field wildcard vs mismatch
+    EXPECT_TRUE(event.matches(SubscriptionTopic(1, 2, ALL, 4)));
+    EXPECT_FALSE(event.matches(SubscriptionTopic(1, 2, 99, 4)));
+
+    // Index wildcard vs mismatch
+    EXPECT_TRUE(event.matches(SubscriptionTopic(1, 2, 3, ALL)));
+    EXPECT_FALSE(event.matches(SubscriptionTopic(1, 2, 3, 99)));
+
+    // Full category wildcard
+    EXPECT_TRUE(event.matches(SubscriptionTopic(1, ALL, ALL, ALL)));
+}
+
+TEST(SubscriptionTopicTest, MakeInverter_BuildsExpectedTopic) {
+    auto cat = static_cast<AhoyLib::InverterCategory>(1);
+    auto fld = static_cast<AhoyLib::InverterField>(5);
+
+    SubscriptionTopic topic = SubscriptionTopic::makeInverter(2, cat, fld);
+    EXPECT_EQ(topic.category, static_cast<uint8_t>(SubscriptionTopic::Category::Inverter));
+    EXPECT_EQ(topic.subCategory, 1u);
+    EXPECT_EQ(topic.field, 5u);
+    EXPECT_EQ(topic.index, 2u);
+}
+
+#if defined(ENABLE_PLUGIN_POWERMETER)
+TEST(SubscriptionTopicTest, MakePowermeter_BuildsExpectedTopic) {
+    auto fld = static_cast<Powermeter_DataField>(3);
+
+    SubscriptionTopic topic = SubscriptionTopic::makePowermeter(1, fld);
+    EXPECT_EQ(topic.category, static_cast<uint8_t>(SubscriptionTopic::Category::Powermeter));
+    EXPECT_EQ(topic.subCategory, 0u);
+    EXPECT_EQ(topic.field, 3u);
+    EXPECT_EQ(topic.index, 1u);
+}
+#endif
