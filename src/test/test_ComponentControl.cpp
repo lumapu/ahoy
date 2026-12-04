@@ -266,6 +266,7 @@ TEST_F(ComponentControlTest, GetComponentTimingsFormatsAndSortsEntries) {
     MockComponent compZ(Component::Type::ZeroExport); // Name: "ZeroExport"
     MockComponent compD(Component::Type::Dtu);        // Name: "DTU" (sorts before ZeroExport)
 
+    compZ.setPreventLoop(true); // Keep callCount == 0
     compD.onLoop = [&]() { mock_micros += 2000; };
     ctrl.registerComponent(&compZ); // No setupCallback, 0 loop calls
     ctrl.registerComponent(&compD, [&]() { mock_millis += 10; });
