@@ -13,6 +13,7 @@
 #include <cstdlib>
 #include <limits>
 #include <string>
+#include <functional>
 
 class String {
 public:
@@ -37,15 +38,27 @@ inline struct {
 using byte = uint8_t;
 using boolean = bool;
 
-static unsigned long mock_micros = 0;
-inline unsigned long mock_millis = 0;
+inline uint32_t mock_micros = 0;
+inline uint32_t mock_millis = 0;
+inline std::function<void(uint32_t)> mock_on_task_delay = nullptr;
 
-// Add minimal Arduino macros/functions if needed by other headers
+#ifndef PROGMEM
+#define PROGMEM
+#endif
+
 #ifndef F
 #define F(string_literal) (string_literal)
 #endif
 
-inline unsigned long micros() { return mock_micros; }
-inline unsigned long millis() { return mock_millis; }
-inline void delay(uint32_t) {}
+inline uint32_t micros() { return mock_micros; }
+inline uint32_t millis() { return mock_millis; }
+inline void delay(uint32_t ms) { mock_millis += ms; }
+inline void delayMicroseconds(uint32_t us) { mock_micros += us; }
 inline void yield() {}
+
+inline void vTaskDelay(uint32_t ticks) {
+    mock_millis += ticks;
+    if (mock_on_task_delay) {
+        mock_on_task_delay(ticks);
+    }
+}

@@ -16,7 +16,7 @@
 #undef ESP32
 
 // External mock clock from test/mocks/utils/DebugPrint.hpp
-extern unsigned long mock_millis;
+extern uint32_t mock_millis;
 
 // TESTABLE SUBCLASS (exposes protected members & nested types for testing)
 class TestableCommQueue : public CommQueue {

@@ -526,7 +526,6 @@ TEST_F(ZeroExportPowerTest, WaitsForCapacityAndSkipsDisabledGroupsAndInverters) 
     EXPECT_EQ(config.limit, 200);
 }
 
-namespace {
 struct AcFallschirmScenario {
     const char* name;
     int16_t acWatts;
@@ -539,7 +538,6 @@ void publishAc(float watts, uint32_t ageSeconds = 0) {
     Data.setInverterData(0, AhoyLib::InverterCategory::AcChannel, AhoyLib::InverterField::Power,
                          watts, Timer.getTimestamp() - ageSeconds);
 }
-} // namespace
 
 TEST_P(AcFallschirmTest, UsesAcOnlyWhenFreshAndWithinItsThresholds) {
     const auto& scenario = GetParam();

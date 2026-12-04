@@ -8,6 +8,7 @@
 #ifndef __CMT2300A_HPP__
 #define __CMT2300A_HPP__
 
+#include <Arduino.h>
 #if defined(SPI_HAL)
 #include "hms/cmtHal.h"
 #else
@@ -15,6 +16,7 @@
 #endif
 
 #include <utility>
+#include "utils/DebugPrint.hpp"
 
 enum class RegionCfg : uint8_t {
     Europe, USA, Brazil, NUM
