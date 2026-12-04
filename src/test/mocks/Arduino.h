@@ -14,11 +14,15 @@
 using byte = uint8_t;
 using boolean = bool;
 
+static unsigned long mock_micros = 0;
+
 // Add minimal Arduino macros/functions if needed by other headers
 #ifndef F
 #define F(string_literal) (string_literal)
 #endif
 
-inline uint32_t micros() { return 0; }
+inline unsigned long micros() {
+    return mock_micros;
+}
 inline void delay(uint32_t) {}
 inline void yield() {}
