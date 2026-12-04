@@ -10,10 +10,20 @@
 #include <cstring>
 #include <cmath>
 #include <algorithm>
+#include <cstdlib>
 #include <limits>
 #include <string>
 
-using String = std::string;
+class String {
+public:
+    explicit String(const char* value) : value(value) {}
+
+    long toInt() const { return std::atol(value.c_str()); }
+    float toFloat() const { return static_cast<float>(std::atof(value.c_str())); }
+
+private:
+    std::string value;
+};
 
 inline bool mock_psram_present = false;
 inline bool psramFound() { return mock_psram_present; }

@@ -13,12 +13,13 @@
 #include <cstring>
 #include <stdio.h>
 #include <stdlib.h>
-#include "utils/DynamicJsonHandler.h"
+#include "utils/DebugPrint.hpp"
 #include "utils/helper.h"
 #include <limits>
 
 #include <string>
 #include <type_traits>
+#include <vector>
 #include <algorithm>
 #include <cctype>
 
