@@ -5,7 +5,7 @@
 
 #include <gtest/gtest.h>
 #include "utils/DebugPrint.hpp"
-#include "plugins/zeroExport/Pid.cpp"
+#include "plugins/zeroExport/Pid.hpp"
 
 class PidTest : public ::testing::Test {
 protected:
@@ -14,9 +14,9 @@ protected:
     struct PidParams {
         int32_t setpoint = 100;
         int32_t tolerance = 0;
-        int32_t kp = 50;
-        int32_t ki = 0;
-        int32_t kd = 0;
+        uint8_t kp = 50;
+        uint8_t ki = 0;
+        uint8_t kd = 0;
     };
 
     void SetUp() override {

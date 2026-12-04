@@ -9,6 +9,8 @@
 
 class Inverter {
 public:
+    enum class InverterStatus : uint8_t;
+
     struct Info {
         uint16_t firmwareVersion = 0;
     } info;

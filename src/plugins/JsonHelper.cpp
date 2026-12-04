@@ -8,7 +8,7 @@
 #include <cerrno>
 #include <cstdlib>
 #include <charconv>
-
+#include <climits>
 
 namespace jsonHelper {
 

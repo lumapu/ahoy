@@ -8,6 +8,12 @@
 
 using SemaphoreHandle_t = void*;
 
+inline SemaphoreHandle_t xSemaphoreCreateMutex() {
+    return new StaticSemaphore_t;
+}
+inline void vSemaphoreDelete(SemaphoreHandle_t mutex) {
+    delete static_cast<StaticSemaphore_t*>(mutex);
+}
 inline SemaphoreHandle_t xSemaphoreCreateBinaryStatic(StaticSemaphore_t* buf) {
     return static_cast<SemaphoreHandle_t>(buf);
 }

@@ -3,7 +3,7 @@
 // Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
 //-----------------------------------------------------------------------------
 
-#pragma #pragma once
+#pragma once
 
 #include <cstdint>
 #include <cstddef>
