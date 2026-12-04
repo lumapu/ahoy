@@ -4,11 +4,7 @@
 //-----------------------------------------------------------------------------
 
 #pragma once
-#include <cstdint>
-
-// controlable millis for testing
-inline unsigned long mock_millis = 0;
-inline unsigned long millis() { return mock_millis; }
+#include <Arduino.h>
 
 namespace DebugPrint {
     enum class Function : uint16_t {

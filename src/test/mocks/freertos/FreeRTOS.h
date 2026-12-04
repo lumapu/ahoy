@@ -13,4 +13,4 @@ constexpr BaseType_t pdTRUE = 1;
 constexpr BaseType_t pdFALSE = 0;
 constexpr TickType_t portMAX_DELAY = 0xFFFFFFFFUL;
 
-struct StaticSemaphore_t {};
+struct StaticSemaphore_t { bool allocated = false; };

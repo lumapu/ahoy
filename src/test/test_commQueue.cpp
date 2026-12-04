@@ -8,9 +8,12 @@
 #include <cstdint>
 
 #include "hm/hmDefines.h"
-#include "hm/CommQueue.hpp"
+#include <freertos/semphr.h>
 
+// Exercise the firmware semaphore path with the native FreeRTOS mock.
+#define ESP32
 #include "hm/CommQueue.cpp"
+#undef ESP32
 
 // External mock clock from test/mocks/utils/DebugPrint.hpp
 extern unsigned long mock_millis;

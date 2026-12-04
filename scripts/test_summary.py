@@ -1,5 +1,16 @@
+from collections import Counter
 import json
 import os
+
+
+def test_module(name):
+    if name.startswith("PidTest."):
+        return "PID"
+    if name.startswith(("ZeroExport", "AcReduction/AcFallschirmTest.")):
+        return "Zero Export"
+    if name.startswith(("Powermeter", "Shelly3EmHttpTest.", "ShellyPro3EmHttpTest.")):
+        return "Power Meter"
+    return "Other"
 
 
 def main():
@@ -17,35 +28,55 @@ def main():
         suites = data.get("test_suites") or data.get("suites") or []
         passed_count = 0
         failed_cases = []
+        runner_error_count = 0
+        module_counts = {module: Counter() for module in ("PID", "Zero Export", "Power Meter", "Other")}
 
         for suite in suites:
             cases = suite.get("test_cases") or suite.get("cases") or []
             for case in cases:
-                name = case.get("name", "Unknown")
                 status = case.get("status", "UNKNOWN")
+                if status not in ("SKIPPED", "ERRORED"):
+                    counts = module_counts[test_module(case.get("name", ""))]
+                    counts["passed" if status == "PASSED" else "failed"] += 1
                 if status == "PASSED":
                     passed_count += 1
-                else:
-                    failed_cases.append((name, status))
+                elif status != "SKIPPED":
+                    runner_error_count += status == "ERRORED"
+                    failed_cases.append(case)
 
-        failed_count = len(failed_cases)
+        failed_count = len(failed_cases) - runner_error_count
         total_count = passed_count + failed_count
 
-        if total_count == 0:
-            lines.append("⚠️ **Warning:** No test cases parsed from JSON.")
+        if not total_count and not runner_error_count:
+            lines.append(f"No test cases found in `{json_path}`.")
         else:
             lines.append(
-                f"**Summary:** ✅ {passed_count} passed | ❌ {failed_count} failed (Total: {total_count})\n"
+                f"**Summary** | {passed_count} passed | {failed_count} failed | "
+                f"{runner_error_count} runner errors | {total_count} tests"
             )
 
-            if failed_count > 0:
-                lines.append("#### Failed Tests")
-                lines.append("| Test Case | Status |")
-                lines.append("| :--- | :---: |")
-                for name, status in failed_cases:
-                    lines.append(f"| `{name}` | ❌ {status} |")
-            else:
-                lines.append("🎉 **All unit tests passed!**")
+        if total_count:
+            lines.extend(["", "| Module | Passed | Failed |", "| :--- | ---: | ---: |"])
+            for module, counts in module_counts.items():
+                if counts:
+                    lines.append(f"| {module} | {counts['passed']} | {counts['failed']} |")
+
+        if failed_cases:
+            lines.extend(["", "#### Failures and Runner Errors"])
+            for case in failed_cases:
+                name = case.get("name", "Unknown")
+                status = case.get("status", "UNKNOWN")
+                lines.extend(["", f"**{status}** `{name}`"])
+                diagnostics = [
+                    line for line in (case.get("stdout") or "").splitlines()
+                    if not line.startswith(("[ RUN ", "[  FAILED"))
+                ]
+                if case.get("exception"):
+                    diagnostics.append(case["exception"])
+                if any(diagnostics):
+                    lines.extend(["", "````text", *diagnostics, "````"])
+                elif case.get("message"):
+                    lines.append(case["message"])
 
     output = "\n".join(lines) + "\n"
     print(output)

@@ -6,6 +6,8 @@
 #pragma once
 
 #include <cstdint>
+#include <string>
+#include <utility>
 
 class Inverter {
 public:
@@ -13,7 +15,16 @@ public:
 
     struct Info {
         uint16_t firmwareVersion = 0;
+        uint16_t powerCapacity = 0;
     } info;
+
+    bool enable = true;
+    std::string name;
+    std::pair<uint16_t, uint16_t> powerLimitSetPoint{};
+    bool available = true;
+    bool producing = true;
+    bool checkAvailable() const { return available; }
+    bool checkProducing() const { return producing; }
 
     explicit Inverter(uint8_t index = 0) : mIndex(index) {}
 

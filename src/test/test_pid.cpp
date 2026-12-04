@@ -23,6 +23,8 @@ protected:
         mock_millis = 1000;
     }
 
+    void TearDown() override { mock_semaphore_available = true; }
+
     void configure(const PidParams& p) {
         pid.setup(p.setpoint, p.tolerance, p.kp, p.ki, p.kd);
     }
@@ -162,17 +164,75 @@ TEST_F(PidTest, NegativeOutputIsClampedToNegativeYmax) {
     EXPECT_EQ(pid.getY(), -16000);
 }
 
-// Clamp negative integral windup to -EsumMax (-100000) -> catches sign bug
 TEST_F(PidTest, NegativeIntegralWindupIsClampedToNegativeEsumMax) {
     configure({.setpoint = 0, .kp = 0, .ki = 1});
+    step(20000, 100);
+    EXPECT_EQ(pid.getY(), 1600);
+    step(0, 100);
+    EXPECT_EQ(pid.getY(), 1600);
+}
 
-    // Step 1: E = -150000 -> Esum = -150000 -> clamped to -EsumMax (-100000)
-    // Note: in Pid.cpp yi is calculated before clamping Esum, so step 1 produces yi = 1500
-    step(150000, 10);
-    ASSERT_EQ(pid.getY(), 1500);
+TEST_F(PidTest, PositiveIntegralWindupIsClampedBeforeCalculatingOutput) {
+    configure({.setpoint = 20000, .kp = 0, .ki = 1});
+    step(0, 100);
+    EXPECT_EQ(pid.getY(), -1600);
+    step(20000, 100);
+    EXPECT_EQ(pid.getY(), -1600);
+}
 
-    // Step 2: E = -10000 -> Esum = -100000 + (-10000) = -110000 -> yi = 1 * -0.001 * 10 * (-110000) = 1100
-    // (If Esum had erroneously jumped to +100000, Esum would be +90000 and Y would be -900)
-    step(10000, 10);
-    EXPECT_EQ(pid.getY(), 1100);
+// Keep a negative proportional output inside the output range.
+TEST_F(PidTest, NegativeOutputInsideLimitRetainsSign) {
+    configure({.setpoint = 15000, .kp = 100});
+
+    step(0);
+
+    EXPECT_EQ(pid.getY(), -15000);
+}
+
+// A change in the sign of the error unwinds the accumulated integral.
+TEST_F(PidTest, OppositeErrorUnwindsIntegral) {
+    configure({.setpoint = 100, .kp = 0, .ki = 1});
+
+    step(200, 500);
+    ASSERT_EQ(pid.getY(), 50);
+
+    step(0, 500);
+    EXPECT_EQ(pid.getY(), 0);
+}
+
+TEST_F(PidTest, KeepsSamplesAndSettingsWhenMutexCannotBeTaken) {
+    configure({.setpoint = 100, .kp = 100});
+    step(120);
+    EXPECT_EQ(pid.getY(), 20);
+    mock_millis += 1000;
+    pid.setX(150);
+
+    mock_semaphore_available = false;
+    configure({.setpoint = 200, .kp = 10});
+    pid.setX(300);
+    pid.loop();
+    EXPECT_EQ(pid.getX(), 150);
+    EXPECT_EQ(pid.getY(), 20);
+
+    mock_semaphore_available = true;
+    pid.loop();
+    EXPECT_EQ(pid.getY(), 50);
+}
+
+TEST_F(PidTest, KeepsOutputAtTheDeadbandBoundaries) {
+    configure({.setpoint = 100, .tolerance = 5, .kp = 100});
+    step(95);
+    EXPECT_EQ(pid.getY(), -5);
+    step(105);
+    EXPECT_EQ(pid.getY(), 5);
+}
+
+TEST_F(PidTest, KeepsExternallyConsumedOutputUntilTheNextSample) {
+    configure({.setpoint = 100, .kp = 100});
+    step(120);
+    pid.setY(10);
+    pid.loop();
+    EXPECT_EQ(pid.getY(), 10);
+    step(130);
+    EXPECT_EQ(pid.getY(), 30);
 }
