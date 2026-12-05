@@ -98,3 +98,10 @@ inline void pinMode(uint8_t pin, uint8_t mode) {
     (void)pin;
     (void)mode;
 }
+
+#ifndef radians
+#define radians(deg) ((deg) * 0.017453292519943295769236907684886)
+#endif
+#ifndef degrees
+#define degrees(rad) ((rad) * 57.295779513082320876798154814105)
+#endif
