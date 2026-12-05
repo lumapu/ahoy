@@ -8,8 +8,6 @@
 #ifndef __SPIPATCHER_HPP__
 #define __SPIPATCHER_HPP__
 
-#if defined(ESP32)
-
 #include "utils/SpiPatcherHandle.h"
 
 #include <driver/spi_master.h>
@@ -194,7 +192,5 @@ class SpiPatcher {
         spi_bus_config_t mBusConfig;
         uint8_t mDevices;
 };
-
-#endif /*ESP32*/
 
 #endif /*__SPIPATCHER_HPP__*/

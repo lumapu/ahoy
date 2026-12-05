@@ -4,8 +4,8 @@ import os
 
 
 def test_module(name):
-    if name.startswith(("HmPacketTest.", "Cmt2300aTest.", "HmEncryptionTest.")):
-        return "Hoymiles"
+    if name.startswith(("HmPacketTest.", "Cmt2300aTest.", "HmEncryptionTest.", "Nrf24Test.")):
+        return "HM"
     if name.startswith(("ComponentControlTest.", "ComponentTest.")):
         return "Component"
     if name.startswith(("FlatMapTest.", "SubscriptionTopicTest.", "DataRegistryTest.")):
@@ -37,7 +37,7 @@ def main():
         passed_count = 0
         failed_cases = []
         runner_error_count = 0
-        module_counts = {module: Counter() for module in ("Hoymiles", "Component", "Data Manager", "MQTT", "Http", "Power Meter", "Zero Export", "Other")}
+        module_counts = {module: Counter() for module in ("HM", "Component", "Data Manager", "MQTT", "Http", "Power Meter", "Zero Export", "Other")}
 
         for suite in suites:
             cases = suite.get("test_cases") or suite.get("cases") or []

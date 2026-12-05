@@ -32,19 +32,19 @@
 namespace {
 
 class AsyncTcpConnectionTest : public ::testing::Test {
-protected:
-    void SetUp() override {
-        AsyncClient::resetMock();
-        client = new AsyncClient(); // ownership moves to the connection
-        conn   = std::make_unique<AsyncTcpConnection>(client);
-    }
-    void TearDown() override {
-        conn.reset();
-        AsyncClient::resetMock();
-    }
+    protected:
+        void SetUp() override {
+            AsyncClient::resetMock();
+            client = new AsyncClient(); // ownership moves to the connection
+            conn   = std::make_unique<AsyncTcpConnection>(client);
+        }
+        void TearDown() override {
+            conn.reset();
+            AsyncClient::resetMock();
+        }
 
-    AsyncClient* client = nullptr;
-    std::unique_ptr<AsyncTcpConnection> conn;
+        AsyncClient* client = nullptr;
+        std::unique_ptr<AsyncTcpConnection> conn;
 };
 
 } // namespace
@@ -132,17 +132,17 @@ TEST_F(AsyncTcpConnectionTest, DestructorDeletesTheClient) {
 
 TEST(TcpConnectionInterfaceTest, AbortDefaultsToClose) {
     struct CloseOnly : ITcpConnection {
-        void onData(DataCallback) override {}
-        void onConnect(ConnectCallback) override {}
-        void onError(ErrorCallback) override {}
-        void onDisconnect(DisconnectCallback) override {}
-        bool connect(uint32_t, uint16_t) override { return true; }
-        void close() override { ++closes; }
-        void write(const char*) override {}
-        void ack(size_t) override {}
-        void ackLater() override {}
-        void unregisterCallbacks() override {}
-        int closes = 0;
+            void onData(DataCallback) override {}
+            void onConnect(ConnectCallback) override {}
+            void onError(ErrorCallback) override {}
+            void onDisconnect(DisconnectCallback) override {}
+            bool connect(uint32_t, uint16_t) override { return true; }
+            void close() override { ++closes; }
+            void write(const char*) override {}
+            void ack(size_t) override {}
+            void ackLater() override {}
+            void unregisterCallbacks() override {}
+            int closes = 0;
     } conn;
     conn.abort();
     EXPECT_EQ(conn.closes, 1);
