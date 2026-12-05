@@ -264,23 +264,28 @@ class Cmt2300a {
             return CmtStatus::Success;
         }
 
-        CmtStatus tx(const uint8_t* buf, const uint8_t len) {
-            if(this->txPending) {
-                if(CmtTimeoutMs < (millis() - this->lastMillis))
-                    Log.error(DebugPrint::Function::Inverter, "CMT, last TX timeout: %dms", (millis() - this->lastMillis));
-
-                while(this->txPending && (CmtTimeoutMs > (millis() - this->lastMillis))) {
-                    vTaskDelay(10);
+        CmtStatus tx(const uint8_t buf[], uint8_t len) {
+            if (this->txPending) {
+                while (this->txPending && (CmtTimeoutMs > (millis() - this->lastMillis))) {
+                    this->loop();
+                    if (this->txPending) {
+                        vTaskDelay(1);
+                    }
                 }
-                this->txPending = false;
-                goRx();
-                return CmtStatus::ErrorTxPending;
+                // If previous TX still did not complete after timeout, recover cleanly and report error
+                if (this->txPending) {
+                    this->txPending = false;
+                    cmtSwitchStatus(CMT2300A_GO_STBY, CMT2300A_STA_STBY);
+                    return CmtStatus::ErrorTxPending;
+                }
             }
 
-            if(this->isInRxMode) {
+            if ((CMT2300A_STA_RX == getChipStatus()) || this->isInRxMode) {
                 this->isInRxMode = false;
-                if(!cmtSwitchStatus(CMT2300A_GO_STBY, CMT2300A_STA_STBY))
+                if (!cmtSwitchStatus(CMT2300A_GO_STBY, CMT2300A_STA_STBY)) {
+                    Log.error(DebugPrint::Function::Inverter, "tx: failed to switch to stby");
                     return CmtStatus::ErrorSwitchState;
+                }
             }
 
             this->spi.writeReg(CMT2300A_CUS_INT1_CTL, CMT2300A_INT_SEL_TX_DONE);
@@ -597,7 +602,7 @@ class Cmt2300a {
             while(cycles--) {
                 yield();
                 delayMicroseconds(10);
-                if(waitFor == (getChipStatus() & waitFor))
+                if(waitFor == getChipStatus())
                     return true;
             }
             //Serial.println("status wait for: " + String(waitFor, HEX) + " read: " + String(getChipStatus(), HEX));
