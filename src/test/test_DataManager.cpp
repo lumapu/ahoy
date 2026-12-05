@@ -11,6 +11,7 @@
 #include "dataManager/SubscriptionTopic.hpp"
 #include "dataManager/DataPoint.hpp"
 #include "dataManager/DataRegistry.hpp"
+#include "dataManager/DataStore.hpp"
 #include "utils/Scheduler.hpp"
 
 using namespace DataManagement;
@@ -293,6 +294,7 @@ TEST(DataPointTest, DcStringData_ConstructorsInitializeCorrectly) {
 
 using Field = AhoyLib::InverterField;
 using Cat   = AhoyLib::InverterCategory;
+using SubCat = SubscriptionTopic::Category;
 
 class FakeSubscriber : public IDataSubscriber {
     public:
@@ -550,4 +552,193 @@ TEST_F(DataRegistryTest, Subscribers_PrioritySortingDeduplicationAndReentrancyRa
     EXPECT_EQ(callOrder, (std::vector {SubscriberPriority::Critical, SubscriberPriority::High}));
     // Removing an already removed subscriber returns false
     EXPECT_FALSE(reg.removeSubscriber(&subLow));
+}
+namespace {
+
+class StoreTestSubscriber : public IDataSubscriber {
+public:
+    std::vector<SubscriptionTopic> subs;
+    std::vector<std::pair<SubscriptionTopic, DataPoint>> updates;
+
+    explicit StoreTestSubscriber(std::vector<SubscriptionTopic> topics)
+        : subs(std::move(topics)) {}
+
+    SubscriberPriority getPriority() const override { return SubscriberPriority::Normal; }
+    std::vector<SubscriptionTopic> getSubscriptions() const override { return subs; }
+
+    void onDataUpdate(const SubscriptionTopic& topic, const DataPoint& data) override {
+        updates.emplace_back(topic, data);
+    }
+};
+
+} // namespace
+
+class DataStoreTest : public ::testing::Test {
+protected:
+    DataStore store;
+
+    void SetUp() override {
+        mock_millis = 0;
+        Timer.setTimestamp(1000);
+        store.clear();
+    }
+};
+
+// --- Basic Setters, Getters & Topic Transformations ---
+
+TEST_F(DataStoreTest, SetAndGet_StoresAndQueriesAllDataTypes) {
+    EXPECT_EQ(store.getDataPointCount(), 0u);
+    EXPECT_EQ(store.getActiveInverterCount(), 0u);
+
+    // 1. Generic set() uses DataRegistry::Now -> Timer.getTimestamp()
+    Timer.setTimestamp(2500);
+    SubscriptionTopic sysTopic(SubCat::System, 0, 1, 0);
+    store.set(sysTopic, 12.5f, 30);
+
+    EXPECT_TRUE(store.hasData(sysTopic));
+    EXPECT_EQ(store.getDataPointCount(), 1u);
+
+    DataPoint dp;
+    ASSERT_TRUE(store.getData(sysTopic, dp));
+    EXPECT_FLOAT_EQ(dp.value, 12.5f);
+    EXPECT_EQ(dp.timestamp, 2500u);
+    EXPECT_EQ(dp.ttl, 30u);
+
+    // 2. setInverterData()
+    store.setInverterData(2, Cat::AcChannel, Field::Power, 450.0f, 3000, 15);
+    SubscriptionTopic invTopic = SubscriptionTopic::makeInverter(2, Cat::AcChannel, Field::Power);
+    ASSERT_TRUE(store.getData(invTopic, dp));
+    EXPECT_FLOAT_EQ(dp.value, 450.0f);
+    EXPECT_EQ(dp.timestamp, 3000u);
+    EXPECT_EQ(dp.ttl, 15u);
+
+    // 3. setAggregationData() overrides category to InverterSum and index to ALL
+    SubscriptionTopic srcTopic = SubscriptionTopic::makeInverter(1, Cat::AcChannel, Field::Power);
+    store.setAggregationData(srcTopic, 900.0f, 3100);
+    SubscriptionTopic expectedSumTopic(SubCat::InverterSum, static_cast<uint8_t>(Cat::AcChannel), static_cast<uint8_t>(Field::Power), SubscriptionTopic::ALL);
+    ASSERT_TRUE(store.getData(expectedSumTopic, dp));
+    EXPECT_FLOAT_EQ(dp.value, 900.0f);
+    EXPECT_EQ(dp.ttl, DataRegistry::DefaultTtlInverterData);
+
+    // 4. setForecastData() sets category Forecast, index = hour, subCategory = 0
+    store.setForecastData(14, 3, 750.0f, 3200);
+    SubscriptionTopic expectedFcTopic(SubCat::Forecast, 0, 3, 14);
+    ASSERT_TRUE(store.getData(expectedFcTopic, dp));
+    EXPECT_FLOAT_EQ(dp.value, 750.0f);
+    EXPECT_EQ(dp.timestamp, 3200u);
+
+    // 5. getAllData() wildcard query
+    size_t count = 0;
+    SubscriptionTopic allWildcard(SubCat::Inverter, SubscriptionTopic::ALL, SubscriptionTopic::ALL, SubscriptionTopic::ALL);
+    store.getAllData(allWildcard, [&](const SubscriptionTopic& t, const DataPoint&) {
+        EXPECT_EQ(t, invTopic);
+        ++count;
+    });
+    EXPECT_EQ(count, 1u);
+
+    // 6. clear() resets count and state
+    store.clear();
+    EXPECT_EQ(store.getDataPointCount(), 0u);
+    EXPECT_FALSE(store.hasData(sysTopic));
+}
+
+// --- Subscriber Forwarding ---
+
+TEST_F(DataStoreTest, SubscribeAndUnsubscribe_ForwardsUpdatesToSubscribers) {
+    SubscriptionTopic topic = SubscriptionTopic::makeInverter(0, Cat::AcChannel, Field::Voltage);
+    StoreTestSubscriber sub({topic});
+
+    EXPECT_TRUE(store.subscribe(&sub));
+    EXPECT_FALSE(store.subscribe(&sub)); // Duplicate fails
+
+    store.setInverterData(0, Cat::AcChannel, Field::Voltage, 231.5f, 1000);
+    ASSERT_EQ(sub.updates.size(), 1u);
+    EXPECT_FLOAT_EQ(sub.updates[0].second.value, 231.5f);
+
+    EXPECT_TRUE(store.unsubscribe(&sub));
+    EXPECT_FALSE(store.unsubscribe(&sub)); // Already unsubscribed
+
+    store.setInverterData(0, Cat::AcChannel, Field::Voltage, 235.0f, 1005);
+    EXPECT_EQ(sub.updates.size(), 1u); // No further updates
+}
+
+// --- Loop & RefreshCallback Throttling Edge Cases ---
+
+TEST_F(DataStoreTest, Loop_RefreshCallbacksRespectExpirationAndMinRefreshInterval) {
+    // 1. Empty refreshCallbacks returns immediately
+    mock_millis = 10000;
+    Timer.setTimestamp(1000);
+    EXPECT_EQ(store.loop(), 0u);
+
+    std::vector<SubCat> triggeredCategories;
+    store.registerRefreshCallback(SubCat::Inverter, [&](SubCat cat) {
+        triggeredCategories.push_back(cat);
+    });
+
+    // 2. Data present but NOT expired yet (timestamp=1000s, ttl=10s -> expires at 1010s)
+    store.setInverterData(0, Cat::AcChannel, Field::Power, 100.0f, 1000, 10);
+    Timer.setTimestamp(1009);
+    mock_millis = 11000;
+    store.loop();
+    EXPECT_TRUE(triggeredCategories.empty());
+
+    // 3. Data expires at Timer == 1010s -> triggers callback and records lastRefreshTrigger[Inverter] = 11000ms
+    Timer.setTimestamp(1010);
+    store.loop();
+    ASSERT_EQ(triggeredCategories.size(), 1u);
+    EXPECT_EQ(triggeredCategories[0], SubCat::Inverter);
+
+    // 4. Within MinRefreshInterval (60000 ms): must be throttled even though keys are still expired
+    mock_millis = 70999; // 11000 + 59999 (< 60000)
+    store.loop();
+    EXPECT_EQ(triggeredCategories.size(), 1u);
+
+    // 5. At exact MinRefreshInterval boundary (11000 + 60000 == 71000): triggers again
+    mock_millis = 71000;
+    store.loop();
+    EXPECT_EQ(triggeredCategories.size(), 2u);
+
+    // 6. unregisterRefreshCallback() clears both callback and lastRefreshTrigger throttle state
+    store.unregisterRefreshCallback(SubCat::Inverter);
+    mock_millis = 71001;
+    store.loop();
+    EXPECT_EQ(triggeredCategories.size(), 2u);
+
+    // Re-registering immediately after unregister must fire without waiting 60s
+    store.registerRefreshCallback(SubCat::Inverter, [&](SubCat cat) {
+        triggeredCategories.push_back(cat);
+    });
+    store.loop();
+    EXPECT_EQ(triggeredCategories.size(), 3u);
+
+    // 7. clear() also resets lastRefreshTrigger
+    store.clear();
+    store.setInverterData(0, Cat::AcChannel, Field::Power, 100.0f, 1000, 10);
+    Timer.setTimestamp(1010);
+    mock_millis = 71015; // Only 14ms after previous trigger at 71001, but clear() wiped throttle
+    store.loop();
+    EXPECT_EQ(triggeredCategories.size(), 4u);
+}
+
+// --- Edge Case: Unregistering callback inside loop() execution ---
+
+TEST_F(DataStoreTest, Loop_HandlesMultipleCategoriesIndependently) {
+    int invCount = 0;
+    int sysCount = 0;
+
+    store.registerRefreshCallback(SubCat::Inverter, [&](SubCat) { ++invCount; });
+    store.registerRefreshCallback(SubCat::System, [&](SubCat) { ++sysCount; });
+
+    // Inverter data valid until 1500s, System data valid until 1010s
+    store.setInverterData(0, Cat::AcChannel, Field::Power, 100.0f, 1000, 500);
+    SubscriptionTopic sysTopic(SubCat::System, 0, 1, 0);
+    Timer.setTimestamp(1000);
+    store.set(sysTopic, 1.0f, 10);
+
+    Timer.setTimestamp(1010);
+    mock_millis = 5000;
+    store.loop();
+
+    EXPECT_EQ(invCount, 0);
+    EXPECT_EQ(sysCount, 1);
 }

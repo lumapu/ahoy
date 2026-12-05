@@ -7,6 +7,7 @@
 #include <Arduino.h>
 
 #include "utils/DebugPrint.hpp"
+#include "utils/Scheduler.hpp"
 
 namespace DataManagement {
 
@@ -16,10 +17,11 @@ DataStore::DataStore(uint8_t maxInverters)
 }
 
 uint32_t DataStore::loop() {
-    if(this->refreshCallbacks.empty())
+    if (this->refreshCallbacks.empty())
         return 0;
 
-    uint32_t currentTime = millis();
+    const uint32_t nowMs = millis();
+    const uint32_t nowSec = Timer.getTimestamp();
 
     for (const auto& pair : refreshCallbacks) {
         Category category = pair.first;
@@ -27,7 +29,7 @@ uint32_t DataStore::loop() {
 
         auto triggerIt = lastRefreshTrigger.find(category);
         if (triggerIt != lastRefreshTrigger.end()) {
-            uint32_t timeSinceLastTrigger = currentTime - triggerIt->second;
+            uint32_t timeSinceLastTrigger = nowMs - triggerIt->second;
             if (timeSinceLastTrigger < MinRefreshInterval) {
                 continue;
             }
@@ -35,11 +37,11 @@ uint32_t DataStore::loop() {
 
         // Create filter topic for this category
         Topic filter(static_cast<uint8_t>(category), Topic::ALL, Topic::ALL, Topic::ALL);
-        std::vector<Topic> expiredKeys = registry.getExpiredKeys(currentTime, filter);
+        std::vector<Topic> expiredKeys = registry.getExpiredKeys(nowSec, filter);
 
         if (!expiredKeys.empty()) {
             callback(category);
-            lastRefreshTrigger[category] = currentTime;
+            lastRefreshTrigger[category] = nowMs;
         }
     }
     return 0;
