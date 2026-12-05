@@ -175,7 +175,7 @@ class Cmt2300a {
         Cmt2300a()
             : txPending {false}
             , isInRxMode {false}
-            , requestedChannel {0}
+            , requestedChannel {0xff}
             , currentChannel {0}
             , regionCfg {RegionCfg::Europe}
             , lastMillis {0}
@@ -249,6 +249,7 @@ class Cmt2300a {
             if(!cmtSwitchStatus(CMT2300A_GO_STBY, CMT2300A_STA_STBY))
                 return CmtStatus::ErrorSwitchState;
 
+            this->isInRxMode = false;
             this->spi.readFifo(buf, rxLen, maxlen);
             *rssi = static_cast<int8_t>(this->spi.readReg(CMT2300A_CUS_RSSI_DBM) - 128);
 
@@ -258,7 +259,6 @@ class Cmt2300a {
             if(!cmtSwitchStatus(CMT2300A_GO_STBY, CMT2300A_STA_STBY))
                 return CmtStatus::ErrorSwitchState;
 
-            this->isInRxMode = false;
             this->spi.readReg(CMT2300A_CUS_INT_FLAG);
 
             return CmtStatus::Success;
@@ -323,6 +323,9 @@ class Cmt2300a {
         // initialize CMT2300A, returns true on success
         bool reset(RegionCfg region) {
             this->regionCfg = region;
+            this->txPending = false;
+            this->isInRxMode = false;
+            this->lastMillis = 0;
             this->spi.writeReg(0x7f, 0xff); // soft reset
             delay(30);
 
@@ -405,11 +408,13 @@ class Cmt2300a {
         }
 
         inline void switchChannelImmediately(uint8_t ch) {
-            this->currentChannel = ch;
+            if(!cmtSwitchStatus(CMT2300A_GO_STBY, CMT2300A_STA_STBY))
+                return;
 
-            cmtSwitchStatus(CMT2300A_GO_STBY, CMT2300A_STA_STBY);
+            this->currentChannel = ch;
+            this->requestedChannel = 0xff;
             this->spi.writeReg(CMT2300A_CUS_FREQ_CHNL, this->currentChannel);
-            cmtSwitchStatus(CMT2300A_GO_RX, CMT2300A_STA_RX);
+            this->isInRxMode = cmtSwitchStatus(CMT2300A_GO_RX, CMT2300A_STA_RX);
         }
 
         inline uint32_t getFreqKhz(void) {

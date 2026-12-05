@@ -6,6 +6,15 @@
 class Cmt2300aTest : public ::testing::Test {
 protected:
     Cmt2300a radio;
+    const uint32_t previousMillis = mock_millis;
+    const uint32_t previousMicros = mock_micros;
+
+    void TearDown() override {
+        mock_on_task_delay = nullptr;
+        mock_millis = previousMillis;
+        mock_micros = previousMicros;
+        gMock.reset();
+    }
 
     void SetUp() override {
         gMock.reset();
@@ -106,6 +115,7 @@ TEST_F(Cmt2300aTest, Freq2Chan_HandlesBoundariesAndInvalidSteps) {
 TEST_F(Cmt2300aTest, ChannelSwitching_DeferredVsImmediate) {
     radio.reset(RegionCfg::Europe);
 
+    radio.switchChannel(12);
     radio.switchChannelImmediately(10);
     EXPECT_EQ(radio.getCurrentChannel(), 10);
     EXPECT_EQ(radio.getFreqKhz(), 862500u);
@@ -183,8 +193,12 @@ TEST_F(Cmt2300aTest, GetRx_ReadsPacketAndHandlesStateFailures) {
     EXPECT_EQ(buf[0], 0xAA);
     EXPECT_EQ(buf[2], 0xCC);
 
-    // State transition failure during getRx (STBY -> SLEEP -> STBY)
+    // State transition failure during getRx (RX -> STBY -> SLEEP -> STBY)
+    const auto transition = gMock.onWriteReg;
     for (int failStep = 1; failStep <= 3; ++failStep) {
+        SCOPED_TRACE(failStep);
+        gMock.onWriteReg = transition;
+        ASSERT_EQ(radio.goRx(), CmtStatus::Success);
         int stepCount = 0;
         gMock.onWriteReg = [&](uint8_t addr, uint8_t val) {
             if (addr == CMT2300A_CUS_MODE_CTL) {
@@ -214,13 +228,14 @@ TEST_F(Cmt2300aTest, Tx_RaceConditionAsyncCompletionDuringWaitLoop) {
 
     // Race Condition: Second TX arrives while first TX is pending,
     // and loop() finishes first TX asynchronously inside vTaskDelay()
-    gMock.onDelay = [&](uint32_t) {
+    mock_on_task_delay = [&](uint32_t) {
         gMock.registers[CMT2300A_CUS_INT_CLR1] = CMT2300A_MASK_TX_DONE_FLG;
         radio.loop();
     };
 
-    EXPECT_EQ(radio.tx(payload, sizeof(payload)), CmtStatus::ErrorTxPending);
-    EXPECT_FALSE(radio.hasPendingTx());
+    EXPECT_EQ(radio.tx(payload, sizeof(payload)), CmtStatus::Success);
+    EXPECT_TRUE(radio.hasPendingTx());
+    EXPECT_EQ(gMock.txFifoWritten.size(), 2 * sizeof(payload));
 }
 
 TEST_F(Cmt2300aTest, Tx_TimeoutRecoveryWhenHardwareNeverFinishes) {
@@ -231,7 +246,7 @@ TEST_F(Cmt2300aTest, Tx_TimeoutRecoveryWhenHardwareNeverFinishes) {
     EXPECT_TRUE(radio.hasPendingTx());
 
     // Simulate > 40ms elapsed without TX_DONE flag
-    gMock.currentMillis += 50;
+    mock_millis += 50;
     EXPECT_EQ(radio.tx(payload, sizeof(payload)), CmtStatus::ErrorTxPending);
     EXPECT_FALSE(radio.hasPendingTx());
 }
