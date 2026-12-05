@@ -54,8 +54,12 @@ inline bool psramFound() { return mock_psram_present; }
 inline struct {
     size_t freePsram = 0;
     size_t maxAllocHeap = std::numeric_limits<size_t>::max();
+    uint32_t chipId = 0;
+    uint64_t efuseMac = 0;
     size_t getFreePsram() const { return freePsram; }
     size_t getMaxAllocHeap() const { return maxAllocHeap; }
+    uint32_t getChipId() const { return chipId; }
+    uint64_t getEfuseMac() const { return efuseMac; }
 } ESP;
 
 using byte = uint8_t;
