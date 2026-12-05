@@ -16,14 +16,37 @@
 #include <functional>
 
 class String {
-public:
-    explicit String(const char* value) : value(value) {}
+    public:
+        String() = default;
+        explicit String(const char* value) : value(value != nullptr ? value : "") {}
+        explicit String(std::string value) : value(std::move(value)) {}
 
-    long toInt() const { return std::atol(value.c_str()); }
-    float toFloat() const { return static_cast<float>(std::atof(value.c_str())); }
+        long toInt() const { return std::atol(value.c_str()); }
+        float toFloat() const { return static_cast<float>(std::atof(value.c_str())); }
 
-private:
-    std::string value;
+        std::size_t length() const { return value.length(); }
+        bool isEmpty() const { return value.empty(); }
+        const char* c_str() const { return value.c_str(); }
+
+        bool startsWith(const char* prefix) const {
+            if (prefix == nullptr) return false;
+            const std::size_t len = std::strlen(prefix);
+            return value.size() >= len && value.compare(0, len, prefix) == 0;
+        }
+
+        bool endsWith(const char* suffix) const {
+            if (suffix == nullptr) return false;
+            const std::size_t len = std::strlen(suffix);
+            return value.size() >= len && value.compare(value.size() - len, len, suffix) == 0;
+        }
+
+        bool operator==(const String& other) const { return value == other.value; }
+        bool operator!=(const String& other) const { return value != other.value; }
+        bool operator==(const char* other) const { return other != nullptr && value == other; }
+        bool operator!=(const char* other) const { return !(*this == other); }
+
+    private:
+        std::string value;
 };
 
 inline bool mock_psram_present = false;
