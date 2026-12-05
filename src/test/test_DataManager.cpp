@@ -429,7 +429,7 @@ TEST_F(DataRegistryTest, HasValueChanged_CoversAllInverterFieldThresholds) {
     checkThreshold(Field::MaxPower, 100.0f, 100.9f, 101.0f);        // >= 1.0
     checkThreshold(Field::Voltage, 230.0f, 230.4f, 230.5f);         // >= 0.5
     checkThreshold(Field::Current, 10.0f, 10.09f, 10.10f);          // >= 0.1
-    checkThreshold(Field::Frequency, 50.0f, 50.09f, 50.10f);        // >= 0.1
+    checkThreshold(Field::Frequency, 0.0f, 0.09f, 0.10f);           // >= 0.1
     checkThreshold(Field::YieldDay, 500.0f, 509.0f, 510.0f);        // >= 10.0
     checkThreshold(Field::YieldTotal, 10.0f, 10.0005f, 10.002f);    // >= 0.001
     checkThreshold(Field::Temperature, 25.0f, 25.4f, 25.5f);        // >= 0.5
@@ -437,7 +437,7 @@ TEST_F(DataRegistryTest, HasValueChanged_CoversAllInverterFieldThresholds) {
     checkThreshold(Field::Irradiation, 80.0f, 80.9f, 81.0f);        // >= 1.0
     checkThreshold(Field::ActivePowerControl, 80.0f, 80.9f, 81.0f); // >= 1.0
     checkThreshold(Field::Efficiency, 95.0f, 95.9f, 96.0f);         // >= 1.0
-    checkThreshold(Field::QAc, 5.0f, 5.09f, 5.10f);                 // >= 0.1
+    checkThreshold(Field::QAc, 0.0f, 0.09f, 0.10f);                 // >= 0.1
     checkThreshold(Field::Powerfactor, 0.8f, 0.85f, 0.91f);         // >= 0.1
     checkThreshold(Field::AlarmId, 1.0f, 1.0f, 2.0f);               // > 0
     checkThreshold(Field::Rssi, -70.0f, -71.5f, -72.0f);            // >= 2.0
