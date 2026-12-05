@@ -11,6 +11,9 @@
 #include "utils/DebugPrint.hpp"
 #include <cstdint>
 
+#define ALL_FRAMES      0x80
+#define SINGLE_FRAME    0x81
+
 enum class HmSubCmd : uint8_t {
     InverterDevInform_Simple = 0,  // 0x00
     InverterDevInform_All    = 1,  // 0x01

@@ -42,8 +42,6 @@ public:
         uint8_t getRfTxChannelId() const { return txChannelId; }
     } heuristics;
 
-    HmPacket::Encryption encryption{};
-
     bool enable = true;
     std::string name;
     std::pair<uint16_t, uint16_t> powerLimitSetPoint{};

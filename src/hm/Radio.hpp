@@ -8,9 +8,6 @@
 #ifndef __RADIO_HPP__
 #define __RADIO_HPP__
 
-#define ALL_FRAMES      0x80
-#define SINGLE_FRAME    0x81
-
 #include <array>
 #include <atomic>
 #include <queue>
