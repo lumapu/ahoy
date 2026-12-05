@@ -125,6 +125,14 @@ class ComponentControl {
         void componentLoop() {
             SemaphoreLock lock(mutex, MutexTimeout);
             if (lock) {
+                // high prio tasks which notified to run immediately
+                for (auto& component : components) {
+                    if (component && !component->getPreventLoop() && component->consumeImmediateRun()) {
+                        executeComponentLoop(component, millis());
+                    }
+                }
+
+                // all components
                 for (auto& component : components) {
                     unsigned long now = millis();
                     if((now - this->wdtLastFeed) > WdtFeedThreshold) {
@@ -133,23 +141,10 @@ class ComponentControl {
                     }
 
                     if (component && !component->getPreventLoop()) {
-                        #if defined(ENABLE_COMPONENT_TIMER)
-                        uint32_t startTimeUs = micros();
-                        #endif
-                        if (component->nextRun <= now) {
-                            uint32_t ms = 0;
-                            ms = component->loop();
-                            component->nextRun = now + ms;
+                        if (static_cast<int32_t>(now - component->nextRun) >= 0) {
+                            executeComponentLoop(component, now);
                         }
-                        #if defined(ENABLE_COMPONENT_TIMER)
-                        const uint32_t loopTimeUs = micros() - startTimeUs;
-                        component->updateTimeInfo(loopTimeUs);
-                        if(loopTimeUs > 4000000) {
-                            Log.info(DebugPrint::Function::System, "LoopTime: %dms, Component: %d", loopTimeUs / 1000, component->getType());
-                        }
-                        #endif
                     }
-
                 }
             }
             yield();
@@ -270,6 +265,23 @@ class ComponentControl {
         #endif
 
     private:
+        void executeComponentLoop(Component* component, unsigned long now) {
+            #if defined(ENABLE_COMPONENT_TIMER)
+            uint32_t startTimeUs = micros();
+            #endif
+
+            uint32_t ms = component->loop();
+            component->nextRun = now + ms;
+
+            #if defined(ENABLE_COMPONENT_TIMER)
+            const uint32_t loopTimeUs = micros() - startTimeUs;
+            component->updateTimeInfo(loopTimeUs);
+            if(loopTimeUs > 4000000) {
+                Log.info(DebugPrint::Function::System, "LoopTime: %dms, Component: %d", loopTimeUs / 1000, component->getType());
+            }
+            #endif
+        }
+
         constexpr std::string_view type2String(Type type) {
             for (auto&& c : componentInfo)
                 if (c.type == type)

@@ -48,6 +48,7 @@ class Component {
             : preventLoopCall {false}
             , type {type}
             , setupTime {0}
+            , immediateRun {false}
             #if defined(ENABLE_COMPONENT_TIMER)
             , totalLoopTimeUs {0}
             , loopCallCount {0}
@@ -74,6 +75,14 @@ class Component {
         void setSetupTime(uint32_t time) {
             if(time > this->setupTime)
                 this->setupTime = time;
+        }
+
+        void triggerImmediateRun() {
+            this->immediateRun.store(true, std::memory_order_release);
+        }
+
+        bool consumeImmediateRun() {
+            return this->immediateRun.exchange(false, std::memory_order_acq_rel);
         }
 
         #if defined(ENABLE_COMPONENT_TIMER)
@@ -106,6 +115,7 @@ class Component {
         bool preventLoopCall;
         Type type;
         uint32_t setupTime;
+        std::atomic<bool> immediateRun;
         #if defined(ENABLE_COMPONENT_TIMER)
         uint64_t totalLoopTimeUs;
         uint64_t loopCallCount;

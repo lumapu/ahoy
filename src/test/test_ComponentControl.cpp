@@ -261,6 +261,101 @@ TEST_F(ComponentControlTest, UnknownComponentTypeReturnsFallbackName) {
     ctrl.unregisterComponent(static_cast<Component::Type>(255));
 }
 
+TEST_F(ComponentControlTest, ComponentLoopHandlesMillisWrapAround) {
+    MockComponent comp(Component::Type::Dtu);
+    comp.nextDelayMs = 1000;
+    ctrl.registerComponent(&comp);
+
+    // Start 200 ms before 32-bit wrap-around; nextRun wraps to 799
+    mock_millis = 0xFFFFFF37u;
+    comp.nextRun = mock_millis;
+    ctrl.componentLoop();
+    EXPECT_EQ(comp.loopCalls, 1u);
+    EXPECT_EQ(comp.nextRun, 799u);
+
+    // Still before wrap-around (900 ms remaining) -> must not trigger early
+    mock_millis = 0xFFFFFF9Bu;
+    ctrl.componentLoop();
+    EXPECT_EQ(comp.loopCalls, 1u);
+
+    // After wrap-around (299 ms remaining) -> must still wait
+    mock_millis = 500u;
+    ctrl.componentLoop();
+    EXPECT_EQ(comp.loopCalls, 1u);
+
+    // Target time reached -> must execute
+    mock_millis = 799u;
+    ctrl.componentLoop();
+    EXPECT_EQ(comp.loopCalls, 2u);
+    EXPECT_EQ(comp.nextRun, 1799u);
+}
+
+TEST_F(ComponentControlTest, ComponentLoopPrioritizesImmediateRun) {
+    std::vector<Component::Type> executionOrder;
+
+    MockComponent normalComp(Component::Type::Dtu);
+    MockComponent prioComp(Component::Type::Mqtt);
+    MockComponent preventedPrioComp(Component::Type::Led);
+
+    normalComp.nextDelayMs = 500;
+    normalComp.onLoop = [&]() { executionOrder.push_back(Component::Type::Dtu); };
+
+    prioComp.nextDelayMs = 500;
+    prioComp.onLoop = [&]() { executionOrder.push_back(Component::Type::Mqtt); };
+
+    preventedPrioComp.setPreventLoop(true);
+    preventedPrioComp.onLoop = [&]() { executionOrder.push_back(Component::Type::Led); };
+
+    // Register normalComp BEFORE prioComp to verify priority overrides registration order
+    ctrl.registerComponent(&normalComp);
+    ctrl.registerComponent(&prioComp);
+    ctrl.registerComponent(&preventedPrioComp);
+
+    // Initial run at 1000 ms (both due -> normal order)
+    ctrl.componentLoop();
+    ASSERT_EQ(executionOrder.size(), 2u);
+    EXPECT_EQ(executionOrder[0], Component::Type::Dtu);
+    EXPECT_EQ(executionOrder[1], Component::Type::Mqtt);
+    executionOrder.clear();
+
+    // Advance to 1200 ms: neither is due by nextRun (1500 ms), trigger prioComp & preventedPrioComp
+    mock_millis = 1200;
+    prioComp.triggerImmediateRun();
+    preventedPrioComp.triggerImmediateRun();
+
+    ctrl.componentLoop();
+    ASSERT_EQ(executionOrder.size(), 1u);
+    EXPECT_EQ(executionOrder[0], Component::Type::Mqtt);
+    EXPECT_EQ(prioComp.nextRun, 1700u);
+    EXPECT_EQ(preventedPrioComp.loopCalls, 0u);
+    executionOrder.clear();
+
+    // Advance to 1500 ms: normalComp is due by time, trigger prioComp (not due until 1700 ms)
+    mock_millis = 1500;
+    prioComp.triggerImmediateRun();
+
+    ctrl.componentLoop();
+    // prioComp must run FIRST and only ONCE in this cycle
+    ASSERT_EQ(executionOrder.size(), 2u);
+    EXPECT_EQ(executionOrder[0], Component::Type::Mqtt);
+    EXPECT_EQ(executionOrder[1], Component::Type::Dtu);
+    EXPECT_EQ(prioComp.loopCalls, 3u);
+    EXPECT_EQ(normalComp.loopCalls, 2u);
+
+
+    // If prioritized loop() returns 0, nextRun becomes now -> must run again in phase 2
+    mock_millis = 2000;
+    prioComp.nextDelayMs = 0;
+    prioComp.triggerImmediateRun();
+    executionOrder.clear();
+
+    ctrl.componentLoop();
+    ASSERT_EQ(executionOrder.size(), 3u);
+    EXPECT_EQ(executionOrder[0], Component::Type::Mqtt); // Phase 1 (priority)
+    EXPECT_EQ(executionOrder[1], Component::Type::Dtu);  // Phase 2 (scheduled)
+    EXPECT_EQ(executionOrder[2], Component::Type::Mqtt); // Phase 2 (nextRun == now)
+}
+
 #if defined(ENABLE_COMPONENT_TIMER)
 TEST_F(ComponentControlTest, GetComponentTimingsFormatsAndSortsEntries) {
     MockComponent compZ(Component::Type::ZeroExport); // Name: "ZeroExport"

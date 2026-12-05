@@ -87,6 +87,16 @@ TEST_F(ComponentTest, VirtualDestructorDeletesDerivedSafely) {
     delete basePtr;
 }
 
+TEST_F(ComponentTest, ImmediateRunFlagSetsAndConsumesAtomically) {
+    EXPECT_FALSE(comp.consumeImmediateRun());
+
+    comp.triggerImmediateRun();
+    EXPECT_TRUE(comp.consumeImmediateRun());
+
+    // Must be cleared after consumption
+    EXPECT_FALSE(comp.consumeImmediateRun());
+}
+
 #if defined(ENABLE_COMPONENT_TIMER)
 TEST_F(ComponentTest, UpdateTimeInfoTracksStatsAndMax) {
     comp.updateTimeInfo(150);
