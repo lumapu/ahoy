@@ -12,6 +12,8 @@ def test_module(name):
         return "Data Manager"
     if name.startswith(("MqttTopicTest.", "MqttPayloadTest.", "MqttSubscriberTest.")):
         return "MQTT"
+    if name.startswith(("HttpUrlParserTest.", "HttpHeaderParserTest.", "HttpHeaderParserDetailTest.", "HttpChunkedDecoderTest.", "HttpRequestBuilderTest.", "HttpTypesTest.", "BufferStreamTest.", "HttpClientQueueTest.")):
+        return "Http"
     if name.startswith(("Powermeter", "Shelly3EmHttpTest.", "ShellyPro3EmHttpTest.")):
         return "Power Meter"
     if name.startswith(("PidTest.", "ZeroExport", "AcReduction/AcFallschirmTest.")):
@@ -35,7 +37,7 @@ def main():
         passed_count = 0
         failed_cases = []
         runner_error_count = 0
-        module_counts = {module: Counter() for module in ("Hoymiles", "Component", "Data Manager", "MQTT", "Power Meter", "Zero Export", "Other")}
+        module_counts = {module: Counter() for module in ("Hoymiles", "Component", "Data Manager", "MQTT", "Http", "Power Meter", "Zero Export", "Other")}
 
         for suite in suites:
             cases = suite.get("test_cases") or suite.get("cases") or []

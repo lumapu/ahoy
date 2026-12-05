@@ -6,10 +6,6 @@
 // Pure protocol logic of utils/HttpClient: URL parser, header parser, chunked
 // decoder, request builder, SlotGuard and BufferStream. No platform mocks needed
 // except mbedtls/base64.h and Stream.h.
-//
-// Tests named DISABLED_* document known defects (see README, "HttpClient tests").
-// Run them with --gtest_also_run_disabled_tests; they are expected to FAIL until
-// the production code is fixed, then drop the DISABLED_ prefix.
 
 #include <gtest/gtest.h>
 
@@ -94,7 +90,7 @@ TEST(HttpUrlParserTest, SchemeMatchIsCaseSensitive) {
 
 // '@' is searched in the whole remainder, so an '@' in path/query is mistaken for
 // the user-info delimiter and the host becomes garbage.
-TEST(HttpUrlParserTest, DISABLED_AtSignInQueryIsNotUserInfo) {
+TEST(HttpUrlParserTest, AtSignInQueryIsNotUserInfo) {
     auto url = HttpUrlParser::parse("http://host/path?mail=a@b.c");
     ASSERT_TRUE(url.has_value());
     EXPECT_EQ(url->host, "host");
@@ -103,7 +99,7 @@ TEST(HttpUrlParserTest, DISABLED_AtSignInQueryIsNotUserInfo) {
 }
 
 // Without a '/' before '?' the query ends up in the host name.
-TEST(HttpUrlParserTest, DISABLED_QueryWithoutPathSeparatesHost) {
+TEST(HttpUrlParserTest, QueryWithoutPathSeparatesHost) {
     auto url = HttpUrlParser::parse("http://host?x=1");
     ASSERT_TRUE(url.has_value());
     EXPECT_EQ(url->host, "host");
@@ -111,7 +107,7 @@ TEST(HttpUrlParserTest, DISABLED_QueryWithoutPathSeparatesHost) {
 }
 
 // atoi() + cast: "abc" -> port 0, 99999 -> 34463. Invalid ports should be rejected.
-TEST(HttpUrlParserTest, DISABLED_InvalidPortIsRejected) {
+TEST(HttpUrlParserTest, InvalidPortIsRejected) {
     EXPECT_FALSE(HttpUrlParser::parse("http://host:abc/").has_value());
     EXPECT_FALSE(HttpUrlParser::parse("http://host:99999/").has_value());
     EXPECT_FALSE(HttpUrlParser::parse("http://host:0/").has_value());
@@ -232,7 +228,7 @@ TEST(HttpHeaderParserDetailTest, FindValueStartSkipsSpacesAndTabs) {
 // RFC 7230 3.2: header field names are case-insensitive. Servers that send
 // lower-case names (HTTP/2 style proxies, some embedded stacks) are not understood,
 // which makes the response look "complete" after the first packet.
-TEST(HttpHeaderParserTest, DISABLED_HeaderNamesAreCaseInsensitive) {
+TEST(HttpHeaderParserTest, HeaderNamesAreCaseInsensitive) {
     auto h = HttpHeaderParser::tryParse(
         "HTTP/1.1 200 OK\r\ncontent-length: 5\r\ncontent-type: application/json\r\n\r\n");
     ASSERT_TRUE(h.has_value());
@@ -245,7 +241,7 @@ TEST(HttpHeaderParserTest, DISABLED_HeaderNamesAreCaseInsensitive) {
 }
 
 // Substring search: "X-Content-Length" is picked up as "Content-Length".
-TEST(HttpHeaderParserTest, DISABLED_HeaderNameMatchesWholeNameOnly) {
+TEST(HttpHeaderParserTest, HeaderNameMatchesWholeNameOnly) {
     auto h = HttpHeaderParser::tryParse(
         "HTTP/1.1 200 OK\r\nX-Content-Length: 99\r\nContent-Length: 5\r\n\r\n");
     ASSERT_TRUE(h.has_value());
@@ -255,7 +251,7 @@ TEST(HttpHeaderParserTest, DISABLED_HeaderNameMatchesWholeNameOnly) {
 // "application/json; charset=utf-8" (Home Assistant, aiohttp, Express, ...) is not
 // recognised as JSON because the whole value is compared. Low impact: only skips the
 // "strip around outermost object" step of the chunked decoder.
-TEST(HttpHeaderParserTest, DISABLED_JsonContentTypeWithCharsetIsDetected) {
+TEST(HttpHeaderParserTest, JsonContentTypeWithCharsetIsDetected) {
     auto h = HttpHeaderParser::tryParse(
         "HTTP/1.1 200 OK\r\nContent-Type: application/json; charset=utf-8\r\n\r\n");
     ASSERT_TRUE(h.has_value());
@@ -407,7 +403,7 @@ TEST(HttpChunkedDecoderTest, BodyStartOfZeroDecodesBufferThatHasNoHeaders) {
 // compares the size line's own CRLF, and the "chunk" that is appended is whatever
 // follows - a hostile server gets a bogus body accepted as complete. (On the ESP32
 // the same happens with a 32 bit size of FFFFFFFE.)
-TEST(HttpChunkedDecoderTest, DISABLED_OversizedChunkLengthIsRejected) {
+TEST(HttpChunkedDecoderTest, OversizedChunkLengthIsRejected) {
     const std::string size = sizeof(size_t) == 8 ? "FFFFFFFFFFFFFFFE" : "FFFFFFFE";
     auto r                 = decodeBody(size + "\r\n0\r\n\r\n");
     EXPECT_FALSE(r.complete);
@@ -415,7 +411,7 @@ TEST(HttpChunkedDecoderTest, DISABLED_OversizedChunkLengthIsRejected) {
 
 // RFC 7230 4.1.2: trailer fields may follow the last chunk. Currently the response
 // never completes and runs into the timeout. Rare in practice.
-TEST(HttpChunkedDecoderTest, DISABLED_TrailerAfterLastChunkIsAccepted) {
+TEST(HttpChunkedDecoderTest, TrailerAfterLastChunkIsAccepted) {
     auto r = decodeBody("5\r\nhello\r\n0\r\nX-Checksum: 1\r\n\r\n");
     EXPECT_TRUE(r.complete);
     EXPECT_EQ(r.extractedBody, "hello");

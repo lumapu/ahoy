@@ -13,8 +13,7 @@
 // two definitions would silently be merged by the linker (ODR violation).
 //
 // Tests whose name ends in "...WithoutCallback" or "...IsDropped" pin current
-// behaviour that may deserve a decision (see README). DISABLED_* tests document
-// defects and are expected to fail until the code is fixed.
+// behaviour that may deserve a decision (see README).
 
 #include <gtest/gtest.h>
 

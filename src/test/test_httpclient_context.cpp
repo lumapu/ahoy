@@ -6,7 +6,7 @@
 // HttpRequestContext in isolation: a FakeTcp stands in for the connection and a
 // FakeOta for the flash writer, so every handler can be driven byte by byte.
 //
-// DISABLED_* tests document known defects (see README, "HttpClient tests").
+// * tests document known defects (see README, "HttpClient tests").
 
 #include <gtest/gtest.h>
 
@@ -570,7 +570,7 @@ TEST_F(HttpRequestContextTest, NonOtaRequestNeverTouchesFlasher) {
 // handleOtaData never looks at the HTTP status. A 404/301/500 page is streamed into
 // the flash writer; today only Update's magic-byte check on the first byte saves the
 // device. The status should be validated before ota->begin().
-TEST_F(HttpRequestContextTest, DISABLED_OtaRejectsNonSuccessStatusBeforeFlashing) {
+TEST_F(HttpRequestContextTest, OtaRejectsNonSuccessStatusBeforeFlashing) {
     auto c = make(true);
     feed(*c, makeResponse("<html>not found</html>", "", 404, "Not Found"));
     EXPECT_EQ(ota.beginCalls, 0);
@@ -581,7 +581,7 @@ TEST_F(HttpRequestContextTest, DISABLED_OtaRejectsNonSuccessStatusBeforeFlashing
 // The comment in HttpRequestContext says "No Content-Length: complete when
 // connection closes", but the context completes as soon as the headers are in. A
 // close-delimited body (HTTP/1.0 style) that arrives in a later packet is lost.
-TEST_F(HttpRequestContextTest, DISABLED_CloseDelimitedBodyWaitsForDisconnect) {
+TEST_F(HttpRequestContextTest, CloseDelimitedBodyWaitsForDisconnect) {
     auto c = make();
     c->handleConnect("h", "/", "");
     feed(*c, "HTTP/1.0 200 OK\r\nContent-Type: text/plain\r\n\r\n");
