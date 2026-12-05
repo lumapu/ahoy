@@ -1079,7 +1079,7 @@ void Service::retryOrFail(Error timeoutError) {
     const bool cmtRecovery = (retryAttempt == 5U) && (Radio::Type::CMT == mRadio->getRadioType()) &&
                              (mUpdater.row().recordType != 0x10U) && (mUpdater.row().recordType != 0x11U);
     if (cmtRecovery) {
-        const uint8_t targetCh = mInverter->getCmtFrequencyIndex();
+        const uint8_t targetCh = mRadio->firmwareBootChannel();
         Log.warn(DebugPrint::Function::Inverter, "(#%u) FirmwareUpdate CMT recovery ChannelChange row=%lu attempt=%u targetCh=%u",
                  static_cast<unsigned>(mInverterId),
                  static_cast<unsigned long>(mRowsCompleted + 1), static_cast<unsigned>(retryAttempt),
