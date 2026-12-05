@@ -3,6 +3,9 @@
 // Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
 //-----------------------------------------------------------------------------
 
+// Thin platform adapters of utils/HttpClient/platform: AsyncTcpConnection,
+// ArduinoTimer, WiFiDnsResolver, EspOtaFlasher, FreeRtosMutex and the MutexLock
+// helper, each checked against the mocks of the underlying Arduino/ESP API.
 
 #include <gtest/gtest.h>
 
@@ -219,4 +222,42 @@ TEST(EspOtaFlasherTest, PropagatesFailures) {
     EXPECT_EQ(flasher.write(data, 1), 0u);
     EXPECT_FALSE(flasher.end(false));
     EXPECT_FALSE(Update.lastEndEvenIfPartial);
+}
+
+// ============================================================================
+// FreeRtosMutex / MutexLock
+// ============================================================================
+
+TEST(FreeRtosMutexTest, LockAndUnlockFollowSemaphoreAvailability) {
+    mock_semaphore_available = true;
+    FreeRtosMutex mutex;
+    EXPECT_TRUE(mutex.lock(100));
+    mutex.unlock();
+
+    mock_semaphore_available = false;
+    EXPECT_FALSE(mutex.lock(100));
+    mock_semaphore_available = true;
+}
+
+TEST(MutexLockTest, UnlocksOnScopeExitWhenHeld) {
+    httptest::FakeMutex m;
+    {
+        MutexLock lock(m, 250);
+        EXPECT_TRUE(static_cast<bool>(lock));
+        EXPECT_EQ(m.lastTimeout, 250u);
+        EXPECT_EQ(m.unlockCalls, 0);
+    }
+    EXPECT_EQ(m.lockCalls, 1);
+    EXPECT_EQ(m.unlockCalls, 1);
+}
+
+TEST(MutexLockTest, DoesNotUnlockWhenLockFailed) {
+    httptest::FakeMutex m;
+    m.grant = false;
+    {
+        MutexLock lock(m, 10);
+        EXPECT_FALSE(static_cast<bool>(lock));
+    }
+    EXPECT_EQ(m.lockCalls, 1);
+    EXPECT_EQ(m.unlockCalls, 0);
 }
