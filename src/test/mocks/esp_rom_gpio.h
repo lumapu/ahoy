@@ -79,3 +79,10 @@ inline void esp_rom_gpio_connect_out_signal(uint32_t gpio_num, uint32_t signal_i
 inline void esp_rom_gpio_connect_in_signal(uint32_t gpio_num, uint32_t signal_idx, bool inv) {
     getMockGpio().history.push_back({GpioCall::CONNECT_IN, static_cast<gpio_num_t>(gpio_num), signal_idx, 0});
 }
+
+inline int gpio_get_level(gpio_num_t pin) {
+    if (pin >= 0 && pin < 64) {
+        return getMockGpio().levels[pin];
+    }
+    return 1;
+}

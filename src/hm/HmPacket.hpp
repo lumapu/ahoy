@@ -11,6 +11,7 @@
 
 #include "hmDefines.h"
 #include "HmEncryption.hpp"
+#include "Radio.hpp"
 
 #include "utils/Util.hpp"
 #include "utils/DebugPrint.hpp"

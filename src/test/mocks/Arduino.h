@@ -89,3 +89,12 @@ inline void vTaskDelay(uint32_t ticks) {
         mock_on_task_delay(ticks);
     }
 }
+
+#ifndef INPUT_PULLUP
+#define INPUT_PULLUP 0x05
+#endif
+
+inline void pinMode(uint8_t pin, uint8_t mode) {
+    (void)pin;
+    (void)mode;
+}
