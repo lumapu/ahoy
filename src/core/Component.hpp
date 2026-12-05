@@ -9,6 +9,7 @@
 #define __COMPONENT_HPP__
 
 #include <cstdint>
+#include <atomic>
 #include <Arduino.h>
 
 class Component {
